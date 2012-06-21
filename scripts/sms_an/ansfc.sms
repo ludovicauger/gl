@@ -5,10 +5,8 @@ Surface fields
 %include <marsman.h>
 %end
 %include <qsub.h>
-# QSUB -lT 320
-# QSUB -lt 300
-# QSUB -lM 200Mb
 # @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
 
 %include <step1.h>
 
@@ -27,12 +25,22 @@ Surface fields
 cat  >$TMPDIR/ansfc  <<\_eof_ansfc
 %include <ansfc>
 _eof_ansfc
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/grib_def  <<\_eof_grib_def
+%include <grib_def.h>
+_eof_grib_def
+
 chmod u+x $TMPDIR/*
 
 set -a
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+FCDCDA=%FCDCDA:$PERIOD_4D%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then

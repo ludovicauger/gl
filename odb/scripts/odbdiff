@@ -311,10 +311,10 @@ if [[ $simulobs -eq 1 ]] ; then
       export ODB_VIEWER_LON="lon_hdr@refcmp"
       export ODB_VIEWER_TEXT_3="Only in DB = $refpath"
     fi
-    odbviewer $rad2deg_flag -v data_only_in_ref_db \
+    odbviewer -F $rad2deg_flag -v data_only_in_ref_db \
               -p 1 -q "select '!/:${color}@/' from refcmp orderby *" -e batch -I < /dev/null
     export ODB_VIEWER_TEXT_3="Only in DB = $cmppath"
-    odbviewer $rad2deg_flag -v data_only_in_cmp_db \
+    odbviewer -F $rad2deg_flag -v data_only_in_cmp_db \
               -p 2 -q "select '!/:${color}@/' from refcmp orderby *" -e batch -I < /dev/null
     ls -ltr data_only_in_ref_db.rpt data_only_in_ref_db.jpg || :
     ls -ltr data_only_in_cmp_db.rpt data_only_in_cmp_db.jpg || :

@@ -152,7 +152,7 @@ IF (LMODERR) THEN
     LOVERLAPPING4D(:)=.false.
 
     IF (LBGMODERR) CALL ABOR1('SUMODERR: No BG for weak constraint')
-    IF(NTYPE_MODERR == 1) CALL ABOR1('SUMODERR: Model error type 1 not ready')
+!rg    IF(NTYPE_MODERR == 1) CALL ABOR1('SUMODERR: Model error type 1 not ready')
 
 ! Setup model error forcing
 ! -------------------------

@@ -1,5 +1,5 @@
 :
-#sat_crack_fb    version:  20040820
+#sat_crack_fb    version:  20071220
 set -eux
 
 ##############################################################################
@@ -30,7 +30,7 @@ set -eux
      id=${idn}_${sens}
 
 # output for decoded feedback information
-     ln -s biasprep_${MODE}_${id}.${CALLTIME}_all.d     fort.$((20 + $count))
+     ln -s biasprep_${MODE}_${id}.${CALLTIME}_all.d     fort.$((30 + $count))
 # hourly output: link additionally 6 binary output files for each hour
      if [[ $TSLOT_H -eq 1 ]] ; then
        itime=$STARTTIME_C
@@ -52,12 +52,12 @@ set -eux
 # cracking programs internally reset sensor=0 for geos ..... :-(
  [[ $MODE = geos ]] && set -A SENSOR  0  0  0 0 0 0 0 0 0 0
  
- if [[ $MODE = ears ]]
- then
-   lears='.TRUE.'
- else
-   lears='.FALSE.'
- fi
+ case $MODE in
+  ears)    select_datastream="SELECT_DATASTREAM = 1";;
+  pacrars) select_datastream="SELECT_DATASTREAM = 2";;
+  noaa)    select_datastream="SELECT_DATASTREAM = 0";;
+  *)       select_datastream="";;
+ esac
 
  ys=$(echo $STARTTIME_C | cut -c1-4)
  ms=$(echo $STARTTIME_C | cut -c5-6)
@@ -83,7 +83,7 @@ set -eux
     cat > nml_biasprep       << ENDA
  &INPUTS
   LL4DVAR = $ll4dvar
-  LEARS = $lears
+  $select_datastream
   IVARQC =  $VARQC
   IMCIDAS =${FBCRACK_MCIDAS}
   IYEAR0= $ys
@@ -134,15 +134,16 @@ ENDA
 
    if [[ $MODE = geos ]] ; then
      exec_biasprep="biasprep_fbcrack_geos"
-   elif [[ $MODE = @(noaa|ears) ]] ; then
+   elif [[ $MODE = @(noaa|ears|pacrars) ]] ; then
      exec_biasprep="cycle_biasprep_1c"
    elif [[ $MODE = dmsp ]] ; then
      exec_biasprep="fbcrack_dmsp"
    fi
 
    \rm -f biasprep_${MODE}.err
+   DR_HOOK=0
    ${exec_biasprep}  < nml_biasprep > biasprep_${MODE}.out 2> biasprep_${MODE}.err || \
-     { echo "ERROR: feedback cracking ${exec_biasprep} failed: EXPVER $EXPVER, TIME $CALLTIME, $MODE, $SATID, $SENSOR" | mail $RECIPIENT ; exit 1 ; }
+     { echo "ERROR: feedback cracking ${exec_biasprep} failed: EXPVER $EXPVER, TIME $CALLTIME, $MODE, $SATID, $SENSOR" | mail $RECIPIENT ; cat biasprep_${MODE}.err; exit 1 ; }
      
 
 # check further if error in decoding

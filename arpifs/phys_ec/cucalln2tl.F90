@@ -182,6 +182,7 @@ SUBROUTINE CUCALLN2TL &
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
+!        P. Lopez      11-01-2007  Removed switch LPHYLIN
 
 !-------------------------------------------------------------------------
 
@@ -199,7 +200,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOECUMF2 , ONLY : NJKT22
 USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -336,10 +337,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "saturtl.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttrm.h"
-#include "fcttrmtl.h"
-#include "fcttre.h"
-#include "fcttretl.h"
 
 !-----------------------------------------------------------------------
 
@@ -420,7 +417,7 @@ CALL CUMASTRN2TL &
  & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,&
  & PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5,&
- & psstru5,  psstrv5,&
+ & PSSTRU5,  PSSTRV5,&
  & PAP5,     PAPH5,    PGEO5,    PGEOH5,&
  & PTENT5,   PTENQ5,   PTENU5,   PTENV5,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -431,7 +428,7 @@ CALL CUMASTRN2TL &
  & KTRAC,    ZCP15,    PTENC5,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
+ & PSSTRU,   PSSTRV,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & ZTU,      ZQU,      PLU,      PLUDE,&
@@ -446,9 +443,9 @@ CALL CUMASTRN2TL &
 
 !----------------------------------------------------------------------
 
-LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
 
-if (LLTEST .AND. .NOT. LDRAIN) then
+if (LLTEST) then
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIATL' TO UPDATE CLOUD PARAMETERS FOR RADIATION
@@ -456,8 +453,8 @@ if (LLTEST .AND. .NOT. LDRAIN) then
 
   CALL CUCCDIATL &
    & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
-   & KSTEP,    kcbot,    kctop,&
-   & ldcum,    ZQU5,     PLU5,     PMFU5,   ZRAIN5,&
+   & KSTEP,    KCBOT,    KCTOP,&
+   & LDCUM,    ZQU5,     PLU5,     PMFU5,   ZRAIN5,&
    & PARPRC5,  KTOPC,    KBASEC,&
    & ZQU,      PLU,      PMFU,     ZRAIN,&
    & PARPRC   )  
@@ -479,7 +476,7 @@ if (LLTEST .AND. .NOT. LDRAIN) then
 
   CALL CUSTRAT &
    & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
-   & Ldcum,    PTSPHY,&
+   & LDCUM,    PTSPHY,&
    & PAP5,     PAPH5,    PGEO5,&
    & ZTP15,    ZQP15,    ZQSAT5,   ZENTHS5,&
    & PTENT5,   PTENQ5)  
@@ -555,14 +552,9 @@ DO JK=1,KLEV
     PFHPCN5(JL,JK+1)=-PFPLCN5(JL,JK+1)*RLSTT
     PFHPCN (JL,JK+1)=-PFPLCN (JL,JK+1)*RLSTT
 
-    IF (LPHYLIN) THEN
-      ZALFAW5=0.5_JPRB*(TANH(RLPAL1*(ZTP15(JL,JK)-RLPTRC))+1.0_JPRB)
-      ZALFAW =0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTP15(JL,JK)-RLPTRC))**2) &
-       & *RLPAL1*ZTP1(JL,JK)  
-    ELSE
-      ZALFAW5=FOEALFCU(ZTP15(JL,JK))
-      ZALFAW =FOEALFCUTL(ZTP1(JL,JK),ZTP15(JL,JK))
-    ENDIF
+    ZALFAW5=0.545_JPRB*(TANH(0.17_JPRB*(ZTP15(JL,JK)-RLPTRC))+1.0_JPRB)
+    ZALFAW =0.545_JPRB*(1.0_JPRB-TANH(0.17_JPRB*(ZTP15(JL,JK)-RLPTRC))**2) &
+       & *0.17_JPRB*ZTP1(JL,JK)  
     ZCONDFLL5(JL)=ZCONDFLL5(JL) + ZALFAW5*PLUDE5(JL,JK)
     ZCONDFLL (JL)=ZCONDFLL (JL) &
      & + ZALFAW*PLUDE5(JL,JK) + ZALFAW5*PLUDE(JL,JK)  

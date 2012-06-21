@@ -113,13 +113,24 @@
                        ZTB (IC) = VALUES ((IK-1)*IEL+15+(IC-1))
                        VALUES ((IK-1)*IEL+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
                     ENDDO
+ 
+                    ! Surface Flag Codes (013040)
+                    ! 0 : Land
+                    ! 1 : Reserved
+                    ! 2 : Near Coast
+                    ! 3 : Ice
+                    ! 4 : Possible Ice
+                    ! 5 : Ocean
+                    ! 6 : Coast
+                    ! 7-14 : Reserved
+                    ! 7 : Missing Value 
                     
                     IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                     &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
                     &   IFOV  <= 128    .AND. IFOV  >=      1 .AND. &
                     &   ISCAN <= 100000 .AND. ISCAN >=      1 .AND. &
                     &   ALL (ZTB (:) >= 50.0) .AND. ALL (ZTB (:) <= 350.0) .AND. &
-                    &   ISFC == 5                             .AND. &
+                    &   (ISFC == 5)                           .AND. &   ! Ocean obs only
                     &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
 !                        VALUES((IK-1)*IEL+1) = 244
@@ -132,6 +143,7 @@
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
+                   KSEC2 (14)= 248
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                               &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 

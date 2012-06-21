@@ -30,6 +30,65 @@
 #define MBODYJOBS o_(it)%mbodyjobs
 #define ROBDDR o_(it)%robddr
 !*** Dynamic MDB-pointers to address obs. array columns
+
+! Aeolus_hdr, scalars and links (vectors)
+#define MDB_TRACK_AT_AEOLUS_HDR            o_(it)%mdb_track_at_aeolus_hdr         
+#define MDB_CELLNO_AT_AEOLUS_HDR	   o_(it)%mdb_cellno_at_aeolus_hdr        
+#define MDB_PRODFLAG_AT_AEOLUS_HDR	   o_(it)%mdb_prodflag_at_aeolus_hdr      
+#define MDB_AZIMUTH_AT_AEOLUS_HDR	   o_(it)%mdb_azimuth_at_aeolus_hdr       
+#define MDB_AEOLUS_HDRFLAG                 o_(it)%mdb_aeolus_hdrflag
+
+!					 
+#define MLNK_SAT2AEOLUS_HDR		   o_(it)%mlnk_sat2aeolus_hdr             
+#define MLNK_AEOLUS_HDR2AEOLUS_1B	   o_(it)%mlnk_aeolus_hdr2aeolus_1b       
+#define MLNK_AEOLUS_HDR2AEOLUS_AUXMET	   o_(it)%mlnk_aeolus_hdr2aeolus_auxmet   
+#define MLNK_AEOLUS_HDR2AEOLUS_2B	   o_(it)%mlnk_aeolus_hdr2aeolus_2b       
+					                                  
+! Aeolus_1b, scalars			 
+#define MDB_AZIMUTH_AT_AEOLUS_1B	   o_(it)%mdb_azimuth_at_aeolus_1b        
+#define MDB_CHANNEL_AT_AEOLUS_1B	   o_(it)%mdb_channel_at_aeolus_1b        
+#define MDB_AEOLUS_BIN1B_AT_AEOLUS_1B	   o_(it)%mdb_aeolus_bin1b_at_aeolus_1b   
+#define MDB_AEOLUS_MEAS_AT_AEOLUS_1B	   o_(it)%mdb_aeolus_meas_at_aeolus_1b    
+#define MDB_LAT_AT_AEOLUS_1B		   o_(it)%mdb_lat_at_aeolus_1b            
+#define MDB_LON_AT_AEOLUS_1B		   o_(it)%mdb_lon_at_aeolus_1b            
+#define MDB_ALTITUDE_AT_AEOLUS_1B	   o_(it)%mdb_altitude_at_aeolus_1b            
+#define MDB_DOPPLER_SHIFT_AT_AEOLUS_1B	   o_(it)%mdb_doppler_shift_at_aeolus_1b  
+					                                  
+! Aeolus_auxmet, all scalars 
+#define MDB_LAT_AT_AEOLUS_AUXMET	   o_(it)%mdb_lat_at_aeolus_auxmet        
+#define MDB_LON_AT_AEOLUS_AUXMET	   o_(it)%mdb_lon_at_aeolus_auxmet        
+#define MDB_LEV_AT_AEOLUS_AUXMET	   o_(it)%mdb_lev_at_aeolus_auxmet        
+#define MDB_PTOP_AT_AEOLUS_AUXMET	   o_(it)%mdb_ptop_at_aeolus_auxmet         
+#define MDB_PNOM_AT_AEOLUS_AUXMET	   o_(it)%mdb_pnom_at_aeolus_auxmet         
+#define MDB_ZTOP_AT_AEOLUS_AUXMET	   o_(it)%mdb_ztop_at_aeolus_auxmet         
+#define MDB_ZNOM_AT_AEOLUS_AUXMET	   o_(it)%mdb_znom_at_aeolus_auxmet         
+#define MDB_U_AT_AEOLUS_AUXMET	           o_(it)%mdb_u_at_aeolus_auxmet        
+#define MDB_V_AT_AEOLUS_AUXMET	           o_(it)%mdb_v_at_aeolus_auxmet        
+!					 
+#define MDB_T_AT_AEOLUS_AUXMET		   o_(it)%mdb_t_at_aeolus_auxmet          
+#define MDB_RH_AT_AEOLUS_AUXMET		   o_(it)%mdb_rh_at_aeolus_auxmet         
+#define MDB_Q_AT_AEOLUS_AUXMET		   o_(it)%mdb_q_at_aeolus_auxmet          
+#define MDB_CC_AT_AEOLUS_AUXMET		   o_(it)%mdb_cc_at_aeolus_auxmet          
+#define MDB_CLWC_AT_AEOLUS_AUXMET	   o_(it)%mdb_clwc_at_aeolus_auxmet          
+#define MDB_CIWC_AT_AEOLUS_AUXMET	   o_(it)%mdb_ciwc_at_aeolus_auxmet         
+!
+#define MDB_ERROR_T_AT_AEOLUS_AUXMET	   o_(it)%mdb_error_t_at_aeolus_auxmet          
+#define MDB_ERROR_RH_AT_AEOLUS_AUXMET	   o_(it)%mdb_error_rh_at_aeolus_auxmet         
+#define MDB_ERROR_P_AT_AEOLUS_AUXMET	   o_(it)%mdb_error_p_at_aeolus_auxmet          
+
+! Aeolus_2b, scalars
+#define MDB_AZIMUTH_AT_AEOLUS_2B           o_(it)%mdb_azimuth_at_aeolus_2b       
+#define MDB_CHANNEL_AT_AEOLUS_2B           o_(it)%mdb_channel_at_aeolus_2b       
+#define MDB_AEOLUS_BIN2B_AT_AEOLUS_2B      o_(it)%mdb_aeolus_bin2b_at_aeolus_2b  
+#define MDB_HLOS_METHOD_AT_AEOLUS_2B       o_(it)%mdb_hlos_method_at_aeolus_2b   
+#define MDB_COG_X_AT_AEOLUS_2B             o_(it)%mdb_cog_x_at_aeolus_2b         
+#define MDB_COG_Y_AT_AEOLUS_2B             o_(it)%mdb_cog_y_at_aeolus_2b         
+#define MDB_COG_ZBASE_AT_AEOLUS_2B         o_(it)%mdb_cog_zbase_at_aeolus_2b     
+#define MDB_COG_ZTOP_AT_AEOLUS_2B          o_(it)%mdb_cog_ztop_at_aeolus_2b      
+#define MDB_HLOS_AT_AEOLUS_2B              o_(it)%mdb_hlos_at_aeolus_2b          
+#define MDB_HLOS_ERR_AT_AEOLUS_2B          o_(it)%mdb_hlos_err_at_aeolus_2b      
+
+
 #define MDB_DDRNO_AT_DDRS o_(it)%mdb_ddrno_at_ddrs
 #define MDB_WORDNO_AT_DDRS o_(it)%mdb_wordno_at_ddrs
 #define MDB_BULKDATA_AT_DDRS o_(it)%mdb_bulkdata_at_ddrs
@@ -143,8 +202,12 @@
 #define MDBTOS o_(it)%mdbtos
 #define MDBVSG o_(it)%mdbvsg
 #define MDBZAN o_(it)%mdbzan
+#define MDBAZI o_(it)%mdbazi
 #define MDB1DNIT o_(it)%mdb1dnit
+#define MDB1DNIS o_(it)%mdb1dnis
+#define MDB1DEPS o_(it)%mdb1deps
 #define MDB1DFIN o_(it)%mdb1dfin
+#define MDB1DFIM o_(it)%mdb1dfim
 #define MDB1BPS o_(it)%mdb1bps
 #define MDB1BSTS o_(it)%mdb1bsts
 #define MDB1BSUS o_(it)%mdb1bsus
@@ -374,7 +437,17 @@
 #define MDB_CLW_AT_SSMI_BODY o_(it)%mdb_clw_at_ssmi_body
 #define MDB_CIW_AT_SSMI_BODY o_(it)%mdb_ciw_at_ssmi_body
 #define MDB_CC_AT_SSMI_BODY o_(it)%mdb_cc_at_ssmi_body
-#define MDB_RAD_COST_AT_SSMI_BODY o_(it)%mdb_rad_cost_at_ssmi_body
+#define MDB1D_COST o_(it)%mdb1d_cost
+#define MDB1D_SFC_RAIN_3D_FG o_(it)%mdb1d_sfc_rain_3d_fg
+#define MDB1D_SFC_SNOW_3D_FG o_(it)%mdb1d_sfc_snow_3d_fg
+#define MDB1D_SFC_RAIN_3D_AN o_(it)%mdb1d_sfc_rain_3d_an
+#define MDB1D_SFC_SNOW_3D_AN o_(it)%mdb1d_sfc_snow_3d_an
+#define MDB1D_RWP o_(it)%mdb1d_rwp
+#define MDB1D_SWP o_(it)%mdb1d_swp
+#define MDB1D_CWP o_(it)%mdb1d_cwp
+#define MDB1D_IWP o_(it)%mdb1d_iwp
+#define MDB_RAD_FG_3D_AT_SSMI_BODY o_(it)%mdb_rad_fg_3d_at_ssmi_body
+#define MDB_RAD_4DAN_AT_SSMI_BODY o_(it)%mdb_rad_4dan_at_ssmi_body
 #define MDB_RAD_OBS_AT_SSMI_BODY o_(it)%mdb_rad_obs_at_ssmi_body
 #define MDB1BPWS o_(it)%mdb1bpws
 #define MDB1DREP o_(it)%mdb1drep
@@ -421,6 +494,7 @@
 #define MDBTBVTL o_(it)%mdbtbvtl
 #define MDBTBVAD o_(it)%mdbtbvad
 #define MDBTB_FLAG o_(it)%mdbtb_flag
+#define MDB_TB_DIST o_(it)%mdb_tb_dist
 #define MDB_IFOV_NUMB o_(it)%mdb_ifov_numb
 !*** New item added for radio occultation SBH [27/10/2004]
 #define MDBRADCURV                        o_(it)%mdbradcurv
@@ -440,6 +514,8 @@
 #define MDB_WINDOW_RAD_AT_LIMB o_(it)%mdb_window_rad_at_limb
 !*** New @atovs entries proposed by Thomas Auligne [03/02/2005]
 #define MDB_CLDCOVER_AT_ATOVS o_(it)%mdb_cldcover_at_atovs
+!*** New @atovs entries proposed by Andrew Collard [06/03/2007]
+#define MDB_PROVIDER_QC_AT_ATOVS o_(it)%mdb_provider_qc_at_atovs
 !*** New items for CO2 sink variable by Richard Engelen [09/06/2004]
 #define MDB_CO2BG_S_AT_ATOVS_PRED        o_(it)%mdb_co2bg_s_at_atovs_pred
 #define MDB_CO2ER_S_AT_ATOVS_PRED        o_(it)%mdb_co2er_s_at_atovs_pred

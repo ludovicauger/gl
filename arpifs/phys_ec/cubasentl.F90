@@ -227,7 +227,7 @@ REAL(KIND=JPRB) ::    ZLU5(KLON,KLEV),   ZQU5(KLON,KLEV),&
 
 REAL(KIND=JPRB) :: ZBUOF5, ZZ5, ZC25, ZEPSADD5
 REAL(KIND=JPRB) :: ZRHO5     ! DENSITY AT SURFACE (KG/M^3) 
-REAL(KIND=JPRB) :: ZUST5     ! U_STAR (M/S)
+!REAL(KIND=JPRB) :: ZUST5     ! U_STAR (M/S)
 REAL(KIND=JPRB) :: ZKHVFL5   ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS5      ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
 REAL(KIND=JPRB) :: ZQEXC5,ZQEXCS5(KLON)! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL (KG/KG)
@@ -243,7 +243,7 @@ REAL(KIND=JPRB) :: ZDTVTRIG5(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK15, ZWORK25 ! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD5, ZRG5, ZTMP5
 !REAL(KIND=JPRB) :: ZTINY5, TINY
-REAL(KIND=JPRB) :: ZTINY5
+!REAL(KIND=JPRB) :: ZTINY5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -281,7 +281,7 @@ JKT2=NJKT2
 ZRG5=1.0_JPRB/RG
 ZRCPD5=1.0_JPRB/RCPD
 ! The function TINY is standard Fortran90, but is not available on all systems
-ZTINY5=TINY(ZRG5)
+!ZTINY5=TINY(ZRG5)
 !ZTINY5=1.0E-35
 
 DO JK=1,KLEV
@@ -345,10 +345,10 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           ZRHO5  = PAPH5(JL,JKK+1)/(RD*(PTEN5(JL,JKK)*(1.+RETV*PQEN5(JL,JKK))))
           ZKHVFL5= (PAHFS5(JL,JKK+1)/RCPD+RETV*PTEN5(JL,JKK)*PQHFL5(JL,JKK+1))/ZRHO5
-        ! ZUST5 = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),REPUST)
-        ! ZWS5=ZUST5**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
+        !  ZUST5 = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),ZREPUST)
+        !  ZWS5=ZUST5**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
           ZWS5=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
-          IF(ZWS5 >= ZTINY5) THEN
+          IF( ZKHVFL5 < 0.0_JPRB ) THEN
             ZWS5=1.2_JPRB*ZWS5**.3333_JPRB
             ILAB(JL,JKK)= 1
             ZTEXC5     = MAX(-1.5_JPRB*PAHFS5(JL,JKK+1)/(ZRHO5*ZWS5*RCPD),0.0_JPRB)
@@ -460,8 +460,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
           ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
           ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
-        ! ZMIX5(JL)=ENTRPEN*ZDZ5(JL)
-          ZMIX5(JL)=ENTRPEN*(PGEOH5(JL,JK)-PGEOH5(JL,JK+1))/RG
+         !ZMIX5(JL)=ENTRPEN*ZDZ5(JL)
+          ZMIX5(JL)=2.0_JPRB*ENTRPEN*ZDZ5(JL)*(PAPH5(JL,JK)/PAPH5(JL,KLEV+1))**3
           ZQU5(JL,JK)= ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZQF5*ZMIX5(JL)
           ZSUH5(JL,JK)= ZSUH5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZSF5*ZMIX5(JL)
           ZQOLD5(JL)  = ZQU5(JL,JK)
@@ -582,22 +582,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ICBOT(JL)  =JK
           ENDIF
           JKB=ICBOT(JL)
-         ! vertical velocity trigger for deep conv
-         ! was only used for test
-          !IF( JKK<KLEV .AND. ZWU2H5(JL,JKB)>0._JPRB ) THEN
-          !  ZWORK15=_HALF_*(PWN5(JL,JKB)+&
-          !     PWN5(JL,JKK)*PGEOH5(JL,JK)/PGEOH5(JL,JKK)) ! mean w in PBL
-          !  ZTVENDPL5 =PTENH5(JL,JKK)*(_ONE_+RETV*PQENH5(JL,JKK))
-          !  ZTVENBASE5 =PTENH5(JL,JKB)*(_ONE_+RETV*PQENH5(JL,JKB))
-          !  ZTVUBASE5  =ZTU5(JL,JKB)*(_ONE_+RETV*ZQU5(JL,JKB))
-          !  ZWORK25    =SIGN(_ONE_,ZWORK15)
-          !  ZWORK15    =6._JPRB*ZWORK25*ABS(ZWORK15)**.3333_JPRB
-          !  ZWORK25    =ZWORK15*(PGEOH5(JL,JK)-PGEOH5(JL,JKK))&
-          !             &/(ZTVENDPL5+ZTVENBASE5)
-          !  ZDTVTRIG5(JL)=ZTVUBASE5-ZTVENBASE5+ZWORK15
-          !  ZWU2H5(JL,JK) =_ONE_+_HALF_*ZWORK25  ! erase previous values
-          !  ZWU2H5(JL,JKB)=_ONE_+_HALF_*ZWORK25
-          !ENDIF
 
         ENDIF
    
@@ -679,16 +663,16 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ENDIF
       ENDDO
     ENDDO
-    IF(LMFDUDV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          IKB=KCBOT(JL)
-          ZZ5=1.0_JPRB/(PAPH5(JL,JKK+1)-PAPH5(JL,IKB))
-          PUU5(JL,JKK)=ZUU5(JL,JKK)*ZZ5
-          PVU5(JL,JKK)=ZVU5(JL,JKK)*ZZ5
-        ENDIF
-      ENDDO
-    ENDIF
+  ! IF(LMFDUDV) THEN
+  !   DO JL=KIDIA,KFDIA
+  !     IF(LDCUM(JL)) THEN
+  !       IKB=KCBOT(JL)
+  !       ZZ5=1.0_JPRB/(PAPH5(JL,JKK+1)-PAPH5(JL,IKB))
+  !       PUU5(JL,JKK)=ZUU5(JL,JKK)*ZZ5
+  !       PVU5(JL,JKK)=ZVU5(JL,JKK)*ZZ5
+  !     ENDIF
+  !   ENDDO
+  ! ENDIF
   ENDIF
    
   IF( JKK < KLEV ) THEN  

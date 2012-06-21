@@ -7,34 +7,34 @@
 !
       USE PARKIND1  ,ONLY : JPIM ,JPRB, JPRM
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+      USE MPL_MODULE, ONLY : MPL_IARGC, MPL_GETARG
+      USE STRHANDLER, ONLY : TOUPPER
 
       implicit none
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-- These two following lines are for the only "real*4" variables left
+!-- These two following lines are for the only "real*4" variables used
       REAL(KIND=JPRM), allocatable :: tmp_r4(:)
       REAL(KIND=JPRM) :: r4min, r4max, r4scale(1:5)
 
-      INTEGER(KIND=JPIM) iargc, numargs
-      external iargc, getarg
+      INTEGER(KIND=JPIM) numargs
       character(len=2) ch
       character(len=30) device
       character(len=30), allocatable :: scolor(:)
       REAL(KIND=JPRB), parameter :: eps = 1.0e-8_JPRB
       REAL(KIND=JPRB), parameter :: bigeps = 1.0e-3_JPRB
       INTEGER(KIND=JPIM), parameter :: maxint = 2147483647
-      REAL(KIND=JPRB), allocatable :: lat(:), lon(:), value1(:), value2(:)
+      REAL(KIND=JPRB), allocatable :: lat(:), lon(:), value1(:), value2(:), value3(:)
       REAL(KIND=JPRB), allocatable :: smintab(:), smaxtab(:), sheight(:)
       INTEGER(KIND=JPIM), allocatable :: smarker(:), nrows(:)
       INTEGER(KIND=JPIM) j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
       character(len=80) headers(3), cline, display
       character(len=255) param, binfile, txtfile, label
-      character(len=256) user_text
+      character(len=256) user_text, scale_factors
       character(len=30) land_shade_color, projection, projection_params
-      INTEGER(KIND=JPIM) ishade_land
       REAL(KIND=JPRB) OBNLAT, OBSLAT, OBWLON, OBELON
       REAL(KIND=JPRB) LATDELTA, LONDELTA
-      REAL(KIND=JPRB) value_min, value_max, scale(0:5)
+      REAL(KIND=JPRB) value_min, value_max, scale(0:5), values(2)
       REAL(KIND=JPRB) delta, pixel_scaling
       REAL(KIND=JPRB) grid_spacing,  rdummy
       REAL(KIND=JPRB) minvalue_t, maxvalue_t
@@ -50,6 +50,7 @@
       REAL(KIND=JPRB) rstep, rlonstart, rlatstart, mdi, zero
       REAL(KIND=JPRB) origin_lat, origin_lon
       REAL(KIND=JPRB) ll_latlon(2), ur_latlon(2) ! lower-left & upper-right
+      REAL(KIND=JPRB) map_scale
       REAL(KIND=JPRB) spacing_lat, spacing_lon
       REAL(KIND=JPRB) scale_symbol_ht
       REAL(KIND=JPRB) ZARG, rad2deg
@@ -57,13 +58,17 @@
       INTEGER(KIND=JPIM) ipools, jpool, icnt
       INTEGER(KIND=JPIM) nobs_actual, nobstot_actual
       character(len=20) psfile
+      character(len=1) CLmode
+      INTEGER(KIND=JPIM), parameter :: iswp1234 = 1234 ! See aux/result.c or tools/Viewer.F90
+      INTEGER(KIND=JPIM) itest
 
 !------------------
 
       LHOOK = .FALSE. ! Change this explicitly if you want Dr.Hook traces
       IF (LHOOK) CALL DR_HOOK('PLOTOBS',0,ZHOOK_HANDLE)
 
-      numargs = iargc()
+      nobs = 0
+      numargs = MPL_iargc()
       io = 5
       errflg = 0
       label = 'myplot'
@@ -87,16 +92,19 @@
       label_given = .FALSE.
       number_marker = .FALSE.
       zero_marker = .FALSE.
+      land_shade_color = 'GREY'
       ll_latlon(1) = -90
       ll_latlon(2) = -180
       ur_latlon(1) =  90
       ur_latlon(2) =  180
+      map_scale = 50.E6_JPRB
       spacing_lat = 30
       spacing_lon = 30
       scale_symbol_ht = 1
       pixel_scaling = 1
       iscale = 0
       scale(:) = 0
+      scale_factors = ' '
       LLdebug = .FALSE.
 #ifdef NEW_MAGICS
       psfile = 'magics_output.ps'
@@ -108,14 +116,15 @@
 !      if (device == ' ') device = 'PNG'
       
 !      do j=0,numargs
-!         call getarg(j,param)
-!         print *,trim(param)
+!         call MPL_getarg(j,param)
+!         write(0,*)trim(param)
 !      enddo
 
       do j=1,numargs
-         call getarg(j,param)
+         call MPL_getarg(j,param)
          if (param(1:2) == '-d') then
             device = trim(adjustl(param(3:)))
+            CALL toupper(device)
          else if (param(1:2) == '-D') then
             LLdebug = .TRUE.
          else if (param(1:2) == '-l') then
@@ -125,29 +134,34 @@
             binmode = .TRUE.
             binfile = trim(adjustl(param(3:)))
             if (.not.label_given) then
-               jj = index(binfile,'/',back=.true.)
+               jj = scan(binfile,'/',back=.true.)
                if (jj == 0) jj = 1
-               jdot = index(binfile,'.',back=.true.)
+               jdot = scan(binfile,'.',back=.true.)
                if (jdot == 0) jdot = len_trim(binfile)
                label = binfile(jj:jdot-1)
+               jdot = scan(label, '.', back=.false.)
+               if (jdot > 0) label = label(1:jdot-1)
                label_given = .TRUE.
             endif
          else if (param(1:2) == '-i') then
             binmode = .FALSE.
             txtfile = trim(adjustl(param(3:)))
             if (.not.label_given) then
-               jj = index(txtfile,'/',back=.true.)
+               jj = scan(txtfile,'/',back=.true.)
                if (jj == 0) jj = 1
-               jdot = index(txtfile,'.',back=.true.)
+               jdot = scan(txtfile,'.',back=.true.)
                if (jdot == 0) jdot = len_trim(txtfile)
                label = txtfile(jj:jdot-1)
+               jdot = scan(label, '.', back=.false.)
+               if (jdot > 0) label = label(1:jdot-1)
                label_given = .TRUE.
             endif
          else if (param(1:2) == '-p') then
             projection = trim(adjustl(param(3:)))
+            CALL toupper(projection)
          else if (param(1:2) == '-g') then
             param = trim(adjustl(param(3:)))
-            if (param /= ' ') read(param,*) grid_spacing
+            if (param /= ' ') read(param,*,end=99,err=99) grid_spacing
             if (grid_spacing < 1) grid_spacing = 1
          else if (param == '-W') then
             wind_arrows = .TRUE.
@@ -172,48 +186,57 @@
             show_plot = (display /= ' ')
          else if (param(1:2) == '-a') then
             param = trim(adjustl(param(3:)))
-            if (param /= ' ') read(param,*) ll_latlon(1:2),ur_latlon(1:2)
+            if (param /= ' ') read(param,*,end=99,err=99) &
+                 & ll_latlon(1:2),ur_latlon(1:2),map_scale
          else if (param(1:2) == '-S') then
             param = trim(adjustl(param(3:)))
-            if (param /= ' ') read(param,*) spacing_lat, spacing_lon
+            if (param /= ' ') read(param,*,end=99,err=99) spacing_lat, spacing_lon
          else if (param(1:2) == '-x') then
             param = trim(adjustl(param(3:)))
-            if (param /= ' ') read(param,*) scale_symbol_ht
+            if (param /= ' ') read(param,*,end=99,err=99) scale_symbol_ht
             if (scale_symbol_ht < 0) scale_symbol_ht = 1
+         else if (param(1:2) == '-L') then
+            param = trim(adjustl(param(3:)))
+            if (param == '-') param = ' '
+            land_shade_color = param
+         else if (param(1:2) == '-f') then
+            param = trim(adjustl(param(3:)))
+            scale_factors = param
          else
-            print *,'***Error: Unrecognized option "'//trim(param)//'"'
+            write(0,*)'***Error: Unrecognized option "'//trim(param)//'"'
             errflg = errflg + 1
          endif
+99       continue
       enddo
 
       if (errflg > 0) then
-         print *,'Usage: plotobs.x [-ddevice_name] [-ljob_label]'
-         print *,'                 [-bbinary_input_file] [-itext_input_file]'
-         print *,'                 [-pprojection_name]'
-         print *,'                 [-W(ind_arrows)] [-C(ontour_shading)]'
-         print *,'                 [-ggrid_spacing_degrees_in_Wind_arrows/Contours]'
-         print *,'                 [-A(ccumulate_values, instead_of_averaging)]'
-         print *,'                 [-T(ransform_latlon_to_degrees)]'
-         print *,'                 [-R(ead_style_as_reading_from_report_file)]'
-         print *,'                 [-M(marker_plot_OFF)]'
-         print *,'                 [-s(how plot immediately via xv)]'
-         print *,'                 [-N(umbers/values_used_as_markers)]'
-         print *,'                 [-z(ero_markers_used_unless -N given)]'
-         print *,'                 [-xmarker_scaling_factor]'
-         print *,'                 [-aOBSLAT,OBWLON,OBNLAT,OBELON ; default: -a-90,-180,90,180]'
-         print *,'                 [-Slat_spacing,lon_spacing ; default: -S30,30]'
-         print *,'                 [< text_input_file]'
+         write(0,*)'Usage: plotobs.x [-ddevice_name] [-ljob_label]'
+         write(0,*)'                 [-bbinary_input_file] [-itext_input_file]'
+         write(0,*)'                 [-pprojection_name]'
+         write(0,*)'                 [-W(ind_arrows)] [-C(ontour_shading)]'
+         write(0,*)'                 [-ggrid_spacing_degrees_in_Wind_arrows/Contours]'
+         write(0,*)'                 [-A(ccumulate_values, instead_of_averaging)]'
+         write(0,*)'                 [-T(ransform_latlon_to_degrees)]'
+         write(0,*)'                 [-R(ead_style_as_reading_from_report_file)]'
+         write(0,*)'                 [-M(marker_plot_OFF)]'
+         write(0,*)'                 [-s(how plot immediately via xv)]'
+         write(0,*)'                 [-N(umbers/values_used_as_markers)]'
+         write(0,*)'                 [-z(ero_markers_used_unless -N given)]'
+         write(0,*)'                 [-xmarker_scaling_factor]'
+         write(0,*)'                 [-aOBSLAT,OBWLON,OBNLAT,OBELON[,scale] ; default: -a-90,-180,90,180,50e6]'
+         write(0,*)'                 [-Slat_spacing,lon_spacing ; default: -S30,30]'
+         write(0,*)'                 [-Land_shade_color ; default: -LGREY; no shading with -L-]'
+         write(0,*)'                 [-fmin_and_max_value_range] ; defaults provided via input-file'
+         write(0,*)'                 [< text_input_file]'
          goto 9999
       endif
 
       if (binmode) then
-         io = 8
-         open(unit=io,file=trim(binfile),status='old',&
-              form='unformatted',err=911,iostat=ierr)
+         CALL cma_open(io, trim(binfile), 'r', ierr)
  911     continue
-         if (ierr /= 0) then
+         if (ierr /= 1) then
             write(0,*)'***Error: Cannot open binfile "'//trim(binfile)//'" : iostat=',ierr
-            errflg = ierr
+            errflg = 1
             goto 9999
          endif
       else if (txtfile /= ' ') then
@@ -277,47 +300,56 @@
       OBELON =  ur_latlon(2)
       origin_lat = (ur_latlon(1) + ll_latlon(1))/2
       origin_lon = (ur_latlon(2) + ll_latlon(2))/2
-      pixel_scaling = 0.5_JPRB*(180._JPRB/(OBNLAT-OBSLAT+eps) + 360._JPRB/(OBELON-OBWLON+eps))
-      pixel_scaling = max(1._JPRB,pixel_scaling)
-      print *,'>>Pixel scaling : ',pixel_scaling
+!      pixel_scaling = 0.5_JPRB*(180._JPRB/(OBNLAT-OBSLAT+eps) + 360._JPRB/(OBELON-OBWLON+eps))
+      pixel_scaling = min(180._JPRB/(OBNLAT-OBSLAT+eps), 360._JPRB/(OBELON-OBWLON+eps))
+      pixel_scaling = min(2._JPRB,max(1._JPRB,pixel_scaling))
+      write(0,*)'>>Pixel scaling : ',pixel_scaling
       LATDELTA =  spacing_lat
       LONDELTA =  spacing_lon
-      ishade_land = 1
-!--     ishade_land = 0
-      land_shade_color = 'GREY'
 
       if (binmode) then
          scan_mode = .TRUE.
          ipools = 2147483647
          icnt = 0
  100     continue
-         rewind(io)
-         print *,'Plotfile rewound; scan_mode is now ',scan_mode
+         if (.not. scan_mode) then
+            CALL cma_rewind(io,ierr) ! Call all but the first time
+            write(0,*)'Plotfile rewound; scan_mode is now ',scan_mode
+         else
+            write(0,*)'Scan_mode is now ',scan_mode
+         endif
+
+         CALL cma_readi(io,itest,1,ierr)
+         if (itest /= iswp1234) then ! Turn ON the built-in byte-swapping found in cma_xxx() routines
+           CALL cma_set_byteswap(io, 1, ierr)
+         endif
 
          nobstot = 0
          nobstot_actual = 0
          iptr = 0
          SCAN_LOOP: do jpool=1,ipools
+            CALL cma_readi(io, nobs, 1, ierr)
             if (scan_mode) then
-              read(io,end=110) nobs, nobs_actual
-            else
-              read(io) nobs, nobs_actual
+              if (ierr == -1) goto 110 ! End-of-file (EOF)
             endif
-            icnt = icnt + 1
+            CALL cma_readi(io, nobs_actual, 1, ierr)
+            if (scan_mode) icnt = icnt + 1
             nobstot = nobstot + nobs
             nobstot_actual = nobstot_actual + nobs_actual
-!            print *,'nobstot, nobs, iptr, scan_mode=',nobstot,nobs,iptr,scan_mode
+!            write(0,*)'nobstot, nobs, iptr, scan_mode=',nobstot,nobs,iptr,scan_mode
 
             do j=1,size(headers)
-               read(io) headers(j)
+               CALL cma_readc(io, headers(j), ierr)
             enddo
-            read(io) r4min, r4max, iscale
+            CALL cma_readf(io, r4min, 1, ierr)
+            CALL cma_readf(io, r4max, 1, ierr)
+            CALL cma_readi(io, iscale, 1, ierr)
             value_min = r4min
             value_max = r4max
             scale(0) = iscale
-            read(io) r4scale(1:5)
+            CALL cma_readf(io, r4scale(1), 5, ierr)
             scale(1:5) = r4scale(1:5)
-            read(io) user_text
+            CALL cma_readc(io, user_text, ierr)
 
             has_legend = (iscale >= 0 .and. headers(size(headers)) /= ' ')
             has_scaling = (iscale > 0)
@@ -326,38 +358,40 @@
                write(headers(2),'(a,1x,i20)') 'No. of data points ',nobstot_actual
                do j=1,size(headers)
                   if (headers(j) /= ' ') then
-                     print *,'>> '//trim(headers(j))
+                     write(0,*)'>> '//trim(headers(j))
                   endif
                enddo
             endif
 
             if (scan_mode) then
                if (nobs > 0) then
-                  allocate(tmp_r4(nobs))
-                  read(io) tmp_r4(:)
-                  read(io) tmp_r4(:)
-                  read(io) tmp_r4(:)
+                  CALL cma_seekf(io, nobs, 1, ierr)
+                  CALL cma_seekf(io, nobs, 1, ierr)
+                  CALL cma_seekf(io, nobs, 1, ierr)
                   if (wind_arrows) then
-                     read(io) tmp_r4(:)
+                     CALL cma_seekf(io, nobs, 1, ierr)
+                     CALL cma_seekf(io, nobs, 1, ierr)
                   endif
-                  deallocate(tmp_r4)
                endif
             else
                if (nobs > 0) then
                   allocate(tmp_r4(nobs))
-                  read(io) tmp_r4(:)
+                  CALL cma_readf(io, tmp_r4, nobs, ierr)
                   lat(iptr+1:iptr+nobs) = tmp_r4(:)
-                  read(io) tmp_r4(:)
+                  CALL cma_readf(io, tmp_r4, nobs, ierr)
                   lon(iptr+1:iptr+nobs) = tmp_r4(:)
-                  read(io) tmp_r4(:)
-                  value1(iptr+1:iptr+nobs) = tmp_r4(:)
-                  filled = .TRUE.
                   if (wind_arrows) then
-                     read(io) tmp_r4(:)
+                     CALL cma_readf(io, tmp_r4, nobs, ierr)
+                     value1(iptr+1:iptr+nobs) = tmp_r4(:)
+                     CALL cma_readf(io, tmp_r4, nobs, ierr)
                      value2(iptr+1:iptr+nobs) = tmp_r4(:)
+                     CALL cma_readf(io, tmp_r4, nobs, ierr)
+                     value3(iptr+1:iptr+nobs) = tmp_r4(:)
                   else
-                     value2(iptr+1:iptr+nobs) = 0
+                     CALL cma_readf(io, tmp_r4, nobs, ierr)
+                     value1(iptr+1:iptr+nobs) = tmp_r4(:)
                   endif
+                  filled = .TRUE.
                   deallocate(tmp_r4)
                endif ! if (nobs > 0) then
             endif ! if (scan_mode) then
@@ -366,15 +400,20 @@
 
  110     continue
          if (scan_mode) then
-            print *,'>>Total no. of (lat,lon)-obs. markers    : ',nobstot
+            write(0,*)'>>Total no. of (lat,lon)-obs. markers    : ',nobstot
             ipools = icnt
-            print *,'>>Total no. of pools (data chunks) found : ',ipools
-            allocate(lat(nobstot))
-            allocate(lon(nobstot))
-            allocate(value1(nobstot))
-            allocate(value2(nobstot))
+            write(0,*)'>>Total no. of pools (data chunks) found : ',ipools
             scan_mode = .FALSE.
-            goto 100
+            if (nobstot > 0) then
+               allocate(lat(nobstot))
+               allocate(lon(nobstot))
+               allocate(value1(nobstot))
+               if (wind_arrows) then 
+                  allocate(value2(nobstot))
+                  allocate(value3(nobstot))
+               endif
+               goto 100
+            endif
          endif
 
          nobs = nobstot
@@ -387,7 +426,7 @@
          else
             do j=1,size(headers)
                read(io,'(a)') headers(j)
-!               print *,trim(headers(j))
+!               write(0,*)trim(headers(j))
             enddo
          endif
 
@@ -398,9 +437,9 @@
             nrows(:) = 0
             read(cline,*) nskip, npes, (nrows(jpe),jpe=1,npes)
             nobs = sum(nrows(:))
-!            print *,'nskip=',nskip
+!            write(0,*)'nskip=',nskip
             if (wind_arrows) nskip = (nskip - 3) + 2
-!            print *,'nskip=',nskip
+!            write(0,*)'nskip=',nskip
             if (label_given) then
                headers(1) = label
                write(headers(2),*)' No. of data points : ',sum(nrows)
@@ -412,7 +451,10 @@
          allocate(lat(nobs))
          allocate(lon(nobs))
          allocate(value1(nobs))
-         allocate(value2(nobs))
+         if (wind_arrows) then
+            allocate(value2(nobs))
+            allocate(value3(nobs))
+         endif
 
          if (nobs > 0) then
             if (read_report_file) then
@@ -428,7 +470,7 @@
                   if (wind_arrows) then
                      do j=1,nrows(jpe)
                         k = k + 1
-                        read(io,*) lat(k),lon(k),value1(k),(rdummy,jj=1,nskip),value2(k)
+                        read(io,*) lat(k),lon(k),value1(k),(rdummy,jj=1,nskip),value2(k),value3(k)
                      enddo
                   else if (contour_shading) then
                      do j=1,nrows(jpe)
@@ -465,16 +507,20 @@
                endif
                if (wind_arrows) then
                   read(io,*) value2(:)
-               else
-                  value2(:) = 0
+                  read(io,*) value3(:)
                endif
             endif
          endif
       endif
 
-      close(io)
+      if (binmode) then
+         CALL cma_close(io, ierr)
+      else
+         close(io)
+      endif
 
-      print *,nobs,' pixels read in.'
+      write(0,*) nobs,' pixels read in.'
+      if (nobs <= 0) goto 9999
 
       call getenv('TEXT_LINE_1',cline)
       if (cline /= ' ') headers(1) = cline
@@ -482,7 +528,7 @@
       if (cline /= ' ') headers(2) = cline
 
       do j=1,size(headers)
-         print *,trim(headers(j))
+         write(0,*)trim(headers(j))
       enddo
 
       if (transform_latlon) then
@@ -493,12 +539,32 @@
       endif
 
       ncolor = 1
+#if 1
+      if (has_legend) ncolor = 12
+#else
       if (has_legend) ncolor = 8
+#endif
       allocate(scolor(ncolor), smintab(ncolor), smaxtab(ncolor))
 
       allocate(sheight(ncolor))
       sheight(:) =  0.1_JPRB * scale_symbol_ht * pixel_scaling
 
+#if 1
+      scolor( 1) = 'RGB(0.25,0,0.85)'
+      if (has_legend) then
+         scolor( 2) = 'RGB(0,0.5,1)'
+         scolor( 3) = 'RGB(0,0.75,1)'
+         scolor( 4) = 'RGB(0,0.9,1)'
+         scolor( 5) = 'RGB(0,1,1)'
+         scolor( 6) = 'RGB(0.5,1,0)'
+         scolor( 7) = 'RGB(1,0.9619,0)'
+         scolor( 8) = 'RGB(1,0.6913,0)'
+         scolor( 9) = 'RGB(1,0.5,0)'
+         scolor(10) = 'RGB(1,0.3087,0)'
+         scolor(11) = 'RGB(1,0.1464,0)'
+         scolor(12) = 'RGB(0.8,0,0)'
+      endif
+#else
       scolor( 1) = 'NAVY'
       if (has_legend) then
          scolor( 2) = 'BLUE'
@@ -509,6 +575,7 @@
          scolor( 7) = 'RED'
          scolor( 8) = 'PURPLE'
       endif
+#endif
 
       allocate(smarker(ncolor))
       if (zero_marker) then
@@ -556,13 +623,23 @@
       if (projection == 'AITOFF') then
         call psetc('SUBPAGE_MAP_PROJECTION','AITOFF')
         call psetr('SUBPAGE_MAP_VERTICAL_LONGITUDE',origin_lon)
+        call psetr('SUBPAGE_MAP_SCALE', map_scale)
       else if (projection == 'POLAR_STEREOGRAPHIC' .or. &
               &projection == 'POLAR') then
         call psetc('SUBPAGE_MAP_PROJECTION','POLAR_STEREOGRAPHIC')
         call psetc('SUBPAGE_MAP_AREA_DEFINITION', 'CENTRE')
+        call psetr('SUBPAGE_MAP_VERTICAL_LONGITUDE',origin_lon)
         call psetr('SUBPAGE_MAP_CENTRE_LONGITUDE', origin_lon)
         call psetr('SUBPAGE_MAP_CENTRE_LATITUDE', origin_lat)
-        call psetr('SUBPAGE_MAP_SCALE', 35.E6_JPRB)
+        call psetr('SUBPAGE_MAP_SCALE', map_scale/2)
+        if (ur_latlon(1) < 0) call psetc('SUBPAGE_MAP_HEMISPHERE','SOUTH') ! Southern hemi
+      else if (projection == 'LAMBERT') then
+        call psetc('SUBPAGE_MAP_PROJECTION',trim(projection))
+        call psetc('SUBPAGE_MAP_AREA_DEFINITION', 'CENTRE')
+        call psetr('SUBPAGE_MAP_CENTRE_LONGITUDE', origin_lon)
+        call psetr('SUBPAGE_MAP_CENTRE_LATITUDE', origin_lat)
+      else if (projection == 'MERCATOR') then
+        call psetc('SUBPAGE_MAP_PROJECTION','MERCATOR')
       else
         call psetc('SUBPAGE_MAP_PROJECTION','CYLINDRICAL')
       endif
@@ -579,7 +656,7 @@
 
       call psetc('MAP_COASTLINE_RESOLUTION','HIGH')
       call psetc('MAP_COASTLINE_COLOUR','BLACK')
-      if (ishade_land > 0) then
+      if (land_shade_color /= ' ') then
          call psetc('MAP_COASTLINE_LAND_SHADE','ON')
          call psetc('MAP_COASTLINE_LAND_SHADE_COLOUR', trim(land_shade_color))
       else
@@ -620,8 +697,8 @@
         rlatstart = 90d0 - rstep * 0.5d0
         rlonstart = 0.
 
-        print *,'grid_spacing, mlon, mlat=',grid_spacing, mlon, mlat
-        print *,'rstep, rlonstart, rlatstart=',rstep, rlonstart, rlatstart
+        write(0,*)'grid_spacing, mlon, mlat=',grid_spacing, mlon, mlat
+        write(0,*)'rstep, rlonstart, rlatstart=',rstep, rlonstart, rlatstart
 
         call psetr('INPUT_FIELD_INITIAL_LONGITUDE',rlonstart)
         call psetr('INPUT_FIELD_INITIAL_LATITUDE',rlatstart)
@@ -633,14 +710,14 @@
 !==   Wind arrows
 
       if (wind_arrows) then
-        print *,'Wind arrows ...'
+        write(0,*)'Wind arrows ...'
 
         allocate(u(mlon,mlat))
         call map2grid(mdi, grid_spacing, .FALSE., &
                       u, mlon, mlat, &
                       lat, lon, value1, nobs, &
                       minvalue_u, maxvalue_u)
-        print *,'minvalue_u, maxvalue_u=',minvalue_u, maxvalue_u
+        write(0,*)'minvalue_u, maxvalue_u=',minvalue_u, maxvalue_u
         call pset2r('INPUT_WIND_U_COMPONENT',u,mlon,mlat)
 
         allocate(v(mlon,mlat))
@@ -648,18 +725,16 @@
                       v, mlon, mlat, &
                       lat, lon, value2, nobs, &
                       minvalue_v, maxvalue_v)
-        print *,'minvalue_v, maxvalue_v=',minvalue_v, maxvalue_v
+        write(0,*)'minvalue_v, maxvalue_v=',minvalue_v, maxvalue_v
         call pset2r('INPUT_WIND_V_COMPONENT',v,mlon,mlat)
 
-        do j=1,nobs
-           value1(j) = sqrt(value1(j) * value1(j) + value2(j) * value2(j))
-        enddo
+        value1(:) = value3(:)
       endif
 
 !==   Contour shading
 
       if (contour_shading) then
-        print *,'Contour shading ...'
+        write(0,*)'Contour shading ...'
 
         allocate(t(mlon,mlat))
 
@@ -668,7 +743,7 @@
                       lat, lon, value1, nobs, &
                       minvalue_t, maxvalue_t)
 
-        print *,'minvalue_t, maxvalue_t=',minvalue_t, maxvalue_t
+        write(0,*)'minvalue_t, maxvalue_t=',minvalue_t, maxvalue_t
 
         call pset2r('INPUT_FIELD',t,mlon,mlat)
 
@@ -701,6 +776,16 @@
           call pset1r('SYMBOL_INPUT_X_POSITION',lon,nobs)
           call pset1r('SYMBOL_INPUT_Y_POSITION',lat,nobs)
           if (.not.filled) value1(:) = 0
+          if (scale_factors /= ' ') then
+             read(scale_factors,*,end=8888,err=8888) values(1:2)
+             goto 8889
+8888         continue
+             values(1) = value_min
+             values(2) = value_max
+8889         continue
+             value_min = values(1)
+             value_max = values(2)
+          endif
           if (value_min > value_max) then ! automatique
             value_min = minval(value1(:))
             value_max = maxval(value1(:))
@@ -817,42 +902,43 @@
 
       call pclose
 
+ 9999 continue
+
       if (allocated(lat)) deallocate(lat)
       if (allocated(lon)) deallocate(lon)
       if (allocated(value1)) deallocate(value1)
       if (allocated(value2)) deallocate(value2)
+      if (allocated(value3)) deallocate(value3)
 
- 9999 continue
-
-      if (errflg == 0) then
+      if (errflg == 0 .and. nobs > 0) then
          if (device == 'PNG') then
             if (gif_conv) then
                call system('convert myplot.1.png '//trim(label)//'.gif;'// &
                            'rm -f myplot.1.png')
-               print *,'Plotfile "'//trim(label)//'.gif" written'
+               write(0,*)'Plotfile "'//trim(label)//'.gif" written'
                if (show_plot) call system('xv '//trim(label)//'.gif &')
             else
                call system('mv myplot.1.png '//trim(label)//'.png')
-               print *,'Plotfile "'//trim(label)//'.png" written'
+               write(0,*)'Plotfile "'//trim(label)//'.png" written'
                if (show_plot) call system('xv '//trim(label)//'.png &')
             endif
          else if (device == 'JPEG') then
             call system('mv myplot.1.jpg '//trim(label)//'.jpg')
-            print *,'Plotfile "'//trim(label)//'.jpg" written'
+            write(0,*)'Plotfile "'//trim(label)//'.jpg" written'
             if (show_plot) call system('xv '//trim(label)//'.jpg &')
          else if (device == 'GIF') then
             call system('mv myplot.1.gif '//trim(label)//'.gif')
-            print *,'Plotfile "'//trim(label)//'.gif" written'
+            write(0,*)'Plotfile "'//trim(label)//'.gif" written'
             if (show_plot) call system('xv '//trim(label)//'.gif &')
          else if (device(1:2) == 'PS') then
             if (gif_conv) then
                call system('convert -rotate 90 '//trim(psfile)//' '//trim(label)//'.gif;'// &
                            'rm -f '//trim(psfile))
-               print *,'Plotfile "'//trim(label)//'.gif" written'
+               write(0,*)'Plotfile "'//trim(label)//'.gif" written'
                if (show_plot) call system('xv '//trim(label)//'.gif &')
             else
                call system('mv '//trim(psfile)//' '//trim(label)//'.ps')
-               print *,'Plotfile "'//trim(label)//'.ps" written'
+               write(0,*)'Plotfile "'//trim(label)//'.ps" written'
                if (show_plot) call system('gv '//trim(label)//'.ps &')
             endif
          endif
@@ -929,4 +1015,7 @@
       IF (LHOOK) CALL DR_HOOK('MAP2GRID',1,ZHOOK_HANDLE)
       end subroutine map2grid
 
-
+      SUBROUTINE gribex
+      WRITE(0,*)'***ERROR: DUMMY GRIBEX CALLED'
+      CALL EXIT(1)
+      END SUBROUTINE gribex

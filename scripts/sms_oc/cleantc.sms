@@ -1,0 +1,31 @@
+%manual
+ put tropical cyclonetracks on ecfs
+%end
+
+#=========================================================================
+##.AUTHOR  Frederic Vitart
+##.DATE    2009/11/26
+#=========================================================================
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+dirname=tcyc
+echo $dirname
+cd $OCODBROOT/$dirname/${EXPVER}/$BASETIME
+tar cvf $TMPDIR/tctrack.tar cf pf
+ecp -o $TMPDIR/tctrack.tar ec:$FSDIR/tctrack.tar || exit 1
+rm -f  $TMPDIR/tctrack.tar
+#
+# CLEAN DISK
+#
+
+cd $OCODBROOT/$dirname/
+\rm -r ${EXPVER}
+
+
+%include <endt.h>

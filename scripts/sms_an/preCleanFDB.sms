@@ -1,0 +1,50 @@
+%manual
+DESCRIPTION
+
+  preCleanFDB - pre-clean type=an fields from FDB
+
+DEPENDENT ON
+
+  
+
+CONSOLE
+
+  Set the job complete, and report to metapps next working day.
+     
+METAPS 
+
+  Delete the files manually.
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#======================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/preCleanFDB  <<\_eof_preCleanFDB
+%include <preCleanFDB>
+_eof_preCleanFDB
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+preCleanFDB
+
+%include <endt.h>
+%include <step2.h>

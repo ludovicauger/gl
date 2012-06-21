@@ -61,7 +61,7 @@ USE YOMGRB
 
 USE YOMCST    ,ONLY : RG
 USE YOMLUN    ,ONLY : NULERR
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_FA 
+USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, JKTYP, JKBIN 
 
@@ -96,8 +96,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD_PRIME(KDLEN,KMXCOUNT) ! AEROSOL OPT DEP
 
 INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/5, 8, 10, 13, 14, 15, 16/) ! Index for MODIS channels
-INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, ISUM
-INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JLEV, JTAB, JWAVL
+INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, ISUM, IWAVLINDEX
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JLEV, JTAB
 INTEGER(KIND=JPIM) :: IFLAG 
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), DIMENSION(NACTAERO) :: ITYPE !index to determine aerosol species
@@ -121,7 +121,6 @@ REAL(KIND=JPRB)    :: ZAEREXT, ZDP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-!#include "saturtl.intfb.h"
 #include "satur.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_TL',0,ZHOOK_HANDLE)
@@ -147,16 +146,18 @@ ITYPE(:)=0
     IAER=0
     DO JF=1,NGEMS
       JP=0
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210001 .OR.  & 
-       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210002 .OR.  & 
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210001 .OR.  &
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210002 .OR.  &
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210003) JP=1 !SS 3 bins
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210004 .OR.  & 
-       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210005 .OR.  & 
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210004 .OR.  &
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210005 .OR.  &
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210006 ) JP=2 !DD 3 bins
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210007) JP=3 !CP
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) JP=4 !BC
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009) JP=5 !SU
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) JP=6 !FA
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210007 .OR. &
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009 .OR. &
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210011) JP=7 ! Stratospheric background
+
       IF(JP > 0) THEN
         IAER=IAER+1
         ZAERF5(JLEN,:,IAER)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
@@ -242,14 +243,14 @@ DO JK=1,NFLEVG
   ENDDO
 ENDDO
 
-IF(KMXCOUNT ==1) JWAVL=8   ! 550nm
+IF(KMXCOUNT ==1) IWAVLINDEX=8   ! 550nm
 
 DO JJ=1,KMXCOUNT
 
-!   JWAVL is the wavelength index: for now the choice of channels is tailored to MODIS optical
+!   IWAVLINDEX is the wavelength index: for now the choice of channels is tailored to MODIS optical
 !         depth retrievals (Remer et al. 2005 and Benedetti, 2005, ECMWF Tech. Memo
 !                                 "Requirements for AEROSOL-related observations").
-!      JWAVL=IWAVL(JJ)
+!      IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
     DO JAER=1,NACTAERO
@@ -277,19 +278,17 @@ DO JJ=1,KMXCOUNT
         
       DO JK=1,NFLEVG
 
-        IF (ITYP == 1) THEN
-          ZALF5(JAER)=ALF_SS(IRH(JL,JK),JWAVL,IBIN)
-        ELSEIF (ITYP == 2) THEN
-          ZALF5(JAER)=ALF_DD(IBIN,JWAVL)
-        ELSEIF (ITYP == 3) THEN
-          ZALF5(JAER)=ALF_OM(IRH(JL,JK),JWAVL)
-        ELSEIF (ITYP == 4) THEN
-          ZALF5(JAER)=ALF_BC(JWAVL)
-        ELSEIF (ITYP == 5) THEN
-          ZALF5(JAER)=ALF_SU(IRH(JL,JK),JWAVL)
-        ELSEIF (ITYP == 6) THEN
-          ZALF5(JAER)=ALF_FA(JWAVL)
-        ENDIF
+         IF (ITYP == 1) THEN
+          ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+         ELSEIF (ITYP == 2) THEN
+          ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
+         ELSEIF (ITYP == 3) THEN
+          ZALF5(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ZALF5(JAER)=ALF_BC(IWAVLINDEX)
+         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+          ZALF5(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+         ENDIF
 
             ZALF5(JAER)=ZALF5(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 

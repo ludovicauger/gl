@@ -1,5 +1,5 @@
 :
-#getino3      version:  990519
+#getino3      version:  20081022
 set -euxv
 
 #=======================================================================
@@ -80,8 +80,8 @@ set -v
 #=======================================================================
 set +v
 
-#      On ibm_power4, from ifstraj, force gptosp to use 4 processors
-if [ $ARCH = ibm_power4 ] ; then
+#      On ibm_power, from ifstraj, force gptosp to use 4 processors
+if [ $ARCH = ibm_power* ] ; then
     export MPL_MBX_SIZE=200000000
     export MP_WAIT_MODE=poll
     export MP_LABELIO=yes

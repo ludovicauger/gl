@@ -12,10 +12,12 @@ set -eu
 #                               
 #     Usage       :  create_ioassign
 #     -----                -l dbname   ; database name
-#                          [-d dirname ; location of ioassign_file]
-#                          [-n npools]
-#                          [-x] ; expand ioassign_file to get rid of percent-d's
-#                          [-t task] ; component databases; use with -x
+#                         [-d dirname  ; location of ioassign_file]
+#                         [-n npools]  ; for how many pools (optional nowadays)
+#                         [-x]         ; expand ioassign_file to get rid of percent-d's
+#                         [-t task]    ; with component databases; use with -x
+#                         [-b iobuf]   ; I/O-bufsize suitable for ioassign f.ex. -b 2m
+#                         [-q]         ; be quiet (except for fatal errors)
 #                                            
 #     Parameters  : dbname    - database name, like ECMA or CCMA; must be supplied
 #     ----------    dirname   - directory where the IOASSIGN will be placed ;
@@ -34,17 +36,10 @@ if [[ $# -gt 0 ]] ; then
 else
   ARGS="${thiscmd}"
 fi
-echo "$ARGS" >&2
-
-export ODB_CREATE_IOASSIGN=${ODB_CREATE_IOASSIGN:=1}
-
-if [[ "$ODB_CREATE_IOASSIGN" = 0 ]] ; then
-  echo "${thiscmd}: ODB_CREATE_IOASSIGN=0 --> IOASSIGN not produced/re-created" >&2
-  exit 0
-fi
 
 USAGE1="${thiscmd} -l dbname [-d dirname] [-n npools]"
 USAGE2="   [-x (to expand ioassign) -t task1 [-t task2] ...]"
+USAGE3="   [-q (quiet)] [-b iobufsize]"
 WDIR=${WDIR:=.}
 
 dbname=none
@@ -52,22 +47,39 @@ dir=.
 npools=0
 expand=0
 alltasks=""
+iobuf=4m
+silence=0
 
 errflg=0
 
-FLAGS="d:l:n:t:x"
+FLAGS="b:d:l:n:qt:x"
 
 while getopts $FLAGS option
 do
   case $option in
+    b) iobuf=$OPTARG;;
     l) dbname=$OPTARG;;
     d) dir="$OPTARG";;
     n) npools=$OPTARG;;
+    q) silence=1;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
     *) errflg=1; break;;
   esac
 done
+
+if [[ $silence -eq 0 ]] ; then
+  echo "$ARGS" >&2
+fi
+
+export ODB_CREATE_IOASSIGN=${ODB_CREATE_IOASSIGN:=1}
+
+if [[ "$ODB_CREATE_IOASSIGN" = 0 ]] ; then
+  if [[ $silence -eq 0 ]] ; then
+    echo "${thiscmd}: ODB_CREATE_IOASSIGN=0 --> IOASSIGN not produced/re-created" >&2
+  fi
+  exit 0
+fi
 
 #=======================================================================
 #   Check parameters
@@ -98,6 +110,7 @@ if [[ $errflg -ne 0 ]] ; then
   echo "$ARGS" >&2
   echo $USAGE1 >&2
   echo $USAGE2 >&2
+  echo $USAGE3 >&2
   exit 1
 fi
 
@@ -109,8 +122,10 @@ if [[ $npools -le 0 ]] ; then # try to find out correct no. of pools
   else
     npools=${ODB_IOASSIGN_MAXPROC:=0} # Can be a very bad thing ;-(
   fi
-  echo "${thiscmd}: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
-  echo "    Using value for npools='$npools'" >&2
+  if [[ $silence -eq 0 ]] ; then
+    echo "${thiscmd}: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
+    echo "    Using value for npools='$npools'" >&2
+  fi
 fi
 
 export ODB_IO_METHOD=${ODB_IO_METHOD:=1}
@@ -121,12 +136,8 @@ if [[ -s $ddfile ]] ; then
   [[ $iom -ne 0 ]] || io_method=$iom
 fi
 
-#-- More I/O-buffering when either less pools or I/O-method found to be horizontal concatenation
-if [[ $npools -lt 32 ]] || [[ $io_method -eq 4 ]] ; then
-  iodef="-r 8m -w 8m -p 8m -e 8m"
-else
-  iodef="-r 1m -w 1m -p 1m -e 1m"
-fi
+#-- I/O-buffer size
+iodef="-r $iobuf -w $iobuf -p $iobuf -e $iobuf"
 
 #-- Get list of tables either from existing $ddfile or using latest known tables
 
@@ -135,7 +146,8 @@ if [[ -s $ddfile ]] ; then
 else
 #-- Known tables in alphabetical order
 
-  tables="atovs atovs_pred body bufr bufr_tables bufr_tables_desc"
+  tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_calib"
+  tables="$tables atovs atovs_pred body bufr bufr_tables bufr_tables_desc"
   tables="$tables ddrs desc errstat hdr index poolmask reo3"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
   tables="$tables sat satem satob scatt scatt_body"
@@ -156,18 +168,20 @@ else
   done
 fi
 
+ioass_cmd="$ODB_FEBINPATH/ioassign"
+
 #-- Start creating IOASSIGN-file (in the fastest possible way ?)
-#   ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$cmd $dbname..%d
+#   $ioass_cmd -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$cmd $dbname..%d
 
 unset IOASSIGN  || :
 tmpfile=__ioassign__.$$
 cat /dev/null > $tmpfile
 
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname                   >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch              >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags          >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap          >> $tmpfile
-#ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap.idx $dbname.iomap.idx  >> $tmpfile
+$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname                   >> $tmpfile
+$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch              >> $tmpfile
+$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags          >> $tmpfile
+$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap          >> $tmpfile
+#$ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap.idx $dbname.iomap.idx  >> $tmpfile
 
 #-- dca : direct column access -files (globally one file per table)
 #         only applicable for self-contained databases i.e. $expand == 0
@@ -176,7 +190,7 @@ dcadir=dca
 if [[ $expand -eq 0 ]] ; then
   for tbl in $tables
   do
-    ioassign -s -a \$ODB_SRCPATH_$dbname/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
+    $ioass_cmd -s -a \$ODB_SRCPATH_$dbname/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
   done
 fi
 
@@ -192,16 +206,16 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
     cmd=""
   fi
   #-- No gzipping of QTARFILE ($ODB_IO_METHOD = 3)
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/QTARFILE $dbname.QTARFILE.%d >> $tmpfile
+  $ioass_cmd -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/QTARFILE $dbname.QTARFILE.%d >> $tmpfile
 
   for tbl in $tables
   do
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
+    $ioass_cmd -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
   done
 
 #  for tbl in $tables
 #  do
-#    ioassign -s -n $npools $iodef -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx.%d $dbname.$tbl.%d.idx >> $tmpfile
+#    $ioass_cmd -s -n $npools $iodef -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx.%d $dbname.$tbl.%d.idx >> $tmpfile
 #  done
 
 else # Expand
@@ -215,7 +229,9 @@ else # Expand
   do
     d=$dir/../$dbname.$task
     ddfile=$d/$dbname.dd
-    echo "${thiscmd}: Processing $ddfile ; p=$p" >&2
+    if [[ $silence -eq 0 ]] ; then
+      echo "${thiscmd}: Processing $ddfile ; p=$p" >&2
+    fi
     if [[ -s $ddfile ]] ; then
       #-- Sense whether gzipped already ?
       hdrgz=$(find . -type f -name 'hdr.gz' -print | head -1)
@@ -230,10 +246,10 @@ else # Expand
       #-- In the following the %d after "-a" option i.e. physical filename 
       #   expands (-x) between range [1 .. $np], but the logical filename's %d
       #   expands between range [$psta .. $pend] i.e [$psta .. $psta + $np - 1] (due to -S)
-      ioassign -s -x -n $np -S $psta $iodef \
+      $ioass_cmd -s -x -n $np -S $psta $iodef \
                -a \$ODB_DATAPATH_$dbname/../$dbname.$task/%d/$tbl$cmd \
                $dbname.$tbl.%d >> $template
-#      ioassign -s -x $iodef \
+#      $ioass_cmd -s -x $iodef \
 #               -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx \
 #               $dbname.$tbl.idx >> $template
       p=$pend
@@ -241,7 +257,9 @@ else # Expand
   done
 
   if [[ $p -ne $npools ]] ; then
-    echo "${thiscmd}: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+    if [[ $silence -eq 0 ]] ; then
+      echo "${thiscmd}: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+    fi
   fi
 
   #-- Now filter "_xxx_" across all tables using Perl to create final IOASSIGN-file

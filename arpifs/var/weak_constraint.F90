@@ -11,6 +11,7 @@ SUBROUTINE WEAK_CONSTRAINT
 !     Modifications.
 !     --------------
 !        Original : 19-Aug-2005
+!        G. Radnoti: 27-Nov-2006: super-saturation check, etc with RDFPINC 
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -21,8 +22,6 @@ USE YOMGFL  , ONLY: GFL
 USE YOMCT0  , ONLY: LIFSTRAJ, LIFSMIN
 USE YOMVAR  , ONLY: NUPTRA, MUPTRA
 USE YOMCT3  , ONLY: NSTEP
-USE YOMDIM  , ONLY: NSPEC2, NFLEVL, NPROMA, NGPBLKS, NFLEVG
-USE YOMGEM  , ONLY: NGPTOT
 USE YOMLUN  , ONLY: NULOUT
 USE MODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR, &
                      & LFGMODERR, SPFGMODERR, GPFGMODERR, &
@@ -34,15 +33,17 @@ USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
-TYPE(GRIDPOINT_FIELD) :: YLGRID
-TYPE(SPECTRAL_FIELD) :: YLSPEC
-INTEGER(KIND=JPIM) :: ic,jj,jf,jl,jb,jg,ilen
-LOGICAL :: LLFG
+TYPE(GRIDPOINT_FIELD) :: YLGRID, YLGRID_INCR
+TYPE(SPECTRAL_FIELD) :: YLSPEC, YLSPEC_INCR
+INTEGER(KIND=JPIM) :: ic
+LOGICAL :: LLFG,LLFPINC
 CHARACTER(LEN=14) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rdmoderr.intfb.h"
 #include "wrmoderr.intfb.h"
+#include "rdfpinc.intfb.h"
+#include "model2moderr.intfb.h" 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -52,7 +53,7 @@ IF (LHOOK) CALL DR_HOOK('WEAK_CONSTRAINT',0,ZHOOK_HANDLE)
 IF (NTYPE_MODERR/=1) CALL ABOR1('WEAK_CONSTRAINT: Error NTYPE_MODERR')
 
 ic=MSTEPERR(NSTEP)
-
+LLFPINC=.FALSE.
 IF (ic>0) THEN
 
 ! In ifstraj and forecast, GPMODERR(ic) could be allocated
@@ -64,7 +65,12 @@ IF (ic>0) THEN
   IF (LIFSTRAJ) THEN
     CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
     CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-
+!
+!   Save M(x_{i-1})
+!
+!      SPA3...==> YLSPEC...
+    CALL MODEL2MODERR(1,YLSPEC,YLGRID)
+!
     IF (NUPTRA>0.OR.LOVERLAPPING4D(ic)) THEN
       LLFG=.true.
 !     In trajectory job, x_k is only needed once,
@@ -80,10 +86,17 @@ IF (ic>0) THEN
         write(clfile(11:12),'(I2.2)')NUPTRA-1
         write(clfile(13:14),'(I2.2)')ic
         WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-        CALL RDMODERR(clfile,YLSPEC,YLGRID)
-        CALL SELF_ADD(SPMODERR(ic),YLSPEC)
-        CALL SELF_ADD(GPMODERR(ic),YLGRID)
+        CALL ALLOCATE_GRID(YLGRID_INCR,NVE3GP,NVE2GP,NGRBMERRGP)
+        CALL ALLOCATE_SPEC(YLSPEC_INCR,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)       
+        CALL RDMODERR(clfile,YLSPEC_INCR,YLGRID_INCR)
+!rg        CALL SELF_ADD(SPMODERR(ic),YLSPEC_INCR)
+!rg        CALL SELF_ADD(GPMODERR(ic),YLGRID_INCR)
 !       CALL something like in RDFPINC for supersaturation check, etc...
+!                SPMODERR...==> SPA3...
+        CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
+        CALL RDFPINC(YLSPEC_INCR,YLGRID_INCR)
+        LLFPINC=.TRUE.
+!       LLFPINC: rdfpinc called==> satur-checked sum FG+INCR already in SPA3,SPA2,GMV,GFL...	
       ENDIF
     ELSE
       LLFG=.false.
@@ -95,6 +108,8 @@ IF (ic>0) THEN
       SPMODERR(ic)=SPFGMODERR(ic)
       GPMODERR(ic)=GPFGMODERR(ic)
     ELSE
+!rg:
+      LLFG=.FALSE.
       SPMODERR(ic)=0.0_JPRB
       GPMODERR(ic)=0.0_JPRB
     ENDIF
@@ -106,119 +121,12 @@ IF (ic>0) THEN
     write(nulout,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
     CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
   ENDIF
-
-! Save M(x_{i-1})
-! ---------------
-  IF (LIFSTRAJ) THEN
-    CALL ABOR1('WEAK_CONSTRAINT: Not ready with SPMODERR')
-
-    DO jf=1,SPMODERR(ic)%NS3D
-      jg=MERRSP3(jf)
-      DO jj=1,NSPEC2
-        DO jl=1,NFLEVL
-          YLSPEC%SP3D(jl,jj,jf) = SPA3(jl,jj,jg)
-        ENDDO
-      ENDDO
-    ENDDO
-
-    DO jf=1,SPMODERR(ic)%NS2D
-      jg=MERRSP2(jf)
-      DO jj=1,NSPEC2
-        YLSPEC%SP2D(jj,jf) = SPA2(jj,jg)
-      ENDDO
-    ENDDO
-
-    DO jb=1,NGPBLKS
-      ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
-
-      DO jf=1,GPMODERR(ic)%NG3D
-        IF (MERRGMV(jf)>0) THEN
-          jg=MERRGMV(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              YLGRID%GP3D(jj,jl,jf,jb) = GMV(jj,jl,jg,jb)
-            ENDDO
-          ENDDO
-        ELSEIF (MERRGFL(jf)>0) THEN
-          jg=MERRGFL(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              YLGRID%GP3D(jj,jl,jf,jb) = GFL(jj,jl,jg,jb)
-            ENDDO
-          ENDDO
-        ELSE
-          CALL ABOR1('WEAK_CONSTRAINT: Field not found in GMV or GFL')
-        ENDIF
-      ENDDO
-
-      DO jf=1,GPMODERR(ic)%NG2D
-        IF (MERRGMVS(jf)>0) THEN
-          jg=MERRGMVS(jf)
-          DO jj=1,ilen
-            YLGRID%GP2D(jj,jf,jb) = GMVS(jj,jg,jb)
-          ENDDO
-        ELSE
-          CALL ABOR1('WEAK_CONSTRAINT: Field not found in GMVS')
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDIF
-
+!
 ! Apply weak constraint
 ! ---------------------
   IF (LLFG) THEN
-
-    DO jf=1,SPMODERR(ic)%NS3D
-      jg=MERRSP3(jf)
-      DO jj=1,NSPEC2
-        DO jl=1,NFLEVL
-          SPA3(jl,jj,jg) = SPMODERR(ic)%SP3D(jl,jj,jf)
-        ENDDO
-      ENDDO
-    ENDDO
-
-    DO jf=1,SPMODERR(ic)%NS2D
-      jg=MERRSP2(jf)
-      DO jj=1,NSPEC2
-        SPA2(jj,jg) = SPMODERR(ic)%SP2D(jj,jf)
-      ENDDO
-    ENDDO
-
-    DO jb=1,NGPBLKS
-      ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
-
-      DO jf=1,GPMODERR(ic)%NG3D
-        IF (MERRGMV(jf)>0) THEN
-          jg=MERRGMV(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              GMV(jj,jl,jg,jb) = GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-            ENDDO
-          ENDDO
-        ELSEIF (MERRGFL(jf)>0) THEN
-          jg=MERRGFL(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              GFL(jj,jl,jg,jb) = GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-            ENDDO
-          ENDDO
-        ELSE
-          CALL ABOR1('WEAK_CONSTRAINT: Field not found in GMV or GFL')
-        ENDIF
-      ENDDO
-
-      DO jf=1,GPMODERR(ic)%NG2D
-        IF (MERRGMVS(jf)>0) THEN
-          jg=MERRGMVS(jf)
-          DO jj=1,ilen
-            GMVS(jj,jg,jb) = GPMODERR(ic)%GP2D(jj,jf,jb)
-          ENDDO
-        ELSE
-          CALL ABOR1('WEAK_CONSTRAINT: Field not found in GMVS')
-        ENDIF
-      ENDDO
-    ENDDO
-
+!              SPMODERR...==>SPA3...         
+    IF (.NOT. LLFPINC) CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
     IF (NPRTMODERR>=1) &
      & WRITE(NULOUT,*)'WEAK_CONSTRAINT applied, NSTEP, ic=',NSTEP,ic
   ELSE
@@ -256,6 +164,10 @@ IF (ic>0) THEN
     ENDIF
     CALL DEALLOCATE_SPEC(YLSPEC)
     CALL DEALLOCATE_GRID(YLGRID)
+    IF (NUPTRA > 0) THEN
+      CALL DEALLOCATE_SPEC(YLSPEC_INCR)
+      CALL DEALLOCATE_GRID(YLGRID_INCR)
+    ENDIF
   ENDIF
 
 ENDIF

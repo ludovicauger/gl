@@ -111,7 +111,7 @@ INTEGER(KIND=JPIM) :: ISERIES
 INTEGER(KIND=JPIM) :: ISTORE
 LOGICAL            :: LLFOUND
 
-CHARACTER(LEN=80)  :: COUTPUT
+CHARACTER(LEN=80)  :: CLOUTPUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Namelists
@@ -152,10 +152,10 @@ DO JS = 1, JPMXSATIDS
    &           YLSATID_TABLE(JS)%irtid/) == NMDI) > 0 .AND.      &
    &  ANY(   (/YLSATID_TABLE(JS)%ibufrid,YLSATID_TABLE(JS)%irtseries,&
    &           YLSATID_TABLE(JS)%irtid/) /= NMDI) )THEN
-    WRITE(COUTPUT,&
+    WRITE(CLOUTPUT,&
      & '("GETSATID: Missing values in satellite triplet ",3(I3,1x))')&
      & YLSATID_TABLE(JS)%ibufrid,YLSATID_TABLE(JS)%irtseries,YLSATID_TABLE(JS)%irtid
-    CALL ABOR1(COUTPUT)
+    CALL ABOR1(CLOUTPUT)
   ENDIF
 ENDDO
 INSAT = COUNT(YLSATID_TABLE(:)%ibufrid /= NMDI)
@@ -175,10 +175,10 @@ DO JS = 1, JPMXSUBTS
    &          YLSUBT_TABLE(JS)%irtsubtype/) == NMDI) > 0 .AND.   &
    &  ANY(  (/YLSUBT_TABLE(JS)%icodetype,YLSUBT_TABLE(JS)%irtseries,&
    &          YLSUBT_TABLE(JS)%irtsubtype/) /= NMDI) )THEN
-    WRITE(COUTPUT,&
+    WRITE(CLOUTPUT,&
      & '("GETSATID: Missing values in codetype triplet ",3(I3,1x))') &
      & YLSUBT_TABLE(JS)%icodetype,YLSUBT_TABLE(JS)%irtseries,YLSUBT_TABLE(JS)%irtsubtype
-    CALL ABOR1(COUTPUT)
+    CALL ABOR1(CLOUTPUT)
   ENDIF
 ENDDO
 INSUBT = COUNT(YLSUBT_TABLE(:)%icodetype /= NMDI)
@@ -302,6 +302,7 @@ DO JS = 1, MXSERIES
        ISATIDS( 1,1:2) = (/ 282, 1 /) 
 
        ISUBTS(1,1:2) = (/ NGTHRB,1 /)
+       ISUBTS(2,1:2) = (/ NSSMI,1 /)
 
        ISERIES = MSERIES_TRMM
        
@@ -309,7 +310,11 @@ DO JS = 1, MXSERIES
     CASE ('EOS')
        ISATIDS( 1,1:2) = (/784, 1 /)     ! Should be (/784, 2 /)
                                          ! Requires change to bias files
+
+!       ISATIDS( 2,1:2) = (/785, 2 /)     ! Aura
+
        ISUBTS(1,1:2) = (/ NGTHRB,1 /)
+       ISUBTS(2,1:2) = (/ NSSMI,1 /)
 
        ISERIES = MSERIES_EOS
 
@@ -335,6 +340,7 @@ DO JS = 1, MXSERIES
     CASE ('CORIOLIS')
     CASE ('NPOESS  ')
     CASE ('GIFTS   ')
+    CASE ('AURA    ')
 
   END SELECT
 

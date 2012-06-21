@@ -2,6 +2,7 @@
 !**   Timer
 INTEGER(KIND=JPIM) :: t1, t2, t2global, iusrcl
 REAL(KIND=JPRB) :: tbytes
+REAL(KIND=JPRB) :: t1r, t2r, util_walltime
 external iusrcl
 REAL(KIND=JPRB) :: timediff, MBsecs
 timediff(t1,t2) = (dble(t2-t1) * 0.001_JPRB)

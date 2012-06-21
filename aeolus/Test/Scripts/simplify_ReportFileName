@@ -1,0 +1,12 @@
+#!/bin/csh
+
+# a little script to automatically cut the date-time field from 
+# lines containing the Report filename in the ReportGenerator output.
+# This allows doing a diff to compare test results
+#
+
+set PATTERN = "AE_OPER_ALD_REP_2B_........T......_00000001_0001"
+set RESULT  = "AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001"
+
+#echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
+cat $1 | sed -e "s/${PATTERN}/${RESULT}/g" > $2

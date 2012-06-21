@@ -1,0 +1,159 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing module: ProfileInterpolate
+ calculating spline coefficients ...
+ done calculating spline coefficients ...
+ REALACC(12)
+ integrated pressure between 0 and 40 km:     759412852.3182814     
+ averaged pressure between 0 and 40 km:     18985.32130795703     
+ wanted_z=    65000.00000000000       p1 =     10.08887271023630       p2 =  
+    10.15789473684210       p3 =     10.13212997644577     
+ wanted_z=    64000.00000000000       p1 =     11.69194292551371       p2 =  
+    12.78947368421053       p3 =     12.29786783860706     
+ wanted_z=    63000.00000000000       p1 =     13.54973278974676       p2 =  
+    15.42105263157895       p3 =     14.45797055670057     
+ wanted_z=    62000.00000000000       p1 =     15.70271595090532       p2 =  
+    18.05263157894737       p3 =     16.70432799767716     
+ wanted_z=    61000.00000000000       p1 =     18.19779711238309       p2 =  
+    20.68421052631579       p3 =     19.12883002848767     
+ wanted_z=    60000.00000000000       p1 =     21.08933389477544       p2 =  
+    23.31578947368421       p3 =     21.82336651608297     
+ wanted_z=    59000.00000000000       p1 =     24.44032106626122       p2 =  
+    25.94736842105263       p3 =     24.87982732741390     
+ wanted_z=    58000.00000000000       p1 =     28.32376294112882       p2 =  
+    28.57894736842105       p3 =     28.39010232943132     
+ wanted_z=    57000.00000000000       p1 =     32.44307587503968       p2 =  
+    34.17719568567026       p3 =     32.44387831441044     
+ wanted_z=    56000.00000000000       p1 =     37.07889756210344       p2 =  
+    40.34052388289676       p3 =     37.11649937099370     
+ wanted_z=    55000.00000000000       p1 =     42.37713617896220       p2 =  
+    46.50385208012327       p3 =     42.47756865259546     
+ wanted_z=    54000.00000000000       p1 =     48.43244510499500       p2 =  
+    52.66718027734977       p3 =     48.59667408784016     
+ wanted_z=    53000.00000000000       p1 =     55.35300283016431       p2 =  
+    58.83050847457627       p3 =     55.54340360535230     
+ wanted_z=    52000.00000000000       p1 =     63.26244557081394       p2 =  
+    64.99383667180277       p3 =     63.38734513375631     
+ wanted_z=    51000.00000000000       p1 =     72.14917621011895       p2 =  
+    73.51413427561837       p3 =     72.19902754977311     
+ wanted_z=    50000.00000000000       p1 =     81.96139408915693       p2 =  
+    86.41166077738517       p3 =     82.09921209337003     
+ calculating spline coefficients ...
+ done calculating spline coefficients ...
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ for profile: artificial_profile6
+ returning with missing value
+ wanted_z =    0.0000000000000000       val =    0.0000000000000000      
+    2.500000000000000         5.000000000000000         5.000000000000000      
+   4.9504950495049505E-002   -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ for profile: artificial_profile6
+ returning with missing value
+ wanted_z =    0.2000000000000000       val =     1.000000000000000      
+    2.871745887492587         5.000000000000000         5.000000000000000      
+   7.6923076923076934E-002   -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ for profile: artificial_profile6
+ returning with missing value
+ wanted_z =    0.4000000000000000       val =     2.000000000000000      
+    3.298769776932235         5.000000000000000         5.000000000000000      
+   0.1351351351351352        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ for profile: artificial_profile6
+ returning with missing value
+ wanted_z =    0.6000000000000001       val =     3.000000000000000      
+    3.789291416275996         5.000000000000000         5.000000000000000      
+   0.2941176470588236        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ for profile: artificial_profile6
+ returning with missing value
+ wanted_z =    0.8000000000000000       val =     4.000000000000000      
+    4.352752816480622         5.000000000000000         5.000000000000000      
+    1.000000000000000        -4.000000000000000     
+ wanted_z =     1.000000000000000       val =     5.000000000000000      
+    5.000000000000001         5.000000000000000         5.000000000000000      
+    5.000000000000000         5.000000000000000     
+ wanted_z =     1.200000000000000       val =     6.000000000000001      
+    5.743491774985175         6.000000000000001         6.000000000000001      
+    6.000000000000001         6.000000000000001     
+ wanted_z =     1.400000000000000       val =     7.000000000000001      
+    6.597539553864472         7.000000000000001         7.000000000000001      
+    7.000000000000001         7.000000000000001     
+ wanted_z =     1.600000000000000       val =     8.000000000000000      
+    7.578582832551991         8.000000000000000         8.000000000000000      
+    8.000000000000000         8.000000000000000     
+ wanted_z =     1.800000000000000       val =     9.000000000000000      
+    8.705505632961241         9.000000000000000         9.000000000000000      
+    9.000000000000000         9.000000000000000     
+ wanted_z =     2.000000000000000       val =     10.00000000000000      
+    10.00000000000000         10.00000000000000         10.00000000000000      
+    10.00000000000000         10.00000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ profile: artificial_profile6
+ returning with missing value
+ wanted_z =     2.200000000000000       val =     11.00000000000000      
+    11.48698354997035         10.00000000000000         10.00000000000000      
+    1.999999999999997        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ profile: artificial_profile6
+ returning with missing value
+ wanted_z =     2.400000000000000       val =     12.00000000000000      
+    13.19507910772895         10.00000000000000         10.00000000000000      
+   0.5882352941176460        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ profile: artificial_profile6
+ returning with missing value
+ wanted_z =     2.600000000000000       val =     13.00000000000000      
+    15.15716566510398         10.00000000000000         10.00000000000000      
+   0.2702702702702702        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ profile: artificial_profile6
+ returning with missing value
+ wanted_z =     2.800000000000000       val =     14.00000000000000      
+    17.41101126592249         10.00000000000000         10.00000000000000      
+   0.1538461538461538        -4.000000000000000     
+ WARNING: requested z-value is outside defined scene
+ and extrapolation is disabled for this profile ...
+ profile: artificial_profile6
+ returning with missing value
+ wanted_z =     3.000000000000000       val =     15.00000000000000      
+    20.00000000000000         10.00000000000000         10.00000000000000      
+   9.9009900990099009E-002   -4.000000000000000     
+ ENDREALACC
+ testprint artificial_profile6:
+ REALACC(12)
+ profile%size                   =             2
+ z =     1.000000000000000       data =     5.000000000000000     
+ z =     2.000000000000000       data =     10.00000000000000     
+ profile%last_used_level        =             1
+ profile%last_used_z            =     2.000000000000000     
+ profile%interpolation_type     =             1
+ profile%extrapolation_type_up   =             0
+ profile%extrapolation_type_down =             0
+ profile%max_extrapolation_z     =    1.6999999760721817E+038
+ profile%min_extrapolation_z     =    1.6999999760721817E+038
+ profile%z_scale_down            =     1.000000000000000     
+ profile%z_scale_up              =     1.000000000000000     
+ profile%IsDirectionData         =   F
+ profile%DirectionJump           =    1.6999999760721817E+038
+ profile%name                    = artificial_profile6
+ profile%verbosity               =             2
+ ENDREALACC
+ succesfully called convert_log_to_normal()
+ test ended successfully
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

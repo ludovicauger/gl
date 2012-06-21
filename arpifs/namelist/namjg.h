@@ -21,8 +21,7 @@ NAMELIST/NAMJG/&
              &LJBBALBETA, &
              &LJBENER, LCORCOSU, LCORCOSU_VCOR, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM, &
-  &LJBZERO,LJTZERO,LJPZERO,LJLZERO, &
-             &NLEV_REDINC
+             &LJBZERO,LJTZERO,LJPZERO,LJLZERO
 
 !     ------------------------------------------------------------------
 

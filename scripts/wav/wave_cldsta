@@ -1,5 +1,5 @@
 :
-#wave_cldsta    version:  990720
+#wave_cldsta    version:  20071119
 set -eux
 set -v
 #======================================================================
@@ -30,21 +30,14 @@ pwd
 #======================================================================
 
 xidw=$EXPVER$BASETIME
-enddate=${BASETIME}0000
+enddate=${BASETIME}000000
 
 #======================================================================
 # 2. Start coldstart job, (if needed; without begging)
 #======================================================================
-if [[ -r ${WDIR}/SGS${enddate} ]] ; then
-   lruncold=no
-   ls -l ${WDIR}/SGS${enddate}
-else
-   lruncold=yes
-fi
 
 ls -lsa ${WDIR}
 
-if [[ $lruncold = yes ]] ; then
    print - "start files not found"
    wave_runcold || {
       ls -lsa
@@ -53,7 +46,6 @@ if [[ $lruncold = yes ]] ; then
       exit 2
    }
    ls -lsa
-fi
 
 #======================================================================
 #   END OF START COLDSTART

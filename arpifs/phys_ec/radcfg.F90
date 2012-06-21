@@ -108,6 +108,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 !        M.Hamrud      15-Jan-2005 Revised GPRCP
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        JJMorcrette   20060511 MODIS albedo
+!        G. Balsamo    20070115 Soil type 
 !     ------------------------------------------------------------------
 #endif
 
@@ -314,7 +315,8 @@ CALL RADPAR (IST,IEND,NPROMA,YSP_SBD%NLEVS,KSTGLO,&
  & PSD_VF(1,YSD_VF%YITM%MP)     ,PMU0M              ,PGEMU,&
  & PSD_VF(1,YSD_VF%YZ0F%MP),&
  & PSD_VF(1,YSD_VF%YTVH%MP)     ,PSD_VF(1,YSD_VF%YTVL%MP),&
- & PSD_VF(1,YSD_VF%YCVH%MP)     ,PSD_VF(1,YSD_VF%YCVL%MP) ,PSD_VF(1,YSD_VF%YCI%MP),&
+ & PSD_VF(1,YSD_VF%YCVH%MP)     ,PSD_VF(1,YSD_VF%YCVL%MP),&
+ & PSD_VF(1,YSD_VF%YSOTY%MP)    ,PSD_VF(1,YSD_VF%YCI%MP),&
  ! - UPDATED
  & PSD_VN(1,YSD_VN%YTOP%MP)     ,PSD_VN(1,YSD_VN%YBAS%MP) ,PSD_VN(1,YSD_VN%YACPR%MP),&
  ! - OUTPUT

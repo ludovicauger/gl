@@ -1,10 +1,13 @@
-SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, KCOPROC, KT, &
+SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, kassim_mode, KCOPROC, KT, &
  &      pt         , &   ! in:  3-d temperature
  &      pq         , &   ! in:  3-d spec. humidity
  &      pten_t     , &   ! in:  3-d temperature tendency 
  &      pten_q     , &   ! in:  3-d spec. humidity tendency         
  &      prain      , &   ! in:  3-d liquid precipitation
- &      psnow      , &   ! in:  3-d solid precipitation                  
+ &      psnow      , &   ! in:  3-d solid precipitation       
+ &      pclfr      , &   ! in:  3-d cloud fraction    
+ &      pcllw      , &   ! in:  3-d cloud liquid water content   
+ &      pcliw      , &   ! in:  3-d cloud ice water content              
  &      pt_2m      , &   ! in:  2-d temperature @ 2m
  &      pq_2m      , &   ! in:  2-d spec. humidity @ 2m
  &      ptd_2m     , &   ! in:  2-d dew-point temperature @ 2m
@@ -27,21 +30,24 @@ SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, KCOPROC, KT, &
  &      kfov_obs  , &    ! in:  2-d IFOV number  
  &      pzen_obs     )   ! in:  2-d zenith angle
 
-USE PARKIND1     ,ONLY : JPIM     ,JPRB
-USE YOMDIM       ,ONLY : NFLEVG   ,NPROMA   
-USE YOM_PTR_SSMI ,ONLY : M_SSMI_CHAN
-USE MPL_MODULE
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   
+USE PARONEDVAR, ONLY : NMAX_CHANNELS
+USE MPL_MODULE, ONLY : MPL_SEND, JP_BLOCKING_STANDARD
+USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-integer (kind=jpim), intent (in) :: kstart, kend, KCOPROC, KT
+integer (kind=jpim), intent (in) :: kstart, kend, kassim_mode, KCOPROC, KT
 real (kind=jprb), intent (in), dimension (nproma,nflevg) ::    pt      , &
                                                             &  pq      , &
                                                             &  pten_t  , &
                                                             &  pten_q  , &
                                                             &  prain   , &
-                                                            &  psnow
+                                                            &  psnow   , &
+                                                            &  pclfr   , &
+                                                            &  pcllw   , &
+                                                            &  pcliw
 real (kind=jprb), intent (in), dimension (nproma)       ::    pt_2m    , &
                                                             & pq_2m    , &
                                                             & ptd_2m   , &
@@ -55,7 +61,7 @@ real (kind=jprb), intent (in), dimension (nproma)       ::    pt_2m    , &
                                                             & pland_sea, &
                                                             & p_sfc    , &
                                                             & pt_sfc
-real (kind=jprb), intent (in), dimension (nproma,M_SSMI_CHAN) :: ptb_obs
+real (kind=jprb), intent (in), dimension (nproma,NMAX_CHANNELS) :: ptb_obs
 real (kind=jprb), intent (in), dimension (nproma)       ::    pslat_obs , &
                                                             & pslon_obs , & 
                                                             & pclon_obs , & 
@@ -64,7 +70,7 @@ real (kind=jprb), intent (in), dimension (nproma)       ::    pslat_obs , &
 integer (kind=jpim), intent (in), dimension (nproma) :: ksat_obs, kfov_obs
 
 INTEGER (KIND=JPIM) :: ISTJ, IEND, ILEN, ILEV, IOFF, ICH
-REAL(KIND=JPRB)     :: ZSBF(4+6*NPROMA*NFLEVG+19*NPROMA+NPROMA*M_SSMI_CHAN)
+REAL(KIND=JPRB)     :: ZSBF(4+9*NPROMA*NFLEVG+19*NPROMA+NPROMA*NMAX_CHANNELS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
@@ -74,7 +80,8 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     ZSBF(1)=0.0_JPRB
     ZSBF(2)=ISTJ+0.1_JPRB
     ZSBF(3)=IEND+0.1_JPRB
-    IOFF=4
+    ZSBF(4)=kassim_mode+0.1_JPRB
+    IOFF=5
     DO ILEV=1,NFLEVG
       ZSBF(IOFF:IOFF+ILEN)=pt(ISTJ:IEND,ILEV)  !TEMPERATURE
       IOFF=IOFF+NPROMA
@@ -97,6 +104,18 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     ENDDO
     DO ILEV=1,NFLEVG
       ZSBF(IOFF:IOFF+ILEN)=psnow(ISTJ:IEND,ILEV)  !PRECIPITATION AS SNOW ZFPLCN+ZFPLSN
+      IOFF=IOFF+NPROMA
+    ENDDO
+    DO ILEV=1,NFLEVG
+      ZSBF(IOFF:IOFF+ILEN)=pclfr(ISTJ:IEND,ILEV)  !CLOUD FRACTION 
+      IOFF=IOFF+NPROMA
+    ENDDO
+    DO ILEV=1,NFLEVG
+      ZSBF(IOFF:IOFF+ILEN)=pcllw(ISTJ:IEND,ILEV)  !CLOUD WATER 
+      IOFF=IOFF+NPROMA
+    ENDDO
+    DO ILEV=1,NFLEVG
+      ZSBF(IOFF:IOFF+ILEN)=pcliw(ISTJ:IEND,ILEV)  !CLOUD ICE
       IOFF=IOFF+NPROMA
     ENDDO
     ZSBF(IOFF:IOFF+ILEN)=pt_2m(ISTJ:IEND)     !TEMPERATURE AT 2 METERS
@@ -125,7 +144,7 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     IOFF=IOFF+NPROMA
     ZSBF(IOFF:IOFF+ILEN)=pt_sfc(ISTJ:IEND) !SKIN TEMPERATUREACE
     IOFF=IOFF+NPROMA
-    DO ICH=1,M_SSMI_CHAN
+    DO ICH=1,NMAX_CHANNELS
       ZSBF(IOFF:IOFF+ILEN)=ptb_obs(ISTJ:IEND,ICH) !OBSERVATIONS
       IOFF=IOFF+NPROMA
     ENDDO
@@ -140,7 +159,9 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     ZSBF(IOFF:IOFF+ILEN)=kfov_obs(ISTJ:IEND)
     IOFF=IOFF+NPROMA
     ZSBF(IOFF:IOFF+ILEN)=pzen_obs(ISTJ:IEND)          !ZENITH ANGLE? 
+    
     CALL MPL_SEND(ZSBF,KTAG=KT,KDEST=KCOPROC,&
       &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_SND:')
+      
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',1,ZHOOK_HANDLE)
 END SUBROUTINE ONEDVAR_RAINTB_SND

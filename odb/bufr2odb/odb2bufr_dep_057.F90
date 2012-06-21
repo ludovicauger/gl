@@ -384,7 +384,6 @@ i_237000=templateidx(n)
 
 kel=kvals/subsets_to_pack
 if(kel > kelem) kel=kelem
-kel=6000
 
 
 first=1

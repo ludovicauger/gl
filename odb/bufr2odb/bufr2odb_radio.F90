@@ -426,7 +426,7 @@ errstat_offset=nrows_errstat
 if(ksec1(7) == 250) then
       
   select case ( my_nint(values(2)))
-     case( 102 )
+     case( 102, 103, 202 )
 !            radio occultation
          number_of_levels=my_nint(values(38))
 
@@ -845,7 +845,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      
   if( ksec1(7) == 250 )then
     select case( my_nint(vals(i_002019)))
-    case ( 102 )
+    case ( 102, 103, 202 )
 !           radio occultation 
       start=39+6
       if(feedback) then

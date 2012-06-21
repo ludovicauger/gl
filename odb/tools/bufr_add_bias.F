@@ -474,7 +474,7 @@ c
       ip=ip+1
       values(ip)=40.      ! bias
       ip=ip+1
-      if(il.eq.0) then
+      if(IL.eq.0) then
          values(ip)=rvind
          if(ksec1(7).ne.140) then
            ip=ip+1
@@ -484,14 +484,27 @@ c
 c        create identifier
          if(ksec1(7).eq.1.or.ksec1(7).eq.3) then
             cident=' '
-            write(cident,'(i2.2,i3.3)') nint(values(1)),
+            if(values(1).eq.rvind.or.values(2).eq.rvind) then
+               print*,values(1),' ',values(2)
+               cident=' '
+            else
+            write(cident,'(i2.2,i3.3)',iostat=ios) nint(values(1)),
      1      nint(values(2))
+            if(ios.ne.0) then
+               print*,'internal write error=',ios
+               call exit(2)
+            end if
+            end if
          elseif(ksec1(7).eq.9.or.ksec1(7).eq.11.or.
      1       ksec1(7).eq.13.or.ksec1(7).eq.19) then
              cident=cvals(1)
          elseif(ksec1(7).eq.21) then
              cident=' '
-             write(cident,'(i5.5)') nint(values(1))
+             write(cident,'(i5.5)',iostat=ios) nint(values(1))
+            if(ios.ne.0) then
+               print*,'internal write error=',ios
+               call exit(2)
+            end if
          elseif(ksec1(7).eq.140) then
              cident=' '
              cident=cvals(1)
@@ -499,7 +512,7 @@ c        create identifier
              cident=' '
          end if
          ctemp=adjustr(cident)
-         call get_bias(ctemp,ksec1,num_stations,cid,itype,
+         call get_bias(ctemp,ksec1,NUM_STATIONS,cid,itype,
      1        isbt,ipc,bias,bias_value0,bias_value1,ierr)
          values(ip)=bias_value1
          if(ksec1(7).ne.140) then
@@ -923,18 +936,21 @@ C     -------------------------------------------------------------
       CHARACTER*8 CIDENT
       DIMENSION KSEC1(*), KTYPE(*), KSBT(*), KPC(*),BIAS(*)
       CHARACTER*(*) CID(*)
+      REAL BIAS_VALUE0, BIAS_VALUE1
       
       IF (LHOOK) CALL DR_HOOK('GET_BIAS',0,ZHOOK_HANDLE)
       KERR=0
       BIAS_VALUE0=1.7E38
       BIAS_VALUE1=1.7E38
 C
+      IF(K_STATIONS.EQ.0) RETURN
+
       DO I=1,K_STATIONS
-        if(CIDENT.eq.CID(i)) THEN
-           IF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.ksbt(I).AND.
+        if(CIDENT.eq.CID(I)) THEN
+           IF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.
      1        KPC(i).EQ.0) THEN
               BIAS_VALUE0=BIAS(I)
-           ELSEIF(KSEC1(6).EQ.ktype(I).AND.KSEC1(7).EQ.ksbt(I).AND.
+           ELSEIF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.
      1        KPC(I).EQ.1) THEN
               BIAS_VALUE1=BIAS(I)
            END IF

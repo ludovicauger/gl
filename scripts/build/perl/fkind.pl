@@ -4,7 +4,7 @@
 # possibilities are:
 # 1) #include "tsmbkind.h" found -->  no autodbl
 #
-# copyleft (2002) Sami.Saarinen@ecmwf.int
+# (2002) Sami.Saarinen@ecmwf.int
 
 
 foreach $file ( @ARGV ) {
@@ -14,8 +14,10 @@ foreach $file ( @ARGV ) {
   close FILE;
 	
   for (@in) {
-    next if (/^[\*Cc\!]/);
-    if (/^\s*USE\s+PARKIND/i) {
+    if (/^\s*!\s*AUTOPROMOTE/i) {
+      $auto="auto";
+      last;
+    } elsif (/^\s*USE\s+PARKIND/i) {
       $auto="no";
       last;
     }

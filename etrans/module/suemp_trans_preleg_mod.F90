@@ -35,6 +35,9 @@ IMPLICIT NONE
         !     ------------------------------------------------------------------
 
         IF (LHOOK) CALL DR_HOOK('SUEMP_TRANS_PRELEG_MOD:SUEMP_TRANS_PRELEG',0,ZHOOK_HANDLE)
+        
+        IF(.NOT.D%LGRIDONLY) THEN
+                
         LLP1 = NPRINTLEV>0
         LLP2 = NPRINTLEV>1
         IF(LLP1) WRITE(NOUT,*) '=== ENTER ROUTINE SUEMP_TRANS_PRELEG ==='
@@ -216,6 +219,9 @@ DO JM=0,R%NSMAX
 ENDDO
 
 D%NLEI3D = (R%NLEI3-1)/NPRTRW+1
+
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('SUEMP_TRANS_PRELEG_MOD:SUEMP_TRANS_PRELEG',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -223,3 +229,4 @@ IF (LHOOK) CALL DR_HOOK('SUEMP_TRANS_PRELEG_MOD:SUEMP_TRANS_PRELEG',1,ZHOOK_HAND
 
 END SUBROUTINE SUEMP_TRANS_PRELEG
 END MODULE SUEMP_TRANS_PRELEG_MOD
+

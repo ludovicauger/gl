@@ -1,0 +1,20 @@
+---------------------
+Output to stdout was:
+---------------------
+ possible results of the classification algoritm:
+ not_yet_classified         =             0
+ classified_as_cloud        =             1
+ classified_as_no_cloud     =             2
+ no_classification_possible =             9
+ 
+ possible observation types:
+ undefined_obs_type         =             0
+ Obs_Type_cloudy_returns    =             1
+ Obs_Type_clear_returns     =             2
+ 
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -136,7 +136,7 @@ CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
             & PTENT  , PTENQ                      , &
             & PDCC   , PDQI,   PDQL               , &
             & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN)
-    
+
 !* 2D/3D and strat./conv. precipitation flux 
 DO JL = 1, KLON
 !    DO JK = 1, KLEV + 1

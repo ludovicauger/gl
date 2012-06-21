@@ -119,7 +119,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
     ELSE
       ZBIAS=0.0_JPRB
     ENDIF
-
+    
     IF(ZOBSV == RMDI .OR. ZBIAS == RMDI .OR. PHOFX(JOBS,JBODY) == RMDI) THEN
       ZDEP=RMDI
     ELSE
@@ -139,21 +139,11 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 !     The parenthesis in the next two lines do matter
 !     for identical twin experiments to be identical.
       ZDEP=ZOBSV-(PHOFX(JOBS,JBODY)+ZBIAS)
-
+      
+!* Rain 1D-Var
       IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(6) .AND. LSCREEN) &
-        &  ZDEP=ZOBSV-ROBODY(IBODY,MDB1BPWS)-ZBIAS
-!     IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(50)) THEN
-! For cloudy only
-!        IF(ROBHDR( JOBS,MDBTB_FLAG) == 1) THEN
-!          IF(LOBSTL)THEN
-!            ZDEP=ZOBSV-ROBODY(IBODY,MDBTBVTL)-ZBIAS
-!          ELSE
-!            ZDEP=ZOBSV-ROBODY(IBODY,MDBTBV)-ZBIAS
-!          ENDIF
-!        ELSE
-!          ZDEP=RMDI
-!        ENDIF
-!     ENDIF
+        &  ZDEP=ZOBSV-(ROBODY(IBODY,MDB1BPWS)+ZBIAS)
+
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
 
@@ -173,13 +163,10 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
            & + ROBODY(IBODY,MDBIFC1(NUPTRA+1))  
         ENDIF
       ENDIF
-      
-      
-      
     ENDIF
 
 !*          Print current departure and obs value if very few obs.
-    IF (NCONF==1.AND.NOBTOTG<=20.AND.ZDEP/=RMDI) THEN
+    IF ((NCONF==1.OR.NCONF==302).AND.NOBTOTG<=20.AND.ZDEP/=RMDI) THEN
       WRITE(NULERR,*)'Obs value=',ZOBSV,' Departure=',ZDEP
     ENDIF
 

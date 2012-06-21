@@ -5,7 +5,7 @@ SUBROUTINE POS(&
  & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,&
  & LDUD, PUAL, PUOM, LDDD, PDAL, PDOM, LDUEN, PUEN, LDUNEBH, PUNEBH,&
  & LDAERO,PAERO,LDGHG,PGHG,LDTRAC,PTRAC,LDGRG,PGRG,&
- & PSPD,PSVD,PEV,POROG,PRCORI,PGM,POROGL,POROGM,PGPP,KFLDSPP,PAUX,KFLDAUX,&
+ & PSPD,PSVD,PEV,PERA40,POROG,PRCORI,PGM,POROGL,POROGM,PGPP,KFLDSPP,PAUX,KFLDAUX,&
  & PEXTRA,PRMCUFGP1,PRMCUFGP2,PRMCUFGP3,PRMCUFGP4,PRMCUFGP5)  
 
 !**** *POS* - post-processing
@@ -75,6 +75,7 @@ SUBROUTINE POS(&
 !        PSVD     : Scaled Vertical Divergence time t
 !        PEV     : <eta dot * dp/deta> on top of the atmosphere time t
 !        PEXTRA    : extra input fields
+!        PERA40  : ERA40 diagnostic fields
 !   --  Grid point help arrays
 !        POROG     : Orography
 !        PRCORI    : Coriolis force
@@ -168,6 +169,8 @@ SUBROUTINE POS(&
 !   M. Bellus    : 29-Sep-2006 prognostic convection and MAC scheme (ALARO-0)
 !   S. Serrar    : 07-09-06 include tracers used for diagnostics only (GEMS)
 !   G. Hello     : 07-02 thetav
+!   S. Serrar    : 22-03-2007 post-process new GFL ERA40 fields
+!   K. Yessad    : 10-10-2007 (provisional) adaptations to VFE for NH variables
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -180,11 +183,11 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPPM     ,LVOR     ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
 USE YOMDYNA  , ONLY : NVDVAR
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,VRDETAH
 USE YOMCST   , ONLY : RG       ,RATM     ,RD       ,RV       ,RCPD     ,&
  & RKAPPA   ,RTT  
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_GW
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100 ,CFPFMT   ,FPBL     ,LFPQ
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
@@ -199,9 +202,10 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_GR   ,TFP_TKE  ,TFP_AERO ,TFP_GHG  ,TFP_TRAC ,TFP_GRG  ,&
  & TFP_CUF1 ,TFP_CUF2 ,TFP_CUF3 ,TFP_CUF4 ,TFP_CUF5 ,TFP_SRE  ,&
  & TFP_DAL  ,TFP_DOM  ,TFP_UAL  ,TFP_UOM  ,TFP_UEN  ,TFP_UNEBH,&
- & TFP_THV
+ & TFP_ERA40,TFP_THV
 USE SURFACE_FIELDS  , ONLY : YSD_XA,YSD_XAD
-USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NTRAC
+USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NTRAC, NERA40
+USE YOEPHY   , ONLY : LERA40
 
 !     ------------------------------------------------------------------
 
@@ -293,6 +297,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPP(NPROMA,KFLDSPP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUX(NPROMA,KFLDAUX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRA(NPROMA,YSD_XAD%NLEVS,YSD_XAD%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PERA40(NPROMA,NFLEVG,NERA40)
 
 !     ------------------------------------------------------------------
 
@@ -417,8 +422,9 @@ REAL(KIND=JPRB) ::    ZPPSNPP(NPROMA,KOPLEV),   ZPPRRPP(NPROMA,KOPLEV)
 REAL(KIND=JPRB) ::    ZPPGRPP(NPROMA,KOPLEV),   ZPPTKEPP(NPROMA,KOPLEV)
 REAL(KIND=JPRB) ::    ZPPSIMR(NPROMA,KOPLEV),   ZPPVIRT(NPROMA,KOPLEV)
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZPPERA(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZPPFUA(:,:,:), ZPPFSU(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZEXTRA(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZEXTRA(:,:),ZERA40(:,:)
 
 REAL(KIND=JPRB) ::    ZPPPMER(NPROMA),          ZFOLDIN(NPROMA)
 REAL(KIND=JPRB) ::    ZPPCUF1(NPROMA)
@@ -463,11 +469,12 @@ REAL(KIND=JPRB) :: ZSTTF(NPROMA,0:NFLEVG) ! ICAO temperature
 REAL(KIND=JPRB) :: ZSTZF(NPROMA,0:NFLEVG) ! ICAO geopotential
 REAL(KIND=JPRB) :: ZDUMI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB) :: ZDUMO(NPROMA) 
-REAL(KIND=JPRB) :: ZDUM1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZGWFT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZWWS(NPROMA) 
 
 INTEGER(KIND=JPIM) :: IHILEV, ILEVM, ILOLEV, IPOL, IPOL2,INFUA,ILOC,&
  & ILOCU,ILOCV, IPTR, ISLCT, JH, JL, JLEV, JLEVP, JROF, JVAR, INFSU, I, ILPT,&
- & IPROMVC, JVEXTR, IBLK  
+ & IPROMVC, JVEXTR, IBLK, JFLD  
 
 LOGICAL :: LL, LLAERO, LLDIV0, LLVERCOR, &
  & LLHUM, LLICE, LLLGFL, LLNIVP, LLTDER, LLUVDER, &
@@ -476,6 +483,7 @@ LOGICAL :: LLQDER
 LOGICAL :: LLDER
 LOGICAL :: LLGWF
 LOGICAL :: LLUNIT
+LOGICAL :: LLVFE_GW,LLVFE
 
 LOGICAL :: LL_SP      ! surface pressure
 LOGICAL :: LL_LNSP    ! log. surface pressure
@@ -538,6 +546,7 @@ LOGICAL :: LL_MOCO    ! Moisture convergence
 LOGICAL :: LL_PD      ! n.-h. pressure departure 
 LOGICAL :: LL_VD      ! vertical divergence 
 LOGICAL :: LL_VW      ! true vertical velocity w
+LOGICAL :: LL_ERA40   ! ERA40 diagnostic fields (one logical for all fields)
 LOGICAL :: LL_GHG(NGHG)  ! Greenhouse Gases
 LOGICAL :: LL_TRAC(NTRAC)  ! Tracers for diagnostics only
 LOGICAL :: LL_AERO(NAERO)  ! Aerosols
@@ -598,6 +607,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppwetpoint.intfb.h"
 #include "ppsta.intfb.h"
 #include "ppcvirt.intfb.h"
+#include "verder.intfb.h"
+#include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -695,6 +706,9 @@ DO JVAR=1,JPOSVX2
 ENDDO
 DO JVAR=1,JPOSFSU
   LL_FSU(JVAR) = QFPTYPE%LL(TFP_FSU(JVAR)%ICOD)
+ENDDO
+DO JVAR=1,NERA40
+  LL_ERA40 = QFPTYPE%LL(TFP_ERA40(JVAR)%ICOD)
 ENDDO
 
 !*    1.1  ARRAYS INITIALIZATIONS
@@ -1044,11 +1058,13 @@ IF (LL_VD.OR.LL_VW.AND.(.NOT.LFPART2)) THEN
     IF (NVDVAR == 3) THEN
       ZDVER0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
     ELSEIF (NVDVAR == 4) THEN
-      ! compute interpolation weights
-      CALL GPHLWI(NPROMA,KST,KND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
-      ! interpolate wind into half levels
-      CALL GPHLUV(NPROMA,KST,KND,ZWUV,ZUT0(1,1),ZVT0(1,1),ZUH,ZVH,'GPHLUV')
-      CALL GPXX(NFLEVG,NPROMA,KST,KND,ZGPHL,ZGPHM,ZLNPR, &
+      IF (.NOT.(LVERTFE.AND.LVFE_X_TERM)) THEN
+        ! compute interpolation weights
+        CALL GPHLWI(NPROMA,KST,KND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
+        ! interpolate wind into half levels
+        CALL GPHLUV(NPROMA,KST,KND,ZWUV,ZUT0(1,1),ZVT0(1,1),ZUH,ZVH,'GPHLUV')
+      ENDIF
+      CALL GPXX(NFLEVG,NPROMA,KST,KND,ZGPHL,ZGPHM,ZGPFL,ZGPFM,ZLNPR, &
        & ZRNHPPI_HYD,PT,ZR0,ZUT0(1,1),ZVT0(1,1),ZUH,ZVH,ZX0)
       ZDVER0(KST:KND,1:NFLEVG)= &
        & PSVD(KST:KND,1:NFLEVG)-ZX0(KST:KND,1:NFLEVG)
@@ -1062,7 +1078,7 @@ IF (LL_VD.OR.LL_VW.AND.(.NOT.LFPART2)) THEN
   ELSE
     ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
     CALL GPVERDIA(NPROMA,KST,KND,ZUT0(1,1),ZVT0(1,1),&
-     & ZVIDT0(1,1),ZVVEL,ZGPHL,ZGPHM,ZLNPR,&
+     & ZVIDT0(1,1),ZVVEL,ZGPHL,ZGPHM,ZGPFL,ZGPFM,ZLNPR,&
      & ZALPH,ZRT,ZKAP0,ZVDT0)
     DO JLEV=1,NFLEVG
       DO JROF=KST,KND
@@ -1091,37 +1107,96 @@ IF (LL_VD.OR.LL_VW.OR.LL_WWS) THEN
       ZWWT0(JROF,NFLEVG)=ZGWT0(JROF,NFLEVG)*Z1SRG
     ENDDO
   ELSE
-    IF (LVERTFE) THEN
-      ! * case LVERTFE not yet coded.
-      !   (the following calculations assume that ZWWT0 and ZGWT0 are
-      !   at half levels and use the finite differences discretisations;
-      !   for lvertfe=true, ZWWT0 and ZGWT0 must be given at full levels.
-      CALL ABOR1(' POS part 1.2.7: case LVERTFE not yet coded!')
-    ENDIF
+    ! ky: for the time being, LLVFE is set to .F. anytime because half level
+    !     values of ZWWT0 may be required in parts 2 and 3, and because
+    !     hard coded FD code for conversions [Delta(w)] <-> w is also present
+    !     in routines like SPECFITADM and SPECFITG; the VFE case
+    !     must be properly studied and coded later. Provisionally, a FD 
+    !     calculation of "w" at half levels is kept, even in a FULL-POS task
+    !     running with LVERTFE.AND.LVFE_GW
+    !! LLVFE=LVERTFE.AND.LVFE_GW
+    LLVFE=.FALSE.
     IF (LFPART2) THEN
-      ZVDT0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
-      DO JROF=KST,KND
-        ZWWT0(JROF,NFLEVG)=(ZUS0(JROF)*ZGPHL(JROF,NFLEVG)+&
-         & ZVS0(JROF)*ZGPHM(JROF,NFLEVG))*Z1SRG
-      ENDDO
-      DO JLEV=NFLEVG,1,-1
-        DO JROF=KST,KND
-          ZWWT0(JROF,JLEV-1)=ZWWT0(JROF,JLEV)+ZVDT0(JROF,JLEV)*Z1SRG
+      IF (LLVFE) THEN
+        ! * Compute [Delta(w)] at full levels (in ZVDT0) and "w" at full
+        !   levels (in ZWWT0).
+        ! ky: VFE code to be checked and validated.
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KND
+            ZVDT0(JROF,JLEV)=PSVD(JROF,JLEV)*VRDETAH(JLEV)*Z1SRG
+          ENDDO
         ENDDO
-      ENDDO
+        CALL VERINT(NPROMA,KST,KND,NFLEVG,ZVDT0(1,1),ZWWT0(1,1),1)
+        ZVDT0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
+        DO JROF=KST,KND
+          ZWWS(JROF)=(ZUS0(JROF)*ZGPHL(JROF,NFLEVG)+&
+           & ZVS0(JROF)*ZGPHM(JROF,NFLEVG))*Z1SRG
+        ENDDO
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KND
+            ZWWT0(JROF,JLEV)=ZWWT0(JROF,JLEV)+ZWWS(JROF)
+          ENDDO
+        ENDDO
+      ELSE
+        ! * Compute [Delta(w)] at full levels (in ZVDT0) and "w" at half
+        !   levels (in ZWWT0).
+        ZVDT0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
+        DO JROF=KST,KND
+          ZWWT0(JROF,NFLEVG)=(ZUS0(JROF)*ZGPHL(JROF,NFLEVG)+&
+           & ZVS0(JROF)*ZGPHM(JROF,NFLEVG))*Z1SRG
+        ENDDO
+        DO JLEV=NFLEVG,1,-1
+          DO JROF=KST,KND
+            ZWWT0(JROF,JLEV-1)=ZWWT0(JROF,JLEV)+ZVDT0(JROF,JLEV)*Z1SRG
+          ENDDO
+        ENDDO
+      ENDIF
     ELSE
-      ! * Compute (gw) at half levels.
-      LLGWF=.FALSE.
-      CALL GPGW( &
-       & NFLEVG,NPROMA,KST,KND,LLGWF, &
-       & ZOROGL,ZOROGM,ZLNPR,ZALPH,ZUS0,ZVS0, &
-       & PT,ZDVER0,ZRNHPPI, &
-       & ZGWT0,ZDUM1 &
-       & )
-      ZWWT0(KST:KND,0:NFLEVG)=ZGWT0(KST:KND,0:NFLEVG)*Z1SRG
-      DO JLEV=1,NFLEVG
-        ZVDT0(KST:KND,JLEV)=ZGWT0(KST:KND,JLEV-1)-ZGWT0(KST:KND,JLEV)
-      ENDDO
+      IF (LLVFE) THEN
+        ! * Compute (gw) at full levels.
+        LLGWF=.FALSE.
+        CALL GPGW( &
+         & NFLEVG,NPROMA,KST,KND,LLGWF, &
+         & ZOROGL,ZOROGM,ZLNPR,ZALPH,ZUS0,ZVS0, &
+         & PT,ZDVER0,ZRNHPPI, &
+         & ZGWT0,ZGWFT0 &
+         & )
+        ! * Compute [Delta(w)] at full levels (in ZVDT0) and "w" at full
+        !   levels (in ZWWT0).
+        ! ky: VFE code to be checked and validated.
+        ZWWT0(KST:KND,1:NFLEVG)=ZGWFT0(KST:KND,1:NFLEVG)*Z1SRG
+        CALL VERDER(NPROMA,KST,KND,NFLEVG,ZWWT0(1,1),ZVDT0(1,1))
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KND
+            ZVDT0(JROF,JLEV)=ZVDT0(JROF,JLEV)/VRDETAH(JLEV)
+          ENDDO
+        ENDDO
+      ELSE
+        ! * Compute (gw) at half levels.
+        LLGWF=.FALSE.
+        LLVFE_GW=.FALSE.
+        IF (LVERTFE.AND.LVFE_GW) THEN
+          ! ky: LVFE_GW must be provisionally reset to F for CALL GPGW
+          LLVFE_GW=LVFE_GW
+          LVFE_GW=.FALSE.
+        ENDIF
+        CALL GPGW( &
+         & NFLEVG,NPROMA,KST,KND,LLGWF, &
+         & ZOROGL,ZOROGM,ZLNPR,ZALPH,ZUS0,ZVS0, &
+         & PT,ZDVER0,ZRNHPPI, &
+         & ZGWT0,ZGWFT0 &
+         & )
+        IF (LVERTFE.AND.LLVFE_GW) THEN
+          ! ky: restore the original value of LVFE_GW
+          LVFE_GW=LLVFE_GW
+        ENDIF
+        ! * Compute [Delta(w)] at full levels (in ZVDT0) and "w" at half
+        !   levels (in ZWWT0).
+        ZWWT0(KST:KND,0:NFLEVG)=ZGWT0(KST:KND,0:NFLEVG)*Z1SRG
+        DO JLEV=1,NFLEVG
+          ZVDT0(KST:KND,JLEV)=ZGWT0(KST:KND,JLEV-1)-ZGWT0(KST:KND,JLEV)
+        ENDDO
+      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -1143,11 +1218,15 @@ ENDDO
 IF(YSD_XAD%NUMFLDS > 0) THEN
   ALLOCATE(ZEXTRA(NPROMA,0:NFLEVG))
 ENDIF
+IF(LERA40) THEN
+  ALLOCATE(ZERA40(NPROMA,0:NFLEVG))
+ENDIF
 
 INFUA=COUNT(LL_FUA)
 INFSU=COUNT(LL_FSU)
 ALLOCATE(ZPPFUA(NPROMA,KOPLEV,INFUA))
 ALLOCATE(ZPPFSU(NPROMA,INFSU))
+ALLOCATE(ZPPERA(NPROMA,KOPLEV,NERA40))
 
 ZPPPMER(:)  =0.0_JPRB
 ZPPCUF1(:)  =0.0_JPRB
@@ -2516,6 +2595,22 @@ ENDIF
 IF (ANY(LL_FSU)) THEN
 ENDIF
 
+!*      2.5   ERA40 diagnostic fields
+
+IF (LL_ERA40) THEN
+  ILOLEV=1
+  IPTR=1
+  DO JFLD=1,NERA40
+    DO JLEV = 1 , NFLEVG
+      ZERA40(KST:KND,JLEV) = PERA40(KST:KND,JLEV,JFLD)
+    ENDDO
+    CALL PPQ (NPROMA,KST,KND,NFLEVG,KOPLEV,ILOLEV,&
+      & ILEVB,ZPRES,LLBELO,LLBLOW,ZPXP,ZPXPD,ZERA40,&
+      & ZPPERA(1,1,IPTR))
+    IPTR=IPTR+1
+  ENDDO
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.     STORE POST-PROCESSED FIELDS.
@@ -3263,6 +3358,24 @@ DO JVAR = 1,JPOSVX2
   ENDIF
 ENDDO
 
+IPTR=1
+DO JVAR = 1,NERA40
+  I=TFP_ERA40(JVAR)%ICOD
+  IF (QFPTYPE%LL(I)) THEN
+    DO JL=1,QFPTYPE%ILEV(I)
+      ILPT=QFPTYPE%ILVP(JL,I)
+      IF (QFPTYPE%ISF(I) >= 1) THEN
+        ILOC=QFPTYPE%IGT1(I,1)+JL-1
+        PGPP(KST:KND,ILOC) = ZPPERA(KST:KND,ILPT,IPTR)
+      ELSE
+        ILOC=QFPTYPE%IGPX(I)+JL-1
+        PAUX(KST:KND,ILOC) = ZPPERA(KST:KND,ILPT,IPTR)
+      ENDIF
+    ENDDO
+    IPTR=IPTR+1
+  ENDIF
+ENDDO
+
 I=TFP_PD%ICOD
 IF (QFPTYPE%LL(I)) THEN
   DO JL=1,QFPTYPE%ILEV(I)
@@ -3504,6 +3617,10 @@ ENDIF
 
 DEALLOCATE(ZPPFUA)
 DEALLOCATE(ZPPFSU)
+DEALLOCATE(ZPPERA)
+IF(LERA40) THEN
+  DEALLOCATE(ZERA40)
+ENDIF
 IF(YSD_XAD%NUMFLDS > 0) THEN
   DEALLOCATE(ZEXTRA)
 ENDIF

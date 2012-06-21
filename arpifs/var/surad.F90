@@ -67,6 +67,8 @@ SUBROUTINE SURAD
 !     Antje Dethof   : 05-May-09 Introduce GRG
 !     A. Benedetti   : 2005-Mar-22 Add MODIS sensors for aerosol optical depth 
 !     V. C. Bechtold : 30-09-05 Add NOAA-18 and ozone seviri sensor from METEOSAT-8 (msg)
+!     T. Auligne     : 10-01-07 No reading of old bias files if running VarBC 
+!     Rossana Dragani: 200701   Add OMI on AURA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,7 +86,9 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & NSATOBGRP,SATOBGRP_TABLE,&
  & MSENSOR_CHANCOUNT  , MXSENSOR  ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
- & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI
+ & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, &
+ & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
+ & AIRSCHAN, IASICHAN
 ! BEN do not use for now, MSENSOR_MODIS
 USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
@@ -281,6 +285,8 @@ do J=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOMOS'
     ELSEIF(SATGRP_TABLE(J)%sensor == 175) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SCIA'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 394) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=OMI'
 ! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
     ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MODIS    '
@@ -400,10 +406,19 @@ DO J=1,ISATGRP_DIM
   ICH_COUNT=MSENSOR_CHANCOUNT(ISENSOR)
   SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
   ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
-  DO JCH=1,ICH_COUNT
-    NVALCHAN(JCH,J) = JCH
-    SATGRP_TABLE(J)%rtchan_list(JCH)=JCH
-  ENDDO
+  SELECT CASE (ISENSOR)
+  CASE (MSENSOR_AIRS)
+        NVALCHAN(1:M__NumAIRSChans,J) = AIRSCHAN
+        SATGRP_TABLE(J)%rtchan_list(:)=AIRSCHAN
+  CASE (MSENSOR_IASI)
+        NVALCHAN(1:M__NumIASIChans,J) = IASICHAN
+        SATGRP_TABLE(J)%rtchan_list(:)=IASICHAN
+  CASE DEFAULT 
+     DO JCH=1,ICH_COUNT
+        NVALCHAN(JCH,J) = JCH
+        SATGRP_TABLE(J)%rtchan_list(JCH)=JCH
+     ENDDO
+  END SELECT
 ENDDO
 
 !*          1.4 FIND OLD-STYLE SATEM SAT ID
@@ -496,29 +511,27 @@ do j=1,NSATGRP
   ENDIF
 enddo
 
-!*    1.3 Call of suadvar which is the routine setting up the
-!*        constants for the radiative transfer code and calls
-!*        to routines to set satellite specific parameters
-!*        will handle multiple satellite series, satid's and
-!*        subtypes etc
-
-IF (MNSERIES /= 0) THEN
-! The first two arguments should be removed from SUADVAR.
-! Also the last one can be removed.
-  CALL GSTATS(1954,0)
-  IF(LSCREEN) CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
-   & MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)  
-  CALL GSTATS(1954,1)
-ELSE
-  WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
+IF (LVARBC) THEN
+  !*    1.3.5 Bias parameter estimation: handle cold start for
+  !           variational bias parameters
+  IF (lscreen) CALL CSVARBC
+ELSE 
+  !*    1.3 Call of suadvar which is the routine setting up the
+  !*        constants for the radiative transfer code and calls
+  !*        to routines to set satellite specific parameters
+  !*        will handle multiple satellite series, satid's and
+  !*        subtypes etc
+  IF (MNSERIES /= 0) THEN
+  ! The first two arguments should be removed from SUADVAR.
+  ! Also the last one can be removed.
+    CALL GSTATS(1954,0)
+    IF(LSCREEN) CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
+     & MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)  
+    CALL GSTATS(1954,1)
+  ELSE
+    WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
+  ENDIF
 ENDIF
-
-!*    1.3.5 Bias parameter estimation: turn off GETBIAS air-mass
-!           dependent bias correction, and handle cold start for
-!           variational bias parameters
-
-IF (lvarbc .AND. lscreen) CALL CSVARBC
-
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

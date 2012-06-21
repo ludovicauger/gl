@@ -63,6 +63,7 @@ SUBROUTINE CPNUDG ( KPROMA, KSTART, KPROF, KFNUDG, KLEV, KBLK,&
 !                              were introduced (CY31R2)
 !       2007-03-07: A. Alias : grid point nudging in stretched mode (M.Deque)
 !       2006-10-15: A. Alias : Ts nudging with land-sea mask (M. Deque)
+!       A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,11 +144,11 @@ IF(LNUDST) THEN
   ELSE
     ZUSNUD2=XNUDST*XWNUDG
     DO JROF = KSTART,KPROF
-      IF(PITM(JROF).GT.0.5) THEN
+      IF(PITM(JROF) > 0.5) THEN
       PTS1(JROF)=(PTS1(JROF)+ZUSNUD2*ZREF(JROF)*ZMASK(JROF))&
        & /(1.0_JPRB+ZUSNUD2*ZMASK(JROF))  
       ELSE
-	PTS1(JROF)=ZREF(JROF)
+      PTS1(JROF)=ZREF(JROF)
       ENDIF
     ENDDO
   ENDIF

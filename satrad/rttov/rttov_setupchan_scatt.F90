@@ -1,5 +1,6 @@
 !
 Subroutine rttov_setupchan_scatt (&
+     & ksat ,           & ! in
      & k1d_y,           & ! in
      & kproma,          & ! in
      & nfrequencies,    & ! out
@@ -12,6 +13,8 @@ Subroutine rttov_setupchan_scatt (&
   ! for the coeff file. These are then used by rttov_indexsetup
   ! to set up channel and polarisation indices. 
   !
+  ! RTTOV_SETUPCHAN_SCATT is called by ONEDVAR_OBSOP_RTTOV,
+  !  ONEDVAR_OBSOP_RTTOV_TL, and ONEDVAR_OBSOP_RTTOV_GRAD.
   !
   ! Copyright:
   !
@@ -31,6 +34,7 @@ Subroutine rttov_setupchan_scatt (&
   ! History:
   ! Version    Date       Comment
   !  1.0    31/03/2004   Original code (R Saunders)
+  !  1.1    16/10/2006   Modify for use in ECMWF 1DVar (P. Bauer, C. O'Dell)
   !
   ! Code Description:
   !   FORTRAN 90, following AAPP standards
@@ -41,7 +45,7 @@ Subroutine rttov_setupchan_scatt (&
   ! Modules used:
   !
   ! Imported Type Definitions:
-  Use onedvar_const, only: coef_rttov
+  Use onedvar_variables, only: coef_rttov
   Use rttov_types, Only : &
      &  rttov_coef
   Use rttov_const, Only :   &
@@ -49,11 +53,15 @@ Subroutine rttov_setupchan_scatt (&
      &  npolar_return,    &
      &  npolar_compute
 
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+ 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
   !
   ! Subroutine arguments
-  Integer(kind=jpim), Intent(in)   :: k1d_y,kproma
+  Integer(kind=jpim), intent(in)   :: ksat        ! Sensor index number (1,2, etc)
+  Integer(kind=jpim), Intent(in)   :: k1d_y
+  Integer(kind=jpim), Intent(in)   :: kproma            ! Number of profiles
   type (rttov_coef      ), pointer :: coef_pointer         ! coefficients
   Integer(Kind=jpim),  Intent(out)   :: nchannels       ! Number of radiances computed  
   Integer(Kind=jpim),  Intent(out)   :: nfrequencies    ! Number of frequencies
@@ -62,10 +70,13 @@ Subroutine rttov_setupchan_scatt (&
   ! Local scalars/arrays
   Integer(Kind=jpim) :: i_channels, i_btout, i_proma, i_y        ! counters
   Integer(Kind=jpim) :: i_polid
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
   !
+  IF (LHOOK) CALL DR_HOOK('RTTOV_SETUPCHAN_SCATT',0,ZHOOK_HANDLE)
+  
 !* Set-up RTTOV dimensions/indices
-    coef_pointer       => coef_rttov
+    coef_pointer       => coef_rttov (ksat)
     i_channels = 0
     i_btout    = 0
 
@@ -77,8 +88,10 @@ Subroutine rttov_setupchan_scatt (&
        end do
     end do
 
-    nchannels    = i_channels
-    nbtout       = i_btout
-    nfrequencies = kproma * nchannels
+    nchannels    = i_channels  ! number of computer channels
+    nbtout       = i_btout     ! number of output channels
+    nfrequencies = kproma * k1d_y ! number of channels_from_coef_file * number of profiles
+  
+    IF (LHOOK) CALL DR_HOOK('RTTOV_SETUPCHAN_SCATT',1,ZHOOK_HANDLE)
   !
 End Subroutine rttov_setupchan_scatt

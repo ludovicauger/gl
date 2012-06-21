@@ -47,24 +47,26 @@ SUBROUTINE CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 
 !**   MODIFICATIONS
 !     -------------
-!        07-04-03 Chris Payan : access to subroutines under LMKCMARPL 2D
-
+!
+!     22-Jan-2007 : Sami Saarinen, ECMWF : Testing GETDB's new variable argument list
+!     03-Apr-2007 : Chris Payan, MF : access to subroutines under LMKCMARPL 2D
+!         LMKCMARPL(CDTYPSQ,OBTYPSQ)==previous(.NOT.LLNOPROC)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NDRIBU   ,NTEMP    ,&
- & NPILOT   ,NSATEM   ,NPAOB    ,&
- & NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
- & NSTOVS   ,NSTMCD  &
- &,NSYNOPSQ   ,NAIREPSQ   ,NDRIBUSQ   ,NTEMPSQ   &
- &,NPILOTSQ   ,NSATEMSQ   ,NPAOBSQ               &
- &,NLDPCDSQ   ,NSHPCDSQ   ,NWPPCDSQ   ,NEWPPCDSQ &
- &,NSTOVSSQ   ,NSTMCDSQ 
-USE YOMOBS   , ONLY : LMKCMARPL ,LMFSCRE
+USE YOMCOCTP , ONLY : NSYNOP  ,NAIREP ,NDRIBU    &
+ & ,NTEMP      ,NPILOT    ,NSATEM     ,NPAOB     &
+ & ,NLDPCD     ,NSHPCD    ,NWPPCD     ,NEWPPCD   &
+ & ,NDWLPCD    ,NSTOVS    ,NSTMCD                &     
+ & ,NSYNOPSQ   ,NAIREPSQ  ,NDRIBUSQ              &
+ & ,NTEMPSQ    ,NPILOTSQ  ,NSATEMSQ   ,NPAOBSQ   &
+ & ,NLDPCDSQ   ,NSHPCDSQ  ,NWPPCDSQ   ,NEWPPCDSQ &
+ & ,NDWLPCDSQ  ,NSTOVSSQ  ,NSTMCDSQ 
 USE YOMLUN   , ONLY : NULOUT   
+USE YOMOBS   , ONLY : LMKCMARPL ,LMFSCRE
 
 IMPLICIT NONE
 
@@ -92,6 +94,7 @@ END INTERFACE
 #include "awprfin.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "dribuin.intfb.h"
+#include "dwlin.intfb.h"
 #include "ewprfin.intfb.h"
 #include "mertsin.intfb.h"
 #include "paobin.intfb.h"
@@ -110,7 +113,11 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('CONVENTIONAL_OB',0,ZHOOK_HANDLE)
 IRET = 0
 CALL GETDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0,&
- & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
+ & -1, KTSLOT, KPOOLNO, -1, -1, -1, &
+!-- Replacing in SQLs' WHERE obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob) :
+!   See SQLs : odb/ddl/conventional_rob(hdr|ody)_1.sql
+ &  KOBSTYPE_V = (/NSYNOP, NAIREP, NDRIBU, NTEMP, NPILOT, NPAOB/))
+
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (CONVENTIONAL) AVAILABLE '')')
 ELSE
@@ -184,6 +191,10 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
       IF(LMKCMARPL(NWPPCDSQ,NPILOTSQ))  CALL AWPRFIN(IOBS,&
          & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
          & LLMESAGE,LLTAKEN)  
+    ELSEIF(ICDTYPE == NDWLPCD)            THEN
+      IF(LMKCMARPL(NDWLPCDSQ,NPILOTSQ))   CALL DWLIN(IOBS,&
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)
     ELSE
       WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
       WRITE(NULOUT,'('' UNKNOWN PILOT CODE TYPE'',I10)') ICDTYPE

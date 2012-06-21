@@ -9,6 +9,8 @@
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 #define IS_RMDI(u) ((u) == rmdi)

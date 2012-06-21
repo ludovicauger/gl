@@ -3,7 +3,7 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
                     &, LDNH &
                     &, PALBF &
                     &, PALUVP,PALUVD,PALNIP,PALNID &
-                    &, PASN,PMU0,PTS,PWND,PWS1,PFRTI &
+                    &, PASN,PMU0,PTS,PWND,PWS1,KSOTY,PFRTI &
                     &, PALBD,PALBP,PALB,PEMIR,PEMIW,PEMIT &
                     &, PALBTI,PCCNL,PCCNO)
 
@@ -33,6 +33,7 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 ! PTS    : REAL     : SURFACE TEMPERATURE
 ! PWND   : REAL     : WIND INTENSITY AT LOWEST LEVEL
 ! PWS1   : REAL     : TOP LAYER SOIL MOISTURE CONTENT
+! KSOTY  : INTEGER  : SOIL TYPE                           (1-6)
 ! PFRTI  : REAL     : TILE FRACTIONS                      (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
@@ -83,6 +84,7 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 !     J.-J. Morcrette ECMWF 00/10/24 Spectral albedo for all surfaces
 !     JJMorcrette     01-10-08  CCNs concentration over ocean
 !     JJMorcrette     06-05-15 MODIS albedo
+!     G. Balsamo      03-07-2006  Add soil type
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,6 +103,7 @@ INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFDIA
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSW
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KLON
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KTILES
+INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(IN)  :: PALBF(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PALUVP(:),PALUVD(:)

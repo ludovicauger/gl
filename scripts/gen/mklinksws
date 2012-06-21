@@ -1,67 +1,49 @@
 :
-#mklinksws        version:   20001212
+#mklinksws      version:   20060125
 set -euxv
 
 #=======================================================================
 #
-#    Script mklinksws                                                   
-#    ----------------                                                  
+#    Script mklinksws
+#    ----------------
 #
-#    Purpose    : create links for tasks which never run on supercomputer
+#    Purpose     : Links on workstation
 #    -------
-#                                                                
-#    Usage      : mklinksws
-#    -----                                                             
-#                                                                      
-#    Parameters : none
-#    ----------                                                        
-#  
+#
+#    Usage       : mklinksws
+#    -----
+#
+#    Parameters  : none
+#    ----------
+#
 #=======================================================================
-set +e
-
-CHECK_DIR  $BINS/an
+set +v
 
 #=======================================================================
-#  Bias correction
+#  ERA40 radiosonde bias tables.
 #=======================================================================
 
-rm -f $BINS/an/add_bias_1c              $BINS/an/add_scan_1c
-rm -f $BINS/an/biasconv_1c              $BINS/an/calc_bias_1c
-rm -f $BINS/an/calc_scan_1c             $BINS/an/cycle_bias_1c
-rm -f $BINS/an/cycle_biasprep_1c        $BINS/an/cycle_biasprep_meteo
-rm -f $BINS/an/cycle_biasprep_ssmi      $BINS/an/cycle_biassele_1c
-rm -f $BINS/an/cycle_scan_1c            $BINS/an/calc_bias_1c_geo_3p
-rm -f $BINS/an/cycle_history            $BINS/an/cycle_history_ssmi
+OBPATH=${OBPATH:=ops}
 
-ln  -s $XBINS/bias/add_bias_1c          $BINS/an/add_bias_1c
-ln  -s $XBINS/bias/add_scan_1c          $BINS/an/add_scan_1c
-ln  -s $XBINS/bias/biasconv_1c          $BINS/an/biasconv_1c
-ln  -s $XBINS/bias/calc_bias_1c         $BINS/an/calc_bias_1c
-ln  -s $XBINS/bias/calc_bias_1c_geo_3p  $BINS/an/calc_bias_1c_geo_3p
-ln  -s $XBINS/bias/calc_scan_1c         $BINS/an/calc_scan_1c
-ln  -s $XBINS/bias/cycle_bias_1c        $BINS/an/cycle_bias_1c
-ln  -s $XBINS/bias/cycle_biasprep_1c    $BINS/an/cycle_biasprep_1c
-ln  -s $XBINS/bias/cycle_biasprep_meteo $BINS/an/cycle_biasprep_meteo
-ln  -s $XBINS/bias/cycle_biasprep_ssmi  $BINS/an/cycle_biasprep_ssmi
-ln  -s $XBINS/bias/cycle_biassele_1c    $BINS/an/cycle_biassele_1c
-ln  -s $XBINS/bias/cycle_scan_1c        $BINS/an/cycle_scan_1c
-ln  -s $XBINS/bias/cycle_history        $BINS/an/cycle_history
-ln  -s $XBINS/bias/cycle_history_ssmi   $BINS/an/cycle_history_ssmi
+if [[ $OBPATH = era40 || $RSTBIAS_TS = true ]] ; then
+  TDIR=$ERAPRODUCTS/$EXPVER/rsbias_table
+  CHECK_DIR $TDIR
 
-[[ -f $BINS/an/add_bias_1c ]]           ||  exit 1
-[[ -f $BINS/an/add_scan_1c ]]           ||  exit 1
-[[ -f $BINS/an/biasconv_1c ]]           ||  exit 1
-[[ -f $BINS/an/calc_bias_1c ]]          ||  exit 1
-[[ -f $BINS/an/calc_bias_1c_geo_3p ]]   ||  exit 1
-[[ -f $BINS/an/calc_scan_1c ]]          ||  exit 1
-[[ -f $BINS/an/cycle_bias_1c ]]         ||  exit 1
-[[ -f $BINS/an/cycle_biasprep_1c ]]     ||  exit 1
-[[ -f $BINS/an/cycle_biasprep_meteo ]]  ||  exit 1
-[[ -f $BINS/an/cycle_biasprep_ssmi ]]   ||  exit 1
-[[ -f $BINS/an/cycle_biassele_1c ]]     ||  exit 1
-[[ -f $BINS/an/cycle_scan_1c ]]         ||  exit 1
-[[ -f $BINS/an/cycle_biasprep_meteo ]]  ||  exit 1
-[[ -f $BINS/an/cycle_history ]]         ||  exit 1
-[[ -f $BINS/an/cycle_history_ssmi ]]    ||  exit 1
+  rm  -f $TDIR/country.t $TDIR/switctl.t $TDIR/stgroup.t
+  rm  -f $TDIR/biascor.t $TDIR/stat.tab
+
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/country.t  $TDIR/country.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/switctl.t  $TDIR/switctl.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/stgroup.t  $TDIR/stgroup.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/biascor.t  $TDIR/biascor.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/stat.tab   $TDIR/stat.tab
+
+  [[ -f $TDIR/country.t ]]     ||  exit 1
+  [[ -f $TDIR/switctl.t ]]     ||  exit 1
+  [[ -f $TDIR/stgroup.t ]]     ||  exit 1
+  [[ -f $TDIR/biascor.t ]]     ||  exit 1
+  [[ -f $TDIR/stat.tab  ]]     ||  exit 1
+
+fi
 
 exit

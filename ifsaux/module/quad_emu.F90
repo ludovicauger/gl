@@ -154,10 +154,12 @@ END MODULE quad_emu
 ! New routines ------------------------------------------------
       subroutine I4VCPQV(i4,ahi,alo,n)
 ! For SX vectorized version
-      integer n
-      integer*8 i4(n)
-      real*8 ahi(n),alo(n)
-      real*16 r16(n)
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIB) :: i4(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n)
+      REAL(KIND=JPRH) :: r16(n)
 
       r16(1:n) = i4(1:n)
       call r16vcpqv(r16,ahi,alo,n)
@@ -165,11 +167,13 @@ END MODULE quad_emu
       end
 
       subroutine r16vcpqv(r16,ahi,alo,n)
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
 #ifdef SCALAR
 ! Fortran equivalent code
-       integer n
-       real*16 r16(n)
-       real*8 ahi(n),alo(n)
+       INTEGER(KIND=JPIM) :: n
+       REAL(KIND=JPRH) :: r16(n)
+       REAL(KIND=JPRB) :: ahi(n),alo(n)
        integer i
        do i=1,n
          ahi(i)=r16(i)
@@ -177,12 +181,12 @@ END MODULE quad_emu
        enddo
 #else
 ! For SX vectorized version
-      integer n
-      real*8 r16(2,n)
-      real*8 ahi(n),alo(n)
+      INTEGER(KIND=JPIM) :: n
+      REAL(KIND=JPRB) :: r16(2,n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n)
 
-      real*8 aa,bb
-      integer*8 ii,jj,msk1,msk2,msk3
+      REAL(KIND=JPRB) :: aa,bb
+      INTEGER(KIND=JPIB) :: ii,jj,msk1,msk2,msk3
       equivalence(aa,ii)
       equivalence(bb,jj)
       parameter(msk1=Z'7FF0000000000000')
@@ -207,11 +211,13 @@ END MODULE quad_emu
       end
 
       subroutine qvcpr16v(ahi,alo,r16,n)
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
 #ifdef SCALAR
 ! Fortran equivalent code
        integer n
-       real*8 ahi(n),alo(n)
-       real*16 r16(n)
+       REAL(KIND=JPRB) :: ahi(n),alo(n)
+       REAL(KIND=JPRH) :: r16(n)
        integer i
        do i=1,n
          r16(i)=ahi(i)
@@ -219,12 +225,12 @@ END MODULE quad_emu
        enddo
 #else
 ! For SX vectorized version
-      real*8 ahi(n),alo(n)
-      real*8 r16(2,n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n)
+      REAL(KIND=JPRB) :: r16(2,n)
       integer n
 !
-      real*8 a1,a2,aa,zhi,zlo,agomi,r
-      integer*8 ii,msk
+      REAL(KIND=JPRB) :: a1,a2,aa,zhi,zlo,agomi,r
+      INTEGER(KIND=JPIB) :: ii,msk
       equivalence(aa,ii)
       parameter(msk=Z'FFF0000000000000')
       integer i
@@ -249,12 +255,14 @@ END MODULE quad_emu
       subroutine r16scpqv(r16,ahi,alo,n)
 ! ... Quadruple precision native to Quadruple emulation pair
 !     QV(1:N) = R16
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 r16(2)
-      real*8 ahi(n),alo(n)
+      REAL(KIND=JPRB) :: r16(2)
+      REAL(KIND=JPRB) :: ahi(n),alo(n)
 
-      real*8 aa
-      integer*8 ii,msk
+      REAL(KIND=JPRB) :: aa
+      INTEGER(KIND=JPIB) :: ii,msk
       equivalence(aa,ii)
       parameter(msk=Z'FFF0000000000000')
 
@@ -271,14 +279,16 @@ END MODULE quad_emu
 
       subroutine qvmulqv(ahi,alo,chi,clo,achi,aclo,n)
 ! ... multiplication of Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 zhi,zlo,zz
-      real*8 a1,a2,c1,c2,t
+      REAL(KIND=JPRB) :: zhi,zlo,zz
+      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
       integer i
 
 !     longmul(a, c) RESULT(ac)
@@ -314,14 +324,16 @@ END MODULE quad_emu
       end
       subroutine qvdivqv(ahi,alo,chi,clo,achi,aclo,n)
 ! ... division of Quadruple emulation pair 
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 z,zz,qhi,qlo
-      real*8 a1,a2,c1,c2,t
+      REAL(KIND=JPRB) :: z,zz,qhi,qlo
+      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
       integer i
 
 !     longdiv(a, c) RESULT(ac)
@@ -359,10 +371,12 @@ END MODULE quad_emu
       end
       subroutine qvaddqv(ahi,alo,chi,clo,achi,aclo,n)
 ! ... addition of Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
 
-      real*8 z,zz,q
+      REAL(KIND=JPRB) :: z,zz,q
       integer i
 
 !     longadd(a, c) RESULT(ac)
@@ -383,10 +397,12 @@ END MODULE quad_emu
       end
       subroutine qvsubqv(ahi,alo,chi,clo,achi,aclo,n)
 ! ... subtraction of Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
 
-      real*8 z,zz,q
+      REAL(KIND=JPRB) :: z,zz,q
       integer i
 
 !     longsub(a, c) RESULT(ac)
@@ -407,13 +423,15 @@ END MODULE quad_emu
       end
       subroutine dvmuldv(a,c,achi,aclo,n)
 ! ... multiplication of double precision to Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 a(n),c(n),achi(n),aclo(n)
+      REAL(KIND=JPRB) :: a(n),c(n),achi(n),aclo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 a1,a2,c1,c2,t
+      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
       integer i
 
 !     exactmul2(a, c) RESULT(ac)
@@ -440,13 +458,15 @@ END MODULE quad_emu
       end
       subroutine ismulqv(is,qhi,qlo,qihi,qilo,n)
 ! ... integer scale of Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer is,n
-      real*8 qhi(n),qlo(n),qihi(n),qilo(n)
+      REAL(KIND=JPRB) :: qhi(n),qlo(n),qihi(n),qilo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 a1,a2,q1,q2,t,zhi,zlo,zz
+      REAL(KIND=JPRB) :: a1,a2,q1,q2,t,zhi,zlo,zz
       integer i
 
       t = constant * is
@@ -466,14 +486,16 @@ END MODULE quad_emu
       end
       subroutine qvdivis(ahi,alo,is,aihi,ailo,n)
 ! ... integer division of Quadruple emulation pair
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer is,n
-      real*8 ahi(n),alo(n),aihi(n),ailo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),aihi(n),ailo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 z,zz,qhi,qlo
-      real*8 a1,a2,c1,c2,t
+      REAL(KIND=JPRB) :: z,zz,qhi,qlo
+      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
       integer i
 
 !     div_quad_int(a, b) RESULT(c)
@@ -512,14 +534,16 @@ END MODULE quad_emu
       end
 
       subroutine qvsqrt(ahi,alo,bhi,blo,n)
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
       integer n
-      real*8 ahi(n),alo(n),bhi(n),blo(n)
+      REAL(KIND=JPRB) :: ahi(n),alo(n),bhi(n),blo(n)
 
       integer, parameter :: nbits = DIGITS(1.0d0)
-      real*8, parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
 
-      real*8 a1,a2,c1,c2,t
-      real*8 tthi,ttlo,tt,res
+      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
+      REAL(KIND=JPRB) :: tthi,ttlo,tt,res
       integer i
 
 !     longsqrt(a) RESULT(b)

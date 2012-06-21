@@ -1,5 +1,5 @@
 :
-#create_ioassign      version:  20040527
+#create_ioassign      version:  20100603
 
 set +xv
 set -eu
@@ -16,6 +16,8 @@ set -eu
 #                          [-n npools]
 #                          [-x] ; expand ioassign_file to get rid of percent-d's
 #                          [-t task] ; component databases; use with -x
+#                          [-s]      ; use this if surface analysis
+#                          [-q]      ; be quiet (except for fatal errors)
 #                                            
 #     Parameters  : dbname    - database name, like ECMA or CCMA; must be supplied
 #     ----------    dirname   - directory where the IOASSIGN will be placed ;
@@ -27,17 +29,20 @@ set -eu
 
 ARGS="$0 $*"
 USAGE1="$0 -l dbname [-d dirname] [-n npools]"
-USAGE2="   [-x (to expand ioassign) -t task1 [-t task2] ...]"
+USAGE2="   [-x (to expand ioassign) [-s (if surface analysis)] -t task1 [-t task2] ...]"
+USAGE3="   [-q (quiet)] [-b iobufsize]"
 
 dbname=none
 dir=""
 npools=0
 expand=0
 alltasks=""
+surf=0
+silence=0
 
 errflg=0
 
-FLAGS="d:l:n:t:x"
+FLAGS="d:l:n:sqt:x"
 
 while getopts $FLAGS option
 do
@@ -45,11 +50,17 @@ do
     l) dbname=$OPTARG;;
     d) dir="$OPTARG";;
     n) npools=$OPTARG;;
+    s) surf=1;;
+    q) silence=1;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
    \?) errflg=1;;
   esac
 done
+
+if [[ $silence -eq 0 ]] ; then
+  echo "$ARGS" >&2
+fi
 
 #=======================================================================
 #   Check parameters
@@ -80,6 +91,7 @@ if [[ $errflg -ne 0 ]] ; then
   echo "$ARGS" >&2
   echo $USAGE1 >&2
   echo $USAGE2 >&2
+  echo $USAGE3 >&2
   exit 1
 fi
 
@@ -89,16 +101,18 @@ if [[ $npools -le 0 ]] ; then # try to find out correct no. of pools
   if [[ -s $ddfile ]] ; then
     npools=$(head -5 $ddfile | tail -1)
   else
-    npools=0 # Can be a very bad thing ;-(
+    npools=${ODB_IOASSIGN_MAXPROC:=0} # If == 0, can be usually a bad thing ;-(
   fi
-  echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
-  echo "    Using value for npools='$npools'" >&2
+  if  [[ $silence -eq 0 ]] ; then
+    echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
+    echo "    Using value for npools='$npools'" >&2
+  fi
 fi
 
 io_method=$ODB_IO_METHOD
 if [[ -s $ddfile ]] ; then
-  iom=$(head -1 $ddfile | awk 'BEGIN {n=0;} {if (NF >= 3) n=$3;} END {print $n;}')
-  [[ $iom -eq 0 ]] || io_method=$iom
+  iom=$(head -1 $ddfile | awk 'BEGIN {n=0;} {if (NF >= 3) n=$3;} END {print n;}')
+  [[ $iom -ne 0 ]] || io_method=$iom
 fi
 
 #-- More I/O-buffering when either less pools or I/O-method found to be horizontal concatenation
@@ -115,12 +129,16 @@ if [[ -s $ddfile ]] ; then
 else
 #-- Known tables in alphabetical order
 
-  tables="atovs atovs_pred body bufr bufr_tables bufr_tables_desc"
+  tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_cal"
+  tables="$tables atovs atovs_pred atovs_body body bufr bufr_tables bufr_tables_desc"
   tables="$tables ddrs desc errstat hdr index poolmask reo3"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
-  tables="$tables sat satem satob scatt scatt_body"
+  tables="$tables sat satem satob scatt scatt_body smos"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
-  tables="$tables timeslot_index update"
+  tables="$tables timeslot_index update limb reo3_body"
+  tables="$tables radar radar_body radar_station"
+  tables="$tables modsurf radiance allsky co2_sink cloud_sink iasi surfemiss"
+  tables="$tables auxiliary auxiliary_body surfemiss_body allsky_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -180,11 +198,18 @@ else # Expand
   template=__template__.$$
   cat /dev/null > $template
   p=0
+  if [[ $surf -eq 1 ]] ; then
+    dots="../.."
+  else
+    dots=".."
+  fi
   for task in $alltasks
   do
-    d=$dir/../$dbname.$task
+    d=$dir/$dots/$dbname.$task
     ddfile=$d/$dbname.dd
-    echo "$0: Processing $ddfile ; p=$p" >&2
+    if [[ $silence -eq 0 ]] ; then
+      echo "$0: Processing $ddfile ; p=$p" >&2
+    fi
     if [[ -s $ddfile ]] ; then
       #-- Sense whether gzipped already ?
       hdrgz=$(find [0-9]* -type f -name 'hdr.gz' -print 2>/dev/null | head -1)
@@ -200,14 +225,16 @@ else # Expand
       #   expands (-x) between range [1 .. $np], but the logical filename's %%d
       #   expands between range [$psta .. $pend] i.e [$psta .. $psta + $np - 1] (due to -S)
       ioassign -s -x -n $np -S $psta $iodef \
-               -a \$ODB_DATAPATH_$dbname/../$dbname.$task/%%d/$tbl$cmd \
+               -a \$ODB_DATAPATH_$dbname/$dots/$dbname.$task/%%d/$tbl$cmd \
                $dbname.$tbl.%%d >> $template
       p=$pend
     fi # if [[ -s $ddfile ]]
   done
 
   if [[ $p -ne $npools ]] ; then
-    echo "$0: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+    if [[ $silence -eq 0 ]] ; then
+      echo "$0: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+    fi
   fi
 
   #-- Now filter "_xxx_" across all tables using Perl to create final IOASSIGN-file
@@ -224,7 +251,7 @@ cp $tmpfile $dir/$dbname.IOASSIGN
 rm -f $tmpfile
 
 # for compatibility & convenience
-(cd $dir ; ln -s $dbname.IOASSIGN IOASSIGN.$dbname)
-(cd $dir ; ln -s $dbname.IOASSIGN IOASSIGN)
+(cd $dir ; \rm -f IOASSIGN.$dbname ; \ln -s $dbname.IOASSIGN IOASSIGN.$dbname)
+(cd $dir ; \rm -f IOASSIGN         ; \ln -s $dbname.IOASSIGN IOASSIGN)
 
 exit 0

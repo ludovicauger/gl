@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<EE_Test xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
+         xsi:noNamespaceSchemaLocation='Test_EE_DataTypes.xsd'>
+  <DateTimeTest>UTC=2007-04-26T19:41:37</DateTimeTest>
+  <StringTest>a test string</StringTest>
+  <StringOrEmptyTest></StringOrEmptyTest>
+  <EnumTest>N</EnumTest>
+  <BooleanTest>True</BooleanTest>
+  <IntAucTest>255</IntAucTest>
+  <IntAcTest>-127</IntAcTest>
+  <IntAusTest>65535</IntAusTest>
+  <IntAsTest>-32767</IntAsTest>
+  <IntAulTest>4294967295</IntAulTest>
+  <IntAlTest>-2147483648</IntAlTest>
+  <IntAdTest>9223372036854775807</IntAdTest>
+  <FAdoxyTest>1.2345e+308</FAdoxyTest>
+  <SpareTest>   </SpareTest>
+</EE_Test>

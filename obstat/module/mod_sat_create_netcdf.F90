@@ -229,7 +229,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -301,7 +301,7 @@ IMPLICIT NONE
   iret = nf_put_att_int(ncid,  NF_GLOBAL, 'levels',    NF_INT, nselect,   isel_chan)
   iret = nf_put_att_int(ncid,  NF_GLOBAL, 'nflag',     NF_INT, 1,         nflag)
   iret = nf_put_att_int(ncid,  NF_GLOBAL, 'flag_types',NF_INT, nflag,     isel_flag)
-  IF (TRIM(mode) == 'airs') THEN 
+  IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi' ) THEN 
     cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
           '6=fg rejected, 7=not active, 8=failed' 
   ELSE
@@ -440,7 +440,7 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis','iasi')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -791,7 +791,7 @@ IMPLICIT NONE
   ierr = 0
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
@@ -848,7 +848,7 @@ IMPLICIT NONE
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'channels', NF_INT, nselect, isel_chan)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
-  IF (TRIM(mode) == 'airs') THEN 
+  IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN 
     cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
           '6=fg rejected, 7=not active, 8=failed' 
   ELSE
@@ -1047,7 +1047,7 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis','iasi')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1454,7 +1454,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
@@ -1531,7 +1531,7 @@ IMPLICIT NONE
   iret = nf_put_att_int (ncid, NF_GLOBAL, 'codetype', NF_INT, 1, codetype)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nlev', NF_INT, 1, nselect)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'levels', NF_INT, nselect, isel_chan)
-  IF (TRIM(mode) == 'airs') THEN     ! dummy data test at the moment 
+  IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN     ! dummy data test at the moment 
     iret = nf_put_att_int(ncid, NF_GLOBAL, 'wavelengths', NF_FLOAT, nselect, 10.0 * REAL(isel_chan))
   END IF
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'narea', NF_INT, 1, narea)
@@ -1549,7 +1549,7 @@ IMPLICIT NONE
   iret = nf_put_att_text(ncid, NF_GLOBAL, 'surface_types_info', LEN_TRIM(cname),cname)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
-  IF (TRIM(mode) == 'airs') THEN 
+  IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN 
     cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
           '6=fg rejected, 7=not active, 8=failed' 
   ELSE
@@ -1734,7 +1734,7 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis','iasi')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''

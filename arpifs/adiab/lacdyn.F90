@@ -956,7 +956,7 @@ IF( LGWADV )THEN
    & KSTART,KPROF,&
    & ZBT,ZBDT,XIDT,ZESGP,&
    & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZSDIV0,&
-   & PNHXT0,& 
+   & PNHXT0,PGMVNHXT9,& 
    ! --- OUTPUT ---------------------------------------------------------------
    & PUSI  ,PVSI  ,PTSI  ,PVWVSI, PSPDSI, PSPSI,&
    ! --- INPUT-TEST -----------------------------------------------------------

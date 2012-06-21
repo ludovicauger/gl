@@ -1,0 +1,71 @@
+:
+#matchupsink            version:  20090603
+set  -euxv
+
+#=======================================================================
+#
+#     Script matchup
+#     ---------------
+#
+#     Purpose     : To pass sink-variable-only CCMA data back to ECMA
+#     -------       
+#
+#     Usage       : matchupsink
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#AF ncpus=%THREADS%
+# 18/05/09 matchup is not OpenMP for now.
+ncpus=1
+
+cd $WDIR
+
+#=======================================================================
+# Will ECMA database be used in the final trajectory run ?
+#=======================================================================
+
+if [[ $LVERIFY_SCREEN = true ]] ; then
+  fintraj=ECMA
+else
+  fintraj=CCMA
+fi
+
+#=======================================================================
+# Do you want to scan all available timeslots in one go (which is
+# the fast option, but potentially more memory demanding), or
+# do one timeslot at a time (the slow option) ?
+#=======================================================================
+
+if [[ $ncpus -gt 1 ]] ; then
+  fast_option=0
+else
+  fast_option=1
+fi
+
+if [[ $fast_option -eq 1 ]] ; then
+  tslarg="-T-1"
+else
+  tslarg=""  
+fi
+
+#=======================================================================
+# Matchup CCMA --> ECMA (over ALL ECMA databases in one go)
+#=======================================================================
+
+d=ECMA
+if [[ -d $d && -f $d/ECMA.dd ]] ; then
+  odbshuffle -s -iCCMA -o$d -F$fintraj -l$d $tslarg || {
+    echo "*** ERROR: odbshuffle failed while matching up [sink-variables] CCMA to $d"
+    exit 1
+  }
+fi
+
+#=======================================================================
+
+exit 0
+

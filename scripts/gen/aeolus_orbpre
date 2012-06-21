@@ -1,0 +1,136 @@
+:
+#aeolus_orbpre       version:  20081205
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_orbpre
+#     --------------------
+#                         
+#     Purpose     : Create simulobs2odb input from ORBPRE file
+#                               
+#     Usage       : aeolus_orbpre
+#     -----
+#                                            
+#============================================================================
+set +v 
+
+#rm -f $WDIR/mergeodb_done
+
+pwd
+
+# Clean start
+rm -rf AE_????_MPL_ORBPRE_* 
+rm -rf Ground_Track_Tool_081201.tar.gz
+rm -rf aeolus_los_inter_mod
+rm -rf config_file_modified.txt_*
+rm -rf ground_track_data*.txt
+rm -rf geodetic_data.txt_*
+
+rc=0
+
+sourcedir=/dat/EE_Mission_CFI/Version3.7
+sourcetar=Ground_Track_Tool_081201.tar.gz
+
+ecp ec:${sourcedir}/${sourcetar} .
+
+# Extract the executable from the sourcetar
+tar zxvf ${sourcetar} aeolus_los_inter_mod
+
+# Extract the input files from the sourcetar
+# Use these to check results against ground_track_data_081201.txt (also in the sourcetar)
+# tar zxvf ${sourcetar} AE_OPER_MPL_ORBPRE_20160307T000000_20160314T010000_0001.EEF config_file_modified.txt
+
+# TODO: fetch the latest ORBPRE from Operations
+ORBPRE_dir=/oparch/aeolus/MPL_ORBPRE/200907/03 # IT_6_01 test round of 2009_07_03
+
+rm -rf AE_????_MPL_ORBPRE_*.TGZ # Should already be done via Clean Start above
+rm -rf AE_????_MPL_ORBPRE_*.EEF # Should already be done via Clean Start above
+ecp ec:${ORBPRE_dir}/AE_????_MPL_ORBPRE_*.EEF .
+
+ORBPRE_FILENAME=`ls -1t AE_????_MPL_ORBPRE_*.EEF | head -1 | sed -e "s/\.EEF//g"`
+ORBPRE_nam=${ORBPRE_FILENAME}
+
+# Set reference datetime for orbit-prediction period
+if [[ $EXPVER = "0001" ]] ; then
+  orbpre_reference_datetime=${BASETIME}
+else
+  # Date for GSOV test CT_4_01
+  GSOV_yyyy=2016
+  FakeYearOnly=true # false
+  if [[ ${FakeYearOnly} = true ]] ; then
+    GSOV_mm=$(   substring  ${BASETIME}  5  6 )
+    GSOV_dd=$(   substring  ${BASETIME}  7  8 )
+    GSOV_hh=$(   substring  ${BASETIME}  9 10 )
+  else
+    GSOV_mm=03
+    GSOV_dd=07
+    GSOV_hh=12
+    TwoCycleExpt=true
+    BASETIME_hh=$(   substring  ${BASETIME}  9 10 )
+    if [[ ${TwoCycleExpt} = true && ${BASETIME_hh} = 00 ]] ; then
+      GSOV_dd=08
+      GSOV_hh=00
+    fi
+  fi
+  orbpre_reference_datetime=${GSOV_yyyy}${GSOV_mm}${GSOV_dd}${GSOV_hh}
+fi
+
+# Set start and stop datetimes for predicted track generation
+orbpre_yyyymmddhh_start=$( newdate ${orbpre_reference_datetime} -${WINDOW_OFFSET_4D} )
+orbpre_mmssuuuuuu_start="00:01.000000"
+orbpre_yyyymmddhh_stop=$( newdate  ${orbpre_yyyymmddhh_start}     ${WINDOW_LENGTH_4D} )
+orbpre_mmssuuuuuu_stop="00:00.000000"
+
+# Format start and stop datetime arguments for TestWriteAMDdata
+for orbpre_datetime_boundary in ${orbpre_yyyymmddhh_start} ${orbpre_yyyymmddhh_stop} ; do
+
+   force_yyyy=$( substring  ${orbpre_datetime_boundary}  1  4 )
+   force_mm=$(   substring  ${orbpre_datetime_boundary}  5  6 )
+   force_dd=$(   substring  ${orbpre_datetime_boundary}  7  8 )
+   force_hh=$(   substring  ${orbpre_datetime_boundary}  9 10 )
+   force_yyyymmddhh="${force_yyyy}-${force_mm}-${force_dd}_${force_hh}"
+
+   if [[ ${orbpre_datetime_boundary} = ${orbpre_yyyymmddhh_start} ]] ; then
+     force_date_time_start="${force_yyyymmddhh}:${orbpre_mmssuuuuuu_start}"
+   else
+     force_date_time_stop="${force_yyyymmddhh}:${orbpre_mmssuuuuuu_stop}"
+   fi
+
+done
+
+
+for track in nadir offnadir ; do
+
+  if [[ $track = "nadir" ]] ; then
+    nadir_angle=0.0
+  else
+    nadir_angle=-35.0
+  fi
+
+  # customize config_file_modified.txt for nadir/offnadir tracks
+  cat << /EOF_config > ./config_file_modified.txt
+${nadir_angle}
+5.0
+0.0
+2
+20000.0
+0.0
+POF
+${ORBPRE_nam}.EEF
+${force_date_time_start}
+${force_date_time_stop}
+7.0
+./ground_track_data.txt
+/EOF_config
+
+  # Run the orbit predictor
+  ./aeolus_los_inter_mod
+
+  mv ground_track_data.txt    geodetic_data.txt_${track}
+  mv config_file_modified.txt config_file_modified.txt_${track}
+  ls -altr
+
+done # track
+
+exit $rc

@@ -145,8 +145,20 @@ cma_seeki_(const integer4 *unit,
 	   integer4       *retcode);
 
 FORTRAN_CALL void 
+cma_seekf_(const integer4 *unit,
+	   const integer4 *koffset, /* 1 unit == sizeof(integer4) */
+	   const integer4 *kwhence, /* 0=SEEK_SET, 1=SEEK_CUR, 2=SEEK_END */
+	   integer4       *retcode);
+
+FORTRAN_CALL void 
 cma_readi_(const integer4 *unit,
 	   integer4        pbuf[],
+	   const integer4 *kbufsize,
+	   integer4       *retcode);
+
+FORTRAN_CALL void 
+cma_readf_(const integer4 *unit,
+	   real4           pbuf[],
 	   const integer4 *kbufsize,
 	   integer4       *retcode);
 
@@ -157,8 +169,21 @@ cma_readb_(const integer4 *unit,
 	   integer4       *retcode);
 
 FORTRAN_CALL void 
+cma_readc_(const integer4 *unit,
+	   byte1           s[],
+	   integer4       *retcode
+	    /* Hidden arguments */
+	   , int slen);
+
+FORTRAN_CALL void 
 cma_writei_(const integer4 *unit,
 	    const integer4  pbuf[],
+	    const integer4 *kbufsize,
+	    integer4       *retcode);
+
+FORTRAN_CALL void 
+cma_writef_(const integer4 *unit,
+	    const real4     pbuf[],
 	    const integer4 *kbufsize,
 	    integer4       *retcode);
 
@@ -167,6 +192,13 @@ cma_writeb_(const integer4 *unit,
 	    const byte1     pbuf[],
 	    const integer4 *kbufsize,
 	    integer4       *retcode);
+
+FORTRAN_CALL void 
+cma_writec_(const integer4 *unit,
+	    const byte1     s[],
+	    integer4       *retcode
+	    /* Hidden arguments */
+	    , int slen);
 
 FORTRAN_CALL void
 cma_bin_info_(const integer4 *unit,
@@ -220,9 +252,11 @@ cma_set_perror_(const integer4 *onoff, integer4 *retcode);
 
 FORTRAN_CALL void
 cma_is_externally_compressed_(const char *filename,
+			      const char *mode,
 			      integer4 *retcode,
 			      /* Hidden argument to Fortran-program */
-			      int len_filename);
+			      int len_filename,
+			      int len_mode);
 
 void
 cma_filesize_(const char *filename,

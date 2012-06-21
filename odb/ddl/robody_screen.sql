@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'robody_screen.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  16-Nov-2006
 //
 
 UPDATED; // the default: all updated (except those with  READONLY or  READONLY)
@@ -29,7 +29,8 @@ CREATE VIEW robody_screen AS
          biasctrl,                     // possibly updated
 	     lores,                        // possibly updated
 	     aux_1 READONLY,               // r/o
-         cld_fg_depar                  // possibly updated
+         cld_fg_depar,                 // possibly updated
+         surfemiss,                    // possibly updated
   FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset
 ;

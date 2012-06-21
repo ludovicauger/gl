@@ -38,7 +38,7 @@ SUBROUTINE AOD_OP &
 !                 9 (645), 10 (670), 11 (800), 12 (858), 13 (865), 14 (1240), 15 (1640), 16 (2130)
 !     'MODIS Channels' (channels from other instruments can be added) 
 !      -         470 nm, 550 nm, 660 nm, 870 nm, 1240 nm, 1630 nm, 2130 nm
-! Corresponding IWAVL 
+! Corresponding IWAVL
 !      IWAVL = [ 5, 8, 10, 13, 14, 15, 16] 
 ! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!!
 !-----------------------------------------------------------------------
@@ -52,7 +52,7 @@ USE YOMDB
 
 USE YOMCST    ,ONLY : RG
 USE YOMLUN    ,ONLY : NULERR
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_FA 
+USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, JKBIN, JKTYP 
 
@@ -83,8 +83,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FU
 !              ---------------
 INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/5, 8, 10, 13, 14, 15, 16/) ! Index for MODIS channels
-INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM
-INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB, JWAVL
+INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM, IWAVLINDEX
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), DIMENSION(NACTAERO) :: ITYPE !index to determine aerosol species
 INTEGER(KIND=JPIM), DIMENSION(KLEN,NFLEVG) :: IRH
@@ -130,10 +130,11 @@ IF(NAERO > 0) THEN
       IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210004 .OR.  &
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210005 .OR.  &
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210006 ) JP=2 !DD 3 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210007) JP=3 !CP
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210008) JP=4 !BC
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210009) JP=5 !SU
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210010) JP=6 !FA
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210007 .OR. &
+       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210009 .OR. &
+       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011) JP=7 ! Stratospheric background
       
       IF(JP > 0) THEN
         IAER=IAER+1
@@ -174,15 +175,15 @@ DO JK=1,NFLEVG
   ENDDO
 ENDDO
   
-IF(KMXCOUNT ==1) JWAVL=8   ! 550nm
+IF(KMXCOUNT ==1) IWAVLINDEX=8   ! 550nm
 
 DO JJ=1,KMXCOUNT
 
-!   JWAVL is the wavelength index: for now the choice of channels is tailored to MODIS optical
+!   IWAVLINDEX is the wavelength index: for now the choice of channels is tailored to MODIS optical
 !         depth retrievals (Remer et al. 2005 and Benedetti, 2005, ECMWF Tech. Memo
 !                                                 "Requirements for AEROSOL-related observations").
-! *** to be activated, for now assume AOD is only defined at 550nm , i.e. JWAVL=8 always
-!     JWAVL=IWAVL(JJ)
+! *** to be activated, for now assume AOD is only defined at 550nm , i.e. IWAVLINDEX=8 always
+!     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
    DO JAER=1,NACTAERO
@@ -211,19 +212,17 @@ DO JJ=1,KMXCOUNT
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
-            IF (ITYP == 1) THEN
-              ZALF(JAER)=ALF_SS(IRH(JL,JK),JWAVL,IBIN)
-             ELSEIF (ITYP == 2) THEN
-              ZALF(JAER)=ALF_DD(IBIN,JWAVL)
-             ELSEIF (ITYP == 3) THEN
-              ZALF(JAER)=ALF_OM(IRH(JL,JK),JWAVL)
-             ELSEIF (ITYP == 4) THEN
-              ZALF(JAER)=ALF_BC(JWAVL)
-             ELSEIF (ITYP == 5) THEN
-              ZALF(JAER)=ALF_SU(IRH(JL,JK),JWAVL)
-             ELSEIF (ITYP == 6) THEN
-              ZALF(JAER)=ALF_FA(JWAVL)
-            ENDIF
+         IF (ITYP == 1) THEN
+          ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+         ELSEIF (ITYP == 2) THEN
+          ZALF(JAER)=ALF_DD(IBIN,IWAVLINDEX)
+         ELSEIF (ITYP == 3) THEN
+          ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ZALF(JAER)=ALF_BC(IWAVLINDEX)
+         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+          ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+         ENDIF
                
 ! convert units from m^2/g to m^2/kg
             ZALF(JAER)=ZALF(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg

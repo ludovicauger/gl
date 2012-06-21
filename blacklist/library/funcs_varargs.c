@@ -1,2 +1,2 @@
 #define BL_VAR_ARGS , ...
-#include "funcs.h"
+#include "funcs_bla.h"

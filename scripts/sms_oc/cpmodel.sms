@@ -1,31 +1,36 @@
 %manual
-  Run coupled forecast using IFS (configuration 1)
-  This normally runs at T95 resol (seasonal) or T159 (monthly)
 
 DESCRIPTION
 
-  At the moment running with 3600 second timestep
+  Run coupled forecast using IFS
+  Used for varEPS, monthly and seasonal forecasts
 
 CONSOLE
 
-  This task does not require call-out.
+  Long integrations are split into chunks. In case of failure,
+  simply rerun the failed chunk.
 
 METAPPS
 
-  If the model blows up for high winds change the VMAX2 in NAMDYN
-  to a bigger value (it is in m/s.)
+  If the model aborts due to high winds, change the VMAX2 in NAMDYN
+  to a bigger value (it is in m/s.) and inform the seasonal team.
 
-  Changing the timestep is NOT recommended for the coupled model;
-  the scripts will need adjustment in various places. In any case,
-  the timestep must divide the interval of both coupling and output.
-  For the seasonal suite, this means 6h; for the monthly suite, 1h.
+  For other reproducible failures, the best procedure may be to change
+  AMAGSTOPH in namelist NAMSTOPH to a slightly different number, eg
+  0.499 instead of 0.5. This will lead to a different evolution of
+  the model run, hopefully avoiding the point of failure. If this is
+  necessary, inform the seasonal team of exactly what was done.
+
+  Changing the timestep is not recommended for the coupled model
+  without consulting the seasonal team, to ensure that everything
+  works properly.  In any case, the timestep must exactly divide the
+  interval of both coupling and output.  For the seasonal suite, this
+  means 6h; for the monthly suite, 1h.
 
 NOTE:
 
-  Use of stack allocation only needed for cy21r2 and greater. TNS.
-
-  Time and memory limits may need adjusting according to model
-   configuration, machine and queue.
+  In extended runs of the seasonal suite from November starts, the
+  timestep meter in xcdp has an incorrect limit set. Please ignore.
 
 %end
 %include <qsub.h>
@@ -39,16 +44,16 @@ NOTE:
 %include <ocean.h>
 %include <setup_oc.h>
 %include <tmpdir.h>
-%include <tmpdir_nonvfl.h>
-# pipes only work in non-vfl filesystem on vpp700 systems
+%include <chunk.h>
 
-
-export FCLENGTH=%FCLENGTH%
-export FCCHUNK=%FCCHUNK%
 
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat >$TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
 
 cat >$TMPDIR/model_oceatm  <<\_eof_model
 %include <model_oceatm>
@@ -73,13 +78,6 @@ fi
 chmod u+x $TMPDIR/*
 
 #-----------------------------------------------------------------------
-# For profiling (special mp lib from Peter)
-#
-# export VPP_STATS=8
-# export VPP_DETAIL=-1
-#-----------------------------------------------------------------------
-
-#-----------------------------------------------------------------------
 #  Special default values for the script
 #
 #  (Values for normal use are defined in the script itself)
@@ -97,8 +95,6 @@ if (( $OCFCTOTAL > 1 )) ; then
   fi
  fi
 
-#fdb output will be overriten at the moment
-# exit 1
 fi
 
 #========================================================================

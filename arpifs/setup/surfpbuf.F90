@@ -1,6 +1,5 @@
 SUBROUTINE SURFPBUF
 
-
 !**** *SURFPBUF*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
 !                   CLIMATOLOGY AND GEOMETRY
 
@@ -54,9 +53,9 @@ SUBROUTINE SURFPBUF
 !        G. Radnoti   : 98-09-26 Reading ezone
 !        R. El Khatib : 98-10-07 Simplified scanning ; no interpolated fields
 !        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!      R. El Khatib : 03-01-29 Remove SM aspects.
-!    R. El Khatib : 03-04-17 Fullpos improvments
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 03-01-29 Remove SM aspects.
+!        R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.

@@ -1,13 +1,13 @@
 SUBROUTINE GPVERDIA(&
  ! ----- INPUT ---------------------------------------------------------------
  & KPROMA,KSTART,KPROF,&
- & PUF,PVF,PDIV,PVVEL,PGPHL,PGPHM,&
+ & PUF,PVF,PDIV,PVVEL,PGPHL,PGPHM,PGPFL,PGPFM,&
  & PLNPR,PALPH,PRT,PKAP,&
  ! ----- OUTPUT --------------------------------------------------------------
  & PDVERV)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -43,6 +43,8 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !          PVVEL    : (omega/prehyd) at full levels.
 !          PGPHL    : zonal component of grad(gz) at half levels.
 !          PGPHM    : merid component of grad(gz) at half levels.
+!          PGPFL    : zonal component of grad(gz) at full levels.
+!          PGPFM    : merid component of grad(gz) at full levels.
 !          PLNPR    : "delta" at full levels.
 !          PALPH    : "alpha" at full levels.
 !          PRT      : R*T at full levels.
@@ -78,6 +80,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !   12-Dec-2003 R. Zaaboul  CY28 phasing to call GPHLUV
 !   09-Jun-2004 J. Masek    NH cleaning (LVSLWBC)
 !   24-Jan-2005 K. Yessad   renaming EVERDIA into GPVERDIA; cleanings.
+!   09-Oct-2007 J. Vivoda and K. Yessad   VFE for NH.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -92,6 +95,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(KPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(KPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPFL(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPFM(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,NFLEVG)
@@ -111,7 +116,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
 #include "gpxx.intfb.h"
@@ -122,24 +126,25 @@ IF (LHOOK) CALL DR_HOOK('GPVERDIA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  CALL ABOR1(' GPVERDIA: case LVERTFE not yet coded!')
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       1.    Computes the horizontal wind at half levels.
 
-CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW,'GPHLWI')
-CALL GPHLUV(KPROMA,KSTART,KPROF,ZWWW,PUF,PVF,ZLHU,ZLHV,'GPHLUV')  
+IF (.NOT.(LVERTFE .AND. LVFE_X_TERM)) THEN
+  ! compute interpolation weights
+  CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW,'GPHLWI')
+  ! interpolate wind into half levels
+  CALL GPHLUV(KPROMA,KSTART,KPROF,ZWWW,PUF,PVF,ZLHU,ZLHV,'GPHLUV')  
+ELSE
+  ! ZUH and ZVH are useless, set to 0 for safety.
+  ZLHU(KSTART:KPROF,0:NFLEVG)=0.0_JPRB
+  ZLHV(KSTART:KPROF,0:NFLEVG)=0.0_JPRB
+ENDIF
 
 !*       2.    X - Term
 
 ZUNITE(KSTART:KPROF,1:NFLEVG)=1.0_JPRB
 CALL GPXX( &
  ! --- INPUT -------------------------------------------------------------
- & NFLEVG,KPROMA,KSTART,KPROF,PGPHL,PGPHM, &
+ & NFLEVG,KPROMA,KSTART,KPROF,PGPHL,PGPHM,PGPFL,PGPFM, &
  & PLNPR,ZUNITE,ZUNITE,PRT, &
  & PUF,PVF,ZLHU,ZLHV, &
  ! --- OUTPUT ------------------------------------------------------------

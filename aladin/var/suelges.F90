@@ -17,6 +17,7 @@ SUBROUTINE SUELGES
 !     M. Siroka                   98/05/12  - Original
 !     M.Hamrud                    01-Oct-2003 CY28 Cleaning
 !     R. El Ouaraini / L. Berre   18-Feb-2004 Bi-Fourier f for beta-plane
+!     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,8 +49,8 @@ IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6&
 IF (LJBBALBETA) THEN
   ALLOCATE(SCORI_R(-NSMAX:NSMAX))
   ALLOCATE(SCORI_I(-NSMAX:NSMAX))
-  WRITE(NULOUT,9990) 'SCORI_R	  ',SIZE(SCORI_R),SHAPE(SCORI_R)
-  WRITE(NULOUT,9990) 'SCORI_I	  ',SIZE(SCORI_I),SHAPE(SCORI_I)
+  WRITE(NULOUT,9990) 'SCORI_R ',SIZE(SCORI_R),SHAPE(SCORI_R)
+  WRITE(NULOUT,9990) 'SCORI_I ',SIZE(SCORI_I),SHAPE(SCORI_I)
 ENDIF
 
 ENDIF

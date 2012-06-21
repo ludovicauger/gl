@@ -5,14 +5,14 @@ SUBROUTINE CUDLFSNTL &
  & PTEN5,    PQSEN5,   PGEO5,&
  & PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5,&
  & PUU5,     PVU5,     PMFUB5,   PRFL5,&
- & PTD5,     PQD5,     PUD5,     PVD5,&
+ & PTD5,     PQD5,&
  & PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
  & KDTOP,    LDDRAF,&
  & PTENH,    PQENH,    PUEN,     PVEN,&
  & PTEN,     PQSEN,    PGEO,&
  & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
  & PUU,      PVU,      PMFUB,    PRFL,&
- & PTD,      PQD,      PUD,      PVD,&
+ & PTD,      PQD,&
  & PMFD,     PMFDS,    PMFDQ,    PDMFDP         )  
 
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
@@ -103,8 +103,6 @@ SUBROUTINE CUDLFSNTL &
 
 !    *PTD5*         TEMPERATURE IN DOWNDRAFTS                  (Trajectory) 
 !    *PQD5*         SPEC. HUMIDITY IN DOWNDRAFTS               (Trajectory) 
-!    *PUD5*         U-VELOCITY IN DOWNDRAFTS                   (Trajectory) 
-!    *PVD5*         V-VELOCITY IN DOWNDRAFTS                   (Trajectory) 
 !    *PMFD5*        MASSFLUX IN DOWNDRAFTS                     (Trajectory) 
 !    *PMFDS5*       FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS    (Trajectory) 
 !    *PMFDQ5*       FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS       (Trajectory) 
@@ -112,8 +110,6 @@ SUBROUTINE CUDLFSNTL &
 
 !    *PTD*          TEMPERATURE IN DOWNDRAFTS                      K
 !    *PQD*          SPEC. HUMIDITY IN DOWNDRAFTS                 KG/KG
-!    *PUD*          U-VELOCITY IN DOWNDRAFTS                      M/S
-!    *PVD*          V-VELOCITY IN DOWNDRAFTS                      M/S
 !    *PMFD*         MASSFLUX IN DOWNDRAFTS                       KG/(M2*S)
 !    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
 !    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
@@ -135,6 +131,8 @@ SUBROUTINE CUDLFSNTL &
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat
+!                                         when LPHYLIN=T.
 
 !----------------------------------------------------------------------
 
@@ -146,8 +144,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 
 IMPLICIT NONE
 
@@ -178,8 +176,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUB5(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTD5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQD5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVD5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDS5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ5(KLON,KLEV) 
@@ -204,8 +200,6 @@ REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PRFL(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PTD(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVD(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFDS(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
@@ -219,7 +213,7 @@ LOGICAL ::  LLO2(KLON)
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IKE, IS, JK, JL
 
-REAL(KIND=JPRB) :: ZBUO5, ZFOEEWI5, ZFOEEWL5, ZHSK5,&
+REAL(KIND=JPRB) :: ZBUO5, ZHSK5,&
  & ZMFTOP5, ZOEALFA5, ZOELHM5, ZQTEST5, ZTARG5, &
  & ZTTEST5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -240,7 +234,7 @@ DO JL=KIDIA,KFDIA
   ZHSMIN5(JL)=1.E8_JPRB
 ENDDO
 
-IF(.NOT.LMFDD) GO TO 300
+IF(LMFDD) THEN
 
 !----------------------------------------------------------------------
 
@@ -268,11 +262,9 @@ DO JK=3,KLEV-2
   DO JL=KIDIA,KFDIA
     IF (LPHYLIN) THEN
       ZTARG5=PTEN5(JL,JK)
-      ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-      ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-      ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
-      ZOELHM5 =ZOEALFA5*ZFOEEWL5+(1.0_JPRB-ZOEALFA5)*ZFOEEWI5
-      ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+ZOELHM5           *PQSEN5(JL,JK)
+      ZOEALFA5=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG5-RLPTRC))+1.0_JPRB)
+      ZOELHM5 =ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+      ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+ZOELHM5*PQSEN5(JL,JK)
     ELSE
       ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+FOELHM(PTEN5(JL,JK))*PQSEN5(JL,JK)
     ENDIF
@@ -345,18 +337,10 @@ DO JK=3,IKE
       ENDIF
     ENDIF
   ENDDO
-  IF(LMFDUDV) THEN
-    DO JL=KIDIA,KFDIA
-      IF(PMFD5(JL,JK) < 0.0_JPRB) THEN
-        PUD5(JL,JK)=0.5_JPRB*(PUU5(JL,JK)+PUEN5(JL,JK-1))
-        PVD5(JL,JK)=0.5_JPRB*(PVU5(JL,JK)+PVEN5(JL,JK-1))
-      ENDIF
-    ENDDO
-  ENDIF
 
 ENDDO
 
-300 CONTINUE
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CUDLFSNTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDLFSNTL

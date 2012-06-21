@@ -185,8 +185,33 @@ GEN_GET(const int *handle,
 	  }
 	  else {
 	    rc = PFCOM->GEN_GETFUNC(data, (GEN_TYPE_CAST *)&d[LdimD + k1], 
-				 LdimD, nr, nc, 
-				 ProcID, flag, row_offset);
+				    LdimD, nr, nc, 
+				    ProcID, flag, row_offset);
+
+	    if (rc == nr && PFCOM->has_usddothash && PFCOM->tags) {
+	      /* Resolve "$<parent_table>.<child_table>" -variables */
+	      int jc;
+	      for (jc=0; jc<nc; jc++) {
+		if (FLAG_FETCH(flag[jc])) {
+		  const ODB_Tags *tag = &PFCOM->tags[jc];
+		  if (tag && tag->is_usddothash && 
+		      tag->name && *tag->name == 'F') {
+		    char *s = STRDUP(tag->name);
+		    char *name = s;
+		    char *p = strchr(s,'$');
+		    if (p) name = p;
+		    p = strchr(name,'#');
+		    if (p) p[1] = '\0';
+		    (void) ODB_dynfill(name,
+				       data,
+				       PFCOM->getindex,
+				       &d[LdimD + jc*LdimD], LdimD,
+				       k1, k1+nr, 0);
+		    FREE(s);
+		  } /* if (tag && tag->is_usddothash) */
+		} /* if (FLAG_FETCH(flag[jc])) */
+	      } /* for (jc=0; jc<nc; jc++) */
+	    }
 	  }
 
 	  if (rc != nr) {
@@ -464,8 +489,8 @@ GEN_PUT(const int *handle,
 	  else {
 	    if (PFCOM->GEN_PUTFUNC) {
 	      rc = PFCOM->GEN_PUTFUNC(data, (const GEN_TYPE_CAST *)&d[LdimD + k1],
-				   LdimD, nr, nc, 
-				   ProcID, flag);
+				      LdimD, nr, nc, 
+				      ProcID, flag);
 	    }
 	    else
 	      rc = nr;

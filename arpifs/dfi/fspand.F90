@@ -1,5 +1,6 @@
 FUNCTION FSPAND(PTAUS,PRIPPLE,LDOUBLE,PTSTEP)
 
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 ! Computing the minimum length/order for a Dolph-Chebyshev filter
 !     PTAUS   : stop-band edge period
 !     PRIPPLE : target ripple-ratio
@@ -12,11 +13,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-LOGICAL :: LDOUBLE
+LOGICAL,INTENT(IN) :: LDOUBLE
 
-REAL(KIND=JPRB) :: PRIPPLE
-REAL(KIND=JPRB) :: PTAUS
-REAL(KIND=JPRB) :: PTSTEP
+REAL(KIND=JPRB),INTENT(IN) :: PRIPPLE
+REAL(KIND=JPRB),INTENT(IN) :: PTAUS
+REAL(KIND=JPRB),INTENT(IN) :: PTSTEP
 
 REAL(KIND=JPRB) :: FSPAND
 

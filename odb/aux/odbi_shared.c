@@ -167,7 +167,7 @@ void ODBI_printcol(FILE *fp,
 	  fprintf(fp,"%6.6d",x);
 	}
 	else {
-	  fprintf(fp,"%.15g",d);
+	  fprintf(fp,"%.14g",d);
 	}
       } /* if (print_nulls && ODBI_is_null(d)) */
     }

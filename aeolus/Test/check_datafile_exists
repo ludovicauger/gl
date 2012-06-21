@@ -1,0 +1,26 @@
+#!/bin/csh
+
+# this is a script to enable the test suite to check whether
+# a data file exists or not, from within the Makefiles in the Test dir
+# It remains silent, unless a problem occurs.
+# It is not intended to be called as a complete unit tests
+# but should only be used to check for the presence of needed 
+# (datapack) files from within Makefiles defining unit tests.
+
+#------------------------------------------#
+#    written by:  Jos de Kloe              #
+#    created:     12-Sep-2005              #
+#    last change: 23-Apr-2007              #
+#------------------------------------------#
+
+set resultfile = ../testresults.accumulated
+
+if (-e $1 ) then
+  # data file found
+  exit
+endif
+
+echo "==>TESTING PROBLEM Datafile $1 does not exist, maybe "    >> $resultfile
+echo "==>TESTING PROBLEM the binary datapack is not installed?" >> $resultfile
+echo "==>TESTING PROBLEM Datafile $1 does not exist, maybe "
+echo "==>TESTING PROBLEM the binary datapack is not installed?"

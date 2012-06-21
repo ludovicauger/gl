@@ -184,7 +184,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
     }
 
 #define Call_ScatterPut_VIEW(Dbase, Key, Num, View, Type, K1, K2, Table, Var, D, DataType, pos, len) { \
- if (Num <= Ncols && FLAG_UPDATE(Flag[(Num-1)]) && ODBIT_test(P->can_UPDATE, Ncols, MAXBITS, Num-1, Num-1)) { \
+ if (Num <= Ncols && FLAG_UPDATE(Flag[(Num-1)]) && (ODBIT_test(P->can_UPDATE, Ncols, MAXBITS, Num-1, Num-1) == 1)) { \
     Type *Ptr = UseDSlong(P->T_##Table, Dbase, Type, P->T_##Table->Var); \
     int *idxaddr = &P->Index_##Table[K1]; \
     int ncount = K2 - K1; \
@@ -444,49 +444,49 @@ PUBLIC Packed_DS *Dbase##_DoPackDS_##Type(DeclareDS(Type, *Pvar)) \
 #define PackDS(P, Dbase, Type, Var) \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
      P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       NULL, 0, &P->Var.dlen, NULL) : 0, \
+                       NULL, 0, &P->Var.dlen, NULL, NULL, NULL) : NULL, \
   Dbase##_DoPackDS_##Type(&P->Var) )
 
 #define UseDS_no_hassle(Dbase, Type, Var)               Dbase##_DoUnpackDS_##Type(&Var, 0, 0) 
 #define UseDS(P, Dbase, Type, Var)                      \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
     (P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       NULL, 0, &P->Var.dlen, NULL), \
+                       NULL, 0, &P->Var.dlen, NULL, NULL, NULL), \
      P->Var.nalloc = P->Var.dlen, P->Var.pd ? \
      (free(P->Var.pd), P->Var.d = NULL) : NULL, P->Var.pdlen = 0, P->Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackDS_##Type(&P->Var, 0, 0) )
 #define UseDSlong(P, Dbase, Type, Var)                      \
 ( (P && P->IO_method == 5 && !Var.d && !Var.pd) ? \
     (Var.d = DCA_fetch(P->Handle, #Dbase, Var.table, Var.name, P->PoolNo, 1, \
-                       NULL, 0, &Var.dlen, NULL), \
+                       NULL, 0, &Var.dlen, NULL, NULL, NULL), \
      Var.nalloc = Var.dlen, Var.pd ? \
      (free(Var.pd), Var.d = NULL) : NULL, Var.pdlen = 0, Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackDS_##Type(&Var, 0, 0) )
 #define UseDSindex(P, Dbase, Type, Var, Index, lenIndex)          \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
     (P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       Index, lenIndex, &P->Var.dlen, NULL), \
+                       Index, lenIndex, &P->Var.dlen, NULL, NULL, NULL), \
      P->Var.nalloc = P->Var.dlen, P->Var.pd ? \
      (free(P->Var.pd), P->Var.d = NULL) : NULL, P->Var.pdlen = 0, P->Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackDS_##Type(&P->Var, 0, 0) )
 #define UseDSo(P, Dbase, Type, Var, Offset)             \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
     (P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       NULL, 0, &P->Var.dlen, NULL), \
+                       NULL, 0, &P->Var.dlen, NULL, NULL, NULL), \
      P->Var.nalloc = P->Var.dlen, P->Var.pd ? \
      (free(P->Var.pd), P->Var.d = NULL) : NULL, P->Var.pdlen = 0, P->Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackDS_##Type(&P->Var, Offset, 0) )
 #define UseDSoVal(P, Dbase, Type, Var, Offset)          \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
     (P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       NULL, 0, &P->Var.dlen, NULL), \
+                       NULL, 0, &P->Var.dlen, NULL, NULL, NULL), \
      P->Var.nalloc = P->Var.dlen, P->Var.pd ? \
      (free(P->Var.pd), P->Var.d = NULL) : NULL, P->Var.pdlen = 0, P->Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackValueDS_##Type(&P->Var, Offset, 0) )
 #define UseDSalloc(P, Dbase, Type, Var, Offset, Nalloc) \
 ( (P && P->IO_method == 5 && !P->Var.d && !P->Var.pd) ? \
     (P->Var.d = DCA_fetch(P->Handle, #Dbase, P->Var.table, P->Var.name, P->PoolNo, 1, \
-                       NULL, 0, &P->Var.dlen, NULL), \
+                       NULL, 0, &P->Var.dlen, NULL, NULL, NULL), \
      P->Var.nalloc = P->Var.dlen, P->Var.pd ? \
      (free(P->Var.pd), P->Var.d = NULL) : NULL, P->Var.pdlen = 0, P->Var.is_packed = 0) : 0, \
   Dbase##_DoUnpackDS_##Type(&P->Var, Offset, Nalloc) )
@@ -897,7 +897,7 @@ extern int Dbase##_Store_T_##Table(void *T)
 
 #define ODBMAC_VIEW_TABLEDECL_NO_INDEX(name) \
   TABLE_##name *T_##name; \
-  int *BitmapIndex_##name
+  unsigned int *BitmapIndex_##name
 
 #define ODBMAC_VIEW_TABLEDECL_WITH_INDEX(name) \
   ODBMAC_VIEW_TABLEDECL_NO_INDEX(name); \
@@ -1069,7 +1069,8 @@ extern int Dbase##_Store_T_##Table(void *T)
 #define ODBMAC_UPDATEINFO(view) \
   VIEW_##view *P = V; int j, Ncols; \
   Ncols = MIN(ncols, P->Ncols); \
-  for (j=0; j<Ncols; j++) can_UPDATE[j] = ODBIT_test(P->can_UPDATE, Ncols, MAXBITS, j, j); \
+  for (j=0; j<Ncols; j++) can_UPDATE[j] = \
+    (ODBIT_test(P->can_UPDATE, Ncols, MAXBITS, j, j) == 1) ? 1 : 0; \
   return Ncols
 
 #define ODBMAC_AGGRINFO(view) \

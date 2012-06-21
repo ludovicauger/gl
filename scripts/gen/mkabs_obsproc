@@ -1,5 +1,5 @@
 :
-#mkabs_obsproc        version:  20030411
+#mkabs_obsproc        version:  20081022
 set  -euxv
 
 #=======================================================================
@@ -21,8 +21,8 @@ set  +v
 
 ar -xv $LIBS/libobsproc.a aaobppro.o
 
-if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
-  if [[ $ARCH = ibm_power4 ]] ; then
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
     LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
   else
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
@@ -30,7 +30,7 @@ if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
 
   $LD -o ${BINS}/an/abobsproc aaobppro.o $LDRFLG \
       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb  -lifsaux \
-              -lec -lemos -lessl -lnag -ldummy -lodbdummy \
+              -lemos -lessl -lnag -ldummy -lodbdummy \
       -bloadmap:${LOGS}/load.map.obsproc \
       -bmap:${LOGS}/load.map.obsproc
 else

@@ -237,6 +237,7 @@ external cp;           ! 30) = 'CP'      ! cloud top pressure
 external pt;           ! 31) = 'PT'      ! product type
 external sonde_type;   ! 32) = 'SONDE_TYPE' ! sonde type
 external specific  ;   ! 33) = 'SPECIFIC' ! amsua=clwp sur mer
+external sea_ice   ;   ! 34) = 'SEA_ICE' ! sea-ice fraction
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -352,7 +353,7 @@ endif;
 
 if (OBSTYP = scatt) then
 
-!   if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
+    if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
     if (RLSMASK > scattland) then fail(CONSTANT); endif;
 
 endif;
@@ -492,8 +493,8 @@ if (OBSTYP = satem) then
             endif;      ! AREA5
         endif;
         
-        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(CONSTANT); endif;
-        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
+        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(EXPERIMENTAL); endif;
+        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(EXPERIMENTAL); endif;
 
 
     endif;       ! SENSOR = HIRS
@@ -559,6 +560,7 @@ if (OBSTYP = satob) then
 
 !  Blacklist channels by satellites
 !  It is better to use LISTE_LOC in BATOR for blacklisting a satellite
+!  recommandation de D.P.  rien dans LISTE_LOC en dehors de l'option "E"
     if (STATID = "     052") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
@@ -590,8 +592,8 @@ if (OBSTYP = satob) then
                 fail(MONTHLY); endif;
         endif;
                                                     ! geowinds + satobs
-        if (RLSMASK > satobland) and (LAT > 30) then fail(CONSTANT); endif;
-        if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(CONSTANT); endif;
+        if (RLSMASK > satobland) and (LAT > 30) then fail(EXPERIMENTAL); endif;
+        if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(EXPERIMENTAL); endif;
     endif;
 
 endif;  ! SATOB

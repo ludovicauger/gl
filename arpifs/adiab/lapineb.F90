@@ -39,7 +39,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LVERCOR  ,LPC_OLD
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_LAPL,LVFE_GW
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG  
 USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
@@ -497,6 +497,7 @@ LOGICAL :: LL2TLFFO
 LOGICAL :: LLCOMPUTE_OMVAK_O
 LOGICAL :: LLNEED_RS1 ! T: rs(t+dt) is needed.
 LOGICAL :: LLDER
+LOGICAL :: LLVFE_EQNGW
 
 ! * interpolated quantities arrays.
 REAL(KIND=JPRB) :: ZUT1(KPROMA,NFLEVG)
@@ -613,14 +614,16 @@ ZDEPI=2.0_JPRB*RPI
 
 ZDSTRET=2.0_JPRB*RSTRET
 
+LLVFE_EQNGW=LVERTFE.AND.LVFE_LAPL.AND.LVFE_GW
+
 IF(LNHDYN) THEN
   ALLOCATE (ZSPD9(KPROMA,NFLEVG))
   ZSPD9(:,:)=0.0_JPRB
-  IF (LGWADV.AND.(.NOT.LVERTFE)) THEN
+  IF (LGWADV.AND.(.NOT.LLVFE_EQNGW)) THEN
     ALLOCATE (ZVWV9(KPROMA,1:NFLEVG))
-  ELSEIF (LGWADV.AND.LVERTFE) THEN
+  ELSEIF (LGWADV.AND.LLVFE_EQNGW) THEN
     ! * not yet coded (in this case (gw) is at full levels).
-    CALL ABOR1(' LAPINEB 1: case LGWADV.AND.LVERTFE in NH not yet coded!')
+    CALL ABOR1(' LAPINEB 1: case LGWADV.AND.LLVFE_EQNGW in NH not yet coded!')
   ELSE
     ALLOCATE (ZVWV9(KPROMA,NFLEVG))
   ENDIF
@@ -758,10 +761,13 @@ CALL LARCINB(&
  & 'LARCINB')
 
 ! * Half level quantities:
-IF (LNHDYN.AND.LGWADV.AND.(.NOT.LVERTFE)) THEN
+IF (LNHDYN.AND.LGWADV.AND.(.NOT.LLVFE_EQNGW)) THEN
   ! * Remarks:
-  !   - LARCINHB is called only in a finite difference vertical discretisation;
-  !     for a finite element vertical discretisation (case not yet coded),
+  !   - LARCINHB is called only:
+  !     - in a finite difference vertical discretisation;
+  !     - in a VFE discretisation if (gw) is at half levels and if the
+  !       Laplacian term is discretised with FD.
+  !     For the other cases of VFE (case not yet coded),
   !     (gw) is at full levels so the ad-hoc interpolation should be done under
   !     LARCINB.
   CALL LARCINHB( &
@@ -876,7 +882,7 @@ IF (YCVGQ%LSP) THEN
 ENDIF   
 
 IF(LNHDYN) THEN
-  ! PVWVT1: half levels lbar=0 to nflevg-1 if LGWADV.AND.(.NOT.LVERTFE);
+  ! PVWVT1: half levels lbar=0 to nflevg-1 if LGWADV.AND.(.NOT.LLVFE_EQNGW);
   !  full levels otherwise.
   PVWVT1(KSTART:KPROF,1:NFLEVG)=PVWVT1(KSTART:KPROF,1:NFLEVG) &
    & +ZVWV9(KSTART:KPROF,1:NFLEVG)  
@@ -1185,8 +1191,8 @@ IF(LGWADV) THEN
   !     taken in account differently, I don't know yet how, in order to
   !     compute dver(t+dt) or d4(t+dt).
 
-  IF (LVERTFE) THEN
-    CALL ABOR1(' LAPINEB 2.3.5: case LGWADV.AND.LVERTFE in NH not yet coded!')
+  IF (LLVFE_EQNGW) THEN
+    CALL ABOR1(' LAPINEB 2.3.5: LGWADV.AND.LLVFE_EQNGW in NH not yet coded!')
   ENDIF
 
   ! * allocate ZVWVT1, ZSVDT1 and ZD3Y1.

@@ -102,13 +102,14 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ)
 !     N. Bormann      2005/12/08 : 2d operator for limb radiances
 !     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
 !     D. Salmond      06/01/08 : 4D-Var rain assimilation
+!     T. Auligne      06/12/07 : Do not compute RT for passive radiances
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
 !     C. Payan        2006/03/23 : status passive for bodies not used (if .not.lecmwf)
+!     D. Tan          2007/03/02 : Add HLoS wind, azimuth retrieved from Aux(1)@body
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOEPHY    ,ONLY : LEMWAVE 
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
@@ -134,10 +135,10 @@ USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE RANDOM_NUMBERS
 USE YOMDB
 USE GOMS     , ONLY : YGOMUA,YGOMS
-USE YOMNNE   , ONLY : LNNHC    ,LNNJAC
 USE GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGRG,NAERO,YGRG_NL
 USE YOMTS    , ONLY : TSCVX
+USE YOEPHY   ,ONLY  : LERAIN, LEMWAVE 
 
 
 IMPLICIT NONE
@@ -266,12 +267,15 @@ INTEGER(KIND=JPIM), DIMENSION(KDLEN,KDBDY) :: IVNMRQ,IVAR,IPNLV
 !   ICDTYP  :  Observation code type from observation array
 !   ICMBDY  :  Number of data entries in each report in this KSET
 !   ICOUNT  :  Number of data per obs, for call to PP-routines
-INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX
+!   ICOUNTA :  Number of non-passive data per obs, for call to RADTRAD
+INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX,ICOUNTA
+INTEGER(KIND=JPIM) :: INSTA, IDSTA(4)
 
 !   ZXPP    : Post-processed values, i.e. outputs from obs operators.
 !   ZXPPB   : Bias estimates for post-processed values
 !   ZVPOBS  : List of pressures/heights to interpolate to.
 !   ZVPOBS_L: Second list of (lower) pressures/heights to interpolate to.
+!   LLACTIVE : Mask for non-passive data
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:),ZXPPB(:,:,:),ZVPOBS(:,:),ZVPOBS_L(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP5(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM (:,:),ZPS (:),ZT2M (:),ZQ2M (:),&
@@ -279,6 +283,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM (:,:),ZPS (:),ZT2M (:),ZQ2M (:),&
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZTS5_REF(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEMIS(:,:), ZEMIS5(:,:),ZRCH(:,:)
+LOGICAL, ALLOCATABLE         :: LLACTIVE(:,:)
 
 !   ZORDIF  : Difference (orography model) minus (orography observation)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVPOBS5(:,:)
@@ -298,13 +304,13 @@ INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV,JGRG
 INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5,ZINFO(1),ZPERT2
-LOGICAL :: LLRAD1C,LLSSMI_1D,LLAPACH,LL_LAYER,LL_WIND,&
+REAL(KIND=JPRB) :: ZHLS,ZAZIM,Zsin_azim,Zcos_azim
+LOGICAL :: LLRAD1C,LL_RAIN,LL_MWAVE,LLAPACH,LL_LAYER,LL_WIND,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,&
- & LL_SPEED,LL_NONLINEAR,LL_MEAN_UV,LLMWAVE
+ & LL_SPEED,LL_NONLINEAR,LL_MEAN_UV,LL_HLS
 REAL(KIND=JPRB), DIMENSION(KDLEN)    :: ZLAT,ZLON
 LOGICAL, DIMENSION(NGRG) :: LLGRG
 ! For AIRS radiances
-REAL(KIND=JPRB), ALLOCATABLE         :: ZNNBIAS(:,:)
 INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: IVISNIR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -354,7 +360,6 @@ END INTERFACE
 #include "preinttl.intfb.h"
 #include "qneglim.intfb.h"
 #include "qneglimtl.intfb.h"
-#include "rad1cnnetl.intfb.h"
 #include "radtrbtl.intfb.h"
 #include "radtrk.intfb.h"
 #include "radtrtl.intfb.h"
@@ -362,7 +367,7 @@ END INTERFACE
 #include "rtl_hop_2d_tl.intfb.h"
 #include "setran.intfb.h"
 #include "dopplsim_tl.intfb.h"
-
+#include "ngedsta.intfb.h"
 #include "fcobs.h"
 
 #include "openmp_obs.h"
@@ -396,7 +401,7 @@ IF(IOBSTYPE == NSATEM) THEN
   ICDTYP_TOVS=SATGRP_TABLE(IGRP)%codetype
   ISENSOR=SATGRP_TABLE(IGRP)%sensor
   IF (ICDTYP_TOVS == NSTRO3) ISENSOR = 1
-  IF (ICDTYP_TOVS == NGTHRB) ISENSOR_GETDB = ISENSOR
+  IF (ICDTYP_TOVS == NGTHRB .OR. ICDTYP_TOVS == NSSMI) ISENSOR_GETDB = ISENSOR
 ELSEIF(IOBSTYPE == NSATOB)THEN
   LL_MEAN_UV  = SATOBGRP_TABLE(IGRP)%obs_oper == 'Gauss average' &
    & .OR.SATOBGRP_TABLE(IGRP)%obs_oper == 'RT average'
@@ -443,15 +448,15 @@ LLAPACH=LCAPACH .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)
 !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
 !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
 
-LLRAD1C= ICDTYP_TOVS == NGTHRB
-LLSSMI_1D = ICDTYP_TOVS == NSSMI .AND. .NOT. LEMWAVE
-LLMWAVE   = ICDTYP_TOVS == NSSMI .AND. LEMWAVE
+LLRAD1C  = ICDTYP_TOVS == NGTHRB
+LL_RAIN  = ICDTYP_TOVS == NSSMI .AND. LERAIN 
+LL_MWAVE = ICDTYP_TOVS == NSSMI .AND. LEMWAVE
 
 !*          1.5.3 Are surface/cloud/radiance operators required or not
 
 LL_SFC_OP=ANY(IOBSTYPE == (/NSYNOP,NDRIBU,NTEMP,NPILOT,NPAOB,NSCATT/)) &
- & .OR. LLSSMI_1D  
-LL_RAD_OP=LLRAD1C.OR.LLMWAVE
+ & .OR. LL_RAIN  
+LL_RAD_OP=LLRAD1C.OR.LL_MWAVE
 
 !*          1.5.4 Make connection between CMA-variable number,
 !*                NVAR and PPOBSA-variable codes.
@@ -604,9 +609,9 @@ NEW_BODY_LOOP: DO IBODY=1,MLNKH2B(ILEN+1)-1
   ZVERTP(JOBS,JBODY)  = ROBODY(IBODY,MDBPPP)
   ZVERTP_L(JOBS,JBODY)= ROBODY(IBODY,MDBPRL)
 
-  IF(LLSSMI_1D)THEN
-    ZVERTP(JOBS,JBODY)  = ZPRESF5(JOBS,1)
-    ZVERTP_L(JOBS,JBODY)  = ZPRESF5(JOBS,NFLEVG)
+  IF(LL_RAIN)THEN
+    ZVERTP   (JOBS,JBODY) = ZPRESF5(JOBS,1)
+    ZVERTP_L (JOBS,JBODY) = ZPRESF5(JOBS,NFLEVG)
   ENDIF
 
 ENDDO NEW_BODY_LOOP
@@ -652,7 +657,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     CYCLE VNM_LOOP
   endif
 ! SCAT and SSMI wind speeds require 10m surface-version of wind-speed
-  IF((LLSSMI_1D .OR. IOBSTYPE == NSCATT) &
+  IF((LL_RAIN .OR. IOBSTYPE == NSCATT) &
    & .AND. CLV(JVNM) == 'FF') CLV(JVNM) = 'FFS'
 
 !*          4.2   Extract positions in the volume JOBS*JBODY which
@@ -677,6 +682,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   LL_WIND =CLV(JVNM) == 'U'   .OR. CLV(JVNM) == 'U10' .OR. CLV(JVNM) == 'AUV'
   LL_SPEED=(CLV(JVNM) == 'FF' .OR. CLV(JVNM) == 'FFS')
   LL_NONLINEAR=CLV(JVNM) == 'H2' .OR. LL_SPEED
+  LL_HLS  =(CLV(JVNM) == 'HLS')
 
 !*          4.4 Are GRG operators required or not
   LLGRG=.false.
@@ -693,6 +699,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   ALLOCATE(ZXPP(KDLEN,IMXCOUNT,IDF))
   ALLOCATE(ZXPP5(KDLEN,IMXCOUNT,IDF))
   ALLOCATE(ZVPOBS(KDLEN,IMXCOUNT))
+  ALLOCATE(ZRCH(KDLEN,IMXCOUNT))
+  ALLOCATE(LLACTIVE(KDLEN,IMXCOUNT))  
   ZVPOBS(:,:)=RMDI
   ZVPOBS(1:ILEN,:)=Z500HPA
   ALLOCATE(ZVPOBS_L(KDLEN,IMXCOUNT))
@@ -704,6 +712,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ZEM (1:ILEN,:)=0.0_JPRB
     ALLOCATE(ZEM5(KDLEN,IMXCOUNT))
     ZEM5(1:ILEN,:)=1.0_JPRB
+    ALLOCATE(ZEMIS (KDLEN,IMXCOUNT))
+    ALLOCATE(ZEMIS5 (KDLEN,IMXCOUNT))
   ENDIF
 
   DO JNLV=1,IMXCOUNT
@@ -739,6 +749,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.6.1 Upper air operators
   IF( (CLV(JVNM) == 'U' .AND. .NOT.LL_MEAN_UV)  .OR.                       &
+     & CLV(JVNM) == 'HLS'.OR.&
      & CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR. CLV(JVNM) == 'FF' .OR.&
      & CLV(JVNM) == 'LH' .OR. CLV(JVNM) == 'PWC'.OR. CLV(JVNM) == 'Q'  .OR.&
      & CLV(JVNM) == 'Z'  .OR. CLV(JVNM) == 'DZ' .OR. CLV(JVNM) == 'TO3'.OR.&
@@ -868,7 +879,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.6.5d Call radiative transfer model, RTTOV5
 
-    IF(LLMWAVE)THEN
+    IF(LL_MWAVE)THEN
       DO JNLV=1,IMXCOUNT
         DO JOBS=1,ILEN
           IF (JNLV>ICOUNT(JOBS)) CYCLE
@@ -880,38 +891,54 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         ENDDO
       ENDDO
     ELSE
-    CALL RADTRTL(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
-     & ZTQOPP, YLGEMSPROF,ZPS, ZTS,ZT2M, ZQ2M, ZUF (1,NFLEVG),&
-     & ZVF(1,NFLEVG),ZEM,&
-     & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),&
-     & ZVF5(1,NFLEVG),ZEM5,ZXPP)
+    ! Do not compute TL/AD of the radiative transfert for passive data !
+      ICOUNTA(:) = 0                                                   !
+      LLACTIVE(:,:) = .FALSE.                                           !
+      DO JNLV=1,IMXCOUNT                                               !
+        DO JOBS=1,ILEN                                                 !
+          IF (JNLV>ICOUNT(JOBS)) CYCLE                                 !
+          IBDY=IPNLV(JOBS,JNLV)                                        !
+          IBODY = MLNKH2B(JOBS)+(IBDY-1)                               !
+          ! Get status of data                                         !
+          CALL NGEDSTA(INT(ROBODY(IBODY,MDBDSTA)),INSTA,IDSTA)         !
+          IF (IDSTA(2) == 1) CYCLE  ! Passive data                     !
+          ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1                            !
+          LLACTIVE(JOBS,JNLV) = .TRUE.                                  !
+          ! New arrays for non-passive channels only                   !
+          ZRCH(JOBS,ICOUNTA(JOBS))  = ZVPOBS(JOBS,JNLV)                !
+          ZEMIS(JOBS,ICOUNTA(JOBS)) = ZEM(JOBS,JNLV)                   !
+          ZEMIS5(JOBS,ICOUNTA(JOBS))= ZEM5(JOBS,JNLV)                  !
+        ENDDO                                                          !
+      ENDDO                                                            !
+    !------------------------------------------------------------------!
+          
+      CALL RADTRTL(ZZEANG,ICOEF,ISENSOR,IMXCOUNT,ICOUNTA,ZRCH,KDLEN,ILEN,&
+       & ZTQOPP, YLGEMSPROF,ZPS, ZTS,ZT2M, ZQ2M, ZUF (1,NFLEVG),&
+       & ZVF(1,NFLEVG),ZEMIS,&
+       & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),&
+       & ZVF5(1,NFLEVG),ZEMIS5,ZXPP)
+     
+    !------------------------------------------------------------------!
+      DO JOBS=1,ILEN                                                   !
+        ZXPP(JOBS,:,1) = UNPACK(ZXPP(JOBS,1:ICOUNTA(JOBS),1), &        !
+                         & MASK=LLACTIVE(JOBS,:), FIELD=0.0_JPRB)       !
+      ENDDO                                                            !
+    !------------------------------------------------------------------!  
 
     ENDIF
 
 !*          AIRS Jacobians
     IF (LCO2ANER .AND. LCO2 .AND. ISENSOR == MSENSOR_AIRS) THEN
-    CALL RADTRK(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
+    CALL RADTRK(ZZEANG,ICOEF,ISENSOR,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
      & ZTQOPP, ZPS, ZTS,      ZT2M, ZQ2M, ZUF (1,NFLEVG),ZVF (1,NFLEVG),ZEM,&
      & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5)  
     ENDIF
-!*          4.6.5e AIRS NN Bias Correction
 
-    IF(LNNHC .AND. LNNJAC .AND. ISENSOR == MSENSOR_AIRS) THEN
-      ALLOCATE(ZNNBIAS(ILEN,IMXCOUNT))
-
-      CALL RAD1CNNETL(ILEN,IMXCOUNT,ZVPOBS(1:ILEN,:),ZPS(1:ILEN),ZTS(1:ILEN),&
-     & ZEM(1:ILEN,:),ZTQOPP(1:ILEN,:,:),ZNNBIAS)
-
-      ZXPP(1:ILEN,:,1)=ZXPP(1:ILEN,:,1)-ZNNBIAS
-
-      DEALLOCATE(ZNNBIAS)
-    ENDIF
-
-!*          4.6.5f Variational bias correction
+!*          4.6.5e Variational bias correction
 
     IF (LVARBC) THEN
       DO JOBS=1,ILEN
-        IF(LLMWAVE)THEN
+        IF(LL_MWAVE)THEN
           IVISNIR(JOBS) = 0.0_JPRB
         ELSE
           IVISNIR(JOBS) = SATHDR(JOBS,MDB_CLDCOVER_AT_ATOVS)
@@ -943,7 +970,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       DEALLOCATE(ZXPPB, ZOMF)
     ENDIF
 
-!*          4.6.5g Deallocate radiance arrays
+!*          4.6.5f Deallocate radiance arrays
 
     DEALLOCATE(ZPRES,ZTQOPP,ZPS,ZT2M,ZQ2M,ZTQOPP5,ZPS5,ZT2M5,ZQ2M5)
 
@@ -1024,17 +1051,17 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     CALL COD_OPTL(KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, ZCLWF,ZCIWF, &
   &             ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5, ZCLWF5,ZCIWF5, ZXPP)
 
-!*           4.5.12  Call the tangent linear model for the ratio fine mode to total aerosol optical depth
-  ELSEIF (CLV(JVNM) =='RAO') THEN
-!  No obs operator yet
-
-!*           4.5.13  Call the tangent linear model for multi-channel aerosol reflectance 
-  ELSEIF (CLV(JVNM) =='RFA') THEN
-!  No obs operator yet
-
-!*           4.5.14  Call the tangent linear model for multi-channel aerosol optical depth 
-  ELSEIF (CLV(JVNM) =='ODA') THEN
-!  No obs operator yet
+!!*           4.5.12  Call the tangent linear model for the ratio fine mode to total aerosol optical depth
+!  ELSEIF (CLV(JVNM) =='RAO') THEN
+!!  No obs operator yet
+!
+!!*           4.5.13  Call the tangent linear model for multi-channel aerosol reflectance 
+!  ELSEIF (CLV(JVNM) =='RFA') THEN
+!!  No obs operator yet
+!
+!!*           4.5.14  Call the tangent linear model for multi-channel aerosol optical depth 
+!  ELSEIF (CLV(JVNM) =='ODA') THEN
+!!  No obs operator yet
 
 !*           4.5.9  Limb radiances
   ELSEIF (CLV(JVNM) =='LRA') THEN
@@ -1133,6 +1160,13 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
            & (ZXPP5(JOBS,JNLV,1)*ZXPP(JOBS,JNLV,1) + &
            & ZXPP5(JOBS,JNLV,2)*ZXPP(JOBS,JNLV,2)   )/ZSPEED5
         ENDIF
+      ELSEIF(LL_HLS) THEN
+        IBODY = MLNKH2B(JOBS)+(IBDY-1)
+        ZAZIM=ROBODY(IBODY,MDB_AUX_AT_BODY(1))
+        Zsin_azim=SIN(ZAZIM)
+        Zcos_azim=COS(ZAZIM)
+        ZHLS=-ZXPP(JOBS,JNLV,1)*Zsin_azim-ZXPP(JOBS,JNLV,2)*Zcos_azim
+        ZHOFX(JOBS,IBDY)=ZHLS
       ELSEIF(LL_LAYER) THEN
         ZHOFX(JOBS,IBDY)=ZLAYL(JVNM,1)*ZXPP(JOBS,JNLV,1)&
          & +ZLAYL(JVNM,2)*ZXPP(JOBS,JNLV,2)
@@ -1145,8 +1179,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.8   DEALLOCATE
 
-  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L,ZVPOBS5,ZORDIF)
-  IF(LL_RAD_OP) DEALLOCATE(ZEM,ZEM5)
+  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L,ZVPOBS5,ZORDIF,ZRCH,LLACTIVE)
+  IF(LL_RAD_OP) DEALLOCATE(ZEM,ZEM5,ZEMIS,ZEMIS5)
   DEALLOCATE(ZXPP5)
 
 ENDDO VNM_LOOP

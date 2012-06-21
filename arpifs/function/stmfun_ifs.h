@@ -40,11 +40,6 @@
 !           FLAG = 2 FOR  45 >= PCONF > 23
 !           FLAG = 3 FOR  23 >= PCONF
 !***********************************************************************
-!     WIND COMPONENTS
-
-!     UCOM(PDD,PFF)= -PFF * SIN(PDD*RADIANS)
-!     VCOM(PDD,PFF)= -PFF * COS(PDD*RADIANS)
-!***********************************************************************
 !     RELATIVE HUMIDITY
 
 !     SVP(PC1,PC3,PC4,PT,PTMELT)=PC1*EXP(PC3*(PT-PTMELT)/(PT-PC4))
@@ -59,10 +54,6 @@
 REAL(KIND=JPRB) :: PCONF
 INTEGER(KIND=JPIM) :: ICN2FL
 ICN2FL(PCONF) = MIN(3, (92 - MIN(92, INT(PCONF+EPSMAC)))/23 )
-     REAL(KIND=JPRB) :: UCOM,PDD,PFF
-UCOM(PDD,PFF)= -PFF * SIN(PDD*RADIANS)
-REAL(KIND=JPRB) :: VCOM
-VCOM(PDD,PFF)= -PFF * COS(PDD*RADIANS)
 
 REAL(KIND=JPRB) :: FOEALFA,PTARG
 FOEALFA (PTARG) = MIN(1.0_JPRB,((MAX(RTICE,MIN(RTWAT,PTARG))-RTICE)&

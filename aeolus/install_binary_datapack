@@ -1,0 +1,15 @@
+#!/bin/csh
+
+set datapackname = L2BP_Release1.31_datapack_20070801.tar.gz
+# old              L2BP_Release1.31_datapack_20070618.tar.gz
+# old              L2BP_Release1.31_datapack_20070612.tar.gz
+# old              L2BP_Release1.3_datapack_20070410.tar.gz
+# old              L2BP_Release1.2_datapack_20070323.tar.gz
+# old              L2BP_Release1.2_datapack_20061207.tar.gz
+# old              L2BP_Release1.1_datapack_20060821.tar.gz
+# old              L2BP_Release1.0_datapack_20060705.tar.gz
+# old              L2BP_Release1.0_datapack.tar.gz
+
+./Scripts/unpack_tarball $datapackname
+
+echo "done installing binary datapack"

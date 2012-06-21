@@ -1,0 +1,112 @@
+#------------------------------------------#
+#    makefile for the ecmwf auxiliary      #
+#                     preprocessing modules#
+#    for the ADM L2B processor             #
+#                                          #
+#    Written by:  Jos de Kloe/David Tan    #
+#    created:     17-Feb-2005              #
+#    last change: 11-May-2006              #
+#------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include a little file defining which DataStructures objects to use
+include ../DataStructures/Objects.txt
+
+# include a little file defining which xml objects to use
+# this file defines the library switches: XML_LIBS_DIR and XML_LIBS
+# and the needed objects: XML_OBJECTS
+include ../xml_module/Objects.txt
+
+# define dependency on the support modules
+DEP1 = ../auxiliary/
+DEP2 = ../DirectBinaryIO/
+DEP3 = ../KVT_module/
+
+# include the dependency to the support modules in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
+              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+              $(MODINCFLAG)$(DEP_XML) \
+              $(MODINCFLAG)$(DEP1) \
+              $(MODINCFLAG)$(DEP2) \
+              $(MODINCFLAG)$(DEP3)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# no test program is yet available for this module,
+# so no executable to be build ...
+
+# executables to be made by this script
+#EXECUTABLE1 = TestAuxiliaryModule
+#DATAFILE1   = infile.dat
+#EXECUTABLE2 = TestDummyAuxiliaryModule
+
+# objects needed by the executable
+
+DEP_OBJECTS1 = $(DEP1)auxiliarymodule.o \
+               $(OBJECTS_SUPPORT) \
+               $(OBJECTS_DATASTRUCTURES) \
+               $(OBJECTS_XML) \
+               $(DEP2)directbinaryio.o \
+               $(DEP3)kvt_module.o
+
+OBJECTS1     = auxpreproc_ecmwf_module.o $(DEP_OBJECTS1)
+
+# make all test programs when make is used without options
+#all: $(EXECUTABLE1) $(EXECUTABLE2)
+
+# no test program is yet available for this module,
+# so building the object file is sufficient
+all: auxpreproc_ecmwf_module.o
+
+# link the first executable
+#$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS2) $(DATAFILE1)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+#                $(EXECUTABLE1).o $(OBJECTS2) \
+#                $(XML_LIBS_DIR) $(XML_LIBS)
+
+# make all needed object files
+#$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS2)
+
+auxpreproc_ecmwf_module.o: auxpreproc_ecmwf_module.F90 $(DEP_OBJECTS1)
+
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+# make the modules holding the data structures, if needed
+$(OBJECTS_DATASTRUCTURES):
+	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_XML):
+	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+
+$(DEP1)auxiliarymodule.o: $(DEP1)auxiliarymodule.F90
+	cd $(DEP1); $(MAKE) -f Makefile.aeolus
+
+$(DEP2)directbinaryio.o: $(DEP2)directbinaryio.F90
+	cd $(DEP2); $(MAKE) -f Makefile.aeolus
+
+$(DEP3)kvt_module.o: $(DEP3)kvt_module.F90
+	cd $(DEP3); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS)  *.mod
+	$(RM) $(RMFLAGS)  *.o
+	$(RM) $(RMFLAGS)  *~
+#	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+#--------------------------------------------------------------------

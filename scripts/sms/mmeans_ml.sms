@@ -40,8 +40,8 @@ cat > ./dates.met << \++end++
 %include <dates.met>
 ++end++
 
-cat > ./avgtime.f << \++end++
-%include <avgtime.f>
+cat > ./avgtime.f90 << \++end++
+%include <avgtime.f90>
 ++end++
 
 
@@ -49,7 +49,19 @@ chmod u+x ./monmeans_clim_batch
 
 
 inidate=`echo $BASETIME | cut -c 1-8`
+initime=`echo $BASETIME | cut -c 9-10`
 
+exp=${EXPVER}
+if [[ $FSFAMILY = "/climplot" ]] ; then
+  exp=${VERFEXP1:-${EXPVER}}
+  locfcrange=$FCRANGE
+  locnumber=$NUMBER
+  class1=$CLASS1
+else
+  locfcrange=-99
+  locnumber=-99
+  class1=rd
+fi
 
 # Generate monthly means (e.g. mmean_ehrp_pl_ini20001001_mon200012_n1.grb)
 
@@ -59,14 +71,20 @@ inidate=`echo $BASETIME | cut -c 1-8`
 #   1 : seasons means
 #    1: whole experiment mean
 
-PLOT_OPT=111
- 
-#monmeans_clim_batch -a $EXPVER -t sfc -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
+if [[ $locfcrange = -99 ]] ; then
+  PLOT_OPT=011
 
-PLOT_OPT=011
+  nperiods=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+  if (( %PLOTPERIOD% <= ${nperiods} )) ; then
+    monmeans_clim_batch -a $exp -c $class1 -l $LEVELS -f $FCLENGTH -r $locfcrange -d $inidate -p $PLOT_OPT -x %PLOTPERIOD% -t ml -n $locnumber -i $initime
 
-#monmeans_clim_batch -a $EXPVER -t pl -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
-monmeans_clim_batch -a $EXPVER -t ml -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
+#   if climplot job then need to rerun for second experiment
+    if [[ $FSFAMILY = "/climplot" ]] ; then
+      exp=${VERFEXP2:-${EXPVER}}
+      monmeans_clim_batch -a $exp -c $class1 -l $LEVELS -f $FCLENGTH -r $locfcrange -d $inidate -p $PLOT_OPT -x %PLOTPERIOD% -t ml -n $locnumber -i $initime
+    fi
+  fi
+fi
 
 %include <endt.h>
 

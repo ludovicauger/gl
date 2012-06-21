@@ -29,6 +29,7 @@ SUBROUTINE gpsro_oberror(klen)
 !     Sean Healy      2004/10/26 : Original
 !     Paul Poli       2006/08/28 : Added writing of MDBOER for MF
 !     Paul Poli       2007/03/06 : Added a stratospheric obs error estimate
+!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 !     -------------------------------------------------------------------------
 
 
@@ -137,7 +138,7 @@ DO i = 1, klen
       IF (LECMWF) THEN
         ROBODY(I_K,MDBOER) = Z_OBERROR
       ELSE
-	ROBODY(I_K,MDBOER) = ROBODY(I_K,MDBFOE)
+        ROBODY(I_K,MDBOER) = ROBODY(I_K,MDBFOE)
       ENDIF
 
    

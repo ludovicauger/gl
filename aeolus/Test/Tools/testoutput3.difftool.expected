@@ -1,0 +1,12 @@
+ 
+ Usage of the difftool program: 
+ 
+ difftool [options] file1 file2
+ 
+ the optional [options] may be:
+    [-b/--binary    ]
+    [-i1/--ifort1   ]
+    [-i2/--ifort2   ]
+    [-v/--verbose   ]
+    [-h/--help      ]
+ 

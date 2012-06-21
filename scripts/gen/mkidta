@@ -1,5 +1,5 @@
 :
-#mkidta               version:  20040331
+#mkidta               version:  20100430
 set  -euxv
 
 #=======================================================================
@@ -18,13 +18,22 @@ set  -euxv
 #
 #     Externals   : getres   - determine resolution of GRIB data
 #     ---------     inter_fp - interpolate using FULL-POS
-#                   makedb   - write GRIB data to FDB
+#                   grib2fdb - write GRIB data to FDB
 #
 #=======================================================================
 set  +v
 
 clmsst=${CLMSST:-no}
 iniorig=${INIORIG:-mars}
+ENDANENS=${ENDANENS:=0}
+
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
+else
+  grib_stream=$STREAM
+fi
+
 #=======================================================================
 #   Define dates
 #   date_3dvar - operational introduction of 3DVAR
@@ -37,6 +46,12 @@ date_3dvar=1996013000
 date_13r4=1995040300
 date_fj=1996091800
 date_48=1993080400
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
 
 #=======================================================================
 #   Find resolution of input data
@@ -108,13 +123,8 @@ else
 
 # Force data to be encoded with 16 bits, in case it comes with 24 bits from
 #  inter_fp; needed for the make family of data assimilation
-  cat >nam_chhea <<EOF
- &USHEAD
-    IUSEC4(2)=16,
-/
-EOF
 
-  modify_grib -i _outggsfc_1 -o _outggsfc_1a -n nam_chhea
+  grib_set  -s setBitsPerValue=16  _outggsfc_1  _outggsfc_1a
   mv _outggsfc_1a _outggsfc_1
 
 #=======================================================================
@@ -134,9 +144,18 @@ if [ "$clmsst" = "yes" ] ; then
     iceflag="-i create"
   fi
 
+  cat $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvp \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvd \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnip \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnid \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_lail \
+      $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_laih \
+      > albedo_lai.merge
+
   intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
     -g _outggsfc_2 \
-    -a $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
+    -a albedo_lai.merge \
     -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
 fi
 
@@ -144,106 +163,132 @@ fi
 #   Change the date in the GRIB headers of the invariant fields
 #=======================================================================
 
-if [[ $STREAM = SCDA ]] ; then
-  nstream=1026
-elif [[ $STREAM = DCDA ]] ; then
-  nstream=1028
-elif [[ $STREAM = MAED ]] ; then
-  nstream=1037
-else
-  nstream=1025
-fi
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10)
 
-year=`echo  $BASETIME  |  cut  -c3-4`
-cent=`echo  $BASETIME  |  cut  -c1-2`
-month=`echo  $BASETIME  |  cut  -c5-6`
-day=`echo  $BASETIME  |  cut  -c7-8`
-hour=`echo  $BASETIME  |  cut  -c9-10`
-
-if [[ $CLASS = od ]] ; then
-  cltype=1
-elif [[ $CLASS = e4 ]]; then
-  cltype=5
-else
-  cltype=$GRIBCLASS
-fi
-
-if [[ $year -eq 0 ]] ; then
-  year=100
-else
-  cent=$((cent+1))
-fi
+cltype=$GRIBCLASS
 
 #=======================================================================
 #   Analysis from other centre
 #=======================================================================
+
 if [ "$INIMA" != "ecmwf" ] ; then
   echo "INIMA = $INIMA"
   ma_init -c "$INIMA" -d $BASETIME
 fi
 
-cat  >nam_chhea  <<EOF
- &USHEAD
-   IUSEC1(10)=$year,
-   IUSEC1(11)=$month,
-   IUSEC1(12)=$day,
-   IUSEC1(13)=$hour,
-   IUSEC1(16)=0,
-   IUSEC1(21)=$cent,
-   IUSEC1(38)=$cltype,
-   IUSEC1(39)=2,
-   IUSEC1(40)=$nstream,
-   CNMEXP='$EXPVER',
- /
-EOF
-
-modify_grib -i _outggsfc_2 -o _outggsfc -n nam_chhea -d
-
 #=======================================================================
-#   Change class and EXPVER in the GRIB headers of the model level
-#   fields.
+#   Modify GRIB headers
 #=======================================================================
 
-cat > nam_chhea <<EOF
- &USHEAD
-   IUSEC1(10)=$year,
-   IUSEC1(11)=$month,
-   IUSEC1(12)=$day,
-   IUSEC1(13)=$hour,
-   IUSEC1(16)=0,
-   IUSEC1(21)=$cent,
-   IUSEC1(38)=$cltype,
-   IUSEC1(39)=2,
-   IUSEC1(40)=$nstream,
-   CNMEXP="$EXPVER",
- /
-EOF
+localDefinition=1
+if [[ $STREAM = MAED ]] ; then
+  origin=0
+  if [[ $INIMACONS -eq 1 ]] ; then
+    origin=255
+  elif [[ $INIMA = mfr ]] ; then
+    origin=85
+  elif [[ $INIMA = ncep ]] ; then
+    origin=7
+  elif [[ $INIMA = ukm ]] ; then
+    origin=74
+  elif [[ $INIMA = dwd ]] ; then
+    origin=78
+  fi
+  localDefinition="18,dataOrigin=$origin"
+fi
 
-modify_grib  -n nam_chhea  -i _outshml_1  -o _outshml
-modify_grib  -n nam_chhea  -i _outggml_1  -o _outggml
+member=%MEMBER:0%
+endamembers=$(( ENDANENS + 1 ))
+start=0
+end=$endamembers
+if [[ $INISTREAM = ENDA  &&  ${INIENDANENS:=0} -ge $ENDANENS ]] ; then
+  start=$member
+  end=$(( member + 1 ))
+fi
+
+membercounter=$start
+while (( $membercounter < $end )) ; do
+  if [[ $ENDANENS -gt 0 ]] ; then
+    endaparm="perturbationNumber=$membercounter,numberOfForecastsInEnsemble=$endamembers,"
+  else
+    endaparm=""
+  fi
+
+  grib_set  -s date=$date,hour=$hour,step=0,setLocalDefinition=1,\
+	       localDefinitionNumber=$localDefinition,\
+               class=$CLASS,type=an,stream=$grib_stream,${endaparm}\
+               expver:s=$EXPVER \
+            _outggsfc_2  _outggsfc
+
+#=======================================================================
+#   Create initial state for GEMS greenhouse gases.
+#=======================================================================
+
+  if [[ $LLCO2 = true && $INIGHG = false ]] ; then
+
+    cat $WDIR/ggco2 >> _outggml_1
+    /bin/rm -f $WDIR/ggco2
+
+  fi
+
+  if [[ $LLCH4 = true && $INIGHG = false ]] ; then
+
+    cat $WDIR/ggch4 >> _outggml_1
+    /bin/rm -f $WDIR/ggch4
+
+  fi
+
+#=======================================================================
+#   Create initial state for GEMS aerosols.
+#=======================================================================
+
+  if [[ $LAERO = true && $INIAERO = false ]] ; then
+
+    cat $WDIR/ggaero >> _outggml_1
+    /bin/rm -f $WDIR/ggaero
+
+  fi
+
+#=======================================================================
+#   Modify the GRIB headers of the model level fields
+#=======================================================================
+
+  grib_set  -s date=$date,hour=$hour,step=0,setLocalDefinition=1,\
+               localDefinitionNumber=$localDefinition,class=$CLASS,\
+               type=an,stream=$grib_stream,${endaparm}\
+               expver:s=$EXPVER    \
+            _outshml_1  _outshml
+  grib_set  -s date=$date,hour=$hour,step=0,setLocalDefinition=1,\
+               localDefinitionNumber=$localDefinition,class=$CLASS,\
+               type=an,stream=$grib_stream,${endaparm}\
+               expver:s=$EXPVER    \
+            _outggml_1  _outggml
 
 #=======================================================================
 #   Create initial state for ozone from climatology.
 #=======================================================================
 
-if [[ $LOZONE = true && $INIOZONE = false ]] ; then
-  ln -s _outshml file_sh_o3
-  ln -s _outggsfc file_sfc_o3
+  if [[ $LOZONE = true && $INIOZONE = false ]] ; then
+    ln -s _outshml file_sh_o3
+    ln -s _outggsfc file_sfc_o3
 
 # Ask Elias and Agathe to make a version of getino3 which works with
 # ${EMOS_CYCLE} >= 000100, ie supporting 'stream'
 
-  getino3
-  makedb  -t an  -v $EXPVER  -c $CLASS  initial_o3
-fi
+    getino3
+    grib2fdb  -f initial_o3
+  fi
 
 #=======================================================================
-#   Store output data in fields data base. 
-#   save data to ecfs (if requested)
+#   Write data to fields data base. 
 #=======================================================================
 
-makedb  -t an  -v $EXPVER  -c $CLASS  _outshml
-makedb  -t an  -v $EXPVER  -c $CLASS  _outggsfc
-makedb  -t an  -v $EXPVER  -c $CLASS  _outggml
+  grib2fdb  -f _outshml
+  grib2fdb  -f _outggsfc
+  grib2fdb  -f _outggml
+
+  ((membercounter = membercounter + 1 ))
+done
 
 exit

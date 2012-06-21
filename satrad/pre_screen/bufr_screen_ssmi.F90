@@ -327,6 +327,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       KSEC3(3)=NPASS
       KSEC1(6)=3     
       KSEC1(7)=55    
+      KSEC1(8)=1    
+      KSEC1(15)=6    
       KBUFL=JBUFL
       KDATA(1)=0
       KDATA(2)=0
@@ -344,6 +346,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       CALL BUFREN( KSEC0,KSEC1,KSEC2S,KSEC3,KSEC4S,&
                   KTDLENS,KTDLSTS,KDLEN,KDATA,KELS,&
                   KVALSS,XVALUESS,CVALSS,KBUFL,KBUFR,KERR) 
+      IF (KERR /= 0) THEN
+        print*,'BUFR_SCREEN: Call to BUFREN failed.'
+        CALL EXIT (2)
+      ENDIF
       CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
       ENDIF
 

@@ -37,7 +37,7 @@ USE yomlun ,  ONLY : nulout
 USE yomancs,  ONLY : rmdi 
 USE yomvarbc, ONLY : JPMXNPRED , CPREDDESC, PPREDNORM, &
                    & MPREDXCNT,  APREDMEAN, APREDXCOV, &
-                   & MPREDXHST, JPMXNGROUP, NBINS
+                   & MPREDXHST, NOBGROUP, NBINS
 USE YOMVAR, ONLY : LREPRO4DVAR
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
@@ -45,7 +45,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: nw = (JPMXNPRED+1)*(JPMXNPRED+1)
 REAL(KIND=JPRB)               :: zcorr, zwork(nw)
-INTEGER(KIND=JPIM)            :: i, j, ii, iwork(nw),iwork2(JPMXNGROUP*NBINS)
+INTEGER(KIND=JPIM)            :: i, j, ii, iwork(nw),iwork2((NOBGROUP+1)*NBINS)
 CHARACTER(LEN=8)              :: clpred(0:JPMXNPRED)
 REAL(KIND=JPRB)               :: zhook_handle
 
@@ -77,16 +77,16 @@ DO i = 0, JPMXNPRED
 ENDDO
 
 ii = 0
-DO i = 0, JPMXNGROUP
-  DO j = i, NBINS
+DO i = 0, NOBGROUP
+  DO j = 1, NBINS
     ii = ii + 1
     iwork2(ii)= MPREDXHST(i,j)
  ENDDO
 ENDDO
 CALL mpl_allreduce(   iwork2,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
 ii = 0
-DO i = 0, JPMXNGROUP
-  DO j = i, NBINS
+DO i = 0, NOBGROUP
+  DO j = 1, NBINS
     ii = ii + 1
     MPREDXHST(i,j) = iwork2(ii)
   ENDDO

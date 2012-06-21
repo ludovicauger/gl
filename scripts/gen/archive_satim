@@ -1,0 +1,78 @@
+:
+#archive_satim        version:  20100715
+set  -euxv
+
+#=======================================================================
+#
+#     Script archive_satim
+#     --------------------
+#
+#     Purpose     : Archive satellite image simulation files
+#     -------
+#
+#     Usage       : archive_satim
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Generate archive directives
+#=======================================================================
+
+datefc=$( substring  $BASETIME  1  8 )
+timefc=$( substring  $BASETIME  9 10 )
+steps=$SATIMSTART/to/$SATIMEND/by/$SATIMSTEP
+
+cat  >gen_file  << EOF
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    class=$CLASS,
+    stream=$STREAM,
+    expver=$EXPVER,
+    pass="runda",
+    date=$datefc,
+    time=$timefc,
+    step=$steps,
+    type=sim,
+    repres=sv,
+
+    ident=54,
+    instrument=205,
+    channel=1/2
+
+  verb,
+    ident=56,
+    instrument=207,
+    channel=5/6/9
+
+  verb,
+    ident=255,
+    instrument=615,
+    channel=3/4
+
+  verb,
+    ident=256,
+    instrument=615,
+    channel=3/4
+
+  verb,
+    ident=171,
+    instrument=294,
+    channel=2/4
+
+EOF
+
+
+#========================================================================
+# Generate MARS archive commands
+#========================================================================
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
+
+exit

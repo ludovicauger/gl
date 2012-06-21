@@ -29,12 +29,12 @@ SUBROUTINE CAINAD(YDVAZG)
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDIM  , ONLY: NSMAX, NSPEC2, NFLEVL, NUMP, NPROMA, NS3D
-USE YOMMP   , ONLY: NPSP, NBSETLEV
+USE YOMMP   , ONLY: NPSP, NBSETLEV, MYSETW, NPROCM
 USE YOMCT0  , ONLY: LELAM
 USE YOMLAP  , ONLY: MYMS, NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3
+USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YRSCALP
@@ -50,7 +50,7 @@ USE YOMTS   , ONLY:TSCVX
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend, il, jj
+INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend, il, jj, jn, jghg
 REAL(KIND=JPRB) :: zmulm(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -62,24 +62,28 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "spec2gridad.intfb.h"
 #include "spec_concat.intfb.h"
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAINAD',0,ZHOOK_HANDLE)
 IF (LJBWAVELET) CALL ABOR1 ('CAINAD CANNOT BE USED WITH WAVELET JB')
-
 IF (LELAM) THEN
 ! LAM case - no filtering of coefficients
   zmulm(:) = 1.0_JPRB
 ELSE
-  zmulm(:) = 2.0_JPRB
-  DO jm=1,NUMP
-    im=MYMS(jm)
-    IF (im==0) THEN
-      ii=2*(NSMAX+1)
-      js=NASM0(im)
-      zmulm(js:js+ii-1) = 1.0_JPRB
-    ENDIF
-  ENDDO
+   zmulm(:) = 2.0_JPRB
+!   DO jm=1,NUMP
+!    im=MYMS(jm)
+!    IF (im==0) THEN
+!      ii=2*(NSMAX+1)
+!      js=NASM0(im)
+!      zmulm(js:js+ii-1) = 1.0_JPRB
+!    ENDIF
+!  ENDDO
+  IF (MYSETW == NPROCM(0)) THEN
+    DO jn=0,NSMAX
+      zmulm(NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
+      zmulm(NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
+    ENDDO
+  ENDIF
 ENDIF
 
 ! Initial condition
@@ -123,6 +127,7 @@ IF (YDVAZG%linitcv) THEN
       ENDDO
     ENDIF
     IF (YO3%LGP) THEN
+      ZSP(:,:)=0.0_JPRB
       CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
       DO js=1,NSPEC2
@@ -133,6 +138,19 @@ IF (YDVAZG%linitcv) THEN
         ENDDO
       ENDDO
     ENDIF
+    DO JGHG=1,NGHG
+      IF (YGHG(JGHG)%LGP) THEN
+        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
+             & + ZSP(jl,js) * zmulm(js) * YRSCALP%initcv(ii)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
     DEALLOCATE(ZSP)
   ENDIF
   IF (SIZE(YDVAZG%initcv)/=ii) CALL ABOR1('CAINAD: initcv wrong length')

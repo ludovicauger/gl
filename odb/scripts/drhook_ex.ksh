@@ -30,6 +30,7 @@ fi
 
 has_mpi=0
 NPES=1
+ECYOD=""
 
 if [[ "$ARCH" = ibm_power4 ]] ; then
 #-- IBM Power4
@@ -88,10 +89,21 @@ elif [[ "$ARCH" = i86pc ]] ; then
   LIBS="-L. -ldrhook -lmpi_serial $I86PC_GCC"
   export DBXDEBUGGER=${DBXDEBUGGER:=1}
 elif [[ "$ARCH" = "necsx" ]] ; then
-  FC="./run_fe sxf90 -DNEC -V -ftrace -USX -Chopt -Popenmp -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
-  CC="./run_fe sxcc -O -DNEC -pvctl,fullmsg" 
-  LIBS="-L. -ldrhook -lmpi_serial -lgen -lcpp"
+  FC="./run_fe sxf90 -DNECSX -V -USX -Cvopt -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  CC="./run_fe sxcc -DNECSX" 
+  LIBS="-L. -ldrhook -lmpi_serial -lgen -lcpp -lpthread"
   export DBXDEBUGGER=${DBXDEBUGGER:=1}
+elif [[ "$ARCH" = @(cray_xt*) ]] ; then
+  FC="ftn -g"
+  CC="cc -g"
+  LIBS="-L. -ldrhook -ldl -Wl,-export-dynamic"
+  #-- yod stuff
+  MPFC="$FC"
+  MPLIBS="$LIBS"
+  NPES=2
+  mpirun="yod -sz $NPES"
+  has_mpi=1
+  ECYOD="yod -sz 1 -SN"
 else
   echo "***Error: Unrecognized ARCH=$ARCH"
   echo "          Please edit this file $0"
@@ -123,9 +135,9 @@ set -xv
 # Example#0 : Show wordsizes in F90 & C of this arch (these are MPI/serial)
 #-------------------------------------------------------------------------
 
-./sizeof.x || :
+$ECYOD ./sizeof.x || :
 
-./kind.x || :
+$ECYOD ./kind.x || :
 
 #-------------------------------------------------------------------------
 # Example#1 : Generate Dr.Hook, run and fail in divide by zero
@@ -133,7 +145,7 @@ set -xv
 
 ./insert_drhook drhook_ex1.F90
 $FC -I. _drhook_ex1.F90 -o drhook_ex1.x $LIBS
-env DR_HOOK=1 ./drhook_ex1.x || :
+env DR_HOOK=1 $ECYOD ./drhook_ex1.x || :
 
 #-------------------------------------------------------------------------
 # Example#2 : With the previous case fixed experience with watch point
@@ -142,7 +154,7 @@ env DR_HOOK=1 ./drhook_ex1.x || :
 
 ./insert_drhook drhook_ex2.F90
 $FC -I. _drhook_ex2.F90 -o drhook_ex2.x $LIBS
-env DR_HOOK=1 ./drhook_ex2.x 1000 || :
+env DR_HOOK=1 $ECYOD ./drhook_ex2.x 1000 || :
 
 #-------------------------------------------------------------------------
 # Example#3 : Experience with different profilings. Also silence Dr.Hook!
@@ -156,22 +168,26 @@ export DR_HOOK_SILENT=1
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
 
 #-- Wall clock profile
-env DR_HOOK_OPT=wallprof ./drhook_ex3.x
+env DR_HOOK_OPT=wallprof $ECYOD ./drhook_ex3.x || :
 mv drhook.prof.1 drhook.prof.1.wallprof
 cat drhook.prof.1.wallprof
 
 #-- CPU-time profile
-env DR_HOOK_OPT=cpuprof ./drhook_ex3.x
+env DR_HOOK_OPT=cpuprof $ECYOD ./drhook_ex3.x || :
 mv drhook.prof.1 drhook.prof.1.cpuprof
 cat drhook.prof.1.cpuprof
 
 #-- Mflop-counter profile
-env DR_HOOK_OPT=hpmprof ./drhook_ex3.x
+env DR_HOOK_OPT=hpmprof $ECYOD ./drhook_ex3.x || :
 mv drhook.prof.1 drhook.prof.1.hpmprof
 cat drhook.prof.1.hpmprof
 
+#-- Wall clock & memory usage with timeline
+env DR_HOOK_OPT=wall,mem DR_HOOK_TIMELINE=-1 $ECYOD ./drhook_ex3.x > drhook.timeline 2>&1 || :
+ls -l drhook.timeline
+
 #-- Memory profile (only)
-env DR_HOOK_OPT=memprof ./drhook_ex3.x
+env DR_HOOK_OPT=memprof $ECYOD ./drhook_ex3.x || :
 mv drhook.prof.1-mem drhook.prof.1.memprof
 cat drhook.prof.1.memprof
 
@@ -200,7 +216,7 @@ fi
 
 if [[ $rc4 -eq 0 ]] ; then
   #-- Test 4a) : Trigger SIGFPE and fail
-  env DR_HOOK=1 ./drhook_ex4.x SIGFPE "ARG TEST" 'test arg' `pwd` || :
+  env DR_HOOK=1 $ECYOD ./drhook_ex4.x SIGFPE "ARG TEST" 'test arg' `pwd` || :
 fi
 
 if [[ $rc4 -eq 0 ]] ; then
@@ -208,7 +224,7 @@ if [[ $rc4 -eq 0 ]] ; then
   export DR_HOOK_SILENT=1
   export DR_HOOK_SHOW_PROCESS_OPTIONS=0
   export DR_HOOK_PROFILE=cdrhook.prof.%d
-  env DR_HOOK=1 DR_HOOK_OPT=wallprof ./drhook_ex4.x || :
+  env DR_HOOK=1 DR_HOOK_OPT=wallprof $ECYOD ./drhook_ex4.x || :
   cat cdrhook.prof.1
   unset DR_HOOK_PROFILE
   unset DR_HOOK_SILENT
@@ -265,7 +281,7 @@ if [[ $has_mpi -eq 0 ]] ; then
 
   if [[ $rc5 -eq 0 ]] ; then
     #-- Wall clock profile
-    env DR_HOOK_OPT=wallprof ./drhook_ex5.x one two three || rc5=$?
+    env DR_HOOK_OPT=wallprof $ECYOD ./drhook_ex5.x one two three || rc5=$?
 
     if [[ $rc5 -eq 0 ]] ; then
       mv drhook.prof.1 drhook.prof.1.wallprof

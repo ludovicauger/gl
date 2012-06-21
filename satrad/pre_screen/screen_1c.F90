@@ -1,5 +1,6 @@
 PROGRAM BUFR_SCREEN
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
  
       IMPLICIT NONE
 
@@ -93,6 +94,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 	INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
 	INTEGER(KIND=JPIM) :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
 	REAL(KIND=JPRB)    :: LAST_XLON
+  LOGICAL            :: LHAS_ANTCOR
 !
       CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
       CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
@@ -133,6 +135,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       ENDIF
       IUNIT=1
       OUNIT=2
+
+! Read antenna pattern correction coefficients
+
+      CALL ANTENNA_READ(IRET)
+      IF(IRET.NE.0) THEN
+        PRINT *, 'error reading antenna correction coeffs'
+        STOP 1
+      ENDIF
+
 
 !* INITIALIZE CONSTANTS AND VARIABLES.
       RVIND=1.7E+38
@@ -433,8 +444,22 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
           IOK=0
 
 
+          LHAS_ANTCOR= NINT( VALUES((IK-1)*KEL+10) ) /= NVIND
+
           DO I=1,15
              IX=(IK-1)*KEL+43 +(I-1)*6
+
+! Apply AMSU-A antenna correction (AQUA, METOP)
+
+             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR ) THEN
+               CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
+               IF (IERR .NE. 0) THEN
+                 PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)
+                 STOP 1
+               ENDIF
+               VALUES((IK-1)*KEL+10) = antcor_version
+             ENDIF
+
              IF(VALUES(IX) .LT.XMISS)THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
@@ -512,8 +537,23 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
          MOD(IFOV,MHS_FOV_THIN).EQ.0)THEN
          IOK=0
 
+          LHAS_ANTCOR= NINT( VALUES((IK-1)*KEL+10) ) /= NVIND
+
           DO I=1,5
-              IX=(IK-1)*KEL+43 +(I-1)*6
+            IX=(IK-1)*KEL+43 +(I-1)*6
+
+! apply METOP/MHS antenna pattern correction
+
+            IF(ISAT.EQ.4  .AND. .NOT. LHAS_ANTCOR ) THEN
+              CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
+              IF (IERR .NE. 0) THEN
+                PRINT *, 'failed to apply metop/mhs antenna pattern correction', ISSI,I,VALUES(IX)
+                STOP 1
+              ENDIF
+              VALUES((IK-1)*KEL+10) = antcor_version
+
+            ENDIF
+
             IF(VALUES(IX) .LT.XMISS)THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad mhs rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad mhs rad sensor chan ',ISSI,I,VALUES(IX) 

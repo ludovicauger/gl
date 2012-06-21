@@ -8,6 +8,8 @@
 
 #ifdef VPP
 #pragma global noalias
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 #ifdef LITTLE

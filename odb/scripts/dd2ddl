@@ -53,7 +53,7 @@ do
 
 # Translate : .dd -> .ddl (or .sch, rather)
   echo "Creating '$ddl_file' ..."
-  $ODB_BINPATH/dd2ddl.x < $ddfile >> $ddl_file
+  $ODB_FEBINPATH/dd2ddl.x < $ddfile >> $ddl_file
 
 # Check if any SET-variables present; if not, then redo once
 # with usd_found=0

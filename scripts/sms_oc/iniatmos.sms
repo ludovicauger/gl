@@ -1,11 +1,10 @@
 %manual
-  link atmos initial conditions  to files in ADIR/WDIR
+  link atmos initial conditions  to files in WDIR
 %end
 
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 200Mb
-# QSUB -lV 50Mb
+
 #=========================================================================
 ##.AUTHOR  M. Balmaseda
 ##.DATE    4-Feb-2002
@@ -20,31 +19,28 @@
 %include <setup.h>
 %include <tmpdir.h>
 %include <ocean.h>
+%include <chunk.h>
 
-adir0=`echo $ADIR | sed -e "s/${OCGROUP}_$FCGROUP/an0_fc0/g"`
-wdir0=`echo $WDIR | sed -e "s/${OCGROUP}_$FCGROUP/an0_fc0/g"`
-
-if [[ $ADIR != $adir0 ]] ;then
-#
-# for wave model
-#
- for name in SSTDATA CD UWAVE WIND
- do
-  ln -s ${adir0}/$name${BASETIME} $ADIR/$name${BASETIME} || true
- done
+if [[ $FSFAMILY = /longrange ]] ; then
+# double %% sign to pass through sms
+  wdir0=${WDIR%%$SUBFSFAMILY}
 else
-  echo "nothing to do $ADIR = $adir0"
+  wdir0=`echo $WDIR | sed -e "s/${OCGROUP}_$FCGROUP/an0_fc0/g"`
 fi
 
 if [[ $WDIR != $wdir0 ]] ;then
 #
 # for wave model
 #
- for name in SGS
+ for name in wam_sfcwindin wam_cdwavein wam_uwavein wam_specwavein
  do
-  ln -s ${wdir0}/$name${BASETIME} $WDIR/$name${BASETIME} || true
+  ln -s ${wdir0}/$name $WDIR/$name || true
  done
+else
+  echo "nothing to do $WDIR = $wdir0"
+fi
 
+if [[ $WDIR != $wdir0 ]] ;then
 #
 #for atmos
 #
@@ -52,7 +48,7 @@ if [[ $WDIR != $wdir0 ]] ;then
  set -A name ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA \
             ICMCL${EXPVER}INIT
 
- if [[ $OCEPS = "no" || $OCFCPERT = 0 ]] ; then 
+ if [[ ($OCEPS = "no" && $OCUSESV = "no") || $OCFCPERT = 0 ]] ; then 
   set -A orig shml${OCFCRESOL}   ggsfc${OCFCRESOL}  ggml${OCFCRESOL}  \
             ICMCL${EXPVER}INIT
  else 
@@ -82,9 +78,7 @@ else
   echo "nothing to do $WDIR = $wdir0"
 fi
 
-
 ls -lL $WDIR
-ls -lL $ADIR
 
 #=======================================================================
 #  End task.

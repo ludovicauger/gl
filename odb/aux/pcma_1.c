@@ -16,6 +16,8 @@
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 /*		      0U * (((u) - avg) >= ZERO && (u) != nmdi && (u) != rmdi) + */

@@ -1,8 +1,9 @@
 NAMELIST/NAMONEDVAR/ &
 & lerain_anerr     , &
 & lerain_lintest   , &
-& lerain_lev       , &
+& lerain_adjtest   , &
 & lerain_lb        , &
+& lerain_clearsky  , &
 & rlimit_rr        , &
 & rlimit_sf        , &
 & rlimit_dtb       , &
@@ -12,7 +13,14 @@ NAMELIST/NAMONEDVAR/ &
 & rlimit_ls        , &
 & rlimit_lat       , &
 & rlimit_sd        , &
-& nobs_chan        , &
-& robs_err         , &
+& n_satsens        , &
+& isat_id          , &
+& isens_id         , &
+& zenangle         , &
+& istream1d_id     , &
+& stream1d_num     , &
+& stream1d_mode    , &
+& rconvergence     , &
+& repsg_max        , &
 & ran_err          , &
 & rsig_uv10

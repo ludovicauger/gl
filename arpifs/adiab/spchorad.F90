@@ -117,7 +117,7 @@ ILEV0=NPTRLL(MYSETV) - 1
 !     ------------------------------------------------------------------
 
 IF (NCONF == 1&
-   & .OR.NCONF == 131.OR.NCONF == 401 &
+   & .OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
    & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN

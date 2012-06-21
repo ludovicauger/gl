@@ -1,0 +1,217 @@
+%manual
+
+  THIS TASK IS NOT CURRENTLY OPERATIONAL - NO CALL OUT 
+  SET COMPLETE AND RELATED ARCHIVE TASKS - (THE ONES THAT FAIL!)
+
+
+  wmem - Computes ensemble means of weekly mean fields and write it into FDB.
+
+  F. Vitart     21.04.05
+
+EXTERNALS
+
+  $OCUTILS/wmens
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+%include <mars.h>
+
+
+FCCHUNK=%FCCHUNK%
+FCLENGTH=%FCLENGTH%
+
+
+WM_STREAM=mnfm
+refdate=""
+LDATE=$MARS_DATE
+MMDD=$(substring $MARS_DATE 5 8)
+((NTOTAL=FCTOTAL-1))
+
+NENS=$NTOTAL
+
+CLIMDATE1=0
+CLIMDATE2=0
+if [[ $FDB_STREAM = 'mnfh' ]] ; then
+  WM_STREAM=mfhm
+  refdate="REFDATE=$HC_REFDATE,"
+  LDATE=$(~emos/bin/mf_hindcasts $HC_REFDATE | tr ' ' '/')
+  CLIMYEAR1=%CLIMYEAR1:$MARS_DATE%
+  CLIMYEAR2=%CLIMYEAR2:$MARS_DATE%
+  ((NENS=FCTOTAL*(CLIMYEAR2-CLIMYEAR1+1)-1))
+   MMDD=$(substring $HC_REFDATE 5 8)
+   CLIMDATE1=${CLIMYEAR1}${MMDD}
+   CLIMDATE2=${CLIMYEAR2}${MMDD}
+fi
+if [[ $FDB_STREAM = 'enfh' ]] ; then
+  refdate="HDATE=$DATE,"
+  LDATE=$(~emos/bin/mf_hindcasts $HC_REFDATE | tr ' ' '/')
+  CLIMYEAR1=%CLIMYEAR1:$MARS_DATE%
+  CLIMYEAR2=%CLIMYEAR2:$MARS_DATE%
+  ((NENS=FCTOTAL*(CLIMYEAR2-CLIMYEAR1+1)-1))
+   MMDD=$(substring $HC_REFDATE 5 8)
+   CLIMDATE1=${CLIMYEAR1}${MMDD}
+   CLIMDATE2=${CLIMYEAR2}${MMDD}
+fi
+
+pwd
+
+
+
+#
+#     1.  Retrieve weekly mean pressure level fields (SH and GG)
+#     ----------------------------------------------------------
+
+mars << EOF
+  RETRIEVE,
+    database=$MARS_RETR_DB,
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    TYPE=FCMEAN,
+    STREAM = $fdb_stream,
+    NUMBER  = 0/TO/$NTOTAL,
+    $refdate
+    DATE=$LDATE,
+    LEVEL   = 1000/925/850/700/500/200,
+    PARAM   = Z/U/V/T,
+    TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    GAUSSIAN=REDUCED,
+    STEP=96-264/264-432/432-600/600-738,
+    TARGET="input"
+EOF
+
+$OCUTILS/wmem.exe << EOF
+ &NAMCTL
+  NENS=$NENS,
+  NTIM=4,
+  NPAR=4,
+  NLEV=6,
+  ITEMPO=005011,012018,019025,026032,
+  IPARAM=129,130,131,132,
+  ILEVLST=1000,925,850,700,500,200,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+ /
+EOF
+
+
+ls -l
+#
+# Writing of ensemble means and standard deviations on FDB
+#
+#
+
+
+makedb means
+makedb sdevs
+
+rm -f input means sdevs
+
+#
+#     2.  Retrieve weekly mean velocity potential and stream function  (SH)
+#     ----------------------------------------------------------------------------
+
+mars << EOF
+  RETRIEVE,
+    database=$MARS_RETR_DB,
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    TYPE=FCMEAN,
+    STREAM = $fdb_stream,
+    NUMBER  = 0/TO/$NTOTAL,
+    $refdate
+    DATE=$LDATE,
+    LEVEL   = 200,
+    PARAM   = STRF/VPOT,
+    TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    GAUSSIAN=REDUCED,
+    STEP=96-264/264-432/432-600/600-738,
+    TARGET="input"
+EOF
+
+rm -f dirs dirs1 dirs2 dirs3 dirs4 dirs5 dirs6 dirs7
+
+$OCUTILS/wmem.exe << EOF
+ &NAMCTL
+  NENS=$NENS,
+  NTIM=4,
+  NPAR=2,
+  NLEV=1,
+  ITEMPO=005011,012018,019025,026032,
+  IPARAM=001,002,
+  ILEVLST=200,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+ /
+EOF
+
+ls -l
+
+#
+# Writing of ensemble means and standard deviations on FDB
+#
+#
+
+
+makedb means
+makedb sdevs
+
+
+#
+#     3.  Retrieve weekly mean surface fields (SH and GG)
+#     ----------------------------------------------------------
+
+mars << EOF
+  RETRIEVE,
+    database=$MARS_RETR_DB,
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC,
+    TYPE=FCMEAN,
+    STREAM = $WM_STREAM,
+    NUMBER  = 0/TO/$NTOTAL,
+    $refdate
+    DATE=$LDATE,
+    PARAM   =TCLW/TCIW/TCW/TCWV/MSL/10U/10V/2T/MX2T/MN2T/TP/TCC/SF/STL1/SUND,
+    TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    GAUSSIAN=REDUCED,
+    STEP=96-264/264-432/432-600/600-738,
+    TARGET="input"
+EOF
+
+
+$OCUTILS/wmem.exe << EOF
+ &NAMCTL
+  NENS=$NENS,
+  NTIM=4,
+  NPAR=11,
+  NLEV=1,
+  ITEMPO=005011,012018,019025,026032,
+  IPARAM=78,79,136,137,151,165,166,167,201,202,228,164,144,139,189,
+  ILEVLST=0,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+ /
+EOF
+
+ls -l
+
+#
+# Writing of ensemble means and standard deviations on FDB
+#
+#
+
+
+makedb means
+makedb sdevs
+
+
+%include <endt.h>
+%include <step2.h>

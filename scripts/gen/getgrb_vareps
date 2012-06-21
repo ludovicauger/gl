@@ -1,0 +1,124 @@
+:
+#getgrb_vareps        version:  20100707
+set -euxv
+ 
+#=======================================================================
+#
+#     Script getgrb_vareps
+#     --------------------
+#
+#     Purpose     : Retrieve SFC GRIB Accumulated Fields for VAREPS (created from getgrb)
+#     -------
+#
+#     Usage       : getgrb_vareps  [-c class]  [-x expver]  [-t type]
+#     -----                 [-d date]   [-h hour]    [-p step]
+#                           [-g ggsfc] 
+#                           [-r stream]
+#                           [-m member]
+#
+#     Parameters  : -c class   - default $CLASS
+#     ----------    -x expver  - default $EXPVER
+#                   -t type    - default an
+#                   -d date    - yyyymmdd (default $BASETIME(1:8))
+#                   -h hour    - hh (default $BASETIME(9:10))
+#                   -p step    - default 0
+#                   -g ggsfc   - output surface gridpoint file 
+#                                (default SFCGRIB)
+#                   -r stream  - default $STREAM
+#                   -m epsmember 
+#=======================================================================
+set +v
+
+USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
+USAGE2="    [-p step]   [-g ggsfc]"
+USAGE3="    [-r stream] [-m epsmember]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+type=an
+member=0
+date=`echo $BASETIME | cut -c 1-8`
+hour=`echo $BASETIME | cut -c 9-10`
+step=0
+ggsfc=SFCGRIB
+stream=$STREAM
+
+gtype=${GTYPE}
+resol=${RESOL}
+
+while getopts c:x:t:d:h:p:g:r:m:R:G: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    t) type=$OPTARG;;
+    d) date=$OPTARG;;
+    h) hour=$OPTARG;;
+    p) step=$OPTARG;;
+    g) ggsfc=$OPTARG;;
+    r) stream=$OPTARG;;
+    m) member=$OPTARG;;
+    R) resol=$OPTARG;;
+    G) gtype=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  echo $USAGE3 >&2
+  exit 1
+fi
+
+numstr=""
+if [[ $type = @(pf|cv) ]] ; then
+  numstr="number=$member,"
+fi
+
+grid=$( gaussgr -r $resol -g $gtype )
+if [[ $grid -eq 0 ]] ; then
+  echo "getgrb_vareps: UNDEFINED RESOLUTION ..... ${resol}"
+  exit 1
+fi
+redgaus='gaussian=reduced,'
+
+refdate=""
+ldate=$date
+stream_ov=1034
+if [[ "$stream" = "ENFH" ]] ; then
+  refdate="hdate=$date,"
+  ldate=$HC_REFDATE
+  stream_ov=1032
+fi
+
+#=======================================================================
+#   Retrieve data from MARS:
+#     surface gridpoint data
+#=======================================================================
+
+# NB: - this is the list of accumulated fields that will be re-set if VAREPS-LEG is greater than 1.
+#     - this list MUST be compatible with the list of post-processed SFC fields defined in modeleps
+
+acc_fields_vareps=8/9/142/143/144/145/146/147/169/175/176/177/178/179/180/181/182/189/195/196/197/198/205/228
+
+$MARS_CMD  <<EOF
+  retrieve,
+    stream=$stream,
+    $refdate
+    class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,
+    type=$type,levtype=sfc,levelist=off,repres=gg,grid=$grid,$redgaus
+    param=$acc_fields_vareps,$numstr
+    target="_ggsfc_vareps".
+EOF
+cat  _ggsfc_vareps   > $ggsfc
+
+grib_set  -s table2Version=230,stream=$stream_ov  _ggsfc_vareps  grib_out
+grib2fdb -d fdb -f grib_out
+\rm  -f grib_out _ggsfc_vareps
+exit

@@ -16,7 +16,7 @@ SAVE
 ! 05/10/10 J. Haseler - switch for I/O to trajectory structure
 ! 2004-Nov F. Vana    - update of CSLINT attribute
 ! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme (GFLPC)
- 
+! 07/06/27 E. Holm    - TL/AD advection without wind increments LADV5
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
 INTEGER(KIND=JPIM) :: NUMFLDS          ! Number of GFL fields
@@ -49,6 +49,7 @@ TYPE TYPE_GFL_COMP ! Individual field descriptor
 CHARACTER(LEN=16) :: CNAME      ! ARPEGE field name 
 INTEGER(KIND=JPIM) :: IGRBCODE           ! GRIB code
 LOGICAL :: LADV                 ! Field advected or not
+LOGICAL :: LADV5                ! Field advected without wind increments
 INTEGER(KIND=JPIM) :: NREQIN    ! 1 if field requiered in input, 0 if not, -1 if initialised
                                 ! with a reference value REFVALI
 LOGICAL :: LREQOUT              ! T if field requiered in output
@@ -120,6 +121,7 @@ LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
 LOGICAL :: LTRAJIO              ! Field written to and from trajectory structure
 LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFLPC
 LOGICAL :: LADV                 ! Field advected or not
+LOGICAL :: LADV5                ! Field advected without wind increments
 
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
 LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field

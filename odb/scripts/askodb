@@ -17,6 +17,7 @@ exec 1>&2
 #
 # (N/A = Not available or not tested properly yet)
 #
+#	-F				Do *not* use the new & fast 'odbsql' (the default is to use 'odbsql')
 #	-b				The actual data is returned in binary mode (the default is text-mode)
 #	-B bufsize			Buffer size for retrieval, in double's (default=max(ncols,1000))
 #	-c				Automatic (re-)compilation & cleaning, if necessary
@@ -39,18 +40,22 @@ exec 1>&2
 #	-s 			        Run in silent mode i.e. suppress all irrelevant output
 #	-S			        Show row numbers in text-mode output
 #	-T timeout			Timeout value for C/S communications to avoid hanging (default:600 sec)
-#	-U use_application		Runs 'use applic'; canbe supplied many times; say -U pgf90
+#	-U use_application		Runs 'use applic'; can be supplied many times; say -U pgf90 for 'use pgf90'
 # 	-u username			Changes the default username
 #	-v 				Be just a little more verbose while running the askodb-script
 #	-V '$var1=1.5; var2=2.3'	Overrides $-variable defaults; The '$' can be omitted.
 #	-x specific_executable_name	Use specific executable (found & already created under $workdir)
 #	-5				Abandon fast ODB data access (i.e. don't use I/O-method 5 => high memory usage)
+#	-n numeric_odb_version		Clients 'odb_version -numeric'
 #	--				The query will be read from standard input
-#       {dbname}			ODB-database name (figured out from -i option). Required in client/server
+#       [dbname]			ODB-database name (usually figured out from the '-i' option)
 #
 #end
 #
-# Author: Sami Saarinen, Sep/Oct-2004
+# Author: Sami Saarinen, ECMWF, Sep/Oct-2004
+#
+# Modifications:
+#  Sami Saarinen, ECMWF, 25-Apr-2007 : dbname figured out from datapath for client/server -runs, too
 # 
 
 set +xv
@@ -70,12 +75,17 @@ test_arch=$(test_arch 2>/dev/null || echo "$ARCH")
 user=$(whoami 2>/dev/null || echo "unknown")
 export USER=${USER:=$user}
 
-FLAGS="bB:cDf:hH:i:kl:L:mNo:p:P:rq:sST:u:U:vV:x:5-"
+FLAGS="bB:cDf:FhH:i:kl:L:mn:No:p:P:rq:sST:u:U:vV:x:5-"
 
 prog=odbi_direct_main
 
 objs="$prog.o"
 
+fast=1                  # fast=0 when -F is given
+fastopt=""
+fastquery=""
+numeric_odb_version=0   # Override with -n `odb_version -numeric'
+binary=0
 binmode=""		# -b
 bufsize="-B 1000"	# -B bufsize
 compile=0		# -c
@@ -117,11 +127,12 @@ stdin=0			# --
 while getopts ${FLAGS} i
 do
   case $i in
-	b)	binmode="-b";;
+	b)	binmode="-b"; binary=1;;
 	B)	bufsize="-B $OPTARG";;
 	c)	compile=1; clean_too=1;;
 	D)	data_only="-D"; data_only_given=1;;
 	f)	viewname="$OPTARG";;
+	F)	fast=0; fastopt="-F";;
 	h)	abort=yes;;
 	H)	hostport="$OPTARG"; cliserv=1;;
 	i)	datapath="$OPTARG";;
@@ -129,6 +140,7 @@ do
 	l)	limit="$OPTARG";;
 	L)	liblink="$OPTARG";;
 	m)	metadata="-m"; request_metadata=1;;
+	n)	numeric_odb_version="$OPTARG";;
 	N)	nulls="-N";;
 	o)	workdir="$OPTARG";;
 	p)	poolmask="$poolmask $OPTARG";;
@@ -180,13 +192,6 @@ fi
 if [[ "$datapath" = "" ]] ; then
   echo "***Error: Database path not given. Use -i option" >&4
   abort=yes
-fi
-
-#-- Prune poolmask
-
-if [[ "$poolmask" != "" ]] ; then
-  poolmask=$(echo "$poolmask" | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
-  export ODB_PERMANENT_POOLMASK_$dbname="$poolmask"
 fi
 
 #-- Handle $-variables
@@ -258,10 +263,20 @@ if [[ $abort = no && $cliserv -eq 1 ]] ; then
 #    fi
 #  fi
 #
+  if [[ "$dbname" = "" && "$datapath" != "" ]] ; then
+    dbname=$(basename "$datapath" | perl -pe 's/\..*//; tr/a-z/A-Z/')
+  fi
+
   if [[ "$dbname" = "" ]] ; then
     echo "***Error: Database name must be given explicitly in client/server-runs" >&4
     abort=yes
   fi
+fi
+
+#-- Prune poolmask
+
+if [[ $abort = no && "$poolmask" != "" ]] ; then
+  poolmask=$(echo "$poolmask" | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
 fi
 
 #----------------------------------------------------------------------------#
@@ -269,7 +284,7 @@ fi
 #----------------------------------------------------------------------------#
 
 if [[ $abort = no && $cliserv -eq 1 ]] ; then
-  prog=$ODB_BINPATH/odbi_client.x
+  prog=$ODB_FEBINPATH/odbi_client.x
 # the following works too; even if -i & -H not given
 #  cmd="$prog -l ${host}:$datapath/$dbname -i $datapath -H $host -P $port -T $timeout"
   cmd="$prog -l $dbname -i $datapath -H $host -P $port -T $timeout -Oclihost=$(hostname)"
@@ -362,9 +377,9 @@ fi
 if [[ "$dbname" = "" && -d "$datapath" ]] ; then
   cd $datapath
   rc=0
-  ls -C1 *.dd >/dev/null || rc=$?
+  \ls -C1 *.dd >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then
-    dbname=$(ls -C1 *.dd | head -1)
+    dbname=$(\ls -C1 *.dd 2>/dev/null | head -1)
     dbname=$(basename $dbname .dd)
   else
     echo "***Error: Cannot locate any metadata files '*.dd' under $datapath" >&4
@@ -386,6 +401,12 @@ if [[ $abort = yes ]] ; then
   exit 1
 fi
 
+#-- Set poolmask related env. variable
+
+if [[ "$poolmask" != "" ]] ; then
+  export ODB_PERMANENT_POOLMASK_$dbname="$poolmask"
+fi
+
 #-- Run use-commands (check, whether your environment has 'use'-command at all!)
 
 if [[ "$use_appl" != "" ]] ; then
@@ -396,6 +417,55 @@ if [[ "$use_appl" != "" ]] ; then
   done
   set -eu
 fi
+
+#*** Check if the fast option will be used --> revert to odbsql
+
+if [[ $fast -eq 1 ]] ; then
+
+  a_out="$ODB_FEBINPATH/odbi_direct.x"  
+
+  if [[ $request_metadata -eq 1 ]] ; then
+    viewname="@" # A dummy table
+    cmd="$cmd -v $viewname"
+  else
+    sqldir=$(dirname $viewname)
+    sfx=$(basename $viewname | perl -ne 'print $1 if (/.*(\.\w+)/);')
+    viewname=$(basename $viewname | perl -pe 's/\..*//; tr/A-Z/a-z/')
+    is_table=$(echo $viewname | perl -ne 'if (m/^\@/) {print 1;} else {print 0;}')
+    if [[ $is_table -eq 1 ]] ; then
+      query_given=0
+    else
+      sqlfile=$viewname.sql
+      sqldir=$(\cd $thisdir; \cd $sqldir; pwd)
+      if [[ $query_given -eq 0 && -r $sqldir/$sqlfile ]] ; then
+        query="$(cat $sqldir/$sqlfile);"
+        query_given=1
+      fi
+    fi
+  fi
+
+  if [[ $query_given -eq 1 ]] ; then
+    fastquery="$query"
+  else
+    fastquery=""
+  fi
+
+  export ODB_DATAPATH_$dbname=$datapath
+  export ODB_SRCPATH_$dbname=$datapath
+  export ODB_IO_METHOD=5
+
+  #-- Make sure dca-indices are ok
+  if [[ -d dca ]] ; then
+    if [[ ! -f $datapath/dca/.dcafixed ]] ; then
+      dcafix -q -i $datapath >&4
+    fi
+  else
+    dcagen -q -z -n -i $datapath >&4
+  fi
+
+else
+
+  fastopt="-F"
 
 #-- Going to the business
 
@@ -463,8 +533,8 @@ if [[ $compile -eq 0 ]] ; then
      [[ ! -f $dbname.h    ]] || \
      [[ -f $dbname.sch && $dbname.sch -nt $dbname.ddl_ ]] || \
      [[ -f $dbname.ddl && $dbname.ddl -nt $dbname.ddl_ ]] || \
-     [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
-     [[ -f lib$dbname.a && $ODB_BINPATH/odb98.x -nt lib$dbname.a ]]; then
+     [[ $ODB_FEBINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+     [[ -f lib$dbname.a && $ODB_FEBINPATH/odb98.x -nt lib$dbname.a ]]; then
     compile=1
   fi
 fi
@@ -545,7 +615,7 @@ if [[ -d $datapath/cache ]] ; then
 fi
 
 #-- Check the need for (lat,lon) radians->degrees conversion
-export ODB_LATLON_RAD=$(\cd $datapath; $ODB_BINPATH/latlon_rad 2>/dev/null || echo "-1")
+export ODB_LATLON_RAD=$(\cd $datapath; $ODB_FEBINPATH/latlon_rad 2>/dev/null || echo "-1")
 
 #-- Compile SQL
 
@@ -682,9 +752,18 @@ if [[ $is_table -eq 0 ]] ; then
   echo "$viewname" > $lastquery
 fi
 
+fi # if [[ $fast -eq 1 ]] ; ... else ...
+
 #-- The command-line will now be:
-cmd="$a_out -l $dbname -v $viewname $binmode $data_only $bufsize \
-     $nulls $limit $showrows $varargs $metadata"
+cmd_1="$a_out $fastopt -l $dbname -v $viewname -n $numeric_odb_version"
+cmd_2="$binmode $data_only $bufsize $nulls $limit $showrows $varargs $metadata"
+
+if [[ "$fastquery" != "" ]] ; then
+  cmd="$cmd_1 -q '$fastquery ;' $cmd_2"
+else
+  cmd="$cmd_1 $cmd_2"
+fi
+
 [[ $is_verbose -eq 0 ]] || echo "$cmd" >&4
 
 #-- Redirect stdout back to its original state (#1) and close the temporary fd#3
@@ -692,18 +771,25 @@ cmd="$a_out -l $dbname -v $viewname $binmode $data_only $bufsize \
 exec 1>&3
 exec 3>/dev/null
 
-#-- Run the extraction 
+#-- Run data extraction 
 # (output comes to stdout; errors still go to stderr, unless silenced with -s)
 
 if [[ $silent -eq 1 ]] ; then
   exec 2>/dev/null
 fi
 
-$cmd || {
+rc=0
+if [[ "$fastquery" != "" ]] ; then
+  $cmd_1 -q "$fastquery ;" $cmd_2 || rc=$?
+else
+  $cmd || rc=$?
+fi
+
+if [[ $rc -ne 0 ]] ; then
   rc=$?
   echo "***Error(s) were encountered while executing command :" >&4
   echo "$cmd" >&4
   exit $rc
-}
+fi
 
 exit 0

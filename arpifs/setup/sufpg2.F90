@@ -79,6 +79,7 @@ USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
 !                              cleaning NSOTRP, test FPRPK
 #endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
 !-----------------------------------------------------------------------
  
 IMPLICIT NONE
@@ -194,6 +195,10 @@ ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
   ZLAT0 = FPLAT0 * ZPIS180
   ZLONR=0._JPRB
   ZLATR=0._JPRB
+  ZLATS=0._JPRB
+  ZLATN=0._JPRB
+  ZLONW=0._JPRB
+  ZLONE=0._JPRB
   ZBETA=0._JPRB
   IGIVO=0_JPIM
   ISOTRP=0_JPIM
@@ -602,6 +607,9 @@ IF (ALLOCATED(ZFPNX1))  DEALLOCATE(ZFPNX1)
 IF (ALLOCATED(ZFPNY1))  DEALLOCATE(ZFPNY1)
 IF (ALLOCATED(ZFPNX2))  DEALLOCATE(ZFPNX2)
 IF (ALLOCATED(ZFPNY2))  DEALLOCATE(ZFPNY2)
+IF (ALLOCATED(ZGESLAT)) DEALLOCATE(ZGESLAT)
+IF (ALLOCATED(ZGESLAM)) DEALLOCATE(ZGESLAM)
+IF (ALLOCATED(ZGECLAM)) DEALLOCATE(ZGECLAM)
  
 !*       5. COMPOSE ROTATION AND OUTPUT MAP FACTOR IF GAUSSIAN GRID IN OUTPUT
 !           -----------------------------------------------------------------

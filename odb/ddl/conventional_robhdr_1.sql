@@ -5,6 +5,7 @@
 //
 
 SET $tslot = -1;
+SET $kobstype_v = 0; // Must be initialized to zero; used by in_vector()-function
 
 CREATE VIEW conventional_robhdr_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
@@ -28,6 +29,7 @@ CREATE VIEW conventional_robhdr_1 AS
          anemoht,                      // possibly updated (in ECMA)
          baroht,                       // possibly updated (in ECMA)
   FROM   timeslot_index, index, hdr
-  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+//  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+  WHERE  in_vector(obstype, $kobstype_v)
     AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

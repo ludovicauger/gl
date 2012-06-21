@@ -92,6 +92,7 @@ SUBROUTINE CUDTDQN2AD &
 !               96-09-20        : changed so can be used with diagnostic 
 !                                         cloud scheme      D.GREGORY
 !             2002-08-13        : full adjoint version   P. LOPEZ, ECMWF
+!          P. Lopez     11-01-2007 Removed LPHYLIN switch
 
 !----------------------------------------------------------------------
 
@@ -104,7 +105,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -162,9 +163,6 @@ REAL(KIND=JPRB) :: ZOEALFA5, ZTARG5, ZGDP
 LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttre.h"
-#include "fcttread.h"
-
 !----------------------------------------------------------------------
 
 !*    1.0          INCREMENTATION OF T AND Q TENDENCIES
@@ -186,9 +184,9 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
 
-IF (LLTEST .AND..NOT. LDRAIN) then
+IF (LLTEST) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE5(JL,JK)=0.0_JPRB
@@ -201,13 +199,9 @@ DO JK=KTOPM2,KLEV
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-          ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-        ELSE
-          ZALV5(JL,JK)=FOELHMCU(PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZOEALFA5=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG5-RLPTRC))+1.0_JPRB)
+        ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
 
         ZGDP=RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
         ZDTDT5(JL,JK)=ZGDP/RCPD &
@@ -238,13 +232,9 @@ DO JK=KTOPM2,KLEV
   ELSE
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-          ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-        ELSE
-          ZALV5(JL,JK)=FOELHMCU(PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZOEALFA5=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG5-RLPTRC))+1.0_JPRB)
+        ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
 
         ZGDP=RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
         ZDTDT5(JL,JK)=-ZGDP/RCPD*&
@@ -335,24 +325,19 @@ DO JK=KLEV,KTOPM2,-1
          & -PLUDE5(JL,JK)-(PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))*ZDTDT  
         ZDTDT=0.0_JPRB
 
-        IF (LPHYLIN) THEN
-          ZTARG=0.0_JPRB
-          ZOEALFA=0.0_JPRB
+        ZTARG=0.0_JPRB
+        ZOEALFA=0.0_JPRB
 
-          ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
-          ZALV=0.0_JPRB
+        ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
+        ZALV=0.0_JPRB
 
-          ZTARG5=PTEN5(JL,JK)
-          ZTARG=ZTARG+0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
-           & *ZOEALFA*RLPAL1  
-          ZOEALFA=0.0_JPRB
+        ZTARG5=PTEN5(JL,JK)
+        ZTARG=ZTARG+0.545_JPRB*(1.0_JPRB-TANH(0.17_JPRB*(ZTARG5-RLPTRC))**2) &
+         & *ZOEALFA*0.17_JPRB  
+        ZOEALFA=0.0_JPRB
  
-          PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
-          ZTARG=0.0_JPRB
-        ELSE
-          PTEN(JL,JK)=PTEN(JL,JK)+FOELHMCUAD(ZALV,PTEN5(JL,JK))
-          ZALV=0.0_JPRB
-        ENDIF
+        PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
+        ZTARG=0.0_JPRB
 
       ENDIF
     ENDDO
@@ -400,24 +385,19 @@ DO JK=KLEV,KTOPM2,-1
         ZALV=ZALV+ZFACT2*(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK))*ZDTDT
         ZDTDT=0.0_JPRB
 
-        IF (LPHYLIN) THEN
-          ZTARG=0.0_JPRB
-          ZOEALFA=0.0_JPRB
+        ZTARG=0.0_JPRB
+        ZOEALFA=0.0_JPRB
 
-          ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
-          ZALV=0.0_JPRB
+        ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
+        ZALV=0.0_JPRB
 
-          ZTARG5=PTEN5(JL,JK)
-          ZTARG=ZTARG+0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
-           & *ZOEALFA*RLPAL1  
-          ZOEALFA=0.0_JPRB
+        ZTARG5=PTEN5(JL,JK)
+        ZTARG=ZTARG+0.545_JPRB*(1.0_JPRB-TANH(0.17_JPRB*(ZTARG5-RLPTRC))**2) &
+         & *ZOEALFA*0.17_JPRB  
+        ZOEALFA=0.0_JPRB
  
-          PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
-          ZTARG=0.0_JPRB
-        ELSE
-          PTEN(JL,JK)=PTEN(JL,JK)+FOELHMCUAD(ZALV,PTEN5(JL,JK))
-          ZALV=0.0_JPRB
-        ENDIF
+        PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
+        ZTARG=0.0_JPRB
       ENDIF
     ENDDO
 
@@ -425,7 +405,7 @@ DO JK=KLEV,KTOPM2,-1
 
 ENDDO
 
-IF (LLTEST .AND..NOT. LDRAIN) then
+IF (LLTEST) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE(JL,JK)=0.0_JPRB

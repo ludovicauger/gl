@@ -19,8 +19,6 @@ subroutine xformev(kmxvec,ldanerr)
 
 !   Externals.
 !   ----------
-!              MIO package
-!              SPOTRF/DPOTRF (LAPACK)
 !              PRECOND
 !              CHAVARIN
 !              WRMLPP
@@ -58,6 +56,7 @@ subroutine xformev(kmxvec,ldanerr)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Y.Tremolet    24-Aug-2004 Model error diagnostics
+!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +64,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2   ,SPA3     ,SPA2
-USE YOMCT0   , ONLY : LFDBOP   ,LOBS
+USE YOMCT0   , ONLY : LFDBOP   ,LOBS, NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
@@ -82,6 +81,7 @@ USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
+USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE
 
@@ -101,7 +101,9 @@ INTEGER(KIND=JPIM) :: inpcvs,invecs,ii,info &
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
 INTEGER(KIND=JPIM) :: jk,jj,ji,jm,jkg,jkglo
-logical :: llfdbop,LLPPTSF,LL131TL,LLOBS
+INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT, jvec, jvec_last
+
+logical :: llfdbop,LLPPTSF,LL131TL,LLOBS,LLWRITE
 CHARACTER :: CLFCGL*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -245,6 +247,104 @@ IF(.NOT.LANOBS) THEN
 ENDIF
 IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
 
+NUM_PROCS_PER_IO_PROC=4
+NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
+
+IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
+
+  ALLOCATE(MIOPROC(NHEVECS))
+  jvec_last=0
+
+  DO ICOUNT=1,(NHEVECS-1)/NUM_IO_PROCS+1
+
+    ALLOCATE(RZVAZX(1))
+    jvec_start=jvec_last+1
+    jvec_last=MIN(NHEVECS,jvec_start+NUM_IO_PROCS-1)
+    jvec_end=MIN(NWRIEVEC,jvec_start+NUM_IO_PROCS-1)
+    jvec_end=MIN(jvec_end,jvec_last)
+
+    DO jj=jvec_start,jvec_last
+      MCGLVEC = jj
+
+      call gstats(1816,0)
+      YL_ZY%data = YL_ZCGLWK(jj)%data * YRSCALPSQRT%data
+      call gstats(1816,1)
+    
+      if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
+        CLFCGL = CFNCGL
+        if (LEVECGRIB) then
+          CALL WRITE_CTLVEC_GRIB (CLFCGL,YL_ZY)
+        else
+          LLWRITE=.false.
+          call SAVMINI (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
+        endif
+      endif
+
+      LSUBBG = .false.
+      call CHAVARIN (YL_ZY)
+      LSUBBG = .true.
+
+      if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
+        if (LEVECGRIB) then
+          call wrmlpp ('?')
+          call PPFLUSH
+          call PPCLOSE
+        else
+          call CAININ (YL_ZY)
+          CLFCGL = CFNCGL
+          LLWRITE=.false.
+          call savmini (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
+        endif
+      endif
+
+!--- Integrate TL model, and call obs. operators LANOBS: swith for self-sensitivity
+!---                                             LBGM  : swith to propagate variances
+      IF(LBGM) THEN
+        LTLINT=.TRUE.
+        NSSHEV_COUNT=jj
+        call CNT3TL
+        LTLINT=.FALSE.
+      ELSEIF(LANOBS) THEN
+        ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
+        ALLOCATE(ZSPA2(NSPEC2,NS2D))
+        ZSPA3(:,:,:)=SPA3(:,:,:)
+        IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+        LTLINT=.TRUE.
+        NSSHEV_COUNT=jj
+        call CNT3TL
+        LTLINT=.FALSE.
+        SPA3(:,:,:)=ZSPA3(:,:,:)
+        IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+        DEALLOCATE(ZSPA3)
+        DEALLOCATE(ZSPA2)
+      ENDIF
+    
+!--- transform to grid space and accumulate
+
+!--- radiance computation needs trajectory, so use TL routines.
+      IF (LANOBS) NSTEP=0
+      IF (ldanerr) THEN
+        NSTEP=0
+        call STEPOTL('0AA00B000')
+      ENDIF
+
+    ENDDO
+
+    CLFCGL = CFNCGL
+    LLWRITE=.true.
+
+    if(jvec_start <= NWRIEVEC)THEN
+      call savmini (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
+    endif
+
+    DEALLOCATE(RZVAZX)
+
+  ENDDO
+
+  DEALLOCATE(MIOPROC)
+
+ELSE
+
 DO jj=1,NHEVECS
   MCGLVEC = jj
 
@@ -312,6 +412,8 @@ DO jj=1,NHEVECS
   ENDIF
 
 ENDDO
+
+ENDIF
 
 call deallocate_ctlvec(YL_ZY)
 L131TL=LL131TL

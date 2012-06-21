@@ -14,7 +14,6 @@
                                &  phys_u10_fw , &                     ! in: 10m-u windspeed
                                &  phys_v10_fw , &                     ! in: 10m-v windspeed
                                &  phys_lsm_fw , &                     ! in: land fraction
-                               &  phys_psfc_fw, &                     ! in: surface pressure
                                &  phys_tsfc_fw, &                     ! in: skin temperature      
                                &  prad_tb_fw)                         ! out: TB's
 
@@ -71,7 +70,7 @@
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm_fw , &
-                                                                      &  phys_psfc_fw, phys_tsfc_fw       
+                                                                      &  phys_tsfc_fw       
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw   
    
 !* RTTOV/RTTOVSCATT   
@@ -126,7 +125,7 @@
     integer (kind=jpim) :: errorstatus (kproma)
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
               
-! adjustment variables
+!* Adjustment variables
     real (kind=jprb) :: zhook_handle
     logical :: llmwave_test
     
@@ -135,7 +134,6 @@
 #include "rttov_intex.h"
 #include "rttov_scatt.h"
 #include "mwave_rttov_ind.h"
-#include "rttov_scattad_test.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV',0,zhook_handle)
 
@@ -205,12 +203,12 @@
        profiles_fw (i_proma) % clw (:) = 0.0_JPRB   
        profiles_fw (i_proma) % o3  (:) = 1.0e-7_JPRB   
        
-       profiles_fw (i_proma) % s2m % p = phys_psfc_fw (i_proma) / 100.0_JPRB
-       profiles_fw (i_proma) % s2m % q = phys_q2m_fw  (i_proma) * q_mixratio_to_ppmv
+       profiles_fw (i_proma) % s2m % p = phys_ph_fw  (i_proma,kflevg+1) / 100.0_JPRB
+       profiles_fw (i_proma) % s2m % q = phys_q2m_fw (i_proma) * q_mixratio_to_ppmv
        profiles_fw (i_proma) % s2m % o = 0.0_JPRB
-       profiles_fw (i_proma) % s2m % t = phys_t2m_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % u = phys_u10_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % v = phys_v10_fw  (i_proma)
+       profiles_fw (i_proma) % s2m % t = phys_t2m_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % u = phys_u10_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % v = phys_v10_fw (i_proma)
        
        profiles_fw (i_proma) % skin % surftype   = int (1.0_JPRB - phys_lsm_fw (i_proma))   
        profiles_fw (i_proma) % skin % t          = phys_tsfc_fw (i_proma) 
@@ -235,7 +233,7 @@
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
     
-! Interpolate input (T/q)-profiles to rttov pressure levels
+!* Interpolate input (T/q)-profiles to rttov pressure levels
        call rttov_intex (kflevg                            , &                        
                       &  coef_rttov%nlevels                , &             
                       &  cld_profiles_fw (i_proma) % p     , &   
@@ -284,20 +282,7 @@
     end do    
     
     emissivity_fw (1:nchannels) = 0.0_jprb
-    
-    if(llmwave_test)then
-      call rttov_scattad_test (kflevg, kproma, &
-          & nfrequencies, nchannels, nbtout, coef_pointer, scatt_coef_pointer, &
-          & lprofiles                      , & 
-          & lsprofiles                     , & 
-          & channels                       , & 
-          & frequencies                    , & 
-          & polarisations                  , & 
-          & emissivity_fw                  , &
-	      & profiles_fw                    , &
-	      & cld_profiles_fw)      
-    endif
-    
+        
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV',1,zhook_handle)        
     
     END SUBROUTINE mwave_obsop_rttov

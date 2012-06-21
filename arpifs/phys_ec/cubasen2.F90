@@ -1,5 +1,6 @@
 SUBROUTINE CUBASEN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDRAIN,   LDCVOPT,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
@@ -7,7 +8,14 @@ SUBROUTINE CUBASEN2 &
  & PTU,      PQU,      PLU,      PUU,      PVU,&
  & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV,&
  & KTYPE,    KLAB,     LDCUM,    LDSC,&
- & KCBOT,    KBOTSC,   KCTOP,    KSTUP  )  
+ & KCBOT,    KBOTSC,   KCTOP,    KSTUP,&
+ & PTU5,     PQU5,     PUU5,     PVU5,&
+ & PBUOH5,   PWU2H5,   PSUH5,    PWU2H15,&
+ & PTVENH5,  PTVUH5,   PSUH25,   PQU25,&
+ & PFACT35,  PFACT45,  PFACT55,  PWS5,&   
+ & PKHVFL5,  PUST5,    PWUBASE5, PWORK15,  PWORK15T,&  
+ & KCBOT5,   KLAB5,    LDCUM5,   LDTEST15,&
+ & LDGO_ON5, LDMIDTEST5 )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -106,6 +114,8 @@ SUBROUTINE CUBASEN2 &
 !          MODIFICATIONS
 !          -------------
 !          P.Lopez      01-Oct-2005 New version of linearized convection
+!          P. Lopez     11-01-2007  Added LDRAIN switch       
+!          P.Lopez      11-Apr-2007 Optimization (LDCVOPT)
 
 !----------------------------------------------------------------------
 
@@ -123,6 +133,8 @@ INTEGER(KIND=JPIM)               :: KLEV! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KIDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KFDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
+LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDCVOPT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! UNDETERMINED INTENT
@@ -154,6 +166,35 @@ INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KBOTSC(KLON) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTUP(KLON) ! UNDETERMINED INTENT
+! arrays for optimization (storage of trajectory for adjoint)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTU5   (KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQU5   (KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUU5   (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVU5   (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOH5 (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWU2H5 (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUH5  (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWU2H15(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTVENH5(KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTVUH5 (KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUH25 (KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQU25  (KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT35(KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT45(KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT55(KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWS5   (KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHVFL5(KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUST5  (KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWUBASE5(KLON)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWORK15(KLON,KLEV)    
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWORK15T(KLON,3,KLEV)    
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCBOT5 (KLON)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLAB5  (KLON,KLEV)
+LOGICAL           ,INTENT(OUT)   :: LDCUM5 (KLON)
+LOGICAL           ,INTENT(OUT)   :: LDTEST15(KLON,KLEV)
+LOGICAL           ,INTENT(OUT)   :: LDGO_ON5(KLON,KLEV)
+LOGICAL           ,INTENT(OUT)   :: LDMIDTEST5(KLON,KLEV)
+
 !             LOCAL STORAGE
 !             ----- -------
 
@@ -197,8 +238,9 @@ REAL(KIND=JPRB) :: ZQEXC     ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL   (K
 REAL(KIND=JPRB) :: ZTEXC     ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL   (K)
 REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
-REAL(KIND=JPRB) :: ZWORK1, ZWORK2, ZRCPD
+REAL(KIND=JPRB) :: ZWORK1, ZWORK2, ZRCPD, ZFACT3, ZFACT4, ZFACT5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL         :: LLTEST1
 
 #include "cupdra.intfb.h"
 
@@ -247,6 +289,20 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
+! Initialize trajectory arrays (to be used in adjoint)
+IF (LDCVOPT) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      LDTEST15(JL,JK)=.FALSE.
+      LDMIDTEST5(JL,JK)=.FALSE.
+      LDGO_ON5(JL,JK)=.FALSE.
+    ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    LDCUM5(JL)=.FALSE.
+  ENDDO
+ENDIF
+
 KCBOT  (:)  =-1      ! cloud base level for convection, (-1 if not found)
 KSTUP  (:)  =-1      ! level at which the updraft starts (-1 if not found)
 KBOTSC (:)  =-1      ! sc    base level for sc-clouds , (-1 if not found)
@@ -272,10 +328,18 @@ DO JK=KLEV-1,JKT1,-1
       ZBUOH (JL,JKK)=0.0_JPRB
       ZQPRCV(JL,JKK)=0.0_JPRB
       ZLGLAC(JL,JKK)=0.0_JPRB  
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZTU   (JL,JKK)=ZTU0(JL,JKK)
       ZQU   (JL,JKK)=ZQU0(JL,JKK)
       ZUU   (JL,JKK)=ZUU0(JL,JKK)
       ZVU   (JL,JKK)=ZVU0(JL,JKK)
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZLU   (JL,JKK)=0.0_JPRB
       ZZWU2H(JL,JKK)=0.0_JPRB
       ZZSUH (JL,JKK)=0.0_JPRB
@@ -288,26 +352,35 @@ DO JK=KLEV-1,JKT1,-1
 !        1.2    INITIALISE FIELDS AT LOWEST HALF MODEL LEVEL
 !        ---------------------------------------------------------
 
-    LL_LDO_ASC=.TRUE.
+!LOP    LL_LDO_ASC=.TRUE.
 
     DO JL=KIDIA,KFDIA
   
       ZRHO  = PAPH(JL,KLEV+1)/(RD*(PTEN(JL,KLEV)*(1.+RETV*PQEN(JL,KLEV))))
 
-!LOP    ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
+!LOP      ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),ZREPUST)
       ZUST  = 0.1_JPRB
 
       ZKHVFL  = (PAHFS(JL,KLEV+1)*ZRCPD+&
        & RETV*PTEN(JL,KLEV)*PQHFL(JL,KLEV+1)&
        & )/ZRHO  
-      ZWS          = 1.2_JPRB*(MAX(ZUST**3._JPRB &
-       & - 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV),0.0_JPRB)&
-       & )**(1.0_JPRB/3._JPRB)  
-      IF (ZWS  >  0.0_JPRB) THEN
+      ZFACT3 = ZUST**3 - 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)  
+      ZWS = 1.2_JPRB * MAX(ZFACT3,0.0_JPRB)**(1.0_JPRB/3._JPRB)
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+      IF (LDCVOPT) THEN 
+        PUST5(JL) = ZUST
+        PKHVFL5(JL) = ZKHVFL
+        PFACT35(JL) = ZFACT3
+        PWS5(JL) = ZWS
+      ENDIF
+
+      IF (ZKHVFL < 0.0_JPRB) THEN
         LLGO_ON(JL)  = .TRUE.
         ILAB(JL,KLEV)= 1
-        ZTEXC = MAX(-1.5_JPRB*PAHFS(JL,KLEV+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
-        ZQEXC = MAX(-1.5_JPRB*PQHFL(JL,KLEV+1)/(ZRHO*ZWS),0.0_JPRB)
+        ZFACT4 = -1.5_JPRB*PAHFS(JL,KLEV+1)/(ZRHO*ZWS*RCPD)
+        ZTEXC = MAX(ZFACT4,0.0_JPRB)
+        ZFACT5 = -1.5_JPRB*PQHFL(JL,KLEV+1)/(ZRHO*ZWS)
+        ZQEXC = MAX(ZFACT5,0.0_JPRB)
         ZQU (JL,KLEV) = PQENH(JL,KLEV) + ZQEXC
         ZZSUH (JL,KLEV) = ZSENH(JL,KLEV) + RCPD*ZTEXC
         ZTU (JL,KLEV) = (ZSENH(JL,KLEV)-PGEOH(JL,KLEV))*ZRCPD + ZTEXC
@@ -319,6 +392,14 @@ DO JK=KLEV-1,JKT1,-1
          & *(ZSENH(JL,KLEV)-PGEOH(JL,KLEV))*ZRCPD  
         ZTVUH = (1.0_JPRB+RETV*ZQU(JL,KLEV))*ZTU(JL,KLEV)
         ZBUOH(JL,KLEV) = (ZTVUH-ZTVENH)*RG/ZTVENH
+
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+        IF (LDCVOPT) THEN
+          PFACT45(JL) = ZFACT4
+          PFACT55(JL) = ZFACT5
+          PTVENH5(JL,JK) = ZTVENH
+          PTVUH5(JL,JK) = ZTVUH
+        ENDIF
       ELSE
         LLGO_ON(JL)=.FALSE.    ! non-convective point
       ENDIF
@@ -332,11 +413,15 @@ DO JK=KLEV-1,JKT1,-1
 !               (SIMPLIFIED SCHEME)
 !        -------------------------------------------------
  
-    LL_LDO_ASC=.TRUE.
+!LOP    LL_LDO_ASC=.TRUE.
 
     DO JL=KIDIA,KFDIA
-       
-      IF (.NOT.LLFOUND_CV(JL) .AND. PGEOH(JL,JK+1) < 1.5E+05_JPRB) THEN
+      
+      LLTEST1 = .NOT.LLFOUND_CV(JL) .AND. PGEOH(JL,JK+1) < 1.5E+05_JPRB 
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+      IF (LDCVOPT) LDMIDTEST5(JL,JK)=LLTEST1
+
+      IF (LLTEST1) THEN
       
         LLGO_ON(JL)=.TRUE.
 	
@@ -355,6 +440,8 @@ DO JK=KLEV-1,JKT1,-1
           ZZSUH(JL,JK+1)=0.0_JPRB
           ZWORK1        =0.0_JPRB
           DO JKK=JK+2,JK,-1
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+            IF (LDCVOPT) PWORK15T(JL,JKK-JK+1,JK)= ZWORK1
             IF( ZWORK1 < 50.E2_JPRB ) THEN
               ZWORK2=PAPH(JL,JKK)-PAPH(JL,JKK-1)
               ZWORK1        =ZWORK1+ZWORK2
@@ -362,6 +449,12 @@ DO JK=KLEV-1,JKT1,-1
               ZZSUH(JL,JK+1)=ZZSUH(JL,JK+1)+ZSENH(JL,JKK)*ZWORK2
             ENDIF
           ENDDO
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+          IF (LDCVOPT) THEN
+            PSUH25(JL,JK) = ZZSUH(JL,JK+1)
+            PQU25(JL,JK) = ZQU(JL,JK+1)
+            PWORK15(JL,JK) = ZWORK1
+          ENDIF
           ZQU(JL,JK+1)  =ZQU(JL,JK+1)/ZWORK1+ZQEXC
           ZZSUH(JL,JK+1)=ZZSUH(JL,JK+1)/ZWORK1+RCPD*ZTEXC
           ZTU(JL,JK+1)  =(ZZSUH(JL,JK+1)-PGEOH(JL,JK+1))*ZRCPD+ZTEXC
@@ -379,6 +472,11 @@ DO JK=KLEV-1,JKT1,-1
         ZTVUH = (1.0_JPRB+RETV*ZQU(JL,JK+1))*ZTU(JL,JK+1)
         ZBUOH(JL,JK+1) = (ZTVUH-ZTVENH)*RG/ZTVENH
 
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+        IF (LDCVOPT) THEN
+          PTVENH5(JL,JK) = ZTVENH
+          PTVUH5(JL,JK) = ZTVUH
+        ENDIF
       ELSE
         LLGO_ON(JL)=.FALSE.
       ENDIF
@@ -398,13 +496,26 @@ DO JK=KLEV-1,JKT1,-1
 !        2.1  DO THE VERTICAL ASCENT UNTIL VELOCITY BECOMES NEGATIVE
 !       ------------------------------------------------------------
 
-  IF (LL_LDO_ASC) THEN
+!LOP  IF (LL_LDO_ASC) THEN
 
     IKSTART=JK
 
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+    IF (LDCVOPT) THEN
+      KLAB5(:,JK) = ILAB(:,IKSTART+1)
+      PTU5(:,JK)  = ZTU(:,IKSTART+1) 
+      PQU5(:,JK)  = ZQU(:,IKSTART+1) 
+      PSUH5(:,JK) = ZZSUH(:,IKSTART+1) 
+      PWU2H5(:,JK)= ZZWU2H(:,IKSTART+1) 
+      PUU5(:,JK)  = ZUU(:,IKSTART+1)
+      PVU5(:,JK)  = ZVU(:,IKSTART+1)
+      PBUOH5(:,JK)= ZBUOH(:,IKSTART+1)
+      LDGO_ON5(:,JK)=LLGO_ON(:)
+    ENDIF
+
     CALL CUPDRA &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IKSTART,  LLGO_ON,&
+     & IKSTART,  LLGO_ON,  LDRAIN,&
      & PQENH,    PGEOH,    PAPH,     PGEO,&
      & PUEN,     PVEN,&
      & ZTU,      ZQU,      ZLU,      ZUU,      ZVU,&
@@ -416,8 +527,11 @@ DO JK=KLEV-1,JKT1,-1
     DO JL=KIDIA,KFDIA
       IF (LLCUM(JL)) THEN
         ZDEPTH=(PAPH(JL,ICBOT(JL))-PAPH(JL,ICTOP(JL)))
-        IF ((IKSTART == KLEV-1 .AND. ZDEPTH <  RDEPTHS2) .OR. &
-          & (IKSTART  < KLEV-1 .AND. ZDEPTH >= RDEPTHS2)) THEN
+        LLTEST1=(IKSTART == KLEV-1 .AND. ZDEPTH <  RDEPTHS2) .OR. &
+              & (IKSTART  < KLEV-1 .AND. ZDEPTH >= RDEPTHS2)
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+        IF (LDCVOPT) LDTEST15(JL,JK)=LLTEST1
+        IF (LLTEST1) THEN
           DO JKK=1,KLEV
             PTU(JL,JKK)=ZTU(JL,JKK)
             PQU(JL,JKK)=ZQU(JL,JKK)
@@ -442,9 +556,9 @@ DO JK=KLEV-1,JKT1,-1
       ENDIF
     ENDDO
 
-    LL_LDO_ASC=.FALSE.
+!LOP    LL_LDO_ASC=.FALSE.
 
-  ENDIF
+!LOP  ENDIF
 
 ENDDO
 
@@ -466,6 +580,19 @@ DO JL=KIDIA,KFDIA
     PWUBASE(JL)=SQRT(MAX(ZWU2H(JL,IKB),0.0_JPRB))
   ENDIF
 ENDDO
+
+! Store trajectory for adjoint (to save time in CUBASEN2AD)
+IF (LDCVOPT) THEN
+  DO JL=KIDIA,KFDIA
+    IF (LDCUM(JL)) THEN
+      IKB=KCBOT(JL)
+      PWU2H15(JL)=ZWU2H(JL,IKB)
+      PWUBASE5(JL)=PWUBASE(JL)
+    ENDIF
+    KCBOT5(JL)=KCBOT(JL)
+    LDCUM5(JL)=LDCUM(JL)
+  ENDDO
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN2',1,ZHOOK_HANDLE)
 END SUBROUTINE CUBASEN2

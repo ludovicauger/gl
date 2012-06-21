@@ -47,6 +47,7 @@ USE YOMCT1   , ONLY : N1SDI
 !   F.Rabier and J.N Thepaut : 91-01-15 (management of simulated observations)
 !   M. Fisher                : 95-04-20 : added calls to ABORT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   M. Drusch				 : 07-17-01 : nconf 302 added
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CMACAD',0,ZHOOK_HANDLE)
 IF (LNLNMI) THEN
 
-  IF (NCONF == 1.OR.NCONF == 131 &
+  IF (NCONF == 1.OR.NCONF == 131.OR.NCONF == 302 &
      & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
      & .OR.NCONF == 801) THEN  
     CALL NNMI3AD

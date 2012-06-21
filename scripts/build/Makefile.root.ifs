@@ -1,18 +1,25 @@
 CCPATHIFS     := $(CCRD)/ifs
-CCPATHOBSORT  := $(CCRD)/obsort
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHALGOR   := $(CCRD)/algor
+CCPATHSURF    := $(CCRD)/surf
 CCPATHTRANS   := $(CCRD)/trans
 CCPATHODB     := $(CCRD)/odb
+CCPATHSATRAD  := $(CCRD)/satrad
+CCPATHAEOLUS  := $(CCRD)/aeolus
+CCPATHBL      := $(CCRD)/bl
 
 CCEXCLUDE     := obsolete pointer support wave
 
-VPATH := $(CCPATHIFS)/module $(CCPATHIFSAUX)/module $(CCPATHIFS)/common \
+VPATH := $(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHALGOR)/module $(CCPATHALGOR)/interface $(CCPATHIFS)/common \
 $(CCPATHIFS)/function $(CCPATHIFS)/interface $(CCPATHIFS)/namelist \
 $(CCPATHIFS)/parameter $(CCPATHIFS)/pointer $(CCPATHIFS)/canari_common \
 $(CCPATHIFS)/ald_inc/function $(CCPATHIFS)/ald_inc/interface \
-$(CCPATHIFS)/ald_inc/namelist $(CCPATHOBSORT)/common $(CCPATHOBSORT)/interface \
-$(CCPATHIFSAUX)/include $(CCPATHTRANS)/module $(CCPATHTRANS)/interface \
-$(CCPATHODB)/interface
+$(CCPATHIFS)/ald_inc/namelist \
+$(CCPATHIFSAUX)/include $(CCPATHTRANS)/interface \
+$(CCPATHODB)/interface $(CCPATHSURF)/module $(CCPATHSURF)/interface \
+$(CCPATHSATRAD)/module $(CCPATHSATRAD)/interface \
+$(CCPATHAEOLUS)/module $(CCPATHAEOLUS)/interface $(CCPATHBL)/include
 
-PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/algor $(GRIB_API_INCLUDE_DIR) $(PSMILE_HOME)/lib
 

@@ -35,13 +35,19 @@ cma_rewind_(integer4 *unit,
 	else {
 	  integer4 retc;
 	  char *file = IOstrdup(pcmaio->io.logical_name, NULL);
-	  const char *mode = pcmaio->io.read_only ? "r" : "w";
+	  char mode = pcmaio->io.read_only ? 'r' : 'w';
+	  int swp = pcmaio->io.req_byteswap;
 	  
+#if 0
+	  fprintf(stderr,"< cma_rewind(): pcmaio->io.req_byteswap = %d [before cma_close_]\n",
+		  pcmaio->io.req_byteswap);
+#endif
+
 	  cma_close_(unit, &retc);
 	  rc = retc;
 	  
 	  if (rc == 0) {
-	    cma_open_(unit, file, mode, &retc, strlen(file), strlen(mode));
+	    cma_open_(unit, file, &mode, &retc, strlen(file), 1);
 	    rc = retc;
 	    if (rc == 0) {
 	      FREE(file);
@@ -49,6 +55,11 @@ cma_rewind_(integer4 *unit,
 	    }
 	  }
 	  FREE(file);
+	  pcmaio->io.req_byteswap = swp; /* Restored */
+#if 0
+	  fprintf(stderr,"> cma_rewind(): pcmaio->io.req_byteswap = %d\n",
+		  pcmaio->io.req_byteswap);
+#endif
 	}
       } /* for (j=0; j<numbins; j++) */
     }

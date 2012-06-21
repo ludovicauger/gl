@@ -34,6 +34,7 @@ SUBROUTINE ETRANSDIR_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !     Modifications.
 !     --------------
 !        Original : 05-05-24
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -208,5 +209,4 @@ IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-RETURN
 END SUBROUTINE ETRANSDIR_JBAD

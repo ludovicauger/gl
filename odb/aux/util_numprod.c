@@ -12,6 +12,18 @@ extern FILE *pbfp(integer4 khandle);
 
 #define len3oct(p) ( 256*(256*(integer4)*((p)) + (integer4)*((p+1)) ) + (integer4)*((p+2)) )
 
+#if !defined(FOPEN64)
+#if defined(_ABI64) || defined(__64BIT__)
+#define FOPEN64
+#endif
+#endif
+
+#ifdef FOPEN64
+#define fSEEK fseeko64
+#else
+#define fSEEK fseek
+#endif
+
 #define FORTRAN_CALL
 
 #ifdef CRAY
@@ -55,9 +67,23 @@ void util_numprod_(integer4 *khandle,       /* Already opened file handle */
 #endif
   char *p_prodname = NULL;
   unsigned char *memfile = NULL;
+  ll_t i;
   integer4 ifile_size;
   extern FORTRAN_CALL void util_stat_(integer4 *khandle, integer4 *ifile_size);
   FILE *fp = pbfp(*khandle);
+  int numprods = 0;
+  size_t inc = 1;
+  int use_io = 1;
+  char *env = getenv("UTIL_NUMPROD_USE_IO");
+
+  if (env) {
+    use_io = atoi(env);
+    if (use_io != 0) use_io = 1;
+  }
+
+#ifdef FOPEN64
+  use_io = 1; /* for now, until util_stat_() supports 64-bit integers as return code */
+#endif
 
   ALLOC(p_prodname, prodname_len+1);
 
@@ -65,50 +91,83 @@ void util_numprod_(integer4 *khandle,       /* Already opened file handle */
 
   rewind(fp);
 
-  util_stat_(khandle, &ifile_size);
+  if (use_io) {
+    /* Uses substantially less memory & is based solely on I/O */
+    /* Can be overridden via : export UTIL_NUMPROD_USE_IO=0 */
+    /* The default is UTIL_NUMPROD_USE_IO=1, since use_io = 1 by default */
 
-  ALLOC(memfile, ifile_size + 1);
-
-  if (fread(memfile, sizeof(*memfile), ifile_size, fp) != ifile_size) {
-    perror("UTIL_NUMPROD");
-    *kret = -1;
-  }
-  else {
-    int i, inc;
-    int numprods = 0;
-    unsigned char *p = NULL;
+    size_t rc = -1;
     unsigned char first = *p_prodname;
-
-    memfile[ifile_size] = '\0';
-
-    for (i=0; i<ifile_size; i += inc) {
-      p = &memfile[i];
+    int len = prodname_len + 3;
+    ALLOC(memfile, len);
+    i = 0;
+    for (;;) {
+      unsigned char poke = 0;
       inc = 1;
-      if (*p == first) {
-	void *v = p;
+      while (poke != first) {
+	rc = fread(&poke, sizeof(poke), inc, fp);
+	if (rc != inc) goto eof;
+	++i;
+      }
+      memfile[0] = poke;
+      inc = len-1;
+      rc = fread(memfile+1, sizeof(*memfile), inc, fp);
+      if (rc == inc) {
+	void *v = memfile;
+	ll_t ii = i - 1;
+	i += inc;
 	if (strncmp(v,p_prodname,prodname_len) == 0) {
-	  /* inc = prodname_len; */
-	  inc = len3oct(p+prodname_len);
-	  numprods++;
+	  inc = len3oct(memfile+prodname_len) - len;
+	  if (fSEEK(fp, inc, SEEK_CUR) != 0) break;
+	  numprods++; /* Increment the number of products found so far */
+	  i += inc;
+	  /* printf("%d %lld\n",numprods,ii); */
+	}
+	else { /* back off */
+	  if (fSEEK(fp, -inc, SEEK_CUR) != 0) break;
+	  i -= inc;
 	}
       }
-    }
-
-    *kret = numprods;
-
-    /*
-    {
-      char filename[80];
-      FILE *fp;
-      sprintf(filename,"numprod.%d.%d",getpid(),ifile_size);
-      fp = fopen(filename,"w");
-      fwrite(memfile, sizeof(*memfile), ifile_size, fp);
-      fclose(fp);
-    }
-    */
-
+    } /* for (;;) */
+  eof:
+    ;
   }
+  else {
 
+    util_stat_(khandle, &ifile_size);
+    
+    ALLOC(memfile, ifile_size + 1);
+    
+    if (fread(memfile, sizeof(*memfile), ifile_size, fp) != ifile_size) {
+      perror("UTIL_NUMPROD");
+      *kret = -1;
+    }
+    else {
+      unsigned char *p = NULL;
+      unsigned char first = *p_prodname;
+      
+      memfile[ifile_size] = '\0';
+      
+      for (i=0; i<ifile_size; i += inc) {
+	p = &memfile[i];
+	inc = 1;
+	if (*p == first) {
+	  void *v = p;
+	  if (strncmp(v,p_prodname,prodname_len) == 0) {
+	    /* inc = prodname_len; */
+	    inc = len3oct(p+prodname_len);
+	    numprods++;
+	    /* printf("%d %lld\n",numprods,i); */
+	  }
+	}
+      }
+      
+    }
+    
+  } /* if (use_io) ... else ... */
+
+  *kret = numprods;
+      
   rewind(fp);
 
   FREE(memfile);
@@ -137,7 +196,7 @@ void util_numprod_array_(unsigned char *array,         /* Input array containing
   COPY_TO(p_prodname, prodname, prodname_len);
 
   {
-    int i, inc;
+    int i, inc = 1;
     int maxlen = *array_len;
     int numprods = 0;
     unsigned char *p = NULL;
@@ -186,7 +245,7 @@ void util_prodlength_(unsigned char *array,         /* Input array containing th
   COPY_TO(p_prodname, prodname, prodname_len);
 
   {
-    int i, inc;
+    int i, inc = 1;
     int maxlen = *array_len;
     int maxlen_vec = *len_vector_len;
     int numprods = 0;

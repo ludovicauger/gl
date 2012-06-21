@@ -22,6 +22,7 @@ MODULE TRAJ_MAIN
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
+!        J.Haseler     27-Feb-2007 Simplify logic
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,6 +81,7 @@ CONTAINS
 SUBROUTINE ALLOCATE_TRAJ_MAIN
 
 INTEGER(KIND=JPIM) :: ii, jstep, ifirst, ilast
+INTEGER(KIND=JPIM) :: j1,j2,j3,j4
 INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: INSMAX_BACKGR
@@ -166,16 +168,64 @@ IF (LTRAJGP) THEN
   ALLOCATE(BCKG_GFL(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
   CALL GSTATS(1050,0)
 
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSTEP)
-  do jstep=1,NSTEPTRAJ
-    TRAJ_GMV(:,:,:,:,jstep) = HUGE(TRAJ_GMV)
-    TRAJ_GMVS(:,:,:,jstep) = HUGE(TRAJ_GMVS)
-    TRAJ_GFL(:,:,:,:,jstep) = HUGE(TRAJ_GFL)
-  enddo
+!!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSTEP)
+!  do jstep=1,NSTEPTRAJ
+!    TRAJ_GMV(:,:,:,:,jstep) = HUGE(TRAJ_GMV)
+!    TRAJ_GMVS(:,:,:,jstep) = HUGE(TRAJ_GMVS)
+!    TRAJ_GFL(:,:,:,:,jstep) = HUGE(TRAJ_GFL)
+!  enddo
+!!$OMP END PARALLEL DO
+!  BCKG_GMV(:,:,:,:) = HUGE(BCKG_GMV)
+!  BCKG_GMVS(:,:,:) = HUGE(BCKG_GMVS)
+!  BCKG_GFL(:,:,:,:) = HUGE(BCKG_GFL)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J4,JSTEP,J3,J2,J1)
+  DO J4=1,NGPBLKS
+    DO JSTEP=1,NSTEPTRAJ
+      DO J3=1,YT5%NDIM
+        DO J2=1,NFLEVG
+          DO J1=1,NPROMA
+            TRAJ_GMV(J1,J2,J3,J4,jstep) = HUGE(TRAJ_GMV)
+          ENDDO
+        ENDDO
+      ENDDO
+    ENDDO
+    DO JSTEP=1,NSTEPTRAJ
+      DO J3=1,YT5%NDIMS
+        DO J1=1,NPROMA
+          TRAJ_GMVS(J1,J3,J4,jstep) = HUGE(TRAJ_GMVS)
+        ENDDO
+      ENDDO
+    ENDDO
+    DO JSTEP=1,NSTEPTRAJ
+      DO J3=1,YGFL%NDIM5
+        DO J2=1,NFLEVG
+          DO J1=1,NPROMA
+            TRAJ_GFL(J1,J2,J3,J4,jstep) = HUGE(TRAJ_GFL)
+          ENDDO
+        ENDDO
+      ENDDO
+    ENDDO
+    DO J3=1,YT5%NDIM
+      DO J2=1,NFLEVG
+        DO J1=1,NPROMA
+          BCKG_GMV(J1,J3,J3,J4) = HUGE(BCKG_GMV)
+        ENDDO
+      ENDDO
+    ENDDO
+    DO J3=1,YT5%NDIMS
+      DO J1=1,NPROMA
+        BCKG_GMVS(J1,J3,J4) = HUGE(BCKG_GMVS)
+      ENDDO
+    ENDDO
+    DO J3=1,YGFL%NDIM5
+      DO J2=1,NFLEVG
+        DO J1=1,NPROMA
+          BCKG_GFL(J1,J2,J3,J4) = HUGE(BCKG_GFL)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
 !$OMP END PARALLEL DO
-  BCKG_GMV(:,:,:,:) = HUGE(BCKG_GMV)
-  BCKG_GMVS(:,:,:) = HUGE(BCKG_GMVS)
-  BCKG_GFL(:,:,:,:) = HUGE(BCKG_GFL)
   CALL GSTATS(1050,1)
   WRITE(NULOUT,9)'TRAJ_GMV  ',SIZE(TRAJ_GMV),SHAPE(TRAJ_GMV)
   WRITE(NULOUT,9)'TRAJ_GMVS ',SIZE(TRAJ_GMVS),SHAPE(TRAJ_GMVS)
@@ -249,7 +299,7 @@ REAL(KIND=JPRB) :: ZQ(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZAUX(NPROMA,NFLEVG,5)
 REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IVSETSC(NFLEVG)
-INTEGER(KIND=JPIM):: ISTEP,JSTEP,JGFL,IGP
+INTEGER(KIND=JPIM):: ISTEP,JSTEP,JGFL,IGP,IFLD 
 INTEGER(KIND=JPIM):: JKGLO,IST,ICEND,IBL,JROF,JFLD,JLEV
 CHARACTER(LEN=17) :: CLFILE
 LOGICAL :: LLFIRST
@@ -324,7 +374,12 @@ IF (istep>0) THEN
 
       ALLOCATE(TRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
       IF (LDREADGPTRAJ) THEN
-        TRAJ_BUF(:,:,1:NSPTRAJ)=PSP3D(:,:,1:NSPTRAJ)
+        IF (LSPRT) THEN
+          IFLD=NSPTRAJ-1
+        ELSE
+          IFLD=NSPTRAJ
+        ENDIF
+        TRAJ_BUF(:,:,1:IFLD)=PSP3D(:,:,1:IFLD)
       ELSE
         TRAJ_BUF(:,:,1:NS3D)=PSP3D(:,:,:)
       ENDIF
@@ -332,7 +387,7 @@ IF (istep>0) THEN
       IF (LSPRT.OR.(.NOT.LDREADGPTRAJ)) THEN
         ! Real temperature spectral fields are required for i/o.
         ! We use the fact that the grid-point array contains
-        ! real temperature, and calculates spectral real temperature
+        ! real temperature, and calculate spectral real temperature
         ! by performing a direct transform.
 
         ALLOCATE(ZSP(NFLEVL,NSPEC2))
@@ -380,7 +435,7 @@ IF (istep>0) THEN
          & PEXPO=FILTEREXPO)
       ENDIF
 
-      IF (istep==1 .AND. ((LIFSTRAJ .AND. NUPTRA==0) .OR. LIFSMIN)) THEN
+      IF (istep==1 .AND. NUPTRA==0) THEN
         clfile(1:17)=CFNTRAJBGSPEC
         do jj=0,muptra-1
           write(clfile( 7: 8),'(I2.2)') jj
@@ -696,6 +751,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kstep
 LOGICAL, INTENT(IN) :: LDLASTRAJ
 LOGICAL, OPTIONAL, INTENT(IN) :: LDBACKGR
 INTEGER(KIND=JPIM) :: ii, jj, jstep, ist,jkglo,iend,ibl
+INTEGER(KIND=JPIM) :: j1,j2,j3,j4
 REAL(KIND=JPRB) :: zsp2d(1,NSPEC2), zsp1d(NFLEVL,NS1D)
 LOGICAL :: llder, lluvder, llvor
 CHARACTER(LEN=17) :: CLFILE
@@ -767,7 +823,18 @@ IF (ltrajgp) THEN
   IDIM2=0
   ALLOCATE(ZTRAJGRID3(NPROMA,NFLEVG,IDIM3,NGPBLKS))
   ALLOCATE(ZTRAJGRID2(0,0,0))
-  ZTRAJGRID3(:,:,:,:)=0.0
+! ZTRAJGRID3(:,:,:,:)=0.0
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J4,J3,J2,J1)
+  DO J4=1,NGPBLKS
+    DO J3=1,IDIM3
+      DO J2=1,NFLEVG
+        DO J1=1,NPROMA
+          ZTRAJGRID3(J1,J2,J3,J4) = 0.0
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
 
   ! ky: option larpegef_trajhr=T not yet coded,
   !     and option larpegef_trajbg=T not yet coded.
@@ -791,6 +858,7 @@ IF (ltrajgp) THEN
   !nyc ENDIF
 
   ! This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL,IGP,JGFL)
   DO JKGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -806,6 +874,7 @@ IF (ltrajgp) THEN
       ENDIF
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
   DEALLOCATE(ZTRAJGRID3)
   DEALLOCATE(ZTRAJGRID2)
   IF (LPRTTRAJ) THEN
@@ -1043,6 +1112,7 @@ IF (ltrajgp) THEN
 
 !This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
 ! If LSPRT TRAJ_GMV contains virtual temperature
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL)
   DO JKGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -1064,6 +1134,7 @@ IF (ltrajgp) THEN
       ENDIF
     ENDIF
   ENDDO
+!$OMP END PARALLEL DO
 
   DEALLOCATE(TRAJ_BUF)
   IF (LPRTTRAJ) THEN

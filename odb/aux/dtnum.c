@@ -1,4 +1,4 @@
-#include "odb.h"
+#include "alloc.h"
 
 uint
 get_dtnum(const char *dt)
@@ -7,6 +7,7 @@ get_dtnum(const char *dt)
     int len = strlen(dt);
     if (len >= 6 && strnequ(dt,"pk",2) && strstr(dt,"int")) return DATATYPE_INT4;
     else if (len >= 7 && strnequ(dt,"pk",2) && strstr(dt,"real")) return DATATYPE_REAL8;
+    else if (strequ(dt,"Formula")) return DATATYPE_REAL8;
     else if (strequ(dt,"yyyymmdd")) return DATATYPE_YYYYMMDD;
     else if (strequ(dt,"hhmmss")) return DATATYPE_HHMMSS;
     else if (strequ(dt,"Bitfield")) return DATATYPE_BITFIELD;
@@ -38,6 +39,7 @@ get_dtsize(const char *dt)
     int len = strlen(dt);
     if (len >= 6 && strnequ(dt,"pk",2) && strstr(dt,"int")) return sizeof(int);
     else if (len >= 7 && strnequ(dt,"pk",2) && strstr(dt,"real")) return sizeof(double);
+    else if (strequ(dt,"Formula")) return sizeof(Formula);
     else if (strequ(dt,"yyyymmdd")) return sizeof(yyyymmdd);
     else if (strequ(dt,"hhmmss")) return sizeof(hhmmss);
     else if (strequ(dt,"Bitfield")) return sizeof(Bitfield);

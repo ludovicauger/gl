@@ -1,18 +1,35 @@
 :
-#create_static_stubb        version:  20040514
+#create_static_stubb        version:  20081022
 set  -euxv
 #
 # Generates database specific static stubb file from
 # the given SQL filenames
 #
-# Usage: odb_create_static_stubb.ksh database_name
+# Usage: create_static_stubb [-v] database_name [sql_files]
 #
 # Output file is called : <database_name>_Sstatic.c
 #
+# If -v option is used (MUST BE the first arg),
+#    then the viewnames associated (found) in the given SQL-file are written to stdout
+#
+
+usage="Usage: $0 [-v] database_name [sql_files]"
 
 if [[ $# -lt 1 ]] ; then
-  echo "Usage: $0 database_name [sql_files]" >&2
+  echo "$usage" >&2
   exit 1
+fi
+
+vn=0
+
+if [[ "$1" = "-v" ]] ; then
+  vn=1
+  shift
+fi
+
+if [[ $# -lt 1 ]] ; then
+  echo "$usage" >&2
+  exit 2
 fi
 
 db=$1
@@ -25,6 +42,8 @@ else
 fi
 
 stubb_file=${db}_Sstatic.c
+stubb_obj=${db}_Sstatic.o
+stubb_tmp=${db}_Sstatic.c.tmp
 
 cat > $stubb_file <<EOF
 #define ODB_GENCODE 0
@@ -34,17 +53,29 @@ PUBLIC void ${db}_static_init() {
 ODB_ANCHOR(${db});
 EOF
 
+libname=$LIBS/lib$db.a
+
+#-- Preserve pre-existing views from previous compilation(s) (except if -v given)
+cat /dev/null > $stubb_tmp
+if [[ $vn -eq 0 && -r $libname ]] ; then
+  ar -t $libname | perl -pe "s/^${db}_//; s/[.]o//;" |\
+                   egrep -v "^(T_|Sstatic|${db})" > $stubb_tmp
+fi
+
+set +u
 for sql in $sql_files
 do
   if [[ -r "$sql" && "$sql" != "/dev/null" ]] ; then
 #    s=$(basename $sql .sql)
-    set -A v $(cat $sql | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+#    set -A v $(cat $sql | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+    set -A v $(perl -ne 'print "\L$1\n" if(/^\s*CREATE\s*VIEW\s+(\S+)/i);' $sql |\
+               perl -pe 's/(\w+)\s*\[\s*(-?\d+)\s*\].*/$1_$2/; s/-/_/g;')
 #    echo "v=${v[*]}"
 #    echo "no. of v=${#v[*]}"
     if [[ ${#v[*]} -gt 0 ]] ; then
       for s in ${v[*]}
       do
-        echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+        echo "$s" >> $stubb_tmp
       done
     else # Probably a direct select ... from ... ?
       s=$(basename $sql .sql | perl -pe 'tr/A-Z/a-z/')
@@ -55,13 +86,20 @@ do
         j=1;
         while [[ $j -lt $n ]] # < $n, since first view is already per .sql-file basename
         do
-          echo "ODB_ANCHOR_VIEW(${db}, _tmp_$j );" >> $stubb_file
+          echo "_tmp_$j" >> $stubb_tmp
           ((j += 1))
         done
       fi
     fi
   fi
 done
+set -u
+
+for s in $(sort -u $stubb_tmp)
+do
+  echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+done
+\rm -f $stubb_tmp
 
 echo '}' >> $stubb_file
 

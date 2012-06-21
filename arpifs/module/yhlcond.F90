@@ -1,16 +1,15 @@
 ! Library:phys $Id: yhlcond.F90 4917 2007-02-07 13:05:42Z towil $
-!
+
 module yhlcond
 
 use parkind1 ,only : jprb
 
 implicit none 
+save
 
-!*
-!     --------------------------------------------
-!     Constantes physiques HIRLAM concernant 
-!     les processes du precipitation
-!     --------------------------------------------
+!     -----------------------------------------------------
+!     HIRLAM physics constants for percipitation processes
+!     -----------------------------------------------------
 !      Variable:    Subroutines: 
 !      ---------    -----------
 !      hdl:         (suhlcond, hlcondcv, hlcondst)
@@ -57,7 +56,7 @@ implicit none
 !      bsnow:       (suhlcond)
 !      snoref:      (suhlcond)
 ! =================================================================
-!
+
 real(kind=jprb) ::   hdl     
 real(kind=jprb) ::   ht273   
 real(kind=jprb) ::   he273   
@@ -101,7 +100,5 @@ real(kind=jprb) ::   elotci
 real(kind=jprb) ::   asnow
 real(kind=jprb) ::   bsnow
 real(kind=jprb) ::   snoref
-!
-! ----------------------------------------------------------------
-!
+
 end module yhlcond

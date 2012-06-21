@@ -62,6 +62,12 @@ c_drhook_memcounter_(const int *thread_id,
 }
 
 void 
+coml_in_parallel_(int *kispar_region)
+{
+  if (kispar_region) *kispar_region = 0;
+}
+
+void 
 coml_init_lockid_(o_lock_t *mylock)
 { 
   omp_init_lock(mylock);
@@ -105,7 +111,8 @@ int get_max_threads_()
 
 /* PGI (Portland Group F90) */
 void pgf90_compiled() { /* printf("pgf90_compiled()\n"); */ }
-/* void __pgdbg_stub()   { printf("__pgdbg_stub()\n"); } */
+void pgf90_present() { /* printf("pgf90_present()\n"); */ }
+void __pgdbg_stub()   { /* printf("__pgdbg_stub()\n"); */ }
 
 /* libifsaux.so/.a was not supplied while linking ; 
    Happens due to extern stmts in setup_sort.c */
@@ -136,6 +143,28 @@ ll_t
 getstk_()
 {
   return 0;
+}
+
+/* odb/lib/apply_poolmasking.F90 */
+
+/*
+SUBROUTINE apply_poolmasking(khandle, kversion, &
+ & cdlabel, kvlabel, &
+ & ktslot, kobstype, kcodetype, ksensor, &
+ & ksubtype, kbufrtype, ksatinst)
+INTEGER(KIND=JPIM), intent(in) :: khandle, kversion, kvlabel
+character(len=*), intent(in) :: cdlabel
+INTEGER(KIND=JPIM), intent(in) :: ktslot, kobstype, kcodetype, ksensor
+INTEGER(KIND=JPIM), intent(in) :: ksubtype, kbufrtype, ksatinst
+*/
+
+void 
+apply_poolmasking_(const int *khandle, const int *kversion,
+		   const char *cdlabel, const int *kvlabel,
+		   const int *ktslot, const int *kobstype, const int *kcodetype, const int *ksensor,
+		   const int *ksubtype, const int *kbufrtype, const int *ksatinst,
+		   int cdlabel_len)
+{
 }
 
 #endif

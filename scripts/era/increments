@@ -1,5 +1,5 @@
 :
-#increments         version:  20010404
+#increments         version:  20060920
 set -euxv
 
 #=======================================================================
@@ -7,138 +7,207 @@ set -euxv
 #     Script increments     
 #     ------------------    
 #                         
-#     Purpose     : analysis field increments plev & surf.
+#     Purpose     : analysis increments - selected pressure levels and surface fields
 #     -------              
 #                               
-#     Usage       : increments   
+#     Usage       : increments  [-m mode]
 #     -----                    
+#
+#     Parameters  : -m mode - 'ml'  (model levels)
+#     ----------              'pl'  (pressure levels)
+#                             'sfc' (surface)
+#                             'il'  (isentropic levels)
 #                                            
 #=======================================================================
 set +v 
 
-USAGE="$0  "
 
 #======================================================================
 #   Some directories and environment variables
 #======================================================================
+PPDIR=/var/tmp/mars/ppdir/linux2;       export PPDIR
+BINDIR=/era/work/monthly/bin
 
-MoS=/era/data/bin/MonthlySuite
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
-
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+CHECK_DIR $GRBDIR
 export CONFIG_INTERP=FILEIO
-export PPDIR=/var/tmp/mars/ppdir/sgimips6
+
+
+PRNT=.false.
+PRNT=.true.
 
 #=======================================================================
-#   Define year, month and forecast length
+#   ECFS directories
 #=======================================================================
 
+GRIBEX_CHECK=ON
+export GRIBEX_CHECK
 
-YYYY=$( substring  $BASETIME  1  4 )
-  MM=$( substring  $BASETIME  5  6 )
+eomdate=$( newdate  $BASETIME  -24 )
+YYYA=$( substring  $eomdate  1  4 )
+  MA=$( substring  $eomdate  5  6 )
+  DA=02
+  HA=00
+  ND=$(/era/intprod/bin/ndays_in_month $MA $YYYA)
+echo 'ANALTIME ' $eomdate $YYYA $MA $DA $HA $ND  
 
-NP=38
-PARLIST=' 129,129,129,129,129,129,129,129,129,129,
-          130,130,130,130,130,130,130,130,130,130,
-          157,157,157,157,157,157,
-                          203,203,203,203,203,203,
-              131,    131,131,        131,131,131'
+FCSTTIME=$( newdate $YYYA$MA$DA$HA -12 )
+YYYF=$( substring  $FCSTTIME  1  4 )
+  MF=$( substring  $FCSTTIME  5  6 )
+  DF=$( substring  $FCSTTIME  7  8 )
+  HF=$( substring  $FCSTTIME  9  10 )
+echo 'FCSTTIME ' $FCSTTIME $YYYF $MF $DF $HF 
 
-LEVLIST='1000,850,500,250,100, 50, 30, 10,  5,  1,
-          925,850,500,250,100, 50, 30, 10,  5,  1,
-          925,850,500,250,100, 50,
-                          100, 50, 30, 10,  5,  1,
-              850,    250,100,         10,  5,  1'
-  
-echo $PARLIST
-echo $LEVLIST
+ANAL_PLEV=${EXPVER}_anal_plev_$YYYA$MA
+ANAL_SURF=${EXPVER}_anal_surf_$YYYA$MA
+FCST_PLEV=${EXPVER}_fcst_plev_$YYYA$MA
+FCST_SURF=${EXPVER}_fcst_surf_$YYYA$MA
 
-
-LTA=anpl
-LTB=fcpl
-FIL_A1=${EXPVER}_${LTA}_${YYYY}${MM}+00
-FIL_B1=${EXPVER}_${LTB}_${YYYY}${MM}+06
-INCF43=${EXPVER}_${LTA}_ai43_${YYYY}${MM}
-INCF71=${EXPVER}_${LTA}_ai71_${YYYY}${MM}
-TIMFIL=plev_anincr_${EXPVER}_${YYYY}${MM}.tim
-
-cat > namoni << End_of_Input
- &namoni 
-        lulog=6,filog='${MoS}/ai43_${YYYY}${MM}.log',print=.f.,
-        filemon='${DaD}/${INCF43}',expA='${EXPVER}',
-        num_files=1,hour_step=24,
-        filA(1)='${DaD}/${FIL_A1}',
-        filB(1)='${DaD}/${FIL_B1}',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,        
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06, 
-        streamA=1025,typeA=02,lev_typeA='${LTA}',
-        streamB=1025,typeB=09,lev_typeB='${LTB}',
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},       
- &end
-End_of_Input
-cat namoni
-
-$MoS/diffields.x < namoni
-rm namoni 
-
-
-cat > namoni << End_of_Input
- &namoni 
-        lulog=6,filog='${MoS}/ai71_${YYYY}${MM}.log',print=.t.,
-        filemon='${DaD}/${INCF71}',expA='${EXPVER}',
-        num_files=1,hour_step=06,
-        filA(1)='${DaD}/${FIL_A1}',
-        filB(1)='${DaD}/${FIL_B1}',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,        
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06, 
-        streamA=1025,typeA=02,lev_typeA='${LTA}',
-        streamB=1025,typeB=09,lev_typeB='${LTB}',
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},       
- &end
-End_of_Input
-cat namoni
-
-$MoS/diffields.x < namoni
-rm namoni
-
-#change PARLIST winds to Speed (032)
-NP=38
-PARLIST=' 129,129,129,129,129,129,129,129,129,129,
-          130,130,130,130,130,130,130,130,130,130,
-          157,157,157,157,157,157,
-                          203,203,203,203,203,203,
-              032,    032,032,        032,032,032'
-
-LEVLIST='1000,850,500,250,100, 50, 30, 10,  5,  1,
-          925,850,500,250,100, 50, 30, 10,  5,  1,
-          925,850,500,250,100, 50,
-                          100, 50, 30, 10,  5,  1,
-              850,    250,100,         10,  5,  1'  
-
-echo $PARLIST
-echo $LEVLIST
+cat > marsvin_anpl <<@@
+retrieve,
+   class   =$CLASS,
+   type    =an, 
+   expver  =$EXPVER,
+   date    =$YYYA$MA$DA/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =00,
+   levtype =pl, 
+   levelist=1000/925/850/500/250/100/050/020/010/005/003/001,
+   param   =129/130/131/132/133/157/203,
+   grid    =128,
+   gaussian=reduced,
+   target  ="$GRBDIR/$ANAL_PLEV".
+@@
    
-cat > nadtod << End_of_Input
- &nadtod 
-        lulog=6,print=.f.,printdate=.t.,printio=.f.,
-        filOC='/home/er/erp/OC',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,streamA=1025,typeA=02,
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06,streamB=1025,typeB=09,
-        expA='${EXPVER}',filA(1)='${DaD}/${FIL_A1}',
-        expB='${EXPVER}',filB(1)='${DaD}/${FIL_B1}',
-        filemon='${DaD}/${TIMFIL}',step=6,num_files=1, 
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},       
-        nregions=3,indic=10,11,12,  
-        nlimits=04,north= 90.,90., 20.,-20.,south=-90.,20.,-20.,-90.,
- &end
-End_of_Input
-cat nadtod
+cat > marsvin_fcpl <<@@
+retrieve,
+   class   =$CLASS, 
+   expver  =$EXPVER,
+   type    =fc,
+   date    =$YYYF$MF$DF/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =12,
+   levtype =pl, 
+   levelist=1000/925/850/500/250/100/050/020/010/005/003/001,
+   param   =129/130/131/132/133/157/203,
+   grid    =128,
+   gaussian=reduced,
+   target  ="$GRBDIR/$FCST_PLEV".
+@@
+   
+cat > marsvin_ansf <<@@
+retrieve,
+   class   =$CLASS,
+   expver  =$EXPVER,
+   type    =an, 
+   levtype =sfc, 
+   date    =$YYYA$MA$DA/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =00,
+   levtype =sfc,
+   levelist=OFF,
+   param   =039/137/139/141/151/165/166/167/168/206,
+   target  ="$GRBDIR/$ANAL_SURF".
+@@
 
-$MoS/timser.x < nadtod
-rm nadtod
- 
-ecp -o ${DaD}/${INCF43} ec:$FDBASE/monitor/${YYYY}/${INCF43}
-ecp -o ${DaD}/${INCF71} ec:$FDBASE/monitor/${YYYY}/${INCF71}
-ecp -o ${DaD}/${TIMFIL} ec:$FDBASE/monitor/${YYYY}/${TIMFIL}
+cat > marsvin_fcsf <<@@
+retrieve,
+   class   =$CLASS,
+   expver  =$EXPVER,
+   type    =fc, 
+   date    =$YYYF$MF$DF/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =12,
+   levtype =sfc,
+   levelist=OFF,
+   param   =039/137/139/141/151/165/166/167/168/206,
+   target  ="$GRBDIR/$FCST_SURF".
+@@
+
+if [ -s $GRBDIR/$ANAL_PLEV ]
+then
+  echo $GRBDIR/$ANAL_PLEV  'exists'
+else 
+  cat marsvin_anpl
+  mars < marsvin_anpl || exit 
+  echo $GRBDIR/$ANAL_PLEV 'retrieved'
+fi
+
+if [ -s $GRBDIR/$FCST_PLEV ]
+then
+  echo $GRBDIR/$FCST_PLEV  'exists'
+else 
+  cat marsvin_fcpl
+  mars < marsvin_fcpl || exit 
+  echo $GRBDIR/$FCST_PLEV 'retrieved'
+fi
+
+if [ -s $GRBDIR/$ANAL_SURF ]
+then
+  echo $GRBDIR/$ANAL_SURF  'exists'
+else 
+  cat marsvin_ansf
+  mars < marsvin_ansf || exit 
+  echo $GRBDIR/$ANAL_SURF 'retrieved'
+fi
+
+if [ -s $GRBDIR/$FCST_SURF ]
+then
+  echo $GRBDIR/$FCST_SURF 'exists'
+else 
+  cat marsvin_fcsf
+  mars < marsvin_fcsf || exit 
+  echo $GRBDIR/$FCST_SURF 'retrieved'
+fi
+
+rm -f marsvin_???? || true
+
+
+#  the pressure levels
+#  ===================
+
+NP=52
+PARLIST='129,129,129,129,129,129,129,129,129,129,
+         131,131,131,131,131,131,131,131,131,131,
+         130,130,130,130,130,130,130,130,130,130,
+         133,133,133,133,133,133,133,133,133,133,
+         157,157,157,157,157,157,
+         203,203,203,203,203,203'
+
+LEVLIST='1000,850,500,250,100,050,020,010,005,001,
+         1000,850,500,250,100,050,020,010,005,001, 
+          925,850,500,250,100,050,020,010,005,001,
+          925,850,500,250,100,050,020,010,005,001,
+          925,850,500,250,100,050,
+          100,050,020,010,005,001'
+          
+LEVTYPE=' 100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100'
+          
+          
+echo $PARLIST
+echo $LEVLIST
+
+INCR_PLEV=${EXPVER}_incr_plev_$YYYA$MA
+
+cat > naminc << @@
+ &nadiff
+        lulog=6,print=$PRNT,expA='$EXPVER',expB='$EXPVER',
+        filA='$GRBDIR/$ANAL_PLEV',
+        filB='$GRBDIR/$FCST_PLEV',
+        filD='$GRBDIR/$INCR_PLEV',
+        year=$YYYA,month=$MA,day=$DA,hour=00,fclenA=00,fclenB=12,hour_step=12,        
+        levtype=$LEVTYPE,npar=$NP,params=$PARLIST,levels=$LEVLIST
+ &end
+@@
+#cat naminc
+
+$BINDIR/field_diff < naminc
+rm -f naminc 
 
 
 # And the surface 
@@ -147,79 +216,31 @@ ecp -o ${DaD}/${TIMFIL} ec:$FDBASE/monitor/${YYYY}/${TIMFIL}
 NP=09
 PARLIST='039,137,139,141,151,165,167,168,206'
 LEVLIST='000,000,000,000,000,000,000,000,000'
+LEVTYPE='112,001,112,001,001,001,001,001,001'
+echo $PARLIST
+echo $LEVLIST
+INCR_SURF=${EXPVER}_incr_surf_$YYYA$MA
 
-LTA=ansf
-LTB=fcsf
-FIL_A1=${EXPVER}_${LTA}_${YYYY}${MM}+00
-FIL_B1=${EXPVER}_${LTB}_${YYYY}${MM}+06
-INCF43=${EXPVER}_${LTA}_ai43_${YYYY}${MM}
-INCF71=${EXPVER}_${LTA}_ai71_${YYYY}${MM}
-TIMFIL=surf_anincr_${EXPVER}_${YYYY}${MM}.tim
-
-cat > namoni << End_of_Input
- &namoni 
-        lulog=6,print=.f.,
-        filemon='${DaD}/${INCF43}',expA='${EXPVER}',
-        num_files=1,hour_step=24,
-        filA(1)='${DaD}/${FIL_A1}',
-        filB(1)='${DaD}/${FIL_B1}',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,        
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06, 
-        streamA=1025,typeA=02,lev_typeA='${LTA}',
-        streamB=1025,typeB=09,lev_typeB='${LTB}',
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},
+cat > naminc << @@
+ &nadiff
+        lulog=6,print=$PRNT,expA='$EXPVER',
+        filA='$GRBDIR/$ANAL_SURF',
+        filB='$GRBDIR/$FCST_SURF',
+        filD='$GRBDIR/$INCR_SURF',
+        year=$YYYA,month=$MA,day=$DA,hour=00,fclenA=00,fclenB=12,hour_step=12,        
+        levtype=$LEVTYPE,npar=$NP,params=$PARLIST,levels=$LEVLIST
  &end
-End_of_Input
+@@
+cat naminc
 
-$MoS/diffields.x < namoni
+$BINDIR/field_diff < naminc
+rm -f naminc 
 
-cat > namoni << End_of_Input
- &namoni 
-        lulog=6,print=.f.,
-        filemon='${DaD}/${INCF71}',expA='${EXPVER}',
-        num_files=1,hour_step=06,
-        filA(1)='${DaD}/${FIL_A1}',
-        filB(1)='${DaD}/${FIL_B1}',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,        
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06, 
-        streamA=1025,typeA=02,lev_typeA='${LTA}',
-        streamB=1025,typeB=09,lev_typeB='${LTB}',
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},
- &end
-End_of_Input
 
-$MoS/diffields.x < namoni
+chmod 644 $GRBDIR/$INCR_PLEV
+chmod 644 $GRBDIR/$INCR_SURF
+ecp -o $GRBDIR/$INCR_SURF ec:$FDBASE/monitor/$YYYA/$INCR_SURF
+ecp -o $GRBDIR/$INCR_PLEV ec:$FDBASE/monitor/$YYYA/$INCR_PLEV
 
-#change PARLIST winds to Dir/Speed (045,046)
-NP=10
-PARLIST='039,137,139,141,151,045,046,167,168,206'
-LEVLIST='000,000,000,000,000,000,000,000,000,000'
-
-cat > nadtod << End_of_Input
- &nadtod 
-        lulog=6,print=.f.,printdate=.t.,printio=.f.,
-        filOC='/home/er/erp/OC',
-        expA='${EXPVER}',filA(1)='${DaD}/${FIL_A1}',
-        expB='${EXPVER}',filB(1)='${DaD}/${FIL_B1}',
-        filemon='${DaD}/${TIMFIL}',
-        yearA=${YYYY},monthA=${MM},dayA=01,fclenA=00,
-        yearB=${YYYY},monthB=${MM},dayB=01,fclenB=06,
-        streamA=1025,typeA=02,streamB=1025,typeB=09,
-        num_files=1,step=06,
-        nparlev=${NP},params=${PARLIST},levels=${LEVLIST},
-        nregions=03,indic=10,11,12,  
-        nlimits=04, north= 90.,90., 20.,-20.,south=-90.,20.,-20.,-90.,
- &end
-End_of_Input
-cat nadtod
-$MoS/timser.x < nadtod
-
-ecp -o ${DaD}/${INCF43} ec:$FDBASE/monitor/${YYYY}/${INCF43}
-ecp -o ${DaD}/${INCF71} ec:$FDBASE/monitor/${YYYY}/${INCF71}
-ecp -o ${DaD}/${TIMFIL} ec:$FDBASE/monitor/${YYYY}/${TIMFIL}
-
-echmod 644 ec:$FDBASE/monitor/${YYYY}/${INCF43}
-echmod 644 ec:$FDBASE/monitor/${YYYY}/${INCF71}
-echmod 644 ec:$FDBASE/monitor/${YYYY}/${TIMFIL}
 
 exit

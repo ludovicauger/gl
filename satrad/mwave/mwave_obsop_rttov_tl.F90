@@ -14,7 +14,6 @@
                                   &  phys_u10_fw , &                     ! in: 10m-u windspeed
                                   &  phys_v10_fw , &                     ! in: 10m-v windspeed
                                   &  phys_lsm_fw , &                     ! in: land fraction
-                                  &  phys_psfc_fw, &                     ! in: surface pressure
                                   &  phys_tsfc_fw, &                     ! in: skin temperature      
                                   &  phys_p_tl   , &                     ! in: pressure, TL
                                   &  phys_ph_tl  , &                     ! in: pressure half levels, TL
@@ -29,7 +28,7 @@
                                   &  phys_q2m_tl , &                     ! in: 2m-spec. humdity, TL                            
                                   &  phys_u10_tl , &                     ! in: 10m-u windspeed, TL
                                   &  phys_v10_tl , &                     ! in: 10m-v windspeed, TL
-                                  &  phys_psfc_tl, &                     ! in: surface pressure, TL
+                                  &  phys_lsm_tl , &                     ! in: land fraction, TL
                                   &  phys_tsfc_tl, &                     ! in: skin temperature, TL      
                                   &  prad_tb_fw  , &                     ! out: TB's
                                   &  prad_tb_tl)                         ! out: TB's, TL
@@ -58,7 +57,7 @@
 
 !* IFS
     use mwave_const, only: zenangle, fastem_ocean, fastem_land_coeff, &
-                         & coef_rttov, coef_scatt
+                         & coef_rttov, coef_scatt, ll_adtest
     
     use rttov_const, only: errorstatus_success , errorstatus_fatal, &
                          & npolar_return       , npolar_compute
@@ -80,19 +79,19 @@
     integer (kind=jpim), intent    (in), dimension (kproma) :: kchan
     
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
-    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw   , &
-                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw , &
+    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw  , &
+                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw, &
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
-                                                                      &  phys_u10_fw , phys_v10_fw, phys_lsm_fw , &
-                                                                      &  phys_psfc_fw, phys_tsfc_fw       
+                                                                      &  phys_u10_fw , phys_v10_fw, phys_lsm_fw, &
+                                                                      &  phys_tsfc_fw       
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
-    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl   , &
-                                                                      &  phys_sfl_tl , phys_rfl_tl, phys_cwc_tl , &
+    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
+                                                                      &  phys_sfl_tl , phys_rfl_tl, phys_cwc_tl, &
                                                                       &  phys_cic_tl , phys_cc_tl    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_tl , phys_q2m_tl, &
-                                                                      &  phys_u10_tl , phys_v10_tl, &
-                                                                      &  phys_psfc_tl, phys_tsfc_tl       
+                                                                      &  phys_u10_tl , phys_v10_tl, phys_lsm_tl, &
+                                                                      &  phys_tsfc_tl       
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_tl 
    
 !* RTTOV/RTTOVSCATT   
@@ -182,7 +181,7 @@
     integer (kind=jpim) :: errorstatus (kproma)
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
               
-! adjustment variables
+!* Adjustment variables
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
@@ -191,6 +190,7 @@
 #include "rttov_intex_tl.h"
 #include "rttov_scatt.h"
 #include "rttov_scatt_tl.h"
+#include "rttov_scattad_test.h"
 #include "mwave_rttov_ind.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_TL',0,zhook_handle)
@@ -290,12 +290,12 @@
        profiles_fw (i_proma) % clw (:) = 0.0_JPRB   
        profiles_fw (i_proma) % o3  (:) = 1.0e-7_JPRB   
        
-       profiles_fw (i_proma) % s2m % p = phys_psfc_fw (i_proma) / 100.0_JPRB
-       profiles_fw (i_proma) % s2m % q = phys_q2m_fw  (i_proma) * q_mixratio_to_ppmv
+       profiles_fw (i_proma) % s2m % p = phys_ph_fw  (i_proma,kflevg+1) / 100.0_JPRB
+       profiles_fw (i_proma) % s2m % q = phys_q2m_fw (i_proma) * q_mixratio_to_ppmv
        profiles_fw (i_proma) % s2m % o = 0.0_JPRB
-       profiles_fw (i_proma) % s2m % t = phys_t2m_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % u = phys_u10_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % v = phys_v10_fw  (i_proma)
+       profiles_fw (i_proma) % s2m % t = phys_t2m_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % u = phys_u10_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % v = phys_v10_fw (i_proma)
        
        profiles_fw (i_proma) % skin % surftype   = int (1.0_JPRB - phys_lsm_fw (i_proma))   
        profiles_fw (i_proma) % skin % t          = phys_tsfc_fw (i_proma) 
@@ -339,14 +339,14 @@
        profiles_tl (i_proma) % clw (:) = 0.0_JPRB   
        profiles_tl (i_proma) % o3  (:) = 0.0_JPRB
        
-       profiles_tl (i_proma) % s2m % p = phys_psfc_tl (i_proma) / 100.0_JPRB
-       profiles_tl (i_proma) % s2m % q = phys_q2m_tl  (i_proma) * q_mixratio_to_ppmv
+       profiles_tl (i_proma) % s2m % p = phys_ph_tl  (i_proma,kflevg+1) / 100.0_JPRB
+       profiles_tl (i_proma) % s2m % q = phys_q2m_tl (i_proma) * q_mixratio_to_ppmv
        profiles_tl (i_proma) % s2m % o = 0.0_JPRB
-       profiles_tl (i_proma) % s2m % t = phys_t2m_tl  (i_proma) 
-       profiles_tl (i_proma) % s2m % u = phys_u10_tl  (i_proma) 
-       profiles_tl (i_proma) % s2m % v = phys_v10_tl  (i_proma)
+       profiles_tl (i_proma) % s2m % t = phys_t2m_tl (i_proma) 
+       profiles_tl (i_proma) % s2m % u = phys_u10_tl (i_proma) 
+       profiles_tl (i_proma) % s2m % v = phys_v10_tl (i_proma)
        
-       profiles_tl (i_proma) % skin % surftype   = 0.0_JPRB   
+       profiles_tl (i_proma) % skin % surftype   = -1.0_JPRB * phys_lsm_tl (i_proma)   
        profiles_tl (i_proma) % skin % t          = phys_tsfc_tl (i_proma) 
        profiles_tl (i_proma) % skin % fastem (:) = 0.0_JPRB
 
@@ -419,7 +419,7 @@
                        & emissivity_tl,      &! inout
                        & radiance_fw,        &! inout
                        & radiance_tl )        ! inout 
-		      
+      
     do i_btout = 1, nbtout
        i_proma = lsprofiles (i_btout)
        i_chan  = channels   (i_btout)   ! works only for RTTOV-7 coeff. files b/c nchannels=nfrequencies!!!
@@ -432,6 +432,21 @@
        prad_tb_tl (i_proma,i_chan) = radiance_tl % bt (i_btout)       
     end do    
     
+    if (ll_adtest) call rttov_scattad_test (kflevg, &
+       & kproma            , &
+       & nfrequencies      , &
+       & nchannels         , &
+       & nbtout            , &
+       & coef_pointer      , &
+       & scatt_coef_pointer, &
+       & lprofiles         , & 
+       & lsprofiles        , & 
+       & channels          , & 
+       & frequencies       , & 
+       & polarisations     , & 
+       & profiles_fw       , &
+       & cld_profiles_fw)       
+
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_TL',1,zhook_handle)        
     
     END SUBROUTINE mwave_obsop_rttov_tl

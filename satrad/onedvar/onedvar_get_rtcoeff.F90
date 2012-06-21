@@ -1,41 +1,48 @@
-      subroutine onedvar_get_rtcoeff (knproc, kmyproc, kerror, kfile_id)      
+      subroutine onedvar_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
+                                      kact_nsat, sat_series, sat_id, sat_sensor)
       
 !**** Read scattering coefficients required for RTTOVSCATT
-!     1D-Var in clouds/precipitation for SSM/I radiances 
+!     1D-Var in clouds/precipitation for microwave radiances 
 
 !     P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
 
 !     1. Check files
 !     2. Read files
 
-!     ONEDVAR_GET_RT_COEFF is called from RTSETUP
+!     ONEDVAR_GET_RTCOEFF is called from ONEDVAR_SETUP
 
 !     Modifications:
+!     P. Bauer    02-Oct-2006  Extension to all sensors
+!     C. O'Dell   25-Oct-2006  Finished extension to all sensors
 !
 !* MODULES
       use parkind1     , only: jpim, jprb 
       use yomhook      , only: lhook,   dr_hook
       
       use yomlun       , only: nulout, nulerr
-      use onedvar_const, only: instrument, coef_rttov, coef_scatt
-      
+   
       use rttov_const  , only: errorstatus_fatal    ,&
                              & errorstatus_success  ,&
                              & default_err_unit
-      use rttov_types  , only: rttov_coef           ,&
-                             & rttov_scatt_coef    
-                       
+    
+      Use onedvar_variables, only: coef_rttov, coef_scatt  ! the coefficient arrays are stored here.
+                        
       implicit none                       
       
 !* RTTOV/RTTOVSCATT 
       integer (kind=jpim), intent ( in) :: kmyproc
       integer (kind=jpim), intent ( in) :: knproc
       integer (kind=jpim), intent ( in) :: kfile_id
+      integer (kind=jpim), intent ( in) :: kact_nsat   ! number of sensors for which rttov coefficients are desired.
+       
+      integer (kind=jpim), intent ( in), dimension (kact_nsat) :: sat_series  ! array of RTTOV satellite series numbers (NOAA=1, DMSP=2,...)
+      integer (kind=jpim), intent ( in), dimension (kact_nsat) :: sat_id      ! array of RTTOV satellite id numbers (F-8, F-10, F-11, etc)
+      integer (kind=jpim), intent ( in), dimension (kact_nsat) :: sat_sensor  ! array of RTTOV sensor id numbers (SSMI=6, SSMIS=10, ...) 
       integer (kind=jpim), intent (out) :: kerror
 
       integer (kind=jpim) :: Err_Unit                                             ! Logical error unit (<0 for default)
       integer (kind=jpim) :: verbosity_level                                      ! (< 0 for default)            
-      integer (kind=jpim) :: i_coef, errorstatus, ioproc
+      integer (kind=jpim) :: isat, icoef, errorstatus, ioproc, instrument (3)
                    
       real (kind=jprb) :: zhook_handle
       
@@ -56,42 +63,50 @@
       call rttov_errorhandling (Err_unit, verbosity_level)
          
 !* Read RTTOV coef file for gaseous absorption
-
-      ioproc=1
-      call rttov_readcoeffs (errorstatus, coef_rttov, instrument, &
-                  & kmyproc, ioproc,&
-                  &  file_id = kfile_id)
-      call rttov_initcoeffs (errorstatus, coef_rttov, &
-                  & knproc, kmyproc, ioproc)
-
-      if (errorstatus /= errorstatus_success ) then
-          kerror = errorstatus
-          write (nulout,*) 'rttov_readcoeffs fatal error'
-          stop
-      endif
-
-      if (any (coef_rttov%ff_val_chn (1:coef_rttov%fmv_chn) /= 1)) then 
-          write (nulout,*) ' some requested channels have bad validity parameter'
-          do i_coef = 1, coef_rttov%fmv_chn
-             write (nulout,*) i_coef, coef_rttov % ff_val_chn (i_coef)
-          end do
-      endif
       
-      write (nulout,*) 'ONEDVAR_GET_RTCOEFF: Read absorption coefficients'
+      do isat = 1, kact_nsat
+          instrument (1) = sat_series (isat)
+          instrument (2) = sat_id     (isat)
+          instrument (3) = sat_sensor (isat)
 
-!* Read RTTOV coef file for cloud/rain absorption/scattering
-      ioproc=1
-      call rttov_readscattcoeffs (errorstatus, coef_rttov, coef_scatt, &
-       & kmyproc, knproc, ioproc, &
-       &  file_id = kfile_id)
+          ioproc = 1
 
-      if (errorstatus /= errorstatus_success ) then
-          kerror = errorstatus
-          write (nulout,*) 'rttov_readscattcoeffs fatal error'
-          stop
-      endif
-      
-      write (nulout,*) 'ONEDVAR_GET_RTCOEFF: Read scattering coefficients'
+          call rttov_readcoeffs (errorstatus, coef_rttov (isat), instrument, &
+                             & kmyproc, ioproc, file_id = kfile_id)
+          call rttov_initcoeffs (errorstatus, coef_rttov(isat), knproc, kmyproc, ioproc)
+
+          if (errorstatus /= errorstatus_success ) then
+            kerror = errorstatus
+            write (nulout,*) 'rttov_readcoeffs fatal error', instrument
+            stop
+          endif
+
+          if (any (coef_rttov(isat) % ff_val_chn (1:coef_rttov(isat) % fmv_chn) /= 1)) then 
+          
+!           This is a warning message that we would simply ignore because it does not
+!           matter to 1DVAR if passively monitored channels have this flag. Therefore 
+!           it should not be a warning message at all.
+
+!           write (nulout,*) 'ONEDVAR_GET_RTCOEFF: some requested channels have bad validity parameter', instrument
+!           do icoef = 1, coef_rttov (isat) % fmv_chn
+!             write (nulout,*) icoef, coef_rttov (isat) % ff_val_chn (icoef)
+!           end do
+
+          endif
+
+          !* Read RTTOV coef file for cloud/rain absorption/scattering
+          ioproc = 1
+
+          call rttov_readscattcoeffs (errorstatus, coef_rttov (isat), coef_scatt (isat), &
+                                  & kmyproc, knproc, ioproc, file_id = kfile_id)
+
+          if (errorstatus /= errorstatus_success ) then
+            kerror = errorstatus
+            write (nulout,*) 'rttov_readscattcoeffs fatal error', instrument
+            stop
+          endif
+
+      enddo      
       
       if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
       end subroutine onedvar_get_rtcoeff

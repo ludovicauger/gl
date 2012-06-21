@@ -25,7 +25,7 @@ SUBROUTINE dot_product_ctlvec(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMVAR, ONLY: LTOVSREP, LTSCV
+USE YOMVAR, ONLY: LTOVSREP, LTSCV, LREPRO4DVAR
 USE YOMCT0, ONLY: NPRTRV, NPRTRW, LELAM, NPROC
 USE YOMMP , ONLY: MYSETV, MYPROC
 USE YOMLAP, ONLY: MYMS
@@ -37,7 +37,7 @@ USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
 USE MPL_MODULE, ONLY : MPL_ALLGATHERV, MPL_ALL_LEVS_COMM, MPL_ALL_MS_COMM, &
-                     & MPL_BARRIER
+                     & MPL_BARRIER, MPL_ALLREDUCE
 
 IMPLICIT NONE
 
@@ -57,8 +57,11 @@ INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw, &
                     & ifldic,ifldme,is,jcomp,ilts,itsw
 INTEGER(KIND=JPIM) :: IOFFPTA(N_WAVELET_SCALES+1)
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
+INTEGER(KIND=JPIM) :: IOFFGPX(N_WAVELET_SCALES+1)
 REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), &
                               & zalllevs(:),zlocgp(:),zglobgp(:,:),zprodarr(:)
+REAL(KIND=JPRB) :: ZZLOCGPX(16,NFLEVG*ydcv1%NS3D+ydcv1%NS2D)
+REAL(KIND=JPRB) :: ZZLOCGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -252,124 +255,164 @@ DO jb=2,NPRTRV
 ENDDO
 
 IF (ydcv1%lwaveletjb) THEN
-  ALLOCATE (zprodarr(N_WAVELET_SCALES+1))
-  ALLOCATE (ZLOCGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOT)))
-  ALLOCATE (ZGLOBGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOTG),1))
+  IF( LREPRO4DVAR )THEN
+    ALLOCATE (zprodarr(N_WAVELET_SCALES+1))
+    ALLOCATE (ZLOCGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOT)))
+    ALLOCATE (ZGLOBGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOTG),1))
 
 !--- First, we calculate partial dot products for each grid column.
 !--- Parallelization is over NPROMA packets. Each thread updates different
 !--- parts of ZLOCGP.
 
-  CALL GSTATS(1232,0)
-  IOFFGP=0
-  DO JSCALE=1,N_WAVELET_SCALES+1
+    CALL GSTATS(1232,0)
+    IOFFGP=0
+    DO JSCALE=1,N_WAVELET_SCALES+1
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,IBL,JFLD,JPT,IGP,IPT,IPT2)
-    DO JKGLO=1,GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
-      ICEND=MIN(NPROMA,GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
-      IBL=(JKGLO-1)/NPROMA+1
+      DO JKGLO=1,GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
+        ICEND=MIN(NPROMA,GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/NPROMA+1
 
-      DO JPT=1,ICEND
-        IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-        ZLOCGP(IGP) = 0.0_JPRB
-      ENDDO
+        DO JPT=1,ICEND
+          IGP = JPT+NPROMA*(IBL-1)+IOFFGP
+          ZLOCGP(IGP) = 0.0_JPRB
+        ENDDO
 
 !--- This loop over fields is unrolled to improve memory access on IBM.
-      DO JFLD=1,(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2
-        DO JPT=1,ICEND
-          IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-          IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
-             & +ydcv1%ibgn_scale(JSCALE)-1
-          IPT2= JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
-             &                    +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
-             & +ydcv1%ibgn_scale(JSCALE)-1
-          IF (ldnorm) THEN
-            ZLOCGP(IGP) = ZLOCGP(IGP)  &
-                       & +ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT ) &
-                       & +ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)*YSCALP%initcv(IPT2)
-          ELSE
-            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT ) &
-                       &              + ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)
-          ENDIF
+        DO JFLD=1,(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2
+          DO JPT=1,ICEND
+            IGP = JPT+NPROMA*(IBL-1)+IOFFGP
+            IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+               & +ydcv1%ibgn_scale(JSCALE)-1
+            IPT2= JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
+               &                    +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
+               & +ydcv1%ibgn_scale(JSCALE)-1
+            IF (ldnorm) THEN
+              ZLOCGP(IGP) = ZLOCGP(IGP)  &
+                         & +ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT ) &
+                         & +ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)*YSCALP%initcv(IPT2)
+            ELSE
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT ) &
+                         &              + ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)
+            ENDIF
+          ENDDO
         ENDDO
+
+        IF (MOD(NFLEVG*ydcv1%NS3D+ydcv1%NS2D,2)/=0) THEN
+          DO JPT=1,ICEND
+            IGP = JPT+NPROMA*(IBL-1)+IOFFGP
+            IPT = JPT+NPROMA*(NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
+              &  +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+              &  +ydcv1%ibgn_scale(JSCALE)-1
+            IF (ldnorm) THEN
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)*YSCALP%initcv(IPT)
+            ELSE
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)
+            ENDIF
+          ENDDO
+        ENDIF
+
       ENDDO
-
-      IF (MOD(NFLEVG*ydcv1%NS3D+ydcv1%NS2D,2)/=0) THEN
-        DO JPT=1,ICEND
-          IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-          IPT = JPT+NPROMA*(NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
-            &  +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
-            &  +ydcv1%ibgn_scale(JSCALE)-1
-          IF (ldnorm) THEN
-            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)*YSCALP%initcv(IPT)
-          ELSE
-            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)
-          ENDIF
-        ENDDO
-      ENDIF
-
-    ENDDO
 !$OMP END PARALLEL DO
 
-    IOFFGP = IOFFGP + GRID_DEFINITION(JSCALE)%NGPTOT
-  ENDDO
-  CALL GSTATS(1232,1)
+      IOFFGP = IOFFGP + GRID_DEFINITION(JSCALE)%NGPTOT
+    ENDDO
+    CALL GSTATS(1232,1)
 
 !--- Next, we gather the field of partial dot products onto one processor, and sum.
 
-!! CALL GSTATS(1990,0)
-  IF (NPROC==1) THEN
-    IOFFGP=0
-    DO JSCALE=1,N_WAVELET_SCALES+1
-      zprodarr(JSCALE) = SUM(ZLOCGP(IOFFGP+1:IOFFGP+GRID_DEFINITION(JSCALE)%NGPTOT))
-      IOFFGP = IOFFGP + GRID_DEFINITION(JSCALE)%NGPTOT
-    ENDDO
-  ELSE
-    IOMASTER=1
-    CALL GATHERGPF_WAVELET (ZLOCGP,ZGLOBGP,1,IOMASTER,GRID_DEFINITION)
+!!  CALL GSTATS(1990,0)
+    IF (NPROC==1) THEN
+      IOFFGP=0
+      DO JSCALE=1,N_WAVELET_SCALES+1
+        zprodarr(JSCALE) = SUM(ZLOCGP(IOFFGP+1:IOFFGP+GRID_DEFINITION(JSCALE)%NGPTOT))
+        IOFFGP = IOFFGP + GRID_DEFINITION(JSCALE)%NGPTOT
+      ENDDO
+    ELSE
+      IOMASTER=1
+      CALL GATHERGPF_WAVELET (ZLOCGP,ZGLOBGP,1,IOMASTER,GRID_DEFINITION)
 
-    IF (MYPROC==IOMASTER) THEN
-      CALL GSTATS(1234,0)
-      IOFFPT=0
-!     DO JSCALE=1,N_WAVELET_SCALES+1
-!       zprodarr(JSCALE) = SUM(ZGLOBGP(IOFFPT+1:IOFFPT+GRID_DEFINITION(JSCALE)%NGPTOTG,1))
-!       IOFFPT = IOFFPT + GRID_DEFINITION(JSCALE)%NGPTOTG
-!     ENDDO
-      DO JSCALE=1,N_WAVELET_SCALES+1
-        IOFFPTA(JSCALE) = IOFFPT 
-        IOFFPT = IOFFPT + GRID_DEFINITION(JSCALE)%NGPTOTG
-      ENDDO
+      IF (MYPROC==IOMASTER) THEN
+        CALL GSTATS(1234,0)
+        IOFFPT=0
+!       DO JSCALE=1,N_WAVELET_SCALES+1
+!         zprodarr(JSCALE) = SUM(ZGLOBGP(IOFFPT+1:IOFFPT+GRID_DEFINITION(JSCALE)%NGPTOTG,1))
+!         IOFFPT = IOFFPT + GRID_DEFINITION(JSCALE)%NGPTOTG
+!       ENDDO
+        DO JSCALE=1,N_WAVELET_SCALES+1
+          IOFFPTA(JSCALE) = IOFFPT 
+          IOFFPT = IOFFPT + GRID_DEFINITION(JSCALE)%NGPTOTG
+        ENDDO
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSCALE,IOFFPT)
-      DO JSCALE=1,N_WAVELET_SCALES+1
-        IOFFPT=IOFFPTA(JSCALE)
-        zprodarr(JSCALE) = SUM(ZGLOBGP(IOFFPT+1:IOFFPT+GRID_DEFINITION(JSCALE)%NGPTOTG,1))
-      ENDDO
+        DO JSCALE=1,N_WAVELET_SCALES+1
+          IOFFPT=IOFFPTA(JSCALE)
+          zprodarr(JSCALE) = SUM(ZGLOBGP(IOFFPT+1:IOFFPT+GRID_DEFINITION(JSCALE)%NGPTOTG,1))
+        ENDDO
 !$OMP END PARALLEL DO 
-      CALL GSTATS(1234,1)
+        CALL GSTATS(1234,1)
+      ENDIF
     ENDIF
-  ENDIF
 !!  CALL GSTATS(1990,1)
 
-  DEALLOCATE (ZLOCGP)
-  DEALLOCATE (ZGLOBGP)
+    DEALLOCATE (ZLOCGP)
+    DEALLOCATE (ZGLOBGP)
 
 !--- Finally, we sum over wavelet scales
 
-  CALL GSTATS(1960,0)
-  IF (NPROC==1) THEN
-    zprodarr(1) = SUM(zprodarr(:))
-  ELSE
-    IOMASTER=1
-    IF (MYPROC==IOMASTER) THEN
+    CALL GSTATS(1960,0)
+    IF (NPROC==1) THEN
       zprodarr(1) = SUM(zprodarr(:))
+    ELSE
+      IOMASTER=1
+      IF (MYPROC==IOMASTER) THEN
+        zprodarr(1) = SUM(zprodarr(:))
+      ENDIF
+      ITAG=99
+      CALL BROADCREAL (zprodarr,1,IOMASTER,ITAG)
     ENDIF
-    ITAG=99
-    CALL BROADCREAL (zprodarr,1,IOMASTER,ITAG)
-  ENDIF
 
-  prod1 = zprodarr(1)
-  DEALLOCATE (zprodarr)
-  CALL GSTATS(1960,1)
+    prod1 = zprodarr(1)
+    DEALLOCATE (zprodarr)
+    CALL GSTATS(1960,1)
+
+  ELSE ! non reproducible
+
+    CALL GSTATS(1232,0)
+    IOFFGP=0
+    DO JSCALE=1,N_WAVELET_SCALES+1
+      IOFFGPX(JSCALE)=IOFFGP
+      IOFFGP = IOFFGP + GRID_DEFINITION(JSCALE)%NGPTOT
+    ENDDO
+
+    ZZLOCGPX(1,:)=0.0_JPRB
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JSCALE,JKGLO,ICEND,IBL,JPT,IGP,IPT)
+    DO JFLD=1,NFLEVG*ydcv1%NS3D+ydcv1%NS2D
+      DO JSCALE=1,N_WAVELET_SCALES+1
+        DO JKGLO=1,GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
+          DO JPT=1,ICEND
+            IGP = JPT+NPROMA*(IBL-1)+IOFFGPX(JSCALE)
+            IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+               & +ydcv1%ibgn_scale(JSCALE)-1
+            IF (ldnorm) THEN
+              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT )
+            ELSE
+              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT )
+            ENDIF
+          ENDDO
+        ENDDO
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+    ZZLOCGP=SUM(ZZLOCGPX(1,:))
+    CALL GSTATS(1232,1)
+    CALL GSTATS(1960,0)
+    CALL MPL_ALLREDUCE(ZZLOCGP,'SUM',LDREPROD=.TRUE.,CDSTRING='DOT_PRODUCT_CTLVEC:')
+    prod1 = ZZLOCGP
+    CALL GSTATS(1960,1)
+
+  ENDIF
 
 ELSE
   IF (ydcv1%linitcv) THEN

@@ -151,7 +151,7 @@ IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
+LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
  & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')

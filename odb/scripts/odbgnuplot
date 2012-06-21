@@ -219,7 +219,7 @@ fi
     if [[ ! -f lib$dbname.a ]] || \
        [[ ! -f $dbname.ddl_ ]] || \
        [[ ! -f ${dbname}.h  ]] || \
-       [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+       [[ $ODB_FEBINPATH/odb98.x -nt $dbname.ddl_ ]] || \
        [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
       recompile=1
     fi
@@ -274,7 +274,7 @@ fi
 
 export ODB_LAT=${ODB_LAT:="lat@hdr"}
 export ODB_LON=${ODB_LON:="lon@hdr"}
-export ODB_LATLON_RAD=$($ODB_BINPATH/latlon_rad 2>/dev/null || echo "-1")
+export ODB_LATLON_RAD=$($ODB_FEBINPATH/latlon_rad 2>/dev/null || echo "-1")
 
 #-- I/O-method
 ddfile=$dbdir/$dbname.dd

@@ -114,7 +114,7 @@ I_KBOT = K_NLEV
 
 DO i=K_NLEV,jbot+1,-1
 
-  IF (P_NR(I_KBOT) < P_NR(I_KBOT-1)) EXIT 
+  IF ((P_NR(I_KBOT) - P_NR(I_KBOT-1)) < 10.0_JPRB) EXIT 
 
   I_KBOT = I_KBOT - 1
 

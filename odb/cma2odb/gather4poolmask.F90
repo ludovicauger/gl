@@ -91,15 +91,19 @@ iulen = 1
 iu(iulen) = 0 ! denotes stderr
 if (poolmask_file /= ' ') then
   if (ODBMP_myproc == 1) then
-    ju = 1
-    open(ju, file=trim(poolmask_file), status='unknown', err=99)
-    rewind(ju)
-    write(0,*)'***GATHER4POOLMASK: Poolmask-info for db='//&
-     & trim(COPENDB(NACTIVEDB))// &
-     & ' will be written to file='//trim(poolmask_file) 
-    iulen = iulen + 1
-    iu(iulen) = ju
-    99 continue
+    ju = free_iounit() ! from ../module/odbshared.F90
+    if (ju > 0) then
+      open(ju, file=trim(poolmask_file), status='unknown', err=99)
+      rewind(ju)
+      write(0,*)'***GATHER4POOLMASK: Poolmask-info for db='//&
+           & trim(COPENDB(NACTIVEDB))// &
+           & ' will be written to file='//trim(poolmask_file) 
+      iulen = iulen + 1
+      iu(iulen) = ju
+99    continue
+    else
+      ju = 0 ! denotes (still) stderr
+    endif
   endif
 endif
 

@@ -53,8 +53,18 @@ trap 'echo "Received signal, aborting ..."; kill_bill; exit 1' 1 2 3 15
 #                               06-Jul-2006 : Working with CY31R1 proper; added yom_ygfl.F90 & type_gfls.F90
 #                               10-Jul-2006 : timestamp.x fiddle & removal of *~, too, from distribution
 #                               10-Jul-2006 : Added support for BoM's mpi4to8-stuff
-#                               07-Aug-2006 : Added John Hague's HPCE-mods
-#                               11-Sep-2006 : Removed John Hague's HPCE-mods
+#                               07-Aug-2006 : Added John Hague's HPCE-mods (bind)
+#                               11-Sep-2006 : Removed John Hague's HPCE-mods (bind)
+#                               18-Sep-2006 : libssa added to the build-suite
+#                               18-Sep-2006 : Added many new files into odb/extras/gribex/ directory
+#                               20-Dec-2006 : Blacklist library+compiler added to the source code
+#                               02-Feb-2007 : fnecsx.c memory intercepter added to libifsaux.a
+#                               07-Feb-2007 : intercept_alloc.h added
+#                               12-Feb-2007 : gribex-routines pulled out in preparation of having new GRIB API included
+#                               19-Apr-2007 : local_trafos.F90 added due to (u,v) <-> (dd,ff) bugs fixed by Hans Hersbach
+#                               19-Apr-2007 : due to above sd2uv.F & uv2sd.F removed from libodbec
+#                               02-Jul-2007 : MeteoFrance's ddl.MTOCOMP added to the tarball
+#                               20-Sep-2007 : On top of CY32R3: Added yommkodb.F90 & yomrstrhbias.F90 
 #
 
 set -eu
@@ -81,9 +91,9 @@ export SCRATCH=${SCRATCH:=/tmp}
 
 USAGE="make_tarball [-c cycle] [-d dbname] [-f tarfile] [-l libname] [-r rootdir]"
 
-Cycle=CY30R2
-DBs="PREODB CCMA ECMA ECMASCR"
-Libs="ifsaux ifs odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial odbemos odbec scripts"
+Cycle=CY32R2
+DBs="MTOCOMP PREODB CCMA ECMA ECMASCR"
+Libs="ifsaux ifs odbsqlcompiler odb odbdummy odbmain odbport obstat ssa mpi_serial odbemos odbec scripts bl"
 #RootDir=/ccvobs
 RootDir=$(\cd ../.. >/dev/null 2>&1; pwd)
 Verbose=""
@@ -339,6 +349,7 @@ function libifs {
                "ifs/module/parlvly.F90 ifs/module/yomlvly.F90" \
                "ifs/module/yomstre.F90" \
                "ifs/module/yomancs.F90 ifs/module/yomrstbias.F90" \
+               "ifs/module/yommkodb.F90 ifs/module/yomrstrhbias.F90" \
                "ifs/module/yom_ygfl.F90 ifs/module/type_gfls.F90" \
                "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
                "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90" \
@@ -391,6 +402,7 @@ function libifsaux {
                "ifsaux/include/dr_hook*.h" \
                "ifsaux/include/getstatm.h" \
                "ifsaux/include/crc.h" \
+               "ifsaux/include/intercept_alloc.h" \
                "ifsaux/include/cargs.h" \
                "ifsaux/support/cargs.c" \
                "ifsaux/support/crc.c" \
@@ -406,7 +418,9 @@ function libifsaux {
                "ifsaux/utilities/gentrbk.F90" \
                "ifsaux/utilities/get*.c" \
                "ifsaux/utilities/linuxtrbk.c" \
-               "ifsaux/utilities/addrdiff.c"
+               "ifsaux/utilities/addrdiff.c" \
+               "ifsaux/utilities/fnecsx.c" \
+               "ifsaux/module/local_trafos.F90"
   do
     tarpipe $f
   done
@@ -422,6 +436,24 @@ function libodbsqlcompiler {
                "odb/compiler/*.y" \
                "odb/compiler/*.h" \
                "odb/compiler/*.c"
+  do
+    tarpipe $f
+  done
+  perms  
+}
+
+function libbl {
+  cd $RootDir
+  typeset lib=libbl95
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "bl/compiler/*.l" \
+               "bl/compiler/*.y" \
+               "bl/compiler/*.c" \
+               "bl/include/*.h" \
+               "bl/library/*.c" \
+               "bl/library/*.F90" \
+               "bl/*.b bl/*.B bl/*_part"
   do
     tarpipe $f
   done
@@ -515,6 +547,19 @@ function libobstat {
   perms obstat/module obstat/src
 }
 
+function libssa {
+  cd $RootDir
+  typeset lib=libssa
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "ssa/*/*.h" \
+               "ssa/*/*.F90"
+  do
+    tarpipe $f
+  done
+  perms ssa
+}
+
 function libmpi_serial {
   cd $RootDir
   typeset lib=libmpi_serial
@@ -533,14 +578,19 @@ function libodbemos {
   typeset lib=libodbemos
   echo "Creating contribution for $lib ..."
   typeset f
+
+#               "odb/extras/gribex/*.F" \
+#               "odb/extras/gribex/*.c" \
+#               "odb/extras/gribex/*.h"
+
   for f in     "odb/extras/emos/*.F" \
                "odb/extras/emos/*.c" \
-               "odb/extras/emos/*.h" \
-               "odb/extras/gribex/*.F"
+               "odb/extras/emos/*.h"
   do
     tarpipe $f
   done
-  perms odb/extras/emos odb/extras/gribex
+  perms odb/extras/emos
+#  perms odb/extras/emos odb/extras/gribex
 }
 
 function libodbec {
@@ -548,9 +598,9 @@ function libodbec {
   typeset lib=libodbec
   echo "Creating contribution for $lib ..."
   typeset f
-  for f in     "odb/extras/ec/*.c" \
-               "odb/extras/ec/*.h" \
-               "odb/extras/ec/*.F"
+  for f in     $(ls -C1 odb/extras/ec/*.F | egrep -v "^(sd2uv|uv2sd)") \
+               "odb/extras/ec/*.c" \
+               "odb/extras/ec/*.h"
   do
     tarpipe $f
   done

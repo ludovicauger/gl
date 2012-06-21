@@ -92,6 +92,7 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
+USE YOMCVER  , ONLY : LRNHC1
 
 !     ------------------------------------------------------------------
 
@@ -175,7 +176,7 @@ LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
 LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
 
 ! * Case where the C1 constraint is not matched.
-LLNH_NOC1=.NOT.(NDLNPR == 1)
+LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
 IF (LLNH_NOC1) THEN
   I_NITERHELM=NITERHELM
 ELSE

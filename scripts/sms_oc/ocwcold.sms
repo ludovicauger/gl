@@ -24,7 +24,6 @@ METAPS
 
 # QSUB -lT  20000
 # QSUB -lt  20000
-# QSUB -lM  800Mb
 # QSUB -lPv %NPES%
 # QSUB -lh  8
 
@@ -61,12 +60,18 @@ chmod u+x $TMPDIR/*
 date=$(substring $BASETIME 1 8)
 hour=$(substring $BASETIME 9 10)
 
-rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-         -D $date  -T ${hour}00  -t fc
+if [[ $OCSYSTEM = 0 ]] ; then
+    fdb_system=""
+else
+    fdb_system=$OCSYSTEM
+fi
 
-if [[ $FDB_WSTREAM = wamf ]] ; then
-rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-         -D $date  -T ${hour}00  -t cf
+fname=:${hour}00:*:${fdb_system}:${OCMETHOD}
+
+if [[ $FDB_WSTREAM = 'mfhw' ]] ; then
+  \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}:${HC_REFDATE}:/*:an${fname}*ecmf* || true
+else
+  \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}:*/*:an${fname}*ecmf* || true
 fi
 
 #========================================================================

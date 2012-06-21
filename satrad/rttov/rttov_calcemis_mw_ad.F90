@@ -219,18 +219,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD',0,ZHOOK_HANDLE)
      If (pol_id <= 3 .or. pol_id >= 6) then
         Do Ich=1, polarisations(i,3) 
            reflectstokes_ad(i,ich) = reflectivity_ad(ichannel+ich-1) 
-           emissstokes_ad(i,ich)   = emissivity_ad(ichannel+ich-1)  
+           emissstokes_ad(i,ich)   = emissivity_ad(ichannel+ich-1)
+           reflectivity_ad(ichannel+ich-1) = 0.0_jprb  
+           emissivity_ad(ichannel+ich-1) = 0.0_jprb   
         End Do
      End If
      
      If (pol_id == 4) then
         reflectstokes_ad(i,1) = reflectivity_ad(ichannel) 
-        emissstokes_ad(i,1)   = emissivity_ad(ichannel)  
+        emissstokes_ad(i,1)   = emissivity_ad(ichannel)
+        reflectivity_ad(ichannel) = 0.0_jprb      
+        emissivity_ad(ichannel) = 0.0_jprb        
      End If
      
      If (pol_id == 5) then
         reflectstokes_ad(i,2) = reflectivity_ad(ichannel) 
-        emissstokes_ad(i,2)   = emissivity_ad(ichannel)  
+        emissstokes_ad(i,2)   = emissivity_ad(ichannel)
+        reflectivity_ad(ichannel) = 0.0_jprb     
+        emissivity_ad(ichannel) = 0.0_jprb       
      End If
      
      wind10_ad = 0._JPRB
@@ -932,8 +938,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD',0,ZHOOK_HANDLE)
 
   End Do
 
-
-  emissivity_ad(:) = emissivity_ad(:)  - reflectivity_ad(:)
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD',1,ZHOOK_HANDLE)
 
 

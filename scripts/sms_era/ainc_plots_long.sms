@@ -1,0 +1,69 @@
+%manual
+
+Description:  Plot long timeseries of analysis increment statistics
+
+%end
+
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+if [ ${BASETIME} -lt 1995011500 ]; then
+%include <endt.h>
+fi
+
+use metpy
+
+cd $TMPDIR
+
+for ndays in 61 365 ; do
+
+  date2=$BASETIME
+  date1=$( newdate -D $date2 -$ndays )00
+  [[ $date1 -lt $INITIME ]] && date1=$INITIME
+
+  export PYTHONPATH=.:$BINS
+  export ECDIR=ec:${FSROOT}/${EXPVER}
+#  export WDIR=/era/work
+  export WDIR=${WROOT}/${EXPVER}/tz_plots_work
+  export PIXDIR=${WROOT}/${EXPVER}/tz_plots
+  CHECK_DIR $PIXDIR
+
+  tropolev="60 20"
+  stratlev="20 1"
+
+  for par in T U V Q O3 GO3 CO NOX CO2 CH4 AER ; do
+    
+    metpy $BINS/ainc_tz_plot.py $EXPVER $par ml $tropolev $date1 $date2
+
+    if [[ -s ps ]] ; then
+      psfile=ainc_tz_${EXPVER}_${par}_tropo_${ndays}.ps
+      mv ps ${PIXDIR}/${psfile}
+    fi
+
+    metpy $BINS/ainc_tz_plot.py $EXPVER $par ml $stratlev $date1 $date2
+
+    if [[ -s ps ]] ; then
+      psfile=ainc_tz_${EXPVER}_${par}_strato_${ndays}.ps
+      mv ps ${PIXDIR}/${psfile}
+    fi
+
+  done
+
+done
+
+#============================================================
+# send to the web
+#============================================================
+
+export WEBPACKAGE=$EXPVER
+#export MONPERIOD=$( substring $BASETIME 1 4 )
+vmrdir=${WROOT}/${EXPVER}/web
+
+#create_vmr.pl $BINS ainc_tz_${MONPERIOD}.vmr increments $vmrdir 'Analysis increments'
+create_vmr.pl $BINS ainc_tz.vmr increments $vmrdir 'Analysis increments
+
+%include <endt.h>

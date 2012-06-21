@@ -1,29 +1,39 @@
-SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KMINLEV,KMAXLEV,KCHANID,PALLMOD,&
- & PALLOBS,PALLLEVEL,K_PALLCLOUDF)  
+SUBROUTINE CLOUD_DETECT( &
+&    K__SENSOR,     &
+&    K__NCHANS,     &
+&    K__CHANID,     &
+&    P__MODELBTs,   &
+&    P__OBSBTs,     &
+&    P__CHAN_LEVEL, &
+&    K__CLOUD_FLAG, &
+&    K__MINLEV,     &
+&    K__MAXLEV)  
 
-!*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
-!                     OR CHI-SQUARED METHODS
+!*** *CLOUD_DETECT* - Cloud flagging for AIRS/IASI using digital filter 
+!                     or other METHODS
 
 !    AUTHOR: PHIL WATTS      DATE : 02-01-21
 
 !    PURPOSE.
 !    -------
-!    FLAG THE PRESENCE OR OTHERWISE OF CLOUD CONTAMINATION IN AIRS
-!    CHANNELS USING A RANK-SORTED/MODEL DIFFERENCE METHOD. METHODS
-!    SUPPORTED ARE DIGITAL FILTER AND CHI-SQUARED FILTER.
+!    Flag the presence or otherwise of cloud contamination in AIRS/IASI
+!    channels using a rank-sorted/model difference method. Currently 
+!    on a digital filter is supported.                     
 
 !**  INTERFACE.
 !    ---------
 !**  *CALL* * CLOUD_DETECT( )* (FROM RADTRCLD)
-!    WHERE IMETHOD      : Method choice - 1=Digital else = Chi-squared
-!          KNCH         : Number of channels
-!          KMINLEV      : model level corresponding to 200hPa (top of initial cloud search)
-!          KMAXLEV      : model level corresponding to surface (lower extent of cloud)            
-!          PCHANID      : AIRS channel indicies of input channels
-!          PALLMOD      : Clear brightness temperatures from Model
-!          PALLOBS      : Potentially cloudy observations
-!          PALLLEVEL    : Pressure level assignment to channel (RADTRCLD)
-!          PALLCLOUDF   : Cloud flag by channel; 0=clear, 1=cloudy
+!    WHERE K__SENSOR      : Satellite sensor (AIRS/IASI/CrIS)
+!          K__NCHANS      : Number of channels
+!          K__CHANID      : Channel indicies of input channels
+!          P__MODELBTS    : Clear brightness temperatures from Model
+!          P__OBSBTS      : Potentially cloudy observations
+!          P__CHAN_LEVEL  : Pressure level assignment to channel (RADTRCLD)
+!          K__CLOUD_FLAG  : Cloud flag by channel; 0=clear, 1=cloudy
+!          K__MINLEV      : level corresponding to the top of the initial 
+!                           cloud search (200hPa)
+!          K__MAXLEV      : level corresponding to the lower extent of cloud
+!                           search (surface)
 
 !**  EXTERNALS
 !    ---------
@@ -34,6 +44,11 @@ SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KMINLEV,KMAXLEV,KCHANID,PALLMOD,&
 !    NONE
 !*   ------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Collard     01-Feb-2006 Big rewrite to include IASI
+!        A.Collard     03-May-2006 Allow for missing channels
+!        A.Collard     04-May-2006 Allow cross-band cloud detection
+!        A.Collard     15-Jan-2007 Initialise with automatic cross-band for 
+!                                  all channels from band 1 for IASI.
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -41,221 +56,221 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE ECSORT   , ONLY : KEYSORT
 
+USE YOMIASI, ONLY : S__Cloud_Detect_Setup, &
+&                   JP__Digital_Filter,    &
+&                   MSENSOR_IASI
 IMPLICIT NONE
 
 !* 0.1 Global arrays
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__NCHANS ! no. of channels 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__SENSOR ! sensor
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__MINLEV ! level corresponding to top of
+                                              ! initial cloud search (200hPa) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__MAXLEV ! level corresponding bottom 
+                                              ! of cloud search (surface)
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__CHANID(K__NCHANS)  ! Channel IDs
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P__MODELBTS(K__NCHANS)! Model clear 
+                                                          ! radiance estimates
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P__OBSBTS(K__NCHANS)  ! Observed radiances
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P__CHAN_LEVEL(K__NCHANS) ! channel level
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K__CLOUD_FLAG(K__NCHANS) ! cloud flags
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH! no. of channels 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMETHOD ! filter choice
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMINLEV   ! model level corresponding to 200hPa (top of initial cloud search)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXLEV   ! model level corresponding to surface (lower extent of cloud)           
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCHANID(KNCH) ! AIRS channel IDs
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLMOD(KNCH) ! Model clear radiance estimates
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLOBS(KNCH) ! Observed radiances
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLLEVEL(KNCH) ! channel pressure level
-INTEGER(KIND=JPIM),INTENT(INOUT) :: K_PALLCLOUDF(KNCH) ! cloud flags
 !* 0.2 local variables
-
-INTEGER(KIND=JPIM) :: IST,ICOUNT,J,I_K,JBAND
+INTEGER(KIND=JPIM) :: IST,ICOUNT,J,I_K,JBAND,JBAND2
+LOGICAL :: LL__AerosolPresent
 
 !* 0.3 Local variables - band splitting details
-INTEGER(KIND=JPIM) :: IBANDID(150,5),IBANDCT(5)        ! store for AIRS chan IDs per band
-LOGICAL :: LL_LFOUND
-REAL(KIND=JPRB), ALLOCATABLE :: ZDBT(:),ZLEVEL(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),IDCHAN(:),ICLOUDF(:)
+INTEGER(KIND=JPIM), POINTER     :: I__Bands(:,:)     ! Channel detection bands
+INTEGER(KIND=JPIM), POINTER     :: I__Band_Size(:)   ! # of chans per band
+INTEGER(KIND=JPIM), POINTER     :: I__BandToUse(:)   ! Cross band definitions
+INTEGER(KIND=JPIM)              :: I__Num_Bands      ! # of bands
+INTEGER(KIND=JPIM)              :: I__NumFoundChans  ! # of useable chans
+INTEGER(KIND=JPIM)       :: I__BandNumber(K__NChans) ! Channel band indicator
+INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),IDCHAN(:),I__Cloud_Flag(:)
+
+LOGICAL  :: LL__Do_CrossBand
+
+REAL(KIND=JPRB), ALLOCATABLE :: Z__DBT(:),Z__LEVEL(:)
 
 !* 0.4 Local variables - digital filter parameters
-INTEGER(KIND=JPIM) :: ICHAN_HIGH      ! First high channel cloud-free a-priori
-INTEGER(KIND=JPIM) :: ICHAN_LOW       ! Lowest channel considered
-REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated threshold
-REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
+INTEGER(KIND=JPIM) :: I__CHAN_HIGH  ! First high channel cloud-free a-priori
+INTEGER(KIND=JPIM) :: I__CHAN_LOW   ! Lowest channel considered
+INTEGER(KIND=JPIM) :: I__FirstCloudyChannel ! Lowest cloud affected channel
+INTEGER(KIND=JPIM) :: I__METHOD     ! Cloud detection method
+INTEGER(KIND=JPIM), POINTER :: I__Window_Width(:)
 
-INTEGER(KIND=JPIM),PARAMETER :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
-!REAL(KIND=JPRB) :: ZCLDLEVEL                            ! Lowest clear level from 15um band
+REAL(KIND=JPRB) :: Z__Cloud_Level  ! Pressure level of cloud
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cf_digital.intfb.h"
+#include "aerosol_detect.intfb.h"
 
-!* 0.5 Band channels
-DATA IBANDID / &
- & 1,   6,   7,  10,  11,  15,  16,  17,  20,  21,&
- & 22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
- & 52,  54,  55,  56,  59,  62,  63,  68,  69,  71,&
- & 72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
- & 83,  84,  86,  92,  93,  98,  99, 101, 104, 105,&
- & 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
- & 138, 139, 144, 145, 150, 151, 156, 157, 159, 162,&
- & 165, 168, 169, 170, 172, 173, 174, 175, 177, 179,&
- & 180, 182, 185, 186, 190, 192, 193, 198, 201, 204,&
- & 207, 210, 213, 215, 216, 218, 221, 224, 226, 227,&
- & 232, 239, 248, 250, 251, 252, 253, 256, 257, 261,&
- & 262, 267, 272, 295, 299, 300, 305, 308, 309, 310,&
- & 318, 321, 325, 333, 338, 355, 362, 375, 453, 475,&
- & 484, 497, 528, 587, 672, 787, 791, 843, 870, 914,&
- & 950,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 1003,1012,1019,1024,1030,1038,1048,1069,1079,1082,&
- & 1083,1088,1090,1092,1095,1104,1111,1115,1116,1119,&
- & 1120,1123,1130,1138,1142,1178,1199,1206,1221,1237,&
- & 1252,1260,1263,1266,1278,1285,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 1290,1301,1304,1329,1371,1382,1415,1424,1449,1455,&
- & 1466,1471,1477,1479,1488,1500,1519,1520,1538,1545,&
- & 1565,1574,1583,1593,1614,1627,1636,1644,1652,1669,&
- & 1674,1681,1694,1708,1717,1723,1740,1748,1751,1756,&
- & 1763,1766,1771,1777,1780,1783,1794,1800,1803,1806,&
- & 1812,1826,1843,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 1852,1865,1866,1867,1868,1869,1872,1873,1875,1876,&
- & 1877,1881,1882,1883,1884,1897,1901,1911,1917,1918,&
- & 1921,1923,1924,1928,1937,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 1938,1939,1941,1946,1947,1948,1958,1971,1973,1988,&
- & 1995,2084,2085,2097,2098,2099,2100,2101,2103,2104,&
- & 2106,2107,2108,2109,2110,2111,2112,2113,2114,2115,&
- & 2116,2117,2118,2119,2120,2121,2122,2123,2128,2134,&
- & 2141,2145,2149,2153,2164,2189,2197,2209,2226,2234,&
- & 2280,2318,2321,2325,2328,2333,2339,2348,2353,2355,&
- & 2363,2370,2371,2377,   0,   0,   0,   0,   0,   0,&     
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0 /  
-
-DATA IBANDCT /141, 36, 53, 25, 64 /
-
-!*   ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_DETECT',0,ZHOOK_HANDLE)
-K_PALLCLOUDF(:)=1       ! intialise ALL channels to cloudy
- 
-!1 Loop over 5 bands  
-BAND_LOOP: DO JBAND=1,5                      ! Loop over band
-  ALLOCATE (ZDBT(IBANDCT(JBAND)))
-  ZDBT(:)=0.0_JPRB
-  ALLOCATE (ZLEVEL(IBANDCT(JBAND)))
-  ZLEVEL(:)=61.0_JPRB
-  ALLOCATE (ICLOUDF(IBANDCT(JBAND)))
-  ALLOCATE (INDEX(IBANDCT(JBAND)))
-  ALLOCATE (IDCHAN(IBANDCT(JBAND)))
-  IDCHAN(:)=1
 
-!1.1 find channels within current band
-! K=0
-! DO J=1,IBANDCT(JBAND)
-!  DO WHILE (KCHANID(K) .ne. IBANDID(J,I))
-!  K=K+1
-!  IF(K > KNCH) CALL ABOR1('CLOUD_DETECT:requested AIRS-channel not in NRT')
-!  ENDDO
-!  ZDBT(J)=PALLOBS(K)-PALLMOD(K)
-!  ZLEVEL(J)=PALLLEVEL(K)
-!  INDEX(J)=J
-!  IDCHAN(J)=K
-! ENDDO
-! WRITE(nulout,*) 'About to load arrays for band:',I
-! CALL FLUSH(nulout)
-!1.1 Alternative -----------------------------------------------------------
-  DO J=1,IBANDCT(JBAND)
-    LL_LFOUND=.FALSE.
-    DO I_K=1,KNCH
-      IF (KCHANID(I_K) == IBANDID(J,JBAND)) THEN
-        LL_LFOUND=.TRUE.
-        ZDBT(J)=PALLOBS(I_K)-PALLMOD(I_K)
-        ZLEVEL(J)=PALLLEVEL(I_K)
-        INDEX(J)=J
-        IDCHAN(J)=I_K
-      ENDIF
-    ENDDO
-    IF (.NOT. LL_LFOUND ) THEN
-      WRITE(NULOUT,*)'**CLOUD_DETECT - WARNING: CHANNELS NOT FOUND CYCLING BAND: **',&
-       & JBAND,J,IBANDID(J,JBAND)
-      DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,IDCHAN)
-      CYCLE BAND_LOOP
-    ENDIF
-  ENDDO
-!----------------------------------------------------------------------------
-  IST=0
-  ICOUNT=IBANDCT(JBAND)
+! Get correct processing parameters for this sensor:
+I__METHOD         =  S__Cloud_Detect_Setup(K__SENSOR) % N__Filter_Method
+I__Num_Bands      =  S__Cloud_Detect_Setup(K__SENSOR) % N__Num_Bands
+I__Band_Size      => S__Cloud_Detect_Setup(K__SENSOR) % N__Band_Size
+I__Bands          => S__Cloud_Detect_Setup(K__SENSOR) % N__Bands
+I__Window_Width   => S__Cloud_Detect_Setup(K__SENSOR) % N__Window_Width
+I__BandToUse      => S__Cloud_Detect_Setup(K__SENSOR) % N__BandToUse
+LL__Do_CrossBand   =  S__Cloud_Detect_Setup(K__SENSOR) % L__Do_CrossBand
 
-!1. Sort according to level assignment
-  CALL KEYSORT(IST,ZLEVEL,ICOUNT,INDEX=INDEX,INIT=.TRUE.)
 
-!1.1 Find ICHAN_LOW - lowest channel considered based on level assignment
-  J=1
-  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < REAL(KMAXLEV))
-    J=J+1
-  ENDDO
+! Initialise
+K__CLOUD_FLAG(:)=1       ! intialise ALL channels to cloudy
 
-  IF (J==IBANDCT(JBAND)) THEN
-    ICHAN_LOW=IBANDCT(JBAND)-1  !fix later  and link to filter padding
-  ELSE
-    ICHAN_LOW=J
+! If using cross-band, set up an array indicating which channels correspond 
+! to which bands in K__CHANID
+IF (LL__Do_CrossBand) THEN
+   DO JBAND = 1, I__Num_Bands  
+      DO I_K=1,K__NCHANS
+         IF (ANY(I__BANDS(:,JBAND) == K__CHANID(I_K))) &
+&              I__BandNumber(I_K)=JBand
+      ENDDO
+   ENDDO
+ENDIF
+
+!1 Loop over bands  
+BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
+
+  ! Don't bother doing the cloud detection if we're just going to use 
+  ! the results from another band anyway:
+  IF (LL__Do_CrossBand) THEN
+     IF (.NOT.(ANY(I__BandToUse(:) == JBAND))) CYCLE
   ENDIF
 
-!1.1a Find ICHAN_HIGH - first high channel considered cloud free a priori  
+  ALLOCATE (Z__DBT(I__Band_Size(JBAND)))
+  Z__DBT(:)   = 0.0_JPRB
+
+  ALLOCATE (Z__LEVEL(I__Band_Size(JBAND)))
+  Z__LEVEL(:) = REAL(K__MAXLEV)
+
+  ALLOCATE (I__Cloud_Flag(I__Band_Size(JBAND)))
+  ALLOCATE (INDEX(I__Band_Size(JBAND)))
+
+  ALLOCATE (IDCHAN(I__Band_Size(JBAND)))
+  IDCHAN(:)   = 1
+
+!1.1 find channels within current band --------------------------------------
+  I__NumFoundChans = 0
+  DO J=1,I__Band_Size(JBAND)
+    DO I_K=1,K__NCHANS
+      IF (K__CHANID(I_K) == I__BANDS(J,JBAND)) THEN
+        IF (P__OBSBTS(I_K) < 0. .OR. P__MODELBTS(I_K) < 0.) CYCLE
+        I__NumFoundChans = I__NumFoundChans + 1
+        Z__DBT(I__NumFoundChans)=P__OBSBTS(I_K)-P__MODELBTS(I_K)
+        Z__LEVEL(I__NumFoundChans)=P__CHAN_LEVEL(I_K)
+        INDEX(I__NumFoundChans)=I__NumFoundChans
+        IDCHAN(I__NumFoundChans)=I_K
+      ENDIF
+    ENDDO
+  ENDDO
+  IF ( I__NumFoundChans == 0 ) THEN
+     WRITE(NULOUT,*) &
+&          '**CLOUD_DETECT - WARNING: CHANNELS NOT FOUND CYCLING BAND: **', &
+&          JBAND
+     DEALLOCATE (Z__DBT,Z__LEVEL,I__Cloud_Flag,INDEX,IDCHAN)
+     CYCLE BAND_LOOP
+  ENDIF
+
+!----------------------------------------------------------------------------
+  IST=0
+  ICOUNT=I__NumFoundChans
+  I__Cloud_Flag(:)=1
+
+!1. Sort according to level assignment
+  CALL KEYSORT(IST,Z__LEVEL,ICOUNT,INDEX=INDEX,INIT=.TRUE.)
+
+!1.1 Find I__CHAN_LOW - lowest channel considered based on level assignment
   J=1
-  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < REAL(KMINLEV))
+  DO WHILE (J < I__NumFoundChans .AND. Z__LEVEL(INDEX(J)) < REAL(K__MAXLEV))
     J=J+1
   ENDDO
-  ICHAN_HIGH=J
+
+  IF (J == I__NumFoundChans) THEN
+    I__CHAN_LOW = I__NumFoundChans-1 
+  ELSE
+    I__CHAN_LOW = J 
+  ENDIF
+
+!1.1a Find I__CHAN_HIGH - first high channel considered cloud free a priori  
+  J=1
+  DO WHILE (J < I__NumFoundChans .AND. Z__LEVEL(INDEX(J)) < REAL(K__MINLEV))
+    J=J+1
+  ENDDO
+  I__CHAN_HIGH=J
 
 !2. Call cloud detector
 
-  IF (K_IMETHOD == 1) THEN
-    ICLOUDF(:)=K_PALLCLOUDF(IDCHAN(:))
-!! Cross-band cloud detection
-!    IF (JBAND/=3) THEN
-      CALL CF_DIGITAL(IBANDCT(JBAND),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
-      & ZTHRESH_GRAD,IWINDOW(JBAND),ICLOUDF)  
-!      ! Lowest clear level from 15um band
-!      IF (JBAND==1) ZCLDLEVEL=MAX(MIN(MAXVAL(ZLEVEL,MASK=(ICLOUDF==0)),KMAXLEV),KMINLEV) 
-!    ELSE
-!      WHERE (ZLEVEL<=ZCLDLEVEL) ICLOUDF=0
-!    ENDIF    
-    K_PALLCLOUDF(IDCHAN(:))=ICLOUDF(:) 
+  IF (I__METHOD == JP__Digital_Filter) THEN
+    I__Cloud_Flag(:) = K__CLOUD_FLAG(IDCHAN(:))
+    CALL CF_DIGITAL( &
+&        K__SENSOR,                  &
+&        JBAND,                      &
+&        I__NumFoundChans,           &
+&        Z__DBT(1:I__NumFoundChans), &
+&        INDEX(1:I__NumFoundChans),  &
+&        I__CHAN_HIGH,               &
+&        I__Window_Width(JBAND),     &
+&        I__Cloud_Flag,              &
+&        I__FirstCloudyChannel)  
+    K__CLOUD_FLAG(IDCHAN(1:I__NumFoundChans)) = &
+&                          I__Cloud_Flag(1:I__NumFoundChans)
+
+    ! Set cloud level for cross-band:
+    IF (I__FirstCloudyChannel == 0) THEN   ! FOV is completely clear
+       Z__Cloud_Level = 1.e20   ! Large value
+    ELSE 
+       Z__Cloud_Level = P__Chan_Level(IDCHAN(I__FirstCloudyChannel))
+    ENDIF
+
+    ! Automatically do cross band cloud detection for all channels
+    ! (whether assigned a band or not) if JBand == 1.  This can be
+    ! over-ridden for the other bands.
+
+    IF (K__SENSOR == MSENSOR_IASI .AND. JBand == 1) &
+&        WHERE(P__Chan_Level(:) < Z__Cloud_Level) K__CLOUD_FLAG(:) = 0
+
+    CrossBand : IF (LL__Do_CrossBand) THEN   
+       ! Cross Band:
+       ! Loop through bands applying cloud detection to those that take their 
+       ! cloud detection information from the current band JBAND.
+       DO JBand2 = 1, I__Num_Bands
+          IF (I__BandToUse(JBand2) == JBand) THEN
+             WHERE(P__Chan_Level(:) < Z__Cloud_Level .AND. &
+&                    I__BandNumber == JBand2) K__CLOUD_FLAG(:) = 0
+          ENDIF
+       ENDDO
+    ENDIF CrossBand
+
   ELSE
-! CALL CF_CHISQR()
-    WRITE(6,*) 'Chi-squared not yet implemented..'
+    ! No other methods implemented as yet
+    WRITE(6,*) 'Only CF_DIGITAL (I__METHOD=1) is currently implemented'
   ENDIF
   
 ! Deallocate arrays
-  DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,IDCHAN)
- 
+  DEALLOCATE (Z__DBT,Z__LEVEL,I__Cloud_Flag,INDEX,IDCHAN)
+
 ENDDO BAND_LOOP                      ! Loop over band
 
-10 FORMAT(1X,10F8.3)
-11 FORMAT(1X,10I8)
+! Do aerosol detection if required
+IF (S__Cloud_Detect_Setup(K__SENSOR) % L__Do_AerosolDetection) THEN
+   CALL Aerosol_Detect (&
+&         K__SENSOR,     &
+&         K__NCHANS,     &
+&         K__CHANID,     &
+&         P__MODELBTs,   &    
+&         P__OBSBTs,     &
+&         LL__AerosolPresent)
+
+   IF (LL__AerosolPresent) K__CLOUD_FLAG(:) = -K__CLOUD_FLAG(:)
+ENDIF
+
+! Nullify pointers
+NULLIFY(I__Band_Size, I__Bands, I__Window_Width, I__BandToUse)
+
 IF (LHOOK) CALL DR_HOOK('CLOUD_DETECT',1,ZHOOK_HANDLE)
+
 END SUBROUTINE CLOUD_DETECT

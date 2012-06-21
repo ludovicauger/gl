@@ -1,5 +1,5 @@
 :
-#anil                 version:  20040825
+#anil                 version:  20100512
 set -euxv
 #=======================================================================
 #
@@ -18,11 +18,49 @@ set -euxv
 #=======================================================================
 set  +v
 
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
+
+if [[ $ENDANENS -gt 0 ]] ; then
+  numstr="number=0/to/$ENDANENS,"
+  numstr0="number=0,"
+else
+  numstr=""
+  numstr0=""
+fi
+
 LANONLY=${LANONLY:=false}
 if [[ $LOZONE = true ]] ; then
   o3="/203"
 else
   o3=""
+fi
+
+if [[ $LGHG = true ]] ; then
+  ghgil=${ghg_ml}
+else
+  ghgil=""
+fi
+
+if [[ $LGRG = true ]] ; then
+  grgil=${grg_ml}
+else
+  grgil=""
+fi
+
+if [[ $LAERO = true ]] ; then
+  aeroil=${aero_ml}
+  aeroil_extra=${aeroml_extra}
+  uvil_extra=${uvml_extra}
+else
+  aeroil=""
+  aeroil_extra=""
+  uvil_extra=""
 fi
 
 #========================================================================
@@ -43,10 +81,13 @@ if [[ $LANONLY != true ]] ; then
   datefc=$( substring  $fcdate  1  8 )
   timefc=$( substring  $fcdate  9 10 )
 
-  if [[ $CLASS != e4 ]] ; then
+  range=$PERIOD_4D
+  [[ $STREAM = DCDA  &&  $FCDCDA -gt $range ]] && range=$FCDCDA
+
+  if [[ $ERA_MODE = false ]] ; then
     fstep=$archive_period
     step=$archive_period
-    while [[ $step -lt $PERIOD_4D ]] ; do
+    while [[ $step -lt $range ]] ; do
       step=$(( step + archive_period ))
       fstep=$fstep/$step
     done
@@ -60,7 +101,7 @@ if [[ $LANONLY != true ]] ; then
         class=$CLASS,
         expver=$EXPVER,
         stream=$STREAM,
-        type=forecast,
+        type=forecast,$numstr
         repres=sh,
         levtype=pt,
         level=300/315/330/350/370/395/475/600/850,
@@ -72,13 +113,14 @@ if [[ $LANONLY != true ]] ; then
 
       verb,
         repres=gg,
+        level=300/315/320/330/350/370/395/475/600/850,
         param=60
 
       verb,
         levtype=pv,
         level=2000,
         repres=gg,
-        param=3/54/129/131/132/133${o3}
+        param=3/54/129/131/132/133${o3}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
 EOF
 
   fi
@@ -108,7 +150,7 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
       class=$CLASS,
       expver=$EXPVER,
       stream=$STREAM,
-      type=analysis,
+      type=analysis,$numstr
       repres=sh,
       levtype=pt,
       level=265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
@@ -120,13 +162,18 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
 
     verb,
       repres=gg,
-      param=60/133${o3}
+      param=133${o3}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
+
+    verb,
+      repres=gg,
+      level=265/275/285/300/315/320/330/350/370/395/430/475/530/600/700/850,
+      param=60
 
     verb,
       levtype=pv,
       level=2000,
       repres=gg,
-      param=3/54/129/131/132/133${o3}
+      param=3/54/129/131/132/133${o3}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
 EOF
 
   hour_inc=$(( hour_inc + PERIOD ))

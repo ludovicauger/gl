@@ -8,7 +8,7 @@
 #  Usage       :  getbias  [-m mode]  [-t time ]  -o outfile
 #  -----
 #
-#  Parameters  :  -m mode    - default 'tovs'
+#  Parameters  :  -m mode    - default 'noaa'
 #  ----------     -t time    - yyyymmddhh, default $BASETIME
 #                 -o outfile - output file name
 #
@@ -18,6 +18,8 @@
 #  30-OCT-2001 / Christina Koepken - add goesimg (imager) as option
 #  17-DEC-2003 / Hans Hersbach- make scat bias files cycle and date 
 #                               dependent
+#  12-Jul-2006 / Dick Dee - If ERA_MODE and LVARBC, do not get bias files
+#                           for radiance data
 #
 #  Globals:  $XDATA
 #            $BASETIME
@@ -28,7 +30,7 @@ usage() {
   echo "usage: $0 [-m mode] [-t $BASETIME] -o localname"
 }
 
-mode=tovs
+mode=noaa
 time=""
 outname=""
 
@@ -88,44 +90,111 @@ fi
 
 first=1943010100
 prefix=coef
-if [[ $mode = tovs ]] ; then
+if [[ $mode = noaa ]] ; then
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
   if [[ $OBPATH = era40 ]] ; then
     bdir=$XDATA/${IFS_CYCLE}/era40/noaabias
   else
     bdir=$XDATA/${IFS_CYCLE}/bias
     prefix=coef_noaa_
+    first=1999090100
   fi
-  first=1999090100
+elif [[ $mode = metop ]] ; then
+  bdir=$XDATA/metopbias       # Dummy file with zeros, until first Metop
+  first=2006010100            # data arrives and is bias-corrected
 elif [[ $mode = erss0 ]] ; then
   bdir=$XDATA/${IFS_CYCLE}/scatbias
   prefix=ers_sigma0_
 elif [[ $mode = erssp ]] ; then
   bdir=$XDATA/${IFS_CYCLE}/scatbias
   prefix=ers_speed_
+elif [[ $mode = ascats0 ]] ; then
+  bdir=$XDATA/${IFS_CYCLE}/scatbias
+  prefix=ascat_sigma0_
+elif [[ $mode = ascatsp ]] ; then
+  bdir=$XDATA/${IFS_CYCLE}/scatbias
+  prefix=ascat_speed_
+elif [[ $mode = qscatsp ]] ; then
+  bdir=$XDATA/${IFS_CYCLE}/scatbias
+  prefix=qscat_speed_
 elif [[ $mode = meteosat ]] ; then
-  bdir=$XDATA/${IFS_CYCLE}${e4}/metobias # Dummy bias file (bcor=0 for all satellites) between
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
+  if [[ $OBPATH = era40 ]] ; then
+    bdir=$XDATA/${IFS_CYCLE}/metobias 
+  else
+    bdir=$XDATA/${IFS_CYCLE}${e4}/metobias # Dummy bias file (bcor=0 for all satellites) between
+  fi
   first=1977120700                  # start of Met-1 and first tuned bias-corr for assim
                                     # of MET-7 (based on CY25R1) in coef2001050100
                                     # this includes MSG biases
 elif [[ $mode = goesimg ]] ; then
-  bdir=$XDATA/${IFS_CYCLE}${e4}/goesbias
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
+  if [[ $OBPATH = era40 ]] ; then
+    bdir=$XDATA/${IFS_CYCLE}/goesbias
+  else
+    bdir=$XDATA/${IFS_CYCLE}${e4}/goesbias
+  fi
   prefix=coef_goesimg_
   first=1977120700                  # First goes bias file available (bcor=0)
 # (Because LGEOS controls both METEOSAT and GOES, supply dummy GOES bias 
 #  files also for dates before the first GOES data, 2001/10/24, is available)
+elif [[ $mode = mtsatimg ]] ; then
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
+  if [[ $OBPATH = era40 ]] ; then
+    bdir=$XDATA/${IFS_CYCLE}/mtsatbias
+  else
+    bdir=$XDATA/${IFS_CYCLE}${e4}/mtsatbias
+  fi
+  first=1977120700                  # First mtsat bias file available (bcor=0)
+# (Because LGEOS controls METEOSAT,GOES,MTSAT,FY2 supply dummy MTSAT bias 
+#  files also for dates before the first MTSAT data, 2005/??/??, is available)
+elif [[ $mode = fy2 ]] ; then
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
+  if [[ $OBPATH = era40 ]] ; then
+    bdir=$XDATA/${IFS_CYCLE}/fy2bias
+  else
+    bdir=$XDATA/${IFS_CYCLE}${e4}/fy2bias
+  fi
+  first=1977120700                  # First fy2 bias file available (bcor=0)
+# (Because LGEOS controls METEOSAT,GOES,MTSAT,FY2 supply dummy FY2 bias 
+#  files also for dates before the first FY2 data, 2005/??/??, is available)
 elif [[ $mode = ssmi ]] ; then
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
   bdir=$XDATA/${IFS_CYCLE}${e4}/ssmibias
-  first=1999090100
+  [[ $OBPATH != era40 ]] && first=1999090100
 elif [[ $mode = airs ]] ; then
+  if [[ $ERA_MODE = true && $LVARBC = true ]] ; then
+    echo "Skipping getbias for mode = $mode: not using a bias file"
+    exit 0
+  fi
   bdir=$XDATA/${IFS_CYCLE}/airsbias
   first=2002101100                  # First airs bias file available
 elif [[ $mode = rst ]] ; then       # ERA40 radiosonde temperature biases
+  myhour=$( substring  $time 9 10 )
   bdir=$XDATA/${IFS_CYCLE}/era40/rsbias
-  prefix=T_correct
+  prefix=T_correct_${myhour}_
 else
   usage
   echo "Invalid value for parameter 'mode'"
-  echo "Valid values are tovs, erss0, erssp, meteosat, ssmi, airs and rst"
+  echo "Valid values are noaa, erss0, erssp, meteosat, ssmi, airs and rst"
   exit 2
 fi
 

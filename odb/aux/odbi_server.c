@@ -40,6 +40,8 @@ typedef struct _askodb_t {
   int binary;
   int bufsize;
   int timeout;
+  int version;
+  int odbsql;
 } askodb_t;
 
 PRIVATE askodb_t *
@@ -181,22 +183,30 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	else if (strcaseequ(lhs,"binary"))       a->binary       = atoi(rhs);
 	else if (strcaseequ(lhs,"bufsize"))      a->bufsize      = atoi(rhs);
 	else if (strcaseequ(lhs,"timeout"))      a->timeout      = atoi(rhs);
+	else if (strcaseequ(lhs,"version"))      a->version      = atoi(rhs);
+	else if (strcaseequ(lhs,"odbsql"))       a->odbsql       = atoi(rhs);
       }
       else {
-	if (strcaseequ(lhs,"silent"))            a->silent    = 1;
-	else if (strcaseequ(lhs,"verbose"))      a->verbose   = 1;
-	else if (strcaseequ(lhs,"metadata"))     a->metadata  = 1;
-	else if (strcaseequ(lhs,"clean"))        a->clean     = 1;
-	else if (strcaseequ(lhs,"keep"))         a->keep      = 1;
-	else if (strcaseequ(lhs,"data_only"))    a->data_only = 1;
-	else if (strcaseequ(lhs,"binary"))       a->binary    = 1;
-	if (strcaseequ(lhs,"nosilent"))          a->silent    = 0;
-	else if (strcaseequ(lhs,"noverbose"))    a->verbose   = 0;
-	else if (strcaseequ(lhs,"nometadata"))   a->metadata  = 0;
-	else if (strcaseequ(lhs,"noclean"))      a->clean     = 0;
-	else if (strcaseequ(lhs,"nokeep"))       a->keep      = 0;
-	else if (strcaseequ(lhs,"nodata_only"))  a->data_only = 0;
-	else if (strcaseequ(lhs,"nobinary"))     a->binary    = 0;
+	if (!strncaseequ(lhs,"no",2)) {
+	  if (strcaseequ(lhs,"silent"))            a->silent    = 1;
+	  else if (strcaseequ(lhs,"verbose"))      a->verbose   = 1;
+	  else if (strcaseequ(lhs,"metadata"))     a->metadata  = 1;
+	  else if (strcaseequ(lhs,"clean"))        a->clean     = 1;
+	  else if (strcaseequ(lhs,"keep"))         a->keep      = 1;
+	  else if (strcaseequ(lhs,"data_only"))    a->data_only = 1;
+	  else if (strcaseequ(lhs,"binary"))       a->binary    = 1;
+	  else if (strcaseequ(lhs,"odbsql"))       a->odbsql    = 1;
+	}
+	else {
+	  if (strcaseequ(lhs,"nosilent"))          a->silent    = 0;
+	  else if (strcaseequ(lhs,"noverbose"))    a->verbose   = 0;
+	  else if (strcaseequ(lhs,"nometadata"))   a->metadata  = 0;
+	  else if (strcaseequ(lhs,"noclean"))      a->clean     = 0;
+	  else if (strcaseequ(lhs,"nokeep"))       a->keep      = 0;
+	  else if (strcaseequ(lhs,"nodata_only"))  a->data_only = 0;
+	  else if (strcaseequ(lhs,"nobinary"))     a->binary    = 0;
+	  else if (strcaseequ(lhs,"noodbsql"))     a->odbsql    = 0;
+	}
       }
       
       FREE(rhs);
@@ -265,6 +275,8 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
     if (a->metadata) len += STRLEN(" -m");
     else             len += STRLEN(" -l ") + 30; /* start_row & maxrows */
     if (a->param) len += STRLEN(" -V '") + STRLEN(a->param) + 1;
+    if (a->version > 0) len += STRLEN(" -n ") + 20; /* version */ 
+    if (a->odbsql == 0) len += STRLEN(" -F "); /* fast odbsql turned off */
     if (a->dbname) len += 1 + STRLEN(a->dbname);
     len++; /* for the '\0' at the end */
 
@@ -328,6 +340,14 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
       strcat(cmd," -V '");
       strcat(cmd,a->param);
       strcat(cmd,"'");
+    }
+    if (a->version > 0) {
+      int curlen = STRLEN(cmd);
+      char *pcmd = &cmd[curlen];
+      snprintf(pcmd,len-curlen," -n %d",a->version);
+    }
+    if (a->odbsql == 0) {
+      strcat(cmd," -F");
     }
     if (a->dbname) {
       strcat(cmd," ");
@@ -426,6 +446,8 @@ odbi_server(int sockfd, int timeout, int verbose)
   a->silent = verbose ? 0 : 1;
   a->verbose = verbose;
   a->timeout = timeout;
+  a->version = 0;
+  a->odbsql= 1; /* By default *do use* fast odbsql -approach (no compilations) */
 
   Signal(SIGCHLD,SIG_DFL);
   /* Signal(SIGCHLD,sig_chld); */
@@ -484,11 +506,12 @@ odbi_server(int sockfd, int timeout, int verbose)
       }
 
       fprintf(stdout,
-	      "%s : Connect user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;workdir=%s;poolmask=%s;exe=%s;\n",
+	      "%s : Connect user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;"
+	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;\n",
 	      odb_resource_stamp_(Server),
 	      a->user, a->clihost, a->cliaddr,
 	      a->password, a->dbname, a->mode, a->datapath, a->workdir,
-	      a->poolmask, a->exe);
+	      a->poolmask, a->exe, a->version, a->odbsql);
       fflush(stdout);
 
       /* server imposed restrictions for defaults */
@@ -558,18 +581,19 @@ odbi_server(int sockfd, int timeout, int verbose)
 	len = STRLEN(a->param) + 1 + STRLEN(new_param) + 50;
 	REALLOC(a->param,len);
 	c = &a->param[STRLEN(a->param)];
-	snprintf(c,len,";%s=%.15g",new_param,value);
+	snprintf(c,len,";%s=%.14g",new_param,value);
 	FREE(new_param);
       }
       break;
 
     case ODBCS_TAG_BYEBYE:
       fprintf(stdout,
-	      "%s : Bye,bye user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;workdir=%s;poolmask=%s;exe=%s;\n",
+	      "%s : Bye,bye user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;"
+	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;\n",
 	      odb_resource_stamp_(Server),
 	      a->user, a->clihost, a->cliaddr,
 	      a->password, a->dbname, a->mode, a->datapath, a->workdir,
-	      a->poolmask, a->exe);
+	      a->poolmask, a->exe, a->version, a->odbsql);
       fflush(stdout);
       /* Finished */
       goto finish;

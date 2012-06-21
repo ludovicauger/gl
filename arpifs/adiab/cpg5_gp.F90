@@ -370,6 +370,7 @@ REAL(KIND=JPRB) :: ZLNNHPREF5L(NPROMNH,NFLEVG)! zon cmp grad(PNHPRE5F)/PNHPRE5F
 REAL(KIND=JPRB) :: ZLNNHPREF5M(NPROMNH,NFLEVG)! mer cmp grad(PNHPRE5F)/PNHPRE5F
 REAL(KIND=JPRB) :: ZSGRTS5L(NPROMNH)         ! cf. PSGRT5L but at the surface
 REAL(KIND=JPRB) :: ZSGRTS5M(NPROMNH)         ! cf. PSGRT5M but at the surface
+REAL(KIND=JPRB) :: ZNHPPI5(NPROMA,NFLEVG)   ! "pre/prehyd" on layers (time t).
 
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(NPROMA)
@@ -593,6 +594,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ! call GNHPREH
     ! call GNHGRPRE
   ELSE
+    ZNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
     PRNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
   ENDIF
 
@@ -647,6 +649,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*       3.1.8  Compute half-level winds for non-hydrostatic.
 
   IF(LNHDYN) THEN
+    ! ky: if VFE, condition of call to GPHLWI+GPHLUV has to be updated later
+    !     when implementing NH+VFE TL and AD codes.
     CALL GPHLWI(NPROMA,KST,KEND,PLNPR5,PALPH5,PWW5,'GPHLWI')
     CALL GPHLUV(NPROMA,KST,KEND,PWW5,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
      & PLHU5,PLHV5,&
@@ -662,7 +666,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PRT5,PRT5L,PRT5M,PRDELP5,PRE5L,PRE5M,PRTGR5, &
    & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPHPL5L,PALPHPL5M, &
    & ZDELNHPRE5,ZLNNHPREF5L,ZLNNHPREF5M, &
-   & PRNHPPI5,PQCHA5L,PQCHA5M, &
+   & ZNHPPI5,PRNHPPI5,PQCHA5L,PQCHA5M, &
    & PGPH5L,PGPH5M,PHI5FL,PHI5FM, &
    & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM, &
    ! --- OUTPUT ---------------------------------------------------------------
@@ -740,6 +744,8 @@ IF (.NOT.LTWOTL) THEN
 !*       3.2.8  Compute half-level winds for non-hydrostatic
 
     IF(LNHDYN) THEN
+      ! ky: if VFE, condition of call to GPHLWI+GPHLUV has to be updated later
+      !     when implementing NH+VFE TL and AD codes.
       CALL GPHLUV(NPROMA,KST,KEND,PWW5,PUT95,PVT95,PLHU95,PLHV95,'GPHLUV')
     ENDIF
 

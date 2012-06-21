@@ -31,6 +31,6 @@ chmod u+x $TMPDIR/*
 #  Calculate pl/sfc level increments
 #========================================================================
 
-#increments
+increments
 
 %include <endt.h>

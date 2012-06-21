@@ -1,7 +1,6 @@
 :           
-#satmon_getdat      	version:  20040827
-set -eux
-set -v
+#satmon_getdat      	version:  20100120
+set -euxv
 #===============================================================================
 #
 #  Script satmon_getdat
@@ -45,6 +44,15 @@ set -v
 #  20040729  Gerald van der Grijn: Added EARS processing
 #  20040729  Antje Dethof: Added new mode o3knmi and use of bufr_filter to 
 #                          filter out KNMI data
+#  200504    Gerald van der Grijn: Added Total Column Water Vapour processing
+#  20050816  Vanda Costa Bechtold: Added new mode o3msg and use of bufr_filter to 
+#                          filter out MSG data
+#  20060427  Gerald van der Grijn: Added GPS Radio Occultation processing
+#  20080429  Mohamed DAHOUI: Added TCWV and RAINY data from AMSRE, TMI and SSMIS
+#  20080704  Mohamed DAHOUI: Added MERIS TCWV
+#  20090511  Mohamed DAHOUI: Added scatterometer data
+#  20090518  Mohamed DAHOUI: Added windsat data
+#  20090708  Mohamed DAHOUI: Added ASCAT soil moisture data
 #===============================================================================
 set +v
 
@@ -99,22 +107,22 @@ for OPTION in $MONITOR_OPTIONS; do
 #   1.1 Check that DATA_SOURCE and MODE go together.
 #---------------------------------------------------
   case "$MODE" in
-    amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
-      if [[ ${DATA_SOURCE} != @(ECMA|cracked_ECMA) ]]; then
-        echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
-        exit 1
-      fi;;
-    airs) 
+    amv_speed|amv_vd|amv_u|amv_v|amv_dir|dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir|airs|tcwv|tcwvamsre|tcwvtmi|tcwvssmis|dmsprainy|rainyamsre|rainytmi|rainyssmis|ssmis|tmi|ssmi|amsre|gpsro|iasi|meris|scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir|windsat|slmoist|iras|mwts|mwhs) 
       if [[ ${DATA_SOURCE} != cracked_ECMA ]]; then
         echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
         exit 1
-      fi;;
-    geos|noaa|dmsp|ears) 
+      fi;;     
+    geos|noaa|ears|pacrars)
       if [[ ${DATA_SOURCE} != cracked_fb ]] ; then
-        echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
-        exit 1
+          echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
+          exit 1
       fi;;      
-    o3|o3knmi|pwc|temp)
+#  DMSP mode is now compatible with FB and ECMA
+    dmsp)
+      if [[ ${DATA_SOURCE} == cracked_fb || ${DATA_SOURCE} == cracked_ECMA ]]; then 
+          echo "$MODE mode is compatible with ${DATA_SOURCE}."
+      fi;;      
+    o3|o3knmi|o3msg|pwc|temp)
       if [[ ${DATA_SOURCE} != @(fb|fb_ecfs) ]] ; then
         echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
         exit 1
@@ -132,10 +140,9 @@ for OPTION in $MONITOR_OPTIONS; do
     fb|cracked_fb)
       LGET_FB=true
       case "$MODE" in
-        amv_speed|amv_vd|amv_u|amv_v|amv_dir) FBTYPE=fbconv;;
         geos)                                 FBTYPE=fbgeos;;
-        noaa|dmsp|ears)                       FBTYPE=fbrad1c;;
-        o3|o3knmi|pwc|temp)                   FBTYPE=fbreo3;;
+        noaa|dmsp|ears|pacrars)               FBTYPE=fbrad1c;;
+        o3|o3knmi|o3msg|pwc|temp)             FBTYPE=fbreo3;;
         *) echo "Forgotten FBTYPE in satmon_getdat.sh for MODE=$MODE"
            echo "Could you please implement it??"
            exit 1 ;;
@@ -157,8 +164,9 @@ for OPTION in $MONITOR_OPTIONS; do
       GET_ODBS="$GET_ODBS $DUM"
       # Set up specific tables to retrieve in case of splitted ODB
       case "$MODE" in
-        airs|amv_speed|amv_vd|amv_u|amv_v|amv_dir)
-          TABLES=`echo "$TABLES sat" | sed "s/ sat / /1" `
+        airs|tcwv|tcwvamsre|tcwvtmi|tcwvssmis|dmsprainy|rainyamsre|rainytmi|rainyssmis|ssmis|ssmi|amsre|tmi|gpsro|iasi|dmsp|meris|scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir|windsat|slmoist|iras|mwts|mwhs)
+          TABLES=`echo "$TABLES sat" | sed "s/ sat / /1" `;;
+        amv_speed|amv_vd|amv_u|amv_v|amv_dir|dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir)
           TABLES=`echo "$TABLES satob" | sed "s/ satob / /1" `;;
         *) 
           echo "Please implement which ODB tables should be extracted for"
@@ -187,7 +195,7 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
   if [[ $LGET_FB = true ]] ; then
     for GET_FB in $GET_FBS ; do
       FBFILE="${GET_FB}${CALLTIME}"
-      rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3knmi
+      rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3knmi ${FBFILE}_o3msg
     done 
   fi 
 
@@ -205,11 +213,12 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
   if [[ $LGET_ECFB = true ]] ; then
     for GET_ECFB in $GET_ECFBS ; do
       case "${GET_ECFB}" in
-        o3|o3knmi|pwc|temp)
+        o3|o3knmi|o3msg|pwc|temp)
           FBFILE="fbreo3${CALLTIME}";;
         *) FBILE="none";;
       esac
       rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3knmi
+      rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3msg
     done
   fi
 
@@ -221,17 +230,17 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
       MONITOR_OPTION=$OPTIONSDIR/$OPTION
       . $MONITOR_OPTION
 
-      if [[ $MKCMARPL = true ]] ; then
-        SMSMODE=notdef
-      else
-        SMSMODE=""
-      fi
+      SMSMODE=notdef
 
       case "$MODE" in
-        amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
+        amv_speed|amv_vd|amv_u|amv_v|amv_dir)
           SMSMODE=AMV;;
-        airs) 
-          SMSMODE=AIRS;;
+        dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir) 
+          SMSMODE=DBAMV;;
+        scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir)
+          SMSMODE=SCATT;;
+        airs|tcwv|tcwvamsre|tcwvtmi|tcwvssmis|dmsprainy|rainyamsre|rainytmi|rainyssmis|ssmis|ssmi|amsre|tmi|gpsro|iasi|dmsp|meris|windsat|slmoist|iras|mwts|mwhs)
+          SMSMODE=`echo $MODE | tr '[a-z]' '[A-Z]'`;;
       esac
 
       [[ "$SMSMODE" = notdef ]] && continue # for OPTION in -loop
@@ -246,15 +255,29 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
           fi
         fi
       done
-
-      [[ $MKCMARPL = true ]] || break # for OPTION in -loop
     done
   fi
 
   rm -f PVfbstats_*
   rm -f fbusage.txt
   rm -f amv_data*.dat
+  rm -f scatt_data*.dat
   rm -f airs_data*.dat
+  rm -f tcwv*_data*.dat
+  rm -f dmsprainy_data*.dat
+  rm -f dmsp_data*.dat
+  rm -f rainy*_data*.dat
+  rm -f ssmis_data*.dat
+  rm -f ssmi_data*.dat
+  rm -f amsre_data*.dat
+  rm -f tmi_data*.dat
+  rm -f windsat_data*.dat
+  rm -f slmoist_data*.dat
+  rm -f gpsro_data*.dat
+  rm -f iasi_data*.dat
+  rm -f iras_data*.dat
+  rm -f mwts_data*.dat
+  rm -f mwhs_data*.dat
   exit 0
 fi
 
@@ -307,7 +330,7 @@ if [[ $LGET_ECFB = true ]] ; then
   for GET_ECFB in $GET_ECFBS ; do
 
     case "${GET_ECFB}" in
-      o3|o3knmi|pwc|temp)
+      o3|o3knmi|o3msg|pwc|temp)
         FBFILE="fbreo3${CALLTIME}"
         ecp ec:/${FSDIR}/fbreo3 ${FBFILE} || touch ${FBFILE} ;;
       *)
@@ -332,27 +355,48 @@ if [[ $LGET_ODB = true ]] ; then
    MONITOR_OPTION=$OPTIONSDIR/$OPTION
    . $MONITOR_OPTION
 
-   if [[ $MKCMARPL = true ]] ; then
-     SMSMODE=notdef
-   else
-     SMSMODE=""
-   fi
+   SMSMODE=notdef
 
    case "$MODE" in
-     amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
+     amv_speed|amv_vd|amv_u|amv_v|amv_dir)
        SMSMODE=AMV;;
-     airs) 
-       SMSMODE=AIRS;;
+     dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir) 
+       SMSMODE=DBAMV;;
+     scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir)
+       SMSMODE=SCATT;;
+     airs|tcwv|tcwvamsre|tcwvtmi|tcwvssmis|dmsprainy|rainyamsre|rainytmi|rainyssmis|ssmis|ssmi|amsre|tmi|gpsro|iasi|dmsp|meris|windsat|slmoist|iras|mwhs|mwts)
+       SMSMODE=`echo $MODE | tr '[a-z]' '[A-Z]'`;;
    esac
 
    [[ "$SMSMODE" = notdef ]] && continue # for OPTION in -loop
 
    for GET_ODB in $GET_ODBS ; do
-    dbname=$(ksh_get_dbname ${GET_ODB})
+    dbname=$(ksh_get_dbname ${GET_ODB} $MODE)
     data_there_airs=true
     data_there_amv=true
+    data_there_scatt=true
+    data_there_tcwv=true
+    data_there_meris=true
+    data_there_dmsprainy=true
+    data_there_tcwvamsre=true
+    data_there_rainyamsre=true
+    data_there_tcwvtmi=true
+    data_there_rainytmi=true
+    data_there_tcwvssmis=true
+    data_there_rainyssmis=true
+    data_there_ssmi=true
+    data_there_amsre=true
+    data_there_tmi=true
+    data_there_windsat=true
+    data_there_slmoist=true
+    data_there_dmsp=true
+    data_there_ssmis=true
+    data_there_gpsro=true
+    data_there_iasi=true
+    data_there_iras=true
+    data_there_mwts=true
+    data_there_mwhs=true
 
-    export ODB_STATIC_LINKING=1
     RETRIEVE_ODB=true
 
     if [[ -s $WORKDIR/$dbname/${GET_ODB}.dd ]] ; then
@@ -360,6 +404,8 @@ if [[ $LGET_ODB = true ]] ; then
       export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
       export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
       export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+      # Enable "super-cheap" R/O access to ODB
+      [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
 
       if [[ $IOASSIGN != missing ]] ; then
         export ODB_CONSIDER_TABLES="/desc/"
@@ -397,6 +443,8 @@ if [[ $LGET_ODB = true ]] ; then
         export ODB_SRCPATH_${GET_ODB}=${ONE_DEFAULT_ODB}/$dbname
         export ODB_DATAPATH_${GET_ODB}=${ONE_DEFAULT_ODB}/$dbname
         export IOASSIGN=$(ksh_get_ioassign ${ONE_DEFAULT_ODB}/$dbname ${GET_ODB})
+        # Enable "super-cheap" R/O access to ODB
+        [[ ! -d ${ONE_DEFAULT_ODB}/$dbname/dca ]] || export ODB_IO_METHOD=5
 
         if [[ $IOASSIGN != missing ]] ; then
           export ODB_CONSIDER_TABLES="/desc/"
@@ -411,6 +459,7 @@ if [[ $LGET_ODB = true ]] ; then
         if [[ $ODB_INFO = $ODB_TARGET ]] ; then
 # If it is the correct one link it and don't bother retrieving one.
           RETRIEVE_ODB=false
+          rm -r -f $WORKDIR/$dbname
           ln -s ${ONE_DEFAULT_ODB}/$dbname $WORKDIR/$dbname
         fi
       fi
@@ -467,6 +516,7 @@ if [[ $LGET_ODB = true ]] ; then
       else                          # Get data from ECFS....
         cd $WORKDIR
         
+        data_there=true
         ecp ec:${FODBDIR}/${dbname}.tar\* .  ||  data_there=false
         if [[ ${data_there} = true ]] ; then
           filename=$( echo ${dbname}.tar* | cut -f1 -d" " )
@@ -479,6 +529,28 @@ if [[ $LGET_ODB = true ]] ; then
         else
           [[ $SMSMODE = AIRS ]] && data_there_airs=false
           [[ $SMSMODE = AMV ]] && data_there_amv=false
+          [[ $SMSMODE = SCATT ]] && data_there_scatt=false
+          [[ $SMSMODE = TCWV ]] && data_there_tcwv=false
+          [[ $SMSMODE = MERIS ]] && data_there_meris=false
+          [[ $SMSMODE = DMSPRAINY ]] && data_there_dmsprainy=false
+          [[ $SMSMODE = TCWVAMSRE ]] && data_there_tcwvamsre=false
+          [[ $SMSMODE = RAINYAMSRE ]] && data_there_rainyamsre=false
+          [[ $SMSMODE = TCWVTMI ]] && data_there_tcwvtmi=false
+          [[ $SMSMODE = RAINYTMI ]] && data_there_rainytmi=false
+          [[ $SMSMODE = TCWVSSMIS ]] && data_there_tcwvssmis=false
+          [[ $SMSMODE = RAINYSSMIS ]] && data_there_rainyssmis=false
+          [[ $SMSMODE = SSMIS ]] && data_there_ssmis=false
+          [[ $SMSMODE = SSMI ]] && data_there_ssmi=false
+          [[ $SMSMODE = DMSP ]] && data_there_dmsp=false
+          [[ $SMSMODE = AMSRE ]] && data_there_amsre=false
+          [[ $SMSMODE = TMI ]] && data_there_tmi=false
+          [[ $SMSMODE = WINDSAT ]] && data_there_windsat=false
+          [[ $SMSMODE = SLMOIST ]] && data_there_slmoist=false
+          [[ $SMSMODE = GPSRO ]] && data_there_gpsro=false
+          [[ $SMSMODE = IASI ]] && data_there_iasi=false
+          [[ $SMSMODE = IRAS ]] && data_there_iras=false
+          [[ $SMSMODE = MWTS ]] && data_there_mwts=false
+          [[ $SMSMODE = MWHS ]] && data_there_mwhs=false
         fi
       fi
       cd $WORKDIR
@@ -502,15 +574,18 @@ NSATS_GEOS=0       # defaults for total number of satids required per mode
 NSATS_NOAA=0
 NSATS_DMSP=0
 NSATS_EARS=0
+NSATS_PACRARS=0
 TSLOT_H_GEOS=6     # default: no splitting of FB into hourly slots
 TSLOT_H_NOAA=6
 TSLOT_H_DMSP=6
 TSLOT_H_EARS=6
+TSLOT_H_PACRARS=6
 
 if [[ $LCRACK_FB = true ]] ; then
   for OPTION in $MONITOR_OPTIONS; do
     MONITOR_OPTION=$OPTIONSDIR/$OPTION
     . $MONITOR_OPTION
+
 
     TSLOT_H=${TSLOT_H:-6}
 
@@ -542,7 +617,7 @@ if [[ $LCRACK_FB = true ]] ; then
             count=$((count + 1))
           done
           [[ ${TSLOT_H} -ne 6 ]] && TSLOT_H_NOAA=${TSLOT_H};;
-	ears)
+        ears)
           # build list of all EARS satids from all monitor.options files
           NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
           NSATS_EARS=${#SATS_EARS[*]}    # total number of satids so far
@@ -554,6 +629,18 @@ if [[ $LCRACK_FB = true ]] ; then
             count=$((count + 1))
           done
           [[ ${TSLOT_H} -ne 6 ]] && TSLOT_H_EARS=${TSLOT_H};;
+        pacrars)
+          # build list of all PACRARS satids from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          NSATS_PACRARS=${#SATS_PACRARS[*]}    # total number of satids so far
+          count=0
+          while (( $count < $NUM_SAT )) ; do
+            NSATS_PACRARS=$((NSATS_PACRARS + 1))
+            SATS_PACRARS[$NSATS_PACRARS]=${SATIDS[$count]}
+            SENS_PACRARS[$NSATS_PACRARS]=${SENSORS[$count]}
+            count=$((count + 1))
+          done
+          [[ ${TSLOT_H} -ne 6 ]] && TSLOT_H_PACRARS=${TSLOT_H};;
         dmsp)
           # build list of all DMSP satids from all monitor.options files
           NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
@@ -674,6 +761,48 @@ if [[ $LCRACK_FB = true ]] ; then
        sat_crack_fb
      fi
   fi
+  if [[ ${NSATS_PACRARS} -gt 0 ]] ; then
+     MODE=pacrars
+     FBFILE=fbrad1c${CALLTIME}
+     set -A SATID  ${SATS_PACRARS[*]} 0 0 0 0 0 0 0 0 0 0  # Need at least 10
+     set -A SENSOR ${SENS_PACRARS[*]} 0 0 0 0 0 0 0 0 0 0  # entries here...
+     NUM_SAT=${NSATS_PACRARS}
+     TSLOT_H=${TSLOT_H_PACRARS}
+     ENDTIME_C=$( newdate $CALLTIME +$(($PERIOD /2)) )
+     ENDTIME_C=$( newdate $ENDTIME_C -$(($TSLOT_H /2)) )
+     STARTTIME_C=$( newdate $ENDTIME_C -$(($PERIOD - $TSLOT_H)) )
+
+     if [[ ${NSATS_PACRARS} -gt 10 ]] ; then
+        NUM_SAT=10
+     fi
+
+     export EXPVER MODE NUM_SAT SATID SENSOR FBFILE
+     export CALLTIME STARTTIME_C ENDTIME_C TSLOT_H 
+     export OUTDIR FBCRACK_MCIDAS
+
+     sat_crack_fb
+
+     #but need to catch satellites if there were more than 10 in the list
+     if [[ ${NSATS_PACRARS} -gt 10 ]] ; then
+        NUM_SAT=$((${NSATS_PACRARS} - 10))
+        extra=0
+        #re-set SATID SENSOR
+        set -A SATID 0 0 0 0 0 0 0 0 0 0  # Need at least 10
+        set -A SENSOR 0 0 0 0 0 0 0 0 0 0  # entries here...
+
+        while [[ $extra -lt ${NUM_SAT} ]] ; do
+           index=$(( 10 + $extra ))
+           # Note: SATID, SENSOR assumed to start with 0th array element; 
+           #       SATS_PACRARS, SENS_PACRARS start with 1st array elemet
+           SATID[$extra]=${SATS_PACRARS[$(( 1 + $index )) ]}
+           SENSOR[$extra]=${SENS_PACRARS[$(( 1 + $index )) ]}
+           extra=$(($extra + 1))
+        done
+        export NUM_SAT SATID SENSOR
+
+       sat_crack_fb
+     fi
+  fi
   if [[ ${NSATS_DMSP} -gt 0 ]] ; then
      MODE=dmsp
      FBFILE=fbrad1c${CALLTIME}
@@ -694,16 +823,51 @@ if [[ $LCRACK_FB = true ]] ; then
 
 fi
 
-ls -al
+ls -al || true
 #   4.2  ODB cracking
 #---------------------------------------------------------
 
 if [[ $LCRACK_ECMA = true ]] ; then
   echo "Extract data from ODB / Build list of all satids to extract."
+  ALLSKY_SSMI=0
+  ALLSKY_SSMIS=0
+  ALLSKY_DMSP=0
+  ALLSKY_AMSRE=0
+  ALLSKY_TMI=0
+  ALLSKY_WINDSAT=0
+
   SATS_AMV=""
-  SATS_AIRS=""
+  SATS_SCATT=""
+  SATS_DBAMV=""
+  SATS_AIRS="airs"
+  SATS_TCWV=""
+  SATS_SLMOIST=""
+  SATS_MERIS=""
+  SATS_DMSPRAINY=""
+  SATS_TCWVAMSRE=""
+  SATS_RAINYAMSRE=""
+  SATS_TCWVTMI=""
+  SATS_RAINYTMI=""
+  SATS_TCWVSSMIS=""
+  SATS_RAINYSSMIS=""
+  SATS_SSMIS="ssmis \n"
+  SATS_SSMI="ssmi \n"
+  SATS_DMSP="dmsp \n"
+  SATS_AMSRE="amsre \n"
+  SATS_TMI="tmi \n"
+  SATS_WINDSAT="windsat \n"
+  SATS_GPSRO=""
+  SATS_IASI="iasi"
+  SATS_IRAS="iras"
+  SATS_MWTS="mwts"
+  SATS_MWHS="mwhs"
+
   # Loop through options files to make some preparations
+  # Build list of satellite IDs first
+  #----------------------------------
+
   for OPTION in $MONITOR_OPTIONS; do
+    L_ALLSKY=false
     MONITOR_OPTION=$OPTIONSDIR/$OPTION
     . $MONITOR_OPTION
 
@@ -716,22 +880,230 @@ if [[ $LCRACK_ECMA = true ]] ; then
           typeset -RZ3 SATID
           while (( $count < $NUM_SAT )) ; do
             SATID=${SATIDS[$count]}
-            if [ ! -f $WORKDIR/amv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+            if [ ! -f $WORKDIR/amv_data_0_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
               SATS_AMV=`echo ${SATS_AMV} | sed "s/_${SATIDS[$count]}_//g"`
               SATS_AMV="${SATS_AMV}_${SATIDS[$count]}_"
             fi
             count=$((count + 1))
           done;;
-        airs)
-        # Build list of the AIRS satid from all monitor.options files
+        dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir)
+        # Build list of all DB AMV satids from all monitor.options files
           NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
           count=0
           typeset -RZ3 SATID
           while (( $count < $NUM_SAT )) ; do
             SATID=${SATIDS[$count]}
-            if [ ! -f $WORKDIR/airs_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
-              SATS_AIRS=`echo ${SATS_AIRS} | sed "s/_${SATIDS[$count]}_//g"`
-              SATS_AIRS="${SATS_AIRS}_${SATIDS[$count]}_"
+            if [ ! -f $WORKDIR/amv_data_1_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_DBAMV=`echo ${SATS_DBAMV} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_DBAMV="${SATS_DBAMV}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir)
+        # Build list of all SCATs satids from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/scatt_data_0_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_SCATT=`echo ${SATS_SCATT} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_SCATT="${SATS_SCATT}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        airs|iasi)
+        # Build list of the AIRS/IASI satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID SENSOR
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            SENSOR=${SENSORS[$count]}
+            if [ ! -f $WORKDIR/${MODE}_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              eval dummy='$'SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`
+              eval SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`="$(echo "'$dummy ${SATIDS[$count]}'")"
+            fi
+            count=$((count + 1))
+          done;;
+        iras|mwts|mwhs)
+        # Build list of the IRAS satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID SENSOR
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            SENSOR=${SENSORS[$count]}
+            if [ ! -f $WORKDIR/${MODE}_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              eval dummy='$'SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`
+              eval SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`="$(echo "'$dummy ${SATIDS[$count]}'")"
+            fi
+            count=$((count + 1))
+          done;;
+        tcwv)
+        # Build list of the TCWV satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_TCWV=`echo ${SATS_TCWV} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_TCWV="${SATS_TCWV}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        slmoist)
+        # Build list of the slmoist satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/slmoist_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_SLMOIST=`echo ${SATS_SLMOIST} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_SLMOIST="${SATS_SLMOIST}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        meris)
+        # Build list of the MERIS TCWV satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_MERIS=`echo ${SATS_MERIS} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_MERIS="${SATS_MERIS}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        tcwvamsre)
+        # Build list of the TCWVAMSRE satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_TCWVAMSRE=`echo ${SATS_TCWVAMSRE} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_TCWVAMSRE="${SATS_TCWVAMSRE}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        tcwvtmi)
+        # Build list of the TCWVTMI satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_TCWVTMI=`echo ${SATS_TCWVTMI} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_TCWVTMI="${SATS_TCWVTMI}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        tcwvssmis)
+        # Build list of the TCWVSSMIS satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_TCWVSSMIS=`echo ${SATS_TCWVSSMIS} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_TCWVSSMIS="${SATS_TCWVSSMIS}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        dmsprainy)
+        # Build list of the DMSPRAINY satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/dmsprainy_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_DMSPRAINY=`echo ${SATS_DMSPRAINY} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_DMSPRAINY="${SATS_DMSPRAINY}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        rainyamsre)
+        # Build list of the RAINYAMSRE satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/dmsprainy_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_RAINYAMSRE=`echo ${SATS_RAINYAMSRE} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_RAINYAMSRE="${SATS_RAINYAMSRE}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        rainytmi)
+        # Build list of the RAINYTMI satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/dmsprainy_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_RAINYTMI=`echo ${SATS_RAINYTMI} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_RAINYTMI="${SATS_RAINYTMI}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        rainyssmis)
+        # Build list of the RAINYSSMIS satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/dmsprainy_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_RAINYSSMIS=`echo ${SATS_RAINYSSMIS} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_RAINYSSMIS="${SATS_RAINYSSMIS}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;
+        gpsro)
+        # Build list of the GPSRO satid from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          count=0
+          typeset -RZ3 SATID
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            if [ ! -f $WORKDIR/gpsro_data_${SATID}_${EXPVER}_${BASETIME}.dat ] ; then
+              SATS_GPSRO=`echo ${SATS_GPSRO} | sed "s/_${SATIDS[$count]}_//g"`
+              SATS_GPSRO="${SATS_GPSRO}_${SATIDS[$count]}_"
+            fi
+            count=$((count + 1))
+          done;;	  
+        ssmis|ssmi|amsre|tmi|dmsp|windsat)
+          if ( ${L_ALLSKY} != "false" )
+          then
+             eval ALLSKY_` echo $MODE | tr '[a-z]' '[A-Z]'`=1
+          else
+             eval ALLSKY_` echo $MODE | tr '[a-z]' '[A-Z]'`=0
+          fi
+        # Build list of the satids from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          typeset -RZ3 SATID SENSOR
+          count=0
+          while (( $count < $NUM_SAT )) ; do
+            SATID=${SATIDS[$count]}
+            SENSOR=${SENSORS[$count]}
+            if [ ! -f $WORKDIR/${MODE}_data_${SATID}_${SENSOR}_${EXPVER}_${BASETIME}.dat ] ; then
+              eval SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`=\
+                  $( echo '$'SATS_` echo $MODE | tr '[a-z]' '[A-Z]'` | \
+                  sed "s/${SATIDS[$count]} ${SENSORS[$count]}\n//g")
+              eval dummy='$'SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`
+              eval SATS_` echo $MODE | tr '[a-z]' '[A-Z]'`=\
+                  "$( echo "'$dummy ${SATIDS[$count]} ${SENSORS[$count]}\n'")"
             fi
             count=$((count + 1))
           done;;
@@ -739,44 +1111,357 @@ if [[ $LCRACK_ECMA = true ]] ; then
           exit 1;;
       esac
 
-      # Do the required ODB cracking 
-      # For AMVs....
-      SATS_AMV=`echo ${SATS_AMV} | sed "s/_/ /g"`
-      # For AIRS....
-      SATS_AIRS=`echo ${SATS_AIRS} | sed "s/_/ /g"`
-      case ${MODE} in
-        amv_speed|amv_vd|amv_u|amv_v|amv_dir)
-           GET_ODB=ECMA
-           SMSMODE=AMV
-           dbname=$(ksh_get_dbname ${GET_ODB})
-           export ODB_STATIC_LINKING=1
-           export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
-           export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
-           export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
-           export ODB_CONSIDER_TABLES="/desc/index/hdr/body/sat/satob/"
-           [[ ${data_there_amv} = true ]] && get_amv_odb $SATS_AMV
-           ;;
-        airs)
-           GET_ODB=ECMA
-           SMSMODE=AIRS
-           dbname=$(ksh_get_dbname ${GET_ODB})
-           export ODB_STATIC_LINKING=1
-           export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
-           export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
-           export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
-           export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
-           [[ ${data_there_airs} = true ]] && get_airs_odb $SATS_AIRS
-           ;;
-        *) echo "Mode $MODE not implemented"
-           exit 1;;
-      esac
     fi   # "if [[ ${DATA_SOURCE} = cracked_ECMA ]] "
   done # "for OPTION in $MONITOR_OPTIONS;"
 
+  # Do the required ODB cracking 
+  # For AMVs....
+  SATS_AMV=`echo ${SATS_AMV} | sed "s/_/ /g"`
+  SATS_DBAMV=`echo ${SATS_DBAMV} | sed "s/_/ /g"`
+  # For SCATs....
+  SATS_SCATT=`echo ${SATS_SCATT} | sed "s/_/ /g"`
+  # For AIRS....
+  SATS_AIRS=`echo ${SATS_AIRS} | sed "s/_/ /g"`
+  # For TCWV....
+  SATS_TCWV=`echo ${SATS_TCWV} | sed "s/_/ /g"`
+  # For SLMOIST....
+  SATS_SLMOIST=`echo ${SATS_SLMOIST} | sed "s/_/ /g"`
+  # For MERIS....
+  SATS_MERIS=`echo ${SATS_MERIS} | sed "s/_/ /g"`
+  # For DMSPRAINY....
+  SATS_DMSPRAINY=`echo ${SATS_DMSPRAINY} | sed "s/_/ /g"`     
+  # For TCWVAMSRE....
+  SATS_TCWVAMSRE=`echo ${SATS_TCWVAMSRE} | sed "s/_/ /g"`
+  # For RAINYAMSRE....
+  SATS_RAINYAMSRE=`echo ${SATS_RAINYAMSRE} | sed "s/_/ /g"`     
+  # For TCWVTMI....
+  SATS_TCWVTMI=`echo ${SATS_TCWVTMI} | sed "s/_/ /g"`
+  # For RAINYTMI....
+  SATS_RAINYTMI=`echo ${SATS_RAINYTMI} | sed "s/_/ /g"`     
+  # For TCWVSSMIS....
+  SATS_TCWVSSMIS=`echo ${SATS_TCWVSSMIS} | sed "s/_/ /g"`
+  # For RAINYSSMIS....
+  SATS_RAINYSSMIS=`echo ${SATS_RAINYSSMIS} | sed "s/_/ /g"`     
+  # For GPSRO....
+  SATS_GPSRO=`echo ${SATS_GPSRO} | sed "s/_/ /g"`
+  SATS_IASI=`echo ${SATS_IASI} | sed "s/_/ /g"`
+  SATS_IRAS=`echo ${SATS_IRAS} | sed "s/_/ /g"`
+  SATS_MWTS=`echo ${SATS_MWTS} | sed "s/_/ /g"`
+  SATS_MWHS=`echo ${SATS_MWHS} | sed "s/_/ /g"`
+      
+  # Now crack ODBs
+  #----------------------------------
+  if [[ $SATS_AMV != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=AMV
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/index/hdr/body/sat/satob/"
+    [[ ${data_there_amv} = true ]] && get_amv_odb 0 $SATS_AMV
+  fi
+  if [[ $SATS_DBAMV != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=DBAMV
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/index/hdr/body/sat/satob/"
+    [[ ${data_there_amv} = true ]] && get_amv_odb 1 $SATS_DBAMV
+  fi
+  if [[ $SATS_SCATT != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=SCATT
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/index/hdr/body/sat/"
+    [[ ${data_there_scatt} = true ]] && get_scatt_odb 0 $SATS_SCATT
+  fi
+  if [[ $SATS_AIRS != "airs" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=AIRS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    eval dummy2=$( echo '$'data_there_airs )
+    [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_AIRS
+  fi
+  if [[ $SATS_IASI != "iasi" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=IASI
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    eval dummy2=$( echo '$'data_there_iasi )
+    [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_IASI
+  fi
+  if [[ $SATS_IRAS != "iras" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=IRAS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    eval dummy2=$( echo '$'data_there_iras )
+    [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_IRAS
+  fi
+  if [[ $SATS_MWTS != "mwts" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=MWTS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    eval dummy2=$( echo '$'data_there_mwts )
+    [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_MWTS
+  fi
+  if [[ $SATS_MWHS != "mwhs" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=MWHS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    # Enable "super-cheap" R/O access to ODB
+    [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    eval dummy2=$( echo '$'data_there_mwhs )
+    [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_MWHS
+  fi
+  if [[ $SATS_TCWV != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=TCWV
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_tcwv} = true ]] && get_tcwv_odb $SATS_TCWV
+  fi
+  if [[ $SATS_SLMOIST != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=SLMOIST
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/scatt/"
+    [[ ${data_there_slmoist} = true ]] && get_slmoist_odb $SATS_SLMOIST
+  fi
+  if [[ $SATS_MERIS != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=MERIS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_meris} = true ]] && get_tcwv_odb $SATS_MERIS
+  fi
+  if [[ $SATS_TCWVAMSRE != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=TCWVAMSRE
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_tcwvamsre} = true ]] && get_tcwv_odb $SATS_TCWVAMSRE
+  fi
+  if [[ $SATS_TCWVTMI != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=TCWVTMI
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_tcwvtmi} = true ]] && get_tcwv_odb $SATS_TCWVTMI
+  fi
+  if [[ $SATS_TCWVSSMIS != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=TCWVSSMIS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_tcwvssmis} = true ]] && get_tcwv_odb $SATS_TCWVSSMIS
+  fi
+  if [[ $SATS_DMSPRAINY != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=DMSPRAINY
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_dmsprainy} = true ]] && get_dmsprainy_odb $SATS_DMSPRAINY
+  fi
+  if [[ $SATS_RAINYAMSRE != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=RAINYAMSRE
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_rainyamsre} = true ]] && get_dmsprainy_odb $SATS_RAINYAMSRE
+  fi
+  if [[ $SATS_RAINYTMI != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=RAINYTMI
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_rainytmi} = true ]] && get_dmsprainy_odb $SATS_RAINYTMI
+  fi
+  if [[ $SATS_RAINYSSMIS != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=RAINYSSMIS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    [[ ${data_there_rainyssmis} = true ]] && get_dmsprainy_odb $SATS_RAINYSSMIS
+  fi
+  if [[ $SATS_GPSRO != "" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=GPSRO
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_gpsro} = true ]] && get_gpsro_odb $SATS_GPSRO
+  fi
+  if [[ $SATS_SSMIS != "ssmis \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=SSMIS
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_ssmis} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_SSMIS}
+$SATS_SSMIS
+EOF
+  fi
+  if [[ $SATS_SSMI != "ssmi \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=SSMI
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_ssmi} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_SSMI}
+$SATS_SSMI
+EOF
+  fi
+  if [[ $SATS_DMSP != "dmsp \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=DMSP
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_dmsp} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_DMSP}
+$SATS_DMSP
+EOF
+  fi
+  if [[ $SATS_AMSRE != "amsre \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=AMSRE
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_amsre} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_AMSRE}
+$SATS_AMSRE
+EOF
+  fi
+  if [[ $SATS_TMI != "tmi \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=TMI
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES=*
+    [[ ${data_there_tmi} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_TMI}
+$SATS_TMI
+EOF
+  fi
+  if [[ $SATS_WINDSAT != "windsat \n" ]] ; then
+    GET_ODB=ECMA
+    SMSMODE=WINDSAT
+    dbname=$(ksh_get_dbname ${GET_ODB})
+    export ODB_STATIC_LINKING=1
+    export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
+    export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
+    export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
+    export ODB_CONSIDER_TABLES="/index/sat/ssmi/desc/hdr/body/errstat/"
+    [[ ${data_there_windsat} = true ]] && get_mwimg_odb << EOF
+${ALLSKY_WINDSAT}
+$SATS_WINDSAT
+EOF
+  fi
+
 fi   # "if [[ $LCRACK_ECMA = true ]] "
 
-#   4.3  Filter out KNMI data (prtp=11) from fbreo3 and treat them separately
-#----------------------------------------------------------------------------
+#   4.3  Filter out KNMI (prtp=11) and MSG data from fbreo3 and treat them separately
+#------------------------------------------------------------------------------------
 
 if [[ $LGET_FB = true || $LGET_ECFB = true ]] ; then
   filter_applied=no
@@ -791,10 +1476,18 @@ if [[ $LGET_FB = true || $LGET_ECFB = true ]] ; then
           cat > filter_request <<EOF
 PRTP    1             11
 EOF
+          cat > filter_request_msg <<EOF
+IDEN    2 55             56
+EOF
           # separate KNMI data from the rest (takes account of GOMOS having PRTP=4)
-          /home/rd/rdx/bin/filter/bufr_filter -r filter_request -i ${FBFILE} \
-                          -o ${FBFILE}_o3knmi -t ${FBFILE}_o3_temp_pwc
+          bufr_filter -r filter_request -i ${FBFILE} \
+                      -o ${FBFILE}_o3knmi -t ${FBFILE}_o3_temp_pwc_toz
+
+          # separate total ozone from MSG from the rest 
+          bufr_filter -r filter_request_msg -i ${FBFILE}_o3_temp_pwc_toz \
+                      -o ${FBFILE}_o3msg -t ${FBFILE}_o3_temp_pwc
           rm -rf filter_request
+          rm -rf filter_request_msg
           filter_applied=yes
           ;;
       esac

@@ -83,7 +83,7 @@ LSCRINI=.FALSE.
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
-  IF (NCONF == 1.AND.LOBSC1) THEN
+  IF ((NCONF == 1.OR.NCONF == 302).AND.LOBSC1) THEN
     NEINI=0
   ENDIF
 ELSE

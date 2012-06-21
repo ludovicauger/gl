@@ -78,7 +78,8 @@ Subroutine rttov_scatt_tl( &
   
   Use rttov_const, Only :   &
        & errorstatus_success ,&
-       & errorstatus_fatal  
+       & errorstatus_fatal, &
+       & sensor_id_mw
 
   Use rttov_types, Only :    &
        & rttov_coef           ,&
@@ -213,15 +214,17 @@ Subroutine rttov_scatt_tl( &
   Real (Kind=jprb), target :: sa_tl__sp     (nprofiles,nwp_levels)
 
 !* Local variables:
-  Logical             :: addcloud, switchrad
+  Logical             :: addcloud, switchrad, calcscatt
   Integer (Kind=jpim) :: iprof, ichan     
   Real    (Kind=jprb) :: emissivity    (nchannels)            
   Real    (Kind=jprb) :: emissivity_tl (nchannels)  
+  
   
   Type (transmission_Type) :: transmission, transmission_tl
   Type (geometry_Type)     :: angles (nprofiles)
   Type (profile_scatt_aux) :: scatt_aux, scatt_aux_tl
   Type (radiance_Type)     :: radiance, radiance_tl
+  Type (radiance_Type)     :: cld_radiance_tmp
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_scatt_tl '
@@ -231,6 +234,9 @@ Subroutine rttov_scatt_tl( &
 #include "rttov_tl.h"
 #include "rttov_iniscatt_tl.h"
 #include "rttov_eddington_tl.h"
+#include "rttov_errorreport.h"
+#include "rttov_calcpolarisation.h"
+#include "rttov_calcpolarisation_tl.h"
 
   !- End of header --------------------------------------------------------
   
@@ -276,6 +282,54 @@ Subroutine rttov_scatt_tl( &
   transmission_tl % tau_layer      => t_tl__tau_layer
   transmission_tl % od_singlelayer => t_tl__od_singlelayer
 
+!*         1.   Gas absorption
+  switchrad = .true.   ! input to RTTOV is BT  
+  addcloud  = .false.
+ 
+  ! No calculation of CLW absorption inside "classical" RTTOV
+  If ( Any(.Not.profiles(:) % clw_Data) ) Then
+     ! warning message
+     profiles (:) % clw_Data = .False.
+  End If
+  
+  emissivity    (:) = emissivity_in    (:)
+  emissivity_tl (:) = emissivity_in_tl (:)
+
+  Call rttov_tl(             &
+     & errorstatus,          &! out
+     & nfrequencies,         &! in
+     & nchannels,            &! in
+     & nbtout,               &! in
+     & nprofiles,            &! in
+     & channels,             &! in
+     & polarisations,        &! in
+     & lprofiles,            &! in
+     & profiles,             &! in
+     & coef_rttov,           &! in
+     & addcloud,             &! in
+     & calcemiss,            &! in
+     & emissivity,           &! inout
+     & profiles_tl,          &! in
+     & emissivity_tl,        &! inout
+     & transmission,         &! inout
+     & transmission_tl,      &! inout
+     & radiance,             &! inout
+     & radiance_tl     )      ! inout
+     
+  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+     Write( errMessage, '( "error in rttov_tl")' )
+     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
+     Return
+  End If
+
+  calcscatt = .FALSE.  
+  do iprof = 1, nprofiles
+    If ( Any( cld_profiles(iprof) % cc(:) > 1e-10_jprb ) )  calcscatt = .TRUE.
+  enddo
+
+  If ( calcscatt ) Then ! only do the scattering RT if there are clouds
+  
   scatt_aux % ccmax    => sa__ccmax
   scatt_aux % ems_bnd  => sa__ems_bnd
   scatt_aux % ref_bnd  => sa__ref_bnd
@@ -321,47 +375,6 @@ Subroutine rttov_scatt_tl( &
   scatt_aux_tl % ciw      => sa_tl__ciw
   scatt_aux_tl % rain     => sa_tl__rain
   scatt_aux_tl % sp       => sa_tl__sp
-
-!*         1.   Gas absorption
-  switchrad = .true.   ! input to RTTOV is BT  
-  addcloud  = .false.
-  
-  ! No calculation of CLW absorption inside "classical" RTTOV
-  If ( Any(.Not.profiles(:) % clw_Data) ) Then
-     ! warning message
-     profiles (:) % clw_Data = .False.
-  End If
-  
-  emissivity    (:) = emissivity_in    (:)
-  emissivity_tl (:) = emissivity_in_tl (:)
-
-  Call rttov_tl(             &
-     & errorstatus,          &! out
-     & nfrequencies,         &! in
-     & nchannels,            &! in
-     & nbtout,               &! in
-     & nprofiles,            &! in
-     & channels,             &! in
-     & polarisations,        &! in
-     & lprofiles,            &! in
-     & profiles,             &! in
-     & coef_rttov,           &! in
-     & addcloud,             &! in
-     & calcemiss,            &! in
-     & emissivity,           &! inout
-     & profiles_tl,          &! in
-     & emissivity_tl,        &! inout
-     & transmission,         &! inout
-     & transmission_tl,      &! inout
-     & radiance,             &! inout
-     & radiance_tl     )      ! inout
-     
-  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
-     Write( errMessage, '( "error in rttov_tl")' )
-     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
-     Return
-  End If
  
   scatt_aux_tl % ems_cld (:) = emissivity_in_tl (:)
   scatt_aux    % ems_cld (:) = emissivity_in    (:)      
@@ -370,6 +383,7 @@ Subroutine rttov_scatt_tl( &
   
 !*  2.   Initialisations for Eddington
   Call rttov_iniscatt_tl(    &
+        & errorstatus,       &! out
         & nwp_levels,        &! in
         & nrt_levels,        &! in
         & nfrequencies,      &! in
@@ -378,6 +392,7 @@ Subroutine rttov_scatt_tl( &
         & polarisations,     &! in
         & channels,          &! in
         & frequencies,       &! in
+        & lprofiles,         &! in
         & lsprofiles,        &! in
         & profiles,          &! in 
         & profiles_tl,       &! in 
@@ -391,6 +406,16 @@ Subroutine rttov_scatt_tl( &
         & angles,            &! out
         & scatt_aux,         &! inout
         & scatt_aux_tl)       ! inout   
+
+
+  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+     Write( errMessage, '( "error in rttov_iniscatt_tl")' )
+     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
+     Return
+  End If
+
+
 
 !* 3.   Eddington (in temperature space)
   Call rttov_eddington_tl(   &
@@ -407,8 +432,16 @@ Subroutine rttov_scatt_tl( &
         & cld_radiance_tl)    ! inout   
 
 !*  4.   Combine clear and cloudy parts
+
   Do ichan = 1, nchannels
      iprof = lsprofiles (ichan)
+       
+     cld_radiance_tl % total (ichan) = radiance_tl % total (ichan)
+     cld_radiance % total (ichan) = radiance % total (ichan)
+     cld_radiance_tl % clear (ichan) = radiance_tl % clear (ichan)
+     cld_radiance % clear (ichan) = radiance % clear (ichan)
+     cld_radiance_tl % bt_clear (ichan) = radiance_tl % bt (ichan)
+     cld_radiance % bt_clear (ichan) = radiance % bt (ichan)
        
      cld_radiance_tl % bt (ichan) = cld_radiance_tl % bt (ichan) *             scatt_aux    % ccmax (iprof)  & 
                                 & + cld_radiance    % bt (ichan) *             scatt_aux_tl % ccmax (iprof)  & 
@@ -418,6 +451,93 @@ Subroutine rttov_scatt_tl( &
      cld_radiance    % bt (ichan) = cld_radiance    % bt (ichan) *             scatt_aux    % ccmax (iprof) & 
                                 & +     radiance    % bt (ichan) * (1.0_JPRB - scatt_aux    % ccmax (iprof))     
   End Do
+  
+  Else ! no clouds
+  
+  Do ichan = 1, nchannels
+     iprof = lsprofiles (ichan)
+       
+     cld_radiance_tl % total (ichan) = radiance_tl % total (ichan)
+     cld_radiance % total (ichan) = radiance % total (ichan)
+     cld_radiance_tl % clear (ichan) = radiance_tl % clear (ichan)
+     cld_radiance % clear (ichan) = radiance % clear (ichan)
+     cld_radiance_tl % bt_clear (ichan) = radiance_tl % bt (ichan)
+     cld_radiance % bt_clear (ichan) = radiance % bt (ichan)
+     cld_radiance_tl % bt (ichan) = radiance_tl % bt (ichan)                                
+     cld_radiance % bt (ichan) = radiance % bt (ichan)
+          
+  End Do  
+  
+  Endif
+  
+  !
+  !*  5.   Convert total polarisations length arrays to number of output channel length arrays
+  !
+  If (coef_rttov % id_sensor == sensor_id_mw) Then
+      ! Point a temporary radiance type at cld_radiance
+     cld_radiance_tmp % clear     => cld_radiance % clear
+     cld_radiance_tmp % clear_out => cld_radiance % clear_out
+     cld_radiance_tmp % cloudy    => cld_radiance % cloudy
+     cld_radiance_tmp % total     => cld_radiance % total
+     cld_radiance_tmp % total_out => cld_radiance % total_out
+     cld_radiance_tmp % out       => cld_radiance % out
+     cld_radiance_tmp % out_clear => cld_radiance % out_clear
+     cld_radiance_tmp % bt        => cld_radiance % bt
+     cld_radiance_tmp % bt_clear  => cld_radiance % bt_clear
+     cld_radiance_tmp % upclear   => cld_radiance % upclear
+     cld_radiance_tmp % dnclear   => cld_radiance % dnclear
+     cld_radiance_tmp % reflclear => cld_radiance % reflclear
+     cld_radiance_tmp % overcast  => cld_radiance % overcast
+     cld_radiance_tmp % downcld   => cld_radiance % downcld
+
+     Call rttov_calcpolarisation( &
+        & nfrequencies,       &! in
+        & nchannels,          &! in
+        & nprofiles,          &! in
+        & angles,             &! in
+        & channels,           &! in
+        & polarisations,      &! in
+        & lprofiles,          &! in
+        & coef_rttov,         &! in
+        & cld_radiance_tmp    )! inout
+
+     ! Point a temporary radiance type at cld_radiance_tl
+     cld_radiance_tmp % clear     => cld_radiance_tl % clear
+     cld_radiance_tmp % clear_out => cld_radiance_tl % clear_out
+     cld_radiance_tmp % cloudy    => cld_radiance_tl % cloudy
+     cld_radiance_tmp % total     => cld_radiance_tl % total
+     cld_radiance_tmp % total_out => cld_radiance_tl % total_out
+     cld_radiance_tmp % out       => cld_radiance_tl % out
+     cld_radiance_tmp % out_clear => cld_radiance_tl % out_clear
+     cld_radiance_tmp % bt        => cld_radiance_tl % bt
+     cld_radiance_tmp % bt_clear  => cld_radiance_tl % bt_clear
+     cld_radiance_tmp % upclear   => cld_radiance_tl % upclear
+     cld_radiance_tmp % dnclear   => cld_radiance_tl % dnclear
+     cld_radiance_tmp % reflclear => cld_radiance_tl % reflclear
+     cld_radiance_tmp % overcast  => cld_radiance_tl % overcast
+     cld_radiance_tmp % downcld   => cld_radiance_tl % downcld
+
+     Call rttov_calcpolarisation_tl( &
+        & nfrequencies,   & ! in
+        & nchannels,      & ! in
+        & nprofiles,      & ! in
+        & angles,         & ! in
+        & channels,       & ! in
+        & polarisations,  & ! in
+        & lprofiles,      & ! in
+        & coef_rttov,     & ! in
+        & cld_radiance_tmp     ) ! inout
+  Else
+        radiance%out       = radiance%bt
+        radiance%out_clear = radiance%bt_clear
+        cld_radiance%out       = cld_radiance%bt
+        cld_radiance%out_clear = cld_radiance%bt_clear
+        radiance_tl%out        = radiance_tl%bt
+        radiance_tl%out_clear  = radiance_tl%bt_clear
+        cld_radiance_tl%out       = cld_radiance_tl%bt
+        cld_radiance_tl%out_clear = cld_radiance_tl%bt_clear
+  End If
+
 
   if (lhook) call dr_hook('RTTOV_SCATT_TL',1,zhook_handle) 
   

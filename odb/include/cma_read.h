@@ -112,7 +112,7 @@ FUNC_NAME(const integer4 *unit,
 	rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
 	if (rc > 0) sz += rc * sizeof(DATA_TYPE);
 #endif
-#if TYPE_ID == integer_4
+#if (TYPE_ID == integer_4) || (TYPE_ID == real_4)
 	if (rc > 0 && pcmaio->io.req_byteswap) swap4bytes_(pbuf, &rc); /* int */
 #endif
 	if (iostuff_stat) IOtimes(&pbin->stat.t);

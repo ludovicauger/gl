@@ -372,7 +372,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !    to lower resolution.
 
     IF (ABS(RSTRET-1.0_JPRB)  <=  0.01_JPRB) THEN
-      IF ((NCONF == 1.AND.LASSI)) THEN
+      IF (((NCONF == 1.OR.NCONF ==302).AND.LASSI)) THEN
         ISEFRE=NSPNSUM(NFILTM)
         DO JK=1,NFLEVL
           DO J=1,ISEFRE

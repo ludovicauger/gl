@@ -18,6 +18,9 @@ PROGRAM gensatim
 ! file.
 !               M. Szyndel      July 2004
 !
+! Modifications for use with offline script
+!   Added new arrays for extra gases
+!               P. Lopez        4 December 2006
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
 
@@ -32,6 +35,8 @@ USE MOD_CPARAM , ONLY : &
   jppf   ,&     ! max no. profiles
   jpch   ,&     ! max. no. of tovs channels
   jpchpf        ! max no. of profs * chans used
+
+USE YOMHOOK , ONLY : LHOOK
 
 IMPLICIT NONE
 
@@ -109,6 +114,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE  :: kprof(:), kchan(:), ksurf(:), ifail(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE  :: knch(:)
 REAL(KIND=JPRB), DIMENSION(jplev)     :: ztmin, ztmax, zqmin, zqmax
 REAL(KIND=JPRB), DIMENSION(jplev)     :: zozmin, zozmax, zco2min,zco2max
+REAL(KIND=JPRB), DIMENSION(jplev)     :: zn2omin, zn2omax, zcomin, zcomax
+REAL(KIND=JPRB), DIMENSION(jplev)     :: zch4min, zch4max
 REAL(KIND=JPRB), DIMENSION(jplev)     :: zxpres
 INTEGER(KIND=JPIM) :: ksat
 INTEGER(KIND=JPIM) :: klenpf, knpf, knchpf
@@ -169,6 +176,8 @@ NAMELIST /Inputs/ NModel_Levs,Image_Type, SatID, InstID, Sat_Long, XPixels,  &
 
 ! --- FORMULA FUNCTION FOR VAPOR PRESSURE [hPa] AT GIVEN T [K]
 vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
+
+LHOOK=.FALSE.
 
 !-------------------------------------------------------------------------------
 ! Read in Namelist
@@ -529,7 +538,8 @@ CALL rttvi(                                             &
   kpnav, kpnsav, kpnssv, kpncv,                         &
   nrttovid,satcoef,platform,satellite,instrument,numchans, &
   zxpres, ztmin, ztmax, zqmin, zqmax, zozmin, zozmax,   &
-  zco2min, zco2max, ivch, kiu1, .false.)
+  zco2min, zco2max, zn2omin, zn2omax, zcomin, zcomax,   &
+  zch4min, zch4max, ivch, kiu1, .false.)
 
 IF (ierr /= 0 ) THEN
   write (*,*) 'RTTVI : ierr =',ierr

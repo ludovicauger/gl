@@ -49,6 +49,8 @@ Subroutine rttov_transmit( &
   !  1.4    17/08/2004    Bug fixed in setting transmission to 1 (S English)
   !  1.5    28/02/2005 Improved vectorisation (D Dent)
   !  1.6    07/07/2006 Optimisation for IBM (D Salmond)
+  !  1.7    21/12/2006 Changed some arrays from static to allocatable to 
+  !                    help with memory.
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -93,14 +95,16 @@ Subroutine rttov_transmit( &
                                                                        !   before threshold
 
   !local variables:
-  Real(Kind=jprb) :: opticaldepth(nlevels,nfrequencies)       ! raw layer optical depth 
-  Real(Kind=jprb) :: od_surf(nfrequencies)                    ! sat to surface optical depth 
-  Real(Kind=jprb) :: od_layer_freq(nlevels,nfrequencies)      ! sat to layer optical depth
-  Real(Kind=jprb) :: od_singlelayer_freq(nlevels,nfrequencies)      ! sat to layer optical depth
-  Real(Kind=jprb) :: opdp_ref(nlevels,nchannels)              ! layer optical depth 
-  Real(Kind=jprb) :: tau_surf_freq(nfrequencies)              ! sat to surface transmission at each frequency 
-  Real(Kind=jprb) :: tau_layer_freq(nlevels,nfrequencies)     ! sat to layer transmission 
-  Real(Kind=jprb),  Pointer :: debye_prof(:,:)        ! pointer on Debye profiles
+  Real(Kind=jprb), ALLOCATABLE :: opticaldepth(:,:)   ! raw layer opt depth
+  Real(Kind=jprb), ALLOCATABLE :: od_surf(:)          ! sat to surf opt depth 
+  Real(Kind=jprb), ALLOCATABLE :: od_layer_freq(:,:)  ! sat to layer opt depth
+  Real(Kind=jprb), ALLOCATABLE :: od_singlelayer_freq(:,:) ! sat to layer od
+  Real(Kind=jprb), ALLOCATABLE :: opdp_ref(:,:)       ! layer optical depth 
+  Real(Kind=jprb), ALLOCATABLE :: tau_surf_freq(:)    ! sat to surface 
+                                                      ! tranmission at each 
+                                                      ! frequency 
+  Real(Kind=jprb), ALLOCATABLE :: tau_layer_freq(:,:) ! sat to layer transmis 
+  Real(Kind=jprb),  Pointer :: debye_prof(:,:)  ! pointer on Debye profiles
   Integer(Kind=jpim) :: lev, chan, j, prof, freq, kpol        ! loop variables
 
   ! cloud liquid water local variables
@@ -113,6 +117,14 @@ Subroutine rttov_transmit( &
   !- End of header --------------------------------------------------------
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT',0,ZHOOK_HANDLE)
+
+  ALLOCATE( opticaldepth(nlevels,nfrequencies) )
+  ALLOCATE( od_surf(nfrequencies) ) 
+  ALLOCATE( od_layer_freq(nlevels,nfrequencies) )
+  ALLOCATE( od_singlelayer_freq(nlevels,nfrequencies) ) 
+  ALLOCATE( opdp_ref(nlevels,nchannels) ) 
+  ALLOCATE( tau_surf_freq(nfrequencies) )
+  ALLOCATE( tau_layer_freq(nlevels,nfrequencies) )
 
   !-----------------------------------------
   !1. calculate layer gaseous optical depths
@@ -361,6 +373,14 @@ Subroutine rttov_transmit( &
      End Do
      transmission % tau_surf(j) = tau_surf_freq(freq) 
   End Do  
+
+  DEALLOCATE( opticaldepth )
+  DEALLOCATE( od_surf ) 
+  DEALLOCATE( od_layer_freq )
+  DEALLOCATE( od_singlelayer_freq ) 
+  DEALLOCATE( opdp_ref ) 
+  DEALLOCATE( tau_surf_freq )
+  DEALLOCATE( tau_layer_freq )
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT',1,ZHOOK_HANDLE)
 End Subroutine rttov_transmit

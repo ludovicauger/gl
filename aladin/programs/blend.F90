@@ -23,6 +23,7 @@ USE YOMCST   , ONLY : RDAY
 !     --------------
 !     2000-??-??: Original
 !     2005-04-29: C. Fischer - include Lopez microphysics fields
+!     2007-Nov-04 O.Spaniel - removing of severe breaks of coding norms 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -1141,5 +1142,4 @@ CALL fairme(IREP,13,'KEEP')
 
 IF (LHOOK) CALL DR_HOOK('BLEND',1,ZHOOK_HANDLE)
 
-stop
 END

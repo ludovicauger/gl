@@ -1,0 +1,74 @@
+%manual
+DESCRIPTION
+
+  occleanrestart - Remove restart files if they exists
+              
+DEPENDS ON
+
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+SMSSUBDIR . fc 
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+[[ $ARCH = @(FUJITSU|fujitsu) ]] && TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+%include <tmpdir.h>
+
+ls -l $ADIR
+
+#========================================================================
+#  Remove OCEAN restart files
+#========================================================================
+for f in $ADIR/RESTART?_????
+do
+   if [[ -f $f ]];then
+      echo "Removing $f"
+      rm -f $f
+   fi
+done
+#========================================================================
+#  Remove ATMOS restart files
+#========================================================================
+for t in srf
+do
+   for f in $ADIR/${t}????????.???? ${t}????????
+   do
+      if [[ -f $f ]];then
+         echo "Removing $f"
+         rm -f $f
+      fi
+   done
+done
+
+#========================================================================
+#  Remove WAM restart files
+#========================================================================
+for f in $ADIR/LAW* $ADIR/BLS* $ADIR/waminfo
+do
+   if [[ -f $f ]];then
+      echo "Removing $f"
+      rm -f $f
+   fi
+done
+
+ls -l $ADIR
+
+%include <endt.h>
+
+%include <step2.h>

@@ -328,7 +328,7 @@ END SUBROUTINE DEFINE_GFL_COMP
 
 !=========================================================================
 
-SUBROUTINE SET_GFL_ATTR(YDGFLC,LDADV,LDT9,LDPHY,LDPT,LDPC,LDADJUST0,&
+SUBROUTINE SET_GFL_ATTR(YDGFLC,LDADV,LDADV5,LDT9,LDPHY,LDPT,LDPC,LDADJUST0,&
  & LDADJUST1,KCOUPLING,PREFVALC,LDBIPER,CDSLINT)  
 
 !**** *SET_GFL_ATTR* Add attributes to previously setup GFL components
@@ -340,6 +340,7 @@ SUBROUTINE SET_GFL_ATTR(YDGFLC,LDADV,LDT9,LDPHY,LDPT,LDPC,LDADJUST0,&
 !        Explicit arguments :
 !        --------------------
 !        LDADV   - TRUE if field to be advected
+!        LDADV5  - TRUE if field to be advected by background wind only
 !        LDT9    - TRUE if field present in t-dt
 !        LDPHY   - TRUE if field updated by physics
 !        LDPT    - TRUE if field present in phy. tend.
@@ -361,10 +362,12 @@ SUBROUTINE SET_GFL_ATTR(YDGFLC,LDADV,LDT9,LDPHY,LDPT,LDPC,LDADJUST0,&
 !      Modifications:
 !      03/07/09 C. Fischer - add Arome/Aladin attributes
 !      2004-Nov F. Vana - update of CDSLINT
+!      07/07/27 E. Holm - add LDADV5, i. e. advection by background in TL/AD
 !-------------------------------------------------------------------------
 
 TYPE(TYPE_GFL_COMP),TARGET,INTENT(INOUT) :: YDGFLC
 LOGICAL,INTENT(IN),OPTIONAL :: LDADV
+LOGICAL,INTENT(IN),OPTIONAL :: LDADV5
 LOGICAL,INTENT(IN),OPTIONAL :: LDT9 
 LOGICAL,INTENT(IN),OPTIONAL :: LDPHY
 LOGICAL,INTENT(IN),OPTIONAL :: LDPT
@@ -400,6 +403,9 @@ IF(YDGFLC%LADV) THEN
   YDGFLC%MP_SLX = (YGFL%NUMFLDS_SL1-1)*(NFLEVG+2*NFLSUL)
 ENDIF
   
+IF(PRESENT(LDADV5)) THEN
+  YDGFLC%LADV5 = LDADV5
+ENDIF
 
 ! Other timelevels etc.
 
@@ -714,7 +720,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GFL_SUBS:FALSIFY_GFLC',0,ZHOOK_HANDLE)
 YDGFLC%CNAME     = ''
-YDGFLC%IGRBCODE  = NUNDEFLD
+YDGFLC%IGRBCODE  = -999
 YDGFLC%LADV      = .FALSE.
 YDGFLC%NREQIN    = 0
 YDGFLC%REFVALI   = 0.0_JPRB

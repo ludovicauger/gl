@@ -527,10 +527,9 @@ csgn=' '
 !           6. Resolve bit map
 !              ---------------
 
-
-ierr=0
 do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
+  ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
    & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr) 
   if(ierr /= 0) then
@@ -906,10 +905,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       ENDDO
     ENDDO
 
-    f_012163=0
-    do iy=f_start,f_start+f_inc
-       if(kboxr(iy) == 012163.and.f_012163==0) f_012163=iy
-    end do
+    if(feedback) then
+      f_012163=0
+      do iy=f_start,f_start+f_inc
+         if(kboxr(iy) == 012163.and.f_012163==0) f_012163=iy
+      end do
+    endif
      
 
       
@@ -1148,7 +1149,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 ENDDO   ! 1 to number of subsets
 
 
-
 !   Fill in bufr message
 !   --------------------
     
@@ -1239,6 +1239,7 @@ if(allocated(update_offset))deallocate(update_offset)
 if(allocated(f_update)) deallocate(f_update)
 if(allocated(csgn)) deallocate(csgn)
 if(allocated(values1)) deallocate(values1)
+
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_amsre',1,ZHOOK_HANDLE)
 

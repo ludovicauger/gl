@@ -1,0 +1,180 @@
+#-------------------------------------------#
+#    makefile for the Classification module #
+#    for the ADM L2B processor              #
+#                                           #
+#    Written by:  Jos de Kloe/David Tan     #
+#    created:     08-Apr-2005               #
+#    last change: 22-May-2006               #
+#-------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include a little file defining which DataStructures objects to use
+include ../DataStructures/Objects.txt
+
+# include a file defining which MieCoreProcessing objects to use
+include ../MieCoreProcessing/Objects.txt
+
+# include a file defining which RayleighBrillouinProcessing objects to use
+include ../RayleighBrillouinProcessing/Objects.txt
+
+# include a file defining which RBC_FileHandling objects to use
+include ../RBC_FileHandling/Objects.txt
+
+# include a little file defining which xml objects to use
+# this file defines the library switches: XML_LIBS_DIR and XML_LIBS
+# and the needed objects: XML_OBJECTS
+include ../xml_module/Objects.txt
+
+# include a little file defining which auxiliary objects to use
+include ../auxiliary/Objects.txt
+
+# include a little file defining which KVT_Module objects to use
+include ../KVT_module/Objects.txt
+
+# include a little file defining which DirectBinaryIO objects to use
+include ../DirectBinaryIO/Objects.txt
+
+# include a little file defining which LiteTestData objects to use
+include ../LiteTestData/Objects.txt
+
+# include a little file defining which OpticalProperties objects to use
+include ../OpticalProperties/Objects.txt
+
+# include MolScat
+include ../MolScat/Objects.txt
+
+# Definition of the objects for ThinLayer module
+include ../ThinLayer/Objects.txt
+
+# include the dependency to the support and other modules 
+# in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
+              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+              $(MODINCFLAG)$(DEP_MIECOREPROCESSING) \
+              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
+              $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_XML) \
+              $(MODINCFLAG)$(DEP_AUXILIARY) \
+              $(MODINCFLAG)$(DEP_KVT_MODULE) \
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              $(MODINCFLAG)$(DEP_LITETESTDATA) \
+              $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
+              $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
+              $(MODINCFLAG)$(DEP_THINLAYER)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# executables to be made by this script
+EXECUTABLE1 = TestClassification
+
+# objects needed by the executables
+DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
+               $(OBJECTS_DATASTRUCTURES) \
+               $(OBJECTS_MIECOREPROCESSING) \
+               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
+               $(OBJECTS_RBC_FILE_HANDLING) \
+               $(OBJECTS_XML) \
+               $(OBJECTS_AUXILIARY) \
+               $(OBJECTS_KVT_MODULE) \
+               $(OBJECTS_DIRECTBINARYIO) \
+               $(OBJECTS_LITETESTDATA) \
+               $(OBJECTS_OPTICALPROPERTIES) \
+               $(OBJECTS_MOLSCAT_MODULE) \
+               $(OBJECTS_THINLAYER)
+       
+OBJECTS1    = classification.o construct_obs.o $(DEP_OBJECTS1)
+
+DATAFILE    = backscatterdata.dat
+DATAFILE_SC = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
+DATADIR     = ../input_rpt/
+
+# make all test programs when make is used without options
+all: $(EXECUTABLE1) $(DATAFILE)
+
+# link the first executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+# make the classification module
+classification.o: classification.F90 $(DEP_OBJECTS1)
+
+# make the construct_obs module
+construct_obs.o: construct_obs.F90 $(DEP_OBJECTS1)
+
+# make the modules holding the data structures, if needed
+$(OBJECTS_DATASTRUCTURES):
+	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+# make the modules for Mie Core processing, if needed
+$(OBJECTS_MIECOREPROCESSING):
+	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
+
+# make the modules for Rayleigh-Brillouin processing, if needed
+$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
+	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_RBC_FILE_HANDLING):
+	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_AUXILIARY):
+	cd $(DEP_AUXILIARY); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_DIRECTBINARYIO):
+	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_LITETESTDATA):
+	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_XML):
+	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_OPTICALPROPERTIES):
+	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_MOLSCAT_MODULE):
+	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_THINLAYER):
+	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# make a symlink to a datafile, needed for testing
+#--------------------------------------------------------------------
+$(DATAFILE): $(DATADIR)$(DATAFILE_SC)
+	$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_SC) $(DATAFILE)
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS)  *.mod
+	$(RM) $(RMFLAGS)  *.o
+	$(RM) $(RMFLAGS)  *~
+	$(RM) $(RMFLAGS) $(DATAFILE)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+#--------------------------------------------------------------------

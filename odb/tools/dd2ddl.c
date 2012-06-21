@@ -250,7 +250,7 @@ int main(int argc, char *argv[])
   fprintf(fpout,"\n//-- SET-variables --\n\n");
   
   for (j=0; j<nsetvar; j++) {
-    fprintf(fpout,"SET $%s = %.15g;\n", set[j].name, set[j].value);
+    fprintf(fpout,"SET $%s = %.14g;\n", set[j].name, set[j].value);
   }
 
   fprintf(fpout,"\n//-- Typedefs --\n\n");

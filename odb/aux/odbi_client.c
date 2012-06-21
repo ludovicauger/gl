@@ -27,7 +27,7 @@
 #define ODBI_CLIENT 1
 #include "odbi.h"
 #include "pcma_extern.h"
-
+#include "magicwords.h"
 #include "cdrhook.h"
 
 #include "odbi_struct.h"
@@ -35,7 +35,70 @@
 #define DBCLI db->cli
 #define QDB   q->db
 
+typedef struct _db_chain_t {
+  ODBI_db_t *db;
+  struct _db_chain_t *next;
+} db_chain_t;
+
+static db_chain_t *dbch = NULL;
+
 /* Local subroutines */
+
+PRIVATE void
+atexit_db_chain()
+{
+  db_chain_t *pdbch = dbch;
+  while (pdbch) {
+    if (pdbch->db) {
+      /* This db-ptr has been forgotten to release */
+      (int) ODBI_disconnect(pdbch->db);
+    }
+    pdbch = pdbch->next;
+  } /* while (pdbch) */
+}
+
+PRIVATE void
+add_db_chain(ODBI_db_t *db)
+{
+  if (db) {
+    db_chain_t *pdbch = NULL;
+    if (!dbch) {
+      CALLOC(dbch, 1);
+      /* The following should stop child process errors
+	 whilst user has forgotten to call ODBI_disconnect */
+      atexit(atexit_db_chain);
+    }
+    pdbch = dbch;
+    for (;;) {
+      if (!pdbch->db) {
+	pdbch->db = db;
+	break;
+      }
+      else {
+	if (!pdbch->next) CALLOC(pdbch->next, 1);
+	pdbch = pdbch->next;
+      }
+    } /* for (;;) */
+  }
+}
+
+PRIVATE int
+rm_db_chain(ODBI_db_t *db)
+{
+  int rc = 0;
+  if (db) {
+    db_chain_t *pdbch = dbch;
+    while (pdbch) {
+      if (pdbch->db == db) {
+	pdbch->db = NULL;
+	rc = 1;
+	break;
+      }
+      pdbch = pdbch->next;
+    } /* while (pdbch) */
+  }
+  return rc;
+}
 
 PRIVATE int
 is_ipv4_addr(const char *ip_addr)
@@ -423,6 +486,8 @@ void *ODBI_connect(const char *dbname,
     DBCLI->silent = 1;
     DBCLI->timeout = timeout;
     DBCLI->verbose = verbose;
+    (void) codb_versions_(NULL, NULL, &DBCLI->version);
+    DBCLI->odbsql = 1; /* By default *do use* fast odbsql -approach (no compilations) */
 
     if (params) {
       va_list ap;
@@ -496,7 +561,10 @@ void *ODBI_connect(const char *dbname,
 
     if (!datapath_found)
     {
-      /* check whether dbname explicitly contains host and/or datapath + dbname */
+      /* check whether dbname explicitly contains host and/or datapath + dbname
+	 i.e. "rcp"-format : host:/datapath/DBNAME
+	 Use odb://host:port/datapath/DBNAME if you want to supply port-number */
+
       char *p = STRDUP(pdbname);
       char *colon = strchr(p,':');
       char *last_slash = strrchr(p,'/');
@@ -599,7 +667,7 @@ void *ODBI_connect(const char *dbname,
 
     n = Readn_timeo(DBCLI->sockfd, info, sizeof(info), 10); /* Give 10 seconds max to get this info */
     if (n != sizeof(info)) {
-      err_msg("initial handshake failed");
+      err_msg("client: initial handshake failed");
       DRHOOK_END(0);
       return NULL;
     }
@@ -696,6 +764,8 @@ void *ODBI_connect(const char *dbname,
       if (DBCLI->keep) n += STRLEN("keep") + 1;
       if (db->io_method > 0) n += STRLEN("io_method=") + 20;
       if (DBCLI->timeout > 0) n += STRLEN("timeout=") + 20;
+      n += STRLEN("version=") + 20;
+      n += (DBCLI->odbsql == 0) ? STRLEN("noodbsql") + 1 : STRLEN("odbsql") + 1;
 
       ALLOC(params,n);
       *params = '\0';
@@ -742,6 +812,16 @@ void *ODBI_connect(const char *dbname,
 	strcat(params,"timeout=");
 	strcat(params,s); 
       }
+      {
+	char s[19];
+	snprintf(s,sizeof(s),"%d;",DBCLI->version);
+	strcat(params,"version=");
+	strcat(params,s); 
+      }
+      if (DBCLI->odbsql == 0)
+	{ strcat(params, "noodbsql"); strcat(params,";"); }
+      else
+	{ strcat(params, "odbsql"); strcat(params,";"); }
 
       n = STRLEN(params);
       Writen(DBCLI->sockfd, &n, sizeof(n));
@@ -780,6 +860,7 @@ void *ODBI_connect(const char *dbname,
 
   } /* if (dbname) */
 
+  add_db_chain(db);
   DRHOOK_END(0);
   return db;
 }
@@ -882,12 +963,13 @@ void *ODBI_prepare(void *vdb,
 	      if (DBCLI->verbose) fprintf(stderr,"client: jcol=%d, s='%s'\n",jcol,s);
 	      if (found && s) {
 		char *p;
+		char delim = *s;
 		q->cols[jcol].type = STRDUP(s+1);
-		p = strchr(q->cols[jcol].type,'/');
+		p = strchr(q->cols[jcol].type,delim);
 		if (p) {
 		  *p = '\0';
 		  q->cols[jcol].name = STRDUP(p+1);
-		  p = strchr(q->cols[jcol].name,'/');
+		  p = strchr(q->cols[jcol].name,delim);
 		  if (p) *p = '\0';
 		}
 		else {
@@ -1006,7 +1088,7 @@ int ODBI_execute(void *vq)
 	    int jj, nn = nold + n;
 	    fprintf(stderr,"--> data items [%d:%d)=\n",nold,nn);
 	    for (jj=nold ; jj<nn; jj++) {
-	      fprintf(stderr,"jj=%d : %.15g\n",jj,q->a[jj]);
+	      fprintf(stderr,"jj=%d : %.14g\n",jj,q->a[jj]);
 	    }
 	    fprintf(stderr,"<-- end of data items\n");
 	  }
@@ -1149,7 +1231,7 @@ int ODBI_disconnect(void *vdb)
     FREE(db->query);
     FREE(db->poolstat);
     if (db->fp_opened_here) fclose(db->fp);
-    
+    rm_db_chain(db);
     FREE(db);
   }
   DRHOOK_END(0);

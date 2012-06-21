@@ -71,6 +71,8 @@ SUBROUTINE SUAFN3
 !        R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
 !      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !      JJMorcrette 20060807 PP of vertically integerated mass divergence VIMD
+!      JJMorcrette  : 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
+!      G. Balsamo  20070115 Soil type
 !        Y. Seity    : 07-03-06 Add Graupel and Hail
 !     ------------------------------------------------------------------
 
@@ -280,6 +282,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('CO2 .bios. flux...................','GFP_CO2NBF',GFP_CO2NBF )
   CALL PRINT_GFP('CO2 .ocea. flux...................','GFP_CO2OF ',GFP_CO2OF )
   CALL PRINT_GFP('CO2 .anth. emis...................','GFP_CO2APF ',GFP_CO2APF )
+  CALL PRINT_GFP('CO2 .biomass burning..............','GFP_CO2FIRE ',GFP_CO2FIRE )
   CALL PRINT_GFP('SF6 .anth. emis...................','GFP_SF6    ',GFP_SF6)
   CALL PRINT_GFP('Land/sea mask.....................','GFP_LSM  ',GFP_LSM  )
   CALL PRINT_GFP('OUTPUT gp orography (*g)..........','GFP_GFIS ',GFP_GFIS )
@@ -297,6 +300,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Roughness length (*g).............','GFP_BSR  ',GFP_BSR  )
   CALL PRINT_GFP('Albedo............................','GFP_AL   ',GFP_AL   )
   CALL PRINT_GFP('Emissivity........................','GFP_EMIS ',GFP_EMIS )
+  CALL PRINT_GFP('Soil type.........................','GFP_SOTY ',GFP_SOTY )
   CALL PRINT_GFP('Std. dev. of orography (*g).......','GFP_SDOG ',GFP_SDOG )
   CALL PRINT_GFP('percentage of vegetation..........','GFP_VEG  ',GFP_VEG  )
   CALL PRINT_GFP('percentage of land................','GFP_LAN  ',GFP_LAN  )
@@ -371,6 +375,24 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('MODIS Albedo UVis diffuse rad.....','GFP_ALUVD',GFP_ALUVD)
   CALL PRINT_GFP('MODIS Albedo N-IR parallel rad....','GFP_ALNIP',GFP_ALNIP)
   CALL PRINT_GFP('MODIS Albedo N-IR diffuse rad.....','GFP_ALNID',GFP_ALNID)
+!--
+  CALL PRINT_GFP('Dust emission potential...........','GFP_AERDEP',GFP_AERDEP)
+  CALL PRINT_GFP('Lifting Threshold Speed...........','GFP_AERLTS',GFP_AERLTS)
+  CALL PRINT_GFP('Soil Clay Content.................','GFP_AERSCC',GFP_AERSCC)
+
+  CALL PRINT_GFP('Black Carbon biogenic flux........','GFP_BCBF ',GFP_BCBF )
+  CALL PRINT_GFP('Black Carbon fossil fuel flux.....','GFP_BCFF ',GFP_BCFF )
+  CALL PRINT_GFP('Black Carbon GFED flux............','GFP_BCGF ',GFP_BCGF )
+  CALL PRINT_GFP('Organic matter biogenic flux......','GFP_OMBF ',GFP_OMBF )
+  CALL PRINT_GFP('Organic matter fossil fuel flux...','GFP_OMFF ',GFP_OMFF )
+  CALL PRINT_GFP('Organic matter GFED flux..........','GFP_OMGF ',GFP_OMGF )
+  CALL PRINT_GFP('Sulphate Low-level emission flux..','GFP_SO2L ',GFP_SO2L )
+  CALL PRINT_GFP('Sulphate High-level emission flux.','GFP_SO2H ',GFP_SO2H )
+  CALL PRINT_GFP('Sulphate GFED flux................','GFP_SOGF ',GFP_SOGF )
+  CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
+  CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
+  CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
+!-- 
   CALL PRINT_GFP('ANGLE.SUB.SOROG ..................','GFP_ANOR ',GFP_ANOR )
   CALL PRINT_GFP('SNOW ALBEDO     ..................','GFP_ASN  ',GFP_ASN  )
   CALL PRINT_GFP('PBL.DISSIP.     ..................','GFP_BLD  ',GFP_BLD  )

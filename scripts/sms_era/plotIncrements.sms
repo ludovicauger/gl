@@ -21,16 +21,52 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/plotIncrements  <<\_eof_plotIncrements
-%include <plotIncrements>
-_eof_plotIncrements
+cat  >$TMPDIR/plotIncr_plev  <<\_eof_plotIncr_plev
+%include <plotIncr_plev>
+_eof_plotIncr_plev
+
 
 chmod u+x $TMPDIR/*
 
 #========================================================================
-#  Plot monthly mean increment fields
+#  Plot monthly mean pressure levels increment fields
 #========================================================================
 
-plotIncrements
+plotIncr_plev
+
+cat  >$TMPDIR/plotIncr_surf  <<\_eof_plotIncr_surf
+%include <plotIncr_surf>
+_eof_plotIncr_surf
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Plot monthly mean surface increment fields
+#========================================================================
+
+plotIncr_surf
+
+#======================================================================
+# Create VMR files that define the web pages for these plots
+#=======================================================================
+
+WEBPACKAGE=$EXPVER
+eomdate=$( newdate  $BASETIME  -24 )
+MONPERIOD=$( substring  $eomdate  1  4 )
+VMRDIR=${WROOT}/${EXPVER}/web
+
+export WEBPACKAGE
+export MONPERIOD
+export PIXDIR
+
+FOLDER=monthly_map_inc_3D_${MONPERIOD}.vmr
+PIXDIR=${WROOT}/${EXPVER}/pix/incr
+
+create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
+
+FOLDER=monthly_map_inc_2D_${MONPERIOD}.vmr
+PIXDIR=${WROOT}/${EXPVER}/pix/incr
+
+create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
 
 %include <endt.h>

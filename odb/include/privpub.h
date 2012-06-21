@@ -6,9 +6,20 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include <signal.h>
 #include <unistd.h>
 #include <sys/types.h>
+
+#if !defined(IO_BUFSIZE_DEFAULT)
+/* The default I/O-buffer size = 4MBytes (unless overridden through ioassign) */
+#define IO_BUFSIZE_DEFAULT 4194304
+#endif
+
+#define NIL "(nil)"
+
+#define PERROR(msg) \
+fprintf(stderr,"%s: %s (in %s:%d) : errno#%d\n",msg?msg:NIL,strerror(errno),__FILE__, __LINE__,errno)
 
 #if defined(VPP5000) || defined(VPP)
 /* Fujitsu VPP doesn't have snprintf, so we created one in file ifsaux/support/endian.c */
@@ -16,7 +27,7 @@
 extern int snprintf(char *str, size_t size, const char *format, ...);
 #endif
 
-#if defined(NO_TRUNC) || defined(VPP) || defined(NECSX)
+#if defined(NO_TRUNC) || defined(VPP)
 /* For systems without trunc() -function [an extension of ANSI-C, but usually available] */
 #define trunc(x) ((x) - fmod((x),1))
 #else
@@ -25,6 +36,32 @@ extern double trunc(double d);
 
 #define PRIVATE static
 #define PUBLIC
+
+/* fprintf even if "fp" was NULL */
+extern int ODB_fprintf(FILE *fp, const char *format, ...);
+
+/* Fortran90 compatible NINT-function */
+
+#define F90nint(x) ( ((x) > 0) ? (int)((x) + 0.5) : (int)((x) - 0.5) )
+
+/* Pi related stuff */
+
+#define pi ((double)3.14159265358979323844e0)
+#define half_pi           (pi / 2)
+#define two_pi            (2 * pi)
+#define four_pi           (4 * pi)
+#define pi_over_180       (pi/180)
+#define recip_pi_over_180 (180/pi)
+
+/* Radians to degrees & degrees to radians (formerly in odb.h) */
+
+#define R2D(x) ( (180/pi) * ( ((x) >  pi) ? ((x) - 2*pi) : (x) ) )
+#define D2R(x) ( (pi/180) * ( ((x) > 180) ? ((x) -  360) : (x) ) )
+
+/* Radius of the Earth both in meters and kilometres (formerly in odb.h) */
+
+#define R_Earth    ((double)6371000e0)
+#define R_Earth_km ((double)6371e0)
 
 /* Some common things ... */
 
@@ -43,7 +80,35 @@ extern double trunc(double d);
 #undef RNDUP
 #define RNDUP(i,n) ( RNDUP_DIV(i,n) * (n))
 
-#ifndef RS6K
+#define STRLEN(x)  (((const char *)(x)) ? strlen(x) : 0)
+
+#define _POOLNO  "$pool#"
+#define _UNIQNUM "$uniq#"
+#define _ROWNUM  "$row#"
+#define _COLNUM  "$col#"
+#define _NROWS   "$nrows#"
+#define _NCOLS   "$ncols#"
+
+#define IS_HASH(s)   ((s) && *(s) == '#')
+#define IS_DOLLAR(s) ((s) && *(s) == '$')
+#define IS_TABLE(s) ((s) && (s)[0] == '@')
+
+#define IS_POOLNO(s) ((s) && (((s)[0] == '$' && (s)[1] == '#')|| strequ(s,_POOLNO)))
+#define IS_(sym,s) strequ(s,_##sym)
+#define IS_USDHASH(s) (STRLEN(s) > 0 && (s)[0] == '$' && (s)[STRLEN(s)-1] == '#')
+#define IS_USDDOTHASH(s) (IS_USDHASH(s) && strchr(s,'.') && (strchr(s,'.') == strrchr(s,'.')))
+
+static const char ODB_OFFSET_CHAR[] = "#";
+#define GET_OFFSET(s) ((!(s) || IS_DOLLAR(s) || IS_HASH(s) || IS_USDHASH(s)) ? NULL : strrchr(s,*ODB_OFFSET_CHAR))
+
+/* Timers */
+
+extern double util_cputime_();
+extern double util_walltime_();
+
+#ifdef RS6K
+extern void xl__trbk_();
+#else
 #define xl__trbk_()
 #endif
 
@@ -52,14 +117,16 @@ extern void abor1fl_(const char *filename, const int *linenum,
 		     int filenamelen, int slen);
 extern void abor1_(const char *s, int slen);
 
-#define ABOR1(txt) xl__trbk_(); abor1_(txt ? txt : "",txt ? strlen(txt) : 0)
+#define ABOR1(txt) { \
+  const char *t = (txt); \
+  xl__trbk_(); t ? abor1_(t, strlen(t)) : abor1_("",0); }
 
-#define ABOR1FL(txt) { int linenum=__LINE__; \
-                       abor1fl_(__FILE__, &linenum, \
-				txt ? txt : "", \
-				strlen(__FILE__), \
-				txt ? strlen(txt) : 0); \
-		       _exit(1); /* Should never end up here */ }
+#define ABOR1FL(txt) { \
+  const char *t = (txt); \
+  int linenum=__LINE__; \
+  t ? abor1fl_(__FILE__, &linenum,  t, sizeof(__FILE__)-1, strlen(t)) \
+    : abor1fl_(__FILE__, &linenum, "", sizeof(__FILE__)-1, 0); \
+  _exit(1); /* Should never end up here */ }
 
 #define RAISE(x) { \
   xl__trbk_(); \
@@ -70,8 +137,6 @@ extern void abor1_(const char *s, int slen);
   } \
   else raise(x); \
 }
-
-#define NIL "(nil)"
 
 /* No. of bits for "int" */
 #define MAXBITS 32
@@ -103,7 +168,7 @@ extern void coml_test_lock_(int *is_set);
 extern void coml_test_lockid_(int *is_set, o_lock_t *mylock);
 extern void coml_in_parallel_(int *is_parallel_region);
 
-#endif
+#endif /* #ifndef O_LOCK_DONE */
 
 /* OpenMP-stuff */
 
@@ -115,9 +180,13 @@ get_thread_id_(); /* From "ifsaux/utilities/get_thread_id.F90" */
 extern int
 get_max_threads_(); /* From "ifsaux/utilities/get_max_threads.F90" */
 
+#define DEF_IT    int it = get_thread_id_()
+#define IT        (it-1)
+#define DEF_INUMT int inumt = get_max_threads_()
+
 /* 0 (zero) Celsius in Kelvin */
 
-#define ZERO_POINT (273.15e0)
+#define ZERO_POINT ((double)273.15e0)
 
 /* Aggregate function flags */
 
@@ -162,13 +231,14 @@ get_max_threads_(); /* From "ifsaux/utilities/get_max_threads.F90" */
 #define ODB_AGGR_LINREGR_A       0x0001000
 #define ODB_AGGR_LINREGR_B       0x0002000
 
-#define ODB_AGGR_AUTOCOVAR       0x0004000
-#define ODB_AGGR_AUTOCORR        0x0008000
+#define ODB_AGGR_MEDIAN          0x0010000
+#define ODB_AGGR_MEDIAN_DISTINCT (ODB_AGGRMASK_DISTINCT | ODB_AGGR_MEDIAN)
 
 #define ODB_AGGR_MINLOC          0x0020000
 #define ODB_AGGR_MAXLOC          0x0040000
 
-/* ODB_tag_delim : Be consistent with ODB_tag_delim in module/odbshared.F90 */
+#define ODB_AGGR_DENSITY         0x0080000
+
 #define ODB_tag_delim ";"
 
 typedef enum { false=0, true=1 } Bool;
@@ -313,10 +383,20 @@ typedef real8 real;
 
 /* S2D-business */
 
+#define S2D     "S2D_"
+#define S2DLEN  (sizeof(S2D)-1) /* i.e. strlen(S2D) */
+
+#define S2Dlc     "s2d_"
+#define S2DlcLEN  (sizeof(S2Dlc)-1) /* i.e. strlen(S2Dlc) */
+
+#define S2D_all_blanks (0x2020202020202020ull)
+
 typedef union {
   double dval;
+  u_ll_t llu;
   uint ival[2];
   char str[9];
+  char *saddr;
 } S2D_Union;
 
 typedef struct {

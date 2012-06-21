@@ -559,12 +559,18 @@ getdata:&                     ! get subsections of the BUFR message
             IF (isat >=  59 .and. isat <= 60 ) obs_chan=2   ! MSG
             IF (isat >= 250 .and. isat <= 260 ) obs_chan=4  ! GOES
             IF (isat >=  71 .and. isat <=  74 ) obs_chan=8  ! MSG
+            IF (isat ==  171) obs_chan=4                    ! MTSAT
             ih=NINT(vals(9+6))    ! hour
 ! In case of hourly monitoring, data it assigned to file for end of obs-hour
 ! METEOSAT : at the full hour, e.g. data of 4 UTC in file ih=4
 !            rapid scans: data from e.g. 3.01...4 UTC in file hour=4
             IF ((isat >=  50 .and. isat <= 60 .and. vals(10+6) > 0.) .OR. &
                 (isat >=  71 .and. isat <= 74 .and. vals(10+6) > 0.)) THEN
+                ih=NINT(vals(9+6))+1 
+                IF (ih == 24) ih=00
+! MTSAT : at the full hour, e.g. data of 4 UTC in file ih=4
+!            rapid scans: data from e.g. 3.01...4 UTC in file hour=4
+            ELSEIF (isat == 171) THEN
                 ih=NINT(vals(9+6))+1 
                 IF (ih == 24) ih=00
 ! GOES-10  : between hh.0 and hh.25, e.g. data of 3.24 UTC in file ih=4

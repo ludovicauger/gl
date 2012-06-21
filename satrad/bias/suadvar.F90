@@ -90,7 +90,8 @@ USE YOMCT0B  , ONLY : LECMWF
 
       INTEGER(KIND=JPIM), INTENT(OUT) :: KPPF
       INTEGER(KIND=JPIM), INTENT(OUT) :: NLEV
-      INTEGER(KIND=JPIM) JPSCAN2,JPSCANX
+      INTEGER(KIND=JPIM) JPSCAN2
+      INTEGER(KIND=JPIM), ALLOCATABLE :: JPSCANX(:,:)
       REAL(KIND=JPRB)   , INTENT(OUT) :: ZLEVS(JPRTLEV)
 
 !  External Routines
@@ -176,6 +177,9 @@ USE YOMCT0B  , ONLY : LECMWF
 
 ! Start of Routine
 ! ----------------
+
+BCCOEF(:,:)%MSETUPBCC = 0 
+SCCOEF(:,:,:)%MSETUPSCC = 0 
 
 ! Construct vector of NESDIS pressure levels
 ! ------------------------------------------
@@ -412,7 +416,6 @@ LLP = .FALSE.
  
 ! Set convergence and QC criteria
 ! -------------------------------
-
       ICNVLIM = 5
 
 ! Open file and read cost limits for all satellites and subtypes 
@@ -637,7 +640,6 @@ LLP = .FALSE.
         IF (SERIES == 9) write(nulout,*)'EOS BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)
-
         ERR_MSSG = 'TOVSCODE: '//trim(filename)//' FILE OPEN PROBLEM'
 
         OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',&
@@ -672,6 +674,7 @@ LLP = .FALSE.
         ALLOCATE(TMP4(NO_SATID,NO_SUBTYPE))
         ALLOCATE(LLALLOTMP5(NO_SATID,NO_SUBTYPE))
         ALLOCATE(LLALLOTMP4(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(JPSCANX(NO_SATID,NO_SUBTYPE))
 
         LLALLOTMP5=.FALSE.
         LLALLOTMP4=.FALSE.
@@ -679,7 +682,6 @@ LLP = .FALSE.
         DO J = 1, NO_SATID   ! Loop over all possible sat id's
 
           DO K = 1, NO_SUBTYPE  ! Loop over all possible sub-types
- 
             READ(IUTMP,*)
             READ(IUTMP,110)BIAS_SATID,BIAS_SUBTYPE,NO_CHAN(J,K), &
            ZYY,ZMM,ZDD,CBIASF,CNPRED
@@ -747,50 +749,50 @@ LLP = .FALSE.
               JS = -1
               WRITE(NULOUT,*) 'USING GLOBAL SCAN CORRECTION'
             ELSE
-              READ(CNBAND,'(2I3)') JS,JPSCANX
-              IF(JPSCANX.EQ.0)THEN
+              READ(CNBAND,'(2I3)') JS,JPSCANX(J,K)
+              IF(JPSCANX(J,K).EQ.0)THEN
                WRITE(NULOUT,*)'FOUND NO SCAN# IN BIAS FILE:ASSUMING 18'
-               JPSCANX=18
+               JPSCANX(J,K)=18
               ENDIF
               IF  (JS == 999) WRITE(NULOUT,*)'NOT USING SCAN CORRECTION'
               IF ((JS /= 999) .AND. (JS >= 0)) WRITE(NULOUT,*) &
              'USING BANDED SCAN CORRECTION, NS = ', JS
             END IF
-              WRITE(NULOUT,*)  'NUMBER OF SCAN POSITIONS ',JPSCANX
+              WRITE(NULOUT,*)  'NUMBER OF SCAN POSITIONS ',JPSCANX(J,K)
             IF ((JS > JBAND) .AND. (JS /= 999)) THEN
               CALL ABOR1('TOO MANY SCAN BANDS IN BCOR.DAT:ABORTING')
             END IF
-            IF (JPSCANX > JPSCAN )  THEN
+            IF (JPSCANX(J,K) > JPSCAN )  THEN
               CALL ABOR1('TOO MANY SCAN POSITIONS IN BCOR.DAT:ABORTING')
             END IF
 
-            IF(JPSCANX.EQ.18) THEN
-              JPSCAN2=JPSCANX !RTOVS SINGLE READ OF SC COEFS 
-            ELSE IF(JPSCANX.GT.18) THEN
-              JPSCAN2=JPSCANX/2 !LEVEL-1C SPLIT READ OF SC COEFS
+            IF(JPSCANX(J,K).EQ.18) THEN
+              JPSCAN2=JPSCANX(J,K) !RTOVS SINGLE READ OF SC COEFS 
+            ELSE IF(JPSCANX(J,K).GT.18) THEN
+              JPSCAN2=JPSCANX(J,K)/2 !LEVEL-1C SPLIT READ OF SC COEFS
             ELSE 
-              WRITE(NULOUT,*)'JPSCANX=',JPSCANX
+              WRITE(NULOUT,*)'JPSCANX=',JPSCANX(J,K)
               CALL ABOR1('# SCAN POSITIONS WRONG:ABORTING')
             ENDIF
 
             IF (JS == -1) THEN
-              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX,1))
+              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX(J,K),1))
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
                 READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,1)
-                 IF(JPSCANX.GT.18)&
-                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX,1)
+                 IF(JPSCANX(J,K).GT.18)&
+                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),1)
  30             FORMAT(I3,18F6.2)
               END DO
             ELSE IF ((JS >= 0) .AND. (JS /= 999)) THEN
-              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX,JS))
+              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX(J,K),JS))
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
 
 ! ssmis 
-               IF(JPSCANX == 60 )THEN
+               IF(JPSCANX(J,K) == 60 )THEN
                  DO IB=1, JS
                   READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:15,IB)
                   READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,16:30,IB)
@@ -801,8 +803,8 @@ LLP = .FALSE.
                 ELSE 
                 DO IB=1, JS
                   READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,IB)
-                 IF(JPSCANX.GT.18)&
-                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX,IB)
+                 IF(JPSCANX(J,K).GT.18)&
+                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),IB)
                 END DO
                ENDIF
               END DO
@@ -884,6 +886,22 @@ LLP = .FALSE.
                   IF(.NOT.BCCOEF(J1,J2)%MSETUPBCC == JPSETUPB) &
                   CALL ALLOBCCOEF(J1,J2,JPTSERIES_USED,&  
                                   JPTSATID_USED,JPTSUBTYPE_USED)
+                  IF (SIZE(BCCOEF(J1,J2)%DATACO,2) == 0) THEN
+                    write(0,*) 'J1,J2,SIZE(BCCOEF): ',J1,J2,SIZE(BCCOEF,1),&
+                       SIZE(BCCOEF,2)
+                    write(0,*) 'SATID, OFFSET, SIZE(TMP4):',SATID, OFFSET, &
+                       SIZE(TMP4,1),SIZE(TMP4,2)
+                    write(0,*) 'J1,J2,SIZE(TMP4%DATA4): ',J1,J2,&
+                       SIZE(TMP4(SATID - OFFSET,SUBTYPE)%DATA4,1),&
+                       SIZE(TMP4(SATID - OFFSET,SUBTYPE)%DATA4,2)
+                    write(0,*) 'ISERIES,ISATID,ISUBTYPE, SIZE(DATACO)=',&
+                       ISERIES,ISATID,ISUBTYPE, SIZE(BCCOEF(J1,J2)%DATACO,1),&
+                       SIZE(BCCOEF(J1,J2)%DATACO,2),&
+                       SIZE(BCCOEF(J1,J2)%DATACO,3)
+                    write(0,*) 'JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED=',&
+                         JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED
+                    CALL ABOR1('Some dodgy allocations here')
+                 END IF
                   BCCOEF(J1,J2)%DATACO(ISERIES,ISATID,ISUBTYPE)=&
                     TMP4(SATID - OFFSET,SUBTYPE)%DATA4(J1,J2)
                 ENDDO
@@ -901,7 +919,7 @@ LLP = .FALSE.
             END IF
 
             IF (NS(ISERIES,ISATID,ISUBTYPE) == -1) THEN
-              DO J2=1,JPSCANX
+              DO J2=1,JPSCANX(SATID - OFFSET,SUBTYPE)
                 DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
                   IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
                   CALL ALLOSCCOEF(J1,J2,1,JPTSERIES_USED,&  
@@ -913,11 +931,30 @@ LLP = .FALSE.
             ELSE IF ((NS(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.&
                     (NS(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
               DO J3=1,NS(ISERIES,ISATID,ISUBTYPE)
-               DO J2=1,JPSCANX
+               DO J2=1,JPSCANX(SATID - OFFSET,SUBTYPE)
                 DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
                   IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
                   CALL ALLOSCCOEF(J1,J2,J3,JPTSERIES_USED,&  
                                   JPTSATID_USED,JPTSUBTYPE_USED)
+                  IF (SIZE(SCCOEF(J1,J2,J3)%DATASO,2) == 0) THEN
+                    write(0,*) 'J1,J2,J3,SIZE(SCCOEF): ',J1,J2,J3, &
+                         SIZE(SCCOEF,1),SIZE(SCCOEF,2),SIZE(SCCOEF,3)
+                    write(0,*) 'SATID, OFFSET, SIZE(TMP4):',SATID, OFFSET, &
+                       SIZE(TMP5,1),SIZE(TMP5,2)
+                    write(0,*) 'J1,J2,J3,SIZE(TMP5%DATA5): ',J1,J2,J3, &
+                       SIZE(TMP5(SATID - OFFSET,SUBTYPE)%DATA5,1),&
+                       SIZE(TMP5(SATID - OFFSET,SUBTYPE)%DATA5,2),&
+                       SIZE(TMP5(SATID - OFFSET,SUBTYPE)%DATA5,3)
+                    write(0,*) 'ISERIES,ISATID,ISUBTYPE, SIZE(DATASO)=',&
+                       ISERIES,ISATID,ISUBTYPE, &
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,1),&
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,2),&
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,3)
+                    write(0,*) 'JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED=',&
+                         JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED
+                    CALL ABOR1('2: Some dodgy allocations here')
+                 END IF
+                  
                   SCCOEF(J1,J2,J3)%DATASO(ISERIES,ISATID,ISUBTYPE)=&
                    TMP5(SATID - OFFSET,SUBTYPE)%DATA5(J1,J2,J3)
                 ENDDO
@@ -930,13 +967,25 @@ LLP = .FALSE.
                   IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
                   CALL ALLOSCCOEF(J1,J2,J3,JPTSERIES_USED,&  
                                   JPTSATID_USED,JPTSUBTYPE_USED)
+                  IF (SIZE(SCCOEF(J1,J2,J3)%DATASO,2) == 0) THEN
+                    write(0,*) 'J1,J2,J3,SIZE(SCCOEF): ',J1,J2,J3, &
+                         SIZE(SCCOEF,1),SIZE(SCCOEF,2),SIZE(SCCOEF,3)
+                    write(0,*) 'ISERIES,ISATID,ISUBTYPE, SIZE(DATASO)=',&
+                       ISERIES,ISATID,ISUBTYPE, &
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,1),&
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,2),&
+                       SIZE(SCCOEF(J1,J2,J3)%DATASO,3)
+                    write(0,*) 'JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED=',&
+                         JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED
+                    CALL ABOR1('3: Some dodgy allocations here')
+                 END IF
                   SCCOEF(J1,J2,J3)%DATASO(ISERIES,ISATID,ISUBTYPE) = 0.0
                 ENDDO
                ENDDO
               ENDDO
             END IF
 
-          END DO SUBTYPE_LOOP4
+         END DO SUBTYPE_LOOP4
         END DO SATID_LOOP4
 
         CLOSE(IUTMP)
@@ -959,6 +1008,7 @@ LLP = .FALSE.
         DEALLOCATE(LLALLOTMP5)
         DEALLOCATE(LLALLOTMP4)
         DEALLOCATE(NO_CHAN)
+        DEALLOCATE(JPSCANX)
 
       END DO SERIES_LOOP4
 
@@ -974,5 +1024,4 @@ LLP = .FALSE.
 !    ------------------------------------------------------------------
 
       RETURN
-END SUBROUTINE SUADVAR                                   
-
+END SUBROUTINE SUADVAR

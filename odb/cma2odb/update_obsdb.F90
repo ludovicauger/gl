@@ -50,9 +50,12 @@ INTEGER(KIND=JPIM) :: imxupd_db
 INTEGER(KIND=JPIM) :: jobs, ichecksum, jb1, jb2
 INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
 INTEGER(KIND=JPIM) :: ireprod
+INTEGER(KIND=JPIM), parameter :: iseqno_inc_default = 1000000
+INTEGER(KIND=JPIM) :: iseqno_inc
 character(len=64) :: CLtblname
 character(len=1) :: CLENV
 INTEGER(KIND=JPIM) :: INSERT,INVAR,INVAL,INBIT
+INTEGER(KIND=JPIM) :: JOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
@@ -164,6 +167,7 @@ do jpool=istart_pool,iend_pool
         ROBHDR(J, MDB_CODETYPE_AT_HDR) = 0
         ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
 !!!        ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0 (Changes for GPSRO - Sean Healy 17-03-2006)
+!!!                                            needed for Aeolus too - M Rohn 17-03-2006 
         ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
       endif
       !! Do NOT alter seqno@hdr since it is dealth with later on
@@ -224,9 +228,12 @@ do jpool=istart_pool,iend_pool
       endif
       ROBHDR(j, MDBOTP) = iobstype
       ROBHDR(J, MDB_CODETYPE_AT_HDR) = icodetype
-      ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
-      IF (icodetype /= 250) ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0  ! We now use this for GPSRO so don't zero it. 
-                                                                ! SBH (17-03-2006)
+      ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0   
+      IF (      (icodetype /= 250) &        ! We now use this for GPSRO so don't zero it. 
+          .and. (icodetype /= NDWLPCD)  &   ! Aeolus too ...  MR  (17-03-2006)
+         ) THEN                             ! SBH (17-03-2006)
+        ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+      ENDIF
       ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
     enddo
   endif
@@ -394,10 +401,17 @@ if (LLECMA_update_case) then
   if (knumtsl < 0) then ! All timeslots in one go
     CALL reprod_seqno(dbname_out, -1, -1, iseqno_offset) ! Global access to @hdr-data
   else
+    call util_igetenv('ODB_REPRODUCIBLE_SEQNO_INC', iseqno_inc_default, iseqno_inc)
+    if (iseqno_inc <= 0) iseqno_inc = iseqno_inc_default
+!-- OpenMP'ed!! Thanx to John Hague!
+!$OMP PARALLEL DO PRIVATE(jtsl,itsl,joff) SCHEDULE(STATIC,1)
     do jtsl=1,knumtsl    
       itsl = jtsl
-      CALL reprod_seqno(dbname_out, itsl, knumtsl, iseqno_offset) ! Global access to @hdr-data
+      joff=iseqno_inc*(jtsl-1)
+!     CALL reprod_seqno(dbname_out, itsl, knumtsl, iseqno_offset) ! Global access to @hdr-data
+      CALL reprod_seqno(dbname_out, itsl, knumtsl, joff) ! Global access to @hdr-data
     enddo
+!$OMP END PARALLEL DO
   endif
 endif
 

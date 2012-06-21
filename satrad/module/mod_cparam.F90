@@ -47,8 +47,8 @@ MODULE MOD_CPARAM
   ! Global parameters which users may want to edit to optimise
   ! for their application
   Integer(Kind=jpim), PARAMETER :: jppf   =  8       ! Max no. profiles per RTTOV call
-  Integer(Kind=jpim), PARAMETER :: jpch   = 2378     ! Max. no. of channels 
-  Integer(Kind=jpim), PARAMETER :: jpchus = 324      ! Max. no. of channels computed/call 
+  Integer(Kind=jpim), PARAMETER :: jpch   = 8461     ! Max. no. of channels 
+  Integer(Kind=jpim), PARAMETER :: jpchus = 8461     ! Max. no. of channels computed/call 
   Integer(Kind=jpim), PARAMETER :: jpnsat = 50       ! Max no sensors to be used 
   !----------------------------------------------------------------------
   !Global parameters normally not changed by users
@@ -130,7 +130,7 @@ MODULE MOD_CPARAM
        &    'ozone           ' /)
   ! End of module arguments:
 
-  type( rttov_coef ), target :: coef(jpnsat)         ! coefficients 
+  type( rttov_coef ), target :: coef (jpnsat)         ! coefficients 
   !-----End of header----------------------------------------------------
 
 

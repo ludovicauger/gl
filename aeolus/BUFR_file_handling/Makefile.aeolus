@@ -1,0 +1,168 @@
+#-------------------------------------------#
+#    makefile for the BUFR_file_handling    #
+#    module for the ADM L2B processor       #
+#                                           #
+#    Written by:  Jos de Kloe/David Tan/    #
+#                 Michael Rohn              #
+#    created:     22-Jun-2005               #
+#    last change: 21-Mar-2007               #
+#-------------------------------------------#
+
+#-------------------------------------------#
+# BUFR variables
+include ../Systemsettings
+BUFR_LIB=$(BUFR_INSTALL_DIR)/libbufr.a
+#-------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include a little file defining which DataStructures objects to use
+include ../DataStructures/Objects.txt
+
+# include a little file defining which xml objects to use
+# this file defines the switch: XMLSETTING
+# and the library switches: XML_LIBS_DIR and XML_LIBS
+# and the needed objects: XML_OBJECTS
+include ../xml_module/Objects.txt
+
+# include a little file defining L1B file handling to use
+include ../L1B_file_handling/Objects.txt
+
+# Definition of the objects for DirectBinaryIO module
+include ../DirectBinaryIO/Objects.txt
+
+# Definition of the objects for KVT_module
+include ../KVT_module/Objects.txt
+
+# JK: this is misleading, bufr tables are no objects !
+# therefore I changed its name
+# include a little file defining BUFR tables to use
+# include ../BUFR_tables/Objects.txt
+
+# define the list of needed BUFR Tables
+include ../BUFR_tables/ListOfBufrTables.txt
+
+# include the dependency to the support and other modules 
+# in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
+              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+              $(MODINCFLAG)$(DEP_XML) \
+              $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_KVT_MODULE) \
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              ${CPPDEF}$(XMLSETTING)
+
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# executables to be made by this script
+EXECUTABLE1 = L1B_ee2bufr
+EXECUTABLE2 = TestL1B_ee2bufr
+
+# objects needed by the executables
+DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
+               $(OBJECTS_DATASTRUCTURES) \
+               $(OBJECTS_XML) \
+               $(OBJECTS_L1B_FILE_HANDLING) \
+               $(OBJECTS_KVT_MODULE) \
+               $(OBJECTS_DIRECTBINARYIO)
+
+OBJECTS1    = L1B_BufrUtil.o $(DEP_OBJECTS1)
+
+# make all test programs when make is used without options
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(LIST_OF_BUFR_TABLES)
+
+# link the first executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1) \
+                $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1) 
+
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS1) $(BUFR_LIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS1) \
+                $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+
+# make all needed object files
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS1)
+
+L1B_BufrUtil.o: L1B_BufrUtil.F90 $(DEP_OBJECTS1)
+
+# make the modules holding the data structures, if needed
+$(OBJECTS_DATASTRUCTURES):
+	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_XML):
+	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_L1B_FILE_HANDLING):
+	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_DIRECTBINARYIO):
+	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
+
+# make the BUFR library. if needed
+$(BUFR_LIB):
+	cd $(BUFR_INSTALL_DIR); $(MAKE) -f Makefile.aeolus
+
+# generate binary versions of BUFR tables (if needed)
+$(LIST_OF_BUFR_TABLES):
+	cd $(BUFR_TABLES_DIR); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS)  *.mod
+	@$(RM) $(RMFLAGS)  *.o
+	@$(RM) $(RMFLAGS)  *~
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+	# add a clean for the next 2 dirs, because they are excluded
+	# by the Makefile.Aeolus in the root directory
+	cd $(BUFR_TABLES_DIR); $(MAKE) -f Makefile.aeolus clean
+	cd $(BUFR_INSTALL_DIR); $(MAKE) -f Makefile.aeolus clean
+
+#--------------------------------------------------------------------
+# some extra test targets for convenience of the developer
+# may be removed if the BUFR tool is added to the main L2BP makefile
+#--------------------------------------------------------------------
+
+#--------------------------------------------------------------------
+# execute all available tests
+#--------------------------------------------------------------------
+test: ../Test/TestMakeoptions
+	cd ../Test/BUFR_file_handling; make -f Makefile.aeolus
+	cd ../Test/BUFR_tables; make -f Makefile.aeolus
+
+../Test/TestMakeoptions:
+	@-cd ../Test; ./Set_TestMakeoptions
+
+#--------------------------------------------------------------------
+# clean all available test directories
+#--------------------------------------------------------------------
+cleantest:
+	@-cd ../Test/BUFR_file_handling; make -f Makefile.aeolus clean
+	@-cd ../Test/BUFR_tables; make -f Makefile.aeolus clean

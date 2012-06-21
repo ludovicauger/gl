@@ -47,6 +47,7 @@ logical, save :: LL_write_empty = .FALSE.
 INTEGER(KIND=JPIM), parameter :: io_filesize_default = 32 ! in megabytes; see ../aux/newio.c, too
 INTEGER(KIND=JPIM), save :: io_filesize = 1
 INTEGER(KIND=JPIM), save :: io_grpsize = -1
+INTEGER(KIND=JPIM), save :: io_backup_enable = 0 ! By default do *NOT* enable back ups (thanks Bob C.!!)
 INTEGER(KIND=JPIM), parameter :: io_trace_default = 0
 INTEGER(KIND=JPIM), save :: io_trace = 0
 INTEGER(KIND=JPIM), parameter :: io_msgpass_trace_default = 0
@@ -85,6 +86,7 @@ INTEGER(KIND=JPIM), allocatable :: perm_list(:), global_pool_offset(:)
 logical, allocatable :: LL_poolmask(:), LL_filemask(:), LL_lastpool(:)
 REAL(KIND=JPRB), external     :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 INTEGER(KIND=JPIM) :: fast_physproc, xfast, nfblk, irefblk
+LOGICAL :: L2,L3,L4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',0,ZHOOK_HANDLE)
@@ -169,6 +171,7 @@ if (LL_first_time) then
     CALL util_igetenv('NPES_AN', 0, io_grpsize)
   endif
   if (io_grpsize <= 0) io_grpsize = ODBMP_nproc
+  CALL util_igetenv('ODB_IO_BACKUP_ENABLE', 0, io_backup_enable)
   CALL util_igetenv('ODB_IO_OPENMP', 0, iopenmp)
   CALL util_igetenv('ODB_WRITE_EMPTY_FILES', 0, iwrite_empty)
   LL_write_empty = (iwrite_empty /= 0)
@@ -180,6 +183,7 @@ if (LL_first_time) then
     write(0,*)'       ODB_IO_GRPSIZE=',io_grpsize
     write(0,*)'        ODB_IO_OPENMP=',iopenmp
     write(0,*)'ODB_WRITE_EMPTY_FILES=',iwrite_empty
+    write(0,*)' ODB_IO_BACKUP_ENABLE=',io_backup_enable
   endif
   LL_first_time = .FALSE.
 !$OMP FLUSH(LL_first_time)
@@ -315,10 +319,18 @@ if (.not.LL_star) then
   ilen = len_trim(cdtables)
 !!  write(0,*)'cdtables(1:ilen)="'//cdtables(1:ilen)//'" : ilen=',ilen
   do jt=1,ntables
+!GM workaround V11 compiler bug
+!   LL_include_tbl(jt) = LL_include_tbl(jt) .AND. ( &
+!    & (cdtables(1:ilen) == trim(cltable(jt)(1:))) .OR. &
+!    & (cdtables(1:ilen) == trim(cltable(jt)(2:))) .OR. & ! for convenience
+!    & (index(cdtables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0)) 
+    L2=cdtables(1:ilen) == trim(cltable(jt)(1:))
+    L3=cdtables(1:ilen) == trim(cltable(jt)(2:))
+    L4=index(cdtables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0
     LL_include_tbl(jt) = LL_include_tbl(jt) .AND. ( &
-     & (cdtables(1:ilen) == trim(cltable(jt)(1:))) .OR. &
-     & (cdtables(1:ilen) == trim(cltable(jt)(2:))) .OR. & ! for convenience
-     & (index(cdtables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0)) 
+     & L2 .OR. &
+     & L3 .OR. & ! for convenience
+     & L4)
 !!    write(0,*)jt,': trim(cltable(jt)(1:)))="'//trim(cltable(jt)(1:))//'" : LL_include_tbl(jt)=',&
 !!             & LL_include_tbl(jt)
   enddo
@@ -359,8 +371,10 @@ allocate(istat(nstat,npools,nactive_tables))
 
 if (LL_store) then
   allocate(iope_map(npools+1,1))
-  allocate(LL_has_backup(npools,ntables))
-  LL_has_backup(:,:) = .FALSE.
+  if (io_backup_enable /= 0) then
+    allocate(LL_has_backup(npools,ntables))
+    LL_has_backup(:,:) = .FALSE.
+  endif
 else
   allocate(iope_map(npools+1,nactive_tables))
 endif
@@ -420,11 +434,13 @@ if (LL_store) then
 !! the whole database would be corrupt (SS/4-Jul-2003)
 !! Instead, backup files will be created and then removed at the very end
 !!      if (LL_mypool(j)) CALL codb_remove_tablefile(dbname, CLtbl, j, iret)
-      if (LL_mypool(j)) then ! More failsafe
-        CALL makefilename(dbname, CLtbl, j, filename)
-        CALL true_dirname_and_basename(trim(filename), CLdirname, CLbasename)
-        CALL codb_rename_file(trim(filename), trim(CLdirname)//'/'//trim(CLbasename)//'.BACKUP', iret)
-        LL_has_backup(j,jt) = (iret == 0)
+      if (io_backup_enable /= 0) then
+        if (LL_mypool(j)) then ! More failsafe
+          CALL makefilename(dbname, CLtbl, j, filename)
+          CALL true_dirname_and_basename(trim(filename), CLdirname, CLbasename)
+          CALL codb_rename_file(trim(filename), trim(CLdirname)//'/'//trim(CLbasename)//'.BACKUP', iret)
+          LL_has_backup(j,jt) = (iret == 0)
+        endif
       endif
       ioaid(j,jt,IOAID_FILENO) = 0
       ioaid(j,jt,IOAID_OFFSET) = 0
@@ -479,6 +495,7 @@ if (LL_store) then
     endif
 
 !-- Worker-loop: send/recv data and perform write-I/O
+    isendreq=0
     nwrite = 0
     nfileno = 0
     io = -1
@@ -604,8 +621,12 @@ if (LL_load) then
 !-- Determine which pools have files present ==> pool owner-PEs become I/O-PEs
     do j=j1,j2
       !-- ipoolno below is LOCAL (not global) poolno with respect to fileblock ioaid(j,jt,IOAID_FBLOCK) in concern
-      ipoolno = mod(ioaid(j,jt,IOAID_POOLNO)-1,ioaid(j,jt,IOAID_GRPSIZE)) + 1 
-      if ( LL_mypool(j) .and. &
+      if (ioaid(j,jt,IOAID_GRPSIZE) > 0) then
+        ipoolno = mod(ioaid(j,jt,IOAID_POOLNO)-1,ioaid(j,jt,IOAID_GRPSIZE)) + 1 
+      else
+        ipoolno = 0
+      endif
+      if ( LL_mypool(j) .and. ipoolno > 0 .and. &
          & ipoolno == ioaid(j,jt,IOAID_FILENO) ) then
 
 !-- The expected length in bytes can be calculated as follows :
@@ -621,7 +642,7 @@ if (LL_load) then
           CALL codb_tablesize(dbname, CLtbl, j, iret)
           if (iret > 0 .and. iret /= iexpect_len) then
              CALL makefilename(dbname, CLtbl, j, filename)
-             CALL cma_is_externally_compressed(trim(filename), is_compressed)
+             CALL cma_is_externally_compressed(trim(filename), 'r', is_compressed)
 !             write(0,*)'msgpass_obsdata: filename='//trim(filename)//' : is_compressed=',is_compressed
 !             write(0,*)'msgpass_obsdata: iret,iexpect_len=',iret,iexpect_len
              LL_check_len = (is_compressed == 0)
@@ -926,13 +947,15 @@ if (LL_store) then
 !-- Strip off the leading '@'-character
     CLtbl = cltable(jt)(2:)
 
-    do j=j1,j2
-      if (LL_has_backup(j,jt)) then
-        CALL makefilename(dbname, CLtbl, j, filename)
-        CALL true_dirname_and_basename(trim(filename), CLdirname, CLbasename)
-        CALL codb_remove_file(trim(CLdirname)//'/'//trim(CLbasename)//'.BACKUP', iret)
-      endif
-    enddo
+    if (io_backup_enable /= 0) then
+      do j=j1,j2
+        if (LL_has_backup(j,jt)) then
+          CALL makefilename(dbname, CLtbl, j, filename)
+          CALL true_dirname_and_basename(trim(filename), CLdirname, CLbasename)
+          CALL codb_remove_file(trim(CLdirname)//'/'//trim(CLbasename)//'.BACKUP', iret)
+        endif
+      enddo
+    endif
   enddo REMOVE_BACKUPS
 endif
 
@@ -1112,9 +1135,12 @@ if (kio == -1) then
     kupdval = kupdval + iret * sizeof_int
   else
     if (LLiotrace) write(0,*) ODBMP_myproc,': Opening file="'//trim(filename)//'" for writing'
-    nfileno = mod(kpool-1-global_pool_offset(kpool), kgrpsize) + 1
-    if (LLiotrace) write(0,*) ODBMP_myproc,': nfileno, kpool, kgrpsize, global_pool_offset(kpool)=',&
-         &                                    nfileno, kpool, kgrpsize, global_pool_offset(kpool)
+    nfileno = mod(kpool-1-global_pool_offset(kpool), kgrpsize) + 1 ! Probably a bug here (fix asap)
+!-- The most likely version ?
+!   nfileno = mod(kpool-1-global_pool_offset(kpool), kgrpsize) + kpool ???
+    if (LLiotrace) write(0,'(i5,a,4i12)') &
+         & ODBMP_myproc,': nfileno, kpool, kgrpsize, global_pool_offset(kpool)=',&
+         &                 nfileno, kpool, kgrpsize, global_pool_offset(kpool)
     CALL cma_open(kio, trim(filename), "w", iret)
     kupdval = 0
     CALL cma_writei(kio, hc32(0), 1, iret) ! writeI; prepare for be2le conversion
@@ -1135,7 +1161,8 @@ if (kio /= -1) then
   datavolume(ODBMP_myproc) = datavolume(ODBMP_myproc) + kupdval
   nfiles = nfiles + 1
   if (LLiotrace) then
-    write(0,*) ODBMP_myproc,': Closing file="'//trim(filename)//'" at position ',&
+    write(0,'(i5,a,i12,a,i10)') &
+     & ODBMP_myproc,': Closing file="'//trim(filename)//'" at position ',&
      & kupdval,' bytes @ pool#',kpool 
   endif
   CALL cma_close(kio, iret)

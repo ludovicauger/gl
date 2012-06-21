@@ -63,6 +63,7 @@ USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES  
 USE YOMCOCTP , ONLY :   NJWPPCD  ,NWPPCD
 USE YOMLUN   , ONLY : NULOUT
+USE LOCAL_TRAFOS
 
 !-----------------------------------------------------------------------
 

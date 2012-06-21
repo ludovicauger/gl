@@ -1,0 +1,14 @@
+---------------------
+Output to stdout was:
+---------------------
+ test L2BC_DataStructure
+    option -L2B
+ L2C_flag =   F
+ structure is initialised
+ structure is deleted
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

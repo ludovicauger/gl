@@ -1,10 +1,10 @@
 MODULE SURFBC_CTL_MOD
 CONTAINS
 SUBROUTINE SURFBC_CTL(KIDIA,KFDIA,KLON,KTILES,&
- & PTVL   ,PTVH   ,PCVLC  ,PCVHC,&
+ & PTVL   ,PTVH   ,PSOTY  ,PCVLC  ,PCVHC,&
  & PLSM   ,PCI    ,PGEMU  ,PSNM1M ,PWLM1M,&
  & LDLAND ,LDSICE ,LDNH,&
- & KTVL   ,KTVH,&
+ & KTVL   ,KTVH   ,KSOTY,&
  & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,6 +32,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !     *KTILES*       TILE INDEX
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
+!     *PSOTY*        SOIL TYPE (REAL)                               (1-6)
 
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
@@ -60,6 +61,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !     OUTPUT PARAMETERS (INTEGER):
 !     *KTVL*         LOW VEGETATION COVER
 !     *KTVH*         HIGH VEGETATION COVER
+!     *PSOTY*        SOIL TYPE                                      (1-6)
 
 !     METHOD
 !     ------
@@ -71,6 +73,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo    24-05-2004      Change surface units
 !     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
+!     G. Balsamo   ECMWF   15-01-2007  Add soil type
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,6 +88,7 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KTILES
 
 REAL(KIND=JPRB),    INTENT(IN)  :: PTVL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTVH(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PSOTY(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVLC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVHC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLSM(:)
@@ -99,6 +103,7 @@ LOGICAL,   INTENT(OUT) :: LDNH(:)
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: KTVL(:)
 INTEGER(KIND=JPIM), INTENT(OUT) :: KTVH(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVL(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVH(:)
@@ -117,6 +122,7 @@ IF (LHOOK) CALL DR_HOOK('SURFBC_CTL_MOD:SURFBC_CTL',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
   KTVL(JL)=NINT(PTVL(JL))
   KTVH(JL)=NINT(PTVH(JL))
+  KSOTY(JL)=NINT(PSOTY(JL))
 ENDDO
 
 !         Correct fractions dependent on type

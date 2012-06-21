@@ -271,8 +271,8 @@ if (NWTMETHOD < 0.or. NWTMETHOD > MAXWTMETH) then
   write(log_io,1)'NWTMETHOD',NWTMETHOD,'Must be >= 0 and <=',MAXWTMETH
   ret_code = ret_code + 1
 else
-  if ( (NWTMETHOD >= 100 .or. NWTMETHOD == 107 .or. NWTMETHOD == 207) .and.&
-   &(RUN_TYPE >= 0.and. RUN_TYPE <= 2) ) then
+  if ((NWTMETHOD >= 100) .and. &
+   &  (RUN_TYPE >= 0 .and. RUN_TYPE <= 2)) then
     LWTINDEP = .TRUE.   ! Trigger independent sort per obstype
   endif
   if (.not.LWTMETH(NWTMETHOD)) then

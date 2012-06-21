@@ -35,6 +35,7 @@ Subroutine rttov_aitosu (  &
   ! 2         03/2001     Fortran 90    (F. Chevallier)
   ! 2.1       12/2002   New F90 code with structures (P Brunel A  Smith) 
   ! 3         24/2/04   Added polarimetry option
+  ! 4         06/07/07  Optimize (Mats Hamrud)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -84,32 +85,32 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   !
   Real(Kind=jprb), Dimension(nchannels) :: zclear, zcloud, zcont, zsum
 
-  ! beware array shape zclm and zxxx is nchannels, nlevelsm+1
-  Real(Kind=jprb)          :: zclm  (nlevels+1, nchannels)
-  Real(Kind=jprb)          :: zcldfr(nlevels, nchannels)
-  Real(Kind=jprb)          :: zcldem(nlevels, nchannels)
-  Real(Kind=jprb)          :: zeffem(nlevels, nchannels)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  ! beware array shape zclm  is nlevelsm+1,nchannels
+  Real(Kind=jprb) :: zclm  (nchannels,nlevels+1)
+  Real(Kind=jprb) :: zcldfr(nchannels,nlevels  )
+  Real(Kind=jprb) :: zcldem(nchannels,nlevels  )
+  Real(Kind=jprb) :: zeffem(nchannels,nlevels  )
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
+  IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
+
   !All input NWP profiles have the same number of levels
 
-  radiance % cs_wtoa(:)  = 0._JPRB
-  radiance % cs_wsurf(:) = 0._JPRB
-  radiance % wtoa(:,:)   = 0._JPRB
-  radiance % wsurf(:,:)  = 0._JPRB
+!  radiance % cs_wtoa(:)  = 0._JPRB
+!  radiance % cs_wsurf(:) = 0._JPRB
+!  radiance % wtoa(:,:)   = 0._JPRB
+!  radiance % wsurf(:,:)  = 0._JPRB
 
-
-IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
   Do jk = 1, nlevels
      Do jl = 1, nchannels
         freq = polarisations(jl,2)
         idp = lprofiles(freq)
-        zcldem(jk,jl)= Min( Max( radiance % cldemis(jk,jl),repclc ) ,unity-repclc )
-        zcldfr(jk,jl)= Min( Max( profiles(idp)%cc(jk),repclc ) ,unity-repclc )
-        zeffem(jk,jl)= radiance % cldemis(jk,jl) * profiles(idp)%cc(jk)
-        zeffem(jk,jl)= Min( Max( zeffem(jk,jl),repclc) ,unity-repclc )
+        zcldem(jl,jk)= Min( Max( radiance % cldemis(jk,jl),repclc ) ,unity-repclc )
+        zcldfr(jl,jk)= Min( Max( profiles(idp)%cc(jk),repclc ) ,unity-repclc )
+        zeffem(jl,jk)= radiance % cldemis(jk,jl) * profiles(idp)%cc(jk)
+        zeffem(jl,jk)= Min( Max( zeffem(jl,jk),repclc) ,unity-repclc )
      End Do
   End Do
 
@@ -125,36 +126,36 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
   !
 
   jk1 = 1 ! level of top of the atmosphere
+  zclm(:,jk1) = 0._JPRB
 
-  zclm(:,:) = 0._JPRB
-  zclear(:) = 1._JPRB
-  zcloud(:) = 0._JPRB
-  zcont(:)  = zeffem(jk1,:)
-  zsum(:)   = zcont(:)
-  zclm(jk1+1,:) = zsum(:)
 
   If (overlap_scheme == 1) Then
      !* maximum-random (Geleyn and Hollingsworth 1979)
+     zclear(:) = 1._JPRB
+     zcloud(:) = 0._JPRB
      Do jk = jk1 , nlevels       ! layer loop
         Do jl = 1,nchannels
-           zclear(jl) = zclear(jl)*(unity-Max(zeffem(jk,jl),zcloud(jl))) &
+           zclear(jl) = zclear(jl)*(unity-Max(zeffem(jl,jk),zcloud(jl))) &
                 & /(unity-Min(zcloud(jl),unity-repclc)) 
-           zclm(jk+1,jl) = 1._JPRB - zclear(jl)
-           zcloud(jl) = zeffem(jk,jl)
+           zclm(jl,jk+1) = 1._JPRB - zclear(jl)
+           zcloud(jl) = zeffem(jl,jk)
         End Do
      End Do
   Else If (overlap_scheme == 2) Then
      !* maximum-random (Raisanen 1998)
+     zcont(:)  = zeffem(:,jk1)
+     zsum(:)   = zcont(:)
+     zclm(:,jk1+1) = zsum(:)
      Do jk = jk1 + 1 , nlevels  ! layer loop
         Do jl = 1,nchannels
-           ztr1 = zcont(jl)/zeffem(jk-1,jl)
-           ztr2 = (1._JPRB-(zsum(jl)-zcont(jl))-ztr1*zcldfr(jk-1,jl)) &
-                & /(1._JPRB-zcldfr(jk-1,jl)) 
-           zcadj = Min(zcldfr(jk,jl),zcldfr(jk-1,jl))
-           zcont(jl) = zcldem(jk,jl)*(zcadj*(1._JPRB-zcldem(jk-1,jl))*ztr1  &
-                & +(zcldfr(jk,jl)-zcadj)*ztr2) 
+           ztr1 = zcont(jl)/zeffem(jl,jk-1)
+           ztr2 = (1._JPRB-(zsum(jl)-zcont(jl))-ztr1*zcldfr(jl,jk-1)) &
+                & /(1._JPRB-zcldfr(jl,jk-1)) 
+           zcadj = Min(zcldfr(jl,jk),zcldfr(jl,jk-1))
+           zcont(jl) = zcldem(jl,jk)*(zcadj*(1._JPRB-zcldem(jl,jk-1))*ztr1  &
+                & +(zcldfr(jl,jk)-zcadj)*ztr2) 
            zsum(jl) = zsum(jl) + zcont(jl)
-           zclm(jk+1,jl) = zsum(jl)
+           zclm(jl,jk+1) = zsum(jl)
         Enddo
      Enddo
   Endif
@@ -163,11 +164,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
   !
 
   ! Contribution from clear-sky fraction
-  radiance % cs_wtoa(:) = 1._JPRB - zclm(nlevels+1,:)
+  radiance % cs_wtoa(:) = 1._JPRB - zclm(:,nlevels+1)
 
   ! Contribution from cloudy layers
   Do jk = jk1, nlevels  ! layer loop
-     radiance % wtoa( jk, : ) = zclm(jk+1,:) - zclm(jk,:)
+     radiance % wtoa( jk, : ) = zclm(:,jk+1) - zclm(:,jk)
   End Do
 
 
@@ -183,35 +184,35 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
   ! surface and jk as seen from the surface
   !
 
-  zclm(:,:) = 0._JPRB
-  zcloud(:) = 0._JPRB
-  zclear(:) = 1._JPRB
-  zcont(:)  = zeffem(nlevels,:)
-  zsum(:)   = zcont(:)
-  zclm(nlevels,:) = zsum(:)
+!  zclm(:,:) = 0._JPRB
 
   If (overlap_scheme == 1) Then
      !* maximum-random (Geleyn and Hollingsworth 1979)
+     zcloud(:) = 0._JPRB
+     zclear(:) = 1._JPRB
      Do jk = nlevels, 1, -1       ! layer loop
         Do jl = 1,nchannels
-           zclear(jl)=zclear(jl)*(1._JPRB-Max(zeffem(jk,jl),zcloud(jl))) &
+           zclear(jl)=zclear(jl)*(1._JPRB-Max(zeffem(jl,jk),zcloud(jl))) &
                 & /(1._JPRB-Min(zcloud(jl),unity-repclc)) 
-           zclm(jk,jl) = 1._JPRB - zclear(jl)
-           zcloud(jl) = zeffem(jk,jl)
+           zclm(jl,jk) = 1._JPRB - zclear(jl)
+           zcloud(jl) = zeffem(jl,jk)
         End Do
      End Do
   Else If (overlap_scheme == 2) Then
      !* maximum-random (Raisanen 1998)
+     zcont(:)  = zeffem(:,nlevels)
+     zsum(:)   = zcont(:)
+     zclm(:,nlevels) = zsum(:)
      Do jk = nlevels - 1, 1, -1  ! layer loop
         Do jl = 1,nchannels
-           ztr1 = zcont(jl)/zeffem(jk+1,jl)
-           ztr2 = (1._JPRB-(zsum(jl)-zcont(jl))-ztr1*zcldfr(jk+1,jl)) &
-                & /(1._JPRB-zcldfr(jk+1,jl)) 
-           zcadj = Min(zcldfr(jk,jl),zcldfr(jk+1,jl))
-           zcont(jl) = zcldem(jk,jl)*(zcadj*(1._JPRB-zcldem(jk+1,jl))*ztr1  &
-                & +(zcldfr(jk,jl)-zcadj)*ztr2) 
+           ztr1 = zcont(jl)/zeffem(jl,jk+1)
+           ztr2 = (1._JPRB-(zsum(jl)-zcont(jl))-ztr1*zcldfr(jl,jk+1)) &
+                & /(1._JPRB-zcldfr(jl,jk+1)) 
+           zcadj = Min(zcldfr(jl,jk),zcldfr(jl,jk+1))
+           zcont(jl) = zcldem(jl,jk)*(zcadj*(1._JPRB-zcldem(jl,jk+1))*ztr1  &
+                & +(zcldfr(jl,jk)-zcadj)*ztr2) 
            zsum(jl) = zsum(jl) + zcont(jl)
-           zclm(jk,jl) = zsum(jl)
+           zclm(jl,jk) = zsum(jl)
         End Do
      End Do
   End If
@@ -221,13 +222,15 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',0,ZHOOK_HANDLE)
 
   ! Contribution from clear-sky fraction
 
-  radiance % cs_wsurf(:) = 1._JPRB - zclm(1,:)
+  radiance % cs_wsurf(:) = 1._JPRB - zclm(:,1)
 
   ! Contribution from cloudy layers
 
   Do jk = 1, nlevels  ! layer loop
-     radiance % wsurf( jk, : ) = zclm(jk,:) - zclm(jk+1,:)
+     radiance % wsurf( jk, : ) = zclm(:,jk) - zclm(:,jk+1)
   Enddo
+
+
 IF (LHOOK) CALL DR_HOOK('RTTOV_AITOSU',1,ZHOOK_HANDLE)
 
 End Subroutine rttov_aitosu

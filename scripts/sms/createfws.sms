@@ -1,0 +1,44 @@
+%manual
+ Creates the FWS directories (filesets) required for this experiment
+ on c1a etc.
+ Does nothing where FWS_ROOT does not point to a /fws* directory
+%end
+%include <qsub.h>
+
+#=========================================================================
+##.AUTHOR  P Burton
+##.DATE modified 26/03/2009
+#=========================================================================
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <config.sc.h>
+
+#==========================================================================
+#     Create FWS on SCHOST
+#==========================================================================
+FWS_ROOT=${FWS_ROOT:=""}
+if [[ -n $FWS_ROOT && ${FWS_ROOT#/fws} != $FWS_ROOT ]]; then
+  fws create -e $EXPVER -c $CLASS -o $OWNER -l -s
+fi
+
+#==========================================================================
+#     Set up Log directory on SCHOST
+#==========================================================================
+
+if [[ -n $LOGROOT && ${LOGROOT#/fws} != $LOGROOT ]]; then
+  RHOST=$SCHOST
+  if [[ $RHOST == "c1a" || $RHOST == "c1b" ]]; then
+    RHOST="$RHOST-batch"
+  fi
+  ecrsh --connect-timeout=30 $RHOST "umask 002 ; mkdir -p -m 755 $LOGROOT/%SUITE%"
+  ecrsh --connect-timeout=30 $RHOST "mkdir -p $TROOT/%EXPVER%/log"
+  ecrsh --connect-timeout=30 $RHOST "ln -sf $TROOT/%EXPVER%/log $LOGROOT/%SUITE%/%EXPVER%"
+fi
+    
+
+%include <endt.h>
+%include <step2.h>

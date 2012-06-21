@@ -1,8 +1,8 @@
 SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES &
-                 &,PTVL   ,PTVH   ,PCVLC  ,PCVHC &
+                 &,PTVL   ,PTVH   ,PSOTY  ,PCVLC  ,PCVHC &
                  &,PLSM   ,PCI    ,PGEMU  ,PSNM1M ,PWLM1M &
                  &,LDLAND ,LDSICE ,LDNH &
-                 &,KTVL   ,KTVH &
+                 &,KTVL   ,KTVH   ,KSOTY  &
                  &,PCVL   ,PCVH   ,PWLMX  ,PFRTI)
 
 !     ------------------------------------------------------------------
@@ -32,6 +32,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES &
 !     *KTILES*       TILE INDEX
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
+!     *PSOTY*        SOIL TYPE (REAL)                               (1-6)
 
 !     INPUT PARAMETERS (REAL):
 
@@ -64,6 +65,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES &
 
 !     *KTVL*         LOW VEGETATION COVER
 !     *KTVH*         HIGH VEGETATION COVER
+!     *KSOTY*        SOIL TYPE                                      (1-6)
 
 
 !     METHOD
@@ -87,6 +89,7 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KTILES
 
 REAL(KIND=JPRB),    INTENT(IN)  :: PTVL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTVH(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PSOTY(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVLC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVHC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLSM(:)
@@ -101,6 +104,7 @@ LOGICAL,   INTENT(OUT) :: LDNH(:)
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: KTVL(:)
 INTEGER(KIND=JPIM), INTENT(OUT) :: KTVH(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVL(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVH(:)

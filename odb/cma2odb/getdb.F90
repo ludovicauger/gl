@@ -1,7 +1,8 @@
 !OPTIONS NODEBUG
 SUBROUTINE getdb(cdretr, kversion, kret, &
                  kinfo, kinfolen, pinfo, kpinfolen, &
-                 kset, ktslot, kpoolno, kobstype, kcodetype, ksensor)
+                 kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
+                 kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -10,7 +11,7 @@ USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
- & NSTRO3, NLRAD, NRADAR
+ & NSTRO3, NLRAD, NRADAR, NPILOT, NDWLPCD
 USE yomct0 , only : LSCREEN, NCONF
 USE yomdimo, only : NACTIM
 USE yomobset_thsafe
@@ -35,12 +36,15 @@ INTEGER(KIND=JPIM)         , intent(in) :: kinfolen, kpinfolen
 INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
 REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 INTEGER(KIND=JPIM)         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
+
 
 logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
 logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLSSMI, LLRADAR
+logical :: LLaeolusL2Bp
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
@@ -89,6 +93,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
    & ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')' 
+  call flush(6)
 endif
 
 if (db_trace) then
@@ -226,6 +231,7 @@ else
   LLREO3  = .FALSE.
   LLSSMI  = .FALSE.
 endif
+LLaeolusL2Bp = ( LLhretr .AND. iobstype == NPILOT .AND. icodetype == NDWLPCD )
 LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
 LLRADAR = (iobstype == NRADAR)
 
@@ -246,7 +252,9 @@ if (.not. LLskipthis) then
    & LLexecv,  iexecv, &
    & kset, ktslot, kpoolno, iobstype, icodetype, isensor, &
    & ihdr_min, ihdr_max, iall, ipes, &
-   & kret) 
+   & kret, &
+   & kset_v=kset_v, ktslot_v=ktslot_v, kpoolno_v=kpoolno_v, &
+   & kobstype_v=kobstype_v, kcodetype_v=kcodetype_v, ksensor_v=ksensor_v) 
 
   if (kinfolen > 0) kinfo(:) = 0
 
@@ -327,6 +335,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
    & ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')::retcode=',kret 
+   call flush(6)
 endif
 
 IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)
@@ -359,7 +368,7 @@ SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:8) = .FALSE.
+LLexecv(3:9) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
 else if (LLSATOB) then
@@ -371,6 +380,8 @@ else if (LLLRAD) then
 else if (LLRADAR) then
   LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
+else if (LLaeolusL2Bp) then
+  LLexecv(9) = .TRUE.   ! for 'sathdr_screen_aeolus_hdr'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -559,6 +570,13 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
       DO JLOOP=1,NROWS_ROBSU
         ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
 !       ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
+    LLsafe = (MLNK_SAT2RADAR(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2RADAR(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
       ENDDO
     ENDIF
   endif

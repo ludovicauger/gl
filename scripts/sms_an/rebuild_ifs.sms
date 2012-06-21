@@ -1,0 +1,95 @@
+%manual
+DESCRIPTION
+
+  rebuild_ifs - Rebuild the IFS executable if the blacklist has
+                changed, or if a rebuild is forced by the SMS
+                variable FORCE_REBUILD
+
+DEPENDS ON
+
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+# QSUB -lPv 1
+# @ resources = ConsumableCpus(1) ConsumableMemory(1500Mb)
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <perforce.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/blcomp  <<\_eof_blcomp
+%include <blcomp>
+_eof_blcomp
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/get_ds_black  <<\_eof_get_ds_black
+%include <get_ds_black>
+_eof_get_ds_black
+
+cat  >$TMPDIR/get_mm_black  <<\_eof_get_mm_black
+%include <get_mm_black>
+_eof_get_mm_black
+
+cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
+%include <mkabs_an>
+_eof_mkabs_an
+
+cat  >$TMPDIR/mkabs_black    <<\_eof_mkabs_black
+%include <mkabs_black>
+_eof_mkabs_black
+
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
+
+cat  >$TMPDIR/odbclean  <<\_eof_odbclean
+%include <odbclean>
+_eof_odbclean
+
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+cat  >$TMPDIR/rebuild_ifs    <<\_eof_rebuild_ifs
+%include <rebuild_ifs>
+_eof_rebuild_ifs
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Rebuild ifs executable
+#========================================================================
+
+rebuild_ifs
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

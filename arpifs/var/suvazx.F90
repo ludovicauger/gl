@@ -50,6 +50,7 @@ SUBROUTINE SUVAZX
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Y.Tremolet    18-Mar-2004 Model error
+!        G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YVAZX%MODERR=0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +66,7 @@ USE YOMMP    , ONLY : NPSP
 USE YOMIOMI  , ONLY : LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
 USE MODEL_ERROR, ONLY: NDIM_MODERR, SPCTLMODERR, SPFGMODERR, GPFGMODERR, &
-                     & SPGPMODERR, LFGMODERR
+                     & SPGPMODERR, LFGMODERR, NTYPE_MODERR
 USE YOMJQ    , ONLY : LQEQB, LJQBAL
 USE SPECTRAL_FIELDS
 USE GRIDPOINT_FIELDS
@@ -131,7 +132,8 @@ ELSE
   IF (LSIMOB) CALL ABOR1('SUVAZX: LSIMOB no longer supported in conf 131.')
 
   IF(NUPTRA == 0) THEN
-    IF (LMODERR) THEN
+    IF (LMODERR .AND. NTYPE_MODERR /= 1) THEN
+!GR NTYPE_MODERR=1: moderr part of CV must be zero in the beginning since it is the first guess departure
       IF (LFGMODERR) THEN
         WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
         IF (LQEQB) THEN
@@ -143,8 +145,13 @@ ELSE
             CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
             CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
             CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
+            write(nulout,*) 'sp norms in suvazx before cvar3'
+            call spectral_norm_levs(spctlmoderr,'suvazx')
             CALL CVAR3(SPCTLMODERR,YLCV,0)
             YVAZX%MODERR(ii+1:ii+il)=YLCV%INITCV(:)
+            spctlmoderr=YLCV%INITCV(:)
+            write(nulout,*) 'sp norms in suvazx after cvar3'
+            call spectral_norm_levs(spctlmoderr,'suvazx')
             ii=ii+il
           ENDDO
           IF (SIZE(YVAZX%MODERR)/=ii) CALL ABOR1('SUVAZX: Error LQEQB 2')
@@ -171,6 +178,10 @@ ELSE
 
       WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
       CALL GETMINI(YVAZX)
+      IF (LMODERR .AND. NTYPE_MODERR == 1) THEN
+!       GR: NTYPE_MODERR=1: moderr part of CV must be zero in the beginning since it is the first guess departure==>
+        YVAZX%MODERR(:)=0._JPRB 
+      ENDIF
       IF (.NOT.LREADSP) THEN
         WRITE(NULOUT,*)'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
         CALL CHAVARIN(YVAZX)

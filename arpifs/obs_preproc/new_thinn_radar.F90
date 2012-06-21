@@ -79,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('NEW_THINN_RADAR',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) "====>> NEW_THINN_RADAR"
 
 !        0.       INITIALIZE
@@ -86,7 +87,6 @@ WRITE(NULOUT,*) "====>> NEW_THINN_RADAR"
 !*
 !           0.1   LOCAL VARIABLES
 
-IF (LHOOK) CALL DR_HOOK('NEW_THINN_RADAR',0,ZHOOK_HANDLE)
 ILEN= KLEN
 
 !           0.2  PRESORT OBS PER DATE, TIME, LAT, LON AND ...

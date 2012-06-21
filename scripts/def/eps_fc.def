@@ -104,6 +104,17 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
 alias MAOK echo \> /dev/null
 if( !LMA ) then alias MAOK defstatus complete ; endif
 
+alias EPSTUNINGC echo \> /dev/null
+if ( EPS_TUNING ) then alias EPSTUNINGC defstatus complete ; endif 
+
+alias USEICP echo \> /dev/null
+if ( EPS_USE_ICP ) then alias USEICP defstatus complete ; endif
+
+set lhindcast `[ $HC_REFDATE -gt 0 ] && echo 1 || echo 0`
+if( lhindcast ) then
+  edit STREAM EFHC
+endif
+
 set fetch_priority 40
 set store_priority 45
 
@@ -116,11 +127,12 @@ set store_priority 45
 
         alias PARALLEL  edit QUEUE $QUEUE
         alias QDEFAULT  edit QUEUE $DEFQUEUE
-        alias IOPED     edit QUEUE $IOPE
 
-        limit SC 2
+        limit SC 6
+        limit PIC 6
 
         edit FSFAMILY mc
+        edit STREAM EF
         edit HOUR     ""
         edit NPROCA   $NPROCA
         edit NPROCB   $NPROCB
@@ -136,7 +148,6 @@ set store_priority 45
         }
 
 	define joblimarch {
-          IOPED
 	  edit SMSTRIES 1
 	  edit MEM_ARCH $MEM_ARCH
 	  edit CPUTIME_ARCH $CPUTIME_ARCH
@@ -157,6 +168,7 @@ set store_priority 45
         trigger ../../make/links==complete and ./setup==complete
         task ifs
         task wamabs  ; QDEFAULT ; WAVEOK
+        task prepdata
         task mc_tools
         task ma_tools ; MAOK
       endfamily
@@ -164,6 +176,7 @@ set store_priority 45
       family const
         task datalinks ; trigger ../setup == complete
         task wconst ; trigger ../bins/wamabs==complete ; WAVEOK
+          edit MEM $MEM_BIG_SERIAL
         task getsst ; trigger ../setup == complete and ../../fc/inigroup/getini == complete ; SSTOK
       endfamily
 
@@ -180,38 +193,79 @@ set store_priority 45
                     /$OWNER/$EXPVER/eps_sv/sv == unknown ) ) and \
                 ( inigroup:YMD lt ( ensemble:YMD + 2) )
 
-        task getini ; trigger ../../make/setup==complete ; DATAOK ; QNORM
+        task getini ; trigger ../../make/bins/prepdata==complete ; DATAOK ; QNORM ; EPSTUNINGC
           edit PRIORITY $fetch_priority
           if( EPSTRIG ) then
             time $EPSTRIGTIME
           endif
         task inidata ; trigger ../../make/bins/ifs==complete and getini==complete and \
-                       ../../make/const/getsst == complete ; DATAOK ; IFRFOK
+                       ../../make/const/getsst == complete ; DATAOK ; IFRFOK ; EPSTUNINGC
           interpol
-        task wavini ; trigger ../../make/const/wconst==complete ; DATAOK ; QNORM
+        task wavini
+          edit MEM $MEM_BIG_SERIAL
+          trigger ../../make/const/wconst==complete 
+          DATAOK ; QNORM ; EPSTUNINGC
 	  if ( !WAVE ) then defstatus complete; endif
           edit PRIORITY $fetch_priority
           wavsc_ini
-        task wcold ; DATAOK ; PARALLEL ; WAVEOK
+        task wcold ; DATAOK ; PARALLEL ; WAVEOK ; EPSTUNINGC
           if ( INIWAVE ) then defstatus complete; endif
           wavsc
           trigger inidata==complete and wavini==complete
-        task wavfcdata ; WAVEOK
-	  trigger ./wcold == complete and ../../make == complete and wavini == complete
-        task getae
-          trigger ./getini == complete
-        task rot
+        task wavfcdata ; WAVEOK ; EPSTUNINGC
+          trigger ./wcold == complete and ../../make == complete and \
+            wavini == complete
+        task getsvs ; USEICP
+          edit MEM $MEM_BIG_SERIAL
+          edit EPSTROP $EPSTROP
+          trigger ../../make/bins/mc_tools==complete
           if( EPSLROT ) then defstatus complete; endif 
-          trigger ./inidata == complete and ./getae == complete and ../../make/bins/mc_tools==complete
-        task pertinic
-          trigger rot == complete and ./inidata == complete and ../../make/bins/mc_tools==complete
-        task save
-          trigger rot == complete and pertinic == complete
+        task getae ; USEICP
+          trigger ./getini == complete and ./getsvs == complete
+          event 1
+        task rot ; USEICP
+          edit MEM $MEM_LARGE_SERIAL
+          edit EPSTROP $EPSTROP
+          if( EPSLROT ) then defstatus complete; endif 
+          trigger ./inidata == complete and ./getae == complete \
+            and ../../make/bins/mc_tools==complete
+        task geticp 
+          trigger getini==complete
+          if ( !EPS_USE_ICP) then defstatus complete; endif
+
+        family pert_ic
+          inlimit PIC
+          trigger geticp == complete and rot == complete \
+              and ./inidata == complete and ../../make/bins/mc_tools==complete
+            edit EPSTROP $EPSTROP
+
+	  for set 0 $EPSNENS ; do
+	    if( set < 10 )then
+	      set fam 00$set
+	    else
+	      echo
+	      if( set < 100 )then
+		set fam 0$set
+	      else
+		set fam $set
+	      endif
+	    endif
+	    family $fam
+	      edit MEMBER $set
+
+              task pertinic ; EPSTUNINGC
+                edit MEM $MEM_BIG_SERIAL
+	    endfamily
+          endfor
+        endfamily #pert_ic
+
+        task cp_pert
+          trigger pert_ic == complete
         task logfiles ; onlog
-          trigger wavfcdata == complete and wcold == complete and \
+          trigger wavfcdata == complete and \
                   wavini == complete and inidata == complete and \
-                  getini == complete and pertinic == complete and \
-                  getae == complete and rot == complete and save == complete
+                  pert_ic == complete and cp_pert == complete and \
+                  rot == complete 
       endfamily
 
       family ensemble
@@ -219,12 +273,12 @@ set store_priority 45
         define rcmd { repeat string YMD \$DATES1 }
         rcmd
         if(LRMLP) then
-          trigger (( inigroup:YMD gt ensemble:YMD ) or \
-                 ( inigroup == complete or inigroup == unknown )) and \
+          trigger (( inigroup:YMD ge ensemble:YMD ) or \
+                 (  inigroup == unknown )) and \
                  ( ensemble:YMD eq lag:YMD )
         else
-          trigger (( inigroup:YMD gt ensemble:YMD ) or \
-                 ( inigroup == complete or inigroup == unknown )) and \
+          trigger (( inigroup:YMD ge ensemble:YMD ) or \
+                 (  inigroup == unknown )) and \
                  ( ensemble:YMD le (lag:YMD + 1) )
         endif
         family pf
@@ -256,12 +310,18 @@ set store_priority 45
             endif
           endif
          task $tsk
+           EPSTUNINGC
            edit MEMBER $set
            edit FCLENGTH $FCLENGTH
            meter step $BRF $FCLENGTH
            if( set > 1 )then
-           trigger ./${previous}==submitted or ./${previous}==complete or \
-                   ./${previous}==active
+           trigger (./${previous}==submitted or ./${previous}==complete or \
+                   ./${previous}==active) and \
+                  (( ../../inigroup:YMD gt ../../ensemble:YMD ) or \
+                   ( ../../inigroup/pert_ic/$tsk == complete    ) )
+           else
+             trigger ( ../../inigroup:YMD gt ../../ensemble:YMD ) or \
+                     ( ../../inigroup/pert_ic/$tsk == complete    ) 
            endif
         endfor
 
@@ -270,9 +330,12 @@ set store_priority 45
        family cf
          joblimfc
          task control
+           EPSTUNINGC
            edit MEMBER 0
            edit FCLENGTH $FCLENGTH
   	       meter step $BRF $FCLENGTH
+           trigger  ( ../../inigroup:YMD gt ../../ensemble:YMD ) or \
+                    ( ../../inigroup/pert_ic/000 == complete ) 
        endfamily
 
        task logfiles ; onlog
@@ -286,42 +349,58 @@ set store_priority 45
        trigger (( ensemble:YMD gt lag:YMD ) or \
                 ( ensemble == complete or ensemble == unknown ))
        edit FCLENGTH $FCLENGTH
-       task flush ; ARCHOK
+       task flush ; ARCHOK ; EPSTUNINGC
          onws
-         trigger archive/pf == complete and archive/cf == complete
+         trigger archive/pf == complete and archive/cf == complete and archive/icp == complete
        family archive
          joblimarch
          edit PRIORITY $store_priority
          family pf
       	   edit ARCHTYPE pf
   	   trigger ./cf == complete
-           task ml ; event fdb ; MLOK
-           task pl ; event fdb ; PLOK
-             trigger ./ml == complete
-           task sfc ; event fdb ; SFCOK
-             trigger ./pl == complete
-           task pt ; event fdb ; PTOK
-             trigger ./sfc == complete
-           task pv ; event fdb ; PVOK
-	     trigger ./pt == complete
-           task hl ; HLOK
-	     trigger ./pv == complete
+           task ml ; event fdb ; MLOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+           task pl ; event fdb ; PLOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+             trigger_loop ml 
+           task sfc ; event fdb ; SFCOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+             trigger_loop ml pl
+           task pt ; event fdb ; PTOK ; EPSTUNINGC
+             trigger_loop ml pl sfc
+           task pv ; event fdb ; PVOK ; EPSTUNINGC
+             trigger_loop ml pl sfc pt
+           task hl ; HLOK ; EPSTUNINGC
+             trigger_loop ml pl sfc pt pv
          endfamily
          family cf
            edit ARCHTYPE cf
-  	   task ml ; event fdb ; MLOK
-	   task pl ; event fdb ; PLOK
-	     trigger ./ml == complete
-           task sfc ; event fdb ; SFCOK
-             trigger ./pl == complete
-           task pt ; event fdb ; PTOK
-	     trigger ./sfc == complete
-	   task pv ; event fdb ; PVOK
-	     trigger ./pt == complete
-	   task hl ; HLOK
-	     trigger ./pv == complete
+  	   task ml ; event fdb ; MLOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+	   task pl ; event fdb ; PLOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+             trigger_loop ml 
+           task sfc ; event fdb ; SFCOK ; EPSTUNINGC
+             edit MEM $MEM_BIG_SERIAL
+             trigger_loop ml pl
+           task pt ; event fdb ; PTOK ; EPSTUNINGC
+             trigger_loop ml pl sfc
+	   task pv ; event fdb ; PVOK ; EPSTUNINGC
+             trigger_loop ml pl sfc pt
+	   task hl ; HLOK ; EPSTUNINGC
+             trigger_loop ml pl sfc pt pv
+         endfamily
+         family icp  ; USEICP
+           trigger ./pf == complete
+           edit ARCHTYPE icp
+  	   task ml ; event fdb 
+             edit MEM $MEM_BIG_SERIAL
          endfamily
        endfamily
+       family ecfs
+         # task svsave # ML: for eps_varfc and OD
+         task save ; USEICP
+       endfamily ecfs
        task clean
          edit ARCHTYPE pf
          joblimarch
@@ -329,7 +408,7 @@ set store_priority 45
            delta_day=(EPSEVOTIME - ( EPSEVOTIME % 24 )) / 24 + 1
            edit DELTA_DAY -$delta_day
          endif
-         trigger ./archive == complete and ./plot == complete
+         trigger ./archive == complete and ./plot == complete and ./ecfs == complete
        family cluster
          task cluster
            defstatus complete
@@ -337,12 +416,12 @@ set store_priority 45
        family plot
          family prob
            onws
-           task plumea ; EPSPLOK
-           task pb ; EPSPBOK
+           task plumea ; EPSPLOK ; EPSTUNINGC
+           task pb ; EPSPBOK ; EPSTUNINGC
              trigger ../../prob == complete
          endfamily
        endfamily
-       family prob ; EPSPBOK
+       family prob ; EPSPBOK ; EPSTUNINGC
          task rain
          task temp
          task wind

@@ -5,7 +5,7 @@ SUBROUTINE GNHGW2SVDAROME( &
  & PLNPR  ,&! (I) PLNPR in cpg ("delta" at full levels)
  & PT     ,&! (I) temperature at full levels
  & PNHPREF,&! (I) True Pressure "pre" at full levels
- & PGW    ,&! (I) [gw] at half levels
+ & PGW    ,&! (I) [gw] at half levels (full levels if VFE)
  & PSVD    &! (O) vertical divergence variable svd (d3 or d4) at full levels
  & )  
 
@@ -13,11 +13,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST , ONLY : RD
-USE YOMDIM , ONLY : NPROMA , NFLEVG
+USE YOMDIM , ONLY : NPROMA   ,NFLEVG
+USE YOMGEM , ONLY : VRDETAH
 USE YOMDYNA, ONLY : NVDVAR 
-USE YOMCVER, ONLY : LVERTFE
-
-#ifdef DOC
+USE YOMCVER, ONLY : LVERTFE  ,LVFE_GWMPA
 
 !* GNHGW2SVDAROME - Conversion gw ---> svd.
 !                   Simplified version of GNHGW2SVD
@@ -55,9 +54,9 @@ USE YOMCVER, ONLY : LVERTFE
 !          Original. Created from routine gnhgw2svd.F90.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      25-Jan-2005 Cleanings
+!        J. Vivoda and K. Yessad (Oct 2007): VFE in NH model
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -76,25 +75,19 @@ INTEGER(KIND=JPIM) :: JROF,JLEV
 
 REAL(KIND=JPRB) :: ZGDW(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZPDEP(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZGWF(NPROMA,NFLEVG)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
+#include "verder.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHGW2SVDAROME',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  !   For lvertfe=true, input data [gw] contained in PGW is at full levels
-  !    and "d[gw]/d eta" must be computed at full levels by a specific
-  !    derivation operator.
-  CALL ABOR1(' GNHGW2SVDAROME: case LVERTFE not yet coded!')
-ENDIF
 
 ! compute zpdep=pre-prehyd
 DO JLEV=1,NFLEVG
@@ -105,10 +98,26 @@ ENDDO
 ! transform gw ---> svd
 ! -----
 
-! transform into gw into -g.dw (discretisation valid for lvertfe=f only)
-DO JLEV=1,NFLEVG
-  ZGDW(KSTART:KEND,JLEV)=PGW(KSTART:KEND,JLEV-1)-PGW(KSTART:KEND,JLEV)
-ENDDO
+! transform into gw into -g.dw
+IF( LVERTFE.AND.LVFE_GWMPA )THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KEND
+      ZGWF(JROF,JLEV)=-PGW(JROF,JLEV)
+    ENDDO
+  ENDDO
+  CALL VERDER(NPROMA,KSTART,KEND,NFLEVG,ZGWF,ZGDW)
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KEND
+      ZGDW(JROF,JLEV)=ZGDW(JROF,JLEV)/VRDETAH(JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KEND
+      ZGDW(JROF,JLEV)=PGW(JROF,JLEV-1)-PGW(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 ! transform -g.dw into svd
 

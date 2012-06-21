@@ -1,0 +1,56 @@
+%manual
+DESCRIPTION
+
+  gather_endaodb - Copy makeodb generated odb files from the control to this ENDA member
+
+
+DEPENDS ON
+
+  feedback family for control assimilation and for one of the members
+
+CONSOLE
+
+  Do NOT set the task complete.
+  If this task fails in operations, call METAPPS analyst.
+     
+METAPS 
+
+  May need to be re-run if task 4dvar has failed.
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 190
+# QSUB -lM 400Mb
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/gather_endaodb  <<\_eof_gather_endaodb
+%include <gather_endaodb>
+_eof_gather_endaodb
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Copy ODB directory structure and content from control to ENDA member
+#========================================================================
+
+gather_endaodb
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

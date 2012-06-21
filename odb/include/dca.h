@@ -106,7 +106,29 @@ DCA_fetch(int handle,
 	  const int idx[],
 	  int idxlen,
 	  int *nrows,
-	  int *nbytes);
+	  int *nbytes,
+	  uint *datatype,
+	  int *offset);
+
+extern double *
+DCA_fetch_double(int handle,
+		 const char *dbname,
+		 const char *tblname,
+		 const char *colname,
+		 int poolno,
+		 const int idx[],
+		 int idxlen,
+		 int *nrows);
+
+extern int *
+DCA_fetch_int(int handle,
+	      const char *dbname,
+	      const char *tblname,
+	      const char *colname,
+	      int poolno,
+	      const int idx[],
+	      int idxlen,
+	      int *nrows);
 
 extern
 void codb_detect_dcadir_(const char *dbname, 

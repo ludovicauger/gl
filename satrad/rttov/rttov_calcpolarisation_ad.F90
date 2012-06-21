@@ -53,6 +53,7 @@ Subroutine rttov_calcpolarisation_ad( &
   ! Version   Date     Comment
   ! -------   ----     -------
   ! 1.0    10/07/2003  New code required for polarimetric RTTOV (Steve English)
+  ! 1.1?   12/10/2006  Made to work for SSMIS (Chris O'Dell)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -66,7 +67,8 @@ Subroutine rttov_calcpolarisation_ad( &
   Use rttov_const, only :   &
        & npolar_return,       &
        & pol_v,               &
-       & pol_h             
+       & pol_h,               &
+       & inst_id_ssmis          
 
   Use rttov_types, Only : &
        & rttov_coef     ,&
@@ -95,7 +97,7 @@ Subroutine rttov_calcpolarisation_ad( &
 
   !local variables:
   Real(Kind=jprb) :: emissfactor_h,emissfactor_v
-  Integer(Kind=jpim) :: chan,i,j,ich,ich2,pol_id
+  Integer(Kind=jpim) :: chan,i,j,ich,ich2,pol_id, inchan
   Type(geometry_Type), Pointer    :: geom
 
   !- End of header ------------------------------------------------------
@@ -109,21 +111,29 @@ Subroutine rttov_calcpolarisation_ad( &
      If (pol_id >= 4) then
         ! Return all calculated polarisations (or just computed TB for IR channels)
         Do j=1,polarisations(i,3)
-           rad_ad%bt(ich+j-1)       = rad_ad%bt(ich+j-1) + rad_ad%out(ich2+j-1)
-           rad_ad%bt_clear(ich+j-1) = rad_ad%bt_clear(ich+j-1) + rad_ad%out_clear(ich2+j-1)
-           rad_ad%total(ich+j-1)    = rad_ad%total(ich+j-1) + rad_ad%total_out(ich2+j-1)
-           rad_ad%clear(ich+j-1)    = rad_ad%clear(ich+j-1) + rad_ad%clear_out(ich2+j-1)
+           inchan = ich+j-1
+           
+           ! Code normally assumes pairs of polarised channels are
+           ! in the order v,h. This is not true for some SSMIS channels, 
+           ! so in these cases they are swapped.
+           if (pol_id==6 .and. coeffs % id_inst == inst_id_ssmis &
+             &  .and. coeffs % ff_cwn(chan) < 3.0_jprb) inchan = ich+2-j
+              
+           rad_ad%bt(inchan)       = rad_ad%bt(inchan) + rad_ad%out(ich2+j-1)
+           rad_ad%bt_clear(inchan) = rad_ad%bt_clear(inchan) + rad_ad%out_clear(ich2+j-1)
+           rad_ad%total(inchan)    = rad_ad%total(inchan) + rad_ad%total_out(ich2+j-1)
+           rad_ad%clear(inchan)    = rad_ad%clear(inchan) + rad_ad%clear_out(ich2+j-1)
         End Do
      Else If (pol_id == 1) then
         ! Return average of V and H polarisation
-        rad_ad%bt(ich)         = 0.5_JPRB*rad_ad%out(ich2)
-        rad_ad%bt(ich+1)       = 0.5_JPRB*rad_ad%out(ich2)
-        rad_ad%bt_clear(ich)   = 0.5_JPRB*rad_ad%out_clear(ich2)
-        rad_ad%bt_clear(ich+1) = 0.5_JPRB*rad_ad%out_clear(ich2)
-        rad_ad%total(ich)      = 0.5_JPRB*rad_ad%total_out(ich2)
-        rad_ad%total(ich+1)    = 0.5_JPRB*rad_ad%total_out(ich2)
-        rad_ad%clear(ich)      = 0.5_JPRB*rad_ad%clear_out(ich2)
-        rad_ad%clear(ich+1)    = 0.5_JPRB*rad_ad%clear_out(ich2)
+        rad_ad%bt(ich)         = rad_ad%bt(ich)         + 0.5_JPRB*rad_ad%out(ich2)
+        rad_ad%bt(ich+1)       = rad_ad%bt(ich+1)       + 0.5_JPRB*rad_ad%out(ich2)
+        rad_ad%bt_clear(ich)   = rad_ad%bt_clear(ich)   + 0.5_JPRB*rad_ad%out_clear(ich2)
+        rad_ad%bt_clear(ich+1) = rad_ad%bt_clear(ich+1) + 0.5_JPRB*rad_ad%out_clear(ich2)
+        rad_ad%total(ich)      = rad_ad%total(ich)      + 0.5_JPRB*rad_ad%total_out(ich2)
+        rad_ad%total(ich+1)    = rad_ad%total(ich+1)    + 0.5_JPRB*rad_ad%total_out(ich2)
+        rad_ad%clear(ich)      = rad_ad%clear(ich)      + 0.5_JPRB*rad_ad%clear_out(ich2)
+        rad_ad%clear(ich+1)    = rad_ad%clear(ich+1)    + 0.5_JPRB*rad_ad%clear_out(ich2)
      Else  
         geom        => geometry( lprofiles(i) )
         emissfactor_v = pol_v(1,pol_id) + &

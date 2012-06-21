@@ -52,6 +52,7 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        K. Yessad (Dec 2003): cleaning in horizontal diffusion.
+!        M. Drusch     17-Jan-2007 introduce nconf 302
 
 !     ------------------------------------------------------------------
 
@@ -98,7 +99,7 @@ IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 !*       1.1.1  RAYLEIGH FRICTION ON U ( FOR M=0 ONLY)
 
-!IF(LRFRIC .AND. LSLAG .AND. NCONF == 1) THEN
+!IF(LRFRIC .AND. LSLAG .AND. NCONF == 1 .OR. NCONF == 302) THEN
 !  IF(KM == 0) THEN
 !    DO JGL=KSL,KDGL-KSL+1
 !      ZCOS2 = R1MU2(JGL)*R1MU2(JGL)*R1MU2(JGL)*R1MU2(JGL)
@@ -113,14 +114,6 @@ IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 !        ENDIF
 !      ENDDO
 !    ENDDO
-!  ELSE
-!    DO JGL=KSL,KDGL-KSL+1
-!      DO JLEV=1,KFLDUV
-!        IR = KPTRU+2*JLEV-2
-!        ILEV = MYLEVS(KFLDPTRUV(JLEV))
-!        PFIELD(IR,JGL) = PFIELD(IR,JGL)/(1.0_JPRB+RKRF(ILEV)*TSTEP)
-!      ENDDO
-!    ENDDO    
 !  ENDIF
 !ENDIF
 
@@ -128,4 +121,3 @@ IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 IF (LHOOK) CALL DR_HOOK('FSPGLH',1,ZHOOK_HANDLE)
 END SUBROUTINE FSPGLH
-

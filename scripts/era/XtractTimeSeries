@@ -1,8 +1,8 @@
 :
 # XtractTimeseries
-set -ax
+set -aeux
 
-TABLE=/era/data/eras/biascor/tab
+TABLE=$ERAPRODUCTS/$EXPVER/rsbias_table
 BFDIR=$RASTA
 
 CHECK_DIR $RASTA
@@ -10,13 +10,14 @@ CHECK_DIR $BFDIR
 
 # Check input
 
+if [ $# -ne 2 ] ; then
+   echo " Call XtractTimeSeries with 2 arguments "
+   exit
+fi
 
 [[ $1 = "day" || $1 = "month" || $1 = "year" ]] || exit 
-
 P=$2
-[[ $# -eq 2 ]] || P=2
  
-
 if [ $1 = "day" ] ; then
    CDATE=$( echo  $BASETIME | cut -c 1-8 )
    SDATE=$( newdate -D $CDATE -1 )

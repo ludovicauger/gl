@@ -36,6 +36,10 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
+#ifdef NECSX
+#define SYSTEM_NAME "(NEC SX)"
+#endif
+
 #ifdef LINUX
 #define SYSTEM_NAME "(LINUX)"
 #endif

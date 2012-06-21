@@ -67,6 +67,7 @@ SUBROUTINE CNT3
 !        C. Fischer 04-10-20 call sueqlimsat
 !        Y.Tremolet    21-Jul-2004 Model error
 !        M. Jidane : 13-04-2006 : SWAP37 NO MORE IN USE
+!        M. Drusch:    17-Jan-2007 introduce nconf 302
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,6 +107,7 @@ END INTERFACE
 #include "cmac.intfb.h"
 #include "cnmi.intfb.h"
 #include "cnt4.intfb.h"
+#include "pertsekf_v2.intfb.h"
 #include "cprep4.intfb.h"
 #include "csta.intfb.h"
 #include "dealnmi.intfb.h"
@@ -145,7 +147,7 @@ ENDIF
 !*       2.    RESTART.
 !              --------
 
-IF(NCONF == 1) THEN
+IF(NCONF == 1.OR.NCONF == 302) THEN
 !  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **
   CLCONF='000000000'
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
@@ -160,7 +162,7 @@ IF (.NOT.LELAM) THEN
 !*       3.0   ARPEGE/IFS INITIALIZATION
 !              -------------------------
 
-  IF (NCONF == 1.AND..NOT.LFPART2) THEN
+  IF ((NCONF == 1.OR.NCONF == 302).AND..NOT.LFPART2) THEN
     CALL RERESF
 !   SETUP OZONE CHEMISTRY IN CASE OF RESTART
     IF(.NOT.LNF.AND.LEO3CH) THEN
@@ -177,10 +179,17 @@ IF (.NOT.LELAM) THEN
 !*       3.    START.
 !              ------
 
-IF (LNF) THEN
-  IF (LFORCENL) CALL SUFORCE
-  CALL CSTA
-ENDIF
+  IF (LNF) THEN
+    IF (LFORCENL) CALL SUFORCE
+    CALL CSTA
+  ENDIF
+
+!*       3.0  PERTURB INITIAL CONDITIONS FOR THE SEKF RUN
+!             -------------------------------------------
+
+  IF (NCONF == 302) THEN
+    CALL PERTSEKF_V2
+  ENDIF
 
 !*       3.2   Update spectral array.
 !              ----------------------
@@ -235,7 +244,7 @@ ELSE
 !              ------------------
 
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
-     & NCONF == 501.OR.NCONF == 401.OR.&
+     & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.&
      & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
      & NCONF == 601) THEN  
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
@@ -269,7 +278,7 @@ IF (.NOT.LFPART2) THEN
 
 ! Deallocate arrays only used in normal mode initialization
 
-  IF (NCONF/100 == 0) THEN
+  IF (NCONF/100 == 0 .OR. NCONF == 302) THEN
     CALL DEALNMI
   ENDIF
 

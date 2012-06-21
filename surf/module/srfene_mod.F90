@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE SRFENE(&
  & KIDIA  , KFDIA  , KLON  , KLEVS,&
  & LDLAND , LDSICE ,&
- & PTSAM1M, PCVL , PCVH ,&
+ & PTSAM1M, KSOTY, PCVL , PCVH ,&
  & PENES)  
 
 !**** *SRFENE* - COMPUTES SOIL ENERGY FOR EACH LAYER.
@@ -11,6 +11,7 @@ SUBROUTINE SRFENE(&
 !     Original  P.VITERBO      E.C.M.W.F.     26/03/96
 !     Modified  P.VITERBO  99-03-26   Tiling of the land surface
 !               P.VITERBO  2004-05-24 Move to surf library
+!               G.BALSAMO  2006-07-03 Add soil type 
 
 !     PURPOSE.
 !     --------
@@ -34,6 +35,7 @@ SUBROUTINE SRFENE(&
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
+!    *KSOTY*      SOIL TYPE                                        (1-6)
 
 !     INPUT PARAMETERS (LOGICAL):
 
@@ -42,9 +44,9 @@ SUBROUTINE SRFENE(&
 
 !     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
 
-!    *PTSAM1M*    SOIL TEMPERATURE                               K
-!    *PCVL*         LOW VEGETATION COVER  (CORRECTED)              (0-1)
-!    *PCVH*         HIGH VEGETATION COVER (CORRECTED)              (0-1)
+!    *PTSAM1M*    SOIL TEMPERATURE                                  K
+!    *PCVL*       LOW VEGETATION COVER  (CORRECTED)                (0-1)
+!    *PCVH*       HIGH VEGETATION COVER (CORRECTED)                (0-1)
 
 !     OUTPUT PARAMETERS:
 
@@ -71,14 +73,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOS_CST   , ONLY : RLMLT
 USE YOS_THF   , ONLY : RHOH2O
-USE YOS_SOIL  , ONLY : RRCSOIL, RWCAP , RTF1, RTF2, RTF3, RTF4, &
-  &                    RDAT, RDAI, RRCSICE 
+USE YOS_SOIL  , ONLY : RRCSOIL, RRCSOILM, RWCAP ,RWCAPM, &
+  &                    RTF1, RTF2, RTF3, RTF4, &
+  &                    RDAT, RDAI, RRCSICE,&
+  &                    LEVGEN
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 LOGICAL           ,INTENT(IN)    :: LDLAND(:) 
 LOGICAL           ,INTENT(IN)    :: LDSICE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
@@ -90,9 +95,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENES(:,:)
 
 REAL(KIND=JPRB) :: ZF(KLON,KLEVS)
 
-INTEGER(KIND=JPIM) :: JK, JL
+INTEGER(KIND=JPIM) :: JK, JL, JS
 
-REAL(KIND=JPRB) :: ZWA
+REAL(KIND=JPRB) :: ZWA,ZRCSOIL,ZWCAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -145,8 +150,17 @@ DO JK=1,KLEVS
 !          THE GROUND AND IS PARTIALLY MASKED BY THE VEGETATION.
 
     IF (LDLAND(JL)) THEN
-      ZWA=(PCVL(JL)+PCVH(JL))*RWCAP
-      PENES(JL,JK)=RRCSOIL*PTSAM1M(JL,JK)
+      IF (LEVGEN) THEN
+         JS=KSOTY(JL)
+!        JS=2
+         ZWCAP=RWCAPM(JS)
+         ZRCSOIL=RRCSOILM(JS)
+      ELSE
+         ZWCAP=RWCAP
+         ZRCSOIL=RRCSOIL
+      ENDIF
+      ZWA=(PCVL(JL)+PCVH(JL))*ZWCAP
+      PENES(JL,JK)=ZRCSOIL*PTSAM1M(JL,JK)
       PENES(JL,JK)=(PENES(JL,JK)-RLMLT*RHOH2O*ZWA*ZF(JL,JK))*RDAT(JK)
 
 !          SEA ICE POINTS

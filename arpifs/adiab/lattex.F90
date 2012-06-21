@@ -331,15 +331,16 @@ SUBROUTINE LATTEX( &
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   K. Yessad 22-08-2007: Simplify data flux for NVDVAR=4
 !   K. Yessad 22-08-2007: Bug correction (NH, NVDVAR=4, LSETTLS, corrector).
+!   K. Yessad 09-10-2007: NH: fix calculation of ZMOY1T for VFE.
+!   N. Wedi and K. Yessad (Nov 2007): ND4SYS=2 to improve NH model stability.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LPC_FULL ,LPC_NESC ,LRFRIC
-USE YOMCVER  , ONLY : LVERTFE
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NCURRENT_ITER, RKRF
-USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   
+USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,ND4SYS
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YCVGQ,YQ
 USE YOMDPHY  , ONLY : NVEXTRDYN
@@ -747,36 +748,33 @@ DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     PTSI(JROF,JLEV)=PBDT(JROF)*PTOD0(JROF,JLEV)
   ENDDO
-  IF (LDNHDYN) THEN
-    ! ?????? only valid for ldvercor=false, ldvercor=true to be coded.
+
+  ! * compute PMOY1T
+  IF(LDVERTFE) THEN
     DO JROF=KSTART,KPROF
-      PMOY1T(JROF,JLEV)=&
-       & PDTS2*(1.0_JPRB-( 1.0_JPRB/(1.0_JPRB-PKAP(JROF,JLEV)) ))&
-       & *PTT0(JROF,JLEV)*P3DIVG(JROF,JLEV)&
-       & +PDTS2*ZCMSLP*PCORDIF(JLEV)&
-       & *PUT0(JROF,JLEV)*POROGL(JROF)&
-       & +PDTS2*ZCMSLP*PCORDIF(JLEV)&
-       & *PVT0(JROF,JLEV)*POROGM(JROF)&
-       & +PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))*0.5_JPRB &
-       & *(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))&
-       & *PRDELP(JROF,JLEV)*POROG(JROF)
+      ZWT0(JROF)=PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)
     ENDDO
   ELSE
-    IF(LDVERTFE) THEN
-      DO JROF=KSTART,KPROF
-        ZWT0(JROF)=PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)
-      ENDDO
-    ELSE
-      DO JROF=KSTART,KPROF
-        ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)&
-         & +PEVEL(JROF,JLEV-1))*PRDELP(JROF,JLEV)
-      ENDDO
-    ENDIF
     DO JROF=KSTART,KPROF
-      PMOY1T(JROF,JLEV)=&
-       & PDTS2*ZCMSLP*PCORDIF(JLEV)*PUT0(JROF,JLEV)*POROGL(JROF)&
-       & +PDTS2*ZCMSLP*PCORDIF(JLEV)*PVT0(JROF,JLEV)*POROGM(JROF)
+      ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)&
+       & +PEVEL(JROF,JLEV-1))*PRDELP(JROF,JLEV)
     ENDDO
+  ENDIF
+  DO JROF=KSTART,KPROF
+    PMOY1T(JROF,JLEV)=&
+     & PDTS2*ZCMSLP*PCORDIF(JLEV)*PUT0(JROF,JLEV)*POROGL(JROF)&
+     & +PDTS2*ZCMSLP*PCORDIF(JLEV)*PVT0(JROF,JLEV)*POROGM(JROF)
+  ENDDO
+  IF (LDNHDYN) THEN
+    ! ky: probably something like PMOY1T=PMOY1T*PVCASRS0F here to be coded
+    !     later when implementing deep-layer equations.
+    DO JROF=KSTART,KPROF
+      PMOY1T(JROF,JLEV)=PMOY1T(JROF,JLEV)&
+       & +PDTS2*(1.0_JPRB-( 1.0_JPRB/(1.0_JPRB-PKAP(JROF,JLEV)) ))&
+       & *PTT0(JROF,JLEV)*P3DIVG(JROF,JLEV) &
+       & +PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))*ZWT0(JROF)*POROG(JROF)
+    ENDDO
+  ELSE
     IF(LDVERCOR) THEN
       DO JROF=KSTART,KPROF
         PMOY1T(JROF,JLEV)=PMOY1T(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
@@ -894,7 +892,7 @@ IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
      & PCVWVNLT9,PCVWVNLT99 &
      & )
 
-    IF (NVDVAR==4) THEN
+    IF (NVDVAR==4 .AND. ND4SYS==1) THEN
 
       IF (.NOT.LLCT) THEN
         ! * predictor step for LPC_FULL or normal SI step.
@@ -945,6 +943,30 @@ IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
         ENDDO
       ENDIF
 
+    ELSEIF (NVDVAR==4 .AND. ND4SYS==2) THEN
+
+      IF (.NOT.LLCT) THEN
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
+            PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT0(JROF,JLEV)
+            PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+            PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PNHXT0(JROF,JLEV)
+            PNHXL9(JROF,JLEV)=0.0_JPRB
+          ENDDO
+        ENDDO
+        PGMVNHXT9(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
+      ELSE
+        ! * corrector step for LPC_FULL (in this case PNHXT9=PGMVNHXT9)
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
+            PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PGMVNHXT9(JROF,JLEV)
+            PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+            PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PGMVNHXT9(JROF,JLEV)
+            PNHXL9(JROF,JLEV)=0.0_JPRB
+          ENDDO
+        ENDDO
+      ENDIF
+
     ENDIF
 
   ELSE
@@ -962,17 +984,23 @@ IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
      & PVWVSI  , PVWVT1  ,PVWVL0   ,PVWVL9   &
      & )
 
-    IF (NVDVAR==4) THEN
+    ! LPC_FULL not yet coded, only the predictor is provided.
+    IF (NVDVAR==4 .AND. ND4SYS==1) THEN
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
           PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT0(JROF,JLEV)
           PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
-        ENDDO
-      ENDDO
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
           PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV) &
            & +PNHXT0(JROF,JLEV)-2.0_JPRB*PNHXT9(JROF,JLEV)
+          PNHXL9(JROF,JLEV)=0.0_JPRB 
+        ENDDO
+      ENDDO
+    ELSEIF (NVDVAR==4 .AND. ND4SYS==2) THEN
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT9(JROF,JLEV)
+          PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+          PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PNHXT9(JROF,JLEV)
           PNHXL9(JROF,JLEV)=0.0_JPRB 
         ENDDO
       ENDDO
@@ -988,15 +1016,8 @@ IF (LDNHDYN.AND.LGWADV) THEN
 
   ! remarks:
   !  - only valid for ldvercor=false, ldvercor=true to be coded.
-  !  - only valid for lvertfe=f (for lvertfe=t, (gw) is at full levels).
-  !  - calculations for (gw)_surf are actually useless, they must be
-  !    cleaned after CY33 (note that after this cleaning, arrays
-  !    using index ISHI or ISTA will be redimensioned with 1:KFLEV, ISHI=1
-  !    will become ISHI=0).
-
-  IF (LVERTFE) THEN
-    CALL ABOR1(' LATTEX 2.4b: case LGWADV.AND.LVERTFE in NH not yet coded!')
-  ENDIF
+  !  - only valid for lvertfe.and.lvfe_lapl.and_lvfe_gw=f
+  !    (if not, (gw) is at full levels).
 
   ISHI=1
   ISTA=1-ISHI

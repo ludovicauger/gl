@@ -11,14 +11,12 @@ USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPHV     ,&
  & SPA1     ,SPUB     ,SPVB     ,&
  & SPSPD    ,SPSVD    ,SPNHX    ,SPGFL  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYNA  , ONLY : NVDVAR,LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YO3
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
                 & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, NGRBSP3
 USE YOMSP_PTRS, ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD,&
  & MSPTR_SVD ,MSPTR_GFL, MSPTR_UB, MSPTR_VB
-
-#ifdef DOC
 
 !**** *SUALSPA * - Routine to allocate space for SPA3
 
@@ -65,8 +63,6 @@ USE YOMSP_PTRS, ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD,&
 !        G.Radnoti  04-03-19 nflevg becomes nflevl for Aladin B-level
 !        R.Brozkova 05-07-17 "X" part of div.: SPNHX to NFTHER (prev. SPVDAUX)
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
@@ -136,7 +132,7 @@ IF(LNHDYN) THEN
   MSPTR_SVD = IPT
   NGRBSP3(IPT)=NGRB119 ! Temporary until proper grib code assigned
   IPT=IPT+1
-  IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+  IF(LNHX) THEN
     SPNHX => SPA3(1:NFLSUR,1:NSPEC2,IPT)
     NGRBSP3(IPT)=-99 ! There is no grib code.
     IPT=IPT+1

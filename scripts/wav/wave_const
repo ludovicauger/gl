@@ -1,5 +1,5 @@
 :
-#wave_const           version:  20021202
+#wave_const           version:  20090429
 set  -euxv
 
 #=======================================================================
@@ -7,8 +7,8 @@ set  -euxv
 #     Script wave_const
 #     -----------------
 #
-#     Purpose     : Prepare wave constant files
-#     -------
+#     Purpose     : Prepare wave model bathymetry, subgrid parametrisation
+#     -------       and tables.
 #
 #     Usage       : wave_const
 #     -----
@@ -19,98 +19,87 @@ set  -euxv
 #=======================================================================
 set  +v
 
-# check if constant file are already online if they are not
-# they will be created
+# VAREPS - check that wave directory exist
 
-# configurations that are the default and for which the constant files
-# should be available on disk
+[[ -d $DATA/$WAMRESOL ]] || (umask 022 ; mkdir -p -m 755 $DATA/$WAMRESOL)
 
-if [[ $WAMRESOL = global36 && $WAMNFRE = 30 && $WAMNANG = 24 ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = global50 && $WAMNFRE = 30 && $WAMNANG = 24 ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = global100 && $WAMNFRE = 25 && $WAMNANG = 12 ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = global150 && $WAMNFRE = 25 && $WAMNANG = 12 ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = global300 && $WAMNFRE = 25 && $WAMNANG = 12  ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = medite25 && $WAMNFRE = 30 && $WAMNANG = 24 ]] ; then
-  lnot_online=F
-elif [[ $WAMRESOL = global511 && $WAMNFRE = 30 && $WAMNANG = 24 ]] ; then
-  lnot_online=F
-else
-  lnot_online=T
+laqua=${LAQUA:=false}
+
+if [[ ${LAQUA:=nodef} = no ]] ; then
+  laqua=false
 fi
 
+# generate namelist(s) for preproc
+%include <wave_set_config>
+typeset -fx wave_set_config
 
-# if there is a need to create them anyway, change lforce_create to T
-# only the default configuration are online
-lforce_create=$lnot_online
+wave_set_config $WAMRESOL $WAMNFRE
+xdella=$xdella
+amosop=$amosop
+amonop=$amonop
+amowep=$amowep
+amoeap=$amoeap
+iper=$iper
+irgg=$irgg
+llobstrct=$llobstrct
+fr1=$fr1
+ifre1=$ifre1
+deptha=$deptha
+cldomain=$cldomain
 
-
-if [[ $lforce_create = T || \
-    ! -r $XDATA/wave/${WAMRESOL}/gridglou || \
-    ! -r $XDATA/wave/${WAMRESOL}/ubufglou || \
-    ! -r $XDATA/wave/${WAMRESOL}/PARWAM ]] ; then
-
-  echo "constant files are NOT online they will be created"
-
-  llobstrct=T
-
-if [[ $WAMRESOL = global36 ]] ; then
 cat > procin <<EOF
-%include <preproc_input_global36>
+%include <wam_preproc_input>
 EOF
-elif [[ $WAMRESOL = global50 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_global50>
+# add output spectra points (if needed)
+if [[ $WAMRESOL = onegrdpt ]] ; then
+cat >> procin <<EOF
+ &NAOUTP
+ ZOUTLAT= 0.000000,ZOUTLONG= 10.00000
+ /
 EOF
-elif [[ $WAMRESOL = global100 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_global100>
-EOF
-elif [[ $WAMRESOL = global150 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_global150>
-EOF
-elif [[ $WAMRESOL = global300 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_global300>
-EOF
-elif [[ $WAMRESOL = medite25 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_medite25>
-EOF
-elif [[ $WAMRESOL = global511 ]] ; then
-cat > procin <<EOF
-%include <preproc_input_global511>
-EOF
-else
-  print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
-  print - "$0: ERROR -  EXIT"
-  exit 1
 fi
 
-
-  if [[ $llobstrct = T ]] ; then
-  # new bathymetry 
+  rm -f wam_topo
+  if [[ $laqua = true ]] ; then
+    echo 'aqua planet no need for detailed bathymetry'
+  elif [[ $llobstrct = T ]] ; then
+  # create new bathymetry 
 
       wave_create_bathymetry
 
-      ln -s wamtopo_${WAMRESOL} fort.1
+      ln -s wam_topo_${WAMRESOL} wam_topo 
   else
-  # old bathymetry 
+  # use old bathymetry or special cases 
     if [[ $WAMRESOL = medite25 ]] ; then
-    ####  ln  -s $XDATA/wave/topoglo_25 fort.1
+    ####  ln  -s $XDATA/wave/topoglo_25 wam_topo 
     #### I'm using the operational data file for now
-    ln  -s /home/ma/emos/data/wave/topoglo_25 fort.1
+    ln  -s /home/ma/emos/data/wave/topoglo_25 wam_topo 
+    elif [[ $WAMRESOL = onegrdpt || $WAMRESOL = swamp ]] ; then
+    # sppecify depth for one grid point ( !!! must be 5 long !!!!)
+    ddddd=00999
+    echo $ddddd > $DATA/topo_swamp_depth
+cat > wam_topo << EOF
+%include <topo_swamp>
+EOF
+    elif [[ $WAMRESOL = standrewbay ]] ; then
+#    the bathymetry for St Andrew Bay was prepared from
+#    data obtained from the US National Ocean Service web site 
+     ecp ec:/wab/wam_bathymetry/topoglo_standrewbay wam_topo 
+
+#    manual correction of bathymetry
+cat >> procin <<EOF
+%include <wam_bathy_correction_standrewbay>
+EOF
+
+    elif [[ $WAMRESOL = gm20 ]] ; then
+#    the bathymetry for the Gulf og Mexico was obtained from Bob Jensen (E ERDC-CHL-MS) 
+     ecp ec:/wab/wam_bathymetry/topoglo_gm20 wam_topo 
+
     else
-     ln  -s $XDATA/wave/topoglo fort.1
+     ln  -s $XDATA/wave/topoglo wam_topo 
     fi
   fi
 
-  ln -s procin fort.4
   run_parallel preproc  >stdo.lst  2>stderr.lst  ||  {
     set  +e
     cat  stdo.lst
@@ -125,48 +114,15 @@ fi
   ## temporary in order to get a file to plot with metview
   ## write_mpdecomp -n 1 -a
   ## mv grid_point_depth* $DATA/$WAMRESOL/.
-  ##mv obstructions_* $DATA/$WAMRESOL/.
+  ## mv grid_decomposition* $DATA/$WAMRESOL/.
+  ## mv obstructions_* $DATA/$WAMRESOL/.
   ##########################!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-  mv  fort.7  $DATA/$WAMRESOL/gridglou
-  mv  fort.8  $DATA/$WAMRESOL/ubufglou
-  mv  PARWAM  $DATA/$WAMRESOL/PARWAM
-
-  set +vx
-  echo " "
-  echo "*****************************************************************************************"
-  echo "constant files were NOT online, they were created for this experiment"
-  echo "If you are planning to run this configuration more often,"
-  echo "it might be more advantageous to ask the administrator of "$XDATA
-  echo "to put the data files "${DATA}"/"${WAMRESOL}"/gridglou"
-  echo "                      "${DATA}"/"${WAMRESOL}"/ubufglou"
-  echo "                      "${DATA}"/"${WAMRESOL}"/PARWAM"
-  echo "in "${XDATA}"/wave/"${WAMRESOL}"/"
-  echo "Note: you might have to create the sub-directory "$WAMRESOL
-  echo "*****************************************************************************************"
-  echo " "
-
-  if [[ $CLASS = od ]] ; then
-    echo "see note above"
-    echo "Alternatively, you might want to ask rd if they already have the data files for all configuartions."
-    echo " "
-    exit
-  fi
-
-  set -vx
-
-else
-  set +vx
-  echo " "
-  echo "CONSTANT FILES ARE ALREADY ONLINE"
-  echo " "
-  set -vx
-  \rm -f $DATA/${WAMRESOL}/gridglou
-  ln -s $XDATA/wave/${WAMRESOL}/gridglou $DATA/${WAMRESOL}/gridglou
-  \rm -f $DATA/${WAMRESOL}/ubufglou
-  ln -s $XDATA/wave/${WAMRESOL}/ubufglou $DATA/${WAMRESOL}/ubufglou
-  \rm -f $DATA/${WAMRESOL}/PARWAM
-  ln -s $XDATA/wave/${WAMRESOL}/PARWAM $DATA/${WAMRESOL}/PARWAM
-fi
+  mv  wam_grid_tables  $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG}
+  for ip in 0 1 2
+  do
+    mv  wam_subgrid_${ip} $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG}
+  done
+  mv  PARWAM  $DATA/$WAMRESOL/wam_parwam_${WAMNFRE}_${WAMNANG}
 
 exit

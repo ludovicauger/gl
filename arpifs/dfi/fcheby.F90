@@ -1,15 +1,15 @@
 FUNCTION FCHEBY(PX,KN)
 
 ! Calcul de la valeur du polynome de Chebyshev d'ordre KN au point PX
-
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: KN
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KN
 
-REAL(KIND=JPRB) :: PX
+REAL(KIND=JPRB),INTENT(IN) :: PX
 
 REAL(KIND=JPRB) :: FCHEBY
 

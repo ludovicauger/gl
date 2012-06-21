@@ -102,11 +102,13 @@ fi
 
 #-- Check if fc is NOT given, then do some guess work with regard to compiler to used ...
 if [[ $fc_given -eq 0 ]] ; then
-  if [[ $arch = @(*g95*|cygwin) ]] ; then
+  if [[ $arch = @(nec*) ]] ; then
+    fc="sxf90 -Popenmp"
+  elif [[ $arch = @(*g95*|cygwin) ]] ; then
     fc="g95"
   elif [[ $arch = @(linux*|ia32*) ]] ; then
     fc="pgf90 -mp -tp px"
-  elif [[ $arch = @(amd64) ]] ; then
+  elif [[ $arch = @(amd64|cray_amd) ]] ; then
     fc="pgf90 -mp -tp amd64"
   elif [[ $arch = @(amd64_mpich) ]] ; then
     fc="$MPICH_ROOT/bin/mpif90 -f90=pgf90 -mp -tp amd64 -L$MPICH_ROOT/lib"
@@ -124,10 +126,10 @@ if [[ $fc_given -eq 0 ]] ; then
     fc="f90 -mp"
   elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then
     fc="f90 -openmp=noopt"
-  elif [[ $arch = @(necsx*) ]] ; then
-    fc="sxf90 -Popenmp"
+  elif [[ $arch = @(cray_xt*) ]] ; then
+    fc=ftn
   else
-   fc=f90
+    fc=f90
   fi
   fc_given=1
 fi
@@ -151,7 +153,7 @@ fi
 
 #-- Fix verbose for NEC
 
-if [[ $arch = @(necsx*) ]] ; then
+if [[ $arch = @(nec*) ]] ; then
   verbose="-verbose"
 fi
 
@@ -223,7 +225,7 @@ if [[ $rc -eq 0 ]] ; then
 
   #-- Add run-time lib stuff (ARCH-by-ARCH) into $libs
   if [[ $arch != @(*g95*|cygwin) && \
-        $arch = @(linux*|opteron*|amd*|ia*|altix*|ifort*|x86*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
+        $arch = @(linux*|opteron*|*amd*|ia*|altix*|ifort*|x86*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
     rtlibs=$(echo $libs |\
            perl -pe 's/\s+/\n/g;' |\
            perl -pe 's/^-l.*\n//g; s/^-L(.*)/-Wl,-rpath=$1/g; s/\n/ /g')
@@ -270,10 +272,13 @@ rm -rf $tmpdir
 pre_addlibs=""
 post_addlibs=""
 
-if [[ $arch = @(*g95*|linux*|amd*|ia*|altix*|ifort*|x86*) ]] ; then
-  post_addlibs=" -Wl,--allow-shlib-undefined -ldl"
+if [[ $arch = @(nec*) ]] ; then
+  libs=""
+  post_addlibs="-f90lib"
+elif [[ $arch = @(*g95*|linux*|*amd*|ia*|altix*|ifort*|x86*) ]] ; then
+  post_addlibs="-Wl,--allow-shlib-undefined -ldl"
 elif [[ $arch = cygwin ]] ; then
-  post_addlibs=" -Wl,--allow-shlib-undefined"
+  post_addlibs="-Wl,--allow-shlib-undefined"
 elif [[ $arch = @(opteron*) ]] ; then
   post_addlibs=""
 elif [[ $arch = @(sgi*) ]] ; then

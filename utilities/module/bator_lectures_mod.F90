@@ -35,8 +35,10 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic              
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs, kw
-INTEGER(KIND=JPIM) :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup, kw0
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+INTEGER(KIND=JPIM) :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup
+INTEGER(KIND=JPIB) :: kw0
 INTEGER(KIND=JPIM) :: iret, ierr, itdate(6)
 REAL(KIND=JPRB), allocatable :: ztempo(:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -83,7 +85,7 @@ if ( ilnsup == 0 )  then
       ierr=ierr+1 ;cycle
     endif
     do jw=1,int(ZENT(kobs+1,NCINLV))
-      ZWAGON (kw+jw,1:ilw)=ztempo(jw,1:ilw)
+      ZWAGON(kw+jw,1:ilw)=ztempo(jw,1:ilw)
     enddo
     kw=kw+int(ZENT(kobs+1,NCINLV))
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
@@ -116,7 +118,7 @@ else if ( ilnsup == -999 ) then
         ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-1
       else
         kw=kw+1
-        ZWAGON (kw,1:ilw)=ztempo(jw,1:ilw)
+        ZWAGON(kw,1:ilw)=ztempo(jw,1:ilw)
       endif
     enddo
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag ) go to 903
@@ -147,7 +149,7 @@ else if ( ilnsup < 0 ) then
     isup = ((iabs(ilnsup)-1)/(ilw-1)) + 1
     ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-isup
     do jw=1,int(ZENT(kobs+1,NCINLV))
-      ZWAGON (kw+jw,1:ilw)=ztempo(jw+isup,1:ilw)
+      ZWAGON(kw+jw,1:ilw)=ztempo(jw+isup,1:ilw)
     enddo
     kw=kw+int(ZENT(kobs+1,NCINLV))
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
@@ -221,7 +223,6 @@ SUBROUTINE bator_lecobsoul0(kfic)
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !  Objet : lecture preliminaire  
-!  Valeur modifiee : INBOBS, INBWAG
 !  arguments : klw = longueur d'un wagon = 5 si pas de refdata
 !              klnsup = longueur entete complementaire 
 !                    <0 -> ancien format (200 x x x x)*klnsup
@@ -253,8 +254,6 @@ endif
 if ( TREF_FICOBS(kfic)%nbobs > 0 ) then  ! lecture initiale pas indispensable
 
   write(NULOUT,*) 'Pas de lecture initiale '
-  INBOBS = INBOBS + TREF_FICOBS(kfic)%nbobs
-  INBWAG = INBWAG + TREF_FICOBS(kfic)%nbwag
 
 else  ! lecture initiale
 
@@ -296,8 +295,6 @@ else  ! lecture initiale
     ilnsup = ilnsup*(5-1)*(-1)
   endif
   TREF_FICOBS(kfic)%ilsup=ilnsup
-  INBWAG = INBWAG + TREF_FICOBS(kfic)%nbwag
-  INBOBS = INBOBS + TREF_FICOBS(kfic)%nbobs
 
 endif
 write(NULOUT,601) nomfic,TREF_FICOBS(kfic)%nbobs, &
@@ -317,7 +314,7 @@ write(NULOUT,*) 'ERR : bator_lecobsoul0 : erreur ouverture ', nomfic
 STOP 1
 
 902  continue
-write(NULOUT,*) 'ERR : bator_lecobsoul0 : erreur lecture OBSOUL ',INBOBS
+write(NULOUT,*) 'ERR : bator_lecobsoul0 : erreur lecture OBSOUL ',TREF_FICOBS(kfic)%nbobs
 STOP 1
 
 END SUBROUTINE bator_lecobsoul0
@@ -336,7 +333,8 @@ USE BATOR_DECODBUFR_MOD
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic    
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13) nomfic
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -405,7 +403,7 @@ USE bufr_module
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM) :: iret, iword, inbloc
+INTEGER(KIND=JPIM) :: iret, iword, inbloc, nulbufr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(len=13) :: nomfic  
 
@@ -416,13 +414,13 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
   inbloc=0
   iret=0
   write(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
-  call pbopen(NULOBI,trim(nomfic),'r',iret)
+  call pbopen(nulbufr,trim(nomfic),'r',iret)
   if (iret /= 0) then
     write(NULOUT,801); STOP 1
   endif
   iret=0
 100 continue
-  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
     write(NULOUT,802); STOP 1
@@ -437,7 +435,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
   inbloc=inbloc+ksup(6)
   go to 100
 200 continue
-  call pbclose(NULOBI,iret)
+  call pbclose(nulbufr,iret)
 
   if(TREF_FICOBS(kfic)%nbwag < 0) then
     write(NULOUT,701) TREF_FICOBS(kfic)%type
@@ -449,9 +447,9 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
     inbloc=1
   endif
   inbloc=inbloc*TREF_FICOBS(kfic)%coobs
-  INBOBS=INBOBS+inbloc
-  INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
-  write(NULOUT,601) nomfic,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  TREF_FICOBS(kfic)%nbobs=inbloc
+  TREF_FICOBS(kfic)%nbwag=inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  write(NULOUT,601) nomfic,inbloc,TREF_FICOBS(kfic)%nbwag
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
 RETURN
@@ -460,6 +458,7 @@ RETURN
 !---------------------------------
 601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
 701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
+702 format(/,'ERR : nb de wagon trop grand ',/)
 801 format(/,'ERR : lecbufr0  Pb ouverture ',/)
 802 format(/,'ERR : lecbufr0  Pb lecture pbbufr ',/)
 803 format(/,'ERR : lecbufr0  Pb lecture bus012 ',/)
@@ -479,7 +478,8 @@ USE BATOR_DECODGRIB_MOD
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
@@ -554,9 +554,9 @@ case ('sevb')
 end select
  
 inbloc=nb1*nb2*TREF_FICOBS(kfic)%coobs
-INBOBS=INBOBS+inbloc
-INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag
-write(NULOUT,601) cgrid,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag
+TREF_FICOBS(kfic)%nbobs=inbloc
+TREF_FICOBS(kfic)%nbwag=inbloc*TREF_FICOBS(kfic)%nbwag
+write(NULOUT,601) cgrid,inbloc,TREF_FICOBS(kfic)%nbwag
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
@@ -644,8 +644,8 @@ RETURN
 
 !---------- Formats -------------------------------------------
 100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
-801 format(//,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
- & 'Code : ',I13,//)  
+801 format(/,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
+ & 'Code : ',I13,/)  
 
 !---------- Gestion des erreurs -------------------------------
 
@@ -672,7 +672,7 @@ SUBROUTINE bator_leclloc
 implicit none
 
 character :: chaine*180, cc*1, cvarno*3, chain0*250
-INTEGER(KIND=JPIM) :: il,in,ivg,j
+INTEGER(KIND=JPIM) :: il,ivg,j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',0,ZHOOK_HANDLE)
@@ -710,11 +710,11 @@ else
 ! lecture des donnees facultatives
 !----------------------------------------------
     select case (cc)
-      case ('N')  ; LN_LOC(il)%iaction=0 ; NBLNLOC(2)=NBLNLOC(2)+1  ! blacklist
+      case ('N')  ; LN_LOC(il)%iaction=0 ; NBLNLOC(2)=NBLNLOC(2)+1   ! blacklist
       case ('E')  
-        LN_LOC(il)%iaction=-1 ; NBLNLOC(1)=NBLNLOC(1)+1 ! elimination
+        LN_LOC(il)%iaction=-1 ; NBLNLOC(1)=NBLNLOC(1)+1  ! elimination
         LELIM = .true.
-      case ('O')  ; LN_LOC(il)%iaction=1 ; NBLNLOC(3)=NBLNLOC(3)+1  ! forcage
+      case ('O')  ; LN_LOC(il)%iaction=1 ; NBLNLOC(3)=NBLNLOC(3)+1   ! forcage
     end select
     if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
      & call bator_leclnchaine(chaine,il,1)  
@@ -728,8 +728,8 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',1,ZHOOK_HANDLE)
 RETURN
 
 !---------- Formats -------------------------------------------
-801 format(//,' Warning : pas de fichier LISTE_LOC ',//)
-802 format(//,' ERR : pb de format sur LISTE_LOC ',i10,//)
+801 format(/,' Warning : pas de fichier LISTE_LOC ',/)
+802 format(/,' ERR : pb de format sur LISTE_LOC ',i10,/)
 
 END SUBROUTINE bator_leclloc
 
@@ -820,7 +820,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
 ! 
 !    decodage fichier refdata
 !    initialisation TREF_FICOBS 
-!    initialisations complémentaires 
+!    initialisations complementaires 
 !--------------------------------------------------------------------------------------
 ! Modifications  
 !--------------------------------------------------------------------------------------
@@ -919,7 +919,8 @@ implicit none
 #include "bator_fonction.h"
 
 INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLOCMAX), inbniv
-INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, iovnm, iwecr, ioecr
+INTEGER(KIND=JPIM) :: ilnlocw, ivref, iovnm, ioecr
+INTEGER(KIND=JPIB) :: iwecr, iw0, jw
 REAL(KIND=JPRB) :: vppp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -975,22 +976,20 @@ boucle_obs : do jobs=1,INBOBS
 enddo boucle_obs
 
 if (ioecr > 0) then
-  INBOBS=ioecr ; INBWAG=iwecr
+  INBOBS=ioecr ; INBWTOT=iwecr
   ZENT(ioecr+1:,:)=RABSO
   if (lexsup) ZENTSUP(ioecr+1:,:)=RABSO
   ZWAGON(iwecr+1:,:)=RABSO
   CLSID(ioecr+1:)=''
-  write(NULOUT,102) INBOBS,INBWAG 
 else
-  write(NULOUT,103) 
-  INBOBS=0 ; INBWAG=0
+  write(NULOUT,102) 
+  INBOBS=0 ; INBWTOT=0
 endif
 
 ! - 2 - formats 
 !---------------------------------------------------------
 101     format(/,'Elimination de donnees ')
-102     format(' INBOBS = ',i8,'  INBWAG = ',i12)
-103     format('ERR : aucune donnee selectionnee')
+102     format('ERR : aucune donnee selectionnee')
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim

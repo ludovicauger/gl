@@ -24,7 +24,7 @@ CREATE VIEW decis_robhdr_4 AS
          prodflag,                     // r/o
          wvc_qf,                       // r/o
          nretr_amb,                    // r/o
-         lat, lon
+         lat, lon,
   FROM   timeslot_index, index, hdr, sat, scatt
   WHERE	 (obstype = $scatt)
     AND  (kset = $kset OR $kset = -1)

@@ -387,6 +387,12 @@ if (odbHcheck(handle, 'ODB_close')) then
   endif
 
   if (db(handle)%altered .and. LLsave) then
+
+    if (ODBMP_myproc == 1) then
+!-- Remove possible .odbprune_done -file
+      call codb_remove_file('$ODB_SRCPATH_'//trim(db(handle)%name)//'/.odbprune_done',iret)
+    endif
+
     glbNpools = db(handle)%glbNpools
     ntables   = db(handle)%ntables
 
@@ -1197,9 +1203,11 @@ if (LLcheck) then
   has_aggrfuncs = ODB_has_aggrfuncs(handle, dtname, ncols=iaggrcols, &
        & phase_id=iphase_id, poolno=ipoolno, using=using)
 
-!  write(0,'(1x,a,2L3,3i12)') &
-!       & 'odb.F90: LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno = ',&
-!       & LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno
+#if 0
+  write(0,'(1x,a,2L3,3i12)') &
+       & 'odb.F90: LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno = ',&
+       & LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno
+#endif
 
   if (has_PEvar) then
     allocate(nrowvec(npes))
@@ -1250,8 +1258,10 @@ if (LLcheck) then
         iret = ODB_select(handle, dtname, irows, icols, poolno=ipoolno, &
              &            recursion=.TRUE., inform_progress=LLinform_progress)
         irc = irc + iret
-!        write(0,'(1x,a,4i12)') &
-!             & 'odb.F90[1]: ipoolno, iret, irows, icols = ',ipoolno, iret, irows, icols
+#if 0
+        write(0,'(1x,a,4i12)') &
+             & 'odb.F90[1]: ipoolno, iret, irows, icols = ',ipoolno, iret, irows, icols
+#endif
       enddo
 !$OMP END DO
       CALL DR_HOOK('ODB:ODB_SELECT>OMP-1',1,ZHOOK_OMP)
@@ -1259,8 +1269,10 @@ if (LLcheck) then
       rc = irc
       ipoolno = ipoolno_save
       irc = ODB_getsize(handle, dtname, nrows, ncols, poolno=ipoolno) ! Get reliable "nrows" & "ncols"
-!      write(0,'(1x,a,4i12)') &
-!           & 'odb.F90> ipoolno,  rc , nrows, ncols = ',ipoolno,  rc , nrows, ncols
+#if 0
+      write(0,'(1x,a,4i12)') &
+           & 'odb.F90> ipoolno,  rc , nrows, ncols = ',ipoolno,  rc , nrows, ncols
+#endif
       iphase_id = -1 ! To avoid calling ODB_get/ODB_put below again
     else ! i.e. .NOT. (has_aggrfuncs .and. iphase_id == 0 .and. ipoolno == -1 .and. .not.LLrecursion .and. my_it == 1)
       i_inform_progress = 0
@@ -1288,9 +1300,11 @@ if (LLcheck) then
       icols = ncols
       locNpools = db(handle)%locNpools
 
-!      write(0,'(1x,a,4i12)') &
-!           & 'odb.F90[2]: nrows, ncols, ipoolno, locNpools = ',&
-!           &           nrows, ncols, ipoolno, locNpools
+#if 0
+      write(0,'(1x,a,4i12)') &
+           & 'odb.F90[2]: nrows, ncols, ipoolno, locNpools = ',&
+           &           nrows, ncols, ipoolno, locNpools
+#endif
 
       LLswapout = (db(handle)%io_method == 5)
       if (ipoolno > 0) then
@@ -1299,8 +1313,10 @@ if (LLcheck) then
         allocate(dtmp(1:ira,0:icols))
         igrp = ODB_get(handle, dtname, dtmp, irows, ncols=icols, poolno=ipoolno, &
              & sorted=.FALSE., process_select_distinct=.FALSE.) ! Do aggr. phase#0
-!        write(0,'(1x,a,5i12)') &
-!             & 'odb.F90[2]: ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+#if 0
+        write(0,'(1x,a,5i12)') &
+             & 'odb.F90[2]: ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+#endif
         if (igrp > 0) then
           ngrp = ngrp + igrp
           rc = ODB_put(handle, dtname, dtmp, igrp, ncols=icols, poolno=ipoolno, &
@@ -1325,13 +1341,17 @@ if (LLcheck) then
           irows = 0
           iret = ODB_getsize(handle, dtname, irows, icols, nra=ira, poolno=ipoolno)
           if (irows > 0) then
-!            write(0,'(1x,a,5i12)') &
-!                 & 'odb.F90:[1] ipoolno, ira, iret, irows, icols =',ipoolno, ira, iret, irows, icols
+#if 0
+            write(0,'(1x,a,5i12)') &
+                 & 'odb.F90:[1] ipoolno, ira, iret, irows, icols =',ipoolno, ira, iret, irows, icols
+#endif
             allocate(dtmp(1:ira,0:icols))
             igrp = ODB_get(handle, dtname, dtmp, irows, ncols=icols, poolno=ipoolno, &
                  & sorted=.FALSE., process_select_distinct=.FALSE.) ! Do aggr. phase#0
-!            write(0,'(1x,a,5i12)') &
-!                 & 'odb.F90:[2] ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+#if 0
+            write(0,'(1x,a,5i12)') &
+                 & 'odb.F90:[2] ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+#endif
             ngrp = ngrp + igrp
             iret = ODB_put(handle, dtname, dtmp, igrp, ncols=icols, poolno=ipoolno, &
                  & store_intermed=.TRUE.,using=1) ! Now tid#1 can access this again
@@ -1726,6 +1746,7 @@ character(len=maxvarlen), allocatable :: CLtables(:)
 REAL(KIND=JPRB), external    :: util_walltime
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLrewrite_flags
+INTEGER(KIND=JPIM) idummy
 IF (LHOOK) CALL DR_HOOK('ODB:OPEN_DB',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -1768,7 +1789,7 @@ else
   CALL cODB_datetime(db(handle)%CreationDT(0), db(handle)%CreationDT(1))
   CALL cODB_analysis_datetime(&
    &db(handle)%AnalysisDT(0), db(handle)%AnalysisDT(1))
-  CALL cODB_versions(db(handle)%Version_Major, db(handle)%Version_Minor)
+  CALL cODB_versions(db(handle)%Version_Major, db(handle)%Version_Minor, idummy)
   if (ODBMP_myproc == 1) npools = max(npools, ODBMP_nproc) ! Make sure it is >= ODBMP_nproc at least
 endif
 

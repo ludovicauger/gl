@@ -1,4 +1,4 @@
-#! /bin/ksh
+:
 #(C) Nils Wedi 20/05/2001
 # setup make structure, replace compile script, to be revised
 # restrict it to a single project using the [-p] option

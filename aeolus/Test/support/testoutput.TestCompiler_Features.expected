@@ -1,0 +1,28 @@
+ ---------------------------
+ testing special characters:
+ ---------------------------
+ ichar(tabchar) =             9
+ [tabchar] = [	]
+ ichar(retchar) =            13
+ [retchar] = []
+ ichar(newline) =            10
+ [newline] = [
+]
+ ichar(bs) =            92
+ [bs] = [\]
+ ---------------------------
+ testing argument handling:
+ ---------------------------
+ nr. of present arguments =             7
+arg(01)=[1,2]
+arg(02)=[3-4]
+arg(03)=[56]
+arg(04)=[chateaucalon1964]
+arg(05)=[79.55]
+arg(06)=[toto69]
+arg(07)=[languedeboeuf+898]
+ ---------------------------
+ testing arg[0] handling:
+ this retrieves the executable name
+ ---------------------------
+arg(00)=[./TestCompiler_Features]

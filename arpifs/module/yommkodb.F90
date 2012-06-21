@@ -16,58 +16,79 @@ SAVE
 !     -------------
 !       23/12/2004   Niels Bormann  RARAD becomes LIMB; new code types for LIMB
 
-!     NAME      TYPE                  MEANING
-!     ----      ----                  -------
-!     LNOEDGES    L       NO EDGES (TIME) SWITCH
-!     LZTCONS     L       IF Z-T CONSISTENCY IS REQUIRED
-!     LSPEHUM     L       IF Q REQUIRED
-!     LQERRFRH    L       IF Q ERROR FUNCTION OF RH ERROR
-!     LQERRFT     L       IF Q ERROR FUNCTION OF T  ERROR
-!     LQERRFP     L       IF Q ERROR FUNCTION OF P  ERROR
-!     LTENDCOR    L       PRESSURE TENDENCY CORRECTION SWITCH
-!     LERRPERS    L       PERSSITENCE ERROR SWITCH
-!     LBIASCV     L       USE BIAS CORRECTED VALUE SWITCH
-!     LTBIASBUFR  L       TEMPERATURE BIAS CORRECTION TO BE DONE ON
-!                         BUFR (OTHERWISE IT IS DONE ON CMA)
-!     LTBIASC     L       USE T BIAS CORRECTED VALUE SWITCH
-!     LHBIASC     L       USE H BIAS CORRECTED VALUE SWITCH
-!     LBIASCVO    L       USE BIAS CORRECTED VALUE SWITCH
-!                         (OLD STYLE)
-!     LSTOBIAS    L       TO STORE T BIAS IN REP. ERROR WORD SWITCH
+!     NAME                             TYPE                  MEANING
+!     ----                             ----                  -------
+!     LNOEDGES                          L       NO EDGES (TIME) SWITCH
+!     LZTCONS                           L       IF Z-T CONSISTENCY IS REQUIRED
+!     LSPEHUM                           L       IF Q REQUIRED
+!     LQERRFRH                          L       IF Q ERROR FUNCTION OF RH ERROR
+!     LQERRFT                           L       IF Q ERROR FUNCTION OF T  ERROR
+!     LQERRFP                           L       IF Q ERROR FUNCTION OF P  ERROR
+!     LTENDCOR                          L       PRESSURE TENDENCY CORRECTION SWITCH
+!     LERRPERS                          L       PERSSITENCE ERROR SWITCH
+!     LBIASCV                           L       USE BIAS CORRECTED VALUE SWITCH
+!     LTBIASBUFR                        L       TEMPERATURE BIAS CORRECTION TO BE DONE ON
+!                                               BUFR (OTHERWISE IT IS DONE ON CMA)
+!     LTBIASC                           L       USE T BIAS CORRECTED VALUE SWITCH
+!     LHBIASC                           L       USE H BIAS CORRECTED VALUE SWITCH
+!     LBIASCVO                          L       USE BIAS CORRECTED VALUE SWITCH
+!                                               (OLD STYLE)
+!     LSTOBIAS                          L       TO STORE T BIAS IN REP. ERROR WORD SWITCH
+!     L_NEW_T_BIAS                      L       NEW STYLE RS T BIAS
+!     L_NEW_T_BIAS_SOLAR_vs_all_mean    L       NEW STYLE RS T BIAS SOLAR PART vs all_mean
+!     L_NEW_T_BIAS_SOLAR_vs_day_mean    L       NEW STYLE RS T BIAS SOLAR PART vs day_mean
+!     L_NEW_T_BIAS_SOLAR_vs_night_m  L       NEW STYLE RS T BIAS SOLAR PART vs night_mean
+!     L_NEW_T_BIAS_ALL_MEAN             L       NEW STYLE RS T BIAS ALL MEAN
+!     L_NEW_T_BIAS_DAY_MEAN             L       NEW STYLE RS T BIAS DAY MEAN PART
+!     L_NEW_T_BIAS_NIGHT_MEAN           L       NEW STYLE RS T BIAS NIGHTMEAN PART
+!     L_NEW_RH_BIAS                     L       NEW STYLE RS RH BIAS
+!     L_NEW_RH_BIAS_SOLAR_vs_all_mean   L       NEW STYLE RS RH BIAS SOLAR PART vs all_mean
+!     L_NEW_RH_BIAS_SOLAR_vs_day_mean   L       NEW STYLE RS RH BIAS SOLAR PART vs day_mean
+!     L_NEW_RH_BIAS_SOLAR_vs_night_m L       NEW STYLE RS RH BIAS SOLAR PART vs night_mean
+!     L_NEW_RH_BIAS_ALL_MEAN            L       NEW STYLE RS RH BIAS ALL MEAN
+!     L_NEW_RH_BIAS_DAY_MEAN            L       NEW STYLE RS RH BIAS DAY MEAN PART
+!     L_NEW_RH_BIAS_NIGHT_MEAN          L       NEW STYLE RS RH BIAS NIGHT MEAN PART
 
-!     LCHSHIP     L       SWITCH TO ASSIGN REAL SHIP CHARACTERISTICS
-!     LCHDRIBU    L       SWITCH TO ASSIGN REAL DRIBU CHARACTERISTICS
-!     LSHDRCHO    L       SWITCH TO SWITCH OVER FROM SHIP TO DRIBU
-!     LSHDRCHOC   L       SWITCH TO COMPLETE SWITCH OVER FROM SHIP TO DRIBU
+!     L_T_REF_SONDE_BIAS_ADJUST         L       T REF SONDE TO ADJUST BIAS TO
+!     C_T_REF_SONDE_NAME                C       T REFERANCE SONDE NAME
+!     N_T_REF_SONDE_CODE                C       T REFERANCE SONDE CODE
+!     L_RH_REF_SONDE_BIAS_ADJUST        L       RH REF SONDE TO ADJUST BIAS TO
+!     C_RH_REF_SONDE_NAME               C       RH REFERANCE SONDE NAME
+!     N_RH_REF_SONDE_CODE               C       RH REFERANCE SONDE CODE
 
-!     LAMRDBQC    L       SATOB RDB QC SWITCH
+!     LCHSHIP                           L       SWITCH TO ASSIGN REAL SHIP CHARACTERISTICS
+!     LCHDRIBU                          L       SWITCH TO ASSIGN REAL DRIBU CHARACTERISTICS
+!     LSHDRCHO                          L       SWITCH TO SWITCH OVER FROM SHIP TO DRIBU
+!     LSHDRCHOC                         L       SWITCH TO COMPLETE SWITCH OVER FROM SHIP TO DRIBU
 
-!     LSCATINT    L       SCAT. INTERFACE SWITCH
-!     LSINOSOL    L       SCAT. INTERFACE "NO SOLUTION" CASE DIAG.
-!     LSCATTHI    L       SCAT. THINNING SWITCH
-!     LTOTSCTH    L       TOTAL SCAT. THINNING
-!     LTOTREM     L       TOTAL REMOVAL OF A REPORT
-!     LNOPROC     L       NO PROCESSING OF OBS.
-!     LODBDDRMOD  L       TO MODIFY ODB DDR SWITCH
-!     LODBDDRMODF L       FULL ODB DDR MODIFICATION
-!     LODBDDRMODS L       SHORT ODB DDR MODIFICATION
-!     LMKCMARPLRUN L      MAKECMA REPLACMENT RUN
-!     NTHINSCA    I       SCAT. THINNING FACTOR:
-!                         (1,2,4) = (25, 50, 100) KM RESOLUTION (moved to 
-!                         yomscc)
-!     NBIASCOR    I       TYPE OF SPEED BIAS CORRECTION for ERS ( 1 used until CY21R3,
-!                         2 from CY21R4 )
-!                         if(NBIASCOR==0) no speed bias correction for ERS and ASCAT
+!     LAMRDBQC                          L       SATOB RDB QC SWITCH
 
-!     NMKCMVSE()  I       LIST OF VARIABLES TO BE SELECTED FOR CMA
+!     LSCATINT                          L       SCAT. INTERFACE SWITCH
+!     LSINOSOL                          L       SCAT. INTERFACE "NO SOLUTION" CASE DIAG.
+!     LSCATTHI                          L       SCAT. THINNING SWITCH
+!     LTOTSCTH                          L       TOTAL SCAT. THINNING
+!     LTOTREM                           L       TOTAL REMOVAL OF A REPORT
+!     LNOPROC                           L       NO PROCESSING OF OBS.
+!     LODBDDRMOD                        L       TO MODIFY ODB DDR SWITCH
+!     LODBDDRMODF                       L       FULL ODB DDR MODIFICATION
+!     LODBDDRMODS                       L       SHORT ODB DDR MODIFICATION
+!     LMKCMARPLRUN                      L       MAKECMA REPLACMENT RUN
+!     NTHINSCA                          I       SCAT. THINNING FACTOR:
+!                                               (1,2,4) = (25, 50, 100) KM RESOLUTION (moved to 
+!                                               yomscc)
+!     NBIASCOR                          I       TYPE OF SPEED BIAS CORRECTION ( 1 used until CY21R3,
+!                                               2 from CY21R4 )
+!                                               if(NBIASCOR==0) no speed bias correction for ERS/ASCAT
 
-!     NOSORTSL    I       NUMBER OF TIME SLOTS IN 4DVAR OBS. SORTING
+!     NMKCMVSE()                        I       LIST OF VARIABLES TO BE SELECTED FOR CMA
 
-!     L_LAND_PS_BIAS  L    LAND SYNOP PS BIAS CORRECTION SWITCH
-!     L_SHIP_PS_BIAS  L    SHIP SYNOP PS BIAS CORRECTION SWITCH
-!     L_METAR_PS_BIAS L    METAR SYNOP PS BIAS CORRECTION SWITCH
-!     L_DRIBU_PS_BIAS L    DRIBU PS BIAS CORRECTION SWITCH
-!     L_SCAT_BIASSIG  L    SIGMA BIAS CORRECTION FOR NSCAT2,NSCAT3 (ERS/ASCAT)
+!     NOSORTSL                          I       NUMBER OF TIME SLOTS IN 4DVAR OBS. SORTING
+
+!     L_LAND_PS_BIAS                    L       LAND SYNOP PS BIAS CORRECTION SWITCH
+!     L_SHIP_PS_BIAS                    L       SHIP SYNOP PS BIAS CORRECTION SWITCH
+!     L_METAR_PS_BIAS                   L       METAR SYNOP PS BIAS CORRECTION SWITCH
+!     L_DRIBU_PS_BIAS                   L       DRIBU PS BIAS CORRECTION SWITCH
+!     L_SCAT_BIASSIG                    L    SIGMA BIAS CORRECTION FOR NSCAT2,NSCAT3 (ERS/ASCAT)
 
 
 LOGICAL :: LNOEDGES
@@ -85,6 +106,27 @@ LOGICAL :: LTBIASC
 LOGICAL :: LHBIASC
 LOGICAL :: LBIASCVO
 LOGICAL :: LSTOBIAS
+LOGICAL :: L_NEW_T_BIAS
+LOGICAL :: L_NEW_T_BIAS_SOLAR_vs_all_mean
+LOGICAL :: L_NEW_T_BIAS_SOLAR_vs_day_mean
+LOGICAL :: L_NEW_T_BIAS_SOLAR_vs_night_m
+LOGICAL :: L_NEW_T_BIAS_ALL_MEAN
+LOGICAL :: L_NEW_T_BIAS_DAY_MEAN
+LOGICAL :: L_NEW_T_BIAS_NIGHT_MEAN
+LOGICAL :: L_NEW_RH_BIAS
+LOGICAL :: L_NEW_RH_BIAS_SOLAR_vs_all_mean
+LOGICAL :: L_NEW_RH_BIAS_SOLAR_vs_day_mean
+LOGICAL :: L_NEW_RH_BIAS_SOLAR_vs_night_m
+LOGICAL :: L_NEW_RH_BIAS_ALL_MEAN
+LOGICAL :: L_NEW_RH_BIAS_DAY_MEAN
+LOGICAL :: L_NEW_RH_BIAS_NIGHT_MEAN
+LOGICAL :: L_T_REF_SONDE_BIAS_ADJUST
+CHARACTER(LEN=64)  :: C_T_REF_SONDE_NAME
+INTEGER(KIND=JPIM) :: N_T_REF_SONDE_CODE
+LOGICAL :: L_RH_REF_SONDE_BIAS_ADJUST
+CHARACTER(LEN=64)  :: C_RH_REF_SONDE_NAME
+INTEGER(KIND=JPIM) :: N_RH_REF_SONDE_CODE
+
 LOGICAL :: LCHSHIP
 LOGICAL :: LCHDRIBU
 LOGICAL :: LSHDRCHO

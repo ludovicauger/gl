@@ -1,5 +1,5 @@
 :
-#smon_clean        Version : 20040819
+#smon_clean        Version : 20100120
 set -eux
 set -v
 #===============================================================================
@@ -26,7 +26,15 @@ set -v
 #           20030507   sts   Standard options files for AIRS
 #           20040729   Gerald van der Grijn: Standard options files EARS
 #           20040729   Antje Dethof: Standard options files mode o3knmi
-#
+#           20050418   Gerald van der Grijn: Standard option files TCWV
+#           20050421   Gerald van der Grijn: Standard option files DMSPRAINY
+#           20050816   Vanda Costa Bechtold: Standard options files mode o3msg
+#           20060427   Gerald van der Grijn: Standard options files GPSRO
+#           20080429   Mohamed DAHOUI: Standard options files TCWV and RAINY (AMSRE, TMI and SSMIS)
+#           20080704   Mohamed DAHOUI: Standard options files MERIS TCWV
+#           20090518   MOhamed DAHOUI: Standard option files for SCATT and Windsat
+#           20090708   MOhamed DAHOUI: Standard option files for SOIL MOISTURE
+#           20100120   MOhamed DAHOUI: Standard option files for MWTS, MWHS and IRAS
 #===============================================================================
 set +v
 # 1. List / definitions of needed Environment variables
@@ -81,6 +89,11 @@ if [[ ${SMON_OPT_O3KNMI} = "ops" ]] ; then
 elif [[ ${SMON_OPT_O3KNMI} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3KNMI}"
 fi
+if [[ ${SMON_OPT_O3MSG} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_o3msg_ops"
+elif [[ ${SMON_OPT_O3MSG} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3MSG}"
+fi
 if [[ ${SMON_OPT_TEMP} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} $mon_opt_temp_ops"
 elif [[ ${SMON_OPT_TEMP} != "none" ]] ; then
@@ -96,16 +109,87 @@ if [[ ${SMON_OPT_AMV} = "ops" ]] ; then
 elif [[ ${SMON_OPT_AMV} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AMV}"
 fi
+if [[ ${SMON_OPT_SCATT} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_scatt_ops"
+elif [[ ${SMON_OPT_SCATT} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_SCATT}"
+fi
 if [[ ${SMON_OPT_AIRS} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} $mon_opt_airs_ops"
 elif [[ ${SMON_OPT_AIRS} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AIRS}"
+fi
+if [[ ${SMON_OPT_IASI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_iasi_ops"
+elif [[ ${SMON_OPT_IASI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_IASI}"
+fi
+if [[ ${SMON_OPT_IRAS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_iras_ops"
+elif [[ ${SMON_OPT_IRAS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_IRAS}"
+fi
+if [[ ${SMON_OPT_MWTS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_mwts_ops"
+elif [[ ${SMON_OPT_MWTS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_MWTS}"
+fi
+if [[ ${SMON_OPT_MWHS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_mwhs_ops"
+elif [[ ${SMON_OPT_MWHS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_MWHS}"
 fi
 if [[ ${SMON_OPT_EARS} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} $mon_opt_ears_ops"
 elif [[ ${SMON_OPT_EARS} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_EARS}"
 fi
+if [[ ${SMON_OPT_PACRARS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_pacrars_ops"
+elif [[ ${SMON_OPT_PACRARS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_PACRARS}"
+fi
+if [[ ${SMON_OPT_MERIS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_meris_ops"
+elif [[ ${SMON_OPT_MERIS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_MERIS}"
+fi
+if [[ ${SMON_OPT_SLMOIST} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_slmoist_ops"
+elif [[ ${SMON_OPT_SLMOIST} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_SLMOIST}"
+fi
+if [[ ${SMON_OPT_SSMIS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_ssmis_ops"
+elif [[ ${SMON_OPT_SSMIS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_SSMIS}"
+fi
+if [[ ${SMON_OPT_SSMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_ssmi_ops"
+elif [[ ${SMON_OPT_SSMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_SSMI}"
+fi
+if [[ ${SMON_OPT_AMSRE} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_amsre_ops"
+elif [[ ${SMON_OPT_AMSRE} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AMSRE}"
+fi
+if [[ ${SMON_OPT_TMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_tmi_ops"
+elif [[ ${SMON_OPT_TMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_TMI}"
+fi
+if [[ ${SMON_OPT_WINDSAT} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_windsat_ops"
+elif [[ ${SMON_OPT_WINDSAT} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_WINDSAT}"
+fi
+if [[ ${SMON_OPT_GPSRO} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_gpsro_ops"
+elif [[ ${SMON_OPT_GPSRO} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_GPSRO}"
+fi
+
 
 MONITOR_OPTIONS="$monitor_options_ops $monitor_options_ecfs"
 MONITOR_OPTIONS=`echo ${MONITOR_OPTIONS} | nawk '{print $0}'`

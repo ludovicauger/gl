@@ -70,6 +70,7 @@ USE YOMSIG,   ONLY : RESTART
 !        F. Taillefer : 03-04-15 new config 932
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,6 +99,7 @@ END INTERFACE
 #include "can1.intfb.h"
 #include "cgr1.intfb.h"
 #include "cnt1.intfb.h"
+#include "csekf1.intfb.h"
 #include "cormass.intfb.h"
 #include "cprep1.intfb.h"
 #include "cprep2.intfb.h"
@@ -172,6 +174,12 @@ ELSEIF(ICONFI == 1)THEN
 ELSEIF(ICONFI == 2)THEN
   WRITE(UNIT=NULOUT,FMT='('' 2D INTEGR.  JOB'',2I6)')ICONFI,NCONF
   CALL CNT1
+
+!*       2.3   Kalman Filter / soil moisture analysis
+
+ELSEIF(ICONFI == 3)THEN
+  WRITE(UNIT=NULOUT,FMT='('' SEKF surface analysis'',2I6)')ICONFI,NCONF
+  CALL CSEKF1
 
 !*       2.4   Test of the adjoint.
 

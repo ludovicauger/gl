@@ -30,6 +30,11 @@
 //     25  |     |     |     +---> update_1
 //     26  |     |     |     +---> update_2
 //     27  |     |     |     +---> update_3
+//         |     |     |     |     +---> aeolus_hdr
+//         |     |     |     |     !     +---> aeolus_hdr_calib
+//         |     |     |     |     |     +---> aeolus_1b
+//         |     |     |     |     |     +---> aeolus_auxmet
+//         |     |     |     |     |     +---> aeolus_2b
 //
 //  CCMA table hierarchy:
 //
@@ -65,6 +70,8 @@ SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min =
 SET  $NUMAUX = 2; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 
+SET  $NUMAEOLUSCALIBSTEPS = 60; // No. of Aeolus calibration steps, ideally 60.
+
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
 ALIGN(body,errstat,update[1:$NMXUPD],atovs_body,scatt_body,ssmi_body,radar_body,reo3_body);
@@ -75,7 +82,7 @@ ALIGN(atovs,atovs_pred);
 RESET ONELOOPER;
 ONELOOPER(index,hdr);
 ONELOOPER(hdr,sat);
-ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,limb,radar,radar_station);
+ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,limb,radar,radar_station,aeolus_hdr);
 
 // Define shared links (new option; not available through command line)
 // (these aren't working properly ... yet (as of 29/8/2001 SS)
@@ -319,6 +326,11 @@ CREATE TYPE varno_presence_t AS (
   time_period bit1,   //   15 : time period (of rain etc.)
 );
 
+CREATE TYPE aeolus_hdrflag_t AS ( 
+  nadir_location    bit1, //  bit#0 = 1 for location at nadir (calibration mode)
+  orbit_predicted   bit1, //      1         location from orbit predictor
+);
+
 //
 // Table definitions (now in a more logical order)
 //
@@ -416,6 +428,7 @@ CREATE TABLE hdr AS (
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
   tbflag pk1int,                        // BRIGHTNESS TEMP FLAG
+  tb_dist pk9real,                      // DIST TO NEAREST GP
   ifovnumb pk1int,                      // FOV
   radcurv pk9real,                      // RADIUS OF CURVATURE (sbh 30/09/2003)
   limb_azimuth pk9real,                 // AZIMUTHAL ANGLE OF LIMB (sbh 19/05/2004)
@@ -463,6 +476,7 @@ CREATE TABLE sat AS (
   ssmi @LINK,
 #ifdef ECMA
   scatt @LINK,
+  aeolus_hdr @LINK,  
 #endif //* ECMA *//
   radar_station @LINK,
   radar @LINK,
@@ -549,12 +563,14 @@ CREATE TABLE atovs AS (
   iterno_conv_1dvar pk1int,             // 1D VAR NO. OF ITER. FOR CONVERGENCE
   failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
   landsea_obs pk1int,                   //  land/sea surface from obs report
+  provider_qc pk1int,                   //  QC as determined by data provider
 #endif //* ECMA *//
 #ifdef CCMA
   scanline pk1int,                      // SCAN LINE NUMBER                   
   fov pk1int,                           // FIELD OF VIEW NUMBER               
   cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
+  provider_qc pk1int,                   //  QC as determined by data provider
 #endif //* CCMA *//
   atovs_pred @LINK,  
   atovs_body @LINK, 
@@ -582,7 +598,7 @@ CREATE TABLE scatt AS (
   nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
   prodflag pk1int,                      // ECMWF PRODUCT FLAG
   wvc_qf pk1int,                        // ORIGINAL WIND VECTOR CELL QUALITY FLAG
-  scatt_body @LINK,
+  scatt_body @LINK,  
 );
 #endif //* ECMA *//
 
@@ -595,17 +611,29 @@ CREATE TABLE ssmi AS (
   typesurf pk1int,         // TYPE OF SURFACE
 #ifdef ECMA
   vertsign pk1int,         // VERTICAL SIGNIFICANCE
+  azimuth pk9real,         // AZIMUTH ANGLE
   iterno_conv_1dvar pk1int,// NO. OF ITERATIONS 
+  simno_conv_1dvar pk1int, // NO. OF SIMULATIONS 
   failure_1dvar pk1int,    // FAILURE INDICATOR
-
+  epsg_1dvar pk9real, // 1D VAR CONVERGENCE CRITERION
+  minim_status_1dvar pk1int,   // 1D VAR MINIMISATION STATUS
   surfpress[1] pk9real,    // from slev, SFC PRESSURE
   skintemp[1] pk9real,     // from slev, SKIN TEMPERATURE
   u10m[2] pk9real,         // from slev, U-WIND 10M
   v10m[2] pk9real,         // from slev, V-WIND 10M
   prec_st[2] pk9real,      // new      , SFC STRAT. PRECIP.
   prec_cv[2] pk9real,      // new      , SFC CONV. PRECIP.
-  
+  cost pk9real,            // Ratio of cost functions Jo/Jo_n
+  sfc_rain_3d_fg pk9real,  // Rain at FG from 3D model
+  sfc_snow_3d_fg pk9real,  // ditto snow
+  sfc_rain_3d_an pk9real,  // Rain at 4D-Var analysis from 3D model
+  sfc_snow_3d_an pk9real,  // ditto snow  
+  rwp[4] pk9real,          // Rain, snow, cloud water and cloud ice paths [kg m^-2]
+  swp[4] pk9real,
+  cwp[4] pk9real,
+  iwp[4] pk9real,  
   ssmi_body @LINK,  
+
 #endif //* ECMA *//
 );
 
@@ -722,12 +750,14 @@ CREATE TABLE atovs_body AS (
 #ifdef ECMA
 CREATE TABLE ssmi_body AS (
   radcost pk9real,         // 1D VAR RADIANCE COST 
-  rad_cost pk9real,        // new, COST FRACTION Jo_1/Jo_n
   rad_obs      pk9real,    // new, RADIANCE OBSERVATION
   rad_fg_depar pk9real,    // new, RADIANCE FG DEPARTURE
   rad_an_depar pk9real,    // new, RADIANCE AN DEPARTURE
   rad_obs_err  pk9real,    // new, RADIANCE OBS. ERROR
   rad_bias     pk9real,    // new, RADIANCE BIAS
+  rad_fg_3d    pk9real,    // new, RADIANCES AT FG USING 3D MODEL CLOUDS
+  rad_4dan     pk9real,    // new, RADIANCES AT 4D AN USING 3D MODEL CLOUDS
+
   frequency pk9real,       // CHANNEL CENTRE FREQUENCY
   bandwidth pk9real,       // CHANNEL BAND WIDTH
   polarisation pk9real,    // ANTENNA POLARISATION
@@ -778,3 +808,116 @@ CREATE TABLE radar_body AS (
   temp_1dv       pk9real,         // erreur 1Dvar sur temp
   q_1dv          pk9real,         // erreur 1Dvar sur q
 );
+
+#ifdef ECMA
+
+CREATE TABLE aeolus_hdr AS (
+  aeolus_hdrflag aeolus_hdrflag_t,      // Aeolus header flags
+
+  aeolus_1b      @LINK,  
+  aeolus_auxmet  @LINK,  
+  aeolus_2b      @LINK,  
+
+  productname[8] string,                // productname of originating L1B data
+  geoid_separation pk9real,             //
+
+  mie_gwd_hlos            pk9real,
+  mie_gwd_hlos_weight     pk9real,
+  ray_gwd_hlos            pk9real,
+  ray_gwd_hlos_weight     pk9real,
+
+  laser_wavelength        pk9real,
+  mie_error_quantifier[3] pk9real,
+  ray_error_quantifier[4] pk9real,
+  tripod_correction[16]   pk9real,
+
+  mie_calib_valid                   pk1int,
+
+  mie_meas_mean_sensitivity         pk9real,
+  mie_meas_zero_frequency           pk9real,
+  mie_meas_response_err_stdev       pk9real,
+  mie_ref_pulse_mean_sensitivity    pk9real,
+
+  ray_calib_valid                   pk1int,
+
+  ray_meas_mean_sensitivity         pk9real,
+  ray_meas_zero_frequency           pk9real,
+  ray_meas_response_err_stdev       pk9real,
+  ray_ref_pulse_mean_sensitivity    pk9real,
+
+  aeolus_hdr_calib @LINK,
+);
+
+CREATE TABLE aeolus_hdr_calib AS (
+  calib_stepno		        pk1int,
+
+  mie_frequency_offset          pk9real,
+  mie_meas_response             pk9real,
+  mie_meas_response_err         pk9real,
+  mie_ref_pulse_response        pk9real,
+  mie_ref_pulse_response_err    pk9real,
+
+  ray_frequency_offset          pk9real,
+  ray_meas_response             pk9real,
+  ray_meas_response_err         pk9real,
+  ray_ref_pulse_response        pk9real,
+  ray_ref_pulse_response_err    pk9real,
+);
+
+CREATE TABLE aeolus_1b AS (
+  azimuth              pk9real,         // BEAM AZIMUTH ANGLE
+  channel              pk1int,          // Flag for Mie or Rayleigh
+  aeolus_bin1b         pk1int,          // 1B bin number
+  aeolus_meas          pk1int,          // measurement number
+  lat                  pk9real,         // Latitude of measurement bin
+  lon                  pk9real,         // Longitude of measurement bin
+  altitude             pk9real,         // Altitude of measurement bin
+
+  aocs_los_velocity    pk9real,
+  scattering_ratio     pk9real,
+
+  mie_ref_pulse[18]    pk9real,
+  ray_a_ref_pulse      pk9real,
+  ray_b_ref_pulse      pk9real,
+  mie_meas_data[18]    pk9real,
+
+  mie_useful_signal    pk9real,
+  ray_a_useful_signal  pk9real,
+  ray_b_useful_signal  pk9real,
+);
+
+CREATE TABLE aeolus_auxmet AS (
+  lat           pk9real,              // Latitude
+  lon           pk9real,              // Longitude
+  lev           pk9real,              // Model level (zero for surface values)
+  ptop          pk9real,              // Pressure at top of layer
+  pnom          pk9real,              // Nominal pressure within layer
+  ztop          pk9real,              // Geopotential height at top of layer
+  znom          pk9real,              // Nominal geopotential height within layer
+  u             pk9real,              // Uwind
+  v             pk9real,              // Vwind
+  t             pk9real,              // Temperature
+  rh            pk9real,              // Relative humidity
+  q             pk9real,              // Specific humidity
+  cc            pk9real,              // Cloud cover
+  clwc          pk9real,              // Cloud liquid water content
+  ciwc          pk9real,              // Cloud ice water content
+  error_t       pk9real,              // Error estimate for temperature
+  error_rh      pk9real,              // Error estimate for relative humidity
+  error_p       pk9real,              // Error estimate for pressure
+);
+
+CREATE TABLE aeolus_2b AS (
+  azimuth pk9real,                      // BEAM AZIMUTH ANGLE
+  channel              pk1int,          // Flag for Mie or Rayleigh
+  aeolus_bin2b         pk1int,          // 2B bin number
+  aeolus_hlos_method   pk1int,          // HLOS method
+  cog_x                pk9real,         // COG latitude
+  cog_y                pk9real,         // COG longitude
+  cog_zbase            pk9real,         // COG height of layer base
+  cog_ztop             pk9real,         // COG height of layer top
+  hlos                 pk9real,         // HLOS in observation bin
+  hlos_err             pk9real,         // HLOS err estimate
+);
+
+#endif /* ECMA */

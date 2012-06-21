@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    A schema to allow testing of all types defined in EE_DataTypes.xsd
+    which is done by calling the testprogram: TestValidate.py
+    (look in this file for details how it is done)
+
+    Modifications:
+    J. de Kloe  26-Apr-2007  a first try
+==========================================================================-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+            elementFormDefault="qualified">
+
+<!-- include the schema definition for the standard Earth Explorer types -->
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
+
+<!-- combine all types into a single sequence for use in the test file -->
+<xs:element name="EE_Test">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="DateTimeTest"      type="DateTime"     />
+      <xs:element name="StringTest"        type="String"       />
+      <xs:element name="StringOrEmptyTest" type="StringOrEmpty"/>
+      <xs:element name="EnumTest"          type="Enum"         />
+      <xs:element name="BooleanTest"       type="Boolean"      />
+      <xs:element name="IntAucTest"        type="IntAuc"       />
+      <xs:element name="IntAcTest"         type="IntAc"        />
+      <xs:element name="IntAusTest"        type="IntAus"       />
+      <xs:element name="IntAsTest"         type="IntAs"        />
+      <xs:element name="IntAulTest"        type="IntAul"       />
+      <xs:element name="IntAlTest"         type="IntAl"        />
+      <xs:element name="IntAdTest"         type="IntAd"        />
+      <xs:element name="FAdoxyTest"        type="FAdoxy"       />
+      <xs:element name="SpareTest"         type="Spare"        />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<!-- these test items are used by the unit tests -->
+<xs:element name="DateTimeTest"      type="DateTime"     />
+<xs:element name="StringTest"        type="String"       />
+<xs:element name="StringOrEmptyTest" type="StringOrEmpty"/>
+<xs:element name="EnumTest"          type="Enum"         />
+<xs:element name="BooleanTest"       type="Boolean"      />
+<xs:element name="IntAucTest"        type="IntAuc"       />
+<xs:element name="IntAcTest"         type="IntAc"        />
+<xs:element name="IntAusTest"        type="IntAus"       />
+<xs:element name="IntAsTest"         type="IntAs"        />
+<xs:element name="IntAulTest"        type="IntAul"       />
+<xs:element name="IntAlTest"         type="IntAl"        />
+<xs:element name="IntAdTest"         type="IntAd"        />
+<xs:element name="FAdoxyTest"        type="FAdoxy"       />
+<xs:element name="SpareTest"         type="Spare"        />
+
+</xs:schema>

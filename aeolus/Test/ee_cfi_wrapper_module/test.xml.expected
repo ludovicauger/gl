@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<Earth_Explorer_File xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="Dummy_Schema.xsd">
+  <Earth_Explorer_Header>
+    <Fixed_Header>
+      <File_Name>file_name_value</File_Name>
+      <File_Description>file_description_value</File_Description>
+      <Notes>notes_value</Notes>
+      <Mission>mission_value</Mission>
+      <File_Class>file_class_value</File_Class>
+      <File_Type>file_type_value</File_Type>
+      <Validity_Period>
+        <Validity_Start>   validity_start_value</Validity_Start>
+        <Validity_Stop>    validity_stop_value</Validity_Stop>
+      </Validity_Period>
+      <File_Version>0001</File_Version>
+      <Source>
+        <System>system_value</System>
+        <Creator>creator_value</Creator>
+        <Creator_Version>creator_version_value</Creator_Version>
+        <Creation_Date>    creation_date_value</Creation_Date>
+      </Source>
+    </Fixed_Header>
+    <Variable_Header></Variable_Header>
+  </Earth_Explorer_Header>
+  <test_1></test_1>
+  <test_2>
+    <test_2a></test_2a>
+    <test_2b count="12345" version="1.2">this is a simple xml test</test_2b>
+    <test_2c></test_2c>
+  </test_2>
+  <test_3></test_3>
+</Earth_Explorer_File>

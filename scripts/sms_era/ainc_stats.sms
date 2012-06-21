@@ -1,0 +1,23 @@
+%manual
+
+Description:  Compute analysis increment statistics
+
+%end
+
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+use metpy
+
+cd $TMPDIR
+
+export ECDIR=ec:${FSROOT}/${EXPVER}
+
+metpy $BINS/ainc_tz_calc.py $EXPVER $BASETIME
+
+%include <endt.h>

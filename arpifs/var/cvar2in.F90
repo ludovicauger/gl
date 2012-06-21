@@ -49,7 +49,7 @@ SUBROUTINE CVAR2IN(YDVAZX)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NCONF, LELAM
-USE YOMJG    , ONLY : TMEANUVER
+USE YOMJG    , ONLY : TMEANUVER, LSPFCE
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
 USE YOMSKF   , ONLY : LSKF, NSKFVECS, YSKFROT, YSKFMAT, SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
@@ -76,7 +76,7 @@ TYPE(control_vector) :: YLVAZX, YLCV
 INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS)
 REAL(KIND=JPRB) :: ZPS
-LOGICAL :: LL2DIMO
+LOGICAL :: LL2DIMO, LLSPFCE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -127,7 +127,8 @@ ELSE
   YLVAZX = YDVAZX
 ENDIF
 
-!     3.    Apply B matrix (inverse). Result returned in SPA3JB and SPA2JB.  !           -----------------------------------------------------------
+!     3.    Apply B matrix (inverse). Result returned in SPA3JB and SPA2JB.  
+!           -----------------------------------------------------------
 
 ! Initial condition
 IF (YLVAZX%LINITCV) THEN
@@ -146,7 +147,10 @@ IF (YLVAZX%nmoderr>0) THEN
     DO jj=1,NDIM_MODERR
       ii=(jj-1)*il
       YLCV%INITCV(:)=YLVAZX%MODERR(ii+1:ii+il)
+      LLSPFCE=LSPFCE
+      LSPFCE=.TRUE.
       CALL CVAR3IN(YLCV,SPCTLMODERR,0)
+      LSPFCE=LLSPFCE
       CALL SPEC_SPLIT(SPCTLMODERR,SPMODERR(jj),SPGPMODERR)
       CALL SPEC2GRID(SPGPMODERR,GPMODERR(jj))
     ENDDO

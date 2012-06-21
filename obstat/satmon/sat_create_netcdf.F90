@@ -1,4 +1,3 @@
-
 ! Program to create netCDF templates for monitoring programs
 !-------------------------------------------------------------------------------
 
@@ -178,14 +177,14 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Begin program sat_create_netcdf
 !-------------------------------------------------------------------------------
- PRINT*,'Begin of sat_create_netcdf.f90'
+ WRITE(0,*) 'Begin of sat_create_netcdf.f90'
 
 !-------------------------------------------------------------------------------
 ! Section 1: Set definition variables and steering parameters (from namelist)
 !-------------------------------------------------------------------------------
 ! Section 1a: Set fixed global variables and defaults for namelist parameters
 !-------------------------------------------------------------------------------
-  PRINT*,"Call: init_var"
+  WRITE(0,*) "Call: init_var"
   CALL init_var(satellite,sensor,codetype,mode,file_in,l_odb  ,&
        expver,class_sat,l_bcor_ext                                              ,&!NAMELIST input
        maxsurf,maxchan,maxarea,maxflag                            		,&
@@ -202,11 +201,11 @@ IMPLICIT NONE
        nflaggeo,isel_flaggeo                                                    ,&!NAMELIST sel_flaggeo
        nflaghov,isel_flaghov                                                    ,&!NAMELIST sel_flaghov
        lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h)                       !NAMELIST time_average
-  PRINT*,"Back in: sat_create_netcdf"
+  WRITE(0,*) "Back in: sat_create_netcdf"
 !-------------------------------------------------------------------------------
 ! Section 1b: Read namelist input parameters
 !-------------------------------------------------------------------------------
-  PRINT*,"Reading input....."
+  WRITE(0,*) "Reading input....."
   READ(*,input,END=10)
 10 CONTINUE
   WRITE(*,input)
@@ -218,7 +217,7 @@ IMPLICIT NONE
   READ(*,sel_lev,END=11)
 11 CONTINUE
   IF (nselect == 0) THEN
-    PRINT*, 'sat_create_netcdf: No channel/level selected for output !!'
+    WRITE(0,*) 'sat_create_netcdf: No channel/level selected for output !!'
     CALL EXIT(1)
   ENDIF
   isel_chan(nselect+1:maxchan)=0
@@ -284,11 +283,13 @@ PRINT *,"Finished reading input"
 
   ALLOCATE (lev_t(nselect), STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE (lev_b(nselect), STAT=iallo ) ; ierr = ierr + iallo
-
-  CALL set_lev_boundaries(mode,satellite,sensor              ,&
-                          l_inter, isel_chan(1:nselect)      ,&
-                          pres_t(1:nchan),pres_b(1:nchan),lev_t,lev_b      ,&
+  
+  IF ( TRIM(mode) /= 'airs' .AND. TRIM(mode) /= 'iasi' ) THEN  
+    CALL set_lev_boundaries(mode,satellite,sensor                     ,&
+                          l_inter, isel_chan(1:nselect)               ,&
+                          pres_t(1:nchan),pres_b(1:nchan),lev_t,lev_b ,&
                           ierr)
+  END IF
 
 !-------------------------------------------------------------------------------
 ! Section 3: Create netCDF file(s) for treated satellite/instrument
@@ -296,7 +297,7 @@ PRINT *,"Finished reading input"
 
   IF(l_hov) THEN
 
-    print*,'Calling template_hov, creating file :',TRIM(file_nc_hov)
+    WRITE(0,*)'Calling template_hov, creating file :',TRIM(file_nc_hov)
     CALL template_hov(file_nc_hov,satellite,sensor,codetype,expver,tslot_h,&
                       l_bcor_ext                                          ,&
                       nselect,isel_chan,midtime,dlat_h                    ,&
@@ -316,7 +317,7 @@ PRINT *,"Finished reading input"
   IF (l_geomean) THEN
 
       IF (lgeo_weekly) THEN
-         print*,'Calling template_geo, creating weekly file :',TRIM(file_nc_geo_w)
+         WRITE(0,*) 'Calling template_geo, creating weekly file :',TRIM(file_nc_geo_w)
          CALL template_geo(file_nc_geo_w,satellite,sensor,codetype,expver    ,&
                            midtime,tslot_h,l_bcor_ext                        ,&
                            nselect,isel_chan,lgeo_tslot                      ,&
@@ -333,7 +334,7 @@ PRINT *,"Finished reading input"
          ENDIF
       ENDIF
       IF (lgeo_monthly) THEN
-         print*,'Calling template_geo, creating monthly file :',TRIM(file_nc_geo_m)
+         WRITE(0,*) 'Calling template_geo, creating monthly file :',TRIM(file_nc_geo_m)
          CALL template_geo(file_nc_geo_m,satellite,sensor,codetype,expver    ,&
                            midtime,tslot_h,l_bcor_ext                        ,&
                            nselect,isel_chan,lgeo_tslot                      ,&
@@ -359,7 +360,7 @@ PRINT *,"Finished reading input"
   
   IF(l_history) THEN
 
-    print*,'Calling template_hist, creating file :',TRIM(file_nc_hist)
+    WRITE(0,*) 'Calling template_hist, creating file :',TRIM(file_nc_hist)
     CALL template_hist(file_nc_hist,satellite,sensor,codetype,expver    ,&
                       tslot_h,midtime,l_bcor_ext                        ,&
                       nselect,isel_chan,narea,nsurf,isel_surf           ,&
@@ -376,7 +377,7 @@ PRINT *,"Finished reading input"
 
   ENDIF
 
-  PRINT*,'End of sat_create_netcdf.f90'
+  WRITE(0,*) 'End of sat_create_netcdf.f90'
   PRINT*
 !-------------------------------------------------------------------------------
 END PROGRAM sat_create_netcdf

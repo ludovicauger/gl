@@ -1,4 +1,5 @@
-SUBROUTINE ONEDVAR_RAINTB_SET(PRAIN_2DCHAN, KST, KEND, KSTJ, KENDJ, KHLPRDY)
+SUBROUTINE ONEDVAR_RAINTB_SET(PRAIN_2DCHAN, PSLAT_OBS, PSEA_ICE, PLAND_SEA, &
+ & PT_SFC, KST, KEND, KSTJ, KENDJ, KHLPRDY, KSATID)
 
 !****-------------------------------------------------------------------
 !**** *ONEDVAR_RAINTB_SET* - ONEDVAR LOAD BALANCING
@@ -27,75 +28,115 @@ SUBROUTINE ONEDVAR_RAINTB_SET(PRAIN_2DCHAN, KST, KEND, KSTJ, KENDJ, KHLPRDY)
 !     --------------
 !        J. Hague      22-Nov-2005  Load balancing for 1D-Var
 !        A. Geer        1-Apr-2006  Ensure correct failure code generated for each obs
+!        C. O'Dell     26-Oct-2006  Modified for consistency with new ONEDVAR_FSTSCRN
+!        C. O'Dell     17-Jan-2006  Change fast-screening
+!        A. Geer       27-Feb-2007  Multiple sensors
 !     --------------------------------------------------------------------------------
 
-USE PARKIND1  ,   ONLY : JPIM, JPRB
-USE YOMHOOK   ,   ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   ,    ONLY : NPROMA
-USE YOM_PTR_SSMI, ONLY : MFLDS_2DCHAN, M_TB_OB, M_SSMI_CHAN
-USE YOMRAIN_LB,   ONLY : JPHLP
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE YOMDIM, ONLY : NPROMA
+USE PARONEDVAR, ONLY : NMAX_CHANNELS
+USE YOMRAIN_LB, ONLY : JPHLP
+USE YOMONEDVAR, ONLY : ONEDVAR_ID, STREAM1D_NUM, STREAM1D_ACTIVE, &
+  &  STREAM1D_MODE
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)    , INTENT(IN)   :: PRAIN_2DCHAN(NPROMA,M_SSMI_CHAN,MFLDS_2DCHAN)
-INTEGER(KIND=JPIM) , INTENT(IN)   :: KST, KEND
-INTEGER(KIND=JPIM) , INTENT(INOUT):: KSTJ(JPHLP+1), KENDJ(JPHLP+1)
-INTEGER(KIND=JPIM) , INTENT(IN)   :: KHLPRDY(JPHLP+1)
+REAL(KIND=JPRB), INTENT(IN)  :: PRAIN_2DCHAN(NPROMA,STREAM1D_NUM,NMAX_CHANNELS)
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(NPROMA) :: PSLAT_OBS, PSEA_ICE, PLAND_SEA, PT_SFC
+INTEGER(KIND=JPIM), INTENT(IN) :: KST, KEND
+INTEGER(KIND=JPIM), INTENT(INOUT) :: KSTJ(JPHLP+1), KENDJ(JPHLP+1)
+INTEGER(KIND=JPIM), INTENT(IN) :: KHLPRDY(JPHLP+1)
+INTEGER(KIND=JPIM), INTENT(IN) :: KSATID(NPROMA,STREAM1D_NUM) ! SATELLITE BUFR ID ARRAY
 
-INTEGER(KIND=JPIM) :: ILEN(JPHLP+1)
-INTEGER(KIND=JPIM) :: ICNTX(NPROMA)
-INTEGER(KIND=JPIM) :: ICNT, JJJ, JJ, IFIN, IREMAIN
-LOGICAL            :: LL_PROF3(NPROMA), LL_PROF4(NPROMA)
+INTEGER(KIND=JPIM) :: JJX(NPROMA), INOBSX(NPROMA)
+INTEGER(KIND=JPIM) :: ICNT, JFOUNDX, JJ, ISTREAM1D, JPROC
+INTEGER(KIND=JPIM) :: ISAT, IFAIL, INCHAN, INAPRROX, INALLOCATED, INWORKERS
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "onedvar_fstscrn.intfb.h"
+#include "onedvar_find_satsens.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SET',0,ZHOOK_HANDLE)
 
-CALL ONEDVAR_FSTSCRN(KST,KEND,NPROMA,PRAIN_2DCHAN(1,1,M_TB_OB),LL_PROF3,LL_PROF4)
+INWORKERS = KHLPRDY(1)+1
 
 ! Count up observations that are likely to require full 
 ! (i.e. time consuming) 1D-var processing
 ICNT=0
-ICNTX(:)=0
-JJJ=1
+JJX(:)=0
+INOBSX(:)=0
+JFOUNDX=1
+
+! Grid point loop
 DO JJ=KST,KEND
-  IF(PRAIN_2DCHAN(JJ,1,M_TB_OB)  > 0.0D0 ) THEN
-    IF(LL_PROF3(JJ) .OR. LL_PROF4(JJ)) THEN
-      ICNT = ICNT+1
-      ICNTX(JJJ)=JJ
-      JJJ=JJJ+1
-    ENDIF
-  ENDIF
-ENDDO
 
-! Find the number of these observations to be given to each 
-! available helper process
-ILEN(:)=0
-IREMAIN = ICNT
-DO WHILE( IREMAIN > 0) 
-  DO JJ=1,KHLPRDY(1)+1
-    ILEN(JJ)=ILEN(JJ)+1
-    IREMAIN=IREMAIN-1
-    IF(IREMAIN == 0) EXIT
+  ! Multiple streams at each grid point
+  DO ISTREAM1D=1,STREAM1D_NUM
+   
+    IF ( STREAM1D_MODE(ISTREAM1D) == STREAM1D_ACTIVE ) THEN
+   
+      ! Find index to the onedvar satellite lookup table    
+      CALL ONEDVAR_FIND_SATSENS( KSATID(JJ,ISTREAM1D), ISAT)    
+      IF (ISAT == 0) CYCLE ! Sensor not recognised. This will be flagged later.
+
+      IFAIL = 0
+      INCHAN = ONEDVAR_ID(ISAT) % NCHANNELS
+      CALL ONEDVAR_FSTSCRN(ONEDVAR_ID(ISAT) % SENSID, &
+         & INCHAN, &
+         & PRAIN_2DCHAN(JJ,ISTREAM1D,1:INCHAN), &
+         & PSLAT_OBS(JJ), PSEA_ICE(JJ), &
+         & PLAND_SEA(JJ), PT_SFC(JJ), IFAIL)
+
+      IF(IFAIL==0) THEN
+      
+        ! OK observation found
+        JJX(JFOUNDX)=JJ ! grid point location of found obs        
+        INOBSX(JFOUNDX)=INOBSX(JFOUNDX) + 1 ! Number of obs at this location  
+           
+      ENDIF
+
+    ENDIF 
   ENDDO
+  
+  IF (INOBSX(JFOUNDX) > 0) THEN
+    JFOUNDX=JFOUNDX+1    
+    ICNT = ICNT+1      
+  ENDIF
+  
 ENDDO
 
-! Allocate start and end indices covering all obs, not
-! just those likely to require full 1D-Var processing.
-IFIN=0
+! Find the approximate number of these observations to be given
+! to each available process
+INAPRROX = 1 + ICNT/INWORKERS
+
+! Divide into contiguous chunks of grid points, bearing in mind
+! that one grid point may have more than one observation in the
+! multiple stream case. 
+JFOUNDX=0
 KSTJ(:)=0
 KENDJ(:)=0
 KSTJ(1)=KST
-DO JJ=1,KHLPRDY(1)+1
-  IFIN=IFIN+ILEN(JJ)
-  IF (IFIN < ICNT) THEN
-    KENDJ(JJ)=ICNTX(IFIN)
-    KSTJ(JJ+1)=KENDJ(JJ) + 1
+DO JPROC=1,INWORKERS
+ 
+  ! Find actual number of obs for each processor
+  INALLOCATED = 0
+  DO WHILE ((INALLOCATED < INAPRROX) .AND. (JFOUNDX < ICNT))
+    JFOUNDX=JFOUNDX+1
+    INALLOCATED = INALLOCATED + INOBSX(JFOUNDX)
+  ENDDO
+
+  ! Allocate the corresponding grid point start and end values,
+  ! ultimately covering all grid points.
+  IF (JFOUNDX < ICNT) THEN
+    KENDJ(JPROC)=JJX(JFOUNDX)
+    KSTJ(JPROC+1)=KENDJ(JPROC) + 1
   ELSE
-    KENDJ(JJ)=KEND
+    KENDJ(JPROC)=KEND
     EXIT
-  ENDIF     
+  ENDIF   
+
 ENDDO 
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SET',1,ZHOOK_HANDLE)

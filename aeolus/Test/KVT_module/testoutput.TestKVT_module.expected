@@ -1,0 +1,8 @@
+ writing KVT data to binary file: kvt_test_file.bin
+ done with writing test
+ reading KVT data from binary file: kvt_test_file.bin
+ reading result: name = [testitem1] value = [dummy value]
+ reading result: name = [testitem2] value = [15] phys_unit = [bytes]
+ successfully read spare item of size : 25
+ reading result: name = [testitem3] value = [value deliberately m]
+ done with reading test

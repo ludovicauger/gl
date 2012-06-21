@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LECURR   ,LE4ALB
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,&
+USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC,&
@@ -17,6 +17,7 @@ USE YOMGEM   , ONLY : NGPTOT
 
 USE YOMMP    , ONLY : MYPROC
 USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
+USE YOEAERSRC, ONLY: LEPAERO
 
 !**** *SUMCC* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
 
@@ -69,6 +70,7 @@ USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
 !                    JPh. Piedelievre : coupled model in distributed memory mode.
 !                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
 !        JJMorcrette, 20060605 MODIS albedo
+!        JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
 
 !-----------------------------------------------------------------------
 
@@ -149,36 +151,84 @@ ENDIF
 IF (LMCCEC) THEN
   NFRCPL=NFRCO
   IF (LMCC04) THEN
-    NCLIMTOT=3
-    NCLIMR=1
-    NCLIGC(1)=174
-    NCLIGC(2)=139
-    NCLIGC(3)=31
-    IF (LECURR .AND. .NOT.LE4ALB) THEN
-      NCLIMTOT=5
-      NCLIGC(4)=131
-      NCLIGC(5)=132
-    ELSEIF (LE4ALB .AND. .NOT.LECURR) THEN
-      NCLIMTOT=7
+    IF(LE4ALB) THEN
+      IF(LECURR) THEN
+        NCLIMTOT=9
+        NCLIMR=5
+        NCLIGC(1)=174
+        NCLIGC(2)=15
+        NCLIGC(3)=16
+        NCLIGC(4)=17
+        NCLIGC(5)=18
+        NCLIGC(6)=139
+        NCLIGC(7)=31
+        NCLIGC(8)=131
+        NCLIGC(9)=132
+      ELSE
+        NCLIMTOT=7
+        NCLIMR=5
+        NCLIGC(1)=174
+        NCLIGC(2)=15
+        NCLIGC(3)=16
+        NCLIGC(4)=17
+        NCLIGC(5)=18
+        NCLIGC(6)=139
+        NCLIGC(7)=31
+      ENDIF
+    ELSE
+      IF(LECURR) THEN
+        NCLIMTOT=5
+        NCLIMR=1
+        NCLIGC(1)=174
+        NCLIGC(2)=139
+        NCLIGC(3)=31
+        NCLIGC(4)=131
+        NCLIGC(5)=132
+      ELSE
+        NCLIMTOT=3
+        NCLIMR=1
+        NCLIGC(1)=174
+        NCLIGC(2)=139
+        NCLIGC(3)=31
+      ENDIF
+    ENDIF
+
+    IF (LEPAERO) THEN
+      NCLIAER(1) =210052
+      NCLIAER(2) =210053
+      NCLIAER(3) =210054
+      NCLIAER(4) =210031
+      NCLIAER(5) =210032
+      NCLIAER(6) =210033
+      NCLIAER(7) =210034
+      NCLIAER(8) =210035
+      NCLIAER(9) =210036
+      NCLIAER(10)=210037
+      NCLIAER(11)=210038
+      NCLIAER(12)=210039
+      NCLIAER(13)=210040
+      NCLIAER(14)=210041
+      NCLIAER(15)=210042
+    ENDIF
+
+  ELSE
+    IF(LE4ALB) THEN
+      NCLIMR=7
+      NCLIMTOT=NCLIMR
+      NCLIGC(1)=31
+      NCLIGC(2)=139
+      NCLIGC(3)=174
       NCLIGC(4)=15
       NCLIGC(5)=16
-      NCLIGC(6)=17
+      NCLIGC(6)=17 
       NCLIGC(7)=18
-    ELSEIF (LE4ALB .AND. LECURR) THEN
-      NCLIMTOT=9
-      NCLIGC(4)=131
-      NCLIGC(5)=132
-      NCLIGC(6)=15
-      NCLIGC(7)=16
-      NCLIGC(8)=17
-      NCLIGC(9)=18
+    ELSE
+      NCLIMR=3
+      NCLIMTOT=NCLIMR
+      NCLIGC(1)=31
+      NCLIGC(2)=139
+      NCLIGC(3)=174
     ENDIF
-  ELSE
-    NCLIMR=3
-    NCLIMTOT=NCLIMR
-    NCLIGC(1)=31
-    NCLIGC(2)=139
-    NCLIGC(3)=174
   ENDIF
   IF (LMCCIEC) THEN
     NP1=1

@@ -88,6 +88,7 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
  & NXPEC    ,NUMXP    ,NPROMVC  ,NDLON    ,&
  & LOPTPROMA,NMSMAX
+USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -115,7 +116,7 @@ INTEGER(KIND=JPIM) :: IAVE, IBSET, &
  & IPRUSED, IRESTF, ISETW, ISETV, &
  & ISPEC2REM, ISTAL, JA, JB, JBSET, &
  & JGL, JJ, JL, JLEV, JLT, JMLOC, JNMODE, &
- & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND, IPROC
+ & IGPBLKSMX, IMX, IPR, IPROMA, IPROMABEG, IPROMAEND, IPROC
 
 INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
 INTEGER(KIND=JPIM) :: IIC(NPRTRV), IMYMS(NCMAX+1)
@@ -463,34 +464,44 @@ IF (LOPTPROMA) THEN
   ELSE
 !   Allow nproma to drift upwards by up to 5 percent if this results
 !   in a reduction of the number of grid point blocks
-    IPROMABEG=NPROMA+1
-    IPROMAEND=IPROMABEG+NPROMA*5/100
-    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-    NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
-    DO JJ=IPROMABEG,IPROMAEND
-      IMX=(NGPTOTMX-1)/JJ+1
-      IPR=(NGPTOTMX-1)/IMX+1
-      IF (IMX < IGPBLKSMX) THEN
-        IGPBLKSMX=IMX
-        NPROMA=IPR
-      ENDIF
-    ENDDO
-  ENDIF
+    ITHRMAX=OML_MAX_THREADS()
+    IF( ITHRMAX > 1 )THEN
 !    Optimise NPROMA for maximum number of threads
+      IPROMA=NPROMA*1.05
+      NPROMA=(NGPTOTMX-1)/ITHRMAX+1
+      I=1
+      DO WHILE( NPROMA > IPROMA )
+        I=I+1
+        NPROMA=(NGPTOTMX-1)/(ITHRMAX*I)+1
+      ENDDO
+!   Check if we have enough blocks to switch to a more optimal nproma
+!   i.e. more than 10 blocks per thread (for scalar only)
+      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+      IF( LOPT_SCALAR )THEN
+        IF( IGPBLKSMX/ITHRMAX > 10 )THEN
+          IF( NFLEVG <= 91 )THEN
+            NPROMA=32
+          ELSE
+            NPROMA=24
+          ENDIF
+        ENDIF
+      ENDIF
+    ELSE
+      IPROMABEG=NPROMA+1
+      IPROMAEND=IPROMABEG+NPROMA*5/100
+      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+      NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
+      DO JJ=IPROMABEG,IPROMAEND
+        IMX=(NGPTOTMX-1)/JJ+1
+        IPR=(NGPTOTMX-1)/IMX+1
+        IF (IMX < IGPBLKSMX) THEN
+          IGPBLKSMX=IMX
+          NPROMA=IPR
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDIF
 
-  ITHRMAX=OML_MAX_THREADS()
-  IF( ITHRMAX > 2 )THEN
-    NPROMA=(NGPTOT-1)/ITHRMAX+1
-    I=1
-    DO WHILE( NPROMA > 40 )
-      I=I+1
-      NPROMA=(NGPTOT-1)/(ITHRMAX*I)+1
-    ENDDO
-  ENDIF
-  !   Force nproma to be odd
-  IF( MOD(NPROMA,2) == 0 )THEN
-    NPROMA=NPROMA+1
-  ENDIF
   IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMA OPTIMISED =",I6)') NPROMA
   IF( NPROMM > 0)THEN
     NPROMM=NPROMA

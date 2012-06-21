@@ -7,6 +7,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_GEN
 USE TPM_DIM
+USE TPM_DISTR
 USE TPMALD_DIM
 USE TPM_FIELDS
 USE TPM_GEOMETRY
@@ -22,6 +23,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESETUP_GEOM_MOD:ESETUP_GEOM',0,ZHOOK_HANDLE)
+IF(.NOT.D%LGRIDONLY) THEN
 LLP1 = NPRINTLEV>0
 LLP2 = NPRINTLEV>1
 
@@ -53,6 +55,7 @@ IF(LLP1) THEN
   WRITE(NOUT,FMT='('' (JM,G%NDGLU) '')')
   WRITE(NOUT,FMT='(10(1X,''('',I4,I4,'')''))')&
    & (JM,G%NDGLU(JM),JM=0,RALD%NMSMAX)  
+ENDIF
 ENDIF
 IF (LHOOK) CALL DR_HOOK('ESETUP_GEOM_MOD:ESETUP_GEOM',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------

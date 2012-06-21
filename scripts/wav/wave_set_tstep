@@ -1,0 +1,171 @@
+wave_set_tstep ()
+{
+  #wave_set_tstep version:  20090318
+%include <set_traps.h>
+  set -eu
+  set +x
+  ########################################################################
+  #                                                                      #
+  #     function wave_set_tstep
+  #     -----------------------                                          #
+  #                                                                      #
+  #     Purpose     : sets idelpro, idelt, ishallow, licerun, irefra
+  #     -------       for use in wam_input                               #
+  #                   from the definition given in $wamresol             #
+  #                   and $lecurr                                     #
+  #
+  #                                                                      #
+  #     Usage       : wave_set_step $wamresol $lecurr                 #
+  #     -----                                                            #
+  #                                                                      #
+  ########################################################################
+
+  wamresol=$1
+  lecurr=$2
+
+  if [[ $wamresol = global25 ]] ; then
+    ishallow=0
+    idelpro=600
+    idelt=600
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global36 ]] ; then
+    ishallow=0
+    idelpro=720
+    idelt=720
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global50 ]] ; then
+    ishallow=0
+    idelpro=900
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global100 ]] ; then
+    ishallow=0
+    idelpro=900
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global150 ]] ; then
+    ishallow=1
+    idelpro=900
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global300 ]] ; then
+    ishallow=1
+    idelpro=1800
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global511 ]] ; then
+    ishallow=0
+    idelpro=900
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = medite25 ]] ; then
+    ishallow=0
+    idelpro=600
+    idelt=600
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = medite15 ]] ; then
+    ishallow=0
+    idelpro=450
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = medite10 ]] ; then
+    ishallow=0
+    idelpro=300
+    idelt=900
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = onegrdpt ]] ; then
+  # one grid point setup
+    ishallow=0
+    idelpro=300
+    idelt=300
+    licerun=F
+    irefra=0
+  elif [[ $wamresol = swamp ]] ; then
+    # swamp setup
+    ishallow=0
+    idelpro=900
+    idelt=900
+    licerun=F
+    irefra=0
+  elif [[ $wamresol = standrewbay ]] ; then
+    ishallow=0
+    idelpro=15
+    idelt=300
+    licerun=F
+    irefra=0
+  elif [[ $wamresol = gm20 ]] ; then
+    # Gulf of Mexico
+    ishallow=0
+    idelpro=450
+    idelt=450
+    licerun=F
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  else
+    print - "$0: ERROR -  wamresol=$wamresol.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit
+  fi
+
+  set +eu 
+
+  #======================================================================
+  #
+  #  End of wave_set_tstep
+  #
+  #======================================================================
+  set -e; trap 0; return 0 ##### reset trap
+}

@@ -22,7 +22,8 @@ CREATE VIEW satbody_scat AS
          soilmoist_sd@scatt_body, // r/o
          soilmoist_cf@scatt_body, // r/o
          soilmoist_pf@scatt_body, // r/o
-         land_fraction@scatt_body // r/o
+         land_fraction@scatt_body,// r/o
+
     FROM timeslot_index, index, hdr, sat, scatt, scatt_body
    WHERE obstype = $scatt
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

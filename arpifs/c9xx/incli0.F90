@@ -16,7 +16,7 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
  & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
  & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
- & NLISSP   ,FLISA    ,FLISB
+ & NLISSP   ,FLISA    ,FLISB   ,LSPSMORO
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
  & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
  & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
@@ -113,6 +113,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      D. Giard     : 05-04-04 semi-envelope and old ARPEGE cost functions
 !                              removed, polynomial cost function added, simple 
 !                              or no spectral fit for ARPEGE added 
+!      M. Hortal    : 05-09-07 spectral smoothing of orography by a diffusion operator 5del16
 !     ------------------------------------------------------------------
 
 #endif
@@ -198,6 +199,7 @@ NLISSR= 0
 !  Parameters for fitted orography
 !  LNEWORO : Switch to the new cost function (Bouteloup)
 !  LNEWORO2: Switch to the new cost function (Jerczynski)
+!  LSPSMORO: Switch for spectral smoothing of orography by a diffusion operator
 !  QMAX    : Maximum value of weight
 !  QMIN    : Min--------------------
 !  HMIN    : Reference height in the formulation of weight
@@ -207,6 +209,7 @@ NLISSR= 0
 !  Defaults are ARPEGE ones for the constants
 LNEWORO = .FALSE.
 LNEWORO2= .FALSE.
+LSPSMORO= .FALSE.
 QMAX    = 4._JPRB
 QMIN    = 2._JPRB
 HMIN    = 150._JPRB

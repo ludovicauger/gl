@@ -58,16 +58,9 @@ while [[ $i -le $no6htsl ]] ; do
   export PLOT_TIME
 
   stepfg=$(( PERIOD_4D - hinc ))
-  if [[ $LFG = ".true." ]] ; then
-    FGTYPE=\'FG\'
-    datefg=$PLOT_DATE
-    hourfg=$PLOT_TIME
-  else
-    FGTYPE=\'FC\'
-    prevdatefg=$( newdate  $yyyymmddhh  -$stepfg )
-    datefg=$( echo  $prevdatefg  |  cut  -c1-8 )
-    hourfg=$( echo  $prevdatefg  |  cut  -c9-10 )
-  fi
+  prevdatefg=$( newdate  $yyyymmddhh  -$stepfg )
+  datefg=$( echo  $prevdatefg  |  cut  -c1-8 )
+  hourfg=$( echo  $prevdatefg  |  cut  -c9-10 )
 
 FG_DATE=$datefg
 export FG_DATE
@@ -467,7 +460,7 @@ Z_AN = retrieve(
 
 Z_FG = retrieve(
 		in_common_Z,
-		TYPE		:	$FGTYPE,
+		TYPE		:	'FC',
 		DATE		:	fgdate,
 		TIME		:	fgtime,
 		STEP		:	fgstep
@@ -497,7 +490,7 @@ V_AN = retrieve(
 U_FG = retrieve(
 		in_common_W,
 		PARAM		:	'U',
-		TYPE		:	$FGTYPE,
+		TYPE		:	'FC',
 		DATE		:	fgdate,
 		TIME		:	fgtime,
 		STEP		:	fgstep
@@ -506,7 +499,7 @@ U_FG = retrieve(
 V_FG = retrieve(
 		in_common_W,
 		PARAM		:	'V',
-		TYPE		:	$FGTYPE,
+		TYPE		:	'FC',
 		DATE		:	fgdate,
 		TIME		:	fgtime,
 		STEP		:	fgstep

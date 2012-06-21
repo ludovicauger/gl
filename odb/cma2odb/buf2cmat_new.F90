@@ -53,7 +53,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
             &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,&
             &NSCAT4   ,NSCAT5   ,NEWPPCD  ,NMETAR   ,NPGPS    ,&
-            &NLIMB    ,NGPSRO
+            &NLIMB    ,NGPSRO   ,NDWLPCD
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,&
             &NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,&
@@ -69,7 +69,8 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBERST05 ,NBERST06 ,NBOTPAOB ,NBPAST01 ,NBSSSTTR ,NBSSSTTI ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,&
-            &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE
+            &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE,&
+            &NBSSTDWL ,NBSSIASI,NBMODIS
 
 IMPLICIT NONE
 
@@ -360,6 +361,14 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KCDTYP = NGTHRB
 
 !*          3.2.3a      (3,57)   - LEVEL-1C RADIANCE DATA:
+!                                  IASI:
+
+  ELSEIF(KBSUBT == NBSSIASI)        THEN
+    KOBTYP = NSATEM
+    KCDTYP = NGTHRB
+
+
+!*          3.2.3a      (3,57)   - LEVEL-1C RADIANCE DATA:
 !                                  AIRS:
 
   ELSEIF(KBSUBT == NBSSTHT6)        THEN
@@ -445,12 +454,24 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
+!*          3.13        (3,207)  - MODIS AEROSOLS
+! BEN - MODIS AEROSOLS has the same codetime as retrieved ozone
+  ELSEIF(KBSUBT == NBMODIS)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
 !*          3.2.6       (3,250)  - GPSRO
 
   ELSEIF(KBSUBT == NBGPSRO)        THEN
     KOBTYP = NLIMB
     KCDTYP = NGPSRO
 
+
+!*          3.13        (3,251)  - WIND PROFILERS (AEOLUS; HEIGHT)
+
+  ELSEIF(KBSUBT == NBSSTDWL)      THEN
+    KOBTYP = NPILOT
+    KCDTYP = NDWLPCD
 
 !*          3.14                 - NOT KNOWN BUFR SUBTYPE
 
@@ -562,14 +583,11 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        6.             ERS/SSMI/
+!        6.             ERS-1/SSMI/
 !                       ---------------
 
 ELSEIF(KBTYP == NBOTERS1)            THEN
   KOBTYP = NSCATT
-  IF(KBSUBT == NBERST03)               THEN
-    KOBTYP = NSATEM
-  ENDIF
 
 !*          6.1         (12,8)   - ERS-1
 !                       (12,122)
@@ -585,6 +603,7 @@ ELSEIF(KBTYP == NBOTERS1)            THEN
 
   ELSEIF(KBSUBT == NBERST03)        THEN
     KCDTYP = NSSMI
+    KOBTYP = NSATEM
 
 !*          6.4         (12,136) - NSCAT
 

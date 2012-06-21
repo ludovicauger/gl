@@ -21,9 +21,10 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 200Mb 
 
 cd $TMPDIR
+
+%include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
@@ -51,3 +52,4 @@ chmod u+x $TMPDIR/*
 mkabs_obstat
 
 %include <endt.h>
+%include <step2.h>

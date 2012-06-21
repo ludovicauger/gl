@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  ifstmerge - Gather ECMA databases and trajectories for split 4D-Var window
+
+DEPENDS ON
+
+  ifstrajs completion
+
+CONSOLE
+
+  ?
+
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/ifstmerge  <<\_eof_ifstmerge
+%include <ifstmerge>
+_eof_ifstmerge
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+
+set -a
+MXUP_TRAJ=%MXUP_TRAJ%
+set +a
+
+uptraj=%uptraj%
+ifstmerge -u $uptraj
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

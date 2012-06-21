@@ -261,7 +261,7 @@ ENDIF
 !   Set number of variables for ssmis
 !   ---------------------------------
 
-if(ksec1(7) == 49 ) then
+if(ksec1(7) == 49) then
   number_of_variables=1
 ENDIF
 
@@ -813,9 +813,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   width=2
   call sbyte(irval,ival,skip,width)
 
-
-
-  hdr(iobs,i_subtype) = ksec1(7)        ! subtype
+  hdr(iobs,i_subtype) = ksec1(7)        ! subtype 
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
   hdr(iobs,i_date)    = idate           ! date
   hdr(iobs,i_time)    = itime           ! time
@@ -1118,10 +1116,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_station_height )=-nvind          
   atovs(iobs,idx_atovs%l_zenith)         =-nvind         
   atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
-  atovs(iobs,idx_atovs%l_solar_zenith)   =-nvind        
-  atovs(iobs,idx_atovs%l_solar_azimuth)  =-nvind       
-
-
+!!  atovs(iobs,idx_atovs%l_solar_zenith)   =-nvind        
+!!  atovs(iobs,idx_atovs%l_solar_azimuth)  =-nvind       
+  CALL cODB_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
+       & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_zenith))
+  CALL cODB_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
+       & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_azimuth))
 
 ENDDO   ! 1 to number of subsets
 

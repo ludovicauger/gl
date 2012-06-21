@@ -60,6 +60,7 @@ USE YOMMKODB , ONLY :  NMKCMVSE ,LTOTREM
 USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES  
 USE YOMLUN   , ONLY : NULOUT
+USE YOMTVRAD , ONLY : MSENSOR_AIRS, MSENSOR_IASI
 
 !-----------------------------------------------------------------------
 
@@ -446,7 +447,8 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
     ENDIF
 
-    IF (ISENSOR /= 11) THEN ! All, but AIRS : re-create channel numbers ;-(
+    IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI) THEN 
+         ! All, but AIRS and IASI : re-create channel numbers ;-(
       IF(ICHAIN /= ICHAOUT) THEN
         ZTTPRES = ICHAOUT
       ENDIF

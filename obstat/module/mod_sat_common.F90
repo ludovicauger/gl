@@ -34,8 +34,9 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Local parameters:
 !--------------
-  INTEGER, PARAMETER  :: airs_chan_num = 324       ! set to number of AIRS channels in ODB => 324 (IR only)
-  INTEGER, PARAMETER  :: maxchan = airs_chan_num   ! maximal number of channels/levels for one single measurement at a certain lat/lon/time
+  INTEGER, PARAMETER  :: airs_chan_num = 324       ! set to number of AIRS channels in ODB
+  INTEGER, PARAMETER  :: iasi_chan_num = 366       ! set to number of IASI channels in ODB
+  INTEGER, PARAMETER  :: maxchan = iasi_chan_num   ! maximal number of channels/levels for one single measurement at a certain lat/lon/time
   INTEGER, PARAMETER  :: maxflag = 15              ! maximum number of flags
 
 ! End of module

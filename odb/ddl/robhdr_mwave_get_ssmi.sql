@@ -12,6 +12,7 @@ CREATE VIEW robhdr_mwave_get_ssmi AS
          lat,                    // MDBTLA
          lon,                    // MDBTLO
          tbflag,                 // MDBTB_FLAG hdr
+         tb_dist UPDATED,        // MDB_TB_DIST hdr
   FROM   timeslot_index, index, hdr
   WHERE  (timeslot BETWEEN $hdr_min AND $hdr_max) AND  sensor == 6 AND codetype == 215 AND obstype == 7 
 ;

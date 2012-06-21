@@ -1,4 +1,7 @@
 PROGRAM Simulobs2odb
+!
+! A program to create ODBs from tabulated text-file inputs
+!
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
@@ -43,7 +46,6 @@ npools = nproc
 
 narg=MPL_iargc()
 allocate(carg(narg))
-allocate(input_file(narg))
 LL_error = (narg < 2)
 
 narg = min(narg,size(carg))
@@ -57,10 +59,20 @@ thinning=1
 
 j = 1
 do while (j <= narg)
-  if(carg(j) == '-i' .AND. j < narg .AND. nfiles < size(input_file)) then
-     nfiles = nfiles + 1
-     input_file(nfiles)=carg(j+1)
+  if(carg(j) == '-c' .AND. j < narg) then
+    !-- Note: -c count_of_files must precede the option -f list_of_files_file
+    if (allocated(input_file)) deallocate(input_file)
+    read(carg(j+1),*) nfiles
+    j = j + 1
+    allocate(input_file(nfiles))
+    input_file(:) = ' '
+  elseif(carg(j) == '-f' .AND. j < narg) then
+     open(1,file=trim(carg(j+1)),status='old')
      j = j + 1
+     do jf=1,nfiles
+       read(1,'(a)') input_file(jf)
+     enddo
+     close(1)
   elseif(carg(j) == '-s' .AND. j < narg) then
      read(carg(j+1),*) npools
      j = j + 1
@@ -283,6 +295,8 @@ IO_LOOP: do jf=1,nfiles
   endif
 
  999  continue
+  call cma_close(io,rc)
+
   if (allocated(x)) deallocate(x)
   if (allocated(z)) deallocate(z)
   if (allocated(cvar)) deallocate(cvar)
@@ -293,8 +307,7 @@ IO_LOOP: do jf=1,nfiles
 enddo IO_LOOP
 
 if (allocated(ctable)) deallocate(ctable)
-
-call cma_close(io,rc)
+if (allocated(input_file)) deallocate(input_file)
 
 if (errflg > 0) then
   call ODB_abort('MAIN','Error count exceeded',errflg)

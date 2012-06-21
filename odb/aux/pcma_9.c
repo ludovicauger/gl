@@ -5,6 +5,8 @@
 
 #ifdef VPP
 #pragma global noalias
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 /* ODB_packing() moved here from ../lib/errtrap.c on 09/03/2005 by SS */
@@ -90,7 +92,7 @@ pcma_9_similar(const double  cma[],    /* double CMA[] */
   double refval = cma[0];
   int count = 1;
 
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
   for (i=1; i<lencma; i++) { /* Vectorizable */
     if (cma[i] == refval) count++;
   }
@@ -160,7 +162,7 @@ pcma_9_driver(int method, /* ignored */
     int mapped_method = ODB_packing(&method);
 
     /* If no change method, then ... */
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
     if (mapped_method == method) mapped_method = 2; /* Vectorizable */
 #else
     if (mapped_method == method) mapped_method = 3; /* Scalar */

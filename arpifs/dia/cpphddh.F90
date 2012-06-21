@@ -532,7 +532,7 @@ IF ( LHDHKS ) THEN
         PDHCV(JROF,JLEV,IDH+36) = PFSQIF(JROF,JLEV)
 !
         IF ( (LCONDWT.AND.LPROCLD).OR. & 
-             ( L3MT.OR.LSTRAPRO ) ) THEN
+           & ( L3MT.OR.LSTRAPRO ) ) THEN
 !           FPEVPL
           PDHCV(JROF,JLEV,IDH+37) = PFPEVPL(JROF,JLEV)
 !           FPEVPN

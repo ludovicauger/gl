@@ -1,5 +1,5 @@
 :
-#wave_save              version:  20040826
+#wave_save              version:  20100628
 set  -euxv
 
 #=======================================================================
@@ -19,20 +19,35 @@ set  -euxv
 #=======================================================================
 set  +v
 
-cd $WDIR
+cd $WDIR/wave
 
-if [[ $CLASS = od ]] ; then
-  for i in ESF performance ; do
-    if [[ -f $i ]] ; then
-      ecp -o $i ec:${DHSWAVE}/$i
+BACKUP_LIST=""
+if [[ $OD_MODE = true ]] ; then
+  ESFfiles=$(ls ESF*) || ESFfiles=ESF
+  perfiles=$(ls $DATA/wave/${STREAM}/performance*) || perfiles=performance
+  for i in $ESFfiles $perfiles ; do
+    ii=${i##*/}
+    flag_dir=${i%%/*}    # Double percent signs to handle SMS treatment of percent signs
+    [[ $flag_dir = $ii ]] && flag_file=flag_${ii} || flag_file=${flag_dir}/flag_${ii} 
+    if [[ -f ${flag_file} && -s $i ]] ; then
+      set +e ; ecp ec:${DHSWAVE}/$ii ${ii}_${BASETIME} ; set -e
+      if [[ -s ${ii}_${BASETIME} ]] ; then
+        set +e ; emv ${ii}_${BASETIME} ec:${DHSWAVE}/. ; set -e
+      fi
+      ecp -o $i ec:${DHSWAVE}/$ii
+      \rm ${flag_file}
+    elif [[ -f $i ]] ; then
+      ii=${i##*/}
+      ecp -o $i ec:${DHSWAVE}/$ii
     fi
+    BACKUP_LIST="$BACKUP_LIST $i"
   done
 fi
 
-if [[ $CLASS = od ]] ; then
-  list="BNV BAV BFL BOS SAR"
+if [[ $OD_MODE = true ]] ; then
+  list="BNV BAV BFL BOS SAR INA RA2 RF2 RAJ RFJ ASA FJ2 AJ2"
 else
-  list="BNV"
+  list="BNV INA"
 fi
 
 wamanlen=${WAMANLEN:=-1}
@@ -75,10 +90,19 @@ while [ $current_date -le $lastdate ] ; do
       run_parallel endeinv -i INV${filedate} -b BNV${filedate}
       mv BNV${filedate} BNV${filedate}${type}
     fi
+    if [[ -f INA${filedate} ]] ; then
+      mv INA${filedate} INA${filedate}${type}
+      ### REMOVE THE ABOVE LINE WHEN UNCOMMENTING THE FOLLOWING 3 LINES ####
+#      \rm -f BNA${filedate}
+#      run_parallel endeinv -i INA${filedate} -b BNA${filedate}
+#      mv BNA${filedate} BNA${filedate}${type}
+    elif [[ -f ../INA${filedate} ]] ; then
+      mv ../INA${filedate} INA${filedate}${type}
+    fi
   fi
 
   for i in $list ; do
-    if [[ $i = BOS || $i = BNV ]] ; then
+    if [[ $i = BOS || $i = BNV || $i = INA ]] ; then
       for ext in $type AN ; do
         if [[ -f ${i}${filedate}${ext} ]] ; then
           ecp -o $i${filedate}${ext} ec:$dhswave/$i$ext
@@ -90,6 +114,15 @@ while [ $current_date -le $lastdate ] ; do
       fi
     fi
   done
+
+  if [[ ${BACKUP_LIST:-""} != "" ]] ; then
+    # Back-up statistics files every 10 days
+    if [[ $dhsddhh = 0100 || $dhsddhh = 1100 || $dhsddhh = 2100 ]] ; then
+      for i in $BACKUP_LIST ; do
+        ecp $i ec:$dhswave/. || true
+      done
+    fi
+  fi
 
   current_date=$(newdate $current_date  +$data_period)
 done

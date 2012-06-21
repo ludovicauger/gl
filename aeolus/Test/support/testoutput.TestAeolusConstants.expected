@@ -1,0 +1,21 @@
+ Defined real constants:
+ REALACC(12)
+ pi =     3.141592653589793     
+ lambda =    3.5499999999999989E-007
+ kwvn   =     17699113.54135095     
+ kb     =    1.3806503000000001E-023
+ M      =    4.7924277648621700E-026
+ df     =     25000000.00000000     
+ c      =     299792458.0000000     
+ ENDREALACC
+ 
+ Defined character string constants:
+ software_version  = 01.31
+ software_ProcName = L2BP
+ software_TaskName = IPF2B_L1B_L2B
+ 
+ Defined integer constants:
+ N_range_gates      =       24
+ N_Meas_Max         =       67
+ N_Obs_Max_Mie      =        2
+ N_Obs_Max_Rayleigh =        2

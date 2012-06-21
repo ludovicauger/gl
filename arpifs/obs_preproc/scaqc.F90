@@ -36,7 +36,7 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !                         Qscatt flag is now in MDBSCPFL (like others Scatt data) 
 !     2007-04 C.Payan : control on number of "active" amb winds (exactly 2 sol)
 !                        plus v-comp just after u-comp, made for all Scatt data
-!                        (not only Qscatt data) 
+!                        (not only Qscat data) 
 !     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
 !                        KNMI added
 
@@ -57,6 +57,7 @@ USE YOMSCC   , ONLY : NTHINSCA ,NICESEAMASK ,NSCAT5_RQC
 USE YOMVNMB  , ONLY : NVNUMB
 USE GOMS     , ONLY : YGOMEC ,YGOMS  ,NUSE_ECCI
 USE MPL_MODULE
+USE LOCAL_TRAFOS
 
 IMPLICIT NONE
 
@@ -76,7 +77,7 @@ INTEGER(KIND=JPIM) :: ICELLN,INSTA,IPOSM,ICDTYPE(KLEN),INBINS,ISUM,ISUM_TOTAL,&
  & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES,IPRODCD,      &
  & ISCATQC,IWVC_QC,IPROD_KNMI  
 LOGICAL :: LLREJ,LL_TYPE(KLEN)
-REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2), ZSPD(2),ZDIF,ZU,ZV
+REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2) ,ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
 REAL(KIND=JPRB) :: ZCI,ZRCIMIN,ZRTMELTSICE
@@ -217,8 +218,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ZV   = ROBODY(IBODY+1,MDBVAR)
       IAMB = (JBODY+1)/2
       IF(ZU /= RMDI .AND. ZV /= RMDI) THEN
-        CALL UV2SD(ZU, ZV, ZSPD(IAMB), ZDIR(IAMB))
-        ZDIR(IAMB) = ZDIR(IAMB)*RADIANS
+        ZDIR(IAMB) = UV2DD(ZU, ZV)*RADIANS
       ELSE
         WRITE(NULERR,'(''  QSCATQC:: ERROR CONDITION...'')')
         WRITE(NULERR,'(''         JBODY IAMB ZU ZV ='',&
@@ -278,12 +278,10 @@ OBS_LOOP1: DO JOBS = 1, KLEN
        ZCI = ZRTMELTSICE - 1._JPRB
        ZCI = YGOMS(IPOSM)%TS
        IF (ZCI < ZRTMELTSICE) CYCLE OBS_LOOP1
-    ELSEIF (NICESEAMASK == 2) THEN                !ECCI mask 
+    ELSEIF (NICESEAMASK == 2 .OR. NICESEAMASK == 3) THEN  !ECCI mask 
        ZCI = ZRCIMIN + 1._JPRB
        IF (NUSE_ECCI == 1) ZCI = YGOMEC(IPOSM)%ECCI
        IF (ZCI > ZRCIMIN)  CYCLE OBS_LOOP1
-    ELSE
-       CYCLE OBS_LOOP1
     ENDIF
     CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),INSTA,IRSTA)
     IF(IRSTA(2) == 1.OR.IRSTA(3) == 1.OR.IRSTA(4) == 1) CYCLE OBS_LOOP1
@@ -320,12 +318,14 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 !   CHECK QUALITY FLAG DETERMINED BY IN-HOUSE WIND INVERSION (ASCATIF)
 !   Determined in BATOR for the French part, without Eumetsat QF (not tuned yet)
 !   To be possibly fine-tuned after more data has become available
+!   Switch off for early data since EUMETSAT did not fill QC-flags yet
+!   besides, all data looks o.k. anyway.
 !   IF( ISCATQC /= 0._JPIM ) LLREJ=.TRUE.
 !   CHECK QUALITY FLAG from KNMI (according to Ascat Wind Product Manual, Sea
 !   Ice SAF, Version 1.0, March 2007) + Land presence (replace land test of
 !   in-house QF (test recommended by ECMWF), made in ASCATIF (not amb winds produced)
 !   and excluded with the KNMI data)
-!   /18,17,16,15/=/Product Monitoring Flag, KNMI QC, Var QC/
+!   /18,17,16/=/Product Monitoring Flag, KNMI QC, Var QC/
     IF( IPRODCD == IPROD_KNMI ) THEN
        LLREJ=BTEST(IWVC_QC,18).OR.BTEST(IWVC_QC,17).OR.BTEST(IWVC_QC,16).OR.(ISCATQC /= 0_JPIM)
     ENDIF

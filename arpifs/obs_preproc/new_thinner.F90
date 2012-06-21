@@ -23,7 +23,7 @@ SUBROUTINE NEW_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !           CD_MODE    = Modus operandii
 !           KOBSTYPE_RQ= Observation type to process (-1 means ANY)
 !           KCDTYPE_RQ = Code type to process        (-1 means ANY)
-!           KSENSOR_RQ = Sensor type to process      (-1 means ANY)
+!           KSENSOR_RQ = Process like which sensor   (-1 means ANY)
 !           KVNM_RQ    = Variable number to process  (-1 means whole report)
 
 !        NEW_THINNER IS CALLED BY SUBROUTINE THINN
@@ -57,6 +57,7 @@ SUBROUTINE NEW_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
 !     05/08/2004  ANTJE DETHOF  ECMWF introduce thinning criteria for REO3 data
 !     06/03/2007  PAUL POLI         MF    introduce thinning for GPSRO
+!     30/03/2007  N. Bormann ECMWF Allow combined thinning of different sensors
 
 !     ------------------------------------------------------------------
 
@@ -171,8 +172,7 @@ DO JOBS = 1,ILEN
   ENDIF
 
   LL_TYPE(JOBS)=(IOBSTYPE == KOBSTYPE_RQ.OR. KOBSTYPE_RQ== -1) .AND. &
-   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) .AND. &
-   & (ISENSOR  == KSENSOR_RQ .OR. KSENSOR_RQ == -1)  
+   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) 
 
   IF(LL_TOSS254 .OR. LL_JUST254) THEN
     IDPTU  = ROBHDR(JOBS,MDBSBDPT)

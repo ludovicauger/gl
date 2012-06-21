@@ -18,7 +18,8 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 100
 # QSUB -lt 100
-# QSUB -lM 200Mb 
+
+%include <step1.h>
 
 [[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
@@ -42,8 +43,6 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-CHECK_DIR $WDIR
-
 %include <tmpdir.h>
 
 set -a
@@ -64,3 +63,4 @@ cd ..
 rm -r $TMPDIR
 
 %include <endt.h>
+%include <step2.h>

@@ -1,4 +1,4 @@
-INTERFACE
+INTERFACE        
     subroutine rttov_scattad_test (kflevg, kproma, &
                  & nfrequencies, nchannels, nbtout, coef_rttov, coef_scatt, &
                  & lprofiles                      , & 
@@ -6,9 +6,8 @@ INTERFACE
                  & channels                       , & 
                  & frequencies                    , & 
                  & polarisations                  , & 
-                 & emissivity_fw                  , &
-				 & profiles_fw                    , &
-				 & cld_profiles_fw)       
+                 & profiles_fw                    , &
+                 & cld_profiles_fw)       
 
     Use rttov_const, only :   &
      &  errorstatus_fatal,    &
@@ -44,8 +43,6 @@ INTERFACE
 
     type (rttov_coef      ), intent (inout) :: coef_rttov        
     type (rttov_scatt_coef), intent (inout) :: coef_scatt  
-
-    real (kind=jprb), dimension (nchannels),  Intent (inout) :: emissivity_fw 
     
     Type (profile_Type),        Intent (inout) :: profiles_fw     (kproma)  ! Atmospheric profiles
     Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_fw (kproma)  ! Cloud profiles with NWP levels

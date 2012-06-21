@@ -1,4 +1,4 @@
-       subroutine mlis0_1dv (n1d_x, n1d_y, n1d_z, n_max,       
+       subroutine mlis0_1dv (ksat, n1d_x, n1d_y, n1d_z, n_max,       
      +                       knumb, kstglo,
      +                       p1d_x_fg           , 
      +                       p1d_x_xt           , 
@@ -38,7 +38,9 @@ c
 c     Modifications
 c
 c                                Modified for 1Dvar rain assimilation
-c     A. Geer      4-Apr-2006    Change failure codes (ifail) 
+c     A. Geer      4-Apr-2006    Change failure codes (ifail)
+c
+c     C. O'Dell   15-Jan-2007    Pass through ksat for multiple sensors extension
 c
 c --- arguments
 c
@@ -46,7 +48,7 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
 
       implicit none
  
-      integer n1d_x,n1d_y,n1d_z
+      integer ksat, n1d_x,n1d_y,n1d_z
       integer n_max,knumb,kstglo
       real    p1d_b_evec (n1d_x,n1d_x)
       real    p1d_x_fg   (n1d_x)
@@ -144,7 +146,7 @@ c
 c
 c     --- appel simulateur
 c
-      call onedvar_simul (n1d_x, n1d_y, n1d_z, n_max,
+      call onedvar_simul (ksat, n1d_x, n1d_y, n1d_z, n_max,
      +                    knumb, kstglo,
      +                    x                  , 
      +                    p1d_x_fg           , 

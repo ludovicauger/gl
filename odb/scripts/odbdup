@@ -4,7 +4,7 @@ subpid=0
 trap 'echo "odbdup: Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #begin
 #
-# Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname] [-D] [-L] [-r]
+# Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname] [-D] [-L] [-r] [-Q]
 #
 # Purpose: Duplicates existing database with a different name
 #          The duplicate is a copy only if "-c" option used, otherwise
@@ -42,6 +42,9 @@ trap 'echo "odbdup: Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 # -r : Retains metadata, but removes data (-links) from output_db_dir. This option
 #      will ignore -c options and symbolic links for data
 # -m : Allow mismatch in database names
+# -Q : Do *NOT* use greatly speeded up dcagen (=dcaquick) maybe because
+#      input dca-files are binary, gzipped or otherwise invalid for dcaquick
+# -P : Do *NOT* run odbprune
 #
 #end
 #
@@ -53,6 +56,8 @@ trap 'echo "odbdup: Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                               22-Feb-2006 : Bring over the possible cache/ directory, too
 #                               13-Mar-2006 : Allow multiple -i options to enable composite databases
 #                               03-Apr-2006 : Option -m added
+#                               13-Nov-2006 : Option -Q added
+#                               13-Feb-2006 : Option -P added
 #
 #-----------------------------------------------------------------------
 
@@ -73,7 +78,7 @@ echo "$ARGS"
 
 #-----------------------------------------------------------------------
 
-FLAGS=cDFi:l:L:mo:r
+FLAGS=cDFi:l:L:mo:PQr
 
 copy=0
 dcagen=1
@@ -85,6 +90,8 @@ output=""
 outdb=""
 remdata=0
 mismatch=0
+dcaquick=1
+prune=1
 
 abort=no
 while getopts ${FLAGS} i
@@ -98,6 +105,8 @@ do
   L)    libtoo=1;;
   m)    mismatch=1;;
   o)    output="$OPTARG";;
+  P)    prune=0;;
+  Q)    dcaquick=0;;
   r)    remdata=1;;
   *)	abort=yes; break;;
   esac
@@ -145,6 +154,12 @@ if [[ "$inputdirs" != "" ]] ; then
   do
     if [[ -d $d ]] ; then
       tmp="$tmp $d"
+      if [[ $prune -eq 1 ]] ; then
+        # a hack; for now ... before odbprune -E & dcagen work together
+        if [[ ! -f $d/.odbprune_done ]] ; then
+          odbprune -i $d >/dev/null 2>&1 || :
+        fi
+      fi
     fi
   done
   inputdirs=$tmp
@@ -239,7 +254,8 @@ mkdir -p $output || {
 
 echo "Copy option (on=1/off=0) : $copy"
 echo "Enforce-option           : $enforce"
-echo "dcagen-option            : $dcagen"
+echo "dcagen-option (-D)       : $dcagen"
+echo "dcaquick-option (-Q)     : $dcaquick"
 echo "Library-option           : $libtoo"
 echo "Retain/remove-option     : $remdata"
 echo "Allow DB-name mismatches : $mismatch"
@@ -362,12 +378,18 @@ fi
 
 cd $thisdir
 cd $output
+
 if [[ $dcagen -eq 1 && ! -d dca ]] ; then
-  echo "Generating direct column access -indices. This may take a while ..."
-  dcagen -F -n -z &
-  subpid=$!
-  wait
-  subpid=0
+  if [[ $dcaquick -eq 0 ]] ; then 
+    echo "Generating direct column access -indices. This may take a while ..."
+    dcagen -F -n -z &
+    subpid=$!
+    wait
+    subpid=0
+  else
+    echo "Generating direct column access -indices using existing DCA-indices (quick)"
+    dcaquick
+  fi
 fi
 create_ioassign -l $outdb
 

@@ -154,9 +154,8 @@ Subroutine RTTVI(                                          &
   ! ............. for each RTTOVid
 !  Integer(Kind=jpim), Intent(inout) :: numchans(*)  ! Number of channels initialised
   Integer(Kind=jpim), Intent(inout) :: numchans(1:nrttovid)  ! Number of channels initialised
-  Integer(Kind=jpim), Intent(inout) :: niu1      ! optional unit number to read 
-  Integer(Kind=jpim)  :: niu2(30)      ! optional unit number to read 
-  ! rt_coef... files.
+  Integer(Kind=jpim), Intent(inout) :: niu1      ! optional unit number to read
+                                                 ! rtcoef files 
 
   !
   ! Scalar arguments with intent(out):
@@ -203,6 +202,8 @@ Subroutine RTTVI(                                          &
   Integer(Kind=jpim) :: iofld               ! counter on reading files
   Integer(Kind=jpim) :: ioproc              ! io proc dedicated to the reading
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
   !- End of header ------------------------------------------------------
 
   !
@@ -243,7 +244,6 @@ Subroutine RTTVI(                                          &
   njpst   = jpst
   nmwcldtop = jmwcldtop
   !ivch(:,:) = 0 
-  niu2(:)=niu1
   !
   !*         1.   Set up data for all satellites.
   !               --- -- ---- --- --- ----------
@@ -293,13 +293,13 @@ Subroutine RTTVI(                                          &
      endif
 
      If(numchans(msat) > 0) Then
-        If( niu2(msat) >0 ) Then
+        If( niu1 >0 ) Then
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
 	   Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
                   & kmyproc, ioproc,&
                   & channels = ivch(1:numchans(msat),msat), &
-                  & file_id = niu2(msat) ) 
+                  & file_id = niu1 ) 
            Call rttov_initcoeffs  (kerr, coef(msat), &
                  & knproc,kmyproc, ioproc)
         Else
@@ -312,12 +312,12 @@ Subroutine RTTVI(                                          &
                  & knproc,kmyproc, ioproc)
         End If
      Else
-        If( niu2(msat) >0 ) Then
+        If( niu1 >0 ) Then
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
            Call rttov_readcoeffs  (kerr, coef(msat), in_inst,&
                  & kmyproc, ioproc,&
-                 & file_id = niu2(msat) ) 
+                 & file_id = niu1 ) 
            Call rttov_initcoeffs  (kerr, coef(msat), &
                  & knproc,kmyproc, ioproc)
         Else

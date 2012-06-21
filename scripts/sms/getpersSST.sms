@@ -1,0 +1,69 @@
+%manual
+  get SST data from mars or ecfs storage
+%end
+
+%include <qsub.h>
+%include <qsub_job.h>
+# QSUB -lT 1000 -lt 1000 
+
+#=========================================================================
+##.AUTHOR  N WEDI
+##.DATE    15/10/97
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+%include <step1.h>
+
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+%include <grib_def.h>
+
+if [[ ${EPSTYPE:=NULL} = cv ]] && [[ ${RUNHINDCAST:=0} = 1 ]]; then
+  trap 0
+  smscomplete
+  exit 0
+fi
+
+export SSTLEN=%SSTLEN:$FCLENGTH%
+export SSTINT=%SSTINT:1%
+export EPSLEG=%EPSLEG:0%
+export EPSINISTEP_PREVIOUS=%EPSINISTEP_PREVIOUS:0%
+export RESOL=%EPSFCRES:$RESOL%
+export EPSMEMBER=%EPSMEMBER:0%
+
+cat  > getpersSST <<\_eof_getpersSST
+%include <getpersSST>
+_eof_getpersSST
+
+chmod u+x getpersSST
+
+#=============================================
+#  Get initial data
+#=============================================
+if [ -n "$INICLASS" ] ; then 
+   cla_opt="-c $INICLASS"
+else
+  echo "WARNING: INICLASS NOT DEFINED ... set to 'od' for SST retrieve"
+fi
+getpersSST -l $SSTLEN -i $SSTINT $cla_opt
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+if [ $EPSLEG -gt 0 ] ; then 
+   if [ %EPSTYPE:$EPSTYPE% = 'cv' ] ; then
+      mv sstfinal $WDIR/ICMCL${EXPVER}INIT.cv${EPSMEMBER}
+   else
+      mv sstfinal $WDIR/ICMCL${EXPVER}INIT.${EPSLEG}
+   fi
+else
+   mv sstfinal $WDIR/ICMCL${EXPVER}INIT
+fi
+
+%include <endt.h>
+%include <step2.h>

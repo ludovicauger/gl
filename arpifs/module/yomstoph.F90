@@ -14,6 +14,8 @@ SAVE
 !      NFRSTOPH   : time frequency (number of time steps) between
 !                   each random number generation
 !      NSTOCPHY   : =1 if LSTOPH, otherwise =0
+!      NSTOCHOPT  : =1 dissipation rate based on massflux-formulation;
+!      NSTOCHOPT  : =0 dissipation rate based on updraft-formulation
 !      AMAGSTOPH  : magnitude of stochastic diabatic perturbation
 !      ADLATSTOPH : latitudinal size of the box of grid points with the
 !                   same random number (in degrees)
@@ -67,11 +69,13 @@ REAL(KIND=JPRB),ALLOCATABLE:: PSMOOTH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPSTREAM(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPDIFF(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPTOTDISS(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: GPTOTDISS_SMOOTH(:,:,:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: PCELL(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: PWGHT(:,:)
 
 INTEGER(KIND=JPIM) :: NFRSTOPH
+INTEGER(KIND=JPIM) :: NFRSTOPH_SPBS
 INTEGER(KIND=JPIM) :: NSTOCPHY
 INTEGER(KIND=JPIM) :: NFORCESTART
 INTEGER(KIND=JPIM) :: NFORCEEND
@@ -88,6 +92,7 @@ REAL(KIND=JPRB) :: ALPHA_SHAL_CONV
 REAL(KIND=JPRB) :: SLDISSFAC
 REAL(KIND=JPRB) :: RATIO_BACKSCAT
 REAL(KIND=JPRB) :: TOT_BACKSCAT
+REAL(KIND=JPRB) :: REXPONENT
 
 REAL(KIND=JPRB) :: AMAGSTOPH_CASBS
 REAL(KIND=JPRB) :: ADLATSTOPH_CA

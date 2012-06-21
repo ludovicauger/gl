@@ -38,12 +38,13 @@ subroutine preppcm
 !     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR,NPROC
 USE YOMDIM   , ONLY : NFD2D
 USE YOMCVA   , ONLY : YSCALPSQRT
 USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
@@ -55,6 +56,7 @@ USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & DOT_PRODUCT, ASSIGNMENT(=)
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE
 
@@ -66,8 +68,9 @@ REAL(KIND=JPRB) :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
 CHARACTER (LEN = 16) ::  clfile
 
 INTEGER(KIND=JPIM) :: i, info, ik, inpcv, J, ji, jj, jk, jvec, ii
+INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT
 
-LOGICAL ::  llp
+LOGICAL ::  llp, LLREAD
 
 REAL(KIND=JPRB) :: za, zps
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -97,6 +100,50 @@ SPA2(  :,1:NFD2D) = 0.0_JPRB
 
 LSUBBG = .false.
 
+NUM_PROCS_PER_IO_PROC=4
+NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
+
+IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
+
+  ALLOCATE(MIOPROC(NPCVECS))
+  jvec_end=0
+
+  DO ICOUNT=1,(NPCVECS-1)/NUM_IO_PROCS+1
+
+    ALLOCATE(RZVAZX(1))
+    jvec_start=jvec_end+1
+    jvec_end=MIN(NPCVECS,jvec_start+NUM_IO_PROCS-1)
+
+    clfile = CFNPCV
+    LLREAD=.true.
+    call getmini (ylcglwk(jvec_start),clfile,LLREAD,jvec_start,jvec_end)
+
+    do jvec=jvec_start,jvec_end
+      clfile = CFNPCV
+      LLREAD=.false.
+      call getmini (ylcglwk(jvec),clfile,LLREAD,jvec,jvec_end)
+      if (.not.LEVECCNTL) then
+        call CAIN (ylcglwk(jvec))
+        call CHAVAR (ylcglwk(jvec))
+      endif
+
+      call GSTATS(1235,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
+      do jk=1,ylcglwk(jvec)%nsizel
+        ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * YSCALPSQRT%data(jk)
+      enddo
+!$OMP END PARALLEL DO
+      call GSTATS(1235,1)
+    ENDDO
+
+    DEALLOCATE(RZVAZX)
+
+  ENDDO
+
+  DEALLOCATE(MIOPROC)
+
+ELSE
+
 do jvec=1,NPCVECS
   clfile = CFNPCV
   write(clfile(7:9),'(I3.3)') jvec
@@ -124,6 +171,8 @@ do jvec=1,NPCVECS
 !$OMP END PARALLEL DO
   call GSTATS(1235,1)
 ENDDO
+
+ENDIF
 
 LSUBBG = .true.
 

@@ -1,0 +1,16 @@
+---------------------
+Output to stdout was:
+---------------------
+ ERROR in Init_AuxClim_SPH():
+ The pointer to this AuxClim_SPH seems not associated !!
+Test_AuxClim_SPH [seems not associated]
+Test_AuxClim_SPH%Sph_Descriptor   = test SPH Descriptor
+Test_AuxClim_SPH%AuxClim_Ref_Name = test AuxClim Ref Name
+Test_AuxClim_SPH%AuxClim_DSD [seems not associated]
+ GetByteSize_AuxClim_SPH_KVT() =  486
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

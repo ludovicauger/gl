@@ -39,7 +39,7 @@ USE YOEPHY   , ONLY : LEPHYS    ,&
  & LAGPHY   ,LEPCLD   ,LECO2DIU ,&
  & LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40   ,LECURR   ,LVDFTRAC ,&
  & LEOCWA   ,LEOCCO   ,LEOCSA   ,LMFTRAC  ,LERAIN   ,LE4ALB   ,&
- & RTHRFRTI ,NEPHYS_PCFULL, LEMWAVE
+ & LEVGEN   ,LESSRO   ,RTHRFRTI ,NEPHYS_PCFULL, LEMWAVE
 USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,&
  & LWCOU    ,LWCOU2W
 USE YOECLDP  , ONLY : RCLDTOPP  
@@ -181,6 +181,7 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !                    L1DRHCRI,LGWRHCRI,NSMTBOT,NSMDNEB,NPRAG,NPRAC,NPRRI,
 !                    LSTRAPRO,LNEWSTAT ; removed duplicity in LPBLE
 !        JJMorcrette 20060721 MODIS albedo
+!        G. Balsamo  20070115 New Hydrology (Van Genuchten+Orog. runoff)
 !        R. Brozkova: 20070219   : Cleaning cond./evap. switches.
 !        E. Bazile :  20070510   : New logical LNEBECT, LEDMF
 !        Modified by A.Alias : 2007/03 LMLH/LNODIFQC added 
@@ -260,6 +261,8 @@ LAEROSUL=.FALSE.
 LRELAXT=.FALSE.
 LRELAXW=.FALSE.
 LE4ALB=.FALSE.
+LEVGEN=.FALSE.
+LESSRO=.FALSE.
 LGLT=.FALSE.
 LNEWD=.FALSE.
 LDIFCONS=.FALSE.
@@ -438,9 +441,10 @@ LMFTRAC=.TRUE.
 LERAIN=.FALSE.
 LEMWAVE=.FALSE.
 LE4ALB=.FALSE.
+LEVGEN=.FALSE.
+LESSRO=.FALSE.
 RTHRFRTI=0.0_JPRB
 NPHYINT=0
-LE4ALB=.FALSE.
 
 !-------------------------------------------------------
 ! pressure above which cloud scheme is not called
@@ -475,7 +479,7 @@ LESURF2 = .FALSE.
 LEKPERT = .FALSE.
 LNCLIN  = .FALSE.
 LREGCL  = .FALSE.
-LTRACLNPH = .FALSE.
+LTRACLNPH = .TRUE.
 
 ! No perturbation of surface arrays
 LENOPERT = .TRUE.
@@ -540,7 +544,10 @@ IF (LECMWF) THEN
   LESICE=.TRUE.
   LEDCLD=.TRUE.
   LEMETHOX=.TRUE.
-  IF(NCONF == 1) THEN
+  LE4ALB=.TRUE.
+  LEVGEN=.TRUE.
+  LESSRO=.TRUE.
+  IF(NCONF == 1.OR.NCONF == 302) THEN
     LEPHYS=.TRUE.
   ENDIF
   IF(NCONF == 131) THEN
@@ -601,7 +608,7 @@ IF (LECMWF) THEN
   ENDIF
   NPHY = JPHYEC
 ELSE
-  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 401)&
+  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 302).OR.(NCONF == 401)&
      & .OR.(NCONF == 501).OR.(NCONF == 601)&
      & .OR.(NCONF == 701).OR.(NCONF == 801)) THEN  
     LAGPHY=.FALSE.
@@ -1014,9 +1021,10 @@ WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5 &
  & )')&
  & LERADI,LESHCV,LESURF,LEVDIF,LEOCWA,LEOCCO,LEOCSA,LECURR,RTHRFRTI 
 WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5 &
- & ,'' LE4ALB = '',L5 &
+ & ,'' LE4ALB = '',L5,'' LEVGEN = '',L5,'' LESSRO = '',L5 &
  & )')&
- & LEPCLD,LEMETHOX,LE4ALB  
+ & LEPCLD,LEMETHOX,LE4ALB,LEVGEN,LESSRO
+
 WRITE(UNIT=KULOUT,FMT='('' LERAIN = '',L5,'' LEMWAVE = '',L5)') LERAIN,LEMWAVE
 
 ! Do not allow storage of trajectory in TL physics if tracers 

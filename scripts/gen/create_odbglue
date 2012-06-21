@@ -1,5 +1,5 @@
 :
-#create_odbglue      version:  20040213
+#create_odbglue      version:  20060531
 
 set +xv
 set -eu
@@ -65,7 +65,8 @@ codb_set_entrypoint_(const char *dbname
 EOF
 
 # Known (permanent) databases
-known_dbs="CCMA ECMA ECMASCR PREODB"
+#known_dbs="CCMA ECMA ECMASCR PREODB"
+known_dbs=""
 
 newarg="$known_dbs "
 for arg in $*
@@ -92,10 +93,15 @@ EOF
 ls -l $odbglue
 
 ODB_CC=${ODB_CC:=$LDCC}
+if [[ $ARCH = linux ]] ; then
+  cflags="-m32"
+else
+  cflags=""
+fi
 
 if [[ "$ODB_CC" != "" ]] ; then
-  echo $ODB_CC -c $odbglue
-       $ODB_CC -c $odbglue
+  echo $ODB_CC -c $odbglue $cflags
+       $ODB_CC -c $odbglue $cflags
 fi
 
 exit 0

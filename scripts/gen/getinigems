@@ -1,0 +1,184 @@
+:
+#getinigems        version:  20100630
+#=====================================================
+#                                                                     
+#    Script getinigems                                                    
+#    --------------                                                    
+#                                                                      
+#      To retrieve GEMS initial data from MARS                             
+#                                                                     
+#    Usage  :        getinigems 
+#    -----                   
+#                            
+#                                                                      
+#                                                                      
+#=====================================================
+set -eux
+
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+grid=$( gaussgr -r $RESOL -g $GTYPE )
+
+#=======================================================================
+#   Create initial state for GEMS greenhouse gases.
+#=======================================================================
+
+if [[ $LLCO2 = true && $INIGHG = false ]] ; then
+
+  basetime_co2=$(newdate  $BASETIME  -6)
+  date_co2=$(echo $basetime_co2 | cut -c 1-8)
+  hour_co2=$(echo $basetime_co2 | cut -c 9-10)
+
+  if [[ $hour_co2 = "00" || $hour_co2 = "12" ]] ; then
+    date_co2=$date_co2
+    hour_co2=$hour_co2
+    step_co2=0
+  else
+    step_co2=6
+    datehour_co2=$(newdate  $date_co2$hour_co2  -$step_co2)
+    date_co2=$(echo $datehour_co2 | cut -c 1-8)
+    hour_co2=$(echo $datehour_co2 | cut -c 9-10)
+  fi
+  
+  if [[ $FSFAMILY = /gfc && $BASETIME -ne $INIBEGINDATE ]] ; then
+    expver_co2=$EXPVER
+    basetime_co2=$(newdate  $BASETIME  -$INIBY)
+    date_co2=$(echo $basetime_co2 | cut -c 1-8)
+    hour_co2=$(echo $basetime_co2 | cut -c 9-10)
+    step_co2=$INIBY
+    type_co2="fc"
+  else
+    expver_co2="ey2o"
+    hour_co2=18
+    step_co2=0
+    type_co2="an"
+  fi
+  offset_co2=0.0
+  
+  mars  <<EOF
+  retrieve,
+    param=61.210,target="ggco2",expver=ey2o,time=6,step=12,resol=av,
+    type=$type_co2,levtype=ml,levelist=1/TO/60,date=20030101,grid=$grid,
+    class=rd,repres=gg,gaussian=reduced
+EOF
+
+  mv ggco2 $WDIR/ggco2
+
+fi
+
+if [[ $LLCH4 = true && $INIGHG = false ]] ; then
+
+  basetime_ch4=$(newdate  $BASETIME  -6)
+  date_ch4=$(echo $basetime_ch4 | cut -c 1-8)
+  hour_ch4=$(echo $basetime_ch4 | cut -c 9-10)
+
+  if [[ $hour_ch4 = "00" || $hour_ch4 = "12" ]] ; then
+    date_ch4=$date_ch4
+    hour_ch4=$hour_ch4
+    step_ch4=0
+  else
+    step_ch4=6
+    datehour_ch4=$(newdate  $date_ch4$hour_ch4  -$step_ch4)
+    date_ch4=$(echo $datehour_ch4 | cut -c 1-8)
+    hour_ch4=$(echo $datehour_ch4 | cut -c 9-10)
+  fi
+  
+  if [[ $FSFAMILY = /gfc && $BASETIME -ne $INIBEGINDATE ]] ; then
+    expver_ch4=$EXPVER
+    basetime_ch4=$(newdate  $BASETIME  -$INIBY)
+    date_ch4=$(echo $basetime_ch4 | cut -c 1-8)
+    hour_ch4=$(echo $basetime_ch4 | cut -c 9-10)
+    step_ch4=$INIBY
+    type_ch4="fc"
+  else
+    expver_ch4="f46b"
+    hour_ch4=18
+    step_ch4=0
+    type_ch4="an"
+  fi
+  offset_ch4=0.0
+
+  mars  <<EOF
+  retrieve,
+    param=62.210,target="ggch4",expver=f46b,time=6,step=12,resol=av,
+    type=$type_ch4,levtype=ml,levelist=1/TO/60,date=20030110,grid=$grid,
+    class=rd,repres=gg,gaussian=reduced
+EOF
+
+  mv ggch4 $WDIR/ggch4
+
+fi
+
+#=======================================================================
+#   Create initial state for GEMS aerosols.
+#=======================================================================
+
+if [[ $LAERO = true && $INIAERO = false ]] ; then
+   mars << **EOF**
+    retrieve,type=fc,levtype=ml,levelist=1/TO/60,date=20091130,time=6,step=12,
+    param=1.210/2.210/3.210/4.210/5.210/6.210/7.210/8.210/9.210/10.210/11.210/12.210,
+    resol=av,target="outupp_tracers_[param]",repres=gg,
+    grid=$grid,gaussian=reduced,expver=f93i,class=RD
+**EOF**
+mars <<**EOF**
+read,
+ fieldset = field1,
+ source   = "outupp_tracers_1"
+read,
+ fieldset = field2,
+ source   = "outupp_tracers_2"
+read,
+ fieldset = field3,
+ source   = "outupp_tracers_3"
+read,
+ fieldset = field4,
+ source   = "outupp_tracers_4"
+read,
+ fieldset = field5,
+ source   = "outupp_tracers_5"
+read,
+ fieldset = field6,
+ source   = "outupp_tracers_6"
+read,
+ fieldset = field7,
+ source   = "outupp_tracers_7"
+read,
+ fieldset = field8,
+ source   = "outupp_tracers_8"
+read,
+ fieldset = field9,
+ source   = "outupp_tracers_9"
+read,
+ fieldset = field10,
+ source   = "outupp_tracers_10"
+read,
+ fieldset = field11,
+ source   = "outupp_tracers_11"
+read,
+ fieldset = field12,
+ source   = "outupp_tracers_12"
+compute,
+ fieldset = sum,
+ accuracy = av,
+ formula  = "field1+field2+field3+field4+field5+field6+field7+field8+field9+field10+field11"
+write,
+ fieldset = sum,
+ target   = "outupp_tracers_totmr"
+**EOF**
+
+  grib_set  -s short_name=aerlg  outupp_tracers_totmr  outupp_tracers_totmr_modified
+  cat  outupp_tracers_1 outupp_tracers_2 outupp_tracers_3 outupp_tracers_4 outupp_tracers_5  \
+       outupp_tracers_6 outupp_tracers_7 outupp_tracers_8 outupp_tracers_9 outupp_tracers_10 \
+       outupp_tracers_11 outupp_tracers_12 outupp_tracers_totmr_modified > $WDIR/ggaero
+  /bin/rm -f outupp_tracers_1 outupp_tracers_2 outupp_tracers_3 outupp_tracers_4 outupp_tracers_5  \
+             outupp_tracers_6 outupp_tracers_7 outupp_tracers_8 outupp_tracers_9 outupp_tracers_10 \
+             outupp_tracers_11 outupp_tracers_12 outupp_tracers_totmr outupp_tracers_totmr_modified
+
+fi
+
+echo "finished getinigems"

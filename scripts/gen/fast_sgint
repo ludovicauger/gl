@@ -8,8 +8,8 @@
 #
 #    Usage : fast_sgint
 #
-#    Parameters :  -s spin -g g3in -S spout -G g3out 
-#    ----------    [ -t type ] [-r resol] [-l ]
+#    Parameters :  [-s specin] -g spsfcin [-S specout] -G g3out 
+#    ----------    [ -t type ] [-r resol] [-f factor ] [-e exponent] [-l ]
 #
 #    Externals :
 #    ----------     
@@ -20,10 +20,13 @@ resol=213
 type=r
 specin=
 specout=
-gpin=
+spsfcin=
 gpout=
+factor=1   # Default is not to apply spectral filtering
+exponent=2
 lingr=
 gptype=
+npes=${NPES:-1}
 errflg=0
 CLASS=${CLASS:-rd}
 
@@ -33,22 +36,25 @@ else
   XDATA=/home/ma/emos/data
 fi
 
-USAGE="Usage: fast_sgint -s spin -g g3in -S spout -G g3out [ -t type ] [-r resol] [-l ] "
-while getopts s:g:S:G:t:r:l option
+USAGE="Usage: fast_sgint [-s specin] -g spsfcin [-S specout] -G g3out [ -t type ] [-r resol] [-f factor ] [-e exponent] [-l ] "
+while getopts s:g:S:G:t:r:f:e:P:l option
 do
    case $option in
    s)  specin=$OPTARG;;
    S)  specout=$OPTARG;;
-   g)  gpin=$OPTARG;;
+   g)  spsfcin=$OPTARG;;
    G)  gpout=$OPTARG;;
    t)  type=$OPTARG;;
    r)  resol=$OPTARG;;
+   f)  factor=$OPTARG;;
+   e)  exponent=$OPTARG;;
+   P)  npes=$OPTARG;;
    l)  lingr='-l';;
    \?)  errflg=1;;
    esac
 done
 
-if [ $errflg -ne 0 ] || [ "$specin" = "" -o "$gpin" = " " -o "$specout" = "" -o "$gpout" = "" ] ; then
+if [ $errflg -ne 0 ] || [ "$spsfcin" = " "  -o "$gpout" = "" ] ; then
   echo $USAGE >&2
   exit 2
 fi
@@ -61,19 +67,67 @@ else
   type='-t r'
 fi
 
-if [ $resol -eq 95 -o $resol -eq 159 -o $resol -eq 255 -o $resol -eq 319 -o \
-     $resol -eq 639 ] ; then
+if [[ $resol = @(95|159|255|319|399|639) ]] ; then
   gtype='l_2'
   lingr='-l'
 fi
 
-gptosp -g $gpin -S spsfc $lingr -f -1 1>gptosp_out 2>&1 || ( cat gptosp_out ; exit 1; )
-spint -i spsfc -o spsfcout -r $resol 1>spint1_out 2>&1 || ( cat spint1_out ; exit 1; )
-spint -i $specin -o $specout -r $resol 1>spint2_out 2>&1 || ( cat spint2_out ; exit 1; )
-sptogp -s spsfcout -G gptmp $type $lingr -p $XDATA/ifs 1>sptogp_out 2>&1 || ( cat sptogp_out ; exit 1; )
+if [ $factor -eq 1 ] ; then
+  spint -i $spsfcin -o spsfcout -r $resol 1>spint1_out 2>&1 || ( cat spint1_out ; exit 1; )
+  if [[ $specin != "" ]] ; then
+    spint -i $specin -o $specout -r $resol 1>spint2_out 2>&1 || ( cat spint2_out ; exit 1; )
+  fi
+else
+  # Apply filtering of spectral fields
+  spint -i $spsfcin -o spsfcout -r $resol -f $factor -e $exponent 1>spint1_out 2>&1 || \
+          ( cat spint1_out ; exit 1; )
+  if [[ $specin != "" ]] ; then
+    spint -i $specin -o $specout -r $resol -f $factor -e $exponent 1>spint2_out 2>&1 || \
+          ( cat spint2_out ; exit 1; )
+  fi
+fi
+sptogp -s spsfcout -G gptmp $type $lingr -p $XDATA/ifs 1>sptogp_out 2>&1 || { cat sptogp_out ; exit 1; }
   
-timeint  -d $BASETIME  -c 174  -o alb_int  \
-     -i $XDATA/$IFS_CYCLE/climate/${resol}${gtype}/month_alb
-cat gptmp $XDATA/$IFS_CYCLE/climate/$resol$gtype/sfc $XDATA/$IFS_CYCLE/climate/$resol$gtype/lsmoro alb_int  > $gpout
-/bin/rm alb_int
+climdir=$XDATA/$IFS_CYCLE/climate/${resol}${gtype}
+timeint  -d $BASETIME  -c 174 -o alb_int    -i $climdir/month_alb
+timeint  -d $BASETIME  -c 15  -o aluvp_int  -i $climdir/month_aluvp
+timeint  -d $BASETIME  -c 16  -o aluvd_int  -i $climdir/month_aluvd
+timeint  -d $BASETIME  -c 17  -o alnip_int  -i $climdir/month_alnip
+timeint  -d $BASETIME  -c 18  -o alnid_int  -i $climdir/month_alnid
+
+timeint  -d $BASETIME  -c  66  -o lail_int  -i $climdir/month_lail
+timeint  -d $BASETIME  -c  67  -o laih_int  -i $climdir/month_laih 
+
+cp $climdir/sdfor sdfor
+
+cat gptmp $climdir/sfc $climdir/lsmoro $climdir/slt \
+    lail_int laih_int \
+    alb_int aluvp_int aluvd_int alnip_int alnid_int \
+    $climdir/sdfor  > $gpout
+
+rm -f lail_int laih_int
+
+# Get GEMS/MACC surface data
+if [[ $LMACC = true ]] ; then
+  get_gems_surface -f $gpout -r ${resol} -g ${gtype}
+fi
+
+# Ocean currents
+if [[ ${LECURR:=false} = true ]] ; then
+   for par in $ucurr $vcurr ; do 
+       grib_copy -w param=$par $gpin gpcurr_in
+       cinterpol -i gpcurr_in -o gpcurr_out -t $gpout
+       ls -l gpcurr_out
+       cat gpcurr_out >> $gpout
+       rm -f gpcurr_in gpcurr_out
+   done 
+fi
+
+/bin/rm alb_int aluvp_int aluvd_int alnip_int alnid_int  sdfor
+
+
+
+  
+
+
 

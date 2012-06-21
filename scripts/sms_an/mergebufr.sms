@@ -17,7 +17,7 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 500Mb
+# @ user_priority = %PRIORITY%
 
 %include <step1.h>
 
@@ -38,8 +38,16 @@ _eof_mergebufr
 
 chmod u+x $TMPDIR/*
 
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
 fbnew2old=%FBNEW2OLD%
-[[ $fbnew2old -eq 1 ]] && mergebufr
+if [[ $fbnew2old -eq 1 ]] ; then
+  mergebufr
+fi
 
 ls -l 
 cd ..

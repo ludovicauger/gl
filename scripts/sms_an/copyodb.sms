@@ -1,0 +1,58 @@
+%manual
+DESCRIPTION
+
+  copyodb - Copy makeodb generated odb files from the control to this ENDA member
+
+
+DEPENDS ON
+
+  makeodb family or retstartodb
+
+CONSOLE
+
+  Do NOT set the task complete.
+  If this task fails in operations, call METAPPS analyst.
+     
+METAPS 
+
+  May need to be re-run if task 4dvar has failed.
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 190
+# QSUB -lM 400Mb
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/copyodb  <<\_eof_copyodb
+%include <copyodb>
+_eof_copyodb
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Copy ODB directory structure and content from control to ENDA member
+#========================================================================
+
+family1=%FAMILY1%
+enda_member=$(echo $family1 | cut -c5-6)
+
+copyodb 
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

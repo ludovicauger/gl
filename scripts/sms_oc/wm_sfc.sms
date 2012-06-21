@@ -8,8 +8,30 @@ EXTERNALS
 
   $OCUTILS/wmcalc.exe
 
+CONSOLE 
+
+  Inform Metapps next working day in /mofc/hc0 or /mofc/hc2
+
+  Immediate call out for Metapps Analyst in /mc or /mofc/00 suites
+
+METAPPS
+
+  On 20080328, this task works in $TMPDIR by default 
+  setting WM_SFC_USE_TMP to 0 with Xcdp will make it work in /emos_data
+  running 51 task simultaneously led to file system overload
+  so it may be better to run it in chunks of 26 task maximum
+
+  load can be displayed : 
+  http://hpczms.ecmwf.int/perl/actdist
+
+
 %end
 %include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 2000Mb
+# QSUB -lh 1
+# QSUB -lPv 1
+
 %include <step1.h>
 
 %include <config.h>
@@ -18,35 +40,22 @@ EXTERNALS
 %include <setup.h>
 %include <ocean.h>
 %include <setup_oc.h>
+%include <grib_def.h>
 %include <tmpdir.h>
 
-MOFC_PROCESS=$WROOT/data/%SUITE%_process
+%include <mars.h>
 
-[[ -d "$MOFC_PROCESS" ]] || mkdir -p $MOFC_PROCESS
-cd $MOFC_PROCESS
-
-
-if [[ %FAMILY1% = process ]] ; then
-[[ -d "%TASK%_%OCGROUP%" ]] && /bin/rm -rf %TASK%_%OCGROUP% || true
-mofc_process="${MOFC_PROCESS}/%TASK%_%OCGROUP%"
-else
-[[ -d "%FAMILY1%_%OCGROUP%" ]] && /bin/rm -rf %FAMILY1%_%OCGROUP% || true
-mofc_process="${MOFC_PROCESS}/%FAMILY1%_%OCGROUP%"
-fi
-
-[[ -d "$mofc_process" ]] || mkdir -p $mofc_process
-
-cd $mofc_process
 
 cat > wm_create_sfc <<\EOF_wm_create_sfc
-%include <wm_create_sfc>
+%include <wm_create_veps_sfc>
 EOF_wm_create_sfc
 
-chmod u+x wm_create_sfc
-wm_create_sfc
+cat  >gaussgr  <<\EOF_gaussgr
+%include <gaussgr>
+EOF_gaussgr
 
-cd ..
-/bin/rm -rf $mofc_process
+chmod u+x wm_create_sfc gaussgr
+wm_create_sfc
 
 %include <endt.h>
 %include <step2.h>

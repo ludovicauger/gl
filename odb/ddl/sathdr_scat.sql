@@ -12,7 +12,7 @@ CREATE VIEW sathdr_scat AS
          cellno,                  // r/o
          prodflag,                // r/o
          wvc_qf,                  // r/o
-         nretr_amb                // r/o
+         nretr_amb,               // r/o
   FROM   timeslot_index, index, hdr, sat, scatt
   WHERE	 obstype = $scatt
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

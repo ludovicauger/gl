@@ -1,5 +1,5 @@
 :
-#gaussgr                version:  20030602
+#gaussgr                version:  20070619
 set -euxv
 
 #=======================================================================
@@ -53,6 +53,10 @@ if [[ $gtype = l_2 ]] ; then
     511) grid=256;;
     639) grid=320;;
     799) grid=400;;
+   1023) grid=512;;
+   1279) grid=640;;
+   2047) grid=1024;;
+   3999) grid=2000;;
   esac
 else
   case $resol in

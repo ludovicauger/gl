@@ -1,7 +1,7 @@
 %manual
 DESCRIPTION
 
-  xsectMonthly - Plot monthly mean cross-sections
+  xsectMonthly - Plot monthly mean analysis cross-sections
 
 DEPENDS ON
 
@@ -32,5 +32,22 @@ chmod u+x $TMPDIR/*
 #========================================================================
 
 xsectMonthly
+
+#======================================================================
+# Create VMR files that define the web pages for these plots
+#=======================================================================
+
+WEBPACKAGE=$EXPVER
+eomdate=$( newdate  $BASETIME  -24 )
+MONPERIOD=$( substring  $eomdate  1  4 )
+VMRDIR=${WROOT}/${EXPVER}/web
+FOLDER=monthly_zmn_ana_${MONPERIOD}.vmr
+PIXDIR=${WROOT}/${EXPVER}/pix/xsex
+
+export WEBPACKAGE
+export MONPERIOD
+export PIXDIR
+
+create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
 
 %include <endt.h>

@@ -357,7 +357,6 @@ f033xxx(11)=i_033251
 
 kel=kvals/subsets_to_pack
 if(kel > kelem) kel=kelem
-kel=6000
 
 first=1
 values=rvind

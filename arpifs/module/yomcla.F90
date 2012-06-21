@@ -20,6 +20,7 @@ LOGICAL :: LNORO
 LOGICAL :: LNLSM
 LOGICAL :: LNEWORO
 LOGICAL :: LNEWORO2
+LOGICAL :: LSPSMORO
 LOGICAL :: LKEYF
 
 ! NLISSZ: smoothing number of iterations (contribution from the orography to

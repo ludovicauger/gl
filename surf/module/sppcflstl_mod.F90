@@ -87,6 +87,13 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2   ,RPARZI
 !     REMARK : THE MAIN JUSTIFICATION OF THIS ROUTINE IS 
 !              FOR USE IN TL AND AD VERSIONS OF IFS
 !     ------------------------------------------------------------------
+!
+!     MODIFICATIONS
+!     -------------
+!
+!      P. Lopez, ECMWF, October 2006 : Corrected bug in exponential.
+!
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -423,7 +430,7 @@ DO JL=KIDIA,KFDIA
         Z4EXP5 = EXP(ZBN5-ZBD5)
         Z4EXP  = Z4EXP5*(ZBN -ZBD)
       ELSE
-        Z4EXP5 = EXP(-200.0_JPRB)
+        Z4EXP5 = EXP(200.0_JPRB)
         Z4EXP  = 0.0_JPRB
       ENDIF
     ENDIF
@@ -439,7 +446,7 @@ DO JL=KIDIA,KFDIA
         Z5EXP5 = EXP(ZBNH5-ZBH5)
         Z5EXP  = Z5EXP5*(ZBNH -ZBH)
       ELSE
-        Z5EXP5 = EXP(-200.0_JPRB)
+        Z5EXP5 = EXP(200.0_JPRB)
         Z5EXP  = 0.0_JPRB
       ENDIF
     ENDIF
@@ -455,7 +462,7 @@ DO JL=KIDIA,KFDIA
         Z6EXP5 = EXP(ZBNQ5-ZBQ5)
         Z6EXP  = Z6EXP5*(ZBNQ -ZBQ)
       ELSE
-        Z6EXP5 = EXP(-200.0_JPRB)
+        Z6EXP5 = EXP(200.0_JPRB)
         Z6EXP  = 0.0_JPRB
       ENDIF
     ENDIF

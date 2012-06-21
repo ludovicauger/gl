@@ -1,0 +1,137 @@
+%manual
+
+ Copies inidata from ecfs for mocage model
+ Johannes Flemming / ECMWF / Research Department
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - # 
+# Johannes Flemming / ECMWF / Research Department
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - # 
+set -e # set trace
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - # 
+# Define operating variables
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - # 
+ccyymmddhh1=$INIBEGINDATE
+ccyymmddhh2=$INIENDDATE
+
+echo 'ZZZZZZZZZZZZ pwd' $PWD
+echo 'ZZZZZZZZZZZZ BASETIME' $BASETIME
+echo 'ZZZZZZZZZZZZ INIBEGINDATE' $INIBEGINDATE
+echo 'ZZZZZZZZZZZZINIENDDATE' $INIENDDATE
+
+# Starting date
+DATEIN=$INIBEGINDATE
+YY0=`echo  ${DATEIN} | cut -c1-4`
+MM0=`echo  ${DATEIN} | cut -c5-6`
+JJ0=`echo  ${DATEIN} | cut -c7-8`
+HH0=`echo  ${DATEIN} | cut -c9-10`
+
+# End date
+DATEOUT=$INIENDDATE
+YY1=`echo $DATEOUT | cut -c1-4`
+MM1=`echo $DATEOUT | cut -c5-6`
+JJ1=`echo $DATEOUT | cut -c7-8`
+HH1=`echo $DATEOUT | cut -c9-10`
+
+
+# lists of months and days covered by the run
+#~~~~~~~~~~~~~~~~ get dates ~~~~~~~~~~~~~~~~~~~~~~~~~#
+set -A tabbis 0 31 28 31 30 31 30 31 31 30 31 30 31
+
+DATE=`expr $DATEIN | cut -c1-8`
+echo $DATE > LIST_DAY
+
+typeset -Z4 YY=`expr $DATE | cut -c1-4`
+typeset -Z2 MM=`expr $DATE | cut -c5-6`
+typeset -Z2 JJ=`expr $DATE | cut -c7-8`
+
+echo $MM > LIST_MONTH
+
+DATEEND=`expr $DATEOUT | cut -c1-8`
+
+# annees bissextiles, TY=YY
+TY=$(($YY / 4))
+TY=$(($TY * 4))
+echo $TY
+
+while [ $DATE -lt $DATEEND ] ; do
+if [ $YY == $TY ] ; then
+    tabbis[2]=29
+fi
+JJ=`expr $JJ + 1`
+if [ $JJ -gt tabbis[$MM] ] ; then
+JJ=1
+MM=`expr $MM + 1`
+  if [ $MM -gt 12 ] ; then
+  MM=1
+  YY=`expr $YY + 1`
+  fi
+echo $MM >> LIST_MONTH
+fi
+DATE=$YY$MM$JJ
+echo $DATE >> LIST_DAY
+done
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+
+
+# Restart file HM****
+DIRRESTART=ectmp:/tok/RESTART2003
+    set -f
+    ecp -o $DIRRESTART/HMGLOB22+$DATEIN $DATA/HMGLOB22+$DATEIN
+    set +f
+
+# Surface files / available for 2003
+# Include: emissions, land use, orography, large scale precipitation, ...
+DIRSURFACE=ec:/tok/SURFACE/GEMS2003
+for day in `cat LIST_DAY`
+do
+    YEAR=`expr $day | cut -c1-4`
+    MONTH=`expr $day | cut -c5-6`
+    set -f
+    ecp -o ${DIRSURFACE}/${YEAR}${MONTH}/SMGLOB22+${day} ${DATA}/SMGLOB22+${day}
+    set +f
+done
+
+# altitude emission files
+for month in `cat LIST_MONTH`
+do
+    set -f
+    ecp -o ${DIRSURFACE}/ALTI/EMISAIRCR1_MOIS_${month} ${DATA}
+    ecp -o ${DIRSURFACE}/ALTI/EMISFIRES1_MOIS_${month} ${DATA}
+    set +f
+done
+
+# jdata tables for photolysis / one file for each month
+DIRJDATA=ec:/tok/INPUTMOCAGE/HUB/
+    MM0=`expr $DATEIN | cut -c5-6`
+    set -f
+    ecp -o $DIRJDATA/Jdata$MM0.bin $DATA/jdata115
+    set +f
+
+CHEMSCHEME=RACMOBUS
+# CHEMSCHEME_SURF / depends only on the chemical scheme
+DIRCHEMSCH=ec:/tok/INPUTMOCAGE
+    set -f
+    ecp -o $DIRCHEMSCH/CHEMSCHEME_SURF_${CHEMSCHEME} $DATA/CHEMSCHEME_SURF
+    set +f
+
+# keep a copy of LIST_DAY and LIST_MONTH for use in prep_couplo4
+cp LIST_DAY $DATA
+cp LIST_MONTH $DATA
+
+ls -ltr $DATA
+
+echo 'ZZZZZZZZZZZZ fin getmocageinidata.sms'
+
+%include <endt.h>
+%include <step2.h>

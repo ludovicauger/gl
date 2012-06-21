@@ -83,6 +83,7 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 !     J.M. Piriou 04-02    : Install cloud switch 'TQL'
 !     N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
 !     M.Hamrud  15-Jan-2006  Revised GPRCP
+!     D.Tan       06-03-13 : Introduce HLoS (horizontal line-of-sight wind component)
 
 !     ------------------------------------------------------------------
 
@@ -167,7 +168,8 @@ ILEN   = KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0) GOTO 9
 
-LLU=  CDPAR == 'U'   .OR. CDPAR == 'FF'  .OR. CDPAR == 'BG1'
+LLU=  CDPAR == 'U'   .OR. CDPAR == 'FF'  .OR. CDPAR == 'BG1' &
+ &                   .OR. CDPAR == 'HLS'
 LLT=  CDPAR == 'T'   .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
  &                   .OR. CDPAR == 'RTL'
 LLQ=  CDPAR == 'Q'   .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
@@ -175,7 +177,7 @@ LLQ=  CDPAR == 'Q'   .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
 LLO3= CDPAR == 'O3'  .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
  &                   .OR. CDPAR == 'RTL'
 LLTO3=CDPAR == 'TO3' .OR. CDPAR == 'BG1'
-LLGHG= CDPAR == 'CO2'.OR. CDPAR == 'TV1'
+LLGHG=CDPAR == 'BG1' .OR. CDPAR == 'TV1'
 LLH=  CDPAR == 'H'   .OR. CDPAR == 'LH'
 LLZ=  CDPAR == 'Z'   .OR. CDPAR == 'DZ'  .OR. CDPAR == 'BG1' &
  &                   .OR. CDPAR == 'RTL'
@@ -231,7 +233,7 @@ CALL PPFLEV(KDLEN,1,ILEN,NFLEVG,IMXCNT,&
 
 !*    1.3 LN(P)
 
-IF (LLZ .OR. LLPWC .OR. LLU .OR. LLT .OR. LLTO3 .OR. ANY(LLGRG) ) THEN
+IF (LLZ .OR. LLPWC .OR. LLU .OR. LLT .OR. LLTO3 .OR. LLGHG .OR. ANY(LLGRG) ) THEN
   ALLOCATE(ZLNPRESO(KDLEN,IMXCNT))
   DO JLEVP=1,IMXCNT
     IF(CDPAR == 'TV1' .OR. CDPAR == 'TVC' .OR. CDPAR == 'TQL') THEN
@@ -471,6 +473,7 @@ IF(ANY(LLGRG)) THEN
          & PXP5,PXPD5,ZGEMSMODEL,&
          & PXPP(1,1,INPP))  
         DEALLOCATE(ZGEMSMODEL)
+	
       ENDIF
     ENDIF
   ENDDO

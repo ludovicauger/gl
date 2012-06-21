@@ -35,6 +35,7 @@ SUBROUTINE ETRANSINV_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !     --------------
 !        Original : 05-05-24
 !        05-Mar-06 : B.chapnik, phase w/CY30R2, adj. of splitting ZGP into PGP2 and PGP3     
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -208,5 +209,4 @@ IF (ALLOCATED(ZGP))     DEALLOCATE(ZGP)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-RETURN
 END SUBROUTINE ETRANSINV_JBAD

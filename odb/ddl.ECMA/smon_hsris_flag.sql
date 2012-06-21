@@ -1,0 +1,1 @@
+../ddl/smon_hsris_flag.sql

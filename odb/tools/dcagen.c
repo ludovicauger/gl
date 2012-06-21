@@ -97,7 +97,7 @@ read_ddfile(const char *ddfile, const char *tablename, int *npools)
   if (allok) ALLOC(dtmp, nrows); \
   if (swap_bytes) swapfunc(d, &nrows); \
   if (allok) for (j=0; j<nrows; j++) dtmp[j] = d[j]; \
-  codb_cardinality_(NULL, &nrows, NULL, dtmp, &Ncard, NULL, NULL, &bailout, NULL, NULL); \
+  codb_cardinality_(NULL, &nrows, NULL, dtmp, &Ncard, NULL, NULL, &bailout); \
   if (allok) FREE(dtmp); \
   if (calc_loop) { \
     if (Ncard == 1) { /* a common short-cut */ \
@@ -678,10 +678,15 @@ int main(int argc, char *argv[]) {
   int jptot = 1;
   int binary = 0;
   int suppress_header = 0;
+  int i_am_little;
   extern int ec_is_little_endian();
-  int i_am_little = ec_is_little_endian();
+  extern void ec_set_umask_(); /* ifsaux/support/endian.c */
   
   putenv("DR_HOOK=0"); /* We do not want Dr.Hook to interfere */
+
+  ec_set_umask_(); /* Is umask via export EC_SET_UMASK=<octal_umask> given ? */
+
+  i_am_little = ec_is_little_endian();
 
   set_cache_disk();
 

@@ -1,5 +1,6 @@
 !options xopt(noeval)
 subroutine hlturb(  kstep  ,                      &
+     &              ldmse  ,                      & 
      &              knhor  ,  knlev ,   kstart  , &
      &              kstop  ,  pdtime,   pt      , &
      &              pq     ,  pu    ,   pv      , &
@@ -10,6 +11,7 @@ subroutine hlturb(  kstep  ,                      &
      &              pcld2  ,  pdifts,   pdiftq  , &
      &              pdiftql,  pdiftqn,  pdiftke , &
      &              pstrtu ,  pstrtv,   psenf   , &
+     &              pfev   ,  pfmdu,    pfmdv   , &
      &              ptendu ,  ptendv,   ptendt  , &
      &              ptendtke, ptendq,   ptendql , &
      &              ptendqi,                      &
@@ -46,6 +48,9 @@ subroutine hlturb(  kstep  ,                      &
 !     pph    : half level model pressure (Pa), NB: defined from 0:NLEV 
 !     pts    : surface temperature (K)
 !     psenf  : surface sensible heat flux (W/m2) ,positive downwards.
+!     pfev   : surface evaporation flux (kg/(m2 s)), positive downwards 
+!     pfmdu  : surface momentum flux (u-dir),(kg/(m*s2)), positive downward
+!     pfmdv  : surface momentum flux (v-dir),(kg/(m*s2)), positive downward
 !     pblh   : boundary layer height (m) 
 !     pcld2  : model level total cloud cover  
 !     pdifts : flux profile of enthalpy due to turbulence  
@@ -64,7 +69,7 @@ subroutine hlturb(  kstep  ,                      &
 !     ptendqi  : accumulated  cpecific cloud ice physics tendency
 !     ------------------------------------------------------------------
 
-!     EXTERNAL SUBROUTINES:   VCBR
+!     EXTERNAL SUBROUTINES:   HLVCBR
 !     ----------------------     
 
 !     AUTHOR:         Bent H. Sass,   01 June 2006 
@@ -96,10 +101,15 @@ integer(kind=jpim),  intent(in)           ::   knlev
 integer(kind=jpim),  intent(in)           ::   kstart
 integer(kind=jpim),  intent(in)           ::   kstop
 
+logical,             intent(in)           ::   ldmse
+
 real(kind=jprb)   ,  intent(in)           ::   pdtime
 
 real(kind=jprb)   ,  intent(in)           ::   pts(knhor)
 real(kind=jprb)   ,  intent(in)           ::   psenf(knhor)
+real(kind=jprb)   ,  intent(in)           ::   pfev(knhor)
+real(kind=jprb)   ,  intent(in)           ::   pfmdu(knhor)
+real(kind=jprb)   ,  intent(in)           ::   pfmdv(knhor)
 real(kind=jprb)   ,  intent(in)           ::   ppblh(knhor)
 
 real(kind=jprb)   ,  intent(in)           ::   pt(knhor,knlev) 
@@ -188,27 +198,60 @@ IF(CDLOCK /= 'HLTURB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
           zstddif(jk)=0._JPRB
         enddo 
 
+       
         do jl=kstart,kstop 
           zps(jl)   = pph(jl,knlev)
+        enddo        
+
+      if( ldmse ) then   
+
+        do jl=kstart,kstop 
+          ztau(jl)  = sqrt( pfmdu(jl)*pfmdu(jl) + &
+  &                         pfmdv(jl)*pfmdv(jl) +zsecur )
+        enddo 
+
+      else 
+
+        do jl=kstart,kstop
           ztau(jl)  = sqrt( pstrtu(jl,knlev)*pstrtu(jl,knlev) + &
   &                         pstrtv(jl,knlev)*pstrtv(jl,knlev) +zsecur )
+        enddo
+
+      endif 
+
+        do jl=kstart,kstop
           zuvnum(jl)= sqrt( pu(jl,knlev)*pu(jl,knlev) + &
   &                         pv(jl,knlev)*pv(jl,knlev) +zsecur )
 
           ztaux(jl) = ztau(jl)*pu(jl,knlev)/zuvnum(jl)
           ztauy(jl) = ztau(jl)*pv(jl,knlev)/zuvnum(jl)
 
-          if( pts(jl) >= tmelt ) then 
-            zlatf(jl)=pdiftq(jl,knlev)*latvap
-          else 
-            zlatf(jl)=pdiftq(jl,knlev)*(latvap +latice)
-          endif 
+        enddo 
 
-          zustar(jl)=ztau(jl)* &
-    &     ( rair*pts(jl) )/zps(jl) 
+      if( ldmse ) then   
+
+        do jl=kstart,kstop 
+          if( pts(jl) >= tmelt ) then 
+            zlatf(jl)=pfev(jl)*latvap
+          else 
+            zlatf(jl)=pfev(jl)*(latvap +latice)
+          endif 
+        enddo
+      else  
+
+        do jl=kstart,kstop
+          if( pts(jl) >= tmelt ) then
+            zlatf(jl)=pdiftq(jl,knlev)*latvap
+          else
+            zlatf(jl)=pdiftq(jl,knlev)*(latvap +latice)
+          endif
+        enddo
+      endif 
+
+        do jl=kstart,kstop 
+          zustar(jl)=ztau(jl)*( rair*pts(jl) )/zps(jl)
           zustar(jl)=sqrt( zustar(jl) )
           zustar(jl)= max( zustar(jl) , 0.005_jprb )
-
         enddo 
 
      do jk=1,knlev
@@ -273,7 +316,8 @@ IF(CDLOCK /= 'HLTURB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 !        suitable output (tendencies to fluxes)  
 !     ---------------------------------------------------------
 
-!     3.1  Save fluxes in tendency arrays  
+!     3.1  (Save fluxes in tendency arrays)  
+!          Save tendencies in 'flux arrays'
 
       do jk=1,knlev
         do jl=kstart,kstop

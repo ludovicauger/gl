@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER   ,&
  & NUMP
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    , &
  & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
@@ -15,8 +15,6 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : MYMS     ,NSE0L
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOM_YGFL , ONLY : YGFL
-
-#ifdef DOC
 
 !**** *SUHDU*   - Initialize the tridiagonal horizontal diffusion operator
 !                 (stretched version of ARPEGE).
@@ -75,7 +73,6 @@ USE YOM_YGFL , ONLY : YGFL
 !        K.YESSAD (Dec 2005): Diffusion for NH variables.
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -217,7 +214,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
     ENDIF
 
-    IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+    IF (LNHX) THEN
 
       ! * "NHX" variable.
 
@@ -303,7 +300,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
     IVTHS=0
     IF (LSLHD_W) IVTHS=IVTHS+2
     IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
-    IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
+    IF (LNHX.AND.LSLHD_SVD) IVTHS=IVTHS+1
     IL=IVTHS*NFLEVL
 
     ! * Allocate ZD,ZE,ZES.
@@ -383,7 +380,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
       ENDIF
 
-      IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+      IF (LNHX.AND.LSLHD_SVD) THEN
 
         ! * "NHX" variable.
 

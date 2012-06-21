@@ -64,6 +64,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        S. Serrar     07-Sep-2006 scaling for a few tracers (table 210)
+!        S. Serrar : 22-03-2007 GRIB parameters for table 162 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +86,7 @@ USE YOMGRB   , ONLY : MSEC0,  MSEC1,    MSEC3,  MSEC4    ,&
  & NLOCGRB  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
  & NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
  & NGRBCC   ,NGRBSD   ,NGRBFSR  ,NGRB10FG ,NSMAXNP  ,&
- & NLEG     ,NGRBTBT
+ & NLEG     ,NREFERENCE   ,NGRBTBT
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA, NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL,&
  & NFGFCLEN, LBGM
 USE YOMANEB  , ONLY : NANERADS
@@ -330,8 +331,8 @@ ENDIF
 !                             
 !   In ModelB, to define correctly the time-step in the grib-header, 
 !   ISEC is shifted by ISEC0. Then, if ISEC is less than ISECOVERLAP
-!   data are written in the overlap stream efov (1034), otherwise 
-!   in strem enfo (1035).
+!   data are written in the overlap stream efov (1034-1032), otherwise 
+!   in strem enfo (1035-1033).
 !
 ISEC0=0
 ISECOVERLAP=0
@@ -372,7 +373,11 @@ ELSE
 !WRITE(NULOUT,*)'PREGRBENC2 - KSEC1(13)',KSEC1(13)
 
     IF(ISEC <= ISECOVERLAP .AND. NLEG == 2 ) THEN
-      KSEC1(40) = 1034
+      IF(NREFERENCE > 0 ) THEN
+          KSEC1(40) = 1032
+      ELSE
+          KSEC1(40) = 1034
+      ENDIF
     ENDIF
 
 ! VAREPS: for accumulated variables and variables with fields defined 
@@ -637,6 +642,9 @@ ENDIF
 
 IF(KGRIBCD < 256) THEN
   KSEC1(6) = KGRIBCD
+ELSEIF(KGRIBCD >= 162100 .AND. KGRIBCD <= 162113) THEN
+  KSEC1(1)=162              ! ERA40 GFL fields 
+  KSEC1(6) = KGRIBCD-162000
 ELSEIF(KGRIBCD > 210000) THEN
   KSEC1(1)=210              ! Code table for GFL extra-fields
   IF(KGRIBCD == 210067 .OR. KGRIBCD == 210068 .OR. KGRIBCD == 210069 .OR. KGRIBCD == 210185) KSEC1(5)=192
@@ -644,7 +652,7 @@ ELSEIF(KGRIBCD > 210000) THEN
   KSEC1(6) = KGRIBCD-210000
 ELSE
   WRITE(NULERR,*)'pregrbenc: INVALID GRIB CODE SUPPLIED!',KGRIBCD
-  WRITE(NULERR,*)'PLEASE USE <256 OR FROM 210000 TO 210255.'
+  WRITE(NULERR,*)'PLEASE USE <256  OR FROM 162100 TO 162113 OR FROM 210000 TO 210255.'
   CALL ABOR1('')
 ENDIF
 

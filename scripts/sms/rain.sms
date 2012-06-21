@@ -1,6 +1,6 @@
 %manual
 
-Description - Compute forecast probabilities (rain)
+Description - Compute forecast probabilities
 
         . Retrieve perturbed forecasts from MARS;
         . Compute probabilities;
@@ -12,142 +12,282 @@ Output :  Fields written to FDB
 CONSOLE
 
   Do NOT set the task complete.
+  Call analyst immediately.
 
-METAPPS
+ATTENTION:
+  If this task is in a family called probo, set complete and
+  inform analsyst the next working day.
 
-  There is a related task, /mc/make/cluster, to re-build the program
-  NOTICE that that job builds many programs at the same time.
+
 
 %end
+
 %include <qsub.h>
-# QSUB -lT 2000
-# QSUB -lM 400Mb
+# QSUB -lT 1000
+# QSUB -lt 990
+
+%include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
 
-cd $MRFSDIR
-TMPDIR=$MRFSDIR
+cd $TMPDIR
 
-export FDB_CONFIG_MODE=standalone
-YYYYMMDD=$(substring $BASETIME 1 8)
-task=$TASK
+change_grib=/home/ma/emos/bin/Dchange_grib
+nens=50
+step1=%STEP1%
+step2=%STEP2%
+by=24
+acc=24
+date=$(substring $BASETIME 1 8)
+time=$(substring $BASETIME 9 10)
 
-#==========================================================================
-#  backup = no     do not use disk
-#           yes    copy the mars target files to/from disk
-#==========================================================================
+mean_rate() {
 
-backup=yes
+   set -eux
+   step1=$1
+   step2=$2
+   step1=$(($(($((step1 / 24))*$nens))-$nens))
+   step2=$(($(($((step2 / 24))*$nens))-$nens))
+   array=$3
 
-#==========================================================================
-#  Forecast Probability - rain
-#==========================================================================
+   formula="($array[$((step2+1)),$((step2+$nens))]- \
+			 $array[$((step1+1)),$((step1+$nens))])"
+   echo $formula
 
-# Daily probabilities
-cat > dirs1 << EOF
-1
-1
-1
-10
-$YYYYMMDD
+}
+
+typeset -fx mean_rate
+
+# This is important, it keep
+# the model number in the GRIB
+# header:
+export MARS_COMPUTE_FLAG=0
+
+#------------------------------------------------------------------------------
+# 1. Create the mars request to retrieve and compute tpp
+#------------------------------------------------------------------------------
+cat > dir <<EOF
+retrieve,
+	class	=	$CLASS,
+	type	=	pf,
+	stream	=	enfo,
+	param	=	cp,
+	levtype	=	sfc,
+	date	=	$date,
+	time	=	$time,
+	expver	=	$EXPVER,
+	step	=	$step1/to/$step2/by/$by,
+	number	=	1/to/$nens,
+	field	=	cp
+retrieve,
+	param	=	lsp,
+	field	=	lsp
+compute,
+	field	=	sum,
+	formula	=	"cp+lsp"
+compute,
+	field	=	rain,
+	formula	=	"sum[$nens+1,count(sum)]-sum[1,count(sum)-$nens]"
 EOF
 
-# Day 6 to 10
-cat > dirs2 << EOF
-2
-5
-10
-10
-$YYYYMMDD
+#	handle the special case of the first field
+if [[ $step1 -eq 24 ]]; then
+cat >> dir <<EOF
+compute,
+	field	=	rain,
+	formula	=	"merge(sum[1,$nens],rain)"
 EOF
-
-# Day 6 and 7
-cat > dirs3 << EOF
-2
-2
-7
-7
-$YYYYMMDD
-EOF
-
-# Day 8 to 10
-cat > dirs4 << EOF
-2
-3
-10
-10
-$YYYYMMDD
-EOF
-
-if [[ $backup = yes ]] ; then
-  if [[ -f $WDIR/$task.lscontrol && -f $WDIR/$task.lsensemble ]] ; then
-    cp $WDIR/$task.lscontrol  lscontrol
-    cp $WDIR/$task.lsensemble lsensemble
-  fi
+else
+	step1=$((step1 + $by))
 fi
 
-if [[ ! -f lscontrol || ! -f lsensemble ]] ; then
-  mars << EOF
-    RETRIEVE,
-      PARAM=LSP,LEVTYPE=SFC,LEVELIST=OFF,
-      DATE=$YYYYMMDD,TIME=12,STEP=12/24/36/48/60/72/84/96/108/120/
-      132/144/156/168/180/192/204/216/228/240,
-      CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=1.5/1.5,
-      ENSEMBLE=0,
-      TARGET="lscontrol"
-    RETRIEVE,
-      TYPE=PF,STREAM=EF,
-      ENSEMBLE=1/to/$EPSNENS,
-      TARGET="lsensemble"
-     END
+if [[ $step1 -eq 24 ]]; then
+
+for i in "120 240 5" "120 168 2" "168 240 3"; do
+   set $i
+   ndays=$3
+   f=$(mean_rate $1 $2 sum)
+
+cat >> dir <<EOF
+compute,
+	field	=	rain$ndays,
+	formula	=	"$f"
+write,
+	field	=	rain$ndays,
+	target	=	"rain$ndays.grib"
+compute,
+	field	=	mean_rain$ndays,
+	formula	=	"rain$ndays / $ndays"
+write,
+	field	=	mean_rain$ndays,
+	target	=	"rain$ndays.grib"
+EOF
+done
+fi
+
+
+#------------------------------------------------------------------------------
+# 2. Create the mars request to compute probabilities
+#------------------------------------------------------------------------------
+thresholds=">= 0.001 >= 0.005 >= 0.010 >= 0.020"
+
+step=$step1
+i=0
+while [[ $step -le $step2 ]]; do
+   set $thresholds
+   th=1
+   while [[ $# -gt 0 ]]; do
+        compare=$1
+	    threshold=$2
+	    shift 2
+	    first_field=$(($((i*$nens))+1))
+	    last_field=$(($((first_field + $nens))-1))
+		cat >> dir <<EOF
+		compute,
+			field	=	proba,
+			formula	=	"mean(rain[$first_field,$last_field] $compare $threshold) * 100"
+		write,
+			field	=	proba,
+			target	=	"proba_rain_${step}_$th.grib"
 EOF
 
-  if [[ $backup = yes ]] ; then
-    cp lscontrol $WDIR/$task.lscontrol
-    cp lsensemble $WDIR/$task.lsensemble
-  fi
-fi
-
-
-if [[ $backup = yes ]] ; then
-  if [[ -f $WDIR/$task.cocontrol && -f $WDIR/$task.coensemble ]] ; then
-    cp $WDIR/$task.cocontrol  cocontrol
-    cp $WDIR/$task.coensemble coensemble
-  fi
-fi
-
-if [[ ! -f cocontrol || ! -f coensemble ]] ; then
-  mars << EOF
-    RETRIEVE,
-      PARAM=CP,LEVTYPE=SFC,LEVELIST=OFF,
-      DATE=$YYYYMMDD,TIME=12,STEP=12/24/36/48/60/72/84/96/108/120/
-      132/144/156/168/180/192/204/216/228/240,
-      CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=1.5/1.5,
-      ENSEMBLE=0,
-      TARGET="cocontrol"
-    RETRIEVE,
-      TYPE=PF,STREAM=EF,
-      ENSEMBLE=1/to/$EPSNENS,
-      TARGET="coensemble"
-    END
-EOF
-
-  if [[ $backup = yes ]] ; then
-    cp cocontrol $WDIR/$task.cocontrol
-    cp coensemble $WDIR/$task.coensemble
-  fi
-fi
-
-ls -l
-df -k . | true
-
-for i in 1 2 3 4 ; do
-  prorain < dirs$i
-  rm -f probs
-  df -k . | true
+		th=$((th+1))
+	done
+	step=$((step + $by))
+	i=$((i + 1))
 done
 
+
+#------------------------------------------------------------------------------
+# Mean rain rate probabilties
+#------------------------------------------------------------------------------
+if [[ $step1 -eq 24 ]]; then
+
+more=""
+for file in 5 3 2 $more; do
+   thresholds="< 0.0001 < 0.001 >= 0.003 >= 0.005"
+
+   cat >> dir << EOF
+read,
+	source 	=	"rain$file.grib",
+	field  	=	rain
+EOF
+
+   set $thresholds
+   th=1
+   i=0
+   while [[ $# -gt 0 ]]; do
+        compare=$1
+	    threshold=$2
+	    shift 2
+	    first_field=$(($((i*$nens))+1))
+	    last_field=$(($((first_field + $nens))-1))
+	    cat >> dir <<EOF
+		compute,
+			field	=	proba,
+			formula	=	"mean(rain[$first_field,$last_field] $compare $threshold) * 100"
+		write,
+			field	=	proba,
+			target	=	"proba_rain_${file}_$th.grib"
+EOF
+
+		th=$((th+1))
+		i=1
+   done
+done
+fi
+mars dir
+
+
+#------------------------------------------------------------------------------
+# 3. Write proper GRIB headers and write in the fdb.
+#------------------------------------------------------------------------------
+exponent=3
+thresholds="1 5 10 20"
+
+step=$step1
+i=0
+while [[ $step -le $step2 ]]; do
+   set $thresholds
+   th=1
+   while [[ $# -gt 0 ]]; do
+	    threshold=$1
+	    shift
+		file=proba_rain_${step}_$th
+		prev_step=$((step - $acc))
+		cat > header <<EOF
+  &USHEAD
+	IUSEC1(6)=228,
+	IUSEC1(1)=131,
+	IUSEC1(16)=$prev_step,
+	IUSEC1(17)=$step,
+	IUSEC1(18)=5,
+	IUSEC1(37)=5,
+	IUSEC1(39)=16,
+	IUSEC1(42)=$th,
+	IUSEC1(43)=4,
+	IUSEC1(44)=$exponent,
+	IUSEC1(45)=1,
+	IUSEC1(46)=$threshold,
+  /
+EOF
+	$change_grib header $file.grib ${file}_done.grib
+    makedb -c $CLASS -t fp -s enfo -T $time ${file}_done.grib
+	rm -f $file.grib ${file}_done.grib
+	th=$((th+1))
+	done
+	step=$((step + $by))
+	i=$((i + 1))
+done
+
+
+
+if [[ $step1 -eq 24 ]]; then
+
+# format:
+# exponent,threshold,ksec1(45),index for threshold (46 or 47).
+finfo="4 1 2 47 4 10 1 46 4 30 1 46 4 50 1 46"
+for i in "120 240 5" "120 168 2" "168 240 3"; do
+   th=1
+   set $i
+   step1=$1
+   step2=$2
+   days=$3
+
+   set $finfo
+   while [[ $# -gt 0 ]]; do
+	    exponent=$1
+	    threshold=$2
+		threshtype=$3
+		ksec_index=$4:
+	    shift 4
+		file=proba_rain_${days}_$th
+		cat > header <<EOF
+  &USHEAD
+	IUSEC1(6)=228,
+	IUSEC1(1)=131,
+	IUSEC1(16)=$step1,
+	IUSEC1(17)=$step2,
+	IUSEC1(18)=5,
+	IUSEC1(37)=5,
+	IUSEC1(39)=16,
+	IUSEC1(42)=$th,
+	IUSEC1(43)=4,
+	IUSEC1(44)=$exponent,
+	IUSEC1(45)=$threshtype,
+	IUSEC1($ksec_index)=$threshold,
+  /
+EOF
+	     $change_grib header $file.grib ${file}_done.grib
+         makedb -c $CLASS -t fp -s enfo -T $time ${file}_done.grib
+	     rm -f $file.grib ${file}_done.grib
+	     th=$((th+1))
+	done
+done
+fi
+
 %include <endt.h>
+%include <step2.h>

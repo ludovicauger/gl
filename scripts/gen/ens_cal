@@ -1,0 +1,254 @@
+:
+#ens_cal            version:  20100602
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_cal
+#     ----------------
+#
+#     Purpose     : Compute adaptive calibration coefficients 
+#     -------       for ensemble first guess errors
+#
+#     Usage       : ens_cal
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+# START OF COMPUTATION OF ENSEMBLE CALIBRATION  COEFF.
+#=======================================================================
+
+edir=$WORK/eda_err
+CHECK_DIR $edir
+
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+inidate=$( echo $INITIME | cut -c1-8 )
+inihour=$( echo $INITIME | cut -c9-10 )
+idays=$(datediff $date $inidate)
+
+#=======================================================================
+#  Estimate errors from past ilag days differences 
+#=======================================================================
+
+ilag=5
+[[ $ilag -gt $idays ]]  &&  ilag=$idays
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+#=======================================================================
+## Retrieve Operational Fields    
+#=======================================================================
+
+expver_ana=0001
+stream_od=oper
+step=$(( PERIOD_4D - WINDOW_OFFSET_4D ))
+
+i=0
+while [ $i -le $ilag ] ; do
+  date_ana=`dateincr -d $date -${i}` 
+  (( i=i+1 ))
+
+  starthr=0
+  endhr=$(( 24 - PERIOD_4D ))
+  [[ $date_ana -eq $inidate ]] && starthr=$inihour
+  [[ $date_ana -eq $date ]] && endhr=$hour
+  time_ana=$starthr
+
+  while [[ $time_ana -le $endhr ]] ; do
+    if [[ $time_ana -eq 6  ||  $time_ana -eq 18 ]] ; then
+      stream_fc=dcda
+    else
+      stream_fc=oper
+    fi
+    ver_time=$(($time_ana+$step))
+    if [[ ! -f $edir/ANA_${expver_ana}_ALL_${date_ana}_${ver_time} ]] ; then
+      mars<<eor00
+        retrieve,
+          date=${date_ana},time=${time_ana},step=${step},
+          stream=${stream_fc},type=fc,class=od,expver=${expver_ana},
+          levtype=ml,levelist=1/to/${LEVELS},
+          number=0,
+          grid=${ngrid},gaussian=$gausstype,
+          param=LNSP/T/U/V/VO/Q/O3,
+          resol=${RESOL_ENS_ERRORS},
+          target="${edir}/ANA_${expver_ana}_ALL_${date_ana}_${ver_time}"
+eor00
+    fi
+   
+    for par in LNSP T U V VO Q O3 ; do
+      typeset -l lpar=$par
+      grib_copy -w shortName=$lpar \
+                 ${edir}/ANA_${expver_ana}_ALL_${date_ana}_${ver_time} \
+                 ${edir}/ANA_${expver_ana}_${par}_${date_ana}_${ver_time}
+    done # end do on par
+
+    # Retrieve Geopotential at ml1 -> Orography for GH and RH Calculations #
+    if [[ ! -f "${edir}/GH1_${expver_ana}" ]];then
+      mars<<eor01
+        retrieve,
+          date=${date_ana},time=${time_ana},step=0,
+          stream=${stream_od},type=an,class=od,expver=${expver_ana},
+          levtype=ml,levelist=1,
+          grid=${ngrid},gaussian=$gausstype,
+          param=$z,
+          resol=${RESOL_ENS_ERRORS},
+          target="${edir}/GH1_${expver_ana}"
+eor01
+    fi
+
+    # COMPUTE DERIVED FIELDS: GH,RH (they are not stored at model levels)
+    # program GH_RH.ex requires orography and LNSP T Q on model levels
+    rm -f  $edir/input
+    cp $edir/GH1_${expver_ana} $edir/input # Orography
+    for par in LNSP T Q; do
+      cat $edir/ANA_${expver_ana}_${par}_${date_ana}_${ver_time} >> $edir/input
+    done # par
+
+    rm -f $edir/ANA_${expver_ana}_R_${date_ana}_${ver_time}
+    ${BINS}/GH_RH $edir/input $edir/ANA_${expver_ana}_R_${date_ana}_${ver_time} RH
+
+    rm -f $edir/ANA_${expver_ana}_GH_${date_ana}_${ver_time}
+    ${BINS}/GH_RH $edir/input $edir/ANA_${expver_ana}_GH_${date_ana}_${ver_time} GH
+
+    rm -f  $edir/input
+    time_ana=$(( time_ana + PERIOD_4D ))
+  done # end while on time_ana
+done # ilag CYCLE
+
+#=======================================================================
+## Retrieve Ensemble forecast Mean and StdDev                         ##
+#=======================================================================
+
+step=$(( PERIOD / 2 ))
+fc_offset=$(( PERIOD_4D - WINDOW_OFFSET_4D - step ))
+
+i=0
+while [ $i -le $ilag ] ; do
+  date_ens=`dateincr -d $date -${i}` 
+  (( i=i+1 ))
+
+  starthr=0
+  endhr=$(( 24 - PERIOD_4D ))
+  [[ $date_ens -eq $inidate ]] && starthr=$inihour
+  [[ $date_ens -eq $date ]] && endhr=$hour
+  time_ana=$starthr
+
+  while [[ $time_ana -le $endhr ]] ; do
+    time_ens=$(( time_ana + fc_offset ))
+    ver_time=$(( time_ens + step ))
+    if [[ ! -f "${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}" ]];then
+      mars -n <<eor01
+        retrieve,
+          date=${date_ens},time=${time_ens},step=${step},
+          stream=${STREAM},type=EM,class=$CLASS,expver=${EXPVER},
+          levtype=ml,levelist=1/to/${LEVELS},
+          repres=gg,grid=${ngrid},gaussian=$gausstype,
+          param=LNSP/T/U/V/VO/Q/O3/GH/R,
+          resol=${RESOL_ENS_ERRORS},
+          target="${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}"
+eor01
+    fi # if ENS_EM_${EXPVER}_${par} does not exist already
+
+    if [[ ! -f "${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}" ]];then
+      mars -n<<eor02
+        retrieve,
+          date=${date_ens},time=${time_ens},step=${step},
+          stream=${STREAM},type=ES,class=$CLASS,expver=${EXPVER},
+          levtype=ml,levelist=1/to/${LEVELS},
+          repres=gg,grid=${ngrid},gaussian=$gausstype,
+          param=LNSP/T/U/V/VO/Q/O3/GH/R,
+          resol=${RESOL_ENS_ERRORS},
+          target="${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}"
+eor02
+    fi # if ENS_ES_${EXPVER}_${par} does not exist already
+
+
+#=======================================================================
+## Compute StDev Var Avg Squ_Err of daily ensemble forecast fields ##
+#=======================================================================
+
+    for par in LNSP T U V VO Q O3 GH R ; do
+      typeset -l lpar=$par 
+      grib_copy -w shortName=${lpar} \
+                ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time} \
+                ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} 
+      grib_copy -w shortName=${lpar} \
+                ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time} \
+                ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} 
+
+      # Compute Ensemble Variance from archived ES (StdDev) #
+
+      ${BINS}/Fieldset_Diff \
+        ${edir}/ANA_${expver_ana}_${par}_${date_ens}_${ver_time} \
+        ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} \
+        ${edir}/SQR_ERR_${EXPVER}_${par}_${date_ens}_${ver_time} SQR
+
+    done # par
+    time_ana=$(( time_ana + PERIOD_4D ))
+  done # end do on time_ens
+done # ilag CYCLE
+
+#=======================================================================
+## Compute Calibration Coefficients on last ilag days statistics ##
+#=======================================================================
+
+cd $edir/
+for par in LNSP T U V VO Q O3 GH R ; do
+  rm -f $edir/SPREAD_FIELD_* $edir/SKILL_FIELD_*
+  i=0 ;  ifield=0
+  while [[ $i -le $ilag ]] ; do
+    date_ens=`dateincr -d $date -${i}` 
+    (( i=i+1 ))
+
+    starthr=0
+    endhr=$(( 24 - PERIOD_4D ))
+    [[ $date_ens -eq $inidate ]] && starthr=$inihour
+    [[ $date_ens -eq $date ]] && endhr=$hour
+    time_ana=$starthr
+
+    while [[ $time_ana -le $endhr ]] ; do
+      time_ens=$(( time_ana + fc_offset ))
+      ver_time=$(( time_ens + step ))
+      ifield=$((ifield + 1))
+
+      cp $edir/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time}  \
+         $edir/SPREAD_FIELD_${ifield}
+      cp $edir/SQR_ERR_${EXPVER}_${par}_${date_ens}_${ver_time} \
+         $edir/SKILL_FIELD_${ifield}
+
+      time_ana=$(( time_ana + PERIOD_4D ))
+    done # end while on time_ana
+  done # ilag CYCLE
+
+  # USE ENS_ES as SPREAD_FIELD #
+  region=AL  # Compute Cal. Coeff. over all regions (NE,TR,SE) #
+  $BINS/Spread_Skill_Time_Avg  -N ${ifield} -R ${region} -E ${ENDANENS} -S STD \
+          -o $edir/ENS_${EXPVER}_${par}_AVG${ifield}_SPREAD_SKILL_${region}.dat
+  for region in NE TR SE ; do
+    mv $edir/ENS_${EXPVER}_${par}_AVG${ifield}_SPREAD_SKILL_AL.dat.${region} \
+       $edir/ENS_${EXPVER}_${par}_SPREAD_SKILL_${BASETIME}_${region}.dat
+  done # region
+  rm -f $edir/SPREAD_FIELD_* $edir/SKILL_FIELD_*
+
+done # par
+
+#=======================================================================
+#   Store calibration coefficients in tarfile
+#=======================================================================
+
+cd $edir
+tarfile=ENS_${EXPVER}_SPREAD_SKILL_${BASETIME}.tar
+tar -cvf ${tarfile} ENS_${EXPVER}_*_SPREAD_SKILL_${BASETIME}_??.dat
+
+exit

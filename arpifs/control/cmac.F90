@@ -47,7 +47,8 @@ USE YOMLUN   , ONLY : NULOUT
 !        CLIVE TEMPERTON : 90-02-02 : CALL TO NNMI3 ADDED
 !        P.    MARQUET   : 91-07-07 : NEW CALL TO NNMI2
 !        M. Fisher       : 95-04-20 : added calls to ABORT 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Drusch       : 07-01-17 : introduce nconf 302
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,6 +88,7 @@ IF (LNLNMI) THEN
     CALL NNMI2(2)
   ELSEIF (NCONF == 1 &
      & .OR.NCONF == 131 &
+     & .OR.NCONF == 302 &
      & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
      & .OR.NCONF == 801) THEN  
 ! NNMI3 : NITNMI iterations of 3D NMI sheme

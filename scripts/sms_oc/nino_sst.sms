@@ -1,0 +1,37 @@
+%manual
+
+  nino_sst - calculate nino sst indices from coupled forecast
+
+             Uses data on atmosphere grid; calculates both monthly and daily values
+
+CONSOLE:
+
+EXTERNALS: 
+
+     $OCUTILS/nsec_atmos.s
+
+%end
+%include <qsub.h>
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <chunk.h>
+%include <tmpdir.h>
+
+cat > ninosst_atmgrid << \EOF_ninosst_atmgrid
+%include <ninosst_atmgrid>
+EOF_ninosst_atmgrid
+
+chmod u+x ninosst_atmgrid
+
+. ./ninosst_atmgrid
+
+cd ..
+\rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

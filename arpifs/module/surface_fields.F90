@@ -39,6 +39,7 @@ MODULE SURFACE_FIELDS
 !        Modifications:
 !        K. Yessad (25 Oct 2006): rephase ALARO0 contribution.
 !        K. Yessad (26 Oct 2006): add missing comments.
+!        G. Balsamo (14 Mar 2007): add soil type pointer (SOTY).
 
 !-------------------------------------------------------------------------
 
@@ -227,6 +228,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YCVL    ! low vegetation cover
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCVH    ! high vegetation cover
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTVL    ! low vegetation type
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTVH    ! high vegetation type
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSOTY   ! soil type
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCI     ! sea ice fraction
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YUCUR   ! U-component of the ocean current
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVCUR   ! V-component of the ocean current
@@ -234,6 +236,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YZ0RLF  ! gravity * vegetation roughness lengt
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2O   ! oceanic CO2 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2B   ! biosphere CO2 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2A   ! anthropogenic CO2 flux
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2F   ! wildfire CO2 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSDFOR  ! SD filtered orography
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALUVP  ! MODIS-derived parallel albedo for shortwave radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALUVD  ! MODIS-derived diffuse albedo for shortwave radiation
@@ -241,6 +244,21 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YALNIP  ! MODIS-derived parallel albedo for lo
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALNID  ! MODIS-derived diffuse albedo for longwave radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSF6    ! anthropogenic SF6 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YFP1    ! surface orography in the 2nd part of FULLPOS-927
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCBF   ! black carbon biogenic
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCFF   ! black carbon fossil fuel
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCGF   ! black carbon GFED
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YOMBF   ! organic matter biogenic
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YOMFF   ! organic matter fossil fuel
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YOMGF   ! organic matter GFED
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSO2L   ! sulphate low-level 
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSO2H   ! sulphate higher-level 
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSOGF   ! sulphate GFED
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSOA    ! secondary organic
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOLC   ! volcanic continuous
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOLE   ! volcanic explosive
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERDEP ! dust emission potential 
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERLTS ! dust lifting threshold speed 
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content 
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVF(:)
 END TYPE TYPE_SFL_VARSF
 
@@ -810,11 +828,11 @@ IF(PRESENT(KTRAJ)) THEN
   YD%MP5 = YDSC%NDIM5
 ENDIF
 IF(YDSC%LMTL) THEN
-  WRITE(NULOUT,'(1X,A,I4,1X,A,6I4)') &
+  WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,5I4)') &
    & YDSC%CGRPNAME(1:6),YDSC%IPTR,YD%CNAME,YD%IGRBCODE,&
    & YD%MP0,YD%MP9,YD%MP1,YD%ITRAJ,YD%NREQIN
 ELSE
-  WRITE(NULOUT,'(1X,A,I4,1X,A,4I4)') &
+  WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,3I4)') &
    & YDSC%CGRPNAME(1:6),YDSC%IPTR,YD%CNAME,YD%IGRBCODE,YD%MP,YD%ITRAJ,YD%NREQIN
 ENDIF
   

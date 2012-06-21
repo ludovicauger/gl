@@ -107,7 +107,7 @@ fi
 if [[ ! -f lib$dbname.a ]] || \
    [[ ! -f $dbname.ddl_ ]] || \
    [[ ! -f ${dbname}.h  ]] || \
-   [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+   [[ $ODB_FEBINPATH/odb98.x -nt $dbname.ddl_ ]] || \
    [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
   newodb -z $dbname
   reuse=0

@@ -14,10 +14,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_Z_TERM
 USE YOMGEM   , ONLY : VRDETAH
 
-#ifdef DOC
 !**** *GNHGRGW* - Computes half and full level gradient of "gw"
 !                 ("g" times the vertical velocity "w").
 
@@ -110,7 +109,6 @@ USE YOMGEM   , ONLY : VRDETAH
 !     --------------
 !        Original : 07-Dec-2004
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -178,6 +176,11 @@ DO JROF=KD,KF
    & +PVS_M(JROF)*POROGM(JROF)+PVS(JROF)*POROGMM(JROF)
 ENDDO
 
+DO JROF=KD,KF
+  PGWHL(JROF,KFLEV)=ZGWSL(JROF)
+  PGWHM(JROF,KFLEV)=ZGWSM(JROF)
+ENDDO
+
 !*    1.2 Calculation of RT or [Rd T] and their derivatives according to LSPRT.
 
 ! Remark: the following expression is exact for the case lsprt=F,
@@ -196,7 +199,7 @@ ENDDO
 
 !*    1.3 Calculation of "grad (gw)".
 
-IF(LVERTFE) THEN
+IF(LVERTFE.AND.LVFE_Z_TERM) THEN
 
   ! * Calculation of "grad (gw)" at full levels.
 
@@ -228,11 +231,6 @@ ELSE
   ! * Calculation of "grad (gw)" at half levels.
   !   "delta" and "grad delta" terms contributions.
 
-  DO JROF=KD,KF
-    PGWHL(JROF,KFLEV)=ZGWSL(JROF)
-    PGWHM(JROF,KFLEV)=ZGWSM(JROF)
-  ENDDO
-
   DO JL=KFLEV,1,-1
     DO JROF=KD,KF
       PGWHL(JROF,JL-1)=PGWHL(JROF,JL) &
@@ -248,23 +246,25 @@ ELSE
     ENDDO
   ENDDO
 
+  ! --- ky: (PGWFL,PGWFM) useless if .NOT.(LVERTFE.AND.LVFE_Z_TERM) ---
+
   ! * Calculation of "grad (gw)" at full levels.
   !   "alpha" and "grad alpha" terms contributions.
 
-  DO JL=1,KFLEV
-    DO JROF=KD,KF
-      PGWFL(JROF,JL)=PGWHL(JROF,JL) &
-       & +(ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
-       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PALPH(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHL(JROF,JL)
-      PGWFM(JROF,JL)=PGWHM(JROF,JL) &
-       & +(ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
-       & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PALPH(JROF,JL) &
-       & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHM(JROF,JL)
-    ENDDO
-  ENDDO
+  !! DO JL=1,KFLEV
+  !!   DO JROF=KD,KF
+  !!     PGWFL(JROF,JL)=PGWHL(JROF,JL) &
+  !!      & +(ZRDTL(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
+  !!      & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAL(JROF,JL)*PDVER(JROF,JL) &
+  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERL(JROF,JL) )*PALPH(JROF,JL) &
+  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHL(JROF,JL)
+  !!     PGWFM(JROF,JL)=PGWHM(JROF,JL) &
+  !!      & +(ZRDTM(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL) &
+  !!      & - ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PQCHAM(JROF,JL)*PDVER(JROF,JL) &
+  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVERM(JROF,JL) )*PALPH(JROF,JL) &
+  !!      & + ZRDT(JROF,JL)*PRNHPPI(JROF,JL)*PDVER(JROF,JL)*PALPHM(JROF,JL)
+  !!   ENDDO
+  !! ENDDO
 
 ENDIF
 

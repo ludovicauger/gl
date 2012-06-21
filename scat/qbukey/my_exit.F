@@ -1,0 +1,12 @@
+       SUBROUTINE MY_EXIT(K)
+C
+       IMPLICIT NONE
+       INTEGER K
+C
+C      VPP700 CALL TO SET EXIT NUMBER
+C      CALL SETRCD(K)
+C
+       CALL EXIT(K)
+C
+       RETURN
+       END

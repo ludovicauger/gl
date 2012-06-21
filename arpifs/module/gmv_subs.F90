@@ -9,6 +9,7 @@ MODULE GMV_SUBS
 !   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   N. Wedi and K. Yessad (Nov 2007): NHX allocated also if (LGWADV+ND4SYS=2).
 ! End Modifications
 !-------------------------------------------------------------------------
 
@@ -18,7 +19,7 @@ USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_NESC , &
  &                    LPC_FULL ,LTENC    ,LPC_OLD  ,NCONF
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFTHER   ,LADER    , &
  &                    LUVDER   ,LVOR     ,NUNDEFLD
-USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   
+USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LNHX     ,LNHXDER
 USE YOMDYN   , ONLY : LPC_XIDT
 USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,YT5      ,YPH9     , &
  &                    GMV      ,GMVS     ,GMV5     ,GMV5S    , &
@@ -142,7 +143,7 @@ IF (.NOT.LLSW) THEN
     YDT%MSPD = IPT
     IPT = IPT+1
     YDT%MSVD = IPT
-    IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    IF(LNHX) THEN
       IPT = IPT+1
       YDT%MNHX = IPT
     ENDIF
@@ -155,7 +156,7 @@ IF (.NOT.LLSW) THEN
       YDT%MSPDM = IPT
       IPT = IPT+1
       YDT%MSVDM = IPT
-      IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+      IF(LNHXDER) THEN
         IPT = IPT+1
         YDT%MNHXM = IPT
       ENDIF
@@ -169,7 +170,7 @@ IF (.NOT.LLSW) THEN
       YDT%MSPDL = IPT
       IPT = IPT+1
       YDT%MSVDL = IPT
-      IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+      IF(LNHXDER) THEN
         IPT = IPT+1
         YDT%MNHXL = IPT
       ENDIF
@@ -575,7 +576,7 @@ IF(LNHDYN) THEN
   YT1%MSPD = IPT
   IPT = IPT+1
   YT1%MSVD = IPT
-  IF (NVDVAR==4 .AND. .NOT.LGWADV) THEN
+  IF(LNHX) THEN
     IPT = IPT+1
     YT1%MNHX = IPT
   ENDIF

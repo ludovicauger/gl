@@ -3,6 +3,7 @@
 ! See original ODB_...() for inline documentation of arguments/variables
 !
 Module ODB_MODULE8
+#ifdef USE_8_BYTE_WORDS
 
 Use PARKIND1, Only : JPIM, JPRB, JPRM
 
@@ -4479,4 +4480,5 @@ Integer(Kind=8) Function ODB_daggregate(oper, a, nrows, target, idx, group_by, g
 
 End Function ODB_daggregate
 
+#endif
 End Module ODB_MODULE8

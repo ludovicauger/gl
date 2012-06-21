@@ -1,5 +1,5 @@
 :
-#mkidta_eps               version:  20040831
+#mkidta_eps               version:  20091230
 set  -euxv
 
 #=======================================================================
@@ -20,11 +20,22 @@ set  -euxv
 #     ---------     inter_fp - interpolate using FULL-POS
 #
 #=======================================================================
+set +v
 
 clmsst=${CLMSST:-no}
 iniorig=${INIORIG:-mars}
-EPSSVGTYPE=${EPSSVGTYPE:=$GTYPE}
-INISUFFIX=${INISUFFIX:=""}
+initype=${INITYPE:-an}
+EPSSVGTYPE=${EPSSVGTYPE:-$GTYPE}
+EPSFCGTYPE=${EPSFCGTYPE:-$GTYPE}
+FCLENGTH=%FCLENGTH:0%
+
+if [[ "%FAMILY1:NOT_DEF%" = sv    || \
+      "%FAMILY1:NOT_DEF%" = m2_12 || "%FAMILY1:NOT_DEF%" = m2_00 || \
+      "%FAMILY1:NOT_DEF%" = m1_12 || "%FAMILY1:NOT_DEF%" = m1_00 ]] ; then
+  INISUFFIX="_sv"
+else
+  INISUFFIX=""
+fi
 
 #=======================================================================
 #   Define dates
@@ -38,6 +49,48 @@ date_3dvar=1996013000
 date_13r4=1995040300
 date_fj=1996091800
 date_48=1993080400
+
+#=======================================================================
+# vareps: change the date in the GRIB headers of the invariant fields
+#=======================================================================
+
+if [[ "$initype" = "pf" ]] || [[ "$initype" = "cf" ]] ; then
+
+ echo '>> Change date in grib header'
+ EPSINISTEP=${EPSINISTEP:-%EPSINISTEP:0%}
+ actual_basetime=$(newdate $BASETIME $EPSINISTEP)
+ echo 'actual_basetime=',$actual_basetime
+ date=$( echo  $actual_basetime  |  cut  -c1-8  )
+ hour=$( echo  $actual_basetime  |  cut  -c9-10 )
+
+ key=mars.date
+ if [[ ${RUNHINDCAST:-0} == 1 ]] ; then
+   key=dataDate
+ fi 
+
+ if [[ -f $WDIR/inishml ]] ; then
+   mv $WDIR/inishml  inishml_old
+
+   grib_set  -s $key=$date,hour=$hour,step=0  inishml_old  $WDIR/inishml
+   
+   /bin/rm -f inishml_old
+ fi
+
+ if [[ -f $WDIR/iniggml ]] ; then
+   mv $WDIR/iniggml  iniggml_old
+   grib_set  -s $key=$date,hour=$hour,step=0  iniggml_old  $WDIR/iniggml
+   /bin/rm -f iniggml_old
+ fi
+
+ if [[ -f $WDIR/iniggsfc ]] ; then
+   mv $WDIR/iniggsfc  iniggsfc_old
+   grib_set  -s $key=$date,hour=$hour,step=0  iniggsfc_old  $WDIR/iniggsfc
+   /bin/rm -f iniggsfc_old
+ fi
+
+ ls -lrt $WDIR
+
+fi
 
 #=======================================================================
 #   Find resolution of input data
@@ -103,8 +156,16 @@ if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
+  if [[ -f no_inter_required ]]; then
+    rm -f _outggsfc_1 _outshml$EPSSVRES$EPSSVLEV _outggml$EPSSVRES$EPSSVLEV
+    ln -s $WDIR/iniggsfc${INISUFFIX} _outggsfc_1 
+    ln -s $WDIR/inishml${INISUFFIX}  _outshml$EPSSVRES$EPSSVLEV
+    ln -s $WDIR/iniggml${INISUFFIX}  _outggml$EPSSVRES$EPSSVLEV 
+  fi
+
   cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${EPSSVRES}${EPSSVGTYPE}/lsmoro \
       > _outggsfc$EPSSVRES$EPSSVLEV
+
 #=======================================================================
 #   Spectral q requested (always for sv)
 #=======================================================================
@@ -113,34 +174,26 @@ if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
     gopt="-l"
   fi
   gptosp4=""
-  if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
     gptosp4="-P 4"
     export MPL_MBX_SIZE=200000000
     export MP_WAIT_MODE=poll
     export MP_LABELIO=yes
     export MP_SHARED_MEMORY=yes
     export MP_ADAPTER_USE=shared
-    export MP_PROCS=4
-    export MP_HOSTFILE=$XDATA/hosts.getgrb
-    export LOADLBATCH=no
-    export MP_EUILIB=ip
   fi
   gptosp -g _outggml$EPSSVRES$EPSSVLEV -G ./upp_gg_unchanged \
          -S ./upp_spq -f 133 $gptosp4 $gopt
   cat ./upp_spq _outshml$EPSSVRES$EPSSVLEV > $WDIR/shml$EPSSVRES
-  if [[ -f no_inter_required ]] ; then
-    cp $WDIR/iniggsfc${INISUFFIX} $WDIR/ggsfc$EPSSVRES
-  else
     cp _outggsfc$EPSSVRES$EPSSVLEV $WDIR/ggsfc$EPSSVRES
     cp ./upp_gg_unchanged $WDIR/ggml$EPSSVRES
-  fi
 
 else
 #=======================================================================
 #   MC fc
 #=======================================================================
   inter_fp  -r $iniresol  -l $inilevels  -R $EPSFCRES -L $EPSFCLEV  \
-            -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
+            -t $inigtype  -T $EPSFCGTYPE  $env_flag  $gpq_flag  $cloud_flag  \
             -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX} \
             -u $WDIR/iniggml${INISUFFIX}  \
             -S _outshml$EPSFCRES$EPSFCLEV -G _outggsfc_fc \
@@ -158,7 +211,7 @@ else
 #=======================================================================
   if [ -f _outggml$EPSFCRES$EPSFCLEV ] && [ "$INISPQ" = "yes" ] ; then
     gopt=""
-    if [ $GTYPE = l_2 ] ; then
+    if [ $EPSFCGTYPE = l_2 ] ; then
       gopt="-l"
     fi
     gptosp -g _outggml$EPSFCRES$EPSFCLEV -G ./upp_gg_unchanged \
@@ -172,7 +225,7 @@ else
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${EPSFCRES}${GTYPE}/lsmoro \
+  cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${EPSFCRES}${EPSFCGTYPE}/lsmoro \
       >  $WDIR/ICMGG${EXPVER}INIT
 
   /bin/rm -f PH${EXPVER}000+0000 PX${EXPVER}000+0000 SH${EXPVER}000+0000 \
@@ -183,7 +236,7 @@ else
 #=======================================================================
   if [ $EPSFCLEV -ne $EPSSVLEV ] ; then
     inter_fp  -r $iniresol  -l $inilevels  -R $EPSFCRES -L $EPSSVLEV  \
-              -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
+              -t $inigtype  -T $EPSFCGTYPE  $env_flag  $gpq_flag  $cloud_flag  \
               -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX} \
               -u $WDIR/iniggml${INISUFFIX}  \
               -S _outshml$EPSFCRES$EPSSVLEV -G _outggsfc_1 \
@@ -203,7 +256,7 @@ else
 #=======================================================================
     if [ -f _outggml$EPSFCRES$EPSSVLEV ] && [ "$INISPQ" = "yes" ] ; then
       gopt=""
-      if [ $GTYPE = l_2 ] ; then
+      if [ $EPSFCGTYPE = l_2 ] ; then
         gopt="-l"
       fi
       gptosp -g _outggml$EPSFCRES$EPSSVLEV -G ./upp_gg_unchanged \
@@ -230,11 +283,102 @@ else
 #=======================================================================
   if [ "$clmsst" = "yes" ] ; then 
     resol=`expr $EPSFCRES \+ 0`
+    cat $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alb \ 
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvp \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvd \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnip \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnid \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_lail \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_laih \
+        > albed_lai.merge
+          
     intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
            -g $WDIR/_outggsfc_1 \
-           -a $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_alb \
+           -a albedo_lai.merge \
            -o $WDIR/ICMCL${EXPVER}INIT
   fi
+
+#=======================================================================
+#  Coupled or Persisted SST data requested
+#=======================================================================
+  EPSCOUPLE=%EPSCOUPLE:0%
+
+  if [[ $TASK = @(intH*) || $EPSCOUPLE = 1 ]] ; then
+    resol=`expr $EPSFCRES \+ 0`
+
+
+    cat $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alb \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvp \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvd \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnip \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnid \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_lail \
+        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_laih \
+        > albedo_lai.merge
+
+     if [[ $EPSCOUPLE  = 1 ]]  ; then
+
+        PERSST=false
+        if [[ $INICI = true ]] ; then
+            iceflag="-i use"
+        else
+            iceflag="-i create"
+        fi
+
+        if [[ $TASK = @(intH*) ]] ; then
+             inidate=`echo $actual_basetime | cut -c 1-8`
+        else
+             inidate=`echo $BASETIME | cut -c 1-8`
+        fi
+        sstlen=%FCLENGTH:0%
+        intsst -D $inidate -S $sstlen \
+               -a albedo_lai.merge \
+               -o $WDIR/ICMCL${EXPVER}INIT $iceflag
+
+
+    else
+       if [[ $PERSST = true ]] ;  then 
+           WDIRLOCAL=`dirname $WDIR`
+           if [[ $INICI = true ]] ; then
+              iceflag="-i use"
+           else
+              iceflag="-i create"
+           fi
+
+           EPSLEG=%EPSLEG:2%
+
+        mars  << **EOF**
+        read,
+           source="$WDIR/iniggsfc",param=z/lsm,target="zlsmgrib"
+**EOF**
+
+        iter=0
+        rm -f zlsmgrib.${EPSLEG}
+        touch zlsmgrib.${EPSLEG}
+        while [ $iter -le $FCLENGTH ] ; do
+           cat zlsmgrib.${EPSLEG} zlsmgrib > temp
+           mv temp zlsmgrib.${EPSLEG}
+          (( iter=iter+24 ))
+        done
+
+    mars  << **EOF**
+    read,
+      source="$WDIR/ICMCL${EXPVER}INIT.$EPSLEG",param=CI/stl1,target="sstgrib"
+**EOF**
+
+    resol=`expr $EPSFCRES \+ 0`
+    intsst -s sstgrib -z zlsmgrib.${EPSLEG} \
+           -g $WDIR/ICMGG${EXPVER}L${EPSSVLEV} \
+           -a albedo_lai.merge \
+           -o $WDIR/ICMCL${EXPVER}INIT.$EPSLEG \
+           $iceflag
+          
+    echo "PERSST=true: Check of $WDIR/ICMCL${EXPVER}INIT.$EPSLEG"
+    grib_ls -p param,date,time,getNumberOfValues,min,max,average $WDIR/ICMCL${EXPVER}INIT.$EPSLEG
+   fi
+ fi
+fi
+
 
 #=======================================================================
 #   Analysis from other centre

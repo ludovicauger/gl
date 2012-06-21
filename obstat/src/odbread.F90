@@ -451,5 +451,3 @@ print *,'odbread: call ODB_close'
 rc = ODB_close(ihandle)
 
 end subroutine odbread
-
- 

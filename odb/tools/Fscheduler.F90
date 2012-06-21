@@ -92,17 +92,17 @@ if (ompthr == numthr .and. LLactive) then
 !!OMP PARALLEL PRIVATE(j)
 !!OMP DO SCHEDULE(DYNAMIC,1)
   do j=1,kount
-    write(0,'(1x,a)') cmd(j)(1:iecho(j))
-    call flush(0)
-    call system(cmd(j)(1:ilencmd(j)))
+    write(6,'(1x,a)') cmd(j)(1:iecho(j))
+    call flush(6)
+    call codb_system(cmd(j)(1:ilencmd(j)))
   enddo
 !!OMP END DO
 !!OMP END PARALLEL
   if (kount < ncmd) then ! The remainder is non-parallel to alleviate some intermittent problems
     do j=kount+1,ncmd
-      write(0,'(1x,a)') cmd(j)(1:iecho(j))
-      call flush(0)
-      call system(cmd(j)(1:ilencmd(j)))
+      write(6,'(1x,a)') cmd(j)(1:iecho(j))
+      call flush(6)
+      call codb_system(cmd(j)(1:ilencmd(j)))
     enddo
   endif
 else ! The following will parallelize in chunks of 'ompthr' even if OMP wasn't available
@@ -112,8 +112,8 @@ else ! The following will parallelize in chunks of 'ompthr' even if OMP wasn't a
   pid(:) = -1
   kount = 0 ! count of unfinished tasks
   do j=1,ncmd
-    write(0,'(1x,a)') cmd(j)(1:iecho(j))
-    call flush(0)
+    write(6,'(1x,a)') cmd(j)(1:iecho(j))
+    call flush(6)
     call codb_subshell(cmd(j)(1:iecho(j)), pid(j)) ! fork() + system()
     kount = kount + 1
     ! The following arrangement allows a new subprocess to be launched as soon as another one has finished !

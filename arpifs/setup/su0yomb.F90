@@ -595,7 +595,7 @@ IF (LMODERR.OR.LSTATMERR) THEN
 ENDIF
 
 !     Allocate space for control variable
-IF (NCONF/100 /= 9 .AND. NCONF /= 1.AND. NCONF /= 201) THEN
+IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201) THEN
   WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
   CALL SUALCTV
 ENDIF
@@ -609,7 +609,7 @@ ENDIF
 !*    Initialize control of the Lanczos algorithm
 WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
 LFORCEWR=.FALSE.
-IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
+IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302)) THEN
   IF (LELAM) THEN
     CALL SUELCZ
   ELSE
@@ -685,7 +685,7 @@ WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
 CALL SUJQ
    
 !*    Initialize scalar product
-IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
+IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
   IF (LELAM) THEN
     CALL SUESCAL
@@ -695,7 +695,7 @@ IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
 ENDIF
 
 !*    Initialize subspace
-IF(.NOT.(ICONF == 0.OR.ICONF == 2).AND.L_SUBSPACE_SVS) THEN
+IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302).AND.L_SUBSPACE_SVS) THEN
   WRITE(NULOUT,*) '---- Set up subspace for SV computation -------',CLINE
   CALL SU_SUBSPACE
 ENDIF

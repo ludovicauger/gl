@@ -11,9 +11,6 @@ typedef struct known_cmd_t {
   Boolean has_incore; /* true if in-memory rather than unix-command is available */
 } Known_CMD;
 
-#if !defined(IO_BUFSIZE_DEFAULT)
-#define IO_BUFSIZE_DEFAULT 1048576
-#endif
 
 char *
 IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix, const IObuf *iobuf)

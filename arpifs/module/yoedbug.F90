@@ -9,7 +9,7 @@ SAVE
 !     -------------------------------------------------
 !*    ** *YOEDBUG* - CONTROL OPTIONS FOR DEBUGGING HELP
 !     -------------------------------------------------
-INTEGER(KIND=JPIM) :: KSTPDBG(3)
+INTEGER(KIND=JPIM) :: KSTPDBG(10), NSTPDBG
 !     ------------------------------------------------------------------
 END MODULE YOEDBUG
 

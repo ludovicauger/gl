@@ -1,0 +1,12 @@
+AUTOPROMOTE := no
+
+CCPATHREANAL  := $(CCRD)/reanal
+
+CCEXCLUDE     :=
+
+CCEXCLUDE_FILES :=
+
+VPATH := dummy
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/reanal
+

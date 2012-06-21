@@ -1,8 +1,5 @@
 #include "iostuff.h"
 
-#if !defined(IO_BUFSIZE_DEFAULT)
-#define IO_BUFSIZE_DEFAULT 1048576
-#endif
 const int min_io_bufsize = IO_BUFSIZE_DEFAULT;
 
 int

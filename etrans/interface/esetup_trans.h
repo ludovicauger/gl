@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
-&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS)
+&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,LDGRIDONLY)
 
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
@@ -22,7 +22,8 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     LDSPLIT - true if split latitudes in grid-point space [false]
 !     KAPSETS - Number of apple sets in the distribution [0]
 !     KTMAX - truncation order for tendencies?
-!
+!     LDGRIDONLY - true if only grid space is required
+
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
 
@@ -49,6 +50,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     --------------
 !        Original : 00-03-03
 !        02-04-11 A. Bogatchev : Passing of TCDIS
+!        15-11-07 A.Nmiri      : Phasing with TFL 32R3
 
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,5 +70,6 @@ INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(IN) :: KAPSETS
 INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(OUT):: KRESOL
 INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(IN) :: KTMAX
 INTEGER(KIND=JPIM) ,INTENT(IN) :: KLOEN(:)
+LOGICAL   ,OPTIONAL,INTENT(IN):: LDGRIDONLY
 
 END SUBROUTINE ESETUP_TRANS

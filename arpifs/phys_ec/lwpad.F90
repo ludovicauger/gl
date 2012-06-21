@@ -301,10 +301,10 @@ IF (LLRIGHT) THEN
         ZTEMP4(JL) = ZAI5(JL,JK1-3,JK,1) * PFLUX(JL,2,JK)
       ENDDO
       DO IPERT = 2*KLEV+2, 1, -1  
-        Z_DF=PDFSDX(IPERT  ,JK1,JK,2)  &
-         & +PDFSDX(IPERT,JK1-1,JK,2) &
-         & +PDFSDX(IPERT,JK1-2,JK,2) &
-         & +PDFSDX(IPERT,JK1-3,JK,2)  
+        Z_DF=ABS(PDFSDX(IPERT  ,JK1,JK,2))  &
+         & +ABS(PDFSDX(IPERT,JK1-1,JK,2)) &
+         & +ABS(PDFSDX(IPERT,JK1-2,JK,2)) &
+         & +ABS(PDFSDX(IPERT,JK1-3,JK,2))  
         IF(Z_DF /= 0.0_JPRB)THEN
           DO JL = KIDIA,KFDIA
             ZDX(JL,IPERT) = ZDX(JL,IPERT) + PDFSDX(IPERT,JK1  ,JK,2)*ZTEMP1(JL)&
@@ -355,10 +355,10 @@ IF (LLRIGHT) THEN
         ZTEMP4(JL) =  ZAI5(JL,JK1-3,JK,1) * PFLUX(JL,1,JK)
       ENDDO
       DO IPERT = 2*KLEV+2, 1, -1  
-        Z_DF=PDFSDX(IPERT  ,JK1,JK,1)  &
-         & +PDFSDX(IPERT,JK1-1,JK,1) &
-         & +PDFSDX(IPERT,JK1-2,JK,1) &
-         & +PDFSDX(IPERT,JK1-3,JK,1)  
+        Z_DF=ABS(PDFSDX(IPERT  ,JK1,JK,1))  &
+         & +ABS(PDFSDX(IPERT,JK1-1,JK,1)) &
+         & +ABS(PDFSDX(IPERT,JK1-2,JK,1)) &
+         & +ABS(PDFSDX(IPERT,JK1-3,JK,1))  
         IF(Z_DF /= 0.0_JPRB)THEN
           DO JL = KIDIA,KFDIA
             ZDX(JL,IPERT) = ZDX(JL,IPERT) + PDFSDX(IPERT,JK1  ,JK,1)*ZTEMP1(JL)&

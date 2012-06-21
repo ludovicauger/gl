@@ -1,8 +1,8 @@
 #ifndef _ALLOC_H_
 #define _ALLOC_H_
 
-#if defined(LINUX) || !defined(CYGWIN)
-/* Enforce LINUXes to use <alloca.h> i.e. ALLOCX --> ALLOCA, unless set -DUSE_ALLOCA_H=0 */
+#if (defined(LINUX) && !defined(CYGWIN)) || defined(SUN4) || defined(RS6K) || defined(NECSX)
+/* Above systems: Enforce to use <alloca.h> i.e. ALLOCX becomes ALLOCA, unless explicitly set -DUSE_ALLOCA_H=0 */
 #if !defined(USE_ALLOCA_H) || (defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0)
 #define USE_ALLOCA_H 1
 #endif
@@ -17,22 +17,56 @@
 #if defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0
 #include <alloca.h>
 #endif
-#include <stdlib.h>
+#include "ecstdlib.h"
 #include <signal.h>
 
 #include "privpub.h"
 
+#if defined(STD_MEM_ALLOC) && STD_MEM_ALLOC == 1 && defined(INTERCEPT_ALLOC)
+#undef INTERCEPT_ALLOC
+#endif
+
 #if defined(INTERCEPT_ALLOC)
-#define malloc  __malloc
-extern void *__malloc(ll_t size);
-#define calloc  __calloc
-extern void *__calloc(ll_t nelem, ll_t elsize);
-#define realloc __realloc
-extern void *__realloc(void *p, ll_t size);
-#define strdup  __strdup
-extern char *__strdup(const char *s);
-#define free    __free
-extern void __free(void *p);
+#if defined(RS6K) && defined(__64BIT__)
+
+#define EC_free     __free
+#define EC_malloc   __malloc
+#define EC_calloc   __calloc
+#define EC_realloc  __realloc
+#define EC_strdup   __strdup
+
+#elif defined(NECSX)
+/* Do nothing */
+#else
+/* Illegal to have -DINTERCEPT_ALLOC */
+#undef INTERCEPT_ALLOC
+#endif
+
+#endif
+
+#if defined(INTERCEPT_ALLOC)
+
+/* For reference, see also ifsaux/utilities/getcurheap.c */
+
+#define THEmalloc  EC_malloc
+extern void *EC_malloc(ll_t size);
+#define THEcalloc  EC_calloc
+extern void *EC_calloc(ll_t nelem, ll_t elsize);
+#define THErealloc EC_realloc
+extern void *EC_realloc(void *p, ll_t size);
+#define THEstrdup  EC_strdup
+extern char *EC_strdup(const char *s);
+#define THEfree    EC_free
+extern void EC_free(void *p);
+
+#else /* i.e. !defined(INTERCEPT_ALLOC) */
+
+#define THEmalloc  malloc
+#define THEcalloc  calloc
+#define THErealloc realloc
+#define THEstrdup  strdup
+#define THEfree    free
+
 #endif
 
 extern int ODB_std_mem_alloc(int onoff);
@@ -53,6 +87,8 @@ codb_zerofill_(void *c, const int *nbytes);
 /* Some common file I/O utilities */
 
 int file_exist_(const char *s);
+int is_regular_file_(const char *s);
+int is_directory_(const char *s);
 int rename_file_(const char *in, const char *out);
 int remove_file_(const char *filename);
 
@@ -84,40 +120,39 @@ int remove_file_(const char *filename);
 
 #define CALLOC(x,size) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = calloc(_nelem_x, sizeof(*(x))); \
+  x = THEcalloc(_nelem_x, sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "calloc()"); }
 
 #define CALLOC3(x,size,elemsize) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = calloc(_nelem_x, elemsize); \
+  x = THEcalloc(_nelem_x, elemsize); \
   if (!x) ALLOC_ABORT(x, _nelem_x * elemsize), "calloc()@3"); }
 
 #define ALLOC(x,size) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = malloc(_nelem_x * sizeof(*(x))); \
+  x = THEmalloc(_nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "malloc()"); }
 
 #define ALLOC3(x,size,elemsize) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = malloc(_nelem_x * elemsize); \
+  x = THEmalloc(_nelem_x * elemsize); \
   if (!x) ALLOC_ABORT(x, _nelem_x * elemsize, "malloc()@3"); }
 
 #define REALLOC(x,size) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = realloc(x, _nelem_x * sizeof(*(x))); \
+  x = THErealloc(x, _nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "realloc()"); }
 
 #define REALLOC3(x,size,elemsize) { \
   ll_t _nelem_x = MAX(1,(size)); \
-  x = realloc(x, _nelem_x * elemsize); \
+  x = THErealloc(x, _nelem_x * elemsize); \
   if (!x) ALLOC_ABORT(x, _nelem_x * elemsize), "realloc()@3"); }
 
-#define FREE(x) ((x) ? (free(x), (x) = NULL) : NULL)
-/*  if (x) { free(x); (x) = NULL; } */
+#define FREE(x) ((x) ? (THEfree(x), (x) = NULL) : NULL)
 
 #define FREEPTR_TRACE(fp, routine, onoff) 0
 
-#define STRDUP(s) strdup(s ? s : "")
+#define STRDUP(s) THEstrdup(s ? s : "")
 
 #else
 
@@ -166,8 +201,6 @@ int remove_file_(const char *filename);
 #define strncaseequ(s1,s2,n)  ((const void *)(s1) && (const void *)(s2) && \
 (*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
  strncasecmp(s1,s2,n) == 0)
-
-#define STRLEN(x)  (((const char *)(x)) ? strlen(x) : 0)
 
 /* For convenience & consistency */
 

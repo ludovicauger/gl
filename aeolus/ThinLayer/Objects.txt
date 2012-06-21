@@ -1,0 +1,3 @@
+DEP_THINLAYER = ../ThinLayer/
+OBJECTS_THINLAYER = \
+  $(DEP_THINLAYER)readjoborderdata.o

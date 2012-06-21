@@ -70,7 +70,7 @@ IF (myproc==ioproc) THEN
   OPEN(nultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
   IF (ios/=0) CALL ABOR1('WRVARBC: Cannot open file '//trim(cdfname))
   
-  WRITE(nultmp,'(A)') 'VARBC_cycle.version001'
+  WRITE(nultmp,'(A)') 'VARBC_cycle.version002'
   WRITE(nultmp,*) cnmexp(1:4), nandat, nantim
   WRITE(nultmp,*) kngroup, knparam
   DO jg = 1, kngroup
@@ -87,7 +87,7 @@ IF (myproc==ioproc) THEN
   ENDDO
 
 ! Predictor statistics
-
+  WRITE(nultmp,*) SIZE(MPREDXCNT,1) - 1
   WRITE(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
   
 ! FG departures histograms

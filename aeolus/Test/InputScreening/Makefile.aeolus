@@ -1,0 +1,72 @@
+#------------------------------------------------------#
+#    makefile to run the tests on the InputScreening   #
+#    module for the ADM L2B processor                  #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     12-Jun-2006                          #
+#    last change: 21-Nov-2006                          #
+#------------------------------------------------------#
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../InputScreening/
+
+# executable to be used for testing
+EXECUTABLE1 = Test_Screening_L1B_Data
+TESTNAME1   = Test_Screening_L1B_Data
+
+TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+
+DATADIR_L1B = ../../L1B_file_handling/
+DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
+DATAFILE1   = $(DATAFILEA).HDR
+DATAFILE2   = $(DATAFILEA).DBL
+
+DATADIR_L2B_AUXPAR = ../../InputScreening/
+DATAFILE_AUXPAR = AE_TEST_AUX_PAR_2B_20060707T000000_20111231T000000_0000.EEF
+
+OPTIONSFILE1 = testinput.$(TESTNAME1)
+
+TEST1 = test1.done
+
+# this .phony target protects the makefile from the mistake of
+# not building the software, in case a recent file named "all" would exist.
+# However, on ecgate this does not work and produces confusing lines
+# like: Target ".PHONY" is up to date
+# so I'll disable it for now
+#.PHONY: all
+
+all: $(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
+              TESTNAME=$(TESTNAME1)    OPTIONSFILE=$(OPTIONSFILE1) \
+              COUNT=1 > /dev/null
+	@-cat test1.done; 
+
+#--------------------------------------------------------------------
+# make a symlink to the datafiles
+#--------------------------------------------------------------------
+$(DATAFILE1):
+	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE1)
+	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE1) $(DATAFILE1)
+$(DATAFILE2):
+	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE2)
+	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
+$(DATAFILE_AUXPAR):
+	@$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+	@$(RM) $(RMFLAGS) $(DATAFILE_AUXPAR)
+	@-make -k -f ../Makefile.TestOneExecutable clean \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
+              TESTNAME=$(TESTNAME1)    COUNT=1 > /dev/null
+
+#--------------------------------------------------------------------

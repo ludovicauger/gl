@@ -1,5 +1,5 @@
 :
-#mkabs_black        version:  20030411
+#mkabs_black        version:  20091214
 set  -euxv
 
 #=======================================================================
@@ -19,11 +19,15 @@ set  -euxv
 #=======================================================================
 set  +v
 
+thisdir=$( pwd )
+if [[ $FAMILY = */make/* ]] ; then
+  echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' \
+       >main.c
 
-echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' >main.c
-
-$LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lbl95 -ll -ly -lm
-(cd $BINS; ln -s an/bl95.x . 2>/dev/null || :)
+  $LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lbl95 -ll -ly -lm
+  (cd $BINS; rm -f bl95.x; ln -s an/bl95.x . 2>/dev/null || :)
+  cd $thisdir
+fi
 
 #=======================================================================
 #   Fetch data selection, monthly monitoring and external specification
@@ -33,6 +37,7 @@ $LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lbl95 -ll -ly -lm
 if [[ ${BLACK_DS} = ops ]] ; then
   get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
 else
+  rm   -f  $WDIR/bl_data_sel
   Ecp  -o  ec:${BLACK_DS}  $WDIR/bl_data_sel
 fi
 ln  -s $WDIR/bl_data_sel  bl_data_sel
@@ -41,6 +46,7 @@ if [[ ${BLACK_MM} = ops ]] ; then
   get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
   ln  -s $WDIR/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
 else
+  rm   -f  $DATA/an/monthly_bl_mon_monit.b
   Ecp  -o  ec:${BLACK_MM}  $DATA/an/monthly_bl_mon_monit.b
   ln  -s $DATA/an/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
 fi
@@ -49,6 +55,7 @@ if [[ ${BLACK_EX} = ops ]] ; then
   cp  $XDATA/${IFS_CYCLE}/an/external_bl_mon_monit.b  \
                              external_bl_mon_monit.b
 else
+  rm   -f  $DATA/an/external_bl_mon_monit.b
   Ecp  -o  ec:${BLACK_EX}  $DATA/an/external_bl_mon_monit.b
   cp  $DATA/an/external_bl_mon_monit.b  external_bl_mon_monit.b
 fi
@@ -91,11 +98,14 @@ blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
 cp C_code.o $BINS/C_code.$BASETIME.o
 rm -f *.h *.c *.o *.b *.B bl_data_sel 
 
-cd $BINS
-rm -f C_code.o
-ln -s C_code.$BASETIME.o C_code.o
-pwd
-ls -ltr C_code*
+bindir=$BINS
+if [[ $STREAM = DCDA ]] ; then
+  bindir=$BINS/$STREAM
+  CHECK_DIR $bindir
+fi
+cd $bindir
+\rm -f C_code.o
+ln -s $BINS/C_code.$BASETIME.o C_code.o
 
 exit
 

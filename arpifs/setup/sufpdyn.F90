@@ -114,6 +114,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 #endif
 
@@ -160,11 +161,11 @@ INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 39) ::  CLNOTE
 CHARACTER (LEN = 16) ::  CL2DF(JPOS2DF)
-CHARACTER*((JPOSDOM*(JPOSLEN+1))-1) CLD2DF(JPOS2DF)
+CHARACTER*((JPOSDOM*(JPOSLEN+1))-1) :: CLD2DF(JPOS2DF)
 NAMELIST/NAMFPDY2/CL2DF,CLD2DF
 CHARACTER (LEN = 12) ::  CL3DF(JPOS3DF)
 INTEGER(KIND=JPIM) :: IL3DF(JPOSLE,JPOS3DF), ILEV3(JPOS3DF)
-CHARACTER*((JPOSDOM*(JPOSLEN+1))-1) CLD3DF(JPOSLE,JPOS3DF)
+CHARACTER*((JPOSDOM*(JPOSLEN+1))-1) :: CLD3DF(JPOSLE,JPOS3DF)
 
 INTEGER(KIND=JPIM) :: I, I2DF, I3DF, IDIM, IERR, IXD, J, JDOM,&
  & JF, JFLD, JL, JLEV, JSCAN  

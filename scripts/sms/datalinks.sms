@@ -9,7 +9,6 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 300Mb
 
 %include <step1.h>
 
@@ -24,10 +23,15 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
-cat  > mklinks <<\++end++
+cat  > $TMPDIR/mklinks <<\++end++
 %include <mklinks>
 ++end++
-chmod u+x mklinks
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Define links

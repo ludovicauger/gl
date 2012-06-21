@@ -71,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   CALL manda_prtdata(ihandle,dtname,itype,names,ROBODY,knbval,knbvar,ilen,kpool)
 
-  IF (LHOOK) CALL DR_HOOK('MANDA_PRINT',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MANDA_PRINT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE manda_print
 
@@ -106,6 +106,7 @@ character(len=*), parameter :: space   = ' '
 character(len=*), parameter :: null    = char(0)
 character(len=*), parameter :: newline = char(10)
 character(len=ilen) cline(5+knbval)
+CHARACTER (LEN = 13) :: ficname
 logical, allocatable :: LLskip_this(:)
 INTEGER(KIND=JPIM), allocatable :: ctrlw(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -114,11 +115,14 @@ SAVE nbtot
 
 IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',0,ZHOOK_HANDLE)
 
-if ((kpool == 0).or.(kpool == 1)) then
+if (kpool == 0) then
   CALL cODB_openprt('fic_odb.lst',0,iret)
-  CALL cODB_sqlprint(ihandle, dtname, iret)
-  nbtot=0
+else
+  write(ficname,'(''fic_odb'',i2.2,''.lst'')') kpool 
+  CALL cODB_openprt(ficname,0,iret)
 endif
+CALL cODB_sqlprint(ihandle, dtname, iret)
+nbtot=0
 
 CALL DATE_AND_TIME(cdate, ctime)
 
@@ -341,7 +345,7 @@ enddo
 
 nlines = 0
 il0=1
-if ((kpool /= 1).and.(kpool /= 0)) il0=6
+if (kpool /= 0) il0=6
 do iline=il0,size(cline)
   if (cline(iline)(1:1) /= null) then
     CALL cODB_lineprt(trim(cline(iline))//newline, iret)
@@ -353,13 +357,13 @@ if (allocated(LLskip_this)) deallocate(LLskip_this)
 if (allocated(ctrlw))       deallocate(ctrlw)
 
 nbtot=nbtot+knbval
-if( kpool <= 0) then
+!x if( kpool <= 0) then
   write(cline(1),'('': nb de lignes = '',i10)') nbtot
   CALL cODB_lineprt(trim(cline(1))//newline, iret)
   CALL cODB_closeprt(iret)
-endif
+!x endif
 
-IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE manda_prtdata
 

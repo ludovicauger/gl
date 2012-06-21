@@ -1,0 +1,126 @@
+#-------------------------------------------#
+#    makefile for the EE xml test           #
+#                                           #
+#    Written by:  Jos de Kloe               #
+#    created:     18-May-2005               #
+#    last change: 24-Apr-2007               #
+#-------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# this Systemsettings file defines the pathnames
+# EE_DIR and EE_XML_INC
+include ../Systemsettings
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# import the ALLTARGETS_EE_CFI_WRAPPER_MODULE variable
+# (the other variables of this include file are overwritten below
+#  if ee_cfi_lib is installed)
+include ../library_definition
+
+OS         = LINUX
+#EE_DIR     = ../ee_cfi_software/
+EE_XML_DIR = $(EE_DIR)explorer_file_handling/
+EE_TOOLS   = $(EE_DIR)aux_tools/libxml/$(OS)/lib/
+EE_LIB     = $(EE_DIR)lib/$(OS)/
+EE_INC     = $(EE_DIR)include/
+#EE_XML_INC = ../ee_cfi_software/aux_tools/libxml/include/libxml2/
+# or use the default installed file for this machine
+#EE_XML_INC = /usr/include/libxml2/
+INC        = -I$(EE_INC) -I$(EE_XML_INC)
+
+LIBS_DIR = -L$(EE_LIB) -L$(EE_TOOLS)
+
+LIBS     = -lxml2 -lexplorer_file_handling -lm -lc
+
+# this definition has become obsolete. 
+# It is also present in the explorer_file_handling.h header file
+# which is included in all c-code now. (see also p.5 of FileHandlingSUM.pdf)
+#MYCFLAGS = -DXF_EARTH_EXPLORER_HEADER
+
+EXECUTABLE1 = simple_read_test
+EXECUTABLE2 = simple_write_test
+EXECUTABLE3 = test_ee_xml
+# test_ee_xml is a test of xml_module.
+# Previously, xml_module.F90 was a symlink to ee_xml.F90.
+
+# include the dependency to the support modules in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# objects needed by the executables
+OBJECTS3    = xml_module.o ee_xml_wrapper.o $(OBJECTS_SUPPORT)
+
+#all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+all: $(ALLTARGETS_EE_CFI_WRAPPER_MODULE)
+
+$(EXECUTABLE1): $(EXECUTABLE1).o
+	@echo linking the program
+	$(CC) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+              $(EXECUTABLE1).o $(LIBS_DIR) $(LIBS)
+
+$(EXECUTABLE1).o: $(EXECUTABLE1).c
+
+$(EXECUTABLE2): $(EXECUTABLE2).o
+	@echo linking the program
+	$(CC) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+              $(EXECUTABLE2).o $(LIBS_DIR) $(LIBS)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).c
+
+# link the first executable
+$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
+
+# make all needed object files
+$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+
+xml_module.o: xml_module.F90 $(OBJECTS_SUPPORT)
+
+ee_xml_wrapper.o: ee_xml_wrapper.c
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+# a dummy rule to allow skipping compilation in this directory
+# when ee_cfi_lib is not used (i.e. on most unix machines)
+dummy:
+	@echo "skipping compilation of ee_cfi_wrapper_module ..."
+	@touch dummy
+
+#--------------------------------------------------------------------
+# a rule to create the Makeoptions file, in case it is missing
+#--------------------------------------------------------------------
+../Makeoptions:
+	cd ..; Set_Makeoptions
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS) *.mod
+	$(RM) $(RMFLAGS) *.o
+	$(RM) $(RMFLAGS) *~
+	$(RM) $(RMFLAGS) simple_testdata_written.xml
+	$(RM) $(RMFLAGS) simple_testdata_written2.xml
+	$(RM) $(RMFLAGS) test.xml
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	$(RM) $(RMFLAGS) $(EXECUTABLE2)
+	$(RM) $(RMFLAGS) $(EXECUTABLE3)
+	$(RM) $(RMFLAGS) dummy
+#--------------------------------------------------------------------
+

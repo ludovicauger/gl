@@ -1,6 +1,6 @@
 :
-#moments                version:  20010917
-set  -euxv
+#moments         version:  20060920
+set -euxv
 
 #=======================================================================
 #
@@ -39,10 +39,10 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
-if [[ $mode != ml  &&  $mode != pl &&  $mode != sfc ]] ; then
+if [[ $mode != @(ml|pl|sfc|is) ]] ; then
   echo $USAGE >&2
   echo "Invalid value for parameter 'mode'"
-  echo "Valid values are 'ml', 'pl' or 'sfc'"
+  echo "Valid values are 'ml', 'pl', 'sfc' or 'is'"
   exit 2
 fi
 
@@ -50,183 +50,212 @@ fi
 #   Some directories and environment variables
 #======================================================================
 
-MoS=/era/data/bin/MonthlySuite
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
-
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+CHECK_DIR $GRBDIR
 export CONFIG_INTERP=FILEIO
-export PPDIR=/var/tmp/mars/ppdir/sgimips6
+
+BINDIR=/era/work/monthly/bin
+
+PRNT=.false.
 
 
 #=======================================================================
-#   Define year, month and forecast length
+#   Define year, month and number of days in month
+#=======================================================================
+eomdate=$( newdate  $BASETIME  -24 )
+YYYYMM=$( substring  $eomdate  1  6 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+#=======================================================================
+#   ECFS directories
 #=======================================================================
 
-YYYY=$( substring  $BASETIME  1  4 )
-  MM=$( substring  $BASETIME  5  6 )
-DAY1=01
+ECFMON=$FDBASE/clim/monthly/$YYYY
+GRIBEX_CHECK=ON
+export GRIBEX_CHECK
 
-echo "YYYY and MM will be:" $YYYY $MM
+D1=01
+ND=$(/era/intprod/bin/ndays_in_month $MM $YYYY)
+echo "present year/month: YYYYMM YYYY MM and ND will be:" $YYYYMM $YYYY $MM $ND
 
 
 #=======================================================================
 #   Model levels:
 #=======================================================================
-
 if   [[ $mode = ml ]] ; then
-   LL=00
-   LT=anml
-   TP=02
-   NL=60
 
-   D00=${EXPVER}_${LT}_${YYYY}${MM}_00Z+${LL}
-   D06=${EXPVER}_${LT}_${YYYY}${MM}_06Z+${LL}
-   D12=${EXPVER}_${LT}_${YYYY}${MM}_12Z+${LL}
-   D18=${EXPVER}_${LT}_${YYYY}${MM}_18Z+${LL}
-   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
-   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
-   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
-   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
- 
-cat > namvaco << End_of_Input
- &namvaco 
-        logfile='${MoS}/moments_${YYYY}${MM}.log',
-        lulog=6,print=.t.,
-        monfile43 ='${DaD}/${M43}',
-        monfile71 ='${DaD}/${M71}',
-        dayfile(1)='${DaD}/${D00}',
-        dayfile(2)='${DaD}/${D06}',
-        dayfile(3)='${DaD}/${D12}',
-        dayfile(4)='${DaD}/${D18}',
-        nlev=${NL},lev_type='${LT}',
-        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1},       
-        stream=1025,type=${TP},
-        vacofile70='${DaD}/${V70}',
-        vacofile72='${DaD}/${V72}',
- &end
-End_of_Input
+   echo 'no variances/covariances made at the model levels'
+   exit
+  
+elif [[ $mode = pl ]] ; then  
 
-   cat namvaco
+cat > marsaplg <<@@
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = AN,
+      STREAM     = DA,
+      EXPVER     = $EXPVER,
+      LEVTYPE    = PL,
+      LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+      PARAM      = 060/129/130/131/132/133/135/157/203,
+      DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+      TIME       = 0000/1200,
+      GRID       = 80,
+      GAUSSIAN   = REDUCED,
+      STEP       = 00,
+      TARGET     = "$GRBDIR/${EXPVER}_aplg_$YYYY$MM"
+@@      
 
-   time ${MoS}/moments_ml.x < namvaco
+    if [ -s $GRBDIR/${EXPVER}_aplg_$YYYY$MM ]
+    then
+      echo  $GRBDIR/${EXPVER}_aplg_$YYYY$MM 'exists'
+    else
+      mars < marsaplg
+    fi
+    rm -f marsaplg
 
-   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
-   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
-   rm namvaco
 
-#=======================================================================
-#   Pressure levels:
-#=======================================================================
+cat > namome <<@@
+ &namo 
+        lulog=6,print=$PRNT,printio=$PRNT,nlev=23,
+        mars_file='$GRBDIR/${EXPVER}_aplg_$YYYY$MM',
+        msda_file='$GRBDIR/${EXPVER}_anpl_msda_$YYYY$MM',
+        msdc_file='$GRBDIR/${EXPVER}_anpl_msdc_$YYYY$MM',
+        year=$YYYY,month=$MM,
+@@
 
-elif [[ $mode = pl ]] ; then
-   LL=00
-   LT=anpl
-   TP=02
+    $BINDIR/variances_plev < namome
 
-   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
-   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
-   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
-   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
-   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
-   cat > namvaco << End_of_Input
- &namvaco 
-        logfile='${MoS}/vc_${YYYY}${MM}.log',
-        lulog=6,print=.f.,
-        dayfile(1)='${DaD}/${D00}',
-        monfile43 ='${DaD}/${M43}',
-        monfile71 ='${DaD}/${M71}',
-        nlev=23,lev_type='${LT}',
-        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1},       
-        stream=1025,type=${TP},
-        vacofile70='${DaD}/${V70}',
-        vacofile72='${DaD}/${V72}',
- &end
-End_of_Input
-   cat namvaco
-   time ${MoS}/moments_pl.x < namvaco
-   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
-   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
-   rm namvaco
+  D1=01
+  cat >  marsarchvapl <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msdc,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = PL,
+    LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+    PARAM      = 060/129/130/131/132/133/135/157/203,
+    date       = $YYYY$MM$D1,
+    time       = 0000/1200,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_anpl_msdc_$YYYY$MM'"
+@@
+  mars < marsarchvapl
+  rm -f  marsarchvapl 
 
-#=======================================================================
-#   Surface levels:
-#=======================================================================
+  cat >  marsarchvapl <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msda,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = PL,
+    LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+    PARAM      = 060/129/130/131/132/133/135/157/203,
+    date       = $YYYY$MM$D1,
+    time       = 0000,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_anpl_msda_$YYYY$MM'"
+@@
+  mars < marsarchvapl
+  rm -f  marsarchvapl 
+  rm -f $GRBDIR/${EXPVER}_aplg_$YYYY$MM $GRBDIR/${EXPVER}_aplg_$YYYY$MM.key
 
-elif [[ $mode = sfc ]] ; then
+elif [[ $mode = sfc ]] ; then  
 
-#  first the analyses
-   LL=00
-   LT=ansf
-   TP=02
-
-   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
-   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
-   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
-   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
-   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
-   cat > namvaco << End_of_Input
- &namvaco 
-        logfile='${MoS}/vc_${YYYY}${MM}.log',
-        lulog=6,print=.f.,
-        dayfile   ='${DaD}/${D00}',
-        monfile43 ='${DaD}/${M43}',
-        monfile71 ='${DaD}/${M71}',
-        npar=22,lev_type='${LT}',
-        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1}, 
-        npar=47,
+cat > marsansf <<@@
+   RETRIEVE,
+     CLASS      = $CLASS,
+     TYPE       = AN,
+     STREAM     = DA,
+     EXPVER     = $EXPVER,
+     REPRES     = GG,
+     LEVTYPE    = SFC,
+     PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                  037/038/039/040/041/042/129/136/137/139/
+                  141/148/151/160/161/162/163/164/165/166/
+                  167/168/170/172/173/174/183/186/187/188/
+                  198/206/234/235/236/238,
+     DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+     TIME       = 0000/0600/1200/1800,
+     STEP       = 00,
+     TARGET     = "$GRBDIR/${EXPVER}_ansf_$YYYY$MM"
+@@     
+     
+   if [ -s $GRBDIR/${EXPVER}_ansf_$YYYY$MM ]
+   then
+    echo  $GRBDIR/${EXPVER}_ansf_$YYYY$MM 'exists'
+   else
+     mars < marsansf
+   fi
+   rm -f marsansf
+     
+     
+cat > namvar <<@@
+ &namvar 
+        lulog=6,print=$PRNT,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_ansf_$YYYY$MM',
+        msdc_file='$GRBDIR/${EXPVER}_ansf_msdc_$YYYY$MM',
+        msda_file='$GRBDIR/${EXPVER}_ansf_msda_$YYYY$MM',
+        year=$YYYY,month=$MM,mislim=1,
+        npar=46,
         params= 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 
-                37, 38, 39, 40, 41, 42,128,129,136,137,
-               139,141,148,151,160,161,162,163,164,165,
-               166,167,168,170,172,173,174,183,186,187,
-               188,198,206,234,235,236,238,
-        stream=1025,type=${TP},
-        vacofile70='${DaD}/${V70}',
-        vacofile72='${DaD}/${V72}',
+                37, 38, 39, 40, 41, 42,129,136,137,139,
+               141,148,151,160,161,162,163,164,165,166,
+               167,168,170,172,173,174,183,186,187,188,
+               198,206,234,235,236,238,
  &end
-End_of_Input
-   cat namvaco
-   time ${MoS}/moments_sfc.x < namvaco
-   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
-   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
-   rm namvaco
+@@
 
-#  and then the background
-   LL=06
-   LT=fcsf
-   TP=09
+   $BINDIR/variances_surf
 
-   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
-   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
-   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
-   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
-   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
-   cat > namvaco << End_of_Input
- &namvaco 
-        logfile='${MoS}/vc_${YYYY}${MM}.log',
-        lulog=6,print=.f.,
-        dayfile   ='${DaD}/${D00}',
-        monfile43 ='${DaD}/${M43}',
-        monfile71 ='${DaD}/${M71}',
-        npar=22,lev_type='${LT}',
-        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1}, 
-        npar=74,
-        params= 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
-                41, 42, 44, 45, 49, 50,136,137,139,141,
-               142,143,144,145,146,147,148,151,159,164,
-               165,166,167,168,169,170,172,175,176,177,
-               178,179,180,181,182,183,186,187,188,189,
-               195,196,197,198,201,202,205,206,208,209,
-               210,211,229,230,231,232,235,236,238,239,
-               240,243,244,245,
-        stream=1025,type=${TP},
-        vacofile70='${DaD}/${V70}',
-        vacofile72='${DaD}/${V72}',
- &end
-End_of_Input
-   cat namvaco
-   time ${MoS}/moments_sfc.x < namvaco
-   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
-   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
-   rm namvaco
+  D1=01
+  cat >  marsarchvasf <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msdc,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = SFC,
+    PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                 037/038/039/040/041/042/129/136/137/139/
+                 141/148/151/160/161/162/163/164/165/166/
+                 167/168/170/172/173/174/183/186/187/188/
+                 198/206/234/235/236/238,
+    date       = $YYYY$MM$D1,
+    time       = 0000/1200,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_ansf_msdc_$YYYY$MM'"
+@@
+  mars < marsarchvasf
+  rm -f  marsarchvasf 
+  
+    cat >  marsarchvasf <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msda,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = SFC,
+    PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                 037/038/039/040/041/042/129/136/137/139/
+                 141/148/151/160/161/162/163/164/165/166/
+                 167/168/170/172/173/174/183/186/187/188/
+                 198/206/234/235/236/238,
+    date       = $YYYY$MM$D1,
+    time       = 0000,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_ansf_msda_$YYYY$MM'"
+@@
+  mars < marsarchvasf
+  rm -f  marsarchvasf   
+  rm -f $GRBDIR/${EXPVER}_ansf_$YYYY$MM $GRBDIR/${EXPVER}_ansf_$YYYY$MM.key
 
 fi
 

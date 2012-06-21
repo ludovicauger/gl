@@ -19,7 +19,6 @@ extern void errtra_();
 PRIVATE int Myproc = 0;
 PRIVATE int Nproc = 0;
 PRIVATE int Pid = 0;
-PRIVATE int Ppid = 0;
 
 PUBLIC void
 ODB_packing_trace(int mode,
@@ -185,10 +184,9 @@ PUBLIC void
 codb_init_(const int *myproc, 
 	   const int *nproc)
 {
-  Myproc = *myproc;
-  Nproc  = *nproc;
+  Myproc = myproc ? *myproc : 1;
+  Nproc  = nproc ? *nproc : 1;
   Pid = getpid();
-  Ppid = getppid();
   if (Nproc > 1) {
     /* Line-bufferize stderr when Nproc > 1 to avoid messy outputs */
     int rc = 0;

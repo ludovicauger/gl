@@ -1,0 +1,36 @@
+# dates controlling wave data access to be shared by fetchobs and wave_getobs
+# ERS-1 (OPR data):
+date_ers1_alt_start=1991080100
+date_ers1_alt_end=1996060306
+
+date_ers1_sar=2999999999
+
+# ERS-2:
+date_ers2_alt_start=1995050312
+date_ers2_alt_end=2006020700
+
+# date of availability of unblocked bufr files for altimeter data
+date_block_wave=1996090100
+
+
+#   Define dates when observation types become available as type=ai
+#   files in MARS.
+dateai_ralt=1998080400
+dateai_wavescat=1998080400
+
+
+date_ers2_sar=1998070100
+
+# ENVISAT:
+date_envi_ralt=2003100618         # date from when ENVISAT alt data are in ralt
+date_envi_wavesar=2005090800      # date from when ENVISAT ASAR 1b in wavesar
+
+# JASON-1:
+date_jaso_emos=2003102018
+date_jaso_ralt=2003112018         # date from when Jason-1 alt data are in ralt
+
+# JASON-2:
+date_jas2__waa=2008072900         # date from when Jason-2 alt data are in ecfs-waa (with full coverage)
+date_jas2_emos=2008092218         # date from when Jason-2 alt data are in ecfs (since 2008090818 with reduced coverage)
+date_jas2_ralt=2009031000         # date from when Jason-2 alt data are in ralt
+

@@ -1,5 +1,7 @@
 FUNCTION GEE(KL,KN)
 
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -26,8 +28,8 @@ USE YOMOPF   , ONLY : AD       ,AX       ,AY       ,GRID     ,R2PI
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: KL
-INTEGER(KIND=JPIM) :: KN
+INTEGER(KIND=JPIM),INTENT(IN) :: KL
+INTEGER(KIND=JPIM),INTENT(IN) :: KN
 
 REAL(KIND=JPRB) :: GEE
 

@@ -1,0 +1,3 @@
+DEP_INPUT_SCREENING = ../InputScreening/
+OBJECTS_INPUT_SCREENING = \
+   $(DEP_INPUT_SCREENING)screening_l1b_data.o

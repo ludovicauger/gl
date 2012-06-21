@@ -16,16 +16,17 @@
 #define ODB_POOLS 1
 
 #include "odb.h"
+#include "evaluate.h"
 #include "idx.h"
 #include "cdrhook.h"
 #include "pcma_extern.h"
 
-PRIVATE int max_omp_threads = 0; /* Will be updated in codb_init_omp_locks_() */
+PRIVATE int max_omp_threads = 0; /* Will be updated (once) in codb_init_omp_locks_() */
 
 #define USING_IT \
 (using_it && *using_it >= 1 && *using_it <= max_omp_threads) ? *using_it : get_thread_id_()
 
-#define IT (it-1)
+/* #define IT (it-1) */ /* Now defined in privpub.h, included via odb.h -> alloc.h */
 
 #define POOLMASK_SET (p->pm && p->pm->poolmask[IT][0] == 1)
 
@@ -72,7 +73,7 @@ PUBLIC void
 codb_init_omp_locks_()
 {
   /* Initializes all OMP-locks */
-  static int first_time = 1;
+  static Bool first_time = true;
   if (first_time) {
     char *env = getenv("ODB_OPENMP_LOCK_DEBUG");
     int debug_on = env ? atoi(env) : 0;
@@ -86,7 +87,7 @@ codb_init_omp_locks_()
       snprintf(lockname,80,"codb.c:global_mylock[%d]",j);
       INIT_LOCKID_WITH_NAME(&ODB_global_mylock[j],lockname);
     }
-    /* specific locks */
+    /* specific locks and/or first-time initializations */
     {
       extern void init_VAR_lock();
       init_VAR_lock();         /* odb/lib/var.c         */
@@ -131,12 +132,25 @@ codb_init_omp_locks_()
       extern void init_PBAR_lock();
       init_PBAR_lock();        /* odb/lib/tracing.c     */
     }
-    (void) odb_datetime_(NULL, NULL); /* Possible "first time"-call of this routine */
-    (void) codb_versions_(NULL, NULL); /* Possible "first time"-call of this routine */
-    codb_thin_init_();       /* odb/lib/orlist.c -- a possible "first time"-call */
-    codb_init_latlon_rad_(); /* odb/lib/orlist.c -- a possible "first time"-call */
-    (void) TableIsConsidered(NULL); /* odb/lib/codb.c -- a possible "first time"-call */
-    first_time = 0;
+    {
+      extern void init_eq_cache(); /* -- no locks were required -- */
+      init_eq_cache();         /* odb/lib/eq_reqions.c     */
+    }
+    {
+      extern void init_inside();
+      init_inside(); /* odb/lib/inside.c */
+    }
+    /* Possible "first time"-calls on these routine */
+    (void) odb_datetime_(NULL, NULL);     /* odb/lib/funcs.c       */
+    (void) codb_versions_(NULL, NULL, NULL);  /* odb/versions.c        */
+    codb_thin_init_();                    /* odb/lib/orlist.c      */
+    codb_init_latlon_rad_();              /* odb/lib/funcs.c       */
+    (void) TableIsConsidered(NULL);       /* odb/lib/codb.c        */
+    init_RANDOM();                        /* odb/lib/random.c      */
+    (void) Run(NULL,NULL,NULL,NULL,NULL,false); /* odb/lib/evaluate.c    */
+    InitCard();                           /* odb/aux/cardinality.c */
+    (void) odb_resource_stamp_(NULL);     /* odb/lib/codb.c */
+    first_time = false;
   }
 }
 
@@ -147,50 +161,37 @@ ODB_iolock(int onoff) {
 }
 
 PUBLIC const char *
-odb_datetime_(int *date_out, int *time_out)
-{ /* Thread safe if initialized from within codb_init_omp_locks_() */
-  int Date=0, Time=0;
-  time_t tp;
-  const int bufsize = 80;
-  static char **buf = NULL;
-  static int first_time = 1;
-  int it = get_thread_id_();
-
-  if (first_time) {
-    int j, inumt = max_omp_threads;
-    CALLOC(buf,1+inumt); /* "1+" for convenience */
-    for (j=1; j<=inumt; j++) {
-      CALLOC(buf[j],bufsize);
-    }
-    first_time = 0;
-  }
-
-  /* Are the next two lines re-entrant & thread safe ?? */
-  time(&tp);
-  strftime(buf[it], bufsize, "%Y%m%d %H%M%S", localtime(&tp));
-
-  if (date_out || time_out) {
-    sscanf(buf[it],"%d %d", &Date, &Time);
-    if (date_out) *date_out = Date;
-    if (time_out) *time_out = Time;
-  }
-
-  return buf[it];
-}
-
-PUBLIC const char *
 odb_resource_stamp_(const char *label)
-{ /* Now thread safe (but not very bright implementation) */
-  static char *s = NULL;
-  const char *dtbuf = odb_datetime_(NULL,NULL); /* ptr to a static variable; do not FREE */
-  int len = STRLEN(label) + STRLEN(dtbuf) + 100;
-  extern long long int gethwm_(), getrss_();
-  long long int mem = gethwm_()/1048576;
-  long long int rss = getrss_()/1048576;
+{ /* Now thread safe */
+  char *s = NULL;
+  int len = 0;
+  int it = get_thread_id_();
+  static struct {
+    char *s;
+    int  len;
+  } *ps = NULL;
+  if (!ps) {
+    /* First time only */
+    CALLOC(ps, max_omp_threads);
+  }
+  s = ps[--it].s;
   FREE(s);
-  ALLOC(s,len);
-  snprintf(s,len,"%s %s (%lld/%lldMB)",label,dtbuf,mem,rss);
-  return s; /* A potential memory leak !! */
+  if (label) {
+    const char *dtbuf = odb_datetime_(NULL,NULL); /* ptr to a static variable; do not FREE */
+    extern long long int gethwm_(), getrss_();
+    long long int mem = gethwm_()/1048576;
+    long long int rss = getrss_()/1048576;
+    len = STRLEN(label) + STRLEN(dtbuf) + 100;
+    ALLOC(s,len);
+    snprintf(s,len,"%s %s (%lld/%lldMB)",label,dtbuf,mem,rss);
+  }
+  else {
+    s = STRDUP("");
+    len = 0;
+  }
+  ps[it].s = s;
+  ps[it].len = len;
+  return s;
 }
 
 
@@ -322,7 +323,7 @@ codb_write_metadata_(const int  *handle,
 
   if (!fp) { rc = -1; goto finish; }
 
-  (void) codb_versions_(&Version_Major, &Version_Minor); /* preset */
+  (void) codb_versions_(&Version_Major, &Version_Minor, NULL); /* preset */
   if (major && *major >= 0) Version_Major = *major;
   if (minor && *minor >= 0) Version_Minor = *minor;
 
@@ -340,7 +341,7 @@ codb_write_metadata_(const int  *handle,
 
       codb_datetime_(&UDate, &UTime);
 
-      fprintf(fp,"%.0f %.4g %d\n",Version_Major, Version_Minor, IO_method);
+      fprintf(fp,"%.0f %.3f %d\n",Version_Major, Version_Minor, IO_method);
       fprintf(fp,"%8.8d %6.6d\n",CrDate, CrTime); /* Date created */
       fprintf(fp,"%8.8d %6.6d\n",UDate, UTime);   /* Date last updated */
       fprintf(fp,"%8.8d %6.6d\n",AnDate, AnTime); /* Analysis date */
@@ -454,7 +455,7 @@ codb_write_metadata3_(const int  *handle,
 	if (rc == nsetvar) {
 	  int j;
 	  for (j=0; j<nsetvar; j++) {
-	    fprintf(fp,"%s %.15g\n",setvar[j].symbol,setvar[j].value);
+	    fprintf(fp,"%s %.14g\n",setvar[j].symbol,setvar[j].value);
 	    FREE(setvar[j].symbol);
 	  }
 	}
@@ -503,15 +504,17 @@ codb_read_metadata_(const int  *handle,
 
   if (!fp) { rc = -1; goto finish; }
 
-  (void) codb_versions_(&Def_Version_Major, &Def_Version_Minor); /* preset */
+  (void) codb_versions_(&Def_Version_Major, &Def_Version_Minor, NULL); /* preset */
 
   if (fgets(line, sizeof(line), fp)) {
     nel = sscanf(line,"%lf %lf %d",&Version_Major, &Version_Minor, &IO_method);
-    if (nel >= 3) { /* since-25r4 */
-      *io_method = IO_method;
-    }
-    else {
-      *io_method = 1; /* the only I/O-method prior to 25r4 */
+    if (io_method) {
+      if (nel >= 3) { /* since-25r4 */
+	*io_method = IO_method;
+      }
+      else {
+	*io_method = 1; /* the only I/O-method prior to 25r4 */
+      }
     }
   }
   else { rc = -2; goto finish; }
@@ -519,7 +522,7 @@ codb_read_metadata_(const int  *handle,
   if (Version_Major != Def_Version_Major ||
       Version_Minor != Def_Version_Minor) {
     fprintf(stderr,
-	    "***Warning: Recovering from software version mismatch: Expected CY%.0fR%.4g, found=CY%.0fR%.4g\n",
+	    "***Warning: Recovering from software version mismatch: Expected CY%.0fR%.3f, found=CY%.0fR%.3f\n",
 	    Def_Version_Major, Def_Version_Minor,
 	    Version_Major, Version_Minor);
   }
@@ -529,19 +532,24 @@ codb_read_metadata_(const int  *handle,
   fscanf(fp,"%d\n",&Npools);
   fscanf(fp,"%d\n",&Ntables);
 
-  CreationDT[0] = CrDate;
-  CreationDT[1] = CrTime;
-  AnalysisDT[0] = AnDate;
-  AnalysisDT[1] = AnTime;
+  if (CreationDT) {
+    CreationDT[0] = CrDate;
+    CreationDT[1] = CrTime;
+  }
+
+  if (AnalysisDT) {
+    AnalysisDT[0] = AnDate;
+    AnalysisDT[1] = AnTime;
+  }
 
   if (major) *major = Version_Major;
   if (minor) *minor = Version_Minor;
 
-  *npools = Npools;
+  if (npools) *npools = Npools;
   rc = Ntables;
 
  finish:
-  *retcode = rc;
+  if (retcode) *retcode = rc;
   DRHOOK_END(0);
 }
 
@@ -2780,6 +2788,7 @@ codb_aggr_info_(const int  *handle,
   int Ncols = *ncols;
   int Phase_Id = -1;
   boolean zero_all = 0;
+  boolean check_env = 0;
   int it = USING_IT;
   DECL_FTN_CHAR(dataname);
   DRHOOK_START(codb_aggr_info_);
@@ -2795,21 +2804,24 @@ codb_aggr_info_(const int  *handle,
 	ODB_Funcs *pf = get_forfunc(p->handle, p->dbname, p->poolno, it, p_dataname, 1);
 	if (pf) {
 	  void *data = pf->data;
+	  boolean finito = 0;
 	  if (PFCOM->aggr_info) {
 	    rc = PFCOM->aggr_info(data, Ncols, (Ncols > 0) ? aggr_func_flag : NULL);
-	    if (pf->tmp) Phase_Id = 1;
-	    else {
-	      char *env = getenv("CODB_AGGR_PHASE_ID");
-	      Phase_Id = 0;
-	      if (env) {
-		int val = atoi(env);
-		if (val == -1) Phase_Id = -1;
-	      }
+	    if (pf->tmp) {
+	      Phase_Id = 1;
+	      check_env = 0;
+	      finito = 1;
+	    }
+	    else if (!AnyPool) {
+	      check_env = 1;
+	      finito = 1;
 	    }
 	  }
-	  else 
+	  else {
 	    zero_all = 1;
-	  goto finish;
+	    finito = 1;
+	  }
+	  if (finito) goto finish;
 	} /* if (pf) */
       } /* if (MATCHING) */
       POOLREG_BREAK;
@@ -2825,6 +2837,14 @@ codb_aggr_info_(const int  *handle,
     int j;
     for (j=0; j<Ncols; j++) aggr_func_flag[j] = ODB_AGGR_NONE; /* All non-aggregate functions */
     rc = 0;
+  }
+  else if (check_env || (AnyPool && Phase_Id == -1)) {
+    char *env = getenv("CODB_AGGR_PHASE_ID");
+    Phase_Id = 0;
+    if (env) {
+      int val = atoi(env);
+      if (val == -1) Phase_Id = -1;
+    }
   }
 
   FREE_FASTFTN_CHAR(dataname);
@@ -3028,7 +3048,7 @@ ODB_duint(double d)
 {
   uint u;
   d = trunc(d);
-  if (d >= INT_MIN && d <= INT_MAX) {
+  if (d >= -INT_MAX && d <= INT_MAX) {
     int tmp = d;
     uint u = tmp;
     d = u;

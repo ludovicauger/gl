@@ -1,0 +1,12 @@
+AUTOPROMOTE := yes
+
+CCPATHMPI_SERIAL  := $(CCRD)/mpi_serial
+
+CCEXCLUDE     :=
+
+CCEXCLUDE_FILES :=
+
+VPATH :=
+
+PRECOMVPATH = 
+

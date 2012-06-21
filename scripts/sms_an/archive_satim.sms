@@ -1,0 +1,37 @@
+%manual
+Archive satellite image simulation fields
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/archive_satim  <<\_eof_archive_satim
+%include <archive_satim>
+_eof_archive_satim
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Archive satellite image simulation fields
+#========================================================================
+
+archive_satim
+
+%include <endt.h>
+%include <step2.h>

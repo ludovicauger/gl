@@ -1,9 +1,8 @@
 
 /* magicwords.c */
 
+#include "alloc.h"
 #include "magicwords.h"
-#include <string.h>
-#include <stdlib.h>
 
 /* Access functions; also Fortran-callable */
 
@@ -47,6 +46,11 @@ void get_magic_idxb_(const int *reversed, unsigned int *value)
   *value = (!*reversed) ? IDXB : BXDI;
 }
 
+void get_magic_idxt_(const int *reversed, unsigned int *value)
+{
+  *value = (!*reversed) ? IDXT : TXDI;
+}
+
 void get_magic_dca2_(const int *reversed, unsigned int *value)
 {
   *value = (!*reversed) ? DCA2 : _2ACD;
@@ -57,18 +61,53 @@ void get_magic_ocac_(const int *reversed, unsigned int *value)
   *value = (!*reversed) ? OCAC : CACO;
 }
 
+void get_magic_odbx_(const int *reversed, unsigned int *value)
+{
+  *value = (!*reversed) ? ODBX : XBDO;
+}
+
 /* Compressed file auto-detection (see aux/cma_open.c & ioknowncmd.c) */
+
+#include <string.h>
+#include <stdlib.h>
+
+static const char *Compression_schemes[4] = {
+  "#ddgzip", /* w/o dd I/O-buffering : "#gzip" */
+  "#pack",
+  "#compress",
+  "#zip"
+};
+
+const char *
+Compression_Suffix_Check(const char *filename)
+{
+  const char *scheme_change = NULL;
+  const char *suffix = filename ? strrchr(filename, '.') : NULL;
+  if (suffix) {
+    if (strequ(suffix,".gz")) {
+      /* This looks like a gzipped file !! */
+      scheme_change = Compression_schemes[0];
+    }
+    else if (strequ(suffix,".z")) {
+      /* This looks like a pack'ed file !! */
+      scheme_change = Compression_schemes[1];
+    }
+    else if (strequ(suffix,".Z")) {
+      /* This looks like a compress'ed file !! */
+      scheme_change = Compression_schemes[2];
+    }
+    else if (strequ(suffix,".zip")) {
+      /* This looks like a pkzip'ed (zip) file !! */
+      scheme_change = Compression_schemes[3];
+    }
+  }
+  return scheme_change;
+}
 
 const char *
 Compression_Magic_Check(FILE *fp, unsigned int *first_word, int close_fp)
 {
   const char *scheme_change = NULL;
-  static const char *schemes[4] = {
-    "#ddgzip", /* w/o dd I/O-buffering : "#gzip" */
-    "#pack",
-    "#compress",
-    "#zip"
-  };
   if (fp && first_word) {
     /* Borrowed from gzip-1.2.4 source code, file 'gzip.h' (there they were macro-keywords) */
     static const char PACK_MAGIC[]     = "\037\036"; /* Magic header for packed files */
@@ -83,19 +122,19 @@ Compression_Magic_Check(FILE *fp, unsigned int *first_word, int close_fp)
     if (memcmp(magic, GZIP_MAGIC, 2) == 0 || 
 	memcmp(magic, OLD_GZIP_MAGIC, 2) == 0) {
       /* This looks like a gzipped file !! */
-      scheme_change = schemes[0];
+      scheme_change = Compression_schemes[0];
     }
     else if (memcmp(magic, PACK_MAGIC, 2) == 0) {
       /* This looks like a pack'ed file !! */
-      scheme_change = schemes[1];
+      scheme_change = Compression_schemes[1];
     }
     else if (memcmp(magic, LZH_MAGIC, 2) == 0) {
       /* This looks like a compress'ed file !! */
-      scheme_change = schemes[2];
+      scheme_change = Compression_schemes[2];
     }
     else if (memcmp(magic, PKZIP_MAGIC, 4) == 0) {
       /* This looks like a pkzip'ed (zip) file !! */
-      scheme_change = schemes[3];
+      scheme_change = Compression_schemes[3];
     }
     if (close_fp) fclose(fp);
   }

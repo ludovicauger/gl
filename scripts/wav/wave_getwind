@@ -1,0 +1,424 @@
+:
+#wave_getwind      version:  20100114
+set -euxv
+#======================================================================
+#                                                                   
+#     Script wave_getwind 
+#     -------------------
+#                                                                   
+#     Purpose     : produces all atmospheric (and ocean) data files for a stand alone
+#     -------       wave model run.
+#                   The wind forcing and the sea ice fraction (or sst) are
+#                   obtained for the whole period at specified intervals.
+#                   The total length of the run is given by analen+fclen,
+#                   starting from datehour.
+#                                                                   
+#     Usage       : wave_getwind [-k wdclass] [-q wdexpver] [-s wdstream]
+#     -----                      [-d datehour] [-a analen] [-f fclen]
+#
+#     Parameters  : -k wdclass  - default $INICLASS - wind and sst class 
+#     ----------    -q wdexpver - default $INIEXPVER - wind and sst expver
+#                   -s wdstream - default da - wind and sst stream
+#                   -d datehour - yyyymmddhh (default $BASETIME)
+#                   -a analen   - default 6 hrs - wave model analysis length
+#                   -f fclen    - default 0 hrs - wave model forcast length
+#
+#     Environment :
+#                                                                   
+#     Jean Bidlot    ECMWF  March 2006 
+#======================================================================
+#wave_getwind
+set +v
+
+USAGE1="$0  [-k wdclass] [-q wdexpver] [-s wdstream] [-p step] [-d date] [-a analen] [-f fclen]"
+
+errflg=0
+wdclass=$INICLASS
+wdexpver=$INIEXPVER
+wdstream=da
+datehour=$BASETIME
+analen=6
+fclen=0
+
+while getopts k:q:s:d:a:f: option
+do
+  case $option in
+    k) wdclass=$OPTARG;;
+    q) wdexpver=$OPTARG;;
+    s) wdstream=$OPTARG;;
+    d) datehour=$OPTARG;;
+    a) analen=$OPTARG;; 
+    f) fclen=$OPTARG;; 
+   \?) errflg=1;;
+  esac
+done
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+
+#======================================================================
+# 1.  Define experiment number and begin and enddate of the run 
+#======================================================================
+
+
+analysis_length=$analen
+forecast_length=$fclen
+
+start_date=$(newdate $datehour -$analysis_length)
+begindate=$(substring $start_date 1 10)0000
+
+end_an_date=$datehour
+cdatef=${end_an_date}0000
+
+
+end_date=$(newdate $end_an_date +$forecast_length)
+enddate=$(substring $end_date 1 10)0000
+
+
+#======================================================================
+#
+#   2. Get atmosperic model data
+#
+#======================================================================
+
+#   b. get forcing winds 
+#======================================================================
+
+# Flag to use wind speed from wave model parameter 245
+# Neutral wind speed are available in the operational archive since 9 March 2004.
+if [[ $start_date -lt 2004030900 && $wdclass = od ]] ; then
+  llwswave=F
+else
+  llwswave=T
+fi
+
+# Flag to use wind direction from wave model parameter 249
+if [[ $start_date -lt 2009090900 && $wdclass = od ]] ; then
+  llwdwave=F
+elif [[ $wdclass = ei ]] ; then
+  llwdwave=F
+else
+  llwdwave=T
+fi
+# Flags for Gustiness and Air Density
+laden=F
+lgust=F
+
+# save the variables as they will be used by wave_run
+cat > wind_input_description <<EOF
+llwswave=${llwswave}
+llwdwave=${llwdwave}
+laden=${laden}
+lgust=${lgust}
+EOF
+# save the information
+mv wind_input_description ${WDIR}/wind_input_description
+
+# Define the time stepping of the forcing fields:
+
+#########?????????? adapt for dates !!!!
+  # Analysis
+  step_an=6
+  type_an=an
+
+
+  # Forecast to step fc_step_short (this is a list of when the operational
+  # forecast data were made available every 3 hours). Adapt for anything else....
+  if [[ $end_an_date -ge 20060913 && $wdclass = od ]] ; then
+    step_fc_short=3
+    fc_short_length=144
+  elif [[ $end_an_date -ge 20060315 && $wdclass = od ]] ; then
+    step_fc_short=3
+    fc_short_length=96
+  elif [[ $end_an_date -ge 20010328 && $wdclass = od ]] ; then
+    step_fc_short=3
+    fc_short_length=72
+  else
+    step_fc_short=6
+    fc_short_length=12
+  fi
+  # Forecast after short ones 
+  step_fc_long=6
+  type_fc=fc
+
+
+# Keep the information for wave_run (for namelist NAWI)
+rm -f wind_input_time_stepping
+touch wind_input_time_stepping
+typeset -Z5 step_sec 
+
+#analysis
+((step_sec = step_an * 3600 ))
+cdtw_an=$cdatef
+echo '&NAWI IDWI='${step_sec}', IDWO='${step_sec}', CLWOUT="'${cdtw_an}'" /' >> wind_input_time_stepping
+
+#forecast to step step_fc_short
+((step_sec = step_fc_short * 3600 ))
+date_dum=$(newdate $end_an_date +$fc_short_length)
+cdtw_fc_short=${date_dum}0000
+echo '&NAWI IDWI='${step_sec}', IDWO='${step_sec}', CLWOUT="'${cdtw_fc_short}'" /' >> wind_input_time_stepping
+
+#forecast after short ones 
+if [[ $fclen -gt $fc_short_length ]] ; then
+  ((step_sec = step_fc_long * 3600 ))
+  cdtw_fc_long=$enddate
+  echo '&NAWI IDWI='${step_sec}', IDWO='${step_sec}', CLWOUT="'${cdtw_fc_long}'" /' >> wind_input_time_stepping
+fi
+
+
+# save the information
+mv wind_input_time_stepping ${WDIR}/wind_input_time_stepping
+
+
+# prepare dates for request(s)
+start_yyyymmdd=`substring $start_date 1 8`
+start_hh=`substring $start_date 9 10`
+end_yyyymmdd=`substring $end_an_date 1 8`
+end_hh=`substring $end_an_date 9 10`
+
+((end_hour_an = 24 - step_an))
+
+sdate=${start_yyyymmdd}00
+sdate_p1=`newdate $sdate +24`
+sdate_p1=`substring $sdate_p1 1 8`
+edate=${end_yyyymmdd}00
+edate_m1=`newdate $edate -24`
+edate_m1=`substring $edate_m1 1 8`
+
+
+if [[ $start_yyyymmdd -eq $end_yyyymmdd ]] ; then
+  time_an=${start_hh}/to/${end_hh}/by/${step_an}
+else
+  time_an=${start_hh}/to/${end_hour_an}/by/${step_an}
+fi
+
+if [[ $llwswave = T ]] ; then
+
+  if [[ $llwdwave = T ]] ; then
+    param=245/249
+  else
+    param=245
+  fi
+
+  # need to find the corresponding wave stream to wdstream
+%include <wave_find_stream>
+  typeset -fx wave_find_stream
+
+  wave_find_stream $wdstream
+  wamstream=$wamstream
+  nlocgrb=$nlocgrb
+
+  rm -f retrieval_wave_part
+
+  # if analysis data required
+  if [[ $analen -gt 0 ]] ; then
+    cat >> retrieval_wave_part <<EOF
+    RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=${type_an},
+    STREAM=${wamstream},
+    CLASS=${wdclass},
+    EXPVER=${wdexpver},
+    LEVEL=OFF,
+    PARAM=${param},
+    REPRES=LL,
+    STEP=0,
+    TIME=${time_an},
+    DATE=${start_yyyymmdd},
+    DOMAIN=G,
+    TARGET="wave_part"
+EOF
+    if [[ $sdate_p1 -lt $end_yyyymmdd ]] ; then
+    cat >> retrieval_wave_part <<EOF
+      RETRIEVE,
+      DATE= ${sdate_p1}/to/${edate_m1}/by/1,
+      TIME=00/to/${end_hour_an}/by/${step_an}
+EOF
+    fi
+    if [[ $edate_m1 -ge $start_yyyymmdd ]] ; then
+    cat >> retrieval_wave_part <<EOF
+      RETRIEVE,
+      DATE=${end_yyyymmdd},
+      TIME=00/to/${end_hh}/by/${step_an}
+EOF
+    fi
+  fi
+  # if forecast data required
+  if [[ $fclen -gt 0 ]] ; then
+    if [[ $analen -gt 0 ]] ; then
+      step_fc_0=$step_fc_short
+    else
+      step_fc_0=0
+    fi
+    if [[ $fclen -le $fc_short_length ]] ; then
+      end_fc_short=$fclen
+    else
+      end_fc_short=$fc_short_length
+    fi
+    cat >> retrieval_wave_part <<EOF
+    RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=${type_fc},
+    STREAM=${wamstream},
+    CLASS=${wdclass},
+    EXPVER=${wdexpver},
+    LEVEL=OFF,
+    PARAM=${param},
+    REPRES=LL,
+    STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
+    TIME=${end_hh},
+    DATE=${end_yyyymmdd},
+    DOMAIN=G,
+    TARGET="wave_part"
+EOF
+    if [[ $fclen -gt $fc_short_length ]] ; then
+      ((start_fc_long = end_fc_short + step_fc_long))
+      cat >> retrieval_wave_part <<EOF
+      RETRIEVE,
+      STEP=${start_fc_long}/to/${fclen}/by/${step_fc_long}
+EOF
+    fi
+  fi 
+
+  #   MARS retrieval.
+  rm  -f wave_part 
+  mars retrieval_wave_part || {
+    ls -lsa
+    echo "\n\n\t\tMARS FAILED\n\n"
+    echo "\n\n\t\t$0 ABORTS\n\n"
+    exit 7
+  }
+  if [[ ! -r wave_part ]] ; then
+    print - "$0: ERROR - Failed to retrieve wave part of the data "
+    exit 1
+  fi
+
+fi
+
+laqua=${LAQUA:=false}
+if [[ $laqua = true ]] ; then
+  param=10U/10V
+elif [[ $INICI = true  ]] ; then
+  param=10U/10V/CI
+else
+  param=10U/10V/ST
+fi
+
+  rm -f retrieval_atm_part
+
+  # if analysis data required
+  if [[ $analen -gt 0 ]] ; then
+    cat >> retrieval_atm_part <<EOF
+    RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=${type_an},
+    STREAM=${wdstream},
+    CLASS=${wdclass},
+    EXPVER=${wdexpver},
+    LEVEL=OFF,
+    PARAM=${param},
+    REPRES=GG,
+    STEP=0,
+    TIME=${time_an},
+    DATE=${start_yyyymmdd},
+    TARGET="atm_part"
+EOF
+    if [[ $sdate_p1 -lt $end_yyyymmdd ]] ; then
+    cat >> retrieval_atm_part <<EOF
+      RETRIEVE,
+      DATE= ${sdate_p1}/to/${edate_m1}/by/1,
+      TIME=00/to/${end_hour_an}/by/${step_an}
+EOF
+    fi
+    if [[ $edate_m1 -ge $start_yyyymmdd ]] ; then
+    cat >> retrieval_atm_part <<EOF
+      RETRIEVE,
+      DATE=${end_yyyymmdd},
+      TIME=00/to/${end_hh}/by/${step_an}
+EOF
+    fi
+  fi
+  # if forecast data required
+  if [[ $fclen -gt 0 ]] ; then
+    if [[ $analen -gt 0 ]] ; then
+      step_fc_0=$step_fc_short
+    else
+      step_fc_0=0
+    fi
+    if [[ $fclen -le $fc_short_length ]] ; then
+      end_fc_short=$fclen
+    else
+      end_fc_short=$fc_short_length
+    fi
+    cat >> retrieval_atm_part <<EOF
+    RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=${type_fc},
+    STREAM=${wdstream},
+    CLASS=${wdclass},
+    EXPVER=${wdexpver},
+    LEVEL=OFF,
+    PARAM=${param},
+    REPRES=GG,
+    STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
+    TIME=${end_hh},
+    DATE=${end_yyyymmdd},
+    TARGET="atm_part"
+EOF
+    if [[ $fclen -gt $fc_short_length ]] ; then
+      ((start_fc_long = end_fc_short + step_fc_long))
+      cat >> retrieval_atm_part <<EOF
+      RETRIEVE,
+      STEP=${start_fc_long}/to/${fclen}/by/${step_fc_long}
+EOF
+    fi
+  fi 
+
+  #   MARS retrieval.
+  rm  -f atm_part 
+  mars retrieval_atm_part || {
+    ls -lsa
+    echo "\n\n\t\tMARS FAILED\n\n"
+    echo "\n\n\t\t$0 ABORTS\n\n"
+    exit 7
+  }
+  if [[ ! -r atm_part ]] ; then
+    print - "$0: ERROR - Failed to retrieve atmospheric part of the data "
+    exit 1
+  fi
+
+
+if [[ -r wave_part ]] ; then
+# blend the 2 retrievals and sort by date, time and forecast steps
+  grib_copy -Bdate,time:l,step:l,param atm_part wave_part all_parts
+  mv all_parts ${WDIR}/wamrun_sfcwindin
+  rm -f atm_part
+  rm -f wave_part
+else
+  mv atm_part ${WDIR}/wamrun_sfcwindin
+fi
+
+#   for simple testing we will use a wind input time series
+#   this will replace the wind forcing from the input wind fields
+#   adapt the following retrieval to fit your need.
+    if [[ $WAMRESOL = standrewbay ]] ; then
+      ecp ec:/wab/wam_wind_time_series/wind_forcing_time_series_standrewbay ${WDIR}/wind_forcing_time_series
+    fi
+
+#   for gm20 we will run with winds for Camille instead
+#   winds were obtained for 19690814 0 UTC to 19690818 12 UTC
+#   !!!! adapt if you are running a different period
+    if [[ $WAMRESOL = gm20 ]] ; then
+      ecp -o ec:/wab/Camille_winds/Camille_winds.grib . 
+      mv Camille_winds.grib ${WDIR}/wamrun_sfcwindin
+    fi
+
+#======================================================================
+#   END OF getwind 
+#======================================================================

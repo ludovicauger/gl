@@ -863,15 +863,23 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(ibst >= 55 .and. ibst < 59) then
     hdr(iobs,i_sensor)=21
     hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat (operational)
+  elseif(ibst == 171) then
+    hdr(iobs,i_sensor)=24
+    hdr(iobs,i_satinst)=294            ! MTSAT-1R Imager (Japanese)
   else
     print*,'Not known satellite ',ibst
     call bexit(2)
   ENDIF
 
       
-  if( ksec1(7) == 189  )then
-    start=114
-    start_cloud=39
+ if( ksec1(7) == 189  )then
+   if(ibst == 171) then
+    start=88
+    start_cloud= 20
+   else
+    start=112
+    start_cloud= 36
+   end if
     f_start=f_001032
   ENDIF
 
@@ -1150,8 +1158,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_station_height )=vals(i_010002)
   atovs(iobs,idx_atovs%l_zenith)         =vals(i_007024)
   atovs(iobs,idx_atovs%l_bearing_azimuth)=-nvind
-  atovs(iobs,idx_atovs%l_solar_zenith)   =-nvind
-  atovs(iobs,idx_atovs%l_solar_azimuth)  =-nvind
+!!  atovs(iobs,idx_atovs%l_solar_zenith)   =-nvind
+!!  atovs(iobs,idx_atovs%l_solar_azimuth)  =-nvind
+  CALL cODB_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
+       & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_zenith))
+  CALL cODB_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
+       & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_azimuth))
 
 ENDDO   ! 1 to number of subsets
 

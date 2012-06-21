@@ -35,7 +35,7 @@ USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP, NBSETLEV
 USE YOMLAP  , ONLY: NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3
+USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
@@ -54,7 +54,7 @@ IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZG 
 REAL(KIND=JPRB) :: ZMULM(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
-INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj
+INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -134,6 +134,18 @@ IF (YDVAZG%linitcv) THEN
       CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
     ENDIF
+    DO JGHG=1,NGHG
+      IF (YGHG(JGHG)%LGP) THEN
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+          ENDDO
+        ENDDO
+        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+      ENDIF
+    ENDDO
     DEALLOCATE(ZSP)
   ENDIF
   IF (SIZE(YDVAZG%initcv)/=ii) CALL ABOR1('CAININAD: initcv wrong length')
@@ -170,7 +182,7 @@ IF (YDVAZG%ltovscv) THEN
   IF (ii/=SIZE(YDVAZG%tovscv)) &
    & CALL ABOR1('CAININAD: TOVS control variable wrong length')  
 ENDIF
-                                                                                                                                                                            
+
  ! TS control variable
  ! ---------------------
  IF (YDVAZG%ltscv) THEN

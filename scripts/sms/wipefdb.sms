@@ -17,7 +17,7 @@
 #     Remove all experiment data from the FDB
 #==========================================================================
 
-if [[ $ARCH = ibm_power4 ]] ; then
+if [[ $ARCH = ibm_power* ]] ; then
   rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}*
 else
   rm -rf ${FDB_ROOT}/${CLASS}?????${EXPVER}*

@@ -246,6 +246,7 @@ satname(3)='linkoffset(satob)'
 satname(4)='linkoffset(scatt)'
 satname(5)='linkoffset(ssmi)'
 satname(6)='linkoffset(atovs)'
+satname(7)='linkoffset(aeolus_hdr)'
 
 rc = ODB_varindex(h, '@sat', satname(1:satlen), satidx(1:satlen))
 
@@ -255,6 +256,7 @@ k_satob      =satidx(3)
 k_scatt      =satidx(4)
 k_ssmi       =satidx(5)
 k_atovs      =satidx(6)
+k_aeolus_hdr =satidx(7)
 
 !-- Get ODBtable components for atovs
 
@@ -267,6 +269,7 @@ atovsname( 5)='bearing_azimuth'
 atovsname( 6)='solar_zenith'
 atovsname( 7)='solar_azimuth'
 atovsname( 8)='cldcover'
+atovsname( 9)='provider_qc'
 
 rc = ODB_varindex(h, '@atovs', atovsname(1:atovslen), atovsidx(1:atovslen))
 
@@ -278,6 +281,7 @@ idx_atovs%l_bearing_azimuth= atovsidx( 5)
 idx_atovs%l_solar_zenith   = atovsidx( 6)
 idx_atovs%l_solar_azimuth  = atovsidx( 7)
 idx_atovs%l_cldcover       = atovsidx( 8)
+idx_atovs%l_provider_qc    = atovsidx( 9)
 
 !-- Get ODBtable components for ssmi
 
@@ -297,6 +301,7 @@ idx_ssmi%l_scanpos    = ssmiidx( 3)
 idx_ssmi%l_typesurf   = ssmiidx( 4)
 idx_ssmi%l_vertsign   = ssmiidx( 5)
 idx_ssmi%l_zenith     = ssmiidx( 6)
+idx_ssmi%l_azimuth    = ssmiidx( 7)
 
 !   Get ODBtable component indices for satob
 
@@ -395,6 +400,12 @@ reo3name(13)='cloud_cover'
 reo3name(14)='cloud_top_press'
 reo3name(15)='quality_retrieval'
 reo3name(16)='number_layers'
+reo3name(17)='solar_zenith'
+reo3name(18)='solar_azimuth'
+reo3name(19)='satellite_zenith'
+reo3name(20)='satellite_azimuth'
+reo3name(21)='snow_ice_indicator'
+reo3name(22)='surface_type_indicator'
 
 rc = ODB_varindex(h, '@reo3', reo3name(1:reo3len), reo3idx(1:reo3len))
 
@@ -414,6 +425,234 @@ idx_reo3%l_cloud_cover          = reo3idx( 13)
 idx_reo3%l_cloud_top_press      = reo3idx( 14)
 idx_reo3%l_quality_retrieval    = reo3idx( 15)
 idx_reo3%l_number_layers        = reo3idx( 16)
+idx_reo3%l_solar_zenith         = reo3idx( 17)
+idx_reo3%l_solar_azimuth        = reo3idx( 18)
+idx_reo3%l_satellite_zenith     = reo3idx( 19)
+idx_reo3%l_satellite_azimuth    = reo3idx( 20)
+idx_reo3%l_snow_ice_indicator   = reo3idx( 21)
+idx_reo3%l_surface_type_indicator = reo3idx( 22)
+
+!-- Get ODBtable components for aeolus_hdr
+
+aeolus_hdr_name=' '
+aeolus_hdr_name( 1)='aeolus_hdrflag'
+aeolus_hdr_name( 2)='linkoffset(aeolus_1b)'
+aeolus_hdr_name( 3)='linkoffset(aeolus_auxmet)'
+aeolus_hdr_name( 4)='linkoffset(aeolus_2b)'
+aeolus_hdr_name( 5)='linkoffset(aeolus_hdr_calib)'
+aeolus_hdr_name( 6)='productname_1'
+aeolus_hdr_name( 7)='geoid_separation'
+
+aeolus_hdr_name( 8)='mie_gwd_hlos'
+aeolus_hdr_name( 9)='mie_gwd_hlos_weight'
+aeolus_hdr_name(10)='ray_gwd_hlos'
+aeolus_hdr_name(11)='ray_gwd_hlos_weight'
+
+aeolus_hdr_name(12)='laser_wavelength'
+aeolus_hdr_name(13)='mie_error_quantifier_1'
+aeolus_hdr_name(14)='ray_error_quantifier_1'
+aeolus_hdr_name(15)='tripod_correction_1'
+
+aeolus_hdr_name(16)='mie_calib_valid'
+
+aeolus_hdr_name(17)='mie_meas_mean_sensitivity'
+aeolus_hdr_name(18)='mie_meas_zero_frequency'
+aeolus_hdr_name(19)='mie_meas_response_err_stdev'
+aeolus_hdr_name(20)='mie_ref_pulse_mean_sensitivity'
+
+aeolus_hdr_name(21)='ray_calib_valid'
+
+aeolus_hdr_name(22)='ray_meas_mean_sensitivity'
+aeolus_hdr_name(23)='ray_meas_zero_frequency'
+aeolus_hdr_name(24)='ray_meas_response_err_stdev'
+aeolus_hdr_name(25)='ray_ref_pulse_mean_sensitivity'
+
+
+rc = ODB_varindex(h, '@aeolus_hdr', aeolus_hdr_name(1:aeolus_hdr_len), aeolus_hdr_idx(1:aeolus_hdr_len))
+
+idx_aeolus_hdr%l_hdrflag          = aeolus_hdr_idx( 1)
+idx_aeolus_hdr%l_aeolus_1b        = aeolus_hdr_idx( 2)
+idx_aeolus_hdr%l_aeolus_auxmet    = aeolus_hdr_idx( 3)
+idx_aeolus_hdr%l_aeolus_2b        = aeolus_hdr_idx( 4)
+idx_aeolus_hdr%l_aeolus_hdr_calib = aeolus_hdr_idx( 5)
+idx_aeolus_hdr%l_productname_1    = aeolus_hdr_idx( 6)
+idx_aeolus_hdr%l_geoid_separation = aeolus_hdr_idx( 7)
+
+idx_aeolus_hdr%l_mie_gwd_hlos                     = aeolus_hdr_idx( 8)
+idx_aeolus_hdr%l_mie_gwd_hlos_weight              = aeolus_hdr_idx( 9)
+idx_aeolus_hdr%l_ray_gwd_hlos                     = aeolus_hdr_idx(10)
+idx_aeolus_hdr%l_ray_gwd_hlos_weight              = aeolus_hdr_idx(11)
+
+idx_aeolus_hdr%l_laser_wavelength                 = aeolus_hdr_idx(12)
+idx_aeolus_hdr%l_mie_Error_quantifier_1           = aeolus_hdr_idx(13)
+idx_aeolus_hdr%l_ray_Error_quantifier_1           = aeolus_hdr_idx(14)
+idx_aeolus_hdr%l_tripod_correction_1              = aeolus_hdr_idx(15)
+
+idx_aeolus_hdr%l_mie_calib_valid                  = aeolus_hdr_idx(16)
+
+idx_aeolus_hdr%l_mie_meas_mean_sensitivity        = aeolus_hdr_idx(17)
+idx_aeolus_hdr%l_mie_meas_zero_frequency          = aeolus_hdr_idx(18)
+idx_aeolus_hdr%l_mie_meas_response_err_stdev      = aeolus_hdr_idx(19)
+idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv      = aeolus_hdr_idx(20)
+
+idx_aeolus_hdr%l_ray_calib_valid                  = aeolus_hdr_idx(21)
+
+idx_aeolus_hdr%l_ray_meas_mean_sensitivity        = aeolus_hdr_idx(22)
+idx_aeolus_hdr%l_ray_meas_zero_frequency          = aeolus_hdr_idx(23)
+idx_aeolus_hdr%l_ray_meas_response_err_stdev      = aeolus_hdr_idx(24)
+idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv      = aeolus_hdr_idx(25)
+
+!-- Get ODBtable components for aeolus_hdr_calib
+
+aeolus_hdr_calib_name=' '
+aeolus_hdr_calib_name( 1)='calib_stepno'
+
+aeolus_hdr_calib_name( 2)='mie_frequency_offset'
+aeolus_hdr_calib_name( 3)='mie_meas_response'
+aeolus_hdr_calib_name( 4)='mie_meas_response_err'
+aeolus_hdr_calib_name( 5)='mie_ref_pulse_response'
+aeolus_hdr_calib_name( 6)='mie_ref_pulse_response_err'
+
+aeolus_hdr_calib_name( 7)='ray_frequency_offset'
+aeolus_hdr_calib_name( 8)='ray_meas_response'
+aeolus_hdr_calib_name( 9)='ray_meas_response_err'
+aeolus_hdr_calib_name(10)='ray_ref_pulse_response'
+aeolus_hdr_calib_name(11)='ray_ref_pulse_response_err'
+
+
+rc = ODB_varindex(h, '@aeolus_hdr_calib', &
+     & aeolus_hdr_calib_name(1:aeolus_hdr_calib_len), aeolus_hdr_calib_idx(1:aeolus_hdr_calib_len))
+
+idx_aeolus_hdr_calib%l_calib_stepno                   = aeolus_hdr_calib_idx( 1)
+
+idx_aeolus_hdr_calib%l_mie_frequency_offset           = aeolus_hdr_calib_idx( 2)
+idx_aeolus_hdr_calib%l_mie_meas_response              = aeolus_hdr_calib_idx( 3)
+idx_aeolus_hdr_calib%l_mie_meas_response_err          = aeolus_hdr_calib_idx( 4)
+idx_aeolus_hdr_calib%l_mie_ref_pulse_response         = aeolus_hdr_calib_idx( 5)
+idx_aeolus_hdr_calib%l_mie_ref_pulse_response_err     = aeolus_hdr_calib_idx( 6)
+
+idx_aeolus_hdr_calib%l_ray_frequency_offset           = aeolus_hdr_calib_idx( 7)
+idx_aeolus_hdr_calib%l_ray_meas_response              = aeolus_hdr_calib_idx( 8)
+idx_aeolus_hdr_calib%l_ray_meas_response_err          = aeolus_hdr_calib_idx( 9)
+idx_aeolus_hdr_calib%l_ray_ref_pulse_response         = aeolus_hdr_calib_idx(10)
+idx_aeolus_hdr_calib%l_ray_ref_pulse_response_err     = aeolus_hdr_calib_idx(11)
+
+!-- Get ODBtable components for aeolus_1b
+
+aeolus_1b_name=' '
+aeolus_1b_name( 1)='azimuth'
+aeolus_1b_name( 2)='channel'
+aeolus_1b_name( 3)='aeolus_bin1b'
+aeolus_1b_name( 4)='aeolus_meas'
+aeolus_1b_name( 5)='lat'
+aeolus_1b_name( 6)='lon'
+aeolus_1b_name( 7)='altitude'
+
+aeolus_1b_name( 8)='aocs_los_velocity'
+aeolus_1b_name( 9)='scattering_ratio'
+
+aeolus_1b_name(10)='mie_ref_pulse_1'
+aeolus_1b_name(11)='ray_a_ref_pulse'
+aeolus_1b_name(12)='ray_b_ref_pulse'
+aeolus_1b_name(13)='mie_meas_data_1'
+
+aeolus_1b_name(14)='mie_useful_signal'
+aeolus_1b_name(15)='ray_a_useful_signal'
+aeolus_1b_name(16)='ray_b_useful_signal'
+
+rc = ODB_varindex(h, '@aeolus_1b', aeolus_1b_name(1:aeolus_1b_len), aeolus_1b_idx(1:aeolus_1b_len))
+
+idx_aeolus_1b%m_azimuth         = aeolus_1b_idx( 1)
+idx_aeolus_1b%m_channel         = aeolus_1b_idx( 2)
+idx_aeolus_1b%m_aeolus_bin1b    = aeolus_1b_idx( 3)
+idx_aeolus_1b%m_aeolus_meas     = aeolus_1b_idx( 4)
+idx_aeolus_1b%m_lat             = aeolus_1b_idx( 5)
+idx_aeolus_1b%m_lon             = aeolus_1b_idx( 6)
+idx_aeolus_1b%m_altitude        = aeolus_1b_idx( 7)
+
+idx_aeolus_1b%m_aocs_los_velocity   = aeolus_1b_idx( 8)
+idx_aeolus_1b%m_scattering_ratio    = aeolus_1b_idx( 9)
+
+idx_aeolus_1b%m_mie_ref_pulse_1     = aeolus_1b_idx(10)
+idx_aeolus_1b%m_ray_a_ref_pulse     = aeolus_1b_idx(11)
+idx_aeolus_1b%m_ray_b_ref_pulse     = aeolus_1b_idx(12)
+idx_aeolus_1b%m_mie_meas_data_1     = aeolus_1b_idx(13)
+
+idx_aeolus_1b%m_mie_useful_signal   = aeolus_1b_idx(14)
+idx_aeolus_1b%m_ray_a_useful_signal = aeolus_1b_idx(15)
+idx_aeolus_1b%m_ray_b_useful_signal = aeolus_1b_idx(16)
+
+
+!-- Get ODBtable components for aeolus_auxmet
+
+aeolus_auxmet_name=' '
+aeolus_auxmet_name( 1)='lat'
+aeolus_auxmet_name( 2)='lon'
+aeolus_auxmet_name( 3)='lev'
+aeolus_auxmet_name( 4)='ptop'
+aeolus_auxmet_name( 5)='pnom'
+aeolus_auxmet_name( 6)='ztop'
+aeolus_auxmet_name( 7)='znom'
+aeolus_auxmet_name( 8)='u'
+aeolus_auxmet_name( 9)='v'
+aeolus_auxmet_name(10)='t'
+aeolus_auxmet_name(11)='rh'
+aeolus_auxmet_name(12)='q'
+aeolus_auxmet_name(13)='cc'
+aeolus_auxmet_name(14)='clwc'
+aeolus_auxmet_name(15)='ciwc'
+aeolus_auxmet_name(16)='error_t'
+aeolus_auxmet_name(17)='error_rh'
+aeolus_auxmet_name(18)='error_p'
+
+rc = ODB_varindex(h, '@aeolus_auxmet', aeolus_auxmet_name(1:aeolus_auxmet_len), aeolus_auxmet_idx(1:aeolus_auxmet_len))
+
+idx_aeolus_auxmet%m_lat         = aeolus_auxmet_idx( 1)
+idx_aeolus_auxmet%m_lon         = aeolus_auxmet_idx( 2)
+idx_aeolus_auxmet%m_lev         = aeolus_auxmet_idx( 3)
+idx_aeolus_auxmet%m_ptop        = aeolus_auxmet_idx( 4)
+idx_aeolus_auxmet%m_pnom        = aeolus_auxmet_idx( 5)
+idx_aeolus_auxmet%m_ztop        = aeolus_auxmet_idx( 6)
+idx_aeolus_auxmet%m_znom        = aeolus_auxmet_idx( 7)
+idx_aeolus_auxmet%m_u           = aeolus_auxmet_idx( 8)
+idx_aeolus_auxmet%m_v           = aeolus_auxmet_idx( 9)
+idx_aeolus_auxmet%m_t           = aeolus_auxmet_idx(10)
+idx_aeolus_auxmet%m_rh          = aeolus_auxmet_idx(11)
+idx_aeolus_auxmet%m_q           = aeolus_auxmet_idx(12)
+idx_aeolus_auxmet%m_cc          = aeolus_auxmet_idx(13)
+idx_aeolus_auxmet%m_clwc        = aeolus_auxmet_idx(14)
+idx_aeolus_auxmet%m_ciwc        = aeolus_auxmet_idx(15)
+idx_aeolus_auxmet%m_error_t     = aeolus_auxmet_idx(16)
+idx_aeolus_auxmet%m_error_rh    = aeolus_auxmet_idx(17)
+idx_aeolus_auxmet%m_error_p     = aeolus_auxmet_idx(18)
+
+!-- Get ODBtable components for aeolus_2b
+
+aeolus_2b_name=' '
+aeolus_2b_name( 1)='azimuth'
+aeolus_2b_name( 2)='channel'
+aeolus_2b_name( 3)='aeolus_bin2b'
+aeolus_2b_name( 4)='aeolus_hlos_method'
+aeolus_2b_name( 5)='cog_x'
+aeolus_2b_name( 6)='cog_y'
+aeolus_2b_name( 7)='cog_zbase'
+aeolus_2b_name( 8)='cog_ztop'
+aeolus_2b_name( 9)='hlos'
+aeolus_2b_name(10)='hlos_err'
+
+rc = ODB_varindex(h, '@aeolus_2b', aeolus_2b_name(1:aeolus_2b_len), aeolus_2b_idx(1:aeolus_2b_len))
+
+idx_aeolus_2b%m_azimuth         = aeolus_2b_idx( 1)
+idx_aeolus_2b%m_channel         = aeolus_2b_idx( 2)
+idx_aeolus_2b%m_aeolus_bin2b    = aeolus_2b_idx( 3)
+idx_aeolus_2b%m_aeolus_hlos_method  = aeolus_2b_idx( 4)
+idx_aeolus_2b%m_cog_x           = aeolus_2b_idx( 5)
+idx_aeolus_2b%m_cog_y           = aeolus_2b_idx( 6)
+idx_aeolus_2b%m_cog_zbase       = aeolus_2b_idx( 7)
+idx_aeolus_2b%m_cog_ztop        = aeolus_2b_idx( 8)
+idx_aeolus_2b%m_cog_hlos        = aeolus_2b_idx( 9)
+idx_aeolus_2b%m_cog_hlos_err    = aeolus_2b_idx(10)
+
 
 IF (LHOOK) CALL DR_HOOK('GET_VARINDEX',1,ZHOOK_HANDLE)
 

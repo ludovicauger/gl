@@ -83,7 +83,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
     INTEGER(KIND=JPIM)                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 
-    character(len=256), dimension(300) :: carg
+    character(len=1024)                :: carg(0:300)
     character(len=10)                  :: copen
     character(len=256)                 :: file
     character(len=20)                  :: cdigit
@@ -92,7 +92,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     character(len=3)                   :: update_no
 
     INTEGER(KIND=JPIM)                 :: no_messages
-    character(len=6)                   :: no_mess
+    character(len=12)                  :: no_mess
 
     INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
     logical                            :: lstype(nmax_stype), LL_error, LLrepack
@@ -102,8 +102,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
     INTEGER(KIND=JPIM)                 :: INUMT, IT, number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
-    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:)
-
+    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:) 
+    
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
@@ -119,36 +119,20 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !   type of input file ( feedback ?)
 
+    read_channels=.true.
     feedback=.false.
 
     call codb_getenv("FEEDBACK_INPUT",feedback_input)
     if(feedback_input=="yes" .or. feedback_input=="YES") feedback=.true.
-    print*,'feedback_input=',feedback_input
-
+    print*,'feedback_input=',feedback_input,feedback
 
     number_of_updates = 0
 
     if (feedback) then
       call codb_getenv("MXUP_TRAJ",update_no)
-      if (update_no /= ' ') read(update_no,*) number_of_updates
+      if (update_no /= ' ') read(update_no,'(i3)') number_of_updates
       number_of_updates = max(0,number_of_updates)
     endif    
-
-!   if(number_of_updates == 0) number_of_updates=2
-    print*,'number_of_updates=',number_of_updates
-
-!   type of input file ( feedback ?)
-
-    feedback=.false.
-
-    call getenv("FEEDBACK_INPUT",feedback_input)
-    if(feedback_input=="yes" .or. feedback_input=="YES") feedback=.true.
-    print*,'feedback_input=',feedback_input
-
-    call getenv("MXUP_TRAJ",update_no)
-    read(update_no,*) number_of_updates
-    
-!   if(number_of_updates == 0) number_of_updates=2
     print*,'number_of_updates=',number_of_updates
 
 !   Get program arguments
@@ -160,10 +144,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
     no_messages = -1
     call codb_getenv("NUM_MESS",no_mess)
-    if (no_mess /= ' ') then
-      read(no_mess,*) no_messages
-    endif
+    if (no_mess /= ' ') read(no_mess,'(i12)') no_messages
     if (no_messages == -1) no_messages = 2147483647
+    print*,'no_messages=',no_messages
 
     file=' '
     input_file=' '
@@ -172,8 +155,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     LL_error = (narg < 2)
 
     narg = min(narg,size(carg))
-    do  j=1,narg
+    do  j=0,narg
       call MPL_getarg(j,carg(j))
+      if (myproc == 1) print *,'arg#',j,'="'//trim(carg(j))//'"'
     end do
 
     copen='UNKNOWN'
@@ -360,10 +344,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
           call bexit(2)
       end if
 
-
-      istype = ksec1(7)
+      istype = ksec1(7) ! this is the bufr message subtype
       if (istype /= istype_prev) then
-!        write(0,*) myproc,': New subtype=',istype,' found ; previous=',istype_prev
         istype_prev = istype
       endif
 
@@ -487,16 +469,16 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 
       case ( 127 )
-
-!       SSBT SSMI/T-1  brightness temperatures
+      
+!       Brightness Temp for 1DVAR
 !       ---------------------------------
 
-       call bufr2odb_ssmi(h,n,thinning,imodlev,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_ssmi'
-           call bexit(2)
-        end if
-
+          call bufr2odb_ssmi(h,n,thinning,imodlev,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_ssmi'
+             call bexit(2)
+          end if
+        
        case ( 137 )
 
 !       QSCAT winds
@@ -531,6 +513,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 207 )
+
+!       MODIS aerosol data
+!       ------------------
+
+        call bufr2odb_modisaer(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_modisaer'
+           call bexit(2)
+        end if
+
       case ( 57 )
 
 !       AIRS brightness temperatures for 324 channels
@@ -544,33 +537,55 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
       case ( 49 )
 
 !       SSMIS brightnes temperatures for 24  channels
-
-        call bufr2odb_ssmis(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_ssmis'
-           call bexit(2)
-        end if
-
+        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
+          call bufr2odb_ssmis_1d(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_ssmis_1d'
+             call bexit(2)
+          end if
+        else ! Call clear-sky bufr2odb
+          call bufr2odb_ssmis(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_ssmis'
+             call bexit(2)
+          end if
+        endif
 
       case ( 59 )
 
 !       AMSRE brightness temperatures for 12 channels
 
-        call bufr2odb_amsre(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_amsre'
-           call bexit(2)
-        end if
+        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
+          call bufr2odb_amsre_1d(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_amsre_1d'
+             call bexit(2)
+          end if
+        else ! Call clear-sky bufr2odb
+          call bufr2odb_amsre(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_amsre'
+             call bexit(2)
+          end if
+        endif
 
       case ( 129 )
 
 !       TMI brightness temperatures for 9 channels
 
-        call bufr2odb_tmi(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_tmi'
-           call bexit(2)
-        end if
+        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
+           call bufr2odb_tmi_1d(h,n,thinning,ierr)
+           if(ierr /= 0) then
+              print*,'Error in bufr2odb_tmi_1d'
+              call bexit(2)
+           end if
+        else ! Call clear-sky bufr2odb
+           call bufr2odb_tmi(h,n,thinning,ierr)
+           if(ierr /= 0) then
+              print*,'Error in bufr2odb_tmi'
+              call bexit(2)
+           end if
+        endif
 
       case ( 140 )
 
@@ -613,7 +628,20 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
         call bufr2odb_radio(h,n,thinning,ierr)
         if(ierr /= 0) then
-           print*,'Error in bufr2odb_paob'
+           print*,'Error in bufr2odb_radio'
+           call bexit(2)
+        end if
+
+
+      case ( 251 )
+
+!       AEOLUS L1B windprofile data
+!       ---------------------------
+
+        ierr = 0
+        call bufr2odb_aeolus(h,n,imodlev,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_aeolus'
            call bexit(2)
         end if
 
@@ -625,7 +653,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
         call bufr2odb_iasi(h,n,thinning,ierr)
         if(ierr /= 0) then
-           print*,'Error in bufr2odb_paob'
+           print*,'Error in bufr2odb_iasi'
            call bexit(2)
         end if
 

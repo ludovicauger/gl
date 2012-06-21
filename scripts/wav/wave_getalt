@@ -1,5 +1,5 @@
 :
-#wave_getalt version:  20040812
+#wave_getalt version:  20100512
 set -euxv
 ########################################################################
 #                                                                      #
@@ -30,6 +30,7 @@ USAGE="$0  -t begindate [-w]"
 errflg=0
 begindate=
 lspeciwdir=no
+env_proc_bug_date=2004100506
 
 while getopts t:w option
 do
@@ -56,7 +57,7 @@ if [[ "$begindate" = "" ]] ; then
 fi
 
 period=${PERIOD:=6}
-oroot=${OROOT:=/hpcb/emos_data}
+oroot=${OROOT:=/hpcd/emos_data}
 fsoroot=${FSOROOT:=/emos}
 basever=${BASEVER:=0001}
 
@@ -71,29 +72,34 @@ else
   wdir=$(NEWWDIR  $hinc)
 fi
 
+[[ -d $wdir/wave ]] || mkdir $wdir/wave
+
 #======================================================================
 #  Local definitions of some control flags.
 #======================================================================
 
-laltsuperobs=false  # Use of Altimeter super-observations for assim.
-laltbiascorr=false  # Apply Altimeter bias correction to data
+laltsuperobs=true  # Use of Altimeter super-observations for assim.
+laltbiascorr=true  # Apply Altimeter bias correction to data
 
 #======================================================================
 #  General grid information.
 #======================================================================
 
-rm -f GRID fort.7
-ln -s $DATA/$WAMRESOL/gridglou GRID
-ln -s $DATA/$WAMRESOL/gridglou fort.7
+rm -f GRID wam_grid_tables 
+ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} GRID
+ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables 
 
 #======================================================================
 #  Grid point dependent constants.
 #======================================================================
 
-rm -f UBUF fort.8 PARWAM
-ln -s $DATA/$WAMRESOL/ubufglou UBUF
-ln -s $DATA/$WAMRESOL/ubufglou fort.8
-ln -s $DATA/$WAMRESOL/PARWAM   PARWAM
+rm -f UBUF wam_subgrid_* PARWAM
+ln -s $DATA/$WAMRESOL/wam_subgrid_${WAMNFRE}_${WAMNANG} UBUF
+for ip in 0 1 2
+do
+  ln -s $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG} wam_subgrid_${ip} 
+done
+ln -s $DATA/$WAMRESOL/wam_parwam_${WAMNFRE}_${WAMNANG}   PARWAM
 
 #=======================================================================
 #    GET STATISTICS FILE.  (If not available we will create it)
@@ -105,15 +111,33 @@ wamfclen=${WAMFCLEN:=-1}
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
 # coupled run
   if [[ $BASETIME -gt $INITIME ]] ; then
-    [[ -f $WDIR/ESF ]] || cp $(NEWWDIR -$PERIOD_4D)/ESF $WDIR/ESF || :
-
-    if [[ $CLASS = od ]] ; then
-      if [[ ! -f $WDIR/ESF ]] ; then
-        ecp ec:$DHSWAVE/ESF $WDIR/ESF || true
-      fi
+    if [[ $OD_MODE = true ]] ; then
+      satext_list="ers2 envisat jason"
+    else
+      satext_list="ers1 ers2 envisat jason"
     fi
-    rm -f ESF
-    ln -s $WDIR/ESF .
+    for satext in $satext_list ; do
+      if [[ ! -f $WDIR/ESF.$satext ]] ; then
+        if [[ $LEDFAMILY = true ]] ; then
+          hr_inc=$ED_PERIOD
+        else
+          hr_inc=$PERIOD_4D
+        fi
+        WDIR_PERV=$(NEWWDIR -$hr_inc)
+        cp $WDIR_PERV/ESF.$satext $WDIR/ESF.$satext || :
+        [[ -f $WDIR_PERV/flag_ESF.$satext ]] && cp $WDIR_PERV/flag_ESF.$satext $WDIR/flag_ESF.$satext || true
+  
+        if [[ $OD_MODE = true ]] ; then
+          if [[ ! -f $WDIR/ESF.$satext ]] ; then
+            # If the ESF file does not exist, we do not try to get it from ECFS.
+            # Instead, we create a "flag" file so we do not overwrite 
+            # the corresponding file on ECFS in task wavesave
+            ## ecp -o ec:$DHSWAVE/ESF.$satext $WDIR/ESF.$satext || true
+            touch $WDIR/flag_ESF.$satext
+          fi
+        fi
+      fi
+    done
   fi
 fi
 
@@ -133,6 +157,16 @@ EOF
 #  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ERS 1&2
 #
 [[ -f PARQC ]] && \rm PARQC
+
+if [[ $WAMRESOL = medite10 || $WAMRESOL = medite15 ]] ; then
+# adapt for much smaller scale
+  inmax=4
+  imin=2
+else
+  inmax=11
+  imin=7
+fi
+
 cat > PARQC <<- EOF
 C ----------------------------------------------------------------------
 C
@@ -149,8 +183,8 @@ C
     zhsmin   =   0.1,
     zhsmax   =  20.0,
     ztp      = 200.0,
-    inmax    =  30,
-    imin     =  20,
+    inmax    =  ${inmax},
+    imin     =  ${imin},
     zlamin   = -90.0,
     zlamax   =  90.0
   /
@@ -181,9 +215,17 @@ if [[ -f $wdir/ralt1 ]] ; then
   rm -f URA${anadate}
   ln -s $wdir/ralt1 URA${anadate}
 
-  urapre  -a uraqwf -f URA$anadate
+  # link to extended statistics file
+  rm -f ESF
+  ln -s $WDIR/ESF.ers1 ESF
 
-  if [[ $CLASS = od ]] ; then
+  urapre  -a uraqwf -f URA$anadate
+  if [[ -s ESFNEW ]] ; then
+    cp ESF ESF.ers1_replaced_at_${anadate}
+    mv ESFNEW $WDIR/ESF.ers1
+  fi
+
+  if [[ $OD_MODE = true ]] ; then
     enderac -i RFL${anadate} -b BFL${anadate}
     mv BFL${anadate} BFL${anadate}_1
 
@@ -207,9 +249,17 @@ touch $wdir/ralt2
 rm -f URA${anadate}
 ln -s $wdir/ralt2 URA${anadate}
 
-urapre  -a uraqwf -f URA$anadate
+# link to extended statistics file
+rm -f ESF
+ln -s $WDIR/ESF.ers2 ESF
 
-if [[ $CLASS = od ]] ; then
+urapre  -a uraqwf -f URA$anadate
+if [[ -s ESFNEW ]] ; then
+  cp ESF ESF.ers2_replaced_at_${anadate}
+  mv ESFNEW $WDIR/ESF.ers2
+fi
+
+if [[ $OD_MODE = true ]] ; then
   enderac -i RFL${anadate} -b BFL${anadate}
   mv BFL${anadate} BFL${anadate}_2
 
@@ -226,6 +276,16 @@ mv AFA${anadate} AFA${anadate}_2
 #  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ENVISAT
 #
 [[ -f PARQC ]] && \rm PARQC
+
+if [[ $WAMRESOL = medite10 || $WAMRESOL = medite15 ]] ; then
+# adapt for much smaller scale
+  inmax=4
+  imin=2
+else
+  inmax=11
+  imin=7
+fi
+
 cat > PARQC <<- EOF
 C ----------------------------------------------------------------------
 C
@@ -242,8 +302,8 @@ C
     zhsmin   =   0.1,
     zhsmax   =  19.0,
     ztp      =   0.2,
-    inmax    =  11,
-    imin     =   7,
+    inmax    =  ${inmax},
+    imin     =  ${imin},
     zlamin   = -90.0,
     zlamax   =  90.0
   /
@@ -274,23 +334,48 @@ touch $wdir/WWV
 # link to raw altimeter data
 rm -f WWV${anadate}
 ln -s $wdir/WWV WWV${anadate}
+
+# link to extended statistics file
+rm -f ESF
+ln -s $WDIR/ESF.envisat ESF
+
+if [[ $(substring ${anadate} 1 10) -ge ${env_proc_bug_date} ]] ; then
+  echo "NEW" > ENVISAT_NEW_PROC
+fi
 urapre  -a uraqwf -f WWV${anadate}
-\rm -f RAV${anadate}
+\rm -f ENVISAT_NEW_PROC
+if [[ -s ESFNEW ]] ; then
+  cp ESF ESF.envisat_replaced_at_${anadate}
+  mv ESFNEW $WDIR/ESF.envisat
+fi
+
+mv RAV${anadate} RA2${anadate}
+cp RFL${anadate} RF2${anadate}
 mv RFL${anadate} RFL${anadate}_3
 mv QCP${anadate} QCP${anadate}_3
 mv AFA${anadate} AFA${anadate}_3
 
 
-# JASON
+# JASON-1
 #========================================================================
-#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - JASON
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - JASON-1
 #
 [[ -f PARQC ]] && \rm PARQC
+
+if [[ $WAMRESOL = medite10 || $WAMRESOL = medite15 ]] ; then
+# adapt for much smaller scale
+  inmax=6
+  imin=3
+else
+  inmax=15
+  imin=10
+fi
+
 cat > PARQC <<- EOF
 C ----------------------------------------------------------------------
 C
-C     Quality control parameters (JASON).
-C     -----------------------------------
+C     Quality control parameters (JASON-1).
+C     -------------------------------------
 C
   &parqc
     zroz     =   0.5,
@@ -302,8 +387,8 @@ C
     zhsmin   =   0.1,
     zhsmax   =  19.0,
     ztp      =   0.2,
-    inmax    =  13,
-    imin     =   8,
+    inmax    =  ${inmax},
+    imin     =  ${imin},
     zlamin   = -90.0,
     zlamax   =  90.0
   /
@@ -330,51 +415,172 @@ C       zlamax    :  northern boundary
 C ----------------------------------------------------------------------
 EOF
 
-if [[ -s $wdir/JAS ]] ; then
-  # link to raw altimeter data
-  rm -f JAS${anadate}
-  ln -s $wdir/JAS JAS${anadate}
-  urapre  -a uraqwf -f JAS${anadate}
-  \rm -f RAV${anadate}
-  mv RFL${anadate} RFL${anadate}_4
-  mv QCP${anadate} QCP${anadate}_4
-  mv AFA${anadate} AFA${anadate}_4
+touch $wdir/JAS
+# link to raw altimeter data
+rm -f JAS${anadate}
+ln -s $wdir/JAS JAS${anadate}
+# link to extended statistics file
+rm -f ESF
+ln -s $WDIR/ESF.jason ESF
+
+urapre  -a uraqwf -f JAS${anadate}
+if [[ -s ESFNEW ]] ; then
+  cp ESF ESF.jason_replaced_at_${anadate}
+  mv ESFNEW $WDIR/ESF.jason
 fi
-touch RFL${anadate}_4
-touch QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4
-touch AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4
+mv RAV${anadate} RAJ${anadate}
+cp RFL${anadate} RFJ${anadate}
+mv RFL${anadate} RFL${anadate}_4
+mv QCP${anadate} QCP${anadate}_4
+mv AFA${anadate} AFA${anadate}_4
 
 
-cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 > QCP${anadate}
-cat AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 > AFA${anadate}
-if [[ $CLASS = od ]] ; then
+# JASON-2
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - JASON-2
+#
+[[ -f PARQC ]] && \rm PARQC
+
+if [[ $WAMRESOL = medite10 || $WAMRESOL = medite15 ]] ; then
+# adapt for much smaller scale
+  inmax=6
+  imin=3
+else
+  inmax=15
+  imin=10
+fi
+
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (JASON-2).
+C     -------------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  ${inmax},
+    imin     =  ${imin},
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that Jason values for inmax and imin are different than ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+touch $wdir/JA2
+# link to raw altimeter data
+rm -f JA2${anadate}
+ln -s $wdir/JA2 JA2${anadate}
+# link to extended statistics file
+rm -f ESF
+ln -s $WDIR/ESF.jason2 ESF
+
+urapre  -a uraqwf -f JA2${anadate}
+if [[ -s ESFNEW ]] ; then
+  cp ESF ESF.jason2_replaced_at_${anadate}
+  mv ESFNEW $WDIR/ESF.jason2
+fi
+mv RAV${anadate} AJ2${anadate}
+cp RFL${anadate} FJ2${anadate}
+mv RFL${anadate} RFL${anadate}_5
+mv QCP${anadate} QCP${anadate}_5
+mv AFA${anadate} AFA${anadate}_5
+
+
+
+
+
+touch RFL${anadate}_1 RFL${anadate}_2 RFL${anadate}_3 RFL${anadate}_4 RFL${anadate}_5
+touch QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 QCP${anadate}_5
+touch AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 AFA${anadate}_5
+
+
+cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 QCP${anadate}_5 > QCP${anadate}
+cat AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 AFA${anadate}_5 > AFA${anadate}
+if [[ $OD_MODE = true ]] ; then
+  CHECK_DIR $WDIR/wave
   cat BFL${anadate}_1 BFL${anadate}_2 > BFL${anadate}
-  mv BFL${anadate} $WDIR
+  mv BFL${anadate} $WDIR/wave
   cat BAV${anadate}_1 BAV${anadate}_2 > BAV${anadate}
-  mv BAV${anadate} $WDIR
+  mv BAV${anadate} $WDIR/wave
+
+  mv RA2${anadate} $WDIR/wave
+  mv RF2${anadate} $WDIR/wave
+  mv RAJ${anadate} $WDIR/wave
+  mv RFJ${anadate} $WDIR/wave
+  mv AJ2${anadate} $WDIR/wave
+  mv FJ2${anadate} $WDIR/wave
 fi
 
 rm  -f wave_data_blacklist
-ln  -s $XDATA/wave/blackwave  wave_data_blacklist
+BLACKWAVE=$XDATA/${IFS_CYCLE}/wave/blackwave
+if [[ -f $BLACKWAVE ]] ; then
+  ln  -s $BLACKWAVE  wave_data_blacklist
+else
+  echo "ERROR: wave blacklist file was not found:"
+  echo "         $BLACKWAVE"
+  exit 1
+fi
 [[ -f wave_data_blacklist ]]  ||  exit 1
 
 rm  -f biascorrection.swh
 if [[ $laltbiascorr = "true" ]] ; then
-  if [[ -f $DATA/wave/biascorrection.swh ]] ; then
-    ln -s $DATA/wave/biascorrection.swh biascorrection.swh
-  else
+  if [[ $OBPATH = era40 ]] ; then
+#   include bias correction file
+cat > biascorrection.swh <<EOF
+%include <biascorrection_era.swh>
+EOF
+  if [[ ! -r biascorrection.swh ]] ; then
     echo " The biascorrection option was selected but no file was found !!!"
     echo " the program will stop "
     exit 2
   fi
+  else
+#   for operations we use a cycle dependent bias correction file
+    if [[ -f $XDATA/${IFS_CYCLE}/wave/biascorrection.swh ]] ; then
+      ln -s $XDATA/${IFS_CYCLE}/wave/biascorrection.swh biascorrection.swh
+    else
+      echo " The biascorrection option was selected but the operational file was not found !!!"
+      echo " the program will exit "
+      exit 3
+    fi
+  fi
 fi
 
 if [[ $laltsuperobs = "true" ]] ; then
-  rfl4wam -d ${anadate} -t a
+  rfl4wam -d ${anadate} -t a -e 260:1.00
 else
-  rfl4wam -d ${anadate}
+  rfl4wam -d ${anadate} -e 260:1.00
 fi
-mv rfl${anadate} $WDIR/RFL${anadate}
+cat logfile.1
+mv rfl${anadate} $WDIR/wave/RFL${anadate}
 
 #======================================================================
 #

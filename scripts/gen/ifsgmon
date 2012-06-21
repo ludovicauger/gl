@@ -1,5 +1,5 @@
 :
-#ifsgmon              version:  20021211
+#ifsgmon              version:  20100621
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
+get_exe -f ifsMASTER
 if [[ $PROFILE -gt 0 ]]; then
   if [ ! -f $BINS/gprof ]; then
     cp /usr/bin/gprof $BINS/gprof
@@ -29,7 +30,7 @@ if [[ $PROFILE -gt 0 ]]; then
 
   if [ -f gmon.out.0 ]; then
     mv gmon.out.0 $WDIR/gmon.out.0.$1
-    $jprof $BINS/ifsMASTER.pg $WDIR/gmon.out.0.$1 > $WDIR/gprof.out.0.$1
+    $jprof ifsMASTER.pg $WDIR/gmon.out.0.$1 > $WDIR/gprof.out.0.$1
 
     jn=$( sed -n "/   cumulative/=" $WDIR/gprof.out.0.$1 )
     jj=$( wc -l < $WDIR/gprof.out.0.$1 )

@@ -4,7 +4,7 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
 #ifdef NAG
-use f90_unix_proc, only: system, exit
+use f90_unix_proc, only: exit
 use f90_unix_io,   only: flush
 #endif
 implicit none
@@ -95,7 +95,7 @@ INTEGER(KIND=JPIM) :: ista,iend
 REAL(KIND=JPRB) :: zwall(2)
 REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
 
-character(len=4096) path, line
+character(len=4096) line
 character(len=50) cpid
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('VIEWER',0,ZHOOK_HANDLE)
@@ -124,7 +124,7 @@ isign = 1
 if (env == '2') isign = -1
 
 if (is_pipe) then
-  call system('/bin/rm -f '//trim(output)//'/RecoverY')
+  call codb_remove_file(trim(output)//'/RecoverY', rc)
 !!#ifndef RS6K
 !!  open(0,file='/dev/null',status='unknown')
 !!#endif
@@ -139,38 +139,24 @@ if (.not.is_pipe) CALL ps(0,pid,myproc,'BEGIN')
 
 if (myproc == 1) then
   numargs = MPL_iargc()
-!  if (numargs == 2) then
-!    CALL MPL_getarg(1, dbname)
-!    CALL MPL_getarg(2, output)
-!    path = ' '
-!    viewname = ' '
-!  else if (numargs == 3) then
-!    CALL MPL_getarg(1, dbname)
-!    CALL MPL_getarg(2, output)
-!    CALL MPL_getarg(3, path)
-!    viewname = ' '
-!  else if (numargs == 4) then
-  if (numargs >= 5) then
+  if (numargs >= 4) then
     CALL MPL_getarg(1, dbname)
     CALL MPL_getarg(2, output)
-    CALL MPL_getarg(3, path)
-    CALL MPL_getarg(4, viewname)
-    CALL MPL_getarg(5, poolmap)
+    CALL MPL_getarg(3, viewname)
+    CALL MPL_getarg(4, poolmap)
   else
-    write(0,*)'Usage: viewer database_name output_dir path viewname poolmap'
+    write(0,*)'Usage: viewer database_name output_dir viewname poolmap'
     call ODB_abort('viewer(MAIN)',&
-     &'Usage: viewer database_name output_dir path viewname poolmap')
+     &'Usage: viewer database_name output_dir viewname poolmap')
     call exit(1)
   endif
   dbname = trim(sadjustl(dbname))
   output = trim(sadjustl(output))
-  path   = trim(sadjustl(path))
   viewname = trim(sadjustl(viewname))
   poolmap = trim(sadjustl(poolmap))
 else
   dbname = ' '
   output = ' '
-  path   = ' '
   viewname = ' '
   poolmap = ' '
 endif
@@ -183,10 +169,6 @@ rc = ODB_distribute(dbname)
 rc = ODB_distribute(output)
 !      write(0,*)myproc,rc,': output  ="'//trim(output)//'"'
 
-!      WritE(0,*)myproc,rc,'> path="'//trim(path)//'"'
-rc = ODB_distribute(path)
-!      write(0,*)myproc,rc,': path="'//trim(path)//'"'
-
 !      WritE(0,*)myproc,rc,'> viewname="'//trim(viewname)//'"'
 rc = ODB_distribute(viewname)
 !      write(0,*)myproc,rc,': viewname="'//trim(viewname)//'"'
@@ -197,13 +179,6 @@ rc = ODB_distribute(poolmap)
 
 tmpname = viewname
 viewname_saved = viewname
-
-!**   Re-establish the $PATH (mpirun has re-set it to bad defaults)
-
-
-if (path /= ' ') then
-  CALL codb_putenv("PATH="//trim(path))
-endif
 
 nullify(latitude)
 nullify(longitude)
@@ -391,7 +366,7 @@ FOREVER: do
 
   if (viewname == '?') then
     if (myproc == 1) then
-      call system('cd '//trim(output)//'; pwd; ls -ltrg ../*.{view,sql}')
+      call codb_system('cd '//trim(output)//'; pwd; ls -ltrg ../*.{view,sql}')
     endif
     goto 96
   endif
@@ -601,11 +576,13 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'After "'//trim(ctables(j))//'"')
 
+#if !defined(NECSX)
         if (myproc == 1 .and. has_reporter .and. .not.LLstdout) then
-          call system(&
+          call codb_system(&
            &'cd '//trim(output)//&
            &'; set -x; $ODB_REPORTER '//trim(ctables(j))//'.rpt &')
         endif
+#endif
 
 !--   Wake up PEs > 1
         if ( will_pause .AND. myproc == 1 ) then
@@ -690,7 +667,7 @@ FOREVER: do
              &";"
             close(1)
           endif
-          call system('$ODB_EDITOR '//trim(viewfile))
+          call codb_system('$ODB_EDITOR '//trim(viewfile))
         endif
       endif
 
@@ -840,11 +817,13 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'After "'//trim(cviews(j))//'"')
 
+#if !defined(NECSX)
         if (myproc == 1 .and. has_reporter .and. .not.LLstdout) then
-          call system(&
+          call codb_system(&
            &'cd '//trim(output)//&
            &'; set -x; $ODB_REPORTER '//trim(cviews(j))//'.rpt &')
         endif
+#endif
 
 !--   Wake up PEs > 1
         if ( will_pause .AND. myproc == 1 ) then
@@ -904,7 +883,7 @@ if (channel >= 0) then
 !                    'Unable to close "'//trim(BINARY_FILE)//'"', rc)
 !  endif
   if (do_remove) then
-    call system('rm -f '//trim(BINARY_FILE))
+    call codb_remove_file(trim(BINARY_FILE),rc)
   endif
 endif
 
@@ -1056,9 +1035,6 @@ END SUBROUTINE wakeup
 
 SUBROUTINE ps(io, pid, myproc, str)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
-#ifdef NAG
-use f90_unix_proc, only: system
-#endif
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: io, pid, myproc
 character(len=*), intent(in) :: str
@@ -1071,7 +1047,7 @@ if (myproc == 1) then
     last_pid = pid
   endif
   write(0,*) '*** ps@'//str
-  call system(cmd)
+  call codb_system(cmd)
 endif
 #endif
 END SUBROUTINE ps
@@ -1089,9 +1065,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
-#ifdef NAG
-use f90_unix_proc, only: system
-#endif
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
@@ -1109,6 +1082,7 @@ INTEGER(KIND=JPIM), parameter :: root = 1
 INTEGER(KIND=JPIM), parameter :: comm = 0
 INTEGER(KIND=JPIM), parameter :: sync = 0
 INTEGER(KIND=JPIM), parameter :: block = 0
+INTEGER(KIND=JPIM), parameter :: iswp1234 = 1234
 INTEGER(KIND=JPIM) :: ncols, nrows, rc, j, nalloc, nrsum, ndupl
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag, ofs
 character(len=256) env, options
@@ -1126,7 +1100,9 @@ REAL(KIND=JPRB), allocatable :: d(:,:)
 REAL(KIND=JPRB), allocatable :: latlon(:,:)
 REAL(KIND=JPRM), allocatable :: temp(:)
 INTEGER(KIND=JPIM), allocatable :: dupl_with(:), idxvec(:)
-INTEGER(KIND=JPIM) :: ista,iend,iscale
+INTEGER(KIND=JPIM) :: ista,iend,iscale,iret
+INTEGER(KIND=JPIM),save :: io1 = -1
+CHARACTER(len=1) :: CLmode
 INTEGER(KIND=JPIM), save :: nrows_accu = 0
 REAL(KIND=JPRB) :: zwall(2)
 REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
@@ -1431,11 +1407,20 @@ if (LLopen_file) then
 & '>>Opening plotfile; j1, j2, poolno, LLappend="'//trim(plotfile)//'" ',&
 & j1, j2, poolno, LLappend
   if (LLappend) then
-    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
-        &position='append')
+!    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
+!        &position='append')
+     CLmode = 'a'
   else
-    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
-        &position='rewind')
+!    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
+!        &position='rewind')
+     CLmode = 'w'
+  endif
+  call cma_open(io1, trim(plotfile), CLmode, iret)
+  if (iret /= 1) then
+    CALL ODB_abort('Viewer(obsplot)','Unable to open plot-file, mode='//CLmode,iret)
+  endif
+  if (CLmode == 'w') then ! Byteswap indicator when reading the file in
+    call cma_writei(io1, iswp1234, 1, iret)
   endif
 endif
 nrows_accu = nrows_accu + nrows_saved
@@ -1486,7 +1471,9 @@ if (dupl_removal) then
   enddo
 endif
 
-write(1) nrows, nrows_saved
+!write(1) nrows, nrows_saved
+call cma_writei(io1, nrows, 1, iret)
+call cma_writei(io1, nrows_saved, 1, iret)
 !!write(0,*)'>>poolno, nrows, has_coord=',poolno, nrows, has_coord
 
 call codb_getenv('ODB_VIEWER_TEXT_1',text)
@@ -1499,7 +1486,8 @@ if (text == ' ') then
 else
   if (text == '<EMPTY>') text = ' '
 endif
-write(1) text
+!!write(1) text
+call cma_writec(io1, text, iret)
 
 call codb_getenv('ODB_VIEWER_TEXT_2',text)
 if (text == ' ') then
@@ -1509,49 +1497,63 @@ if (text == ' ') then
 else
   if (text == '<EMPTY>') text = ' '
 endif
-write(1) text
+!!write(1) text
+call cma_writec(io1, text, iret)
 
 !-- Legend: header + min/max & scaling values
 if (nickname3 /= ' ') then
-  write(1) nickname3
+  text = nickname3
+  !!write(1) nickname3
   iscale = int(scale(0))
 else
   call codb_getenv('ODB_VIEWER_TEXT_3',text)
   if (text == '<EMPTY>') text = ' '
-  write(1) text
+  !!write(1) text
   iscale = -1
 endif
-write(1) value_min, value_max, iscale
-write(1) scale(1:5)
+call cma_writec(io1, text, iret)
+!!write(1) value_min, value_max, iscale
+call cma_writef(io1, value_min, 1, iret)
+call cma_writef(io1, value_max, 1, iret)
+call cma_writei(io1, iscale, 1, iret)
+!!write(1) scale(1:5)
+call cma_writef(io1, scale(1), 5, iret)
 
 !-- User text
 CALL codb_getcwd(user_text)
-write(1) user_text
+!!write(1) user_text
+call cma_writec(io1, user_text, iret)
 
 if (has_coord .and. nrows > 0) then
   allocate(temp(nrows))
   if (allocated(idxvec)) then
     temp(1:nrows) = latlon(idxvec(1:nrows),iidx(1))
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
     temp(1:nrows) = latlon(idxvec(1:nrows),iidx(2))
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
     if (color_map) then
       temp(1:nrows) = latlon(idxvec(1:nrows), iidx(3))
     else
       temp(1:nrows) = 0
     endif
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
   else
     temp(1:nrows) = latlon(1:nrows,iidx(1))
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
     temp(1:nrows) = latlon(1:nrows,iidx(2))
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
     if (color_map) then
       temp(1:nrows) = latlon(1:nrows, iidx(3))
     else
       temp(1:nrows) = 0
     endif
-    write(1) temp
+    !!write(1) temp
+    call cma_writef(io1, temp(1), nrows, iret)
   endif
   deallocate(temp)
   1000 format((e15.7,1x,e15.7,1x,f4.1))
@@ -1559,7 +1561,8 @@ endif
 
 if (LLclose_file) then
   if (LLP) write(0,*)'>>Closing plotfile at poolno, j2=',poolno, j2
-  close(1)
+  !!close(1)
+  call cma_close(io1,iret)
 endif
 
 99 continue
@@ -1578,9 +1581,11 @@ if (myproc == 1 .and. LLclose_file) then
   endif
   options = '-d'//trim(env)//' -l'//trim(cview)
   if (.not.has_reporter) options = trim(options)//' -s' ! show-options to run 'xv'
-  call system(&
+#if !defined(NECSX)
+  call codb_system(&
    &'cd '//trim(output)//&
    &'; set -x; $ODB_PLOTTER '//trim(options)//' -b'//trim(plotfile))
+#endif
 !  write(0,*)'>>Plotfile creation completed.'
 endif
 

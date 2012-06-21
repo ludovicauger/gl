@@ -356,7 +356,7 @@ INTEGER(KIND=JPIM) :: i, j, ncols, ncols_idx
 INTEGER(KIND=JPIM) :: i1
 INTEGER(KIND=JPIM) :: jleft, jright, number, ilen
 INTEGER(KIND=JPIM), allocatable :: istart(:), iend(:)
-logical is_table
+logical is_table, is_formula, takethis
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -394,6 +394,22 @@ if (odbHcheck(handle, 'ODB_varindex')) then
   do i=1,ncols_idx
     CL_names = trimadjL(names(i))
 
+! detect whether te current CL_names is in fact a formula or nickname 
+    if (is_table) then
+      is_formula = .FALSE.
+    else
+      i1 = scan(trim(CL_names), '@Formula', back=.TRUE.)
+      is_formula = (i1 > 0) ! Formula
+      if (.not.is_formula) then
+        i1 = index(trim(CL_names), '@')
+        if (i1 <= 0) then
+          is_formula = .TRUE.
+          CL_names = trim(CL_names)//'@Formula'
+        endif
+      endif
+      if (is_formula) goto 988
+    endif
+
 ! check for '[<number>]' and convert it to '_<number>'
     jleft = index(CL_names,'[')
     if (jleft > 1) then
@@ -418,7 +434,7 @@ if (odbHcheck(handle, 'ODB_varindex')) then
        endif
     endif
 
- 987  continue
+987 continue
     i1 = index(CL_names,'(')
     if (i1 == 0) then
       i1 = 1
@@ -427,11 +443,16 @@ if (odbHcheck(handle, 'ODB_varindex')) then
     endif
     CALL tolower(CL_names(i1:))
 
+988 continue
+
     LOOP: do j=1,ncols
-      if ( CL_names == CL_str(istart(j):iend(j)) .or.&
-       &(is_table .and.&
-       &trim(CL_names)//'@'//trim(dtname(2:)) ==&
-       &CL_str(istart(j):iend(j)))) then
+      takethis = .FALSE.
+      if (is_table) then
+        if (trim(CL_names)//'@'//trim(dtname(2:)) == CL_str(istart(j):iend(j))) takethis = .TRUE.
+      else
+        if (CL_names == CL_str(istart(j):iend(j))) takethis = .TRUE.
+      endif
+      if (takethis) then
         rc = rc + 1
         idx(i) = j
         exit LOOP
@@ -593,12 +614,18 @@ if (odbHcheck(handle, 'ODB_get_aggr_info')) then
   if (present(poolno)) ipoolno = poolno
   using_it = 0
   if (present(using)) using_it = using
-!  write(0,*) 'ODB_get_aggr_info< ipoolno, ncols, using_it=',ipoolno, ncols, using_it
+#if 0
+  write(0,*) 'ODB_get_aggr_info< ipoolno, ncols, using_it=',ipoolno, ncols, using_it
+#endif
   CALL cODB_aggr_info(handle, ipoolno, ctrim(dtname), ncols, aggr_func_flag, phase_id, using_it, rc)
-!  write(0,*) 'ODB_get_aggr_info> rc, phase_id=',rc,phase_id
-!  write(0,*) 'ODB_get_aggr_info> aggr_func_flag(:)=',aggr_func_flag
+#if 0
+  write(0,*) 'ODB_get_aggr_info> rc, phase_id=',rc,phase_id
+  write(0,*) 'ODB_get_aggr_info> aggr_func_flag(:)=',aggr_func_flag
+#endif
   if (ODBMP_nproc > 1) phase_id = -1 ! Effectively disables the use of pf->tmp in codb.c/aggr.c
-!  write(0,*) 'ODB_get_aggr_info>> ODBMP_nproc, phase_id=',ODBMP_nproc, phase_id
+#if 0
+  write(0,*) 'ODB_get_aggr_info>> ODBMP_nproc, phase_id=',ODBMP_nproc, phase_id
+#endif
 endif
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GET_AGGR_INFO',1,ZHOOK_HANDLE)
 END FUNCTION ODB_get_aggr_info

@@ -384,7 +384,8 @@ CL_myproc = trim(adjustl(CL_myproc))
 
       ik=0
       do k=1,ktdexl3
-        if(ksec13(7) == 206 .or. ksec13(7) == 57 .or. ksec13(7) == 250) then
+        if(ksec13(7) == 206 .or. ksec13(7) == 57 .or.  &
+           ksec13(7) == 250 .or. ksec13(7) == 240) then
         if(ktdexp3(k) == 031031) then
            ik=k
            exit
@@ -449,7 +450,8 @@ CL_myproc = trim(adjustl(CL_myproc))
       ik=0
       do k=1,ktdexl4
         if(ksec14(7) == 206 .or. ksec14(7) == 57 .or. ksec14(7) == 250 .or. &
-           ksec14(7) == 49 .or. ksec14(7) == 59 .or. ksec14(7) == 129) then
+           ksec14(7) == 49 .or. ksec14(7) == 59 .or. ksec14(7) == 129  .or. &
+           ksec14(7) == 240) then
            if(ktdexp4(k) == 031031) then
               ik=k
               exit
@@ -527,6 +529,8 @@ CL_myproc = trim(adjustl(CL_myproc))
                 number_to_pack=100
              case ( 57     )
                 number_to_pack=20
+             case ( 240    )
+                number_to_pack=25
              case (    206 )
                 number_to_pack=1
              case (    127 )

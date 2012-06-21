@@ -5,6 +5,37 @@
 #include <time.h>
 #include <sys/time.h>
 
+static real8 
+walltime()
+{
+  static real8 time_init = 0;
+  real8 time_in_secs;
+  struct timeval tbuf;
+  if (gettimeofday(&tbuf,NULL) == -1) PERROR("walltime()");
+
+  if (time_init == 0) time_init = 
+    (real8) tbuf.tv_sec + (tbuf.tv_usec / 1000000.0);
+
+  time_in_secs = 
+  (real8) tbuf.tv_sec + (tbuf.tv_usec / 1000000.0) - time_init;
+
+  return time_in_secs;
+}
+
+
+#if defined(CRAYXT)
+/* Cray XT3/XT4 with catamount microkernel */
+
+static real8 
+cputime(real8 *user, real8 *sys)
+{
+  real8 w = walltime(); /* In absence of anything better */
+  if (user) *user = w;
+  if (sys)  *sys = 0;
+  return w;
+}
+
+#else
 extern clock_t times (struct tms *buffer);
 #define clock_ticks ( (real8) sysconf(_SC_CLK_TCK) )
 
@@ -21,23 +52,7 @@ cputime(real8 *user, real8 *sys)
   return (tbuf.tms_utime + tbuf.tms_stime +
           tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
 }
-
-static real8 
-walltime()
-{
-  static real8 time_init = 0;
-  real8 time_in_secs;
-  struct timeval tbuf;
-  if (gettimeofday(&tbuf,NULL) == -1) perror("WALLTIME");
-
-  if (time_init == 0) time_init = 
-    (real8) tbuf.tv_sec + (tbuf.tv_usec / 1000000.0);
-
-  time_in_secs = 
-  (real8) tbuf.tv_sec + (tbuf.tv_usec / 1000000.0) - time_init;
-
-  return time_in_secs;
-}
+#endif
 
 void 
 IOtimes(IOtime *p)

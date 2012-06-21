@@ -5,18 +5,19 @@
    mars
    $BINS/preset 
          preproc 
-         getinptb
 
 %end
 
 %include <qsub.h>
+%include <qsub_parserial.h>
 # QSUB -lT %CPUTIME%
 # QSUB -lt %CPUTIME%
-# QSUB -lM %MEM%Mb
-# QSUB -lPv 1
+
 #=========================================================================
 ##.AUTHOR  N WEDI
 ##.DATE    15/03/96
+##
+## Modified: Roberto Buizza Feb 2010 for EDA-SVINI EPS
 #=========================================================================
 #  Define environment variables and export them.
 #==========================================================================
@@ -29,13 +30,11 @@
 %include <setup.h>
 %include <tmpdir.h>
 
+%include <grib_def.h>
+
 cat  >prep_wave <<\_eof_prep_wave
 %include <prep_wave>
 _eof_prep_wave
-
-cat  >wave_getalt <<\_eof_wave_getalt
-%include <wave_getalt>
-_eof_wave_getalt
 
 cat  >wave_getrst <<\_eof_wave_getrst
 %include <wave_getrst>
@@ -45,18 +44,20 @@ cat  >run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-chmod u+x wave_getrst wave_getalt prep_wave run_parallel
+chmod u+x wave_getrst prep_wave run_parallel
 
 #========================================================================
 #  Initialisation for wave model run
 #========================================================================
 
 ext="-f"
-if [ $FSFAMILY = "/mc" ] ; then
+if [[ $FSFAMILY = @("/mc"|"/refc") ]] ; then
   ext=""
 fi
 
-prep_wave $ext
+if [[ $INISTREAM != enda  ||  $WAVEENDA = true ]] ; then
+  prep_wave $ext
+fi
 
 #=======================================================================
 #  End task.

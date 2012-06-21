@@ -1,7 +1,6 @@
 MODULE YOMCOAPHY
 
 USE PARKIND1  ,ONLY : JPIM
-USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 IMPLICIT NONE
 
@@ -15,9 +14,9 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NPHYINT      ! NPHYINT=0 -> Physics and dynamics at the same resolution
                                    ! NPHYINT=1 -> Physics grid coarser than dynamics grid
-				   ! NPHYINT=2 -> Physics grid finer than dynamics grid
-TYPE(gridpoint_buffer) :: PHYS_GPPBUF
+                                   ! NPHYINT=2 -> Physics grid finer than dynamics grid
+INTEGER(KIND=JPIM) :: NPHYRES      ! Resolution of physics (NSMAX for physics grid)
 CHARACTER (LEN = 32) ::   CPTABLEFIL
-CHARACTER (LEN = 256) ::   CPTABLEDIR
+CHARACTER (LEN = 256)::   CPTABLEDIR
 
 END MODULE YOMCOAPHY

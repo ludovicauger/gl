@@ -1,0 +1,122 @@
+#!/usr/bin/ksh
+:
+#fetchorbpre   version: 20100506
+
+set -euxv
+#=======================================================================
+#
+#     Script fetchorbpre
+#     ------------------
+#
+#     Purpose     : Fetch input file for the Aeolus Ground Track Tool
+#     -------
+#
+#     Usage       : fetchorbpre
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : datediff, dateincr
+#
+#=======================================================================
+set +v
+
+tmpfl1=orbpretmp1.$$
+tmpfl2=orbpretmp2.$$
+tmpfl3=orbpretmp3.$$
+
+rm -f orbpretmp1.* orbpretmp2.* orbpretmp3.*
+rm -f "$WDIR"/AE_OPER_MPL_ORBPRE_*
+
+orbpre_root='ec:/st1/aeolus'
+processing_start=$(dateincr -h $BASETIME -$WINDOW_OFFSET_4D)0000
+processing_end=$(dateincr -s $processing_start +$(($WINDOW_LENGTH_4D * 3600)))
+day_start=$(print $processing_start | cut -c 1-8)000000
+
+cat /dev/null > $tmpfl1
+cat /dev/null > $tmpfl2
+cat /dev/null > $tmpfl3
+
+
+
+#========================================================
+# Get 7-day long list of input files
+#========================================================
+
+while :; do
+
+    day_dir="$(print $day_start | cut -c 1-4)"
+    day_dir="$day_dir/$(print $day_start | cut -c 5-6)"
+    day_dir="$day_dir/$(print $day_start | cut -c 7-8)"
+
+    # set time marker at the end of the current day
+    tmarker=$(dateincr -s $day_start +86399)
+
+    if [[ $(datediff -s $processing_end $tmarker) -gt 604800 ]]; then
+        # look no more than seven days back
+        break
+    fi
+
+    els "$orbpre_root/$day_dir" > $tmpfl1 || :
+    grep 'AE_OPER_MPL_ORBPRE_[0-9T]\{15\}_[0-9T]\{15\}_[0-9]\{4\}_[0-9T]\{15\}.EEF' $tmpfl1 > $tmpfl2 || :
+    sed 's|.*_\([0-9T]\{15\}\)_\([0-9T]\{15\}\)_\([0-9]\{4\}\)_\([0-9T]\{15\}\).EEF|\4 \1 \2 '\
+"${orbpre_root}/${day_dir}/AE_OPER_MPL_ORBPRE_"'\1_\2_\3_\4.EEF|' $tmpfl2 >> $tmpfl3
+
+    day_start=$(dateincr -s $day_start -86400)
+
+done
+
+# sort the list by creation time
+
+sort -r -k 1 $tmpfl3 > $tmpfl2
+
+
+
+#========================================================
+# Find the most recent 'valid' input file on the list
+#========================================================
+
+orbpre_path=''
+
+while read line; do
+
+    orbpre_start=$( print $line | cut -c 17-31 | tr -d 'T')
+    orbpre_end=$(   print $line | cut -c 33-47 | tr -d 'T')
+
+    if [[ $processing_start -gt $orbpre_start && \
+          $processing_end   -lt $orbpre_end   ]]; then
+        orbpre_path=$(print $line | cut -c 49-)
+        orbpre_creation=$(print $line | cut -c 1-15 | tr -d 'T')
+        break
+    fi
+
+done < $tmpfl2
+
+rm -f $tmpfl1 $tmpfl2 $tmpfl3
+
+# $orbpre_path now contains the ECFS path to the
+# valid ORBPRE or an empty string if no success.
+
+if [[ x$orbpre_path == x ]]; then
+    print -u 2 "${0##*/}: no valid EEF file found. STOP"
+    exit 1
+fi
+
+#Issue a warning if the file is older than 3 days
+
+if [[ $(datediff -s $processing_start $orbpre_creation) -gt $((72 * 3600)) ]]; then
+    print "${0##*/}: WARNING: $orbpre_path is more than 3 days old!"
+fi
+
+
+#===================================================================
+# Fetch the file, restore original file name (remove creation date)
+#===================================================================
+
+orbpre_file=$(print $orbpre_path | sed 's|_[0-9T]\{15\}\.EEF|\.EEF|')
+orbpre_file=${orbpre_file##*/}
+
+ecp -o "$orbpre_path" "$WDIR/$orbpre_file"
+
+exit

@@ -160,6 +160,7 @@ SUBROUTINE LAVENT(&
 !   09-Jun-2004 J. Masek   NH cleaning (LDFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   15-Sep-2004 Y. Seity : Add LSQUALL case for AROME academic 2D squall line
+!   26-Nov-2007 N. Wedi  : bug correction
 
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -413,6 +414,7 @@ IF (LDTWOTL) THEN
            & *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(KD:KF,JLEV)  
         ENDIF
       ENDDO
+      IF(LSVTSM) PWRLA(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)
 
       IF (.NOT.LLCT) THEN
 

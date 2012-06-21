@@ -1,3 +1,4 @@
+#!/bin/ksh
 %manual
   - saves the plots to ec:/RDX/prepIFS/${EXPVER}/${BASETIME}
                    (e.g. ec:/RDX/prepIFS/e9wo/19871103 - last date!)
@@ -8,6 +9,7 @@
 ##.AUTHOR  Martin Koehler 1. September 2003
 ## Modified  Adrian Tompkins 23 March 2004: flexible 
 #                 interface + new climate plots
+#            Adrian Tompkins 30r1 - coupled model saves
 #=========================================================================
 #  Define environment variables and export them.
 #==========================================================================
@@ -21,41 +23,70 @@
 
 INIDATE1=${INITIME}
 
-if [ ${USE_DATES_LIST} = 'no' ] ; then 
-  date1=${INIBEGINDATE}
-  INIDATE1=''
-  while (( ${date1} <= ${INIENDDATE} )) ; do INIDATE1=${INIDATE1}"/"${date1}; let date1=${date1}+${INIBY}/24*100 ; done
-  INIDATE1=`echo ${INIDATE1} | cut -c 2-`
+exp=${EXPVER}
+if [[ $FSFAMILY = "/climplot" ]] ; then
+  exp=${VERFEXP1:-${EXPVER}}
 fi
 
 INIDATE1=`echo ${INIDATE1} | sed 's/\// /g'` # REPLACE / WITH SPACE
 set -A INIDATE1 ${INIDATE1}
-ndate=`expr ${#INIDATE1[*]} - 1`
+integer ndate
+ndate=${#INIDATE1[*]}
 
-if [[ ${BASETIME} = ${INIDATE1[${ndate}]} ]] ; then
+if [[ $FSFAMILY = "/climplot" ]] ; then
+  exp=${VERFEXP1:-${EXPVER}}
+  locfcrange=$FCRANGE
+  locnumber=$NUMBER
+else
+  locfcrange=-99
+  locnumber=-99
+fi
 
-    # Save plots
+saveplots=0
+
+if (( $locnumber == -99 )) ; then
+  nens=$ndate
+  ndate=ndate-1 # array index starts from zero!
+  if [[ ${BASETIME} = ${INIDATE1[${ndate}]} ]] ; then
+    saveplots=1
     echo 'saving at date: ' $BASETIME
+  fi  
+else
+  nens=$locnumber
+  saveplots=1
+  echo 'saving coupled experiment files'
+fi
+
+echo 'number of ensemble members is ' $nens
+
+if (( $saveplots == 1 )) ; then
+    # Save plots
     cd $DATA
     
-    if [[ ndate > 0 ]] ; then
+    if [[ $nens -gt 1 ]] ; then
        rm -f `ls | grep .*_nens1_.*ps$` # remove the junk test plots
                                         # workaround for long lists
     fi
 
-    # First save the season and annual plots:
-    LIST=`ls | grep .*${EXPVER}.*nmon3.ps$ ; ls | grep .*${EXPVER}.*nmon12.ps$`
-    tar -cvf plots_season_${EXPVER}.ps.tar `echo $LIST`
-    gzip -f  plots_season_${EXPVER}.ps.tar
-    Ecp -o   plots_season_${EXPVER}.ps.tar.gz ec:${FDBASE}
-
-    # Remove season plots and tar up the rest:
-    rm -f `echo $LIST`
-    tar -cvf plots_other_${EXPVER}.ps.tar `ls | grep .*${EXPVER}.*ps$`
-    gzip -f  plots_other_${EXPVER}.ps.tar
-    Ecp -o   plots_other_${EXPVER}.ps.tar.gz ec:${FDBASE}
+    # save the plots:
+    if [[ $FSFAMILY = "/climplot" ]] ; then   # for external plotting add tag to name
+      if (( $locnumber == -99 )) ; then
+        today=`date "+%%C%%y%%m%%d"`            # date of today (e.g. 20020807)
+        tag=.${OWNER}.${today}                   # (USERID.DATE)
+        exp2="-"${VERFEXP2}
+      else 
+        tag=''
+        exp2=''
+      fi
+    else
+      tag=''
+      exp2=''
+    fi
+    tar -cvf plots_${exp}${exp2}${tag}.ps.tar `ls | grep .*${exp}.*ps$`
+    gzip -f  plots_${exp}${exp2}${tag}.ps.tar
+    Ecp -o   plots_${exp}${exp2}${tag}.ps.tar.gz ec:${FSROOT}/${exp}
 
 fi
 
-%include <endt.h>
 
+%include <endt.h>

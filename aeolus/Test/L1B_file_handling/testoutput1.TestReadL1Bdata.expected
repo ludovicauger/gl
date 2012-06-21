@@ -1,0 +1,5 @@
+ initialising L1B datastructure ...
+ (allocating and initialising binary datasets as well)
+ Usage: TestReadL1Bdata <filename[without extension]>
+ an error was reported from within subroutine: TestReadL1Bdata
+ error while parsing commandline options

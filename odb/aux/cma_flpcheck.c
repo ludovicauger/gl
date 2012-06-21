@@ -103,6 +103,8 @@ any_endian_version(const Uint  u[],
   if (flag) {
 #ifdef VPP
 #pragma loop noalias
+#elif defined(NECSX)
+#pragma cdir nodep
 #endif
     for (j=0; j<n; j++) {
       i = 2 * j;
@@ -132,6 +134,8 @@ any_endian_version(const Uint  u[],
   else {
 #ifdef VPP
 #pragma loop noalias
+#elif defined(NECSX)
+#pragma cdir nodep
 #endif
     for (j=0; j<n; j++) {
       i = 2 * j;

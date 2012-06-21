@@ -67,7 +67,7 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: DISTANCE,ELEVATION ! elevation en d
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('REFLSIM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',0,ZHOOK_HANDLE)
 
 !*********************************************************
 ! 0. Initialization of constants (should be done outside)*
@@ -399,7 +399,7 @@ ENDDO
 
 !PXPP(:,:,:)=0_JPRB
 
-IF (LHOOK) CALL DR_HOOK('REFLSIM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',1,ZHOOK_HANDLE)
 
 !
 END SUBROUTINE  REFLSIM_2DOP

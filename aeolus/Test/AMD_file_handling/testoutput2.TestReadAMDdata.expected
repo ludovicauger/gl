@@ -1,0 +1,939 @@
+ Verbosity settings in module ReadAMDdata is set to:
+ ==> print everything
+ reading data from AMD header file: 
+ AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
+ the xml file was successfully read
+ ===================
+<?xml version="1.0"?>
+<Earth_Explorer_Header>
+  <Fixed_Header>
+    <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+    <File_Description>Aux Met Data Product</File_Description>
+    <Notes>Room for some
+additional remarks</Notes>
+    <Mission>Aeolus</Mission>
+    <File_Class>TEST</File_Class>
+    <File_Type>AUX_MET_12</File_Type>
+    <Validity_Period>
+      <Validity_Start>UTC=2004-12-01T00:00:00</Validity_Start>
+      <Validity_Stop>UTC=2004-12-01T00:30:00</Validity_Stop>
+    </Validity_Period>
+    <File_Version>0001</File_Version>
+    <Source>
+      <System>LOCAL</System>
+      <Creator>L2BP</Creator>
+      <Creator_Version>01.31</Creator_Version>
+    </Source>
+  </Fixed_Header>
+  <Variable_Header>
+    <Main_Product_Header>
+      <Product>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</Product>
+      <Proc_Stage>T</Proc_Stage>
+      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Spare_1>
+</Spare_1>
+      <Acquisition_Station></Acquisition_Station>
+      <Proc_Center>L2_MF</Proc_Center>
+      <Software_Ver>01.31</Software_Ver>
+      <Spare_2>
+</Spare_2>
+      <Sensing_Start></Sensing_Start>
+      <Sensing_Stop></Sensing_Stop>
+      <Spare_3>
+</Spare_3>
+      <Phase>X</Phase>
+      <Cycle>255</Cycle>
+      <Rel_Orbit>32767</Rel_Orbit>
+      <Abs_Orbit>32767</Abs_Orbit>
+      <State_Vector_Time></State_Vector_Time>
+      <Delta_UT1>.999999</Delta_UT1>
+      <X_Position>9999999.999</X_Position>
+      <Y_Position>9999999.999</Y_Position>
+      <Z_Position>9999999.999</Z_Position>
+      <X_Velocity>9999.999999</X_Velocity>
+      <Y_Velocity>9999.999999</Y_Velocity>
+      <Z_Velocity>9999.999999</Z_Velocity>
+      <Vector_Source></Vector_Source>
+      <Spare_4>
+</Spare_4>
+      <Utc_Sbt_Time></Utc_Sbt_Time>
+      <Sat_Binary_Time>4294967295</Sat_Binary_Time>
+      <Clock_Step>4294967295</Clock_Step>
+      <Spare_5>
+</Spare_5>
+      <Leap_Utc></Leap_Utc>
+      <Leap_Sign>127</Leap_Sign>
+      <Leap_Err>False</Leap_Err>
+      <Spare_6>
+</Spare_6>
+      <Product_Err>False</Product_Err>
+      <Tot_Size>169650</Tot_Size>
+      <Sph_Size>4623</Sph_Size>
+      <Num_Dsd>14</Num_Dsd>
+      <Dsd_Size>288</Dsd_Size>
+      <Num_Data_Sets>4</Num_Data_Sets>
+      <Spare_7>
+</Spare_7>
+    </Main_Product_Header>
+    <Specific_Product_Header>
+      <Sph_Descriptor>AEOLUS_AMD_SPECIFIC_HEADER</Sph_Descriptor>
+      <Spare_1>
+</Spare_1>
+      <Ref_NWP_Suite>CY31R1_hlosdir_reint</Ref_NWP_Suite>
+      <Fcst_Initial_Time>01-DEC-2004 00:00:00.000000</Fcst_Initial_Time>
+      <Model_Timestep>+0000000982</Model_Timestep>
+      <Model_Grid_Type>GF</Model_Grid_Type>
+      <Model_Resol_Par1>+00358</Model_Resol_Par1>
+      <Model_Resol_Par2>+00024</Model_Resol_Par2>
+      <Num_of_Model_Layers>60</Num_of_Model_Layers>
+      <Num_Records_in_DS1>+0000000019</Num_Records_in_DS1>
+      <Num_Records_in_DS2>+0000000019</Num_Records_in_DS2>
+      <Num_Avail_L1B_Obs>+0000000019</Num_Avail_L1B_Obs>
+      <Num_Missing_L1B_Obs>+0000000019</Num_Missing_L1B_Obs>
+      <Num_Computed_Locations>+0000000019</Num_Computed_Locations>
+      <Spare_2>
+</Spare_2>
+      <Num_Input_Files>10</Num_Input_Files>
+      <Num_Files_Predict_Orbit>4</Num_Files_Predict_Orbit>
+      <Spare_3>
+</Spare_3>
+      <List_of_Dsds count="14">
+        <Dsd>
+          <Ds_Name>Geolocation_ADS1 off-nadir</Ds_Name>
+          <Ds_Type>A</Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset>+00000000000000005870</Ds_Offset>
+          <Ds_Size>+0000000456</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
+          <Dsr_Size>+0000000024</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>Geolocation_ADS2 nadir</Ds_Name>
+          <Ds_Type>A</Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset>+00000000000000006326</Ds_Offset>
+          <Ds_Size>+0000000456</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
+          <Dsr_Size>+0000000024</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>Meteorological DS1 off-nadir</Ds_Name>
+          <Ds_Type>M</Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset>+00000000000000006782</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
+          <Dsr_Size>+0000004286</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>Meteorological DS2 nadir</Ds_Name>
+          <Ds_Type>M</Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset>+00000000000000088216</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
+          <Dsr_Size>+0000004286</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name></Ds_Name>
+          <Ds_Type></Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset></Ds_Offset>
+          <Ds_Size></Ds_Size>
+          <Num_Dsr></Num_Dsr>
+          <Dsr_Size></Dsr_Size>
+          <Byte_Order></Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+      </List_of_Dsds>
+    </Specific_Product_Header>
+  </Variable_Header>
+</Earth_Explorer_Header>
+ ===================
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the AMD%SPH datastructure
+ AMD%FH%...
+...%File_Name                      = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+...%File_Description               = Aux Met Data Product
+...%Notes                          = Room for some
+additional remarks
+...%Mission                        = Aeolus
+...%File_Class                     = TEST
+...%File_Type                      = AUX_MET_12
+...%Validity_Period%Validity_Start = UTC=2004-12-01T00:00:00
+...%Validity_Period%Validity_Stop  = UTC=2004-12-01T00:30:00
+...%File_Version                   = 0001
+...%Source%System                  = LOCAL
+...%Source%Creator                 = L2BP
+...%Source%Creator_Version         = 01.31
+ AMD%MPH%...
+...%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+...%Proc_Stage          = T
+...%Ref_Doc             = See L2B TN2.1, sec.4.4
+...%Acquisition_Station = [empty]
+...%Proc_Center         = L2_MF
+...%Software_Ver        = 01.31
+...%Sensing_Start       = [empty]
+...%Sensing_Stop        = [empty]
+...%Phase               = X
+...%Cycle               = 255
+...%Rel_Orbit           = 32767
+...%Abs_Orbit           = 32767
+...%State_Vector_Time   = [empty]
+...%Delta_UT1           = .999999
+...%X_Position          = 9999999.999
+...%Y_Position          = 9999999.999
+...%Z_Position          = 9999999.999
+...%X_Velocity          = 9999.999999
+...%Y_Velocity          = 9999.999999
+...%Z_Velocity          = 9999.999999
+...%Vector_Source       = [empty]
+...%UTC_SBT_Time        = [empty]
+...%Sat_Binary_Time     = 4294967295
+...%Clock_Step          = 4294967295
+...%Leap_Utc            = [empty]
+...%Leap_Sign           = 127
+...%Leap_Err            = 0
+...%Product_Err         = 0
+...%Tot_Size            = 169650
+...%Sph_Size            = 4623
+...%Num_Dsd             = 14
+...%Dsd_Size            = 288
+...%Num_Data_Sets       = 4
+ deallocating xml items
+ done with reading AMD header file
+ reading data from AMD datafile: 
+ AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
+ opening file:
+ AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_DSD_from_KVT: reading DSD-KVT items 
+ for Geolocation_ADS1 off-nadir DSD
+ Read_DSD_from_KVT: reading DSD-KVT items 
+ for Geolocation_ADS2 nadir DSD
+ Read_DSD_from_KVT: reading DSD-KVT items 
+ for Meteorological DS1 off-nadir DSD
+ Read_DSD_from_KVT: reading DSD-KVT items 
+ for Meteorological DS2 nadir DSD
+ Warning in ReadAMDfile_DBL(): no check on whether headers are available
+ trying to read the binary Geoloc_ADS nr.  1
+ done reading AMD%Geoloc_ADS_off_nadir
+ Warning in ReadAMDfile_DBL(): no check on whether headers are available
+ trying to read the binary Geoloc_ADS nr.  1
+ done reading AMD%Geoloc_ADS_nadir
+ Warning in ReadAMDfile_DBL(): no check on whether headers are available
+ trying to read the binary Met_MDS nr.  1
+ done reading AMD%Met_MDS_off_nadir
+ Warning in ReadAMDfile_DBL(): no check on whether headers are available
+ trying to read the binary Met_MDS nr.  1
+ done reading AMD%Met_MDS_nadir
+ done with reading AMD datafile
+ ----------------------------------------------------------
+ AMD%MPH%...
+AMD%MPH%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+AMD%MPH%Proc_Stage          = T
+AMD%MPH%Ref_Doc             = See L2B TN2.1, sec.4.4
+AMD%MPH%Acquisition_Station = [empty]
+AMD%MPH%Proc_Center         = L2_MF
+AMD%MPH%Software_Ver        = 01.31
+AMD%MPH%Sensing_Start       = [empty]
+AMD%MPH%Sensing_Stop        = [empty]
+AMD%MPH%Phase               = X
+AMD%MPH%Cycle               = +255
+AMD%MPH%Rel_Orbit           = +32767
+AMD%MPH%Abs_Orbit           = +32767
+AMD%MPH%State_Vector_Time   = [empty]
+AMD%MPH%Delta_UT1           = +.999999
+AMD%MPH%X_Position          = +9999999.999
+AMD%MPH%Y_Position          = +9999999.999
+AMD%MPH%Z_Position          = +9999999.999
+AMD%MPH%X_Velocity          = +9999.999999
+AMD%MPH%Y_Velocity          = +9999.999999
+AMD%MPH%Z_Velocity          = +9999.999999
+AMD%MPH%Vector_Source       = [empty]
+AMD%MPH%UTC_SBT_Time        = [empty]
+AMD%MPH%Sat_Binary_Time     = +4294967295
+AMD%MPH%Clock_Step          = +4294967295
+AMD%MPH%Leap_Utc            = [empty]
+AMD%MPH%Leap_Sign           = +127
+AMD%MPH%Leap_Err            = 0
+AMD%MPH%Product_Err         = 0
+AMD%MPH%Tot_Size            = +00000000000000169650
+AMD%MPH%Sph_Size            = +0000004623
+AMD%MPH%Num_Dsd             = +0000000014
+AMD%MPH%Dsd_Size            = +0000000288
+AMD%MPH%Num_Data_Sets       = +0000000004
+ ----------------------------------------------------------
+ AMD%SPH%...
+ ...%SPH_Descriptor                = AEOLUS_AMD_SPECIFIC_HEADER
+ ...%Ref_NWP_Suite                 = CY31R1_hlosdir_reint
+ ...%Fcst_Initial_Time             = 01-DEC-2004 00:00:00.000000
+ ...%Model_Timestep                = +0000000982
+ ...%Model_Grid_Type               = GF
+ ...%Model_Resol_Par1              = +00358
+ ...%Model_Resol_Par2              = +00024
+ ...%Num_of_Model_Layers           = +00060
+ ...%Num_Records_in_DS1            = +0000000019
+ ...%Num_Records_in_DS2            = +0000000019
+ ...%Num_Avail_L1B_Obs             = +0000000019
+ ...%Num_Missing_L1B_Obs           = +0000000019
+ ...%Num_Computed_Locations        = +0000000019
+ ...%Num_Input_Files               = +00010
+ ...%Num_Files_Predict_Orbit       = +00004
+ ...%DSDs_are_available            =  F
+ L2B_AMD_SPH%GeoADS1_DSD%...
+...%DS_NAME                = Geolocation_ADS1 off-nadir
+...%DS_TYPE                = A
+...%FILENAME               = <THIS DSD HAS NO FILE>
+...%DS_OFFSET              = +00000000000000005870
+...%DS_SIZE                = +0000000456
+...%NUM_DSR                = +0000000019
+...%DSR_SIZE               = +0000000024
+...%BYTE_ORDER             = 3210
+...%start_of_ds            = +00000000000000005871
+...%end_of_ds              = +00000000000000006326
+...%nr_of_dataset_records  = +0000000019
+...%size_of_one_dsr        = +0000000024
+...%size_of_ds             = +0000000456
+ L2B_AMD_SPH%GeoADS2_DSD%...
+...%DS_NAME                = Geolocation_ADS2 nadir
+...%DS_TYPE                = A
+...%FILENAME               = <THIS DSD HAS NO FILE>
+...%DS_OFFSET              = +00000000000000006326
+...%DS_SIZE                = +0000000456
+...%NUM_DSR                = +0000000019
+...%DSR_SIZE               = +0000000024
+...%BYTE_ORDER             = 3210
+...%start_of_ds            = +00000000000000006327
+...%end_of_ds              = +00000000000000006782
+...%nr_of_dataset_records  = +0000000019
+...%size_of_one_dsr        = +0000000024
+...%size_of_ds             = +0000000456
+ L2B_AMD_SPH%MDS1_DSD%...
+...%DS_NAME                = Meteorological DS1 off-nadir
+...%DS_TYPE                = M
+...%FILENAME               = <THIS DSD HAS NO FILE>
+...%DS_OFFSET              = +00000000000000006782
+...%DS_SIZE                = +0000081434
+...%NUM_DSR                = +0000000019
+...%DSR_SIZE               = +0000004286
+...%BYTE_ORDER             = 3210
+...%start_of_ds            = +00000000000000006783
+...%end_of_ds              = +00000000000000088216
+...%nr_of_dataset_records  = +0000000019
+...%size_of_one_dsr        = +0000004286
+...%size_of_ds             = +0000081434
+ L2B_AMD_SPH%MDS2_DSD%...
+...%DS_NAME                = Meteorological DS2 nadir
+...%DS_TYPE                = M
+...%FILENAME               = <THIS DSD HAS NO FILE>
+...%DS_OFFSET              = +00000000000000088216
+...%DS_SIZE                = +0000081434
+...%NUM_DSR                = +0000000019
+...%DSR_SIZE               = +0000004286
+...%BYTE_ORDER             = 3210
+...%start_of_ds            = +00000000000000088217
+...%end_of_ds              = +00000000000000169650
+...%nr_of_dataset_records  = +0000000019
+...%size_of_one_dsr        = +0000004286
+...%size_of_ds             = +0000081434
+L2B_AMD_SPH%Input_DSD(01)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(01)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(01)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(01)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(01)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(01)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(01)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(01)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(01)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(01)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(01)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(01)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(01)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(02)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(02)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(02)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(02)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(02)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(02)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(02)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(02)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(02)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(02)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(02)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(02)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(02)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(03)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(03)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(03)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(03)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(03)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(03)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(03)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(03)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(03)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(03)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(03)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(03)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(03)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(04)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(04)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(04)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(04)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(04)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(04)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(04)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(04)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(04)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(04)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(04)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(04)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(04)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(05)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(05)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(05)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(05)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(05)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(05)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(05)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(05)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(05)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(05)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(05)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(05)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(05)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(06)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(06)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(06)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(06)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(06)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(06)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(06)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(06)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(06)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(06)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(06)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(06)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(06)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(07)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(07)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(07)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(07)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(07)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(07)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(07)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(07)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(07)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(07)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(07)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(07)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(07)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(08)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(08)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(08)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(08)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(08)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(08)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(08)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(08)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(08)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(08)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(08)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(08)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(08)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(09)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(09)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(09)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(09)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(09)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(09)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(09)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(09)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(09)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(09)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(09)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(09)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(09)%size_of_ds             = [missing]
+L2B_AMD_SPH%Input_DSD(10)%DS_NAME                = [empty]
+L2B_AMD_SPH%Input_DSD(10)%DS_TYPE                = [empty]
+L2B_AMD_SPH%Input_DSD(10)%FILENAME               = <THIS DSD HAS NO FILE>
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_OFFSET is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(10)%DS_OFFSET              = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DS_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(10)%DS_SIZE                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %NUM_DSR is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(10)%NUM_DSR                = [empty]
+ WARNING in AsciiWrite_DSD():
+ Empty string for %DSR_SIZE is not allowed for KVT output!
+ Allowing it for now, since we used this practice as missing
+ value for the last year ...
+L2B_AMD_SPH%Input_DSD(10)%DSR_SIZE               = [empty]
+L2B_AMD_SPH%Input_DSD(10)%BYTE_ORDER             = [empty]
+L2B_AMD_SPH%Input_DSD(10)%start_of_ds            = [missing]
+L2B_AMD_SPH%Input_DSD(10)%end_of_ds              = [missing]
+L2B_AMD_SPH%Input_DSD(10)%nr_of_dataset_records  = [missing]
+L2B_AMD_SPH%Input_DSD(10)%size_of_one_dsr        = [missing]
+L2B_AMD_SPH%Input_DSD(10)%size_of_ds             = [missing]
+ ----------------------------------------------------------
+ ==============================
+ contents of AMD datastructure:
+ ==============================
+ ...%nr_of_model_levels =  0
+ ...%FH_is_available    =  T
+ ...%MPH_is_available   =  T
+ ...%SPH_is_available   =  T
+ ...%Geoloc_ADS_off_nadir%...
+ Geoloc_ADS%...
+ ...%DateTime: 01-DEC-2004 00:00:00.000000
+ ...%Latitude            = +0000000000 [10^-6 degN]
+ ...%Longitude           = +0000000000 [10^-6 degE]
+ ...%geoid_height        = +2147483647 [cm]
+ ...%Geoloc_ADS_nadir%...
+ Geoloc_ADS%...
+ ...%DateTime: 01-DEC-2004 00:00:00.000000
+ ...%Latitude            = +0000000000 [10^-6 degN]
+ ...%Longitude           = +0000000000 [10^-6 degE]
+ ...%geoid_height        = +2147483647 [cm]
+ ...%Met_MDS_off_nadir%...
+ Met_MDS%...
+ ...%us                = -00018
+ ...%vs                = +00029
+ ...%ps                = +0000101071
+ ...%err_ps            = [missing]    
+ ...%zs                = -0000000253
+ ==> Num_of_Model_Layers = 60 [printing first and last one]
+ ...%Met_Layer(01)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +0000000020
+     ...%ptop           = +0000000000
+     ...%pnom           = +0000000009
+     ...%zbase          = +0005936792
+     ...%ztop           = +0007343037
+     ...%znom           = +0006586269
+     ...%T              = +24020
+     ...%err_T          = +00080
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         =  4.000000E+01
+     ...%q              =  3.866705E-06
+     ...%cc             = +000
+     ...%clwc           =  0.000000E+00
+     ...%ciwc           =  0.000000E+00
+ ENDREALACC
+ ...%Met_Layer(60)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +0000101071
+     ...%ptop           = +0000100831
+     ...%pnom           = +0000100951
+     ...%zbase          = -0000000253
+     ...%ztop           = +0000001848
+     ...%znom           = +0000000797
+     ...%T              = +29930
+     ...%err_T          = +00080
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         =  4.000000E+01
+     ...%q              =  1.743494E-02
+     ...%cc             = +000
+     ...%clwc           =  0.000000E+00
+     ...%ciwc           =  0.000000E+00
+ ENDREALACC
+ ...%Met_MDS_nadir%...
+ Met_MDS%...
+ ...%us                = -00018
+ ...%vs                = +00029
+ ...%ps                = +0000101071
+ ...%err_ps            = [missing]    
+ ...%zs                = -0000000253
+ ==> Num_of_Model_Layers = 60 [printing first and last one]
+ ...%Met_Layer(01)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +0000000020
+     ...%ptop           = +0000000000
+     ...%pnom           = +0000000009
+     ...%zbase          = +0005936792
+     ...%ztop           = +0007343037
+     ...%znom           = +0006586269
+     ...%T              = +24020
+     ...%err_T          = +00080
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         =  4.000000E+01
+     ...%q              =  3.866705E-06
+     ...%cc             = +000
+     ...%clwc           =  0.000000E+00
+     ...%ciwc           =  0.000000E+00
+ ENDREALACC
+ ...%Met_Layer(60)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +0000101071
+     ...%ptop           = +0000100831
+     ...%pnom           = +0000100951
+     ...%zbase          = -0000000253
+     ...%ztop           = +0000001848
+     ...%znom           = +0000000797
+     ...%T              = +29930
+     ...%err_T          = +00080
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         =  4.000000E+01
+     ...%q              =  1.743494E-02
+     ...%cc             = +000
+     ...%clwc           =  0.000000E+00
+     ...%ciwc           =  0.000000E+00
+ ENDREALACC
+ Conversion from AMD_DataStructure to RawProfile ...
+ n_raw_profiles =  1
+ contents of profile  1
+ REALACC(6) profile, lat, lon =             1 ,     0.000000000000000      , 
+    0.000000000000000       ENDREALACC
+ z = 
+ REALACC(5)     65862.69000000001         56793.95000000000      
+    52983.41000000001         49355.72000000001         46658.69000000000      
+    44188.24000000000         42082.24000000000         40155.83000000000      
+    38450.18000000000         36853.57000000000         35340.87000000000      
+    33876.96000000000         32422.28000000000         30961.20000000000      
+    29498.02000000000         28043.34000000000         26620.47000000000      
+    25245.70000000000         23903.37000000000         22571.64000000000      
+    21259.15000000000         20007.37000000000         18853.92000000000      
+    17799.12000000000         16815.23000000000         15873.40000000000      
+    14959.98000000000         14073.65000000000         13212.47000000000      
+    12373.93000000000         11558.61000000000         10766.10000000000      
+    9994.630000000001         9245.310000000000         8519.470000000000      
+    7817.980000000000         7142.300000000001         6494.440000000001      
+    5876.240000000000         5288.920000000000         4733.040000000000      
+    4209.210000000000         3718.040000000000         3259.310000000000      
+    2832.780000000000         2438.690000000000         2076.810000000000      
+    1747.010000000000         1449.470000000000         1183.950000000000      
+    949.3400000000001         744.7600000000000         569.0399999999999      
+    421.1200000000000         299.7600000000000         202.7800000000000      
+    128.0500000000000         72.92000000000000         34.19000000000000      
+    7.970000000000000      ENDREALACC
+ T_nom = 
+ REALACC(5)     240.2000000000000         251.9900000000000      
+    260.4500000000000         262.2600000000000         261.0400000000000      
+    263.2400000000000         264.3200000000000         256.7000000000000      
+    248.9400000000000         243.8200000000000         236.0400000000000      
+    231.7400000000000         232.5300000000000         233.1700000000000      
+    233.1600000000000         229.9900000000000         223.1600000000000      
+    215.7100000000000         213.1000000000000         211.1200000000000      
+    207.2500000000000         202.1200000000000         194.5400000000000      
+    189.8400000000000         190.5200000000000         195.3500000000000      
+    201.1800000000000         207.1300000000000         213.7900000000000      
+    220.8300000000000         227.4200000000000         233.9100000000000      
+    240.0700000000000         245.5800000000000         250.8800000000000      
+    255.9900000000000         260.6300000000000         264.5700000000000      
+    267.9800000000000         271.1100000000000         274.2400000000000      
+    276.8800000000000         279.3300000000000         281.8500000000000      
+    284.1600000000000         286.1500000000000         288.2200000000000      
+    289.8900000000000         290.8100000000000         291.6200000000000      
+    292.9800000000000         293.9300000000000         295.5600000000000      
+    295.7000000000000         296.2800000000000         297.2500000000000      
+    298.0300000000000         298.5600000000000         298.9800000000000      
+    299.3000000000000       ENDREALACC
+ P_nom = 
+ REALACC(5)     9.000000000000000         29.00000000000000      
+    50.00000000000000         79.00000000000000         114.0000000000000      
+    157.0000000000000         207.0000000000000         266.0000000000000      
+    335.0000000000000         418.0000000000000         519.0000000000000      
+    643.0000000000000         797.0000000000000         988.0000000000001      
+    1224.000000000000         1516.000000000000         1879.000000000000      
+    2328.000000000000         2884.000000000000         3574.000000000000      
+    4428.000000000000         5455.000000000000         6654.000000000000      
+    8029.999999999999         9586.000000000000         11328.00000000000      
+    13259.00000000000         15380.00000000000         17689.00000000000      
+    20181.00000000000         22852.00000000000         25698.00000000000      
+    28720.00000000000         31912.00000000000         35264.00000000000      
+    38761.00000000000         42381.00000000000         46105.00000000000      
+    49904.00000000000         53752.00000000000         57619.00000000000      
+    61474.00000000000         65286.00000000000         69022.00000000000      
+    72652.00000000000         76145.00000000000         79472.00000000000      
+    82608.00000000000         85528.00000000000         88211.99999999999      
+    90642.00000000000         92807.00000000000         94699.00000000001      
+    96316.00000000001         97662.00000000000         98745.99999999999      
+    99588.00000000000         100212.0000000000         100653.0000000000      
+    100951.0000000000       ENDREALACC

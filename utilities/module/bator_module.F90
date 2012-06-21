@@ -7,7 +7,7 @@ MODULE BATOR_MODULE
 !  10/04/2007 : Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
 !-------------------------------------------------------------
 
-USE PARKIND1 ,ONLY : JPIM     ,JPRB    , JPIB
+USE PARKIND1 ,ONLY : JPIM     ,JPRB   , JPIB
 USE PARDIMO  ,ONLY : JPNOTP
 
 implicit none
@@ -28,7 +28,8 @@ END TYPE REF_RADAR
 
 ! definition type de fichier
 TYPE REF_FICOBS
-INTEGER(KIND=JPIM) :: nbobs, nbwag, ilwag, ilsup, date, heure
+INTEGER(KIND=JPIM) :: nbobs, ilwag, ilsup, date, heure
+INTEGER(KIND=JPIB) :: nbwag
 character :: nomfic*8, format*8, type*16
 INTEGER(KIND=JPIM) :: coobs  ! uniquement dans le programme - pas dans refdata
 INTEGER(KIND=JPIM) :: nbsubset
@@ -98,8 +99,8 @@ REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 
 ! pointeurs, compteurs de donnees
-INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, IPOOL0
-INTEGER(KIND=JPIB) :: INBWAG
+INTEGER(KIND=JPIM) :: INBOBS, INBWAG, INBSLOT, INBPOOL, NUMPOOL
+INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
 INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
 INTEGER(KIND=JPIM), allocatable :: IT_DATE_SLOT(:,:) 
 INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN

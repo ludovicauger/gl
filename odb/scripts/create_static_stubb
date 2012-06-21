@@ -3,28 +3,39 @@
 # Generates database specific static stubb file from
 # the given SQL filenames
 #
-# Usage: odb_create_static_stubb.ksh [-c] database_name [sql_files]
+# Usage: create_static_stubb [-c|-v] database_name [sql_files]
 #
 # Output file is called : <database_name>_Sstatic.c
 #
 # If -c option is used (MUST BE the first arg), 
 #    then the created C-code will be compiled with $ODB_CC (if ODB_CC is defined)
 #    If compilation successful, then the object will be put into lib<dbname>.a (if available)
+# If -v option is used (MUST BE the first arg),
+#    then the viewnames associated (found) in the given SQL-file are written to stdout
 #
 
+set -eu
+
+usage="Usage: $0 [-c|-v] database_name [sql_files]"
+
 if [[ $# -lt 1 ]] ; then
-  echo "Usage: $0 [-c] database_name [sql_files]" >&2
+  echo "$usage" >&2
   exit 1
 fi
 
 compile=0
+vn=0
+
 if [[ "$1" = "-c" ]] ; then
   compile=1
+  shift
+elif [[ "$1" = "-v" ]] ; then
+  vn=1
   shift
 fi
 
 if [[ $# -lt 1 ]] ; then
-  echo "Usage: $0 [-c] database_name [sql_files]" >&2
+  echo "$usage" >&2
   exit 2
 fi
 
@@ -43,6 +54,7 @@ else
   stubb_file=${db}_Sstatic.c.new
 fi
 stubb_obj=${db}_Sstatic.o
+stubb_tmp=${db}_Sstatic.c.tmp
 
 cat > $stubb_file <<EOF
 #define ODB_GENCODE 0
@@ -52,6 +64,27 @@ PUBLIC void ${db}_static_init() {
 ODB_ANCHOR(${db});
 EOF
 
+export ODB_AR=${ODB_AR:="ar"}
+
+libname=lib$db.a
+testvar=ODB_SRCPATH_${db}
+set +u
+testvalue=$(eval echo \$$testvar 2>/dev/null || :)
+if [[ "$testvalue" != "" && -d "$testvalue" ]] ; then
+  libname=$testvalue/lib$db.a
+else
+  testvalue=""
+fi
+set -u
+
+#-- Preserve pre-existing views from previous compilation(s) (except if -v given)
+cat /dev/null > $stubb_tmp
+if [[ $vn -eq 0 && -r $libname ]] ; then
+  $ODB_AR t $libname | perl -pe "s/^${db}_//; s/[.]o//;" |\
+                       egrep -v "^(T_|Sstatic|${db})" > $stubb_tmp
+fi
+
+set +u
 for sql in $sql_files
 do
   if [[ -r "$sql" && "$sql" != "/dev/null" ]] ; then
@@ -64,7 +97,7 @@ do
     if [[ ${#v[*]} -gt 0 ]] ; then
       for s in ${v[*]}
       do
-        echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+        echo "$s" >> $stubb_tmp
       done
     else # Probably a direct select ... from ... ?
       s=$(basename $sql .sql | perl -pe 'tr/A-Z/a-z/')
@@ -75,40 +108,49 @@ do
         j=1;
         while [[ $j -lt $n ]] # < $n, since first view is already per .sql-file basename
         do
-          echo "ODB_ANCHOR_VIEW(${db}, _tmp_$j );" >> $stubb_file
+          echo "_tmp_$j" >> $stubb_tmp
           ((j += 1))
         done
       fi
     fi
   fi
 done
+set -u
+
+for s in $(sort -u $stubb_tmp)
+do
+  echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+done
+\rm -f $stubb_tmp
 
 echo '}' >> $stubb_file
 
+rc=0
+
 if [[ $compile -eq 1 ]] ; then
   export ODB_CC=${ODB_CC:=""}
-  rc=0
   libname=lib$db.a
   if [[ "$ODB_CC" != "" ]] ; then
-    testvar=ODB_SRCPATH_${db}
-    testvalue=$(eval echo \$$testvar 2>/dev/null || :)
-    if [[ "$testvalue" != "" && -d "$testvalue" ]] ; then
+    if [[ "$testvalue" != "" ]] ; then
       export ODB_CC="${ODB_CC:=cc} -I$testvalue"
-      libname=$testvalue/lib$db.a
     fi
     echo "$ODB_CC -c $stubb_file" >&2
           $ODB_CC -c $stubb_file  >&2 || rc=$?
     if [[ $rc -eq 0 && -f $stubb_obj && -f $libname ]] ; then
-      ar r $libname $stubb_obj || rc=$?
+      $ODB_AR r $libname $stubb_obj || rc=$?
     fi
   fi
+elif [[ $vn -eq 1 ]] ; then
+  egrep ODB_ANCHOR_VIEW $stubb_file >/dev/null 2>&1 || rc=$?
+  egrep ODB_ANCHOR_VIEW $stubb_file 2>/dev/null | awk '{print $2}'
+  \rm -f $stubb_file  
 else # Create the final stubb-file only if it
      # (1) does not exist already or
      # (2) new differs from the existing one
   rename=0
   true_stubb_file=${db}_Sstatic.c
   if [[ -f $true_stubb_file ]] ; then
-    diff -q $true_stubb_file $stubb_file 2>/dev/null || rename=1
+    diff -q $true_stubb_file $stubb_file >/dev/null 2>&1 || rename=1
   else
     rename=1
   fi

@@ -6,8 +6,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: kpa, kch
-REAL(KIND=JPRB),    intent(in)  :: parent(kpa), pchild(kch)
-INTEGER(KIND=JPIM), intent(out) :: klink(kpa+1), kret
+REAL(KIND=JPRB),    intent(in)  :: parent(:), pchild(:)
+INTEGER(KIND=JPIM), intent(out) :: klink(:), kret
 
 
 !-- Correct code (even if some parents have no childs)

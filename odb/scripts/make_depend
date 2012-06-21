@@ -33,6 +33,13 @@
 #                               14-Jul-2006 : ODB/SQL for back-end
 #                               14-Aug-2006 : Fixing some ODB/SQL back-end related problems
 #                               06-Sep-2006 : Added ../ddl/include and removed ../../ifsaux/include from libodbsqlcompiler VPATH
+#                               18-Sep-2006 : libssa added to the build-suite
+#                               21-Nov-2006 : Changed echo '\\' to echo '\' since some ksh's still print TWO \:s (thanks to Sandor K.)
+#                               10-Feb-2007 : Refs to ODBSQLBE removed from make.dep.<dbname>
+#                               12-Feb-2007 : gribex-routines pulled out in preparation of having new GRIB API included
+#                               16-Feb-2007 : Fixed backend_compiler -part that recreated the whole and caused full recompilation of it
+#                               01-Mar-2007 : Arg -b $(BACKENDTOO) : if "-b yes", then create libodbsqlbecompiler.a explicitly
+#                               02-Jul-2007 : Added support to MeteoFrance's MTOCOMP
 #
 
 set -eu
@@ -51,8 +58,8 @@ USAGE_2="            [-u(ppercase_module_names)] [-m module_extension]"
 USAGE_3="            [-g(et_dirs_only)] [-d just_one_dbname]"
 USAGE_4="            [-g(et_dirs_only)] [-l just_one_libname] [-A]"
 
-DBs="CCMA ECMA ECMASCR PREODB"
-Libs="ifs ifsaux mpi_serial odbemos odbec odb odbsqlcompiler odbsqlbecompiler odbdummy odbport odbmain obstat"
+DBs="MTOCOMP CCMA ECMA ECMASCR PREODB"
+Libs="ifs ifsaux mpi_serial odbemos odbec odb odbsqlcompiler odbsqlbecompiler odbdummy odbport odbmain obstat ssa"
 RootDir=$(\cd $(dirname $0) >/dev/null 2>&1; \cd ../../ >/dev/null 2>&1; pwd)
 Verbose=""
 
@@ -65,12 +72,14 @@ arch=${ARCH:=notdef}
 upcase=""
 mod_ext=mod
 genmake=genmake
+backendtoo=no
 
 errflg=0
-while getopts a:d:Dgl:m:r:uv  option
+while getopts a:b:d:Dgl:m:r:uv  option
 do
   case $option in
     a) arch=$OPTARG;;
+    b) backendtoo=$OPTARG;;
     d) dbs="$dbs$OPTARG ";;
     D) nodb=1;;
     g) genmake=gendirs; dbs=""; libs="";;
@@ -100,6 +109,10 @@ fi
 
 DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/[_-]//g;')
 Libs=$(echo $Libs | perl -pe 's/\blib//g;')
+
+if [[ "$backendtoo" != "yes" ]] ; then
+  Libs=$(echo $Libs | perl -pe 's/\bodbsqlbecompiler\b//g;')
+fi
 
 #=======================================================================
 #   Show parameters
@@ -199,12 +212,12 @@ function genmake {
   cd $RootDir/$proj
   typeset tmpfile=$(pwd)/tmpfile.$$
   if [[ "$exclfiles" = "" ]] ; then
-    echo $files | xargs ls -C1 > $tmpfile
+    echo $files | xargs ls -C1 2>/dev/null > $tmpfile
   else
     typeset tmpfile1=$tmpfile.1
     typeset tmpfile2=$tmpfile.2
-    echo $files     | xargs ls -C1 | sort -u > $tmpfile1
-    echo $exclfiles | xargs ls -C1 | sort -u > $tmpfile2
+    echo $files     | xargs ls -C1 2>/dev/null | sort -u > $tmpfile1
+    echo $exclfiles | xargs ls -C1 2>/dev/null | sort -u > $tmpfile2
     diff $tmpfile1 $tmpfile2 | grep '< ' | sed 's/^< //' > $tmpfile
     rm -f $tmpfile1 $tmpfile2
   fi
@@ -258,17 +271,17 @@ function genmake {
        typeset odbsql
        echo "\$(ODBASE).o: \$(ODBASE).ddl_" >> $makedep
        files=$(ls -C1 [a-z]*.h | perl -pe 's/\.h/.ok/g; s/\n/ /g;')
-       echo "\$(ODBASE).ddl_: \$(ODBSQL) \$(ODBSQLBE) \$(ODBASE).ddl $files" >> $makedep
-       echo '	@if [[ ! -f $*.ddl_ ]] || [[ $(ODBSQL) -nt $*.ddl_ ]] || [[ $(ODBSQLBE) -nt $*.ddl_ ]] || \\' >> $makedep
+       echo "\$(ODBASE).ddl_: \$(ODBSQL) \$(ODBASE).ddl $files" >> $makedep
+       echo '	@if [[ ! -f $*.ddl_ ]] || [[ $(ODBSQL) -nt $*.ddl_ ]] || \' >> $makedep
        for ok in $(ls -C1 [a-z]*.h | perl -pe 's/\.h/.ok/g')
          do
-          echo '	    [[ '$ok' -nt $*.ddl_ ]] || \\' >> $makedep
+          echo '	    [[ '$ok' -nt $*.ddl_ ]] || \' >> $makedep
          done
-       echo '	    [[ ! -f $*.c    ]] || [[ ! -f $*.h    ]] ; then \\' >> $makedep
-       echo '	  echo "$(ODB_COMPILE_DDL) $(ODBASE).ddl"; \\' >> $makedep
-       echo '	        $(ODB_COMPILE_DDL) $(ODBASE).ddl ; \\' >> $makedep
+       echo '	    [[ ! -f $*.c    ]] || [[ ! -f $*.h    ]] ; then \' >> $makedep
+       echo '	  echo "$(ODB_COMPILE_DDL) $(ODBASE).ddl"; \' >> $makedep
+       echo '	        $(ODB_COMPILE_DDL) $(ODBASE).ddl ; \' >> $makedep
        echo '	fi' >> $makedep
-       ls -C1 *.sql | perl -pe 's#(^.*)\.sql#$1.o \$(ODBASE)_$1.o: $1.sql \$(ODBASE).ddl_#;' >> $makedep
+       ls -C1 *.sql 2>/dev/null | perl -pe 's#(^.*)\.sql#$1.o \$(ODBASE)_$1.o: $1.sql \$(ODBASE).ddl_#;' >> $makedep
       fi
       #-- .ok's
       cat /dev/null > $makedep.$$
@@ -352,19 +365,22 @@ function libodbsqlbecompiler {
   if [[ "$genmake" = genmake ]] ; then
     typeset curdir=$(pwd)
     cd $RootDir/$proj
-    if [[ -d $bedir ]] ; then
-      rm -rf $bedir
-    fi
-    mkdir $bedir
+    [[ -d $bedir ]] || mkdir $bedir
     cd $bedir
-    ln -s ../compiler/yacc.y ../compiler/lex.l ../compiler/*.h ../compiler/*.c .
-    rm -f yacc.c lex.c lex.yy.c y.tab.c y.tab.h
+    ln -s ../compiler/yacc.y ../compiler/lex.l ../compiler/*.h ../compiler/*.c . 2>/dev/null || :
+    rm -f lex.yy.c y.tab.c
+    typeset f
+    for f in yacc.c lex.c y.tab.h
+    do
+      [[ ! -L $f ]] || rm -f $f  # i.e. remove only if a symbolic link
+    done
     cd $curdir
   fi  
   typeset vpath="../include ../ddl"
   typeset files="$bedir/*.l $bedir/*.y $bedir/*.c"
+  typeset exclfiles="$bedir/yacc.c $bedir/lex.c"
   typeset dirs="$bedir"
-  $genmake $proj $task no "$vpath" "$files" "$dirs" ""
+  $genmake $proj $task no "$vpath" "$files" "$dirs" "$exclfiles"
 }
 
 function libodb {
@@ -467,13 +483,15 @@ if [[ $nodb -eq 0 ]] ; then
           vpath="$vpath ../../ifs/common ../../ifs/module"
           vpath="$vpath ../include ../module ../interface"
           vpath="$vpath ../../obstat/module"
+          vpath="$vpath ../../sub/module ../../sub/interface ../../sub/common ../../sub/namelist"
   typeset files="tools/[A-Z]*.F90 tools/*.c tools/*.F"
           files="$files ../ifsaux/grib_io/gribtrace.F"
           files="$files ../ifsaux/grib_io/gribdiff.F"
           files="$files ../ifsaux/grib_io/splitgrib.F"
           files="$files ../obstat/src/read_obstatlog.F90"
           files="$files ../obstat/src/obstat.F90"
-  typeset dirs="tools ../ifsaux/grib_io ../obstat/src"
+          files="$files ../ssa/sub/ssa.F90"
+  typeset dirs="tools ../ifsaux/grib_io ../obstat/src ../ssa/sub"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
  }
 else # for libdrhook tarball distribution
@@ -505,9 +523,11 @@ function libodbemos { # there is no VOB "emos", thus treated as if odb's task
   typeset task=odbemos
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
-  typeset vpath="../../ifsaux/include ../../ifsaux/module ../../include"
-  typeset files="extras/emos/*.F extras/emos/*.c extras/gribex/*.F"
-  typeset dirs="extras/emos extras/gribex"
+  typeset vpath="../../ifsaux/include ../../ifsaux/module ../../include ../emos"
+  typeset files="extras/emos/*.F extras/emos/*.c"
+#  files="$files extras/gribex/*.F extras/gribex/*.c"
+  typeset dirs="extras/emos"
+#  dirs="$dirs extras/gribex"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
 }
 
@@ -532,6 +552,20 @@ function libobstat {
   typeset files="module/*.F90 src/*.F90"
   typeset dirs="module src"
   typeset exclfiles="src/read_obstatlog.F90 src/obstat.F90"
+  $genmake $proj $proj no "$vpath" "$files" "$dirs" "$exclfiles"
+}
+
+function libssa {
+  typeset proj=ssa
+  typeset lib=lib$proj
+  echo "Creating dependency files for compilation of project=$proj, library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+	  vpath="$vpath ../../ifs/module ../../ifs/common"
+          vpath="$vpath ../../odb/interface ../../odb/module ../../odb/include"
+          vpath="$vpath ../module ../common ../interface ../namelist"
+  typeset files="module/*.F90 plot/*.F90 sub/*.F90 util/*.F90"
+  typeset dirs="module plot sub util"
+  typeset exclfiles="sub/ssa.F90"
   $genmake $proj $proj no "$vpath" "$files" "$dirs" "$exclfiles"
 }
 
@@ -585,8 +619,9 @@ if [[ "$genmake" = genmake ]] ; then
   }
 
   rm -f $makerootdir
-  echo "ROOTDIR=$RootDir"         >  $makerootdir
-  echo 'TIMESTAMP_DIR=$(ROOTDIR)' >> $makerootdir
+  echo "ROOTDIR=$RootDir"              >  $makerootdir
+  echo 'PATH=$(ROOTDIR):'"${PATH:-.}"  >> $makerootdir
+  echo 'TIMESTAMP_DIR=$(ROOTDIR)'      >> $makerootdir
   
   #-- Search for gmake syntax from architecture depended compiler flag file
   rc=0

@@ -104,14 +104,14 @@ do
       if [[ "$check" != "$magic" && "$check" != "$old_magic" ]] ; then
         # until gzip calls setbuf() ...
         [[ $verbose -eq 0 ]] || (echo "gzip'ing $f ... " | perl -pe 's/\n//;')
-        dd bs=$bufsize if=$f 2>/dev/null | gzip $opt -c | dd bs=$bufsize of=$f.gz 2>/dev/null
+        dd bs=$bufsize if=$f 2>/dev/null | $ODB_GZIP $opt -c | dd bs=$bufsize of=$f.gz 2>/dev/null
         mv $f.gz $f
       fi
     else
       if [[ "$check" = "$magic" ]] || [[ "$check" = "$old_magic" ]] ; then
         # until gunzip calls setbuf() ...
-        [[ $verbose -eq 0 ]] || (echo "gunzip'ing $f ... " | perl -pe 's/\n//;')
-        dd bs=$bufsize if=$f 2>/dev/null | gunzip $opt -c | dd bs=$bufsize of=$f.ugz 2>/dev/null
+        [[ $verbose -eq 0 ]] || (echo "gunzip'ing $f ... ")
+        dd bs=$bufsize if=$f 2>/dev/null | $ODB_GUNZIP $opt -c | dd bs=$bufsize of=$f.ugz 2>/dev/null
         mv $f.ugz $f
       fi
     fi

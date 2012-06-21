@@ -10,7 +10,7 @@ CCEXCLUDE_FILES := $(wildcard *.c)
 ODB_CC             := $(CC) $(CCFLAGS)
 ODB_COMPILER_FLAGS := odb98.flags
 ODB_SETUP_FILE     :=/dev/null
-ODB_SETUP_SHELL    :=/bin/ksh
+ODB_SETUP_SHELL    :=$(SHELL)
 
 export ODB_CC ODB_COMPILER_FLAGS ODB_SETUP_FILE ODB_SETUP_SHELL
 

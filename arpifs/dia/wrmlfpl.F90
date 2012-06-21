@@ -55,6 +55,7 @@ SUBROUTINE WRMLFPL(CDCONF)
 !                                   for a few tracers
 !       JJMorcrette : 20060630   : MODIS Albedo
 !       JJMorcrette : 20060715  Desert dust climatological fields
+!       P. Bechtold : 20070829   : CAPE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,9 +77,8 @@ USE YOMGRB   , ONLY :                 &
  & NGRBTCGHG,NGRBTCTRAC,NGRBTCGRG,&
  & NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBIE   ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,NGRBFSR  ,NGRBFLSR ,&
- & NGRB149  ,NGRB150  ,NGRB153  ,NGRB154  ,NGRBBLH  ,&
- & NGRB241  ,NGRB242  ,NGRB249  ,NGRBSDFOR,&  
- & NGRBALUVP,NGRBALUVD,NGRBALNIP,NGRBALNID
+ & NGRB149  ,NGRB150  ,NGRB153  ,NGRB154  ,NGRBBLH  ,NGRBCAPE ,&
+ & NGRB241  ,NGRB242  ,NGRB249  
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPC   , ONLY :    MFPPHY   ,NFPPHY
@@ -172,16 +172,14 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
          & (IGRIBCD == NGRBFLSR).OR.&
          & (IGRIBCD == NGRBTCW ).OR.(IGRIBCD == NGRBTCWV).OR.&
          & (IGRIBCD == NGRBTCLW).OR.(IGRIBCD == NGRBTCIW).OR.&
+         & (IGRIBCD == NGRBCAPE).OR.&
          & (IGRIBCD == NGRBTCO3).OR.&
          & ANY(IGRIBCD == NGRBTCGHG(:)).OR.ANY(IGRIBCD == NGRBTCTRAC(:)).OR.&
          & ANY(IGRIBCD == NGRBTCGRG(:)).OR.&
          & (IGRIBCD == NGRB149).OR.(IGRIBCD == NGRB150).OR.&
          & (IGRIBCD == NGRB153).OR.(IGRIBCD == NGRB154).OR.&
          & (IGRIBCD == 194).OR.(IGRIBCD == NGRB241).OR.&
-         & (IGRIBCD == NGRB242).OR.(IGRIBCD == NGRB249).OR.&
-         & (IGRIBCD == NGRBSDFOR).OR.&
-         & (IGRIBCD == NGRBALUVP).OR.(IGRIBCD == NGRBALUVD).OR.&
-         & (IGRIBCD == NGRBALNIP).OR.(IGRIBCD == NGRBALNID) &
+         & (IGRIBCD == NGRB242).OR.(IGRIBCD == NGRB249)&
          & ) THEN  
         IGGMAX = IGGMAX+1
         IGRIBIOGG(1,IGGMAX) = IGRIBCD

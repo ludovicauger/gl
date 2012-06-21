@@ -38,6 +38,7 @@ SUBROUTINE CSTA
 !        M.Hamrud : 99-07-25 Remove LNOR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
+!        M.Drusch      17-Jan-2007 introduce nconf 302
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ IF (LHOOK) CALL DR_HOOK('CSTA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
 IF (.NOT.LFPART2) THEN
-  IF (NCONF/100==0.OR.NCONF/100==2) THEN
+  IF (NCONF/100==0.OR.NCONF/100==2.OR.NCONF==302) THEN
     CALL SUINIF(0,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
     IF (NPRINTLEV >=2) THEN
       WRITE(NULOUT,*) ' CSTA: SUINIF(0) called '

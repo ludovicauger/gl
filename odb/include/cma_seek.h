@@ -1,3 +1,4 @@
+#include "privpub.h"
 #include "cdrhook.h"
 
 FORTRAN_CALL void 
@@ -29,7 +30,7 @@ FUNC_NAME(const integer4 *unit,
 	  int len = (*koffset) * sizeof(DATA_TYPE); 
 	  int nread;
 	  byte1 *buf = NULL;
-	  buflen = MAX(buflen, 1048576);
+	  buflen = MAX(buflen, IO_BUFSIZE_DEFAULT); /* IO_BUFSIZE_DEFAULT from privpub.h */
 	  ALLOC(buf, buflen);
 	  nread = 0;
 	  while (nread < len) {

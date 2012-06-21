@@ -1,7 +1,7 @@
 %manual
 DESCRIPTION
 
-  plotPlev - Plot monthly mean and difference to ERA15 pressure level fields
+  plotPlev - Plot monthly mean and difference to ERA40 pressure level fields
 
 DEPENDS ON
 
@@ -25,12 +25,30 @@ cat  >$TMPDIR/plotPlev  <<\_eof_plotPlev
 %include <plotPlev>
 _eof_plotPlev
 
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
-#  Plot monthly mean and difference to ERA15 pressure level fields
+#  Plot monthly mean and difference to ERA40 pressure level fields
 #========================================================================
 
 plotPlev
+
+#======================================================================
+# Create VMR files that define the web pages for these plots
+#=======================================================================
+
+WEBPACKAGE=$EXPVER
+eomdate=$( newdate  $BASETIME  -24 )
+MONPERIOD=$( substring  $eomdate  1  4 )
+VMRDIR=${WROOT}/${EXPVER}/web
+FOLDER=monthly_map_ana_3D_${MONPERIOD}.vmr
+PIXDIR=${WROOT}/${EXPVER}/pix/plev
+
+export WEBPACKAGE
+export MONPERIOD
+export PIXDIR
+
+create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
 
 %include <endt.h>

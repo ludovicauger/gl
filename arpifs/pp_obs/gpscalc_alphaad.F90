@@ -115,7 +115,7 @@ DO i=K_NLEV,jbot+1,-1
 
 !!   IF (nr(kbot) < nr(kbot-1) .OR. refrac(kbot) > refrac(kbot-1) ) EXIT 
    
-  IF (P_NR(I_KBOT) < P_NR(I_KBOT-1)) EXIT 
+  IF ((P_NR(I_KBOT) - P_NR(I_KBOT-1)) < 10.0_JPRB) EXIT 
 
   I_KBOT = I_KBOT - 1
 

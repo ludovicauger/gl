@@ -185,7 +185,7 @@ codb_toggle_poolmask_(const int *handle, const int *onoff, int *oldvalue)
   ODB_PoolMask *pm = GET_PM(*handle);
   if (oldvalue) *oldvalue = -1; /* undefined */
   if (pm) {
-    int it = get_thread_id_();
+    DEF_IT;
     if (oldvalue) *oldvalue = pm->poolmask[IT][0]; /* old value */
     pm->poolmask[IT][0] = (*onoff > 0) ? 1 : 0;
   }
@@ -378,6 +378,30 @@ codb_get_permanent_poolmask_(const int *handle,
 }
 
 
+PUBLIC int *
+ODB_get_permanent_poolmask(int handle, int *npools)
+{
+  int n = -1;
+  int *poolnos = NULL;
+  ODB_PoolMask *pm = GET_PM(handle);
+  if (pm) {
+    int nout = 0;
+    SET_PDB(handle);
+    n = pdb->npermcnt;
+    CALLOC(poolnos, n);
+    codb_get_permanent_poolmask_(&handle, &n, poolnos, &nout);
+    if (npools) *npools = nout;
+  }
+  else if (npools) {
+    int j;
+    n = *npools;
+    ALLOC(poolnos, n);
+    for (j=1; j<=n; j++) poolnos[j-1] = j;
+  }
+  return poolnos; /* Watch for memory leaks here */
+}
+
+
 PUBLIC void
 codb_in_permanent_poolmask_(const int *handle,
 			    const int *poolno,
@@ -430,7 +454,7 @@ codb_get_poolmask_(const int *handle,
   *poolmask_set = -1;
   *num_poolnos_out = 0;
   if (pm) {
-    int it = get_thread_id_();
+    DEF_IT;
     int j, npools;
     npools = MIN(*num_poolnos_in, pm->npools);
     for (j=1; j<=npools; j++) {
@@ -450,8 +474,8 @@ codb_set_poolmask_(const int *handle,
 {
   ODB_PoolMask *pm = GET_PM(*handle);
   if (pm) {
+    DEF_IT;
     int OnOff = *onoff;
-    int it = get_thread_id_();
     int j, npools;
     SET_PDB(*handle);
     codb_reset_poolmask_(handle, &it);

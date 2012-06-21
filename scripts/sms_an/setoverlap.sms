@@ -1,0 +1,45 @@
+%manual
+DESCRIPTION
+
+  setoverlap - Set counter for overlapping windows
+
+DEPENDS ON
+
+CONSOLE
+
+  ?
+
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+
+echo "BASETIME is $BASETIME"
+echo "INITIME  is $INITIME"
+
+cyclecount=0
+curtime=$INITIME
+while [[ $curtime -le $BASETIME ]] ; do
+  curtime=$( newdate $curtime +$WINDOW_LENGTH_4D )
+  cyclecount=$(( cyclecount+1 ))
+done
+echo "cyclecount is $cyclecount"
+
+cdp -c "alter -v /$OWNER/$EXPVER/an/lag NCYCLE $cyclecount"
+
+%include <endt.h>
+%include <step2.h>

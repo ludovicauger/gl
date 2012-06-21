@@ -1,7 +1,7 @@
 SUBROUTINE AER_DRYDEP &
  !---input
- & ( KIDIA  , KFDIA , KLON   , KLEV   , KAERO  , KSTEP, &
- &   PCAERO , PCI   , PFAEROI, PLSM   , PRHO   , &
+ & ( KIDIA  , KFDIA , KLON  , KLEV   , KAERO  , KSTEP, &
+ &   PCAERO , PCI   , PFAERI, PLSM   , PRHO   , &
  &   PFAERO &
  & )
 
@@ -21,7 +21,7 @@ SUBROUTINE AER_DRYDEP &
 !
 ! INPUTS:
 ! -------
-! PFAEROI (KLON,KAERO)  : INPUT SURFACE FLUX 	    (xx m-2)
+! PFAERI (KLON,KAERO)   : INPUT SURFACE FLUX 	    (xx m-2)
 !
 ! OUTPUTS:
 ! --------
@@ -48,7 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEAERSNK, ONLY : RVDPLIC, RVDPLND, RVDPOCE, RVDPSIC
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG  , ONLY : KSTPDBG
+USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
 
 IMPLICIT NONE
 
@@ -68,7 +68,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON), PCI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAERO(KLON,KLEV,KAERO)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHO(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFAEROI(KLON,KAERO) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFAERI(KLON,KAERO) 
 
 !---output fields
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFAERO(KLON,KAERO) 
@@ -84,13 +84,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_DRYDEP',0,ZHOOK_HANDLE)
 
-!- PFAEROI   in unit of xx m-2 s-1 (surface flux)
+!- PFAERI   in unit of xx m-2 s-1 (surface flux)
 !- PFAERO    in unit of xx m-2 s-1 (surface flux)
 !- N.B. Surface emission fluxes are negative upward, so contribution of 
 !  dry deposition is to make the surface flux less negative 
 
 LLPRINT=.FALSE.
-DO JL=1,3
+DO JL=1,NSTPDBG
   IF (KSTEP == KSTPDBG(JL)) THEN
     LLPRINT=.TRUE.
   ENDIF
@@ -102,7 +102,7 @@ DO JAER=1,KAERO
     ZOCEA= 1._JPRB-PLSM(JL)
     ZFROC= ZOCEA*(1._JPRB-PCI(JL))
     ZSICE= ZOCEA*PCI(JL)
-     ZLICE= 0._JPRB
+    ZLICE= 0._JPRB
     ZRHO =PRHO(JL,KLEV)
 
     ZVDEP(JAER)= ZLAND * RVDPLND(JAER) + ZFROC * RVDPOCE(JAER) + &
@@ -110,7 +110,7 @@ DO JAER=1,KAERO
 
 ! RVDPxxx (from su_aerp, derived from LMDZ in m s-1)
 
-    PFAERO(JL,JAER)=PFAEROI(JL,JAER) &
+    PFAERO(JL,JAER)=PFAERI(JL,JAER) &
       & + ZVDEP(JAER)*PCAERO(JL,KLEV,JAER) * ZRHO
 
 !   formula is consistent: (xx m-2 s-1) - (m s-1) * (xx kg-1) * (kg m-3)
@@ -120,10 +120,9 @@ DO JAER=1,KAERO
 ENDDO
 IF (LLPRINT) THEN
   WRITE(UNIT=NULOUT,FMT='(1x,''DRYDEP'',I3,9E12.5)') KSTEP,PRHO(KIDIA,KLEV),&
-    & (PFAEROI(KIDIA,JAER),PFAERO(KIDIA,JAER),ZVDEP(JAER),PCAERO(KIDIA,KLEV,JAER),JAER=3,KAERO,3)
+    & (PFAERI(KIDIA,JAER),PFAERO(KIDIA,JAER),ZVDEP(JAER),PCAERO(KIDIA,KLEV,JAER),JAER=3,KAERO,3)
 ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_DRYDEP',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_DRYDEP
-

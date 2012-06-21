@@ -240,7 +240,7 @@ CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,YSD_VVD%NUMFLDS,&
 IF (LDIRCLSMOD) THEN
     ZTCLS=PTCLS5
     ZRHCLS=PHUCLS5
-END IF
+ENDIF
 
 
 !**---------------------------------------------------------------------

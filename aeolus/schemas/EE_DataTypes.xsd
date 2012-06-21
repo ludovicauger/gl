@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    Modifications:
+    J. de Kloe  26-Apr-2007 a file defining all datatypes used in the
+                            Earth Explorer XML format
+==========================================================================-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+           elementFormDefault="qualified">
+
+<!--  format ‘UTC=yyyy-mm-ddThh:mm:ss’ -->
+<xs:simpleType name="DateTime">
+  <xs:restriction base="xs:string">
+    <xs:pattern
+        value="UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<!-- strings normally should be non-empty -->
+<xs:simpleType name="String">
+ <xs:restriction base="xs:string">
+    <!-- define a string to be non-empty -->
+    <xs:minLength value="1"/>
+    <xs:whiteSpace value="preserve"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<!-- use this type if empty is allowed as well -->
+<xs:simpleType name="StringOrEmpty">
+ <xs:restriction base="xs:string">
+    <xs:minLength value="0"/>
+    <xs:whiteSpace value="preserve"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<!-- enums usually are a single word so collapse all whitespace -->
+<xs:simpleType name="Enum">
+  <xs:restriction base="xs:string">
+    <!-- define an enum to be non-empty -->
+    <xs:minLength value="1"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="Boolean">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="True|False"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAuc">
+  <xs:restriction base="xs:unsignedInt">
+    <!-- settings the restrictions xs:minLength xs:maxLength 
+         seems not allowd for numerical values ... -->
+    <xs:minInclusive value="0"/>
+    <xs:maxInclusive value="255"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAc">
+  <xs:restriction base="xs:int">
+    <xs:minInclusive value="-128"/>
+    <xs:maxInclusive value="127"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAus">
+  <xs:restriction base="xs:unsignedShort">
+    <xs:minInclusive value="0"/>
+    <xs:maxInclusive value="65535"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAs">
+  <xs:restriction base="xs:short">
+    <xs:minInclusive value="-32768"/>
+    <xs:maxInclusive value="32767"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAul">
+  <xs:restriction base="xs:unsignedLong">
+    <xs:minInclusive value="0"/>
+    <xs:maxInclusive value="4294967295"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAl">
+  <xs:restriction base="xs:long">
+    <xs:minInclusive value="-2147483648"/>
+    <xs:maxInclusive value="+2147483647"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="IntAd">
+  <xs:restriction base="xs:long">
+    <xs:minInclusive value="-9223372036854775808"/>
+    <xs:maxInclusive value="+9223372036854775807"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="FAdoxy">
+  <xs:restriction base="xs:double">
+  <!-- xs:restriction base="xs:float" -->
+    <!-- this range is a little bit to wide for real 8 byte floating
+         numbers, but it's a usefull first check. However, in the python
+         pyxsval module this range check seems not yet implemented, so
+         I could not test if this really functions or not -->
+    <xs:minInclusive value="-1.8e+308"/>
+    <xs:maxInclusive value="1.8e+308"/>
+    <!-- 8 byte floating numbers usually have about 15 significant
+         digits behind the decimal point. However, the fractionDigits property
+         seems not allowd for double or float types??? 
+         I dont have a clue why .... -->
+    <!-- xs:fractionDigits value="16"/ -->
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<!-- only blanks are allowed in this field -->
+<xs:simpleType name="Spare">
+  <xs:restriction base="xs:string">
+    <!-- the \s defines a pattern containing whitespace (including tabs,
+         newline characters etc. -->
+    <xs:pattern value="[\s]+"/>
+    <xs:whiteSpace value="preserve"/>
+  </xs:restriction>
+</xs:simpleType>
+
+</xs:schema>

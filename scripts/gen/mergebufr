@@ -1,5 +1,5 @@
 :
-#mergebufr       version:  20030318
+#mergebufr       version:  20081021
 set -euxv
 
 #=======================================================================
@@ -35,7 +35,7 @@ pwd
 ls -ltr FB.* || :
 
 #-- the following list must be consistent with the one found in fdbksave
-flist="fbconv fbscat fbtovs fbssmi fbrad1c fbgeos fbreo3 fbairs"
+flist="fbconv fbscat fbtovs fbssmi fbrad1c fbgeos fbreo3 fbairs fbamsre fbmwri fbsmis fbtmi fbwindsat fbgpsro fbiasi"
 
 echo "flist=$flist"
 
@@ -87,10 +87,18 @@ do
     [[ $fb = fbscat  ]] && tasks="scatt"
     [[ $fb = fbtovs  ]] && tasks="" # (nesdis/tovs ?) not implemented/available under MKCMARPL
     [[ $fb = fbssmi  ]] && tasks="ssmi_127"
-    [[ $fb = fbrad1c ]] && tasks="hirs msu ssu amsua amsub vtpr1 vtpr2 ssmi_55"
+    [[ $fb = fbrad1c ]] && tasks="hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2 ssmi_55"
     [[ $fb = fbgeos  ]] && tasks="geos"
-    [[ $fb = fbreo3  ]] && tasks="reo3"
+    [[ $fb = fbreo3  ]] && tasks="reo3 reo3ak"
     [[ $fb = fbairs  ]] && tasks="airs"
+    [[ $fb = fbamsre ]] && tasks="amsre"
+    [[ $fb = fbmwri  ]] && tasks="mwri"
+    [[ $fb = fbssmis ]] && tasks="ssmis"
+    [[ $fb = fbtmi   ]] && tasks="tmi"
+    [[ $fb = fbwindsat   ]] && tasks="windsat"
+    [[ $fb = fbgpsro ]] && tasks="gpsro"
+    [[ $fb = fbiasi  ]] && tasks="iasi"
+    
 
     echo ">>> Concatenating data from tasks='$tasks'"
 

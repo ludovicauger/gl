@@ -1,5 +1,5 @@
 SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
- & KFLDN,KFLDX,&
+ & KFLDN,KFLDX,LDADV55,&
  & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,PFUN5,KL0,&
  & PDVER,PVINTW,PDVER5,PVINTW5,&
  & PXSL,PXSL5,PXF,PXF5)  
@@ -33,6 +33,7 @@ SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
+!          LDADV55  - field advected without wind increments
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PCLA    - weights (distances) for horizontal cubic interpolation
@@ -88,6 +89,7 @@ SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        Original : 99/07/07
 !        Modified 00-03-01 by C. Temperton: precompute functions (PFUN5).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        E.Holm   07/06/27  Field advected without wind increments (LDADV55)
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
@@ -105,6 +107,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+LOGICAL           ,INTENT(IN)    :: LDADV55
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3) 
@@ -163,27 +166,43 @@ IV2L3=IV1L3+KPROMA
 IV3L1=IV2L1+KPROMA
 IV3L2=IV2L2+KPROMA
 
+ZDLAT =0._JPRB
+
+ZCLA2 =0._JPRB
+ZCLA3 =0._JPRB
+ZCLA4 =0._JPRB
+
+ZDLO  =0._JPRB
+ZDLO1 =0._JPRB
+ZDLO2 =0._JPRB
+ZDLO3 =0._JPRB
+
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
-    ZDLAT =PDLAT(JROF,JLEV)
     ZDLAT5=PDLAT5(JROF,JLEV)
 
-    ZCLA2 =PCLA(JROF,JLEV,2)
-    ZCLA3 =PCLA(JROF,JLEV,3)
-    ZCLA4 =PCLA(JROF,JLEV,4)
     ZCLA25=PCLA5(JROF,JLEV,2)
     ZCLA35=PCLA5(JROF,JLEV,3)
     ZCLA45=PCLA5(JROF,JLEV,4)
 
-    ZDLO  =PDLO(JROF,JLEV,0)
-    ZDLO1 =PDLO(JROF,JLEV,1)
-    ZDLO2 =PDLO(JROF,JLEV,2)
-    ZDLO3 =PDLO(JROF,JLEV,3)
     ZDLO5 =PDLO5(JROF,JLEV,0)
     ZDLO15=PDLO5(JROF,JLEV,1)
     ZDLO25=PDLO5(JROF,JLEV,2)
     ZDLO35=PDLO5(JROF,JLEV,3)
+
+    IF (.NOT. LDADV55) THEN
+      ZDLAT =PDLAT(JROF,JLEV)
+
+      ZCLA2 =PCLA(JROF,JLEV,2)
+      ZCLA3 =PCLA(JROF,JLEV,3)
+      ZCLA4 =PCLA(JROF,JLEV,4)
+
+      ZDLO  =PDLO(JROF,JLEV,0)
+      ZDLO1 =PDLO(JROF,JLEV,1)
+      ZDLO2 =PDLO(JROF,JLEV,2)
+      ZDLO3 =PDLO(JROF,JLEV,3)
+    ENDIF
 
     ZFCLO215=PFUN5(JROF,JLEV,1)          ! FCLO2(ZDLO15)
     ZFCLO315=PFUN5(JROF,JLEV,2)          ! FCLO3(ZDLO15)
@@ -383,13 +402,20 @@ DO JLEV=1,KFLEV
      & +(ZIS5-ZSS5)*PVINTW5(JROF,JLEV,3)&
      & +(ZII5-ZSS5)*PVINTW5(JROF,JLEV,4)  
 
-    PXF(JROF,JLEV)=      ZSS &
-     & +(ZSI-ZSS)*PVINTW5(JROF,JLEV,2)&
-     & +(ZIS-ZSS)*PVINTW5(JROF,JLEV,3)&
-     & +(ZII-ZSS)*PVINTW5(JROF,JLEV,4)&
-     & +(ZSI5-ZSS5)*PVINTW(JROF,JLEV,2)&
-     & +(ZIS5-ZSS5)*PVINTW(JROF,JLEV,3)&
-     & +(ZII5-ZSS5)*PVINTW(JROF,JLEV,4)  
+    IF (.NOT. LDADV55) THEN
+      PXF(JROF,JLEV)=      ZSS &
+       & +(ZSI-ZSS)*PVINTW5(JROF,JLEV,2)&
+       & +(ZIS-ZSS)*PVINTW5(JROF,JLEV,3)&
+       & +(ZII-ZSS)*PVINTW5(JROF,JLEV,4)&
+       & +(ZSI5-ZSS5)*PVINTW(JROF,JLEV,2)&
+       & +(ZIS5-ZSS5)*PVINTW(JROF,JLEV,3)&
+       & +(ZII5-ZSS5)*PVINTW(JROF,JLEV,4)  
+    ELSE
+      PXF(JROF,JLEV)=      ZSS &
+       & +(ZSI-ZSS)*PVINTW5(JROF,JLEV,2)&
+       & +(ZIS-ZSS)*PVINTW5(JROF,JLEV,3)&
+       & +(ZII-ZSS)*PVINTW5(JROF,JLEV,4) 
+    ENDIF
 
   ENDDO
 ENDDO

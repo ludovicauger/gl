@@ -47,6 +47,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        F.Rabier : 91-08-30 : NEW CALL TO NNMI2
 !        M. Fisher       : 95-04-20 : added calls to ABORT 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Drusch       : 07-01-17 : introduce nconf 302  
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,6 +87,7 @@ IF (LNLNMI) THEN
     CALL NNMI2TL(2)
   ELSEIF (NCONF == 1 &
      & .OR.NCONF == 131 &
+     & .OR.NCONF == 302 &
      & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
      & .OR.NCONF == 801) THEN  
     CALL NNMI3TL

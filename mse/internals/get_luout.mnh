@@ -53,6 +53,8 @@ ELSE IF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ') THEN
   KLUOUT = 10
 ELSE IF (HPROGRAM=='AROME ') THEN
   CALL AROGET_LUOUT(HPROGRAM,KLUOUT)
+ELSE 
+  CALL ABOR1('Could not identify kluout')
 END IF
 !
 !-------------------------------------------------------------------------------

@@ -49,6 +49,18 @@ codb_put_control_word_(double vec[],
   }
 }
 
+PUBLIC double
+ODB_put_one_control_word(int k, int poolno)
+{
+  double ctrlw = 0;
+  int k1 = k;
+  int k2 = k+1;
+  int doffset = -k;
+  int noffset = k;
+  codb_put_control_word_(&ctrlw, &k1, &k2, &doffset, &poolno, &noffset);
+  return ctrlw;
+}
+
 
 PUBLIC void 
 codb_get_control_word_(const double vec[],
@@ -238,7 +250,7 @@ PUBLIC boolean
 ODB_uint_equal(const uint u1[], const uint u2[], int n)
 {
   int j;
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
   /* Vectorized */
   int cnt=0;
   for (j=0; j<n; j++) if (u1[j] != u2[j]) cnt++;

@@ -4,15 +4,29 @@
 #include <sys/fs/vfl.h>
 #endif
 
-#if (defined CRAY) || (defined NECSX)
+#ifdef CRAYXT
+
+#include <sys/stat.h>
+#define STATVFS stat
+#define STAT_FS(p,pb) stat(p,pb)
+#define STAT_BSIZE st_blksize
+
+#elif defined(CRAY) || defined(NECSX)
+
 #include <sys/statfs.h>
 #define STATVFS statfs
 #define STAT_FS(p,pb) statfs(p,pb,sizeof(struct statfs),0)
+#define STAT_BSIZE f_bsize
+
 #else
+
 #include <sys/statvfs.h>
 #define STATVFS statvfs
 #define STAT_FS(p,pb) statvfs(p,pb)
+#define STAT_BSIZE f_bsize
+
 #endif
+
 
 static int
 IOget_path_blocksize(const char *filename)
@@ -31,7 +45,7 @@ IOget_path_blocksize(const char *filename)
   }
   
   if (STAT_FS(path,&buf) != -1) {
-    blk_size = buf.f_bsize;
+    blk_size = buf.STAT_BSIZE;
   }
 
   FREE(path);
@@ -70,7 +84,7 @@ IOprealloc(const char *filename,
 		      VFL_REPLACE);
 
       if (fd == -1) {
-	perror(filename);
+	PERROR(filename);
       }
       else{
 	allocated = true;

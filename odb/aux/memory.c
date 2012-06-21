@@ -486,6 +486,9 @@ ODB_freeptr_trace(FILE *fp,
 
 /* Fast(er) memory initialization routines for vector machines */
 
+/* The "scalar" version should be ok for NEC SX, since its C-compiler 
+   can replace memset & memcpy with vectorized versions easily */
+
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec

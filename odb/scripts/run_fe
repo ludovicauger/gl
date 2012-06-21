@@ -33,13 +33,26 @@ export USER=${USER:=$user}
 #-- Front-end user
 export RUN_FE_USER=${RUN_FE_USER:="$user"}
 #-- Front-end hostname or tcp-ip address
-export RUN_FE_HOST=${RUN_FE_HOST:="bar.cscs.ch"}
+#*CSCS* export RUN_FE_HOST=${RUN_FE_HOST:="bar.cscs.ch"}
+export RUN_FE_HOST=${RUN_FE_HOST:="tori.meteo.fr"}
 #-- Front-end path to which will be cd'ed first
 export RUN_FE_CDPATH=${RUN_FE_CDPATH:=$(pwd)}
 #-- Perl-filter used to resolve front-end path from the current supercomputer path 
-export RUN_FE_CDPATH_FILTER=${RUN_FE_CDPATH_FILTER:="s|^/nfs/||"}
+#*CSCS* export RUN_FE_CDPATH_FILTER=${RUN_FE_CDPATH_FILTER:="s|^/nfs/||"}
+export RUN_FE_CDPATH_FILTER=${RUN_FE_CDPATH_FILTER:=""}
 #-- A PATH (-extension) which will be added in the FRONT of the existing front-end $PATH
-export RUN_FE_PREPATH=${RUN_FE_PREPATH:="/sx5/usr/bin:/users/mps/bar/ODBDIR/necsx/current/bin"}
+
+if [[ x"${ODB_BINPATH:-}" = x ]] ; then
+  export ODB_BINPATH=$(whence $(basename $0) 2>/dev/null || echo ".")
+fi
+
+if [[ "${ODB_ARCH:-}" = @(necsx*) ]] ; then
+  ODB_BINPATH=$(echo "$ODB_BINPATH" | perl -pe 's/necsx/nectx/')
+fi
+
+#*CSCS* export RUN_FE_PREPATH=${RUN_FE_PREPATH:="/sx5/usr/bin:/users/mps/bar/ODBDIR/necsx/current/bin"}
+export RUN_FE_PREPATH=${RUN_FE_PREPATH:="/SX/opt/crosskit/inst/bin:/SX/opt/sxc++/inst/bin:/SX/opt/sxf90/inst/bin:/SX/opt/mpisx/inst/bin:$ODB_BINPATH"}
+
 #-- Run directly (=1) or really using the front-end (=0)
 export RUN_FE_DIRECT=${RUN_FE_DIRECT:=0}
 
@@ -91,8 +104,14 @@ if [[ $direct -eq 1 ]] ; then
   [[ $verbose -eq 0 ]]     || cmd="set -x;"
   [[ $apath_given -eq 0 ]] || cmd="${cmd}cd $apath;"
   cmd="${cmd}$args"
-  eval $cmd || exit 1
-  exit 0
+  cmdfile=cmd.ksh.$$
+  echo '#!/bin/ksh' > $cmdfile
+  echo "$cmd"      >> $cmdfile
+  chmod u+rx $cmdfile
+  rc=0
+  ./$cmdfile || rc=$?
+  rm -f $cmdfile
+  exit $rc
 fi
 
 if [[ $apath_given -eq 0 ]] ; then
@@ -100,8 +119,8 @@ if [[ $apath_given -eq 0 ]] ; then
 fi
 
 if [[ "${prepath}" != "" ]] ; then
-  prepath=$(echo ${prepath} | perl -pe 's/:$//;')
-  cmd="PATH=${prepath}:\${PATH}; cd $apath; $args"
+  prepath=$(echo "${prepath}" | perl -pe 's/:$//;')
+  cmd="/bin/ksh -c \"PATH=${prepath}:\${PATH}; cd $apath; $args\""
 else
   cmd="cd $apath; $args"
 fi

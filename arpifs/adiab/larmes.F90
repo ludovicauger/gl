@@ -620,7 +620,7 @@ DO JITER=1,KITER
 
 !       * computations on a vertical.
 
-        IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
+        IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
           ZWF(JROF,JLEV)=PWRL(JROF,JLEV)
         ELSE
           ZWF(JROF,JLEV)=ZWFASM(JROF,JLEV)
@@ -655,7 +655,7 @@ DO JITER=1,KITER
            & +PR(JROF,JLEV)*PVF(JROF,JLEV)&
            & +PURL(JROF,JLEV)*PNORDL(JROF)&
            & +PVRL(JROF,JLEV)*PNORDM(JROF))  
-          IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
+          IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
             ZWF(JROF,JLEV)=0.5_JPRB*(ZWF(JROF,JLEV)+PWRL(JROF,JLEV))
           ELSE
             ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))

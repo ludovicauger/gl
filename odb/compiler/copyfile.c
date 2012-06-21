@@ -58,14 +58,14 @@ ODB_copyfile(FILE *fpout, const char *file,
       FCLOSE(fp);
     }
     else {
-      perror(file);
+      PERROR(file);
       rc = -1;
     }
   }
   return rc;
 }
 
-#define EGREP "egrep "
+#define EGREP "egrep"
 
 int 
 ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
@@ -90,7 +90,7 @@ ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
       pclose(fp);
     }
     else {
-      perror(cmd);
+      PERROR(cmd);
       rc = -1;
     }
     FREE(cmd);

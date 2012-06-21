@@ -1,0 +1,361 @@
+MODULE INTERP1
+  !  #[ Documentation
+
+  ! This module contains the interface and definition of 
+  ! a function for 1-d spline interpolation
+  !
+  ! June 2005   Paul Poli    Original code
+  ! Nov  2005   J. de Kloe   corrected bug in Hunt_Nearest
+  ! Jan  2006   Paul Poli    Changed routines to public source
+  ! 12-May-2006 D. Tan       Null use of ParKind1 module
+  !
+  ! May  2006   J. de Kloe   added interpolate() function wrapper
+
+  !  #]
+  !  #[ Modules used
+  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE Numerics, only: r8_,i_,missing_indicator_real_r8
+  USE ErrorHandler, only: no_error,error_programming
+  IMPLICIT NONE
+  !  #]
+CONTAINS
+  !------------------------
+  SUBROUTINE HUNT(n,xx,x,jlo)
+    !  #[
+    integer(i_), intent(in)    :: n
+    integer(i_), intent(inout) :: jlo
+    real(r8_),   intent(in)    :: x,xx(1:n)
+    
+    !
+    ! Given an array xx(1:n) and given a value x returns a value jlo
+    ! such that x is between xx(jlo) and xx(jlo+1). xx(1:n) must be monotonic,
+    ! either increasing or decreasing. jlo=0 or jlo=n is returned to indicate
+    ! that x is out of range.jlo on input is taken as the initial guess 
+    ! for jlo on output. 
+    !
+    ! See numerical recipes
+    !
+    ! 2003 Paul Poli   First F90 version
+    ! 
+    
+    integer(i_) :: inc,jhi,jm
+    logical     ::  ascnd
+    
+    ascnd=xx(n).ge.xx(1)
+    !True if ascending order of table,false otherwise. 
+    
+    if (jlo.le.0.or.jlo.gt.n) then
+       !Input guess not useful.Go immediately to bisection. 
+       jlo=0 
+       jhi=n+1 
+       goto 3 
+    endif
+    
+    inc=1
+    !Set the hunting increment. 
+    
+    if (x.ge.xx(jlo).eqv.ascnd) then
+       !Hunt up: 
+1      jhi=jlo+inc 
+       if (jhi.gt.n) then
+          !Done hunting,since off end of table
+          jhi=n+1
+       else if (x.ge.xx(jhi).eqv.ascnd) then
+          ! not done hunting
+          jlo=jhi
+          inc=inc+inc
+          goto 1
+       endif
+    else
+       jhi=jlo
+2      jlo=jhi-inc
+       if (jlo.lt.1) then
+          !Done hunting,since off end of table
+          jlo=0
+       else if (x.lt.xx(jlo).eqv.ascnd) then
+          ! not done hunting
+          jhi=jlo
+          inc=inc+inc
+          goto 2
+       endif
+    endif
+3   if (jhi-jlo .eq. 1) then
+       if (x.eq.xx(n)) jlo=n-1
+       if (x.eq.xx(1)) jlo=1
+       return
+    endif
+    jm=(jhi+jlo)/2
+    if (x.ge.xx(jm).eqv.ascnd) then
+       jlo=jm
+    else
+       jhi=jm
+    endif
+    goto 3
+    
+  END SUBROUTINE HUNT
+    !  #]
+  SUBROUTINE Spline_Calc (n, x, y, b, c, d, m, x0, y0, error_flag)
+    !  #[
+    ! This routine calculates, given inputs x(1:n),y(1:n)
+    ! and arrays b,c,d, (1:n) calculated by Spline_Init
+    ! the cubic-spline interpolated values y0(1:m) at positions
+    ! x0(1:m)
+    ! Source: http://www.netlib.org/fmm/ NO RESTRICTIONS ON THIS CODE
+    
+    ! I/O variables
+    integer(i_), intent(in)  :: n,m
+    real(r8_),   intent(in)  :: x(1:n),y(1:n),b(1:n),c(1:n),d(1:n),x0(1:m)
+    real(r8_),   intent(out) :: y0(1:m)
+    integer(i_), intent(out) :: error_flag
+    
+    ! local variables
+    integer(i_) :: i,klo !not used: ,khi
+    real(r8_)   :: dx
+   
+    error_flag = no_error
+
+    klo=1
+    do i=1,m
+       call hunt(n,x,x0(i),klo)
+       if (klo.lt.n.and.klo.ge.1) then
+          !khi=klo+1 ! not used !
+          dx=x0(i)-x(klo)
+          y0(i)=y(klo) + dx*( b(klo) + dx*( c(klo) + dx* d(klo) ) )
+       else
+          !print *,"Spline_Calc: WARNING interpolation out of range klo=",klo,x0(i),x(1),x(n)
+          y0(i)=missing_indicator_real_r8
+       endif
+    enddo
+    
+  END SUBROUTINE Spline_Calc
+    !  #]
+  SUBROUTINE Spline_Init (n, x, y, b, c, d, error_flag)
+    !  #[
+    !  The coefficients b(i), c(i), and d(i), i=1,2,...,n are computed
+    !  for a cubic interpolating spline
+    !    s(x) = y(i) + b(i)*(x-x(i)) + c(i)*(x-x(i))**2 + d(i)*(x-x(i))**3
+    !    for  x(i) .le. x .le. x(i+1)
+    !  Input variables:
+    !    n = the number of data points or knots (n.ge.2)
+    !    x = the abscissas of the knots in strictly increasing order
+    !    y = the ordinates of the knots
+    !  Output variables:
+    !    b, c, d  = arrays of spline coefficients as defined above.
+    !  Using p to denote differentiation:
+    !    y(i) = s(x(i))
+    !    b(i) = sp(x(i))
+    !    c(i) = spp(x(i))/2
+    !    d(i) = sppp(x(i))/6  (derivative from the right)
+    ! Source: http://www.netlib.org/fmm/ NO RESTRICTIONS ON THIS CODE
+
+    ! I/O variables
+    integer(i_), intent(in)  :: n
+    real(r8_),   intent(in)  :: x(1:n), y(1:n)
+    real(r8_),   intent(out) :: b(1:n), c(1:n), d(1:n)
+    integer(i_), intent(out) :: error_flag
+    
+    ! local variables
+    integer(i_) :: nm1, ib, i
+    real(r8_)   :: t
+    
+    error_flag = no_error
+
+    nm1 = n-1_i_
+    
+    IF (n .lt. 2_i_) THEN
+       print *,"Spline_Init: ERROR only ",n," point in input"
+       error_flag = error_programming
+       return
+    ENDIF
+
+    IF (n .lt. 3_i_) goto 50
+    !  set up tridiagonal system
+    !  b = diagonal, d = offdiagonal, c = right hand side.
+    d(1) = x(2) - x(1)
+    c(2) = (y(2) - y(1))/d(1)
+    DO i = 2, nm1
+       d(i) = x(i+1) - x(i)
+       b(i) = 2._r8_*(d(i-1) + d(i))
+       c(i+1) = (y(i+1) - y(i))/d(i)
+       c(i) = c(i+1) - c(i)
+    ENDDO
+    !  end conditions.  third derivatives at  x(1)  and  x(n)
+    !  obtained from divided differences
+    b(1) = -d(1)
+    b(n) = -d(n-1)
+    c(1) = 0._r8_
+    c(n) = 0._r8_
+    IF ( n .eq. 3_i_ ) goto 15
+    c(1) = c(3)/(x(4)-x(2)) - c(2)/(x(3)-x(1))
+    c(n) = c(n-1)/(x(n)-x(n-2)) - c(n-2)/(x(n-1)-x(n-3))
+    c(1) = c(1)*d(1)**2._r8_/(x(4)-x(1))
+    c(n) = -c(n)*d(n-1)**2._r8_/(x(n)-x(n-3))
+    !  forward elimination
+ 15 DO i = 2, n
+       t = d(i-1)/b(i-1)
+       b(i) = b(i) - t*d(i-1)
+       c(i) = c(i) - t*c(i-1)
+    ENDDO
+    !  back substitution
+    c(n) = c(n)/b(n)
+    DO ib = 1, nm1
+       i = n-ib
+       c(i) = (c(i) - d(i)*c(i+1))/b(i)
+    ENDDO
+    !  compute polynomial coefficients
+    b(n) = (y(n) - y(nm1))/d(nm1) + d(nm1)*(c(nm1) + 2._r8_*c(n))
+    DO i = 1, nm1
+       b(i) = (y(i+1) - y(i))/d(i) - d(i)*(c(i+1) + 2._r8_*c(i))
+       d(i) = (c(i+1) - c(i))/d(i)
+       c(i) = 3._r8_*c(i)
+    ENDDO
+    c(n) = 3._r8_*c(n)
+    d(n) = d(n-1)
+    
+    return
+    
+ 50 b(1) = (y(2)-y(1))/(x(2)-x(1))
+    c(1) = 0._r8_
+    d(1) = 0._r8_
+    b(2) = b(1)
+    c(2) = 0._r8_
+    d(2) = 0._r8_
+
+    return
+
+  END SUBROUTINE Spline_Init
+    !  #]
+  FUNCTION FINTERP1(x1,y1,x2) result(y2)
+    !  #[
+    !
+    ! Performs a 1D-spline interpolation from the array values y1 at positions x1
+    ! to positions x2 ; returns the result in the array y2
+    !
+    ! 29/06/2005  Paul Poli   Original code
+    ! 10/01/2006  P. Poli     Changed subroutines called
+    
+    ! I/O variables
+    
+    real(r8_), dimension(:), intent(in)             :: x1,y1,x2
+    real(r8_), dimension(lbound(x2,1):ubound(x2,1)) :: y2
+    
+    ! local variables
+    
+    integer(i_) :: n1,n2, error_flag
+    real(r8_), dimension(:), allocatable :: b,c,d
+    
+    n1=size(x1)
+    n2=size(x2)
+    allocate (b(n1),c(n1),d(n1))
+    call Spline_Init(n1,x1,y1,b,c,d,error_flag)
+    call Spline_Calc(n1,x1,y1,b,c,d,n2,x2,y2,error_flag)
+    deallocate(b,c,d)
+    
+  END FUNCTION FINTERP1
+    !  #]
+  SUBROUTINE HUNT_NEAREST(n,xx,x,j0,jlo,jhi)
+    !  #[
+    integer(i_), intent(in)    :: n
+    integer(i_), intent(out)   :: j0,jlo,jhi
+    real(r8_),   intent(in)    :: x,xx(1:n)
+    
+    !
+    ! Given an array xx(1:n) and given a value x returns the values j0,jlo,jhi
+    ! such that x(j0) is the closest to x, and x is between xx(jlo) and xx(jhi)
+    ! xx(1:n) must be monotonic, either increasing r decreasing.
+    ! j0=-1 or j0=n+1 is returned to indicate that x is out f range.
+    !
+    ! 2005 Paul Poli   First F90 version
+    ! 
+    ! Modified: 
+    ! 16-Nov-2005, J. de Kloe: corrected bug that occurs when x is outside
+    !              the range defined by xx. This resulted in the runtime error
+    !              "Array element out of bounds"
+    
+    ! local variables
+    integer(i_) :: inc,j
+    logical     :: ascnd
+    real(r8_)   :: xmin, xmax    
+
+    ascnd=xx(n).ge.xx(1)
+    ! True if ascending order of table,false otherwise. 
+
+    if (ascnd) then
+       xmin=xx(1)
+       xmax=xx(n)
+    else
+       xmin=xx(n)
+       xmax=xx(1)
+    end if
+
+    j0=-1
+    jlo=-1
+    jhi=-1
+    if (x .lt. xmin) return
+    if (x .gt. xmax) return
+    ! we are outside the range defined by xx, 
+    ! so return with indices set to -1
+
+    j0=0
+    if (ascnd) then
+       j=1
+       inc=1
+       jlo=0
+       jhi=n+1
+       do while (j.ne.n+1)
+          if (xx(j).eq.x) j0=j
+          if (xx(j).lt.x) jlo=maxval((/jlo,j/))
+          if (xx(j).gt.x) jhi=minval((/jhi,j/))
+          j=j+inc
+       enddo
+       if (j0.eq.1) jlo=1
+       if (j0.eq.n) jhi=n
+    else
+       j=n
+       inc=-1
+       jlo=n+1
+       jhi=0
+       do while (j.ne.0)
+          if (xx(j).eq.x) j0=j
+          if (xx(j).lt.x) jlo=minval((/jlo,j/))
+          if (xx(j).gt.x) jhi=maxval((/jhi,j/))
+          j=j+inc
+       enddo
+       if (j0.eq.1) jhi=1
+       if (j0.eq.n) jlo=n
+    endif
+    if (j0.eq.0) then
+       ! no exact value was found
+       if (abs(x-xx(jlo)).le.abs(x-xx(jhi))) then
+          ! requested value is closer to jlo
+          j0=jlo
+          if (jlo.gt.1.and.jlo.lt.n) jlo=jlo-inc
+       else
+          ! requested value is closer to jhi
+          j0=jhi
+          if (jhi.gt.1.and.jhi.lt.n) jhi=jhi+inc
+       endif
+    endif
+    
+  END SUBROUTINE HUNT_NEAREST
+  !  #]
+  function interpolate(x,y,xres) result(yres)
+    !  #[
+    ! a simple wrapper to enable giving a scalar number
+    ! rather than an array for xres
+    real(r8_), dimension(:), intent(in) :: x,y
+    real(r8_),               intent(in) :: xres
+    real(r8_)                           :: yres ! result
+
+    ! local variable
+    real(r8_), dimension(1) :: xres_array, yres_array
+
+    xres_array(1) = xres
+    yres_array    = FINTERP1(x,y,xres_array)
+    yres          = yres_array(1)
+
+  end function interpolate
+    !  #]
+  !------------------------
+END MODULE INTERP1
+

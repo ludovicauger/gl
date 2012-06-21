@@ -1,0 +1,134 @@
+:
+#eda_err_save          version:  20100614
+set  -euxv
+
+#=======================================================================
+#
+#     Script eda_err_save
+#     -------------------
+#
+#     Purpose     : Archive ensemble data assimilation error data
+#     -------
+#
+#     Usage       : eda_err_save
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+# Date parameters
+#=======================================================================
+
+step=$(( PERIOD / 2 ))
+fc_offset=$(( PERIOD_4D - WINDOW_OFFSET_4D - step ))
+fc_start=$( newdate $BASETIME $fc_offset )
+date_ens=$( echo $fc_start | cut -c1-8 )
+time_ens=$( echo $fc_start | cut -c9-10 )
+
+ver_date=$( newdate $fc_start $step)
+ver_time=$( echo $ver_date | cut -c9-10 )
+
+andate=$( echo $BASETIME | cut -c1-8 )
+anhour=$( echo $BASETIME | cut -c9-10 )
+fctime=$( newdate $BASETIME $PERIOD_4D )
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+edir=$WORK/eda_err
+
+#=======================================================================
+#   Save statistics of EDA forecast fields to MARS
+#   type=es => Ensemble Average; type=em => Ensemble StdDev 
+#   type=ses => Filtered StdDev
+#=======================================================================
+
+cat  >gen_file  << EOF
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    class=$CLASS,
+    expver=$EXPVER,
+    stream=$STREAM,
+    type=em,
+    levtype=modellevels,
+    level=1/to/$LEVELS,
+    param=lnsp/t/u/v/vo/q/o3/gh/r,
+    pass="runda",
+    date=$date_ens,
+    time=$time_ens,
+    step=$step
+    MARS_FROM_FDB='mars -n'
+    MARS_TO_IBM='mars -n' 
+
+  verb,
+    type=es
+
+  verb,
+    type=ses
+EOF
+
+# marsgen  $MARS_CHECK  <gen_file  >marsshell
+# . marsshell
+
+mars -n <<eor21
+  archive,
+    disp=old,
+    date=${date_ens},time=${time_ens},step=${step},
+    stream=${STREAM},type=em,class=$CLASS,expver=${EXPVER},
+    levtype=ml,levelist=1/to/${LEVELS},
+    repres=gg,grid=${ngrid},
+    param=LNSP/T/U/V/VO/Q/O3/GH/R,
+    resol=${RESOL_ENS_ERRORS},
+    source="$edir/ENS_EM_${EXPVER}_${date_ens}_${ver_time}"
+eor21
+
+mars -n <<eor22
+  archive,
+    disp=old,
+    date=${date_ens},time=${time_ens},step=${step},
+    stream=${STREAM},type=es,class=$CLASS,expver=${EXPVER},
+    levtype=ml,levelist=1/to/${LEVELS},
+    repres=gg,grid=${ngrid},
+    param=LNSP/T/U/V/VO/Q/O3/GH/R,
+    resol=${RESOL_ENS_ERRORS},
+    source="$edir/ENS_ES_${EXPVER}_${date_ens}_${ver_time}"
+eor22
+
+mars -n <<eor23
+     archive,
+     date=${date_ens},time=${time_ens},step=${step},
+     stream=${STREAM},type=ses,class=$CLASS,expver=${EXPVER},
+     levtype=ml,levelist=1/to/${LEVELS},
+     repres=gg,grid=${ngrid},
+     param=LNSP/T/U/V/VO/Q/O3/GH/R,
+     resol=${RESOL_ENS_ERRORS},
+     source="$edir/out_ua_ens_$fctime"
+eor23
+
+#=======================================================================
+#   Save Calibration Coefficients to ECFS
+#=======================================================================
+
+tarfile=$edir/ENS_${EXPVER}_SPREAD_SKILL_${BASETIME}.tar
+ecfs_dir=$FSODB/$EXPVER/$BASETIME
+ecp -o $tarfile ec:$ecfs_dir/$tarfile
+
+#=======================================================================
+#   Clean up work directory
+#=======================================================================
+
+ilag=5
+ilagp1=$(( ilag + 1 ))
+cleandate=$( dateincr -d $andate -$ilagp1 )
+rm -f $edir/*${cleandate}*
+
+exit

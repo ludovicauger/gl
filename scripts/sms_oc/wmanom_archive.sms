@@ -1,0 +1,189 @@
+%manual
+
+  wmem - Computes ensemble means of weekly mean fields and write it into FDB.
+
+  F. Vitart     21.04.05
+
+EXTERNALS
+
+  $OCUTILS/wmens
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+%include <mars.h>
+export MARS_FDB_SET_TABLE=1
+
+if [[ $CLASS = 'rd' ]] ;then
+ if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  fdbtempdir=${FDBDIR}_$OCMETHOD/${TASK}_$OCFCPERT
+  [ -d $fdbtempdir ] || (umask 022 ; mkdir -p -m 755 $fdbtempdir )
+  cd $fdbtempdir
+ fi
+fi
+
+FCCHUNK=%FCCHUNK%
+FCLENGTH=%FCLENGTH%
+
+pwd
+
+# ((NTOTAL=FCTOTAL-1))
+NTOTAL=$EPSNENS
+
+#
+#
+# 1. Ensemble Means
+#
+#
+
+
+#
+#  ARCHIVING of pressure level fields
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+    $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE   = EM,
+    STREAM = ENFO,
+    DATE=$MARS_DATE,
+    LEVEL   = 1000/925/850/700/500/200/100/50/10,
+    PARAM   = 129.171/131.171/132.171/130.171,
+    TIME=00,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+#
+#  ARCHIVING  of velocity potential and stream function at 200 hPA
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+   $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE   = EM,
+    STREAM = EF,
+    DATE=$MARS_DATE,
+    LEVEL   = 200,
+    PARAM   = 0001.171/002.171,
+    TIME=00,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+#
+#  ARCHIVING  of surface level fields
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+   $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    TYPE   = EM,
+    STREAM = EF,
+    DATE=$MARS_DATE,
+    PARAM   =  78.171/79.171/136.171/137.171/151.171/165.171/166.171/167.171/201.171/202.171/228.173/164.171/144.173/139.171/189.173,
+    TIME=00,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+#
+# Archiving of individual ensemble members
+#
+#
+
+#
+#  ARCHIVING of pressure level fields
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+    $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE   = FCMEAN,
+    STREAM = EF,
+    DATE=$MARS_DATE,
+    LEVEL   = 1000/925/850/700/500/200/100/50/10,
+    PARAM   = 129.171/131.171/132.171/130.171,
+    TIME=00,
+    NUMBER=0/TO/$NTOTAL,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+
+#
+#  ARCHIVING  of velocity potential and stream function at 200 hPA
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+   $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE   = FCMEAN,
+    STREAM = EF,
+    DATE=$MARS_DATE,
+    LEVEL   = 200,
+    PARAM   = 001.171/002.171,
+    TIME=00,
+    NUMBER=0/TO/$NTOTAL,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+
+
+#
+#  ARCHIVING  of surface level fields
+#
+#
+#
+
+marsgen $MARS_CHECK << EOF > marsshell
+  verb,
+   $MARS_DIRECTIVES
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    TYPE   = FCMEAN,
+    STREAM = EF,
+    DATE=$MARS_DATE,
+    NUMBER=0/TO/$NTOTAL,
+    PARAM   =  78.171/79.171/136.171/137.171/151.171/165.171/166.171/167.171/201.171/202.171/228.173/164.171/144.173/139.171/189.173,
+    TIME=00,
+    STEP=96-264/264-432/432-600/600-768
+EOF
+
+. marsshell
+
+
+
+%include <endt.h>
+%include <step2.h>

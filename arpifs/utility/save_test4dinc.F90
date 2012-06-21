@@ -15,6 +15,7 @@ SUBROUTINE SAVE_TEST4DINC(kstep)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    07-Jun-2004 Re-wrote for GMV/GFL
 !        Y.Tremolet    17-Feb-2005 Conserving interp., change file names
+!       M.Drusch      18-Jan-2007 introduce nconf 302
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -54,7 +55,7 @@ IF (lstep_testinc(kstep)) THEN
   IF (NCONF==131) THEN
     clfile(1:26)='TEST4DINC/minXXggXXXXhXXXX'
     WRITE(clfile(14:15),'(I2.2)')NUPTRA
-  ELSEIF (NCONF==1) THEN
+  ELSEIF (NCONF==1.OR.NCONF==302) THEN
     IF (LOBSC1) THEN
     clfile(1:26)='TEST4DINC/traXXggXXXXhXXXX'
       WRITE(clfile(14:15),'(I2.2)')NUPTRA

@@ -361,20 +361,40 @@ DO JK=KLEV-1,JKT1,-1
       ZBUOH5 (JL,JKK)=0.0_JPRB
       ZBUOH  (JL,JKK)=0.0_JPRB
       ZQPRCV5(JL,JKK)=0.0_JPRB
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZQPRCV (JL,JKK)=0.0_JPRB
       ZLGLAC5(JL,JKK)=0.0_JPRB  
       ZLGLAC (JL,JKK)=0.0_JPRB  
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZTU5   (JL,JKK)=ZTU05(JL,JKK)
       ZTU    (JL,JKK)=ZTU0 (JL,JKK)
       ZQU5   (JL,JKK)=ZQU05(JL,JKK)
       ZQU    (JL,JKK)=ZQU0 (JL,JKK)
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZUU5   (JL,JKK)=ZUU05(JL,JKK)
       ZUU    (JL,JKK)=ZUU0 (JL,JKK)
       ZVU5   (JL,JKK)=ZVU05(JL,JKK)
       ZVU    (JL,JKK)=ZVU0 (JL,JKK)
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZLU5   (JL,JKK)=0.0_JPRB
       ZLU    (JL,JKK)=0.0_JPRB
       ZZWU2H5(JL,JKK)=0.0_JPRB
+    ENDDO
+  ENDDO
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
       ZZWU2H (JL,JKK)=0.0_JPRB    
       ZZSUH5 (JL,JKK)=0.0_JPRB
       ZZSUH  (JL,JKK)=0.0_JPRB   
@@ -387,7 +407,7 @@ DO JK=KLEV-1,JKT1,-1
 !        1.2    INITIALISE FIELDS AT LOWEST HALF MODEL LEVEL
 !        ---------------------------------------------------------
 
-    LL_LDO_ASC=.TRUE.
+!LOP     LL_LDO_ASC=.TRUE.
 
     DO JL=KIDIA,KFDIA
   
@@ -396,14 +416,14 @@ DO JK=KLEV-1,JKT1,-1
        & - PTEN(JL,KLEV)/PTEN5(JL,KLEV) &
        & - RETV*PQEN(JL,KLEV)/(1.0_JPRB+RETV*PQEN5(JL,KLEV)) )  
 
-!LOP    ZSQRTUV5=SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2)
-!LOP    IF (ZSQRTUV5 > REPUST) THEN
-!LOP      ZUST5 = ZSQRTUV5
-!LOP      ZUST = (PSSTRU(JL)*PSSTRU5(JL)+PSSTRV(JL)*PSSTRV5(JL))/ZUST5
-!LOP    ELSE
-!LOP      ZUST5 = REPUST
-!LOP      ZUST = _ZERO_
-!LOP    ENDIF
+!LOP      ZSQRTUV5=SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2)
+!LOP      IF (ZSQRTUV5 > ZREPUST) THEN
+!LOP        ZUST5 = ZSQRTUV5
+!LOP        ZUST  = (PSSTRU (JL)*PSSTRU5(JL)+PSSTRV (JL)*PSSTRV5(JL))/ZUST5
+!LOP      ELSE
+!LOP        ZUST5 = ZREPUST
+!LOP        ZUST  = 0.0_JPRB
+!LOP      ENDIF
       ZUST5 = 0.1_JPRB
       ZUST = 0.0_JPRB
 
@@ -414,7 +434,7 @@ DO JK=KLEV-1,JKT1,-1
        & + PTEN5(JL,KLEV)*PQHFL(JL,KLEV+1)) &
        & - ZKHVFL5*ZRHO) / ZRHO5  
 
-      ZFACT3 = ZUST5**3._JPRB &
+      ZFACT3 = ZUST5**3 &
        & - 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)  
       ZWS5  = 1.2_JPRB * MAX(ZFACT3,0.0_JPRB)**(1.0_JPRB/3._JPRB)
       IF (ZFACT3 > 0.0_JPRB) THEN
@@ -432,7 +452,7 @@ DO JK=KLEV-1,JKT1,-1
         ZWS = 0.0_JPRB
       ENDIF
 
-      IF (ZWS5  >  0.0_JPRB) THEN
+      IF (ZKHVFL5 < 0.0_JPRB) THEN
         LLGO_ON(JL)  = .TRUE.
         ILAB(JL,KLEV)= 1
         ZFACT4=-1.5_JPRB*PAHFS5(JL,KLEV+1)/(ZRHO5*ZWS5*RCPD)
@@ -490,7 +510,7 @@ DO JK=KLEV-1,JKT1,-1
 !               (SIMPLIFIED SCHEME)
 !        -------------------------------------------------
  
-    LL_LDO_ASC=.TRUE.
+!LOP    LL_LDO_ASC=.TRUE.
 
     DO JL=KIDIA,KFDIA
  
@@ -590,7 +610,7 @@ DO JK=KLEV-1,JKT1,-1
 !        2.1  DO THE VERTICAL ASCENT UNTIL VELOCITY BECOMES NEGATIVE
 !       ------------------------------------------------------------
 
-  IF (LL_LDO_ASC) THEN
+!LOP  IF (LL_LDO_ASC) THEN
 
     IKSTART=JK
 
@@ -649,9 +669,9 @@ DO JK=KLEV-1,JKT1,-1
       ENDIF
     ENDDO
 
-    LL_LDO_ASC=.FALSE.
+!LOP     LL_LDO_ASC=.FALSE.
 
-  ENDIF
+!LOP  ENDIF
 
 ENDDO
 

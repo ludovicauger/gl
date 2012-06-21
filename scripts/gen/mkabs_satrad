@@ -1,5 +1,5 @@
 :
-#mkabs_satrad        version:  20040608
+#mkabs_satrad        version:  20100111
 set  -euxv
 
 #=======================================================================
@@ -8,8 +8,9 @@ set  -euxv
 #     ----------------------
 #
 #     Purpose     : Make absolute binaries for ATOVS pre-screening,
-#     -------       Geostationary clear-sky radiance pre-screening
-#                   and ozone data pre-screening
+#     -------       Geostationary clear-sky radiance pre-screening,
+#                   ozone data pre-screening and microwave imager
+#                   pre-screening 
 #
 #     Usage       : mkabs_satrad
 #     -----
@@ -20,11 +21,21 @@ set  -euxv
 #=======================================================================
 set  +v
 
-ar xv $LIBS/libsatrad.a  screen_1c.o geos_prescreen.o bufr_screen_ssmi.o \
-                         bufr_screen_ssmi_1d.o reo3_prescreen.o
+ar xv $LIBS/libsatrad.a  screen_1c.o geos_prescreen.o \
+                         bufr_screen_ssmi_1d.o bufr_screen_ssmis_1d.o \
+                         bufr_screen_mwri_1d.o \
+                         bufr_screen_amsre_1d.o bufr_screen_tmi_1d.o \
+                         reo3_prescreen.o bufr_grid_screen.o \
+                         bufr_grid_screen_keep.o gaussgrid.o \
+                         distance_between.o mod_grid_screen.o \
+                         bufr_screen_iasi.o bufr_screen_meris.o \
+                         bufr_screen_windsat_1d.o \
+                         bufr_screen_smos.o \
+                         emiskf_update_amsua.o emiskf_update_amsub.o \
+                         emiskf_update_mhs.o
 
-if [[ $ARCH = ibm_power4 ]] ; then
-  LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+if [[ $ARCH = ibm_power* ]] ; then
+  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
 else
   LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
 fi
@@ -34,30 +45,102 @@ fi
 LD=$(echo "$LD" | sed 's/mpxlf/xlf/')
 
 $LD $LDRFLG -o ${BINS}/an/screen_1c screen_1c.o \
-    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lemos -lodbdummy \
+    -lessl -lmpi_serial \
     -bloadmap:${LOGS}/load.map.screen_1c \
     -bmap:${LOGS}/load.map.screen_1c
 
 $LD $LDRFLG -o ${BINS}/an/geos_prescreen  geos_prescreen.o \
-    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lemos -lodbdummy \
+    -lessl -lmpi_serial \
     -bloadmap:${LOGS}/load.map.geos_prescreen \
     -bmap:${LOGS}/load.map.geos_prescreen
 
-$LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmi  bufr_screen_ssmi.o \
-    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
-    -bloadmap:${LOGS}/load.map.bufr_screen_ssmi \
-    -bmap:${LOGS}/load.map.bufr_screen_ssmi
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_iasi  bufr_screen_iasi.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_iasi \
+    -bmap:${LOGS}/load.map.bufr_screen_iasi
 
 $LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmi_1d  bufr_screen_ssmi_1d.o \
-    -L$LIBS -lsatrad -lifsaux -lodb -lemos -lodbdummy \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
     -bloadmap:${LOGS}/load.map.bufr_screen_ssmi_1d \
     -bmap:${LOGS}/load.map.bufr_screen_ssmi_1d
 
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmis_1d  bufr_screen_ssmis_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_ssmis_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_ssmis_1d
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_amsre_1d  bufr_screen_amsre_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_amsre_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_amsre_1d
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_mwri_1d  bufr_screen_mwri_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_mwri_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_mwri_1d
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_tmi_1d  bufr_screen_tmi_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_tmi_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_tmi_1d
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_windsat_1d  bufr_screen_windsat_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_windsat_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_windsat_1d
+
 $LD $LDRFLG -o ${BINS}/an/reo3_prescreen  reo3_prescreen.o \
-    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lemos -lodbdummy \
+    -lessl -lmpi_serial \
     -bloadmap:${LOGS}/load.map.reo3_prescreen \
     -bmap:${LOGS}/load.map.reo3_prescreen
 
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_meris  bufr_screen_meris.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_meris \
+    -bmap:${LOGS}/load.map.bufr_screen_meris
+
+$LD $LDRFLG -o ${BINS}/an/bufr_grid_screen  bufr_grid_screen.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lifs -lemos -lmpi_serial \
+    -lodb -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_grid_screen \
+    -bmap:${LOGS}/load.map.bufr_grid_screen
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_smos  bufr_screen_smos.o \
+    -L$LIBS -lsatrad -lifsaux -lalgor -lodb -lemos -lodbdummy \
+    -lessl -lmpi_serial \
+    -bloadmap:${LOGS}/load.map.bufr_screen_smos \
+    -bmap:${LOGS}/load.map.bufr_screen_smos
+
+create_odbglue ECMA
+odbglue=_odb_glue.o
+
+
+$LD $LDRFLG -o ${BINS}/an/emiskf_update_amsua.x  emiskf_update_amsua.o \
+            $odbglue -bloadmap:${LOGS}/load.map.emiskf_update_amsua \
+            -L$LIBS -lsatrad -lifsaux -lifs -lodb -lodbdummy -lECMA -lmpi_serial \
+            -lessl
+
+$LD $LDRFLG -o ${BINS}/an/emiskf_update_amsub.x  emiskf_update_amsub.o \
+            $odbglue -bloadmap:${LOGS}/load.map.emiskf_update_amsub \
+            -L$LIBS -lsatrad -lifsaux -lifs -lodb -lodbdummy -lECMA -lmpi_serial \
+            -lessl
+
+$LD $LDRFLG -o ${BINS}/an/emiskf_update_mhs.x  emiskf_update_mhs.o \
+            $odbglue -bloadmap:${LOGS}/load.map.emiskf_update_mhs \
+            -L$LIBS -lsatrad -lifsaux -lifs -lodb -lodbdummy -lECMA -lmpi_serial \
+            -lessl
 
 echo "Load Map for screen_1c"
 cat  ${LOGS}/load.map.screen_1c
@@ -65,13 +148,43 @@ echo ""
 echo "Load Map for geos_prescreen"
 cat  ${LOGS}/load.map.geos_prescreen
 echo ""
-echo "Load Map for bufr_screen_ssmi"
-cat  ${LOGS}/load.map.bufr_screen_ssmi
+echo "Load Map for bufr_screen_iasi"
+cat  ${LOGS}/load.map.bufr_screen_iasi
+echo ""
+echo "Load Map for bufr_screen_mwri_1d"
+cat  ${LOGS}/load.map.bufr_screen_mwri_1d
 echo ""
 echo "Load Map for bufr_screen_ssmi_1d"
 cat  ${LOGS}/load.map.bufr_screen_ssmi_1d
 echo ""
+echo "Load Map for bufr_screen_ssmis_1d"
+cat  ${LOGS}/load.map.bufr_screen_ssmis_1d
+echo ""
+echo "Load Map for bufr_screen_amsre_1d"
+cat  ${LOGS}/load.map.bufr_screen_amsre_1d
+echo ""
+echo "Load Map for bufr_screen_tmi_1d"
+cat  ${LOGS}/load.map.bufr_screen_tmi_1d
+echo ""
 echo "Load Map for reo3_prescreen"
 cat  ${LOGS}/load.map.reo3_prescreen
+echo ""
+echo "Load Map for bufr_screen_meris"
+cat  ${LOGS}/load.map.bufr_screen_meris
+echo ""
+echo "Load Map for bufr_grid_screen"
+cat  ${LOGS}/load.map.bufr_grid_screen
+echo ""
+echo "Load Map for bufr_screen_smos"
+cat  ${LOGS}/load.map.bufr_screen_smos
+echo ""
+echo "Load Map for emiskf_update_amsua"
+cat  ${LOGS}/load.map.emiskf_update_amsua
+echo ""
+echo "Load Map for emiskf_update_amsub"
+cat  ${LOGS}/load.map.emiskf_update_amsub
+echo ""
+echo "Load Map for emiskf_update_mhs"
+cat  ${LOGS}/load.map.emiskf_update_mhs
 
 exit

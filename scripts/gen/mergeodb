@@ -1,5 +1,5 @@
 :
-#mergeodb       version:  20040401
+#mergeodb       version:  20100624
 set -euxv
 
 #=======================================================================
@@ -11,7 +11,7 @@ set -euxv
 #     -------       and updates sequence numbers and other stuff
 #                   in preparation for IFS analysis run
 #                               
-#     Usage       : mergeodb  [-l dbname] [-t task1] ... [-t taskN] 
+#     Usage       : mergeodb  [-l dbname] [-t task1] ... [-t taskN] [-s] [-w] [-f]
 #     -----                    
 #                                            
 #     Parameters  : -l dbname - database name (default = 'ECMA')
@@ -21,6 +21,9 @@ set -euxv
 #                               If no tasks were given, script will
 #                               automatically scan for tasks from
 #                               directory names $WDIR/$dbname.*
+#                   -s        - if surface analysis
+#                   -w        - if subwindows
+#                   -f        - if fc_sens_obs
 #
 #
 #     Example     : mergeodb -l ECMA -t CONV -t ATOV
@@ -34,24 +37,24 @@ set -euxv
 #=======================================================================
 set +v 
 
-[[ $MKCMARPL = true ]] || exit 0
-
-if [[ -f $WDIR/mergeodb_done ]] ; then
-  exit 0
-fi
-
 thisdir=$(pwd)
 
-USAGE="$0 [-l dbname] [-t task1] ... [-t taskN]"
+USAGE="$0 [-l dbname] [-t task1] ... [-t taskN] [-s] [-w] [-f]"
 
 errflg=0
 dbname=ECMA
 tasks=
+surf=0
+fc_sens_obs=0
+subwindows=0
 
-while getopts l:t:  option
+while getopts l:sft:w  option
 do
   case $option in
     l) dbname=$OPTARG;;
+    s) surf=1;;
+    f) fc_sens_obs=1;;
+    w) subwindows=1;;
     t) tasks="$tasks $OPTARG";;
    \?) errflg=1;;
   esac
@@ -72,16 +75,32 @@ fi
 
 set +x
 
-subproc="&"
-
-cd $WDIR
-
 #-- Need auto-detection ?
 if [[ "$tasks" = "" ]] ; then
-  tasks=$(ls -1d * | perl -ne 'if (m/^'"$dbname"'\.(\w+)$/) { s/^'"$dbname"'\.(\w+)$/\1/g; print; }')
+  cd $WDIR
+  tasks=$(ls -1d $dbname.* | perl -ne 'if (m/^'"$dbname"'\.(\w+)$/) { s/^'"$dbname"'\.(\w+)$/\1/g; print; }')
+  if [[ $surf -eq 0 ]] ; then
+    #-- exclude the "surf_conv"
+    tasks=$(echo "$tasks" | perl -pe 's/\bsurf_conv\b//g')
+  fi
+  cd $thisdir
 fi
 
-tasks=$(echo $tasks | perl -pe 's/(\S+)\s+/\1 /g;')
+tasks=$(echo "$tasks" | perl -pe 's/(\S+)\s+/\1 /g;')
+
+saved_WDIR=$WDIR
+if [[ $surf -eq 1 ]] ; then
+  export WDIR=$WDIR/surf
+  if [[ ! -d $WDIR ]] ; then
+    mkdir -p $WDIR
+  fi
+fi
+
+if [[ -f $WDIR/mergeodb_done_$dbname ]] ; then
+  exit 0
+fi
+
+cd $WDIR
 
 [[ -d $dbname ]] && rm -rf $dbname
 mkdir $dbname
@@ -98,10 +117,13 @@ typeset ntask=0
 
 typeset ddfile=$dbname.dd
 typeset schema_file=$dbname.sch
+typeset flags_file=$dbname.flags
+
 typeset iomap_file=$WDIR/$dbname/$dbname.iomap
 
 typeset ddfile_task=/dev/null
 typeset schema_file_task=/dev/null
+typeset flags_file_task=/dev/null
 
 typeset taskdir
 typeset task
@@ -118,9 +140,27 @@ last_ddfile=""
 
 typeset alltasks="-x"
 
+if [[ "$dbname" = "CCMA" ]] ; then
+  dots="$WDIR"
+elif [[ $surf -eq 1 ]] ; then
+  dots="../.."
+  alltasks="$alltasks -s"
+else
+  dots=".."
+fi
+
+if [[ $fc_sens_obs -eq 1 ]] ; then
+   dots=".."
+   alltasks="$alltasks -f"
+fi
+
 for task in $tasks
 do
-  taskdir=../$dbname.$task
+  if [[ $surf -eq 1 ]] ; then
+    taskdir=$dots/$dbname.$task
+  else
+    taskdir=$dots/$dbname.$task
+  fi
   [[ -d $taskdir ]] || continue
 
   alltasks="$alltasks -t $task"
@@ -135,25 +175,36 @@ do
   #   we also need I/O-map files, in order to retrieve offset-information for partial extraction
   typeset eff_io_method=$(head -1 $ddfile_task | awk '{print $3}' | sed 's/ //g')
   if [[ "$eff_io_method" = 4 ]] ; then
-    typeset iomap_file_task=$WDIR/$dbname.$task/$dbname.iomap
-    [[ -f $iomap_file_task ]] || {
+    typeset iomap_file_task=$saved_WDIR/$dbname.$task/$dbname.iomap
+    if [[ ! -f $iomap_file_task ]] ; then
       echo "***Error: Unable to locate I/O-map file ($iomap_file_task) for component database '$task'"
       exit 1
-    }
-    #-- debug (should go away one bright day ...) --
-    cp $WDIR/$dbname.$task/$dbname.iomap $WDIR/$dbname.$task/$dbname.iomap.b2o
-    #-- end debug
-    iomap_file_task="\$WDIR/$dbname.$task/$dbname.iomap"
+    fi
+    if [[ $surf -eq 1 ]] ; then
+      iomap_file_task="$saved_WDIR/$dbname.$task/$dbname.iomap"
+    else
+      iomap_file_task="\$WDIR/$dbname.$task/$dbname.iomap"
+    fi
     echo "$iomap_file_task" >> $iomap_file
   fi
 
+  last_iomap_file=$iomap_file_task
+
   schema_file_task=$taskdir/$schema_file
-  [[ -f $schema_file ]] || {
+  if [[ ! -f $schema_file ]] ; then
     cp $schema_file_task $schema_file || {
       echo "***Error: Unable to copy SCHEMA-file from '$schema_file_task' to '$schema_file'"
       exit 1
     }
-  }
+  fi
+
+  flags_file_task=$taskdir/$flags_file
+  if [[ ! -f $flags_file ]] ; then
+    cp $flags_file_task $flags_file || {
+      echo "***Error: Unable to copy FLAGS-file from '$flags_file_task' to '$flags_file'"
+      exit 1
+    }
+  fi
 
   last_ddfile=$ddfile_task
 
@@ -165,54 +216,6 @@ do
   ((npools+=$ncount))
 done
 wait
-
-#--- Warning !!
-# - Analysis will currently fail if no. of pools is less than $NPES_AN -- a very rare situation ;
-# - Until we fix readoba.F90 & writeoba.F90 in IFS-vob, we need a workaround ;
-# - Lets extend no. of pools present in the LAST taskdir to fill the gap between $NPES_AN minus $npools ;
-# - This technique works ONLY if ODB_WRITE_EMPTY_FILES is set to 0 -- the default ;
-
-export ODB_WRITE_EMPTY_FILES=${ODB_WRITE_EMPTY_FILES:=0}
-
-if [[ $npools -lt $NPES_AN ]] ; then
-  if [[ $ODB_WRITE_EMPTY_FILES -eq 0 && "$last_ddfile" != "" ]] ; then
-    taskdir=$(dirname $last_ddfile)
-    old_ddfile=$last_ddfile
-    nlines=$(wc -l $old_ddfile | sed 's/ //g')
-    old_count=$(head -5 $old_ddfile | tail -1)
-    ((addmore = $NPES_AN - $npools))
-    ((new_count = old_count + addmore))
-    echo "***WARNING: Adding $addmore (empty) pools to $taskdir; had=$old_count, has now=$new_count"
-    n=$old_count
-    while [[ $n -lt $new_count ]]
-    do
-      ((n+=1))
-##      [[ -d $taskdir/$n ]] || mkdir -p $taskdir/$n || {
-##        set +x
-##        echo "***Error: Unable to create $taskdir/$n"
-##        exit 1
-##        set -x
-##      }
-      ((npools+=1))
-##      ln -s $taskdir/$n $npools
-    done
-    new_ddfile=$last_ddfile.new
-  # Records #1..4
-    head -4 $old_ddfile > $new_ddfile
-  # Record #5 : new, extended no. of pools for this obs.group
-    echo "$new_count"  >> $new_ddfile
-  # Record #6 onwards : the rest of the metadata
-    awk '{if (NR > 5) print;}' $old_ddfile >> $new_ddfile
-    cp $old_ddfile $last_ddfile.old
-    mv $new_ddfile $last_ddfile
-  else
-    set +x
-    echo "***Error: No. of pools is less than NPES_AN=$NPES_AN and ODB_WRITE_EMPTY_FILES is not 0"
-    echo "          Subsequent analysis will fail, until fixes to readoba.F90 & writeoba.F90 are provided"
-    echo "          Either set ODB_WRITE_EMPTY_FILES=0 and/or make sure you have at least NPES_AN pools"
-    exit 1
-  fi
-fi
 
 if [[ -f $errfile ]] ; then
   echo "***Error has occurred while trying to create symbolic links to component databases"
@@ -245,6 +248,7 @@ echo "mergeodb: Total number of pools       : $npools"
 
 # Create IOASSIGN file(s) under $WDIR/$dbname
 
+echo "mergeodb: create_ioassign -l $dbname -n $npools $alltasks"
 create_ioassign -l $dbname -n $npools $alltasks
 
 echo "mergeodb: Total number of obs. groups : $ntask"
@@ -255,23 +259,76 @@ echo "$(date): End symbolic linking"
 export ODB_MERGEODB_DIRECT=${ODB_MERGEODB_DIRECT:=0}
 [[ $ODB_MERGEODB_DIRECT -eq 0 ]] || exit 0
 
-# An important thing for reproducible results when changing no. of PEs (the default is 2)
-export ODB_REPRODUCIBLE_SEQNO=2
+if [[ $dbname = CCMA ]] ; then
+  #-- With dbname CCMA we modify seqno@hdr only
+  export ODB_SEQNO_INC=${ODB_SEQNO_INC:=10000000}
 
-if [[ -f $WDIR/$dbname.simulobs/$dbname.dd ]] ; then
+  n=0
+  if [[ $subwindows -gt 0 ]] ; then
+  export ODB_CONSIDER_TABLES_$dbname="/hdr/"
+  for task in $tasks
+  do
+    if [[ $n -gt 0 ]] ; then
+      dbdir=$WDIR/$dbname.$task
+      export IOASSIGN=$dbdir/$dbname.IOASSIGN
+      export ODB_SRCPATH_$dbname=$dbdir
+      export ODB_DATAPATH_$dbname=$dbdir
+      run_parallel $BINS/adjust_seqnos.x $dbname $n
+
+      #Hint: When going reverse: put -$n instead $n i.e.
+      #-- run_parallel $BINS/adjust_seqnos.x $dbname -$n
+    fi
+    ((n += $ODB_SEQNO_INC))
+  done
+  fi
+
+elif [[ -f $WDIR/$dbname.aeolus_md_nadir/$dbname.dd ]] ; then
+  echo "mergeodb: aeolus_md_nadir found"
+  export SIMULOBS=1
+elif [[ -f $WDIR/$dbname.aeolus_md_offnadir/$dbname.dd ]] ; then
+  echo "mergeodb: aeolus_md_offnadir found"
   export SIMULOBS=1
 else
-  export SIMULOBS=0
+
+  #-- An important thing for reproducible results when changing no. of PEs (the default is 4)
+  export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
+
+  if [[ -f $WDIR/$dbname.simulobs/$dbname.dd ]] ; then
+    export SIMULOBS=1
+  else
+    export SIMULOBS=0
+  fi
+
+  export ODB_IO_GRPSIZE=$(grpsize $dbname)
+
+  odbshuffle -i$dbname -o$dbname || {
+    echo "***Error: ODBSHUFFLE/update for database '$dbname' has failed"
+    exit 1
+  }
+
 fi
 
-odbshuffle -i$dbname -o$dbname || {
-  echo "***Error: ODBSHUFFLE/update for database '$dbname' has failed"
-  exit 1
-}
+#--------------- Create restart tarfile for surface analysis ------------
+
+if [[ $dbname = ECMA  &&  $surf = 1 ]] ; then
+  set -xv
+  cd $WDIR ; cd ..
+  dir=$dbname.surf_conv
+  if [[ $DOFDBK != true ]] ; then
+    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
+    find $dir -name 'bufr' -type f -print | xargs rm -f
+  fi
+  if [[ -d $dir ]] ; then
+    tarfile=$dir.tar.do_not_use.just_for_restart
+    tar cf $tarfile $dir
+    pwd
+    ls -ld $tarfile $dir
+  fi
+fi
 
 cd $thisdir
 
-echo "MERGEODB finished at $(date)" > $WDIR/mergeodb_done
+echo "MERGEODB finished at $(date)" > $WDIR/mergeodb_done_$dbname
 
 exit
 

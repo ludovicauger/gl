@@ -1,6 +1,5 @@
-
 :
-#monthlyMean         version:  20040820
+#monthlyMean         version:  20081021
 set -euxv
 
 #=======================================================================
@@ -22,6 +21,14 @@ set +v
 
 USAGE="$0  [-m mode]"
 
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
+
 errflg=0
 
 while getopts m:  option
@@ -31,6 +38,7 @@ do
    \?) errflg=1;;
   esac
 done
+
 
 #=======================================================================
 #   Check parameters
@@ -51,119 +59,53 @@ fi
 #======================================================================
 #   Some directories and environment variables
 #======================================================================
+#MARS_MULTITARGET_STRICT_FORMAT=1
+#export MARS_MULTITARGET_STRICT_FORMAT
 
-BINDIR=/era/data/bin/MonthlySuite
 GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
 CHECK_DIR $GRBDIR
 export CONFIG_INTERP=FILEIO
-export XLFRTEOPTS=NAMELIST=old
+
+BINDIR=/era/work/monthly/bin
+
+PRNT=.true.
+PRNT=.false.
 
 
 #=======================================================================
 #   Define year, month and number of days in month
 #=======================================================================
-YYYYMM=$( substring  $BASETIME  1  6 )
-  YYYY=$( substring  $BASETIME  1  4 )
-    MM=$( substring  $BASETIME  5  6 )
+eomdate=$( newdate  $BASETIME  -24 )
+YYYYMM=$( substring  $eomdate  1  6 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
 
-#=======================================================================
-#   ECFS directories
-#=======================================================================
-
-ECFMON=$FDBASE/clim/monthly/$YYYY
-
-ND=$(/era/data/bin/ndays_in_month $MM $YYYY)
+D0=00
+D1=01
+ND=$(/era/intprod/bin/ndays_in_month $MM $YYYY)
 echo "present year/month: YYYYMM YYYY MM and ND will be:" $YYYYMM $YYYY $MM $ND
 
 #=======================================================================
-#   Define previous year, month and number of days. 
+#   GEMS GRG fields
 #=======================================================================
-YYYO=$YYYY
-((MO = $MM - 1 ))
-if [ $MO -le 00 ]
-then
-  MO=12
-((YYYO = $YYYY - 1 ))
+if [[ $LGRG = true && $INIGRG = true ]] ; then
+  grgml=${grg_ml}
+  grgpl=${grg_pl}
+  grgtc=${grg_tc}
+else
+  grgml=""
+  grgpl=""
+  grgtc=""
 fi
-
-if [ $MO -le 9 ]
-then
-  MO=0${MO}
-fi
-NO=$(/era/data/bin/ndays_in_month $MO $YYYO)
-((NOM1 = $NO - 1 ))
-
-echo "previous year/month: YYYO MO NO NOM1 = " $YYYO $MO $NO $NOM1
 
 #=======================================================================
 #   Model levels:
 #=======================================================================
 if   [[ $mode = ml ]] ; then
 
-  for HH in 00 06 12 18 ; do
-
-    if [[ $HH = 18 ]] ; then
-      cat > marsfcml <<@@
-        RETRIEVE,
-          CLASS      = $CLASS,
-          TYPE       = FC,
-          STREAM     = DA,
-          EXPVER     = $EXPVER,
-          REPRES     = SH,
-          LEVTYPE    = ML,
-          LEVELIST   = 01/to/60,
-          PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
-          DATE       = $YYYO$MO$NO,
-          TIME       = $HH,
-          STEP       = 06,
-          TARGET     = "$GRBDIR/${EXPVER}_fcml_${YYYYMM}_${HH}Z+06"
-        RETRIEVE,
-          DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND
-@@
-
-    else
-
-      cat > marsfcml <<@@
-        RETRIEVE,
-          CLASS      = $CLASS,
-          TYPE       = FC,
-          STREAM     = DA,
-          EXPVER     = $EXPVER,
-          REPRES     = SH,
-          LEVTYPE    = ML,
-          LEVELIST   = 01/to/60,
-          PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
-          DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
-          TIME       = $HH,
-          STEP       = 06,
-          TARGET     = "$GRBDIR/${EXPVER}_fcml_${YYYYMM}_${HH}Z+06"
-@@
-
-    fi
-
-    mars < marsfcml
-
-  done
-
-  cat > namome << @@
- &namome 
-        logfile='$BINDIR/monthly_mean_fcml_$YYYY${MM}.log',
-        lulog=6,print=.f.,
-        numars=4,lev_type='fcml',
-        da_file(1)='$GRBDIR/${EXPVER}_fcml_${YYYYMM}_00Z+06',
-        da_file(2)='$GRBDIR/${EXPVER}_fcml_${YYYYMM}_06Z+06',
-        da_file(3)='$GRBDIR/${EXPVER}_fcml_${YYYYMM}_12Z+06',
-        da_file(4)='$GRBDIR/${EXPVER}_fcml_${YYYYMM}_18Z+06',
-        npar=11,params=129,130,133,135,138,152,155,203,246,247,248,
-        mnth_file='$GRBDIR/${EXPVER}_fcml_mnth_$YYYY$MM',
-        moda_file='$GRBDIR/${EXPVER}_fcml_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=06,day=01,
- &end
-@@
-  $BINDIR/monthly_mean_on_IBM.x < namome
-
-
-  for HH in 00 06 12 18 ; do
+#   split the model level monthly mean job in two parts due to MARS limitations.
+#   part 1 does temperature and wind (the Spectrals)
+#   part 2 does humidity, ozone and clouds (the Gaussians)
 
     cat > marsanml <<@@
       RETRIEVE,
@@ -173,53 +115,137 @@ if   [[ $mode = ml ]] ; then
         EXPVER     = $EXPVER,
         REPRES     = SH,
         LEVTYPE    = ML,
-        LEVELIST   = 01/to/60,
-        PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
-        DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
-        TIME       = $HH,
+        LEVELIST   = 01/to/$LEVELS,
+        PARAM      = 129/130/135/138/152/155,
+        DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+        TIME       = 0000/0600/1200/1800,
         STEP       = 00,
-        TARGET     = "$GRBDIR/${EXPVER}_anml_${YYYYMM}_${HH}Z+00"
+        TARGET     = "$GRBDIR/${EXPVER}_anml_$YYYY$MM.[PARAM]"
 @@
 
+  if [ -s $GRBDIR/${EXPVER}_anml_$YYYY$MM.129 ]
+  then
+    echo  $GRBDIR/${EXPVER}_anml_$YYYY$MM.129 'exists'
+    rm -f $GRBDIR/${EXPVER}_anml_$YYYY$MM.???  || true
     mars < marsanml
-
-  done
+  else
+    mars < marsanml
+  fi
+  rm -f marsanml
  
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_anml_$YYYY${MM}.log',
-        lulog=6,print=.f.,
-        numars=4,lev_type='anml',
-        da_file(1)='$GRBDIR/${EXPVER}_anml_${YYYYMM}_00Z+00',
-        da_file(2)='$GRBDIR/${EXPVER}_anml_${YYYYMM}_06Z+00',
-        da_file(3)='$GRBDIR/${EXPVER}_anml_${YYYYMM}_12Z+00',
-        da_file(4)='$GRBDIR/${EXPVER}_anml_${YYYYMM}_18Z+00',
-        npar=11,params=129,130,133,135,138,152,155,203,246,247,248,
-        mnth_file='$GRBDIR/${EXPVER}_anml_mnth_$YYYY$MM',
-        moda_file='$GRBDIR/${EXPVER}_anml_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=00,day=01,
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_anml_$YYYY$MM.',
+        npar=06,params=129,130,135,138,152,155,lev_type=109,nlev=$LEVELS,
+        year=$YYYY,month=$MM,fclen=00,mislim=00,hour_step=06,
+        mnth_file='$GRBDIR/${EXPVER}_anml_mnth1_$YYYY$MM',
+        moda_file='$GRBDIR/${EXPVER}_anml_moda1_$YYYY$MM',
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  cat namome
+  $BINDIR/monthly_mlev < namome
+  rm -f namome 
 
-  chmod 666 $GRBDIR/${EXPVER}_anml_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_anml_moda_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_fcml_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_fcml_moda_$YYYY$MM
+    cat > marsanml <<@@
+      RETRIEVE,
+        CLASS      = $CLASS,
+        TYPE       = AN,
+        STREAM     = DA,
+        EXPVER     = $EXPVER,
+        REPRES     = SH,
+        LEVTYPE    = ML,
+        LEVELIST   = 01/to/$LEVELS,
+        PARAM      = 133/203.128/246/247/248${grgml},
+        DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+        TIME       = 0000/0600/1200/1800,
+        STEP       = 00,
+        TARGET     = "$GRBDIR/${EXPVER}_anml_$YYYY$MM.[PARAM]"
+@@
 
-  ecp -o $GRBDIR/${EXPVER}_anml_mnth_$YYYY$MM ec:$ECFMON/.
-  ecp -o $GRBDIR/${EXPVER}_anml_moda_$YYYY$MM ec:$ECFMON/.
-  ecp -o $GRBDIR/${EXPVER}_fcml_mnth_$YYYY$MM ec:$ECFMON/.
-  ecp -o $GRBDIR/${EXPVER}_fcml_moda_$YYYY$MM ec:$ECFMON/.
+  if [ -s $GRBDIR/${EXPVER}_anml_$YYYY$MM.133 ]
+  then
+    echo  $GRBDIR/${EXPVER}_anml_$YYYY$MM.133 'exists'
+    rm -f $GRBDIR/${EXPVER}_anml_$YYYY$MM.??? || true
+    mars < marsanml
+  else
+    mars < marsanml
+  fi
+  rm -f marsanml
+ 
+  cat > namome << @@
+ &namome 
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_anml_$YYYY$MM.',
+        npar=05,params=133,203,246,247,248,lev_type=109,nlev=$LEVELS,
+        year=$YYYY,month=$MM,fclen=00,mislim=00,hour_step=06,
+        mnth_file='$GRBDIR/${EXPVER}_anml_mnth2_$YYYY$MM',
+        moda_file='$GRBDIR/${EXPVER}_anml_moda2_$YYYY$MM',
+ &end
+@@
+
+  cat namome
+  $BINDIR/monthly_mlev < namome
+  rm -f namome 
+
+  cat $GRBDIR/${EXPVER}_anml_mnth1_$YYYY$MM \
+      $GRBDIR/${EXPVER}_anml_mnth2_$YYYY$MM > $GRBDIR/${EXPVER}_anml_mnth_$YYYY$MM
+  cat $GRBDIR/${EXPVER}_anml_moda1_$YYYY$MM \
+      $GRBDIR/${EXPVER}_anml_moda2_$YYYY$MM > $GRBDIR/${EXPVER}_anml_moda_$YYYY$MM
+
+  rm -f $GRBDIR/${EXPVER}_anml_?????_$YYYY$MM
+
+  FCTIME=$( newdate $YYYY$MM${D1}00 -12 )
+  YYYFMFDF=$( substring  $FCTIME  1  8 )
+  HF=$( substring $FCTIME 9 10 )
+
+  cat > marsfcml <<@@
+      RETRIEVE,
+        CLASS      = $CLASS,
+        TYPE       = FC,
+        STREAM     = DA,
+        EXPVER     = $EXPVER,
+        REPRES     = SH,
+        LEVTYPE    = ML,
+        LEVELIST   = 01/to/$LEVELS,
+        PARAM      = 129/130/133/135/138/152/155/203.128${grgtc},
+        DATE       = $YYYFMFDF/TO/$YYYY$MM$ND,
+        TIME       = 0000/1200,
+        STEP       = 12,
+        TARGET     = "$GRBDIR/${EXPVER}_fcml_$YYYY$MM.[PARAM]"
+@@
+
+  if [ -s $GRBDIR/${EXPVER}_fcml_$YYYY$MM.129 ]
+  then
+    echo  $GRBDIR/${EXPVER}_fcml_$YYYY$MM.129 'exists'
+  else
+    mars < marsfcml
+  fi
+  rm -f marsfcml
+ 
+  cat > namome << @@
+ &namome 
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_fcml_$YYYY$MM.',
+        npar=08,params=129,130,133,135,138,152,155,203.128${grgml},lev_type=109,nlev=$LEVELS,
+        year=$YYYY,month=$MM,fclen=12,mislim=00,hour_step=12,
+        mnth_file='$GRBDIR/${EXPVER}_fcml_mnth_$YYYY$MM',
+        moda_file='$GRBDIR/${EXPVER}_fcml_moda_$YYYY$MM',
+ &end
+@@
+
+  cat namome
+  $BINDIR/monthly_mlev < namome
+  rm -f namome 
+
 
 #=======================================================================
 #   Pressure levels
 #=======================================================================
 
 elif [[ $mode = pl ]] ; then
-  plist="1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1"
-  flist="060/129/130/133/135/138/155/157/203"
+
 
   cat > marsanpl <<@@
     RETRIEVE,
@@ -229,86 +255,91 @@ elif [[ $mode = pl ]] ; then
       EXPVER     = $EXPVER,
       REPRES     = SH,
       LEVTYPE    = PL,
-      LEVELIST   = $plist,
-      PARAM      = $flist,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
+      LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+      PARAM      = 60/129/130/133/135/138/155/157/203.128${grgpl},
+      DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
       TIME       = 0000/0600/1200/1800,
       STEP       = 00,
-      TARGET     = "$GRBDIR/${EXPVER}_anpl_${YYYYMM}+00"
+      TARGET     = "$GRBDIR/${EXPVER}_anpl_$YYYY$MM.[PARAM]"
 @@
 
-  mars < marsanpl
-
+  if [ -s $GRBDIR/${EXPVER}_anpl_$YYYY$MM.60]
+  then
+    echo $GRBDIR/${EXPVER}_anpl_$YYYY$MM.60 'exists'
+  else
+    mars < marsanpl
+  fi
+  rm -f marsanpl
+    
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_anpl_$YYYY${MM}.log',
-        lulog=6,print=.f.,
-        numars=1,lev_type='anpl',
-        da_file(1)='$GRBDIR/${EXPVER}_anpl_${YYYYMM}+00',
-        npar=09,
-        params=060,129,130,133,135,138,155,157,203,
-        nlev=23,
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_anpl_$YYYY$MM.',
+        npar=09,params=60,129,130,133,135,138,155,157,203.128${grgpl},
+        lev_type=100,nlev=23,
         levels=1000,925,850,775,700,600,500,400,300,250,
                 200,150,100, 70, 50, 30, 20, 10,  7,  5,
                   3,  2,  1,
+        year=$YYYY,month=$MM,fclen=00,mislim=00,hour_step=06,
         mnth_file='$GRBDIR/${EXPVER}_anpl_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_anpl_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=00,day=01,
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  cat namome
+  $BINDIR/monthly_mlev < namome
+  rm -f namome 
+  
 
-  cat > marsfcpl <<@@
-    RETRIEVE,
-      CLASS      = $CLASS,
-      TYPE       = FC,
-      STREAM     = DA,
-      EXPVER     = $EXPVER,
-      REPRES     = SH,
-      LEVTYPE    = PL,
-      LEVELIST   = $plist,
-      PARAM      = $flist,
-      DATE       = $YYYO$MO$NO,
-      TIME       = 18,
-      STEP       = 06,
-      TARGET     = "$GRBDIR/${EXPVER}_fcpl_${YYYYMM}+06"
-    RETRIEVE,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
-      TIME       = 0000/0600/1200/1800
+#  pressure level background
+   FCTIME=$( newdate $YYYY$MM${D1}00 -12 )
+   YYYFMFDF=$( substring  $FCTIME  1  8 )
+   HF=$( substring $FCTIME 9 10 )
+
+   cat > marsfcpl <<@@
+        RETRIEVE,
+          CLASS      = $CLASS,
+          TYPE       = FC,
+          STREAM     = DA,
+          EXPVER     = $EXPVER,
+          REPRES     = SH,
+          LEVTYPE    = PL,
+          LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+          PARAM      = 60/129/130/133/135/138/155/157/203.128${grgpl},
+          DATE       = $YYYFMFDF/TO/$YYYY$MM$ND,
+          TIME       = 00/12,
+          STEP       = 12,
+          TARGET     = "$GRBDIR/${EXPVER}_fcpl_$YYYY$MM.[PARAM]"
 @@
 
-  mars < marsfcpl
+    if [ -s $GRBDIR/${EXPVER}_fcpl_$YYYY$MM.60 ]
+    then
+      echo  $GRBDIR/${EXPVER}_fcpl_$YYYY$MM.60 'exists'
+    else
+      mars < marsfcpl
+    fi
+    rm -f marsfcpl
+
 
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_fcpl_$YYYY${MM}.log',
-        lulog=6,print=.f.,
-        numars=1,lev_type='fcpl',
-        da_file(1)='$GRBDIR/${EXPVER}_fcpl_${YYYYMM}+06',
-        npar=09,
-        params=060,129,130,133,135,138,155,157,203,
-        nlev=23,
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_fcpl_$YYYY$MM.',
+        npar=09,params=60,129,130,133,135,138,155,157,203.128${grgpl},
+        lev_type=100,nlev=23,
         levels=1000,925,850,775,700,600,500,400,300,250,
                 200,150,100, 70, 50, 30, 20, 10,  7,  5,
                   3,  2,  1,
+        year=$YYYY,month=$MM,fclen=12,mislim=00,hour_step=12,
         mnth_file='$GRBDIR/${EXPVER}_fcpl_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_fcpl_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=06,day=01,
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  cat namome
+  $BINDIR/monthly_mlev < namome
+  rm -f namome 
 
-  chmod 666 $GRBDIR/${EXPVER}_anpl_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_anpl_moda_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_fcpl_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_fcpl_moda_$YYYY$MM
-
-  ecp -o $GRBDIR/${EXPVER}_anpl_mnth_$YYYY$MM ec:$ECFMON/.
-  ecp -o $GRBDIR/${EXPVER}_anpl_moda_$YYYY$MM ec:$ECFMON/. 
-  ecp -o $GRBDIR/${EXPVER}_fcpl_mnth_$YYYY$MM ec:$ECFMON/.
-  ecp -o $GRBDIR/${EXPVER}_fcpl_moda_$YYYY$MM ec:$ECFMON/.
 
 #=======================================================================
 #   Surface fields (analysis, background)
@@ -327,33 +358,46 @@ elif [[ $mode = sfc ]] ; then
                    037/038/039/040/041/042/129/136/137/139/
                    141/148/151/160/161/162/163/164/165/166/
                    167/168/170/172/173/174/183/186/187/188/
-                   198/206/234/235/236/238,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
+                   198/206.128/234/235/236/238${grgtc},
+      DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
       TIME       = 0000/0600/1200/1800,
       STEP       = 00,
-      TARGET     = "$GRBDIR/${EXPVER}_ansf_${YYYYMM}+00"
+      TARGET     = "$GRBDIR/${EXPVER}_ansf_$YYYY$MM"
 @@
 
-  mars < marsansf
+    if [[ -s $GRBDIR/${EXPVER}_ansf_$YYYY$MM ]]
+    then
+      echo $GRBDIR/${EXPVER}_ansf_$YYYY$MM 'exists'
+    else
+      mars < marsansf
+    fi
+    rm -f marsansf
 
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_ansf_$YYYY${MM}.log',        
-        lulog=6,print=.f.,numars=1,lev_type='ansf',
-        da_file(1)='$GRBDIR/${EXPVER}_ansf_${YYYYMM}+00',
-        npar=46,
+        lulog=6,print=$PRNT,numars=1,lvt=001,
+        mars_file(1)='$GRBDIR/${EXPVER}_ansf_$YYYY$MM',
+        npar=47,
         params=027,028,029,030,031,032,033,034,035,036,
                037,038,039,040,041,042,129,136,137,139,
                141,148,151,160,161,162,163,164,165,166,
                167,168,170,172,173,174,183,186,187,188,
-               198,206,234,235,236,238,
+               198,206.128,207,234,235,236,238${grgtc},
         mnth_file='$GRBDIR/${EXPVER}_ansf_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_ansf_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=00,day=01,
+        year=$YYYY,month=$MM,fclen=00,hour_step=06,mislim=1,
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  cat namome
+  $BINDIR/monthly_mean < namome
+  rm -f namome 
+
+
+# surface background forecasts - valid at analysis times.
+  FCTIME=$( newdate $YYYY${MM}0100 -12 )
+  YYYFMFDF=$( substring  $FCTIME  1  8 )
+  HF=$( substring $FCTIME 9 10 )
 
   cat > marsfcsf <<@@
     RETRIEVE,
@@ -364,61 +408,68 @@ elif [[ $mode = sfc ]] ; then
       REPRES     = GG,
       LEVTYPE    = SFC,
       PARAM      = 031/032/033/034/035/036/037/038/039/040/
-                   041/042/044/045/050/136/137/139/141/142/
-                   143/144/145/146/147/148/151/159/164/166/
-                   167/168/169/170/172/175/176/165/177/178/
-                   179/180/181/182/183/186/187/188/189/195/
-                   196/197/198/205/206/208/209/210/211/229/
-                   230/231/232/235/236/238/239/240/243/244/
-                   245,
-      DATE       = $YYYO$MO$NO,
-      TIME       = 1800,
-      STEP       = 06,
-      TARGET     = "$GRBDIR/${EXPVER}_fcsf_${YYYYMM}+06"
-    RETRIEVE,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
-      TIME       = 0000/0600/1200/1800
+                   041/042/136/137/139/141/148/151/159/164/
+                   165/166/167/168/170/183/186/187/188/189/
+                   198/206/229/230/231/232/235/236/238/243/
+                   244/245,
+      DATE       = $YYYFMFDF/TO/$YYYY$MM$ND,
+      TIME       = 0000/1200,
+      STEP       = 12,
+      TARGET     = "$GRBDIR/${EXPVER}_fcsf_$YYYY$MM"
 @@
 
-  mars < marsfcsf
+    if [ -s $GRBDIR/${EXPVER}_fcsf_$YYYY$MM ]
+    then
+      echo  $GRBDIR/${EXPVER}_fcsf_$YYYY$MM 'exists'
+    else
+      mars < marsfcsf
+      echo  $GRBDIR/${EXPVER}_fcsf_$YYYY$MM 'to be retrieved'
+    fi
+    rm -f marsfcsf
+
 
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_fcsf_$YYYY${MM}.log',
-        lulog=6,print=.f.,numars=1,lev_type='fcsf',
-        da_file(1)='$GRBDIR/${EXPVER}_fcsf_${YYYYMM}+06',
-        npar=71,
+        lulog=6,print=$PRNT,numars=1,lvt=001,
+        mars_file(1)='$GRBDIR/${EXPVER}_fcsf_$YYYY$MM',
+        npar=43,
         params=031,032,033,034,035,036,037,038,039,040,
-               041,042,044,045,050,136,137,139,141,142,
-               143,144,145,146,147,148,151,159,164,165,
-               166,167,168,169,170,172,175,176,177,178,
-               179,180,181,182,183,186,187,188,189,195,
-               196,197,198,205,206,208,209,210,211,229,
-               230,231,232,235,236,238,239,240,243,244,
-               245,
+               041,042,136,137,139,141,148,151,159,164,
+               165,166,167,168,170,183,186,187,188,189,
+               198,206,207,229,230,231,232,235,236,238,
+               243,244,245,
         mnth_file='$GRBDIR/${EXPVER}_fcsf_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_fcsf_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=06,day=01,
+        year=$YYYY,month=$MM,fclen=12,hour_step=12,mislim=1,
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  cat namome
+  $BINDIR/monthly_mean < namome
+  rm -f namome 
 
- chmod 666 $GRBDIR/${EXPVER}_ansf_mnth_$YYYY$MM
- chmod 666 $GRBDIR/${EXPVER}_ansf_moda_$YYYY$MM
- chmod 666 $GRBDIR/${EXPVER}_fcsf_mnth_$YYYY$MM
- chmod 666 $GRBDIR/${EXPVER}_fcsf_moda_$YYYY$MM
-
- ecp -o $GRBDIR/${EXPVER}_ansf_mnth_$YYYY$MM ec:$ECFMON/.
- ecp -o $GRBDIR/${EXPVER}_ansf_moda_$YYYY$MM ec:$ECFMON/.
- ecp -o $GRBDIR/${EXPVER}_fcsf_mnth_$YYYY$MM ec:$ECFMON/.
- ecp -o $GRBDIR/${EXPVER}_fcsf_moda_$YYYY$MM ec:$ECFMON/.
-
+#  accumulated fluxes
 #=======================================================================
-#   Also forecast surface 'flux' 
+#   Define previous year, month and number of days. 
 #=======================================================================
-#
-  cat > marsvin << @@
+YYYO=$YYYY
+((MO = $MM - 1 ))
+if [ $MO -le 00 ]
+then
+  MO=12
+((YYYO = $YYYY - 1 ))
+fi
+
+if [ $MO -le 9 ]
+then
+  MO=0${MO}
+fi
+
+NO=$(/home/er/erp/ndays_in_month $MO $YYYO)
+
+echo "previous year/month: YYYO MO NO = " $YYYO $MO $NO 
+
+cat > marsaccu << @@
     retrieve,
       CLASS      = $CLASS,
       TYPE       = fc, 
@@ -432,38 +483,36 @@ elif [[ $mode = sfc ]] ; then
       DATE       = $YYYO$MO$NO/TO/$YYYY$MM$ND,
       TIME       = 0000/1200,
       STEP       = 12/24/36,
-      TARGET     = "$GRBDIR/${EXPVER}_flux_$YYYY$MM"
-    retrieve,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
-      TIME       = 0000/0600/1200/1800,
-      STEP       = 06
+      TARGET     = "$GRBDIR/${EXPVER}_accu_$YYYY$MM"
 @@
 
- mars < marsvin
- rm -f marsvin
+  if [ -s $GRBDIR/${EXPVER}_accu_$YYYY$MM ]
+  then
+     echo $GRBDIR/${EXPVER}_accu_$YYYY$MM 'exists'
+  else
+     mars < marsaccu
+  fi
+  rm -f marsaccu
 
-  cat > namome << @@
+cat > namome << @@
  &namome 
-        lulog=6,print=.t,
-        dafile='$GRBDIR/${EXPVER}_flux_$YYYY$MM',
-        npar=28,lnmax=36,mislim=4,
-        param=044,045,050,142,143,144,145,146,147,169,
+        lulog=6,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_accu_$YYYY$MM',
+        npar=29,mislim=0,
+        param=044,045,048,050,142,143,144,145,146,147,169,
               175,176,177,178,179,180,181,182,195,196,
               197,205,208,209,210,211,239,240,
-        mofile='$GRBDIR/${EXPVER}_flux_moda_$YYYY$MM',
+        accu_file='$GRBDIR/${EXPVER}_accu_mdfa_$YYYY$MM',
         year=$YYYY,month=$MM
  &end
 @@
+
   cat namome
-
-  $BINDIR/monthly_flux_on_IBM.x < namome
-
-  chmod 666 $GRBDIR/${EXPVER}_flux_moda_$YYYY$MM
-  ecp -o $GRBDIR/${EXPVER}_flux_moda_$YYYY$MM ec:$ECFMON/.
-
-
+  $BINDIR/monthly_accu < namome
+  rm -f namome
+  
 #=======================================================================
-#   Isentropic and PV=2 levels
+#   Isentropic and PV=2 levels. Analyses only.
 #=======================================================================
 elif [[ $mode = is ]] ; then
 
@@ -477,10 +526,10 @@ elif [[ $mode = is ]] ; then
       LEVTYPE    = PT,
       LEVELIST   = 265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
       PARAM      = 053/054/138/155,
-      DATE       = $YYYY${MM}01/TO/$YYYY$MM$ND,
+      DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
       TIME       = 0000/0600/1200/1800,
       STEP       = 00,
-      TARGET     = "$GRBDIR/${EXPVER}_anis_${YYYYMM}+00"
+      TARGET     = "$GRBDIR/${EXPVER}_anis_$YYYY$MM"
     RETRIEVE,
       REPRES     = GG,
       LEVTYPE    = PT,
@@ -490,17 +539,23 @@ elif [[ $mode = is ]] ; then
       REPRES     = GG,
       LEVTYPE    = PV,
       LEVELIST   = 2000,
-      PARAM      = 003/129/054/131/132/133/203
+      PARAM      = 003/129/054/131/132/133/203,
+      TARGET     = "$GRBDIR/${EXPVER}_anpv_$YYYY$MM"
 @@
 
-  mars < marsanis
-
+    if [ -s $GRBDIR/${EXPVER}_anis_$YYYY$MM ]
+    then
+       echo $GRBDIR/${EXPVER}_anis_$YYYY$MM 'exists'
+    else
+      mars < marsanis
+    fi
+    rm -f marsanis
+  
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_anis_$YYYY${MM}.log',
-        lulog=6,print=.t.,
-        numars=1,lev_type='anis',
-        da_file(1)='$GRBDIR/${EXPVER}_anis_${YYYYMM}+00',
+        lulog=6,print=$PRNT,
+        numars=1,lvt=113,
+        mars_file(1)='$GRBDIR/${EXPVER}_anis_$YYYY$MM',
         npar=7,
         params=053,054,060,133,138,155,203,
         nlev=15,
@@ -508,41 +563,34 @@ elif [[ $mode = is ]] ; then
                475,530,600,700,850,
         mnth_file='$GRBDIR/${EXPVER}_anis_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_anis_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=00,day=01,
+        year=$YYYY,month=$MM,fclen=00,hour_step=06,mislim=01,
  &end
 @@
 
-  $BINDIR/monthly_mean_on_IBM.x < namome
-
-  chmod 666 $GRBDIR/${EXPVER}_anis_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_anis_moda_$YYYY$MM
-
-  ecp -o $GRBDIR/${EXPVER}_anis_mnth_$YYYY$MM ec:$ECFMON/. 
-  ecp -o $GRBDIR/${EXPVER}_anis_moda_$YYYY$MM ec:$ECFMON/.
+  $BINDIR/monthly_mean < namome
+  rm -f namome
 
   cat > namome << @@
  &namome 
-        logfile='$BINDIR/monthly_mean_anis_$YYYY${MM}.log',
-        lulog=6,print=.f.,
-        numars=1,lev_type='anpv',
-        da_file(1)='$GRBDIR/${EXPVER}_anis_${YYYYMM}+00',
+        lulog=6,print=$PRNT,
+        numars=1,lvt=117,
+        mars_file(1)='$GRBDIR/${EXPVER}_anpv_$YYYY$MM',
         npar=7,
         params=003,054,129,131,132,133,203,
         nlev=1,
         levels=2000,
         mnth_file='$GRBDIR/${EXPVER}_anpv_mnth_$YYYY$MM',
         moda_file='$GRBDIR/${EXPVER}_anpv_moda_$YYYY$MM',
-        year=$YYYY,month=${MM},fclen=00,day=01,
+        year=$YYYY,month=$MM,fclen=00,hour_step=06,
  &end
 @@
-  $BINDIR/monthly_mean_on_IBM.x < namome
+  $BINDIR/monthly_mean < namome
+  rm -f namome
 
-  chmod 666 $GRBDIR/${EXPVER}_anpv_mnth_$YYYY$MM
-  chmod 666 $GRBDIR/${EXPVER}_anpv_moda_$YYYY$MM
 
-  ecp -o $GRBDIR/${EXPVER}_anpv_mnth_$YYYY$MM ec:$ECFMON/. 
-  ecp -o $GRBDIR/${EXPVER}_anpv_moda_$YYYY$MM ec:$ECFMON/.
-
+#==============================================================
+# end of the different options ml, pl, sfc or is
+#==============================================================
 fi
 
 exit

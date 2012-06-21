@@ -1,5 +1,5 @@
 SUBROUTINE SUEJBBALBETA
-
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 ! ----------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : NPROC
 USE YEMDIM   , ONLY : NISNAX
 
 ! ----------------------------------------------------------------------------
-
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: INM, IMGLO, IIN, JIN, JMLOC, JN
 

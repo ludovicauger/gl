@@ -1,0 +1,577 @@
+# Diurnal Cycle program for climate package
+# Part II Plotting of Amplitude and Phase
+# Anton Beljaars and Peter Bechtold  2009
+
+# to be run after last ensemble after save_mean_diurnal_flux.met
+# metview_new -b  plot_amp_phase_clim.met $EXPVER ${PLOTDATA}
+
+# attention only preliminar for offline test yet, has to be put under sms
+
+#include "setplotfile"
+#include "cossinlon1.f90"
+#
+#  This job retrieves averaged data and computes amplitude and phase of diurnal cycle. 
+#
+exp=args[1]
+datadir=args[2]
+datadir=datadexp=args[1]
+datadir=args[2]
+datadir=datadir&"/"
+plotdir=datadir
+
+seasons=["JJA","DJF"]
+seasonst=["200106_nmon3","200012_nmon3"]
+NENS=4
+grid="av"
+params=["tp","ttr","ttrcf","tcliw","2t","skt"]
+#params=["tp","ttr","ttrcf"]
+#params=["tcliw"]
+titext="36r1"  #  exp1
+#
+area=[-90,-180,90,180]
+#
+#  1. Automatic settings
+#
+#
+#
+#  1.1  Parameter dependent settings (scaling, contours etc.)
+#
+# defaults
+acc="yes"
+nct=8
+units="?"
+scale=1.
+contour=10
+levlst_a=nil
+levlst_p=nil
+#
+#        List of time levels for phase 
+#       (has to be list of 9; below and above is white)
+levlst_p=[10.5,11,11.5,12,12.5,13,13.5,14,14.5]
+
+for np=1 to count(params) do
+for ns=1 to count(seasons) do
+
+   season=seasons[ns]
+   seasont=seasonst[ns]
+   param=params[np]
+print(param,' ',season)
+   #
+   if param ="t2" or param ="tskin" then
+     nct=6
+     units="C"
+     scale=1.
+     contour=0.2
+   else if param ="q2" then
+     nct=6
+     units="g/kg"
+     scale=1000.
+     contour=1
+   else if param ="sshf" then
+     nct=8
+     units="W/m2"
+     scale=1.
+     contour=2
+   else if param ="slhf" then
+     nct=8
+     units="W/m2"
+     scale=2.5008E+6
+     contour=4
+   else if param ="tp" then
+     nct=9
+     units="mm/day"
+     scale=3600*24#*1000
+     levlst_a=[0.2,0.5,1.,2.5,5.,10.,15.,20.]
+   else if param ="ttr" then
+     nct=8
+     units="W/m2"
+     scale=1.
+     contour=2
+   else if param ="ttrcf" then  # cloudy OLR or cloudforcing OLR
+     nct=8
+     units="W/m2"
+     scale=1.
+     contour=2
+   else if param ="tcliw" then  # column integrated cloud condensate
+     nct=8
+     units="kg/m2"
+     scale=1.
+     levlst_a=[0.005,0.01,0.02,0.05,0.1,0.2,0.4,0.6,1]
+   end if
+   print (param,contour)
+   #
+   #   1.2  List of colours
+   #
+   coltbl_a = ["YELLOW","YELLOWISH_ORANGE","ORANGE","REDDISH_ORANGE","RED_ORANGE","RED","BRICK","BROWN","CHESTNUT"]
+   #coltbl_p = ["WHITE","GREY","SKY","BLUE_GREEN","TURQUOISE","GREENISH_BLUE","BLUE","BLUISH_PURPLE","VIOLET","WHITE"]
+   coltbl_p = ["GREY","SKY","BLUE_GREEN","TURQUOISE","GREENISH_BLUE","BLUE","BLUISH_PURPLE","VIOLET"]
+   #
+   #
+   #  1.3  Build list of contours if necessary
+   #
+   if count(levlst_a) < 2 then 
+     for j=1 to nct do
+       levlst_a=levlst_a&list((j-0.5)*contour)
+     end for
+   end if
+   print (levlst_a)
+   #
+   #  1.5 Data file and plotfile directories
+   #
+   datafile=datadir&"diurnal_"&param&"_"&exp1&"_"&season&"_Nens"&NENS&".fld"
+  # plotfile1=plotdir&"amp_"&param&"_"&exp1&"_"&season&"_Nens"&NENS&".ps"
+  # plotfile2=plotdir&"phase_"&param&"_"&exp1&"_"&season&"_Nens"&NENS&".ps"
+   plotfile1=plotdir&"amp_"&param&"_"&exp1&"_nens"&NENS&"_"&seasont&".ps"
+   plotfile2=plotdir&"phase_"&param&"_"&exp1&"_nens"&NENS&"_"&seasont&".ps"
+   #
+   #
+   #  1.6 Get T159 LSM
+   #
+   lsm = retrieve(
+		   expver	:	1,
+		   levtype	:	"sfc",
+		   class	:	"e4",
+		   type	:	"an",
+		   repres	:	"gg", 
+		   levelist:	"off",
+		   param	:	"lsm",
+		   date	:	20020101,
+		   time	:	0,
+		   step	:	0,
+		   grid	:	grid
+		   )
+   lsm=lsm>0.5
+   # lsm=bitmap(lsm,1.)
+   #
+   #
+   #  2.  Read data and set time
+   #
+   fld1=read(source:datafile)
+   fld1=fld1*scale
+   #
+   istep=24
+   T0=0
+   if param="sshf" or param="slhf" or param="tp" or param="ttr" or param="ttrcf" or param="tcliw" then ; T0=0.5 ; end if
+   timelist=[1-T0]
+   for i=2 to 24 do
+     timelist=timelist&[i-T0]
+   end for
+   print("Timelist: ",timelist)
+   #
+   #  3.  Conmputations of amplitude and phase
+   #
+   #
+   #  3.1 Do time integral
+   #
+   pi=4.*atan(1.)
+   cosint=fld1[1]*0. # just to have zero's in a field
+   sinint=fld1[1]*0.
+
+   for i=1 to istep do
+     cossin=cossinlon1(fld1[i],timelist[i])
+
+     cosint=cosint+fld1[i]*cossin[1]*2/(istep)
+     sinint=sinint+fld1[i]*cossin[2]*2/(istep)
+   end for
+   #
+   #  3.2 Convert to amplitude and phase 
+   #
+   EPSI=0.05
+   amppha=amp_phase(cosint,sinint,EPSI)
+   #
+   #  3.3 Put phase of small amplitudes to missing value 
+   #      (threshold is smallest amplitude contour)
+   #
+   limit=amppha[1]>levlst_a[1]
+   amppha[2]=limit*(amppha[2]*12/pi+12)+(1-limit)*(-1)
+   #
+   #  4. Plotting
+   #
+   #
+   #  4.1  Define metview contours for amplitude and phase
+   #
+   leg="on"
+   print(levlst_a)
+   print(coltbl_a)
+   con_a = pcont(
+
+		   legend	:	leg,
+		   contour_min_level	:	0,
+		   contour_max_level	:	levlst_a[count(levlst_a)],
+		   contour_level_selection_type	:	"level_list",
+		   contour_level_list	:	levlst_a,
+		   contour_reference_level	:	levlst_a[1],
+		   contour_shade	:	"on",
+		   contour_shade_min_level	:	0,
+		   contour_shade_max_level	:	levlst_a[count(levlst_a)],
+		   contour_shade_colour_list	:	coltbl_a,
+		   contour_shade_colour_method	:	"LIST",
+		   contour_shade_method	:	"area_fill",
+		   contour_line_colour	:	"black",
+		   contour_line_thickness	:	2,
+		   contour_shade_label_blanking	:	"off",
+		   contour_highlight	:	"off",
+		   contour_label	:	"off",
+		   contour_hilo	:	"off",
+		   input_field_gradient_control	:	"flat_only",
+		   input_field_gradient_limitation	:	"both",
+		   grib_text	:	"off"
+		   )
+   con_p = pcont(
+		   legend	:	leg,
+		   contour_min_level	:	0,
+		   contour_max_level	:	levlst_p[count(levlst_p)],
+		   contour_level_selection_type	:	"level_list",
+		   contour_level_list	:	levlst_p,
+		   contour_reference_level	:	0,
+		   contour_shade	:	"on",
+		   contour_shade_min_level	:	levlst_p[1],
+		   contour_shade_max_level	:	levlst_p[count(levlst_p)],
+		   contour_shade_colour_list	:	coltbl_p,
+		   contour_shade_colour_method	:	"LIST",
+		   contour_shade_method	:	"area_fill",
+		   contour			:	"off",
+		   contour_line_colour	:	"black",
+		   contour_line_thickness	:	2,
+		   contour_shade_label_blanking	:	"off",
+		   contour_highlight	:	"off",
+		   contour_label	:	"off",
+		   contour_hilo	:	"off",
+		   input_field_gradient_control	:	"flat_only",
+		   input_field_gradient_limitation	:	"both",
+		   grib_text	:	"off"
+		   )
+   con_p1 = pcont(
+		   legend	:	leg,
+		   contour_min_level	:	0,
+		   contour_max_level	:	levlst_p[count(levlst_p)],
+		   contour_level_selection_type	:	"list",
+		   contour_level_list	:	levlst_p,
+		   contour_reference_level	:	0,
+		   contour_shade	:	"on",
+		   contour_shade_min_level	:	levlst_p[1],
+		   contour_shade_max_level	:	levlst_p[count(levlst_p)],
+		   contour_shade_colour_list	:	coltbl_p,
+		   contour_shade_colour_method	:	"calculate",
+		   contour_shade_method	:	"area_fill",
+   #		contour			:	"off",
+		   contour_interval	:	1,
+		   contour_shade_colour_direction	:	"clockwise",
+		   contour_shade_method	:	"area_fill",
+		   contour_line_colour	:	"black",
+		   contour_line_thickness	:	2,
+		   contour_shade_label_blanking	:	"off",
+		   contour_highlight	:	"off",
+		   contour_label	:	"off",
+		   contour_hilo	:	"off",
+		   input_field_gradient_control	:	"flat_only",
+		   input_field_gradient_limitation	:	"both",
+		   grib_text	:	"off"
+		   )
+
+   con_p2 = pcont(
+		   legend	:	leg,
+		   contour_min_level	:	0,
+		   contour_max_level	:	24,
+		   contour_line_colour	:	"black",
+		   contour_shade_min_level	:	0,
+		   contour_shade_max_level	:	24,
+		   contour_level_selection_type	:	"interval",
+		   contour_interval	:	2,
+		   contour			:	"off",
+		   contour_shade		:	"on",
+		   contour_shade_min_level_colour	:	"HSL(0,0.5,0.5)",
+		   contour_shade_max_level_colour	:	"HSL(359,0.5,0.5)",
+		   contour_shade_colour_direction	:	"anticlockwise",
+		   contour_shade_technique	:	"cell_shading",
+		   contour_shade_cell_method	:	"nearest",
+		   contour_shade_cell_resolution	:	40,
+		   contour_label	:	"off",
+		   contour_hilo	:	"off",
+		   grib_text	:	"off"
+		   )
+
+
+   #
+   #  5.   Plotting
+   #
+   #
+   #  5.1  Define text
+   #
+   txta=param&"("&units&")                  "&season&" "&exp1&"
+   txtp=param&           "                  "&season&" "&exp1&"
+   texta="Amplitude 1st harmonic of diurnal cycle; "&txta
+   textpa = ptext(
+		   text_automatic	:	"no",
+		   text_user	:	"yes",
+		   text_justification	:	"left",
+		   text_reference_character_height	:	0.7, 
+		   text_line_count	:	1,
+		   text_line_1	:	texta,
+                   text_colour     :'black',
+		   legend_text_quality	:	"high"
+		   )
+   textp="Phase 1st harmonic of diurnal cycle (LST), "&txtp
+   textpp = ptext(
+		   text_automatic	:	"no",
+		   text_user	:	"yes",
+		   text_justification	:	"left",
+		   text_reference_character_height	:	0.7, 
+		   text_line_count	:	1,
+		   text_line_1	:	textp,
+                   text_colour     :'black',
+		   legend_text_quality	:	"high"
+		   )
+
+   #amppha[1]=amppha[1]*(1-lsm) - lsm
+   #amppha[2]=amppha[2]*(1-lsm) - lsm
+   #
+   #  5.1  Define page and plot
+   # 
+   page=setplotfile(plotfile1,area)
+   #
+   #       Page 1
+   plot (page,amppha[1],con_a,textpa)    
+   # plot (amppha[1],con_a,textpa)    
+   #
+   #       Page 2   
+   #newpage(page)
+   page=setplotfile(plotfile2,area)
+   plot (page,amppha[2],con_p2,textpp)  
+   # plot(amppha[2],con_p2,textpp)  
+
+end for # plotting seasons
+end for # plotting all parameters
+#-------------------------------------------------------------------------------------
+function setplotfile(filename,area)
+	ps_output = output(
+			format		:	"postscript", 
+			destination	:	"file",
+			file_name	 :	filename,
+			print_option 	:   	"all",
+			ncopies		:	1,
+			printer		:	"ps_oa_c"
+			)
+
+	setoutput(ps_output)
+#
+#  4.   Window and coastline
+#
+if area[4]-area[2] < 90 then
+  latinc=10
+  loninc=10
+else
+  latinc=45
+  loninc=30
+end if
+#
+coastlines = pcoast(
+		map_coastline_colour	:	"black",
+		map_grid_line_style	:	"dot",
+		map_grid_colour	:	"black",
+		map_label_colour	:	"black",
+		map_label_height	:	0.4,
+		map_label_quality	:	"high",
+		map_grid_latitude_increment	:	latinc,
+		map_grid_longitude_increment	:	loninc
+		)
+globe=mapview(
+	area		:	area,
+	page_frame	:	"off",
+	coastlines	:	coastlines
+	    )
+
+page_1 = plot_page(
+		top	:	0,
+		bottom	:	100,
+		view	:	globe
+		)
+page = plot_superpage(
+		layout_orientation	:	"lanscape",
+		custom_width	:	29.4,
+		pages	:	[page_1]
+		)
+return(page)
+end setplotfile
+#
+extern cossinlon1(f1:fieldset,f2:number) "fortran90" inline
+      Program Main
+!---------------------------------------------------------------------------------
+!  function cossinlon(Field,T)
+!
+!           input: Field contains field, just for GRIB info
+!                  T is time in hours (UTC, 0 to 24)
+!           output: 2 fields containing cos(2*pi*((T-12)/24+LON/360))
+!                                   and sin(2*pi*((T-12)/24+LON/360))
+!
+! Compile: f90 -o cossinlon cossinlon.f -lmars -lemos # on sgi
+!
+!          pgf90 -o cossinlon  cossinlon.f -lmars -lemos   # on linux
+!
+!--------------------------------------------------------------------------------
+! reads GRIB field 
+!
+!
+use grib_api
+parameter (NLONM=1024,NLATM=512)
+integer NLON(NLATM)
+integer NLON_, length
+real    ZINC_I, ZLON_FIRST
+integer, allocatable :: IFIELD(:)
+real    ZDLON(NLATM)
+integer :: igrib_in, igrib_out                         ! grib_api 'handles'
+integer :: iret                                        ! grib_api return code
+integer :: byte_size                                   ! size of grib message for grib_api
+character(len=1), dimension(:), allocatable :: message ! grib message container
+integer :: numberOfPlValues, numberOfValues            ! size of 'pl' and 'vaues' arrays
+
+real   zt     ! communication with METVIEW
+
+real, allocatable :: valuesA(:), valuesB(:), pl(:), AVG(:)
+
+character*50 filename
+
+! --- Get first argument for an input fieldset. ICNT is the number of fields.
+call MGETG (IGRIB1,ICNT)
+
+! --- Get time ZT as further argument
+call MGETN2 (ZT)
+write(*,*) "ZT: ", ZT
+! --- Create a new output fieldset
+call MNEWG (IGRIB2)
+
+! --- field size
+ISIZE = NLONM*NLATM
+IPNTS = ISIZE
+   
+! --- allocate some memory
+allocate(IFIELD(ISIZE + 10000),stat=ierr)     ! +10k for grib header
+ if (ierr.ne.0) stop '%E to allocate memory'
+!
+
+! --- init
+IFIELD = 0
+ZSEC4 = 0.0
+ZSEC4A = -9999.
+! --- load field
+call MLOADG (IGRIB1,IFIELD,ISIZE)
+
+
+! ---       transfer the integer grib message into a character array for grib_api
+length = size(transfer(IFIELD, message))
+allocate(message(length))
+message = transfer(IFIELD, message)
+
+call grib_new_from_message(igrib_in, message)  ! get a grib_api handle
+
+call grib_get (igrib_in, 'numberOfPointsAlongAMeridian', NLAT)
+
+IF (NLAT .GT. NLATM) THEN
+   WRITE(*,*) '%E ERROR in SINCOSLON; NLAT > NALTM'
+   WRITE(*,*) ' NLAT, NLATM: ', NLAT,NLATM
+   STOP
+ENDIF
+
+
+! --- check whether this is a reduced grid or not - if so, then 'numberOfPointsAlongAParallel'
+! --- will be missing.
+
+
+is_missing=0;
+call grib_is_missing(igrib_in,'numberOfPointsAlongAParallel', is_missing);
+
+IF ( is_missing /= 1 ) THEN  ! regular grid
+  call grib_get (igrib_in, 'numberOfPointsAlongAParallel', NLON_)
+  call grib_get (igrib_in, 'iDirectionIncrementInDegrees', ZINC_I)
+
+  DO JL=1,NLAT
+    NLON(JL)=NLON_
+    ZDLON(JL)=ZINC_I
+  ENDDO
+
+ELSE  ! irregular grid
+  call grib_get_size(igrib_in, 'pl', numberOfPlValues) ! get the size of the 'pl' array
+  allocate(pl(numberOfPlValues), stat=iret)            ! allocate memory for it
+  call grib_get_real8_array(igrib_in, 'pl', pl, iret)  ! get the 'pl' values themselves
+
+  DO JL=1,NLAT
+!    NLON(JL)=pl(JL)
+    NLON(JL)=1.
+    ZDLON(JL)=360./NLON(JL)
+  ENDDO
+ENDIF     
+
+
+
+! --- allocate some memory for the output 'values' arrays
+
+call grib_get_size(igrib_in, 'values', numberOfValues) ! get the size of the 'values' array
+allocate(valuesA(numberOfValues),stat=ierr)
+ if (ierr.ne.0) stop '%E to allocate memory'
+allocate(valuesB(numberOfValues),stat=ierr)
+ if (ierr.ne.0) stop '%E to allocate memory'
+
+
+
+! -- calculate sin and cos of longitude function
+call grib_get (igrib_in, 'longitudeFirstInDegrees', ZLON_FIRST)
+ZPI=4.*atan(1.)
+ZLONW=ZLON_FIRST
+write(*,*) "ZLONW: ", ZLONW, "ZDLON:", ZDLON(1)
+inum = 0
+do ii = 1, nlat 
+  do jj = 1, nlon(ii)
+    inum = inum + 1
+    valuesA(inum)=cos( 2*zpi*( (ZT-12.)/24. +ZLONW/360.&
+     &               +float(jj-1)*zdlon(ii)/360. ) )
+    valuesB(inum)=sin( 2*zpi*( (ZT-12.)/24. +ZLONW/360.&
+     &               +float(jj-1)*zdlon(ii)/360. ) )
+  enddo
+enddo
+
+
+! ---     create a new output grib with the 'A' data
+call grib_get_message_size(igrib_in, byte_size)
+allocate(message(byte_size), stat=ierr)
+
+call grib_copy_message(igrib_in, message)
+call grib_new_from_message(igrib_out, message)
+
+! ---     set the values array and other parameters
+call grib_set_real8_array (igrib_out, 'values', valuesA, iret)
+
+
+call grib_get_message_size(igrib_out, byte_size)
+deallocate(message)
+allocate(message(byte_size), stat=ierr)
+call grib_copy_message(igrib_out, message)
+
+! --- add to output filedset
+CALL MSAVEG (IGRIB2,message,byte_size/4)
+
+
+! ---     create a new output grib with the 'A' data
+call grib_get_message_size(igrib_in, byte_size)
+deallocate(message)
+allocate(message(byte_size), stat=ierr)
+call grib_copy_message(igrib_in, message)
+call grib_new_from_message(igrib_out, message)
+
+! ---     set the values array and other parameters
+call grib_set_real8_array (igrib_out, 'values', valuesB, iret)
+
+call grib_get_message_size(igrib_out, byte_size)
+deallocate(message)
+allocate(message(byte_size), stat=ierr)
+call grib_copy_message(igrib_out, message)
+
+! --- add to output filedset
+CALL MSAVEG (IGRIB2,message,byte_size/4)
+
+
+! --- send sesult
+CALL MSETG(IGRIB2)
+
+!
+end
+end inline

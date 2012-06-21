@@ -46,6 +46,7 @@ PROGRAM sat_add_geo
 !            20060605   Niels Bormann: Merge isat_num into csat_num
 !            20060605   Claire Delsol: add FY-2C, Met-9, GOES-11 AMVs
 !            20060926   Rossana Dragani: add o3msg mode 
+!            20070107   Rossana Dragani: add OMI on AURA
 !==================================================================================================
 
 ! Modules used:    
@@ -1449,6 +1450,8 @@ IMPLICIT NONE
         cname_sat = 'MODIS (TERRA)'
       CASE (784)
         cname_sat = 'MODIS (AQUA)'
+      CASE (785)
+        cname_sat = 'AURA'
       CASE DEFAULT
         PRINT*, 'Unimplemented satellite for mode '//TRIM(mode)
         STOP
@@ -1546,6 +1549,10 @@ IMPLICIT NONE
 !      nobs=???
     CASE(175)
       cname_instr='SCIAMACHY'
+      nchan=1
+      nobs=1
+    CASE(394)
+      cname_instr='OMI'
       nchan=1
       nobs=1
     CASE DEFAULT

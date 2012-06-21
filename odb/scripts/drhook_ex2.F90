@@ -1,5 +1,5 @@
 program drhook_ex2
-use yomwatch
+use yomwatch    ! For dr_hook_watch
 use mpl_arg_mod ! tests also mpl_arg_mod -module
 implicit none
 integer(4) :: n, numargs
@@ -8,11 +8,11 @@ integer(4) :: j
 character(len=256) a_out
 character(len=20) cn
 numargs = mpl_iargc()
-call getarg(0,a_out)
+call mpl_getarg(0,a_out)
 write(0,*) 'a_out = "'//trim(a_out)//'"'
 write(0,*) 'numargs = ',numargs
 if (numargs > 0) then
-  call getarg(1,cn)
+  call mpl_getarg(1,cn)
   write(0,*) 'cn = "'//trim(cn)//'"'
   read(cn,'(i20)') n
 else

@@ -8,11 +8,13 @@
 !            Variables for Analysis Ensembles
 !        CHRISTOPHE PAYAN    MF        ??/04/2005
 !            introduction of NICESEAMASK integer key
-!        PAUL POLI           MF        06/03/2007
-!            introduction of thinning parameters for GPSRO
 !                 =0 : default value
 !                 =1 : based on SST
 !                 =2 : based on ice-sea concentration
+!        HANS HERSBACH       ECMWF     21/02/2007
+!                 =3 : based on ice-sea concentration AND SST
+!        PAUL POLI           MF        06/03/2007
+!            introduction of thinning parameters for GPSRO
 !        CHRISTOPHE PAYAN    MF        ??/04/2007
 !            NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 

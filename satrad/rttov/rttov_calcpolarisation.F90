@@ -50,6 +50,7 @@ Subroutine rttov_calcpolarisation( &
   ! Version   Date     Comment
   ! -------   ----     -------
   ! 1.0    10/07/2003  New code required for polarimetric RTTOV (Steve English)
+  ! 1.1?   12/10/2006  Made to work for SSMIS (Chris O'Dell)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -63,7 +64,8 @@ Subroutine rttov_calcpolarisation( &
   Use rttov_const, only :     &
      &   npolar_return,       &
      &   pol_v,               &
-     &   pol_h                 
+     &   pol_h,               &
+     &   inst_id_ssmis                 
 
   Use rttov_types, Only : &
      &   rttov_coef      ,&
@@ -89,7 +91,7 @@ Subroutine rttov_calcpolarisation( &
 
   !local variables:
   Real(Kind=jprb) :: emissfactor_h,emissfactor_v
-  Integer(Kind=jpim) :: chan,i,j,ich,ich2,pol_id
+  Integer(Kind=jpim) :: chan,i,j,ich,ich2,pol_id, inchan
   Type(geometry_Type), Pointer    :: geom
 
   !- End of header ------------------------------------------------------
@@ -103,10 +105,16 @@ Subroutine rttov_calcpolarisation( &
      If (pol_id >= 4) then
         ! Return all calculated polarisations (or just computed TB for IR channels)
         Do j=1,polarisations(i,3)
-           rad%out(ich2+j-1) = rad%bt(ich+j-1)
-           rad%out_clear(ich2+j-1) = rad%bt_clear(ich+j-1)
-           rad%total_out(ich2+j-1) = rad%total(ich+j-1)
-           rad%clear_out(ich2+j-1) = rad%clear(ich+j-1)
+           inchan = ich+j-1
+           ! Code normally assumes pairs of polarised channels are
+           ! in the order v,h. This is not true for some SSMIS channels, 
+           ! so in these cases they are swapped.
+           if (pol_id==6 .and. coeffs % id_inst == inst_id_ssmis &
+              & .and. coeffs % ff_cwn(chan) < 3.0_jprb) inchan = ich+2-j
+           rad%out(ich2+j-1) = rad%bt(inchan)
+           rad%out_clear(ich2+j-1) = rad%bt_clear(inchan)
+           rad%total_out(ich2+j-1) = rad%total(inchan)
+           rad%clear_out(ich2+j-1) = rad%clear(inchan)
         End Do
      Else If (pol_id == 1) then
         ! Return average of V and H polarisation

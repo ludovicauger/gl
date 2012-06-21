@@ -8,6 +8,8 @@ alias cp='\cp'
 alias ln='\ln'
 alias ls='\ls'
 alias mv='\mv'
+alias cat='\cat'
+alias egrep='\egrep'
 
 USAGE="Usage: $0 [-t] [-j #ntasks] [-a arch] [ARCH=arch]"
 
@@ -57,8 +59,8 @@ if [[ ! -f odb/scripts/$makearch ]] ; then
   echo "***Error: No architecture depended makefile 'odb/scripts/$makearch'. Check your \$ARCH."  >&2
   if [[ -d odb/scripts ]] ; then
     cd odb/scripts
-    echo ">>> You can choose from the following make.<arch> files (in $(pwd))" >&2
-    ls make.* >&2
+    echo ">>> You can choose \$ARCH from the following make.<arch> files (in $(pwd))" >&2
+    ls -x make.* | sed 's/make\./     /g' >&2
   fi
   exit 2
 fi
@@ -68,6 +70,7 @@ ln -s odb/scripts/$makearch .
 rm -f makefile make.dep.none make.extra make_depend
 rm -f make_lib make_shlib mygrep test_arch make_fclibs make.all
 rm -f timestamp.c notimestamp.x parse_log.pl
+rm -f xlf_omp sxcc_wrapper sxmpicc_wrapper get_cycle
 
 ln -s odb/scripts/makefile .
 ln -s odb/scripts/make.dep.none .
@@ -81,6 +84,10 @@ ln -s odb/scripts/make_fclibs .
 ln -s odb/scripts/timestamp.c .
 ln -s odb/scripts/notimestamp.x .
 ln -s odb/scripts/parse_log.pl .
+ln -s odb/scripts/xlf_omp .
+ln -s odb/scripts/sxcc_wrapper .
+ln -s odb/scripts/sxmpicc_wrapper .
+ln -s odb/scripts/get_cycle .
 
 chmod a+rx odb/scripts/make_depend
 chmod a+rx odb/scripts/make_lib
@@ -90,6 +97,10 @@ chmod a+rx odb/scripts/test_arch
 chmod a+rx odb/scripts/make_fclibs
 chmod a+rx odb/scripts/notimestamp.x
 chmod a+rx odb/scripts/parse_log.pl
+chmod a+rx odb/scripts/xlf_omp
+chmod a+rx odb/scripts/sxcc_wrapper
+chmod a+rx odb/scripts/sxmpicc_wrapper
+chmod a+rx odb/scripts/get_cycle
 
 rm -f $makerootdir
 echo "ROOTDIR=."       >  $makerootdir
@@ -131,7 +142,7 @@ if [[ -f $makearch ]] ; then
     echo "MAKE=gmake" >>   $makerootdir
     has_gmake=1
   else                      # Use regular 'make' unless 'whence gmake' finds the real McCoy
-    mccoy=$(whence gmake || echo "")
+    mccoy=$(whence gmake 2>/dev/null || echo "")
     if [[ "$mccoy" = "" ]] || [[ ! -x "$mccoy" ]] ; then
       echo "MAKE=make"  >>   $makerootdir
     else
@@ -144,7 +155,7 @@ fi
 make=$(egrep ^MAKE= $makerootdir | tail -1 | perl -pe 's/^MAKE=(\S+).*/$1/')
 
 if [[ "$make" != "" ]] ; then
-  make=$(whence $make || echo "")
+  make=$(whence $make 2>/dev/null || echo "")
 fi
 
 if [[ "$make" = "" ]] ; then
@@ -182,6 +193,26 @@ else
   echo 'TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)' >> $makerootdir
 fi
 
-if [[ $has_gmake -eq 1 && $ntasks -gt 1 ]] ; then
+if [[ $has_gmake -eq 1 && $ntasks -ge 1 ]] ; then
   echo "PARALLEL_GMAKE=-j $ntasks" >> $makerootdir
 fi
+
+#-- On some systems some crucial tools cause time-outs during the build ;-(
+
+tools="awk gzip perl sed xargs"
+for f in $tools
+do
+  if [[ -f $f ]] ; then
+    rm -f $f 
+  fi
+  wf=$(whence $f 2>/dev/null || echo "")
+  if [[ "$wf" = "" ]] ; then
+    echo "***Warning: Build-tool '$f' was not found. Your build may fail" >&2
+  else
+    rc=0
+    cp $wf $f || rc=$?
+    if [[ $rc -eq 0 ]] ; then
+      chmod a+rx $f
+    fi
+  fi
+done

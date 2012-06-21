@@ -77,6 +77,7 @@ USE TRAJECTORY, ONLY: LTRAJHR
 !        D.Dent    : 00-09-01  MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        J.Haseler     27-Feb-2007 LTRAJIO controls writes to trajectory
 !     ------------------------------------------------------------------
 #endif
 
@@ -210,13 +211,18 @@ IF(IFILE /= 1 .OR. (IFILE == 1 .AND. .NOT.LTRAJHR)) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP) THEN
       IF(YGFLC(JGFL)%NREQIN == 1) THEN
-        IF(.NOT.YGFLC(JGFL)%LGPINGP .OR. LLSPINT) THEN
+        IF(.NOT.YGFLC(JGFL)%LGPINGP .AND. .NOT.YGFLC(JGFL)%LTRAJIO .OR. LLSPINT) THEN
           ISPTOGP=ISPTOGP+1
           IGRIB3D(I3D+ISPTOGP) = YGFLC(JGFL)%IGRBCODE
+          WRITE(NULOUT,*) 'SUSPECG: GRIDPOINT FIELDS INITIALIZED FROM SPECTRAL', YGFLC(JGFL)%IGRBCODE
         ENDIF
       ENDIF
     ENDIF
   ENDDO
+
+  WRITE(UNIT=NULOUT,FMT='('' I3D = '',I5,'', ISPTOGP = '',I5)') I3D,ISPTOGP
+  WRITE(UNIT=NULOUT,FMT='('' SUSPECG:: IGRIB3D'')')
+  WRITE(UNIT=NULOUT,FMT='(1X,5I10)') (IGRIB3D(JK),JK=1,I3D+ISPTOGP)
   
   IF(ISPTOGP == 0) THEN
     ZSPA3 => PSPA3
@@ -249,6 +255,7 @@ IF(IFILE /= 1 .OR. (IFILE == 1 .AND. .NOT.LTRAJHR)) THEN
           IF(.NOT.YGFLC(JGFL)%LGPINGP .OR. LLSPINT) THEN
             ISPTOGP=ISPTOGP+1
             CALL SUSPGPG(ZSPA3(:,:,I3D+ISPTOGP),YGFLC(JGFL)%IGRBCODE)
+            WRITE(NULOUT,FMT='('' SUSPGPG for '',I5)') YGFLC(JGFL)%IGRBCODE
           ENDIF
         ENDIF
       ENDIF

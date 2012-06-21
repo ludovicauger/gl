@@ -13,9 +13,9 @@ MODULE mod_sat_monitor
 !    computing statistics and output of statistics to netCDF files.
 !    
 !    Satellites/instruments/satellite products treated :
-!      NOAA  : HIRS    
-!              (MSU)   
-!              AMSU    
+!      NOAA  : HIRS
+!              (MSU)
+!              AMSU
 !              SSU
 !      DMSP  : SSMI
 !      GEOS  : METEOSAT, GOES
@@ -36,7 +36,7 @@ MODULE mod_sat_monitor
 !      fbdatin_temp     : input of temp data from fb files
 !      fbdatin_amv      : input of AMVs from cracked fb
 !      odb_datin_amv    : input of AMVs from ODB
-!      odb_datin_airs   : input of AIRS radiances from ODB 
+!      odb_datin_hsris  : input of AIRS/IASI radiances from ODB 
 !      odb_datin_tcwv   : input of Total Column Water Vapour from ODB
 !      odb_datin_dmsprainy: input of rain affected radiances
 !      odb_datin_gpsro  : input of GPS Radio Occulation data from cracked ODB
@@ -55,7 +55,7 @@ MODULE mod_sat_monitor
 !      satqc_amsu       : rain check for AMSU-A/B data
 !      satqc_csr        : additional quality checks for clear sky radiances
 !      satqc_amv        : additional quality checks for AMVs
-!      satqc_airs       : additional quality checks for AIRS 
+!      satqc_hsris      : additional quality checks for high spectral resolution infrared sounding instruments (AIRS/IASI) 
 !      satqc_o3         : additional quality checks for O3
 !      satqc_pwc        : additional quality checks for water vapour
 !      satqc_temp       : additional quality checks for temp
@@ -134,6 +134,8 @@ MODULE mod_sat_monitor
 !            200604     Gerald van der Grijn: Add new mode gpsro for GPS Radio Occultation
 !            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
 !            20060605   Claire Delsol: add FY-2C, Met-9, GOES-11 AMVs
+!            200702     Gerald van der Grijn: added mode 'iasi'
+!            20070107   Rossana Dragani: add OMI on AURA
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -254,13 +256,14 @@ IMPLICIT NONE
     REAL     :: tb
   END TYPE info_amv
 
-! 5. Structure for additional input data for AIRS 
+! 5. Structure for additional input data for AIRS/IASI 
 !--------------------------------------------------
-  TYPE info_airs      
-    INTEGER  :: scan_pos                   ! position across scan, "fov" in ODB
-    REAL     :: solar_zenith  
-    REAL     :: trip_level(airs_chan_num)  ! array, element for each channel of model level 
-  END TYPE info_airs                         ! => where sensitive to cloud, "lores[1]" in ODB
+  TYPE info_hsris      
+    INTEGER           :: scan_pos                   ! position across scan, "fov" in ODB
+    REAL              :: solar_zenith  
+    REAL              :: trip_level                 ! => where sensitive to cloud, "lores[1]" in ODB
+  END TYPE info_hsris
+
 
 ! 6. Structure for additional input data for TCWV 
 !-------------------------------------------------------
@@ -413,6 +416,74 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
 CONTAINS
+
+
+SUBROUTINE   set_hsris_channels( sensor, hsris_channels, hsris_wavelengths,  hsris_chan_num, chan_io_unit )
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Read in the numbers of channels of high spectral resolution infrared sounding instruments (HSRIS)
+!   and like AIRS and IASI. At the same time store the wavelength for each.
+!   Output as two arrays 
+!   Required by odb_datin_hsris to assign data to correct slots. 
+!                                       
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! initial    20030403   sts / Jonathan Smith 
+!            200702     Gerald van der Grijn	: Make more general so that it can be used for other
+!                                                 instruments as well.
+!===============================================================================
+
+! Declarations:
+IMPLICIT NONE
+!===============================================================================
+  INTEGER, INTENT(IN)     :: sensor,hsris_chan_num,   & ! number of channels to be read in 
+                             chan_io_unit  
+  INTEGER, INTENT(INOUT)  :: hsris_channels(:)          ! channel numbers  
+  REAL,    INTENT(INOUT)  :: hsris_wavelengths(:)       !    "    wavelengths (microns) 
+
+! internal variables 
+  REAL :: x2
+  INTEGER                 :: chanall, chan_count,  x1,& ! loop counter
+                             number324,               & ! leading index out of 324 (not required)
+                             io_err
+  CHARACTER (LEN=40)      :: channel_file
+
+! Begin Subroutine set_hsris_channels
+!-------------------------------------------------------------------------------
+    IF (sensor==7) THEN
+      channel_file='airs_ch'
+    ELSE IF (sensor==16) THEN
+      channel_file='iasi_ch'
+    ELSE
+      PRINT *,'SAT_MONITOR: No channel file for this HSRIS sensor available !'
+     CALL EXIT(1)
+    END IF
+    
+    PRINT *, 'Opening channel data file : unit=', chan_io_unit, '##', channel_file, '##' 
+    OPEN( chan_io_unit, file=channel_file, form='formatted', status='old', action='read', iostat=io_err )
+    DO chan_count=1,hsris_chan_num
+      READ( chan_io_unit, FMT='(2I8,F16.4)' ) number324, x1, x2 
+      hsris_channels(chan_count) =  x1 
+      hsris_wavelengths(chan_count) =  x2   
+    END DO
+    CLOSE( chan_io_unit )
+    IF (io_err /= 0) THEN 
+      FORALL (chanall=1:hsris_chan_num)
+        hsris_channels(chanall) = -9999
+        hsris_wavelengths(chanall) = -9999.
+      END FORALL 
+      PRINT *, 'I/O error for HSRIS channel data in', channel_file, ' and unit ', chan_io_unit 
+    ELSE 
+      PRINT *, 'HSRIS channel data read in and closed unit ', chan_io_unit     
+    END IF
+  RETURN
+!-------------------------------------------------------------------------------
+END SUBROUTINE set_hsris_channels
+
 
 ! Module procedure for initializing global variables
 !-------------------------------------------------------------------------------
@@ -682,6 +753,7 @@ SUBROUTINE  init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter
 !              20030724  Gerald v/d Grijn  Added AMSU-A onboard AQUA
 !              20050210  Elias Holm        Add MLS on AURA
 !              200503    Gerald v/d Grijn  Add in TCWV
+!              200701    Rossana Dragani   Add OMI on AURA
 !
 !===============================================================================
 
@@ -975,6 +1047,15 @@ IMPLICIT NONE
       c_sat_qc(3) = 'clear =100%'
       c_sat_qc(4) = '  used data'
       c_sat_qc(5) = 'WV_notblack'
+    CASE(24)    ! MTSAT
+      nchan=4
+      nobs=4
+      n_sat_qc=5                         ! currently defined QCs in subroutine satqc_csr
+      c_sat_qc(1) = 'clear>= 40%' 
+      c_sat_qc(2) = 'clear>= 70%'
+      c_sat_qc(3) = 'clear =100%'
+      c_sat_qc(4) = '      used data'
+      c_sat_qc(5) = 'WV_notblack'
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1174,6 +1255,10 @@ IMPLICIT NONE
       cname_instr='SCIAMACHY'
       nchan=1
       nobs=1
+    CASE(394)
+      cname_instr='OMI'
+      nchan=1
+      nobs=1
     CASE(207)
       cname_instr='SEVIRI'
       nchan=1
@@ -1219,6 +1304,10 @@ IMPLICIT NONE
       cname_instr='GOMOS'
       nchan=80
       nobs=80
+    CASE(394)
+      cname_instr='OMI'
+      nchan=1
+      nobs=1
     CASE(175)
       cname_instr='SCIAMACHY'
       nchan=1
@@ -1260,6 +1349,10 @@ IMPLICIT NONE
       cname_instr='SCIAMACHY'
       nchan=1
       nobs=1
+    CASE(394)
+      cname_instr='OMI'
+      nchan=1
+      nobs=1
     CASE(386)
       cname_instr='MLS'
       SELECT CASE (satellite)
@@ -1283,9 +1376,30 @@ IMPLICIT NONE
     SELECT CASE (sensor)
     CASE(7)
       cname_instr='AIRS' 
-      nchan= 324     
+      nchan= airs_chan_num     
       nobs = nchan 
-      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_airs
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_hsris
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC' 
+    CASE DEFAULT
+      PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
+      CALL EXIT(1)
+    END SELECT
+
+!-------------------------------------------------------------------------------
+! Section 1.1.9: IASI data
+!-------------------------------------------------------------------------------
+  ELSEIF (TRIM(mode) == 'iasi') THEN
+    cname_sat = TRIM(csat_num(index,satellite))
+    SELECT CASE (sensor)
+    CASE(16)
+      cname_instr='IASI' 
+      nchan= iasi_chan_num     
+      nobs = nchan 
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_hsris
       c_sat_qc(1) = 'clear'
       c_sat_qc(2) = ' used'
       c_sat_qc(3) = 'black'
@@ -4627,6 +4741,8 @@ IMPLICIT NONE
 !     csr_qi%qitot=            ! QI for CSR data
 !     csr_qi%qi1  =
 !     csr_qi%qi2  =
+
+    !MSG
     IF (((tovs%sat_no >= 55) .AND. (tovs%sat_no <= 58)) .OR. &
         ((tovs%sat_no >= 71) .AND. (tovs%sat_no <= 74))) THEN
       csr_qi(1)%pclear=tovs%mod_hum(1)
@@ -4640,14 +4756,25 @@ IMPLICIT NONE
       END DO
       csr_qi(1)%stdv  =tovs%mod_hum(3)
       csr_qi(2)%stdv  =tovs%mod_dry(3)
-    ELSE
+    ENDIF
+
+   ! GOES
+   IF ((tovs%sat_no >= 250) .AND. (tovs%sat_no <= 260)) THEN        
       csr_qi(1)%pclear=tovs%mod_hum(1)
       csr_qi(1)%pcloud=tovs%mod_hum(2)
       csr_qi(1)%stdv  =tovs%mod_hum(3)
       csr_qi(2)%pclear=tovs%mod_dry(1)
       csr_qi(2)%pcloud=tovs%mod_dry(2)
       csr_qi(2)%stdv  =tovs%mod_dry(3)
-    ENDIF
+   ENDIF
+
+   ! MTSAT
+   IF (tovs%sat_no == 171) THEN        
+      csr_qi(3)%pclear=tovs%mod_hum(1)
+      csr_qi(3)%pcloud=tovs%mod_hum(2)
+      csr_qi(3)%stdv  =tovs%mod_hum(3)
+   ENDIF
+
   CASE('noaa','ears')
     data_tovs%iscan_pos=tovs%scan_pos
 !   data_tovs%iproc_flag=tovs%proc_flag
@@ -5797,14 +5924,14 @@ IMPLICIT NONE
 END SUBROUTINE odb_datin_amv2 
 !-------------------------------------------------------------------------------
 
-SUBROUTINE odb_datin_airs( unit_in, airs_chan, begintime, endtime,   & ! input
-                           airs_chan_num,               &
-                           rlat, rlon, surf_typ, obs, obs_airs,      & ! output
+SUBROUTINE odb_datin_hsris( unit_in, hsris_chan, begintime, endtime,   & ! input
+                           hsris_chan_num,               &
+                           rlat, rlon, surf_typ, obs, obs_hsris,      & ! output
                            ierr, lend)
 !-------------------------------------------------------------------------------
 !
 ! Description:
-!   Reads AIRS information for one view from binary file extracted from the ODB. 
+!   Reads AIRS/IASI information for one view from binary file extracted from the ODB. 
 ! Author : Jonathan Smith 
 !
 ! History:
@@ -5820,7 +5947,9 @@ SUBROUTINE odb_datin_airs( unit_in, airs_chan, begintime, endtime,   & ! input
 !                                                                    (from Event1)
 !                                     remove bias from an_dep & fg_dep 
 !                                                      (to match rest of satmon)
-!            20030818  Jonathan Smith removed two print statements     
+!            20030818  Jonathan Smith removed two print statements
+!            200702    Gerald vd Grijn made more general to make it work for IASI
+!                                                       as well.
 !===============================================================================
 !
 ! Declarations:
@@ -5836,47 +5965,46 @@ IMPLICIT NONE
 
   INTEGER, INTENT(IN)  :: &
     unit_in          ,&! Input file unit
-    airs_chan(:)     ,&! ordered array of channel numbers (out of the total 2,378 for AIRS instrument) 
+    hsris_chan(:)    ,&! ordered array of channel numbers (out of the total 2,378 for AIRS instrument) 
     begintime        ,&! End time (yyyymmddhh) of monitoring interval (inclusive)
     endtime          ,&! End time (yyyymmddhh) of monitoring interval (inclusive)
-    airs_chan_num      ! maximum number of AIRS channels sent in BUFR  
+    hsris_chan_num     ! maximum number of AIRS channels sent in BUFR  
   
   REAL, INTENT(OUT)    :: &
     rlat, rlon         ! location of data
 
   INTEGER, INTENT(OUT) :: &
-    surf_typ       ! surface type (2=land,3=sea) Sea ice not implemented
+    surf_typ           ! surface type (2=land,3=sea) Sea ice not implemented
 
   TYPE(obs_data),  INTENT(OUT) ::  & 
-    obs(:)       ! Data for all channels
+    obs(:)             ! Data for all channels
 
-  TYPE(info_airs), INTENT(OUT) ::  & 
-    obs_airs     ! Additional AIRS specific data for this fov
+  TYPE(info_hsris), INTENT(OUT) ::  & 
+    obs_hsris(:)       ! Additional AIRS/IASI specific data for this fov
 
   INTEGER, INTENT(OUT) :: &
-    ierr             ! error flag 0/1=ok/error
+    ierr               ! error flag 0/1=ok/error
 
   LOGICAL, INTENT(OUT) ::  &
-    lend         ! .false.=end of file
+    lend               ! .false.=end of file
 
 ! Local Parameters:
 !-----------------
 
   INTEGER, PARAMETER    ::        &     ! Index pointers to items retrieved from ODB (compare with parameters in get_airs_odb.F90)
-    ilat           = 1              ,&      
-    ilon           = 2              ,&          ! ( see get_airs_odb.f90 where this     
-    ichannels      = 3              ,&          !   order is defined by data in "view" )
-    isolar_zen     = 4              ,&    
-    iscan_ang      = 5              ,&    
-    itime          = 6              ,&    
-    iland_sea      = 7              ,&  ! end of header data 
-    idate          = 8              ,&         ! just needed to set parameters below 
-    ichan_id       = 9  - idate     ,&  ! start of per channel data - back to 1 as written separately
-    iradiance      = 10 - idate     ,&  
-    ifg_depar      = 11 - idate     ,&    
-    ian_depar      = 12 - idate     ,&    
-    icloud_trip    = 13 - idate     ,&        
-    ibias          = 14 - idate     ,&    
+    itime          = 1              ,&      
+    ilat           = 2              ,&
+    ilon           = 3              ,&
+    iland_sea      = 4              ,&
+    ichannels      = 5              ,&
+    isolar_zen     = 6              ,&    
+    iscan_ang      = 7              ,&    
+    ichan_id       = 8 -  iscan_ang ,&  ! start of per channel data - back to 1 as it was written separately
+    iradiance      = 9 - iscan_ang  ,&  
+    ifg_depar      = 10 - iscan_ang ,&    
+    ian_depar      = 11 - iscan_ang ,&    
+    icloud_trip    = 12 - iscan_ang ,&        
+    ibias          = 13 - iscan_ang ,&    
     iactive        = 1              ,&  ! start of flag positions (per channel)    
     ipassive       = 2              ,&  !    (order defined in "view_flag")    
     irejected      = 3              ,&                                         
@@ -5891,8 +6019,7 @@ IMPLICIT NONE
     odb_sea        = 0              ,& ! value of sea in ODB 
     odb_land       = 1              ,& !   "   "  land "  "  
     sat_sea        = 3              ,& ! value of sea for sat_mon 
-    sat_land       = 2              ,& !   "   "  land "     "    
-    max_airs_ch    = 2378              ! maximum ID number of AIRS channels 
+    sat_land       = 2                 !   "   "  land "     "    
   REAL (KIND=8), PARAMETER :: &
     hundred        =100.            ,& !to multiply date to give an offset from time 
     tenthousand    =10000.             !to  divide  time  "   "   "    "     "  date 
@@ -5901,19 +6028,18 @@ IMPLICIT NONE
   REAL (KIND=8)     :: in_time                     ! time & date combined 
   REAL (KIND=8)     :: date                        ! date as a number to be read in from file
 
-  REAL              :: data_header( 1:iland_sea )  ! "Header" array of data for one fov
-  REAL              :: ch_data( ichan_id:ibias )         ! data per channel (per fov)
+  REAL              :: data_header( 1:iscan_ang )  ! "Header" array of data for one fov
+  REAL              :: ch_data( ichan_id:ibias )   ! data per channel (per fov)
 
-  INTEGER           :: ch_data_flag( iactive:ifg )       ! array for ODB flag info 
+  INTEGER           :: ch_data_flag( iactive:ifg ) ! array for ODB flag info 
   INTEGER           :: ioerr, num_chan, channel, skip, slot, chan_id, surface 
 
   LOGICAL           :: found                       !for locating slot in the 324 possible
 
 !-------------------------------------------------------------------------------
-! 1. (within odb_datin_airs) 
+! 1. (within odb_datin_hsris) 
 !----------------------------
 !      Begin subroutine. Read one header from binary file & exit if wrong time
- ! print *, 'In odb_datin_airs '
   ierr = 0
   lend = .FALSE.
   READ(unit_in, IOSTAT=ioerr) date, data_header
@@ -5927,15 +6053,11 @@ IMPLICIT NONE
   num_chan = data_header(ichannels)
   ! combine time & date
   in_time = ( date*hundred ) + ( DBLE(data_header(itime)) / tenthousand )
-!  print *, num_chan, ' channels found at ', in_time
   ! check time & date 
   IF (begintime >= in_time .OR. endtime < in_time) THEN
-    ! Removed 19/8/03 print *, 'Time outside that wanted - skipping ...', begintime, endtime, ' skipping ...', in_time
     ierr=1
     skip_all : do skip = 1, num_chan                    ! read to start of next field of view 
       read( unit_in, IOSTAT=ioerr) ch_data, ch_data_flag        !   do not store the data 
-    !   print *, skip
-    !   print *, ch_data, ch_data_flag  
     end do skip_all
 ! READ(unit_in, IOSTAT=ioerr) date, data_header
 ! print *, ioerr, '=err from read @ ', date, data_header
@@ -5943,93 +6065,90 @@ IMPLICIT NONE
     RETURN
   END IF
 
-  FORALL (slot=1:airs_chan_num) 
-    obs(slot)%flag%nodata = 1  ! set all 324 channels as missing - overwritten if channel found 
+  FORALL (slot=1:hsris_chan_num) 
+    obs(slot)%flag%nodata = 1  ! set all channels as missing - overwritten if channel found 
   END FORALL 
-! 2. (within odb_datin_airs) 
+! 2. (within odb_datin_hsris) 
 !----------------------------
 !      Read rest of data for this view, obs & flags and assign to correct channel slot 
   channels : do channel = 1, num_chan                   !read data & flags for each channel together
     read( unit_in, IOSTAT=ioerr) ch_data, ch_data_flag
-! print *, 'read in ', ch_data, ioerr
     IF (ioerr /= 0) THEN
-      PRINT*, 'WARNING: end of I/O on AIRS data file'
+      PRINT*, 'WARNING: end of I/O on AIRS/IASI data file'
       lend=.true.
       ierr=1
       RETURN
     END IF 
     chan_id = NINT(ch_data( ichan_id )) 
-    ! find position in output array, if number is realistic     
-    good_id : IF ((chan_id > max_airs_ch) .OR. (chan_id < 1)) THEN 
-      PRINT*, 'WARNING: rejecting AIRS with unrealistic channel number'
-      ierr=1
-    ELSE 
-      slot = 0  
-      found = .false. 
-      findslot : DO WHILE ( (slot < airs_chan_num) .AND. (.not. found) )
-        slot = slot + 1 
-        IF (airs_chan(slot) == chan_id) found = .true.
-      END DO findslot
-      in_array : IF (slot <= airs_chan_num) THEN   ! allow arrays to be less than 324 - only assign if slot within array 
-        obs(slot)%obs_dat  = ch_data( iradiance )                   !real data  - for obs
-        obs(slot)%fg_dep   = ch_data( ifg_depar ) + ch_data( ibias ) ! remove bias to match rest of Satmon  
-        obs(slot)%an_dep   = ch_data( ian_depar ) + ch_data( ibias )                                        
-        obs(slot)%bias_cor = ch_data( ibias     )
-        obs_airs%trip_level(slot) = ch_data( icloud_trip ) ! & for obs_airs
-        obs(slot)%level    = chan_id                               !integer (already extracted)
-        !flag data
-        obs(slot)%flag%nodata = 0                     !this channel was found 
-        ! "clear" flag from NOT redundant datum in Event1 (set in ~ifs/pp_obs/hretr.F90)
-        IF (ch_data_flag(iactive) == 0 ) THEN 
-          obs(slot)%flag%active = 1            
-        ELSE 
-          obs(slot)%flag%active = 0 
-        END IF            
-        ! used flag from active & NOT rejected 
-        IF ( ch_data_flag(irejected) == 0 .AND. ch_data_flag(iactive) == 1) THEN 
-          obs(slot)%flag%used = 1
-        ELSE
-           obs(slot)%flag%used=0
-        END IF
-        ! VarQC-Flag
-        IF ( ch_data_flag(ivarqc) > 0 ) THEN
-          obs(slot)%flag%varqc     = 1
-          obs(slot)%flag%varqc_num = ch_data_flag(ivarqc)
-        ELSE 
-          obs(slot)%flag%varqc=0
-          obs(slot)%flag%varqc_num=0
-        END IF
-        ! redundancy
-        obs(slot)%flag%redundant =  ch_data_flag(iredundant)      &
-                                  + ch_data_flag(idat_redundant)  &
-                                  + ch_data_flag(ilev_redundant)  &
-                                  + ch_data_flag(iduplicate)
-        ! FG-rejection
-        IF (  (ch_data_flag(irejected) == 1) .AND.  &
-            ( ch_data_flag(ifg) == 2 .OR. ch_data_flag(ifg) == 3) ) THEN
-          obs(slot)%flag%fgrej   =  1
-        ELSE    
-          obs(slot)%flag%fgrej   =  0
-        END IF
-        ! RDB-rejection
-        obs(slot)%flag%rdbrej      = ch_data_flag(irdb_rejected)
-        ! blacklisted
-        obs(slot)%flag%blacklisted = ch_data_flag(iblacklisted)
-        ! blacklisted
-        obs(slot)%flag%passive     = ch_data_flag(ipassive)
-              !print   *, 'end of "if less than" airs_chan_num '
-      END IF in_array
-    END IF good_id
-  end do channels
-! Removed 19/8/03 print *, 'end of going through channels '
-! 3. (within odb_datin_airs) 
+    slot = 0  
+    found = .false. 
+    
+    findslot : DO WHILE ( (slot < hsris_chan_num) .AND. (.not. found) )
+      slot = slot + 1 
+      IF (hsris_chan(slot) == chan_id) found = .true.
+    END DO findslot
+    in_array : IF (slot <= hsris_chan_num) THEN                    ! allow arrays to be less than hsris_chan_num - only assign if slot within array 
+      obs(slot)%obs_dat  = ch_data( iradiance )                    ! real data  - for obs
+      obs(slot)%fg_dep   = ch_data( ifg_depar ) + ch_data( ibias ) ! remove bias to match rest of Satmon  
+      obs(slot)%an_dep   = ch_data( ian_depar ) + ch_data( ibias )                                        
+      obs(slot)%bias_cor = ch_data( ibias     )
+      obs_hsris(slot)%trip_level = ch_data( icloud_trip )          ! & for obs_hsris
+      obs_hsris(slot)%solar_zenith = data_header( isolar_zen ) 
+      obs_hsris(slot)%scan_pos = data_header( iscan_ang ) 
+      obs(slot)%level    = chan_id                                 ! integer (already extracted)
+      !flag data
+      obs(slot)%flag%nodata = 0                     !this channel was found
+      ! "clear" flag from NOT redundant datum in Event1 (set in ~ifs/pp_obs/hretr.F90)
+      IF (ch_data_flag(idat_redundant) == 0 ) THEN 
+        obs(slot)%flag%active = 1            
+      ELSE 
+        obs(slot)%flag%active = 0 
+      END IF  
+          
+      ! used flag from active & NOT rejected 
+    IF ( ch_data_flag(irejected) == 0 .AND. ch_data_flag(iactive) == 1 .AND. &
+&        ch_data_flag(ipassive) == 0) THEN
+        obs(slot)%flag%used = 1
+      ELSE
+         obs(slot)%flag%used=0
+      END IF
+      ! VarQC-Flag
+      IF ( ch_data_flag(ivarqc) > 0 ) THEN
+        obs(slot)%flag%varqc     = 1
+        obs(slot)%flag%varqc_num = ch_data_flag(ivarqc)
+      ELSE 
+        obs(slot)%flag%varqc=0
+        obs(slot)%flag%varqc_num=0
+      END IF
+      ! redundancy
+      obs(slot)%flag%redundant =  ch_data_flag(iredundant)      &
+                                + ch_data_flag(idat_redundant)  &
+                                + ch_data_flag(ilev_redundant)  &
+                                + ch_data_flag(iduplicate)
+      ! FG-rejection
+      IF (  (ch_data_flag(irejected) == 1) .AND.  &
+          ( ch_data_flag(ifg) == 2 .OR. ch_data_flag(ifg) == 3) ) THEN
+        obs(slot)%flag%fgrej   =  1
+      ELSE    
+        obs(slot)%flag%fgrej   =  0
+      END IF
+      ! RDB-rejection
+      obs(slot)%flag%rdbrej      = ch_data_flag(irdb_rejected)
+      ! blacklisted
+      obs(slot)%flag%blacklisted = ch_data_flag(iblacklisted)
+      ! blacklisted
+      obs(slot)%flag%passive     = ch_data_flag(ipassive)
+    END IF in_array
+  END DO channels
+
+! 3. (within odb_datin_hsris) 
 !----------------------------
 !      Now assign the fov data  
-  !lat. & long. 
+!lat. & long. 
   rlat  = data_header(ilat)
   rlon  = data_header(ilon)
   IF(rlat > 90. .OR. rlat < -90. .OR. rlon > 360. .OR. rlon < -360.)THEN
-    PRINT*, 'WARNING: rejecting AIRS with unrealistic lat/lon'
+    PRINT*, 'WARNING: rejecting AIRS/IASI with unrealistic lat/lon'
     ierr = 1
     RETURN
   END IF
@@ -6044,14 +6163,10 @@ IMPLICIT NONE
       surf_typ = iundef
     END IF
   END IF        
-  !solar zenith 
-  obs_airs%solar_zenith = data_header( isolar_zen ) 
-  !scan position
-  obs_airs%scan_pos = data_header( iscan_ang ) 
-  ! print *,'leaving odb_datin_airs'
+
   RETURN
 
-END SUBROUTINE odb_datin_airs 
+END SUBROUTINE odb_datin_hsris
 !-------------------------------------------------------------------------------
 
 
@@ -6230,7 +6345,7 @@ IMPLICIT NONE
       obs_tcwv(chanid)%iiter = NINT(ch_data( iiterno ))
       obs(chanid)%level    = chanid
       obs(chanid)%flag%nodata = 0                     !this channel was found 
-      IF ( NINT(ch_data(iactive)) == 0 ) THEN 
+      IF ( NINT(ch_data(iactive)) == 1 ) THEN 
         obs(chanid)%flag%active = 1            
       ELSE 
         obs(chanid)%flag%active = 0 
@@ -6485,7 +6600,7 @@ IMPLICIT NONE
       ! Store flag info
       !-------------------------
       obs(chanid)%flag%nodata = 0
-      IF (ch_data(iactive) == 0 ) THEN 
+      IF (ch_data(iactive) == 1 ) THEN 
         obs(chanid)%flag%active = 1            
       ELSE 
         obs(chanid)%flag%active = 0 
@@ -6733,7 +6848,7 @@ IMPLICIT NONE
       ! Store flag info
       !-------------------------
       obs(levid)%flag%nodata = 0
-      IF (lev_data(iactive) == 0 ) THEN 
+      IF (lev_data(iactive) == 1 ) THEN 
         obs(levid)%flag%active = 1            
       ELSE 
         obs(levid)%flag%active = 0 
@@ -6982,7 +7097,7 @@ IMPLICIT NONE
       ! Store flag info
       !-------------------------
       obs(chanid)%flag%nodata = 0
-      IF (ch_data(iactive) == 0 ) THEN 
+      IF (ch_data(iactive) == 1 ) THEN 
         obs(chanid)%flag%active = 1            
       ELSE 
         obs(chanid)%flag%active = 0 
@@ -7879,6 +7994,37 @@ IMPLICIT NONE
         sat_qc(:)%l_qc(5) = .true.
         sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
     ENDIF
+ 
+ CASE(24)  ! MTSAT
+    ! check on channel three (WV), since all have same %clear
+    ! (other channels may be not all present)
+    IF ( csr_qi(3)%pclear >= 40. ) THEN
+         sat_qc(:)%l_qc(1) = .true.
+         sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+    ENDIF
+    IF ( csr_qi(3)%pclear >= 70. ) THEN
+         sat_qc(:)%l_qc(2) = .true.
+         sat_qc(:)%nflag_qc(2)=sat_qc(:)%nflag_qc(2) + 1
+    ENDIF
+    IF ( csr_qi(3)%pclear >= 100. ) THEN
+         sat_qc(:)%l_qc(3) = .true.
+         sat_qc(:)%nflag_qc(3)=sat_qc(:)%nflag_qc(3) + 1
+    ENDIF
+
+    ! data that are not blacklisted for WV channel
+    ! (apart from midnight effect blacklisting and high orography)
+    !-------------------------------------------------------------
+
+    l_black=.false.
+    ! sea
+    IF (surf_typ == 3 .AND. obs(3)%fg_dep < -3.) l_black=.true.
+    ! land
+    IF (surf_typ == 2 .AND. csr_qi(2)%pclear < 70.) l_black=.true.
+    IF (data_tovs%zangle > 60.) l_black=.true.
+    IF (.not.l_black) THEN
+        sat_qc(:)%l_qc(5) = .true.
+        sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+    ENDIF
 
   END SELECT
 
@@ -8548,6 +8694,177 @@ ENDIF
 !-------------------------------------------------------------------------------
 END SUBROUTINE satqc_ssmi
 
+SUBROUTINE satqc_mwimg(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Select radiances according to following criteria :
+!   1. Radiances passing a simple cloud check (window channel FG-departure)
+!       as well as a liquid water path check (channels 3 and 4)
+!   2. Used radiances
+!   3. Blacklisted radiances
+!   4. FG rejected radiances
+!   5. VarQC rejected radiances
+!
+! Method: Departure of window channel radiance (bias corrected) 
+!         from predicted (FG) value is checked using a threshold value.
+!          LWP calculation included.
+!
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+   
+  CHARACTER (LEN=*), INTENT(IN)  :: &
+    cname_instr       ! instrument name
+  TYPE(obs_data), INTENT(IN)    ::   &
+    obs(:)            ! obs data, fg_dep, bcor etc per channel
+  INTEGER, INTENT(IN) ::   &
+    surf_typ          ! surface type    2=land, 3=sea, 4=sea-ice
+
+  INTEGER, INTENT(IN) ::   &
+    max_satqc         ! number of additional QCs possible
+  TYPE(qc_checks), INTENT(OUT)    ::   &
+    sat_qc(:)         ! quality flagging results on each channel
+
+  INTEGER      :: i,ch_window
+  INTEGER      :: idx(1)
+  REAL         :: test_value,test_limit,test_lwp
+  REAL         :: z22v,z37v
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine satqc_ssmi
+!-------------------------------------------------------------------------------
+
+  DO i=1,max_satqc
+     sat_qc(:)%l_qc(i) = .false.
+  ENDDO
+
+  SELECT CASE (TRIM(cname_instr))
+  CASE('AMSRE')
+    IF(COUNT(obs(:)%level == 7) /= 1 .OR. COUNT(obs(:)%level == 9) /= 1)THEN
+      PRINT *,'satqc_mwimg: Required channels not in data for '//TRIM(cname_instr)
+      CALL EXIT(1)
+    ENDIF
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 7)
+    z22v=obs(idx(1))%obs_dat + 0.2
+    ch_window=idx(1)
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 9)
+    z37v=obs(idx(1))%obs_dat + 2.8
+
+    IF (surf_typ == 3 .AND. z22v < 280.0 .AND. z37v < 280.0) THEN
+      test_lwp = 4.2405 + 0.6027 * LOG(280.0 - z22v) &
+           &            - 1.6150 * LOG(280.0 - z37v) 
+    ELSE
+      test_lwp = 999.
+    ENDIF
+
+  CASE('TMI')
+    IF(COUNT(obs(:)%level == 6) /= 1 .OR. COUNT(obs(:)%level == 7) /= 1)THEN
+      PRINT *,'satqc_mwimg: Required channels not in data for '//TRIM(cname_instr)
+      CALL EXIT(1)
+    ENDIF
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 6)
+    z22v=obs(idx(1))%obs_dat + 1.8
+    ch_window=idx(1)
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 7)
+    z37v=obs(idx(1))%obs_dat + 3.4
+
+    IF (surf_typ == 3 .AND. z22v < 280.0 .AND. z37v < 280.0) THEN
+      test_lwp = 3.9291 + 0.6112 * LOG(280.0 - z22v) &
+           &            - 1.5461 * LOG(280.0 - z37v) 
+    ELSE
+      test_lwp = 999.
+    ENDIF
+
+  CASE('SSMIS')
+    IF(COUNT(obs(:)%level == 14) /= 1 .OR. COUNT(obs(:)%level == 16) /= 1)THEN
+      PRINT *,'satqc_mwimg: Required channels not in data for '//TRIM(cname_instr)
+      CALL EXIT(1)
+    ENDIF
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 14)
+    z22v=obs(idx(1))%obs_dat - 1.8
+    ch_window=idx(1)
+    idx = MAXLOC(obs(:)%level, MASK=obs(:)%level == 16)
+    z37v=obs(idx(1))%obs_dat - 0.0
+
+    IF (surf_typ == 3 .AND. z22v < 280.0 .AND. z37v < 280.0) THEN
+      test_lwp = 4.5367 + 0.4768 * LOG(280.0 - z22v) &
+           &            - 1.5442 * LOG(280.0 - z37v) 
+    ELSE
+      test_lwp = 999.
+    ENDIF
+  END SELECT
+
+! FG check depending on window channel
+!-------------------------------------------------------------------------------
+  test_value=obs(ch_window)%fg_dep - obs(ch_window)%bias_cor
+  test_limit=20.
+
+! Allow ob through if passes both previous checks = clear-sky data
+!-------------------------------------------------------------------------------
+
+  IF(TRIM(cname_instr) == 'SSMIS')THEN
+    IF ( (abs(test_value) < test_limit) .AND. (test_lwp <= 0.015) ) THEN
+        sat_qc(8:18)%l_qc(1) = .true.
+        sat_qc(8:18)%nflag_qc(1)=sat_qc(8:18)%nflag_qc(1) + 1
+    ENDIF
+    IF ( (abs(test_value) < test_limit) .AND. (test_lwp <= 0.3) ) THEN
+        sat_qc(1:4)%l_qc(1) = .true.
+        sat_qc(1:4)%nflag_qc(1)=sat_qc(1:4)%nflag_qc(1) + 1
+    ENDIF
+  ELSE
+    IF ( (abs(test_value) < test_limit) .AND. (test_lwp <= 0.015) ) THEN
+        sat_qc(:)%l_qc(1) = .true.
+        sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+    ENDIF
+  ENDIF
+
+! until implementation of splitting of geo/hov files according to
+! usage flags : selection of special data possible by these satqc - options
+
+! Selection depending on data usage: used data
+!---------------------------------------------
+  WHERE ( obs(:)%flag%used == 1 )
+       sat_qc(:)%l_qc(2) = .true.
+       sat_qc(:)%nflag_qc(2)=sat_qc(:)%nflag_qc(2) + 1
+  ENDWHERE
+! Selection depending on data usage: blacklisted data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%blacklisted == 1 )
+       sat_qc(:)%l_qc(3) = .true.
+       sat_qc(:)%nflag_qc(3)=sat_qc(:)%nflag_qc(3) + 1
+  ENDWHERE
+! Selection depending on data usage: fg rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%fgrej == 1 )
+       sat_qc(:)%l_qc(4) = .true.
+       sat_qc(:)%nflag_qc(4)=sat_qc(:)%nflag_qc(4) + 1
+  ENDWHERE
+! Selection depending on data usage: VarQC rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%varqc == 1 .and. obs(:)%flag%varqc_num == 3 )
+       sat_qc(:)%l_qc(5) = .true.
+       sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+  ENDWHERE
+
+
+  RETURN
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE satqc_mwimg
+
 SUBROUTINE satqc_tcwv(obs,obs_spec,max_satqc,sat_qc)
 !-------------------------------------------------------------------------------
 !
@@ -8712,7 +9029,7 @@ IMPLICIT NONE
 END SUBROUTINE satqc_gpsro
 
 
-SUBROUTINE satqc_airs( obs, max_satqc, sat_qc )
+SUBROUTINE satqc_hsris( obs, max_satqc, sat_qc )
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -8795,7 +9112,7 @@ IMPLICIT NONE
   RETURN
 
 !-------------------------------------------------------------------------------
-END SUBROUTINE satqc_airs
+END SUBROUTINE satqc_hsris
 
 SUBROUTINE qc1_o3(obs_dat,l_qc1,n_qc1)
 !-------------------------------------------------------------------------------
@@ -8990,7 +9307,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 END SUBROUTINE qc1_temp
 
-SUBROUTINE qc2_airs( obs_nodata, l_qc2, n_qc2 )
+SUBROUTINE qc2_hsris( obs_nodata, l_qc2, n_qc2 )
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -9031,7 +9348,7 @@ IMPLICIT NONE
 
 
 !-------------------------------------------------------------------------------
-! Begin Subroutine qc2_airs
+! Begin Subroutine qc2_hsris
   l_qc2 = .true.
   DO ich = 1, SIZE(obs_nodata)
      IF ( obs_nodata(ich) .ne. 0 ) THEN
@@ -9042,7 +9359,7 @@ IMPLICIT NONE
 
   RETURN
 !-------------------------------------------------------------------------------
-END SUBROUTINE qc2_airs
+END SUBROUTINE qc2_hsris
 
 SUBROUTINE  add_alldata_flag (mode,isel,surf_typ,obs)                             
 !-------------------------------------------------------------------------------
@@ -12394,7 +12711,14 @@ IMPLICIT NONE
         def_lev_b(1)=101325
 
 !-------------------------------------------------------------------------------
-! Section 2.1.10: other instruments
+! Section 2.1.10: OMI
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 394) THEN   
+        def_lev_t(1)=12
+        def_lev_b(1)=101325
+
+!-------------------------------------------------------------------------------
+! Section 2.1.11: other instruments
 !-------------------------------------------------------------------------------
       ELSE
         PRINT*, &

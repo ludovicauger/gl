@@ -1,5 +1,5 @@
 :
-#anwave               version:  20040826
+#anwave               version:  20090311
 set  -euxv
 
 #=======================================================================
@@ -19,9 +19,27 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <wave_find_stream>
+typeset -fx wave_find_stream
+
+#=======================================================================
+#   Ensemble data assimilation
+#=======================================================================
+
+if [[ $ENDANENS -gt 0 ]] ; then
+  numstr="number=0/to/$ENDANENS,"
+else
+  numstr=""
+fi
+
+#=======================================================================
+
 LANONLY=${LANONLY:=false}
 LAR_4V_EF=${LAR_4V_EF:=true}
 LFC_DIR_FREQ=${LFC_DIR_FREQ:=true}
+
+# variable controlling the introduction of the new levtype for the waves
+wamnewlvtp=${WAMNEWLVTP:=false}
 
 ifstype=$( substring $IFSMODE 1 2 )
 half_period=$(( PERIOD/2 ))
@@ -50,13 +68,24 @@ timefc=$( substring  $fcdate  9 10 )
 nang=$WAMNANG
 nfre=$WAMNFRE
 
-if [[ $STREAM = SCDA ]] ; then
-  wstream=SCWV
-elif [[ $STREAM = DCDA ]] ; then
-  wstream=DCWV
+# get the wave model stream
+wave_find_stream $STREAM
+if [[ $wamnewlvtp = true ]] ; then
+  wstream=$STREAM
 else
-  wstream=WV
+  wstream=$wamstream
 fi
+
+# levtype for integrated parameters and wave spectra
+if [[ $wamnewlvtp = true ]] ; then
+  levtype=wv
+  levtype_spec=ws
+else
+  levtype=sfc
+  levtype_spec=sfc
+fi
+
+
 
 # =============================
 # ARCHIVE INTEGRATED PARAMETERS
@@ -67,7 +96,7 @@ fi
 #=======================================================================
 
 if [[ $LAR_4V_EF = true ]] ; then
-  if [[ $WAMALT = yes  &&  $FAMILY != */make/* ]] ; then
+  if [[ $WAMALT = yes && $FAMILY != */make/* && $FAMILY != */inicond/* ]] ; then
 
     param=$WAMFCPARAM
 
@@ -90,11 +119,10 @@ if [[ $LAR_4V_EF = true ]] ; then
         verb,
           $MARS_DIRECTIVES
           archive@disp=$MARS_DISP,
-          archive@resol=60,
           class=$CLASS,
           repres=ll,
-          levtype=surface,
-          stream=$wstream, 
+          levtype=${levtype},
+          stream=$wstream,$numstr
           expver=$EXPVER,
           level=off,
           param=${param},
@@ -112,7 +140,7 @@ fi
 # Analysis
 #=======================================================================
 
-if [[ $FAMILY = */make/* ]] ; then
+if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
   andatetime=$fcdate
   paraman=233/245
   max_offset=1
@@ -135,7 +163,6 @@ else
   fi
   max_offset=$((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D))
   if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
-    andatetime=$( newdate $andatetime $PERIOD )
     max_offset=$((max_offset + PERIOD))
   fi
 fi
@@ -144,9 +171,23 @@ fi
 
 offset=0
 while [[ $offset -lt $max_offset ]] ; do
-  datetime=$( newdate $andatetime -$offset )
+  datetime=$( newdate $andatetime $offset )
   andate=$( substring $datetime 1 8 )
   antime=$( substring $datetime 9 10 )
+  hour_list=$antime
+
+  offset=$(( offset + PERIOD ))
+  while [[ $offset -lt $max_offset ]] ; do
+    an_cycle2=$( newdate $andatetime $PERIOD )
+    an_date2=$( substring $an_cycle2 1 8 )
+    if [[ $an_date2 -eq $andate ]] ; then
+      an_time2=$( substring $an_cycle2 9 10 )
+      hour_list=${hour_list}/$an_time2
+      offset=$(( offset + PERIOD ))
+    else
+      break
+    fi
+  done
 
   cat  >>gen_file  <<EOF
 *
@@ -155,22 +196,20 @@ while [[ $offset -lt $max_offset ]] ; do
   verb,
     $MARS_DIRECTIVES
     archive@disp=$MARS_DISP,
-    archive@resol=60,
     class=$CLASS,
     repres=ll,
-    levtype=surface,
-    stream=$wstream, 
+    levtype=${levtype},
+    stream=$wstream,$numstr
     expver=$EXPVER,
     level=off,
     param=${paraman},
     pass="runda",
     step=0,
     date=${andate},
-    time=${antime},
+    time=${hour_list},
     type=analysis
 EOF
 
-  offset=$(( offset + PERIOD ))
 done
 
 # ================================================================
@@ -199,11 +238,10 @@ if [[ $LANONLY != true ]] ; then
 *
     verb,
       archive@disp=$MARS_DISP,
-      archive@resol=60,
       class=$CLASS,
       repres=ll,
-      levtype=surface,
-      stream=$wstream, 
+      levtype=${levtype},
+      stream=$wstream,$numstr
       expver=$EXPVER,
       level=off,
       param=${paramfc},
@@ -224,11 +262,10 @@ if [[ $LFC_DIR_FREQ = true ]] ; then
 *
     verb,
       archive@disp=$MARS_DISP,
-      archive@resol=60,
       class=$CLASS,
       repres=ll,
-      levtype=surface,
-      stream=$wstream,
+      levtype=${levtype_spec},
+      stream=$wstream,$numstr
       expver=$EXPVER,
       level=off,
       param=251,
@@ -244,16 +281,29 @@ EOF
 fi # LFC_DIR_FREQ
 
 # ==============================
-# archive analysed wave spectra 
+# archive analysed wave spectra
 # ==============================
 
 # loop over analysis times for 12h-4DVar
 offset=0
 while [[ $offset -lt $max_offset ]] ; do
-
-  datetime=$( newdate $andatetime -$offset )
+  datetime=$( newdate $andatetime $offset )
   andate=$( substring $datetime 1 8 )
   antime=$( substring $datetime 9 10 )
+  hour_list=$antime
+
+  offset=$(( offset + PERIOD ))
+  while [[ $offset -lt $max_offset ]] ; do
+    an_cycle2=$( newdate $andatetime $PERIOD )
+    an_date2=$( substring $an_cycle2 1 8 )
+    if [[ $an_date2 -eq $andate ]] ; then
+      an_time2=$( substring $an_cycle2 9 10 )
+      hour_list=${hour_list}/$an_time2
+      offset=$(( offset + PERIOD ))
+    else
+      break
+    fi
+  done
 
   cat  >>gen_file  <<EOF
 *
@@ -261,11 +311,10 @@ while [[ $offset -lt $max_offset ]] ; do
 *
     verb,
       archive@disp=$MARS_DISP,
-      archive@resol=60,
       class=$CLASS,
       repres=ll,
-      levtype=surface,
-      stream=$wstream,
+      levtype=${levtype_spec},
+      stream=$wstream,$numstr
       expver=$EXPVER,
       level=off,
       param=251,
@@ -274,18 +323,18 @@ while [[ $offset -lt $max_offset ]] ; do
       domain=G,
       pass="runda",
       date=${andate},
-      time=${antime},
+      time=${hour_list},
       step=00,
       type=analysis
 EOF
 
-  offset=$(( offset + PERIOD ))
 done
 
 #========================================================================
 # Generate MARS archive commands
 #========================================================================
 
+export MARS_TO_IBM='mars -n'
 marsgen  $MARS_CHECK  <gen_file  >marsshell
 . marsshell
 

@@ -1,5 +1,5 @@
 :
-#save_out         version:  960420
+#save_out         version:  20081017
 #=============================================
 #
 #     Script save_out
@@ -66,32 +66,32 @@ if [ $saver = 'yes' ] ; then
 #  hours=`expr $FCLEN - $days \* 24 `
   set -e
 
-  [ -f $LIBS/libifs.a ] && ln -s $LIBS/libifs.a indata_r3 || true
+# [ -f $LIBS/libifs.a ] && ln -s $LIBS/libifs.a indata_r3 || true
   if [ -f $ADIR/rcf ] ; then
     chmod 664 $ADIR/rcf || true
     ln -s $ADIR/rcf . || true
   fi
 
-  find ICM* rcf ddhrf* BLS* LAW* -print | \
+  find ICM* rcf waminfo ddhrf* BLS* LAW* -print | \
        cpio -ocv > indata_r1 || true
 
-  find tmrf* srf* surf* guarf* gxtrarf* -print | \
+  find  srf* -print | \
        cpio -ocv > indata_r2 || true
 
    PUT indata_r1
    PUT indata_r2
-   PUT indata_r3 || true
+#  PUT indata_r3 || true
 
 # copy again for long runs, dynamical core etc.
 
    mv indata_r1 indata_r1.$FCLENGTH
    mv indata_r2 indata_r2.$FCLENGTH
-   mv indata_r3 indata_r3.$FCLENGTH || true
+#   mv indata_r3 indata_r3.$FCLENGTH || true
 
    PUT indata_r1.$FCLENGTH
    PUT indata_r2.$FCLENGTH
-   PUT indata_r3.$FCLENGTH || true
-   /bin/rm -f indata_r1.$FCLENGTH indata_r2.$FCLENGTH indata_r3.$FCLENGTH
+#   PUT indata_r3.$FCLENGTH || true
+   /bin/rm -f indata_r1.$FCLENGTH indata_r2.$FCLENGTH
 fi
 set -v
 #=============================================

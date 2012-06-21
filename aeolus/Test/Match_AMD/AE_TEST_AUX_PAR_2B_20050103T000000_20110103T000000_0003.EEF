@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--=========================================================================
+Filetype      : Level_2B_Processing_Parameters
+Project       : ADM-Aeolus
+Document Type : XML
+Purpose       : ADM-Aeolus L2bP-Processing Parameters input File
+
+Author             Date          Changes
+*****************  ************  ******************************************
+J. de Kloe         10-Nov-2006   copied from main
+D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
+=========================================================================-->
+<Earth_Explorer_File>
+  <Earth_Explorer_Header>
+    <Fixed_Header>
+      <File_Name>AE_TEST_AUX_PAR_2B_20050103T000000_20110103T000000_0003</File_Name>
+      <File_Description>L2B Processing Parameters file</File_Description>
+      <Notes>File used for L2B testing</Notes>
+      <Mission>Aeolus</Mission>
+      <File_Class>TEST</File_Class>
+      <File_Type>AUX_PAR_2B</File_Type>
+      <Validity_Period>
+        <Validity_Start>UTC=2005-03-31T00:00:00</Validity_Start>
+        <Validity_Stop>UTC=2011-12-31T00:00:00</Validity_Stop>
+      </Validity_Period>
+      <File_Version>0001</File_Version>
+      <Source>
+        <System>Aeolus L2BP</System>
+        <Creator>Aeolus L2BP</Creator>
+        <Creator_Version>01.00</Creator_Version>
+        <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
+      </Source>
+    </Fixed_Header>
+    <Variable_Header>
+      <Main_Product_Header>
+        <Product>AE_TEST_ALD_U_N_2B_20071009T112132_005857200_003184054</Product>
+        <Proc_Stage>N</Proc_Stage>
+        <Ref_Doc>REF_DOC_</Ref_Doc>
+        <Spare_1></Spare_1>
+        <Acquisition_Station>Kiruna</Acquisition_Station>
+        <Proc_Center>Esrin</Proc_Center>
+        <Proc_Time>UTC=2007-10-09T11:39:53</Proc_Time>
+        <Software_Ver>ADM_L2BP/1.00</Software_Ver>
+        <Spare_2></Spare_2>
+        <Sensing_Start>UTC=2007-10-09T11:21:32</Sensing_Start>
+        <Sensing_Stop>UTC=2007-10-09T12:59:08</Sensing_Stop>
+        <Spare_3></Spare_3>
+        <Phase>1</Phase>
+        <Cycle>+001</Cycle>
+        <Rel_Orbit>+00004</Rel_Orbit>
+        <Abs_Orbit>+00004</Abs_Orbit>
+        <State_Vector_Time>UTC=2007-10-09T10:58:21</State_Vector_Time>
+        <Delta_UT1 unit="s">+0.00000</Delta_UT1>
+        <X_Position unit="m">+1447391.437</X_Position>
+        <Y_Position unit="m">-5122336.333</Y_Position>
+        <Z_Position unit="m">-4196827.744</Z_Position>
+        <X_Velocity unit="m/s">+0133.921642</X_Velocity>
+        <Y_Velocity unit="m/s">-4830.254485</Y_Velocity>
+        <Z_Velocity unit="m/s">+5948.370843</Z_Velocity>
+        <Vector_Source>GP</Vector_Source>
+        <Spare_4></Spare_4>
+        <Utc_Sbt_Time>UTC=2007-10-09T15:05:21</Utc_Sbt_Time>
+        <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
+        <Clock_Step unit="ps">+0000000000</Clock_Step>
+        <Spare_5></Spare_5>
+        <Leap_Utc>UTC=2007-10-09T15:05:21</Leap_Utc>
+        <Leap_Sign>+001</Leap_Sign>
+        <Leap_Err>true</Leap_Err>
+        <Spare_6></Spare_6>
+        <Product_Err>false</Product_Err>
+        <Tot_Size unit="bytes">+619001</Tot_Size>
+        <Sph_Size unit="bytes">+5144</Sph_Size>
+        <Num_Dsd>+1</Num_Dsd>
+        <Dsd_Size unit="bytes">+288</Dsd_Size>
+        <Num_Data_Sets>+1</Num_Data_Sets>
+        <Spare_7></Spare_7>
+      </Main_Product_Header>
+      <Specific_Product_Header>
+        <Sph_Descriptor>AUX_PAR_2B_SPECIFIC_HEADER</Sph_Descriptor>
+        <Spare></Spare>
+        <List_of_Dsds count="1">
+          <Dsd>
+            <Ds_Name>Level_2B_Proc_Params</Ds_Name>
+            <Ds_Type>G</Ds_Type>
+            <Filename>Unused</Filename>
+            <Ds_Offset unit="bytes">0</Ds_Offset>
+            <Ds_Size unit="bytes">6240</Ds_Size>
+            <Num_Dsr>1</Num_Dsr>
+            <Dsr_Size unit="bytes">6240</Dsr_Size>
+            <Byte_Order>3210</Byte_Order>
+            <Spare_1></Spare_1>
+          </Dsd>
+        </List_of_Dsds>
+      </Specific_Product_Header>
+    </Variable_Header>
+  </Earth_Explorer_Header>
+<!-- =================================================================================================
+     Remark:
+     according to the ESA specification document PE-TN-ESA-GS-001_EE-GS-FF-Standard_Iss_1.4_030613.pdf
+     a "Validation-Schema-Reference" may be present in the Data_Block tag, but I don't know yet
+     how to implement this. 
+     ================================================================================================= -->
+  <Data_Block type="xml">
+    <Level_2B_Proc_Params>
+      <FH_Default_Fields>
+        <File_Description>Level 2B Product</File_Description>
+        <Notes>File used for L2B testing</Notes>
+        <Mission>Aeolus</Mission>
+        <Mission_Id>AE</Mission_Id>
+        <File_Class>TEST</File_Class>
+        <File_Version>0001</File_Version>
+        <System>Aeolus L2BP</System>
+        <Creator>Aeolus L2BP</Creator>
+        <Creator_Version>01.00</Creator_Version>
+      </FH_Default_Fields>
+      <MPH_Default_Fields>
+        <Ref_Doc>REF_DOC_</Ref_Doc>
+        <Software_Ver>AE_L2BP_V1.0</Software_Ver>
+        <Proc_Center>Met-PF</Proc_Center>
+      </MPH_Default_Fields>
+      <WVM_Params>
+        <File_Type>ALD_U_N_2B</File_Type>
+        <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
+        <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
+        <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
+        <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
+        <Mie_Ground_Correction_Weighting_Factor>0.0</Mie_Ground_Correction_Weighting_Factor>
+        <Rayleigh_Ground_Correction_Weighting_Factor>0.0</Rayleigh_Ground_Correction_Weighting_Factor>
+        <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
+        <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
+        <Classification_Params>
+          <Classification_Type_Mie>Class_Backscat_Ratio</Classification_Type_Mie>
+          <Classification_Type_Rayleigh>Class_Backscat_Ratio</Classification_Type_Rayleigh>
+          <List_of_BackscatterRatio_Thresholds count="2">
+            <BackscatterRatio_Threshold>
+              <Threshold_Value>2.0</Threshold_Value>
+              <Altitude unit="km">0.0</Altitude>
+            </BackscatterRatio_Threshold>
+            <BackscatterRatio_Threshold>
+              <Threshold_Value>2.0</Threshold_Value>
+              <Altitude unit="km">30.0</Altitude>
+            </BackscatterRatio_Threshold>
+          </List_of_BackscatterRatio_Thresholds>
+          <List_of_Extinction_Thresholds count="2">
+            <Extinction_Threshold>
+              <Threshold_Value unit="m-1">0.1</Threshold_Value>
+              <Altitude unit="km">0.0</Altitude>
+            </Extinction_Threshold>
+            <Extinction_Threshold>
+              <Threshold_Value unit="m-1">0.11</Threshold_Value>
+              <Altitude unit="km">30.0</Altitude>
+            </Extinction_Threshold>
+          </List_of_Extinction_Thresholds>
+          <Spare></Spare>
+        </Classification_Params>
+        <Optical_Properties_Params>
+          <ScatRatio_Method>Scat_Ratio_from_MieRayl</ScatRatio_Method>
+          <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
+          <Spare></Spare>
+        </Optical_Properties_Params>
+        <Error_Quantifier_Params>
+          <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
+          <ErrorQuantMethod_Rayleigh>ErrorQuantMethod_Ray_1Bweighted</ErrorQuantMethod_Rayleigh>
+          <Spare></Spare>
+        </Error_Quantifier_Params>
+        <Common_Processing_Params>
+          <Mie_PCD_Params>
+            <Alpha_Correction>0.37</Alpha_Correction>
+            <Summation_Index>4</Summation_Index>
+          </Mie_PCD_Params>
+          <Mie_Core_Algorithm_Params>
+            <SNR_Threshold>8.0</SNR_Threshold>
+            <Start_FWHM>5.1</Start_FWHM>
+            <Residual_Error_Threshold>0.001</Residual_Error_Threshold>
+            <Max_Iterations_Lorentz_Fit>30</Max_Iterations_Lorentz_Fit>
+            <FWHM_Upper_Threshold>2.0</FWHM_Upper_Threshold>
+            <FWHM_Lower_Threshold>1.7</FWHM_Lower_Threshold>
+            <Peak_Height_Upper_Threshold>1.6</Peak_Height_Upper_Threshold>
+            <Peak_Height_Lower_Threshold>0.9</Peak_Height_Lower_Threshold>
+            <Peak_Location_Threshold>1.0</Peak_Location_Threshold>
+            <Nonlinear_Optimization_Threshold>0.01</Nonlinear_Optimization_Threshold>
+            <Max_Iterations_Nonlinear_Optimization>20</Max_Iterations_Nonlinear_Optimization>
+            <Num_Spectral_Sub_Samples>5</Num_Spectral_Sub_Samples>
+          </Mie_Core_Algorithm_Params>
+          <Corrupt_Data_Detection_Params>
+            <Max_Signal_Derivative unit="PixelLevel">65534</Max_Signal_Derivative>
+            <Pixel_Saturation_Threshold unit="PixelLevel">65534</Pixel_Saturation_Threshold>
+          </Corrupt_Data_Detection_Params>
+        </Common_Processing_Params>
+        <RBC_Algorithm_Params>
+          <Do_Mie_Decontamination>true</Do_Mie_Decontamination>
+          <Spare></Spare>
+        </RBC_Algorithm_Params>
+        <AMD_Matchup_Params>
+          <Matchup_Method>Nearest_Neighbour</Matchup_Method>
+          <Max_Allowed_Time_Diff unit="s">60</Max_Allowed_Time_Diff>
+          <Max_Allowed_Distance unit="km">25</Max_Allowed_Distance>
+          <Spare></Spare>
+        </AMD_Matchup_Params>
+        <CLM_Matchup_Params>
+          <Matchup_Method>Nearest_Neighbour</Matchup_Method>
+          <Spare></Spare>
+        </CLM_Matchup_Params>
+        <Spare></Spare>
+      </WVM_Params>
+      <Screening_Params>  
+        <L1B_Screening_Params>
+          <L1B_Obs_Screening_Params>
+            <L1B_Laser_Freq_Unlocked_Threshold>0</L1B_Laser_Freq_Unlocked_Threshold>
+            <L1B_Ref_Pulses_Unlocked_Threshold>0</L1B_Ref_Pulses_Unlocked_Threshold>
+            <L1B_Laser_Freq_Offset_Threshold unit="GigaHertz">0.10</L1B_Laser_Freq_Offset_Threshold>
+            <L1B_Laser_UV_Energy_Threshold unit="mJ">200.0</L1B_Laser_UV_Energy_Threshold>
+            <L1B_Laser_Freq_Offs_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offs_Stdev_Threshold>
+            <L1B_Laser_UV_Energy_Stdev_Threshold unit="mJ">100.0</L1B_Laser_UV_Energy_Stdev_Threshold>
+            <L1B_Mie_Mean_Emit_Freq_Min unit="GigaHertz">0.0</L1B_Mie_Mean_Emit_Freq_Min>
+            <L1B_Mie_Mean_Emit_Freq_Max unit="GigaHertz">0.0</L1B_Mie_Mean_Emit_Freq_Max>
+            <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Mie_Emit_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Min>
+            <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Max>
+            <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
+            <L1B_Sat_Not_on_Target_Threshold>0</L1B_Sat_Not_on_Target_Threshold>
+            <L1B_Mie_Corrupt_Threshold>0</L1B_Mie_Corrupt_Threshold>
+            <L1B_Rayleigh_Corrupt_Threshold>0</L1B_Rayleigh_Corrupt_Threshold>
+            <L1B_Mie_Ref_Pulses_Corrupt_Threshold>0</L1B_Mie_Ref_Pulses_Corrupt_Threshold>
+            <L1B_Rayl_Ref_Pulses_Corrupt_Threshold>0</L1B_Rayl_Ref_Pulses_Corrupt_Threshold>
+            <L1B_Mie_Invalid_Meas_Threshold>0</L1B_Mie_Invalid_Meas_Threshold>
+            <L1B_Mie_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Invalid_Ref_Pulses_Threshold>
+            <L1B_Rayl_Invalid_Meas_Threshold>0</L1B_Rayl_Invalid_Meas_Threshold>
+            <L1B_Rayl_Invalid_Ref_Pulses_Threshold>0</L1B_Rayl_Invalid_Ref_Pulses_Threshold>
+            <Spare></Spare>
+          </L1B_Obs_Screening_Params>
+          <L1B_Mie_Meas_Screening_Params>
+            <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
+            <L1B_Avg_Laser_Freq_Offset_Min unit="GigaHertz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
+            <L1B_Avg_Laser_Freq_Offset_Max unit="GigaHertz">0.11</L1B_Avg_Laser_Freq_Offset_Max>
+            <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
+            <L1B_Avg_UV_Energy_Max unit="mJ">210.0</L1B_Avg_UV_Energy_Max>
+            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
+            <L1B_UV_Energy_Stdev_Threshold unit="mJ">110.0</L1B_UV_Energy_Stdev_Threshold>
+            <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
+            <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50000.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
+            <L1B_Mie_Mean_Emitted_Freq_Min unit="GigaHertz">0.0</L1B_Mie_Mean_Emitted_Freq_Min>
+            <L1B_Mie_Mean_Emitted_Freq_Max unit="GigaHertz">0.0</L1B_Mie_Mean_Emitted_Freq_Max>
+            <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
+            <L1B_Meas_Reference_Pulse_FWHM_Min unit="PixelIndex">0.0</L1B_Meas_Reference_Pulse_FWHM_Min>
+            <L1B_Meas_Reference_Pulse_FWHM_Max unit="PixelIndex">16.0</L1B_Meas_Reference_Pulse_FWHM_Max>
+            <L1B_ScatteringRatio_Min>1.0</L1B_ScatteringRatio_Min>
+            <L1B_ScatteringRatio_Max>100.0</L1B_ScatteringRatio_Max>
+            <L1B_Mie_SNR_Threshold>0.0</L1B_Mie_SNR_Threshold>
+            <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
+            <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
+            <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
+            <Spare></Spare>
+          </L1B_Mie_Meas_Screening_Params>
+          <L1B_Rayleigh_Meas_Screening_Params>
+            <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
+            <L1B_Avg_Laser_Freq_Offset_Min unit="GigaHertz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
+            <L1B_Avg_Laser_Freq_Offset_Max unit="GigaHertz">0.12</L1B_Avg_Laser_Freq_Offset_Max>
+            <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
+            <L1B_Avg_UV_Energy_Max unit="mJ">220.0</L1B_Avg_UV_Energy_Max>
+            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
+            <L1B_UV_Energy_Stdev_Threshold unit="mJ">120.0</L1B_UV_Energy_Stdev_Threshold>
+            <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
+            <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50010.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Min unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Min>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Max unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Max>
+            <L1B_Rayleigh_Emitted_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Rayleigh_Emitted_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_SNR_Min>0.0</L1B_Rayleigh_SNR_Min>
+            <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
+            <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>
+            <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
+            <Spare></Spare>
+          </L1B_Rayleigh_Meas_Screening_Params>
+        </L1B_Screening_Params>
+        <L2B_AMD_Screening_Params>
+          <L2B_AMD_p_min unit="Pa">1.0</L2B_AMD_p_min>
+          <L2B_AMD_p_max unit="Pa">1100.0</L2B_AMD_p_max>
+          <L2B_AMD_T_min unit="K">150.0</L2B_AMD_T_min>
+          <L2B_AMD_T_max unit="K">400.0</L2B_AMD_T_max>
+          <Spare></Spare>
+        </L2B_AMD_Screening_Params>
+        <Spare></Spare>
+      </Screening_Params>  
+    </Level_2B_Proc_Params>
+  </Data_Block>
+</Earth_Explorer_File>

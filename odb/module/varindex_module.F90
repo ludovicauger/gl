@@ -62,16 +62,17 @@ USE init_module
 !   Sat table
 !   ---------
 
-    INTEGER(KIND=JPIM), parameter                     :: satlen=6
+    INTEGER(KIND=JPIM), parameter                     :: satlen=7
 
     character(len=64) , dimension(satlen)  :: satname
     INTEGER(KIND=JPIM)           , dimension(satlen)  :: satidx
-    INTEGER(KIND=JPIM)                                :: k_satid, k_reo3, k_satob, k_scatt, k_ssmi , k_atovs
+    INTEGER(KIND=JPIM)                                :: k_satid, k_reo3, k_satob, k_scatt, k_ssmi , k_atovs, &
+                                                         k_aeolus_hdr
 
 !   Atovs table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                       :: atovslen=8
+    INTEGER(KIND=JPIM), parameter                       :: atovslen=9
 
     character(len=64) , dimension(atovslen)  :: atovsname
     INTEGER(KIND=JPIM)           , dimension(atovslen)  :: atovsidx
@@ -80,20 +81,21 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_scanline, l_fov, l_station_height, l_zenith
     INTEGER(KIND=JPIM)                                  :: l_bearing_azimuth, l_solar_zenith, l_solar_azimuth
     INTEGER(KIND=JPIM)                                  :: l_cldcover
+    INTEGER(KIND=JPIM)                                  :: l_provider_qc
     end type atovs_t
 
     type (atovs_t) :: idx_atovs
 
 !   SSMI table
 
-    INTEGER(KIND=JPIM), parameter                       :: ssmilen=6
+    INTEGER(KIND=JPIM), parameter                       :: ssmilen=7
 
     character(len=64) , dimension(ssmilen)  :: ssminame
     INTEGER(KIND=JPIM)           , dimension(ssmilen)  :: ssmiidx
 
     type ssmi_t
     INTEGER(KIND=JPIM)                                  :: l_orbit, l_scanline, l_scanpos, l_typesurf
-    INTEGER(KIND=JPIM)                                  :: l_vertsign, l_zenith
+    INTEGER(KIND=JPIM)                                  :: l_vertsign, l_zenith, l_azimuth
     end type ssmi_t
 
     type (ssmi_t) :: idx_ssmi
@@ -145,7 +147,7 @@ USE init_module
 
 !   reo3 table
 
-    INTEGER(KIND=JPIM), parameter                       :: reo3len=16
+    INTEGER(KIND=JPIM), parameter                       :: reo3len=22
 
     character(len=64) , dimension(reo3len)  :: reo3name
     INTEGER(KIND=JPIM)           , dimension(reo3len)  :: reo3idx
@@ -159,6 +161,9 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_solar_elevation, l_fov
     INTEGER(KIND=JPIM)                                  :: l_cloud_cover    , l_cloud_top_press
     INTEGER(KIND=JPIM)                                  :: l_quality_retrieval, l_number_layers
+    INTEGER(KIND=JPIM)                                  :: l_solar_zenith, l_solar_azimuth
+    INTEGER(KIND=JPIM)                                  :: l_satellite_zenith, l_satellite_azimuth
+    INTEGER(KIND=JPIM)                                  :: l_snow_ice_indicator, l_surface_type_indicator
     end type reo3_t
 
     type (reo3_t) :: idx_reo3
@@ -178,5 +183,162 @@ USE init_module
     end type atovs_pred_t
 
     type (atovs_pred_t) :: idx_atovs_pred
+
+!   Aeolus header table
+!   -----------
+    INTEGER(KIND=JPIM), parameter                       :: aeolus_hdr_len=25
+
+    character(len=64) , dimension(aeolus_hdr_len)       :: aeolus_hdr_name
+    INTEGER(KIND=JPIM), dimension(aeolus_hdr_len)       :: aeolus_hdr_idx
+
+    type aeolus_hdr_t
+    INTEGER(KIND=JPIM)                                  :: l_hdrflag
+
+    INTEGER(KIND=JPIM)                                  :: l_aeolus_1b
+    INTEGER(KIND=JPIM)                                  :: l_aeolus_auxmet
+    INTEGER(KIND=JPIM)                                  :: l_aeolus_2b
+    INTEGER(KIND=JPIM)                                  :: l_aeolus_hdr_calib
+
+    INTEGER(KIND=JPIM)                                  :: l_productname_1
+    INTEGER(KIND=JPIM)                                  :: l_geoid_separation
+
+    INTEGER(KIND=JPIM)                                  :: l_mie_gwd_hlos
+    INTEGER(KIND=JPIM)                                  :: l_mie_gwd_hlos_weight
+    INTEGER(KIND=JPIM)                                  :: l_ray_gwd_hlos
+    INTEGER(KIND=JPIM)                                  :: l_ray_gwd_hlos_weight
+
+    INTEGER(KIND=JPIM)                                  :: l_laser_wavelength
+    INTEGER(KIND=JPIM)                                  :: l_mie_error_quantifier_1
+    INTEGER(KIND=JPIM)                                  :: l_ray_error_quantifier_1
+    INTEGER(KIND=JPIM)                                  :: l_tripod_correction_1
+
+    INTEGER(KIND=JPIM)                                  :: l_mie_calib_valid
+
+    INTEGER(KIND=JPIM)                                  :: l_mie_meas_mean_sensitivity
+    INTEGER(KIND=JPIM)                                  :: l_mie_meas_zero_frequency
+    INTEGER(KIND=JPIM)                                  :: l_mie_meas_response_err_stdev
+    INTEGER(KIND=JPIM)                                  :: l_mie_ref_pulse_mean_sensitiv
+
+    INTEGER(KIND=JPIM)                                  :: l_ray_calib_valid
+
+    INTEGER(KIND=JPIM)                                  :: l_ray_meas_mean_sensitivity
+    INTEGER(KIND=JPIM)                                  :: l_ray_meas_zero_frequency
+    INTEGER(KIND=JPIM)                                  :: l_ray_meas_response_err_stdev
+    INTEGER(KIND=JPIM)                                  :: l_ray_ref_pulse_mean_sensitiv
+
+    end type aeolus_hdr_t
+
+    type (aeolus_hdr_t) :: idx_aeolus_hdr
+
+!   Aeolus header table (calib data @LINK'ed down from the Aeolus header table -proper)
+!   -----------
+    INTEGER(KIND=JPIM), parameter                       :: aeolus_hdr_calib_len=11
+
+    character(len=64) , dimension(aeolus_hdr_calib_len) :: aeolus_hdr_calib_name
+    INTEGER(KIND=JPIM), dimension(aeolus_hdr_calib_len) :: aeolus_hdr_calib_idx
+
+    type aeolus_hdr_calib_t
+
+    INTEGER(KIND=JPIM)                                  :: l_calib_stepno
+
+    INTEGER(KIND=JPIM)                                  :: l_mie_frequency_offset
+    INTEGER(KIND=JPIM)                                  :: l_mie_meas_response
+    INTEGER(KIND=JPIM)                                  :: l_mie_meas_response_err
+    INTEGER(KIND=JPIM)                                  :: l_mie_ref_pulse_response
+    INTEGER(KIND=JPIM)                                  :: l_mie_ref_pulse_response_err
+
+    INTEGER(KIND=JPIM)                                  :: l_ray_frequency_offset
+    INTEGER(KIND=JPIM)                                  :: l_ray_meas_response
+    INTEGER(KIND=JPIM)                                  :: l_ray_meas_response_err
+    INTEGER(KIND=JPIM)                                  :: l_ray_ref_pulse_response
+    INTEGER(KIND=JPIM)                                  :: l_ray_ref_pulse_response_err
+
+    end type aeolus_hdr_calib_t
+
+    type (aeolus_hdr_calib_t) :: idx_aeolus_hdr_calib
+
+!   Aeolus 1b table
+!   -----------
+    INTEGER(KIND=JPIM), parameter                       :: aeolus_1b_len=16
+
+    character(len=64) , dimension(aeolus_1b_len)        :: aeolus_1b_name
+    INTEGER(KIND=JPIM), dimension(aeolus_1b_len)        :: aeolus_1b_idx
+
+    type aeolus_1b_t
+    INTEGER(KIND=JPIM)                                  :: m_azimuth
+    INTEGER(KIND=JPIM)                                  :: m_channel
+    INTEGER(KIND=JPIM)                                  :: m_aeolus_bin1b
+    INTEGER(KIND=JPIM)                                  :: m_aeolus_meas
+    INTEGER(KIND=JPIM)                                  :: m_lat
+    INTEGER(KIND=JPIM)                                  :: m_lon
+    INTEGER(KIND=JPIM)                                  :: m_altitude
+
+    INTEGER(KIND=JPIM)                                  :: m_aocs_los_velocity
+    INTEGER(KIND=JPIM)                                  :: m_scattering_ratio
+
+    INTEGER(KIND=JPIM)                                  :: m_mie_ref_pulse_1
+    INTEGER(KIND=JPIM)                                  :: m_ray_a_ref_pulse
+    INTEGER(KIND=JPIM)                                  :: m_ray_b_ref_pulse
+    INTEGER(KIND=JPIM)                                  :: m_mie_meas_data_1
+
+    INTEGER(KIND=JPIM)                                  :: m_mie_useful_signal
+    INTEGER(KIND=JPIM)                                  :: m_ray_a_useful_signal
+    INTEGER(KIND=JPIM)                                  :: m_ray_b_useful_signal
+
+    end type aeolus_1b_t
+
+    type (aeolus_1b_t) :: idx_aeolus_1b
+
+!   Aeolus Auxmet table
+!   -----------
+    INTEGER(KIND=JPIM), parameter                       :: aeolus_auxmet_len=18
+
+    character(len=64) , dimension(aeolus_auxmet_len)    :: aeolus_auxmet_name
+    INTEGER(KIND=JPIM), dimension(aeolus_auxmet_len)    :: aeolus_auxmet_idx
+
+    type aeolus_auxmet_t
+    INTEGER(KIND=JPIM)                                  :: m_lat
+    INTEGER(KIND=JPIM)                                  :: m_lon
+    INTEGER(KIND=JPIM)                                  :: m_lev
+    INTEGER(KIND=JPIM)                                  :: m_ptop
+    INTEGER(KIND=JPIM)                                  :: m_pnom
+    INTEGER(KIND=JPIM)                                  :: m_ztop
+    INTEGER(KIND=JPIM)                                  :: m_znom
+    INTEGER(KIND=JPIM)                                  :: m_u
+    INTEGER(KIND=JPIM)                                  :: m_v
+    INTEGER(KIND=JPIM)                                  :: m_t
+    INTEGER(KIND=JPIM)                                  :: m_rh
+    INTEGER(KIND=JPIM)                                  :: m_q
+    INTEGER(KIND=JPIM)                                  :: m_cc
+    INTEGER(KIND=JPIM)                                  :: m_clwc
+    INTEGER(KIND=JPIM)                                  :: m_ciwc
+    INTEGER(KIND=JPIM)                                  :: m_error_t
+    INTEGER(KIND=JPIM)                                  :: m_error_rh
+    INTEGER(KIND=JPIM)                                  :: m_error_p
+    end type aeolus_auxmet_t
+
+    type (aeolus_auxmet_t) :: idx_aeolus_auxmet
+
+!   Aeolus 2b table
+!   -----------
+    INTEGER(KIND=JPIM), parameter                       :: aeolus_2b_len=10
+
+    character(len=64) , dimension(aeolus_2b_len)        :: aeolus_2b_name
+    INTEGER(KIND=JPIM), dimension(aeolus_2b_len)        :: aeolus_2b_idx
+
+    type aeolus_2b_t
+    INTEGER(KIND=JPIM)                                  :: m_azimuth
+    INTEGER(KIND=JPIM)                                  :: m_channel
+    INTEGER(KIND=JPIM)                                  :: m_aeolus_bin2b
+    INTEGER(KIND=JPIM)                                  :: m_aeolus_hlos_method
+    INTEGER(KIND=JPIM)                                  :: m_cog_x
+    INTEGER(KIND=JPIM)                                  :: m_cog_y
+    INTEGER(KIND=JPIM)                                  :: m_cog_zbase
+    INTEGER(KIND=JPIM)                                  :: m_cog_ztop
+    INTEGER(KIND=JPIM)                                  :: m_cog_hlos
+    INTEGER(KIND=JPIM)                                  :: m_cog_hlos_err
+    end type aeolus_2b_t
+
+    type (aeolus_2b_t) :: idx_aeolus_2b
 
 END MODULE varindex_module

@@ -50,8 +50,6 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-CHECK_DIR $DATA/an
-
 %include <tmpdir.h>
 
 export NPES=%NPES%
@@ -60,18 +58,16 @@ dbname=ECMA
 task=$(echo %TASK% | perl -pe 's/^obstat_//;')
 
 #-- obstat calculate stats
-if [[ $MKCMARPL = true ]] ; then
-  . obstat_init 
-  STACALC=yes       # put yes to calculate stats from feedback files
-  STAMERGE=no       # put yes to merge stat-files into one
-  STAPLOT=no        # put yes to generate a postscript plot
-  STOREDIR=$WDIR
-  RETRIEVEODB=no
-  EXEDIR=$WDIR/obstat/$task
-  [[ -d $EXEDIR ]] || mkdir -p $EXEDIR
-  datalist=$task
-  obstat
-fi
+. obstat_init 
+STACALC=yes       # put yes to calculate stats from feedback files
+STAMERGE=no       # put yes to merge stat-files into one
+STAPLOT=no        # put yes to generate a postscript plot
+STOREDIR=$WDIR
+RETRIEVEODB=no
+EXEDIR=$WDIR/obstat/$task
+[[ -d $EXEDIR ]] || mkdir -p $EXEDIR
+datalist=$task
+obstat
 
 cd ..
 rm -r $TMPDIR

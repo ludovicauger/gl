@@ -1,0 +1,74 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L1B_US_MDS
+ initialising
+ printing datastructure: 
+ US_MDS%...
+ ...%start_of_obs_datetime: [missing]                  
+ ...%Obs_US%...
+ US%Mie%...
+==> size(US%Mie) = 25 [printing first and last one]
+ US%Mie(01)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Mie(25)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Rayleigh%...
+==> size(US%Rayleigh) = 25 [printing first and last one]
+ US%Rayleigh(01)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+ US%Rayleigh(25)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+==> size(US_MDS%Meas_US) = 67 [printing first and last one]
+ US_MDS%Meas_US(01)%...
+ US%Mie%...
+==> size(US%Mie) = 25 [printing first and last one]
+ US%Mie(01)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Mie(25)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Rayleigh%...
+==> size(US%Rayleigh) = 25 [printing first and last one]
+ US%Rayleigh(01)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+ US%Rayleigh(25)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+ US_MDS%Meas_US(67)%...
+ US%Mie%...
+==> size(US%Mie) = 25 [printing first and last one]
+ US%Mie(01)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Mie(25)%...
+ ...%Data_Quality_Flag =             0
+ ...%Useful_Signal     = [missing]    
+ US%Rayleigh%...
+==> size(US%Rayleigh) = 25 [printing first and last one]
+ US%Rayleigh(01)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+ US%Rayleigh(25)%...
+ ...%Data_Quality_Flag =        0
+ ...%Useful_Signal_Channel_A = [missing]    
+ ...%Useful_Signal_Channel_B = [missing]    
+ deleting
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -3,14 +3,16 @@ DESCRIPTION
 
   ocflush
 
-  This will flush the MARS archived data onto tape.
+  This tells MARS that the data are ready to write to tape.
 
   It should be run when all of the forecasts for a given start
   date have been completed.  Flushing will only take place if
   forecasts from other perturbed analyses are also complete.
+  The indicator files are stored in the $ADIR of _an0_fc0, so will
+  be lost if this directory is cleaned.
 
   Correct flushing is helpful for the efficiency of MARS, but it
-  is not critical for anything.
+  is not critical for anything. 
 
 CONSOLE
 
@@ -19,36 +21,38 @@ CONSOLE
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 50Mw
-%include <step1.h>
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
 %include <ocean.h>
+%include <setup_oc.h>
 
-cat > $ADIR/info$OCGROUP$BASETIME << EOF
+if [[ $FSFAMILY = "/longrange" ]] ; then
+  allcomplete=true
+else
+  adir0=`echo $ADIR |sed -e "s/$OCFCDIR/_an0_fc0/g"`
+cat > $adir0/flushinfo${OCGROUP}$BASETIME << EOF
 Forecasts from this specific ocean analysis are now complete
 EOF
-
-allcomplete=true
-integer n=0
-
-while ((n < $OCTOTAL )) ; do
-  [[ -s $ADIR/infoan$n$BASETIME ]] || allcomplete=false
-  ((n = n+1))
-  if ((n > 100)) ; then
-    echo "Problem with $OCTOTAL"
-    exit 1
-  fi
-done
-
+  allcomplete=true
+  integer n=0
+  while ((n < $OCTOTAL )) ; do
+    [[ -s $adir0/flushinfoan${n}$BASETIME ]] || allcomplete=false
+    ((n = n+1))
+    if ((n > 100)) ; then
+      echo "Problem with $OCTOTAL"
+      exit 1
+    fi
+  done
+fi
 
 if [[ $allcomplete = true ]] ; then
 
-  echo "Flushing atmos data"
-  echo "Please add ocean levtypes when available"
+  echo "Flushing seasonal data to tape"
+  echo "(Not monthly mean data, though)"
 
   inidate=`echo $BASETIME | cut -c 1-8`
   inihour=`echo $BASETIME | cut -c 9-10`
@@ -57,10 +61,11 @@ if [[ $allcomplete = true ]] ; then
     flush,
       class   = $CLASS,
       type    = FC,
-      stream  = $OC_STREAM,
+      stream  = $STREAM,
+      origin  = $ORIGIN,
       system  = $OCSYSTEM,
       method  = $OCMETHOD,
-      levtype = ml/pl/sfc,
+      levtype = ml/pl/sfc/pt/pv/depth,
       expver  = "${EXPVER}",
       time    = ${inihour},
       date    = ${inidate}

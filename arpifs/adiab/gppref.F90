@@ -1,4 +1,4 @@
-SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
+SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF,LDSI)
 
 !**** *GPPREF* - Computes full level pressure
 
@@ -12,15 +12,16 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 
 !        Explicit arguments :
 !        --------------------
-!                              KPROMA :  dimensioning
-!                              KSTART :  start of work
-!                              KPROF  :  depth of work
-!                              KFLEV     : vert. dimensioning
-!                              PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
-!                              PALPH (KPROMA,KFLEV)  - COEFF OF THE HYDROST
-!                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
-!                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
-!
+!         KPROMA :  dimensioning
+!         KSTART :  start of work
+!         KPROF  :  depth of work
+!         KFLEV     : vert. dimensioning
+!         PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
+!         PALPH (KPROMA,KFLEV)  - COEFF OF THE HYDROST
+!         PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
+!         PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
+!         LDSI   : if routine is called in the SI scheme (NH model).
+
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -61,6 +62,8 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
 !        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                   value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model. 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +72,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
 USE YOMGEM   , ONLY : VAF      ,VBF      ,TOPPRES
 
 !     ------------------------------------------------------------------
@@ -85,11 +88,14 @@ REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSI
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
+INTEGER(KIND=JPIM) :: INDLNPR
 REAL(KIND=JPRB) :: ZMUL
+LOGICAL :: LLVFE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -101,11 +107,24 @@ IF (LHOOK) CALL DR_HOOK('GPPREF',0,ZHOOK_HANDLE)
 !*       1.    Level to begin normal computations
 !              ----------------------------------
 
+IF (PRESENT(LDSI)) THEN
+  IF (LDSI.AND.LRNHC1) THEN
+    LLVFE=.FALSE.
+    INDLNPR=1
+  ELSE
+    LLVFE=LVERTFE
+    INDLNPR=NDLNPR
+  ENDIF
+ELSE
+  LLVFE=LVERTFE
+  INDLNPR=NDLNPR
+ENDIF
+
 ! This is introduced to allow the use of GPPREF without the implicit
 ! assumption that the top level input for pressure is 0 hPa.
-! This restriction is only necessary in the case of use of NDLNPR=1.
+! This restriction is only necessary in the case of use of INDLNPR=1.
 
-IF ((.NOT.LVERTFE).AND.(NDLNPR == 1)) THEN
+IF ((.NOT.LLVFE).AND.(INDLNPR == 1)) THEN
   IF(PRESH(KSTART,0) <= TOPPRES)THEN
     IFIRST=2
   ELSE
@@ -124,12 +143,12 @@ ENDIF
 !*       2.    COMPUTES FULL LEVEL PRESSURES.
 !              ------------------------------
 
-IF (LVERTFE) THEN
+IF (LLVFE) THEN
   DO JLEV=1,KFLEV
     PRESF(KSTART:KPROF,JLEV)=VAF(JLEV)+VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)  
   ENDDO
 ELSE
-  IF (NDLNPR == 0) THEN
+  IF (INDLNPR == 0) THEN
     IF (LAPRXPK) THEN
       DO JLEV=1,KFLEV
         DO JLON=KSTART,KPROF
@@ -143,7 +162,7 @@ ELSE
         ENDDO
       ENDDO
     ENDIF
-  ELSEIF (NDLNPR == 1) THEN
+  ELSEIF (INDLNPR == 1) THEN
     DO JLEV=IFIRST,KFLEV
       DO JLON=KSTART,KPROF
         PRESF(JLON,JLEV)=(1.0_JPRB-PALPH(JLON,JLEV))*PRESH(JLON,JLEV)

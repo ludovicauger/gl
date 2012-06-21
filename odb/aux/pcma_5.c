@@ -8,7 +8,11 @@
 
 #ifdef VPP
 #pragma global noalias
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
+#endif
 
+#ifdef VPP
 /* Alters vectorization pattern to prevent flp exception in certain loops */
 PRIVATE int kdummy = 0; 
 

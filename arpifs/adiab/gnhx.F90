@@ -18,7 +18,6 @@ SUBROUTINE GNHX( &
 !    one of CPG_GP.
 ! -----
 
-#ifdef DOC
 ! GNHX - Diagnose X-term
 
 ! Purpose
@@ -80,15 +79,16 @@ SUBROUTINE GNHX( &
 !   03-Jun-2004 J. Masek      NH cleaning (NPDVAR)
 !   24-Jan-2005 K. Yessad     cleaning and more modularization.
 !   21-Aug-2007 K. Yessad     remove useless calculations.
+!   09-Oct-2007 J. Vivoda and K. Yessad: VFE in NH model
 ! End Modifications
 !---------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMCT0   , ONLY : LNHDYN   ,LSPRT
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -265,20 +265,25 @@ CALL GPGRGEO(LNHDYN,KPROMA,KSTART,KEND,NFLEVG,&
  & 'GPGRGEO')
 
 ! -----
-! computation of half level wind (lvertfe=f only)
+! computation of half level wind if relevant
 ! -----
 
-! compute interpolation weights
-CALL GPHLWI(KPROMA,KSTART,KEND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
-
-! interpolate wind into half levels
-CALL GPHLUV(KPROMA,KSTART,KEND,ZWUV,PUF,PVF,ZUH,ZVH,'GPHLUV')  
+IF (.NOT.(LVERTFE .AND. LVFE_X_TERM)) THEN
+  ! compute interpolation weights
+  CALL GPHLWI(KPROMA,KSTART,KEND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
+  ! interpolate wind into half levels
+  CALL GPHLUV(KPROMA,KSTART,KEND,ZWUV,PUF,PVF,ZUH,ZVH,'GPHLUV')  
+ELSE
+  ! ZUH and ZVH are useless, set to 0 for safety.
+  ZUH(KSTART:KEND,0:NFLEVG)=0.0_JPRB
+  ZVH(KSTART:KEND,0:NFLEVG)=0.0_JPRB
+ENDIF
 
 ! -----
-! computation of term X (not yet coded for lvertfe=t)
+! computation of term X
 ! -----
 
-CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM, &
+CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM, &
  & ZLNPR,ZNHPPI,PT,ZR,PUF,PVF,ZUH,ZVH,PNHX)
 
 ! -----------------------------------------------------------------------------

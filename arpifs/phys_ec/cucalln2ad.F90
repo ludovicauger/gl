@@ -176,14 +176,22 @@ SUBROUTINE CUCALLN2AD &
 !     EXTERNALS.
 !     ----------
 
+!          CUMASTRN2
+!          CUCCDIA
+!          CUSTRAT
+!          SATUR
+!          SATUR_1D
 !          CUMASTRN2AD
 !          CUCCDIAAD
 !          CUSTRATAD
+!          SATURAD
 
 !          MODIFICATIONS
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
+!        P. Lopez      11-01-2007  Removed switch LPHYLIN and added
+!                                  routine SATUR_1D for 1D-Var rain
 
 !----------------------------------------------------------------------
 
@@ -200,7 +208,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2  
 USE YOECUMF2 , ONLY : NJKT22
 USE YOEPHY   , ONLY : LEPCLD    ,LMFTRAC
-USE YOEPHLI  , ONLY : LPHYLIN, RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -341,13 +349,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cumastrn2ad.intfb.h"
 #include "satur.intfb.h"
+#include "satur_1d.intfb.h"
 #include "saturad.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
-#include "fcttread.h"
-#include "fcttrm.h"
-#include "fcttrmad.h"
 
 !-----------------------------------------------------------------------
 
@@ -401,8 +406,13 @@ IF(KTRAC>0 .AND. LMFTRAC) THEN
 ENDIF
 
 IFLAG=1
-CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
- & PAP5  , ZTP15 , ZQSAT5, IFLAG  )    
+IF (LDRAIN) THEN
+  CALL SATUR_1D (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
+   & PAP5  , ZTP15 , ZQSAT5, IFLAG  ) 
+ELSE   
+  CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
+   & PAP5  , ZTP15 , ZQSAT5, IFLAG  ) 
+ENDIF   
 
 DO JL=KIDIA,KFDIA
   ZRAIN5(JL)=0.0_JPRB
@@ -434,7 +444,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 !     *  ,  KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY 
 !     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15 
 !     *  ,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 
-!     *  ,  psstru5,  psstrv5 &
+!     *  ,  PSSTRU5,  PSSTRV5 &
 !     *  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5 
 !     *  ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 
 !     *  ,  LDCUM,    KTYPE,    KCBOT,    KCTOP
@@ -451,9 +461,9 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !----------------------------------------------------------------------
 
-LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
 
-IF (LLTEST .AND. .NOT. LDRAIN) THEN
+IF (LLTEST) THEN
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
@@ -461,8 +471,8 @@ IF (LLTEST .AND. .NOT. LDRAIN) THEN
 
 !      CALL CUCCDIA
 !     *  (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
-!     *  ,  KSTEP,    kcbot,    kctop
-!     *  ,  ldcum,    ZQU5,     PLU5,     PMFU5,   ZRAIN5
+!     *  ,  KSTEP,    KCBOT,    KCTOP
+!     *  ,  LDCUM,    ZQU5,     PLU5,     PMFU5,   ZRAIN5
 !     *  ,  PARPRC5,  KTOPC,    KBASEC  )
 
 !---------------------------------------------------------------------
@@ -477,7 +487,7 @@ IF (LLTEST .AND. .NOT. LDRAIN) THEN
 
 !         CALL CUSTRAT
 !     *     (  KIDIA,    KFDIA,    KLON,    KTDIA,   KLEV
-!     *     ,  Ldcum,    PTSPHY
+!     *     ,  LDCUM,    PTSPHY
 !     *     ,  PAP5,     PAPH5,    PGEO5
 !     *     ,  ZTP15,    ZQP15,    ZQSAT5,  ZENTHS5
 !     *     ,  PTENT5,   PTENQ5)
@@ -491,11 +501,7 @@ ENDIF
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    IF (LPHYLIN) THEN
-      ZALFAW5(JL,JK)=0.5_JPRB*(TANH(RLPAL1*(ZTP15(JL,JK)-RLPTRC))+1.0_JPRB)
-    ELSE
-      ZALFAW5(JL,JK)=FOEALFCU(ZTP15(JL,JK))
-    ENDIF
+    ZALFAW5(JL,JK)=0.545_JPRB*(TANH(0.17_JPRB*(ZTP15(JL,JK)-RLPTRC))+1.0_JPRB)
   ENDDO
 ENDDO
 
@@ -571,12 +577,8 @@ DO JK=KLEV,1,-1
     PLUDE(JL,JK)=PLUDE(JL,JK)+ZALFAW5(JL,JK)*ZCONDFLL(JL)
     ZALFAW=ZALFAW+PLUDE5(JL,JK)*ZCONDFLL(JL)
 
-    IF (LPHYLIN) THEN
-      ZTP1(JL,JK)=ZTP1(JL,JK)+ ZALFAW*RLPAL1*0.5_JPRB &
-       & *(1.0_JPRB-TANH(RLPAL1*(ZTP15(JL,JK)-RLPTRC))**2)  
-    ELSE
-      ZTP1(JL,JK)=ZTP1(JL,JK)+FOEALFCUAD(ZALFAW,ZTP15(JL,JK))
-    ENDIF
+    ZTP1(JL,JK)=ZTP1(JL,JK)+ ZALFAW*0.17_JPRB*0.545_JPRB &
+     & *(1.0_JPRB-TANH(0.17_JPRB*(ZTP15(JL,JK)-RLPTRC))**2)  
     ZALFAW=0.0_JPRB
 
     PFPLCN(JL,JK+1)=PFPLCN(JL,JK+1)-PFHPCN(JL,JK+1)*RLSTT
@@ -653,7 +655,7 @@ DO JL=KIDIA,KFDIA
   ZCONDFLN (JL)=0.0_JPRB
 ENDDO
 
-IF (LLTEST .AND. .NOT. LDRAIN) THEN
+IF (LLTEST) THEN
 !-----------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRATAD' FOR PARAMETERIZATION OF PBL-CLOUDS
@@ -661,7 +663,7 @@ IF (LLTEST .AND. .NOT. LDRAIN) THEN
 
 !         CALL CUSTRATAD
 !     *     (  KIDIA,    KFDIA,    KLON,    KTDIA,   KLEV
-!     *     ,  Ldcum,    PTSPHY
+!     *     ,  LDCUM,    PTSPHY
 !     *     ,  PAP5,     PAPH5,    PGEO5
 !     *     ,  ZTP15,    ZQP15,    ZQSAT5,  ZENTHS5
 !     *     ,  ZTENT55B, ZTENQ55B
@@ -682,7 +684,7 @@ CALL CUMASTRN2AD &
  & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,&
  & PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5,&
- & psstru5,  psstrv5,&
+ & PSSTRU5,  PSSTRV5,&
  & PAP5,     PAPH5,    PGEO5,    PGEOH5,&
  & ZTENT55A, ZTENQ55A, ZTENU55A, ZTENV55A,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -693,7 +695,7 @@ CALL CUMASTRN2AD &
  & KTRAC,    ZCP15,    ZTENC55A,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
+ & PSSTRU,   PSSTRV,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & ZTU,      ZQU,      PLU,      PLUDE,&

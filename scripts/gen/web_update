@@ -1,0 +1,50 @@
+:
+#web_update           version:  20060920
+set  -euxv
+
+#=======================================================================
+#
+#     Script web_update
+#     -----------
+#
+#     Purpose     : Update the web plots for the an family
+#     -------
+#
+#     Usage       : web_update
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+WEBDATABASE=/home/ma/webplots/data/define/userdef  # should be in config.an.h
+WEBDIR=$WROOT/$EXPVER/web
+
+[[ -d $WEBDIR ]] || exit 0
+
+WEBPACKAGE=$EXPVER
+
+cd $WEBDIR
+
+for folder in *.vmr
+do
+   
+  FOLDERCOPY=$WEBDATABASE/$USER/$EXPVER/$folder
+  do_webplots=no
+  if [[ -f $FOLDERCOPY ]] ; then 
+    diff  $folder  $FOLDERCOPY || do_webplots=yes
+    if [[ $do_webplots = yes ]] ; then
+      /usr/local/lib/metops/vmr/webplots_ifs  $WEBPACKAGE $folder || true
+    else
+      /usr/local/lib/metops/vmr/webupdate_ifs  $WEBPACKAGE $folder || true
+    fi
+  else
+    /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $folder || true
+  fi
+  rm -f $folder
+
+done
+
+exit

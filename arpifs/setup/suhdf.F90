@@ -114,6 +114,7 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 !        K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
 !        K. Yessad (Aug 2005): calculation of RKRF moved in SURFRIC.
 !        R. El Khatib 28-Jul-2006 Porting to NEC
+!        N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -315,16 +316,22 @@ IF(LECMWF) THEN
           ENDIF
         ENDIF
         IF(LNHDYN) THEN
+          !ori IF(HDIRPD > 1.0_JPRB) THEN
+          !ori   RDIPD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRPD
+          !ori ELSE
+          !ori   RDIPD(JLEV,JN)=0.0_JPRB
+          !ori ENDIF
           IF(HDIRPD > 1.0_JPRB) THEN
-            RDIPD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRPD
+            RDIPD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRPD
           ELSE
             RDIPD(JLEV,JN)=0.0_JPRB
           ENDIF
-          IF(HDIRVD > 1.0_JPRB) THEN
-            RDIVD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVD
-          ELSE
-            RDIVD(JLEV,JN)=0.0_JPRB
-          ENDIF
+          !ori IF(HDIRVD > 1.0_JPRB) THEN
+          !ori   RDIVD(JLEV,JN)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRVD
+          !ori ELSE
+          !ori   RDIVD(JLEV,JN)=0.0_JPRB
+          !ori ENDIF
+          RDIVD(JLEV,JN)=RDIDIV(JLEV,JN)
         ENDIF
       ELSE
         ! --- Code for shallow-water equations:

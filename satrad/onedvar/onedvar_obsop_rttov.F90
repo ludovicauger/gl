@@ -1,13 +1,19 @@
-    subroutine onedvar_obsop_rttov (k1d_x, k1d_y, k1d_z, kchan_obs, kch_obs, &        
-                                 &  nfrequencies, nchannels, nbtout , &
-                                 &  kflevg, kproma     , &            ! in: levels, profiles
-                                 &  p1d_x              , &            ! in: control vector
-                                 &  p1d_x_xt           , &            ! in: extra fields
-                                 &  phys_p_d           , &            ! in: pressure
-                                 &  phys_ph_d          , &            ! in: pressure at i/f
-                                 &  p1d_y)
+    subroutine onedvar_obsop_rttov (ksat, &   ! in: satellite index number (like 1,2 etc)
+       &  k1d_x              , &   ! in: number of parameters in control vector
+       &  k1d_y              , &   ! in: number of calculated channels
+       &  k1d_z              , &   ! in: number of extra parameters
+       &  nfrequencies       , &   ! in: number of calculated frequencies
+       &  nchannels          , &   ! in: number of calculated channels
+       &  nbtout             , &   ! in: number of required output channels
+       &  kflevg             , &   ! in: levels
+       &  kproma             , &   ! in: number of profiles (should be 1)
+       &  p1d_x              , &   ! in: control vector
+       &  p1d_x_xt           , &   ! in: extra fields
+       &  phys_p_d           , &   ! in: pressure
+       &  phys_ph_d          , &   ! in: pressure at i/f
+       &  p1d_y)                   ! out: calculated TBs
 
-!**** Observation operator for interface with RTTOV-8
+!**** Observation operator for interface with RTTOV-7 or 8
 !     1D-Var in clouds/precipitation for SSM/I radiances 
 
 !     P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
@@ -17,12 +23,14 @@
 !     3. Interpolate T,q-profiles to RTTOV levels
 !     4. Call RTTOVSCATT
 
-!     ONEDVAR_OBSOP is called from ONEDVAR_RAINTB, ONEDVAR_SIMUL
+!     ONEDVAR_OBSOP_RTTOV is called from ONEDVAR_OBSOP (in IFS)
 
 !     Modifications:
 
-!     A. Geer      4-Apr-2006    Add 10m wind to control vector 
-!
+!     A. Geer      4-Apr-2006    Add 10m wind to control vector
+!     C. O'Dell    25-Oct-2006   Extension to all MW sensors, compatibility with RTTOV 7 and 8.
+!     A. Geer     12-Dec-2006    Remove unnecessary call to satur()
+!     C. O'Dell    30-Jan-2006   Zenith angle put into extra stuff vector
 
 !**** MODULES
     use yomlun       , only: nulout, nulerr      
@@ -32,8 +40,8 @@
     use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-    use onedvar_const, only: zenangle, fastem_ocean, fastem_land_coeff, &
-                           & coef_rttov, coef_scatt
+    use onedvar_const, only: fastem_ocean, fastem_land_coeff
+    use onedvar_variables, only: coef_rttov, coef_scatt
     
     use rttov_const  , only: errorstatus_success , errorstatus_fatal, &
                            & npolar_return       , npolar_compute
@@ -49,9 +57,8 @@
          
 !**** VARIABLES
 !* IN/OUTPUT
-    integer (kind=jpim), intent    (in) :: k1d_x, k1d_y, k1d_z, kflevg, kproma, kchan_obs
+    integer (kind=jpim), intent    (in) :: ksat, k1d_x, k1d_y, k1d_z, kflevg, kproma
     integer (kind=jpim), intent    (in) :: nfrequencies, nchannels, nbtout
-    integer (kind=jpim), intent    (in), dimension (kchan_obs)       :: kch_obs
     real    (kind=jprb), intent    (in), dimension (kproma,k1d_x)    :: p1d_x
     real    (kind=jprb), intent (inout), dimension (kproma,k1d_z)    :: p1d_x_xt
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1) :: phys_ph_d
@@ -65,11 +72,11 @@
     type (rttov_coef      ), pointer :: coef_pointer         ! coefficients 
     type (rttov_scatt_coef), pointer :: scatt_coef_pointer   ! coefficients 
 
-    real (Kind=jprb), target :: p__p   (coef_rttov%nlevels,kproma)
-    real (Kind=jprb), target :: p__t   (coef_rttov%nlevels,kproma)
-    real (Kind=jprb), target :: p__q   (coef_rttov%nlevels,kproma)
-    real (Kind=jprb), target :: p__o3  (coef_rttov%nlevels,kproma)
-    real (Kind=jprb), target :: p__clw (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p__p   (coef_rttov(ksat)%nlevels,kproma)
+    real (Kind=jprb), target :: p__t   (coef_rttov(ksat)%nlevels,kproma)
+    real (Kind=jprb), target :: p__q   (coef_rttov(ksat)%nlevels,kproma)
+    real (Kind=jprb), target :: p__o3  (coef_rttov(ksat)%nlevels,kproma)
+    real (Kind=jprb), target :: p__clw (coef_rttov(ksat)%nlevels,kproma)
 
     real (Kind=jprb), target :: cp__p    (kflevg,kproma)
     real (Kind=jprb), target :: cp__ph   (kflevg+1,kproma)
@@ -96,17 +103,20 @@
     real (Kind=jprb), target :: r__downcld    (kflevg,nchannels)
     
     real    (kind=jprb) :: emissivity_d  (nchannels) 
+    real    (kind=jprb) :: surfem        (nchannels)     
     integer (kind=jpim) :: polarisations (nchannels,3)
     integer (kind=jpim) :: frequencies   (nchannels) 
     integer (kind=jpim) :: channels      (nfrequencies)
     integer (kind=jpim) :: lprofiles     (nfrequencies)
     integer (kind=jpim) :: lsprofiles    (nchannels)
+    integer (kind=jpim) :: mchan         (kproma)
+    integer (kind=jpim) :: lsprofiles2   (nbtout)
     logical             :: calcemiss     (nchannels)
 
 !* OTHER                      
     integer (kind=jpim) :: errorstatus (kproma)
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
-    real    (kind=jprb) :: t_2m, q_2m, td_2m, u_10m, v_10m, ls, p_sfc, t_sfc
+    real    (kind=jprb) :: t_2m, q_2m, u_10m, v_10m, ls, p_sfc, t_sfc, zenangle
     real    (kind=jprb), dimension (kflevg) :: q_ppmv_d
               
 ! adjustment variables
@@ -116,7 +126,8 @@
 #include "rttov_errorhandling.h"
 #include "rttov_intex.h"
 #include "rttov_scatt.h"
-#include "onedvar_set_rtindex.h"
+#include "rttov_setupindex.h"
+#include "rttov_onedvar_setupindex.h"
 
     if (lhook) call dr_hook ('ONEDVAR_OBSOP_RTTOV',0,zhook_handle)
 
@@ -124,25 +135,39 @@
     errorstatus (:) = errorstatus_success
     p1d_y     (:,:) = 0.0_JPRB    
 
-    coef_pointer       => coef_rttov
-    scatt_coef_pointer => coef_scatt    
+    coef_pointer       => coef_rttov (ksat)
+    scatt_coef_pointer => coef_scatt (ksat)   
 
 !* Set index arrays
-    call onedvar_set_rtindex (kproma, kchan_obs, kch_obs, coef_pointer, &
-                            & nfrequencies, nchannels        , &
-                            & lprofiles                      , & 
-                            & lsprofiles                     , & 
-                            & channels                       , & 
-                            & frequencies                    , & 
-                            & polarisations                  , & 
-                            & emissivity_d)       
+    mchan(1:kproma) = nfrequencies / kproma 
+    surfem = 0.0_jprb
+    call rttov_setupindex  ( mchan, &  ! in
+      & kproma        , &  ! in
+      & nfrequencies  , &  ! in
+      & nchannels     , &  ! in
+      & nbtout        , &  ! in
+      & coef_pointer  , &  ! in
+      & surfem        , &  ! in
+      & lprofiles     , &  ! out
+      & channels      , &  ! out
+      & polarisations , &  ! out
+      & emissivity_d)      ! out
+
+    call rttov_onedvar_setupindex ( kproma, &  ! in  
+      & mchan,       &  ! in 
+      & coef_pointer,&  ! in
+      & nchannels,   &  ! in
+      & nbtout,      &  ! in
+      & lsprofiles,  &  ! out
+      & lsprofiles2, &  ! out
+      & frequencies  )  ! out
 
     calcemiss (1:nchannels) = emissivity_d (1:nchannels) < 0.01_JPRB
     
 !*  RTTOV/RTTOVSCATT arrays
 
     do i_proma = 1, kproma
-       profiles_d (i_proma) % nlevels = coef_rttov % nlevels 
+       profiles_d (i_proma) % nlevels = coef_pointer % nlevels 
        profiles_d (i_proma) % p   => p__p   (:,i_proma)  
        profiles_d (i_proma) % t   => p__t   (:,i_proma) 
        profiles_d (i_proma) % q   => p__q   (:,i_proma) 
@@ -181,16 +206,14 @@
     do i_proma = 1, kproma
        t_2m  = p1d_x_xt (i_proma,7*kflevg+1)
        q_2m  = p1d_x_xt (i_proma,7*kflevg+2)
-       td_2m = p1d_x_xt (i_proma,7*kflevg+3)
        u_10m = p1d_x    (i_proma,2*kflevg+1)
        v_10m = p1d_x    (i_proma,2*kflevg+2)
        ls    = p1d_x_xt (i_proma,7*kflevg+8)
        p_sfc = p1d_x_xt (i_proma,7*kflevg+9)
        t_sfc = p1d_x_xt (i_proma,7*kflevg+10)
+       zenangle = p1d_x_xt (i_proma,7*kflevg+13)
        
-       call satur (1, 1, 1, 1, 1, p_sfc, td_2m, q_2m, 2)
-       
-       profiles_d (i_proma) % p   (:) = coef_rttov % ref_prfl_p (:)
+       profiles_d (i_proma) % p   (:) = coef_pointer % ref_prfl_p (:)
        profiles_d (i_proma) % clw (:) = 0.0_JPRB   ! warning
        profiles_d (i_proma) % o3  (:) = 1.0e-7_JPRB   ! warning
        profiles_d (i_proma) % s2m % p = p_sfc / 100.0_JPRB
@@ -226,14 +249,14 @@
 
 ! Interpolate input profile to rttov pressure levels
        call rttov_intex (kflevg                           , &                        
-                      &  coef_rttov%nlevels               , &             
+                      &  coef_pointer%nlevels               , &             
                       &  cld_profiles_d (i_proma) % p     , &   
                       &  profiles_d     (i_proma) % p     , &   
                       &  p1d_x          (i_proma,1:kflevg), &    
                       &  profiles_d     (i_proma) % t)
      
        call rttov_intex (kflevg                           , &
-                      &  coef_rttov%nlevels               , &
+                      &  coef_pointer%nlevels               , &
                       &  cld_profiles_d (i_proma) % p     , &
                       &  profiles_d     (i_proma) % p     , &
                       &  q_ppmv_d       (1:kflevg)        , &
@@ -242,31 +265,31 @@
 
 !* RTTOVSCATT
     call rttov_scatt (errorstatus,          & ! out 
-                    & kflevg,               & ! in
-		    & coef_rttov % nlevels, & ! in
-                    & nfrequencies,         & ! in
-                    & nchannels,            & ! in
-                    & nbtout,               & ! in
-                    & kproma,               & ! in
-                    & polarisations,        & ! in
-                    & channels,             & ! in
-                    & frequencies,          & ! in
-                    & lprofiles,            & ! in
-                    & lsprofiles,           & ! in
-                    & profiles_d,           & ! inout  (to invalid clw absorption)
-                    & cld_profiles_d,       & ! in
-                    & coef_pointer      ,   & ! in
-                    & scatt_coef_pointer,   & ! in
-                    & calcemiss,            & ! in
-                    & emissivity_d,         & ! inout
-                    & radiance_d )            ! inout 
+      & kflevg,               & ! in
+      & coef_pointer % nlevels, & ! in
+      & nfrequencies,         & ! in
+      & nchannels,            & ! in
+      & nbtout,               & ! in
+      & kproma,               & ! in
+      & polarisations,        & ! in
+      & channels,             & ! in
+      & frequencies,          & ! in
+      & lprofiles,            & ! in
+      & lsprofiles,           & ! in
+      & profiles_d,           & ! inout  (to invalid clw absorption)
+      & cld_profiles_d,       & ! in
+      & coef_pointer      ,   & ! in
+      & scatt_coef_pointer,   & ! in
+      & calcemiss,            & ! in
+      & emissivity_d,         & ! inout
+      & radiance_d )            ! inout 
 
     do i_proma = 1, kproma
        if (errorstatus (i_proma) == errorstatus_fatal) then
            write (nulerr,*) 'ONEDVAR_OBSOP_RTTOV: rttov_scatt error for profile', i_proma
-       endif	
-	
-       p1d_y (i_proma,1:k1d_y) = radiance_d % bt (1:k1d_y)       
+       endif
+
+       p1d_y (i_proma,1:k1d_y) = radiance_d % out (1:k1d_y)       
     end do    
     
     if (lhook) call dr_hook ('ONEDVAR_OBSOP_RTTOV',1,zhook_handle)

@@ -1,0 +1,150 @@
+#---------------------------------------------#
+#    makefile for the InputScreening modules  #
+#    for the ADM L2B processor                #
+#                                             #
+#    Written by:  Jos de Kloe/David Tan       #
+#    created:     09-Jun-2006                 #
+#    last change: 05-Apr-2007                 #
+#---------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include a little file defining which DataStructures objects to use
+include ../DataStructures/Objects.txt
+
+# include a little file defining which xml objects to use
+# this file defines the library switches: XML_LIBS_DIR and XML_LIBS
+# and the needed objects: XML_OBJECTS
+include ../xml_module/Objects.txt
+
+# Definition of the objects for DirectBinaryIO module
+include ../DirectBinaryIO/Objects.txt
+
+# Definition of the objects for KVT_module
+include ../KVT_module/Objects.txt
+
+# Definition of the objects for L1B_file_handling module
+include ../L1B_file_handling/Objects.txt
+
+# Definition of the objects needed to read the L2B_AuxPar file
+include ../L2B_AuxPar_file_handling/Objects.txt
+
+# include the dependency to the support and other modules 
+# in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
+              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
+              $(MODINCFLAG)$(DEP_XML) \
+              $(MODINCFLAG)$(DEP_KVT_MODULE) \
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# executables to be made by this script
+EXECUTABLE1 = Test_Screening_L1B_Data
+
+# TO BE REMOVED
+# (data is only needed in the test directories, not in the source directory)
+#DATADIR_L1B = ../input_data/l1bv104_postfat_example01_20061121_N=67/
+#DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
+#DATAFILE1   = $(DATAFILEA).HDR
+#DATAFILE2   = $(DATAFILEA).DBL
+#
+#DATAFILE_AUXPAR = AE_TEST_AUX_PAR_2B_20060707T000000_20111231T000000_0000.EEF
+
+# objects needed by the executables
+DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
+               $(OBJECTS_DATASTRUCTURES) \
+               $(OBJECTS_XML) \
+               $(OBJECTS_KVT_MODULE) \
+               $(OBJECTS_DIRECTBINARYIO) \
+               $(OBJECTS_L1B_FILE_HANDLING) \
+               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
+OBJECTS1     = screening_l1b_data.o $(DEP_OBJECTS1)
+
+# make all test programs and symlinks to datafiles 
+# when make is used without options
+all: $(EXECUTABLE1) 
+# TO BE REMOVED
+#$(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
+
+# link the first executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+# make the screening module
+screening_l1b_data.o: screening_l1b_data.F90 $(DEP_OBJECTS1)
+
+# make the classification module, if needed
+$(OBJECTS_L1B_FILE_HANDLING):
+	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+# make the modules holding the data structures, if needed
+$(OBJECTS_DATASTRUCTURES):
+	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_XML):
+	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_DIRECTBINARYIO):
+	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
+	cd $(DEP_L2B_AUXPAR_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# make symlinks to some test datafiles
+#--------------------------------------------------------------------
+# TO BE REMOVED
+#$(DATAFILE1): 
+#	ln -fs $(DATADIR_L1B)$(DATAFILE1) $(DATAFILE1)
+#
+#$(DATAFILE2): 
+#	ln -fs $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
+#
+#$(DATAFILE_AUXPAR):
+#	$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR)
+
+#--------------------------------------------------------------------
+# generate the Makeoptions include file, in case it is not yet present
+#--------------------------------------------------------------------
+../Makeoptions:
+	cd ..; ./Set_Makeoptions
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS)  *.mod
+	$(RM) $(RMFLAGS)  *.o
+	$(RM) $(RMFLAGS)  *~
+#	$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+#	$(RM) $(RMFLAGS) $(DATAFILE_AUXPAR)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+#--------------------------------------------------------------------
+

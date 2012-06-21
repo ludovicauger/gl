@@ -1,0 +1,172 @@
+:
+#ifstmerge              version:  20091222
+set  -euxv
+
+#=======================================================================
+#
+#     Script ifstmerge
+#     ----------------
+#
+#     Purpose     : Merge data from sub windows
+#     -------
+#
+#     Usage       : ifstmerge -u uptraj
+#     -----
+#
+#     Parameters  : -u uptraj  - trajectory update number
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+USAGE="$0 -u uptraj"
+
+errflg=0
+uptraj=
+
+while getopts u: option
+do
+  case $option in
+    u) uptraj=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$uptraj" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-u uptraj, trajectory update number, must be supplied"
+  exit 2
+fi
+
+echo "WDIR is $WDIR"
+echo "NSUBWIN4D is $NSUBWIN4D"
+
+if [[ $NSUBWIN4D -le 0 ]] ; then
+  echo "Error NSUBWIN4D is <= 0"
+  exit 1
+fi
+
+CHECK_DIR $WDIR/vardir
+cd $WDIR/vardir
+
+typeset -RZ2 itra=$uptraj
+
+#=======================================================================
+# Bring trajectory files from sub-windows
+#=======================================================================
+
+if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
+  isubwin=1
+  while [[ $isubwin -le $NSUBWIN4D ]] ; do
+    typeset -RZ2 isub
+    isub=$isubwin
+
+    rm -f TRAJHR${itra}_${isub}
+    ln -s $WDIR/subwindow_$isubwin/vardir/TRAJHR${itra} TRAJHR${itra}_${isub}
+
+    isubwin=$((isubwin + 1))
+  done
+
+  rm -f TRAJBG${itra}
+  ln -s $WDIR/subwindow_$NSUBWIN4D/vardir/TRAJBG${itra} TRAJBG${itra}
+fi
+
+#=======================================================================
+#   Prepare VARBC.cycle file
+#=======================================================================
+
+if [[ $LVARBC = true ]] ; then
+  rm -f VARBC.cycle
+#  if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
+#    cp $WDIR/subwindow_1/VARBC.cycle_traj_${uptraj} VARBC.cycle
+#  fi
+  if [[ $uptraj -eq $MXUP_TRAJ ]] ; then
+    cp $WDIR/subwindow_1/VARBC.cycle $WDIR/VARBC.cycle
+  fi
+fi
+
+#=======================================================================
+#   The following is in ifstsave for non overlaping windows
+#   For rerunnability, save high resolution trajectory
+#=======================================================================
+
+if [[ $LOZONE = true ]] ; then
+  o3type="grid"
+else
+  o3type="none"
+fi
+if [[ $ARCH = ibm_power4 ]] ; then
+  gptosp4=true
+else
+  gptosp4=false
+fi
+type=4v
+typeset -RZ2 step
+
+isubwin=1
+base_4v=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
+while [[ $isubwin -le $NSUBWIN4D ]] ; do
+  subdir=$WDIR/subwindow_$isubwin
+  date_4v=$(substring $base_4v 1 8)
+  hour_4v=$(substring $base_4v 9 10)
+
+  step=00
+
+  if [[ $uptraj -eq 0 ]] ; then
+    ln -f -s $subdir/reftrajshml  $subdir/traj4v_shml_${itra}_${step}
+    ln -f -s $subdir/reftrajggsfc $subdir/traj4v_ggsfc_${itra}_${step}
+    ln -f -s $subdir/reftrajggml  $subdir/traj4v_ggml_${itra}_${step}
+  else
+    mkdir -p $step; cd $step
+    getgrb  -t $type -d $date_4v -h $hour_4v -p $step \
+            -s $subdir/traj4v_shml_${itra}_${step}    \
+            -g $subdir/traj4v_ggsfc_${itra}_${step}   \
+            -u $subdir/traj4v_ggml_${itra}_${step}    \
+            -o ${o3type} -a $gptosp4
+    cd ..
+  fi
+
+  if [[ $uptraj -eq $((MXUP_TRAJ - 1)) || $uptraj -eq 0 ]] ; then
+    hh=$PERIOD
+    while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+      step=$((WINDOW_OFFSET_4D - hh))
+      mkdir -p $step; cd $step
+      getgrb  -t $type -d $date_4v -h $hour_4v -p $step  \
+              -s $subdir/traj4v_shml_${itra}_${step}     \
+              -g $subdir/traj4v_ggsfc_${itra}_${step}    \
+              -u $subdir/traj4v_ggml_${itra}_${step}     \
+              -o ${o3type} -a $gptosp4
+      hh=$((hh+PERIOD))
+      cd ..
+    done
+
+    hh=0
+    while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
+      step=$((WINDOW_OFFSET_4D + hh))
+      mkdir -p $step; cd $step
+      getgrb  -t $type -d $date_4v -h $hour_4v -p $step \
+              -s $subdir/traj4v_shml_${itra}_${step}    \
+              -g $subdir/traj4v_ggsfc_${itra}_${step}   \
+              -u $subdir/traj4v_ggml_${itra}_${step}    \
+              -o ${o3type} -a $gptosp4
+      hh=$((hh+PERIOD))
+      cd ..
+    done
+  fi  
+
+  isubwin=$((isubwin + 1))
+  base_4v=$(newdate $base_4v -$WINDOW_LENGTH_4D)
+done
+
+exit

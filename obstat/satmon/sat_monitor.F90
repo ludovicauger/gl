@@ -64,6 +64,7 @@ PROGRAM sat_monitor
 !            200508     Vanda Costa Bechtold    Added new mode 'o3msg' for total ozone from MSG
 !            200604     Gerald van der Grijn    Added new mode 'gpsro' for GPS Radio Occultation data
 !            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
+!            200702     Gerald van der Grijn    Added new mode 'iasi'
 !
 !===============================================================================
 !
@@ -150,7 +151,7 @@ IMPLICIT NONE
   CHARACTER (LEN=120):: &
     mode                 ,&! Monitoring mode (one of 'noaa','ears','o3','pwc','temp',
                            ! 'amv','geos','dmsp','airs','tcwv','dmsprainy','ssmis',
-                           ! 'tmi','amsre','gpsro')
+                           ! 'tmi','amsre','gpsro','iasi')
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
@@ -195,7 +196,7 @@ IMPLICIT NONE
   INTEGER         :: &
     unit_in=10       ,&! input file unit number
     unit_bcor=11     ,&! external bias correction file unit number
-        unit_airs=122    ,&! AIRS channel input file unit number
+    unit_hsris=122   ,&! AIRS channel input file unit number
     unit_hist=20     ,&! first output unit history files
     unit_hovlat=30   ,&! first output unit hovmueller (lat-time) files
     unit_hovlev=40   ,&! first output unit hovmueller (lev-time) files
@@ -249,11 +250,13 @@ IMPLICIT NONE
 !----------------------------
   TYPE(info_gpsro), ALLOCATABLE :: obs_gpsro(:)
 
-! Extra fields for AIRS
+! Extra fields for AIRS/IASI
 !---------------------
-  INTEGER         ::  airs_chan( airs_chan_num )  ! array of the 324 AIRS channel's numbers 
-  REAL            ::  airs_wavel( airs_chan_num ) ! array of wavelengths for channels (micron)
-  TYPE(info_airs) ::  obs_airs                    ! stores extra data for the fov 
+  INTEGER,          ALLOCATABLE :: hsris_chan(:)  ! array of AIRS/IASI channel numbers 
+  INTEGER                       :: hsris_chan_num
+  REAL,             ALLOCATABLE :: hsris_wavel(:) ! array of wavelengths for channels (micron)
+  TYPE(info_hsris), ALLOCATABLE :: obs_hsris(:)    ! stores extra data for the fov
+  
 
 ! 4. Quality control / data selection
 !------------------------------------
@@ -317,13 +320,13 @@ IMPLICIT NONE
   SELECT CASE (tslot_h)
     CASE (1,2,3,6)
     CASE (12)
-      IF (TRIM(mode) /= 'airs') THEN 
+      IF (TRIM(mode) /= 'airs' .or. TRIM(mode) /= 'iasi') THEN 
       PRINT*, 'SAT_MONITOR: tslot_h should be 1,2,3 or 6 for '//&
                TRIM(mode)//', not ',tslot_h
         CALL EXIT(1)
       END IF
     CASE DEFAULT
-      PRINT*, 'SAT_MONITOR: tslot_h should be 1,2,3 or 6 (or 12 - AIRS only) for '//&
+      PRINT*, 'SAT_MONITOR: tslot_h should be 1,2,3 or 6 (or 12 - AIRS and IASI only) for '//&
                TRIM(mode)//', not ',tslot_h
       CALL EXIT(1)
   END SELECT
@@ -392,9 +395,19 @@ IMPLICIT NONE
             'scat_',TRIM(mode),'_',satellite,'_',sensor,'_',isel_chan(i),'.asc'
     ENDDO
   ENDIF
-! If AIRS, get channel number order & wavelength 
-  if ( TRIM(mode) == 'airs') & 
-    CALL set_airs_channels( airs_chan, airs_wavel,  airs_chan_num, unit_airs )
+
+! If AIRS or IASI read file with channel number order & wavelength 
+  IF ( TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi' ) THEN
+    IF ( TRIM(mode) == 'airs') THEN
+      hsris_chan_num=airs_chan_num
+    ELSE IF ( TRIM(mode) == 'iasi') THEN
+      hsris_chan_num=iasi_chan_num
+    END iF
+  
+    ALLOCATE(hsris_chan(hsris_chan_num))
+    ALLOCATE(hsris_wavel(hsris_chan_num))
+    CALL set_hsris_channels( sensor, hsris_chan, hsris_wavel, hsris_chan_num, unit_hsris )
+  END IF
   
 !-------------------------------------------------------------------------------
 ! Section 2b: Setup of begin/end time of monitoring interval
@@ -461,10 +474,12 @@ IMPLICIT NONE
   ALLOCATE ( obs_tcwv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_dmsprainy(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_gpsro(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_hsris(hsris_chan_num) , STAT=iallo ) ; ierr = ierr + iallo
   IF (TRIM(mode) == 'geos') THEN
      csr_qi%qitot=100.  ; csr_qi%qi1=100. ; csr_qi%qi2=100.  
      csr_qi%pclear= 100.; csr_qi%pcloud=0.
   ENDIF
+
 
 ! Allocate array for special quality control (additional to gross control)
   ALLOCATE(sat_qc(nobs) , STAT=iallo ) ; ierr = ierr + iallo
@@ -486,7 +501,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 3c: Set up monitoring layers/levels (used for O3, AMVs)
 !-------------------------------------------------------------------------------
-  IF ( TRIM(mode) /= 'airs' ) THEN  
+  IF ( TRIM(mode) /= 'airs' .AND. TRIM(mode) /= 'iasi' ) THEN  
     CALL set_lev_boundaries(mode,satellite,sensor                     ,&
                           l_inter, isel_chan(1:nselect)               ,&
                           pres_t(1:nchan),pres_b(1:nchan),lev_t,lev_b ,&
@@ -522,7 +537,7 @@ IMPLICIT NONE
           STATUS='old',IOSTAT=ierr)
      ENDIF
 
-  CASE ('airs','tcwv','dmsprainy','ssmis','tmi','amsre','gpsro')
+  CASE ('airs','tcwv','dmsprainy','ssmis','tmi','amsre','gpsro','iasi')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
@@ -593,7 +608,7 @@ IMPLICIT NONE
 ! Section 6: read one data record for treated satellite/instrument
 !-------------------------------------------------------------------------------
     icount=icount+1
-
+    
     SELECT CASE (TRIM(mode))
     CASE ('geos','noaa','dmsp','ears')
       CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
@@ -669,9 +684,9 @@ IMPLICIT NONE
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
-    CASE ('airs')
-      CALL odb_datin_airs(unit_in,airs_chan,begintime,endtime,airs_chan_num, & ! input
-                          rlat,rlon,surf_typ,obs,obs_airs,ierr,lend)          ! output       
+    CASE ('airs','iasi')
+      CALL odb_datin_hsris(unit_in,hsris_chan,begintime,endtime,hsris_chan_num, & ! input
+                          rlat,rlon,surf_typ,obs,obs_hsris,ierr,lend)          ! output       
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
 
@@ -679,6 +694,8 @@ IMPLICIT NONE
       CALL odb_datin_mwimg(unit_in,begintime,endtime,        & ! input
                            rlat,rlon,surf_typ,obs,           & ! output
                            ierr,lend)
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
 
     CASE DEFAULT
       PRINT*, 'SAT_MONITOR: Unimplemented monitoring mode: '//TRIM(mode)
@@ -735,6 +752,10 @@ IMPLICIT NONE
 
       END SELECT
     
+    CASE ('amsre','tmi','ssmis')
+      CALL satqc_mwimg(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+      CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
+
     CASE ('tcwv')
       CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
@@ -762,11 +783,12 @@ IMPLICIT NONE
     CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
       CALL satqc_amv(obs,obs_amv,sat_qc)
 
-    CASE ('airs')                          
+    CASE ('airs','iasi')                          
       CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
-      CALL qc2_airs( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
-      CALL satqc_airs( obs, max_satqc, sat_qc )                  ! set flags in sat_qc 
-      
+      CALL qc2_hsris( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
+      CALL satqc_hsris( obs, max_satqc, sat_qc )                 ! set flags in sat_qc 
+
+     
     END SELECT
 
 !-------------------------------------------------------------------------------
@@ -806,8 +828,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 9b: hovmoeller history : lat - time
 !-------------------------------------------------------------------------------
-!    if (trim(mode) == 'airs') then 
-!      do i=1,nselect                    ! use "do loop" index as AIRS channel numbers not continuos 
+!    if (trim(mode) == 'airs' or trim(mode) == 'iasi') then 
+!      do i=1,nselect                    ! use "do loop" index as AIRS and IASI channel numbers not continuos 
 !        if (isel_satqc(i) > 0) then 
 !           obs(i)%l_qc = obs(i)%l_qc .and. sat_qc(i)%l_qc(isel_satqc(i))
 !        end if
@@ -971,67 +993,6 @@ IMPLICIT NONE
 
   PRINT*,'End of sat_monitor.f90'
   PRINT*
-!-------------------------------------------------------------------------------
-! end of main code in PROGRAM sat_monitor
-
-CONTAINS
-SUBROUTINE   set_airs_channels( airs_channels, airs_wavelengths,  airs_chan_num, chan_io_unit )
-!-------------------------------------------------------------------------------
-!
-! Description:
-!   Read in the numbers of the AIRS channels in the 324 subset stored in ODB and
-!   at the same time store the wavelength for each. (AIRS has 2,378 channels in total)
-!   Output as two arrays 
-!   Required by odb_datin_airs to assign data to correct slots. 
-!                                       
-! Author : Jonathan Smith 
-!
-! History:
-! Version    Date       Name
-! ---------- ---------- ----
-! initial    20030403   sts / Jonathan Smith 
-!===============================================================================
-
-! Declarations:
-IMPLICIT NONE
-!===============================================================================
-  INTEGER, INTENT(IN)   :: airs_chan_num,   &   ! number of AIRS channels to be read in 
-                           chan_io_unit  
-  INTEGER, INTENT(INOUT)  :: airs_channels(:)           ! channel numbers - out of 2,378  
-  REAL,    INTENT(INOUT)  :: airs_wavelengths(:)        !    "    wavelengths (microns) 
-
-! internal variables 
-  REAL :: x2
-  INTEGER               :: chanall, chan_count,  x1,           &        ! loop counter
-                           number324,       &   ! leading index out of 324 (not required)
-                           io_err
-  CHARACTER (LEN=40), PARAMETER  :: channel_file = 'airs_ch'
-
-! Begin Subroutine set_airs_channels 
-!-------------------------------------------------------------------------------
-    PRINT *, 'Opening AIRS channel data file : unit=', chan_io_unit, '##', channel_file, '##' 
-    OPEN( chan_io_unit, file=channel_file, form='formatted', status='old', action='read', iostat=io_err )
-    print *, io_err
-    do chan_count=1,airs_chan_num
-!      print*, chan_count 
-      READ( chan_io_unit, FMT='(2I8,F16.4)' ) number324, x1, x2 
-!     print *, number324,  x1, x2
-     airs_channels(chan_count) =  x1 
-     airs_wavelengths(chan_count) =  x2   
-    end do 
-    CLOSE( chan_io_unit )
-    IF (io_err /= 0) THEN 
-      FORALL (chanall=1:airs_chan_num)
-        airs_channels(chanall) = -9999
-        airs_wavelengths(chanall) = -9999.
-      END FORALL 
-      PRINT *, 'I/O error for AIRS channel data in', channel_file, ' and unit ', chan_io_unit 
-    ELSE 
-      PRINT *, 'AIRS channel data read in and closed unit ', chan_io_unit     
-    END IF
-  RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE set_airs_channels
 
 !-------------------------------------------------------------------------------
 END PROGRAM sat_monitor

@@ -1,0 +1,88 @@
+%manual
+
+DESCRIPTION
+
+  clean - Clean directories
+
+  OCFC: Clean up all files for a single coupled ocean-atmosphere integration,
+        fdb.
+
+DEPENDENT ON
+
+  Runs immediately after the single integration has been archived in MARS,
+  and the monthly means have been calculated.
+
+  For operations, the current forecast is left in the fdb, and it is the
+  *previous* month which is cleaned instead.
+
+CONSOLE
+
+  Set the job complete, and report to metapps next working day.
+
+METAPPS
+
+  Delete the files manually, if necessary.
+
+  Once the whole experiment is complete, the files are all tidied up
+  anyway.  Manual cleaning for this task is only needed if the experiment
+  is very long, and/or disk space is very tight.
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+
+FCCHUNK=%FCCHUNK%
+
+if [[ $FSFAMILY = @("/ocean"|"/assim"|"/control") ]] ; then
+
+  #======================================================================
+  #  Clean ocean directories
+  #======================================================================
+
+  if [ $OCFCDIR = "" ] ; then
+    echo "$OCFCDIR not defined - seems to be a problem"
+    exit 1
+  fi
+
+
+#
+# At the moment, no cleaning if chunks are incomplete
+#
+  if (( FCCHUNKTOT > 0 )) ; then
+    if (( FCCHUNK != FCCHUNKTOT )) ; then
+      echo "No cleaning - integration not yet complete"
+%include <endt.h>
+    fi
+  fi
+
+
+#-------------------------------------
+#  Now clean the fdb
+#-------------------------------------
+
+  date=$(substring $BASETIME 1 8)
+  hour=$(substring $BASETIME 9 10)
+
+  if [[ $OCSYSTEM = 0 ]] ; then
+    fdb_system=off
+  else
+    fdb_system=$OCSYSTEM
+  fi
+  typeset -l icpstream
+  icpstream=$FDB_STREAM 
+  \rm $FDB_ROOT/:${CLASS}:${icpstream}:g:${EXPVER}:${date}::/*:icp:*:*:*:$OCMETHOD:*:* || true
+  \rmdir $FDB_ROOT/:${CLASS}:${icpstream}:g:${EXPVER}:${date}:: || true
+
+fi
+
+%include <endt.h>
+%include <step2.h>
+

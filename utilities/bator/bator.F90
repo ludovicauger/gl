@@ -16,7 +16,7 @@ PROGRAM bator
 !        R.El khatib & NEC 02-Aug-2006 MPL_END
 !------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB,  JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE BATOR_DECODBUFR_MOD
@@ -31,29 +31,41 @@ USE YOMCOCTP  , ONLY : NSCATT, NRADAR
 USE CONTEXT, ONLY : mctx_debug_proc
 USE PARDIMO, ONLY : JPNOTP
 USE MPL_MODULE
+USE ODB_MODULE
 
 ! - 0 -  declarations et initialisations
 !--------------------------------------------
 implicit none
+INTERFACE
+#include "opendb.h"
+#include "swapoutdb.h"
+#include "closedb.h"
+END INTERFACE
+
 ! definitions bator
 INTEGER(KIND=JPIM), allocatable :: ITNBDATA(:,:,:)
 character(len=256) :: cl_env
-INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs, ierr
+INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs, ierr, nbpooltot, jpool, ipool0
+INTEGER(KIND=JPIM) :: rc, myproc, nproc, numfic, iproc, inbo, nbobstot
+INTEGER(KIND=JPIM), allocatable :: fic_list(:,:), inbfic_loc(:)
+INTEGER(KIND=JPIM), allocatable :: pool_list(:,:),inbpool_loc(:)
 ! definitions odb
 character(len=20) :: dbname
 character(len=3) :: type_open
-INTEGER(KIND=JPIM) :: info(32), j, ipool, iw0, ilw, jw
+character(len=1) :: cdname
+INTEGER(KIND=JPIM) :: info(32), j, iw0, ilw, ilzw
+INTEGER(KIND=JPIB) :: jw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 0 -  initialisation des modules 
 !------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR',0,ZHOOK_HANDLE)
-call MPL_INIT
+rc=ODB_init(myproc=myproc,nproc=nproc)
 call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
 call SUVNMB(NULOUT)         ! nvnumb
-call SUCST(NULOUT,20000101,0,.false.) ! yomcst
+call SUCST(NULOUT,20000101,0,0) ! yomcst
 call bator_initloc
 
 ! - 1 -  parametres d'execution
@@ -66,67 +78,93 @@ call getenv('BATOR_NBSLOT',cl_env)
   INBSLOT=0
   if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBSLOT
 call getenv('BATOR_NBPOOL',cl_env)
-  INBPOOL=1
-  if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBPOOL
+  nbpooltot=1
+  if (cl_env /= ' ') read(cl_env(1:2),'(i2)') nbpooltot
 call getenv('BATOR_BASE',cl_env)
-  IPOOL0=0 ; type_open='NEW'
+  ipool0=0 ; type_open='NEW'
   if (cl_env /= ' ') then
     if (trim(cl_env) == 'OLD') then
-      IPOOL0=-1 ; type_open='OLD'
+      ipool0=-1 ; type_open='OLD'
     endif
   endif  
 call getenv('BATOR_LAMFLAG',cl_env)
   LAMFLAG = (trim(cl_env) == '1')
 ! lecture du contenu de refdata et controles de coherences
-call bator_lecrefdata(inbfic)
-write(NULOUT,100)
-write(NULOUT,*)  'Parametres '
-do jfic=1,inbfic
-  write(NULOUT,*)  '   Lecture   = ',TREF_FICOBS(jfic)%format,'  ', &
-    & TREF_FICOBS(jfic)%nomfic,'-',TREF_FICOBS(jfic)%type
-enddo
-write(NULOUT,*)  '   Type base = ',dbname
-write(NULOUT,*)  '   NB slot   = ',INBSLOT
-write(NULOUT,*)  '   NB pool   = ',INBPOOL
-write(NULOUT,*)  '   Date      = ',NDATE
-write(NULOUT,*)  '   Heure     = ',NRESO
-call flush(NULOUT)
+call bator_lecrefdata(inbfic) ! + init complementaires 
+if (inbfic < nproc) then
+  write(NULOUT,803) nproc,inbfic; STOP 1
+endif
+if (myproc == 1) then
+  write(NULOUT,100)
+  write(NULOUT,*)  'Parametres ',inbfic
+  do jfic=1,inbfic
+    write(NULOUT,*)  '   Lecture   = ',TREF_FICOBS(jfic)%format,'  ', &
+      & TREF_FICOBS(jfic)%nomfic,'-',TREF_FICOBS(jfic)%type
+  enddo
+  write(NULOUT,*)  '   Type base = ',dbname
+  write(NULOUT,*)  '   NB slot   = ',INBSLOT
+  write(NULOUT,*)  '   NB pool   = ',nbpooltot
+  write(NULOUT,*)  '   Date      = ',NDATE
+  write(NULOUT,*)  '   Heure     = ',NRESO
+  call flush(NULOUT)
+endif
 
 ! - 2 -  lecture initiale des donnees 
 !------------------------------------------
 call bator_leclndiap
 call bator_leclloc
-INBOBS=0 ; INBWAG=0
+allocate(fic_list(nproc,inbfic))
+allocate(inbfic_loc(nproc)) ; inbfic_loc(:)=0
 do jfic=1,inbfic
-  if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') then
-    call bator_lecobsoul0(jfic)  
-  else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
-    call bator_lecbufr0(jfic)
-  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then 
-    call bator_lecgrib0(jfic)
+  iproc=mod(jfic+nproc-1,nproc)+1
+  inbfic_loc(iproc) = inbfic_loc(iproc) + 1
+  fic_list(iproc,inbfic_loc(iproc)) = jfic
+enddo
+allocate(inbpool_loc(nproc)) ; inbpool_loc(:)=0
+allocate(pool_list(nproc,nbpooltot))
+do jpool=1,nbpooltot
+  iproc=mod(jpool+nproc-1,nproc)+1
+  inbpool_loc(iproc) = inbpool_loc(iproc) + 1
+  pool_list(iproc,inbpool_loc(iproc)) = jpool
+enddo
+INBPOOL=inbpool_loc(myproc)
+
+INBOBS=0 ; INBWTOT=0 
+do jfic=1,inbfic_loc(myproc)
+  numfic=fic_list(myproc,jfic)
+  if (trim(TREF_FICOBS(numfic)%format) == 'OBSOUL') then
+    call bator_lecobsoul0(numfic)  
+  else if (trim(TREF_FICOBS(numfic)%format) == 'BUFR') then
+    call bator_lecbufr0(numfic)
+  else if (trim(TREF_FICOBS(numfic)%format) == 'GRIB') then 
+    call bator_lecgrib0(numfic)
   endif
+  INBOBS=INBOBS+TREF_FICOBS(numfic)%nbobs
+  INBWTOT=INBWTOT+TREF_FICOBS(numfic)%nbwag
 enddo 
 
 ! - 3 -  allocation des tableaux  
 !----------------------------------------------
-ilnsup=0; ilw=0
+ilnsup=0; ilw=0 
 do jfic=1,inbfic
   ilnsup=max0(iabs(ilnsup),iabs(TREF_FICOBS(jfic)%ilsup))
   ilw=max0(ilw,iabs(TREF_FICOBS(jfic)%ilwag))
 enddo
-allocate ( CLSID  (INBOBS) )    ! obsoul
-allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
-  ZENT(:,:)=RABSO
-lexsup=.false.
-if (ilnsup == 999) then
-  allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
-  lexsup=.true. ; ZENTSUP(:,:)=RABSO
-else if (ilnsup /= 0) then
-  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
-  lexsup=.true. ; ZENTSUP(:,:)=RABSO
+if (INBOBS > 0) then
+  allocate ( CLSID  (INBOBS) )    ! obsoul
+  allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
+    ZENT(:,:)=RABSO
+  lexsup=.false.
+  if (ilnsup == 999) then
+    allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
+    lexsup=.true. ; ZENTSUP(:,:)=RABSO
+  else if (ilnsup /= 0) then
+    allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
+    lexsup=.true. ; ZENTSUP(:,:)=RABSO
+  endif
+  allocate ( ZWAGON (INBWTOT,ilw) )  ! obsoul
+    ZWAGON(:,:)=RABSO
 endif
-allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
-  ZWAGON(:,:)=RABSO
 
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
@@ -138,78 +176,104 @@ else
 endif
 allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
 jobs=0 ; jw=0
-do jfic=1,inbfic
-  if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') then
-    write(NULOUT,201) 'OBSOUL.'//trim(TREF_FICOBS(jfic)%nomfic)
-    call bator_lecobsoul(jfic,jobs,jw) 
-  else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
-    write(NULOUT,202) 'BUFR.'//trim(TREF_FICOBS(jfic)%nomfic), &
-     & trim(TREF_FICOBS(jfic)%type)
-     call bator_lecbufr(jfic,jobs,jw) 
-  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then
-    write(NULOUT,203) 'GRIB.'//trim(TREF_FICOBS(jfic)%nomfic), &
-     & trim(TREF_FICOBS(jfic)%type)
-    call bator_lecgrib(jfic,jobs,jw)
+do jfic=1,inbfic_loc(myproc)
+  numfic=fic_list(myproc,jfic)
+  if (trim(TREF_FICOBS(numfic)%format) == 'OBSOUL') then
+    write(NULOUT,201) 'OBSOUL.'//trim(TREF_FICOBS(numfic)%nomfic)
+    call bator_lecobsoul(numfic,jobs,jw) 
+  else if (trim(TREF_FICOBS(numfic)%format) == 'BUFR') then
+    write(NULOUT,202) 'BUFR.'//trim(TREF_FICOBS(numfic)%nomfic), &
+     & trim(TREF_FICOBS(numfic)%type)
+     call bator_lecbufr(numfic,jobs,jw) 
+  else if (trim(TREF_FICOBS(numfic)%format) == 'GRIB') then
+    write(NULOUT,203) 'GRIB.'//trim(TREF_FICOBS(numfic)%nomfic), &
+     & trim(TREF_FICOBS(numfic)%type)
+    call bator_lecgrib(numfic,jobs,jw)
   else
     write(NULOUT,801) ; STOP 1
   endif
 enddo 
-INBOBS=jobs 
+INBOBS=jobs ; INBWTOT=jw
 
-WHERE (ZENT(:,:) == RABSI) ZENT(:,:)=RABSO
-if (lexsup) then
-  WHERE (ZENTSUP(:,:) == RABSI) ZENTSUP(:,:)=RABSO
-endif
-WHERE (ZWAGON(:,:) == RABSI) ZWAGON(:,:)=RABSO
-ZENT(:,NCIZON)=0
+if (INBOBS > 0) then
+  WHERE (ZENT(1:INBOBS,:) == RABSI) ZENT(1:INBOBS,:)=RABSO
+  if (lexsup) then
+    WHERE (ZENTSUP(1:INBOBS,:) == RABSI) ZENTSUP(1:INBOBS,:)=RABSO
+  endif
+  WHERE (ZWAGON(1:INBWTOT,:) == RABSI) ZWAGON(1:INBWTOT,:)=RABSO
+  ZENT(1:INBOBS,NCIZON)=0
 
 ! - 5 - Mise en forme des donnees
 !-----------------------------------
-if (LAMFLAG) call bator_lamflag
-if (LELIM.or.LAMFLAG) call bator_elim
-if (INBOBS <= 0) then
-  write(NULOUT,802) ; STOP
+  if (LAMFLAG) call bator_lamflag
+  if (LELIM.or.LAMFLAG) call bator_elim
 endif
-         
-allocate ( ITNBOPO (0:INBPOOL) )
-ITNBOPO(:)  = 0  ! nb d'obs par pool
-call bator_initgene
-call bator_saisieloco    ! -> zdataloc
-call bator_saisieddr(ITNBDATA)  ! -> itnbdata
+write(NULOUT,204) INBOBS,INBWTOT
+
+nbobstot=INBOBS
+if (nproc > 1) then
+  if (myproc ==1 ) then
+    do iproc=2,nproc
+      call MPL_RECV(inbo,ktag=211)
+      nbobstot=nbobstot+inbo
+    enddo
+  else
+    call MPL_SEND(INBOBS,kdest=1,ktag=211)
+  endif
+endif
+if ((myproc ==1 ).and.(nbobstot <= 0)) then
+  write(NULOUT,805) ; STOP
+endif
+
+if (INBOBS > 0) then
+  allocate ( ITNBOPO (0:INBPOOL) )
+  ITNBOPO(:)  = 0  ! nb d'obs par pool
+  call bator_initgene
+  call bator_saisieloco    ! -> zdataloc
+  call bator_saisieddr(ITNBDATA)  ! -> itnbdata
+  if (myproc == 1) write(NULOUT,205) nbobstot
+  ! lecture eventuelle radar_station (obsoul) / unicite
+  if(sum(ITNBDATA(:,NRADAR,1)) > 0) call bator_saisieradsta
+endif
 
 ! - 6 - declaration pour odb et ouverture
 !------------------------------------------
-info=0 
-call opendb(dbname,type_open,info,size(info))
+info=0 ; info(1)=1
+call opendb(dbname,type_open,info,size(info)) ! 1 pool / proc
+if(mctx_debug_proc > 0) write(NULOUT,300) 
+if (ipool0 == 0) then ! base new
+  if (nbpooltot > 1) call addpoolsdb(nbpooltot-nproc) !new
+else
+  if (nbpooltot > 0) call addpoolsdb(nbpooltot) ! old 
+  ipool0=info(1) ! old
+endif
 
 ! - 7 - remplissage des tables
 !---------------------------------
 iw0=0
-if(mctx_debug_proc > 0) write(NULOUT,300) 
-! lecture eventuelle radar_station (obsoul) / unicité 
-if(sum(ITNBDATA(:,NRADAR,1)) > 0) call bator_saisieradsta
-if (IPOOL0 == 0) then ! base new
-  if (INBPOOL > 1) call addpoolsdb(INBPOOL-1) !new
-else
-  if (INBPOOL > 0) call addpoolsdb(INBPOOL) ! old 
-  IPOOL0=info(1) ! old
-endif
-do ipool=1,INBPOOL
-  if(mctx_debug_proc > 0) write(NULOUT,*) ' **** Traitement du pool :',ipool+IPOOL0,' ****'
-  j=int(sum(ITNBOPO(0:ipool-1)))
-  INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-  ilw=4   
-  if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=max(ilw,14)
-  if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=max(ilw,8)
-  allocate ( ZDATAWAG(INBWAG,ilw) )
+do jpool=1,INBPOOL
+  NUMPOOL=pool_list(myproc,jpool) + ipool0
+  if (ITNBOPO(jpool) == 0) then
+     write(NULOUT,804) NUMPOOL; cycle
+  endif
+  if(mctx_debug_proc > 0) write(NULOUT,*) ' **** Traitement du pool :',NUMPOOL,' ****'
+  j=int(sum(ITNBOPO(0:jpool-1)))
+  INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(jpool),1)))
+  if (INBWAG < 0 ) then
+    write(NULOUT,802) ; STOP 1
+  endif
+  ilzw=3   ! dimensionnement du tableau de travail 
+  if (ITNBDATA(jpool,NSCATT,1) > 0) ilzw=max(ilzw,13)
+  if (ITNBDATA(jpool,NRADAR,1) > 0) ilzw=max(ilzw,8)
+  allocate ( ZDATAWAG(INBWAG,ilzw) )
   if(mctx_debug_proc > 0) write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO
-  call bator_ecrloco(ipool,ITNBDATA)
-  call bator_ecrbody(ipool,iw0)  
-  call bator_ecrerrstat(ipool) 
-  call bator_ecrgene(ipool)  ! desc, ddrs
+  call bator_ecrloco(jpool,ITNBDATA)
+  call bator_ecrbody(jpool,iw0)  
+  call bator_ecrerrstat(jpool) 
+  call bator_ecrgene(jpool)  ! desc, ddrs
   deallocate ( ZDATAWAG )
-  call swapoutdb('*',ipool+IPOOL0,.true.)
+  cdname='*'; call swapoutdb(cdname,NUMPOOL,.true.)
 enddo
 write(NULOUT,*)
 
@@ -227,8 +291,13 @@ STOP
 201 format(/,'Traitement du fichier ',a17)
 202 format(/,'Traitement du fichier ',a17,' - type :',a16)
 203 format(/,'Traitement du fichier ',a17,' - type :',a16)
+204 format(' INBOBS = ',i8,'  INBWAG = ',i12)
+205 format(/,' Decompte global : nb obs = ',i8,/)
 300 format(/,'****** Definition des tables ******',/,23('-')) 
 801 format(/,'ERR : type de donnees inconnu ',/)
-802 format(/,'WARNING : bator - Pas de donnees ',/)
+802 format(/,'ERR : nb de wagon > 2147483647',/)
+803 format(/,'ERR : bator nbproc =',i2,' > nbfic',i2,/)
+804 format(/,'WARNING : bator - pas de donnees sur pool ',i2,/)
+805 format(/,'WARNING : bator - Pas de donnees ',/)
 
 END PROGRAM bator

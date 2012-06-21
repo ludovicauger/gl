@@ -3,13 +3,12 @@ SUBROUTINE LANHSIB( &
  & KSTART,KPROF,&
  & PBT,PBDT,PXIDT,PESGP,&
  & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PSDIV0,&
- & PNHXT0,& 
+ & PNHXT0,PGMVNHXT9,& 
  ! --- OUTPUT -----------------------------------------------------------------
  & PUSI  ,PVSI  ,PTSI  ,PVWVSI, PSPDSI, PSPSI,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LANHSIB*   Semi-Lagrangian scheme.
 !                Computation of linear terms used in the semi-implicit scheme. 
 !                Non hydrostatic scheme.
@@ -45,6 +44,7 @@ SUBROUTINE LANHSIB( &
 !          PLPD0    - semi-implicit term at time t for "d-hat" equation.
 !          PSDIV0   - semi-implicit term at time t for "ln(pi_s)" equation.
 !          PNHXT0   - "Xterm" on layers at t.
+!          PGMVNHXT9- "Xterm" on layers at t-dt (from GMV buffer).
 !          P[X]SI   - Part of the t semi-implicit term evaluated
 !                     at the final point 
 
@@ -75,13 +75,14 @@ SUBROUTINE LANHSIB( &
 
 !     Modifications.
 !     --------------
-!        Original : Feb 2005
+!      Original : Feb 2005
+!      N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDYNA  ,ONLY : NVDVAR
+USE YOMDYNA  ,ONLY : NVDVAR   ,ND4SYS
+USE YOMDYN   ,ONLY : NCURRENT_ITER
 USE YOMDIM   ,ONLY : NFLEVG   ,NPROMA  ,NPROMNH
 
 !     ------------------------------------------------------------------
@@ -101,6 +102,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVNHXT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSI(NPROMA,NFLEVG) 
@@ -189,11 +191,19 @@ ENDIF
 ! * add x-term to the equation for 
 IF( NVDVAR == 4 )THEN
 
-  DO JLEV=1,NFLEVG
-    DO JROF = KSTART,KPROF
-      PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PNHXT0(JROF,JLEV)
+  IF (ND4SYS==1 .OR. (ND4SYS==2 .AND. NCURRENT_ITER==0)) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF = KSTART,KPROF
+        PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PNHXT0(JROF,JLEV)
+      ENDDO
     ENDDO
-  ENDDO
+  ELSEIF (ND4SYS==2 .AND. NCURRENT_ITER>0) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF = KSTART,KPROF
+        PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PGMVNHXT9(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 

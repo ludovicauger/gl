@@ -1000,7 +1000,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         jobs=jobs+1
         entry_number=entry_number+1
 
-        val= g_scatdd
+        val= g_scatff
         body(jobs,j_varno)  = val
         body(jobs,j_vertco_type) = g_scat_cha
 
@@ -1110,7 +1110,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         jobs=jobs+1
         entry_number=entry_number+1
 
-        val= g_scatff
+        val= g_scatdd
         body(jobs,j_varno)  = val
         body(jobs,j_vertco_type) = g_scat_cha
 

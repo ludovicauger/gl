@@ -7,10 +7,10 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PTSKM1M, PTSAM1M, PWSAM1M, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
- & PSST   , PFRTI  , PALBTI , PWLMX  , &
+ & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
  & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
  & PSOTEU , PSOTEV , PSOBETA, &
-! OUTPUT
+ ! OUTPUT
  & PZ0M   , PZ0H   , &
  & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , KHPBLN , &
@@ -43,6 +43,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !     M. Ko"hler        3/12/2004 Moist Advection-Diffusion
 !     A.Beljaars (12-11-02) Introduction of ocean current b.c.
 !     A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
+!     G. Balsamo       15/01/2007 Include soil type
 !
 !     PURPOSE.
 !     --------
@@ -97,6 +98,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 
 !    *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+!    *KSOTY*        SOIL TYPE                                    (1-6)
 
 !    *KCNT*         Index of vdf sub steps.
 
@@ -305,6 +307,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCNT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
@@ -573,7 +576,7 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
    & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , ZTSKM1M, PTSAM1M, PWSAM1M, &
    & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
    & PTSNOW , PTICE  , &
-   & PSST   , PFRTI  , PALBTI , PWLMX  , &
+   & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
    & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
    & PSOTEU , PSOTEV , PSOBETA, &
    ! OUTPUT

@@ -1,0 +1,100 @@
+#!/bin/csh 
+
+# written by:  J. de Kloe
+# created:     19-05-2005
+# last change: 21-07-2006
+# purpose: intended to make installation easier on my home system
+
+set CFI_INSTALL = ./ee_cfi_software_3.5/
+set CURRENT_PWD = $PWD
+
+set SOURCE_DIR = ../../ee_cfi_install_files/
+#set package1   = EXPLORERCFI_3_2_LINUX.tar
+#set package1   = EXPLORERCFI_3_3_LINUX.tar
+#set package1   = EXPLORERCFI_3_4_LINUX.tar
+set package1   = EXPLORERCFI_3_5_LINUX.tar
+#set package2   = libxml2-257_linuxtar
+set package2   = libxml2-2.6.22_LINUX.tar
+
+mkdir -p ${CFI_INSTALL}
+cp  ${SOURCE_DIR}${package1}.gz ${CFI_INSTALL}
+cd  ${CFI_INSTALL}
+chmod u+w ${package1}.gz
+gunzip ${package1}.gz
+tar xvf ${package1}
+\rm -f ${package1}
+
+cd ${CURRENT_PWD}
+mkdir -p ${CFI_INSTALL}include
+mkdir -p ${CFI_INSTALL}lib
+mkdir -p ${CFI_INSTALL}lib/LINUX
+
+cd ${CFI_INSTALL}include
+
+ln -sf ../explorer_file_handling/include/explorer_file_handling.h
+ln -sf ../explorer_data_handling/include/explorer_data_handling.h
+ln -sf ../explorer_lib/include/explorer_lib.h
+ln -sf ../explorer_orbit/include/explorer_orbit.h
+ln -sf ../explorer_pointing/include/explorer_pointing.h
+ln -sf ../explorer_visibility/include/explorer_visibility.h
+
+cd ${CURRENT_PWD}
+cd ${CFI_INSTALL}lib/LINUX/
+
+ln -sf ../../explorer_file_handling/lib/LINUX/libexplorer_file_handling.a
+ln -sf ../../explorer_data_handling/lib/LINUX/libexplorer_data_handling.a
+ln -sf ../../explorer_lib/lib/LINUX/libexplorer_lib.a 
+ln -sf ../../explorer_lib/lib/LINUX/time_conv
+ln -sf ../../explorer_orbit/lib/LINUX/libexplorer_orbit.a
+ln -sf ../../explorer_orbit/lib/LINUX/gen_dnf
+ln -sf ../../explorer_orbit/lib/LINUX/gen_osf_add_drift_cycle
+ln -sf ../../explorer_orbit/lib/LINUX/gen_osf_append_orbit_change
+ln -sf ../../explorer_orbit/lib/LINUX/gen_osf_change_repeat_cycle
+ln -sf ../../explorer_orbit/lib/LINUX/gen_osf_create
+ln -sf ../../explorer_orbit/lib/LINUX/gen_pof
+ln -sf ../../explorer_orbit/lib/LINUX/gen_rof
+ln -sf ../../explorer_orbit/lib/LINUX/orbit_to_time
+ln -sf ../../explorer_orbit/lib/LINUX/time_to_orbit
+ln -sf ../../explorer_pointing/lib/LINUX/libexplorer_pointing.a 
+ln -sf ../../explorer_visibility/lib/LINUX/libexplorer_visibility.a
+ln -sf ../../explorer_visibility/lib/LINUX/gen_swath
+
+cd ${CURRENT_PWD}
+mkdir -p ${CFI_INSTALL}aux_tools
+
+cp ${SOURCE_DIR}${package2}.gz ${CFI_INSTALL}aux_tools
+cd ${CFI_INSTALL}aux_tools/
+chmod u+w ${package2}.gz
+gunzip ${package2}.gz
+tar xvf ${package2}
+\rm -f ${package2}
+
+# run the validation programs
+setenv EXPCFI_DEV   ${CURRENT_PWD}/${CFI_INSTALL}
+setenv EXPCFI_DIR   ${CURRENT_PWD}/${CFI_INSTALL}
+setenv EXPCFI_TOOLS ${CURRENT_PWD}/${CFI_INSTALL}/aux_tools
+
+# if the env setting exists, then append to it, otherwise create it
+if ( $?LD_LIBRARY_PATH ) then
+  setenv LD_LIBRARY_PATH $EXPCFI_TOOLS/libxml/LINUX/lib:$LD_LIBRARY_PATH
+else
+  setenv LD_LIBRARY_PATH $EXPCFI_TOOLS/libxml/LINUX/lib
+endif
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_file_handling/validation
+make -f make.LINUX
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_data_handling/validation
+make -f make.LINUX
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_lib/validation
+make -f make.LINUX
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_orbit/validation
+make -f make.LINUX
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_pointing/validation
+make -f make.LINUX
+
+cd ${CURRENT_PWD}/${CFI_INSTALL}/explorer_visibility/validation
+make -f make.LINUX

@@ -1,6 +1,6 @@
 MODULE SRFWNG_MOD
 CONTAINS
-SUBROUTINE SRFWNG(KIDIA,KFDIA,KLON,PTMST,&
+SUBROUTINE SRFWNG(KIDIA,KFDIA,KLON,PTMST,KSOTY,&
  & PWL,PWLMX,PWSA,&
  & PROS,PROD,PWFSD,&
  & LDLAND,PDHWLS)  
@@ -9,7 +9,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOS_THF   , ONLY : RHOH2O
-USE YOS_SOIL  , ONLY : RWSAT    ,RDAW
+USE YOS_SOIL  , ONLY : RWSAT    ,RWSATM   ,RDAW &
+ &                    ,LEVGEN
 
 #ifdef DOC
 !**** *SRFWNG* -  COMPUTES CORRECTIONS TO AVOID NEGATIVE SOIL MOISTURE.
@@ -31,9 +32,10 @@ USE YOS_SOIL  , ONLY : RWSAT    ,RDAW
 !    *KIDIA*      START POINT
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KSOTY*      SOIL TYPE                                     (1-6)
 
 !     INPUT PARAMETERS (REAL):
-!    *PTMST*     TIME STEP FOR THE PHYSICS                       S
+!    *PTMST*      TIME STEP FOR THE PHYSICS                       S
 
 !     INPUT PARAMETERS (LOGICAL):
 !    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
@@ -71,6 +73,7 @@ USE YOS_SOIL  , ONLY : RWSAT    ,RDAW
 !     Modified    P.VITERBO    99-03-26     Tiling of the land surface
 !     Modified    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !     P. Viterbo    24-05-2004      Change surface units
+!     G. Balsamo    03-07-2004      Add soil type
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,6 +84,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN)   :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KFDIA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KLON
+INTEGER(KIND=JPIM), INTENT(IN)   :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(IN)   :: PTMST
 REAL(KIND=JPRB),    INTENT(IN)   :: PWLMX(:)
@@ -98,7 +102,7 @@ REAL(KIND=JPRB),    INTENT(OUT)  :: PROD(:)
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
 
-INTEGER(KIND=JPIM) :: JL
+INTEGER(KIND=JPIM) :: JL, JS
 
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZDWC1, ZDWC2, ZDWD, ZDZWL,&
  & ZROG, ZRRR2, ZRRR3, ZRRR4, ZWSAT,ZTMST,ZDWS  
@@ -122,7 +126,6 @@ ZD3=RDAW(3)
 ZID3=1.0_JPRB/ZD3
 ZD4=RDAW(4)
 ZID4=1.0_JPRB/ZD4
-ZWSAT=RWSAT
 ZHOH2O=1./RHOH2O
 
 !     ------------------------------------------------------------------
@@ -132,6 +135,13 @@ DO JL=KIDIA,KFDIA
 
   IF (LDLAND(JL)) THEN
 
+    IF (LEVGEN) THEN
+      JS=KSOTY(JL)
+!     JS=2
+      ZWSAT=RWSATM(JS)
+    ELSE
+      ZWSAT=RWSAT
+    ENDIF
 !          LIMIT PWL        PWL < ZWLMX
     ZDZWL=MAX(0.0_JPRB,PWL(JL)-PWLMX(JL))
     PWL(JL)=PWL(JL)-ZDZWL

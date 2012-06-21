@@ -65,6 +65,7 @@ USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
 USE YOMCOCTP , ONLY : NSHPCD
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMLUN   , ONLY : NULOUT
+USE LOCAL_TRAFOS
 
 !-----------------------------------------------------------------------
 

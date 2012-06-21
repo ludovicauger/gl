@@ -66,7 +66,6 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        051004 JJMorcrette UV surface radiation processor
 !        051220 JJMorcrette SRTM112g+LWSCAT+UVprocessor+(bgfx:swclr, radaca)
 !        060510 JJMorcrette MODIS albedo (UVis, NIR)x(parallel+diffuse)
-!        060510 JJMorcrette MODIS albedo (UVis, NIR)x(parallel+diffuse)
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        060625 JJMorcrette MODIS albedo (UVis, NIR)x(parallel+diffuse)
 !        060726 JJMorcrette McICA default operational configuration
@@ -83,6 +82,7 @@ USE YOMCT0   , ONLY : LOUTPUT  ,NPRINTLEV,LALLOPR,&
 USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,NDGENL    ,&
  & NDGSAL   ,NDGLG    ,NDGSAG   ,NDGENG   ,NDSUR1    ,&
  & NDLSUR   ,NDGSUR   ,NGPBLKS  ,NFLEVG   ,NPROMA  
+USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM   ,NULRAD   ,NULOUT
@@ -101,10 +101,10 @@ USE YOERAD   , ONLY : NAER     , NOZOCL   ,&
  & NRADINT  ,NRADRES  ,CRTABLEDIR,CRTABLEFIL       ,&
  & NICEOPT  ,NLIQOPT  ,NRADIP   ,NRADLP   ,NINHOM  ,NLAYINH ,&
  & LRAYL    ,LOPTRPROMA,&
- & RCCNLND  ,RCCNSEA  ,RLWINHF  ,RSWINHF  ,RRe2De  ,&
+ & RCCNLND  ,RCCNSEA  ,RLWINHF  ,RSWINHF  ,RRe2De  ,RMINICE ,&
  & RPERTOZ  ,NPERTOZ  ,NMCICA   ,&
  & LNOTROAER,NPERTAER ,LECO2VAR ,LHGHG    ,NHINCSOL,NSCEN ,&
- & LEDBUG
+ & LEDBUG   ,LEMODAL
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
  & REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
  & REPSCW   ,DIFF  
@@ -126,6 +126,7 @@ USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LSPLIT   ,NAPSETS  ,&
  & NROSENDPOS ,NRORECVPOS ,NROSENDPTR ,NRORECVPTR ,&
  & NAROB1  ,NROPROCS ,NROMPBUFSZ,NROSPT   ,NRORPT ,&
  & NROCOMM
+USE YOMOML   , ONLY : OML_MAX_THREADS
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 USE YOMSC2   , ONLY : &
@@ -156,17 +157,18 @@ INTEGER(KIND=JPIM) :: IRIRPTSUR,IRISPTSUR,IRIMAPLEN
 INTEGER(KIND=JPIM) :: JLON,JGLAT,JGL,JGLSUR,IDLSUR,IOFF,ILAT,ISTLON,IENDLON
 INTEGER(KIND=JPIM) :: IRORPTSUR,IROSPTSUR,IROMAPLEN
 INTEGER(KIND=JPIM) :: ILBRLATI,IUBRLATI,IGLGLO,IDUM,IU
-INTEGER(KIND=JPIM) :: J,JROC,IGPTOT
+INTEGER(KIND=JPIM) :: I,J,JJ,JROC,IGPTOT
 INTEGER(KIND=JPIM) :: IROWIDEMAXN,IROWIDEMAXS,IROWIDEMAXW,IROWIDEMAXE
 INTEGER(KIND=JPIM) :: IRIWIDEMAXN,IRIWIDEMAXS,IRIWIDEMAXW,IRIWIDEMAXE
 INTEGER(KIND=JPIM) :: IARIB1MAX,IAROB1MAX
 INTEGER(KIND=JPIM) :: IWIDE(10)
 INTEGER(KIND=JPIM) :: ILATS_DIFF_F,ILATS_DIFF_C
+INTEGER(KIND=JPIM) :: ITHRMAX,IRPROMA,IRPROMABEG,IRPROMAEND,IGPBLKSMX,IMX,IPR
 INTEGER(KIND=JPIM), PARAMETER :: JP_MIN_HALO=5
 INTEGER(KIND=JPIM) :: ISW,JUV,IDAYUV
 
-LOGICAL :: LLINEAR_GRID
-LOGICAL :: LLDEBUG,LLP
+LOGICAL :: LLINEAR_GRID, LLREDURAD
+LOGICAL :: LLDEBUG,LLP,LLGRIDONLY
 
 REAL(KIND=JPRB) :: ZSTPHR, ZTSTEP, ZGEMU, ZLON, ZD1, ZD2, ZD3, ZD4, ZD5, ZD6
 REAL(KIND=JPRB) :: ZMINRADLAT,ZMAXRADLAT,ZMINRADLON,ZMAXRADLON
@@ -250,13 +252,13 @@ ENDIF
 !                   --------------------------
 
 LERAD1H=.FALSE.
-NLNGR1H=6
+NLNGR1H=12
 
 LERADHS=.TRUE.
 LONEWSW=.TRUE.
 LECSRAD=.FALSE.
 
-!LE4ALB=.FALSE.
+LEMODAL=LE4ALB
 !This is read from SU0PHY in NAEPHY and put in YOEPHY
 
 !- default setting of cloud optical properties
@@ -267,8 +269,8 @@ LECSRAD=.FALSE.
 !                     1: Ebert-Curry (SW), Ebert-Curry (LW)
 !                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
 !                     3: Fu'96       (SW), Fu et al'98 (LW)
-NLIQOPT=2           ! before 3?R1 default=0    2
-NICEOPT=3           ! before 3?R1 default=1    3
+NLIQOPT=2           ! before 32R1 default=0    2
+NICEOPT=3           ! before 32R1 default=1    3
 
 !- default setting of cloud effective radius/diameter
 !  liquid water cloud 0: f(P) 10 to 45
@@ -279,26 +281,33 @@ NICEOPT=3           ! before 3?R1 default=1    3
 !                     2: f(T) 30 to 60
 !                     3: f(T,IWC) Sun'01: 22.5 to 175 microns
 !  conversion factor between effective radius and particle size for ice
-NRADIP=3            ! before 3?R1 default=2 	3
-NRADLP=2            ! before 3?R1 default=2	2
-RRe2De=0.64952_JPRB ! before 3?R1 default=0.5_JPRB
+NRADIP=3            ! before 32R1 default=2 	3
+NRADLP=2            ! before 32R1 default=2	2
+RRe2De=0.64952_JPRB ! before 32R1 default=0.5_JPRB
+RMINICE=60._JPRB
+rminice=45._jprb
 
 !- RRTM as LW scheme
 LRRTM  = LECMWF
 !- SRTM as SW scheme
-LSRTM = .FALSE.     ! before 3?R1 default was .FALSE.    true
+LSRTM = .TRUE.     ! before 32R1 default was .FALSE.    true
 
 ! -- McICA treatment of cloud-radiation interactions 
 ! - 1 is maximum-random, 2 is generalized cloud overlap (before 31R1 default=0 no McICA)
 NMcICA = 2          !  2 for generalized overlap
 
+LLREDURAD=.FALSE.
+IF (LSRTM .AND. NMcICA /= 0) THEN
+  LLREDURAD=.TRUE.
+ENDIF
+
 !- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
-NINHOM = 0          ! before 3?R1 default=1
+NINHOM = 0          ! before 32R1 default=1
 NLAYINH= 0
-RLWINHF = 1.0_JPRB  ! before 3?R1 default=0.7
-RSWINHF = 1.0_JPRB  ! before 3?R1 default=0.7  
+RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7
+RSWINHF = 1.0_JPRB  ! before 32R1 default=0.7  
 !- Diffusivity correction a la Savijarvi
-LDIFFC = .FALSE.    ! before 31R1 default=.FALSE. 
+LDIFFC = .FALSE.    ! before 32R1 default=.FALSE. no change
 
 !- history of volcanic aerosols
 LHVOLCA=.FALSE.
@@ -311,10 +320,10 @@ NPERTAER=0
 LRAYL=.TRUE.
 
 !- Number concentration of aerosols if specified
-LCCNL=.TRUE.        ! before 3?R1 default=.FALSE.     true
-LCCNO=.TRUE.        ! before 3?R1 default=.FALSE.     true
-RCCNLND=900._JPRB   ! before 3?R1 default=900. now irrelevant
-RCCNSEA=50._JPRB    ! before 3?R1 default=50.  now irrelevant
+LCCNL=.TRUE.        ! before 32R1 default=.FALSE.     true
+LCCNO=.TRUE.        ! before 32R1 default=.FALSE.     true
+RCCNLND=900._JPRB   ! before 32R1 default=900. now irrelevant
+RCCNSEA=50._JPRB    ! before 32R1 default=50.  now irrelevant
 
 !- interaction radiation / prognostic O3 off by default
 LEPO3RA=.FALSE.
@@ -374,13 +383,13 @@ NSW    = 6
 NSWNL  = 6
 NSWTL  = 2
 NCSRADF= 1
-IF(NSMAX >= 106) THEN
-  NRPROMA = 80
-ELSEIF(NSMAX == 63) THEN
-  NRPROMA=48
+
+IF(LOPT_SCALAR) THEN
+  NRPROMA=-8
 ELSE
-  NRPROMA=64
+  NRPROMA=511
 ENDIF
+IRPROMA=NRPROMA
 
 !*         2.3      SET SECURITY PARAMETERS
 !                   -----------------------
@@ -415,6 +424,8 @@ RCCFC12 = 484.E-12_JPRB
 
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
+
+IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
 !CALL POSNAM(NULNAM,'NAEAER')
 !READ (NULNAM,NAEAER)
@@ -533,46 +544,82 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       NRADRES=NSMAX
     ENDIF
     RADGRID%NGPTOT=NGPTOT
+    RADGRID%NGPTOTMX=NGPTOTMX
 
     NARIB1=0
     NAROB1=0
 
   ELSEIF( NRADINT >=1 .AND. NRADINT <= 3 )THEN
 
+    LLGRIDONLY = .NOT.NRADINT==1
     NARIB1=0
     NAROB1=0
 
 ! set the default radiation grid resolution for the current model resolution
 ! if not already specified
-    IF( NRADRES == 0 )THEN
-      IF( LLINEAR_GRID )THEN                ! RATIO OF GRID-POINTS (MODEL/RAD)
-        IF( NSMAX == 63 )THEN               
-          NRADRES=21                        ! 3.62
-          LLINEAR_GRID=.FALSE.
+    IF (LLREDURAD) THEN
+      IF( NRADRES == 0 )THEN
+        IF( LLINEAR_GRID )THEN                ! RATIO OF GRID-POINTS (MODEL/RAD)
+          IF( NSMAX == 63 )THEN               
+            NRADRES=21                        ! 3.62
+            LLINEAR_GRID=.FALSE.
+          ENDIF
+          IF( NSMAX ==   95 ) NRADRES=   95   ! 1.00
+          IF( NSMAX ==  159 ) NRADRES=   63   ! 5.84
+          IF( NSMAX ==  255 ) NRADRES=   95   ! 6.69
+          IF( NSMAX ==  319 ) NRADRES=  159   ! 3.87
+          IF( NSMAX ==  399 ) NRADRES=  159   !
+          IF( NSMAX ==  511 ) NRADRES=  159   !
+          IF( NSMAX ==  639 ) NRADRES=  255   !
+          IF( NSMAX ==  799 ) NRADRES=  319   !
+          IF( NSMAX == 1023 ) NRADRES=  399   !
+          IF( NSMAX == 1279 ) NRADRES=  511   ! 
+          IF( NSMAX == 2047 ) NRADRES=  639   ! 
+        ELSE ! NOT LINEAR GRID                
+          IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
+          IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
+          IF( NSMAX ==   63 ) NRADRES=   42   ! 2.17
+          IF( NSMAX ==  106 ) NRADRES=   63   ! 2.69
+          IF( NSMAX ==  170 ) NRADRES=   63   ! 6.69
+          IF( NSMAX ==  213 ) NRADRES=  106   ! 3.87
+          IF( NSMAX ==  266 ) NRADRES=  106   ! 5.99
+          IF( NSMAX ==  341 ) NRADRES=  106   !
+          IF( NSMAX ==  426 ) NRADRES=  170   !
+          IF( NSMAX ==  533 ) NRADRES=  213   !
+          IF( NSMAX ==  682 ) NRADRES=  266   !
         ENDIF
-        IF( NSMAX ==   95 ) NRADRES=   95   ! 1.00
-        IF( NSMAX ==  159 ) NRADRES=   63   ! 5.84
-        IF( NSMAX ==  255 ) NRADRES=   95   ! 6.69
-        IF( NSMAX ==  319 ) NRADRES=  159   ! 3.87
-        IF( NSMAX ==  399 ) NRADRES=  159   ! 5.99
-        IF( NSMAX ==  511 ) NRADRES=  255   ! 3.92
-        IF( NSMAX ==  639 ) NRADRES=  319   ! 3.92
-        IF( NSMAX ==  799 ) NRADRES=  399   ! 3.94
-        IF( NSMAX == 1023 ) NRADRES=  511   ! 3.94
-        IF( NSMAX == 1279 ) NRADRES=  639       ! 
-        IF( NSMAX == 2047 ) NRADRES= 1023       ! 
-      ELSE ! NOT LINEAR GRID                
-        IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
-        IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
-        IF( NSMAX ==   63 ) NRADRES=   42   ! 2.17
-        IF( NSMAX ==  106 ) NRADRES=   63   ! 2.69
-        IF( NSMAX ==  170 ) NRADRES=   63   ! 6.69
-        IF( NSMAX ==  213 ) NRADRES=  106   ! 3.87
-        IF( NSMAX ==  266 ) NRADRES=  106   ! 5.99
-        IF( NSMAX ==  341 ) NRADRES=  170   ! 3.92
-        IF( NSMAX ==  426 ) NRADRES=  213   ! 3.92
-        IF( NSMAX ==  533 ) NRADRES=  266   ! 3.94
-        IF( NSMAX ==  682 ) NRADRES=  341   ! 3.94
+      ENDIF
+    ELSE
+      IF( NRADRES == 0 )THEN
+        IF( LLINEAR_GRID )THEN                ! RATIO OF GRID-POINTS (MODEL/RAD)
+          IF( NSMAX == 63 )THEN               
+            NRADRES=21                        ! 3.62
+            LLINEAR_GRID=.FALSE.
+          ENDIF
+          IF( NSMAX ==   95 ) NRADRES=   95   ! 1.00
+          IF( NSMAX ==  159 ) NRADRES=   63   ! 5.84
+          IF( NSMAX ==  255 ) NRADRES=   95   ! 6.69
+          IF( NSMAX ==  319 ) NRADRES=  159   ! 3.87
+          IF( NSMAX ==  399 ) NRADRES=  159   ! 5.99
+          IF( NSMAX ==  511 ) NRADRES=  255   ! 3.92
+          IF( NSMAX ==  639 ) NRADRES=  319   ! 3.92
+          IF( NSMAX ==  799 ) NRADRES=  399   ! 3.94
+          IF( NSMAX == 1023 ) NRADRES=  511   ! 3.94
+          IF( NSMAX == 1279 ) NRADRES=  639       ! 
+          IF( NSMAX == 2047 ) NRADRES= 1023       ! 
+        ELSE ! NOT LINEAR GRID                
+          IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
+          IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
+          IF( NSMAX ==   63 ) NRADRES=   42   ! 2.17
+          IF( NSMAX ==  106 ) NRADRES=   63   ! 2.69
+          IF( NSMAX ==  170 ) NRADRES=   63   ! 6.69
+          IF( NSMAX ==  213 ) NRADRES=  106   ! 3.87
+          IF( NSMAX ==  266 ) NRADRES=  106   ! 5.99
+          IF( NSMAX ==  341 ) NRADRES=  170   ! 3.92
+          IF( NSMAX ==  426 ) NRADRES=  213   ! 3.92
+          IF( NSMAX ==  533 ) NRADRES=  266   ! 3.94
+          IF( NSMAX ==  682 ) NRADRES=  341   ! 3.94
+        ENDIF
       ENDIF
     ENDIF
 
@@ -698,7 +745,8 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
      & LDLINEAR_GRID=LLINEAR_GRID, &
      & LDSPLIT=LSPLIT, &
      & KAPSETS=NAPSETS, &
-     & KRESOL=RADGRID%NRESOL_ID)
+     & KRESOL=RADGRID%NRESOL_ID, &
+     & LDGRIDONLY=LLGRIDONLY)
 
     ALLOCATE(RADGRID%NSTA(RADGRID%NDGSAG:RADGRID%NDGENG+N_REGIONS_NS-1,N_REGIONS_EW))
     ALLOCATE(RADGRID%NONL(RADGRID%NDGSAG:RADGRID%NDGENG+N_REGIONS_NS-1,N_REGIONS_EW))
@@ -768,11 +816,13 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
     WRITE(NULOUT,'("SUECRAD: RADGRID%MYLSTACTLAT  =",I8)')RADGRID%MYLSTACTLAT
     CALL FLUSH(NULOUT)
 
-    ALLOCATE(RADGRID%NASM0(0:RADGRID%NSPEC2))
-    ALLOCATE(RADGRID%MYMS(RADGRID%NUMP))
-    CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID, &
-     & KASM0      =RADGRID%NASM0, &
-     & KMYMS      =RADGRID%MYMS )  
+    IF( NRADINT == 1 )THEN
+      ALLOCATE(RADGRID%NASM0(0:RADGRID%NSMAX))
+      ALLOCATE(RADGRID%MYMS(RADGRID%NUMP))
+      CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID, &
+       & KASM0      =RADGRID%NASM0, &
+       & KMYMS      =RADGRID%MYMS )  
+    ENDIF
 
     ALLOCATE(RADGRID%GELAM(RADGRID%NGPTOT))
     ALLOCATE(RADGRID%GELAT(RADGRID%NGPTOT))
@@ -1168,6 +1218,48 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
 
   ENDIF
 
+!  Adjust NRPROMA to optimise for memory usage and vector length
+!  Only do this if LOPTRPROMA is true
+
+  IF (LOPTRPROMA) THEN
+    IF (NGPTOTMX < NRPROMA) THEN
+      NRPROMA=RADGRID%NGPTOTMX
+    ELSE
+!     Allow nrproma to drift upwards by up to 5 percent if this results
+!     in a reduction of the number of grid point blocks
+      ITHRMAX=OML_MAX_THREADS()
+      IF( ITHRMAX > 1 )THEN
+!      Optimise NRPROMA for maximum number of threads
+        IRPROMA=NRPROMA*1.05
+        NRPROMA=(RADGRID%NGPTOTMX-1)/ITHRMAX+1
+        I=1
+        DO WHILE( NRPROMA > IRPROMA )
+          I=I+1
+          NRPROMA=(RADGRID%NGPTOTMX-1)/(ITHRMAX*I)+1
+        ENDDO
+!   Check if we have enough blocks to switch to a more optimal nrproma
+!   i.e. more than 10 blocks per thread
+        IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
+        IF( IGPBLKSMX/ITHRMAX > 10 )THEN
+          NRPROMA=8
+        ENDIF
+      ELSE
+        IRPROMABEG=NRPROMA+1
+        IRPROMAEND=IRPROMABEG+NRPROMA*5/100
+        IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
+        NRPROMA=(RADGRID%NGPTOTMX-1)/IGPBLKSMX+1
+        DO JJ=IRPROMABEG,IRPROMAEND
+          IMX=(RADGRID%NGPTOTMX-1)/JJ+1
+          IPR=(RADGRID%NGPTOTMX-1)/IMX+1
+          IF (IMX < IGPBLKSMX) THEN
+            IGPBLKSMX=IMX
+            NRPROMA=IPR
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDIF
+
 ENDIF              ! END OF LERADI BLOCK
 
 !      ----------------------------------------------------------------
@@ -1442,9 +1534,9 @@ IF (LOUTPUT) THEN
    & ,'' LCCNO = '',L5 &
    & ,'' RCCNLND= '',F5.0 &
    & ,'' RCCNSEA= '',F5.0 &
-   & ,'' LE4ALB = '',L5 &
+   & ,'' LEMODAL= '',L5 &
    &)')&
-   & LCCNL,LCCNO,RCCNLND,RCCNSEA,LE4ALB 
+   & LCCNL,LCCNO,RCCNLND,RCCNSEA,LEMODAL 
   IF (LHVOLCA) THEN
     WRITE(UNIT=KULOUT,FMT='('' HISTORY OF VOLCANIC AEROSOLS= '',L5)')LHVOLCA
   ENDIF

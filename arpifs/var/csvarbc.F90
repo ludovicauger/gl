@@ -4,9 +4,7 @@ SUBROUTINE csvarbc
 !
 !   Purpose.
 !   --------
-!   This routine handles cold-start parameter initialization and if 
-!   needed deactivates the 'old' air-mass dependent bias correction.
-!
+!   This routine handles cold-start parameter initialization 
 !   Interface.
 !   ----------
 !   CALL csvarbc ()
@@ -30,6 +28,7 @@ SUBROUTINE csvarbc
 !   --------------
 !   Original    2004/03/19
 !   D.Dee & T. Auligne 19/04/2006 Implement option 2 deferred to fgchk
+!   T. Auligne 10/01/2007 Do not interact with Harris & Kelly correction
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
@@ -44,53 +43,19 @@ USE yomancs , ONLY : rmdi
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: j, ich, ix, jch, ip, jp, ichindex
-INTEGER(KIND=JPIM) :: iseries, isatid, isubtype, isensor
-INTEGER(KIND=JPIM) :: ICHOFF
+INTEGER(KIND=JPIM) :: j, ich, ix, ip, jp
+INTEGER(KIND=JPIM) :: isensor
 REAL(KIND=JPRB)    :: zhook_handle
-
-REAL(KIND=JPRB),    ALLOCATABLE :: zbccoef(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: iairsx(:)
 
 #include "abor1.intfb.h"
 
 IF (lhook) CALL dr_hook('CSVARBC',0,zhook_handle)
-
-ALLOCATE(zbccoef(0:JPMXNPRED),iairsx(maxval(airschan)))
-
-! Get indices of AIRS channels
-
-DO ich = 1, SIZE(airschan)
-  iairsx(airschan(ich)) = ich
-ENDDO
 
 DO j = 1, nsatgrp
   isensor = satgrp_table(j)%sensor
   DO ich = 1, satgrp_table(j)%nrtchannels
     ix = satgrp_table(j)%varbc_ix(ich)
     IF (ix==0) CYCLE
-
-    iseries  = satgrp_table(j)%rtseries_ix
-    isatid   = satgrp_table(j)%rtid_ix
-    isubtype = satgrp_table(j)%rtsubtype_ix
-    jch      = satgrp_table(j)%rtchan_list(ich)
-    IF (isensor==MSENSOR_AIRS) THEN
-      ichindex = iairsx(jch)
-    ELSE
-      ichindex = jch
-    ENDIF    
-    ICHOFF=MSENSOR_CHANOFFL(ISENSOR)
-
-!   Get predictor coefficients loaded from file and replace them
-!   by zeros - this effectively turns off the air-mass-dependent 
-!   component of GETBIAS
-!   ------------------------------------------------------------ 
-    IF(      isensor /= MSENSOR_AMSRE .AND. isensor /= MSENSOR_TMI &
-      & .AND. isensor /= MSENSOR_SSMIS)THEN
-      CALL getbccoef(zbccoef,JPMXNPRED,iseries,isatid,isubtype,ichindex,ICHOFF)
-      WRITE(nulout,'(a,i4)') &
-       & 'CSVARBC: Zeroing GETBIAS predictor coefficients for group ', ix 
-    ENDIF 
 
 !   See if this group needs to be cold-started
 !   ------------------------------------------
@@ -109,30 +74,8 @@ DO j = 1, nsatgrp
 
       ELSEIF (NCS_CONFIG==1) THEN
 
-!       Use predictor coefficients returned by GETBCCOEF 
-!       ------------------------------------------------
-
-        IF(isensor == MSENSOR_AMSRE .OR. isensor == MSENSOR_TMI)THEN
-          CALL ABOR1('CSVARBC: No old-style bias files available for '//  &
-           & TRIM(CHSENSOR(isensor)))
-        ENDIF
-
-!       Scale using global mean and stdv of predictors.
-!       This only works if the first predictor is p0 (constant)
-!       ------------------------------------------------
-        IF (YVARBC(ix)%NPREDCS(1)/=0) &
-          & CALL ABOR1('CSVARBC: First bias predictor must be p0 (constant)')
-
-        YVARBC(ix)%APARAMS(1) = zbccoef(0)
-        DO ip = 2, YVARBC(ix)%NPARAM
-          jp = YVARBC(ix)%NPREDCS(ip)
-          YVARBC(ix)%APARAMS(ip) = zbccoef(jp)*PPREDNORM(2,jp)
-          YVARBC(ix)%APARAMS( 1) = YVARBC(ix)%APARAMS(1) &
-                                & + zbccoef(jp)*PPREDNORM(1,jp)
-        ENDDO
-
-        WRITE(nulout,'(a,i4)') &
-          & 'CSVARBC: Adopting GETBIAS predictor coefficients for group ', ix
+        CALL ABOR1('CSVARBC: Coldstart from old-style bias files not supported any more '//  &
+         & TRIM(CHSENSOR(isensor)))
 
       ELSEIF (NCS_CONFIG==2) THEN
       

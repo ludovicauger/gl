@@ -58,6 +58,7 @@ SUBROUTINE GEFGER(KLEN)
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
 !     P Poli           28-Aug-2006 Set GPSRO f.g. error for MF
 !     Antje Dethof     12-May-2005 Introduce GRG fields
+!     David Tan        02-Mar-2006 Introduce Aeolus HLoS (Doppler wind lidar)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +105,6 @@ INTEGER(KIND=JPIM) :: ICDTYPE, ICH, ICMCH, ICMVCO,&
  & INLEVM,  INLV,  IOBTYP, &
  & ISENSOR, ITLEV, IVAR, IVGH, &
  & IVLNSP, IVO3, IVQ, IVR, IVT, IVTBT, IVTCO3, IVTCWV, &
- & IVAERSM, &  
  & IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, &
  & IDEVN1, IDEV17, IDSTAT, IDREJ, INSTA, IDSTA(4), &
  & IMAPOMM, ITID, JGRG
@@ -615,9 +615,47 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
         ZFGEMIN=0.01_JPRB
 
 !              2.14.11 AEROSOL OPTICAL DEPTH 
-      ELSEIF(ICMVNM == NVNUMB(78) .AND. LLAERSM) THEN
-        IVAR = IVAERSM
+      ELSEIF(ICMVNM == NVNUMB(78)) THEN
+        IVAR = 0 
         LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.12 CLOUD OPTICAL DEPTH
+      ELSEIF(ICMVNM == NVNUMB(85)) THEN
+        IVAR = 0
+        LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.13 RATIO OF FINE MODE TO TOTAL OPTICAL DEPTH
+      ELSEIF(ICMVNM == NVNUMB(86)) THEN
+        IVAR = 0
+        LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.14 AEROSOL REFLECTANCE
+      ELSEIF(ICMVNM == NVNUMB(87)) THEN
+        IVAR = 0
+        LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.15 AEROSOL OPTICAL DEPTH (MULTI-CHANNEL)
+      ELSEIF(ICMVNM == NVNUMB(88)) THEN
+        IVAR = 0
+        LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.12a HLoS WIND COMPONENT - same sigma_b as U-WIND
+
+      ELSEIF(ICMVNM == NVNUMB(77) .AND. LLU) THEN
+        IVAR = IVU
+        LLVINT = .TRUE.
+        ZFGEMIN=0.01_JPRB
+
+!              2.14.12b HLoS WIND COMPONENT - try V-WIND if U-WIND absent
+
+      ELSEIF(ICMVNM == NVNUMB(77) .AND. LLV) THEN
+        IVAR = IVV
+        LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
 
       ENDIF

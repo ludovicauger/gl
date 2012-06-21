@@ -486,13 +486,14 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
 
 ! kcoobs   1 bloc bufr -> kcoobs observations
 ! knbw = BUFR/GRIB : nb de wagon / observations
-!        OBSOUL : nb total de wagons -> -9 = pas défini 
+!        OBSOUL : nb total de wagons -> -9 = pas defini
 ! kilw = longueur d'un wagon
-! kilsup = longueur des infos complémentaires 
+! kilsup = longueur des infos complementaires 
 
 CHARACTER(len=8), INTENT(IN) :: kcdata
 CHARACTER(len=16),  INTENT(IN) :: kctype
-INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,knbw,kilw,kilsup
+INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,kilw,kilsup
+INTEGER(KIND=JPIB) :: knbw
 
 kcoobs=1 
 knbw=-9 ; kilw=5 

@@ -1,6 +1,6 @@
 
 # update Makefile.dep for e-make
-# copyleft (2000) Eric.Sevault@meteo.fr
+# (2000) Eric.Sevault@meteo.fr
 # modified Nils Wedi 2001/07/10
 
 $fmodext = $ENV{FMODEXT};
@@ -12,9 +12,12 @@ $mkroot  = $ENV{MKROOT} || ".";
 $task    = $ENV{TASK} || "";
 $odbsql  = '$(ODBSQL)';
 @odbsql  = ( "$odbsql",
-	     "odb98.flags", 
+	     "odb98.flags", "odb98.ok",
 	     "odb.ok", "alloc.ok", "privpub.ok", 
-	     "swapbytes.ok", "magicwords.ok" ); # whathah hardcoding ... for now :-(
+	     "swapbytes.ok", "magicwords.ok", "dca.ok",
+	     "bits.ok", "idx.ok", "odb_macros.ok", "cdrhook.ok", "pcma_extern.ok",
+	     "funcs.ok", "info.ok", "ecstdlib.ok", 
+	     "odbcrc.ok", "odbmd5.ok" ); # hardcoding ;-(
 @odbmisc = ( "$odbase.ddl_", "$odbase.h" );
 $odbmisc = join(" ",@odbmisc);
 @odboks  = (@odbmisc);
@@ -54,6 +57,9 @@ foreach $file ( @ARGV ) {
 
   if ( $suffix eq "h" ) {
     $target = "$base.ok";
+  }
+  elsif ( $suffix eq "inc" ) {
+    next;
   }
   elsif ( $yacclex eq "yes" && ( $suffix eq "c" || $suffix eq "l") ) {
     $target = "$base.o";
@@ -151,6 +157,7 @@ foreach $file ( @ARGV ) {
 #      print "filter ",$1,$2,$3,"\n";
       ( $base = $1 ) =~ s/\.(\w+)\s*$//;
       next if ( $base eq "y.tab" );
+      next if ( $1 eq "inc" );
       $bmod = ( $fmodup eq "yes" ) ? uc($base) : lc($base);
       $dep = ( $1 eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
       push @{$deps{$target}}, $dep unless grep { $_ eq $dep } @{$deps{$target}};
@@ -162,7 +169,12 @@ foreach $file ( @ARGV ) {
       ( $base = $1 ) =~ s/\.(\w+)\s*$//;
       next if ( $base eq "y.tab" );
       $bmod = ( $fmodup eq "yes" ) ? uc($base) : lc($base);
-      $dep = ( $1 eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
+      if ( $suffix eq "c" ) {
+	$dep = ( $1 eq "h" ) ? "$base.ok" : "$base.o"; #include "xxx.h" or #include "xxx.c"
+      }
+      else {
+	$dep = ( $1 eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
+      }
       push @{$deps{$target}}, $dep unless grep { $_ eq $dep } @{$deps{$target}};
     }
   }

@@ -1,0 +1,63 @@
+#!/bin/csh
+
+if (-e $1) then
+  echo "unpacking tarzipped archive: $1"
+else
+  echo "could not find tarzipped archive: $1"
+  echo "are you sure it is installed in the right place ???"
+  echo "Debug info: PWD=$PWD"
+  exit 1
+endif
+
+# The tr command converts to uppercase (translate)
+set OSNAME = `uname | tr '[a-z]' '[A-Z]' | tr -d " "`
+echo "operating system seems to be: $OSNAME"
+
+set HOSTNAME = `hostname | tr '[a-z]' '[A-Z]'`
+echo "hostname seems to be: $HOSTNAME"
+
+# tar zxf is not portable to all versions of tar
+# so use the 2 step approach below.
+
+echo "making temporary copy of tar.gz file"
+\cp $1 temp.tar.gz
+
+echo "making sure permission to write is set"
+chmod u+w temp.tar.gz
+
+echo "unzipping temporary copy of tar.gz file"
+gunzip temp.tar.gz
+
+echo "untarring temporary tar.gz file"
+switch ($OSNAME)
+case "AIX":
+  switch ($HOSTNAME)
+  case "ECGATE":
+    # on ecgate use gnutar to prevent problems with long filenames !
+    # it is located in: /usr/local/bin/gnutar
+    gnutar xf temp.tar
+    breaksw
+  case "HPCD0103":
+  case "HPCE0105":
+    # on hpcd/hpce gnutar is located in /usr/local/bin
+    /usr/local/bin/tar xf temp.tar
+    breaksw
+  endsw
+breaksw
+case "LINUX":
+case "SUNOS":
+  # on linux systems (and all other?) just use tar
+  tar xvf temp.tar
+  breaksw
+case default
+  # on all others also try to use tar
+  tar xf temp.tar
+  breaksw
+endsw
+
+echo "removing temporary copy of tar file"
+\rm temp.tar
+
+echo "file was successfully unpacked"
+
+# done

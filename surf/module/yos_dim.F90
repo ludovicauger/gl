@@ -9,7 +9,7 @@ SAVE
 INTEGER(KIND=JPIM) :: NCSS    ! number of levels in SOILB
 INTEGER(KIND=JPIM) :: NTILES  ! number of surface tiles
 INTEGER(KIND=JPIM) :: NMONTH  ! number of months im a year
-INTEGER(KIND=JPIM), PARAMETER :: JPSOILTY=11
-INTEGER(KIND=JPIM), PARAMETER :: JPTEXT=3
+INTEGER(KIND=JPIM), PARAMETER :: JPSOILTY=11  ! number of soil types (CH)
+INTEGER(KIND=JPIM), PARAMETER :: JPTEXT=3     ! number of macro-types (TESSEL->2only)
 
 END MODULE YOS_DIM

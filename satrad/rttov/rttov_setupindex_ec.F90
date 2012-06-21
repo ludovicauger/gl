@@ -1,4 +1,3 @@
-!
 Subroutine rttov_setupindex_ec (&
      & nfrequencies,    & ! in 
      & channels,        & ! in

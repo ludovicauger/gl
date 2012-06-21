@@ -1,0 +1,17 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHALGOR   := $(CCRD)/algor
+CCPATHSURF    := $(CCRD)/surf
+CCPATHSCM     := $(CCRD)/scmec
+
+CCEXCLUDE     := dummy scripts
+
+VPATH := $(CCPATHSCM)/module $(CCPATHSCM)/include \
+$(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHALGOR)/module $(CCPATHALGOR)/interface \
+$(CCPATHIFS)/common $(CCPATHIFS)/function \
+$(CCPATHIFS)/interface $(CCPATHIFS)/namelist \
+$(CCPATHIFSAUX)/include \
+$(CCPATHSURF)/module $(CCPATHSURF)/function $(CCPATHSURF)/interface
+
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/algor

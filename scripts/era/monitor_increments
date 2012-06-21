@@ -1,10 +1,9 @@
 :
-#monitor_increments               version:  20040820
+#monitor_increments               version:  20060920
 set  -euxv
 
 #=======================================================================
-#
-#     Script monitor_increments
+#s
 #     -------------------------
 #                         
 #     Purpose     : monitoring of selected analysis increment statistics
@@ -21,8 +20,13 @@ set  -euxv
 #=======================================================================
 
 # Do nothing the first cycle 
-
 [[ $BASETIME -eq $INITIME ]] && exit 0
+
+BINDIR=/era/work/monthly/bin
+
+#switch for some diagnostic printing
+PRNT=.true.
+PRNT=.false.
 
 #======================================================================
 #   Some directories and environment variables
@@ -33,13 +37,13 @@ YYYY=$( substring  $BASETIME  1  4 )
   HH=$( substring  $BASETIME  9  10 )
 
 
-ANCYCLE=$( newdate $BASETIME -6 )
+ANCYCLE=$( newdate $BASETIME -12 )
 YYYA=$( substring  $ANCYCLE  1  4 )
   MA=$( substring  $ANCYCLE  5  6 )
   DA=$( substring  $ANCYCLE  7  8 )
   HA=$( substring  $ANCYCLE  9  10 )
 
-FGCYCLE=$( newdate $ANCYCLE -6 )
+FGCYCLE=$( newdate $ANCYCLE -12 )
 YYYF=$( substring  $FGCYCLE  1  4 )
   MF=$( substring  $FGCYCLE  5  6 )
   DF=$( substring  $FGCYCLE  7  8 )
@@ -50,21 +54,29 @@ YYYF=$( substring  $FGCYCLE  1  4 )
 #   Analysis increment statistics, each cycle.
 #======================================================================
 
-ASCDIR=$ERAPRODUCTS/$EXPVER/monitor_increments
-CHECK_DIR $ASCDIR 
-
-GRBDIR=$ASCDIR
+GRBDIR=$ERAPRODUCTS/$EXPVER
 CHECK_DIR $GRBDIR 
 
-PIXDIR=$ASCDIR
+ASCDIR=$GRBDIR/monitor_increments
+CHECK_DIR $ASCDIR 
+
+PIXDIR=$GRBDIR/pix
 CHECK_DIR $PIXDIR 
 
 GRBFIL=$YYYA$MA$DA$HA.grb
 
+if [ $RESOL = '255' ]
+then
+  RES_GAUSS=128
+elif [ $RESOL = '159' ]
+then
+  RES_GAUSS=080
+fi
+
 cat > marsvin_$$ <<@@
 
 retrieve,
-   class   =e4,
+   class   =$CLASS,
    type    =an, 
    expver  =$EXPVER,
    levtype =pl, 
@@ -72,16 +84,16 @@ retrieve,
    date    =$YYYA$MA$DA,
    time    =$HA,
    step    =00,
-   levelist=850/500/250/100/050/020/010/005/003/001,
+   levelist=1000/925/850/500/250/100/050/020/010/005/003/001,
    param   =129/130/131/132/133/157/203,
-   grid    =80,
+   grid    =$RES_GAUSS,
    gaussian=reduced,
    target  ="$GRBDIR/$GRBFIL".
 retrieve,
    type    =fc, 
    date    =$YYYF$MF$DF,
    time    =$HF,
-   step    =06
+   step    =12
 retrieve,
    type    =an, 
    levtype =sfc, 
@@ -96,7 +108,7 @@ retrieve,
    type    =fc, 
    date    =$YYYF$MF$DF,
    time    =$HF,
-   step    =06
+   step    =12
 @@
 
 
@@ -105,56 +117,56 @@ then
   echo $GRBDIR/$GRBFIL 'exists'
 else 
   cat marsvin_$$
-  mars -u < marsvin_$$ || exit 
+  mars -n < marsvin_$$ || exit 
   echo $GRBDIR/$GRBFIL 'retrieved'
 fi
 
 
 #==================================================================================
-# N.B.!  monanin.x does the calculations for all par/lev in the MARS retrieve above
-# there is a data statement with just those 80 par/lev listed in the namelist
+# N.B.!  monanin does the calculations for all par/lev in the MARS retrieve
+# into separate 'ascii'-files for plev and surf  (mlev can be added easily)
 # to change the selection, change MARS retrieve and/or namelist
+# special parameter codes 331 and 332 for free atmosphere wind direction and speed
+# special parameter codes 307 and 207 for 10-metre wind direction and speed
 #================================================================================== 
+
+rm -f $ASCDIR/plev$YYYA$MA$DA$HA.ascii || true
 
 cat > nats_$$ << @@
  &nats
-        exp='$EXPVER',
-        grib_file='$GRBDIR/$GRBFIL',
-        ascii_file='$ASCDIR/$YYYY$MA$DA$HA.ascii',
-        ls_file='/home/er/erp/land_sea_orography_N80',
-        year=$YYYY,month=$MA,day=$DA,hour=$HA,
-        print=.f.,lu_log=6,
-        log_file='/home/er/erp/IBM_stuff/an_incr_monitor.log'/
-        npar=80,
-        param=129,129,129,129,129,129,129,129,129,129,
-              130,130,130,130,130,130,130,130,130,130,
-              131,131,131,131,131,131,131,131,131,131,
-              132,132,132,132,132,132,132,132,132,132,
-              133,133,133,133,133,133,133,133,133,133,
-              157,157,157,157,157,157,157,157,157,157,
-              203,203,203,203,203,203,203,203,203,203,
-              137,139,039,141,151,165,166,167,168,206,
-        level=850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              850,500,250,100,050,020,010,005,003,001,
-              000,000,000,000,000,000,000,000,000,000/
+	exp='$EXPVER',resol=$RES_GAUSS,
+	grib_file='$GRBDIR/$GRBFIL',
+	ascii_file='$ASCDIR/plev_$YYYA$MA$DA$HA.ascii',
+	year=$YYYA,month=$MA,day=$DA,hour=$HA,
+	print=$PRNT,lu_log=6,
+	npar=9,nlev=12,level_type=100,
+	param=129,130,131,132,331,332,133,157,203,
+	level=1000,925,850,500,250,100,050,020,010,005,003,001,
+/
  &end
 @@
 
 cat nats_$$
+$BINDIR/monanin < nats_$$
+rm nats_$$
 
-if [ -s $ASCDIR/$YYYY$MA$DA$HA.ascii ]
-then
-  echo $ASCDIR/$YYYY$MA$DA$HA.ascii 'exists'
-else 
-  cat nats_$$
-  monanin < nats_$$
-  rm nats_$$
-fi
+cat > nats_$$ << @@
+ &nats
+	exp='$EXPVER',resol=$RES_GAUSS,
+	grib_file='$GRBDIR/$GRBFIL',
+	ascii_file='$ASCDIR/surf_$YYYA$MA$DA$HA.ascii',
+	year=$YYYA,month=$MA,day=$DA,hour=$HA,
+	print=$PRNT,lu_log=6,
+	npar=12,nlev=1,level_type=001,
+	param=039,137,139,141,151,165,166,307,207,167,168,206,
+	level=000,
+/
+ &end
+@@
+
+cat nats_$$
+$BINDIR/monanin < nats_$$
+rm nats_$$
 
 rm -f $GRBDIR/$GRBFIL $GRBDIR/$GRBFIL.key 
 
@@ -162,30 +174,30 @@ rm -f $GRBDIR/$GRBFIL $GRBDIR/$GRBFIL.key
 #   Plot analysis increment timeseries
 #=====================================
 
-# Only plot at 18 UTC
-[[ $HH -eq 18 ]] || exit  0
+
+
+MAKE_GRAPHS=yes
+
+if [[ $MAKE_GRAPHS = 'yes' ]]
+then
+
+. plot_functions
+plot_interval || exit 0
 
 YYYE=$YYYA
 ME=$MA
 DE=$DA
 HE=$HA
 
-DB=01
-HB=00
+DATEB=$( newdate -D ${YYYE}${ME}15 -365 ) 
+DATEB=$( substring $DATEB 1 6 )
+DATEB=${DATEB}0100
+[[ $DATEB -lt $INITIME ]] && DATEB=$( newdate $INITIME +12 )
 
-YYYB=$YYYA
-if [ $ME -eq 01 ]
-then
-(( YYYB = $YYYA -1 ))
-   MB=12
-else
-(( MB = $ME -1 ))
-fi
-
-if [ $MB -le 9 ]
-then
-  MB=0$MB
-fi
+YYYB=$( substring $DATEB 1  4 )
+  MB=$( substring $DATEB 5  6 )
+  DB=$( substring $DATEB 7  8 )
+  HB=$( substring $DATEB 9 10 )
 
 #=======================================================================
 #   these are the regions for which statistics is derived
@@ -197,104 +209,24 @@ fi
 #               'N America ','S America ','Arctic    ','Antarctica'/
 #========================================================================
 
-for PAR in Z T Q U V RH O3 STL1 TCWV SWL1 SD MSL 10U 10V 2T 2D TCO3 
+for FTP in plev surf
 do
 
-if [ $PAR = 'Z' ]
+if [ $FTP = 'plev' ]
 then
-  PARAM=129
-  LEVLIST='500 100 010 002'
+  PARLIST='129 130 157 331 332 203'
+  LEVLIST='850 500 250 100 050 020 010 005 003 001'
   REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'T' ]
+elif [ $FTP = 'surf' ]
 then
-  PARAM=130
-  LEVLIST='850 500 100 050 020 010 005 001'
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'Q' ]
-then
-  PARAM=133
-  LEVLIST='850 500 300'
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'RH' ]
-then
-  PARAM=157
-  LEVLIST='850 500 300'
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'U' ]
-then
-  PARAM=131
-  LEVLIST='250 850' 
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'V' ]
-then
-  PARAM=132
-  LEVLIST='250 850' 
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-elif [ $PAR = 'O3' ]
-then
-  PARAM=203
-  LEVLIST='020 010 005 '
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'TCWV' ]
-then
-  PARAM=137
+  PARLIST='039 137 139 141 151 207 307 167 168 206'
   LEVLIST='000'
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'STL1' ]
-then
-  PARAM=139
-  LEVLIST='000'
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'SnowD' ]
-then
-  PARAM=141
-  LEVLIST='000'
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'SWVL1' ]
-then
-  PARAM=039
-  LEVLIST='000'
-  REGLIST='0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = '10U' ]
-then
-  PARAM=165
-  LEVLIST='000'
-  REGLIST='0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,'
-elif [ $PAR = '10V' ]
-then
-  PARAM=166
-  LEVLIST='000'
-  REGLIST='0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,'
-elif [ $PAR = '2T' ]
-then
-  PARAM=167
-  LEVLIST='000'
-  REGLIST='0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = '2D' ]
-then
-  PARAM=168
-  LEVLIST='000'
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'MSL' ]
-then
-  PARAM=151
-  LEVLIST='000'
-  REGLIST='1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,'
-elif [ $PAR = 'TCO3' ]
-then
-  PARAM=206
-  LEVLIST='000'
-  REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
-else
-  LEVLIST='000'
-fi
-
-#
-# Set all REGLIST the same for the time beeing
-# Ulf
-#
-
-REGLIST='1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'
+  REGLIST='1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,'
+fi    
+# available levels = 1000,925,850,500,250,100,050,020,010,005,003,001
+        
+for PAR in $PARLIST
+do
 
 for LVL in $LEVLIST
 do
@@ -303,24 +235,29 @@ PIXFIL=${PAR}_$LVL.ps
 
 cat > napai << @@
  &napai
-        print=.f.,lu_log=6,
+        print=$PRNT,lu_log=6,
         file_ps='$PIXDIR/$PIXFIL',
-        ascii_dir='$ASCDIR',step=06,
+        ascii_dir='$ASCDIR',file_type='$FTP',step=12,
         yearb=$YYYB,monthb=$MB,dayb=$DB,hourb=$HB,
         yeare=$YYYE,monthe=$ME,daye=$DE,houre=$HE,
         plotreg=$REGLIST
-        nplot=1,plotpar=$PARAM,plotlev=$LVL,
+        nplot=1,plotpar=$PAR,plotlev=$LVL,
         colour='RED','GREEN','BLUE','BLACK',
         shape= 'SOLID','SOLID','SOLID','DOT',
         thick= 3,3,3,1,smooth=.false.,
  /
 @@
 
-cat napai
-plot_an_incr < napai
+#cat napai
+
+$BINDIR/plot_an_incr < napai
 rm napai
+
 done
 done
+done
+fi
 
 
 exit
+

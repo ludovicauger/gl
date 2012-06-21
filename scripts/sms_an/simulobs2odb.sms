@@ -37,6 +37,10 @@ cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
 
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
 cat  >$TMPDIR/simulobs2odb  <<\_eof_simulobs2odb
 %include <simulobs2odb>
 _eof_simulobs2odb
@@ -55,8 +59,6 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-CHECK_DIR $DATA/an
-
 %include <tmpdir.h>
 
 ln -s $WDIR/* .
@@ -65,8 +67,15 @@ export NPES=%NPES%
 
 dbname=ECMA
 task=simulobs
+path_option=
 
-simulobs2odb -l $dbname -t $task -s %NPOOLS% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
+# Modify value of task when simulobs2odb is called via s2o_aeolus_md_* symlink
+if [[ %TASK% = @(s2o_aeolus_md_nadir|s2o_aeolus_md_offnadir) ]] ; then
+  task=`echo %TASK% | cut -c 5- `
+  path_option="-p $WDIR/$task"
+fi
+
+simulobs2odb -l $dbname -t $task $path_option -s %NPOOLS% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
 
 ls -l 
 cd ..

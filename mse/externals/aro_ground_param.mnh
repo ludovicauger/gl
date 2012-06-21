@@ -211,6 +211,8 @@ INTEGER :: IYEAR         ! year at initial run time
 INTEGER :: IMONTH        ! month at initial run time
 INTEGER :: IDAY          ! day at initial run time
 
+INTEGER :: IHL           ! Used for HIRLAM computations
+
 !-------------------------------------------------------------------------------
 
 PSFTH    = 0.
@@ -249,6 +251,8 @@ ALLOCATE (YSV(KSV))
 IF (KSV > 0) THEN
   YSV(:)=CSV(:)
 ENDIF
+
+IHL      = 1          
 
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
 !               --------------------------------------- 
@@ -493,7 +497,7 @@ IF (LD_MPA) THEN
 
 ELSE
 
-  IF (CCOUPLING == 'E') THEN
+  IF ((CCOUPLING == 'E') .AND. ( IHL/=1 )) THEN
      WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
         !   Couplage explicite du vent
         !PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
@@ -508,7 +512,16 @@ ELSE
         PSFV(KST:KEND) = ZSFU(KST:KEND) * PCFBV(KST:KEND) / &
           ( 1.0 - ZSFU(KST:KEND) * PCFAU(KST:KEND) )
      END WHERE
-  ELSE
+  ELSE IF ((CCOUPLING == 'E').AND.( IHL==1 ) ) THEN
+! IHL = 1 is the HIRLAM explicit case  
+       WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
+!   Couplage explicite du vent
+       PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
+       ZUA(KST:KEND) / ZWIND(KST:KEND)
+       PSFV(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
+       ZVA(KST:KEND) / ZWIND(KST:KEND)
+     END WHERE
+  ELSE 
      WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZCFBUV(KST:KEND)>0.)
         PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
            PCFBU(KST:KEND) / ZCFBUV(KST:KEND)
