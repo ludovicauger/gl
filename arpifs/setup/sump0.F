@@ -34,12 +34,15 @@
 !     modifications.
 !     --------------
 !        original : 95-10-01
+!        V. Saravanne : 98-01-14, default value for LSPLITIN and LSPLITOUT
+!                                                   NSTRIN and NPROC
 
 !     ------------------------------------------------------------------
 
       USE PARDIM   , ONLY : JPCOMTIM
       USE YOMCT0   , ONLY : NCONF    ,NINSTR1  ,NINSTR2  ,NPRINTLEV,
-     &            LALLOPR
+     &            LALLOPR  ,NPROC
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,LSLSYNC  ,
      &            LSPLITIN ,LSPLITOUT,NPHASE   ,NLAGA    ,NVALAG   ,
      &            NCOSTLAG ,NLAGB    ,NSTRIN   ,NSTROUT  ,NFLDIN   ,
@@ -60,8 +63,13 @@
       endif
       lapple=.false.
       lbidir=.false.
-      lsplitin=.false.
-      lsplitout=.true.
+      if ( lecmwf ) then
+        lsplitin=.false.
+        lsplitout=.true.
+      else
+        lsplitin=.false.
+        lsplitout=.false.
+      endif
       nslpad=0
       naplat=0
       ninstr1=0
@@ -75,8 +83,8 @@
       ndwide=32
       nfldin=0
       nfldout=0
-      nstrin=1
-      nstrout=0
+      nstrin=nproc
+      nstrout=1
 
 ! set ncombflen (in words) to a value less than the mailbox size (in bytes).
 ! recommend ncombflen=VPP_MBX_SIZE*0.9/NREALEN

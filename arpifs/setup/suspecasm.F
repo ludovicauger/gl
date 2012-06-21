@@ -16,15 +16,18 @@
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
      &            LRPOLE   ,LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
+      USE YOMCT3   , ONLY : NSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMGC    , ONLY : GM
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
+      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+      USE YOMINI   , ONLY : LBIAS
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
       USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YEMDYN   , ONLY : TEFRCL
 
 #ifdef DOC
 
@@ -116,6 +119,7 @@
 !                             modifications of L. Dragulanescu and M. Siroka)
 !        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
 !                                         with the one from FULLPOS files.
+!        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -332,28 +336,59 @@
      &       IDATEF(6)
             CALL ABOR1('SUSPECASM: ABOR1 CALLED')
           ENDIF
+
           IAN=NCCAA(NINDAT)
           IJOUR=NDD(NINDAT)
-          WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
-     &     IMOI,' ',IAN
-          WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
-          WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
           ISSS=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
           ZFTIME=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISSS          )
           ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
-!AH          IF (LELAM .AND. .NOT.LBIAS) THEN
-!AH             ISTEP=MAX(NSTEP,0)
-!AH             ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
-!AH          ENDIF
-!AH        THE THREE LINES ABOVE TO BE PUT IF THE COMMENT CARD IS
-!AH             REMOVED BELOW (AND BE CAREFUL WITH THE MODULES IN THAT
-!AH              CASE) 
-!AH
-          IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
-            WRITE(NULOUT,*)
-     &       ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
-!cplm        CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+
+          IF (LELAM) THEN
+            IF (LDFIRST) THEN
+
+              WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
+     &         IMOI,' ',IAN
+              WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
+              WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
+              IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
+                WRITE(NULOUT,*)
+     &           ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
+                CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+              ENDIF
+            ELSE
+              ISTEP=MAX(NSTEP,0)
+              IF ( .NOT. LBIAS ) ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
+              IF (NSTEP.GT.0) THEN
+                ZMTIME1=ZMTIME
+              ELSE
+                ZMTIME1=ZMTIME-TEFRCL
+              ENDIF
+              IF ((ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.)
+     &           .AND. (ZMTIME1.GT.ZFTIME+1800..OR.ZMTIME1.LE.
+     &           ZFTIME-1800.)) THEN
+                WRITE(NULOUT,*) 'DATE INCOHERENCE BETW. LBC FILE AND
+     &          MODEL'
+                WRITE(NULOUT,*) 'DATE of LBC: ',IDATEF(1),IDATEF(2),
+     &           IDATEF(3)
+                WRITE(NULOUT,*) 'DATE of MODEL:',IAN,IMOI,IJOUR,
+     &           NSSSSS,' +'
+                WRITE(NULOUT,*)  ISTEP,' steps'
+                WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!!!'
+                CALL ABOR1('DATE OF LBC AND MODEL ARE NOT THE SAME')
+              ENDIF
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
+     &       IMOI,' ',IAN
+            WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
+            WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
+            IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
+              WRITE(NULOUT,*)
+     &         ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
+               CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+            ENDIF
           ENDIF
+
         ENDIF
         IF (LELAM.AND.LDFIRST.AND.
      &   .NOT.LFPART2.AND.LBLEND.AND.LLBLEND) THEN

@@ -166,7 +166,7 @@
           ENDIF    
           CALL WRSPEC
           IF (LARPEGEF) THEN
-            CALL PKSPECA
+!            CALL PKSPECA
           ELSE
 !           CALL PKSPECG
           ENDIF

@@ -1,3 +1,6 @@
+#ifdef VPP
+@FORTRAN OPT(E)
+#endif
       SUBROUTINE CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV
      &                 ,   KBASECM  , KTOPCM
      &                 ,   PQM15    , PQS5  , PTM15  , PARPRCM5 

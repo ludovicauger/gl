@@ -374,9 +374,9 @@
                 ZWPA = PGP(IROF,MQLINU0) + ZWPD*PGP(IROF,MVVD2)*GCONV
                 PGP(IROF,MWRENU0) = MAX(0.,MIN(ZWSMX(IROF),ZWSA))
 ! contenu en eau total minimum
-                ZWPMIN = ZEPW*PGP(IROF,MVVD2)*GCONV
-                PGP(IROF,MQLINU0) = MAX(PGP(IROF,MWRENU0),ZWPMIN,
-     &                                  MIN(ZWPMX(IROF),ZWPA))
+                ZWPMIN = MAX( PGP(IROF,MWRENU0),
+     &                        ZEPW*PGP(IROF,MVVD2)*GCONV )
+                PGP(IROF,MQLINU0) = MAX(ZWPMIN,MIN(ZWPMX(IROF),ZWPA))
 
 !*   2.3  Analyse d'humidite elementaire
 

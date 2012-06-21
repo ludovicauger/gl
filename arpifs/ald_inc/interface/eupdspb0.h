@@ -42,10 +42,11 @@
 !     ------------------------------------------------------------------
 !endif
 !
+      USE YOMDIM   , ONLY : NSPEC2G
       USE YEMDIM   , ONLY : NDGLSUR
 !
       INTEGER,INTENT(IN)  :: KM,KFIRST,KLAST
       REAL   ,INTENT(IN)  :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
-      REAL   ,INTENT(OUT) :: PSPEC(:,:)
+      REAL   ,INTENT(OUT) :: PSPEC(KLAST-KFIRST+1,NSPEC2G)
 !
       END SUBROUTINE EUPDSPB0

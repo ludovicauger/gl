@@ -206,7 +206,6 @@
         PTROT(J)=ZTP(IN)
 
 
-      ENDDO
 
 
 !***********
@@ -229,7 +228,6 @@
 !  AT ALL THE LEVELS FROM THE HIGHEST ONE (50 HPA).
 !***********
 !     --------------------
-      DO J=KBEGIN,KEND
 !     --------------------
 
         ZPTRO50=MAX((PPTROP_SEUIL + PTROP(J)),ZNIV(3))
@@ -472,10 +470,6 @@
           PJET(J)=0.
         ENDIF
 
-      ENDDO
-
-
-      DO J=KBEGIN,KEND
 
         PTROP(J)=100.*PTROP(J)
         PJET(J)=100.*PJET(J)

@@ -62,7 +62,7 @@
       RPNU = ZUMG/(ZPRUMG**ZPDUMG)
       RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 
-      RSWCP=0.002*RSWCE
+!      RSWCP=0.002*RSWCE
 
 
       RTDH2O = 0.40

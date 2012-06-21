@@ -160,7 +160,7 @@
           ICODE = 0
           INWH  = 0
 
-          DO JW=1,INW
+          DO JW=1,INW-1
             IF ( ICODE(JW).EQ.0 ) THEN
               JW1   = MOD( ISUITE(1,INDEX(JW)) , 1000 )
               IVNM1 = MOD( ISUITE(1,INDEX(JW))/1000 , 100 )
@@ -387,7 +387,7 @@
 
         ICODE = 0
 
-        DO JW=1,INW
+        DO JW=1,INW-1
           IF ( ICODE(JW).EQ.0 ) THEN
             JW1   = MOD( ISUITE(1,INDEX(JW)) , 1000 )
             IVNM1 = MOD( ISUITE(1,INDEX(JW))/1000 , 100 )

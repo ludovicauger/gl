@@ -43,6 +43,7 @@
 !     --------------
 !        Original : AUDOIN J-MARC
 !        Modified : 95-11-15 R. El Khatib (KFILE=6)
+!        Modified : 98-01-05 D. Giard (soil fluxes)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NINIGG   ,
@@ -76,18 +77,13 @@
       USE YOMGC    , ONLY : GM
 
       IMPLICIT LOGICAL (L)
-
-!JL
-      REAL ZGFU(NPROMA,NFDCFU)
 !JL
 !JL   POINTER (IGFU,GFU)
-      REAL ZREAL(NDLON*(NDGL+2))
+      REAL ZGFU(NPROMA,NFDCFU)
       REAL ZFIELD(0:NDLSM,NFDCFU,NDGSA:NDGEN)
-      INTEGER IFLDPT(NFDCFU)
-      REAL ZGEMU(NDGSA:NDGEN)
-      INTEGER IDATEF(11)
-      CHARACTER*16 CLIDEN,CLLEC
-      CHARACTER*16 CLPAS
+      REAL ZREAL(NDLON*(NDGL+2)), ZGEMU(NDGSA:NDGEN)
+      INTEGER IFLDPT(NFDCFU), IDATEF(11)
+      CHARACTER*16 CLIDEN, CLLEC, CLPAS
       CHARACTER*13 CLFNCF
 
 #include "fcttim.h"
@@ -156,15 +152,15 @@
 !*    1.2   READ AND TEST SOME FIELD
 
       ZEPS=EPSILON(1.)*10000.
+      LLFICP=.FALSE.
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,
-     &   NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &   LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+     &             NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
+     &             LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
         LLPOLE=LRPOLE.AND.NDGSA.LT.0
       ELSE
         CALL CCHIEN (CLLEC,IUNTIN,0)
         LLPOLE=.FALSE.
-        LLFICP=.FALSE.
       ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -250,20 +246,18 @@
       ENDIF
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
         IF (LLPOLE) THEN
           WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          IDEB2=0
+          IDEB=0
           IFIN=NDGL+1
         ELSE
           WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-          IDEB2=1
+          IDEB=1
           IFIN=NDGL
         ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        IDEB1=1
-        IDEB2=1
+        IDEB=1
         IFIN=NDGL
       ENDIF
       IF (LLFICP.AND..NOT.LLPOLE ) THEN
@@ -277,9 +271,7 @@
 !        3.    READ IN CUMULATIVE FIELDS.
 !              --------------------------
 
-
 !*       3.1   PREPARATIONS
-!              ------------
 
 ! LAST LAYER PRESSURE SUPERIOR TO 850 HPA, 550 HPA
       CALL SEAPRE(85000.,INF850,STPRE,NFLEVG)
@@ -288,15 +280,13 @@
       INF850=INF850-1
       INF550=INF550-1
 
-
 !     TRAITEMENT DES ERREURS FATALES EVITANT UN PLANTAGE
 !     DU PROGRAMME EN L'ABSENCE D'UN CHAMP SOL
 
       LLERFA=.FALSE.
       CALL FATALE (IREP,IUNTIN,LLERFA)
 
-
-!*       3.2   READ GRAVITY WAVE DRAG MOMENTUM FLUX
+!*       3.2   GRAVITY WAVE DRAG MOMENTUM FLUX
 
       IFIELD=0
       IF(LSTRD) THEN
@@ -315,7 +305,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(1),IJLEV,CFIELD(1),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -323,7 +313,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(1),CFIELD(1)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -345,7 +335,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(2),IJLEV,CFIELD(2),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -353,7 +343,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(2),CFIELD(2)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -366,7 +356,8 @@
         ENDDO
       ENDIF
 
-!*       3.3   READ CONVECTIVE  Q,CPT,MOMENTUM FLUXES
+!*       3.3   CONVECTIVE  Q,CPT,MOMENTUM FLUXES
+
       IF(LSTRC) THEN
         IF(LTSTRC)THEN
           INFLEV=NFLEVG
@@ -382,7 +373,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(3),IJLEV1,CFIELD(3),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -390,7 +381,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(3),CFIELD(3)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -410,7 +401,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(4),IJLEV1,CFIELD(4),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -418,7 +409,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(4),CFIELD(4)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -438,7 +429,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(5),IJLEV2,CFIELD(5),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -446,7 +437,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(5),CFIELD(5)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -462,7 +453,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(6),IJLEV2,CFIELD(6),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -470,7 +461,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(6),CFIELD(6)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -480,6 +471,7 @@
       ENDIF
 
 !*       3.5   TURBULENT   Q,CPT,MOMENTUM FLUXES
+
       IF(LFSF.OR.LSTRT) THEN
         IF(LTSTRT)THEN
           INFLEV=NFLEVG
@@ -496,7 +488,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(7),IJLEV,CFIELD(7),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -504,7 +496,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(7),CFIELD(7)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -525,7 +517,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(8),IJLEV,CFIELD(8),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -533,7 +525,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(8),CFIELD(8)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -561,7 +553,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(9),IJLEV,CFIELD(9),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -569,7 +561,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(9),CFIELD(9)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -586,7 +578,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(10),IJLEV,CFIELD(10),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -594,7 +586,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(10),CFIELD(10)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -604,6 +596,7 @@
       ENDIF
 
 !*       3.7   CONVECTIVE PRECIPITATIONS
+
       IF(LFPLC) THEN
         IF(LTFPLC)THEN
           INFLEV=NFLEVG
@@ -620,7 +613,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(11),IJLEV,CFIELD(11),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -628,7 +621,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(11),CFIELD(11)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -646,7 +639,7 @@
             IFIELD=IFIELD+1
             INDEX=IINDEX
             CALL FACILE(IREP,IUNTIN,CXREF(13),IJLEV,CFIELD(13),
-     &      ZREAL,.FALSE.)
+     &                  ZREAL,.FALSE.)
             IF(IREP.EQ.-89) THEN
               ZREAL=0.0
               WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -654,7 +647,7 @@
             ELSE
               WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(13),CFIELD(13)
             ENDIF
-            DO JGL=IDEB2,IFIN
+            DO JGL=IDEB,IFIN
               DO JLON=1,NLOEN(JGL)
                 ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               ENDDO
@@ -664,8 +657,8 @@
         ENDIF
       ENDIF
 
-
 !*       3.8   STRATIFORM PRECIP
+
       IF(LFPLS) THEN
         IF(LTFPLS)THEN
           INFLEV=NFLEVG
@@ -682,7 +675,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(12),IJLEV,CFIELD(12),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -690,7 +683,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(12),CFIELD(12)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -708,7 +701,7 @@
             IFIELD=IFIELD+1
             INDEX=IINDEX
             CALL FACILE(IREP,IUNTIN,CXREF(14),IJLEV,CFIELD(14),
-     &      ZREAL,.FALSE.)
+     &                  ZREAL,.FALSE.)
             IF(IREP.EQ.-89) THEN
               ZREAL=0.0
               WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -716,7 +709,7 @@
             ELSE
               WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(14),CFIELD(14)
             ENDIF
-            DO JGL=IDEB2,IFIN
+            DO JGL=IDEB,IFIN
               DO JLON=1,NLOEN(JGL)
                 ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               ENDDO
@@ -727,6 +720,7 @@
       ENDIF
 
 !*       3.9   RADIATION FLUXES
+
       IF(LFR) THEN
         IF(LTFR)THEN
           INFLEV=NFLEVG
@@ -738,13 +732,13 @@
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG*JLEV
-            IF (IJLEV.EQ.  0  ) CXREF(15)='SOMM'
+            IF (IJLEV.EQ.   0  ) CXREF(15)='SOMM'
             IF (IJLEV.EQ.NFLEVG) CXREF(15)='SURF'
           ENDIF
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(15),IJLEV,CFIELD(15),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -752,7 +746,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(15),CFIELD(15)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -764,13 +758,13 @@
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG*JLEV
-            IF (IJLEV.EQ.  0  ) CXREF(16)='SOMM'
+            IF (IJLEV.EQ.   0  ) CXREF(16)='SOMM'
             IF (IJLEV.EQ.NFLEVG) CXREF(16)='SURF'
           ENDIF
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(16),IJLEV,CFIELD(16),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -778,7 +772,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(16),CFIELD(16)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -788,6 +782,7 @@
       ENDIF
 
 !*       4.0   CLOUDINESS
+
       IF(LNEB) THEN
         IF(LTNEB)THEN
           INFLEV=NFLEVG
@@ -803,7 +798,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(17),IJLEV,CFIELD(17),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -811,7 +806,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(17),CFIELD(17)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -822,8 +817,7 @@
       IF(LNEBTT)THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(18),0,CFIELD(18),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(18),0,CFIELD(18),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -831,18 +825,20 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(18),CFIELD(18)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
       ENDIF
+
+!*       4.1   SURFACE FLUXES
+
       IF(LFSF)THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(34),0,CFIELD(34),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(34),0,CFIELD(34),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -850,7 +846,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(34),CFIELD(34)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -858,8 +854,7 @@
         ENDDO
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(35),0,CFIELD(35),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(35),0,CFIELD(35),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -867,7 +862,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(35),CFIELD(35)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -876,8 +871,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(36),0,CFIELD(36),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(36),0,CFIELD(36),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -885,7 +879,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(36),CFIELD(36)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -894,8 +888,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(37),0,CFIELD(37),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(37),0,CFIELD(37),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -903,26 +896,28 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(37),CFIELD(37)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
       ENDIF
+
+!*       4.2   SOIL FLUXES
+
       IF (LFSOIL) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(84),0,CFIELD(84),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(90),0,CFIELD(90),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-          WRITE(NULOUT,*) 'NO READ ......'//CXREF(84)//CFIELD(84)
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(90)//CFIELD(90)
         ELSE
-          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(84),CFIELD(84)
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(90),CFIELD(90)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -931,16 +926,15 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(85),0,CFIELD(85),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(91),0,CFIELD(91),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-          WRITE(NULOUT,*) 'NO READ ......'//CXREF(85)//CFIELD(85)
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(91)//CFIELD(91)
         ELSE
-          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(85),CFIELD(85)
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(91),CFIELD(91)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -949,16 +943,15 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(86),0,CFIELD(86),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(92),0,CFIELD(92),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-          WRITE(NULOUT,*) 'NO READ ......'//CXREF(86)//CFIELD(86)
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(92)//CFIELD(92)
         ELSE
-          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(86),CFIELD(86)
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(92),CFIELD(92)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -967,16 +960,15 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(87),0,CFIELD(87),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(93),0,CFIELD(93),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-          WRITE(NULOUT,*) 'NO READ ......'//CXREF(87)//CFIELD(87)
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(93)//CFIELD(93)
         ELSE
-          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(87),CFIELD(87)
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(93),CFIELD(93)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -985,84 +977,81 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(88),0,CFIELD(88),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(94),0,CFIELD(94),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-          WRITE(NULOUT,*) 'NO READ ......'//CXREF(88)//CFIELD(88)
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(94)//CFIELD(94)
         ELSE
-          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(88),CFIELD(88)
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(94),CFIELD(94)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
-
-        IF (LSOLV) THEN
-          IFIELD=IFIELD+1
-          INDEX=IINDEX
-          CALL FACILE(IREP,IUNTIN,CXREF(89),0,CFIELD(89),
-     &     ZREAL,.FALSE.)
-          IF(IREP.EQ.-89) THEN
-            ZREAL=0.0
-            WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-            WRITE(NULOUT,*) 'NO READ ......'//CXREF(89)//CFIELD(89)
-          ELSE
-            WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(89),CFIELD(89)
-          ENDIF
-          DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
-              ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX=INDEX+NLOEN(JGL)
-          ENDDO
-
-          IFIELD=IFIELD+1
-          INDEX=IINDEX
-          CALL FACILE(IREP,IUNTIN,CXREF(90),0,CFIELD(90),
-     &     ZREAL,.FALSE.)
-          IF(IREP.EQ.-89) THEN
-            ZREAL=0.0
-            WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-            WRITE(NULOUT,*) 'NO READ ......'//CXREF(90)//CFIELD(90)
-          ELSE
-            WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(90),CFIELD(90)
-          ENDIF
-          DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
-              ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX=INDEX+NLOEN(JGL)
-          ENDDO
-
-          IFIELD=IFIELD+1
-          INDEX=IINDEX
-          CALL FACILE(IREP,IUNTIN,CXREF(91),0,CFIELD(91),
-     &     ZREAL,.FALSE.)
-          IF(IREP.EQ.-89) THEN
-            ZREAL=0.0
-            WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
-            WRITE(NULOUT,*) 'NO READ ......'//CXREF(91)//CFIELD(91)
-          ELSE
-            WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(91),CFIELD(91)
-          ENDIF
-          DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
-              ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX=INDEX+NLOEN(JGL)
-          ENDDO
-        ENDIF
       ENDIF
+
+      IF (LFSOIL.AND.LSOLV) THEN
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(95),0,CFIELD(95),ZREAL,.FALSE.)
+        IF(IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(95)//CFIELD(95)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(95),CFIELD(95)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(96),0,CFIELD(96),ZREAL,.FALSE.)
+        IF(IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(96)//CFIELD(96)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(96),CFIELD(96)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(97),0,CFIELD(97),ZREAL,.FALSE.)
+        IF(IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(97)//CFIELD(97)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(97),CFIELD(97)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+      ENDIF
+
+!*       4.3   AMIP OUTPUT
 
       IF(LFSF.OR.LAMIP)THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(25),0,CFIELD(25),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(25),0,CFIELD(25),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1070,7 +1059,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(25),CFIELD(25)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1078,12 +1067,10 @@
         ENDDO
       ENDIF
 
-!*       4.4   AMIP OUTPUT
       IF(LAMIP) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(19),0,CFIELD(19),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(19),0,CFIELD(19),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1091,7 +1078,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(19),CFIELD(19)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1100,8 +1087,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(20),0,CFIELD(20),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(20),0,CFIELD(20),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1109,7 +1095,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(20),CFIELD(20)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1118,8 +1104,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(21),0,CFIELD(21),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(21),0,CFIELD(21),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1127,18 +1112,19 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(21),CFIELD(21)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
 
+!*       4.4   OZONE RELATED FLUXES
+
         IF(LOZONE) THEN
           IFIELD=IFIELD+1
           INDEX=IINDEX
-          CALL FACILE(IREP,IUNTIN,CXREF(22),0,CFIELD(22),
-     &     ZREAL,.FALSE.)
+          CALL FACILE(IREP,IUNTIN,CXREF(22),0,CFIELD(22),ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1146,7 +1132,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(22),CFIELD(22)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -1156,8 +1142,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(23),0,CFIELD(23),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(23),0,CFIELD(23),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1165,7 +1150,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(23),CFIELD(23)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1174,8 +1159,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(24),0,CFIELD(24),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(24),0,CFIELD(24),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1183,7 +1167,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(24),CFIELD(24)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1193,7 +1177,7 @@
         IFIELD=IFIELD+1
         INDEX=IINDEX
         CALL FACILE(IREP,IUNTIN,CXREF(26),IJLEV,CFIELD(26),
-     &   ZREAL,.FALSE.)
+     &              ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1201,7 +1185,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(26),CFIELD(26)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1210,8 +1194,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(27),0,CFIELD(27),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(27),0,CFIELD(27),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1219,7 +1202,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(27),CFIELD(27)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1228,8 +1211,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(38),0,CFIELD(38),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(38),0,CFIELD(38),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1237,7 +1219,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(38),CFIELD(38)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1246,8 +1228,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(39),0,CFIELD(39),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(39),0,CFIELD(39),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1255,19 +1236,21 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(39),CFIELD(39)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
-
       ENDIF
+
+!*       4.5   CLEAR SKY RADIATION RELATED FLUXES
+
       IF(NFRRC.NE.0) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
         CALL FACILE(IREP,IUNTIN,CXREF(28),0,CFIELD(28),
-     &   ZREAL,.FALSE.)
+     &              ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1275,7 +1258,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(28),CFIELD(28)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1285,7 +1268,7 @@
         IFIELD=IFIELD+1
         INDEX=IINDEX
         CALL FACILE(IREP,IUNTIN,CXREF(28),NFLEVG,CFIELD(28),
-     &   ZREAL,.FALSE.)
+     &              ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1293,7 +1276,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(28),CFIELD(28)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1303,7 +1286,7 @@
         IFIELD=IFIELD+1
         INDEX=IINDEX
         CALL FACILE(IREP,IUNTIN,CXREF(29),0,CFIELD(29),
-     &   ZREAL,.FALSE.)
+     &              ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1311,7 +1294,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(29),CFIELD(29)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1321,7 +1304,7 @@
         IFIELD=IFIELD+1
         INDEX=IINDEX
         CALL FACILE(IREP,IUNTIN,CXREF(29),NFLEVG,CFIELD(29),
-     &   ZREAL,.FALSE.)
+     &              ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1329,7 +1312,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(29),CFIELD(29)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1337,11 +1320,13 @@
         ENDDO
 
       ENDIF
+
+!*       4.6   MORE RADIATIVE FLUXES
+
       IF(LRAYS) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(30),0,CFIELD(30),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(30),0,CFIELD(30),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1349,7 +1334,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(30),CFIELD(30)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1358,8 +1343,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(31),0,CFIELD(31),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(31),0,CFIELD(31),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1367,7 +1351,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(31),CFIELD(31)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1376,8 +1360,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(32),0,CFIELD(32),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(32),0,CFIELD(32),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1385,7 +1368,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(32),CFIELD(32)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1394,8 +1377,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(33),0,CFIELD(33),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(33),0,CFIELD(33),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1403,7 +1385,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(33),CFIELD(33)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1411,11 +1393,12 @@
         ENDDO
       ENDIF
 
+!*       4.7   PARTIAL CLOUDINESS
+
       IF(LNEBPAR) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(40),0,CFIELD(40),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(40),0,CFIELD(40),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1423,7 +1406,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(40),CFIELD(40)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1432,8 +1415,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(41),0,CFIELD(41),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(41),0,CFIELD(41),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1441,7 +1423,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(41),CFIELD(41)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1450,8 +1432,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(42),0,CFIELD(42),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(42),0,CFIELD(42),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1459,7 +1440,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(42),CFIELD(42)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1468,8 +1449,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(43),0,CFIELD(43),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(43),0,CFIELD(43),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'CUMULATIVE FLUX NO READ '
@@ -1477,7 +1457,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(43),CFIELD(43)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1490,19 +1470,19 @@
 !     ----------------------------------------------------------------
 
 !        5.    EXTENSIONS.
-!              ----------
-
+!              -----------
 
 !*       5.1   MERIDINAL EXTENSION
 
-      DO JGL=IDEB2,IFIN
+      DO JGL=IDEB,IFIN
         ZFIELD(0,1:IFIELD,JGL)=ZFIELD(NLOEN(JGL),1:IFIELD,JGL)
         ZFIELD(NLOEN(JGL)+1,1:IFIELD,JGL)=ZFIELD(1,1:IFIELD,JGL)
         ZFIELD(NLOEN(JGL)+2,1:IFIELD,JGL)=ZFIELD(2,1:IFIELD,JGL)
       ENDDO
 
 !*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-      IF(IDEB2.EQ.1.AND.LLPOLE) THEN
+
+      IF(IDEB.EQ.1.AND.LLPOLE) THEN
         DO JF=1,IFIELD
           ZNP=0.0
           ZSP=0.0
@@ -1519,16 +1499,13 @@
 
 !     ------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
-
 !        6.    WRITE WORKFILE.
 !              ---------------
 
       IF(LIOCFU) THEN
         IMAXRECS=NDGEN-NDGSA+1
         IREADS=0
-        CALL MIOBUFR(NIOCFU,NIOBFCF,ZDUM
-     &   ,ZDUM,NBLIOCF)
+        CALL MIOBUFR(NIOCFU,NIOBFCF,ZDUM,ZDUM,NBLIOCF)
         CALL MIOSREC(NIOCFU,IREADS,0,IMAXRECS,0,0)
       ENDIF
 
@@ -1585,14 +1562,14 @@
 !JL
 !JL * * *   cf90 version * * *
           CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &     GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
-     &     IST,IEND,NPCKFCF,NEXPBCF,ZGFU)
+     &                GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &                IST,IEND,NPCKFCF,NEXPBCF,ZGFU)
 
         ENDIF
       ENDDO
 
-!*       7.  CLOSE FILE
-!            ----------
+!*       7.  CLOSE FILE.
+!            -----------
 
       LLERFA=.TRUE.
       CALL FATALE (IREP,IUNTIN,LLERFA)

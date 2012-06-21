@@ -71,7 +71,7 @@
      &            RSTRET   ,TEQREF   ,RNLGINC
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPROCB   ,
      &            NPROCNPH ,NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,
-     &            NPRTRNS  ,NPRTRV   ,LFPOS    ,LELAM    ,LMESSP   ,
+     &            NPRTRNS  ,NPRTRV   ,LFPOS    ,LMESSP   ,
      &            LOUTPUT  ,LALLOPR
       USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
       USE YOMINI   , ONLY : NEINI
@@ -228,15 +228,21 @@
 
       CALL SUSTAONL(IMEDIAP,IRESTM)
 
-      IF (LELAM.AND.LFPOS) THEN
-        IF (.NOT.LMESSP) THEN
-          DO JGL=NDGSAG,NDGENG
-            NDLUNL(JGL,MYSETB)=NDLUNG
-            NDLUXL(JGL,MYSETB)=NDLUXG
-          ENDDO
-          NDGUNL=NDGUNG
-          NDGUXL=NDGUXG
+      IF (LMESSP) THEN
+        IF (NFRSTLAT(MYSETA)+NULTPP(MYSETA).LE.NDGUXG) THEN
+          NDGUXL=NULTPP(MYSETA)
+          NDGUNL  = 1
+        ELSE
+          NDGUXL=NDGUXG-NFRSTLAT(MYSETA)+1
+          NDGUNL  = 1
         ENDIF
+      ELSE
+        DO JGL=NDGSAG,NDGENG
+          NDLUNL(JGL,MYSETB)=NDLUNG
+          NDLUXL(JGL,MYSETB)=NDLUXG
+        ENDDO
+        NDGUNL=NDGUNG
+        NDGUXL=NDGUXG
       ENDIF
 
 !     Set up switches to control split latitude communication

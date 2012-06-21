@@ -41,14 +41,15 @@
 !        Original : 95-08-11
 !        Modified : 96-08-12 A. Horanyi rewrite transforms 
 !                            according to ARPEGE (based on EPRFIB0) 
+!        P. LeMoigne: 98-01-09, dimensionning of PREEL to NBDYSZG
 !     ------------------------------------------------------------------
 !
       USE YOMDIM   , ONLY : NDGSAG   ,NDGENG
       USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMGEM   , ONLY : NGPTOTG
+      USE YOMGEM   , ONLY : NBDYSZG
 !
       INTEGER KFLEV
-      REAL PREEL(NGPTOTG,KFLEV)
+      REAL PREEL(NBDYSZG,KFLEV)
       REAL PFFT(NDGLSUR,2*KFLEV)
       INTEGER KM, KSTAGP(NDGSAG:NDGENG)
 !

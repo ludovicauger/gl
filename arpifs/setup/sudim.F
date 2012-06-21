@@ -46,7 +46,7 @@
       USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,
      &            NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,
      &            LTIDCEP  ,LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP   ,
-     &            LCOTYGR  ,LCOTYDB  ,LCOTYTD  ,LEULNMI  ,LNOINI
+     &            LCOTYGR  ,LCOTYDB  ,LCOTYTD  ,LEULNMI
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
      &            NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,
      &            NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,
@@ -214,6 +214,8 @@
 !      Modified by C. Madeira, A. Dziedzic : 97-07-23 ISBA Fields in FULL-POS
 !      Modified by E. Bazile    : 97-11-18 Soil freezing (LFGEL)
 !      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
+!      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
+!      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
 !     ------------------------------------------------------------------
 
 #endif
@@ -526,6 +528,13 @@
         ENDIF
       ENDIF
 
+      IF(LGPO3) NVDIAG=NVDIAG+1
+
+!*       1.2 READ NAMELISTS THEN OVERWRITE WITH COMMAND LINE ARGUMENT
+
+      CALL POSNAM(NULNAM,'NAMDIM')
+      READ(NULNAM,NAMDIM)
+
 !-----------------------------------------------------------------------
 !     CHOIX DE LA VALEUR DE NVCLIN, DIMENSION DU TABLEAU DE VALEURS
 !     PSEUDO-HISTORIQUES VCLIN (PNEBH DANS APLPAR):
@@ -536,17 +545,12 @@
 !-----------------------------------------------------------------------
 
       IF (.NOT.LECMWF .AND. ((NCONF.EQ.1).OR.(NCONF.EQ.801) 
-     &    .OR.(NCONF.EQ.131)).AND.(LMPHYS.AND.LNEBN) 
-     &    .AND. (LNOINI.AND.NSTOP.NE.0)) THEN
+     &    .OR.(NCONF.EQ.131)).AND.(LMPHYS.AND.LNEBN)) THEN
         NVCLIN=NFLEVG+1
       ENDIF
 
-      IF(LGPO3) NVDIAG=NVDIAG+1
+!     READ NAMELISTS.
 
-!*       1.2 READ NAMELISTS THEN OVERWRITE WITH COMMAND LINE ARGUMENT
-
-      CALL POSNAM(NULNAM,'NAMDIM')
-      READ(NULNAM,NAMDIM)
       CALL POSNAM(NULNAM,'NAMDPHY')
       READ(NULNAM,NAMDPHY)
       CALL POSNAM(NULNAM,'NAMMCC')
@@ -874,7 +878,7 @@
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
       IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
-     &    .AND. (LMPHYS.AND.LNEBN) .AND. (LNOINI.AND.NSTOP.NE.0)
+     &    .AND. (LMPHYS.AND.LNEBN)
      &    .AND. (NVCLIN.LT.NFLEVG+1)) THEN
         WRITE(NULOUT,FMT='('' LNEBN INCONSISTENT WITH YOMDPHY '')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')

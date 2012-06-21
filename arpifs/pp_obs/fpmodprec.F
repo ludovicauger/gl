@@ -5,10 +5,10 @@
       USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LRPOLE   ,LELAM    ,
      &            LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSUR   ,NDGSAG   ,
-     &            NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,
-     &            NDGUX    ,NDLUN    ,NDLUX    ,NDGSAFPH ,NDGENFPH ,
+     &            NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,
+     &            NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,
      &            NPROMA   ,NGPBLKS
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOT
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOT   ,NGPTOTA
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR    ,NFPWIDE  ,
      &            NLATPBF
       USE YOMCST   , ONLY : RPI
@@ -86,6 +86,7 @@
 !     --------------
 !        ORIGINAL : 96-08-06
 !        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
+!        R. El Khatib 98-01-12 : Fullpos Aladin DM
 !     ------------------------------------------------------------------
 #endif
 
@@ -131,9 +132,12 @@
 !        1.1: ILA1,ILON,ZLON.
 
       IF (LMESSP) THEN
-
-        LLCONTIG=.TRUE.
-
+        IF (LELAM) THEN
+!         C+I only controlled by the loop below
+          IGPTOT=NGPTOTA
+        ELSE
+          IGPTOT=NGPTOT
+        ENDIF
         DO JGL=1,NDGLL
           IGLGLO=JGL+NFRSTLOFF
           IROF=NSTAGP(JGL)-1
@@ -145,12 +149,8 @@
             ZLON(IROF)=(REAL(JLON-1)*2.*RPI)/REAL(NLOENG(IGLGLO))
           ENDDO
         ENDDO
-
       ELSE
-
-        LLPOLFPOS=.FALSE.
-        LLCONTIG=.NOT.(LRPOLE.AND.(.NOT.LLPOLFPOS))
-
+        IGPTOT=NGPTOT
         IROF=0
         DO JGL=1,NDGLG
           DO JLON=1,NLOENG(JGL)
@@ -160,43 +160,16 @@
             ZLON(IROF)=(REAL(JLON-1)*2.*RPI)/REAL(NLOENG(JGL))
           ENDDO
         ENDDO
-
       ENDIF
 
 !        1.2: ILONN,ZDLONN,ILOS,ZDLOS.
 
-      IF (LLCONTIG) THEN
-
-!        Latitudes of points 5,1,3 are always contiguous.
-
-        DO JROF=1,NGPTOT
-
-          ILA1G=ILA1(JROF)+NFRSTLOFF
-          ILAG =ILA1G-1
-          ILA2G=ILA1G+1
-
-          ZLOO=MOD(ZLON(JROF),2.*RPI)
-
-          ZLO =ZLOO*(REAL(NLOENG(ILAG))/(2.*RPI))
-          ILO =INT(ZLO)
-          ZDLO=ZLO-REAL(ILO)
-          ILONN(JROF)=ILO
-          ZDLONN(JROF)=ZDLO
-
-          ZLO2 =ZLOO*(REAL(NLOENG(ILA2G))/(2.*RPI))
-          ILO2 =INT(ZLO2)
-          ZDLO2=ZLO2-REAL(ILO2)
-          ILOS(JROF)=ILO2
-          ZDLOS(JROF)=ZDLO2
-
-        ENDDO
-
-      ELSE
+      IF (LRPOLE) THEN
 
 !        Latitudes of points 5,1,3 are not always contiguous,
 !        their DM-global number is never 0 or NDGLG+1.
 
-        DO JROF=1,NGPTOT
+        DO JROF=1,IGPTOT
 
 !          * Latitude of point 1:
           ILA1G=ILA1(JROF)+NFRSTLOFF
@@ -225,17 +198,44 @@
 
         ENDDO
 
+      ELSE
+
+!        Latitudes of points 5,1,3 are always contiguous.
+
+        DO JROF=1,IGPTOT
+
+          ILA1G=ILA1(JROF)+NFRSTLOFF
+          ILAG =MIN(MAX(ILA1G-1,NDGUNG),NDGUXG)
+          ILA2G=MIN(MAX(ILA1G+1,NDGUNG),NDGUXG)
+
+          ZLOO=MOD(ZLON(JROF),2.*RPI)
+
+          ZLO =ZLOO*(REAL(NLOENG(ILAG))/(2.*RPI))
+          ILO =INT(ZLO)
+          ZDLO=ZLO-REAL(ILO)
+          ILONN(JROF)=ILO
+          ZDLONN(JROF)=ZDLO
+
+          ZLO2 =ZLOO*(REAL(NLOENG(ILA2G))/(2.*RPI))
+          ILO2 =INT(ZLO2)
+          ZDLO2=ZLO2-REAL(ILO2)
+          ILOS(JROF)=ILO2
+          ZDLOS(JROF)=ZDLO2
+
+        ENDDO
+
       ENDIF
 !     ------------------------------------------------------------------
 
 !*       2. FIELD MODIFICATION.
 !           -------------------
 
+      LLPOLE=.FALSE.
+
       IF (LMESSP) THEN
 
 !        2.1: DISTRIBUTED MEMORY.
 
-        LLPOLE=.FALSE.
         IFPB1=NGPBLKS
         ALLOCATE(ISTALAT(NDGSAFPH:NDGENFPH))
         DO JGLLOC=NDGSAFPH,NDGENFPH
@@ -310,13 +310,14 @@
           DEALLOCATE(ZDATAI)
 
 !          *** Compute IL0 (call to FPSCAW2), do modification (call to FPOLIS).
-!              Choice has been made to treat all the NGPTOT points at the
+!              Choice has been made to treat all the IGPTOT points at the
 !              same time. A writing under a loop on JKGLO treating packets of
 !              NPROMA points is possible but with simultaneous allocation of
 !              ZDATAI2 and ZGPP. 
 
           ALLOCATE(IL0(NGPTOT,0:2))
           ALLOCATE(ZDATAO(NGPTOT,INF))
+          ZDATAO(1:NGPTOT,1:INF)=0. 
 
           IDIM1N=1-NDLON
           IDIM1X=NDLON+NDLON
@@ -324,9 +325,9 @@
           IDIM2X=NDGENL+NFPWIDE
 
           CALL FPSCAW2(LRPOLE,LLPOLE,NDGLG,NFRSTLOFF,
-     &     LMESSP,NAFPB1,NGPTOT,1,NGPTOT,NDGSAFPH,NDGENFPH,
+     &     LMESSP,NAFPB1,NGPTOT,1,IGPTOT,NDGSAFPH,NDGENFPH,
      &     IDIM1N,IDIM1X,IDIM2N,IDIM2X,
-     &     NDLUN,NDLUX,NDGUN,NDGUX,
+     &     NDLUNG,NDLUXG,NDGUNG,NDGUXG,
      &     INF,ISTALAT,NFPEXT,IIBUFP,
      &     ILONN,ILON,ILOS,ILA1,IL0)
 
@@ -334,7 +335,7 @@
 
             IADD=NAFPB1*(JF-1)
             IPKTBUF=1
-            CALL FPOLIS(JF,IADD,NAFPB1,1,NGPTOT,ZDATAO,ZDLONN,ZDLOS,
+            CALL FPOLIS(JF,IADD,NAFPB1,1,IGPTOT,ZDATAO,ZDLONN,ZDLOS,
      &       ZDATAI2,IL0,INF,NGPTOT,INF,IPKTBUF)
 
           ENDDO
@@ -380,7 +381,6 @@
 
 !        2.2: NOT DISTRIBUTED MEMORY.
 
-        LLPOLE=LLPOLFPOS
         IFPB1=NSLBR+1-NDGSAG
         ALLOCATE(ISTALAT(NDGSAG:NDGENG))
         DO JGL=NDGSAG,NDGENG
@@ -414,22 +414,27 @@
 
           ALLOCATE(ZDATAI(NPROMA,INF,IFPB1))
 
-          IF (NDGSUR.GT.0) THEN
-            ILOEN0=NLOENG(0)
-          ELSE
-            ILOEN0=NLOENG(1)
-          ENDIF
-
-          IF (LRPOLE.AND.(.NOT.LELAM)) THEN
-            ILATN=0
-            ILATX=NDGLG+1
-            INCR=0
-            INCR2=1
-          ELSE
+          IF (LELAM) THEN
             ILATN=1
             ILATX=NDGLG
-            INCR=ILOEN0
+            INCR =0
             INCR2=0
+          ELSE
+            IF (LRPOLE) THEN
+              ILATN=0
+              ILATX=NDGLG+1
+              INCR=0
+              INCR2=1
+            ELSE
+              ILATN=1
+              ILATX=NDGLG
+              IF (NDGSUR.GT.0) THEN
+                INCR=NLOENG(0)
+              ELSE
+                INCR=NLOENG(1)
+              ENDIF
+              INCR2=0
+            ENDIF
           ENDIF
 
           DO JF=1,INF
@@ -501,6 +506,7 @@
 
           ALLOCATE(IL0(NGPTOT,0:2))
           ALLOCATE(ZDATAO(NGPTOT,INF))
+          ZDATAO(1:NGPTOT,1:INF)=0. 
 
           IDIM1N=0
           IDIM1X=NDLON+2
@@ -508,9 +514,9 @@
           IDIM2X=NDGENG
 
           CALL FPSCAW2(LRPOLE,LLPOLE,NDGLG,NFRSTLOFF,
-     &     LMESSP,NPROMA,NGPTOT,1,NGPTOT,NDGSAG,NDGENG,
+     &     LMESSP,NPROMA,NGPTOT,1,IGPTOT,NDGSAG,NDGENG,
      &     IDIM1N,IDIM1X,IDIM2N,IDIM2X,
-     &     NDLUN,NDLUX,NDGUN,NDGUX,
+     &     NDLUNG,NDLUXG,NDGUNG,NDGUXG,
      &     INF,ISTALAT,NFPEXT,IIBUFP,
      &     ILONN,ILON,ILOS,ILA1,IL0)
 
@@ -518,7 +524,7 @@
 
             IADD=NPROMA*(JF-1)
             IPKTBUF=NSLBR-NDGSAG+1
-            CALL FPOLIS(JF,IADD,NPROMA,1,NGPTOT,ZDATAO,ZDLONN,ZDLOS,
+            CALL FPOLIS(JF,IADD,NPROMA,1,IGPTOT,ZDATAO,ZDLONN,ZDLOS,
      &       ZDATAI,IL0,INF,NGPTOT,INF,IPKTBUF)
 
           ENDDO

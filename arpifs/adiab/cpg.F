@@ -820,10 +820,8 @@
       ENDIF
 !
 !     Initialize Z1FGEL
-      DO JROF=IST,IEND
-	 Z1FGEL(JROF)=0.
-      ENDDO
-
+      Z1FGEL(:)=0.
+!
 !     Semi-Lagrangian mass fix
       IF (LMASCOR.AND.NLOSP.EQ.0) THEN
         DO JROF=IST,IEND

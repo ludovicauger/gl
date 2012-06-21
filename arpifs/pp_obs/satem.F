@@ -207,23 +207,17 @@
 !*       1.       INITIALIZE
 !*                ----------
 !*          1.1   CANARI OR NOT CANARI
-
       IF(LCANARI) THEN
         LLVARIAT=.FALSE.
       ELSE
         LLVARIAT=.TRUE.
       ENDIF
-
 !*          1.2   SIZE OF SET: ILGSET (ACTUAL NUMBER IN SET),
 !*                AND NMXLEN (DIMENSION OF SET)
-
       ILGSET = MLNSET(KSET)
-
 !*          1.3   AREA, SUB-TYPE AND CODE TYPE
-
       IABNOB1= MABNOB(1,KSET)
       ICURPO1= MOBPNT(IABNOB1)
-
       IF(.NOT.LCANARI)THEN
         ICMOCH = INTREA(ROBSAR(ICURPO1+NCMOCH))
         IAREA1 = IBITS(ICMOCH,NARETBP,NARETOC)
@@ -234,9 +228,7 @@
         ISOBT1=1
         ICDTYPE=1
       ENDIF
-
 !*          1.4   NUMBER OF PWC LAYERS AND NUMBER OF DZ LAYERS
-
       IF(.NOT.LCANARI)THEN
         IF(ICDTYPE.EQ.NSSMI) THEN
           INDZL=0
@@ -254,16 +246,12 @@
         IDZVAR  = 0
         IPWCVAR = 0
       ENDIF
-
 !*          1.5   VARQC ON OR OFF?
-
       LLITERQC=NITER4D.GE.NITERQC .AND. NITERQC.LE.NITER
      &        .AND. .NOT.LOBSREF
       LLVARQCDZ = LVARQC(IDZVAR ,NSATEM) .AND. LLITERQC
       LLVARQCPWC= LVARQC(IPWCVAR,NSATEM) .AND. LLITERQC
-
 !*          1.6   INTERPOLATION PREPARATION
-
       CALL PREINT(KSET,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
@@ -272,13 +260,9 @@
      &            ZTSTAR5,ZT05,
      &            ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,
      &            ZRPRE5,ZRPP5)
-
 !*          1.7   SCREENING
-
       IF(LSCREEN .AND. ICDTYPE.NE.NSSMI) THEN
-
 !*          1.7.1 FIND PRESSURE BOUNDS
-
         DO JL=1,INDZL
           ZTOPDZS(JL)=REAL(MDZLNH(JL,ISOBT1,IAREA1))
           ZBOTDZS(JL)=REAL(MDZLNL(JL,ISOBT1,IAREA1))
@@ -287,9 +271,7 @@
           ZTOPPWCS(JL)=REAL(MPWCLNH(JL,ISOBT1,IAREA1))
           ZBOTPWCS(JL)=REAL(MPWCLNL(JL,ISOBT1,IAREA1))
         ENDDO
-
 !*          1.7.2 COMPUTE BACKGROUND SATURATED PWC
-
         DO JOBS=1,ILGSET
           ICOUNTH(JOBS)=INPWCL
         ENDDO
@@ -316,9 +298,7 @@
      &              ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQSF5,
      &              ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
      &              ZBID,ZBID,ZBID,ZHPPL,ZBID,ZBID)
-
 !*          1.7.3 SUM UP THICKNESS AND PWC LAYERS
-
         DO JOBS = 1,ILGSET
           DO JL=1,INPWCL
             ZSPWC(JL)=ZHPPL(JOBS,JL)-ZHPPH(JOBS,JL)
@@ -331,19 +311,15 @@
           CALL THICKPWC(ROBSAR(ICURPO+1),ICMRLN
      &                 ,NVNUMB(6),INPWCL,ZTOPPWCS,ZBOTPWCS,ZSPWC)
         ENDDO
-
       ENDIF
-
 !*    ------------------------------------------------------------------
 !*       2.       POST-PROCESSING PREPARATION
 !*                ---------------------------
 !*          2.1   PRESET VARIOUS COUNTERS AND ARRAYS
-
       DO J01 =1,NMXLEN
         ICOUNTZ(J01)=0
         ICOUNTH(J01)=0
       ENDDO
-
       DO J02 =1,NDZLAY
         DO J01 =1,NMXLEN
           ZPZOH (J01,J02)=50000.
@@ -352,9 +328,7 @@
           ZPHOL (J01,J02)=50000.
         ENDDO
       ENDDO
-
 !*          2.3   EXTRACT OBSERVED PRESSURES
-
       OBS_LOOP1: DO JOBS = 1,ILGSET
         IABNOB  = MABNOB(JOBS,KSET)
         ICURPO  = MOBPNT(IABNOB)
@@ -366,24 +340,15 @@
         ISOBT  = IBITS(ICMOCH,NRETTBP,NRETTOC)
         ICHZ=INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
         ICHH=INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
-        IF(.NOT.LECMWF) THEN
-          CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSID,8)
-          IF(CLSID(6:6).EQ.'0') CYCLE OBS_LOOP1
-        ENDIF
-
 !*          2.3.1   LOOP OVER THE REPORT BODY
-
         REP_LOOP: DO JWAG=ICURPO+ICMHLN,ICURPO+ICMRLN-1,ICMBLN
           IF(ROBSAR(JWAG+NCMVAR).EQ.RMDI) CYCLE REP_LOOP
-
           IF(LOBCLN)THEN
             CALL FLGOBA(JWAG,LLOK)
-            IF(.NOT.LLOK)CYCLE REP_LOOP 
+            IF(.NOT.LLOK)CYCLE REP_LOOP
           ENDIF
           IVNM=INTREA(ROBSAR(JWAG+NCMVNM))
-
 !*          2.3.2   EPAISSEURS CANARI
-
           IF(IVNM.EQ.NVNUMB(4) .AND. LCANARI) THEN
             ICOUNTZ(JOBS)=ICOUNTZ(JOBS)+1
             IF(ICOUNTZ(JOBS).GT.NDZLAY) THEN
@@ -394,9 +359,7 @@
             IPOSZ(JOBS,ICOUNTZ(JOBS))   = JWAG
             ZPZOH(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPPP)
             ZPZOL(JOBS,ICOUNTZ(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
-
 !*          2.3.3   THICKNESS 3D-VAR
-
           ELSEIF(IVNM.EQ.NVNUMB(4) .AND. .NOT.LCANARI) THEN
             IF(ICHZ.NE.-1) THEN
               DO JL=1,INDZL
@@ -412,9 +375,7 @@
                 ENDIF
               ENDDO
             ENDIF
-
 !*          2.3.4   REL. HUM CANARI
-
           ELSEIF(IVNM.EQ.NVNUMB(58) .AND.LCANARI) THEN
             ICOUNTH(JOBS)=ICOUNTH(JOBS)+1
             IF(ICOUNTH(JOBS).GT.NDZLAY) THEN
@@ -425,9 +386,7 @@
             IPOSH(JOBS,ICOUNTH(JOBS))   = JWAG
             ZPHOL(JOBS,ICOUNTH(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
             ZPHOH(JOBS,ICOUNTH(JOBS)) = ROBSAR(JWAG+NCMPPP)
-
 !*          2.3.5   TOTAL PWC, 3D-VAR
-
           ELSEIF(IVNM.EQ.NVNUMB(6) .AND. .NOT.LCANARI
      &           .AND. ICDTYPE.EQ.NSSMI) THEN
             IF(ICHH.NE.-1) THEN
@@ -436,9 +395,7 @@
               ZPHOH(JOBS,ICOUNTH(JOBS)) = ROBSAR(JWAG+NCMPPP)
               ZPHOL(JOBS,ICOUNTH(JOBS)) = ROBSAR(JWAG+NCMPRL)
             ENDIF
-
 !*          2.3.6   PWC, 3D-VAR
-
           ELSEIF(IVNM.EQ.NVNUMB(6) .AND..NOT.LCANARI) THEN
             IF(ICHH.NE.-1) THEN
               DO JL=1,INPWCL
@@ -454,24 +411,17 @@
               ENDDO
             ENDIF
           ENDIF
-
 !*          2.3.9 END OF LOOPS
-
         ENDDO REP_LOOP
       ENDDO OBS_LOOP1
-
 !*          2.4   FORMATS
-
  291  FORMAT(' JOBS = ',I5,'   IVNM = ',I5,'   ICOUNTx(JOBS) = ',
      &       I5,'   NDZLAY = ',I5)
-
 !*    ------------------------------------------------------------------
 !*       3.       POSTPROCESSING OF THE MODEL VARIABLES Z.F5(.,.) TO
 !*                OBTAIN THE EQUIVALENT OF OBSERVED QUANTITIES Z.O(.,.)
 !*                -----------------------------------------------------
-
 !*          3.1   HUMIDITY (RH, PWC OR TPWC)
-
       IF(LCANARI) THEN
         CLHUM='H'
       ELSE
@@ -487,9 +437,7 @@
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
      &            ZBID,ZBID,ZBID,ZHPPL,ZBID,ZBID)
-
 !*          3.2   GEOPOTENTIAL
-
       CALL PPOBSA('Z',KSET,ICOUNTZ,ZPZOH,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,
@@ -505,10 +453,8 @@
 !*                FUNCTION AND GRADIENTS WITH RESPECT TO THE POST-
 !*                -PROCESSED QUANTITIES
 !*                ---------------------------------------------------
-
 !*          4.1   OPTIONAL COMPUTATION OF THE MODEL ERRORS AT OBS POINTS
 !                 (NOT IMPLEMENTED YET)
-
       IF(LCANARI) THEN
         ICOUCHE = 0
         CALL CALVER(KSET,IPOSZ,ZPZOH,ICOUNTZ,ZPRESF5,NCMFGE,ICOUCHE)
@@ -518,15 +464,12 @@
         CALL CALVER(KSET,IPOSH,ZPHOL,ICOUNTH,ZPRESF5,NCMRBOE,ICOUCHE)
       ENDIF
 !*          4.1.1 JO NOT DONE FOR CANARI
-
       LLJO=.NOT.LCANARI
       IF(LLJO) THEN
         ALLOCATE(ZCORV(NDZLAY,NDZLAY))
         ALLOCATE(ZCORI(NDZLAY,NDZLAY))
       ENDIF
-
 !*          4.2   LOOP OVER OBSERVATIONS
-
       OBS_LOOP2: DO JOBS = 1,ILGSET
         IABNOB = MABNOB(JOBS,KSET)
         ICURPO = MOBPNT(IABNOB)
@@ -540,22 +483,17 @@
           ICHZ=INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
           ICHH=INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
         ENDIF
-
 !*          4.2.1 DZ DEPARTURE
-
         ICOUNT=0
         ISIMTY(JOBS)=NMDI
         CALL DEPART(NMXLEN,NDZLAY,NDZLAY,
      &   ICHZ,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTZ,IPOSZ,
      &   IDZVAR,ZDEP,ZSTDEV,ZAQC,ZLQC,ZPZOH,ZPZOL,
      &   ZZPPH,ZZPPL,ZPRESH5,ISIMTY)
-
 !*          4.2.2  DZ COST-FUNCTION COMPUTATION AND VARQC
 !*                 IADDZ is retained to stay close to UPPERAIR code.
-
         IF(ICOUNT.NE.0) THEN
           IF(LLJO) THEN
-
 !*                 Contract vertical correlation matrix
             IADDZ=1
             DO J2=1,ICOUNT
@@ -566,7 +504,6 @@
               ENDDO
               ZOM1DEP(IADDZ-1+J2)=ZDEP(IADDZ-1+J2)
             ENDDO
-
 !*                 Compute ZOM1DEP (NAG linear equation solver)
             INFO=0
             CALL F07FDF('L',ICOUNT,ZCORI,NDZLAY,INFO)
@@ -574,7 +511,6 @@
             CALL F07FEF('L',ICOUNT,1,ZCORI,NDZLAY,ZOM1DEP,NDZLAY,INFO)
             IF(INFO.NE.0) CALL ABOR1('SATEM: INVERSION ERROR')
             ICOR=1
-
 !*                 JO and VarQC
             CALL JOCOST(0,NSATEM,IABNOB,
      &       ZDEP(IADDZ),ZOM1DEP(IADDZ),ICOUNTZ(JOBS),
@@ -592,17 +528,13 @@
      &       ,ZSTDEV(IADDZ),ZPZOL,ZQCW(IADDZ))
           ENDIF
         ENDIF
-
 !*          4.2.3 RH/PWC DEPARTURE
-
         ICOUNT=0
         CALL DEPART(NMXLEN,NDZLAY,NDZLAY,
      &   ICHH,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTH,IPOSH,
      &   IPWCVAR,ZDEP,ZSTDEV,ZAQC,ZLQC,ZPHOH,ZPHOL,
      &   ZHPPH,ZHPPL,ZPRESH5,ISIMTY)
-
 !*          4.2.4  PWC COST-FUNCTION COMPUTATION AND VARQC
-
         IF(ICOUNT.NE.0) THEN
           IF(LLJO) THEN
             ZOM1DEP(1:ICOUNT)=ZDEP(1:ICOUNT)
@@ -623,18 +555,15 @@
      &       ,ZSTDEV(IADDP),ZPHOL,ZQCW(IADDP))
           ENDIF
         ENDIF
-
 !*          4.2.9 CLOSE THE OBS. SET LOOP
-
       ENDDO OBS_LOOP2
-
       IF(LLJO) THEN
         DEALLOCATE(ZCORV)
         DEALLOCATE(ZCORI)
       ENDIF
-
 !*    ------------------------------------------------------------------
 !*       8. RETURN
 !*          ------
       RETURN
       END SUBROUTINE SATEM
+

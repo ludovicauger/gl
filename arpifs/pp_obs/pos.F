@@ -282,12 +282,13 @@
 !        Modified 97-02-25 R. El Khatib (call PP2DINT for pp of T on PV levels)
 !        Modified 97-06-10 N.Wedi extended the upper air fields used in FPOS
 !    R. El Khatib : 97-06-02  3 NH fields
+!        R. El Khatib : 97-12-23 ZEVT0 ,LRUBC in GPCTY
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPPM     ,
      &            LVOR     ,LUVDER   ,LGPQ     ,LGPL     ,LGPI     ,
      &            LGPA     ,LSPQ     ,LSPL     ,LSPI     ,LSPA
-      USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
+      USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT    ,LRUBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
@@ -419,6 +420,8 @@
       REAL    ZSPL(NPROMA),            ZSPM(NPROMA)
 
       REAL    ZTSTAR(NPROMA),          ZT0(NPROMA)
+
+      REAL ZEVT0(NPROMA)
 
 !     ZTOUP : potential vorticity
 !     ZTETA : potential temperature
@@ -630,7 +633,7 @@
 
       IF (LDVDIV.OR.LDWVEL.OR.(LDVVEL.AND.(CDCONF.EQ.'M'))) THEN
         CALL GPCTY (NPROMA,KSTART,KEND,NFLEVG,VDELB,VBH,ZUT0(1,1),
-     &   ZVT0(1,1),ZVIDT0(1,1),ZDELP,ZRDELP,ZLNPR,ZALPH,
+     &   ZVT0(1,1),ZVIDT0(1,1),ZEVT0,LRUBC,ZDELP,ZRDELP,ZLNPR,ZALPH,
      &   ZRTGR,ZSPL,ZSPM,ZEVEL,ZVVEL,ZPSDIV,ZDIVDP)
       ENDIF
 

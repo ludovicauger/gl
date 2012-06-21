@@ -351,9 +351,10 @@
      &      ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
             IERR=1
           ELSE
+            ZEPS=PEPS*10.*MAX(ZREF,PREF)
             IERRA=0
             DO JFLEV = 0,KFLEV
-              IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.PEPS) THEN
+              IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.ZEPS) THEN
                 WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',
      &                          'LEVEL ',JFLEV,' : ',
      &           'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)

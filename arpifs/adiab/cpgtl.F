@@ -16,7 +16,8 @@
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFPASS   ,NPROMA   ,
      &            NG2D9    ,NG3D9    ,NPROMM   ,LVOR     ,LGRAQ    ,
      &            LUVDER
-      USE YOMCT0   , ONLY : LMLTSK   ,LIOGP5   ,LSLAG    ,LMESSP
+      USE YOMCT0   , ONLY : LMLTSK   ,LIOGP5   ,LSLAG    ,LMESSP   ,
+     &            LRUBC 
       USE YOMCT2   , ONLY : NSTOP2
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCST   , ONLY : RD       ,RV
@@ -167,6 +168,7 @@
 !        J.F. Mahfouf : 97-02-25 Initialisation of SL buffers at t-dt
 !        J.M. Piriou  : 97-08-21 APLPARSTL's arguments lock.
 !        F. Veerse    : 97-11-13 Dimensions of ZUNTL9,ZVNLT9,ZTNLT9,ZSPNLT9
+!        R. El Khatib : 97-12-23 PEVT0 ,LRUBC in GPCTY
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -400,11 +402,14 @@
 ! ZVVEL0 : (NPROMA,  NFLEVG)     ; (W/P) VERT. VEL. DIVIDED BY PRESSURE
 ! ZSDIV0 : (NPROMA,0:NFLEVG)     ; SUM OF DIVERGENCE
 ! ZDIVP0 : (NPROMA,  NFLEVG)     : DIVERGENCE.(V X DELTA P)
+!     ==== COMPUTED BY GPCTY ONLY ===
+! ZEVT0  : (NPROMA)              : ETA DOT D P/D ETA AT THE TOP
 
       REAL ZEVEL0(NPROMA,0:NFLEVG)
       REAL ZSDIV0(NPROMA,0:NFLEVG)
       REAL ZVVEL0(NPROMA,  NFLEVG)
       REAL ZDIVP0(NPROMA,  NFLEVG)
+      REAL ZEVT0(NPROMA)
 
 ! ZEVEL5 : (NPROMA,0:NFLEVG)     ; ETADOT DP/DETA
 ! ZVVEL5 : (NPROMA,  NFLEVG)     ; (W/P) VERT. VEL. DIVIDED BY PRESSURE
@@ -743,7 +748,7 @@
 !*    2.4   Solve continuity equation
 
       CALL GPCTY(NPROMA,IST,IEND,NFLEVG,VDELB,VBH
-     &          ,PUT5  ,PVT5  ,PDIVT5
+     &          ,PUT5  ,PVT5  ,PDIVT5,ZEVT0,LRUBC
      &          ,ZDELP5(1,1)  ,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5
      &          ,ZPRE5L,ZPRE5M ,ZEVEL5,ZVVEL5,ZSDIV5
      &          ,ZDIVP5)

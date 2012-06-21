@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH
+     &            NPPPSH   ,NBIAS
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NFLEVG   ,NSMAX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
@@ -19,7 +19,7 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            NAGDIO   ,MAXFIELD
+     &            CFNBS    ,NAGDIO   ,MAXFIELD
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -116,6 +116,9 @@
           ELSEIF (KFILE.EQ.2) THEN
             IUNTIN = NFGISH
             CLFNISH=CFNRF
+          ELSEIF (KFILE.EQ.3) THEN
+            IUNTIN = NBIAS
+            CLFNISH=CFNBS
           ELSEIF (KFILE.EQ.5) THEN
             IUNTIN = NPPPSH
             CLFNISH=CFNPL

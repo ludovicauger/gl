@@ -1,10 +1,10 @@
-      SUBROUTINE SUGRIDASM(LDFIRST,KFILE,KDEB2,KFIN,KGP,PFIELD)
+      SUBROUTINE SUGRIDASM(LDFIRST,KFILE,KDEB,KFIN,KGP,PFIELD)
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH   ,NBIAS
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSA    ,NDGEN    ,
-     &            NDLON    ,NFLEVG   ,NSMAX
+     &            NPPPSH
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
+     &            NFLEVG   ,NSMAX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -14,12 +14,11 @@
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,LRPOLE   ,
-     &            LELAM    ,LMESSP
+     &            LELAM
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS
+      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -43,7 +42,7 @@
 !                                     KFILE = 1 the CFNGSH file is read
 !                                     KFILE = 2 the CFNRF  file is read
 !                                     KFILE = 5 the CFNPL  file is read
-!                             KDEB2 - first latitude to be read from file
+!                             KDEB  - first latitude to be read from file
 !                             KFIN  - last latitude to be read from file
 !                             KGP   - dimension for PFIELD
 !                             PFIELD - array for fields
@@ -80,17 +79,15 @@
 !                   J. Boutahar 95-12-15 (read the NPPPSH unit in
 !                                         the 2th part of FULL-POS)
 !        Modified : Mehdi ELABED 95-12-18 (call SUGRCLIA)
+!                   97-11-14 D. Giard (cleaning)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
-
-      REAL ZREAL(NDLON*(NDGL+2))
       REAL PFIELD(NBDYSZ,KGP)
+      REAL ZREAL(NDLON*(NDGL+2))
       REAL ZGEMU(NDGSA:NDGEN)
       INTEGER IDATEF(11)
-      REAL    Z2SINLA(NDGLG)
-      INTEGER I2NLOP(NDGLG),I2NOZP(NDGLG)
       CHARACTER*16 CLIDEN,CLLEC,CLPAS
       CHARACTER CLFNISH*19
 
@@ -116,15 +113,11 @@
           ELSEIF (KFILE.EQ.2) THEN
             IUNTIN = NFGISH
             CLFNISH=CFNRF
-          ELSEIF (KFILE.EQ.3) THEN
-            IUNTIN = NBIAS
-            CLFNISH=CFNBS
           ELSEIF (KFILE.EQ.5) THEN
             IUNTIN = NPPPSH
             CLFNISH=CFNPL
           ELSE
-            WRITE(*,'('' INVALID ARGUMENT TO SUGRIDASM, KFILE='',
-     &       I6)')KFILE
+            WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
             CALL ABOR1('SUGRIDASM: ABOR1 CALLED')
           ENDIF
 
@@ -140,8 +133,7 @@
             IUNTIN = NINISH
             CLFNISH=CEFNLSH
           ELSE
-            WRITE(*,'('' INVALID ARGUMENT TO SUGRIDASM, KFILE='',
-     &       I6)')KFILE
+            WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
             CALL ABOR1('SUGRIDASM: ABOR1 CALLED')
           ENDIF
 
@@ -152,7 +144,7 @@
 
         INBARI=0
         CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
-     &   .TRUE.,1,1,INBARI,CLLEC)
+     &              .TRUE.,1,1,INBARI,CLLEC)
 
         CALL LFIMST(IREP,IUNTIN,.FALSE.)
         IF (LRFILAF) THEN
@@ -163,22 +155,15 @@
 
         ZEPS=1.E-10
 
+        LLFICP=.FALSE.
         IF (LELAM) THEN
-
-          DO J=1,NDGLG
-            I2NLOP(J)=0.
-            I2NOZP(J)=0.
-            Z2SINLA(J)=0.
-          ENDDO
           CALL CCHIEN (CLLEC,IUNTIN,0)
-
+          LLPOLE=.FALSE.
         ELSE
-
           CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-     &     NDGL,NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &     LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+     &      NDGL,NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
+     &      LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
           LLPOLE=LRPOLE.AND.NDGSA.LT.0
-
         ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -264,27 +249,22 @@
           WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
           IF (LLPOLE) THEN
             WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-            KDEB2=0
+            KDEB=0
             KFIN=NDGL+1
           ELSE
             WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-            KDEB2=1
+            KDEB=1
             KFIN=NDGL
           ENDIF
         ELSE
           WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-          KDEB2=1
+          KDEB=1
           KFIN=NDGL
         ENDIF
         IF (LLFICP.AND..NOT.LLPOLE ) THEN
           IINDEX=NLOEN(1)
         ELSE
           IINDEX=0
-        ENDIF
-
-        IF (LELAM) THEN 
-          KDEB2=1
-          KFIN=NDGL
         ENDIF
 
         WRITE(NULOUT,*) ' SETUP OF GRIDPOINT FIELDS, NFLDPTP :',NFLDPTP
@@ -294,201 +274,187 @@
 !        3.    READ IN PROGNOSTIC FIELDS.
 !              --------------------------
 
-
 !*       3.1   OCEAN
+
         IFIELD=0
         DO JC=1,NCOC
           DO JV=1,NVOC
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (COCEAN(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,COCEAN(JC,JV)(1:4),1,COCEAN(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,COCEAN(JC,JV)(1:4),1,
+     &                    COCEAN(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO OCEAN '',I2.2,1X,I2.2,1X,I3.3)') COCEAN(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO OCEAN '',I2.2,1X,I2.2,1X,I3.3)')
+     &          COCEAN(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.2   SOILB
+
         DO JC=1,NCSS
           DO JV=1,NVSO
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (CSOILB(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,CSOILB(JC,JV)(1:4),1,CSOILB(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,CSOILB(JC,JV)(1:4),1,
+     &                    CSOILB(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO SOILB '',I2.2,1X,I2.2,1X,I3.3)') CSOILB(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO SOILB '',I2.2,1X,I2.2,1X,I3.3)')
+     &          CSOILB(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.3   VEGET
+
         DO JC=1,NCSV
           DO JV=1,NVEG
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (CVEGET(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,CVEGET(JC,JV)(1:4),1,CVEGET(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,CVEGET(JC,JV)(1:4),1,
+     &                    CVEGET(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO VEGET '',I2.2,1X,I2.2,1X,I3.3)') CVEGET(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO VEGET '',I2.2,1X,I2.2,1X,I3.3)') 
+     &          CVEGET(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.4   SNOWC
+
         DO JC=1,NCSN
           DO JV=1,NVSC
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (CSNOWC(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,CSNOWC(JC,JV)(1:4),1,CSNOWC(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,CSNOWC(JC,JV)(1:4),1,
+     &                    CSNOWC(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO SNOWC '',I2.2,1X,I2.2,1X,I3.3)') CSNOWC(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO SNOWC '',I2.2,1X,I2.2,1X,I3.3)')
+     &          CSNOWC(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.5   SNOWG
+
         DO JV=1,NVSG
           IFIELD=IFIELD+1
           INDEX=IINDEX
           IF (CSNOWG(JV).NE.'                ') THEN
-            CALL FACILE(IREP,IUNTIN,CSNOWG(JV)(1:4),1,CSNOWG(JV)(5:),
-     &       ZREAL,.FALSE.)
-
-            DO JGL=KDEB2,KFIN
+            CALL FACILE(IREP,IUNTIN,CSNOWG(JV)(1:4),1,
+     &                  CSNOWG(JV)(5:),ZREAL,.FALSE.)
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO SNOWG '',I2.2,1X,I3.3)') CSNOWG(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO SNOWG '',I2.2,1X,I3.3)')
+     &        CSNOWG(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
 !*       3.6   RESVR
+
         DO JV=1,NVRS
           IFIELD=IFIELD+1
           INDEX=IINDEX
           IF (CRESVR(JV).NE.'                ') THEN
             CALL FACILE(IREP,IUNTIN,CRESVR(JV)(1:4),1,
-     &       CRESVR(JV)(5:),ZREAL,.FALSE.)
-
-            DO JGL=KDEB2,KFIN
+     &                  CRESVR(JV)(5:),ZREAL,.FALSE.)
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO RESVR '',I2.2,1X,I3.3)') CRESVR(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO RESVR '',I2.2,1X,I3.3)') 
+     &        CRESVR(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
 !*       3.7   WAVES
+
         DO JC=1,NCWV
           DO JV=1,NVWV
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (CWAVES(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,CWAVES(JC,JV)(1:4),1,CWAVES(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,CWAVES(JC,JV)(1:4),1,
+     &                    CWAVES(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO WAVES '',I2.2,1X,I2.2,1X,I3.3)') CWAVES(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO WAVES '',I2.2,1X,I2.2,1X,I3.3)')
+     &          CWAVES(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.8   EXTRP
+
         DO JC=1,NCXP
           DO JV=1,NVXP
             IFIELD=IFIELD+1
             INDEX=IINDEX
             IF (CEXTRP(JC,JV).NE.'                ') THEN
-              CALL FACILE(IREP,IUNTIN,CEXTRP(JC,JV)(1:4),1,CEXTRP(JC,
-     &         JV)(5:),
-     &         ZREAL,.FALSE.)
-
-              DO JGL=KDEB2,KFIN
+              CALL FACILE(IREP,IUNTIN,CEXTRP(JC,JV)(1:4),1,
+     &                    CEXTRP(JC,JV)(5:),ZREAL,.FALSE.)
+              DO JGL=KDEB,KFIN
                 DO JLON=1,NLOEN(JGL)
                   PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
                 ENDDO
                 INDEX=INDEX+NLOEN(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO EXTRP '',I2.2,1X,I2.2,1X,I3.3)') CEXTRP(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
+     &          '' INTO EXTRP '',I2.2,1X,I2.2,1X,I3.3)')
+     &          CEXTRP(JC,JV),JC,JV,NFLDPTP(IFIELD)
             ENDIF
           ENDDO
         ENDDO
 
 !*       3.9   XTRP2
 
-! IT IS NOT POSSIBLE TO ANALYSE SNOW in ALADIN !!! SEE V.CASSE
-
         DO JV=1,NVXP2
           IFIELD=IFIELD+1
           INDEX=IINDEX
           IF (CXTRP2(JV).NE.'                ') THEN
             IF (NCONF.EQ.701) THEN
+              ILEN=0
               CALL LFINFO(IREP,IUNTIN,CXTRP2(JV),ILEN,IPOS)
               IF (ILEN.LE.0)
      &         WRITE(0,'('' Attention flux manquant mis a 0 :'',I2)') JV
@@ -496,23 +462,22 @@
               ILEN=1
             ENDIF
             IF (ILEN.GT.0) THEN
-              CALL FACILE(IREP,IUNTIN,CXTRP2(JV)(1:4),1,CXTRP2(JV)(5:),
-     &         ZREAL,.FALSE.)
+              CALL FACILE(IREP,IUNTIN,CXTRP2(JV)(1:4),1,
+     &                    CXTRP2(JV)(5:),ZREAL,.FALSE.)
             ELSE
               DO J=1,NDLON*(NDGL+2)
                 ZREAL(J)= 0.
               ENDDO
             ENDIF
-
-            DO JGL=KDEB2,KFIN
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO XTRP2 '',I2.2,1X,I3.3)') CXTRP2(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO XTRP2 '',I2.2,1X,I3.3)') 
+     &        CXTRP2(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
@@ -523,62 +488,62 @@
 
 
 !*       4.1   VARSF
+
         DO JV=1,NVSF
           IFIELD=IFIELD+1
           INDEX=IINDEX
-          IF(CVARSF(JV).NE.'                '.AND..NOT.LMCC01) THEN
-            CALL FACILE(IREP,IUNTIN,CVARSF(JV)(1:4),1,CVARSF(JV)(5:),
-     &       ZREAL,.FALSE.)
-
-            DO JGL=KDEB2,KFIN
+          IF (CVARSF(JV).NE.'                '.AND..NOT.LMCC01) THEN
+            CALL FACILE(IREP,IUNTIN,CVARSF(JV)(1:4),1,
+     &                  CVARSF(JV)(5:),ZREAL,.FALSE.)
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO VARSF '',I2.2,1X,I3.3)') CVARSF(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO VARSF '',I2.2,1X,I3.3)') 
+     &        CVARSF(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
 !*       4.2   VCLIP
+
         DO JV=1,NVCLIP
           IFIELD=IFIELD+1
           INDEX=IINDEX
-          IF(CVCLIP(JV).NE.'                '.AND..NOT.LMCC01) THEN
-            CALL FACILE(IREP,IUNTIN,CVCLIP(JV)(1:4),1,CVCLIP(JV)(5:),
-     &       ZREAL,.FALSE.)
-
-            DO JGL=KDEB2,KFIN
+          IF (CVCLIP(JV).NE.'                '.AND..NOT.LMCC01) THEN
+            CALL FACILE(IREP,IUNTIN,CVCLIP(JV)(1:4),1,
+     &                  CVCLIP(JV)(5:),ZREAL,.FALSE.)
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO VCLIP '',I2.2,1X,I3.3)') CVCLIP(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO VCLIP '',I2.2,1X,I3.3)') 
+     &        CVCLIP(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
 !*       4.3   VCLIV
+
         DO JV=1,NVCLIV
           IFIELD=IFIELD+1
           INDEX=IINDEX
-          IF(CVCLIV(JV).NE.'                '.AND..NOT.LMCC01) THEN
-            CALL FACILE(IREP,IUNTIN,CVCLIV(JV)(1:4),1,CVCLIV(JV)(5:),
-     &       ZREAL,.FALSE.)
-
-            DO JGL=KDEB2,KFIN
+          IF (CVCLIV(JV).NE.'                '.AND..NOT.LMCC01) THEN
+            CALL FACILE(IREP,IUNTIN,CVCLIV(JV)(1:4),1,
+     &                  CVCLIV(JV)(5:),ZREAL,.FALSE.)
+            DO JGL=KDEB,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO VCLIV '',I2.2,1X,I3.3)') CVCLIV(JV),JV,
-     &  NFLDPTP(IFIELD)
+     &        '' INTO VCLIV '',I2.2,1X,I3.3)') 
+     &        CVCLIV(JV),JV,NFLDPTP(IFIELD)
           ENDIF
         ENDDO
 
@@ -586,6 +551,7 @@
 
 !*       5.  CLOSE FILE
 !            ----------
+
         CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 
 !     ------------------------------------------------------------------

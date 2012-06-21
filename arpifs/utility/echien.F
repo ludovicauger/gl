@@ -318,8 +318,8 @@
                 IF(KINF.EQ.0.OR.KINF.EQ.-1) THEN
                   WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',
      &            'MISMATCH : ',
-     &            'FILE = ',INLOPA(2), ' (C+I) ; ARGUMENT = ',KNLOPA(2),
-     &            ' (C+I+E)'
+     &            'FILE = ',INLOPA(2), ' (C+I+E) ; ARGUMENT = ',
+     &            KNLOPA(2),' (C+I)'
                   WRITE(KULOUT,*) ' PROPER INITIALIZATION OF (E) '
      &            ,'IS EXPECTED IN THE CALLING SUBROUTINE'
                   IF(KINF.EQ.0) THEN

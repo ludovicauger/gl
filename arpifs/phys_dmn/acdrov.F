@@ -276,17 +276,20 @@
           ENDIF
 !
           IF (LFGEL) THEN
+            ZZK=PITM(JLON)*GCGEL*
+     &          MAX(0.,1.-PVEG(JLON)/GVEGMX)*
+     &          MAX(0.,1.-PLAI(JLON)/GLAIMX)
             ZZTSP=ZTSP*MAX(0.,1.-PNEIJ(JLON)/GNEIMX)+
      &            PTP(JLON,1)*PNEIJ(JLON)/GNEIMX
-            ZZ=PITM(JLON)*GCGEL*
-     &          MAX(0.,1.-PVEG(JLON)/GVEGMX)*
-     &          MAX(0.,1.-PLAI(JLON)/GLAIMX)*
-     &          (RTT-ZZTSP)/(RCTGLA*RLMLT*TSPHY)
-            ZWPP = MAX(0.,PWP(JLON) + TSPHY * ZBFLO)
-            ZFGEL= ZWPP/PWPMX(JLON)*MAX(0.,ZZ)
+            ZZG = ZZK * (RTT-ZZTSP)/(RCTGLA*RLMLT*TSPHY)
+            ZZF = ZZK * (RTT-ZTSP)/(RCTGLA*RLMLT*TSPHY)
+!            ZWPP = MAX(0.,PWP(JLON) + TSPHY * ZBFLO)
+            ZWPP = MAX(0.,SIGN(PWP(JLON),PWP(JLON)-PWS(JLON)))
+            ZFGEL= ZWPP/PWPMX(JLON)*MAX(0.,ZZG)
             ZFGEL=MAX(0.,MIN(ZFGEL,ZWPP*ZITSP))
-            ZFGEL=MAX(0.,MIN((GWPIMX-PWPI(JLON))*ZITSP,ZFGEL))
-            ZFONTE=MIN(0.,ZZ)
+            ZWPIMX=MIN(GWPIMX,PWPMX(JLON))
+            ZFGEL=MAX(0.,MIN((ZWPIMX-PWPI(JLON))*ZITSP,ZFGEL))
+            ZFONTE=MIN(0.,ZZF)
             ZFONTE=-MAX(0.,MIN(-ZFONTE,PWPI(JLON)*ZITSP))
             PFGEL(JLON)=ZFGEL+ZFONTE
           ELSE

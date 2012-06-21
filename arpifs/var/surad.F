@@ -90,9 +90,7 @@
 
 !*       1. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COMPUTATIONS.
 !           -----------------------------------------------------
-
       MNRCH(:,:)=0
-
 !*          1.1 CMA DDR-2 TELLS YOU WHICH SATELLITES EXIST
 !*              IN A GIVEN CMA FILE. LOOP TIME SLOTS.
 !*              IN FUTURE NEED TO ADD DATA TYPE FROM BUFR MESSAGE
@@ -102,40 +100,25 @@
         IDD2TYP(1,JT)=1                      ! Type of sat data (Drasko
         IDD2SAI(2,JT)=MOBDD2(NCD2SAI2,JT)    ! to add this)
         IDD2SAT(2,JT)=MOBDD2(NCD2SAT2,JT)
-        IDD2TYP(2,JT)=1                     
+        IDD2TYP(2,JT)=1
         IDD2SAI(3,JT)=MOBDD2(NCD2SAI3,JT)
         IDD2SAT(3,JT)=MOBDD2(NCD2SAT3,JT)
-        IDD2TYP(3,JT)=1                       
+        IDD2TYP(3,JT)=1
         IDD2SAI(4,JT)=MOBDD2(NCD2SAI4,JT)
         IDD2SAT(4,JT)=MOBDD2(NCD2SAT4,JT)
-        IDD2TYP(4,JT)=1                       
+        IDD2TYP(4,JT)=1
         IDD2SAI(5,JT)=MOBDD2(NCD2SAI5,JT)
         IDD2SAT(5,JT)=MOBDD2(NCD2SAT5,JT)
-        IDD2TYP(5,JT)=1                       
+        IDD2TYP(5,JT)=1
         IDD2SAI(6,JT)=MOBDD2(NCD2SAI6,JT)
         IDD2SAT(6,JT)=MOBDD2(NCD2SAT6,JT)
         IDD2TYP(6,JT)=1
-        IF(MOD(IDD2SAI(1,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(1,JT).NE.0) IDD2SAT(1,JT) = 0
-        IF(MOD(IDD2SAI(2,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(2,JT).NE.0) IDD2SAT(2,JT) = 0
-        IF(MOD(IDD2SAI(3,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(3,JT).NE.0) IDD2SAT(3,JT) = 0
-        IF(MOD(IDD2SAI(4,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(4,JT).NE.0) IDD2SAT(4,JT) = 0
-        IF(MOD(IDD2SAI(5,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(5,JT).NE.0) IDD2SAT(5,JT) = 0
-        IF(MOD(IDD2SAI(6,JT)/100,10).EQ.0 .AND. 
-     &         IDD2SAT(6,JT).NE.0) IDD2SAT(6,JT) = 0
       ENDDO
-
 !*          1.2 CALL OF GETSATID WHICH IS THE ROUTINE SETTING UP THE
 !*              Satids which are in CMA
-
       CALL GETSATID(NOBFNUM,NMDI,IDD2SAI,IDD2SAT,IDD2TYP
      &             ,INNOAA,INDMSP,INMET,INGOES,INGMS
      &             ,INOAAID,IDMSPID,IMETEOID,IGOESID,IGMSID)
-
       WRITE(NULOUT,*) ' ASSIGNED NOAA SATELLITES ',
      &               (INOAAID(JN,1),JN=1,INNOAA)
       WRITE(NULOUT,*) ' ASSIGNED DMSP SATELLITES ',
@@ -146,23 +129,19 @@
      &               (IGOESID(JN,1),JN=1,INGOES)
       WRITE(NULOUT,*) ' ASSIGNED GMS SATELLITES ',
      &               (IGMSID(JN,1),JN=1,INGMS)
-
       NIDSAT(:)=0
       DO JN=1,INNOAA
         NIDSAT(JN) = INOAAID(JN,2)
         WRITE(CIDSAT(JN,1),'(I8)') INOAAID(JN,1)
         WRITE(CIDSAT(JN,2),'(I8)') INOAAID(JN,2)
       ENDDO
-
       WRITE(NULOUT,*) ' INITIALISING ',INNOAA
      &  ,' NOAA SATELLITES: ',
      & (NIDSAT(JN),CIDSAT(JN,1),CIDSAT(JN,2),'  ',JN=1,INNOAA)
-
 !*          1.3 CALL OF RTSETUP WHICH IS THE ROUTINE SETTING UP THE
 !*              CONSTANTS FOR THE RADIATIVE TRANSFER CODE AND CALLS
-!*              to ROUTINES TO set satellite specific parameters 
-!*              Could add METEOSAT, GOES, SSM/I setup routines here....      
-
+!*              to ROUTINES TO set satellite specific parameters
+!*              Could add METEOSAT, GOES, SSM/I setup routines here....
       IF(LECMWF) THEN
         IF(LSCREEN) THEN
           CALL SUADVAR(INLEV,ZPRTV,INNOAA,NIDSAT,NJPPF)! TOVS 1DVAR setup
@@ -170,7 +149,6 @@
           CALL RTSETUP(INNOAA,NIDSAT,INLEV,ZPRTV)
         ENDIF
         WRITE(NULOUT,*) ' SURAD NJPPF= ',NJPPF
-
         IF(INLEV.NE.NLSAT) THEN
           WRITE(NULERR,'('' INLEV = '',I10,2X
      &     ,''IS INCONSISTENT WITH NLSAT = '',I10)') INLEV,NLSAT
@@ -182,11 +160,9 @@
         INLEV=NLSAT
         RADPRE(:)=0.
       ENDIF
-
 !*          1.4 REPEAT FOR OLD-STYLE SATEM SAT ID
-
-      ISAT(1:5,1)=(/235,236,237,239,038/)
-      ISAT(1:5,2)=(/ 10, 11, 12, 14, 14/)
+      ISAT(1:6,1)=(/235,236,237,239,037,038/)
+      ISAT(1:6,2)=(/ 10, 11, 12, 14, 12, 14/)
       INSATEM=0
       IFOUND(:)=0
       DO JT=1,NOBFNUM
@@ -211,22 +187,15 @@
       WRITE(NULOUT,*) ' INITIALISING ',INSATEM
      &  ,' NOAA SATEM SATELLITES: ',
      & (NIDSATS(JN),CIDSATS(JN),' ',JN=1,INSATEM)
-
       IF ( LCANARI ) RETURN
-
 !     ------------------------------------------------------------------
-
 !*       2. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COST FUNCTIONS
 !           ------------------------------------------------------
-
 !*          2.1. LIST OF TOVS CHANNELS (NOT ALL WILL BE USED)
-
       MNRCH(1,1)=19
       MCHNUM(1:MNRCH(1,1),1,1)=
      &   (/1,2,3,4,5,6,7,10,11,12,13,14,15,22,23,24,25,26,27/)
-
 !*  All other areas, same as first area.
-
       DO JAREA=1,NMXAREA
         DO JS=1,NMXSOBT
           IF(JS.EQ.1 .AND. JAREA.EQ.1) CYCLE
@@ -236,7 +205,6 @@
           ENDDO
         ENDDO
       ENDDO
-
       WRITE(NULOUT,*) ' LIST OF TOVS CHANNELS: '
       DO JAREA = 1,NMXAREA
         DO JS= 1,NMXSOBT
@@ -245,26 +213,21 @@
      &    ,' AREA: ',JAREA,' SUB-TYPE: ',JS
      &    ,' CHAN: ',(MCHNUM(JCH,JS,JAREA),JCH=1,MNRCH(JS,JAREA))
           IF(MNRCH(JS,JAREA).GT.NMXTCHU)
-     &      CALL ABOR1('SURAD:TOO MANY TOVS CHANNELS!') 
+     &      CALL ABOR1('SURAD:TOO MANY TOVS CHANNELS!')
         ENDDO
       ENDDO
-
 !*          2.2  INTERCHANNEL CORRELATION MATRICES FOR
 !*               RAD OBS ERRORS (BRIGHTNESS TEMPERATURES).
-
 !   IDENTITY MATRIX FOR INTERCHANNEL CORRELATION MATRIX (FOR ALL
 !   TOVS CATEGORIES) TO START WITH.
       ZVCOR(:,:)=0.
       DO JCH = 1,NMXTCH
         ZVCOR(JCH,JCH) = 1.
       ENDDO
-
       CLMETHOD = 'CHOLESKI'
       LLCHECK  = .FALSE.
-
       DO JAREA = 1,NMXAREA
         DO JS= 1,NMXSOBT
-
           DO JCH = 1,MNRCH(JS,JAREA)
             ICH=MCHNUM(JCH,JS,JAREA)
             DO JCHB= 1,MNRCH(JS,JAREA)
@@ -272,27 +235,21 @@
               VCOINV(JCH,JCHB,JS,JAREA) = ZVCOR(ICH,ICHB)
             ENDDO
           ENDDO
-
           IF(MNRCH(JS,JAREA).NE.0) THEN
             CALL MATRIXIN(CLMETHOD,LLCHECK,VCOINV(1,1,JS,JAREA)
      &       ,MNRCH(JS,JAREA),NMXTCHU,0.00000001)
           ENDIF
-
         ENDDO
       ENDDO
-
 !*    ------------------------------------------------------------------
-
 !*       3. SET UP LOGISTIC PARAMETRES FOR SATEM DZ COST FUNCTIONS
 !           ------------------------------------------------------
-
 !*          3.1. WHAT LAYERS TO USE.
 !*               First French OI, then ECMWF and French 3D-Var.
       IF(NDZLAY.EQ.JPFLAY) THEN
         DO JAREA = 1,NMXAREA
           DO JS = 1,NMXSOBT
             MNDZL(JS,JAREA) = NDZLAY
-
             MDZLNH(1:14,JS,JAREA)=
      &        (/ 1000, 2000, 3000, 5000, 7000,10000,15000,20000,25000
      &         ,30000,40000,50000,70000, 85000/)
@@ -308,7 +265,6 @@
      &    (/ 1000, 3000, 5000,10000,30000,50000, 70000/)
         MDZLNL(1:JPSLAY,1,1)=
      &    (/ 3000, 5000,10000,30000,50000,70000,100000/)
-
         DO JAREA = 1,NMXAREA
           DO JS = 1,NMXSOBT
             IF(JS.EQ.1 .AND. JAREA.EQ.1) CYCLE
@@ -340,7 +296,6 @@
           ENDIF
         ENDDO
       ENDIF
-
       WRITE(NULOUT,*) ' NO. OF SATEM THICKNESS LAYERS TO BE USED: '
       DO JS= 1,NMXSOBT
         DO JAREA = 1,NMXAREA
@@ -354,20 +309,14 @@
      &       CALL ABOR1('SURAD: TOO MANY SATEM LAYERS!')
         ENDDO
       ENDDO
-
 !*          3.2  VERTICAL CORRELATION MATRICES FOR DZ
 !                CORRELATIONS TAKEN FROM OI (SUBROUTINE SETERR)
-
-
 !*          3.20  JUST IDENTITY TO START WITH
-
       VDZCOR(:,:,:,:) = 0.
       DO JLAY = 1,NDZLAY
         VDZCOR(JLAY,JLAY,:,:) = 1.
       ENDDO
-
 !*          3.21  SATEM 7-LAYER CLEAR AIR VERTICAL CORRELATIONS
-
       DATA
      & ((ZVCODZ(I,J,1),I=JPSLAY,1,-1),J=JPSLAY,1,-1)/
      & 1.00, 0.22,-0.18, 0.00, 0.00, 0.00, 0.00,
@@ -377,9 +326,7 @@
      & 0.00, 0.00, 0.16, 0.00, 1.00, 0.00, 0.00,
      & 0.00, 0.00, 0.00, 0.15, 0.00, 1.00, 0.27,
      & 0.00, 0.00, 0.00, 0.00, 0.00, 0.27, 1.00/
-
 !*          3.22  SATEM 7-LAYER CLOUDY AIR VERTICAL CORRELATIONS
-
       DATA
      & ((ZVCODZ(I,J,2),I=JPSLAY,1,-1),J=JPSLAY,1,-1)/
      & 1.00, 0.22,-0.34, 0.00, 0.00, 0.00, 0.00,
@@ -389,9 +336,7 @@
      & 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00,
      & 0.00, 0.00, 0.00, 0.20, 0.00, 1.00, 0.27,
      & 0.00, 0.00, 0.00, 0.00, 0.00, 0.27, 1.00/
-
 !*          3.23  SATEM 7-LAYER MICROWAVE VERTICAL CORRELATIONS
-
       DATA
      & ((ZVCODZ(I,J,3),I=JPSLAY,1,-1),J=JPSLAY,1,-1)/
      & 1.00, 0.22,-0.34, 0.00, 0.00, 0.00, 0.00,
@@ -401,9 +346,7 @@
      & 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00,
      & 0.00, 0.00, 0.00, 0.20, 0.00, 1.00, 0.27,
      & 0.00, 0.00, 0.00, 0.00, 0.00, 0.27, 1.00/
-
 !*          3.21  SATEM 14-LAYER VERTICAL CORRELATIONS (PROVISOIRE)
-
       IF(NDZLAY.EQ.JPFLAY)THEN
         ZRR=0.2
         WRITE(0,*) '    '
@@ -428,9 +371,7 @@
       ENDIF
  1009 FORMAT(1X,I3,A1,I4,1X,14(1X,F4.2))
  1008 FORMAT(10X,14(1X,I4))
-
 !*          3.25  REPLACE WITH NUMBERS FROM DATA STATEMENT
-
       DO JAREA = 1,NMXAREA
         DO JS= 1,JPSRET
           DO JLAY = 1,MNDZL(JS,JAREA)
@@ -446,19 +387,16 @@
           ENDDO
         ENDDO
       ENDDO
-
 !*          3.3  SATEM DZ OBSERVATION ERRORS (In meters)
 !                THESE WERE TAKEN FROM OI (SUBROUTINE SETERR) AND THEY
 !                ARE SET HERE (NOT IN COH) BECAUSE THIS IS WHERE THE
 !                SATEM LAYERS ARE DEFINED
-
 !*               1 - NESDIS 7-LAYER CLEAR AIR ERRORS
 !*               2 - NESDIS 7-LAYER CLOUDY ERRORS
 !*               3 - NESDIS 7-LAYER MICROWAVE ERRORS
 !*               4 - 1D-VAR 7-LAYER CLEAR AIR ERRORS
 !*               5 - 1D-VAR 7-LAYER CLOUDY ERRORS
 !*               6 - 1D-VAR 7-LAYER MICROWAVE ERRORS
-
       DATA
      & (ZERRDZ(I,1),I=JPSLAY,1,-1)
      &     /27.00,17.00,25.00,53.00,33.00,36.00,74.00/
@@ -472,10 +410,8 @@
      &     / 9.53, 8.39,13.61,20.22,33.00,36.00,74.00/
      &,(ZERRDZ(I,6),I=JPSLAY,1,-1)
      &     /12.77,11.70,18.31,22.86,33.00,36.00,74.00/
-
 !*          3.3.1 COPY DZ OBSERVATION ERRORS TO yomtvrad.h
 !*                Convert to geopotential units.
-
       IF(NDZLAY.EQ.JPSLAY .OR. LSCREEN) THEN
         DO JRET = 1,2*JPSRET
           DO JLAY = 1,JPSLAY
@@ -483,19 +419,14 @@
           ENDDO
         ENDDO
       ENDIF
-
 !*          3.3.2 PWC OBSERVATION ERRORS IN yomtvrad.h
 !                 OERRPWCREL=15% times Saturation PWC (see PWCOERR)
 !                 ORERPWC= round off error
-
       OERRPWCREL=0.15
       ORERPWC=0.5
-
 !*    ------------------------------------------------------------------
-
 !*       4. SET UP LOGISTIC PARAMETRES FOR SATEM PWC COST FUNCTIONS
 !           ------------------------------------------------------
-
 !*          4.1. WHAT LAYERS TO USE.
       DO JAREA = 1,NMXAREA
         IF(LSCREEN .OR. LECMWF) THEN
@@ -510,7 +441,6 @@
           ENDDO
         ENDIF
       ENDDO
-
       WRITE(NULOUT,*) ' NO. OF SATEM PWC LAYERS TO BE USED: '
       DO JS= 1,NMXSOBT
         DO JAREA = 1,NMXAREA
@@ -520,13 +450,11 @@
      &      ,' LAYER: ',(MPWCLNH(JLAY,JS,JAREA)/100,'/'
      &          ,MPWCLNL(JLAY,JS,JAREA)/100,','
      &          ,JLAY=1,MNPWCL(JS,JAREA))
-
           IF(MNPWCL(JS,JAREA).GT.JPSLAY)
-     &       CALL ABOR1('SURAD:TOO MANY PWC LAYERS!') 
+     &       CALL ABOR1('SURAD:TOO MANY PWC LAYERS!')
         ENDDO
       ENDDO
-
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SURAD
+

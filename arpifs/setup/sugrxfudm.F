@@ -38,6 +38,7 @@
 !     Modifications.
 !     --------------
 !        Original : 97-12-05
+!        Modified : 98-01-05 D. Giard (soil fluxes)
 !     ------------------------------------------------------------------
 
 
@@ -51,8 +52,8 @@
      &            LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,
      &            LXNEBTT  ,LXNEBPA  ,LTXTRD   ,LTXTRC   ,LXCLS    ,
      &            LTXTRT   ,LTXPLC   ,LTXPLS   ,LTXR     ,LXSF     ,
-     &            LXBAS    ,NFDXFU  
-      USE YOMPHY   , ONLY : LNEIGE 
+     &            LXBAS    ,LXSOIL   ,NFDXFU  
+      USE YOMPHY   , ONLY : LNEIGE   ,LSOLV 
       USE YOMDIF   , ONLY : CFIELD   ,CXREF
       USE YOMIOS   , ONLY : NIOXFU   ,NBLIOXF  ,NIOBFXF  ,NPCKFXF  ,
      &            NEXPBXF
@@ -520,6 +521,34 @@
       IF(LXNEBPA) THEN
         ISTLOOP=86
         IENDLOOP=89
+        DO JV=ISTLOOP,IENDLOOP
+          IFIELD=IFIELD+1
+          INUM=INUM+1
+          IF (INUM.LE.MAXFIELD.AND.IFIELD.LE.NFDXFU) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDFUFA(IUNTIN,CXREF(JV),CFIELD(JV),IDEB,IFIN,
+     &         INDEX,ZFIELDBUF,0,1,-9,.FALSE.,.TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              ZFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' INCOMING OVERFLOW !'
+            CALL ABOR1('SUGRXFUDM : ABOR1 CALLED')
+          ENDIF
+        ENDDO
+      ENDIF
+
+
+!*    3.14   SOIL FLUXES
+
+      IF(LXSOIL) THEN
+        ISTLOOP=100
+        IF (LSOLV) THEN
+          IENDLOOP=108
+        ELSE
+          IENDLOOP=105
+        ENDIF
         DO JV=ISTLOOP,IENDLOOP
           IFIELD=IFIELD+1
           INUM=INUM+1

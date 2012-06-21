@@ -237,9 +237,6 @@
       REAL ZGFU(NPROMA,NFDCFU)
       REAL ZXFU(NPROMA,NFDXFU)
       REAL ZDIF(NPROMA)
-      REAL ZBUF(NPROMA,MAX(KFLDFPB,NFPVT0))
-
-
       REAL ZC1(NPROMA),ZC2(NPROMA),ZC3(NPROMA),ZCG(NPROMA),
      &     ZCN(NPROMA),ZCT(NPROMA),ZNEIJG(NPROMA),ZNEIJV(NPROMA),
      &     ZWFC(NPROMA),ZWPMX(NPROMA),ZWSEQ(NPROMA),ZWSMX(NPROMA),
@@ -764,7 +761,17 @@
               ENDDO
             ENDIF
           ELSEIF (CL2FIELD.EQ.CNFDSW.AND.LSOLV.AND.LFGEL) THEN
-            IF(NFPCLI.GE.3)THEN
+            Z1SWDX=1./WDXI
+            IF (NFPCLI.LE.1) THEN
+!              Interpolation of relative value Wdf/Wdmax
+              DO JROF=IST,IEND
+                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)*Z1SWDX
+              ENDDO
+            ELSEIF (NFPCLI.EQ.2) THEN
+              WRITE(NULOUT,*) 
+     &         'NFPCLI=2 INCOMPATIBLE WITH FROZEN DEEP SOIL WETNESS'
+              CALL ABOR1('HPOS : ABOR1 CALLED')
+            ELSE
 !              ISBA option
               LLHMT=.FALSE.
               CLLOCK='ACSOL  '

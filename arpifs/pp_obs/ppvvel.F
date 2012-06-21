@@ -83,11 +83,13 @@
 !     --------------
 !        ORIGINAL : 89-01-26
 !        MODIFIED : 92-12-02 M.HAMRUD ( EXTRAP. UNDER SURFACE)
+!        R. El Khatib : 97-12-23 ZEVT0 ,LRUBC in GPCTY
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NPPM
       USE YOMGEM   , ONLY : VBH      ,VDELB
+      USE YOMCT0   , ONLY : LRUBC
 
       IMPLICIT LOGICAL (L)
 
@@ -115,6 +117,7 @@
       REAL ZVVEL(KPROMA,0:KFLEV)
       REAL ZPSDIV(KPROMA,0:KFLEV)
       REAL ZDIVDP(KPROMA,KFLEV)
+      REAL ZEVT0(KPROMA)
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS VERTICAL VELOCITY OMEGA
@@ -124,7 +127,7 @@
 !*       1.1   COMPUTE OMEGA/P ON FULL MODEL LEVELS.
 
       CALL GPCTY (KPROMA,KSTART,KPROF,KFLEV,VDELB,VBH,PUF(1,1),PVF(1,1),
-     &            PDIVF,PDELP,PRDELP,PLNPR,PALPH,PRTGR,
+     &            PDIVF,ZEVT0,LRUBC,PDELP,PRDELP,PLNPR,PALPH,PRTGR,
      &            PSPL,PSPM,ZEVEL,ZVVEL(1,1),ZPSDIV,ZDIVDP)
 
 !*       1.2   COMPUTE OMEGA ON FULL LEVELS .

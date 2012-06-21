@@ -95,6 +95,7 @@
 !        F. Bouttier : 96-05-30    : Print iteration index if given
 !        F. Rabier     96-09-25 : no alloc/dealloc of traj when TL option
 !        E. Andersson  97-05-21 : Make iter. counter available in /common/
+!        T. Bergot     98-01    : pb alloc traj if L801TL=F (suallt / suunlt)
 !        L. Dragulanescu97-05-23: 3DVAR ALADIN
 !     ----------------------------------------------------------------------
 
@@ -203,6 +204,13 @@
           CALL SUGTO0(NVADIM,PVAZG)
         ENDIF
       ENDIF
+
+!        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
+
+       IF(NCONF.EQ.801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
+         CALL SUALLT
+         IF(LELAM) CALL SUELLT
+       ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -402,8 +410,12 @@
 
 !     ------------------------------------------------------------------
 
-!*       6.    SUM UP COST FUNCTION.
-!              ---------------------
+!*       6.    SUM UP COST FUNCTION, RELEASE SPACE FOR TRAJECTORY.
+!              ---------------------------------------------------
+
+      IF(NCONF.EQ.801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
+        CALL SUUNLT
+      ENDIF
 
       CALL EVCOST(PZF)
       CALL SCAAS(NVADIM,PVAZG,PVAZG,ZPSC)

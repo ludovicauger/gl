@@ -1,6 +1,38 @@
       SUBROUTINE GPINIDDH(KGL1,KGL2,KST,KEND
      &                   ,KDDHI,PDHSF,PDHCV,PNEB,PCLCT
      &                   ,KVDHGO,KVDHJ,kstglo)
+!****
+!     ------------------------------------------------------------------
+
+!     INITIALIZING THE LOCATION & WEIGHT VECTORS.
+!     DIAGNOSTICS PAR DOMAINES HORIZONTAUX
+!     ------------------------------------
+
+!       -------------------------------------------------------
+!     GOAL
+!     ----
+
+!     INPUT PARAMETERS
+!     ----------------
+
+!     ARGUMENTS IMPLICITES
+!     --------------------
+
+!     AUTRES ENTREES
+!     --------------
+
+!     OUTPUT
+!     ------
+
+!     WRITTEN BY
+!     ----------
+
+!     MODIFIED
+!     --------
+!     98-01-02 J.M. Piriou: pole points weights are initialized to a zero value.
+
+
+!     ------------------------------------------------------------------
 !     IDDHI(NPROMA) : DISTRIBUTION OF INTERNAL AREAS INDEXES
 !     PDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
 !     PDHCV(NPROMA,0:NFLEVG,NDHCVSU): VERTICAL FIELDS FOR ACCUMULATION
@@ -34,14 +66,29 @@
         IROF=NSTABUF(KGL1)-1
         DO JGL=KGL1,KGL2
           DO JLON=0,NLOEN(JGL)+2
-            IROF=IROF+1
+!
+!           Compute IBIN: 1 if inside significant part
+!           of gaussian grid, 0 if ARPEGE pole points
+!           or ALADIN extension areas.
+!
+!           Longitude part of IBIN.
+!
             IBIN=MAX(0,SIGN(1,JGL-NDGUN))
             IBIN=MIN(IBIN,MAX(0,SIGN(1,NDGUX-JGL)))
+            IBIN=MIN(IBIN,MAX(0,SIGN(1,JGL-1)))
+            IBIN=MIN(IBIN,MAX(0,SIGN(1,NDGL-JGL)))
+!
+!           Latitude part of IBIN.
+!
             IBIN=MIN(IBIN,MAX(0,SIGN(1,JLON-NDLUN)))
             IBIN=MIN(IBIN,MAX(0,SIGN(1,NLOEN(JGL)-JLON)))
             IBIN=MIN(IBIN,MAX(0,SIGN(1,NDLUX-JLON)))
+!
+!           Initialize location & weight vectors.
+!
             ILON=MAX(1,MIN(NLOEN(JGL),JLON))
             IGL=MAX(1,MIN(NDGL,JGL))
+            IROF=IROF+1
             KDDHI(IROF)=NDDHI(ILON+NSTAGP(IGL))
             PDHSF(IROF)=REAL(IBIN)*HDSF(ILON+NSTAGP(IGL))
           ENDDO

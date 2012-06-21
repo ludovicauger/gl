@@ -38,6 +38,7 @@
 !     Modifications.
 !     --------------
 !        Original : 97-12-05
+!        Modified : 98-01-05 D. Giard (soil fluxes)
 !     ------------------------------------------------------------------
 
 
@@ -62,9 +63,7 @@
       USE YOMGC    , ONLY : GM
       USE YOMSTA   , ONLY : STPRE
 
-
       INTEGER, INTENT(IN) :: KFILE
-
 
       INTEGER IDATEF(11), IFLD(MAXFIELD), IFLDPT(NFDCFU)
       REAL ZFIELDBUF(NGPTOTG),ZFIELD(NGPTOT,NFDCFU),ZGFU(NPROMA,NFDCFU) 
@@ -77,8 +76,8 @@
 
 !     ------------------------------------------------------------------
 
-!*    1.    PREPARATIONS
-!           ------------
+!*    1.    PREPARATIONS.
+!           -------------
 
 !     Last pressure layers below 850 HPA/550 HPA
       CALL SEAPRE(85000.,INF850,STPRE,NFLEVG)
@@ -94,7 +93,6 @@
 
       CALL SUARPIO(1)
 
-
 !*    2.    OPEN AND CHECK FILE.
 !           --------------------
 
@@ -107,10 +105,8 @@
         CALL OPENFA(IFILE,IUNTIN,IDEB,IFIN,INDEX,IDATEF)
       ENDIF
 
-
-!     3.    READ & SEND FIELDS
-!           ------------------
-
+!     3.    READ & SEND FIELDS.
+!           -------------------
 
 !*    3.1   GRAVITY WAVE DRAG MOMENTUM FLUX
 
@@ -426,11 +422,11 @@
 !*    3.10   SOIL FLUXES
 
       IF (LFSOIL) THEN
-        ISTLOOP=84
+        ISTLOOP=90
         IF (LSOLV) THEN
-          IENDLOOP=91
+          IENDLOOP=97
         ELSE
-          IENDLOOP=88
+          IENDLOOP=94
         ENDIF
         DO JV=ISTLOOP,IENDLOOP
           IFIELD=IFIELD+1

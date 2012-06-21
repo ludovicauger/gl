@@ -38,7 +38,7 @@
 
       INTEGER IDATEF(11)
       CHARACTER CLNOMF*16,CLSUFF*4,CLNOM*12,CLMESS(3)*40
-      REAL ZREAL(NDLON*(NDGL+2))
+      REAL ZREAL(NDLON*(NDGL+2)),ZGAUSS(NDGSA:NDGEN)
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.

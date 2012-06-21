@@ -384,12 +384,24 @@
             ENDIF
           ELSEIF (CLP.EQ.CNFDSW) THEN
             IF(NFPCLI.LE.2) THEN
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              DO JI=KST,KEND
+                ZWSCAL(JI)=WDXO
+              ENDDO
             ELSE
-!              ISBA option
               DO JI=KST,KEND
                 ZWSCAL(JI)=RHOMAX
               ENDDO
+            ENDIF
+            IF (NFPCLI.LE.1) THEN
+!                Interpolate Wfd/Wdmax
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
+     &         0.,1.,ZWSCAL,ZDUM)
+            ELSEIF(NFPCLI.EQ.2) THEN
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ELSE
+!              ISBA option
               LLHMT=.FALSE.
               CLLOCK='ACSOL  '
               CALL ACSOL(KST,KEND,KFPROMA,

@@ -123,6 +123,8 @@
 !                             and also some left overs from previous cycles
 !        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
 !                                         with the one from FULLPOS files.
+!        Modified 98-01-07 C. Fischer : change ZUVR,ZREEL layout
+!        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -139,12 +141,12 @@
 
 
       REAL Z0SPSP,Z0SPSPBL
-      REAL ZREEL(NPROMA*NGPBLKS)
+      REAL ZREEL(NGPTOT)
       REAL ZSPECG(NSPEC2G), ZSPECBUF(NSPEC2G+1)
       REAL ZSPEC(NSPEC2)
       REAL ZSPSP(NSPEC2+1)
       REAL ZSPU(NFLSUR,NSPEC2),ZSPV(NFLSUR,NSPEC2)
-      REAL ZUVR(NPROMA,NFLEVL,NGPBLKS)
+      REAL ZUVR(NGPTOT,NFLEVL)
       INTEGER IDATEF(11),IDATEFG(11)
       REAL ZGEMU(NDGSAG:NDGENG)
       REAL    Z2SINLA(NDGLG)
@@ -362,24 +364,59 @@
      &       IDATEF(6)
             CALL ABOR1('SUSPECADM: ABOR1 CALLED')
           ENDIF
+
           IAN=NCCAA(NINDAT)
           IJOUR=NDD(NINDAT)
-          WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
-     &     IMOI,' ',IAN
-          WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
-          WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
           ISSS=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
           ZFTIME=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISSS          )
           ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
-          IF (LELAM .AND. .NOT. LBIAS) THEN
-            ISTEP=MAX(NSTEP,0)
-            ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
+
+          IF (LELAM) THEN
+            IF (LDFIRST) THEN
+
+              WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
+     &         IMOI,' ',IAN
+              WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
+              WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
+              IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
+                WRITE(NULOUT,*)
+     &           ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
+                CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+              ENDIF
+            ELSE
+              ISTEP=MAX(NSTEP,0)
+              IF ( .NOT. LBIAS ) ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
+              IF (NSTEP.GT.0) THEN
+                ZMTIME1=ZMTIME
+              ELSE
+                ZMTIME1=ZMTIME-TEFRCL
+              ENDIF
+              IF ((ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.)
+     &           .AND. (ZMTIME1.GT.ZFTIME+1800..OR.ZMTIME1.LE.
+     &           ZFTIME-1800.)) THEN
+                WRITE(NULOUT,*) 'DATE INCOHERENCE BETW. LBC FILE AND
+     &          MODEL'
+                WRITE(NULOUT,*) 'DATE of LBC: ',IDATEF(1),IDATEF(2),
+     &           IDATEF(3)
+                WRITE(NULOUT,*) 'DATE of MODEL:',IAN,IMOI,IJOUR,
+     &           NSSSSS,' +'
+                WRITE(NULOUT,*)  ISTEP,' steps'
+                WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!!!'
+                CALL ABOR1('DATE OF LBC AND MODEL ARE NOT THE SAME')
+              ENDIF
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
+     &       IMOI,' ',IAN
+            WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
+            WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
+            IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
+              WRITE(NULOUT,*)
+     &         ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
+               CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+            ENDIF
           ENDIF
-          IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
-            WRITE(NULOUT,*)
-     &       ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
-            CALL ABOR1('SUSPECADM: ABOR1 CALLED')
-          ENDIF
+
         ENDIF
         IF (LELAM.AND.LDFIRST.AND.
      &     .NOT.LFPART2.AND.LBLEND.AND.LLBLEND) THEN
@@ -1437,70 +1474,35 @@
 
         CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPU,ZUVR)
         DO JFLD=1,NFLEVL
-          DO  JK=1,NGPTOT,NPROMA
-            IBLOCK=(JK-1)/NPROMA+1
-            IKBEG =  JK
-            IKEND=MIN(NGPTOT,JK+NPROMA-1)
-            ICOUNT=0
-            DO JK1=IKBEG,IKEND
-              ICOUNT=ICOUNT+1
-              ZUVR(ICOUNT,JFLD,IBLOCK)=ZUVR(ICOUNT,JFLD,IBLOCK)
-     &         /GM(JK1)
-            ENDDO
-          ENDDO
+          ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
+     &         /GM(1:NGPTOT)
         ENDDO
+        CALL EREESPEDM(NFLSUR,NFLEVL,ZSPU,ZUVR)
         IF (LLREADBL) THEN
           CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPUBL,ZUVR)
           DO JFLD=1,NFLEVL
-            DO  JK=1,NGPTOT,NPROMA
-              IBLOCK=(JK-1)/NPROMA+1
-              IKBEG =  JK
-              IKEND=MIN(NGPTOT,JK+NPROMA-1)
-              ICOUNT=0
-              DO JK1=IKBEG,IKEND
-                ICOUNT=ICOUNT+1
-                ZUVR(ICOUNT,JFLD,IBLOCK)=ZUVR(ICOUNT,JFLD,IBLOCK)
-     &           /GM(JK1)
-              ENDDO
-            ENDDO
+            ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
+     &         /GM(1:NGPTOT)
           ENDDO
           CALL EREESPEDM(NFLSUR,NFLEVL,ZSPUBL,ZUVR)
         ENDIF
 
         CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPV,ZUVR)
         DO JFLD=1,NFLEVL
-          DO  JK=1,NGPTOT,NPROMA
-            IBLOCK=(JK-1)/NPROMA+1
-            IKBEG = JK
-            IKEND=MIN(NGPTOT,JK+NPROMA-1)
-            ICOUNT=0
-            DO JK1=IKBEG,IKEND
-              ICOUNT=ICOUNT+1
-              ZUVR(ICOUNT,JFLD,IBLOCK)=ZUVR(ICOUNT,JFLD,IBLOCK)
-     &         /GM(JK1)
-            ENDDO
-          ENDDO
+          ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
+     &         /GM(1:NGPTOT)
         ENDDO
         CALL EREESPEDM(NFLSUR,NFLEVL,ZSPV,ZUVR)
         IF (LLREADBL) THEN
           CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPVBL,ZUVR)
           DO JFLD=1,NFLEVL
-            DO  JK=1,NGPTOT,NPROMA
-              IBLOCK=(JK-1)/NPROMA+1
-              IKBEG = JK
-              IKEND=MIN(NGPTOT,JK+NPROMA-1)
-              ICOUNT=0
-              DO JK1=IKBEG,IKEND
-                ICOUNT=ICOUNT+1
-                ZUVR(ICOUNT,JFLD,IBLOCK)=ZUVR(ICOUNT,JFLD,IBLOCK)
-     &           /GM(JK1)
-              ENDDO
-            ENDDO
+            ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
+     &         /GM(1:NGPTOT)
           ENDDO
           CALL EREESPEDM(NFLSUR,NFLEVL,ZSPVBL,ZUVR)
         ENDIF
 
-        WRITE (NULOUT,*) ' ** PASSAGE A up, vp SUESPEC '
+        WRITE (NULOUT,*) ' ** PASSAGE A up, vp SUSPECADM '
 
 !*    4.1 Transformation of U and V in mean U and mean V and VORT and DIV
 
@@ -1529,7 +1531,7 @@
 !           LN(PS)
 
             IF(Z0SPSP.GT.8.E+4) THEN
-              WRITE(NULOUT,*) ' ****** SUSPEC PS ----> LN(PS) ***'
+              WRITE(NULOUT,*) ' *** SUSPECADM PS ----> LN(PS) ***'
               IF (LELAM) THEN
                 CALL ESPEREEDM(1,1,PSPSP,ZREEL)
               ELSE
@@ -1548,7 +1550,7 @@
             ENDIF
 
             IF(LLREADBL.AND.Z0SPSPBL.GT.8.E+4) THEN
-              WRITE(NULOUT,*) ' ****** SUSPEC PS ----> LN(PS) for guess'
+              WRITE(NULOUT,*) ' *** SUSPECADM PS ----> LN(PS) for guess'
               CALL ESPEREEDM(1,1,ZSPECBL,ZREEL)
 
               DO  JK=1,NGPTOT
@@ -1563,7 +1565,7 @@
 !           PS
 
             IF(Z0SPSP.LT.8.E+4) THEN
-              WRITE(NULOUT,*) ' ****** SUSPEC LN(PS) ----> PS ***'
+              WRITE(NULOUT,*) ' *** SUSPECADM LN(PS) ----> PS ***'
               IF (LELAM) THEN
                 CALL ESPEREEDM(1,1,PSPSP,ZREEL)
               ELSE
@@ -1582,7 +1584,7 @@
             ENDIF
 
             IF(LLREADBL.AND.Z0SPSPBL.LT.8.E+4) THEN
-              WRITE(NULOUT,*) ' **** SUSPEC LN(PS) ----> PS for guess'
+              WRITE(NULOUT,*) ' * SUSPECADM LN(PS) ----> PS for guess'
               CALL ESPEREEDM(1,1,ZSPECBL,ZREEL)
 
               DO  JK=1,NGPTOT
@@ -1594,7 +1596,7 @@
 
           ELSE
 
-            WRITE(NULOUT,*) ' NLOSP ERROR IN SUSPEC : ',NLOSP
+            WRITE(NULOUT,*) ' NLOSP ERROR IN SUSPECADM : ',NLOSP
             CALL ABOR1('SUSPECADM: ABOR1 CALLED')
 
           ENDIF

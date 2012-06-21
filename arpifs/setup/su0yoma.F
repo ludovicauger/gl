@@ -4,7 +4,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LMLTTH   ,LOBS     ,
-     &            LMINIM
+     &            LMINIM   ,NPROC
 
 #ifdef DOC
 
@@ -107,6 +107,13 @@
 !*    Determine if message passing or shared memory version is used
       IF( .NOT.LFPART2 ) THEN
         CALL SUMPINI(NULNAM)
+      ELSE
+        IF( NPROC.GT.1 )THEN
+          CALL MPE_BARRIER(IERR)
+          IF( IERR.NE.0 )THEN
+            CALL ABOR1(' SU0YOMA: ERROR IN MPE_BARRIER')
+          ENDIF
+        ENDIF
       ENDIF
 
 !*    Initialize YOMLUN

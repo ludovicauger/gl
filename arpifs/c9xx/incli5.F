@@ -676,7 +676,7 @@
           ZALV= (ZW1*ZALV + ZW2*ZALVO)*IALV + ZALVO*(1-IALV)
           ZALB1(I)= ZVEG1(I)*ZALV + (1.-ZVEG1(I))*ZALS1(I)
           ZDPR= (ZW1*ZDPR + ZW2*ZDPRO)*IDPR + ZDPRO*(1-IDPR)
-          ZDEP1(I)= ZVEG1(I)*MIN(ZDPR,ZDPS1(I))+(1.-ZVEG1(I))*ZDPS1(I)
+          ZDEP1(I)= ZVGX1(I)*ZDPR + (1.-ZVGX1(I))*ZDPS1(I)
 
 ! Corrections according to land use type
 !C  Ice
@@ -691,21 +691,25 @@
             ZVEG1(I)= 0.
           ENDIF
 !C  Desert
+          IF (ZVGX1(I).LT.SVEG*ZLND1(I)) THEN
+            ZVGX1(I)= 0. 
+            ZDEP1(I)= ZDPS1(I)
+          ENDIF
           IF (ZVEG1(I).LT.SVEG*ZLND1(I)) THEN
             ZVEG1(I)= 0. 
             ZLAI1(I)= 0. 
             ZRSM1(I)= SRSMX
             ZALB1(I)= ZALS1(I)
-            ZDEP1(I)= ZDPS1(I)
             ZGZV1(I)= (ZURB1(I)*SZZ0U + (1.-ZURB1(I))*SZZ0D)*ZFZ0
             ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
+            ZGZT1(I)= ZGZ01(I)*STHER
           ENDIF
 !C  Extrema
           ZALS1(I)= MIN(SALBX,MAX(SALBN,ZALS1(I)))
           ZALB1(I)= MIN(SALBX,MAX(SALBN,ZALB1(I)))
           ZEMI1(I)= MIN(SEMIX,MAX(SEMIN,ZEMI1(I))) 
           ZDPS1(I)= MIN(SDEPX,MAX(SDEPN,ZDPS1(I)))
-          ZDEP1(I)= MIN(ZDPS1(I),MAX(SDEPN,ZDEP1(I)))
+          ZDEP1(I)= MIN(SDEPX,MAX(SDEPN,ZDEP1(I)))
           ZRSM1(I)= MIN(SRSMX,MAX(SRSMN,ZRSM1(I)))
           ZZARG= MIN(SARGX,MAX(SARGN,ZARG1(I)))
           ZZSAB= MIN(SSABX,MAX(SSABN,ZSAB1(I)))

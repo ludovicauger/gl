@@ -44,6 +44,7 @@
 !        Original : AUDOIN J-MARC
 !        Modified : 95-11-15 R. El Khatib (KFILE=7)
 !        Modified : R. El Khatib 95-09-12 (LELAM case)
+!        Modified : 98-01-05 D. Giard (soil fluxes)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NINIGG   ,
@@ -52,7 +53,7 @@
      &            LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,LXNEBTT  ,
      &            LXNEBPA  ,LXSF     ,LXRES    ,LXCLS    ,LXBAS    ,
      &            LTXTRD   ,LTXTRC   ,LTXTRT   ,LTXPLC   ,LTXPLS   ,
-     &            LTXR     ,LTXNEB
+     &            LTXR     ,LTXNEB   ,LXSOIL
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NDLSM    ,NFLEVG   ,NPROMA   ,NSMAX
@@ -65,7 +66,7 @@
       USE YOMOP    , ONLY : CFNGG    ,CFNISH   ,CFNPL    ,CFNRF    ,
      &            CFNGSH
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMPHY   , ONLY : LNEIGE
+      USE YOMPHY   , ONLY : LNEIGE   ,LSOLV
       USE YOMSTA   , ONLY : STPRE
       USE YOMCST   , ONLY : RDAY
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -77,20 +78,14 @@
       USE YOMGC    , ONLY : GM
 
       IMPLICIT LOGICAL (L)
-
-!JL
-      REAL ZXFU(NPROMA,NFDXFU)
 !JL
 !JL   POINTER (IXFU,XFU)
 !JL
-
-      REAL ZREAL(NDLON*(NDGL+2))
+      REAL ZXFU(NPROMA,NFDXFU)
       REAL ZFIELD(0:NDLSM,NFDXFU,NDGSA:NDGEN)
-      INTEGER IFLDPT(NFDXFU)
-      REAL ZGEMU(NDGSA:NDGEN)
-      INTEGER IDATEF(11)
-      CHARACTER*16 CLIDEN,CLLEC
-      CHARACTER*16 CLPAS
+      REAL ZREAL(NDLON*(NDGL+2)), ZGEMU(NDGSA:NDGEN)
+      INTEGER IFLDPT(NFDXFU), IDATEF(11)
+      CHARACTER*16 CLIDEN, CLLEC, CLPAS
       CHARACTER*13 CLFNXF
 
 #include "fcttim.h"
@@ -159,15 +154,15 @@
 !*    1.2   READ AND TEST SOME FIELD
 
       ZEPS=EPSILON(1.)*10000.
+      LLFICP=.FALSE.
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,
-     &   NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &   LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+     &             NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
+     &             LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
         LLPOLE=LRPOLE.AND.NDGSA.LT.0
       ELSE
         CALL CCHIEN (CLLEC,IUNTIN,0)
         LLPOLE=.FALSE.
-        LLFICP=.FALSE.
       ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -253,20 +248,18 @@
       ENDIF
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
         IF (LLPOLE) THEN
           WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          IDEB2=0
+          IDEB=0
           IFIN=NDGL+1
         ELSE
           WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-          IDEB2=1
+          IDEB=1
           IFIN=NDGL
         ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        IDEB1=1
-        IDEB2=1
+        IDEB=1
         IFIN=NDGL
       ENDIF
       IF (LLFICP.AND..NOT.LLPOLE ) THEN
@@ -279,7 +272,6 @@
 
 !        3.    READ IN CUMULATIVE FIELDS.
 !              --------------------------
-
 
 !*       3.1   PREPARATIONS
 !              ------------
@@ -297,8 +289,7 @@
       LLERFA=.FALSE.
       CALL FATALE (IREP,IUNTIN,LLERFA)
 
-
-!*       3.2   READ GRAVITY WAVE DRAG MOMENTUM FLUX
+!*       3.2   GRAVITY WAVE DRAG MOMENTUM FLUX
 
       IFIELD=0
       IF(LXTRD) THEN
@@ -316,7 +307,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(51),IJLEV,CFIELD(51),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -324,7 +315,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(51),CFIELD(51)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -346,7 +337,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(52),IJLEV,CFIELD(52),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -354,7 +345,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(52),CFIELD(52)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -367,7 +358,8 @@
         ENDDO
       ENDIF
 
-!*       3.3   READ CONVECTIVE  Q,CPT,MOMENTUM FLUXES
+!*       3.3   CONVECTIVE  Q,CPT,MOMENTUM FLUXES
+
       IF(LXTRC) THEN
         IF(LTXTRC)THEN
           INFLEV=NFLEVG
@@ -383,7 +375,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(53),IJLEV1,CFIELD(53),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -391,7 +383,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(53),CFIELD(53)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -412,7 +404,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(54),IJLEV1,CFIELD(54),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -420,7 +412,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(54),CFIELD(54)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -441,7 +433,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(55),IJLEV2,CFIELD(55),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -449,7 +441,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(55),CFIELD(55)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -466,7 +458,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(56),IJLEV2,CFIELD(56),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -474,7 +466,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(56),CFIELD(56)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -483,7 +475,8 @@
         ENDDO
       ENDIF
 
-!*       3.5   TURBULENT   Q,CPT,MOMENTUM FLUXES
+!*       3.4   TURBULENT   Q,CPT,MOMENTUM FLUXES
+
       IF(LXTRT) THEN
         IF(LTXTRT)THEN
           INFLEV=NFLEVG
@@ -499,7 +492,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(57),IJLEV,CFIELD(57),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -507,7 +500,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(57),CFIELD(57)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -528,7 +521,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(58),IJLEV,CFIELD(58),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -536,7 +529,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(58),CFIELD(58)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               IF (LRPLANE) THEN
@@ -557,7 +550,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(59),IJLEV,CFIELD(59),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -565,7 +558,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(59),CFIELD(59)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -582,7 +575,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(60),IJLEV,CFIELD(60),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -590,7 +583,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(60),CFIELD(60)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -599,7 +592,8 @@
         ENDDO
       ENDIF
 
-!*       3.7   CONVECTIVE PRECIPITATIONS
+!*       3.5   CONVECTIVE PRECIPITATIONS
+
       IF(LXPLC) THEN
         IF(LTXPLC)THEN
           INFLEV=NFLEVG
@@ -615,7 +609,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(61),IJLEV,CFIELD(61),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -623,7 +617,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(61),CFIELD(61)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -641,7 +635,7 @@
             IFIELD=IFIELD+1
             INDEX=IINDEX
             CALL FACILE(IREP,IUNTIN,CXREF(63),IJLEV,CFIELD(63),
-     &       ZREAL,.FALSE.)
+     &                  ZREAL,.FALSE.)
             IF(IREP.EQ.-89) THEN
               ZREAL=0.0
               WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -649,7 +643,7 @@
             ELSE
               WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(63),CFIELD(63)
             ENDIF
-            DO JGL=IDEB2,IFIN
+            DO JGL=IDEB,IFIN
               DO JLON=1,NLOEN(JGL)
                 ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               ENDDO
@@ -660,7 +654,8 @@
       ENDIF
 
 
-!*       3.8   STRATIFORM PRECIP
+!*       3.6   STRATIFORM PRECIPITATIONS
+
       IF(LXPLS) THEN
         IF(LTXPLS)THEN
           INFLEV=NFLEVG
@@ -676,7 +671,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(62),IJLEV,CFIELD(62),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -684,7 +679,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(62),CFIELD(62)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -702,7 +697,7 @@
             IFIELD=IFIELD+1
             INDEX=IINDEX
             CALL FACILE(IREP,IUNTIN,CXREF(64),IJLEV,CFIELD(64),
-     &      ZREAL,.FALSE.)
+     &                  ZREAL,.FALSE.)
             IF(IREP.EQ.-89) THEN
               ZREAL=0.0
               WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -710,7 +705,7 @@
             ELSE
               WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(64),CFIELD(64)
             ENDIF
-            DO JGL=IDEB2,IFIN
+            DO JGL=IDEB,IFIN
               DO JLON=1,NLOEN(JGL)
                 ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
               ENDDO
@@ -720,7 +715,8 @@
         ENDIF
       ENDIF
 
-!*       3.9   RADIATION FLUXES
+!*       3.7   RADIATION FLUXES
+
       IF(LXR) THEN
         IF(LTXR)THEN
           INFLEV=NFLEVG
@@ -736,7 +732,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(65),IJLEV,CFIELD(65),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -744,7 +740,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(65),CFIELD(65)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -761,7 +757,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(66),IJLEV,CFIELD(66),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -769,7 +765,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(66),CFIELD(66)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -778,7 +774,8 @@
         ENDDO
       ENDIF
 
-!*       4.0   CLOUDINESS
+!*       3.8   CLOUDINESS
+
       IF(LXNEB) THEN
         IF(LTXNEB)THEN
           INFLEV=NFLEVG
@@ -794,7 +791,7 @@
           IFIELD=IFIELD+1
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,CXREF(67),IJLEV,CFIELD(67),
-     &     ZREAL,.FALSE.)
+     &                ZREAL,.FALSE.)
           IF(IREP.EQ.-89) THEN
             ZREAL=0.0
             WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -802,7 +799,7 @@
           ELSE
             WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(67),CFIELD(67)
           ENDIF
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             DO JLON=1,NLOEN(JGL)
               ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             ENDDO
@@ -814,8 +811,7 @@
       IF(LXNEBTT) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(68),0,CFIELD(68),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(68),0,CFIELD(68),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -823,7 +819,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(68),CFIELD(68)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -831,12 +827,12 @@
         ENDDO
       ENDIF
 
-!*       4.1 OTHER OUTPUT
+!*       3.9 OTHER OUTPUT
+
       IF(LXSF) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(69),0,CFIELD(69),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(69),0,CFIELD(69),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -844,7 +840,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(69),CFIELD(69)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -853,8 +849,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(70),0,CFIELD(70),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(70),0,CFIELD(70),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -862,7 +857,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(70),CFIELD(70)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -873,8 +868,7 @@
       IF (LXRES) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(71),0,CFIELD(71),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(71),0,CFIELD(71),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -882,7 +876,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(71),CFIELD(71)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -891,8 +885,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(72),0,CFIELD(72),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(72),0,CFIELD(72),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -900,7 +893,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(72),CFIELD(72)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -909,8 +902,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(73),0,CFIELD(73),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(73),0,CFIELD(73),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -918,7 +910,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(73),CFIELD(73)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -929,8 +921,7 @@
       IF (LXCLS) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(74),0,CFIELD(74),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(74),0,CFIELD(74),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -938,7 +929,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(74),CFIELD(74)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             IF (LRPLANE) THEN
@@ -951,8 +942,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(75),0,CFIELD(75),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(75),0,CFIELD(75),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -960,7 +950,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(75),CFIELD(75)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             IF (LRPLANE) THEN
@@ -973,8 +963,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(76),0,CFIELD(76),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(76),0,CFIELD(76),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -982,7 +971,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(76),CFIELD(76)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -991,8 +980,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(77),0,CFIELD(77),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(77),0,CFIELD(77),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1000,7 +988,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(77),CFIELD(77)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1009,8 +997,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(78),0,CFIELD(78),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(78),0,CFIELD(78),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1018,7 +1005,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(78),CFIELD(78)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1027,8 +1014,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(84),0,CFIELD(84),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(84),0,CFIELD(84),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1036,7 +1022,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(84),CFIELD(84)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1045,8 +1031,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(85),0,CFIELD(85),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(85),0,CFIELD(85),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1054,7 +1039,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(85),CFIELD(85)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1065,8 +1050,7 @@
       IF (LXBAS) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(79),0,CFIELD(79),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(79),0,CFIELD(79),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1074,7 +1058,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(79),CFIELD(79)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1083,8 +1067,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(80),0,CFIELD(80),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(80),0,CFIELD(80),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1092,7 +1075,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(80),CFIELD(80)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             IF (LRPLANE) THEN
@@ -1105,8 +1088,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(81),0,CFIELD(81),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(81),0,CFIELD(81),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1114,7 +1096,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(81),CFIELD(81)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
             IF (LRPLANE) THEN
@@ -1127,8 +1109,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(82),0,CFIELD(82),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(82),0,CFIELD(82),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1136,7 +1117,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(82),CFIELD(82)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1145,8 +1126,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(83),0,CFIELD(83),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(83),0,CFIELD(83),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1154,7 +1134,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(83),CFIELD(83)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1165,8 +1145,7 @@
       IF(LXNEBPA) THEN
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(86),0,CFIELD(86),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(86),0,CFIELD(86),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1174,7 +1153,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(86),CFIELD(86)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1183,8 +1162,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(87),0,CFIELD(87),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(87),0,CFIELD(87),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1192,7 +1170,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(87),CFIELD(87)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1201,8 +1179,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(88),0,CFIELD(88),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(88),0,CFIELD(88),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1210,7 +1187,7 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(88),CFIELD(88)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1219,8 +1196,7 @@
 
         IFIELD=IFIELD+1
         INDEX=IINDEX
-        CALL FACILE(IREP,IUNTIN,CXREF(89),0,CFIELD(89),
-     &   ZREAL,.FALSE.)
+        CALL FACILE(IREP,IUNTIN,CXREF(89),0,CFIELD(89),ZREAL,.FALSE.)
         IF(IREP.EQ.-89) THEN
           ZREAL=0.0
           WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
@@ -1228,7 +1204,166 @@
         ELSE
           WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(89),CFIELD(89)
         ENDIF
-        DO JGL=IDEB2,IFIN
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+      ENDIF
+
+!*       4.0   SOIL FLUXES
+
+      IF (LXSOIL) THEN
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(100),0,CFIELD(100),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(100)//CFIELD(100)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(100),CFIELD(100)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(101),0,CFIELD(101),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(101)//CFIELD(101)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(101),CFIELD(101)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(102),0,CFIELD(102),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(102)//CFIELD(102)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(102),CFIELD(102)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(103),0,CFIELD(103),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(103)//CFIELD(103)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(103),CFIELD(103)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(104),0,CFIELD(104),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(104)//CFIELD(104)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(104),CFIELD(104)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(105),0,CFIELD(105),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(105)//CFIELD(105)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(105),CFIELD(105)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+      ENDIF
+
+      IF (LXSOIL.AND.LSOLV) THEN
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(106),0,CFIELD(106),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(106)//CFIELD(106)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(106),CFIELD(106)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(107),0,CFIELD(107),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(107)//CFIELD(107)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(107),CFIELD(107)
+        ENDIF
+        DO JGL=IDEB,IFIN
+          DO JLON=1,NLOEN(JGL)
+            ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+
+        IFIELD=IFIELD+1
+        INDEX=IINDEX
+        CALL FACILE(IREP,IUNTIN,CXREF(108),0,CFIELD(108),ZREAL,.FALSE.)
+        IF (IREP.EQ.-89) THEN
+          ZREAL=0.0
+          WRITE(NULERR,*) 'INSTANTANEOUS FLUX NO READ  '
+          WRITE(NULOUT,*) 'NO READ ......'//CXREF(108)//CFIELD(108)
+        ELSE
+          WRITE(NULOUT,*) 'READ FROM ARPEGE ',CXREF(108),CFIELD(108)
+        ENDIF
+        DO JGL=IDEB,IFIN
           DO JLON=1,NLOEN(JGL)
             ZFIELD(JLON,IFIELD,JGL)=ZREAL(INDEX+JLON)
           ENDDO
@@ -1241,19 +1376,19 @@
 !     ----------------------------------------------------------------
 
 !        5.    EXTENSIONS.
-!              ----------
+!              -----------
 
 
 !*       5.1   MERIDINAL EXTENSION
 
-      DO JGL=IDEB2,IFIN
+      DO JGL=IDEB,IFIN
         ZFIELD(0,1:IFIELD,JGL)=ZFIELD(NLOEN(JGL),1:IFIELD,JGL)
         ZFIELD(NLOEN(JGL)+1,1:IFIELD,JGL)=ZFIELD(1,1:IFIELD,JGL)
         ZFIELD(NLOEN(JGL)+2,1:IFIELD,JGL)=ZFIELD(2,1:IFIELD,JGL)
       ENDDO
 
 !*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-      IF(IDEB2.EQ.1.AND.LLPOLE) THEN
+      IF(IDEB.EQ.1.AND.LLPOLE) THEN
         DO JF=1,IFIELD
           ZNP=0.0
           ZSP=0.0
@@ -1278,8 +1413,7 @@
       IF(LIOXFU) THEN
         IMAXRECS=NDGEN-NDGSA+1
         IREADS=0
-        CALL MIOBUFR(NIOXFU,NIOBFXF,ZDUM
-     &   ,ZDUM,NBLIOXF)
+        CALL MIOBUFR(NIOXFU,NIOBFXF,ZDUM,ZDUM,NBLIOXF)
         CALL MIOSREC(NIOXFU,IREADS,0,IMAXRECS,0,0)
       ENDIF
 
@@ -1337,14 +1471,14 @@
 !JL
 !JL * * *  Fortran 90 version * * *
           CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &     XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
-     &     IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
+     &                XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &                IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
 
         ENDIF
       ENDDO
 
-!*       7.  CLOSE FILE
-!            ----------
+!*       7.  CLOSE FILE.
+!            -----------
 
       LLERFA=.TRUE.
       CALL FATALE (IREP,IUNTIN,LLERFA)
