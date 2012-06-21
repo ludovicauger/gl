@@ -3,7 +3,6 @@ SUBROUTINE SUWFPBUF(KLA,KLON,KLONN,KLOS,KLOSS,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,NPROC    ,LARPEGEF ,LALLOPR
 USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST
@@ -118,6 +117,7 @@ USE YEMGEO   , ONLY : EDELY
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
@@ -153,16 +153,13 @@ INTEGER(KIND=JPIM) :: IAFPB, IEND, JBLOC, ILENBUF, ILSIM, IPARAM, IPKTBUF, IST, 
 LOGICAL :: LLEZON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "cpclimi.intfb.h"
 #include "cpclimo.intfb.h"
 #include "ircvgpffp.intfb.h"
 #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"
+#include "sc2wrgfp.intfb.h"
 #include "suehow2.intfb.h"
 #include "suehowlsm.intfb.h"
 #include "sufpsc2b.intfb.h"

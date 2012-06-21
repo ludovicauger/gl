@@ -4,21 +4,20 @@ SUBROUTINE CPGLAGTL (CDCONF,KNUMB,KSTGLO,KNUMBE,&
  & PGMV,PGMVS,PGFL,&
  & PGMVT1,PGMVT1S,PGFLT1)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_NOTR , LPC_FULL,LFULLIMP
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
+ &                    MSLB2VDSI,MSLB2T15 ,MSLB2Q15
+USE YOMCST   , ONLY : RD      ,RV
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_FULL ,LSPRT
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
+USE YOMGEM   , ONLY : RSTRET
+USE YOMGMV   , ONLY : YT1      ,NDIMGMV  ,NDIMGMVS
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB2
-USE PTRSLB2  , ONLY :   &
- & MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
- & MSLB2PDSI,MSLB2VDSI  
-USE YOMGMV    , ONLY : YT1,NDIMGMV,NDIMGMVS
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 #ifdef DOC
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
@@ -70,26 +69,29 @@ USE YOM_YGFL , ONLY : YGFL
 !     -------
 !        Jean-Noel Thepaut  *ECMWF*
 
-!     Modifications.
-!     --------------
-!      Original : 92-04-08
-!      L.Isaksen: 96-02-02 Message Passing option added
-!      J.F. Mahfouf: 97-02-24 Call to E.C.M.W.F. linear physics
-!      E.Holm   : 98-01-14 Ozone included
-!      M. Charron   : 98-09-22 NH variables
-!      C. Fischer: 00-02-04 add dummy KNUMBE
-!      C.Temperton: 99-07-19 Tangent-linear of semi-Lagrangian scheme
-!      Y.Tremolet: 00-08-15 use module TRAJECTORY
-!      C.Fischer: 00-11-14 interface of PB2 in NHS iter step
-!      R. El Khatib : 01-08-07 Pruning options
-!      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 92-04-08
+!   L.Isaksen: 96-02-02 Message Passing option added
+!   J.F. Mahfouf: 97-02-24 Call to E.C.M.W.F. linear physics
+!   E.Holm   : 98-01-14 Ozone included
+!   M. Charron   : 98-09-22 NH variables
+!   C. Fischer: 00-02-04 add dummy KNUMBE
+!   C.Temperton: 99-07-19 Tangent-linear of semi-Lagrangian scheme
+!   Y.Tremolet: 00-08-15 use module TRAJECTORY
+!   C.Fischer: 00-11-14 interface of PB2 in NHS iter step
+!   C.Temperton: 01-01-26 add the case LSPRT=.TRUE.
+!   R. El Khatib : 01-08-07 Pruning options
+!   03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
@@ -101,15 +103,25 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
-REAL(KIND=JPRB)                  :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) ! Argument NOT used
+REAL(KIND=JPRB)         :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) ! Argument NOT used
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IEND, ILEV, IST, JLEV, JROF
 
-LOGICAL :: LLNHSITER, LLNOTR, LLPC_FULL_C, LLLSTEP
+LOGICAL :: LLLSTEP, LLSTR
+REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZR5, ZR
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gptf1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPGLAGTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -118,46 +130,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   INITIAL COMPUTATIONS
 
-IF (LHOOK) CALL DR_HOOK('CPGLAGTL',0,ZHOOK_HANDLE)
 IST   = 1
 IEND  = KNUMB
 
-! corrector of full iterative process 
-LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
-LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
-! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(NCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
+ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
+
 IF(NSTEP < NSTOP2) THEN
   LLLSTEP=.FALSE.
 ELSE
   LLLSTEP=.TRUE.
 ENDIF
 
-!*       1.5  DYNAMICS (provisional ?) for non-hydrostatic iteration
-
-IF(LLNHSITER) THEN
-
-! NOT NEEDED ANY LONGER/GFL
-!!$  DO JLEV=1,NFLEVG
-!!$    ILEV = JLEV-1
-!!$    DO JROF=IST,IEND
-!!$      PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
-!!$    ENDDO
-!!$  ENDDO
-
-ENDIF
+!     ------------------------------------------------------------------
 
 !*    4.    TIME FILTER (PART 1).
 !           ---------------------
 
-! switch off time filter at T if NHS iteratixon is on
-
-IF(.NOT.(LFULLIMP.AND.CDCONF == 'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
-  IF (.NOT.LLNHSITER ) THEN
-    CALL GPTF1(IST,IEND,LLLSTEP,&
-     & PGMV,PGMVS,PGFL,&
-     & 'GPTF1')  
-  ENDIF
+IF (NCURRENT_ITER == 0) THEN
+  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL,'GPTF1')  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -167,7 +158,7 @@ ENDIF
 
 !*       5.1  TRANSFER FROM BUFFER TO T+DT ARRAYS (USUAL CASE)
 
-IF (.NOT.LLNHSITER) THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   DO JLEV=1,NFLEVG
     ILEV = JLEV-1
@@ -175,22 +166,40 @@ IF (.NOT.LLNHSITER) THEN
       PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)+PB2(JROF,MSLB2USI+ILEV)
       PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)+PB2(JROF,MSLB2VSI+ILEV)
       PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+PB2(JROF,MSLB2TSI+ILEV)
-      IF(LNHDYN) THEN
+    ENDDO
+    IF (LNHDYN) THEN
+      DO JROF=IST,IEND
         PGMVT1(JROF,JLEV,YT1%MSPD)=PGMVT1(JROF,JLEV,YT1%MSPD)+&
          & PB2(JROF,MSLB2PDSI+ILEV)  
         PGMVT1(JROF,JLEV,YT1%MSVD)=PGMVT1(JROF,JLEV,YT1%MSVD)+&
          & PB2(JROF,MSLB2VDSI+ILEV)  
-      ENDIF
-    ENDDO
+      ENDDO
+    ENDIF
   ENDDO
   DO JROF=IST,IEND
     PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)+PB2(JROF,MSLB2SPSI)
   ENDDO
 ENDIF
 
-!*       5.5  DIVIDE BY MAP FACTOR
+! Case LSPRT=.TRUE. - Note that in order to prevent the adjoint from
+! being impossibly complicated, the "T15" and "Q15" values used here
+! are not really the correct ones!
 
-IF(.NOT.(ABS(RSTRET-1.0_JPRB) < EPSILON(1.0_JPRB)*100._JPRB .AND. NSTTYP == 1)) THEN
+IF (LSPRT) THEN
+  DO JLEV=1,NFLEVG
+    ILEV=JLEV-1
+    DO JROF=IST,IEND
+      ZR5=RD+(RV-RD)*PB2(JROF,MSLB2Q15+ILEV)
+      ZR=(RV-RD)*PGFL(JROF,JLEV,YQ%MP1)
+      PGMVT1(JROF,JLEV,YT1%MT)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT) &
+     & +ZR*PB2(JROF,MSLB2T15+ILEV))/RD
+    ENDDO
+  ENDDO
+ENDIF
+
+!*       5.3  DIVIDE BY MAP FACTOR
+
+IF(LLSTR) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
       PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)

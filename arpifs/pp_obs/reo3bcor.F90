@@ -29,6 +29,7 @@ SUBROUTINE REO3BCOR(KOBS,KSAT,KSENS,P_ZSOE)
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,8 +50,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZSOE
 ! Local variables
 INTEGER(KIND=JPIM) :: jc,jcor,jpred,jbody
 REAL(KIND=JPRB)    :: zbias
-REAL, ALLOCATABLE, DIMENSION(:)    :: zpreds    ! Predictors needed
-LOGICAL, ALLOCATABLE, DIMENSION(:) :: llgood_preds
+REAL(KIND=JPRB), ALLOCATABLE    :: zpreds(:)    ! Predictors needed
+LOGICAL, ALLOCATABLE :: llgood_preds(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"

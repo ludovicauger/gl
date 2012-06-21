@@ -3,7 +3,6 @@ SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 #ifdef DOC
 
@@ -50,6 +49,7 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !  Ryad El Khatib : 03-05-19 B-level distribution
 !     A. Bogatchev: 03-09-25 Phasing to CY26_r4
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004  Phasing CY29
 !     ------------------------------------------------------------------
 #endif
 
@@ -63,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPNORMAVE',0,ZHOOK_HANDLE)
-IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,0)
+CALL GSTATS(1950,0)
 
 DO JLEV=1,KLEVXG
   PNORM(JLEV)=PNORM(JLEV)+PMEAN(JLEV)
@@ -71,7 +71,7 @@ ENDDO
 PAVE=SUM(PNORM(1:KLEVXG))
 PAVE=PAVE/REAL(KLEVXG,JPRB)
 
-IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,1)
+CALL GSTATS(1950,1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPNORMAVE',1,ZHOOK_HANDLE)

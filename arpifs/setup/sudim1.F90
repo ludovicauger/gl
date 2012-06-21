@@ -8,7 +8,7 @@ USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
  & NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
  & USTRET  
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,&
- & NFLEVG   ,NFPASS   ,NFAUX    ,NFC2D    ,NPROMA   ,&
+ & NFLEVG   ,NFAUX    ,NFC2D    ,NPROMA   ,&
  & NPPM     ,&
  & NPROMB   ,NPROMC   ,&
  & NVARMAX  ,NMSMAX   ,&
@@ -22,7 +22,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,&
  & LCLDPIN  ,LOPTPROMA  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,&
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,&
  & LSLAG    ,LFPOS    ,LFPART2  ,LSPRT    ,&
  & LNHDYN   ,LCANARI  ,LELAM    ,LVERCOR  
 USE YOMCT0B  , ONLY : LECMWF
@@ -40,7 +40,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
  & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
  & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,NVRMOON  ,&
  & NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
- & NLOA     ,NLOE     ,&
+ & NLOA     ,NLOE     ,NVEXTRDYN,&
  & NPH0     ,NPH9     ,NPHS     ,NVCAN  
 USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL  , LMODERR
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
@@ -69,9 +69,10 @@ USE YOMMVO   , ONLY :&
 USE YOMGEM   , ONLY :        NSTTYP   ,NHTYP    ,&
  & REFLCAPE ,REFLKUO  ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
-USE MODEL_ERROR, ONLY: NSERR, ALPHAQ, LERREVOL, LCTLEVOL, TAUERR, LQEQB
+USE MODEL_ERROR, ONLY: NSERR, LMODFORC, LMODBIAS, ALPHAQ, NSERRIN, LQEQB
 USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD
 USE YOMAUX   , ONLY : LVDAUX
+USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 &YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNAMED_GFL,YCPF_NL,YSPF_NL
 
@@ -186,7 +187,7 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !                                          on linear grid
 !      Modified by F. Rabier    : 96-10 dimensioning for conf 801
 !      Modified by K. YESSAD    : 96-04-03 NDGSUR=5 instead of 6 for CUD5.
-!      Modified by R. EL Khatib : 96-05-13 NDLSUR/NDSUR1 for "under-linear" grid
+!      Modified by R. EL Khatib : 96-05-13 NDLSUR/NDSUR1 for under-linear grid
 !      Modified by T. Lagarde   : 96-06-01 2nd call to APLPAR (NPROMC)
 !      Modified by M. Deque     : 96-07-01 Nudging (NVCLIU)
 !      Modified by R. EL Khatib : 96-07-30 NFGPNH : number of gridpoint NH
@@ -209,15 +210,17 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !      Modified by C. Madeira, A. Dziedzic : 97-07-23 ISBA Fields in FULL-POS
 !      Modified by E. Bazile    : 97-11-18 Soil freezing (LFGEL)
 !      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
-!      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
-!      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
+!      Modified by J.M. Piriou  : 97-12-22
+!       - dimensioning NVCLIN after NAMDIM read.
+!      Modified by J.M. Piriou  : 97-12-23
+!       - dimensioning NVCLIN independent from LNOINI.
 !      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
 !      Modified by M. Janiskova : 98-11-18 dimensioning for MF conf.131,401,501
 !                               : 99-02-21 specified variables for rad.coef.
 !      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length
 !                                 NVCLIS variables stored as 1d fields (NTOZ1D)
 !      Modified by T. Bergot    : 98-08 dimensioning for conf 601 MF.
-!      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
+!      Modified by K. YESSAD    : 98-08-07 rewrite the computation of NG3D9 and
 !        NG2D9 in a more readable way for 3D and 2D models, make this part of
 !        code consistent with the number of t-dt variables read/written in
 !        SC2RDT9/SC2WRT9 (and probably correct some bugs).
@@ -225,8 +228,10 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of code under LRPOLE.
 !      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
-!      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
-!      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
+!      Modified by Z. Bencetic Klaic: 98-10-20
+!       - switch for ozone coefficients (LOZSP);
+!      Modified by R. El Khatib : 98-11-03
+!       - IPROM2 in namelist replaces NPROMA if fullpos LFPART2
 !      Modified by J. Teixeira  : 99-03-26 Surface tiling
 !      Modified by C. Temperton : 99-08-31 Fix for TL/AD of SL (3D model)
 !      Modified by E. Bazile    : 99-01-04 Surface soil freezing (NVRS=4)
@@ -244,21 +249,25 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !      Modified NOV 1999 by K. YESSAD:
 !       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !         'nrlatx', 'nindlat' and 'rdllat' become useless.
-!      R. El Khatib : 00-01-28 Fix to enable in-line fullpos + any initialisation witout integration.
+!      R. El Khatib : 00-01-28
+!       - Fix to enable in-line fullpos + any initialisation witout integration
 !      Modified by K. YESSAD : 00-08-21 relaxation of thin layer hypothesis.
 !      R. El Khatib : 00-0-31 NAFPOS initialization moved from SUAFPDS.
 !      Modified by D. Giard     : 00-09-12 cleaning old 923
 !      Modified by D. Giard     : 00-09-25 bugfix for 923-DM (NFAUX)
 !      Modified by D. Giard     : 00-10-25 Snow & Vegetation (NVCLIV=10,LVGSN)
-!      Modified by E. Holm      : 00-11-28 Heterogeneous chemistry coefficient added (NVCLIS=8)
+!      Modified by E. Holm      : 00-11-28
+!       - Heterogeneous chemistry coefficient added (NVCLIS=8)
 !      Modified by E. Bazile    : 00-12-12 NVRS=4 by default.
 !      Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !      R. El Khatib : 01-08-07 Pruning options
 !      Modified by M. Hamrud    : 01-03-25 Split in two
 !      Modified 01-11-27 by S. ABDALLA: NCWV increased from 3 to 8
-!                                       (Charnock, U10, V10, Q2m, MSL, SKT, ice?, Zi/L)
-!      Modified by R. El khatib : 01-10-23 quick&dirty fix for fullpos after split in two
-!      Modified by Y.Bouteloup  : 02-03-29 xxO3ABC => climatological ozone profiles
+!                               (Charnock, U10, V10, Q2m, MSL, SKT, ice?, Zi/L)
+!      Modified by R. El khatib : 01-10-23
+!       - quick&dirty fix for fullpos after split in two
+!      Modified by Y.Bouteloup  : 02-03-29
+!       - xxO3ABC => climatological ozone profiles
 !      Modified by F. Bouyssel  : 02-06-25 introduction of NVCLIH
 !      Modified by K. YESSAD    : 02-10-23
 !       - Allow NTCMAX=NDLON/2.
@@ -270,11 +279,18 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !      Modified by C. Moussy   03-10-01:
 !       - Initialisation YxNL%LCOUPLING, YEXT_NL(JGFL)%LCOUPLING
 !      Modified by F. Vana      : 03-08-20 LUVDER = .true. when SLHD
-!      Modified by M. Tudor     : 03-10-06 MF part of NVCLIN removed, NVCLIH modified
+!      Modified by M. Tudor     : 03-10-06 
+!       - MF part of NVCLIN removed, NVCLIH modified
+!      Modified 03-11-01 by J. Bidlot: NCWV decreased from 8 to 5
+!                                      (Charnock, U10, V10, air density, Zi/L)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Modified by M. Tudor     : 03-10-17 moved 3D variables from NVCLIH to GFL
+!      Modified by M. Tudor     : 03-10-17 
+!       - moved 3D variables from NVCLIH to GFL
 !      Modified by P. Marquet   : 02-07-17 add VCLIA for aerosol files
-!     ------------------------------------------------------------------
+!      Modified by C. Temperton : 04-01-30 Fix for shallow water equations
+!        M.Hortal      01-Dec-2003 NVEXTRDYN: Extra-fields coming from dynamics
+!      Modified by A. Tompkins: 11-02-04 Added 2 to NVDIAG for new TCLW,TCIW
+!     ----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -293,7 +309,7 @@ INTEGER(KIND=JPIM) :: INS_ZON,JGFL
 
 LOGICAL :: LLCON, LLNMI
 
-REAL(KIND=JPRB) :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
+REAL(KIND=JPRB) :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL,ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -335,7 +351,6 @@ NDLUXG= NDLON
 
 NRLEVX=200000
 
-NFPASS=0
 NGFL_EXT=0
 NFAUX =0
 !      the following NFPPYX is not adjustable, for this see NFPPYE, so
@@ -407,6 +422,7 @@ ENDIF
 NVCLIX=0
 NVRADF=0
 NVEXTR=0
+NVEXTRDYN=0
 NVXTR2=0
 NVDIAG=0
 NCEXTR=0
@@ -549,9 +565,9 @@ IF (LECMWF) THEN
     NVSF=15
     INVTL=5
 !    NVDIAG=52+INVTL*NTILES
-    NVDIAG=55+INVTL*NTILES
+    NVDIAG=57+INVTL*NTILES
     IF (NCONF == 1) THEN
-      NVDIAG=55+INVTL*NTILES
+      NVDIAG=57+INVTL*NTILES
     ENDIF
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
     NCSV=2
@@ -563,7 +579,7 @@ IF (LECMWF) THEN
     NVSF=15
     INVTL=5
 !    NVDIAG=52+INVTL*NTILES
-    NVDIAG=55+INVTL*NTILES
+    NVDIAG=57+INVTL*NTILES
   ELSEIF (NCONF == 131) THEN
     NCSV=2
     NCSS=4
@@ -575,7 +591,7 @@ IF (LECMWF) THEN
     IF(NCONF == 131.AND.L131TL) THEN
       INVTL=5
 !      NVDIAG=52+INVTL*NTILES
-      NVDIAG=55+INVTL*NTILES
+      NVDIAG=57+INVTL*NTILES
     ENDIF
   ELSEIF ((NCONF == 911).OR.(NCONF == 912)) THEN
     NFLEVG = 1
@@ -735,6 +751,31 @@ NPROMA=IABS(NPROMA)
 
 !     NMTCMAX not yet defined, put provisionaly value NTCMAX
 NMTCMAX=NTCMAX
+
+IF (.NOT.LARPEGEF) THEN
+
+!   Set default values for grib codes and names of GFL extra fields 
+!   in case they were not given in the namelist.
+!   Grib codes IGRBCODE should be numbers between 301 and 400. 
+!   The field will be archived in MARS as parameter (IGRBCODE-200)
+!   using MARS local table number 210.
+
+  DO JGFL=1,NGFL_EXT
+    IF(YEXT_NL(JGFL)%IGRBCODE == 999) &
+      & CALL ABOR1(' THE GRIB CODES OF THE GFL EXTRA FIELDS MUST BE GIVEN')
+    IF(YEXT_NL(JGFL)%CNAME == 'XXXXXXXXXXXXXXX') &
+      & CALL ABOR1(' THE NAMES OF THE GFL EXTRA FIELDS MUST BE GIVEN')
+    IF(YEXT_NL(JGFL)%IGRBCODE < 301 .OR. YEXT_NL(JGFL)%IGRBCODE > 400) THEN
+      WRITE(NULERR,*)' SUDIM1: GRIB CODES FOR EXTRA GFL FIELDS SHOULD', &
+                    &' BE BETWEEN 301 AND 400.'
+      WRITE(NULERR,*)' The field will be archived in MARS as', &
+                    &' parameter (IGRBCODE-200) using MARS local', &
+                    &' table number 210.'
+      CALL ABOR1('')
+    ENDIF
+  ENDDO
+
+ENDIF
 
 !-----------------------------------------------------------------------
 !     CHOIX DE LA VALEUR DE NVCLIH, DIMENSION DU TABLEAU DE VALEURS
@@ -923,36 +964,35 @@ IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
 ENDIF
 
 ! Model error setup
+ZZZ=-HUGE(ZZZ)
 IF (LMODERR) THEN
+  LMODFORC=.TRUE.
+  LMODBIAS=.FALSE.
+  LQEQB=.false.
   NSERR=NSMAX
-  TAUERR=86400.0_JPRB
-  LERREVOL=.FALSE.
-  LCTLEVOL=.FALSE.
-  LQEQB=.TRUE.
-  IF (LQEQB) THEN
-    ALPHAQ=1.0E+3_JPRB
-  ELSE
-    ALPHAQ=1.0E+8_JPRB
-  ENDIF
+  NSERRIN=0
+  ALPHAQ=ZZZ
 
   CALL POSNAM(NULNAM,'NAMMODERR')
   READ(NULNAM,NAMMODERR)
 
-  IF (.NOT.LERREVOL) THEN
-    TAUERR=0.0_JPRB
-    LCTLEVOL=.FALSE.
+  IF (ALPHAQ==ZZZ) THEN
+    IF (LMODFORC) ALPHAQ=1.0
+    IF (LMODBIAS) ALPHAQ=1.0E+2_JPRB
+    IF (LQEQB)    ALPHAQ=1.0E+2_JPRB
   ENDIF
 
-  WRITE(NULOUT,*)'NSERR=',NSERR,' ALPHAQ=',ALPHAQ
-  WRITE(NULOUT,*)'LERREVOL=',LERREVOL,'LCTLEVOL=',LCTLEVOL,'TAUERR=',TAUERR
+  WRITE(NULOUT,*)'NSERR=',NSERR,'NSERRIN=',NSERRIN,' ALPHAQ=',ALPHAQ
 ELSE
+  LMODFORC=.FALSE.
+  LMODBIAS=.FALSE.
+  LQEQB=.false.
   NSERR=0
   ALPHAQ=0.0_JPRB
-  TAUERR=0.0_JPRB
-  LERREVOL=.FALSE.
-  LCTLEVOL=.FALSE.
-  LQEQB=.FALSE.
+  NSERRIN=0
 ENDIF
+WRITE(NULOUT,*)'LMODERR=',LMODERR,'LMODFORC=',LMODFORC, &
+            & ' LMODBIAS=',LMODBIAS,' LQEQB=',LQEQB
 
 IF (LELAM) THEN
   INS_ZON=NMSMAX
@@ -1057,12 +1097,15 @@ ELSEIF(ANY(SPREAD(NCONF,1,6) ==&
   YA_NL%LGP = .FALSE.
   YCPF_NL%LGP= .FALSE.
   YSPF_NL%LGP= .FALSE.
-  NFPASS=0
   NFC2D = 1
   NVPD=0
   LVOR=.TRUE.
   LADER=.TRUE.
-  LUVDER=.TRUE.
+  IF (LSLAG) THEN
+    LUVDER=.FALSE.
+  ELSE
+    LUVDER=.TRUE.
+  ENDIF
 ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
   NPH0=0
   NPH9=0
@@ -1087,7 +1130,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
   YA_NL%LGP = .FALSE.
   YCPF_NL%LGP= .FALSE.
   YSPF_NL%LGP= .FALSE.
-  NFPASS=0
   NFC2D =0
   NVSO=0
   NVSG=0
@@ -1126,7 +1168,6 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   YA_NL%LGP = .FALSE.
   YCPF_NL%LGP= .FALSE.
   YSPF_NL%LGP= .FALSE.
-  NFPASS=0
   NFC2D =0
   NTSSG=0
   NVCLIS=0
@@ -1139,6 +1180,12 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
 ELSE
   WRITE(UNIT=NULERR,FMT='('' CONFIGURATION NOT EXPECTED'')')
   CALL ABOR1('SUDIM1')
+ENDIF
+
+IF (LENCLD2 .AND. .NOT.LEPCLD) THEN
+  YA_NL%LGP = .FALSE.
+  YL_NL%LGP = .FALSE.
+  YI_NL%LGP = .FALSE.
 ENDIF
 
 IF (NCONF == 923) THEN
@@ -1222,6 +1269,10 @@ IF (LSOLV.AND.NCONF /= 923) THEN
     CALL ABOR1('SUDIM1: LVGSN INCONSISTENT WITH NVCLIV  ')
   ENDIF
 ENDIF
+IF(NVEXTR < NVEXTRDYN) THEN
+  WRITE(NULERR,*) ' SUDIM1: NVEXTR=',NVEXTR,' NVEXTRDYN=',NVEXTRDYN
+  CALL ABOR1('SUDIM1: NVEXTR can not be < NVEXTRDYN')
+ENDIF
 IF (NTSSG > 0.AND..NOT.LMCC01)THEN
   CALL ABOR1('SUDIM1: NTSSG MUST BE 0 IF UPDCLISM IS NOT CALLED')
 ENDIF
@@ -1243,6 +1294,8 @@ ENDIF
 
 CALL SUDIMO(NULOUT)
 
+CALL GSTATS(1934,0)
+
 !*       1.5  Print physic's dimensioning
 
 WRITE(NULOUT,*) '      PHYSICS DIMENSIONING '
@@ -1261,7 +1314,7 @@ WRITE(NULOUT,*) ' NVCLIP = ',NVCLIP,' NVCLIV = ',NVCLIV &
 WRITE(NULOUT,*)' NVRADF =',NVRADF,' NVCLIU =',NVCLIU
 WRITE(NULOUT,*)&
  & ' NVEXTR = ',NVEXTR,' NVXTR2 = ',NVXTR2,' NVCLIG =',NVCLIG &
- & ,' NVTEND =',NVTEND  
+ & ,' NVTEND =',NVTEND,' NVEXTRDYN = ',NVEXTRDYN  
 WRITE(NULOUT,*) ' NVDIAG = ',NVDIAG,' NCRADF = ',NCRADF &
  & ,' NCEXTR= ',NCEXTR,' NVCLIX = ',NVCLIX  
 WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTSSG = ',NTSSG, &
@@ -1440,6 +1493,7 @@ IF(LEPHYS.AND.LEPCLD) THEN
     CALL ABOR1(' SUDIM1 ')
   ENDIF
 ENDIF
+CALL GSTATS(1934,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDIM1',1,ZHOOK_HANDLE)

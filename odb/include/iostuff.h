@@ -25,14 +25,18 @@
 #include <time.h>
 
 #include "alloc.h"
-
-#define MR2D 1297232452U /* 'MR2D' */
+#include "magicwords.h"
 
 #define MAXLINE    4096
 #define MAXFILELEN 1024
 
-#define strequ(s1,s2)      (strcmp(s1,s2) == 0)
-#define strnequ(s1,s2,n)   (strncmp(s1,s2,n) == 0)
+#if !defined(strequ)
+#define strequ(s1,s2)     (s1 && s2 && *s1 == *s2 && strcmp(s1,s2) == 0)
+#endif
+
+#if !defined(strnequ)
+#define strnequ(s1,s2,n)  (s1 && s2 && n > 0 && *s1 == *s2 && strncmp(s1,s2,n) == 0)
+#endif
 
 #define has_percent_sign(s)    (strchr(s,'%') != NULL)
 #define has_no_percent_sign(s) (strchr(s,'%') == NULL)
@@ -118,6 +122,7 @@ typedef struct iostuff_t {
   Boolean is_detached; /* true file is left open (detached) for subsequent attachments */
   Boolean on_mrfs;     /* true if the actual file assigned to the memory resident file system */
   Boolean is_mrfs2disk;/* true if file is MR2D-type i.e. created with 'mrfs2disk' or similar */
+  Boolean req_byteswap;/* true if data requires byteswap */
 
   Compression scheme; /* 0=none, 1=internal, 2=external */
 
@@ -134,12 +139,11 @@ typedef struct iostuff_t {
 
 extern int IOgetattr(IOstuff *iostuff);
 extern char *IOtruename(const char *name);
-extern int IOgetsize(const char *path, 
-		     int *filesize,
-		     int *blksize);
+extern int IOgetsize(const char *path, int *filesize, int *blksize);
 extern void IOstuff_init(IOstuff *p);
 extern void IOstuff_bin_init(IObin *pbin);
 extern void IOstuff_reset(IOstuff *p);
+extern Boolean IOstuff_byteswap(IOstuff *p, Boolean value);
 extern void IOstuff_bin_reset(IObin *pbin);
 extern void IOtimes(IOtime *p);
 extern char *IOstrdup(const char *str);
@@ -152,7 +156,7 @@ extern void IOircopy(integer4 out[], const real8 in[], int len);
 extern void IOricopy(real8 out[], const integer4 in[], int len);
 extern void IOrucopy(real8 out[], const unsigned int in[], int len);
 extern void IOicopy(integer4 out[], const integer4 in[], int len);
-extern char *IOknowncmd(const char *label, Boolean read_only);
+extern char *IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix);
 extern int  IOsetbuf(FILE *fp, 
 		     const char *filename, 
 		     Boolean read_only, 

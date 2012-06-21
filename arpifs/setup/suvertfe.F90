@@ -1,9 +1,8 @@
 SUBROUTINE SUVERTFE
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY :    NULERR
+USE YOMLUN   , ONLY : NULERR
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 
 #ifdef DOC
@@ -49,19 +48,20 @@ USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 !        Original : 2000-05
 !        Modified by A. Untch: 2000-09 Added option of cubic finite elements.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "suvertfe1.intfb.h"
 #include "suvertfe3.intfb.h"
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUVERTFE',0,ZHOOK_HANDLE)
 IF(LVERTFE) THEN
   IF(NVSCH == 1) THEN

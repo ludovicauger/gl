@@ -119,6 +119,7 @@ INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_00500
 INTEGER(KIND=JPIM)                                :: i_007024, i_002152, i_002166, i_002167
 INTEGER(KIND=JPIM)                                :: i_002153, i_002154, i_012075, i_012063
 INTEGER(KIND=JPIM)                                :: i_010002, i_012076, i_020082
+INTEGER(KIND=JPIM)                                :: i_008023h, i_std, i_operator
 
 
 
@@ -455,6 +456,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_012075=0
     i_012063=0
       
+    i_008023h=0
+    i_std=0
+    i_operator=0
 
 
     do ix=1,kbox
@@ -477,6 +481,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
       if(kboxr(ix) == 010002) i_010002=ix
 
+    ENDDO
+
+    do ix=2,kapp
+      i_operator=1+(ix-1)*klen
+      if(kboxr(i_operator) == 224000) then
+         k=(ix-1)*klen
+         i_008023h=4+k
+         if(nint(vals(i_008023h)) == 10 .and. i_std ==0 ) i_std=ix
+      end if
     ENDDO
 
     B_index = 0
@@ -579,15 +592,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       
 !     Set sensor type for goes satellite to 22
 
-  if(ibst >= 250 .and. ibst <260) then
-    hdr(iobs,i_sensor)=22
-    hdr(iobs,i_satinst)=615            ! IMAGER of NOAA 
-  elseif(ibst >= 50 .and. ibst <60) then
-    hdr(iobs,i_sensor)=20
-    hdr(iobs,i_satinst)=205            ! MVIRI Eumetsat
-  elseif(ibst >= 71 .and. ibst <73) then
+  if(ibst >= 71 .and. ibst <75) then
     hdr(iobs,i_sensor)=21
-    hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat
+    hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat (pre operational)
+  elseif(ibst >= 55 .and. ibst < 59) then
+    hdr(iobs,i_sensor)=21
+    hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat (operational)
   else
     print*,'Not known satellite ',ibst
     call bexit(2)
@@ -686,7 +696,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
-        errstat(jobs, m_repres_error   ) = vals(i_012063+3*klen)
+        if(i_std /= 0) then
+           errstat(jobs, m_repres_error   ) = vals(i_012063+(i_std-1)*klen)
+        else
+           errstat(jobs, m_repres_error   ) = -nvind
+        end if
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
@@ -836,7 +850,6 @@ else
 !    deallocate(bufr_tables)
 ENDIF
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_MSG',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_msg

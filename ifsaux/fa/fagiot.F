@@ -9,7 +9,7 @@ C     codes en GRIB, et les nouvelles valeurs implicites ne serviront
 C     que LORS d'une OUVERTURE de FICHIER ULTERIEURE.
 C       ( Grib, Implicites Options Techniques )
 C**
-C     Arguments : KNGRIB (Entree) ==> Niveau de codage GRIB (0,1,2);
+C     Arguments : KNGRIB (Entree) ==> Niveau de codage GRIB (-1,0,1,2,3);
 C                 KNBPDG (Entree) ==> Nombre de bits par valeur point-
 C                                     de-grille;
 C                 KNBCSP (Entree) ==> Nombre de bits par partie reelle/
@@ -55,7 +55,7 @@ C
       ENDIF
 C
       LLVERG=.FALSE.
-      IMINIM=MIN (1+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
+      IMINIM=MIN (2+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
 C
       IF (IMINIM.LE.0) THEN
         IREP=-64
@@ -63,7 +63,7 @@ C
       ELSEIF (KNBPDG*KNBCSP.EQ.0) THEN
         IREP=-64
         GOTO 1001
-      ELSEIF (KNGRIB.GT.2) THEN
+      ELSEIF (KNGRIB.GT.3) THEN
         IREP=-96
         GOTO 1001
       ELSEIF (MAX (KNBPDG,KNBCSP).GT.NBIMAX) THEN
@@ -100,6 +100,20 @@ C**
 C     2.  -  STOCKAGE DES NOUVEAUX PARAMETRES.
 C-----------------------------------------------------------------------
 C
+      IF ((NIGRIB.EQ.-1.OR.NIGRIB.EQ.3).AND.
+     S    (KNGRIB.GT.-1.AND.KNGRIB.LT.3))     THEN
+        PRINT *,'-----------------'
+        PRINT *,'FAGIOT: CAUTION!! Les champs spectraux ARPEGE ne',
+     S          ' devront pas etre ranges comme dans le modele ARPEGE'
+        PRINT *,'-----------------'
+      ENDIF
+      IF ((KNGRIB.EQ.-1.OR.KNGRIB.EQ.3).AND.
+     S    (NIGRIB.GT.-1.AND.NIGRIB.LT.3))     THEN
+        PRINT *,'-----------------'
+        PRINT *,'FAGIOT: CAUTION!! Les champs spectraux ARPEGE devront',
+     S          ' etre ranges comme dans le modele ARPEGE'
+        PRINT *,'-----------------'
+      ENDIF
       NIGRIB=KNGRIB
       NBIPDG=KNBPDG
       NBICSP=KNBCSP

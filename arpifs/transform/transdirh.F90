@@ -30,24 +30,22 @@ SUBROUTINE TRANSDIRH(CDCONF)
 !        Original : 00-10-25
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
 
 IMPLICIT NONE
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "transdir_fp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "transdir_fp.intfb.h"
 #include "transdir_mdl.intfb.h"
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIRH',0,ZHOOK_HANDLE)

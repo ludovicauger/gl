@@ -35,10 +35,10 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !        ORIGINAL : 98-11-15
 !        D.Salmond: 99-09-21 : Timer for SLCOMM2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NCONF   ,NSTOP
 USE YOMDYN   , ONLY : TSTEP

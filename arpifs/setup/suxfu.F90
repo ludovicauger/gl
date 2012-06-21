@@ -48,6 +48,7 @@ SUBROUTINE SUXFU(KULOUT)
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Bouteloup   26-Mars-2004 introduction of MTS radiance
+!        F.Bouyssel : 04-09-15 LXFU forced to false if .NOT.LMPHYS
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,12 +56,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMDIM   , ONLY : NFLEVG
+USE YOMPHY   , ONLY : LMPHYS, LNEIGE   ,LSOLV
 USE YOMXFU   , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & NFDXFU   ,LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,&
  & LXPLC    ,LXPLS    ,LXR      ,LXNEBTT  ,LXSOIL   ,LXNEBPA  ,&
  & LTXTRD   ,LTXTRC   ,LTXTRT   ,LXICV    ,LTXR     ,LTXNEB   ,&
  & LXCLS    ,LXCLP    ,LXTGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS   , LXMTS , LXMTSCL
-USE YOMPHY   , ONLY : LNEIGE   ,LSOLV
 USE YOMMTS   , ONLY : LMTS     ,LMTSCL
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
@@ -167,6 +168,9 @@ ELSE
 ENDIF
 IF (LFPOS) THEN
   CALL SUXFUFP
+ENDIF
+IF (LXFU .AND. .NOT.LMPHYS) THEN
+  LXFU=.FALSE.
 ENDIF
    
 LXTRD  =LXTRD  .AND.LXFU

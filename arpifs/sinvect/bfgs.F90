@@ -49,6 +49,7 @@ subroutine bfgs (YD_PIN,YD_POUT,YD_PSY,kpdim,kp,kip)
 !        Original : 97-11-14
 !        02-08-08 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 cleaning AL29
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,12 +60,12 @@ USE YOMVAR, ONLY : LMPCGL
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDIM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIP
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PIN 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_POUT 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PSY(KPDIM,2) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPDIM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIP 
 REAL(KIND=JPRB)    :: zr
 INTEGER(KIND=JPIM) :: i,j
 REAL(KIND=JPRB), DIMENSION(kp) :: zalpha

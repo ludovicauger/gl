@@ -1,5 +1,5 @@
 :
-#ssaana             version:  20030806
+#ssaana             version:  20040818
 set  -euxv
 
 #=======================================================================
@@ -57,16 +57,24 @@ iodef="-r 4m -w 4m -p 4m -e 4m"
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  class=$REINICLASS
   stream=$REINISTREAM
   fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  class=$CLASS
   stream=$STREAM
-  fclength=$PERIOD_4D
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    fclength=$PERIOD
+  else
+    fclength=$PERIOD_4D
+  fi
 fi
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 else
   nstream=1025
 fi
@@ -83,7 +91,7 @@ fchour=$( echo $fcbase  |  cut -c9-10 )
 ifstype=$( echo $IFSMODE  |  cut -c1-2 )
 if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
   time_slots=0
-  first_step=$((PERIOD_4D+PERIOD))
+  first_step=$((fclength+PERIOD))
   hh=0
   while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
     time_slots=$((time_slots+1))
@@ -159,7 +167,7 @@ export ODB_CONSIDER_TABLES="$tables"
 
 mars  <<EOF
   retrieve,
-    stream=$stream,class=$CLASS,expver=$expver,type=an,
+    stream=$stream,class=$class,expver=$expver,type=an,
     date=$fcdate,time=$fchour,step=0,
     levtype=sfc,repres=gg,level=off,
     param=z/lsm,target="inv_zlsm".
@@ -182,6 +190,11 @@ while [[ $i -le $time_slots ]] ; do
   andate=$( echo $antime  |  cut  -c1-8)
   anhour=$( echo $antime  |  cut  -c9-10)
 
+  hinc=$(datediff -h $antime $BASETIME)
+  wdir=$( NEWWDIR  $hinc )
+
+  obscycle=0
+
 #=======================================================================
 #   Persistence snow depth and climate
 #=======================================================================
@@ -193,16 +206,18 @@ while [[ $i -le $time_slots ]] ; do
 
   if [[ $i -gt 1 ]] ; then
    anexpver=$EXPVER
+   anclass=$CLASS
    anstream=$STREAM
   else
    anexpver=$expver
+   anclass=$class
    anstream=$stream
   fi
 
   if [[ $mode = snow ]] ; then
     mars  <<EOF
     retrieve,
-      stream=$anstream,class=$CLASS,expver=$anexpver,type=an,
+      stream=$anstream,class=$anclass,expver=$anexpver,type=an,
       date=$persdate,time=$pershour,step=0,
       levtype=sfc,repres=gg,level=off,
       param=sd,
@@ -214,6 +229,13 @@ EOF
             -i $DATA/climate/${RESOL}${GTYPE}/snow
 
     ln -s $DATA/climate/${RESOL}${GTYPE}/cicecap .
+
+    nesdis_time=12
+
+    rm -f imssnow
+    if [[ $anhour -eq $nesdis_time ]] ; then
+      ln -s $wdir/imssnow     imssnow
+    fi
   else
     ln -s inv_zlsm OROGRAPHY
   fi
@@ -232,7 +254,7 @@ EOF
   if [[ $mode = snow ]] ; then
     mars  <<EOF
       retrieve,
-        stream=$stream,class=$CLASS,expver=$expver,type=fc,
+        stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
         levtype=sfc,repres=gg,level=off,
         param=$par,
@@ -244,10 +266,67 @@ EOF
         param=$paran,
         target="fg_fields".
 EOF
+
+#=======================================================================
+#   If the first guess forecast has not started from the previous
+#   cycle's snow analysis, blend the current and previous analyses
+#=======================================================================
+
+    if [[ $i -gt 1 ]] ; then
+      obscycle=1
+      # retrieve snow depth analysis for the previous step
+      mars  <<EOF
+        retrieve,
+          stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
+          date=$persdate,time=$pershour,step=0,
+          levtype=sfc,repres=gg,level=off,
+          param=SD,
+          target="snow_anal_pers"
+EOF
+      # retrieve forecast for the previous analysis
+      persstep=$((stepfc - PERIOD))
+      mars  <<EOF
+        retrieve,
+          stream=$stream,class=$class,expver=$expver,type=fc,
+          date=$fcdate,time=$fchour,step=$persstep,
+          levtype=sfc,repres=gg,level=off,
+          param=SD,
+          target="snow_ofc"
+EOF
+      # calculate analysis increments for the previous step 
+      # and up date the first guess
+      mars  <<EOF
+        read,
+          source="snow_anal_pers",param=sd,fieldset=anal1
+        read,
+          source="snow_ofc",param=sd,fieldset=fc1
+        read,
+          source="fg_fields",param=sd,fieldset=fc2
+        read,
+          source="fg_fields",param=rsn,fieldset=rsn
+        read,
+          source="fg_fields",param=2t,fieldset=2mt
+        compute,
+          fieldset=incr,
+          formula="anal1-fc1"
+        compute,
+          fieldset=fg2,
+          formula="fc2+incr"
+        write,
+          fieldset=fg2,
+          target="fg_fields_new"
+        write,
+          fieldset=rsn,
+          target="fg_fields_new"
+        write,
+          fieldset=2mt,
+          target="fg_fields_new"
+EOF
+    fi
   else
     mars  <<EOF
       retrieve,
-        stream=$stream,class=$CLASS,expver=$expver,type=fc,
+        stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
         levtype=sfc,repres=gg,level=off,
         param=$par,
@@ -255,7 +334,21 @@ EOF
 EOF
   fi
 
-  ln  -s fg_fields  FG_FIELDS
+  if [[ $mode = snow ]] ; then
+    if [[ $obscycle -eq 1 ]] ; then
+      cat >nam_chhea <<EOF
+        &USHEAD
+          IUSEC4(2)=16,
+        /
+EOF
+      modify_grib -i fg_fields_new -o fg_fields_new_mod -n nam_chhea
+      ln  -s fg_fields_new_mod  FG_FIELDS
+    else
+      ln  -s fg_fields  FG_FIELDS
+    fi
+  else
+    ln  -s fg_fields  FG_FIELDS
+  fi
 
 #=======================================================================
 #  Generate namelist input
@@ -290,7 +383,8 @@ EOF
     sigma=""
     tol=""
     lmakeice=""
-    lusesnowclimate="L_USE_SNOW_CLIMATE=.true."
+    lusesnowclimate="L_USE_SNOW_CLIMATE=.false."
+    lusescovernesdis="L_USE_SCOVER_NESDIS=.true."
     lsnowdepthana="L_SNOW_DEPTH_ANA=.true."
   else
     cpersistence="FG_FIELDS"
@@ -308,6 +402,7 @@ EOF
       tol="Tol_RH=3.,"
     fi
     lusesnowclimate=""
+    lusescovernesdis=""
     lsnowdepthana=""
   fi
 
@@ -331,7 +426,9 @@ EOF
      $tol
      $lmakeice
      $lusesnowclimate
+     $lusescovernesdis
      $lsnowdepthana
+     SCLIM_ALPHA=0.02,
      RH2M_MIN=2D0,
      RH2M_MAX=100D0,
      L_feedback=${L_feedback},
@@ -365,48 +462,45 @@ EOF
 #   respect to WATER only, in conformance with WMO observation
 #   dissemination practice
 #
-#
-
     rc3les=17.502
     rc4les=32.19
     rtt=273.16
     rh_min=2
-
 #
 #  Computation of "real" analyzed dew-point temperature from RH and T
 #
-
     mars <<EOF
-     retrieve,
-     stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
-     date=$andate,time=$anhour,
-     levtyp=sfc,repres=gg,level=off,
-     param=2t,
-     fieldset=2t
-     read,
-     source="FDB_OUTPUT",
-     param=157,
-     fieldset=rh_unclip
-     compute,
-     fieldset=rh,
-     formula="0.01*min(max(rh_unclip,$rh_min),100)"
-     compute,
-     fieldset=logx,
-     formula="log(rh) + $rc3les*(2t-$rtt)/(2t-$rc4les)"
-     compute,
-     fieldset=2d,
-     formula="($rc3les*$rtt-$rc4les*logx)/($rc3les-logx)"
-     write,
-     fieldset=2d,
-     target="grib_in"
+      retrieve,
+        stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
+        date=$andate,time=$anhour,
+        levtyp=sfc,repres=gg,level=off,
+        param=2t,
+        fieldset=2t
+      read,
+        source="FDB_OUTPUT",
+        param=157,
+        fieldset=rh_unclip
+      compute,
+        fieldset=rh,
+        formula="0.01*min(max(rh_unclip,$rh_min),100)"
+      compute,
+        fieldset=logx,
+        formula="log(rh) + $rc3les*(2t-$rtt)/(2t-$rc4les)"
+      compute,
+        fieldset=2d,
+        formula="($rc3les*$rtt-$rc4les*logx)/($rc3les-logx)"
+      write,
+        fieldset=2d,
+        target="grib_in"
 EOF
 
     cat >nam_chhea <<EOF
-   &USHEAD
-    IUSEC4(2)=16,
-    IUSEC1(6)=168,
-    IUSEC1(40)=$nstream,
-   /
+      &USHEAD
+        IUSEC4(2)=16,
+        IUSEC1(6)=168,
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+      /
 EOF
     modify_grib -i grib_in -o grib_out -n nam_chhea
     makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
@@ -418,36 +512,37 @@ EOF
 #
 
     mars <<EOF
-     read,
-     source="FDB_OUTPUT",
-     param=sd,
-     fieldset=sd
-     read,
-     source="FDB_OUTPUT",
-     param=rsn,
-     fieldset=rsn
-     read,
-     source="cicecap",
-     param=207,
-     fieldset=cicecap
-     compute,
-     formula="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))",
-     fieldset=newsd
-     compute,
-     formula="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))",
-     fieldset=newrsn
-     write,
-     fieldset=newsd,
-     target="grib_in"
-     write,
-     fieldset=newrsn,
-     target="grib_in"
+      read,
+        source="FDB_OUTPUT",
+        param=sd,
+        fieldset=sd
+      read,
+        source="FDB_OUTPUT",
+        param=rsn,
+        fieldset=rsn
+      read,
+        source="cicecap",
+        param=207,
+        fieldset=cicecap
+      compute,
+        formula="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))",
+        fieldset=newsd
+      compute,
+        formula="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))",
+        fieldset=newrsn
+      write,
+        fieldset=newsd,
+        target="grib_in"
+      write,
+        fieldset=newrsn,
+        target="grib_in"
 EOF
     cat >nam_chhea <<EOF
-   &USHEAD
-    IUSEC4(2)=16,
-    IUSEC1(40)=$nstream,
-   /
+      &USHEAD
+        IUSEC4(2)=16,
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+      /
 EOF
     modify_grib -i grib_in -o grib_out -n nam_chhea
     makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
@@ -456,6 +551,7 @@ EOF
     if [[ $REINITIALIZE = true ]] ; then
       cat >nam_chhea <<EOF
         &USHEAD
+          IUSEC1(38)=$cltype,
           IUSEC1(40)=$nstream,
         /
 EOF

@@ -40,11 +40,11 @@ SUBROUTINE BALOMEGAAD (PVOR,PT,PVOR7,PT7,PDIV)
 !     --------------
 !        Original : 2001-11-10 Mike Fisher 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG
 USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
 USE YOMGEM   , ONLY : NGPTOT
@@ -92,21 +92,19 @@ INTERFACE
 #include "inv_trans.h"
 #include "inv_transad.h"
 #include "dir_transad.h"
-#include "trmtos.h"
-#include "trstom.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !      1. Transform to grid space (background)
 
 IF (LHOOK) CALL DR_HOOK('BALOMEGAAD',0,ZHOOK_HANDLE)
-CALL GSTATS(1862,0)
 ZDIVL(:,:) = 0.0_JPRB
-CALL GSTATS(1862,1)
-
+ 
 CALL INV_TRANS (PSPVOR=PVOR7, PSPDIV=ZDIVL, PSPSCALAR=PT7, LDUVDER=.TRUE., &
  & LDSCDERS=.TRUE., LDVORGP=.TRUE., LDDIVGP=.TRUE., &
  & KPROMA=NPROMA, KVSETUV=NBSETLEV, KVSETSC=NBSETLEV, PGP=ZGP7)  
@@ -122,7 +120,7 @@ IOFF_EW_T = 8*NFLEVG
 
 !      2. Calculate meridional derivatives of wind components (background)
 
-call GSTATS(1842,0)
+CALL GSTATS(1842,0)
 DO JKGLO=1,NGPTOT,NPROMA
   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
@@ -158,7 +156,7 @@ ZDUML1(:,:) = 0.0_JPRB
 ZDUML2(:,:) = 0.0_JPRB
 ZDUMGFLL(:,:,:) = 0.0_JPRB
 ZDUML5(:)   = 0.0_JPRB
-call GSTATS(1842,1)
+CALL GSTATS(1842,1)
 
 CALL TRMTOS (PDIV, ZDUML1, ZDUML2,  ZDUMGFLL, ZDUML5, &
  & ZDIVG, ZDUMG1, ZDUMG2,  ZDUMGFLG,  ZDUMG5, &
@@ -265,7 +263,7 @@ CALL DIR_TRANSAD (PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=PDIV, PSPSCALAR=ZBTXL, &
 
 !      3. Calculate Q-vector (and additional beta-effect term)
 
-CALL GSTATS(1862,0)
+CALL GSTATS(1899,0)
 DO JKGLO=1,NGPTOT,NPROMA
   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
@@ -331,7 +329,7 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGP (1:ICEND,JLEV+IOFF_T,IBL)    = 0.0_JPRB
   ENDDO
 ENDDO
-CALL GSTATS(1862,1)
+CALL GSTATS(1899,1)
 
 !      1. Transform to grid space
 

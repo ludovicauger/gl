@@ -14,7 +14,11 @@ CREATE VIEW redun_robhdr_1 AS
          body.len,                     // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          obstype,                      // r/o
          event1  UPDATED,                       // possibly updated (in ECMA)
          status  UPDATED,                       // possibly updated (in ECMA)

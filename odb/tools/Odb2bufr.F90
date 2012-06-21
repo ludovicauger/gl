@@ -50,7 +50,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE bufr_module
  USE odb2bufr_varindex_module
  USE getval_module
-
+ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
 INTERFACE
@@ -91,6 +91,8 @@ END INTERFACE
     INTEGER(KIND=JPIM) nfb_views
     INTEGER(KIND=JPIM), allocatable :: idtfix(:,:)
 
+    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+
     INTEGER(KIND=JPIM), parameter :: hdrfix_len = 3
     INTEGER(KIND=JPIM) hdrfix(hdrfix_len), ii_lat, ii_lon, ii_statid
     character(len=64) hdrfix_name(hdrfix_len)
@@ -101,6 +103,7 @@ END INTERFACE
     RPI    =2.0_JPRB*ASIN(1.0_JPRB)
     RDEGREE=180.0_JPRB/RPI
 
+    IF (LHOOK) CALL DR_HOOK('ODB2BUFR',0,ZHOOK_HANDLE)
  
 !----------------------------------------------------------------------------------------
 
@@ -278,14 +281,14 @@ END INTERFACE
  fb_views(12) = 'fb_getscatt_body'
  nfb_views = 12 ! Increase this as necessary, up to nfb_views_max
 
- do j=1,nfb_views
-   rc = ODB_addview(h, fb_views(j))
- enddo
+!! do j=1,nfb_views
+!!  rc = ODB_addview(h, fb_views(j))
+!! enddo
 
 !-- Using time window for data selection in order to construct 6 hourly outputs ?
 
  if (LL_use_twindow) then
-   rc = ODB_addview(h, 'fix_date_and_time')
+!!   rc = ODB_addview(h, 'fix_date_and_time')
    i_twindow = i_twindow * 3600 ! Now in seconds
    read(CL_basedate, '(i8)') i_refdate ! Reference date (BASEDATE's yyyymmdd)
    read(CL_basedate, '(8x,i2)')  i_reftime
@@ -665,7 +668,7 @@ END INTERFACE
 
     select case ( subtype)
 
-           case (  1:19 )
+           case (  1:19,140 )
 
 !            Synop and Synop ship
 !            --------------------
@@ -712,6 +715,7 @@ END INTERFACE
             end if
 
      
+
            case ( 142:145 )
 
 !            Airep, amdar, acar
@@ -1095,6 +1099,8 @@ END INTERFACE
 
  rc = ODB_end()
 
+ IF (LHOOK) CALL DR_HOOK('ODB2BUFR',1,ZHOOK_HANDLE)
+ 
 CONTAINS
 
 SUBROUTINE usage()

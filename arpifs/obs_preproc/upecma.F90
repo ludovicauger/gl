@@ -86,13 +86,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 !*
 !     ----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPECMA',0,ZHOOK_HANDLE)
-CALL GSTATS(1970,0)
 !        0.       INITIALIZE
 !                 ----------
 !*
 !           1.0   INITIALIZE OBSERVATION ARRAY POINTERS
 
+IF (LHOOK) CALL DR_HOOK('UPECMA',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(''     UPDATING ECMA ODB FOR COMPRESSION '')')
 IF(.NOT.L_F_SCR_WORK_TS) THEN
   IF(KLEN /= NOBTOT) THEN
@@ -112,6 +111,7 @@ ENDIF
 !           2.0   START LOOP
 
 !OBS_LOOP: DO JOBS = 1,NOBTOT
+CALL GSTATS(1970,0)
 OBS_LOOP: DO JOBS = 1,KLEN
 
 !*
@@ -249,12 +249,12 @@ OBS_LOOP: DO JOBS = 1,KLEN
 !           2.13  CLOSE THE LOOP
 
 ENDDO OBS_LOOP
+CALL GSTATS(1970,1)
 !*
 !     -----------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-CALL GSTATS(1970,1)
 
 IF (LHOOK) CALL DR_HOOK('UPECMA',1,ZHOOK_HANDLE)
 END SUBROUTINE UPECMA

@@ -29,7 +29,7 @@ logical,   intent(in) :: LDfintraj_ECMA, LD_internal_odb2ecma
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
 character(len=4) ::  dbCCMA, dbECMA
-INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(0), ictype(2), jtype, itype, ipid
+INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(0), ictype(1), jtype, itype, ipid
 INTEGER(KIND=JPIM) :: info_ccma(2), info_ecma(2), ipools, imxupd, jup, iuptra, iupd
 INTEGER(KIND=JPIM) :: ictype_len
 INTEGER(KIND=JPIM) :: iobstype, icodetype, isensor, ipoolno, itsl_sensor_len, jj
@@ -68,6 +68,11 @@ call util_igetenv('ODB_DISCARD_UPDATE_TABLES',discard_default,discard)
 !-- Is this a makecma replacement run ?
 call codb_getenv('MKCMARPL',CLmkcmarpl)
 LLmkcmarpl = (CLmkcmarpl == 'true' .or. CLmkcmarpl == '1')   ! should do this better one day ;-(
+
+if (LD_internal_odb2ecma .AND. .NOT.LLmkcmarpl) then
+  write(0,*)'***Error: to_ecma is now obsolete'
+  CALL abortdb('MATCHUPDB','to_ecma is now obsolete',-1)
+endif
 
 if (imxupd == -1) imxupd = MIN(info_ccma(2),info_ecma(2))
 
@@ -210,55 +215,55 @@ iupd = imxupd
 if (discard == 1) iupd = 0
 
 UPD_LOOP: do jup=1,iupd
-  TIME_UPD_LOOP: do jt=jt1,jt2
-    itslot = jt
-    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_UPDATE, timeslot#',jt,' of ',jt2,&
-     & ', update#',jup,' of ',iupd 
+ TIME_UPD_LOOP: do jt=jt1,jt2
+  itslot = jt
+  if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_UPDATE, timeslot#',jt,' of ',jt2,&
+                                   ', update#',jup,' of ',iupd
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
 
-    CALL setactivedb(dbCCMA)
+  CALL setactivedb(dbCCMA)
 
-    iret = 0
-    CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
-     & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  iret = 0
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
-    CACTIVERETR = ' '
-    LACTIVERETR = .FALSE.
+  CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
 
-    if (jt == jt2) then
-      CALL append_num(CLtblname, '@update_', jup)
-      CALL swapoutdb(CLtblname, -1, .FALSE.)
-    endif
+  if (jt == jt2) then
+    CALL append_num(CLtblname, '@update_', jup)
+    CALL swapoutdb(CLtblname, -1, .FALSE.)
+  endif
 
-    if (iret == 0 .and. associated(ROBSU)) then
-      deallocate(ROBSU)
-      nullify(ROBSU)
-    endif
+  if (iret == 0 .and. associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
 
-    if (iret == 0) cycle TIME_UPD_LOOP
+  if (iret == 0) cycle TIME_UPD_LOOP
 
 !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
 
-    CALL setactivedb(dbECMA)
+  CALL setactivedb(dbECMA)
 
-    iret = 0
-    CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
-     & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  iret = 0
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
-    if (iret == 0) then
-      CACTIVERETR = 'MATCHUP_UPDATE'
-      LACTIVERETR = .TRUE.
-    endif
-    CALL matchup_update()
-    if (associated(ROBSU)) then
-      deallocate(ROBSU)
-      nullify(ROBSU)
-    endif
-    iret = 0
-    CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0)
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_UPDATE'
+    LACTIVERETR = .TRUE.
+  endif
+  CALL matchup_update()
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+  iret = 0
+  CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0)
 
-  enddo TIME_UPD_LOOP
+ enddo TIME_UPD_LOOP
 enddo UPD_LOOP
 
 !== The update-dependent skin temperatures
@@ -318,66 +323,64 @@ if (LLmkcmarpl .AND. itsl_sensor_len > 0) then
 else 
  ! old-way
 
-  ictype(1) = NGTHRB 
-  ictype(2) = NGTHR1
-  ictype_len = size(ictype)
-  if (LLmkcmarpl) ictype_len = 1 ! ... since in the new way RTOVS support dropped
+ ictype(1) = NGTHRB 
+ ictype_len = size(ictype)
 
-  SATTYPE_LOOP: do jtype=1,ictype_len
-    itype=ictype(jtype)* imult + NSATEM
+ SATTYPE_LOOP: do jtype=1,ictype_len
+  itype=ictype(jtype)* imult + NSATEM
 
-    TIME_SATTYPE_LOOP: do jt=jt1,jt2
-      itslot = jt
+  TIME_SATTYPE_LOOP: do jt=jt1,jt2
+    itslot = jt
 
-      if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT [old], timeslot#',jt,' of ',jt2,&
-       & ', itype#',itype 
+    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT [old], timeslot#',jt,' of ',jt2,&
+                                   ', itype#',itype
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
 
-      CALL setactivedb(dbCCMA)
+    CALL setactivedb(dbCCMA)
 
-      iret = 0
-      CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-       & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1) 
+    iret = 0
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
-      CACTIVERETR = ' '
-      LACTIVERETR = .FALSE.
-      if (iret == 0 .and. associated(ROBSU)) then
-        deallocate(ROBSU)
-        nullify(ROBSU)
-      endif
+    CACTIVERETR = ' '
+    LACTIVERETR = .FALSE.
+    if (iret == 0 .and. associated(ROBSU)) then
+      deallocate(ROBSU)
+      nullify(ROBSU)
+    endif
 
-      if (iret == 0) cycle TIME_SATTYPE_LOOP
+    if (iret == 0) cycle TIME_SATTYPE_LOOP
 
 !== Grab my PE's ECMA (all pools that belong to me) to ROBHDR
 
-      CALL setactivedb(dbECMA)
+    CALL setactivedb(dbECMA)
 
-      iret = 0
-      CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-       & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1) 
+    iret = 0
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
-      if (iret == 0) then
-        CACTIVERETR = 'MATCHUP_SAT'
-        LACTIVERETR = .TRUE.
-      endif
-      CALL matchup_sat()
-      if (associated(ROBSU)) then
-        deallocate(ROBSU)
-        nullify(ROBSU)
-      endif
-      iret = 0
-      CALL PUTDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0)
+    if (iret == 0) then
+      CACTIVERETR = 'MATCHUP_SAT'
+      LACTIVERETR = .TRUE.
+    endif
+    CALL matchup_sat()
+    if (associated(ROBSU)) then
+      deallocate(ROBSU)
+      nullify(ROBSU)
+    endif
+    iret = 0
+    CALL PUTDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0)
 
-    enddo TIME_SATTYPE_LOOP
-  enddo SATTYPE_LOOP
+  enddo TIME_SATTYPE_LOOP
+ enddo SATTYPE_LOOP
 endif ! if (LLmkcmarpl .AND. itsl_sensor_len > 0) then ... else ...
 
 if (ODBMP_myproc == 1) write(0,*)'MATCHUP processing finished.'
 
 !== Finishing up
 
-9999 continue
+ 9999 continue
 
 CALL setactivedb(dbCCMA)
 CALL CLOSEDB(.FALSE.)
@@ -386,14 +389,15 @@ CALL setactivedb(dbECMA)
 
 !!!if (LLmkcmarpl) CALL dotransf(.FALSE., -1)  ! (lat,lon) back to degrees & left-justify STATID (for odb2bufr)
 
-if (LD_internal_odb2ecma .AND. .NOT.LLmkcmarpl) then
-  CALL storedb(-1)
-  CALL cODB_getpid(ipid)
-  ipools = info_ecma(1)
-  CALL to_ecma(ODBMP_myproc, ODBMP_nproc, ipid, ipools, imxupd)
-  cdname = '*'
-  CALL swapoutdb(cdname,-1,.FALSE.)
-endif
+!-- Obsolete code: No path here (had already failed before)
+!if (LD_internal_odb2ecma .AND. .NOT.LLmkcmarpl) then
+!  CALL storedb(-1)
+!  CALL cODB_getpid(ipid)
+!  ipools = info_ecma(1)
+!  CALL to_ecma(ODBMP_myproc, ODBMP_nproc, ipid, ipools, imxupd)
+!  cdname = '*'
+!  CALL swapoutdb(cdname,-1,.FALSE.)
+!endif
 
 if (discard == 1) then
   if (ODBMP_myproc == 1) write(0,*)'***Warning: Discarding intermediate updates from 1 to ',imxupd
@@ -401,7 +405,7 @@ if (discard == 1) then
     do jt=jt1,jt2
       itslot = jt
       CALL GETDB('DISCARD_DEP', jup, iret, info, 0, ZINFO, 0, &
-       & MDIDB, itslot, -1, -1, -1, -1) 
+                 MDIDB, itslot, -1, -1, -1, -1)
       CALL discard_intermediate_departures(itslot)
       CALL PUTDB('DISCARD_DEP', 0, iret, info, 0, ZINFO, 0)
     enddo

@@ -3,14 +3,14 @@
 #define GEN_TYPE          INTEGER(KIND=JPIM)
 #define GEN_MSGTYPE       1
 #define GEN_XCHANGE1       ODBMP_iexchange1
-#define GEN_XCHANGE1_NAME 'ODBMP_iexchange1'
+#define GEN_XCHANGE1_NAME 'ODBMP:ODBMP_IEXCHANGE1'
 
 #elif REAL_VERSION == 8
 
 #define GEN_TYPE          REAL(KIND=JPRB)
 #define GEN_MSGTYPE       8
 #define GEN_XCHANGE1       ODBMP_dexchange1
-#define GEN_XCHANGE1_NAME 'ODBMP_dexchange1'
+#define GEN_XCHANGE1_NAME 'ODBMP:ODBMP_DEXCHANGE1'
 
 #else
 
@@ -40,7 +40,8 @@ INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 INTEGER(KIND=JPIM) :: nlastrow_local, freerows
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,0,ZHOOK_HANDLE)
 
 freerows = size(to,dim=1) - nlastrow
 
@@ -106,6 +107,7 @@ COMM_LOOP: do j=0,ncols
     call flush(6)
   endif
 
+  CALL GSTATS(532,0)
   if (nrows > 0) then
     CALL mpl_send(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
   else
@@ -116,6 +118,7 @@ COMM_LOOP: do j=0,ncols
       call flush(6)
     endif
   endif
+  CALL GSTATS(532,1)
 
   if (rc /= 0) then
     write(0,*) ODBMP_myproc,': Failed to send() data to PE#',targetPE,&
@@ -153,6 +156,7 @@ COMM_LOOP: do j=0,ncols
     call flush(6)
   endif
 
+  CALL GSTATS(533,0)
   if (freerows > 0) then
     CALL mpl_recv(to(nlastrow+1:nlastrow+freerows,j),ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
@@ -160,6 +164,7 @@ COMM_LOOP: do j=0,ncols
     CALL mpl_recv(zerodata,ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
   endif
+  CALL GSTATS(533,1)
 
   if (LDdebug) then
     write(6,*) '#',ODBMP_myproc, ': <<recv() from PE#',targetPE,&
@@ -212,7 +217,8 @@ if (LDdebug) then
   call flush(6)
 endif
 
-END SUBROUTINE GEN_XCHANGE1
+IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,1,ZHOOK_HANDLE)
+END SUBROUTINE
 
 #ifndef NO_UNDEF
 #undef GEN_TYPE

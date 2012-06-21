@@ -12,24 +12,26 @@ MODULE TRAJ_PHYSICS
 !     --------------
 !        Original : 01-03-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        Y. Tremolet: 10-10-03 fix problem with first time step.
+!        M.Hamrud      10-Mar-2004 Fix bug with traj_zero
+!        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN , ONLY: NULOUT
 USE YOMDIM , ONLY: NPROMA, NGPBLKS, NFLEVG
 USE YOMDPHY, ONLY: NCSS,NTILES
-USE YOMCT0 , ONLY: LIFSTRAJ
-USE TRAJ_DATA, ONLY: NSTEPTRAJ, NTRAJP, MSTEPTRAJW, MSTEPTRAJR, TRAJ_PHYS
+USE YOMCT0 , ONLY: LIFSTRAJ, NSTART
+USE TRAJ_DATA, ONLY: NSTEPTRAJ, NTRAJP, MSTEPTRAJW, MSTEPTRAJR, &
+ & TRAJ_PHYS, TRAJ_ZERO, LPRTTRAJ
 
 IMPLICIT NONE
 
 PRIVATE
 PUBLIC ALLOCATE_TRAJ_PHYS, DEALLOCATE_TRAJ_PHYS, &
- & STORE_TRAJ_PHYS, GET_TRAJ_PHYS  
-
+ & STORE_TRAJ_PHYS, GET_TRAJ_PHYS 
+ 
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -46,10 +48,14 @@ IF (LIFSTRAJ) THEN
   CALL ABOR1('Cannot interpolate physics trajectory')
 ELSE
   ALLOCATE(TRAJ_PHYS(NPROMA,NTRAJP,NGPBLKS,NSTEPTRAJ))
+  WRITE(NULOUT,9)'TRAJ_PHYS ',SIZE(TRAJ_PHYS),SHAPE(TRAJ_PHYS)
+  IF (MSTEPTRAJW(nstart+1)<0) THEN
+    ALLOCATE(TRAJ_ZERO(NPROMA,NTRAJP,NGPBLKS))
+    WRITE(NULOUT,9)'TRAJ_ZERO ',SIZE(TRAJ_ZERO),SHAPE(TRAJ_ZERO)
+  ENDIF
 ENDIF
 
-WRITE(NULOUT,9)'TRAJ_PHYS ',SIZE(TRAJ_PHYS),SHAPE(TRAJ_PHYS)
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9 FORMAT(1X,'GREPTRAJ ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:ALLOCATE_TRAJ_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOCATE_TRAJ_PHYS
@@ -59,8 +65,10 @@ END SUBROUTINE ALLOCATE_TRAJ_PHYS
 SUBROUTINE DEALLOCATE_TRAJ_PHYS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:DEALLOCATE_TRAJ_PHYS',0,ZHOOK_HANDLE)
 IF (ALLOCATED(TRAJ_PHYS)) DEALLOCATE(TRAJ_PHYS)
+IF (ALLOCATED(TRAJ_ZERO)) DEALLOCATE(TRAJ_ZERO)
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:DEALLOCATE_TRAJ_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOCATE_TRAJ_PHYS
@@ -109,7 +117,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:STORE_TRAJ_PHYS',0,ZHOOK_HANDLE)
 IF (LIFSTRAJ) CALL ABOR1('Cannot interpolate physics trajectory')
+
 istep=MSTEPTRAJW(kstep)
+IF ((kstep==nstart+1).AND.(istep<0)) istep=MSTEPTRAJW(nstart)
 
 IF (istep>0) THEN
   jj=0
@@ -217,6 +227,18 @@ IF (istep>0) THEN
     jj=jj+1
     TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTSKTI5 (ksta:kend,jf)
   ENDDO
+
+  IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ STORE_TRAJ_PHYS istep=',istep
+  IF(JJ > NTRAJP) THEN
+    CALL ABOR1('TRAJ_PHYSICS:STORE_TRAJ_PHYS - NTRAJP TOO SMALL')
+  ENDIF
+ENDIF
+IF ((kstep==nstart).AND.(MSTEPTRAJW(nstart+1)<0)) THEN
+  IF(.NOT. ALLOCATED(TRAJ_ZERO)) THEN
+    CALL ABOR1('TRAJ_PHYSICS:STORE_TRAJ_PHYS - TRAJ_ZERO NOT ALLOCATED')
+  ENDIF
+  TRAJ_ZERO(ksta:kend,:,kblk)=TRAJ_PHYS(ksta:kend,:,kblk,istep)
+  IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ STORE_TRAJ_PHYS set TRAJ_ZERO'
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:STORE_TRAJ_PHYS',1,ZHOOK_HANDLE)
@@ -267,116 +289,225 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:GET_TRAJ_PHYS',0,ZHOOK_HANDLE)
 istep=MSTEPTRAJR(kstep)
 
-! Because in the first time step the physics is different
-! we don't want values from that step (istep==1) to be used
-! at any other time (kstep>0).
-IF (istep==1 .AND. kstep>0) istep=2
-
 jj=0
 
+IF ((kstep==nstart).AND.(MSTEPTRAJW(nstart+1)<0)) THEN
+
 !       1.      UPPER AIR 3D FIELDS
-DO jf=1,NFLEVG
-  jj=jj+1
-  PTT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PQT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PUT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PVT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PTET5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PTEQ5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PTEU5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PTEV5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG
-  jj=jj+1
-  PVVEL5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG+1
-  jj=jj+1
-  PEMTED5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NFLEVG+1
-  jj=jj+1
-  PTRSOL5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTT95 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PQT95 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PUT95 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PVT95 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTET5 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEQ5 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEU5 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEV5 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PVVEL5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG+1
+    jj=jj+1
+    PEMTED5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NFLEVG+1
+    jj=jj+1
+    PTRSOL5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
 
 !       2.      SOIL 3D FIELDS
-DO jf=1,NCSS
-  jj=jj+1
-  PTSA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NCSS
-  jj=jj+1
-  PWSA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NCSS
-  jj=jj+1
-  PTIA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
+  DO jf=1,NCSS
+    jj=jj+1
+    PTSA95(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NCSS
+    jj=jj+1
+    PWSA95(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NCSS
+    jj=jj+1
+    PTIA95(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
 
 !       3.     SURFACE 2D FIELDS
-jj=jj+1
-PSPT95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PSPT15(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PSNS95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PWL95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PTL95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PNTOP5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PNBAS5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PACPR5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PGZ0M5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-jj=jj+1
-PLZ0H5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PSPT95(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PSPT15(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PSNS95(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PWL95(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PTL95(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PNTOP5(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PNBAS5(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PACPR5(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PGZ0M5(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  jj=jj+1
+  PLZ0H5(ksta:kend)=TRAJ_ZERO(ksta:kend,jj,kblk)
 
 !       4.      SOIL 2D FIELDS (TILES)
-DO jf=1,NTILES
+  DO jf=1,NTILES
+    jj=jj+1
+    PUSTRTI5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PVSTRTI5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PAHFSTI5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PEVAPTI5(ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PTSKTI5 (ksta:kend,jf)=TRAJ_ZERO(ksta:kend,jj,kblk)
+  ENDDO
+
+ELSE
+
+!       1.      UPPER AIR 3D FIELDS
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PQT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PUT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PVT95 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTET5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEQ5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEU5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PTEV5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG
+    jj=jj+1
+    PVVEL5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG+1
+    jj=jj+1
+    PEMTED5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NFLEVG+1
+    jj=jj+1
+    PTRSOL5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+
+!       2.      SOIL 3D FIELDS
+  DO jf=1,NCSS
+    jj=jj+1
+    PTSA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NCSS
+    jj=jj+1
+    PWSA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NCSS
+    jj=jj+1
+    PTIA95(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+
+!       3.     SURFACE 2D FIELDS
   jj=jj+1
-  PUSTRTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NTILES
+  PSPT95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
   jj=jj+1
-  PVSTRTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NTILES
+  PSPT15(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
   jj=jj+1
-  PAHFSTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NTILES
+  PSNS95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
   jj=jj+1
-  PEVAPTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
-DO jf=1,NTILES
+  PWL95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
   jj=jj+1
-  PTSKTI5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-ENDDO
+  PTL95(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PNTOP5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PNBAS5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PACPR5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PGZ0M5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  jj=jj+1
+  PLZ0H5(ksta:kend)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+
+!       4.      SOIL 2D FIELDS (TILES)
+  DO jf=1,NTILES
+    jj=jj+1
+    PUSTRTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PVSTRTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PAHFSTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PEVAPTI5(ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+  DO jf=1,NTILES
+    jj=jj+1
+    PTSKTI5 (ksta:kend,jf)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+  ENDDO
+
+ENDIF
+IF(JJ > NTRAJP) THEN
+  CALL ABOR1('TRAJ_PHYSICS:GET_TRAJ_PHYS - NTRAJP TOO SMALL')
+ENDIF
+IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ GET_TRAJ_PHYS istep=',istep
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:GET_TRAJ_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_TRAJ_PHYS

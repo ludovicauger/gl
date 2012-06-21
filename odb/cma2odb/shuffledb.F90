@@ -7,9 +7,8 @@ USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_swapout, ODB_pack
 USE odbutil, only : ODB_getnames, ODB_poolinfo
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NGTHR1, NSCAT2, NSTRO3
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRO3
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
-USE YOMCOCTP, only : NSTOVS, NSTMCD, NGTHR2
 
 implicit none
 INTERFACE
@@ -26,7 +25,7 @@ INTEGER(KIND=JPIM) :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
 INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
 character(len=80) ::  target, body(2 + knmxupd)
 INTEGER(KIND=JPIM) :: nsatparent, nsatchild
-character(len=80) ::  satparent(7), satchild(4)
+character(len=80) satparent(5), satchild(2)
 INTEGER(KIND=JPIM) :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 character(len=80), allocatable :: ctables(:)
 INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
@@ -42,18 +41,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
 nsatparent = size(satparent)
 satparent(1) = 'atovs' ; nsatobt(1) = NSATEM ; nsatcdt(1) = NGTHRB
-satparent(2) = 'rtovs' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NGTHR1  ! NGTHR2 goes implicitly
-satparent(3) = 'ssmi'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSSMI
-satparent(4) = 'reo3'  ; nsatobt(4) = NSATEM ; nsatcdt(4) = NSTRO3
-satparent(5) = 'scatt' ; nsatobt(5) = NSCATT ; nsatcdt(5) = -1 ! i.e. any
-satparent(6) = 'satob' ; nsatobt(6) = NSATOB ; nsatcdt(6) = -1 ! i.e. any
-satparent(7) = 'satem' ; nsatobt(7) = NSATEM ; nsatcdt(7) = NSTOVS  ! NSTMCD goes implicitly
+satparent(2) = 'ssmi'  ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSSMI
+satparent(3) = 'reo3'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSTRO3
+satparent(4) = 'scatt' ; nsatobt(4) = NSCATT ; nsatcdt(4) = -1 ! i.e. any
+satparent(5) = 'satob' ; nsatobt(5) = NSATOB ; nsatcdt(5) = -1 ! i.e. any
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
 satchild(2) = 'pred'
-satchild(3) = 'slev'
-satchild(4) = 'mlev'
 
 LLeCMA = (cdname_out == 'ECMA')
 LLCCMA = (cdname_out == 'CCMA')

@@ -207,6 +207,14 @@ cma_flpcheck_(const double d[],
 	              int *rtiny,
 	              int *rnan);
 
+FORTRAN_CALL void
+cma_get_byteswap_(const integer4 *unit, integer4 *retcode);
+
+FORTRAN_CALL void
+cma_set_byteswap_(const integer4 *unit, 
+		  const integer4 *toggle,
+		  integer4 *retcode);
+
 /* Not Fortran accessible */
 
 int

@@ -33,7 +33,7 @@ inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 
-stream=da
+stream=${STREAM:=da}
 ensemble=""
 iter=""
 diag=""
@@ -85,7 +85,11 @@ cd $FDBDIR/$TASK
 #========================================================================= 
 extr1=""
 [ "$SFCEXTRAPP" != "0" ] &&  extr1="/$SFCEXTRAPP"
-ggparam="${SFCFIELDS}$extr1"
+if [ "${SFCFIELDS}" != "" ] ; then
+  ggparam="${SFCFIELDS}$extr1"
+else
+  ggparam="$extr1"
+fi
 ggparam=`echo $ggparam | sed -e 's/^\///g'`
 
 i=1
@@ -149,9 +153,13 @@ setev fdb
 
 if [[ "$WAVE" = "yes" ]] ; then
   ens_opt=""
-  if [ $FSFAMILY = "/mc" ] ; then
+  if [[ $FSFAMILY = "/mc" ]] ; then
     stream=waef
     ens_opt="-e $EPSNENS"
+  elif [[ $STREAM = SCDA ]] ; then
+    stream=scwv
+  elif [[ $STREAM = DCDA ]] ; then
+    stream=dcwv
   else
     stream=wave
   fi

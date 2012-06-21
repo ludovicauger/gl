@@ -1,5 +1,5 @@
 :
-#getini               version:  20031105
+#getini               version:  20040831
 set  -euxv
 
 #=======================================================================
@@ -42,9 +42,12 @@ datesp=1994082300
 iniorig=${INIORIG:-mars}
 inistep=${INISTEP:-0}
 ifrf=${IFRF:-no}
+INISUFFIX=${INISUFFIX:=""}
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 elif [[ $STREAM = MAED ]] ; then
   nstream=1037
 else
@@ -74,8 +77,10 @@ fi
 
 if [ $iniorig = ecfs ] ; then
   echo "get initial data from CFS ..."
-  getcfs -i $INIPATH -s $WDIR/inishml -g $WDIR/iniggsfc -u $WDIR/iniggml
-  getres -s $WDIR/inishml -g $WDIR/iniggsfc -p $XDATA/ifs -o set_input_resol 
+  getcfs -i $INIPATH -s $WDIR/inishml${INISUFFIX}  \
+         -g $WDIR/iniggsfc${INISUFFIX} -u $WDIR/iniggml${INISUFFIX}
+  getres -s $WDIR/inishml${INISUFFIX} -g $WDIR/iniggsfc${INISUFFIX} \
+         -p $XDATA/ifs -o set_input_resol 
   . ./set_input_resol
 fi
 
@@ -91,16 +96,17 @@ if [ $iniorig = mars ] ; then
   fi
 
   getmars  -c $INICLASS  -t $initype  -x $INIEXPVER  -v $INILEVELS  \
-           -s $WDIR/inishml  -g _iniggsfc  -u $WDIR/iniggml  -l  $tideflag \
+           -s $WDIR/inishml${INISUFFIX}  -g _iniggsfc \
+           -u $WDIR/iniggml${INISUFFIX}  -l  $tideflag \
            -S $inistep  -r $INISTREAM
-
 
 #=======================================================================
 #   Get invariant fields from climatology. Interpolate monthly albedo
 #   to experiment time, create charnock parameter if not provided
 #=======================================================================
 
-  getres  -s $WDIR/inishml  -g _iniggsfc  -p $XDATA/ifs  -o _set_input_resol
+  getres  -s $WDIR/inishml${INISUFFIX}  -g _iniggsfc  -p $XDATA/ifs \
+          -o _set_input_resol
 
   . ./_set_input_resol
   inigtype=$INPUT_GTYPE
@@ -152,13 +158,13 @@ if [ $iniorig = mars ] ; then
 
   if [[ $BASETIME -lt $datesp && $INICLASS = od ]] || [ $INITYPE = fg ] ; then
     echo "INFO: adding the climate sporog to the input data ..."
-    cat $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/sporog >> $WDIR/inishml
+    cat $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/sporog >> $WDIR/inishml${INISUFFIX}
   fi 
 
   if [[ $INITILES = false ]] ; then
-    coldstart_tiles -i _tmp_gg -o $WDIR/iniggsfc
+    coldstart_tiles -i _tmp_gg -o $WDIR/iniggsfc${INISUFFIX}
   else
-    mv _tmp_gg $WDIR/iniggsfc
+    mv _tmp_gg $WDIR/iniggsfc${INISUFFIX}
   fi
 
 fi # iniorig
@@ -168,12 +174,18 @@ fi # iniorig
 #   and 03Z step12.
 #=======================================================================
 if [[ $FSFAMILY = /fc ]] ; then
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    back=$((PERIOD_4D - PERIOD))
+    date_ef=$( newdate  $BASETIME  -$back )
+  else
+    date_ef=$BASETIME
+  fi
   ifstype=$( echo $IFSMODE | cut -c1-2 )
   if [[ $INITYPE = 4v ]] ; then
     step=$INIPERIOD_4D
-    hinc=$(( PERIOD / 2 ))
+    hinc=$(( INIPERIOD_4D - INIOFFSET_4D ))
     if [[ $INIPERIOD_4D -eq 12 ]] ; then
-      inihour=$(substring $BASETIME 9 10)
+      inihour=$(substring $date_ef 9 10)
       [[ $inihour = @(06|18) ]] && hinc=$(( hinc + PERIOD ))
     fi
   else
@@ -181,7 +193,7 @@ if [[ $FSFAMILY = /fc ]] ; then
     hinc=$PERIOD
   fi
 
-  firstcy_date=$( newdate  $BASETIME  $hinc )
+  firstcy_date=$( newdate  $date_ef  $hinc )
   date=`echo  $firstcy_date  |  cut  -c1-8`
   hour=`echo  $firstcy_date  |  cut  -c9-10`
 
@@ -219,7 +231,7 @@ if [[ $FSFAMILY = /fc ]] ; then
     edate=$BASETIME
     step=$PERIOD
   else
-    edate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
+    edate=$( newdate  $date_ef  -$WINDOW_OFFSET_4D )
     step=$PERIOD_4D
   fi
 
@@ -261,47 +273,6 @@ EOF
     set +e
     Ecp ec:$FSROOT/${INIEXPVER}/${BASETIME}/skf_vectors.ar $WORK/$BASETIME/sv
     set -e
-  fi
-
-#=======================================================================
-#   For a shifted 4DVAR time window, the persistence analysis sea
-#   surface temperature and snow depth fields may need to be generated
-#=======================================================================
-
-  if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
-    perstime=$(newdate $INITIME -$PERIOD)
-    persdate=$(substring $perstime 1 8)
-    pershour=$(substring $perstime 9 10)
-
-    grid=$( gaussgr -r $RESOL -g $GTYPE )
-    if [[ $grid -eq 0 ]] ; then
-      echo "$0: Error - gaussian grid not known for resolution $RESOL"
-      exit 0
-    fi
-    if [[ $GTYPE = @(l_2|_2) ]] ; then
-      gtype=reduced
-    else
-      gtype=regular
-    fi
-
-    mars <<EOF
-      retrieve,
-        class=$INICLASS,expver=$INIEXPVER,stream=$INISTREAM,
-        date=$persdate,time=$pershour,step=0,type=an,
-        levtype=sfc,levelist=off,repres=gg,param=sst/sd,
-        grid=$grid,gaussian=$gtype,target="_pers_ana".
-EOF
-
-    cat >nam_sst <<EOF
-      &USHEAD
-        IUSEC1(38)=$cltype,
-        IUSEC1(40)=$nstream,
-        CNMEXP="$EXPVER",
-      /
-EOF
-
-    modify_grib -n nam_sst -i _pers_ana -o _pers_ana1
-    makedb -t an -v $EXPVER -c $CLASS _pers_ana1
   fi
 fi
 

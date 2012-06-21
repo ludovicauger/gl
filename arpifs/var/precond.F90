@@ -41,20 +41,21 @@ subroutine precond (YD_PX,kmat)
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL 94-04-28.
 !        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !        02-08-05 Y.Tremolet  - Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        M.Fisher      17-Mar-2004 OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : LMPCGL
+USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT
 
 IMPLICIT NONE
 
@@ -62,14 +63,15 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMAT 
 REAL(KIND=JPRB) :: zevals(NVCGLPC),zdp(NVCGLPC)
 
-INTEGER(KIND=JPIM) :: jk
+INTEGER(KIND=JPIM) :: jk, ji, istart
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('PRECOND',0,ZHOOK_HANDLE)
 IF (LMPCGL) THEN
-  CALL GSTATS(1883,0)
   if (kmat ==  1) then
     zevals(:) = RCGLPC(:)
   ELSEIF (kmat == -1) then
@@ -82,18 +84,42 @@ IF (LMPCGL) THEN
     write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
     call ABOR1('PRECOND: invalid value for kmat' )
   endif
-  CALL GSTATS(1883,1)
 
   do jk=1,NVCGLPC
-    zdp(jk) = DOT_PRODUCT(YD_PX,YVCGLPC(jk))
+    zdp(jk) = (zevals(jk)-1.0_JPRB)*DOT_PRODUCT(YD_PX,YVCGLPC(jk))
   enddo
 
-  CALL GSTATS(1883,0)
-  do jk=1,NVCGLPC
-    YD_PX%data = YD_PX%data + YVCGLPC(jk)%data * ((zevals(jk)-1.0_JPRB)*zdp(jk))
+  IF (MOD(NVCGLPC,2)==0) THEN
+    istart=1
+  ELSE
+    istart=2
+  ENDIF
+
+  CALL GSTATS(1230,0)
+!$OMP PARALLEL PRIVATE(JI,JK) IF(L_OPENMP_CV)
+
+  IF (istart==2) THEN
+!$OMP DO SCHEDULE(STATIC)
+    DO ji=1,YD_PX%nsizel
+      YD_PX%data(ji) = YD_PX%data(ji) + YVCGLPC(1)%data(ji) * zdp(1)
+    ENDDO
+!$OMP END DO NOWAIT
+!     Warning: NOWAIT is correct here for STATIC scheduling only.
+  ENDIF
+
+  DO jk=istart,NVCGLPC-1,2
+!$OMP DO SCHEDULE(STATIC)
+    DO ji=1,YD_PX%nsizel
+      YD_PX%data(ji) = YD_PX%data(ji) + YVCGLPC(jk  )%data(ji) * zdp(jk  ) &
+                      &               + YVCGLPC(jk+1)%data(ji) * zdp(jk+1)
+    ENDDO
+!$OMP END DO NOWAIT
+!     Warning: NOWAIT is correct here for STATIC scheduling only.
   ENDDO
-  CALL GSTATS(1883,1)
+
+!$OMP END PARALLEL
+  CALL GSTATS(1230,1)
 
 ENDIF
 IF (LHOOK) CALL DR_HOOK('PRECOND',1,ZHOOK_HANDLE)
-end
+end subroutine precond

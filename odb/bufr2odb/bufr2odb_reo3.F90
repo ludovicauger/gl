@@ -719,8 +719,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_fg_check_1)=-nvind
         body(jobs,j_fg_check_2)=-nvind
 
-!          Height in aux1
-        body(jobs,j_aux1)=vals(i_010002)
+!          Height in aux_1
+        body(jobs,j_aux_1)=vals(i_010002)
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_015020+klen)
@@ -757,8 +757,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_fg_check_1)=-nvind
         body(jobs,j_fg_check_2)=-nvind
 
-!          Height in aux1
-        body(jobs,j_aux1)=vals(i_010002)
+!          Height in aux_1
+        body(jobs,j_aux_1)=vals(i_010002)
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_012101+klen)
@@ -795,8 +795,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_fg_check_1)=-nvind
         body(jobs,j_fg_check_2)=-nvind
 
-!          Height in aux1
-        body(jobs,j_aux1)=vals(i_010002)
+!          Height in aux_1
+        body(jobs,j_aux_1)=vals(i_010002)
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_013098+klen)
@@ -955,7 +955,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_REO3',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_reo3

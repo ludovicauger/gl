@@ -1,5 +1,5 @@
 :
-#scoplot        version:  20030306
+#scoplot        version:  20040331
 #================================================================
 #
 #    Script scoplot   
@@ -65,6 +65,7 @@ diag=""
 iter=""
 fsprefix="/"
 [[ $STREAM = SCDA ]]  &&  fsprefix="/scda/"
+[[ $STREAM = DCDA ]]  &&  fsprefix="/dcda/"
 if [ $fctype = SF ] ; then
   diag="DIAGNOSTIC="${idiag}","
   iter="ITERATION=$SENSITER,"

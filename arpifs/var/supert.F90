@@ -50,6 +50,7 @@ SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 !     Y.Tremolet   02-11-12 : Use control_vectors.
 !     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
 !                             (zeros produce corrupted TL tests in e501)
+!     Y.Tremolet   03-08-04 : Avoid generating the same vector at each call.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -66,23 +67,35 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PERTURB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAL 
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 REAL(KIND=JPRB) :: ZRAND2(NSPEC2G), ZRAND3(NSPEC2G*NFLEVG)
 INTEGER(KIND=JPIM) :: ii,jj,jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL, SAVE :: LLINIT=.TRUE.
+TYPE(randomNumberStream), SAVE :: YL_RANDOM_STREAM
+
 #include "setimzero.intfb.h"
 
 !     ------------------------------------------------------------------
 
-! This part is duplicated on all PEs.
 IF (LHOOK) CALL DR_HOOK('SUPERT',0,ZHOOK_HANDLE)
-ii=0
+
+!--- First call only, initialize private random number stream
+
+IF (LLINIT) THEN
+  CALL INITIALIZE_RANDOM_NUMBERS(1,YL_RANDOM_STREAM)
+  LLINIT=.FALSE.
+ENDIF
+
+! This part is duplicated on all PEs.
+
 ALLOCATE(ZRAND(YD_PERTURB%nsizeg))
-CALL INITIALIZE_RANDOM_NUMBERS (1)
+CALL UNIFORM_DISTRIBUTION(ZRAND2,YL_RANDOM_STREAM)
 
 ! 2D fields first
-CALL UNIFORM_DISTRIBUTION(ZRAND2)
+ii=0
 DO jf=1,NVA2D
   DO jj=1,NSPEC2G
     ii=ii+1
@@ -91,7 +104,7 @@ DO jf=1,NVA2D
 ENDDO
 
 ! Then 3D fields
-CALL UNIFORM_DISTRIBUTION(ZRAND3)
+CALL UNIFORM_DISTRIBUTION(ZRAND3,YL_RANDOM_STREAM)
 DO jf=1,NVA3D
   DO jj=1,NSPEC2G*NFLEVG
     ii=ii+1
@@ -100,7 +113,7 @@ DO jf=1,NVA3D
 ENDDO
 
 ! Remaining part is done at once.
-CALL UNIFORM_DISTRIBUTION(ZRAND(ii+1:YD_PERTURB%nsizeg))
+CALL UNIFORM_DISTRIBUTION(ZRAND(ii+1:YD_PERTURB%nsizeg),YL_RANDOM_STREAM)
 YD_PERTURB=ZRAND
 DEALLOCATE(ZRAND)
 

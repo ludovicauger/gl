@@ -105,12 +105,13 @@ INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                                :: val
 INTEGER(KIND=JPIM), parameter                     :: number_of_variables=5
 
-INTEGER(KIND=JPIM), dimension(24)                 :: B_header_idx
-INTEGER(KIND=JPIM), dimension(24)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
+INTEGER(KIND=JPIM), dimension(25)                 :: B_header_idx
+INTEGER(KIND=JPIM), dimension(25)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
  & 004003, 004004, 004005, 004006, 005001, &
  & 006001, 005002, 006002, 011001, 011002, &
  & 012001, 007002, 007003, 007004, 010004, &
- & 002221, 002222, 007024, 012193/) 
+ & 002221, 002222, 007024, 012193, 002197/) 
+
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/ 010004, 012001, 011001, 011002/)
 
@@ -127,6 +128,9 @@ INTEGER(KIND=JPIM)                                :: total_bufr_size
 INTEGER(KIND=JPIM)                                :: offset,start
 
 character(len=256), dimension(:), allocatable :: csgn
+
+INTEGER(KIND=JPIM)                                :: ID_FREQ
+
 
 ! subroutine arguments
 
@@ -936,9 +940,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(B_header_idx(2) /= 0 ) then
     satob(iobs,idx_satob%l_comp_method   ) = vals(B_header_idx(2))
+
+! update of the computational Method for satellites with more than one channel per band (computational Method)
+      CALL SATOBFREQ(ibst,vals(B_header_idx(25)),ID_FREQ)
+      satob(iobs,idx_satob%l_comp_method   )=satob(iobs,idx_satob%l_comp_method   )+ &
+      ID_FREQ*100
   else
     satob(iobs,idx_satob%l_comp_method   ) =  nvind
   ENDIF
+! make computation method also available in the header 
+  hdr(iobs,i_sensor) = satob(iobs,idx_satob%l_comp_method   )
+
   if(B_header_idx(3) /= 0 ) then
     satob(iobs,idx_satob%l_instdata      ) = vals(B_header_idx(3))
   else
@@ -947,24 +959,50 @@ do i=1,ksec3(3)   !  1 to number of subsets
       
 
   if(ksec1(7) == 87 ) then
-    satob(iobs,idx_satob%l_dataproc      ) =  vals(2+klen)  ! Identification of originating/generating centre
-    satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+  klen)
-    satob(iobs,idx_satob%l_QI_2          ) = vals(B_header_idx(14)+2*klen)
-    satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+3*klen)
-    satob(iobs,idx_satob%l_segment_size_x) = vals(B_header_idx(21))
-    satob(iobs,idx_satob%l_segment_size_y) = vals(B_header_idx(22))
-    satob(iobs,idx_satob%l_zenith        ) = vals(B_header_idx(23))
-    satob(iobs,idx_satob%l_tb            ) = vals(B_header_idx(24))
+      satob(iobs,idx_satob%l_dataproc      ) =  vals(2+klen) ! Identification of originating/generating centre
+! for each centre the order of QI values is different, but should be harmonized here to put the following
+! QI_1: FG-QI
+! QI_2: rff
+! QI_3: noFG-QI
+! if not available set to nvind
+      satob(iobs,idx_satob%l_QI_1          ) =  nvind
+      satob(iobs,idx_satob%l_QI_2          ) =  nvind
+      satob(iobs,idx_satob%l_QI_3          ) =  nvind
+      if(satob(iobs,idx_satob%l_dataproc) == 254) then !EUMETSAT 
+         satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
+         satob(iobs,idx_satob%l_QI_2          ) = nvind
+         satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+4*klen)
+      endif 
+      if(satob(iobs,idx_satob%l_dataproc) == 160) then !NOAA/NESDIS
+         satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+3*klen)
+         satob(iobs,idx_satob%l_QI_2          ) = vals(B_header_idx(14)+2*klen)
+         satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+1*klen)
+      endif 
+      if(satob(iobs,idx_satob%l_dataproc) ==  98) then !CIMSS/WISCONSIN
+         satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
+         satob(iobs,idx_satob%l_QI_2          ) = vals(B_header_idx(14)+2*klen)
+         satob(iobs,idx_satob%l_QI_3          ) = nvind
+      endif 
+      if(satob(iobs,idx_satob%l_dataproc) ==  34) then !JMA
+         satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
+         satob(iobs,idx_satob%l_QI_2          ) = nvind
+         satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+4*klen)
+      endif 
+      satob(iobs,idx_satob%l_segment_size_x) = vals(B_header_idx(21))
+      satob(iobs,idx_satob%l_segment_size_y) = vals(B_header_idx(22))
+      satob(iobs,idx_satob%l_zenith        ) = vals(B_header_idx(23))
+      satob(iobs,idx_satob%l_tb            ) = vals(B_header_idx(24))
+      satob(iobs,idx_satob%l_chan_freq     ) = vals(B_header_idx(25))
   else
-    satob(iobs,idx_satob%l_dataproc      ) =  nvind
-    satob(iobs,idx_satob%l_QI_1          ) =  nvind
-    satob(iobs,idx_satob%l_QI_2          ) =  nvind
-    satob(iobs,idx_satob%l_QI_3          ) =  nvind
-    satob(iobs,idx_satob%l_segment_size_x) =  -nvind
-    satob(iobs,idx_satob%l_segment_size_y) =  -nvind
-    satob(iobs,idx_satob%l_zenith        ) =  -nvind
-    satob(iobs,idx_satob%l_tb            ) =  -nvind
-
+      satob(iobs,idx_satob%l_dataproc      ) =  nvind
+      satob(iobs,idx_satob%l_QI_1          ) =  nvind
+      satob(iobs,idx_satob%l_QI_2          ) =  nvind
+      satob(iobs,idx_satob%l_QI_3          ) =  nvind
+      satob(iobs,idx_satob%l_segment_size_x) =  -nvind
+      satob(iobs,idx_satob%l_segment_size_y) =  -nvind
+      satob(iobs,idx_satob%l_zenith        ) =  -nvind
+      satob(iobs,idx_satob%l_tb            ) =  -nvind
+      satob(iobs,idx_satob%l_chan_freq     ) =  -nvind
   ENDIF
      
 ENDDO   ! 1 to number of subsets
@@ -1028,7 +1066,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SATOB',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_satob

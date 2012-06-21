@@ -53,6 +53,7 @@ SUBROUTINE GEFGER(KLEN)
 !     C Koepken 30/10/2001: use HIRS channels to estimate errors for 
 !                           GOES imager channels
 !        R. El Khatib : 01-08-07 Pruning options
+!     M Szyndel 15/8/03:  Use HIRS channels to estimate errors in MSG radiances
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
@@ -60,7 +61,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMMVO   , ONLY : GOMT     ,GOSP     ,GSSP     ,GSCPS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
@@ -71,7 +71,7 @@ USE YOMOBSET , ONLY : MLNSET   ,NSETOT
 USE YOMTVRAD , ONLY : MSENSOR_METEOSAT   ,MSENSOR_CHANOFFL, &
  & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_HIRS,MSENSOR_MSU   , &
  & MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
- & MSENSOR_SSMI  
+ & MSENSOR_SSMI, MSENSOR_MSG  
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT   ,NSSMI    ,NGTHRB   
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
@@ -113,7 +113,6 @@ REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
 !-----------------------------------------------------------------------
 
 
-INTEGER(KIND=JPIM) :: ICMOCH
 INTEGER(KIND=JPIM), DIMENSION(JPMAXVAR) :: IFLDOFF
 
 REAL(KIND=JPRB) ::  ZVALM(2),ZMODPH(0:NFLEVG),ZMODPF(NFLEVG),ZMODT(0:NFLEVG)
@@ -244,6 +243,7 @@ ENDIF
 !           2.3   LOOP OVER ALL THE OBSERVATION SETS
 
 IPREVSL = 0
+CALL GSTATS(1988,0)
 SET_LOOP: DO JSET = 1, NSETOT
 !*
 !           2.4   LOOP OVER ALL THE OBSERVATIONS
@@ -258,8 +258,7 @@ SET_LOOP: DO JSET = 1, NSETOT
     IOBTYP = MOBHDR(IOBS,MDBOTP)
     ZOBLAT(1) = ROBHDR(IOBS,MDBLAT)
     ZOBLON(1) = ROBHDR(IOBS,MDBLON)
-    ICMOCH = MOBHDR(IOBS,MDBOCH)
-    ICDTYPE= IBITS(ICMOCH,NCDTBP,NCDTOC)
+    ICDTYPE= MOBHDR(IOBS,MDB_CODETYPE_AT_HDR)
 
     IF(IOBTYP == NSATEM) THEN
       LLRAD1C=ICDTYPE == NGTHRB
@@ -344,6 +343,19 @@ SET_LOOP: DO JSET = 1, NSETOT
             IF(ISENSOR == MSENSOR_METEOSAT) THEN
               IF(ICMCH == 1) ICMCH=12                ! Meteosat WV like HIRS-12
               IF(ICMCH == 2) ICMCH=8                 ! Meteosat IR like HIRS-8
+            ELSEIF(ISENSOR == MSENSOR_MSG) THEN
+              SELECT CASE (ICMCH)
+              CASE(1)
+                ICMCH=19                             ! MSG 3.7 like HIRS 19
+              CASE(2,3)                              ! MSG WV Channels like
+                ICMCH=12                             ! HIRS 19
+              CASE(4,6,7)                            ! MSG split window + 8.7
+                ICMCH=8                              ! like HIRS 8
+              CASE(5)                                ! MSG Ozone channel
+                ICMCH=9                              ! like HIRS 9
+              CASE(8)                                ! MSG 13.4 channel
+                ICMCH=7                              ! like HIRS 7
+              END SELECT
             ElSEIF(ISENSOR == MSENSOR_GOESIMG) THEN
               IF(ICMCH == 1) ICMCH=19                ! Goes 3.9 like HIRS-19
               IF(ICMCH == 2) ICMCH=12                ! Goes WV like HIRS-12
@@ -638,6 +650,7 @@ SET_LOOP: DO JSET = 1, NSETOT
 
   IPREVSL = IPREVSL + MLNSET(JSET)
 ENDDO SET_LOOP
+CALL GSTATS(1988,1)
 
 !*          2.23  RELEASE THE SPACE
 

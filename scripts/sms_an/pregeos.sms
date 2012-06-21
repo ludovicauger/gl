@@ -63,6 +63,9 @@ set +a
 #  Single processor part of observation preparation
 #========================================================================
 
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
 pregeos
 
 %include <endt.h>

@@ -39,7 +39,11 @@ SUBROUTINE THIN_RED_PRESORT(KLEN,CD_MODE,PKEY,KCOL,&
 
 !**   MODIFICATIONS
 !     -------------
-
+! Lueder von Bremen   20031013 Sorting key for SATOB/SATAM depends on pressure,
+!                              u, v-wind component -->obs with lowest pressure,
+!                              u-wind and v-wind is sorted first). But date, 
+!                              time, lat, lon still have higher priority!!
+!
 !     2003/04/23 M.Fisher : Use RANDOM_NUMBERS
 !     ------------------------------------------------------------------
 
@@ -49,6 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMDB
 USE YOMOBS
+USE YOMVNMB  , ONLY : NVNUMB
 USE ECSORT   , ONLY : KEYSORT
 USE RANDOM_NUMBERS
 
@@ -77,10 +82,14 @@ LOGICAL :: LL_SATOB, LL_MOVPL
 
 INTEGER(KIND=JPIM) ::  IMULTIP, IKEY, &
  & ILEN,  &
- & IRET  
+ & IRET, ILEV, JNLV  ,ICMVNM
 INTEGER(KIND=JPIM) :: JOBS
+REAL(KIND=JPRB)    :: ZU,ZV
+
 REAL(KIND=JPRB)    :: ZMULTIP, ZOBPPP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
 #include "p_4_sort.intfb.h"
 #include "setran.intfb.h"
@@ -108,14 +117,15 @@ I_MKEY(5) = KAUX
 
 !        1.       GET RANDOM NUMBERS
 
+CALL GSTATS(1849,0)
 ALLOCATE(ZRAND0 (ILEN,2))
 ALLOCATE(ZRAND  (ILEN  ))
 ALLOCATE(IRAND  (ILEN  ))
 ZMULTIP = 1000000._JPRB
 IMULTIP = NINT(1.0_JPRB+ILEN/ZMULTIP)
 ZMULTIP = IMULTIP*ZMULTIP
-CALL SETRAN(0)
-CALL UNIFORM_DISTRIBUTION (ZRAND)
+CALL SETRAN(0,YL_RANDOM_STREAM)
+CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
 IRAND(:) = INT((1.0_JPRB - ZRAND(:))*ZMULTIP)
 DO JOBS = 1 , ILEN
   ZRAND0(JOBS,1) = JOBS
@@ -136,7 +146,7 @@ ENDDO
 LL_SATOB = (CD_MODE == 'SATOB'.OR.CD_MODE == 'SATAM')
 LL_MOVPL = (CD_MODE == 'MOVPL')
 
-PKEY(:,:) = 0.0_JPRB
+!cjfePKEY(:,:) = _ZERO_
 OBS_LOOP: DO JOBS = 1, ILEN
   PKEY(JOBS,KP ) = JOBS
   PKEY(JOBS,KDT) = MOBHDR(JOBS,MDBDAT)
@@ -144,10 +154,30 @@ OBS_LOOP: DO JOBS = 1, ILEN
   PKEY(JOBS,KLT) = ROBHDR(JOBS,MDBLAT)*RDEGREES
   PKEY(JOBS,KLN) = ROBHDR(JOBS,MDBLON)*RDEGREES
 
-!        2.1      IF SATOB/SATAM USE COMPUTATIONAL METHOD
+!     2.1      IF SATOB/SATAM USE P,U,V OBSERVATION ITSELF (SMALLEST PRESSURE IS PREFERRED, AS IT WILL BE FIRST IN THE LIST)
 
   IF(LL_SATOB) THEN
-    PKEY(JOBS,KAUX) = ROBHDR(JOBS,MDBSBCMM)
+      ZU=RMDI
+      ZV=RMDI
+      DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+         ILEV = JNLV
+         ICMVNM = MOBODY(ILEV,MDBVNM)
+         IF(ICMVNM == NVNUMB( 1) )THEN
+            ZU    = ROBODY(ILEV,MDBVAR)
+         ELSEIF(ICMVNM == NVNUMB( 2) )THEN
+            ZV    = ROBODY(ILEV,MDBVAR)
+         ENDIF
+      ENDDO
+      ZOBPPP=ROBODY(MLNKH2B(JOBS),MDBPPP)
+!now creating PKEY(JOBS,KAUX) carefully
+      IF (ZU /= RMDI .AND. ZV /= RMDI .AND. &
+      &   ZOBPPP /= RMDI) THEN
+         PKEY(JOBS,KAUX) = ZOBPPP*1000000+1000*ZU + ZV
+      ELSE
+      ! OBSERVATION WILL NOT BE ACTIVE ANYWAY
+         PKEY(JOBS,KAUX) = RMDI
+      ENDIF
+
 
 !        2.2      IF MOVPL (AIREPS) USE PRESSURE
 
@@ -176,6 +206,7 @@ ENDDO
 DEALLOCATE(ZRAND)
 DEALLOCATE(ZRAND0)
 DEALLOCATE(IRAND)
+CALL GSTATS(1849,1)
 
 !     ------------------------------------------------------------------
 

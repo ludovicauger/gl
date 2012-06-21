@@ -22,11 +22,11 @@ SUBROUTINE EVJCDFI(KULOUT)
 !     --------------
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM  , ONLY  :  NFD2D, NFLEVL,NSPEC2, NS3D, NSMAX, NUMP ,&
  & NFLEVG, NVARMAX  
 USE YOMCT0   , ONLY : LELAM
@@ -50,11 +50,9 @@ INTEGER(KIND=JPIM) :: J, JF, JK, JMLOC, IM, JN, INM, JIR, JM
 REAL(KIND=JPRB) :: ZFM, ZTOTALJCDFI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "gathercost2.h"
-END INTERFACE
-
+#include "gathercost2.intfb.h"
 #include "multqnorm.intfb.h"
+!        ------------------------------------------------------------------
 
 !     1. Computing the departure from the filtered state at time NSTDFI
 !     .  and store the result in YOMSP
@@ -122,7 +120,6 @@ CALL GSTATS(1812,1)
 
 CALL GATHERCOST2(ZJCDFI3,ZJCDFI2,ZJCDFI3G,ZJCDFI2G)
 
-CALL GSTATS(1854,0)
 RSUMJCDFI(:)=0.0_JPRB
 DO JF = 1, NS3D
   DO JK = 1, NFLEVG
@@ -144,7 +141,6 @@ WRITE(KULOUT,*) '        Global value of the '&
 !!WRITE(KULOUT,*)'Jc-DFI Global:', (RSUMJCDFI(J),J=0,NVARMAX)
 
 CALL MULTQNORM(RSTOSPA3,RSTOSPA2,RSTOSPA1)
-CALL GSTATS(1854,1)
 
 IF (LHOOK) CALL DR_HOOK('EVJCDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE EVJCDFI

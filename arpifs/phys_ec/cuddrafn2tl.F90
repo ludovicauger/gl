@@ -1,0 +1,577 @@
+SUBROUTINE CUDDRAFN2TL &
+ & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KCBOT,    KCTOP,    LDLAND,   LDCUM,&
+ & PTENH5,   PQENH5,   PUEN5,    PVEN5,&
+ & PTEN5,    PQSEN5,   PGEO5,&
+ & PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5,&
+ & PUU5,     PVU5,     PRFL5,&
+ & PTD5,     PQD5,     PUD5,     PVD5,     PMFU5,&
+ & PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
+ & KDTOP,    LDDRAF,&
+ & PTENH,    PQENH,    PUEN,     PVEN,&
+ & PTEN,     PQSEN,    PGEO,&
+ & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
+ & PUU,      PVU,      PRFL,&
+ & PTD,      PQD,      PUD,      PVD,      PMFU,&
+ & PMFD,     PMFDS,    PMFDQ,    PDMFDP)  
+
+!          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
+!          CUMULUS DOWNDRAFTS, PROFILES OF T,Q,U AND V VALUES,
+!          AND PROFILE OF Md(Z)/Md(LFS).
+!          (TANGENT LINEAR VERSION)
+
+!          P.LOPEZ      E.C.M.W.F.   March 2002 
+!          Inspired from Tietdke's original scheme (1989/1993).
+
+!          PURPOSE.
+!          --------
+!          TO PRODUCE CUMULUS DOWNDRAFTS FOR THE
+!          SIMPLIFIED MASSFLUX CUMULUS PARAMETERIZATION
+
+!          INTERFACE
+!          ---------
+!          THIS ROUTINE IS CALLED FROM *CUMASTRNTL*.
+!          INPUT ARE ENVIRONMENTAL VALUES OF T,Q,U,V,P,PHI
+!          AND UPDRAFT VALUES T,Q,U AND V AND ALSO
+!          CLOUD BASE MASSFLUX AND CU-PRECIPITATION RATE.
+!          IT RETURNS T,Q,U AND V VALUES AND MASSFLUX AT LFS.
+
+!          METHOD.
+
+!          CHECK FOR NEGATIVE BUOYANCY OF AIR OF EQUAL PARTS OF
+!          MOIST ENVIRONMENTAL AIR AND CLOUD AIR.
+
+!     PARAMETER     DESCRIPTION                                   UNITS
+!     ---------     -----------                                   -----
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*        START POINT
+!    *KFDIA*        END POINT
+!    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KTDIA*        START OF THE VERTICAL LOOP
+!    *KLEV*         NUMBER OF LEVELS
+!    *KCBOT*        CLOUD BASE LEVEL
+!    *KCTOP*        CLOUD TOP LEVEL
+
+!    INPUT PARAMETERS (LOGICAL):
+
+!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
+!    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS
+
+!    INPUT PARAMETERS (REAL):
+
+!    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS        (Trajectory)
+!    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS     (Trajectory)
+!    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)     (Trajectory)
+!    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)     (Trajectory)
+!    *PTEN5*        PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)    (Trajectory)
+!    *PQSEN5*       ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)  (Trajectory)
+!    *PGEO5*        GEOPOTENTIAL                                 (Trajectory)
+!    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                  (Trajectory)
+!    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS          (Trajectory)
+!    *PTU5*         TEMPERATURE IN UPDRAFTS                      (Trajectory)
+!    *PQU5*         SPEC. HUMIDITY IN UPDRAFTS                   (Trajectory)
+!    *PLU5*         LIQUID WATER CONTENT IN UPDRAFTS             (Trajectory)
+!    *PUU5*         U-VELOCITY IN UPDRAFTS                       (Trajectory)
+!    *PVU5*         V-VELOCITY IN UPDRAFTS                       (Trajectory)
+!    *PMFU5*        MASSFLUX IN UPDRAFTS                         (Trajectory)
+
+!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS          K
+!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS     KG/KG
+!    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)      M/S
+!    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)      M/S
+!    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
+!    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)   KG/KG
+!    *PGEO*         GEOPOTENTIAL                                  M2/S2
+!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                  M2/S2
+!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
+!    *PTU*          TEMPERATURE IN UPDRAFTS                        K
+!    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                   KG/KG
+!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS             KG/KG
+!    *PUU*          U-VELOCITY IN UPDRAFTS                        M/S
+!    *PVU*          V-VELOCITY IN UPDRAFTS                        M/S
+!    *PMFU*         MASSFLUX IN UPDRAFTS                         KG/(M2*S)
+
+!    UPDATED PARAMETERS (REAL):
+
+!    *PRFL5*        PRECIPITATION RATE                           (Trajectory)
+
+!    *PRFL*         PRECIPITATION RATE                           KG/(M2*S)
+
+!    OUTPUT PARAMETERS (REAL):
+
+!    *PTD5*         TEMPERATURE IN DOWNDRAFTS                    (Trajectory)
+!    *PQD5*         SPEC. HUMIDITY IN DOWNDRAFTS                 (Trajectory)
+!    *PUD5*         U-VELOCITY IN DOWNDRAFTS                     (Trajectory)
+!    *PVD5*         V-VELOCITY IN DOWNDRAFTS                     (Trajectory)
+!    *PMFD5*        MASSFLUX IN DOWNDRAFTS                       (Trajectory)
+!    *PMFDS5*       FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS      (Trajectory)
+!    *PMFDQ5*       FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         (Trajectory)
+!    *PDMFDP5*      FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     (Trajectory)
+
+!    *PTD*          TEMPERATURE IN DOWNDRAFTS                      K
+!    *PQD*          SPEC. HUMIDITY IN DOWNDRAFTS                 KG/KG
+!    *PUD*          U-VELOCITY IN DOWNDRAFTS                      M/S
+!    *PVD*          V-VELOCITY IN DOWNDRAFTS                      M/S
+!    *PMFD*         MASSFLUX IN DOWNDRAFTS                       KG/(M2*S)
+!    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
+!    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
+!    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     KG/(M2*S)
+
+!    OUTPUT PARAMETERS (INTEGER):
+
+!    *KDTOP*        TOP LEVEL OF DOWNDRAFTS
+
+!    OUTPUT PARAMETERS (LOGICAL):
+
+!    *LDDRAF*       .TRUE. IF DOWNDRAFTS EXIST
+
+!          EXTERNALS
+!          ---------
+!          *CUADJTQSTL* FOR CALCULATING WET BULB T AND Q AT LFS
+
+!          MODIFICATIONS
+!          -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT  ,&
+ & RG  
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOMCUMFS , ONLY : LREGCV 
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! Argument NOT used
+LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+LOGICAL                          :: LDCUM(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU5(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PLU5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMFDP5(KLON,KLEV) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDTOP(KLON) 
+LOGICAL           ,INTENT(OUT)   :: LDDRAF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMFDP(KLON,KLEV) 
+INTEGER(KIND=JPIM) ::            IKHSMIN(KLON)
+REAL(KIND=JPRB) ::            ZDZ5(KLON)
+REAL(KIND=JPRB) :: ZTENWB5(KLON,KLEV),     ZQENWB5(KLON,KLEV),&
+ & ZCOND5(KLON),           ZPH5(KLON),&
+ & ZHSMIN5(KLON),          ZSDH5(KLON,KLEV),&
+ & ZSENH5(KLON,KLEV)  
+
+REAL(KIND=JPRB) ::             ZDZ(KLON)
+REAL(KIND=JPRB) :: ZTENWB(KLON,KLEV),      ZQENWB(KLON,KLEV),&
+ & ZCOND(KLON),            ZPH(KLON),&
+ & ZHSMIN(KLON),           ZSDH(KLON,KLEV),&
+ & ZSENH(KLON,KLEV)  
+
+LOGICAL ::  LLO2(KLON)
+
+INTEGER(KIND=JPIM) :: ICALL, IK, IKE, IS, JK, JL
+
+REAL(KIND=JPRB) :: ZBUO5, ZFOEEWI5, ZFOEEWL5, ZHSK5, ZOEALFA5,&
+ & ZOELHM5, ZQTEST5, ZTARG5, ZTTEST5,&
+ & ZENT5, ZDET5, ZQF5, ZSF5, ZRAIN5, ZMIXUV5, &
+ & ZDMIX5, ZDMIX25, ZDMIX35  
+
+REAL(KIND=JPRB) :: ZBUO, ZFOEEWI, ZFOEEWL, ZHSK, ZMFTOP, ZOEALFA,&
+ & ZOELHM, ZQTEST, ZTARG, ZTTEST,&
+ & ZCUV, ZEPS, ZENT, ZDET, ZCD, ZQF, ZSF, ZRAIN, &
+ & ZMIXUV, ZFACT1  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cuadjtqstl.intfb.h"
+
+#include "fcttre.h"
+#include "fcttretl.h"
+!----------------------------------------------------------------------
+
+!     0.           INITIALIZATION OF CONSTANTS AND ARRAYS
+!                  --------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CUDDRAFN2TL',0,ZHOOK_HANDLE)
+ZCUV=1.0_JPRB
+ZCD=0.3_JPRB
+
+ZSDH5(:,:)=0.0_JPRB
+ZSDH(:,:)=0.0_JPRB
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZSENH5(JL,JK) = RCPD*PTENH5(JL,JK)+PGEOH5(JL,JK)
+    ZSENH(JL,JK) = RCPD*PTENH(JL,JK)+PGEOH(JL,JK)
+  ENDDO
+ENDDO
+
+!     1.           SET DEFAULT VALUES FOR DOWNDRAFTS
+!                  ---------------------------------
+
+DO JL=KIDIA,KFDIA
+  LDDRAF(JL)=.FALSE.
+  KDTOP(JL)=KLEV+1
+  IKHSMIN(JL)=KLEV+1
+  ZHSMIN5(JL)=1.E8_JPRB
+  ZHSMIN(JL)=0.0_JPRB
+ENDDO
+
+IF(LMFDD) THEN
+
+!----------------------------------------------------------------------
+
+!     2.           DETERMINE LEVEL OF FREE SINKING:
+!                  DOWNDRAFTS SHALL START AT MODEL LEVEL OF MINIMUM
+!                  OF SATURATION MOIST STATIC ENERGY OR BELOW
+!                  RESPECTIVELY
+
+!                  FOR EVERY POINT AND PROCEED AS FOLLOWS:
+
+!                    (1) DETERMINE LEVEL OF MINIMUM OF HS
+!                    (2) DETERMINE WET BULB ENVIRONMENTAL T AND Q
+!                    (3) DO MIXING WITH CUMULUS CLOUD AIR
+!                    (4) CHECK FOR NEGATIVE BUOYANCY
+!                    (5) IF BUOYANCY>0 REPEAT (2) TO (4) FOR NEXT
+!                        LEVEL BELOW
+
+!                  THE ASSUMPTION IS THAT AIR OF DOWNDRAFTS IS MIXTURE
+!                  OF 50% CLOUD AIR + 50% ENVIRONMENTAL AIR AT WET BULB
+!                  TEMPERATURE (I.E. WHICH BECAME SATURATED DUE TO
+!                  EVAPORATION OF RAIN AND CLOUD WATER)
+!                  ----------------------------------------------------
+
+  DO JK=3,KLEV-2
+
+    IF (LPHYLIN) THEN
+
+      DO JL=KIDIA,KFDIA
+        ZTARG5=PTEN5(JL,JK)
+        ZTARG=PTEN(JL,JK)
+        ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
+        ZOEALFA=0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
+         & *RLPAL1*ZTARG  
+        ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
+        ZFOEEWL=ZFOEEWL5*R3LES*ZTARG*(RTT-R4LES)/(ZTARG5-R4LES)**2
+        ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
+        ZFOEEWI=ZFOEEWI5*R3IES*ZTARG*(RTT-R4IES)/(ZTARG5-R4IES)**2
+        ZOELHM5=ZOEALFA5*ZFOEEWL5+(1.0_JPRB-ZOEALFA5)*ZFOEEWI5
+        ZOELHM =ZOEALFA5*ZFOEEWL+ZOEALFA*ZFOEEWL5 &
+         & +(1.0_JPRB-ZOEALFA5)*ZFOEEWI-ZOEALFA*ZFOEEWI5  
+        ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+ZOELHM5*PQSEN5(JL,JK)
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM5*PQSEN(JL,JK) &
+         & +ZOELHM*PQSEN5(JL,JK)  
+        IF(ZHSK5 < ZHSMIN5(JL)) THEN
+          ZHSMIN5(JL)=ZHSK5
+          ZHSMIN(JL)=ZHSK
+          IKHSMIN(JL)=JK
+        ENDIF
+      ENDDO
+
+    ELSE
+
+      DO JL=KIDIA,KFDIA
+        ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+FOELHMCU(PTEN5(JL,JK))*PQSEN5(JL,JK)
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+FOELHMCU(PTEN5(JL,JK))*PQSEN(JL,JK)&
+         & +FOELHMCUTL(PTEN(JL,JK),PTEN5(JL,JK))*PQSEN5(JL,JK)  
+        IF(ZHSK5 < ZHSMIN5(JL)) THEN
+          ZHSMIN5(JL)=ZHSK5
+          ZHSMIN(JL)=ZHSK
+          IKHSMIN(JL)=JK
+        ENDIF
+      ENDDO
+
+    ENDIF
+
+  ENDDO
+  IKE=KLEV-3
+  DO JK=3,IKE
+
+!     2.1          CALCULATE WET-BULB TEMPERATURE AND MOISTURE
+!                  FOR ENVIRONMENTAL AIR IN *CUADJTQ*
+!                  -------------------------------------------
+
+    IS=0
+    DO JL=KIDIA,KFDIA
+      ZTENWB5(JL,JK)=PTENH5(JL,JK)
+      ZTENWB(JL,JK)=PTENH(JL,JK)
+      ZQENWB5(JL,JK)=PQENH5(JL,JK)
+      ZQENWB(JL,JK)=PQENH(JL,JK)
+      ZPH5(JL)=PAPH5(JL,JK)
+      ZPH(JL)=PAPH(JL,JK)
+      LLO2(JL)=LDCUM(JL).AND.PRFL5(JL) > 0.0_JPRB.AND..NOT.LDDRAF(JL).AND.&
+       & (JK < KCBOT(JL).AND.JK > KCTOP(JL)).AND.&
+       & JK >= IKHSMIN(JL)  
+      IF(LLO2(JL))THEN
+        IS=IS+1
+      ENDIF
+    ENDDO
+    IF(IS == 0) CYCLE
+
+    IK=JK
+    ICALL=2
+    CALL CUADJTQSTL &
+     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     & IK,&
+     & ZPH5,     ZTENWB5,  ZQENWB5,&
+     & ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)  
+
+!     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
+!                  AND CHECK FOR NEGATIVE BUOYANCY.
+!                  THEN SET VALUES FOR DOWNDRAFT AT LFS.
+!                  ----------------------------------------
+
+!DIR$ IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL)) THEN
+        ZTTEST5=0.5_JPRB*(PTU5(JL,JK)+ZTENWB5(JL,JK))
+        ZTTEST =0.5_JPRB*(PTU(JL,JK)+ZTENWB(JL,JK))
+        ZQTEST5=0.5_JPRB*(PQU5(JL,JK)+ZQENWB5(JL,JK))
+        ZQTEST =0.5_JPRB*(PQU(JL,JK)+ZQENWB(JL,JK))
+        ZBUO5= ZTTEST5*(1.0_JPRB+RETV*ZQTEST5) &
+         & - PTENH5(JL,JK)*(1.0_JPRB+RETV*PQENH5(JL,JK))  
+        ZBUO= ZTTEST*(1.0_JPRB+RETV*ZQTEST5) &
+         & + ZTTEST5*RETV*ZQTEST &
+         & - PTENH(JL,JK)*(1.0_JPRB+RETV*PQENH5(JL,JK)) &
+         & - PTENH5(JL,JK)*RETV*PQENH(JL,JK)  
+!  Reduce buoyancy perturbation if required
+        IF (LREGCV) THEN
+          ZBUO= ZBUO*0.35_JPRB
+        ENDIF
+        ZCOND5(JL)=PQENH5(JL,JK)-ZQENWB5(JL,JK)
+        ZCOND(JL)=PQENH(JL,JK)-ZQENWB(JL,JK)
+        ZMFTOP=-RMFDEPS
+        IF(ZBUO5 < 0.0_JPRB.AND.PRFL5(JL) > 10._JPRB*ZMFTOP*ZCOND5(JL)) THEN
+          KDTOP(JL)=JK
+          LDDRAF(JL)=.TRUE.
+          PTD5(JL,JK)=ZTTEST5
+          PTD(JL,JK)=ZTTEST
+          PQD5(JL,JK)=ZQTEST5
+          PQD(JL,JK)=ZQTEST
+          ZSDH5(JL,JK)=RCPD*PTD5(JL,JK)+PGEOH5(JL,JK)
+          ZSDH(JL,JK)=RCPD*PTD(JL,JK)+PGEOH(JL,JK)
+          PMFD5(JL,JK)=ZMFTOP
+          PMFD(JL,JK)=0.0_JPRB
+          PMFDS5(JL,JK)=PMFD5(JL,JK)*ZSDH5(JL,JK)
+          PMFDS(JL,JK)=PMFD5(JL,JK)*ZSDH(JL,JK)+PMFD(JL,JK)*ZSDH5(JL,JK)
+          PMFDQ5(JL,JK)=PMFD5(JL,JK)*PQD5(JL,JK)
+          PMFDQ(JL,JK)=PMFD5(JL,JK)*PQD(JL,JK)+PMFD(JL,JK)*PQD5(JL,JK)
+          PDMFDP5(JL,JK-1)=-0.5_JPRB*PMFD5(JL,JK)*ZCOND5(JL)
+          PDMFDP(JL,JK-1)= -0.5_JPRB*(PMFD5(JL,JK)*ZCOND(JL) &
+           & + PMFD(JL,JK)*ZCOND5(JL))  
+          PRFL5(JL)=PRFL5(JL)+PDMFDP5(JL,JK-1)
+          PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
+        ENDIF
+      ENDIF
+    ENDDO
+    IF(LMFDUDV) THEN
+      DO JL=KIDIA,KFDIA
+        IF(PMFD5(JL,JK) < 0.0_JPRB) THEN
+          PUD5(JL,JK)=0.5_JPRB*(PUU5(JL,JK)+PUEN5(JL,JK-1))
+          PUD(JL,JK)=0.5_JPRB*(PUU(JL,JK)+PUEN(JL,JK-1))
+          PVD5(JL,JK)=0.5_JPRB*(PVU5(JL,JK)+PVEN5(JL,JK-1))
+          PVD(JL,JK)=0.5_JPRB*(PVU(JL,JK)+PVEN(JL,JK-1))
+        ENDIF
+      ENDDO
+    ENDIF
+
+  ENDDO
+
+!   ** COMPUTE VERTICAL PROFILES OF DOWNDRAFT CHARACTERISTICS
+!   ** WITH INCLUSION OF ENTRAINMENT 
+!   ** COMPUTE VERTICAL PROFILE OF Md(z)/Md(LSF) 
+!   ** WITH INCLUSION OF ENTRAINMENT AND DETRAINMENT
+
+  DO JK=3,KLEV
+
+    IS=0 
+    DO JL=KIDIA,KFDIA
+      LLO2(JL)=LDDRAF(JL).AND.PMFD5(JL,JK-1) < 0.0_JPRB
+      IF(LLO2(JL)) THEN
+        IS=IS+1
+      ENDIF
+    ENDDO
+    IF(IS == 0) CYCLE
+
+    DO JL=KIDIA,KFDIA
+      IF (LLO2(JL)) THEN
+        ZDZ5(JL) = (PGEOH5(JL,JK-1) - PGEOH5(JL,JK))/RG
+        ZDZ(JL) = (PGEOH(JL,JK-1) - PGEOH(JL,JK))/RG
+        ZEPS = 2.E-04_JPRB
+        ZENT5= 0.5_JPRB*ZDZ5(JL)*ZEPS
+        ZENT = 0.5_JPRB*ZDZ(JL)*ZEPS
+        ZDET5= 0.5_JPRB*ZDZ5(JL)*(1.E-04_JPRB &
+         & + ZCD*RG/(PGEO5(JL,JK-1)-PGEOH5(JL,KLEV+1)))  
+        ZFACT1=0.5_JPRB*ZDZ5(JL) &
+         & *ZCD*RG/(PGEO5(JL,JK-1)-PGEOH5(JL,KLEV+1))**2  
+        ZDET = ZDET5*ZDZ(JL)/ZDZ5(JL)-ZFACT1 &
+         & *(PGEO(JL,JK-1)-PGEOH(JL,KLEV+1))   
+        ZDMIX35 = 1.0_JPRB/(1.0_JPRB+ZENT5)
+
+! Downdraft temperature and specific humidity
+        ZQF5= (PQENH5(JL,JK-1)+ PQENH5(JL,JK))*0.5_JPRB
+        ZQF = (PQENH(JL,JK-1) + PQENH(JL,JK))*0.5_JPRB
+        ZSF5= (ZSENH5(JL,JK-1)+ ZSENH5(JL,JK))*0.5_JPRB
+        ZSF = (ZSENH(JL,JK-1) + ZSENH(JL,JK))*0.5_JPRB
+
+        PQD5(JL,JK)= (PQD5(JL,JK-1)*(1.0_JPRB-ZENT5)&
+         & + ZQF5*2.0_JPRB*ZENT5)*ZDMIX35  
+        PQD(JL,JK) = (PQD(JL,JK-1)*(1.0_JPRB-ZENT5) &
+         & - ZENT*(PQD5(JL,JK-1)+PQD5(JL,JK)) &
+         & + 2.0_JPRB*(ZQF*ZENT5+ZQF5*ZENT))*ZDMIX35  
+
+        ZSDH5(JL,JK)= (ZSDH5(JL,JK-1)*(1.0_JPRB-ZENT5)&
+         & + ZSF5*2.0_JPRB*ZENT5)*ZDMIX35  
+        ZSDH(JL,JK) = (ZSDH(JL,JK-1)*(1.0_JPRB-ZENT5) &
+         & - ZENT*(ZSDH5(JL,JK-1)+ZSDH5(JL,JK)) &
+         & + 2.0_JPRB*(ZSF*ZENT5+ZSF5*ZENT))*ZDMIX35  
+
+        ZCOND5(JL)= PQD5(JL,JK)
+        ZCOND(JL) = PQD(JL,JK)
+        PTD5(JL,JK) = (ZSDH5(JL,JK)-PGEOH5(JL,JK))/RCPD
+        PTD (JL,JK) = (ZSDH(JL,JK)-PGEOH(JL,JK))/RCPD
+        ZPH5(JL) = PAPH5(JL,JK)
+        ZPH (JL) = PAPH(JL,JK)
+
+! Downdraft momentum
+        IF(LMFDUDV) THEN
+          ZMIXUV5=ZCUV*ZENT5
+          ZMIXUV=ZCUV*ZENT
+          ZDMIX25=1.0_JPRB/(1.0_JPRB+ZMIXUV5)
+         
+          PUD5(JL,JK)= (PUD5(JL,JK-1)*(1.0_JPRB-ZMIXUV5) &
+           & + PUEN5(JL,JK-1)*2.0_JPRB*ZMIXUV5)*ZDMIX25  
+          PUD(JL,JK) = (PUD(JL,JK-1)*(1.0_JPRB-ZMIXUV5) &
+           & - ZMIXUV*(PUD5(JL,JK-1)+PUD5(JL,JK)) &
+           & + 2.0_JPRB*(PUEN(JL,JK-1)*ZMIXUV5 &
+           & + PUEN5(JL,JK-1)*ZMIXUV))*ZDMIX25  
+          PVD5(JL,JK)= (PVD5(JL,JK-1)*(1.0_JPRB-ZMIXUV5) &
+           & + PVEN5(JL,JK-1)*2.0_JPRB*ZMIXUV5)*ZDMIX25  
+          PVD(JL,JK) = (PVD(JL,JK-1)*(1.0_JPRB-ZMIXUV5) &
+           & - ZMIXUV*(PVD5(JL,JK-1)+PVD5(JL,JK)) &
+           & + 2.0_JPRB*(PVEN(JL,JK-1)*ZMIXUV5 &
+           & + PVEN5(JL,JK-1)*ZMIXUV))*ZDMIX25  
+        ENDIF
+
+! Downdraft mass-flux
+        ZDMIX5=1.0_JPRB/(1.0_JPRB-(ZENT5-ZDET5))
+        PMFD5(JL,JK)= PMFD5(JL,JK-1)*(1.0_JPRB+(ZENT5-ZDET5))*ZDMIX5
+        PMFD(JL,JK) = ZDMIX5*(PMFD(JL,JK-1)*(1.0_JPRB+(ZENT5-ZDET5)) &
+         & - 2.0_JPRB*PMFD5(JL,JK-1)*(ZENT-ZDET) &
+         & * (ZENT5-ZDET5)*ZDMIX5)  
+
+      ENDIF
+    ENDDO
+
+    IK=JK
+    ICALL=2
+ 
+    CALL CUADJTQSTL &
+     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     & IK,&
+     & ZPH5,     PTD5,     PQD5,&
+     & ZPH,      PTD,      PQD,&
+     & LLO2,   ICALL)  
+
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL)) THEN
+        ZSDH5(JL,JK)=RCPD*PTD5(JL,JK)+PGEOH5(JL,JK)
+        ZSDH(JL,JK)=RCPD*PTD(JL,JK)+PGEOH(JL,JK)
+        ZCOND5(JL)=ZCOND5(JL)-PQD5(JL,JK)
+        ZCOND(JL)=ZCOND(JL)-PQD(JL,JK)
+        ZBUO5=PTD5(JL,JK)*(1.0_JPRB+RETV  *PQD5(JL,JK)) &
+         & -PTENH5(JL,JK)*(1.0_JPRB+RETV  *PQENH5(JL,JK))  
+        ZBUO =PTD(JL,JK) *(1.0_JPRB+RETV  *PQD5(JL,JK)) &
+         & +PTD5(JL,JK)*RETV*PQD(JL,JK) &
+         & -PTENH(JL,JK)*(1.0_JPRB+RETV  *PQENH5(JL,JK)) &
+         & -PTENH5(JL,JK)*RETV*PQENH(JL,JK)  
+!  Reduce buoyancy perturbation if required
+        IF (LREGCV) THEN
+          ZBUO= ZBUO*0.35_JPRB
+        ENDIF
+        IF(PRFL5(JL) > 0.0_JPRB.AND.PMFU5(JL,JK) > 0.0_JPRB) THEN
+          ZRAIN5= PRFL5(JL)/PMFU5(JL,JK)
+          ZRAIN = (PRFL(JL)-PRFL5(JL)*PMFU(JL,JK)/PMFU5(JL,JK)) &
+           & / PMFU5(JL,JK)  
+          ZBUO5=ZBUO5-PTD5(JL,JK)*ZRAIN5
+          ZBUO=ZBUO-PTD5(JL,JK)*ZRAIN-PTD(JL,JK)*ZRAIN5
+        ENDIF
+        IF(ZBUO5 >= 0.0_JPRB.OR.PRFL5(JL) <= (PMFD5(JL,JK)*ZCOND5(JL)).OR.&
+           & PMFD5(JL,JK) > 0.0_JPRB) THEN  
+          PMFD5(JL,JK)=0.0_JPRB
+          PMFD(JL,JK)=0.0_JPRB
+        ENDIF
+        PMFDS5(JL,JK)=(RCPD*PTD5(JL,JK)+PGEOH5(JL,JK))*PMFD5(JL,JK)
+        PMFDS(JL,JK)=(RCPD*PTD (JL,JK)+PGEOH (JL,JK))*PMFD5(JL,JK) &
+         & +(RCPD*PTD5(JL,JK)+PGEOH5(JL,JK))*PMFD (JL,JK)  
+        PMFDQ5(JL,JK)=PQD5(JL,JK)*PMFD5(JL,JK)
+        PMFDQ(JL,JK)=PQD5(JL,JK)*PMFD(JL,JK)+PQD(JL,JK)*PMFD5(JL,JK)
+        PDMFDP5(JL,JK-1)=-ZCOND5(JL)*PMFD5(JL,JK)
+        PDMFDP(JL,JK-1)=-ZCOND5(JL)*PMFD(JL,JK)-ZCOND(JL)*PMFD5(JL,JK)
+        PRFL5(JL)=PRFL5(JL)+PDMFDP5(JL,JK-1)
+        PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
+      ENDIF
+    ENDDO
+
+  ENDDO
+  
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('CUDDRAFN2TL',1,ZHOOK_HANDLE)
+END SUBROUTINE CUDDRAFN2TL

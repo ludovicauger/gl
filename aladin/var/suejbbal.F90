@@ -45,6 +45,7 @@ USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
 !     02-03-26 M. Jerczynski : removal of LGSA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!        C.Soci        07-Oct-2004 CY29 cleaning 
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,8 +91,6 @@ ENDIF
 !  1. Setup of the statistical balance operator (J.Derber, L.Berre)
 
 IOMASTER = 1
-CALL GSTATS(1811,0)
-
 WRITE(NULOUT,*) 'Read data for statistical balance operator'
 
 !   1.1 Allocate input arrays
@@ -114,6 +113,7 @@ WRITE(NULOUT,9990) 'ZBFACT  ',SIZE(ZBFACT),SHAPE(ZBFACT)
 !    1.2.1 Read STABAL file, binary style
 
 IF (MYPROC==IOMASTER) THEN
+  CALL GSTATS(1706,0)
 
 !    1.2.2 Read STABAL file, GSA style
 
@@ -260,8 +260,8 @@ IF (MYPROC==IOMASTER) THEN
     IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
   ENDDO
   CLOSE(NULTMP)
+  CALL GSTATS(1706,1)
 ENDIF
-CALL GSTATS(1811,1)
 
 !  2.1 Distribute to other processors
 
@@ -271,7 +271,6 @@ ENDIF
 
 !  2.2 Convert into model geometry
 
-CALL GSTATS(1811,0)
 IF (IFLEV/=NFLEVG)CALL ABOR1(' Vertical balance interpol not implemented')
 IF (NSMAX>ITRUNC) CALL ABOR1(' Stat balance is only up to NSMAX')
 IF (NSMAX<ITRUNC) WRITE(NULOUT,*) 'Truncating balance'
@@ -290,7 +289,6 @@ DO JMLOC = 1, NUMP
     BFACT(INMLOC) = ZBFACT(INMG)
   ENDDO
 ENDDO
-CALL GSTATS(1811,1)
 
 IF (LJBBALBETA) THEN
   CALL SUEJBBALBETA

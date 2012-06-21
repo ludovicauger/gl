@@ -1,6 +1,6 @@
 MODULE YOMDPHY
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -42,7 +42,8 @@ SAVE
 !     NVCLIA : number of variables in the generic VCLIA
 !     NVCLIG : number of variables in the generic VCLIG
 !     NVRADF : number of variables in the generic VRADF
-!     NVEXTR : number of variables in the generic VEXTRA
+!     NVEXTR : number of variables in the generic VEXTRA (extra-fields)
+!     NVEXTRDYN : number of extra-fields comming from the dynamics
 !     NVXTR2 : number of variables in the generic VEXTR2
 !     NVDIAG : number of variables in the generic VDIAG
 !     NVCLIX : number of variables in the generic VCLIX
@@ -107,6 +108,7 @@ INTEGER(KIND=JPIM) :: NVO3ABC
 INTEGER(KIND=JPIM) :: NVRMOON
 INTEGER(KIND=JPIM) :: NVRADF
 INTEGER(KIND=JPIM) :: NVEXTR
+INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
 INTEGER(KIND=JPIM) :: NVDIAG
 INTEGER(KIND=JPIM) :: NCRADF

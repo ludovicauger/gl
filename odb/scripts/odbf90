@@ -1,27 +1,97 @@
-#!/bin/csh -f
+#!/bin/ksh
 #
 # A script to invoke F90-compilation with correct (module) include path.
 #
-# Usage: odbf90 [flags] Fortran90-file(s) [object(s)] [libraries]
+# Usage: odbf90 [flags] Fortran90-file(s) [object(s)] [-glue] [libraries]
 #
-# Author: Sami Saarinen, ECMWF, 1998-2000
+# Author: Sami Saarinen, ECMWF, 1998-2004
 #
 #
 
-if ( $#argv < 1 ) then
+if [[ $# -lt 1 ]] ; then
   head -6 $0 | tail -5
   exit 1
-endif
+fi
 
-set dummylib="-lodbdummy"
-if ( "$ARCH" == "sgimips" ) then
-  set dummylib="$dummylib -lgen"
-endif
+ECLIB=${ECLIB:=-lec}
 
-foreach arg ( $* )
-  if ( "$arg" == "-c" ) set dummylib=""
-end
+netcdflib=""
+if [[ -f /usr/local/apps/netcdf/lib/libnetcdf.a ]] ; then
+  netcdflib="-L/usr/local/apps/netcdf/lib -lnetcdf"
+fi
 
-echo ${ODB_F90} -L \$ODB_LIBPATH $* $dummylib
-exec ${ODB_F90} -L $ODB_LIBPATH $* $dummylib
+odbglue="_odb_glue.o"
+[[ -f $odbglue ]] || odbglue=""
+
+dummylib="$netcdflib -lifsaux -lodbdummy $ECLIB"
+if [[ "$ARCH" = "sgimips" ]] ; then
+#  dummylib="$dummylib -lodb -lgen"
+  dummylib="-lodb $dummylib -lgen -lmpi_serial"
+elif [[ "$ARCH" = "sgimips_openmp" ]] ; then
+#  dummylib="$dummylib -lodb -lgen"
+  dummylib="-mp -MP:dsm=OFF:old_mp=ON:open_mp=ON -lodb $dummylib -lgen -lmpi_serial"
+elif [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
+  dummylib="$dummylib -lessl"
+  check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
+  if [[ "$check_mp" = mp ]] ; then
+    export ODB_F90=$(echo $ODB_F90 | perl -pe 's/\bxlf/mpxlf/')
+  fi
+  check_mp=$(echo ${ODB_F90} | cut -c1-5)
+  if [[ "$check_mp" != mpxlf ]] ; then
+    dummylib="$dummylib -lmpi_serial"
+  fi
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+  dummylib="$dummylib $LDRFLG"
+elif [[ "$ARCH" = "linux" ]] ; then
+#  dummylib="$dummylib -lodb -ldl -lmpich"
+  dummylib="-lodb $dummylib -ldl -lmpi_serial"
+fi
+
+compile_only=0
+for arg in $*
+do
+  if [[ "$arg" = "-c" ]] ; then
+    dummylib=""
+    odbglue=""
+    compile_only=1
+    break
+  fi
+done
+
+args=""
+for arg in $*
+do 
+  if [[ "$arg" = "-glue" ]] ; then
+    args="$args$odbglue "
+    odbglue=""
+  elif [[ "$(echo $arg | perl -pe 's/^.*\.(o|c|F|F90|f|f90)\b$/$1/')" = @(o|c|F90|F|f|f90) ]] ; then
+    args="$args$arg $odbglue "
+    odbglue=""
+  else
+    args="$args$arg "
+  fi
+done
+
+#if [[ "$ARCH" = rs6000 ]] ; then
+#  use xlf_7112
+#fi
+
+export ODB_LD=${ODB_LD:=$ODB_F90}
+
+if [[ $compile_only -eq 1 ]] ; then
+  echo ${ODB_F90} $args
+  exec ${ODB_F90} $args
+else
+  #loadmap="-bmap:load.map -bloadmap:load.map"
+  loadmap=""
+  echo ${ODB_LD} -L \$ODB_LIBPATH $args $odbglue $dummylib $loadmap
+  exec ${ODB_LD} -L $ODB_LIBPATH $args $odbglue $dummylib $loadmap
+fi
+
+#-- should never end up here
+exit 1
 

@@ -44,15 +44,15 @@ SUBROUTINE SC2RDG (YD_PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 !        M Fisher : 99-11-10  -  introduced the gridpoint_buffer type
 !        G Mozdzynski : 02-03-19 - support KFSTA, KFEND
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NPROMA
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE GRIDPOINT_BUFFERS , ONLY : GRIDPOINT_BUFFER
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -70,11 +70,8 @@ INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTA, IWORDS, JF, J,&
  & ISTAGPB,II,I1,I2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
 

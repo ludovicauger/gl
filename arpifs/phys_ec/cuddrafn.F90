@@ -5,7 +5,7 @@ SUBROUTINE CUDDRAFN &
  & PGEO,     PGEOH,    PAPH,     PRFL,&
  & PTD,      PQD,      PUD,      PVD,      PMFU,&
  & PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
- & PDMFDE,   pmfdde_rate )  
+ & PDMFDE,   PMFDDE_RATE )  
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 
@@ -69,6 +69,7 @@ SUBROUTINE CUDDRAFN &
 !    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
 !    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
 !    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     KG/(M2*S)
+!    *PMFDDE_RATE*  DOWNDRAFT DETRAINMENT RATE                   KG/(M2*S)
 
 !          EXTERNALS
 !          ---------
@@ -82,6 +83,7 @@ SUBROUTINE CUDDRAFN &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!             03-08-28 : Clean-up detrainment rates   P. BECHTOLD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
@@ -118,7 +120,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE(KLON,KLEV) ! DD detrainmnet rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE(KLON,KLEV) 
 REAL(KIND=JPRB) ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
  & ZCOND(KLON),            ZOENTR(KLON),&
  & ZBUOY(KLON)  
@@ -129,10 +131,6 @@ INTEGER(KIND=JPIM) :: ICALL, IK, IS, ITOPDE, JK, JL
 REAL(KIND=JPRB) :: ZBUO, ZBUOYZ, ZDMFDP, ZDZ, ZENTR, ZMFDQK,&
  & ZMFDSK, ZMFDUK, ZMFDVK, ZQDDE, ZQEEN, ZRAIN, &
  & ZSDDE, ZSEEN, ZZENTR  
-
-!     LOCAL 3D DIAGNOSTICS FOR ERA40
-REAL(KIND=JPRB) :: zrho                       ! density
-REAL(KIND=JPRB) :: zdelz                      ! layer thickness
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -158,6 +156,7 @@ DO JL=KIDIA,KFDIA
   ZDMFEN(JL)=0.0_JPRB
   ZDMFDE(JL)=0.0_JPRB
   PDMFDE(JL,:)=0.0_JPRB
+  PMFDDE_RATE(JL,:)=0.0_JPRB
 ENDDO
 
 DO JK=3,KLEV
@@ -263,39 +262,12 @@ DO JK=3,KLEV
       ZDZ=-(PGEO(JL,JK-1)-PGEO(JL,JK))
       ZBUOY(JL)=ZBUOY(JL)+ZBUOYZ*ZDZ
       ZOENTR(JL)=RG*ZBUOYZ*0.5_JPRB/(1.0_JPRB+ZBUOY(JL))
+
+! STORE DOWNDRAUGHT DETRAINMENT RATES
+
+      PMFDDE_RATE(JL,JK)=-ZDMFDE(JL)
+
     ENDIF
-  
-! calculate downdraught detrainment rates
-
-    if (jk < klev ) then
-  
-! calculate downdraught detrainment rate for level jk-1
-
-      if ( abs(pmfd(jl,jk-1)) > 0.0_JPRB )then
-        zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
-        zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-        pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
-      ENDIF
-   
-    else
-
-! calculate downdraught detrainmnet rate for level jk-1
-! and level jk (assuming zero mass lfux at surface)
-
-      if ( abs(pmfd(jl,jk-1)) > 0.0_JPRB )then
-        zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
-        zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-        pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
-      ENDIF
-   
-      if ( abs(pmfd(jl,jk)) > 0.0_JPRB )then
-        zrho=paph(jl,jk)/(rd*PTENH(JL,JK))
-        zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(rg*zrho)
-        pmfdde_rate(jl,jk)=-pmfd(jl,jk)/ zdelz
-      ENDIF
-   
-    ENDIF
-  
   ENDDO
   
   IF(LMFDUDV) THEN

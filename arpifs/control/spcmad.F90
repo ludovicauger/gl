@@ -2,7 +2,6 @@ SUBROUTINE SPCMAD(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMLAP   , ONLY : MYMS
@@ -53,6 +52,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
 !        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -77,15 +77,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-#include "spcsiad.h"
-#include "spchorad.h"
-#include "brptob.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "brptob.intfb.h"
+#include "spcsiad.intfb.h"
+#include "spchorad.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -140,7 +137,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 !   * Each zonal wave number has to be treated separately
 
     CALL GSTATS(1030,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JMLOCF,IM,ISTA,IEND)
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
     DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
       IM=MYMS(JMLOCF)
       ISTA=NSPSTAF(IM)

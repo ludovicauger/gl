@@ -27,6 +27,7 @@ SAVE
 ! NFLDCHK         : number of "2d" spectral fields required
 !                   nombre de champs spectraux "2d" selectionnes
 !                   (champs a un niveau donne ou pression de surface ou ln(ps))
+
 ! NNFCHK(i), i=1,NFLDCHK :
 !                   fields indices
 !                   indices des champs choisis
@@ -36,8 +37,11 @@ SAVE
 !       n=3 -> u                         n=4 -> v
 !       n=4+p -> p-th thermodynamic field / p-ieme variable thermodynamique
 !               (n=5 -> T  n=6 -> q)
-!       n=4+NFTHER+p -> p-th passive scalar field / p-ieme variable passive
-!       =(4+NFTHER+NFPASS)*NFLEVG+1 -> ps or ln(ps)
+!       n=4+NFTHER+p -> p-th GFL field / p-ieme variable GFL
+!       =(4+NFTHER+ ???? )*NFLEVG+1 -> ps or ln(ps)
+!       !!! topic about GFL to be updated, not yet coded currently,
+!           this is probably the spectral GFL which must be taken in account.
+
 ! LECHKPS =.TRUE. : ps required instead of ln(ps)
 !                   diagnostic sur ps et non ln(ps)
 

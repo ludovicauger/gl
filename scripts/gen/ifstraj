@@ -1,5 +1,5 @@
 :
-#ifstraj              version:  20031105
+#ifstraj              version:  20040826
 set  -euxv
 
 #=======================================================================
@@ -60,6 +60,12 @@ fi
 #=======================================================================
 
 date_80km_WVcloud_AMV=2002121000
+
+#=======================================================================
+#   Define dates for inversion of ers2 scatterometer data
+#=======================================================================
+
+date_ers2_cmod5=2003082118
 
 #=======================================================================
 # Architecture-dependent parameters
@@ -170,6 +176,32 @@ rm  -f errgrib
 ln  -s $WDIR/errgrib errgrib
 
 #=======================================================================
+#   Model errors
+#=======================================================================
+
+if [[ $LMODERR = true ]] ; then
+  if [[ $uptraj -eq 0 ]] ; then
+    rm -f spmoderror
+    if [[ -f $OLDWDIR/spmoderror ]] ; then
+      ln -s $OLDWDIR/spmoderror spmoderror
+      eval res_err='$'RESOLINC_$MXUP_TRAJ
+    else
+      eval res_err=0
+    fi
+    lmoderr="LMODERR=.true.,"
+  elif [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
+    eval res_err='$'RESOLINC_$(($uptraj - 1))
+    lmoderr="LMODERR=.true.,"
+  else
+    res_err=0
+    lmoderr="LMODERR=.false.,"
+  fi
+else
+  res_err=0
+  lmoderr="LMODERR=.false.,"
+fi
+
+#=======================================================================
 #   Define ODB DDR related parameters
 #=======================================================================
 l3dvarmkodb=.false.
@@ -189,9 +221,9 @@ if [[ "${MKCMARPL}" = "true" ]] ; then
     n4dminmkodb=$(( WINDOW_LENGTH_4D * 60 ))
     ntfmarmkodb=$(( (WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)*60 ))
     ntbmarmkodb=$(( ntfmarmkodb - PERIOD_4D*60 ))
-
   fi
 fi
+
 #=======================================================================
 #   Setup ODB-variables and re-create the $IOASSIGN-file
 #=======================================================================
@@ -263,6 +295,10 @@ export ODB_TRACE_PROC=0     # Tracing off
 #export ODB_TRACE_PROC=1    # Tracing on for PE#1 only (huge output)
 #export ODB_TRACE_PROC=-1   # Tracing on for all PEs (excessive output)
 
+if [[ $ARCH = ibm_power4 ]] ; then
+  export ODB_MPEXCHANGE2_PACKMAX=4000000 # ODB exchange buffer size
+fi
+
 if [[ $ODB_TRACE_PROC =  -1 ]] || \
    [[ $ODB_TRACE_PROC -ge 1 ]] ; then
    mb=1048576
@@ -293,6 +329,12 @@ if [[ $CLASS = rd ]] ; then
 fi
 
 #=======================================================================
+#   Dr Hook
+#=======================================================================
+
+export DR_HOOK_PROFILE=$WDIR/drhook.${mode}_${uptraj}
+
+#=======================================================================
 #   Namelist for obsort, called from screening when creating ccma
 #=======================================================================
 
@@ -307,8 +349,8 @@ fi
 
 if [[ $uptraj = 0 ]] ; then
   rm  -f fort.36 fort.37 fort.38
-  ln  -s $DATA/an/cmod4.table.ieee  fort.36
-  if [[ $OBPATH = era40 ]] ; then
+  ln  -s $DATA/an/cmod.table.ieee  fort.36
+  if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
     ln  -s $WDIR/ers_sigma0.cor     fort.37
     ln  -s $WDIR/ers_speed.cor      fort.38
   else
@@ -317,16 +359,24 @@ if [[ $uptraj = 0 ]] ; then
   fi
 fi
 ersbias=1
+[[ $BASETIME  -ge $date_ers2_cmod5 ]]  &&  ersbias=3
 [[ $OBPATH = era40 ]]  &&  ersbias=3
 
 #=======================================================================
 #   R/S temperature bias correction tables
 #=======================================================================
 
+if [[ $OBPATH = era40 ]] ; then
+    lstobias=.true.
+else
+    lstobias=.false.
+fi
+
 if [[ $uptraj = 0 ]] ; then
   rm  -f table1 table2 table3
   ln  -s $DATA/an/rs_bias_T_table1  table1
   if [[ $OBPATH = era40 ]] ; then
+    getbias  -m rst    -o $WDIR/rs_bias_T_table2
     ln  -s $WDIR/rs_bias_T_table2   table2
   else
     ln  -s $DATA/an/rs_bias_T_table2  table2
@@ -590,33 +640,23 @@ fi
 #=======================================================================
 #   Low res GRIB files for trajectory (headers)
 #=======================================================================
-
-if [[ $LTRAJHR = true || $LTESTVAR = true ]] ; then
+if [[ $LTRAJHR = true || $LTESTINC = true ]] ; then
   rm -f lowres_gg
+  rm -f main_gg
   if [[ $uptraj -le $MXUP_TRAJ ]] ; then
     ln -s $WDIR/backgroundggsfc_$res_inc lowres_gg
+    ln -s $WDIR/backgroundggml_$res_inc main_gg
   fi
-fi
-
-#=======================================================================
-# Model error
-#=======================================================================
-if [[ $LMODERR = true && $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
-  lmoderr="LMODERR=.true.,"
-  eval res_err='$'RESOLINC_$(($uptraj - 1))
-else
-  lmoderr="LMODERR=.false.,"
-  res_err=0
 fi
 
 #=======================================================================
 # Run TL test
 #=======================================================================
-if [[ $LTESTVAR = true ]] && \
+if [[ $LTESTINC = true ]] && \
    [[ $uptraj = $((MXUP_TRAJ - 1)) || $uptraj = $MXUP_TRAJ ]] ; then
-  ltestvar="LTESTVAR=.true.,"
+  ltestinc=.true.
 else
-  ltestvar=""
+  ltestinc=.false.
 fi
 
 #=======================================================================
@@ -627,7 +667,11 @@ if [[ "$WAVE" = "yes" ]] ; then
   lwcou=".true."
   nstpw=$wamnstpw
 
-  if [[ $WAMRESOL = global50 ]] ; then
+  if [[ $WAMRESOL = global36 ]] ; then
+     rsoutw="-78.12,"
+     rnortw="81.00,"
+     rdegrew="0.36,"
+  elif [[ $WAMRESOL = global50 ]] ; then
      rsoutw="-81.00"
      rnortw="81.00"
      rdegrew="0.5"
@@ -643,6 +687,10 @@ if [[ "$WAVE" = "yes" ]] ; then
      rsoutw="-78.00"
      rnortw="81.00"
      rdegrew="3.0"
+  elif [[ $WAMRESOL = global511 ]] ; then
+     rsoutw="-89.731,"
+     rnortw="89.731,"
+     rdegrew="0.3514,"
   else
      print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
      print - "$0: ERROR -  EXIT"
@@ -670,14 +718,12 @@ fi
 nxmax=26
 nlex=""
 nfiltm=""
-nfiltn=""
 if [[ $nxmax -gt $RESOL ]] ; then
   nxmax=$RESOL
 fi
 if [[ $((nxmax+5)) -gt $RESOL ]] ; then
   nlex=$((RESOL-5))
   nfiltm="NFILTM=$((nlex/2)),"
-  nfiltn="NFILTN=$((nlex/2)),"
   nlex="NLEX=$nlex,"
 fi
 
@@ -691,6 +737,7 @@ ncombflen=$(echo "($MBX_SIZE * 0.9)/8" | bc)
 
 cat  >namlisttraj  <<EOF
  &NAEPHY
+   LERAIN=$LRAIN1D,
    LWCOU=${lwcou},
    LWCOU2W=${lwcou2w},
    NSTPW=${nstpw},
@@ -767,6 +814,7 @@ cat  >namlisttraj  <<EOF
    N4DMIN=$n4dminmkodb,
    NTBMAR=$ntbmarmkodb,
    NTFMAR=$ntfmarmkodb,
+   LSTOBIAS=$lstobias,
    NBIASCOR=$ersbias,
  /
  &NAMNMI
@@ -774,7 +822,6 @@ cat  >namlisttraj  <<EOF
    NITNMI=0,
    $nlex
    $nfiltm
-   $nfiltn
  /
  &NAMOBS
    LMKCMARPL=.${MKCMARPL}.,
@@ -826,19 +873,20 @@ cat  >namlisttraj  <<EOF
    $ltrajhr
    $lmoderr
    $l3dfgat
-   $ltestvar
  /
  &NAMDYN
    NSMAX_TRAJ=$res_inc,
    TSTEP_TRAJ=$tstep_tra,
  /
  &NAMMODERR
-   NSERR=$res_err,
+   LMODFORC=.true.,
+   LMODBIAS=.false.,
+   NSERRIN=$res_err,
  /
  &NAMTESTVAR
-   LTESTSPEC=.false.,
-   NSMAX_TESTVAR=$res_inc,
-   TIME_TESTVAR=3.,
+   LTESTINC=$ltestinc,
+   NSMAX_TESTINC=$res_inc,
+   TIME_TESTINC=3.,
  /
  &NAMVFP
    LSPINT=.true.,
@@ -1005,6 +1053,12 @@ if [[ $STREAM = SCDA ]] ; then
     NSTREAM=1026,
   /
 EOF
+elif [[ $STREAM = DCDA ]] ; then
+  cat >> namlisttraj << EOF
+  &NAMGRIB
+    NSTREAM=1028,
+  /
+EOF
 fi
 
 if [[ $LTRAJHR = true && $uptraj -ge $NMINSIMPHY ]] ; then
@@ -1051,7 +1105,7 @@ fi
 
 banner ${mode}_${uptraj}
 
-if [[ $STREAM = SCDA ]] ; then
+if [[ $STREAM = DCDA ]] ; then
   bpath=$(dirname $BINS)/$STREAM/bin
 else
   bpath=$BINS
@@ -1080,6 +1134,15 @@ cat  stderr.lst
 cat  ifs.stat
 cat  $WDIR/${mode}_${uptraj}.*
 set -e
+
+#=======================================================================
+
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
 
 #=======================================================================
 # Update observational audit information
@@ -1124,9 +1187,11 @@ if [[ $WAMSAR = yes ]] ; then
     fi
   fi
 
-  end_dtg=$BASETIME
-  ini_dtg=$(newdate $end_dtg  -$PERIOD_4D)
-  ini_dtg=$(newdate $ini_dtg  +$PERIOD)
+  half_period=$((PERIOD/2))
+  start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
+  ini_dtg=$(newdate $start_dtg  +$half_period)
+  end_dtg=$(newdate $start_dtg  +$PERIOD_4D)
+  end_dtg=$(newdate $end_dtg  -$half_period)
 
   current_dtg=$ini_dtg
   while [ $current_dtg -le $end_dtg ] ; do

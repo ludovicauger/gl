@@ -43,12 +43,12 @@ SUBROUTINE RDITTRAJM(KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !        Original : February 1999
 !        Modified :
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMTIT   , ONLY : NLENIT15B,TRAJIT
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
@@ -78,11 +78,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT15(NPROMA)
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -49,11 +49,12 @@ METAPS
 [[ -d $WORK ]] || (umask 022 ; mkdir -p -m 755 $WORK)
 
 [[ -d $DATA/ifs ]] || (umask 022 ; mkdir -p -m 755 $DATA/ifs)
-if [[ $FSFAMILY = /an ]] ; then
-  [[ -d $DATA/an  ]] || (umask 022 ; mkdir -p -m 755 $DATA/an )
-  [[ -d $DATA/sat ]] || (umask 022 ; mkdir -p -m 755 $DATA/sat)
+if [[ $FSFAMILY = /an || $CLASS = od ]] ; then
+  [[ -d $DATA/an  ]]  || (umask 022 ; mkdir -p -m 755 $DATA/an )
+  [[ -d $DATA/sat ]]  || (umask 022 ; mkdir -p -m 755 $DATA/sat)
   [[ -d $DATA/scat ]] || (umask 022 ; mkdir -p -m 755 $DATA/scat)
-  [[ -d $DATA/sst ]] || (umask 022 ; mkdir -p -m 755 $DATA/sst)
+  [[ -d $DATA/sst ]]  || (umask 022 ; mkdir -p -m 755 $DATA/sst)
+  [[ -d $DATA/snow ]] || (umask 022 ; mkdir -p -m 755 $DATA/snow)
 fi
 
 WAMRESOL=${WAMRESOL:-""}

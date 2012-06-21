@@ -1,7 +1,7 @@
 #include "iostuff.h"
 #include "ioassign.h"
 
-static const IOASSIGN_hashsize = 123457U; /* hardcoded for now */
+static const int IOASSIGN_hashsize = 123457U; /* hardcoded for now */
 
 PRIVATE uint
 IOASSIGN_Hash(const char *s)
@@ -19,7 +19,7 @@ IOassign_hash(const char *s)
 {
   uint hash;
   int hps = has_percent_sign(s);
-  char *x = hps ? STRDUP(s) : s;
+  char *x = hps ? STRDUP(s) : (char *)s;
   if (hps) {
     char *p = strchr(x,'%');
     if (p) *p = '\0'; /* Truncate "x" at '%'-sign */

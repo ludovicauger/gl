@@ -38,6 +38,7 @@ USE YOMDIM, ONLY : NDGLG
 USE YOMGEM, ONLY : NGPTOTG, NLOENG
 USE YOMLEG, ONLY : RLATIG
 USE YOMCST, ONLY : RPI
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_OUT 
@@ -73,6 +74,7 @@ DO jlat=1,ilat_in
 ENDDO
 
 ii=0
+CALL GSTATS(1989,0)
 DO jlat=1,klat_out
   zlat = plat_out(jlat)
   IF (zlat <= Z_XLAT_IN(ilat_in)) THEN
@@ -117,6 +119,7 @@ DO jlat=1,klat_out
      & +(1.0-zwgtnw)*PFLD_IN(ind(ilatn)+inw) )  
   ENDDO
 ENDDO
+CALL GSTATS(1989,1)
 
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_BILINEAR

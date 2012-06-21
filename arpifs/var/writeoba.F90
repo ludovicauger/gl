@@ -43,7 +43,7 @@ USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
 USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMDB
-USE YOMVAR   , ONLY : LAVCGL
+USE YOMVAR   , ONLY : LAVCGL   ,LANOBS
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMMP    , ONLY : MYPROC
@@ -60,7 +60,7 @@ INTEGER(KIND=JPIM) :: imxupd
 INTEGER(KIND=JPIM) ::   ienv
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin, ignore_tsl
 character(len=20) ::  clenv
-CHARACTER(LEN=64) ::  CDNAME
+CHARACTER(LEN=64) ::  CLNAME
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT
@@ -89,8 +89,6 @@ END INTERFACE
 !*       1.       INITIAL DEFINITIONS
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
-CALL GSTATS(1714,0)
-
 ILENDDRS = NLENCD1+NLENCD2
 
 CALL CONVDDR(-1,ZDDRS,&
@@ -148,7 +146,7 @@ ENDIF
 LLSAVE = .TRUE.
 
 !== fce-calc : do NOT update into the file
-if (LAVCGL) LLSAVE = .FALSE.
+if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
 
 if (LSCREEN) then
 !-- Create CCMA directly while in Screening & ECMA is still 
@@ -161,6 +159,7 @@ if (LSCREEN) then
   if (ienv == 1) then
 !--   Do create CCMA
 
+    CALL GSTATS(1817,0)
     CALL getenv('ODB_CCMA_TSLOTS', clenv)
     itslots = 1
     if (clenv /= ' ') read(clenv,*) itslots
@@ -199,6 +198,7 @@ if (LSCREEN) then
     LLSWAPOUT = .TRUE.
     imxupd = NRESUPD
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
+    CALL GSTATS(1817,1)
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
      & LLSAVE, LLSWAPOUT, &
      & NANDAT, NANTIM, imxupd, &
@@ -210,13 +210,12 @@ if (LSCREEN) then
 endif! if (LSCREEN) then ...
 
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
-CDNAME='*'
-CALL SWAPOUTDB(CDNAME,-1,.TRUE.)
+CALL GSTATS(1714,0)
+CLNAME='*'
+CALL SWAPOUTDB(CLNAME,-1,.TRUE.)
 CALL CLOSEDB(LLSAVE)  
 WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
 CALL FLUSH(NULOUT)
-
-CALL GSTATS(1714,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',1,ZHOOK_HANDLE)

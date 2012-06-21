@@ -77,16 +77,20 @@ IF (ii/=KDIM) CALL ABOR1('CV2SPA: Wrong length')
 ! Set imaginary coef for m=0 to zero.
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
-    DO JNM=1,2*(NSMAX+1)
-      PSP2(NESPZERO(JNM),:)=0.0_JPRB
-    ENDDO
+    IF (NPSP==1) THEN
+      DO JNM=1,2*(NSMAX+1)
+        PSP2(NESPZERO(JNM),:)=0.0_JPRB
+      ENDDO
+    ENDIF
     DO JNM=1,2*(NSMAX+1)
       PSP3(:,NESPZERO(JNM),:)=0.0_JPRB
     ENDDO
   ELSE
-    DO jn=0,NSMAX
-      PSP2(NSPZERO(jn),:)=0.0_JPRB
-    ENDDO
+    IF (NPSP==1) THEN
+      DO jn=0,NSMAX
+        PSP2(NSPZERO(jn),:)=0.0_JPRB
+      ENDDO
+    ENDIF
     DO jn=0,NSMAX
       PSP3(:,NSPZERO(jn),:)=0.0_JPRB
     ENDDO

@@ -25,6 +25,7 @@ SAVE
 !     * MSLB1UR0  : pointer for U-wind to be interpolated for traj research.
 !     * MSLB1VR0  : pointer for V-wind to be interpolated for traj research.
 !     * MSLB1WR0  : pointer for "etadot" to be interpolated for traj research.
+!     * MSLB1WRA  : pointer for "etadot" at the arrival point
 !     * MSLB1UR9  : pointer for t-dt U-wind to be interpolated at O for 
 !                   Coriolis term refined recalculation (L2TLFF=T).
 !     * MSLB1VR9  : pointer for t-dt V-wind to be interpolated at O for
@@ -59,13 +60,6 @@ SAVE
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1RSSA9: pointer for quantity (rs/a)(t-dt) to be interpolated at O.
 
-!     * MSLB1PCU9 : pointer for corrective term for corrector in PC_NOTR scheme for U      
-!     * MSLB1PCV9 : pointer for corrective term for corrector in PC_NOTR scheme for V      
-!     * MSLB1PCT9 : pointer for corrective term for corrector in PC_NOTR scheme for T      
-!     * MSLB1PCSP9 : pointer for corrective term for corrector in PC_NOTR scheme for SP      
-!     * MSLB1PCPD9 : pointer for corrective term for corrector in PC_NOTR scheme for PD      
-!     * MSLB1PCVD9 : pointer for corrective term for corrector in PC_NOTR scheme for VD      
-
 REAL(KIND=JPRB),ALLOCATABLE:: RPARSL1(:)
 
 INTEGER(KIND=JPIM) :: MSLBUF1
@@ -80,6 +74,7 @@ INTEGER(KIND=JPIM) :: MSLB1Y9
 INTEGER(KIND=JPIM) :: MSLB1UR0
 INTEGER(KIND=JPIM) :: MSLB1VR0
 INTEGER(KIND=JPIM) :: MSLB1WR0
+INTEGER(KIND=JPIM) :: MSLB1WRA
 INTEGER(KIND=JPIM) :: MSLB1UR9
 INTEGER(KIND=JPIM) :: MSLB1VR9
 INTEGER(KIND=JPIM) :: MSLB1DBBC9
@@ -100,10 +95,4 @@ INTEGER(KIND=JPIM) :: MSLB1VP9
 INTEGER(KIND=JPIM) :: MSLB1TP9
 INTEGER(KIND=JPIM) :: MSLB1GFLP9
 INTEGER(KIND=JPIM) :: MSLB1RSSA9
-INTEGER(KIND=JPIM) :: MSLB1PCU9
-INTEGER(KIND=JPIM) :: MSLB1PCV9
-INTEGER(KIND=JPIM) :: MSLB1PCT9
-INTEGER(KIND=JPIM) :: MSLB1PCPD9
-INTEGER(KIND=JPIM) :: MSLB1PCVD9
-INTEGER(KIND=JPIM) :: MSLB1PCSP9
 END MODULE PTRSLB1

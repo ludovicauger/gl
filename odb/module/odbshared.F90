@@ -22,6 +22,7 @@ SEQUENCE
 INTEGER(KIND=JPIM) :: id
 INTEGER(KIND=JPIM) :: len
 character(len=40) :: fmt
+character(len=40) :: cfmt
 END TYPE prt_t
 
 INTEGER(KIND=JPIM), parameter :: ODB_MAXBITS = 32
@@ -34,7 +35,8 @@ TYPE(prt_t)&
      &pbitf, &! (ODB_MAXBITS), 
      &punknown, phex,&
      &pyyyymmdd, phhmmss, &
-     &pdbidx
+     &pdbidx, &
+     &plinkoffset_t, plinklen_t
 
 INTEGER(KIND=JPIM), parameter :: flag_update = 1
 INTEGER(KIND=JPIM), parameter :: flag_pack   = 2
@@ -113,6 +115,7 @@ INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
 INTEGER(KIND=JPIM) :: nfileblocks ! ... of nested iomap-files
 INTEGER(KIND=JPIM) :: CreationDT(0:1)
 INTEGER(KIND=JPIM) :: AnalysisDT(0:1)
+INTEGER(KIND=JPIM) :: Version_Major, Version_Minor
 !!INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
 character(len=dbnamelen) :: name
 INTEGER(KIND=JPIM), pointer :: poolidx(:)
@@ -303,7 +306,7 @@ external codb_trace, codb_filesize, codb_datetime
 external codb_abort_func
 external cmpl_abort
 external codb_putenv, codb_pause, codb_system, codb_getpid
-external codb_getenv
+external codb_getenv, codb_set_entrypoint
 !      external abort
 
 if (db_initialized) return
@@ -327,6 +330,8 @@ db_trace = (trace_on > 0)
 CALL ODBMP_trace(db_trace)
 
 CALL cODB_set_signals()
+
+CALL cODB_init_omp_locks()
 
 CALL util_igetenv('ODB_WRAPCOL', def_wrapcol, wrapcol)
 if (wrapcol <= 0) wrapcol = def_wrapcol
@@ -373,17 +378,20 @@ do j=1,maxhandle
   nullify(db(j)%grpsize)
 enddo
 
-pint      = prt_t( 1, 13, '(a12)')
-puint     = prt_t( 2, 13, '(a12)')
-preal     = prt_t( 3, 14, '(1p,g13.6)')
-pstring   = prt_t( 4, 12, "('''',a8,'''')")
-pbitf     = prt_t( 5, 33, '(b32.32)')
-phex      = prt_t( 6, 12, '("0x",z8.8)')
-pyyyymmdd = prt_t( 7, 12, '(i8.8)')
-phhmmss   = prt_t( 8, 12, '(i6.6)')
-pdbidx    = prt_t( 9, 12, '(i12)' )
-punknown  = prt_t(-1, 12, '("<what>")')
+pint      = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
+puint     = prt_t( 2, 13, '(1x,a12)', "%s%*llu"//char(0))
+preal     = prt_t( 3, 20, '(1x,1p,g19.12)', "%s%*.12g"//char(0))
+pstring   = prt_t( 4, 12, "(2x,'''',a8,'''')", "%s%*s'%8s'"//char(0))
+pbitf     = prt_t( 5, 34, '(2x,b32.32)', 'N/A')
+phex      = prt_t( 6, 12, '(2x,"0x",z8.8)', "%s%*s0x%8.8llx"//char(0))
+pyyyymmdd = prt_t( 7, 12, '(4x,i8.8)', "%s%*.8lld"//char(0))
+phhmmss   = prt_t( 8, 12, '(6x,i6.6)', "%s%*.6lld"//char(0))
+pdbidx    = prt_t( 9, 13, '(1x,i12)', "%s%*llu"//char(0))
+plinkoffset_t = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
+plinklen_t    = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
+punknown  = prt_t(-1, 12, '(6x,"<what>")','N/A')
 
+#ifdef DYNAMIC_LINKING
 !-- Enforce some routines into executable even if they
 !   were not directly called.
 !   They may be used by the dynamically linked objects.
@@ -407,8 +415,10 @@ CALL dummy_load(codb_getenv)
 CALL dummy_load(codb_pause)
 CALL dummy_load(codb_system)
 CALL dummy_load(codb_getpid)
+CALL dummy_load(codb_set_entrypoint)
 
 CALL cdummy_load()
+#endif
 
 db_initialized = .TRUE.
 END SUBROUTINE init_db

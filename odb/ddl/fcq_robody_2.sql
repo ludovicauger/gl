@@ -7,4 +7,4 @@ SELECT
    final                                       //  update
 FROM  index, hdr, body, update_1
 WHERE  (obstype = $synop)
- AND   ((obschar.codetype = 21) OR (obschar.codetype = 24))
+ AND   ((codetype = 21) OR (codetype = 24))

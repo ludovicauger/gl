@@ -19,11 +19,11 @@ SUBROUTINE JBVCORG_SP (CDCONF,KSCALE)
 !     ORIGINAL 98-06-02.
 !     M.Hamrud 03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NSPEC2V
 USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
@@ -39,12 +39,9 @@ REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLD
 REAL(KIND=JPRB) :: ZSPSP(NSPEC2V)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 

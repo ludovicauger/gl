@@ -54,7 +54,6 @@ SAVE
 ! LTIMEP0: switch for time written out on FA files : .t. => like a forecast.
 ! CFPATH : prefix for trajectory spectral data filename in output
 ! NLPATH : length of CFPATH
-! NASPIO : to read arpege DM spectral fields
 ! NAGDIO : to read arpege DM grid point fields
 ! NADCIO : to read arpege DM matcont matdila fields
 ! NAROIO : to read arpege DM matrotc fields
@@ -102,7 +101,6 @@ CHARACTER :: CFNSKFY*16
 CHARACTER :: CFNSKFZ*16
 CHARACTER :: CFNTC*16
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NASPIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NADCIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAROIO(:,:)

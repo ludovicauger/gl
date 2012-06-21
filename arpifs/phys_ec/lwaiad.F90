@@ -701,7 +701,7 @@ ELSE
         ELSEIF (NOVLP == 2) THEN
 !* maximum
           ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK,JK1)
-          ZCLM (JL,JK1,JK) = 0.0_JPRB
+          ZCLM (JL,JK,JK1) = 0.0_JPRB
           IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK,JK1)) THEN
             PCLDLD(JL,JK) = PCLDLD(JL,JK) + ZCLOUD (JL)
             ZCLOUD (JL) = 0.0_JPRB
@@ -764,7 +764,7 @@ IF (LRAISANEN) THEN
         ZCLOUD(JL) = ZCLOUD(JL) + ZTMPB35(JL,JK)*ZTR2
         ZTR1 = ZTR1 - ZTMPB35(JL,JK)*ZCLFR5(JL,IKL-1)*ZTR2
         ZCLFR(JL,IKL-1) = ZCLFR(JL,IKL-1) &
-         & - ZTR15(JL,JK1,JK)*ZTMPB35(JL,JK)*ZTR2  
+         & - ZTR15(JL,JK,JK1)*ZTMPB35(JL,JK)*ZTR2  
         ZTMP3(JL,JK) = ZTMP3(JL,JK)+ (1.0_JPRB -ZSUMB5(JL,JK+1,JK1) &
          & + ZCLOUD5(JL,JK+1,JK1) &
          & - ZTR15(JL,JK,JK1)*ZCLFR5(JL,IKL-1))*ZTR2  
@@ -856,7 +856,7 @@ ELSE
           ZCLOUD (JL) = 0.0_JPRB
           ZCLEAR(JL) = ZCLEAR(JL) - ZCLM (JL,JK,JK1)
           ZCLM (JL,JK,JK1) = 0.0_JPRB
-          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEAR5(JL,JK+1,Jk1) &
+          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEAR5(JL,JK+1,JK1) &
            & /(1.0_JPRB-ZDEN5(JL,JK,JK1))  
           ZDEN = ZDEN + ZCLEAR(JL)*ZCLEAR5(JL,JK+1,JK1) &
            & *(1.0_JPRB-ZNUM5(JL,JK,JK1))/((1.0_JPRB-ZDEN5(JL,JK,JK1))**2)  

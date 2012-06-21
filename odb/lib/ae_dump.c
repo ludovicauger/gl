@@ -46,7 +46,7 @@ codb_init_ae_dump_(int *retcode)
     ae_dump = MAX(0,ae_dump);
     p = getenv("ODB_AE_DUMP_PROC");
     if (p) ae_dump_proc = atoi(p);
-    codb_procdata_(&myproc, NULL, NULL);
+    codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
     if (ae_dump_proc != -1 && ae_dump_proc != myproc) ae_dump = 0;
     if (ae_dump > 0) {
       p = getenv("ODB_AE_DUMP_DATANAME");
@@ -96,7 +96,7 @@ codb_ae_dump_(const int *handle,
       if (!p) p = "ae_dump_file.%d";
       pfile = STRDUP(p);
 
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
 
       if (strchr(pfile,'%')) {
 	ALLOC(p,strlen(pfile) + 20);

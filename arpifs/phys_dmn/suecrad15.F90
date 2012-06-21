@@ -60,7 +60,7 @@ USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
  & NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
  & NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
  & LERAD6H15,LERADHS15,LRADAER15,LNEWAER15
-USE YOERAD   , ONLY : NAER
+USE YOERAD   , ONLY : NAER, NSW      ,NTSW
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,&
  & REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
  & REPSCW15 ,DIFF15  
@@ -249,7 +249,15 @@ ENDIF
 
 !      ----------------------------------------------------------------
 
-!*       9.    PRINT FINAL VALUES.
+!*       9.    SECURITY SETUP FOR ECMWF EXTERNALIZED SURFACE.
+!              ---------------------------------------------
+
+NSW=6
+NTSW=6
+
+!      ----------------------------------------------------------------
+
+!*      10.    PRINT FINAL VALUES.
 !              -------------------
 
 IF (LOUTPUT) THEN
@@ -279,6 +287,8 @@ IF (LOUTPUT) THEN
    & ,'' NOVLP15   = '',I2 &
    & )')&
    & NOVLP15  
+  WRITE(UNIT=KULOUT,FMT='('' MODULE YOERAD '')')
+  WRITE(UNIT=KULOUT,FMT='('' NSW = '',I2, '' NTSW = '',I2)')
 ENDIF
 
 !     ------------------------------------------------------------------

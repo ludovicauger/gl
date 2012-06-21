@@ -11,8 +11,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !  Parameter statements
 
       ! Total number of satellite series and subtypes available
-      ! 1=NOAA, 2=DMSP, 3=METEOSAT, 4=GOES, 5=GMS, 6=NASA
-      INTEGER(KIND=JPIM), PARAMETER :: JPTSERIES  = 6
+      ! 1=NOAA, 2=DMSP, 3=METEOSAT, 4=GOES, 5=GMS, 6=NASA, 7=MSG
+      INTEGER(KIND=JPIM), PARAMETER :: JPTSERIES  = 7
       INTEGER(KIND=JPIM), PARAMETER :: JPTSUBTYPE = 3
 
       ! Maximum possible number of channels
@@ -21,9 +21,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
       ! Window channel selection
       INTEGER(KIND=JPIM), PARAMETER :: JPTWINCHAN(JPTSERIES,JPTSUBTYPE) = &
-       RESHAPE((/ 10, 0, 0, 0, 0, 0 ,&
-                   8, 0, 0, 0, 0, 0 ,&
-                   8, 0, 0, 0, 0, 0 /) ,  (/JPTSERIES,JPTSUBTYPE/))
+       RESHAPE((/ 10, 0, 0, 0, 0, 0 , 0,&
+                   8, 0, 0, 0, 0, 0 , 0,&
+                   8, 0, 0, 0, 0, 0 , 0/) ,  (/JPTSERIES,JPTSUBTYPE/))
 
       ! Maximum number of satellite series used
       INTEGER(KIND=JPIM), PARAMETER :: JPTSERIES_USED = 6

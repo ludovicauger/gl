@@ -23,6 +23,7 @@ if (klen <= 1) then
   return
 endif
 
+CALL cODB_hash_set_lock()
 CALL cODB_hash_init()
 
 CALL cODB_vechash(&
@@ -41,6 +42,8 @@ do i=1,klen
 enddo
 
 CALL cODB_hash_init()
+CALL cODB_hash_unset_lock()
+
 IF (LHOOK) CALL DR_HOOK('UNIQUENUMDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE uniquenumdb

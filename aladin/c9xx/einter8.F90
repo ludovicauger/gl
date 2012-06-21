@@ -229,7 +229,7 @@ DO JJ=1,KLAT
       IM=JM+(JI-1+(JJ-1)*KLON)*KNCO
 ! NGLOBX grid points cover 2*RPI radians longitude
 ! zx is the x global grid coordinate in grid mesh units beginning at 0
-      ZX=MOD( ZGX/RPI/2.0_JPRB*ZXCO(IM) , ZGX )
+      ZX=MOD( ZGX/RPI/2.0_JPRB*(ZXCO(IM)+2.0_JPRB*RPI) , ZGX )
 ! zx=ii1-0.5 is at grid position ixx=3
       ZX=ZX - II1 + 3.5_JPRB
       IXX(JM)=INT(ZX)

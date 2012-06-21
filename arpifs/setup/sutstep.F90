@@ -53,7 +53,7 @@ USE YOMGEM   , ONLY : RSTRET   ,RNLGINC
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: PTSTEP_OPT
+REAL(KIND=JPRB),INTENT(OUT) :: PTSTEP_OPT
 
 !     ------------------------------------------------------------------
 

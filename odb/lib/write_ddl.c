@@ -30,10 +30,10 @@ write_ddl_(const int  *handle,
 
       {
 	ODB_Setvar *setvar = NULL;
-	int nsetvar = ODB_get_vars(dbname, NULL, 0, NULL);
+	int nsetvar = ODB_get_vars(dbname, NULL, 0, 0, NULL);
 	if (nsetvar > 0) {
 	  ALLOC(setvar, nsetvar);
-	  rc = ODB_get_vars(dbname, NULL, nsetvar, setvar);
+	  rc = ODB_get_vars(dbname, NULL, 0, nsetvar, setvar);
 	  if (rc == nsetvar) {
 	    int j;
 	    for (j=0; j<nsetvar; j++) {

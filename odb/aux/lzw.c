@@ -61,7 +61,7 @@ PRIVATE int
 Rabort(const char *str, const char *file, int line)
 {
   fprintf(stderr,"***Error: LZW packing/unpacking failed at %s:%s, line %d\n",file,str,line);
-  raise(SIGABRT);
+  RAISE(SIGABRT);
   exit(1);
   return 0;
 }

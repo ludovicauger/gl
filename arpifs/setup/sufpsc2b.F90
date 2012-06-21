@@ -76,7 +76,6 @@ KLENBF=ILEN*KPCT
 
 !*       2. START ADRESS OF EACH PACKET IN BUFFER
 !           --------------------------------------
-
 DO JPCT=1,KPCT
   KSTABF(JPCT)=ILEN*(JPCT-1)
 ENDDO

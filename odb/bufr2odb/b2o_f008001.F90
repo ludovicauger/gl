@@ -101,6 +101,5 @@ call sbyte(ival,b_maxw   ,31,1)
 
 b2o_f008001=ival
 
-return
 IF (LHOOK) CALL DR_HOOK('B2O_F008001',1,ZHOOK_HANDLE)
 end function b2o_f008001

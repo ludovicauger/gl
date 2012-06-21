@@ -4,8 +4,8 @@ SUBROUTINE SUDYNA(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0 , ONLY : LVSLWBC  ,LFULLIMP ,LELAM    ,LRUBC    ,&
- & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN  
+USE YOMCT0 , ONLY : LELAM    ,LRUBC    ,&
+ & LPC_FULL ,LPC_NESC ,LPC_OLD ,LSLAG    ,LNHDYN  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
@@ -28,7 +28,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !           The variables of YOMCT0/SUCT0/NAMCT0 which would be good candidates
 !           to be moved towards YOMDYNA/SUDYNA/NAMDYNA in the future are:
 !            LSLAG,LAPRXPK,LTWOTL,LSITRIC,LSPRT,LRUBC,LREGETA,
-!            LVSVWBC,LFULLIMP,LVERTFE,LPC_OLD,LPC_NOTR,LPC_XIDT,LPC_NESC,LPC_FULL.
+!            LVERTFE,LPC_OLD,LPC_NESC,LPC_FULL.
 !           The moving of LRFRIC,LNHDYN,LVERCOR is also questionable. 
 
 !**   Interface.
@@ -61,13 +61,16 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !     -------
 !        K. YESSAD (CNRM/GMAP)
 
-!     Modifications.
-!     --------------
-!        Original : September 2002
-!        Modified 03-08-20 by F. Vana: option LSLHD
-!        Modified August 2003: option LRDBBC.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : September 2002
+!   Modified 03-08-20 by F. Vana: option LSLHD
+!   Modified August 2003: option LRDBBC.
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   05-Jun-2003 J. Masek   NH cleaning (NPDVAR, NVDVAR, LFULLIMP, LVSLWBC,
+!                          LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------
 
 #endif
 
@@ -80,12 +83,13 @@ INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
-
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 #include "namdyna.h"
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 
@@ -96,8 +100,8 @@ IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 
 LGWADV=.FALSE.
 LRDBBC=.FALSE.
-NVDVAR=0
-NPDVAR=0
+NPDVAR=2
+NVDVAR=3
 ND4SYS=0
 LSLHD=.FALSE.
 
@@ -114,14 +118,19 @@ READ(NULNAM,NAMDYNA)
 !*       2.2   Reset variables and test
 
 IF(.NOT.LNHDYN) THEN
-  ! * lgwadv=true has a sense only in the NH model.
+
+  ! * LGWADV=.TRUE. has a sense only in the NH model.
   LGWADV=.FALSE.
+
   ! * LRDBBC=.TRUE. has a sense only in the NH model.
   LRDBBC=.FALSE.
-  ! * NPDVAR>0 has a sense only in the NH model.
-  NPDVAR=0
-  ! * NVDVAR>0 has a sense only in the NH model.
-  NVDVAR=0
+
+  ! * NPDVAR not used in hydrostatic model => set to safe default.
+  NPDVAR=2
+
+  ! * NVDVAR not used in hydrostatic model => set to safe default.
+  NVDVAR=3
+
   ! * ND4SYS>0 has a sense only in the NH model.
   ND4SYS=0
 ENDIF
@@ -132,18 +141,18 @@ IERR=0
 
 !* --- Tests on NPDVAR ---
 
-IF ( NPDVAR < 0 .OR. NPDVAR > 2 ) THEN
+IF ( NPDVAR /= 2 ) THEN
   ! * NPDVAR out of bounds?
   IERR=IERR+1
-  WRITE(KULOUT,*) ' Variable NVDVAR must be 0,1 or 2!'
+  WRITE(KULOUT,*) ' Variable NPDVAR must be 2!'
 ENDIF
 
 !* --- Tests on NVDVAR ---
 
-IF ( NVDVAR < 0 .OR. NVDVAR > 4 ) THEN
+IF ( NVDVAR < 3 .OR. NVDVAR > 4 ) THEN
   ! * NVDVAR out of bounds?
   IERR=IERR+1
-  WRITE(KULOUT,*) ' Variable NVDVAR must be 0,1,2,3 or 4!'
+  WRITE(KULOUT,*) ' Variable NVDVAR must be 3 or 4!'
 ENDIF
 
 IF( (NVDVAR==4).AND.LPC_OLD ) THEN
@@ -155,17 +164,18 @@ ENDIF
 !* --- Tests on ND4SYS ---
 
 IF ( NVDVAR == 4 .AND. &
-   & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) THEN  
+   & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) &
+   & THEN  
   ! * ND4SYS not between 1 and 4 used with NVDVAR=4?
   ND4SYS=2
-  WRITE(KULOUT,*) &
-   & ' SUDYNA (warning!): NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'  
+  WRITE(KULOUT,*) ' SUDYNA (warning!):', &
+   & ' NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'  
 ENDIF
 
 !* --- Tests on LGWADV ---
 
 IF (LGWADV.AND.(.NOT.LELAM)) THEN
-  ! * Use "not yet coded" LVSLWBC=true for spherical geometry?
+  ! * Use LGWADV with spherical geometry?
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LGWADV=true is not coded for spherical geometry.'
@@ -175,19 +185,6 @@ IF (LGWADV.AND.(.NOT.LSLAG)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LGWADV=true is not coded in the Eulerian dynamics.'
-ENDIF
-
-IF (LGWADV.AND.LVSLWBC) THEN
-  ! * Use "not yet coded" LVSLWBC=true when LGWADV=true?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LVSLWBC=true is not yet coded for LGWADV=true.'
-ENDIF
-IF (LGWADV.AND.LFULLIMP) THEN
-  ! * Use "not yet coded" LFULLIMP=true when LGWADV=true?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LFULLIMP=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LPC_FULL) THEN
   ! * Use "not yet coded" LPC_FULL=true when LGWADV=true?
@@ -200,18 +197,6 @@ IF (LGWADV.AND.LPC_NESC) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_NESC=true is not yet coded for LGWADV=true.'
-ENDIF
-IF (LGWADV.AND.LPC_XIDT) THEN
-  ! * Use "not yet coded" LPC_XIDT=true when LGWADV=true?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LPC_XIDT=true is not yet coded for LGWADV=true.'
-ENDIF
-IF (LGWADV.AND.LPC_NOTR) THEN
-  ! * Use "not yet coded" LPC_NOTR=true when LGWADV=true?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LPC_NOTR=true is not yet coded for LGWADV=true.'
 ENDIF
 
 IF(LGWADV .AND. LRUBC) THEN
@@ -257,7 +242,7 @@ IF (LSLHD.AND.(.NOT.LSLAG)) THEN
 ENDIF
 
 IF (LSLHD.AND.LECMWF) THEN
-  ! * Use unavailable option LSLHD=T for ECMWF options for horizontal diffusion?
+  ! * Use unavailable option LSLHD=T for ECMWF options for hor. diffusion?
   IERR=IERR+1
   WRITE (KULOUT,*) ' SLHD can be currently used for LECMWF=F only.'
 ENDIF
@@ -265,7 +250,7 @@ ENDIF
 IF (LSLHD.AND.LGWADV) THEN
   ! * Use unavailable option LSLHD=T for LGWADV=T?
   IERR=IERR+1
-  WRITE (KULOUT,*) ' In NH model, SLHD can be currently used for LGWADV=F only.'
+  WRITE (KULOUT,*) ' In NH model, SLHD can be currently used for LGWADV=F only'
 ENDIF
 
 IF (IERR >= 1) THEN

@@ -1,5 +1,5 @@
 :
-#fetchgoes       version : 20020616
+#fetchgoes       version : 20031203
 set -eux
 set -v
 #===============================================================================
@@ -64,7 +64,7 @@ fi
 
 ECFSDIR=ec:/oparch/gicsbt      # if started from cimss coded BUFR
 
-if [[ $mode = g0810 ]] ; then
+if [[ $mode = g08g10 ]] ; then
   satellites='goes08 goes10'
   suffix=""
   if [[ $basetim -lt 2001102400 ]] ; then
@@ -193,7 +193,6 @@ for satellite in $satellites ; do
   eval hours='$'${satellite}_${utc}
   eval day_limit='$'day_limit_${satellite}_${PERIOD_4D}
   eval filemin='$'min_${satellite}
-  eval filemin_1='$'min_${satellite}_1
 
   for hour in $hours ; do
 
@@ -209,7 +208,7 @@ for satellite in $satellites ; do
     if [[ $mode = goes09 ]] ; then
       for hour_1 in $goes09_hours_1 ; do
         if [[ $hour_1 -eq $hour ]] ; then
-          file=gicsbt.${filedate}.${hour}${filemin_1}.${satellite}${suffix}
+          file=gicsbt.${filedate}.${hour}${min_goes09_1}.${satellite}${suffix}
         fi
       done
     fi

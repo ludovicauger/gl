@@ -1,5 +1,5 @@
 :
-#mkabs_an             version:  20031105
+#mkabs_an             version:  20040614
 set  -euxv
 
 #=======================================================================
@@ -29,7 +29,7 @@ else
   wavelib=""
 fi
 
-if [[ $STREAM = SCDA ]] ; then
+if [[ $STREAM = DCDA ]] ; then
   bpath=$(dirname $BINS)/$STREAM/bin
   CHECK_DIR $bpath
 else
@@ -42,6 +42,9 @@ fi
 
 ar -xv $LIBS/libifs.a master.o
 
+create_odbglue CCMA ECMA
+odbglue=_odb_glue.o
+
 if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
   if [[ $ARCH = ibm_power4 ]] ; then
     LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
@@ -49,16 +52,30 @@ if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
   
-  $LD $LDRFLG -o $bpath/ifsMASTER master.o ${BINS}/C_code.o \
-      -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
+  $LD $LDRFLG -o $bpath/ifsMASTER master.o $odbglue ${BINS}/C_code.o \
+      -L$LIBS -lifs -lsurf -ltrans ${wavelib} -lbl95 \
               -lodbport -lodb -lCCMA -lECMA \
               -lobsort -lobsproc \
               -lsatrad -lifs -lifsaux -lifs -lodb \
               -L /usr/local/lib/mass -lmass -lmassvp4 \
               -lec -lemos -lessl -lnag -llapack \
-              -lifsio -lmpi -ldummy -lblas -lodbdummy \
+              -lifsio -lmpi -ldummy -lblas $LIBHPM -lodbdummy \
       -bloadmap:${LOGS}/load.map.ifs.$STREAM \
       -bmap:${LOGS}/load.map.ifs.$STREAM
+
+  if [[ $PROFILE -gt 0 ]] ; then
+    $LD $LDRFLG -pg -g -o $bpath/ifsMASTER.pg master.o $odbglue ${BINS}/C_code.o \
+        -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
+              -lodbport -lodb -lCCMA -lECMA \
+              -lobsort -lobsproc \
+              -lsatrad -lifs -lifsaux -lifs -lodb \
+              -L /usr/local/lib/mass -lmass -lmassvp4 \
+              -lec -lemos -lessl -lnag -llapack \
+              -lifsio -lmpi -ldummy -lblas $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.ifs.$STREAM \
+      -bmap:${LOGS}/load.map.ifs.$STREAM
+  fi
+
 else
   echo "unknown architecture $ARCH"
   exit 1

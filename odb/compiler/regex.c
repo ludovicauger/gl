@@ -1,5 +1,19 @@
 #include "defs.h"
+
+#ifdef LINUX
+/* Watch for this; This GNU-thing may now be okay for other systems, too */
+#include <regex.h>
+#define REGEX_DEF(p)      regex_t p
+#define REGCMP(p,pattern) status = regcomp(&p,pattern,REG_EXTENDED | REG_NOSUB)
+#define REGEX(p,s)        status = regexec(&p,s,0,NULL,0)
+#define REGFREE(p)        regfree(&p)
+#else
 #include <libgen.h>
+#define REGEX_DEF(p)      char *p
+#define REGCMP(p,pattern) p = regcmp(pattern,NULL), status = (p ? 0 : 1)
+#define REGEX(p,s)        status = (regex(p,s) ? 0 : 1)
+#define REGFREE(p)
+#endif
 
 int 
 ODB_regex(const char *s, ODB_Table **from, int nfrom)
@@ -7,7 +21,9 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
   int count = 0;
   int len;
   char *rex = NULL;
-  char *p;
+  int status;
+  REGEX_DEF(p);
+  
   Boolean neg = 0;
   Boolean ignore_case = 0;
 
@@ -25,22 +41,20 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
   len = strlen(rex);
   ignore_case = (len > 3 && strnequ(&rex[len-2],"/i",2)); 
 
-  p = strrchr(rex,'/');
-  if (p) *p = '\0';
-
-  /* 
-     fprintf(stderr,
-     "*** Warning: Regular expression for '%s' is under development.\n",
-     rex); */
+  {
+    char *ptmp = strrchr(rex,'/');
+    if (ptmp) *ptmp = '\0';
+  }
 
   if (ignore_case) {
     char *c = ODB_lowercase(rex);
     FREE(rex);
     rex = c;
   }
-  p = regcmp(rex, NULL);
 
-  if (p) {
+  REGCMP(p, rex);
+
+  if (status == 0) {
     int j;
     /* fprintf(stderr,"$$$ regex-analyzing '%s'; nfrom=%d\n",s,nfrom); */
     for (j=0; j<nfrom; j++) {
@@ -50,13 +64,13 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
 	for (k=0; k<pfrom->nsym; k++) {
 	  char *c = ignore_case ? 
 	    ODB_lowercase(pfrom->expname[k]) : STRDUP(pfrom->expname[k]);
-	  char *found = regex(p, c);
+	  REGEX(p, c);
 	  FREE(c);
-	  if ((!neg && found) || (neg && !found)) {
+	  if ((!neg && status==0) || (neg && status!=0)) {
 	    char *pvar = strchr(pfrom->expname[k],':');
 	    if (pvar) {
 	      char *var = STRDUP(pvar + 1);
-	      ODB_push(var);
+	      ODB_pushstr(var);
 	      count++;
 	      /*
 	      fprintf(stderr,"\t$$$ table='%s': match#%d for '%s'\n",pfrom->table->name,count,var);
@@ -68,14 +82,13 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
 	      }
 	      */
 	    }
-	  } /* if ((!neg && found) || (neg && !found)) */
+	  } /* if ((!neg && status==0) || (neg && status!=0)) */
 	} /* for (k=0; k<pfrom->nsym; k++) */
       } /* if (pfrom && pfrom->expname) */
     } /* for (j=0; j<nfrom; j++) */
   }
   
-  /* FREE(p); */
-  /* if (p) regfree(p); */
+  REGFREE(p);
 
   FREE(rex);
 

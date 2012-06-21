@@ -13,20 +13,25 @@ CREATE VIEW pre_thinn_robhdr_3 AS
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          obstype,                      // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          event1  UPDATED,              // possibly updated (in ECMA)
          typesurf,                     // r/o
          trlat, trlon,                 // r/o
-	     lat, lon,                     // r/o
-         thinningboxkey1 UPDATED,      // u
-         thinningboxkey2 UPDATED,      // u
-         thinningboxkey3 UPDATED,      // u
+         lat, lon,                     // r/o
+         thinningkey[1:$NUMTHBOX] UPDATED,      // u
          thinningtimekey UPDATED       // u
   FROM   timeslot_index, index, hdr, sat, ssmi
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
-    AND  (obschar.codetype = $ssmi)
+    AND  ((codetype = $ssmi)
+     OR   (codetype = $ssmi))
+//  AND  ((obschar.codetype = $ssmi)
+//   OR   (obschar.codetype = $ssmi))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

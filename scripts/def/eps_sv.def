@@ -21,6 +21,12 @@ else
   alias EPSFCOK defstatus queued
 endif
 
+if( LMA ) then
+  alias MAOK defstatus queued
+else
+  alias MAOK defstatus complete
+endif
+
 #========================================================================
 #  Settings and derived variables
 #========================================================================
@@ -47,6 +53,7 @@ set store_priority 45
         edit HOUR     ""
         edit NPROCA   $NPROCA
         edit NPROCB   $NPROCB    
+        edit EPSSVOP  $EPSSVOP
  
         define joblimsv {          
           edit MEM $MEM_SV
@@ -68,12 +75,15 @@ set store_priority 45
       family bins
         trigger datalinks==complete
         task ifs ; EPSFCOK
+        task ma_tools ; EPSFCOK ; MAOK
+        task mc_tools ; EPSFCOK
       endfamily
       task logfiles ; onlog
          trigger bins == complete and datalinks == complete
     endfamily
 
     family sv
+      edit EPSSVTCSUB $EPSSVTCSUB
       family inigroup
         define rcmd { repeat string YMD \$DATES1 }
         rcmd
@@ -92,51 +102,75 @@ set store_priority 45
           trigger getini == complete and inidata_sv == complete
       endfamily
 
-      family main
-        define rcmd { repeat string YMD \$DATES1 }
-        rcmd
-        trigger (( inigroup:YMD gt main:YMD ) or \
-                ( inigroup == complete or inigroup == unknown ))
-        if ( EPSTROP ) then
-          task svnh
-          defstatus complete
-            edit FCLENGTH $FCLENGTH
-            edit MEMBER 0
-            joblimsv
-          task targets
-          task sv1
-            edit FCLENGTH $FCLENGTH
-            edit MEMBER 1
-            joblimsv
-            trigger targets==complete
-          task sv2
-            edit FCLENGTH $FCLENGTH
-            edit MEMBER 2
-            joblimsv
-            trigger targets==complete
-          task sv3
-            edit MEMBER 3
-            edit FCLENGTH $FCLENGTH
-            joblimsv
-            trigger targets==complete
-          task sv4
-            edit FCLENGTH $FCLENGTH
-            edit MEMBER 4
-            joblimsv
-            trigger targets==complete
-        else
-          task svnh
-            edit FCLENGTH $FCLENGTH
-            edit MEMBER 0
-            joblimsv
-        endif
-        task logfiles ; onlog
-          if ( EPSTROP ) then
-            trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete
-          else
-            trigger svnh == complete
-          endif
-      endfamily
+      if ( EPSSVOP ) then
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task svsh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task targets
+              trigger ../../make/bins/mc_tools == complete
+            task subspace
+              trigger svnh == complete and svsh == complete and targets == complete
+            loop itc ( 1 2 3 4 5 6 ) do
+	      task sv$itc
+  	        edit FCLENGTH $FCLENGTH
+	        edit MEMBER $itc
+                edit EPSTROP 1
+	        joblimsv
+	        trigger targets==complete and subspace == complete
+            endloop
+
+	  task logfiles ; onlog
+	    trigger svnh == complete and svsh == complete and sv1 == complete and sv2 == complete and sv3 == complete and sv4 == complete and sv5 == complete and sv6 == complete
+
+	endfamily
+      else  
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	  if ( EPSTROP ) then
+	    task svnh
+	    defstatus complete
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	    task targets
+              trigger ../../make/bins/mc_tools == complete
+            loop itc ( 1 2 3 4 5 6 ) do
+	      task sv$itc
+		edit FCLENGTH $FCLENGTH
+		edit MEMBER $itc
+		joblimsv
+		trigger targets==complete
+            endloop
+	  else
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	  endif
+	  task logfiles ; onlog
+	    if ( EPSTROP ) then
+	      trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete and sv5 == complete and sv6 == complete
+	    else
+	      trigger svnh == complete
+	    endif
+ 	endfamily
+      endif
+
       family lag
         define rcmd { repeat string YMD \$DATES1 }
         rcmd

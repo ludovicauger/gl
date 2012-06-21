@@ -2,7 +2,6 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,PGM,POROG,PARFP1,PFPBUF1)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
@@ -31,7 +30,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
  & MVFSST   ,MVFCI    ,MVFCVL   ,MVFCVH   ,MVFTVL   ,&
  & MVFTVH   ,MVDTCW   ,MVVALS   ,MVVALV   ,MVDBLH   ,&
  & MVDSUND  ,MVDTTRC  ,MVDTSRC  ,MVDSTRC  ,MVDSSRC  ,&
- & MVDSPAR  ,MVDSUVB  ,MVDCAPE  ,&
+ & MVDSPAR  ,MVDSUVB  ,MVDCAPE  ,MVDTCLW  ,MVDTCIW  ,&
  & MVDES    ,MVDSMLT  ,MVD10FG  ,MVDLSPF  ,MVAESEA  ,&
  & MVAESOO  ,MVAEDES  ,MVAELAN  ,MVO3A    ,MVO3B    ,&
  & MVO3C 
@@ -98,9 +97,9 @@ USE YOMAFN   , ONLY : TFP_DYNDS,TFP_SP   ,TFP_ABS  ,GFP_PHYDS,GFP_LSM  , &
  & GFP_X10FF,GFP_XCAPE,GFP_XMOCO,GFP_XCLPH,GFP_XTSR , &
  & GFP_XUGST,GFP_XVGST,GFP_XX2HU,GFP_XN2HU,GFP_TVL  ,GFP_IDZ0 , &
  & GFP_ITZ0 ,GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_VX2  , &
- & GFP_SFIS ,GFP_SPAR ,GFP_SUVB ,GFP_CAPE ,GFP_ASEA ,GFP_ALAN , &
- & GFP_ASOO ,GFP_ADES ,GFP_O3A  ,GFP_O3B  ,GFP_O3C            , &
- & GFP_XIRCD,GFP_XIRCL,GFP_XWVCD,GFP_XWVCL
+ & GFP_SFIS ,GFP_SPAR ,GFP_SUVB ,GFP_CAPE ,GFP_TCLW ,GFP_TCIW , &
+ & GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES ,GFP_O3A  ,GFP_O3B  , &
+ & GFP_O3C  ,GFP_XIRCD,GFP_XIRCL,GFP_XWVCD,GFP_XWVCL
 USE YOMFPC   , ONLY : NFPCLI   ,LFPLOSP  ,WSXI     ,WDXI     ,RFPCORR  , &
  & RFPCSAB  ,RFPCD2  
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN 
@@ -200,10 +199,12 @@ USE YOMOMPDIST , ONLY : GPP
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    D.Dent       : 02-05-15 Improve handling of 2D extra fields
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    JJMorcrette  : 021104   PAR, UV-B, CAPE
+!    JJMorcrette  : 02-11-04 PAR, UV-B, CAPE
 !    M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !    F.Taillefer  : 23-Jun-2004 Add O3 and aerosols fields
 !    Y.Bouteloup  : 2004-03-26 introduction of MTS radiance
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    A. Tompkins  : 11-02-04 TCLW,TCIW
 !     ------------------------------------------------------------------
 #endif
 
@@ -231,7 +232,7 @@ REAL(KIND=JPRB) :: ZRCORI(NPROMA), ZGM(NPROMA), ZOROG(NPROMA)
 
 
 INTEGER(KIND=JPIM) :: INC, I0, IORDER, IG0, IGX, IFLD, IPCT, IST, IEND, IJ
-INTEGER(KIND=JPIM) :: INFLEV, IVARSU, IEXTR2
+INTEGER(KIND=JPIM) :: INFLEV, IVARSU, IEXTR2, II
 INTEGER(KIND=JPIM) :: IBL, J, JVAR, JFLD, JROF, JL, IC, JI, IANO
 
 LOGICAL :: LLCONV, LLHMT, LLU, LLV
@@ -239,15 +240,10 @@ LOGICAL :: LLCONV, LLHMT, LLU, LLV
 REAL(KIND=JPRB) ::  Z1SWSX, ZDIFMAX, ZDTSGDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     Interface for using sc2rdg and sc2wrg
-
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "cvlaniso.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     IPCT    : model packet pointer
 !     IST     : first adress in post-processing buffers to read
@@ -300,16 +296,22 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 !     Spectrally fitted data
       I0=QFPTYPE%IGT1(IJ,0)
       IFLD=IG0
-      DO JI=IST,IEND
-        PFPBUF1(JI,IFLD:IFLD+INC-1)=GPP(JI,I0:I0+INC-1,IBL)
+      DO JFLD=IFLD,IFLD+INC-1
+        II=I0+JFLD-IFLD
+        DO JI=IST,IEND
+          PFPBUF1(JI,JFLD)=GPP(JI,II,IBL)
+        ENDDO
       ENDDO
       IG0=IG0+INC
     ELSE
 !     Non-spectrally fitted data
       I0=QFPTYPE%IGPX(IJ)
       IFLD=IGX
-      DO JI=IST,IEND
-        PFPBUF1(JI,IFLD:IFLD+INC-1)=ZAUX(JI,I0:I0+INC-1)
+      DO JFLD=IFLD,IFLD+INC-1
+        II=I0+JFLD-IFLD
+        DO JI=IST,IEND
+          PFPBUF1(JI,JFLD)=ZAUX(JI,II)
+        ENDDO
       ENDDO
       IGX=IGX+INC
     ENDIF
@@ -911,6 +913,10 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCW)
     ELSEIF (IC == GFP_TCWV%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCWV)
+    ELSEIF (IC == GFP_TCLW%ICOD) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCLW)
+    ELSEIF (IC == GFP_TCIW%ICOD) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCIW)
     ELSEIF (IC == GFP_SSRD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSSRD)
     ELSEIF (IC == GFP_STRD%ICOD) THEN

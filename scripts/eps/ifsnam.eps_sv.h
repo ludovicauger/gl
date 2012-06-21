@@ -11,7 +11,6 @@ LECUMF2=true,
 LSPHLC=true,
 /
 &NAERAD
-NRADFR=-3,
 NRINT=4,
 NRPROMA=${eps_nrproma},
 NOZOCL=1,

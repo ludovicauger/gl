@@ -193,6 +193,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN
+USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
 
@@ -311,6 +312,8 @@ REAL(KIND=JPRB) :: ZTENQ55A(KLON,KLEV),         ZTENT55A(KLON,KLEV),&
 REAL(KIND=JPRB) :: ZTENQ55B(KLON,KLEV),         ZTENT55B(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IFLAG, JK, JL
+
+LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cumastrnad.intfb.h"
@@ -409,7 +412,9 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !----------------------------------------------------------------------
 
-if (.not.lepcld.or.lphylin) then
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+if (LLTEST) then
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
@@ -531,7 +536,7 @@ ZENTHS(:,:)= 0.0_JPRB
 ZCONDFLL(:)= 0.0_JPRB
 ZCONDFLN(:)= 0.0_JPRB
 
-if (.not.lepcld.or.lphylin) then
+if (LLTEST) then
 !-----------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRATAD' FOR PARAMETERIZATION OF PBL-CLOUDS

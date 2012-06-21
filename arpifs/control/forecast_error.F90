@@ -2,16 +2,15 @@ SUBROUTINE FORECAST_ERROR
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
 USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & CFNSIGA  ,LWRISIGA ,CFNSIGB  ,LWRISIGB ,NSIM4DL  ,&
  & LWRISIGF ,LGCV     ,LGCVJO   ,LJC      ,LJCDFI   ,&
  & NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,NPCVECS  ,&
  & R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
- & NUPTRA   ,LSKIPMIN, NDIAG, LTEST, RDX, LTOVSCV   ,&
+ & NUPTRA   ,LSKIPMIN, NDIAG, RDX, LTOVSCV   ,&
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
- & EVBCGL  
+ & EVBCGL, LVARBC  
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
@@ -26,6 +25,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV, NVCGLEV
+USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LTLTEST, LADTEST, LGRTEST
 USE RANDOM_NUMBERS
 
 #ifdef DOC
@@ -61,6 +61,9 @@ USE RANDOM_NUMBERS
 !        Original : 00-06-16
 !        02-08-07 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
+!        D.Dee         19-Mar-2004 Variational bias correction
 !     ------------------------------------------------------------------
 #endif
 
@@ -74,21 +77,18 @@ INTEGER(KIND=JPIM) , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 ! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
 
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
+
 INTEGER(KIND=JPIM) :: INOBS, ITER, INDIC, IDUM, INVECS, J
 
 LOGICAL :: LLJC, LLJCDFI, LLGOLUB
 
 REAL(KIND=JPRB) :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL_INV, ZGOLUBU_INV, &
- & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO  
-
+ & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-INTERFACE
-#include "savmini.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "bgvecs.intfb.h"
@@ -97,14 +97,17 @@ END INTERFACE
 #include "estsig.intfb.h"
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
+#include "savmini.intfb.h"
 #include "scaas.intfb.h"
 #include "setran.intfb.h"
 #include "sim4d.intfb.h"
+#include "svvarbc.intfb.h"
 #include "writeoba.intfb.h"
 #include "writesd.intfb.h"
-#include "wrmoderr.intfb.h"
-#include "wrvaparam.intfb.h"
 #include "xformev.intfb.h"
+#include "tltest.intfb.h"
+#include "adtest.intfb.h"
+#include "cvtest.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -146,16 +149,21 @@ WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGI,ZFI  
 
-IF(LTEST) THEN
-  WRITE(NULOUT,*) '--- Variational job : test gradient before ',&
-   & 'minimization ----------------------'  
+IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   NDIAG=0
   N1POS=0
-  N1SDI=0
+  N1SDI=1
   N1GDI=0
-  NSIM4D=0
-  CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
-  NSIM4D=1
+  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LADTEST) CALL ADTEST
+! TL test cannot be run before the minimisation without changing the
+! result. This is in particular due to the switches and values which
+! are changed in CVA1 after the call to CNT2. These changes cannot
+! be switched on and off easily for the test and then back again. If
+! you don't mind this, uncomment the following line.
+! Otherwise, just dream of a future where the IFS would be modular...
+! IF (LTLTEST) CALL TLTEST(YVAZX)
+  IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NDIAG=1
 ENDIF
 
@@ -190,8 +198,8 @@ IF (L_INFO_CONTENT) THEN
 
 !== generate random vector in the Euclidean inner-prouct space
   ALLOCATE (ZRAND(YL_ZLANCZOS%nsizeg))
-  CALL SETRAN (N_INFO_CONTENT_SEED)
-  CALL UNIFORM_DISTRIBUTION (ZRAND)
+  CALL SETRAN (N_INFO_CONTENT_SEED,YL_RANDOM_STREAM_INFO)
+  CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM_INFO)
   WHERE (ZRAND(:)>0.5_JPRB)
     ZRAND(:)=1.0_JPRB
   ELSEWHERE
@@ -302,6 +310,17 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGE/ZGI,ZFE/ZFI  
 
+! Before checking convergence because it is when the minimisation
+! does not converge that tests are the most needed.
+IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
+  NDIAG=0
+  N1POS=0
+  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LADTEST) CALL ADTEST
+  IF (LTLTEST) CALL TLTEST(YVAZX)
+  IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
+ENDIF
+
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
    & .NOT. LSKIPMIN .AND. &
    & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN  
@@ -315,17 +334,12 @@ IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
   ENDIF
 ENDIF
 
-N1SDI=0
-N1GDI=0
-
 !     ------------------------------------------------------------------
-
 !        5.0 Write the control vector
 !        (Note: CVA2 does not call SAVMINI if NSTOP is zero. Why not?)
 
 IF (NUPTRA /= NRESUPD-1) CALL SAVMINI(YVAZX)
-IF (YVAZX%LMODERR) CALL WRMODERR(YVAZX)
-IF (YVAZX%NPARA>0) CALL WRVAPARAM(YVAZX)
+IF (LVARBC) CALL SVVARBC(YVAZX%PARAMS,YVAZX%NPARA)
 
 !        5.1 Estimate and write out standard dev of an/fc errors.
 

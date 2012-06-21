@@ -1,13 +1,15 @@
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-
+!
 !  Sous-programmes 
-!     bator_lecdata : lecture du fichier obsoul
+!     bator_lecobsoul, bator_lecobsoul0
+!     bator_lecbufr
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
+!     bator_leclnchaine
 !=============================================================
 
-SUBROUTINE bator_lecdata
+SUBROUTINE bator_lecobsoul(chaine)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -15,7 +17,7 @@ SUBROUTINE bator_lecdata
 !  Sous-programmes utilises
 !     bator_util : orders
 !  Valeurs, Tableaux modifies
-!     ZOBIN, INBOBS, IADRO, CLSID, INBOTP
+!     INBOBS, CLSID, INBOTP
 !-------------------------------------------------------------
 ! Modifications  ODB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -25,159 +27,340 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 implicit none
-INTEGER(KIND=JPIM) :: j, ifin, jobs, jw, id, iotp, irlntot, iobs, inbp0, ipool
-INTEGER(KIND=JPIM) :: ivnm(500), iflg(500)
-REAL(KIND=JPRB) :: zppp(500),zprl(500),zvar(500)
+CHARACTER(len=256), INTENT(IN) :: chaine
+INTEGER(KIND=JPIM) :: j, jobs, jw, inbw, ilw, ilnsup, ival
+INTEGER(KIND=JPIM) :: jwagon, iw, ii, isup
+REAL(KIND=JPRB), allocatable :: ztempo(:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 1 - determination du nb d'obs
 !--------------------------------------
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA',0,ZHOOK_HANDLE)
-call bator_lecdata0(irlntot)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',0,ZHOOK_HANDLE)
+call bator_lecobsoul0(chaine,inbw,ilw,ilnsup)
 
 ! - 2 - allocates
 !--------------------
-allocate ( IADRO  (INBOBS) )
-allocate ( CLSID  (INBOBS) )
-allocate ( ZOBIN  (irlntot) )
-allocate ( ZDATALOC (INBOBS,25) )
-allocate ( ITNBOPO (0:INBPOOL) )
+allocate ( CLSID  (INBOBS) )  
+allocate ( ZENT (INBOBS,NCILET) )
+if (ilnsup == -999) then
+  allocate ( ZENTSUP (INBOBS,JPNBSUP) )
+else if (ilnsup /= 0) then
+  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )
+endif
+allocate ( ZWAGON (inbw,ilw) )
+allocate ( ztempo (JPNBWM,ilw) )
 
 ! - 3 - initialisations
 !--------------------------
-IADRO(:)  = 0    ! adresses d'obs 
 CLSID(:) = '        '
-ITNBOPO(:)  = 0  ! nb d'obs par pool
 
 ! - 4 - ouverture du fichier issu de l'extraction
 !       lectures initiales
 !-------------------------------------------------------------
 open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
  
-read (NULOBI,*,ERR=902) NDATE,NRESO
+read (NULOBI,*,ERR=902) ival,ival
 
-ifin   = 0
-iobs   = 1
-do jobs=1,INBOBS
-  read (NULOBI,*,ERR=902,END=100) &
-   & ZOBIN(ifin+NCIRLN),ZOBIN(ifin+NCIOTP),ZOBIN(ifin+NCIOCH), &
-   & ZOBIN(ifin+NCILAT),ZOBIN(ifin+NCILON),CLSID(iobs), &
-   & ZOBIN(ifin+NCIDAT),ZOBIN(ifin+NCIETM),ZOBIN(ifin+NCIALT), &
-   & ZOBIN(ifin+NCINLV),ZOBIN(ifin+NCIRFL),ZOBIN(ifin+NCISTD), &
-   & (ivnm(J),zppp(J),zprl(J),zvar(J),iflg(J), &
-   & j=1,ZOBIN(ifin+NCINLV))  
+! lecture   format obsoul historique sans bloc 200 
+!--------------------------------------------------
+if ( ilnsup == 0 )  then    
+  write(NULOUT,*) 'Lecture historique - sans bloc 200'
+  jwagon=0
+  do jobs=1,INBOBS
+    read (NULOBI,*,ERR=902,END=100) &
+      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
+      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
+      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
+      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
 
-  do jw=1,int(ZOBIN(ifin+NCINLV))
-    id = ifin + NCILET + (jw-1)*NCILBO
-    ZOBIN(id+NCIVNM) = ivnm(jw)
-    ZOBIN(id+NCIPPP) = zppp(jw)
-    ZOBIN(id+NCIPRL) = zprl(jw)
-    ZOBIN(id+NCIVAR) = zvar(jw)
-    ZOBIN(id+NCIFLG) = iflg(jw)
+    do jw=1,int(ZENT(jobs,NCINLV))
+      ZWAGON (jwagon+jw,:)=ztempo(jw,:)
+    enddo
+    jwagon=jwagon+int(ZENT(jobs,NCINLV))
   enddo
-  IADRO(iobs) = ifin
-  iobs   = iobs + 1
-  ifin   = ifin + int(ZOBIN(ifin+1))
-enddo
+! lecture   format obsoul historique avec bloc 200 
+!----------------------------------------------------
+else if ( ilnsup == -999 ) then
+  write(NULOUT,*) 'Lecture historique - avec bloc 200 en nombre variable'
+  jwagon=0
+  do jobs=1,INBOBS
+    read (NULOBI,*,ERR=902,END=100) &
+      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
+      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
+      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
+      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+    ii=0
+    do jw=1,int(ZENT(jobs,NCINLV))
+      if (ztempo(jw,1) == 200) then
+	do j=2,ilw
+	  ii=ii+1
+	  ZENTSUP(jobs,ii) = ztempo(jw,j)
+	  if (ZENTSUP(jobs,ii) == RABSI) ZENTSUP(jobs,ii) = RABSO
+	enddo
+	ZENT(jobs,NCINLV)=ZENT(jobs,NCINLV)-1
+      else
+	jwagon=jwagon+1
+	ZWAGON (jwagon,:)=ztempo(jw,:)
+      endif
+    enddo
+  enddo
+
+! lecture   format obsoul historique avec bloc 200 - fixe
+!---------------------------------------------------------
+else if ( ilnsup < 0 ) then
+  write(NULOUT,*) 'Lecture historique - avec bloc 200 en nombre fixe'
+  jwagon=0
+  do jobs=1,INBOBS
+    read (NULOBI,*,ERR=902,END=100) &
+      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
+      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
+      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
+      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+
+    do j=1,iabs(ilnsup)
+      iw = ((j-1)/(ilw-1))+1
+      ii = ((ilw-1)*(1-iw))+1
+      ZENTSUP(jobs,j) = ztempo(iw,j+ii)
+      if (ZENTSUP(jobs,j) == RABSI) ZENTSUP(jobs,j) = RABSO
+    enddo
+    isup = ((iabs(ilnsup)-1)/(ilw-1)) + 1
+    ZENT(jobs,NCINLV)=ZENT(jobs,NCINLV)-isup
+    do jw=1,int(ZENT(jobs,NCINLV))
+      ZWAGON (jwagon+jw,:)=ztempo(jw+isup,:)
+    enddo
+    jwagon=jwagon+int(ZENT(jobs,NCINLV))
+  enddo
+
+! lecture    format obsoul 1 bloc 200 taille variable
+!-------------------------------------------------------
+else
+  write(NULOUT,*) 'Lecture historique - 1 bloc 200 de taille variable'
+  jwagon=0
+  do jobs=1,INBOBS
+    read (NULOBI,*,ERR=902,END=100) &
+      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
+      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
+      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
+      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
+      & (ZENTSUP(jobs,j),j=1,ilnsup+1),                        &
+      & ((ZWAGON(jwagon+jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+  enddo
+endif
+
 100 continue
 close(NULOBI)
+deallocate ( ztempo )
 
-! - 5 - tri des donnees
-!-------------------------------------------------------------
-call bator_initdim
-call bator_initslot
-inbp0=(INBOBS/INBPOOL)+1
-do jobs=1,INBOBS
-  ipool=(jobs/inbp0)+1  ! numero de pool
-  ZDATALOC(jobs,8)=ipool
-  ITNBOPO(ipool)=ITNBOPO(ipool)+1
-  iotp=int(ZOBIN(IADRO(jobs)+NCIOTP))
-  INBOTP(iotp)=INBOTP(iotp)+1
-enddo
-
-! - 6 - impression pour airep - avec tri avant
-!-------------------------------------------------------------
-IF( LLPRINT ) call impr_aero
-
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',1,ZHOOK_HANDLE)
 RETURN
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
-write(NULOUT,'(''bator_lecdata : erreur ouverture OBSOUL '')')
+write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
 STOP 1
 
 902  continue
-write(NULOUT,*) 'bator_lecdata : erreur lecture OBSOUL ',jobs
+write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',jobs
 STOP 1
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_lecdata
+IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_lecobsoul
 
 !===============================================================================
 
-SUBROUTINE bator_lecdata0(krlntot)
+SUBROUTINE bator_lecobsoul0(chaine,knbw,klw,klnsup)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-
 !  Objet : lecture preliminaire 
-
 !  Valeur modifiee : INBOBS
+!  arguments : knbw = nombres de wagons de donnees
+!              klw = longueur d'un wagon
+!              klnsup = longueur entete complementaire 
+!                    <0 -> ancien format (200 x x x x)*klnsup
+!                          nouveau 200 x x x   (nb x = klnsup)
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87
 USE BATOR_MODULE
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(OUT) :: krlntot
-INTEGER(KIND=JPIM) :: ilong, ival, inbw, j 
+CHARACTER(len=256), INTENT(IN) :: chaine
+INTEGER(KIND=JPIM), INTENT(OUT) :: knbw, klw, klnsup
+INTEGER(KIND=JPIM) :: ilw, ival, inbw, j, iotp, ioch, icodmes, i0, i1, i3
+INTEGER(KIND=JPIM) :: ilsup
+CHARACTER(len=8) :: cval
 REAL(KIND=JPRB) :: zval
-CHARACTER (LEN = 8) ::  CL_CVAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 1 - ouverture du fichier issu de l'extraction
 !       lecture initiale pour determiner le nb de donnees
 !-------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA0',0,ZHOOK_HANDLE)
-open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',0,ZHOOK_HANDLE)
  
-read (NULOBI,*,ERR=902) NDATE,NRESO
-write (NULOUT,101) NDATE,NRESO
+INBOBS=-999; inbw=-9; ilw=5; ilsup=0
+if ( chaine /= ' ' ) then
+  read (chaine,*) INBOBS,inbw,ilw,ilsup
+endif
 
-INBOBS = 0
-krlntot = 0
+if ( INBOBS > 0 ) then  ! lecture initiale pas indispensable
 
+  write(NULOUT,*) 'Pas de lecture initiale '
+  knbw=inbw
+  klw=ilw
+  klnsup=ilsup
+
+else  ! ancien format 
+
+  INBOBS = 0
+  knbw = 0
+  i0=0 ; i1=0 ; i3=0
+  open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
+  read (NULOBI,*,ERR=902,END=200) ival,ival
 100 continue
-read (NULOBI,*,ERR=902,END=200) &
- & ilong,ival,ival,zval,zval,CL_CVAL,ival,ival,zval,inbw,ival,ival, &
- & (ival,zval,zval,zval,ival,j=1,inbw)  
-krlntot = krlntot + ilong
-INBOBS = INBOBS + 1
-go to 100
-
+  read (NULOBI,*,ERR=902,END=200) &
+   & ival,iotp,ioch,zval,zval,cval,ival,ival,zval,inbw,ival,ival, &
+   & (ival,zval,zval,zval,ival,j=1,inbw)  
+  icodmes = mod(ioch,1000)
+  if (icodmes == NGTHRB) then
+    inbw=inbw-3 ; i3=3
+  elseif ((iotp == NSATOB).and.(icodmes == NSTB87)) then
+    inbw=inbw-1 ; i1=1
+  elseif (iotp == NSCATT) then
+    inbw=inbw-1 ; i1=1
+  else
+    i0=1
+  endif
+  knbw = knbw + inbw
+  INBOBS = INBOBS + 1
+  go to 100
 200 continue
+  klw=ilw
+  if ( ((i0+i1+i3) /= 1).and.((i0+i1+i3) /= 3) ) then
+    klnsup = -999
+  else
+    klnsup = max(i1,i3)*(ilw-1)*(-1)
+  endif
+
+endif
+write(NULOUT,*); write(NULOUT,*) 'Nb wagons lus : ',knbw
+
 close(NULOBI)
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA0',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',1,ZHOOK_HANDLE)
 RETURN
-
-!---------- Formats d'impressions -----------------------------
-101  format(/,' Date du fichier           : ',I10,/, &
- & ' Reseau traite             : ',I10,//)  
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
-write(NULOUT,'(''bator_lecdata : erreur ouverture OBSOUL '')')
+write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
 STOP 1
 
 902  continue
-write(NULOUT,*) 'bator_lecdata : erreur lecture OBSOUL ',INBOBS
+write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',INBOBS
 STOP 1
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECDATA0',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_lecdata0
+END SUBROUTINE bator_lecobsoul0
+
+!===============================================================================
+
+SUBROUTINE bator_lecbufr0(ctype,chaine)
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/OBS    06/2004
+!  Objet : lecture preliminaire 
+!          appel du programme de decodage ad-hoc
+!-------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+USE bufr_module
+
+implicit none
+CHARACTER(len=256), INTENT(IN) :: chaine
+CHARACTER(len=8), INTENT(IN) :: ctype
+INTEGER(KIND=JPIM) :: iret, iword, jvals, kel, inbmes, inbw
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
+ 
+INBOBS = -999
+if ( chaine /= ' ' ) then
+   read (chaine,*) inbmes, inbw
+endif
+INBOBS=inbmes*inbw
+
+! determination du nombre d'observations
+!---------------------------------------------
+if ( INBOBS <= 0 ) then  ! lecture initiale 
+  INBOBS=0
+  iret=0
+  jvals=200000
+  call pbopen(NULOBI,'BUFR','r',iret)
+  if (iret /= 0) then
+    write(NULOUT,801); STOP 1
+  endif
+  iret=0
+100 continue
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+  iret=0
+  iword=kbufl/4+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if (iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+  iret=0
+  kel=jvals/ksup(6)
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+    & kel,cnames,cunits,jvals,values,cvals,iret)
+  if (iret /= 0) go to 100
+  INBOBS=INBOBS+ksup(6)
+  go to 100
+200 continue
+  call pbclose(NULOBI,iret)
+  write(NULOUT,*); write(NULOUT,*) 'INBOBS bufr = ',INBOBS; write(NULOUT,*)
+else
+  write(NULOUT,*); write(NULOUT,*) 'Nb message bufr = ',inbmes; write(NULOUT,*)
+endif
+
+! decodage du buffer
+!---------------------
+if (INBOBS <= 0) then
+  write(NULOUT,804); STOP 1
+endif
+if (ctype == 'airs' ) then
+  call bator_lbufr_airs
+endif
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr  Pb lecture bus012 ',/)
+804 format(/,'Warning : lecbufr - Pas de donnees ',/)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
+RETURN
+
+!---------- Gestion des erreurs -------------------------------
+901  continue
+write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
+STOP 1
+
+902  continue
+write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',INBOBS
+STOP 1
+
+END SUBROUTINE bator_lecbufr0
 
 !===============================================================================
 
@@ -284,7 +467,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 implicit none
 
-character :: chaine*180, CL_CC*1
+character :: chaine*180, cc*1, cvarno*3
 INTEGER(KIND=JPIM) :: il,in,ivg,j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
@@ -292,6 +475,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',0,ZHOOK_HANDLE)
 LN_LOC(:)%iaction=-1 ! blacklistage
 LN_LOC(:)%code=''
 LN_LOC(:)%cident=''
+LN_LOC(:)%ivarno=-999
 do j=1,20
   LN_LOC(:)%vref(j)=0
 enddo
@@ -308,16 +492,17 @@ else
     il=il+1
 ! lecture des donnees obligatoires
 !------------------------------------
-    read (NULFLN,'(a1,i3,i4,a9,i4,i4,1x,180a)',IOSTAT=ivg,END=1) CL_CC,           &
+    read (NULFLN,'(a1,i3,i4,a9,i4,1x,a3,1x,180a)',IOSTAT=ivg,END=1) cc,           &
      & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod, &
-     & LN_LOC(il)%ivarno, chaine  
+     & cvarno, chaine  
+     if ( cvarno /= '   ') read(cvarno,'(i3)') LN_LOC(il)%ivarno
     if ( ivg > 0 ) then
       write (NULOUT,802) ivg
       stop 2
     endif
 ! lecture des donnees facultatives
 !----------------------------------------------
-    if ( CL_CC == 'O' ) LN_LOC(il)%iaction=1 ! forcage
+    if ( cc == 'O' ) LN_LOC(il)%iaction=1 ! forcage
     if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
      & call bator_leclnchaine(chaine,il,1)  
   enddo ligne
@@ -393,11 +578,13 @@ if ( chaine(1:1) /= 'H' ) then
   endif
 endif
 
-if ((chaine(i0:i0) == ' ').or.(chaine(i0:i0) == '!') .AND. LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',1,ZHOOK_HANDLE)
-if ((chaine(i0:i0) == ' ').or.(chaine(i0:i0) == '!')) return
+if ((chaine(i0:i0) == ' ').or.(chaine(i0:i0) == '!')) then
+   if(LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',1,ZHOOK_HANDLE)
+   return
+endif
 
 if (chaine(i0:i0) /= 'H') then
-  write(6,*) 'Attention : revoir ecriture LISTE_LOC'
+  write(NULOUT,*) 'Attention : revoir ecriture LISTE_LOC'
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',1,ZHOOK_HANDLE)
   return
 endif

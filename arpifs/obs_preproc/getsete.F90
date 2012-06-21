@@ -58,12 +58,12 @@ SUBROUTINE GETSETE(KP,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDB
 USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
 USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,EPSMAC   ,&
@@ -94,8 +94,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KANFL
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KVFLAG 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPFLAG 
 !-----------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -143,9 +141,6 @@ KPFLAG = IBITS(MOBODY(KP,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
 
 !*
 !-----------------------------------------------------------------------
-
-!        3.             RETURN
-!                       ------
 
 IF (LHOOK) CALL DR_HOOK('GETSETE',1,ZHOOK_HANDLE)
 END SUBROUTINE GETSETE

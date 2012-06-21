@@ -2,7 +2,6 @@ SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
 USE YOMJG    , ONLY : FGSCNM   
 USE YEMGEO   , ONLY : EDELX
@@ -51,6 +50,7 @@ USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 !     03-04-03 : C. Fischer & V. Guidard: correction of various bugs
 !     03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Soci     07-Oct-2004 CY29 cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,17 +97,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 #include "fkstar.h"
-INTERFACE
-#include "egathereigmd.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "efill_isotropic.intfb.h"
+#include "egathereigmd.intfb.h"
 #include "eigenmd.intfb.h"
 #include "esperee.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
-CALL GSTATS(1929,0)
 !     -----------------------------------------------------------------
 
 !  parameter pi
@@ -124,6 +120,8 @@ ELSE
 ENDIF
 
 !    ------------------------------------------------------------------
+
+CALL GSTATS(1928,0)
 
 !        1. Compute the vertical correlation matrices
 !cf
@@ -195,6 +193,7 @@ DO JN=0,KNUMB-1
   ZFGEGVNU(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL2(:))
 
 ENDDO
+CALL GSTATS(1928,1)
 
 ! Gather global FGExxxx arrays on each PE. This routine is only coded
 ! to work if KNUMB-1==NSMAX, like the rest of the suejbcor routine.
@@ -204,7 +203,6 @@ CALL EGATHEREIGMD(ZFGEGVNS,ZFGEDVNS,ZFGEGVND,ZFGEDVND,ZFGEGVNQ,&
 
 DEALLOCATE (ZFGEGVNS, ZFGEDVNS, ZFGEGVND, ZFGEDVND)
 DEALLOCATE (ZFGEGVNQ, ZFGEDVNQ, ZFGEGVNU, ZFGEDVNU)
-
 !    ------------------------------------------------------------------
 
 !        2. Compute the horizontal correlation matrices
@@ -215,6 +213,8 @@ DEALLOCATE (ZFGEGVNQ, ZFGEDVNQ, ZFGEGVNU, ZFGEDVNU)
 !  since in statfiles we have covariances for whole subellipse, we do not
 !  need to sum up through INUMKSTAR
 !ms
+
+CALL GSTATS(1929,0)
 DO J1=1,NFLEVG+1
   DO J2=1,NFLEVG+1
 !!    ZTCOVTPS(J1,J2)=SUM(REAL(INUMKSTAR(:),KIND(ZTCOVTPS))&
@@ -420,6 +420,7 @@ IF (KPRT >= 1) THEN
     WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORQ(J2,J1)),J2=1,NFLEVG)
   ENDDO
 ENDIF
+CALL GSTATS(1929,1)
 
 !            9. Print implied horizontal correlation structures
 
@@ -519,7 +520,6 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
   ENDIF
 ENDDO VARIABLE_LOOP
 
-CALL GSTATS(1929,1)
 !---------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)

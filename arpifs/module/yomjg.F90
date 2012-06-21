@@ -39,6 +39,9 @@ SAVE
 !     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
 !                                 humidity control variable
 !                                 (linearized in the inner loops)
+!     LJB_NONLINEAR_CVO3: .T. => use the nonlinearly normalized ozone
+!                                 control variable
+!                                 (linearized in the inner loops)
 !     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
 !     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
 
@@ -113,6 +116,7 @@ LOGICAL :: L_JBVCOORD
 LOGICAL :: LJB_OMEGA_BALANCE
 LOGICAL :: LJB_NONLINEAR_BALANCE
 LOGICAL :: LJB_NONLINEAR_CVHUM
+LOGICAL :: LJB_NONLINEAR_CVO3
 LOGICAL :: LJBBALBETA
 
 INTEGER(KIND=JPIM) :: NGEOBAL

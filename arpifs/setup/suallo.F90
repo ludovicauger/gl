@@ -32,7 +32,8 @@ USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NMEN     ,NMENTC   ,&
  & VAH      ,VC       ,VDELB    ,VETAF    ,VCUICO   ,VCUICOH  ,&
  & NVAUTF   ,NVAUTH   ,VAF      ,VBF      ,VDELA    ,&
  & VRDETAH  ,NGPTOTL  
-USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,STZ
+USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,&
+ & STZ      ,STPREH
 USE YOMGRB   , ONLY : NSEC2GG  ,RSEC2
 USE YOMVAR   , ONLY : LJC
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT
@@ -193,6 +194,7 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      Modified 02-08-14 by Y.Tremolet: moved SUALCTV to SU0YOMB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 04-09-15 by F.Bouyssel: allocation of STPREH
 !     ------------------------------------------------------------------
 
 #endif
@@ -402,6 +404,8 @@ CALL SUALDYN
 
 !*       1.10  STANDARD ATMOSPHERE.
 
+ALLOCATE(STPREH(0:NFLEVG))
+IF(LLP)WRITE(IU,9) 'STPREH   ',SIZE(STPREH),SHAPE(STPREH)
 ALLOCATE(STPRE(NFLEVG))
 IF(LLP)WRITE(IU,9) 'STPRE    ',SIZE(STPRE),SHAPE(STPRE)
 ALLOCATE(STPHI(NFLEVG))

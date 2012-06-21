@@ -36,15 +36,15 @@ SUBROUTINE SUFORCE
 !     --------------
 !        Original : 2000.10.01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA  ,NGPBLKS
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY :     NSTART
-USE YOMLCZ   , ONLY :    GPFORCEU ,GPFORCEV ,GPFORCET  ,&
+USE YOMCT0   , ONLY : NSTART
+USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET  ,&
  & GPFORCEQ ,GPFORCESP,YSPFORCE ,LFORCEWR  
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMSTOPH , ONLY : LFORCENL 
@@ -56,10 +56,7 @@ IMPLICIT NONE
 CHARACTER (LEN = 16) ::  CLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "readvec.h"
-END INTERFACE
-
+#include "readvec.intfb.h"
 #include "stepo.intfb.h"
 #include "sualspa.intfb.h"
 

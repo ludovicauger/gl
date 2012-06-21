@@ -1,4 +1,9 @@
 program test
+
+! Author : ??
+! Modified :
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE
@@ -62,6 +67,10 @@ REAL(KIND=JPRB) :: ZN,ZM
 INTEGER(KIND=JPIM) :: jproc
 INTEGER(KIND=JPIM) ,allocatable :: I_NPRCIDS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: INBITS, ISTRON, IPUILA
+INTEGER(KIND=JPIM), ALLOCATABLE :: INGRIB(:,:)
+LOGICAL   :: LLEXIST
+LOGICAL   :: LLCOSP=.TRUE.
 !*********************************************************************
 
 NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC,NPRGPEW,NPRTRV,LSPLIT
@@ -129,9 +138,12 @@ CL_CVARFA(2)='WIND.V.PHYS     '
 CL_CVARFA(3)='TEMPERATURE     '
 allocate(Z_DATA(dim,I_NFLEVG,I_NBRART))
 allocate(Z_DATAG(dim))
+ALLOCATE(INGRIB(I_NFLEVG,I_NBRART))
 Z_DATA=-9999.9999
 do ilev=1,I_NFLEVG
   DO JC=1,I_NBRART
+    CALL FANION(IREP,I_NUFD,CL_CPREF(JC),ILEV,CL_CVARFA(JC),LLEXIST,LLCOSP,&
+     & INGRIB(ilev,JC),INBITS,ISTRON,IPUILA)
     CALL FACILE(IREP,I_NUFD,CL_CPREF(JC),ILEV,CL_CVARFA(JC),Z_DATAG,.TRUE.)
     Z_DATA(:,ilev,JC)=Z_DATAG(:)
     if ( irep==0. ) then
@@ -257,20 +269,22 @@ if (I_MYPROC == 1) then
 endif
 DO JC=1,3
   DO jlev=1,I_NFLEVG
-    II=0
-    DO JN=0,I_NSMAX
-      IOFF=0
-      DO JM=0,ISMAX(JN)
-        DO IFTM=1,4
-          ISP=IOFF+4*JN+IFTM
-          II=II+1
-          Z_PSPFILE(JLEV,II)=Z_DATA(II,JLEV,JC)
-          Z_PSPBUF(JLEV,ISP)=Z_PSPFILE(JLEV,II)
+    IF (.NOT.(INGRIB(JLEV,JC)==-1 .OR. INGRIB(JLEV,JC)==3)) THEN
+      II=0
+      DO JN=0,I_NSMAX
+        IOFF=0
+        DO JM=0,ISMAX(JN)
+          DO IFTM=1,4
+            ISP=IOFF+4*JN+IFTM
+            II=II+1
+            Z_PSPFILE(JLEV,II)=Z_DATA(II,JLEV,JC)
+            Z_PSPBUF(JLEV,ISP)=Z_PSPFILE(JLEV,II)
+          ENDDO
+          IOFF=IOFF+4*(ISNAX(JM)+1)
         ENDDO
-        IOFF=IOFF+4*(ISNAX(JM)+1)
       ENDDO
-    ENDDO
-    Z_DATA(1:I_NSPEC2G,JLEV,JC)=Z_PSPBUF(JLEV,1:I_NSPEC2G)
+      Z_DATA(1:I_NSPEC2G,JLEV,JC)=Z_PSPBUF(JLEV,1:I_NSPEC2G)
+    ENDIF
   ENDDO
 ENDDO
 
@@ -537,6 +551,7 @@ deallocate(znorm2d)
 deallocate(znorm1v)
 deallocate(znorm2v)
 deallocate(Z_DATA)
+DEALLOCATE(INGRIB)
 
 !!**************************************
 100 continue

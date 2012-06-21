@@ -12,7 +12,17 @@
 #                  [-y y_coord_column_#]     : default = $ODB_XY_COL_Y
 #                  [-t time_column_#]        : default = $ODB_XY_COL_T
 #                  [-f alternate_layout_file]: default = <none>
+#                  [-p specific_pool_number(s)] : default = <none> ; comma separated list
+#                  [-a]                      : default = no ; append to existing plotfile/rptfile
+#                  [-P]                      : default = no ; print SQL 
+#                  [-c]                      : clean all
+#                  [-d]                      : run dcagen for tables mentioned in SQL (optional for now)
 #                  database_name
+#
+#
+#
+#
+#
 #
 #
 
@@ -33,30 +43,50 @@
 	exit 1
 }
 
-FLAGS=D:e:f:i:N:n:o:s:x:y:t:v:
+FLAGS=acdD:e:f:i:N:n:o:p:Ps:x:y:t:v:
 
 cmd=$(cd $(dirname $0); echo $(pwd))/$(basename $0)
 
-dbdir=`pwd`
-outdir=
+dcagen=0
+dcagen_arg=""
+clean=0
+dbdir=$(pwd)
+outdir=$(pwd)
 dbname=
-viewname=
+viewname=myview
 [[ "$NPES" = "" ]] && export NPES=1
-memsize=400
+memsize=900
 debugger=
 layout=
 f_layout=
+poolmask=""
+append=0
+printsql=${ODB_PRINT_SQL:=0}
+
+tty -s || {
+  export ODB_EDITOR=pipe
+}
+
+export FIRST_TIME=${FIRST_TIME:=1}
 
 abort=no
 while getopts ${FLAGS} i
 do
   case $i in
+  a)    append=1;;
+  c)    clean=1;;
+  d)    dcagen=1;;
   D)	debugger=$OPTARG;;
   e)	export ODB_EDITOR="$OPTARG";;
   f)	layout="$OPTARG";;
   i)	dbdir="$OPTARG";;
   n|N)	export NPES="$OPTARG";;
   o)	outdir="$OPTARG";;
+#  p)    poolmask="$poolmask $(echo "$OPTARG" |\
+#                  perl -pe 's/(\S+)\s*/$1\n/g;' |\
+#                  perl -ne 'if (/(\d+)[:-](\d+)/) {for ($1..$2) {print "$_ ";}} else {print;}')";;
+  p)    poolmask="$poolmask $OPTARG";;
+  P)    printsql=1;;
   s)	memsize=$OPTARG;;
   x)	export ODB_XY_COL_X="$OPTARG";;
   y)	export ODB_XY_COL_Y="$OPTARG";;
@@ -66,7 +96,11 @@ do
   esac
 done
 
-[[ "$ODB_EDITOR" = "batch" ]] && ODB_EDITOR=pipe
+export ODB_PRINT_SQL=$printsql
+
+if [[ "$ODB_EDITOR" = "batch" ]] ; then
+  export ODB_EDITOR=pipe
+fi
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   banner odbviewer
@@ -78,13 +112,13 @@ fi
 shift `expr $OPTIND - 1`
 
 if [[ $# -gt 1 || "$abort" = "yes" ]] ; then
-  head -12 $cmd | tail -10
+  head -22 $cmd | tail -20
   exit 1
 fi
 
-export PWD=`pwd`
+export PWD=$(pwd)
 if [[ $# -eq 0 ]] ; then
-  dbname=`basename $PWD`
+  dbname=$(basename $PWD | perl -pe 's/^\s*(.*)\..*/\U$1/;')
 else
   dbname=$1
 fi
@@ -98,7 +132,11 @@ cd $dbdir || {
 	echo "***Error: Cannot cd to database directory dbdir='$dbdir'"
 	exit 2
 }
-dbdir=`pwd`
+dbdir=$(pwd)
+
+if [[ $clean -eq 1 ]] ; then
+  \rm -f *.o *.ddl_ *.a *.so *.x 2>/dev/null || :
+fi
 
 #
 # Check for data dictionary file first
@@ -116,60 +154,66 @@ if [[ ! -f $ddfile ]] ; then
   exit 3
 fi
 
-npools=`head -5 $ddfile | tail -1`
+npools=$(head -5 $ddfile | tail -1)
 [[ $NPES -gt $npools ]] && export NPES=$npools
 
 #
 # Compile new layout ?
 #
 
-if [[ "$layout" = "@" ]] ; then  # Automatic; regenerate from input *.dd
+compiled=false
+
+if [[ ! -f $dbname.sch ]] || [[ "$layout" = "@" ]] ; then
   if [[ -f "$ddfile" ]] ; then
-    layout=`pwd`/__layout__
-    if [[ -f $dbname.ddl_ ]] ; then
-      ddl_file=$dbname.ddl_
-    elif [[ -f $ODB_SYSPATH/$dbname.ddl_ ]] ; then
-      ddl_file=$ODB_SYSPATH/$dbname.ddl_
-    else
-      ddl_file=
-    fi
-    if [[ -f "$ddl_file" ]] ; then
-      egrep '^SET' $ddl_file > $layout
-    else
-      cat /dev/null > $layout
-    fi
-    dd2ddl.x < $ddfile >> $layout
-    echo "*** Layout-file to be used (file=$layout) ***"
+    dd2ddl $dbname
+    layout=$dbname.ddl
+    compiled=true
+  else
+    echo "***Error: Data dictionary file $ddfile cannot be located"
+    exit 1
   fi
 fi
 
-if [[ "$layout" != "" ]] ; then
-  if [[ ! -f $layout ]] ; then
-    echo "***Error: Alternate layout file '$layout' not located"
-    exit 3
-  fi
-  if [[ -f $dbname.ddl ]] ; then
-    chmod u+w $dbname.ddl
-#    rm -f $dbname.ddl
-  fi
+if [[ ! -f $dbname.sch ]] ; then
   if [[ ! -f ${dbname}_H.h ]] && [[ -f ${dbname}.h ]] ; then
     ln -s ${dbname}.h ${dbname}_H.h
   fi
-  cmp -s $layout $dbname.ddl
-  if [[ $? -ne 0 ]]                || [[ ! -f $dbname.ddl ]] || \
-     [[ ! -f ${dbname}_H.h      ]] || [[ ! -f $dbname.so ]] ; then
+fi
+
+if [[ "$layout" = "" ]] ; then
+  layout=$dbname.sch
+fi
+
+errfile=`pwd`/__errors__
+rm -f $errfile
+
+if [[ ! -f lib$dbname.a ]] || \
+   [[ ! -f $dbname.ddl_ ]] || \
+   [[ ! -f ${dbname}.h  ]] || \
+   [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
+  if [[ ! -f $dbname.ddl ]] && [[ "$layout" != "$dbname.ddl" ]] ; then
     cp -p $layout $dbname.ddl
     chmod u+w $dbname.ddl
-    odbcomp $dbname.ddl
   fi
-  f_layout="-f $layout"
+#  odbcomp $dbname.ddl || exit 1
+  if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
+    subproc=""
+  else
+    subproc="&"
+  fi
+  eval "newodb $dbname || touch $errfile $subproc"
+  if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
+    [[ ! -f $errfile ]] || exit 1
+  fi
+  f_layout="-f $dbname.ddl"
+  compiled=true
 fi
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   echo "dbdir=$dbdir"
 fi
 
-slash2dot=`echo $dbdir | sed 's%/%\.%g'`
+slash2dot=$(echo $dbdir | sed 's%/%\.%g')
 [[ "$outdir" = "" ]] && outdir=$SCRATCH/my_odb_views/db$slash2dot
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
@@ -181,42 +225,44 @@ fi
 [[ -d $outdir ]] || mkdir -p $outdir
 cd $outdir || {
 	echo "***Error: Cannot cd to output directory outdir='$outdir'"
+	wait
 	exit 3
 }
-outdir=`pwd`
+outdir=$(pwd)
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   echo "outdir=$outdir"
-  #echo "Report output directory is `pwd`"
+  #echo "Report output directory is $(pwd)"
 fi
 
-if [[ "$layout" != "" ]] ; then
-  if [[ -f $dbdir/$dbname.ddl_ ]] ; then
-    cp $dbdir/$dbname.ddl_ .
-    chmod u+w $dbname.ddl_
-  fi
-  if [[ -f $dbdir/${dbname}_H.h ]] ; then
-    cp $dbdir/${dbname}_H.h .
-    chmod u+w ${dbname}_H.h
-  fi
-  if [[ -f $dbdir/${dbname}.h ]] ; then
-    cp $dbdir/${dbname}.h .
-    chmod u+w ${dbname}.h
-  fi
-fi 
+#if [[ "$layout" != "" ]] ; then
+#  if [[ -f $dbdir/$dbname.ddl_ ]] ; then
+#    cp $dbdir/$dbname.ddl_ . 2>/dev/null || :
+#    chmod u+w $dbname.ddl_
+#  fi
+#  if [[ -f $dbdir/${dbname}_H.h ]] ; then
+#    cp $dbdir/${dbname}_H.h . 2>/dev/null || :
+#    chmod u+w ${dbname}_H.h
+#  fi
+#  if [[ -f $dbdir/${dbname}.h ]] ; then
+#    cp $dbdir/${dbname}.h . 2>/dev/null || :
+#    chmod u+w ${dbname}.h
+#  fi
+#fi 
 
-export ODB_STATIC_LINKING=0
+export ODB_STATIC_LINKING=${ODB_STATIC_LINKING:=0}
 export ODB_OUTPATH=$outdir
 export ODB_SRCPATH_$dbname=$dbdir
 export ODB_DATAPATH_$dbname=$dbdir
 
-if [[ -f $dbdir/IOASSIGN ]] ; then
+if [[ -f $dbdir/$dbname.IOASSIGN ]] ; then
+  export IOASSIGN=$dbdir/$dbname.IOASSIGN
+elif [[ -f $dbdir/IOASSIGN ]] ; then
   export IOASSIGN=$dbdir/IOASSIGN
 elif [[ -f $dbdir/IOASSIGN.$dbname ]] ; then
   export IOASSIGN=$dbdir/IOASSIGN.$dbname
-elif [[ -f $ODB_SYSPATH/IOASSIGN.$dbname ]] ; then
-  export IOASSIGN=$ODB_SYSPATH/IOASSIGN.$dbname
 else
   echo "***Error: IOASSIGN-file for '$dbname' not present"
+  wait
   exit 3
 fi
 
@@ -226,34 +272,208 @@ if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   echo "NPES=$NPES"
 fi
 
-Exe1PE=$ODB_BINPATH/viewer.1.x
+Exe1PE=$ODB_BINPATH/viewer.1.x.blaah
 
 if [[ $NPES -eq 1 && -x $Exe1PE ]] ; then
-#  echo "Using one-PE executable '$Exe1PE'"
+  echo "Using one-PE executable '$Exe1PE'"
   Exe=$Exe1PE
 else
   Exe=$ODB_BINPATH/viewer.x
-  [[ "$ARCH" = "sgimips" ]] && {
+  if [[ "$ARCH" = "xsgimips" ]] ; then
     Exe="mpirun -np $NPES $Exe"
     export MPI_BUFS_PER_PROC=256
     export MPL_MBX_SIZE=$(((MPI_BUFS_PER_PROC+16)*16*1024))
     export MPI_NAP=yes
-  }
-  [[ "$ARCH" = "rs6000" ]] && {
-    export MPL_MBX_SIZE=64000000
-    export MP_PROCS=$NPES
-    export MP_SHARED_MEMORY=yes
-    export MP_WAIT_MODE=poll
-    export OMP_NUM_THREADS=1
-    export XLSMPOPTS="parthds=:stack=50000000 : spins=500000 : yields=50000"
-    export _RLD_ARGS="-log /dev/null"
-    export MP_COREFILE_FORMAT=STDERR
-    export MP_HOSTFILE=$outdir/node_file.$$
-    echo "$NPES $(hostname)" | awk '{for(i=1;i<=$1;i++) print $2;}' > $MP_HOSTFILE
-    printenv | egrep ^MP_
-    ls -ltr $MP_HOSTFILE
-    cat $MP_HOSTFILE
-  }
+  elif [[ "$ARCH" = @(rs6000|ibm_power4|linux|sgimips*) ]] ; then
+    Exe=$outdir/user_viewer.x
+    if [[ $NPES -gt 1 ]] ; then
+      export MPL_MBX_SIZE=64000000
+      export MP_PROCS=$NPES
+      export MP_SHARED_MEMORY=yes
+      export MP_WAIT_MODE=poll
+      export OMP_NUM_THREADS=1
+      export XLSMPOPTS="parthds=:stack=50000000 : spins=500000 : yields=50000"
+      export _RLD_ARGS="-log /dev/null"
+      export MP_COREFILE_FORMAT=STDERR
+      export MP_HOSTFILE=$outdir/node_file.$NPES
+      echo "$NPES $(hostname)" | awk '{for(i=1;i<=$1;i++) print $2;}' > $MP_HOSTFILE
+      printenv | egrep ^MP_
+      ls -ltr $MP_HOSTFILE
+#      cat $MP_HOSTFILE
+    fi
+    obj=Viewer.o
+    if [[ ! -f $obj ]] ; then
+      ar xv $ODB_LIBPATH/libodbmain.a $obj || {
+        obj=viewer.o
+        ar xv $ODB_LIBPATH/libodbmain.a $obj || {
+          echo "***Error: Unable to extract viewer's main object from $ODB_LIBPATH/libodbmain.a"
+	  wait
+          exit 1
+        }
+      }
+    fi
+#    if [[ $NPES -eq 1 ]] ; then
+#      ODB_F90=$(echo $ODB_F90 | sed 's/mpxlf/xlf/')
+#    else
+#      ODB_F90=$(echo $ODB_F90 | sed 's/\bxlf/mpxlf/')
+#    fi
+    if [[ "$viewname" = "" ]] ; then
+      defview=myview
+    else
+      defview=$viewname
+    fi
+    defpoolno=$(echo $defview | awk -F/ '{print $2}')
+    if [[ "$defpoolno" = "" ]] ; then
+      defpoolno=-1
+    fi
+    [[ $FIRST_TIME -gt 1 ]] || {
+      rm -f __input__
+      cat /dev/null > __input__
+    }
+    if [[ "$ODB_EDITOR" != pipe ]] ; then
+      if [[ $FIRST_TIME -gt 1 ]] || [[ "$viewname" = "" ]] ; then
+        repeat=0
+        while [[ $repeat -lt 1 ]]
+        do
+          echo "Enter new view name ($defview) ["." to exit] : "
+          read viewname || exit 0   # EOF (or some other error, which we ignore)
+          viewname=$(echo "$viewname" | perl -pe 's/^\s*//')
+          first=$(echo "$viewname" | cut -c1)
+          eqs=$(echo "$viewname" | perl -pe 's/^\w+\s*=.*/=/' | cut -c1)
+          if [[ "$viewname" = "" ]] ; then
+            viewname=$defview
+            ((repeat+=1))
+          elif [[ "$viewname" = "." ]] ; then
+            rm -f __input__
+            exit 0
+          elif [[ "$viewname" = "?" ]] ; then
+            pwd; ls -ltr *.sql
+          elif [[ "$first" = '!' ]] ; then
+            viewname=$(echo "$viewname" | cut -c2-)
+            [[ "$viewname" = "" ]] || eval $viewname
+          elif [[ "$first" = "\$" ]] || [[ "$eqs" = "=" ]] ; then
+            echo "$viewname" >> __input__
+          else
+            ((repeat+=1))
+          fi
+        done
+      fi
+    else
+      viewname=$defview
+    fi
+    ((FIRST_TIME+=1))
+    poolno=$(echo $viewname | awk -F/ '{print $2}')
+    if [[ "$poolno" = "" ]] ; then
+      poolno=$defpoolno
+    fi
+    suffix=$(echo $viewname | awk -F/ '{print $1}' | perl -ne 'print $1 if (/.*(\.\w+)/);')
+    viewname=$(echo $viewname | awk -F/ '{print $1}' | sed 's/\..*//')
+
+    is_table=$(echo $viewname | perl -ne 'if (m/^\@/) {print 1;} else {print 0;}')
+    if [[ $is_table -eq 1 ]] ; then
+      sqlfile=/dev/null
+    else
+      sqlfile=$viewname.sql
+    fi
+    if [[ ! -f $sqlfile ]] ; then
+      cat > $sqlfile <<EOF
+READONLY;
+CREATE VIEW $viewname AS
+    SELECT lat, lon
+//UNIQUEBY ?column_names?
+      FROM hdr
+//   WHERE ?condition?
+// ORDERBY ?column_names?
+;
+
+//-- Plot view: Not necessary required, but if used, then
+//   must be the same as above, but SELECT only (lat,lon) and use
+//   the same WHERE-condition as above;
+//   No ORDERBY is needed
+//   If you don't need (lat,lon), then you can remove this view altogether
+
+READONLY;
+CREATE VIEW ${viewname}_latlon AS
+    SELECT lat, lon
+//UNIQUEBY ?column_names?
+      FROM hdr
+//   WHERE ?condition?
+;
+EOF
+    fi
+
+    if [[ "$suffix" != ".so" ]] || \
+       [[ compiled = true    ]] || \
+       [[ ! -f ${dbname}_$viewname.o ]] ; then
+      was_so=0
+      if [[ $is_table -eq 0 && "$ODB_EDITOR" != "pipe" ]] ; then
+        $ODB_EDITOR $sqlfile
+      fi
+    else
+      was_so=1
+    fi
+
+    wait
+    [[ ! -f $errfile ]] || {
+      echo "***Error: Data layout compilation had previously failed"
+      exit 1
+    }
+
+    libfile=lib$dbname.a
+    if [[ ! -f $libfile ]] ; then
+      cp $ODB_LIBPATH/$libfile . || {
+        echo "***Error: Unable to locate precompiled database library $ODB_LIBPATH/$libfile"
+	wait
+        exit 1
+      }
+      chmod u+w $libfile
+    fi
+
+    if [[ $is_table -eq 0 && $was_so -eq 0 ]] ; then
+      odbcomp -w -l $dbname $sqlfile || exit 1
+    fi
+
+    if [[ $is_table -eq 1 ]] ; then
+      export ODB_CONSIDER_TABLES=$(echo $viewname | perl -pe 's#\@(\w+)#/$1/#')
+    elif [[ -f $sqlfile ]] ; then
+      export ODB_CONSIDER_TABLES=`egrep -i FROM $sqlfile | \
+perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | sort -u`"/"
+    else
+      export ODB_CONSIDER_TABLES="*"
+    fi
+    echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
+
+    if [[ $dcagen -eq 1 ]] ; then
+      if [[ "$ODB_CONSIDER_TABLES" = "*" ]] ; then
+        tables=""
+      else
+        tables=$(echo $ODB_CONSIDER_TABLES | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
+      fi
+      dcagen -l $dbname $tables &
+      dcagen_arg="-d"
+    fi
+
+    if [[ ! -x $Exe ]] || [[ $libfile -nt $Exe ]] ; then
+      set -xv
+      if [[ $NPES -gt 1 ]] ; then
+        odbf90mp -o $Exe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
+      else
+        odbf90 -o $Exe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
+      fi
+      set +xv
+    fi
+
+    wait
+
+    if [[ $is_table -eq 1 ]] ; then
+      viewname="$viewname/$poolno"
+    else
+      viewname="$viewname.so/$poolno"
+    fi
+#    if [[ "$poolno" != "-1" ]] ; then
+      export ODB_PERMANENT_POOLMASK="$poolno"
+#    fi
+  fi
 fi
 
 #-- Automagic radians to degree conversion needed for coverage plots ?
@@ -265,7 +485,26 @@ if [[ "$ODB_VIEWER_RAD2DEG" = "" ]] ; then
   fi
 fi
 
+#-- Disable progress bar ? Set the following to 0
+#export ODB_VIEWER_INFORM_PROGRESS=0
+
+#-- Poolmask
+if [[ "$poolmask" != "" ]] ; then
+  poolmask=$(echo $poolmask | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
+  export ODB_PERMANENT_POOLMASK="$poolmask"
+  echo "==> Using only pools : $ODB_PERMANENT_POOLMASK"
+  poolmask_arg="-p $poolmask"
+else
+  poolmask_arg=""
+fi
+
+#-- Append (lat,lon)'s to the end of existing plotfile ?
+export ODB_VIEWER_PLOTFILE_APPEND=$append
+
 [[ "$ODB_GHOSTVIEW" = "" ]] && export ODB_GHOSTVIEW="ghostview -land"
+
+#[[ "$ODB_BINARY_CHUNKSIZE" = "" ]] && export ODB_BINARY_CHUNKSIZE=0
+[[ "$OMP_NUM_THREADS" = "" ]] && export OMP_NUM_THREADS=1
 
 size=$((memsize*1024))
 #echo "memsize=${memsize}MBytes, size=${size}KBytes"
@@ -273,9 +512,9 @@ ulimit -c 0
 ulimit -d $size
 ulimit -s $size
 ulimit -m $size
-[[ "$ARCH" != "rs6000" ]] && ulimit -v $size
+[[ "$ARCH" = @(rs6000|ibm_power4|linux) ]] || ulimit -v $size
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  if [[ "$ARCH" = "rs6000" ]] ; then
+  if [[ "$ARCH" = @(rs6000|ibm_power4|linux) ]] ; then
     ulimit -a
   else
     limit
@@ -294,7 +533,29 @@ fi
 
 abort=no
 if [[ "$debugger" = "" ]] ; then
-  $Exe $dbname . $PATH $viewname || abort=yes
+ if [[ "$ARCH" = @(rs6000|ibm_power4|linux) ]] ; then
+   export ODB_WILL_PAUSE=0
+   if [[ "$ARCH" = linux && $NPES -gt 1 ]] ; then
+     Exe="mpirun -np $NPES $Exe"
+   fi
+   rm -f $errfile
+   cat __input__ > __real_input__ 2>/dev/null || :
+   echo "$viewname" >> __real_input__
+   env ODB_EDITOR=pipe $Exe $dbname . $PATH $viewname < __real_input__ || touch $errfile
+#   pid=$!
+#   trap "sleep 2; kill $pid" 1 2 3 15
+#   wait $pid   
+   rm -f $MP_HOSTFILE __real_input__
+   if [[ ! -f $errfile && "$ODB_EDITOR" != "pipe" ]] ; then
+     if [[ $was_so -eq 0 ]] ; then
+       viewname=$(echo $viewname | sed 's/\.so//')
+     fi
+     exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize \
+          $f_layout $poolmask_arg $dcagen_arg $dbname
+   fi
+ else
+   $Exe $dbname . $PATH $viewname || abort=yes
+ fi
 else
   export ODB_ERRTRA=0
   echo "Using debugger '$debugger'"
@@ -302,16 +563,19 @@ else
   $debugger $Exe
 fi
 
-[[ "$ARCH" = "rs6000" ]] && {
-  [[ -f "$MP_HOSTFILE" ]] && rm -f $MP_HOSTFILE
+rm -f  __input__
+
+[[ "$ARCH" = @(rs6000|ibm_power4|linux|sgimips*) ]] && {
+  rm -f $MP_HOSTFILE
 }
 
 if [[ "$abort" = "yes" ]] ; then
-  if [[ -f RecoverY ]] ; then
-    viewname=`head -1 RecoverY | sed 's/ //g'`
-    exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize $f_layout $dbname
+  if [[ -f RecoverY && "$ODB_EDITOR" != "pipe" ]] ; then
+    viewname=$(head -1 RecoverY | sed 's/ //g')
+    exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize \
+         $f_layout $poolmask_arg $dcagen_arg $dbname
   else
-    echo "***Error: Cannot recover from error(s)"
+    echo "***Error: Cannot automatically recover from error(s)"
     exit 1
   fi
 fi

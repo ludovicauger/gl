@@ -1,5 +1,5 @@
 SUBROUTINE CALLPAR (CDCONF,&
- & KIDIA,KFDIA,KLON,KLEVS,KTILES,&
+ & KIDIA,KFDIA,KLON,KLEVS,KTILES,KSTGLO,&
  & KLEVXP,KFLDXP,KFLDXP2,&
  & KLEVX,KFLDX,KFLDX2,KVRADF,&
  & KTDIA,KLEV,KSTART,KSTEP,KVCLIS,LDSLPHY,&
@@ -10,7 +10,7 @@ SUBROUTINE CALLPAR (CDCONF,&
  ! - INPUT .
  & PAPHI,   PAPRS,  PAPHIF, PAPRSF, PDELP,&
  ! - U(T)
- & PU   ,   PV   ,  PT    , PQ    , PO3    ,PL    ,PI   ,PA,&
+ & PU   ,   PV   ,  PT    , PQ    , PO3    ,PL    ,PI   ,PA ,PGFL,&
  !- Surface
  & PSNS,&
  & PASN ,   PRSN ,  PTSN,&
@@ -27,9 +27,10 @@ SUBROUTINE CALLPAR (CDCONF,&
  & PFORCEU, PFORCEV, PFORCET, PFORCEQ,&
  ! - EXTRA ARRAYS
  & PPHTENQ, PPHTENT, PPHTENU, PPHTENV, PPHTENL,&
- & PPHTENI, PPHTENA, PPHTENO3,&
+ & PPHTENI, PPHTENA, PPHTENO3,PPHTENGFL,&
  ! - UPDATED
  & PTENU,   PTENV,  PTENT,  PTENQ, PTENO3,  PTENL,  PTENI, PTENA,&
+ & PTENGFL,&
  & PEMTD,   PTRSO,  PEMTC,  PTRSC, PSRSWD,  PSRSWDCS, PEDRO,&
  & PSRSWPAR,PSRSWUVB, PNTOP, PNBAS, PACPR,&
  !- T star tiles
@@ -41,9 +42,9 @@ SUBROUTINE CALLPAR (CDCONF,&
  & PFRTH , PFRTHC, PFRTHD,&
  & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV,&
  & PDIFTQN,PDIFTQL,PFCCQN, PFCCQL, PFCSQN, PFCSQL, PFCQLNG,&
- & PFCQNNG,PNEB,   PQICE,  PQLI,   PQSAT,  PEXTRA, PEXTR2,&
+ & PFCQNNG,PNEB,   PQICE,  PQLI,   PQSAT,  PEXTRA,  PEXTRADYN, PEXTR2,&
  & PALB,   PEMIS,  PCLFR,  PCLLW,  PCLIW,&
- & PFTG12, PFWEV,  PFWSB,  PFWG12, PFWMLT, PGZ0M , PLZ0H,&
+ & PFTG12, PFWEV,  PENES,  PFWSB,  PFWG12, PFWMLT, PGZ0M , PLZ0H,&
  & PFWROD, PFWRO1, PFTLHEV,PFTLHSB,&
  & PUCFL,  PVCFL,  PTCFL,  PDCFL, PQCFL  , PBLH  , PISUND,&
  & PCCC,   PLCC,   PMCC,   PHCC,   PTCC,&
@@ -56,7 +57,7 @@ SUBROUTINE CALLPAR (CDCONF,&
  & PSAVTEND, KTEND ,PGFLSLP,&
  & PI10FG, PZIDLWV, PILSPF,&
  & PDHTLS, PDHTSS, PDHTTS, PDHTIS, PDHSSS, PDHIIS,&
- & PDHWLS,CDLOCK)  
+ & PDHWLS, PZTENT,  PZTENQ)  
 
 !**** *CALLPAR * - CALL ECMWF PHYSICS
 
@@ -137,6 +138,7 @@ SUBROUTINE CALLPAR (CDCONF,&
 ! PL         : CLOUD WATER
 ! PI         : CLOUD ICE WATER
 ! PA         : CLOUD FRACTION
+! PGFL       : GFL FIELDS 
 ! PVERVEL    : VERTICAL VELOCITY
 ! PRSF1      : PROVISIONAL T+DT PRESSURE ON FULL LEVELS
 ! PCHAR      : CHARNOCK PARAMETER FOR THE SURFACE 
@@ -196,6 +198,7 @@ SUBROUTINE CALLPAR (CDCONF,&
 ! PTENL      : TENDENCY OF CLOUD WATER
 ! PTENI      : TENDENCY OF CLOUD ICE WATER
 ! PTENA      : TENDENCY OF CLOUD FRACTION
+! PTENGFL    : TENDENCY OF ALL GFL FIELDS 
 ! PNTOP      : CONVECTIVE CLOUD TOP INDEX (TO BE CONVERTED TO INTEGER)
 ! PNBAS      : CONVECTIVE CLOUD BASE INDEX (TO BE CONVERTED TO INTEGER)
 ! PACPR      : CONVECTIVE RAINFALL ACCUMULATED BETWEEN TWO
@@ -286,6 +289,7 @@ SUBROUTINE CALLPAR (CDCONF,&
 ! PFTLHSB    : SURFACE LATENT HEAT FLUX (SNOW COVERED FRACTION)
 ! PFTG12     : HEAT FLUX FROM LAYER 1 TO 2
 ! PFWEV      : SURFACE WATER VAPOUR FLUX (EVAPORATION)
+! PFWEV      : SURFACE ENERGY per unit area
 ! PFWSB      : SURFACE WATER VAPOUR FLUX (SUBLIMATION)
 ! PFWG12     : WATER FLUX FROM LAYER 1 TO 2
 ! PFWMLT     : WATER FLUX CORRESPONDING TO SURFACE SNOW MELT.
@@ -311,6 +315,7 @@ SUBROUTINE CALLPAR (CDCONF,&
 ! PUSTRG     : GRAVITY WAVE DRAG SURFACE U-STRESS
 ! PVSTRG     : GRAVITY WAVE DRAG SURFACE V-STRESS
 ! PEXTRA     : EXTRA MULTI-LAYER FIELDS
+! PEXTRADYN  : EXTRA MULTI-LAYER FIELDS COMMING FROM THE DYNAMICS
 ! PEXTR2     : EXTRA FIELDS
 ! PI10FG     : WIND GUST AT 10 m FOR CURRENT TIME LEVEL (m/s)
 ! PZIDLWV    : Zi/L used for gustiness in wave model
@@ -326,21 +331,22 @@ SUBROUTINE CALLPAR (CDCONF,&
 
 !-----------------------------------------------------------------------
 
-!     Externals.  RADSRF    -
+!     Externals.  SURFRAD    -
 !     ---------   SATUR     -
+!                 UPDCAL    -
 !                 CLDPP     -
 !                 CLOUD     -
 !                 RADHEATN  -
 !                 RADHEAT   -
 !                 VDFMAIN   -
 !                 GWDRAG    -
-!                 CUCALL    -
-!                 CUCALLN   - 
+!                 CUCALLN   -
+!                 CUCALLN2  - 
 !                 COND      -
 !                 CLOUDSC   -
 !                 METHOX    -
 !                 QNEGAT    -
-!                 SRFMAIN   -
+!                 SURFTSTP  -
 !                 O3CHEM    -
 
 !     Method. See documentation.
@@ -372,8 +378,18 @@ SUBROUTINE CALLPAR (CDCONF,&
 !     Modified 2001-10-10 JJMorcrette CCNs
 !     Modified 15-10-01 D.Salmond FULLIMP mods
 !     Modified 15-05-02 D.Dent    Code for extra fields
+!     Modified 20-11-02 M. Janiskova: Call for new linearized cloud sch.
 !     Modified 02-09-30 JJMorcrette PAR, UV, CAPE
+!     Modified 03-12-15 P. Lopez: separate call to simplified convection 
+!                                 scheme (CUCALLN2).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hortal      01-Dec-2003 Intruduce extra-fields coming from the dynamics
+!        Y.Tremolet    02-Mar-2004 Check for un-initialised arrays
+!        A. Untch  03-2004  EXTRA GFL fields in physics
+!        P.Bechtold    11-02-2004 Use simple predictor as SL Physics
+!                        and additional first-guess call of cloud scheme,
+!                        allow for tracer transport by convection
+!        P. Viterbo  24-05-2004  Change surface units
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -420,12 +436,11 @@ USE YOMPHY2  , ONLY : TSPHY
 USE YOEPHY   , ONLY : LECOND   ,LECUMF   ,LEDCLD   ,LEGWDG   ,&
  & LEQNGT   ,LERADI   ,LERADS   ,LESICE   ,LESURF   ,&
  & LEVDIF   ,LEPCLD   ,LEO3CH   ,LBUD23   ,&
- & LEMETHOX ,LERA40  
-USE YOERAD   , ONLY : NRADFR   ,NSW      ,NTSW     ,NCSRADF  ,&
+ & LEMETHOX ,LERA40   ,LERAIN
+USE YOERAD   , ONLY : NRADFR   ,NSW      ,NTSW      ,NCSRADF  ,&
  & NMODE    ,LECSRAD, RCCNLND, RCCNSEA    
 USE YOERDI   , ONLY : RCARDI
-USE YOESOIL  , ONLY : RDAW
-USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
+USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT, RDAY
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
@@ -434,7 +449,14 @@ USE YOEPHLI  , ONLY : LPHYLIN
 USE YOMSTOPH , ONLY : LSTOPH   ,NSTOCPHY, LFORCENL,NFORCESTART,NFORCEEND
 USE YOECLDP  , ONLY : RAMIN    ,RLMIN
 USE YOMSLPHY , ONLY : RSLWX
-USE YOM_YGFL , ONLY : YGFL, YO3, YL, YI, YA
+USE YOM_YGFL , ONLY : YGFL, YO3, YL, YI, YA, YEXT, NGFL_EXT
+USE YOMDPHY  , ONLY : NVEXTR,NVEXTRDYN
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
+
+USE YOPHNC   , ONLY : LENCLD2
+USE YOMNCL   , ONLY : GPCLOUD, LNCLIN
+USE YOMCUMFS , ONLY : LECUMFS
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -466,8 +488,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVWLS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFWLS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTEND 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVRADF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -486,6 +509,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KLON,KLEV,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PASN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(KLON) 
@@ -538,6 +562,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPHTENL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPHTENI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHTENA(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHTENO3(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHTENGFL(KLON,KLEV,YGFL%NUMFLDS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
@@ -546,6 +571,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENO3(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENA(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENGFL(KLON,KLEV,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTC(KLON,0:KLEV) 
@@ -604,6 +630,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSAT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEVX,KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRADYN(KLON,KLEVX,NVEXTRDYN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTR2(KLON,KFLDX2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMIS(KLON) 
@@ -612,6 +639,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLLW(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLIW(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFTG12(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFWEV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENES(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFWG12(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFWMLT(KLON) 
@@ -660,7 +688,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHSSS(KLON,KLEVSN,KDHVSSS+KDHFSSS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHIIS(KLON,KDHVIIS+KDHFIIS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHWLS(KLON,KLEVS,KDHVWLS+KDHFWLS) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZTENQ(KLON,KLEV) 
 !*
 !     ------------------------------------------------------------------
 
@@ -669,13 +698,14 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 INTEGER(KIND=JPIM) :: ITOPC(KLON), IBASC(KLON)
 INTEGER(KIND=JPIM) :: ITYPE(KLON), ICBOT(KLON), ICTOP(KLON), IBOTSC(KLON)
+INTEGER(KIND=JPIM) :: ID0, IM0, IY0, IDINCR,ISEC,IDD,IMM,IYY,ILMON(12)
 
 LOGICAL :: LLLAND(KLON),LLSICE(KLON),LLNH(KLON),LLCUM(KLON)
 LOGICAL :: LLSC(KLON)
 REAL(KIND=JPRB) :: ZALBD(KLON,NTSW), ZALBP(KLON,NTSW)
 REAL(KIND=JPRB) :: ZAZ0H(KLON)  , ZAZ0M (KLON) , ZHSTD(KLON)
 REAL(KIND=JPRB) :: ZSNM1M(KLON)
-REAL(KIND=JPRB) :: ZWLM1M(KLON) , ZWSAM1M(KLON,KLEVS)
+REAL(KIND=JPRB) :: ZWLM1M(KLON)
 REAL(KIND=JPRB) :: ZWLMX (KLON)
 REAL(KIND=JPRB) :: ZGEOM1(KLON,KLEV), ZGEOMH(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLU(KLON,KLEV)   , ZLUDE(KLON,KLEV), ZMFU(KLON,KLEV)
@@ -711,6 +741,7 @@ REAL(KIND=JPRB) :: ZLP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZIP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZAP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZO3P(KLON,KLEV)
+REAL(KIND=JPRB) :: ZGFL_EXT(KLON,KLEV,NGFL_EXT)
 
 !     Local arrays for 2nd order physics, first time step
 REAL(KIND=JPRB) :: ZZUP(KLON,KLEV)
@@ -727,6 +758,7 @@ REAL(KIND=JPRB) :: ZDYNT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDYNQ(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDYNA(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDYNO3(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDYNGFL_EXT(KLON,KLEV,NGFL_EXT)
 REAL(KIND=JPRB) :: ZNEGFLX(KLON,0:KLEV)
 
 REAL(KIND=JPRB) :: ZLITOT(KLON,KLEV)
@@ -756,7 +788,14 @@ REAL(KIND=JPRB) :: ZLISUM(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZCOVPTOT(KLON)
 
-INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW, IMAX, JITER, JTILE
+!    Local arrays for new cloud scheme of the linearized model
+
+REAL(KIND=JPRB) :: ZPA(KLON,KLEV)
+REAL(KIND=JPRB) :: ZPL(KLON,KLEV)
+REAL(KIND=JPRB) :: ZPI(KLON,KLEV)
+INTEGER(KIND=JPIM) :: IBLK
+
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW, IMAX, JITER, JTILE, JGFL, JTRC
 
 !     LOCAL 3D DIAGNOSTICS FOR ERA40
 REAL(KIND=JPRB) :: ZMFUDE_RATE(KLON,KLEV)     ! UD detrainmnet rate (KG/(M3*S))
@@ -769,15 +808,34 @@ REAL(KIND=JPRB) :: ZQBUF(KLON,KLEV)           ! buffer to save initial q tendenc
 
 REAL(KIND=JPRB) :: ZCONS,ZRSLWX_R
 
+
 ! adjustment variables
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!----------------------------------------------------------------------------
+! For convective/diffusive tracer Transport:
+! this is yet provisional  (see for CUCALLN)
+! as we do not know yet the name and number of chemical species, e.g. O3, CO2 
+! or the number of extra GFL fields-tracers that should be modified by physics
+
+INTEGER(KIND=JPIM)           :: ITRAC  ! for tests set to NGFL_EXT
+REAL(KIND=JPRB), ALLOCATABLE :: ZCEN(:,:,:),ZTENC(:,:,:),ZCFLX(:,:)
+!----------------------------------------------------------------------------
+
+INTERFACE
+#include "surfrad.h"
+#include "surfbc.h"
+#include "surftstp.h"
+END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cldpp.intfb.h"
 #include "cloud.intfb.h"
+#include "cloudst.intfb.h"
 #include "cloudsc.intfb.h"
 #include "cond.intfb.h"
 #include "cucalln.intfb.h"
+#include "cucalln2.intfb.h"
 #include "diagrad.intfb.h"
 #include "gwdrag.intfb.h"
 #include "methox.intfb.h"
@@ -786,20 +844,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "radheat.intfb.h"
 #include "radheatn.intfb.h"
 #include "radina.intfb.h"
-#include "radsrf.intfb.h"
 #include "satur.intfb.h"
 #include "sltend.intfb.h"
-#include "srfmain.intfb.h"
 #include "stochadiaten.intfb.h"
-#include "vdfbc.intfb.h"
+#include "updcal.intfb.h"
 #include "vdfmain.intfb.h"
 #include "vdfouter.intfb.h"
 !     ------------------------------------------------------------------
 
 #include "fcttre.h"
+#include "fcttim.h"
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CALLPAR',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'CALLPAR') CALL ABOR1(' CALLPAR, WRONG NUMBER OF PARAMETERS')
+
 
 !*         1.     INITIAL COMPUTATIONS.
 !                 ---------------------
@@ -809,6 +867,16 @@ ZCOVPTOT(KIDIA:KFDIA)   = 0.0_JPRB
 !*       1.0  COMPUTE A FIRST GUESS OF ALL FIELDS TOWARDS ARR.POINT
 !             contribution of VDIF and GWDRAG for (+) still to be added
 
+! Allocate variables for tracer transport
+
+ITRAC=NGFL_EXT
+IF (ITRAC > 0) THEN
+  ALLOCATE( ZCEN(KLON,KLEV,ITRAC) )
+  ALLOCATE( ZTENC(KLON,KLEV,ITRAC) )
+  ALLOCATE( ZCFLX(KLON,ITRAC) )
+  ZCFLX(KIDIA:KFDIA,:)=0._JPRB
+ENDIF
+
 ! number of iterations for convection in first time-step
 IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN  
   IMAX=3
@@ -816,36 +884,65 @@ ELSE
   IMAX=1
 ENDIF
 
+! These need to be initialised since they are used unconditionally
+! (in cloudsc for example).
+IF (LEPCLD .AND. .NOT.(YA%LACTIVE.AND.YL%LACTIVE.AND.YI%LACTIVE)) THEN
+  CALL ABOR1('CALLPAR: How did we get here?')
+  ZAP(:,:)=0.0_JPRB
+  ZLP(:,:)=0.0_JPRB
+  ZIP(:,:)=0.0_JPRB
+  ZO3P(:,:)=0.0_JPRB
+  ZDYNO3(:,:)=0.0_JPRB
+ENDIF
+
 ZCONS=1.0_JPRB/TSPHY
 IF ( LDSLPHY ) THEN
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      ZUP(JL,JK)=PU(JL,JK) + TSPHY*PTENU(JL,JK)+PPHTENU(JL,JK)
-      ZVP(JL,JK)=PV(JL,JK) + TSPHY*PTENV(JL,JK)+PPHTENV(JL,JK)
-      ZTP(JL,JK)=PT(JL,JK) + TSPHY*PTENT(JL,JK)+PPHTENT(JL,JK)
-      ZQP(JL,JK)=PQ(JL,JK) + TSPHY*PTENQ(JL,JK)+PPHTENQ(JL,JK)
+! former SLPhysics update
+!     ZUP(JL,JK)=PU(JL,JK) + TSPHY*PTENU(JL,JK)+PPHTENU(JL,JK)
+!     ZVP(JL,JK)=PV(JL,JK) + TSPHY*PTENV(JL,JK)+PPHTENV(JL,JK)
+!     ZTP(JL,JK)=PT(JL,JK) + TSPHY*PTENT(JL,JK)+PPHTENT(JL,JK)
+!     ZQP(JL,JK)=PQ(JL,JK) + TSPHY*PTENQ(JL,JK)+PPHTENQ(JL,JK)
+
+      ZUP(JL,JK)=PU(JL,JK) + TSPHY*PTENU(JL,JK)
+      ZVP(JL,JK)=PV(JL,JK) + TSPHY*PTENV(JL,JK)
+      ZTP(JL,JK)=PT(JL,JK) + TSPHY*PTENT(JL,JK)
+      ZQP(JL,JK)=PQ(JL,JK) + TSPHY*PTENQ(JL,JK)
+
       IF (YA%LACTIVE) ZAP(JL,JK)=PA(JL,JK)+TSPHY*PTENA(JL,JK)+PPHTENA(JL,JK)
       IF (YO3%LACTIVE .AND. LEO3CH) THEN
         ZO3P(JL,JK)=PO3(JL,JK) + TSPHY*PTENO3(JL,JK)+PPHTENO3(JL,JK)
       ENDIF
+      DO JGFL=1,NGFL_EXT
+        IF(YEXT(JGFL)%LSLP) THEN
+          ZGFL_EXT(JL,JK,JGFL)=PGFL(JL,JK,YEXT(JGFL)%MP9)+&
+           &TSPHY*PTENGFL(JL,JK,YEXT(JGFL)%MP1)
+        ENDIF
+      ENDDO
       IF (YL%LACTIVE) ZLP(JL,JK)=MAX(0.0_JPRB,PL(JL,JK))
       IF (YI%LACTIVE) ZIP(JL,JK)=MAX(0.0_JPRB,PI(JL,JK))
       ZDYNU(JL,JK)=PTENU(JL,JK)
       ZDYNV(JL,JK)=PTENV(JL,JK)
       ZDYNT(JL,JK)=PTENT(JL,JK)
       ZDYNQ(JL,JK)=PTENQ(JL,JK)
-      ZDYNA(JL,JK)=PTENA(JL,JK)
+      IF (YA%LACTIVE) ZDYNA(JL,JK)=PTENA(JL,JK)
       IF ( LEO3CH ) THEN
         ZDYNO3(JL,JK)=PTENO3(JL,JK)
       ENDIF
-! ? don't know what to put here ... probably fixed by Christian ?
+      DO JGFL=1,NGFL_EXT
+        IF(YEXT(JGFL)%LSLP) THEN
+          ZDYNGFL_EXT(JL,JK,JGFL)=PTENGFL(JL,JK,YEXT(JGFL)%MP1)
+        ENDIF
+      ENDDO
+
+! liquid water loading in environment neglected in convection
       ZLISUM(JL,JK)=0.0
-! ?
     ENDDO
   ENDDO
 
-  ZLIFIELD(:,:)=PPHTENL(:,:)
+  IF (YL%LACTIVE) ZLIFIELD(:,:)=PPHTENL(:,:)
 
   IF (KSTEP /= KSTART) THEN
 
@@ -853,12 +950,14 @@ IF ( LDSLPHY ) THEN
       DO JL=KIDIA,KFDIA
 
 ! fix cloud cover and liquid water overshoots
-        IF(ZAP(JL,JK) < RAMIN.OR.PPHTENL(JL,JK) < RLMIN) THEN
-          ZAP(JL,JK)=0.0_JPRB
-          PPHTENL(JL,JK)=0.0_JPRB
-          PPHTENI(JL,JK)=0.0_JPRB
+        IF (LEPCLD) THEN
+          IF(ZAP(JL,JK) < RAMIN.OR.PPHTENL(JL,JK) < RLMIN) THEN
+            ZAP(JL,JK)=0.0_JPRB
+            PPHTENL(JL,JK)=0.0_JPRB
+            PPHTENI(JL,JK)=0.0_JPRB
+          ENDIF
+          ZAP(JL,JK)=MIN(1.0_JPRB,ZAP(JL,JK))
         ENDIF
-        ZAP(JL,JK)=MIN(1.0_JPRB,ZAP(JL,JK))
 
         ZSUBQ(JL,JK)=ZCONS*PPHTENQ(JL,JK)+PTENQ(JL,JK)
         ZQP(JL,JK)=PQ(JL,JK) + TSPHY*PTENQ(JL,JK)
@@ -897,9 +996,25 @@ ELSE
         ZLISUM(JL,JK)=0.0_JPRB
       ENDIF
       IF ( LEO3CH ) ZO3P(JL,JK)=PO3(JL,JK)+TSPHY*PTENO3(JL,JK)
+      DO JGFL=1,NGFL_EXT
+        IF(YEXT(JGFL)%LSLP) THEN
+          ZGFL_EXT(JL,JK,JGFL)=PGFL(JL,JK,YEXT(JGFL)%MP9)
+        ENDIF
+      ENDDO
     ENDDO
   ENDDO
   ZLIFIELD(:,:)=ZLISUM(:,:)
+ENDIF
+
+IF (ITRAC > 0) THEN
+  DO JTRC=1,ITRAC 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZCEN(JL,JK,JTRC)=ZGFL_EXT(JL,JK,JTRC)
+        ZTENC(JL,JK,JTRC)=PTENGFL(JL,JK,YEXT(JTRC)%MP1)
+      ENDDO
+    ENDDO
+  ENDDO
 ENDIF
 
 !*       1.1   FIRST TIME-STEP
@@ -930,6 +1045,9 @@ IF (KSTEP == KSTART) THEN
   ENDIF
 ENDIF
 
+PEXTRA(KIDIA:KFDIA,:,NVEXTR-NVEXTRDYN+1:NVEXTR)= &
+ & PEXTRA(KIDIA:KFDIA,:,NVEXTR-NVEXTRDYN+1:NVEXTR)+PEXTRADYN(KIDIA:KFDIA,:,1:NVEXTRDYN)
+
 IF(LERA40) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -945,14 +1063,9 @@ ENDIF
 DO JL=KIDIA,KFDIA
   ZAZ0M(JL)  = PGZ0M(JL) /RG
   ZAZ0H(JL)  = EXP(PLZ0H(JL))
-  ZSNM1M(JL) = PSNS(JL)*1.E-3_JPRB
-  ZWLM1M(JL) = PWL (JL)*1.E-3_JPRB
+  ZSNM1M(JL) = PSNS(JL)
+  ZWLM1M(JL) = PWL (JL)
   ZHSTD (JL) = PHSTD(JL) /RG
-ENDDO
-DO JK=1,KLEVS
-  DO JL=KIDIA,KFDIA
-    ZWSAM1M(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA(JL,JK)*1.E-3_JPRB
-  ENDDO
 ENDDO
 
 !*      1.3   GLOBAL AUXILLIARY VARIABLES
@@ -967,14 +1080,14 @@ DO JK=0,KLEV
   ENDDO
 ENDDO
 
-!*      1.3a   AUXILLIARY VARIABLES FOR VDF, SRF AND RADSRF
+!*      1.3a   AUXILLIARY VARIABLES FOR VDF, SRF AND SURFRAD
 
-CALL VDFBC(KIDIA,KFDIA,KLON,KTILES,&
- & PTVL   ,PTVH   ,PCVL   ,PCVH,&
- & PLSM   ,PCI    ,PGEMU,ZSNM1M ,ZAZ0M  ,ZWLM1M,&
- & LLLAND ,LLSICE ,LLNH,&
- & ITVL   ,ITVH,&
- & ZCVL   ,ZCVH   ,ZWLMX  ,ZFRTI)  
+CALL SURFBC(KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,&
+ & PTVL=PTVL,PTVH=PTVH,PCVLC=PCVL,PCVHC=PCVH,&
+ & PLSM=PLSM,PCI=PCI,PGEMU=PGEMU,PSNM1M=ZSNM1M,PWLM1M=ZWLM1M,&
+ & LDLAND=LLLAND,LDSICE=LLSICE,LDNH=LLNH,&
+ & KTVL=ITVL,KTVH=ITVH,&
+ & PCVL=ZCVL,PCVH=ZCVH,PWLMX=ZWLMX,PFRTI=ZFRTI)  
 
 DO JL=KIDIA,KFDIA
   ITOPC(JL)=INT(PNTOP(JL)+0.01_JPRB)
@@ -1052,15 +1165,20 @@ IF ( LERADI ) THEN
       ZWND(JL)=SQRT(PU(JL,KLEV)*PU(JL,KLEV)+PV(JL,KLEV)*PV(JL,KLEV))
     ENDDO  
 
-    CALL RADSRF &
-     & ( KIDIA  , KFDIA  , KLON   , KTILES , NSW,&
-     & LLNH,&
-     & PALBF  , PASN   , PMU0M  , PTL    , ZWND,&
-     & ZWSAM1M(1,1)    , ZFRTI,&
-     & ZALBD(:,1:NSW)  , ZALBP(:,1:NSW)  , PALB,&
-     & ZEMIR  , ZEMIW  , PEMIS,&
-     & ZALBTI , ZCCNL  , ZCCNO &
-     & )  
+    IY0=NCCAA(NINDAT)
+    IM0=NMM(NINDAT)
+    ID0=NDD(NINDAT)
+    IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
+    ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
+    CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+    CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
+     & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,KSW=NSW,&
+     & LDNH=LLNH,&
+     & PALBF=PALBF,PASN=PASN,PMU0=PMU0M,PTS=PTL,PWND=ZWND,&
+     & PWS1=PWSA(:,1),PFRTI=ZFRTI,&
+     & PALBD=ZALBD(:,1:NSW),PALBP=ZALBP(:,1:NSW),PALB=PALB,&
+     & PEMIR=ZEMIR,PEMIW=ZEMIW,PEMIT=PEMIS,&
+     & PALBTI=ZALBTI,PCCNL=ZCCNL,PCCNO=ZCCNO )  
 
   ELSE
     DO JSW=1,NTSW
@@ -1093,6 +1211,23 @@ IF ( LERADI ) THEN
          & PAPRS , PA    , PL     , PI,&
          & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
          & PNEB  , PQICE , PQLI )  
+!or      ELSEIF (LENCLD2) THEN
+! preliminar modification before prognostic scheme is again called
+! during NL computation of 4D-Var
+      ELSEIF (LENCLD2 .AND. (LNCLIN .OR. (KSTEP /= KSTART))) THEN
+        IBLK=(KSTGLO-1)/KLON + 1
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZPA(JL,JK) = GPCLOUD(JL,JK,IBLK)
+            ZPL(JL,JK) = GPCLOUD(JL,KLEV+JK,IBLK)
+            ZPI(JL,JK) = GPCLOUD(JL,2*KLEV+JK,IBLK)
+          ENDDO
+        ENDDO
+        CALL  CLDPP &
+         & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
+         & PAPRS , ZPA   , ZPL    , ZPI,&
+         & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
+         & PNEB  , PQICE , PQLI )          
       ELSE
         CALL  CLOUD &
          & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
@@ -1184,18 +1319,15 @@ IF ( LERADI ) THEN
     ZTFIELD(:,:)=PTENT(:,:)
   ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: adiabatic tendencies
 
   IF(LBUD23) THEN
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
-
-!l      adiabatic tendencies
-
-!        PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+PTENT(JL,JK)*TSTEP
-!        PEXTRA(JL,JK,11)=PEXTRA(JL,JK,11)+PTENU(JL,JK)*TSTEP
-!        PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+PTENV(JL,JK)*TSTEP
-!        PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+PTENQ(JL,JK)*TSTEP
+        PEXTRA(JL,JK,1)=PEXTRA(JL,JK,1)+PTENU(JL,JK)*TSTEP
+        PEXTRA(JL,JK,2)=PEXTRA(JL,JK,2)+PTENV(JL,JK)*TSTEP
+        PEXTRA(JL,JK,3)=PEXTRA(JL,JK,3)+PTENT(JL,JK)*TSTEP
+        PEXTRA(JL,JK,4)=PEXTRA(JL,JK,4)+PTENQ(JL,JK)*TSTEP
       ENDDO
     ENDDO
   ENDIF
@@ -1230,12 +1362,20 @@ IF ( LERADI ) THEN
 
   ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: radiation
 
   IF(LBUD23) THEN
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
-        PEXTRA(JL,JK,1)=PEXTRA(JL,JK,1)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+        PEXTRA(JL,JK,5)=PEXTRA(JL,JK,5)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF(LDSLPHY) THEN
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZTP(JL,JK) = ZTP(JL,JK) + ( PTENT(JL,JK)-ZTFIELD(JL,JK) ) * TSPHY
       ENDDO
     ENDDO
   ENDIF
@@ -1271,6 +1411,10 @@ ELSE
       PFRSO(JL,JK)=0.0_JPRB
       PFRTH(JL,JK)=0.0_JPRB
     ENDDO
+  ENDDO
+! Set surface solar flux to a minimum value for stability in vertical diffusion
+  DO JL=KIDIA,KFDIA
+    PFRSO(JL,KLEV)=1.0E-15_JPRB
   ENDDO
   DO JK=1,KTILES
     ZALBTI(KIDIA:KFDIA,JK)=PALBF(KIDIA:KFDIA)
@@ -1315,9 +1459,9 @@ IF (LECSRAD .AND. NCSRADF == 1) THEN
       PEXTRA(JL,JK, 2)=PEXTRA(JL,JK, 2)+ZHRLC  (JL,JK) *TSTEP
       PEXTRA(JL,JK, 3)=PEXTRA(JL,JK, 3)+ZHRSW  (JL,JK) *TSTEP
       PEXTRA(JL,JK, 4)=PEXTRA(JL,JK, 4)+ZHRLW  (JL,JK) *TSTEP
-      PEXTRA(JL,JK, 5)=PEXTRA(JL,JK, 5)+PA     (JL,JK) *TSTEP
-      PEXTRA(JL,JK, 6)=PEXTRA(JL,JK, 6)+PI     (JL,JK) *TSTEP
-      PEXTRA(JL,JK, 7)=PEXTRA(JL,JK, 7)+PL     (JL,JK) *TSTEP
+      IF (YA%LACTIVE) PEXTRA(JL,JK,5)=PEXTRA(JL,JK,5)+PA(JL,JK)*TSTEP
+      IF (YI%LACTIVE) PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+PI(JL,JK)*TSTEP
+      IF (YL%LACTIVE) PEXTRA(JL,JK,7)=PEXTRA(JL,JK,7)+PL(JL,JK)*TSTEP
       PEXTRA(JL,JK, 8)=PEXTRA(JL,JK, 8)+PT     (JL,JK) *TSTEP
       PEXTRA(JL,JK, 9)=PEXTRA(JL,JK, 9)+PQ     (JL,JK) *TSTEP
       PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+PU     (JL,JK) *TSTEP
@@ -1397,17 +1541,17 @@ ENDIF
 IF ( LEVDIF ) THEN
   IF (LPHYLIN) THEN
     CALL VDFMAIN (CDCONF,&
-     & KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
+     & KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,ITRAC,&
      & KLEVSN ,KLEVI  ,KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS,&
      & KDHVTTS,KDHFTTS,KDHVTIS,KDHFTIS,&
      & TSPHY,ITVL,ITVH,&
-     & PU    , PV     , PT    , PQ,&
+     & PU    , PV     , PT    , PQ, ZCEN,&
      & PU    , PV     , PT    , PQ    , PAPRS , ZGEOM1,&
-     & PTL   , PTSA   , ZWSAM1M,&
+     & PTL   , PTSA   , PWSA,&
      & PFRSO(1,KLEV)  , PFRTH(1,KLEV) , PEMIS,&
      & PTSN  , PTIA(1,1),&
      & PSST  , ZFRTI , ZALBTI , ZWLMX,&
-     & PCHAR , ZTSKRAD,&
+     & PCHAR , ZTSKRAD, ZCFLX,&
      ! OUTPUT
      & ZAZ0M , ZAZ0H,&
      & PVDIS , PFTLHEV,&
@@ -1416,7 +1560,7 @@ IF ( LEVDIF ) THEN
      & PUCFL , PVCFL  , PTCFL , PDCFL , PQCFL , PBLH ,ZFRSOTI ,ZEVAPSNW,&
      & ZMEAN , ZGUST  , PZIDLWV,&
      ! OUTPUT TENDENDCIES
-     & PTENT , PTENQ  , PTENU , PTENV ,PTLE1,&
+     & PTENT , PTENQ  , PTENU , PTENV , ZTENC ,PTLE1,&
      !-UPDATED FIELDS FOR TILES
      & PUSTRTI,PVSTRTI, PAHFSTI,PEVAPTI,PTSKTI,&
      ! FLUX OUTPUTS
@@ -1425,18 +1569,18 @@ IF ( LEVDIF ) THEN
      & PDHTLS, PDHTSS, PDHTTS ,PDHTIS )  
   ELSE
     CALL VDFOUTER (CDCONF,&
-     & KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
+     & KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,ITRAC,&
      & KLEVSN ,KLEVI  ,KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS,&
      & KDHVTTS,KDHFTTS,KDHVTIS,KDHFTIS,&
      & TSPHY,ITVL,ITVH,&
-     & PU    , PV     , PT    , PQ,&
+     & PU    , PV     , PT    , PQ, ZCEN,&
      & PU    , PV     , PT    , PQ,&
      & PAPRS , ZGEOM1,&
-     & PTL   , PTSA   , ZWSAM1M,&
+     & PTL   , PTSA   , PWSA,&
      & PFRSO(1,KLEV)  , PFRTH(1,KLEV) , PEMIS,&
      & PTSN,PTIA(1,1),&
      & PSST  , ZFRTI , ZALBTI , ZWLMX,&
-     & PCHAR , ZTSKRAD,&
+     & PCHAR , ZTSKRAD, ZCFLX,&
      ! OUTPUT
      & ZAZ0M , ZAZ0H,&
      & PVDIS , PFTLHEV,&
@@ -1445,7 +1589,7 @@ IF ( LEVDIF ) THEN
      & PUCFL , PVCFL  , PTCFL , PDCFL , PQCFL , PBLH ,ZFRSOTI ,ZEVAPSNW,&
      & ZMEAN , ZGUST , PZIDLWV,&
      ! OUTPUT TENDENDCIES
-     & PTENT , PTENQ  , PTENU , PTENV ,PTLE1,&
+     & PTENT , PTENQ  , PTENU , PTENV , ZTENC, PTLE1,&
      !-UPDATED FIELDS FOR TILES
      & PUSTRTI,PVSTRTI ,PAHFSTI,PEVAPTI,PTSKTI,&
      ! FLUX OUTPUTS
@@ -1520,19 +1664,20 @@ ELSE
   ENDDO
 ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: vertical diffusion
 
 IF(LBUD23) THEN
-
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      PEXTRA(JL,JK,2)=PEXTRA(JL,JK,2)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-      PEXTRA(JL,JK,7)=PEXTRA(JL,JK,7)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
-!      PEXTRA(JL,JK,5)=PEXTRA(JL,JK,5)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
-!      PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,7)=PEXTRA(JL,JK,7)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,8)=PEXTRA(JL,JK,8)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,9)=PEXTRA(JL,JK,9)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
     ENDDO
   ENDDO
 ENDIF
+
+
 
 !     ------------------------------------------------------------------
 
@@ -1601,16 +1746,17 @@ IF ( LDSLPHY ) THEN
   ENDDO
 ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: gravity wave drag
 
-!IF(LBUD23) THEN
-!  DO JK=1,KLEV
-!    DO JL=KIDIA,KFDIA
-!      PEXTRA(JL,JK,7)=PEXTRA(JL,JK,7)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
-!      PEXTRA(JL,JK,8)=PEXTRA(JL,JK,8)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
-!    ENDDO
-!  ENDDO
-!ENDIF
+IF(LBUD23) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,11)=PEXTRA(JL,JK,11)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+    ENDDO
+  ENDDO
+ENDIF
 
 !          4.3  CALCULATE T-TENDENCY DUE TO VD AND GWD FOR CLOUD SCHEME
 
@@ -1630,6 +1776,102 @@ IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
   ZZAP(:,:)=0.0_JPRB
 ENDIF
 
+!     ------------------------------------------------------------------
+
+!*         5a.     FIRST GUESS CALL OF CLOUD SCHEME 
+!                  TO DETERMINE PRELIMINARY ENTRY PROFILES FOR CONVECTION
+!                  ------------------------------------------------------
+
+IF (KSTEP/=KSTART .AND. LDSLPHY) THEN 
+
+  ZTFIELD(:,:)=PTENT(:,:)
+  ZQFIELD(:,:)=PTENQ(:,:)
+  ZUFIELD(:,:)=PTENU(:,:)
+  ZVFIELD(:,:)=PTENV(:,:)
+
+  IF ( LECOND .AND. .NOT. LENCLD2) THEN
+    
+!*         5a.1    CALL COND
+
+    CALL COND &
+     & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LDSLPHY,&
+     & TSPHY,&
+     & ZTP    , ZQP    , PRS1,   PRSF1,&
+     & ZTFIELD,  ZQFIELD,&
+     & PFHPSL, PFHPSN, PFPLSL, PFPLSN          )  
+    
+  ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
+
+!*         5a.2    CALL CLOUDST
+
+    ZLUDE(:,:)=0.0_JPRB
+    ZLU(:,:)=0.0_JPRB
+
+    CALL CLOUDST &
+     & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDSLPHY,&
+     & TSPHY  , &
+     & PAPRS  , PAPRSF, PQ   , PQSAT , PT  , &
+     & ZLUDE  , ZLU   , &
+     & ZTFIELD, ZQFIELD , &
+     & ZPA    , ZPI   , ZPL   ,PFPLSL  , PFPLSN, &
+     & PFHPSL, PFHPSN )
+
+  ELSEIF( LEPCLD ) THEN
+
+    IF ((YL%LACTIVE)) THEN
+      ZWFIELD(:,:)=PTENL(:,:)
+    ELSE
+      ZWFIELD(:,:)=0.0_JPRB
+    ENDIF
+    IF ((YI%LACTIVE)) THEN
+      ZFFIELD(:,:)=PTENI(:,:)
+    ELSE
+      ZFFIELD(:,:)=0.0_JPRB
+    ENDIF
+    IF ((YA%LACTIVE)) THEN
+      ZAFIELD(:,:)=PTENA(:,:)
+    ELSE
+      ZAFIELD(:,:)=0.0_JPRB
+    ENDIF
+
+!*           5a.3 CALL CLOUDSC
+
+    LLCUM(:)=.FALSE.
+    LLSC(:)=.FALSE.
+    ZLUDE(:,:)=0.0_JPRB
+
+    CALL CLOUDSC &
+     & (CDCONF,&
+     & KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     & TSPHY,&
+     & PT, PQ, ZTP, ZQP , ZTFIELD,    ZQFIELD,&
+     & ZDTDIAB,  ZHRSW,    ZHRLW,&
+     & ZUP,       ZVP,     ZUFIELD,   ZVFIELD,&
+     & PVERVEL,  PRSF1,    PRS1,     ZGEOM1,&
+     & ZGEOMH,   LLCUM,    ICBOT,    ICTOP,   ITYPE,&
+     & ZLU,      ZLUDE,    ZMFU,     ZMFD,&
+     & LLLAND, LDSLPHY ,&
+     & LLSC,     IBOTSC,   PDIFTQ,   PDIFTS,&
+     & PL ,      PI ,      PA ,&
+     & ZLP,      ZIP,      ZAP,&
+     & ZWFIELD,  ZFFIELD,  ZAFIELD,&
+     & ZLIFIELD,  ZLITOT,  PSAVTEND(1,1,4),&
+     & ZCOVPTOT,&
+     & PFCSQL,   PFCSQN ,  PFCQNNG,  PFCQLNG,&
+     & PFPLSL,   PFPLSN,   PFHPSL,   PFHPSN)  
+!    S       PDIFCLL)
+
+  ENDIF
+
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTP(JL,JK) = ZTP(JL,JK) + ( ZTFIELD(JL,JK)-PTENT(JL,JK) ) * .5_JPRB*TSPHY
+      ZQP(JL,JK) = ZQP(JL,JK) + ( ZQFIELD(JL,JK)-PTENQ(JL,JK) ) * .5_JPRB*TSPHY
+    ENDDO
+  ENDDO
+
+ENDIF
+
 ! loop over convection and clouds if first time step
 FIRST_STEP: DO JITER=1,IMAX  
 
@@ -1639,34 +1881,71 @@ FIRST_STEP: DO JITER=1,IMAX
 
 !       Full-Budget-Run
 
-!L      WRITE CUMULUS CONVECTION 
+!       WRITE CUMULUS CONVECTION 
 
-  IF(LBUD23.OR.(LDSLPHY.AND.(KSTEP==KSTART))) THEN
+  IF(LBUD23.OR.LDSLPHY) THEN
     ZTFIELD(:,:)=PTENT(:,:)
     ZQFIELD(:,:)=PTENQ(:,:)
+  ENDIF
+  IF(LBUD23.OR.(LDSLPHY.AND.(KSTEP==KSTART))) THEN
     ZUFIELD(:,:)=PTENU(:,:)
     ZVFIELD(:,:)=PTENV(:,:)
   ENDIF
   
+  IF(LERAIN)THEN
+    PZTENT(:,:)=PTENT(:,:)
+    PZTENQ(:,:)=PTENQ(:,:)
+  ENDIF
+
   IF (LECUMF) THEN
     
-!*         5.1    CALL CUCALL
+    IF (.NOT.LECUMFS) THEN
 
-    CALL CUCALLN &
-     & ( KIDIA  , KFDIA , KLON  , KTDIA , KLEV,&
-     & KSTEP  , KSTART, LLLAND, LDSLPHY,&
-     & TSPHY,&
-     & ZTP    , ZQP   , ZUP   , ZVP,   ZLISUM,&
-     & PVERVEL, PDIFTQ, PDIFTS, PSTRTU(1,KLEV),&
-     & PSTRTV(1,KLEV),  PAPRS,&
-     & PRSF1  , PRS1  , ZGEOM1, ZGEOMH,&
-     & PTENT  , PTENQ , PTENU , PTENV , PACPR,&
-     & ITOPC  , IBASC , ITYPE,&
-     & ICBOT  , ICTOP , IBOTSC, LLCUM , LLSC,&
-     & ZLU    , ZLUDE , ZMFU  , ZMFD,&
-     & PDIFCQ , PDIFCS, PFHPCL, PFHPCN,&
-     & PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN,&
-     & zmfude_rate ,    zmfdde_rate ,   pcape )  
+!*         5.1    CALL CUCALLN
+
+
+! TIEDTKE'S MASS FLUX CONVECTION SCHEME
+
+      CALL CUCALLN &
+       & ( KIDIA  , KFDIA , KLON  , KTDIA , KLEV,&
+       & KSTEP  , KSTART, LLLAND, LDSLPHY,&
+       & TSPHY,&
+       & ZTP    , ZQP   , ZUP   , ZVP,   ZLISUM,&
+       & PVERVEL, PDIFTQ, PDIFTS, PSTRTU(1,KLEV),&
+       & PSTRTV(1,KLEV),  PAPRS,&
+       & PRSF1  , PRS1  , ZGEOM1, ZGEOMH,&
+       & PTENT  , PTENQ , PTENU , PTENV , PACPR,&
+       & ITOPC  , IBASC , ITYPE,&
+       & ICBOT  , ICTOP , IBOTSC, LLCUM , LLSC,&
+       & ZLU    , ZLUDE , ZMFU  , ZMFD,&
+       & PDIFCQ , PDIFCS, PFHPCL, PFHPCN,&
+       & PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN,&
+       & ZMFUDE_RATE ,    ZMFDDE_RATE ,   PCAPE,&  
+       & ITRAC  , ZCEN  , ZTENC )
+
+
+    ELSE
+
+! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
+
+      CALL CUCALLN2 &
+       & ( KIDIA  , KFDIA , KLON  , KTDIA , KLEV,&
+       & KSTEP  , KSTART, LLLAND, LDSLPHY,&
+       & TSPHY,&
+       & ZTP    , ZQP   , ZUP   , ZVP,&
+       & PVERVEL, PDIFTQ, PDIFTS, PSTRTU(1,KLEV),&
+       & PSTRTV(1,KLEV),  PAPRS,&
+       & PRSF1  , PRS1  , ZGEOM1, ZGEOMH,&
+       & PTENT  , PTENQ , PTENU , PTENV , PACPR,&
+       & ITOPC  , IBASC , ITYPE,&
+       & ICBOT  , ICTOP , IBOTSC, LLCUM , LLSC,&
+       & ZLU    , ZLUDE , ZMFU  , ZMFD,&
+       & PDIFCQ , PDIFCS, PFHPCL, PFHPCN,&
+       & PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN,&
+       & zmfude_rate ,    zmfdde_rate ,   pcape )  
+    
+    ENDIF
+    
     
     IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
       DO JK=1,KLEV
@@ -1685,47 +1964,50 @@ FIRST_STEP: DO JITER=1,IMAX
         PTENV(:,:)=ZVFIELD(:,:)
         PACPR(:)=0.0_JPRB
       ENDIF
+
+    ELSEIF (LDSLPHY.AND.(KSTEP/=KSTART)) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZTP(JL,JK) = ZTP(JL,JK) + ( PTENT(JL,JK)-ZTFIELD(JL,JK) ) * TSPHY
+          ZQP(JL,JK) = ZQP(JL,JK) + ( PTENQ(JL,JK)-ZQFIELD(JL,JK) ) * TSPHY
+        ENDDO
+      ENDDO
     ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: cumulus convection
 
     IF(LBUD23) THEN
       DO JL=KIDIA,KFDIA
         DO JK=1,KLEV
-          PEXTRA(JL,JK,3)=PEXTRA(JL,JK,3)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-          PEXTRA(JL,JK,8)=PEXTRA(JL,JK,8)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
-!         PEXTRA(JL,JK,9)=PEXTRA(JL,JK,9)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
-!         PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,14)=PEXTRA(JL,JK,14)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,15)=PEXTRA(JL,JK,15)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,16)=PEXTRA(JL,JK,16)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,23)=ZMFU(JL,JK) + ZMFD(JL,JK)
         ENDDO
+        PEXTR2(JL,1) = ICTOP(JL)
+        PEXTR2(JL,2) = ICBOT(JL)
+        PEXTR2(JL,3) = ITYPE(JL)
         SELECT CASE (ITYPE(JL))
         CASE (1)
-          PEXTRA(JL,1,14) = PEXTRA(JL,1,14) + 1.0
-          pextra(jl,7,14)=pextra(jl,7,14)+PFPLCL(jl,klev)*TSTEP&
-           & +PFPLCN(jl,klev)*TSTEP  
+          PEXTR2(JL,4) = PEXTR2(JL,4) + 1.0
           DO JK=1,KLEV
-            PEXTRA(JL,JK,5)=PEXTRA(JL,JK,5)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-            PEXTRA(JL,JK,11)=PEXTRA(JL,JK,11)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,24)=PEXTRA(JL,JK,24)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,25)=PEXTRA(JL,JK,25)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
           ENDDO
         CASE (2)
-          PEXTRA(JL,2,14) = PEXTRA(JL,2,14) + 1.0
-          pextra(jl,8,14)=pextra(jl,8,14)+PFPLCL(jl,klev)*TSTEP&
-           & +PFPLCN(jl,klev)*TSTEP  
+          PEXTR2(JL,5) = PEXTR2(JL,5) + 1.0
           DO JK=1,KLEV
-            PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-            PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,26)=PEXTRA(JL,JK,26)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,27)=PEXTRA(JL,JK,27)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
           ENDDO
         CASE (3)
-          PEXTRA(JL,3,14) = PEXTRA(JL,3,14) + 1.0
-          pextra(jl,9,14)=pextra(jl,9,14)+PFPLCL(jl,klev)*TSTEP&
-           & +PFPLCN(jl,klev)*TSTEP  
+          PEXTR2(JL,6) = PEXTR2(JL,6) + 1.0
           DO JK=1,KLEV
-            PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-            PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,28)=PEXTRA(JL,JK,28)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+            PEXTRA(JL,JK,29)=PEXTRA(JL,JK,29)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
           ENDDO
         END SELECT
-        PEXTRA(JL,4,14) = ICTOP(JL)
-        PEXTRA(JL,5,14) = ICBOT(JL)
-        PEXTRA(JL,6,14) = ITYPE(JL)
       ENDDO
     ENDIF
 
@@ -1778,7 +2060,7 @@ FIRST_STEP: DO JITER=1,IMAX
 
 !       Full-Budget-Run
 
-!L      WRITE LARGE SCALE CONDENSATION INCREMENT 
+!       WRITE LARGE SCALE CONDENSATION INCREMENT 
 
   IF(LBUD23.OR.(LDSLPHY.AND.(KSTEP==KSTART))) THEN
     ZTFIELD(:,:)=PTENT(:,:)
@@ -1790,8 +2072,8 @@ FIRST_STEP: DO JITER=1,IMAX
     IF (YA%LACTIVE) ZAFIELD(:,:)=PTENA(:,:)
   ENDIF
 
-  IF ( LECOND ) THEN
-    
+  IF ( LECOND .AND. .NOT. LENCLD2) THEN
+
 !*         6.1    CALL COND
     CALL COND &
      & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LDSLPHY,&
@@ -1814,6 +2096,41 @@ FIRST_STEP: DO JITER=1,IMAX
       ENDIF
     ENDIF
   
+  ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
+    CALL CLOUDST &
+     & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDSLPHY,&
+     & TSPHY  , &
+     & PAPRS  , PAPRSF, PQ   , PQSAT , PT  , &
+     & ZLUDE  , ZLU   , &
+     & PTENT  , PTENQ , &
+     & ZPA    , ZPI   , ZPL   ,PFPLSL  , PFPLSN, &
+     & PFHPSL, PFHPSN )  
+
+    ZLITOT(KIDIA:KFDIA,:) = ZLIFIELD(KIDIA:KFDIA,:)
+    
+    IBLK=(KSTGLO-1)/KLON + 1
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        GPCLOUD(JL,JK,IBLK)        = ZPA(JL,JK)
+        GPCLOUD(JL,KLEV+JK,IBLK)   = ZPL(JL,JK)
+        GPCLOUD(JL,2*KLEV+JK,IBLK) = ZPI(JL,JK)
+      ENDDO
+    ENDDO
+    
+    IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZZTP(JL,JK)=ZZTP(JL,JK)+TSPHY*(PTENT(JL,JK)-ZTFIELD(JL,JK))
+          ZZQP(JL,JK)=ZZQP(JL,JK)+TSPHY*(PTENQ(JL,JK)-ZQFIELD(JL,JK))
+        ENDDO
+      ENDDO
+
+      IF( JITER /= IMAX ) THEN
+        PTENT(:,:)=ZTFIELD(:,:)
+        PTENQ(:,:)=ZQFIELD(:,:)
+      ENDIF
+    ENDIF
+      
   ELSEIF( LEPCLD ) THEN
 
     IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
@@ -1855,7 +2172,8 @@ FIRST_STEP: DO JITER=1,IMAX
           ZZVP(JL,JK)=ZZVP(JL,JK)+TSPHY*(PTENV(JL,JK)-ZVFIELD(JL,JK))
           ZZTP(JL,JK)=ZZTP(JL,JK)+TSPHY*(PTENT(JL,JK)-ZTFIELD(JL,JK))
           ZZQP(JL,JK)=ZZQP(JL,JK)+TSPHY*(PTENQ(JL,JK)-ZQFIELD(JL,JK))
-          ZZAP(JL,JK)=ZZAP(JL,JK)+TSPHY*(PTENA(JL,JK)-ZAFIELD(JL,JK))
+          IF (YA%LACTIVE) &
+           & ZZAP(JL,JK)=ZZAP(JL,JK)+TSPHY*(PTENA(JL,JK)-ZAFIELD(JL,JK))  
         ENDDO
       ENDDO
 
@@ -1891,7 +2209,8 @@ FIRST_STEP: DO JITER=1,IMAX
         ZVP(JL,JK)=PV(JL,JK)+TSPHY*ZVFIELD(JL,JK)+0.5_JPRB*ZZVP(JL,JK)/JITER
         ZTP(JL,JK)=PT(JL,JK)+TSPHY*ZTFIELD(JL,JK)+0.5_JPRB*ZZTP(JL,JK)/JITER
         ZQP(JL,JK)=PQ(JL,JK)+TSPHY*ZQFIELD(JL,JK)+0.5_JPRB*ZZQP(JL,JK)/JITER
-        ZAP(JL,JK)=PA(JL,JK)+TSPHY*ZAFIELD(JL,JK)+0.5_JPRB*ZZAP(JL,JK)/JITER
+        IF (YA%LACTIVE) &
+         & ZAP(JL,JK)=PA(JL,JK)+TSPHY*ZAFIELD(JL,JK)+0.5_JPRB*ZZAP(JL,JK)/JITER  
         ZLIFIELD(JL,JK)=ZLITOT(JL,JK)
       ENDDO
     ENDDO
@@ -1901,36 +2220,38 @@ ENDDO FIRST_STEP
 
 !       Diagnostics for chemical transport modelling ERA40
 
-if (LERA40) then
-  do jk=1,klev
-    do jl=kidia,kfdia
+IF (LERA40) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
 !       Convection
-      if(llcum(jl)) then
-        pextra(jl,jk, 5)=pextra(jl,jk, 5)+zmfu(jl,jk)*TSTEP
-        pextra(jl,jk, 6)=pextra(jl,jk, 6)+zmfd(jl,jk)*TSTEP
-        pextra(jl,jk, 7)=pextra(jl,jk, 7)+zmfude_rate(jl,jk)*TSTEP
-        pextra(jl,jk, 8)=pextra(jl,jk, 8)+zmfdde_rate(jl,jk)*TSTEP
-      endif
+      IF(LLCUM(JL)) THEN
+        PEXTRA(JL,JK, 5)=PEXTRA(JL,JK, 5)+ZMFU(JL,JK)*TSTEP
+        PEXTRA(JL,JK, 6)=PEXTRA(JL,JK, 6)+ZMFD(JL,JK)*TSTEP
+        PEXTRA(JL,JK, 7)=PEXTRA(JL,JK, 7)+ZMFUDE_RATE(JL,JK)*TSTEP
+        PEXTRA(JL,JK, 8)=PEXTRA(JL,JK, 8)+ZMFDDE_RATE(JL,JK)*TSTEP
+      ENDIF
 !       Cloud Scheme (3D-precip)
-      pextra(jl,jk, 9)=pextra(jl,jk, 9)+PFPLCL(jl,jk)*TSTEP&
-       & +PFPLCN(jl,jk)*TSTEP&
-       & +PFPLSL(jl,jk)*TSTEP&
-       & +PFPLSN(jl,jk)*TSTEP  
+      PEXTRA(JL,JK, 9)=PEXTRA(JL,JK, 9)+PFPLCL(JL,JK)*TSTEP&
+       & +PFPLCN(JL,JK)*TSTEP&
+       & +PFPLSL(JL,JK)*TSTEP&
+       & +PFPLSN(JL,JK)*TSTEP  
 !       turbulent diffusion
-      pextra(jl,jk,10)=pextra(jl,jk,10)+zkh_vdf(jl,jk)*TSTEP
+      PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+ZKH_VDF(JL,JK)*TSTEP
     ENDDO
   ENDDO 
-endif
+ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: cloud
 
 IF(LBUD23) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      PEXTRA(JL,JK,4)=PEXTRA(JL,JK,4)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-      PEXTRA(JL,JK,9)=PEXTRA(JL,JK,9)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
-!     PEXTRA(JL,JK,9)=PEXTRA(JL,JK,9)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
-!     PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,17)=PEXTRA(JL,JK,17)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,18)=PEXTRA(JL,JK,18)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,19)=PEXTRA(JL,JK,19)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,20)=PEXTRA(JL,JK,20)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,21)=PEXTRA(JL,JK,21)+(PTENL(JL,JK)-ZWFIELD(JL,JK))*TSTEP
+      PEXTRA(JL,JK,22)=PEXTRA(JL,JK,22)+(PTENI(JL,JK)-ZFFIELD(JL,JK))*TSTEP
     ENDDO
   ENDDO
 ENDIF
@@ -1951,7 +2272,7 @@ ENDIF
 
 !       Full-Budget-Run
 
-!L      WRITE QNEGATICE  
+!       WRITE QNEGATICE  
 
 IF(LBUD23) THEN
   ZQFIELD(:,:)=PTENQ(:,:)
@@ -2008,7 +2329,7 @@ ELSE
   ENDDO
 ENDIF
 
-!       Full-Budget-Run
+!       Full-Budget-Run: negative humidity fix
 
 !IF(LBUD23) THEN
 !  DO JK=1,KLEV
@@ -2031,6 +2352,24 @@ IF(LERA40) THEN
   ENDDO
 ENDIF
 
+
+! Tracer transport tendencies back into extra fields 
+IF (ITRAC > 0) THEN
+  DO JTRC=1,ITRAC 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTENGFL(JL,JK,YEXT(JTRC)%MP1)=ZTENC(JL,JK,JTRC)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+
+IF (ITRAC > 0) THEN
+  DEALLOCATE( ZTENC )
+  DEALLOCATE( ZCEN )
+  DEALLOCATE( ZCFLX )
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*         9.      COMPUTATION OF NEW SURFACE VALUES
@@ -2038,27 +2377,29 @@ ENDIF
 
 IF ( LESURF ) THEN
 
-!*         9.1   CALL SRFMAIN
-  CALL SRFMAIN(&
-   & KIDIA   , KFDIA , KLON  , KLEV  , KLEVS  , KTILES,&
-   & KLEVSN  , KLEVI ,KDHVTSS,KDHFTSS, KDHVTTS,KDHFTTS,&
-   & KDHVTIS ,KDHFTIS,KDHVSSS,KDHFSSS, KDHVIIS,KDHFIIS,&
-   & KDHVWLS ,KDHFWLS,&
-   & TSPHY   , ITVL  , ITVH  , ZFRTI , PAHFSTI, PEVAPTI, ZFRSOTI,&
-   & LLLAND  , LLSICE, LESICE, LLNH,&
-   & ZSNM1M  , PTSN  , PASN  , PRSN  , PTSA   , PTIA,&
-   & ZWLM1M  ,ZWSAM1M,&
-   & PFPLCL(1,KLEV)  , PFPLSL(1,KLEV), PEMIS  , PFRTH(1,KLEV),&
-   & PFPLCN(1,KLEV), PFPLSN(1,KLEV),&
-   & ZCVL    , ZCVH  , ZWLMX , ZEVAPSNW,&
-   !-DIAGNOSTICS OUTPUT
-   & PFTG12  , PFWROD, PFWRO1, PFWG12, PFWMLT,&
-   & PFWEV,&
-   !-TENDENCIES OUTPUT
-   & PSNSE1  , PTSNE1, PASNE1, PRSNE1, PTSAE1 , PTIAE1, PWLE1,&
-   & PWSAE1,&
-   ! DDH OUTPUTS
-   & PDHTSS  , PDHTTS, PDHTIS, PDHSSS, PDHIIS , PDHWLS)  
+!*         9.1   CALL SURFTSTP
+  CALL SURFTSTP  (KIDIA=KIDIA , KFDIA=KFDIA , KLON=KLON  , KLEVS=KLEVS,&
+   & KTILES=KTILES , KLEVSN=KLEVSN, KLEVI=KLEVI,&
+   & KDHVTSS=KDHVTSS,KDHFTSS=KDHFTSS, KDHVTTS=KDHVTTS,&
+   & KDHFTTS=KDHFTTS, KDHVTIS=KDHVTIS ,KDHFTIS=KDHFTIS,&
+   & KDHVSSS=KDHVSSS,KDHFSSS=KDHFSSS, KDHVIIS=KDHVIIS,&
+   & KDHFIIS=KDHFIIS, KDHVWLS=KDHVWLS ,KDHFWLS=KDHFWLS,&
+   & PTSPHY=TSPHY, KTVL=ITVL ,KTVH=ITVH , PFRTI=ZFRTI,&
+   & PAHFSTI=PAHFSTI, PEVAPTI=PEVAPTI, PSSRFLTI=ZFRSOTI,&
+   & LDLAND=LLLAND, LDSICE=LLSICE, LDSI=LESICE, LDNH=LLNH,&
+   & PSNM1M=ZSNM1M ,PTSNM1M=PTSN,PASNM1M=PASN,&
+   & PRSNM1M=PRSN,PTSAM1M=PTSA,PTIAM1M=PTIA,PWLM1M=ZWLM1M,&
+   & PWSAM1M=PWSA, PRSFC=PFPLCL(:,KLEV),PRSFL=PFPLSL(:,KLEV),&
+   & PSLRFL=PFRTH(:,KLEV) , PSSFC=PFPLCN(:,KLEV),&
+   & PSSFL=PFPLSN(:,KLEV) , PCVL=ZCVL, PCVH=ZCVH,&
+   & PWLMX=ZWLMX , PEVAPSNW=ZEVAPSNW,&
+   & PTSDFL=PFTG12  , PROFD=PFWROD , PROFS=PFWRO1,&
+   & PWFSD=PFWG12 , PMELT=PFWMLT , PFWEV=PFWEV , PENES=PENES,&
+   & PSNE1=PSNSE1   , PTSNE1=PTSNE1, PASNE1=PASNE1,&
+   & PRSNE1=PRSNE1, PTSAE1=PTSAE1 , PTIAE1=PTIAE1,&
+   & PWLE1=PWLE1   , PWSAE1=PWSAE1,&
+   & PDHTSS=PDHTSS  , PDHTTS=PDHTTS, PDHTIS=PDHTIS,&
+   & PDHSSS=PDHSSS, PDHIIS=PDHIIS , PDHWLS=PDHWLS)  
 
 ELSE
 
@@ -2150,9 +2491,9 @@ ENDIF
 IF( LDSLPHY ) THEN
   CALL SLTEND(KIDIA, KFDIA, KLON, KTDIA, KLEV, KTEND,&
    & PT, PQ, PL, PI, PA, PRSF1,&
-   & ZDYNU, ZDYNV, ZDYNT, ZDYNQ, ZDYNO3, ZDYNA, ZLITOT,&
-   & PTENU, PTENV, PTENT, PTENQ, PTENO3, PTENL, PTENI, PTENA,&
-   & PPHTENU, PPHTENV, PPHTENT, PPHTENQ, PPHTENO3, PPHTENA,&
+   & ZDYNU, ZDYNV, ZDYNT, ZDYNQ, ZDYNO3, ZDYNA, ZDYNGFL_EXT, ZLITOT,&
+   & PTENU, PTENV, PTENT, PTENQ, PTENO3, PTENL, PTENI, PTENA, PTENGFL,&
+   & PPHTENU, PPHTENV, PPHTENT, PPHTENQ, PPHTENO3, PPHTENA, PPHTENGFL,&
    & ZVFU, ZVFV, ZVFT, ZVFQ,&
    & PSAVTEND,PGFLSLP)  
 ENDIF
@@ -2169,18 +2510,6 @@ PILSPF(KIDIA:KFDIA)=ZCOVPTOT(KIDIA:KFDIA)
 DO JL=KIDIA,KFDIA
   PGZ0M (JL)=ZAZ0M(JL)*RG
   PLZ0H (JL)=LOG(ZAZ0H(JL))
-  PFWG12(JL)=PFWG12(JL)*1.E+03_JPRB
-  PFWMLT(JL)=PFWMLT(JL)*1.E+03_JPRB
-  PFWRO1(JL)=PFWRO1(JL)*1.E+03_JPRB
-  PFWROD(JL)=PFWROD(JL)*1.E+03_JPRB
-  PSNSE1(JL)=PSNSE1(JL)*1.E+03_JPRB
-  PWLE1 (JL)=PWLE1 (JL)*1.E+03_JPRB
-  PFWEV (JL)=PFWEV (JL)*1.E+03_JPRB
-ENDDO
-DO JK=1,KLEVS
-  DO JL=KIDIA,KFDIA
-    PWSAE1(JL,JK)=(RDAW(JK)/RDAW(1))*PWSAE1 (JL,JK)*1.E+03_JPRB
-  ENDDO
 ENDDO
 
 !   Example code for filling 2D extra fields

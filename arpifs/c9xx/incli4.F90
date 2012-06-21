@@ -12,7 +12,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
- & SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
+ & SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
+ & SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
 
 #ifdef DOC
 !**** *INCLI4*
@@ -96,8 +97,9 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 01-11-15 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! R. El Khatib 03-08-18 Roughness lengths not packed
+!     M.Hamrud 01-10-03 CY28 Cleaning
+!     D. Giard 04-09-15 cleaning
 
 #endif
 
@@ -118,12 +120,15 @@ PARAMETER(JPNVAR=5,JPBX=2,JPBY=2)
 
 REAL(KIND=JPRB) :: ZDTA(NDATX,NDATY,2),ZDES(NDATX,NDATY)
 REAL(KIND=JPRB) :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,0:2)
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX(:)
 REAL(KIND=JPRB) :: ZRES(NDGLG*NDLON,-2:JPNVAR+3),ZCMP(NDGLG*NDLON,0:JPNVAR)&
  & ,ZLSM(NDGLG*NDLON),ZMSK(NDGLG*NDLON)&
  & ,ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX(:)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMS(:,:)
+REAL(KIND=JPRB) :: Z0, ZA, ZEPS, ZFZ, ZL, ZMIS, ZR, ZU, ZV, ZVI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 CHARACTER :: CLPREF(-2:JPNVAR+3)*8,CLSUFF(-2:JPNVAR+3)*12
 CHARACTER :: CLNOMC*16,CLNOMF*10,CLFORM*12
 
@@ -134,9 +139,6 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
 LOGICAL :: LLPACK(-2:JPNVAR+3)
-
-REAL(KIND=JPRB) :: Z0, ZA, ZEPS, ZFZ, ZL, ZR, ZU, ZV, ZVI
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
@@ -150,9 +152,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI4',0,ZHOOK_HANDLE)
+
 !     1.1 Dimensions for data and interpolation.
 
-IF (LHOOK) CALL DR_HOOK('INCLI4',0,ZHOOK_HANDLE)
 ICO=NPINT*NPINT
 IJQ=NDGLG*NPINT
 IIQ=NDLON*NPINT
@@ -176,7 +179,9 @@ CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 !     1.4 Miscellaneous.
 
 ZFZ= SFCZ0*RG
+ZMIS= SMANQ - 1.0_JPRB
 LLPACK(:)=.TRUE.
+
 !     ------------------------------------------------------------------
 
 !     2. READING INITIAL ARPEGE CLIM FILE.
@@ -344,7 +349,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     IY=JJ-JPBY
     IF (ZDTA(IX,IY,1) < ZEPS .OR. ZDES(IX,IY) >= SMASK) THEN
       ZFLD(J,JJ,0)= 1.0_JPRB
-      ZFLD(J,JJ,1)= SMANQ -1.0_JPRB
+      ZFLD(J,JJ,1)= ZMIS
     ELSE
       ZFLD(J,JJ,0)= 0.0_JPRB
       ZFLD(J,JJ,1)= LOG(ZDTA(IX,IY,1))
@@ -505,8 +510,8 @@ DO JJ=JPBY+1,JPBY+NDATY
     IF (ZDTA(IX,IY,1) <= SMANQ .OR. ZDTA(IX,IY,2) <= ZEPS &
        & .OR. ZDES(IX,IY) >= SMASK) THEN  
       ZFLD(J,JJ,0)= 1.0_JPRB
-      ZFLD(J,JJ,1)= SMANQ -1.0_JPRB
-      ZFLD(J,JJ,2)= SMANQ -1.0_JPRB
+      ZFLD(J,JJ,1)= ZMIS
+      ZFLD(J,JJ,2)= ZMIS
     ELSE
       ZFLD(J,JJ,0)= 0.0_JPRB
       ZFLD(J,JJ,1)= ZDTA(IX,IY,1)

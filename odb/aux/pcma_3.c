@@ -85,6 +85,7 @@ pcma_3_driver(int method, /* ignored */
 
 int
 upcma_3_driver(int method,
+	       int swp, int can_swp_data,
 	       int new_version,
 	       const unsigned int packed_data[],
 	       int len_packed_data,
@@ -107,19 +108,23 @@ upcma_3_driver(int method,
     lzw_unpack_((const unsigned char *)packed_data, &msgbytes,
 		(unsigned char *)&cma[1], &chunk,
 		&rc);
-    
+
     if (rc != chunk) {
       /* Error : Not all data was unpacked */
       return rc;
     }
 
     rc /= sizeof(double);
+
     rc++; /* To account the replen itself ... */
+
+    if (swp && can_swp_data) {
+      int len = replen - 1;
+      swap8bytes_(&cma[1], &len);
+    }
   }
 
   if (fp_out) (void) fwrite(cma, sizeof(double), lencma, fp_out);
 
   return rc;
 }
-
-

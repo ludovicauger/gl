@@ -37,22 +37,23 @@ SUBROUTINE SU2YOM
 !        Original : 87-10-15
 !        CLIVE TEMPERTON: 90-01-16 : CALL ADDED TO SUMODE3
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT2, set default values.
 !              --------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SU2YOM',0,ZHOOK_HANDLE)
 NSTAR2=NSTART
 NSTOP2=NSTOP

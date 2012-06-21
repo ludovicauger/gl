@@ -247,7 +247,7 @@
         IF ( L_GEOPOINTS ) 
      &    WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
       ENDDO BOUCLE_MESSAGE
-
+  
 !-----------------------------------------------------------------------
 
 !  Impressions

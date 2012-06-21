@@ -23,7 +23,7 @@ set  -exv
 #=======================================================================
 set  +v
 
-. /home/rd/rdx/bin/ccscripts/includes.h
+. includes.h
 
 USAGE1="$0 -v view -b branch -r cycle"
 errflg=0

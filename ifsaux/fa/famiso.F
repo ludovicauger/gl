@@ -27,6 +27,14 @@ C
 C
       LFAMOP=LDEBUG
 C
+C  Prise en compte du niveau de messagerie dans GRIBEX
+C
+      IF (LFAMOP) THEN
+        CALL GRSDBG(1)
+      ELSE
+        CALL GRSDBG(0)
+      ENDIF
+C
 C        MESSAGERIE EVENTUELLE .
 C
       IF (NIMSGA.NE.2) RETURN

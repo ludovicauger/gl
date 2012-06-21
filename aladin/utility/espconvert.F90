@@ -49,6 +49,7 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !        Original : 98-03-30
 !    R. El Khatib : 03-05-14 New interfaces euvgeovd/evduvgeo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   07-Oct-2004  Cleaning interfaces
 !     ------------------------------------------------------------------
 #endif
 
@@ -60,10 +61,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
 INTEGER(KIND=JPIM) :: JJ, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "evduvgeo.h"
-#include "euvgeovd.h"
-END INTERFACE
+#include "evduvgeo.intfb.h"
+#include "euvgeovd.intfb.h"
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)

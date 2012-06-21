@@ -31,6 +31,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
 !                      is used in the interpolation routine LAITVSPCQM to
 !                      ensure monotonicity and conservation properties.
 LOGICAL :: LVSPLIP
+LOGICAL :: LSVTSM                ! Stratospheric vertical trajectory smoothed
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPTRI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPC(:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFAA(:,:)

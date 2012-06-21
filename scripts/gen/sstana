@@ -1,5 +1,5 @@
 :
-#sstana               version:  20030806
+#sstana               version:  20040817
 set  -euxv
 
 #=======================================================================
@@ -41,16 +41,24 @@ satid[2]=246
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  class=$REINICLASS
   stream=$REINISTREAM
   fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  class=$CLASS
   stream=$STREAM
-  fclength=$PERIOD_4D
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    fclength=$PERIOD
+  else
+    fclength=$PERIOD_4D
+  fi
 fi
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 else
   nstream=1025
 fi
@@ -66,7 +74,7 @@ hourfg=$( substring  $fcbase  9 10 )
 ifstype=$( echo $IFSMODE  |  cut -c1-2 )
 if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
   time_slots=0
-  first_step=$((PERIOD_4D+PERIOD))
+  first_step=$((fclength+PERIOD))
   hh=0
   while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
     time_slots=$((time_slots+1))
@@ -109,13 +117,28 @@ while [[ $slot  -le  $time_slots ]] ; do
     pers_list=sst
   fi
 
+  if [[ $slot -eq 1 ]] ; then
+    expverp=$expver
+    classp=$class
+    streamp=$stream 
+  else
+    expverp=$EXPVER
+    classp=$CLASS
+    streamp=$STREAM 
+  fi
+
   mars << EOF
     retrieve,
-      class=$CLASS,expver=$expver,stream=$stream,
+      class=$class,expver=$expver,stream=$stream,
       levtype=sfc,repres=gg,
       date=$datefg,time=$hourfg,step=$stepfc,type=fc,
       param=ci/sst,target="fgsst".
+EOF
+
+  mars << EOF
     retrieve,
+      class=$classp,expver=$expverp,stream=$streamp,
+      levtype=sfc,repres=gg,
       date=$pdate,time=$phour,step=0,type=an,
       param=$pers_list,target="previous".
 EOF

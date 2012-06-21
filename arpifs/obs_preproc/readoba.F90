@@ -157,7 +157,6 @@ if (CL_dbname /= ' ') then
 
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
-      CALL GSTATS(71,0)
       CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
        & LLSAVE, LLSWAPOUT, &
        & inandat, inantim, imxupd, &
@@ -165,7 +164,6 @@ if (CL_dbname /= ' ') then
        & itslots, &
        & inproca, inprocb, &
        & idummy, LLdummy, LLdummy)  
-      CALL GSTATS(71,1)
     endif ! if (ienv == 1) then ...
   endif  
 else

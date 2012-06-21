@@ -5,6 +5,7 @@
 static 
 int (*unpack_func_list[])
      (int method,
+      int swp, int can_swp_data,
       int new_version,
       const unsigned int packed_data[], 
       int len_packed_data,
@@ -24,11 +25,12 @@ int (*unpack_func_list[])
   /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
      with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
   upcma_21to29_driver, 
+  upcma_255_driver /* Method 255 : Only RMDI's will be packed */
 };
 
 
 int
-upcma_hdr(FILE *fp_in, 
+upcma_hdr(FILE *fp_in, int *swp,
 	  unsigned int *hdr, int read_hdr,
 	  int *method, int *replen, int *msgbytes,
 	  double *nmdi, double *rmdi,
@@ -39,9 +41,16 @@ upcma_hdr(FILE *fp_in,
   unsigned int word4 = 0;
   int undef =  0x8B8B8B8B;
 
+  *swp = 0;
   *nmdi = undef;
   *rmdi = undef;
   *new_version = 0;
+
+#ifdef DEBUG
+  fprintf(stderr,
+	  "upcma_hdr(fp_in=0x%x, read_hdr=%d) : HDRLEN=%d\n",
+	  fp_in, read_hdr, HDRLEN);
+#endif
 
   rc = (fp_in && read_hdr) ? fread(hdr, sizeof(*hdr), HDRLEN, fp_in) : HDRLEN;
 
@@ -49,11 +58,31 @@ upcma_hdr(FILE *fp_in,
     if (fp_in && feof(fp_in)) rc = 0;
   }
   else {
+    const int hdrlen = HDRLEN;
+    *swp = (hdr[0] == AMCP) ? 1 : 0;
+
+#ifdef DEBUG
+    fprintf(stderr,"upcma_hdr(0): swap bytes (*swp) is %d\n",*swp);
+#endif
+
+    if (*swp) swap4bytes_(hdr,&hdrlen); /* swap bytes */
+
+#ifdef DEBUG
+    fprintf(stderr,"upcma_hdr(1): hdr[0]=%u, PCMA=%u\n",hdr[0],PCMA);
+#endif
+
     if (hdr[0] == PCMA) {
       *new_version = PCMA_NEW_VERSION(hdr); /* Also the same as PCMA_HDRLEN - HDRLEN, if new */
       *method   = hdr[1]/MAXSHIFT;
       *replen   = hdr[1]%MAXSHIFT;
       *msgbytes = hdr[2];
+      if (*swp) swap4bytes_(hdr,&hdrlen); /* restore */
+
+#ifdef DEBUG
+      fprintf(stderr,
+	      "upcma_hdr(2): *new_version=%d, *method=%d, *replen=%d, *msgbytes=%d\n",
+	      *new_version, *method, *replen, *msgbytes);
+#endif
 
       if (*new_version) {
 	int rc2 = (fp_in && read_hdr) ? 
@@ -65,9 +94,15 @@ upcma_hdr(FILE *fp_in,
 	   errflg++;
 	}
 	else {
-	  *replen = word4 = hdr[3];
+	  const int one = 1;
+	  const int two = 2;
+	  *replen = hdr[3];
+	  if (*swp) swap4bytes_(replen,&one); /* swap bytes */
+	  word4 = *replen;
+	  if (*swp) swap8bytes_(&hdr[4],&two); /* swap bytes */
 	  memcpy(nmdi, &hdr[4], sizeof(*nmdi));
 	  memcpy(rmdi, &hdr[6], sizeof(*rmdi));
+	  if (*swp) swap8bytes_(&hdr[4],&two); /* restore */
 	  rc += *new_version;
 	}
       }
@@ -89,10 +124,11 @@ upcma_hdr(FILE *fp_in,
       fprintf(stderr,"hdr[2] = %u : Should be = No. of packed bytes\n",hdr[2]);
       fprintf(stderr,"The following are present only if the report length in hdr[1] is zero:\n");
       fprintf(stderr,"word4  = %u ; Should be = report length (in new version)\n",word4);
-      fprintf(stderr,"nmdi   = %20.10g ; Should be = NMDI used in the msg\n",*nmdi);
-      fprintf(stderr,"rmdi   = %20.10g ; Should be = RMDI used in the msg\n",*rmdi);
+      fprintf(stderr,"nmdi   = %.20g ; Should be = NMDI used in the msg\n",*nmdi);
+      fprintf(stderr,"rmdi   = %.20g ; Should be = RMDI used in the msg\n",*rmdi);
       rc = -2; /* Unrecognized message */
     }
+
   }
 
   return rc;
@@ -134,7 +170,8 @@ upcma_data(FILE *fp_in, const unsigned int *hdr,
 
 
 int
-upcma(        FILE *fp_in,
+upcma(          int can_swp_data,
+              FILE *fp_in,
               FILE *fp_out,
             double  cma[],
               int   lencma,
@@ -144,7 +181,7 @@ upcma(        FILE *fp_in,
       )
 {
   int rc = 0;
-  static unsigned int hdr[PCMA_HDRLEN];
+  unsigned int hdr[PCMA_HDRLEN];
   double *ptrcma = cma;
   double *cmabuf = NULL;
   int maxalloc_cma = 0;
@@ -166,13 +203,13 @@ upcma(        FILE *fp_in,
 
   while (fp_out || lencma > 0) {
     int hdrlen = HDRLEN;
-    int new_version ;
+    int swp, new_version;
     int method, replen, msgbytes;
     double nmdi, rmdi;
     int count;
     unsigned int *phdr = hdr_in ? hdr_in : hdr;
 
-    rc = upcma_hdr(fp_in, 
+    rc = upcma_hdr(fp_in, &swp,
 		   phdr, (hdr_in == NULL),
 		   &method, &replen, &msgbytes,
 		   &nmdi, &rmdi,
@@ -231,6 +268,7 @@ upcma(        FILE *fp_in,
       if (rc != count) goto finish;
       
       rc = unpack_func_list[look_up[method]](method,
+					     swp, can_swp_data,
 					     new_version,
 					     &packed_data[hdrlen],
 					     count-hdrlen,         /* excluding header */
@@ -270,7 +308,8 @@ upcma(        FILE *fp_in,
 
 
 void
-upcmaTOcma(const unsigned int  packed_hdr[],
+upcmaTOcma(const          int *can_swp_data,
+	   const unsigned int  packed_hdr[],
            const unsigned int  packed_stream[],
                        double  cma[],
                     const int *lencma,
@@ -278,16 +317,21 @@ upcmaTOcma(const unsigned int  packed_hdr[],
 {
   int rc = 0;
   int hdrlen = HDRLEN;
-  int new_version;
+  int swp, new_version;
   const unsigned int *hdr  = &packed_hdr[0];
   const unsigned int *data = &packed_stream[0];
   int method, replen, msgbytes;
   double nmdi, rmdi;
 
-  rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
+  rc = upcma_hdr(NULL, &swp,
+		 (unsigned int *)hdr, 0,
 		 &method, &replen, &msgbytes,
 		 &nmdi, &rmdi,
 		 &new_version);
+
+#ifdef DEBUG
+  fprintf(stderr,"upcmaTOcma(): swp=%d, *can_swp_data=%d\n",swp,*can_swp_data);
+#endif
 
   hdrlen += new_version;
 
@@ -312,6 +356,7 @@ upcmaTOcma(const unsigned int  packed_hdr[],
 	|| (method >= 21 && method <= 29)
 	) {
       rc = unpack_func_list[look_up[method]](method,
+					     swp, *can_swp_data,
 					     new_version,
 					     data,
 					     datalen,
@@ -348,12 +393,13 @@ upcma_info_(const unsigned int  packed_hdr[],
 #define INFOLEN (PCMA_HDRLEN + 1)
   int rc = 0;
   int hdrlen = HDRLEN;
-  int new_version;
+  int swp, new_version;
   const unsigned int *hdr  = &packed_hdr[0];
   int method, replen, msgbytes;
   double nmdi, rmdi;
 
-  rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
+  rc = upcma_hdr(NULL, &swp,
+		 (unsigned int *)hdr, 0,
 		 &method, &replen, &msgbytes,
 		 &nmdi, &rmdi,
 		 &new_version);
@@ -393,7 +439,8 @@ upcma_info_(const unsigned int  packed_hdr[],
 
 
 void
-pcma2cma_(const unsigned int  packed_data[],
+pcma2cma_(const          int *can_swp_data,
+	  const unsigned int  packed_data[],
 	           const int *packed_len,
                       double  cma[],
                    const int *lencma,
@@ -411,13 +458,14 @@ pcma2cma_(const unsigned int  packed_data[],
 
   while (rc >= 0 && pklen > HDRLEN && cmalen > 0) { /* yes: HDRLEN, *not* PCMA_HDRLEN */
     int hdrlen = HDRLEN;
-    int new_version;
+    int swp, new_version;
     const unsigned int *hdr  = pdata;
     const unsigned int *data;
     int method, replen, msgbytes;
     double nmdi, rmdi;
 
-    rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
+    rc = upcma_hdr(NULL, &swp,
+		   (unsigned int *)hdr, 0,
 		   &method, &replen, &msgbytes,
 		   &nmdi, &rmdi,
 		   &new_version);
@@ -425,7 +473,11 @@ pcma2cma_(const unsigned int  packed_data[],
     hdrlen += new_version;
     data = pdata + hdrlen;
 
-   /* printf("method=%d, replen=%d, msgbytes=%d\n",method, replen, msgbytes); */
+    /*
+    fprintf(stderr,
+	    "pcma2cma_(): method=%d, replen=%d, msgbytes=%d, swp=%d, can_swp=%d, new_version=%d\n",
+	    method, replen, msgbytes, swp, *can_swp_data, new_version);
+    */
 
     if (rc != hdrlen) {
       /* Error : Possibly not a packed CMA-report at all */
@@ -448,6 +500,7 @@ pcma2cma_(const unsigned int  packed_data[],
 	  || (method >= 21 && method <= 29)
 	  ) {
 	rc = unpack_func_list[look_up[method]](method,
+					       swp, *can_swp_data,
 					       new_version,
 					       data,
 					       datalen,
@@ -455,6 +508,14 @@ pcma2cma_(const unsigned int  packed_data[],
 					       nmdi, rmdi,
 					       NULL,
 					       ptr_cma, replen);
+
+	/*
+	if (replen >= 3) {
+	  fprintf(stderr,
+		  "\tunpack: rc=%d; replen=%d, cma[0]=%.20g; cma[1]=%.20g .. cma[last]=%.20g\n",
+		  rc, replen, ptr_cma[0], ptr_cma[1], ptr_cma[replen-1]);
+	}
+	*/
 
 	/* printf("rc=%d, count=%d, datalen=%d\n",rc, count, datalen); */
 

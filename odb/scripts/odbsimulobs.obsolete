@@ -1,0 +1,94 @@
+#!/bin/ksh
+#
+# odbsimulobs -l dbname [-i input_file_1 [-i input_file_2 ...]]
+#
+# Creates ODB database from data layout <dbname>.ddl
+# and passes text input files into the database
+#
+# Author: Sami Saarinen, 1-Oct-2003
+#
+
+USAGE="odbsimulobs -l dbname [-i input_file_1 [-i input_file_2 ...]]"
+
+FLAGS=i:l:
+
+input=""
+dbname=""
+
+abort=no
+while getopts ${FLAGS} i
+do
+  case $i in
+  l)    dbname="$OPTARG";;
+  i)    input="${input}$OPTARG ";;
+  \?)   abort=yes; break;;
+  esac
+done
+
+if [[ "$dbname" = "" ]] ; then
+  echo "***Error: database name not given (-l dbname)"
+  abort=yes
+elif [[ ! -f $dbname.ddl ]] ; then
+  echo "***Error: Data definition file ($dbname.ddl) not found"
+  abort=yes
+fi
+
+if [[ $abort = yes ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#---- Create database libs ----
+
+newodb $dbname
+
+#---- Link simulobs2odb.x executable ----
+
+if [[ ! -f Simulobs2odb.o ]] || \
+   [[ $ODB_LIBPATH/libodbmain.a -nt Simulobs2odb.o ]] ; then
+  ar -x $ODB_LIBPATH/libodbmain.a Simulobs2odb.o
+fi
+
+odbf90 Simulobs2odb.o -lodb -l$dbname -o simulobs2odb.x
+
+#---- Handle IOASSIGN ----
+
+chmod u+x $dbname.setup
+$dbname.setup > $dbname.IOASSIGN
+export IOASSIGN=$dbname.IOASSIGN
+
+#---- Massage input files through a Perl-filter ----
+
+rc=0
+filelist=""
+prep_input=""
+for f in $input
+do
+  if [[ -f $f ]] ; then
+    newfile=$(basename $f).$$
+    filelist="$filelist$newfile "
+    perl -w $ODB_BINPATH/simulobs.pl < $f > $newfile || {
+      echo "**Error(s) encountered while massaging input file $f"
+      rc=1
+    }
+    if [[ $rc -eq 0 ]] ; then
+      prep_input="${prep_input}-i $newfile "
+    fi
+  fi
+done
+
+#---- Run ----
+
+if [[ $rc -eq 0 ]] ; then
+  ./simulobs2odb.x -l $dbname -n -s 1 $prep_input || rc=$?
+fi
+
+rm -f $filelist
+
+if [[ $rc -ne 0 ]] ; then
+  echo "Exiting with error code = $rc"
+fi
+
+exit $rc
+
+

@@ -53,6 +53,7 @@ USE YOMJG    , ONLY : LCORCOSU ,NJBVERB
 !    02-03-26  M. Jerczynski: removal of LGSA
 !    03-01-22  C. Fischer: implement LCORCOSU
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    04-10-07  C.Soci: CY29 cleaning
 !    ------------------------------------------------------------------
 #endif
 
@@ -98,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !       0. Describe initialization method
 
 IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
-CALL GSTATS(1921,0)
 IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
  & CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')  
 IFLEVG=KLEV
@@ -132,6 +132,7 @@ IF (CDJBTYPE=='STABAL96') THEN
 !  1.1 Read GSA files for STABAL
 !      (later we would like to introduce the domain parameters control)
 
+  CALL GSTATS(1705,0)
   IF (MYPROC==IOMASTER) THEN
     WRITE(NULOUT,*) '1.Reading STABAL96 GSA covariances'
 !         GSA file header
@@ -232,6 +233,7 @@ IF (CDJBTYPE=='STABAL96') THEN
     ENDDO
     CLOSE(NULTMP)
   ENDIF
+  CALL GSTATS(1705,1)
   IF (NPROC > 1) THEN
     CALL COMMJBDAT(CDJBTYPE,NFLEVG,ITRUNC,ZPDAT,&
      & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)  
@@ -242,7 +244,6 @@ ELSE
   CALL ABOR1(' *** Unknown options for SUEJBDAT96 ! ***')
 
 ENDIF
-CALL GSTATS(1921,1)
 
 !---------------------------------------------------------------------------
 
@@ -254,7 +255,6 @@ IF (NFLEVG/=IFLEVG) CALL ABOR1(&
 
 ! P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is unbal q.
 
-CALL GSTATS(1921,0)
 IMN=MIN(NSMAX,ITRUNC)
 PCOVP(:,:,0:IMN)  =ZFCOVP(:,:,0:IMN)
 PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
@@ -269,7 +269,6 @@ DO JJ=1,NFLEVG
   PCOVP(JJ,JJ,0)=1.0_JPRB
   PCOVD(JJ,JJ,0)=1.0_JPRB
 ENDDO
-CALL GSTATS(1921,1)
 
 ! here - for Arpege - they reset q correlations above 100hPa to 0 
 ! nothing done for ALADIN ? (ms)
@@ -279,12 +278,10 @@ CALL GSTATS(1921,1)
 !       5.1  Make covariance matrices compactly supported
 
 IF (LCORCOSU) THEN
-  CALL GSTATS(1921,0)
   IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
      & SIZE(PCOVP,1),SIZE(PCOVP,3))  
   ENDIF
-  CALL GSTATS(1921,1)
 ENDIF
 
 IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)

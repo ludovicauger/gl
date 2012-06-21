@@ -49,12 +49,8 @@ WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 set +a
 
-if [[ $IFSMODE = hybrid_4d3d ]] ; then
-  if [[ $STREAM = SCDA ]] ; then
-    IFSMODE=$HY_MODE
-  else
-    IFSMODE=4d_inc
-  fi
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
 fi
 
 #========================================================================

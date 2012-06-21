@@ -1,0 +1,26 @@
+#!/bin/ksh
+#
+# A script to invoke C-compilation with correct ODB-include path.
+#
+# Usage: odbcc [flags] c-file(s) [object(s)]
+#
+# Note: does ONLY compilation, no linking
+#
+# Author: Sami Saarinen, ECMWF, 2003
+#
+#
+
+if [[ $# -lt 1 ]] ; then
+  head -8 $0 | tail -7
+  exit 1
+fi
+
+set -e
+
+netcdfinc=""
+if [[ -f /usr/local/apps/netcdf/include/netcdf.h ]] ; then
+  netcdfinc="-I/usr/local/apps/netcdf/include"
+fi
+
+echo $ODB_CC $netcdfinc -c $*
+exec $ODB_CC $netcdfinc -c $*

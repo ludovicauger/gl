@@ -52,14 +52,14 @@ SUBROUTINE CHGRIDF(CDFN,LDLIMDRYQ,KOUT,KGP,KFIRST,KLAST,YD_PB1,YD_PB2)
 !          - removal code under LRPOLE.
 !        E. Holm    : 99-05-03  Prevent increments causing negative ozone
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+USE GRIDPOINT_BUFFERS , ONLY : GRIDPOINT_BUFFER
 
 IMPLICIT NONE
 
@@ -77,10 +77,8 @@ INTEGER(KIND=JPIM) :: IBL, IEND,&
  & IPCT, IST, J, JGP, JKGLO  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

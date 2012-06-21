@@ -53,11 +53,11 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !                                         parallel for NOUTTYPE=1
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMP    , ONLY :         NOUTTYPE 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY :     NCONF    ,LOBSC1   
@@ -103,11 +103,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "prepfdb.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "wrbudg.intfb.h"
 #include "wroutgpgb.intfb.h"
 

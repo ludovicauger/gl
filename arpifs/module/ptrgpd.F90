@@ -169,6 +169,8 @@ SAVE
 ! VDLZ0H  - logarithm of roughness length for heat  (ECMWF)
 ! VDTCW   - total column water (all phases)         (ECMWF)
 ! VDTCWV  - total column water vapour               (ECMWF)
+! VDTCLW  - total column liquid water               (ECMWF)
+! VDTCIW  - total column ice water                  (ECMWF)
 ! VDTCO3  - total column ozone                      (ECMWF)
 ! VDSSRD  - surface solar radiation downward        (ECMWF)
 ! VDSTRD  - surface thermal radiation downward      (ECMWF)
@@ -451,6 +453,8 @@ INTEGER(KIND=JPIM) :: MVDZ0F
 INTEGER(KIND=JPIM) :: MVDLZ0H
 INTEGER(KIND=JPIM) :: MVDTCW
 INTEGER(KIND=JPIM) :: MVDTCWV
+INTEGER(KIND=JPIM) :: MVDTCLW
+INTEGER(KIND=JPIM) :: MVDTCIW
 INTEGER(KIND=JPIM) :: MVDTCO3
 INTEGER(KIND=JPIM) :: MVDSSRD
 INTEGER(KIND=JPIM) :: MVDSTRD

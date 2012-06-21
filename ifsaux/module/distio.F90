@@ -697,7 +697,7 @@ INTEGER(KIND=JPIM), intent(in)          , optional :: kout
 character(len=*), intent(out), optional :: cdout
 INTEGER(KIND=JPIM) :: i
 if (MRFSDIR == notdef) then
-  call GETENV('MRFSDIR', MRFSDIR)
+  call GETENV('DIST_MRFSPATH', MRFSDIR)
   MRFSDIR = adjustl(MRFSDIR)
   i = len_trim(MRFSDIR)
   LOOP: do while (i > 0)

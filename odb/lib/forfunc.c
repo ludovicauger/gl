@@ -10,8 +10,11 @@
   Registration: [returns hash index]
   put_forfunc(funcs, handle, poolno, it, "dataname");
 
-  Get funcs pointer:
-  funcs = get_forfunc(handle, poolno, it, "dataname");
+  Get funcs pointer: do abort, if not found
+  funcs = get_forfunc(handle, poolno, it, "dataname", 1);
+
+  Get funcs pointer: do *not* abort, if not found
+  funcs = get_forfunc(handle, poolno, it, "dataname", 0);
 
   Disable particular funcs at triplet: [returns nothing; may become active again (dyn.linking)]
   nullify_forfunc(handle, poolno, it, "dataname");
@@ -28,12 +31,14 @@
 #define FORFUNC_HASHSIZE 1021U
 #endif
 
+PRIVATE int FORFUNC_mylock = 0; /* A specific OMP-lock; initialized once only in
+				   odb/lib/codb.c, routine codb_init_omp_locks_() */
+
 XPRIVATE uint FORFUNC_hashsize = 0;
 
 typedef struct _FORFUNC_Hash_Table {
   int handle;
   int poolno;
-  int it; /* thread id */
   char *dataname;
   ODB_Funcs *key;
   struct _FORFUNC_Hash_Table *collision;
@@ -41,15 +46,10 @@ typedef struct _FORFUNC_Hash_Table {
 
 XPRIVATE FORFUNC_Hash_Table **FORFUNC_hashtable = NULL;
 
-XPRIVATE uint FORFUNC_hashmin = INT_MAX;
-XPRIVATE uint FORFUNC_hashmax = 0;
-
 PRIVATE uint
-Hash(int handle, int poolno, int *it, const char *s)
+Hash(int handle, int poolno, const char *s)
 { 
-  uint hashval;
-  if (IS_TABLE(s)) *it = 0;
-  hashval = poolno + 100 * (handle + 100 * (*it)); /* it & handle typically << 100 */
+  uint hashval = 100 * poolno + handle; /* handle typically << 100 */
   for (; *s ; s++) {
     hashval = (*s) + 31U * hashval;
   }
@@ -61,6 +61,7 @@ Hash(int handle, int poolno, int *it, const char *s)
 PRIVATE void
 HashInit()
 {
+  coml_set_lockid_(&FORFUNC_mylock);
   if (!FORFUNC_hashtable) {
     char *p = getenv("ODB_FORFUNC_HASHSIZE");
     if (p) {
@@ -69,8 +70,16 @@ HashInit()
     }
     else
       FORFUNC_hashsize = FORFUNC_HASHSIZE;
-    CALLOC(FORFUNC_hashtable, FORFUNC_hashsize);
+    {
+      int inumt = get_max_threads_();
+      int it;
+      ALLOC(FORFUNC_hashtable, inumt + 1); /* entries 0 for TABLEs, 1..inumt for VIEWs */
+      for (it = 0; it <= inumt ; it++) {
+	CALLOC(FORFUNC_hashtable[it], FORFUNC_hashsize);
+      }
+    }
   }
+  coml_unset_lockid_(&FORFUNC_mylock);
 }
 
 PRIVATE FORFUNC_Hash_Table *
@@ -80,11 +89,16 @@ NewEntry(void)
   ALLOC(p, 1);
   p->handle    = 0;
   p->poolno    = 0;
-  p->it        = -1;
   p->dataname  = NULL;
   p->key       = NULL;
   p->collision = NULL;
   return p;
+}
+
+PUBLIC void
+init_FORFUNC_lock()
+{
+  coml_init_lockid_(&FORFUNC_mylock);
 }
 
 /*---
@@ -105,30 +119,24 @@ put_forfunc(ODB_Funcs *funcs,
 
   if (!FORFUNC_hashtable) HashInit();
 
-  rc = index = Hash(handle, poolno, &it, dataname);
-  FORFUNC_hashmin = MIN(FORFUNC_hashmin, index);
-  FORFUNC_hashmax = MAX(FORFUNC_hashmax, index);
+  rc = index = Hash(handle, poolno, dataname);
+  if (IS_TABLE(dataname)) it = 0;
+  p = &FORFUNC_hashtable[it][index];
 
-  p = FORFUNC_hashtable[index];
-
-  if (!p) {
-    p = NewEntry();
-    FORFUNC_hashtable[index] = p;
-  }
-  
-  while (p->dataname) {
+  while (p && p->dataname) {
     if (p->handle == handle &&
 	p->poolno == poolno &&
-	p->it == it &&
 	strequ(p->dataname, dataname)) {
-      extern int static_mode;
-      if (p->key && static_mode) {
+      extern int ODBstatic_mode;
+      if (p->key && ODBstatic_mode) {
 	/* Do not allow reassignment in static mode; be more relaxed in dynamic one */
-	fprintf(stderr,
-		"put_forfunc: (handle,poolno,it,dataname)=(%d,%d,%d,'%s') already assigned to address=0x%x\n",
-		p->handle, p->poolno, p->it, p->dataname, p->key);
-	rc = -1;
-	raise(SIGABRT);
+	if (p->key != funcs) {
+	  fprintf(stderr,
+"put_forfunc: (handle,poolno,it,dataname)=(%d,%d,%d,'%s') already assigned to address=0x%x, funcs=0x%x\n",
+		  p->handle, p->poolno, it, p->dataname, p->key, funcs);
+	  rc = -1;
+	  RAISE(SIGABRT);
+	}
 	goto finish; /* Already in list */
       }
       else {
@@ -143,11 +151,10 @@ put_forfunc(ODB_Funcs *funcs,
       p->collision = NewEntry();
       p = p->collision;
     }
-  } /* while (p->dataname) */
+  } /* while (p && p->dataname) */
 
   p->handle   = handle;
   p->poolno   = poolno;
-  p->it       = it;
   p->dataname = STRDUP(dataname);
   p->key      = funcs;
 
@@ -158,7 +165,7 @@ put_forfunc(ODB_Funcs *funcs,
 
 /*---
   Get funcs pointer:
-  funcs = get_forfunc(handle, poolno, it, "dataname");
+  funcs = get_forfunc(handle, poolno, it, "dataname", do_abort);
   ---*/
 
 
@@ -166,7 +173,8 @@ PUBLIC ODB_Funcs *
 get_forfunc(int handle, 
             int poolno, 
             int it, 
-            const char *dataname)
+            const char *dataname,
+	    int do_abort)
 {
   ODB_Funcs *retfunc = NULL;
   uint index;
@@ -174,26 +182,30 @@ get_forfunc(int handle,
 
   if (!FORFUNC_hashtable) HashInit();
 
-  index = Hash(handle, poolno, &it, dataname);
-  p = FORFUNC_hashtable[index];
+  index = Hash(handle, poolno, dataname);
+  if (IS_TABLE(dataname)) it = 0;
+  p = &FORFUNC_hashtable[it][index];
 
-  if (!p) {
-    fprintf(stderr,
-	    "get_forfunc: Unregistered (handle,poolno,it,dataname)=(%d,%d,%d,'%s')\n",
-	    handle,poolno,it,dataname);
-    raise(SIGABRT);
+  if (!p->dataname) {
+    if (do_abort) {
+      fprintf(stderr,
+	      "get_forfunc: Unregistered (handle,poolno,it,dataname)=(%d,%d,%d,'%s')\n",
+	      handle,poolno,it,dataname);
+      RAISE(SIGABRT);
+    }
   }
   else {
-    while (p->dataname) {
+    while (p && p->dataname) {
       if (p->handle == handle &&
 	  p->poolno == poolno &&
-	  p->it == it &&
 	  strequ(p->dataname, dataname)) {
 	if (!p->key) {
-	  fprintf(stderr,
-		  "get_forfunc: In (handle,poolno,it,dataname)=(%d,%d,%d,'%s') key-address was NULL\n",
-		  handle,poolno,it,dataname);
-	  raise(SIGABRT);
+	  if (do_abort) {
+	    fprintf(stderr,
+		    "get_forfunc: In (handle,poolno,it,dataname)=(%d,%d,%d,'%s') key-address was NULL\n",
+		    handle,poolno,it,dataname);
+	    RAISE(SIGABRT);
+	  }
 	}
 	else {
 	  /* Valid and found */
@@ -204,13 +216,15 @@ get_forfunc(int handle,
       if (p->collision) 
 	p = p->collision;
       else {
-	fprintf(stderr,
-		"get_forfunc: (handle,poolno,dataname)=(%d,%d,%d,'%s') unregistered\n",
-		handle,poolno,it,dataname);
-	raise(SIGABRT);
-	break; /* never actually gets here ... */
+	if (do_abort) {
+	  fprintf(stderr,
+		  "get_forfunc: (handle,poolno,it,dataname)=(%d,%d,%d,'%s') unregistered\n",
+		  handle,poolno,it,dataname);
+	  RAISE(SIGABRT);
+	}
+	break;
       }
-    } /* while (p->dataname) */
+    } /* while (p && p->dataname) */
   }
 
   return retfunc;
@@ -232,25 +246,23 @@ nullify_forfunc(int handle,
 
   if (!FORFUNC_hashtable) HashInit();
 
-  index = Hash(handle, poolno, &it, dataname);
-  p = FORFUNC_hashtable[index];
+  index = Hash(handle, poolno, dataname);
+  if (IS_TABLE(dataname)) it = 0;
+  p = &FORFUNC_hashtable[it][index];
 
-  if (p) {
-    while (p->dataname) {
-      if (p->handle == handle &&
-	  p->poolno == poolno &&
-	  p->it == it &&
-	  strequ(p->dataname, dataname)) {
-	p->key = NULL; /* Disable (this entry should be the only one) */
-	break;
-      }
-      if (p->collision) 
-	p = p->collision;
-      else {
-	break;
-      }
-    } /* while (p->dataname) */
-  }
+  while (p && p->dataname) {
+    if (p->handle == handle &&
+	p->poolno == poolno &&
+	strequ(p->dataname, dataname)) {
+      p->key = NULL; /* Disable (this entry should be the only one) */
+      break;
+    }
+    if (p->collision) 
+      p = p->collision;
+    else {
+      break;
+    }
+  } /* while (p && p->dataname) */
 }
 
 /*---
@@ -284,29 +296,33 @@ print_forfunc_(const int *enforce,
 
   if (msg_len > 0) fprintf(stderr,"print_forfunc_: %s\n",p_msg);
   fprintf(stderr,
-	  "print_forfunc_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
-	  FORFUNC_hashsize, FORFUNC_hashmin, FORFUNC_hashmax, FORFUNC_hashtable);
+	  "print_forfunc_: hashsize=%u, hashtable at 0x%x\n",
+	  FORFUNC_hashsize, FORFUNC_hashtable);
 
   if (FORFUNC_hashtable) {
-    for (j=FORFUNC_hashmin; j<=FORFUNC_hashmax; j++) {
-      FORFUNC_Hash_Table *p = FORFUNC_hashtable[j];
-      int k=1;
-      if (p) entries++;
-      while (p) {
-	fprintf(stderr,
-		"hash#%d [hit#%d] : (hdle=%d,pool=%d,it=%d,'%s') maps to address=0x%x\n",
-		j,k,
-		p->handle, 
-		p->poolno, 
-		p->it, 
-		p->dataname ? p->dataname : NIL, 
-		p->key);
-	p = p->collision;
-	k++;
-	hits++;
-      } /* while (p) */
-    } /* for (j=FORFUNC_hashmin; j<=FORFUNC_hashmax; j++) */
-  } /* if (FORFUNC_hashtable) */
+    int inumt = get_max_threads_();
+    int it;
+    for (it = 0; it <= inumt ; it++) {
+      for (j=0; j<FORFUNC_hashsize; j++) {
+	FORFUNC_Hash_Table *p = &FORFUNC_hashtable[it][j];
+	int k=1;
+	if (p->dataname) entries++;
+	while (p && p->dataname) {
+	  fprintf(stderr,
+		  "hash#%d [hit#%d] : (hdle=%d,pool=%d,it=%d,'%s') maps to address=0x%x\n",
+		  j,k,
+		  p->handle, 
+		  p->poolno, 
+		  it, 
+		  p->dataname ? p->dataname : NIL, 
+		  p->key);
+	  p = p->collision;
+	  k++;
+	  hits++;
+	} /* while (p) */
+      } /* for (j=0; j<FORFUNC_hashsize; j++) */
+    } /* if (FORFUNC_hashtable) */
+  }
 
   fprintf(stderr,"print_forfunc_: Total %d hits in %d hash-entries\n",hits,entries);
 

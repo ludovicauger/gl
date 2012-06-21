@@ -29,6 +29,9 @@ inidate=`echo $BASETIME | cut -c 1-8`
 if [ ${inidate} -ge 19971125 ] && [ $INICLASS = od ] && [ $INIPERIOD_4D = 6 ] ; then
   inidate=`newdate $BASETIME -3 | cut -c 1-8`
   inihour=`newdate $BASETIME -3 | cut -c 9-10`
+elif [ $INICLASS = e4 ] ; then
+  inidate=`newdate $BASETIME -3 | cut -c 1-8`
+  inihour=`newdate $BASETIME -3 | cut -c 9-10`
 elif [ $INIPERIOD_4D = 12 ] ; then
   inidate=`newdate $BASETIME -9 | cut -c 1-8`
   inihour=`newdate $BASETIME -9 | cut -c 9-10`

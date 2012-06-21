@@ -52,6 +52,7 @@ SUBROUTINE SUELCZ
 !    C. Fischer   : 03-04-07 lrain and adapt to control_vector type
 !             M. Leutbecher : 2003-06 LRENORMALIZE switch added
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Soci     08-Oct-2004 CY29 phasing
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +76,7 @@ USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
  & LSYMCHECK,L_SOS    ,L_EOFS   ,L_BALANCED_REDUCTION,&
  & L_USE_CONGRAD      ,L_UNPREDICTABLE_COMPONENTS,&
  & YSTATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
- & LRENORMALIZE  
+ & LRENORMALIZE, L_SUBSPACE_SVS, N_DIM_SUBSPACE
 USE YOMCVA   , ONLY : YVAZX
 USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
@@ -117,6 +118,8 @@ LCHSYMEIG=.FALSE.
 LSYMCHECK=.FALSE.
 LRENORMALIZE=.FALSE.
 L_UNPREDICTABLE_COMPONENTS=.FALSE.
+L_SUBSPACE_SVS=.FALSE.
+N_DIM_SUBSPACE=0
 L_SOS =.FALSE.
 L_EOFS=.FALSE.
 L_BALANCED_REDUCTION=.FALSE.
@@ -387,13 +390,9 @@ IF(LOCNORM) THEN
   ALON3=ALON3*RPI/180._JPRB
 ENDIF
 
-!-----------------------------------------------------------------------
-!***MODIF_AD_B
 IF (LRENORMALIZE) THEN
   WRITE(NULOUT,'('' LRENORMALIZE : '',L2)') LRENORMALIZE
 ENDIF
-!***MODIF_AD_E
-!-----------------------------------------------------------------------
 
 IF(LSPTRLC0) THEN
   WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')&

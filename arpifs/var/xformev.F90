@@ -53,26 +53,28 @@ subroutine xformev(kmxvec,ldanerr)
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
 !       G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
 !       Y.Tremolet  02-08-06 - Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud    01-Oct-2003 CY28 Cleaning
+!       C.Cardinali 03-12-03 - Analysis Sensitivity to Observations
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA
+USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SP5A3    ,SP5A2
+USE YOMSP    , ONLY : SP5A3    ,SP5A2   ,SPA3     ,SPA2
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
- & LEVECCNTL,LEVECGRIB,NWRIEVEC  
+ & LEVECCNTL,LEVECGRIB,NWRIEVEC ,NSSHEV_COUNT   ,NHEVECS, LANOBS  
 USE YOMJG    , ONLY : LSUBBG
-USE YOMLUN   , ONLY :    NULERR
+USE YOMLUN   , ONLY :    NULERR, NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,YVCGLEV   ,&
  & RCGLEV   ,NVCGLPC  ,NVCGLEV  
-USE YOMMP    , ONLY : NOUTTYPE
+USE YOMMP    , ONLY : NOUTTYPE ,NPSP
 USE YOMIO    , ONLY : LPPTSF
-USE YOMVRTL  , ONLY : L131TL
+USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
@@ -88,9 +90,11 @@ REAL(KIND=JPRB) :: ZDUM(1,1)
 TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YL_ZCGLWK
 type(control_vector) :: YL_ZY
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
+
 REAL(KIND=JPRB) :: zlam(kmxvec),zmat(kmxvec,kmxvec)
 REAL(KIND=JPRB), ALLOCATABLE :: zbge(:,:),zane(:,:)
-INTEGER(KIND=JPIM) :: inpcvs,invecs,invtot,i,info &
+INTEGER(KIND=JPIM) :: inpcvs,invecs,i,info &
  & ,IOUTTYPE,ipct,istc,iendc,ikl  
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
@@ -99,12 +103,6 @@ logical :: llfdbop,LLPPTSF,LL131TL,LLOBS
 CHARACTER :: CLFCGL*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "savmini.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
@@ -112,10 +110,16 @@ END INTERFACE
 #include "cnt3tl.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
+#include "savmini.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "supp.intfb.h"
 #include "wrmlpp.intfb.h"
+#include "sualldfi.intfb.h"
+#include "sudealldfi.intfb.h" 
+!     ------------------------------------------------------------------
 
 !--- read eigenvalues of the preconditioner
 
@@ -134,10 +138,10 @@ zlam(inpcvs+1:inpcvs+invecs) = RCGLEV(:)
 
 !--- assign buffer for work file
 
-invtot = min(kmxvec,invecs+inpcvs)
+NHEVECS = min(kmxvec,invecs+inpcvs)
 
-ALLOCATE (YL_ZCGLWK(invtot))
-DO i=1,invtot
+ALLOCATE (YL_ZCGLWK(NHEVECS))
+DO i=1,NHEVECS
   CALL allocate_ctlvec(YL_ZCGLWK(i))
 ENDDO
 
@@ -150,36 +154,32 @@ ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
-call gstats(1818,0)
+call gstats(1816,0)
 do jk=1,invecs
   zz=sqrt(zlam(jk+inpcvs)-1.0_JPRB)
   YL_ZCGLWK(jk+inpcvs)%data = zz * YVCGLEV(jk)%data
 ENDDO
-call gstats(1818,1)
+call gstats(1816,1)
 
 !---  form the inner matrix for the Shermann-Morrison-Woodbury inversion
 
-do jj=1,invtot
-  do ji=jj,invtot
+do jj=1,NHEVECS
+  do ji=jj,NHEVECS
     zmat(ji,jj) = DOT_PRODUCT (YL_ZCGLWK(jj),YL_ZCGLWK(ji))
   ENDDO
 
-  call gstats(1818,0)
   zmat(jj,jj) = zmat(jj,jj) + 1.0_JPRB
-  call gstats(1818,1)
 ENDDO
 
 !--- Cholesky decompose
 
-call gstats(1818,0)
 if (JPRB == N_DEFAULT_REAL_KIND) then
-  call SPOTRF ('L',invtot,zmat,kmxvec,info)
+  call SPOTRF ('L',NHEVECS,zmat,kmxvec,info)
 ELSEIF (JPRB == N_DOUBLE_KIND) then
-  call DPOTRF ('L',invtot,zmat,kmxvec,info)
+  call DPOTRF ('L',NHEVECS,zmat,kmxvec,info)
 else
   call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
 endif
-call gstats(1818,1)
 
 if (info /= 0) then
   write (NULERR,*)'xformev: error computing Cholesky decomposition'
@@ -189,17 +189,16 @@ endif
 
 !--- transform vectors
 
-call gstats(1818,0)
-do ji=1,invtot
+call gstats(1816,0)
+do ji=1,NHEVECS
   do jm=1,ji-1
     YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data - zmat(ji,jm)*YL_ZCGLWK(jm)%data
   enddo
   YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data / zmat(ji,ji)
 ENDDO
+call gstats(1816,1)
 
 !--- Apply the change of variable to the eigenvectors and accumulate
-
-call gstats(1818,1)
 
 if (LWRIEVEC .AND. LEVECGRIB) then
   LTWCGL = .true.
@@ -227,7 +226,6 @@ IF (ldanerr .and. LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
   ipct=1
-  call gstats(1818,0)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -237,20 +235,22 @@ IF (ldanerr .and. LBGM) THEN
       zbge(jkg,:) = zane(ikl,:)
     enddo
   enddo
-  call gstats(1818,1)
 ENDIF
 
 LL131TL=L131TL
 LLOBS=LOBS
-L131TL=.FALSE.
-LOBS=.FALSE.
+IF(.NOT.LANOBS) THEN
+  L131TL=.FALSE.
+  LOBS=.FALSE.
+ENDIF
+IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
 
-DO jj=1,invtot
+DO jj=1,NHEVECS
   MCGLVEC = jj
 
-  call gstats(1818,0)
+  call gstats(1816,0)
   YL_ZY%data = YL_ZCGLWK(jj)%data * YRSCALPSQRT%data
-  call gstats(1818,1)
+  call gstats(1816,1)
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
     if (LEVECGRIB) then
@@ -282,8 +282,27 @@ DO jj=1,invtot
     endif
   endif
 
-!--- Integrate TL model
-  IF(LBGM) call CNT3TL
+!--- Integrate TL model, and call obs. operators LANOBS: swith for self-sensitivity
+!---                                             LBGM  : swith to propagate variances
+  IF(LBGM) THEN
+    LTLINT=.TRUE.
+    NSSHEV_COUNT=jj
+    call CNT3TL
+    LTLINT=.FALSE.
+  ELSEIF(LANOBS) THEN
+    ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
+    ALLOCATE(ZSPA2(NSPEC2,NS2D))
+    ZSPA3(:,:,:)=SPA3(:,:,:)
+    IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+    LTLINT=.TRUE.
+    NSSHEV_COUNT=jj
+    call CNT3TL
+    LTLINT=.FALSE.
+    SPA3(:,:,:)=ZSPA3(:,:,:)
+    IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+    DEALLOCATE(ZSPA3)
+    DEALLOCATE(ZSPA2)
+  ENDIF
 
 !--- transform to grid space and accumulate
 
@@ -296,6 +315,8 @@ ENDDO
 call deallocate_ctlvec(YL_ZY)
 L131TL=LL131TL
 LOBS=LLOBS
+NSSHEV_COUNT=0
+IF(LANOBS) CALL SUDEALLDFI(NULOUT)
 
 !--- Make sure the analysis error is not too small.
 !--- The minimum allowed AN-error (zane) is a percentage
@@ -303,7 +324,6 @@ LOBS=LLOBS
 IF (ldanerr .and. LBGM) THEN
   za2bmin_ratio=(0.30_JPRB**2.0_JPRB)
   ipct=1
-  call gstats(1818,0)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -314,7 +334,6 @@ IF (ldanerr .and. LBGM) THEN
     enddo
     call SC2WRG(ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
-  call gstats(1818,1)
   DEALLOCATE(zane)
   DEALLOCATE(zbge)
 ENDIF

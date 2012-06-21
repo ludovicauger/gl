@@ -72,8 +72,8 @@
 			    ((slen > 4) && (strnequ(s,"!/",2) && strnequ(&s[slen-2],"/i",2))) \
 			   )
 
-#define LINKOFFSETTYPE "pk1int"
-#define LINKLENTYPE    "pk1int"
+#define LINKOFFSETTYPE "linkoffset_t"
+#define LINKLENTYPE    "linklen_t"
 
 #define BETWEEN(x,a,b) ( ((x) >= (a)) && ((x) <= (b)) )
 
@@ -85,7 +85,14 @@ PUBLIC void yyerror(char *errormsg);
 
 PRIVATE char msg[MAXLINE];
 #define PRTMSG(s) \
-{ fprintf(stderr,"\"%s\":%d : ",__FILE__,__LINE__); fprintf(stderr,s); }
+{ extern char *odb_source;\
+  extern int ODB_lineno; \
+if (odb_source && ODB_lineno > 0) { \
+  fprintf(stderr,"\"%s\":%d [%s:%d] : ",odb_source, ODB_lineno, __FILE__, __LINE__); \
+} else { \
+  fprintf(stderr,"[%s:%d] : ", __FILE__, __LINE__); \
+} \
+fprintf(stderr,s); }
 #define YYerror(s) { \
   if (s != NULL) { \
     int len=strlen(s); \
@@ -257,7 +264,13 @@ typedef struct _ODB_Tracesym {
 } ODB_Tracesym;
 
 typedef struct _ODB_Stack {
-  void *p;
+  unsigned int flag;
+  union {
+    char *s;
+    int i;
+    ODB_Tree *expr;
+    FILE *fp;
+  } u;
   struct _ODB_Stack *prev;
   struct _ODB_Stack *next;
 } ODB_Stack;
@@ -269,8 +282,16 @@ extern ODB_Table    *ODB_copy_table(const ODB_Table *from, const char *table_nam
 extern ODB_View     *ODB_new_view(const char *p, Boolean reuse_okay);
 extern ODB_Cmd      *ODB_new_cmd(ODB_Tree *pnode);
 extern ODB_Tree     *ODB_oper(int what, void *p1, void *p2, void *p3);
-extern void          ODB_push(void *p1);
-extern void         *ODB_pop();
+
+extern void          ODB_pushFILE(FILE *fp);
+extern void          ODB_pushexpr(ODB_Tree *expr);
+extern void          ODB_pushstr(char *s);
+extern void          ODB_pushi(int i);
+
+extern FILE         *ODB_popFILE();
+extern ODB_Tree     *ODB_popexpr();
+extern char         *ODB_popstr();
+extern int           ODB_popi();
 
 extern char *ODB_keymap(int what);
 

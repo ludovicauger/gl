@@ -45,6 +45,7 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
 !                 03-03-03 G. Radnoti: no merge: only difference with
 !                                      sustaonl: ezone added to last a-set   
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 phasing for AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,9 +63,8 @@ USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: KMEDIAP
-INTEGER(KIND=JPIM) :: KRESTM
-
+INTEGER(KIND=JPIM),INTENT(IN) :: KMEDIAP
+INTEGER(KIND=JPIM),INTENT(IN) :: KRESTM
 INTEGER(KIND=JPIM) :: IXPTLAT(R%NDGL), ILSTPTLAT(R%NDGL)
 INTEGER(KIND=JPIM) :: ICHK(R%NDLON,R%NDGL), ICOMBUF(R%NDGL*NPRGPEW*2)
 
@@ -78,7 +78,6 @@ LOGICAL :: LLABORT, LLALLAT
 LOGICAL :: LLP1,LLP2
 
 REAL(KIND=JPRB) ::  ZLAT, ZLAT1
-
 REAL(KIND=JPRB) :: ZDIVID(R%NDGL),ZXPTLAT(R%NDGL)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------------

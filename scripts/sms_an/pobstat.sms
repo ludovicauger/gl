@@ -109,7 +109,6 @@ if [[ $OBSFORMAT = ODB ]] ; then
     STAPLOT=no        # put yes to generate a postscript plot
     STOREDIR=$WDIR
     RETRIEVEODB=no
-    [[ -s $STOREDIR/$dbname.$task/$dbname.dd ]] || RETRIEVEODB=yes
     EXEDIR=$WDIR/obstat/$task
     [[ -d $EXEDIR ]] || mkdir -p $EXEDIR
     datalist=$task

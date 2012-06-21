@@ -67,7 +67,7 @@ C**
 C     2.  -  CONTROLE DES DONNEES DE L'ARTICLE
 C-----------------------------------------------------------------------
 C
-      IF (KVALCO(1).LT.0.OR.KVALCO(1).GT.2.OR.
+      IF (KVALCO(1).LT.-1.OR.KVALCO(1).GT.2.OR.
      S    KVALCO(2).LT.0.OR.KVALCO(2).GT.1.OR.
      S    (KVALCO(1).GT.0.AND.KVALCO(2).EQ.1.AND.KVALCO(4).LT.0)) THEN
         KREP=-91
@@ -89,7 +89,11 @@ C
         IF (LLMLAM) THEN
            ILCHAM=NSFLAM(IRANGC)
         ELSE    
-           ILCHAM=(1+MTRONC(IRANGC))**2
+          IF (KVALCO(1).EQ.-1) THEN
+            ILCHAM=(1+MTRONC(IRANGC))*(2+MTRONC(IRANGC))
+          ELSE
+            ILCHAM=(1+MTRONC(IRANGC))**2
+          ENDIF
         ENDIF   
       ELSE
         ILCHAM=NVAPDG(IRANGC)
@@ -99,7 +103,7 @@ C**
 C     3.  -  DECODAGE DES DONNEES DE L'ARTICLE
 C-----------------------------------------------------------------------
 C
-      IF (KVALCO(1).EQ.0) THEN
+      IF (KVALCO(1).EQ.-1 .OR. KVALCO(1).EQ.0) THEN
 C
 C          Cas ou il n'y a aucun codage... controle longueur d'article
 C

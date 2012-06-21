@@ -1,12 +1,12 @@
 SUBROUTINE TRWVTOF(KSETV,KLOC,KFLDG,PSPEC,KFLDSETL,PSPECG,KFLDIOL,KFLDD,&
- & KFLDOFF)  
+ & KFLDOFF,KSIZEPK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV,NPRTRV
-USE YOMDIM   , ONLY : NSPEC2G  ,NSPEC2
+USE YOMDIM   , ONLY : NSPEC2
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,MYSETV   ,NPRCIDS
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMTAG   , ONLY : MTAGDISTSP
@@ -40,6 +40,7 @@ USE MPL_MODULE
 !          KFLDIOL : local number of fields in the output spectral array
 !          KFLDD   : number of field in each processor in output
 !          KFLDOFF : fields offset after distribution of fields among processors.
+!          KSIZEPK : (overdimensionned) size of 1 global spectrum
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -73,10 +74,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSETL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDIOL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIZEPK
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV(KFLDG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOC(KFLDG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KFLDSETL,NSPEC2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECG(NSPEC2G,KFLDIOL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECG(KSIZEPK,KFLDIOL) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 !     IFLDA      : absolute pointer of the field to be sent/received 

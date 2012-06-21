@@ -44,6 +44,7 @@ SUBROUTINE SUELAP
 !        C. Fischer   : 03-04-07 Modified layout for nespzero
 !        C. Fischer   : 03-09-29 Remove nvaindx (useless since Tremollet)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,10 +60,9 @@ USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
  & MVALUE   ,NESPZERO  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETW   ,NPROCM
+USE YEMDIM   , ONLY : NISNAX   ,NISMAX
 
 IMPLICIT NONE
-
-INTEGER(KIND=JPIM) :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
 
 INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, ISEFRE, JJ, JJP, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,12 +75,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
-CALL ELLIPS(NSMAX,NMSMAX,IKNTMP,IKMTMP)
 
 DO JM=0,NMSMAX
-  NCPLM (JM) = 1*(IKNTMP(JM)+1)
-  NCPL2M(JM) = 2*(IKNTMP(JM)+1)
-  NCPL4M(JM) = 4*(IKNTMP(JM)+1)
+  NCPLM (JM) = 1*(NISNAX(JM)+1)
+  NCPL2M(JM) = 2*(NISNAX(JM)+1)
+  NCPL4M(JM) = 4*(NISNAX(JM)+1)
 ENDDO
 NESM0G(0)=1
 NPME(0)=1
@@ -90,9 +89,9 @@ DO JM=1,NMSMAX
 ENDDO
 
 DO JN=0,NSMAX
-  NCPLN (JN) = 1*(IKMTMP(JN)+1)
-  NCPL2N(JN) = 2*(IKMTMP(JN)+1)
-  NCPL4N(JN) = 4*(IKMTMP(JN)+1)
+  NCPLN (JN) = 1*(NISMAX(JN)+1)
+  NCPL2N(JN) = 2*(NISMAX(JN)+1)
+  NCPL4N(JN) = 4*(NISMAX(JN)+1)
 ENDDO
 NPNE(0)=1
 DO JN=1,NSMAX

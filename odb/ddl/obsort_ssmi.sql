@@ -13,7 +13,8 @@ CREATE VIEW obsort_ssmi AS
   SELECT target, "*@ssmi"
     FROM index, hdr, sat, ssmi
    WHERE obstype = $satem
-     AND obschar.codetype = $ssmi
+     AND codetype = $ssmi
+//   AND obschar.codetype = $ssmi
      AND (   ($all = 1)
 	  OR ($all = 0 AND status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )

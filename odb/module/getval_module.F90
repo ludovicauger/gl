@@ -1,3 +1,4 @@
+
 MODULE getval_module
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -43,6 +44,18 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_scatdd
  INTEGER(KIND=JPIM)   :: g_o3lay
  INTEGER(KIND=JPIM)   :: g_height
+ INTEGER(KIND=JPIM)   :: g_vv
+ INTEGER(KIND=JPIM)   :: g_ww
+ INTEGER(KIND=JPIM)   :: g_w
+ INTEGER(KIND=JPIM)   :: g_w2
+ INTEGER(KIND=JPIM)   :: g_n
+ INTEGER(KIND=JPIM)   :: g_nn
+ INTEGER(KIND=JPIM)   :: g_nh
+ INTEGER(KIND=JPIM)   :: g_cl
+ INTEGER(KIND=JPIM)   :: g_cm
+ INTEGER(KIND=JPIM)   :: g_ch
+ INTEGER(KIND=JPIM)   :: g_cpt
+ INTEGER(KIND=JPIM)   :: g_tsts
 
 contains 
 
@@ -91,6 +104,18 @@ g_scatff=ODB_getval(h,'$scatff')
 g_scatdd=ODB_getval(h,'$scatdd')
 g_o3lay=ODB_getval(h,'$o3lay')
 g_height=ODB_getval(h,'$height')
+g_ww=ODB_getval(h,'$ww')
+g_w=ODB_getval(h,'$w')
+g_w2=ODB_getval(h,'$w2')
+g_n=ODB_getval(h,'$n')
+g_nn=ODB_getval(h,'$nn')
+g_nh=ODB_getval(h,'$nh')
+g_cl=ODB_getval(h,'$cl')
+g_cm=ODB_getval(h,'$cm')
+g_ch=ODB_getval(h,'$ch')
+g_cpt=ODB_getval(h,'$cpt')
+g_tsts=ODB_getval(h,'$tsts')
+g_vv=ODB_getval(h,'$vv')
 
 
 return

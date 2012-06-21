@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,&
- & NSMAX    ,NSEFRE  
+ & NSMAX    ,NSEFRE  ,NSPEC2G
 USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMLEG   , ONLY : RMU
@@ -33,7 +33,8 @@ USE PTRSPOR  , ONLY : XRNM
 !        -with the possibility of scaling it by an arbitrary parameter-,
 !      .the fraction of land.
 !      .the fraction of urbanization.
-!     The target grid is a Gaussian grid with rotation of the pole, and "Schmidt"
+!     The target grid is a Gaussian grid with rotation of the pole, and
+!     "Schmidt"
 !     stretching as well as -if asked- reduction of the number of grid points
 !     towards the poles of the final representation.
 !     Input data are coming from the *MANU* type files, based on GLOBE data
@@ -85,7 +86,8 @@ USE PTRSPOR  , ONLY : XRNM
 !      N.Pristov & M.El Abed : 30-11-98 Modify CALL GTOPTX2 GTOPTY2 GTOPTXY
 !      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
 !       - Call to POLADD and write poles on FA files is still made.
-!      D. Giard 98-08-24 : suppression of pole points (no pole written on file).
+!      D. Giard 98-08-24 : suppression of pole points (no pole written on 
+!                          file).
 !      D. Giard 99-06-11 : corrections for keys LNORO/LNLSM
 !                          smoothing of z0 before read of a new mask
 !      P.Marguinaud,Y.Moudden 99-06-22 : modified envelope (INIRP) 
@@ -93,6 +95,7 @@ USE PTRSPOR  , ONLY : XRNM
 !      D. Giard 00-10-19 : new interface to LISLAP
 !      D. Giard 01-11-19 : message passing
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     ------------------------------------------------------------------
 
 #endif
@@ -102,6 +105,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,14),ZSINLA(NDGNH)&
  & ,ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
+REAL(KIND=JPRB) :: ZRNM(NSPEC2G)
 REAL(KIND=JPRB),ALLOCATABLE :: ZVA (:,:)
 INTEGER(KIND=JPIM) :: INLOPA(NDGNH),INOZPA(NDGNH),IDATEF(11),IARRAY32(NDATX)
 INTEGER(KIND=JPIS) :: IARRAY16(NDATX)
@@ -115,6 +119,7 @@ INTEGER(KIND=JPIM) :: I8, IARI, IARP, IBCSP, IBPDG, ICO, IFLD,&
 
 LOGICAL :: LLCOSP, LLFIT, LLIMST, LLKEEP
 LOGICAL :: LLPACK(0:9)
+LOGICAL :: LLFILE_TO_MODEL
 
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZPOZ, ZSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -130,6 +135,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "locmaxi.intfb.h"
 #include "relnew.intfb.h"
 #include "relspe.intfb.h"
+#include "abor1.intfb.h"
+#include "spreord.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -576,7 +583,6 @@ IREP=0
 IARI=0
 
 !  GRIB coding
-IGRIBO=0
 IGRIBC=0
 IBPDG=0
 IBCSP=0
@@ -600,6 +606,13 @@ CALL FANDAR(IREP,INUM,IDATEF)
 !  Get GRIB options
 
 CALL FAVEUR(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+! data should be ordered following model definition only if packing type is -1
+! or 3
+IF (IGRIBC==-1 .OR. IGRIBC==3) THEN
+  IGRIBO=-1
+ELSE
+  IGRIBO=0
+ENDIF
 
 DO J=1,8
 !  Orography is not packed at all, in order to keep the 2 representations of
@@ -612,7 +625,16 @@ DO J=1,8
   IF (CLPREF(J) == 'SURF'.AND.CLSUFF(J) == 'GEOPOTENTIEL') THEN
 !   Spectral orography
     LLCOSP=.TRUE.
-    CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM   ,LLCOSP)
+    LLFILE_TO_MODEL=.TRUE.
+    SELECT CASE (IGRIBO)
+    CASE (0)
+      CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
+    CASE (-1)
+      CALL SPREORD(1,XRNM,ZRNM,LLFILE_TO_MODEL)
+      CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZRNM,LLCOSP)
+    CASE DEFAULT
+      CALL ABOR1('EINCLI1: WRONG VALUE IGRIBO')
+    END SELECT
     LLCOSP=.FALSE.
   ENDIF
 ! Reset previous GRIB options

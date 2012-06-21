@@ -57,13 +57,10 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
-
 #include "mxmaop.intfb.h"
 #include "fkstar.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)

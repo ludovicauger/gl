@@ -56,12 +56,8 @@ if [[ $REINITIALIZE = false ]] ; then
 fi
 set +a
 
-if [[ $IFSMODE = hybrid_4d3d ]] ; then
-  if [[ $STREAM = SCDA ]] ; then
-    IFSMODE=$HY_MODE
-  else
-    IFSMODE=4d_inc
-  fi
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
 fi
 
 #========================================================================

@@ -51,6 +51,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !        RAD1CEMIS-Emissivity for RAD-1C
 !        AMV_REASSIGN- Height reassignment for AMV/SATOBs
 !        MEANUV_WEIGHTS- Weights for layer-mean winds
+!        RADTRB  - Bias correction for radiative transfer operator
 
 !**   MODIFICATIONS
 !     -------------
@@ -66,6 +67,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !     A. Dethof       02/07/03 : Disable summing up of PWC layers for reo3 PWC
 !     A. Dethof       03/04/25 : REO3 bias correction 
 !     D. Salmond      03/06/16 : Fix for ICOUNT
+!     D. Dee          04/03/11 : Support variational bias correction
 !     F. Taillefer    04/08/12 : Update code for CANARI
 !     ------------------------------------------------------------------
 
@@ -80,31 +82,28 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RD       ,RG
-USE YOMVAR   , ONLY : NUPTRA
+USE YOMVAR   , ONLY : NUPTRA   ,LVARBC
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
-USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
- & NGTHR1   ,NGTHR2   ,NSTRO3   ,NSCATT   ,NSYNOP   ,&
+USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,NSTRO3   ,NSCATT   ,NSYNOP   ,&
  & NDRIBU   ,NPAOB    ,NSATEM   ,NSATOB  
-USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
- & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MSENSOR_CHANOFFL   ,&
+ & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,&
  & SATGRP_TABLE        ,SATOBGRP_TABLE    ,LCLD_RTCALC        ,&
- & MSENSOR_HIRS        ,MSENSOR_MSU       ,MSENSOR_SSU        ,&
+ & MSENSOR_HIRS        ,&
  & MSENSOR_AMSUA       ,MSENSOR_SSMI      ,MSENSOR_AIRS       ,&
  & MMETHOD_WVMW        ,MXSENSOR
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,&
  & RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,RTWAT_RTICE_R      ,&
  & RTWAT_RTICECU_R
-USE YOMSTA   , ONLY : STPRE
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
 USE YOMNNE   , ONLY : LNNBC 
-USE YOMCOSJO , ONLY : ROERR_RAD1C
 
 IMPLICIT NONE
 
@@ -196,17 +195,11 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NDZLAY) :: ZHPPH,ZHPPL
 REAL(KIND=JPRB), ALLOCATABLE :: ZPS5(:),ZTQOPP5(:,:,:),ZPRES(:,:)
 
 !   Parameters/arrays of the interface to ADVAR:
-!   JPMXCH    : MAX. NUMBER OF CHANNELS IN ATOVS REPORTS
 !   JP1DIN/OUT: LENGTH OF THE INPUT/OUTPUT ARRAY OF ADVAR
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXCH=47,JP1DIN=130,JP1DOUT=450
-
-INTEGER(KIND=JPIM), DIMENSION(JPMXCH) :: ICHOUT,ICH1D
-REAL(KIND=JPRB), DIMENSION(NLSAT)  :: ZPIN,ZTIN,ZQIN,ZO3IN,ZCLAIN,ZCLQIN
-REAL(KIND=JPRB), DIMENSION(JPMXCH) :: ZOUTM,ZOUTB,ZOUTS,ZEMIS0
+REAL(KIND=JPRB), DIMENSION(NLSAT)  :: ZPIN,ZTIN,ZQIN
 REAL(KIND=JPRB) :: ZU10IN,ZV10IN,ZORIN,&
- & ZSNIN,ZWSIN,ZOUTDZ(15)  
-REAL(KIND=JPRB), ALLOCATABLE :: Z1DIN(:),Z1DOUT(:)
+ & ZSNIN,ZWSIN  
 
 !   Parameters/arrays of the interface to SSMI:
 
@@ -219,6 +212,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISSMCH(:,:)
 
 ! For TOVS radiances
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:), ZRADM(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVARBC(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICLDFLG(:,:)
 
 ! For AIRS neural network bias correction
@@ -234,26 +228,20 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZW(:,:), ztau(:,:,:), ZCHAN(:,:), ZXDUM(:,:),  &
 ! Other local variables
 
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
- & INDZL,INPWCL,ISELE,IVNM,IVNM2,IBODY,&
- & INRCH,IBUFLEN,ISSMNCH,IL1DOUT,&
+ & INDZL,INPWCL,ISELE,IVNM,IVNM2,IBODY,IBUFLEN,ISSMNCH,IL1DOUT,&
  & IDESCRIPTOR(3),ISATID,ICOEF,&
  & IISERIES,IISATID,IISUBTYPE,&
- & IBOTLV,IOCHANNEL,IRTLEV,ITOPLV,IDFS,ISENSOR,&
- & IMXCH,IS,IFIL,ICH(NMXTCHU),INCH1D,INFO(1),IRET,ISUR_M,ICHAN,&
+ & IBOTLV,IOCHANNEL,IRTLEV,ITOPLV,IDFS,ISENSOR,IS,IFIL,INFO(1),IRET,ISUR_M,ICHAN,&
  & IMXCOUNT,ITSLOT,ISENSOR_GETDB  
 CHARACTER (LEN = 6) ::  CLGET(2),CLPUT(2)
 CHARACTER (LEN = 3) ::  CLPP
 INTEGER(KIND=JPIM) :: JOBS,JL,JLEV,JCASE,JBODY
 REAL(KIND=JPRB) :: Z500HPA,ZCMALT,ZESOP,ZPRED(8,1),ZDZ_ERR,ZTV_ERR,ZPSOL,ZPSOLPPP
 REAL(KIND=JPRB) :: ZBIAS,ZOBSV,ZINFO(1),ZSOLEL
-LOGICAL :: LLRAD1C,LLSSMI,LLTOVCC,LL1DVEXT,LL1DPRINT,&
+LOGICAL :: LLRAD1C,LLSSMI,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLSUMUPDZ,LLSUMUPPWC,&
  & LLREO3,LL_WVMW,LL_MF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "fcobs.h"
-#include "fcttrm.h"
-#include "fcttre.h"
 
 INTERFACE
 #include "getdb.h"
@@ -262,9 +250,8 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "advfl.intfb.h"
 #include "amv_reassign.intfb.h"
-#include "dvsfl.intfb.h"
+!include "dvsfl.intfb.h"
 #include "exheiz2p.intfb.h"
 #include "hradp.intfb.h"
 #include "meanuv_weights.intfb.h"
@@ -279,9 +266,13 @@ END INTERFACE
 #include "rad1cnne.intfb.h"
 #include "rad1cobe.intfb.h"
 #include "radtr.intfb.h"
+#include "radtrb.intfb.h"
 #include "radtrcld.intfb.h"
 #include "reo3bcor.intfb.h"
 #include "thickpwc.intfb.h"
+#include "fcobs.h"
+#include "fcttrm.h"
+#include "fcttre.h"
 
 #include "openmp_obs.h"
 
@@ -328,6 +319,13 @@ IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
   CALL ABORTDB('HRETR', 'ISENSOR OUT OF RANGE', ISENSOR)
 ENDIF
 
+IF (ICDTYP_TOVS == NSSMI) THEN
+  WRITE (NULOUT,*) '1D-VAR TCWV Observations in HRETR'
+  IF (LHOOK) CALL DR_HOOK('HRETR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+
 !*          1.0.2 Initialize ODB
 
 IF (LCANARI) THEN
@@ -351,12 +349,11 @@ Z500HPA=50000._JPRB
 !*          1.1   Switches
 
 !*          1.1.1 Types of TOVS/RAD1C/SSMI/REO3 processing
-!                 LLTOVCC=Cloud cleared radiances, with 1D-Var
+!                 LLTOVCC=Cloud cleared radiances, with 1D-Var (obsolete)
 !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
 !                 LLREO3 =Retrieved ozone layers
 !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
 
-LLTOVCC= ICDTYP_TOVS == NGTHR1 .OR. ICDTYP_TOVS == NGTHR2
 LLRAD1C= ICDTYP_TOVS == NGTHRB
 LLSSMI = ICDTYP_TOVS == NSSMI
 LLREO3 = ICDTYP_TOVS == NSTRO3
@@ -364,14 +361,11 @@ LLREO3 = ICDTYP_TOVS == NSTRO3
 !*          1.1.2 Are surface/cloud/radiance operators required or not
 
 LL_SFC_OP=LLSSMI
-LL_RAD_OP=LLRAD1C .OR. LLTOVCC
+LL_RAD_OP=LLRAD1C
 
 !*          1.1.3 Summing up of thicknesses, PWC, or not.
 
-IF(LECMWF .AND. LLTOVCC) THEN
-  LLSUMUPDZ=.FALSE.
-  LLSUMUPPWC=.TRUE.
-ELSEIF(LLSSMI .OR. LLRAD1C .OR. LLREO3) THEN
+IF(LLSSMI .OR. LLRAD1C .OR. LLREO3) THEN
   LLSUMUPDZ=.FALSE.
   LLSUMUPPWC=.FALSE.
 ELSE
@@ -566,7 +560,7 @@ ENDIF
 
 !*          4.1   Thicknesses
 
-IF(LECMWF .AND. (LLTOVCC .OR. LLREO3) ) THEN
+IF(LECMWF .AND. (LLREO3) ) THEN
 
 !*          4.1.1 Loop bodies of observation array
 
@@ -629,8 +623,8 @@ IF(IOBSTYPE /= NSATEM) THEN
     ZPSOL    = LOG(ZPRESH5(JOBS,NFLEVG))
     ZPSOLPPP = ZPRESH5(JOBS,NFLEVG)
 
-!*	    4.2.1 Use model pressure when pressure at observation point
-!		  is missing, for some of the observations only (MF)
+!*         4.2.1 Use model pressure when pressure at observation point
+!                is missing, for some of the observations only (MF)
 
     IF(LL_MF)THEN
       BODY_LOOPMF: DO JBODY=1,ICMBDY(JOBS)
@@ -675,13 +669,13 @@ IF(IOBSTYPE /= NSATEM) THEN
          & CALL ABOR1(' ERROR IN HRETR: V P-LEVEL DIFFERENT FROM U'')')  
       ENDIF
 
-!*	    4.2.5 Put psol guess in NCMRBPIO for CANARI
+!*         4.2.5 Put psol guess in NCMRBPIO for CANARI
 
       IF(LCANARI .AND. ( &
        & IVNM == NVNUMB( 7) .OR. IVNM == NVNUMB(10) .OR. &
        & IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57) .OR. &
        & IVNM == NVNUMB(61) .OR. IVNM == NVNUMB(62) .OR. &
-       & IVNM == NVNUMB(46) )				) THEN
+       & IVNM == NVNUMB(46) )) THEN
         ROBODY(IBODY,MDBRBPIO) = ZPSOL
       ENDIF
 
@@ -706,7 +700,7 @@ IF(IOBSTYPE /= NSATEM) THEN
   ENDDO
 ENDIF
 
-!*          4.3	  End for CANARI
+!*          4.3   End for CANARI
 
 IF(LCANARI) THEN
   CALL PUTDB('HRETR_CA', 0, IRET, INFO, 0, ZINFO, 0)
@@ -754,81 +748,12 @@ IF(LL_RAD_OP) THEN
 
 ENDIF
 
-!*          5.2   1D-Var for TOVS
-
-IF(LLTOVCC) THEN
-  ALLOCATE(Z1DIN(JP1DIN))
-  ALLOCATE(Z1DOUT(JP1DOUT))
-
-!*          5.2.1 List of channel numbers
-
-  INRCH  = SATGRP_TABLE(IGRP)%nrtchannels
-  ICH(1:INRCH) = SATGRP_TABLE(IGRP)%rtchan_list(1:INRCH)
-
-  OBS_LOOP_TOVS: DO JOBS= 1, ILEN
-
-!*          5.2.2 Initialize
-
-    IMXCH = JPMXCH
-    IS    = 1
-    ICHOUT(:) = 0
-    ICH1D (:) = 0
-    Z1DIN(:)  = RMDI
-    Z1DOUT(:) = RMDI
-
-!*          5.2.3 Fill the input arrays with model values
-
-    ZU10IN = ZUF5(JOBS,NFLEVG)          ! 10m u-component
-    ZV10IN = ZVF5(JOBS,NFLEVG)          ! 10m v-component
-    ZORIN  = ZOROG5(JOBS)/RG            ! orography (in metres)
-    ZTIN  (1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,1)   ! temperature prof
-    ZQIN  (1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,2)   ! spec.hum. prof
-    ZO3IN (1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,3)   ! ozone prof
-    ZCLAIN(1:NLSAT) = RMDI                      ! cloud amount prof
-    ZCLQIN(1:NLSAT) = RMDI                      ! cloud liq.water prof
-
-!*          5.2.4 Fill the ADVAR input arrays with obs. values
-
-! Estimate (and load into ROBSAR) surface emissivity values
-    CALL RAD1CEMIS(JOBS,ISATID,MSENSOR_HIRS,ZNVANG(JOBS),ZZEANG(JOBS),&
-     & ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),ZSNIN,ZWSIN,.TRUE.,ISUR_M)  
-    CALL RAD1CEMIS(JOBS,ISATID,MSENSOR_MSU,ZNVANG(JOBS),ZZEANG(JOBS),&
-     & ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),ZSNIN,ZWSIN,.TRUE.,ISUR_M)  
-    CALL RAD1CEMIS(JOBS,ISATID,MSENSOR_SSU,ZNVANG(JOBS),ZZEANG(JOBS),&
-     & ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),ZSNIN,ZWSIN,.TRUE.,ISUR_M)  
-    CALL RAD1CEMIS(JOBS,ISATID,MSENSOR_AMSUA,ZNVANG(JOBS),ZZEANG(JOBS),&
-     & ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),ZSNIN,ZWSIN,.TRUE.,ISUR_M)  
-
-    IFIL = 1
-    CALL ADVFL(IGRP,IFIL,Z1DIN,ZEMIS0,ZZEANG(JOBS),&
-     & ISATID,IDATOB(JOBS),ITIMOB(JOBS),&
-     & ZLAT(JOBS),ZLON(JOBS),JOBS,INCH1D,ICH1D,Z1DOUT,ZOUTB,ZOUTM,&
-     & ZOUTS,ZOUTDZ,INRCH,ICH,ICHOUT)  
-
-!*          5.2.5  Interface for ADVAR
-
-    LL1DPRINT = .FALSE.
-    LL1DVEXT  = STPRE(1) > 100._JPRB
-    CALL ADVAR(IS,IDESCRIPTOR,Z1DIN,ZEMIS0,NLSAT,RADPRE,&
-     & ZTIN   ,ZQIN   ,ZO3IN  ,ZCLAIN ,ZCLQIN ,ZU10IN ,ZV10IN,&
-     & ZPRESH5(JOBS,NFLEVG),ZTS5(JOBS),ZT2M_TOVS5(JOBS),ZQ2M_TOVS5(JOBS),&
-     & ZORIN  ,ZLS5(JOBS)  ,IMXCH  ,ICHOUT ,ZOUTM   ,ZOUTB,&
-     & ZOUTS  ,INCH1D ,ICH1D  ,Z1DOUT ,ZOUTDZ  ,LL1DPRINT,&
-     & LL1DVEXT)  
-
-!*          5.2.6  Feedback obs. array with (ADVAR) retrieved values
-
-    IFIL = 2
-    CALL ADVFL(IGRP,IFIL,Z1DIN,ZEMIS0,ZZEANG(JOBS),&
-     & ISATID,IDATOB(JOBS),ITIMOB(JOBS),&
-     & ZLAT(JOBS),ZLON(JOBS),JOBS,INCH1D,ICH1D,Z1DOUT,ZOUTB,ZOUTM,&
-     & ZOUTS,ZOUTDZ,INRCH,ICH,ICHOUT)  
-
-  ENDDO OBS_LOOP_TOVS
-ENDIF
+!*          5.2   1D-Var for TOVS (obsolete)
 
 !*          5.3    SSMI 1DVAR
 
+!ssmi -- awaits for new SSM/I implementation from Peter Bauer/Deborah Salmond
+#ifdef OLD_SSMI_IMPLEMENTATION
 IF(LLSSMI) THEN
   IF (ISATID < 16 ) THEN
     ISSMNCH = 7
@@ -877,13 +802,13 @@ IF(LLSSMI) THEN
 !*          5.3.3 Fill the input arrays with obs. values
 
   IFIL = 1
-  CALL DVSFL(IFIL,KDLEN,ILEN,ISATID,IDATOB,ITIMOB,&
-   & ZLAT,ZLON,IOCHANNEL,&
-   & IBUFLEN,ZBUFSAT,&
-   & ISSMNCH,ISSMCH,&
-   & IRTLEV,ITOPLV,IBOTLV,&
-   & ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,&
-   & IL1DOUT,Z1DSOUT,ZPRESF5)  
+!  CALL DVSFL(IFIL,KDLEN,ILEN,ISATID,IDATOB,ITIMOB,&
+!   & ZLAT,ZLON,IOCHANNEL,&
+!   & IBUFLEN,ZBUFSAT,&
+!   & ISSMNCH,ISSMCH,&
+!   & IRTLEV,ITOPLV,IBOTLV,&
+!   & ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,&
+!   & IL1DOUT,Z1DSOUT,ZPRESF5)  
 
 !*          5.3.4  Interface for SSM/I
 
@@ -908,13 +833,13 @@ IF(LLSSMI) THEN
 !*          5.3.5  Feedback obs. array with (SSM/I) retrieved values
 
   IFIL = 2
-  CALL DVSFL(IFIL,KDLEN,ILEN,ISATID,IDATOB,ITIMOB,&
-   & ZLAT,ZLON,IOCHANNEL,&
-   & IBUFLEN,ZBUFSAT,&
-   & ISSMNCH,ISSMCH,&
-   & IRTLEV,ITOPLV,IBOTLV,&
-   & ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,&
-   & IL1DOUT,Z1DSOUT,ZPRESF5)  
+!  CALL DVSFL(IFIL,KDLEN,ILEN,ISATID,IDATOB,ITIMOB,&
+!   & ZLAT,ZLON,IOCHANNEL,&
+!   & IBUFLEN,ZBUFSAT,&
+!   & ISSMNCH,ISSMCH,&
+!   & IRTLEV,ITOPLV,IBOTLV,&
+!   & ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,&
+!   & IL1DOUT,Z1DSOUT,ZPRESF5)  
 
   IF(ALLOCATED(ZSTIN)) DEALLOCATE(ZSTIN)
   IF(ALLOCATED(ZSQIN)) DEALLOCATE(ZSQIN)
@@ -929,6 +854,7 @@ IF(LLSSMI) THEN
   IF(ALLOCATED(Z1DSOUT)) DEALLOCATE(Z1DSOUT)
   IF(ALLOCATED(ISSMCH)) DEALLOCATE(ISSMCH)
 ENDIF
+#endif
 
 !*          5.4    Rad-1C preparations
 IF(LLRAD1C) THEN
@@ -1028,23 +954,51 @@ IF(LLRAD1C) THEN
         IF(JBODY > ICMBDY(JOBS)) CYCLE
         IBODY=MLNKH2B(JOBS)+(JBODY-1)
         IF(MOBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN       ! Radiance datum
+          IF(ROBODY(IBODY,MDBPPP)  ==  20 .AND. ISENSOR == MSENSOR_HIRS ) CYCLE      ! Radiance datum not hirs 20
           ZOBSV=ROBODY(IBODY,MDBVAR)
           IF(ZOBSV /= RMDI) THEN
             ICOUNT(JOBS)=ICOUNT(JOBS)+1                     ! Count rad. data
-            ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)+&
-             & MSENSOR_CHANOFFL(ISENSOR)           ! Channel number offset  
+            ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)
             ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)  ! Emissivity
             ZBIAS=ROBODY(IBODY,MDBTORB)
             ZOBS  (JOBS,ICOUNT(JOBS))=ZOBSV
             ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV-ZBIAS
 
+
 !* to avoid mismatch between preset emissivities and land/sea flag b/w loops
-            IF (ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB .AND. ZLS5 (JOBS) >= 0.01_JPRB)     &
-             & ZEM5(JOBS,ICOUNT(JOBS))=1.0_JPRB  
+            IF (ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB .AND. ZLS5 (JOBS) >= 0.01_JPRB) THEN
+              ZEM5(JOBS,ICOUNT(JOBS))=1.0_JPRB
+              ROBODY(IBODY,MDBFOE)=999.0_JPRB
+            ENDIF
           ENDIF
         ENDIF
       ENDDO
     ENDDO
+
+!*          6.1.1   Variational bias correction
+
+    IF (lvarbc) THEN
+      ALLOCATE(zvarbc(kdlen,imxbdy))
+      CALL radtrb (igrp, imxbdy, icount, zvpobs, kdlen, ilen,  &
+       & zpres, ztqopp5(:,:,1), ztqopp5(:,:,2), zts5, &
+       & zuf5(1,nflevg), zvf5(1,nflevg), nlsat, &
+       & zvarbc )  
+      icount(1:ilen) = 0
+      DO jbody = 1, imxbdy
+        DO jobs = 1, ilen
+          IF (jbody>icmbdy(jobs)) CYCLE
+          ibody = MLNKH2B(jobs)+(jbody-1)
+          IF (MOBODY(ibody,MDBVNM) == nvnumb(50)) THEN       ! Radiance datum
+            zobsv = ROBODY(ibody,MDBVAR)
+            IF (zobsv /= rmdi) THEN
+              icount(jobs) = icount(jobs) + 1
+              zobsc(jobs,icount(jobs)) = zobsc(jobs,icount(jobs)) - zvarbc(jobs,jbody)
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDDO
+      DEALLOCATE(zvarbc)
+    ENDIF
 
 !*          6.2   Interface to the actual radiation code : RTTOV-6M
 !*                + CO2 slicing
@@ -1081,12 +1035,13 @@ IF(LLRAD1C) THEN
         IF(JBODY > ICMBDY(JOBS)) CYCLE
         IBODY=MLNKH2B(JOBS)+(JBODY-1)
         IF(MOBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+          IF(ROBODY(IBODY,MDBPPP)  ==  20 .AND. ISENSOR == MSENSOR_HIRS ) CYCLE      ! Radiance datum not hirs 20
           ICHAN = NINT(ROBODY(IBODY,MDBPPP))                    ! Chan number from body
           ZOBSV=ROBODY(IBODY,MDBVAR)
           IF(ZOBSV /= RMDI) THEN
             ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
             IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) &
-              ROBODY(IBODY,MDBTORB)= ZNNBIAS(JOBS,ICOUNT(JOBS)) ! NN-estimated bias for AIRS
+             & ROBODY(IBODY,MDBTORB)= ZNNBIAS(JOBS,ICOUNT(JOBS)) ! NN-estimated bias for AIRS
             ZBIAS=ROBODY(IBODY,MDBTORB)
             IF(ZBIAS /= RMDI) THEN
               IF (LECMWF) THEN
@@ -1102,6 +1057,16 @@ IF(LLRAD1C) THEN
                   MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(13))
                 ENDIF
               ENDIF
+            ENDIF
+            IF (ISENSOR == MSENSOR_AMSUA) THEN
+! Modify bias-correction over land for channel 4
+! This is for testing purposes only and should be ultimately
+!    removed  (needs extra land sea bias file    )
+              ICHAN=NINT(ROBODY(JBODY,MDBPPP))
+              IF(ICHAN == 4         .AND. &
+               & ZTS5(JOBS) >= 273. .AND. &
+               & ZLS5(JOBS) >= 0.01 ) &
+               & ROBODY(IBODY,MDBTORB) = ROBODY(IBODY,MDBTORB) + 0.5_JPRB
             ENDIF
           ENDIF
         ENDIF
@@ -1289,8 +1254,6 @@ ENDIF
 IF(ALLOCATED(ZPRES)) DEALLOCATE(ZPRES)
 IF(ALLOCATED(ZTQOPP5)) DEALLOCATE(ZTQOPP5)
 IF(ALLOCATED(ZPS5)) DEALLOCATE(ZPS5)
-IF(ALLOCATED(Z1DIN)) DEALLOCATE(Z1DIN)
-IF(ALLOCATED(Z1DOUT)) DEALLOCATE(Z1DOUT)
 
 !*          9.2    Say good-bye to ODB
 

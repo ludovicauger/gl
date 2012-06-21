@@ -10,14 +10,14 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
  & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
- & LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
- & LELAM    ,LRUBC    ,LPC_OLD  , LPC_NOTR  
+ & LOBSC1   ,LOBSREF  ,LNHDYN   ,&
+ & LELAM    ,LRUBC    ,LPC_OLD
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
  & LHDOUFD  ,LHDOUP  
-USE YOMECTAB , ONLY :    NTSLOTNO
+USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
 USE YOMAUXB  , ONLY : GAUXBUF
@@ -103,64 +103,65 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original : 87-10-15
-!        BILL HECKLEY : 90-11-20 GRID POINT PROCESSING OF JG
-!        Implantation sorties diagnostics DDH, A.Joly, 1/91
-!        Mats Hamrud  : 91-04-01 IO scheme introduced
-!        R. El Khatib : 92-09-16 calls to REMARK2 during integration moved
-!                            to CNT4
-!        J.N. Thepaut : 92-11-26 new buffer for observations.
-!        D. Giard     : 94-01-24 no zonal diagnostics if nnmi iteration
-!        M.Hamrud     : 93-11-18 Only one Fourier file
-!        R. El Khatib : 94-04-06 Full-POS implementation
-!        L. Isaksen   : 95-06-06 Reordering of spectral arrays
-!        R. El Khatib : 95-08-28 Off-line reprod. for pp. on gridpoint upper air
-!        MPP Group    : 95-10-01 Adapted for Message Passing
-!        R. El Khatib : 95-11-21 Off-line reprod. for pp. on gridpoint upper air
-!        M.Hamrud     : 95-10-30 New form for CDCONF
-!        F. Bouttier  : 95-12-28 Clean calls to OBSV using config string
-!        M. Fisher    : 96-05-10 use OBSV config 'AD' if L131TL=.T.
-!        D. Giard     : 96-05-29 CDCONF(4)='X'
-!        K. YESSAD    : 97-03    parallelisation of FULL-POS.
-!        D. Dent      : 97-10    USER_CLOCK
-!        R. El Khatib : 97-11-27 Full-POS cleanups.
-!        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
-!        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
-!        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
-!        M.Hamrud     : 00-10-25 implementation of transform package
-!        R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
-!        R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
-!        R. El Khatib : 00-12-22 cleaning conf. (9:9)
-!        R. El Khatib : 01-04-10 More cleaning conf. (9:9)
-!        C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
-!        G. Radnoti   : 01-03-15 Aladin spectral transform package
-!        R. El Khatib : 01-08-07 Pruning options
-!        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
-!        V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        P.Termonia   : 03-04-15 call ecoupl1 out of transform package
-!        R. El Khatib : 03-04-17 Fullpos improvemnts
-!        R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 87-10-15
+!   BILL HECKLEY : 90-11-20 GRID POINT PROCESSING OF JG
+!   Implantation sorties diagnostics DDH, A.Joly, 1/91
+!   Mats Hamrud  : 91-04-01 IO scheme introduced
+!   R. El Khatib : 92-09-16 calls to REMARK2 during integration moved
+!                       to CNT4
+!   J.N. Thepaut : 92-11-26 new buffer for observations.
+!   D. Giard     : 94-01-24 no zonal diagnostics if nnmi iteration
+!   M.Hamrud     : 93-11-18 Only one Fourier file
+!   R. El Khatib : 94-04-06 Full-POS implementation
+!   L. Isaksen   : 95-06-06 Reordering of spectral arrays
+!   R. El Khatib : 95-08-28 Off-line reprod. for pp. on gridpoint upper air
+!   MPP Group    : 95-10-01 Adapted for Message Passing
+!   R. El Khatib : 95-11-21 Off-line reprod. for pp. on gridpoint upper air
+!   M.Hamrud     : 95-10-30 New form for CDCONF
+!   F. Bouttier  : 95-12-28 Clean calls to OBSV using config string
+!   M. Fisher    : 96-05-10 use OBSV config 'AD' if L131TL=.T.
+!   D. Giard     : 96-05-29 CDCONF(4)='X'
+!   K. YESSAD    : 97-03    parallelisation of FULL-POS.
+!   D. Dent      : 97-10    USER_CLOCK
+!   R. El Khatib : 97-11-27 Full-POS cleanups.
+!   R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
+!   R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
+!   A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
+!   M.Hamrud     : 00-10-25 implementation of transform package
+!   R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
+!   R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
+!   R. El Khatib : 00-12-22 cleaning conf. (9:9)
+!   R. El Khatib : 01-04-10 More cleaning conf. (9:9)
+!   C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
+!   G. Radnoti   : 01-03-15 Aladin spectral transform package
+!   R. El Khatib : 01-08-07 Pruning options
+!   J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
+!   V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
+!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!   P.Termonia   : 03-04-15 call ecoupl1 out of transform package
+!   R. El Khatib : 03-04-17 Fullpos improvemnts
+!   R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+
 !      -----------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL
+LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 
-! * LOCAL EXTERNAL FUNCTIONS:
 INTEGER(KIND=JPIB), EXTERNAL :: GETHWM
 
 CHARACTER(LEN=1) :: CLCONF
@@ -196,11 +197,13 @@ END INTERFACE
 
 !      -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
+
+!      -----------------------------------------------------------
+
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
-IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
-CALL GSTATS(1980,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -214,7 +217,6 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.NCONF == 1)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3,I15)')&
    & NSTEP,CDCONF,ZVT,ZCT,ZWT,GETHWM()  
 ENDIF
-CALL GSTATS(1980,1)
 
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
@@ -366,23 +368,11 @@ ENDIF
 !*       5.    DIAGNOSTICS.
 !              ------------
 
-IF (CDCONF(4:4) /= '0') THEN
-  IF (.NOT.LFULLIMP) THEN
-    IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
-       & .AND.CDCONF(4:4) /= 'X')&
-       & THEN  
-      IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
-        CALL POSDDH
-      ENDIF
-    ENDIF
-  ELSE
-    IF (NCONF == 1.AND.CDCONF(4:4) == 'T') THEN
-      IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
-        CALL POSDDH
-      ENDIF
-    ENDIF
-  ENDIF
-ENDIF
+LLCALL_POSDDH=(NCONF == 1)&
+ &.AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'E')&
+ &.AND.(CDCONF(4:4) /= 'M').AND.(CDCONF(4:4) /= 'X')&
+ &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)
+IF (LLCALL_POSDDH) CALL POSDDH
 
 !     ------------------------------------------------------------------
 
@@ -413,7 +403,7 @@ IF (CDCONF(9:9) /= '0') THEN
 !* !!!! This condition could be potential problem for RUBC !!!
 !* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
 !*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    IF (NSITER > 0.AND.((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR)) THEN
+    IF (NSITER > 0.AND.LNHDYN.AND.LPC_OLD) THEN
       IF (NCURRENT_ITER == 0) THEN
         IF (LELAM) THEN
           CALL ESPAWR

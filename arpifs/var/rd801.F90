@@ -39,17 +39,16 @@ SUBROUTINE RD801
 !        R. El Khatib : 98-04-02 - Cleanup 3DVAR ALADIN
 !        P.Smolikova  : 02-09-30 - Interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMSP    , ONLY : SP5VOR   ,SP5DIV   ,SP7VOR   ,SP7DIV   ,&
  & SP5T     ,SP5GFL   ,&
  & SP5SPD   ,SP5SVD   ,SP7T     ,SP7GFL  ,&
- & SP7SPD   ,SP7SVD   ,&
  & SP5SP    ,SP7SP    ,SP5UB    ,SP5VB    ,SP7UB    ,SP7VB  
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
@@ -65,11 +64,8 @@ REAL(KIND=JPRB) :: ZSP7SVD(NFLSUR,NSPEC2)
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspec.h"
-END INTERFACE
-
 #include "add3to5.intfb.h"
+#include "suspec.intfb.h"
 #include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 

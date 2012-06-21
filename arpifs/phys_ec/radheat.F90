@@ -196,6 +196,10 @@ DO JK=1,KLEV
 !***
   DO JL=KIDIA,KFDIA
     ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
+! Set surface solar flux to minimum value for stability in vertical diffusion
+    IF (JK == KLEV .AND. ZFSO(JL) < 1.E-15_JPRB) THEN
+      ZFSO(JL)=1.E-15_JPRB
+    ENDIF
     ZFTE(JL)=PEMTED(JL,JK+1)
     ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
     ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&

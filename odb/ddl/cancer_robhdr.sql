@@ -11,7 +11,7 @@ CREATE VIEW cancer_robhdr AS
          body.len,
          abnob, mapomm,
          obstype,
-         obschar,
+         codetype,
          lat,
          trlat,
          stalt

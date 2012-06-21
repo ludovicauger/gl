@@ -29,12 +29,12 @@ subroutine scaleae (pscale)
 !      Original   96-03-28
 !      L. Isaksen 96-05-05  Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMVAR   , ONLY : NOANEF
@@ -51,10 +51,8 @@ REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 INTEGER(KIND=JPIM) :: iendc, ipct, istc, jk, jkglo, jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -73,4 +71,4 @@ do jkglo=1,NGPTOT,NPROMA
 enddo
 
 IF (LHOOK) CALL DR_HOOK('SCALEAE',1,ZHOOK_HANDLE)
-end
+end subroutine scaleae

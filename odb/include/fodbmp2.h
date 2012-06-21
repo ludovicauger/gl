@@ -4,7 +4,7 @@
 #define GEN_MSGTYPE       1
 #define GEN_SIZEOF_DATA   4
 #define GEN_XCHANGE2       ODBMP_iexchange2
-#define GEN_XCHANGE2_NAME 'ODBMP_iexchange2'
+#define GEN_XCHANGE2_NAME 'ODBMP:ODBMP_IEXCHANGE2'
 
 #elif REAL_VERSION == 8
 
@@ -12,7 +12,7 @@
 #define GEN_MSGTYPE       8
 #define GEN_SIZEOF_DATA   8
 #define GEN_XCHANGE2       ODBMP_dexchange2
-#define GEN_XCHANGE2_NAME 'ODBMP_dexchange2'
+#define GEN_XCHANGE2_NAME 'ODBMP:ODBMP_DEXCHANGE2'
 
 #else
 
@@ -46,6 +46,8 @@ character(len=256) CLtmp
 character(len=20) CLenv
 logical, save :: first_time = .TRUE.
 INTEGER(KIND=JPIM), save :: imax = 0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE2_NAME,0,ZHOOK_HANDLE)
 
 ldimto   = size(to, dim=1)
 ldimfrom = size(from, dim=1)
@@ -93,7 +95,6 @@ if (icols > 1 .and. ilen_to < imax) then
 #ifndef VPP
   write(CLtmp,'(a,i12,a,i12)') GEN_XCHANGE2_NAME &
      //' via single allgatherv : recv-size ',ilen_to,' < limit ',imax
-  CALL ODBMP_helber(trim(CLtmp))
 #endif
   allocate(tmp_from(ilen_from), stat=istat_from)
   if (istat_from /= 0) then
@@ -117,15 +118,11 @@ if (icols > 1 .and. ilen_to < imax) then
   enddo
   nrows_tmp(:) = icols * nrows(:)
 
-#ifndef VPP
-  CALL ODBMP_helber('Begin of allgather in '//GEN_XCHANGE2_NAME)
-#endif
+  CALL GSTATS(534,0)
   CALL mpl_allgatherv(tmp_from, tmp_to, nrows_tmp, &
                       cdstring= GEN_XCHANGE2_NAME )
-#ifndef VPP
-  CALL ODBMP_helber('End of allgather in '//GEN_XCHANGE2_NAME)
-#endif
-  
+  CALL GSTATS(534,1)
+
   deallocate(tmp_from)
 
   i = 0
@@ -145,21 +142,19 @@ else
   if (icols > 1) then
     write(CLtmp,'(a,i5,a,i12,a,i12)') GEN_XCHANGE2_NAME &
        //' via multiple (',icols,') allgathervs : recv-size ',ilen_to,' >= limit ',imax
-    CALL ODBMP_helber(trim(CLtmp))
   endif
 #endif
+  CALL GSTATS(534,0)
   do j=0,ncols
     if (j > 0 .and. .not. takethis(j)) cycle ! Always take col#0, however!
     CALL mpl_allgatherv(from(1:nrows(ODBMP_myproc),j), to(1:nlastrow,j), nrows, &
                         cdstring= GEN_XCHANGE2_NAME )
   enddo
+  CALL GSTATS(534,1)
 endif
 
-#ifndef VPP
-  CALL ODBMP_helber('End of allgather(s) in '//GEN_XCHANGE2_NAME)
-#endif
-
-END SUBROUTINE GEN_XCHANGE2
+IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE2_NAME,1,ZHOOK_HANDLE)
+END SUBROUTINE
 
 #ifndef NO_UNDEF
 #undef GEN_TYPE

@@ -10,7 +10,6 @@ SAVE
 
 !*    Switches for variational assimilation
 ! LTEST    : .T. = TEST OF THE GRADIENT BEFORE THE MINIMIZATION
-! LTESTVAR : .T. = TEST TL APPROXIMATION IN 4DVAR SETUP
 ! LREPRO4DVAR: .T. = Runs 4D-Var in bit reproducible mode (slower)
 ! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
@@ -23,7 +22,9 @@ SAVE
 ! LUSEJCDFI: .T. = a Jc-DFI term is added to the cost function when
 ! LJCNMTL :  .T. = compute Jc in terms of increments.
 ! LUSEJCNMI: .T. = a Jc-NMI term is added to the cost function when
+! LINITCV : .T. = include initial condition in 4D-Var control variable.
 ! LMODERR : .T. = include model error term in 4D-Var.
+! LVARBC  : .T. = include bias parameters in control variable.
 ! LTRREF  : Controls what is read/write in array SPA5 or SPA7
 !          .T.: reference trajectory  ---> SPA7
 !          .F.: current trajectory    ---> SPA5
@@ -59,6 +60,7 @@ SAVE
 ! NBGTRUNC: wavenumber above which sigma_b coefficients are zero.
 ! LBGOBS  : .T. ===> Compute Bg errors for observed quantities.
 ! LBGM    : .T. ===> Propagate bg-errors using TL model.
+! LANOBS  : .T. ===> Compute and Store in ODB the analysis sensitivity to observations
 ! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
@@ -88,6 +90,13 @@ SAVE
 ! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
 ! LAMV_REASSIGN_PASSIVE : Passive calculation of predictors for AMV bias correction
 ! LREO3_BCOR: Switch for ozone bias correction
+
+! L_GUESS_RUNTIME     : .T. => estimate when the minimization will end.
+! NITER_GUESS_RUNTIME : Estimate when the job will end at iteration NITER_GUESS_RUNTIME...
+! NFREQ_GUESS_RUNTIME : ...and every NFREQ_GUESS_RUNTIME iterations thereafter.
+! NMEM_GUESS_RUNTIME  : Base the estimate on the NMEM_GUESS_RUNTIME most recent iterations.
+
+! L_OPENMP_CV : .T. => Parallelize some expensive control-vector code using OpenMP
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -162,6 +171,9 @@ INTEGER(KIND=JPIM) :: NUPTRA
 INTEGER(KIND=JPIM) :: MUPTRA
 INTEGER(KIND=JPIM) :: NPCVECS
 INTEGER(KIND=JPIM) :: NBGVECS
+INTEGER(KIND=JPIM) :: NHEVECS
+INTEGER(KIND=JPIM) :: NSSBGV_COUNT
+INTEGER(KIND=JPIM) :: NSSHEV_COUNT
 INTEGER(KIND=JPIM) :: MCGLVEC
 INTEGER(KIND=JPIM) :: MBGVEC
 INTEGER(KIND=JPIM) :: NOANEF
@@ -183,14 +195,15 @@ REAL(KIND=JPRB) :: GCVJO
 REAL(KIND=JPRB) :: ZEPSNEG
 REAL(KIND=JPRB) :: R_MAX_CNUM_PC
 LOGICAL :: LTEST
-LOGICAL :: LTESTVAR
 LOGICAL :: LREPRO4DVAR
 LOGICAL :: LTRREF
 LOGICAL :: LZOWA
 LOGICAL :: LJC
 LOGICAL :: LJCNMI
 LOGICAL :: LJCNMTL
+LOGICAL :: LINITCV
 LOGICAL :: LMODERR
+LOGICAL :: LVARBC
 LOGICAL :: LTWANA
 LOGICAL :: LTWGRA
 LOGICAL :: LTWLCZ
@@ -211,6 +224,7 @@ LOGICAL :: LWRISIGF
 LOGICAL :: LBGTRUNC
 LOGICAL :: LBGOBS
 LOGICAL :: LBGM
+LOGICAL :: LANOBS
 LOGICAL :: L_CHECK_CONVERGENCE
 LOGICAL :: LJCDFI
 LOGICAL :: LUSEJCDFI
@@ -228,11 +242,16 @@ LOGICAL :: LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
 LOGICAL :: LREO3_BCOR
 LOGICAL :: L_INFO_CONTENT
+LOGICAL :: L_GUESS_RUNTIME
+LOGICAL :: L_OPENMP_CV
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED
 INTEGER(KIND=JPIM) :: N1IMP
 INTEGER(KIND=JPIM) :: NPRECO
 INTEGER(KIND=JPIM) :: NBFGSB
 INTEGER(KIND=JPIM) :: NSELECT
+INTEGER(KIND=JPIM) :: NITER_GUESS_RUNTIME
+INTEGER(KIND=JPIM) :: NFREQ_GUESS_RUNTIME
+INTEGER(KIND=JPIM) :: NMEM_GUESS_RUNTIME
 !     ------------------------------------------------------------------
 END MODULE YOMVAR

@@ -77,16 +77,16 @@ DO JM1=1,ICP
   Z2M=ZM+ZM
   ZRE1=SQRT(Z2M+3._JPRB)
   ZE1=1.0_JPRB/ZRE1
-  IF(IM == 0) GO TO 201
-  ZF2M=ZF1M*ZCOS/SQRT(Z2M)
-  ZF1M=ZF2M*ZRE1
-  II=II+1
-  PALP(II)=ZF2M
-  IF(IM == IC) GO TO 203
-  II=II+1
-  PALP(II)=ZF1M*ZSIN
-  IF(JM1 == IC) GO TO 203
-  201 CONTINUE
+  IF(IM /= 0) THEN
+    ZF2M=ZF1M*ZCOS/SQRT(Z2M)
+    ZF1M=ZF2M*ZRE1
+    II=II+1
+    PALP(II)=ZF2M
+    IF(IM == IC) CYCLE
+    II=II+1
+    PALP(II)=ZF1M*ZSIN
+    IF(JM1 == IC) CYCLE
+  ENDIF
   IM2=IM+2
   DO JN=IM2,IC
     ZN=JN
@@ -96,7 +96,6 @@ DO JM1=1,ICP
     PALP(II)=ZE2*(ZSIN*PALP(II-1)-ZE1*PALP(II-2))
     ZE1=1.0_JPRB/ZE2
   ENDDO
-  203 continue
 ENDDO
 
 !     ------------------------------------------------------------------

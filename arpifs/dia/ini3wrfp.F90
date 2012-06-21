@@ -15,6 +15,7 @@ USE YOMOP    , ONLY : CFNPL    ,LINC
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
+USE YOMFPF   , ONLY : NFPGLFI
 
 #ifdef DOC
 
@@ -68,6 +69,7 @@ USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 04-08-10 Use an explicit granularity factor
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,7 +86,7 @@ CHARACTER :: CLINC*4
 
 INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
 
-INTEGER(KIND=JPIM) :: IINC, ILEN, JD
+INTEGER(KIND=JPIM) :: IINC, ILEN, JD, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -159,6 +161,12 @@ ELSEIF (KFPCT0 == -9) THEN
 ELSE
   CALL ABOR1('INI3WRFP : INTERNAL ERROR ON KFPCT0')
 ENDIF
+
+!*    2. Granularity factor
+
+DO JD=1,NFPDOM
+  CALL LFIAFM(IREP,KUNIT(JD),NFPGLFI)
+ENDDO
 
 !*    3. Miscellaneous
 

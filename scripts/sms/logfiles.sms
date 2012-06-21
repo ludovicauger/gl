@@ -85,12 +85,17 @@ fi
 
 if [ $FSFAMILY = /an ] ; then
   if [[ $name = lag* ]] ; then
-    if [[ $STREAM = SCDA ]] ; then
-      family_list="obssc mainsc lagsc"
+    if [[ $IFSMODE = early_delivery  &&  $STREAM = DA ]] ; then
+      family_list="obsed mained laged"
+      stream="/$STREAM"
     else
       family_list="obs main lag"
+      stream=""
     fi
-    [[ $CLASS = e4 ]] && family_list="$family_list era40obs"
+
+    if [[ $CLASS = e4 ]] && [[ $LERA40_PREODB = true ]] ; then
+       family_list="$family_list era40obs"
+    fi
 
     for fam in ${family_list} ; do
       ecp -o $dir/$fam.$date.tar.Z ec:$FSROOT/$EXPVER/log/${fs}/$fam.$date.tar.Z
@@ -106,9 +111,9 @@ if [ $FSFAMILY = /an ] ; then
   elif [[ $name = plot ]] ; then
     cd $PSDIR
     tar -cf - $EXPVER${date}* | compress > $EXPVER.tar.Z
-    ecp -o $EXPVER.tar.Z ec:$FSROOT/$EXPVER/ps/${fs}/$date.tar.Z
+    ecp -o $EXPVER.tar.Z ec:$FSROOT/$EXPVER/ps${stream}/${fs}/$date.tar.Z
     if [[ $CLASS = e4 ]] ; then
-      echmod 644 ec:$FSROOT/$EXPVER/ps/${fs}/$date.tar.Z
+      echmod 644 ec:$FSROOT/$EXPVER/ps${stream}/${fs}/$date.tar.Z
     fi
     rm $EXPVER.tar.Z
 

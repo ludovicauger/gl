@@ -8,6 +8,7 @@ USE context, only : mctx_debug_proc
 implicit none
 INTERFACE
 #include "getactivedb.h"
+#include "update_desc.h"
 END INTERFACE
 logical         , intent(in)    :: ldsave
 INTEGER(KIND=JPIM) :: j, iret, ihandle
@@ -16,7 +17,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',0,ZHOOK_HANDLE)
-call helber('Begin CLOSEDB')
 
 ihandle = getactivedb()
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
@@ -42,8 +42,6 @@ enddo LOOP
 if (ODBMP_myproc == 1 .and. L_debug) CALL ctxprint(0, 'In CLOSEDB', CACTIVEDB)
 if (NULOUT == 20) call flush(NULOUT)
 
-!!call helber('In CLOSEDB, before ODBMP_sync()')
 !!CALL syncdb()
-call ODBMP_helber('End CLOSEDB')
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',1,ZHOOK_HANDLE)
 END SUBROUTINE closedb

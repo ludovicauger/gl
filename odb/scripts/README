@@ -1,0 +1,111 @@
+
+How to build the ODB software from a tarfile ?
+----------------------------------------------
+
+Assuming you have gunzip'ped tarfile "odb_CY28.tar.gz".
+Copy it to the place where you have some 0.5GB disk space
+and untar it. Then run configure and make. As follows (ksh/bash):
+
+	$ cp odb_CY28.tar.gz /your/disk
+	$ cd /your/disk
+	$ gunzip < odb_CY28.tar.gz | tar -xf -
+	$ cd odb_CY28
+        $ export ARCH=xxxx
+	$ ./configure
+	$ make 2>&1 | tee log.make
+	( in C-shell (csh/tcsh): make |& tee log.make )
+
+where xxxx is ARCH-name as described in table below.
+Also, please have a look at odb/scripts/make.xxxx for ARCH=xxxx.
+
+Compilation may take well over 1 hour unless you lower
+optimization levels purposely.
+
+The label "CY28" may vary, depending on version/features I'm shipping.
+
+You do not need EMOSLIB & ECLIB from ECMWF to satisfy all
+external references, since I have include all the necessary
+entries found under odb/extras/.
+
+The same holds for MPI, if you don't have one, the odb/extras/mpi_serial 
+can be "kicked in" (change is possibly needed in file odb/scripts/make.xxxx).
+
+For one plotting utility you need MAGICS from ECMWF --
+or you just rely on default dummies (=> no plots produced).
+
+Before running ./configure, make sure your ARCH setting is 
+set to one of the following (B=Big Endian, L=Little Endian):
+
+ARCH		Machine                 Endian		Recent status
+----		-------                 ------		-------------
+rs6000		IBM RS6000 Power3         B		Tested
+ibm_power4	IBM RS6000 Power4         B		Tested
+linux		Pentium/Linux             L		Tested, byte swap ok.
+linuxg95	Pentium/Linux with Gnu95  L		Compiles, doesn't link yet
+sgimips		SGI MIPS R10000		  B		Compiles
+vpp5000		Fujitsu VPP5000		  B		To be tested
+hppa		HP-UX 11		  B		Compiles, doesn't link yet
+decalpha	Compaq/Dec Alpha	  L		Compiles, but needs /bin/sh -> /bin/ksh
+
+At the moment we haven't tested on all platforms.
+To add new platform, you need to add file "make.<platform>"
+under odb/scripts/ directory. Please see make.linux
+or make.rs6000 or make.ibm_power4 for example.
+
+The ODB was originally developed on SGI-system (sgimips)
+and it ran many years on Fujitsu VPP5000 & VPP700(E) vector-machines
+at ECMWF, so I have available their "make.<platform>"
+as well, but I cannot (anymore) test them properly.
+
+The ODB should also run okay on Sun Solaris, HP-UX, Dec/Compaq Alpha
+and on the new Cray SV2-systems, and NEC SX (with some tweaking).
+
+All systems must be either big or little endians and follow IEEE-754
+floating point arithmetic.
+
+
+Installation directory
+----------------------
+
+For ODB administrator, I prefer something like this:
+
+	$ export ARCH=xxxx
+	$ export ODB_DIR=/your/odb/root/path
+	$ export ODB_VERSION=mytest
+	$ make INSTALL_DIR=$ODB_DIR/$ARCH/$ODB_VERSION install
+
+As result you will have an ODB installation 'mytest' for machine 'xxxx'
+under directory $ODB_DIR/$ARCH/$ODB_VERSION. Under this directory you will see 
+subdirectories: lib/, bin/, include/ and module/. They contain libraries,
+binaries & scripts, various include files and F90 module files, respectively.
+
+Initializing environment
+------------------------
+
+Things could be wrapped into a script. But in essence the following
+things must be set to gain access to the installed software
+(note: you may have to modify scripts use_odb.sh/use_odb to
+       suit local requirements):
+
+	$ export ARCH=xxxx
+	$ export ODB_DIR=/your/odb/root/path
+	$ export ODB_VERSION=mytest
+	$ . $ODB_DIR/$ARCH/$ODB_VERSION/bin/use_odb.sh
+
+	or in C-shell (csh/tcsh):
+
+	% setenv ARCH xxxx
+	% setenv ODB_DIR /your/odb/root/path
+	% setenv ODB_VERSION mytest
+	% source $ODB_DIR/$ARCH/$ODB_VERSION/bin/use_odb
+
+Running examples
+----------------
+
+(This will be completed later)
+
+
+						by Sami Saarinen
+						sami.saarinen@ecmwf.int
+						ECMWF, 09-Mar-2004
+

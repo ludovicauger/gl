@@ -1,5 +1,5 @@
 :
-#vardata              version:  20030806
+#vardata              version:  20040816
 set  -euxv
 
 #=======================================================================
@@ -66,8 +66,17 @@ fi
 
 type=fc
 if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
-  hinc=$PERIOD_4D
-  step=$(( PERIOD_4D - WINDOW_OFFSET_4D ))
+  if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
+    hinc=$REINIOFFSET
+    step=$(( hinc - WINDOW_OFFSET_4D ))
+  else
+    hinc=$PERIOD_4D
+    step=$(( hinc - WINDOW_OFFSET_4D ))
+    while [[ $step -gt $PERIOD ]] ; do
+      hinc=$(( hinc - PERIOD ))
+      step=$(( step - PERIOD ))
+    done
+  fi
 
   # If the start of the 4d window is before the initial step of the forecast
   # then use the appropriate "an" or "4v" fields from the preceding analysis.

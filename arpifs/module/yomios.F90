@@ -26,6 +26,10 @@ SAVE
 
 ! NPCKFGX  : PACKING FACTOR
 
+! -------- NH FILE -------
+
+! NPCKFGN  : PACKING FACTOR
+
 ! -------- RESTART FILES -------------------
 
 ! CFRCF    : pathname for restart control file
@@ -53,6 +57,7 @@ INTEGER(KIND=JPIM) :: NPCKFGP5
 INTEGER(KIND=JPIM) :: NPCKFCF
 INTEGER(KIND=JPIM) :: NPCKFXF
 INTEGER(KIND=JPIM) :: NPCKFGX
+INTEGER(KIND=JPIM) :: NPCKFGN
 CHARACTER (LEN = 120) ::  CIOISPRF
 
 !     ------------------------------------------------------------------

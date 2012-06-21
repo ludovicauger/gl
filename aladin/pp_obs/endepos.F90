@@ -80,16 +80,13 @@ INTEGER(KIND=JPIM) :: IEND, IST
 INTEGER(KIND=JPIM) :: ICLAC(NFPROMEL)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "fpcliphy.intfb.h"
 #include "fpcordyn.intfb.h"
 #include "fpcorphy.intfb.h"
 #include "fpnilphy.intfb.h"
+#include "sc2rdgfp.intfb.h"
+#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 

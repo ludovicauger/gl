@@ -29,15 +29,16 @@ SUBROUTINE ETRANSINVHAD(CDCONF)
 !        Original : 00-10-25
 !        C. Soci : 03-06-02 pruning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 phasing for AL29
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPVOR    ,SPDIV     ,SPHV       ,SPSP   ,SPGFL   ,SPUB     ,SPVB
-USE YOMDIM     , ONLY : LADER      
-USE YOMGMV   , ONLY : GMV,GMVS
-USE YOMGFL   , ONLY : GFL
+USE YOMSP     ,ONLY : SPVOR    ,SPDIV     ,SPHV       ,SPSP   ,SPGFL   ,SPUB     ,SPVB
+USE YOMDIM    ,ONLY : LADER      
+USE YOMGMV    ,ONLY : GMV,GMVS
+USE YOMGFL    ,ONLY : GFL
 
 IMPLICIT NONE
 
@@ -63,10 +64,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP,LLABC,LLDEF,LLGHI,LLJKL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "etransinv_mdlad.h"
-END INTERFACE
-
+#include "etransinv_mdlad.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------

@@ -304,7 +304,7 @@
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
-          KNBWAG  = KNBWAG + 1
+          KNBWAG  = KNBWAG + INBP
 
           IF ( L_GEOPOINTS ) THEN
             ITPM = MOD( IOCH , 1000 )

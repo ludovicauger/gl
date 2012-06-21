@@ -56,6 +56,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        P. Smolikova 02-09-30 : interface to ETRMTOS,ETRSTOM for d4 in NH
 !        A. Bogatchev 03-09-24 : introducing GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A. Bogatchev 04-10-07  removed interafce for aladin routines
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,11 +68,9 @@ INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH, ISPEC2V
 
 LOGICAL :: LLONEM
 
-INTERFACE
-#include "etrmtos.h"
-#include "etrstom.h"
-#include "espcad.h"
-END INTERFACE
+#include "etrmtos.intfb.h"
+#include "etrstom.intfb.h"
+#include "espcad.intfb.h"
 
 #include "abor1.intfb.h"
 

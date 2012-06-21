@@ -97,7 +97,11 @@ fi
 rm -f UWA${anadate}
 
 if [[ $begindate -lt $date_block_wave ]] ; then
-  unblock $wdir/wavescat UWA${anadate}
+  if [[ -s $wdir/wavescat ]] ; then
+    unblock $wdir/wavescat UWA${anadate}
+  else
+    touch UWA${anadate}
+  fi
 else
   ln -s $wdir/wavescat UWA${anadate}
 fi
@@ -108,7 +112,7 @@ fi
 #=======================================================================
 
 if [[ $CLASS = od ]] ; then
-  recipient="emos map wab"
+  recipient="emos map maf wab"
 else
   recipient=$OWNER
 fi

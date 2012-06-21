@@ -12,17 +12,17 @@ static char program[]="mr2d_create";
 */	       
 
 #define USAGE \
-  "mr2d_create -i input_file[.%d]\n" ## \
-  "            -o output_file\n" ## \
-  "            -n number_of_input_files_in_connection_with_%d_format\n" ## \
-  "            -r read_buf_size\n" ## \
-  "            -w write_buf_size\n" ## \
-  "            -p preallocation_size (VPP only)\n" ## \
-  "            -e extent_size (VPP only)\n" ## \
-  "            -v [verbose output]\n" ## \
-  "            -A [input files are concatenated in ascending order]\n" ## \
-  "            -D [input files are concatenated in descending order; the default]\n" ## \
-  "            -V [print version number of the software]\n" ## \
+  "mr2d_create -i input_file[.%d]\n" \
+  "            -o output_file\n" \
+  "            -n number_of_input_files_in_connection_with_%d_format\n" \
+  "            -r read_buf_size\n" \
+  "            -w write_buf_size\n" \
+  "            -p preallocation_size (VPP only)\n" \
+  "            -e extent_size (VPP only)\n" \
+  "            -v [verbose output]\n" \
+  "            -A [input files are concatenated in ascending order]\n" \
+  "            -D [input files are concatenated in descending order; the default]\n" \
+  "            -V [print version number of the software]\n" \
   "            -help"
 
 #define FLAGS "ADe:hi:n:o:p:r:vVw:"

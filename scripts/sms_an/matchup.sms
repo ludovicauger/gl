@@ -27,9 +27,17 @@ METAPS
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
 cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
 
 cat  >$TMPDIR/matchup  <<\_eof_matchup
 %include <matchup>
@@ -47,6 +55,10 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/unpackodb  <<\_eof_unpackodb
+%include <unpackodb>
+_eof_unpackodb
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
@@ -60,11 +72,6 @@ CHECK_DIR $DATA/an
 ln -s $WDIR/* .
 
 export NPES=%NPES%
-
-if [[ $IFSMODE = hybrid_4d3d  &&  $STREAM = SCDA ]] ; then
-  MXUP_TRAJ=$HY_MXUP_TRAJ
-  LVERIFY_SCREEN=$HY_VERIFY_SCREEN
-fi
 
 recoverodb
 

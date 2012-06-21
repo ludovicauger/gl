@@ -381,7 +381,7 @@
      &                       (IVNM_1(J),ZPOB_1(J),ZPRL_1(J),ZVAR_1(J),
      &                       IFLG_1(J),J=1,INBP_1)
             KNBMECR = KNBMECR + 1
-            KNBWAG  = KNBWAG + 1
+            KNBWAG  = KNBWAG + INBP_1
             IF ( L_GEOPOINTS ) 
      &        WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
           ENDIF
@@ -497,7 +497,7 @@
      &                       (IVNM_2(J),ZPOB_2(J),ZPRL_2(J),ZVAR_2(J),
      &                       IFLG_2(J),J=1,INBP_2)
             KNBMECR = KNBMECR + 1
-            KNBWAG  = KNBWAG + 1
+            KNBWAG  = KNBWAG + INBP_2
             IF ( L_GEOPOINTS ) 
      &        WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
           ENDIF
@@ -588,7 +588,7 @@
      &                       (IVNM_3(J),ZPOB_3(J),ZPRL_3(J),ZVAR_3(J),
      &                       IFLG_3(J),J=1,INBP_3)
             KNBMECR = KNBMECR + 1
-            KNBWAG  = KNBWAG + 1
+            KNBWAG  = KNBWAG + INBP_3
             IF ( L_GEOPOINTS ) 
      &        WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
           ENDIF

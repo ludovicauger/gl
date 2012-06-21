@@ -31,33 +31,40 @@ SUBROUTINE CVAR2AD (YDVAZG)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        D. Dee      2003-12-12   Variational bias correction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher    17-Mar-2004  Wavelet Jb
+!        Y.Tremolet    18-Mar-2004 Model error change of variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCVA   , ONLY : NVAPARAM, YSCALPSQRT, YRSCALPSQRT
+USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
-USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
-USE YOMVAR   , ONLY : LTOVSCV, LMODERR
-USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
-USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
-USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM
+USE YOMVAR   , ONLY : LTOVSCV, LVARBC
+USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER
+USE YOMDIMO , ONLY: NOBTOV
+USE YOMSP   , ONLY: SPA3, SPA2, SPA1
+USE YOMDIM  , ONLY: NFLEVL
+USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT
+USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
-REAL(KIND=JPRB) :: ZPS
-INTEGER(KIND=JPIM) :: JI, JJ, ii, idim
+REAL(KIND=JPRB) :: ZPS, zz
+INTEGER(KIND=JPIM) :: ii, JI, JJ, jf, js,  jg, ibeg, iend
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cain.intfb.h"
-#include "cvarmerr.intfb.h"
+#include "abor1.intfb.h"
+#include "cvarbcad.intfb.h"
 #include "sqrtbad.intfb.h"
+#include "sqrtqad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -106,24 +113,67 @@ ENDIF
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-idim=SIZE(YDVAZG%initcv)
-CALL SQRTBAD(idim,YDVAZG%initcv)
-
-IF (LMODERR.AND.LQEQB) THEN
-  idim=SIZE(YDVAZG%moderr)
-  CALL SQRTBAD(idim,YDVAZG%moderr)
+! Initial condition
+IF (YDVAZG%LINITCV) THEN
+  CALL SQRTBAD(YDVAZG)
+ELSE
+  SPA3(:,:,:)=0.0_JPRB
+  SPA2(:,:)  =0.0_JPRB
 ENDIF
 
-CALL CAIN(YDVAZG)
+! Model Error
+IF (YDVAZG%LMODERR) THEN
+  IF (LQEQB) THEN
+    CALL ABOR1('CVAR2AD: SQRTBAD cannot be called twice anymore...')
+    IF (SIZE(YDVAZG%moderr)/=SIZE(YDVAZG%initcv)) &
+      & CALL ABOR1('CVAR2AD: Q=B impossible')
+    zz=1.0_JPRB*ALPHAQ
+    YDVAZG%moderr(:)=zz*YDVAZG%moderr(:)
+    CALL SQRTBAD(YDVAZG)
+  ELSE
+    CALL SQRTQAD(YDVAZG)
+  ENDIF
+ENDIF
+! Parameters to be estimated
 
-IF (LMODERR) CALL CVARMERR(SPMODERR)
+IF (LVARBC) THEN ! Obs bias parameters
+  IF (nobparam/=SIZE(YDVAZG%params)) &
+   & CALL ABOR1('CVAR2AD: Parameter section of control variable wrong length')
+  ibeg = 1
+  DO jg = 1, nobgroup
+    iend = ibeg + yvarbc(jg)%nparam - 1
+    yvarbc(jg)%params = YDVAZG%params(ibeg:iend)
+    ibeg = iend + 1
+  ENDDO
+  CALL CVARBCAD
+ENDIF
 
-DO ii=1,NVAPARAM
-  ESTPARAM(ii) = ESTPARAM(ii) / EPARAMMN(ii)
-ENDDO
 
-IF (LTOVSCV) THEN
-  WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)/TOVSCVER(:,:)
+
+! MEAN WIND (LAM)
+
+IF (YDVAZG%lam1d) THEN
+  ii=0
+  DO jf=1,NVA1D
+    DO js=1,NFLEVL
+      ii=ii+1
+      SPA1(js,jf) = SPA1(js,jf) + YDVAZG%lamcv(ii)
+    ENDDO
+  ENDDO
+ENDIF
+
+! TOVS control variable
+
+IF (YDVAZG%ltovscv) THEN
+  ii=0
+  DO jf=1,NVATOVV
+    DO js=1,NOBTOV
+      ii=ii+1
+      IF (TOVSCVER(js,jf)/=RMDI) THEN
+        TOVSCVX(js,jf) = TOVSCVX(js,jf) + YDVAZG%tovscv(ii) / TOVSCVER(js,jf)
+      ENDIF
+    ENDDO
+  ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CVAR2AD',1,ZHOOK_HANDLE)

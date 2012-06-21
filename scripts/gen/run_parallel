@@ -1,5 +1,5 @@
 #!/bin/ksh
-#run_parallel         version:  20031105
+#run_parallel         version:  20040629
 
 #=======================================================================
 #
@@ -73,49 +73,57 @@ npes=${NPES:-1}
 
 
 #-- IFS
-searchpath="/cc/rd/ifs/adiab/,/cc/rd/ifs/c9xx/,/cc/rd/ifs/canari/,\
-/cc/rd/ifs/climate/,/cc/rd/ifs/control/,/cc/rd/ifs/dfi/,/cc/rd/ifs/dia/,\
-/cc/rd/ifs/function/,/cc/rd/ifs/kalman/,/cc/rd/ifs/module/,/cc/rd/ifs/nmi/,\
-/cc/rd/ifs/obs_preproc/,/cc/rd/ifs/ocean/,/cc/rd/ifs/parallel/,\
-/cc/rd/ifs/phys_dmn/,/cc/rd/ifs/phys_ec/,/cc/rd/ifs/pp_obs/,\
-/cc/rd/ifs/setup/,/cc/rd/ifs/sinvect/,/cc/rd/ifs/transform/,\
-/cc/rd/ifs/utility/,/cc/rd/ifs/var/"
+searchpath="/ccvobs/ifs/adiab/,/ccvobs/ifs/c9xx/,/ccvobs/ifs/canari/,\
+/ccvobs/ifs/climate/,/ccvobs/ifs/control/,/ccvobs/ifs/dfi/,/ccvobs/ifs/dia/,\
+/ccvobs/ifs/function/,/ccvobs/ifs/kalman/,/ccvobs/ifs/module/,/ccvobs/ifs/nmi/,\
+/ccvobs/ifs/obs_preproc/,/ccvobs/ifs/ocean/,/ccvobs/ifs/parallel/,\
+/ccvobs/ifs/phys_dmn/,/ccvobs/ifs/phys_ec/,/ccvobs/ifs/pp_obs/,\
+/ccvobs/ifs/setup/,/ccvobs/ifs/sinvect/,/ccvobs/ifs/transform/,\
+/ccvobs/ifs/utility/,/ccvobs/ifs/var/"
 
 #-- IFSAUX
 searchpath="${searchpath},\
-/cc/rd/ifsaux/module/,/cc/rd/ifsaux/support/,/cc/rd/ifsaux/utilities/,\
-/cc/rd/ifsaux/include/,/cc/rd/ifsaux/minim/,/cc/rd/ifsaux/lanczos/"
+/ccvobs/ifsaux/module/,/ccvobs/ifsaux/support/,/ccvobs/ifsaux/utilities/,\
+/ccvobs/ifsaux/include/,/ccvobs/ifsaux/minim/,/ccvobs/ifsaux/lanczos/"
 
 #-- OBSPROC
 searchpath="${searchpath},\
-/cc/rd/obsproc/module/,/cc/rd/obsproc/make_cma/,/cc/rd/obsproc/feed_back/,\
-/cc/rd/obsproc/control/"
+/ccvobs/obsproc/module/,/ccvobs/obsproc/make_cma/,/ccvobs/obsproc/feed_back/,\
+/ccvobs/obsproc/control/"
 
 #-- OBSORT
 searchpath="${searchpath},\
-/cc/rd/obsort/module/,/cc/rd/obsort/shared/,/cc/rd/obsort/util/,\
-/cc/rd/obsort/network/,/cc/rd/obsort/mapsort/,/cc/rd/obsort/matchup/,\
-/cc/rd/obsort/io/"
+/ccvobs/obsort/module/,/ccvobs/obsort/shared/,/ccvobs/obsort/util/,\
+/ccvobs/obsort/network/,/ccvobs/obsort/mapsort/,/ccvobs/obsort/matchup/,\
+/ccvobs/obsort/io/"
 
 #-- ODB
 searchpath="${searchpath},\
-/cc/rd/odb/cma2odb/,/cc/rd/odb/module/,/cc/rd/odb/include/,\
-/cc/rd/odb/lib/,/cc/rd/odb/aux/,/cc/rd/odb/tools/,/cc/rd/odb/preodb/,\
-/cc/rd/odb/bufr2odb/"
+/ccvobs/odb/cma2odb/,/ccvobs/odb/module/,/ccvobs/odb/include/,\
+/ccvobs/odb/lib/,/ccvobs/odb/aux/,/ccvobs/odb/tools/,/ccvobs/odb/preodb/,\
+/ccvobs/odb/bufr2odb/"
+
+#-- SURF
+searchpath="${searchpath},\
+/cc/rd/surf/module/,/cc/rd/surf/external/"
 
 #-- TRANS
 searchpath="${searchpath},\
-/cc/rd/trans/module/,/cc/rd/trans/external/,/cc/rd/trans/programs/"
+/ccvobs/trans/module/,/ccvobs/trans/external/,/ccvobs/trans/programs/"
 
 #-- SATRAD
 searchpath="${searchpath},\
-/cc/rd/satrad/bias/,/cc/rd/satrad/emiss/,/cc/rd/satrad/module/,\
-/cc/rd/satrad/rttov/"
+/ccvobs/satrad/bias/,/ccvobs/satrad/emiss/,/ccvobs/satrad/module/,\
+/ccvobs/satrad/rttov/"
 
 #-- SSA
 searchpath="${searchpath},\
-/cc/rd/satrad/ssa/common/,/cc/rd/satrad/ssa/module/,/cc/rd/satrad/ssa/plot/,\
-/cc/rd/satrad/ssa/sub/,/cc/rd/satrad/ssa/util/"
+/ccvobs/satrad/ssa/common/,/ccvobs/satrad/ssa/module/,/ccvobs/satrad/ssa/plot/,\
+/ccvobs/satrad/ssa/sub/,/ccvobs/satrad/ssa/util/"
+
+#-- PREPDATA
+searchpath="${searchpath},\
+/ccvobs/prepdata/programs/,/ccvobs/prepdata/mc_tools/,/ccvobs/prepdata/ma_tools/"
 
 echo "=== Starting $cmd on $npes PEs at `date` ==="
 start_date=$(date +%%Y%%m%%d%%H%%M%%S)
@@ -170,7 +178,7 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
 
     if [[ $ARCH = ibm_power4 ]];then
 
-      project_list="ifsaux ifs wam obsproc obsort satrad ssa scat trans bl95 obstat"
+      project_list="ifsaux ifs wam obsproc obsort satrad ssa scat surf trans bl95 obstat prepdata"
       searchpath=
 
       for project in ${project_list} ; do
@@ -224,7 +232,35 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
 # not DEBUG
     set -x
     if [[ $ARCH = @(ibm_power4|rs6000) ]];then
-      eval poe $(whence $cmd) $args
+
+      if [[ $HOST = hpcd* ]] ; then
+        if [[ $((npes %% 4)) -eq 0 ]] ; then
+          export MEMORY_AFFINITY=MCM
+          export MP_TASK_AFFINITY=MCM
+        fi
+      fi
+
+#------------- PROFILE -----------------------------
+      if [[ $PROFILE -gt 0 ]] ; then
+        echo "PROFILE > 0"
+        NAM=`basename $cmd`
+        if [ $NAM = ifsMASTER ]; then
+          echo "$1.pg" > cfile
+          echo "$1.pg" >> cfile
+          i=2
+          while [ $i -lt $npes ]
+          do
+            echo "$1" >> cfile
+            let i=$i+1
+          done
+          /usr/bin/poe -pgmmodel mpmd -cmdfile cfile $args
+        else
+          eval poe $(whence $cmd) $args
+        fi
+      else
+#-----------------------------------------------
+        eval poe $(whence $cmd) $args
+      fi
     else
       eval mpirun -np $npes $(whence $cmd) $args
     fi

@@ -1,5 +1,6 @@
+
 :
-#plotPlev                version:  20010712
+#plotPlev                version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -18,8 +19,6 @@ set  -euxv
 #                                                                
 #=======================================================================
 
-export CONFIG_INTERP=FILEIO
-export PPPDIR=/var/tmp/mars/ppdir/sgimips6
 use newmagics
 
 
@@ -27,46 +26,31 @@ use newmagics
 #   Some directories and environment variables
 #======================================================================
 
+export XLFRTEOPTS=NAMELIST=old
+
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )
 
-MoS=/era/data/bin/MonthlySuite
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
-PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/pressurelevels_png
-PsD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/pressurelevels_ps
+BINDIR=/era/data/bin/MonthlySuite
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+PIXDIR=$ERAPRODUCTS/$EXPVER/endmonth/WebMaps/$YYYY$MM
+CHECK_DIR $PIXDIR
 
-CHECK_DIR $PnD
-CHECK_DIR $PsD
+ln -sf $ERAPRODUCTS/$EXPVER/endmonth/WebMaps $ERAPRODUCTS/$EXPVER/plotPlev
 
-cat >   nageops << end_of_nageo
+cat >   nageo << end_of_nageo
  &napix lulog=6,print=.f.,printio=.f.,
-        label1='Monthly/daily mean. ${YYYY}_${MM}',
+        label1='Monthly/daily mean. $YYYY $MM',
         wkstn='ps_oa_c',ps_file='ps.ps',
         ls_file='/era/work/erp/land_sea_mask_N80',
-        filenameA='${DaD}/${EXPVER}_anpl_mm71_${YYYY}${MM}+00',
+        filenameA='$GRBDIR/${EXPVER}_anpl_moda_$YYYY$MM',
         streamA=1071,typeA=02,resolA=80,validA=.true.,
-        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=00,fclenA=00,
-        thicoast=6,colcoast='BROWN',
-        nproj=2,isolin(1)='ON',isolin(2)='ON',
-        nhsh(1)='AI',clon(1)=10.,alats(1)=-90.,alatn(1)=90.,alonw(1)=190.,alone(1)=190.,
-        nhsh(2)='PS',polscal(2)=80.,
+        yearAb=$YYYY,monthAb=$MM,dayAb=01,hourAb=00,fclenA=00,
+        thicoast=2,colcoast='BROWN',
+        nproj=1,isolin(1)='ON',isolin(2)='ON',
+        nhsh(1)='AI',clon(1)=00.,
         zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
 end_of_nageo
-
-cat >   nageopng << end_of_nageo
- &napix lulog=6,print=.f.,printio=.f.,wkstn='PNG',
-        label1='Monthly/daily mean. ${YYYY}_${MM}',
-        ls_file='/era/work/erp/land_sea_mask_N80',
-        filenameA='${DaD}/${EXPVER}_anpl_mm71_${YYYY}${MM}+00',
-        streamA=1071,typeA=02,resolA=80,validA=.true.,
-        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=00,fclenA=00,
-        thicoast=6,colcoast='BROWN',
-        nproj=2,isolin(1)='ON',isolin(2)='ON',isolin(3)='ON',isolin(4)='ON',
-        nhsh(1)='AI',clon(1)=10.,alats(1)=-90.,alatn(1)=90.,alonw(1)=190.,alone(1)=190.,
-        nhsh(2)='PS',polscal(2)=80.,
-        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
-end_of_nageo
-
 
 cat > napix_Geop_010 << end_of_napix
         label2='Geopotential (in gpm) of 010 hPa.',
@@ -259,26 +243,16 @@ for PAR in Geop_010  Geop_070 Geop_200  Geop_500 Geop_850  \
            RelH_500  RelH_850 Omega_500 Ozone_010 \
            VelP_150  VelP_850 
 do
-
-  cat nageops napix_${PAR} > napix
-  $MoS/eramap.x < napix
-  mv ps.ps ${PsD}/${PAR}.ps
-  chmod 755 ${PsD}/${PAR}.ps
-  gzip ${PsD}/${PAR}.ps
-
-  cat nageopng napix_${PAR} > napix
-  $MoS/eramap.x < napix
-  mv png.1.png ${PnD}/${PAR}_globe.png
-  mv png.2.png ${PnD}/${PAR}_polar.png || true
-  chmod 755 ${PnD}/${PAR}_*.png 
-  rm napix_${PAR}
+  cat nageo napix_$PAR > napix
+  $BINDIR/eramap_on_IBM.x < napix
+  mv ps.ps $PIXDIR/$PAR.ps
+  rm napix napix_$PAR
 done
 
 rm -f na*
 
 # finally tar all .ps-files and save them in ecfs.
-tar cvf zzz ${PsD}/${PAR}.ps.gz
-emv -o zzz ec:$FDBASE/monitor/${YYYY}/PlevMaps_${YYYY}${MM}.ps.gz.tar
-echmod 644 ec:$FDBASE/monitor/${YYYY}/PlevMaps_${YYYY}${MM}.ps.gz.tar
+tar cvf zzz $PIXDIR/$PAR.ps
+emv -o zzz ec:$FDBASE/monitor/$YYYY/WebMaps_$YYYY$MM.ps.tar
 
 exit

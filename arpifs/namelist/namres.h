@@ -15,11 +15,11 @@
 !         is controlled by LINC
 ! LFASTRES = .TRUE. forces restart files to be written by each MPI process
 !              ==> implies model restart must have same parallel configuration
-
+! COPY = "cp" used for movies restart
 #endif
 
 !     ------------------------------------------------------------------
-NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM,LFASTRES
+NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM,LFASTRES,COPY
 
 !     ------------------------------------------------------------------
 

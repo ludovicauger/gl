@@ -35,7 +35,6 @@ SUBROUTINE SUMDFCE
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Bill Heckley  15:10:91 - Use of MIOLIB for IO on fc error files
 !        and Mats Hamrud
@@ -56,11 +55,12 @@ SUBROUTINE SUMDFCE
 !        Mike Fisher 19-12-96 - ZFACHR restricted to tropics
 !        Mike Fisher 19-12-96 - Use GAW for grid box area
 !        Mike Fisher 19-12-96 - Set FGMWNE constant if LCFCE==.t.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY :    NGPTOT   ,NGPTOTG
@@ -83,12 +83,9 @@ INTEGER(KIND=JPIM) :: IENDC, IN, IPCT, ISTC, IVAR, JK, JKGLO, JKT, JLEV
 REAL(KIND=JPRB) :: ZDA, ZSUMA, ZSUMP, ZVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "gatherbdy.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "gatherbdy.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -55,6 +55,7 @@ typedef struct io_db_t {
   int handle;
   int is_new;
   int is_readonly;
+  int req_byteswap;
   int io_method;
   int npools;
   IO_pool_t *pool;

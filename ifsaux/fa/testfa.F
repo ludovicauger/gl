@@ -10,9 +10,10 @@ C
 #include "facom1.h"
 C
 C Nombre maximal de valeurs dans un champ ARPEGE traite par testfa
-C C'est soit 2*(nb latitudes)**2, soit (troncature + 1)**2
+C C'est soit 2*(nb latitudes)**2, soit (troncature + 1)*(troncature + 2)
 C sachant que nb de latitudes = 1/2 * (2*troncature + 1) pour une
-C grille reguliere (pour Aladin, nb de latitudes = 2*troncature + 1).
+C grille lineaire et reguliere.
+C (pour Aladin, nb de latitudes = 2*troncature + 1).
 C
 C JPXVAL remplace JPXCHA dans testfa (Avril 2004) pour ne pas demander
 C trop de memoire lors des tests. Cela permet aussi de mesurer
@@ -27,9 +28,10 @@ C
       INTEGER INOZMX, INPAHE, INIMPL, INGEOM, INALDO, INTROU, INARES
       INTEGER INAMAX, IXNIVV, IXTRON, IXLATI, IXLONG, INBPDG, INBCSP
       INTEGER IDMOPL, ILONG, IPOSEX, ILONUT, IMULT, IADD, IOPTIO, INPUT2
-      INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC
+      INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC, IVAL, IOPT
 C
       INTEGER INLOPA (JPXPAH), INOZPA (JPXIND), IDATEF (JPLDAT)
+      INTEGER ICODPA (6)
       INTEGER (KIND=JPDBLE) IVALCO (2+JPXVAL)
 C
       REAL (KIND=JPDBLR) ZPIS2, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZPREFE
@@ -39,13 +41,13 @@ C
       REAL (KIND=JPDBLR) ZBHYBR (0:JPXNIV)
       REAL (KIND=JPDBLR) ZSINLA (JPXGEO), ZVALCO (2+JPXVAL)
 C
-      CHARACTER CLNOMF*128, CLSTTU*7, CLOPER*4
+      CHARACTER CLNOMF*128, CLSTTU*7, CLOPER*4, CLCLEF*5
       CHARACTER*(JPXNOM) CLNOM1, CLNOM2, CLNOMC, CLPREF, CLSUFF, CLIDEN
 C
       LOGICAL LLNOMM, LLERFA, LLIMST, LLAVAN, LLDEBU, LLRECU, LLCOSP
       LOGICAL LLGARD, LLTOUT, LLEXIS, LLFRAN, LLOUVR
 C
-      LOGICAL LLMLAM
+      LOGICAL LLMLAM, LLOPT
 C
       EQUIVALENCE (IVALCO,ZVALCO)
 C
@@ -144,6 +146,32 @@ C
         READ (UNIT=INPUT,FMT=*,END=100)
      S    INUMER,CLPREF,INIVAU,CLSUFF,LLCOSP
         CALL FAIENC (IREP,INUMER,CLPREF,INIVAU,CLSUFF,ZTAB,LLCOSP)
+C
+      ELSEIF (CLOPER.EQ.'TRAN') THEN
+C
+        PRINT *,'INUMER, LLOPT ?'
+        PRINT *,'(si LLOPT=.T., le champ passe du rangt selon modele',
+     S          ' (vertic.) au rangt selon FA+GRIBversion0)'
+        READ (UNIT=INPUT,FMT=*,END=100) INUMER, LLOPT
+C On transfere les donnees de ZTAB dans ZVALCO pour pouvoir
+C recuperer le champ transpose dans ZTAB
+        ZVALCO(1:JPXVAL)=ZTAB
+        CALL FATRAN (IREP,INUMER,ZVALCO,ZTAB,LLOPT)
+C
+      ELSEIF (CLOPER.EQ.'RPAR') THEN
+C
+        PRINT *,'CLPREF, CLSUFF, ICODPA(1:6) ?'
+        PRINT *,' Attention, un parametre a la fois!'
+        PRINT *,'            et penser a donner les 6 descripteurs',
+     S          ' GRIBEX: KSEC1(1,6:9 et 18)'
+        PRINT *,'  soit : version de la tab par.+ indic. parametre'
+        PRINT *,'      + indicateur type de nv + niveau'
+        PRINT *,'      + 2ieme nv si couche + indic. type de champ'
+        READ (UNIT=INPUT,FMT=*,END=100) CLPREF, CLSUFF, ICODPA(1:6)
+        J = 1
+        CALL FARPAR ( IREP, CLPREF, CLSUFF, ICODPA, J )
+        PRINT *,' FARPAR: il est encore possible de definir ',J,
+     S          ' parametres nouveaux'
 C
       ELSEIF (CLOPER.EQ.'COND') THEN
 C
@@ -491,6 +519,21 @@ C
         CALL FAVORI (INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
         PRINT *,'INGRIB = ',INGRIB,', INBPDG = ',INBPDG,', INBCSP = ',
      S          INBCSP,', ISTRON = ',ISTRON,', IDMOPL = ',IDMOPL
+C
+      ELSEIF (CLOPER.EQ.'REGU') THEN
+C
+        PRINT *, 'INUMER, CLCLEF, IVAL, IOPT ?'
+        READ (UNIT=INPUT,FMT=*,END=100) INUMER, CLCLEF, IVAL, IOPT
+        CALL FAREGU (INUMER, CLCLEF, IVAL, IOPT)
+        IF (IOPT.EQ.0) PRINT *,'INUMER = ',INUMER,' CLCLEF = ',
+     S                         CLCLEF,' IVAL = ',IVAL
+C
+      ELSEIF (CLOPER.EQ.'REGI') THEN
+C
+        PRINT *, 'CLCLEF, IVAL, IOPT ?'
+        READ (UNIT=INPUT,FMT=*,END=100) CLCLEF, IVAL, IOPT
+        CALL FAREGI ( CLCLEF, IVAL, IOPT)
+        IF (IOPT.EQ.0) PRINT *,' CLCLEF = ',CLCLEF,' IVAL = ',IVAL
 C
       ELSEIF (CLOPER.EQ.'DIES') THEN
 C

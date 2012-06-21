@@ -2,6 +2,8 @@
 #include "pcma_extern.h"
 #endif
 
+#include "swapbytes.h"
+
 FORTRAN_CALL void 
 FUNC_NAME(const integer4 *unit,
 	  DATA_TYPE       pbuf[],
@@ -34,14 +36,17 @@ FUNC_NAME(const integer4 *unit,
 	if (iostuff_stat) IOtimes(NULL);
 #if TYPE_ID == real_8
 	if (pcmaio->io.scheme == internal) {
+	  int can_swp_data = pcmaio->io.req_byteswap; /* in absence any better information ;-( */
+
 	  if (bufsize == 1 && pcmaio->chunk == 0) {
 	    /* A frequently used special case where only 
 	       the report length is requested */
 	    int method, chunk, msgbytes;
 	    double nmdi, rmdi;
 	    int new_version = 0;
+	    int swp = 0;
 
-	    rc = upcma_hdr(fp, 
+	    rc = upcma_hdr(fp, &swp,
 			   pcmaio->hdr, 1,
 			   &method, &chunk, &msgbytes,
 			   &nmdi, &rmdi,
@@ -61,7 +66,7 @@ FUNC_NAME(const integer4 *unit,
 	    real8 *tmpbuf = NULL;
 
 	    ALLOC(tmpbuf, chunk);
-	    rc = upcma(fp, NULL,
+	    rc = upcma(can_swp_data, fp, NULL,
 		       tmpbuf, chunk,
 		       pcmaio->hdr,
 		       &bytes_in, &bytes_out);
@@ -75,7 +80,7 @@ FUNC_NAME(const integer4 *unit,
 	  }
 	  else {
 	    int bytes_in, bytes_out;
-	    rc = upcma(fp, NULL,
+	    rc = upcma(can_swp_data, fp, NULL,
 		       pbuf, bufsize,
 		       NULL,
 		       &bytes_in, &bytes_out);
@@ -86,9 +91,13 @@ FUNC_NAME(const integer4 *unit,
 	}
 	else {
 	  rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+	  if (rc > 0 && pcmaio->io.req_byteswap) swap8bytes_(pbuf, &rc); /* double */
 	}
 #else
 	rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+#endif
+#if TYPE_ID == integer_4
+	if (rc > 0 && pcmaio->io.req_byteswap) swap4bytes_(pbuf, &rc); /* int */
 #endif
 	if (iostuff_stat) IOtimes(&pbin->stat.t);
 	

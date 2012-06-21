@@ -1,5 +1,6 @@
 MODULE odbmp
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE str, only : sadjustl, sadjustr
 
@@ -62,7 +63,6 @@ PUBLIC :: ODBMP_locking
 PUBLIC :: ODBMP_trace
 PUBLIC :: ODBMP_physproc
 PUBLIC :: ODBMP_setup_exchange
-PUBLIC :: ODBMP_HELBER
 
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
@@ -72,47 +72,6 @@ CONTAINS
 !---  Private routines ---
 
 !---  Public routines ---
-
-SUBROUTINE ODBMP_HELBER(C)
-!- A helper routine (with mispelling ;-)
-IMPLICIT NONE
-CHARACTER(LEN=*),INTENT(IN) :: C
-CHARACTER*10 CTIME
-LOGICAL, SAVE :: FIRST_CALL = .TRUE.
-LOGICAL, SAVE :: FIRST_TIME = .TRUE.
-INTEGER(KIND=JPIM), SAVE :: HELBER_ON = 0
-REAL(KIND=JPRB), SAVE :: LAST = 0
-INTEGER(KIND=JPIM), SAVE :: MONITOR = 999
-REAL(KIND=JPRB) THIS, DELTA
-INTEGER(KIND=JPIM) HH, MM
-IF (FIRST_CALL) THEN
-  CALL ODBMP_init(LDsync=.FALSE.)
-  CALL UTIL_IGETENV('ODB_HELBER', 0, HELBER_ON)
-  IF (HELBER_ON == -1) HELBER_ON = ODBMP_MYPROC
-  IF (HELBER_ON == ODBMP_MYPROC) THEN
-    CALL UTIL_IGETENV('ODB_HELBER_MONITOR', 999, MONITOR)
-    write(0,*)'ODBMP_HELBER: Activated on PE#',HELBER_ON,&
-              ' : MONITOR-threshold=',MONITOR,' sec'
-  ENDIF
-  FIRST_CALL = .FALSE.
-ENDIF
-IF (HELBER_ON == ODBMP_MYPROC) THEN
-  CALL DATE_AND_TIME (TIME=CTIME)
-  READ(CTIME,'(I2,I2,F6.0)') HH, MM, THIS
-  THIS = HH * 3600 + MM * 60 + THIS
-  IF (FIRST_TIME) THEN
-    LAST = THIS
-    FIRST_TIME = .FALSE.
-  ENDIF
-  DELTA = THIS - LAST
-  WRITE(0,'(I4,":",A,F7.3,A)') &
-      ODBMP_MYPROC, 'HELBER: ['//CTIME//':',DELTA,'] '//C
-#ifdef RS6K
-  IF (DELTA > MONITOR) CALL XL__TRBK()
-#endif
-  LAST = THIS
-ENDIF
-END SUBROUTINE ODBMP_HELBER
 
 FUNCTION ODBMP_physproc(x) RESULT(physproc)
 INTEGER(KIND=JPIM), intent(in) :: x
@@ -257,6 +216,8 @@ implicit none
 logical, intent(in), optional :: LDsync
 INTEGER(KIND=JPIM) :: rc
 logical, save :: first_time = .TRUE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',0,ZHOOK_HANDLE)
 if (first_time) then
   CALL mpl_init
   ODBMP_nproc = mpl_nproc()
@@ -268,6 +229,7 @@ if (first_time) then
   endif
   first_time = .FALSE.
 endif
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE ODBMP_init
 
 
@@ -277,10 +239,13 @@ USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM), parameter :: iperform = 1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',0,ZHOOK_HANDLE)
 if (mp_trace) then
   CALL cODB_trace(-1, 2,'ODBMP_end',iperform, 1)
 endif
 CALL mpl_end(KERROR=rc)
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',1,ZHOOK_HANDLE)
 END FUNCTION ODBMP_end
 
 
@@ -290,6 +255,8 @@ USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM), intent(in), optional :: where
 INTEGER(KIND=JPIM) :: rc, trace_data(2), trace_len
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_SYNC',0,ZHOOK_HANDLE)
 !      write(0,*)'ODBMP_sync: On PE#',ODBMP_myproc
 if (ODBMP_nproc > 1) then
   if (mp_trace) then
@@ -304,6 +271,7 @@ if (ODBMP_nproc > 1) then
   endif
   CALL mpl_barrier
 endif
+IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_SYNC',1,ZHOOK_HANDLE)
 END SUBROUTINE ODBMP_sync
 
 

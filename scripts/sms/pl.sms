@@ -24,7 +24,7 @@ inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 iter=""
 diag=""
-stream=da
+stream=${STREAM:=da}
 ensemble=""
 if [ $type = cf ] ; then
   ensemble="ensemble=0,"

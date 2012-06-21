@@ -30,6 +30,8 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 !        M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
 !        S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
 !        C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
+!        C. Fischer 04-10-07 : print warning if obs outside LAM domain
+!                              with a 'grepgeom' tag for listing check
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +42,6 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
 USE YOMDIMO  , ONLY :    NACTIM
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMECTAB , ONLY :  NOOPOT   
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCST   , ONLY : RPI      
 USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
@@ -68,7 +69,7 @@ REAL(KIND=JPRB) :: ZSLAC(KOBTOT), ZSLOC(KOBTOT), ZCLOC(KOBTOT)
 REAL(KIND=JPRB) :: Z_PGX(KOBTOT), Z_PGY(KOBTOT)
 INTEGER(KIND=JPIM) :: IOBNUMA(KOBTOT)
    
-INTEGER(KIND=JPIM) :: IAD, ICDTYP, ICHECK, ICMOCH, &
+INTEGER(KIND=JPIM) :: IAD, ICDTYP, ICHECK, &
  & ILEN, INONTOVS, INOOBS, INOTOVS, &
  & IOBS, IOTP, ISCATT, ITYP, &
  & JOBS, JT0, IRET, INFO(1)  
@@ -147,8 +148,7 @@ DO JOBS = 1 , KOBTOT
 !*          1.1.5 MAPPING OF OBS. ARRAY TO MODEL ARRAYS
 
   IF (IOTP == NSATEM) THEN
-    ICMOCH = ROBHDR(JOBS,MDBOCH)
-    ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
+    ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP == NGTHR1 .OR. ICDTYP == NGTHR2 .OR.&
        & ICDTYP == NGTHRB .OR.&
        & ICDTYP == NSTMCD .OR.&
@@ -251,6 +251,9 @@ ELSE
       IOBNUMA(IOBS) = JOBS
       Z_PGY(IOBS)     = ZLAT
       Z_PGX(IOBS)     = ZLON
+    ELSE
+      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
+                     &' lon = ',ROBHDR(IAD,MDBLON),' not found in between corners.'
     ENDIF
   ENDDO
   ILEN = IOBS
@@ -282,6 +285,9 @@ ELSE
     IF ( ZX >= ZX1.AND. ZX <= ZX2.AND.ZY >= ZY1.AND. ZY <= ZY2 ) THEN
       ROBHDR(IAD,MDBTLA) = ZY
       ROBHDR(IAD,MDBTLO) = ZX
+    ELSE
+      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
+       & ' lon = ',ROBHDR(IAD,MDBLON),' not found in C+I '
     ENDIF
   ENDDO
 ENDIF

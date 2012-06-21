@@ -1,9 +1,8 @@
-SUBROUTINE GPINISLBAD(CDCONF,KST,KEND,PTE, &
- & PUT0    ,PVT0     ,PTT0     ,PGFL, &
- & PSPDT0  ,PSVDT0   ,PSPT0, &
+SUBROUTINE GPINISLBAD(KST,KEND,PTE, &
+ & PGFL, &
  & PUT9    ,PVT9     ,PTT9, &
  & PSPDT9  ,PSVDT9   ,PSPT9, &
- & PRT0    ,PVVEL0   ,PZPRE0F, &
+ & PVVEL0   ,PZPRE0F, &
  & PB2U1   ,PB2V1    ,PB2T1  ,PGFLT1, &
  & PB2PD1  ,PB2VD1   ,PB2SP1 , &
  & PB2VVEL,PQICE     ,PQLI, &
@@ -32,6 +31,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
 !        --------------------
 
 !        (!!! input and output dummy arguments to be documented later)
+!             See CPG_GP.
 
 !        Implicit arguments :
 !        --------------------
@@ -53,30 +53,22 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad      05-Jul-2004 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE 
-REAL(KIND=JPRB)                  :: PUT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTT0(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)                  :: PSPDT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSVDT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPT0(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT9(NPROMA) 
-REAL(KIND=JPRB)                  :: PRT0(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PVVEL0(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PZPRE0F(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2U1(NPROMA,NFLEVG) 
@@ -90,19 +82,24 @@ REAL(KIND=JPRB)                  :: PB2VVEL(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(NPROMA,NFLEVG) 
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPINISLBAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPINISLBAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPINISLBAD') CALL ABOR1('GPINISLBAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -264,7 +261,6 @@ ELSE
     PB2SP1(JROF) = 0.0_JPRB
   ENDDO
 ENDIF
-IF (LHOOK) CALL DR_HOOK('GPINISLBAD',1,ZHOOK_HANDLE)
 
 !cf this loop is non linear but not used so far in tl/ad models
 !DO JLEV=1,NFLEVG
@@ -275,4 +271,5 @@ IF (LHOOK) CALL DR_HOOK('GPINISLBAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPINISLBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINISLBAD

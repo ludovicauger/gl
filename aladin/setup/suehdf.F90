@@ -6,6 +6,13 @@ SUBROUTINE SUEHDF(LDSLHD)
 !     Purpose.
 !     --------
 
+!     Remark KY:
+!      The case STPRE(JLEV) < ZP1DHCR (where ZP1DHCR=0.000001 Pa)
+!      has a special treatment (that I don't understand!) in ALADIN
+!      but not in ARPEGE. A future harmonisation with what is done in
+!      ARPEGE (SUHDF) will be necessary (removal of this special
+!      treatment).
+
 !**   Interface.
 !     ----------
 !        *CALL* *SUEHDF
@@ -42,7 +49,8 @@ SUBROUTINE SUEHDF(LDSLHD)
 !        R. Bubnova   : 95-02-04 Consistency with ARPEGE (in vertical),
 !                                NH variables and cleaning.
 !        A. Horanyi   : 96-02-01 A. Horanyi, reordering of spectral arrays
-!        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!        Modified : 98-11-21 R. El Khatib
+!         - set BACK NCPLM, NPME as global adresses
 !        L. Gerard & D. Banciu: 98-11-30:
 !            RPRESCR additional critical level for enhanced diffusion
 !        M. Szczech 01-03-15 thermodynamical ozone
@@ -51,6 +59,9 @@ SUBROUTINE SUEHDF(LDSLHD)
 !        G. Radnoti    : 03-09-23 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!        K. Yessad: (jul 2004) bound the increase of hor diffusion
+!         in the upper stratosphere; ZPKDV renamed into Z_PDILEV for
+!         consistency with suhdf.F90.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +70,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
 USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
- & FRANDH   ,SLEVDH   ,&
+ & FRANDH   ,SLEVDH   ,SLEVDH3  ,&
  & SDRED    ,REXPDHS  ,HDSRVOR  ,HDSRDIV  ,SLEVDHS
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE
@@ -81,7 +92,7 @@ LOGICAL,INTENT(IN) :: LDSLHD
 
 INTEGER(KIND=JPIM) :: IM, IN, JLEV, JMLOC, JN
 
-REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, ZPKDV, ZP1DHS
+REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -215,22 +226,25 @@ ELSE
 
         IF(STPRE(JLEV) >= ZP1DH) THEN
           !* Low layer (below SLEVDH) :
-          ZPKDV=1.0_JPRB
+          Z_PDILEV=1.0_JPRB
         ELSE
           !* High layer (above SLEVDH) :
           IF(STPRE(JLEV) >= ZP1DHCR) THEN
-            ZPKDV=ZP1DH/STPRE(JLEV)
+            Z_PDILEV=ZP1DH/STPRE(JLEV)
           ELSE
-            ZPKDV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
+            ! Remark KY: I don't understand this piece of code!
+            ! Not present in suhdf.F90.
+            Z_PDILEV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
             &*(ZP1DH/STPRE(JLEV))*(ZP1DH/STPRE(JLEV)))
           ENDIF
+          Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
         ENDIF
 
         ! * Diffusion reduction in case of SLHD:
         IF (LDSLHD) THEN
-          ZPKDH=ZPKDH*(ZPKDV - SDRED)
+          ZPKDH=ZPKDH*(Z_PDILEV - SDRED)
         ELSE
-          ZPKDH=ZPKDH*ZPKDV
+          ZPKDH=ZPKDH*Z_PDILEV
         ENDIF
 
         ! * vorticity:
@@ -328,17 +342,20 @@ ELSE
 
           IF(STPRE(JLEV) >= ZP1DHS) THEN
             !* Low layer (below SLEVDHS) :
-            ZPKDV=1.0_JPRB
+            Z_PDILEV=1.0_JPRB
           ELSE
             !* High layer (above SLEVDHS) :
             IF(STPRE(JLEV) >= ZP1DHCR) THEN
-              ZPKDV=ZP1DHS/STPRE(JLEV)
+              Z_PDILEV=ZP1DHS/STPRE(JLEV)
             ELSE
-              ZPKDV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
+              ! Remark KY: I don't understand this piece of code!
+              ! Not present in suhdf.F90.
+              Z_PDILEV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
                 &*(ZP1DHS/STPRE(JLEV))*(ZP1DHS/STPRE(JLEV)))
             ENDIF
+            Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
           ENDIF
-          ZPKDH=ZPKDH*ZPKDV
+          ZPKDH=ZPKDH*Z_PDILEV
 
           ! * vorticity:
           IF (HDSRVOR > 1.0_JPRB) THEN

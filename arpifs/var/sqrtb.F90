@@ -1,4 +1,4 @@
-SUBROUTINE SQRTB(KDIM,PCV)
+SUBROUTINE SQRTB(YD_PCV)
 
 !     CVAR2 : Transformation of model fields
 
@@ -30,7 +30,9 @@ SUBROUTINE SQRTB(KDIM,PCV)
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher    17-Mar-2004 Pass a control vector rather than an array
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!        R. el Khatib  04-08-05   simplified interface to ebalbeta
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,16 +42,16 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA  
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
+USE YOMSP    , ONLY :  SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -57,7 +59,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balomegatl.intfb.h"
 #include "balstat.intfb.h"
 #include "balverti.intfb.h"
-#include "cv2spa.intfb.h"
 #include "cvaru3.intfb.h"
 #include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
@@ -66,11 +67,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SQRTB',0,ZHOOK_HANDLE)
-CALL CV2SPA(KDIM,PCV,SPA3,SPA2,0)
-
 !     2.    (T,ps) to P and balance transforms
 !           ----------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SQRTB',0,ZHOOK_HANDLE)
 
 IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 
@@ -78,7 +78,7 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
     IF (LJBBALBETA) THEN
-      CALL EBALBETA(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP)
+      CALL EBALBETA(SPVOR,ZZP)
     ELSE
       CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
     ENDIF
@@ -103,7 +103,7 @@ IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
-CALL CVARU3(KDIM,PCV)
+CALL CVARU3(YD_PCV)
 
 IF (LHOOK) CALL DR_HOOK('SQRTB',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTB

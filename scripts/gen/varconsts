@@ -1,5 +1,5 @@
 :
-#varconsts            version:  20030624
+#varconsts            version:  20040614
 set  -euxv
 
 #=======================================================================
@@ -33,21 +33,30 @@ ln  -s  $DATA/sat/sigmab   sigmab.dat
 rm  -f  correl.dat
 ln  -s  $DATA/sat/correl   correl.dat
 
-# Binary coefficient files (meteosat still ascii)
+# RTTOV8 coefficient files 
 # ------------------------
 
-rm  -f  rt_coef_atovs_newpred* rt_coef_airs_newpred_ieee_nag2.dat  
-rm  -f  rt_coef_meteosat_newpred.dat rt_coef_goesimg_newpred.dat
-rm  -f  rt_coef_ssmi_newpred.dat
-if [[ $OBPATH = era40 ]] ; then
-  ln  -s  $DATA/sat/rt_coef_atovs_newpred_fmt  rt_coef_atovs_newpred_fmt.dat
-else
-  ln  -s  $DATA/sat/rt_coef_atovs_newpred_ieee  rt_coef_atovs_newpred_ieee.dat
+set +x
+rm  -f  rtcoef*
+ln  -s $DATA/sat/rttov8/rtcoef* .
+set -x
+
+# RAIN1D coefficient files 
+# ------------------------
+
+if [[ $LRAIN1D = true ]] ; then
+  rm -f cor_t_norm$LEVELS.dat
+  ln -s $DATA/sat/cor_t_norm$LEVELS   cor_t_norm$LEVELS.dat
+   
+  rm -f cor_q_norm$LEVELS.dat
+  ln -s $DATA/sat/cor_q_norm$LEVELS   cor_q_norm$LEVELS.dat
+   
+  rm -f cor_r_norm$LEVELS.dat
+  ln -s $DATA/sat/cor_r_norm$LEVELS   cor_r_norm$LEVELS.dat
+
+  rm -f mietable_dmsp_ssmi.dat
+  ln -s $DATA/sat/mietable_dmsp_ssmi  mietable_dmsp_ssmi.dat
 fi
-ln  -s  $DATA/sat/rt_coef_ssmi_newpred        rt_coef_ssmi_newpred.dat
-ln  -s  $DATA/sat/rt_coef_meteosat_newpred    rt_coef_meteosat_newpred.dat
-ln  -s  $DATA/sat/rt_coef_goesimg_newpred     rt_coef_goesimg_newpred.dat
-ln  -s  $DATA/sat/rt_coef_airs_newpred_ieee   rt_coef_airs_newpred_ieee_nag2.dat
 
 # Cost limit files
 # ----------------
@@ -66,6 +75,9 @@ ln  -s  $DATA/sat/chanspec_noaa chanspec_noaa.dat
 
 rm  -f  rmtberr_noaa.dat
 ln  -s  $DATA/sat/rmtberr_noaa rmtberr_noaa.dat
+
+rm  -f  rmtberr_airs.dat
+ln  -s  $DATA/sat/rmtberr_airs rmtberr_airs.dat
 
 # Bias files
 # ----------
@@ -169,7 +181,7 @@ ln  -s $DATA/an/rszcoef_fmt  rszcoef_fmt
 #   Climatological standard deviations for use in the error growth model.
 #=======================================================================
 
-rm  -f  nonsep93.cv  stabal96.cv  stabal96.bal  stdev_of_climate
+rm  -f  nonsep93.cv stabal96.cv stabal96.bal stdev_of_climate moderr.cov
 
 ln  -s $DATA/an/nonsep93.cv   nonsep93.cv
 ln  -s $DATA/an/stabal96.cv   stabal96.cv
@@ -177,6 +189,10 @@ ln  -s $DATA/an/stabal96.bal  stabal96.bal
 
 month=$( echo $BASETIME | cut -c5-6 )
 ln -s $XDATA/an/stdev_of_climate/m$month stdev_of_climate
+
+if [[ $LMODERR = true ]] ; then
+  ln -s $DATA/an/moderr.cov moderr.cov
+fi
 
 #=======================================================================
 #   NeuroFlux and Jacobians for the linearized longwave radiation
@@ -201,11 +217,28 @@ fi
 
 #=======================================================================
 #   Fetch date-dependent ERA40 radiosonde temperature bias correction
-#   file and ERS bias files
+#   file 
 #=======================================================================
 
 if [[ $OBPATH = era40 ]] ; then
   getbias  -m rst    -o $WDIR/rs_bias_T_table2
+fi
+
+#=======================================================================
+#   Fetch date-dependent ERS-2 scatterometer CMOD and bias files
+#=======================================================================
+
+date_ers2_cmod5=2003082118
+prevdate=$( newdate $BASETIME -$PERIOD_4D )
+
+if [[ $BASETIME -ge $date_ers2_cmod5 && \
+      $prevdate -lt $date_ers2_cmod5 ]] ; then
+  rm  -f $DATA/an/cmod.table.ieee
+  ln  -s $XDATA/scat/cmod5.table.ieee    $DATA/an/cmod.table.ieee
+  [[ -f $DATA/an/cmod.table.ieee ]]  ||  exit 1
+fi
+
+if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
   getbias  -m erss0  -o $WDIR/ers_sigma0.cor
   getbias  -m erssp  -o $WDIR/ers_speed.cor
 fi

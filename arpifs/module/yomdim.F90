@@ -118,7 +118,6 @@ INTEGER(KIND=JPIM) :: NFLEN
 ! === NUMBER OF FIELDS ========================================================
 
 ! NFTHER : number of spectral thermodynamic variables
-! NFPASS : number of spectral passive scalar variables (obsolete, use now NGFL_EXT)
 ! NFAUX  : number of auxillary variables in t+dt array
 ! NF3D   = number of 3D fields in the state of the model
 ! NFD2D  : number of 2D fields in the dynamics
@@ -136,7 +135,6 @@ INTEGER(KIND=JPIM) :: NFLEN
 ! NGFL   : number of GFL variables.
 
 INTEGER(KIND=JPIM) :: NFTHER
-INTEGER(KIND=JPIM) :: NFPASS ! obsolete
 INTEGER(KIND=JPIM) :: NFAUX
 INTEGER(KIND=JPIM) :: NF3D
 INTEGER(KIND=JPIM) :: NFD2D

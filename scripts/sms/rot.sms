@@ -57,7 +57,7 @@ if [ $EPSSIMPL -eq 2 ] ; then
 # change lnew_opt
 #================================================================
 
-    lnew_opt="-y -n ${EPSBASIS} -z ${epsseed}"
+    lnew_opt="-y -n ${EPSBASIS} -N"
 
     echo '\nlnew_opt='${lnew_opt}'\n'
 
@@ -76,7 +76,15 @@ if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
     #===============
     # evolved NH SVs
     #===============
-    comp_rotmat -i $evodir/svevo -o $WDIR/rotmxe \
+    if [[ ${EPSEVO_NORMALIZE:=0} -eq 1 ]]; then
+      if [ ! -f $WDIR/scalw ]; then
+        ecp ec:/nel/svxxx/scalwt${EPSSVRES}l${EPSSVLEV}te00 $WDIR/scalw
+      fi
+      te_norm -s $evodir/svevo -S _svevo -w $WDIR/scalw 
+    else
+      ln -s $evodir/svevo _svevo
+    fi 
+    comp_rotmat -i _svevo -o $WDIR/rotmxe \
                 -t n -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
                 -L $INILEVELS $simpl_opt $lnew_opt $debug
   fi
@@ -94,7 +102,15 @@ if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
     #===============
     # evolved SH SVs
     #===============
-    comp_rotmat -i $evodir/svevos -o $WDIR/rotmxse \
+    if [[ ${EPSEVO_NORMALIZE:=0} -eq 1 ]]; then
+      if [ ! -f $WDIR/scalw ]; then
+        ecp ec:/nel/svxxx/scalwt${EPSSVRES}l${EPSSVLEV}te00 $WDIR/scalw
+      fi
+      te_norm -s $evodir/svevos -S _svevos -w $WDIR/scalw 
+    else
+      ln -s $evodir/svevos _svevos
+    fi 
+    comp_rotmat -i _svevos -o $WDIR/rotmxse \
                 -t s -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
                 -L $INILEVELS $simpl_opt $lnew_opt $debug
   fi
@@ -104,6 +120,43 @@ fi
 
 if [ $EPSTROP -eq 1 ] ; then
 
+  if [ $EPSSVTC_ORTHONORM -eq 1 ] ; then
+    #
+    # orthonormalize tropical SVs
+    #
+    if [ ! -f $WDIR/scalw ]; then
+      ecp ec:/nel/svxxx/scalwt${EPSSVRES}l${EPSSVLEV}te00 $WDIR/scalw
+    fi
+    rm -f $WDIR/svifs1.on
+    ln -s $WDIR/svifs1 $WDIR/svifs1.on
+    jj=2
+    while [ -f $WDIR/svifs${jj} ]; do
+      ii=1
+      cp $WDIR/svifs${jj} svifs${jj}.proj
+      while [ $ii -lt $jj ]; do
+        rm -f svifs${jj}.tmp
+        mv svifs${jj}.proj svifs${jj}.tmp
+        #
+        # project svifs$jj into orthogonal complement of svifs1 .. svifs(jj-1)
+        # 
+        sv_poc -s svifs${jj}.tmp -S svifs${jj}.proj -t $WDIR/svifs${ii}.on \
+               -m $EPSBASIST -n $EPSBASIST -w $WDIR/scalw
+
+        ii=$((ii+1))
+      done
+      #
+      # orthonormalize projected SVs
+      #
+      sv_gram_schmidt -s svifs${jj}.proj -S $WDIR/svifs${jj}.on \
+                      -m $EPSBASIST -w $WDIR/scalw
+
+      jj=$((jj+1))
+    done
+    svsuff=".on"
+  else
+    svsuff=""
+  fi
+
   simpl_opt_trop="-s"
   epsseed=`echo $BASETIME | cut -c 3-10`
   epsseed=$(( 10#$epsseed + $EPSNENS ))
@@ -112,19 +165,19 @@ if [ $EPSTROP -eq 1 ] ; then
   echo   'EPSBASIS: ' $EPSBASIST
   echo   'EPSSEED:  ' $epsseed
 
-  lnew_opt_trop="-y -n ${EPSBASIST} -z ${epsseed}"
+  lnew_opt_trop="-y -n ${EPSBASIST} -N"
 
   echo '\nlnew_opt_trop='${lnew_opt_trop}'\n'
 
   jtc=1
   while [ -f $WDIR/svifs${jtc} ]
   do
-    echo 'compute rotmx for svifs'${jtc}
+    echo 'compute rotmx for svifs'${jtc}${svsuff}
 
 #================================================================
 # 4. Tropical SVs
 #================================================================
-    comp_rotmat -i $WDIR/svifs${jtc} -o $WDIR/rotmx${jtc} \
+    comp_rotmat -i $WDIR/svifs${jtc}${svsuff} -o $WDIR/rotmx${jtc} \
                 -e $EPSNENS -a $EPSNORMT -r $EPSSVRES -l $EPSSVLEV \
                 -L $INILEVELS $simpl_opt_trop $lnew_opt_trop $debug
 
@@ -132,15 +185,34 @@ if [ $EPSTROP -eq 1 ] ; then
   done
 fi
 
+if [ $EPSSIMPL -eq 2 ] ; then
+  rstout=rndrst.out
+  rstin=rndrst.in
+
+  lnew_opt="-y -n ${EPSBASIS} -z ${epsseed} -F $rstout"
+fi
+
 comp_rotpert -i $WDIR/svifs -o $WDIR/rpert \
     -m $WDIR/rotmx -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h $EPSHEM -v 0 \
     $simpl_opt $lnew_opt $debug
 
+
+if [ $EPSSIMPL -eq 2 ] ; then
+  mv $rstout $rstin  # rename random number gen. restart file
+  lnew_opt="-y -n ${EPSBASIS} -f $rstin -F $rstout -a"
+fi
+
 if [ $EPSEVO -eq 1 ]; then
-  comp_rotpert -i $evodir/svevo -o $WDIR/rpert \
+  comp_rotpert -i _svevo -o $WDIR/rpert \
     -m $WDIR/rotmxe -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h $EPSHEM -v 1 \
     $simpl_opt $lnew_opt $debug
+
+  if [ $EPSSIMPL -eq 2 ] ; then
+    rm -f $rstin
+    mv $rstout $rstin  # rename random number gen. restart file
+  fi
 fi
+
 
 if [ $EPSTROP -eq 1 ] ; then
 
@@ -151,13 +223,26 @@ if [ $EPSTROP -eq 1 ] ; then
     $simpl_opt $lnew_opt $debug
   fi
 
+
+  if [ $EPSSIMPL -eq 2 ] ; then
+    lnew_opt_trop="-y -n ${EPSBASIST} -f $rstin -F $rstout"
+  else
+    rstout=rndrst.out
+    rstin=rndrst.in
+    lnew_opt_trop="-y -n ${EPSBASIST} -z ${epsseed} -F $rstout"
+  fi	
+
+
   jtc=1
   while [ -f $WDIR/svifs${jtc} ]
   do
-    comp_rotpert -i $WDIR/svifs${jtc} -o $WDIR/rpert \
+    comp_rotpert -i $WDIR/svifs${jtc}${svsuff} -o $WDIR/rpert \
     -m $WDIR/rotmx${jtc} -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h 1 -v 1 \
     $simpl_opt_trop $lnew_opt_trop $debug
 
+    rm -f $rstin; mv $rstout $rstin
+    lnew_opt_trop="-y -n ${EPSBASIST} -f $rstin -F $rstout"
+    
     jtc=`expr ${jtc} + 1`
   done
 fi

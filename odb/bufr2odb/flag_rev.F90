@@ -70,7 +70,6 @@ ENDDO
 ibt=32-kbit
 call sbytes(flag_rev,tempa,ibt,1,0,kbit)
 
-return
 IF (LHOOK) CALL DR_HOOK('FLAG_REV',1,ZHOOK_HANDLE)
 
 end function flag_rev

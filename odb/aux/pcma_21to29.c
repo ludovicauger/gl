@@ -32,7 +32,7 @@ XPRIVATE double pow10[POW10LEN];
 #endif
 #endif
 
-PRIVATE void
+PRIVATE void /* NOT THREAD SAFE */
 pow10_init()
 {
   if (!pow10_created) {
@@ -52,7 +52,7 @@ pow10abort(int p10)
   fprintf(stderr,
 	  "***Error: power in POW10-macro (obtaining cached 10^%d) out of range [%d,%d]\n",
 	  p10, -LARGEPOW, LARGEPOW);
-  raise(SIGABRT);
+  RAISE(SIGABRT);
   return 0;
 }
 
@@ -286,14 +286,15 @@ pcma_21to29_driver(int method,
 
 int
 upcma_21to29_driver(int method,
-		int new_version,
-		const unsigned int packed_data[],
-		int len_packed_data,
-		int msgbytes,
-		double nmdi,
-		double rmdi,
-		FILE *fp_out, 
-		double cma[], int lencma)
+		    int swp, int can_swp_data,
+		    int new_version,
+		    const unsigned int packed_data[],
+		    int len_packed_data,
+		    int msgbytes,
+		    double nmdi,
+		    double rmdi,
+		    FILE *fp_out, 
+		    double cma[], int lencma)
 {
   int rc = 0;
   int nwrt = 0;
@@ -304,6 +305,7 @@ upcma_21to29_driver(int method,
   rc = 1;
 
   if (replen > 1) {
+    int can_swp_data_here = 1;
     int chunk  = replen - 1;
     int j;
     int lenextra  = 1 + 1;
@@ -312,6 +314,7 @@ upcma_21to29_driver(int method,
     int lenpower = extra[0];
     int lenfrac = extra[1];
     int hdrlen = new_version ? PCMA_HDRLEN : HDRLEN;
+    const int one = 1;
 
 #ifdef DEBUG
     fprintf(stderr,
@@ -319,11 +322,17 @@ upcma_21to29_driver(int method,
 	    method, lenpower, lenfrac, len_packed_data, hdrlen, msgbytes, new_version);
 #endif
 
+    if (swp) {
+      swap4bytes_(&lenpower, &one);
+      swap4bytes_(&lenfrac, &one);
+    }
+
     if (lenfrac > 0) {
       const unsigned int *frac_packed;
 
       frac_packed = &packed_data[lenextra + lenpower];
       rc = upcma_11to19_driver(method,
+			       swp, can_swp_data_here,
 			       new_version,
 			       frac_packed,
 			       lenfrac,
@@ -345,6 +354,7 @@ upcma_21to29_driver(int method,
 
 	power_packed = &packed_data[lenextra];
 	rc = upcma_1_driver(method,
+			    swp, can_swp_data_here,
 			    new_version,
 			    power_packed,
 			    lenpower,

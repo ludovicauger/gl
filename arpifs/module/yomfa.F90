@@ -52,5 +52,8 @@ TYPE(FAD) :: YFACLF  ! Cloud fraction
 TYPE(FAD) :: YFACPF  ! Convective precipitation flux
 TYPE(FAD) :: YFASPF  ! Stratiform precipitation flux
 
+! Filtered surface ln Ps for monitoring coupling updates:
+TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
+
 !     ------------------------------------------------------------------
 END MODULE YOMFA

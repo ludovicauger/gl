@@ -4,6 +4,7 @@
 //   Last updated:  18-May-2001
 //
 
+
 READONLY;
 
 SET $all = 1;
@@ -13,7 +14,8 @@ CREATE VIEW obsort_atovs_pred AS
   SELECT target, "*@atovs_pred"
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE obstype = $satem
-     AND obschar.codetype = $atovs
+     AND codetype = $atovs
+//   AND obschar.codetype = $atovs
      AND (   ($all = 1)
 	  OR ($all = 0 AND status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )

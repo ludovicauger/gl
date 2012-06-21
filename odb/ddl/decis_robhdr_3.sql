@@ -14,8 +14,12 @@ CREATE VIEW decis_robhdr_3 AS
          body.len,                     // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         obschar,                      // r/o
-         status  UPDATED,                       // possibly updated (in ECMA)
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
+         status  UPDATED,              // possibly updated (in ECMA)
          statid,                       // r/o
          lat, lon,                     // r/o
   FROM   index, hdr

@@ -52,6 +52,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 !        C. Fischer  99-11-04  Phase with CY21T2_r5 (remove lstabal)
 !        C. Fischer  01-03-16  fgscnm now a f90 structure
 !        C. Fischer  03-04-08  for cy26 - revert do-loops ... in a scalar way
+!        C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added) 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,6 +63,7 @@ USE YOMJG    , ONLY : FGSCNM
 USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : MVALUE
 USE YOM_YGFL , ONLY : YQ
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
@@ -86,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.    DIVISION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)
-CALL GSTATS(1096,0)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV)
 DO JNM=KSPSTA,KSPEND
   IN=KNVALUE(JNM)
@@ -106,7 +108,7 @@ DO JNM=KSPSTA,KSPEND
   ENDIF
 ENDDO
 !$OMP END PARALLEL DO
-CALL GSTATS(1096,1)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,1)
 
 !     ------------------------------------------------------------------
 

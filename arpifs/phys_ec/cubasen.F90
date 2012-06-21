@@ -104,7 +104,8 @@ SUBROUTINE CUBASEN &
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             02-11-02 : Use fixed last possible departure level and 
 !                        last updraft computation level for bit-reproducibility
-!                              D.Salmond &  J. Hague
+!                                            D.Salmond &  J. Hague
+!             03-07-03 : Tuning for p690     J. Hague
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
@@ -114,7 +115,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -136,7 +137,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
 REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWN(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PWN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
@@ -167,6 +168,7 @@ LOGICAL ::         LL_LDBASE(KLON),&
  & LLGO_ON(KLON),&
  & LLDEEP(KLON),    LLDCUM(KLON), &!*UPG PB
  & LLDSC(KLON),     LLFIRST(KLON)  
+LOGICAL ::     LLRESET,        LLRESETJL(KLON)
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB !*UPG PB
 
@@ -188,7 +190,6 @@ REAL(KIND=JPRB) :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level
 
 REAL(KIND=JPRB) :: ZBUOF, ZZ, ZC2, ZEPSADD
 REAL(KIND=JPRB) :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
-REAL(KIND=JPRB) :: ZUST      ! U_STAR (M/S)
 REAL(KIND=JPRB) :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS       ! SIGMA_W            AT LOWEST MODEL HALFLEVEL (M/S)
 REAL(KIND=JPRB) :: ZQEXC     ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL (#)
@@ -198,11 +199,12 @@ REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL(KIND=JPRB) :: ZLGLAC    ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
 REAL(KIND=JPRB) :: zqsu, ZCOR, zdq, zalfaw, zfacw, zfaci, zfac,&
- & zesdp, zdqsdt, zdtdp, zdp,zpdifftop,zpdiffbot,ZSF,ZQF,zaw,zbw,&
- & zwsign  
+ & zesdp, zdqsdt, zdtdp, zdp,zpdifftop,zpdiffbot,ZSF,ZQF,zaw,zbw  
 REAL(KIND=JPRB) :: ZTVEN1, ZTVEN2, ZTVU1, ZTVU2 ! pseudoadiabatique T_v
-REAL(KIND=JPRB) :: ZDTVTRIG(KLON),ZTVENBASE,ZTVUBASE,ZTVENDPL ! virtual temperatures
+REAL(KIND=JPRB) :: ZDTVTRIG(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
+REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
+REAL(KIND=JPRB) :: ZTINY, TINY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -217,7 +219,7 @@ IF (LHOOK) CALL DR_HOOK('CUBASEN',0,ZHOOK_HANDLE)
 ZC2    = 0.55_JPRB
 ZAW    = 1.0_JPRB
 ZBW    = 1.0_JPRB
-ZEPSADD= 1E-4
+ZEPSADD= 1.E-4_JPRB
 
 DO JL=KIDIA,KFDIA
   PWUBASE(JL)=0.0_JPRB
@@ -235,6 +237,11 @@ ENDDO
 
 JKT1=NJKT1
 JKT2=NJKT2
+ZRG=1.0_JPRB/RG
+ZRCPD=1.0_JPRB/RCPD
+! The function TINY is standard Fortran90, but is not available on all systems
+ZTINY=TINY(ZRG)
+!ZTINY=1.0E-35
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -258,7 +265,6 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZWU2H(JL,JK)=0.0_JPRB
     ZS   (JL,JK) = RCPD*PTEN(JL,JK) + PGEO(JL,JK)
-
     ZQENH(JL,JK) = PQENH(JL,JK)
     ZSENH(JL,JK) = RCPD*PTENH(JL,JK)+PGEOH(JL,JK)
   ENDDO
@@ -272,76 +278,100 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    !        1.2    INITIALISE FIELDS AT DEPARTURE HALF MODEL LEVEL
    !        ---------------------------------------------------------
    !
+  IS=0
   DO JL=KIDIA,KFDIA
     IF (LLGO_ON(JL)) THEN
-      IDPL(JL)    =JKK         ! departure level
-      ICBOT  (JL) =JKK         ! cloud base level for convection, (-1 if not found)
-      IBOTSC (JL) =KLEV-1      ! sc    base level for sc-clouds , (-1 if not found)
-      ICTOP(JL)   =KLEV-1      ! cloud top for convection (-1 if not found)
-      LLDCUM  (JL)  =.FALSE.! on exit: true if cloudbase=found
-      LLDSC   (JL)  =.FALSE.! on exit: true if cloudbase=found
+      IS=IS+1
+      IDPL(JL)    =JKK      ! departure level
+      ICBOT  (JL) =JKK      ! cloud base level for convection, (-1 if not found)
+      IBOTSC (JL) =KLEV-1   ! sc    base level for sc-clouds , (-1 if not found)
+      ICTOP(JL)   =KLEV-1   ! cloud top for convection (-1 if not found)
+      LLDCUM(JL)  =.FALSE.  ! on exit: true if cloudbase=found
+      LLDSC (JL)  =.FALSE.  ! on exit: true if cloudbase=found
       LL_LDBASE(JL)   =.FALSE. ! on exit: true if cloudbase=found
       ZDTVTRIG(JL) =0.0_JPRB
-     
       ZUU(JL,JKK) =PUEN(JL,JKK)*(PAPH(JL,JKK+1)-PAPH(JL,JKK))
       ZVU(JL,JKK) =PVEN(JL,JKK)*(PAPH(JL,JKK+1)-PAPH(JL,JKK))
-      ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
-   ! ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
-      ZUST  = .1_JPRB
-      ZKHVFL  = (PAHFS(JL,JKK+1)/RCPD+&
-       & RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1)&
-       & )/ZRHO  
-      ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
-      ZWSIGN=SIGN(1.0_JPRB,ZWS)
-      ZWS=1.2_JPRB*ABS(ZWS)**.3333_JPRB
-      ZWSIGN=ZWSIGN*ZWS
-      IF( ZWSIGN<0.0_JPRB) ZWS=0.0_JPRB
-      IF (JKK<KLEV) ZWS=1.0_JPRB !*UPG PB
-      IF (ZWS  >  0.0_JPRB) THEN
-        LLGO_ON(JL)  = .TRUE.
-        ILAB(JL,JKK)= 1
-        ZTEXC           = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
-        ZQEXC           = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS),0.0_JPRB)
-        IF (JKK<KLEV) THEN
+    ENDIF 
+  ENDDO
+
+  IF(IS /= 0) THEN
+
+    IF(JKK == KLEV) THEN
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
+          ZKHVFL= (PAHFS(JL,JKK+1)/RCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/ZRHO
+        ! ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
+        ! ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
+          ZWS=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
+          IF(ZWS >= ZTINY) THEN
+            ZWS=1.2_JPRB*ZWS**.3333_JPRB
+            ILAB(JL,JKK)= 1
+            ZTEXC     = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
+            ZQEXC     = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS),0.0_JPRB)
+            ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
+            ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
+            ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD + ZTEXC
+            ZWU2H(JL,JKK) = ZWS**2
+        !
+        !  determine buoyancy at lowest half level
+        !
+            ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
+             & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD  
+            ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
+            ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
+          ELSE
+            LLGO_ON(JL)=.FALSE.      ! non-convective point
+          ENDIF
+        ENDIF
+      ENDDO
+   
+    ELSE
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
+          ILAB(JL,JKK)= 1
           ZTEXC=.2_JPRB
           ZQEXC=1.E-4_JPRB
-        ENDIF
-        ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
-        ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
-        ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD + ZTEXC
+          ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
+          ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
+          ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEXC
          ! construct mixed layer for parcels emanating in lowest 60 hPa
-        IF (JKK<KLEV.AND.PAPH(JL,KLEV+1)-PAPH(JL,JKK-1)<60.E2_JPRB) THEN
-          ZQU(JL,JKK) =0.0_JPRB
-          ZSUH(JL,JKK)=0.0_JPRB
-          ZWORK1      =0.0_JPRB
-          DO JK=JKK+1,JKK-1,-1
-            if( ZWORK1 < 50.E2_JPRB ) then
-              ZWORK2=PAPH(JL,JK)-PAPH(JL,JK-1)
-              ZWORK1      =ZWORK1+ZWORK2
-              ZQU(JL,JKK) =ZQU(JL,JKK) +ZQENH(JL,JK)*ZWORK2
-              ZSUH(JL,JKK)=ZSUH(JL,JKK)+ZSENH(JL,JK)*ZWORK2
-            endif
-          ENDDO
-          ZQU(JL,JKK) =ZQU(JL,JKK) /ZWORK1+ZQEXC
-          ZSUH(JL,JKK)=ZSUH(JL,JKK)/ZWORK1+RCPD*ZTEXC
-          ZTU(JL,JKK) =(ZSUH(JL,JKK)-PGEOH(JL,JKK))/RCPD+ZTEXC
+          IF (PAPH(JL,KLEV+1)-PAPH(JL,JKK-1)<60.E2_JPRB) THEN
+            ZQU(JL,JKK) =0.0_JPRB
+            ZSUH(JL,JKK)=0.0_JPRB
+            ZWORK1      =0.0_JPRB
+            DO JK=JKK+1,JKK-1,-1
+              if( ZWORK1 < 50.E2_JPRB ) then
+                ZWORK2=PAPH(JL,JK)-PAPH(JL,JK-1)
+                ZWORK1      =ZWORK1+ZWORK2
+                ZQU(JL,JKK) =ZQU(JL,JKK) +ZQENH(JL,JK)*ZWORK2
+                ZSUH(JL,JKK)=ZSUH(JL,JKK)+ZSENH(JL,JK)*ZWORK2
+              endif
+            ENDDO
+            ZQU(JL,JKK) =ZQU(JL,JKK) /ZWORK1+ZQEXC
+            ZSUH(JL,JKK)=ZSUH(JL,JKK)/ZWORK1+RCPD*ZTEXC
+            ZTU(JL,JKK) =(ZSUH(JL,JKK)-PGEOH(JL,JKK))/RCPD+ZTEXC
+          ENDIF
+          ZWU2H(JL,JKK) = 1.0_JPRB
+      !
+      !  determine buoyancy at lowest half level
+      !
+          ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
+           & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD  
+          ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
+          ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
         ENDIF
-        ZWU2H(JL,JKK) = ZWS**2
-   !
-   !  determine buoyancy at lowest half level
-   !
-        ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
-         & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD  
-        ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
-        ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
-      ELSE
-        LLGO_ON(JL)=.FALSE.     ! non-convective point
-      ENDIF
+      ENDDO
+   
     ENDIF
-  ENDDO
+
+  ENDIF
    
    !----------------------------------------------------------------------
-   
    !     2.0          DO ASCENT IN SUBCLOUD AND LAYER,
    !                  CHECK FOR EXISTENCE OF CONDENSATION LEVEL,
    !                  ADJUST T,Q AND L ACCORDINGLY IN *CUADJTQ*,
@@ -352,29 +382,49 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    !       ------------------------------------------------------------
   DO JK=JKK-1,JKT2,-1
     IS=0
-    DO JL=KIDIA,KFDIA
-      IF (LLGO_ON(JL)) THEN
-        IS         = IS+1
-        ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))/RG
-        ZEPS       = ZC2/(PGEO(JL,JK)/RG + ZDZ(jl)) + ZEPSADD
-        ZMIX(JL)       = 0.5_JPRB*ZDZ(JL)*ZEPS
-        ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
-        ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
-        if(jkk==klev) then ! 1/z mixing for shallow
-          ZQU(JL,JK)= ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))/(1.0_JPRB+ZMIX(JL))&
-           & + ZQF*2.0_JPRB*ZMIX(jl)/(1.0_JPRB+ZMIX(JL))  
-          ZSUH (JL,JK)= ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))/(1.0_JPRB+ZMIX(JL))&
-           & + ZSF*2.0_JPRB*ZMIX(jl)/(1.0_JPRB+ZMIX(JL))  
-        else ! use smaller mixing for deep (or also for shallow)
-          ZMIX(JL)=5.E-2_JPRB  !*UPG
+
+    if(jkk==klev) then ! 1/z mixing for shallow
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          IS         = IS+1
+          ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZEPS       = ZC2/(PGEO(JL,JK)*ZRG + ZDZ(jl)) + ZEPSADD
+          ZMIX(JL)       = 0.5_JPRB*ZDZ(JL)*ZEPS
+          ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
+          ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
+          ZTMP = 1.0_JPRB/(1.0_JPRB+ZMIX(JL))
+          ZQU(JL,JK)= (ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))&
+           & +2.0_JPRB*ZMIX(jl)*ZQF) * ZTMP  
+          ZSUH (JL,JK)= (ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))&
+           & +2.0_JPRB*ZMIX(jl)*ZSF) * ZTMP  
+          ZQOLD(JL)  = ZQU(JL,JK)
+          ZTU (JL,JK) = (ZSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
+          ZPH  (JL)    = PAPH(JL,JK)
+        ENDIF
+      ENDDO
+     
+    else
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          IS         = IS+1
+          ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
+          ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
+        ! ZMIX(JL)=5.E-2_JPRB  
+          ZMIX(JL)=ENTRPEN*(PGEOH(JL,JK)-PGEOH(JL,JK+1))/RG
           ZQU(JL,JK)= ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZQF*ZMIX(JL)
           ZSUH(JL,JK)= ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZSF*ZMIX(JL)
-        endif
-        ZQOLD(JL)  = ZQU(JL,JK)
-        ZTU (JL,JK) = (ZSUH(JL,JK)-PGEOH(JL,JK))/RCPD
-        ZPH  (JL)    = PAPH(JL,JK)
-      ENDIF
-    ENDDO
+          ZQOLD(JL)  = ZQU(JL,JK)
+          ZTU (JL,JK) = (ZSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
+          ZPH  (JL)    = PAPH(JL,JK)
+        ENDIF
+      ENDDO
+  
+    endif
+       
+    IF (IS == 0) EXIT
      
     IK=JK
     ICALL=1
@@ -398,8 +448,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    
         if(jkk==klev) then  ! no precip for shallow
           ZLU(JL,JK)=MIN(ZLU(JL,JK),5.E-3_JPRB)
-       !* chose a more pseudo-adiabatic formulation as original overestimates
-       !* water loading efect and therefore strongly underestimates cloud thickness
+   !* chose a more pseudo-adiabatic formulation as original overestimates
+   !* water loading efect and therefore strongly underestimates cloud thickness
         else 
           ZLU(JL,JK)=0.5_JPRB*ZLU(JL,JK) 
         endif
@@ -418,15 +468,15 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ZTVUH           = (1.0_JPRB+RETV*ZQU(JL,JK)-ZLU(JL,JK))*ZTU(JL,JK)&
          & +RALFDCP*ZLGLAC  
         ZTVENH          = (1.0_JPRB+RETV*ZQENH(JL,JK)) &
-         & *(ZSENH(JL,JK)-PGEOH(JL,JK))/RCPD  
+         & *(ZSENH(JL,JK)-PGEOH(JL,JK))*ZRCPD  
         ZBUOH(JL,JK)   = (ZTVUH-ZTVENH)*RG/ZTVENH
         ZBUOF          = (ZBUOH(JL,JK) + ZBUOH(JL,JK+1))*0.5_JPRB
    
    ! solve kinetic energy equation
    
-        ZWU2H(JL,JK)   =  ZWU2H(JL,JK+1)*(1.0_JPRB-2.0_JPRB*ZBW*ZMIX(jl))/&
-         & (1.0_JPRB+2.0_JPRB*ZBW*ZMIX(jl))&
-         & + 2.0_JPRB*ZAW*ZBUOF*ZDZ(jl)/(1.0_JPRB+2.0_JPRB*ZBW*ZMIX(jl))  
+        ZTMP=1.0_JPRB/(1.0_JPRB+2.0_JPRB*ZBW*ZMIX(jl))
+        ZWU2H(JL,JK) = (ZWU2H(JL,JK+1)*(1.0_JPRB-2.0_JPRB*ZBW*ZMIX(jl))&
+         & +2.0_JPRB*ZAW*ZBUOF*ZDZ(jl)) * ZTMP  
    
    ! compute pseudoadiabatique CAPE for diagnostics
    
@@ -486,20 +536,21 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ENDIF
           JKB=ICBOT(JL)
          ! vertical velocity trigger for deep conv
-          IF( JKK<KLEV .AND. ZWU2H(JL,JKB)>0._JPRB ) THEN 
-            ZWORK1=0.5_JPRB*(PWN(JL,JKB)+&
-             & PWN(JL,JKK)*PGEOH(JL,JK)/PGEOH(JL,JKK)) ! mean w in PBL  
-            ZTVENDPL  =PTENH(JL,JKK)*(1.0_JPRB+RETV*PQENH(JL,JKK))
-            ZTVENBASE =PTENH(JL,JKB)*(1.0_JPRB+RETV*PQENH(JL,JKB))
-            ZTVUBASE  =ZTU(JL,JKB)*(1.0_JPRB+RETV*ZQU(JL,JKB))
-            ZWORK2    =SIGN(1.0_JPRB,ZWORK1)
-            ZWORK1    =6._JPRB*ZWORK2*ABS(ZWORK1)**.3333_JPRB
-            ZWORK2    =ZWORK1*(PGEOH(JL,JK)-PGEOH(JL,JKK))&
-             & /(ZTVENDPL+ZTVENBASE)  
-            ZDTVTRIG(JL)=ZTVUBASE-ZTVENBASE+ZWORK1
+         ! was only used for test
+          !IF( JKK<KLEV .AND. ZWU2H(JL,JKB)>0._JPRB ) THEN 
+          !  ZWORK1=_HALF_*(PWN(JL,JKB)+&
+          !     PWN(JL,JKK)*PGEOH(JL,JK)/PGEOH(JL,JKK)) ! mean w in PBL
+          !  ZTVENDPL  =PTENH(JL,JKK)*(_ONE_+RETV*PQENH(JL,JKK))
+          !  ZTVENBASE =PTENH(JL,JKB)*(_ONE_+RETV*PQENH(JL,JKB))
+          !  ZTVUBASE  =ZTU(JL,JKB)*(_ONE_+RETV*ZQU(JL,JKB))
+          !  ZWORK2    =SIGN(_ONE_,ZWORK1)
+          !  ZWORK1    =6._JPRB*ZWORK2*ABS(ZWORK1)**.3333_JPRB
+          !  ZWORK2    =ZWORK1*(PGEOH(JL,JK)-PGEOH(JL,JKK))&
+          !             &/(ZTVENDPL+ZTVENBASE)
+          !  ZDTVTRIG(JL)=ZTVUBASE-ZTVENBASE+ZWORK1
           !  ZWU2H(JL,JK) =_ONE_+_HALF_*ZWORK2  ! erase previous values
           !  ZWU2H(JL,JKB)=_ONE_+_HALF_*ZWORK2
-          ENDIF
+          !ENDIF
    
         ENDIF
    
@@ -507,7 +558,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    ! kinetic energy
    
         IF (ZWU2H(JL,JK) < 0.0_JPRB) THEN
-          LLGO_ON(JL) = .FALSE.
+          LLGO_ON(JL) = .FALSE.             
           IF (ZLU(JL,JK+1)>0.0_JPRB) THEN
             ICTOP(JL)   = JK
             LLDCUM(JL)   = .TRUE.
@@ -533,7 +584,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       ENDDO
     ENDIF
    
-    IF (IS == 0) EXIT
+!     IF (IS == 0) EXIT
   ENDDO
    
   IF( JKK==KLEV) THEN
@@ -597,6 +648,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
   ENDIF
    
   IF( JKK < KLEV ) THEN
+    LLRESET=.FALSE.
     DO JL=KIDIA,KFDIA
       IF ( .NOT.LLDEEP(JL) ) THEN
         JKT=ICTOP(JL)
@@ -606,28 +658,36 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
        ! LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=2.E4_JPRB &
        !   &.AND. ZDTVTRIG(JL)>0._JPRB
       ENDIF
+      LLRESETJL(JL)=LLDEEP(JL).AND.LLFIRST(JL)
+      LLRESET=LLRESET.OR.LLRESETJL(JL)
     ENDDO
-    DO JK=KLEV,1,-1
-      DO JL=KIDIA,KFDIA
-      ! keep first departure level that produces deep cloud
-        JKT=ICTOP(JL)
-        JKB=IDPL(JL)
-        IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN 
-          IF ( JK<=JKB .AND. JK>=JKT ) THEN
-            KLAB(JL,JK)=ILAB(JL,JK)
-            PTU(JL,JK)=ZTU(JL,JK)
-            PQU(JL,JK)=ZQU(JL,JK)
-            PLU(JL,JK)=ZLU(JL,JK)
-          ELSE 
-            KLAB(JL,JK)=1
-            PTU(JL,JK)=PTENH(JL,JK)
-            PQU(JL,JK)=PQENH(JL,JK)
-            PLU(JL,JK)=0.0_JPRB
+
+
+    IF(LLRESET) THEN
+      DO JK=KLEV,1,-1
+        DO JL=KIDIA,KFDIA
+         ! keep first departure level that produces deep cloud
+!          IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN 
+          IF ( LLRESETJL(JL) ) THEN 
+            JKT=ICTOP(JL)
+            JKB=IDPL(JL)
+            IF ( JK<=JKB .AND. JK>=JKT ) THEN
+              KLAB(JL,JK)=ILAB(JL,JK)
+              PTU(JL,JK)=ZTU(JL,JK)
+              PQU(JL,JK)=ZQU(JL,JK)
+              PLU(JL,JK)=ZLU(JL,JK)
+            ELSE 
+              KLAB(JL,JK)=1
+              PTU(JL,JK)=PTENH(JL,JK)
+              PQU(JL,JK)=PQENH(JL,JK)
+              PLU(JL,JK)=0.0_JPRB
+            ENDIF
+            IF ( JK<JKT ) KLAB(JL,JK)=0
           ENDIF
-          IF ( JK<JKT ) KLAB(JL,JK)=0
-        ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
+
     DO JL=KIDIA,KFDIA
       IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN
         KDPL(JL)  = IDPL(JL)

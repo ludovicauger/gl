@@ -31,69 +31,63 @@ subroutine sumpini(kulnam)
 !     -------
 !        MPP Group *ECMWF*
 
-!     modifications.
-!     --------------
-!        original : 95-10-01
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU, LRADVTORO.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
-!        Modified 00-05-26 by E. Sevault: introduction of LMPOFF
-!        Modified 00-09-01 by D.Dent    : MPE to MPL conversion
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
-!        Modified 02-05-21 by Y.Tremolet: Added MPI groups
-!        Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
-!        Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad Dec 2003: remove NOPGMR.
-!     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+! Modifications
+! -------------
+!   original : 95-10-01
+!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!     - removal of LRPOLE in YOMCT0.
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU, LRADVTORO.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
+!   Modified 00-05-26 by E. Sevault: introduction of LMPOFF
+!   Modified 00-09-01 by D.Dent    : MPE to MPL conversion
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
+!   Modified 02-05-21 by Y.Tremolet: Added MPI groups
+!   Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
+!   Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      Dec-2003 K. Yessad  remove NOPGMR
+!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
-USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
-USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
- & NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
- & NMASSCONS,CNMEXP   ,CFCLASS  ,CTYPE    ,&
- & CNPPATH  ,CFDIRLST ,NCONF    ,&
- & NSTOP    ,N2DINI   ,NSPPR    ,&
- & NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
- & NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
- & NFRDHP   ,NFRCO    ,NPROC    ,&
- & NOUTPUT  ,NPRINTLEV,NFRMASSCON,&
- & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
- & NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,&
- & LGRBOP   ,&
- & LARPEGEF ,LSMSSIG  ,&
- & LSLAG    ,LAPRXPK  ,&
- & LTWOTL   ,LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   ,LOLDPP   ,&
- & LGUESS   ,LOBS     ,LOBSC1   ,&
- & LSIMOB   ,LELAM    ,LFULLIMP ,&
- & LRPLANE  ,LFBDAP   ,&
- & LMPOFF   ,&
- & LBACKG   ,LSCREEN  ,&
- & LREFOUT  ,LRUBC    ,&
- & LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
- & LSITRIC  ,LNOBGON  ,&
- & LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
- & LVERCOR  ,LVSLWBC  ,LPC_OLD  ,LPC_NOTR ,&
- & LPC_NESC ,LPC_XIDT ,LPC_FULL,&
- & LTENC    ,LALLTC   ,RTENC  
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
+ &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
+ &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
+ &                    NCONF    ,NSTOP    ,N2DINI   ,NSPPR    ,NFRPOS   , &
+ &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
+ &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
+ &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
+ &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
+ &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
+ &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
+ &                    LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
+ &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
+ &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
+ &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
+ &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
+ &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
+ &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL , &
+ &                    LTENC    ,LALLTC   ,RTENC  
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
+USE YOMJFH   , ONLY : N_VMASS
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LIMP     , &
+ &                    LIMP_NOOLAP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
+USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
+USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
+USE YOMPLDSW , ONLY : LOPT_SCALAR        ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
-USE YOM_DISTRIBUTED_VECTORS
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH     ,LVSPLIP
-USE YOMSLPHY  , ONLY : LSLPHY
-USE YOMSLREP  , ONLY : LSLADREP,  LVECADIN
-USE YOMJFH , ONLY : N_VMASS
-USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
+
 USE MPL_MODULE
+USE YOM_DISTRIBUTED_VECTORS
 
 !     ------------------------------------------------------------------
 
@@ -113,8 +107,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: NPROCA,NPROCB,NTRACE_STATS
 INTEGER(KIND=JPIM) :: NSTATS_MEM
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
-LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
-LOGICAL :: LSTATS_OMP, LSTATS_COMMS
+LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LLTRACE_STATS,LBARRIER_STATS
+LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS
 
 !     ------------------------------------------------------------------
 
@@ -157,12 +151,10 @@ lstats = .false.
 lstatscpu = .false.
 lsyncstats = .false.
 ldetailed_stats = .false.
-lstats_omp = .false.
-lstats_comms = .false.
+lbarrier_stats = .false.
 nstats_mem = 0
 lstats_mem = .false.
 lstats_alloc = .false.
-ltrace_stats = .false.
 ntrace_stats = 0
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
@@ -174,6 +166,7 @@ IF(LOPT_RS6K) THEN
 ELSE
   limp_noolap=.false.
 ENDIF  
+nconf=1
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
 call posnam(kulnam,'NAMCT0')
@@ -181,6 +174,19 @@ read(kulnam,namct0)
 call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
 read(kulnam,nam_distributed_vectors)
 
+IF (.not.lstats) ldetailed_stats=.false.
+IF (.not.lstats) lbarrier_stats=.false.
+
+IF (ldetailed_stats) THEN
+  llstats_omp = .true.
+  llstats_comms = .true.
+  lltrace_stats = .true.
+ELSE
+  llstats_omp = .false.
+  llstats_comms = .false.
+  lltrace_stats = .false.
+ENDIF
+  
 !     Determine processor values if only nproc is supplied
 !     ----------------------------------------------------
 
@@ -224,6 +230,7 @@ CLOSE(KULNAM)
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
 ENDIF
+CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
 OPEN(KULNAM,ACTION="READ")
 
 !    define dependent processor numbers if necessary
@@ -271,9 +278,9 @@ endif
 call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
- & lstats,lstatscpu,lsyncstats,ldetailed_stats,&
- & lstats_omp,lstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
- & ltrace_stats,ntrace_stats)  
+ & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&
+ & llstats_omp,llstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
+ & lltrace_stats,ntrace_stats)  
 call gstats_psut
 call gstats_label_ifs
 

@@ -36,7 +36,9 @@ if [[ -n ${OCDUMMY:=""} ]] ;then
  [[ $OCDUMMY = all ]] && process=false
 fi
 
-[[ $process = true ]] && ninosst
+if [[ $process = true ]] ; then
+  ninosst
+fi
 
 cd ..
 \rm -r $TMPDIR

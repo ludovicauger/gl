@@ -78,6 +78,7 @@ SUBROUTINE LWPTL &
 !        ORIGINAL     : 1999-05
 !        OPTIMISATION : 2003-04  LERADFL2=F  John Hague and Deborah Salmond
 !                       2003-05  LERADFL2=T  M. Janiskova
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
@@ -313,13 +314,19 @@ IF (LLRIGHT) THEN
 !       ENDDO
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
-        DO JL = KIDIA,KFDIA
-          Z_DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
-           & +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1) &
-           & +PDFSDX(IPERT+2,JK1,JK,1) * ZDX(JL,IPERT+2) &
-           & +PDFSDX(IPERT+3,JK1,JK,1) * ZDX(JL,IPERT+3)  
-          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
-        ENDDO
+        Z_DF=PDFSDX(IPERT  ,JK1,JK,1)  &
+         & +PDFSDX(IPERT+1,JK1,JK,1) &
+         & +PDFSDX(IPERT+2,JK1,JK,1) &
+         & +PDFSDX(IPERT+3,JK1,JK,1)  
+        IF(Z_DF /= 0.0_JPRB)THEN
+          DO JL = KIDIA,KFDIA
+            Z_DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
+             & +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1) &
+             & +PDFSDX(IPERT+2,JK1,JK,1) * ZDX(JL,IPERT+2) &
+             & +PDFSDX(IPERT+3,JK1,JK,1) * ZDX(JL,IPERT+3)  
+            PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
+          ENDDO
+        ENDIF
       ENDDO
       IF(MOD(KLEV,2) == 0) THEN
         IPERT=2*KLEV+1
@@ -348,13 +355,19 @@ IF (LLRIGHT) THEN
 !       ENDDO
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
-        DO JL = KIDIA,KFDIA
-          Z_DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
-           & +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1) &
-           & +PDFSDX(IPERT+2,JK1,JK,2) * ZDX(JL,IPERT+2) &
-           & +PDFSDX(IPERT+3,JK1,JK,2) * ZDX(JL,IPERT+3)  
-          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
-        ENDDO
+        Z_DF=PDFSDX(IPERT  ,JK1,JK,2)  &
+         & +PDFSDX(IPERT+1,JK1,JK,2) &
+         & +PDFSDX(IPERT+2,JK1,JK,2) &
+         & +PDFSDX(IPERT+3,JK1,JK,2)  
+        IF(Z_DF /= 0.0_JPRB)THEN
+          DO JL = KIDIA,KFDIA
+            Z_DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
+             & +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1) &
+             & +PDFSDX(IPERT+2,JK1,JK,2) * ZDX(JL,IPERT+2) &
+             & +PDFSDX(IPERT+3,JK1,JK,2) * ZDX(JL,IPERT+3)  
+            PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
+          ENDDO
+        ENDIF
       ENDDO
       IF(MOD(KLEV,2) == 0) THEN
         IPERT=2*KLEV+1

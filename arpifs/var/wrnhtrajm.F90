@@ -5,60 +5,66 @@ SUBROUTINE WRNHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !**** *WRNHTRAJM* - Write out the trajectory at t-dt to work file
 !                   for some nonhydrostatic fields
 
-!     Purpose.  Write out the trajectory at t-dt to work file
-!               for some nonhydrostatic fields
+! Purpose
+! -------
+!   Write out the trajectory at t-dt to work file
+!   for some nonhydrostatic fields
 
-!**   Interface.
-!     ----------
-!        *CALL* *WRNHTRAJM(...)*
+! Interface
+! ---------
 
-!        Explicit arguments :  KSTEP -  time step             (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KSTA    - start adress         (input)
-!                              KEND    - end adress           (input)
-!                              KJUMP   - offset into gp array (input)
-!                              KFIELDS - number of fields     (input)
-!                              PSPD95 to PSP95: trajectory to be written
-!                                        in a buffer          (input)
+!   KSTEP   - time step                (input)
+!   KSTA    - start adress             (input)
+!   KEND    - end adress               (input)
+!   KJUMP   - offset into gp array     (input)
+!   KPCT    - packet number            (input)
+!   KFIELDS - number of fields         (input)
+! Trajectory to be written in a buffer (input):
+!   PSPD95
+!   PSVD95
+!   PVORT95
+!   PDIVT95
+!   PUT95L
+!   PVT95L
+!   PUT95
+!   PVT95
+!   PTT95
+!   PSP95
 
-!        Implicit arguments :  None
-!        --------------------
+! Externals 
+! ---------
+!   FILLB    - interface to packing routines
+!   MIOWRITE - write routine from MIO package
 
-!     Method.
-!     -------
+! Method
+! ------
 
-!     Externals. FILLB    - interface to packing routines
-!     ---------- MIOWRITE - write routine from MIO package
+! Reference
+! ---------
 
-!     Reference.
-!     ----------
+! Author
+! ------
+!      Sep-1998 M. Charron (CNRM/GMAP - visitor)
 
-!     Author.
-!     -------
-!        Martin Charron   CNRM/GMAP - visiteur
+! Modifications
+! -------------
+!   23-Apr-2002 C. Fischer  transpose trajnh for cy25 
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   10-Jan-2004 M. Hamrud   CY28R1 Cleaning
+!   09-Jun-2004 J. Masek    NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-!     Modifications.
-!     --------------
-!        Original : September 1998
-!        Modified :
-!        02-04-23 : C. Fischer transpose trajnh for cy25 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LVSLWBC
-USE YOMTNH   , ONLY : NLENNH95B,TRAJNH
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
+USE YOMTNH   , ONLY : NLENNH95B,TRAJNH
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT: 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -67,22 +73,28 @@ INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVD95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PVORT95(NPROMA,NFLEVG) ! Argument NOT used 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PUT95L(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVT95L(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(NPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "fillb.h"
-END INTERFACE
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "fillb.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('WRNHTRAJM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -91,7 +103,6 @@ END INTERFACE
 
 !*       1.1       CALCULATE LENGTHS
 
-IF (LHOOK) CALL DR_HOOK('WRNHTRAJM',0,ZHOOK_HANDLE)
 IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
@@ -130,16 +141,6 @@ DO JF=1,NFLEVG
   CALL FILLB(IWORDS,PTT95  (KSTA,JF),TRAJNH(:,KSTEP),&
    & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
 ENDDO
-IF (LVSLWBC) THEN
-  DO JF=1,NFLEVG
-    CALL FILLB(IWORDS,PVORT95(KSTA,JF),TRAJNH(:,KSTEP),&
-     & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
-    CALL FILLB(IWORDS,PUT95L (KSTA,JF),TRAJNH(:,KSTEP),&
-     & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
-    CALL FILLB(IWORDS,PVT95L (KSTA,JF),TRAJNH(:,KSTEP),&
-     & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
-  ENDDO
-ENDIF
 CALL FILLB(IWORDS,PSP95(KSTA),TRAJNH(:,KSTEP),&
  & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
 

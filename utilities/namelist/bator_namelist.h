@@ -7,4 +7,5 @@
 !   21/01/2000 : Puech D. : regroupement nadirs et nanbob
 !-------------------------------------------------------------------
 
-   NAMELIST / NADIRS / LLPRINT, ECTERO
+   NAMELIST / NADIRS / LLPRINT, ECTERO, &
+   &   L_AIRSBT_VISNIR, L_AIRSBT_WCH

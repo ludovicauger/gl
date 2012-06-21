@@ -22,13 +22,14 @@ SUBROUTINE SUFGLIM
 !**   MODIFICATIONS
 !     -------------
 !     98-05-15 Erik Andersson - Move BgQC limits in defrun + namelist.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !     04-06-26 C. Payan       - fix RSCATLI with SST for MF
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
@@ -40,6 +41,8 @@ USE YOMOBS   , ONLY : LMFSCREEN
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !     ------------------------------------------------------------------
 
 !*       1.       FLAG LIMITS FOR FIRST GUESS CHECKS
@@ -47,7 +50,6 @@ IMPLICIT NONE
 
 !*          1.1   WIND DIRECTION CHECK LIMITS
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUFGLIM',0,ZHOOK_HANDLE)
 RAVRWS =  15._JPRB
 RDF060 =  60._JPRB
@@ -81,7 +83,7 @@ RH3700 =   3700._JPRB
 
 !*          3.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
-RSCAWLI = 25._JPRB
+RSCAWLI = 35._JPRB
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND (IN K)
 

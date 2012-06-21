@@ -72,7 +72,7 @@ OUTER_LOOP: do i=1,np-1
 
   if (k2 == k1) cycle OUTER_LOOP
 
-  #ifdef DEBUG
+#ifdef DEBUG
   number_of_obs = k2 - k1 + 1
   to_print      = max(1,min(5,number_of_obs))
   if (PRINT_NFIRST_OBS >= 0) then
@@ -83,14 +83,14 @@ OUTER_LOOP: do i=1,np-1
    & 'MERGE_CLUSTERS_ODB(debug): Before move (a sample only)',&
    & obs(k1:k2,:), number_of_obs,&
    & title) 
-  #endif
+#endif
 
   refval = obs(k1, key)
-  #ifdef DEBUG
+#ifdef DEBUG
   write(log_io,'(1x,a,i4,a,i12,a)')&
    & '  Reference position ('//along_what//') for box#',&
    & i,' is ',refval,' microdegrees' 
-  #endif
+#endif
 
   LOOP: do k=k1+1,k2
     if (abs(obs(k, key) - refval) >= tolerance) exit LOOP
@@ -101,17 +101,17 @@ OUTER_LOOP: do i=1,np-1
 
   if (nobs_moved > 0) then
 
-    #ifdef DEBUG
+#ifdef DEBUG
     write(log_io,*)&
      & nobs_moved,' obs. moved from the box#',i+1,&
      & ' back to box#',i 
-    #endif
+#endif
 
     if (proc_pos > 0) then
       dest_proc  = obs(break_even(i), proc_pos)
-      #ifdef DEBUG
+#ifdef DEBUG
       write(log_io,*) 'Destination processor id enforced to be ',dest_proc
-      #endif
+#endif
       do k=break_even(i) + 1,k1
         obs(k, proc_pos) = dest_proc
       enddo

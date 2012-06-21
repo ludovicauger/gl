@@ -24,22 +24,25 @@ SUBROUTINE SUSATRET
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,&
  & NPCLOU   ,NCLOUD  
+
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 
 !*       1.         INPUT (BUFR) RETRIEVAL CODES
 !                   ----------------------------
 
 !*          1.1     CLEAR
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUSATRET',0,ZHOOK_HANDLE)
 RCLEAR       = 32._JPRB
 

@@ -34,12 +34,12 @@ SUBROUTINE CACLSST
 !  -------------
 !    R. El Khatib : 99-12-28 remove poles rows for extgpf.
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
-!****--------------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NSMAX    , &
  & NFLEVG   ,NDGSAG   ,NDGENG  
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    , &
@@ -80,14 +80,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "cchien.intfb.h"
 #include "chien.intfb.h"
 #include "disgrid.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "updcal.intfb.h"
 
 !**----------------------------------------------------------------------------
@@ -158,7 +155,7 @@ ELSE
          & NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD, &
          & -1,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
-	IINF=0
+        IINF=0
         CALL CCHIEN('CADRE SEAICE',NULCL1,IINF)
         LLEX=.FALSE.
       ENDIF
@@ -234,7 +231,7 @@ ELSE
          & NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,-1, &
          & NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
-	IINF=0
+        IINF=0
         CALL CCHIEN('CADRE SST',NULCL2,IINF)
         LLEX=.FALSE.
       ENDIF

@@ -105,7 +105,7 @@ pcma_9_driver(int method, /* ignored */
 
 /* ======================================================================================== */
 
-/* upcma_9: perform the actual packing of a buffer */
+/* upcma_9: perform the actual unpacking of a buffer */
 
 static int 
 upcma_9(double  cma[],     /* output :  double CMA[] */
@@ -131,6 +131,7 @@ upcma_9(double  cma[],     /* output :  double CMA[] */
 
 int
 upcma_9_driver(int method,
+	       int swp, int can_swp_data,
 	       int new_version,
 	       const unsigned int packed_data[],
 	       int len_packed_data,
@@ -154,6 +155,9 @@ upcma_9_driver(int method,
     int lenactive = len_packed_data - dbl_align;
     const double *data = (const double *)&packed_data[dbl_align];
     double refval = *data;
+    const int one = 1;
+
+    if (swp && can_swp_data) swap8bytes_(&refval, &one);
 
     rc += upcma_9(&cma[1],
 		  chunk,

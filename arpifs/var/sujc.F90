@@ -38,22 +38,22 @@ SUBROUTINE SUJC
 !        L. Isaksen : 96-04-04  Adapted for Message Passing
 !        E. Holm    : 97-12-15  Ozone included
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NF3D     
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 !*       1.    RESET COST FUNCTION to 0.
 !              -------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUJC',0,ZHOOK_HANDLE)
 FJCCOST(:,:)=0.0_JPRB
 

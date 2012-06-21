@@ -32,11 +32,6 @@ SUBROUTINE SCALJGG
 
 !        W. HECKLEY    *ECMWF*
 
-!     MODIFICATIONS.
-!     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        NONE.
 
 !     MODIFICATIONS.
 !     --------------
@@ -46,19 +41,22 @@ SUBROUTINE SCALJGG
 !        MODIFIED W. HECKLEY 92-09-22 provision for NCNTVAR=3
 !        MODIFIED M. Hamrud  95-12-15 remove  NCNTVAR=3,cleaning
 !        Modified E. Holm    01-09-14 Move normalization to STEPOTL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "stepotl.intfb.h"
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SCALJGG',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SCALJGG'')')
 

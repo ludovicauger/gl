@@ -360,7 +360,6 @@ ENDIF
 
 !*       3.7    Initialize NDGLU.
 
-CALL GSTATS(1918,0)
 DO JGL=NDGSAG,NDGNH
   DO JM=NMENG(JGL)+1,NSMAX
     IDGLU(JM,JGL)=0
@@ -382,7 +381,6 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))')&
    & (JM,NDGLU(JM),JM=0,NSMAX)  
 ENDIF
-CALL GSTATS(1918,1)
 
 !!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)

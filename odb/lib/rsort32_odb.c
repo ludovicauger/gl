@@ -307,7 +307,7 @@ rsort32_odb_(const    int *Mode,
 	  fprintf(stderr,
 		  "***Programming error in rsort32_odb_(): k1 + sum != n || k2 != n; k1=%d,k2=%d,sum=%d,n=%d\n",
 		  k1,k2,sum,n);
-	  raise(SIGABRT);
+	  RAISE(SIGABRT);
 	}
       }
       

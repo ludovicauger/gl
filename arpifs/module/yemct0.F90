@@ -71,6 +71,8 @@ SAVE
 !         3) if NLSGTS(0)<0 action for JSTEP=(NLSGTS(.)/DELTAT)*NFRLSG
 !  LRDLSG : switch for using boundary data perturbation in conf 1 
 !           for sensitivity forecast run (default =.F.)
+!  LEQLIMSAT : switch to call sueqlimsat in cnt3 in order to force
+!              relative humidity between 0. and 100 %    
 !  RLSDX  : scaling coeficient for the lateral boundary perturbation
 !             (default value 0.)
 !  NECRILSG : switch for reading LSG file (default =0)
@@ -101,6 +103,6 @@ INTEGER(KIND=JPIM) :: NECOTL
 LOGICAL :: LE0COTA
 LOGICAL :: LEREADINI
 LOGICAL :: LRDLSG
-
+LOGICAL :: LEQLIMSAT
 !     ------------------------------------------------------------------
 END MODULE YEMCT0

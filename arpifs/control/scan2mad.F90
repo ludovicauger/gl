@@ -66,6 +66,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        Modified 00-07-19 G. Mozdzynski: bit reproducibility support
 !        Modified 00-10-26 M. Fisher: wavelet Jb and Jb vertical coordinate
 !        Modified 00-10-25 M.Hamrud     : Transform package
+!        Modified 01-01-29 C. Temperton : case LSPRT=.TRUE.
 !        C. Fischer   01-03-06: Merge LAM version into global code
 !        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
 !        Modified 01-08-24 E. Holm     : Modified calls to  JGNRAD/IAD
@@ -83,8 +84,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,&
  & NPROMA   ,&
- & NGPBLKS  ,NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL  
-USE YOMCT0   , ONLY :     LOBS     ,LSLAG    ,LELAM
+ & NGPBLKS  ,&
+ & NDGENL   ,NDGSAL   ,NDGLG    ,&
+ & NDGSAG   ,NDGENG     
+USE YOMCT0   , ONLY :     LOBS     ,LSLAG    ,LELAM    ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1 
 USE YOMGEM   , ONLY :    NGPTOT   ,&
@@ -94,14 +97,14 @@ USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
  & MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF  
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMMASK  , ONLY : MASK_SL1, LSLONDEM
+USE YOMMASK  , ONLY : MASK_SL1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YEMVARGP , ONLY : GVARGP
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
-
+USE TESTVAR, ONLY: LTESTADJ
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -110,10 +113,10 @@ CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 
 !    -------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE ::  ZOBBUF1(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 
-INTEGER(KIND=JPIM) :: IBL, ICEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE
+INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE,IST
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 INTEGER(KIND=JPIM) :: JGFL
 INTEGER(KIND=JPIM) :: JFLD
@@ -126,6 +129,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cobsad.intfb.h"
 #include "cobslagad.intfb.h"
+#include "ctvtot5.intfb.h"
+#include "ctvtotad.intfb.h"
 #include "ejgnrggad.intfb.h"
 #include "ejgnrggiad.intfb.h"
 #include "gp_model_ad.intfb.h"
@@ -236,14 +241,18 @@ IF(CDCONF(6:6) /= '0')THEN
 
       CALL GSTATS(35,0)
 
+      IF (LTESTADJ) THEN
+        ZOBBUF1(:,:) = 0.0_JPRB
+      ENDIF
+
 !*       6.1.3 NON-LAGGED PART OF COMPUTATIONS
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL)
       DO JKGLO=1,NGPTOT,NPROMA
-	IBL=(JKGLO-1)/NPROMA+1
-	GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
-	GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
-	GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
+        IBL=(JKGLO-1)/NPROMA+1
+        GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
+        GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
+        GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
       ENDDO
 !$OMP END PARALLEL DO
 
@@ -388,9 +397,40 @@ ENDIF
 !*       4.   ADJOINT MODEL
 !             --------------
 
-IF (CDCONF(4:4) /= '0') CALL GP_MODEL_AD(CDCONF,LLALT0)
+IF (CDCONF(4:4) /= '0') THEN
+
+!*       3.2  READ UPPER AIR GRIDPOINT FILE
+
+  IF (LSPRT) THEN
+!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      IST =1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL CTVTOT5(1,IEND,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+
+  CALL GP_MODEL_AD(CDCONF,LLALT0)
+
+  IF (LSPRT) THEN
+!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      IST =1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL CTVTOTAD(1,IEND,&
+       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
+       & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+
+ENDIF
 
 CALL GSTATS(35,1)
+
 !    -------------------------------------------------------------------
 !*       3.   IDENTITY MODEL
 !             --------------

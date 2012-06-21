@@ -33,12 +33,12 @@ SUBROUTINE TRANSINVH(CDCONF)
 !        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
  & SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
@@ -83,12 +83,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "transinv_mdl.h"
-#include "transinv_fp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "transinv_fp.intfb.h"
+#include "transinv_mdl.intfb.h"
 
 !     ------------------------------------------------------------------
 

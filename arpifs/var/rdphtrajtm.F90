@@ -46,11 +46,11 @@ SUBROUTINE RDPHTRAJTM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !                                           for phys.tendecies 
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMIOP   , ONLY : NPCKFPH5 ,NEXPBPH5
 USE YOMTPHY  , ONLY : NLENGTT5B,TRAJPHTE
@@ -103,11 +103,8 @@ INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT,&
  & ISTAGPB, IWORDS, JF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
 

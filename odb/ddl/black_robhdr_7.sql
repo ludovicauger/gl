@@ -15,12 +15,16 @@ CREATE VIEW black_robhdr_7 AS
          abnob, mapomm,                       // r/o
          body.len,                     // r/o
 	     obstype,                      // r/o
-	     obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype@hdr,          // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         status  UPDATED,                       // possibly updated (in ECMA)
-         blacklist  UPDATED,                    // possibly updated (in ECMA)
-         instrument_type,              // r/o
+         status  UPDATED,              // possibly updated (in ECMA)
+         blacklist  UPDATED,           // possibly updated (in ECMA)
+         instrument_type@reo3,         // r/o
          product_type,                 // r/o
          fov,                          // r/o
          quality_retrieval,            // r/o
@@ -33,7 +37,8 @@ CREATE VIEW black_robhdr_7 AS
          statid,                       // r/o
   FROM   index, hdr, sat, reo3
   WHERE	 (obstype = $satem)
-    AND  (obschar.codetype = $reo3)
+    AND  (codetype = $reo3)
+//  AND  (obschar.codetype = $reo3)
     AND  (kset = $kset)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

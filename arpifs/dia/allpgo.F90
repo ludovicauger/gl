@@ -36,11 +36,11 @@ SUBROUTINE ALLPGO
 !     --------------
 !        Original : 93-03-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMPGO   , ONLY : NLENREA  ,NLENIND  ,NLENINT
 USE YOMPGOM  , ONLY : REAPG    ,NINDPG   ,NINTPG
@@ -48,12 +48,13 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !     ------------------------------------------------------------------
 
 !*       1.  ALLOCATE SPACE.
 !            ---------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ALLPGO',0,ZHOOK_HANDLE)
 ALLOCATE(REAPG (NLENREA))
 ALLOCATE(NINDPG(NLENIND))
@@ -64,8 +65,8 @@ IF (LALLOPR) THEN
   WRITE(NULOUT,9990) 'NINTPG    ',SIZE(NINTPG),SHAPE(NINTPG)
 ENDIF
 
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ALLPGO',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
 END SUBROUTINE ALLPGO

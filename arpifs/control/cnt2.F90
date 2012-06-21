@@ -41,16 +41,21 @@ SUBROUTINE CNT2
 !        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
 !        Modified : 03-09-30 C. Fischer remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0, ONLY : NCONF, LIFSTRAJ, LIFSMIN
-USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LTRAJSAVE_CST, allocate_trajectory
+USE YOMCT0, ONLY : NCONF, LIFSTRAJ
+USE TRAJECTORY, ONLY: LTRAJHR, allocate_trajectory
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cnt3.intfb.h"
+#include "su2yom.intfb.h"
+#include "suallt.intfb.h"
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -58,13 +63,8 @@ IMPLICIT NONE
 
 !*       1.1   Initialize YOMCT2.
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cnt3.intfb.h"
-#include "su2yom.intfb.h"
-#include "suallt.intfb.h"
 IF (LHOOK) CALL DR_HOOK('CNT2',0,ZHOOK_HANDLE)
-CALL GSTATS(1973,0)
 CALL SU2YOM
 
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
@@ -72,18 +72,13 @@ CALL SU2YOM
 IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
   CALL SUALLT
 ENDIF
-CALL GSTATS(1973,1)
 
 IF (LTRAJHR) THEN
-  CALL GSTATS(1973,0)
   IF (LIFSTRAJ) THEN
+    CALL GSTATS(1973,0)
     CALL allocate_trajectory
+    CALL GSTATS(1973,1)
   ENDIF
-  IF (LIFSMIN) THEN
-    LTRAJSAVE=.false.
-    LTRAJSAVE_CST =.true.
-  ENDIF
-  CALL GSTATS(1973,1)
 ENDIF
 !     ------------------------------------------------------------------
 

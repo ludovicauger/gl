@@ -78,7 +78,7 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
-INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,jj
+INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,jj,iz
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
 INTEGER(KIND=JPIM)                 :: ir
@@ -108,18 +108,24 @@ INTEGER(KIND=JPIM)                                :: i_007001, i_007004
 INTEGER(KIND=JPIM)                                :: i_013019, i_013020, i_013021
 INTEGER(KIND=JPIM)                                :: i_013022, i_013023, i_013013, i_010197
     
+INTEGER(KIND=JPIM)                                :: i_010063, i_020001, i_020003, i_020004, i_022042
+INTEGER(KIND=JPIM)                                :: i_020005, i_020010, i_020011, i_020012, i_020013
+INTEGER(KIND=JPIM)                                :: i_020012z
 
 
 
 INTEGER(KIND=JPIM)                                :: val
 INTEGER(KIND=JPIM)                                :: number_of_variables
 
-INTEGER(KIND=JPIM), dimension(18)                 :: B_index
-INTEGER(KIND=JPIM), dimension(18)                 :: B_list=(/001012, 001013,                 &
+INTEGER(KIND=JPIM), dimension(28)                 :: B_index
+INTEGER(KIND=JPIM), dimension(28)                 :: B_list=(/001012, 001013,                 &
  & 010004, 010051, 010061, 010003, &
  & 012004, 012006, 011011, 011012, &
  & 013003, 013019, 013020, 013021, &
- & 013022, 013023, 013013, 007004/) 
+ & 013022, 013023, 013013, 007004, &
+ & 010063, 020001, 020003, 020004, &
+ & 022042, 020005, 020010, 020011, &
+ & 020012, 020013/) 
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,ksec17
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
@@ -178,12 +184,12 @@ if(ierr /= 0)  then
   call bexit(2)
 ENDIF
 
-number_of_variables=15
+number_of_variables=26
 
 if(ksec1(7) == 21 .or. ksec1(7) == 22 .or. &
  & ksec1(7) == 23 .or. ksec1(7) == 11 .or. &
  & ksec1(7) == 13 .or. ksec1(7) ==  9 .or. &
- & ksec1(7) == 19                          ) number_of_variables=13 
+ & ksec1(7) == 19                          ) number_of_variables=25 
        
 
 call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
@@ -364,6 +370,18 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_013013=0
     i_010197=0
 
+    i_010063=0
+    i_020001=0
+    i_020003=0
+    i_020004=0
+    i_020005=0
+    i_020010=0
+    i_020011=0
+    i_020012=0
+    i_020013=0
+    i_022042=0
+    
+
     do ix=1,kbox 
       if(kboxr(ix) == 002001) i_002001=ix
       if(kboxr(ix) == 001011) i_001011=ix
@@ -396,6 +414,18 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(kboxr(ix) == 010051) i_010051=ix
       if(kboxr(ix) == 010061) i_010061=ix
       if(kboxr(ix) == 010197) i_010197=ix
+    
+      if(kboxr(ix) == 010063) i_010063=ix
+      if(kboxr(ix) == 020001) i_020001=ix
+      if(kboxr(ix) == 020003) i_020003=ix
+      if(kboxr(ix) == 020004) i_020004=ix
+      if(kboxr(ix) == 020005) i_020005=ix
+      if(kboxr(ix) == 020010) i_020010=ix
+      if(kboxr(ix) == 020011) i_020011=ix
+      if(kboxr(ix) == 020012 .and. i_020012 == 0) i_020012=ix
+      if(kboxr(ix) == 020013) i_020013=ix
+      if(kboxr(ix) == 022042) i_022042=ix
+
    
 
 !          verical coordinates
@@ -658,7 +688,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_001013)
       ippcode=0
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -722,7 +752,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_001012)
       ippcode=0
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -789,7 +819,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_011011)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -855,7 +885,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_011012)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -910,7 +940,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -964,7 +994,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1031,7 +1061,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_012004)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1099,7 +1129,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_012006)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1153,7 +1183,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1238,7 +1268,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(br)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1292,7 +1322,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=time_period
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1359,7 +1389,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_013013)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1412,7 +1442,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1479,7 +1509,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_010004)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1553,7 +1583,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_007004)
-        body(jobs,j_ppcode)=real(ippcode)
+        body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -1635,7 +1665,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_010003)
-        body(jobs,j_ppcode)=real(ippcode)
+        body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -1704,7 +1734,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_010051)
-        body(jobs,j_ppcode)=real(ippcode)
+        body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -1765,7 +1795,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=-nvind
-        body(jobs,j_ppcode)=real(ippcode)
+        body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -1835,7 +1865,683 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_010061)
-      body(jobs,j_ppcode)=real(ippcode)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 010063)
+!        Characteristics of pressure change
+!        ----------------------------------
+
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_cpt
+      print*,'g_cpt=',g_cpt
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+           
+      call sbyte(irval,ival,skip,width)
+
+      br=i_010063
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_010063)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+
+    case( 020001)
+!        Visibility
+!        ----------
+
+
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_vv
+      print*,'g_vv=',g_vv
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020001
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020001)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020003)
+!        Present weather
+!        ---------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_ww
+      print*,'g_ww=',g_ww
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020003
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020003)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020004)
+!        Past weather 1
+!        --------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_w
+      print*,'g_w=',g_w
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020004
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020004)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020005)
+!        Past weather 2
+!        --------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_w2
+      print*,'g_w2=',g_w2
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020005
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020005)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020010)
+!        Cloud cover total
+!        -----------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_n
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020010
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020010)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020011)
+!        Cloud amount
+!        ------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_nn
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020011
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020011)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020013)
+!        Height of base of cloud
+!        -----------------------
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_nh
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020013
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020013)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+
+    case( 020012)
+!        Cloud type
+!        ----------
+      i_020012z=i_020012-1
+      do iz=1,3
+      i_020012z=i_020012z+1
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val=0
+      if(iz == 1) val= g_cl
+      if(iz == 2) val= g_cm
+      if(iz == 3) val= g_ch
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_020012z
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_020012z)
+      body(jobs,j_ppcode)=ippcode
+      body(jobs,j_an_depar)=-nvind
+      body(jobs,j_fg_depar)=-nvind
+      body(jobs,j_fg_check_1)=-nvind
+      body(jobs,j_fg_check_2)=-nvind
+
+      errstat(jobs, m_final_obs_error) = -nvind
+      errstat(jobs, m_obs_error      ) = -nvind
+      errstat(jobs, m_repres_error   ) = -nvind
+      errstat(jobs, m_pers_error     ) = -nvind
+      errstat(jobs, m_fg_error       ) = -nvind
+
+      end do
+
+    case( 022042)
+!        Sea water temperature
+!        ---------------------
+
+      jobs=jobs+1
+      entry_number=entry_number+1
+
+      val= g_tsts
+      print*,'g_tsts=',g_tsts
+
+      body(jobs,j_varno)  = val
+      if(i_007001 /= 0 ) then
+        body(jobs,j_vertco_type) = g_gpheight
+        br=i_007001
+      else
+        body(jobs,j_vertco_type) = g_gpheight
+        br=0
+      ENDIF
+
+      ival=0
+      irval=0
+      skip=27
+      width=2
+      if(br /=0) then
+        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+        if(vals(br+klen) <= 23) ival= 3
+      ENDIF
+
+      call sbyte(irval,ival,skip,width)
+
+      br=i_022042
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+
+      body(jobs,j_rdbflag)=irval
+      body(jobs,j_entryno)=entry_number
+      if(i_007001 /= 0) then
+        body(jobs,j_press)=vals(i_007001)
+        ippcode=1
+      else
+        body(jobs,j_press)=0
+        ippcode=0
+      ENDIF
+      body(jobs,j_press_rl)=-nvind
+      body(jobs,j_obsvalue)=vals(i_022042)
+      body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1937,7 +2643,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_synop

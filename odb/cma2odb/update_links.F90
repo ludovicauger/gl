@@ -25,8 +25,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('UPDATE_LINKS',0,ZHOOK_HANDLE)
 iversion = 0
 if (cdsat == 'atovs') iversion = 1
-if (cdsat == 'ssmi')  iversion = 2
-if (cdsat == 'rtovs') iversion = 3
 
 if (iversion > 0) then
   iret = 0
@@ -37,15 +35,6 @@ if (iversion > 0) then
   if (iret > 0) then
     if (iversion == 1) then
       CALL fill_links(iret, len_pred, MLNK_ATOVS2ATOVS_PRED)
-    ELSEIF (iversion == 2) then
-      CALL fill_links(iret, len_slev, MLNK_SSMI2SSMI_SLEV)
-      CALL fill_links(iret, len_mlev, MLNK_SSMI2SSMI_MLEV)
-      CALL fill_links(iret, len_body, MLNK_SSMI2SSMI_BODY)
-    ELSEIF (iversion == 3) then
-      CALL fill_links(iret, len_pred, MLNK_RTOVS2RTOVS_PRED)
-      CALL fill_links(iret, len_slev, MLNK_RTOVS2RTOVS_SLEV)
-      CALL fill_links(iret, len_mlev, MLNK_RTOVS2RTOVS_MLEV)
-      CALL fill_links(iret, len_body, MLNK_RTOVS2RTOVS_BODY)
     endif
   endif
 

@@ -62,6 +62,7 @@ SUBROUTINE GPXYBAD(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                            of the other approximation of d (ln p).
 !        Modified : 2000-12 by Agathe Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 2003-12 J. Hague:  Replace divides with reciprocal
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,6 +98,7 @@ INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
 REAL(KIND=JPRB) :: ZTOPPRES, ZPRESF, ZPRESF5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZPRESF5D
 
 !     ------------------------------------------------------------------
 
@@ -112,10 +114,9 @@ ELSE
   DO JLON=KSTART,KPROF
     IF(PRES5(JLON,0) <= ZTOPPRES)THEN
       IFIRST=2
-      GOTO 11
+      EXIT
     ENDIF
   ENDDO
-  11 CONTINUE
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -128,8 +129,9 @@ IF(NDLNPR == 0)THEN
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
         ZPRESF5=VAF(JLEV) + VBF(JLEV)*PRES5(JLON,KFLEV)
-        ZPRESF=-PDELP5(JLON,JLEV)*PLNPR(JLON,JLEV)/ZPRESF5**2
-        PDELP(JLON,JLEV)=PDELP(JLON,JLEV)+PLNPR(JLON,JLEV)/ZPRESF5
+        ZPRESF5D=1.0_JPRB/ZPRESF5
+        ZPRESF=-PDELP5(JLON,JLEV)*PLNPR(JLON,JLEV)*ZPRESF5D**2
+        PDELP(JLON,JLEV)=PDELP(JLON,JLEV)+PLNPR(JLON,JLEV)*ZPRESF5D
         PLNPR(JLON,JLEV)=0.0_JPRB
     
         PRES(JLON,KFLEV)=PRES(JLON,KFLEV)+VBF(JLEV)*ZPRESF

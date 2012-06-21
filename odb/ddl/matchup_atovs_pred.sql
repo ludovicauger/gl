@@ -16,7 +16,8 @@ CREATE VIEW matchup_atovs_pred AS
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND status.active
      AND obstype = $satem
-     AND obschar.codetype = $atovs
+     AND codetype = $atovs
+//   AND obschar.codetype = $atovs
      AND (($sensor == -1) OR (sensor == $sensor))
      AND paral($pe, procid)
 ;

@@ -62,6 +62,7 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                    "alpha" (PALPH) and "prtgr" (PRTGR)
 !                    for finite element vertical discretisation
 !                    to allow model to run with MF-physics and DDH.
+!        Modified : 03-07-07 J. Hague:  Replace divides with reciprocal
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -93,6 +94,7 @@ INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
 
 REAL(KIND=JPRB) :: ZTOPPRES, ZPRESF
 REAL(KIND=JPRB) :: ZRPRES(KPROMA,2)
+REAL(KIND=JPRB) :: ZPRESFD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -117,10 +119,9 @@ ELSE
   DO JLON=KSTART,KPROF
     IF(PRES(JLON,0) <= ZTOPPRES)then
       IFIRST=2
-      GOTO 11
+      EXIT
     ENDIF
   ENDDO
-  11 CONTINUE
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -134,14 +135,15 @@ IF(NDLNPR == 0) THEN
       DO JLON=KSTART,KPROF
         PDELP(JLON,JLEV)=VDELA(JLEV) + PVDELB(JLEV)*PRES(JLON,KFLEV)
         PRDELP(JLON,JLEV)=1.0_JPRB/PDELP(JLON,JLEV)
-        ZPRESF=VAF(JLEV) + VBF(JLEV)*PRES(JLON,KFLEV)
-        PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)/ZPRESF
+        ZPRESF =VAF(JLEV) + VBF(JLEV)*PRES(JLON,KFLEV)
+        ZPRESFD=1.0_JPRB/ZPRESF
+        PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)*ZPRESFD
         ! * PRTGR needed for DDH and option LVERCOR=T.
         !   for finite element vertical discretisation,
         !   "prtgr_[layer]" is simply B_[layer]/prehyd_[layer]
-        PRTGR (JLON,JLEV)=VBF(JLEV)/ZPRESF
+        PRTGR (JLON,JLEV)=VBF(JLEV)*ZPRESFD
         ! * PALPH needed for MF physics:
-        PALPH(JLON,JLEV)=(PRES(JLON,JLEV)-ZPRESF)/ZPRESF 
+        PALPH(JLON,JLEV)=(PRES(JLON,JLEV)-ZPRESF)*ZPRESFD
       ENDDO
     ENDDO
   ELSE

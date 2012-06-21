@@ -26,8 +26,9 @@ C    Remarques:
 C
 C    - PVALCO est type reel par commodite, et doit avoir une longueur
 C      suffisante pour stocker les donnees codees. Le dimensionnement
-C      "tous terrains" est (2+JPXCHA), qui permet le cas echeant de
+C      "tous terrains" est (2+ILCHAM), qui permet le cas echeant de
 C      stocker un champ a pleine resolution sans codage effectif.
+C      (ILCHAM est le nombre de valeurs du champ a decoder)
 C
 C    - CDNOMA doit avoir au moins JPXNOM caracteres.
 #include "precision.h"
@@ -39,7 +40,7 @@ C
 C
 C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
-      INTEGER ILPREF, ILSUFF, ILCDNO
+      INTEGER ILPREF, ILSUFF, ILCDNO, IRANGC, IVALC1
       INTEGER IB1PAR (JPLB1P)
 C
       REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*)
@@ -96,8 +97,49 @@ C**
 C     3.  -  CONTROLE ET DECODAGE DE L'ARTICLE DEJA LU SUR LE FICHIER.
 C-----------------------------------------------------------------------
 C
-      CALL FADECI ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PVALCO, KLONGD,
+C
+C  Controle de l'homogeneite du type de rangement des coeff. spectraux
+C  parmi les champs lus/ecrits: ces champs compactes avec
+C  NIGRIB=-1 ou 3 doivent etre ranges comme dans le modele ("verticalement"
+C  soit selon des colonnes JM=cst consecutives) et contrairement si compactes
+C  avec NIGRIB= 0,1 ou 2.
+C 
+      IRANGC=NUCADR(IRANG)
+      IVALC1=NINT(PVALCO(1))
+      IF (LDCOSP) THEN
+        IF (IVALC1.EQ.-1.OR.IVALC1.EQ.3) THEN
+          NRASVE(IRANG)=NRASVE(IRANG)+1
+          IF (NRASVE(IRANG).EQ.1.AND.NRASHO(IRANG).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FADECO :  WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coeff. spectraux avec'
+            WRITE(0,*)' rangement type modele va etre lu alors que'
+            WRITE(0,*)' d''autres champs spect. ont un rangt different.'
+            WRITE(0,*)' ***  Prenez en compte cette heterogeneite!  ***'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ELSEIF (IVALC1.GE.0.AND.IVALC1.LE.2) THEN
+          NRASHO(IRANG)=NRASHO(IRANG)+1
+          IF (NRASHO(IRANG).EQ.1.AND.NRASVE(IRANG).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FADECO :  WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coeff. spectraux avec'
+            WRITE(0,*)' rangement autre que celui du modele va etre lu'
+            WRITE(0,*)' alors que d''autres champs ont le rangt modele'
+            WRITE(0,*)' ***  Prenez en compte cette heterogeneite!  ***'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ENDIF
+      ENDIF
+C
+      IF (IVALC1.EQ.3) THEN
+C Cas d'un champ gribe avec GRIBEX
+        CALL FADECX ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PVALCO, KLONGD,
      S              PCHAMP, LDCOSP )
+      ELSE
+        CALL FADECI ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PVALCO, KLONGD,
+     S              PCHAMP, LDCOSP )
+      ENDIF
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
 C            VIA LE SOUS-PROGRAMME "FAIPAR" .

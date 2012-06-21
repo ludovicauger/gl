@@ -22,12 +22,12 @@ SUBROUTINE SUSEPFCE (KNUMB,KSTGLO,PGM,PFGMWNE)
 !     --------------
 !       E. Holm   : 97-11-28 Included ozone
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMJG    , ONLY : L3DBGERR ,FCEMN    ,FCEIMN   ,NOFCEF   ,LRDQERR
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,&
@@ -51,10 +51,8 @@ REAL(KIND=JPRB),POINTER :: ZFCESPU(:)
 INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

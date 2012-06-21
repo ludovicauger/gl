@@ -8,14 +8,25 @@ SET $refdt_r=0; // Right delta margin (usually : + OBSTAT_TSTEP/2 ... exact)
 
 CREATE VIEW obstat AS 
 SELECT
-  obschar, varno, sensor, 
+//obschar, varno, sensor, 
+  codetype, varno, sensor,
+//   1         2      3
   lat, lon, press, time, obsvalue, fg_depar, an_depar, 
+// 4    5     6     7       8         9        10 
   obs_error, fg_error,
+//   11         12
   lores@update_1, hires@update_1, lores@update_2,
+//   13                14             15
   fg_check_1, fg_check_2,
+//   16           17
   biascorr, date, statid,
+//   18      19     20
   status@body, status@hdr, event1@hdr, rdbflag@hdr,
-  rdbflag@body, event1@body, anflag
+//   21           22          23           24
+  rdbflag@body, event1@body, anflag,
+//   25           26          27
+  insttype, retrtype, areatype
+//   28                 29          30
 FROM hdr, body, update_1,update_2, errstat
 WHERE ( $use_twindow = 0) OR
       ( $use_twindow > 0 AND

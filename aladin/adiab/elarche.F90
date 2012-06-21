@@ -112,6 +112,7 @@ USE YOMJFH   , ONLY : N_VMASS
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    A. Bogatchev: 03-09-19 Protection against use of MASS library vector routines
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 04-08-04 Modified message if MASS library activated.
 !     -----------------------------------------------------------------
 #endif
 
@@ -153,7 +154,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Protection against use of MASS library vector routines
 IF (LHOOK) CALL DR_HOOK('ELARCHE',0,ZHOOK_HANDLE)
 IF(N_VMASS > 0) THEN
-  CALL ABOR1(' ELARCHE: ALADIN DOES NOT USE THE MASS LIBRARY VECTOR ROUTINES')
+  CALL ABOR1(' ELARCHE: ALADIN DOES NOT SUPPORT YET THE MASS LIBRARY ROUTINES')
 ENDIF
 
 ZDLUN   = REAL(NDLUNG,JPRB)

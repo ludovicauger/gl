@@ -10,7 +10,7 @@ C       ( Visualisation (?) options Effectives pour l'UtilisateuR )
 C**
 C     Arguments : KREP   ==> Code-reponse du sous-programme;
 C     (tous de    KNUMER ==> Numero d'Unite Logique concernee;
-C      SORTIE)    KNGRIB ==> Niveau de codage GRIB (0,1,2);
+C      SORTIE)    KNGRIB ==> Niveau de codage GRIB (-1,0,1,2,3);
 C                 KNBPDG ==> Nombre de bits par valeur point-de-grille;
 C                 KNBCSP ==> Nombre de bits par partie reelle/imaginaire
 C                            de coefficient spectral;

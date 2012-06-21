@@ -45,12 +45,15 @@ SUBROUTINE SUVAZX
 !        M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
 !        Y.Tremolet   02-08-06 - Use control_vectors.
 !        P.Smolikova: 02-09-30 - Interface to SUSPEC for d4 in NH
+!        M.Janiskova: 03-05    - call for sugridu when LENCLD2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    18-Mar-2004 Model error
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D    
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPGFL   ,&
@@ -67,31 +70,28 @@ USE YOMJG    , ONLY : LJGNRSGP
 USE YOMIOMI  , ONLY : LREADVAZX, LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YOMAUX   , ONLY : SPVDAUX
-USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
-USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR
+USE SPECTRAL_FIELDS
+USE GRIDPOINT_FIELDS
 USE CONTROL_VECTORS
+USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 
 USE TRAJECTORY, ONLY: ALLOCATE_TRAJECTORY,DEALLOCATE_TRAJECTORY
-USE TRAJ_DATA, ONLY: TRAJ_GMV, LTRAJSAVE
+USE TRAJ_DATA, ONLY: TRAJ_GMV
 
 IMPLICIT NONE
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-#include "getmini.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "addbgs.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
-#include "cvarmerrin.intfb.h"
-#include "sp7to3.intfb.h"
+#include "getmini.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
+#include "suspec.intfb.h"
 
 LOGICAL :: LLINOR,LLSPOR,LLJGNRSGP
-INTEGER(KIND=JPIM) :: ii
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
@@ -99,8 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
-IF (LMODERR .AND. NUPTRA>0 .AND. .NOT.LREADVAZX) &
- & CALL ABOR1('LMODERR requires LREADVAZX for NUPTRA>0')  
 
 ! Spectral arrays are preset to zero.
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
@@ -109,12 +107,12 @@ ELSE
   SPA2(:,:)=-99999._JPRB
 ENDIF
 SPA3(:,:,:)=0.0_JPRB
-IF (LMODERR) SPMODERR=0.0_JPRB
+IF (LMODERR) THEN
+  SPMODERR=0.0_JPRB
+  GPMODERR=0.0_JPRB
+ENDIF
 IF (LELAM) SPA1(:,:)=0.0_JPRB
 IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
-DO ii=1,NVAPARAM
-  ESTPARAM(ii)=0.0_JPRB
-ENDDO
 
 ! The control variable is preset to zero.
 YVAZX=0.0_JPRB
@@ -128,7 +126,7 @@ IF (LELAM) LLINOR =.TRUE.
 ! They usually contain the background, but they could be an analysis.
 WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
 IF(LREASUR) CALL SUGRIDF(.TRUE.,1,SPOR,LLINOR,LLSPOR)  ! read surface fields
-IF( YGFL%NUMGPFLDS>0 ) THEN
+IF( YGFL%NUMGPFLDS>0 .OR. LENCLD2 ) THEN
   IF(NCONF == 601 ) THEN
     CALL SUGRIDU(0)
   ELSE
@@ -157,7 +155,7 @@ ELSE
   IF(NUPTRA == 0) THEN
     IF(LGUESS) THEN
       WRITE(NULOUT,*) 'SUVAZX: copy first-guess from spa7 to spa3'
-      CALL SP7TO3
+      CALL ADDBGS
     ELSE
       WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
       CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
@@ -179,16 +177,8 @@ ELSE
       WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
       CALL GETMINI(YVAZX)
       IF (.NOT.LREADSP) THEN
-        WRITE(NULOUT,*) 'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
+        WRITE(NULOUT,*)'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
         CALL CHAVARIN(YVAZX)
-      ELSE
-        IF (LMODERR) THEN
-          IF (.NOT.LQEQB) SPMODERR=YVAZX%moderr
-          CALL cvarmerrin(SPMODERR)
-        ENDIF
-        DO ii=1,NVAPARAM
-          ESTPARAM(ii)=YVAZX%PARAMS(ii)*EPARAMMN(ii)
-        ENDDO
       ENDIF
     ENDIF
 
@@ -212,6 +202,13 @@ ELSE
       CALL DEALLOCATE_TRAJECTORY
     ENDIF
 
+  ENDIF
+
+! Parameter increments initially set to zero
+
+  IF (NVAPARAM>0) THEN
+    YVAZX%PARAMS(:) = 0.0_JPRB
+    WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'
   ENDIF
 
 ENDIF

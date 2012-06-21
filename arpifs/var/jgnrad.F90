@@ -73,24 +73,27 @@ SUBROUTINE JGNRAD(CDCONF,KNUMB,KSTGLO,&
 !                             stratosphere
 !     M.Hamrud     03-08-01   GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     E.Holm       04-01-23   Include gridpoint change of ozone variable
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMCST   , ONLY :       RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RD       ,RG    ,RKAPPA  
-USE YOMJG    , ONLY : LJGNRSGP ,LJB_NONLINEAR_CVHUM,NOFCEF
+USE YOMJG    , ONLY : LJGNRSGP ,LJB_NONLINEAR_CVHUM,&
+ & LJB_NONLINEAR_CVO3 ,NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,&
  & NFCEBO3  ,NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF  
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
  & R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP ,&
  & RTWAT    ,RTICE   ,RTICECU  ,RTWAT_RTICE_R, RTWAT_RTICECU_R  
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMJBCHVAR , ONLY : RQT, RHMIN, RHSTD, O3MIN, O3STD
 
 IMPLICIT NONE
 
@@ -134,16 +137,16 @@ REAL(KIND=JPRB),POINTER :: ZFCETU (:,:)
 REAL(KIND=JPRB),POINTER :: ZFCED  (:,:)
 REAL(KIND=JPRB),POINTER :: ZFCESPU(:)
 
-INTEGER(KIND=JPIB) :: ILTROP(NPROMA), ILEVM2
+INTEGER(KIND=JPIM) :: ILTROP(NPROMA), ILEVM2
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JROF, JLEV
 
 REAL(KIND=JPRB) :: ZSTAB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
+#include "fcttre.h"
+#include "fcttrm.h"
+#include "fjbchvar.h"
 
 #include "abor1.intfb.h"
 #include "gppref.intfb.h"
@@ -151,9 +154,7 @@ END INTERFACE
 #include "gprh.intfb.h"
 #include "gpxyb.intfb.h"
 #include "qneglim.intfb.h"
-#include "fcttre.h"
-#include "fcttrm.h"
-#include "fqchvar.h"
+#include "sc2rdg.intfb.h"
 ! -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JGNRAD',0,ZHOOK_HANDLE)
@@ -235,9 +236,10 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-IF(LJB_NONLINEAR_CVHUM) THEN
 
 !     *    1.   CHANGE OF VARIABLE
+
+IF(LJB_NONLINEAR_CVHUM) THEN
 
 !*         1.1  Humidity (q' --> RH'/sigma(RH_b))
 
@@ -308,6 +310,25 @@ IF(LJB_NONLINEAR_CVHUM) THEN
        & /ZQSIGMA(JROF)  
     ENDDO
   ENDDO
+
+ENDIF
+
+IF (YO3%LACTIVE) THEN
+
+!*         1.2  Ozone (o3' --> o3'/sigma(o3_b))
+
+  IF(LJB_NONLINEAR_CVO3) THEN
+
+!*         1.2.1  Adjoint of ozone transform
+
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGFL(JROF,JLEV,YO3%MP) = PGFL(JROF,JLEV,YO3%MP)&
+         & /FO3SIGMA(JLEV,PGFL5(JROF,JLEV,YO3%MP5))
+      ENDDO
+    ENDDO
+
+  ENDIF
 
 ENDIF
 

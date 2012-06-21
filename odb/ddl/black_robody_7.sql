@@ -12,10 +12,10 @@ SET $tslot = -1;
 CREATE VIEW black_robody_7 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
-         status@body  UPDATED,                  // possibly updated (in ECMA)
-         blacklist@body  UPDATED,               // possibly updated (in ECMA)
-         anflag  UPDATED,                       // possibly updated (in ECMA)
-         event1@body  UPDATED,                  // possibly updated (in ECMA)
+         status@body  UPDATED,         // possibly updated (in ECMA)
+         blacklist@body  UPDATED,      // possibly updated (in ECMA)
+         anflag  UPDATED,              // possibly updated (in ECMA)
+         event1@body  UPDATED,         // possibly updated (in ECMA)
          vertco_type,                  // r/o
          varno,                        // r/o
          ppcode,                       // r/o
@@ -27,7 +27,8 @@ CREATE VIEW black_robody_7 AS
          fg_error,                     // r/o
   FROM   index, hdr, body, errstat
   WHERE	 (obstype = $satem)
-    AND  (obschar.codetype = $reo3)
+    AND  (codetype = $reo3)
+//  AND  (obschar.codetype = $reo3)
     AND  (kset = $kset)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

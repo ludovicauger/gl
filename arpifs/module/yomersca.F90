@@ -6,6 +6,8 @@ USE PARERSCA
 
 IMPLICIT NONE
 
+SAVE
+
 !*** BLOCK YOMERSCA
 !     CONSTANTS NEEDED FOR SCATTEROMETER INVERSION
 !**********************************************************************

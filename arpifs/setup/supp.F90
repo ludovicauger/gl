@@ -50,6 +50,7 @@ SUBROUTINE SUPP(CDPATH)
 !                                   parallel for NOUTTYPE=1
 !!!!!!!!!!!        Modified by JJMorcrette  : 02-09-30 ECMWF PAR, UV, CAPE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Tompkins    11-02-04    Add TCLW, TCIW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,8 +72,9 @@ USE YOMANGM  , ONLY : RXPS     ,RX3PS    ,RXUV     ,RX3UV    ,&
  & X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
  & X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
  & X2BPSH   ,X3BPSH   ,XSP  
-USE YOMGRB   , ONLY : NGRBBV   ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
- & NGRBW    ,NGRBTCW  ,NGRBTCWV ,NGRBVO   ,NGRBSTL1 ,&
+USE YOMGRB   , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
+ & NGRBW    ,NGRBTCW  ,NGRBTCWV ,NGRBTCLW ,NGRBTCIW ,&
+ & NGRBVO   ,NGRBSTL1 ,&
  & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
  & NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,NGRBMSL  ,NGRBLNSP ,&
  & NGRBD    ,NGRBTCC  ,NGRB10U  ,NGRB10V  ,&
@@ -100,11 +102,9 @@ USE YOM_YGFL , ONLY : YQ
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH 
-INTEGER(KIND=JPIM), EXTERNAL :: ISHELL
 
-INTEGER(KIND=JPIM) :: IBL, IBUF2, IC, IERR, ILAGO, INLAGO,&
+INTEGER(KIND=JPIM) :: IBL, IBUF2, IERR, ILAGO, INLAGO,&
  & IO3DSPM, IOP, IPAR, IPPFILES, J  
 
 LOGICAL :: LLEXIST, LLFIRST
@@ -271,7 +271,7 @@ IF(CDPATH == ' ') THEN
     IF(.NOT.LLEXIST) THEN
       IBL = INDEX(CNPPATH,' ') -1
       IF(IBL == 0) IBL = 120
-      IC=ISHELL('/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST)
+      CALL SYSTEM('/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST)
     ENDIF
     LOPPCNT = .TRUE.
   ELSEIF(CFDIRLST /= ' ') THEN
@@ -350,7 +350,8 @@ DO J=1,NO2DGG
      & (IPAR == NGRBBV  ).OR.(IPAR == NGRBFAL ).OR.&
      & (IPAR == NGRBMSL ).OR.(IPAR == NGRBFSR ).OR.&
      & (IPAR == NGRBFLSR).OR.(IPAR == NGRBTCW ).OR.&
-     & (IPAR == NGRBTCWV).OR.(IPAR == NGRBTCO3))    THEN  
+     & (IPAR == NGRBTCWV).OR.(IPAR == NGRBTCLW).OR.&
+     & (IPAR == NGRBTCIW).OR.(IPAR == NGRBTCO3))    THEN  
     ILAGO = ILAGO+1
     M2DGGPL(ILAGO) = IPAR
   ELSE

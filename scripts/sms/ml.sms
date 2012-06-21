@@ -23,7 +23,7 @@ inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 
-stream=da
+stream=${STREAM:=da}
 ensemble=""
 iter=""
 diag=""

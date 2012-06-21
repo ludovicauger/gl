@@ -42,6 +42,7 @@ SUBROUTINE ESPECRT(KDIR)
 !    R. Ajjaji    : 03-05-19 correct OpenMP directives for IBM
 !    A. Bogatchev : 03-09-22 Phasing to _CY26_r4, introducing the GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    A. Bogatchev : 04-10-08 Phasing to CY29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,7 +94,8 @@ IF(YI%LSP) THEN
    & PGP=GFL(:,:,YI%MP,:))  
 ENDIF
 
-!$OMP PARALLEL DO &
+CALL GSTATS(1038,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) &
 !$OMP&PRIVATE(JKGLO,IST,IEND,JLEV,JL,IBL,ZCP,ZR,ZKAP)
 DO JKGLO=1,NGPTOT,NPROMA
   IST = 1
@@ -118,6 +120,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   ENDIF
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1038,1)
 
 CALL EDIR_TRANS(PSPSCALAR=SPT,KVSETSC=NBSETLEV,KPROMA=NPROMA,PGP=ZT)
 

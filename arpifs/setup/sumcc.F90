@@ -59,7 +59,9 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Modified by T. Stockdale : 98-07-16 New updcliedm for OASIS coupling
 !        Modified by S. Kertesz   : 99-12-16 N923=7 allowed
 !        Modified by D. Giard     : 00-09-12 cleaning of old 923
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified by M.Hamrud     : 04-10-01 CY28 Cleaning
+!        Modified by D. Giard     : 04-09-15 new 923 configurations allowed
+!
 !-----------------------------------------------------------------------
 #endif
 
@@ -109,7 +111,7 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
-N923 = MAX(0,MIN(8,N923))
+N923 = MAX(0,MIN(11,N923))
 IF (N923  ==  0) LN923 = .FALSE.
 IF (LN923) THEN
   LMCC12 = .FALSE.

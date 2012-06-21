@@ -29,12 +29,13 @@ SUBROUTINE SUCMAHFP
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
  & NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,&
  & NMMOFF   ,NDDOFF   ,NHHOFF   ,NMIOFF   ,NSSOFF   ,&
@@ -45,6 +46,9 @@ USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
  & NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,&
  & NCMRREOC ,NCMRBLBP ,NCMRBLOC  
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 !*
 
 !        1.        OBSERVATION CHARACTERISTICS
@@ -57,8 +61,6 @@ USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
 
 !*          1.1    OBS. CODE TYPE PACKING BIT PATTERN
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUCMAHFP',0,ZHOOK_HANDLE)
 NCDTBP  =   0
 NCDTOC  =  10

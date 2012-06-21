@@ -70,6 +70,9 @@ if( !PLOTOK ) then alias PLOTOK defstatus complete ; endif
 alias WAVEOK echo \> /dev/null
 if( !WAVE ) then alias WAVEOK defstatus complete ; endif
 
+alias MAOK echo \> /dev/null
+if( !LMA ) then alias MAOK defstatus complete ; endif
+
 alias PARALLEL  edit QUEUE $QUEUE
 alias QDEFAULT  edit QUEUE $DEFQUEUE
 alias IOPED     edit QUEUE $IOPE
@@ -124,6 +127,7 @@ edit NPROCB   $NPROCB
       trigger datalinks==complete
       task ifs     ; IOPED
       task wamabs  ; QDEFAULT ; WAVEOK
+      task ma_tools ; MAOK
     endfamily
     family const
       task wconst ; trigger ../bins/wamabs==complete ; WAVEOK

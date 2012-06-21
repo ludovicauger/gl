@@ -85,11 +85,8 @@ LOGICAL :: LLHMT
 CHARACTER (LEN = 7) ::  CLLOCK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "acsolw.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "disgrid_c.intfb.h"

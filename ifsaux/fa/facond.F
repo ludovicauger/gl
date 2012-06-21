@@ -4,7 +4,7 @@
 #include "facom0.h"
 C****
 C      Sous-programme de CODAGE d'un CHAMP HORIZONTAL destine a etre
-C      sur un fichier ARPEGE/ALADIN.
+C      ecrit sur un fichier ARPEGE/ALADIN.
 C       ( COdage de (Nouvelles ?) Donnees )
 C**
 C    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
@@ -26,8 +26,9 @@ C    Remarques:
 C
 C    - PVALCO est type reel par commodite, et doit avoir une longueur
 C      suffisante pour stocker les donnees codees. Le dimensionnement
-C      "tous terrains" est (2+JPXCHA), qui permet le cas echeant de
+C      "tous terrains" est (2+ILCHAM), qui permet le cas echeant de
 C      stocker un champ a pleine resolution sans codage effectif.
+C      (ILCHAM est le nombre de valeurs du champ a ecrire)
 C
 C    - CDNOMA doit avoir au moins JPXNOM caracteres.
 #include "precision.h"
@@ -42,10 +43,10 @@ C
       CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
-      INTEGER ILPREF, ILSUFF, ILCDNO
+      INTEGER ILPREF, ILSUFF, ILCDNO, IRANGC
       INTEGER IB1PAR (JPLB1P)
 C
-      LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU
+      LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LLNOPA
 C
       CHARACTER CLPREF*(JPXNOM), CLSUFF*(JPXSUF)
 C
@@ -57,6 +58,7 @@ C
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
       LLNOMU=.FALSE.
+      LLNOPA=.FALSE.
       ILPRFU=LEN (CDPREF)
       ILSUFU=LEN (CDSUFF)
       ILCDNO=LEN (CDNOMA)
@@ -96,8 +98,69 @@ C**
 C     3.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
 C-----------------------------------------------------------------------
 C
-      CALL FACINE ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PCHAMP, LDCOSP,
-     S              PVALCO, KLONGD, IB1PAR )
+C
+C  Controle de l'homogeneite du type de rangement des coeff. spectraux
+C  parmi les champs lus/ecrits: ces champs compactes avec
+C  NIGRIB=-1 ou 3 doivent etre ranges comme dans le modele ("verticalement"
+C  soit selon des colonnes JM=cst consecutives) et contrairement si compactes
+C  avec NIGRIB= 0,1 ou 2.
+C 
+      IRANGC=NUCADR(IRANG)
+      IF (LDCOSP) THEN
+        IF (NFGRIB(IRANG).EQ.-1.OR.NFGRIB(IRANG).EQ.3) THEN
+          NRASVE(IRANG)=NRASVE(IRANG)+1
+          IF (NRASVE(IRANG).EQ.1.AND.NRASHO(IRANG).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FACOND :  WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coeff. spectraux avec'
+            WRITE(0,*)' rangement type modele va etre ecrit alors que'
+            WRITE(0,*)' d''autres champs spec. ont un rangt different.'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ELSEIF (NFGRIB(IRANG).GE.0.AND.NFGRIB(IRANG).LE.2) THEN
+          NRASHO(IRANG)=NRASHO(IRANG)+1
+          IF (NRASHO(IRANG).EQ.1.AND.NRASVE(IRANG).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FACOND :  WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coeff. spectraux avec'
+            WRITE(0,*)' rangt autre que celui du modele va etre ecrit'
+            WRITE(0,*)' alors que d''autres champs ont le rangt modele'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ENDIF
+      ENDIF
+C
+500   CONTINUE
+C
+      IF (NFGRIB(IRANG).EQ.3) THEN
+C Cas d'un champ qu'il faut "griber" avec GRIBEX
+        CALL FACODX ( IREP, IRANG, CDPREF, KNIVAU, CDSUFF, PCHAMP,
+     S                LDCOSP, PVALCO, KLONGD)
+C
+C Cas particulier de l'erreur GRIBEX num 710: OUTPUT ARRAY TOO SMALL
+C On s'en sert pour detecter un probleme de compactage lie a ce que
+C le champ compacte + les descripteurs prennent plus de place que le
+C champ non compacte...
+C On sort donc du compactage (FACODX) pour demander un codage sans
+C compactage (FACINE) avec rangement des valeurs selon le modele:
+C NFGRIB=-1.
+C
+        IF (IREP==-1710) THEN
+          IREP = 0
+          NFGRIB(IRANG) = -1
+          LLNOPA = .TRUE.
+          GOTO 500
+        ENDIF
+      ELSE
+        CALL FACINE ( IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP,
+     S                LDCOSP, PVALCO, KLONGD, IB1PAR )
+        IF (LLNOPA) NFGRIB(IRANG) = 3
+C  Le codage num 3 avait ete demande mais se revelait etre
+C  plus gourmand en place que le num -1: on avait donc force
+C  l'absence de compactage (-1). On revient maintenant au codage
+C  num 3 pour ce cadre IRANG et les eventuels codages suivants.
+C
+      ENDIF
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
 C            VIA LE SOUS-PROGRAMME "FAIPAR" .

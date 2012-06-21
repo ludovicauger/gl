@@ -8,14 +8,16 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
  & NDLSUR   ,NDGSAG   ,NDGENG  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU  
+ & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY :        LMPCGL, LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
+USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
+USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
 
 #ifdef DOC
 
@@ -87,10 +89,11 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUJBWAVELET - INITIALIZE Jb ERROR COVARIANCE MODEL FOR 'WAVELET JB'
 !      SUJBBAL - INITIALIZE Jb Balance operators
 !      SUINFCE - INITIALIZE Jb gridpoint background error standard deviations
+!      SUJBCHVAR - INITIALIZE coefficients for humidity change of variable
 !      SUSCAL - INITIALIZE SCALAR PRODUCT
 !      SUCFU  - INITIALIZE Cumulated diagnostics switches
 !      SUXFU  - INITIALIZE Instantaneous diagnostics switches
-!      SUEIOS - INITIALIZE BUFFERS FOR ALADIN
+!      SU_SUBSPACE - INITIALIZE subspace for singular vector computation
 !      SUEGEO1 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( first part)
 !      SUEMP - INITIALIZE MESSAGE PASSING DISTRIBUTION (for Aladin)
 !      SUEGEO2 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( second part)
@@ -116,7 +119,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL      : 87-10-15
-!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING NORMAL MODES LCONMO
+!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING NORMAL
+!                        MODES LCONMO
 !        ALAIN  JOLY   : 10-08-90  1/91, INTRODUCTION DIAGNOSTICS DDH
 !        PASCAL MARQUET: 90-12-15  INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
 !        PASCAL MARQUET: 90-04-01  CALL SUMODE3 without argument.
@@ -127,7 +131,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !                           - these tests are done in SUNMI or SUMODE3
 !                           - normal modes CAN be read from files in SUMODE3
 !        D. GIARD      : 92-03-09  SUMODE3 is not called if LNOINI
-!        Y. BOUTELOUP  : 92-04-15  SUMUL and SUSC2 are not called if LMLTSK = FALSE
+!        Y. BOUTELOUP  : 92-04-15  SUMUL and SUSC2 are not called
+!                        if LMLTSK = FALSE
 !        J.M. PIRIOU   : 92-05-05  CALL SUALTDH moved after CALL SUSC2.
 !        P.Courtier    : 92-12-18  move sumul to allow multitasking of suleg
 !        D. Giard      : 92-12-08  call SULFI before SUROT or SUDIL
@@ -150,24 +155,32 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        M. Janiskova  : 99-02-21  call SUSIMPR for simp.radiation
 !        K. YESSAD     : 99-02-17  options LRETCFOU, LWRTCFOU.
 !        K. YESSAD     : 99-04-13  adequate initialisation of granul. factors 
-!        R. El Khatib  : 99-04-22  NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
+!        R. El Khatib  : 99-04-22  NFPVT0 moved inside SUBFPOS ;
+!                                  SUFPG after SUOPH
 !        R. El Khatib  : 99-08-06  SUFPG moved inside SUBFPOS
 !        R. El Khatib  : 99-11-10  SUSC2 => SUSC2A + SUSC2B
 !        C. Temperton  : 00-04-12  SUPHY etc. avoided for shallow water model
 !        M. Fisher     : 00-10-26  Reorganize Jb setup
 !        D. Giard      : 00-09-15  SUSC2A/B called by configuration 923
-!        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb after calling susta
-!        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by configuration 901
+!        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb
+!                        after calling susta
+!        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by conf 901
 !        R. El Khatib  : 01-08-07  Pruning options
 !        J. Masek      : 01-05-25 modified interface to SUEGEO2
 !        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !        C. Fischer    : 03-09-30 Remove call to suellr
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        E .Holm       : 03-12-08  Include humidity change of variable
+!                                  coefficient setup (SUJBCHVAR)
+!        M.Fisher      17-03-2004  Added calls to SUJBWAVET0 and SUJBWAVTRANS
+!        M.Leutbecher  07-05-2004  Added calls to SU_SUBSPACE
 !        C. Fischer    : 04-02-27  Merge Aladin into Arpege/IFS su0yomb:
-!                                  - moved up call to susc2a (susc2 split for LAM)
-!                                  - all sue* routines now in the IFS setup
-!                                  - historical header of the file aladinized
+!                        - moved up call to susc2a (susc2 split for LAM)
+!                        - all sue* routines now in the IFS setup
+!                        - historical header of the file aladinized
+!        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
+!        P. Termonia   : 04-08-31  - add call to SUMCUF
 !     ------------------------------------------------------------------
 #endif
 
@@ -188,7 +201,10 @@ LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 REAL(KIND=JPRB) :: ZLATI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+#include "inifger.intfb.h"
 #include "preppcm.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -212,7 +228,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suedyn.intfb.h"
 #include "suegeo1.intfb.h"
 #include "suegeo2.intfb.h"
-#include "sueios.intfb.h"
 #include "suejbbal.intfb.h"
 #include "suejbcov.intfb.h"
 #include "suelap.intfb.h"
@@ -233,7 +248,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujbbal.intfb.h"
 #include "sujbcov.intfb.h"
 #include "sujbwavelet.intfb.h"
+#include "sujbwavelet0.intfb.h"
+#include "sujbwavtrans.intfb.h"
 #include "sujq.intfb.h"
+#include "sujbchvar.intfb.h"
 #include "sulap.intfb.h"
 #include "sulcz.intfb.h"
 #include "sulfi.intfb.h"
@@ -259,10 +277,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sutrans.intfb.h"
 #include "suvert.intfb.h"
 #include "suxfu.intfb.h"
+#include "su_subspace.intfb.h"
+#include "sumcuf.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CALL GSTATS(1902,0)
 CLINE='----------------------------------'
 
@@ -283,7 +306,6 @@ CALL SUPP(' ')
 !*    Initialize I/O-scheme
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
-IF (LELAM) CALL SUEIOS
 
 CALL GSTATS(1902,1)
 !*    Initialize geometry (very first part)
@@ -328,6 +350,14 @@ IF (ICONF == 1.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
 ENDIF
 CALL SUALCOS
 
+!     Setup dimensioning for wavelet Jb
+IF (LJBWAVELET) THEN
+  WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
+  CALL SUJBWAVELET0
+  WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
+  CALL SUJBWAVTRANS
+ENDIF
+
 !     Allocate space for control variable
 IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
   WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
@@ -335,7 +365,7 @@ IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
 ENDIF
 
 !     Allocate model error arrays
-IF (LMODERR) THEN
+IF (LMODERR.OR.LSTATMERR) THEN
   WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
   CALL SUMODERR
 ENDIF
@@ -473,8 +503,10 @@ IF (.NOT.LL2D) THEN
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
   CALL SUPHY(NULOUT)
 !*    Initialize special keys for the climate version
+  CALL GSTATS(1902,0)
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
+  CALL GSTATS(1902,1)
 ENDIF
 CALL GSTATS(1902,0)
 
@@ -485,6 +517,10 @@ CALL SUCFU(NULOUT)
 !*    Initialize instantaneous fluxes requests
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
 CALL SUXFU(NULOUT)
+
+!*    Initialize filter for monitoring the coupling updates
+WRITE(NULOUT,*) '------ Set up monitoring coupling-updates',CLINE
+CALL SUMCUF
 
 !*    Initialize GRIB coding parameters
 WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
@@ -581,7 +617,11 @@ IF (LBACKG) THEN
     CALL SUJQ
   ENDIF
 ENDIF
-
+IF (LBACKG .OR. LOBSC1) THEN
+  WRITE(NULOUT,*) '---- Set up coefficients for humidity change of variable --',CLINE
+  CALL SUJBCHVAR
+ENDIF
+   
 !*    Initialize scalar product
 IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
@@ -590,6 +630,12 @@ IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   ELSE
     CALL SUSCAL
   ENDIF
+ENDIF
+
+!*    Initialize subspace
+IF(.NOT.(ICONF == 0.OR.ICONF == 2).AND.L_SUBSPACE_SVS) THEN
+  WRITE(NULOUT,*) '---- Set up subspace for SV computation -------',CLINE
+  CALL SU_SUBSPACE
 ENDIF
 
 CALL GSTATS(1902,0)
@@ -604,6 +650,12 @@ CALL GSTATS(1902,1)
 IF (LMPCGL) THEN
   WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---',CLINE
   CALL PREPPCM
+ENDIF
+
+!     Read in forecast errors
+IF (LSCREEN) THEN
+  WRITE(NULOUT,*) '---- Read in forecast errors ---',CLINE
+  CALL INIFGER
 ENDIF
 
 !     Diagnose background error setup

@@ -1,6 +1,10 @@
 MODULE YOMNNE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
+IMPLICIT NONE
+
+SAVE
+
 !! Contains data for neural_network bias correction (AIRS)
 
 !! Number the network !!

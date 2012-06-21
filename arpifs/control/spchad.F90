@@ -1,8 +1,7 @@
 SUBROUTINE SPCHAD(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : TDT
 USE YOMCT3   , ONLY : NSTEP
@@ -10,7 +9,6 @@ USE YOMCT2   , ONLY : NSTOP2
 USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
 USE CONTROL_VECTORS
 
-#ifdef DOC
 
 !**** *SPCHAD* - Caller for spectral space computations - adjoint
 
@@ -60,8 +58,8 @@ USE CONTROL_VECTORS
 !        L. Isaksen : 96-12-12 Merge Message Passing with SH-memory
 !        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -69,7 +67,7 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ------------------------------------------------------------------
 
-! * LOCAL TYPE "control vector" VARIABLES:
+! * LOCAL VARIABLES:
 TYPE(control_vector) :: YL_ZVAGR
 
 LOGICAL :: LL2D

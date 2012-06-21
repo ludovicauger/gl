@@ -1,11 +1,10 @@
 !------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/AAD    01/2000
+!  D. Puech   CNRM/GMAP/AAD    05/2004
 !-------------------------------------------------------------
 !   bator_initloc : initialisation des variables bator
-!   bator_initarp : initialisation des variables arpege
-!   bator_initdim : calcul des dimensions de tableaux
-!   bator_initslot : initialisation des valeurs de slot
-!   bator_initsst : initialisation des valeurs pour sst
+!   bator_initgene : calcul des dimensions de tableaux
+!                    init tslot, decompte, sst
+!   bator_initsoh : 
 !=============================================================
 
 SUBROUTINE bator_initloc
@@ -52,7 +51,7 @@ NULOUT   = 6
 NULOBI   = 11
 NULFLN   = 13
 NULNAM   = 14
-NULFLI   = 15
+!x NULFLI   = 15
 
 !--------PASSIF/ACTIF-------------------------------
 IPACTIF(:) = 0 
@@ -255,11 +254,14 @@ END SUBROUTINE bator_initloc
 
 !===============================================================================
 
-SUBROUTINE bator_initdim
+SUBROUTINE bator_initgene
 
 !-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/AAD    01/2000
-
+!  D. Puech   CNRM/GMAP/AAD    05/2004
+!       decompte des wagons "doubles " (vents)
+!       determination du timeslot
+!       determination du pool et decompte des obs
+!       initialisations pour sst
 !-------------------------------------------------------------
 ! Modifications  ODB
 !-------------------------------------------------------------
@@ -267,95 +269,88 @@ SUBROUTINE bator_initdim
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
-USE YOMCOCTP, ONLY : NGTHR1, NGTHR2, NGTHRB, NSRSCD, NATSCD, &
- & NTEMP, NSHTCD, NROCSH  
+USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, NSHTCD, NROCSH  
 USE YOMVNMB, ONLY : NVNUMB
-implicit none
-
-INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, iadw
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('BATOR_INITDIM',0,ZHOOK_HANDLE)
-ZDATALOC(:,:)=0
-
-do jobs=1,INBOBS
-  inlv = int(ZOBIN(IADRO(jobs)+NCINLV))
-  icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
-  inws = 0
-
-  do jw=1,inlv
-    iadw  = IADRO(jobs) + NCILET + (jw-1)*NCILBO
-    iovnm = int(ZOBIN(iadw+NCIVNM))
-    if ( icodmes /= NGTHR1 .AND. icodmes /= NGTHR2 .AND. &
-       & icodmes /= NGTHRB ) THEN  
-      if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
-       & iovnm == NVNUMB(56) ) &
-       & inws = inws + 1  
-    endif
-    if ( iovnm == 200) then
-      inlv = inlv - 1
-    endif
-  enddo
-  ZDATALOC(jobs,1) = inlv + inws
-enddo
-
-IF (LHOOK) CALL DR_HOOK('BATOR_INITDIM',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_initdim
-
-!=============================================================
-
-SUBROUTINE bator_initslot
-
-!-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/AAD    01/2000
-
-!-------------------------------------------------------------
-! Modifications  ODB
-!-------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE yomglp, only : NANDAT, NANTIM
 implicit none
 
-INTEGER(KIND=JPIM) :: it_date_slot(0:INBSLOT,2),itslot(INBOBS)
-INTEGER(KIND=JPIM) :: j, jobs
+INTEGER(KIND=JPIM) :: j, jobs, jw, inlv, icodmes, inws, iovnm, jwagon
+INTEGER(KIND=JPIM) :: inbp0, ipool, iotp, isst
+INTEGER(KIND=JPIM) :: itslot(INBOBS)
 INTEGER(KIND=JPIM) :: itdate(INBOBS), itheure(INBOBS)
 logical :: LL_FLAG60SEC(INBOBS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITSLOT',0,ZHOOK_HANDLE)
-if (INBSLOT == 1) then
-  itslot(:)=1
-  IF (LHOOK) CALL DR_HOOK('BATOR_INITSLOT',1,ZHOOK_HANDLE)
-  RETURN
-endif
+IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
+allocate ( ZDATALOC(INBOBS,8) )
+ZDATALOC(:,:)=0
 
 ! initialisation itsl   cf to_odb.F90
 NANDAT = NDATE
 NANTIM = NRESO*10000
-it_date_slot(:,:)=0
+IT_DATE_SLOT(:,:)=0
 open(55,fILE='ficdate')
 do j=0,INBSLOT
-  read(55,'(i8,i6)') it_date_slot(j,1),it_date_slot(j,2)
-enddo    
-close(55)
+  read(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
+enddo
 
+inbp0=(INBOBS/INBPOOL)+1
+
+jwagon=0
 do jobs=1,INBOBS
-  itdate(jobs)=int(ZOBIN(IADRO(jobs)+NCIDAT))
-  itheure(jobs)=int(ZOBIN(IADRO(jobs)+NCIETM))
+  inlv = int(ZENT(jobs,NCINLV))
+  iotp = int(ZENT(jobs,NCIOTP))
+  icodmes = mod( int(ZENT(jobs,NCIOCH)) , 1000 )
+  inws = 0
+
+! decompte des vents
+  do jw=1,inlv
+    iovnm = int(ZWAGON(jwagon+jw,NCIVNM))
+    if ( icodmes /= NGTHRB ) THEN  
+      if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
+       & iovnm == NVNUMB(56) ) &
+       & inws = inws + 1  
+    endif
+  enddo
+  ZDATALOC(jobs,1) = inlv + inws
+
+! initialisation pour timeslots
+  itdate(jobs)=int(ZENT(jobs,NCIDAT))
+  itheure(jobs)=int(ZENT(jobs,NCIETM))
   itslot(jobs)=1
   LL_FLAG60SEC(jobs)=.false.
-enddo
 
-call tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,it_date_slot,LL_FLAG60SEC)
-do jobs=1,INBOBS
-  ZDATALOC(jobs,5)=itslot(jobs)
-enddo
+! determination du pool
+  ipool=(jobs/inbp0)+1  ! numero de pool
+  ZDATALOC(jobs,6)=ipool
+  ITNBOPO(ipool)=ITNBOPO(ipool)+1
+  INBOTP(iotp)=INBOTP(iotp)+1
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITSLOT',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_initslot
+! initialisation pour sst
+  isst=0
+  if ((icodmes == NSRSCD).or.(icodmes == NATSCD).or. &
+  & ((iotp == NTEMP).and.(icodmes /= NSHTCD).and.(icodmes /= NROCSH))) then
+    do jw=1,inlv
+      if (int(ZWAGON(jwagon+jw,NCIVNM)) == NVNUMB(12)) isst=1
+    enddo 
+  endif    
+  ZDATALOC(jobs,8) = isst
+
+  jwagon=jwagon+inlv
+enddo
+write(NULOUT,*) 'Nb de wagons en final : ',int(sum(ZDATALOC(:,1)))
+
+if (INBSLOT > 1) then
+  call tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,IT_DATE_SLOT,LL_FLAG60SEC)
+  do jobs=1,INBOBS
+    ZDATALOC(jobs,7)=itslot(jobs)
+  enddo
+else
+  ZDATALOC(:,7)=1
+endif
+
+IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_initgene
 
 !=============================================================
 
@@ -388,34 +383,3 @@ kcd1soh = IBSET(kcd1soh,25)
 END SUBROUTINE bator_initsoh
 
 !=============================================================
-
-SUBROUTINE bator_initsst
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-USE YOMVNMB, ONLY : NVNUMB
-USE YOMCOCTP, ONLY : NSRSCD, NATSCD, NTEMP, NSHTCD, NROCSH
-implicit none
-
-INTEGER(KIND=JPIM) :: jobs, jw, icodmes, iadw, inlv, iotp, isst
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('BATOR_INITSST',0,ZHOOK_HANDLE)
-do jobs=1,INBOBS
-  isst=0
-  iotp = int(ZOBIN(IADRO(jobs)+NCIOTP))
-  icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
-  if ((icodmes == NSRSCD).or.(icodmes == NATSCD).or. &
-     & ((iotp == NTEMP).and.(icodmes /= NSHTCD).and.(icodmes /= NROCSH))) then  
-    inlv = int(ZOBIN(IADRO(jobs)+NCINLV))  !xxxxxx
-    do jw=1,inlv
-      iadw  = IADRO(jobs) + NCILET + (jw-1)*NCILBO
-      if (int(ZOBIN(iadw+NCIVNM)) == NVNUMB(12)) isst=1
-    enddo
-  endif
-  ZDATALOC(jobs,6) = isst
-enddo
-IF (LHOOK) CALL DR_HOOK('BATOR_INITSST',1,ZHOOK_HANDLE)
-
-END SUBROUTINE bator_initsst

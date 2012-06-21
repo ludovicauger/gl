@@ -44,6 +44,7 @@ SUBROUTINE SUFPF
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !    R. El Khatib : 03-08-26 LFPMAT (bugfix)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 04-03-25 LFPWRFIL ,LFPRDFIL
 !     ------------------------------------------------------------------
 
 #endif
@@ -54,13 +55,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMDIM   , ONLY : NCMAX    ,NSMAX
+USE YOMGEM   , ONLY : RSTRET
 USE YOMCT0   , ONLY : LELAM
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
  & RLONE  
 USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET  ,NMFPMAX
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
- & LFPBED   ,LFPMAT  
+ & LFPBED  ,LFPMAT   ,LFPWRFIL ,LFPRDFIL ,NFPCMAX  ,NFPGLFI
 
 IMPLICIT NONE
 
@@ -82,15 +84,18 @@ ZEPS=1.E-10_JPRB
 !              ------------------
 
 LFPBED=.TRUE.
+NFPGLFI=12
 
 SELECT CASE (LELAM)
 CASE(.TRUE.)
   RFPBED=0.0_JPRB
   RFPLTF=6._JPRB
   NFMAX(1:NFPDOM)=MIN(NFPMAX(1),NMFPMAX)
+  LFPWRFIL=.FALSE.
+  LFPRDFIL=.FALSE.
 CASE DEFAULT
-!   Default value of RFPBED for continuity with the previous formulation ;
-!   gives roughly RFPBED = 3.08
+! Default value of RFPBED for continuity with the previous formulation ;
+! gives roughly RFPBED = 3.08
   RFPBED=-LOG(LOG(9._JPRB)/48._JPRB)
   RFPLTF=4._JPRB
   IF (CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
@@ -107,6 +112,8 @@ CASE DEFAULT
       NFMAX(J)=INT(ZNFMAX)
     ENDDO
   ENDIF
+  LFPWRFIL=.FALSE.
+  LFPRDFIL=.FALSE.
 END SELECT
 
 DO J=NFPDOM+1,JPOSDOM
@@ -122,7 +129,11 @@ READ(NULNAM,NAMFPF)
 !*       3.    CHECK NAMELIST VALUES AND COMPUTE FILTER
 !              ----------------------------------------
 
-ALLOCATE (LFPFIL(NFPDOM))
+! For compatibility : consider NCMAX if matrixes are used.
+NFPCMAX=MAX(NCMAX,NINT(REAL(NSMAX,KIND=JPRB)*RSTRET))
+
+ALLOCATE(LFPFIL(NFPDOM))
+ALLOCATE(RFPFIL(0:NFPCMAX,NFPDOM))
 
 SELECT CASE (LELAM)
 CASE (.TRUE.)
@@ -131,12 +142,12 @@ CASE (.FALSE.)
   LFPFIL(:)=.FALSE.
   SELECT CASE (LFPBED)
   CASE (.TRUE.)
-!       "THX" filters only if the output resolution is coarser than the model :
+!   "THX" filters only if the output resolution is coarser than the model :
     ZK=EXP(-RFPBED)
     DO JDOM=1,NFPDOM
-      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NCMAX) THEN
+      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NFPCMAX) THEN
         LFPFIL(JDOM)=.TRUE.
-        DO JN=0,NCMAX
+        DO JN=0,NFPCMAX
           RFPFIL(JN,JDOM)=0.5_JPRB*(1.0_JPRB-TANH(ZK*REAL(JN-NFMAX(JDOM),JPRB)))
         ENDDO
       ENDIF
@@ -150,8 +161,8 @@ CASE (.FALSE.)
     DO JDOM=1,NFPDOM
       IF (NFMAX(JDOM) > 0) THEN
         LFPFIL(JDOM)=.TRUE.
-        ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NCMAX,NFMAX(JDOM))**2,JPRB)
-        DO JN=0,NCMAX
+        ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NFPCMAX,NFMAX(JDOM))**2,JPRB)
+        DO JN=0,NFPCMAX
           RFPFIL(JN,JDOM)=EXP(ZK*REAL(JN,JPRB)**2)
         ENDDO
       ENDIF
@@ -163,7 +174,7 @@ CASE (.FALSE.)
   END SELECT 
 END SELECT
 
-LFPMAT=(NCMAX > NSMAX)
+LFPMAT=(NFPCMAX > NSMAX)
 
 !*       4.    PRINT OUT FINAL VALUES
 !              ----------------------
@@ -171,7 +182,10 @@ LFPMAT=(NCMAX > NSMAX)
 IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' MODULE YOMFPF'')')
   WRITE(UNIT=NULOUT,FMT='('' LFPMAT = '',L2,'' LFPBED = '',L2,'' RFPBED = '', &
-   & E14.7,'' RFPLTF = '',E14.7)') LFPMAT, LFPBED, RFPBED, RFPLTF  
+   & E14.7,'' RFPLTF = '',E14.7,'' NFPCMAX = '',I5)') LFPMAT, LFPBED, RFPBED, &
+   & RFPLTF, NFPCMAX
+  WRITE(UNIT=NULOUT,FMT='('' LFPWRFIL = '',L2,'' LFPRDFIL = '',L2, &
+   & '' NFPGLFI = '',I3)') LFPWRFIL, LFPRDFIL, NFPGLFI
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J, NFMAX, LFPFIL) '')')
     WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,L2,'')''))') &

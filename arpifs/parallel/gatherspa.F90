@@ -1,4 +1,4 @@
-SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV)
+SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV,PLSPA3,PLSPA2,PTOVSCVX)
 
 !**** *GATHERSPA*  - Gather partitioned spectral arrays to global form
 
@@ -16,6 +16,12 @@ SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV)
 !        PGSPA3(NFLEVG,NSPEC2G,NS3D) : Global version of SPA3 (output)
 !        PGSPA2(NSPEC2G,NS2D)        : Global version of SPA2 (output)
 !        PGTOVSCV(NOBTOVG,NVVATOVV)  : Global version of TOVSCVX (output)
+!        PLSPA3(NFLEVG,NSPEC2,NS3D)  : Local version of SPA3 (optional)
+!                                      (If not specified, then SPA3 from YOMSP is used)
+!        PLSPA2(NSPEC2,NS2D)         : Local version of SPA2 (optional)
+!                                      (If not specified, then SPA2 from YOMSP is used)
+!        PTOVSCVX(NOBTOV,NVATOVV)    : Local version of TOVSCVX (optional)
+!                                      (If not specified, then TOVSCVX from YOMTVRAD is used)
 
 !        Implicit arguments :
 !        --------------------
@@ -43,6 +49,7 @@ SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV)
 !     Erik Andersson 98-07-06 : TOVS control variable
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher      17-Mar-2004 Wavelet Jb
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,20 +69,28 @@ USE YOMTVRAD , ONLY : TOVSCVX  ,NVATOVOFF
 USE YOMCVA   , ONLY : NVATOVV
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMLUN   , ONLY : NULERR
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGSPA3(NFLEVG,NSPEC2G,NS3D) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGSPA2(NSPEC2G,NS2D) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGTOVSCV(NOBTOVG,NVATOVV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGSPA3(NFLEVG,NSPEC2G,NS3D) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGSPA2(NSPEC2G,NS2D) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGTOVSCV(NOBTOVG,NVATOVV) 
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PLSPA3(NFLEVG,NSPEC2,NS3D)
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PLSPA2(NSPEC2,NS2D)
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PTOVSCVX(NOBTOV,NVATOVV)
+
 REAL(KIND=JPRB) :: ZSPAS((NFLEVL*NS3D+NS2D*NPSP)*NSPEC2+NVATOVV*NOBTOV)
 REAL(KIND=JPRB) :: ZSPAR((NFLEVLMX*NS3D+NS2D)*NSPEC2MX+NVATOVV*NOBTOVMX)
+REAL(KIND=JPRB), POINTER :: ZSPA3(:,:,:), ZSPA2(:,:), ZTOVSCVX(:,:)
+
 INTEGER(KIND=JPIM) :: ISPINDX(NSPEC2MX)
+
 INTEGER(KIND=JPIM) :: ILEN,IBUFLEN,I,IM,ISP,ITAG,IRECV,ILREC &
  & ,IRECVID,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP,ISPEC2RCV &
  & ,ILEV,ISPG,ISEND,IA,IB &
  & ,JFIE,JMLOC,JIR,JLEV,J,JROC,JN,JMN  
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -85,6 +100,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GATHERSPA',0,ZHOOK_HANDLE)
 ILEN=SIZE(ZSPAS)
 IBUFLEN=SIZE(ZSPAR)
+
+IF (PRESENT(PLSPA3)) THEN
+  ZSPA3 => PLSPA3
+ELSE
+  ZSPA3 => SPA3
+ENDIF
+
+IF (PRESENT(PLSPA2)) THEN
+  ZSPA2 => PLSPA2
+ELSE
+  ZSPA2 => SPA2
+ENDIF
+
+IF (PRESENT(PTOVSCVX)) THEN
+  ZTOVSCVX => PTOVSCVX
+ELSE
+  ZTOVSCVX => TOVSCVX
+ENDIF
 
 !     1.    Store local SPA3 and SPA2 in a communication buffer
 !           ---------------------------------------------------
@@ -98,7 +131,7 @@ DO JFIE=1,NS3D
         ISP=NASM0(IM)+(JN-IM)*2+JIR
         DO JLEV=1,NFLEVL
           I=I+1
-          ZSPAS(I)=SPA3(JLEV,ISP,JFIE)
+          ZSPAS(I)=ZSPA3(JLEV,ISP,JFIE)
         ENDDO
       ENDDO
     ENDDO
@@ -113,7 +146,7 @@ IF (NPSP == 1) THEN
         DO JN=IM,NSMAX
           I=I+1
           ISP=NASM0(IM)+(JN-IM)*2+JIR
-          ZSPAS(I)=SPA2(ISP,JFIE)
+          ZSPAS(I)=ZSPA2(ISP,JFIE)
         ENDDO
       ENDDO
     ENDDO
@@ -124,7 +157,7 @@ IF(LTOVSCV) THEN
   DO JFIE=1,NVATOVV
     DO J=1,NOBTOV
       I=I+1
-      ZSPAS(I)=TOVSCVX(J,JFIE)
+      ZSPAS(I)=ZTOVSCVX(J,JFIE)
     ENDDO
   ENDDO
 ENDIF
@@ -209,7 +242,7 @@ DO JFIE=1,NS3D
         DO JN=IM,NSMAX
           ISPG=NASM0G(IM)+(JN-IM)*2+JIR
           ISP =NASM0 (IM)+(JN-IM)*2+JIR
-          PGSPA3(ILEV,ISPG,JFIE)=SPA3(JLEV,ISP,JFIE)
+          PGSPA3(ILEV,ISPG,JFIE)=ZSPA3(JLEV,ISP,JFIE)
         ENDDO
       ENDDO
     ENDDO
@@ -224,7 +257,7 @@ IF (NPSP == 1) THEN
         DO JN=IM,NSMAX
           ISPG=NASM0G(IM)+(JN-IM)*2+JIR
           ISP =NASM0 (IM)+(JN-IM)*2+JIR
-          PGSPA2(ISPG,JFIE)=SPA2(ISP,JFIE)
+          PGSPA2(ISPG,JFIE)=ZSPA2(ISP,JFIE)
         ENDDO
       ENDDO
     ENDDO
@@ -234,7 +267,7 @@ ENDIF
 IF(LTOVSCV) THEN
   DO JFIE=1,NVATOVV
     DO J=1,NOBTOV
-      PGTOVSCV(J+NVATOVOFF(MYPROC),JFIE)=TOVSCVX(J,JFIE)
+      PGTOVSCV(J+NVATOVOFF(MYPROC),JFIE)=ZTOVSCVX(J,JFIE)
     ENDDO
   ENDDO
 ENDIF

@@ -16,14 +16,14 @@ static char program[]="mr2d_split";
 */	       
 
 #define USAGE \
-  "mr2d_split  -i input_file\n" ## \
-  "            -o output_file[.%d]\n" ## \
-  "            -r read_buf_size\n" ## \
-  "            -w write_buf_size\n" ## \
-  "            -p preallocation_size (VPP only)\n" ## \
-  "            -e extent_size (VPP only)\n" ## \
-  "            -v [verbose output]\n" ## \
-  "            -V [print version number of the software]\n" ## \
+  "mr2d_split  -i input_file\n" \
+  "            -o output_file[.%d]\n" \
+  "            -r read_buf_size\n" \
+  "            -w write_buf_size\n" \
+  "            -p preallocation_size (VPP only)\n" \
+  "            -e extent_size (VPP only)\n" \
+  "            -v [verbose output]\n" \
+  "            -V [print version number of the software]\n" \
   "            -help"
 
 #define FLAGS "e:hi:o:p:r:vVw:"

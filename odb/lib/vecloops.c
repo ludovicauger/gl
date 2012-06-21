@@ -26,7 +26,7 @@ codb_test_index_range_(const int vec[],
     if (env) {
       int myproc = 0;
       int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       do_test = (value == -1 || value == myproc) ? 1 : 0;
     }
     first_time = 0;
@@ -37,9 +37,9 @@ codb_test_index_range_(const int vec[],
       if (vec[j] < Lo || vec[j] > Hi) rc++;
     }
     if (rc > 0) {
-      int it = get_thread_id_();
+      int it = 0;
       int myproc = 0;
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, &it, NULL);
       fprintf(stderr,
 	      "*** Error: %d incides (of total %d) are out of bounds [%d,%d] on thread@task = %d@%d\n",
 	      rc, N, Lo, Hi, it, myproc);
@@ -205,15 +205,17 @@ PUBLIC void
 ODB_Update_Hashmaxmin(int n, const uint h[])
 {
   extern int ODB_hashmin, ODB_hashmax;
-  uint tmin = ODB_hashmin;
-  uint tmax = ODB_hashmax;
-  int i;
-  for (i=0; i<n; i++) {
-    if (tmin > h[i]) tmin = h[i];
-    if (tmax < h[i]) tmax = h[i];
+  {
+    uint tmin = ODB_hashmin;
+    uint tmax = ODB_hashmax;
+    int i;
+    for (i=0; i<n; i++) {
+      if (tmin > h[i]) tmin = h[i];
+      if (tmax < h[i]) tmax = h[i];
+    }
+    ODB_hashmin = tmin;
+    ODB_hashmax = tmax;
   }
-  ODB_hashmin = tmin;
-  ODB_hashmax = tmax;
 }
 
 PUBLIC void
@@ -311,7 +313,8 @@ double *
 ODB_unpack_DBL(const uint pd[],
                const int  pdlen,
                      int *dlen,
-	             int *method_used)
+	             int *method_used,
+	            uint  datatype)
 {
   int rc = 0;
   const uint *hdr  = pd;
@@ -324,10 +327,13 @@ ODB_unpack_DBL(const uint pd[],
   const int b4 = sizeof(*hdr);
   double nmdi, rmdi;
   int new_version = 0;
+  int swp = 0;
+  uint dtnum = (datatype << 8);
+  int can_swp_data = EXTRACT_SWAPPABLE(dtnum);
 
   *dlen = 0;
 
-  rc = upcma_hdr(NULL, 
+  rc = upcma_hdr(NULL, &swp,
 		 (unsigned int *)hdr, 0, 
 		 &method, &lencma, &lenbytes,
 		 &nmdi, &rmdi,
@@ -365,7 +371,7 @@ ODB_unpack_DBL(const uint pd[],
 
     ALLOC(cma, lencma);
 
-    pcma2cma_(pd, &pdlen, cma, &lencma, &count, &rc);
+    pcma2cma_(&can_swp_data, pd, &pdlen, cma, &lencma, &count, &rc);
     if (rc != lencma) {
       rc = -3; /* Error */
       goto finish;
@@ -395,7 +401,7 @@ ODB_unpack_DBL(const uint pd[],
     fprintf(stderr,
 	    "***Error in ODB_unpack_DBL[method=%d;%s:%d]: rc=%d, *dlen=%d, pdlen=%d, lencma=%d, totalpkwords=%d\n",
 	    method, __FILE__, __LINE__, rc, *dlen, pdlen, lencma, totalpkwords);
-    raise(SIGABRT); /* Abort */
+    RAISE(SIGABRT); /* Abort */
   }
 
   if (rc < 0) FREE(d);
@@ -464,12 +470,13 @@ ODB_pack_DBL(const double d[],
     int lenbytes;
     double nmdi, rmdi;
     int new_version;
+    int swp = 0;
 
     /*
     fprintf(stderr,"ODB_pack_DBL(rc=%d, lencma=%d): method in = %d ... ",rc,lencma,*method);
     */
 
-    (void) upcma_hdr(NULL, 
+    (void) upcma_hdr(NULL, &swp,
 		     (unsigned int *)hdr, 0, 
 		     method, &lencma, &lenbytes,
 		     &nmdi, &rmdi,
@@ -488,9 +495,10 @@ int *
 ODB_unpack_INT(const uint pd[],
                const int  pdlen,
                      int *dlen,
-	             int *method_used)
+	             int *method_used,
+	            uint  datatype)
 {
-  double *tmp = ODB_unpack_DBL(pd, pdlen, dlen, method_used);
+  double *tmp = ODB_unpack_DBL(pd, pdlen, dlen, method_used, datatype);
   int *p = NULL;
   int len = *dlen;
 
@@ -535,9 +543,10 @@ uint *
 ODB_unpack_UINT(const uint pd[],
                 const int  pdlen,
                       int *dlen,
-	              int *method_used)
+	              int *method_used,
+	             uint  datatype)
 {
-  double *tmp = ODB_unpack_DBL(pd, pdlen, dlen, method_used);
+  double *tmp = ODB_unpack_DBL(pd, pdlen, dlen, method_used, datatype);
   uint *p = NULL;
   int len = *dlen;
 

@@ -112,7 +112,7 @@ enddo
 
 LLignore_timeslots = (numtsl < 0)
 
-if ((numtsl < 0).and.(LECMWF)) errflg = errflg + 1
+if ((numtsl < 0).and.(LECMWF)) errflg = errflg + 1   !XXXXX for run without -T option
 
 if (errflg > 0) then
   CALL abortdb('SHUFFLE','Usage: shuffle'//char(10)// &

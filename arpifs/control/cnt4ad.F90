@@ -1,7 +1,7 @@
 SUBROUTINE CNT4AD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NACTIM
@@ -11,7 +11,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
  & NFRDHFD  ,NFRDHP   ,NFRMASSCON,LTWOTL   ,&
  & LFPOS    ,LOBS     ,LSIMOB   ,LSITRIC  ,NPRINTLEV ,&
- & NSTART   ,LELAM    ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
+ & NSTART   ,LELAM
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
 USE YOMDYNA  , ONLY : LSLHD
@@ -34,12 +34,11 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMSP    , ONLY : SPSP, SPA3, SP5A3    ,SP5A2  ,SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
-USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
+USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, &
+ & LOCNORM, LFORCE, YSPFORCE
+USE MODEL_ERROR, ONLY: LMODFORC
 USE YEMCT0   , ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 USE CONTROL_VECTORS
-
-!  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
-
 USE YOMDFI     , ONLY : NSTDFI
 USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 
@@ -79,52 +78,57 @@ USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original : 87-10-15
-!        Modified by D. Vasiljevic and J. Pailleux: 90-11-23
-!        Modified by F. Rabier and J.N Thepaut: 91-01-15
-!        P. Courtier: 91-08-07 (transforms calls)
-!        J.N Thepaut: 91-08-22 (4D with real data events managment
-!                               +   comparison model - op.analysis)
-!        W Heckley  : 91-10-02 3-D (comparison model - obs)
-!        D. Vasiljevic: 92-05-08 IO and OBS. IO schemes
-!        L. Labbe: 93-04-15 Gradient for sensitivity job 8xx
-!        08/03/1993 Additional horizontal diffusion on not stretched sphere
-!                   (K. YESSAD).
-!        F. Rabier  : 93-12-10 Write gradient according to post-processing set-u
-!                     + possibility of writing it with respect to SCALP inner-pr
-!        K. YESSAD (MARCH 1994): Modifications in the semi-implicit scheme
-!                     (add of call to SUHEG, call SUHEL useless).
-!        K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!        M.Hamrud: 95-10-30 (New form of CLCONF)
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        F. Rabier  : 96-09-25 Proper call to stepo(V00..0) in nconf 801
-!        M.Hamrud   : Optim, cleaning
-!        M. Fisher  : 97-01-31 Write gradient at intermediate time
-!        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        T. Bergot    97-08   : write gradient / IHISTS
-!                               + read RFfile only if NJROPT=1
-!        G. Hello   : 97-08-05 Write gradient with implicit inner product
-!        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
-!        C. Soci    : 98-06-15 introduction of YOMCAIN/YEMECAIN
-!        M. Charron: November 98 (nonhydrostatic dynamics, incomplet)
-!        C. Temperton 98-11-05: adjoint of two-time-level scheme
-!        C. Fischer : 98-11-20 Nullify boundaries for aladin/AD if asked
-!        C. Temperton 99-08-16: removed redundant RKROMA
-!        P. Gauthier :99-08-10: Jc-dfi (adjoint)
-!        C. Fischer : 99-12-27 Prepare for nsiter>0
-!        C. Soci    : 00-04-05 ZVANA&ZVAGR allocatable to include mean wind;
-!                           write LSG at intermediate timesteps
-!        C. Temperton 00-03-24: bugfixes for 2TL scheme: RSTATI=>ZSTATI
-!        Y. Tremolet  00-08-11: use module TRAJECTORY
-!        C. Fischer: 02-03-13: merge ecain* into cain*
-!        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C. Fischer : 04-02-25 Merge Aladin into Arpege/IFS cnt4ad
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 87-10-15
+!   Modified by D. Vasiljevic and J. Pailleux: 90-11-23
+!   Modified by F. Rabier and J.N Thepaut: 91-01-15
+!   P. Courtier: 91-08-07 (transforms calls)
+!   J.N Thepaut: 91-08-22 (4D with real data events managment
+!                          +   comparison model - op.analysis)
+!   W Heckley  : 91-10-02 3-D (comparison model - obs)
+!   D. Vasiljevic: 92-05-08 IO and OBS. IO schemes
+!   L. Labbe: 93-04-15 Gradient for sensitivity job 8xx
+!   08/03/1993 Additional horizontal diffusion on not stretched sphere
+!              (K. YESSAD).
+!   F. Rabier  : 93-12-10 Write gradient according to post-processing set-u
+!                + possibility of writing it with respect to SCALP inner-pr
+!   K. YESSAD (MARCH 1994): Modifications in the semi-implicit scheme
+!                (add of call to SUHEG, call SUHEL useless).
+!   K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
+!   M.Hamrud: 95-10-30 (New form of CLCONF)
+!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
+!   F. Rabier  : 96-09-25 Proper call to stepo(V00..0) in nconf 801
+!   M.Hamrud   : Optim, cleaning
+!   M. Fisher  : 97-01-31 Write gradient at intermediate time
+!   C. Temperton 97-02-24: modified first timestep when XIDT>0
+!   T. Bergot    97-08   : write gradient / IHISTS
+!                          + read RFfile only if NJROPT=1
+!   G. Hello   : 97-08-05 Write gradient with implicit inner product
+!   F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
+!   C. Soci    : 98-06-15 introduction of YOMCAIN/YEMECAIN
+!   M. Charron: November 98 (nonhydrostatic dynamics, incomplet)
+!   C. Temperton 98-11-05: adjoint of two-time-level scheme
+!   C. Fischer : 98-11-20 Nullify boundaries for aladin/AD if asked
+!   C. Temperton 99-08-16: removed redundant RKROMA
+!   P. Gauthier :99-08-10: Jc-dfi (adjoint)
+!   C. Fischer : 99-12-27 Prepare for nsiter>0
+!   C. Soci    : 00-04-05 ZVANA&ZVAGR allocatable to include mean wind;
+!                      write LSG at intermediate timesteps
+!   C. Temperton 00-03-24: bugfixes for 2TL scheme: RSTATI=>ZSTATI
+!   Y. Tremolet  00-08-11: use module TRAJECTORY
+!   C. Fischer: 02-03-13: merge ecain* into cain*
+!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
+!   G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   25-Feb-2004 C. Fischer  Merge Aladin into Arpege/IFS cnt4ad
+!      Dec-2003 K. Yessad   cleaning in horizontal diffusion.
+!   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
+!   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
+!      harmonisation with the direct and the TL codes (when possible!).
+!   Y.Tremolet    18-Mar-2004 Model error changes
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -132,6 +136,7 @@ IMPLICIT NONE
 CHARACTER (LEN = 9) ::  CLCONF
 CHARACTER (LEN = 9) ::  CLCON9
 CHARACTER (LEN = 120) ::  CLYFILE
+
 !   1 : configuration of WRTRA      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
 !   3 : configuration of FTINV      inverse Fourier transform
@@ -148,6 +153,7 @@ TYPE(control_vector) :: YL_ZVANA, YL_ZVAGR
 
 ! - IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
 INTEGER(KIND=JPIM) :: IPOSTS(0:NSTOP/NFRPOS)
+! - IPISPS : ARRAY CONTAINING ISP (Animation !) TIME STEPS
 INTEGER(KIND=JPIM) :: IPISPS(0:NSTOP/NFRISP)
 ! - IHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
 INTEGER(KIND=JPIM) :: IHISTS(0:NSTOP/NFRHIS)
@@ -240,14 +246,19 @@ IF (LHOOK) CALL DR_HOOK('CNT4AD',0,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
 
-!*       2.    Prepare occurences of I/O and 3D/4D var events.
-!              ----------------------------------------------
+!*       1.    Initialize.
+!              -----------
 
 CALL GSTATS(23,0)
-CALL GSTATS(1829,0)
-WRITE(NULOUT,'('' START CNT4AD '')')
+WRITE(NULOUT,*)'START CNT4AD, NSIM4D=',NSIM4D
 
+LL3DVAR = (NCONF == 131.AND.NSTOP == 0)
 LLWRELSG=NCONF/100 == 8 .AND. LELAM .AND. N1LSG==1
+
+!      -----------------------------------------------------------------
+
+!*       2.    Prepare occurences of I/O and 3D/4D var events.
+!              ----------------------------------------------
 
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
  & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )  
@@ -277,7 +288,7 @@ ENDIF
 !*       3.    ADJOINT integration.
 !              --------------------
 
-LL3DVAR = (NCONF == 131.AND.NSTOP == 0)
+!*       3.0  Preliminary calculations.
 
 NSTEP = NSTOP
 
@@ -287,7 +298,6 @@ ZSTATI=REAL(NINT(NSTEP*TSTEP),JPRB)
 LLMLPP = LTWSKFZ .AND. IHISTS(NSTEP/NFRHIS) == 1.AND. MOD(NSTEP,NFRHIS) == 0
 
 IACTIM = NACTIM
-CALL GSTATS(1829,1)
 
 IF(ISDITS(NSTEP/NFRSDI) == 1.AND.MOD(NSTEP,NFRSDI) == 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' NORMS AT START CNT4AD '')')
@@ -295,13 +305,17 @@ IF(ISDITS(NSTEP/NFRSDI) == 1.AND.MOD(NSTEP,NFRSDI) == 0) THEN
 ENDIF
 
 CLCONF(1:9) = '000000000'
+
+!*       3.21  Miscellaneous.
+
+! Computations in observation space
+
 IF (.NOT.LSIMOB) THEN
   IF(NCONF/100 == 1) THEN
     IF (LOBSTL.AND.LOBS) THEN
 
 !       PREPARE TRAJECTORY IN OBSERVATION SPACE
 
-      CALL GSTATS(1829,0)
       CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
       ZCT=ZCT-RSTART
       ZVT=ZVT-RVSTART
@@ -310,7 +324,6 @@ IF (.NOT.LSIMOB) THEN
       RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
       CALL COPYGOM5T0
-      CALL GSTATS(1829,1)
       WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9,3F8.3)')&
        & NSTEP,CLCONF,ZVT,ZCT,ZWT  
       CALL OBSVAD
@@ -421,25 +434,31 @@ ELSE
   ENDIF
 ENDIF
 
+!*       3.9.4 a  Comparison to reference state (AVARC)
 IF (LAVARC.AND.IHECPS(NSTEP) == 1) THEN
   WRITE(NULOUT,*) 'adjoint starts: AVARC event at NSTOP event = ',IAVARE
   CALL AVARCAD(IAVARE)
   IAVARE = IAVARE - 1
 ENDIF
 
-!      ----- adjoint of Jc-dfi for NSTOP ------------------------------
+!        3.1.1 a  Time filtering constraint based on digital filter
+!                 is being computed
+!                 Its contribution is added to SPA3, SPA2 and SPA1.
+!                 ----- adjoint of Jc-dfi for NSTOP ----------------
 
 IF(LJCDFI) THEN
   IDIGLST =  2*NSTDFI
   CALL EDIGFILAD(NSTEP, IDIGLST, RSTOSPA3, RSTOSPA2, RSTOSPA1, .TRUE.)
 ENDIF
 
-!       ----- write-up of the gradient --------------------------------
+!        3.???  Write-up of the gradient (part not present in cnt4tl)
 
 IF ((NCONF/100 == 1.OR.NCONF/100 == 8) .AND. LGRASCAL) THEN
   CALL ALLOCATE_CTLVEC(YL_ZVANA)
   CALL ALLOCATE_CTLVEC(YL_ZVAGR)
 ENDIF
+
+!        3.???  ??? (part not present in cnt4tl)
 
 IF (NCONF == 601.AND. LLMLPP) THEN
   CLCONF='A00000000'
@@ -459,6 +478,9 @@ ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
       CALL CAININ (YL_ZVANA)
 !              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
       YL_ZVAGR = 0.0_JPRB
+      IF (LFORCE) THEN
+        CALL CAIN   (YSPFORCE)
+      ENDIF
       CALL CAINAD (YL_ZVAGR)
       CALL CAIN   (YL_ZVAGR)
       LTWGRA = .TRUE.
@@ -471,6 +493,9 @@ ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
       CALL CAIN (YL_ZVANA)
     ELSE
 !              WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
+      IF (LFORCE) THEN
+        CALL CAIN(YSPFORCE)
+      ENDIF
       LTWGRA = .TRUE.
       CLCONF(1:9)='A00000000'
       CALL STEPO(CLCONF)
@@ -492,9 +517,11 @@ IF(NSTART /= NSTAR2 .OR.&
   CALL TSLVSTST(NSTAR2,NSTOP2,TSTEP,NACTIM,NTSLVSTST)
 ENDIF
 
+!*       3.1  Main temporal loop
+
 TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 
-!*    3.2 Current value of the time step length
+!*       3.2  Current value of the time step length
 
   IF(JSTEP == 0.OR.LTWOTL)THEN
     TDT=TSTEP
@@ -502,12 +529,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     TDT=2.0_JPRB*TSTEP
   ENDIF
 
-!*    3.3 Reset of time dependant constants (clock,astronomy...)
+!*       3.3  Reset of time dependant constants (clock,astronomy...)
 
   CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
-!*    3.4 Reset semi-implicit solver in the multilevel model, and the
-!         additional horizontal diffusion operator.
+!*       3.4  Reset semi-implicit solver in the multilevel model, and the
+!             additional horizontal diffusion operator.
 
   IF (.NOT.LELAM) THEN
 
@@ -525,8 +552,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
       ! * No SLHD diffusion in the AD code => the setup of the horizontal
       !   diffusion must be done again because the setup of the horizontal
       !   done in the direct code was a "SLHD" one.
-      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second call
-      !   to SUHDU does nothing for jstep=nstop2-1
+      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second
+      !   call to SUHDU does nothing for jstep=nstop2-1
       CALL SUHDF(LLSLHD_AD)
       IF (LSTRHD) THEN
         HDTIME_STRHD=-1.0_JPRB
@@ -536,7 +563,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
     IF (LSTRHD) THEN
       ! * This call to SUHDU actually does something in a leap-frog scheme if
-      !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous one.
+      !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous one
       CALL SUHDU(LLSLHD_AD)
     ENDIF
 
@@ -559,7 +586,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 
   ENDIF
 
-!*    3.5 Reset YOMCT3 etc.
+!*       3.6  Reset YOMCT3 etc.
 
   NSTEP=JSTEP
   LLSLOT=.FALSE.
@@ -570,18 +597,18 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     CALL SPNORM(0)
   ENDIF
 
-!*    3.5.1 Nullify GT3
+!*       3.6.1  Nullify GT3
 
   IF (LELAM.AND.(NECOAD < 0.OR.LE0COTA).AND.(NSTOP /= 0)) THEN
     CALL ELSIN0TA
   ENDIF
 
-!*       3.6 Reset time dependent variables
+!*       3.8  Reset time dependent variables
 
   LLMLPP = LTWSKFZ .AND. IHISTS(JSTEP/NFRHIS) == 1 &
    & .AND. MOD(JSTEP,NFRHIS) == 0  
 
-!*       3.63 Add the forcing that was saved during the TL integration
+!*       3.8.6  Add the forcing that was saved during the TL integration
 
   IF (L_SOS) THEN
     IF (MOD((JSTEP+1),NSTEPS_PER_STATE)==0 .AND. JSTEP+1 < NSTOP) THEN
@@ -603,7 +630,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
   ENDIF
 
-!*       3.66 Prepare for post-processing
+!*       3.???  Prepare for post-processing (part not present in cnt4tl).
 
   IF(LOPPCNT.AND.LLMLPP .AND. NCONF == 601.AND..NOT.LFPOS) THEN
     ITIME=JSTEP*TSTEP+0.5_JPRB
@@ -612,7 +639,9 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
       LLMLPP=.FALSE.
     ENDIF
   ENDIF
-!     Initialize CLCONF for call to STEPO (trajectory)
+
+!*       3.8.7  Manage trajectory
+!               Initialize CLCONF for call to STEPO (trajectory)
 
   IF (LTRREF) THEN
     CLCONF(1:9) = 'BE0000000'
@@ -625,40 +654,45 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     CLCONF(1:9)='0E0000000'
   ENDIF
 
-!*  3.8.6 Iteration of the S.-I. solver in non hydrostatic.
-
 ! first call for (first-guess) trajectory
 ! don't understand anymore why this is only for Aladin (CF) ...
+! In cnt4tl this is also called for lelam=false (K.Y.)
   IF(.NOT.LTRAJGP.AND.LELAM) THEN
     CALL STEPO(CLCONF)
   ENDIF
 
-  IF(LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL) THEN
+!*       3.11  Corrector step.
 
-    DO JSITER = NSITER, 1, -1
+  IF(NSITER > 0) THEN
+
+    ! Last step:
+
+    NCURRENT_ITER=NSITER
+    CLCON9(1:9)='0AAS00AAA' 
+    CALL STEPOAD(CLCON9)
+
+    ! Iteration step:
+
+    DO JSITER = NSITER-1, 1, -1
       NCURRENT_ITER=JSITER
-
-      IF (JSITER < NSITER) THEN
-        WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',&
-         & JSITER,' NSITER = ',NSITER  
-        CLCON9(1:9)='0AAS00AAS'
-        CALL STEPOAD(CLCON9)
-      ELSE
-        WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',&
-         & JSITER,' NSITER = ',NSITER  
-        CLCON9(1:9)='0AAS00AAA'
-        CALL STEPOAD(CLCON9)
-      ENDIF
+      CLCON9(1:9)='0AAS00AAS'
+      CALL STEPOAD(CLCON9)
     ENDDO
 
   ENDIF
 
-!     Initialize CLCON9 for call to STEPOAD
+!*       3.10  Ordinary time step (predictor if PC scheme).
+!              Initialize CLCON9 for call to STEPOAD
 
   CLCON9(1:9)='0AAA00AAA'
   NCURRENT_ITER=0
-  IF((LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL).AND.NSITER > 0) THEN
+
+  IF (NSITER == 0) THEN
+    CLCON9(9:9)='A'
+  ELSEIF (NSITER > 0) THEN
     CLCON9(9:9)='T'
+  ELSEIF(NSITER < 0) THEN
+    CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
   ENDIF
 
   IF (LIDMODEL) THEN
@@ -673,11 +707,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     CLCON9(9:9)='0'
   ENDIF
 
-  IF (LMODERR) CALL ADDMODERRAD
-
-! Real observations
+!*       3.???  Observations (part not present in cnt4tl)
 
   IF (.NOT.LSIMOB)          THEN
+
+    ! Real observations
+
     LLSLOT  = .FALSE.
     LLFIRST = .TRUE.
     CALL GSTATS(1832,0)
@@ -692,7 +727,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
         NTSLOTNOE = IACTIM
         IACTIM = IACTIM-1
         IF (LOBSTL) THEN
-!  GOM-ARRAYS ALREADY PREPARED
+          !  GOM-ARRAYS ALREADY PREPARED
         ELSE
           CLCONF(3:3) = 'C'
           CLCONF(6:6) = 'V'
@@ -717,22 +752,25 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
       NTSLOTNO = NTSLOTNOE
       CLCON9(6:6)='V'
     ENDIF
+
+    IF (LMODERR.AND.LMODFORC.AND.CLCON9(4:4)/='0') CALL ADDMODERRAD
+
     IF (CLCON9(1:9)/='000000000') CALL STEPOAD(CLCON9)
   ELSE
 
-! Simulated observations
+    ! Simulated observations
 
-!     Trajectory.
+    ! Trajectory.
     IF(.NOT.LTRAJGP) THEN
       CALL STEPO(CLCONF)
     ENDIF
-!     Adjoint integration.
+    ! Adjoint integration.
     CALL STEPOAD(CLCON9)
 
     IF(IREFTS(JSTEP/NFRREF) == 1.AND.MOD(JSTEP,NFRREF) == 0 &
        & .AND.NCONF == 801) THEN  
 
-!* read observations and not trajectory
+      !* read observations and not trajectory
       LTRREF=.TRUE.
       IF(L801TL)THEN
         CLCONF(1:1)='V'
@@ -746,6 +784,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
   ENDIF
 
+!*       3.9.4 b  Comparison to reference state (AVARC)
   IF (LAVARC.AND.IHECPS(JSTEP) == 1) THEN
     WRITE(NULOUT,*) 'adjoint run AVARC event at JSTEP = ',JSTEP,' event= '&
      & , IAVARE  
@@ -756,15 +795,16 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     IAVARE = IAVARE - 1
   ENDIF
 
-!     .  3.1  Time filtering constraint based on digital filter is being computed
-!     .       Its contribution is added to SPA3, SPA2 and SPA1.
+!        3.1.1 b  Time filtering constraint based on digital filter
+!                 is being computed
+!                 Its contribution is added to SPA3, SPA2 and SPA1.
 
   IF(LJCDFI) THEN
     IDIGLST =  2*NSTDFI
     CALL EDIGFILAD(JSTEP, IDIGLST, RSTOSPA3, RSTOSPA2, RSTOSPA1, .TRUE.)
   ENDIF
 
-!       ----- write-up of the gradient --------------------------------
+!*       3.???  Write-up of the gradient (part not present in cnt4tl).
 
   IF (NCONF == 601.AND. LLMLPP) THEN
     CLCONF='A00000000'
@@ -784,6 +824,9 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
         CALL CAININ (YL_ZVANA)
 !              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
         YL_ZVAGR = 0.0_JPRB
+        IF (LFORCE) THEN
+          CALL CAIN   (YSPFORCE)
+        ENDIF
         CALL CAINAD (YL_ZVAGR)
         CALL CAIN   (YL_ZVAGR)
         LTWGRA = .TRUE.
@@ -796,6 +839,9 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
         CALL CAIN (YL_ZVANA)
       ELSE
 !  WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
+        IF (LFORCE) THEN
+          CALL CAIN(YSPFORCE)
+        ENDIF
         LTWGRA = .TRUE.
         CLCONF(1:9)='A00000000'
         CALL STEPO(CLCONF)
@@ -812,7 +858,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
   ENDIF
 
-!*       3.9 Copy state for use as forcing during the tangernt linear integration
+!*       3.13  Copy state for use as forcing during the TL integration
 
   IF (L_EOFS) THEN
     IF (MOD((JSTEP+1),NSTEPS_PER_STATE)==0 .AND. JSTEP+1 < NSTOP) THEN
@@ -822,7 +868,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
   ENDIF
 
-!* 3.10.2 Signal SMS event for completion of post_processing
+!*       3.15  Signal SMS event for completion of post_processing
 
   IF(LLMLPP) THEN
     IF(NOUTTYPE /= 2) THEN
@@ -834,6 +880,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   ENDIF
 
 ENDDO TEMPORAL_LOOP
+
+!*       3.20  Miscellaneous (deallocations and final call to SPNORM). 
 
 IF ((NCONF/100 == 1.OR.NCONF/100 == 8) .AND. LGRASCAL) THEN
   CALL DEALLOCATE_CTLVEC(YL_ZVANA)

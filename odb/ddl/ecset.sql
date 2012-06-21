@@ -11,7 +11,9 @@ READONLY;
 CREATE VIEW ecset AS
   SELECT seqno, // seqno for debugging purposes only
          tslot,
-	 obstype, obschar, trlat,
+//   obstype, obschar,
+	 obstype, codetype, insttype, retrtype, areatype,
+     trlat,
 // get abnob & mapomm for debugging purposes only
 	 abnob, mapomm,
 	 body.len,

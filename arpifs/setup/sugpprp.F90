@@ -15,8 +15,8 @@ USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
  & NTILES   ,NVO3ABC  ,NVRMOON  
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDRM   ,LNUDSD   ,LNUDSM   ,LNUDST
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15 ,LNEBN     ,&
- & LRRGUST  ,LO3ABC  ,LRAYLU   ,LGWDC    ,LNEBR    ,LNEBCO    ,&
+USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15  ,&
+ & LO3ABC  ,LRAYLU   ,LGWDC    ,LNEBR    ,LNEBCO    ,&
  & CGMIXLEN
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCT0B  , ONLY : LECMWF
@@ -56,7 +56,8 @@ USE PTRGPD   , ONLY :  MVARSF   ,MVCLIP   ,MVCLIV   ,&
  & MVDHCC   ,MVDLGWS  ,MVDMGWS  ,MVDGWD   ,MVDMX2T  ,&
  & MVDMN2T  ,MVDRO    ,MVDALB   ,MVDIEWSS ,MVDINSSS ,&
  & MVDISSHF ,MVDIE    ,MVDCSF   ,MVDLSSF  ,MVDZ0F   ,&
- & MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCO3  ,MVDSSRD  ,&
+ & MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCLW  ,MVDTCIW  ,&  
+ & MVDTCO3  ,MVDSSRD  ,&
  & MVDSTRD  ,MVCLIX   ,MVXTSC   ,MVXSNO   ,MVXPWS   ,&
  & MVXSAB   ,MVXD2    ,MVREMTC  ,MVRTRSC  ,&
  & MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC   ,&
@@ -135,6 +136,7 @@ USE YOM_YGFL, ONLY : YO3
 !        Modified 02-03-29 by Y. Bouteloup: A,B and C (Climatological ozone profiles)
 !        Modified 04-01-08 by Y. Bouteloup: (Moon radiation MVRMOON)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 02-09-30 by A. Tompkins: adding TCLW, TCIW
 !        Modified 03-10-17 by M. Tudor: MVRRCV and MVRRSV removed
 !        Modified 04-06-30 by E. Bazile interactive BLH.
 !     ------------------------------------------------------------------
@@ -1035,6 +1037,10 @@ IF(NVDIAG >= 38) THEN
   IPTR    = IPTR + 1
   MVDTCWV = IPTR
   IPTR    = IPTR + 1
+  MVDTCLW = IPTR
+  IPTR    = IPTR + 1
+  MVDTCIW = IPTR
+  IPTR    = IPTR + 1
   MVDSSRD = IPTR
   IPTR    = IPTR + 1
   MVDSTRD = IPTR
@@ -1125,6 +1131,8 @@ ELSE
   MVDLZ0H = INDEF
   MVDTCW  = INDEF
   MVDTCWV = INDEF
+  MVDTCLW = INDEF
+  MVDTCIW = INDEF
   MVDTCO3 = INDEF
   MVDSSRD = INDEF
   MVDSTRD = INDEF

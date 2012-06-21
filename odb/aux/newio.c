@@ -2,6 +2,7 @@
 /* New I/O library for ODB (coding started : 15-Oct-2002) */
 
 #include "newio.h"
+#include "swapbytes.h"
 
 extern char *IOtruename(const char *name);
 #ifdef RS6K
@@ -25,6 +26,8 @@ PRIVATE int io_lock = 0;
    2 = use read/write directly  -- 1) lacks I/O-buffering 2) not tested really well
    3 = use QTAR-facility (via pipe i.e. popen()/pclose()) -- 1) slow 2) not tested well
    4 = assume data has been written into memory (horizontal concatenation) -- is working
+
+   For method#4, you may need to understand the coding in ../lib/msgpass_obsdata.F90, too.
  */
 
 PRIVATE int io_method = 1;
@@ -91,7 +94,7 @@ init_IOs()
   if (first_time) {
     char *env = NULL;
     /* Get myproc */
-    codb_procdata_(&newio_myproc, &newio_nproc, NULL);
+    codb_procdata_(&newio_myproc, &newio_nproc, NULL, NULL, NULL);
     /* I/O locking to be used ? */
     env = getenv("ODB_IO_LOCK");
     if (env) io_lock = atoi(env);
@@ -294,8 +297,7 @@ newio_Error32(const char *what,
     DB_IO_DEF(handle, poolno);
     TableDump(stderr, ppool, NULL);
   }
-  xl__trbk_();
-  raise(SIGABRT); 
+  RAISE(SIGABRT); 
   exit(1);
 }
 
@@ -352,6 +354,30 @@ ReadData32(int fd, void *data, int bytes)
 
 
 PUBLIC int
+newio_GetByteswap(int *fp_idx, int handle, int poolno)
+{
+  DB_IO_DEF(handle, poolno);
+  int swp = pdb ? pdb->req_byteswap : 0;
+  return swp;
+}
+
+PUBLIC int
+newio_SetByteswap(int *fp_idx, int toggle, int handle, int poolno)
+{
+  DB_IO_DEF(handle, poolno);
+  int oldswp = pdb ? pdb->req_byteswap : 0;
+  if (pdb) {
+    int this_io_method = pdb->io_method;
+    if (this_io_method == 1) {
+      int oldvalue;
+      cma_set_byteswap_(fp_idx, &toggle, &oldvalue);
+    }
+    pdb->req_byteswap = toggle;
+  }
+  return oldswp;
+}
+
+PUBLIC int
 newio_Read32(int *fp_idx, 
 	     const char *filename, 
 	     const char *desc, 
@@ -366,6 +392,7 @@ newio_Read32(int *fp_idx,
   int rc = 0;
   int bytes = sizeof_data * n;
   int this_io_method = pdb ? pdb->io_method : 0;
+  int req_byteswap = pdb ? pdb->req_byteswap : -1;
 
   if (this_io_method == 0) goto finish;
 
@@ -405,7 +432,9 @@ newio_Read32(int *fp_idx,
  finish:
   if (rc != bytes) { 
     newio_Error32("newio_Read32", 
-		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
+		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, 
+		  "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d",
+		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
   return bytes;
@@ -450,6 +479,7 @@ newio_Write32(int *fp_idx,
   int rc = 0;
   int bytes = sizeof_data * n;
   int this_io_method = pdb ? pdb->io_method : 0;
+  int req_byteswap = pdb ? pdb->req_byteswap : -1;
 
   if (this_io_method == 0) goto finish;
 
@@ -495,7 +525,9 @@ newio_Write32(int *fp_idx,
  finish:
   if (rc != bytes) { 
     newio_Error32("newio_Write32", 
-		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
+		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method,
+		  "newio_Write32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d",
+		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
   return bytes;
@@ -848,6 +880,7 @@ newio_Open32(int *fp_idx,
     }
     else {
       cma_open_(fp_idx, filename, mode, &rc, strlen(filename), strlen(mode));
+      cma_get_byteswap_(fp_idx, &pdb->req_byteswap);
     }
 
     if (io_profile) Profile_newio32_end(ioprof_open, rc);
@@ -920,10 +953,20 @@ newio_Open32(int *fp_idx,
     close_too = 0;
   }
   else if (reading) {
+    int swp = 0;
     Nbytes += newio_Read32(fp_idx, filename, desc, entry, handle, poolno, 
 			   info, sizeof(*info), infolen);
+    if (infolen >= 1) {
+      if (info[0] == _BDO) {
+	int oldswp;
+	swp = 1;
+	oldswp = newio_SetByteswap(fp_idx, swp, handle, poolno);
+	swap4bytes_(info, &infolen);
+      }
+    }
     if (infolen >= 2) nrows = info[1];
     if (infolen >= 3) ncols = info[2];
+    if (swp) swap4bytes_(info, &infolen); /* need to swap back, otherwise logic fails */
   }
   else if (writing && (nrows > 0 || io_write_empty_files)) {
     /* write to a non-empty file */
@@ -968,6 +1011,7 @@ init_IO_struct(int maxhandle)
       pdb->handle = -1;
       pdb->is_new = -1;
       pdb->is_readonly = -1;
+      pdb->req_byteswap = 0;
       pdb->io_method = io_method; /* i.e. via ODB_IO_METHOD */
       pdb->npools = 0;
       pdb->pool = NULL;
@@ -1001,8 +1045,9 @@ end_IO_struct(int handle)
   FREE(pdb->dbname);
   pdb->in_use =  0;
   pdb->handle = -1;
-  pdb->is_readonly = -1;
   pdb->is_new = -1;
+  pdb->is_readonly = -1;
+  pdb->req_byteswap = 0;
   pdb->io_method = io_method;
   npools = pdb->npools;
 
@@ -1038,6 +1083,7 @@ copy_IO_dbstr(IO_db_t *to, IO_db_t *from)
     to->in_use = from->in_use;
     to->handle = from->handle;
     to->is_readonly = from->is_readonly;
+    to->req_byteswap = from->req_byteswap;
     to->is_new = from->is_new;
     to->io_method = from->io_method;
   
@@ -1076,6 +1122,7 @@ init_IO_dbstr(IO_db_t *pdb,
   pdb->in_use = 0;
   pdb->handle = handle;
   pdb->is_readonly = is_readonly;
+  pdb->req_byteswap = 0;
   pdb->is_new = is_new;
   pdb->io_method = (is_new) ? io_method : io_method_input;
   pdb->npools = npools;
@@ -1126,7 +1173,7 @@ init_IO_dbstr(IO_db_t *pdb,
 
 
 PRIVATE IO_db_t *
-copy_IO_struct(const IO_db_t *curdb,
+copy_IO_struct(IO_db_t *curdb,
 	       const char *dbname, 
 	       int handle, int maxhandle, int io_method_input,
 	       int maxtables, int is_new, int is_readonly,
@@ -1167,6 +1214,7 @@ copy_IO_struct(const IO_db_t *curdb,
       pdb->handle = -1;
       pdb->is_new = -1;
       pdb->is_readonly = -1;
+      pdb->req_byteswap = 0;
       pdb->io_method = io_method; /* i.e. via ODB_IO_METHOD */
       pdb->npools = 0;
       pdb->pool = NULL;

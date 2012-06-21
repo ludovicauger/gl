@@ -44,24 +44,26 @@ subroutine estsig
 !        R. El Khatib : 01-08-07 Pruning options
 !      E. Holm    03-04-23 New humidity control variable std estimate
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Holm    03-12-10 Correction for old humidity analysis
+!      E. Holm    04-01-23 New ozone control variable std estimate
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY :     NFLEVG   ,NPROMA
 USE YOMSP    , ONLY : SP7SP
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMGEM   , ONLY :    VBH      ,VAH      ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
-USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,&
- & LJB_NONLINEAR_CVHUM  
+USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF,&
+ & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
  & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
  & NANEBRAD ,NANEBTCW ,ANEBUF   ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
  & NANERADS  
+USE YOMFCEB  , ONLY : NFCEBQ   ,FCEBUF
 USE YOMLUN   , ONLY : NULERR
 USE YOMMP    , ONLY : MYPROC
 USE YOMCST   , ONLY : RPI      ,RG
@@ -84,8 +86,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:), ZLONM(:)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
-! REAL_B :: zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF), zfce(NPROMA,NOFCEF)
 REAL(KIND=JPRB) ,DIMENSION(10) ::ZXT=(/&
  & 0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB/)  
 INTEGER(KIND=JPIM), PARAMETER :: JPVARS=16
@@ -98,25 +99,24 @@ REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zmodfac &
 LOGICAL :: LLRAD,LLSLVAR,LLOBSV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "inqgrib.h"
-#include "readgrib.h"
-END INTERFACE
+!--- zgrow   = error growth rate time constant (per day) and
+!--- zdt     = time between analysis cycles (days)
+!--- zlimfac : forecast error asymptotes to zlimfac*FCEMN(jlev,jvar)
+!--- zmodfac : model error contributes zmodfac*FCEMN(jlev,jvar) per day
 
 #include "abor1.intfb.h"
 #include "commfce1.intfb.h"
 #include "commfce2.intfb.h"
 #include "gppre.intfb.h"
+#include "inqgrib.intfb.h"
+#include "readgrib.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"
 
-!--- zgrow   = error growth rate time constant (per day) and
-!--- zdt     = time between analysis cycles (days)
-!--- zlimfac : forecast error asymptotes to zlimfac*FCEMN(jlev,jvar)
-!--- zmodfac : model error contributes zmodfac*FCEMN(jlev,jvar) per day
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESTSIG',0,ZHOOK_HANDLE)
 zgrow     =  0.4_JPRB
@@ -162,13 +162,19 @@ ELSE
   IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !---   Construct std of difference of two fields.
-  CALL GSTATS(1816,0)
-  ZEGRID(:,:)=SQRT(2.0_JPRB)*ZEGRID(:,:)
+  CALL GSTATS(1871,0)
+  DO JVAR=1,INFLDS
+    DO JLEV=1,INPTE
+      ZEGRID(JLEV,JVAR)=SQRT(2.0_JPRB)*ZEGRID(JLEV,JVAR)
+    ENDDO
+  ENDDO
+  CALL GSTATS(1871,1)
 
 !---   Increase climatological errors in the tropics
 
   IF (LFACHRO) THEN
     IOFF = 0
+    CALL GSTATS(1887,0)
     DO JVAR=1,INVARS
       DO JLEV=1,INLEVS(JVAR)
         IOFF = IOFF+1
@@ -190,6 +196,7 @@ ELSE
         ENDIF
       ENDDO
     ENDDO
+    CALL GSTATS(1887,1)
   ENDIF
 
 !--- interpolate in the horizontal
@@ -207,7 +214,6 @@ ELSE
    & INPTE,INFLDS,ZEGRID,ZIGRID)  
 
   DEALLOCATE (ZEGRID,ZLONM,ZLATM)
-  CALL GSTATS(1816,1)
 
 !--- transform background surface pressure to gridpoint space
 
@@ -227,9 +233,11 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
   CALL SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
 
 ! zfce needed only for the 'old' humidity analysis (q control variable).
-!  istc=1
-!  iendc=min(NPROMA,NGPTOT-jkglo+1)
-!  CALL SC2RDG(FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  IF(.NOT. LJB_NONLINEAR_CVHUM) THEN
+    istc=1
+    iendc=min(NPROMA,NGPTOT-jkglo+1)
+    CALL SC2RDG(FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  ENDIF
 
   MESSP_VAR_LOOP : DO jvar=1,JPVARS
     ioff = ioff_l(jvar)
@@ -238,16 +246,24 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 !--- If dynamic error growth, just VO needs adjusting.
     IF (LBGM .and. ioff /= NANEBVO) CYCLE MESSP_VAR_LOOP
 
-!--- Single level variables, ps and tcw.
+!--- Single level variables, ps, integrated columns, radiances
+!--- Add ozone and/or humidity for new control variable
     LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
      & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))  
     LLRAD=ioff == NANEBRAD
-    IF(LJB_NONLINEAR_CVHUM) THEN
+
+    IF(LJB_NONLINEAR_CVHUM .AND. LJB_NONLINEAR_CVO3) THEN
       LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
-       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBQ,NANEBR/))  
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBQ,NANEBO3/))  
+    ELSEIF(LJB_NONLINEAR_CVHUM .AND. .NOT. LJB_NONLINEAR_CVO3) THEN
+      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBQ/))  
+    ELSEIF(.NOT. LJB_NONLINEAR_CVHUM .AND. LJB_NONLINEAR_CVO3) THEN
+      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBO3/))  
     ELSE
       LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
-       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))  
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR/))  
     ENDIF
 
 !--- Set number of levels/channels.
@@ -342,12 +358,13 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%Z(jlev)
         ELSEIF(ioff == NANEBQ) THEN
 !         If LJB_NONLINEAR_CVHUM, Q is done within LLOBSV, above
-!          zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+NFCEBQ)
+           zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+NFCEBQ)
         ELSEIF(ioff == NANEBT) THEN
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%T(jlev)
         ELSEIF(ioff == NANEBVO) THEN
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%VO(jlev)
         ELSEIF(ioff == NANEBO3) THEN
+!         If LJB_NONLINEAR_CVO3, O3 is done within LLOBSV, above
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%O3(jlev)
         ELSEIF(ioff == NANEBSP) THEN
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%PS
@@ -407,4 +424,4 @@ DEALLOCATE (ZPRSHO)
 IF (LCLMSFCE) DEALLOCATE (ZIGRID)
 
 IF (LHOOK) CALL DR_HOOK('ESTSIG',1,ZHOOK_HANDLE)
-end
+end subroutine estsig

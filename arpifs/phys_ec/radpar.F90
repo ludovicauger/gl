@@ -1,5 +1,5 @@
 SUBROUTINE RADPAR &
- & ( KIDIA,  KFDIA,  KLON,   KLEVS,  KVRADF,&
+ & ( KIDIA,  KFDIA,  KLON,   KLEVS,  KVRADF, KSTGLO,&
  & KTDIA,  KLEV,   KSTART, KSTEP,&
  !-----------------------------------------------------------------------
  ! - INPUT .
@@ -137,7 +137,7 @@ SUBROUTINE RADPAR &
 
 !-----------------------------------------------------------------------
 
-!     Externals.  RADSRF -
+!     Externals.  SURFRAD-
 !     ---------   SATUR  -
 !                 CLOUD  -
 !                 RADINT -
@@ -149,7 +149,9 @@ SUBROUTINE RADPAR &
 !     ORIGINAL 94-12-5 G.MOZDZYNSKI (BASED ON CALLPAR)
 !     Modified 99-03-26 P Viterbo: Tiling of the land-surface
 !              01-10-15 JJMorcrette: CCNs
+!              03-05    M.Janiskova: call for stat.cloud scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Viterbo     24-05-2004   Change surface units
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -173,14 +175,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDPHY  , ONLY : NTILES
 USE YOEPHY   , ONLY : LEDCLD   ,LERADS   ,LEPCLD
 USE YOERAD   , ONLY : NSW      ,NTSW     ,RCCNLND  ,RCCNSEA
-USE YOESOIL  , ONLY : RDAW
-USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
+USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT  ,RDAY
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+USE YOPHNC   , ONLY : LENCLD2
+USE YOMNCL   , ONLY : GPCLOUD ,LNCLIN
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 
 IMPLICIT NONE
+
+INTERFACE
+#include "surfrad.h"
+#include "surfbc.h"
+END INTERFACE
+
+#include "cldpp.intfb.h"
+#include "cloud.intfb.h"
+#include "satur.intfb.h"
+#include "updcal.intfb.h"
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS 
@@ -188,6 +202,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVRADF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
@@ -249,31 +264,34 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGZ0M(KLON)
 
 INTEGER(KIND=JPIM) :: ITOPC(KLON), IBASC(KLON)
 INTEGER(KIND=JPIM) :: ITVH(KLON),ITVL(KLON)
+INTEGER(KIND=JPIM) :: ID0, IM0, IY0, IDINCR,ISEC,IDD,IMM,IYY,ILMON(12)
 
 LOGICAL :: LLSICE(KLON),LLNH(KLON)
 
-REAL(KIND=JPRB) :: ZSNM1M(KLON),ZWSAM1M(KLON,KLEVS),ZAZ0M(KLON),ZWLM1M(KLON)
+REAL(KIND=JPRB) :: ZSNM1M(KLON),ZAZ0M(KLON),ZWLM1M(KLON)
 REAL(KIND=JPRB) :: ZWLMX(KLON),ZALB(KLON),ZWND(KLON)
 REAL(KIND=JPRB) :: ZFRTI(KLON,NTILES),ZCVH(KLON),ZCVL(KLON)
 REAL(KIND=JPRB) :: ZALBTI(KLON,NTILES)
 
-INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!    Local arrays for new cloud scheme of the linearized model
 
-#include "cldpp.intfb.h"
-#include "cloud.intfb.h"
-#include "radsrf.intfb.h"
-#include "satur.intfb.h"
-#include "vdfbc.intfb.h"
+REAL(KIND=JPRB) :: ZPA(KLON,KLEV)
+REAL(KIND=JPRB) :: ZPL(KLON,KLEV)
+REAL(KIND=JPRB) :: ZPI(KLON,KLEV)
+
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW, IBLK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "fcttre.h"
+#include "fcttim.h"
 !     ------------------------------------------------------------------
 
 !*       1.1   FIRST TIME-STEP
 
 IF (LHOOK) CALL DR_HOOK('RADPAR',0,ZHOOK_HANDLE)
+
 IF (KSTEP == KSTART) THEN
   PNTOP(KIDIA:KFDIA) = 1.0_JPRB
   PNBAS(KIDIA:KFDIA) = 1.0_JPRB
@@ -284,23 +302,19 @@ ENDIF
 !*       1.2   CHANGE UNITS/SCALINGS
 
 ZAZ0M(KIDIA:KFDIA)  = PGZ0M(KIDIA:KFDIA) /RG
-ZSNM1M(KIDIA:KFDIA) = PSNS(KIDIA:KFDIA)*1.E-3_JPRB
-ZWLM1M(KIDIA:KFDIA) = PWL (KIDIA:KFDIA)*1.E-3_JPRB
-
-DO JK=1,KLEVS
-  ZWSAM1M(KIDIA:KFDIA,JK)=(RDAW(1)/RDAW(JK))*PWSA(KIDIA:KFDIA,JK)*1.E-3_JPRB
-ENDDO
+ZSNM1M(KIDIA:KFDIA) = PSNS(KIDIA:KFDIA)
+ZWLM1M(KIDIA:KFDIA) = PWL (KIDIA:KFDIA)
 
 !*      1.3   GLOBAL AUXILLIARY VARAIBLES
 
-!*      1.3a   AUXILLIARY VARIABLES FOR VDF, SRF AND RADSRF
+!*      1.3a   AUXILLIARY VARIABLES FOR VDF, SRF AND SURFRAD
 
-CALL VDFBC(KIDIA,KFDIA,KLON,NTILES,&
- & PTVL   ,PTVH   ,PCVL   ,PCVH,&
- & PLSM   ,PCI    ,PGEMU,ZSNM1M ,ZAZ0M  ,ZWLM1M,&
- & LDLAND ,LLSICE ,LLNH,&
- & ITVL   ,ITVH,&
- & ZCVL   ,ZCVH   ,ZWLMX  ,ZFRTI)  
+CALL SURFBC (KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=NTILES,&
+ & PTVL=PTVL,PTVH=PTVH,PCVLC=PCVL,PCVHC=PCVH,&
+ & PLSM=PLSM,PCI=PCI,PGEMU=PGEMU,PSNM1M=ZSNM1M,PWLM1M=ZWLM1M,&
+ & LDLAND=LDLAND,LDSICE=LLSICE,LDNH=LLNH,&
+ & KTVL=ITVL,KTVH=ITVH,&
+ & PCVL=ZCVL,PCVH=ZCVH,PWLMX=ZWLMX,PFRTI=ZFRTI)  
 
 DO JL=KIDIA,KFDIA
   ITOPC(JL) = INT(PNTOP(JL)+0.01_JPRB)
@@ -320,15 +334,20 @@ IF (LERADS) THEN
     ZWND(JL)=SQRT(PU(JL,KLEV)*PU(JL,KLEV)+PV(JL,KLEV)*PV(JL,KLEV))
   ENDDO  
 
-  CALL RADSRF &
-   & ( KIDIA  , KFDIA  , KLON   , NTILES , NSW,&
-   & LLNH,&
-   & PALBF  , PASN   , PMU0M  , PTL    , ZWND,&
-   & ZWSAM1M(1,1)    , ZFRTI,&
-   & PALBD(:,1:NSW)  , PALBP(:,1:NSW) , ZALB,&
-   & PEMIR  , PEMIW  , PEMIT,&
-   & ZALBTI , PCCNL  , PCCNO &
-   & )  
+  IY0=NCCAA(NINDAT)
+  IM0=NMM(NINDAT)
+  ID0=NDD(NINDAT)
+  IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
+  ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
+  CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+  CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
+   & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=NTILES,KSW=NSW,&
+   & LDNH=LLNH,&
+   & PALBF=PALBF,PASN=PASN,PMU0=PMU0M,PTS=PTL,PWND=ZWND,&
+   & PWS1=PWSA(:,1),PFRTI=ZFRTI,&
+   & PALBD=PALBD(:,1:NSW),PALBP=PALBP(:,1:NSW),PALB=ZALB,&
+   & PEMIR=PEMIR,PEMIW=PEMIW,PEMIT=PEMIT,&
+   & PALBTI=ZALBTI,PCCNL=PCCNL,PCCNO=PCCNO )  
 
   DO JSW=NSW+1,NTSW
     PALBD(KIDIA:KFDIA,JSW)=PALBF(KIDIA:KFDIA)
@@ -364,6 +383,23 @@ IF (LEDCLD) THEN
      & PAPRS , PA    , PL     , PI,&
      & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
      & PNEB  , PQICE , PQLI )  
+!or  ELSEIF (LENCLD2) THEN
+! preliminar modification before prognostic scheme is again called
+! during NL computation of 4D-Var
+  ELSEIF (LENCLD2 .AND. (LNCLIN .OR. (KSTEP /= KSTART))) THEN
+    IBLK=(KSTGLO-1)/KLON + 1
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZPA(JL,JK) = GPCLOUD(JL,JK,IBLK)
+        ZPL(JL,JK) = GPCLOUD(JL,KLEV+JK,IBLK)
+        ZPI(JL,JK) = GPCLOUD(JL,2*KLEV+JK,IBLK)
+      ENDDO
+    ENDDO
+    CALL  CLDPP &
+     & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
+     & PAPRS , ZPA   , ZPL    , ZPI,&
+     & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
+     & PNEB  , PQICE , PQLI )      
   ELSE
     CALL  CLOUD &
      & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&

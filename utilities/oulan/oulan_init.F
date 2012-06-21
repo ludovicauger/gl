@@ -250,6 +250,7 @@
       NULOBI   = 1
       NULNAM   = 5
       NULGEO   = 16
+      NULRFD   = 19
 
 !  2.2  valeurs manquantes
 !       ------------------
@@ -349,6 +350,8 @@
 
 !  - 3.1 -  initialisation  NADIRS
 !           ----------------------
+
+      CNAMEOBSOUL='dummy'
 
       NDATE              = 0
       NRESO              = 0

@@ -6,7 +6,7 @@ SUBROUTINE CALL_SL( &
  & KVSEPC,KVSEPL,&
  & PB1,PB2,PB2AUX,PGFLT1,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PUP9,PVP9,PTP9,PGFLP9,&
+ & PUP9,PVP9,PTP9,PGFLP9,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
@@ -20,29 +20,25 @@ USE YOMGC    , ONLY : GEMU     ,GECLO    ,GESLO  ,GM       ,&
 USE YOMSC2   , ONLY :   NSLWIDE   ,NFLDSLB1
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
  & NGPTOT   ,NLOENG  
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC   ,NPROMNH_GWADV ,NGPBLKS  ,NDGLG    ,NDGSAG   ,NDGENG   ,&
- & NDGSAL   ,NDGENL  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC   ,NPROMNH_GWADV ,NGPBLKS  ,&
+ & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL  
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYNA  , ONLY : LGWADV
 USE YOM_YGFL , ONLY : YGFL
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
  & MSLB1GFL9,MSLB1GFLSP9 ,&
  & MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR0 ,&
- & MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
+ & MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
  & MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,&
  & MSLB1C9  ,MSLB1SP9 ,&
  & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,&
  & MSLB1GFLP9,MSLB1RSSA9,RPARSL1 ,&
- & MSLB1PCU9 ,MSLB1PCV9 ,MSLB1PCT9  ,&
- & MSLB1PCPD9 ,MSLB1PCVD9 ,MSLB1PCSP9 ,&
- & mslb1gws9 , mslb1dphi9 , mslb1def0 , mslb1dbbc9   
+ & MSLB1GWS9 , MSLB1DPHI9 , MSLB1DEF0 , MSLB1DBBC9
 USE PTRSLB2  , ONLY : &
  & MSLB2Y1  ,&
  & MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI,&
- & MSLB2PCU1 ,MSLB2PCV1 ,MSLB2PCT1  ,&
- & MSLB2PCPD1 ,MSLB2PCVD1 ,MSLB2PCSP1 ,&
  & MSLB2VDSI,MSLB2VWVTOPSI ,&
- & mslb2def0 ,mslb2dbbc1 , mslb2dphi1  
+ & MSLB2DEF0,MSLB2DBBC1,MSLB2DPHI1
 USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
  & NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
@@ -52,6 +48,7 @@ USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE,&
  & MASK_SL1,MASK_SL2,MASK_SL2A,MASK_SL3,MFIELD_TYPE1,LNEW_MASK_SL  
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
+USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 
@@ -74,12 +71,14 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 !          KAUXFLDS    - second dimension of PB2AUX
 
 !        INPUT/OUTPUT:
-!          KVSEPC      - vertical separation (used in SL adjoint, cubic interp.)
-!          KVSEPL      - vertical separation (used in SL adjoint, linear interp)
+!          KVSEPC      - vertical separation (used in SL adjoint, cubic interp)
+!          KVSEPL      - vertical separation (used in SL adjoint, linear intrp)
 !          PB1         - SL-buffer for interpolations.
 !          PB2         - SL-buf to communicate info from non lag. to lag. dyn.
-!          PGFLT1      - SL-buf to communicate info on unified_treatment grid-point fields
-!          PB2AUX      - auxiliary SL-buf to communicate info from non lag. to lag. dyn.
+!          PGFLT1      - SL-buf to communicate info on unified_treatment
+!                        grid-point fields
+!          PB2AUX      - auxiliary SL-buf to communicate info from non lag. to
+!                        lag. dyn.
 
 !        OUTPUT:
 !          PUP9        - Interpolated quantity at O in U-wind eqn
@@ -88,7 +87,9 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 !                        for split physics (if LSLPHY=.T. only).
 !          PTP9        - Interpolated quantity at O in T eqn
 !                        for split physics (if LSLPHY=.T. only).
-!          PGFLP9      - Interpolated quantity at O in unified_treatment grid-point fields
+!          PGFLP9      - Interpolated quantity at O in unified_treatment
+!                        grid-point fields
+!          PEXTRA      -
 
 !        INPUT-TEST:
 !          CDLOCK      - contains the name of the current subroutine;
@@ -109,37 +110,40 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 !     -------
 !        Deborah Salmond 
 
-!     Modifications.
-!     --------------
-!     Modified 00-11-07 by C. Temperton: changed call to LAPINE_TRAJ
-!     Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-!     Modified 01-03-16 by M. Janousek: add calls to LAM routines
-!     Modified 01-06-26 by K. YESSAD:
-!      - cleanings (remove useless variables),
-!        update or correct some comments, especially in the context of the
-!        introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
-!        are interpolated and no longer winds if lvercor=true).
-!      - Restore options using Hermite vertical interpolations.
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!     Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
-!     Modified 01-10-15 D.Salmond: FULLIMP mods.
-!     Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
-!     Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!     Modified 09-2002  P.Smolikova: variable d4 in NH
-!     Modified 08-2002  C. Smith : use "w" as prognostic variable in the
-!      semi-lag advection of vertical divergence in the NH model.
-!     Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!     Modified 04-2003  K. YESSAD: bug correction.
-!     Modified 03-10-01 G. Radnoti: update calls to eslextpol*
-!     Modified 08-2003  F. Vana: option LSLHD.
-!     Modified 08-2003  P.Smolikova: option LRDBBC.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Modified 00-11-07 by C. Temperton: changed call to LAPINE_TRAJ
+!   Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!   Modified 01-03-16 by M. Janousek: add calls to LAM routines
+!   Modified 01-06-26 by K. YESSAD:
+!    - cleanings (remove useless variables),
+!      update or correct some comments, especially in the context of the
+!      introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
+!      are interpolated and no longer winds if lvercor=true).
+!    - Restore options using Hermite vertical interpolations.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
+!   Modified 01-10-15 D.Salmond: FULLIMP mods.
+!   Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
+!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 09-2002  P.Smolikova: variable d4 in NH
+!   Modified 08-2002  C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
+!   Modified 04-2003  K. YESSAD: bug correction.
+!   Modified 03-10-01 G. Radnoti: update calls to eslextpol*
+!   Modified 08-2003  F. Vana: option LSLHD.
+!   Modified 08-2003  P.Smolikova: option LRDBBC.
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   M.Hortal  01-Dec-2003 Extra-fields produced in the dynamics
+!   D.Salmond 22-Dec-2003 Karim's Larcin cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAUXFLDS 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
@@ -148,66 +152,64 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL(NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,KFLDSLB2,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2AUX(NPROMA,KAUXFLDS,NGPBLKS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN, IDUM
+INTEGER(KIND=JPIM) :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN
 
 LOGICAL :: LLINC, LLSLPHY, LLDIAB, LLADNMI
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
 ! * Indices for interpolation of full-level data.
-INTEGER(KIND=JPIM), ALLOCATABLE :: IL0 (:,:,:,:)      ! index for interpolation grid. 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILH0 (:,:,:,:)     ! 2nd index for interpolation grid.
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:,:,:)        ! vertical index for interp. grid.
+INTEGER(KIND=JPIM), ALLOCATABLE :: IL0 (:,:,:,:)      ! index for interp. grid.
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILH0 (:,:,:,:)     ! 2nd index
+!                                                       for interp. grid.
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:,:,:)        ! vertical index for
+!                                                       interp. grid.
 ! * Indices for interpolation of half-level (interface) data.
-INTEGER(KIND=JPIM), ALLOCATABLE :: IL0H (:,:,:,:)     ! index for interpolation grid. 
-
-! * ZDUM_NYC_CVWVTOPT1: declared and put in the call to LAPINEB
-!   only for the consistency of dummy arguments, instead of the correct
-!   variable GMVT1S(1,YT1%MCVWVTOP,IBL) which would be needed only for
-!   the case LGWADV.AND.LPC_NOTR (this obsolescent case will probably
-!   be never implemented).
-REAL(KIND=JPRB) :: ZDUM_NYC_CVWVTOPT1(1,1,1)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IL0H (:,:,:,:)     ! index for interp. grid.
 
 ! * interpolated quantities arrays.
-REAL(KIND=JPRB) :: ZUF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PUF in routine LAPINEA.
-REAL(KIND=JPRB) :: ZVF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PVF in routine LAPINEA.
+REAL(KIND=JPRB) :: ZUF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PUF in LAPINEA.
+REAL(KIND=JPRB) :: ZVF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PVF in LAPINEA.
 ! * weights, interpolation grid, geometry.
-REAL(KIND=JPRB) :: ZQX(NPROMA,NFLEVG)                ! cf. PQX in routine LAPINEB.
-REAL(KIND=JPRB) :: ZQY(NPROMA,NFLEVG)                ! cf. PQY in routine LAPINEB.
-REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)                 ! cf. PR in routine LAPINEB.
-REAL(KIND=JPRB) :: ZS(NPROMA,NFLEVG)                 ! cf. PS in routine LAPINEB.
-REAL(KIND=JPRB) :: ZVDERW(NPROMA,NFLEVG,2,2,NGPBLKS) ! cf. PVDERW in routine LAPINEB.
-REAL(KIND=JPRB) :: ZHVW(NPROMA,NFLEVG,4,NGPBLKS)     ! cf. PHVW in routine LAPINEB.
-REAL(KIND=JPRB) :: ZOUT(NPROMA,NFLEVG)               ! cf. POUT in routine LAPINEB.
+REAL(KIND=JPRB) :: ZLON(NPROMA,NFLEVG,NGPBLKS)        ! cf. PLON in LAPINEB.
+REAL(KIND=JPRB) :: ZLAT(NPROMA,NFLEVG,NGPBLKS)        ! cf. PLAT in LAPINEB.
+REAL(KIND=JPRB) :: ZQX(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQX in LAPINEB.
+REAL(KIND=JPRB) :: ZQY(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQY in LAPINEB.
+REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)                 ! cf. PR in LAPINEB.
+REAL(KIND=JPRB) :: ZS(NPROMA,NFLEVG)                 ! cf. PS in LAPINEB.
+REAL(KIND=JPRB) :: ZVDERW(NPROMA,NFLEVG,2,2,NGPBLKS) ! cf. PVDERW in LAPINEB.
+REAL(KIND=JPRB) :: ZHVW(NPROMA,NFLEVG,4,NGPBLKS)     ! cf. PHVW in LAPINEB.
+REAL(KIND=JPRB) :: ZOUT(NPROMA,NFLEVG)               ! cf. POUT in LAPINEB.
 
 ! * Interpolation weights and indices for interpolation of layer quantities
-REAL(KIND=JPRB), ALLOCATABLE :: ZDLO(:,:,:,:)        ! cf. PDLO in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZDLAT(:,:,:)         ! cf. PDLAT in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZCLA(:,:,:,:)        ! cf. PCLA in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZDVER(:,:,:)         ! cf. PDVER in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZVINTW(:,:,:,:)      ! cf. PVINTW in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZVINTWS(:,:,:,:)     ! cf. PVINTWS in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZCOSCO(:,:,:)        ! cf. PCOSCO in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZSINLA(:,:,:)        ! cf. PSINLA in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZSINCO(:,:,:)        ! cf. PSINCO in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZCOPHI(:,:,:)        ! cf. PCOPHI in routine LAPINEB.
-! * Interpolation weights and indices for interpolation of interlayer quantities
-REAL(KIND=JPRB), ALLOCATABLE :: ZDLOH(:,:,:,:)       ! cf. PDLOH in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZDLATH(:,:,:)        ! cf. PDLATH in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZCLAH(:,:,:,:)       ! cf. PCLAH in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZDVERH(:,:,:)        ! cf. PDVERH in routine LAPINEB.
-REAL(KIND=JPRB), ALLOCATABLE :: ZVINTWH(:,:,:,:)     ! cf. PVINTWH in routine LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZDLO(:,:,:,:)        ! cf. PDLO in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZDLAT(:,:,:)         ! cf. PDLAT in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZCLA(:,:,:,:)        ! cf. PCLA in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZDVER(:,:,:)         ! cf. PDVER in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZVINTW(:,:,:,:)      ! cf. PVINTW in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZVINTWS(:,:,:,:)     ! cf. PVINTWS in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZCOSCO(:,:,:)        ! cf. PCOSCO in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZSINLA(:,:,:)        ! cf. PSINLA in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZSINCO(:,:,:)        ! cf. PSINCO in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZCOPHI(:,:,:)        ! cf. PCOPHI in LAPINEB.
+! * Interpolation weights and indices for interp. of interlayer quantities
+REAL(KIND=JPRB), ALLOCATABLE :: ZDLOH(:,:,:,:)       ! cf. PDLOH in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZDLATH(:,:,:)        ! cf. PDLATH in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZCLAH(:,:,:,:)       ! cf. PCLAH in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZDVERH(:,:,:)        ! cf. PDVERH in LAPINEB.
+REAL(KIND=JPRB), ALLOCATABLE :: ZVINTWH(:,:,:,:)     ! cf. PVINTWH in LAPINEB.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "eslextpol.intfb.h"
@@ -224,9 +226,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CALL_SL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CALL_SL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CALL_SL') CALL ABOR1('CALL_SL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -354,7 +359,7 @@ IFLDX=NFLEVG+1
 
 CALL GSTATS(1004,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,ZQX,ZQY,ZR,ZS)
+!$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,ZR,ZS)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -368,12 +373,13 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF),GSQM2(IOFF),&
    & GECLO(IOFF),GESLO(IOFF),GNORDL(IOFF),GNORDM(IOFF),&
    & RINDX(IOFF),RINDY(IOFF),&
-   & PB1(1,MSLB1UR0)  ,PB1(1,MSLB1VR0)   ,PB1(1,MSLB1WR0),&
+   & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),PB1(1,MSLB1WRA),&
    & PB2(1,MSLB2URL,IBL),PB2(1,MSLB2VRL,IBL) ,PB2(1,MSLB2WRL,IBL),&
    ! --- INPUT/OUTPUT ---------------------------------------------------------
    & KVSEPC(IBL),KVSEPL(IBL),&
    ! --- OUTPUT ---------------------------------------------------------------
-   & ZQX,ZQY,ZR,ZS,&
+   & ZLON(1,1,IBL),ZLAT(1,1,IBL),&
+   & ZQX(1,1,IBL),ZQY(1,1,IBL),ZR,ZS,&
    & ZUF(1,1,IBL),ZVF(1,1,IBL),&
    & IL0(1,1,0,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL),&
    & ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ILEV(1,1,IBL),ZDVER(1,1,IBL),&
@@ -382,7 +388,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL),&
    & ZVINTWH(1,0,2,IBL),&
    & ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZCOPHI(1,1,IBL),ZSINLA(1,1,IBL),&
-   & ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL),ZOUT,&
+   & ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL),ZOUT,PEXTRA(1,1,1,IBL),&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'LAPINEA')  
 
@@ -434,8 +440,7 @@ ENDIF
 IFLDN=0
 
 CALL GSTATS(1005,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,&
-!$OMP& ZQX,ZQY)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSTGLO,IST,IEND,IBL,IOFF )
 
 DO JSTGLO=1,NGPTOT,NPROMA
   IST=1
@@ -466,10 +471,6 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB1(1,MSLB1GFL9),PB1(1,MSLB1GFLSP9),&
    & PB1(1,MSLB1C9),PB1(1,MSLB1VD9),&
    & PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9),&
-   !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-   & PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9),&
-   & PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9),&
-   !--------------------------------------------------------
    & PB1(1,MSLB1RSSA9),&
    & PB1(1,MSLB1DEF0),PB2(1,MSLB2DEF0,IBL),&
    & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),&
@@ -477,7 +478,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),&
    & PB1(1,MSLB1GFLP9),&
    & ZUF(1,1,IBL),ZVF(1,1,IBL),&
-   & GMVT1S(1,YT1%MVWVTOP,IBL),ZDUM_NYC_CVWVTOPT1,PB2(1,MSLB2VWVTOPSI,IBL),&
+   & GMVT1S(1,YT1%MVWVTOP,IBL),PB2(1,MSLB2VWVTOPSI,IBL),&
    & ZOUT,&
    & PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9),&
    & PB2(1,MSLB2DBBC1,IBL),PB2(1,MSLB2DPHI1,IBL),&
@@ -486,18 +487,16 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL),&
    & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
    & GMVT1(1,1,YT1%MT,IBL),PGFLT1(1,1,1,IBL),&
-   & GMVT1(1,1,YT1%MSVD,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),GMVT1(1,1,YT1%MSPD,IBL),&
+   & GMVT1(1,1,YT1%MSVD,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),&
+   & GMVT1(1,1,YT1%MSPD,IBL),&
    & GMVT1S(1,YT1%MSP,IBL),&
    & PB2(1,MSLB2Y1,IBL),&
-   !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-   & PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL),&
-   & PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL),&
-   !--------------------------------------------------------
    & PB2(1,MSLB2VDSI,IBL),&
    ! --- OUTPUT ------------------------------------------------------------
-   & ZQX,ZQY,&
+   & ZLON(1,1,IBL),ZLAT(1,1,IBL),&
+   & ZQX(1,1,IBL),ZQY(1,1,IBL),&
    & PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),&
-   & PGFLP9(1,1,1,IBL),&
+   & PGFLP9(1,1,1,IBL),PEXTRA(1,1,1,IBL),&
    ! --- INPUT-TEST --------------------------------------------------------
    & 'LAPINEB')  
 

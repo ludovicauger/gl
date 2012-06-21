@@ -52,7 +52,8 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                   96-02-01: Andras Horanyi - reordering of spectral arrays
 !                                                  new multitasking
 !        Modified : 96-05-?? S. Issara create ESPCDM
-!        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!        Modified : 98-11-21 R. El Khatib
+!         - set BACK NCPLM, NPME as global adresses
 !        Modified : 99-04-13 C. Fischer merge DM and SM routines
 !        Modified : 99-11-10 M. Bellus add openMP directives
 !        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
@@ -124,8 +125,6 @@ INTEGER(KIND=JPIM) :: IM, IN, INBMATP, IOFF, ISP, ISPCOL, JLEV, JSP, JGFL
 
 REAL(KIND=JPRB) :: ZBDT, ZBTCM, ZBTCMH, ZCC, ZCFLSV, ZDT, ZFACFR, ZRRT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-LOGICAL :: LPC_FROM_DI
 
 !     ------------------------------------------------------------------
 
@@ -420,7 +419,7 @@ IF (CDCONF == 'A') THEN
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
       PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
     ENDDO
-    IF (LSLHD.AND.LPC_FROM_DI) THEN
+    IF (LSLHD.AND.LSPC_FROM_DI) THEN
       ! * Additional diffusion done in the direct integration only.
       DO JLEV=1,NFLEVG
         #ifdef SX4

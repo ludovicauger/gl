@@ -9,7 +9,8 @@ READONLY;
 SET $tslot = -1;
 
 CREATE VIEW obatabs_robhdr AS
-  SELECT seqno, tslot, obstype, obschar, 
+// SELECT seqno, tslot, obstype, obschar, 
+   SELECT seqno, tslot, obstype, codetype, insttype, retrtype, areatype,
 // get abnob & mapomm for debugging purposes only
 	 abnob, mapomm,
 	 body.len,   // r/o (MLNK_hdr2body(2))

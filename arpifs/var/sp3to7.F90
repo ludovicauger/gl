@@ -33,10 +33,11 @@ SUBROUTINE SP3TO7
 !     --------------
 !        Original : 98-12-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
  & SPA1     ,SP7A1  
@@ -44,13 +45,14 @@ USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPECTRAL ARRAYS
 !           --------------------
 
 !     3-D FIELDS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SP3TO7',0,ZHOOK_HANDLE)
 SP7A3(:,:,:) = SPA3(:,:,:)
 

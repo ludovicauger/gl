@@ -5,6 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMMPG   , ONLY : NDIM0G
+USE YEMDIM   , ONLY : NISMAX
 
 #ifdef DOC
 
@@ -55,6 +56,7 @@ USE YOMMPG   , ONLY : NDIM0G
 !        R. El Khatib : 01-03-15 : remove shared memory code
 !        K. YESSAD: 2003-02-20 : optimisations.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,7 +67,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
-INTEGER(KIND=JPIM) :: INSNAX(0:NMSMAX),INSMAX(0:NSMAX)
 
 INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,18 +77,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !             ---------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
-CALL ELLIPS(NSMAX,NMSMAX,INSNAX,INSMAX)
 DO JLEV=1,KFLEV
   II=0
   DO JN=0,NSMAX
     IF (LD_FILE_TO_MODEL) THEN
-      DO JM=0,INSMAX(JN)
+      DO JM=0,NISMAX(JN)
         ISP=NDIM0G(JM)+4*JN
         II=II+4
         PSPBUF(JLEV,ISP:ISP+3)=PSPFILE(JLEV,II-3:II)
       ENDDO
     ELSE
-      DO JM=0,INSMAX(JN)
+      DO JM=0,NISMAX(JN)
         ISP=NDIM0G(JM)+4*JN
         II=II+4
         PSPFILE(JLEV,II-3:II)=PSPBUF(JLEV,ISP:ISP+3)

@@ -1,7 +1,7 @@
 %manual
 DESCRIPTION
 
-  biasTable - Update radiosonde bias table
+  rsbias - Monitor radiosonde bias correction
 
 %end
 
@@ -16,6 +16,17 @@ cd $TMPDIR
 #========================================================================
 #  Define scripts
 #========================================================================
+cat >$TMPDIR/fetch_feedback <<\_eof_fetch_feedback
+%include <fetch_feedback>
+_eof_fetch_feedback
+
+cat >$TMPDIR/plotRSfeedback <<\_eof_plotRSfeedback
+%include <plotRSfeedback>
+_eof_plotRSfeedback
+
+cat >$TMPDIR/XtractTimeSeries <<\_eof_XtractTimeSeries
+%include <XtractTimeSeries>
+_eof_XtractTimeSeries
 
 cat  >$TMPDIR/biasTable  <<\_eof_biasTable
 %include <biasTable>
@@ -27,6 +38,27 @@ chmod u+x $TMPDIR/*
 #  Update radiosonde bias table
 #========================================================================
 
-biasTable
+TYPE=$(echo %FAMILY% | perl -ne '(m#/endofmonth/#) ? print "month" : print "day";')
+
+if [ $TYPE = day ] ; then
+   RASTA=$ERAPRODUCTS/$EXPVER/rasta ; export RASTA
+else
+   RASTA=$ERAPRODUCTS/$EXPVER/rsbias ; export RASTA
+fi
+
+# Only run at 18h
+if [ $( echo $BASETIME | cut -c 9-10 ) -eq 18 ] ; then
+
+   CHECK_DIR $RASTA
+
+   fetch_feedback   $TYPE
+   XtractTimeSeries $TYPE
+   plotRSfeedback   $TYPE
+
+   [[ $TYPE = month ]] && biasTable 
+
+   rm -f $RASTA/fbconv_$TYPE.*
+
+fi
 
 %include <endt.h>

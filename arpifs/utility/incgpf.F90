@@ -48,11 +48,11 @@ SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREAL)
 !            only non polar values are written on PGPBUF.
 !        Modified 98-12-15 by R. El Khatib : Poles aspect fully removed
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
@@ -69,11 +69,8 @@ REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

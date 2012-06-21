@@ -20,10 +20,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG  ,NPROMA
-USE YOMCT0   , ONLY : LRFRIC
+USE YOMCT0   , ONLY : LRFRIC  ,LSPRT
 USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF    ,LSIDG
 USE YOMGEM   , ONLY : RSTRET
-USE YOM_YGFL , ONLY : YGFL    ,YGFLC   
+USE YOMCST   , ONLY : RD       ,RV      ,RETV
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ
 
 #ifdef DOC
 
@@ -34,7 +35,6 @@ USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 !     Tangent Linear Dynamic computations in grid-point space.
 
 !     The following options present in the direct code are not yet coded in TL:
-!     - case LSPRT.
 !     - liquid water and ice.
 !     - LRUBC and NDPSFI=1. 
 
@@ -159,6 +159,7 @@ USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 !           and "delta m=1" contribution for term (ETADOT DP/DETA).
 !         - some cleaning (comments, put dummy arguments in a more logical way,
 !           remove useless dummy arguments).
+!        Modified 01-01-17 by C. Temperton : add LSPRT option
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
@@ -231,6 +232,8 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZR0   (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZR5   (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSID  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIDL (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIDM (NPROMA,NFLEVG)
@@ -240,6 +243,10 @@ REAL(KIND=JPRB) :: ZSISPM(NPROMA       )
 REAL(KIND=JPRB) :: ZSIT  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITL (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITM (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTT0L (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTT0M (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTT5L (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTT5M (NPROMA,NFLEVG)
 
 REAL(KIND=JPRB) :: ZBDT, ZED, ZED5
 
@@ -360,7 +367,55 @@ ENDDO
 !*       3.    CASE "LSPRT".
 !              -------------
 
-! * TL not yet coded.
+! *  Convert gradients of 'TV' to gradients of T if necessary.
+!    If no gradient of Q approximate (for EUL NMI - still needed??)
+
+IF (LSPRT) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
+      ZR0(JROF,JLEV)=(RV-RD)*PGFL(JROF,JLEV,YQ%MP)
+    ENDDO
+  ENDDO
+  DO JLEV=1,NFLEVG
+    IF (YQ%LCDERS) THEN
+      DO JROF=KSTART,KPROF
+        ZTT5L(JROF,JLEV)=RD*(PTT5L(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+         & *PGFL5(JROF,JLEV,YQ%MP5L))/ZR5(JROF,JLEV)  
+        ZTT5M(JROF,JLEV)=RD*(PTT5M(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+         & *PGFL5(JROF,JLEV,YQ%MP5M))/ZR5(JROF,JLEV)  
+        ZTT0L(JROF,JLEV)=RD*((-(PTT5L(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+         & *PGFL5(JROF,JLEV,YQ%MP5L))*ZR0(JROF,JLEV)&
+         & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))&
+         & +((PTT0L(JROF,JLEV)-RETV*(PTT5(JROF,JLEV)*PGFL(JROF,JLEV,YQ%MPL)&
+         & +PTT0(JROF,JLEV)*PGFL5(JROF,JLEV,YQ%MP5L)))/ZR5(JROF,JLEV)))  
+        ZTT0M(JROF,JLEV)=RD*((-(PTT5M(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+         & *PGFL5(JROF,JLEV,YQ%MP5M))*ZR0(JROF,JLEV)&
+         & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))&
+         & +((PTT0M(JROF,JLEV)-RETV*(PTT5(JROF,JLEV)*PGFL(JROF,JLEV,YQ%MPM)&
+         & +PTT0(JROF,JLEV)*PGFL5(JROF,JLEV,YQ%MP5M)))/ZR5(JROF,JLEV)))  
+      ENDDO
+    ELSE
+      DO JROF=KSTART,KPROF
+        ZTT5L(JROF,JLEV)=RD*PTT5L(JROF,JLEV)/ZR5(JROF,JLEV)
+        ZTT5M(JROF,JLEV)=RD*PTT5M(JROF,JLEV)/ZR5(JROF,JLEV)
+        ZTT0L(JROF,JLEV)=RD*((-PTT5L(JROF,JLEV)*ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)&
+         & *ZR5(JROF,JLEV)))+(PTT0L(JROF,JLEV)/ZR5(JROF,JLEV)))  
+        ZTT0M(JROF,JLEV)=RD*((-PTT5M(JROF,JLEV)*ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)&
+         & *ZR5(JROF,JLEV)))+(PTT0M(JROF,JLEV)/ZR5(JROF,JLEV)))  
+      ENDDO
+    ENDIF
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZTT5L(JROF,JLEV)=PTT5L(JROF,JLEV)
+      ZTT5M(JROF,JLEV)=PTT5M(JROF,JLEV)
+      ZTT0L(JROF,JLEV)=PTT0L(JROF,JLEV)
+      ZTT0M(JROF,JLEV)=PTT0M(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -424,10 +479,10 @@ DO JLEV=1,NFLEVG
      & )  
 
     PTT1(JROF,JLEV)=PTT1(JROF,JLEV)&
-     & -PDT*(PTT0L(JROF,JLEV)*PUT5(JROF,JLEV)&
-     & +PTT5L(JROF,JLEV)*PUT0(JROF,JLEV)&
-     & +PTT0M(JROF,JLEV)*PVT5(JROF,JLEV)&
-     & +PTT5M(JROF,JLEV)*PVT0(JROF,JLEV))  
+     & -PDT*(ZTT0L(JROF,JLEV)*PUT5(JROF,JLEV)&
+     & +ZTT5L(JROF,JLEV)*PUT0(JROF,JLEV)&
+     & +ZTT0M(JROF,JLEV)*PVT5(JROF,JLEV)&
+     & +ZTT5M(JROF,JLEV)*PVT0(JROF,JLEV))
 
   ENDDO
 ENDDO
@@ -504,6 +559,18 @@ ENDDO
 DO JROF=KSTART,KPROF
   PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*0.5_JPRB
 ENDDO
+
+! * For "spectral RT" option, adjust semi-implicit term in
+!   T-equation to compensate for later multiplication by R/Rd
+!   N.B. I had to simplify a bit here!
+
+IF (LSPRT) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PTSIC(JROF,JLEV)=RD*PTSIC(JROF,JLEV)/ZR5(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

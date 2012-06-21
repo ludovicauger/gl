@@ -25,7 +25,7 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !        KST    : starting index of work
 !        KND     : depth of work
 !        KFPDYN    : Number of fields in output array
-!        CDCONF    : Configuration of work : 'Z' = height levels ; 'E' = eta levels
+!        CDCONF    : Conf of work : 'Z' = height levels ; 'E' = eta levels
 !        KOPLEV    : number of post-processing levels
 !        PXLEV     : array containing the pp levels (heights or eta indexes)
 !   --  horizontally interpolated model variables ---
@@ -101,9 +101,10 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !    R. El Khatib : 00-08-01 Rewritten from horizontally interpolated fields
 !       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
 !       N. Wedi   : 01-11-08 Correct fullpos extrapolation
-!    R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA instead of FPCAPE
-!    R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over interpolated
-!                   surf. Ts (+ alt. correction)
+!    R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA
+!                   instead of FPCAPE
+!    R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over
+!                   interpolated surf. Ts (+ alt. correction)
 !       F. Vana   : 02-07-04 Virtual potential temperature
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-04-07 ICAO fields moved from POS to here ; iso -10.
@@ -135,9 +136,10 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
  & TFP_UJET ,TFP_VJET ,TFP_PJET ,TFP_PCAO ,TFP_TCAO ,TFP_IET  ,&
  & TFP_PT1B ,TFP_HT1B ,TFP_DYNDS  
 USE YOM_YGFL , ONLY : NGFL_EXT
-IMPLICIT NONE
 
-!     ==== Dummy variables  ===
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPDYN 
@@ -182,29 +184,39 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCD2(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSAB(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFP(KPROMA,KFPDYN) 
-!     ==== Local variables  ===
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB), PARAMETER :: PPROOF=30000._JPRB
 
-REAL(KIND=JPRB) :: ZTSI  (KPROMA) ! interpolated surface temperature without altitude correction
-REAL(KIND=JPRB) :: ZTSA  (KPROMA) ! interpolated surface temperature WITH altitude correction
+REAL(KIND=JPRB) :: ZTSI  (KPROMA) ! interpolated surface temperature without
+                                  ! altitude correction
+REAL(KIND=JPRB) :: ZTSA  (KPROMA) ! interpolated surface temperature WITH
+                                  ! altitude correction
 REAL(KIND=JPRB) :: ZTSO  (KPROMA) ! output surface temperature
 REAL(KIND=JPRB) :: ZTSEA (KPROMA) ! sea surface temperature
 REAL(KIND=JPRB) :: ZTSC  (KPROMA) ! useless
 REAL(KIND=JPRB) :: ZOOROG(KPROMA) ! output orography
 REAL(KIND=JPRB) :: Z1SGM (KPROMA) ! Reverse of map factor
 
-REAL(KIND=JPRB) :: ZIPRESH(KPROMA,0:NFLEVG) ! half level pressures above interpolated orography
-REAL(KIND=JPRB) :: ZIPRESF(KPROMA,NFLEVG)   ! full level pressures above interpolated orography
-REAL(KIND=JPRB) :: ZVDIVPP(KPROMA,KOPLEV)   ! vertical divergence on output full levels
+REAL(KIND=JPRB) :: ZIPRESH(KPROMA,0:NFLEVG) ! half level pressures above
+                                            ! interpolated orography
+REAL(KIND=JPRB) :: ZIPRESF(KPROMA,NFLEVG)   ! full level pressures above
+                                            ! interpolated orography
+REAL(KIND=JPRB) :: ZVDIVPP(KPROMA,KOPLEV)   ! vertical divergence on output
+                                            ! full levels
 REAL(KIND=JPRB) :: ZTETAPP(KPROMA,KOPLEV)   ! Teta on output full levels
-REAL(KIND=JPRB) :: ZEPTHPP(KPROMA,KOPLEV)   ! equivalent potential temperature on output full levels
-REAL(KIND=JPRB) :: ZIBETPP(KPROMA,KOPLEV)   ! virtual potential temperature on output full levels
-REAL(KIND=JPRB) :: ZTHPWPP(KPROMA,KOPLEV)   ! wet bulb potential temperature on output full levels
+REAL(KIND=JPRB) :: ZEPTHPP(KPROMA,KOPLEV)   ! equivalent potential temperature
+                                            ! on output full levels
+REAL(KIND=JPRB) :: ZIBETPP(KPROMA,KOPLEV)   ! virtual potential temperature on
+                                            ! output full levels
+REAL(KIND=JPRB) :: ZTHPWPP(KPROMA,KOPLEV)   ! wet bulb potential temperature on
+                                            ! output full levels
 REAL(KIND=JPRB) :: ZKAPP(KPROMA,KOPLEV)     ! Kappa on output full levels
 REAL(KIND=JPRB) :: ZRPP(KPROMA,KOPLEV)      ! R on output full levels
 REAL(KIND=JPRB) :: ZCPPP(KPROMA,KOPLEV)     ! Cp on output full levels
-REAL(KIND=JPRB) :: ZWIND(KPROMA,KOPLEV)     ! Wind velocity on output full levels
+REAL(KIND=JPRB) :: ZWIND(KPROMA,KOPLEV)     ! Wind velocity on output full
+                                            ! levels
 REAL(KIND=JPRB) :: ZDUM(KPROMA,KOPLEV)      ! dummy field on output full levels
 
 ! ========== Overdimensionned arrays to prepare for interpolations ========
@@ -223,7 +235,8 @@ REAL(KIND=JPRB) :: ZDTDPHI  ! dT/(g*dz1)
 REAL(KIND=JPRB) :: ZMDTDPHI ! - dT/(g*dz1)
 REAL(KIND=JPRB) :: Z1SG     ! 1/g
 
-INTEGER(KIND=JPIM) :: JL, JI, JV, ILOC, ILPT, I, ICAPE, IPOL, IPOL2, IMAXLEV, ITOP
+INTEGER(KIND=JPIM) :: JL, JI, JV
+INTEGER(KIND=JPIM) :: ILOC, ILPT, I, ICAPE, IPOL, IPOL2, IMAXLEV, ITOP
 
 LOGICAL :: LLPBL ! to activate PBL computation
 LOGICAL :: LLICV ! to activate the computation of CAPE & CIEN
@@ -270,7 +283,8 @@ LOGICAL :: LLO3    ! to compute ozone mixing ratio
 LOGICAL :: LLSPCH  ! to interpolate Q rather than Hu
 REAL(KIND=JPRB) :: ZSPP(KPROMA)                      ! surface pressure
 REAL(KIND=JPRB) :: ZLNSP(KPROMA)                     ! Ln of surface pressure
-REAL(KIND=JPRB) :: ZWSPP(KPROMA)                     ! surface true vertical velocity
+REAL(KIND=JPRB) :: ZWSPP(KPROMA)                     ! surface true vertical
+                                                     ! velocity
 REAL(KIND=JPRB) :: ZPREPP(KPROMA,MAX(NFLEVG,KOPLEV)) ! upper air pressure
 REAL(KIND=JPRB) :: ZUPP(KPROMA,MAX(NFLEVG,KOPLEV))   ! U
 REAL(KIND=JPRB) :: ZVPP(KPROMA,MAX(NFLEVG,KOPLEV))   ! V
@@ -327,6 +341,8 @@ LOGICAL :: LLTOP, LLAERO
 REAL(KIND=JPRB)  :: ZXTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "apache.intfb.h"
 #include "ctstar.intfb.h"
@@ -346,10 +362,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ENDPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    PREPARATIONS 
 !              ------------
 
-IF (LHOOK) CALL DR_HOOK('ENDPOS',0,ZHOOK_HANDLE)
 LL_CLF  = QFPTYPE%LL(TFP_CLF%ICOD)
 LL_ETH  = QFPTYPE%LL(TFP_ETH%ICOD)
 LL_IET  = QFPTYPE%LL(TFP_IET%ICOD)
@@ -799,7 +818,7 @@ IF (KOPLEV > 0) THEN
   IF (LL_VD) THEN
     DO JL=1,KOPLEV
       DO JI=KST,KND
-        ZVDIVPP(JI,JL)=-RG*(ZWHPP2(JI,JL,1)-ZWHPP2(JI,JL,0))
+        ZVDIVPP(JI,JL)=RG*(ZWHPP2(JI,JL,1)-ZWHPP2(JI,JL,0))
       ENDDO
     ENDDO
   ENDIF
@@ -934,12 +953,16 @@ CONTAINS
 
 SUBROUTINE STORE_DATA(K,PDATA1,PDATA2)
 
+!------------------------------------------------------------------
 INTEGER(KIND=JPIM), INTENT(IN) :: K
 REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PDATA1(:)
 REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PDATA2(:,:)
+!------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ENDPOS:STORE_DATA',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('STORE_DATA',0,ZHOOK_HANDLE)
 IF (QFPTYPE%LL(K)) THEN
   IF (PRESENT(PDATA1)) THEN
     ILOC=QFPTYPE%IGFP(K)
@@ -980,8 +1003,10 @@ IF (QFPTYPE%LL(K)) THEN
     CALL ABOR1('ENPOS.STORE_DATA : INTERFACE ERROR')
   ENDIF 
 ENDIF    
-IF (LHOOK) CALL DR_HOOK('STORE_DATA',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ENDPOS:STORE_DATA',1,ZHOOK_HANDLE)
 END SUBROUTINE STORE_DATA
 
+!     ------------------------------------------------------------------
 END SUBROUTINE ENDPOS

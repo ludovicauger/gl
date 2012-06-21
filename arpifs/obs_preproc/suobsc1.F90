@@ -37,22 +37,24 @@ SUBROUTINE SUOBSC1
 !     --------------
 !        Original : 92-11-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LOBS
 
 IMPLICIT NONE
+
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suobs.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*          1.   INITIALISE THE PROCESSING FOR THE OBSERVATIONS
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "suobs.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUOBSC1',0,ZHOOK_HANDLE)
 IF(LOBS) CALL SUOBS
 

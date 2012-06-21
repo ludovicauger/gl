@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <signal.h>
 
-static char vers[]     = "1.1";
+static char vers[]     = "1.2";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -36,15 +36,17 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
+#ifdef LINUX
+#define SYSTEM_NAME "(LINUX)"
+#endif
+
 #ifndef SYSTEM_NAME
 #define SYSTEM_NAME "(Unknown system)"
 #endif
 
 static char system_name[] = SYSTEM_NAME;
 
-
-#define MR2D 1297232452U /* 'MR2D' */
-
+#include "magicwords.h"
 #include "alloc.h"
 
 #define FREEIOBUF(x) if (x.p) { FREE(x.p); x.p = NULL; } x.len = 0

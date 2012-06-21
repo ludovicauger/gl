@@ -1,4 +1,5 @@
 #include "julian.h"
+#include "error.c"
 
 
 /*******************************
@@ -606,12 +607,16 @@ julianToDate(const _int32_t  julian, yyyymmdd_t *const date_ptr)
 	_int64_t        year = 0;
 
 
-        /*
+      /*
 	 * Modified Julian date
 	 */
 	jdate = julian + MJDSHIFT;
-
+#if defined(linux)
+	if ( (_int32_t) jdate < (_int32_t) JULIAN_MIN ) {
+#else
 	if ( jdate < JULIAN_MIN ) {
+#endif
+
 #if defined(_ABI64)
 		err_msg("Julian = %ld", jdate);
 		err_msg("Julian less than %ld", JULIAN_MIN);

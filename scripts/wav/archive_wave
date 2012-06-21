@@ -1,5 +1,5 @@
 #!/bin/ksh
-#archive_wave       version:  20030610
+#archive_wave       version:  20031016
 set -euxv
 #========================================================================
 #
@@ -58,7 +58,7 @@ done
 
 [[ $errflg -eq 0 ]]
 [[ $type = @(an|fg|fc|cf|pf|4v) ]]
-[[ $stream = @(wave|waef) ]]
+[[ $stream = @(wave|waef|scwv) ]]
 
 ensemble=" "
 if [[ $type = cf ]] ; then

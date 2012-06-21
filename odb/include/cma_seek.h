@@ -15,9 +15,32 @@ FUNC_NAME(const integer4 *unit,
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse) {
-      if (!pcmaio->io.scheme == external) {
-	/* Error : File was opened via pipe */
-	rc = -1;
+      if (pcmaio->io.scheme == external) {
+	/* Handle special case by reading data in */
+	if (*koffset >= 0 && *kwhence == 1 &&
+	    bin >= 0 && bin < pcmaio->io.numbins) {
+	  IObin *pbin = &pcmaio->io.bin[bin];
+	  int buflen = pbin->readbuf.len;
+	  int len = (*koffset) * sizeof(DATA_TYPE); 
+	  int nread;
+	  byte1 *buf = NULL;
+	  buflen = MAX(buflen, 1);
+	  ALLOC(buf, buflen);
+	  nread = 0;
+	  while (nread < len) {
+	    int n = MIN(buflen, len - nread);
+	    cma_readb_(unit, buf, &n, &rc);
+	    if (rc != n) break; /* Error */
+	    nread += n;
+	  }
+	  if (nread == len) rc = 0; /* All was okay from "simulated" fseek() point of view */
+	  else rc = -7;
+	  FREE(buf);
+	}
+	else {
+	  /* Error : File was opened via pipe and seek was not from current position & forward */
+	  rc = -1;
+	}
 	goto finish;
       }
 

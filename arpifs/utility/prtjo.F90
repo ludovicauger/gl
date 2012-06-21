@@ -119,8 +119,13 @@ ENDDO
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) &
  & ' ---------------------------------------------------------------------------'  
-WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,F8.2)') &
- & 'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
+IF (IJOTOT > 0) THEN
+  WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,F8.2)') &
+   & 'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
+ELSE
+  WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,A8)') &
+   & 'Jo Global : ',IJOTOT,ZJOTOT,'********'  
+ENDIF
 WRITE(NULOUT,*) &
  & ' ==========================================================================='  
 WRITE(NULOUT,*)

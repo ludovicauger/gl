@@ -183,16 +183,19 @@ fi
 
 fi
 
-if [ %DELTA_DAY% -lt -1 ] ; then
-  xx=`echo $BASETIME | cut -c1-8`
-  /bin/rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}:${xx}*
-fi
+if [ $FSFAMILY != "/sens" ] ; then
 
 INIBY=${INIBY:-0}
 if [ $INIBY -ge 24 ] ; then
-  incr=$((-1*%DELTA_DAY%*24-INIBY))
+  if [ $FSFAMILY = "/mc" ] ; then
+    incr=$((-1*%DELTA_DAY%*24))
+  else
+    incr=$((-1*%DELTA_DAY%*24-INIBY))
+  fi
   xx=`newdate $BASETIME $incr | cut -c1-8`
   /bin/rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}:${xx}*
+fi
+
 fi
 
 %include <endt.h>

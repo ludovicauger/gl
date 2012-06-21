@@ -1,27 +1,26 @@
 SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT      ,&
- & NUMP    ,NS3D  
-USE YOMCT0   , ONLY : NCONF    ,LFULLIMP
-USE YOMDYNA  , ONLY : LSLHD
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL    ,&
- & RDISP    ,RCORDIT  ,RDHI     ,TDT      ,LSTRHD   ,&
- & RDSVOR   ,RDSDIV   ,RDHS     ,FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
- & RLAPDI   ,RLAPIN  
-USE YOMVX    , ONLY : VMAXBELOW
-USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
- & LNUDLP   ,LNUDSH   ,LNUDTE   ,LNUDVO   ,&
- & XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDTE   ,&
- & XNUDVO  
-USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
- & TNUDVO   ,TNUDLP  
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
+USE YOMCT0   , ONLY : NCONF
 USE YOMCT3   , ONLY : LSPC_FROM_DI
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
+ &                    NS3D  
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
+ &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   ,RDSVOR   , &
+ &                    RDSDIV   ,RDHS     ,FLCCRI   ,RFREIN   ,LFREIN  
+USE YOMDYNA  , ONLY : LSLHD
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,RLAPDI   , &
+ &                    RLAPIN  
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
+USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
+ &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
+ &                    XNUDSH   ,XNUDTE   ,XNUDVO  
+USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
+ &                    TNUDLP  
+USE YOMVX    , ONLY : VMAXBELOW
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
 #ifdef DOC
 
@@ -63,36 +62,38 @@ USE YOMCT3   , ONLY : LSPC_FROM_DI
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original   : 87-11-24 (before 1997 spchor.F was part of spc.F)
-!        R. EL Khatib 93-05-10: Spectral "brake"
-!        D GIARD (Jan 1994): CDCONF='I'.
-!        K. Yessad (Jan 1994): semi-implicit computations
-!           with not reduced divergence + new formulation of variable
-!           mesh horizontal diffusion + multitasking on m instead of n.
-!        K. Yessad and R. El Khatib 94-02-18:
-!                         Harmonisation of enhanced diffusions (LFREIN).
-!        K. Yessad (April 1994): Unified horizontal diffusion scheme.
-!        M. Hamrud 94-06-20: upper air grid-point file
-!        M. Tolstykh 94-09-08: modified decentering in semi-Lag scheme
-!        L. Isaksen 95-06-06: Reordering of spectral arrays
-!        K. YESSAD (Nov 1995): removal of HDC horizontal diffusion scheme.
-!        M. Hortal 96-04-25: CDCONF='F' for filtering spectral fields
-!        L. Isaksen 96-05-05: NFLEV --> NFLEVG  for consistency only
-!        M. Deque 96-07-03 : Nudging
-!        M. Tolstykh 96-10-14: Fourier space horizontal diffusion
-!        L. Isaksen 96-12-12: Merged with message passing version.
-!                             Renamed and recoded. Based on J. Latour version
-!        R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
-!        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
-!        M. Tolstykh 02-02-12: No diffusion on the work sphere if
-!                              Fourier diffusion is chosen
-!        K. YESSAD 03-04-16: bug correction in call MXTURHD.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
-!        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original   : 87-11-24 (before 1997 spchor.F was part of spc.F)
+!   R. EL Khatib 93-05-10: Spectral "brake"
+!   D GIARD (Jan 1994): CDCONF='I'.
+!   K. Yessad (Jan 1994): semi-implicit computations
+!      with not reduced divergence + new formulation of variable
+!      mesh horizontal diffusion + multitasking on m instead of n.
+!   K. Yessad and R. El Khatib 94-02-18:
+!                    Harmonisation of enhanced diffusions (LFREIN).
+!   K. Yessad (April 1994): Unified horizontal diffusion scheme.
+!   M. Hamrud 94-06-20: upper air grid-point file
+!   M. Tolstykh 94-09-08: modified decentering in semi-Lag scheme
+!   L. Isaksen 95-06-06: Reordering of spectral arrays
+!   K. YESSAD (Nov 1995): removal of HDC horizontal diffusion scheme.
+!   M. Hortal 96-04-25: CDCONF='F' for filtering spectral fields
+!   L. Isaksen 96-05-05: NFLEV --> NFLEVG  for consistency only
+!   M. Deque 96-07-03 : Nudging
+!   M. Tolstykh 96-10-14: Fourier space horizontal diffusion
+!   L. Isaksen 96-12-12: Merged with message passing version.
+!                        Renamed and recoded. Based on J. Latour version
+!   R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
+!   M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
+!   M. Tolstykh 02-02-12: No diffusion on the work sphere if
+!                         Fourier diffusion is chosen
+!   K. YESSAD 03-04-16: bug correction in call MXTURHD.
+!   01-Oct-2003 M. Hamrud           CY28 Cleaning
+!      Dec-2003 K. Yessad           cleaning in horizontal diffusion
+!               F. Vana, K. Yessad  modify diffusion when LSLHD=T
+!   10-Jun-2004 J. Masek            NH cleaning (LFULLIMP)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -145,7 +146,7 @@ IF (NCONF == 1 &
    & .OR.NCONF == 131.OR.NCONF == 401 &
    & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
-  IF (CDCONF == 'A'.OR.CDCONF == 'I'.OR.(LFULLIMP.AND.CDCONF == 'T')) THEN
+  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
 !*        1.    SPECIAL ENHANCED HORIZONTAL DIFFUSION.
 !              --------------------------------------
@@ -192,7 +193,7 @@ IF (NCONF == 1 &
 !*        2.    MAIN HORIZONTAL DIFFUSION.
 !              ---------------------------
 
-    IF (CDCONF == 'A'.OR.LFULLIMP) THEN
+    IF (CDCONF == 'A') THEN
 
       IF (LSTRHD) THEN
 
@@ -307,8 +308,8 @@ IF (NCONF == 1 &
         IF (LSLHD.AND.LSPC_FROM_DI) THEN
 
           ! * Additional diffusion done in the direct integration only.
-          !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be the
-          !   following one: VOR,DIV.
+          !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
+          !   the following one: VOR,DIV.
 
           ALLOCATE(ZSPX_HDS(NFLEVL*2,0:NSMAX,2))
           ALLOCATE(ZSPY_HDS(NFLEVL*2,0:NSMAX,2))
@@ -335,15 +336,19 @@ IF (NCONF == 1 &
             ILL=NFLEVL*2
             IS0=NSE0(IM)
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+             & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+             & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
 
             IF (IM > 0) THEN
               CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+               & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
               CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+               & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
             ENDIF
 
             DO JN=IM,NSMAX
@@ -431,7 +436,7 @@ IF (NCONF == 1 &
 !*       3     NUDGING.
 !              --------
 
-    IF ((LFULLIMP.OR.CDCONF == 'A').AND.LNUDG) THEN
+    IF (CDCONF == 'A'.AND.LNUDG) THEN
 
 !           TEMPERATURE
 

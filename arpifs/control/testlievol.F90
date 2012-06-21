@@ -49,14 +49,14 @@ SUBROUTINE TESTLIEVOL
 !        M.Janiskova: 03-05    lphylin=false for NL computation
 !        C. Fischer : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY :        NFLEVG
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : YVAZX
 USE YOMVAR   , ONLY : NSIM4D
@@ -65,7 +65,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
  & SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOPHNC   , ONLY : LERADSW2
-USE YOERAD   , ONLY : NSW      ,NTSW
+USE YOERAD   , ONLY : NSW
 USE YOMAUX   , ONLY : SPVDAUX
 USE YOEPHLI  , ONLY : LPHYLIN
 USE CONTROL_VECTORS
@@ -88,11 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "cnt3.intfb.h"
@@ -102,8 +97,10 @@ END INTERFACE
 #include "suaersn.intfb.h"
 #include "suallt.intfb.h"
 #include "suclopn.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "supert.intfb.h"
+#include "suspec.intfb.h"
 #include "suswn.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -188,9 +185,9 @@ IF (LERADSW2 .AND. NSW > 2) THEN
   
   ISW=NSW
   NSW=2
-  CALL SUSWN   (NTSW,NSW)
-  CALL SUCLOPN (NTSW,NSW,NFLEVG)
-  CALL SUAERSN (NTSW,NSW)
+  CALL SUSWN   (NSW)
+  CALL SUCLOPN (NSW,NFLEVG)
+  CALL SUAERSN (NSW)
 ENDIF
 
 !*       2.2  COMPUTATION OF CNT3TL * PERT
@@ -224,9 +221,9 @@ ENDIF
 
 IF (LLSWR2) THEN
   NSW=ISW
-  CALL SUSWN   (NTSW,NSW)
-  CALL SUCLOPN (NTSW,NSW,NFLEVG)
-  CALL SUAERSN (NTSW,NSW)
+  CALL SUSWN   (NSW)
+  CALL SUCLOPN (NSW,NFLEVG)
+  CALL SUAERSN (NSW)
 ENDIF
 
 LPHYLIN=.FALSE.

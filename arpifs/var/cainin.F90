@@ -17,62 +17,71 @@ SUBROUTINE CAININ(YDVAZX)
 !        Original : 02-08-05
 !     C.Fischer   03-04-02 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher 17-Mar-2004 Abort if wavelet Jb
+!        Y.Tremolet    18-Mar-2004 Fix 2D arrays
+!        D.Dee    19-Mar-2003  Variational bias correction
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM  , ONLY:  NSPEC2, NFLEVL
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
+USE YOMDIM  , ONLY: NSPEC2, NFLEVL
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMMP   , ONLY: NPSP
 USE YOMTVRAD, ONLY: TOVSCVX
 USE YOMDIMO , ONLY: NOBTOV
-USE YOMCVA  , ONLY: NVA3SP, NVA3GP, NVA2D, NVATOVV, NVA1D
-USE MODEL_ERROR, ONLY: SPMODERR
-USE ESTIM_PARAM, ONLY: ESTPARAM
-USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS
+USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV
+USE YOMVAR  , ONLY: LVARBC
+USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
+USE YOMWAVELET, ONLY: LJBWAVELET
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
+USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii
+INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(SPECTRAL_FIELD) :: YLSPERR
 
 #include "abor1.intfb.h"
+#include "spgp2spec.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAININ',0,ZHOOK_HANDLE)
-CALL GSTATS(657,0)
 
-! 2D fields
-! ---------
-ii=0
-IF (NPSP==1) THEN
-  DO jf=1,NVA2D
+IF (LJBWAVELET) CALL ABOR1 ('CAININ CANNOT BE USED WITH WAVELET JB')
+
+! Initial condition
+! -----------------
+IF (YDVAZX%linitcv) THEN
+  ii=0
+  IF (NPSP==1) THEN
+    DO jf=1,NVA2D
+      DO js=1,NSPEC2
+        ii=ii+1
+        YDVAZX%initcv(ii)=SPA2(js,jf)
+      ENDDO
+    ENDDO
+  ENDIF
+  DO jf=1,NVA3D
     DO js=1,NSPEC2
-      ii=ii+1
-      YDVAZX%initcv(ii)=SPA2(js,jf)
+      DO jl=1,NFLEVL
+        ii=ii+1
+        YDVAZX%initcv(ii)=SPA3(jl,js,jf)
+      ENDDO
     ENDDO
   ENDDO
+  IF (SIZE(YDVAZX%initcv)/=ii) CALL ABOR1('CAININ: initcv wrong length')
 ENDIF
-! 3D fields
-! ---------
-DO jf=1,NVA3SP
-  DO js=1,NSPEC2
-    DO jl=1,NFLEVL
-      ii=ii+1
-      YDVAZX%initcv(ii)=SPA3(jl,js,jf)
-    ENDDO
-  ENDDO
-ENDDO
-IF (NVA3GP>0) CALL ABOR1('CAININ: NVA3GP>0')
-IF (ii/=SIZE(YDVAZX%initcv)) &
- & CALL ABOR1('CAININ: initial condition wrong length')  
 
 ! Model error
 ! -----------
 IF (YDVAZX%lmoderr) THEN
-  YDVAZX%moderr(:)=SPMODERR
+  CALL ALLOCATE_SPEC(YLSPERR,YDVAZX%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
+  CALL SPGP2SPEC(SPMODERR,GPMODERR,YLSPERR)
+  YDVAZX%MODERR=YLSPERR
+  CALL DEALLOCATE_SPEC(YLSPERR)
 ENDIF
 
 ! TOVS control variable
@@ -103,12 +112,19 @@ IF (YDVAZX%lam1d) THEN
    & CALL ABOR1('CAININ: LAM control variable wrong length')  
 ENDIF
 
-! Parameter estimation
-! --------------------
-DO ii=1,YDVAZX%NPARA
-  YDVAZX%PARAMS(ii) = ESTPARAM(ii)
-ENDDO
-CALL GSTATS(657,1)
+! Obs bias parameter estimation
+! -----------------------------
+IF (LVARBC) THEN
+  IF (nobparam/=SIZE(YDVAZX%params)) &
+   & CALL ABOR1('CAININ: Parameter section of control variable wrong length')  
+  ibeg = 1
+  DO jg = 1, nobgroup
+    iend = ibeg + yvarbc(jg)%nparam - 1
+    YDVAZX%params(ibeg:iend) = yvarbc(jg)%params
+    ibeg = iend + 1
+  ENDDO
+ENDIF
+
 
 !     ------------------------------------------------------------------
 

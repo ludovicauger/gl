@@ -16,7 +16,7 @@ SAVE
 !  LGLOBE : if global dataset
 !  NDATX  : x-size of the dataset (longitude) 
 !  NDATY  : y-size of the dataset (longitude) 
-!  ELONSW , ELATSW , ELONNE , ELATNE : for a local dataset (INCLI5)
+!  ELONSW , ELATSW , ELONNE , ELATNE : for local datasets (parts 5, 7 or LAM)
 !           latitudes and longitudes of the SW and NE corners (in degrees) 
 !  - local, set directly by INCLI0 from namelist -
 !  EDLON , EDLAT  : resolution of the dataset (in degrees)
@@ -28,16 +28,18 @@ SAVE
 !  NTPGLA : land-use type for ice-cap
 !  NTPDES : land-use type for low vegetation, including deserts (land default)
 !  NTPLAC : land-use type for lakes if a distinction is required
-!  NSLICE : number of packet of latitudes which slice the domain.
+!  NSLICE : number of packet of latitudes which slice the domain
 
 ! Fields characteristics
 !  - namelist -
 !  SVEG   : threshold for significant vegetation cover 
 !           (below, vegetation characteristics are not considered)
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
-!  STR,SWR: thresholds on T-RTT and Wr used to control snow cover in Part 6
+!  STR    : thresholds on T-RTT used to control snow cover in Part 6
+!           SST-RTT, constant, in Part 10 when no input dataset is available
+!  SWR    : thresholds on T-RTT and Wr used to control snow cover in Part 6
 !  - local, set by VAL923 according to LSOLV -
-!  STHER  : ration of thermal to kinetic roughness length
+!  STHER  : ration of thermal to kinetic roughness length (over land)
 !  SALBN,SALBX,SALBM,SALBG,SALBB,SALBD : albedo
 !  SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID : emissivity
 !  (minimum,maximum,sea,ice,sea ice,desert)

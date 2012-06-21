@@ -29,12 +29,13 @@ SUBROUTINE GCDIS(PLA1,PLO1,PLA2,PLO2,PDIS)
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCST   , ONLY : RA
 
 IMPLICIT NONE
@@ -65,8 +66,6 @@ ENDIF
 !*
 !     ------------------------------------------------------------------
 
-!        2.       RETURN
-!                 ------
 IF (LHOOK) CALL DR_HOOK('GCDIS',1,ZHOOK_HANDLE)
 END SUBROUTINE GCDIS
 

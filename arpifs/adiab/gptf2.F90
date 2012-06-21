@@ -55,38 +55,39 @@ SUBROUTINE GPTF2(&
 !     -------
 !        Mats Hamrud  *ECMWF*
 
-!     Modifications.
-!     --------------
-!      Original : 92-02-01
-!      Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!      Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified 96-03-07 by C. Temperton (no time-filter if LTWOTL)
-!      Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
-!      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!      Modified 98-01-07 by E.Holm (Included spectral ozone switch)
-!      Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
-!      Modified 02-09-30 by P. Smolikova (variable d4 in NH)
-!      Modified 13-11-02 K. YESSAD : cleanings + improve vectorization.
-!      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications.
+! --------------
+!   Original : 92-02-01
+!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
+!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
+!   Modified 95-03-01 by M.Hamrud (F90 re-write)
+!   Modified 96-03-07 by C. Temperton (no time-filter if LTWOTL)
+!   Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
+!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!   Modified 98-01-07 by E.Holm (Included spectral ozone switch)
+!   Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
+!   Modified 02-09-30 by P. Smolikova (variable d4 in NH)
+!   Modified 13-11-02 K. YESSAD : cleanings + improve vectorization.
+!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA
 USE YOMDYN   , ONLY : REPS2    ,REPSM2
 USE YOMDYNA  , ONLY : NVDVAR
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVSLWBC
-USE YOMGMV
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+
+USE YOMGMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 LOGICAL           ,INTENT(IN)    :: LDFSTEP 
@@ -94,21 +95,24 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
-! * LOCAL VARIABLES:
 INTEGER(KIND=JPIM) :: JL,JGFL,JK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPTF2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPTF2',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPTF2') CALL ABOR1('GPTF2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -140,13 +144,6 @@ ELSE
         PGMV(JL,JK,YT9%MV)   = PGMV(JL,JK,YT0%MV)
         PGMV(JL,JK,YT9%MDIV) = PGMV(JL,JK,YT0%MDIV)
       ENDDO
-      IF (LVSLWBC) THEN
-        DO JL=KST,KEN
-          PGMV(JL,JK,YT9%MVOR) = PGMV(JL,JK,YT0%MVOR)
-          PGMV(JL,JK,YT9%MUL)  = PGMV(JL,JK,YT0%MUL)
-          PGMV(JL,JK,YT9%MVL)  = PGMV(JL,JK,YT0%MVL)
-        ENDDO
-      ENDIF
       IF(NFTHER >= 1) THEN
         DO JL=KST,KEN
           PGMV(JL,JK,YT9%MT)  = PGMV(JL,JK,YT0%MT)
@@ -157,11 +154,13 @@ ELSE
     ENDDO
 
     DO JGFL=1,YGFL%NUMFLDS
-      DO JK=1,NFLEVG
-        DO JL=KST,KEN
-          PGFL(JL,JK,YGFLC(JGFL)%MP9) = PGFL(JL,JK,YGFLC(JGFL)%MP)
+      IF(YGFLC(JGFL)%LT9) THEN
+        DO JK=1,NFLEVG
+          DO JL=KST,KEN
+            PGFL(JL,JK,YGFLC(JGFL)%MP9) = PGFL(JL,JK,YGFLC(JGFL)%MP)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDDO
 
     IF(LNHDYN) THEN
@@ -176,7 +175,7 @@ ELSE
         ENDDO
       ENDDO
       IF (NVDVAR == 4) THEN
-        PGMV(KST:KEN,1:NFLEVG,YT9%MSVDAUX) = PGMV(KST:KEN,1:NFLEVG,YAUX%MSVDAUX)
+        PGMV(KST:KEN,1:NFLEVG,YT9%MSVDAUX)=PGMV(KST:KEN,1:NFLEVG,YAUX%MSVDAUX)
       ENDIF
     ENDIF
 
@@ -194,13 +193,6 @@ ELSE
         PGMV(JL,JK,YT9%MV)   = PGMV(JL,JK,YT9%MV)  +REPS2*PGMV(JL,JK,YT0%MV)
         PGMV(JL,JK,YT9%MDIV) = PGMV(JL,JK,YT9%MDIV)+REPS2*PGMV(JL,JK,YT0%MDIV)
       ENDDO
-      IF (LVSLWBC) THEN
-        DO JL=KST,KEN
-          PGMV(JL,JK,YT9%MVOR) = PGMV(JL,JK,YT9%MVOR)+REPS2*PGMV(JL,JK,YT0%MVOR)
-          PGMV(JL,JK,YT9%MUL) = PGMV(JL,JK,YT9%MUL)+REPS2*PGMV(JL,JK,YT0%MUL)
-          PGMV(JL,JK,YT9%MVL) = PGMV(JL,JK,YT9%MVL)+REPS2*PGMV(JL,JK,YT0%MVL)
-        ENDDO
-      ENDIF
       IF(NFTHER >= 1) THEN
         DO JL=KST,KEN
           PGMV(JL,JK,YT9%MT)  = PGMV(JL,JK,YT9%MT)  +REPS2*PGMV(JL,JK,YT0%MT)
@@ -211,23 +203,31 @@ ELSE
     ENDDO
 
     DO JGFL=1,YGFL%NUMFLDS
-      DO JK=1,NFLEVG
-        DO JL=KST,KEN
-          PGFL(JL,JK,YGFLC(JGFL)%MP9) = PGFL(JL,JK,YGFLC(JGFL)%MP9)+&
-           & REPSM2*PGFL(JL,JK,YGFLC(JGFL)%MP)  
+      IF(YGFLC(JGFL)%LT9) THEN
+        DO JK=1,NFLEVG
+          DO JL=KST,KEN
+            PGFL(JL,JK,YGFLC(JGFL)%MP9) = PGFL(JL,JK,YGFLC(JGFL)%MP9)+&
+             & REPSM2*PGFL(JL,JK,YGFLC(JGFL)%MP)  
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDDO
 
     IF(LNHDYN) THEN
       DO JK=1,NFLEVG
         DO JL=KST,KEN
-          PGMV(JL,JK,YT9%MSPD)  = PGMV(JL,JK,YT9%MSPD)+REPSM2*PGMV(JL,JK,YT0%MSPD)
-          PGMV(JL,JK,YT9%MSVD)  = PGMV(JL,JK,YT9%MSVD)+REPSM2*PGMV(JL,JK,YT0%MSVD)
-          PGMV(JL,JK,YT9%MSPDL) = PGMV(JL,JK,YT9%MSPDL)+REPSM2*PGMV(JL,JK,YT0%MSPDL)
-          PGMV(JL,JK,YT9%MSVDL) = PGMV(JL,JK,YT9%MSVDL)+REPSM2*PGMV(JL,JK,YT0%MSVDL)
-          PGMV(JL,JK,YT9%MSPDM) = PGMV(JL,JK,YT9%MSPDM)+REPSM2*PGMV(JL,JK,YT0%MSPDM)
-          PGMV(JL,JK,YT9%MSVDM) = PGMV(JL,JK,YT9%MSVDM)+REPSM2*PGMV(JL,JK,YT0%MSVDM)
+          PGMV(JL,JK,YT9%MSPD)  = &
+           & PGMV(JL,JK,YT9%MSPD)+REPSM2*PGMV(JL,JK,YT0%MSPD)
+          PGMV(JL,JK,YT9%MSVD)  = &
+           & PGMV(JL,JK,YT9%MSVD)+REPSM2*PGMV(JL,JK,YT0%MSVD)
+          PGMV(JL,JK,YT9%MSPDL) = &
+           & PGMV(JL,JK,YT9%MSPDL)+REPSM2*PGMV(JL,JK,YT0%MSPDL)
+          PGMV(JL,JK,YT9%MSVDL) = &
+           & PGMV(JL,JK,YT9%MSVDL)+REPSM2*PGMV(JL,JK,YT0%MSVDL)
+          PGMV(JL,JK,YT9%MSPDM) = &
+           & PGMV(JL,JK,YT9%MSPDM)+REPSM2*PGMV(JL,JK,YT0%MSPDM)
+          PGMV(JL,JK,YT9%MSVDM) = &
+           & PGMV(JL,JK,YT9%MSVDM)+REPSM2*PGMV(JL,JK,YT0%MSVDM)
         ENDDO
       ENDDO
       IF(NVDVAR == 4) THEN

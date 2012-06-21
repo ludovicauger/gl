@@ -26,6 +26,7 @@ INTEGER(KIND=JPIM) :: NUMSPFLDS1       ! Number of spectrally represented GFL fi
 INTEGER(KIND=JPIM) :: NUMFLDS5         ! Number of GFL fields (trajectory)
 INTEGER(KIND=JPIM) :: NUMFLDSSLP       ! Number of GFL fields (S.L. phys.)
 INTEGER(KIND=JPIM) :: NUMFLDS_SPL      ! Number of GFL fields (S.L. spline interpolation)
+INTEGER(KIND=JPIM) :: NUMFLDS_SL1      ! Number of GFL fields in S.L. buffer 1
 INTEGER(KIND=JPIM) :: NUMFLDSPT        ! Number of GFL fields (phy. tend.)
 INTEGER(KIND=JPIM) :: NDIM             ! Dimension of main array holding GFL fields(GFL)
 INTEGER(KIND=JPIM) :: NDIM0            ! Dimension of t0 part of GFL
@@ -74,6 +75,7 @@ INTEGER(KIND=JPIM) :: MP5M               ! Meridional derivative "pointer" traje
 INTEGER(KIND=JPIM) :: MPSLP              ! Basic field "pointer" S.L physics
 INTEGER(KIND=JPIM) :: MPSP               ! Basic field "pointer" spectral space
 INTEGER(KIND=JPIM) :: MP_SPL             ! Basic field "pointer" spline interpolation
+INTEGER(KIND=JPIM) :: MP_SL1             ! Basic field "pointer" in SLBUF1
 INTEGER(KIND=JPIM) :: MPPT               ! Physics tendency "pointer"
 
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS ! Pointer to previously def. field

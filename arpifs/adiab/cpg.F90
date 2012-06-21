@@ -8,24 +8,22 @@ SUBROUTINE CPG(&
  & PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
- & PB1, PB2, PB2AUX,PGMVT1,PGMVT1S,PGFLT1, &
+ & PB1, PB2, PB2AUX,PGMVT1,PGMVT1S,PGFLT1,PEXTRA, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,NPROMVC  ,&
- & NFGPNH   ,NGPBLKS  ,NDGENL  
-USE YOMSLPHY , ONLY : LSLPHY    ,SAVTEND
-USE YOMCT0   , ONLY : LFULLIMP ,&
- & LSLAG    ,LTWOTL   ,LSPRT    ,&
- & LNHDYN   ,LALLOPR  ,LPC_XIDT ,LPC_OLD  ,&
- & LPC_NOTR ,LPC_FULL , LTENC  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,NPROMVC  , &
+ &                    NFGPNH   ,NGPBLKS  ,NDGENL   ,NFLSUL
+USE YOMSLPHY , ONLY : LSLPHY   ,SAVTEND
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LALLOPR  , &
+ &                    LPC_OLD  ,LPC_FULL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,NCURRENT_ITER  
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LPC_XIDT ,NCURRENT_ITER  
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
  & GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
@@ -35,14 +33,15 @@ USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,NGPTOTMX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YCPF, YSPF, YS, YR, YTKE
+USE YOM_YGFL , ONLY : YGFLC, YGFL, YQ, YL, YI, YCPF, YSPF, YS, YR, YTKE
 USE YOMGFL   , ONLY : GFL, GFLSLP, GFLPT
 USE YOMMASS  , ONLY : XMSPT0   ,LMASCOR
 USE YOMPHY   , ONLY : LMPHYS   
 USE YOMSIMPHL, ONLY : LSIMPH   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NCSS     ,NVCLIS   ,NTSSG  
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NCSS     ,NVEXTRDYN,&
+ & NVCLIS   ,NTSSG  
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHCVSUN 
 USE YOMXFU   , ONLY : LRESET
@@ -53,11 +52,8 @@ USE PTRGPD   , ONLY : MVFITM
 USE PTRSLB1  , ONLY : MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9,MSLB1SP9 ,&
  & MSLB1GFL9,MSLB1T9 ,MSLB1V9  ,MSLB1U9
 USE PTRSLB2  , ONLY : MSLB2VVEL
-USE PTRGPNH  , ONLY : MGPNH    ,&
- & MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW ,&
- & MGPNH_U  ,MGPNH_V  ,MGPNH_T  ,MGPNH_SPD ,MGPNH_SVD ,MGPNH_SP
 USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
-USE YOMOML
+USE YOMOML   , ONLY : OML_MY_THREAD
 
 #ifdef DOC
 !**** *CPG* - Grid point calculations.
@@ -128,180 +124,187 @@ USE YOMOML
 !     -------
 !        Philippe Courtier  *DMN*
 
-!     Modifications.
-!     --------------
-!      Original : 90-03-19
-!      Alain Joly, pour l introduction de l'interface physique
-!      Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
-!      Modified 91-03-15 by Michel Deque (Ozone parameterization)
-!      P. Marquet (91-04-01) : ACUMTND1 and ACUMTND2.
-!      Modified 91-04-01 by Michel Deque (pseudo-historical cloudiness)
-!      Implantation des cumuls diagnostics DDH, A.Joly, 1-3/91
-!      Modified 91-06-05 by Michel Deque (Loops 121 and 941)
-!      Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!      Modified 91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
-!      Modified 91-06-25 by A.Lasserre-Bigorry (ozone chemistry)
-!      Modified 91-10-01 by Michel Deque (Anisotropic orography variance)
-!      Modified 91-11-01 by F Rabier (U V Formulation)
-!      Modified 91-11-12 by J.J. Morcrette (ECMWF Physics)
-!      Modified 92-01-03 by E.Bazile ( CPTEND and CPUTQY )
-!      Modified 92-02-01 by M.H. Hamrud (IO scheme)
-!      Modified 92-03-01 by M. Janousek (entropy diagnosis).
-!      Modified 92-03-25 by V. Ducrocq and L. Spacek (Cpdyn calls)
-!      Modified 92-02-01 by J.M. Piriou (relative humidity diagnosis).
-!      Modified 92-04-08 by L. Labbe (ajout de ZQICE).
-!      Modified 92-05-02 by H. Giordani P Lemoigne W Maurel
-!      Soil and vegetation parametrization.
-!      Modified 92-05-10 by M. Deque : update of ozone and cloudiness to cycle 9
-!      Modified 92-05-05 by J.M. Piriou (internal areas DDH).
-!      Modified 92-05-25 by C. Dreveton (diagnostics)
-!      Modified 92-06-01 by M. Janousek (angular momentum diagnosis).
-!      Modified 92-05-22 by D. Giard (NNMI for semi-lag. scheme)
-!      Modified 92-05-25 by D. Giard (NNMI with deltam, acc. of diab. tend.)
-!      Modified 06/92 by O.Clary (ACCUMULATED AND INSTANTANEOUS FLUX)
-!      Modified 92-06-18 by C. Dreveton (call of subroutine for diagnostic)
-!      Modified 92-07-08 by V. Ducrocq (introduction of a new curvature term
-!       and modification of the calls to CPDYN and CPDYDDH)
-!      Modified 92-09-16 by D. Giard (NNMI with dm, with physics skipped now)
-!      Modified 92-10-28 by D. Giard (no cumul of flux diagnostics during NNMI)
-!      Modified 92-10-30 by D. Giard (CDCONF='M' for the last NNMI iteration
-!         with the diabatic EMERAUDE scheme --> total tendencies are computed )
-!      Modified 92-11-19 by J.J. Morcrette (ECMWF Physics Diagnostics)
-!      K. Yessad: 18/12/1992. Non interpolating vertical semi-lag scheme.
-!      Modified 92-12-23 by D. Giard (correction of CDCONF='M',time-step)
-!      Modified 93-04-08 by D. Giard (time-step for dynamical tendencies)
-!      Modified 93-03-29 by C. Dreveton (call ZODIFI and CPCFU)
-!      Modified 93-05-10 BY R. EL Khatib : Spectral "brake"
-!      Modified 93-05-17 by D. Giard (LLDIAB,LLADNMI)
-!      Modified 93-05-24 by D. Giard (ACUMTNDx --> CPACTNDx)
-!      Modified 93-06-01 by M. Hortal (prep. for extra diffusion in
-!                                      Eulerian model)
-!      Modified 93-05-24 by M. Deque (subgrid surface temperature and fluxes)
-!      Modified 94-02-14 by E.Bazile ( Surface Fluxes CPCFU )
-!      Modified 93-11-17 by Ph. Dandin : FMR scheme with MF physics
-!      Modified 94-01-24 by D.Giard (conditions for zonal diagnostics)
-!      Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                      semi-lagrangian temperature equation.
-!      Modified by K. YESSAD  93-12-31 (adding map factor and CFL in ZDI).
-!      Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                      semi-lagrangian moisture equation.
-!      Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                      semi-lagrangian momentum equations.
-!      Modified by K. YESSAD and R. EL KHATIB: 18/02/1994:
-!                       Harmonisation of enhanced diffusions (LFREIN).
-!      Modified 94-07-08 by M. Deque (additional diagnostics for sea-ice)
-!      Modified 94-09-05 by M. Deque (aerosols and thermal roughness)
-!      Modified 94-10-17 by M. Deque (4-layer soil temperature)
-!      Modified 94-05-11 by C. Temperton: spectral RT option
-!      Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!      Modified 93-09-04 by E. Bazile (Liquid Water )
-!      Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!      Modified 94-10-16 by M. Tolstykh: CUD-5 interpolation
-!      Modified 94-10-07 by EB and DG (Surface Fluxes CPXFU )
-!      K. YESSAD (JAN 1995):
-!            - Modification in call to LACUDL for optimisations.
-!      Modified 95-01-18 by M.Hamrud (cleaning and splitting)
-!      Modified 95-02-06 by C. Temperton: two-time-level scheme
-!      Modified 95-03-07 by E. Bazile : Cleaning and the call to CPFHPFS
-!                                       and CPUTQY
-!      Modified 95-06-06 by D. Giard : time-step for semi-lag. tendencies
-!      Modified 95-10-12 by C. Temperton: treatment of orography
-!                                         in continuity equation
-!      Modified OCT 1995 by K. YESSAD:
-!        - Update dimension of Z(X)NLT9 and dummy arguments of LACDYN
-!          for accurate 2TL SL scheme and Tanguay/Ritchie modification.
-!      Modified 95-11-23 by M. Deque : double call to APLPAR for land/sea.
-!      Modified 95-12-07 by M. Janiskova: call for simplified phys.param.
-!      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!      Modified APRIL 1996 by K. YESSAD: call to INIPEX.
-!      Modified 96-05-29 by D. Giard : CDCONF='X' for initial fluxes
-!      Modified 96-06-01 by Th. Lagarde : double physics for land/sea (update)
-!      Modified 96-07-03 by M. Deque :  nudging for surface variables
-!      Modified 96-11    by M. Janiskova: transmission coef. for simpl.
-!                                         radiation scheme
-!      Modified 97-02    by J.M. Piriou: soil inertia to diagnostics.
-!      Modified 97-03-10 by JPh. Piedelievre : call to CPCFU
-!      Modified 97-05-10 by M. Deque : frozen FMR
-!      Modified 97-07-11 by P. Le Moigne :
-!        - Dimensioning of OROGLL, OROGLM and OROGMM to NPROMNH
-!      Modified 97-08    by J.M. Piriou: APLPAR's arguments lock.
-!      Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
-!      Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
-!      Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
-!      Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR
-!      Modified 98-05-26 by E. Holm: Order of ozone in call to LACDYN changed
-!      Modified 98-07-31 by K. YESSAD: cleanings.
-!        - Bug correction in CALL CPUTQY for liquid water/ice in SL.
-!        - Removal of 2TLSL options requiring an anterior point.
-!        - Removal of the useless dummy argument PSQM2.
-!        - No longer third dimension to 'NLT9' arrays (removal of VESLA).
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
-!      Modified 98-09-01 by N. Wedi: split physics in semi-lagrangian mode
-!      Modified 98-09-01 by P. Le Moigne : LAM case, land sea mask value
-!                           in the extension zone (op only).
-!      Modified 99-02-21 by M. Janiskova: reading and writting radiation
-!                           coefficients in the level of cpg
-!      Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
-!      Modified 98-12-04 by K. YESSAD: option 'lradvtoro'.
-!      Modified 99-01-04 By E. Bazile: Surface Soil freezing.
-!      Modified 99-01-04 by P. Le Moigne : LAM case, land sea mask value
-!                           in the extension zone (op only).
-!      Modified 99-08-20 by C. Temperton: write semi-Lagrangian trajectory
-!      Modified 99-09-17 by C. Temperton: change CPDYN call to enable
-!                           the combination Eulerian + LIMPF
-!      Modified 99-10-06 by C. Temperton: VDIFLCZ for semi-Lagrangian
-!      Modified 99-02-01 by M. Charron : non-hydrostatic
-!      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!      Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!      Modified 99-04-19 by J.M. Piriou: Moon radiation.
-!      Modified 99-06-04 by J.Vivoda: Sponge for 2D plane model (LEPONGE)
-!      Modified 99-07-19 by D. Giard : LINITER moved from YOMNMIA to YOMINI
-!      Modified 00-02-14 by C. Temperton: LSLAG for NCONF=601
-!      Modified 99-11-15 by K. YESSAD: cleanings.
-!       - 'lrubc' and 'delta m=1' cases rewritten in a more consistent manner.
-!       - avoid duplication of the same calculation of divergence integral
-!         in "gpcty" and "lattes".
-!      Modified 2000-04-03 E. Bazile (t'aurais pu signer) & R. El Khatib - CAPE etc.
-!      Modified 2000-08-16 K.YESSAD: relaxation of thin layer hypothesis in
-!       the Eulerian hydrostatic model (adiabatic part) and in the DDH.
-!      Modified 2000-06-13 R. El Khatib - Height of PBL & gusts
-!      Modified 2000-07-07 E. Bazile (j'ai signe !) and R. El Khatib - MOCON
-!      Modified 2000-10-02 C. Fischer : call gnhsim (moved from scan2m)
-!      Modified 2000-10-10 R. El Khatib No large scale precip. contrib. for mocon.
-!      Modified 00-10-10 by C. Temperton: LSLAG for NCONF=801
-!      Modified 2000-12-04 F. Bouyssel & J.M. Piriou: move away APLPAR from CPG
-!      Modified 01-01-16 R. El Khatib Interface for CPXFU
-!      Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
-!      Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
-!      Modified 2001-08-20 K. YESSAD: complete rewriting and cleaning.
-!      Modified 01-09-24 R. El Khatib : no loop index while calling mf_phys
-!      Modified 01-06-22 by K. YESSAD:
-!       - relaxation of thin layer hypothesis for SL3TL.
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      Modified 2001-08-07 R. El Khatib - pruning options
-!      Modified 15-10-01 D.Salmond FULLIMP mods
-!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!      Modified 10-2002  C.Moussy : Allocation under the key LTENC
-!      Modified 30-09-02  P.Smolikova : variable d4 in NH
-!      Modified 12-10-2002 J.Masek: PC bugfix, removed YOMPONG
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      Modified 31-01-03  P.Smolikova : variable d4 in 2tl PC NH
-!      Modified 2003-02-16 J. Hague - Single Parallel Loop Option
-!      Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
-!      Modified 2003-07-16 C. Fischer - gppaux goes into gmv and pb2aux
-!      Modified 2003-08-25 F. Vana - SL diffusion
-!      Modified 2003-08    P. Smolikova - option LRDBBC
-!      Modified 2003-10-06 Y. Bouteloup - modifications for SCM extraction (call mf_phys)
-!      Modified 2003-10-17 M. Tudor - YCPF and YSPF from GFL
-!      Modified 2003-10-31 M. Tudor - GFLPT and call cpg_pt
-!      Modified 2004-01-12 K. YESSAD: remove ZSPT0.., ZZSPT9.., use GMVS instead.
-!      Modified 2003-12-12 F. Vinit : new input for cpg_dia: output of APLPAR: PALB, PGZ0, PGZ0H.
-!      Modified 2004-03-26 Y. Bouteloup - introduction of MTS radiance
-!     -------------------------------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 90-03-19
+!   Alain Joly, pour l introduction de l'interface physique
+!   Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
+!   Modified 91-03-15 by Michel Deque (Ozone parameterization)
+!   P. Marquet (91-04-01) : ACUMTND1 and ACUMTND2.
+!   Modified 91-04-01 by Michel Deque (pseudo-historical cloudiness)
+!   Implantation des cumuls diagnostics DDH, A.Joly, 1-3/91
+!   Modified 91-06-05 by Michel Deque (Loops 121 and 941)
+!   Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
+!   Modified 91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
+!   Modified 91-06-25 by A.Lasserre-Bigorry (ozone chemistry)
+!   Modified 91-10-01 by Michel Deque (Anisotropic orography variance)
+!   Modified 91-11-01 by F Rabier (U V Formulation)
+!   Modified 91-11-12 by J.J. Morcrette (ECMWF Physics)
+!   Modified 92-01-03 by E.Bazile ( CPTEND and CPUTQY )
+!   Modified 92-02-01 by M.H. Hamrud (IO scheme)
+!   Modified 92-03-01 by M. Janousek (entropy diagnosis).
+!   Modified 92-03-25 by V. Ducrocq and L. Spacek (Cpdyn calls)
+!   Modified 92-02-01 by J.M. Piriou (relative humidity diagnosis).
+!   Modified 92-04-08 by L. Labbe (ajout de ZQICE).
+!   Modified 92-05-02 by H. Giordani P Lemoigne W Maurel
+!   Soil and vegetation parametrization.
+!   Modified 92-05-10 by M. Deque : update of ozone and cloudiness to cycle 9
+!   Modified 92-05-05 by J.M. Piriou (internal areas DDH).
+!   Modified 92-05-25 by C. Dreveton (diagnostics)
+!   Modified 92-06-01 by M. Janousek (angular momentum diagnosis).
+!   Modified 92-05-22 by D. Giard (NNMI for semi-lag. scheme)
+!   Modified 92-05-25 by D. Giard (NNMI with deltam, acc. of diab. tend.)
+!   Modified 06/92 by O.Clary (ACCUMULATED AND INSTANTANEOUS FLUX)
+!   Modified 92-06-18 by C. Dreveton (call of subroutine for diagnostic)
+!   Modified 92-07-08 by V. Ducrocq (introduction of a new curvature term
+!    and modification of the calls to CPDYN and CPDYDDH)
+!   Modified 92-09-16 by D. Giard (NNMI with dm, with physics skipped now)
+!   Modified 92-10-28 by D. Giard (no cumul of flux diagnostics during NNMI)
+!   Modified 92-10-30 by D. Giard (CDCONF='M' for the last NNMI iteration
+!      with the diabatic EMERAUDE scheme --> total tendencies are computed )
+!   Modified 92-11-19 by J.J. Morcrette (ECMWF Physics Diagnostics)
+!   K. Yessad: 18/12/1992. Non interpolating vertical semi-lag scheme.
+!   Modified 92-12-23 by D. Giard (correction of CDCONF='M',time-step)
+!   Modified 93-04-08 by D. Giard (time-step for dynamical tendencies)
+!   Modified 93-03-29 by C. Dreveton (call ZODIFI and CPCFU)
+!   Modified 93-05-10 BY R. EL Khatib : Spectral "brake"
+!   Modified 93-05-17 by D. Giard (LLDIAB,LLADNMI)
+!   Modified 93-05-24 by D. Giard (ACUMTNDx --> CPACTNDx)
+!   Modified 93-06-01 by M. Hortal (prep. for extra diffusion in
+!                                   Eulerian model)
+!   Modified 93-05-24 by M. Deque (subgrid surface temperature and fluxes)
+!   Modified 94-02-14 by E.Bazile ( Surface Fluxes CPCFU )
+!   Modified 93-11-17 by Ph. Dandin : FMR scheme with MF physics
+!   Modified 94-01-24 by D.Giard (conditions for zonal diagnostics)
+!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
+!                                   semi-lagrangian temperature equation.
+!   Modified by K. YESSAD  93-12-31 (adding map factor and CFL in ZDI).
+!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
+!                                   semi-lagrangian moisture equation.
+!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
+!                                   semi-lagrangian momentum equations.
+!   Modified by K. YESSAD and R. EL KHATIB: 18/02/1994:
+!                    Harmonisation of enhanced diffusions (LFREIN).
+!   Modified 94-07-08 by M. Deque (additional diagnostics for sea-ice)
+!   Modified 94-09-05 by M. Deque (aerosols and thermal roughness)
+!   Modified 94-10-17 by M. Deque (4-layer soil temperature)
+!   Modified 94-05-11 by C. Temperton: spectral RT option
+!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
+!   Modified 93-09-04 by E. Bazile (Liquid Water )
+!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
+!   Modified 94-10-16 by M. Tolstykh: CUD-5 interpolation
+!   Modified 94-10-07 by EB and DG (Surface Fluxes CPXFU )
+!   K. YESSAD (JAN 1995):
+!         - Modification in call to LACUDL for optimisations.
+!   Modified 95-01-18 by M.Hamrud (cleaning and splitting)
+!   Modified 95-02-06 by C. Temperton: two-time-level scheme
+!   Modified 95-03-07 by E. Bazile : Cleaning and the call to CPFHPFS
+!                                    and CPUTQY
+!   Modified 95-06-06 by D. Giard : time-step for semi-lag. tendencies
+!   Modified 95-10-12 by C. Temperton: treatment of orography
+!                                      in continuity equation
+!   Modified OCT 1995 by K. YESSAD:
+!     - Update dimension of Z(X)NLT9 and dummy arguments of LACDYN
+!       for accurate 2TL SL scheme and Tanguay/Ritchie modification.
+!   Modified 95-11-23 by M. Deque : double call to APLPAR for land/sea.
+!   Modified 95-12-07 by M. Janiskova: call for simplified phys.param.
+!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!   Modified APRIL 1996 by K. YESSAD: call to INIPEX.
+!   Modified 96-05-29 by D. Giard : CDCONF='X' for initial fluxes
+!   Modified 96-06-01 by Th. Lagarde : double physics for land/sea (update)
+!   Modified 96-07-03 by M. Deque :  nudging for surface variables
+!   Modified 96-11    by M. Janiskova: transmission coef. for simpl.
+!                                      radiation scheme
+!   Modified 97-02    by J.M. Piriou: soil inertia to diagnostics.
+!   Modified 97-03-10 by JPh. Piedelievre : call to CPCFU
+!   Modified 97-05-10 by M. Deque : frozen FMR
+!   Modified 97-07-11 by P. Le Moigne :
+!     - Dimensioning of OROGLL, OROGLM and OROGMM to NPROMNH
+!   Modified 97-08    by J.M. Piriou: APLPAR's arguments lock.
+!   Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
+!   Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
+!   Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
+!   Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR
+!   Modified 98-05-26 by E. Holm: Order of ozone in call to LACDYN changed
+!   Modified 98-07-31 by K. YESSAD: cleanings.
+!     - Bug correction in CALL CPUTQY for liquid water/ice in SL.
+!     - Removal of 2TLSL options requiring an anterior point.
+!     - Removal of the useless dummy argument PSQM2.
+!     - No longer third dimension to 'NLT9' arrays (removal of VESLA).
+!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!    - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
+!   Modified 98-09-01 by N. Wedi: split physics in semi-lagrangian mode
+!   Modified 98-09-01 by P. Le Moigne : LAM case, land sea mask value
+!                        in the extension zone (op only).
+!   Modified 99-02-21 by M. Janiskova: reading and writting radiation
+!                        coefficients in the level of cpg
+!   Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
+!   Modified 98-12-04 by K. YESSAD: option 'lradvtoro'.
+!   Modified 99-01-04 By E. Bazile: Surface Soil freezing.
+!   Modified 99-01-04 by P. Le Moigne : LAM case, land sea mask value
+!                        in the extension zone (op only).
+!   Modified 99-08-20 by C. Temperton: write semi-Lagrangian trajectory
+!   Modified 99-09-17 by C. Temperton: change CPDYN call to enable
+!                        the combination Eulerian + LIMPF
+!   Modified 99-10-06 by C. Temperton: VDIFLCZ for semi-Lagrangian
+!   Modified 99-02-01 by M. Charron : non-hydrostatic
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   Modified 99-04-19 by J.M. Piriou: Moon radiation.
+!   Modified 99-06-04 by J.Vivoda: Sponge for 2D plane model (LEPONGE)
+!   Modified 99-07-19 by D. Giard : LINITER moved from YOMNMIA to YOMINI
+!   Modified 00-02-14 by C. Temperton: LSLAG for NCONF=601
+!   Modified 99-11-15 by K. YESSAD: cleanings.
+!    - 'lrubc' and 'delta m=1' cases rewritten in a more consistent manner.
+!    - avoid duplication of the same calculation of divergence integral
+!      in "gpcty" and "lattes".
+!   Modified 2000-04-03 E. Bazile & R. El Khatib - CAPE etc.
+!   Modified 2000-08-16 K.YESSAD: relaxation of thin layer hypothesis in
+!    the Eulerian hydrostatic model (adiabatic part) and in the DDH.
+!   Modified 2000-06-13 R. El Khatib - Height of PBL & gusts
+!   Modified 2000-07-07 E. Bazile (j'ai signe !) and R. El Khatib - MOCON
+!   Modified 2000-10-02 C. Fischer : call gnhsim (moved from scan2m)
+!   Modified 2000-10-10 R. El Khatib No large scale precip. contrib. for mocon.
+!   Modified 00-10-10 by C. Temperton: LSLAG for NCONF=801
+!   Modified 2000-12-04 F. Bouyssel & J.M. Piriou: move away APLPAR from CPG
+!   Modified 01-01-16 R. El Khatib Interface for CPXFU
+!   Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
+!   Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
+!   Modified 2001-08-20 K. YESSAD: complete rewriting and cleaning.
+!   Modified 01-09-24 R. El Khatib : no loop index while calling mf_phys
+!   Modified 01-06-22 by K. YESSAD:
+!    - relaxation of thin layer hypothesis for SL3TL.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified 2001-08-07 R. El Khatib - pruning options
+!   Modified 15-10-01 D.Salmond FULLIMP mods
+!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 10-2002  C.Moussy : Allocation under the key LTENC
+!   Modified 30-09-02  P.Smolikova : variable d4 in NH
+!   Modified 12-10-2002 J.Masek: PC bugfix, removed YOMPONG
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   Modified 31-01-03  P.Smolikova : variable d4 in 2tl PC NH
+!   Modified 2003-02-16 J. Hague - Single Parallel Loop Option
+!   Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
+!   Modified 2003-07-16 C. Fischer - gppaux goes into gmv and pb2aux
+!   Modified 2003-08-25 F. Vana - SL diffusion
+!   Modified 2003-08    P. Smolikova - option LRDBBC
+!   Modified 2003-10-06 Y. Bouteloup - modifications for SCM extraction
+!    (call mf_phys)
+!   Modified 2003-10-17 M. Tudor - YCPF and YSPF from GFL
+!   Modified 2003-10-31 M. Tudor - GFLPT and call cpg_pt
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   2003-11-25 M. Hortal - include extra-fields coming from the dynamics
+!   12-Dec-2003 F. Vinit   new input for cpg_dia: output of APLPAR: 
+!                          PALB, PGZ0, PGZ0H.
+!   12-Jan-2004 K. YESSAD  remove ZSPT0.., ZZSPT9.., use GMVS instead.
+!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   06-Jul-2004 K. Yessad  Pointers of PTRGPNH are now computed in SUDIM2.
+!   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
+!   28-Oct-2004 A. Trojakova phasing CY29 
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -320,205 +323,203 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2AUX(NPROMA,NFLDSLB2AUX,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
 ! - semi-reduced derivatives of orography.
-REAL(KIND=JPRB) :: ZOROGL(NPROMA,KBLKS)                   ! cf. POROGL in CPG_GP.
-REAL(KIND=JPRB) :: ZOROGM(NPROMA,KBLKS)                   ! cf. POROGM in CPG_GP.
-REAL(KIND=JPRB) :: ZOROGLL(NPROMNH,KBLKS)                 ! cf. POROGLL in CPG_GP.
-REAL(KIND=JPRB) :: ZOROGMM(NPROMNH,KBLKS)                 ! cf. POROGMM in CPG_GP.
-REAL(KIND=JPRB) :: ZOROGLM(NPROMNH,KBLKS)                 ! cf. POROGLM in CPG_GP.
+REAL(KIND=JPRB) :: ZOROGL(NPROMA,KBLKS)              ! cf. POROGL in CPG_GP
+REAL(KIND=JPRB) :: ZOROGM(NPROMA,KBLKS)              ! cf. POROGM in CPG_GP
+REAL(KIND=JPRB) :: ZOROGLL(NPROMNH,KBLKS)            ! cf. POROGLL in CPG_GP
+REAL(KIND=JPRB) :: ZOROGMM(NPROMNH,KBLKS)            ! cf. POROGMM in CPG_GP
+REAL(KIND=JPRB) :: ZOROGLM(NPROMNH,KBLKS)            ! cf. POROGLM in CPG_GP
 ! - other auxiliary quantities at time 0.
-REAL(KIND=JPRB) :: ZPRE0(NPROMA,0:NFLEVG,KBLKS)           ! cf. PRE0 in CPG_GP.
-REAL(KIND=JPRB) :: ZPRE0F(NPROMA,NFLEVG,KBLKS)            ! cf. PRE0F in CPG_GP.
-REAL(KIND=JPRB) :: ZPRE0L(NPROMA,KBLKS)                   ! cf. PRE0L in CPG_GP.
-REAL(KIND=JPRB) :: ZPRE0M(NPROMA,KBLKS)                   ! cf. PRE0M in CPG_GP.
-REAL(KIND=JPRB) :: ZRT0L(NPROMA,NFLEVG,KBLKS)             ! cf. PRT0L in CPG_GP.
-REAL(KIND=JPRB) :: ZRT0M(NPROMA,NFLEVG,KBLKS)             ! cf. PRT0M in CPG_GP.
-REAL(KIND=JPRB) :: ZDELP0(NPROMA,0:NFLEVG+1,KBLKS)        ! cf. PDELP0 in CPG_GP.
-REAL(KIND=JPRB) :: ZRDELP0(NPROMA,NFLEVG,KBLKS)           ! cf. PRDELP0 in CPG_GP.
-REAL(KIND=JPRB) :: ZLNPR0(NPROMA,NFLEVG,KBLKS)            ! cf. PLNPR0 in CPG_GP.
-REAL(KIND=JPRB) :: ZALPH0(NPROMA,NFLEVG,KBLKS)            ! cf. PALPH0 in CPG_GP.
-REAL(KIND=JPRB) :: ZRTGR0(NPROMA,NFLEVG,KBLKS)            ! cf. PRTGR0 in CPG_GP.
-REAL(KIND=JPRB) :: ZWW0(NPROMNH,NFLEVG,KBLKS)             ! cf. PWW0 in CPG_GP.
-REAL(KIND=JPRB) :: ZRRED0(NPROMNH,NFLEVG,KBLKS)           ! cf. PRRED0 in CPG_GP.
-REAL(KIND=JPRB) :: ZRTR0(NPROMNH,NFLEVG,KBLKS)            ! cf. PRTR0 in CPG_GP.
-REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG,KBLKS)            ! cf. PSGRTL in CPG_GP.
-REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG,KBLKS)            ! cf. PSGRTM in CPG_GP.
-REAL(KIND=JPRB) :: ZGPHL(NPROMNH,0:NFLEVG,KBLKS)          ! cf. PGPHL in CPG_GP.
-REAL(KIND=JPRB) :: ZGPHM(NPROMNH,0:NFLEVG,KBLKS)          ! cf. PGPHM in CPG_GP.
-REAL(KIND=JPRB) :: ZGRAWL(NPROMNH,0:NFLEVG,KBLKS)         ! cf. PGRAWL in CPG_GP.
-REAL(KIND=JPRB) :: ZGRAWM(NPROMNH,0:NFLEVG,KBLKS)         ! cf. PGRAWM in CPG_GP.
-REAL(KIND=JPRB) :: ZLHU0(NPROMNH,0:NFLEVG,KBLKS)          ! cf. PLHU0 in CPG_GP.
-REAL(KIND=JPRB) :: ZLHV0(NPROMNH,0:NFLEVG,KBLKS)          ! cf. PLHV0 in CPG_GP.
-REAL(KIND=JPRB) :: ZR0(NPROMA,NFLEVG,KBLKS)               ! cf. PR0 in CPG_GP.
-REAL(KIND=JPRB) :: ZCP0(NPROMA,NFLEVG,KBLKS)              ! cf. PCP0 in CPG_GP. 
-REAL(KIND=JPRB) :: ZKAP0(NPROMA,NFLEVG,KBLKS)             ! cf. PKAP0 in CPG_GP.
-REAL(KIND=JPRB) :: ZPHI0(NPROMA,0:NFLEVG,KBLKS)           ! cf. PHI0 in CPG_GP.
-REAL(KIND=JPRB) :: ZPHIF0(NPROMA,NFLEVG,KBLKS)            ! cf. PHIF0 in CPG_GP.
-REAL(KIND=JPRB) :: ZPHI0FL(NPROMA,NFLEVG,KBLKS)           ! cf. PHI0FL in CPG_GP.
-REAL(KIND=JPRB) :: ZPHI0FM(NPROMA,NFLEVG,KBLKS)           ! cf. PHI0FM in CPG_GP.
-REAL(KIND=JPRB) :: ZEVEL0(NPROMA,0:NFLEVG,KBLKS)          ! cf. PEVEL0 in CPG_GP.
-REAL(KIND=JPRB) :: ZSDIV0(NPROMA,0:NFLEVG,KBLKS)          ! cf. PSDIV0 in CPG_GP.
-REAL(KIND=JPRB) :: ZSDVBC0(NPROMA,0:NFLEVG,KBLKS)         ! cf. PSDVBC0 in CPG_GP.
-REAL(KIND=JPRB) :: ZVVEL0(NPROMA,NFLEVG,KBLKS)            ! cf. PVVEL0 in CPG_GP.
-REAL(KIND=JPRB) :: ZSDFI0(NPROMA,0:NFLEVG,KBLKS)          ! cf. PSDFI0 in CPG_GP.
-REAL(KIND=JPRB) :: ZDIVP0(NPROMA,NFLEVG,KBLKS)            ! cf. PDIVP0 in CPG_GP.
-REAL(KIND=JPRB) :: ZKENE0(NPROMA,NFLEVG,KBLKS)            ! cf. PKENE0 in CPG_GP.
-REAL(KIND=JPRB) :: ZVCTS0F(NPROMVC,NFLEVG,KBLKS)          ! cf. PVCTS0F in CPG_GP.
-REAL(KIND=JPRB) :: ZVCRSSA0F(NPROMVC,NFLEVG,KBLKS)        ! cf. PVCRSSA0F in CPG_GP.
-REAL(KIND=JPRB) :: ZVCRSSA0H(NPROMVC,0:NFLEVG,KBLKS)      ! cf. PVCRSSA0H in CPG_GP.
-REAL(KIND=JPRB) :: ZVCASRS0F(NPROMVC,NFLEVG,KBLKS)        ! cf. PVCASRS0F in CPG_GP.
-REAL(KIND=JPRB) :: ZVCASRS0H(NPROMVC,0:NFLEVG,KBLKS)      ! cf. PVCASRS0H in CPG_GP.
-REAL(KIND=JPRB) :: ZVCRSSA0FL(NPROMVC,NFLEVG,KBLKS)       ! cf. PVCASRS0FL in CPG_GP.
-REAL(KIND=JPRB) :: ZVCRSSA0FM(NPROMVC,NFLEVG,KBLKS)       ! cf. PVCASRS0FM in CPG_GP.
-REAL(KIND=JPRB) :: ZVCMUS0F(NPROMVC,NFLEVG,KBLKS)         ! cf. PVCMUS0F in CPG_GP.
-REAL(KIND=JPRB) :: ZVCW0F(NPROMVC,NFLEVG,KBLKS)           ! cf. PVCW0F in CPG_GP.
+REAL(KIND=JPRB) :: ZPRE0(NPROMA,0:NFLEVG,KBLKS)      ! cf. PRE0 in CPG_GP
+REAL(KIND=JPRB) :: ZPRE0F(NPROMA,NFLEVG,KBLKS)       ! cf. PRE0F in CPG_GP
+REAL(KIND=JPRB) :: ZPRE0L(NPROMA,KBLKS)              ! cf. PRE0L in CPG_GP
+REAL(KIND=JPRB) :: ZPRE0M(NPROMA,KBLKS)              ! cf. PRE0M in CPG_GP
+REAL(KIND=JPRB) :: ZRT0L(NPROMA,NFLEVG,KBLKS)        ! cf. PRT0L in CPG_GP
+REAL(KIND=JPRB) :: ZRT0M(NPROMA,NFLEVG,KBLKS)        ! cf. PRT0M in CPG_GP
+REAL(KIND=JPRB) :: ZDELP0(NPROMA,0:NFLEVG+1,KBLKS)   ! cf. PDELP0 in CPG_GP
+REAL(KIND=JPRB) :: ZRDELP0(NPROMA,NFLEVG,KBLKS)      ! cf. PRDELP0 in CPG_GP
+REAL(KIND=JPRB) :: ZLNPR0(NPROMA,NFLEVG,KBLKS)       ! cf. PLNPR0 in CPG_GP
+REAL(KIND=JPRB) :: ZALPH0(NPROMA,NFLEVG,KBLKS)       ! cf. PALPH0 in CPG_GP
+REAL(KIND=JPRB) :: ZRTGR0(NPROMA,NFLEVG,KBLKS)       ! cf. PRTGR0 in CPG_GP
+REAL(KIND=JPRB) :: ZWW0(NPROMNH,NFLEVG,KBLKS)        ! cf. PWW0 in CPG_GP
+REAL(KIND=JPRB) :: ZRRED0(NPROMNH,NFLEVG,KBLKS)      ! cf. PRRED0 in CPG_GP
+REAL(KIND=JPRB) :: ZRTR0(NPROMNH,NFLEVG,KBLKS)       ! cf. PRTR0 in CPG_GP
+REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG,KBLKS)       ! cf. PSGRTL in CPG_GP
+REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG,KBLKS)       ! cf. PSGRTM in CPG_GP
+REAL(KIND=JPRB) :: ZGPHL(NPROMNH,0:NFLEVG,KBLKS)     ! cf. PGPHL in CPG_GP
+REAL(KIND=JPRB) :: ZGPHM(NPROMNH,0:NFLEVG,KBLKS)     ! cf. PGPHM in CPG_GP
+REAL(KIND=JPRB) :: ZGRAWL(NPROMNH,0:NFLEVG,KBLKS)    ! cf. PGRAWL in CPG_GP
+REAL(KIND=JPRB) :: ZGRAWM(NPROMNH,0:NFLEVG,KBLKS)    ! cf. PGRAWM in CPG_GP
+REAL(KIND=JPRB) :: ZLHU0(NPROMNH,0:NFLEVG,KBLKS)     ! cf. PLHU0 in CPG_GP
+REAL(KIND=JPRB) :: ZLHV0(NPROMNH,0:NFLEVG,KBLKS)     ! cf. PLHV0 in CPG_GP
+REAL(KIND=JPRB) :: ZR0(NPROMA,NFLEVG,KBLKS)          ! cf. PR0 in CPG_GP
+REAL(KIND=JPRB) :: ZCP0(NPROMA,NFLEVG,KBLKS)         ! cf. PCP0 in CPG_GP
+REAL(KIND=JPRB) :: ZKAP0(NPROMA,NFLEVG,KBLKS)        ! cf. PKAP0 in CPG_GP
+REAL(KIND=JPRB) :: ZPHI0(NPROMA,0:NFLEVG,KBLKS)      ! cf. PHI0 in CPG_GP
+REAL(KIND=JPRB) :: ZPHIF0(NPROMA,NFLEVG,KBLKS)       ! cf. PHIF0 in CPG_GP
+REAL(KIND=JPRB) :: ZPHI0FL(NPROMA,NFLEVG,KBLKS)      ! cf. PHI0FL in CPG_GP
+REAL(KIND=JPRB) :: ZPHI0FM(NPROMA,NFLEVG,KBLKS)      ! cf. PHI0FM in CPG_GP
+REAL(KIND=JPRB) :: ZEVEL0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PEVEL0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDIV0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PSDIV0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDVBC0(NPROMA,0:NFLEVG,KBLKS)    ! cf. PSDVBC0 in CPG_GP
+REAL(KIND=JPRB) :: ZVVEL0(NPROMA,NFLEVG,KBLKS)       ! cf. PVVEL0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDFI0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PSDFI0 in CPG_GP
+REAL(KIND=JPRB) :: ZDIVP0(NPROMA,NFLEVG,KBLKS)       ! cf. PDIVP0 in CPG_GP
+REAL(KIND=JPRB) :: ZKENE0(NPROMA,NFLEVG,KBLKS)       ! cf. PKENE0 in CPG_GP
+REAL(KIND=JPRB) :: ZVCTS0F(NPROMVC,NFLEVG,KBLKS)     ! cf. PVCTS0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0F(NPROMVC,NFLEVG,KBLKS)   ! cf. PVCRSSA0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0H(NPROMVC,0:NFLEVG,KBLKS) ! cf. PVCRSSA0H in CPG_GP
+REAL(KIND=JPRB) :: ZVCASRS0F(NPROMVC,NFLEVG,KBLKS)   ! cf. PVCASRS0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCASRS0H(NPROMVC,0:NFLEVG,KBLKS) ! cf. PVCASRS0H in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0FL(NPROMVC,NFLEVG,KBLKS)  ! cf. PVCASRS0FL in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0FM(NPROMVC,NFLEVG,KBLKS)  ! cf. PVCASRS0FM in CPG_GP
+REAL(KIND=JPRB) :: ZVCMUS0F(NPROMVC,NFLEVG,KBLKS)    ! cf. PVCMUS0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCW0F(NPROMVC,NFLEVG,KBLKS)      ! cf. PVCW0F in CPG_GP
 ! - miscellaneous.
-REAL(KIND=JPRB) :: ZKOZO(NPROMA,NFLEVG*NVCLIS+1,KBLKS)    ! cf. PKOZO in CPG_GP.
-REAL(KIND=JPRB) :: ZNEB(NPROMA,NFLEVG)                      ! cf. PNEB in MF_PHYS,CPG_DIA.
-REAL(KIND=JPRB) :: ZQLI(NPROMA,NFLEVG,KBLKS)              ! cf. PQLI in CPG_GP.
-REAL(KIND=JPRB) :: ZQICE(NPROMA,NFLEVG,KBLKS)             ! cf. PQICE in CPG_GP.
-REAL(KIND=JPRB) :: ZGP1(NPROMM,NGPP,KBLKS)                ! cf. PGP1 in CPG_GP.
-REAL(KIND=JPRB) :: ZD3Y(NPROMNH,NFLEVG)                     ! cf. PD3Y in CPG_DYN.
+REAL(KIND=JPRB) :: ZKOZO(NPROMA,NFLEVG*NVCLIS+1,KBLKS) ! cf. PKOZO in CPG_GP
+REAL(KIND=JPRB) :: ZNEB(NPROMA,NFLEVG)                 ! cf. PNEB in MF_PHYS
+REAL(KIND=JPRB) :: ZQLI(NPROMA,NFLEVG,KBLKS)           ! cf. PQLI in CPG_GP
+REAL(KIND=JPRB) :: ZQICE(NPROMA,NFLEVG,KBLKS)          ! cf. PQICE in CPG_GP
+REAL(KIND=JPRB) :: ZGP1(NPROMM,NGPP,KBLKS)             ! cf. PGP1 in CPG_GP
+REAL(KIND=JPRB) :: ZD3Y(NPROMNH,NFLEVG)                ! cf. PD3Y in CPG_DYN
 ! - quantities for physics.
-REAL(KIND=JPRB) :: ZDIFCQ(NPROMM,0:NFLEVG)                  ! cf. PDIFCQ in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFCQL(NPROMM,0:NFLEVG)                 ! cf. PDIFCQL in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFCQN(NPROMM,0:NFLEVG)                 ! cf. PDIFCQN in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFCS(NPROMM,0:NFLEVG)                  ! cf. PDIFCS in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFTQ(NPROMM,0:NFLEVG)                  ! cf. PDIFTQ in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFTQL(NPROMM,0:NFLEVG)                 ! cf. PDIFTQL in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFTQN(NPROMM,0:NFLEVG)                 ! cf. PDIFTQN in MF_PHYS.
-REAL(KIND=JPRB) :: ZDIFTS(NPROMM,0:NFLEVG)                  ! cf. PDIFTS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCCQL(NPROMM,0:NFLEVG)                  ! cf. PFCCQL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCCQN(NPROMM,0:NFLEVG)                  ! cf. PFCCQN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCSQL(NPROMM,0:NFLEVG)                  ! cf. PFCSQL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCSQN(NPROMM,0:NFLEVG)                  ! cf. PFCSQN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCQLNG(NPROMM,0:NFLEVG)                 ! cf. PFCQLNG in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCQNNG(NPROMM,0:NFLEVG)                 ! cf. PFCQNNG in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCQNG(NPROMM,0:NFLEVG)                  ! cf. PFCQNG in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPLCL(NPROMM,0:NFLEVG)                  ! cf. PFPLCL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPLCN(NPROMM,0:NFLEVG)                  ! cf. PFPLCN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPLSL(NPROMM,0:NFLEVG)                  ! cf. PFPLSL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPLSN(NPROMM,0:NFLEVG)                  ! cf. PFPLSN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSO(NPROMM,0:NFLEVG,NTSSG+1)           ! cf. PFRSO in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRTH(NPROMM,0:NFLEVG,NTSSG+1)           ! cf. PFRTH in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRCU(NPROMM,0:NFLEVG)                  ! cf. PSTRCU in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRCV(NPROMM,0:NFLEVG)                  ! cf. PSTRCV in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRDU(NPROMM,0:NFLEVG)                  ! cf. PSTRDU in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRDV(NPROMM,0:NFLEVG)                  ! cf. PSTRDV in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRTU(NPROMM,0:NFLEVG)                  ! cf. PSTRTU in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRTV(NPROMM,0:NFLEVG)                  ! cf. PSTRTV in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRMU(NPROMM,0:NFLEVG)                  ! cf. PSTRMU in MF_PHYS.
-REAL(KIND=JPRB) :: ZSTRMV(NPROMM,0:NFLEVG)                  ! cf. PSTRMV in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRMH(NPROMM,0:NFLEVG)                   ! cf. PFRMH in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCHOZ(NPROMM,0:NFLEVG)                  ! cf. PFCHOZ in MF_PHYS.
-REAL(KIND=JPRB) :: ZFDIS (NPROMM,0:NFLEVG)                  ! cf. PFDIS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHPSL(NPROMM,0:NFLEVG)                  ! cf. PFHPSL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHPSN(NPROMM,0:NFLEVG)                  ! cf. PFHPSN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHPCL(NPROMM,0:NFLEVG)                  ! cf. PFHPCL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHPCN(NPROMM,0:NFLEVG)                  ! cf. PFHPCN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHSCL(NPROMM,0:NFLEVG)                  ! cf. PFHSCL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHSCN(NPROMM,0:NFLEVG)                  ! cf. PFHSCN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHSSL(NPROMM,0:NFLEVG)                  ! cf. PFHSSL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHSSN(NPROMM,0:NFLEVG)                  ! cf. PFHSSN in MF_PHYS.
-REAL(KIND=JPRB) :: ZRH(NPROMA,NFLEVG)                       ! cf. PRH in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSOC(NPROMM,0:1)                       ! cf. PFRSOC in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRTHC(NPROMM,0:1)                       ! cf. PFRTHC in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCHSP(NPROMM,NCSS)                      ! cf. PFCHSP in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCLL(NPROMM,NTSSG+1)                    ! cf. PFCLL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCLN(NPROMM,NTSSG+1)                    ! cf. PFCLN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFCS(NPROMM,NTSSG+1)                     ! cf. PFCS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFEVL(NPROMM,NTSSG+1)                    ! cf. PFEVL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFEVN(NPROMM,NTSSG+1)                    ! cf. PFEVN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFEVV(NPROMM)                            ! cf. PFEVV in MF_PHYS.
-REAL(KIND=JPRB) :: ZFLWSP(NPROMM)                           ! cf. PFLWSP in MF_PHYS.
-REAL(KIND=JPRB) :: ZFTR(NPROMM)                             ! cf. PFTR in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSODS(NPROMM)                          ! cf. PFRSODS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSOPS(NPROMM)                          ! cf. PFRSOPS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRTHDS(NPROMM)                          ! cf. PFRTHDS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFONTE(NPROMM)                           ! cf. PFONTE in MF_PHYS.
-REAL(KIND=JPRB) :: ZFGEL(NPROMM)                            ! cf. PFGEL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFGELS(NPROMM)                           ! cf. PFGELS in MF_PHYS.
-REAL(KIND=JPRB) :: ZALB(NPROMM)                             ! cf. PALB in MF_PHYS.
-REAL(KIND=JPRB) :: ZGZ0(NPROMM)                             ! cf. PGZ0 in MF_PHYS.
-REAL(KIND=JPRB) :: ZGZ0H(NPROMM)                            ! cf. PGZ0H in MF_PHYS.
-REAL(KIND=JPRB) :: ZRUISL(NPROMM)                           ! cf. PRUISL in MF_PHYS.
-REAL(KIND=JPRB) :: ZRUISP(NPROMM)                           ! cf. PRUISP in MF_PHYS.
-REAL(KIND=JPRB) :: ZRUISS(NPROMM)                           ! cf. PRUISS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSOPT(NPROMM)                          ! cf. PFRSOPT in MF_PHYS.
-REAL(KIND=JPRB) :: ZFRSOLU(NPROMM)                          ! cf. PFRSOLU in MF_PHYS.
-REAL(KIND=JPRB) :: ZQS(NPROMA,NGPBLKS)                      ! cf. PQS in CPG_GP, MF_PHYS.
-REAL(KIND=JPRB) :: ZQCLS(NPROMM)                            ! cf. PQCLS in MF_PHYS.
-REAL(KIND=JPRB) :: ZTCLS(NPROMM)                            ! cf. PTCLS in MF_PHYS.
-REAL(KIND=JPRB) :: ZUCLS(NPROMM)                            ! cf. PUCLS in MF_PHYS.
-REAL(KIND=JPRB) :: ZVCLS(NPROMM)                            ! cf. PVCLS in MF_PHYS.
-REAL(KIND=JPRB) :: ZRHCLS(NPROMM)                           ! cf. PRHCLS in MF_PHYS.
-REAL(KIND=JPRB) :: ZCLCT(NPROMA)                            ! cf. PCLCT in MF_PHYS
-REAL(KIND=JPRB) :: ZCLCH(NPROMM)                            ! cf. PCLCH in MF_PHYS.
-REAL(KIND=JPRB) :: ZCLCM(NPROMM)                            ! cf. PCLCM in MF_PHYS.
-REAL(KIND=JPRB) :: ZCLCL(NPROMM)                            ! cf. PCLCL in MF_PHYS.
-REAL(KIND=JPRB) :: ZCLCC(NPROMM)                            ! cf. PCLCC in MF_PHYS.
-REAL(KIND=JPRB) :: ZCLPH(NPROMM)                            ! cf. PCLPH in MF_PHYS.
-REAL(KIND=JPRB) :: ZCAPE(NPROMM)                            ! cf. PCAPE in MF_PHYS.
-REAL(KIND=JPRB) :: ZMOCON(NPROMM)                           ! cf. PMOCON in MF_PHYS.
-REAL(KIND=JPRB) :: ZUGST(NPROMM)                            ! cf. PUGST in MF_PHYS.
-REAL(KIND=JPRB) :: ZVGST(NPROMM)                            ! cf. PVGST in MF_PHYS.
-REAL(KIND=JPRB) :: ZCT(NPROMA)                              ! cf. PCT in MF_PHYS.
-REAL(KIND=JPRB) :: ZQSOL(NPROMA,NGPBLKS)                    ! cf. PQSOL in MF_PHYS.
-REAL(KIND=JPRB) :: ZDHSF(NPROMA)                            ! cf. PDHSF in CPG_DIA.
-REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)          ! cf. PDHCV in CPG_DIA.
-REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)                    ! cf. PTENDU in MF_PHYS.
-REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)                    ! cf. PTENDV in MF_PHYS.
+REAL(KIND=JPRB) :: ZDIFCQ(NPROMM,0:NFLEVG)           ! cf. PDIFCQ in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFCQL(NPROMM,0:NFLEVG)          ! cf. PDIFCQL in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFCQN(NPROMM,0:NFLEVG)          ! cf. PDIFCQN in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFCS(NPROMM,0:NFLEVG)           ! cf. PDIFCS in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFTQ(NPROMM,0:NFLEVG)           ! cf. PDIFTQ in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFTQL(NPROMM,0:NFLEVG)          ! cf. PDIFTQL in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFTQN(NPROMM,0:NFLEVG)          ! cf. PDIFTQN in MF_PHYS
+REAL(KIND=JPRB) :: ZDIFTS(NPROMM,0:NFLEVG)           ! cf. PDIFTS in MF_PHYS
+REAL(KIND=JPRB) :: ZFCCQL(NPROMM,0:NFLEVG)           ! cf. PFCCQL in MF_PHYS
+REAL(KIND=JPRB) :: ZFCCQN(NPROMM,0:NFLEVG)           ! cf. PFCCQN in MF_PHYS
+REAL(KIND=JPRB) :: ZFCSQL(NPROMM,0:NFLEVG)           ! cf. PFCSQL in MF_PHYS
+REAL(KIND=JPRB) :: ZFCSQN(NPROMM,0:NFLEVG)           ! cf. PFCSQN in MF_PHYS
+REAL(KIND=JPRB) :: ZFCQLNG(NPROMM,0:NFLEVG)          ! cf. PFCQLNG in MF_PHYS
+REAL(KIND=JPRB) :: ZFCQNNG(NPROMM,0:NFLEVG)          ! cf. PFCQNNG in MF_PHYS
+REAL(KIND=JPRB) :: ZFCQNG(NPROMM,0:NFLEVG)           ! cf. PFCQNG in MF_PHYS
+REAL(KIND=JPRB) :: ZFPLCL(NPROMM,0:NFLEVG)           ! cf. PFPLCL in MF_PHYS
+REAL(KIND=JPRB) :: ZFPLCN(NPROMM,0:NFLEVG)           ! cf. PFPLCN in MF_PHYS
+REAL(KIND=JPRB) :: ZFPLSL(NPROMM,0:NFLEVG)           ! cf. PFPLSL in MF_PHYS
+REAL(KIND=JPRB) :: ZFPLSN(NPROMM,0:NFLEVG)           ! cf. PFPLSN in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSO(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRSO in MF_PHYS
+REAL(KIND=JPRB) :: ZFRTH(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRTH in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRCU(NPROMM,0:NFLEVG)           ! cf. PSTRCU in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRCV(NPROMM,0:NFLEVG)           ! cf. PSTRCV in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRDU(NPROMM,0:NFLEVG)           ! cf. PSTRDU in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRDV(NPROMM,0:NFLEVG)           ! cf. PSTRDV in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRTU(NPROMM,0:NFLEVG)           ! cf. PSTRTU in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRTV(NPROMM,0:NFLEVG)           ! cf. PSTRTV in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRMU(NPROMM,0:NFLEVG)           ! cf. PSTRMU in MF_PHYS
+REAL(KIND=JPRB) :: ZSTRMV(NPROMM,0:NFLEVG)           ! cf. PSTRMV in MF_PHYS
+REAL(KIND=JPRB) :: ZFRMH(NPROMM,0:NFLEVG)            ! cf. PFRMH in MF_PHYS
+REAL(KIND=JPRB) :: ZFCHOZ(NPROMM,0:NFLEVG)           ! cf. PFCHOZ in MF_PHYS
+REAL(KIND=JPRB) :: ZFDIS (NPROMM,0:NFLEVG)           ! cf. PFDIS in MF_PHYS
+REAL(KIND=JPRB) :: ZFHPSL(NPROMM,0:NFLEVG)           ! cf. PFHPSL in MF_PHYS
+REAL(KIND=JPRB) :: ZFHPSN(NPROMM,0:NFLEVG)           ! cf. PFHPSN in MF_PHYS
+REAL(KIND=JPRB) :: ZFHPCL(NPROMM,0:NFLEVG)           ! cf. PFHPCL in MF_PHYS
+REAL(KIND=JPRB) :: ZFHPCN(NPROMM,0:NFLEVG)           ! cf. PFHPCN in MF_PHYS
+REAL(KIND=JPRB) :: ZFHSCL(NPROMM,0:NFLEVG)           ! cf. PFHSCL in MF_PHYS
+REAL(KIND=JPRB) :: ZFHSCN(NPROMM,0:NFLEVG)           ! cf. PFHSCN in MF_PHYS
+REAL(KIND=JPRB) :: ZFHSSL(NPROMM,0:NFLEVG)           ! cf. PFHSSL in MF_PHYS
+REAL(KIND=JPRB) :: ZFHSSN(NPROMM,0:NFLEVG)           ! cf. PFHSSN in MF_PHYS
+REAL(KIND=JPRB) :: ZRH(NPROMA,NFLEVG)                ! cf. PRH in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSOC(NPROMM,0:1)                ! cf. PFRSOC in MF_PHYS
+REAL(KIND=JPRB) :: ZFRTHC(NPROMM,0:1)                ! cf. PFRTHC in MF_PHYS
+REAL(KIND=JPRB) :: ZFCHSP(NPROMM,NCSS)               ! cf. PFCHSP in MF_PHYS
+REAL(KIND=JPRB) :: ZFCLL(NPROMM,NTSSG+1)             ! cf. PFCLL in MF_PHYS
+REAL(KIND=JPRB) :: ZFCLN(NPROMM,NTSSG+1)             ! cf. PFCLN in MF_PHYS
+REAL(KIND=JPRB) :: ZFCS(NPROMM,NTSSG+1)              ! cf. PFCS in MF_PHYS
+REAL(KIND=JPRB) :: ZFEVL(NPROMM,NTSSG+1)             ! cf. PFEVL in MF_PHYS
+REAL(KIND=JPRB) :: ZFEVN(NPROMM,NTSSG+1)             ! cf. PFEVN in MF_PHYS
+REAL(KIND=JPRB) :: ZFEVV(NPROMM)                     ! cf. PFEVV in MF_PHYS
+REAL(KIND=JPRB) :: ZFLWSP(NPROMM)                    ! cf. PFLWSP in MF_PHYS
+REAL(KIND=JPRB) :: ZFTR(NPROMM)                      ! cf. PFTR in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSODS(NPROMM)                   ! cf. PFRSODS in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSOPS(NPROMM)                   ! cf. PFRSOPS in MF_PHYS
+REAL(KIND=JPRB) :: ZFRTHDS(NPROMM)                   ! cf. PFRTHDS in MF_PHYS
+REAL(KIND=JPRB) :: ZFONTE(NPROMM)                    ! cf. PFONTE in MF_PHYS
+REAL(KIND=JPRB) :: ZFGEL(NPROMM)                     ! cf. PFGEL in MF_PHYS
+REAL(KIND=JPRB) :: ZFGELS(NPROMM)                    ! cf. PFGELS in MF_PHYS
+REAL(KIND=JPRB) :: ZALB(NPROMM)                      ! cf. PALB in MF_PHYS
+REAL(KIND=JPRB) :: ZGZ0(NPROMM)                      ! cf. PGZ0 in MF_PHYS
+REAL(KIND=JPRB) :: ZGZ0H(NPROMM)                     ! cf. PGZ0H in MF_PHYS
+REAL(KIND=JPRB) :: ZRUISL(NPROMM)                    ! cf. PRUISL in MF_PHYS
+REAL(KIND=JPRB) :: ZRUISP(NPROMM)                    ! cf. PRUISP in MF_PHYS
+REAL(KIND=JPRB) :: ZRUISS(NPROMM)                    ! cf. PRUISS in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSOPT(NPROMM)                   ! cf. PFRSOPT in MF_PHYS
+REAL(KIND=JPRB) :: ZFRSOLU(NPROMM)                   ! cf. PFRSOLU in MF_PHYS
+REAL(KIND=JPRB) :: ZQS(NPROMA,NGPBLKS)               ! cf. PQS in MF_PHYS
+REAL(KIND=JPRB) :: ZQCLS(NPROMM)                     ! cf. PQCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZTCLS(NPROMM)                     ! cf. PTCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZUCLS(NPROMM)                     ! cf. PUCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZVCLS(NPROMM)                     ! cf. PVCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZRHCLS(NPROMM)                    ! cf. PRHCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCT(NPROMA)                     ! cf. PCLCT in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCH(NPROMM)                     ! cf. PCLCH in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCM(NPROMM)                     ! cf. PCLCM in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCL(NPROMM)                     ! cf. PCLCL in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCC(NPROMM)                     ! cf. PCLCC in MF_PHYS
+REAL(KIND=JPRB) :: ZCLPH(NPROMM)                     ! cf. PCLPH in MF_PHYS
+REAL(KIND=JPRB) :: ZCAPE(NPROMM)                     ! cf. PCAPE in MF_PHYS
+REAL(KIND=JPRB) :: ZMOCON(NPROMM)                    ! cf. PMOCON in MF_PHYS
+REAL(KIND=JPRB) :: ZUGST(NPROMM)                     ! cf. PUGST in MF_PHYS
+REAL(KIND=JPRB) :: ZVGST(NPROMM)                     ! cf. PVGST in MF_PHYS
+REAL(KIND=JPRB) :: ZCT(NPROMA)                       ! cf. PCT in MF_PHYS
+REAL(KIND=JPRB) :: ZQSOL(NPROMA,NGPBLKS)             ! cf. PQSOL in MF_PHYS
+REAL(KIND=JPRB) :: ZDHSF(NPROMA)                     ! cf. PDHSF in CPG_DIA
+REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)   ! cf. PDHCV in CPG_DIA
+REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)             ! cf. PTENDU in MF_PHYS
+REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)             ! cf. PTENDV in MF_PHYS
+REAL(KIND=JPRB) :: ZIRCD(NPROMM)                     ! cf. PIRCD in MF_PHYS
+REAL(KIND=JPRB) :: ZIRCL(NPROMM)                     ! cf. PIRCL in MF_PHYS
+REAL(KIND=JPRB) :: ZWVCD(NPROMM)                     ! cf. PWVCD in MF_PHYS
+REAL(KIND=JPRB) :: ZWVCL(NPROMM)                     ! cf. PWVCL in MF_PHYS
 REAL(KIND=JPRB) :: ZVMX(NFLEVG,NGPBLKS)
-REAL(KIND=JPRB) :: ZIRCD(NPROMM)                            ! cf. PIRCD in MF_PHYS.
-REAL(KIND=JPRB) :: ZIRCL(NPROMM)                            ! cf. PIRCL in MF_PHYS.
-REAL(KIND=JPRB) :: ZWVCD(NPROMM)                            ! cf. PWVCD in MF_PHYS.
-REAL(KIND=JPRB) :: ZWVCL(NPROMM)                            ! cf. PWVCL in MF_PHYS.
-
 ! - other auxiliary quantities at time 9.
-REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9(:,:,:)                 ! cf. PRE9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F(:,:,:)                ! cf. PRE9F in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZDELP9(:,:,:)                ! cf. PDELP9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZRDELP9(:,:,:)               ! cf. PRDELP9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZLNPR9(:,:,:)                ! cf. PLNPR9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZALPH9(:,:,:)                ! cf. PALPH9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZLHU9(:,:,:)                 ! cf. PLHU9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZLHV9(:,:,:)                 ! cf. PLHV9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZR9(:,:,:)                   ! cf. PR9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZCP9(:,:,:)                  ! cf. PCP9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZPHI9(:,:,:)                 ! cf. PHI9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZPHIF9(:,:,:)                ! cf. PHIF9 in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZVCRSSA9F(:,:,:)             ! cf. PVCRSSA9F in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZVCASRS9F(:,:,:)             ! cf. PVCASRS9F in CPG_GP.
+REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9(:,:,:)          ! cf. PRE9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F(:,:,:)         ! cf. PRE9F in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZDELP9(:,:,:)         ! cf. PDELP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZRDELP9(:,:,:)        ! cf. PRDELP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZLNPR9(:,:,:)         ! cf. PLNPR9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZALPH9(:,:,:)         ! cf. PALPH9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZLHU9(:,:,:)          ! cf. PLHU9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZLHV9(:,:,:)          ! cf. PLHV9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZR9(:,:,:)            ! cf. PR9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZCP9(:,:,:)           ! cf. PCP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZPHI9(:,:,:)          ! cf. PHI9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZPHIF9(:,:,:)         ! cf. PHIF9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZVCRSSA9F(:,:,:)      ! cf. PVCRSSA9F in CPG_GP
 ! - other quantities.
-REAL(KIND=JPRB),ALLOCATABLE :: ZGP (:,:,:)                  ! cf. PGP in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZGPNH(:,:,:)                 ! cf. PGPNH in CPG_GP.
-REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:,:)             ! local version of "SLBUF1" 
-REAL(KIND=JPRB),ALLOCATABLE :: ZSTOBUF(:)                   ! aux buf to store "prehyds"
+REAL(KIND=JPRB),ALLOCATABLE :: ZGP (:,:,:)           ! cf. PGP in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPNH(:,:,:)          ! cf. PGPNH in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:,:)      ! local version of SLBUF1
+REAL(KIND=JPRB),ALLOCATABLE :: ZSTOBUF(:)            ! aux buf to store prehyds
 
 REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
 REAL(KIND=JPRB) :: ZDUMARR(1)
 
-INTEGER(KIND=JPIM) :: IDDHI(NPROMA)                         ! cf. KDDHI in CPG_GP.
+INTEGER(KIND=JPIM) :: IDDHI(NPROMA)                  ! cf. KDDHI in CPG_GP
 
 INTEGER(KIND=JPIM) :: JBLK,JLEV,JROF,JKGLO,JFLD
+INTEGER(KIND=JPIM) :: JGFL, IGFL_SL1, IQ_SL1,IL_SL1,II_SL1
 INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC
 INTEGER(KIND=JPIM) :: IBL
 INTEGER(KIND=JPIM) :: ICEND, ICENDE
 INTEGER(KIND=JPIM) :: IGL1, IGL2, IGL3, IGL4
 INTEGER(KIND=JPIM) :: IGPCOMP
 INTEGER(KIND=JPIM) :: IOFF
-INTEGER(KIND=JPIM) :: IMLAT
 INTEGER(KIND=JPIM) :: ISTGLO
 INTEGER(KIND=JPIM) :: ILL,ILP,JSPLIT
 INTEGER(KIND=JPIM) :: IPQ, IPL, IPI
 
 LOGICAL :: LLADNMI, LLDIAB, LLFSTEP, LLLSTEP,&
- & LLRESET, LLSLPHY, LLNHSITER, LLNHSFIRST, LLUSEPB1,&
- & LLNOTR , LLPC_FULL_C   
+ & LLRESET, LLSLPHY, LLUSEPB1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
@@ -529,7 +530,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpg_gp.intfb.h"
 #include "cpg_pt.intfb.h"
 #include "ec_phys_lslphy.intfb.h"
-#include "estr_pointers.intfb.h"
 #include "gavge.intfb.h"
 #include "gpiniddh.intfb.h"
 #include "mf_phys.intfb.h"
@@ -547,9 +547,27 @@ IF(CDLOCK /= 'CPG') CALL ABOR1('CPG: BAD NUMBER OF ARGUMENTS!')
 !              -------------------------------------------
 
 IPCT=1
-IPQ=(YQ%MP-1)*(NFLEVG+2)
-IPL=(YL%MP-1)*(NFLEVG+2)
-IPI=(YI%MP-1)*(NFLEVG+2)
+IGFL_SL1=0
+DO JGFL=1,YGFL%NUMFLDS
+  IF (YGFLC(JGFL)%LADV) THEN
+    IGFL_SL1=IGFL_SL1+1
+    ! * Is the current GFL "humidity"?
+    IF (YQ%LACTIVE .AND. (YGFLC(JGFL)%MP == YQ%MP)) THEN
+      IQ_SL1=IGFL_SL1
+    ENDIF
+    ! * Is the current GFL "liquid water"?
+    IF (YL%LACTIVE .AND. (YGFLC(JGFL)%MP == YL%MP)) THEN
+      IL_SL1=IGFL_SL1
+    ENDIF
+    ! * Is the current GFL "ice"?
+    IF (YI%LACTIVE .AND. (YGFLC(JGFL)%MP == YI%MP)) THEN
+      II_SL1=IGFL_SL1
+    ENDIF
+  ENDIF
+ENDDO
+IPQ=(IQ_SL1-1)*(NFLEVG+2*NFLSUL)
+IPL=(IL_SL1-1)*(NFLEVG+2*NFLSUL)
+IPI=(II_SL1-1)*(NFLEVG+2*NFLSUL)
 IF(NSTEP > 0) THEN
   LLFSTEP=.FALSE.
 ELSE
@@ -560,20 +578,11 @@ IF(NSTEP < NSTOP2) THEN
 ELSE
   LLLSTEP=.TRUE.
 ENDIF
-! corrector of full iterative process 
-LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
-! PC routines without trajectories reiteration
-LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
-! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LLNOTR.AND.NSITER > 0.AND.NCURRENT_ITER == 0.AND.(.NOT.LFULLIMP)
-! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=LLNOTR.AND.(NCURRENT_ITER >= 1).AND.(CDCONF == 'S')&
- & .AND.(.NOT.LFULLIMP)  
 ! Physics is called in CPG
-LLDIAB= (LMPHYS.OR.LEPHYS) .AND. .NOT.LAGPHY .AND..NOT.LLNHSITER.AND..NOT.LLPC_FULL_C
+LLDIAB= (LMPHYS.OR.LEPHYS) .AND. .NOT.LAGPHY .AND. (NCURRENT_ITER == 0)
 ! Adiabatic NNMI iteration
 LLADNMI= CDCONF == 'E' .OR. CDCONF == 'F'
-LLSLPHY = LSLPHY.AND.LSLAG.AND..NOT.LLADNMI.AND..NOT.LLNHSITER.AND..NOT.LLPC_FULL_C
+LLSLPHY = LSLPHY.AND.LSLAG.AND..NOT.LLADNMI.AND. (NCURRENT_ITER == 0)
 ! NNMI iteration or initial fluxes
 IF (LLADNMI .OR. CDCONF == 'X' ) THEN
   LLFSTEP=.TRUE.
@@ -581,18 +590,14 @@ IF (LLADNMI .OR. CDCONF == 'X' ) THEN
 ENDIF
 LLRESET=LLFSTEP.OR.LRESET
 
-IF (LSLAG.AND.(.NOT.LLNHSITER)) THEN
+IF (LSLAG .AND. ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) &
+ & THEN
   LLUSEPB1=.TRUE.
 ELSE
   LLUSEPB1=.FALSE.
 ENDIF
 
 IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'X'.OR.CDCONF == 'S') THEN
-! usual time-step
-  ZDT=TDT
-  ZDTPHY=TDT
-  ZTE=1.0_JPRB
-ELSEIF (LFULLIMP) THEN
 ! usual time-step
   ZDT=TDT
   ZDTPHY=TDT
@@ -612,21 +617,6 @@ ELSE
   CALL ABOR1('CPG: ABOR1 CALLED')
 ENDIF
 
-!  * pointers for (ZP)GPNH buffer (jv 03/2002)
-
-IF ((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR.OR.(LPC_FULL.AND.LPC_XIDT)) THEN
-  ! * if lpc_notr=true, lpc_full=true or lpc_xidt=true:
-  !   not yet coded for case lgwadv=true (in this case the
-  !   buffer associated with MGPNH_VD contains interlayer data).
-  !   Remark: ald/adiab/estr_pointers.F90 has to be renamed
-  !   into arp/setup/sugpnh.F90 (called by SUSC2B at the same location
-  !   as SUSLB) in the future, and a test has to be done that the
-  !   pointers which are used are between 1 and NFGPNH.
-  CALL ESTR_POINTERS(MGPNH,MGPNH_Y,MGPNH_RR,MGPNH_GL,MGPNH_GM,MGPNH_WW,&
-   & MGPNH_U , MGPNH_V , MGPNH_T, MGPNH_SPD, MGPNH_SVD, MGPNH_SP &
-   & )        
-ENDIF
- 
 IGPCOMP=KGPCOMP
 
 !     ------------------------------------------------------------------
@@ -636,7 +626,7 @@ IGPCOMP=KGPCOMP
 
 ! * Allocate some "9" variables (leap-frog scheme only).
 
-IF ((LTWOTL.AND.(LFULLIMP.OR.LPC_FULL)).OR.(.NOT.LTWOTL)) THEN
+IF ((LTWOTL.AND.LPC_FULL).OR.(.NOT.LTWOTL)) THEN
   IF (.NOT.ALLOCATED(ZPRE9)) ALLOCATE(ZPRE9(NPROMA,0:NFLEVG,KBLKS))
   IF (LALLOPR) WRITE(NULOUT,9990) 'ZPRE9    ',SIZE(ZPRE9),SHAPE(ZPRE9)
 ENDIF
@@ -679,13 +669,13 @@ ENDIF
 
 ! * Allocate some other arrays.
 
-IF ((LLDIAB.OR.LSPHLC.OR.LSIMPH.OR.LLSLPHY).AND..NOT.LLADNMI.AND.&
-   & .NOT.LLNHSITER) THEN  
+IF ( (LLDIAB.OR.LSPHLC.OR.LSIMPH.OR.LLSLPHY) .AND. .NOT.LLADNMI .AND.&
+   & ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) ) THEN  
   IF (.NOT.ALLOCATED(ZGP)) ALLOCATE(ZGP(NPROMA,NGP,KBLKS))
   IF (LALLOPR) WRITE(NULOUT,9990) 'ZGP      ',SIZE(ZGP),SHAPE(ZGP)
 ENDIF
 
-IF ( (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR.OR.(LPC_FULL.AND.LPC_XIDT) ) THEN
+IF ( (LNHDYN.AND.LPC_OLD).OR.(LPC_FULL.AND.LPC_XIDT) ) THEN
   IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH,KBLKS))
   IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPNH    ',SIZE(ZGPNH),SHAPE(ZGPNH)
 ENDIF
@@ -695,6 +685,7 @@ IF (LALLOPR) WRITE(NULOUT,9990) 'ZSTOBUF  ',SIZE(ZSTOBUF),SHAPE(ZSTOBUF)
 
 IF(ALLOCATED(ZSLBUF1AU))DEALLOCATE(ZSLBUF1AU)
 IF (.NOT.ALLOCATED(ZSLBUF1AU)) ALLOCATE(ZSLBUF1AU(NPROMA,NFLDSLB1,KBLKS))
+IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1AU',SIZE(ZSLBUF1AU),SHAPE(ZSLBUF1AU)
 
 !     ------------------------------------------------------------------
 
@@ -717,7 +708,6 @@ ENDIF
 
 DO JSPLIT=1,ILP
 
-  IMLAT=1
   IGL1=1
   IGL2=NDGENL
   IST=1
@@ -738,10 +728,12 @@ DO JSPLIT=1,ILP
 !$OMP& PRIVATE (ZDHSF) &
 !$OMP& PRIVATE (ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT) &
 !$OMP& PRIVATE (ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS) &
-!$OMP& PRIVATE (ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG)&
+!$OMP& PRIVATE (ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG)&
+!$OMP& PRIVATE (ZFCQNG)&
 !$OMP& PRIVATE (ZFCS) &
 !$OMP& PRIVATE (ZFCSQL,ZFCSQN,ZFEVL,ZFEVN,ZFEVV,ZFGEL,ZFGELS,ZFLWSP,ZFONTE) &
-!$OMP& PRIVATE (ZFPLCL,ZFPLCN,ZFPLSL,ZFPLSN,ZFRMH,ZFRSO,ZFRSOC,ZFRSODS,ZFRSOLU)&
+!$OMP& PRIVATE (ZFPLCL,ZFPLCN,ZFPLSL,ZFPLSN,ZFRMH,ZFRSO,ZFRSOC,ZFRSODS)&
+!$OMP& PRIVATE (ZFRSOLU)&
 !$OMP& PRIVATE (ZFRSOPS,ZFRSOPT,ZFRTH,ZFRTHC,ZFRTHDS,ZFTR,ZGZ0,ZGZ0H,ZNEB) &
 !$OMP& PRIVATE (ZQCLS) &
 !$OMP& PRIVATE (ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS) &
@@ -773,9 +765,8 @@ DO JSPLIT=1,ILP
       CALL CPG_GP(&
        !---------------------------------------------------------------------
        ! - INPUT .
-       & CDCONF, &
        & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
-       & LLNHSITER,LLFSTEP,LLDIAB,LLSLPHY,LLADNMI, &
+       & LLFSTEP,LLDIAB,LLSLPHY,LLADNMI, &
        & ZTE, &
        & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORIC(IOFF), &
        & GNORDLCL(IOFF),GNORDMCL(IOFF),GNORDMCM(IOFF), &
@@ -809,8 +800,6 @@ DO JSPLIT=1,ILP
        & ZLHU9(1,0,ILL),ZLHV9(1,0,ILL), &
        & ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL),ZCP9(1,1,ILL),ZR9(1,1,ILL), &
        & ZVCRSSA9F(1,1,ILL), &
-       !---- iterative schemes arrays ( jv, 03/2002) ---
-       !-------------------------
        & ZGP(1,1,ILL),ZSTOBUF(IOFF),ZGPNH(1,1,ILL),ZGP1(1,1,ILL), &
        & PB2(1,1,IBL),PB2AUX(1,1,IBL), &
        & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
@@ -849,14 +838,10 @@ DO JSPLIT=1,ILP
 !*       4.2    Sets-up some quantities for DDH.
 !               A subset of these quantities may be modified by the MF-physics.
 
-      IF((.NOT.LFULLIMP.OR.CDCONF /= 'T').AND..NOT.LLPC_FULL_C)THEN
-
-        IF (LSDDH.AND.(.NOT.LLNHSITER)) THEN
-          CALL GPINIDDH(IST,IEND,&
-           & IDDHI,ZDHSF,ZDHCV,ZNEB,ZCLCT,&
-           & ISTGLO)  
-        ENDIF
-
+      IF (LSDDH.AND. NCURRENT_ITER == 0) THEN
+        CALL GPINIDDH(IST,IEND,&
+         & IDDHI,ZDHSF,ZDHCV,ZNEB,ZCLCT,&
+         & ISTGLO)  
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -883,14 +868,13 @@ DO JSPLIT=1,ILP
 
 !*       4.4    MF-PHYSICS.
 
-      IF((LMPHYS.OR.LSIMPH) .AND. (.NOT.LFULLIMP.OR.CDCONF /= 'T') &
-         & .AND. .NOT. LLPC_FULL_C ) THEN  
+      IF((LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN  
 
-!*       4.4.1   Call MF unlagged physics.
+!*       4.4.1   Call MF unlagged physics (predictor only if PC scheme).
 
         CALL MF_PHYS &
-         & (IST,IEND,IPCT,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
-         & LDRETCFOU,LDWRTCFOU0,LLADNMI,YI%LADV,YL%LADV,LLDIAB,LLNHSITER, &
+         & (CDCONF,IST,IEND,IPCT,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
+         & LDRETCFOU,LDWRTCFOU0,LLADNMI,YI%LADV,YL%LADV, &
          & ZDTPHY, &
          & GECLO(IOFF),GESLO(IOFF),GELAM(IOFF),GEMU(IOFF), &
          & GM(IOFF),OROG(IOFF),RCORI(IOFF), &
@@ -911,12 +895,12 @@ DO JSPLIT=1,ILP
          & ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL),ZPRE9(1,0,ILL),ZPRE9F(1,1,ILL), &
          & ZALPH9(1,1,ILL),ZLNPR9(1,1,ILL), &
          & ZKOZO(1,1,ILL),GFL(1,1,YCPF%MP,IBL),GFL(1,1,YSPF%MP,IBL), &
-         !        - Modification for SCM model extraction --------------------------------
+         ! - Modification for SCM model extraction ----------------------------
          & ZOROGL(1,ILL), ZOROGM(1,ILL),RATATH(IOFF),RATATX(IOFF), &
          & PGMVS(1,YT0%MSP,IBL),PGMVS(1,YT0%MSPL,IBL),PGMVS(1,YT0%MSPM,IBL), &
-         & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL) ,                        &
-         & PGMV(1,1,YT9%MVL,IBL),PGMV(1,1,YT9%MVOR,IBL),PGMV(1,1,YT9%MUL,IBL) , &
-         !        ------------------------------------------------------------------------
+         & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL) , &
+         & PGMV(1,1,YT9%MVL,IBL),PGMV(1,1,YT9%MVOR,IBL),PGMV(1,1,YT9%MUL,IBL),&
+         ! --------------------------------------------------------------------
          & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
          & ZSDFI0(1,0,ILL),ZSDVBC0(1,0,ILL),ZVCW0F(1,1,ILL), &
          & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
@@ -946,8 +930,9 @@ DO JSPLIT=1,ILP
 
       IF ( LPC_FULL.AND.(LMPHYS.OR.LSIMPH) ) THEN
 
+        ! * currently valid only for SL2TL advection scheme.
         CALL CPG_PT( &
-         & IST,IEND,LLPC_FULL_C, &
+         & IST,IEND, &
          & ZSLBUF1AU(1,MSLB1U9+1,ILL),ZSLBUF1AU(1,MSLB1V9+1,ILL), &
          & ZSLBUF1AU(1,MSLB1T9+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPQ+1,ILL), &
          & ZSLBUF1AU(1,MSLB1GFL9+IPL+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPI+1,ILL), &
@@ -963,13 +948,12 @@ DO JSPLIT=1,ILP
 !*              - for dynamics, uses outputs of CPG_GP (MF and ECMWF).
 !*              - for physics, uses outputs of MF_PHYS (MF only).
 
-      IF((.NOT.LFULLIMP.OR.CDCONF /= 'T').AND..NOT.LLPC_FULL_C)THEN
+      IF (NCURRENT_ITER == 0) THEN
   
         CALL CPG_DIA( &
          & CDCONF, &
-         & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,IMLAT, &
-         & IDDHI, &
-         & LLNHSITER,LFULLIMP,LLDIAB,LLADNMI,LLFSTEP,LLRESET, &
+         & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,IDDHI, &
+         & LLDIAB,LLADNMI,LLFSTEP,LLRESET, &
          & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF), &
          & GNORDL(IOFF),GNORDM(IOFF), &
          & RCORI(IOFF),RCORIC(IOFF),RATATX(IOFF),RATATH(IOFF), &
@@ -1025,16 +1009,17 @@ DO JSPLIT=1,ILP
 !*       5.2   Call dynamics.
 
       CALL CPG_DYN( &
+       !---------------------------------------------------------------------
+       ! - INPUT .
        & CDCONF, &
        & IST,IEND,ISTGLO, &
-       & LLNHSITER,LLADNMI, &
+       & LLADNMI, &
        & ZDT, &
        & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORI(IOFF),RCORIC(IOFF), &
        & GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF), &
        & OROG(IOFF), &
        & ZOROGL(1,ILL),ZOROGM(1,ILL), &
        & ZOROGLL(1,ILL),ZOROGMM(1,ILL),ZOROGLM(1,ILL), &
-       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),GFL(1,1,1,IBL), &
        & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL), &
        & ZRDELP0(1,1,ILL),ZLNPR0(1,1,ILL),ZALPH0(1,1,ILL), &
        & ZLHU0(1,0,ILL),ZLHV0(1,0,ILL), &
@@ -1049,11 +1034,19 @@ DO JSPLIT=1,ILP
        & ZLHU9(1,0,ILL),ZLHV9(1,0,ILL), &
        & ZVCRSSA9F(1,1,ILL), &
        & ZGP(1,MVFITM,ILL),ZGP(1,MTRENU0,ILL),ZQSOL(1,ILL), &
+       & GFL(1,1,1,IBL), &
+       !---------------------------------------------------------------------
+       ! - INPUT/OUTPUT .
+       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        & ZGPNH(1,1,ILL),ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL), &
        & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
        & PGFLT1(1,1,1,IBL), &
        & PB2AUX(1,MSLB2VDAUX1,IBL), &
-       & ZD3Y, &
+       !---------------------------------------------------------------------
+       ! - OUTPUT .
+       !---------------------------------------------------------------------
+       ! - OUTPUT .
+       & ZD3Y,PEXTRA(1,1,1,IBL), &
        & 'CPG_DYN')  
     
 !*       5.3   Update PB1.
@@ -1072,15 +1065,19 @@ DO JSPLIT=1,ILP
 !              -------------------------------------------------
 
       CALL CPG_END( &
+       !---------------------------------------------------------------------
+       ! - INPUT .
        & CDCONF, &
        & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
-       & LLNHSITER,LLADNMI,LLDIAB,LLLSTEP,LLNHSFIRST, &
+       & LLADNMI,LLDIAB,LLLSTEP, &
        & GM(IOFF), &
-       & GFL(1,1,1,IBL), &
        & ZD3Y,ZRRED0(1,1,ILL), &
        & ZGPHL(1,0,ILL),ZGPHM(1,0,ILL),ZWW0(1,1,ILL), &
        & ZQS(1,ILL), &
        & ZGP1(1,1,ILL), &
+       !---------------------------------------------------------------------
+       ! - INPUT/OUTPUT .
+       & GFL(1,1,1,IBL), &
        & ZGP(1,1,ILL),ZGPNH(1,1,ILL), &
        & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        & 'CPG_END')  
@@ -1102,10 +1099,6 @@ DO JSPLIT=1,ILP
   ENDIF
 
 ENDDO
-
-IF (ALLOCATED(ZSLBUF1AU)) THEN
-  DEALLOCATE(ZSLBUF1AU)
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -1199,6 +1192,9 @@ ENDIF
 IF (ALLOCATED(ZSTOBUF)) THEN
   DEALLOCATE(ZSTOBUF)
   IF (LALLOPR) WRITE(NULOUT,9991) 'ZSTOBUF  '
+ENDIF
+IF (ALLOCATED(ZSLBUF1AU)) THEN
+  DEALLOCATE(ZSLBUF1AU)
 ENDIF
 
 !     ------------------------------------------------------------------

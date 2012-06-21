@@ -58,6 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   !-- Get ODBtable components indices for hdr
 
 IF (LHOOK) CALL DR_HOOK('GET_VARINDEX',0,ZHOOK_HANDLE)
+
 hdrname=' '
 hdrname( 1)='subtype'
 hdrname( 2)='bufrtype'
@@ -85,6 +86,8 @@ hdrname(23)='sonde_type'
 hdrname(24)='satinst'
 hdrname(25)='satname_1'
 hdrname(26)='satname_2'
+hdrname(27)='satem_instdata'
+hdrname(28)='satem_dataproc'
 
 rc = ODB_varindex(h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
@@ -114,6 +117,8 @@ i_sonde_type    = hdridx(23)
 i_satinst       = hdridx(24)
 i_satname_1     = hdridx(25)
 i_satname_2     = hdridx(26)
+i_satem_instdata= hdridx(27)
+i_satem_dataproc= hdridx(28)
 
 !-- Get ODBtable components indices for body
 
@@ -129,7 +134,7 @@ bodyname( 8)='entryno'
 bodyname( 9)='press'
 bodyname(10)='press_rl'
 bodyname(11)='obsvalue'
-bodyname(12)='aux1'
+bodyname(12)='aux_1'
 bodyname(13)='event2'
 bodyname(14)='ppcode'
 bodyname(15)='level'
@@ -152,7 +157,7 @@ j_entryno    =bodyidx( 8)
 j_press      =bodyidx( 9)
 j_press_rl   =bodyidx(10)
 j_obsvalue   =bodyidx(11)
-j_aux1       =bodyidx(12)
+j_aux_1      =bodyidx(12)
 j_event2     =bodyidx(13)
 j_ppcode     =bodyidx(14)
 j_level      =bodyidx(15)
@@ -188,9 +193,6 @@ satname(3)='linkoffset(satob)'
 satname(4)='linkoffset(scatt)'
 satname(5)='linkoffset(ssmi)'
 satname(6)='linkoffset(atovs)'
-satname(7)='linkoffset(rtovs)'
-satname(8)='linkoffset(satem)'
-
 
 rc = ODB_varindex(h, '@sat', satname(1:satlen), satidx(1:satlen))
 
@@ -200,46 +202,6 @@ k_satob      =satidx(3)
 k_scatt      =satidx(4)
 k_ssmi       =satidx(5)
 k_atovs      =satidx(6)
-k_rtovs      =satidx(7)
-k_satem      =satidx(8)
-
-!-- Get ODBtable components for rtovs
-
-rtovsname=' '
-rtovsname( 1)='solar_elevation'
-rtovsname( 2)='numchan'
-rtovsname( 3)='dataproc'
-rtovsname( 4)='loc_counter'
-rtovsname( 5)='vertsign_1'
-rtovsname( 6)='vertsign_2'
-rtovsname( 7)='vertsign_3'
-rtovsname( 8)='vertsign_4'
-rtovsname( 9)='ozone'
-rtovsname(10)='press_1'
-rtovsname(11)='press_2'
-rtovsname(12)='cloud_cover'
-rtovsname(13)='landsea'
-rtovsname(14)='landsurf_height'
-rtovsname(15)='skintemp'
-
-
-rc = ODB_varindex(h, '@rtovs', rtovsname(1:rtovslen), rtovsidx(1:rtovslen))
-
-idx_rtovs%l_solar_elevation = rtovsidx( 1)
-idx_rtovs%l_numchan         = rtovsidx( 2)
-idx_rtovs%l_dataproc        = rtovsidx( 3)
-idx_rtovs%l_loc_counter     = rtovsidx( 4)
-idx_rtovs%l_vertsign_1      = rtovsidx( 5)
-idx_rtovs%l_vertsign_2      = rtovsidx( 6)
-idx_rtovs%l_vertsign_3      = rtovsidx( 7)
-idx_rtovs%l_vertsign_4      = rtovsidx( 8)
-idx_rtovs%l_ozone           = rtovsidx( 9)
-idx_rtovs%l_press_1         = rtovsidx( 10)
-idx_rtovs%l_press_2         = rtovsidx( 11)
-idx_rtovs%l_cloud_cover     = rtovsidx( 12)
-idx_rtovs%l_landsea         = rtovsidx( 13)
-idx_rtovs%l_landsurf_height = rtovsidx( 14)
-idx_rtovs%l_skintemp        = rtovsidx( 15)
 
 !-- Get ODBtable components for atovs
 
@@ -262,7 +224,6 @@ idx_atovs%l_bearing_azimuth= atovsidx( 5)
 idx_atovs%l_solar_zenith   = atovsidx( 6)
 idx_atovs%l_solar_azimuth  = atovsidx( 7)
 
-
 !-- Get ODBtable components for ssmi
 
 ssminame=' '
@@ -272,34 +233,6 @@ ssminame( 3)='scanpos'
 ssminame( 4)='typesurf'
 ssminame( 5)='vertsign'
 ssminame( 6)='zenith'
-ssminame( 7)='lat_1'
-ssminame( 8)='lat_2'
-ssminame( 9)='lat_3'
-ssminame(10)='lon_1'
-ssminame(11)='lon_2'
-ssminame(12)='lon_3'
-ssminame(13)='timequal_1'
-ssminame(14)='timequal_2'
-ssminame(15)='timequal_3'
-ssminame(16)='date_1'
-ssminame(17)='date_2'
-ssminame(18)='date_3'
-ssminame(19)='time_1'
-ssminame(20)='time_2'
-ssminame(21)='time_3'
-ssminame(22)='surftype_1'
-ssminame(23)='surftype_2'
-ssminame(24)='surftype_3'
-ssminame(25)='vertsign_1'
-ssminame(26)='vertsign_2'
-ssminame(27)='vertsign_3'
-ssminame(28)='temp1_1'
-ssminame(29)='temp1_2'
-ssminame(30)='temp1_3'
-ssminame(31)='temp2_1'
-ssminame(32)='temp2_2'
-ssminame(33)='temp2_3'
-ssminame(34)='surftype'
 
 rc = ODB_varindex(h, '@ssmi', ssminame(1:ssmilen), ssmiidx(1:ssmilen))
 
@@ -309,34 +242,6 @@ idx_ssmi%l_scanpos    = ssmiidx( 3)
 idx_ssmi%l_typesurf   = ssmiidx( 4)
 idx_ssmi%l_vertsign   = ssmiidx( 5)
 idx_ssmi%l_zenith     = ssmiidx( 6)
-idx_ssmi%l_lat_1      = ssmiidx( 7)
-idx_ssmi%l_lat_2      = ssmiidx( 8)
-idx_ssmi%l_lat_3      = ssmiidx( 9)
-idx_ssmi%l_lon_1      = ssmiidx( 10)
-idx_ssmi%l_lon_2      = ssmiidx( 11)
-idx_ssmi%l_lon_3      = ssmiidx( 12)
-idx_ssmi%l_timequal_1 = ssmiidx( 13)
-idx_ssmi%l_timequal_2 = ssmiidx( 14)
-idx_ssmi%l_timequal_3 = ssmiidx( 15)
-idx_ssmi%l_date_1     = ssmiidx( 16)
-idx_ssmi%l_date_2     = ssmiidx( 17)
-idx_ssmi%l_date_3     = ssmiidx( 18)
-idx_ssmi%l_time_1     = ssmiidx( 19)
-idx_ssmi%l_time_2     = ssmiidx( 20)
-idx_ssmi%l_time_3     = ssmiidx( 21)
-idx_ssmi%l_surftype_1 = ssmiidx( 22)
-idx_ssmi%l_surftype_2 = ssmiidx( 23)
-idx_ssmi%l_surftype_3 = ssmiidx( 24)
-idx_ssmi%l_vertsign_1 = ssmiidx( 25)
-idx_ssmi%l_vertsign_2 = ssmiidx( 26)
-idx_ssmi%l_vertsign_3 = ssmiidx( 27)
-idx_ssmi%l_temp1_1    = ssmiidx( 28)
-idx_ssmi%l_temp1_2    = ssmiidx( 29)
-idx_ssmi%l_temp1_3    = ssmiidx( 30)
-idx_ssmi%l_temp2_1    = ssmiidx( 31)
-idx_ssmi%l_temp2_2    = ssmiidx( 32)
-idx_ssmi%l_temp2_3    = ssmiidx( 33)
-idx_ssmi%l_surftype   = ssmiidx( 34)
 
 !   Get ODBtable component indices for satob
 
@@ -351,6 +256,7 @@ satobname(7)='segment_size_x'
 satobname(8)='segment_size_y'
 satobname(9)='zenith'
 satobname(10)='tb'
+satobname(11)='chan_freq'
 
 rc = ODB_varindex(h, '@satob', satobname(1:satoblen), satobidx(1:satoblen))
 
@@ -364,20 +270,7 @@ idx_satob%l_segment_size_x = satobidx(7)
 idx_satob%l_segment_size_y = satobidx(8)
 idx_satob%l_zenith        = satobidx(9)
 idx_satob%l_tb            = satobidx(10)
-
-
-!-- Get ODBtable components for satem
-
-satemname=' '
-satemname( 1)='instdata'
-satemname( 2)='dataproc'
-
-rc = ODB_varindex(h, '@satem', satemname(1:satemlen), satemidx(1:satemlen))
-
-idx_satem%n_instdata = satemidx( 1)
-idx_satem%n_dataproc = satemidx( 2)
-
-
+idx_satob%l_chan_freq     = satobidx(11)
 !-- Get ODBtable components for scatt
 
 scattname=' '
@@ -388,7 +281,6 @@ scattname( 4)='linkoffset(scatt_body)'
 scattname( 5)='uwi_esa_1'
 scattname( 6)='uwi_esa_2'
 
-
 rc = ODB_varindex(h, '@scatt', scattname(1:scattlen), scattidx(1:scattlen))
 
 idx_scatt%l_track      = scattidx( 1)
@@ -397,7 +289,6 @@ idx_scatt%l_prodflag   = scattidx( 3)
 idx_scatt%l_scatt_body = scattidx( 4)
 idx_scatt%l_uwi_esa_1  = scattidx( 5)
 idx_scatt%l_uwi_esa_2  = scattidx( 6)
-
 
 !-- Get ODBtable components for scatt_body
 
@@ -444,7 +335,6 @@ reo3name(14)='cloud_top_press'
 reo3name(15)='quality_retrieval'
 reo3name(16)='number_layers'
 
-
 rc = ODB_varindex(h, '@reo3', reo3name(1:reo3len), reo3idx(1:reo3len))
 
 idx_reo3%l_instrument_type      = reo3idx( 1)
@@ -463,8 +353,7 @@ idx_reo3%l_cloud_cover          = reo3idx( 13)
 idx_reo3%l_cloud_top_press      = reo3idx( 14)
 idx_reo3%l_quality_retrieval    = reo3idx( 15)
 idx_reo3%l_number_layers        = reo3idx( 16)
+
 IF (LHOOK) CALL DR_HOOK('GET_VARINDEX',1,ZHOOK_HANDLE)
-
-
 
 end subroutine get_varindex

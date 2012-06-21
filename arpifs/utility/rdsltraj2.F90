@@ -46,11 +46,11 @@ SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !        Modified by C. Temperton 99-08-20 (RDSLTRAJ -> RDSLTRAJ2)
 !        Modified by C. Temperton 00-07-10 Allow NPCKSLTRAJ=2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE, NPCKSLTRAJ
 
@@ -87,11 +87,8 @@ INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS
 INTEGER(KIND=JPIM) :: I_NEXPBTSL ! ??? not DOCTOR, should be in YOMIOP or renamed ???
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
 

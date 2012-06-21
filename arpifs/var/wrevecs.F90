@@ -45,15 +45,15 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 !       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
 !       Y.Tremolet 02-08-06: Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
+                          & DOT_PRODUCT, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
@@ -67,7 +67,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KMAXIT+1,KNITS)
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PLANCV(KMAXIT+1) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNGOOD 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KMAXIT) 
-REAL(KIND=JPRH) :: Z_DLA
+REAL(KIND=JPRB) :: Z_DLA
 
 INTEGER(KIND=JPIM) :: i, ij, jk, jm
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -115,27 +115,27 @@ do jm=knits,1,-1
 
   if (pbnds(jm) <= pblim .AND. pevals(jm) > pmineval) then
     ij = ij+1
-    call gstats(1817,0)
+    call gstats(1865,0)
     YVCGLEV(ij) = 0.0_JPRB
     do jk=1,knits
       YVCGLEV(ij)%data = YVCGLEV(ij)%data + YD_PLANCV(jk)%data * pv(jk,jm)
     enddo
-    call gstats(1817,1)
+    call gstats(1865,1)
 
     do jk=1,ij-1
       Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))
-      call gstats(1817,0)
+      call gstats(1865,0)
       YVCGLEV(ij)%data = YVCGLEV(ij)%data - Z_DLA*YVCGLEV(jk)%data
-      call gstats(1817,1)
+      call gstats(1865,1)
     enddo
 
     Z_DLA=DOT_PRODUCT (YVCGLEV(ij),YVCGLEV(ij))
-    call gstats(1817,0)
+    call gstats(1865,0)
     YVCGLEV(ij)%data = YVCGLEV(ij)%data / sqrt(Z_DLA)
-    call gstats(1817,1)
+    call gstats(1865,1)
   endif
 ENDDO
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('WREVECS',1,ZHOOK_HANDLE)
-end
+end subroutine wrevecs

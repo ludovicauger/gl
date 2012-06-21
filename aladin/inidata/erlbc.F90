@@ -32,24 +32,31 @@ SUBROUTINE ERLBC(KFILE)
 !        R. El Khatib : 99-04-07 ELSRWBUF => ELSWA3
 !        Modified : 03-05-07  R. Brozkova, upper air data
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 07-Sept-2004 Jm Audoin store GFL
+!        Modified : 07-Octt-2004 A. Bogatchev rm empty interface block
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D 
+USE YOMDIM   , ONLY : NPROMA ,NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPA3AUXBC
+USE YOMGEM , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YGFL ,YGFLC
+USE YOMGFL , ONLY : GFL
 USE YOMAUX   , ONLY : LVDAUX   ,NSVDAUX  ,SPA3AUX
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPF(:,:)   ! data fields to be stored
+!*
+INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
+INTEGER(KIND=JPIM) :: IGPFIELDS
 LOGICAL :: LLFIRST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-END INTERFACE
 
 #include "elsirf.intfb.h"
 #include "elswa3.intfb.h"
@@ -64,6 +71,11 @@ ALLOCATE(SPA1BC(NFLEVG,2))
 IF (LVDAUX) THEN
   ALLOCATE(SPA3AUXBC(NFLSUR,NSPEC2,NSVDAUX))
 ENDIF
+!----------------------------------------------------------------------
+!*     1.b Allocate ZGPF  for grid points only
+!    -----------------------
+IGPFIELDS=YGFL%NUMGPFLDS*NFLEVG
+ALLOCATE(ZGPF(NGPTOT,IGPFIELDS))
 
 !----------------------------------------------------------------------
 !*    2.a Save the content of SPA3, SPA2, SPA1:
@@ -76,6 +88,27 @@ IF (LVDAUX) THEN
   SPA3AUXBC(:,:,:)=SPA3AUX(:,:,:)
 ENDIF
 
+!---------------------------------------------------------
+!*    2.b Save the content of GFL:
+!    -----------------------------------------------------
+DO JKGLO=1,NGPTOT,NPROMA
+ IBL=(JKGLO-1)/NPROMA+1
+  IST=1
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IGFL=0
+  DO JGFL=1,YGFL%NUMFLDS
+  SELECT CASE (YGFLC(JGFL)%LGP)
+  CASE(.TRUE.)
+     IGFL=IGFL+1
+     IOFF=(IGFL-1)*NFLEVG
+      DO JLEV=1,NFLEVG
+       DO JROF=IST,IEND
+        ZGPF(JROF+JKGLO-1,IOFF+JLEV)=GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)
+        ENDDO
+       ENDDO
+     END SELECT
+ ENDDO
+ENDDO
 !----------------------------------------------------------------------
 !*    3. Read and write boundary file
 !    --------------------------------
@@ -101,6 +134,32 @@ ENDIF
 DEALLOCATE(SPA3BC)
 DEALLOCATE(SPA2BC)
 DEALLOCATE(SPA1BC)
+
+!----------------------------------------------------------------------
+!*    4.b Restore  GFL
+!    -----------------------------------
+DO JKGLO=1,NGPTOT,NPROMA
+IBL=(JKGLO-1)/NPROMA+1
+  IST=1
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IGFL=0
+  DO JGFL=1,YGFL%NUMFLDS
+  SELECT CASE (YGFLC(JGFL)%LGP)
+  CASE(.TRUE.)
+     IGFL=IGFL+1
+    IOFF=(IGFL-1)*NFLEVG
+      DO JLEV=1,NFLEVG
+       DO JROF=IST,IEND
+        GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPF(JROF+JKGLO-1,IOFF+JLEV)
+        ENDDO
+       ENDDO
+     END SELECT
+ ENDDO
+ENDDO
+
+IF ( ALLOCATED(ZGPF)) DEALLOCATE(ZGPF)
+
+!------------------------
 
 IF (LHOOK) CALL DR_HOOK('ERLBC',1,ZHOOK_HANDLE)
 END SUBROUTINE ERLBC

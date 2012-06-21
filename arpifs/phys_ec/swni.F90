@@ -60,6 +60,7 @@ SUBROUTINE SWNI &
 !        990128     JJMorcrette        Sunshine duration
 !        99-05-25   JJMorcrette        Revised aerosols
 !        03-03-17   JJMorcrette        Sunshine duration (correction)
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
@@ -137,6 +138,7 @@ INTEGER(KIND=JPIM) :: IABS, IKL, IKM1, JABS, JAJ, JAJP, JK, JKKI,&
  & JKKP4, JKL, JKLP1, JKM1, JL, JN, JN2J, JREF  
 
 REAL(KIND=JPRB) :: ZAA, ZBB, ZCNEB, ZRE11, ZRKI, ZRMUM1, ZWH2O, ZCHKG, ZCHKS
+REAL(KIND=JPRB) :: ZRR,ZRRJ,ZRRK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "swclr.intfb.h"
@@ -234,7 +236,7 @@ DO JABS=1,2
       
       ZRKI = PAKI(JL,JABS,KNU)
 !      ZS(JL) = EXP(-ZRKI * ZAA * 1.66_JPRB)
-!      ZG(JL) = EXP(-ZRKI * ZAA / ZRMUE(JL,JK))
+!      ZG(JL) = EXP(-ZRKI * ZAA / ZRMUE(JL,JK) )
       
       ZCHKS = MIN( 200._JPRB, ZRKI * ZAA * 1.66_JPRB )
       ZCHKG = MIN( 200._JPRB, ZRKI * ZAA / ZRMUE(JL,JK) )
@@ -266,6 +268,7 @@ DO JABS=1,2
 
     DO JL = KIDIA,KFDIA
 
+      ZRR=1.0_JPRB/(1.0_JPRB-ZRAY2(JL,JKM1)*ZREFZ(JL,1,JKM1))
       ZREFZ(JL,2,JK) = (1.0_JPRB-ZRNEB(JL)) * (ZRAY1(JL,JKM1)&
        & + ZREFZ(JL,2,JKM1) * ZTRA1(JL,JKM1)&
        & * ZTRA2(JL,JKM1) ) * ZG(JL) * ZS(JL)&
@@ -276,12 +279,13 @@ DO JABS=1,2
 
       ZREFZ(JL,1,JK)=(1.0_JPRB-ZRNEB(JL))*(ZRAY1(JL,JKM1)&
        & +ZREFZ(JL,1,JKM1)*ZTRA1(JL,JKM1)*ZTRA2(JL,JKM1)&
-       & /(1.0_JPRB-ZRAY2(JL,JKM1)*ZREFZ(JL,1,JKM1)))*ZG(JL)*ZS(JL)&
+       & *ZRR ) &
+       & *ZG(JL)*ZS(JL)&
        & + ZRNEB(JL) * ZRE2(JL)  
 
       ZTR(JL,1,JKM1)= ZRNEB(JL) * ZTR2(JL)&
-       & + (ZTRA1(JL,JKM1)/(1.0_JPRB-ZRAY2(JL,JKM1)&
-       & * ZREFZ(JL,1,JKM1)))&
+       & + (ZTRA1(JL,JKM1) &
+       & *ZRR ) &
        & * ZG(JL) * (1.0_JPRB -ZRNEB(JL))  
 
     ENDDO
@@ -356,8 +360,11 @@ DO JK = 1 , KLEV+1
 !                 --------------------------
 
       DO JL = KIDIA,KFDIA
-        ZW2(JL,1) = LOG( ZRJ(JL,JN,JK) / ZRJ(JL,JN2J,JK))/ PAKI(JL,JAJ,KNU)
-        ZW2(JL,2) = LOG( ZRK(JL,JN,JK) / ZRK(JL,JN2J,JK))/ PAKI(JL,JAJ,KNU)
+        ZRR=1.0_JPRB/PAKI(JL,JAJ,KNU)
+        ZRRJ=ZRJ(JL,JN,JK) / ZRJ(JL,JN2J,JK)
+        ZRRK=ZRK(JL,JN,JK) / ZRK(JL,JN2J,JK)
+        ZW2(JL,1) = LOG( ZRRJ ) * ZRR
+        ZW2(JL,2) = LOG( ZRRK ) * ZRR
       ENDDO
 
 !*         4.2.2  TRANSMISSION FUNCTION
@@ -424,17 +431,19 @@ ENDDO
 DO JK = 1 , KLEV
   IKL = KLEV+1-JK
   DO JL = KIDIA,KFDIA
-    ZW3(JL,1)=ZW3(JL,1)+PUD(JL,1,IKL)/ZRMU0(JL,IKL)
-    ZW3(JL,2)=ZW3(JL,2)+PUD(JL,2,IKL)/ZRMU0(JL,IKL)
-    ZW3(JL,3)=ZW3(JL,3)+POZ(JL,  IKL)/ZRMU0(JL,IKL)
-    ZW4(JL,1)=ZW4(JL,1)+PUD(JL,4,IKL)/ZRMU0(JL,IKL)
-    ZW5(JL,1)=ZW5(JL,1)+PUD(JL,5,IKL)/ZRMU0(JL,IKL)
+    ZRR=1.0_JPRB/ZRMU0(JL,IKL)
+    ZW3(JL,1)=ZW3(JL,1)+PUD(JL,1,IKL)*ZRR
+    ZW3(JL,2)=ZW3(JL,2)+PUD(JL,2,IKL)*ZRR
+    ZW3(JL,3)=ZW3(JL,3)+POZ(JL,  IKL)*ZRR
+    ZW4(JL,1)=ZW4(JL,1)+PUD(JL,4,IKL)*ZRR
+    ZW5(JL,1)=ZW5(JL,1)+PUD(JL,5,IKL)*ZRR
 
-    ZW3(JL,4)=ZW3(JL,4)+PUD(JL,1,IKL)/ZRMUE(JL,IKL)
-    ZW3(JL,5)=ZW3(JL,5)+PUD(JL,2,IKL)/ZRMUE(JL,IKL)
-    ZW3(JL,6)=ZW3(JL,6)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
-    ZW4(JL,2)=ZW4(JL,2)+PUD(JL,4,IKL)/ZRMUE(JL,IKL)
-    ZW5(JL,2)=ZW5(JL,2)+PUD(JL,5,IKL)/ZRMUE(JL,IKL)
+    ZRR=1.0_JPRB/ZRMUE(JL,IKL)
+    ZW3(JL,4)=ZW3(JL,4)+PUD(JL,1,IKL)*ZRR
+    ZW3(JL,5)=ZW3(JL,5)+PUD(JL,2,IKL)*ZRR
+    ZW3(JL,6)=ZW3(JL,6)+POZ(JL,  IKL)*ZRR
+    ZW4(JL,2)=ZW4(JL,2)+PUD(JL,4,IKL)*ZRR
+    ZW5(JL,2)=ZW5(JL,2)+PUD(JL,5,IKL)*ZRR
   ENDDO
 
   CALL SWTT1 ( KIDIA,KFDIA,KLON, KNU, 6, IIND3,&
@@ -505,9 +514,10 @@ ENDDO
 DO JK = 1 , KLEV
   IKL=KLEV+1-JK
   DO JL = KIDIA,KFDIA
-    ZW1(JL) = ZW1(JL)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
-    ZW4(JL,1) = ZW4(JL,1)+PUD(JL,4,IKL)/ZRMUE(JL,IKL)
-    ZW5(JL,1) = ZW5(JL,1)+PUD(JL,5,IKL)/ZRMUE(JL,IKL)
+    ZRR=1.0_JPRB/ZRMUE(JL,IKL)
+    ZW1(JL) = ZW1(JL)+POZ(JL,  IKL) * ZRR
+    ZW4(JL,1) = ZW4(JL,1)+PUD(JL,4,IKL) * ZRR
+    ZW5(JL,1) = ZW5(JL,1)+PUD(JL,5,IKL) * ZRR
     ZR4(JL,1) = EXP(-RSWCE(KNU)*ZW4(JL,1)-RSWCP(KNU)*ZW5(JL,1))
   ENDDO
 

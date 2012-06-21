@@ -37,7 +37,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 			    JSEC2=    64, &
 			    JSEC3=     4, &
                             JSEC4=     2, &
-			    JELEM= 20000, &
+			    JELEM= 40000, &
 			    JSUBS=   400, &
 			    JCVAL=   150, &
 			    JBUFL=  8192, &
@@ -46,13 +46,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 			    JCTAB=   120, &
 			    JCTST=  1800, &
 			    JCTEXT= 1200, &
-                            JWORK= 80000, &
+                            JWORK= 160000, &
 			    JKEY=     46, &
-			    JBYTE= 80000
+			    JBYTE= 160000
 !
 !     INTEGER_M, PARAMETER :: KELEM=   153
-      INTEGER(KIND=JPIM), PARAMETER :: KELEM= 20000
-      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 80000
+      INTEGER(KIND=JPIM), PARAMETER :: KELEM= 40000
+      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 160000
       INTEGER(KIND=JPIM), PARAMETER :: KDLEN=     3
 ! 
       INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
@@ -276,6 +276,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  
          ISSI=999
       ENDIF
+
+!    IF(IFOV == 0 )PRINT*,'REJECTING: zero ifov ',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
+     IF(IFOV == 0 )ISSI = 999
+!  ears
+     IF(KSEC1(7) == 155 ) THEN
+          IF ( ISSI < 3   ) ISSI=999
+          IF ( ISSI > 4   ) ISSI=999
+     ENDIF
 
       IOK=1
 
@@ -584,6 +592,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
          NPASS=NPASS+1 
          DO IE=1,KEL
+!  ears
+            IF(KSEC1(7) == 155 )VALUES((IK-1)*KEL+11)=8000+VALUES((IK-1)*KEL+6)
             XVALUES((NPASS-1)*KEL+IE)=VALUES((IK-1)*KEL+IE)
          ENDDO
       ENDIF
@@ -611,6 +621,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
       IF(NPASS.GT.0) THEN
       IRETO=IRETO+1
+! ears
+      IF(KSEC1(7) == 155 )THEN
+         KSEC1(7) =55
+      ENDIF  
       CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
                   KTDLEN,KTDLST,IWLEN,KDATA,KEL,&
                   KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 

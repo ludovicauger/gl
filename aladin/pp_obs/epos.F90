@@ -85,13 +85,10 @@ INTEGER(KIND=JPIM) :: IEND, IST, JF, IPTR, IJ, JL
 INTEGER(KIND=JPIM) :: ICOD(NFPBFOUT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "fpfillb.intfb.h"
+#include "sc2rdgfp.intfb.h"
+#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 

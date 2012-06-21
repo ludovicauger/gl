@@ -113,9 +113,9 @@ IF (KIND == 0) THEN
         ITAG=MTAGDISTGP+IPARAM*NPROC+ISND
         IF((NPROC > 1).AND.(ISEND /= MYPROC))THEN
           CALL MPL_SEND(ZFLD(1:ILEN),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-           & CDSTRING='DISGRID:')  
+           & CDSTRING='DISGRID_C:')  
           IF (NPRINTLEV == 2) THEN
-            WRITE(NULOUT,*) 'DISGRID : send gridpoint field',&
+            WRITE(NULOUT,*) 'DISGRID_C : send gridpoint field',&
              & ' to ',NPRCIDS(ISND),' with tag ',ITAG  
           ENDIF
         ELSE
@@ -142,13 +142,13 @@ ELSE
     ITAG=MTAGDISTGP+IPARAM*NPROC+MYPROC
     IF( NPROC > 1 )THEN
       CALL MPL_RECV(PREAL(1:NGPTOT),KSOURCE=NPRCIDS(KIOPROC),KTAG=ITAG, &
-       & KOUNT=ILEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISGRID:')  
+       & KOUNT=ILEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISGRID_C:')  
       IF (NPRINTLEV == 2) THEN
-        WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',&
+        WRITE(NULOUT,*) 'DISGRID_C : recv gridpoint field',&
          & ' from ',ISENDER,' with tag ',ITAGR  
       ENDIF
       IF ( ILEN /= NGPTOT ) THEN
-        CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
+        CALL ABOR1('DISGRID_C: INVALID RECEIVE MESSAGE LENGTH')
       ENDIF
     ENDIF
   ENDIF

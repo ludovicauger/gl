@@ -49,7 +49,7 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,KSPSTA,KSPEND)
 !                         and make it self-adjoint (direct+transpose mxva)
 !     C. Fischer 03-04-08 Restructured for cy26 ... in a scalar way (IBM)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!     C. Soci  11-oct-2004 CY29 - LSYNCSTATS added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,6 +63,7 @@ USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV
 USE YOM_YGFL , ONLY : YQ
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
@@ -98,7 +99,7 @@ IOFF=NPTRSV(MYSETV)-1
 
 !*    2.1 VORTICITY
 
-CALL GSTATS(1097,0)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1097,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,I,J,JLEV)
 DO JNM=KSPSTA,KSPEND
   IN=NVALUE(JNM+IOFF)
@@ -199,7 +200,7 @@ IF (YQ%LSP) THEN
   ENDDO
 !$OMP END PARALLEL DO
 ENDIF
-CALL GSTATS(1097,1)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1097,1)
 
 !     ------------------------------------------------------------------
 

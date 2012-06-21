@@ -1,5 +1,5 @@
 :
-#ninosst                 version: 20030604
+#ninosst                 version: 20040209
 set -euxv
 
 #=======================================================================
@@ -274,20 +274,33 @@ EOF
 
   typeset -Z5 stepf
   for i in `ls TARGsst*` ; do
-    step=${i#TARGsst}
-    stepf=$step
-    mv TARGsst$step ${target}sst$stepf
+    stepmars=${i#TARGsst}
+    stepf=$stepmars
+    mv TARGsst$stepmars ${target}sst$stepf
   done
   for i in `ls TARGsl*` ; do
-    step=${i#TARGsl}
-    stepf=$step
-    mv TARGsl$step ${target}sl$stepf
+    stepmars=${i#TARGsl}
+    stepf=$stepmars
+    mv TARGsl$stepmars ${target}sl$stepf
   done
 
 #-------------------------------------------------
 # convert from accumulated to mean values
 #-------------------------------------------------
 
+  if [ $MONA = true ] ; then
+    files=$(ls -1 HACCsst*)
+    $OCUTILS/acc2mean.s "$files"
+    \rm HACCsst*
+
+    files=$(ls -1 HACCsl*)
+    $OCUTILS/acc2mean.s "$files"
+    \rm HACCsl*
+  fi
+
+#-------------------------------------------------
+# calculate values for index regions
+#-------------------------------------------------
 
 cat > regions.nml << EOF
  &area carea='NINO12'    /

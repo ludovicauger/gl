@@ -60,7 +60,7 @@ memory_exit(const char *routine, int size_in_bytes, void *addr,
       system(cmd);
     }
     fprintf(stderr,"\tAborting ...\n");
-    raise(SIGABRT);
+    RAISE(SIGABRT);
   }
 }
 

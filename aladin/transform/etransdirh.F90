@@ -31,22 +31,19 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 !        Modified : 02-09-30 P. Smolikova (GPPAUX for d4 in NH)
 !                   03-09-30 Y. Seity (phasing for AL27)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 AL29 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
 
 IMPLICIT NONE
 CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "etransdir_fp.h"
-#include "etransdir_mdl.h"
-END INTERFACE
-
+#include "etransdir_fp.intfb.h"
+#include "etransdir_mdl.intfb.h"
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 

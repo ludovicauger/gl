@@ -1,0 +1,476 @@
+#!/bin/ksh
+#
+# A script to create make dependencies
+# for compilation of external distribution of ODB-software
+#
+# Author: Sami Saarinen, ECMWF, 08-Dec-2003 : Initial version
+#                               06-Feb-2004 : Handling of extras/mpi_serial
+#                               19-Feb-2004 : Support for obstat (but not satmon yet)
+#                               26-Feb-2004 : Handling of extras/emos & extras/ec
+#
+
+set -eu
+
+thisdir=$(pwd)
+
+USAGE_1="make_depend [-a arch] [-d dbname] [-D] [-l libname] [-r rootdir]"
+USAGE_2="            [-u(ppercase_module_names)] [-m module_extension]"
+USAGE_3="            [-g(et_dirs_only)] [-d just_one_dbname]"
+USAGE_4="            [-g(et_dirs_only)] [-l just_one_libname]"
+
+DBs="CCMA ECMA ECMASCR PREODB"
+Libs="ifsaux mpi_serial emos ec odbsqlcompiler odb odbdummy odbport odbmain obstat"
+RootDir=$(cd $(dirname $0); cd ../../; pwd)
+Verbose=""
+
+nodb=0
+dbs=""
+libs=""
+rootdir=""
+verbose=0
+arch=${ARCH:=notdef}
+upcase=""
+mod_ext=mod
+genmake=genmake
+
+errflg=0
+while getopts a:d:Dgl:m:r:uv  option
+do
+  case $option in
+    a) arch=$OPTARG;;
+    d) dbs="$dbs$OPTARG ";;
+    D) nodb=1;;
+    g) genmake=gendirs; dbs=""; libs="";;
+    l) libs="$libs$OPTARG ";;
+    m) mod_ext=$OPTARG;;
+    r) rootdir=$OPTARG;;
+    v) verbose=1;;
+    u) upcase="-u";;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Replace parameters
+#=======================================================================
+
+if [[ "$genmake" = genmake ]] ; then 
+  [[ "$dbs"     = "" ]] || DBs=$dbs
+  [[ "$libs"    = "" ]] || Libs=$libs
+else
+  DBs=$dbs
+  Libs=$libs
+fi
+[[ "$rootdir" = "" ]] || RootDir=$rootdir
+[[  $verbose -eq 0 ]] || Verbose="v"
+[[  $nodb    -eq 0 ]] || DBs=""
+
+DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/_//g;')
+Libs=$(echo $Libs | perl -pe 's/\blib//g;')
+
+#=======================================================================
+#   Show parameters
+#=======================================================================
+
+echo "make_depend -a $arch -r $RootDir $upcase -m $mod_ext \\" >&2
+tmp=""
+for db in $DBs
+do
+  tmp="${tmp}-d $db "
+done
+echo "            $tmp \\" >&2
+tmp=""
+for lib in $Libs
+do
+  tmp="${tmp}-l $lib "
+done
+echo "            $tmp" >&2
+
+#=======================================================================
+#   Check errors
+#=======================================================================
+
+[[ -d $RootDir ]] || {
+  echo "***Error: RootDir=$RootDir doesn't exist" >&2
+  errflg=1
+}
+
+for db in $DBs
+do
+  [[ -d $RootDir/odb/ddl.$db ]] || {
+    echo "***Warning: Database dir $RootDir/odb/ddl.$db doesn't exist" >&2
+  }
+done
+
+[[ $arch != notdef ]] || {
+  echo "***Error: Unrecognized arch. Supply via -a option" >&2
+  errflg=1
+}
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE_1 >&2
+  echo $USAGE_2 >&2
+  echo $USAGE_3 >&2
+  echo $USAGE_4 >&2
+  exit 1
+fi
+
+#=======================================================================
+#-- functions --
+#=======================================================================
+
+function zaazaajinks { # links
+  rm -f $(basename $makearch) $(basename $makextra)
+  rm -f $(basename $makefile) $(basename $makerootdir)
+  ln -s $makearch $makextra $makefile $makerootdir .
+}
+
+function gendirs {
+  typeset proj=$1
+  typeset task=$2
+  typeset odb_filter=$3
+  typeset vpath=$4
+  typeset files=$5
+  typeset dirs=$6 # preserves the directory order
+  echo "$dirs"
+  exit 0 # just one at a time
+}
+
+function genmake {
+  typeset proj=$1
+  typeset task=$2
+  typeset odb_filter=$3
+  typeset vpath=$4
+  typeset files=$5
+  typeset dirs=$6 # preserves the directory order
+  typeset lib=lib$task
+  typeset incl=$(echo $vpath | perl -pe 's/(\S+)/-I $1/g')
+  vpath=$(echo $vpath | perl -pe 's#\.\./(\S+)#\$(ROOTDIR)/'$proj'/$1#g;')
+  typeset inclv=$(echo $vpath | perl -pe 's/(\S+)/-I$1/g')
+  vpath=$(echo $vpath | perl -pe 's/\s+/:/g; s/:$//;')
+  cd $RootDir/$proj
+  zaazaajinks
+  typeset makedep_master=$RootDir/$proj/make.dep.$task
+  cat /dev/null > $makedep_master
+  echo "OBJS=" | perl -pe 's/\n//g' >> $makedep_master # Note: newline stripped (echo -n N/A always)
+  typeset makedep=make.dep.$task
+  cd $RootDir/$proj
+  typeset tmpfile=$(pwd)/tmpfile.$$
+  echo $files | xargs ls -C1 > $tmpfile
+  typeset d
+  for d in $dirs
+  do
+    if [[ -d $RootDir/$proj/$d ]] ; then
+      cd $RootDir/$proj/$d
+      pwd
+      cat $tmpfile | egrep "^$d/" |\
+          perl -pe 's#(^.*/\w+)\.\w+$#$1#' | sort -u |\
+          awk '{printf(" \\\n%s.o", $1);}' >> $makedep_master
+      cat /dev/null > $makedep
+      echo "TASK=$task"             >> $makedep
+      echo "LIB=\$(ROOTDIR)/$lib.a" >> $makedep
+      echo "VPATH=$vpath"           >> $makedep
+      echo "CCINC=$inclv"           >> $makedep
+      echo 'FCINC=$(CCINC)'         >> $makedep
+      echo "ODB_FILTER=$odb_filter" >> $makedep
+      echo "OBJS=" | perl -pe 's/\n//g' >> $makedep # Note: newline stripped (echo -n N/A always)
+      files=$(cat $tmpfile | egrep "^$d/" | perl -pe 's#^.*/(\w+\.\w+)$#$1#' | sort -u)
+      ls -C1 $files | sed 's/\..*//;' | uniq | awk '{printf(" \\\n%s.o", $1);}' >> $makedep
+      echo " " >> $makedep
+      if [[ $odb_filter = no ]] ; then
+        if [[ $task = odbsqlcompiler ]] ; then # rename
+	  typeset ylf  # yacc-lex-files
+          for ylf in y.tab.h yacc.o lex.o yacc.c lex.c
+	  do
+            [[ ! -f $ylf ]] || mv $ylf ${ylf}_
+	  done
+        fi
+        cat /dev/null > $makedep.$$
+        perl $sfmakedepend -f $makedep.$$ $upcase -m $mod_ext $incl -- $files
+        cat $makedep.$$ \
+	  | perl -pe 's/\.h/.ok/g; s#(\s+)\./+#$1#g;' \
+	  | perl -pe 's/^.*\.'"${mod_ext}"':.*$//; s/\.'"${mod_ext}"'\b/.o/g;' \
+	  | perl -pe 's/\.(y|l)\.o/.o/; s/^(yacc\.o\s*)(:.*)\bdefs\.ok\s*(.*)/$1$2$3/' \
+	  | uniq >> $makedep
+        if [[ $task = odbsqlcompiler ]] ; then # restore i.e. rename back
+	  typeset ylf  # yacc-lex-files
+          for ylf in y.tab.h yacc.o lex.o yacc.c lex.c
+	  do
+            [[ ! -f ${ylf}_ ]] || mv ${ylf}_ $ylf
+	  done
+        fi
+      else # i.e. odb_filter is yes
+        echo "\$(ODBASE).o: \$(ODBASE).ddl_" >> $makedep
+        files=$(ls -C1 [a-z]*.h | perl -pe 's/\.h/.ok/g; s/\n/ /g;')
+        echo "\$(ODBASE).ddl_: \$(ODBSQL) \$(ODBASE).ddl $files" >> $makedep
+        echo '	@if [[ ! -f $*.ddl_ ]] || [[ $(ODBSQL) -nt $*.ddl_ ]] || \\' >> $makedep
+        for ok in $(ls -C1 [a-z]*.h | perl -pe 's/\.h/.ok/g')
+        do
+        echo '	    [[ '$ok' -nt $*.ddl_ ]] || \\' >> $makedep
+        done
+        echo '	    [[ ! -f $*.c    ]] || [[ ! -f $*.h    ]] ; then \\' >> $makedep
+	echo '	  echo "$(ODB_COMPILE_DDL) $(ODBASE).ddl"; \\' >> $makedep
+	echo '	        $(ODB_COMPILE_DDL) $(ODBASE).ddl ; \\' >> $makedep
+        echo '	fi' >> $makedep
+        ls -C1 *.sql | perl -pe 's/(^.*)\.sql/$1.o: $1.sql \$(ODBASE).ddl_/;' >> $makedep
+      fi
+      #-- .ok's
+      cat /dev/null > $makedep.$$
+      typeset ok
+      for ok in $(egrep ':' $makedep | \
+                  perl -pe 's/^\s+.*://; s/\s+/\n/g;' | \
+                  perl -ne 'if (m/^(\S+)\.ok\b/) { print "$1\n"; }' | sort -u)
+      do
+        echo "$ok.ok: $ok.h" | \
+             perl -pe 's/^(defs\.ok: defs\.h)/$1 yacc.o/' \
+             >> $makedep.$$
+#             perl -pe 's/^(defs\.ok: defs\.h)/y.tab.h: yacc.o\n$1 y.tab.h/'
+#        echo "\ttouch $ok.ok" >> $makedep.$$
+      done
+      cat $makedep.$$ >> $makedep
+      rm -f $makedep.*
+      echo "Dependencies have been created into $RootDir/$proj/$d/$makedep" >&2
+      zaazaajinks
+    fi
+  done
+  echo " " >> $makedep_master
+  rm -f $tmpfile
+}
+
+function libifsaux {
+  typeset proj=ifsaux
+  typeset lib=lib$proj
+  echo "Creating dependency files for compilation of project=$proj, library=$lib ..." >&2
+  typeset vpath="../include ../module"
+          vpath="$vpath ../../ifs/common ../../ifs/module"
+          vpath="$vpath ../../obsproc/module ../../obsproc/common ../../obsproc/namelist"
+          vpath="$vpath ../../obsort/module ../../obsort/interface"
+          vpath="$vpath ../../odb/interface"
+  typeset files="module/*.F90 support/*.c support/*.F90"
+          files="$files utilities/*.c utilities/*.F utilities/*.F90 grib_io/*.F"
+          files="$files ../ifs/module/*.F90"
+          files="$files ../ifs/setup/*.F90"
+          files="$files ../obsproc/module/*.F90"
+          files="$files ../obsort/module/*.F90"
+          files="$files ../obsproc/control/*.F90"
+          files="$files ../obsproc/make_cma/*.F90"
+          files="$files ../obsort/shared/*.F90"
+          files="$files ../obsort/util/*.F90"
+  typeset dirs="module support utilities grib_io"
+          dirs="$dirs ../ifs/module ../ifs/setup"
+          dirs="$dirs ../obsproc/module ../obsort/module"
+          dirs="$dirs ../obsproc/control ../obsproc/make_cma"
+          dirs="$dirs ../obsort/shared ../obsort/util"
+  $genmake $proj $proj no "$vpath" "$files" "$dirs"
+}
+
+function libodbsqlcompiler {
+  typeset proj=odb
+  typeset task=odbsqlcompiler
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../include ../../ifsaux/include"
+  typeset files="compiler/*.l compiler/*.y compiler/*.c"
+  typeset dirs="compiler"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libodb {
+  typeset proj=odb
+  typeset task=$proj
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../include ../module ../interface"
+  typeset files="module/*.F90 lib/[a-z]*.F90 lib/[a-z]*.c"
+          files="$files aux/[a-z]*.F90 aux/[a-z]*.c"
+  typeset dirs="module lib aux"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libodbdummy {
+  typeset proj=odb
+  typeset task=odbdummy
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../include ../module ../interface"
+  typeset files="lib/[A-Z]*.F90 lib/[A-Z]*.c"
+  typeset dirs="lib"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libodbport {
+  typeset proj=odb
+  typeset task=odbport
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../../ifs/common ../../ifs/module"
+          vpath="$vpath ../../obsproc/module"
+          vpath="$vpath ../../obsort/module"
+          vpath="$vpath ../include ../module ../interface"
+  typeset files="cma2odb/*.F90 bufr2odb/*.F90 preodb/[a-z]*.F90"
+  typeset dirs="cma2odb bufr2odb preodb"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libodbmain {
+  typeset proj=odb
+  typeset task=odbmain
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../../ifs/common ../../ifs/module"
+          vpath="$vpath ../include ../module ../interface"
+  typeset files="tools/[A-Z]*.F90 tools/*.c"
+  typeset dirs="tools"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libmpi_serial { # there is no VOB "mpi_serial", thus treated as if odb's task
+  typeset proj=odb
+  typeset task=mpi_serial
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath=""
+  typeset files="extras/mpi_serial/*.F extras/mpi_serial/*.c"
+  typeset dirs="extras/mpi_serial"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libemos { # there is no VOB "emos", thus treated as if odb's task
+  typeset proj=odb
+  typeset task=emos
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath=""
+  typeset files="extras/emos/*.F extras/emos/*.c extras/gribex/*.F"
+  typeset dirs="extras/emos extras/gribex"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libec { # there is no VOB "ec", thus treated as if odb's task
+  typeset proj=odb
+  typeset task=ec
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath=""
+  typeset files="extras/ec/*.c extras/ec/*.F"
+  typeset dirs="extras/ec"
+  $genmake $proj $task no "$vpath" "$files" "$dirs"
+}
+
+function libobstat {
+  typeset proj=obstat
+  typeset lib=lib$proj
+  echo "Creating dependency files for compilation of project=$proj, library=$lib ..." >&2
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../../odb/interface ../../odb/module ../../odb/include"
+          vpath="$vpath ../module"
+  typeset files="module/*.F90 src/*.F90"
+  typeset dirs="module src"
+  $genmake $proj $proj no "$vpath" "$files" "$dirs"
+}
+
+function libddl {
+  [[ $# -lt 1 ]] && return
+  typeset db=$1
+  typeset proj=odb
+  typeset task=$db
+  typeset lib=lib$task
+  echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
+  typeset vpath="../ddl.$db"
+  typeset files="ddl.$db/*.ddl ddl.$db/*.sql"
+  typeset dirs="ddl.$db"
+  $genmake $proj $task yes "$vpath" "$files" "$dirs"
+}
+
+#=======================================================================
+#-- end functions ---
+#=======================================================================
+
+cd $RootDir || {
+  echo "***Error: Cannot cd to rootdir '$RootDir'" >&2
+  exit 1
+}
+
+if [[ "$genmake" = genmake ]] ; then
+  sfmakedepend=$RootDir/odb/scripts/sfmakedepend
+  makearch=$RootDir/odb/scripts/make.$arch
+  makextra=$RootDir/odb/scripts/make.extra
+  makefile=$RootDir/odb/scripts/makefile
+  makerootdir=$RootDir/make.rootdir
+  
+  [[ -s $makearch ]] || {
+    echo "***Error: Architecture depended compiler flag file is empty or not found." >&2
+    echo "          Please supply non-empty file '$makearch' to proceed or" >&2
+    echo "          check your ARCH variable (check option '-a arch')" >&2
+    exit 1
+  }
+  
+  rm -f $makerootdir
+  echo "ROOTDIR=$RootDir" > $makerootdir
+  
+  #-- Search for gmake syntax from architecture depended compiler flag file
+  rc=0
+  egrep '^(ifeq|MAKE=gmake)' $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # GNU-make syntax found
+    echo "MAKE=gmake" >>   $makerootdir
+  else                      # Use regular 'make'
+    echo "MAKE=make"  >>   $makerootdir
+  fi
+  
+  #-- Search for ARCH, if any
+  rc=0
+  egrep "^ARCH=" $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^ARCH=" $makearch >> $makerootdir
+  fi
+  
+  #-- Search for SHELL, if any
+  rc=0
+  egrep "^SHELL=" $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^SHELL=" $makearch >> $makerootdir
+  fi
+  
+  #-- Search for INSTALL_DIR, if any
+  rc=0
+  egrep "^INSTALL_DIR=" $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^INSTALL_DIR=" $makearch >> $makerootdir
+  fi
+  
+  #-- Search for MODUPCASE and MOD_EXT, if any
+  rc=0
+  egrep "^(MODUPCASE|MOD_EXT)=" $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^(MODUPCASE|MOD_EXT)=" $makearch >> $makerootdir
+  fi
+  
+  rm -f $(basename $makextra)
+  ln -s $makextra .
+  
+  #-- Make sure the top level $makearch stays empty
+  #   so that we have a chance to change $(MAKE) from make to gmake on some systems
+  rm -f $(basename $makearch)
+  cat /dev/null > $(basename $makearch)
+fi # if [[ "$genmake" = genmake ]] ; then ...
+
+for func in $Libs
+do
+  eval lib$func || echo "***Warning: Function lib$func not defined" >&2
+done
+
+for func in $DBs
+do
+  libddl $func || :
+done
+
+#=======================================================================
+
+exit 0
+
+#=======================================================================
+

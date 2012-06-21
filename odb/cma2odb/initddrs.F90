@@ -150,8 +150,9 @@ do j=1,NROWS_MOBHDR
 
   max_obstype = max(max_obstype, obs_type)
   nobs(obs_type) = nobs(obs_type) + 1
-  code_type  = MOBHDR(j,MDBOCH)
-  code_type  = IBITS(code_type,NCDTBP,NCDTOC)
+! code_type  = MOBHDR(j,MDBOCH)
+! code_type  = IBITS(code_type,NCDTBP,NCDTOC)
+  code_type  = MOBHDR(j,MDB_CODETYPE_AT_HDR)
 
   if (obs_type == NSATEM) then
     if (code_type == NSTMCD .or. code_type == NSTOVS) then
@@ -172,15 +173,18 @@ do j=1,NROWS_MOBHDR
   endif
 
   if (LECMWF) then
-    CALL ODB2ECMA_LEN(&
-     & log_io, &
-     & obs_type, code_type, &
-     & ICOBSQNO, ICCDSQNO, &
-     & IHEADFL, IHEADOL, IHEADERL, &
-     & IBODYEFL, IBODYERL, IBODYETL, IBODYEL) 
-
-    CALL GETHEAD(obs_type, code_type, ICOBSQNO, ICCDSQNO,&
-     & IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL) 
+!-- old stuff; not needed in CMA-less environment
+!    CALL ODB2ECMA_LEN(&
+!        log_io, &
+!        obs_type, code_type, &
+!        ICOBSQNO, ICCDSQNO, &
+!        IHEADFL, IHEADOL, IHEADERL, &
+!        IBODYEFL, IBODYERL, IBODYETL, IBODYEL)
+!
+!    CALL GETHEAD(obs_type, code_type, ICOBSQNO, ICCDSQNO,&
+!                 IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL)
+    IHEADERL = 0
+    IBODYEL = 0
   else
     CALL o2e_initlong(obs_type, code_type, IREPORT, IHEADERL, IBODYEL)
   endif

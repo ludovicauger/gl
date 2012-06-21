@@ -88,6 +88,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        A. Bogatchev : 03-05-01 B-level - no modification
 !        A. Bogatchev : 03-09-24 Introducing GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   07-Oct-2004 removed "INTERFACE END INTEFACE" 
+!                                  for aladin routines
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,11 +99,10 @@ IMPLICIT NONE
 
 ! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTERFACE
-#include "etrmtos.h"
-#include "etrstom.h"
-#include "espc.h"
-END INTERFACE
+
+#include "etrmtos.intfb.h"
+#include "etrstom.intfb.h"
+#include "espc.intfb.h"
 
 #include "abor1.intfb.h"
 #include "espos.intfb.h"

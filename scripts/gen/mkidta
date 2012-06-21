@@ -1,5 +1,5 @@
 :
-#mkidta               version:  20030806
+#mkidta               version:  20040331
 set  -euxv
 
 #=======================================================================
@@ -146,6 +146,8 @@ fi
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 elif [[ $STREAM = MAED ]] ; then
   nstream=1037
 else

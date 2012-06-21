@@ -31,6 +31,7 @@ CREATE VIEW tovsrtovs_robody_1 AS
          an_depar,                     // possibly updated
   FROM   index, hdr, body, errstat
   WHERE  obstype = $satem
-    AND  (obschar.codetype = $tovs OR obschar.codetype = $rtovs)
+    AND  (codetype = $tovs OR codetype = $rtovs)
+//  AND  (obschar.codetype = $tovs OR obschar.codetype = $rtovs)
     AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

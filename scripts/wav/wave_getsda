@@ -1,5 +1,5 @@
 :
-#wave_getsda      version:  20031120
+#wave_getsda      version:  20040812
 set -euxv
 #======================================================================
 #                                                                   
@@ -98,7 +98,13 @@ enddate=$(substring $end_date 1 10)00
 nang=$WAMNANG
 nfre=$WAMNFRE
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  grid='0.36/0.36'
+  area=' 80.4/ 0./ -78./359.64'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global50 ]] ; then
   grid='0.5/0.5'
   area=' 81./ 0./ -81./359.5'
   domain=G
@@ -122,6 +128,10 @@ elif [[ $WAMRESOL = global300 ]] ; then
   domain=G
   grid_par="GRID=${grid},"
   ar_par="AR=${area},"
+elif [[ $WAMRESOL = global511 ]] ; then
+  domain=G
+  grid_par=""
+  ar_par=""
 elif [[ $WAMRESOL = medite25 ]] ; then
   grid='0.25/0.25'
   area=' 81./ -98.0/ 9.0/42.0'
@@ -259,7 +269,7 @@ EOF
 
   typeset -Z7 anal_period
   ((anal_period = analysis_length * 3600 ))
-  typeset -Z7 fcst_period
+  typeset -Z10 fcst_period
   ((fcst_period = forecast_length * 3600 ))
   typeset -Z6 wind_step 
   ((wind_step = step * 3600 ))
@@ -335,8 +345,15 @@ date_ers2_sar=1998070100
 date_envi_emos=2003072118
 date_envi_ralt=2003100618  # date after which ENVISAT alt data are in ralt
 
+date_jaso_emos=2003102018
+date_jaso_ralt=2003112018         # date from when Jason alt data are in ralt
+
 # date of availability of unblocked bufr files for altimeter data
 date_block_wave=1996090100
+
+# from which data are available as stream dcda 
+# (they are still available as stream da but only for 00 and 12Z)
+date_dcda=2004062900
 
 oroot=${OROOT:=/hpcb/emos_data}
 fsoroot=${FSOROOT:=/emos}
@@ -374,35 +391,41 @@ if [[ "$WAMALT" = "yes" ]] ; then
     yyyymm=$(substring $current_date 1 6)
     ddhh=$(substring $current_date 7 10)
 
+#   we will take the data from dcda if possible
+    if [[ $current_date -ge $date_dcda ]] ; then
+#     when running in operations dcda data are not yet available for date=end_an_date
+      if [[ $wclass = od && $current_date -ge $end_an_date ]] ; then
+        sdstream=da
+      else
+        sdstream=dcda
+      fi
+    else
+      sdstream=da
+    fi
+
 #   Operational directories and paths
-    odir=$oroot/$basever/${current_date}/an
     opath=$fsoroot/$basever/$yyyymm/$ddhh
 
 #   Fetch wave ERS1 altimeter data
-    if [[ -s $odir/ralt1 ]] ; then
-      cp  $odir/ralt1  $WDIR/ralt1
-    elif [[ $current_date -ge $date_ers1_alt_start && \
-            $current_date -le $date_ers1_alt_end ]] ; then
+    if [[ $current_date -ge $date_ers1_alt_start && \
+          $current_date -le $date_ers1_alt_end ]] ; then
       ecp -o ec:$opath/ralt1  $WDIR/ralt1 || :
-    fi
-
-    if [[ -s $WDIR/ralt1 ]] ; then
-      if [[ $current_date -lt $date_block_wave ]] ; then
-        unblock $WDIR/ralt1 unblocked_ralt1
-        mv unblocked_ralt1 $WDIR/ralt1
+      if [[ -s $WDIR/ralt1 ]] ; then
+        if [[ $current_date -lt $date_block_wave ]] ; then
+          unblock $WDIR/ralt1 unblocked_ralt1
+          mv unblocked_ralt1 $WDIR/ralt1
+        fi
       fi
     fi
 
 #   Fetch wave ERS2 altimeter data and ENVISAT altimeter data (if available)
-    if [[ -s $odir/ralt ]] ; then
-      cp  $odir/ralt  $WDIR/ralt
-    elif [[ $current_date -ge $dateai_ralt ]] ; then
+    if [[ $current_date -ge $dateai_ralt ]] ; then
       yyyymmdd=$(substring $current_date 1 8)
       hh=$(substring $current_date 9 10)
       mars  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,
-          obstype=ralt,expver=0001,target="$WDIR/ralt".
+          obstype=ralt,expver=0001,stream=$sdstream,target="$WDIR/ralt".
 EOF
     elif [[ $current_date -ge $date_ers2_alt_start ]] ; then
       ecp -o ec:$opath/ralt  $WDIR/ralt || :
@@ -411,23 +434,28 @@ EOF
     fi
 
     if [[ $current_date -lt $date_block_wave ]] ; then
-      unblock $WDIR/ralt unblocked_ralt
-      mv unblocked_ralt $WDIR/ralt
+      if [[ -s $WDIR/ralt ]] ; then
+        unblock $WDIR/ralt unblocked_ralt
+        mv unblocked_ralt $WDIR/ralt
+      fi
     fi
 
 #   separate ERS-2 and ENVISAT altimeter data
 
     if [[ $current_date -ge $date_envi_ralt ]] ; then
-cat > request <<EOF
+      cat > request <<EOF
 STYP    1            213
 EOF
-
       bufr_filter -r request -i $WDIR/ralt -o $WDIR/WWV -t $WDIR/raltr
 
-cat > request <<EOF
+      if [[ $current_date -ge $date_jaso_ralt ]] ; then
+        cat > request <<EOF
 STYP    1            214
 EOF
-      bufr_filter -r request -i $WDIR/raltr -o $WDIR/JAS -t $WDIR/ralt2
+        bufr_filter -r request -i $WDIR/raltr -o $WDIR/JAS -t $WDIR/ralt2
+      else
+        mv $WDIR/raltr $WDIR/ralt2
+      fi
 
     else
       cp $WDIR/ralt $WDIR/ralt2
@@ -437,14 +465,23 @@ EOF
       if [[ $current_date -ge $date_envi_emos ]] ; then
        ecp -o ec:/emos/ERA2/$yyyymm/$ddhh/ERA20001${yyyymm}${ddhh}.DAT $WDIR/WWV
       fi
+
     fi
+
+    if [[ $current_date -ge $date_jaso_emos && $current_date -lt $date_jaso_ralt ]] ; then
+      # Fetch wave Jason radar altimeter data (if they are not in ralt)
+      rm  -f $WDIR/JAS
+      ecp -o ec:/emos/JASO/$yyyymm/$ddhh/JASO0001${yyyymm}${ddhh}.DAT $WDIR/JAS
+    fi
+
     touch $WDIR/WWV
+    touch $WDIR/JAS
 
 
 #   preprocess altimeter (all of them) data
     wave_getalt -t $current_date -w
 
-    rm -f $WDIR/ralt1 $WDIR/ralt $WDIR/WWV
+    rm -f $WDIR/ralt1 $WDIR/ralt $WDIR/WWV $WDIR/JAS
     current_date=$(newdate $current_date $alt_period )
   done
 fi
@@ -475,20 +512,29 @@ if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
     yyyymm=$(substring $current_date 1 6)
     ddhh=$(substring $current_date 7 10)
 
+#   we will take the data from dcda if possible
+    if [[ $current_date -ge $date_dcda ]] ; then
+#     when running in operations dcda data are not yet available for date=end_an_date
+      if [[ $wclass = od && $current_date -ge $end_an_date ]] ; then
+        sdstream=da
+      else
+        sdstream=dcda
+      fi
+    else
+      sdstream=da
+    fi
+
 #   Operational directories and paths
-    odir=$oroot/$basever/${current_date}/an
     opath=$fsoroot/$basever/$yyyymm/$ddhh
 
 #   Fetch SAR data
-    if [[ -s $odir/wavescat ]] ; then
-      cp  $odir/wavescat $WDIR/wavescat
-    elif [[ $current_date -ge $dateai_wavescat ]] ; then
+    if [[ $current_date -ge $dateai_wavescat ]] ; then
       yyyymmdd=$(substring $current_date 1 8)
       hh=$(substring $current_date 9 10)
       mars  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,
-          obstype=wavescat,expver=0001,target="$WDIR/wavescat".
+          obstype=wavescat,expver=0001,stream=$sdstream,target="$WDIR/wavescat".
 EOF
     elif [[ $current_date -ge $date_ers2_sar ]] ; then
       ecp  ec:$opath/wavescat  $WDIR/wavescat || :

@@ -1,5 +1,5 @@
 :
-#seismograms                version:  20010917
+#seismograms                version:  20040820
 set  +euxv
 
 #=======================================================================
@@ -24,6 +24,12 @@ set  +euxv
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )
 
+SKIP=yes
+if [ $SKIP = 'yes' ]
+then
+  echo 'this task is skipped.'
+  exit
+fi
 MoS=/era/data/bin/MonthlySuite
 DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
 PxD=$ERAPRODUCTS/$EXPVER/endmonth/plots/an_incr_seismo

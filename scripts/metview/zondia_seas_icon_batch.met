@@ -5,451 +5,64 @@
 # Martin Koehler & Thomas Jung
 #--------------------------------------------------------------#
 
+# for AIX:
+#extern avgtime "/home/pa/pao/metview/Metview/Macros/aix/avgtime"
+# for linux:
+#extern avgtime "/home/pa/pao/metview/Metview/Macros/linux/avgtime"
+# real time compilation:
+extern avgtime "avgtime"
+
+
 # Using the new visualisation module 
-plotter(2) 
+  plotter(2) 
 
-# Checks running mode
-mode = runmode() 
+  global p_min
+  global p_max
+  global p_scale
+  global lat_min
+  global lat_max
+  global lon_min 
+  global lon_max
+  global ave_dir
 
-# Check wether "edit" has been run
-#dmk if not(mode = "edit") then
-#dmk   fail ("@E Error : This macro must be called with parameters")
-#dmk end if
+################################################################
 
-# --------- Build User Interface ----------
 
-# -- edit handler
-on edit
-
-# --- data mode 
-  output_mode = option_menu(
-    name      : "Output Device",
-    values    : ["PS_FILE","SCREEN"],
-    default   : ["PS_FILE"]
-  )
-
-# --- Forecast Time Steps
-  steps = any(
-    name      : "Forecast Steps (Months)",
-    values    : ["*","/"],
-    default   : [2,3,4]
-  )
-
-# --- Forecast Start Month
-  month_start = any(
-    name      : "Forecast Start Month",
-    values    : ["*"],
-    default   : [11]
-  )
-
-# --- First starting date of the forecast
-  years = any(
-    name      : "Years",
-    values    : ["*","/"],
-    default   : [1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001]
-  )
-
-# --- data mode 
-  data_mode = option_menu(
-    name      : "Data Mode",
-    values    : ["MARS","FILES"],
-    default   : ["FILES"]
-  )
-
-# --- data mode
-  file_id = any(
-    name      : "Additional File Identifier",
-    values    : ["@"],
-    default   : ["uvwTq"]
-  )
-
-
-# --- Data Modes 
-# Changes:
-# 14/01/02 "EXPER_AN" has been added
-  exp_mode1 = option_menu(
-    name      : "Data Type of Control Dataset",
-    values    : ["OPER_AN","ERA40"],
-    default   : ["OPER_AN"]
-  )
-  exp_mode2 = option_menu(
-    name      : "Data Type of Forecast Dataset",
-    values    : ["OPER_SEAS","RD_SEAS"],
-    default   : ["OPER_SEAS"]
-  )
-
-# --- Experiment Identifier
-  exid1 = any(
-    name      : "Control Experiment Identifier",
-    values    : ["@"],
-    default   : ["1"]
-  )
-  exid2 = any(
-    name      : "Forecast Experiment Identifier",
-    values    : ["@"],
-    default   : ["1"]
-  )
-
-# --- System
-  system = option_menu(
-    name      : "System",
-    values    : [1,2],
-    default   : [2]
-  )
-
-# --- Vertical Levels
-  lev_type = option_menu(
-    name      : "Level Type",
-    values    : ["pl","ml","pt"],
-    default   : ["pl"]
-  )
-
-# --- Vertical Levels
-  levels = any(
-    name      : "Level List",
-    values    : ["*","/"],
-    default   : [1000,850,700,500,200]
-  )
-
-# --- Vertical Range
-  p_min = any(
-    name      : "Lowermost Level",
-    values    : ["*"],
-    default   : [1000]
-  )
-  p_max = any(
-    name      : "Uppermost Level",
-    values    : ["*"],
-    default   : [200]
-  )
-
-# --- Vertical Scaling
-  p_scale = option_menu(
-    name      : "Vertical Scaling",
-    values    : ["linear","log"],
-    default   : ["linear"]
-  )
-
-# --- Parameter list
-  param = any(
-    name      : "Parameter List",
-    values    : ["@","/"],
-    default   : ["u","v","T","q"]
-  )
-
-# --- Statistic
-  statistic = option_menu(
-    name      : "Statistic",
-    values    : ["Average","Standard Deviation"],
-    default   : ["Average"]
-  )
-
-# --- Plotting Modus
-  plot_modus = option_menu(
-    name      : "Plotting Mode",
-    values    : ["Average Difference","Average"],
-    default   : ["Average Difference"]
-  )
-
-# --- Contour Modus
-  cont_modus = option_menu(
-    name      : "Contour Mode",
-    values    : ["Contour Shading","Fancy Contour Shading","Contour Levels"],
-    default   : ["Contour Shading"]
-  )
-
-# --- Contour Intervals 
-  cint_param = any(
-    name      : "Contour Intervals",
-    values    : ["*","/"],
-    default   : [0.5,0.2,0.5,0.0001]
-  )
-
-# --- Contour Intervals 
-  cmax_param = any(
-    name      : "Maximum Shading Values",
-    values    : ["*","/"],
-    default   : [10.0,1.5,5.0,0.002]
-  )
-
-# --- Scale
-  scale = any(
-    name      : "Scale",
-    values    : ["*","/"],
-    default   : [1.0,1.0,1.0,1.0]
-  )
-
-# --- Offset
-  offset = any(
-    name      : "Offset",
-    values    : ["*","/"],
-    default   : [0.0,0.0,0.0,0.0]
-  )
-
-# --- Horizontal Resolution
-  hor = any(
-    name      : "Horizontal Resolution (Latitude/Longitude)",
-    values    : ["*","/"],
-    default   : [2.5,2.5]
-  )
-
-# --- Latitude Range
-  lat = any(
-    name      : "Latitude Range",
-    values    : ["*","/"],
-    default   : [-90.0,90.0]
-  )
-
-# --- Longitude Range
-  lon = any(
-    name      : "Longitude Range",
-    values    : ["*","/"],
-    default   : [-180.0,180.0]
-  )
-
-# --- Averaging Direction
-  ave_dir = option_menu(
-    name      : "Averaging Direction",
-    values    : ["EW","NS"],
-    default   : ["EW"]
-  )
-
-# --- Verbose
-  verbose = option_menu(
-    name      : "Verbose Mode",
-    values    : [0,1],
-    default   : [1]
-  )
-
-  bg = option_menu(
-    name      : "Background",
-    values    : [0,1],
-    default   : [0]
-  )
-
-  isig = option_menu(
-    name      : "Significance Test",
-    values    : ["t-Test","Bootstrap","None"],
-    default   : ["None"]
-  )
-
-  p_lev = slider(
-    name      : "Significance Level (percent)",
-    min       : 1,
-    max       : 20,
-    step      : 1,
-    default   : [5]
-  )
-
-  ens_con = any(
-    name      : "Ensemble Members (Control Data)",
-    values    : ["*","/"],
-    default   : [0,1,2,3,4]
-  )
-
-  ens_exp = any(
-    name      : "Ensemble Members (Forecast Data)",
-    values    : ["*","/"],
-    default   : [0,1,2,3,4]
-  )
-
-# New Order (11/01/02)
-  return[data_mode,years,month_start,steps,exp_mode1,exid1,ens_con,exp_mode2,exid2,ens_exp,system,param,lev_type,levels,statistic,plot_modus,cont_modus,cint_param,cmax_param,scale,offset,hor,lat,lon,ave_dir,p_min,p_max,p_scale,verbose,bg,isig,p_lev,output_mode,file_id]
-
-end edit     # end of edit handler
-
-on visualize(in_list)
-  fail("@E Visualize currently not implemented")
-end visualize
-
-on examine(in_list)
-  fail("@E Examine currently not implemented")
-end examine
-
-# --------- execute handler -----------------
-#dmk on execute(in_list)
-#---
-#  output_mode = in_list["Output Device"]
-
-#  fc_steps = in_list["Forecast Steps (Months)"]
-
-#  years = in_list["Years"]
-
-#  month_start = in_list["Forecast Start Month"]
-
-#  data_mode = in_list["Data Mode"]
-
-#  file_id = in_list["Additional File Identifier"]
-
-#  exp_mode=[]
-#  exp_mode=exp_mode&[in_list["Data Type of Control Dataset"]]
-#  exp_mode=exp_mode&[in_list["Data Type of Forecast Dataset"]]
-
-#  exid=[]
-#  exid=exid&[in_list["Control Experiment Identifier"]]
-#  exid=exid&[in_list["Forecast Experiment Identifier"]]
-#  if exid[1] = 1 then
-#    exid[1] = '1'
-#  end if
-#  if exid[2] = 1 then
-#    exid[2] = '1'
-#  end if
-
-#  system = in_list["System"]
-
-#  lev_type = in_list["Level Type"]
-
-#  levels = in_list["Level List"]
-
-   global p_min
-   global p_max
-
-#  p_min = in_list["Lowermost Level"]
-#  p_max = in_list["Uppermost Level"]
-
-   global p_scale
-#  p_scale = in_list["Vertical Scaling"]
-
-#  param=in_list["Parameter List"]
-
-#  statistic=in_list["Statistic"]
-
-#  plot_modus=in_list["Plotting Mode"]
-
-#  cont_modus=in_list["Contour Mode"]
-
-#  cint_param=in_list["Contour Intervals"]
-
-#  cmax_param=in_list["Maximum Shading Values"]
-
-#  scale=in_list["Scale"]
-
-#  offset=in_list["Offset"]
-
-#  help=in_list["Horizontal Resolution (Latitude/Longitude)"]
-#  dlat=help[1]
-#  dlon=help[2]
-
-   global lat_min
-   global lat_max
-#  help=in_list["Latitude Range"]
-#  lat_min=help[1]
-#  lat_max=help[2]
-
-   global lon_min 
-   global lon_max
-#  help=in_list["Longitude Range"]
-#  lon_min=help[1]
-#  lon_max=help[2]
-
-   global ave_dir
-#  ave_dir=in_list["Averaging Direction"]
-
-#  verbose=in_list["Verbose Mode"]
-
-#  background=in_list["Background"]
-
-#  isig=in_list["Significance Test"]
-
-#  p_lev=in_list["Significance Level (percent)"]
-
-#  ensnum_con=in_list["Ensemble Members (Control Data)"]
-
-#  ensnum_exp=in_list["Ensemble Members (Forecast Data)"]
-
-###########################################################################
-
-# argument list processing:
+# argument list processing
 
   x = arguments()
   print("parameters: ", x)
-  exid     = ["",""]
-  exid[1]  = x[1]    # experiment ID1 (e.g. ERA40 or e8s7 or e9va)
-  exid[2]  = x[2]    # experiment ID2 (e.g. e9va)
-  lev_type = x[3]    # level type (ml=model levels, pl=pressure levels)
-  inidate  = x[4]    # initial time (e.g. 19871101 or 19871101)
-  stat     = x[5]    # statistic ("avg" or "std")
-  
-# set up
+  exid       = ["",""]
+  exid[1]    = x[1]    # control exp ID (e.g. ERA40 or e8s7 or e9va)
+  exid[2]    = x[2]    # experiment ID (e.g. e9va)
+  inidate    = x[3]    # initial date of first ensemble member (e.g. 19871101)
+  nens       = x[4]    # number of ensemble members
+  yymm_start = x[5]    # first yyyymm in averaging period
+  mm_len     = x[6]    # length of averaging period in months
+  lev_type   = x[7]    # level type (ml=model levels, pl=pressure levels)
+  nlev       = x[8]    # number of levels (e.g. 60 or 91)
+  stat       = x[9]    # statistic ("avg" or "std")
 
-  output_mode    = "PS_FILE"
-  fc_steps       = [2,3,4]
-  years          = 1987
-  if inidate < 19870600 then
-    month_start  = 5        # summer run
-  else
-    month_start  = 11       # winter run
-  end if
+
+# Period
+
+  fc_steps     = [2,3,4]               #irrelevant
+  years        = 1987                  #  -"-
+  month_start  = 5                     #  -"-
+
+
+# Misc
+
   data_mode      = "FILES"
   file_id        = lev_type
-  exp_mode       = ["ERA40","RD_SEAS"]
+  exp_mode       = ["RD_SEAS","RD_SEAS"]
   if exid[1] = "ERA40" then
     exp_mode[1]  = "ERA40"
-    exid[1]      = "12"
-  else
-    exp_mode[1]  = "RD_SEAS"
-  end if
-  system         = 2
-  p_scale        = "linear"
-
-  if lev_type = "pl" then
-
-   #levels       = [1,2,3,5,7,10,20,30,50,70,100,200,250,300,400,500,600,700,850,925,1000] #consensus (climate&ERA40)
-    levels       = [1000,925,850,700,600,500,400,300,200,100,50,10]
-    p_min        = 1000
-    p_max        = 10
-   # ... variables available on pressure levels by default
-    if exid[1] = exid[2] then
-      param      = ["T" ,"R","U","V","W"  ,"Q" ]
-      cint_param = [2   ,5  ,2  ,0.5,0.005,1   ]
-      cmax_param = [300 ,100,50 ,5  ,0.1  ,20  ]
-      scale      = [1   ,1  ,1  ,1  ,1    ,1000]
-    else
-      param      = ["T" ,"R","U","V","W"  ,"Q" ]
-      cint_param = [0.25,1  ,0.5,0.2,0.002,0.1 ]
-      cmax_param = [10  ,30 ,10 ,2  ,0.05 ,2   ]
-      scale      = [1   ,1  ,1  ,1  ,1    ,1000]
-    end if
-
-  else  #ml
-
-    levels       = [20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]
-    p_min        = 60
-    p_max        = 20
-   # ... variables available on model levels by default
-    if exid[1] = exid[2] then
-      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]
-      cint_param = [2   ,2  ,0.5,0.005,1   ,5   ,5      ,5      ]
-      cmax_param = [300 ,50 ,5  ,0.1  ,20  ,100 ,100    ,100    ]
-      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]
-    else
-      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]
-      cint_param = [0.25,0.5,0.2,0.002,0.1 ,1   ,1      ,1      ]
-      cmax_param = [10  ,10 ,2  ,0.05 ,2   ,20  ,20     ,20     ]
-      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]
-    end if
   end if
 
-# param       = ["T", "R", "Q",     "CC",  "CLWC",   "CIWC",   "U","V","W"]
-# cint_param  = [0.2, 1,   0.0001,  0.01,  0.000001 ,0.000001, 0.5,0.1,0.002]
-# cmax_param  = [5,   20,  0.001,   0.2,   0.00002,  0.00002,  10, 1.5,0.05]
-# cint_param  = [0.05,0.25,0.000025,0.0025,0.0000002,0.0000002,0.5,0.1,0.002]
-# cmax_param  = [1,   5,   0.00025, 0.05,  0.000004, 0.000004, 10, 1.5,0.05]
 
-# param       = ["T","R","Q"]
-# cint_param  = [0.2,1,  0.0001]
-# cmax_param  = [5,  20, 0.001]
+# Statistic
 
-# param       = ["U","V","W"]
-# cint_param  = [0.5,0.1,0.002]
-# cmax_param  = [10, 1.5,0.05]
-
-  offset         = nil
-  for nn = 1 to count(param) do 
-    offset       = offset & [0]
-  end for
-
-  cont_modus     = "Fancy Contour Shading"
   if exid[1] = exid[2] then
     plot_modus   = "Average"
   else
@@ -463,6 +76,67 @@ end examine
     statname     = "stdev"
   end if
 
+
+# Variables, units & scaling
+
+  if lev_type = "pl" then
+
+    levels       = [1,2,3,5,7,10,20,30,50,70,100,150,200,250,300,400,500,
+                    600,700,775,850,925,1000]          #23 levels (climate&ERA40)
+    p_min        = 1000
+    p_max        = 1
+   # ... variables available on pressure levels by default
+    if plot_modus  = "Average Difference" then
+      param      = ["T" ,"R","U","V","W"  ,"Q" ]
+      cint_param = [0.5 ,2  ,1  ,0.2,0.002,0.2 ]
+      cmin_param = cint_param
+      cmax_param = [10  ,30 ,10 ,2  ,0.05 ,2   ]
+      scale      = [1   ,1  ,1  ,1  ,1    ,1000]
+    else
+      param      = ["T" ,"R","U","V","W"  ,"Q" ]
+      cint_param = [2   ,5  ,2  ,0.5,0.005,1   ]
+      cmin_param = [220 ,5  ,2  ,0.5,0.005,1   ]
+      cmax_param = [300 ,100,40 ,5  ,0.1  ,20  ]
+      scale      = [1   ,1  ,1  ,1  ,1    ,1000]
+    end if
+
+  else  #ml
+
+    levels = []
+    for k=1 to nlev do
+      levels     = levels&[k]
+    end for
+    p_min        = nlev
+    p_max        = 1
+#   p_max        = 20
+
+   # ... variables available on model levels by default          physical process tendencies
+    if plot_modus  = "Average Difference" then                 # T,vdf T,cu  T,cld q,vdf    q,cu     q,cld    qli,vdf  qli,cld   fc,vdf fc,cld       
+      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]#,86   ,84   ,90   ,87      ,85      ,91      ,88      ,98       ,89    ,80     ]
+      cint_param = [0.5 ,1  ,0.2,0.002,0.2 ,1   ,2      ,2      ]#,0.2  ,0.1  ,0.2  ,0.1     ,0.1     ,0.1     ,0.05    ,0.05     ,10    ,10     ]
+      cmin_param = cint_param 	                                                                   
+      cmax_param = [10  ,10 ,2  ,0.05 ,2   ,20  ,20     ,20     ]#,2    ,1    ,2    ,2       ,2       ,1       ,0.5     ,0.5      ,100   ,100    ]
+      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]#,86400,86400,86400,86400000,86400000,86400000,86400000,86400000,8640000,8640000]
+    else                                                                                                                                             
+      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]#,86   ,84   ,90   ,87      ,85      ,91      ,88      ,98       ,89    ,80     ]
+      cint_param = [2   ,2  ,0.5,0.005,2   ,5   ,10     ,5      ]#,1    ,0.5  ,0.2  ,0.5     ,0.5     ,0.1     ,0.1     ,0.1      ,10    ,10     ]
+      cmin_param = [220 ,2  ,0.5,0.005,2   ,5   ,10     ,5      ]#,-8   ,-5   ,-2   ,0.5     ,-5      ,-1      ,-1      ,-1       ,-100  ,-100   ]
+      cmax_param = [300 ,40 ,5  ,0.1  ,20  ,100 ,60     ,30     ]#,8    ,5    ,3    ,5       ,1       ,1       ,1       ,1        ,100   ,100    ]
+      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]#,86400,86400,86400,86400000,86400000,86400000,86400000,86400000,8640000,8640000]
+    end if
+
+  end if
+
+
+# Plot specifics
+
+  offset         = nil
+  for nn = 1 to count(param) do 
+    offset       = offset & [0]
+  end for
+
+  output_mode    = "PS_FILE"
+  cont_modus     = "Fancy Contour Shading"
   dlat           = 2.5
   dlon           = 2.5
   lat_min        = -90
@@ -476,6 +150,8 @@ end examine
   p_lev          = 5
   ensnum_con     = [0] # irrelevant, if "from files"
   ensnum_exp     = [0] #        -"-
+  system         = 2
+  p_scale        = "linear"
 
 ###########################################################################
 
@@ -486,15 +162,15 @@ end examine
   if verbose = 1 then
     print("@I User Definitions:")
     print("@I  Output Device       : ", output_mode)
-    print("@I  Forecast time steps : ", fc_steps)
-    print("@I  Years to be processed: ", years)
+#   print("@I  Forecast time steps : ", fc_steps)
+#   print("@I  Years to be processed: ", years)
     print("@I  Data obtained from  : ", data_mode)
     print("@I  Additional file ID  : ", file_id)
-    print("@I  Data Type (Control) : ", exp_mode[1])
-    print("@I  Data Type (Forecast): ", exp_mode[2])
+#    print("@I  Data Type (Control) : ", exp_mode[1])
+#    print("@I  Data Type (Forecast): ", exp_mode[2])
     print("@I  Exp. Id. (Control)  : ", exid[1])
     print("@I  Exp. Id. (Forecast) : ", exid[2])
-    print("@I  System              : ", system)
+#   print("@I  System              : ", system)
     print("@I  Level Type          : ", lev_type)
     print("@I  Vertical Levels     : ", levels)
     print("@I  Lowermost Level     : ", p_min)
@@ -506,6 +182,7 @@ end examine
     print("@I  Contour Intervals   : ", cint_param)
     if cont_modus = 'Fancy Contour Shading' then
       print("@I  Maximum Shading Values: ",cmax_param) 
+      print("@I  Minimum Shading Values: ",cmin_param) 
     end if
     print("@I  Scales              : ", scale)
     print("@I  Offset              : ", offset)
@@ -518,8 +195,8 @@ end examine
     else
       print("@I  Average control background fields are plotted")
     end if
-    print("@I  Ensemble Members ",ensnum_con," are used as control") 
-    print("@I  Ensemble Members ",ensnum_exp," are used as forecast") 
+#   print("@I  Ensemble Members ",ensnum_con," are used as control") 
+#   print("@I  Ensemble Members ",ensnum_exp," are used as forecast") 
   end if
 
 # -------- Some consistency checks: Avoid errors --------
@@ -558,7 +235,7 @@ end examine
 # --- set log filename and make working directory
 #xmk userid = getenv("USER")
 #xmk wrkdir = "/scratch/rd/"&userid&"/ZONDIA/
-  wrkdir = getenv("DATADIR") & "/"
+  wrkdir = getenv("PLOTDATA") & "/"
   shell("test -d " & wrkdir & " || mkdir " & wrkdir)
 
 # change p_lev
@@ -570,7 +247,7 @@ end examine
 
 # -------- MAIN LOOP OVER FORECAST STEPS --------
   print("-")
-  print("@I Contructing date_lists filenames and performing MARS retrieval")
+  print("@I Constructing date_lists filenames and performing MARS retrieval")
 
 # --- Make date list ---
   date_list_con=[]
@@ -588,15 +265,17 @@ end examine
   end for
 
   ndates=count(date_list_con)
-  print("@I   Date List (Control): ",date_list_con)
-  print("@I   Date List (Experimental): ",date_list_exp)
+# print("@I   Date List (Control): ",date_list_con)
+# print("@I   Date List (Experimental): ",date_list_exp)
 
 # -------- Make data filenames --------
   num = 0
-  temp=""&wrkdir&"SEAS_"&exp_mode[1]&"_"&exid[1]&"_sys"&system&"_"&date_list_con[1]&"-"&date_list_con[ndates]&"_"&month_start&"_"&file_id&".grb"
-  control_filename=temp
-  temp=""&wrkdir&"SEAS_"&exp_mode[2]&"_"&exid[2]&"_sys"&system&"_"&date_list_con[1]&"-"&date_list_con[ndates]&"_"&month_start&"_"&file_id&".grb"
-  forecast_filename=temp
+#  temp=""&wrkdir&"SEAS_"&exp_mode[1]&"_"&exid[1]&"_sys"&system&"_"&date_list_con[1]&"-"&date_list_con[ndates]&"_"&month_start&"_"&file_id&".grb"
+#  control_filename=temp
+#  temp=""&wrkdir&"SEAS_"&exp_mode[2]&"_"&exid[2]&"_sys"&system&"_"&date_list_con[1]&"-"&date_list_con[ndates]&"_"&month_start&"_"&file_id&".grb"
+#  forecast_filename=temp
+  control_filename =""&wrkdir&"mmean_"&exid[1]&"_"&lev_type&"_alldates.grb"
+  forecast_filename=""&wrkdir&"mmean_"&exid[2]&"_"&lev_type&"_alldates.grb"
 
   print("@I   Control Data from :",control_filename)
   print("@I   Forecast Data from :",forecast_filename)
@@ -604,7 +283,7 @@ end examine
 # -------- MARS retrieval, if necessary --------
   if data_mode = "MARS" then
      print("@I   Data are being retreived from MARS and written to files")
-     include "/home/rd/dij/diag/zondia/zondia-seas-icon_mars.inc"
+     include "zondia-seas-icon_mars"
   else      # from files
      print("@I   Data are being read from existing files")
   end if
@@ -617,10 +296,10 @@ end examine
     print("@I  Processing parameter ",param[iparam],newline)
 
 # -- define postscript file names  
-# Changes:
-# 11/01/02 New name convention for PS files
-    ps_filename  =""&wrkdir&"SEAS_"&statname&"_"&param[iparam]&"_"&lev_type&"_"&exid[1]&"-"&exid[2]&".ps"
-    ps_filename_2=""&wrkdir&"SEAS_"&statname&"_"&param[iparam]&"_"&lev_type&"_"&exid[1]&".ps"
+    ps_filename = ""&wrkdir&"zon_"&exid[1]&"-"&exid[2]&"_"&statname&"_"&param[iparam]&
+                  "_"&lev_type&"_nens"&string(nens)&"_"&yymm_start&"_nmon"&mm_len&".ps"
+    ps_filename_2=""&wrkdir&"zon_"&exid[1]            &"_"&statname&"_"&param[iparam]&
+                  "_"&lev_type&"_nens"&string(nens)&"_"&yymm_start&"_nmon"&mm_len&".ps"
     
 # -- metview settings for output (PS ONLY!)
     File = output(
@@ -667,99 +346,97 @@ end examine
 # -- loop over number of levels: This is necessary to work with little memory
     avg_con = nil        # init control average
     avg_for = nil        # init forecast average
-    sig=nil
+    sig     = nil
     
-    for ilev = 1 to count(levels) by 1 do
-
-      if verbose = 1 then
-        print("@I    Processing level ",levels[ilev])
-      end if
-
 # -- read data and determine average for control
-      control=read(
-        source   :  control_filename,
-        levtype  :  lev_type,
-        levelist :  levels[ilev],
-        parameter:  param[iparam]
-      )
+    control=read(
+      source   :  control_filename,
+      levtype  :  lev_type,
+      levelist :  levels,
+      parameter:  param[iparam]
+    )
 
 # -- read data headers (GRIB); dimensions are needed
-      gridid=getksec2(control[1],1)
-      nlon_con=getksec2(control[1],2)
-      nlat_con=getksec2(control[1],3)
+    gridid=getksec2(control[1],1)
+    nlon_con=getksec2(control[1],2)
+    nlat_con=getksec2(control[1],3)
+    nlev=count(levels)
+    ntime=count(control)/nlev
+    npar=1
 
 # -- check whether data are in grid point space
-      if gridid <> 0 then
-        fail("@E Control data have to be on lat/lon grid. MACRO STOPPED!!")
-      end if
+    if gridid <> 0 then
+      fail("@E Control data have to be on lat/lon grid. MACRO STOPPED!!")
+    end if
 
 # -- calculate average
-      if statistic = "Average" then
-        avg_con=avg_con&mean(scale[iparam]*control+offset[iparam])
-      else
-        isig = "None"
-        avg_con=avg_con&stdev(scale[iparam]*control+offset[iparam])
-      end if
+    if statistic = "Average" then
+      avg_con=avgtime(scale[iparam]*control+offset[iparam],nlon_con,nlat_con,npar,nlev,ntime)
+    else
+#        isig = "None"
+      avg_con=stdtime(scale[iparam]*control+offset[iparam],nlon_con,nlat_con,npar,nlev,ntime)
+    end if
 
 # -- read data and determine average for forecast
-      forecast=read(
-        source   :  forecast_filename,
-        levtype  :  lev_type,
-        levelist :  levels[ilev],
-        parameter:  param[iparam]
-      )
+    forecast=read(
+      source   :  forecast_filename,
+      levtype  :  lev_type,
+      levelist :  levels,
+      parameter:  param[iparam]
+    )
 
 # -- read data headers (GRIB); dimensions are needed
-      gridid=getksec2(forecast[1],1)
-      nlon_for=getksec2(forecast[1],2)
-      nlat_for=getksec2(forecast[1],3)
+    gridid=getksec2(forecast[1],1)
+    nlon_for=getksec2(forecast[1],2)
+    nlat_for=getksec2(forecast[1],3)
+    nlev=count(levels)
+    ntime=count(forecast)/nlev
+    npar=1
 
 # -- check whether data are in grid point space
-      if gridid <> 0 then
-        fail("@E Forecast data have to be on lat/lon grid. MACRO STOPPED!!")
-      end if
+    if gridid <> 0 then
+      fail("@E Forecast data have to be on lat/lon grid. MACRO STOPPED!!")
+    end if
 
-# -- check wheter grid for control and forecast are equal
-      if nlat_con <> nlat_for or nlon_con <> nlon_for then
-        fail("@E Forecast and control grids don't match. MACRO STOPPED!!")
-      end if
+# -- check whether grid for control and forecast are equal
+    if nlat_con <> nlat_for or nlon_con <> nlon_for then
+      fail("@E Forecast and control grids don't match. MACRO STOPPED!!")
+    end if
 
 # -- calculate average
-      if statistic = "Average" then
-        avg_for=avg_for&mean(scale[iparam]*forecast+offset[iparam])
-      else
-        isig = "None"
-        avg_for=avg_for&stdev(scale[iparam]*forecast+offset[iparam])
-      end if
+    if statistic = "Average" then
+      avg_for=avgtime(scale[iparam]*forecast+offset[iparam],nlon_for,nlat_for,npar,nlev,ntime)
+    else
+#      isig = "None"
+      avg_for=stdtime(scale[iparam]*forecast+offset[iparam],nlon_for,nlat_for,npar,nlev,ntime)
+    end if
 
-# -- significance
-      if isig = 't-Test' then
-        sig = sig&ttest(control,nlon_for,nlat_for,ndates,p_lev,forecast)
-      else if isig = 'None' then
-        sig = sig&mean(control)*0
-      else  
-        fail("@E Bootstrap not yet implemented. STOPPED")
-      end if
+# -- significance: DISABLED
+#      if isig = 't-Test' then
+#        sig = sig&ttest(control,nlon_for,nlat_for,ndates,p_lev,forecast)
+#      else if isig = 'None' then
+#        sig = sig&mean(control)*0
+#      else  
+#        fail("@E Bootstrap not yet implemented. STOPPED")
+#      end if
 
-      forecast=0            # remove fieldset from memory
-      control=0             # remove fieldset from memory
-
-    end for                 # end of loop over levels
+#     nens=count(forecast)/count(fc_steps)
 
 # -- calculate difference
     diff = avg_for-avg_con
+
 #dmk diff2 = setdummy(diff,nlon_for,nlat_for,1,count(levels),1,sig)
 
 # load axes definitions
-    include "/home/rd/dij/diag/zondia/zondia_def_axes.inc"
+    include "zondia_def_axes"
 
 # load title definitions
-#xmk include "/home/rd/dij/diag/zondia/zondia-seas_def_title.inc"
-    include "/home/rd/pao/metview/DIAGNOSE/zondia-seas_def_title.inc"
+    ndates=nens
+    include "zondia-seas_def_title"
 
 # load contouring and shading definitions
     cont_max_level_pos=cmax_param[iparam]
-    cont_min_level_pos=cint_param[iparam]
+    cont_min_level_pos=cmin_param[iparam]
     cont_shade_max_level_pos=cont_max_level_pos
     cont_shade_min_level_pos=cont_min_level_pos
 
@@ -768,29 +445,29 @@ end examine
     cont_shade_max_level_neg=(-1)*cont_shade_min_level_pos
     cont_shade_min_level_neg=(-1)*cont_shade_max_level_pos
 
-    include "/home/rd/dij/diag/zondia/zondia_def_contour_test2.inc"
+    include "zondia_def_contour"
 
 # -- plot current error (zonal averaging is done by `average_view'
     when 
        plot_modus = 'Average Difference': 
          if (background = 1 and cont_modus = 'Contour Shading') then
-           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,shade,avg_con,contours_simple_bg,sig,sig_cont)
+           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,shade,avg_con,contours_simple_bg)
          else if (background = 1 and cont_modus = 'Fancy Contour Shading') then
-           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,contours_neg,contours_pos,avg_con,contours_simple_bg,sig,sig_cont)
+           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,contours_neg,contours_pos,avg_con,contours_simple_bg)
          else if (background = 1 and cont_modus = 'Contour Levels') then
-           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,red,blue,avg_con,contours_simple_bg,sig,sig_cont)
+           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,red,blue,avg_con,contours_simple_bg)
          else if (background = 0 and cont_modus = 'Contour Shading') then
-           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,shade,diff,red2,blue2,sig,sig_cont)
+           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,shade,diff,red2,blue2)
          else if (background = 0 and cont_modus = 'Fancy Contour Shading') then
-           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,contours_neg,contours_pos,sig,sig_cont)
+           plot(Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,contours_neg,contours_pos)
          else if (background = 0 and cont_modus = 'Contour Levels') then
-           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,red,blue,sig,sig_cont)
+           plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,diff,red,blue)
          else
            fail("@E Failed while plotting")
          end if
        end
        plot_modus = 'Average':
-         plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,avg_con,shade)
+         plot (Display_Window[1],xs_vert_axis_log_left,xs_horiz_axis_bottom,title,avg_con,shade2)
        end
     end when
 
@@ -800,6 +477,6 @@ end examine
   print("@I ZONDIA-SEAS-ICON_TEST successfully finished")
 
 # --- append some functions
-  include "/home/rd/dij/diag/zondia/zondia-seas_def_display_layout.inc"
+  include "zondia-seas_def_display_layout"
 
 #dmk end execute   # end of execute handler

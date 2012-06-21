@@ -43,7 +43,6 @@ SUBROUTINE JGHCOSIAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND)
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL      95-02-13
 !        L.Isaksen     95-06-06   Reordering of spectral arrays
@@ -52,11 +51,12 @@ SUBROUTINE JGHCOSIAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND)
 !        L.Isaksen     96-05-05   Adapted for Message passing
 !        E.Holm        97-09-08   Included ozone
 !        M.Hamrud      03-08-01   GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,NCMAX    ,&
  & NCPEC2   ,NTMAX    ,NTPEC2  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3
@@ -79,11 +79,8 @@ REAL(KIND=JPRB) :: ZCSP(NCPEC2)
 INTEGER(KIND=JPIM) :: IADD, ICMXSUR, ITMXSUR, JL, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "jghcori.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "jghcori.intfb.h"
 #include "spdicoad.intfb.h"
 
 !     ------------------------------------------------------------------

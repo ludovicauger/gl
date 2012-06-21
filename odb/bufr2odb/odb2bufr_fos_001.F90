@@ -83,7 +83,7 @@ INTEGER(KIND=JPIM)                  :: i_004003, i_004004, i_004005, i_005001
 INTEGER(KIND=JPIM)                  :: i_006001, i_007001, i_007004, i_011192
 INTEGER(KIND=JPIM)                  :: i_011193, i_010195, i_012004, i_013192
 INTEGER(KIND=JPIM)                  :: i_224000, i_236000, i_031031, i_001031
-INTEGER(KIND=JPIM)                  :: i_001032, i_008023
+INTEGER(KIND=JPIM)                  :: i_001032, i_008023, i_001063
 INTEGER(KIND=JPIM)                  :: i_033211, i_001005, i_001011, i_001006
 INTEGER(KIND=JPIM)                  :: i_012001, i_013003, i_011003, i_011004
 INTEGER(KIND=JPIM)                  :: i_224255, i_237000
@@ -167,6 +167,9 @@ if(subtype >=9 .and. subtype <=14 ) then
 elseif(subtype == 19) then
   n=n+1
   ktdlst( n)=001011
+elseif(subtype == 140) then
+  n=n+1
+  ktdlst( n)=001063
 else
   n=n+1
   ktdlst( n)=001001
@@ -250,6 +253,9 @@ if(subtype >=9 .and. subtype <=14 ) then
 elseif(subtype == 19) then
   n=n+1
   template( n)=001011
+elseif(subtype == 140) then
+  n=n+1
+  template( n)=001063
 else
   n=n+1
   template( n)=001001
@@ -310,6 +316,9 @@ if(subtype >=9 .and. subtype <=14 ) then
 elseif(subtype == 19) then
   n=n+1
   i_001011=templateidx(n)
+elseif(subtype == 140) then
+  n=n+1
+  i_001063=templateidx(n)
 else
   n=n+1
   i_001001=templateidx(n)
@@ -482,6 +491,13 @@ do jhdr=1,nrows_hdr
     ival=jhdr*1000+9
     cvals(jhdr)=yident
     values(i_001011+iptsub)=real(ival)
+  elseif(subtype == 140) then
+    ival=jhdr*1000+8
+    cvals(jhdr)=yident
+    values(i_001063+iptsub)=real(ival)
+  else
+    values(i_001001+iptsub)=station_o/1000
+    values(i_001002+iptsub)=station_o - (station_o/1000)*1000
   ENDIF
   values(i_004001+iptsub)=year
   values(i_004002+iptsub)=month
@@ -747,7 +763,6 @@ do jhdr=1,nrows_hdr
 
 enddo ! do jhdr=1,nrows_hdr
 
-return
 IF (LHOOK) CALL DR_HOOK('ODB2BUFR_FOS_001',1,ZHOOK_HANDLE)
 
 end subroutine odb2bufr_fos_001

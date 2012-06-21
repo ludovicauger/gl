@@ -1,5 +1,5 @@
 :
-#mkabs_satrad        version:  20030411
+#mkabs_satrad        version:  20040608
 set  -euxv
 
 #=======================================================================
@@ -7,8 +7,9 @@ set  -euxv
 #     Script mkabs_satrad
 #     ----------------------
 #
-#     Purpose     : Make absolute binaries for ATOVS pre-screening
-#     -------       and Geostationary clear-sky radiance pre-screening
+#     Purpose     : Make absolute binaries for ATOVS pre-screening,
+#     -------       Geostationary clear-sky radiance pre-screening
+#                   and ozone data pre-screening
 #
 #     Usage       : mkabs_satrad
 #     -----
@@ -19,7 +20,8 @@ set  -euxv
 #=======================================================================
 set  +v
 
-ar xv $LIBS/libsatrad.a  screen_1c.o geos_prescreen.o bufr_screen_ssmi.o
+ar xv $LIBS/libsatrad.a  screen_1c.o geos_prescreen.o bufr_screen_ssmi.o \
+                         bufr_screen_ssmi_1d.o reo3_prescreen.o
 
 if [[ $ARCH = ibm_power4 ]] ; then
   LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
@@ -32,19 +34,29 @@ fi
 LD=$(echo "$LD" | sed 's/mpxlf/xlf/')
 
 $LD $LDRFLG -o ${BINS}/an/screen_1c screen_1c.o \
-    -L$LIBS -lsatrad -lifsaux -lemos \
+    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
     -bloadmap:${LOGS}/load.map.screen_1c \
     -bmap:${LOGS}/load.map.screen_1c
 
 $LD $LDRFLG -o ${BINS}/an/geos_prescreen  geos_prescreen.o \
-    -L$LIBS -lsatrad -lifsaux -lemos \
+    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
     -bloadmap:${LOGS}/load.map.geos_prescreen \
     -bmap:${LOGS}/load.map.geos_prescreen
 
 $LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmi  bufr_screen_ssmi.o \
-    -L$LIBS -lsatrad -lifsaux -lemos \
+    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
     -bloadmap:${LOGS}/load.map.bufr_screen_ssmi \
     -bmap:${LOGS}/load.map.bufr_screen_ssmi
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmi_1d  bufr_screen_ssmi_1d.o \
+    -L$LIBS -lsatrad -lifsaux -lodb -lemos -lodbdummy \
+    -bloadmap:${LOGS}/load.map.bufr_screen_ssmi_1d \
+    -bmap:${LOGS}/load.map.bufr_screen_ssmi_1d
+
+$LD $LDRFLG -o ${BINS}/an/reo3_prescreen  reo3_prescreen.o \
+    -L$LIBS -lsatrad -lifsaux -lemos -lodbdummy \
+    -bloadmap:${LOGS}/load.map.reo3_prescreen \
+    -bmap:${LOGS}/load.map.reo3_prescreen
 
 
 echo "Load Map for screen_1c"
@@ -55,5 +67,11 @@ cat  ${LOGS}/load.map.geos_prescreen
 echo ""
 echo "Load Map for bufr_screen_ssmi"
 cat  ${LOGS}/load.map.bufr_screen_ssmi
+echo ""
+echo "Load Map for bufr_screen_ssmi_1d"
+cat  ${LOGS}/load.map.bufr_screen_ssmi_1d
+echo ""
+echo "Load Map for reo3_prescreen"
+cat  ${LOGS}/load.map.reo3_prescreen
 
 exit

@@ -34,6 +34,6 @@ chmod u+x $TMPDIR/*
 #            mode = sfc - surface fields
 #========================================================================
 
-moments -m %mode%
+#moments -m %mode%
 
 %include <endt.h>

@@ -26,12 +26,13 @@ SUBROUTINE SUOBSERR
 
 !**   HISTORY
 !     -------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-DEc-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : RMDI
@@ -50,7 +51,7 @@ USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
-REAL(KIND=JPRM) :: ZRETUNE
+REAL(KIND=JPRB) :: ZRETUNE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cmoctmap.intfb.h"

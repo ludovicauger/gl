@@ -19,6 +19,9 @@ METAPS
 %end
 %include <qsub.h>
 %include <qsub_job.h>
+
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -27,6 +30,10 @@ METAPS
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
 
 cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
 %include <inter_fp>
@@ -58,6 +65,14 @@ export NPES=%NPES%
 #  Interpolate data
 #========================================================================
 
+set -a
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+set +a
+
 lowres_fp
 
 %include <endt.h>
+%include <step2.h>

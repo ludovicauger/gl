@@ -76,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA
 INTEGER(KIND=JPIM) :: IYMD2CD,IRET
 INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=64) :: CDNAME
+CHARACTER(LEN=64) :: CLNAME
 
 INTERFACE
 #include "swapoutdb.h"
@@ -106,61 +106,48 @@ END INTERFACE
 #include "susatret.intfb.h"
 #include "suscre0.intfb.h"
 #include "suvnmb.intfb.h"
+#include "windaux.intfb.h"
 #include "writeoba.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
-CALL GSTATS(1963,0)
-
 !*       1.0  set-up analysis constants
 
+IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
 CALL SUANCT
-CALL GSTATS(1963,1)
 
 !*       1.1   define run
 
-CALL GSTATS(1963,0)
 CALL DEFRUN
-CALL GSTATS(1963,1)
 
 !*       1.2   define formats/constants/limits etc.
 
-CALL GSTATS(1963,0)
 CALL SULIM
 CALL SULEVLAY
 CALL SUSATRET
-CALL GSTATS(1963,1)
 
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
-CALL GSTATS(1963,0)
 CALL SUVNMB(NULOUT)
-CALL GSTATS(1963,1)
 
 !*       1.2.3  set-up observation flag constants
 
-CALL GSTATS(1963,0)
 CALL SUSCRE0
-CALL GSTATS(1963,1)
 
 !*       1.2.4  initialize obs. sorting interface
 
-CALL GSTATS(1963,0)
+CALL GSTATS(1978,0)
 IF (.NOT.LCANARI) CALL SUOBSORT
-CALL GSTATS(1963,1)
+CALL GSTATS(1978,1)
 
 !*       1.2.5  initialize common obs. processing parameters
 
-CALL GSTATS(1963,0)
 CALL SETCOM
-CALL GSTATS(1963,1)
 
 !*       1.3   define obs. persistence errors
 
-CALL GSTATS(1963,0)
 IF (.NOT.LCANARI) THEN
   ZHOUPDAY=24._JPRB
   IANCDY=IYMD2CD(NANDAT,IRET)
@@ -168,7 +155,6 @@ IF (.NOT.LCANARI) THEN
   ZDAYPYEA=365.25_JPRB
   CALL DEPERERR(ZHOUPDAY,RPI,IANCDY,ZDAYPYEA,RG)
 ENDIF
-CALL GSTATS(1963,1)
 
 !*       1.4      INITIALIZE:
 !                 1. OBS ERRORS
@@ -177,8 +163,8 @@ CALL GSTATS(1963,1)
 
 WRITE(NULOUT,'('' SUOBS; INITIALIZE '',2(l1,1x))') LMKCMARPL,LSCATINT
 CALL FLUSH(NULOUT)
-CALL GSTATS(1963,0)
 IF(LMKCMARPL)  THEN
+  CALL GSTATS(1974,0)
   WRITE(NULOUT,'(''        OBS ERRORS '')')
   CALL FLUSH(NULOUT)
   CALL SUERRORS
@@ -190,16 +176,14 @@ IF(LMKCMARPL)  THEN
   WRITE(NULOUT,'(''        SSMI PROCESSING '')')
   CALL FLUSH(NULOUT)
   CALL INISSMIP
+  CALL GSTATS(1974,1)
 ENDIF
-CALL GSTATS(1963,1)
 
 !*       1.5      PRINT RUN DESCRIPTION
 
 WRITE(NULOUT,'(''        PRINT RUN DESCRIPTION '')')
 CALL FLUSH(NULOUT)
-CALL GSTATS(1963,0)
 CALL PREAMB
-CALL GSTATS(1963,1)
 
 !     ------------------------------------------------------------------
 !*       2.       GET OBSERVATIONS INTO MEMORY
@@ -218,7 +202,6 @@ IF (LECFIO) THEN
 !*                3. SAVE MAKECMA REPLACEMENT PRODUCTS
 !*                4. CLOSE DB
 
-  CALL GSTATS(1963,0)
   IF(LSCREEN) THEN
     WRITE(NULOUT,'('' ** SCREENING RUN '')')
     CALL FLUSH(NULOUT)
@@ -241,6 +224,7 @@ IF (LECFIO) THEN
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
         CALL FLUSH(NULOUT)
+        CALL GSTATS(1983,0)
         POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
           TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
             ITSLOT = JSLOT
@@ -248,10 +232,11 @@ IF (LECFIO) THEN
             CALL MKCMARPL(ITSLOT, IPOOLNO)
           ENDDO TIMESLOT_LOOP
           IF(LRPLSWAPOUT) THEN
-	    CDNAME='*' 
-	    CALL SWAPOUTDB(CDNAME,IPOOLNO,.TRUE.)
+            CLNAME='*' 
+            CALL SWAPOUTDB(CLNAME,IPOOLNO,.TRUE.)
           ENDIF
         ENDDO POOLNO_LOOP
+        CALL GSTATS(1983,1)
         CALL DATE_AND_TIME (values=ITIME)
         imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
@@ -282,21 +267,21 @@ IF (LECFIO) THEN
           ENDIF
           WRITE(NULOUT,'('' * STOP '')')
           CALL FLUSH(NULOUT)
-          CALL MPL_END
+          CALL MPL_END()
           STOP 'MAKECMA REPLACEMENT RUN ONLY'
         ENDIF
       ENDIF
     ENDIF
   ENDIF
 ENDIF
-CALL GSTATS(1963,1)
+IF (LSCREEN) CALL WINDAUX !-- Create (ff,dd)/(dd,ff) into aux_1 & aux_2 -entries for u/v
 
 !*       2.1   OBSERVATION POINTER TABLES
 !*             WITH LMESSP=.TRUE. (AND NO CMA-I/O) IT SHOULD BE
 !*             SUFFICIENT TO DO THIS ONCE ONLY! THE CALLS TO OBATABS
 !*             FROM OBSVAD AND EVCOST MAY BE UN-NECESSARY.
 
-CALL GSTATS(1963,0)
+CALL GSTATS(1979,0)
 DO JTSLOT=1,NACTIM
   NTSLOTNO=JTSLOT
   ITSLOTNO=JTSLOT
@@ -315,29 +300,25 @@ DO JTSLOT=1,NACTIM
      & IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)  
   ENDIF
 ENDDO
-CALL GSTATS(1963,1)
+CALL GSTATS(1979,1)
 
 !*       2.2      Set-up for AMV/SATOBs
-CALL GSTATS(1963,0)
+CALL GSTATS(1972,0)
 CALL SUAMV
-CALL GSTATS(1963,1)
+CALL GSTATS(1972,1)
  
 !*       2.3      Set-up for radiances
 
-CALL GSTATS(1963,0)
 CALL SURAD
-CALL GSTATS(1963,1)
 !*       2.4      Set-up observation 'area' paramter
 
-CALL GSTATS(1963,0)
+CALL GSTATS(1982,0)
 CALL SUOBAREA(-1,NOBTOT)
-CALL GSTATS(1963,1)
+CALL GSTATS(1982,1)
 
 !*       2.5   CREATE GLOBAL OBSERVATION TABLES
 
-CALL GSTATS(1963,0)
 IF(LECFIO) CALL MKGLOBSTAB
-CALL GSTATS(1963,1)
 
 !*       2.6      Set-up for ozone bias correction
 

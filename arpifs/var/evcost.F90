@@ -50,12 +50,13 @@ SUBROUTINE EVCOST(PZF)
 !        E.Andersson   98-08-18 TOVS control variable
 !        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
 !        W.Sadiki+C.Soci: 99-07-09 llamtovs to control obatabs for aladin/TOVS
+!        D. Dee      : 03-11-25 Jp for variational parameters corrections
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,NFD2D    ,&
  & NVARMAX  
 USE YOMDIMO  , ONLY : NOBTOTG  
@@ -71,8 +72,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NITER4D  ,LJC     ,GCVJO    ,LJCDFI   ,LCONGRAD ,LAVCGL ,&
  & LUSEJCDFI, LUSEJCNMI, LMODERR , LAVARC  
 USE YOMGLOBS , ONLY : NUSEQIND
+USE YOMCVA   , ONLY :   NVAPARAM
 USE YOMJCDFI  , ONLY: RSUMJCDFI
 USE MODEL_ERROR, ONLY: FJQCOST
+USE YOMVARBC , ONLY : FJPCOST
 
 IMPLICIT NONE
 
@@ -92,13 +95,11 @@ REAL(KIND=JPRB) :: Z, ZDIF, ZFCC, ZJCDFI, ZZCOST, ZZF,&
  & ZZFJCA, ZZFJCS, ZZFJCT, ZZFJGT, ZSUMFJOS, ZSUMJOT  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "gathercost1.h"
-#include "gathercost2.h"
-#include "gathercosto.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
+#include "gathercost1.intfb.h"
+#include "gathercost2.intfb.h"
+#include "gathercosto.intfb.h"
 #include "prtjo.intfb.h"
 !     ------------------------------------------------------------------
 
@@ -137,7 +138,6 @@ ENDIF
 
 !*          1.2   JC
 
-CALL GSTATS(1961,0)
 ZZFJCT=0.0_JPRB
 IF (LJC) THEN
 
@@ -199,13 +199,19 @@ IF ((.NOT.LSIMOB.AND..NOT.LOBSC1).OR.(LGUESS)) THEN
   WRITE(UNIT=NULOUT,FMT='(1X,''DIST. FUNC. JB='',E12.6, &
    & '' NSIM4D= '',I4,'' ++'')')  ZZFJGT,NSIM4D  
 ENDIF
-CALL GSTATS(1961,1)
 
 !*          1.3.5 JQ
 
 IF (LMODERR) THEN
   WRITE(NULOUT,*)'Jq cost function = ',FJQCOST,'--   NSIM4D = ',NSIM4D
   PZF = PZF + FJQCOST
+ENDIF
+
+!*          1.3.6 JP
+
+IF (NVAPARAM>0) THEN
+  WRITE(NULOUT,*)'Jp cost function = ',FJPCOST,'--   NSIM4D = ',NSIM4D
+  PZF = PZF + FJPCOST
 ENDIF
 
 !*          1.4   JO
@@ -245,22 +251,20 @@ IF (.NOT.LSIMOB) THEN
 !             Summarize all cost functions
 
   IF (.NOT.(LCONGRAD.OR.LAVCGL) .OR. NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
-    WRITE(NULOUT,'('' GREPCOST - ITER,SIM,JO,JB,JC,JQ '',&
-     & 2(1X,I3),4(1X,G19.12))')&
-     & NITER4D,NSIM4D,ZSUMFJOS,ZZFJGT,ZZFJCT+ZJCDFI,FJQCOST  
+    WRITE(NULOUT,'('' GREPCOST - ITER,SIM,JO,JB,JC,JQ,JP '',&
+     & 2(1X,I3),5(1X,G19.12))')&
+     & NITER4D,NSIM4D,ZSUMFJOS,ZZFJGT,ZZFJCT+ZJCDFI,FJQCOST,FJPCOST  
   ENDIF
 
   IF(NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
-    WRITE(NULOUT,'(3X,A,,2(1X,I3),5(1X,Z17))')&
-     & 'GREPCOST_hex - ITER,SIM,JO,JB,JC,JC-DFI,JQ'&
-     & ,NITER4D,NSIM4D,ZSUMFJOS,ZZFJGT,ZZFJCT,ZJCDFI,FJQCOST  
+    WRITE(NULOUT,'(3X,A,2(1X,I3),6(1X,Z17))')&
+     & 'GREPCOST_hex - ITER,SIM,JO,JB,JC,JC-DFI,JQ,JP'&
+     & ,NITER4D,NSIM4D,ZSUMFJOS,ZZFJGT,ZZFJCT,ZJCDFI,FJQCOST,FJPCOST  
   ENDIF
 
-  CALL GSTATS(1961,0)
   IF(LOBS .AND. NDIAG /= 0 .AND. (NSIM4D <= 1.OR.NSIM4D == NSIM4DL)) THEN
     CALL PRTJO
   ENDIF
-  CALL GSTATS(1961,1)
 
 ENDIF
 

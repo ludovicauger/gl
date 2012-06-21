@@ -50,6 +50,7 @@ SUBROUTINE SWCLR &
 !        JJMorcrette 990128 : sunshine duration
 !        99-05-25   JJMorcrette    Revised aerosols
 !        JJMorcrette 001218 : 6 spectral intervals
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
    
 !     ------------------------------------------------------------------
@@ -107,6 +108,7 @@ INTEGER(KIND=JPIM) :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL, INU1
 REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZDEN, ZDEN1, ZFACOA,&
  & ZFF, ZGAP, ZGAR, ZMU1, ZMUE, ZRATIO, ZRE11, &
  & ZTO, ZTRAY, ZWW  
+REAL(KIND=JPRB) :: ZRR,ZMU0,ZI2MU1,ZIMU1,ZIDEN,ZIDEN1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -260,6 +262,7 @@ DO JK = 2 , KLEV+1
 
     ZMUE = (1.0_JPRB-ZC0I(JL,JK)) * PSEC(JL)+ ZC0I(JL,JK) * 1.66_JPRB
     PRMU0(JL,JK) = 1.0_JPRB/ZMUE
+    ZMU0=PRMU0(JL,JK)
 
 !     ------------------------------------------------------------------
 
@@ -267,32 +270,37 @@ DO JK = 2 , KLEV+1
 !               ----------------------------------------------------
 
     ZGAP = PCGAZ(JL,JKM1)
-    ZBMU0 = 0.5_JPRB - 0.75_JPRB * ZGAP / ZMUE
+    ZBMU0 = 0.5_JPRB - 0.75_JPRB * ZGAP *ZMU0
     ZWW = PPIZAZ(JL,JKM1)
     ZTO = PTAUAZ(JL,JKM1)
     ZDEN = 1.0_JPRB + (1.0_JPRB - ZWW + ZBMU0 * ZWW) * ZTO * ZMUE &
      & + (1-ZWW) * (1.0_JPRB - ZWW +2.0_JPRB*ZBMU0*ZWW)*ZTO*ZTO*ZMUE*ZMUE  
-    PRAY1(JL,JKM1) = ZBMU0 * ZWW * ZTO * ZMUE / ZDEN
-    PTRA1(JL,JKM1) = 1.0_JPRB / ZDEN
+    ZIDEN=1.0_JPRB / ZDEN
+    PRAY1(JL,JKM1) = ZBMU0 * ZWW * ZTO * ZMUE * ZIDEN
+    PTRA1(JL,JKM1) = ZIDEN
 
     ZMU1 = 0.5_JPRB
+    ZIMU1=2.0_JPRB
+    ZI2MU1=4.0_JPRB
     ZBMU1 = 0.5_JPRB - 0.75_JPRB * ZGAP * ZMU1
-    ZDEN1= 1.0_JPRB + (1.0_JPRB - ZWW + ZBMU1 * ZWW) * ZTO / ZMU1 &
-     & + (1-ZWW) * (1.0_JPRB - ZWW +2.0_JPRB*ZBMU1*ZWW)*ZTO*ZTO/ZMU1/ZMU1  
-    PRAY2(JL,JKM1) = ZBMU1 * ZWW * ZTO / ZMU1 / ZDEN1
-    PTRA2(JL,JKM1) = 1.0_JPRB / ZDEN1
+    ZDEN1= 1.0_JPRB + (1.0_JPRB - ZWW + ZBMU1 * ZWW) * ZTO * ZIMU1 &
+     & + (1-ZWW) * (1.0_JPRB - ZWW +2.0_JPRB*ZBMU1*ZWW)*ZTO*ZTO*ZI2MU1  
+    ZIDEN1=1.0_JPRB / ZDEN1
+    PRAY2(JL,JKM1) = ZBMU1 * ZWW * ZTO * ZIMU1 *ZIDEN1
+    PTRA2(JL,JKM1) = ZIDEN1
 
-    PREFZ(JL,1,JK) = (PRAY1(JL,JKM1)&
+    ZRR=1.0_JPRB/(1.0_JPRB-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1))
+    PREFZ(JL,1,JK) = PRAY1(JL,JKM1)&
      & + PREFZ(JL,1,JKM1) * PTRA1(JL,JKM1)&
      & * PTRA2(JL,JKM1)&
-     & / (1.0_JPRB-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))  
+     & *ZRR  
 
-    ZTR(JL,1,JKM1) = (PTRA1(JL,JKM1)&
-     & / (1.0_JPRB-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))  
+    ZTR(JL,1,JKM1) = PTRA1(JL,JKM1)&
+     & *ZRR  
 
-    PREFZ(JL,2,JK) = (PRAY1(JL,JKM1)&
+    PREFZ(JL,2,JK) = PRAY1(JL,JKM1)&
      & + PREFZ(JL,2,JKM1) * PTRA1(JL,JKM1)&
-     & * PTRA2(JL,JKM1) )  
+     & * PTRA2(JL,JKM1)   
 
     ZTR(JL,2,JKM1) = PTRA1(JL,JKM1)
 

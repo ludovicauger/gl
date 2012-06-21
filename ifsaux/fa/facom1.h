@@ -14,7 +14,9 @@ C     NSTROI = Sous-troncature non compactee IMPLICITE (coef. spectraux)
 C     NPUILA = "Puissance de laplacien" IMPLICITE pour coeffi. spectraux
 C     NMIDPL = Degre de modulation IMPLICITE de puissance de laplacien
 C     NIGRIB = Niveau IMPLICITE de codage GRIB
-C              ( 0 ==> pas de codage, 1 ==> "standard", 2 => "Arpege" )
+C              (  0 ==> pas de codage, 1 ==> "standard", 2 => "Arpege" )
+C              ( -1 ==> pas de codage (rangt coeff spec selon modele)  )
+C              (  3 ==> "GRIBEX"      (rangt coeff spec selon modele)  )
 C     NCPCAD = Nombre maximum de caracteres possibles par nom de cadre.
 C     SPSMIN = Pression sol minimum   "     "    "     "      "    "
 C     SPSMAX = Pression sol maximum   "     "    "     "      "    "
@@ -38,12 +40,6 @@ C------------------------- TABLEAUX GLOBAUX ----------------------------
 C
 C     NULIND = Table d'indirection pour les autres tables "fichiers"
 C     NCAIND =   "   "      "       "    "     "      "   "cadres"
-C     XLAP1D = Coefficients elementaires pour "laplacien" [n*(n+1)],
-C              ainsi que leurs inverses.
-C     XLAP2D = Cf. XLAP1D, mais etale dans un champ complet, et calcules
-C              pour les puissances 1 a JPUILA, ainsi que les inverses.
-C     XLAP1DA= ALADIN version
-C     XLAP2DA= ALADIN version
 C**
 C--------- DESCRIPTIF DES ELEMENTS CONCERNANT UNE UNITE LOGIQUE --------
 C
@@ -63,13 +59,15 @@ C     NFGRIB = Niveau EFFECTIF de codage GRIB
 C     VRFICH = Verrou du fichier (en mode multi-taches)
 C
 C     MADATE = Contenu de l'article 'DATE'
-C     FLAP1D = Tableau des "puissances de laplacien" pour l'ecriture
-C                (n*(n+1))**NPUFLA()
-C          ( Ce dernier tableau n'est calcule que pour une
-C            puissance de laplacien non nulle )
 C
 C     CTNPRF = Prefixes de champ (re)connus.
 C     NIVDSC = Descripteurs associes aux prefixes (re)connus.
+C     NRASHO = Nombre de champs de coeff. spectraux ARPEGE ranges
+C              horizontalement (donc a l'inverse du modele) detectes au
+C              cours des lectures/ecritures
+C     NRASVE = Nombre de champs de coeff. spectraux ARPEGE ranges
+C              verticalement (donc comme le modele), detectes au cours
+C              des lectures/ecritures
 C
 C**
 C----------- DESCRIPTIF DES ELEMENTS CONSTITUANT UN CADRE --------------
@@ -112,6 +110,7 @@ C
       INTEGER NULOGI (JPNXFA), NUCADR (JPNXFA), NIVOMS (0:JPNXFA)
       INTEGER NBFPDG (JPNXFA), NBFCSP (JPNXFA), NPUFLA (JPNXFA)
       INTEGER NFGRIB (JPNXFA), NSTROF (JPNXFA), NMFDPL (JPNXFA)
+      INTEGER NRASHO (JPNXFA), NRASVE (JPNXFA)
       INTEGER MADATE (JPLDAT,JPNXFA)
       INTEGER MTRONC (JPNXCA), NNIVER (JPNXCA), NLATIT (JPNXCA)
       INTEGER NXLOPA (JPNXCA), NULCAD (JPNXCA), NLCCAD (JPNXCA)
@@ -124,12 +123,7 @@ C
       REAL (KIND=JPDBLR) SSLAPO (JPNXCA), SCLOPO (JPNXCA)
       REAL (KIND=JPDBLR) SCODIL (JPNXCA), SINLAT (JPXGEO,JPNXCA)
       REAL (KIND=JPDBLR) SFOHYB (2,0:JPXNIV,JPNXCA), SPREFE (JPNXCA)
-      REAL (KIND=JPDBLR) VRFICH (JPNXFA), FLAP1D (JPXTRO,JPNXFA)
-      REAL (KIND=JPDBLR) FLAP1DA(JPXTRO*JPXTRO,JPNXFA)
-      REAL (KIND=JPDBLR) XLAP1D (JPXTRO,0:1), SSLOPO (JPNXCA)
-      REAL (KIND=JPDBLR) XLAP1DA (JPXTRO*JPXTRO,0:1)
-      REAL (KIND=JPDBLR) XLAP2D (2:JPXCSP,JPUILA,0:1)
-      REAL (KIND=JPDBLR) XLAP2DA (JPXTRO*JPXTRO,JPUILA,0:1)
+      REAL (KIND=JPDBLR) VRFICH (JPNXFA), SSLOPO (JPNXCA)
 C
       INTEGER I1234, I5678, I3456, IXNVMS
 C
@@ -146,13 +140,12 @@ C
      S                NRFAGA, NBIPDG, NBICSP, NPUILA, NIGRIB, NCPCAD,
      S                NSTROI, NMIDPL, SPSMIN, SPSMAX, NBIMAC, NBIMAX,
      S                MPRESX, LIGARD, NXNIVV, NXTRON, NXLATI, NXLONG,
-     S                NTYPTX,         XLAP1D, XLAP2D,XLAP1DA, XLAP2DA,
-     S                NULIND, NCAIND,
+     S                NTYPTX, NULIND, NCAIND,
      S                NULCAD, NVAPDG, NGARDE, NLCCAD,
      S                NSFLAM, LIMLAM,
      S                NULOGI, NUCADR, LNOMME, NIVOMS, LERRFA, LCREAF,
      S                NBFPDG, NBFCSP, NPUFLA, NFGRIB,
-     S                NSTROF, NMFDPL, VRFICH, MADATE, FLAP1D,FLAP1DA,
+     S                NSTROF, NMFDPL, NRASHO, NRASVE, VRFICH, MADATE,
      S                MTRONC, NNIVER, NLATIT, NXLOPA, NTYPTR,
      S                SSLAPO, SCLOPO, SSLOPO, SCODIL,
      S                NLOPAR, NOZPAR, SINLAT, SFOHYB, SPREFE, NIVDSC

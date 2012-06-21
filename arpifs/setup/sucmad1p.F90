@@ -28,15 +28,19 @@ SUBROUTINE SUCMAD1P
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
  & NCMD1MOO ,NCMD1DO  
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 !*
 
 !        1.       CREATION TIME AND TIME OF THE MIDDLE OF OBS.
@@ -50,8 +54,6 @@ USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
 
 !*          1.1   HOUR OFFSET
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUCMAD1P',0,ZHOOK_HANDLE)
 NCMD1HO =  10**4
 

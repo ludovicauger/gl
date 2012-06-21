@@ -46,12 +46,12 @@ SUBROUTINE INIFGER
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
@@ -61,7 +61,6 @@ USE YOMFGER  , ONLY : MNROWS  ,MNVARS  ,MNFLDS  ,&
  & MNPTE   ,MNLEVMX  ,MLONE   ,MFIELDS ,MNLEVS  ,&
  & RZLATE  ,RZLON0E  ,RZDLONE ,RZA     ,RZB     ,RZEGRID  
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
@@ -70,10 +69,8 @@ INTEGER(KIND=JPIM) :: IDATE,ITIME,ILEVTYP,IDIM,IOFF,ITAG,JVAR
 REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZCOMM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "inqgrib.h"
-#include "readgrib.h"
-END INTERFACE
+#include "inqgrib.intfb.h"
+#include "readgrib.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -121,9 +118,9 @@ IF (NPROC > 1) THEN
   ENDIF
 
   ITAG = 1000
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(660,0)
+  CALL GSTATS(660,0)
   CALL MPL_BROADCAST(ZCOMM, KTAG=ITAG, KROOT=1, CDSTRING='inifger(ZCOMM)')
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(660,1)
+  CALL GSTATS(660,1)
 
   IOFF = 0
   MNROWS = ZCOMM(IOFF+1)

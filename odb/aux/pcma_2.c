@@ -7,6 +7,14 @@
 #pragma global noalias
 #endif
 
+#ifdef LITTLE
+#define RMDI_1 4294959041U
+#define RMDI_2      49407U
+#else
+#define RMDI_1 3252682751U
+#define RMDI_2 4290772992U
+#endif
+
 #define IS_ONE_OF(u) ( 3U*((u) == ZERO) + 2U*((u) == i_rmdi_1) + ((u) == i_rmdi_2) )
 
 #define DEFMASK(x) unsigned int mask##x = ( IS_ONE_OF(icma[i+(x)]) << ((N32BITS/b16)*(x)) )
@@ -183,26 +191,34 @@ pcma_2_driver(int method, /* ignored */
 #define RMDI_1_BITSET 2
 #define RMDI_2_BITSET 1
 
-/* upcma_2: perform the actual packing of a buffer */
+/* upcma_2: perform the actual unpacking of a buffer */
 
 static int 
-upcma_2(unsigned int i_rmdi_1,
+upcma_2(int swp,
+	unsigned int i_rmdi_1,
 	unsigned int i_rmdi_2,
 	unsigned int  icma[],    /* output : uint representation of the double CMA[] */
-                       int  lenicma,   /* 2 x length of the double CMA[] */
+	int  lenicma,            /* 2 x length of the double CMA[] */
         const unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
-        const unsigned int  inbuf[]    /* Packed input; w/o bitmap though */
+	int lenbitmap,
+        const unsigned int  inbuf[],   /* Packed input; w/o bitmap though */
+	int leninbuf
 	)
 {
   int rc = 0;
   int i, k;
+
+  if (swp) {
+    int len = leninbuf/2;
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    /* swap8bytes_((double *)inbuf,&len); */
+  }
 
   k = 0;
   for (i=0; i<lenicma; i++) {
     int offset = i/b16;
     int shift  = ((N32BITS/b16)*i)%N32BITS;
     unsigned int bitset = ((bitmap[offset] & (3U * PWR2(shift))) / PWR2(shift));
-
          if (bitset ==   ZERO_BITSET) icma[i] = ZERO;
     else if (bitset == RMDI_1_BITSET) icma[i] = i_rmdi_1;
     else if (bitset == RMDI_2_BITSET) icma[i] = i_rmdi_2;
@@ -214,15 +230,27 @@ upcma_2(unsigned int i_rmdi_1,
 
   rc = lenicma;
 
+  if (swp) {
+    int len = lenicma/2;
+    swap8bytes_((double *)icma, &len);
+  }
+
  finish:
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
+
+  if (swp && pcma_restore_packed) {
+    int len = leninbuf/2;
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    /* swap8bytes_((double *)inbuf,&len); */
+  }
 
   return rc; 
 }
 
 int
 upcma_2_driver(int method,
+	       int swp, int can_swp_data,
 	       int new_version,
 	       const unsigned int packed_data[],
 	       int len_packed_data,
@@ -249,13 +277,34 @@ upcma_2_driver(int method,
     const unsigned int *data   = &packed_data[lenbitmap];
 
     unsigned int *i_rmdi = (unsigned int *)&rmdi;
+    const int one = 1;
 
-    rc = 2 + upcma_2(i_rmdi[0], i_rmdi[1],
+#ifdef DEBUG
+    fprintf(stderr,"upcma_2_driver(swp=%d, new_version=%d, can_swp_data=%d) : chunk=%d\n",
+	    swp,new_version,can_swp_data,chunk);
+    fprintf(stderr,">rmdi=%.16g (nmdi=%.16g)\n",rmdi,nmdi);
+    fprintf(stderr,">i_rmdi[0]=%u, RMDI_1=%u\n",i_rmdi[0],RMDI_1);
+    fprintf(stderr,">i_rmdi[1]=%u, RMDI_2=%u\n",i_rmdi[1],RMDI_2);
+#endif
+
+    if (swp) {
+      swap8bytes_(&rmdi, &one); /* note: swapped the i_rmdi[0] & i_rmdi[1], too */
+#ifdef DEBUG
+      fprintf(stderr,"<i_rmdi[0]=%u, RMDI_1=%u\n",i_rmdi[0],RMDI_1);
+      fprintf(stderr,"<i_rmdi[1]=%u, RMDI_2=%u\n",i_rmdi[1],RMDI_2);
+      fprintf(stderr,"<rmdi=%.16g (nmdi=%.16g)\n",rmdi,nmdi);
+#endif
+    }
+
+    rc = 2 + upcma_2(swp,
+		     i_rmdi[0], i_rmdi[1],
 		     (unsigned int *)&cma[1],
 		     2*chunk,
-		     bitmap,
-		     data);
+		     bitmap, lenbitmap,
+		     data, lenactive);
     rc /= 2;
+
+    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

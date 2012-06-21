@@ -1,0 +1,66 @@
+#!/bin/ksh
+#
+# Generates database specific static stubb file from
+# the given SQL filenames
+#
+# Usage: odb_create_static_stubb.ksh database_name
+#
+# Output file is called : <database_name>_Sstatic.c
+#
+
+if [[ $# -lt 1 ]] ; then
+  echo "Usage: $0 database_name [sql_files]" >&2
+  exit 1
+fi
+
+db=$1
+shift
+
+if [[ $# -ge 1 ]] ; then
+  sql_files=$*
+else
+  sql_files=$(\ls [a-z]*.sql 2>/dev/null || :)
+fi
+
+stubb_file=${db}_Sstatic.c
+
+cat > $stubb_file <<EOF
+#define ODB_GENCODE 0
+#include "${db}.h"
+
+PUBLIC void ${db}_static_init() {
+ODB_ANCHOR(${db});
+EOF
+
+for sql in $sql_files
+do
+  if [[ -r "$sql" && "$sql" != "/dev/null" ]] ; then
+#    s=$(basename $sql .sql)
+    set -A v $(cat $sql | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+#    echo "v=${v[*]}"
+#    echo "no. of v=${#v[*]}"
+    if [[ ${#v[*]} -gt 0 ]] ; then
+      for s in ${v[*]}
+      do
+        echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+      done
+    else # Probably a direct select ... from ... ?
+      s=$(basename $sql .sql | perl -pe 'tr/A-Z/a-z/')
+      echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
+      # count number of selects. if more than 1, make also views _tmp_1, _tmp_2, etc.
+      n=$(cat $sql | perl -ne 'BEGIN {$n=0} $n++ if (m/^.*\bselect\b.*/i); END {print $n}')
+      if [[ $n -gt 1 ]] ; then
+        j=1;
+        while [[ $j -lt $n ]] # < $n, since first view is already per .sql-file basename
+        do
+          echo "ODB_ANCHOR_VIEW(${db}, _tmp_$j );" >> $stubb_file
+          ((j += 1))
+        done
+      fi
+    fi
+  fi
+done
+
+echo '}' >> $stubb_file
+
+exit 0

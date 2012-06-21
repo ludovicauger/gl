@@ -12,7 +12,7 @@ SUBROUTINE EBIPOS
 !**   Interface.  CALL EBIPOS
 !     ---------- 
 
-!     Explicit arguments : 
+!     Explicit arguments :
 !     --------------------
 !        None.
 
@@ -31,7 +31,8 @@ SUBROUTINE EBIPOS
 !     Modifications.
 !     --------------
 !        Original : 03-04-23
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!          M. Hamrud    : 01-Oct-2003 CY28 Cleaning
+!          F. Taillefer : 21-Oct-2004 Add LDZON
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,35 +65,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fpbiper.intfb.h"
 
 !     ------------------------------------------------------------------
-
 !       1. Select and count fields which need biperiodicization
 
 IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
 IF (NFPGT1 > 0) THEN
-  IP=0
+  LLBI(:)=.FALSE.
   DO J=1,NFPOSDYN
     IJ=NFPTRDYN(J)
     SELECT CASE (QFPTYPE%ISF(IJ))
     CASE (1:)
-      DO JL=1,QFPTYPE%ILEV(IJ)
-        DO JF=1,QFPTYPE%ISKP(IJ)
-          IP=IP+1
-          IF (IJ == TFP_ASMC%ICOD) THEN
-!             Analysed surface moisture convergence
+      IF (IJ == TFP_ASMC%ICOD) THEN
+        IP=QFPTYPE%IGT1(IJ,1)-1
+        DO JL=1,QFPTYPE%ILEV(IJ)
+          DO JF=1,QFPTYPE%ISKP(IJ)
+            IP=IP+1
             LLBI(IP)=.TRUE.
-          ELSE
-            LLBI(IP)=.FALSE.
-          ENDIF
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     END SELECT
   ENDDO
-  IF (IP /= NFPGT1) CALL ABOR1('EBIPOS : INTERNAL ERROR IP')
+  IF (IP > NFPGT1) CALL ABOR1('EBIPOS : INTERNAL ERROR IP')
   INFG=COUNT(LLBI)
 ELSE
   INFG=0
 ENDIF
 
+!     ------------------------------------------------------------------
 !       2. Action
 
 IF (INFG > 0) THEN
@@ -120,7 +119,7 @@ IF (INFG > 0) THEN
 
   SELECT CASE (NPROC)
   CASE (1)
-    CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPL)
+    CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPL,LDZON=.TRUE.)
   CASE DEFAULT
     IPROC=1
     IF (MYPROC /= IPROC) THEN
@@ -149,7 +148,7 @@ IF (INFG > 0) THEN
 !         The other's
         CALL DIWRGRID(IPROC,IP,IKIND,NGPTOTG,ZGPG(1,IP))
       ENDDO
-      CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG)
+      CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,LDZON=.TRUE.)
 !       Send back biperiodicized fields :
       IKIND=0
       DO JF=1,INFG

@@ -34,6 +34,7 @@
 !        MODIFICATIONS.
 !        --------------
 !         JMA  fev 01
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !------------------------------------------------------------------------
 !--
 	IMPLICIT NONE
@@ -161,7 +162,11 @@
 !
 !         2.3 FAcile,va !
 !
-	   CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZC,LDF)
+           IF ((KNGRIB.EQ.-1 .OR. KNGRIB.EQ.3) .AND. LDF) THEN
+             CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZCN,LDF)
+           ELSE
+	     CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZC,LDF)
+           ENDIF
 !
 	  IF(IREP.NE.0) THEN
 	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
@@ -173,7 +178,9 @@
 	    IF (LDF) THEN
 !        3.1/ cas spectral	    
 !             rearrangement spectral	    
-	     CALL PROORDSPE(KTRONC,ISPINDX,ISPZERO,ZC,ZCN)
+             IF (.NOT.(KNGRIB.EQ.-1 .OR. KNGRIB.EQ.3)) THEN 
+	       CALL PROORDSPE(KTRONC,ISPINDX,ISPZERO,ZC,ZCN)
+             ENDIF
 !        	     
 	     IF (CDPREF.EQ.'S') THEN
 !        champ sur niveau modele 

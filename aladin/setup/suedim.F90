@@ -1,4 +1,4 @@
-SUBROUTINE SUEDIM
+SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 
 !**** *SUEDIM * - Setting up of the dimensioning of the Aladin model
 
@@ -12,9 +12,12 @@ SUBROUTINE SUEDIM
 !        Explicit arguments :
 !        --------------------
 
+!          KSEFRE : number of degrees of freedom in the spectral space
+!          KSPECG : number of complex spectral coefficients
+
 !        Implicit arguments :
 !        --------------------
-!           Common YEMDIM
+!           Module YEMDIM
 
 !     Method.
 !     -------
@@ -44,6 +47,7 @@ SUBROUTINE SUEDIM
 !        R. El Khatib : 01-12-06 Cleaning sm variables
 !        C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-08-05 Call ELLIPS and save limits in YEMDIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,14 +55,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
  & NFLEVG   ,NFTHER   ,NF3D     ,LUVDER   ,&
- & NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
+ & NMSMAX   ,NSMAX    ,NSAUX    ,LVOR     ,&
  & LADER  
 USE PERDIM   , ONLY : JPN1SP
 USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
- & NS3DYX   ,NS2DYX   ,NFTM     ,NDGLSUR  ,NSECPL   ,&
- & NSECPLG  ,NBZONG   ,NBZONL   , NGALFU   ,NGALEF ,&
- & NEDOM    ,LECOBI   ,NAS1B    , NAS1E  
-USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
+ & NS3DYX   ,NS2DYX  ,NFTM     ,NDGLSUR  ,NSECPL   ,NISMAX   ,&
+ & NSECPLG  ,NBZONG  ,NBZONL   ,NGALFU   ,NGALEF   ,NISNAX   ,&
+ & NEDOM    ,LECOBI  ,NAS1B    ,NAS1E  
+USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,LALLOPR
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NECRIPL  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -68,8 +72,12 @@ USE YOMARG   , ONLY : NULIM    ,NARGS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSEFRE
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSPECG
+
+INTEGER(KIND=JPIM) :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA, JM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 !     ------------------------------------------------------------------
 
@@ -143,8 +151,25 @@ IDGLSUR=MAX(NDGLG,2*NSMAX+1)
 IDGSUR1=3-MOD(IDGLSUR,2)
 NDGLSUR=IDGLSUR+IDGSUR1
 
-NSECPL=NSEFRE/4
-NSECPLG=NSECPL
+ALLOCATE(NISMAX(0:NSMAX))
+IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISMAX   ',SIZE(NISMAX ),SHAPE(NISMAX )
+ALLOCATE(NISNAX(0:NMSMAX))
+IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISNAX   ',SIZE(NISNAX ),SHAPE(NISNAX )
+
+IF (NARGS /= 0.OR.LFPART2) THEN
+! Let's call ellips here, but it should rather be guessed by the input file !
+  CALL ELLIPS(NSMAX,NMSMAX,NISNAX,NISMAX)
+ELSE
+  CALL ELLIPS(NSMAX,NMSMAX,NISNAX,NISMAX)
+ENDIF
+
+KSEFRE=0
+DO JM=0,NMSMAX
+  KSEFRE=KSEFRE+4*(NISNAX(JM)+1)
+ENDDO
+KSPECG  = KSEFRE/2
+NSECPL  = KSEFRE/4
+NSECPLG=  NSECPL
 
 IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
    & (NDGUXG /= NDGLG)) THEN  
@@ -199,10 +224,9 @@ WRITE(NULOUT,'('' NMSMAX ='',I6,&
  & '' NS3DFI='',I6,'' NS2DFI  ='',I6,&
  & '' NS3DYX='',I6,'' NS2DYX  ='',I6,&
  & '' NFTM  ='',I6,'' NDGLSUR= '',I6,&
- & '' NSECPL='',I6,'' NSEFRE = '',I6,&
- & '' NSECPLG='',I6)')&
+ & '' NSECPL='',I6,'' NSECPLG='',I6)')&
  & NMSMAX ,NS3DFD,NS2DFD,NS3DFI,NS2DFI,NS3DYX,NS2DYX,&
- & NFTM,NDGLSUR,NSECPL,NSEFRE,NSECPLG  
+ & NFTM,NDGLSUR,NSECPL,NSECPLG  
 WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)')NBZONG,NBZONL
 WRITE(UNIT=NULOUT,FMT=' (''LECOBI = '',L2)') LECOBI
 WRITE(NULOUT,*) ' '

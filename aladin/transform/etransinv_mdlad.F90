@@ -41,6 +41,7 @@ SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !     C. Soci : 03-06-02 pruning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 phasing for AL29
 
 !     ------------------------------------------------------------------
 
@@ -88,12 +89,14 @@ LLDIVGP  = LDERR
 
 IVSETSC(1) = NBSETSP
 
+CALL GSTATS(1900,0)
 IF(NBSETSP == MYSETV) THEN
   IST = 1
   ZSP(IST,:) = PSPSP(:)
 ELSE
   IST = 0
 ENDIF
+CALL GSTATS(1900,1)
 
 ISTGMV=YT0%NDIMUV+1
 IENGMV=YT0%NDIM
@@ -130,9 +133,11 @@ ELSE
    & PGP3A=PGMV(:,:,ISTGMV:IENGMV,:),PMEANU=PSPMEANU,PMEANV=PSPMEANV)  
 ENDIF
 
+CALL GSTATS(1901,0)
 IF(NBSETSP == MYSETV) THEN
   PSPSP(:) = ZSP(IST,:)
 ENDIF
+CALL GSTATS(1901,1)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

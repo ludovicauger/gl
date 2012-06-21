@@ -13,7 +13,11 @@ CREATE VIEW sufger_robhdr_1 AS
          abnob, mapomm,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
 	     sensor,                       // r/o
          lat, lon,                     // r/o
   FROM   index, hdr

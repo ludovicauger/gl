@@ -35,11 +35,11 @@ SUBROUTINE AVARCT(KEVENT)
 !        Original : 01-11-29
 !        C. Fischer:03-09-30 introduce GFL in call to suspec
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   , NFLEVL
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ  ,SPSP
@@ -64,11 +64,8 @@ LOGICAL :: LLFIRST, LLINOR, LLSPOR
 INTEGER(KIND=JPIM) ::    J, JK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspec.h"
-END INTERFACE
-
 #include "spnorm.intfb.h"
+#include "suspec.intfb.h"
 
 !     ------------------------------------------------------------------
 

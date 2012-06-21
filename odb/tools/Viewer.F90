@@ -10,6 +10,7 @@ end subroutine hpbug_getarg
 
 PROGRAM viewer
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
 implicit none
@@ -21,18 +22,23 @@ INTEGER(KIND=JPIM), parameter :: kmaxstrlen = 32
 
 character(len=kmaxstrlen), allocatable ::ctables(:), cviews(:)
 INTEGER(KIND=JPIM) :: ntables, nviews, nall
-INTEGER(KIND=JPIM) :: maxcols, offset, jj
+INTEGER(KIND=JPIM) :: maxcols, offset, jj, jfirst
 
 INTEGER(KIND=JPIM) :: h, npools, poolno, idx_poolno, lenview, idx_view
-INTEGER(KIND=JPIM) :: i, j, rc, idx_assign
+INTEGER(KIND=JPIM) :: i, j, rc, idx_assign, npermcnt, npermcnt_saved
 INTEGER(KIND=JPIM) :: channel = -1
-INTEGER(KIND=JPIM) :: k, nrows, ncols, nalloc, idx, tmpsize, jlen
+INTEGER(KIND=JPIM) :: k, nrows, ncols, nalloc, jdx, tmpsize, jlen
 INTEGER(KIND=JPIM) :: jrows, jnext, jch, jcol, nchunks, nbytes
-
+INTEGER(KIND=JPIM) :: jpool, jp1, jp2, io_pe, nrows_total
+logical LLopen_file, LLclose_file, LLinform_progress, LLappend
+logical, allocatable :: LLperm_poolmask(:)
+INTEGER(KIND=JPIM), allocatable :: iperm_poolmask(:)
 INTEGER(KIND=JPIM) :: iargc, numargs
-character(len=256) dbname, output, viewname, tmpname
+character(len=256) dbname, output, viewname, tmpname, plotview
 character(len=256) viewname_saved
 character(len=256) viewfile, env, swapname, binary_file
+character(len=64) names(3)
+INTEGER(KIND=JPIM) :: idx(size(names))
 
 logical is_binary, do_remove
 INTEGER(KIND=JPIM) :: chunksize
@@ -44,24 +50,27 @@ REAL(KIND=JPRB) :: zvalues(maxsetvar)
 
 logical file_exist, is_table, has_poolno, has_plotter, has_reporter
 logical sofile, is_pipe, will_pause
-logical is_okay, is_env
+logical is_okay, is_env, has_latlon
 logical :: write_recovery_file
 
 INTEGER(KIND=JPIM) :: myproc, nproc, pid
-INTEGER(KIND=JPIM) :: ntid, tid
+INTEGER(KIND=JPIM) :: ntid, tid, nkey
 INTEGER(KIND=JPIM) :: pe, who, recv_count, recv_from, recv_tag
 INTEGER(KIND=JPIM) :: ista,iend
+REAL(KIND=JPRB) :: zwall(2)
+REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
 
 character(len=4096) path, line
 character(len=50) cpid
-
+REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VIEWER',0,ZHOOK_HANDLE)
 
 !***  Start parallel processing and get proc ids
 
 !WritE(0,*) "Starting"
-rc = ODB_init(myproc=myproc, nproc=nproc, pid=pid, ntid=ntid, tid=tid)
-if (myproc == 1) write(0,*) "rc, myproc, nproc, pid, ntid, tid=",&
-                             rc, myproc, nproc, pid, ntid, tid
+rc = ODB_init(myproc=myproc, nproc=nproc, pid=pid, tid=tid, ntid=ntid)
+if (myproc == 1) write(0,*) "rc, myproc, nproc, pid, tid, ntid=",&
+                             rc, myproc, nproc, pid, tid, ntid
 
 write(cpid,*) pid
 
@@ -71,11 +80,14 @@ CALL codb_getenv('ODB_EDITOR', env)
 !WritE(0,*) "ODB_EDITOR="//trim(env)
 is_pipe = (trim(env) == 'pipe' .or. trim(env) == ' ' .or. trim(env) == 'batch')
 
+CALL codb_getenv('ODB_VIEWER_PLOTFILE_APPEND', env)
+LLappend = (env == '1')
+
 if (is_pipe) then
   call system('/bin/rm -f '//trim(output)//'/RecoverY')
-#ifndef RS6K
-  open(0,file='/dev/null',status='unknown')
-#endif
+!!#ifndef RS6K
+!!  open(0,file='/dev/null',status='unknown')
+!!#endif
 endif
 
 if (.not.is_pipe) CALL ps(0,pid,myproc,'BEGIN')
@@ -161,6 +173,24 @@ if (myproc == 1) then
   write(0,*)'DB="'//trim(dbname)//'" : handle, npools=',h, npools
 endif
 
+allocate(LLperm_poolmask(-1:npools)) ! By default: *take* all pools
+LLperm_poolmask(:) = .TRUE.
+allocate(iperm_poolmask(npools))
+CALL cODB_get_permanent_poolmask(h, npools, iperm_poolmask, npermcnt)
+npermcnt = abs(npermcnt)
+if (npermcnt > 0) then
+  LLperm_poolmask(1:) = .FALSE. ! By default (now): do *not* take any pools
+  do j=1,npermcnt
+    jj = iperm_poolmask(j)
+    if (jj >= 1 .and. jj <= npools)  LLperm_poolmask(jj) = .TRUE.
+  enddo
+else
+  npermcnt = npools
+endif
+deallocate(iperm_poolmask)
+
+call codb_getenv('ODB_VIEWER_INFORM_PROGRESS', env)
+LLinform_progress = (env /= '0')
 
 !**   Print all table names specified
 
@@ -171,9 +201,9 @@ rc = ODB_getnames(h, '*', 'table', ctables)
 
 if (myproc == 1) then
   write(0,*)'ODB_getnames[tables]: ntables=',ntables
-  do j=1,ntables
-    write(0,*)'ctables(',j,')="'//trim(ctables(j))//'"'
-  enddo
+!  do j=1,ntables
+!    write(0,*)'ctables(',j,')="'//trim(ctables(j))//'"'
+!  enddo
 endif
 
 if (is_pipe) tmpname = ' '
@@ -237,7 +267,6 @@ endif
 
 !..   Start viewing loop
 
-
 poolno = -1
 
 FOREVER: do
@@ -246,7 +275,7 @@ FOREVER: do
 !..   Check if plotting is to be bypassed
 
   CALL codb_getenv('ODB_PLOTTER', env)
-  has_plotter = (env /= ' ' .AND. env /= '/dev/null')
+  has_plotter = (env /= '0' .AND. env /= ' ' .AND. env /= '/dev/null')
 
   if (.not. has_plotter) then
     if (myproc == 1) then
@@ -254,10 +283,12 @@ FOREVER: do
     endif
   endif
 
+  has_latlon = .FALSE.
+
 !..   Check if report file generation is to be bypassed
 
   CALL codb_getenv('ODB_REPORTER', env)
-  has_reporter = (env /= ' ' .AND. env /= '/dev/null')
+  has_reporter = (env /= '0' .AND. env /= ' ' .AND. env /= '/dev/null')
 
   if (.not. has_reporter) then
     if (myproc == 1) then
@@ -341,19 +372,19 @@ FOREVER: do
       is_okay = (numsetvar < maxsetvar)
       if (is_okay) then
         cthis = viewname(1:idx_assign-1)
-        idx = 0
+        jdx = 0
         do j=1,numsetvar
           if (setvar(j) == cthis) then
-            idx = j
+            jdx = j
             exit
           endif
         enddo
-        if (idx == 0) then
+        if (jdx == 0) then
           numsetvar = numsetvar + 1
-          idx = numsetvar
+          jdx = numsetvar
         endif
-        setvar(idx) = cthis
-        read(viewname(idx_assign+1:),*,err=96,end=96) zvalues(idx)
+        setvar(jdx) = cthis
+        read(viewname(idx_assign+1:),*,err=96,end=96) zvalues(jdx)
       endif
     endif
 
@@ -376,6 +407,9 @@ FOREVER: do
     read(viewname(idx_poolno+1:),*,err=96) poolno
     if (poolno > 0) then
       poolno = min(npools,max(1,poolno))
+      npermcnt = 1
+      LLperm_poolmask(1:) = .FALSE.
+      LLperm_poolmask(poolno) = .TRUE.
     else if (poolno < -1) then
       poolno = 0
     endif
@@ -419,17 +453,52 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'Before "'//trim(ctables(j))//'"')
 
+        npermcnt_saved = npermcnt
+        if (poolno == -1) then
+          jp1 = 1
+          jp2 = npools
+        else
+          jp1 = poolno
+          jp2 = poolno
+          if (poolno /= -1) npermcnt = 1
+        endif
+
         if (is_binary .AND. chunksize > 0) then
-          CALL binmode(trim(ctables(j)))
+          do jpool=jp1,jp2
+            CALL binmode(trim(ctables(j)), jpool)
+            rc = ODB_release(h, jpool)
+          enddo
           exit TABLE_LOOP
         else if (has_reporter) then
-          rc = ODB_print(h, ctables(j),&
+          call get_latlon(names)
+          rc = ODB_varindex(h, trim(ctables(j)), names(1:2), idx(1:2))
+          has_latlon = (idx(1) > 0.and. idx(2) > 0)
+          nrows_total = 0
+          zwall(1) = util_walltime()
+          jfirst = 0
+          do jpool=jp1,jp2
+            if (.not.LLperm_poolmask(jpool)) cycle
+            jfirst = jfirst + 1
+            LLopen_file  = (jfirst == 1)
+            LLclose_file = (jfirst == npermcnt .or. jpool == jp2)
+            rc = ODB_print(h, ctables(j), &
            &file=trim(output)//'/'//&
            &trim(ctables(j))//'.rpt'&
 !     $           , replicate_PE=1
-           &, poolno=poolno &
+           &, poolno=jpool, maxpoolno=jp2 &
            &, setvars=setvar(1:numsetvar), values=zvalues(1:numsetvar) &
-           &)
+           &, open_file=LLopen_file, close_file=LLclose_file &
+           &, inform_progress=LLinform_progress, append_mode=LLappend)
+            nrows_total = nrows_total + rc
+            rc = ODB_release(h, jpool)
+            if (LLclose_file) exit
+          enddo
+          zwall(2) = util_walltime()
+          if (myproc == 1.and.LLinform_progress) then
+            call codb_progress_bar(0, trim(ctables(j)), &
+            & jp2, jp2, nrows_total, nrows_total, &
+            & zwall(2) - zwall(1), 1)
+          endif
         endif
 
 !--   Hibernate if PE > 1
@@ -450,12 +519,28 @@ FOREVER: do
           CALL wakeup(myproc, nproc)
         endif
 
-        if (has_plotter) then
-          call trajplot(h, pid, myproc, nproc, poolno,&
-           &trim(ctables(j)), &
-           &.TRUE.,is_pipe,&
-           &trim(output), &
-            numsetvar, setvar, zvalues, has_reporter)
+        if (has_plotter.and.has_latlon) then
+          if (ODB_io_method(h) == 4) then
+            rc = ODB_close(h)
+            h = ODB_open(dbname, 'readonly', npools) ! re-open database
+          endif
+          jp1 = 1
+          jp2 = npools
+          jfirst = 0
+          do jpool=jp1,jp2
+            if (.not.LLperm_poolmask(jpool)) cycle
+            jfirst = jfirst + 1
+            LLopen_file  = (jfirst == 1)
+            LLclose_file = (jfirst == npermcnt_saved .or. jpool == jp2)
+            call trajplot(h, pid, myproc, nproc, jpool, jp1, jp2, &
+             &trim(ctables(j)), ctables(j), &
+             &.TRUE.,is_pipe,&
+             &trim(output), &
+             &numsetvar, setvar, zvalues, has_reporter,&
+             &LLopen_file, LLclose_file, LLappend)
+            rc = ODB_release(h, jpool)
+            if (LLclose_file) exit
+          enddo
         endif
         exit TABLE_LOOP
       endif
@@ -532,9 +617,9 @@ FOREVER: do
 
     if (myproc == 1) then
       write(0,*)'ODB_getnames[views]: nviews=',nviews
-      do j=1,nviews
-        write(0,*)'cviews(',j,')="'//trim(cviews(j))//'"'
-      enddo
+!      do j=1,nviews
+!        write(0,*)'cviews(',j,')="'//trim(cviews(j))//'"'
+!      enddo
     endif
 
     nall = ntables + nviews
@@ -548,17 +633,62 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'Before "'//trim(cviews(j))//'"')
 
+!-- check for ORDER BY: present if nkey > 0
+        nkey = ODB_sortkeys(h, trim(cviews(j)))
+!-- check for SELECT DISTINCT and set nkey to -1, if present
+        if (nkey == 0) then
+          if (ODB_has_select_distinct(h, trim(cviews(j)))) nkey = -1
+        endif
+
+        npermcnt_saved = npermcnt
+        if (poolno == -1 .and. nkey == 0) then
+          jp1 = 1
+          jp2 = npools
+        else
+          jp1 = poolno
+          jp2 = poolno
+          if (poolno /= -1) npermcnt = 1
+        endif
+
+!        write(0,*)'*** poolno, jp1, jp2, npermcnt, npermcnt_saved, nkey=',&
+!                       poolno, jp1, jp2, npermcnt, npermcnt_saved, nkey
+
         if (is_binary .AND. chunksize > 0) then
-          CALL binmode(trim(cviews(j)))
+          do jpool=jp1,jp2
+            CALL binmode(trim(cviews(j)), jpool)
+            rc = ODB_release(h, jpool)
+          enddo
           exit VIEW_LOOP
         else if (has_reporter) then
-          rc = ODB_print(h, cviews(j),&
+          call get_latlon(names)
+          rc = ODB_varindex(h, trim(cviews(j)), names(1:2), idx(1:2))
+          has_latlon = (idx(1) > 0.and. idx(2) > 0)
+          nrows_total = 0
+          zwall(1) = util_walltime()
+          jfirst = 0
+          do jpool=jp1,jp2
+            if (.not.LLperm_poolmask(jpool)) cycle
+            jfirst = jfirst + 1
+            LLopen_file  = (jfirst == 1)
+            LLclose_file = (jfirst == npermcnt .or. jpool == jp2)
+            rc = ODB_print(h, cviews(j), &
            &file=trim(output)//'/'//&
            &trim(cviews(j))//'.rpt'&
 !     $           , replicate_PE=1
-           &, poolno=poolno &
+           &, poolno=jpool, maxpoolno=jp2 &
            &, setvars=setvar(1:numsetvar), values=zvalues(1:numsetvar) &
-           &)
+           &, open_file=LLopen_file, close_file=LLclose_file &
+           &, inform_progress=LLinform_progress, append_mode=LLappend)
+            nrows_total = nrows_total + rc
+            rc = ODB_release(h, jpool)
+            if (LLclose_file) exit
+          enddo
+          zwall(2) = util_walltime()
+          if (myproc == 1.and.LLinform_progress) then
+            call codb_progress_bar(0, trim(cviews(j)), &
+            & jp2, jp2, nrows_total, nrows_total, &
+            & zwall(2) - zwall(1), 1)
+          endif
         endif
 
 !--   Hibernate if PE > 1
@@ -579,12 +709,29 @@ FOREVER: do
           CALL wakeup(myproc, nproc)
         endif
 
-        if (has_plotter) then
-          call trajplot(h, pid, myproc, nproc, poolno,&
-           &trim(cviews(j)), &
-           &.FALSE.,is_pipe,&
-           &trim(output), &
-            numsetvar, setvar, zvalues, has_reporter)
+        if (has_plotter.and.has_latlon) then
+          if (ODB_io_method(h) == 4) then
+            rc = ODB_close(h)
+            h = ODB_open(dbname, 'readonly', npools) ! re-open database
+          endif
+          jp1 = 1
+          jp2 = npools
+          jfirst = 0
+          plotview = trim(cviews(j))
+          do jpool=jp1,jp2
+            if (.not.LLperm_poolmask(jpool)) cycle
+            jfirst = jfirst + 1
+            LLopen_file  = (jfirst == 1)
+            LLclose_file = (jfirst == npermcnt_saved .or. jpool == jp2)
+            call trajplot(h, pid, myproc, nproc, jpool, jp1, jp2, &
+             &trim(cviews(j)), plotview, &
+             &.FALSE.,is_pipe,&
+             &trim(output), &
+             &numsetvar, setvar, zvalues, has_reporter, &
+             &LLopen_file, LLclose_file, LLappend)
+            rc = ODB_release(h, jpool)
+            if (LLclose_file) exit
+          enddo
         endif
 
         exit VIEW_LOOP
@@ -595,6 +742,7 @@ FOREVER: do
 !..   End viewing loop
 
   viewname_saved = viewname
+  if (LLappend) goto 99 ! We don't allow keep appending
 
   96 continue
   tmpname = ' '
@@ -641,25 +789,30 @@ endif
 
 rc = ODB_end()
 
+if (allocated(LLperm_poolmask)) deallocate(LLperm_poolmask)
+
+IF (LHOOK) CALL DR_HOOK('VIEWER',1,ZHOOK_HANDLE)
+
 if (.not.is_pipe) then
   if (myproc == 1) stop '** PROGRAM viewer finished successfully **'
 endif
 
 CONTAINS
 
-SUBROUTINE binmode(vt)
+SUBROUTINE binmode(vt, jp)
 implicit none
-character(len=*), intent(in) :: vt
+character(len=*), intent(in)  :: vt
+INTEGER(KIND=JPIM),intent(in) :: jp
 
 rc = ODB_select(h, vt, nrows, ncols, nra=nalloc &
- &, poolno=poolno &
+ &, poolno=jp &
  &, setvars=setvar(1:numsetvar), values=zvalues(1:numsetvar) &
  &, replicate_PE=1 &
  &)
 
 allocate(A_matrix(nalloc,0:ncols))
-rc = ODB_get(h, vt, A_matrix, nrows, poolno=poolno)
-rc = ODB_cancel(h, vt, poolno=poolno)
+rc = ODB_get(h, vt, A_matrix, nrows, poolno=jp)
+rc = ODB_cancel(h, vt, poolno=jp)
 
 if (myproc == 1) then
   tmpsize = (chunksize + ncols - 1)/ncols ! chunksize in terms of rows for this request
@@ -773,19 +926,24 @@ endif
 END SUBROUTINE ps
 
 
-SUBROUTINE trajplot(h, pid, myproc, nproc, poolno,cview, &
+SUBROUTINE trajplot(h, pid, myproc, nproc, poolno, j1, j2, &
+                    cview, plotview, &
                     is_table, is_pipe, output, &
-                    numsetvar, setvar, pvalues, has_reporter)
+                    numsetvar, setvar, pvalues, has_reporter, &
+                    LLopen_file, LLclose_file, LLappend)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
 implicit none
-INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno
+INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
 character(len=*), intent(in) :: setvar(numsetvar)
 REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
+character(len=*), intent(inout) :: plotview
 character(len=*), intent(in) :: cview, output
+logical, intent(in) :: LLopen_file, LLclose_file, LLappend
 character(len=len(cview)+len(output) + 10) :: plotfile
 INTEGER(KIND=JPIM), parameter :: root = 1
 INTEGER(KIND=JPIM), parameter :: comm = 0
@@ -793,19 +951,20 @@ INTEGER(KIND=JPIM), parameter :: sync = 0
 INTEGER(KIND=JPIM), parameter :: block = 0
 INTEGER(KIND=JPIM) :: ncols, nrows, rc, j, nalloc, nrsum, ndupl
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag, ofs
-character(len=32) names(3)
 character(len=256) env, options
 character(len=80) text
 logical :: color_map = .FALSE.
 logical opened
+character(len=64) names(3)
 character(len=256) color_map_file
 REAL(KIND=JPRM) :: color_default = 4.5_JPRM
 REAL(KIND=JPRM), allocatable :: value2color(:)
 REAL(KIND=JPRM) :: value_min, value_max, value, color
-INTEGER(KIND=JPIM) :: idx(3), true_nrows, iidx(3), nrows_saved
+INTEGER(KIND=JPIM) :: idx(size(names))
+INTEGER(KIND=JPIM) :: true_nrows, iidx(size(names)), nrows_saved
 INTEGER(KIND=JPIM) :: nrglb(nproc), nwrap(nproc), nextra, kk
 logical has_coord, has_obstype, has_varno, has_codetype
-logical dupl_removal
+logical dupl_removal, LLP
 logical, allocatable :: colget(:)
 REAL(KIND=JPRB) :: rvalue, tol(2)
 REAL(KIND=JPRB), allocatable :: d(:,:)
@@ -813,48 +972,65 @@ REAL(KIND=JPRB), allocatable :: latlon(:,:)
 REAL(KIND=JPRM), allocatable :: temp(:)
 INTEGER(KIND=JPIM), allocatable :: dupl_with(:), idxvec(:)
 INTEGER(KIND=JPIM) :: ista,iend
+INTEGER(KIND=JPIM), save :: nrows_accu = 0
+REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 ! REAL_B rad2deg, deg2rad, x
-! rad2deg(x) = 0.01745329251994329512D0 * x
-! deg2rad(x) = 57.295779513082323D0 * x
+! rad2deg(x) = 0.01745329251994329512_JPRB * x
+! deg2rad(x) = 57.295779513082323_JPRB * x
 REAL(KIND=JPRB) :: RAD2DEG, x
 RAD2DEG(x) = 57.295779513082323_JPRB * x
 
-names(1) = 'lat@hdr'
-names(2) = 'lon@hdr'
-rc = ODB_varindex(h, cview, names(1:2), idx(1:2))
+IF (LHOOK) CALL DR_HOOK('TRAJPLOT',0,ZHOOK_HANDLE)
+
+LLP = ((myproc == 1) .and. (LLopen_file))
+
+if (.not.is_table .and. LLopen_file) then
+!-- try first with cview appended with '_latlon'
+  rc = ODB_addview(h, trim(cview)//'_latlon', abort=.FALSE.)
+  if (rc < 0) then ! ... failed; proceed with the normal one
+    if (ODB_io_method(h) == 4) rc = ODB_addview(h, trim(cview))
+    plotview = trim(cview)
+  else ! success --> rename to use the plotview from now on
+    plotview = trim(cview)//'_latlon'
+  endif
+endif
+
+call get_latlon(names)
+rc = ODB_varindex(h, plotview, names(1:2), idx(1:2))
 has_coord = (idx(1) > 0.and. idx(2) > 0)
 
 if (.not. has_coord) then
-  if (myproc == 1) then
+  if (LLP) then
     write(0,*)'*** Warning: Unable to produce plot'
     write(0,*)'             (lat,lon) @ hdr were not present'
   endif
+  IF (LHOOK) CALL DR_HOOK('TRAJPLOT',1,ZHOOK_HANDLE)
   return
 else
-  if (myproc == 1) then
+  if (LLP) then
     write(0,*)'*** Generating observation marker plot'
   endif
 endif
 
 call codb_getenv('ODB_VIEWER_COLOR_MAP_FILE', env)
-color_map = (env /= ' ')
+color_map = (env /= '0' .AND. env /= ' ')
 opened = .FALSE.
 color_default = 4.5_JPRM
 if (color_map) then
   color_map_file = trim(adjustl(env))
-  if (myproc == 1) &
+  if (LLP) &
       write(0,*)'Opening ODB_VIEWER_COLOR_MAP_FILE="'//trim(color_map_file)//'" ...'
   open(1, file=trim(color_map_file), status='old', err=123)
   opened = .TRUE.
   read(1,'(a)',end=123,err=123) names(3)
   names(3) = trim(adjustl(names(3)))
-  if (myproc == 1) &
+  if (LLP) &
       write(0,*)'==> Reference column="'//trim(names(3))//'"'
   read(1,*,end=123,err=123) color_default
-  if (myproc == 1) &
+  if (LLP) &
       write(0,*)'==> Color default = ',color_default
   read(1,*,end=123,err=123) value_min, value_max
-  if (myproc == 1) &
+  if (LLP) &
       write(0,*)'==> Data value range (min & max) = ',value_min, value_max
   if (value_min <= value_max .AND. abs(value_max - value_min) < 100000) then
     allocate(value2color(int(value_min)-1:int(value_max)+1))
@@ -863,7 +1039,7 @@ if (color_map) then
       read(1,*,end=124,err=123) value, color
       if (value >= value_min .and. value <= value_max) then
         value2color(int(value)) = color
-        if (myproc == 1) &
+        if (LLP) &
            write(0,*)'==> Data value = ',int(value),' : color index =',color
       endif
     enddo
@@ -879,27 +1055,23 @@ if (opened) close(1)
 
 idx(3) = 0
 if (color_map) then
-  rc = ODB_varindex(h, cview, names(3:3), idx(3:3))
+  rc = ODB_varindex(h, plotview, names(3:3), idx(3:3))
   color_map = (idx(3) > 0) ! corresponding column indeed found in the view
 endif
 
 call codb_getenv('ODB_VIEWER_REMOVE_DUPLICATES', env)
 dupl_removal = (env /= '0')
 
-do j=1,numsetvar
-  write(0,*) j,setvar(j),pvalues(j)
-enddo
+if (LLP) then
+  do j=1,numsetvar
+    write(0,*) j,setvar(j),pvalues(j)
+  enddo
+endif
 
-rc = ODB_select(h, cview, nrows, ncols, &
+rc = ODB_select(h, plotview, nrows, ncols, &
                 poolno=poolno, nra=nalloc, &
                 setvars=setvar(:), values=pvalues(:))
-write(0,*)myproc,': nrows, ncols=',nrows, ncols
-
-nrglb(:) = 0
-nrglb(myproc) = nrows
-CALL ODBMP_global('SUM', nrglb)
-
-nrows_saved = sum(nrglb(:))
+!!write(0,*)myproc,': poolno, nrows, ncols=',poolno, nrows, ncols
 
 allocate(d(nalloc, 0:ncols))
 allocate(colget(ncols))
@@ -907,22 +1079,33 @@ colget(:) = .FALSE.
 colget(idx(1)) = .TRUE.
 colget(idx(2)) = .TRUE.
 if (color_map) colget(idx(3)) = .TRUE.
-rc = ODB_get(h, cview, d, nrows, sorted=.FALSE., poolno=poolno)
-rc = ODB_cancel(h, cview, poolno=poolno)
+!-- note: After ODB_get() the nrows may be smaller than ODB_select() would indicate
+!         and it is SELECT DISTINCT that maybe the cause for this shrunk
+rc = ODB_get(h, plotview, d, nrows, sorted=.FALSE., poolno=poolno, colget=colget)
+rc = ODB_cancel(h, plotview, poolno=poolno)
 
-if (is_table) then
-  rc = ODB_swapout(h, cview, poolno=poolno)
-endif
+!if (is_table) then
+!  rc = ODB_swapout(h, plotview, poolno=poolno)
+!endif
+rc = ODB_release(h, poolno=poolno)
+
+nrglb(:) = 0
+nrglb(myproc) = nrows
+CALL ODBMP_global('SUM', nrglb)
+
+nrows_saved = sum(nrglb(:))
 
 call codb_getenv('ODB_VIEWER_RAD2DEG', env)
 if (env == '1') then
-  if (myproc == 1) write(0,*)"*** Warning: Converting (lat,lon) from radians to degrees"
+  if (LLP) &
+      write(0,*)"*** Warning: Converting (lat,lon) from radians to degrees"
   do j=1,nrows
     d(j,idx(1)) = RAD2DEG(d(j,idx(1)))
     d(j,idx(2)) = RAD2DEG(d(j,idx(2)))
   enddo
 else
-  if (myproc == 1) write(0,*)"*** Warning: Assuming (lat,lon) are already in degrees"
+  if (LLP) &
+      write(0,*)"*** Warning: Assuming (lat,lon) are already in degrees"
 endif
 
 tol(1) = 0.1_JPRB
@@ -930,13 +1113,13 @@ tol(2) = 0.1_JPRB
 
 !---  Test with zero tol
 tol(:) = 0
-!      tol(:) = 0.0001D0
+!      tol(:) = 0.0001_JPRB
 
 if (dupl_removal .and. tol(2) > 0) then
 !if (dupl_removal) then
   kk = 0
   do j=1,nrows
-    if ( d(j,idx(2)) >= -180D0.and. d(j,idx(2)) <= -180D0 + tol(2) ) then
+    if ( d(j,idx(2)) >= -180_JPRB.and. d(j,idx(2)) <= -180_JPRB + tol(2) ) then
       kk = kk + 1
     endif
   enddo
@@ -944,7 +1127,7 @@ if (dupl_removal .and. tol(2) > 0) then
   nwrap(:) = 0
   nwrap(myproc) = kk
 
-  write(0,*)myproc,': nwrap(myproc)=',nwrap(myproc)
+!  write(0,*)myproc,': nwrap(myproc)=',nwrap(myproc)
 
   CALL ODBMP_global('SUM', nwrap)
   nextra = sum(nwrap)
@@ -955,10 +1138,10 @@ endif
 if (myproc == 1) then
   nrsum = sum(nrglb(:))
 
-  write(0,*)myproc,': nrglb(1:nproc)=',nrglb(:)
-  write(0,*)myproc,': nrsum =',nrsum
+!  write(0,*)myproc,': nrglb(1:nproc)=',nrglb(:)
+!  write(0,*)myproc,': nrsum =',nrsum
 
-  write(0,*)myproc,': lat/lon tolerances =',tol(:)
+!  write(0,*)myproc,': lat/lon tolerances =',tol(:)
 
   nalloc = nrsum + nextra
   nalloc = nalloc + mod(nalloc+1,2)
@@ -1013,15 +1196,15 @@ if (myproc == 1) then
   endif
 
   if (nextra > 0) then
-    write(0,*)&
-     &'*** Preparing the wrap-around zone. '//&
-     &'No. of extra points =',&
-     &nextra
+!    write(0,*)&
+!     &'*** Preparing the wrap-around zone. '//&
+!     &'No. of extra points =',&
+!     &nextra
 
     kk = 0
     do j=1,nrsum
-      if ( latlon(j,iidx(2)) >= -180D0.and.&
-       &latlon(j,iidx(2)) <= -180D0 + tol(2) ) then
+      if ( latlon(j,iidx(2)) >= -180_JPRB.and.&
+       &latlon(j,iidx(2)) <= -180_JPRB + tol(2) ) then
         kk = kk + 1
       endif
     enddo
@@ -1035,10 +1218,10 @@ if (myproc == 1) then
 
     kk = 0
     do j=1,nrsum
-      if ( latlon(j,iidx(2)) >= -180D0.and.&
-       &latlon(j,iidx(2)) <= -180D0 + tol(2) ) then
+      if ( latlon(j,iidx(2)) >= -180_JPRB.and.&
+       &latlon(j,iidx(2)) <= -180_JPRB + tol(2) ) then
         kk = kk + 1
-        latlon(nrsum + kk, iidx(2)) =latlon(j, iidx(2)) + 360D0
+        latlon(nrsum + kk, iidx(2)) =latlon(j, iidx(2)) + 360_JPRB
         latlon(nrsum + kk, iidx(1)) =latlon(j, iidx(1))
       endif
     enddo
@@ -1067,43 +1250,26 @@ deallocate(d)
 if (myproc /= 1) goto 99
 
 nrows = nrsum + nextra
-write(0,*)'*** No. of plotting markers = ',nrows
+!!write(0,*)'*** No. of plotting markers = ',nrows,' for poolno ',poolno
 
 plotfile = trim(output)//'/'//trim(cview)//'.obs'
-open(1, file=trim(plotfile), status='unknown', form='unformatted')
-call codb_getenv('ODB_VIEWER_TEXT_1',text)
-if (text == ' ') then
-  if (is_table) then
-    text = ' Table : '//trim(cview(2:))
+if (LLopen_file) then
+  nrows_accu = 0
+  write(0,'(1x,a,3i6,1x,L1)') &
+& '>>Opening plotfile; j1, j2, poolno, LLappend="'//trim(plotfile)//'" ',&
+& j1, j2, poolno, LLappend
+  if (LLappend) then
+    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
+        &position='append')
   else
-    text = ' View  : '//trim(cview)
+    open(1, file=trim(plotfile), status='unknown', form='unformatted', &
+        &position='rewind')
   endif
-else
-  if (text == '<EMPTY>') text = ' '
 endif
-write(1) text
-
-call codb_getenv('ODB_VIEWER_TEXT_2',text)
-if (text == ' ') then
-  write(text,*) 'Size  : ',nrows_saved,' observations'
-else
-  if (text == '<EMPTY>') text = ' '
-endif
-write(1) text
-!      if (has_varno) then
-!         write(1,*) 'Color = varno'
-!      else if (has_codetype) then
-!         write(1,*) 'Color = codetype'
-!      else if (has_obstype) then
-!         write(1,*) 'Color = obstype'
-!      else
-call codb_getenv('ODB_VIEWER_TEXT_3',text)
-if (text == '<EMPTY>') text = ' '
-write(1) text
-!      endif
+nrows_accu = nrows_accu + nrows_saved
 
 if (dupl_removal) then
-  write(0,*)'*** Duplicate removal : Set size =',nrows,' ...'
+!  write(0,*)'*** Duplicate removal : Set size =',nrows,' ...'
 
   allocate(dupl_with(nrows))
 
@@ -1125,13 +1291,13 @@ if (dupl_removal) then
 
   deallocate(dupl_with)
 
-  write(0,*)'*** Keysorting : Set size =',nrows,' ...'
+!  write(0,*)'*** Keysorting : Set size =',nrows,' ...'
   allocate(idxvec(nrows))
   CALL keysort(rc, latlon, nrows, key=iidx(1), method=1,&
    &index=idxvec, init=.TRUE.)
 
   nrows = true_nrows
-  write(0,*)'*** No. of markers = ',nrows
+!  write(0,*)'*** No. of markers = ',nrows
 
   do j=1,nrows
     kk = idxvec(j)
@@ -1141,9 +1307,45 @@ if (dupl_removal) then
   enddo
 endif
 
-write(1) nrows
+write(1) nrows, nrows_saved
+!!write(0,*)'>>poolno, nrows, has_coord=',poolno, nrows, has_coord
 
-if (has_coord) then
+call codb_getenv('ODB_VIEWER_TEXT_1',text)
+if (text == ' ') then
+  if (is_table) then
+!    text = ' Table : '//trim(cview(2:))
+    text = trim(cview(2:))
+  else
+!    text = ' View  : '//trim(cview)
+    text = trim(cview)
+  endif
+else
+  if (text == '<EMPTY>') text = ' '
+endif
+write(1) text
+
+call codb_getenv('ODB_VIEWER_TEXT_2',text)
+if (text == ' ') then
+  if (poolno == j2) then
+    write(text,*) nrows_accu,' observations'
+  endif
+else
+  if (text == '<EMPTY>') text = ' '
+endif
+write(1) text
+!      if (has_varno) then
+!         write(1,*) 'Color = varno'
+!      else if (has_codetype) then
+!         write(1,*) 'Color = codetype'
+!      else if (has_obstype) then
+!         write(1,*) 'Color = obstype'
+!      else
+call codb_getenv('ODB_VIEWER_TEXT_3',text)
+if (text == '<EMPTY>') text = ' '
+write(1) text
+!      endif
+
+if (has_coord .and. nrows > 0) then
   allocate(temp(nrows))
   if (allocated(idxvec)) then
     temp(1:nrows) = latlon(idxvec(1:nrows),iidx(1))
@@ -1180,7 +1382,10 @@ if (has_coord) then
   1000 format((e15.7,1x,e15.7,1x,f4.1))
 endif
 
-close(1)
+if (LLclose_file) then
+  write(0,*)'>>Closing plotfile at poolno, j2=',poolno, j2
+  close(1)
+endif
 
 99 continue
 
@@ -1189,12 +1394,29 @@ if (allocated(d))      deallocate(d)
 if (allocated(latlon)) deallocate(latlon)
 if (allocated(value2color)) deallocate(value2color)
 
-if (myproc == 1) then
-  options = '-dGIF -l'//trim(cview)
+if (myproc == 1 .and. LLclose_file) then
+  write(0,*)'>>Creating graphics from the plotfile'
+  options = '-dJPEG -l'//trim(cview)
+!  options = '-dGIF -l'//trim(cview)
+!  options = '-dPNG -l'//trim(cview)
   if (.not.has_reporter) options = trim(options)//' -s' ! show-options to run 'xv'
   call system(&
    &'cd '//trim(output)//&
    &'; $ODB_PLOTTER '//trim(options)//' -b'//trim(plotfile))
+!  write(0,*)'>>Plotfile creation completed.'
 endif
 
+IF (LHOOK) CALL DR_HOOK('TRAJPLOT',1,ZHOOK_HANDLE)
 END SUBROUTINE trajplot
+
+SUBROUTINE get_latlon(names)
+implicit none
+character(len=*), intent(out) :: names(2)
+character(len=80) :: env
+call codb_getenv('ODB_VIEWER_LAT',env)
+if (env == ' ') env = 'lat@hdr'
+names(1) = env
+call codb_getenv('ODB_VIEWER_LON',env)
+if (env == ' ') env = 'lon@hdr'
+names(2) = env
+END SUBROUTINE get_latlon

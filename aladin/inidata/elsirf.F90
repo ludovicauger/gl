@@ -73,35 +73,31 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM)               :: KFIC ! UNDETERMINED INTENT
 LOGICAL                          :: LDFIRST ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM), EXTERNAL :: ISHELL
 
 !     PROVISIONAL SPECTRAL STATE VARIABLE
 CHARACTER (LEN = 3) ::  CLE
 LOGICAL :: LLEXIST
 
-INTEGER(KIND=JPIM) :: IEFLS, IFILE, IT
+INTEGER(KIND=JPIM) :: IEFLS, IFILE
 
 LOGICAL :: LL_LDINOR, LL_LDSPOR, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
 
 #include "especrt.intfb.h"
 #include "gnhpdvdconv.intfb.h"
 #include "specfitadm.intfb.h"
 #include "sugrcfu.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "sugrxfu.intfb.h"
+#include "suspec.intfb.h"
 
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELSIRF',0,ZHOOK_HANDLE)
 INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
 IF (LLEXIST) THEN
-  IT=ISHELL("./atcp.alad")
+  CALL SYSTEM("./atcp.alad")
 ENDIF
 
 !*    1. Read the spectral fields :

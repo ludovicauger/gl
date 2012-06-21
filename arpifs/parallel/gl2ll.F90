@@ -39,10 +39,10 @@ subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 !     --------------
 !         Original   : 96-04-04
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
 
@@ -53,7 +53,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGLONNO
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPE 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOLATNO 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOLONNO 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: iaset, ibset, iend, ifirst, igl1, igl2, igloff, ist, ja, jb, jgl
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -61,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
+!----------------------------------------------------------------------
 ! find first a-set
 
 IF (LHOOK) CALL DR_HOOK('GL2LL',0,ZHOOK_HANDLE)
@@ -112,5 +112,5 @@ klolatno=kglatno-nfrstlat(iaset)+1
 call set2pe(kpe,iaset,ibset,0,0)
 
 IF (LHOOK) CALL DR_HOOK('GL2LL',1,ZHOOK_HANDLE)
-end
+end subroutine gl2ll
 

@@ -36,6 +36,10 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
 cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
 %include <mkabs_ssa>
 _eof_mkabs_ssa

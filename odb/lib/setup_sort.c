@@ -90,7 +90,7 @@ setup_sort_(const int *func_no,
     int speedup;
     int Myproc;
 
-    codb_procdata_(&Myproc, NULL, NULL);
+    codb_procdata_(&Myproc, NULL, NULL, NULL, NULL);
 
     changed = (Func_no != prev_fun) ? 1 : 0;
 

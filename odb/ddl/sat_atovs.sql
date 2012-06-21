@@ -16,5 +16,6 @@ CREATE VIEW sat_atovs AS
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND kset = $kset
      AND obstype = $satem 
-     AND obschar.codetype = $atovs
+     AND codetype = $atovs
+//   AND obschar.codetype = $atovs
 ;

@@ -91,7 +91,6 @@ CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "broadcint.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------

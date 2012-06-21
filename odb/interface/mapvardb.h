@@ -1,6 +1,5 @@
-SUBROUTINE mapvardb(kviews, cdname, ksize)
+SUBROUTINE mapvardb(kctxid, kit, kj)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER(KIND=JPIM), intent(in) :: kviews, ksize(kviews)
-character(len=*), intent(in) :: cdname(kviews)
+INTEGER(KIND=JPIM), intent(in) :: kctxid, kit, kj
 END SUBROUTINE mapvardb

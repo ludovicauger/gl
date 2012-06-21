@@ -1,5 +1,5 @@
 :
-#mkidta_eps               version:  20030806
+#mkidta_eps               version:  20040831
 set  -euxv
 
 #=======================================================================
@@ -20,9 +20,12 @@ set  -euxv
 #     ---------     inter_fp - interpolate using FULL-POS
 #
 #=======================================================================
+
 clmsst=${CLMSST:-no}
 iniorig=${INIORIG:-mars}
 EPSSVGTYPE=${EPSSVGTYPE:=$GTYPE}
+INISUFFIX=${INISUFFIX:=""}
+
 #=======================================================================
 #   Define dates
 #   date_3dvar - operational introduction of 3DVAR
@@ -40,8 +43,8 @@ date_48=1993080400
 #   Find resolution of input data
 #=======================================================================
 
-getres  -s $WDIR/inishml  -g $WDIR/iniggsfc  -p $XDATA/ifs  \
-        -o _set_input_resol
+getres  -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX}  \
+        -p $XDATA/ifs  -o _set_input_resol
 
 . ./_set_input_resol
 inigtype=$INPUT_GTYPE
@@ -70,7 +73,7 @@ fi
 
 cloud_flag=""
 gpq_flag=""
-if [[ ! -f $WDIR/iniggml ]] ; then
+if [[ ! -f $WDIR/iniggml${INISUFFIX} ]] ; then
   cloud_flag="-w"
   gpq_flag="-q"
 fi
@@ -93,7 +96,8 @@ if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
 #=======================================================================
   inter_fp  -r $iniresol  -l $inilevels  -R $EPSSVRES -L $EPSSVLEV  \
             -t $inigtype  -T $EPSSVGTYPE  $env_flag  $gpq_flag  $cloud_flag  \
-            -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
+            -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX}  \
+            -u $WDIR/iniggml${INISUFFIX}  \
             -S _outshml$EPSSVRES$EPSSVLEV -G _outggsfc_1 \
             -U _outggml$EPSSVRES$EPSSVLEV $force_flag $pe_flag $f_opt
 #=======================================================================
@@ -125,7 +129,7 @@ if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
          -S ./upp_spq -f 133 $gptosp4 $gopt
   cat ./upp_spq _outshml$EPSSVRES$EPSSVLEV > $WDIR/shml$EPSSVRES
   if [[ -f no_inter_required ]] ; then
-    cp $WDIR/iniggsfc $WDIR/ggsfc$EPSSVRES
+    cp $WDIR/iniggsfc${INISUFFIX} $WDIR/ggsfc$EPSSVRES
   else
     cp _outggsfc$EPSSVRES$EPSSVLEV $WDIR/ggsfc$EPSSVRES
     cp ./upp_gg_unchanged $WDIR/ggml$EPSSVRES
@@ -137,15 +141,17 @@ else
 #=======================================================================
   inter_fp  -r $iniresol  -l $inilevels  -R $EPSFCRES -L $EPSFCLEV  \
             -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
-            -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
+            -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX} \
+            -u $WDIR/iniggml${INISUFFIX}  \
             -S _outshml$EPSFCRES$EPSFCLEV -G _outggsfc_fc \
             -U _outggml$EPSFCRES$EPSFCLEV  $force_flag  \
             $pe_flag $f_opt
 
   if [[ -f no_inter_required ]] ; then
-    ln  -s $WDIR/inishml   _outshml$EPSFCRES$EPSFCLEV
-    ln  -s $WDIR/iniggsfc  _outggsfc_fc
-    [[ -f $WDIR/iniggml ]] && ln  -s $WDIR/iniggml _outggml$EPSFCRES$EPSFCLEV
+    ln  -s $WDIR/inishml${INISUFFIX}   _outshml$EPSFCRES$EPSFCLEV
+    ln  -s $WDIR/iniggsfc${INISUFFIX}  _outggsfc_fc
+    [[ -f $WDIR/iniggml${INISUFFIX} ]] && \
+      ln  -s $WDIR/iniggml${INISUFFIX} _outggml$EPSFCRES$EPSFCLEV
   fi
 #=======================================================================
 #   Spectral q requested
@@ -178,15 +184,17 @@ else
   if [ $EPSFCLEV -ne $EPSSVLEV ] ; then
     inter_fp  -r $iniresol  -l $inilevels  -R $EPSFCRES -L $EPSSVLEV  \
               -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
-              -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
+              -s $WDIR/inishml${INISUFFIX}  -g $WDIR/iniggsfc${INISUFFIX} \
+              -u $WDIR/iniggml${INISUFFIX}  \
               -S _outshml$EPSFCRES$EPSSVLEV -G _outggsfc_1 \
               -U _outggml$EPSFCRES$EPSSVLEV  $force_flag  \
               $pe_flag $f_opt
 
     if [[ -f no_inter_required ]] ; then
-      ln  -s $WDIR/inishml   _outshml$EPSFCRES$EPSSVLEV
-      ln  -s $WDIR/iniggsfc  _outggsfc_1
-      [[ -f $WDIR/iniggml ]] && ln  -s $WDIR/iniggml _outggml$EPSFCRES$EPSSVLEV
+      ln  -s $WDIR/inishml${INISUFFIX}   _outshml$EPSFCRES$EPSSVLEV
+      ln  -s $WDIR/iniggsfc${INISUFFIX}  _outggsfc_1
+      [[ -f $WDIR/iniggml${INISUFFIX} ]] && \
+        ln  -s $WDIR/iniggml${INISUFFIX} _outggml$EPSFCRES$EPSSVLEV
     fi
 
     cp _outggsfc_1 $WDIR/ICMGG${EXPVER}L${EPSSVLEV}

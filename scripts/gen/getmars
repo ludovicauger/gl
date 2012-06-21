@@ -1,5 +1,5 @@
 :
-#getmars        version:  20031105
+#getmars        version:  20040602
 #=====================================================
 #                                                                     
 #    Script getmars                                                    
@@ -209,16 +209,18 @@ set +v
 
 if [ $inidate -ge $date13 ] ; then 
   echo "GET spectral INITIAL DATA and gridpoint q (and o3) .... "
-  orog=""
+  ret_oro=""
   if [ $type != fg ] ; then
     echo "GET the spectral orography in INPUT resolution from mars ..."
-    orog=z/
+    echo "type=an, step=0 irrespective of type , step "
+    ret_oro="retrieve, type=an,levelist=1,step=0,param=z,resol=av,target=\"${outspec}\",repres=sh"
   fi
 
   cat >> dirmars << **EOF**
     retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-    step=$step,param=${orog}lnsp/t/vo/d,resol=av,target="${outspec}",repres=sh, 
+    step=$step,param=lnsp/t/vo/d,resol=av,target="${outspec}",repres=sh, 
     expver=$expver,class=$class
+    ${ret_oro}
     retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
     step=$step,param=q${o3ml},resol=av,target="${outupp}",repres=gg, 
     expver=$expver,class=$class,stream=$stream
@@ -372,12 +374,18 @@ if [[ $type = @(fg|fc) ]] || \
  /
 EOF
 
-  modify_grib  -n nam_chhea  -i $outsfc  -o $outsfc
+  mv $outsfc $outsfc.tmp
+  modify_grib  -n nam_chhea  -i $outsfc.tmp  -o $outsfc
+  rm -f $outsfc.tmp
 
-  modify_grib  -n nam_chhea  -i $outspec  -o $outspec
+  mv $outspec $outspec.tmp
+  modify_grib  -n nam_chhea  -i $outspec.tmp  -o $outspec
+  rm -f $outspec.tmp
 
   if [ -f $outupp ] ; then
-    modify_grib  -n nam_chhea  -i $outupp  -o $outupp
+    mv $outupp $outupp.tmp
+    modify_grib  -n nam_chhea  -i $outupp.tmp  -o $outupp
+    rm -f $outupp.tmp
   fi
 fi
 

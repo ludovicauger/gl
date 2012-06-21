@@ -1,5 +1,5 @@
 :
-#bias_calc          version:  20021119
+#bias_calc          version:  20040430
 set -eux
 set +v
 
@@ -82,8 +82,13 @@ set +v
  INITIME=${INITIME:=CYDATE}
  PERIOD=${PERIOD:=6}    # WARNING : if PERIOD != 6 some of the executables 
                         # may have problems, e.g. cycle_biasprep... programs, check !
- hinc=$(( PERIOD_4D - PERIOD ))
- iniobtime=$( newdate  $INITIME  -$hinc )
+ if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
+   hinc=0
+   iniobtime=$INITIME
+ else
+   hinc=$(( PERIOD_4D - PERIOD ))
+   iniobtime=$( newdate  $INITIME  -$hinc )
+ fi
 
 ##############################################################################
 # Set up internally used directory variables 
@@ -200,7 +205,7 @@ fi
 # set flags/parameters
 #---------------------
 
- if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]]
+ if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]]
  then
    ll4dvar='.TRUE.'
  else
@@ -232,7 +237,8 @@ fi
  if [[ $BIAS_OFFLINE -eq 1 ]] ; then
    recipient="${USER}"
  elif [[ $CLASS = od ]] ; then
-   recipient="maf stc"
+   recipient="map maf stz dak"
+   [[ $EXPVER -gt 0001 ]] && recipient="map maf"
  else
    recipient="${OWNER}"
  fi
@@ -264,7 +270,7 @@ fi
 #----------------------------------------------------------------------------
   if [[ $BIAS_ARCHIVE = 1  &&  $STAT = 1 ]] ; then
      echo "check that needed scan_core and bias_core files are present"
-     idate=$( newdate $CYDATE -$itimeinc ) 
+     idate=$( newdate $CYDATE -$hinc ) 
      itime=0
      list=""
 # check which files are missing
@@ -326,7 +332,7 @@ fi
      else
 
 #    for dates after experiment start, get history files from ECFS or STOREBASE
-        idate=$( newdate $CYDATE -$itimeinc )
+        idate=$( newdate $CYDATE -$hinc )
 
         [[ ! -d tardat ]] && mkdir -p -m 755 tardat  
         cd tardat ; pwd
@@ -410,7 +416,7 @@ EOF
        itime=$istart
        while (( $itime <= $iend  )) ; do
           hh=$(echo $itime | cut -c9-10)
-          num=$(( 1000 + $count*100 + $hh ))
+          num=$(( 1000 + count*100 + hh ))
           ln -s $DATDIR/biasprep_${id}.${itime}.d  fort.$num
           itime=$( newdate $itime +$monitinc )
        done
@@ -500,6 +506,7 @@ ENDA
        retrieve,
          class=$CLASS,
          expver=$EXPVER,
+         stream=$STREAM,
          date=$(echo $CYDATE | cut -c1-8),
          time=$(echo $CYDATE | cut -c9-10),
          type=af,
@@ -699,7 +706,7 @@ ENDC
        touch bias_core_list_temp
 
        itime=6
-       idate=$( newdate $CYDATE -$itimeinc ) 
+       idate=$( newdate $CYDATE -$hinc ) 
        until (( ($itime > $MAXTIME) || ($idate < $iniobtime) )) ; do
          print "Check presence of scan_core (and bias_core) file for $idate"
 

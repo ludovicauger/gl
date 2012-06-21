@@ -4,7 +4,6 @@ SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPGFL,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
  & LNHDYN,   N3DINI   ,LRETCFOU  
@@ -99,6 +98,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
 !        Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -119,22 +119,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 LOGICAL           ,INTENT(INOUT) :: LDSPOR 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: JLEV, JSP,JGFL
 
 LOGICAL :: LLDATA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspeca.h"
-#include "suspecb.h"
-#include "suspecg.h"
-#include "suspecg1.h"
-END INTERFACE
-
 #include "suorog.intfb.h"
 #include "suspectcfou.intfb.h"
+#include "suspeca.intfb.h"
+#include "suspecb.intfb.h"
+#include "suspecg.intfb.h"
+#include "suspecg1.intfb.h"
 
 !      -----------------------------------------------------------
 

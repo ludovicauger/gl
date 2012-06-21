@@ -2,7 +2,6 @@ SUBROUTINE EDFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
 USE YOMCT0   , ONLY : NSTOP    ,LELAM    ,LOBSC1
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
@@ -86,6 +85,7 @@ USE YOMAUX   , ONLY : SPVDAUX
 !        D. Giard : 00-11-06 fix bug in incremental for ALADIN
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -109,11 +109,6 @@ LOGICAL :: LLEPHYS, LLFIRST, LLINOR, LLMPHYS, LLSPOR
 
 REAL(KIND=JPRB) :: ZEPS, ZTSTEP, ZEPL
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "ecopsp.intfb.h"
 #include "ecorsp.intfb.h"
@@ -123,6 +118,8 @@ END INTERFACE
 #include "ereast.intfb.h"
 #include "eredate.intfb.h"
 #include "ezeroacu.intfb.h"
+#include "sugridf.intfb.h"
+#include "suspec.intfb.h"
 
 REAL(KIND=JPRB) :: ZSPUB(1:NFLSUR), ZSPVB(1:NFLSUR)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

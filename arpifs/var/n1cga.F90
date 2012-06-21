@@ -394,7 +394,7 @@ endif
 905 format (/4x,"n1cga: K_ITER",6x,"Z_COST",7x,"|YD_R|/|r0|",2x,"<(YD_R,Pr)",&
  & "(Av,YD_V)/|YD_V|^2",4x,"conj",3x,"Z_ALPHA",4x,"|YD_X|",3x,"S")  
 902 format (4x,"n1cga:",i5,1x,1pe13.6,1x,e12.6,1x,0pf5.2,1x,1pe12.6,&
- & 1x,e9.2,1x,e6.0,1x,e7.1,1x,a1)  
+ & 1x,e9.2,1x,e6.0,1x,e7.1,1x,A1)  
 
 !     --- stop on the relative residual (eps2)
 

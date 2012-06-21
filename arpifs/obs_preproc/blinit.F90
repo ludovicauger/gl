@@ -39,6 +39,7 @@ SUBROUTINE BLINIT
 !     00/04/12  S. SAARINEN: PASS ANALYSIS DATE & TIME TO BLACKLIST (ERA40 REQUEST)
 !     01/04/19  E. Holm    : ADD SOLAR ELEVATION AND RETRIEVAL QUALITY FOR REO3
 !     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
+!     04/01/12  E.Andersson: Sonde type
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 31
+NBHEAD = 32
 NBBODY = 11
 NBDATA = NBHEAD + NBBODY
 
@@ -106,6 +107,7 @@ CLDATA_NAME(28) = 'QR'       ! quality of retrieval
 CLDATA_NAME(29) = 'CLC'      ! cloud cover
 CLDATA_NAME(30) = 'CP'       ! cloud top pressure
 CLDATA_NAME(31) = 'PT'       ! product type       
+CLDATA_NAME(32) = 'SONDE_TYPE' ! sonde type
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 

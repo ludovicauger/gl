@@ -39,17 +39,23 @@ SUBROUTINE LCNORAD
 !        M.Hamrud : 95-10-30 Changed CLCONF def.
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPRB
 USE YOMVAR   , ONLY : LTRREF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP5A3, SP5A2, SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "stepo.intfb.h"
+#include "stepoad.intfb.h"
 
 !     CHARACTER*9 CLCONF
 !   1 : configuration of WRTRA      write the trajectory
@@ -66,10 +72,6 @@ IMPLICIT NONE
 !*    1. Trajectory.
 !     --------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "stepo.intfb.h"
-#include "stepoad.intfb.h"
 IF (LHOOK) CALL DR_HOOK('LCNORAD',0,ZHOOK_HANDLE)
 IF (.NOT.LTRAJGP) THEN
   IF (LTRREF) THEN

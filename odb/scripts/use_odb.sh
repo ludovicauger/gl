@@ -1,25 +1,35 @@
 #
-# ODB init-file for Bourne-shell (or Korn-shell)
+# ODB init-file for Korn-shell (possibly works in genuine (but crap;-) Bourne-shell, too
+# Haven't tried on bash-yet, but assumingly works well
 #
-# Usage: . /cc/rd/ODBDIR/use_odb.sh
+# Usage: . /vol/odb/ODBDIR/use_odb.sh
+#        or
+#        export ODB_DIR /your/odb/root/path
+#        . $ODB_DIR/use_odb.sh
 #
 
-saveset=`echo $- | sed 's/i//'`
+saveset=$(echo $- | sed 's/[eilu]//g')
 
 set -a
-#set+eu
+set +eu
 
-[ "$IFS_CYCLE"   = "" ] && IFS_CYCLE=22r3
+[ "$IFS_CYCLE"   = "" ] && IFS_CYCLE=26r1
 [ "$ODB_VERSION" = "" ] && ODB_VERSION=latest
 [ "$ECLIB"       = "" ] && ECLIB=-lec
 
 ODB_PLATFORM=$ARCH
-ODB_DIR=/cc/rd/ODBDIR
+if [ "$ODB_DIR" = "" ] ; then
+  #ODB_DIR=/cc/rd/ODBDIR
+  #ODB_DIR=/vol/odb/ODBDIR
+  echo "***Error: ODB_DIR not defined or is empty"
+  ODB_DIR=""
+fi
 ODB_ROOT=$ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
 
-if [[ -d $ODB_ROOT ]] ; then
+if [ -d $ODB_ROOT ] ; then
 
 ODB_SYSPATH=$ODB_ROOT/include
+ODB_MODPATH=$ODB_ROOT/module
 ODB_LIBPATH=$ODB_ROOT/lib
 ODB_BINPATH=$ODB_ROOT/bin
 ODB_RLDPATH=".:${ODB_SYSPATH}:${ODB_LIBPATH}"
@@ -30,7 +40,9 @@ else
   PATH=.:${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
 fi
 
-ODB_COMPILER="$ODB_ROOT/bin/odb98.x -V -O3"
+PATH=$(echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl)
+
+ODB_COMPILER="$ODB_BINPATH/odb98.x -V -O3"
 
 if [ -f $ODB_ROOT/include/odb98.flags ] ; then
   ODB_COMPILER_FLAGS="$ODB_ROOT/include/odb98.flags"
@@ -40,23 +52,28 @@ else
   ODB_COMPILER_FLAGS="$ODB_DIR/include/odb98.flags"
 fi
 
+ODB_NAMECFG=$ODB_SYSPATH/NAMECFG
+
 ODB_LIBS="-L $ODB_LIBPATH -lodb"
 ODB_IOASSIGN_MAXPROC=32
 ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
+
+ODB_STATIC_LINKING=1
+unset ODB_LD
 
 if [ "$ARCH" = "sgimips" ] ; then
    # Get rid of FPU IEEE messages at the beginning
   _RLD_ARGS="-log /dev/null"
   SGI_ABI=-n32
-  ODB_F90="f90 $SGI_ABI -mips4 -I$ODB_SYSPATH"
-  ODB_CC="cc $SGI_ABI -mips4 -woff 1174,1275,1552 -I$ODB_SYSPATH"
+  ODB_F90="f90 $SGI_ABI -mips4 -DSGI -D$ARCH -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_CC="cc $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -I$ODB_SYSPATH"
   ODB_LD="ld $SGI_ABI -shared -mips4"
   LD_LIBRARYN32_PATH="${LD_LIBRARYN32_PATH}:${ODB_RLDPATH}"
 elif [ "$ARCH" = "hppa" ] ; then
-  ODB_F90="f90 +cpp=yes -DHPPA +ppu +Z -I$ODB_SYSPATH"
-  ODB_CC="c89 -DHPPA -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
+  ODB_F90="f90 +cpp=yes -DHPPA +ppu +Z -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_CC="c89 -DHPPA -D$ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
   ODB_LD="ld -b"
-  if [ "$SHLIB_PATH" = "" ] ; then
+  if [ "${SHLIB_PATH:-notdef}" = "notdef" ] ; then
     SHLIB_PATH="${ODB_RLDPATH}"
   else
     SHLIB_PATH="${SHLIB_PATH}:${ODB_RLDPATH}"
@@ -64,32 +81,45 @@ elif [ "$ARCH" = "hppa" ] ; then
   ODB_REPORTER="xterm -e vi -R"
   ODB_PLOTTER="echo Cannot plot on HPPA : "
 elif [ "$ARCH" = "sun4" ] ; then
-  ODB_F90="f90 -g -xpp=cpp -I$ODB_SYSPATH"
+  ODB_F90="f90 -g -xpp=cpp -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
   ODB_CC="cc -g -I$ODB_SYSPATH -DSUN4"
   ODB_LD="ld -dy -G"
-#  setenv LD_LIBRARY_PATH "/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
+#  export LD_LIBRARY_PATH="/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
   ODB_PLOTTER="echo Cannot plot on SUN4 : "
-elif [ "$ARCH" = "rs6000" ] ; then
-  ODB_F90="mpxlf90_r -g -qarch=pwr3 -WF,-DRS6K -qextname"
+elif [ "$ARCH" = rs6000 -o "$ARCH" = "ibm_power4" ] ; then
+  ODB_F90="xlf90_r -g -O -qarch=pwr3 -WF,-DRS6K -WF,-D$ARCH -qextname -qmaxmem=-1"
   ODB_F90="$ODB_F90 -qsuffix=f=f90 -qsuffix=cpp=F90"
-  ODB_F90="$ODB_F90 -qmoddir=$ODB_SYSPATH -I $ODB_SYSPATH -L$ODB_LIBPATH -Wl,-blazy"
-  ODB_CC="xlc -g -qarch=pwr3 -DRS6K -I$ODB_SYSPATH"
-  ODB_LD="xlc -g -qarch=pwr3 -G"
-  if [[ "$LIBPATH" = "" ]] ; then
-    LIBPATH="$ODB_LIBPATH"
+  ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+#  ODB_CC="xlc_r -g -O2 -qarch=pwr3 -qmaxmem=-1 -DRS6K -I$ODB_SYSPATH"
+  ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
+#  ODB_LD="xlc_r -qarch=pwr3 -G"
+  if [ "${LIBPATH:-/usr/lib:/lib}" = "/usr/lib:/lib" ] ; then
+    LIBPATH=".:$ODB_LIBPATH:/usr/lib:/lib"
   else
-    LIBPATH="$ODB_LIBPATH:$LIBPATH"
+    LIBPATH=".:$ODB_LIBPATH:$LIBPATH:/usr/lib:/lib"
   fi
-  ODB_LIBS="-L $ODB_LIBPATH -lodb -blazy"
-  ODB_LIBS_KEEP=1
-  ODB_PLOTTER="echo Cannot plot yet on RS6K : "
+  LIBPATH=$(echo $LIBPATH | perl -w $ODB_DIR/perl/uniquepath.pl)
+#  ODB_LIBS="-L$ODB_LIBPATH -lodb_shr -blazy"
+#  ODB_LIBS_KEEP=1
+  unset ODB_LIBS_KEEP
+elif [ "$ARCH" = "linux" ] ; then
+  export ODB_F90="pgf90 -DLINUX -D$ARCH -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  export ODB_CC="gcc -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
+  export DR_HOOK=true
+  export DR_HOOK_OPT=none
+  export ODB_CATCH_SIGNALS=0
+  if [ "${LD_LIBRARY_PATH:-}" = "" ] ; then
+    LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib"
+  else
+    LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
+  fi
 fi
 
-if [ "$ODB_EDITOR" = "" ] ; then
-  if [ "$EDITOR" = "" ] ; then
+if [ "${ODB_EDITOR:-notdef}" = "notdef" ] ; then
+  if [ "${EDITOR:-notdef}" = "notdef" ] ; then
     ODB_EDITOR=emacs
   else
-    editor=`basename $EDITOR`
+    editor=$(basename "$EDITOR")
     if [ "$editor" = "vi" ] ; then
       ODB_EDITOR="xterm -e $EDITOR"
     else
@@ -121,19 +151,20 @@ fi
 # ODB_PACK_PRTMSG=1
 
 # Plotting utility
-  [ "$ODB_PLOTTER" = "" ] && ODB_PLOTTER="plotobs.x -b"
+  [ "${ODB_PLOTTER:-notdef}" = "notdef" ] && ODB_PLOTTER="plotobs.x -b"
 
 # Reporting utility
 #  [ "$ODB_REPORTER" = "" ] && ODB_REPORTER=b3.x
-  [ "$ODB_REPORTER" = "" ] && ODB_REPORTER=b4.x
-  ODB_GHOSTVIEW="ghostview -land"
+  [ "${ODB_REPORTER:-notdef}" = "notdef" ] && ODB_REPORTER=b4.x
+#  ODB_GHOSTVIEW="ghostview -land"
+  ODB_GHOSTVIEW="gv"
   ODB_XY_PLOTTER="odbxyplot"
   ODB_XY_COL_X=1
   ODB_XY_COL_Y=2
   ODB_XY_COL_T=0
 
 # Max. no. of handles (i.e. simultaneously open ODBs)
-  [ "$ODB_MAXHANDLE" = "" ] && ODB_MAXHANDLE=5
+  [ "${ODB_MAXHANDLE:-notdef}" = "notdef" ] && ODB_MAXHANDLE=5
 
 # Setup
   ODB_SETUP_SHELL=/bin/ksh
@@ -186,15 +217,15 @@ ODB_PRINT_DATA_COL=15
   ODB_VIEWER_ENV_FILE=/dev/null
 
 # cma2odb timeslot resolution (to simulate pre-ODB system) in seconds
-  export ODB_TIMESLOT_RESOLUTION=60
+  ODB_TIMESLOT_RESOLUTION=60
 # export ODB_TIMESLOT_RESOLUTION=1
 
 #*************************************************
 
-if [[ "$ENVIRONMENT" = "INTERACTIVE" ]] ; then
-  set -e
-  tty -s
-  if [[ $? -eq 0 ]] ; then
+if [ "$ENVIRONMENT" = "INTERACTIVE" ] ; then
+  typeset rc=0
+  tty -s || rc=$?
+  if [ $rc -eq 0 ] ; then
     MANPATH=$ODB_DIR/man:$MANPATH
     banner 0db
     printenv | grep ^ODB_ | sort
@@ -218,4 +249,5 @@ fi
 
 set +a
 #set -eu
+
 set -$saveset

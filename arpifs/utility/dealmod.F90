@@ -18,12 +18,12 @@ SUBROUTINE DEALMOD
 !     --------------
 !        Original : 96-12-10
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMVX    , ONLY : VMAX,VMAXBELOW
@@ -37,6 +37,7 @@ USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
  & SRSWDUV  ,EDRO  
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------
 
 !*        1.    DEALLOCATE
@@ -44,7 +45,6 @@ IMPLICIT NONE
 
 !*           1.2   DECLARED IN YOMAUXB
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEALMOD',0,ZHOOK_HANDLE)
 IF(ALLOCATED_GRIDPOINT_BUFFER (GAUXBUF)  ) &
  & CALL DEALLOCATE_GRIDPOINT_BUFFER (GAUXBUF)  

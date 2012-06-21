@@ -1,4 +1,4 @@
-!=====================================================================
+
 
 FUNCTION FSIGDZ(PETZS,PETZI,PS,PI,PKZ)  ! bator_yomfonc
 
@@ -18,35 +18,30 @@ END FUNCTION FSIGDZ
 
 !=====================================================================
 
-SUBROUTINE CMALEN(kpool,K_ICMALEN,K_ILENOBS,K_ILENDDR)
+SUBROUTINE DDFF(zuu,zvv,zdd,zff)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kpool
-INTEGER(KIND=JPIM) :: jobs, iotp, K_ICMALEN, icmawg, K_ILENOBS, K_ILENDDR, j
+REAL(KIND=JPRB), INTENT(IN) :: zuu,zvv
+REAL(KIND=JPRB), INTENT(OUT) :: zdd,zff
+REAL(KIND=JPRB) :: RAD2DEG, zdir
+RAD2DEG(zdir) = 57.295779513082323_JPRB * zdir
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('CMALEN',0,ZHOOK_HANDLE)
-K_ILENOBS=15684
-K_ILENDDR=3072
-K_ICMALEN=0
-do j=1,ITNBOPO(kpool)
-  jobs=int(sum(ITNBOPO(0:kpool-1)))+j
-  iotp=int(ZDATALOC(jobs,3))
-  K_ICMALEN = K_ICMALEN + 42  ! loco standard
-  if (iotp == 7) K_ICMALEN = K_ICMALEN + 357   ! tovs preproc et brut
-  icmawg = 36  ! 20 + 3*4+3 + 1
-  if (iotp == 1) icmawg = icmawg + 1
-  if ((iotp == 5).or.(iotp == 6)) icmawg = icmawg + 4
-  if (iotp == 7) icmawg = icmawg + 3
-  K_ICMALEN = K_ICMALEN + icmawg*int(ZDATALOC(jobs,1))
-enddo
+IF (LHOOK) CALL DR_HOOK('DDFF',0,ZHOOK_HANDLE)
+zff = SQRT(zuu*zuu + zvv*zvv)
+if ((zuu==0).and.(zvv == 0)) then
+  zdd=0
+else
+  zdd = RAD2DEG(ATAN2(zuu,zvv))+180
+endif
+zdd=nint(zdd)
 
-IF (LHOOK) CALL DR_HOOK('CMALEN',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DDFF',1,ZHOOK_HANDLE)
+RETURN
 END
 
 !=====================================================================

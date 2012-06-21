@@ -147,7 +147,7 @@ SUBROUTINE CUASCNAD &
 !    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS         J/(M2*S)
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS           KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS             KG/(M2*S)
-!    *PLUDE*        DETRAINED LIQUID WATER                       KG/(M3*S)
+!    *PLUDE*        DETRAINED LIQUID WATER                       KG/(M2*S)
 !    *PLGLAC*       FROZEN CLOUD WATER CONTENT                   KG/KG
 !    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS       KG/(M2*S)
 
@@ -334,10 +334,10 @@ ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    if (jk /= kcbot(jl)) then 
+    IF (JK /= KCBOT(JL)) THEN 
       PLU5(JL,JK)=0.0_JPRB
       ZKINE5(JL,JK)=0.0_JPRB
-    endif
+    ENDIF
     PMFU5(JL,JK)=0.0_JPRB
     PMFUS5(JL,JK)=0.0_JPRB
     PMFUQ5(JL,JK)=0.0_JPRB
@@ -356,7 +356,7 @@ ENDDO
 DO JL=KIDIA,KFDIA
   IF(LDLAND(JL)) THEN
     ZDLAND5(JL)=3.0E4_JPRB
-    if(ldcum(jl)) then
+    IF(LDCUM(JL)) THEN
       ZDPHI5=PGEOH5(JL,KCTOP0(JL))-PGEOH5(JL,KCBOT(JL))
       IF(PTU5(JL,KCTOP0(JL)) >= ZTGLACE) THEN
         ZDLAND5(JL)=ZDPHI5
@@ -368,11 +368,11 @@ DO JL=KIDIA,KFDIA
       ELSEIF (ZDLAND5(JL) > 5.0E4_JPRB) THEN
         ZDLAND5(JL) = 5.0E4_JPRB
       ENDIF
-    endif
+    ENDIF
   ENDIF
-  if(ktype(jl) == 3) then
+  IF(KTYPE(JL) == 3) THEN
     LDCUM(JL)=.FALSE.
-  endif
+  ENDIF
 ENDDO
 
 !----------------------------------------------------------------------
@@ -382,9 +382,9 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   KCTOP(JL)=kcbot(jl)
-  if(ldcum(jl)) then
-    ikb=kcbot(jl)
-    ZKINE5(JL,ikb)=0.5*pwubase5(jl)**2
+  IF(LDCUM(JL)) THEN
+    IKB=KCBOT(JL)
+    ZKINE5(JL,ikb)=0.5*PWUBASE5(JL)**2
     PMFU5(JL,IKB)=PMFUB5(JL)
     PMFUS5(JL,IKB)=PMFUB5(JL)*(RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB))
     PMFUQ5(JL,IKB)=PMFUB5(JL)*PQU5(JL,IKB)
@@ -429,8 +429,8 @@ DO JK=KLEV-1,3,-1
     LLO1(JL)=.FALSE.
     IS=IS+KLAB(JL,JK+1)
     IF(KLAB(JL,JK+1) == 0) KLAB(JL,JK)=0
-    IF((ldcum(jl).and.KLAB(JL,JK+1) == 2).or.&
-       & (ktype(jl) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
+    IF((LDCUM(JL).AND.KLAB(JL,JK+1) == 2).OR.&
+       & (KTYPE(JL) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
       LLFLAG(JL)=.TRUE.
     ELSE
       LLFLAG(JL)=.FALSE.
@@ -532,15 +532,13 @@ DO JK=KLEV-1,3,-1
       ELSE
         ZQOLD5(JL)=0.0_JPRB
       ENDIF
-!*UPG PB
         ! reset to environmental values if below departure level
       IF ( JK > KDPL(JL) ) THEN
-        PTU5(JL,JK)=PTEN5(JL,JK)
-        PQU5(JL,JK)=PQEN5(JL,JK)
+        PTU5(JL,JK)=PTENH5(JL,JK)
+        PQU5(JL,JK)=PQENH5(JL,JK)
         PLU5(JL,JK)=0.0_JPRB
         ZLUOLD5(JL)=PLU5(JL,JK)
       ENDIF
-!*UPG PB
     ENDDO
 
 !                  DO CORRECTIONS FOR MOIST ASCENT
@@ -590,20 +588,20 @@ DO JK=KLEV-1,3,-1
 
 ! set flags in case of midlevel convection
 
-        if(ktype(jl) == 3 .and. klab(jl,jk+1)== 1) then
-          if(zbuo5(JL,JK) > -0.5_JPRB) then
-            ldcum(jl)=.true.
-            kctop(jl)=jk
-            zkine5(jl,jk)=0.5_JPRB
+        IF(KTYPE(JL) == 3 .AND. KLAB(JL,JK+1)== 1) THEN
+          IF(ZBUO5(JL,JK) > -0.5_JPRB) THEN
+            LDCUM(JL)=.TRUE.
+            KCTOP(JL)=JK
+            ZKINE5(JL,JK)=0.5_JPRB
           ELSE
             KLAB(JL,JK)=0
             PMFU5(JL,JK)=0.0_JPRB
             PLUDE5(JL,JK)=0.0_JPRB
             PLU5(JL,JK)=0.0_JPRB
           ENDIF
-        endif
+        ENDIF
 
-        if(klab(jl,jk+1) == 2) then
+        IF(KLAB(JL,JK+1) == 2) THEN
 
           IF(ZBUO5(JL,JK) < 0.0_JPRB.AND.KLAB(JL,JK+1) == 2) THEN
             PTENH5(JL,JK)=0.5_JPRB*(PTEN5(JL,JK)+PTEN5(JL,JK-1))
@@ -664,13 +662,13 @@ DO JK=KLEV-1,3,-1
             PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
             PMFU5(JL,JK)=PMFU5(JL,JK+1)+ZDMFEN5(JL)-ZDMFDE5(JL)
           ENDIF
-!*UPG PB
+
            ! Erase values if below departure level
           IF ( JK > KDPL(JL) ) THEN
             PMFU5(JL,JK)=PMFU5(JL,JK+1)
             ZKINE5(JL,JK)=0.5_JPRB
           ENDIF
-!*UPG PB
+
           IF(ZKINE5(JL,JK) > 0.0_JPRB.AND.PMFU5(JL,JK) > 0.0_JPRB) THEN
             KCTOP(JL)=JK
             LLO1(JL)=.TRUE.
@@ -695,7 +693,7 @@ DO JK=KLEV-1,3,-1
         ELSE
           ZDNOPRC5=1.5E4_JPRB
         ENDIF
-        zdnoprc5=0.0_JPRB
+        ZDNOPRC5=0.0_JPRB
         IF(ZPBASE5(JL)-PAPH5(JL,JK) > ZDNOPRC5 .AND. PLU5(JL,JK) > 1.E-10_JPRB) THEN
 !jfm            ZWU5=MIN(10.,SQRT(2.*MAX(0.1,ZKINE5(JL,JK+1))))
           IF (ZKINE5(JL,JK+1) < 0.1_JPRB) THEN
@@ -876,13 +874,13 @@ DO JK=KLEV-1,3,-1
             PVU5(JL,JK)=ZMFUV5(JL)*(1.0_JPRB/PMFU5(JL,JK))
           ENDIF
         ENDIF
-!*UPG PB
+
            ! Erase values if below departure level
         IF ( JK > KDPL(JL) ) THEN
-          PUU5(JL,JK)=PUEN5(JL,JK)
-          PVU5(JL,JK)=PVEN5(JL,JK)
+          PUU5(JL,JK)=PUEN5(JL,JK-1)
+          PVU5(JL,JK)=PVEN5(JL,JK-1)
         ENDIF
-!*UPG PB
+
       ENDDO
     ENDIF
 

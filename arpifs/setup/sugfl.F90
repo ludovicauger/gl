@@ -79,7 +79,7 @@ IF( .NOT.LFPART2) THEN
   LL5=NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601.OR. &
    & NCONF == 401.OR.NCONF == 501  
   LLT1=.TRUE.
-! All gridpoint fields have to be set up befiore the spectral ones
+! All gridpoint fields have to be set up before the spectral ones
   LLDERS=.FALSE.
   YQ=>YGFLC(JPGFL)
   YL=>YGFLC(JPGFL-1)
@@ -153,7 +153,7 @@ IF( .NOT.LFPART2) THEN
     IF(YEXT_NL(1)%LSP) EXIT
     IF(YEXT_NL(JGFL)%LSP) THEN
       CALL ABOR1&
-       & ('SUGFL:EXTRA GFL FIELDS HAVE TO ALL EITHER SPECTRAl OR GRIDPOINT')  
+       & ('SUGFL:EXTRA GFL FIELDS HAVE TO BE ALL EITHER SPECTRAL OR GRIDPOINT')  
     ENDIF
     IF(JGFL == 1) THEN
       IGFLPTR=YGFL%NUMFLDS+1

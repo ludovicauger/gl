@@ -2,7 +2,6 @@ SUBROUTINE MAXGPFV(KFLDPTP,PMAX)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
  & LMPOFF  
@@ -16,7 +15,6 @@ USE YOMGPPB  , ONLY : GPPBUF
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 #ifdef DOC
 
@@ -78,6 +76,7 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
 !     ------------------------------------------------------------------
 #endif
@@ -102,13 +101,10 @@ INTEGER(KIND=JPIM) :: IEND, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
 LOGICAL :: LLPROC1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "orcvgpf.intfb.h"
 #include "osndgpf.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "set2pe.intfb.h"
 !     ------------------------------------------------------------------
 
@@ -173,9 +169,7 @@ ELSE
   ENDIF
 
   IF( NPROC > 1 )THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,0)
     CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,1)
   ENDIF
 
   DEALLOCATE(ZREALL)
@@ -232,9 +226,7 @@ ELSE
       CALL ABOR1(' MAXGPFV:ERROR IN MPL_RECV')
     ENDIF
 
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,0)
     CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,1)
 
   ENDIF
 

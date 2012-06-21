@@ -85,9 +85,9 @@ INTEGER(KIND=JPIM)                   :: isat_id           ! SATID for which bcor
 INTEGER(KIND=JPIM)                   :: ipreds            ! Number of predictors
 CHARACTER(LEN=jpmax_nam_len),       &
  & DIMENSION(jpmax_npreds)   :: clpred_names  ! Names of predictors  
-REAL, &
+REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len) ::zpred_min       ! Min pred value to use  
-REAL, &
+REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len) ::zpred_max       ! Max pred value to use  
 CHARACTER(LEN=jpmax_nam_len):: clbcor_inst     ! Name of indep. instrument used 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

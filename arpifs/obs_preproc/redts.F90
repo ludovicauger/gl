@@ -33,6 +33,7 @@ SUBROUTINE REDTS(KOBS_TE,KOBS_SY)
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

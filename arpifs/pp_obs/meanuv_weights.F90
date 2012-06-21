@@ -45,6 +45,8 @@ SUBROUTINE MEANUV_WEIGHTS(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,PPRES
 !**   MODIFICATIONS
 !     -------------
 !     Niels Bormann   2001/02/19: Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,4 +145,4 @@ IF(ANY(PW < 0.0_JPRB))THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('MEANUV_WEIGHTS',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE MEANUV_WEIGHTS

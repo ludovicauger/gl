@@ -53,12 +53,12 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !      P.Viterbo     99/09/01 - Surface tiles
 !      Y.Tremolet    00/08/15 - Module TRAJECTORY
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,&
@@ -72,7 +72,6 @@ USE YOMDIMO  , ONLY : NMXTCHU
 USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
 USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
  & MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5  
-USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
@@ -129,21 +128,23 @@ REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
 
 INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
  & ,jlev,jrof,jch,iblk  
-REAL(KIND=JPRB) :: zsign
+REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
+#include "surf_inq.h"
 END INTERFACE
-
 #include "abor1.intfb.h"
 #include "bgobs.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "sigam.intfb.h"
 
 !--- point pointers at zane
 
 IF (LHOOK) CALL DR_HOOK('VEC2GP',0,ZHOOK_HANDLE)
+CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE)
+
 zaneu  => zane(:,NANEBU +1 : NANEBU +NFLEVG)
 zanev  => zane(:,NANEBV +1 : NANEBV +NFLEVG)
 zanez  => zane(:,NANEBZ +1 : NANEBZ +NFLEVG)
@@ -211,7 +212,7 @@ IF(LBGOBS) THEN
        & ZGP5CST(JROF,MVFCVL5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))  
     ELSE
       ZVEG(JROF)=ZGP5CST(JROF,MVFVEG5)
-      IF (ZGP5(JROF,MTRENU5) < RTFREEZSICE) THEN
+      IF (ZGP5(JROF,MTRENU5) < ZRTFREEZSICE) THEN
         ZCI(JROF)=1.
       ELSE
         ZCI(JROF)=0.
@@ -291,4 +292,4 @@ enddo
 call SC2WRG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
 IF (LHOOK) CALL DR_HOOK('VEC2GP',1,ZHOOK_HANDLE)
-end
+end subroutine vec2gp

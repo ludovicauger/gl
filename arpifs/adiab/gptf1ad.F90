@@ -51,30 +51,31 @@ SUBROUTINE GPTF1AD( &
 !     -------
 !        Jean-Noel THEPAUT  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original : 92-03-17
-!        Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
-!        Modified 98-01-08 by E.Holm (Included ozone)
-!        Modified 99-08-16 by C.Temperton (removed redundant RKROMA)
-!        Modofied 98-11-20 By M.Charron (Included NH variables)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 92-03-17
+!   Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
+!   Modified 98-01-08 by E.Holm (Included ozone)
+!   Modified 99-08-16 by C.Temperton (removed redundant RKROMA)
+!   Modofied 98-11-20 By M.Charron (Included NH variables)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER,   NPROMA
 USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
-USE YOMCT0   , ONLY : LNHDYN   ,LVSLWBC
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+
 USE YOMGMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 LOGICAL           ,INTENT(IN)    :: LDLSTEP 
@@ -82,21 +83,25 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JGFL,JL,JK
 REAL(KIND=JPRB) :: ZREST, ZRESTM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPTF1AD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPTF1AD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPTF1AD') CALL ABOR1('GPTF1AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -117,16 +122,6 @@ IF(.NOT.LDLSTEP) THEN
       PGMV(JL,JK,YT0%MDIV)=PGMV(JL,JK,YT0%MDIV)+ZREST*PGMV(JL,JK,YT9%MDIV)
       PGMV(JL,JK,YT9%MDIV)=REPS1*PGMV(JL,JK,YT9%MDIV)
     ENDDO
-    IF (LVSLWBC) THEN
-      DO JL=KST,KEN
-        PGMV(JL,JK,YT0%MVOR)=PGMV(JL,JK,YT0%MVOR)+ZREST*PGMV(JL,JK,YT9%MVOR)
-        PGMV(JL,JK,YT9%MVOR)= REPS1*PGMV(JL,JK,YT9%MVOR)
-        PGMV(JL,JK,YT0%MUL)=PGMV(JL,JK,YT0%MUL)+ZREST*PGMV(JL,JK,YT9%MUL)
-        PGMV(JL,JK,YT9%MUL)= REPS1*PGMV(JL,JK,YT9%MUL)
-        PGMV(JL,JK,YT0%MVL)=PGMV(JL,JK,YT0%MVL)+ZREST*PGMV(JL,JK,YT9%MVL)
-        PGMV(JL,JK,YT9%MVL)= REPS1*PGMV(JL,JK,YT9%MVL)
-      ENDDO
-    ENDIF
     IF(NFTHER >= 1) THEN
       DO JL=KST,KEN
         PGMV(JL,JK,YT0%MT)  =PGMV(JL,JK,YT0%MT)  +ZREST*PGMV(JL,JK,YT9%MT)
@@ -143,26 +138,32 @@ IF(.NOT.LDLSTEP) THEN
         PGMV(JL,JK,YT9%MSPD) = REPSM1*PGMV(JL,JK,YT9%MSPD)
         PGMV(JL,JK,YT0%MSVD)=PGMV(JL,JK,YT0%MSVD)+ZRESTM*PGMV(JL,JK,YT9%MSVD)
         PGMV(JL,JK,YT9%MSVD) = REPSM1*PGMV(JL,JK,YT9%MSVD)
-        PGMV(JL,JK,YT0%MSPDL)=PGMV(JL,JK,YT0%MSPDL)+ZRESTM*PGMV(JL,JK,YT9%MSPDL)
+        PGMV(JL,JK,YT0%MSPDL)=PGMV(JL,JK,YT0%MSPDL)&
+         & +ZRESTM*PGMV(JL,JK,YT9%MSPDL)
         PGMV(JL,JK,YT9%MSPDL) =REPSM1*PGMV(JL,JK,YT9%MSPDL)
-        PGMV(JL,JK,YT0%MSVDL)=PGMV(JL,JK,YT0%MSVDL)+ZRESTM*PGMV(JL,JK,YT9%MSVDL)
+        PGMV(JL,JK,YT0%MSVDL)=PGMV(JL,JK,YT0%MSVDL)&
+         & +ZRESTM*PGMV(JL,JK,YT9%MSVDL)
         PGMV(JL,JK,YT9%MSVDL) =REPSM1*PGMV(JL,JK,YT9%MSVDL)
-        PGMV(JL,JK,YT0%MSPDM)=PGMV(JL,JK,YT0%MSPDM)+ZRESTM*PGMV(JL,JK,YT9%MSPDM)
+        PGMV(JL,JK,YT0%MSPDM)=PGMV(JL,JK,YT0%MSPDM)&
+         & +ZRESTM*PGMV(JL,JK,YT9%MSPDM)
         PGMV(JL,JK,YT9%MSPDM) =REPSM1*PGMV(JL,JK,YT9%MSPDM)
-        PGMV(JL,JK,YT0%MSVDM)=PGMV(JL,JK,YT0%MSVDM)+ZRESTM*PGMV(JL,JK,YT9%MSVDM)
+        PGMV(JL,JK,YT0%MSVDM)=PGMV(JL,JK,YT0%MSVDM)&
+         & +ZRESTM*PGMV(JL,JK,YT9%MSVDM)
         PGMV(JL,JK,YT9%MSVDM) =REPSM1*PGMV(JL,JK,YT9%MSVDM)
       ENDDO
     ENDIF
   ENDDO
 
   DO JGFL=1,YGFL%NUMFLDS
-    DO JK=1,NFLEVG
-      DO JL=KST,KEN
-        PGFL(JL,JK,YGFLC(JGFL)%MP) = PGFL(JL,JK,YGFLC(JGFL)%MP)+&
-         & ZRESTM*PGFL(JL,JK,YGFLC(JGFL)%MP9)  
-        PGFL(JL,JK,YGFLC(JGFL)%MP9)=REPSM1*PGFL(JL,JK,YGFLC(JGFL)%MP9)
+    IF(YGFLC(JGFL)%LT9) THEN
+      DO JK=1,NFLEVG
+        DO JL=KST,KEN
+          PGFL(JL,JK,YGFLC(JGFL)%MP) = PGFL(JL,JK,YGFLC(JGFL)%MP)+&
+           & ZRESTM*PGFL(JL,JK,YGFLC(JGFL)%MP9)  
+          PGFL(JL,JK,YGFLC(JGFL)%MP9)=REPSM1*PGFL(JL,JK,YGFLC(JGFL)%MP9)
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
   ENDDO
 
   DO JL=KST,KEN
@@ -180,16 +181,18 @@ ELSE
   PGMVS(:,YT0%NDIMS+1:) = 0.0_JPRB
 
   DO JGFL=1,YGFL%NUMFLDS
-    DO JK=1,NFLEVG
-      DO JL=KST,KEN
-        PGFL(JL,JK,YGFLC(JGFL)%MP9) = 0.0_JPRB
+    IF(YGFLC(JGFL)%LT9) THEN
+      DO JK=1,NFLEVG
+        DO JL=KST,KEN
+          PGFL(JL,JK,YGFLC(JGFL)%MP9) = 0.0_JPRB
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
   ENDDO
   
 ENDIF
-IF (LHOOK) CALL DR_HOOK('GPTF1AD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPTF1AD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPTF1AD

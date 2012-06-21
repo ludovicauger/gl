@@ -1,0 +1,46 @@
+#!/bin/ksh
+
+set -eu
+
+export ARCH=${ARCH:=none}
+
+makearch=make.$ARCH
+makerootdir=make.rootdir
+
+rm -f $makearch
+cat /dev/null > $makearch
+
+rm -f makefile make.dep.none make.extra make_depend make_install
+ln -s odb/scripts/makefile .
+ln -s odb/scripts/make.dep.none .
+ln -s odb/scripts/make.extra .
+ln -s odb/scripts/make_depend .
+ln -s odb/scripts/make_install .
+chmod a+rx odb/scripts/make_depend
+chmod a+rx odb/scripts/make_install
+
+rm -f $makerootdir
+echo "ROOTDIR=." > $makerootdir
+
+if [[ -r odb/scripts/$makearch ]] ; then
+  #-- Search for ARCH, if any
+  rc=0
+  egrep "^ARCH=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^ARCH=" odb/scripts/$makearch >> $makerootdir
+  fi
+  #-- Search for SHELL, if any
+  rc=0
+  egrep "^SHELL=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^SHELL=" odb/scripts/$makearch >> $makerootdir
+  fi
+  #-- Search for MODUPCASE and MOD_EXT, if any
+  rc=0
+  egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >> $makerootdir
+  fi
+fi
+
+make depend

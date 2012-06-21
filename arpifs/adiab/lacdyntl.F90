@@ -91,6 +91,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !          PUT0    - U-component of the wind on layers at t.
 !          PVT0    - V-component of the wind on layers at t.
 !          PTT0    - temperature on layers at t.
+!          PGFL    - GFL variables on layers.
 !          PDIVT0  - semi-reduced divergence "(M**2 D')" on layers at t.
 !          PSPT0   - ln(prehyds) at t.
 !          PTT0L   - zonal derivative of the t temperature.
@@ -120,13 +121,10 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !          PVNLT9  - nonlinear term in V-equn at t-dt.
 !          PTNLT9  - nonlinear term in T-equn at t-dt.
 !          PSPNLT9 - nonlinear term in continuity equn at t-dt.
-!          PYNLT9  - nonlinear term in Y-corr. s.-i. at t-dt.
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
 !          PGFLL9  - SL quantity to be interpolated at O 
-!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
-!                    for the passive scalar equations.
 !          PCL9    - 3D SL quantity to be interpolated at O
 !                    for the continuity equation.
 !          PUL0    - second SL quantity to be
@@ -209,6 +207,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !  ------------------------------------------------------------------
 #endif
 
@@ -218,7 +217,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(KPROMA,NFLEVG) 
@@ -226,7 +225,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(KPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,NFLEVG) 
@@ -279,12 +278,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT95(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL95(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL95(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL95(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL95(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL95(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,NFLSA:NFLEN) 

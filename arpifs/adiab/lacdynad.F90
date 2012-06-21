@@ -30,11 +30,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN
 USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY : RD       ,RKAPPA   ,RV  
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,LSIDG    ,&
- & SILNPR   ,SIDELP   ,SIRDEL   ,&
- & NVLAG    ,NWLAG    ,NTLAG    ,BETADT   ,&
- & SITR     ,VESL     ,RCMSLP0  ,XIDT     ,&
+USE YOMCST   , ONLY : RD       ,RV  
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,LSIDG    ,&
+ & NVLAG    ,NWLAG    ,NTLAG    ,BETADT   ,VESL     ,&
+ & RCMSLP0  ,XIDT     ,&
  & LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA  
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
@@ -118,7 +117,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !          PVNLT9  - nonlinear term in V-equn at t-dt.
 !          PTNLT9  - nonlinear term in T-equn at t-dt.
 !          PSPNLT9 - nonlinear term in ps-equn at t-dt.
-!          PYNLT9  - nonlinear term in Y-corr. s.-i. at t-dt.
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
@@ -163,6 +161,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !                    final point in the temperature equation.
 !          PSPSI   - Part of the t semi-implicit term evaluated at the
 !                    final point in the continuity equation.
+!          PULP9,PVLP9,PTLP9,PGFLLP9
 !          PURL    - U-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point) 
@@ -204,8 +203,10 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !        Modified 2000-12  by A. Untch: call to LASSIEAD changed
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 02-01-22 by C. Temperton: case LSPRT=TRUE.
 !        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !  ------------------------------------------------------------------
 #endif
 
@@ -215,7 +216,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,NFLEVG) 
@@ -239,8 +240,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(KPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL5(KPROMA,NFLEVG,YGFL%NDIM5) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(KPROMA) 
@@ -265,7 +266,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL0(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL0(KPROMA,NFLSA:NFLEN) 
@@ -303,7 +304,7 @@ REAL(KIND=JPRB) :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTOD5  (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZBDT(KPROMA)
 REAL(KIND=JPRB) :: ZSDIV0(KPROMA)
-REAL(KIND=JPRB) :: ZSDIV5(KPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZSDIV5(KPROMA)
 
 INTEGER(KIND=JPIM) :: IDPSFI
 
@@ -352,7 +353,7 @@ ZGAGT0L(:,:)=0.0_JPRB
 ZGAGT0M(:,:)=0.0_JPRB
 ZTOD5(:,:)=0.0_JPRB
 ZSDIV0(:)=0.0_JPRB
-ZSDIV5(:,:)=0.0_JPRB
+ZSDIV5(:)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -418,9 +419,7 @@ CALL LAVENTAD(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
 !              ---------------------------------------------------------
 
 CALL LASSIEAD(KPROMA,KSTART,KPROF,NFLEVG,&
- & LTWOTL,LSPRT,LIMPF,&
- & RD,RV,RKAPPA,SITR,&
- & SIDELP,SILNPR,SIALPH,SIRDEL,&
+ & LTWOTL,LSPRT,LIMPF,RD,RV,&
  & PUT0,PVT0,PDIVT0,PGFL(1,1,YQ%MP),&
  & PTT0L,PTT0M,PSPT0L,PSPT0M,&
  & PDIVT5,PGFL5(1,1,YQ%MP5),PRCORI,&

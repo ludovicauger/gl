@@ -1,5 +1,5 @@
 :
-#preobs         version:  20031119
+#preobs         version:  20040812
 set -euxv
 
 #=======================================================================
@@ -77,6 +77,7 @@ date_block=1996070100
 date_filter_bufr=1965123100
 date_anemometer=2000020100
 date_envi_ralt=2003100618
+date_jaso_ralt=2003112018
 
 #=======================================================================
 #   Define the geographical area for which observations are required
@@ -99,7 +100,7 @@ fi
 
 if [[ $mode = not1crad ]] ; then
   rm  -f  $WDIR/CONVIO*  $WDIR/TOVSIO*  $WDIR/SSMIIO*
-  rm  -f  $WDIR/REO3IO*  $WDIR/A1BUFIO* $WDIR/SIMUIO*
+  rm  -f  $WDIR/A1BUFIO* $WDIR/SIMUIO*
 elif [[ $mode = 1crad ]] ; then
   rm  -f  $WDIR/ATOVIO*
 fi
@@ -280,31 +281,24 @@ EOF
         rm -f ssmi_tovs1c_buf
         ln -s $DATA/sat/ssmi_tovs1c_buf ssmi_tovs1c_buf
         bufr_screen_ssmi  < pre_screen_input
-        cp ssmibufr.psc  $WDIR/SSMIIO0${i}
+	
+	if [[ $LRAIN1D = true ]] ; then
+cat  > pre_screen_input_1d  <<EOF
+1 1 100 ! parameters for SSMI instrument, 1D-Var
+EOF
+#
+           bufr_screen_ssmi_1d  < pre_screen_input_1d
+	
+	   cat ssmibufr_1d.psc ssmibufr.psc > $WDIR/SSMIIO0${i}	
+	else
+	   cp ssmibufr.psc $WDIR/SSMIIO0${i}	
+	fi
 
       else 
         set +x
         echo  '******************************************'
         echo  '***                                    ***'
         echo  '***     NO INPUT SSMI DATA             ***'
-        echo  '***                                    ***'
-        echo  '******************************************'
-        set -x
-      fi
-    fi
-
-#=======================================================================
-#   REO3 BUFR data
-#=======================================================================
-
-    if [[ $LREO3 = true ]] ; then
-      if [[ -s $wdir/reo3 ]] ; then
-        cp  $wdir/reo3  $WDIR/REO3IO0${i}
-      else
-        set +x
-        echo  '******************************************'
-        echo  '***                                    ***'
-        echo  '***     NO INPUT REO3 DATA             ***'
         echo  '***                                    ***'
         echo  '******************************************'
         set -x
@@ -380,18 +374,12 @@ EOF
           hirslthin=3
           amsuathin=3
         else
-          hirslthin=2
+          hirslthin=1
           amsuathin=1
         fi
 
-        dtnoaa16=2000090100
-        if [[ $BASETIME -lt $dtnoaa16 ]] ; then
-          numpass=1
-          passlist="205"
-        else
-          numpass=2
-          passlist="205 206"
-        fi
+        numpass=1
+        passlist="205"
 
         if [[ $LAIRS = true ]] ; then
           airs=1
@@ -445,20 +433,24 @@ EOF
   if [[ "$WAVE" = "yes"  &&  $mode = wave ]] ; then
     if [[ "$WAMALT" = "yes" ]] ; then
       if [[ $yyyymmddhh -ge $date_envi_ralt ]] ; then
-cat > request <<EOF
+        cat > request <<EOF
 STYP    1            213
 EOF
 
         bufr_filter -r request -i $wdir/ralt -o $wdir/WWV -t $wdir/raltr
 
-cat > request <<EOF
+        if [[ $yyyymmddhh -ge $date_jaso_ralt ]] ; then
+          cat > request <<EOF
 STYP    1            214
 EOF
-        bufr_filter -r request -i $wdir/raltr -o $wdir/JAS -t $wdir/ralt2
+          bufr_filter -r request -i $wdir/raltr -o $wdir/JAS -t $wdir/ralt2
+        else
+          mv $wdir/raltr $wdir/ralt2
+        fi
 
       fi
 
-      for file in ralt1 ralt2 WWV
+      for file in ralt1 ralt2 WWV JAS
       do
         if [[ $area != G && -s $wdir/${file} ]] ; then
           cp  $wdir/${file}  ${file}_globe

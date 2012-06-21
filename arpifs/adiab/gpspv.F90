@@ -1,17 +1,17 @@
 SUBROUTINE GPSPV( &
  ! - INPUT --------------------------------------------------------------
- & CDCONF,LDNHSITER,LDLADNMI,LDTL,KST,KEND,&
+ & LDLADNMI,LDTL,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M,&
  ! - OUTPUT -------------------------------------------------------------
  & PRE0,PRE0L,PRE0M,PRE9,PRE9L,PRE9M,&
  ! - INPUT-TEST ---------------------------------------------------------
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LFULLIMP ,LNHDYN
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
@@ -32,8 +32,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !        INPUT:
 !        ------
-!        CDCONF             : configuration of work.
-!        LDNHSITER          : .T.: iterative step in NH
 !        LDLADNMI           : .T.: adiabatic NMI
 !        LDTL               : true if gpspv is called from TL/AD models
 !        KST                : start of work
@@ -67,20 +65,21 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !     Author.
 !     -------
 
-!     Modifications.
-!     --------------
-!        R. El Khatib 01-08-07 : Pruning options
-!        J.Vivoda 03-2002      : PC schemes for NH dynamics (LPC_XXXX keys)
-!        C. Fischer 02-06-27   : cdlock & ldtl
-!        M.Hamrud   01-Oct-2003: CY28 Cleaning
-!        K. Yessad (Dec 2003)  : multiplication by GM has moved in GPMPFC_GMVS.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   07-Aug-2001 R. El Khatib  Pruning options
+!      Mar-2002 J. Vivoda     PC schemes for NH dynamics (LPC_XXXX keys)
+!   27-Jun-2002 C. Fischer    cdlock & ldtl
+!   01-Oct-2003 M. Hamrud     CY28 Cleaning
+!      Dec-2003 K. Yessad     multiplication by GM has moved in GPMPFC_GMVS.
+!   09-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
+!   01-Jul-2004 K. Yessad     Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDTL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -102,7 +101,7 @@ CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF
-LOGICAL :: LLCT,LL9,LLPRE9
+LOGICAL :: LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -118,9 +117,15 @@ IF(CDLOCK /= 'GPSPV') CALL ABOR1('GPSPV: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-LLCT=(LFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF == 'S')
-LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
-LLPRE9=LL9.AND.((((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)
+IF (.NOT.((((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
+  LLPRE9=.FALSE.
+ELSE
+  IF (LTWOTL) THEN
+    LLPRE9=(NCURRENT_ITER > 0 .AND. LPC_FULL)
+  ELSE
+    LLPRE9=(NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)
+  ENDIF
+ENDIF
 
 DO JROF=KST,KEND
   PRE0 (JROF,NFLEVG)=EXP(PSPT0(JROF))

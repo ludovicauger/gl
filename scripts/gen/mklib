@@ -1,5 +1,6 @@
+
 #!/bin/ksh
-#mklib        version:   20030624
+#mklib        version:   20040816
 #=======================================================================
 #
 #    Script mklib
@@ -82,14 +83,9 @@ if [ $native = no ] ; then
 
   path=`pwd`
   exec="env -i"
-  if [[ $ARCH = sgimips ]] ; then
-    REDUCED_PATH=$PATH
-    exec=""
-  else
-    addon1=`echo $PATH | cut -d: -f1`
-    addon2=`echo $PATH | cut -d: -f2`
-    REDUCED_PATH=$addon1:$addon2:$REDUCED_PATH
-  fi
+  addon1=`echo $PATH | cut -d: -f1`
+  addon2=`echo $PATH | cut -d: -f2`
+  REDUCED_PATH=$addon1:$addon2:$REDUCED_PATH
 
   if [ "$use_opt" != "" ] ; then
     use_opt="USE=$use_opt"
@@ -118,6 +114,17 @@ if [[ "$project" = odb && "$task" = odbsqlcompiler ]] ; then
     fi
   else
     add="buildar makeabs"
+  fi
+elif [[ "$project" = reanal ]] ; then # for now before bin-files are properly there
+  all=""
+  if [[ \$nat = true ]] ; then
+    if [[ $extract = yes ]] ; then
+      add="dotmake build"
+    else
+      add="build"
+    fi
+  else
+    add="buildtar"
   fi
 elif [[ "$project" = obstat ]] ; then # for now before bin-files are properly there
   all=""
@@ -150,7 +157,7 @@ if [[ "$project" = ifs ]] ; then
 
   export LOC_INTFBDIR="$SCRATCH/$EXPVER/$buildarch"
   export INTFBDIR="/vol/rdx_dir/include/$cycle/$project"
-  make_intfbl.pl \$list
+  make_intfbl.1.pl \$list
   check_inc_intfb.pl \$list
   old=\`pwd\`
   cd $SCRATCH/$EXPVER
@@ -182,13 +189,13 @@ else
     }
     chmod 775 $LIBS/lib${task}.a 1>/dev/null 2>&1 || true
   fi
-  [ -d $SCRATCH/$EXPVER ] || ( echo "library files are not visible" ; exit 1 ; )
+  ecrsh --connect-timeout=60 ${WSHOST} -c '[ -d $SCRATCH/$EXPVER ] || exit 1'
   /bin/rm -f ./lib${task}.tar || true
-  cp $SCRATCH/$EXPVER/$buildarch/lib${task}.tar ./lib${task}.tar || true
+  ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/${EXPVER}/$buildarch/lib${task}.tar ./lib${task}.tar || true
   tar -xvf ./lib${task}.tar || true
   if [ "${task}" = "ifs" ] ; then
     /bin/rm -f ./includes.tar
-    cp $SCRATCH/$EXPVER/$buildarch/includes.tar ./includes.tar || true
+    ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/$EXPVER/$buildarch/includes.tar ./includes.tar || true
     if [ -f ./includes.tar ] ; then
       tar -xvf ./includes.tar || true
     fi
@@ -196,7 +203,7 @@ else
   cd $LIBS/${project}/${subdir} || exit 1
   if [ ! -d $LIBS/scripts ] ; then
     /bin/rm -f ./make.tar
-    cp $SCRATCH/$EXPVER/make.tar ./make.tar
+    ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/$EXPVER/make.tar ./make.tar
     tar -xvf ./make.tar
   fi
   /bin/rm -f $LIBS/Makefile.setup.${buildarch}.${task}
@@ -228,6 +235,8 @@ EOF++
 
   if [[ "$project" = odb && "$task" = odbsqlcompiler ]] ; then
     add="clean-r buildar makeabs"
+  elif [[ "$project" = reanal ]] ; then # for now before bin-files are properly there
+    add="buildloc"
   elif [[ "$project" = obstat ]] ; then # for now before bin-files are properly there
     add="buildar"
   else

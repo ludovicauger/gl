@@ -6,31 +6,51 @@ typedef struct known_cmd_t {
   char *pack_to;
   char *unpackcmd;
   char *unpack_from;
+  char *suffix;
+  Boolean has_incore; /* true if in-memory rather than unix-command is available */
 } Known_CMD;
 
 char *
-IOknowncmd(const char *label, Boolean read_only)
+IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix)
 {
-  static Known_CMD kcmd[] = 
-    {
-      { "#gzip",
-	  "gzip -c "  , " > %s", 
-	  "gunzip -c ", " < %s" },
-      { "#pcma",
-	  "pcma  -w 1m ", " -o %s", 
-	  "upcma -r 1m ", " -i %s" },
-      { "#tfecfs",
-	  "to_ecfs "  , " %s", 
-	  "from_ecfs ", " %s" },
-      { "#user",
-	  "$ODB_USER_PACK "  , " %s", 
-	  "$ODB_USER_UNPACK ", " %s" },
-      NULL
-    };
+  static Known_CMD kcmd[] = {
+    { "#gzip",
+      "gzip -c "  , " > %s", 
+      "gunzip -c ", " < %s" , 
+      ".gz", true }, /* testing with zlib soon */
+    { "#bzip2",
+      "bzip2 -c "  , " > %s", 
+      "bunzip2 -c ", " < %s", 
+      ".bz2", false },
+    { "#compress",
+      "compress -c -f "  , " > %s", 
+      "uncompress -c ", " < %s", 
+      ".Z", false },
+    { "#pack",
+      "pack -f "  , " %s", 
+      "unpack ", " %s" , 
+      ".z", false},
+    { "#pcma",
+      "pcma  -w 1m ", " -o %s", 
+      "upcma -r 1m ", " -i %s", 
+      NULL, false },
+    { "#tfecfs",
+      "to_ecfs "  , " %s", 
+      "from_ecfs ", " %s", 
+      NULL, false },
+    { "#user",
+      "$ODB_USER_PACK "  , " %s", 
+      "$ODB_USER_UNPACK ", " %s", 
+      NULL, false },
+    NULL
+  };
 
   char *cmd = NULL;
 
-  if (*label == '#') {
+  if (has_incore) *has_incore = false;
+  if (suffix) *suffix = NULL;
+
+  if (label && *label == '#') {
     int j = 0;
     char *plabel = STRDUP(label);
     char *p = strchr(plabel,' ');
@@ -84,6 +104,9 @@ IOknowncmd(const char *label, Boolean read_only)
 	if (flags) strcat(cmd,flags);
 	strcat(cmd,read_only?pcmd->unpack_from:pcmd->pack_to);
 
+	if (has_incore) *has_incore = pcmd->has_incore;
+	if (suffix && pcmd->suffix) *suffix = STRDUP(pcmd->suffix);
+
 	break; /* for (;;) */
       }
 
@@ -92,9 +115,9 @@ IOknowncmd(const char *label, Boolean read_only)
     
     FREE(plabel);
     if (flags) FREE(flags);
-  }
+  } /* if (label && *label == '#') */
 
-  if (!cmd) cmd = STRDUP(label);
+  if (!cmd) cmd = STRDUP(label); /* STRDUP will return blank string if label points to nothing */
 
   return cmd;
 }

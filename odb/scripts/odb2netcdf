@@ -1,0 +1,207 @@
+#!/bin/ksh
+#
+# odb2netcdf : ODB interface to NetCDF
+#
+# Usage: odb2netcdf -l dbname -v sqlfile1 ... [-v sqlfileN] 
+#                  [-p poolno]      ; pool number to be processed; can be supplied multiple times
+#                  [-n NPES]        ; number of MPI-tasks (limited to 8)
+#                  [-N NPES]        ; number of MPI-tasks (unlimited)
+#                  [-j jobid]       ; job identification ; if not supplied -> process id
+#                  [-c name_configuration_file] ; supply your own mods to std name configuration file
+#                  [-C]             ; bypass name configuration processing altogether
+#                  [-r]             ; re-use executable from previous call -> no compilations
+#                  [-P]             ; for switching NetCDF packing off 
+#                  [-d]             ; for debug mode
+#
+
+set -e
+
+#echo "$0 is under construction"
+#exit 1
+
+namecfg=""
+no_namecfg=0
+debug=0
+nopacking=0
+dbname=""
+sqlfiles=""
+pools=""
+npes=1
+maxpes=8
+jobid=$$
+reuse=0
+errflg=0
+
+while getopts CdPrc:l:v:p:n:N:j: option
+do
+  case $option in
+    C) no_namecfg=1;;
+    d) debug=1;;
+    P) nopacking=1;;
+    r) reuse=1;;
+    c) namecfg=$OPTARG;;
+    l) dbname=$OPTARG;;
+    v) sqlfiles="$sqlfiles $OPTARG";;
+    p) pools="$pools $OPTARG";;
+    j) jobid=$OPTARG;;
+    n) npes=$OPTARG;;
+    N) npes=$OPTARG; maxpes=99999;;
+   \?) errflg=1;;
+  esac
+done
+
+if [[ "$dbname" = "" ]] ; then
+  echo "***Error: Database name (-l dbname) must be given"
+  errflg=1
+fi
+
+if [[ "$sqlfiles" = "" ]] ; then
+  echo "***Error: At least one sqlfile or table name must be given"
+  errflg=1
+fi
+
+if [[ $errflg -eq 1 ]] ; then
+  head -15 $0 | tail -14
+  exit 1
+fi
+
+# check number of PEs and limit up to maxpes PEs
+if [[ $npes -lt 1 ]] ; then
+  npes=1
+fi
+if [[ $npes -gt $maxpes ]] ; then
+  npes=$maxpes
+fi
+
+export NPES=$npes
+echo "Using NPES MPI-tasks: NPES=$NPES"
+
+Exe=odb2netcdf.x
+if [[ ! -x $Exe ]] ; then
+  reuse=0
+fi
+
+if [[ ! -f $dbname.ddl_ ]] || \
+   [[ ! -f ${dbname}.h ]]  || \
+   [[ $dbname.sch -nt $dbname.ddl_ ]] || \
+   [[ ! -f lib$dbname.a ]] ; then
+  newodb $dbname
+  reuse=0
+fi
+
+views=""
+consider=""
+
+for sql in $sqlfiles
+do
+  prefix=$(basename $sql | sed 's/\..*//')
+  if [[ -f $sql ]] ; then
+    tmp=$(perl -ne 'print if (m/^\s*FROM/)' < $sql | \
+          perl -ne 's/^\s*FROM\s*//; s/\s+//g; s#,# #g; if ($_ ne "*") { print "$_"; } else { print "*"; }')
+    consider="$consider $tmp"
+    views="$views -v $prefix"
+    if [[ -f $Exe && $sql -nt $Exe ]] ; then
+      reuse=0
+    fi
+  else
+    tbl=$(echo $prefix | sed 's/@//')
+    consider="$consider $tbl"
+    views="$views -v @$tbl"
+  fi
+done
+
+if [[ $reuse -eq 0 ]] ; then
+  viewfiles=""
+  for sql in $sqlfiles
+  do
+    if [[ -f $sql ]] ; then
+      viewfiles="$viewfiles $sql"
+    fi
+  done
+
+  if [[ "$viewfiles" != "" ]] ; then
+    odbcomp -w -l $dbname $viewfiles
+  fi
+fi
+
+if [[ "$consider" != "" ]] ; then
+  star=$(echo $consider | perl -pe 's/^.*\*.*/*/')
+  if [[ "$star" = "*" ]] ; then
+    export ODB_CONSIDER_TABLES="*"
+  else
+    export ODB_CONSIDER_TABLES=$(echo $consider | perl -pe 's/\s*(\w+)\b/$1\n/g;' |\
+                                 sort -u | perl -pe 's/\n//g; s#\s*(\w+)\b#/$1#g; END {print "/";}')
+  fi
+else
+  export ODB_CONSIDER_TABLES="*"
+fi
+
+echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
+
+rm_namecfg=0
+if [[ $no_namecfg -eq 1 ]] ; then
+  export ODB_NAMECFG_$dbname=/dev/null
+  echo "==> Name configuration processing bypassed"
+elif [[ -r "$namecfg" ]] ; then
+  tmp=$(eval echo \$ODB_NAMECFG_$dbname 2>/dev/null || :)
+  if [[ "$tmp" = "" ]] ; then
+    tmp=$(echo $ODB_NAMECFG 2>/dev/null || :)
+  fi
+  if [[ -r "$tmp" ]] ; then
+    tmp_namecfg=tmp_namecfg.$$
+    cat $tmp $namecfg > $tmp_namecfg || :
+    rm_namecfg=1
+  else
+    tmp_namecfg=$namecfg
+  fi
+  export ODB_NAMECFG_$dbname="$tmp_namecfg"
+  echo "==> ODB_NAMECFG_$dbname=$tmp_namecfg"
+fi
+
+poolargs=""
+if [[ "$pools" != "" ]] ; then
+  export ODB_PERMANENT_POOLMASK="$pools"
+  echo "==> ODB_PERMANENT_POOLMASK=$ODB_PERMANENT_POOLMASK"
+  export ODB_IGNORE_POOLMASKING=0
+  echo "==> ODB_IGNORE_POOLMASKING=$ODB_IGNORE_POOLMASKING"
+  poolargs=$(echo $pools | perl -pe 's/,/ /g; s/\s*(\d+)/ -p $1/g')
+fi
+
+if [[ $debug -eq 1 ]] ; then
+  export ODB_NETCDF_DEBUG=1
+  export ODB_IO_TRACE=1
+else
+  export ODB_NETCDF_DEBUG=0
+fi
+echo "==> ODB_NETCDF_DEBUG=$ODB_NETCDF_DEBUG"
+
+if [[ $nopacking -eq 1 ]] ; then
+  export ODB_NETCDF_NOPACKING=1
+else
+  export ODB_NETCDF_NOPACKING=0
+fi
+echo "==> ODB_NETCDF_NOPACKING=$ODB_NETCDF_NOPACKING"
+
+if [[ -f $Exe && $ODB_LIBPATH/libodbmain.a -nt $Exe ]] ; then
+  reuse=0
+fi
+
+if [[ $reuse -eq 0 ]] ; then
+  obj=Odb2netcdf.o
+  if [[ ! -f $obj ]] || [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
+    ar x $ODB_LIBPATH/libodbmain.a $obj
+  fi
+
+  odbf90mp -o $Exe $obj -L. -l$dbname
+fi
+
+export ODB_CATCH_SIGNALS=1
+export ODB_ERRTRA=1
+echo  "mpirun.ibm -np $NPES $Exe -l $dbname $views $poolargs -j $jobid"
+       mpirun.ibm -np $NPES $Exe -l $dbname $views $poolargs -j $jobid
+
+if [[ $rm_namecfg -eq 1 ]] ; then
+  rm -f $tmp_namecfg
+fi
+
+exit 0

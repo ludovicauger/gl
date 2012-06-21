@@ -62,12 +62,13 @@ SUBROUTINE SUINIF(KFILE)
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !        G. Hello : 03-09-19 : call to gnhpdvdconv (case NH)
+!        M. Janiskova : 03-05 call for sugridu when LENCLD2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM, LNHDYN  
@@ -78,6 +79,7 @@ USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOMAUX   , ONLY : SPVDAUX
+USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
@@ -88,19 +90,16 @@ INTEGER(KIND=JPIM) :: IFILE
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "especrt.intfb.h"
 #include "gnhpdvdconv.intfb.h"
 #include "specfitadm.intfb.h"
 #include "specfitg.intfb.h"
 #include "specrtdm.intfb.h"
 #include "sugrcfu.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "sugrxfu.intfb.h"
+#include "suspec.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -138,7 +137,7 @@ IF(LREASUR.AND.NGP>0) THEN
 ENDIF
 
 !*       2.2   UPPER AIR
-IF( YGFL%NUMGPFLDS>0 ) THEN
+IF( YGFL%NUMGPFLDS>0 .OR. LENCLD2 ) THEN
   CALL SUGRIDU(KFILE)
 ENDIF
 

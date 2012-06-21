@@ -55,11 +55,11 @@ SUBROUTINE WRMLPP(CDCONF)
 !       R. El Khatib 02-03-19 lagged Fourier diffusion before writing out
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       K.Yessad (Dec 2003): cleaning of horizontal diffusion.
+!        M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
 
 !     ------------------------------------------------------------------

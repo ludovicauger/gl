@@ -45,11 +45,11 @@ SUBROUTINE WRMLPPL(CDCONF)
 !       Modified  93-10-29 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
 
 IMPLICIT NONE

@@ -1,6 +1,6 @@
-#ifdef RS6K
-@PROCESS NOEXTNAME
-#endif
+!#ifdef RS6K
+!@PROCESS NOEXTNAME
+!#endif
       PROGRAM PLOTOBS
 !
 !-----------------------------
@@ -12,7 +12,7 @@
       character(len=2) ch
       character(len=30) device
       character(len=30), allocatable :: scolor(:)
-      real(4), allocatable :: lat(:), lon(:), value1(:), value2(:)
+      real(4), allocatable :: lat(:), lon(:), value1(:), value2(:), tmp(:)
       real(4), allocatable :: smintab(:), smaxtab(:)
       integer, allocatable :: smarker(:), nrows(:)
       integer j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
@@ -26,11 +26,11 @@
       real(4) minvalue_t, maxvalue_t
       real(4) minvalue_u, maxvalue_u
       real(4) minvalue_v, maxvalue_v
-      integer errflg, ierr, io
+      integer errflg, ierr, io, iptr, nobstot
       logical binmode, wind_arrows, contour_shading, marker_plot
       logical accumulate, transform_latlon, read_report_file
       logical gif_conv, show_plot, filled, label_given
-      logical number_marker, zero_marker
+      logical number_marker, zero_marker, scan_mode
       real(4), allocatable :: t(:,:), u(:,:), v(:,:)
       integer mlon, mlat
       real(4) rstep, rlonstart, rlatstart, mdi, zero
@@ -39,6 +39,8 @@
       real(4) scale_symbol_ht
       REAL(4) ZARG, rad2deg
       rad2deg(ZARG) =  57.295779513082323d0 * ZARG
+      integer ipools, jpool, icnt
+      integer nobs_actual, nobstot_actual
 
 !------------------
 
@@ -76,6 +78,10 @@
 !      if (device == ' ') device = 'PS_COL'
       if (device == ' ') device = 'PNG'
       
+!      do j=0,numargs
+!         call getarg(j,param)
+!         print *,trim(param)
+!      enddo
 
       do j=1,numargs
          call getarg(j,param)
@@ -195,7 +201,8 @@
 
       if (device == 'GIF') then
          gif_conv = .TRUE.
-         device = 'PNG'
+!         device = 'PNG'
+         device = 'PS_COL'
       endif
 
       if (device(1:2) == 'PS') then
@@ -250,29 +257,82 @@
       land_shade_color = 'GREY'
 
       if (binmode) then
-         do j=1,size(headers)
-            read(io)headers(j)
-            print *,trim(headers(j))
-         enddo
+         scan_mode = .TRUE.
+         ipools = 2147483647
+         icnt = 0
+ 100     continue
+         rewind(io)
+         print *,'Plotfile rewound; scan_mode is now ',scan_mode
 
-         read(io) nobs
-      
-         allocate(lat(nobs))
-         allocate(lon(nobs))
-         allocate(value1(nobs))
-         allocate(value2(nobs))
-
-         if (nobs > 0) then
-            read(io) lat(:)
-            read(io) lon(:)
-            read(io) value1(:)
-            filled = .TRUE.
-            if (wind_arrows) then
-              read(io) value2(:)
+         nobstot = 0
+         nobstot_actual = 0
+         iptr = 0
+         SCAN_LOOP: do jpool=1,ipools
+            if (scan_mode) then
+              read(io,end=110) nobs, nobs_actual
             else
-              value2(:) = 0
+              read(io) nobs, nobs_actual
             endif
+            icnt = icnt + 1
+            nobstot = nobstot + nobs
+            nobstot_actual = nobstot_actual + nobs_actual
+!            print *,'nobstot, nobs, iptr, scan_mode=',nobstot,nobs,iptr,scan_mode
+
+            do j=1,size(headers)
+               read(io)headers(j)
+            enddo
+
+            if (.not. scan_mode .and. jpool == ipools) then
+               write(headers(2),'(i12,1x,a)') nobstot_actual,' observations'
+               do j=1,size(headers)
+                  if (headers(j) /= ' ') then
+                     print *,'>> '//trim(headers(j))
+                  endif
+               enddo
+            endif
+
+            if (scan_mode) then
+               if (nobs > 0) then
+                  allocate(tmp(nobs))
+                  read(io) tmp(:)
+                  read(io) tmp(:)
+                  read(io) tmp(:)
+                  if (wind_arrows) then
+                     read(io) tmp(:)
+                  endif
+                  deallocate(tmp)
+               endif
+            else
+               if (nobs > 0) then
+                  read(io) lat(iptr+1:iptr+nobs)
+                  read(io) lon(iptr+1:iptr+nobs)
+                  read(io) value1(iptr+1:iptr+nobs)
+                  filled = .TRUE.
+                  if (wind_arrows) then
+                     read(io) value2(iptr+1:iptr+nobs)
+                  else
+                     value2(iptr+1:iptr+nobs) = 0
+                  endif
+               endif ! if (nobs > 0) then
+            endif ! if (scan_mode) then
+            iptr = iptr+nobs
+         enddo SCAN_LOOP ! do jpool=1,ipools
+
+ 110     continue
+         if (scan_mode) then
+            print *,'>>Total no. of (lat,lon)-obs. markers    : ',nobstot
+            ipools = icnt
+            print *,'>>Total no. of pools (data chunks) found : ',ipools
+            allocate(lat(nobstot))
+            allocate(lon(nobstot))
+            allocate(value1(nobstot))
+            allocate(value2(nobstot))
+            scan_mode = .FALSE.
+            goto 100
          endif
+
+         nobs = nobstot
+
       else
          if (read_report_file) then
             do j=1,size(headers)
@@ -609,9 +669,16 @@
             print *,'Plotfile "'//trim(label)//'.jpg" written'
             if (show_plot) call system('xv '//trim(label)//'.jpg &')
          else if (device(1:2) == 'PS') then
-            call system('mv ps '//trim(label)//'.ps')
-            print *,'Plotfile "'//trim(label)//'.ps" written'
-            if (show_plot) call system('xv '//trim(label)//'.ps &')
+            if (gif_conv) then
+               call system('convert -rotate 90 ps '//trim(label)//'.gif;'// &
+                           'rm -f ps')
+               print *,'Plotfile "'//trim(label)//'.gif" written'
+               if (show_plot) call system('xv '//trim(label)//'.gif &')
+            else
+               call system('mv ps '//trim(label)//'.ps')
+               print *,'Plotfile "'//trim(label)//'.ps" written'
+               if (show_plot) call system('gv '//trim(label)//'.ps &')
+            endif
          endif
       endif
 
@@ -619,9 +686,9 @@
 
       end program plotobs
 
-#ifdef RS6K
-@PROCESS NOEXTNAME
-#endif
+!#ifdef RS6K
+!@PROCESS NOEXTNAME
+!#endif
       subroutine map2grid(mdi, grid_spacing, accumulate, &
                           t, mlon, mlat, &
                           lat, lon, value, nobs, &

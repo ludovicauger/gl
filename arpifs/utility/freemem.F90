@@ -1,8 +1,7 @@
 SUBROUTINE FREEMEM
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
@@ -49,15 +48,11 @@ USE YOMCT0   , ONLY : LELAM
 !        Modified : 00-10-25 M Hamrud (transform package)
 !                   01-04-18 G Radnoti (ald transform package)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
-
-!*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
-!              -----------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -75,6 +70,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealspa.intfb.h"
 #include "dealtc.intfb.h"
 #include "deello.intfb.h"
+!     ------------------------------------------------------------------
+
+!*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
+!              -----------------------------------
+
 IF (LHOOK) CALL DR_HOOK('FREEMEM',0,ZHOOK_HANDLE)
 CALL DEALLO
 

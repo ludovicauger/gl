@@ -57,23 +57,24 @@ SUBROUTINE RERESF
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified : 02-06-10 by D.Dent - Additional file for GP fields
 !                            LFASTRES option and improved DDH handling
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!        Modified : 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 04-08-12 R. El Khatib Bugfixes
-!        Modified 02-07-17 by P. Marquet : add VCLIA for aerosol files
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+
+!        Modified : 02-07-17 by P. Marquet : add VCLIA for aerosol files
+!        Modified : 04-08-12 R. El Khatib Bugfixes + COPY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULRCF   ,NPPPSH
 USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRTRW   ,NPRTRV   ,&
  & NPRGPNS   ,NPRGPEW  ,LNF  
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMDIM   , ONLY : NFLEVG    ,NGPBLKS  ,NSMAX    ,&
  & NPROMA   ,&
- & NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D  
+ & NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPOR
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVSF     ,NVCLIV   ,&
  & NVCLIA
@@ -83,7 +84,7 @@ USE YOMIOS   , ONLY : CIOSPRF  ,CIOTMRF  ,CIOSURF  ,CIOFURF  ,&
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMRES   , ONLY : CTIME    ,CSTEP    ,LFASTRES
+USE YOMRES   , ONLY : CTIME    ,CSTEP    ,LFASTRES ,COPY
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMLDDH  , ONLY : LSDDH
@@ -100,7 +101,6 @@ USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOEWCOU  , ONLY : NDURAT   ,LWCOU    ,CBEGDAT
 USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 USE PTRGPD   , ONLY : MVARSF   ,MVCLIV   ,MVCLIA
 USE YOMPHY   , ONLY : LSOLV
 USE YOMPPC   , ONLY : LMOVPH
@@ -108,7 +108,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMSLPHY , ONLY : SAVTEND  ,NVTEND   ,LSLPHY
 USE YOMSTOPH , ONLY : NFRSTOPH ,LSTOPH
 USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
- & SRSWD    ,SRSWDCS ,EDRO  
+ & SRSWD    ,SRSWDCS ,EDRO  , SRSWPAR, SRSWUVB
 USE YOMOP    , ONLY : CFNDDH   ,LINC
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGMV   , ONLY : GMV      ,GMVS     ,YT0      ,YT9
@@ -146,23 +146,20 @@ INTEGER(KIND=JPIM) :: I, ICEND, IFLDT9, ILEN, ILOCLV, IMAXFLDS, IPCT, IPROCA, IP
 INTEGER(KIND=JPIM),PARAMETER :: JPSCOD=500000
 
 LOGICAL :: LLEXIST, LLFSTEP,LLOPENED, LLDAT
+REAL(KIND=JPRB) :: ZSPOR(NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "namrcf.h"
-INTERFACE
-#include "emptb.h"
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "gpnorm2.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ddhrcv.intfb.h"
+#include "gpnorm2.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "ircvgpf.intfb.h"
 #include "isndgpf.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "set2pe.intfb.h"
 #include "suorog.intfb.h"
 #include "surand2.intfb.h"
@@ -173,13 +170,10 @@ END INTERFACE
 !              --------------------------
 
 IF (LHOOK) CALL DR_HOOK('RERESF',0,ZHOOK_HANDLE)
-CALL GSTATS(1943,0)
 INQUIRE(FILE=CFRCF,EXIST=LLEXIST)
-CALL GSTATS(1943,1)
 
 IF (LLEXIST) THEN
 
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,0)
   LNF = .FALSE.
   OPEN  (NULRCF,FILE=CFRCF,DELIM="QUOTE")
   READ  (NULRCF,NAMRCF)
@@ -389,20 +383,23 @@ IF (LLEXIST) THEN
       CALL ABOR1('RERESF: PROBLEM IN PBCLOSE - SPA')
     ENDIF
   ENDIF
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,1)
 
 !        3.1   COMPUTE OROGRAPHY IN GRID SPACE
 
-  CALL SUOROG(SPOR)
+  DO II=1,NSPEC2
+    ZSPOR(II)=SPOR(II)
+  ENDDO
+
+  CALL SUOROG(ZSPOR)
 
 !     ------------------------------------------------------------------
 
 !*       4.    READ UPPER-AIR AND SURFACE DATA
 !              -------------------------------
 
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,0)
   IPCT=1
   IMAXFLDS=MAX(NGP,NFDCFU,NFDXFU)
+  IMAXFLDS=MAX(5,IMAXFLDS)
   ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
   ALLOCATE (ZNPROMABUF(NPROMA,IMAXFLDS))
 
@@ -644,7 +641,6 @@ IF (LLEXIST) THEN
       CALL ABOR1('RERESF: PROBLEM IN PBCLOSE - SURFACE')
     ENDIF
   ENDIF
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,1)
   WRITE(NULOUT,'(A)') ' RERESF: STATISTICS FOR ALL GPPBUF FIELDS'
   IF (NGPP > 0) THEN
     WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
@@ -668,7 +664,6 @@ IF (LLEXIST) THEN
   IF(YGFL%NUMGPFLDS > 0) THEN
     I = INDEX(CIOGUARF,' ')-1
 
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,0)
     IF( MYPROC == 1 .OR. LFASTRES )THEN
       CLFN=CIOGUARF(1:I)//CTIME(1:IT)//CLMYPROC
       CALL PBOPEN(IUNIT,CLFN,'R',IRET)
@@ -733,7 +728,6 @@ IF (LLEXIST) THEN
         CALL ABOR1('RERESF: PROBLEM IN PBCLOSE - GPUA')
       ENDIF
     ENDIF
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,1)
 
     WRITE(NULOUT,'(A)') ' RERESF : STATISTICS FOR ALL G.P. GFL FIELDS'
     DO JGFL=1,YGFL%NUMGPFLDS
@@ -744,7 +738,6 @@ IF (LLEXIST) THEN
 
 !*       4.4   READ CUMULATED AND INSTANTANEOUS FLUXES GRID-POINT DATA
 
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,0)
   IF (LCUMFU) THEN
     I = INDEX(CIOFURF,' ')-1
   
@@ -1008,6 +1001,14 @@ IF (LLEXIST) THEN
       IF( IRET < 0 )THEN
         CALL ABOR1('RERESF: PROBLEM IN PBREAD - XTRA')
       ENDIF
+      CALL PBREAD(IUNIT,SRSWPAR,SIZE(SRSWPAR)*NREALEN,IRET)
+      IF( IRET < 0 )THEN
+        CALL ABOR1('RERESF: PROBLEM IN PBREAD - XTRA')
+      ENDIF
+      CALL PBREAD(IUNIT,SRSWUVB,SIZE(SRSWUVB)*NREALEN,IRET)
+      IF( IRET < 0 )THEN
+        CALL ABOR1('RERESF: PROBLEM IN PBREAD - XTRA')
+      ENDIF
 
     ELSE
 
@@ -1037,7 +1038,7 @@ IF (LLEXIST) THEN
         ENDDO
       ENDDO
 
-      DO J=1,3
+      DO J=1,5
         IF( MYPROC == 1 )THEN
           CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
           IF( IRET < 0 )THEN
@@ -1055,6 +1056,8 @@ IF (LLEXIST) THEN
           SRSWDCS(J,IBLK)=ZGPAUX(J+ISTC-1,1)
           SRSWD  (J,IBLK)=ZGPAUX(J+ISTC-1,2)
           EDRO   (J,IBLK)=ZGPAUX(J+ISTC-1,3)
+          SRSWPAR(J,IBLK)=ZGPAUX(J+ISTC-1,4)
+          SRSWUVB(J,IBLK)=ZGPAUX(J+ISTC-1,5)
         ENDDO
         ISTC=ISTC+NPROMA
       ENDDO
@@ -1210,7 +1213,7 @@ IF (LLEXIST) THEN
       INQUIRE(NPPPSH,NAME=CLFNISP)
       CLOSE(NPPPSH)
 !     Copy the restart file on the local file
-      WRITE(CLSHELL,'(''/bin/cp '',A,'' '',A)') TRIM(CLFN),TRIM(CLFNISP)
+      WRITE(CLSHELL,'(A,'' '',A,'' '',A)') TRIM(COPY),TRIM(CLFN),TRIM(CLFNISP)
       CALL SYSTEM(CLSHELL) 
 !     Re-open the local file to be ready to go on !!
       OPEN(NPPPSH,FORM='UNFORMATTED',POSITION='APPEND')
@@ -1238,7 +1241,6 @@ IF (LLEXIST) THEN
       CALL SURAND2
     ENDIF
   ENDDO
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,1)
 
 !     ------------------------------------------------------------------
 

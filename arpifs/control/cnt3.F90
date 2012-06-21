@@ -7,15 +7,16 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
  & LFPOS    ,LOBSC1   ,LELAM  
+USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
  & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST
+USE YOMVAR   , ONLY : LTEST    ,LMODERR
 USE YOMMP    , ONLY : NUMVMO
-USE YOEPHY   , ONLY : LEO3CH
+USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOMSTOPH , ONLY : LFORCENL 
-USE YOMVAR   , ONLY : LMODERR
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
 #ifdef DOC
 
@@ -83,6 +84,7 @@ USE YOMVAR   , ONLY : LMODERR
 !    R. El Khatib : 02-11-12  Pruning LREFFP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C. Fischer 04-02-26 Merge Aladin into Arpege/IFS cnt3
+!        C. Fischer 04-10-20 call sueqlimsat
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,6 +119,7 @@ END INTERFACE
 #include "su3fpos.intfb.h"
 #include "su3yom.intfb.h"
 #include "su4fpos.intfb.h"
+#include "sueqlimsat.intfb.h"
 #include "suforce.intfb.h"
 #include "supong.intfb.h"
 #include "swap73.intfb.h"
@@ -131,9 +134,15 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
-CALL GSTATS(1986,0)
+
 CALL SU3YOM
-CALL GSTATS(1986,1)
+IF (LEPHYS) THEN
+  IF (LEPCLD) THEN
+    CALL REACT_CLOUD_GFL
+  ELSE
+    CALL DEACT_CLOUD_GFL
+  ENDIF
+ENDIF
 !      -----------------------------------------------------------
 
 !*       2.    RESTART.
@@ -142,9 +151,7 @@ CALL GSTATS(1986,1)
 IF(NCONF == 1) THEN
 !  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **
   CLCONF='000000000'
-  CALL GSTATS(1986,0)
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
-  CALL GSTATS(1986,1)
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART
   ZWT=ZWT-RTIMEF
@@ -172,7 +179,6 @@ IF (.NOT.LELAM) THEN
 
   IF(LNF) THEN
     IF (LFORCENL) CALL SUFORCE
-
     CALL CSTA
   ENDIF
 
@@ -187,16 +193,12 @@ IF (.NOT.LELAM) THEN
 !              ----------------------
 
   IF (.NOT.LFPART2) THEN
-
-    IF(LOBSC1) THEN
+    IF (LOBSC1) THEN
       CALL UPSPEC
-    ELSE
-      IF (LMODERR .AND. NCONF==1) THEN
-        WRITE(NULOUT,*)' CNT3: READING MODEL ERROR'
-        CALL RDMODERR
-      ENDIF
     ENDIF
-
+    IF (LMODERR) THEN
+      CALL RDMODERR
+    ENDIF
   ENDIF
 
 !      -----------------------------------------------------------
@@ -262,17 +264,14 @@ ELSE
   ! update spectral array not active in Aladin
 
   IF (.NOT.LFPART2) THEN
-
-    IF(LOBSC1) THEN
-  !   CALL UPSPEC
+    IF (LEQLIMSAT) CALL SUEQLIMSAT
+    IF (LOBSC1) THEN
+!     CALL UPSPEC
       WRITE(NULOUT,*)' CNT3: UPDATE SPECTRAL ARRAY NOT ACTIVATED'
-    ELSE
-      IF (LMODERR .AND. NCONF==1) THEN
-        WRITE(NULOUT,*)' CNT3: READING MODEL ERROR'
-        CALL RDMODERR
-      ENDIF
     ENDIF
-
+    IF (LMODERR) THEN
+      CALL RDMODERR
+    ENDIF
   ENDIF
 
   ! sponge setup

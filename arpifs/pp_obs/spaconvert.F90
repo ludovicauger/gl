@@ -1,8 +1,7 @@
 SUBROUTINE SPACONVERT(LDMODEL_TO_FILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 
 #ifdef DOC
@@ -48,12 +47,13 @@ USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 !     --------------
 !        Original : 98-03-30
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
-LOGICAL                 :: LLUNSCALE
+LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
+LOGICAL               :: LLUNSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "espconvert.intfb.h"

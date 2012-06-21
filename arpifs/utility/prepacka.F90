@@ -24,7 +24,8 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !            CDSUFF  : suffix of field names
 !            KFLDS   : number of fields to pack
 !            KDIMG   : Size of fields in PREAL
-!            KMASK   : binary mask ; =0 to skip the field (no write out) ; else =1
+!            KMASK   : binary mask ; =0 to skip the field (no write out) ;
+!                      else =1
 !            LDCOSP  : .TRUE. for spectral data ; else gridpoint data
 !            KGRIB   : level of GRIB encoding
 !            KBITS   : number of bits to code with        
@@ -61,12 +62,14 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !      R. El Khatib 99-12-23 Fix : no possible shift in start pointers
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NSCRTCH
+USE YOMDIM   , ONLY : NSEFRE
 
 IMPLICIT NONE
 
@@ -96,12 +99,15 @@ PARAMETER(JPFAOVRSZ=2)
 
 CHARACTER (LEN = 6) ::  CLSTTU, CLNAME
 REAL(KIND=JPRB) :: ZWORK(KDIMG)
-REAL(KIND=JPRB), ALLOCATABLE :: ZFIELD(:), ZVALCO(:)
-LOGICAL :: LLNOM, LLERFA, LLIMST
+REAL(KIND=JPRB), ALLOCATABLE :: ZFIELD(:,:), ZVALCO(:), ZORDER(:,:)
+LOGICAL :: LLNOM, LLERFA, LLIMST, LLFILE_TO_MODEL
 
-INTEGER(KIND=JPIM) :: IBIT, ICOD, IDMOPL, INBARI, INBARP, INBCSP, INBPDG, INGRIB,&
- & INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD, JI  
+INTEGER(KIND=JPIM) :: IBIT, ICOD, IDMOPL, INBARI, INBARP, INBCSP, INBPDG
+INTEGER(KIND=JPIM) :: INGRIB, INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD
+INTEGER(KIND=JPIM) :: JI, INGRIG 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "spreord.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -117,8 +123,10 @@ LLNOM=.FALSE.
 LLERFA=.TRUE.
 LLIMST=.TRUE.
 CLSTTU='NEW'
-ALLOCATE(ZFIELD(MAXVAL(KLEN)))
+LLFILE_TO_MODEL=.FALSE.
+ALLOCATE(ZFIELD(1,MAXVAL(KLEN)))
 ALLOCATE(ZVALCO(MAXVAL(KLENPACK)))
+IF (LDCOSP) ALLOCATE(ZORDER(1,NSEFRE))
 
 ! Space data before packing
 IF (KDOM > 1) THEN
@@ -144,6 +152,12 @@ DO JD=1,KDOM
   CALL FANOUV(IREP,IUNTIN,LLNOM,CLNAME,CLSTTU,LLERFA,LLIMST,INIMES,&
    & INBARP,INBARI,CDLEC(JD))  
   CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+! data should be reordered only if packing type is not -1 and not 3
+  IF (INGRIB==-1 .OR. INGRIB==3) THEN
+    INGRIG=-1
+  ELSE
+    INGRIG=0
+  ENDIF  
 
 !*    2.    PACK FIELDS
 !           -----------
@@ -155,13 +169,13 @@ DO JD=1,KDOM
 !*        2.1 Extract a global field from global array
 
       DO JI=1,KLEN(JD)
-        ZFIELD(JI)=PREAL(KSTART(JD)-1+JI,JFLD)
+        ZFIELD(1,JI)=PREAL(KSTART(JD)-1+JI,JFLD)
       ENDDO 
       
 !*        2.2 Prepare for packing
 
       IF (KBITS(JFLD) > JPMAXBIT) THEN
-        ICOD=0
+        ICOD=INGRIG
       ELSE
         ICOD=KGRIB
       ENDIF
@@ -171,8 +185,14 @@ DO JD=1,KDOM
 
 !*        2.3 Pack
 
-      CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZFIELD, &
-       & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))  
+      IF (LDCOSP .AND. INGRIG==0) THEN
+        CALL SPREORD(1,ZORDER,ZFIELD,LLFILE_TO_MODEL)
+        CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZORDER, &
+         & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))
+      ELSE
+        CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZFIELD, &
+         & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))  
+      ENDIF
 
 !*        2.4 Re-inject the global field in global array
 
@@ -191,6 +211,7 @@ DO JD=1,KDOM
   CALL FAIRNO(IREP,IUNTIN,CLSTTU)
 
 ENDDO
+IF (LDCOSP) DEALLOCATE(ZORDER)
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZVALCO)
 

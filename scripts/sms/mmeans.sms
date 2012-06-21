@@ -1,13 +1,11 @@
+#!/bin/ksh
 %manual
-  - produces monthly means of the current experiment
-  - plots zonal means and maps 
-  - saves the results to ec:/RDX/prepIFS/${EXPVER}/${BASETIME}
-                   (e.g. ec:/RDX/prepIFS/e9wo/19871103 - last date!)
+  - produces monthly means of climate experiments
 %end
 
 %include <qsub.h>
 #=========================================================================
-##.AUTHOR  Martin Koehler 1. August 2002
+##.AUTHOR  Martin Koehler 1. September 2003
 #=========================================================================
 #  Define environment variables and export them.
 #==========================================================================
@@ -16,95 +14,151 @@
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <tmpdir.h>
+
+export TMPDIR=$PLOTDATA/$TASK.$SMSTRYNO
+rm -rf $TMPDIR
+mkdir -p -m 775 $TMPDIR
+
+if [[ $SMSTRYNO -gt 1 ]] ; then
+  previous=$(($SMSTRYNO - 1))
+  rm -rf $PLOTDATA/$TASK.$previous
+fi
+
+cd $TMPDIR
+
 #==========================================================================
 
 cat > ./monmeans_clim.met << \++end++
 %include <monmeans_clim.met>
 ++end++
 
-cat > ./zondia_seas_icon_batch << \++end++
-%include <zondia_seas_icon_batch>
+cat > ./monmeans_clim_batch << \++end++
+%include <monmeans_clim_batch>
 ++end++
 
-cat > ./zondia_seas_icon_batch.met << \++end++
-%include <zondia_seas_icon_batch.met>
+cat > ./mean_season_ens << \++end++
+%include <mean_season_ens>
 ++end++
 
-cat > ./verifydata_ens.met << \++end++
-%include <verifydata_ens.met>
+cat > ./dates.met << \++end++
+%include <dates.met>
 ++end++
 
-chmod u+x zondia_seas_icon_batch
+chmod u+x ./monmeans_clim_batch
+chmod u+x ./mean_season_ens
+
 metview=metview3
+#metview=metview_old
+#metview=metview_new
 
-  inidate=`echo $BASETIME | cut -c 1-8`
-  inimonth=`echo $BASETIME | cut -c 1-6`
-  firstdate=`echo $INIBEGINDATE | cut -c 1-8`
+inidate=`echo $BASETIME | cut -c 1-8`
 
-  case $inimonth in
-    198705) #summer climate run
-            set -A months jun87 jul87 aug87
-            set -A season jja87
-            ;;
-    198711) #winter climate run
-            set -A months dec87 jan88 feb88
-            set -A season djf87-88
-            ;;
-    *)      echo "Season Not Supported!"
-            exit 1 ;;
-  esac
 
-  # Generate monthly means
+# Generate monthly means (e.g. mmean_ehrp_pl_ini20001001_mon200012_n1.grb)
 
-  for month in ${months[*]}
-  do
-    \rm -rf ${DATA}/means_??_${EXPVER}_${inidate}_${month}
-    ln -sf ${DATA}/means_pl_${EXPVER}_${inidate}_${month} mmean_${EXPVER}.grb
-    $metview -b monmeans_clim.met $EXPVER $inidate pl $month
-    ln -sf ${DATA}/means_ml_${EXPVER}_${inidate}_${month} mmean_${EXPVER}.grb
-    $metview -b monmeans_clim.met $EXPVER $inidate ml $month
-  done
+# plot_opt
+#  101 (e.g.)
+#  1  : single month means
+#   1 : seasons means
+#    1: whole experiment mean
 
-  if [ $BASETIME -eq $INIENDDATE ] ; then
+PLOT_OPT=111
+ 
+monmeans_clim_batch -a $EXPVER -t sfc -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
 
-    # Maps
+PLOT_OPT=011
 
-    nens=$(( (INIENDDATE - INIBEGINDATE + 100) * 24 / (100*INIBY) ))
-    $metview -b verifydata_ens.met $EXPVER $firstdate $nens
+monmeans_clim_batch -a $EXPVER -t pl -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
+monmeans_clim_batch -a $EXPVER -t ml -l $LEVELS -f $FCLENGTH -d $inidate -p $PLOT_OPT
 
-    # Save or read monthly means
 
-    currdir=`pwd`
-    cd $DATA
-    tar -cvf monmeans_${EXPVER}.grb.tar means_*${EXPVER}*
-    PUT monmeans_${EXPVER}.grb.tar
-    \rm monmeans_${EXPVER}.grb.tar
-    cd $currdir
+###########################################################################
 
-    # Read ERA40 data
 
-    ecp -o ec:/pao/means/means_pl_ERA40_${season} ${DATA}
+# Seaonal/annual mean over ensemble members
+# Time logic to decide when and how to plot
 
-    # Zonal mean plots
-    
-    cat ${DATA}/means_pl_${EXPVER}_${inimonth}* \
-      > ${DATA}/means_pl_${EXPVER}_alldates_${season}
-    cat ${DATA}/means_ml_${EXPVER}_${inimonth}* \
-      > ${DATA}/means_ml_${EXPVER}_alldates_${season}
-    zondia_seas_icon_batch -a ERA40   -b $EXPVER -l pl -d $inidate
-    zondia_seas_icon_batch -a $EXPVER -b $EXPVER -l pl -d $inidate
-    zondia_seas_icon_batch -a $EXPVER -b $EXPVER -l ml -d $inidate
+period_mean=no
+if [ ${period_mean} = 'yes' ] ; then
 
-    # Save plots
 
-    currdir=`pwd`
-    cd $DATA
-    tar -cvf plots_${EXPVER}.ps.tar ${DATA}/*${EXPVER}*.ps
-    PUT plots_${EXPVER}.ps.tar
-    cd $currdir
+integer i
+INIDATE1=${INITIME}
 
-  fi
+#-------------------------------------
+# turn start/end/int into a date list:
+#-------------------------------------
+if [ ${USE_DATES_LIST} = 'no' ] ; then
+   date1=${INIBEGINDATE}
+   INIDATE1=''
+   while (( ${date1} <= ${INIENDDATE} )) ; do
+     INIDATE1=${INIDATE1}"/"${date1}
+     let date1=${date1}+${INIBY}/24*100
+   done
+   INIDATE1=`echo ${INIDATE1} | cut -c 2-`
+fi
+
+INIDATE1=${INIDATE1}/9999                    # add dummy date
+INIDATE1=`echo ${INIDATE1} | sed 's/\// /g'` # Replace / with space
+set -A INIDATE1 ${INIDATE1}                  # turn into array
+
+
+if (( $BASETIME == ${INIDATE1[0]} )) ; then
+
+   datestr=`echo ${INIDATE1[0]} | cut -c 1-8`
+
+# ---------------------------------------------------------------
+# For first guess plots: (after first simulation of each ensemble)
+#   Make seasonal/annual means for single first simulation and
+#   save them to ecfs.
+# ---------------------------------------------------------------
+
+  mean_season_ens -a $EXPVER -l $LEVELS -f $FCLENGTH -d $datestr
+
+# -----------------------------------------------------------
+
+fi
+
+
+i=1
+datestr=""
+refdate=`echo ${INIDATE1[0]} | cut -c 1-6`
+
+while (( ${i}+1 <= ${#INIDATE1[*]} )) ; do
+   datestr=${datestr}"/"`echo ${INIDATE1[${i}-1]} | cut -c 1-8`
+   # NOTE: next date in list
+   idate=`echo ${INIDATE1[${i}]} | cut -c 1-6`
+   if (( idate != refdate )) ; then
+     refdate=${idate}
+     datestr=`echo $datestr | cut -c2-` # discard first hash
+     if (( BASETIME == INIDATE1[${i}-1] )) ; then
+
+# -----------------------------------------------------------
+# For final plots: (after all simulations of each ensemble)
+#   Make seaonal/annual means over all ensemble members and
+#   save them to ecfs.
+# -----------------------------------------------------------
+
+    mean_season_ens -a $EXPVER -l $LEVELS -f $FCLENGTH -d $datestr
+      
+# -----------------------------------------------------------
+
+    fi
+     datestr="" # reset the datestr
+   fi
+   i=i+1
+done
+
+
+
+# clean
+
+\rm ${PLOTDATA}"/mmean_"${EXPVER}*${inidate}*"grb"
+
+
+fi # end of period_mean logical
+
+
 
 %include <endt.h>
 

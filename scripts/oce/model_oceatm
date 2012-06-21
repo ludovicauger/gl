@@ -1,5 +1,5 @@
 :
-#model_oceatm            version:  20031105
+#model_oceatm            version:  20040209
 set  -exv
 #=======================================================================
 #
@@ -24,7 +24,6 @@ set  +v
 
 #=======================================================================
 #  Default values for the script
-#  (note: the assumption of a 1 hour timestep is built into the script)
 #=======================================================================
 
 lsmssig=true
@@ -37,6 +36,7 @@ inidate=$date
 
 #=======================================================================
 # Sort out details of restarts, if they are needed
+# Note that chunkstop is in hours, not timesteps
 #=======================================================================
 
 if (( FCCHUNKTOT > 1 )) ; then
@@ -476,8 +476,13 @@ EOF
 
   #---------------------------------------------------------------------
 
-nfrco=$(( OCOASISTSTEP / OCFCTSTEP ))
-##fcsecs=$((FCLENGTH * 3600))
+nfrcoatmos=$(( OCOASISTSTEP / OCFCTSTEP ))
+nfrcoocean=$(( OCOASISTSTEP / OCDT ))
+
+step3hours=$(( (3 * 3600) / OCFCTSTEP ))
+step6hours=$(( (6 * 3600) / OCFCTSTEP ))
+
+chunkstopstep=$(( (chunkstop * 3600) / OCFCTSTEP ))
 ocnstop=$(( (chunkstop * 3600) / OCDT ))
 
 days=$((chunkstop / 24))
@@ -533,13 +538,14 @@ cat >> namelistfc << EOF
     CFCLASS = '$CLASS',
     CTYPE   = "fc",
     LSMSSIG  = $lsmssig,
-    NSTOP=$chunkstop,
+    NSTOP=$chunkstopstep,
     NFRDHP =240,
-    NFRCO=$nfrco,
+    NFRCO=$nfrcoatmos,
+    NFRMASSCON = $step3hours,
     NFRSDI = 1,
-    NFRHIS = 3,
+    NFRHIS = $step3hours,
     NHISTS(0) = 0,
-    NFRPOS = 3,
+    NFRPOS = $step3hours,
     NPOSTS(0) = 0,
     CFDIRLST = 'dirlist',
     CNPPATH  = 'postins',
@@ -555,14 +561,14 @@ cat >> namelistfc << EOF
     CFCLASS = '$CLASS',
     CTYPE   = "fc",
     LSMSSIG  = $lsmssig,
-    NSTOP=$chunkstop,
+    NSTOP=$chunkstopstep,
     NFRDHP =240,
-    NFRCO=$nfrco,
-    NFRMASSCON = 6,
+    NFRCO=$nfrcoatmos,
+    NFRMASSCON = $step6hours,
     NFRSDI = 1,
-    NFRHIS = 6,
+    NFRHIS = $step6hours,
     NHISTS(0) = 0,
-    NFRPOS = 6,
+    NFRPOS = $step6hours,
     NPOSTS(0) = 0,
     CFDIRLST = 'dirlist',
     CNPPATH  = 'postins',
@@ -581,7 +587,7 @@ cat >> namelistfc < 24h_data
 NSTREAM=1090
 [[ $OCSUITE = "monthly" ]] && NSTREAM=1093
 
-if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; theef
+if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
 cat >> namelistfc << EOF
   &NAMMCC
     LMCCIEC=true,
@@ -644,11 +650,6 @@ cat >> namelistfc << EOF
   /
   &NEMINI
      NEINI=1,
-  /
-  &NAMNMI
-    LNMIDB=true,
-  /
-  &NAMCT1
   /
   &NAMRES
      NFRRES=1,
@@ -776,7 +777,7 @@ fi
 cat > ocectl << EOF
 %include <ocectl>
 EOF
-sed "s/NEXCO=24/NEXCO=$nfrco/g" ocectl   > toto
+sed "s/NEXCO=24/NEXCO=$nfrcoocean/g" ocectl   > toto
 mv toto ocectl
 
 if (( FCCHUNKTOT > 1 )) ; then
@@ -790,7 +791,16 @@ if (( FCCHUNKTOT > 1 )) ; then
     mv toto ocectl
   fi
 fi
-
+#insert options for perturbations (note that OCEC_WWB but not OCSST_interface
+#are included)
+if [[ -n $OC_IAPERT ]] ;then
+ echo "check for OC_CPERT "$OC_CPERT
+ [[ -n $OC_CPERT ]] || exit 1
+ echo "check for OC_FPERT "$OC_FPERT
+ [[ -n $OC_FPERT ]] || exit 1
+ mv ocectl ocectl.tmp
+ sed -e "s&IOUTLST=92&IOUTLST=92,IAPERT=${OC_IAPERT}FPERT=${OC_FPERT},CPERT=$OC_CPERT&g" ocectl.tmp >ocectl
+fi
 #
 # insert option of sst interface if required
 #
@@ -924,6 +934,23 @@ fu91bf=4;export fu91bf
 fu20bf=4;export fu20bf
 
 ln -s ocectl fort.9
+
+for pert in $OC_PERTLIST
+do
+ eval p_pert=\${OCEC_$pert:=""}
+ if [[ -n $p_pert ]]  ;then
+    file=$(basename $p_pert)
+    echo "linking perturbation file " $p_pert
+  case $pert in
+TAUX) unit=93 ;;
+TAUY) unit=94 ;;
+HFLX) unit=95 ;;
+SST)  unit=96 ;;
+PME)  unit=97 
+esac
+   ln -s $OCDIRIN/$file $OCDIRIN/fort.$unit
+ fi
+ done
 
 #
 #fort.93 is a generic name for the WWB perturbations

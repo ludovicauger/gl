@@ -45,12 +45,12 @@ SUBROUTINE LANSYIN(KSYNP,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDB
 USE YOMCMHDR , ONLY : NALFLBP  ,NFLGBP   ,NFLGOC
 USE YOMCMBDY , ONLY :  NCMBVFBP ,NCMBFLBP ,NCMBFLOC
@@ -92,7 +92,7 @@ INTEGER(KIND=JPIM) :: IOBDATE,&
  & IPRESCD, &
  & JR,IRRFLG, JDD, JFF, &
  & IR, IRA6FLG, IRSDFLG, IRLQFLG, &
- & ISTID, INSTYP, ISCHAN, ISINS, ISDPT, IOBCHAR, IREPST  
+ & ISTID, INSTYP, ISCHAN, ISINS, ISDPT, IREPST  
 INTEGER(KIND=JPIM) :: IPMSLFLG, IPSTAFLG
 
 INTEGER(KIND=JPIM) :: IDD, &
@@ -147,8 +147,7 @@ LOGICAL :: LLPs, LLT2M, LLTd2M, LLDD, LLFF, LLU10m, LLV10m, &
 
 CHARACTER (LEN = 8) :: CLSTID
 
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG, &
- & ZLAT, ZLON, &
+REAL(KIND=JPRB) :: ZLAT, ZLON, &
  & ZPRES, ZTIMDIF, &
  & ZWEIGHT, &
  & ZVERCO, ZPRESAU, ZHEAUX, ZGEOP, ZGEOPMSL, ZGEOPSTL, &
@@ -224,7 +223,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "finoerr.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
-#include "obschar.intfb.h"
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
 #include "ptendcor.intfb.h"
@@ -247,7 +245,6 @@ ZLON     = ROBHDR(KSYNP,MDBLON) * RDEGREES
 ZALT     = ROBHDR(KSYNP,MDBALT)
 IALFLG   = IBITS(MOBHDR(KSYNP,MDBRFL),NALFLBP+NFLGBP,NFLGOC)
 IOBDATE  = MOBHDR(KSYNP,MDBDAT)
-IOBCHAR  = MOBHDR(KSYNP,MDBOCH)
 IOBTIME  = MOBHDR(KSYNP,MDBETM)
 CLSTID   = TRANSFER(ROBHDR(KSYNP,MDBSID), CLSTID)
 ISTID    = 0
@@ -273,8 +270,7 @@ CALL OBINSTP(ZLAT,ZLON,ISTID,&
 !*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
 !                       CHARACTERISTICS
 
-CALL OBSCHAR('INST TYP',KOBTYP,KCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
-MOBHDR(KSYNP,MDBOCH) = IOBCHAR
+MOBHDR(KSYNP,MDB_INSTTYPE_AT_HDR) = INSTYP
 
 !*
 !-----------------------------------------------------------------------

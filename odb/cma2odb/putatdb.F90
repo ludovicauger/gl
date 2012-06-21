@@ -1,12 +1,12 @@
 SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE yomoml
 USE odb
+USE odbgetput
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NGTHR1, NGTHR2, NSTRO3
-USE YOMCOCTP, only : NSATEM, NSCATT, NSATOB
-USE YOMCOCTP, only : NSTOVS, NSTMCD
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &
+ & NSCATT, NSATOB, NRADAR
 USE odbsort, only : keysort
 USE odbutil, only : ODB_getval
 USE odbmp, only : ODBMP_myproc
@@ -35,9 +35,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
-!$OMP CRITICAL
-
 IF (LHOOK) CALL DR_HOOK('PUTATDB',0,ZHOOK_HANDLE)
+
+!$ CALL COML_SET_LOCK()
+
 ihandle = getactivedb()
 
 if (first_time) then
@@ -77,18 +78,20 @@ if (len(cdretr) >= 4) then
         cltable = '@atovs'
       ELSEIF (icdt == NSSMI) then
         cltable = '@ssmi'
-      ELSEIF (icdt == NGTHR1 .or. icdt == NGTHR2) then
-        cltable = '@rtovs'
-      ELSEIF (icdt == NSTRO3) then
+      else if (icdt == NSTRO3) then
         cltable = '@reo3'
-      ELSEIF (icdt == NSTOVS .or. icdt == NSTMCD) then
-        cltable = '@satem'
       endif
-    ELSEIF (iobt == NSATOB) then
+    else if (iobt == NSATOB) then
       cltable = '@satob'
 !    else if (iobt == NSCATT .and. icdt == NSCAT2) then
-    ELSEIF (iobt == NSCATT) then
+    else if (iobt == NSCATT) then
       cltable = '@scatt'
+    else if (iobt == NRADAR) then
+      if (icdt == 0) then
+        cltable = '@radar_station'
+      ELSE
+	cltable = '@radar'
+      ENDIF
     endif
   endif
 endif
@@ -123,7 +126,6 @@ case ('@DESC')
       CALL rlinks('hdr'  , MLNK_DESC2HDR , ROBHDR)
     ELSEIF (LLeCMA .or. LLCCMA) then
       CALL rlinks('ddrs'  , MLNK_DESC2DDRS , ROBHDR, .TRUE.)
-      CALL rlinks('index' , MLNK_DESC2INDEX, ROBHDR, .TRUE.)
       CALL rlinks('timeslot_index' , MLNK_DESC2TIMESLOT_INDEX , ROBHDR, .TRUE.)
     endif
     iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
@@ -255,56 +257,48 @@ case ('@UPDATE')
   NCOLS_ROBODY = 0
 
 case ('@SAT')
-  cltable = '@sat'
-  if (llput) then
-    CALL rlinks('atovs'  , MLNK_SAT2ATOVS  , SATHDR)
-    CALL rlinks('rtovs'  , MLNK_SAT2RTOVS  , SATHDR)
-    CALL rlinks('reo3'   , MLNK_SAT2REO3   , SATHDR)
-    CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
-    if (LLeCMA) then
-      CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
-      CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
-      CALL rlinks('satem'  , MLNK_SAT2SATEM  , SATHDR)
-    endif
-    iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+cltable = '@sat'
+if (llput) then
+  CALL rlinks('atovs'  , MLNK_SAT2ATOVS  , SATHDR)
+  CALL rlinks('reo3'   , MLNK_SAT2REO3   , SATHDR)
+  CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
+  if (LLeCMA) then
+    CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
+    CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
+    CALL rlinks('radar'  , MLNK_SAT2RADAR  , SATHDR)
   endif
-  if (associated(SATHDR)) then
-    deallocate(SATHDR)
-    nullify(SATHDR)
-  endif
-  NROWS_SATHDR = 0
-  NCOLS_SATHDR = 0
+  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+endif
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+NROWS_SATHDR = 0
+NCOLS_SATHDR = 0
 
 case ('@SATHDR')
-  if (llput) then
-    if (LLECMA .or. LLCCMA) then
-      if (cltable == '@atovs') then
-        CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
-      ELSEIF (cltable == '@satob') then
-        continue
-      ELSEIF (cltable == '@satem') then
-        continue
-      ELSEIF (cltable == '@scatt') then
-        if (LLECMA) CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
-      ELSEIF (cltable == '@ssmi') then
-        if (LLECMA) CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR)
-        if (LLECMA) CALL rlinks('ssmi_slev', MLNK_SSMI2SSMI_SLEV, SATHDR)
-        if (LLECMA) CALL rlinks('ssmi_mlev', MLNK_SSMI2SSMI_MLEV, SATHDR)
-      ELSEIF (cltable == '@rtovs') then
-        if (LLECMA) CALL rlinks('rtovs_body', MLNK_RTOVS2RTOVS_BODY, SATHDR)
-        CALL rlinks('rtovs_slev', MLNK_RTOVS2RTOVS_SLEV, SATHDR)
-        CALL rlinks('rtovs_mlev', MLNK_RTOVS2RTOVS_MLEV, SATHDR)
-        CALL rlinks('rtovs_pred', MLNK_RTOVS2RTOVS_PRED, SATHDR)
-      endif
+if (llput) then
+  if (LLECMA .or. LLCCMA) then
+    if (cltable == '@atovs') then
+      CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
+    else if (cltable == '@satob') then
+      continue
+    else if (cltable == '@scatt') then
+      if (LLECMA) CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
+    else if (cltable == '@ssmi') then
+      if (LLECMA) CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR)
+    else if (cltable == '@radar') then
+      if (LLECMA) CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR)
     endif
-    iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
   endif
-  if (associated(SATHDR)) then
-    deallocate(SATHDR)
-    nullify(SATHDR)
-  endif
-  NROWS_SATHDR = 0
-  NCOLS_SATHDR = 0
+  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+endif
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+NROWS_SATHDR = 0
+NCOLS_SATHDR = 0
 
 case ('@SATBODY')
   cltable = trim(cltable)//'_body'
@@ -317,30 +311,6 @@ case ('@SATBODY')
   endif
   NROWS_SATBODY = 0
   NCOLS_SATBODY = 0
-
-case ('@SATSLEV')
-  cltable = trim(cltable)//'_slev'
-  if (llput) then
-    iret = ODB_put(ihandle, cltable, SATSLEV, inrow, poolno=ipool)
-  endif
-  if (associated(SATSLEV)) then
-    deallocate(SATSLEV)
-    nullify(SATSLEV)
-  endif
-  NROWS_SATSLEV = 0
-  NCOLS_SATSLEV = 0
-
-case ('@SATMLEV')
-  cltable = trim(cltable)//'_mlev'
-  if (llput) then
-    iret = ODB_put(ihandle, cltable, SATMLEV, inrow, poolno=ipool)
-  endif
-  if (associated(SATMLEV)) then
-    deallocate(SATMLEV)
-    nullify(SATMLEV)
-  endif
-  NROWS_SATMLEV = 0
-  NCOLS_SATMLEV = 0
 
 case ('@SATPRED')
   cltable = trim(cltable)//'_pred'
@@ -393,7 +363,7 @@ LACTIVERETR = .FALSE.
 
 9999 continue
 
-!$OMP END CRITICAL
+!$ CALL COML_UNSET_LOCK()
 
 IF (LHOOK) CALL DR_HOOK('PUTATDB',1,ZHOOK_HANDLE)
 

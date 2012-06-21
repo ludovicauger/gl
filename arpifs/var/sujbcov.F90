@@ -2,7 +2,6 @@ SUBROUTINE SUJBCOV
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMJG    , ONLY : LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
@@ -45,6 +44,7 @@ USE YOMLUN   , ONLY : NULOUT
 !                           from SU0YOMB.
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -66,11 +66,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "sujbcor.intfb.h"
 #include "sujbdat.intfb.h"
-#include "sujbmap.intfb.h"
-#include "sujbstat.intfb.h"
 #include "sujbstd.intfb.h"
 #include "sujbtest.intfb.h"
-#include "sujbwrit.intfb.h"
+
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',0,ZHOOK_HANDLE)
@@ -82,7 +80,6 @@ CLINE='----------------------------------'
 
 !           1.1 Select and describe type of Jb configuration
 
-CALL GSTATS(1887,0)
 IF (LJBENER) THEN
   CLJBTYPE='TOTENRGY'
   WRITE(NULOUT,*) ' Using a total energy formulation ',CLJBTYPE
@@ -110,7 +107,6 @@ IF ((CLJBTYPE == 'STABAL96').OR.&
 ELSE
   CALL ABOR1('SUJBCOV:BAD CLJBTYPE FOR ARRAY ALLOCATION')
 ENDIF
-CALL GSTATS(1887,1)
 
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
@@ -127,15 +123,9 @@ CALL SUJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
 !     Set up standard error profiles
 CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
  & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
-!     Set up mapping between model and error space
-CALL SUJBMAP
 
 !        3. Postprocessing
 
-!     Statistics to update the covariances
-CALL SUJBSTAT
-!     Rewrite useful data files
-CALL SUJBWRIT
 
 IF ((CLJBTYPE == 'STABAL96').OR.&
    & (CLJBTYPE == 'TOTENRGY')    ) THEN  

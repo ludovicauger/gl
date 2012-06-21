@@ -311,7 +311,8 @@ LLP = .TRUE.
 
         IF (SERIES == 2) CYCLE SERIES_LOOP1   ! Exclude DMSP so far
         IF (SERIES == 6) CYCLE SERIES_LOOP1   ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP1   ! Exclude METEOSAT, GOES
+        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP1 
+                                                   ! Exclude METEOSAT, MSG, GOES
 
         CALL MRFSFILE(RMTBERR_FILE(SERIES), filename)
 
@@ -422,7 +423,8 @@ LLP = .TRUE.
 
         IF (SERIES == 2) CYCLE SERIES_LOOP2  ! Exclude DMSP so far
         IF (SERIES == 6) CYCLE SERIES_LOOP2  ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP2   ! Exclude METEOSAT, GOES
+        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP2
+                                                   ! Exclude METEOSAT, MSG, GOES
 
         CALL MRFSFILE(CSTLIM_FILE(SERIES), filename)
 
@@ -491,7 +493,8 @@ LLP = .TRUE.
 
         IF (SERIES == 2) CYCLE SERIES_LOOP3  ! Exclude DMSP so far
         IF (SERIES == 6) CYCLE SERIES_LOOP3  ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP3   ! Exclude METEOSAT, GOES
+        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP3
+                                                   ! Exclude METEOSAT, MSG, GOES
 
         CALL MRFSFILE(CHANSPEC_FILE(SERIES), filename)
 
@@ -624,7 +627,7 @@ LLP = .TRUE.
 
 !       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
         IF ((SERIES == 6) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude NASA so far
-        IF (SERIES == 3) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
+        IF ((SERIES == 3) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
         IF (SERIES == 6) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)

@@ -23,7 +23,7 @@ type=%ARCHTYPE%
 
 iter=""
 diag=""
-stream=da
+stream=${STREAM:=da}
 ensemble=""
 if [ $type = cf ] ; then
   ensemble="ensemble=0,"

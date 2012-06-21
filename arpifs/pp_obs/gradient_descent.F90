@@ -45,7 +45,7 @@ REAL(KIND=JPRB),ALLOCATABLE   :: Z_GWIH(:,:),Z_GWHO(:)
 INTEGER(KIND=JPIM) :: indic
 REAL(KIND=JPRB)    :: Z_RMSEBEST, Z_ALR, Z_BLR, Z_RMSE
 REAL(KIND=JPRB)    :: ZERROR 
-INTEGER(KIND=JPIM) :: ZITER
+INTEGER(KIND=JPIM) :: IITER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "forward_backward_prop.intfb.h"
@@ -66,10 +66,10 @@ CALL CONV1D_2_2D(P_W,Z_WIH,Z_WHO)
 Z_WIHBEST=Z_WIH                           !record of best weights so far
 Z_WHOBEST=Z_WHO                           !record of best weights so far
 
-DO ZITER=0,K_NO_OF_EPOCHS-1
+DO IITER=0,K_NO_OF_EPOCHS-1
 
        !! Calculate network output (forward propagation) and gradient (back propagation)
-  CALL FORWARD_BACKWARD_PROP(indic,NDIM,P_W,ZERROR,P_GW,ZITER)
+  CALL FORWARD_BACKWARD_PROP(indic,NDIM,P_W,ZERROR,P_GW,IITER)
 
   CALL CONV1D_2_2D(P_GW,Z_GWIH,Z_GWHO)
 
@@ -80,7 +80,7 @@ DO ZITER=0,K_NO_OF_EPOCHS-1
   CALL CONV2D_2_1D(Z_WIH,Z_WHO,P_W)
 
        !!  evaluate the 'fitness' of the network (RMS) after each epoch !!
-  CALL FORWARD_BACKWARD_PROP(indic,NDIM,P_W,ZERROR,P_GW,ZITER)
+  CALL FORWARD_BACKWARD_PROP(indic,NDIM,P_W,ZERROR,P_GW,IITER)
   Z_RMSE=SQRT(ZERROR)                     ! root of the mean squared error
 
        !!  Check performance before next epoch  !!
@@ -95,7 +95,7 @@ DO ZITER=0,K_NO_OF_EPOCHS-1
 
   CALL CONV2D_2_1D(Z_WIH,Z_WHO,P_W)
 
-ENDDO  !! (ZITER) after all the epochs have been done !!
+ENDDO  !! (IITER) after all the epochs have been done !!
 
 !! deallocate arrays !!
 DEALLOCATE(Z_WIH)

@@ -119,6 +119,7 @@ INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_00500
 INTEGER(KIND=JPIM)                                :: i_007024, i_002252, i_002254, i_002251
 INTEGER(KIND=JPIM)                                :: i_002197, i_002198, i_012195, i_012063
 INTEGER(KIND=JPIM)                                :: i_010002, i_012196, i_020194
+INTEGER(KIND=JPIM)                                :: i_008023h, i_std, i_operator
 
 
 
@@ -455,6 +456,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_012195=0
     i_012063=0
       
+    i_008023h=0
+    i_std=0
 
 
     do ix=1,kbox
@@ -479,6 +482,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     ENDDO
 
+    do ix=2,kapp
+      i_operator=1+(ix-1)*klen
+      if(kboxr(i_operator) == 224000) then
+         k=(ix-1)*klen
+         i_008023h=4+k
+         if(nint(vals(i_008023h)) == 10) i_std=ix ! index to std column
+      end if
+    ENDDO
     B_index = 0
 
     do iy=1,kbox
@@ -686,7 +697,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
-        errstat(jobs, m_repres_error   ) = vals(i_012063+3*klen)
+        if(i_std /= 0) then
+           errstat(jobs, m_repres_error   ) = vals(i_012063+(i_std-1)*klen)
+        else
+           errstat(jobs, m_repres_error   ) = -nvind
+        end if
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
@@ -836,7 +851,6 @@ else
 !    deallocate(bufr_tables)
 ENDIF
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_GRAD',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_grad

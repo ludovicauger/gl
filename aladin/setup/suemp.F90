@@ -52,6 +52,8 @@ SUBROUTINE SUEMP
 !        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
 !        C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!        O.Spaniel     Oct-2004 phasing for AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,16 +88,18 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL2M
-USE YEMDIM   , ONLY : NFTM     ,NSECPL
+USE YEMDIM   , ONLY : NFTM     ,NSECPL    ,NISNAX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
  & RSTRET   ,RNLGINC  ,&
  & NGPTOTL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LELAM    ,&
- & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU  
+ & NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU  ,&
+ & LSPRT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
+USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
@@ -136,14 +140,12 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
 INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
 INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
 
-INTEGER(KIND=JPIM) :: ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 !        INITIALIZE some ARRAYS
 
 IF (LHOOK) CALL DR_HOOK('SUEMP',0,ZHOOK_HANDLE)
-CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
 !  Allocate pointer arrays used in this routine
 
@@ -304,7 +306,7 @@ DO
   IAVE=(ISPEC2REM-1)/IBSET+1-IITER
   DO JMLOC=NUMP,1,-1
     IM=IMYMS(JMLOC)
-    INM=4*(ISNAX(IM)-IM+1)
+    INM=4*(NISNAX(IM)-IM+1)
     IF (INUMSVF(IBSET) < IAVE) THEN
       INUMSVF(IBSET)=INUMSVF(IBSET)+INM
     ELSE
@@ -329,7 +331,7 @@ NSPSTAF(:)=-999
 III=1
 DO JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1
   NSPSTAF(IMYMS(JMLOC))=III
-  III=III+4*(ISNAX(IMYMS(JMLOC))-IMYMS(JMLOC)+1)
+  III=III+4*(NISNAX(IMYMS(JMLOC))-IMYMS(JMLOC)+1)
 ENDDO
 
 IPRUSED=MIN(NFLEVG+1,NPRTRV)
@@ -482,8 +484,9 @@ ENDDO
 
 !  Setup distributed spectral field type
 
-CALL SETUP_SPEC(lelam,nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
- & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf)  
+CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
+ & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf,lelam, &
+ & lsprt,NULOUT,NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP) 
 
 ! Mapping between physical latitude number and local latitude number
 

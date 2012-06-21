@@ -29,12 +29,12 @@ SUBROUTINE FLTFCERR
 !   --------------
 !      Original   98-07-27 (based on FLTBGERR)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMGEM   , ONLY :    NGPTOT
@@ -54,12 +54,9 @@ REAL(KIND=JPRB) :: zfce(NPROMA,NOFCEF),zspec(NOFCEF,NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: zreel(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "reespe.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -120,4 +117,4 @@ enddo MESSP_LOOP_2
 DEALLOCATE (zreel)
 
 IF (LHOOK) CALL DR_HOOK('FLTFCERR',1,ZHOOK_HANDLE)
-end
+end SUBROUTINE FLTFCERR

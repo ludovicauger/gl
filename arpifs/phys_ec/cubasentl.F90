@@ -15,7 +15,7 @@ SUBROUTINE CUBASENTL &
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
-!          (Tangent-linear)
+!          (Trajectory for Tangent-linear)
 
 !          C Jakob (ECMWF) (complete rewrite 06/2001) 
 !          P Bechtold (ECMWF) (looping, mix layer etc. 09/2002) 
@@ -125,7 +125,8 @@ SUBROUTINE CUBASENTL &
 !          -------------
 !             02-11-02 : Use fixed last possible departure level and
 !                        last updraft computation level for bit-reproducibility
-!                               D.Salmond & J. Hague
+!                              D.Salmond &  J. Hague
+!             03-07-03 : Tuning for p690     J. Hague
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
@@ -135,7 +136,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -156,7 +157,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS5(KLON,KLEV+1) 
 REAL(KIND=JPRB)                  :: PSSTRU5(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PSSTRV5(KLON) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWN5(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PWN5(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
@@ -204,8 +205,9 @@ INTEGER(KIND=JPIM) ::  ICTOP(KLON),            ICBOT(KLON),&
 
 LOGICAL ::         LL_LDBASE(KLON),&
  & LLGO_ON(KLON),&
- & LLDEEP(KLON),    LLDCUM(KLON), &!*UPG PB
- & LLDSC(KLON),     LLFIRST(KLON)  
+ & LLDEEP(KLON),    LLDCUM(KLON), &
+ & LLDSC(KLON),     LLFIRST(KLON)
+LOGICAL ::     LLRESET,        LLRESETJL(KLON)  
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
 
@@ -237,12 +239,13 @@ REAL(KIND=JPRB) :: ZLGLAC5   ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
 REAL(KIND=JPRB) :: zqsu5, ZCOR5, zdq5, zalfaw5, zfacw5, zfaci5, zfac5,&
  & zesdp5, zdqsdt5, zdtdp5, zdp5,zpdifftop5,zpdiffbot5,ZSF5,ZQF5,&
  & zaw5,zbw5  
-REAL(KIND=JPRB) :: ZDTVTRIG5(KLON),ZTVENBASE5,ZTVUBASE5,ZTVENDPL5 ! virtual temperatures
-REAL(KIND=JPRB) :: ZWORK15, ZWORK25, ZWSIGN5 ! work arrays for T and w perturbations
+REAL(KIND=JPRB) :: ZDTVTRIG5(KLON) ! virtual temperatures
+REAL(KIND=JPRB) :: ZWORK15, ZWORK25, ZWSIGN5! work arrays for T and w perturbations
+REAL(KIND=JPRB) :: ZRCPD5, ZRG5, ZTMP5
+REAL(KIND=JPRB) :: ZTINY5, TINY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
-
 #include "fcttre.h"
 
 !----------------------------------------------------------------------
@@ -254,7 +257,7 @@ IF (LHOOK) CALL DR_HOOK('CUBASENTL',0,ZHOOK_HANDLE)
 ZC25    = 0.55_JPRB
 ZAW5    = 1.0_JPRB
 ZBW5    = 1.0_JPRB
-ZEPSADD5= 1e-4
+ZEPSADD5= 1.e-4_JPRB
 
 DO JL=KIDIA,KFDIA
   PWUBASE5(JL)=0.0_JPRB
@@ -272,6 +275,11 @@ ENDDO
 
 JKT1=NJKT1
 JKT2=NJKT2
+ZRG5=1.0_JPRB/RG
+ZRCPD5=1.0_JPRB/RCPD
+! The function TINY is standard Fortran90, but is not available on all systems
+ZTINY5=TINY(ZRG5)
+!ZTINY5=1.0E-35
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -294,7 +302,6 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZWU2H5(JL,JK)=0.0_JPRB
     ZS5   (JL,JK) = RCPD*PTEN5(JL,JK) + PGEO5(JL,JK)
-
     ZQENH5(JL,JK) = PQENH5(JL,JK)
     ZSENH5(JL,JK) = RCPD*PTENH5(JL,JK)+PGEOH5(JL,JK)
   ENDDO
@@ -310,73 +317,98 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    !        1.2    INITIALISE FIELDS AT LOWEST HALF MODEL LEVEL
    !        ---------------------------------------------------------
    !
+  IS=0
   DO JL=KIDIA,KFDIA
     IF (LLGO_ON(JL)) THEN
+      IS=IS+1
       IDPL(JL)    =JKK         ! departure level
       ICBOT  (JL) =JKK         ! cloud base level for convection, (-1 if not found)
       IBOTSC (JL) =KLEV-1      ! sc    base level for sc-clouds , (-1 if not found)
       ICTOP(JL)   =KLEV-1      ! cloud top for convection (-1 if not found)
       LLDCUM  (JL)  =.FALSE.! on exit: true if cloudbase=found
       LLDSC   (JL)  =.FALSE.! on exit: true if cloudbase=found
-      LL_LDBASE(JL)    =.FALSE.! on exit: true if cloudbase=found
-      ZDTVTRIG5(JL) =0.0_JPRB
-   
+      LL_LDBASE(JL)    =.FALSE. ! on exit: true if cloudbase=found
+      ZDTVTRIG5(JL) =0.0_JPRB   
       ZUU5(JL,JKK) =PUEN5(JL,JKK)*(PAPH5(JL,JKK+1)-PAPH5(JL,JKK))
       ZVU5(JL,JKK) =PVEN5(JL,JKK)*(PAPH5(JL,JKK+1)-PAPH5(JL,JKK))
-      ZRHO5  = PAPH5(JL,JKK+1)/(RD*(PTEN5(JL,JKK)*(1.+RETV*PQEN5(JL,JKK))))
-   ! ZUST5  = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),REPUST)
-      ZUST5  = .1_JPRB
-      ZKHVFL5  = (PAHFS5(JL,JKK+1)/RCPD+&
-       & RETV*PTEN5(JL,JKK)*PQHFL5(JL,JKK+1)&
-       & )/ZRHO5  
-      ZWS5         = ZUST5**3._JPRB-1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,JKK)/PTEN5(JL,JKK)
-      ZWSIGN5=SIGN(1.0_JPRB,ZWS5)
-      ZWS5=1.2_JPRB*ABS(ZWS5)**.3333_JPRB
-      ZWSIGN5=ZWSIGN5*ZWS5
-      IF( ZWSIGN5<0.0_JPRB) ZWS5=0.0_JPRB
-      IF (JKK<KLEV) ZWS5=1.0_JPRB
-      IF (ZWS5  >  0.0_JPRB) THEN
-        LLGO_ON(JL)  = .TRUE.
-        ILAB(JL,JKK)= 1
-        ZTEXC5           = MAX(-1.5_JPRB*PAHFS5(JL,JKK+1)/(ZRHO5*ZWS5*RCPD),0.0_JPRB)
-        ZQEXC5           = MAX(-1.5_JPRB*PQHFL5(JL,JKK+1)/(ZRHO5*ZWS5),0.0_JPRB)
-        IF (JKK<KLEV) THEN
+    ENDIF 
+  ENDDO
+      
+  IF(IS /= 0) THEN
+
+    IF(JKK == KLEV) THEN 
+         
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          ZRHO5  = PAPH5(JL,JKK+1)/(RD*(PTEN5(JL,JKK)*(1.+RETV*PQEN5(JL,JKK))))
+          ZKHVFL5= (PAHFS5(JL,JKK+1)/RCPD+RETV*PTEN5(JL,JKK)*PQHFL5(JL,JKK+1))/ZRHO5
+        ! ZUST5 = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),REPUST)
+        ! ZWS5=ZUST5**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
+          ZWS5=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
+          IF(ZWS5 >= ZTINY5) THEN
+            ZWS5=1.2_JPRB*ZWS5**.3333_JPRB
+            ILAB(JL,JKK)= 1
+            ZTEXC5     = MAX(-1.5_JPRB*PAHFS5(JL,JKK+1)/(ZRHO5*ZWS5*RCPD),0.0_JPRB)
+            ZQEXC5     = MAX(-1.5_JPRB*PQHFL5(JL,JKK+1)/(ZRHO5*ZWS5),0.0_JPRB)
+            ZQU5 (JL,JKK) = ZQENH5(JL,JKK) + ZQEXC5
+            ZSUH5 (JL,JKK) = ZSENH5(JL,JKK) + RCPD*ZTEXC5
+            ZTU5 (JL,JKK) = (ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD + ZTEXC5
+            ZWU2H5(JL,JKK) = ZWS5**2
+        !
+        !  determine buoyancy at lowest half level
+        !
+            ZTVENH5            = (1.0_JPRB+RETV*ZQENH5(JL,JKK)) &
+             & *(ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD  
+            ZTVUH5             = (1.0_JPRB+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
+            ZBUOH5(JL,JKK) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
+          ELSE
+            LLGO_ON(JL)=.FALSE.      ! non-convective point
+          ENDIF
+        ENDIF
+      ENDDO
+   
+    ELSE
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          ZRHO5  = PAPH5(JL,JKK+1)/(RD*(PTEN5(JL,JKK)*(1.+RETV*PQEN5(JL,JKK))))
+          ILAB(JL,JKK)= 1
           ZTEXC5=.2_JPRB
           ZQEXC5=1.E-4_JPRB
-        ENDIF
-        ZQU5 (JL,JKK) = ZQENH5(JL,JKK) + ZQEXC5
-        ZSUH5 (JL,JKK) = ZSENH5(JL,JKK) + RCPD*ZTEXC5
-        ZTU5 (JL,JKK) = (ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD + ZTEXC5
+          ZQU5 (JL,JKK) = ZQENH5(JL,JKK) + ZQEXC5
+          ZSUH5 (JL,JKK) = ZSENH5(JL,JKK) + RCPD*ZTEXC5
+          ZTU5 (JL,JKK) = (ZSENH5(JL,JKK)-PGEOH5(JL,JKK))*ZRCPD5 + ZTEXC5
          ! construct mixed layer for parcels emanating in lowest 60 hPa
-        IF (JKK<KLEV.AND.PAPH5(JL,KLEV+1)-PAPH5(JL,JKK-1)<60.E2_JPRB) THEN
-          ZQU5(JL,JKK) =0.0_JPRB
-          ZSUH5(JL,JKK)=0.0_JPRB
-          ZWORK15      =0.0_JPRB
-          DO JK=JKK+1,JKK-1,-1
-            if( ZWORK15 < 50.E2_JPRB ) then
-              ZWORK25=PAPH5(JL,JK)-PAPH5(JL,JK-1)
-              ZWORK15      =ZWORK15+ZWORK25
-              ZQU5(JL,JKK) =ZQU5(JL,JKK) +ZQENH5(JL,JK)*ZWORK25
-              ZSUH5(JL,JKK)=ZSUH5(JL,JKK)+ZSENH5(JL,JK)*ZWORK25
-            endif
-          ENDDO
-          ZQU5(JL,JKK) =ZQU5(JL,JKK) /ZWORK15+ZQEXC5
-          ZSUH5(JL,JKK)=ZSUH5(JL,JKK)/ZWORK15+RCPD*ZTEXC5
-          ZTU5(JL,JKK) =(ZSUH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD+ZTEXC5
+          IF (PAPH5(JL,KLEV+1)-PAPH5(JL,JKK-1)<60.E2_JPRB) THEN
+            ZQU5(JL,JKK) =0.0_JPRB
+            ZSUH5(JL,JKK)=0.0_JPRB
+            ZWORK15      =0.0_JPRB
+            DO JK=JKK+1,JKK-1,-1
+              if( ZWORK15 < 50.E2_JPRB ) then
+                ZWORK25=PAPH5(JL,JK)-PAPH5(JL,JK-1)
+                ZWORK15     =ZWORK15+ZWORK25
+                ZQU5(JL,JKK) =ZQU5(JL,JKK) +ZQENH5(JL,JK)*ZWORK25
+                ZSUH5(JL,JKK)=ZSUH5(JL,JKK)+ZSENH5(JL,JK)*ZWORK25
+              endif
+            ENDDO
+            ZQU5(JL,JKK) =ZQU5(JL,JKK) /ZWORK15+ZQEXC5
+            ZSUH5(JL,JKK)=ZSUH5(JL,JKK)/ZWORK15+RCPD*ZTEXC5
+            ZTU5(JL,JKK) =(ZSUH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD+ZTEXC5
+          ENDIF
+          ZWU2H5(JL,JKK) = 1.0_JPRB
+      !
+      !  determine buoyancy at lowest half level
+      !
+          ZTVENH5            = (1.0_JPRB+RETV*ZQENH5(JL,JKK)) &
+           & *(ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD  
+          ZTVUH5             = (1.0_JPRB+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
+          ZBUOH5(JL,JKK) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
         ENDIF
-        ZWU2H5(JL,JKK) = ZWS5**2
-   !
-   !  determine buoyancy at lowest half level
-   !
-        ZTVENH5            = (1.0_JPRB+RETV*ZQENH5(JL,JKK)) &
-         & *(ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD  
-        ZTVUH5            = (1.0_JPRB+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
-        ZBUOH5(JL,JKK) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
-      ELSE
-        LLGO_ON(JL)=.FALSE.     ! non-convective point
-      ENDIF
+      ENDDO
+   
     ENDIF
-  ENDDO
+
+  ENDIF
    
    !----------------------------------------------------------------------
    
@@ -390,29 +422,49 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    !       ------------------------------------------------------------
   DO JK=JKK-1,JKT2,-1
     IS=0
-    DO JL=KIDIA,KFDIA
-      IF (LLGO_ON(JL)) THEN
-        IS         = IS+1
-        ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))/RG
-        ZEPS5      = ZC25/(PGEO5(JL,JK)/RG + ZDZ5(jl)) + ZEPSADD5
-        ZMIX5(jl)       = 0.5_JPRB*ZDZ5(jl)*ZEPS5
-        ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
-        ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
-        if(jkk==klev) then ! 1/z mixing for shallow
-          ZQU5(JL,JK)= ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(jl))/(1.0_JPRB+ZMIX5(jl))&
-           & + ZQF5*2.0_JPRB*ZMIX5(jl)/(1.0_JPRB+ZMIX5(jl))  
-          ZSUH5 (JL,JK)= ZSUH5(JL,JK+1)*(1.0_JPRB-ZMIX5(jl))/(1.0_JPRB+ZMIX5(jl))&
-           & + ZSF5*2.0_JPRB*ZMIX5(jl)/(1.0_JPRB+ZMIX5(jl))  
-        else  ! use smaller mixing for deep (or also for shallow)
-          ZMIX5(JL)=5.E-2_JPRB  
+
+    if(jkk==klev) then ! 1/z mixing for shallow
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          IS         = IS+1
+          ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
+          ZEPS5       = ZC25/(PGEO5(JL,JK)*ZRG5 + ZDZ5(jl)) + ZEPSADD5
+          ZMIX5(JL)       = 0.5_JPRB*ZDZ5(JL)*ZEPS5
+          ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
+          ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
+          ZTMP5= 1.0_JPRB/(1.0_JPRB+ZMIX5(JL))
+          ZQU5(JL,JK)= (ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))&
+           & +2.0_JPRB*ZMIX5(jl)*ZQF5) * ZTMP5  
+          ZSUH5 (JL,JK)= (ZSUH5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))&
+           & +2.0_JPRB*ZMIX5(jl)*ZSF5) * ZTMP5  
+          ZQOLD5(JL)  = ZQU5(JL,JK)
+          ZTU5 (JL,JK) = (ZSUH5(JL,JK)-PGEOH5(JL,JK))*ZRCPD5
+          ZPH5  (JL)    = PAPH5(JL,JK)
+        ENDIF
+      ENDDO
+     
+    else
+
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          IS         = IS+1
+          ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
+          ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
+          ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
+        ! ZMIX5(JL)=5.E-2_JPRB  
+          ZMIX5(JL)=ENTRPEN*(PGEOH5(JL,JK)-PGEOH5(JL,JK+1))/RG
           ZQU5(JL,JK)= ZQU5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZQF5*ZMIX5(JL)
           ZSUH5(JL,JK)= ZSUH5(JL,JK+1)*(1.0_JPRB-ZMIX5(JL))+ ZSF5*ZMIX5(JL)
-        endif
-        ZQOLD5(JL)  = ZQU5(JL,JK)
-        ZTU5 (JL,JK) = (ZSUH5(JL,JK)-PGEOH5(JL,JK))/RCPD
-        ZPH5 (JL)    = PAPH5(JL,JK)
-      ENDIF
-    ENDDO
+          ZQOLD5(JL)  = ZQU5(JL,JK)
+          ZTU5 (JL,JK) = (ZSUH5(JL,JK)-PGEOH5(JL,JK))*ZRCPD5
+          ZPH5  (JL)    = PAPH5(JL,JK)
+        ENDIF
+      ENDDO
+  
+    endif
+       
+    IF (IS == 0) EXIT
      
     IK=JK
     ICALL=1
@@ -522,20 +574,22 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ENDIF
           JKB=ICBOT(JL)
          ! vertical velocity trigger for deep conv
-          IF( JKK<KLEV .AND. ZWU2H5(JL,JKB)>0._JPRB ) THEN
-            ZWORK15=0.5_JPRB*(PWN5(JL,JKB)+&
-             & PWN5(JL,JKK)*PGEOH5(JL,JK)/PGEOH5(JL,JKK)) ! mean w in PBL  
-            ZTVENDPL5 =PTENH5(JL,JKK)*(1.0_JPRB+RETV*PQENH5(JL,JKK))
-            ZTVENBASE5 =PTENH5(JL,JKB)*(1.0_JPRB+RETV*PQENH5(JL,JKB))
-            ZTVUBASE5  =ZTU5(JL,JKB)*(1.0_JPRB+RETV*ZQU5(JL,JKB))
-            ZWORK25    =SIGN(1.0_JPRB,ZWORK15)
-            ZWORK15    =6._JPRB*ZWORK25*ABS(ZWORK15)**.3333_JPRB
-            ZWORK25    =ZWORK15*(PGEOH5(JL,JK)-PGEOH5(JL,JKK))&
-             & /(ZTVENDPL5+ZTVENBASE5)  
-            ZDTVTRIG5(JL)=ZTVUBASE5-ZTVENBASE5+ZWORK15
+         ! was only used for test
+          !IF( JKK<KLEV .AND. ZWU2H5(JL,JKB)>0._JPRB ) THEN
+          !  ZWORK15=_HALF_*(PWN5(JL,JKB)+&
+          !     PWN5(JL,JKK)*PGEOH5(JL,JK)/PGEOH5(JL,JKK)) ! mean w in PBL
+          !  ZTVENDPL5 =PTENH5(JL,JKK)*(_ONE_+RETV*PQENH5(JL,JKK))
+          !  ZTVENBASE5 =PTENH5(JL,JKB)*(_ONE_+RETV*PQENH5(JL,JKB))
+          !  ZTVUBASE5  =ZTU5(JL,JKB)*(_ONE_+RETV*ZQU5(JL,JKB))
+          !  ZWORK25    =SIGN(_ONE_,ZWORK15)
+          !  ZWORK15    =6._JPRB*ZWORK25*ABS(ZWORK15)**.3333_JPRB
+          !  ZWORK25    =ZWORK15*(PGEOH5(JL,JK)-PGEOH5(JL,JKK))&
+          !             &/(ZTVENDPL5+ZTVENBASE5)
+          !  ZDTVTRIG5(JL)=ZTVUBASE5-ZTVENBASE5+ZWORK15
           !  ZWU2H5(JL,JK) =_ONE_+_HALF_*ZWORK25  ! erase previous values
           !  ZWU2H5(JL,JKB)=_ONE_+_HALF_*ZWORK25
-          ENDIF
+          !ENDIF
+
         ENDIF
    
    ! decide on presence of convection, cloud base and cloud top based on
@@ -631,7 +685,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
     ENDIF
   ENDIF
    
-  IF( JKK < KLEV ) THEN
+  IF( JKK < KLEV ) THEN  
+    LLRESET=.FALSE.
     DO JL=KIDIA,KFDIA
       IF ( .NOT.LLDEEP(JL) ) THEN
         JKT=ICTOP(JL)
@@ -641,28 +696,36 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
        ! LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>=2.E4_JPRB &
        !   &.AND. ZDTVTRIG5(JL)>0._JPRB
       ENDIF
+      LLRESETJL(JL)=LLDEEP(JL).AND.LLFIRST(JL)
+      LLRESET=LLRESET.OR.LLRESETJL(JL)
     ENDDO
-    DO JK=KLEV,1,-1
-      DO JL=KIDIA,KFDIA
-      ! keep first departure level that produces deep cloud
-        JKT=ICTOP(JL)
-        JKB=IDPL(JL)
-        IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN
-          IF ( JK<=JKB .AND. JK>=JKT ) THEN
-            KLAB(JL,JK)=ILAB(JL,JK)
-            PTU5(JL,JK)=ZTU5(JL,JK)
-            PQU5(JL,JK)=ZQU5(JL,JK)
-            PLU5(JL,JK)=ZLU5(JL,JK)
-          ELSE
-            KLAB(JL,JK)=1
-            PTU5(JL,JK)=PTENH5(JL,JK)
-            PQU5(JL,JK)=PQENH5(JL,JK)
-            PLU5(JL,JK)=0.0_JPRB
+
+
+    IF(LLRESET) THEN
+      DO JK=KLEV,1,-1
+        DO JL=KIDIA,KFDIA
+         ! keep first departure level that produces deep cloud
+!          IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN 
+          IF ( LLRESETJL(JL) ) THEN 
+            JKT=ICTOP(JL)
+            JKB=IDPL(JL)
+            IF ( JK<=JKB .AND. JK>=JKT ) THEN
+              KLAB(JL,JK)=ILAB(JL,JK)
+              PTU5(JL,JK)=ZTU5(JL,JK)
+              PQU5(JL,JK)=ZQU5(JL,JK)
+              PLU5(JL,JK)=ZLU5(JL,JK)
+            ELSE 
+              KLAB(JL,JK)=1
+              PTU5(JL,JK)=PTENH5(JL,JK)
+              PQU5(JL,JK)=PQENH5(JL,JK)
+              PLU5(JL,JK)=0.0_JPRB
+            ENDIF
+            IF ( JK<JKT ) KLAB(JL,JK)=0
           ENDIF
-          IF ( JK<JKT ) KLAB(JL,JK)=0
-        ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
+
     DO JL=KIDIA,KFDIA
       IF ( LLDEEP(JL) .AND. LLFIRST(JL) ) THEN
         KDPL(JL)  = IDPL(JL)

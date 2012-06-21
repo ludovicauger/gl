@@ -16,7 +16,8 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !      Inputs: pkappa       -- required precision for eigenvectors.
 !              kmaxit       -- iteration stops if number of iterations
 !                              exceeds this value.
-!              kmaxevecs    -- iteration stops when this number of eigenpairs have converged
+!              kmaxevecs    -- iteration stops when this number of eigenpairs
+!                              have converged
 !      Outputs: kmaxit      -- the number of iterations actually performed
 !               kmaxevecs   -- the number of eigenpairs actually converged
 
@@ -41,12 +42,11 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !   --------------
 !       Original      2003/03/25  (Based on CONGRAD)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMLUN   , ONLY : NULOUT
@@ -66,9 +66,9 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXEVECS 
-REAL(KIND=JPRH) :: Z_DLA
+REAL(KIND=JPRB) :: Z_DLA
 
-type(control_vector) zv(kmaxit+1),YL_ZZ(kmaxit+1),YL_ZW
+type(control_vector) :: YL_ZV(kmaxit+1),YL_ZZ(kmaxit+1),YL_ZW
 type(control_vector), allocatable :: YL_ZY(:), YL_ZX(:)
 
 REAL(KIND=JPRB) :: z_beta(kmaxit+1), z_alpha(kmaxit), zbnds(kmaxit), &
@@ -85,13 +85,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cnt3.intfb.h"
 #include "opk.intfb.h"
-#include "rdtllcz.intfb.h"
 #include "spnorm.intfb.h"
 #include "su2yom.intfb.h"
 #include "suallt.intfb.h"
 #include "suellt.intfb.h"
 #include "supert.intfb.h"
-#include "suslb.intfb.h"
 #include "wrtllcz.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('BALANCED_REDUCTION',0,ZHOOK_HANDLE)
@@ -129,13 +127,12 @@ LOPDIS=.false.
 !     run TL and AD
 
 CALL DEACT_CLOUD_GFL
-CALL SUSLB
 
 !--- allocate distributed storage
 
 DO j=1,kmaxit+1
   CALL allocate_ctlvec(YL_ZZ(j))
-  CALL allocate_ctlvec(zv(j))
+  CALL allocate_ctlvec(YL_ZV(j))
 ENDDO
 
 call allocate_ctlvec(YL_ZW)
@@ -147,17 +144,17 @@ call SUPERT (YL_ZZ(1),1.0_JPRB)
 !--- Apply P (EOF matrix)
 
 L_EOFS=.true.
-CALL OPK (YL_ZZ(1),zv(1))
+CALL OPK (YL_ZZ(1),YL_ZV(1))
 L_EOFS=.false.
 
 !--- Calculate normalization factor (diagonal of the tri-diagonal matrix)
 
-z_beta(1) = SQRT(DOT_PRODUCT(YL_ZZ(1),zv(1)))
+z_beta(1) = SQRT(DOT_PRODUCT(YL_ZZ(1),YL_ZV(1)))
 
 !--- Normalize z and v
 
 YL_ZZ(1)%data = YL_ZZ(1)%data/z_beta(1)
-zv(1)%data = zv(1)%data/z_beta(1)
+YL_ZV(1)%data = YL_ZV(1)%data/z_beta(1)
 
 !--- 'zeta' is an upper bound on the relative error of the gradient.
 
@@ -172,12 +169,12 @@ Lanczos_Loop: DO
 !--- Apply Q (Stochastic Optimal matrix)
 
   L_SOS=.true.
-  CALL OPK (zv(iter),YL_ZW)
+  CALL OPK (YL_ZV(iter),YL_ZW)
   L_SOS=.false.
 
 !--- Calculate the off-diagonal of the tri-diagonal matrix
 
-  z_alpha(iter) = DOT_PRODUCT (zv(iter),YL_ZW)
+  z_alpha(iter) = DOT_PRODUCT (YL_ZV(iter),YL_ZW)
 
 !--- Generate the next Lanczos vector
 
@@ -189,24 +186,24 @@ Lanczos_Loop: DO
 !--- P-orthogonalize against previous Lanczos vectors
 
   DO j=1,iter
-    Z_DLA = DOT_PRODUCT (YL_ZZ(iter+1),zv(j))
+    Z_DLA = DOT_PRODUCT (YL_ZZ(iter+1),YL_ZV(j))
     YL_ZZ(iter+1)%data = YL_ZZ(iter+1)%data - Z_DLA*YL_ZZ(j)%data
   ENDDO
 
 !--- Apply P (EOF matrix)
 
   L_EOFS=.true.
-  CALL OPK (YL_ZZ(iter+1),zv(iter+1))
+  CALL OPK (YL_ZZ(iter+1),YL_ZV(iter+1))
   L_EOFS=.false.
 
 !--- Calculate normalization factor (diagonal of the tri-diagonal matrix)
 
-  z_beta(iter+1) = SQRT(DOT_PRODUCT(YL_ZZ(iter+1),zv(iter+1)))
+  z_beta(iter+1) = SQRT(DOT_PRODUCT(YL_ZZ(iter+1),YL_ZV(iter+1)))
 
 !--- Normalize z and v
 
   YL_ZZ(iter+1)%data = YL_ZZ(iter+1)%data/z_beta(iter+1)
-  zv(iter+1)%data = zv(iter+1)%data/z_beta(iter+1)
+  YL_ZV(iter+1)%data = YL_ZV(iter+1)%data/z_beta(iter+1)
 
 !--- Calculate eigenvalues of the tri-diagonal matrix
 
@@ -349,7 +346,7 @@ do jm=iter,1,-1
     YL_ZX(ij)%data = 0.0_JPRB
     YL_ZY(ij)%data = 0.0_JPRB
     do jk=1,iter
-      YL_ZX(ij)%data = YL_ZX(ij)%data + zv(jk)%data * z_ev_matrix(jk,jm)
+      YL_ZX(ij)%data = YL_ZX(ij)%data + YL_ZV(jk)%data * z_ev_matrix(jk,jm)
       YL_ZY(ij)%data = YL_ZY(ij)%data + YL_ZZ(jk)%data * z_ev_matrix(jk,jm)
     enddo
     YL_ZX(ij)%data = YL_ZX(ij)%data * YRSCALPSQRT%data / SQRT(ztheta(ij))
@@ -361,7 +358,7 @@ ENDDO
 
 DO j=1,kmaxit+1
   call deallocate_ctlvec(YL_ZZ(j))
-  call deallocate_ctlvec(zv(j))
+  call deallocate_ctlvec(YL_ZV(j))
 ENDDO
 
 call deallocate_ctlvec(YL_ZW)
@@ -437,71 +434,71 @@ DO j=1,ingood
   write (nulout,*) '<Y('   , j ,  ') , X(:)>='  ,  ztheta(1:ingood)
 ENDDO
 
-GOTO 1234
-IOMASTER=1
-IF(MYPROC == IOMASTER) THEN
-  IRET=0
-  CALL PBOPEN(I_LUN_Y,'svifs','R',IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svifs'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
-  ENDIF
-  CALL PBOPEN(I_LUN_X,'svevo','R',IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svevo'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
-  ENDIF
-ENDIF
-
-!--- read the vectors Y<-svifs, X<-svevo
-
-DO jm=1,ingood
-  YL_ZY(jm)%data = 0.0_JPRB
-  YL_ZX(jm)%data = 0.0_JPRB
-  call RDTLLCZ (I_LUN_Y,YL_ZY(jm))
-  call RDTLLCZ (I_LUN_X,YL_ZX(jm))
-ENDDO
-
-!--- re-check bi-orthogonality
-
-DO j=1,ingood
-  YL_ZY(j)%data = YL_ZY(j)%data * YSCALPSQRT%data
-  YL_ZX(j)%data = YL_ZX(j)%data * YSCALPSQRT%data
-ENDDO
-  
-write (nulout,*) 'Check bi-orthogonality of written vectors'
-DO j=1,ingood
-  DO jm=1,ingood
-    ztheta(jm) = DOT_PRODUCT (YL_ZY(j),YL_ZX(jm))
-  ENDDO
-  write (nulout,*) '<Y('   , j ,  ') , X(:)>='  ,  ztheta(1:ingood)
-ENDDO
-
-!---  Close the svifs and svevo files
-
-IF (LECMWF) THEN
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBCLOSE(I_LUN_Y,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svifs'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
-    ENDIF
-  ENDIF
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBCLOSE(I_LUN_X,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svevo'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
-    ENDIF
-  ENDIF
-ENDIF
-1234 CONTINUE
+!!$GOTO 1234
+!!$IOMASTER=1
+!!$IF(MYPROC == IOMASTER) THEN
+!!$  IRET=0
+!!$  CALL PBOPEN(I_LUN_Y,'svifs','R',IRET)
+!!$  IF(IRET /= 0) THEN
+!!$    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svifs'')')
+!!$    WRITE(NULOUT,'(''                IRET='',I10)') IRET
+!!$    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
+!!$  ENDIF
+!!$  CALL PBOPEN(I_LUN_X,'svevo','R',IRET)
+!!$  IF(IRET /= 0) THEN
+!!$    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svevo'')')
+!!$    WRITE(NULOUT,'(''                IRET='',I10)') IRET
+!!$    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
+!!$  ENDIF
+!!$ENDIF
+!!$
+!!$!--- read the vectors Y<-svifs, X<-svevo
+!!$
+!!$DO jm=1,ingood
+!!$  YL_ZY(jm)%data = 0.0_JPRB
+!!$  YL_ZX(jm)%data = 0.0_JPRB
+!!$  call RDTLLCZ (I_LUN_Y,YL_ZY(jm))
+!!$  call RDTLLCZ (I_LUN_X,YL_ZX(jm))
+!!$ENDDO
+!!$
+!!$!--- re-check bi-orthogonality
+!!$
+!!$DO j=1,ingood
+!!$  YL_ZY(j)%data = YL_ZY(j)%data * YSCALPSQRT%data
+!!$  YL_ZX(j)%data = YL_ZX(j)%data * YSCALPSQRT%data
+!!$ENDDO
+!!$  
+!!$write (nulout,*) 'Check bi-orthogonality of written vectors'
+!!$DO j=1,ingood
+!!$  DO jm=1,ingood
+!!$    ztheta(jm) = DOT_PRODUCT (YL_ZY(j),YL_ZX(jm))
+!!$  ENDDO
+!!$  write (nulout,*) '<Y('   , j ,  ') , X(:)>='  ,  ztheta(1:ingood)
+!!$ENDDO
+!!$
+!!$!---  Close the svifs and svevo files
+!!$
+!!$IF (LECMWF) THEN
+!!$  IF(MYPROC == IOMASTER) THEN
+!!$    IRET=0
+!!$    CALL PBCLOSE(I_LUN_Y,IRET)
+!!$    IF(IRET /= 0) THEN
+!!$      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svifs'')')
+!!$      WRITE(NULOUT,'(''                IRET='',I10)') IRET
+!!$      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
+!!$    ENDIF
+!!$  ENDIF
+!!$  IF(MYPROC == IOMASTER) THEN
+!!$    IRET=0
+!!$    CALL PBCLOSE(I_LUN_X,IRET)
+!!$    IF(IRET /= 0) THEN
+!!$      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svevo'')')
+!!$      WRITE(NULOUT,'(''                IRET='',I10)') IRET
+!!$      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
+!!$    ENDIF
+!!$  ENDIF
+!!$ENDIF
+!!$1234 CONTINUE
 !============================================================
 
 !--- Deallocate storage for the X and Y vectors

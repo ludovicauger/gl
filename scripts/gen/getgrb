@@ -1,5 +1,5 @@
 :
-#getgrb        version:  20030806
+#getgrb        version:  20040512
 set -euxv
  
 #=======================================================================
@@ -140,6 +140,7 @@ fi
 if [[ $REINITIALIZE = true ]] ; then
   if [[ $type != @(an|4v) ]] ; then
     expver=$REINIEXPVER
+    class=$REINICLASS
     stream=$REINISTREAM
   fi
 fi
@@ -209,20 +210,25 @@ if [[ $qtype = both || $o3type = both ]] ; then
     export MP_LABELIO=yes
     export MP_SHARED_MEMORY=yes
     export MP_ADAPTER_USE=shared
-    export MP_PROCS=4
-    export MP_HOSTFILE=$XDATA/hosts.getgrb
-    export LOADLBATCH=no
-    export MP_EUILIB=ip
+
     gptosp -g _ggqo3 -S _spqo3 $lflag -P 4 >gptosp_out 2>&1 || {
       cat gptosp_out
       exit 1
     }
-    export LOADLBATCH=yes
+
   else
-    gptosp -g _ggqo3 -S _spqo3 $lflag >gptosp_out 2>&1 || {
+    SAVE_X=${XLSMPOTPS:=" "}
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_COREFILE_FORMAT=STDERR
+    export XLSMPOPTS="parthds=1"   # Only one thread for this program
+    gptosp -P 1 -g _ggqo3 -S _spqo3 $lflag >gptosp_out 2>&1 || {
         cat gptosp_out
         exit 1
       }
+    XLSMPOPTS=$SAVE_X             # Restore number of threads
   fi
 
   rm -f gptosp_out

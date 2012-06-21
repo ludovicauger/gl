@@ -2,11 +2,10 @@ SUBROUTINE CPG_DYN( &
  ! --- INPUT ----------------------------------------------------------
  & CDCONF, &
  & KST,KEND,KSTGLO, &
- & LDLNHSITER,LDLADNMI, &
+ & LDLADNMI, &
  & PDT, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM,POROGLL,POROGMM,POROGLM, &
- & PGMV,PGMVS,PGFL,&
  & PRE0,PRE0F,PRDELP0,PLNPR0,PALPH0, &
  & PLHU0,PLHV0, &
  & PHI0,PHIF0,PCP0,PR0, &
@@ -17,10 +16,12 @@ SUBROUTINE CPG_DYN( &
  & PLHU9,PLHV9, &
  & PVCRSSA9F, &
  & PITM,PTSOL,PQSOL, &
+ & PGFL,&
  ! --- INPUT/OUTPUT ---------------------------------------------------
+ & PGMV,PGMVS,&
  & PGPNH,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PSVDAUXT1, &
  ! --- OUTPUT ---------------------------------------------------------
- & PD3Y0, &
+ & PD3Y0,PEXTRA, &
  ! --- INPUT-TEST -----------------------------------------------------
  & CDLOCK)  
 
@@ -28,26 +29,27 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_OLD     
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_OLD  ,&
+ & LPC_FULL 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NPROMNH_GWADV ,&
  & NFLSA    ,NFGPNH
-USE YOM_YGFL , ONLY : YGFL
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOPHLC   , ONLY : LSPHLC
-USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
+USE YOMDPHY  , ONLY : NVEXTRDYN
+USE TRAJECTORY,ONLY : LTRAJSAVE, LTRAJSLAG, STORE_TRAJ_SLAG
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT1,YT9,YAUX
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,&
  & MSLB1T9  ,MSLB1GFL9 ,MSLB1GFLSP9 ,&
  & MSLB1PD9 ,MSLB1VD9 ,&
- & MSLB1Y9  ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,&
+ & MSLB1Y9  ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA ,MSLB1UR9 ,&
  & MSLB1VR9 ,MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,&
  & MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,MSLB1SP9 ,&
  & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9 ,MSLB1RSSA9,&
- & MSLB1PCU9,MSLB1PCV9,MSLB1PCT9,&
- & MSLB1PCPD9,MSLB1PCVD9,MSLB1PCSP9,&
  & MSLB1DBBC9,MSLB1DPHI9,MSLB1GWS9 ,&
  & MSLB1DEF0
 USE YOMAUX   , ONLY : MSLB1VDAUX9
@@ -55,8 +57,6 @@ USE PTRSLB2  , ONLY : &
  & MSLB2Y1  ,&
  & MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,MSLB2VDSI,MSLB2VWVTOPSI,&
  & MSLB2SPSI,MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI,&
- & MSLB2PCU1,MSLB2PCV1,MSLB2PCT1,&
- & MSLB2PCPD1,MSLB2PCVD1,MSLB2PCSP1,&
  & MSLB2DBBC1,MSLB2DPHI1,&
  & MSLB2DEF0
 USE PTRGPNH  , ONLY : &
@@ -86,7 +86,6 @@ USE PTRGPNH  , ONLY : &
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTGLO    : global offset.
-!        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
@@ -113,9 +112,6 @@ USE PTRGPNH  , ONLY : &
 !        POROGLL   : second order zonal semi-reduced der. of the orography.
 !        POROGMM   : second order merid semi-reduced der. of the orography.
 !        POROGLM   : second order crossed semi-reduced der. of the orography.
-!        PGMV      : GMV variables at t-dt and t.
-!        PGMVS     : GMVS variables at t-dt and t.
-!        PGFL      : unified_treatment grid-point fields at t.
 !        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
 !        PRE0F     : hydrostatic pressure "prehyd" on layers at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
@@ -156,13 +152,15 @@ USE PTRGPNH  , ONLY : &
 !        PLHU9     : zonal wind time t-dt on interlayers.
 !        PLHV9     : meridian wind time t-dt on interlayers.
 !        PVCRSSA9F : "rs/a" on layers at t-dt.
-!        PVCASRS9F : "a/rs" on layers at t-dt.
 !        PITM      : land-sea mask.
 !        PTSOL     : surface temperature.
 !        PQSOL     : surface specific humidity.
+!        PGFL      : unified_treatment grid-point fields at t.
 
 !     INPUT/OUTPUT:
 !     -------------
+!        PGMV      : GMV variables at t-dt and t.
+!        PGMVS     : GMVS variables at t-dt and t.
 !        PGPNH     : buffer containing some fields used only in the NH model.
 !        PB1       : "SLBUF1" buffer.
 !        PB2       : "SLBUF2" buffer.
@@ -176,6 +174,7 @@ USE PTRGPNH  , ONLY : &
 !     OUTPUT:
 !     -------
 !        PD3Y0     : term 'Y' at t.
+!        PEXTRA    :
 
 !     INPUT-TEST:
 !     -----------
@@ -196,29 +195,33 @@ USE PTRGPNH  , ONLY : &
 !     ----------
 !        ARPEGE documentation about Eulerian and semi-Lagrangian schemes.
 
-!     Author.
-!     -------
-!        K. YESSAD after part 7 of CPG. 
+! Author
+! ------
+!   09-Aug-2001 K. YESSAD after part 7 of CPG. 
 
-!     Modifications.
-!     --------------
-!      Original : 2001-08-09
-!      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!      Modified 09-2002  P.Smolikova : variable d4 in NH
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      Modified 01-2003  P.Smolikova : variable d4 in 2tl PC NH
-!      Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
-!      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!      Modified 2003-08-25 F. Vana - SL diffusion
-!      Modified 2003-08 P. Smolikova : option LRDBBC
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. YESSAD (Jan 2004): remove PZ(Z)SPT.. arrays and use PGMVS instead.
-!      K. YESSAD (Jan 2004): use PB1 and PB2 as dummy arguments.
-!      K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
-
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
+!   Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 02-02-05 by C. Temperton: Changed call to 
+!                        STORE_TRAJ_SLAG (for LSPRT=.T.)
+!   Modified 09-2002  P.Smolikova : variable d4 in NH
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   Modified 01-2003  P.Smolikova : variable d4 in 2tl PC NH
+!   Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
+!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!   Modified 2003-08-25 F. Vana - SL diffusion
+!   Modified 2003-08 P. Smolikova : option LRDBBC
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   M.Hortal 01-Dec-2003 Extra-fields coming from the dynamics
+!      Jan-2004 K. YESSAD  remove PZ(Z)SPT.. arrays and use PGMVS instead.
+!      Jan-2004 K. YESSAD  use PB1 and PB2 as dummy arguments.
+!      Jan-2004 K. YESSAD  make the code valid for any value of NFLSA.
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -227,7 +230,6 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
@@ -245,9 +247,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
@@ -284,6 +283,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA9F(NPROMVC,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSOL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
@@ -291,7 +293,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUXT1(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -311,17 +314,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG_DYN',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG_DYN',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_DYN') CALL ABOR1('CPG_DYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-IF(LDLNHSITER.AND.(LPC_OLD.AND.LNHDYN)) THEN
+!*       1.    NHS iteration: corrective step for LPC_OLD.
+!              -------------------------------------------
 
-!*       1.    NHS iteration: corrective step.
-!              -------------------------------
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
 
   CALL GNHSIM(KST,KEND,&
    & POROGL,POROGM,&
@@ -331,14 +337,20 @@ IF(LDLNHSITER.AND.(LPC_OLD.AND.LNHDYN)) THEN
    & PGPNH(1,MGPNH_Y),PGPNH(1,MGPNH_RR),PGPNH(1,MGPNH_GL),PGPNH(1,MGPNH_GM),&
    & PGMVT1(1,1,YT1%MSPD))  
 
-ELSEIF(LSLAG) THEN
+ENDIF
+
+!     ------------------------------------------------------------------
 
 !*       2.    Semi-lagrangian scheme
 !              ----------------------
 
+!* Cases nsiter=0, predictor for lpc_old, predictor and corrector for lpc_full.
+
+IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+
 !*       2.1   Semi-lagrangian dynamics (not lagged part).
 
-  CALL LACDYN(LDLNHSITER,CDCONF,&
+  CALL LACDYN(CDCONF,&
    & KST,KEND,PDT,&
    & PVCRSSA9F,&
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),PRE9F,&
@@ -385,27 +397,17 @@ ELSEIF(LSLAG) THEN
    & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),PB1(1,MSLB1SP9),&
    & PB1(1,MSLB1VD0),PB1(1,MSLB1PD0),&
    & PB1(1,MSLB1Y9),& ! used for option LPC_OLD.
-   & PB1(1,MSLB1PCU9),& ! used for option LPC_NOTR.
-   & PB1(1,MSLB1PCV9),& ! used for option LPC_NOTR.
-   & PB1(1,MSLB1PCT9),& ! used for option LPC_NOTR.
-   & PB1(1,MSLB1PCPD9),& ! used for option LPC_NOTR.
-   & PB1(1,MSLB1PCVD9),& ! used for option LPC_NOTR.
-   & PB1(1,MSLB1PCSP9),& ! used for option LPC_NOTR.
    & PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1GFLP9),&
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
    & PGMVT1S(1,YT1%MSP),&
    & PGMVT1(1,1,YT1%MSVD),PGMVT1S(1,YT1%MVWVTOP),&
    & PSVDAUXT1,PGMVT1(1,1,YT1%MSPD),PB2(1,MSLB2Y1),&
-   !---- PC_NOTR iterative scheme , (jv, 03/2002 ) ---
-   & PB2(1,MSLB2PCU1),PB2(1,MSLB2PCV1),PB2(1,MSLB2PCT1),&
-   & PB2(1,MSLB2PCPD1),PB2(1,MSLB2PCVD1),PB2(1,MSLB2PCSP1),&
-   !--------------------------------------------------
    & PB2(1,MSLB2VCVWEI),&
-   & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
+   & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),PB1(1,MSLB1WRA),&
    & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),&
    & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),&
    & PB2(1,MSLB2VDSI),PB2(1,MSLB2VWVTOPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2SPSI),&
-   & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),&
+   & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PEXTRA,&
    & PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9),&
    & PB2(1,MSLB2DBBC1),PB2(1,MSLB2DPHI1),&
    & PB1(1,MSLB1DEF0),PB2(1,MSLB2DEF0),&
@@ -433,25 +435,18 @@ ELSEIF(LSLAG) THEN
     ENDIF
   ENDIF
 
-!*       2.3   Stores some variables for AD/TL.
+ENDIF
 
-  IF (LTRAJSAVE_SLAG .AND. NTRSLTYPE==2) THEN
-    IBLK=(KSTGLO-1)/NPROMA+1
-    CALL STORE_TRAJ_SLAG(&
-     & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
-     & PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9), &
-     & PB1(1,MSLB1C9+1-NFLSA),&
-     & PB1(1,MSLB1U0+1-NFLSA),PB1(1,MSLB1V0+1-NFLSA),PB1(1,MSLB1T0+1-NFLSA),&
-     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
-     & PB1(1,MSLB1UR0+1-NFLSA),PB1(1,MSLB1VR0+1-NFLSA),PB1(1,MSLB1WR0+1-NFLSA),&
-     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PB1(1,MSLB1SP9),&
-     & NSTEP,IBLK,KST,KEND)  
-  ENDIF
-
-ELSE
+!     ------------------------------------------------------------------
 
 !*       3.    Eulerian scheme.
 !              ----------------
+
+!* Cases nsiter=0, predictor for lpc_old, predictor and corrector for lpc_full.
+
+IF ( &
+ & .NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))&
+ & ) THEN
 
   IF(LNHDYN) THEN
 
@@ -498,7 +493,8 @@ ELSE
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
      & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),PTSOL,PQSOL,&
      & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-     & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+     & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+     & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
      & PGFL,&
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
      & PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MTL),PGMV(1,1,YT9%MTM),&
@@ -526,6 +522,26 @@ ELSE
      & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))  
   ENDIF
 
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.   Stores some variables for AD/TL.
+!             --------------------------------
+
+IF (LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
+  IBLK=(KSTGLO-1)/NPROMA+1
+  CALL STORE_TRAJ_SLAG(&
+    & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+    & PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9), &
+    & PB1(1,MSLB1C9+1-NFLSA),&
+    & PB1(1,MSLB1U0+1-NFLSA),PB1(1,MSLB1V0+1-NFLSA),PB1(1,MSLB1T0+1-NFLSA),&
+    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
+    & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP),&
+    & PB1(1,MSLB1UR0+1-NFLSA),PB1(1,MSLB1VR0+1-NFLSA),&
+    & PB1(1,MSLB1WR0+1-NFLSA),&
+    & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PB1(1,MSLB1SP9),&
+    & NSTEP,IBLK,KST,KEND)
 ENDIF
 
 !     ------------------------------------------------------------------

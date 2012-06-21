@@ -17,8 +17,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !     PURPOSE.
 !     --------
 
-!     Interpolation of the 3 coef of the profil of ozone
-!     This routine read the tree coef a,b,c on a 2.5 climatological grid
+!     Interpolation of the 3 coefficients of the profile of ozone
+!     This routine reads a,b,c on a 2.5 climatological grid
 
 !**   INTERFACE.
 !     ----------
@@ -31,6 +31,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !     EXTERNALS.
 !     ----------
 
+!     GEO923
+!     INTER2
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
 
@@ -41,43 +43,56 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud    01-Oct-2003  CY28 Cleaning
+!        Y.Bouteloup 01-Jul-2004  Modification of interpolation 
+!      & F. Bouyssel              algorithm : INTER1 -> INTER2
+!        D. Giard    15-Sep-2004  Phasing to 28T3  
 
 #endif
 
 IMPLICIT NONE
 
+#ifdef DOC
+! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
+!          grid required by interpolation (4 or 12 points -> 2/2)
+#endif
+
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+
+PARAMETER(JPBX=2,JPBY=2)
+
 !  Initial and interpolated datasets
-REAL(KIND=JPRB),ALLOCATABLE :: ZA(:), ZB(:), ZC(:), ZLON(:), ZLAT(:)
-!  ARPEGE fields
+REAL(KIND=JPRB),ALLOCATABLE :: ZA(:,:), ZB(:,:), ZC(:,:)
 !  Geometry
 REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)&
  & ,ZS(NDGLG*NDLON,3)  
+!   Local variables
+REAL(KIND=JPRB) :: ZEPS, ZLAT, ZLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 CHARACTER :: CLNOMF*16,CLNOMC*16,CLFORM*12
 
-INTEGER(KIND=JPIM) :: IARI, IARP, IINF, ILENE, ILEND, ICO, &
- & IMES, INIV, INUM, IOS, &
- & IREP, JJ, IFLD, INJQ, INIQ, ILENT  
+INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, &
+ & ILENE, ILENT, IMES, INIQ, INIV, INJQ, INUM, IOS, IREP, JX, JY
 
 LOGICAL :: LLCOSP, LLIMST, LLOP, LLOZ, LLPOLE
-
-REAL(KIND=JPRB) :: ZEPS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "geo923.intfb.h"
-#include "inter1.intfb.h"
+#include "inter2.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI8',0,ZHOOK_HANDLE)
+
 !     1.1 Constants
 
-IF (LHOOK) CALL DR_HOOK('INCLI8',0,ZHOOK_HANDLE)
 ZEPS=1.E-6_JPRB
 
 !     1.3 ARPEGE and data files
@@ -96,6 +111,7 @@ LLCOSP=.FALSE.
 
 IF (LIEEE) THEN
   CLFORM='UNFORMATTED'
+  CALL ABOR1(' LIEEE=.TRUE. : Input files not yet ready !')
 ELSE
   CLFORM='FORMATTED'
 ENDIF
@@ -106,14 +122,15 @@ ICO=NPINT*NPINT
 INJQ=NDGLG*NPINT
 INIQ=NDLON*NPINT
 ILENT=NDGLG*NDLON
-ILEND=NDATX*NDATY
+IDATX=NDATX+2*JPBX
+IDATY=NDATY+2*JPBY
 IFLD=1
 ILENE=0
 CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 
 !     ------------------------------------------------------------------
 
-!     2. CHECK REQUIRED FIELD.
+!     2. CHECK REQUIRED FILES.
 !        ----------------------
 
 !     2.1 Check datasets
@@ -131,70 +148,73 @@ IF (.NOT.LLOZ) THEN
   CALL ABOR1(' INCLI8 : No input file !')
 ENDIF
 
-!     2.3 Open ARPEGE fields
+!     2.3 Open ARPEGE file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
  & IMES,IARP,IARI,CLNOMC)  
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
  & NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
  & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)  
-!IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
+IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 !     ------------------------------------------------------------------
 
 !     3. READ AND INTERPOLATE NEW FIELDS.
 !        --------------------------------
 
-!     3.1 a,b and c coef for ozone
+!     3.1 Allocate and initialize arrays for input data
 
-ALLOCATE ( ZA(NDATX*NDATY) )
-ALLOCATE ( ZB(NDATX*NDATY) )
-ALLOCATE ( ZC(NDATX*NDATY) )
-ALLOCATE ( ZLON(NDATX*NDATY) )
-ALLOCATE ( ZLAT(NDATX*NDATY) )
+ALLOCATE ( ZA(IDATX,IDATY) )
+ALLOCATE ( ZB(IDATX,IDATY) )
+ALLOCATE ( ZC(IDATX,IDATY) )
+ZA(:,:)=0.0_JPRB
+ZB(:,:)=0.0_JPRB
+ZC(:,:)=0.0_JPRB
 
-!  Read
+!     3.2 Read input data
 
 OPEN(UNIT=11,FILE='abc_coef',FORM=CLFORM)
 IF (LIEEE) THEN
   CALL ABOR1(' LIEEE=.TRUE. : Not yet !')
 ELSE
-  DO JJ=1,NDATX*NDATY
-    READ(11,*) ZLON(JJ),ZLAT(JJ),ZA(JJ),ZB(JJ),ZC(JJ)
-  ENDDO
+  DO JY=JPBY+1,JPBY+NDATY
+    DO JX=JPBX+1,JPBX+NDATX
+       READ(11,*) ZLON,ZLAT,ZA(JX,JY),ZB(JX,JY),ZC(JX,JY)
+    ENDDO
+  ENDDO  
 ENDIF
 CLOSE(11)
 
-CALL INTER1(NDGLG,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND,&
- & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,1),ZA,ZSLA,ZSLO,ZCLO)  
+!     3.3 Interpolate a,b and c
 
-CALL INTER1(NDGLG,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND,&
- & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,2),ZB,ZSLA,ZSLO,ZCLO)  
+CALL INTER2(NDGLG,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE, &
+ & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,1),ZA,ZSLA,ZSLO,ZCLO)
 
-CALL INTER1(NDGLG,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND,&
- & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,3),ZC,ZSLA,ZSLO,ZCLO)  
+CALL INTER2(NDGLG,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE, &
+ & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,2),ZB,ZSLA,ZSLO,ZCLO)
 
-!  Interpolate temperature with land-sea mask (12/4 points)
+CALL INTER2(NDGLG,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE, &
+ & ICO,INJQ,INIQ,NLOENG(1),ILENT,ZS(1,3),ZC,ZSLA,ZSLO,ZCLO)
+
+!     3.4 Deallocate local arrays
 
 DEALLOCATE ( ZA )
 DEALLOCATE ( ZB )
 DEALLOCATE ( ZC )
-DEALLOCATE ( ZLON )
-DEALLOCATE ( ZLAT )
 
 !     ------------------------------------------------------------------
 
 !     5. WRITE.
 !        ------
 
-!     5.1 Ozone coef a,b and c
+!     5.1 Write ozone coefficients : a, b, c
 
 INIV=0
 CALL FAIENC(IREP,INUM,'SURF',INIV,'A.OF.OZONE  ',ZS(1,1),LLCOSP)
 CALL FAIENC(IREP,INUM,'SURF',INIV,'B.OF.OZONE  ',ZS(1,2),LLCOSP)
 CALL FAIENC(IREP,INUM,'SURF',INIV,'C.OF.OZONE  ',ZS(1,3),LLCOSP)
 
-!     5.3 Control and close ARPEGE file
+!     5.2 Close ARPEGE file
 
 CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')

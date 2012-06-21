@@ -56,7 +56,7 @@
      &         what == 'MISSING_DATA_ON') then
 
         nsec1(5)=192
-        rsec3(2)=real(kvec(1))
+        rsec3(2)=kvec(1)
 
       else if (what == 'missing_data_off' .or. 
      &         what == 'MISSING_DATA_OFF') then

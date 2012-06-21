@@ -26,7 +26,7 @@ SUBROUTINE WRPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS)
 !     -------
 
 !     Externals. FILLB    - interface to packing routines
-!     ---------- MIOWRITE - write routine from MIO package
+!     ---------- 
 
 !     Reference.
 !     ----------
@@ -42,12 +42,12 @@ SUBROUTINE WRPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS)
 !        Modified :
 !           97-05-05, adapted for message passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMTPHY  , ONLY : NLENGTS5B,TRAJPHSF
 USE YOMIOP   , ONLY : NPCKFTS5 ,NEXPBTS5
@@ -69,9 +69,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(NPROMA)
 INTEGER(KIND=JPIM) :: ILENB, ISTAGPB, IWORDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "fillb.h"
-END INTERFACE
+#include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
 

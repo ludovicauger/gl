@@ -13,7 +13,6 @@ USE TPM_TRANS
 USE TPMALD_DISTR
 USE TPMALD_GEO
 
-#ifdef DOC
 
 !**** *ESPNSDEAD* - Compute North-South derivative in spectral space
 
@@ -67,19 +66,15 @@ USE TPMALD_GEO
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)    :: KM,KF_SCALARS
-
+INTEGER(KIND=JPIM), INTENT(IN)    :: KM
+INTEGER(KIND=JPIM), INTENT(IN)    :: KF_SCALARS
 REAL(KIND=JPRB),    INTENT(INOUT) :: PF(:,:)
 REAL(KIND=JPRB),    INTENT(IN)    :: PNSD(:,:)
-
 INTEGER(KIND=JPIM) ::  ISKIP, J, JN
-
 INTEGER(KIND=JPIM) :: IN
-
 REAL(KIND=JPRB)    :: ZIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

@@ -22,7 +22,7 @@ pcma_error(const char *where,
 
   if (perform_abort) {
     fprintf(stderr,"pcma_error: Aborting ...\n");
-    raise(SIGABRT);
+    RAISE(SIGABRT);
   }
 
   return rc;

@@ -1,5 +1,5 @@
 :
-#odb2bufr       version:  20030902
+#odb2bufr       version:  20040608
 set -euxv
 
 #=======================================================================
@@ -144,7 +144,8 @@ export DEP=true
 
 #... just temporary ...
 #if [[ $ARCH = rs6000 ]] ; then
-  export ODB_CATCH_SIGNALS=1
+#  export ODB_CATCH_SIGNALS=1
+  export ODB_CATCH_SIGNALS=0
 #  export ODB_ERRTRA=1
   export ODB_ERRTRA=0
 #fi
@@ -180,6 +181,9 @@ fi
 if [[ $dbname = ECMA && -f $WDIR/CCMA/CCMA.audit ]] ; then
   cat $WDIR/CCMA/CCMA.audit >> $dir/$dbname.audit
 fi
+
+#-- Create Direct Column Access for this database (I/O-bound)
+dcagen -l $dbname.$task
 
 #-- Create $dir/$dbname.flist -file (while other things are being done)
 create_flist -l $dbname -d $dir &
@@ -274,6 +278,7 @@ do
   banner odb2bufr
   set +x
   pwd 
+  export DR_HOOK_PROFILE=$WDIR/drhook.odb2bufr.$task.utc=$hh
   set -x
   rm -f $task.bufr* || :
   run_parallel ${BINS}/odb2bufr.x -l $dbname -o $task.bufr -u $MXUP_TRAJ \
@@ -293,6 +298,14 @@ do
 
   pwd; ls -ltr $task.bufr* || :
 
+  #--------------------------------------------------------------------
+  if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+    head -100 ${DR_HOOK_PROFILE}.1 || :
+  fi
+  if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+    head -100 ${DR_HOOK_PROFILE}.1-mem || :
+  fi
+
   if [[ $new2old -eq 1 ]] ; then
     set -x
     banner FBnew2old
@@ -300,10 +313,11 @@ do
     echo "***Warning: Creating oldstyle FEEDBACK BUFR from newstyle"
     echo "        === This practice may become obsolete ==="
     set -x
+    export DR_HOOK_PROFILE=$WDIR/drhook.fbnew2old.$task.utc=$hh
     run_parallel ${BINS}/fbnew2old.x -i $task.bufr -o FB.$task \
       >>$stdout 2>&1 || {
-      set +x
       rc=$?
+      set +x
       echo "***Error: fbnew2old.x -i $task.bufr -o FB.$task   has failed"
       print_output $stdout
       set -x
@@ -312,6 +326,13 @@ do
     }
     rm -f $task.bufr*
     pwd; ls -ltr FB.$task || :
+    #--------------------------------------------------------------------
+    if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+      head -100 ${DR_HOOK_PROFILE}.1 || :
+    fi
+    if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+      head -100 ${DR_HOOK_PROFILE}.1-mem || :
+    fi
   fi
 
   print_output $stdout

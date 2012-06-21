@@ -1,0 +1,30 @@
+#!/bin/ksh
+#mkabs_reanal       version:   20040820
+#=======================================================================
+#
+#    Script mkabs_reanal
+#    -------------------
+#
+#                2003/08/08 Ulf Andrae
+#=============================================
+set -eux
+
+#
+#  Compile ERA specific binaries
+# 
+
+LDRFLG=""
+LD=xlC_r
+ 
+for name in fdb2sta biasfit vrtprfl fdb2imf seqgraf \
+            obstat_timeseries plot_an_incr monanin \
+            monthly_mean monthly_flux eramap; do
+
+  ar xv $LIBS/libreanal.a ${name}.o
+  $LD $LDRFLG ${name}.o -o $BINS/$name -bloadmap:${LOGS}/load.map.$name \
+      -L$LIBS -lreanal -lnag $MAGLIB $EMOSLIB $ECLIB || exit 1
+  rm -f ${name}.o
+
+done
+
+exit

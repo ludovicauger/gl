@@ -34,11 +34,15 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
 cat  >$TMPDIR/mkabs_obstat  <<\_eof_mkabs_obstat
 %include <mkabs_obstat>
 _eof_mkabs_obstat
 
-chmod u+x $TMPDIR/mkabs_obstat
+chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Link the absolute for observation statistics and satellite monitoring

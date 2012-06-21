@@ -34,13 +34,13 @@ IF (NPROC > 1) THEN
     CALL MPL_ABORT
   ENDIF
 ELSE
-  #ifdef VPP
+#ifdef VPP
   CALL ERRTRA
-  #endif
-  #ifdef RS6K
+#endif
+#ifdef RS6K
   CALL XL__TRBK
   CALL FLUSH(0)
-  #endif
+#endif
 ENDIF
 
 #ifdef SX4

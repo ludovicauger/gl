@@ -66,10 +66,6 @@ ln -s $WDIR/* .
 
 export NPES=%NPES%
 
-if [[ $IFSMODE = hybrid_4d3d  &&  $STREAM = SCDA ]] ; then
-  MXUP_TRAJ=$HY_MXUP_TRAJ
-fi
-
 cleanodb
 
 dbname=ECMA
@@ -108,7 +104,7 @@ else
   scatt="-I 122 -I 137"
   airs="-I 57"
   reo3="-I 206"
-  geos="-I 89"
+  geos="-I 89 -I 189"
   ssmi_rad1c="-I 55"
 
   for task in $tasklist

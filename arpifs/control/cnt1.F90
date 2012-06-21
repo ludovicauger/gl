@@ -29,6 +29,8 @@ SUBROUTINE CNT1
 !        CNT2    - control integration job at level 2
 !        SCREEN  - observation screening
 !        SACMAC1 - save CMA files and evaluate cost function 
+!        STATPRED - finalize obs bias predictor statistics
+!        WRVARBC - save obs bias cycling information
 
 !     Reference.
 !     ----------
@@ -46,31 +48,35 @@ SUBROUTINE CNT1
 !      H. Jarvinen: 95-10-02  compress CMA file for assimilation.
 !      J.N.Thepaut: 95-12-18  disable setup of obs. in case of postpro.
 !     R. El Khatib: 02-11-12  Pruning LREFFP
+!      D. Dee     : 04-03-03  Variational bias correction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LOBSC1   ,LSCREEN
+USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN
+USE YOMVAR   , ONLY : LVARBC
+USE YOMVARBC , ONLY : yvarbc, NOBGROUP, NOBPARAM
 
 IMPLICIT NONE
-
-!      -----------------------------------------------------------------
-
-!*       1.    Initialize YOMCT1.
-!              ------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
 #include "sacmac1.intfb.h"
 #include "screen.intfb.h"
+#include "statpred.intfb.h"
 #include "su1yom.intfb.h"
 #include "suobsc1.intfb.h"
+#include "wrvarbc.intfb.h"
+
+!      -----------------------------------------------------------------
+
+!*       1.    Initialize YOMCT1.
+!              ------------------
+
 IF (LHOOK) CALL DR_HOOK('CNT1',0,ZHOOK_HANDLE)
-CALL GSTATS(1986,0)
 CALL SU1YOM
-CALL GSTATS(1986,1)
 !      -----------------------------------------------------------------
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
@@ -108,6 +114,16 @@ IF(LOBSC1) THEN
 ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
+
+!      -----------------------------------------------------------------
+
+!*       6.    Finalize and save bias predictor statistics
+!              -------------------------------------------
+
+IF (LOBS .AND. LVARBC) THEN
+  CALL STATPRED()
+  CALL WRVARBC('VARBC.cycle',yvarbc,nobgroup,nobparam)
+ENDIF
 
 !      -----------------------------------------------------------------
 

@@ -1,0 +1,105 @@
+:
+#satimsim         version:  20030811
+set -euxv
+
+#=======================================================================
+#
+#     Script satimsim     
+#     ---------------    
+#                         
+#     Purpose     : Satellite image simulation
+#     -------              
+#                               
+#     Usage       : satimsim
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : gaussgr
+#     --------- 
+#                                                                
+#=======================================================================
+set +v 
+
+cd $TMPDIR
+
+/bin/rm -f gribsim*
+
+# model data characteristics
+grid_m=$( gaussgr -r $RESOL -g $GTYPE )      # definition of reduced gaussian grid
+if [[ $GTYPE = "_full" ]] ; then
+  gtype_m=regular
+else
+  gtype_m=reduced
+fi
+date_m=$(substring $BASETIME 1 8)            # Date of model data (MARS variable)
+time_m=$(substring $BASETIME 9 10)           # Date of model data (MARS variable)    
+
+#=======================================================================
+# End job parameters
+#=======================================================================
+
+if [[ ! -s $BINS/gensatim ]] ; then
+  exit 1
+fi
+
+rm -f gribimg
+ln -s $XDATA/sat/sim_satimg_grib gribimg
+[[ -f gribimg ]]  ||  exit 1
+
+rm -f rt_coef_meteosat_newpred.dat
+ln -s $XDATA/sat/rt_coef_meteosat_newpred rt_coef_meteosat_newpred.dat
+[[ -f rt_coef_meteosat_newpred.dat ]]  ||  exit 1
+
+#create ecfs directory
+ecfs_dir="ec:$FSROOT/$EXPVER/sim_satimg/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)"
+emkdir -p -m 755 $ecfs_dir || true
+
+step_m=$SATIMSTART
+until [ $step_m -gt $SATIMEND ]; do
+
+  mars << EOF
+    retrieve,
+       date=$date_m,type=fc,step=$step_m,time=$time_m,
+       class=$CLASS,expver=$EXPVER,
+       repres=gg,grid=$grid_m,gaussian=$gtype_m,
+       target="gribfld",
+       levtype=ml,levelist=1/to/$LEVELS,
+       param=t/q/o3/cc/clwc/ciwc,
+       expect=any
+    retrieve,
+       param=lnsp,levelist=1
+    retrieve,
+       param=lsm,levtype='sfc',levelist='off'
+    retrieve,
+       param=skt/10u/10v/2t/2d/swvl1
+EOF
+
+  if [[ -s gribfld ]] ; then
+
+    echo $LEVELS | $BINS/gensatim
+    #put data into ECFS:
+    emv -o gribsim1 ${ecfs_dir}/gribsim1_${step_m}
+    echmod 644 ${ecfs_dir}/gribsim1_${step_m}
+    emv -o gribsim2 ${ecfs_dir}/gribsim2_${step_m}
+    echmod 644 ${ecfs_dir}/gribsim2_${step_m}
+    /bin/rm -f gribfld
+
+  else
+
+    echo '***************************************'
+    echo 'DATA NOT AVAILABLE FOR STEP '$step_m
+    echo 'CHECK POST-PROCESSING OF FORECAST FIELDS'
+    echo '***************************************'
+
+  fi
+
+  step_m=$(( step_m + SATIMSTEP ))
+
+done
+
+#clean up
+/bin/rm -f gribimg rt_coef_meteosat_newpred.dat gribsim*
+
+exit

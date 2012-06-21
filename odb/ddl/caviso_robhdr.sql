@@ -9,7 +9,9 @@ READONLY;
 CREATE VIEW caviso_robhdr AS
   SELECT seqno,
          body.len,
-         obschar,
+         codetype,
+         insttype,
+         retrtype,
          obstype,
          sortbox,
          date,

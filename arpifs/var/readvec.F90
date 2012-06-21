@@ -35,16 +35,16 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop)
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !        Modified : 00-10-26 by M.Fisher : added optional argument PBLTOP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,     SPO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS   ,NPSP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
@@ -53,16 +53,14 @@ USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
  & NGRBO3   ,NGRBLNSP ,NGRBBLH  
 USE YOMSKF   , ONLY : LSKF
 USE YOMGEM   , ONLY : NGPTOT
-USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, JP_BLOCKING_STANDARD
 USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-CHARACTER(LEN=*)                 :: CDFILE ! UNDETERMINED INTENT
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PRITZ 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PBLTOP(NGPTOT) 
-! === END OF INTERFACE BLOCK ===
+CHARACTER(LEN=*)           ,INTENT(IN)    :: CDFILE
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PRITZ 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLTOP(NGPTOT) 
 
 INTEGER(KIND=JPIM) :: jpgrblen
 
@@ -87,18 +85,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('READVEC',0,ZHOOK_HANDLE)
 if (LSKF .OR. .NOT.YO3%LSP) then
-  ipncodes=6
-  ALLOCATE (icodes(ipncodes))
-  icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP,NGRBBLH/)
-  inwanted = 4*NFLEVG +1  ! SKF doesn't read ozone.
+  if (PRESENT(pbltop)) then
+    ipncodes=6
+    ALLOCATE (icodes(ipncodes))
+    icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP,NGRBBLH/)
+    inwanted = 4*NFLEVG +2  ! SKF doesn't read ozone.
+  else
+    ipncodes=5
+    ALLOCATE (icodes(ipncodes))
+    icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP/)
+    inwanted = 4*NFLEVG +1  ! SKF doesn't read ozone.
+  endif
 else
-  ipncodes=7
-  ALLOCATE (icodes(ipncodes))
-  icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
-  inwanted = 5*NFLEVG +1
+  if (PRESENT(pbltop)) then
+    ipncodes=7
+    ALLOCATE (icodes(ipncodes))
+    icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
+    inwanted = 5*NFLEVG +2
+  else
+    ipncodes=6
+    ALLOCATE (icodes(ipncodes))
+    icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP/)
+    inwanted = 5*NFLEVG +1
+  endif
 endif
-
-if (PRESENT(pbltop)) inwanted = inwanted+1
 
 ALLOCATE (llfound(inwanted))
 
@@ -133,10 +143,10 @@ if ( MYPROC == 1) then
 
     ilenp = jpgrblen
     ileng = jpgrblen
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
+    CALL GSTATS(1703,0)
     call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
      & zfpdat,ilenp,igrib,ileng,iword,'I',ierr)  
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
+    CALL GSTATS(1703,1)
     if (ierr > 0) then
       write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
        & ierr,' for file ',cdfile  
@@ -230,30 +240,20 @@ SUBROUTINE DECODE
 
 !--- decode GRIB
 
-USE YOMMSC
-USE YOMCT0
-USE YOMDIM
-USE YOMSP
-USE YOMLUN
-USE YOMMP
-USE YOMMPI
-USE YOMLAP
-USE YOMTAG
 USE YOMGEM   , ONLY : NGPTOTMX ,NGPTOTG
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 INTEGER(KIND=JPIM) :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
 LOGICAL :: llocal
 REAL(KIND=JPRB) :: zz, ZFLD(NGPTOTMX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('DECODE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READVEC:DECODE',0,ZHOOK_HANDLE)
 ilenp = jpgrblen
 ileng = jpgrblen
-IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
+CALL GSTATS(1703,0)
 call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
  & zfpdat,ilenp,igrib,ileng,iword,'D',ierr)  
-IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
+CALL GSTATS(1703,1)
 if (ierr > 0) then
   write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
    & ierr,' for file ',cdfile  
@@ -330,6 +330,6 @@ if (llocal) then
 
 endif
 
-IF (LHOOK) CALL DR_HOOK('DECODE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('READVEC:DECODE',1,ZHOOK_HANDLE)
 END SUBROUTINE DECODE
 END SUBROUTINE READVEC

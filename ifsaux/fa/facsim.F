@@ -34,6 +34,14 @@ C     evaluation dynamique (eventuelle) de la sous-troncature en
 C     fonction de la troncature et du nombre de bits par valeur
 C     compactee.
 C
+C  Avril   2004, D. Paradis,  DSI/DEV:
+C
+C    -Initialisations des tableaux XLAPxDx et FLAP1Dx faites
+C     en debut de routine par appel a FAIXLA et FAIFLA.
+C
+      USE FAMODU   , ONLY : XLAP1D   ,XLAP1DA  ,XLAP2D   ,XLAP2DA
+     S                     ,FLAP1D   ,FLAP1DA  ,LIXLAP   ,LIFLAP
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -41,7 +49,7 @@ C
 C
       INTEGER KREP, KRANG, KPULAS, KSTRON
 C
-      REAL (KIND=JPDBLR) PCHAME (JPXCSP), PCHAMS (JPXCSP)
+      REAL (KIND=JPDBLR) PCHAME (*), PCHAMS (*)
 C
       INTEGER IDIMNC, IRANGC, ITRONC, IPUFLA, IDMOPL, JN, JM, J
       INTEGER IMLIM, IOFF, IM, IMOD, INDLAP, INDZ, ILONG, IDECAL, IMINI
@@ -74,6 +82,17 @@ C
         GOTO 1001
       ENDIF
 C
+C Si ce n'est pas encore fait, initialisation des tableaux XLAP... et FLAP1D.
+C
+      IF (LIXLAP) THEN
+        CALL FAIXLA
+        LIXLAP = .FALSE.
+      ENDIF
+      IF (LIFLAP(KRANG)) THEN
+        CALL FAIFLA(KRANG)
+        LIFLAP(KRANG) = .FALSE.
+      ENDIF
+C
       IRANGC=NUCADR(KRANG)
       ITRONC=MTRONC(IRANGC)
       IXLOPA=NXLOPA(IRANGC)
@@ -88,7 +107,7 @@ C
         GOTO 1001
       ELSEIF (LLMLAM.AND.(IMTRONC.GT.3*ITRONC.OR.
      S    ITRONC.GT.3*IMTRONC)) THEN
-C Il s'agit d'un garde-fou, modifiable (ne pas oublier FARCIS)
+C Il s'agit d'un garde-fou, modifiable (ne pas oublier FARCIS et FAPULA)
         KREP=-114
         GOTO 1001
       ELSE       

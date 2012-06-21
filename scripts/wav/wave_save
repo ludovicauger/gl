@@ -1,5 +1,5 @@
 :
-#wave_save              version:  20030610
+#wave_save              version:  20040826
 set  -euxv
 
 #=======================================================================
@@ -39,7 +39,7 @@ wamanlen=${WAMANLEN:=-1}
 wamfclen=${WAMFCLEN:=-1}
 
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
-  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
     type=4V
   else
     type=FG
@@ -51,14 +51,18 @@ fi
 data_period=6
 
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
-  current_date=$(newdate $BASETIME  -$PERIOD_4D)
-  current_date=$(newdate $current_date  +$data_period)
+  half_period=$((data_period/2))
+  start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
+  current_date=$(newdate $start_dtg  +$half_period)
+  lastdate=$(newdate $start_dtg  $PERIOD_4D)
+  lastdate=$(newdate $lastdate  -$half_period)
 else
   current_date=$(newdate $BASETIME -$WAMANLEN)
   current_date=$(newdate $current_date  +$data_period)
+  lastdate=$BASETIME
 fi
 
-while [ $current_date -le $BASETIME ] ; do
+while [ $current_date -le $lastdate ] ; do
 
   filedate=${current_date}00
   dhsyyyymm=$(substring $current_date 1 6)

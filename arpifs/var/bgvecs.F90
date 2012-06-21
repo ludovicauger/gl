@@ -55,26 +55,29 @@ subroutine bgvecs
 !     M.Fisher     02-09-30 : RANDOM_NUMBERS module
 !     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
 !     Y.Tremolet   02-08-05 : Use control_vectors.
+!     C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
- & LBGTRUNC ,LBGM       
+ & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  
 USE YOMJG    , ONLY : LSUBBG    ,NOFCEF
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
-USE YOMMP    , ONLY : NOUTTYPE
+USE YOMMP    , ONLY : NOUTTYPE ,NPSP
 USE YOMIO    , ONLY : LPPTSF
-USE YOMVRTL  , ONLY : L131TL
-USE YOMSP    , ONLY : SP5A3    ,SP5A2
+USE YOMVRTL  , ONLY : L131TL   ,LTLINT
+USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
+USE YOMLUN   , ONLY : NULOUT
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
+USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE RANDOM_NUMBERS
 USE CONTROL_VECTORS
 
@@ -83,9 +86,11 @@ IMPLICIT NONE
 !    DUMMY REAL
 REAL(KIND=JPRB) :: ZDUM(1,1)
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-REAL(KIND=JPRB), ALLOCATABLE :: zchi(:)
+REAL(KIND=JPRB), ALLOCATABLE :: zchi(:),ZSPA3(:,:,:),ZSPA2(:,:)
 
 type(control_vector) :: YL_ZCHI_DV
+
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
 INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
 
@@ -94,11 +99,6 @@ LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 REAL(KIND=JPRB) :: zrnbg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "estsiga.intfb.h"
@@ -106,11 +106,17 @@ END INTERFACE
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "scaleae.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "setran.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "supp.intfb.h"
 #include "wrmlpp.intfb.h"
+#include "sualldfi.intfb.h"
+#include "sudealldfi.intfb.h"
+
+!     ------------------------------------------------------------------
 
 !              1. Randomization Estimate
 !              -------------------------
@@ -118,7 +124,6 @@ END INTERFACE
 ! Preset anebuf to 0
 
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
-CALL GSTATS(1955,0)
 ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -127,7 +132,6 @@ do jkglo=1,NGPTOT,NPROMA
 
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo
-CALL GSTATS(1955,1)
 
 IF (NBGVECS > 0) THEN
 
@@ -156,34 +160,55 @@ IF (NBGVECS > 0) THEN
 
   LL131TL=L131TL
   LLOBS=LOBS
-  L131TL=.FALSE.
-  LOBS=.FALSE.
+  IF(.NOT.LANOBS) THEN
+    L131TL=.FALSE.
+    LOBS=.FALSE.
+  ENDIF
+  IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
   do jn=1,NBGVECS
     MBGVEC = jn
 
 !--- generate random vector in 'chi' space
 
-    CALL GSTATS(1955,0)
-    CALL SETRAN (jn)
-    call gaussian_distribution (zchi)
+    CALL SETRAN (jn,yl_random_stream)
+    CALL GSTATS(1958,0)
+    call gaussian_distribution (zchi,yl_random_stream)
     YL_ZCHI_DV = zchi
     YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
+    CALL GSTATS(1958,1)
 
 !--- transform to model variable space
 
     LSUBBG = .false.
-    CALL GSTATS(1955,1)
     call CHAVARIN (YL_ZCHI_DV)
     LSUBBG = .true.
 
-!--- Integrate TL model
-    IF(LBGM) call CNT3TL
+!--- Integrate TL model, and call obs. operators.
+    IF(LBGM) THEN
+      LTLINT=.TRUE.
+      NSSBGV_COUNT=jn
+      call CNT3TL
+      LTLINT=.FALSE.
+    ELSEIF(LANOBS) THEN
+      ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
+      ALLOCATE(ZSPA2(NSPEC2,NS2D))
+      ZSPA3(:,:,:)=SPA3(:,:,:)
+      IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+      LTLINT=.TRUE.
+      NSSBGV_COUNT=jn
+      call CNT3TL
+      LTLINT=.FALSE.
+      SPA3(:,:,:)=ZSPA3(:,:,:)
+      IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+      DEALLOCATE(ZSPA3)
+      DEALLOCATE(ZSPA2)
+    ENDIF
 
 !--- transform to grid space and accumulate variances
 
 !--- radiance computation needs trajectory, so use TL routines.
 
-    CALL SETRAN (jn+10000)
+    CALL SETRAN (jn+10000,yd_random_stream_scan2mtl)
     call STEPOTL('0AA00A000')
 
 !--- write out vector
@@ -197,8 +222,10 @@ IF (NBGVECS > 0) THEN
 
   call deallocate_ctlvec(YL_ZCHI_DV)
   DEALLOCATE(zchi)
+  IF(LANOBS) CALL SUDEALLDFI(NULOUT)
   L131TL=LL131TL
   LOBS=LLOBS
+  NSSBGV_COUNT=0
 
   if (LWRIBVEC) then
     LTWBGV = .false.
@@ -249,4 +276,4 @@ ENDIF
 if (LBGTRUNC) call FLTBGERR
 
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
-end
+end subroutine bgvecs

@@ -1,6 +1,6 @@
 subroutine sutag
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTAG   , ONLY : MTAGLM   ,&
@@ -17,7 +17,6 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
  & MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
  & MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO  
 
-#ifdef DOC
 
 !**** *SUTAG* - Set up tag identifiers used in message passing communication
 
@@ -56,10 +55,9 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 IMPLICIT NONE
-!     ------------------------------------------------------------------
-#endif
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUTAG',0,ZHOOK_HANDLE)

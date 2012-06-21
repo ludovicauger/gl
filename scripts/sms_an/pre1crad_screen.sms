@@ -66,6 +66,9 @@ set +a
 
 instr=$(echo %TASK% | perl -pe 's/^pre1crad_//;')
 
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
 pre1crad_screen -i $instr
 
 %include <endt.h>

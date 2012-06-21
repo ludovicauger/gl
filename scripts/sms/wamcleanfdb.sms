@@ -94,7 +94,15 @@ cd $FDB_ROOT
       done
     fi
 
-    if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+  done
+
+  if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    yyyymmddhh=$(newdate $start_date +$PPFRQ)
+    until [ $yyyymmddhh -gt $end_an_date ]
+    do
+      yyyymmdd=$(substring $yyyymmddhh 1 8)
+      hh=$(substring $yyyymmddhh 9 10)
       type=fg
 
       if [[ $ARCH = ibm_power4 ]] ; then
@@ -110,10 +118,10 @@ cd $FDB_ROOT
          /bin/rm -f $name 
         done
       fi
-    fi
 
-    yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
-  done
+      yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+    done
+  fi
 
 # forecast
   if [[ $end_an_date -lt $end_date ]] ; then

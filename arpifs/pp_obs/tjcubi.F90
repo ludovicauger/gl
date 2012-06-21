@@ -1,6 +1,6 @@
 SUBROUTINE TJCUBI (PX1,PY1,PX2,PY2,PX3,PY3,PX4,PY4,PXM,PYM,PXN,PYN,PENT,PEPS)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
@@ -24,7 +24,6 @@ REAL(KIND=JPRB) :: Z_PX0, Z_PY0, ZA, ZA1, ZA2, ZA3, ZA4, ZB, ZB1,&
  & ZD1, ZD2, ZD3, ZD4, ZDD, ZDELTA  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#ifdef DOC
 
 !**** *TJCUBI*  - POST-PROCESSING FOR AERONAUTICS
 
@@ -84,8 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        Modified : 93-01-01 J.-Marie Carriere
 !        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 !                    CALCULATION OF THE PARAMETERS
 

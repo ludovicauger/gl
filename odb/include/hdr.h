@@ -9,8 +9,7 @@
 #include <signal.h>
 
 #include "privpub.h"
-
-#define MR2D 1297232452U /* 'MR2D' */
+#include "magicwords.h"
 
 #define MEGABYTE 1048576
 static int MBOX_DIV = 4;

@@ -194,6 +194,8 @@ INTEGER(KIND=JPIM) :: JK, JL
 REAL(KIND=JPRB) :: Z1S, Z1S5, Z2S, Z2S5, Z3S, Z3S5, ZCONS1, ZCONS3, ZRII0, ZSTRAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LLTEST(KLON,KLEV)
+
 !     ------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
@@ -266,10 +268,19 @@ ENDDO
 !*         4.2     VERTICAL LOOP, BOTTOM FLUX AND HEATING RATE.
 
 !***
+
+LLTEST(:,:)=.FALSE.
+
 DO JK=1,KLEV
 !***
   DO JL=KIDIA,KFDIA
     ZFSO5(JL)=ZI0(JL)*PTRSOL5(JL,JK+1)
+! Set surface solar flux to minimum value for stability in vertical diffusion
+    IF (JK == KLEV .AND. ZFSO5(JL) < 1.E-15_JPRB) THEN
+! Store trajectory for adjoint
+      LLTEST(JL,JK)=.TRUE.
+      ZFSO5(JL)=1.E-15_JPRB
+    ENDIF
     ZFTE5(JL)=   PEMTED5(JL,JK+1)
     ZFLB5(JL)=ZFSO5(JL)+ZFTE5(JL)
     ZDTDT5(JL)=-ZCONS3*(ZFLB5(JL)-ZFLT5(JL))/((PAPHM15(JL,JK+1)&
@@ -389,6 +400,8 @@ DO JK=KLEV,1,-1
        & 4._JPRB*PEMTED5(JL,JK+1)/ZTH5(JL,JK+1)   
       ZFTE (JL) = 0.0_JPRB
     ENDIF
+! Set surface solar flux to minimum value for stability in vertical diffusion
+    IF (LLTEST(JL,JK)) ZFSO (JL)=0.0_JPRB
     PTRSOL (JL,JK+1) = PTRSOL (JL,JK+1) + ZI0(JL)*ZFSO (JL)
     ZFSO (JL) = 0.0_JPRB
   ENDDO

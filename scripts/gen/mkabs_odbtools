@@ -1,5 +1,5 @@
 :
-#mkabs_odbtools        version:  20030624
+#mkabs_odbtools        version:  20040401
 set  -euxv
 
 #=======================================================================
@@ -23,9 +23,13 @@ CHECK_DIR $LOGS
 
 if [[ $MKCMARPL = false ]] ; then
   dblibs="-lCCMA -lECMA -lECMASCR"
+  create_odbglue CCMA ECMA ECMASCR
 else
   dblibs="-lCCMA -lECMA"
+  create_odbglue CCMA ECMA
 fi
+odbglue=_odb_glue.o
+
 #-- Create odbtools-executable (covers to_odb, to_ecma & shuffle executables)
 
 ar -xv $LIBS/libodbmain.a Odbtools.o Mrfscopy.o xldummy.o
@@ -38,16 +42,16 @@ if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
 
-  $LD $LDRFLG -o ${BINS}/odbtools.x Odbtools.o \
+  $LD $LDRFLG -o ${BINS}/odbtools.x Odbtools.o $odbglue \
       -L$LIBS -lodbport -lodb $dblibs \
-              -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
-              -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+              -lifs -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+              -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
       -bloadmap:${LOGS}/load.map.odbtools \
       -bmap:${LOGS}/load.map.odbtools || exit 1
 
   $LD $LDRFLG -o ${BINS}/mrfs2disk Mrfscopy.o \
       -L$LIBS -lodb -lifs -lifsaux -lodbdummy \
-              -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+              -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
       -bloadmap:${LOGS}/load.map.mrfs2disk \
       -bmap:${LOGS}/load.map.mrfs2disk || exit 1
 
@@ -70,7 +74,7 @@ done
 # Other tools line ioassign, dd2ddl, ... (C main programs)
 #=======================================================================
 
-odbutils="hcat qtar numproducts conv_le2be dd2ddl ioassign mr2d_create mr2d_split pcma_main"
+odbutils="hcat qtar numproducts conv_le2be dd2ddl ioassign mr2d_create mr2d_split pcma_main dcagen"
 objs=$(echo $odbutils | perl -pe 's/(\w+)/$1.o/g;')
 
 ar -xv $LIBS/libodbmain.a $objs
@@ -80,13 +84,15 @@ for t in $odbutils
 do
   if [[ $t = dd2ddl ]] ; then
     aout=dd2ddl.x
+  elif [[ $t = dcagen ]] ; then
+    aout=dcagen.x
   elif [[ $t = pcma_main ]] ; then
     aout=pcma
   else
     aout=$t
   fi
 
-  $LDCC -o $BINS/$aout $t.o xldummy.o -L$LIBS -lodb -lifsaux -lodbdummy -lm \
+  $LDCC -o $BINS/$aout $t.o xldummy.o -L$LIBS -lodb -lifsaux $LIBHPM -lodbdummy -lm \
         -bloadmap:${LOGS}/load.map.$t \
         -bmap:${LOGS}/load.map.$t || exit 1
 
@@ -117,7 +123,7 @@ if [[ $OBPATH = era40 ]] ; then
     $LD $LDRFLG -o ${BINS}/$obj.x $o \
         -L$LIBS -lodbport -lodb $dblibs \
                 -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
-                -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+                -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
         -bloadmap:${LOGS}/load.map.odbtools.$o \
         -bmap:${LOGS}/load.map.odbtools.$o || exit 1
   done

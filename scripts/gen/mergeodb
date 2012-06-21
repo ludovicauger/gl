@@ -1,5 +1,5 @@
 :
-#mergeodb       version:  20030411
+#mergeodb       version:  20040401
 set -euxv
 
 #=======================================================================
@@ -257,6 +257,12 @@ export ODB_MERGEODB_DIRECT=${ODB_MERGEODB_DIRECT:=0}
 
 # An important thing for reproducible results when changing no. of PEs (the default is 2)
 export ODB_REPRODUCIBLE_SEQNO=2
+
+if [[ -f $WDIR/$dbname.simulobs/$dbname.dd ]] ; then
+  export SIMULOBS=1
+else
+  export SIMULOBS=0
+fi
 
 odbshuffle -i$dbname -o$dbname || {
   echo "***Error: ODBSHUFFLE/update for database '$dbname' has failed"

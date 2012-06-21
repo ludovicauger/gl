@@ -39,14 +39,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     Albedo and emissivity over sea are modified according to the extension
 !     of sea-ice, and snow cover is modified according to land use type (ice
 !     cap or not), provided that these fields are present in the initial file.
-!     The target grid is a Gaussian grid with rotation of the pole, and "Schmidt"
-!     stretching as well as -if asked- reduction of the number of grid points
-!     towards the poles of the final representation.
-!     Input data are coming from :
-!    -an old NCAR climatology for surface temperature and moisture
-!       and also temperature of the sea-ice
-!    -AMIP1 mean data for sea surface temperature and sea-ice extent
-!       and also temperature of the lake (reduced to sea level)
 
 !**   INTERFACE.
 !     ----------
@@ -57,14 +49,21 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     -------
 
 !     The  source dataset is read on unit 2.
-!     A subgrid of the gaussian grid is introduced for interpolation
+!     Input data are coming from :
+!    -an old NCAR climatology for surface temperature and moisture
+!       and also temperature of the sea-ice
+!    -AMIP1 mean data for sea surface temperature and sea-ice extent
+!       and also temperature of the lake (reduced to sea level)
+!     The target grid is a Gaussian grid with rotation of the pole and "Schmidt"
+!     stretching as well as -if asked- reduction of the number of grid points
+!     towards the poles of the final representation.
+!     A subgrid of the Gaussian grid is introduced for interpolation
 !     The values on the subgrid is obtained by a 12-point interpolation operator
 !     applied on the source grid.
-!     The interpolation is done separately for sea/sea-ice and land
-!        temperature
-!     The values on the gaussian grid are the averages of the values in the
+!     The interpolation is done separately for sea/sea-ice and land temperature.
+!     The values on the Gaussian grid are the averages of the values in the
 !     boxes (a box is the part of the subgrid corresponding to a point of the
-!     gaussian grid).
+!     Gaussian grid).
 !     Empirical formulae calculate the soil moisture and the snow amount from
 !     temperature, moisture, and ice cap fraction.
 !     The deep soil values are obtained by filtering the surface values with a
@@ -110,8 +109,9 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
 !         when the initial albedo does not fit the minimum sea-ice extension; 
 !         small corrections for fields headers; more allocatable arrays
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib 18/08/2003 : Roughness lengths not packed
+!       M.Hamrud  01/10/2003 : CY28 Cleaning
+!       D. Giard  15/09/2004 : cosmetic changes after automatic ones 
 
 #endif
 
@@ -145,10 +145,18 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
 REAL(KIND=JPRB) :: ZTSHT(NCSS+1),ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON)&
  & ,ZSLA(NDGLG*NPINT),ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
-INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
+REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST,&
+ & ZHU, ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, ZTS, ZWR, ZWSHT, ZXSN, ZYSN  
+
+REAL(KIND=JPRB) :: FOHU
+REAL(KIND=JPRB) :: FOSN
+REAL(KIND=JPRB) :: FOWR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 CHARACTER :: CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12 &
  & ,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12  
 
+INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
 INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
  & IFL, IFLD, IGRB, IINF, ILAP, ILEN2, ILENE, &
  & ILENT, IMD, IMES, IMF, INFL, INIQ, INIV, &
@@ -158,15 +166,6 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLPOLE, LLTYP
 LOGICAL :: LLPACK(NCSS+JPNC)
-
-REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST,&
- & ZHU, ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, &
- & ZTS, ZWR, ZWSHT, ZXSN, ZYSN  
-
-REAL(KIND=JPRB) :: FOHU
-REAL(KIND=JPRB) :: FOSN
-REAL(KIND=JPRB) :: FOWR
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
 
@@ -192,14 +191,14 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
+
 !     1.1 Number and position of fields
 
 !  IPNF= Number of ARPEGE fields to be derived
 !  ICS = Number of soil layers for temperature
 !  IWR = Position of moisture fields
 !  ISN = Position of snow fields
-
-IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
 LLNEW= NCSS > 1.OR. LSOLV
 IPNF=JPNC+NCSS
 IF (LLNEW) THEN
@@ -556,11 +555,7 @@ DEALLOCATE ( ZALB )
 
 DO JMOIS=1,12
   WRITE(UNIT=CLSHELL,FMT='(''cp Const.Clim Const.Clim.'',I2.2)') JMOIS
-  #if defined(CRAY)
-  CALL ISHELL (CLSHELL)
-  #else
   CALL SYSTEM (CLSHELL)
-  #endif
 ENDDO
 
 !     5.2 Name of records

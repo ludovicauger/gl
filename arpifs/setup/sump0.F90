@@ -2,7 +2,6 @@ subroutine sump0(kulout,kulnam)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
  & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU  
 USE YOMCT0B  , ONLY : LECMWF
@@ -57,6 +56,7 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 !        A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
 !                                after G.R. b-level work
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
@@ -67,7 +67,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
 !     ------------------------------------------------------------------
 
-! * LOCAL EXTERNAL INTEGER FUNCTIONS:
 INTEGER(KIND=JPIM), EXTERNAL :: iinitfdb_vpp
 
 INTEGER(KIND=JPIM) :: istat, iu

@@ -60,20 +60,21 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
 !  02-08-06 Y.Tremolet : Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE YOMVAR  , ONLY: NSIM4D, NITER4D
 USE CONTROL_VECTORS
-USE YOMVAR, ONLY: NSIM4D, NITER4D
 
 IMPLICIT NONE
 
 !       Interface
 EXTERNAL SIMUL,SCAPR
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
+TYPE(CONTROL_VECTOR),INTENT(IN)  :: YD_PX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDXINI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+
 !       Main local variables
 TYPE(control_vector) :: YL_ZH ! test direction
 TYPE(control_vector) :: YL_ZY,YL_ZGY ! perturbed X, gradJ(X)
@@ -85,6 +86,7 @@ REAL(KIND=JPRB) :: ZAL,ZFAL,ZBL,ZFBL,ZTF2L         ! last a,f(a),b,f(b),TF2-test
 REAL(KIND=JPRB) :: ZTC00,ZTC02,ZTC10,ZTC12         ! first (i.e. small-scale) tests
 REAL(KIND=JPRB) :: ZERMIN,ZT1TST,ZT2SMA,ZREF
 INTEGER(KIND=JPIM) :: ITEST,IBEST,IDIG,JJ,idum,isave1,isave2
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -93,6 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !            ---------------
 
 IF (LHOOK) CALL DR_HOOK('GRTEST',0,ZHOOK_HANDLE)
+
 idum=-999
 isave1=NITER4D
 isave2=NSIM4D
@@ -396,11 +399,6 @@ ELSE
     ENDIF
   ENDIF
 
-!          3.4 Third derivative
-
-  WRITE(KOUT,*) 'GRTEST large-scale Taylor estimate of d3f=',ZT3
-
-!       Close if(itest.lt.3)
 ENDIF
 
 NITER4D=isave1
@@ -410,5 +408,6 @@ CALL DEALLOCATE_CTLVEC(YL_ZY)
 CALL DEALLOCATE_CTLVEC(YL_ZGY)
 
 WRITE(KOUT,*) 'GRTEST Goodbye.'
+
 IF (LHOOK) CALL DR_HOOK('GRTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE GRTEST

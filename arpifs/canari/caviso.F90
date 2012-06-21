@@ -42,11 +42,9 @@ CHARACTER :: CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
 INTEGER(KIND=JPIM) :: IOBS(JPNOTP),ICQW(16),ICQU(8)
 REAL(KIND=JPRB) :: ZVAL(10)
 
-INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
- & IRET, INFO(1), IMSV, INBWAG, INLV, IOCH, &
- & IONM, IOTP, IPHV, IRDFL, ISYN, ITPM, &
- & IVNM, J1, J2, J3, JCQ, JVAL  
-
+INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, &
+ & IRET, INFO(1), INBWAG, INLV, IONM, IOTP, IPHV, IRDFL, ISYN, IVNM, &
+ & J1, J2, J3, JCQ, JVAL, IOCH_CDT, IOCH_INS, IOCH_RTR
 REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -140,23 +138,20 @@ DO J1 = 1,JPNOTP
     ENDIF
 
     CLOCOT(25:37) = '             '
-    IOCH = MOBHDR(J2,MDBOCH)
+    IOCH_CDT = MOBHDR(J2,MDB_CODETYPE_AT_HDR)
+    IOCH_INS = MOBHDR(J2,MDB_INSTTYPE_AT_HDR)
+    IOCH_RTR = MOBHDR(J2,MDB_RETRTYPE_AT_HDR)
 
-    IF ( IOCH /= NMDI ) THEN
-      ITPM = KBITLU(IOCH,1,10)
-      WRITE (CLOCOT(34:36),'(I3)') ITPM
-      IF ( IOTP == NAIREP ) THEN
-        ISYN = KBITLU(IOCH,11,5)
-        IPHV = KBITLU(IOCH,16,5)
-        WRITE (CLOCOT(30:30),'(I1)') IPHV
-        WRITE (CLOCOT(32:32),'(I1)') ISYN
-      ELSE
-        IINT = KBITLU(IOCH,11,10)
-        WRITE (CLOCOT(30:32),'(I3)') IINT
-      ENDIF
-      IMSV = KBITLU(IOCH,21,6)
-      WRITE (CLOCOT(28:28),'(I1)') IMSV
+    WRITE (CLOCOT(34:36),'(I3)') IOCH_CDT
+    IF ( IOTP == NAIREP ) THEN
+      ISYN = KBITLU(IOCH_INS,11,5)
+      IPHV = KBITLU(IOCH_INS,16,5)
+      WRITE (CLOCOT(30:30),'(I1)') IPHV
+      WRITE (CLOCOT(32:32),'(I1)') ISYN
+    ELSE
+      WRITE (CLOCOT(30:32),'(I3)') IOCH_INS
     ENDIF
+    WRITE (CLOCOT(28:28),'(I1)') IOCH_RTR
 
     IF ( ROBHDR(J2,MDBLAT) == RMDI ) THEN
       CLOCOT(37:43) = '  ---  '
@@ -321,7 +316,7 @@ DO J1 = 1,JPNOTP
 
       DO JVAL = 1 , 3
         IF ( ZVAL(JVAL+3) /= RMDI )&
-         & WRITE (CLWAG6(JVAL),'(F10.2)') ZVAL(JVAL+3)  
+         & WRITE (CLWAG6(JVAL),'(F10.2)') ZVAL(JVAL+3)
       ENDDO
 
       IF ( ZVAL(7) /= RMDI ) WRITE (CLWAG7(1),'(F7.2)') ZVAL(7)
@@ -331,7 +326,7 @@ DO J1 = 1,JPNOTP
       IF ( ZVAL(10) /= RMDI ) WRITE (CLWAG8(2),'(F10.2)') ZVAL(10)
 
       WRITE (NULOUT,205) CLWAG1,CLWAG2,CLWAG3,CLWAG4,&
-       & CLWAG5,CLWAG6,CLWAG7,CLWAG8  
+       & CLWAG5,CLWAG6,CLWAG7,CLWAG8
 
     ENDDO
 
@@ -351,13 +346,13 @@ CALL PUTDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0)
 201 FORMAT(/,6X,25('*'),/,6X,'*    Debut de CAVISO    *',/,6X,25('*'),/)
 202 FORMAT(/,' *********************************** ',/,&
  & ' *   Type d''observation numero ',I1,'   * ',/,&
- & ' *********************************** ',/)  
+ & ' *********************************** ',/)
 203 FORMAT(11X,'Observation numero ',I4,//,11X,'ONM   BOX OTP ----OC',&
  & 'H----   LAT     LON     DAT     ETM    SID     ALT   NLV',&
- & /,A132,/)  
+ & /,A132,/)
 204 FORMAT('VNM RDFL fina cq K cq E lino cod.uti.   PPP      PRL    ',&
  & '  PIO        VAR       OMF       OMN    FOE    FGE      ',&
- & 'FGC1      FGC2 ')  
+ & 'FGC1      FGC2 ')
 205 FORMAT(A3,1X,A4,1X,A19,1X,A8,3A9,3A10,2A7,2A10)
 206 FORMAT(/,6X,23('*'),/,6X,'*    Fin de CAVISO    *',/,6X,23('*'),/)
 

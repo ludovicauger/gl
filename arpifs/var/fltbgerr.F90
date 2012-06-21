@@ -32,11 +32,11 @@ SUBROUTINE FLTBGERR
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMGEM   , ONLY :    NGPTOT
@@ -56,12 +56,9 @@ INTEGER(KIND=JPIM) :: iendc,im,inm,ipct,istc,j,jir,jk,jkglo,jmloc,jn
 REAL(KIND=JPRB) :: zfilt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "reespe.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -69,7 +66,6 @@ END INTERFACE
 !--- copy analysis errors into zreel
 
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',0,ZHOOK_HANDLE)
-CALL GSTATS(1919,0)
 ipct=1
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -82,16 +78,12 @@ MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     enddo
   enddo
 enddo MESSP_LOOP_1
-CALL GSTATS(1919,1)
 
 !--- filter
 
-CALL GSTATS(1919,0)
 zspec(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
-CALL GSTATS(1919,1)
 call REESPE (NOANEF,NOANEF,zspec,zreel)
 
-CALL GSTATS(1919,0)
 DO jmloc=1,NUMP
   im=MYMS(jmloc)
   do jir=0,MIN(1,im)
@@ -104,14 +96,12 @@ DO jmloc=1,NUMP
     enddo
   enddo
 enddo
-CALL GSTATS(1919,1)
 
 call SPEREE (NOANEF,NOANEF,zspec,zreel)
 
 !--- copy errors back into the analysis error buffer
 
 ipct=1
-CALL GSTATS(1919,0)
 MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -126,7 +116,6 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   ENDDO
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP_2
-CALL GSTATS(1919,1)
 
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)
-end
+END SUBROUTINE FLTBGERR

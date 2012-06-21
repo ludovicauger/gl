@@ -13,7 +13,7 @@ SAVE
 REAL(KIND=JPRB) :: APAD(6,3,7)
 REAL(KIND=JPRB) :: BPAD(6,3,7)
 REAL(KIND=JPRB) :: RRAY(6,6)
-REAL(KIND=JPRB) :: RSUN(6)
+REAL(KIND=JPRB), ALLOCATABLE :: RSUN(:)
 REAL(KIND=JPRB) :: RPDH1
 REAL(KIND=JPRB) :: RPDU1
 REAL(KIND=JPRB) :: RPNH
@@ -116,11 +116,7 @@ REAL(KIND=JPRB) :: RPIZA(6,6)
 REAL(KIND=JPRB) :: RCGA(6,6)
 REAL(KIND=JPRB) :: RAER(6,6)
 
-REAL(KIND=JPRB) :: RALBICE_AR(12,6)
-REAL(KIND=JPRB) :: RALBICE_AN(12,6)
 REAL(KIND=JPRB) :: RTWEIGHT(8)
-REAL(KIND=JPRB) :: RWEIGHT(6,8)
-INTEGER(KIND=JPIM) :: NTYPS
 REAL(KIND=JPRB) :: RWEIGS(6)
 REAL(KIND=JPRB) :: RWEIGV(6)
 
@@ -261,17 +257,5 @@ REAL(KIND=JPRB) :: RADJUST
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : -------
 !RTWEIGHT:  REAL     S.W. INTEGRATED WEIGHT 
-! RWEIGHT:  REAL     S.W. SPECTR WEIGHT 
-!                     1 - ocean (flat response)
-!                     2 - sea-ice (as snow or ice depending on month)
-!                     3 - wet skin (flat)
-!                     4 - vegetation low and snow-free (BR, 1986)
-!                     5 - snow on low vegetation       (Warren, 1982)
-!                     6 - vegetation high and snow-free (BR, 1986)
-!                     7 - snow under high vegetation   (Warren, 1982)
-!                     8 - bare soil (Briegleb, Ramanathan, 1986)
-! RALBICE_AN : REAL : monthly sea-ice albedo in SW spectral intervals
-!                     for Antarctica
-! RALBICE_AN : REAL : for Arctic
 !     -----------------------------------------------------------------
 END MODULE YOESW

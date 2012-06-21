@@ -6,9 +6,8 @@ SUBROUTINE DEALGES
 !**** called by FREEMEM
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMJG    , ONLY : SIBI     ,FP2TPS   ,FGSCNM   ,&
  & FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,&
  & FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,&
@@ -21,11 +20,11 @@ USE QASSET   , ONLY : ESIG
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 !*        1.    DEALLOCATE
 !               ----------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEALGES',0,ZHOOK_HANDLE)
 IF (ALLOCATED(SIBI    )) DEALLOCATE(SIBI    )
 IF (ALLOCATED(FP2TPS  )) DEALLOCATE(FP2TPS  )

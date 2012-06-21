@@ -37,11 +37,11 @@ subroutine preppcm
 !     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
 !     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMDIM   , ONLY : NFD2D
@@ -52,8 +52,9 @@ USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE CONTROL_VECTORS_COMM
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
+                          & DOT_PRODUCT, ASSIGNMENT(=)
+USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 
 IMPLICIT NONE
 
@@ -71,41 +72,34 @@ LOGICAL ::  llp
 REAL(KIND=JPRB) :: za, zps
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "readvec.h"
-#include "getmini.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chavar.intfb.h"
+#include "getmini.intfb.h"
+#include "readvec.intfb.h"
+
+!        ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PREPPCM',0,ZHOOK_HANDLE)
 llp = NPRINTLEV >= 1.OR. LALLOPR
 
 !--- assign work file
 
-CALL GSTATS(1993,0)
 DO J=1,NPCVECS
   CALL ALLOCATE_CTLVEC(ylcglwk(J))
 ENDDO
-CALL GSTATS(1993,1)
 
-CALL GSTATS(1994,0)
 SPA3(:,:,:) = 0.0_JPRB
 SPA2(  :,1:NFD2D) = 0.0_JPRB
-CALL GSTATS(1994,1)
 
 !--- read vectors, apply change of variable and copy to work file
 
 LSUBBG = .false.
 
 do jvec=1,NPCVECS
-  CALL GSTATS(1993,0)
   clfile = CFNPCV
   write(clfile(7:9),'(I3.3)') jvec
-  CALL GSTATS(1993,1)
   if (LEVECGRIB) then
     call readvec (clfile)
     if (LEVECCNTL) then
@@ -121,9 +115,7 @@ do jvec=1,NPCVECS
     endif
   endif
 
-  CALL GSTATS(1993,0)
   ylcglwk(jvec)%data = ylcglwk(jvec)%data * YSCALPSQRT%data
-  CALL GSTATS(1993,1)
 ENDDO
 
 LSUBBG = .true.
@@ -241,49 +233,50 @@ do while (zlam(inpcv) <= 0.0_JPRB)
     write (NULOUT,*) 'preppcm: cannot form preconditioner - '//&
      & 'no positive eigenvalues.'  
     write (NULOUT,*)'preppcm: minimisation will not be preconditioned.'
-    LMPCGL = .false.
-    IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
-    return
+    EXIT
   endif
 enddo
 
-write (NULOUT,*)'Number of preconditioning vectors selected is ',inpcv
-
-write (NULOUT,*) 'preppcm: selected eigenvalues are: ',(zlam(ji),ji=1,inpcv)
+IF (inpcv>0) THEN
+  write (NULOUT,*)'Number of preconditioning vectors selected is ',inpcv
+  write (NULOUT,*) 'preppcm: selected eigenvalues are: ',(zlam(ji),ji=1,inpcv)
 
 !--- Save eigenvalues
 
-ALLOCATE (YVCGLPC(inpcv))
-DO i=1,inpcv
-  CALL ALLOCATE_CTLVEC(YVCGLPC(i))
-ENDDO
+  ALLOCATE (YVCGLPC(inpcv))
+  DO i=1,inpcv
+    CALL ALLOCATE_CTLVEC(YVCGLPC(i))
+  ENDDO
 
-ALLOCATE (RCGLPC(inpcv))
-IF (LLP) WRITE(NULOUT,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
+  ALLOCATE (RCGLPC(inpcv))
+  IF (LLP) WRITE(NULOUT,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
 
-NVCGLPC = inpcv
-RCGLPC(:) = MIN(R_MAX_CNUM_PC,zlam(1:inpcv))
+  NVCGLPC = inpcv
+  RCGLPC(:) = MIN(R_MAX_CNUM_PC,zlam(1:inpcv))
 
 !--- apply Householder transformations to the eigenvectors to get the
 !--- eigenvectors of the preconditioner
 
-DO jj=1,inpcv
-  YVCGLPC(jj) = 0.0_JPRB
-  CALL SET_CVSECTION(zuut(1:NPCVECS,indarr(jj)),YVCGLPC(jj),1,NPCVECS)
+  DO jj=1,inpcv
+    YVCGLPC(jj) = 0.0_JPRB
+    CALL SET_CVSECTION(zuut(1:NPCVECS,indarr(jj)),YVCGLPC(jj),1,NPCVECS)
 
-  do ji=NPCVECS,1,-1
-    zps = DOT_PRODUCT (ylcglwk(ji),YVCGLPC(jj))
-    YVCGLPC(jj)%data = YVCGLPC(jj)%data - zps*ylcglwk(ji)%data
+    do ji=NPCVECS,1,-1
+      zps = DOT_PRODUCT (ylcglwk(ji),YVCGLPC(jj))
+      YVCGLPC(jj)%data = YVCGLPC(jj)%data - zps*ylcglwk(ji)%data
+    ENDDO
   ENDDO
-ENDDO
 
-DO J=1,NPCVECS
-  CALL DEALLOCATE_CTLVEC(ylcglwk(J))
-ENDDO
+  DO J=1,NPCVECS
+    CALL DEALLOCATE_CTLVEC(ylcglwk(J))
+  ENDDO
+ELSE
+  LMPCGL = .false.
+ENDIF
 
 NPCVECS = inpcv
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
-end
+end subroutine preppcm

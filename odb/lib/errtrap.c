@@ -6,9 +6,8 @@
 #endif
 
 #ifdef RS6K
-#include <ucontext.h>
 extern void xl__trbk_();
-extern void xl__trce_(int sig, siginfo_t *si, ucontext_t *uctext); /* A good guess ? */
+extern void xl__trce_(int sig, siginfo_t *sigcode, void *sigcontextptr);
 #endif
 
 /* Error trapping */
@@ -169,11 +168,15 @@ ODB_packing_setup(int *Prtmsg, int *Threshold, double *Factor)
 PUBLIC void
 codb_procdata_(int *myproc,
 	       int *nproc,
-	       int *pid)
+	       int *pid,
+	       int *it,
+	       int *inumt)
 {
   if (myproc) *myproc = Myproc;
   if (nproc)  *nproc  = Nproc;
   if (pid)    *pid    = Pid;
+  if (it)     *it     = get_thread_id_();
+  if (inumt)  *inumt  = get_max_threads_();
 }
 
 PUBLIC void
@@ -303,12 +306,12 @@ trce_alarm(int sig)
   if (sig == SIGALRM) {
     fflush(stdout);
     fflush(stderr);
-    raise(SIGKILL);
+    RAISE(SIGKILL);
   }
 }
 
 PUBLIC void 
-my_xl__trce_(int sig, siginfo_t *si, ucontext_t *uctext)
+my_xl__trce_(int sig, siginfo_t *si, void *uctext)
 {
   extern long long int gethwm_();
   long long int maxmem = gethwm_();
@@ -325,102 +328,27 @@ my_xl__trce_(int sig, siginfo_t *si, ucontext_t *uctext)
 }
 
 PUBLIC void 
-my_xl__trce(int sig, siginfo_t *si, ucontext_t *uctext)
+my_xl__trce(int sig, siginfo_t *si, void *uctext)
 {
   my_xl__trce_(sig, si, uctext); /* for non -qextname cases in Fortran */
 }
 #endif
 
-PRIVATE void 
-signal_abort(int sig
-#ifdef VPP
-	     , siginfo_t *si, ucontext_t *uctext
-#endif
-#ifdef RS6K
-	     , siginfo_t *si, ucontext_t *uctext
-#endif
-	     )
-{
-  char msg[128];
-  if (sig != SIGBUS  && 
-      sig != SIGSEGV &&
-      sig != SIGILL  && 
-#if !defined(LINUX)
-      sig != SIGEMT  && 
-#endif
-      sig != SIGFPE) {
-    signal(sig, SIG_IGN);
-  }
-#ifdef VPP
-  _TraceCalls(uctext);
-#endif
-#ifdef RS6K
-  my_xl__trce_(sig, si, uctext);
-#endif
-  sprintf(msg,"signal_abort(): Received signal#%d (PE#%d). Aborting ... ",sig,Myproc);
-  fprintf(stderr,"%s\n",msg);
-  {
-    FILE *fp = ODB_trace_fp();
-    if (fp) {
-      ODB_Trace TracE;
-      TracE.handle = -1;
-      TracE.mode = -1;
-      TracE.msg = msg;
-      TracE.msglen = strlen(msg);
-      TracE.args[0] = sig;
-      TracE.numargs = 1;
-      codb_trace_(&TracE.handle, &TracE.mode,
-		  TracE.msg, TracE.args, &TracE.numargs, TracE.msglen);
-      fflush(fp);
-    }
-  }
-  codb_abort_func_(msg, strlen(msg));
-}
-
-#define SIGNAL_ABORT signal_abort
-
 PUBLIC void
 codb_set_signals_()
 {
-  static boolean done = 0;
+  static int done = 0;
   if (!done) {
-#ifdef VPP
-    int catch_signals = 0; /* By default on VPP do NOT catch signals */
-#else
-    int catch_signals = 1;
-#endif
-    char *env = getenv("ODB_CATCH_SIGNALS");
-    if (env) {
-      catch_signals = atoi(env);
-      catch_signals = MAX(0,catch_signals);
-    }
-    if (catch_signals) {
-      signal(SIGBUS, SIGNAL_ABORT);
-      signal(SIGSEGV, SIGNAL_ABORT);
-      signal(SIGILL, SIGNAL_ABORT);
-#if !defined(LINUX)
-      signal(SIGEMT, SIGNAL_ABORT);
-#endif
-      /* signal(SIGFPE, SIGNAL_ABORT); */
-#if !defined(RS6K)
-      signal(SIGTRAP, SIGNAL_ABORT);
-#endif
-      signal(SIGINT, SIGNAL_ABORT);
-      signal(SIGQUIT, SIGNAL_ABORT);
-      signal(SIGTERM, SIGNAL_ABORT);
-      signal(SIGIO, SIGNAL_ABORT);
-      signal(SIGABRT, SIGNAL_ABORT);
-      signal(SIGXCPU, SIGNAL_ABORT);
-      signal(SIGCHLD, SIG_IGN);
+    FILE *fp = ODB_trace_fp();
+    /* Original codehas been removed and replaced with a call to Dr.Hook */
+    extern void c_drhook_init_signals_(const int *enforce);
+    const int enforce = 1;
+    c_drhook_init_signals_(&enforce);
+    if (fp) {
+      fprintf(fp,">> Library compiled on %s  %s\n",__DATE__,__TIME__);
+      fprintf(fp,">> Signals maybe caught via Dr.Hook\n");
     }
     done = 1;
-    {
-      FILE *fp = ODB_trace_fp();
-      if (fp) {
-	fprintf(fp,">> Library compiled on %s  %s\n",__DATE__,__TIME__);
-	if (catch_signals) fprintf(fp,">> Signals will be caught\n");
-      }
-    }
   }
 }
 
@@ -455,6 +383,7 @@ codb_send_alarm_(int *pid)
 }
 
 
+#ifdef DYNAMIC_LINKING
 /* Make certain ($#*@?!) dynamic linkers happy ! */
 
 void
@@ -483,6 +412,7 @@ cdummy_load_()
   exec_dummy(dummy, ODB_getval_var);
   exec_dummy(dummy, ODB_WildCard);
 }
+#endif
 
 /* Some dirty hacks to get the F90-level working (needed at MF!!)*/
 

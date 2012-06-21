@@ -12,7 +12,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
  & SARGN    ,SARGX    ,SSABN    ,SSABX    ,SRSMN    ,&
  & SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
@@ -118,36 +119,24 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud 03-10-01 CY28 Cleaning
+!     D. Giard 04-09-15 cleaning
 
 #endif
 
 IMPLICIT NONE
 
-!------------------------------------------------------------------------
-! Additional Parameters:
-!------------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JPTYVE
+REAL(KIND=JPRB) :: PPONDER
 
-REAL(KIND=JPRB) :: Z_PONDER
+PARAMETER (PPONDER=.25_JPRB,JPTYVE=5)
 
-PARAMETER (Z_PONDER=.25_JPRB,JPTYVE=5)
-
-!------------------------------------------------------------------------
-! INCLUDES
-!------------------------------------------------------------------------
-
-!------------------------------------------------------------------------
-! LOCALS
-!------------------------------------------------------------------------
 ! Input grid arrays:
 REAL(KIND=JPRB) :: ZALS0(NDATX,NDATY),ZALV0(NDATX,NDATY),ZARG0(NDATX,NDATY)&
  & ,ZDPR0(NDATX,NDATY),ZDPS0(NDATX,NDATY),ZEMI0(NDATX,NDATY)&
  & ,ZITP0(NDATX,NDATY),ZLAI0(NDATX,NDATY),ZMSK0(NDATX,NDATY)&
  & ,ZRSM0(NDATX,NDATY),ZSAB0(NDATX,NDATY),ZVEG0(NDATX,NDATY)&
  & ,ZVGX0(NDATX,NDATY),ZZ0V0(NDATX,NDATY)  
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
 ! Output grid arrays (C+I):
 REAL(KIND=JPRB) :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZALS1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
@@ -171,14 +160,20 @@ REAL(KIND=JPRB) :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZVGX1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))  
 ! Writing arrays (C+I+E)
 REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON,0:18)
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
 REAL(KIND=JPRB) :: ZITP(JPTYVE)
+REAL(KIND=JPRB) :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZD, ZDLA, ZDLO,&
+ & ZDPR, ZDPRO, ZDPS, ZEMI, ZEPS, ZFZ0, ZITPM, ZITPN, &
+ & ZLAI, ZLAT, ZLIS, ZLON, ZLSR, ZMIS, ZMSK, ZPTL, &
+ & ZRSM, ZSAB, ZSUM, ZURBO, ZVEG, ZVEGO, ZVGX, ZVGXO, &
+ & ZW1, ZW2, ZZ0V, ZZ0VO, ZZARG, ZZDL, ZZSAB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 CHARACTER :: CLFORM*12,CLNOMC*16,CLNOMF*10
 CHARACTER :: CLPREF(0:18)*8,CLSUFF(0:18)*12
-LOGICAL :: LLBIP(0:18),LLWRI(0:18)
+
 INTEGER(KIND=JPIM) :: INIVL(0:18)
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
-
 INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IALS, IALV, IARG,&
  & IARI, IARP, IC, IDLA, IDLO, IDPR, IDPS, IEMI, &
  & IFLD, IINF, IITP, ILAI, ILAT, ILON, IM, IMES, &
@@ -186,17 +181,10 @@ INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IALS, IALV, IARG,&
  & IRSM, ISAB, IT, ITFING, IVEG, IVGX, IXFING, &
  & IYFING, IZ, IZ0V, J, JC, JJ, JLA, JLO, JT, JX, JY  
 
+LOGICAL :: LLBIP(0:18),LLWRI(0:18)
 LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
  & LLEMI, LLIMST, LLITP, LLLAI, LLMSK, LLOPEN, &
  & LLRSM, LLSAB, LLVEG, LLVEGC, LLVGX, LLZ0V  
-
-REAL(KIND=JPRB) :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZD, ZDLA, ZDLO,&
- & ZDPR, ZDPRO, ZDPS, ZEMI, ZEPS, ZFZ0, ZITPM, &
- & ZITPN, ZLAI, ZLAT, ZLON, ZLSR, ZMSK, ZPTL, &
- & ZRSM, ZSAB, ZSUM, ZURBO, ZVEG, ZVEGO, &
- & ZVGX, ZVGXO, ZW1, ZW2, ZZ0V, ZZ0VO, &
- & ZZARG, ZZDL, ZZSAB, ZLISSE  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
@@ -209,11 +197,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
+
 !     1.1 Miscellaneous
 
 ! Final grid geometry:
 
-IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
 IXFING=NDLUXG-NDLUNG+1
 IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
@@ -221,7 +210,8 @@ ITFING=IXFING*IYFING
 ZCV= 180._JPRB/RPI
 ZEPS= 1.E-10_JPRB
 ZFZ0= SFCZ0*RG
-ZLISSE= 1.0_JPRB/REAL(NPINT,JPRB)
+ZLIS= 1.0_JPRB/REAL(NPINT,JPRB)
+ZMIS= SMANQ - 1.0_JPRB
 
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
@@ -263,24 +253,20 @@ IRSM= 0
 IZ0V= 0
 IALV= 0
 IDPR= 0
-DO JJ=1,NDATY
-  DO J=1,NDATX
-    ZMSK0(J,JJ)= SMANQ - 1.0_JPRB
-    ZALS0(J,JJ)= SMANQ - 1.0_JPRB
-    ZEMI0(J,JJ)= SMANQ - 1.0_JPRB
-    ZARG0(J,JJ)= SMANQ - 1.0_JPRB
-    ZSAB0(J,JJ)= SMANQ - 1.0_JPRB
-    ZDPS0(J,JJ)= SMANQ - 1.0_JPRB
-    ZITP0(J,JJ)= SMANQ - 1.0_JPRB
-    ZVGX0(J,JJ)= SMANQ - 1.0_JPRB
-    ZVEG0(J,JJ)= SMANQ - 1.0_JPRB
-    ZLAI0(J,JJ)= SMANQ - 1.0_JPRB
-    ZRSM0(J,JJ)= SMANQ - 1.0_JPRB
-    ZZ0V0(J,JJ)= SMANQ - 1.0_JPRB
-    ZALV0(J,JJ)= SMANQ - 1.0_JPRB
-    ZDPR0(J,JJ)= SMANQ - 1.0_JPRB
-  ENDDO
-ENDDO
+ZMSK0(:,:)= ZMIS
+ZALS0(:,:)= ZMIS
+ZEMI0(:,:)= ZMIS
+ZARG0(:,:)= ZMIS
+ZSAB0(:,:)= ZMIS
+ZDPS0(:,:)= ZMIS
+ZITP0(:,:)= ZMIS
+ZVGX0(:,:)= ZMIS
+ZVEG0(:,:)= ZMIS
+ZLAI0(:,:)= ZMIS
+ZRSM0(:,:)= ZMIS
+ZZ0V0(:,:)= ZMIS
+ZALV0(:,:)= ZMIS
+ZDPR0(:,:)= ZMIS
 
 !     1.4 Final biperiodization and writing
 
@@ -732,7 +718,7 @@ DO JJ=1,IYFING
 !  The size of the box inside which input data are considered and averaged 
 !  is by default twice the model mesh-size if each direction. This can be 
 !  reduced (to keep sharp gradients) by increasing the namelist variable 
-!  NPINT (1 by default), i.e. decreasing ZLISSE.
+!  NPINT (1 by default), i.e. decreasing ZLIS.
 
 !  Check the latitude
     ZLAT= GELAT(J+IADL(JJ))*ZCV
@@ -745,7 +731,7 @@ DO JJ=1,IYFING
     ELSE
       ZZDL= (GELAT(J+IADL(JJ  ))-GELAT(J+IADL(JJ-1)))*ZCV
     ENDIF
-    ZDLA= ZLISSE*ZZDL/EDLAT
+    ZDLA= ZLIS*ZZDL/EDLAT
     IDLA= INT(ZDLA)
     IF (ILAT < (1-IDLA) .OR. ILAT > (NDATY+IDLA)) GO TO 410
     I1LA= MAX(1    ,ILAT-IDLA)
@@ -771,7 +757,7 @@ DO JJ=1,IYFING
       ZZDL=MOD(ZZDL,360._JPRB)
       IF (ZZDL < 0.0_JPRB) ZZDL=ZZDL+360._JPRB
     ENDIF
-    ZDLO= ZLISSE*ZZDL/EDLON
+    ZDLO= ZLIS*ZZDL/EDLON
     IDLO= MIN(INT(ZDLO),NDATX/4)
     I1LO=MAX(ILON-IDLO,1)
     I2LO=MIN(ILON+IDLO,NDATX)
@@ -855,9 +841,9 @@ DO JJ=1,IYFING
 
 !  Compute new fields
 !  Choice of the dominant type of vegetation. The dominant vegetation must
-!  exceed 25% x, otherwise, the old type is kept.
+!  exceed 25%, otherwise the old type is kept.
     ZITPN= ZITP1(I)
-    ZITPM= Z_PONDER*ZPTL
+    ZITPM= PPONDER*ZPTL
     DO JT=1,JPTYVE
       IF ((JT /= NTPMER).AND.(JT /= NTPLAC).AND.(ZITP(JT) >= ZITPM)) THEN
         ZITPN= REAL(JT,JPRB)
@@ -950,7 +936,7 @@ DO JJ=1,IYFING
     ZARG1(I)= ZZARG/ZSUM
     ZSAB1(I)= ZZSAB/ZSUM
 
-    410 CONTINUE
+410 CONTINUE
   ENDDO
 ENDDO
 

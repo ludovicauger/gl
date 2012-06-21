@@ -2,7 +2,6 @@ SUBROUTINE CVA1
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMVAR   , ONLY :    LAVCGL
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,&
@@ -11,10 +10,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : NTSLOTNO
-USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
- & LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
- & LERADI   ,LERADS   ,LESICE   ,&
- & LESURF   ,LEVDIF   ,LAGPHY  
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
 USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
@@ -25,9 +21,9 @@ USE YOMPHY0  , ONLY :    ECMNP
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
-USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJSAVE_SLAG, LTRAJSAVE_PHYS, LTRAJSAVE_CST
+USE TRAJECTORY, ONLY: LTRAJSAVE, LPRTTRAJ
 USE YOMCST   , ONLY : RV, RD
-USE YOERAD   , ONLY : NSW      ,NTSW
+USE YOERAD   , ONLY : NSW
 USE YOMSKF   , ONLY : LROKF
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 #ifdef DOC
@@ -107,12 +103,6 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 
 IMPLICIT NONE
 
-!     Note : the call to bgvecs has been moved to su0yomb
-!     ------------------------------------------------------------------
-
-!        1.    Initialize level 1 commons.
-!              ---------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
@@ -124,12 +114,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suclopn.intfb.h"
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
-#include "suslb.intfb.h"
 #include "suswn.intfb.h"
+!     Note : the call to bgvecs has been moved to su0yomb
+!     ------------------------------------------------------------------
+
+!        1.    Initialize level 1 commons.
+!              ---------------------------
+
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
 CALL GSTATS(20,0)
 
-CALL GSTATS(1847,0)
 !     ------------------------------------------------------------------
 
 !        3.       REAL OBSERVATIONS
@@ -142,7 +136,6 @@ WRITE(NULOUT,*) '--- Variational job : setup observations ',&
 IF((NCONF == 131.AND.NSTOP == 0))    THEN
   NTSLOTNO=1
 ENDIF
-CALL GSTATS(1847,1)
 !        Initialise observation processing for Jo cost-function
 IF (LOBS) CALL SUOBS
 !     ------------------------------------------------------------------
@@ -175,12 +168,11 @@ IF(NCONF == 131) THEN
     CALL SUCOS
   ENDIF
 
+  LPRTTRAJ=.true.
   CALL CNT2
+  LPRTTRAJ=.false.
 
   LTRAJSAVE=.false.
-  LTRAJSAVE_CST =.false.
-  LTRAJSAVE_SLAG=.false.
-  LTRAJSAVE_PHYS=.false.
 
 !       switch off brake for adjoint whatever the setup is
 
@@ -196,21 +188,6 @@ IF(NCONF == 131) THEN
       !RCPV=RCPD   ! to be tested later
     ENDIF
     IF (LECMWF) THEN
-      LEPHYS=.FALSE.
-      LEVDIF=.FALSE.
-      LESURF=.FALSE.
-      LECOND=.FALSE.
-      LECUMF=.FALSE.
-      LEEVAP=.FALSE.
-      LEGWDG=.FALSE.
-      LEOZOC=.FALSE.
-      LEQNGT=.FALSE.
-      LERADI=.FALSE.
-      LERADS=.FALSE.
-      LESICE=.FALSE.
-      LEDCLD=.FALSE.
-      LAGPHY=.FALSE.
-
       IF (LETRAJP.AND.LSPHLC) THEN
         WRITE(NULOUT,*)&
          & ' LINEAR PHYSICS ACTIVATED ',&
@@ -224,10 +201,11 @@ IF(NCONF == 131) THEN
         
         IF (LERADSW2 .AND. NSW > 2) THEN
 !       use only 2 spectral intervals for linearized sw
+          WRITE(NULOUT,*) 'USING 2 SPEC.INTERVALS FOR LINEARIZED SW'
           NSW=2
-          CALL SUSWN   (NTSW,NSW)
-          CALL SUCLOPN (NTSW,NSW,NFLEVG)
-          CALL SUAERSN (NTSW,NSW)
+          CALL SUSWN   (NSW)
+          CALL SUCLOPN (NSW,NFLEVG)
+          CALL SUAERSN (NSW)
         ENDIF
       ENDIF
 
@@ -266,8 +244,6 @@ IF(NCONF == 131) THEN
   IF(LECMWF)THEN
     ! TL and AD models do not support cloud fields. yet.
     CALL DEACT_CLOUD_GFL
-    ! SUSLB need to be called again to make things consistent
-    CALL SUSLB
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

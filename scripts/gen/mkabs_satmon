@@ -1,5 +1,5 @@
 :
-#mkabs_satmon        version:   20030611
+#mkabs_satmon        version:   20040416
 #=======================================================================
 #
 #    Script mkabs_satmon
@@ -9,16 +9,19 @@
 #=============================================
 set -ex
 
+create_odbglue ECMA
+odbglue=_odb_glue.o
+
 if [[ $ARCH = ibm_power4 ]] ; then
-  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000"
+  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
 
   ld=`echo $LD | cut -c3-`
 
   for name in sat_monitor sat_create_netcdf get_odb_info get_airs_odb get_amv_odb fbcrack_dmsp ; do
     ar xv $LIBS/libobstat.a ${name}.o
-    $ld $LDRFLG ${name}.o -o $BINS/$name -bloadmap:${LOGS}/load.map.$name \
+    $ld $LDRFLG ${name}.o $odbglue -o $BINS/$name -bloadmap:${LOGS}/load.map.$name \
         -L$LIBS -lobstat -lodb -lECMA -lifsaux -lessl -lmpi_serial \
-        -lodbdummy -lec32 -lemos32 -lnetcdf32
+        -lec32 -lemos32 -lnetcdf32 -lodbdummy
   done
 else
 #=============================================

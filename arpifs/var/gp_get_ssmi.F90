@@ -1,0 +1,129 @@
+SUBROUTINE GP_GET_SSMI(KSET,KTS,KLEN,KPROMBMP,K_SSMI_CHAN,KOBTOV, &
+                     & PZEANG_GOM,PZOBSV_GOM)
+
+!**** *GP_GET_SSMI* - RAIN ASSIMILATION - GET SSM/I OBS for
+!     1D-Var in clouds/precipitation for SSM/I radiances
+
+!     P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
+
+!     PURPOSE.
+!     -------
+!     GET ZENITH ANGLE AND SSMI OBS FROM ODB 
+
+!**   INTERFACE.
+!**   ---------
+!**   *CALL* * GP_GET_SSMI(..)
+
+!        Explicit arguments :
+!                            KSET - set number
+!                            KTS - Timeslot
+!                            KLEN - Number of obs in set
+!                            KPROMBMP - number of obs. on my processor (NOBTOT)
+!                            K_SSMI_CHAN - number of SSMI channels
+!                            KOBTOV - Number of rttov observations
+!                            PZEANG_GOM - Zenith angle
+!                            PZOBSV_GOM - Ssmi obs
+
+
+!     AUTHOR: Deborah Salmond
+!     DATE  : 02-04-2004
+
+!     Modifications :
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDB
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
+USE YOMTVRAD , ONLY : SATGRP_TABLE
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SSMI_CHAN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV 
+REAL(KIND=JPRB),INTENT(INOUT) :: PZEANG_GOM(KOBTOV)
+REAL(KIND=JPRB),INTENT(INOUT) :: PZOBSV_GOM(K_SSMI_CHAN,KOBTOV)
+
+INTEGER(KIND=JPIM) :: JOBS,IOBSTYPE,ITSLOT,ILEN,IPOSM,ICHAN
+INTEGER(KIND=JPIM) :: IRET,INFO,IGRP,ISENSOR,INRCH,JCH,IBODY,IMXBDY,JBODY,JJCH
+INTEGER(KIND=JPIM) :: ICDTYP_TOVS
+INTEGER(KIND=JPIM),ALLOCATABLE :: ICMBDY(:)
+
+REAL(KIND=JPRB) :: ZINFO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+#include "openmp_obs.h"
+
+IF (LHOOK) CALL DR_HOOK('GP_GET_SSMI',0,ZHOOK_HANDLE)
+ILEN=MLNSET(KSET)
+ALLOCATE(ICMBDY(ILEN))
+ITSLOT = MTSLSET(KSET)
+IOBSTYPE = MOD(MTYPOB(KSET),100)
+IGRP        = MOD(MTYPOB(KSET)/100,100)
+
+write(0,*)'KTS, ITSLOT, KSET, IGRP',KTS, ITSLOT, KSET, IGRP
+
+IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
+  ISENSOR     = SATGRP_TABLE(IGRP)%sensor
+  INRCH       = SATGRP_TABLE(IGRP)%nrtchannels
+  ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
+
+! CALL GETDB('GP_GET_SSMI',0, IRET, INFO, 0, ZINFO, 0, &
+!  & KSET, KTS, -1, -1, -1, -1)  
+
+  CALL GETDB('GP_GET_SSMI',0, IRET, INFO, 0, ZINFO, 0, &
+   & KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR)  
+
+! CALL GETDB('HOP',0, IRET, INFO, 0, ZINFO, 0, &
+!  & KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR)  
+
+  IF(IRET /= ILEN)THEN
+    WRITE(0,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+    WRITE(0,*)' Expecting ',ILEN,', but got =',IRET
+    CALL ABORTDB('HOP', 'INCONSISTENCIES FROM GETDB', IRET)
+  ENDIF
+
+
+  DO JOBS = 1,ILEN
+    IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+    PZEANG_GOM(IPOSM)=53.1_JPRB
+  ENDDO
+
+  DO JOBS = 1,ILEN
+    ICMBDY(JOBS)=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  ENDDO
+
+  IMXBDY=MAXVAL(ICMBDY(1:ILEN))
+
+  DO JOBS=1,ILEN
+    IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+    DO JBODY=1,ICMBDY(JOBS)
+      IBODY=MLNKH2B(JOBS)+(JBODY-1)
+      ICHAN=ROBODY(IBODY,MDBPPP)
+      DO JCH=1,INRCH
+        IF(ICHAN == SATGRP_TABLE(IGRP)%rtchan_list(JCH))THEN
+          PZOBSV_GOM(JCH,IPOSM)=ROBODY(IBODY,MDBVAR)
+          EXIT
+        ENDIF
+      ENDDO
+    ENDDO
+    write(0,*)'GP_GET_SSMI',JOBS,(PZOBSV_GOM(JJCH,IPOSM),JJCH=1,INRCH)
+  ENDDO
+
+  
+  CALL PUTDB('GP_GET_SSMI', 0, IRET, INFO, 0, ZINFO, 0)
+! CALL PUTDB('HOP', 0, IRET, INFO, 0, ZINFO, 0)
+
+ENDIF
+
+DEALLOCATE(ICMBDY)
+
+IF (LHOOK) CALL DR_HOOK('GP_GET_SSMI',1,ZHOOK_HANDLE)
+
+END SUBROUTINE GP_GET_SSMI

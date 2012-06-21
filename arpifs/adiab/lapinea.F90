@@ -4,10 +4,11 @@ SUBROUTINE LAPINEA( &
  & KPROMA,KFLDN,KFLDX,&
  & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
- & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
+ & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
+ & PLON,PLAT,&
  & PQX,PQY,PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
@@ -15,7 +16,7 @@ SUBROUTINE LAPINEA( &
  & KL0H,PDLOH,&
  & PDLATH,PCLAH,PDVERH,PVINTWH,&
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
- & PVDERW,PHVW,POUT,&
+ & PVDERW,PHVW,POUT,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
@@ -31,6 +32,7 @@ USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
  & VETAOX   ,LSETTLS  ,LELTRA   ,LADVF  
+USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMCST   , ONLY : RPI      
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
@@ -85,6 +87,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PURL0   - U-component of "(a/rs)*wind", to be interpolated.
 !          PVRL0   - V-component of "(a/rs)*wind", to be interpolated.
 !          PWRL0   - "etadot", to be interpolated.
+!          PWRLA   - "etadot", to be smootlhy interpolated to arrival point.
 !          PURL    - U-component of "(a/rs)*wind".
 !          PVRL    - V-component of "(a/rs)*wind".
 !          PWRL    - "etadot".
@@ -94,6 +97,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
+!          PLON    - computational sphere longitude of interpolation point.
+!          PLAT    - computational sphere latitude of interpolation point.
 !          PQX     - first element of the wind displacement matrix for O.
 !          PQY     - second element of the wind displacement matrix for O.
 !          PR      - first element of the wind displacement matrix for M.
@@ -139,6 +144,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PHVW    - Hermite vertical cubic interpolation weights.
 !          POUT    - in ARPEGE, always zero.
 !                    in ALADIN, =1 if O is out of the C+I zone, zero elsewhere.
+!          PEXTRA  -
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -261,12 +267,15 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !         semi-lag advection of vertical divergence in the NH model.
 !        Modified 2003-08-19 by F. Vana: SL difusion.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hortal      01-Dec-2003 Extra-fields coming from thwe dynamics
+!        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
+!        A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
+!        A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -287,11 +296,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRLA(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL(KPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR(KPROMA,NFLEVG) 
@@ -320,10 +332,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,NFLEVG,2,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,NFLEVG,4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,NFLEVG,NVEXTRDYN)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IGLGLO
@@ -340,12 +350,12 @@ REAL(KIND=JPRB) :: ZDEPI
 REAL(KIND=JPRB) :: ZDSTRET
 REAL(KIND=JPRB) :: ZGMDTX(KPROMA)
 REAL(KIND=JPRB) :: ZGMDTY(KPROMA)
-REAL(KIND=JPRB) :: ZLAT(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLEV(KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZLON(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
 REAL(KIND=JPRB) :: ZPIS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elarmes.intfb.h"
@@ -355,9 +365,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAPINEA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAPINEA',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAPINEA') CALL ABOR1('LAPINEA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -413,7 +426,7 @@ IF (LRPLANE) THEN
    & NULOUT,ISTALAT,&
    & NITMP,VMAX1,VMAX2,&
    & LRPLANE,LLSETTLS,LELTRA,&
-   & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
+   & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
    & PINDX,PINDY,ZGMDTX,ZGMDTY,&
    & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
@@ -422,20 +435,13 @@ IF (LRPLANE) THEN
    & RIPI1(NDGSAH),RIPI2(NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & KVSEPC,KVSEPL,&
-   & ZLON,ZLAT,&
+   & PLON,PLAT,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
    & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
    & 'ELARMES')  
-
-! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
-!   for "2 Omega vectorial a k" recalculation.
-  IF(LADVF) THEN
-    PSINLA(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
-    PCOPHI(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
-  ENDIF
 
 ELSE
 
@@ -446,7 +452,7 @@ ELSE
    & NULOUT,ISTALAT,&
    & NITMP,VMAX1,VMAX2,&
    & LRPLANE,LLSETTLS,LELTRA,&
-   & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
+   & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
    & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
    & RDTSA,RDTS62,RDTS22,RTDT,&
@@ -455,12 +461,12 @@ ELSE
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PGNORDL,PGNORDM,&
    & KVSEPC,KVSEPL,&
-   & ZLON,ZLAT,&
+   & PLON,PLAT,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
    & 'LARMES')  
 
 ENDIF
@@ -487,12 +493,21 @@ CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & KVSEPC,KVSEPL,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
- & ZLON,ZLAT,&
+ & PLON,PLAT,&
  & PQX,PQY,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,&
  & 'LAIDEP')  
+
+IF (LRPLANE) THEN
+! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
+!   for "2 Omega vectorial a k" recalculation.
+  IF(LADVF) THEN
+    PSINLA(KSTART:KPROF,1:NFLEVG)=PLON(KSTART:KPROF,1:NFLEVG)
+    PCOPHI(KSTART:KPROF,1:NFLEVG)=PLAT(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+ENDIF
 
 !*       3.2   Half-level Quantities.
 !              ---------------------

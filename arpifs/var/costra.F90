@@ -35,7 +35,6 @@ SUBROUTINE COSTRA
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !                  Original : 87-10-15
 !  F.Rabier and J.N Thepaut : 91-01-15 (diagnostics)
@@ -45,11 +44,12 @@ SUBROUTINE COSTRA
 !               L. Isaksen  : 95-06-06 (Reordering of spectral arrays)
 !               L. Bergot   : 97-08    (introduction of enstrophy case)
 !               L. Dragulanecu: 97-05-20 (ALADIN 3DVAR)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFTHER  ,LSPT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF   ,LELAM

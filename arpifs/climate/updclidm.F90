@@ -43,7 +43,6 @@ SUBROUTINE UPDCLIDM(KGP)
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        modified by M. Deque 91-07-01 (takes relaxation values
 !                and makes sure relaxation temperature=TMERGL on sea-ice only)
@@ -79,10 +78,12 @@ SUBROUTINE UPDCLIDM(KGP)
 !         - check that ZREALG does not contain any polar value and that
 !           non polar values are stored in elements 1 to NGPTOTG.
 !    R. El Khatib : 99-12-28 remove a wrong comment
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,&
  & NFLEVG   ,NPROMA   ,NSMAX  
@@ -168,14 +169,12 @@ REAL(KIND=JPRB) :: ZALBAN, ZD2BAN, ZEMBAN, ZEPS, ZPOIB1,&
  & ZWXSUR, ZZ0BAN, ZZHBAN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "disgrid.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "suarpio.intfb.h"
 #include "updcal.intfb.h"
 

@@ -70,6 +70,8 @@ C     - le cadre defini a au moins un fichier qui s'y rattache, et les
 C       nouveaux parametres de definition sont identiques a ceux deja
 C       definis (a l'exception de l'option de conservation).
 C
+      USE FAMODU   , ONLY : NOMPAR
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -392,10 +394,23 @@ C
          ZMSMAX=REAL(-KTYPTR)
          IMSMAX = -KTYPTR
          ISFLAM = 0
-         CALL ELLIPS(IMSMAX,KTRONC,IKNTMP,IKMTMP)
+         CALL ELLIPS(KTRONC,IMSMAX,IKNTMP,IKMTMP)
+CDP      CALL ELLIPS(IMSMAX,KTRONC,IKNTMP,IKMTMP)
+C
+C Initialisation de NOMPAR (du module FAMODU)
+C
+         NOMPAR(2,KRANGC) = 0
+         DO JL=0,IMSMAX
+           NOMPAR(2*JL+3,KRANGC) = NOMPAR(2*JL+2,KRANGC) + 1
+           NOMPAR(2*JL+4,KRANGC) = NOMPAR(2*JL+3,KRANGC)
+     S                             + 4*(IKNTMP(JL)+1) -1
+         ENDDO
+         NOMPAR(1,KRANGC) = KTRONC
+         NOMPAR(2,KRANGC) = IMSMAX
 C
          DO 717 JL=0,KTRONC
-            IK=IKNTMP(JL)
+            IK=IKMTMP(JL)
+CDP         IK=IKNTMP(JL)
             ICPL4N(JL)=4*(IK+1)
             ISFLAM = ISFLAM + 4*(IK+1)
   717    CONTINUE
@@ -421,6 +436,11 @@ C
             NOZPAR(2*J+4,KRANGC)=IESN0(J)+ICPL4N(J)-1
   700    CONTINUE
   
+         IF (NOZPAR(2*KTRONC+4,KRANGC).NE.NOMPAR(2*IMSMAX+4,KRANGC))
+     S   THEN
+           KREP=-127
+           GOTO 1001
+         ENDIF
 C
          NSFLAM(KRANGC)=ISFLAM
 C

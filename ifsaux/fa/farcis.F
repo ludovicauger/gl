@@ -19,6 +19,8 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+      USE FAMODU   , ONLY : XLAP2D   ,XLAP2DA  ,LIXLAP
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -44,6 +46,11 @@ C
         GOTO 1001
       ENDIF
 C
+      IF (LIXLAP) THEN
+        CALL FAIXLA
+        LIXLAP=.FALSE.
+      ENDIF
+C
       IRANGC=NUCADR(KRANG)
       ITRONC=MTRONC(IRANGC)
       LLMLAM=LIMLAM(IRANGC)
@@ -57,7 +64,7 @@ C
         GOTO 1001
       ELSEIF (LLMLAM.AND.(IMTRONC.GT.3*ITRONC.
      S    OR.ITRONC.GT.3*IMTRONC)) THEN
-C Il s'agit d'un garde-fou, modifiable (ne pas oublier FACSIM)
+C Il s'agit d'un garde-fou, modifiable (ne pas oublier FAPULA et FACSIM)
         KREP=-114
         GOTO 1001
       ELSE        

@@ -38,6 +38,10 @@ cat  >$TMPDIR/blcomp  <<\_eof_blcomp
 %include <blcomp>
 _eof_blcomp
 
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
 cat  >$TMPDIR/get_ds_black  <<\_eof_get_ds_black
 %include <get_ds_black>
 _eof_get_ds_black
@@ -93,14 +97,8 @@ if [[ $REINITIALIZE = false ]] ; then
 fi
 set +a
 
-if [[ $IFSMODE = hybrid_4d3d ]] ; then
-  if [[ $STREAM = SCDA ]] ; then
-    IFSMODE=$HY_MODE
-    MXUP_TRAJ=$HY_MXUP_TRAJ
-    RESOLINC_0=$HY_RESOLINC_0
-  else
-    IFSMODE=4d_inc
-  fi
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
 fi
 
 #========================================================================

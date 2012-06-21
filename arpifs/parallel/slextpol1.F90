@@ -134,7 +134,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SLEXTPOL1',0,ZHOOK_HANDLE)
-CALL GSTATS(1130,0)
+CALL GSTATS(1834,0)
 DO IPTF=1,KASLB1
   KMASK2(IPTF)=0
 ENDDO
@@ -147,12 +147,6 @@ ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !     ** Fix extra data required that has not been communicated:
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
-
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
-!$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND,JPT,IPTA,JPTA)
-
-!$OMP DO SCHEDULE(STATIC)
 
 DO JGLLOC=ILSB,ILFB
 
@@ -213,12 +207,10 @@ DO JGLLOC=ILSB,ILFB
   ENDIF
 
 ENDDO
-!$OMP END DO
 
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
-!$OMP DO SCHEDULE(STATIC)
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -233,10 +225,7 @@ DO JGLLOC=ILSB,ILFB
     KMASK2(IST+3)=1
   ENDIF
 ENDDO
-!$OMP END DO
-
-!$OMP END PARALLEL
-CALL GSTATS(1130,1)
+CALL GSTATS(1834,1)
 
 !     ------------------------------------------------------------------
 

@@ -6,23 +6,23 @@
 #define QTAR_FLAGS "b:cCdDf:H:m:MR:stuvVx"
 
 #define USAGE \
-  "Usage: %s\n" ## \
-  "       [-b I/O_bufsize; default=%d bytes]\n" ## \
-  "       [-d(elete_member(s)_from_qtar-archive)]\n" ## \
-  "       [-D (debug ON)]\n" ## \
-  "       [-H size (file header size; default=%d bytes)]\n" ## \
-  "       [-c(reate_new_qtar-archive)]\n" ## \
-  "       [-C(ompress) [not in use yet]]\n" ## \
-  "       [-M(atrix_dimensions_will_be_sought)\n" ## \
-  "       [-R alloc_roundup_for_a_member_file; default=%d bytes]\n" ## \
-  "       [-s (read/write member-data from/to Unix-stream/pipe)]\n" ## \
-  "       [-t(able_of_contents_of_qtar-archive)]\n" ## \
-  "       [-u(pdate_qtar-archive)]\n" ## \
-  "       [-v(erbose)]\n" ## \
-  "       [-V(ersion)]\n" ## \
-  "       [-x (extract_member(s)_from_qtar-archive)]\n" ## \
-  "       [-m member1] [-m member2] ... [-m memberN]\n" ## \
-  "       [-f qtarfile]\n" ## \
+  "Usage: %s\n" \
+  "       [-b I/O_bufsize; default=%d bytes]\n" \
+  "       [-d(elete_member(s)_from_qtar-archive)]\n" \
+  "       [-D (debug ON)]\n" \
+  "       [-H size (file header size; default=%d bytes)]\n" \
+  "       [-c(reate_new_qtar-archive)]\n" \
+  "       [-C(ompress) [not in use yet]]\n" \
+  "       [-M(atrix_dimensions_will_be_sought)\n" \
+  "       [-R alloc_roundup_for_a_member_file; default=%d bytes]\n" \
+  "       [-s (read/write member-data from/to Unix-stream/pipe)]\n" \
+  "       [-t(able_of_contents_of_qtar-archive)]\n" \
+  "       [-u(pdate_qtar-archive)]\n" \
+  "       [-v(erbose)]\n" \
+  "       [-V(ersion)]\n" \
+  "       [-x (extract_member(s)_from_qtar-archive)]\n" \
+  "       [-m member1] [-m member2] ... [-m memberN]\n" \
+  "       [-f qtarfile]\n" \
   "       [qtarfile] [member1] [member2] ... [memberN]\n"
 
 #define QTAR         1364476242U
@@ -149,7 +149,7 @@ myexit(int rc, const char *format, ...)
   vfprintf(stderr, format, args);
   fprintf(stderr,": rc=%d\n",rc);
   va_end(args);
-  if (!standalone_job) raise(SIGABRT); /* to get a proper traceback */
+  if (!standalone_job) RAISE(SIGABRT); /* to get a proper traceback */
   exit(rc);
 }
 

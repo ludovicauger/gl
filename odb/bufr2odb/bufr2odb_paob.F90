@@ -687,7 +687,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_PAOB',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_paob

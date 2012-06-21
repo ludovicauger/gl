@@ -1,8 +1,7 @@
 SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDPHY  , ONLY : NGP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
@@ -63,7 +62,6 @@ USE PTRGPD   , ONLY : MVFITM
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        W. HECKLEY    *ECMWF*  91:09:25 CHANGED TO RUN BELOW STEPO
 !        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
@@ -82,6 +80,8 @@ USE PTRGPD   , ONLY : MVFITM
 !        R. El Khatib : 01-08-07 Pruning options
 !        E. Holm   03-04-14 - New humidity analysis, removal of humidity
 !                             error manipulations if LJB_NONLINEAR_CVHUM
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,8 +95,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA)
 REAL(KIND=JPRB),TARGET  :: ZFCE   (NPROMA,NOFCEF)
 REAL(KIND=JPRB),POINTER :: ZFCEQ  (:,:)
 
-INTEGER(KIND=JPIB) :: ILTROP(NPROMA)
-INTEGER(KIND=JPIB) :: ILEVM2
+INTEGER(KIND=JPIM) :: ILTROP(NPROMA)
+INTEGER(KIND=JPIM) :: ILEVM2
 
 REAL(KIND=JPRB) :: ZPRSHO(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZPRSFO(NPROMA,NFLEVG)
@@ -111,12 +111,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.h"
 #include "fcttre.h"
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "gppre.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
 IST   = 1

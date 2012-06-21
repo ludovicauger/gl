@@ -1,5 +1,5 @@
 :
-#mkabs_ssa        version:  20030411
+#mkabs_ssa        version:  20040401
 set  -euxv
 
 #=======================================================================
@@ -19,12 +19,14 @@ set  -euxv
 #=======================================================================
 set  +v
 
-
 if [[ $MKCMARPL = false ]] ; then
   dblibs="-lECMA -lECMASCR"
+  create_odbglue ECMA ECMASCR
 else
   dblibs="-lECMA"
+  create_odbglue ECMA
 fi
+odbglue=_odb_glue.o
 
 ar -xv $LIBS/libssa.a ssa.o
 
@@ -35,10 +37,10 @@ if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
 
-  $LD  -o ${BINS}/snow/abssa ssa.o ${BINS}/C_code.o $LDRFLG \
+  $LD  -o ${BINS}/snow/abssa ssa.o $odbglue ${BINS}/C_code.o $LDRFLG \
        -L$LIBS -lssa -lbl95 -lodbport -lodb $dblibs \
                -lobsort -lobsproc -lifs -lifsaux -lodb \
-               -lec -lemos -lessl -ldummy -lblas -lodbdummy \
+               -lec -lemos -lessl -ldummy -lblas $LIBHPM -lodbdummy \
        -bloadmap:${LOGS}/load.map.ssa \
        -bmap:${LOGS}/load.map.ssa
 else

@@ -193,6 +193,7 @@ MODULE EGGPACK
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! Author : Jean-Daniel GRIL , CNRM/GMAP/EXT , March 28 2002
+! Modified 04-08-19 R. El Khatib & J.-D. Gril : cleanups
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 ! ******************* Definition of parameters **********************************
@@ -207,55 +208,11 @@ MODULE EGGPACK
 ! force print info in makdo by default
 #define _DEFP_ .TRUE.
 #endif
-#ifndef CLASSIC
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-! Kinds def for operational : needs tsmbkind.h and PARKIND1.f90 files
-#define FLOAT(a) REAL(a,KIND=JPRB)
-#define _IZERO_ 0_JPIM
-#define _IONE_ 1_JPIM
-#define _ITWO_ 2_JPIM
-#define _ITHREE_ 3_JPIM
-#define _IFOUR_ 4_JPIM
-#define _IFIVE_ 5_JPIM
-#define _ISIX_ 6_JPIM
-#define _ISEVEN_ 7_JPIM
-#define _IEIGHT_ 8_JPIM
 
-#define _THREE_ 3.0_JPRB
-#define _FOUR_ 4.0_JPRB
-#define _PIDG_ 180.0_JPRB
-#define _90DG_ 90.0_JPRB
-#define _70DG_ 70.0_JPRB
-#define _20DG_ 20.0_JPRB
 #define _REAR_ 6371229._JPRB
-#else
-! Kinds def for classic Fortran (no file needed)
-#define FLOAT(a) REAL(a)
-#define INTEGER(KIND=JPIM) INTEGER
-#define REAL(KIND=JPRB) REAL
-#define _IZERO_ 0
-#define _IONE_ 1
-#define _ITWO_ 2
-#define _ITHREE_ 3
-#define _IFOUR_ 4
-#define _IFIVE_ 5
-#define _ISIX_ 6
-#define _ISEVEN_ 7
-#define _IEIGHT_ 8
-
-#define 0.5_JPRB 0.5
-#define 0.0_JPRB 0.0
-#define 1.0_JPRB 1.0
-#define 2.0_JPRB 2.0
-#define _THREE_ 3.0
-#define _FOUR_ 4.0
-#define _PIDG_ 180.0
-#define _90DG_ 90.0
-#define _70DG_ 70.0
-#define _20DG_ 20.0
-#define _REAR_ 6371229.
-#endif
 
 ! ******************* Loading module ********************************************
 
@@ -374,7 +331,7 @@ IF (LHOOK) CALL DR_HOOK('EGGPACK:INFO_DOMI_PRINT',0,ZHOOK_HANDLE)
 IF (PRESENT(KOUT))THEN
   TKOUT = KOUT
 ELSE
-  TKOUT = _ISIX_
+  TKOUT = 6
 ENDIF
 IF (PRESENT(PI)) THEN
   TPI = PI
@@ -422,14 +379,14 @@ IF (LHOOK) CALL DR_HOOK('EGGPACK:INFO_PP_PRINT',0,ZHOOK_HANDLE)
 IF (PRESENT(KOUT))THEN
   TKOUT = KOUT
 ELSE
-  TKOUT = _ISIX_
+  TKOUT = 6
 ENDIF
 IF (PRESENT(PI)) THEN
   TPI = PI
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
 WRITE(TKOUT,*) "============================================================="
 WRITE(TKOUT,*) "===  Informations about Parameters Projection Structure  ===="
 WRITE(TKOUT,*) "============================================================="
@@ -471,7 +428,7 @@ IF (LHOOK) CALL DR_HOOK('EGGPACK:RETURN_PRINT',0,ZHOOK_HANDLE)
 IF (PRESENT(KOUT))THEN
   TKOUT = KOUT
 ELSE
-  TKOUT = _ISIX_
+  TKOUT = 6
 ENDIF
 IF (PRESENT(AUTO_STOP))THEN
   TAS = AUTO_STOP
@@ -479,14 +436,14 @@ ELSE
   TAS = .TRUE.
 ENDIF
 SELECT CASE (YD_CODE_ERR%NUM)
-CASE(:-_IONE_) ; CL_ADD_TEXT = 'ERROR   : return value = '
-CASE(_IZERO_)  ; CL_ADD_TEXT = 'OK      : return value = '
-CASE(_IONE_)   ; CL_ADD_TEXT = 'INFO    : return value = '
-CASE(_ITWO_:)  ; CL_ADD_TEXT = 'WARNING : return value = '
+CASE(:-1) ; CL_ADD_TEXT = 'ERROR   : return value = '
+CASE(0)  ; CL_ADD_TEXT = 'OK      : return value = '
+CASE(1)   ; CL_ADD_TEXT = 'INFO    : return value = '
+CASE(2:)  ; CL_ADD_TEXT = 'WARNING : return value = '
 END SELECT
-IF (YD_CODE_ERR%NUM < _IZERO_) WRITE (TKOUT,*) "Subroutine last status when aborted : " 
+IF (YD_CODE_ERR%NUM < 0) WRITE (TKOUT,*) "Subroutine last status when aborted : " 
 WRITE (TKOUT,FMT) CL_ADD_TEXT,YD_CODE_ERR%NUM,K_NUM_TEST,YD_CODE_ERR%TXT      
-IF (YD_CODE_ERR%NUM < _IZERO_) THEN  
+IF (YD_CODE_ERR%NUM < 0) THEN  
   IF (TAS) THEN
     STOP
   ELSE
@@ -507,7 +464,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EGGPACK:TYPE_PROJ',0,ZHOOK_HANDLE)
 IF (REF_COORD%LAT == 0.0_JPRB) THEN
   TYPE_PROJ = "M"
-ELSEIF (ABS(REF_COORD%LAT) == _90DG_) THEN
+ELSEIF (ABS(REF_COORD%LAT) == 90.0_JPRB) THEN
   TYPE_PROJ = "S"
 ELSE
   TYPE_PROJ = "L"
@@ -550,7 +507,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA%R    = P_PJ%R_EQUATEUR*((TAN((TPI/_FOUR_)-((P_PJ%POLE*PT_COORD%LAT)/2.0_JPRB)))**(P_PJ%KL))
+PT_RTETA%R    = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD%LAT)/2.0_JPRB)))**(P_PJ%KL))
 PT_RTETA%TETA = P_PJ%KL*(PT_COORD%LON-P_PJ%REF_PT%LON)
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_S',1,ZHOOK_HANDLE)
 END FUNCTION STPL_LATLON_TO_RTETA_S
@@ -634,7 +591,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA(:)%R    = P_PJ%R_EQUATEUR*((TAN((TPI/_FOUR_)-((P_PJ%POLE*PT_COORD(:)%LAT)/2.0_JPRB)))**(P_PJ%KL))
+PT_RTETA(:)%R    = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD(:)%LAT)/2.0_JPRB)))**(P_PJ%KL))
 PT_RTETA(:)%TETA = P_PJ%KL*(PT_COORD(:)%LON-P_PJ%REF_PT%LON)
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_V',1,ZHOOK_HANDLE)
 END FUNCTION STPL_LATLON_TO_RTETA_V
@@ -730,7 +687,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
     ! P_P%REF in -+Radians
 P_P%REF_PT%LON  = REF_COORD%LON*DTR
 P_P%REF_PT%LAT  = REF_COORD%LAT*DTR  
@@ -765,7 +722,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
 N_O_COORD%LON         = NEW_ORIGIN_COORD%LON*DTR
 N_O_COORD%LAT         = NEW_ORIGIN_COORD%LAT*DTR
 N_O_PT_XY             = LATLON_TO_XY(N_O_COORD,P_PJ,PI)  
@@ -792,7 +749,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
 N_O_COORD%LON         = NEW_ORIGIN_COORD%LON*DTR
 N_O_COORD%LAT         = NEW_ORIGIN_COORD%LAT*DTR
 N_O_PT_XY             = LATLON_TO_XY(N_O_COORD,P_PJ,PI)
@@ -820,7 +777,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
 
 N_O_COORD%LON            = NEW_ORIGIN_COORD%LON*DTR
 N_O_COORD%LAT            = NEW_ORIGIN_COORD%LAT*DTR
@@ -849,7 +806,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-DTR = TPI/_PIDG_
+DTR = TPI/180.0_JPRB
 YL_N_O_COORD%LON            = YL_NEW_ORIGIN_COORD%LON*DTR
 YL_N_O_COORD%LAT            = YL_NEW_ORIGIN_COORD%LAT*DTR
 YL_N_O_PT_XY                = LATLON_TO_XY(YL_N_O_COORD,P_PJ,PI)
@@ -880,7 +837,7 @@ IF (P_PJ%TYPE_PJ /= "M") THEN
   PT_XY   = STLP_RTETA_TO_XY(STPL_LATLON_TO_RTETA(PT_COORD,P_PJ,TPI),P_PJ)
 ELSE
   PT_XY%X = (PT_COORD%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
-  PT_XY%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/_FOUR_)-(PT_COORD%LAT/2.0_JPRB)))
+  PT_XY%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD%LAT/2.0_JPRB)))
 ENDIF
 IF (LHOOK) CALL DR_HOOK('EGGPACK:LATLON_TO_XY_S',1,ZHOOK_HANDLE)
 END FUNCTION LATLON_TO_XY_S
@@ -931,7 +888,7 @@ IF (P_PJ%TYPE_PJ /= "M") THEN
   PT_XY      = STLP_RTETA_TO_XY(STPL_LATLON_TO_RTETA(PT_COORD,P_PJ,TPI),P_PJ)
 ELSE
   PT_XY(:)%X = (PT_COORD(:)%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
-  PT_XY(:)%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/_FOUR_)-(PT_COORD(:)%LAT/2.0_JPRB)))
+  PT_XY(:)%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD(:)%LAT/2.0_JPRB)))
 ENDIF
 IF (LHOOK) CALL DR_HOOK('EGGPACK:LATLON_TO_XY_V',1,ZHOOK_HANDLE)
 END FUNCTION LATLON_TO_XY_V
@@ -1081,16 +1038,16 @@ TYPE (ERROR), INTENT(OUT)                                         :: YD_ERR_CODE
 INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL                                   :: KOUT
  
 TYPE (ERROR), DIMENSION(-5:4)                 :: YL_TAB_ERR_DEF = (/                                                     &
- & ERROR (-_IFIVE_,  " : In Lambert, the pole must be out of the domain !"),                                          &
- & ERROR (-_IFOUR_,  " : In Mercator, Deformations are too big out of [-85.0,85.0] !"),                               &
- & ERROR (-_ITHREE_, " : Center point degrees coordinates out of bounds !"),                                          &
- & ERROR (-_ITWO_,   " : Reference point degrees coordinates out of bounds !"),                                       &
- & ERROR (-_IONE_,   " : Subroutine aborted, sorry ..."),                                                             &
- & ERROR ( _IZERO_,  " : Subroutine finished successly."),                                                            &
- & ERROR ( _IONE_,   " : Test OK, subroutine go ahead !"),                                                            &
- & ERROR ( _ITWO_,   " : In Mercator, It's better to use Lambert or St.Pol.  if ABS(CENTER_LAT) > 20.0 !"),           &
- & ERROR ( _ITHREE_, " : In St.Pol. , It's better to use Lambert or Mercator if ABS(CENTER_LAT) < 70.0 !"),           &
- & ERROR ( _IFOUR_,  " : In Lambert , It's better to use St.Pol. or Mercator if ABS(REF_LAT) is out of [20.0,70.0] !")&
+ & ERROR (-5,  " : In Lambert, the pole must be out of the domain !"),                                          &
+ & ERROR (-4,  " : In Mercator, Deformations are too big out of [-85.0,85.0] !"),                               &
+ & ERROR (-3, " : Center point degrees coordinates out of bounds !"),                                          &
+ & ERROR (-2,   " : Reference point degrees coordinates out of bounds !"),                                       &
+ & ERROR (-1,   " : Subroutine aborted, sorry ..."),                                                             &
+ & ERROR ( 0,  " : Subroutine finished successly."),                                                            &
+ & ERROR ( 1,   " : Test OK, subroutine go ahead !"),                                                            &
+ & ERROR ( 2,   " : In Mercator, It's better to use Lambert or St.Pol.  if ABS(CENTER_LAT) > 20.0 !"),           &
+ & ERROR ( 3, " : In St.Pol. , It's better to use Lambert or Mercator if ABS(CENTER_LAT) < 70.0 !"),           &
+ & ERROR ( 4,  " : In Lambert , It's better to use St.Pol. or Mercator if ABS(REF_LAT) is out of [20.0,70.0] !")&
  & /)  
 REAL(KIND=JPRB)                                        :: Z_RT, Z_TPI, Z_DTR
 INTEGER(KIND=JPIM)                                     :: i, j, I_TKOUT
@@ -1113,7 +1070,7 @@ ENDIF
 IF (PRESENT(KOUT))THEN
   I_TKOUT = KOUT
 ELSE
-  I_TKOUT = _ISIX_
+  I_TKOUT = 6
 ENDIF
 IF (PRESENT(LD_AUTO_STOP))THEN
   LL_TAS = LD_AUTO_STOP
@@ -1130,16 +1087,16 @@ IF (PRESENT(PI)) THEN
 ELSE
   Z_TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-Z_DTR = Z_TPI/_PIDG_
+Z_DTR = Z_TPI/180.0_JPRB
 WRITE(I_TKOUT,*) "Begining of Makin Domain MAKDO subroutine"
     ! Validation of inputs LAT_LON coordinates or init ERR_CODE to no error
-YD_ERR_CODE = YL_TAB_ERR_DEF(VAL_COORD(YD_REF_COORD,-_ITWO_,Z_TPI))
-TEST_1: IF (RETURN_PRINT(YD_ERR_CODE,_IONE_,LL_TAS,I_TKOUT)) THEN  
+YD_ERR_CODE = YL_TAB_ERR_DEF(VAL_COORD(YD_REF_COORD,-2,Z_TPI))
+TEST_1: IF (RETURN_PRINT(YD_ERR_CODE,1,LL_TAS,I_TKOUT)) THEN  
   IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
   RETURN  
 ENDIF TEST_1 
-YD_ERR_CODE = YL_TAB_ERR_DEF(VAL_COORD(YD_CENTER_COORD,-_ITHREE_,Z_TPI))  
-TEST_2: IF (RETURN_PRINT(YD_ERR_CODE,_ITWO_,LL_TAS,I_TKOUT)) THEN  
+YD_ERR_CODE = YL_TAB_ERR_DEF(VAL_COORD(YD_CENTER_COORD,-3,Z_TPI))  
+TEST_2: IF (RETURN_PRINT(YD_ERR_CODE,2,LL_TAS,I_TKOUT)) THEN  
   IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
   RETURN  
 ENDIF TEST_2  
@@ -1153,10 +1110,10 @@ YD_CENTER_COORD%LON = YD_CENTER_COORD%LON*Z_DTR
 YD_CENTER_COORD%LAT = YD_CENTER_COORD%LAT*Z_DTR
 YD_REF_COORD        = YL_P_P%REF_PT
     ! Compute XY grid points under CENTER origin
-DO i=_IONE_,YD_NB_PTS%ONX
-  DO j=_IONE_,YD_NB_PTS%ONY
-    YL_GRID_XY_C(i,j)%X = (REAL(i)-(REAL(YD_NB_PTS%ONX+_IONE_)/2.0_JPRB))*YD_PDEL%ONX
-    YL_GRID_XY_C(i,j)%Y = (REAL(j)-(REAL(YD_NB_PTS%ONY+_IONE_)/2.0_JPRB))*YD_PDEL%ONY
+DO i=1,YD_NB_PTS%ONX
+  DO j=1,YD_NB_PTS%ONY
+    YL_GRID_XY_C(i,j)%X = (REAL(i,KIND=JPRB)-(REAL(YD_NB_PTS%ONX+1,KIND=JPRB)/2.0_JPRB))*YD_PDEL%ONX
+    YL_GRID_XY_C(i,j)%Y = (REAL(j,KIND=JPRB)-(REAL(YD_NB_PTS%ONY+1,KIND=JPRB)/2.0_JPRB))*YD_PDEL%ONY
   ENDDO
 ENDDO 
     ! Change XY coordinates in CENTER Origin in STD Origin
@@ -1165,33 +1122,33 @@ YL_GRID_XY_P = UNPACK(XY_NEW_TO_STD_ORIGIN(YD_GRID_INFO%CT_COORD,PACK(YL_GRID_XY
 SELECT CASE (YL_P_P%TYPE_PJ) 
 CASE('LL_M')
          ! Validation of Mercator projection
-  IF (ABS(YD_GRID_INFO%CT_COORD%LAT) > _20DG_)  YD_ERR_CODE = YL_TAB_ERR_DEF(_ITWO_)
-  TEST_3: IF (RETURN_PRINT(YD_ERR_CODE,_ITHREE_,LL_TAS,I_TKOUT)) THEN  
+  IF (ABS(YD_GRID_INFO%CT_COORD%LAT) > 20.0_JPRB)  YD_ERR_CODE = YL_TAB_ERR_DEF(2)
+  TEST_3: IF (RETURN_PRINT(YD_ERR_CODE,3,LL_TAS,I_TKOUT)) THEN  
     IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
     RETURN  
   ENDIF TEST_3
-  IF (MAXVAL(ABS(YL_GRID_XY_P(:,:)%Y)) > _THREE_*Z_RT) YD_ERR_CODE = YL_TAB_ERR_DEF(-_IFOUR_)
-  TEST_4: IF (RETURN_PRINT(YD_ERR_CODE,_IFOUR_,LL_TAS,I_TKOUT)) THEN  
+  IF (MAXVAL(ABS(YL_GRID_XY_P(:,:)%Y)) > 3.0_JPRB*Z_RT) YD_ERR_CODE = YL_TAB_ERR_DEF(-4)
+  TEST_4: IF (RETURN_PRINT(YD_ERR_CODE,4,LL_TAS,I_TKOUT)) THEN  
     IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
     RETURN  
   ENDIF TEST_4
 CASE('S')
          ! Validation of Polar Stereographic projection
-  IF (ABS(YD_GRID_INFO%CT_COORD%LAT) < _70DG_) YD_ERR_CODE = YL_TAB_ERR_DEF(_ITHREE_)
-  TEST_5: IF (RETURN_PRINT(YD_ERR_CODE,_IFIVE_,LL_TAS,I_TKOUT)) THEN  
+  IF (ABS(YD_GRID_INFO%CT_COORD%LAT) < 70.0_JPRB) YD_ERR_CODE = YL_TAB_ERR_DEF(3)
+  TEST_5: IF (RETURN_PRINT(YD_ERR_CODE,5,LL_TAS,I_TKOUT)) THEN  
     IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
     RETURN  
   ENDIF TEST_5
 CASE('L')
          ! Validation of Lambert projection
-  IF ((ABS(YD_GRID_INFO%RF_COORD%LAT) < _20DG_).OR.(ABS(YD_GRID_INFO%RF_COORD%LAT) > _70DG_)) YD_ERR_CODE = YL_TAB_ERR_DEF(_IFOUR_)
-  TEST_6: IF (RETURN_PRINT(YD_ERR_CODE,_ISIX_,LL_TAS,I_TKOUT)) THEN  
+  IF ((ABS(YD_GRID_INFO%RF_COORD%LAT) < 20.0_JPRB).OR.(ABS(YD_GRID_INFO%RF_COORD%LAT) > 70.0_JPRB)) YD_ERR_CODE = YL_TAB_ERR_DEF(4)
+  TEST_6: IF (RETURN_PRINT(YD_ERR_CODE,6,LL_TAS,I_TKOUT)) THEN  
     IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
     RETURN  
   ENDIF TEST_6
   IF (((YL_GRID_XY_P(1,1)%X*YL_GRID_XY_P(YD_NB_PTS%ONX,1)%X) < 0.0_JPRB).AND.    &
-   & ((YL_GRID_XY_P(1,1)%Y*YL_GRID_XY_P(1,YD_NB_PTS%ONY)%Y) < 0.0_JPRB)) YD_ERR_CODE = YL_TAB_ERR_DEF(-_IFIVE_)  
-  TEST_7: IF (RETURN_PRINT(YD_ERR_CODE,_ISEVEN_,LL_TAS,I_TKOUT)) THEN  
+   & ((YL_GRID_XY_P(1,1)%Y*YL_GRID_XY_P(1,YD_NB_PTS%ONY)%Y) < 0.0_JPRB)) YD_ERR_CODE = YL_TAB_ERR_DEF(-5)  
+  TEST_7: IF (RETURN_PRINT(YD_ERR_CODE,7,LL_TAS,I_TKOUT)) THEN  
     IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
     RETURN  
   ENDIF TEST_7
@@ -1221,8 +1178,8 @@ YD_REF_COORD              = ANGLE_DOMAIN(YD_REF_COORD,Z_TPI,'0+','R')
 YD_CENTER_COORD           = ANGLE_DOMAIN(YD_CENTER_COORD,Z_TPI,'0+','R')
 IF (LL_TLIP) CALL INFO_PRINT(YD_GRID_INFO,I_TKOUT,Z_TPI)
 WRITE (I_TKOUT,*) "Subroutine last status when finished : "   
-IF (YD_ERR_CODE%NUM == _IONE_) YD_ERR_CODE = YL_TAB_ERR_DEF(_IZERO_)
-TEST_8: IF (RETURN_PRINT(YD_ERR_CODE,_IEIGHT_,LL_TAS,I_TKOUT)) THEN  
+IF (YD_ERR_CODE%NUM == 1) YD_ERR_CODE = YL_TAB_ERR_DEF(0)
+TEST_8: IF (RETURN_PRINT(YD_ERR_CODE,8,LL_TAS,I_TKOUT)) THEN  
   IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
   RETURN  
 ENDIF TEST_8   

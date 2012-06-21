@@ -31,6 +31,7 @@ CREATE VIEW ozone_robody_1 AS
          an_depar,                     // possibly updated
   FROM   index, hdr, body, errstat
   WHERE  obstype = $satem
-    AND  obschar.codetype = $reo3
+    AND  codetype = $reo3
+//  AND  obschar.codetype = $reo3
     AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

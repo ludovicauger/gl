@@ -1,5 +1,5 @@
 :
-#getsmon                 Version : 20030507
+#getsmon                 Version : 20040819
 set -eux
 set -v
 #===============================================================================
@@ -25,7 +25,9 @@ set -v
 #  History: 20011210   stc   Initial version
 #           20020711   std   Introduce mode TEMP and PWC
 #           20020830   str   Standard options files for MODIS AMVs
-#           20030507   sts   Standard options files for AIRS 
+#           20030507   sts   Standard options files for AIRS
+#           20040729   Gerald van der Grijn: Standard options files for EARS
+#           20040729   Antje Dethof: Standard options files for mode o3knmi
 #===============================================================================
 set +v
 #-------------------------------------------------------------------------------------------
@@ -33,17 +35,21 @@ set +v
 #-------------------------------------------------------------------------------------------
 RECIPIENT=${OWNER}; export RECIPIENT # Email adress of person to notify in case of failure
 
-if [[ $PERIOD_4D -gt $PERIOD ]] ; then
-  hinc=$(( PERIOD_4D - PERIOD ))
-  firsttime=$( newdate  $BASETIME  -$hinc )
-else
-  firsttime=$BASETIME
-fi
-lasttime=$BASETIME
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hinc=0
+while [[ $((hinc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hinc=$((hinc-PERIOD))
+done
+firsttime=$( newdate  $BASETIME  $hinc )
+
+while [[ $hinc -lt $window_end_4d ]] ; do
+  lasttime=$( newdate  $BASETIME  $hinc )
+  hinc=$((hinc+PERIOD))
+done
 
 # List of monitoring options to perform (i.a. data types to treat)  : used below
-# SMON_OPT_DIR,SMON_OPT_GEOS,SMON_OPT_NOAA,SMON_OPT_DMSP,SMON_OPT_O3,
-# SMON_OPT_TEMP,SMON_OPT_PWC,SMON_OPT_AMV,SMON_OPT_AIRS
+# SMON_OPT_DIR,SMON_OPT_GEOS,SMON_OPT_NOAA,SMON_OPT_DMSP,SMON_OPT_O3,SMON_OPT_O3KNMI,
+# SMON_OPT_TEMP,SMON_OPT_PWC,SMON_OPT_AMV,SMON_OPT_AIRS,SMON_OPT_EARS
 
 #-------------------------------------------------------------------------------------------
 # Some shared setups for satmon
@@ -80,6 +86,11 @@ if [[ ${SMON_OPT_O3} = "ops" ]] ; then
 elif [[ ${SMON_OPT_O3} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3}"
 fi
+if [[ ${SMON_OPT_O3KNMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_o3knmi_ops}"
+elif [[ ${SMON_OPT_O3KNMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3KNMI}"
+fi
 if [[ ${SMON_OPT_TEMP} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} ${mon_opt_temp_ops}"
 elif [[ ${SMON_OPT_TEMP} != "none" ]] ; then
@@ -100,7 +111,11 @@ if [[ ${SMON_OPT_AIRS} = "ops" ]] ; then
 elif [[ ${SMON_OPT_AIRS} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AIRS}"
 fi
-
+if [[ ${SMON_OPT_EARS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_ears_ops}"
+elif [[ ${SMON_OPT_EARS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_EARS}"
+fi
 #===============================================================================
 # Collect options files in OPTIONSDIR.  For "ops" options files, the filenames
 # are expected to be of the form:

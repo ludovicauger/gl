@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <string.h>
+#include <signal.h>
 
 #ifdef HAS_XMOTIF
 #include <string.h>
@@ -61,11 +63,16 @@ char *filename = NULL;
 char *file_contents = NULL;
 char *search_ptr = NULL;
 
-#define ALLOC(x,size)   x = valloc(sizeof(*x) * (size))
-#define REALLOC(x,size) x = realloc(x, sizeof(*x) * (size))
+#define ALLOC(x,size)   { \
+  x = malloc(sizeof(*x) * (1 + (size))); \
+  if (!x) { fprintf(stderr,"***Error: Unable to malloc() %d bytes\n",\
+                    sizeof(*x) * (1 + (size))); raise(SIGABRT); } }
 #define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
+#undef MIN
 #define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
+
+#undef MAX
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
 
 int 
@@ -288,7 +295,7 @@ xyplotCB(Widget w,
 }
 
 
-void 
+void
 searchCB(Widget w,
 	 XtPointer client_data,
 	 XmSelectionBoxCallbackStruct *call_data)
@@ -343,7 +350,7 @@ searchCB(Widget w,
 }
 
 
-void 
+void
 menuCB(Widget w,
        XtPointer client_data,
        XmAnyCallbackStruct *call_data)
@@ -417,7 +424,7 @@ make_menu_option(char *option_name,
   b=XmCreatePushButton(menu,option_name,al,ac);
   XtManageChild(b);
 
-  XtAddCallback (b, XmNactivateCallback, menuCB, (XtPointer)client_data);
+  XtAddCallback (b, XmNactivateCallback, (XtCallbackProc)menuCB, (XtPointer)client_data);
   return(b);
 }
 
@@ -438,7 +445,7 @@ make_menu_toggle(char *option_name,
   b=XmCreateToggleButton(menu,option_name,al,ac);
   XtManageChild(b);
 
-  XtAddCallback (b, XmNvalueChangedCallback, menuCB, (XtPointer)client_data);
+  XtAddCallback (b, XmNvalueChangedCallback, (XtCallbackProc)menuCB, (XtPointer)client_data);
   XtSetSensitive(b,True);
   return(b);
 }
@@ -549,7 +556,7 @@ main(int argc, char *argv[])
   XtSetArg(al[ac], XmNrows, 30); ac++;
 
   text=XmCreateScrolledText(form, "text", al, ac);
-  /* XtAddCallback (text, XmNvalueChangedCallback, changedCB, NULL); */
+  /* XtAddCallback (text, XmNvalueChangedCallback, (XtCallbackProc)changedCB, NULL); */
 
   change_font(text, NULL);
 
@@ -564,8 +571,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNmustMatch,True); ac++;
   XtSetArg(al[ac],XmNautoUnmanage,False); ac++;
   open_dialog=XmCreateFileSelectionDialog(toplevel,"open_dialog",al,ac);
-  XtAddCallback (open_dialog, XmNokCallback,openCB,(XtPointer)OK);
-  XtAddCallback (open_dialog, XmNcancelCallback,openCB,(XtPointer)CANCEL);
+  XtAddCallback (open_dialog, XmNokCallback,(XtCallbackProc)openCB,(XtPointer)OK);
+  XtAddCallback (open_dialog, XmNcancelCallback,(XtCallbackProc)openCB,(XtPointer)CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(open_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -574,10 +581,10 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNmustMatch,True); ac++;
   XtSetArg(al[ac],XmNautoUnmanage,False); ac++;
   XtSetArg(al[ac],XmNpattern,
-	   XmStringCreateLtoR("*.gif", char_set)); ac++;
+	   XmStringCreateLtoR("*.jpg", char_set)); ac++;
   plot_coverage_dialog=XmCreateFileSelectionDialog(toplevel,"plot_coverage_dialog",al,ac);
-  XtAddCallback (plot_coverage_dialog, XmNokCallback,plotCB,(XtPointer)OK);
-  XtAddCallback (plot_coverage_dialog, XmNcancelCallback,plotCB,(XtPointer)CANCEL);
+  XtAddCallback (plot_coverage_dialog, XmNokCallback,(XtCallbackProc)plotCB,(XtPointer)OK);
+  XtAddCallback (plot_coverage_dialog, XmNcancelCallback,(XtCallbackProc)plotCB,(XtPointer)CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(plot_coverage_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -588,8 +595,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNpattern,
 	   XmStringCreateLtoR("*.rpt", char_set)); ac++;
   plot_xy_dialog=XmCreateFileSelectionDialog(toplevel,"plot_xy_dialog",al,ac);
-  XtAddCallback (plot_xy_dialog, XmNokCallback,xyplotCB,(XtPointer)OK);
-  XtAddCallback (plot_xy_dialog, XmNcancelCallback,xyplotCB,(XtPointer)CANCEL);
+  XtAddCallback (plot_xy_dialog, XmNokCallback,(XtCallbackProc)xyplotCB,(XtPointer)OK);
+  XtAddCallback (plot_xy_dialog, XmNcancelCallback,(XtCallbackProc)xyplotCB,(XtPointer)CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(plot_xy_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -599,8 +606,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac], XmNselectionLabelString,
 	   XmStringCreateLtoR("Search for ",char_set)); ac++;
   search_dialog = XmCreatePromptDialog(toplevel,"search_dialog",al,ac);
-  XtAddCallback(search_dialog,XmNokCallback,searchCB,(XtPointer)OK);
-  XtAddCallback(search_dialog,XmNcancelCallback,searchCB,(XtPointer)CANCEL);
+  XtAddCallback(search_dialog,XmNokCallback,(XtCallbackProc)searchCB,(XtPointer)OK);
+  XtAddCallback(search_dialog,XmNcancelCallback,(XtCallbackProc)searchCB,(XtPointer)CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(search_dialog,
 					 XmDIALOG_HELP_BUTTON));
 

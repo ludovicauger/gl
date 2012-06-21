@@ -1,11 +1,10 @@
 SUBROUTINE GPINISLB(&
  ! --- INPUT ---------------------------------------------------------
- & CDCONF,KST,KEN,PTE, &
- & PUT0    ,PVT0     ,PTT0     ,PGFL,  &
- & PSPDT0  ,PSVDT0   ,PSVDAUX0 ,PSPT0, &
+ & KST,KEN,PTE, &
+ & PGFL,  &
  & PUT9    ,PVT9     ,PTT9,    &
  & PSPDT9  ,PSVDT9   ,PSVDAUX9 ,PSPT9, &
- & PRT0    ,PVVEL0   ,PZPRE0F, &
+ & PVVEL0   ,PZPRE0F, &
  ! --- OUTPUT --------------------------------------------------------
  & PB2U1   ,PB2V1    ,PB2T1    ,PGFLT1,&
  & PB2PD1  ,PB2VD1   ,PB2VDAUX1, &
@@ -47,6 +46,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
 !        --------------------
 
 !         (!!! input and output dummy arguments to be documented later)
+!              See CPG_GP for more information.
 
 !         INPUT-TEST:
 !          CDLOCK     : contains the name of the current subroutine;
@@ -73,7 +73,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
 !     --------------
 !     C. Fischer : 02-06-28 add doc header, a comment for TL and rename NHS var
 !     K. Yessad  : 02-11-13 cleanings + improve vectorization.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad  : Jul 2004 cleanings.
 !     -------------------------------------------------------------------------
 #endif
 
@@ -81,19 +82,10 @@ IMPLICIT NONE
 
 ! (!!! declarations of dummy arguments to be reordered later cf. the list)
 
-! * INPUT:
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE 
-REAL(KIND=JPRB)                  :: PUT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTT0(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)                  :: PSPDT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSVDT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSVDAUX0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPT0(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
@@ -101,7 +93,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUX9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9(NPROMA) 
-REAL(KIND=JPRB)                  :: PRT0(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZPRE0F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2U1(NPROMA,NFLEVG) 
@@ -116,20 +107,24 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2VVEL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(NPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPINISLB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPINISLB',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPINISLB') CALL ABOR1('GPINISLB: BAD NUMBER OF ARGUMENTS!')
 
 !     -------------------------------------------------------------------------
@@ -237,8 +232,8 @@ ENDIF
 
 !cf this do loop is furiously non linear, but useless in tl model
 PB2VVEL(KST:KEN,1:NFLEVG)=PVVEL0(KST:KEN,1:NFLEVG)*PZPRE0F(KST:KEN,1:NFLEVG)
-IF (LHOOK) CALL DR_HOOK('GPINISLB',1,ZHOOK_HANDLE)
 
 !     -------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPINISLB',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINISLB

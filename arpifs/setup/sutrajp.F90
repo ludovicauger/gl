@@ -46,22 +46,25 @@ SUBROUTINE SUTRAJP
 !                 2000-01-20 M. Janiskova (set-up for ECMWF phys.
 !                                          tendencies) 
 !                 2000-12-18 M. Janiskova (packing factor for phys.
-!                                          tendencies)         
+!                                          tendencies)
+!                 2002-10-30 M. Janiskova (3D fields for cloud parameters)
+!                 2003-12-10 P. Lopez     (3D fields for convective parameters)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
  & NPCKFPH5 ,NEXPBPH5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
  & NG3PR95  ,NG3S95   ,NG2D95   ,&
  & NG2T95   ,NG2DSF5  ,NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
-USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2 
+USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LENCLD2
 
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -71,7 +74,6 @@ IMPLICIT NONE
 !*       1.2  Packing parameters
 !        -----------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUTRAJP',0,ZHOOK_HANDLE)
 NPCKFTS5 = 1
 NEXPBTS5 = 6
@@ -83,6 +85,8 @@ NEXPBPH5 = 6
 !*       2.    Set-default values for the number of 3D/2D fields to store
 !              ----------------------------------------------------------
 
+! ECMWF set-up
+
 NG3D95 = 9
 NG3P95 = 2
 NG3S95 = 3
@@ -90,16 +94,28 @@ NG2D95 = 11
 NG2T95 = 5
 NG2DS5 = 0
 
-NG3NH95 = 9
-
 NG3DT95 = 12
 NG3PR95 = 4
 NG2DSF5 = 0
 
-IF ((LERADN2.OR.LERADSW2) .AND. .NOT. LETRAJPT) THEN
-  NG3DT95 = 0
-  NG3PR95 = 2
+IF (LENCLD2) THEN
+  NG3DT95 =  NG3DT95 + 5
 ENDIF
+
+IF (.NOT. LETRAJPT) THEN
+  NG3DT95 = 0
+  NG3PR95 = 0
+  IF (LERADN2.OR.LERADSW2) THEN
+    NG3PR95 =  NG3PR95 + 2
+  ENDIF
+  IF (LENCLD2) THEN
+    NG3DT95 =  NG3DT95 + 5
+  ENDIF
+ENDIF
+
+! Meteo-France set-up
+
+NG3NH95 = 9
 
 IF (LTRAJPS) THEN
   NG3D95 = 4

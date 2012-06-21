@@ -2,7 +2,6 @@ SUBROUTINE EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
 USE YOMCT0   , ONLY : NSTOP    ,LELAM
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
@@ -69,6 +68,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !        D. Giard : 97-02-10 call to ECORSP
 !        D. Giard : 98-01-29 LDIFH as argument
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,9 +85,6 @@ LOGICAL :: LLDIAB, LLEPHYS, LLFIRST, LLINOR, LLMPHYS, LLSPOR
 
 REAL(KIND=JPRB) :: ZTSTEP
 
-INTERFACE
-#include "sugridf.h"
-END INTERFACE
 
 #include "ecopsp.intfb.h"
 #include "ecorsp.intfb.h"
@@ -96,6 +93,7 @@ END INTERFACE
 #include "eintfac.intfb.h"
 #include "ereast.intfb.h"
 #include "ezeroacu.intfb.h"
+#include "sugridf.intfb.h"
 
 REAL(KIND=JPRB) :: ZDSPA3(NFLSUR,NSPEC2,NS3D),ZDSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB) :: ZDSPA1(NFLEVL,2)

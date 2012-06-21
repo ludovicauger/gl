@@ -40,8 +40,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RCHAR    ,RVDIFTS  ,&
  & RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
  & RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,&
- & RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,&
- & LELWDD  
+ & RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK 
 
 IMPLICIT NONE
 
@@ -89,7 +88,6 @@ RPARZI=1000._JPRB
 !     COMPUTATION OF SKIN TEMPERATURE
 
 RLAMSK=15._JPRB
-LELWDD=.TRUE.
 
 !     ------------------------------------------------------------------
 

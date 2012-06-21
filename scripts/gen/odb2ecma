@@ -1,5 +1,5 @@
 :
-#odb2ecma                version:  20030411
+#odb2ecma                version:  20040401
 set  -euxv
 
 #=======================================================================
@@ -133,7 +133,7 @@ cat $IOASSIGN
 # In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
 #=======================================================================
 
-tables="* except /bufr/bufr_tables/bufr_tables_desc/"
+tables="* except /bufr/"
 export ODB_CONSIDER_TABLES="$tables"
 
 #=======================================================================

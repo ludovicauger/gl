@@ -127,6 +127,7 @@ USE YOM_YGFL , ONLY : YO3
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !    R. El Khatib : 03-09-03 LTRACEFP active per default if not LECMWF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     ------------------------------------------------------------------
 #endif
 
@@ -721,9 +722,13 @@ IF (NFPCAPE < 0.OR.NFPCAPE > 4) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPCAPE'
 ENDIF
-IF (NFPGRIB < 0.OR.NFPGRIB > 2) THEN
+IF (NFPGRIB < 0.OR.NFPGRIB > 3) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPGRIB'
+ENDIF
+IF (NFPGRIB == 3) THEN
+  WRITE(NULOUT,*) &
+   & 'WARNING : GRIBEX TABLES ARE STILL HARD-CODED FOR FULL-POS FIELDS'
 ENDIF
 IF (CFPFMT == 'MODEL'.AND.NFPCLI /= 0) THEN
   IERR=IERR+1

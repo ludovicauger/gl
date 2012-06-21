@@ -1,5 +1,5 @@
 :
-#pre1crad_screen         version:  20030806
+#pre1crad_screen         version:  20040706
 set -euxv
 
 #=======================================================================
@@ -153,7 +153,7 @@ do
 #=======================================================================
 #   In instrument mode, perform pre-screening to reduce data volume.
 #   Thin NOAA14 (206) HIRS after introduction of NOAA16, always thin 
-#   NOAA15 (205) HIRS.
+#   NOAA15 (205) HIRS. Stop thinning NOAA14 HIRS following NOAA16 problems.
 #=======================================================================
 
   else
@@ -162,18 +162,12 @@ do
         hirslthin=3
         amsuathin=3
       else
-        hirslthin=2
+        hirslthin=1
         amsuathin=1
       fi
 
-      dtnoaa16=2000090100
-      if [[ $BASETIME -lt $dtnoaa16 ]] ; then
-        numpass=1
-        passlist="205"
-      else
-        numpass=2
-        passlist="205 206"
-      fi
+      numpass=1
+      passlist="205"
 
 # pre-screening control parameters
 # --------------------------------

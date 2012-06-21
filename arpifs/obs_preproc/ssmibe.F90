@@ -160,7 +160,7 @@ SATBODY(KPOINT,MDBS1DVC)= PRADCOST
 
 !*          2.5         RADIANCE DEPARTURE
 
-SATBODY(KPOINT,MDBSSRDE)= PRADDEP
+!==SATBODY(KPOINT,MDBSSRDE)= PRADDEP
 
 !*
 !-----------------------------------------------------------------------

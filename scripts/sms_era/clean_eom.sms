@@ -17,7 +17,7 @@ DESCRIPTION
 #  Clean endofmonth files
 #======================================================================
 
-MoD=$ERAPRODUCTS/$EXPVER/endmonth/da
+MoD=$ERAPRODUCTS/$EXPVER/endmonth
 DaD=/era/epos/$EXPVER
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )

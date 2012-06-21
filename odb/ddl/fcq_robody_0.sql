@@ -9,4 +9,4 @@ SELECT
    press, press_rl, obsvalue, biascorr,
    final                                       //  update
 FROM  index, hdr, body, update_1
-WHERE  (obstype = $obstype) AND (obschar.codetype = $codetype)
+WHERE  (obstype = $obstype) AND (codetype = $codetype)

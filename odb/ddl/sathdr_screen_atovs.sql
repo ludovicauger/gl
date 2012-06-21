@@ -18,5 +18,6 @@ CREATE VIEW sathdr_screen_atovs AS
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE kset = $kset
      AND obstype = $satem 
-     AND obschar.codetype = $atovs
+     AND codetype = $atovs
+//   AND obschar.codetype = $atovs
 ;

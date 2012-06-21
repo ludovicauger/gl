@@ -1,5 +1,5 @@
 :
-# smon           version:  20030611
+# smon           version:  20040826
 set -eux
 set -v
 #===============================================================================
@@ -10,7 +10,7 @@ set -v
 #  Purpose : Interface to script satmon_monitor doing the satellite monitoring
 #  --------                      for one PERIOD_4D
 #
-#  Usage   : smon -m smon_smsmode    [smon_smsmode=GEOS/NOAA/DMSP/O3/AMV/AIRS]
+#  Usage   : smon -m smon_smsmode    [smon_smsmode=GEOS/NOAA/DMSP/O3/O3KNMI/AMV/AIRS/EARS]
 #  -------
 #
 #  Parameters : smon_smsmode and several environment and prepIFS variables
@@ -35,7 +35,9 @@ set -v
 #							 most recent file is kept.
 #           20030514   sts   Added SMSMODE "AIRS" to MONITOR_OPTIONS
 #                            Added "AIRS" to initial checks on smon_smsmode
-#===============================================================================
+#           20040729   Gerald van der Gijn: Added SMSMODE "EARS" to MONITOR_OPTIONS
+#           20040729   Antje Dethof: Added SMSMODE "O3KNMI" to MONITOR_OPTIONS
+#==================================================================================
 set +v
 
 #====================================================
@@ -68,10 +70,10 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
-if [[ $SMSMODE != @(GEOS|NOAA|DMSP|O3|TEMP|PWC|AMV|AIRS) ]] ; then
+if [[ $SMSMODE != @(GEOS|NOAA|DMSP|O3|O3KNMI|TEMP|PWC|AMV|AIRS|EARS) ]] ; then
   echo $USAGE >&2
   echo "Invalid value for parameter 'smon_smsmode'"
-  echo "Valid values are 'GEOS', 'NOAA', 'DMSP', 'O3', 'TEMP','PWC','AMV' or 'AIRS'"
+  echo "Valid values are 'GEOS', 'NOAA', 'DMSP', 'O3', 'O3KNMI', 'TEMP', 'PWC', 'AMV', 'AIRS' or 'EARS'"
   exit 2
 fi
 
@@ -81,16 +83,21 @@ fi
 RECIPIENT=${OWNER}; export RECIPIENT # Email adress of person to notify in case of failure
 # Class to be used to determine satellite names
 CLASS_SATNAMES=od
-[[ $SMSMODE = @(O3|TEMP|PWC) ]] && CLASS_SATNAMES=e4 ; export CLASS_SATNAMES
+[[ $SMSMODE = @(O3|O3KNMI|TEMP|PWC) ]] && CLASS_SATNAMES=e4 ; export CLASS_SATNAMES
                                           # (might differ from CLASS, e.g. for ERA)
 
-if [[ $PERIOD_4D -gt $PERIOD ]] ; then
-  hinc=$(( PERIOD_4D - PERIOD ))
-  firsttime=$( newdate  $BASETIME  -$hinc )
-else
-  firsttime=$BASETIME
-fi
-lasttime=$BASETIME
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hinc=0
+while [[ $((hinc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hinc=$((hinc-PERIOD))
+done
+firsttime=$( newdate  $BASETIME  $hinc )
+
+while [[ $hinc -lt $window_end_4d ]] ; do
+  lasttime=$( newdate  $BASETIME  $hinc )
+  hinc=$((hinc+PERIOD))
+done
+
 CALLTIME=$firsttime  ; export CALLTIME # Time of current $PERIOD-h - cycle
 
 #-------------------------------------------------------------------------------------------
@@ -111,14 +118,16 @@ if [[ $OPTIONS = "none" ]] ; then
    echo "No monitoring for ${SMSMODE} required"
    exit 0
 elif [[ $OPTIONS = "ops" ]] ; then
-   [[ $SMSMODE = "GEOS" ]] && MONITOR_OPTIONS=$mon_opt_geos_ops
-   [[ $SMSMODE = "NOAA" ]] && MONITOR_OPTIONS=$mon_opt_noaa_ops
-   [[ $SMSMODE = "DMSP" ]] && MONITOR_OPTIONS=$mon_opt_dmsp_ops
-   [[ $SMSMODE = "O3" ]]   && MONITOR_OPTIONS=$mon_opt_o3_ops
-   [[ $SMSMODE = "TEMP" ]] && MONITOR_OPTIONS=$mon_opt_temp_ops
-   [[ $SMSMODE = "PWC" ]]  && MONITOR_OPTIONS=$mon_opt_pwc_ops
-   [[ $SMSMODE = "AMV" ]]  && MONITOR_OPTIONS=$mon_opt_amv_ops
-   [[ $SMSMODE = "AIRS" ]] && MONITOR_OPTIONS=$mon_opt_airs_ops
+   [[ $SMSMODE = "GEOS" ]]    && MONITOR_OPTIONS=$mon_opt_geos_ops
+   [[ $SMSMODE = "NOAA" ]]    && MONITOR_OPTIONS=$mon_opt_noaa_ops
+   [[ $SMSMODE = "DMSP" ]]    && MONITOR_OPTIONS=$mon_opt_dmsp_ops
+   [[ $SMSMODE = "O3" ]]      && MONITOR_OPTIONS=$mon_opt_o3_ops
+   [[ $SMSMODE = "O3KNMI" ]]  && MONITOR_OPTIONS=$mon_opt_o3knmi_ops
+   [[ $SMSMODE = "TEMP" ]]    && MONITOR_OPTIONS=$mon_opt_temp_ops
+   [[ $SMSMODE = "PWC" ]]     && MONITOR_OPTIONS=$mon_opt_pwc_ops
+   [[ $SMSMODE = "AMV" ]]     && MONITOR_OPTIONS=$mon_opt_amv_ops
+   [[ $SMSMODE = "AIRS" ]]    && MONITOR_OPTIONS=$mon_opt_airs_ops
+   [[ $SMSMODE = "EARS" ]]    && MONITOR_OPTIONS=$mon_opt_ears_ops
 else
    MONITOR_OPTIONS="$OPTIONS"
 fi

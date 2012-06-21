@@ -18,6 +18,7 @@ SUBROUTINE PREINTSAD(KDLEN,KLEN,KSET,&
 !****  PREINTSAD  - ADJOINT OF PREINTS
 
 !     CARLA CARDINALI            18/03/92       ECMWF
+!     P. Viterbo  04-05-28 : surf library and new surface units.
 
 !     PURPOSE
 !     -------
@@ -279,9 +280,6 @@ DO  JOBS = 1,ILEN
 !  ECVEGE(IABNOB)=PVEG(JOBS)
 
   IF(LECMWF)THEN
-    PWS(JOBS)=PWS(JOBS)/1000._JPRB
-    PWL(JOBS)=PWL(JOBS)/2000._JPRB
-    PSN(JOBS)=PSN(JOBS)/1000._JPRB
     PZ0(JOBS)=PZ0(JOBS)/RG
   ENDIF
 

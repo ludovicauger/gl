@@ -1,16 +1,15 @@
 SUBROUTINE STEPOTL(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS&
- & ,LELAM    ,LNHDYN   ,LRUBC    ,LPC_OLD  , LPC_NOTR  
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    , &
+ &                    LNHDYN   ,LRUBC    ,LPC_OLD
 USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
+USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 #ifdef DOC
 
@@ -63,26 +62,28 @@ USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original    : 87-10-15
-!        J N Thepaut : allow for obs in TL configuration.
-!        M.Hamrud    : 95-10-30 New form for CDCONF
-!        F. Bouttier : 95-12-28 Clean calls to OBSV using config string
-!        M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
-!        D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
-!        M.Hamrud    : 00-10-25 implementation of transform package
-!        C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
-!        G. Radnoti  : 01-03-15 Aladin spectral transform package
-!        J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     --------------------------------------------------- 
+! Modifications
+! -------------
+!   Original    : 87-10-15
+!   J N Thepaut : allow for obs in TL configuration.
+!   M.Hamrud    : 95-10-30 New form for CDCONF
+!   F. Bouttier : 95-12-28 Clean calls to OBSV using config string
+!   M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
+!   D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
+!   M.Hamrud    : 00-10-25 implementation of transform package
+!   C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
+!   G. Radnoti  : 01-03-15 Aladin spectral transform package
+!   J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IJUM
@@ -113,10 +114,13 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
-IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
 call gstats(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -220,7 +224,7 @@ IF(CDCONF(9:9) /= '0')THEN
 !* !!!! This condition could be potential problem for RUBC !!!
 !* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
 !*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    IF (NSITER > 0.AND.((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR)) THEN
+    IF (NSITER > 0.AND.LNHDYN.AND.LPC_OLD) THEN
       IF (NCURRENT_ITER == 0) THEN
         CALL ESPAWR
       ELSEIF (NCURRENT_ITER /= 0) THEN

@@ -5,7 +5,7 @@ extern char *IOresolve_env(const char *str); /* from libioassign.a */
 #include <sys/types.h>
 #include <sys/stat.h>
 
-extern int static_mode;
+extern int ODBstatic_mode;
 
 XPRIVATE const char spath[] = "ODB_SRCPATH";
 XPRIVATE const char outpath[] = "ODB_OUTPATH";
@@ -24,7 +24,7 @@ fixenv(const char *name, const char *value)
 typedef struct _ODB_StatFunc {
   char *dbname;
   char *viewname;
-  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables);
+  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it);
   struct _ODB_StatFunc *next;
 } ODB_StatFunc;
 
@@ -39,9 +39,9 @@ typedef struct _Dyn_Handles {
   char *so_file;
   union {
     void *entry;
-    ODB_Funcs *(*func)(void *V, ODB_Pool *pool, int *ntables);
+    ODB_Funcs *(*func)(void *V, ODB_Pool *pool, int *ntables, int it);
   } u;
-  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables);
+  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it);
   struct _Dyn_Handles *next;
 } Dyn_Handles;
 
@@ -105,7 +105,7 @@ PRIVATE char *dlerror(void) { return dl_errmsg; }
 PUBLIC void
 ODB_addstatfunc(const char *dbname,
 		const char *viewname,
-		ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables))
+		ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it))
 {
   if (dbname && anchor) {
     ODB_StatFunc *pst;
@@ -188,10 +188,8 @@ ODB_linkview_static(const int *handle,
 	int inumt = get_max_threads_();
 	int it;
 	for (it = 1; it <= inumt ; it++) {
-	  ODB_Funcs *pf;
-	  pf = st->anchor(NULL, p, NULL);
-	  pf->it = it;
-	  ODB_add_funcs(p, pf);
+	  ODB_Funcs *pf = st->anchor(NULL, p, NULL, it);
+	  ODB_add_funcs(p, pf, it);
 	} /* for (it = 1; it <= inumt ; it++) */
       }
     } /* FORPOOL */
@@ -229,7 +227,7 @@ ODB_linkdb_static(const char *dbname,
 
   if (st) {
     /* Get no. of TABLEs (indepedent of pools) */
-    st->anchor(NULL, NULL, &rc);
+    st->anchor(NULL, NULL, &rc, 0);
   }
 
  finish:
@@ -247,7 +245,7 @@ ODB_create_pool_static(int handle,
   ODB_Pool *p = NULL;
 
   if (dbname) {
-    ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables) = NULL;
+    ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it) = NULL;
     ODB_StatFunc *pst;
 
     for (pst = first_st; pst != NULL; pst = pst->next) {
@@ -274,14 +272,14 @@ ODB_create_pool_static(int handle,
       p->pm = ODB_get_poolmask_by_handle(handle);
 
       p->add_var = ODB_add_var;
-      anchor(&func, p, NULL);
+      anchor(&func, p, NULL, 0);
       
       p->load = func.load;
       p->store = func.store;
       
       p->funcs  = NULL;
       p->nfuncs = 0;
-      p->nfuncs = func.create_funcs(p, is_new);
+      p->nfuncs = func.create_funcs(p, is_new, 0);
       
       p->next = NULL;
       p->inuse = 1;
@@ -334,7 +332,7 @@ codb_makeview_(const int  *handle,
   DECL_FTN_CHAR(set);
   DECL_FTN_CHAR(query);
 
-  if (static_mode) {
+  if (ODBstatic_mode) {
     rc = -1; /* N/A in static mode */
     goto finish;
   }
@@ -501,7 +499,7 @@ link_dynamically(const char *dbname,
   if (rldpath && rldpath_only) value_rldpath_only = atoi(rldpath_only);
   if (rld_now) runtime_load_now = atoi(rld_now);
 
-  if (Myproc == 0) codb_procdata_(&Myproc, NULL, NULL);
+  if (Myproc == 0) codb_procdata_(&Myproc, NULL, NULL, NULL, NULL);
 
   if (do_trace) {
     TracE.handle = -1;
@@ -553,7 +551,11 @@ link_dynamically(const char *dbname,
   }
   
   if (dynlink->handle) {
-    ODB_del_vars(dbname, dynlink->viewname);
+    int inumt = get_max_threads_();
+    int it;
+    for (it = 1; it <= inumt; it++) {
+      ODB_del_vars(dbname, dynlink->viewname, it);
+    }
     DYNAMIC_CLOSE(dynlink->handle, dlretcode);
     if (dlretcode != 0) { /* Failed : Cannot close */
       DYNAMIC_ERROR("dlclose",dynlink->dbname);
@@ -625,7 +627,7 @@ link_dynamically(const char *dbname,
 
   if (!viewname) {
     /* Get no. of TABLEs (indepedent of pools) */
-    dynlink->anchor(NULL, NULL, &rc);
+    dynlink->anchor(NULL, NULL, &rc, 0);
   }
 
  finish:
@@ -656,7 +658,7 @@ ODB_undo_dynlink(const char *dbname, boolean views_only)
   ODB_Trace TracE;
   const char trace_text[] = "undo_dynlink for ";
 
-  if (static_mode) 
+  if (ODBstatic_mode) 
     return 0; /* N/A in static mode => return code = 0 is okay */
 
   if (do_trace) {
@@ -684,7 +686,16 @@ ODB_undo_dynlink(const char *dbname, boolean views_only)
       
       if ((views_only && dynlink->viewname) || !views_only) {
 	char *viewname = views_only ? dynlink->viewname : NULL;
-	ODB_del_vars(dbname, viewname);
+	int it = 0;
+	if (viewname) {
+	  int inumt = get_max_threads_();
+	  for (it = 1; it <= inumt ; it++) {
+	    ODB_del_vars(dbname, viewname, it);
+	  }
+	}
+	else {
+	  ODB_del_vars(dbname, viewname, it);
+	}
 	
 	count++;
 #ifdef DEBUG
@@ -741,7 +752,7 @@ codb_linkview_(const int *handle,
   ODB_Pool *p;
   DECL_FTN_CHAR(viewname);
 
-  if (static_mode) {
+  if (ODBstatic_mode) {
     ODB_linkview_static(handle, viewname, retcode, viewname_len);
     return;
   }
@@ -783,9 +794,8 @@ codb_linkview_(const int *handle,
 	int inumt = get_max_threads_();
 	int it;
 	for (it = 1; it <= inumt ; it++) {
-	  ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL);
-	  pf->it = it;
-	  ODB_add_funcs(p, pf);
+	  ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL, it);
+	  ODB_add_funcs(p, pf, it);
 	} /* for (it = 1; it <= inumt ; it++) */
       }
     } /* FORPOOL */
@@ -808,7 +818,7 @@ codb_linkdb_(const char *dbname,
   Dyn_Handles *dynlink = NULL;
   DECL_FTN_CHAR(dbname);
 
-  if (static_mode) {
+  if (ODBstatic_mode) {
     ODB_linkdb_static(dbname, retcode, dbname_len);
     return;
   }
@@ -878,7 +888,7 @@ ODB_create_pool(int handle,
 {
   ODB_Pool *p = NULL;
 
-  if (static_mode) {
+  if (ODBstatic_mode) {
     return ODB_create_pool_static(handle, dbname, poolno, is_new);
   }
 
@@ -957,14 +967,14 @@ ODB_create_pool(int handle,
     p->pm = ODB_get_poolmask_by_handle(handle);
 
     p->add_var = ODB_add_var;
-    (void) dynlink->anchor(&func, p, NULL);
+    (void) dynlink->anchor(&func, p, NULL, 0);
 
     p->load = func.load;
     p->store = func.store;
 
     p->funcs  = NULL;
     p->nfuncs = 0;
-    p->nfuncs = func.create_funcs(p, is_new);
+    p->nfuncs = func.create_funcs(p, is_new, 0);
 
     p->next = NULL;
     p->inuse = 1;

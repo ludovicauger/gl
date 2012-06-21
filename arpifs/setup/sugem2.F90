@@ -382,8 +382,8 @@ ENDIF
 !*       3.    Initialize trigonometric lines of longitudes.
 !              ---------------------------------------------
 
-CALL GSTATS(1944,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,IROF,JLON,ZLON)
+CALL GSTATS(1406,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,IROF,JLON,ZLON)
 DO JGL = ISTLAT,IENDLAT
   IGLG=MYLATS(JGL)
   IF ((IGLG <= 0).OR.(IGLG >= NDGLG+1)) THEN
@@ -406,7 +406,7 @@ DO JGL = ISTLAT,IENDLAT
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
-CALL GSTATS(1944,1)
+CALL GSTATS(1406,1)
 
 !     ------------------------------------------------------------------
 

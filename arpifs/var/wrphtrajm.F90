@@ -25,7 +25,7 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !     -------
 
 !     Externals. FILLB    - interface to packing routines
-!     ---------- MIOWRITE - write routine from MIO package
+!     ---------- 
 
 !     Reference.
 !     ----------
@@ -43,12 +43,12 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !                     physics of Meteo-France (M. Janiskova)
 !           97-05-05, adapted for message passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMTPHY  , ONLY : NLENGT95B,TRAJPHYS
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
@@ -72,11 +72,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(NPROMA)
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "fillb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
 

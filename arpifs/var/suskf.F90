@@ -26,11 +26,11 @@ subroutine suskf
 !       Original   97-01-16
 !     Y.Tremolet   02-08-06  Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMSP    , ONLY : SPVOR    ,SPDIV   ,SPGFL
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCVA   , ONLY : YSCALP , YSCALPSQRT
@@ -59,16 +59,13 @@ REAL(KIND=JPRB) :: zritz,zps,zalpha,zzps
 LOGICAL :: llspfce
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "readvec.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarinad.intfb.h"
 #include "posnam.intfb.h"
+#include "readvec.intfb.h"
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
@@ -175,7 +172,8 @@ do jvec=1,NSKFVECS
   call CAIN (YL_ZZVECS(jvec))
   YL_ZZVECS(jvec) = 0.0_JPRB
   call CHAVARINAD (YL_ZZVECS(jvec))
-  YL_ZZVECS(jvec)%initcv(:) = YL_ZZVECS(jvec)%initcv(:) * YSCALPSQRT%data(:)
+  IF (YL_ZZVECS(jvec)%linitcv) YL_ZZVECS(jvec)%initcv(:) = &
+                       & YL_ZZVECS(jvec)%initcv(:) * YSCALPSQRT%data(:)
   IF (YL_ZZVECS(jvec)%lmoderr) YL_ZZVECS(jvec)%moderr(:) = 0.0_JPRB
   IF (YL_ZZVECS(jvec)%ltovscv) YL_ZZVECS(jvec)%tovscv(:) = 0.0_JPRB
   IF (YL_ZZVECS(jvec)%lam1d  ) YL_ZZVECS(jvec)%lamcv(:)  = 0.0_JPRB
@@ -340,4 +338,4 @@ DEALLOCATE (zwork2)
 DEALLOCATE(JNDX)
 
 IF (LHOOK) CALL DR_HOOK('SUSKF',1,ZHOOK_HANDLE)
-end
+end subroutine suskf

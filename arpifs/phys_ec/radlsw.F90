@@ -147,8 +147,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV) 
 REAL(KIND=JPRB)                  :: PQRAIN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PRAINT(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNBAS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNTOP(KLON) 
@@ -210,8 +210,6 @@ REAL(KIND=JPRB) ::&
  & , ZKICFU1(KLON)      , ZKICFU2(KLON)  
 REAL(KIND=JPRB) :: ZSUDU(KLON)   , ZPARF(KLON)       , ZUVDF(KLON)
 INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JRTM, JSW, INDLAY
-
-LOGICAL :: LLINTRP
 
 REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
  & ZMSAID, ZMSAIU, ZMSALD, ZMSALU, ZMTCONV, &
@@ -308,35 +306,6 @@ DO JK = 1 , KLEV
     ZFLUC(JL,2,JK) = 0.0_JPRB
   ENDDO
 ENDDO
-
-!** INPUTS ARE FULL LEVEL TEMPERATURES + SURFACE TEMPERATURE
-!        INTERPOLATION TO GET HALF-LEVEL TEMPERATURES FOLLOWS
-!        WHAT IS DONE IN *RADINT* AND *RADHEAT*
-
-!* LLINTRP=.T.  Half-level temperatures on the coarse grid are
-!               vertically interpolated linearly with horizontal
-!               sampled pressure from the full-level temperatures
-!               of the sampled grid.
-
-!* LLINTRP=.F.  Half-level temperatures are those horizontally
-!               sampled on the coarse grid
-
-LLINTRP=.FALSE.
-IF (LLINTRP) THEN
-  DO JK=2,KLEV
-    DO JL=KIDIA,KFDIA
-      PTH(JL,JK)=(PT  (JL,JK-1)*PAP  (JL,JK-1)&
-       & *(PAP  (JL,JK)-PAPH  (JL,JK))&
-       & +PT  (JL,JK)*PAP  (JL,JK)*(PAPH  (JL,JK)-PAP  (JL,JK-1)))&
-       & *(1.0_JPRB/(PAPH  (JL,JK)*(PAP  (JL,JK)-PAP  (JL,JK-1))))  
-    ENDDO
-  ENDDO
-  DO JL=KIDIA,KFDIA
-    PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))&
-     & /(PAP  (JL,1)-PAPH  (JL,2))   
-    PTH(JL,KLEV+1)= PTS(JL)
-  ENDDO
-ENDIF
 
 DO JK=1,KLEV
   JKL=KLEV+1-JK

@@ -1,28 +1,25 @@
 SUBROUTINE NNMI3
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
- & NCPEC2   ,NTMAX    ,NTPEC2  
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,NCPEC2   , &
+ &                    NTMAX    ,NTPEC2  
 USE YOMGEM   , ONLY : RSTRET
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPINDX  ,NSPZERO  ,NSPNSUM
 USE YOMDYN   , ONLY : TSTEP    ,TDT
-USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
- & NFILTM   ,NVMODPP  ,&
- & LRPIMP   ,LSPNDG   ,&
- & LRSPSL   ,LICONV   ,LASSI  
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,NFILTM   , &
+ &                    NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL   ,LICONV   , &
+ &                    LASSI  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
- & LTWOTL   ,LFPOS   ,LFULLIMP  
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL   , &
+ &                    LFPOS
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
-USE GMV_SUBS  , ONLY : SETUP_GMV
+USE GMV_SUBS , ONLY : SETUP_GMV
 
 #ifdef DOC
-
 !**** *NNMI3* - NON-LINEAR NORMAL MODE INITIALIZATION FOR 3-D P.E.M.
 
 !     PURPOSE.   TO PERFORM THE NON-LINEAR NORMAL MODE INITIALIZATION
@@ -64,68 +61,56 @@ USE GMV_SUBS  , ONLY : SETUP_GMV
 !        - BASED ON THE ROUTINE NNMI2 WRITTEN BY
 !        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
 
-!     MODIFICATIONS.
-!     --------------
-!        ORIGINAL : 90-01-14
-!        PASCAL MARQUET : 90-12-15 : INTRODUCTION OF IMPLICIT NMI SCHEME
-!        PASCAL MARQUET : 91-02-15 : INTRODUCTION OF MIXED NMI SCHEME ON
-!                                    THE GEOGRAPHIC SPHERE.
-!        PASCAL MARQUET : 91-07-07 : psi AND khi TRANSFORMATION FOR TRAGEO
-!        D. GIARD       : 92-05-12 : no test on vertical mode for LTIDEDG
-!        D. GIARD       : 92-05-22 : configuration '0' for IOPACK
-!                                    new call to UPDTIM (time-step = 1.)
-!        D. GIARD       : 92-09-03 : calls to REMARK2
-!        D. GIARD       : 92-07-15 : additionnal NNMI step to test convergence
-!                                    EMERAUDE diabatic scheme
-!        D. GIARD       : 92-11-26 : LRSPSL to restore Ps, final form
-!        ECMWF          : 93-??-?? : NVMOD --> NVMODM ; call to RDPINMI
-!        D. GIARD       : 92-12-23 : time-step = RTACUMT, instead of 1., for
-!                                    total tendencies (EMERAUDE diab. scheme)
-!        D. GIARD       : 93-03-19 : in case of stretching, tendencies are
-!                                    needed up to n=NTMAX, instead of NSMAX
-!        D. GIARD       : 93-04-08 : time-step for dynamical tendencies
-!        F RABIER       : 93-12-10 : write-up trajectory if LTRAJ
-!        C. TEMPERTON   : 93-11-01 : switch (LEULNMI) to use Eulerian
-!                                    tendencies in the "Machenhauer" step
-!        M. Hamrud      : 93-11-09 : memory savings
-!        J.N. Thepaut   : 94-02-21 : tidying up of initialization of ps
-!        C. Temperton   : 95-02-06 : two-time-level scheme
-!        L. Isaksen     : 95-06-06 : Reordering of spectral arrays
-!        D. Giard       : 95-06-06 : time-step for semi-lag. tendencies
-!        D. Giard       : 95-08-30 : corrections
-!        M.Hamrud       : 95-10-30 : Changed CLCONF def.
-!        C. Temperton   : 96-01-09 : LASSI (adiabatic NMI at small scales
-!                                    only)
-!        J.N. Thepaut   : 95-12-21 : exclusion of physical tendencies in nmi of increments.
-!        D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
-!        D.Salmond (15-10-01) FULLIMP mods
-!******************************************************************************************
+! Modifications
+! -------------
+!   ORIGINAL : 90-01-14
+!   PASCAL MARQUET : 90-12-15 : INTRODUCTION OF IMPLICIT NMI SCHEME
+!   PASCAL MARQUET : 91-02-15 : INTRODUCTION OF MIXED NMI SCHEME ON
+!                               THE GEOGRAPHIC SPHERE.
+!   PASCAL MARQUET : 91-07-07 : psi AND khi TRANSFORMATION FOR TRAGEO
+!   D. GIARD       : 92-05-12 : no test on vertical mode for LTIDEDG
+!   D. GIARD       : 92-05-22 : configuration '0' for IOPACK
+!                               new call to UPDTIM (time-step = 1.)
+!   D. GIARD       : 92-09-03 : calls to REMARK2
+!   D. GIARD       : 92-07-15 : additionnal NNMI step to test convergence
+!                               EMERAUDE diabatic scheme
+!   D. GIARD       : 92-11-26 : LRSPSL to restore Ps, final form
+!   ECMWF          : 93-??-?? : NVMOD --> NVMODM ; call to RDPINMI
+!   D. GIARD       : 92-12-23 : time-step = RTACUMT, instead of 1., for
+!                               total tendencies (EMERAUDE diab. scheme)
+!   D. GIARD       : 93-03-19 : in case of stretching, tendencies are
+!                               needed up to n=NTMAX, instead of NSMAX
+!   D. GIARD       : 93-04-08 : time-step for dynamical tendencies
+!   F RABIER       : 93-12-10 : write-up trajectory if LTRAJ
+!   C. TEMPERTON   : 93-11-01 : switch (LEULNMI) to use Eulerian
+!                               tendencies in the "Machenhauer" step
+!   M. Hamrud      : 93-11-09 : memory savings
+!   J.N. Thepaut   : 94-02-21 : tidying up of initialization of ps
+!   C. Temperton   : 95-02-06 : two-time-level scheme
+!   L. Isaksen     : 95-06-06 : Reordering of spectral arrays
+!   D. Giard       : 95-06-06 : time-step for semi-lag. tendencies
+!   D. Giard       : 95-08-30 : corrections
+!   M.Hamrud       : 95-10-30 : Changed CLCONF def.
+!   C. Temperton   : 96-01-09 : LASSI (adiabatic NMI at small scales
+!                               only)
+!   J.N. Thepaut   : 95-12-21 : exclusion of physical tendencies in nmi of
+!                               increments.
+!   D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
+!   D.Salmond (15-10-01) FULLIMP mods
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: I, ICONF, IMODE, IMODES, IOMASTER, ISEFRE,&
  & ISP, ISPACE, ITERMAX, J, JITER, JK, JN  
 
-LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX, LLFULLIMPX
+LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX
 
 REAL(KIND=JPRB) :: ZT1, ZT2
-
-INTERFACE
-#include "user_clock.h"
-END INTERFACE
-
-#include "mo3dprj.intfb.h"
-#include "mvtend.intfb.h"
-#include "rdpinmi.intfb.h"
-#include "rdspec.intfb.h"
-#include "spnorm.intfb.h"
-#include "stepo.intfb.h"
-#include "sualltt.intfb.h"
-#include "suunltt.intfb.h"
-#include "updtim.intfb.h"
-#include "wrspec.intfb.h"
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
@@ -143,9 +128,27 @@ CHARACTER (LEN = 40) ::  CLMARK,CLTIME
 CHARACTER (LEN = 10) ::  CLTIMEOD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "user_clock.h"
+END INTERFACE
+
+#include "mo3dprj.intfb.h"
+#include "mvtend.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "rdspec.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "sualltt.intfb.h"
+#include "suunltt.intfb.h"
+#include "updtim.intfb.h"
+#include "wrspec.intfb.h"
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('NNMI3',0,ZHOOK_HANDLE)
-IOMASTER=MIN(NPROC,1)
-LLPRINT=MYPROC == IOMASTER
+
 !     ------------------------------------------------------------------
 
 !*       0.    PREAMBLE.
@@ -176,6 +179,9 @@ ELSE
 ENDIF
 
 !*    0.2    DIAGNOSTICS.
+
+IOMASTER=MIN(NPROC,1)
+LLPRINT=MYPROC == IOMASTER
 
 IF (LLPRINT) THEN
   WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
@@ -221,8 +227,6 @@ LLSLAGX  = LSLAG
 LSLAG  = .FALSE.
 LLTWOTLX = LTWOTL
 LTWOTL = .FALSE.
-LLFULLIMPX  = LFULLIMP
-LFULLIMP  = .FALSE.
 CALL SETUP_GMV
 
 !     ------------------------------------------------------------------
@@ -359,8 +363,9 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
     ENDIF
 
-!* SPECIAL TREATMENT FOR THE INITIALISATION OF THE INCREMENTS IN THE INCREMENTAL
-! APPROACH WHERE WE DO NOT WANT TO TOUCH WAVE NUMBERS DIABATICALLY INITIALISED
+! * SPECIAL TREATMENT FOR THE INITIALISATION OF THE INCREMENTS
+!   IN THE INCREMENTAL APPROACH
+!   WHERE WE DO NOT WANT TO TOUCH WAVE NUMBERS DIABATICALLY INITIALISED
 ! (caution : should be done in Hough space on geographical sphere)
 
 ! -- same code is used to initialize a [3DVAR] analysis after interpolation
@@ -433,7 +438,6 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 LSLAG  = LLSLAGX
 LTWOTL = LLTWOTLX
-LFULLIMP  = LLFULLIMPX
 CALL SETUP_GMV
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')

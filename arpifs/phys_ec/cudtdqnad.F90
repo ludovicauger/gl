@@ -108,6 +108,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
 
@@ -168,6 +169,8 @@ REAL(KIND=JPRB) ::     ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),&
 INTEGER(KIND=JPIM) :: IKB, JK, jl
 
 REAL(KIND=JPRB) :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZRGP5, ZTARG5, ZZP5
+
+LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttre.h"
@@ -201,7 +204,9 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-if (.not.lepcld.or.lphylin) then
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+if (LLTEST) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       plude5(jl,jk)=0.0_JPRB
@@ -211,110 +216,64 @@ ENDIF
 
 DO JK=KTOPM2,KLEV
 
-  IF (LPHYLIN) THEN
-
-    IF(JK < KLEV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
           ZTARG5=PTEN5(JL,JK)
           ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
           ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-          ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
-           & (PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
-           & PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
-           & +RLMLT*PLGLAC5(JL,JK)&
-           & -RLMLT*PDPMEL5(JL,JK)&
-           & -ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-           & PLUDE5(JL,JK)-&
-           & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))  
+        ELSE
+          ZALV5=FOELHM(PTEN5(JL,JK))
+        ENDIF
+        ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         & (PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
+         & PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
+         & +RLMLT*PLGLAC5(JL,JK)&
+         & -RLMLT*PDPMEL5(JL,JK)&
+         & -ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         & PLUDE5(JL,JK)-&
+         & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))  
 
 ! increment of dry static energy
-          PENTH5(JL,JK)= ZDTDT5*RCPD
+        PENTH5(JL,JK)= ZDTDT5*RCPD
 
-          PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-          ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-           & (PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
-           & PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
-           & PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-           & PLUDE5(JL,JK)-&
-           & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-        ENDIF
-      ENDDO
-
-    ELSE
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-          ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-          ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
-           & (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
-           & ZALV5*&
-           & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-
-! increment of dry static energy
-          PENTH5(JL,JK)= ZDTDT5*RCPD
-
-          ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-           & (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
-           & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-        ENDIF
-      ENDDO
-    ENDIF
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+        ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         & (PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
+         & PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
+         & PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         & PLUDE5(JL,JK)-&
+         & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
 
   ELSE
-
-    IF(JK < KLEV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG5=PTEN5(JL,JK)
+          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
+          ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+        ELSE
           ZALV5=FOELHM(PTEN5(JL,JK))
-          ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
-           & (PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
-           & PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
-           & +RLMLT*PLGLAC5(JL,JK)&
-           & -RLMLT*PDPMEL5(JL,JK)&
-           & -ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-           & PLUDE5(JL,JK)-&
-           & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))  
+        ENDIF
+        ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         & (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
+         & ZALV5*&
+         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
 
 ! increment of dry static energy
-          PENTH5(JL,JK)= ZDTDT5*RCPD
+        PENTH5(JL,JK)= ZDTDT5*RCPD
 
-          PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-          ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-           & (PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
-           & PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
-           & PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-           & PLUDE5(JL,JK)-&
-           & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-        ENDIF
-      ENDDO
-
-    ELSE
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          ZALV5=FOELHM(PTEN5(JL,JK))
-          ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
-           & (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
-           & ZALV5*&
-           & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-
-! increment of dry static energy
-          PENTH5(JL,JK)= ZDTDT5*RCPD
-
-          ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-           & (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
-           & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
-          PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-        ENDIF
-      ENDDO
-    ENDIF
-
+        ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         & (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
+         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
   ENDIF
 
 ENDDO

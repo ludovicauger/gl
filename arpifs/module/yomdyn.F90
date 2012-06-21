@@ -51,6 +51,9 @@ REAL(KIND=JPRB) :: REPSP1
 ! FRANDH   : threshold for the wavenumber dependency.
 ! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
 ! SLEVDH2  : second threshold for the pressure dependency scaled by VP00.
+! SLEVDH3  : third threshold for the pressure dependency scaled by VP00
+!            (used to bound the vertical increase of diffusion in the
+!            upper stratosphere).
 ! NSREFDH  : threshold for the truncation dependency.
 
 ! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
@@ -84,6 +87,7 @@ REAL(KIND=JPRB) :: REXPDH
 REAL(KIND=JPRB) :: FRANDH
 REAL(KIND=JPRB) :: SLEVDH
 REAL(KIND=JPRB) :: SLEVDH2
+REAL(KIND=JPRB) :: SLEVDH3
 INTEGER(KIND=JPIM) :: NSREFDH
 REAL(KIND=JPRB),ALLOCATABLE:: RDIVOR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIDIV(:,:)
@@ -257,9 +261,9 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! SIRPRN  : auxiliary variable for SITNU,SITNUA
 ! NSITER  : number of iterations to treat the non linear semi-implicit terms
 !           in the non-hydrostatic scheme.
-! LSIMPLE_FIRST, LSIMPLE_ITER, LSIMPLE_LAST  :
-!             for LFULLIMP or LNHDYN - simple or complex step
-! NCURRENT_ITER : for LFULLIMP or LNHDYN -  iteration
+! NCURRENT_ITER : for LNHDYN with PC scheme - current iteration: 
+!                   0                 - predictor
+!                   1, 2, ..., NSITER - correctors
 
 ! * PRESSURES LINKED TO A REFERENCE PRESSURE = SIPR
 ! SIALPH(NFLEVG)  : coefficients "alpha" of hydrostatics.
@@ -305,7 +309,6 @@ REAL(KIND=JPRB) :: SITIME
 REAL(KIND=JPRB) :: SIRPRG
 REAL(KIND=JPRB) :: SIRPRN
 INTEGER(KIND=JPIM) :: NSITER
-LOGICAL :: LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER
 INTEGER(KIND=JPIM) :: NCURRENT_ITER
 
 REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
@@ -378,6 +381,9 @@ REAL(KIND=JPRB) :: VNORM
 ! XIDT    : pseudo-second order uncentering factor applied to linear terms,
 !           when an alternative second-order averaging is required in the 
 !           2TL SL scheme.
+! LPC_XIDT: pseudo second order decentering in LPC_FULL PC scheme
+!           key used to allocate special buffer for needed quantities
+!           to transfer informations from predictor to corrector.
 
 ! * Switches for use of quasi-monotone interpolations:
 ! LQMW    :  Use quasi-monotone three-dimensional interpolations for wind
@@ -425,6 +431,7 @@ LOGICAL :: LELTRA
 REAL(KIND=JPRB) :: RW2TLFF
 REAL(KIND=JPRB) :: VESL
 REAL(KIND=JPRB) :: XIDT
+LOGICAL ::  LPC_XIDT
 LOGICAL :: LQMW
 LOGICAL :: LQMHW
 LOGICAL :: LQMT

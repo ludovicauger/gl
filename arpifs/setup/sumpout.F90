@@ -86,4 +86,4 @@ else
 endif
 
 IF (LHOOK) CALL DR_HOOK('SUMPOUT',1,ZHOOK_HANDLE)
-end
+end subroutine sumpout

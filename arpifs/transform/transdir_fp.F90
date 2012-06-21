@@ -33,19 +33,17 @@ SUBROUTINE TRANSDIR_FP(PGP)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)                  :: PGP(:,:,:) ! UNDETERMINED INTENT
-! === END OF INTERFACE BLOCK ===
-
 REAL(KIND=JPRB) :: ZSPSCA(NFPSCA,NSPEC2), ZSPVOR(NFPVEC,NSPEC2), ZSPDIV(NFPVEC,NSPEC2)
 
 INTEGER(KIND=JPIM) :: IVSETSC(NFPSCAG), IVSETVD(NFPVECG)
@@ -53,9 +51,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "dir_trans.h"
-#include "fptsa_dir.h"
 END INTERFACE
 
+#include "fptsa_dir.intfb.h"
 #include "sufpvset_dir.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -80,7 +78,9 @@ ENDIF
 
 !    3. Transfer to the post-processing spectral arrays
 
+CALL GSTATS(1992,0)
 CALL FPTSA_DIR(PSCA=ZSPSCA(:,:),PVOR=ZSPVOR(:,:),PDIV=ZSPDIV(:,:))
+CALL GSTATS(1992,1)
 
 !     ------------------------------------------------------------------
 

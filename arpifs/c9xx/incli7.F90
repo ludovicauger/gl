@@ -10,9 +10,8 @@ USE YOMCST   , ONLY : RPI      ,RG
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,&
- & VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,VP00  
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
 USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
  & NTPMER   ,NTPLAC   ,NPINT    ,ELONSW   ,ELATNE   ,&
@@ -87,22 +86,22 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     -------
 
 !     D. Giard    00-01-31  from EINCLI7
-!     D. Giard    00-09-15  message passing
-!     S. Kertesz  00-04-26  bug in height correction
 
 !     MODIFICATIONS
 !     -------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     D. Giard    00-09-15  message passing
+!     S. Kertesz  00-04-26  bug in height correction
+!     M.Hamrud    03-10-01  CY28 Cleaning
+!     D. Giard    04-09-15  cleaning
 
 #endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JPTYVE
+REAL(KIND=JPRB) :: PPONDER
 
-REAL(KIND=JPRB) :: Z_PONDER
-
-PARAMETER (Z_PONDER=.25_JPRB,JPTYVE=5)
+PARAMETER (PPONDER=.25_JPRB,JPTYVE=5)
 
 REAL(KIND=JPRB) :: ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY),ZMSK0(NDATX,NDATY)&
  & ,ZREL0(NDATX,NDATY),ZTPL0(NDATX,NDATY),ZTSL0(NDATX,NDATY)  
@@ -112,6 +111,9 @@ REAL(KIND=JPRB) :: ZALB1(NDGLG*NDLON),ZDEP1(NDGLG*NDLON),ZDPS1(NDGLG*NDLON)&
  & ,ZTSL1(NDGLG*NDLON)  
 REAL(KIND=JPRB) :: ZITP(JPTYVE)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX(:)
+REAL(KIND=JPRB) :: ZCV, ZDL, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
+ & ZMSK, ZPTL, ZTPL, ZTSL, ZW1, ZW2, ZZDL, ZLIS ,ZGST ,ZMIS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 CHARACTER :: CLNOMC*16,CLNOMF*10,CLFORM*12
 
@@ -122,10 +124,6 @@ INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IA, IARI, IARP, IC, ID, IDLA, &
 LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
  & LLPOLE, LLREL, LLTPL, LLTSL  
 
-REAL(KIND=JPRB) :: ZCV, ZDL, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
- & ZMSK, ZPTL, ZTPL, ZTSL, ZW1, ZW2, ZZDL, ZLIS ,ZGST  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "chk923.intfb.h"
@@ -135,14 +133,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI7',0,ZHOOK_HANDLE)
+
 !     1.1 Miscellaneous
 
-IF (LHOOK) CALL DR_HOOK('INCLI7',0,ZHOOK_HANDLE)
 ZCV= 180._JPRB/RPI
 ZDL= 180._JPRB/REAL(NDGLG,JPRB)
 ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
 ZLIS= 1.0_JPRB/REAL(NPINT,JPRB)
+ZMIS= SMANQ - 1.0_JPRB
 
 ID= 1
 
@@ -167,16 +167,12 @@ IDPS= 0
 IITP= 0
 ITPL= 0
 ITSL= 0
-DO JJ=1,NDATY
-  DO J=1,NDATX
-    ZMSK0(J,JJ)= SMANQ - 1.0_JPRB
-    ZDPS0(J,JJ)= SMANQ - 1.0_JPRB
-    ZITP0(J,JJ)= SMANQ - 1.0_JPRB
-    ZREL0(J,JJ)= SMANQ - 1.0_JPRB
-    ZTPL0(J,JJ)= SMANQ - 1.0_JPRB
-    ZTSL0(J,JJ)= SMANQ - 1.0_JPRB
-  ENDDO
-ENDDO
+ZMSK0(:,:)= ZMIS
+ZDPS0(:,:)= ZMIS
+ZITP0(:,:)= ZMIS
+ZREL0(:,:)= ZMIS
+ZTPL0(:,:)= ZMIS
+ZTSL0(:,:)= ZMIS
 
 !     ------------------------------------------------------------------
 
@@ -483,9 +479,9 @@ DO JJ=1,NDGLG
 
 !  Compute new fields
 !  Choice of the dominant type of vegetation. The dominant vegetation must
-!  exceed 25% x, otherwise, the old type is kept.
+!  exceed 25%, otherwise the old type is kept.
     ZITPN= ZITP1(I)
-    ZITPM= Z_PONDER*ZPTL
+    ZITPM= PPONDER*ZPTL
     DO JT=1,JPTYVE
       IF ((JT == NTPMER.OR.JT == NTPLAC).AND.(ZITP(JT) >= ZITPM)) THEN
         ZITPN= REAL(JT,JPRB)
@@ -518,7 +514,7 @@ DO JJ=1,NDGLG
       ZEMI1(I)= SEMIM
     ENDIF   
 
-    410 continue
+410 CONTINUE
   ENDDO
 ENDDO
 

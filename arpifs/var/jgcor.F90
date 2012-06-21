@@ -1,4 +1,4 @@
-SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,KDIM,PCV)
+SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,YD_PCV)
 
 !**** *JGCOR*    - INTERFACE TO MULTIPLICATION/DIVISION
 !*                 BY SQRT OF CORRELATION MATRIX
@@ -45,7 +45,6 @@ SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,KDIM,PCV)
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL     94-10-07
 !        L. Isaksen   95-06-06  Reordering of spectral arrays
@@ -58,53 +57,49 @@ SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,KDIM,PCV)
 !        Y.Tremolet   02-08-05  Use control_vectors.
 !        M.Hamrud     03-08-01  GFL introduction
 !        C.Fischer    03-09-30  GFL introduction for Aladin
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Fisher      17-Mar-2004 Wavelet Jb
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
- & NSPEC2   ,NUMP     ,NS3D     ,NS2D  
+ & NSPEC2   ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
  & SPSP     ,SPA3     ,SPA2     ,SPA1  
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : NGEOCOR
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LELAM
 USE YOMMP    , ONLY : NSPEC2V
-USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, VCORVO
-USE CONTROL_VECTORS
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE YOM_YGFL , ONLY : YGFL      ,YQ       ,YO3
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 LOGICAL           ,INTENT(IN)    :: LDTOUQ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCV(KDIM) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 INTEGER(KIND=JPIM) :: JMLOC, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
 
-INTERFACE
-#include "jghcor.h"
-#include "jgvcor.h"
-#include "ejghcor.h"
-#include "ejgvcor.h"
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
+#include "ejghcor.intfb.h"
+#include "ejgvcor.intfb.h"
 
 #include "abor1.intfb.h"
+#include "jghcor.intfb.h"
+#include "jgvcor.intfb.h"
 #include "jbvcor_wavelet.intfb.h"
-#include "jbvcorg_sp.intfb.h"
 #include "jghcos.intfb.h"
 #include "spa2cv.intfb.h"
-#include "wavxform.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 REAL(KIND=JPRB) :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSP(NSPEC2V)
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -117,26 +112,9 @@ IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
 
 !           1.1  Loop over wavelet scales, applying vertical correlation
 
-  ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NS3D))
-  ALLOCATE (ZSPA2(NSPEC2,NS2D))
-
-  ZSPA3(:,:,:) = SPA3(:,:,:)
-  ZSPA2(:,:)   = SPA2(:,:)
-
   DO JSCALE=1,N_WAVELET_SCALES+1
-    SPA3(:,:,:) = ZSPA3(:,:,:)
-    SPA2(:,:)   = ZSPA2(:,:)
-    CALL WAVXFORM (JSCALE,SPA3,SPA2)
-    IF (VCORVO(JSCALE)%NPTOTG == 1) THEN
-      CALL JBVCORG_SP ('P',JSCALE)
-    ELSE
-      CALL JBVCOR_WAVELET ('P',JSCALE)
-    ENDIF
-    CALL SPA2CV(SPA3,SPA2,KDIM,PCV,JSCALE)
+    CALL JBVCOR_WAVELET (JSCALE,YD_PCV,SPA3,SPA2)
   ENDDO
-
-  DEALLOCATE (ZSPA3)
-  DEALLOCATE (ZSPA2)
 
 ELSEIF(NGEOCOR == 1)THEN
 
@@ -177,7 +155,7 @@ ELSEIF(NGEOCOR == 1)THEN
 
   IF (LELAM .AND. NCONF/100 == 1) SPA1(:,:) = 0.0_JPRB
 
-  CALL SPA2CV(SPA3,SPA2,KDIM,PCV,0)
+  CALL SPA2CV(SPA3,SPA2,SIZE(YD_PCV%initcv),YD_PCV%initcv,0)
 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------
@@ -209,7 +187,7 @@ ELSEIF(NGEOCOR == 2)THEN
 
   ENDDO
 
-  CALL SPA2CV(SPA3,SPA2,KDIM,PCV,0)
+  CALL SPA2CV(SPA3,SPA2,SIZE(YD_PCV%initcv),YD_PCV%initcv,0)
 
 ELSE
   CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCOR')

@@ -19,6 +19,8 @@ if [ $NATIVE = true ] ; then
   if [ "$projects" = "all" ] ; then
     /bin/rm -rf $LIBS
   else
+    /bin/rm -rf $LIBS/scripts
+    /bin/rm -rf $LIBS/$SCHOST
     for name in $projects ; do
       /bin/rm -rf $LIBS/$name
       /bin/rm -rf $LIBS/lib${name}.a

@@ -1,5 +1,5 @@
 :
-#prep_wave      version:  20030610
+#prep_wave      version:  20040812
 #======================================================================
 #                                                                   
 #     Script prep_wave                                              
@@ -115,7 +115,9 @@ if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
   nlocgrb=18
 fi
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
   ishallow=0
 elif [[ $WAMRESOL = global100 ]] ; then
   ishallow=0
@@ -123,6 +125,8 @@ elif [[ $WAMRESOL = global150 ]] ; then
   ishallow=1
 elif [[ $WAMRESOL = global300 ]] ; then
   ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
 elif [[ $WAMRESOL = medite25 ]] ; then
   ishallow=0
 else
@@ -223,7 +227,7 @@ else
 	PARAM=10U/10V, CLASS=od,
 	REPRES=GG,
 	ANALYSIS PERIOD = $anal_period
-	FORECAST PERIOD = 0000000
+	FORECAST PERIOD = 0000000000
 	WIND TIME STEP IN SECONDS = 021600
 	PLOT FROM 198612141200 TO 198612141200
 	ASSIMILATION NO
@@ -246,6 +250,10 @@ else
   lgribin=F
   lfdbioout=F
   storage_path=$WDIR
+
+  # number of chunks for the grid point index
+  # (used by both preset_input and wam_input)
+  nwam_blks=32
 
     cat >PREINFO <<-EOF
 %include <preset_input>
@@ -291,11 +299,8 @@ else
   lgust=F
   laden=F
 
-  # number of chunks for the grid point index or number of threads if openMP 
-  nwam_blks=32
-
   # model decomposition
-  ll1d=T
+  ll1d=F
 
   cat > ${ADIR}/WAMINPUT_CLDSTA <<-EOF
 %include <wam_input>
@@ -346,7 +351,7 @@ else
   #   3.b.4.c Create initial conditions for WAM using preset.
   #======================================================================
 
-  preset < PREINFO  || {
+  run_parallel preset < PREINFO  || {
     ls -lsa
     echo "\n\n\t\tPRESET FAILED\n\n"
     echo "\n\n\t\t$0  ABORTS\n\n"
@@ -401,6 +406,7 @@ else
   [[ $oc_stream = 'seas' ]] && nstream=1090
   [[ $oc_stream = 'mofc' ]] && nstream=1093
   [[ $STREAM = SCDA ]] && nstream=1026
+  [[ $STREAM = DCDA ]] && nstream=1028
 
   if [[ $oc_stream = 'seas' || $oc_stream = 'mofc' ]] ;then
     cat  >nam_chhea  <<EOF

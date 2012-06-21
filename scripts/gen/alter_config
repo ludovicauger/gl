@@ -1,5 +1,5 @@
 #!/bin/ksh
-#alter_config              version:  20021003
+#alter_config              version:  20040820
 set  -exv
 #=======================================================================
 #
@@ -25,7 +25,7 @@ set  -exv
 #=======================================================================
 set  +v
 
-. /home/rd/rdx/bin/ccscripts/includes.h
+. includes.h
 
 USAGE1="$0 -v target_view -b branch -r cycle -f config_file -V source_view"
 errflg=0
@@ -85,6 +85,9 @@ EOF
 
 #-- add the rest, but lines containing CHECKEDOUT and /scripts/build
 egrep -v "(CHECKEDOUT|/scripts/build)" config.$$ >> $config_file
+
+cat  $config_file | sed -e 's#/main/0#/main/LATEST#g' > xx.config
+mv xx.config $config_file || true
 
 #-- reconfigure
 cleartool setcs -tag $view $config_file

@@ -11,10 +11,15 @@ READONLY;
 CREATE VIEW suobsaddr AS
   SELECT seqno, // for debugging purposes only
          tslot, obstype, 
-         obschar, // for debugging purposes only
+//       obschar, // for debugging purposes only
+         codetype,       // for debugging purposes only
+         insttype, // for debugging purposes only
+         retrtype,  // for debugging purposes only
+         areatype,       // for debugging purposes only
 	 abnob UPDATED, 
 	 mapomm UPDATED,
-         obschar.codetype, // r/o
+         codetype, // r/o
+//       obschar.codetype, // r/o
     FROM index, hdr
    WHERE ($tslot == -1 AND tslot > 0) OR (tslot == $tslot)
  ORDERBY tslot, seqno

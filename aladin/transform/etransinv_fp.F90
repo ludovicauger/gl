@@ -32,11 +32,11 @@ SUBROUTINE ETRANSINV_FP(PGP)
 !    R. El Khatib : 01-03-28 optimisation
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 Cleaning AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPISCAG ,NFPIVECG
 
@@ -54,10 +54,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "einv_trans.h"
-#include "fptsa_inv.h"
 END INTERFACE
 
 #include "sufpvset_inv.intfb.h"
+#include "fptsa_inv.intfb.h"
 
 !     ------------------------------------------------------------------
 

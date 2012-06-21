@@ -14,6 +14,7 @@ SAVE
 
 ! NFMAX  : maximum truncation of the output subdomains.
 !          If negative : means no filter at all.
+! NFPCMAX : maximum truncation in the homogenous resolution of the input model
 
 ! LFPFIL : .TRUE. if the filter for dilated fields is active (arpege only) for
 !          the corresponding (sub)domain
@@ -32,10 +33,18 @@ SAVE
 ! LFPMAT : .TRUE. if filtering matrix in the homogenous resolution space must be computed
 ! RFPMAT : Filtering matrix in the homogenous resolution space
 
+! LFPWRFIL : Write out filtering matrixes on files
+! LFPRDFIL : Read filtering matrixes from files
+! NFPGLFI  : granularity factor for LFI filtering matrixes
+
 LOGICAL :: LFPBED
 LOGICAL :: LFPMAT
+LOGICAL :: LFPWRFIL
+LOGICAL :: LFPRDFIL
 LOGICAL, ALLOCATABLE :: LFPFIL(:)
 
+INTEGER(KIND=JPIM) :: NFPGLFI
+INTEGER(KIND=JPIM) :: NFPCMAX
 INTEGER(KIND=JPIM) :: NFMAX(JPOSDOM)
 
 REAL(KIND=JPRB) :: RFPLTF

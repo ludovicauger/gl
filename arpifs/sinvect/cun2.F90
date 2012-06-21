@@ -124,7 +124,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su2yom.intfb.h"
 #include "suallt.intfb.h"
 #include "supert.intfb.h"
-#include "suslb.intfb.h"
 #include "wrtllcz.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -180,7 +179,6 @@ LOPDIS=.false.
 WRITE(NULOUT,'('' >> Sub CUN2 '')')
 
 CALL DEACT_CLOUD_GFL
-CALL SUSLB
 
 IF (LSYMCHECK) THEN
   WRITE(NULOUT,*)'OPK SYMMETRIC?'

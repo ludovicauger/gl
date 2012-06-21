@@ -53,6 +53,7 @@ SUBROUTINE SWRTL &
 !        ORIGINAL : 96-09-27
 !        Modified : 2002-05-07 M.Janiskova - 6 spectral intervals and
 !                                            additional overlap assumption
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -143,6 +144,7 @@ REAL(KIND=JPRB) :: ZBMU0, ZBMU05, ZBMU1, ZBMU15, ZCORAE, ZCORAE5,&
  & ZMU15, ZMUE, ZMUE5, ZNUM, ZNUM5, ZRE11, ZRE115, &
  & ZTO, ZTO5, ZWW, ZWW5, &
  & ZALPHA1, ZCHKAE, ZCHKAE5, ZCHKCD, ZCHKCD5  
+REAL(KIND=JPRB) :: ZIDEN,ZIDEN5,ZRR,ZRR5,ZIMU15,ZI2MU15,ZIDEN1,ZIDEN15
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "swdetl.intfb.h"
@@ -386,45 +388,43 @@ DO JK = 2 , KLEV+1
      & ZMUE5  
     ZDEN5 = 1.0_JPRB + (1.0_JPRB - ZWW5 + ZBMU05 * ZWW5) * ZTO5 * ZMUE5 &
      & + (1-ZWW5) * (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU05*ZWW5)*ZTO5**2 *ZMUE5**2  
-    PRAY1 (JL,IKM1) = ZBMU0  * ZWW5 * ZTO5 * ZMUE5 / ZDEN5 &
-     & + ZBMU05 * ZWW  * ZTO5 * ZMUE5 / ZDEN5 &
-     & + ZBMU05 * ZWW5 * ZTO  * ZMUE5 / ZDEN5 &
-     & + ZBMU05 * ZWW5 * ZTO5 * ZMUE  / ZDEN5 &
-     & + ZBMU05 * ZWW5 * ZTO5 * ZMUE5*(-ZDEN)/(ZDEN5**2)  
-    PRAY15(JL,IKM1) = ZBMU05 * ZWW5 * ZTO5 * ZMUE5 / ZDEN5
-    PTRA1 (JL,IKM1) = - ZDEN/(ZDEN5**2)
-    PTRA15(JL,IKM1) = 1.0_JPRB / ZDEN5
+    ZIDEN5=1.0_JPRB/ZDEN5
+    ZIDEN=-ZDEN*(ZIDEN5**2)
+    PRAY1 (JL,IKM1) = ZBMU0  * ZWW5 * ZTO5 * ZMUE5 * ZIDEN5 &
+     & + ZBMU05 * ZWW  * ZTO5 * ZMUE5 * ZIDEN5 &
+     & + ZBMU05 * ZWW5 * ZTO  * ZMUE5 * ZIDEN5 &
+     & + ZBMU05 * ZWW5 * ZTO5 * ZMUE  * ZIDEN5 &
+     & + ZBMU05 * ZWW5 * ZTO5 * ZMUE5 * ZIDEN  
+    PRAY15(JL,IKM1) = ZBMU05 * ZWW5 * ZTO5 * ZMUE5 * ZIDEN5
+    PTRA1 (JL,IKM1) = ZIDEN
+    PTRA15(JL,IKM1) = ZIDEN5
 !      ZMU1  = 0.
     ZMU15 = 0.5_JPRB
+    ZIMU15=2.0_JPRB
+    ZI2MU15=4.0_JPRB
     ZBMU1  =     - 0.75_JPRB * ZGAP  * ZMU15
 !     $             - 0.75 * ZGAP5 * ZMU1
     ZBMU15 = 0.5_JPRB - 0.75_JPRB * ZGAP5 * ZMU15
     ZDEN1  =&
-     & ( - ZWW + ZBMU1*ZWW5 + ZBMU15*ZWW ) * ZTO5 / ZMU15 &
-     & + (1.0_JPRB - ZWW5 + ZBMU15 * ZWW5) * ZTO  / ZMU15 &
-     !     $           + (1. - ZWW5 + ZBMU15 * ZWW5) * ZTO5 *(-ZMU1)
-     !     $                                                /(ZMU15**2)
-     & + ( -ZWW ) * (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*ZTO5**2 / ZMU15**2 &
-     & + (1-ZWW5) * (   - ZWW  +2.0_JPRB*ZBMU1 *ZWW5 +2.0_JPRB*ZBMU15*ZWW )&
-     & *ZTO5**2 / ZMU15**2 &
-     & + (1-ZWW5) * (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*2*ZTO *ZTO5 &
-     & / ZMU15**2  
-!     $+ (1-ZWW5) * (1. - ZWW5 +2.*ZBMU15*ZWW5)*ZTO5**2
-!     $                                 *(-2*ZMU1*ZMU15)/ ZMU15**4
-    ZDEN15= 1.0_JPRB + (1.0_JPRB - ZWW5 + ZBMU15 * ZWW5) * ZTO5 / ZMU15 &
-     & + (1-ZWW5)* (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*ZTO5**2 / ZMU15**2  
-    PRAY2 (JL,IKM1) = ZBMU1  * ZWW5 * ZTO5 / (ZMU15 * ZDEN15)&
-     & + ZBMU15 * ZWW  * ZTO5 / (ZMU15 * ZDEN15)&
-     & + ZBMU15 * ZWW5 * ZTO  / (ZMU15 * ZDEN15)&
-     & + ZBMU15 * ZWW5 * ZTO5 &
-     !     $                             * (-ZMU1 *ZDEN15 - ZMU15*ZDEN1 )
-     & * (-ZMU15*ZDEN1 )&
-     & / ((ZMU15*ZDEN15)**2)  
+     & (( - ZWW + ZBMU1*ZWW5 + ZBMU15*ZWW ) * ZTO5  &
+     & + (1.0_JPRB - ZWW5 + ZBMU15 * ZWW5) * ZTO ) * ZIMU15   &
+     & + (( -ZWW ) * (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*ZTO5**2 &
+     & + (1-ZWW5) * (   - ZWW  +2.0_JPRB*ZBMU1 *ZWW5 +2.0_JPRB*ZBMU15*ZWW )*ZTO5**2 &
+     & + (1-ZWW5) * (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*2*ZTO *ZTO5)*ZI2MU15  
+    ZDEN15= 1.0_JPRB + (1.0_JPRB - ZWW5 + ZBMU15 * ZWW5) * ZTO5 * ZIMU15 &
+     & + (1-ZWW5)* (1.0_JPRB - ZWW5 +2.0_JPRB*ZBMU15*ZWW5)*ZTO5**2 * ZI2MU15  
+    ZIDEN15=1.0_JPRB/ZDEN15
+    ZIDEN1=-ZDEN1*ZIDEN15**2
+    PRAY2 (JL,IKM1) = ZIMU15*(ZBMU1  * ZWW5 * ZTO5 * ZIDEN15&
+     & + ZBMU15 * ZWW  * ZTO5 *  ZIDEN15 &
+     & + ZBMU15 * ZWW5 * ZTO  *  ZIDEN15 &
+     & + ZBMU15 * ZWW5 * ZTO5 *  ZIDEN1)  
+    PRAY25(JL,IKM1) = ZIMU15 * ZBMU15 * ZWW5 * ZTO5 * ZIDEN15
+!     $                             * (-ZMU1 *ZDEN15 - ZMU15*ZDEN1 )
 !--> change       
-!      PRAY25(JL,IKM1) = ZBMU15 * ZWW5 * ZTO5 / ZMU15 / ZDEN15
-    PRAY25(JL,IKM1) = ZBMU15 * ZWW5 * ZTO5 / (ZMU15 * ZDEN15)
-    PTRA2 (JL,IKM1) = - ZDEN1/(ZDEN15**2)
-    PTRA25(JL,IKM1) = 1.0_JPRB / ZDEN15
+!      PRAY25(JL,IKM1) = ZBMU15 * ZWW5 * ZTO5 * ZIMU15 * ZIDEN15
+    PTRA2 (JL,IKM1) = ZIDEN1
+    PTRA25(JL,IKM1) = ZIDEN15
 
 !     ------------------------------------------------------------------
 
@@ -474,54 +474,36 @@ DO JK = 2 , KLEV+1
 
   DO JL = KIDIA,KFDIA
 
+    ZRR5=1.0_JPRB/(1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))
+    ZRR=(PRAY2(JL,IKM1)*PREFZ5(JL,1,IKM1)+PRAY25(JL,IKM1)*PREFZ(JL,1,IKM1)) &
+     & *ZRR5**2  
+
     PREFZ (JL,1,JK) =&
-     & ZRNEB (JL) * ZRE25(JL)&
-     & + ZRNEB5(JL) * ZRE2 (JL)&
+     & ZRNEB (JL) * ZRE25(JL)+ ZRNEB5(JL) * ZRE2 (JL)&
      & +(PRAY15(JL,IKM1)&
-     & + PREFZ5(JL,1,IKM1) * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1)) )&
-     & * (  -ZRNEB (JL))&
+     & + PREFZ5(JL,1,IKM1)  * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)*ZRR5)&
+     & * ( -ZRNEB (JL)) &
      & +(PRAY1 (JL,IKM1)&
-     & + ( PREFZ (JL,1,IKM1) * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)&
-     & + PREFZ5(JL,1,IKM1) * PTRA1 (JL,IKM1) * PTRA25(JL,IKM1)&
-     & + PREFZ5(JL,1,IKM1) * PTRA15(JL,IKM1) * PTRA2 (JL,IKM1) )&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1)) )&
-     & * (1.0_JPRB-ZRNEB5(JL))&
-     & + &
-     & PREFZ5(JL,1,IKM1) * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)&
-     & *(-1)* ( -PRAY2 (JL,IKM1)*PREFZ5(JL,1,IKM1)&
-     & -PRAY25(JL,IKM1)*PREFZ (JL,1,IKM1) )&
-     & /((1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))**2)&
+     & + PREFZ (JL,1,IKM1)  * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)*ZRR5 &
+     & + PREFZ5(JL,1,IKM1)  * PTRA1 (JL,IKM1) * PTRA25(JL,IKM1)*ZRR5 &
+     & + PREFZ5(JL,1,IKM1)  * PTRA15(JL,IKM1) * PTRA2 (JL,IKM1)*ZRR5 &
+     & + PREFZ5(JL,1,IKM1)  * PTRA15(JL,IKM1) * PTRA25(JL,IKM1)*ZRR) &
      & * (1.0_JPRB-ZRNEB5(JL))   
 
     PREFZ5(JL,1,JK) =&
      & ZRNEB5(JL) * ZRE25(JL)&
-     & +(PRAY15(JL,IKM1)&
-     & + PREFZ5(JL,1,IKM1) * PTRA15(JL,IKM1)&
-     & * PTRA25(JL,IKM1)&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1)) )&
-     & * (1.0_JPRB-ZRNEB5(JL))  
+     & +(PRAY15(JL,IKM1)+ &
+     & PREFZ5(JL,1,IKM1)*PTRA15(JL,IKM1)* PTRA25(JL,IKM1)*ZRR5)* &
+     & (1.0_JPRB-ZRNEB5(JL))  
 
     ZTR (JL,1,IKM1) =&
-     & ZRNEB (JL) * ZTR25(JL) &
-     & + ZRNEB5(JL) * ZTR2 (JL) &
-     & + PTRA1 (JL,IKM1)&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))&
-     & * (1.0_JPRB-ZRNEB5(JL))&
-     & - PTRA15(JL,IKM1)&
-     & * (  -PRAY2 (JL,IKM1)*PREFZ5(JL,1,IKM1)&
-     & -PRAY25(JL,IKM1)*PREFZ (JL,1,IKM1))&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))**2 &
-     & * (1.0_JPRB-ZRNEB5(JL))&
-     & + PTRA15(JL,IKM1)&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))&
-     & * (  -ZRNEB (JL))  
+     & ZRNEB (JL) * ZTR25(JL) + ZRNEB5(JL) * ZTR2 (JL) &
+     & + PTRA1 (JL,IKM1)*ZRR5* (1.0_JPRB-ZRNEB5(JL))&
+     & + PTRA15(JL,IKM1)*ZRR * (1.0_JPRB-ZRNEB5(JL))&
+     & + PTRA15(JL,IKM1)*ZRR5* (  -ZRNEB (JL))  
 
     ZTR5(JL,1,IKM1) =&
-     & ZRNEB5(JL) * ZTR25(JL) &
-     & + PTRA15(JL,IKM1)&
-     & / (1.0_JPRB-PRAY25(JL,IKM1)*PREFZ5(JL,1,IKM1))&
-     & * (1.0_JPRB-ZRNEB5(JL))  
+     & ZRNEB5(JL) * ZTR25(JL) + PTRA15(JL,IKM1)*ZRR5 * (1.0_JPRB-ZRNEB5(JL))  
 
     PREFZ (JL,2,JK) =&
      & (  -ZRNEB (JL)) * (PRAY15(JL,IKM1)&
@@ -552,7 +534,7 @@ DO JL = KIDIA,KFDIA
   ZMUE  = (  -ZC1I (JL,1))*PSEC5(JL)&
    & + (1.0_JPRB-ZC1I5(JL,1))*PSEC (JL)+ZC1I (JL,1)*1.66_JPRB  
   ZMUE5 = (1.0_JPRB-ZC1I5(JL,1))*PSEC5(JL)+ZC1I5(JL,1)*1.66_JPRB
-  PRMUE (JL,1)=-ZMUE/(ZMUE5**2)
+  PRMUE (JL,1)=-ZMUE/ZMUE5**2
   PRMUE5(JL,1)=1.0_JPRB/ZMUE5
 ENDDO
 

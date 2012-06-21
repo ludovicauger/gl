@@ -2,7 +2,6 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NCNTVAR  ,&
  & LGUESS   ,NPROC   ,LBACKG  
@@ -19,12 +18,13 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
  & SPGFL    ,SPSPD    ,&
  & SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMAUX   ,ONLY  : SPVDAUX
 USE YOMJG    , ONLY : LSUBBG
 USE MODEL_ERROR, ONLY: FJQCOST
-USE CONTROL_VECTORS
+USE YOMVARBC , ONLY : FJPCOST
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
+                          & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 
 #ifdef DOC
 
@@ -119,7 +119,9 @@ USE CONTROL_VECTORS
 !        Y.Tremolet    02-08-07 : Use control_vectors.
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !        C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
+!        D. Dee        03-11-25 : introduced FJPCOST for parameter estimation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ----------------------------------------------------------------------
 #endif
 
@@ -149,16 +151,11 @@ LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
 INTEGER(KIND=JPIM) :: ICONF, J, IDUM
 
-REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara
+REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara, zjbcost, zjqcost
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "suspec.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chavar.intfb.h"
@@ -169,6 +166,7 @@ END INTERFACE
 #include "cnt3tl.intfb.h"
 #include "evcost.intfb.h"
 #include "evjcdfi.intfb.h"
+#include "fjvarbc.intfb.h"
 #include "lcnortl.intfb.h"
 #include "monvar.intfb.h"
 #include "ppclose.intfb.h"
@@ -184,6 +182,7 @@ END INTERFACE
 #include "sucos.intfb.h"
 #include "sudeallav.intfb.h"
 #include "sudealldfi.intfb.h"
+#include "suspec.intfb.h"
 #include "suslad3.intfb.h"
 #include "suunlt.intfb.h"
 
@@ -229,13 +228,20 @@ IF(LGUESS)THEN
   WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
    & '-------------------------------'  
 
-  IF (LJBWAVELET) CALL ABOR1('Jb wavelet not implemented yet.')
-
   CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara)
+
+  IF (YDVAZX%LMODERR) THEN
+    WRITE(NULOUT,*)'SIM4D NORM INCR INIT, MODERR=',SQRT(FJBCOST),SQRT(FJQCOST)
+  ENDIF
+
   FJBCOST = FJBCOST + zjbtovs + zjblam
-  FJQCOST = FJQCOST + zjbpara
 
   YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
+
+!        1.31  Background constraints for variational bias parameters
+
+  IF (YDVAZX%npara>0) &
+   & CALL FJVARBC(FJPCOST, YDVAZX%params, YDVAZG%params, YDVAZX%npara)  
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
@@ -456,15 +462,15 @@ ENDIF
 !             of variable, so don't do anything here if LAVCGL==.true.)
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
-  CALL GSTATS(1885,0)
   YDVAZG%data = YDVAZG%data * YSCALPSQRT%data
-  CALL GSTATS(1885,1)
   CALL PRECOND(YDVAZG,-1)
-  CALL GSTATS(1885,0)
   YDVAZG%data = YDVAZG%data * YRSCALPSQRT%data
-  CALL GSTATS(1885,1)
 ENDIF
 
+IF (YDVAZG%LMODERR) THEN
+  CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara)
+  WRITE(NULOUT,*)'SIM4D NORM GRAD INIT, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
+ENDIF
 !     ------------------------------------------------------------------
 
 CALL GSTATS(21,1)

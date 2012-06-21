@@ -1,5 +1,5 @@
 :
-#anml                 version:  20030611
+#anml                 version:  20040826
 set  -euxv
 
 #=======================================================================
@@ -18,6 +18,9 @@ set  -euxv
 #
 #=======================================================================
 set  +v
+
+LANONLY=${LANONLY:=false}
+LAR_4V_EF=${LAR_4V_EF:=true}
 
 ifstype=$( substring $IFSMODE 1 2 )
 archive_period=$(( PERIOD / 2 ))
@@ -50,65 +53,71 @@ fi
 # Forecast model level spectral and gaussian grid fields
 #=======================================================================
 
-fstep=$archive_period
-step=$archive_period
-while [[ $step -lt $PERIOD_4D ]] ; do
-  step=$(( step + archive_period ))
-  fstep=$fstep/$step
-done
+if [[ $LANONLY != true ]] ; then
+  analincr=0
+  length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 
-cat  >gen_file  << EOF
-  verb,
-    $MARS_DIRECTIVES
-    archive@disp=$MARS_DISP,
-    archive@resol=$RESOL,
-    class=$CLASS,
-    stream=$STREAM,
-    type=forecast,
-    repres=sh,
-    levtype=modellevels,
-    expver=$EXPVER,
-    level=1/to/$LEVELS,
-    param=${orog}130/135/138/152/155,
-    pass="runda",
-    date=$base_date,
-    time=$base_time,
-    step=$fstep
-EOF
+  while [[ $length2end -gt $PERIOD ]] ; do
+    analincr=$(( analincr + PERIOD ))
+    length2end=$(( length2end - PERIOD ))
+  done
+  fcdate=$(newdate $BASETIME $analincr)
+  datefc=$( substring  $fcdate  1  8 )
+  timefc=$( substring  $fcdate  9 10 )
 
-if [[ $LMAPSOP = false ]] ; then
-  cat  >>gen_file  << EOF
+  if [[ $STREAM = DCDA ]] ; then
+    range=$(( PERIOD_4D + archive_period ))
+  else
+    range=$PERIOD_4D
+  fi
 
-    verb,
-      repres=gg,
-      param=${phys}133${o3ml}/246/247/248
-EOF
-
-else
+  fstep=$archive_period
   step=$archive_period
-  while [[ $step -le $PERIOD_4D ]] ; do
+  while [[ $step -lt $range ]] ; do
+    step=$(( step + archive_period ))
+    fstep=$fstep/$step
+  done
+
+  cat  >gen_file  << EOF
+    verb,
+      $MARS_DIRECTIVES
+      archive@disp=$MARS_DISP,
+      archive@resol=$RESOL,
+      class=$CLASS,
+      stream=$STREAM,
+      type=forecast,
+      repres=sh,
+      levtype=modellevels,
+      expver=$EXPVER,
+      level=1/to/$LEVELS,
+      param=${orog}130/135/138/152/155,
+      pass="runda",
+      date=$datefc,
+      time=$timefc,
+      step=$fstep
+EOF
+
+  if [[ $LMAPSOP = false ]] ; then
     cat  >>gen_file  << EOF
 
       verb,
         repres=gg,
-        param=${phys}133${o3ml}/246/247/248,
-        step=$step
-EOF
-    step=$(( step + archive_period ))
-  done
-fi
-
-if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
-  maxstep=$(( PERIOD_4D + PERIOD ))
-
-  cat  >>gen_file  << EOF
-
-    verb,
-      param=133,
-      step=$maxstep,
-      level=$LEVELS
+        param=${phys}133${o3ml}/246/247/248
 EOF
 
+  else
+    step=$archive_period
+    while [[ $step -le $range ]] ; do
+      cat  >>gen_file  << EOF
+
+        verb,
+          repres=gg,
+          param=${phys}133${o3ml}/246/247/248,
+          step=$step
+EOF
+      step=$(( step + archive_period ))
+    done
+  fi
 fi
 
 #========================================================================
@@ -138,9 +147,18 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
 *     Analysis
 *
     verb,
+      $MARS_DIRECTIVES
+      archive@disp=$MARS_DISP,
+      archive@resol=$RESOL,
+      class=$CLASS,
+      stream=$STREAM,
+      expver=$EXPVER,
       type=analysis,
       repres=sh,
       param=$alist,
+      levtype=modellevels,
+      level=1/to/$LEVELS,
+      pass="runda",
       date=$an_date,
       time=$an_time,
       step=00
@@ -157,158 +175,160 @@ done
 # Type = 4v, OD: every PERIOD/2 hours, RD: only archive step 0
 #========================================================================
 
-if [[ $ifstype = @(4d|hy) ]] ; then
-  base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
-  date_4v=$( substring $base_4v 1 8 )
-  time_4v=$( substring $base_4v 9 10 )
-  step_4v=0
+if [[ $LAR_4V_EF = true ]] ; then
+  if [[ $ifstype = @(4d|ea) ]] ; then
+    base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
+    date_4v=$( substring $base_4v 1 8 )
+    time_4v=$( substring $base_4v 9 10 )
+    step_4v=0
 
-  if [[ $FAMILY != */make/* ]] ; then
-    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
-      half_period=$(( PERIOD /2 ))
-      step_slot=$half_period
-      while [[ $step_slot -le $WINDOW_LENGTH_4D ]] ; do
-        step_4v=${step_4v}/${step_slot}
-        step_slot=$(( step_slot + half_period ))
-      done
-    fi
+    if [[ $FAMILY != */make/* ]] ; then
+      if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
+        half_period=$(( PERIOD /2 ))
+        step_slot=$half_period
+        while [[ $step_slot -le $WINDOW_LENGTH_4D ]] ; do
+          step_4v=${step_4v}/${step_slot}
+          step_slot=$(( step_slot + half_period ))
+        done
+      fi
 
-    cat  >>gen_file  << EOF
+      cat  >>gen_file  << EOF
 *
 *     4v
 *
-      verb,
-        type=4v,
-        repres=sh,
-        param=129/152/130/135/138/155,
-        date=$date_4v,
-        time=$time_4v,
-        step=$step_4v
+        verb,
+          type=4v,
+          repres=sh,
+          param=129/152/130/135/138/155,
+          date=$date_4v,
+          time=$time_4v,
+          step=$step_4v
 
-      verb,
-        repres=gg,
-        param=133${o3ml}/246/247/248
+        verb,
+          repres=gg,
+          param=133${o3ml}/246/247/248
 EOF
+    fi
   fi
-fi
 
 #========================================================================
 # Type = analysis errors
 #========================================================================
 
-if [[ $IFSMODE = 3d_fgat ]] ; then
-  base_fgat=$( newdate $BASETIME -3 )
-  date_err=$( substring $base_fgat 1 8 )
-  time_err=$( substring $base_fgat 9 10 )
-  step_err=$PERIOD
-elif [[ $ifstype = 3d ]] ; then
-  date_err=$base_date
-  time_err=$base_time
-  step_err=$PERIOD
-else
-  date_err=$date_4v
-  time_err=$time_4v
-  step_err=$PERIOD_4D
-fi
+  if [[ $IFSMODE = 3d_fgat ]] ; then
+    base_fgat=$( newdate $BASETIME -3 )
+    date_err=$( substring $base_fgat 1 8 )
+    time_err=$( substring $base_fgat 9 10 )
+    step_err=$PERIOD
+  elif [[ $ifstype = 3d ]] ; then
+    date_err=$base_date
+    time_err=$base_time
+    step_err=$PERIOD
+  else
+    date_err=$date_4v
+    time_err=$time_4v
+    step_err=$PERIOD_4D
+  fi
 
-if [[ $FAMILY != */make/* ]] ; then
-  cat  >>gen_file  << EOF
+  if [[ $FAMILY != */make/* ]] ; then
+    cat  >>gen_file  << EOF
 *
 *     Analysis errors
 *
-    verb,
-      type=ea,
-      repres=gg,
-      archive@resol=$resolfce,
-      param=152/130/131/132${eaq}/138/156,
-      date=$date_err,
-      time=$time_err,
-      step=0
+      verb,
+        type=ea,
+        repres=gg,
+        archive@resol=$resolfce,
+        param=152/130/131/132${eaq}/138/156,
+        date=$date_err,
+        time=$time_err,
+        step=0
 EOF
-fi
+  fi
 
 #========================================================================
 # Type = forecast errors
 #========================================================================
 
-if [[ $FAMILY = */make/* && $INIOZONE = false ]] ; then
-  o3ml=""
-fi
-
-rh="/157"
-if [[ $FAMILY = */make/* ]] ; then
-  [[ -f $WDIR/ini_rh ]]  ||  rh=""
-fi
-
-param_list=152/130/131/132/133${o3ml}/138/156$rh
-levtype=modellevels
-repres=gg
-
-if [[ $FAMILY != */make/* ]] ; then
-  level_list="1/to/$LEVELS"
-else
-  datefj=1996091900
-  dateq=1997111100
-  level_list="1/to/$INILEVELS"
-
-  if [[ $INICLASS = er ]] ; then
-    param_list=131/132/156
-    levtype="pressure levels"
-    level_list="1000/500/300/200/100/50/10"
-    repres=ll
-  elif [[ $INICLASS = od  &&  $BASETIME -lt $datefj ]] ; then
-    param_list="130/131/132/156"
-    levtype="pressure levels"
-    level_list="1000/500/300/200/100/50/10"
-  elif [[ $INICLASS = od  &&  $BASETIME -lt $dateq ]] ; then
-    param_list=152/130/131/132/138/156
+  if [[ $FAMILY = */make/* && $INIOZONE = false ]] ; then
+    o3ml=""
   fi
-fi
 
-cat  >>gen_file  << EOF
-  verb,
-    level=$level_list,
-    levtype=$levtype,
-    repres=$repres,
-    archive@resol=$resolfce,
-    param=${param_list},
-    date=$date_err,
-    time=$time_err,
-    step=$step_err,
-    type=ef
+  rh="/157"
+  if [[ $FAMILY = */make/* ]] ; then
+    [[ -f $WDIR/ini_rh ]]  ||  rh=""
+  fi
+
+  param_list=152/130/131/132/133${o3ml}/138/156$rh
+  levtype=modellevels
+  repres=gg
+
+  if [[ $FAMILY != */make/* ]] ; then
+    level_list="1/to/$LEVELS"
+  else
+    datefj=1996091900
+    dateq=1997111100
+    level_list="1/to/$INILEVELS"
+
+    if [[ $INICLASS = er ]] ; then
+      param_list=131/132/156
+      levtype="pressure levels"
+      level_list="1000/500/300/200/100/50/10"
+      repres=ll
+    elif [[ $INICLASS = od  &&  $BASETIME -lt $datefj ]] ; then
+      param_list="130/131/132/156"
+      levtype="pressure levels"
+      level_list="1000/500/300/200/100/50/10"
+    elif [[ $INICLASS = od  &&  $BASETIME -lt $dateq ]] ; then
+      param_list=152/130/131/132/138/156
+    fi
+  fi
+
+  cat  >>gen_file  << EOF
+    verb,
+      level=$level_list,
+      levtype=$levtype,
+      repres=$repres,
+      archive@resol=$resolfce,
+      param=${param_list},
+      date=$date_err,
+      time=$time_err,
+      step=$step_err,
+      type=ef
 EOF
 
 #========================================================================
 # Analysis increments
 #========================================================================
 
-if [[ $LARCHINCR = true  &&  $FAMILY != */make/* ]] ; then
-  cat  >>gen_file  << EOF
+  if [[ $LARCHINCR = true  &&  $FAMILY != */make/* ]] ; then
+    cat  >>gen_file  << EOF
 *
 *     Analysis increments
 *
 EOF
 
-  uptraj=0
-  while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
-    eval resinc='$'RESOLINC_${uptraj}
-    cat  >>gen_file  << EOF
-      verb,
-        type=4i,
-        repres=sh,
-        levtype=ml,
-        level=1/to/$LEVELS,
-        param=130/133${o3ml}/138/152/155,
-        date=$date_4v,
-        time=$time_4v,
-        step=0,
-        iteration=$uptraj,
-        archive@resol=$resinc
+    uptraj=0
+    while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+      eval resinc='$'RESOLINC_${uptraj}
+      cat  >>gen_file  << EOF
+        verb,
+          type=4i,
+          repres=sh,
+          levtype=ml,
+          level=1/to/$LEVELS,
+          param=130/133${o3ml}/138/152/155,
+          date=$date_4v,
+          time=$time_4v,
+          step=0,
+          iteration=$uptraj,
+          archive@resol=$resinc
 EOF
 
-    uptraj=$((uptraj + 1))
-  done
+      uptraj=$((uptraj + 1))
+    done
 
+  fi
 fi
 
 #========================================================================

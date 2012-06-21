@@ -21,13 +21,13 @@ INTEGER(KIND=JPIM)                              :: sat_id    ! Satellite ID
 INTEGER(KIND=JPIM)                              :: sensor    ! Sensor ID
 INTEGER(KIND=JPIM)                              :: npreds    ! Number of predictors
 CHARACTER(LEN=jpmax_nam_len), DIMENSION(jpmax_npreds) :: pred_name
-REAL, DIMENSION(jpmax_npreds)        :: pred_min(jpmax_npreds)
+REAL(KIND=JPRB), DIMENSION(jpmax_npreds)        :: pred_min(jpmax_npreds)
 !                                       ! min pred value to use
-REAL, DIMENSION(jpmax_npreds)        :: pred_max(jpmax_npreds)
+REAL(KIND=JPRB), DIMENSION(jpmax_npreds)        :: pred_max(jpmax_npreds)
 !                                       ! max pred value to use
 CHARACTER(LEN=jpmax_nam_len)         :: bcor_inst ! Name of instrument 
 !                                                     used for bcor
-REAL, DIMENSION(0:jpmax_npreds)      :: coef      ! Coefficients
+REAL(KIND=JPRB), DIMENSION(0:jpmax_npreds)      :: coef      ! Coefficients
 END TYPE reo3_bc_info
 
 TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)            :: o3bc_info

@@ -27,12 +27,12 @@ SUBROUTINE CAEINCWDM
 !  -------------
 !    Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !      - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
-!****--------------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCST   , ONLY : RDAY
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
@@ -61,11 +61,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "diwrgrid.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.

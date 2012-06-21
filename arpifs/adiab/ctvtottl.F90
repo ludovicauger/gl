@@ -1,0 +1,81 @@
+SUBROUTINE CTVTOTTL(KSTART,KPROF,PT,PQ,PT5,PQ5)
+
+!**** *CTVTOTTL* - Computes T from 'TV' (TV defined as RT/Rd)
+
+!     Purpose.
+!     --------
+!           COMPUTES T FROM 'TV'    (T/L version)
+!            (and T5 from TV5)
+
+!**   Interface.
+!     ----------
+!        *CALL* *CTVTOTTL(...)
+
+!        Explicit arguments :
+!        --------------------
+!                              PT(NPROMA,NFLEVG)    - output: T
+!                                                  - input: TV
+!                              PQ(NPROMA,NFLEVG)    - Q
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Clive Temperton  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 01-07-24
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMCST   , ONLY : RD       ,RV
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZR, ZR5
+
+INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+!*       1.    COMPUTES T FROM 'TV'
+!              --------------------
+
+IF (LHOOK) CALL DR_HOOK('CTVTOTTL',0,ZHOOK_HANDLE)
+IST =KSTART
+IEND=KPROF
+
+DO JLEV = 1, NFLEVG
+  DO JROF = IST, IEND
+    ZR5=RD+(RV-RD)*PQ5(JROF,JLEV)
+    ZR=(RV-RD)*PQ(JROF,JLEV)
+    PT5(JROF,JLEV)=RD*PT5(JROF,JLEV)/ZR5
+    PT(JROF,JLEV)=(RD*PT(JROF,JLEV)-ZR*PT5(JROF,JLEV))/ZR5
+  ENDDO
+ENDDO
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CTVTOTTL',1,ZHOOK_HANDLE)
+END SUBROUTINE CTVTOTTL

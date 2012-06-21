@@ -2,8 +2,6 @@ SUBROUTINE SULEG
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,R1MUA    ,&
@@ -82,6 +80,7 @@ USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,R1MUA    ,&
 !         - 'ndgen' becomes 'ndgeng'.
 !    R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 #endif

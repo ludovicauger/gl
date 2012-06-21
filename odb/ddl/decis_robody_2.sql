@@ -26,7 +26,7 @@ CREATE VIEW decis_robody_2 AS
          fg_depar,                     // r/o
          pers_error,                   // r/o
          final_obs_error  UPDATED,              // possibly updated (in ECMA)
-         fg_error,                     // r/o
+         fg_error UPDATED,                     // possibly updated (in ECMA)
          obs_error  UPDATED,                    // possibly updated (in ECMA)
   FROM   index, hdr, body, errstat
   WHERE	 (kset = $kset)

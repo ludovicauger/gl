@@ -33,6 +33,11 @@ cat  > wave_const << \++end++
 ++end++
 chmod u+x ./wave_const
 
+cat  > wave_create_bathymetry << \++end++
+%include <wave_create_bathymetry>
+++end++
+chmod u+x ./wave_create_bathymetry
+
 cat  >run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel

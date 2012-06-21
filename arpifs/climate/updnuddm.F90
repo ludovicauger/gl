@@ -44,25 +44,16 @@ SUBROUTINE UPDNUDDM(KGP)
 !     M.Hamrud   00-08-03 : Remove most of code as it does not work 
 !                           with message passing 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY :    NDGSAG   ,NDLON    ,NDGLG    ,&
- & NDGENG   ,NDLSM    ,NPROMA   ,NSEFRE   ,NSPEC2G    
-USE YOMCST   , ONLY : RDAY
-USE YOMDPHY  , ONLY : NGP
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KGP ! Argument NOT used
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "fcttim.h"
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

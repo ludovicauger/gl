@@ -32,6 +32,7 @@ SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 !        Modified : Y. Seity and G. Radnoti 03-09-30 phasing with cy27
 !                            remove call Ini1scan2m
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 phasing for AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,9 +75,11 @@ ELSE
   IST = 0
 ENDIF
 
+CALL GSTATS(1862,0)
 IF(NBSETSP == MYSETV) THEN
   ZSP(IST,:) = SPSP(:)
 ENDIF
+CALL GSTATS(1862,1)
 
 IF(YGFL%NUMSPFLDS1>0) THEN
   IOFF=YGFL%NUMFLDS1-YGFL%NUMSPFLDS1
@@ -117,12 +120,13 @@ ELSE
   ENDIF
 ENDIF
 
+CALL GSTATS(1867,0)
 IF(NBSETSP == MYSETV) THEN
   SPSP(:) = ZSP(IST,:)
 ENDIF
+CALL GSTATS(1867,1)
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 END SUBROUTINE ETRANSDIR_MDLAD
-

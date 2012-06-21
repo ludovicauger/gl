@@ -1,5 +1,5 @@
 :
-#mknam_fp          version:  20031105
+#mknam_fp          version:  20040601
 #=============================================
 #
 #    Script mknam_fp     
@@ -215,6 +215,9 @@ LFDBOP=false,
 NFRDHFD=1,
 NFRSDI=1,
 /
+&NAMCUMFS
+LECUMFS=false,
+/
 &NAMDIM
 NPROMA=${nprom},
 LCLDPIN=${lcldpin},
@@ -290,6 +293,9 @@ RFPCORR=60000.,
 &NAMVAR
 NBGVECS=0,
 LBGOBS=false,
+/
+&NAERAD
+NRADINT=0,
 /
 ***EOF***
 

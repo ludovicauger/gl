@@ -12,8 +12,6 @@ INTEGER(KIND=JPIM) :: ihandle, iret
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LOADDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
-call helber('Begin LOADDB on db='//trim(COPENDB(NACTIVEDB)))
 iret = ODB_load(ihandle, poolno=kpoolno)
-call helber('End LOADDB')
 IF (LHOOK) CALL DR_HOOK('LOADDB',1,ZHOOK_HANDLE)
 END SUBROUTINE loaddb

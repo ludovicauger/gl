@@ -1,4 +1,4 @@
-SUBROUTINE SQRTBAD(KDIM,PCV)
+SUBROUTINE SQRTBAD(YD_PCV)
 
 !     CVAR2 : Transformation of model fields
 
@@ -30,7 +30,9 @@ SUBROUTINE SQRTBAD(KDIM,PCV)
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher      17-Mar-2004 Pass a control vector rather than an array
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!        R. El Khatib  04-08-05   simplified interface to ebalbetaad
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,16 +42,16 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA  
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
+USE YOMSP    , ONLY :  SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,7 +63,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ebalbetaad.intfb.h"
 #include "ebalstatad.intfb.h"
 #include "ebalvertiad.intfb.h"
-#include "spa2cv.intfb.h"
 #include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -70,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           -----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SQRTBAD',0,ZHOOK_HANDLE)
-CALL CVARU3AD(KDIM,PCV)
+CALL CVARU3AD(YD_PCV)
 
 !     2.5   Interpolate from model levels to Jb vertical coordinate
 
@@ -86,7 +87,7 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   IF (LELAM) THEN
     CALL EBALVERTIAD(ZZP)
     IF (LJBBALBETA) THEN
-      CALL EBALBETAAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP)
+      CALL EBALBETAAD(SPVOR,ZZP)
     ELSE
       CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
     ENDIF
@@ -103,8 +104,6 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
     ENDIF
   ENDIF
 ENDIF
-
-CALL SPA2CV(SPA3,SPA2,KDIM,PCV,0)
 
 IF (LHOOK) CALL DR_HOOK('SQRTBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTBAD

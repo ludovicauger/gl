@@ -318,10 +318,11 @@ pcma_1_driver(int method, /* ignored */
 #define NMDI_BITSET 2
 #define RMDI_BITSET 3
 
-/* upcma_1: perform the actual packing of a buffer */
+/* upcma_1: perform the actual unpacking of a buffer */
 
 static int 
-upcma_1(double avg,
+upcma_1(int swp,
+	double avg,
 	double nmdi,
 	double rmdi,
 	double  cma[],   /* double CMA[] */
@@ -337,6 +338,11 @@ upcma_1(double avg,
 {
   int rc = 0;
   int i;
+
+  if (swp) { /* swap bytes */
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    swap4bytes_((unsigned int *)outbuf,&noutbuf);
+  }
 
   if (nbits > 0) {
     /* Unpack offsets */
@@ -435,11 +441,17 @@ upcma_1(double avg,
     perror("upcma_1: (rc != lencma)");
   }
 
+  if (rc == lencma && swp && pcma_restore_packed) { /* restore */
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    swap4bytes_((unsigned int *)outbuf,&noutbuf);
+  }
+
   return rc; 
 }
 
 int
 upcma_1_driver(int method,
+	       int swp, int can_swp_data,
 	       int new_version,
 	       const unsigned int packed_data[],
 	       int len_packed_data,
@@ -471,13 +483,20 @@ upcma_1_driver(int method,
     int noffset = extra[1];
     int *Offset = NULL;
     double avg;
+    const int one = 1;
 
     memcpy(&avg,&extra[2],sizeof(avg));
 
+    if (swp) {
+      swap4bytes_(&nbits, &one);
+      swap4bytes_(&noffset, &one);
+      swap8bytes_(&avg, &one);
+    }
+
 #ifdef DEBUG
-    fprintf(stderr,
-	    "upcma_1_driver(method=%d): avg=%g, nbits=%d, noffset=%d\n",
-	    method, avg, nbits, noffset);
+    fprintf(stdout,
+	    "upcma_1_driver(method=%d,swp=%d): avg=%.20g, nbits=%d, noffset=%d\n",
+	    method, swp, avg, nbits, noffset);
 #endif
 
     if (nbits > 0) {
@@ -489,11 +508,14 @@ upcma_1_driver(int method,
       data = NULL;
     }
 
-    rc = upcma_1(avg,nmdi,rmdi,
+    rc = upcma_1(swp,
+		 avg,nmdi,rmdi,
 		 &cma[1], chunk,
 		 Offset, noffset, nbits,
 		 bitmap, lenbitmap,
 		 data, lenactive);
+
+    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
 
     FREE(Offset);
     

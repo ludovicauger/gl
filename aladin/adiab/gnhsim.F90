@@ -1,17 +1,16 @@
-SUBROUTINE GNHSIM(KSTART,KPROF,&
- & POROGL, POROGM,&
- & PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1,&
- & PLHU ,PLHV  ,PLNPR,&
- & PE3Y ,PERR ,PEGHL ,PEGHM ,&
+SUBROUTINE GNHSIM(KSTART,KPROF, &
+ & POROGL, POROGM, &
+ & PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1, &
+ & PLHU ,PLHV  ,PLNPR, &
+ & PE3Y ,PERR ,PEGHL ,PEGHM , &
  & PGSPD1)   
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL      
-USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
- & SITLAF  ,SITR  
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMDYN   , ONLY : TDT      ,BETADT   ,VESL     ,XIDT
+USE YOMDYNA  , ONLY : NVDVAR
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 #ifdef DOC
 !**** *GNHSIM* - Prepare the "Y" non linear term of D3 in elastic dyn.
@@ -73,25 +72,26 @@ USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 !     -------
 !        Radmila Bubnova    *CNRM/GMAP - stage *
 
-!     Modifications.
-!     --------------
-!      Original : 95-02-23
-!      Modified : 95-06-09  F90-LD
-!      Modified : 96-04-25  by S. Issara (introducing lagged part GNHSIMLAG)
-!      Modified : 97-05-27  by R. Bubnova: phasing to AL06
-!      Modified : 98-05-22  by D. Cemas  (Lower BC)
-!      Modified : 99-02-01  M. Charron : non-hydrostatic
-!      Modified : 99-04-08  by R. El Khatib GPGEOTOP
-!      Modified : 00-10-02  C. Fischer : move call inside cpg
-!      Modified : 01-03-30  P.Smolikova : term Y comp. for diff. variables 
-!                            for pseudo vert. divergence (according to NVDVAR)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ----------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 95-02-23
+!   Modified : 95-06-09  F90-LD
+!   Modified : 96-04-25  by S. Issara (introducing lagged part GNHSIMLAG)
+!   Modified : 97-05-27  by R. Bubnova: phasing to AL06
+!   Modified : 98-05-22  by D. Cemas  (Lower BC)
+!   Modified : 99-02-01  M. Charron : non-hydrostatic
+!   Modified : 99-04-08  by R. El Khatib GPGEOTOP
+!   Modified : 00-10-02  C. Fischer : move call inside cpg
+!   Modified : 01-03-30  P.Smolikova : term Y comp. for diff. variables 
+!                        for pseudo vert. divergence (according to NVDVAR)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
+! End Modifications
+! ----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
@@ -110,11 +110,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PERR(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEGHL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEGHM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGSPD1(NPROMA,NFLEVG) 
-!     ----------------------------------------------------------------------
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZYY        (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZPPI       (NPROMA) 
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
@@ -123,10 +123,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    Depth of work, semi-Lagrangian buffers.
 !              -----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
 ZBDT = 0.5_JPRB * TDT * BETADT
 IF(LSLAG) THEN
   IF(LTWOTL) THEN
@@ -139,9 +142,12 @@ DO JROF=KSTART,KPROF
   ZGPHL(JROF,NFLEVG) = POROGL(JROF)
   ZGPHM(JROF,NFLEVG) = POROGM(JROF)
 ENDDO
+
 !     ------------------------------------------------------------------
+
 !*          2.    Compute pressures and half-level winds.
 !                 ---------------------------------------
+
 DO JLEV = 1, NFLEVG
   DO JROF = KSTART,KPROF 
     ZGPHL(JROF,JLEV-1) = PEGHL(JROF,JLEV)
@@ -149,8 +155,11 @@ DO JLEV = 1, NFLEVG
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
+
 !*          3.    X- term and Y- term
 !                 -------------------
+
 DO JLEV=1,NFLEVG
   DO JROF= KSTART,KPROF
     ZDELF  = PLNPR(JROF,JLEV)*PTT1(JROF,JLEV)*PERR(JROF,JLEV)
@@ -162,25 +171,7 @@ DO JLEV=1,NFLEVG
      & )/ZDELF  
 !* term Y at the time levels 1
 
-!   calculation of p/pi for diff. variables for pressure departure
-    IF (NPDVAR==0) THEN
-      ZPPI(JROF) = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
-       & /PREF1(JROF,JLEV) + 1.0_JPRB  
-    ELSEIF (NPDVAR==1) THEN
-      ZPPI(JROF) = PSPD1(JROF,JLEV) + 1.0_JPRB
-    ELSEIF (NPDVAR==2) THEN
-      ZPPI(JROF) = EXP( PSPD1(JROF,JLEV) )
-    ENDIF
-
-    IF (NVDVAR==0) THEN
-      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
-       & (SIDPHI(JLEV)/ZDELF - 1.0_JPRB)+ ZLVG1  
-    ELSEIF (NVDVAR==1) THEN
-      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
-       & ((PTT1(JROF,JLEV)*SIDPHI(JLEV))/(SITR*ZDELF) - 1.0_JPRB)+ ZLVG1  
-    ELSEIF (NVDVAR==2) THEN
-      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI(JROF) - 1.0_JPRB)+ ZLVG1
-    ELSEIF (NVDVAR==3) THEN
+    IF (NVDVAR==3) THEN
       ZYY(JROF,JLEV) = ZLVG1
     ENDIF
 
@@ -194,9 +185,12 @@ DO JLEV=1,NFLEVG
     ENDIF
   ENDDO
 ENDDO
+
 !     ------------------------------------------------------------------
+
 !*          4.    Copy result to PB2
 !                 -------------------
+
 DO JLEV = 1, NFLEVG
   DO JROF = KSTART, KPROF
     PGSPD1(JROF,JLEV) = ZYY(JROF,JLEV)

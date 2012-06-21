@@ -49,6 +49,8 @@ C  Mars 2003, R. El Khatib CNRM/GMAP:
 C
 C    -Optimisation : ISAMAX remplace par MAXLOC
 C
+      USE FAMODU   , ONLY : XLAP2D   ,XLAP2DA
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -310,9 +312,15 @@ C
       ENDIF
 C
       IF (LFAMOP) THEN
-        PRINT *,'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,
-     S          ', KLCHAM=', KLCHAM, ', ITRDOL=', ITRDOL, ', ILCHADO=',
-     S          ILCHADO, ', PMIN=', PMIN, ', PMAX=', PMAX
+        IF (LDARPE.AND..NOT.LDMLAM) THEN
+          PRINT *,'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,
+     S           ', KLCHAM=', KLCHAM, ', ITRDOL=', ITRDOL, ', ILCHADO=',
+     S           ILCHADO, ', PMIN=', PMIN, ', PMAX=', PMAX
+        ELSE
+          PRINT *,'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,
+     S           ', KLCHAM=', KLCHAM,
+     S           ', PMIN=', PMIN, ', PMAX=', PMAX
+        ENDIF
         PRINT *,'FAXION: PECART=', PECART, ', KECART=', KECART
         PRINT *,'FAXION: PCHAME/PCHAMS=', PCHAME(KECART), PCHAMS(KECART)
       ENDIF

@@ -3,13 +3,13 @@
 #define GEN_TYPE       INTEGER(KIND=JPIM)
 #define GEN_GET        ODB_iget
 #define GEN_PUT        ODB_iput
-#define GEN_GETNAME   'ODB_iget'
-#define GEN_PUTNAME   'ODB_iput'
+#define GEN_GETNAME   'ODB:ODB_IGET'
+#define GEN_PUTNAME   'ODB:ODB_IPUT'
 #define GEN_CODB_GET  cODB_iget
 #define GEN_CODB_PUT  cODB_iput
 #define GEN_INC        1
 #define GEN_CTRLW_SORT ODB_ictrlw_sort
-#define GEN_CTRLW_SORTNAME 'ODB_ictrlw_sort'
+#define GEN_CTRLW_SORTNAME 'ODB:ODB_ICTRLW_SORT'
 #define GEN_AE_DUMP_DATATYPE INT_VERSION
 
 #elif REAL_VERSION == 8
@@ -17,13 +17,13 @@
 #define GEN_TYPE       REAL(KIND=JPRB)
 #define GEN_GET        ODB_dget
 #define GEN_PUT        ODB_dput
-#define GEN_GETNAME   'ODB_dget'
-#define GEN_PUTNAME   'ODB_dput'
+#define GEN_GETNAME   'ODB:ODB_DGET'
+#define GEN_PUTNAME   'ODB:ODB_DPUT'
 #define GEN_CODB_GET  cODB_dget
 #define GEN_CODB_PUT  cODB_dput
 #define GEN_INC        2
 #define GEN_CTRLW_SORT ODB_dctrlw_sort
-#define GEN_CTRLW_SORTNAME 'ODB_dctrlw_sort'
+#define GEN_CTRLW_SORTNAME 'ODB:ODB_DCTRLW_SORT'
 #define GEN_AE_DUMP_DATATYPE (REAL_VERSION * 100)
 
 #else
@@ -48,30 +48,37 @@ logical, intent(in), optional :: colget(:), colpack(:)
 INTEGER(KIND=JPIM), intent(out),optional :: index(:)
 logical, intent(in), optional :: sorted
 INTEGER(KIND=JPIM) :: rc, ipoolno
-INTEGER(KIND=JPIM) :: i, j, nra, nview_info, jcol
+INTEGER(KIND=JPIM) :: i, j, nra, jcol
 INTEGER(KIND=JPIM) :: nrows_in, ncols_out, offset, info(3)
 INTEGER(KIND=JPIM) :: nrows_out, ireplicate_PE
 INTEGER(KIND=JPIM) :: ldimd, nlastrow, targetPE
-INTEGER(KIND=JPIM) :: scalef, ndupl, view_info(1)
+INTEGER(KIND=JPIM) :: scalef, ndupl
 INTEGER(KIND=JPIM), allocatable :: iflag(:)
 logical  , allocatable :: takethis(:)
 INTEGER(KIND=JPIM) :: npes, nrows_in_arr(1)
-INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
-logical is_table, has_index, want_sorted, has_anyflp, is_replicated
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), inumabs
+logical is_table, has_index, has_index_abs, want_sorted, has_anyflp, is_replicated
 logical has_select_distinct, LLsync, LLmpex1debug
 character(len=1) env
-INTEGER(KIND=JPIM) :: nkey, maxbits, vhandle
+INTEGER(KIND=JPIM) :: nkey, maxbits, vhandle, imaxcol, maxcols
 INTEGER(KIND=JPIM), allocatable :: mkeys(:)
-INTEGER(KIND=JPIM), allocatable  :: nrowvec(:)
-GEN_TYPE, allocatable :: dtmp(:,:)
+INTEGER(KIND=JPIM), allocatable :: index_abs(:), absmode(:)
+INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
+GEN_TYPE, allocatable :: dtmp(:,:), dtmpabs(:,:), zbuf(:)
 GEN_TYPE, allocatable :: tol(:)
 INTEGER(KIND=JPIM), allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
 INTEGER(KIND=JPIM) :: opponent(ODBMP_NPROC+1)
-     INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ndata
+INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ndata
+INTEGER(KIND=JPIM) :: ikey, ndtypes
+logical, allocatable :: LLswap(:)
+character(len=maxvarlen), allocatable :: CLdtypes(:)
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
+IF (LHOOK) CALL DR_HOOK(GEN_GETNAME,0,ZHOOK_HANDLE)
 
 has_select_distinct = .FALSE.
+has_index_abs = .FALSE.
 has_index = present(index)
 if (has_index) then
   if (size(index) < nrows_out) then
@@ -81,7 +88,7 @@ if (has_index) then
          &trim(dtname)//'"',&
          &size(index) - nrows_out)
     rc = -4
-    return
+    goto 99999
   endif
 endif
 
@@ -105,7 +112,7 @@ if (maxbits > 32 .or. has_anyflp) then
        &'Illegal attempt to get (REAL-)data VIEW/TABLE="'//&
        &trim(dtname)//'" into INTEGER-buffer',&
        &rc)
-  return
+  goto 99999
 endif
 #endif
 
@@ -127,7 +134,7 @@ if (ldimd < nrows_in) then
        &'The actual no. of rows is less than specified in TABLE/VIEW="'//&
        &trim(dtname)//'"',&
        &rc)
-  return
+  goto 99999
 endif
 
 want_sorted = .TRUE.
@@ -172,15 +179,11 @@ if (check(handle, GEN_GETNAME)) then
 
   ipoolno = get_poolno(handle, poolno)
 
-  nview_info = 0
-  view_info(:) = 0
-
   if (is_table) then
     has_select_distinct = .FALSE.
     npes = 0
   else
-    CALL cODB_get_view_info(handle, ctrim(dtname), view_info, size(view_info), nview_info)
-    has_select_distinct = (nview_info >= 1 .AND. view_info(1) > 0)
+    has_select_distinct = ODB_has_select_distinct(handle, dtname)
     vhandle = ODB_gethandle(handle, dtname)
     CALL cODB_restore_peinfo(vhandle, ireplicate_PE, npes)
   endif
@@ -207,7 +210,7 @@ if (check(handle, GEN_GETNAME)) then
              &'Cannot get data for VIEW/TABLE="'//&
              &trim(dtname)//'"',&
              &rc)
-      return
+      goto 99999
     endif
 
     nrows_out = rc
@@ -261,7 +264,7 @@ if (check(handle, GEN_GETNAME)) then
                 &trim(dtname)//'"',&
                 &ipoolno)
         rc = -2
-        return
+        goto 99999
       endif
 
       if (nrows_in > 0) CALL ODBMP_exchange2(d,nlastrow,dtmp,nrowvec,ncols_out,takethis)
@@ -330,7 +333,7 @@ if (check(handle, GEN_GETNAME)) then
                      &trim(dtname)//'"',&
                      &j)
                 rc = -2
-                return
+                goto 99999
               endif
               ndata = nrowvec(j)
             else
@@ -369,7 +372,7 @@ if (check(handle, GEN_GETNAME)) then
              &trim(dtname)//'"',&
              &rc)
       rc = -3
-      return
+      goto 99999
     endif ! if (is_replicated) then ... else ...
 
     CALL cODB_ae_dump(handle, 4, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
@@ -455,51 +458,162 @@ if (check(handle, GEN_GETNAME)) then
   endif
 
   if (want_sorted) then
-    CALL cODB_sortkeys(handle, ctrim(dtname), 0, idummy_arr, nkey)
+    nkey = ODB_sortkeys(handle, ctrim(dtname))
   else
     nkey = -1
   endif
 
-  if (nkey > 0 .and. .not. is_table) then
+  if (nkey > 0 .and. nrows_out > 0 .and. .not. is_table) then
     allocate(mkeys(nkey))
+
     mkeys(:) = 0
-    CALL cODB_sortkeys(handle, ctrim(dtname), nkey, mkeys, rc)
+    rc = ODB_sortkeys(handle, ctrim(dtname), mkeys)
+
+    allocate(absmode(nkey))
+    absmode(:) = 0
+    inumabs = 0
+    CALL cODB_maxcols(maxcols)
+
+!    write(0,*)'--> maxcols, nkey   , mkeys(1:nkey)=',maxcols, nkey, mkeys(1:nkey)
 
 !--   Plus one to account the col#0
 !     Accumulate only active columns in the range of [1..ncols_out] or [-ncols_out..-1]
     nkey = 0
     do j=1,size(mkeys)
-      if (mkeys(j) ==     0) cycle
-      if (mkeys(j) >  ncols_out) cycle
-      if (mkeys(j) < -ncols_out) cycle
-      if (.not.takethis(abs(mkeys(j)))) cycle
-      nkey = nkey + 1
-      if (mkeys(j) > 0) then
-        mkeys(nkey) = mkeys(j) + 1 ! Ascending sort
+      ikey = abs(mkeys(j))
+      if (ikey == 0) cycle
+      if (ikey > ncols_out .and. ikey <= maxcols) cycle
+      if (ikey > maxcols + ncols_out) cycle
+
+      if (ikey > maxcols) then
+        if (mkeys(j) > 0) then
+          ikey = mkeys(j) - maxcols + 1 ! ABS-sorting, ascending
+          absmode(nkey+1) = 1
+        else
+          ikey = -(abs(mkeys(j)) - maxcols + 1) ! ABS-sorting, descending
+          absmode(nkey+1) = -1
+        endif
+      else if (mkeys(j) > 0) then
+        ikey = mkeys(j) + 1 ! Ascending sort
       else if (mkeys(j) < 0) then
-        mkeys(nkey) = mkeys(j) - 1 ! Descending sort
+        ikey = mkeys(j) - 1 ! Descending sort
+      else
+        cycle
+      endif
+
+      if (takethis(abs(ikey)-1)) then
+        mkeys(nkey+1) = ikey
+        if (absmode(nkey+1) /= 0) inumabs = inumabs + 1
+        nkey = nkey + 1
+      else
+        absmode(nkey+1) = 0
       endif
     enddo
 
+!    write(0,*)'->> nkey   , mkeys(1:nkey)=',nkey, mkeys(1:nkey)
+!    write(0,*)'->> inumabs, absmode(1:nkey)=',inumabs, absmode(1:nkey)
+    
     if (nkey > 0) then
+
+#if defined(REAL_VERSION) && defined(LITTLE)
+!-- Little endian machines need to byteswap strings i.e. 8-byte holleriths to obtain
+!   correct sorting; After sorting bytes must be swapped back
+      ndtypes = ODB_getnames(handle, ctrim(dtname), 'datatype') 
+      allocate(CLdtypes(ndtypes))
+      ndtypes = ODB_getnames(handle, ctrim(dtname), 'datatype', CLdtypes) 
+      allocate(LLswap(nkey))
+      LLswap(:) = .FALSE.
+      do j=1,nkey
+        ikey = abs(mkeys(j)) - 1
+        if (CLdtypes(ikey) == 'string') then
+          LLswap(j) = .TRUE.
+          CALL swap8bytes(d(1,ikey), nrows_out)
+        endif
+      enddo
+      deallocate(CLdtypes)
+#endif
+
+      if (inumabs > 0) then ! ABS-sorting
+        allocate(dtmpabs(nrows_out,inumabs))
+        if (has_index) then
+           has_index_abs = .FALSE.
+        else
+           has_index_abs = .TRUE.
+           allocate(index_abs(1:nrows_out))
+        endif
+        jcol = 0
+        do j=1,nkey
+          if (absmode(j) /= 0) then
+            ikey = absmode(j) * mkeys(j) - 1
+            jcol = jcol + 1
+            do i=1,nrows_out
+              dtmpabs(i,jcol) = d(i,ikey)
+              if (d(i,ikey) < 0) d(i,ikey) = -d(i,ikey)
+            enddo
+          endif
+        enddo
+      endif
+
       if (has_index) then
         CALL keysort(rc, d, nrows_out, &
                &multikey=mkeys(1:nkey), method=1,&
                &index=index(1:nrows_out), init=.TRUE.)
-
-        CALL cODB_ae_dump(handle, 7, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
-                          ldimd, nrows_out, ncols_out, d)
+      else if (has_index_abs) then
+        CALL keysort(rc, d, nrows_out, &
+               &multikey=mkeys(1:nkey), method=1,&
+               &index=index_abs(1:nrows_out), init=.TRUE.)
       else
         CALL keysort(rc, d, nrows_out, &
                &multikey=mkeys(1:nkey), method=1)
+      endif
 
+      if (inumabs > 0) then ! ABS-sorting (guaranteed via index-sorting)
+        jcol = 0
+        do j=1,nkey
+          if (absmode(j) /= 0) then
+            ikey = absmode(j) * mkeys(j) - 1
+            jcol = jcol + 1
+            d(1:nrows_out,ikey) = dtmpabs(1:nrows_out,jcol) ! index-sort => order preserved
+          endif
+        enddo
+        deallocate(dtmpabs)
+      endif
+
+      if (allocated(index_abs)) then ! need physical reordering
+        allocate(zbuf(nrows_out))
+        imaxcol = min(size(d,dim=2),size(takethis)) - 1
+        do j=0,imaxcol
+           if (j > 0 .and. .not. takethis(j)) cycle
+           zbuf(1:nrows_out) = d(index_abs(1:nrows_out),j)
+           d(1:nrows_out,j) = zbuf(1:nrows_out)
+        enddo
+        deallocate(index_abs)
+        deallocate(zbuf)
+      endif
+
+#if defined(REAL_VERSION) && defined(LITTLE)
+!-- Little endian machines need to byteswap strings i.e. 8-byte holleriths to obtain
+!   correct sorting; After sorting bytes must be swapped back
+      do j=1,nkey
+        ikey = abs(mkeys(j)) - 1
+        if (LLswap(j)) CALL swap8bytes(d(1,ikey), nrows_out)
+      enddo
+      deallocate(LLswap)
+#endif
+
+      if (has_index) then
+        CALL cODB_ae_dump(handle, 7, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                          ldimd, nrows_out, ncols_out, d)
+      else
         CALL cODB_ae_dump(handle, 8, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                           ldimd, nrows_out, ncols_out, d)
       endif
-    endif
+
+    endif ! if (nkey > 0) then
 
     deallocate(mkeys)
-  endif
+    deallocate(absmode)
+  endif ! if (nkey > 0 .and. nrows_out > 0 .and. .not. is_table) ...
 
   if (allocated(iflag))    deallocate(iflag)
   if (allocated(takethis)) deallocate(takethis)
@@ -509,7 +623,9 @@ if (present(ncols)) ncols = ncols_out
 
 CALL cODB_trace(handle, 0,&
     &GEN_GETNAME//':'//dtname, idummy_arr, 0)
-END FUNCTION GEN_GET
+99999 continue
+IF (LHOOK) CALL DR_HOOK(GEN_GETNAME,1,ZHOOK_HANDLE)
+END FUNCTION
 
 
 FUNCTION GEN_PUT(handle, dtname, d, nrows, ncols,&
@@ -545,6 +661,8 @@ INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ipoolptr1, ipoolptr2, ndata
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
 INTEGER(KIND=JPIM) :: ipoolno_save
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_PUTNAME,0,ZHOOK_HANDLE)
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -566,7 +684,7 @@ if ( is_table .and. (&
        &ipoolno,&
        &.FALSE.)
   rc = -1
-  return
+  goto 99999
 endif
 
 ipoolno_save = ipoolno
@@ -586,7 +704,7 @@ if (ldimd < nrows_in) then
        &'The actual no. of rows is less than specified in TABLE/VIEW="'//&
        &trim(dtname)//'"',&
        &rc)
-  return
+  goto 99999
 endif
 
 do_sort = .FALSE.
@@ -657,7 +775,7 @@ if (check(handle, GEN_PUTNAME)) then
              &'Cannot get NPES for VIEW="'//&
              &trim(dtname)//'"',&
              &rc)
-      return
+      goto 99999
     endif
 
     npes = rc
@@ -697,7 +815,7 @@ if (check(handle, GEN_PUTNAME)) then
       endif
 
 !-- Was sorted i.e. ORDERBY/SORTBY was present ? If yes ==> *must* sort
-     CALL cODB_sortkeys(handle, ctrim(dtname), 0, idummy_arr, nkey)
+      nkey = ODB_sortkeys(handle, ctrim(dtname))
 
 !-- Try to avoid unnecessary sorting and you will possibly save 
 !   a considerable amount of memory !!
@@ -887,7 +1005,7 @@ if (check(handle, GEN_PUTNAME)) then
                   &trim(dtname)//'"',&
                   &rc)
             rc = -2
-            return
+            goto 99999
           endif
         endif
       else
@@ -898,7 +1016,7 @@ if (check(handle, GEN_PUTNAME)) then
                 &trim(dtname)//'"',&
                 &nrows_out-nlastrow)
         rc = -3
-        return
+        goto 99999
       endif
 
       deallocate(dtmp)
@@ -921,7 +1039,7 @@ if (check(handle, GEN_PUTNAME)) then
              &'Too many rows vs. scalef VIEW/TABLE="'//&
              &trim(dtname)//'"',&
              &rc)
-      return
+      goto 99999
     endif
 
     if (nrows_in > 0) then
@@ -943,7 +1061,7 @@ if (check(handle, GEN_PUTNAME)) then
              &'Cannot put data for VIEW/TABLE="'//&
              &trim(dtname)//'"',&
              &rc)
-      return
+      goto 99999
     endif
   endif
 
@@ -956,7 +1074,9 @@ if (present(ncols)) ncols = ncols_out
 
 CALL cODB_trace(handle, 0,&
     &GEN_PUTNAME//':'//dtname, idummy_arr, 0)
-END FUNCTION GEN_PUT
+99999 continue
+IF (LHOOK) CALL DR_HOOK(GEN_PUTNAME,1,ZHOOK_HANDLE)
+END FUNCTION
 
 SUBROUTINE GEN_CTRLW_SORT(d, nrows_in, takethis)
 implicit none
@@ -966,8 +1086,9 @@ logical, intent(in)     :: takethis(0:)
 INTEGER(KIND=JPIM), allocatable :: ctrlw(:), ctrlw_index(:) ! can be large >> 100,000 elements
 GEN_TYPE , allocatable :: zbuf(:)
 INTEGER(KIND=JPIM) :: rc, j, imaxcol
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,0,ZHOOK_HANDLE)
 if (nrows_in > 0) then
-  CALL ODBMP_helber('Begin '//GEN_CTRLW_SORTNAME)
   allocate(ctrlw(nrows_in), ctrlw_index(nrows_in), zbuf(nrows_in))
   ctrlw_index(1:nrows_in) = d(1:nrows_in,0) ! ctrlw_index temporarely the same as the usual intd()
   CALL cODB_get_control_word(ctrlw_index, 0, nrows_in, 0, ctrlw)
@@ -980,9 +1101,10 @@ if (nrows_in > 0) then
     d(1:nrows_in,j) = zbuf(1:nrows_in)
   enddo
   deallocate(ctrlw, ctrlw_index, zbuf)
-  CALL ODBMP_helber('End '//GEN_CTRLW_SORTNAME)
 endif
-END SUBROUTINE GEN_CTRLW_SORT
+99999 continue
+IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,1,ZHOOK_HANDLE)
+END SUBROUTINE
 
 #ifndef NO_UNDEF
 #undef GEN_TYPE

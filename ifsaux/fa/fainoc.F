@@ -50,7 +50,7 @@ C
 C
 C Evaluation du nombre de bits par valeur point-de-grille
 C
-      IF (NBFPDG(KRANG).LE.0) THEN
+      IF (NBFPDG(KRANG).LT.0) THEN
         IF (LLMLAM) THEN
           NBFPDG(KRANG)=16
         ELSE
@@ -60,7 +60,7 @@ C
 C
 C Evaluation du nombre de bits par partie reelle/imagin. de coeff. spectral
 C
-      IF (NBFCSP(KRANG).LE.0) THEN
+      IF (NBFCSP(KRANG).LT.0) THEN
         IF (LLMLAM) THEN
           NBFCSP(KRANG)=18
         ELSE
@@ -70,7 +70,7 @@ C
 C
 C Evaluation de la sous-troncature non compactee
 C
-      IF (NSTROF(KRANG).LE.0) THEN
+      IF (NSTROF(KRANG).LT.0) THEN
         INBITS=NBFCSP(KRANG)
         IF (LLMLAM) THEN
           IAUXIL=MAX ( ITRONC, -ITYPTR )
@@ -86,7 +86,7 @@ C
 C
 C Evaluation de la puissance de laplacien
 C
-      IF (NPUFLA(KRANG).LE.0) THEN
+      IF (NPUFLA(KRANG).LT.0) THEN
         IF (LLMLAM) THEN
           NPUFLA(KRANG)=2
         ELSE

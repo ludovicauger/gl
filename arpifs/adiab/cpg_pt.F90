@@ -1,15 +1,17 @@
-SUBROUTINE CPG_PT ( KSTART, KPROF, LDLPC_FULL_C, &
-!  Variables 2D In/Out
+SUBROUTINE CPG_PT ( KSTART, KPROF, &
            &PTENDU, PTENDV, PTENDT, PTENDQ, PTENDL, PTENDI, PTENDSP, &
            &PGFLPT, PGFLT1, PGFL, PGMV, PGMVS,&
            &CDLOCK)
 
+! -----------------------------------------------------------------------------
 !     --------------------------------------------
 !**** *CPG_PT*  physics tendencies written to or extracted from GFLPT
 !     --------------------------------------------
 
 !     Purpose.  Copy the physics tendencies calculated in predictor
 !     --------  to GFLPT to be retrieved and used during corrector
+
+!               This routine is called for lpc_full=true only.
 
 !**   Interface.
 !     ----------
@@ -19,22 +21,22 @@ SUBROUTINE CPG_PT ( KSTART, KPROF, LDLPC_FULL_C, &
 !     ------------------
 !       KSTART  : start of horizontal loop
 !       KPROF   : end of horizontal loop
-!       PTENDX  : tendency of X variable from phy. (if not.LDLPC_FULL_C)
-!       PGFLPT  : tendency of X variable from phy. (if LDLPC_FULL_C)
-!       PGFL    : tendency of X variable from phy. (if LDLPC_FULL_C)
-!       PGMV    : upper air GMV variables at time t (from predictor)
-!       PGMVS   : surface GMV variables at time t (from predictor)
-
-!     Implicit arguments
-!     --------------------
+!       PTEND[X]: tendency of X variable from phy.
+!       PGFLPT  : tendency of X variable from phy.
+!       PGFL    : tendency of X variable from phy.
+!       PGMV    : upper air GMV variables at time t.
+!       PGMVS   : surface GMV variables at time t.
 
 !     Output arguments
 !     --------------------
-!       PTENDX  : tendency of X variable from phy. (if LDLPC_FULL_C)
-!       PGFLPT  : tendency of X variable from phy. (if not.LDLPC_FULL_C)
-!       PGFLT1  : tendency of X variable from phy. (if LDLPC_FULL_C)
-!       PGMV    : upper air GMV variables at time t (if not.LDLPC_FULL_C)
-!       PGMVS   : surface GMV variables at time t (if not.LDLPC_FULL_C)
+!       PTEND[X]: tendency of X variable from phy.
+!       PGFLPT  : tendency of X variable from phy.
+!       PGFLT1  : tendency of X variable from phy.
+!       PGMV    : upper air GMV variables at time t.
+!       PGMVS   : surface GMV variables at time t.
+
+!     Implicit arguments
+!     --------------------
 
 !     Author.
 !     -------
@@ -43,48 +45,63 @@ SUBROUTINE CPG_PT ( KSTART, KPROF, LDLPC_FULL_C, &
 !     Modifications.
 !     --------------
 !        Original : 03-10-22
+!        K. Yessad and J. Masek, Jun 2004: cleanings.
+
+! -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
-USE YOM_YGFL , ONLY : YQ, YL, YI, YCPF, YSPF
-USE YOMPHY   , ONLY : LCONDWT  ,LMPHYS
-USE YOMCT0   , ONLY : LPC_FULL, LPC_NOTR
+USE YOMCT0   , ONLY : LPC_FULL
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YCPF
 USE YOMDIM   , ONLY : NPROMA, NFLEVG
-USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGMV   , ONLY : YT9,NDIMGMV,NDIMGMVS
+
+! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN) :: KSTART
+INTEGER(KIND=JPIM),INTENT(IN) :: KPROF
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDU(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDV(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDQ(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDL(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDI(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENDSP(NPROMA)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGFLPT(NPROMA,NFLEVG,YGFL%NDIMPT)
+REAL(KIND=JPRB),INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
+REAL(KIND=JPRB),INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+CHARACTER(LEN=6),INTENT(IN)   :: CDLOCK
+
+! -----------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL,INTENT(IN)     :: LDLPC_FULL_C
-REAL(KIND=JPRB),INTENT(INOUT)      :: PGMV(NPROMA,NFLEVG,NDIMGMV)
-REAL(KIND=JPRB),INTENT(INOUT)      :: PGMVS(NPROMA,NDIMGMVS)
-CHARACTER*6,INTENT(IN) :: CDLOCK
-
-!     DUMMY INTEGER SCALARS
-INTEGER(KIND=JPIM) :: KPROF
-INTEGER(KIND=JPIM) :: KSTART
-
-!     DUMMY REAL SCALARS
-REAL(KIND=JPRB) :: PDT
-REAL(KIND=JPRB) :: PTENDT(NPROMA,NFLEVG), PTENDQ(NPROMA,NFLEVG),&
- &PTENDI(NPROMA,NFLEVG), PTENDL(NPROMA,NFLEVG),&
- &PTENDU(NPROMA,NFLEVG), PTENDV(NPROMA,NFLEVG), PTENDSP(NPROMA),&
- &PGFLPT(NPROMA,NFLEVG,YGFL%NDIMPT),PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1),&
- &PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-
-!     LOCAL INTEGER SCALARS
 INTEGER(KIND=JPIM) :: JLEV, JROF
+
+! -----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
+! -----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_PT',0,ZHOOK_HANDLE)
+
+! -----------------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG_PT',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_PT') CALL ABOR1('CPG_PT: BAD NUMBER OF ARGUMENTS!')
 
-IF(.NOT.LDLPC_FULL_C) THEN
+! -----------------------------------------------------------------------------
+
+!*       1.  PREDICTOR FOR LPC_FULL.
+!        ---------------------------
+
+IF (LPC_FULL .AND. NCURRENT_ITER == 0) THEN
   DO JLEV = 1, NFLEVG
     DO JROF = KSTART, KPROF
       PGMV(JROF,JLEV,YT9%MCUPT) = PTENDU(JROF,JLEV)
@@ -115,7 +132,14 @@ IF(.NOT.LDLPC_FULL_C) THEN
   DO JROF = KSTART, KPROF
     PGMVS(JROF,YT9%MCSPPT) = PTENDSP(JROF)
   ENDDO
-ELSE
+ENDIF
+
+! -----------------------------------------------------------------------------
+
+!*       2.  CORRECTOR FOR LPC_FULL.
+!        ---------------------------
+
+IF (LPC_FULL .AND. NCURRENT_ITER > 0) THEN
   DO JLEV = 1, NFLEVG
     DO JROF = KSTART, KPROF
       PTENDU(JROF,JLEV) = PGMV(JROF,JLEV,YT9%MCUPT)
@@ -147,6 +171,8 @@ ELSE
     PTENDSP(JROF) = PGMVS(JROF,YT9%MCSPPT)
   ENDDO
 ENDIF
+
+! -----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_PT',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_PT

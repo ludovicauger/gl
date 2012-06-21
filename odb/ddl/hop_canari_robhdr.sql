@@ -12,7 +12,7 @@ CREATE VIEW hop_canari_robhdr AS
   SELECT seqno,
          body.len,
          abnob, mapomm,
-         obschar,
+         codetype,
          lat,
          stalt,
          anemoht,

@@ -8,15 +8,19 @@ MODULE random_numbers
 
 !**   Interface.
 !     ----------
-!        CALL initialize_random_numbers (iseed)
-!        CALL uniform_distribution      (zx)
-!        CALL gaussian_distribution     (zx)
+!        CALL initialize_random_numbers (kseed, yd_stream)
+!        CALL uniform_distribution      (px   , yd_stream)
+!        CALL gaussian_distribution     (px   , yd_stream)
+!        CALL random_number_restartfile (fname, action)
+!        CALL wr_rangen_state           (nunit)
 
 !        Explicit arguments :
 !        --------------------
-!        iseed : integer seed in the range [0,HUGE(iseed)]
-!        px    : array to receive random numbers in the range
-!                In the case of uniform_distribution, px has values in the range [0.0,1.0)
+!        kseed  (input)    : integer seed in the range [0,HUGE(kseed)]
+!        yd_stream (optional) : the state of the random number generator
+!        px     (output)   : array to receive random numbers in the range
+
+!        In the case of uniform_distribution, px has values in the range [0.0,1.0)
 
 !        Implicit arguments :
 !        --------------------
@@ -56,12 +60,12 @@ MODULE random_numbers
 !          24        10
 
 !        The initial q values of x are set using a simple linear congruential generator.
+
 !        Mascagni et al (1995) show how to choose different sets of initial values that
-!        are guaranteed to be drawn from different maximal-length cycles. I have not
-!        implemented this. Thus, it is possible that different seeds will produce
-!        sequences drawn from the same cycles. However, given the enormous length of
-!        the maximal-length cycles, the chances that two sequences generated using 
-!        different seeds will overlap is vanishingly small.
+!        are guaranteed to be drawn from different maximal-length cycles. This requires
+!        the initial values of x(1)...x(q) to be in "canonical form". Specifically,
+!        x(1) must be zero and all but a particular one or two values of x must be
+!        even. For q=607 and p=273, only one element (jpq-jps) must be odd.
 
 !     Externals.
 !     ----------
@@ -84,205 +88,292 @@ MODULE random_numbers
 !     Modifications.
 !     --------------
 !        Original : 2002-09-25
+!        Made parallel friendly: 2003-08-11 Robert Pincus
+!        M Leutbecher: 2004-05-10 restart capability
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-PRIVATE
-PUBLIC initialize_random_numbers, uniform_distribution, gaussian_distribution
+SAVE
 
-INTEGER(KIND=JPIM), PARAMETER      :: jpp=273, jpq=607
+PRIVATE
+PUBLIC randomNumberStream, &
+     & initialize_random_numbers, uniform_distribution, gaussian_distribution ,&
+     & random_number_restartfile, wr_rangen_state
+
+INTEGER(KIND=JPIM), PARAMETER      :: jpp=273, jpq=607, jps=105
 INTEGER(KIND=JPIM), PARAMETER      :: jpmm=30
 INTEGER(KIND=JPIM), PARAMETER      :: jpm=2**jpmm
 INTEGER(KIND=JPIM), PARAMETER      :: jpnumsplit=(jpq-2)/(jpp-1)
 INTEGER(KIND=JPIM), PARAMETER      :: jplensplit=(jpq-jpp+jpnumsplit-1)/jpnumsplit
-INTEGER(KIND=JPIM)                 :: iused
-INTEGER(KIND=JPIM), DIMENSION(jpq) :: ix
-LOGICAL                   :: l_initialized
-REAL(KIND=JPRB)                    :: zrm
+INTEGER(KIND=JPIM), PARAMETER      :: initValue = 12345678
 
-DATA l_initialized /.false./
+type randomNumberStream
+  private
+  INTEGER(KIND=JPIM)                 :: iused
+  INTEGER(KIND=JPIM)                 :: initTest ! Should initialize to zero, but can't in F90
+  INTEGER(KIND=JPIM), dimension(jpq) :: ix 
+  REAL(KIND=JPRB)                    :: zrm
+end type randomNumberStream
 
 CONTAINS
-
-SUBROUTINE initialize_random_numbers (iseed)
-
 !-------------------------------------------------------------------------------
-! Initialize fibgen
-!-------------------------------------------------------------------------------
+subroutine initialize_random_numbers (kseed, yd_stream) 
+  !-------------------------------------------------------------------------------
+  ! Initialize fibgen
+  !-------------------------------------------------------------------------------
+  INTEGER(KIND=JPIM),                INTENT(in   ) :: kseed
+  type(randomNumberStream), intent(inout) :: yd_stream
+  
+  INTEGER(KIND=JPIM), PARAMETER     :: jpa=16807, jpb=2147483647, jpc=127773, jpr=2836, &
+                                  &    jpmask=123459876
+  INTEGER(KIND=JPIM)                :: idum,jk,jj
+  REAL(KIND=JPRB), DIMENSION(9999)  :: zwarmup
 
-INTEGER(KIND=JPIM), PARAMETER :: jpa=16807, jpb=2147483647, jpc=127773, jpr=2836, jpmask=123459876
-INTEGER(KIND=JPIM), INTENT(IN) :: iseed
-INTEGER(KIND=JPIM) :: idum,jk,jj
-REAL(KIND=JPRB), DIMENSION(9999) :: zwarmup
+  !-------------------------------------------------------------------------------
+  ! Initialize the buffer using a linear congruential generator
+  ! (RAN0 from Numerical Recipies).
+  ! To ensure that different seeds produce distinct initial buffer states in
+  ! canonical form, bits 0...jpmm-2 of the initial seed (after XORing with jpmask)
+  ! are used to construct x(2), and the remaining bits are used to construct x(jpq).
+  !-------------------------------------------------------------------------------
+  
+  idum = ABS(IEOR(kseed,jpmask))
+  if (idum==0) idum=jpmask
+  
+  yd_stream%ix(1)   = 0
+  yd_stream%ix(jpq) = IBITS(idum,jpmm-1,BIT_SIZE(idum)+1-jpmm)
 
-!-------------------------------------------------------------------------------
-! Initialize the buffer using a linear congruential generator
-! (RAN0 from Numerical Recipies).
-!-------------------------------------------------------------------------------
+  DO jj=2,jpq-1
+    jk=idum/jpc
+    idum=jpa*(idum-jk*jpc)-jpr*jk
+    if (idum<0) idum=idum+jpb
+    yd_stream%ix(jj)=ISHFT(IBITS(idum,0,jpmm-1),1)
+  ENDDO
 
-idum = ABS(IEOR(iseed,jpmask))
-if (idum==0) idum=jpmask
-
-DO jj=1,jpq
-  jk=idum/jpc
-  idum=jpa*(idum-jk*jpc)-jpr*jk
-  if (idum<0) idum=idum+jpb
-  ix(jj)=IBITS(idum,0,jpmm)
-ENDDO
-
-!-------------------------------------------------------------------------------
-! A maximal-length sequence is guaranteed provided at least one element of ix
-! is odd.
-!-------------------------------------------------------------------------------
-
-ix(1) = IBSET(ix(1),0)
-
-!-------------------------------------------------------------------------------
-! Initialize some constants
-!-------------------------------------------------------------------------------
-
-l_initialized=.true.
-iused=jpq
-zrm=1.0_JPRB/REAL(jpm,JPRB)
-
-!-------------------------------------------------------------------------------
-! Check the calculation of jpnumsplit and jplensplit.
-!-------------------------------------------------------------------------------
-
-IF (jpp+jpnumsplit*jplensplit < jpq) THEN
-  CALL abor1 ('initialize_random_numbers: upper limit of last loop < jpq')
-ENDIF
-
-IF (jplensplit >=jpp) THEN
-  CALL abor1 ('initialize_random_numbers: loop length > jpp')
-ENDIF
-
-IF (jpnumsplit>1) THEN
-  IF ((jpq-jpp+jpnumsplit-2)/(jpnumsplit-1) < jpp) THEN
-    CALL abor1 ('initialize_random_numbers: jpnumsplit is bigger than necessary')
+  yd_stream%ix(jpq-jps) = IBSET(yd_stream%ix(jpq-jps),0)
+  
+  !-------------------------------------------------------------------------------
+  ! Initialize some constants
+  !-------------------------------------------------------------------------------
+  
+  yd_stream%iused=jpq
+  yd_stream%zrm=1.0_JPRB/REAL(jpm,JPRB)
+  
+  !-------------------------------------------------------------------------------
+  ! Check the calculation of jpnumsplit and jplensplit.
+  !-------------------------------------------------------------------------------
+  
+  IF (jpp+jpnumsplit*jplensplit < jpq) THEN
+    CALL abor1 ('initialize_random_numbers: upper limit of last loop < jpq')
   ENDIF
-ENDIF
+  
+  IF (jplensplit >=jpp) THEN
+    CALL abor1 ('initialize_random_numbers: loop length > jpp')
+  ENDIF
+  
+  IF (jpnumsplit>1) THEN
+    IF ((jpq-jpp+jpnumsplit-2)/(jpnumsplit-1) < jpp) THEN
+      CALL abor1 ('initialize_random_numbers: jpnumsplit is bigger than necessary')
+    ENDIF
+  ENDIF
 
-!-------------------------------------------------------------------------------
-! Warm up the generator.
-!-------------------------------------------------------------------------------
+  !-------------------------------------------------------------------------------
+  ! Set initTest to show that the stream is initialized.
+  !-------------------------------------------------------------------------------
 
-CALL uniform_distribution (zwarmup)
+  yd_stream%initTest = initValue
+  
+  !-------------------------------------------------------------------------------
+  ! Warm up the generator.
+  !-------------------------------------------------------------------------------
 
-RETURN
-END SUBROUTINE initialize_random_numbers
+  CALL uniform_distribution (zwarmup, yd_stream)
 
-SUBROUTINE uniform_distribution (px)
+END subroutine initialize_random_numbers
 
-!--------------------------------------------------------------------------------
-! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
-!--------------------------------------------------------------------------------
+SUBROUTINE uniform_distribution (px,yd_stream)
+  !--------------------------------------------------------------------------------
+  ! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
+  !--------------------------------------------------------------------------------
+  type(randomNumberStream), intent(inout) :: yd_stream
+  REAL(KIND=JPRB), DIMENSION(:),     INTENT(  OUT) :: px
 
-REAL(KIND=JPRB), DIMENSION(:), INTENT(OUT)  :: px
-INTEGER(KIND=JPIM) :: jj, jk, in, ifilled
-
-IF (.NOT.l_initialized) THEN
-  CALL abor1 ('uniform_distribution called before initialize_random_numbers')
-ENDIF
-
-!--------------------------------------------------------------------------------
-! Copy numbers that were generated during the last call, but not used.
-!--------------------------------------------------------------------------------
-
-in=SIZE(px)
-ifilled=0
-
-DO jj=iused+1,MIN(jpq,in+iused)
-  px(jj-iused) = ix(jj)*zrm
-  ifilled=ifilled+1
-ENDDO
-
-iused=iused+ifilled
-
-IF (ifilled==in) RETURN
-
-!--------------------------------------------------------------------------------
-! Generate batches of jpq numbers until px has been filled
-!--------------------------------------------------------------------------------
-
-DO WHILE (ifilled<in)
-
-!--------------------------------------------------------------------------------
-! Generate jpq numbers in vectorizable loops. The first loop is length jpp. The
-! remaining jpq-jpp elements are calculated in loops of length shorter than jpp.
-!--------------------------------------------------------------------------------
-
-!OCL NOVREC
-  DO jj=1,jpp
-    ix(jj) = ix(jj) + ix(jj-jpp+jpq)
-    if (ix(jj)>=jpm) ix(jj) = ix(jj)-jpm
+  INTEGER(KIND=JPIM)                :: jj, jk, in, ifilled
+  
+  ! This test is a little dirty but Fortran 90 doesn't allow for the initialization
+  !   of components of derived types. 
+  if(yd_stream%initTest /= initValue) &
+    & CALL abor1 ('uniform_distribution called before initialize_random_numbers')
+  
+  !--------------------------------------------------------------------------------
+  ! Copy numbers that were generated during the last call, but not used.
+  !--------------------------------------------------------------------------------
+  
+  in=SIZE(px)
+  ifilled=0
+  
+  DO jj=yd_stream%iused+1,MIN(jpq,in+yd_stream%iused)
+    px(jj-yd_stream%iused) = yd_stream%ix(jj)*yd_stream%zrm
+    ifilled=ifilled+1
   ENDDO
-
-  DO jk=1,jpnumsplit
-!OCL NOVREC
-    DO jj=1+jpp+(jk-1)*jplensplit,MIN(jpq,jpp+jk*jplensplit)
-      ix(jj) = ix(jj) + ix(jj-jpp)
-      if (ix(jj)>=jpm) ix(jj) = ix(jj)-jpm
+  
+  yd_stream%iused=yd_stream%iused+ifilled
+  
+  IF (ifilled==in) RETURN
+  
+  !--------------------------------------------------------------------------------
+  ! Generate batches of jpq numbers until px has been filled
+  !--------------------------------------------------------------------------------
+  
+  DO WHILE (ifilled<in)
+  
+  !--------------------------------------------------------------------------------
+  ! Generate jpq numbers in vectorizable loops. The first loop is length jpp. The
+  ! remaining jpq-jpp elements are calculated in loops of length shorter than jpp.
+  !--------------------------------------------------------------------------------
+  
+  !OCL NOVREC
+    DO jj=1,jpp
+      yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq)
+      if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
     ENDDO
+  
+    DO jk=1,jpnumsplit
+  !OCL NOVREC
+      DO jj=1+jpp+(jk-1)*jplensplit,MIN(jpq,jpp+jk*jplensplit)
+        yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp)
+        if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
+      ENDDO
+    ENDDO
+  
+    yd_stream%iused = MIN(jpq,in-ifilled)
+    px(ifilled+1:ifilled+yd_stream%iused) = yd_stream%ix(1:yd_stream%iused)*yd_stream%zrm
+    ifilled = ifilled+yd_stream%iused
   ENDDO
-
-  iused = MIN(jpq,in-ifilled)
-  px(ifilled+1:ifilled+iused) = ix(1:iused)*zrm
-  ifilled = ifilled+iused
-ENDDO
-
-RETURN
+  
 END SUBROUTINE uniform_distribution
+!-------------------------------------------------------------------------------
+SUBROUTINE gaussian_distribution (px, yd_stream)
+  type(randomNumberStream), intent(inout) :: yd_stream
+  REAL(KIND=JPRB),                   INTENT(  OUT) :: px(:)
+  !--------------------------------------------------------------------------------
+  ! Generate normally-distributed random numbers using the Box-Muller method.
+  !
+  ! NB: this routine does not use buffering. This means that the following calls:
+  !     call gaussian_distribution (zx(1:k))
+  !     call gaussian_distribution (zx(k+1:n))
+  ! will produce different numbers for elements k+1 onwards than the single call:
+  !     call gaussian_distribution (zx(1:n))
+  !--------------------------------------------------------------------------------
+  
+  INTEGER(KIND=JPIM) :: ilen, j
+  REAL(KIND=JPRB) :: zfac, ztwopi
+  REAL(KIND=JPRB) :: zx(SIZE(px)+1)
+  
+  !--------------------------------------------------------------------------------
+  ! Generate uniform random points in the range [0,1)
+  !--------------------------------------------------------------------------------
 
-SUBROUTINE gaussian_distribution (px)
+    CALL uniform_distribution (zx, yd_stream)
 
+  !--------------------------------------------------------------------------------
+  ! Generate gaussian deviates using Box-Muller method
+  !--------------------------------------------------------------------------------
+  
+  ztwopi = 8.0_JPRB*ATAN(1.0_JPRB)
+  ilen=SIZE(px)
+  
+  DO j=1,ilen-1,2
+    zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(j)))
+    px(j  ) = zfac*COS(ztwopi*zx(j+1))
+    px(j+1) = zfac*SIN(ztwopi*zx(j+1))
+  ENDDO
+  
+  !--------------------------------------------------------------------------------
+  ! Generate the last point if ilen is odd
+  !--------------------------------------------------------------------------------
+  
+  IF (MOD(ilen,2) /= 0) THEN
+    zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(ilen)))
+    px(ilen) = zfac*COS(ztwopi*zx(ilen+1))
+  ENDIF
+  
+END SUBROUTINE gaussian_distribution
+!-------------------------------------------------------------------------------
+SUBROUTINE random_number_restartfile( cdfname, cdaction,yd_stream )
 !--------------------------------------------------------------------------------
-! Generate normally-distributed random numbers using the Box-Muller method.
 !
-! NB: this routine does not use buffering. This means that the following calls:
-!     call gaussian_distribution (zx(1:k))
-!     call gaussian_distribution (zx(k+1:n))
-! will produce different numbers for elements k+1 onwards than the single call:
-!     call gaussian_distribution (zx(1:n))
+! read (cdaction='r') or write (cdaction='w') restart file
+! for random number generator
+!
 !--------------------------------------------------------------------------------
+CHARACTER (LEN=*),   INTENT(IN) :: cdfname
+CHARACTER (LEN=1  ), INTENT(IN) :: cdaction
+type(randomNumberStream), intent(inout) :: yd_stream
+  
+INTEGER(KIND=JPIM) :: iunit, iret, ibytes_in_jpim
 
-REAL(KIND=JPRB), INTENT(OUT) :: px(:)
-INTEGER(KIND=JPIM) :: ilen, j
-REAL(KIND=JPRB) :: zfac, ztwopi
-REAL(KIND=JPRB) :: zx(SIZE(px)+1)
+ibytes_in_jpim= ceiling(real(bit_size(yd_stream%iused))/8.0_JPRB - tiny(1.0_JPRB))
 
-!--------------------------------------------------------------------------------
-! Generate uniform random points in the range [0,1)
-!--------------------------------------------------------------------------------
-
-CALL uniform_distribution (zx)
-
-!--------------------------------------------------------------------------------
-! Generate gaussian deviates using Box-Muller method
-!--------------------------------------------------------------------------------
-
-ztwopi = 8.0_JPRB*ATAN(1.0_JPRB)
-ilen=SIZE(px)
-
-DO j=1,ilen-1,2
-  zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(j)))
-  px(j  ) = zfac*COS(ztwopi*zx(j+1))
-  px(j+1) = zfac*SIN(ztwopi*zx(j+1))
-ENDDO
-
-!--------------------------------------------------------------------------------
-! Generate the last point if ilen is odd
-!--------------------------------------------------------------------------------
-
-IF (MOD(ilen,2) /= 0) THEN
-  zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(ilen)))
-  px(ilen) = zfac*COS(ztwopi*zx(ilen+1))
+IF (IBYTES_IN_JPIM /= 4) THEN
+  CALL ABOR1('random_number_restartfile: number of bytes for JPIM is not 4 ')        
 ENDIF
 
-RETURN
-END SUBROUTINE gaussian_distribution
+CALL PBOPEN(IUNIT, CDFNAME, cdaction, IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1('random_number_restartfile: PBOPEN FAILED opening '//CDFNAME)    
+ENDIF
+
+
+IF (cdaction=='r' .OR. cdaction=='R') THEN
+  CALL PBREAD(IUNIT, yd_stream%IX,    IBYTES_IN_JPIM*JPQ, IRET)
+  IF (IRET < 0) THEN
+    CALL ABOR1('random_number_restartfile: PBREAD could not read ix from '//CDFNAME)    
+  ENDIF
+  CALL PBREAD(IUNIT, yd_stream%IUSED, IBYTES_IN_JPIM    , IRET)
+  IF (IRET < 0) THEN
+    CALL ABOR1('random_number_restartfile: PBREAD could not read iused from '//CDFNAME)    
+  ENDIF
+
+!  l_initialized = .TRUE.
+  yd_stream%initTest = initValue
+  yd_stream%zrm=1.0_JPRB/REAL(jpm,JPRB)
+ELSEIF(cdaction=='w' .OR. cdaction=='W') THEN
+  CALL PBWRITE(IUNIT, yd_stream%IX, ibytes_in_jpim*JPQ, IRET)
+  IF (IRET < 0) THEN
+    CALL ABOR1('random_number_restartfile: PBWRITE could not write ix on '//CDFNAME)    
+  ENDIF
+  CALL PBWRITE(IUNIT, yd_stream%IUSED, ibytes_in_jpim , IRET)
+  IF (IRET < 0) THEN
+    CALL ABOR1('random_number_restartfile: PBWRITE could not write iused on '//CDFNAME)    
+  ENDIF
+
+ELSE
+  CALL abor1 ('random_number_restartfile: cdaction = '//cdaction//' is undefined.')
+ENDIF
+
+CALL PBCLOSE(IUNIT, IRET)
+IF (IRET /= 0) THEN
+  CALL ABOR1('random_number_restartfile: PBCLOSE FAILED closing '//CDFNAME)    
+ENDIF
+
+END SUBROUTINE random_number_restartfile
+
+
+SUBROUTINE wr_rangen_state( kunit, yd_stream )
+!--------------------------------------------------------------------------------
+! write state of random number generator to unit kunit
+!--------------------------------------------------------------------------------
+INTEGER(KIND=JPIM), INTENT(IN) :: kunit
+type(randomNumberStream), intent(in) :: yd_stream
+
+WRITE( kunit, * ) 'module random_numbers, generator state is'
+WRITE( kunit, '(8I10)') yd_stream%ix
+WRITE( kunit, '(I10)')  yd_stream%iused
+
+END SUBROUTINE wr_rangen_state
 
 END MODULE random_numbers

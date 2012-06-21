@@ -8,17 +8,16 @@ USE YOMCT0   , ONLY : NQUAD
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,&
- & VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,VP00  
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
 USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
  & NTPMER   ,NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,&
  & ELATNE   ,EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,&
  & SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
- & SALBG    ,SEMIN    ,SEMIX    ,SEMIG    ,&
- & SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,SSABN    ,&
- & SSABX    ,SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
+ & SALBG    ,SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,&
+ & SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
+ & SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
 
 #ifdef DOC
 !**** *INCLI5*
@@ -38,7 +37,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 
 !     METHOD
 !     ------
-!     This routine modifies up to 14 fields wich characterize vegetation and soil :
+!     This routine modifies up to 14 fields characterizing vegetation and soil:
 !      - percentage of vegetation
 !      - max. percentage of vegetation
 !      - land use type
@@ -121,18 +120,18 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     D. Giard 00-09-26 albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! R. El Khatib 03-08-18 Roughness lengths not packed
+!     M.Hamrud 01-10-03 CY28 Cleaning
+!     D. Giard 04-09-15 cleaning
 
 #endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JPTYVE
+REAL(KIND=JPRB) :: PPONDER
 
-REAL(KIND=JPRB) :: Z_PONDER
-
-PARAMETER (Z_PONDER=.25_JPRB,JPTYVE=5)
+PARAMETER (PPONDER=.25_JPRB,JPTYVE=5)
 
 REAL(KIND=JPRB) :: ZALS0(NDATX,NDATY),ZEMI0(NDATX,NDATY),ZARG0(NDATX,NDATY)&
  & ,ZSAB0(NDATX,NDATY),ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY)&
@@ -148,6 +147,13 @@ REAL(KIND=JPRB) :: ZALB1(NDGLG*NDLON),ZALS1(NDGLG*NDLON),ZEMI1(NDGLG*NDLON)&
  & ,ZDPS1(NDGLG*NDLON),ZALV1(NDGLG*NDLON)  
 REAL(KIND=JPRB) :: ZITP(JPTYVE)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
+REAL(KIND=JPRB) :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZDL, ZDLA,&
+ & ZDLO, ZDPR, ZDPRO, ZDPS, ZEMI, ZEPS, ZFZ0, &
+ & ZITPM, ZITPN, ZLAI, ZLAT, ZLON, ZLIS, ZLSR, ZMIS, ZMSK, &
+ & ZPTL, ZRSM, ZSAB, ZSUM, ZURBO, ZVEG, ZVEGO, ZVGX, ZVGXO, &
+ & ZW1, ZW2, ZZ0V, ZZ0VO, ZZARG, ZZDL, ZZSAB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 CHARACTER :: CLNOMC*16,CLNOMF*10,CLFORM*12
 
 INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IA, IALS, IALV, IARG,&
@@ -159,16 +165,7 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
  & LLEMI, LLIMST, LLITP, LLLAI, LLMSK, LLOPEN, &
- & LLPOLE, LLRSM, LLSAB, LLVEG, LLVEGC, LLVGX, &
- & LLZ0V  
-
-REAL(KIND=JPRB) :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZDL, ZDLA,&
- & ZDLO, ZDPR, ZDPRO, ZDPS, ZEMI, ZEPS, ZFZ0, &
- & ZITPM, ZITPN, ZLAI, ZLAT, ZLON, ZLSR, ZMSK, &
- & ZPTL, ZRSM, ZSAB, ZSUM, ZURBO, ZVEG, &
- & ZVEGO, ZVGX, ZVGXO, ZW1, ZW2, ZZ0V, ZZ0VO, &
- & ZZARG, ZZDL, ZZSAB, ZLISSE  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ & LLPOLE, LLRSM, LLSAB, LLVEG, LLVEGC, LLVGX, LLZ0V  
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
@@ -179,14 +176,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI5',0,ZHOOK_HANDLE)
+
 !     1.1 Miscellaneous
 
-IF (LHOOK) CALL DR_HOOK('INCLI5',0,ZHOOK_HANDLE)
 ZCV= 180._JPRB/RPI
 ZDL= 180._JPRB/REAL(NDGLG,JPRB)
 ZEPS= 1.E-10_JPRB
 ZFZ0= SFCZ0*RG
-ZLISSE= 1.0_JPRB/REAL(NPINT,JPRB)
+ZLIS= 1.0_JPRB/REAL(NPINT,JPRB)
+ZMIS= SMANQ - 1.0_JPRB
 
 ID= 1
 
@@ -228,24 +227,20 @@ IRSM= 0
 IZ0V= 0
 IALV= 0
 IDPR= 0
-DO JJ=1,NDATY
-  DO J=1,NDATX
-    ZMSK0(J,JJ)= SMANQ - 1.0_JPRB
-    ZALS0(J,JJ)= SMANQ - 1.0_JPRB
-    ZEMI0(J,JJ)= SMANQ - 1.0_JPRB
-    ZARG0(J,JJ)= SMANQ - 1.0_JPRB
-    ZSAB0(J,JJ)= SMANQ - 1.0_JPRB
-    ZDPS0(J,JJ)= SMANQ - 1.0_JPRB
-    ZITP0(J,JJ)= SMANQ - 1.0_JPRB
-    ZVGX0(J,JJ)= SMANQ - 1.0_JPRB
-    ZVEG0(J,JJ)= SMANQ - 1.0_JPRB
-    ZLAI0(J,JJ)= SMANQ - 1.0_JPRB
-    ZRSM0(J,JJ)= SMANQ - 1.0_JPRB
-    ZZ0V0(J,JJ)= SMANQ - 1.0_JPRB
-    ZALV0(J,JJ)= SMANQ - 1.0_JPRB
-    ZDPR0(J,JJ)= SMANQ - 1.0_JPRB
-  ENDDO
-ENDDO
+ZMSK0(:,:)= ZMIS
+ZALS0(:,:)= ZMIS
+ZEMI0(:,:)= ZMIS
+ZARG0(:,:)= ZMIS
+ZSAB0(:,:)= ZMIS
+ZDPS0(:,:)= ZMIS
+ZITP0(:,:)= ZMIS
+ZVGX0(:,:)= ZMIS
+ZVEG0(:,:)= ZMIS
+ZLAI0(:,:)= ZMIS
+ZRSM0(:,:)= ZMIS
+ZZ0V0(:,:)= ZMIS
+ZALV0(:,:)= ZMIS
+ZDPR0(:,:)= ZMIS
 
 !     ------------------------------------------------------------------
 
@@ -659,13 +654,13 @@ DO JJ=1,NDGLG
 !  The size of the box inside which input data are considered and averaged 
 !  is by default twice the model mesh-size if each direction. This can be 
 !  reduced (to keep sharp gradients) by increasing the namelist variable 
-!  NPINT (1 by default), i.e. decreasing ZLISSE.
+!  NPINT (1 by default), i.e. decreasing ZLIS.
 
 !  Check the latitude
     ZZDL= ZDL/GM(IA)
     ZLAT= GELAT(IA)*ZCV
     ILAT= NINT((ELATNE-ZLAT)/EDLAT)+1
-    ZDLA= ZLISSE*ZZDL/EDLAT
+    ZDLA= ZLIS*ZZDL/EDLAT
     IDLA= INT(ZDLA)
     IF (ILAT < (1-IDLA) .OR. ILAT > (NDATY+IDLA)) GO TO 410
     I1LA= MAX(1    ,ILAT-IDLA)
@@ -674,7 +669,7 @@ DO JJ=1,NDGLG
 !  Check the longitude
     ZLON= GELAM(IA)*ZCV
     ILON= NINT((ZLON-ELONSW)/EDLON)+1
-    ZDLO= ZLISSE*ZZDL/EDLON/COS(GELAT(IA))
+    ZDLO= ZLIS*ZZDL/EDLON/COS(GELAT(IA))
     IDLO= MIN(INT(ZDLO),NDATX/4)
     I1LO= MOD(ILON-IDLO-1+2*NGLOBX,NGLOBX)+1
     I2LO= MOD(ILON+IDLO-1+2*NGLOBX,NGLOBX)+1
@@ -756,9 +751,9 @@ DO JJ=1,NDGLG
 
 !  Compute new fields
 !  Choice of the dominant type of vegetation. The dominant vegetation must
-!  exceed 25% x, otherwise, the old type is kept.
+!  exceed 25%, otherwise the old type is kept.
     ZITPN= ZITP1(I)
-    ZITPM= Z_PONDER*ZPTL
+    ZITPM= PPONDER*ZPTL
     DO JT=1,JPTYVE
       IF ((JT /= NTPMER).AND.(JT /= NTPLAC).AND.(ZITP(JT) >= ZITPM)) THEN
         ZITPN= REAL(JT,JPRB)
@@ -851,7 +846,7 @@ DO JJ=1,NDGLG
     ZARG1(I)= ZZARG/ZSUM
     ZSAB1(I)= ZZSAB/ZSUM
 
-    410 continue
+410 CONTINUE
   ENDDO
 ENDDO
 

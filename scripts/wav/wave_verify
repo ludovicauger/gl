@@ -1,5 +1,5 @@
 :
-#wave_verify        version:  20011101
+#wave_verify        version:  20040331
 #================================================================
 #
 #    Script wave_verify
@@ -49,6 +49,14 @@ verfexpver2=0001
 class2="od"
 type2="an"
 fctype=FC
+if [[ $STREAM = SCDA ]] ; then
+  streamf=SCWV
+elif [[ $STREAM = DCDA ]] ; then
+  streamf=DCWV
+else
+  streamf=WV
+fi
+streamwind=$STREAM
 
 errflg=0
 USAGE1="Usage: $0 [-x expver] [-d yyyymmdd] [-t time] [-s step] [-h fclen] [-f fctype]\
@@ -95,7 +103,13 @@ fi
 year=`echo $yyyymmdd | cut -c 1-4`
 yymmdd=`echo $yyyymmdd | cut -c 3-8`
 FSSCORES=${FSSCORES:-/RDX/SCORES/$year}
-fsprefix="/wave"
+if [[ $STREAM = SCDA ]] ; then
+  fsprefix="/scwv"
+elif [[ $STREAM = DCDA ]] ; then
+  fsprefix="/dcwv"
+else
+  fsprefix="/wave"
+fi
 FSSCORES=$FSSCORES$fsprefix
 
 ret_grid=1.5/1.5
@@ -179,7 +193,7 @@ LIMAR,
  CLASSP=${verfclass},
  TYPEP=${typev},
  EXPVERP=${expverv},
- STREAMF=WV,
+ STREAMF=$streamf,
  STREAMV=WV,
  STREAMP=WV,
  STREAMC=WAMO,
@@ -220,6 +234,7 @@ LIMAR,
  CLASSF=${classf},
  EXPVERF="${expver}",
  TYPEF=${fctype},
+ STREAMF=$streamwind,
  CLASSV=${verfclass},
  TYPEV=${typev},
  EXPVERV=${expverv},

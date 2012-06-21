@@ -39,12 +39,12 @@ SUBROUTINE PRLMCHK(KOBTYP,KCDTYP,PLAT,PLON,KOBDATE,KOBTIME,KREPST,PTIMDIF,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RADIANS  ,&
  & RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
@@ -72,8 +72,7 @@ LOGICAL           ,INTENT(INOUT) :: LDREMOVE
 INTEGER(KIND=JPIM) :: ITMO100
 
 
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG, &
- & ZTIMDIF, ZLEFTTM, ZRIGHTM   
+REAL(KIND=JPRB) :: ZTIMDIF, ZLEFTTM, ZRIGHTM   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "repsel.intfb.h"

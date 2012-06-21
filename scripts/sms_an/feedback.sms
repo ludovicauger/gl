@@ -97,16 +97,11 @@ chmod u+x $TMPDIR/*
 %include <tmpdir.h>
 
 set -a
-export NPES=%NPES%
+NPES=%NPES%
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 set +a
-
-if [[ $IFSMODE = hybrid_4d3d  &&  $STREAM = SCDA ]] ; then
-  MXUP_TRAJ=$HY_MXUP_TRAJ
-  LVERIFY_SCREEN=$HY_VERIFY_SCREEN
-fi
 
 if [[ $MKCMARPL = false ]] ; then
   feedback

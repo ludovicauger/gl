@@ -43,9 +43,10 @@ SUBROUTINE SUJR
 !        Modified by E.Holm    : 97-12-03  Ozone included
 !        Modified by L.Dragulanescu: 97-05-24 ALADIN 3DVAR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
@@ -56,12 +57,12 @@ USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
 !              -----------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
 FSPALT(:,:,:)=0.0_JPRB
 IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB

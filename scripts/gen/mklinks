@@ -1,5 +1,5 @@
 :
-#mklinks        version:   20030625
+#mklinks        version:   20040614
 #=======================================================================
 #
 #    Script mklinks                                                     
@@ -70,12 +70,19 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 #  makecma
 #=======================================================================
 
-  rm  -f $DATA/an/cmod4.table.ieee $DATA/an/speed.cor
+  date_ers2_cmod5=2003082118
+
+  rm  -f $DATA/an/speed.cor   $DATA/an/cmod.table.ieee
   rm  -f $DATA/an/sigma0.cor
 
-  ln  -s $XDATA/an/cmod4.table.ieee       $DATA/an/cmod4.table.ieee
-  [[ -f $DATA/an/cmod4.table.ieee ]]  ||  exit 1
-  if [[ $OBPATH != era40 ]] ; then
+  if [[ $BASETIME -ge $date_ers2_cmod5 ]] ; then
+    ln  -s $XDATA/scat/cmod5.table.ieee     $DATA/an/cmod.table.ieee
+  else
+    ln  -s $XDATA/scat/cmod4.table.ieee     $DATA/an/cmod.table.ieee
+  fi
+  [[ -f $DATA/an/cmod.table.ieee ]]     ||  exit 1
+
+  if [[ $OBPATH != era40 && $BASETIME -lt $date_ers2_cmod5 ]] ; then
     ln  -s $XDATA/$IFS_CYCLE/an/speed.cor   $DATA/an/speed.cor
     ln  -s $XDATA/an/sigma0.cor             $DATA/an/sigma0.cor
     [[ -f $DATA/an/speed.cor ]]         ||  exit 1
@@ -118,32 +125,26 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   ln -s $XDATA/sat/sigmab  $DATA/sat/sigmab
   [[ -f $DATA/sat/sigmab ]]  ||  exit 1
 
-# Ascii coefficient files
+  if [[ $LRAIN1D = true ]] ; then
+    rm -f $DATA/sat/cor_t_norm$LEVELS
+    ln -s $XDATA/sat/cor_t_norm$LEVELS   $DATA/sat/cor_t_norm$LEVELS
+    [[ -f $DATA/sat/cor_t_norm$LEVELS ]]    ||  exit 1
+     
+    rm -f $DATA/sat/cor_q_norm$LEVELS
+    ln -s $XDATA/sat/cor_q_norm$LEVELS   $DATA/sat/cor_q_norm$LEVELS
+    [[ -f $DATA/sat/cor_q_norm$LEVELS ]]    ||  exit 1
+     
+    rm -f $DATA/sat/cor_r_norm$LEVELS
+    ln -s $XDATA/sat/cor_r_norm$LEVELS   $DATA/sat/cor_r_norm$LEVELS
+    [[ -f $DATA/sat/cor_r_norm$LEVELS ]]    ||  exit 1
+  fi
+  
+# RTTOV8 coefficient files
 # -----------------------
 
-  rm -f $DATA/sat/rt_coef_atovs_newpred*
-  rm -f $DATA/sat/rt_coef_meteosat_newpred
-  rm -f $DATA/sat/rt_coef_ssmi_newpred
-  rm -f $DATA/sat/rt_coef_goesimg_newpred
-  rm -f $DATA/sat/rt_coef_airs_newpred_ieee
-  
-  if [[ $OBPATH = era40 ]] ; then
-     ln -s $XDATA/sat/rt_coef_alltovs_newpred.era $DATA/sat/rt_coef_atovs_newpred_fmt
-     [[ -f $DATA/sat/rt_coef_atovs_newpred_fmt ]]  ||  exit 1
-  else 
-     ln -s $XDATA/$IFS_CYCLE/sat/rt_coef_atovs_newpred_ieee  \
-                                                  $DATA/sat/rt_coef_atovs_newpred_ieee
-     [[ -f $DATA/sat/rt_coef_atovs_newpred_ieee ]]  ||  exit 1
-  fi
-  ln -s $XDATA/sat/rt_coef_meteosat_1_8        $DATA/sat/rt_coef_meteosat_newpred
-  ln -s $XDATA/sat/rt_coef_goesimg_newpred     $DATA/sat/rt_coef_goesimg_newpred
-  ln -s $XDATA/sat/rt_coef_ssmi_newpred        $DATA/sat/rt_coef_ssmi_newpred
-  ln -s $XDATA/sat/rt_coef_airs_newpred_ieee   $DATA/sat/rt_coef_airs_newpred_ieee
-
-  [[ -f $DATA/sat/rt_coef_meteosat_newpred ]]    ||  exit 1
-  [[ -f $DATA/sat/rt_coef_goesimg_newpred ]]     ||  exit 1
-  [[ -f $DATA/sat/rt_coef_ssmi_newpred ]]        ||  exit 1
-  [[ -f $DATA/sat/rt_coef_airs_newpred_ieee ]]   ||  exit 1
+  [[ -d $DATA/sat/rttov8 ]]  ||  mkdir $DATA/sat/rttov8
+  rm -f $DATA/sat/rttov8/*
+  ln -s $XDATA/$IFS_CYCLE/sat/rttov8/*  $DATA/sat/rttov8
 
 # Cost limit files
 # ----------------
@@ -166,10 +167,12 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 # Measurement error files
 # -----------------------
 
-  rm -f $DATA/sat/rmtberr_noaa 
+  rm -f $DATA/sat/rmtberr_noaa      $DATA/sat/rmtberr_airs
 
   ln -s $XDATA/sat/rmtberr_noaa_43  $DATA/sat/rmtberr_noaa
-  [[ -f $DATA/sat/rmtberr_noaa ]]  ||  exit 1
+  ln -s $XDATA/sat/rmtberr_airs     $DATA/sat/rmtberr_airs
+  [[ -f $DATA/sat/rmtberr_noaa ]]   ||  exit 1
+  [[ -f $DATA/sat/rmtberr_airs ]]   ||  exit 1
 
 
 # ---------------------------
@@ -208,9 +211,16 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   [[ -f $DATA/sat/filcovo_tmi ]]   ||  exit 1
   [[ -f $DATA/sat/filcwat_tmi ]]   ||  exit 1
   [[ -f $DATA/sat/ssmi_tovs1c_buf ]]|| exit 1
+  
+  if [[ $LRAIN1D = true ]] ; then
+    rm -f $DATA/sat/mietable_dmsp_ssmi
+    ln -s $XDATA/sat/mietable_dmsp_ssmi   $DATA/sat/mietable_dmsp_ssmi
+    [[ -f $DATA/sat/mietable_dmsp_ssmi ]]    ||  exit 1
+  fi
 
   rm  -f $DATA/an/rszcoef_fmt $DATA/an/nonsep93.cv
   rm  -f $DATA/an/stabal96.cv $DATA/an/stabal96.bal
+  rm  -f $DATA/an/moderr.cov
   ln  -s $XDATA/an/rszcoef_fmt          $DATA/an/rszcoef_fmt
   ln  -s $XDATA/an/nonsep93.cv          $DATA/an/nonsep93.cv
 
@@ -222,16 +232,28 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     uptraj=$((uptraj + 1))
   done
 
-  if [[ $maxresolinc -eq 21 ]] ; then
+  if [[ $maxresolinc -eq 21 && $LEVELS -eq 31 ]] ; then
     ln  -s $XDATA/an/staban_T21_l$LEVELS.cv    $DATA/an/stabal96.cv
     ln  -s $XDATA/an/staban_T21_l$LEVELS.bal   $DATA/an/stabal96.bal
-  elif [[ $maxresolinc -le 255 ]] ; then
+  elif [[ $maxresolinc -le 255 && $LEVELS -eq 60 ]] ; then
     ln  -s $XDATA/$IFS_CYCLE/an/staban_4dens_T255_L60.cv  $DATA/an/stabal96.cv
     ln  -s $XDATA/an/staban_4dens_T255_L60.bal $DATA/an/stabal96.bal
   else
-    echo "Error: No background error statistics for RESOLINC > 255"
+    echo "Error: No suitable background error statistics file available"
     echo "Please ask Mike Fisher for advice"
     exit 1
+  fi
+
+  if [[ $LMODERR = true ]] ; then
+    if [[ $LEVELS -eq 31 && $maxresolinc -le 42 ]] ; then
+      ln  -s $XDATA/an/moderr.T42L31.cov   $DATA/an/moderr.cov
+    elif [[ $LEVELS -eq 60 && $maxresolinc -le 255 ]] ; then
+      ln  -s $XDATA/an/moderr.T255L60.cov  $DATA/an/moderr.cov
+    else
+      echo "Error: No model error statistics for RESOLINC > 255"
+      exit 1
+    fi
+    [[ -f $DATA/an/moderr.cov ]]  ||  exit 1
   fi
 
   [[ -f $DATA/an/rszcoef_fmt ]]   ||  exit 1

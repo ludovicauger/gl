@@ -51,12 +51,12 @@ SUBROUTINE SATEMIS(KBCDTYP,KINS,KDPT,KSTID,KI3,KI4,KI2I2,KI1,KIS   )
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
  & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
  & RTWAT    ,RTICE    ,EPSMAC  
@@ -73,9 +73,8 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KI2I2
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KI1 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KIS 
 INTEGER(KIND=JPIM) :: I1, I2I2, I3, I4, ICLD, ICLR, IHIRS, IMSU,&
- & IPCLD, IS, ISSU, I_KBP, I_KVAL, I_KVAR  
+ & IPCLD, IS, ISSU
 
-REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------

@@ -25,12 +25,12 @@ SUBROUTINE CALINCWDM
 !      - ZREAL can still contain or not polar values according to LLFICP
 !        after reading the ARPEGE files, but these polar values are ignored
 !        after.
-!****--------------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    , &
  & NFLEVG   ,NSMAX    ,NPROMA  
 USE YOMLUN   , ONLY : NULOUT
@@ -65,14 +65,11 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IBUF, ICOD, IDATF, IEND, &
 LOGICAL :: LLFICP, LLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "cchien.intfb.h"
 #include "chien.intfb.h"
 #include "disgrid.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !**----------------------------------------------------------------------------
 !**   0.    Test sur le processeur de lecture.

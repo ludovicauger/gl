@@ -14,11 +14,15 @@ CREATE VIEW redun_robhdr_5 AS
          body.len,                     // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          obstype,                      // r/o
-         event1  UPDATED,                       // possibly updated (in ECMA)
-         status  UPDATED,                       // possibly updated (in ECMA)
-         lat, lon,                 // r/o
+         event1  UPDATED,              // possibly updated (in ECMA)
+         status  UPDATED,              // possibly updated (in ECMA)
+         lat, lon,                     // r/o
          trlat, trlon,                 // r/o
          statid,                       // r/o
   FROM   index, hdr

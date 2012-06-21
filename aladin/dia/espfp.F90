@@ -2,17 +2,15 @@ SUBROUTINE ESPFP
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NGPBLKS
-USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMFPDIM , ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
-USE YOMFPSP  , ONLY : SPBFP
-USE YOMAUXB  , ONLY : GAUXBUF
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GM
-USE YOMVPOS  , ONLY : MYSFSET
+USE YOMLUN    ,ONLY : NULOUT
+USE YOMDIM    ,ONLY : NSPEC2   ,NPROMA   ,NGPBLKS
+USE YOMAFN    ,ONLY : TFP_DYNDS
+USE YOMVPOS   ,ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
+USE YOMFPDIM  ,ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
+USE YOMFPSP   ,ONLY : SPBFP
+USE YOMAUXB   ,ONLY : GAUXBUF
+USE YOMGEM    ,ONLY : NGPTOT
+USE YOMGC     ,ONLY : GM
 
 #ifdef DOC
 
@@ -58,6 +56,7 @@ USE YOMVPOS  , ONLY : MYSFSET
 !    R. El Khatib : 01-05-04 SPDFP replaced by SPBFP
 !    R. El Khatib : 03-04-17 Fullpos improvments, B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 cleaning AL29
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,13 +75,13 @@ INTEGER(KIND=JPIM) :: IVSETSC(NFPDYNB), IORDSP(NFPDYNB), ILOCB(NFPSPB), IORDGP(N
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
 #include "edir_trans.h"
 #include "einv_trans.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -62,6 +62,7 @@ SUBROUTINE GPXYBTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                            of the other approximation of d (ln p).
 !        Modified : 2000-11 by Agathe Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 2003-12 J. Hague:  Replace divides with reciprocal
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +82,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDELB(KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDELP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDELP(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTGR(KPROMA,KFLEV) 
@@ -97,6 +98,7 @@ INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
 REAL(KIND=JPRB) :: ZTOPPRES, ZPRESF, ZPRESF5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZPRESF5D
 
 !     ------------------------------------------------------------------
 
@@ -112,10 +114,9 @@ ELSE
   DO JLON=KSTART,KPROF
     IF(PRES5(JLON,0) <= ZTOPPRES)THEN
       IFIRST=2
-      GOTO 11
+      EXIT
     ENDIF
   ENDDO
-  11 CONTINUE
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -130,9 +131,10 @@ IF(NDLNPR == 0) THEN
         PDELP(JLON,JLEV)=PVDELB(JLEV)*PRES(JLON,KFLEV)
         PRDELP(JLON,JLEV)=-PDELP(JLON,JLEV)/PDELP5(JLON,JLEV)**2
         ZPRESF5=VAF(JLEV) + VBF(JLEV)*PRES5(JLON,KFLEV)
+        ZPRESF5D=1.0_JPRB/ZPRESF5
         ZPRESF=VBF(JLEV)*PRES(JLON,KFLEV)
-        PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)/ZPRESF5 &
-         & -PDELP5(JLON,JLEV)*ZPRESF/ZPRESF5**2  
+        PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)*ZPRESF5D &
+         & -PDELP5(JLON,JLEV)*ZPRESF*ZPRESF5D**2  
       ENDDO
     ENDDO
 

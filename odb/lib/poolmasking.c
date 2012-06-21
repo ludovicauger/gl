@@ -8,12 +8,43 @@ XPRIVATE ODB_PoolMask *last_pm = NULL;
 
 #define IT (it-1)
 
+/* These must become handle (i.e. database specific) */
+PRIVATE int npermcnt = 0;
 PRIVATE int nperm = 0;
-PRIVATE int *perm_list = NULL;
+PRIVATE unsigned char *perm_list = NULL;
 
 #define SETPM(poolno, onoff) \
 ( (perm_list && (poolno >= 1 && poolno <= nperm)) ? \
   (perm_list[poolno] & onoff) : ((nperm > 0) ? 0 : onoff ) )
+
+#define NEWPERM(j) { maxval = MAX(maxval, j); n++; \
+/*fprintf(stderr,">>NEWPERM: j=%d, maxval=%d, n=%d\n",j,maxval,n);*/ }
+#define SETPERM(j) { if (j > 0 && j <= nperm) { perm_list[j] = 1; n++; \
+/*fprintf(stderr,">>SETPERM: j=%d, n=%d\n",j,n);*/ }}
+
+#define WHILE_BLOCK(makro) \
+while (*c) { \
+  int cnt, val, lo, hi; \
+  while (*c == ' ') c++; \
+  if (!*c) break; \
+  cnt = sscanf(c, "%s", tmpstr); \
+  if (cnt != 1) break; \
+  cnt = sscanf(tmpstr, "%d-%d", &lo, &hi); \
+  if (cnt == 2) { \
+    if (lo <= hi) { \
+      int j; \
+      for (j=lo; j<=hi; j++) makro(j); \
+    } \
+    cnt = 1; \
+  } \
+  else { \
+    cnt = sscanf(tmpstr, "%d", &val); \
+    if (cnt == 1) makro(val); \
+  } \
+  if (cnt != 1) break; \
+  c += strlen(tmpstr); \
+  if (!*c || (int)(c - ca) >= ca_len) break; \
+} /* while (*c) */
 
 PRIVATE int
 permanent_poolmask(const char *dbname,
@@ -22,45 +53,49 @@ permanent_poolmask(const char *dbname,
   /* 
      This routine will enable to set the PERMANENT poolmask for the given execution;
      Set f.ex. export ODB_PERMANENT_POOLMASK="1 7 8 10"
+     or range  export ODB_PERMANENT_POOLMASK="11-15"
+     or both   export ODB_PERMANENT_POOLMASK="1,7,8,10 11:15 20-35"
      and in the given run you will NEVER access any other pool than specified in the list ;
      Applies to ALL opened databases at the same time ;
 
-     ** Refine this into per dbname later **
+     *** per database: partially implemented only ***
    */
 
   int maxval = 0;
-  char *perm_pm = getenv("ODB_PERMANENT_POOLMASK");
+  int len;
+  char *envname = NULL;
+  const char prefix[] = "ODB_PERMANENT_POOLMASK";
+  char *perm_pm;
   int myproc = 0;
-  codb_procdata_(&myproc, NULL, NULL);
+  codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+
+  len = strlen(prefix) + strlen(dbname) + 2;
+  ALLOC(envname,len);
+  sprintf(envname,"%s_%s",prefix,dbname); /* a bit misleading, since not fully implemented */
+  perm_pm = getenv(envname);
+  if (!perm_pm) perm_pm = getenv(prefix);
 
   if (perm_pm) {
-    int cnt, val;
     int n = 0;
     char *ca = STRDUP(perm_pm);
     int ca_len = strlen(ca);
+    char *tmpstr = NULL;
     char *c;
+
+    ALLOC(tmpstr,ca_len+1);
 
     c = ca;
     if (c) {
       while (*c) {
 	if (isspace(*c) || *c == ',') *c = ' ';
+	if (*c == ':') *c = '-';
 	c++;
       }
     }
 
     c = ca;
     if (c) {
-      while (*c) {
-	while (*c == ' ') c++;
-	if (!*c) break;
-	cnt = sscanf(c, "%d", &val);
-	if (cnt != 1) break;
-	if (val > 0) n++;
-	maxval = MAX(maxval, val);
-	c++; 
-	if (!*c || (int)(c - ca) >= ca_len) break;
-	c = strchr(c,' ');
-      } /* while (*c) */
+      WHILE_BLOCK(NEWPERM);
     }
 
     nperm = MIN(maxval, npools);
@@ -68,46 +103,37 @@ permanent_poolmask(const char *dbname,
     CALLOC(perm_list, nperm+1);
 
     if (n > 0) {
-      int j;
-
       n = 0;
       c = ca;
-      while (*c) {
-	while (*c == ' ') c++;
-	if (!*c) break;
-	cnt = sscanf(c, "%d", &val);
-	if (cnt != 1) break;
-	if (val > 0 && val <= nperm) {
-	  perm_list[val] = 1;
-	  n++;
-	}
-	c++; 
-	if (!*c || (int)(c - ca) >= ca_len) break;
-	c = strchr(c+1,' ');
-      } /* while (*c) */
+      WHILE_BLOCK(SETPERM);
 
       if (myproc == 1) {
+	int j;
 	fprintf(stderr,
 	"***Warning: Only the following pools will be accessed (dbname='%s', count=%d, nperm=%d)\n", 
 	dbname, n, nperm);
 	fprintf(stderr,
 		"            ODB_PERMAMENT_POOLMASK=%s\n==>",perm_pm);
 	for (j=1; j<=nperm; j++) {
-	  if (perm_list[j]) fprintf(stderr," %d", j);
+	  if (perm_list[j]) fprintf(stderr,"%d ", j);
 	} /* for (j=0; j<nperm; j++) */
 	fprintf(stderr,"\n");
       }
     } /* if (n > 0) */
 
+    FREE(tmpstr);
     FREE(ca);
+
+    { /* calculate "npermcnt" i.e. number of active pools permanently poolmasked */
+      int j;
+      npermcnt = 0;
+      for (j=1; j<=nperm; j++) {
+	if (perm_list[j]) npermcnt++;
+      }
+    }
   }
-  else {
-    /*
-    if (myproc == 1) 
-      fprintf(stderr,"***Warning: No permanent poolmask supplied (dbname='%s', npools=%d)\n", 
-	      dbname, npools);
-    */
-  }
+
+  FREE(envname);
   return maxval;
 }
 
@@ -148,11 +174,11 @@ codb_print_poolmask_(const int *handle, const int *ithread)
     char *buf;
     int buflen;
     int it = *ithread;
-    int inumt = get_max_threads_();
+    int inumt = 0;
     int j, npools;
     int j1, j2;
     int myproc = 0;
-    codb_procdata_(&myproc, NULL, NULL);
+    codb_procdata_(&myproc, NULL, NULL, NULL, &inumt);
     npools = pm->npools;
     if (it >= 1 && it <= inumt) { j1 = it; j2 = it;    }
     else                        { j1 =  1; j2 = inumt; }
@@ -192,11 +218,12 @@ codb_reset_poolmask_(const int *handle, const int *ithread)
     if (pm->poolmask[IT][0] != 0) {
       /* Poolmasking is OFF by default i.e. poolmask is NOT checked, 
 	 unless permanent poolmask has been employed */
-      pm->poolmask[IT][0] = (nperm > 0) ? 1 : 0;
+      int set = (nperm > 0) ? 1 : 0;
+      pm->poolmask[IT][0] = set;
       for (j=1; j<=npools; j++) {
 	/* If Poolmasking was ON, then EXCLUDE all pools by default */
 	/* Pool number j will NOT be processed, unless poolmasking is OFF */
-	pm->poolmask[IT][j] = SETPM(j,0);
+	pm->poolmask[IT][j] = SETPM(j,set);
       }
     } /* if (pm->poolmask[IT][0] != 0) */
   }
@@ -229,7 +256,7 @@ codb_init_poolmask_(const int *handle,
 		    /* Hidden arguments */
 		    ,int dbname_len)
 {
-  int it, inumt, j, npools;
+  int it, inumt, j, npools, maxval;
   ODB_PoolMask *pm;
   static boolean first_time = 1;
   DECL_FTN_CHAR(dbname);
@@ -242,15 +269,22 @@ codb_init_poolmask_(const int *handle,
     char *p = getenv("ODB_IGNORE_POOLMASKING");
     int value = p ? atoi(p) : ignore_poolmasking;
     ignore_poolmasking = (value != 0) ? 1 : 0;
-    if (ignore_poolmasking) {
-      int myproc = 0;
-      codb_procdata_(&myproc, NULL, NULL);
-      if (myproc == 1) fprintf(stderr,"***Warning: Poolmasking ignored altogether\n");
-    }
     first_time = 0;
   }
 
-  if (!ignore_poolmasking) (void) permanent_poolmask(p_dbname, npools);
+  maxval = permanent_poolmask(p_dbname, npools);
+
+  if (ignore_poolmasking && maxval == 0) {
+      int myproc = 0;
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+      if (myproc == 1) 
+	fprintf(stderr,
+		"***Warning: Poolmasking ignored altogether for database '%s'\n",
+		p_dbname);
+  }
+  else if (maxval > 0) {
+    ignore_poolmasking = 0;
+  }
 
   /* Pointer pm doesn't get initialized at all 
      ==> behaves as if poolmasking doesn't exist at all */
@@ -296,6 +330,24 @@ codb_init_poolmask_(const int *handle,
   FREE_FTN_CHAR(dbname);
 }
 
+void
+codb_get_permanent_poolmask_(const int *handle,
+			     const int *num_poolnos_in,
+			     int  poolnos[],
+			     int *num_poolnos_out)
+{
+  int n = 0;
+  if (*num_poolnos_in >= npermcnt) {
+    int i=0, j;
+    for (j=1; j<=nperm; j++) {
+      if (perm_list[j]) poolnos[i++] = j;
+    }
+    *num_poolnos_out = npermcnt;
+  }
+  else {
+    *num_poolnos_out = -npermcnt; /* *num_poolnos_in needs to be bigger i.e. ABS(-npermcnt) */
+  }
+}
 
 void
 codb_get_poolmask_(const int *handle,

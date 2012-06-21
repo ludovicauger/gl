@@ -60,12 +60,12 @@ SUBROUTINE WRRESF
 !        Modified : 02-06-10 by D.Dent - Additional file for GP fields
 !                                        and  LFASTRES option
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 04-08-12 R. El Khatib Bugfixes
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Modified : 04-08-12 R. El Khatib Bugfixes + COPY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULRCF   ,NPPPSH
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS, NPRGPEW, NPRTRW   ,NPRTRV
 USE YOMCT3   , ONLY : NSTEP
@@ -81,7 +81,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMRES   , ONLY : JPNRF    ,CRFTIME  ,CTIME    ,CSTEP    ,&
- & N1RFS    ,N2RFS    ,LSDHM, LFASTRES  
+ & N1RFS    ,N2RFS    ,LSDHM, LFASTRES   ,COPY
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMXFU   , ONLY : NFDXFU   ,LXFU
@@ -100,12 +100,10 @@ USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMSLPHY , ONLY : SAVTEND, NVTEND, LSLPHY
 USE YOMRADF  , ONLY : EMTD, TRSW, EMTC, TRSC, &
- & SRSWD    ,SRSWDCS ,EDRO  
+ & SRSWD    ,SRSWDCS ,EDRO  , SRSWPAR, SRSWUVB
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGMV   , ONLY : GMV,GMVS,YT0,YT9
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -120,7 +118,7 @@ CHARACTER (LEN = 200) ::  CLSHELL
 REAL(KIND=JPRB) :: ZSP(NSPEC2G)
 REAL(KIND=JPRB) :: ZSP1(NSPEC2G)
 REAL(KIND=JPRB) :: ZREAL(NGPTOTMX)
-REAL(KIND=JPRB) :: ZREAL2(NGPTOTMX,4)
+REAL(KIND=JPRB) :: ZREAL2(NGPTOTMX,5)
 REAL(KIND=JPRB) :: ZBUF(NGPTOTG)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPAUX(:,:)
 
@@ -131,15 +129,11 @@ INTEGER(KIND=JPIM) :: I1,I2,I3,I4,I5,I6,I7,I8,IDAY, IEND, IFCTIM, IFLDT9, IHOUR,
 LOGICAL :: LLEXIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "ddhsnd.intfb.h"
 #include "orcvgpf.intfb.h"
 #include "osndgpf.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -255,9 +249,7 @@ IF (.NOT.LFASTRES) THEN
 ! Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
     ENDDO
   ENDDO
@@ -324,9 +316,7 @@ IF (.NOT.LFASTRES) THEN
 ! Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
   
   ENDDO
@@ -466,9 +456,7 @@ ELSE
 ! Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
   ENDDO
 
@@ -576,9 +564,7 @@ ELSE
 !   Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
   ENDDO
 
@@ -725,9 +711,7 @@ IF (LCUMFU) THEN
 !   Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
 
     ENDIF
@@ -804,9 +788,7 @@ IF (LXFU) THEN
 !   Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
 
     ENDIF
@@ -957,6 +939,14 @@ IF (LEPHYS) THEN
     IF( IRET < 0 )THEN
       CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XTRA')
     ENDIF
+    CALL PBWRITE(IUNIT,SRSWPAR,SIZE(SRSWPAR)*NREALEN,IRET)
+    IF( IRET < 0 )THEN
+      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XTRA')
+    ENDIF
+    CALL PBWRITE(IUNIT,SRSWUVB,SIZE(SRSWUVB)*NREALEN,IRET)
+    IF( IRET < 0 )THEN
+      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XTRA')
+    ENDIF
 
   ELSE
 
@@ -995,11 +985,13 @@ IF (LEPHYS) THEN
         ZREAL2(J+IST-1,1)=SRSWDCS(J,IBLK)
         ZREAL2(J+IST-1,2)=SRSWD(J,IBLK)
         ZREAL2(J+IST-1,3)=EDRO(J,IBLK)
+        ZREAL2(J+IST-1,4)=SRSWPAR(J,IBLK)
+        ZREAL2(J+IST-1,5)=SRSWUVB(J,IBLK)
       ENDDO
       IST=IST+NPROMA
     ENDDO
 
-    DO J=1,3
+    DO J=1,5
       CALL OSNDGPF(ZREAL2(1,J),1)
 
 !     Receive gridpoint field and write out
@@ -1074,15 +1066,13 @@ IF (LMOVPH) THEN
     IF (LLEXIST) THEN
       INQUIRE(NPPPSH,NAME=CLFNISP)
       CLOSE(NPPPSH)
-      WRITE(CLSHELL,'(''/bin/cp '',A,'' '',A)') TRIM(CLFNISP),TRIM(CLFN)
+      WRITE(CLSHELL,'(A,'' '',A,'' '',A)') TRIM(COPY),TRIM(CLFNISP),TRIM(CLFN)
       CALL SYSTEM(CLSHELL)
       OPEN(NPPPSH,FORM='UNFORMATTED',POSITION='APPEND')
     ENDIF
   ENDIF
   IF (NPROC > 1) THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
     CALL MPL_BARRIER(CDSTRING='WRRESF:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
   ENDIF
 ENDIF
 

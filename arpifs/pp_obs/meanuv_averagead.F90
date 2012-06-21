@@ -32,6 +32,8 @@ SUBROUTINE MEANUV_AVERAGEAD(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !**   MODIFICATIONS
 !     -------------
 !     Niels Bormann   2001/02/19: Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,4 +66,4 @@ DO ILEV = 1, KLEV
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGEAD',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE MEANUV_AVERAGEAD

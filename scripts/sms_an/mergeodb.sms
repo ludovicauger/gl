@@ -67,10 +67,6 @@ export ODB_MERGEODB_DIRECT=0
 #-- Force to run
 rm -f $WDIR/mergeodb_done || :
 
-if [[ $IFSMODE = hybrid_4d3d  &&  $STREAM = SCDA ]] ; then
-  MXUP_TRAJ=$HY_MXUP_TRAJ
-fi
-
 #-- Run
 mergeodb
 

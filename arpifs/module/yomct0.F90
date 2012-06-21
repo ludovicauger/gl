@@ -130,7 +130,6 @@ SAVE
 ! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
 ! LRUBC     : .T.: if radiational upper boundary condition
-! LVSLWBC   : .T.: if new formulation of lower boundary condition for vert. div.
 
 ! ----- numbering of timesteps:
 ! NSTART    : first timestep of model
@@ -141,7 +140,6 @@ SAVE
 
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
-! LFULLIMP  : .T. if Predictor/Corrector timestepping
 
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
@@ -277,14 +275,8 @@ SAVE
 ! LPC_OLD - iterative scheme without trajectories recalculations
 !         - with iteration of D3 terms (Bubnova et all., 1995)
 
-! LPC_NOTR - iterative scheme without trajectories tecomputations
-
 ! LPC_NESC - non-extrapolating two-time level SL SI scheme
 !          - X(t+dt/2) = X(t) during predictor
-
-! LPC_XIDT - pseudo second order decentering in PC scheme
-!          - key used to allocate special buffer for needed quantities
-!            to transfer informations from predictor to corrector
 
 !==============================================================================
 
@@ -313,7 +305,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=121
+INTEGER(KIND=JPIM) :: NCYCLE=124
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -328,12 +320,10 @@ LOGICAL :: LVERCOR
 LOGICAL :: LAPRXPK
 LOGICAL :: LREGETA
 LOGICAL :: LRUBC
-LOGICAL :: LVSLWBC
 INTEGER(KIND=JPIM) :: NSTART
 INTEGER(KIND=JPIM) :: NSTOP
 INTEGER(KIND=JPIM) :: NQUAD
 LOGICAL :: LNHDYN
-LOGICAL :: LFULLIMP
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
 LOGICAL :: LSITRIC
@@ -403,9 +393,7 @@ LOGICAL :: LMPDIAG
 ! * PC schemes.
 LOGICAL ::  LPC_FULL
 LOGICAL ::  LPC_OLD
-LOGICAL ::  LPC_NOTR
 LOGICAL ::  LPC_NESC
-LOGICAL ::  LPC_XIDT
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

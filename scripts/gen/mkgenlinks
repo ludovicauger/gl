@@ -1,5 +1,5 @@
 :
-#mkgenlinks        version:   20030411
+#mkgenlinks        version:   20040120
 #=======================================================================
 #
 #    Script mkgenlinks                                                     
@@ -90,8 +90,8 @@ elif [[ $ARCH = rs6000 ]] ; then
   ln -s $ELIB/libemos.R32.D64.I32.a        $LIBS/libemos32.a
   ln -s $SLIB/eclib/libec_FORTRAN_WITH_UNDERSCORE.R64.D64.I32.a  $LIBS/libec.a
   ln -s $SLIB/eclib/libec_FORTRAN_WITH_UNDERSCORE.R32.D64.I32.a  $LIBS/libec32.a
-#  ln -s /usr/local/apps/netcdf-3.4/lib/libnetcdf.a $LIBS/libnetcdf.a
-  ln -s /home/us/usu/netcdf-3.5.0/lib/libnetcdf.a $LIBS/libnetcdf32.a
+  ln -s /usr/local/apps/netcdf-3.5.0_ILP32_underscore/lib/libnetcdf.a  \
+                                           $LIBS/libnetcdf32.a
   [[ -f $LIBS/libnetcdf32.a  ]]  ||  exit 1
 fi
 

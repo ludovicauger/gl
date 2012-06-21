@@ -34,7 +34,8 @@ FUNCTION CLASS_GRIB(CDCLASS)
 
 !     Modifications.
 !     --------------
-!       Original : 98-08-10
+!       Original  : 98-08-10
+!       D.Salmond : 03-10-02  Change to include 'test'
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -44,23 +45,25 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
+
+CHARACTER (LEN = 2),INTENT(IN) ::  CDCLASS
+
 INTEGER(KIND=JPIM) :: CLASS_GRIB
 
 INTEGER(KIND=JPIM) :: JPCLASS_LIST
 
-PARAMETER (JPCLASS_LIST=26)
-CHARACTER (LEN = 2) ::  CDCLASS
-CHARACTER (LEN = 2) ::  CLASSES(52)
+PARAMETER (JPCLASS_LIST=27)
+CHARACTER (LEN = 2) ::  CLASSES(54)
 DATA CLASSES/'OD','RD','ER','CS','E4','AT','BE','HR','DK','FI',&
  & 'FR','DE','GR','HU','IS','IE','IT','NL','NO','PT',&
- & 'SI','ES','SE','CH','TR','UK',&
+ & 'SI','ES','SE','CH','TR','UK','TE',&
  & 'od','rd','er','cs','e4','at','be','hr','dk','fi',&
  & 'fr','de','gr','hu','is','ie','it','nl','no','pt',&
- & 'si','es','se','ch','tr','uk'/  
-INTEGER(KIND=JPIM) :: I_GRIBCODES(26)
+ & 'si','es','se','ch','tr','uk','te'/  
+INTEGER(KIND=JPIM) :: I_GRIBCODES(27)
 DATA I_GRIBCODES/ 1,   2,   3,   4,   5, 100, 101, 102, 103, 104,&
  & 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,&
- & 115, 116, 117, 118, 119, 120/  
+ & 115, 116, 117, 118, 119, 120, 99/  
 
 INTEGER(KIND=JPIM) :: ICODE, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

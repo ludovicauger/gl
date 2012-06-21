@@ -26,7 +26,7 @@ SUBROUTINE SUPHEC(KULOUT)
 !     EXTERNALS.
 !     ----------
 
-!          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUVDF*, *SUVEG*, *SUSOIL*
+!          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUVDF*, *SUVEG*, *SUSURF*
 !          *SUECRAD15*, *SUCLOP15*
 !          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
 
@@ -45,31 +45,35 @@ SUBROUTINE SUPHEC(KULOUT)
 !          MAY 1997 : M. Deque  - Frozen FMR
 !          APRIL 1998: C. JAKOB - ADD METHANE OXIDATION
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Viterbo     24-May-2004 surf library
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDPHY  , ONLY : NCSS     ,NTILES 
+USE YOELW    , ONLY : NSIL     ,TSTAND   ,XP
+USE YOESW    , ONLY : RSUN
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,&
- & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM  
+ & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM    ,RPI      ,&
+ & R        ,RDAY     ,RSIGMA
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,&
  & R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,&
  & RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMPHY   , ONLY : LRAYFM15
+USE YOERAD   , ONLY : NSW      ,NTSW     ,LCCNL    ,LCCNO    ,&
+ & RCCNSEA  ,RCCNLND
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-!     ------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
-
-INTEGER(KIND=JPIM) :: JK
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTERFACE
+#include "susurf.h"
+END INTERFACE
 
 #include "gppre.intfb.h"
 #include "sucld.intfb.h"
@@ -83,7 +87,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugwd.intfb.h"
 #include "sumethox.intfb.h"
 #include "suphli.intfb.h"
-#include "susoil.intfb.h"
 #include "suvdf.intfb.h"
 #include "suvdfs.intfb.h"
 #include "suveg.intfb.h"
@@ -91,10 +94,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
+
+INTEGER(KIND=JPIM) :: JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 !*         0.2    DEFINING DERIVED CONSTANTS FROM UNIVERSAL CONSTANTS
 !                 ---------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHEC',0,ZHOOK_HANDLE)
+CALL GSTATS(1811,0)
 RVTMP2=RCPV/RCPD-1.0_JPRB
 RHOH2O=RATM/100._JPRB
 R2ES=611.21_JPRB*RD/RV
@@ -174,16 +185,7 @@ CALL SUVDF
 
 !     ------------------------------------------------------------------
 
-!*         6.     SETTING CONSTANTS FOR SURFACE SCHEME
-!                 ------------------------------------
-
-CALL SUSOIL
-
-CALL SUVEG
-
-!     ------------------------------------------------------------------
-
-!*         7.     SETTING CONSTANTS FOR RADIATION SCHEME
+!*         6.     SETTING CONSTANTS FOR RADIATION SCHEME
 !                 --------------------------------------
 
 IF (LRAYFM15) THEN
@@ -191,6 +193,19 @@ IF (LRAYFM15) THEN
 ELSE
   CALL SUECRAD (KULOUT, NFLEVG, ZETAH )
 ENDIF
+
+!     ------------------------------------------------------------------
+!*         7.     SETTING CONSTANTS FOR SURFACE SCHEME
+!                 ------------------------------------
+
+CALL SUSURF(NSW,KCSS=NCSS,KSIL=NSIL,KNTILES=NTILES,KTSW=NTSW,&
+ & LD_LLCCNL=lCCNL,LD_LLCCNO=LCCNO,&
+ & PRPI=RPI,PRTT=RTT,PR=R,PRDAY=RDAY,PRLSTT=RLSTT,PRLMLT=RLMLT,PRLVTT=RLVTT,&
+ & PRCPD=RCPD,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
+ & PRSUN=RSUN,PRHOH2O=RHOH2O,PRVTMP2=RVTMP2,PRSIGMA=RSIGMA)
+
+CALL SUVEG
+CALL GSTATS(1811,1)
 
 !     ------------------------------------------------------------------
 

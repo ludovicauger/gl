@@ -14,11 +14,11 @@ SUBROUTINE WRITE_SPEC_GRIB(CD_CFILE,YD_SPEC)
 !       Original  : 29-01-01
 !       21-05-02 Y.Tremolet: Use SPECTRAL_FIELD type.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM, ONLY : NFLEVLMX ,NSPEC2MX
 USE YOMCT0, ONLY : NPROC    ,LELAM
 USE YOMLAP, ONLY : MYMS
@@ -27,7 +27,6 @@ USE YOMTAG, ONLY : MTAGDISTSP
 USE YOMLUN, ONLY : NULERR
 USE YOMMSC, ONLY : nintlen
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
 
@@ -46,14 +45,12 @@ INTEGER(KIND=JPIM) :: ii,im,ITAG,irecv,ILREC,ioproc,ilen, &
  & il,jsg,IA,IB,jf,jm,js,jn,jir,jl,jproc,JMN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "pregrbenc.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
+#include "pregrbenc.intfb.h"
 
-! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SPEC_GRIB',0,ZHOOK_HANDLE)
 IF (LELAM) CALL ABOR1(' WRITE_SPEC_GRIB: lelam case not implemented ')
@@ -159,7 +156,7 @@ ELSE    ! On processor ioproc
 ! Write global array
 ! ------------------
   DO jf=1,YD_SPEC%ns2g
-    CALL PREGRBENC(YD_SPEC%ngrib2(jf),1,'SH','SFC', &
+    CALL PREGRBENC(YD_SPEC%ngrib(YD_SPEC%ns3d+jf),1,'SH','SFC', &
      & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
      & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
      & zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
@@ -271,7 +268,7 @@ DO jf=1,YD_SPEC%ns3d
 !   Write global array
 !   ------------------
     DO jl=1,YD_SPEC%nflevg
-      CALL PREGRBENC(YD_SPEC%ngrib3(jf),jl,'SH','ML', &
+      CALL PREGRBENC(YD_SPEC%ngrib(jf),jl,'SH','ML', &
        & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
        & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
        & zspecg(:,jl),KSMAX=YD_SPEC%nsmax)  
@@ -295,9 +292,7 @@ DO jf=1,YD_SPEC%ns3d
   ENDIF
 
 ! Because there isn't enough memory for communication buffers...
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(705,0)
   CALL MPL_BARRIER(CDSTRING='WRITE_SPEC_GRIB:')
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(705,1)
 ENDDO
 
 ! Release memory
@@ -316,9 +311,7 @@ IF (myproc==ioproc) THEN
   CALL deallocate_grib_header(YL_GRIB_HEAD)
 ENDIF
 
-IF (.NOT.LSYNCSTATS) CALL GSTATS(705,0)
 CALL MPL_BARRIER(CDSTRING='WRITE_SPEC_GRIB:')
-IF (.NOT.LSYNCSTATS) CALL GSTATS(705,1)
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SPEC_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SPEC_GRIB

@@ -1,5 +1,5 @@
 :
-#wave_getalt version:  20030919
+#wave_getalt version:  20040812
 set -euxv
 ########################################################################
 #                                                                      #
@@ -70,6 +70,13 @@ else
   hinc=$(datediff  -h  $begindate  $BASETIME)
   wdir=$(NEWWDIR  $hinc)
 fi
+
+#======================================================================
+#  Local definitions of some control flags.
+#======================================================================
+
+laltsuperobs=false  # Use of Altimeter super-observations for assim.
+laltbiascorr=false  # Apply Altimeter bias correction to data
 
 #======================================================================
 #  General grid information.
@@ -169,7 +176,7 @@ C ----------------------------------------------------------------------
 EOF
 
 # ERS-1
-if [[ -s $wdir/ralt1 ]] ; then
+if [[ -f $wdir/ralt1 ]] ; then
   # link to raw altimeter data
   rm -f URA${anadate}
   ln -s $wdir/ralt1 URA${anadate}
@@ -186,35 +193,33 @@ if [[ -s $wdir/ralt1 ]] ; then
   \rm -f RAV${anadate}
   mv RFL${anadate} RFL${anadate}_1
   mv QCP${anadate} QCP${anadate}_1
+  mv AFA${anadate} AFA${anadate}_1
 fi
 touch RFL${anadate}_1
 touch QCP${anadate}_1
+touch AFA${anadate}_1
 touch BFL${anadate}_1
 touch BAV${anadate}_1
 
 # ERS-2
-if [[ -s $wdir/ralt2 ]] ; then
-  # link to raw altimeter data
-  rm -f URA${anadate}
-  ln -s $wdir/ralt2 URA${anadate}
+touch $wdir/ralt2
+# link to raw altimeter data
+rm -f URA${anadate}
+ln -s $wdir/ralt2 URA${anadate}
 
-  urapre  -a uraqwf -f URA$anadate
+urapre  -a uraqwf -f URA$anadate
 
-  if [[ $CLASS = od ]] ; then
-    enderac -i RFL${anadate} -b BFL${anadate}
-    mv BFL${anadate} BFL${anadate}_2
+if [[ $CLASS = od ]] ; then
+  enderac -i RFL${anadate} -b BFL${anadate}
+  mv BFL${anadate} BFL${anadate}_2
 
-    enderac -i RAV${anadate} -b BAV${anadate}
-    mv BAV${anadate} BAV${anadate}_2
-  fi
-  \rm -f RAV${anadate}
-  mv RFL${anadate} RFL${anadate}_2
-  mv QCP${anadate} QCP${anadate}_2
+  enderac -i RAV${anadate} -b BAV${anadate}
+  mv BAV${anadate} BAV${anadate}_2
 fi
-touch RFL${anadate}_2
-touch QCP${anadate}_2
-touch BFL${anadate}_2
-touch BAV${anadate}_2
+\rm -f RAV${anadate}
+mv RFL${anadate} RFL${anadate}_2
+mv QCP${anadate} QCP${anadate}_2
+mv AFA${anadate} AFA${anadate}_2
 
 # ENVISAT
 #========================================================================
@@ -265,20 +270,83 @@ C       zlamax    :  northern boundary
 C ----------------------------------------------------------------------
 EOF
 
-if [[ -s $wdir/WWV ]] ; then
+touch $wdir/WWV
+# link to raw altimeter data
+rm -f WWV${anadate}
+ln -s $wdir/WWV WWV${anadate}
+urapre  -a uraqwf -f WWV${anadate}
+\rm -f RAV${anadate}
+mv RFL${anadate} RFL${anadate}_3
+mv QCP${anadate} QCP${anadate}_3
+mv AFA${anadate} AFA${anadate}_3
+
+
+# JASON
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - JASON
+#
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (JASON).
+C     -----------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  13,
+    imin     =   8,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that Jason values for inmax and imin are different than ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+if [[ -s $wdir/JAS ]] ; then
   # link to raw altimeter data
-  rm -f WWV${anadate}
-  ln -s $wdir/WWV WWV${anadate}
-  urapre  -a uraqwf -f WWV${anadate}
+  rm -f JAS${anadate}
+  ln -s $wdir/JAS JAS${anadate}
+  urapre  -a uraqwf -f JAS${anadate}
   \rm -f RAV${anadate}
-  mv RFL${anadate} RFL${anadate}_3
-  mv QCP${anadate} QCP${anadate}_3
+  mv RFL${anadate} RFL${anadate}_4
+  mv QCP${anadate} QCP${anadate}_4
+  mv AFA${anadate} AFA${anadate}_4
 fi
-touch RFL${anadate}_3
-touch QCP${anadate}_3
+touch RFL${anadate}_4
+touch QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4
+touch AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4
 
 
-cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 > QCP${anadate}
+cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 > QCP${anadate}
+cat AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 > AFA${anadate}
 if [[ $CLASS = od ]] ; then
   cat BFL${anadate}_1 BFL${anadate}_2 > BFL${anadate}
   mv BFL${anadate} $WDIR
@@ -290,7 +358,22 @@ rm  -f wave_data_blacklist
 ln  -s $XDATA/wave/blackwave  wave_data_blacklist
 [[ -f wave_data_blacklist ]]  ||  exit 1
 
-rfl4wam -d ${anadate}
+rm  -f biascorrection.swh
+if [[ $laltbiascorr = "true" ]] ; then
+  if [[ -f $DATA/wave/biascorrection.swh ]] ; then
+    ln -s $DATA/wave/biascorrection.swh biascorrection.swh
+  else
+    echo " The biascorrection option was selected but no file was found !!!"
+    echo " the program will stop "
+    exit 2
+  fi
+fi
+
+if [[ $laltsuperobs = "true" ]] ; then
+  rfl4wam -d ${anadate} -t a
+else
+  rfl4wam -d ${anadate}
+fi
 mv rfl${anadate} $WDIR/RFL${anadate}
 
 #======================================================================

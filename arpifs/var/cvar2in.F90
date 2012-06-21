@@ -34,22 +34,31 @@ SUBROUTINE CVAR2IN(YDVAZX)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        D. Dee      2003-12-12   Variational bias correction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher      17-Mar-2004 Wavelet Jb
+!        Y.Tremolet    18-Mar-2004 Model error change of variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        C.Soci        07-Oct-2004 set SPA1 to 0 when no initial condition
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE YOMCT0  , ONLY: NCONF, LELAM
 USE YOMJG    , ONLY : LSUBBG
-USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVAPARAM
+USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
-USE YOMVAR   , ONLY : LTOVSCV, LMODERR
+USE YOMVAR   , ONLY : LTOVSCV,  LVARBC
+USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
-USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
-USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
-USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM
+USE YOMDIMO , ONLY: NOBTOV
+USE YOMSP   , ONLY: SPA3, SPA2, SPA1
+USE YOMDIM  , ONLY: NFLEVL
+USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
+                          & ASSIGNMENT(=)
+USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 
 IMPLICIT NONE
 
@@ -57,14 +66,16 @@ TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZX
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS)
 TYPE(control_vector) :: YL_ZVAZX
 
-INTEGER(KIND=JPIM) :: ii, JI, JJ, idim
-REAL(KIND=JPRB) :: ZPS
+INTEGER(KIND=JPIM) :: ii, JI, JJ, jf, js, jg, ibeg, iend
+REAL(KIND=JPRB) :: ZPS, ZZ
+LOGICAL :: LL2DIMO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "addbgs.intfb.h"
-#include "cain.intfb.h"
-#include "cvarmerrin.intfb.h"
+#include "cvarbcin.intfb.h"
 #include "sqrtbin.intfb.h"
+#include "sqrtqin.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -107,28 +118,77 @@ ELSE
   YL_ZVAZX = YDVAZX
 ENDIF
 
-!     3.    Apply B matrix (inverse)
-!           ------------------------
-idim=SIZE(YL_ZVAZX%initcv)
-CALL SQRTBIN(idim,YL_ZVAZX%initcv)
+!     3.    Apply B matrix (inverse). Result returned in SPA3 and SPA2.
+!           -----------------------------------------------------------
 
-IF (LMODERR.AND.LQEQB) THEN
-  idim=SIZE(YL_ZVAZX%moderr)
-  CALL SQRTBIN(idim,YL_ZVAZX%moderr)
+! Initial condition
+IF (YL_ZVAZX%LINITCV) THEN
+  CALL SQRTBIN(YL_ZVAZX)
+ELSE
+  SPA3(:,:,:)=0.0_JPRB
+  SPA2(:,:)  =0.0_JPRB
+  IF (LELAM) SPA1(:,:)=0.0_JPRB
 ENDIF
 
-! Store in proper arrays
-CALL CAIN(YL_ZVAZX)
-
-IF (LMODERR) CALL CVARMERRIN(SPMODERR)
-
-IF (LTOVSCV) THEN
-  WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)*TOVSCVER(:,:)
+! Model Error
+IF (YL_ZVAZX%LMODERR) THEN
+  IF (LQEQB) THEN
+    CALL ABOR1('CVAR2IN: SQRTBIN cannot be called twice anymore...')
+    IF (SIZE(YL_ZVAZX%moderr)/=SIZE(YL_ZVAZX%initcv)) &
+      & CALL ABOR1('CVAR2IN: Q=B impossible')
+    CALL SQRTBIN(YL_ZVAZX)
+    zz=1.0_JPRB/ALPHAQ
+    YL_ZVAZX%moderr(:)=zz*YL_ZVAZX%moderr(:)
+  ELSE
+    CALL SQRTQIN(YL_ZVAZX)
+  ENDIF
 ENDIF
 
-DO ii=1,NVAPARAM 
-  ESTPARAM(ii) = ESTPARAM(ii) * EPARAMMN(ii)
-ENDDO
+! TOVS control variable
+
+IF (YL_ZVAZX%ltovscv) THEN
+  ii=0
+  DO jf=1,NVATOVV
+    DO js=1,NOBTOV
+      ii=ii+1
+      IF (TOVSCVER(js,jf)/=RMDI) THEN
+        TOVSCVX(js,jf)=YL_ZVAZX%tovscv(ii) * TOVSCVER(js,jf)
+      ELSE
+        TOVSCVX(js,jf)=0.0_JPRB
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
+
+! MEAN WIND (LAM)
+
+LL2DIMO = (NCONF/100 /= 1) .AND. (NCONF /= 801)
+
+IF (YL_ZVAZX%lam1d) THEN
+  ii=0
+  DO jf=1,NVA1D
+    DO js=1,NFLEVL
+      ii=ii+1
+      SPA1(js,jf)=YL_ZVAZX%lamcv(ii)
+    ENDDO
+  ENDDO
+ELSEIF (LELAM .AND. LL2DIMO) THEN
+  SPA1(:,:)=0.0_JPRB
+ENDIF
+
+! Parameters to be estimated
+
+IF (LVARBC) THEN ! Obs bias parameters
+  IF (nobparam/=SIZE(YL_ZVAZX%params)) &
+   & CALL ABOR1('CVAR2IN: Parameter section of control variable wrong length')
+  ibeg = 1
+  DO jg = 1, nobgroup
+    iend = ibeg + yvarbc(jg)%nparam - 1
+    yvarbc(jg)%params = YL_ZVAZX%params(ibeg:iend)
+    ibeg = iend + 1
+  ENDDO
+  CALL CVARBCIN
+ENDIF
 
 CALL DEALLOCATE_CTLVEC(YL_ZVAZX)
 

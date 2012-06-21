@@ -34,21 +34,21 @@ SUBROUTINE EVERDIA(KPROMA,KSTART,KPROF,&
 !     -------
 !        Radmila Bubnova *GMAP/COMPAS - stage MRE*
 
-!     Modifications.
-!     --------------
-!        Original : 94-01-28
-!        Modified:  97-06-24 J.Boutahar (FULL-POS NH)
-!        Modified:  98-12-04 L. Gerard: unused args for GPHLUV
-!             requires to check LVSLWBC
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.Zaaboul     12-Dec-2003 CY28 phasing to call GPHLUV
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 94-01-28
+!   Modified:  97-06-24 J.Boutahar (FULL-POS NH)
+!   Modified:  98-12-04 L. Gerard: unused args for GPHLUV
+!        requires to check LVSLWBC
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   12-Dec-2003 R. Zaaboul  CY28 phasing to call GPHLUV
+!   09-Jun-2004 J. Masek    NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LVSLWBC
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 IMPLICIT NONE
 
@@ -87,7 +87,6 @@ REAL(KIND=JPRB) :: ZDUM2(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZCVCP, ZDELF0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
 
@@ -97,7 +96,6 @@ CLLOCK='GPHLWI'
 CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW,CLLOCK)
 
 ! Use of GPHLUV with limited to 8 first args:
-IF (LVSLWBC) CALL ABOR1('EVERDIA - LVSLWBC=.TRUE. NOT SUPPORTED')
 ZDUM1=0.0_JPRB
 ZDUM2=0.0_JPRB
 CLLOCK='GPHLUV'

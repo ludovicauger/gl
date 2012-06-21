@@ -48,7 +48,7 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAT4N ,RFORAT5N ,RFOCOR ,RFOAC    
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9
 USE YOMGMV   , ONLY : YT1
-USE YOM_YGFL , ONLY : YGFL, YQ
+USE YOM_YGFL , ONLY : YGFLC, YGFL, YQ
 
 #ifdef DOC
 !**** *MF_PHYSTL* - METEO-FRANCE physics: TL grid point calculations.
@@ -335,6 +335,8 @@ REAL(KIND=JPRB) :: ZAC(NPROMM,(NFLEVG+1)*(NFLEVG+1))  ! Curtis matrix
 REAL(KIND=JPRB) :: ZAC_HC(NFLEVG+1,NFLEVG+1)  ! horizontally-constant field for ZAC
 
 INTEGER(KIND=JPIM) :: IFIELDSS, IFIELDST, IJL, IPQ, JL1, JL2
+INTEGER(KIND=JPIM) :: IGFL_SL1,IQ_SL1,JGFL
+
 LOGICAL :: LLSL_UNLPHY_F
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -538,6 +540,24 @@ ENDIF
 !        1.3 Computation of evolution of T, u, v and Q
 !            -----------------------------------------
 
+! * Calculation of IPQ, since the old pointer
+!   MSLB1[X]9 (=MSLB1GFL9+IP[X]) do not exist any longer in PTRSLB1.
+!   (In the future, CPTENDSMTL and CPUTQYSTL must be
+!   rewritten in order to treat the GFL globally and not
+!   individually).
+
+IGFL_SL1=0
+DO JGFL=1,YGFL%NUMFLDS
+  IF (YGFLC(JGFL)%LADV) THEN
+    IGFL_SL1=IGFL_SL1+1
+    ! * Is the current GFL "humidity"?
+    IF (YQ%LACTIVE .AND. (YGFLC(JGFL)%MP == YQ%MP)) THEN
+      IQ_SL1=IGFL_SL1
+    ENDIF
+  ENDIF
+ENDDO
+IPQ=(IQ_SL1-1)*(NFLEVG+2*NFLSUL)
+
 ! Remark: when LLSL_UNLPHY_F=.TRUE.,
 ! the approximation currently (and provisionally) made is that the
 ! non-lagged physics is evaluated at the final point of the SL-trajectory in
@@ -545,7 +565,6 @@ ENDIF
 ! So tendencies are put in PGMVT1/PGFLT1 in all cases (and not PB1 for the
 ! SL scheme as it is done in the direct code).
 
-IPQ=(YQ%MP-1)*(NFLEVG+2*NFLSUL)
 LLSL_UNLPHY_F=.TRUE.
 
 IF (LSLAG.AND.LTWOTL) THEN

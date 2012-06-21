@@ -49,6 +49,7 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
@@ -84,7 +85,6 @@ LOGICAL :: LLMESAGE
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "finoerr.intfb.h"

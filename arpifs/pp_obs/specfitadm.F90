@@ -2,7 +2,6 @@ SUBROUTINE SPECFITADM
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMLUN   , ONLY : NULOUT
@@ -84,6 +83,7 @@ USE PARFPOS  , ONLY : JPOSDYN
 !        R. El Khatib : 03-08-06 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -123,12 +123,6 @@ REAL(KIND=JPRB) :: ZGPP(NPROMA,GPPBUF%IFIELDS), ZXFU(NPROMA,XFUBUF%IFIELDS)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "ereespe.intfb.h"
 #include "especrt.intfb.h"
@@ -136,9 +130,12 @@ END INTERFACE
 #include "etransdirh.intfb.h"
 #include "rdpxfa.intfb.h"
 #include "reespe.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "specrtdm.intfb.h"
 #include "speree.intfb.h"
 #include "sugrcfu.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugrxfu.intfb.h"
 #include "suorog.intfb.h"
 #include "transdirh.intfb.h"

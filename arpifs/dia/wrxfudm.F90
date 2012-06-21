@@ -2,7 +2,6 @@ SUBROUTINE WRXFUDM(KNUMER)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
@@ -62,6 +61,7 @@ USE YOMGC    , ONLY : GM
 !    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
 !    R. El Khatib : 02-21-20 Cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        -----------------------------------------------------------
 
 IMPLICIT NONE
@@ -77,10 +77,7 @@ INTEGER(KIND=JPIM) :: ILEV(NFDXFU), IPAR(NFDXFU)
 INTEGER(KIND=JPIM) :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
+#include "sc2rdg.intfb.h"
 #include "wrgp2fa.intfb.h"
 
 !     ---------------------------------------------------------------

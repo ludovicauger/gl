@@ -1,5 +1,5 @@
 :
-#ifssvtraj            version:  20030623
+#ifssvtraj            version:  20040614
 set  -euxv
 
 #=======================================================================
@@ -53,7 +53,7 @@ export ODB_IO_LOCK=1 # ODB's I/O-locking turned *ON* for r/w
 # In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
 #=======================================================================
 
-tables="* except /bufr/bufr_tables/bufr_tables_desc/"
+tables="* except /bufr/"
 export ODB_CONSIDER_TABLES="$tables"
 
 #=======================================================================
@@ -73,9 +73,9 @@ if [[ $uptraj -eq 0 ]] ; then
   rm -f $WDIR/create_ccma_done
 fi
 
-if [[ $LTESTVAR = true && $uptraj -eq 0 ]] ; then
-  [[ -d TESTVAR ]] && rm -rf TESTVAR
-  mkdir TESTVAR
+if [[ $LTESTINC = true && $uptraj -eq 0 ]] ; then
+  [[ -d TEST4DINC ]] && rm -rf TEST4DINC
+  mkdir TEST4DINC
 fi
 
 if [[ $uptraj -eq 0 && $MKCMARPL = true ]] ; then

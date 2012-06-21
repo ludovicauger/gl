@@ -8,7 +8,6 @@ SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KPCT,KSTGLO,LDRESET,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMXFUB  , ONLY : XFUBUF
@@ -67,6 +66,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
 !        Modified : 00-03 by R. El Khatib - derived types
 !        Modified : 01-08-07 by R. El Khatib - Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Y.Bouteloup   26-Mars-2004 introduction of MTS radiance
 !     ------------------------------------------------------------------
 #endif
@@ -132,14 +132,9 @@ REAL(KIND=JPRB) :: ZGFU(NPROMA,NFDXFU)
 INTEGER(KIND=JPIM) :: IJLEV, JLEV, JF, IFLD, IOFF, IADD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     Interface for using sc2rdg and sc2wrg
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 SUBROUTINE LACDYN( &
  ! --- INPUT ------------------------------------------------------------------
- & LDNHSITER,CDCONF,&
+ & CDCONF,&
  & KSTART,KPROF,PDT,&
  & PVCRSSA9F,&
  & PUT9  ,PVT9  ,PTT9  ,PRES9F,&
@@ -37,52 +37,41 @@ SUBROUTINE LACDYN( &
  & PVWVL9,PSVDAUXL9,PSPDL9,&
  & PUL0  ,PVL0  ,PTL0  ,PX9,&
  & PVWVL0,PSPDL0,PYL9,&
- !---- PC_NOTR iterative scheme arrays ( jv, 03/2002) ---
- & PCU9  ,PCV9 ,PCT9,&
- & PCSPD9,PCSVD9,PCSP9,&
- !-------------------------------------------------------
  & PULP9 ,PVLP9 ,PTLP9 ,PGFLLP9,&
  & PUT1  ,PVT1  ,PTT1 ,PSPT1,&
  & PVWVT1,PVWVTOPT1,PSVDAUXT1,PSPDT1,PYT1,&
- !---- PC_NOTR iterative scheme arrays ( jv, 03/2002) ---
- & PCUT1   ,PCVT1   ,PCTT1,&
- & PCSPDT1 ,PCSVDT1 ,PCSPT1,&
- !-------------------------------------------------------
  & PB2VCVWEI,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9,&
+ & PURL0 ,PVRL0 ,PWRL0 ,PWRLA ,PURL9 ,PVRL9,&
  & PUSI  ,PVSI  ,PTSI  ,PVWVSI,PVWVTOPSI,PSPDSI,PSPSI,&
- & PURL  ,PVRL  ,PWRL,&
+ & PURL  ,PVRL  ,PWRL, PEXTRA,&
  & PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1,&
  & PB1_DEF0,PB2_DEF0,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC, NFLEVG   ,NFLSA    ,NFLEN    ,&
- & NPROMNH_GWADV  
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LFULLIMP,&
- & LNHDYN   ,LRPLANE  ,LVSLWBC  ,&
- & LVERCOR  ,LPC_OLD  ,LPC_FULL ,LPC_NOTR ,LPC_NESC  
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOMCST   , ONLY : RG       ,RD       ,RA
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LRPLANE  , &
+ &                    LVERCOR  ,LPC_OLD  ,LPC_FULL ,LPC_NESC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMCST   , ONLY : RG       ,RD        ,RA
-USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR    ,LRDBBC   ,LSLHD
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF   ,SIDELP   ,LSIDG    ,&
- & SIRDEL   ,SITLAF   ,SIDPHI   ,NVLAG    ,&
- & NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
- & BETADT   ,SITR     ,SITRA    ,VESL     ,RCMSLP0  ,XIDT     ,&
- & LADVF    ,LADVFW   ,LIMPF    ,&
- & L2TLFF   ,LSETTLS  ,LELTRA  
-USE YOMFIMP  , ONLY : BCOR_VERT,BCOR_HORIZ
-USE YOMSTA   , ONLY : RTSUR
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NFLSA    , &
+ &                    NFLEN    ,NPROMNH_GWADV
+USE YOMDPHY  , ONLY : NVEXTRDYN
+USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LSLHD
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIDELP   ,LSIDG    ,SIRDEL   , &
+ &                    SITLAF   ,SIDPHI   ,NVLAG    ,NWLAG    ,NTLAG    , &
+ &                    NSPDLAG  ,NSVDLAG  ,BETADT   ,SITR     ,SITRA    , &
+ &                    VESL     ,RCMSLP0  ,XIDT     ,LADVF    ,LADVFW   , &
+ &                    LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA   ,NCURRENT_ITER
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET 
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
+USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSTA   , ONLY : RTSUR
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 
 #ifdef DOC
 !**** *LACDYN*   Semi-Lagrangian scheme.
@@ -109,13 +98,14 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          - NH variables: "P-hat" is the reduced pressure departure;
 !            "d-hat" is the reduced pseudo-vertical divergence;
 !            abbreviation "vwv" stands for "vertical wind variable".
+!          - for PC schemes:
+!            * this routine is called for nsiter=0.
+!            * this routine is called for the predictor of lpc_old.
+!            * this routine is called for the predictor of lpc_full.
+!            * this routine is called for the corrector of lpc_full.
 
 !          This subroutine fills the semi-Lagrangian buffers to be
 !          interpolated.
-
-!          --- Caution !!! ---------------------------------------
-!          Case (LGWADV,LPC_NOTR)=(T,T) not yet coded.
-!          -------------------------------------------------------
 
 !          For case LGWADV, the code is valid only for NVDVAR=0.
 
@@ -127,7 +117,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !        --------------------
 
 !        INPUT:
-!          LDNHSITER   - corrector of iterative scheme without traj. recomputation
 !          CDCONF      - configuration.
 !          KSTART      - first element of work.
 !          KPROF       - depth of work.
@@ -140,7 +129,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PTT9        - temperature on layers at t-dt.
 !          PRES9F      - hydrostatic pressure "prehyd" on layers at t-dt.
 !          PSVDT9      - vert.div. on layers at t-dt.
-!          PSVDAUXT9   - auxiliary variable "d3" for vert.div. at t-dt (NVDVAR=4).
+!          PSVDAUXT9   - aux. variable "d3" for vert.div. at t-dt (NVDVAR=4).
 !          PSPDT9      - pressure departure on layers at t-dt.
 !          PDIVT9      - semi-reduced divergence "(M**2 D')" on layers at t-dt.
 !          PSPT9       - ln(prehyds) at t-dt.
@@ -148,8 +137,8 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PTT9M       - semi-reduced merid derivative of the t-dt temperature.
 !          PSPDT9L     - semi-reduced zonal derivative of the t-dt "P-hat".
 !          PSPDT9M     - semi-reduced merid derivative of the t-dt "P-hat".
-!          PSPT9L      - semi-reduced zonal derivative of "ln(prehyds)" at t-dt.
-!          PSPT9M      - semi-reduced merid derivative of "ln(prehyds)" at t-dt.
+!          PSPT9L      - semi-reduced zonal derivative of "ln(prehyds)" at t-dt
+!          PSPT9M      - semi-reduced merid derivative of "ln(prehyds)" at t-dt
 !          PLHU9       - half-level U-wind at t-dt.
 !          PLHV9       - half-level V-wind at t-dt.
 !          PVCRSSA0F   - "rs/a" on layers at t.
@@ -212,11 +201,11 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PRATAX      - curvature term Cx = dm/dx (used when plane).
 !          PRATAH      - curvature term Cy = dm/dy (used when plane).
 !          POROG       - surface orography.
-!          POROGL      - zonal component of the orography semi-reduced gradient.
-!          POROGM      - merid component of the orography semi-reduced gradient.
+!          POROGL      - zonal component of the orography semi-reduced gradient
+!          POROGM      - merid component of the orography semi-reduced gradient
 !          POROGLL     - second order zonal semi-reduced der. of the orography.
 !          POROGMM     - second order merid semi-reduced der. of the orography.
-!          POROGLM     - second order crossed semi-reduced der. of the orography
+!          POROGLM     - second order crossed semi-reduced der. of the orogr.
 
 !        INPUT/OUTPUT:
 !          PEDOTT9     - etadot at t-dt.
@@ -254,10 +243,10 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PCTNLT99    - nonlinear term in T-equn at t+dt/2. (corrector)
 !          PCSPDNLT99  - nonlinear term in "P-hat"-equn at t+dt/2. (corrector)
 !          PCVWVNLT99  - nonlinear term in "vwv"-equn at t+dt/2. (corrector)
-!          PCVWVTOPNLT99 top nonlinear term in "vwv"-equn at t+dt/2. (corrector)
-!          PCSPNLT99   - nonlinear term in continuity-equn at t+dt/2 (corrector)
+!          PCVWVTOPNLT99 top nonlinear term in "vwv"-eqn at t+dt/2 (corrector)
+!          PCSPNLT99   - nonlinear term in continuity-eqn at t+dt/2 (corrector)
 
-!          PVCRSSAL9   - "rs/a" at t-dt (3TL) ot t (2TL) to be interpolat. at O.
+!          PVCRSSAL9   - "rs/a" at t-dt (3TL) ot t (2TL) to be interpolat. at O
 !          PUL9        - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9        - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9        - SL quantity to be interpolated at O for "T" equation.
@@ -287,28 +276,24 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !                        for the "vwv" equation.
 !          PYL9        - SL quantity to be interpolated at
 !                        O for the Y-term in s.-i. NH iterations.
-!          PC[X]L9        - SL quantity to be interpolated at
-!                        O for LPC_NOTR iterative schem
 !          PULP9       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PVLP9       - additional quantity in V-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PTLP9       - additional quantity in T eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PGFLLP9     - additional quantity in unified_treatment grid-point fields
-!                        for split physics
+!          PGFLLP9     - additional quantity in unified_treatment grid-point
+!                        fields for split physics
 !          PUT1        - t+dt term and other final point terms for U-wind eqn.
 !          PVT1        - t+dt term and other final point terms for V-wind eqn.
 !          PTT1        - t+dt term and other final point terms for "T" eqn.
 !          PSPT1       - t+dt term and other final point terms for contin. eqn.
 !          PVWVT1      - t+dt term and other final point terms for "vwv" eqn.
-!          PVWVTOPT1   - top t+dt term and other final point terms for "vwv" eqn.
+!          PVWVTOPT1   - top t+dt term and other final pt terms for "vwv" eqn.
 !          PSVDAUXT1   - t+dt term and other final point terms for "d3" eqn.
 !          PSPDT1      - t+dt term and other final point terms for "P" eqn.
 !          PYT1        - t+dt term and other final point terms
 !                        for the Y-term in s.i. NH iterations.
-!          PC[X]T1     - t+dt term and other final point terms
-!                        for PC_NOTR iterative scheme
 !          PB2VCVWEI   - weight for vertical integrals, at "t", on layers.
 
 !        OUTPUT:
@@ -321,6 +306,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PWRL0       - etadot-component of the wind used for the
 !                        research of the medium and origin points.
 !                        (to be interpolated)
+!          PWRLA       - As PWRL0 but for the arrival point.
 !          PURL9       - U-component of the wind to be interpolated at the
 !                        origin point if L2TLFF=.T. with not lagged physics.
 !          PVRL9       - V-component of the wind to be interpolated at the
@@ -348,6 +334,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !          PWRL        - "etadot"-component of the wind used for the
 !                        research of the medium and origin points.
 !                        (to be used at the arrival point) 
+!          PEXTRA      - ???
 !          --- Diagnostic BBC in NH -------------------------------------------
 !          PDBBCL9     - (dgw_s/dt)/pressure depth to be interpolated at O.
 !          PDPHIL9     - (p/mRT) to be interpolated at O.
@@ -388,117 +375,120 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 !        K. YESSAD (METEO FRANCE/CNRM/GMAP) after routines
 !          CPLGDY1 and LAGSIMP coded by Maurice IMBARD.
 
-!     Modifications.
-!     --------------
-!        Original : FEBRUARY 1992.
-!        D. Giard : 18.05.1992  : no "beta-term" if NNMI iteration
-!        D. Giard : 30.10.1992  : CDCONF='M' for diabatic NNMI iteration
-!        K. YESSAD and M. HORTAL: NOVEMBER 1992
-!        K. YESSAD: DECEMBER 1992 (non interpolating vertical scheme and
-!                   some cleaning, introduction of a decentering factor
-!                   in semi-implicit terms and terms averaged along the
-!                   semi-lagrangian trajectory).
-!        K. YESSAD: MARCH 1993 (non interpolating vertical scheme with
-!                   exact residual advections, option LVADRES=.T.).
-!        Modified OCT 1993 by K. YESSAD: semi-implicit computations
-!                                        with not reduced divergence.
-!        Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                      semi-lagrangian temperature equation.
-!        Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                      semi-lagrangian moisture equation.
-!        Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                      semi-lagrangian momentum equation.
-!        Modified 94-05-12 by C. Temperton: spectral RT option
-!        Modified 94-06-29 by C. Temperton: semi-implicit Coriolis terms
-!        Modified 94-09-08 M.Tolstykh: modified decentering in semi-Lag scheme
-!        Modified 94-11-12 by C. Temperton: introduction of LADVF switch
-!        Modified 95-02-06 by C. Temperton: two-time-level scheme
-!        Modified JAN 1995 by K. YESSAD:
-!          - Delta m=1: harmonisation of surface
-!            values of liquid water, ice and cloudiness with eulerian
-!            computations (Z[X]SOL=0 instead of Z[X]SOL=P[X]T0(NFLEVG))
-!            -> additional residual advections under switch IDPSFI=1.
-!          - Constant part of decentering factor becomes VESLA for explicit
-!            terms and vertical residual advections.
-!        Modified JAN 1995 by R. BUBNOVA:
-!          - Plane geometry in momentum equation.
-!        Modified AUGUST 1995 by K. YESSAD:
-!          - Modularisation: call to new routines LASURE, LASSIE, LAVENT, 
-!            LATTEX, LATTES and LAVAUR + some cleaning and optimisations.
-!          - Possibility of having differents decentering coefficients
-!            for explicit and SI terms also in the two-time level scheme.
-!          - Two-time level SL scheme for NLOSP=1.
-!          - Modification in continuity equation to advect: 
-!             ln(ps)+zcmslp0*phisol/(Ra*Tref) instead of ln(ps) if NLOSP=0.
-!             ps+zcmslp0*(psref*phisol)/(Ra*Tref) instead of ps if NLOSP=1.
-!            (after an idea of Tanguay/Ritchie). 
-!          - Accurate version of two-time level semi-lagrangian scheme,
-!            after Tolstykh and Janousek.
-!          - Second-order decentering in two-time level scheme.
-!          - Modified formulation of continuity equation according to
-!            Tanguay/Ritchie and Temperton.
-!          - Completion of F90 norms rewritting for loops. 
-!        Modified 96-03-07 by C. Temperton: removal of time-filter in
-!            the two-time-level scheme
-!        Modified 96-04-16 by C. Temperton: "alternative averaging" in
-!            the two-time-level scheme
-!        Modified 96-03 by A. Untch : grid-point prognostic ozone (EC).
-!        Modified MAY 1996 by M. JANOUSEK and R. BUBNOVA:
-!          - Non hydrostatics.
-!        Modified 96-08 by M. Hortal: New form of thermodynamic equation
-!        Modified 96-10-23 by M. Hortal: L2TLFF passed to LATTEX
-!        Modified OCT 1996 by K. YESSAD:
-!          - Eulerian treatment of orography for T eqn: SLNI scheme.
-!          - Removal of variable uncentering.
-!        Modified JULY 1997 by P. Le Moigne:
-!          - Dimensioning of OROGLL, OROGLM, OROGMM to NPROMNH
-!        Modified November 1997 by R. Bubnova:  
-!          - half-level wind computation moved up to CPG
-!        Modified May 1998 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
-!        Modified July 1998 by K. YESSAD and C. FISCHER: cleaning
-!         - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
-!         - merge of VESLA and VESL into VESL
-!         - reordering dummy arguments in a more convenient and logical way.
-!         - (PVIDT9,PVIDT0) renamed into (PDIVT9,PDIVT0).
-!         - complete declaration of dummy arguments.
-!         - correction of false comments.
-!        Modified 98-05-26 by E. Holm: Order of ozone changed in call,
-!            and in calls to LATTEX, LAVAUR, and LAVABO.
-!        Modified 98-12-18 by I. GOSPODINOV and K. YESSAD: option LELTRA.
-!        Modified 98-12-04 by K. YESSAD: New option 'lradvtoro'.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 99-06-07 by I. GOSPODINOV and K. YESSAD: physics for LELTRA.
-!        Modified 99-08-16 by C. Temperton: removal of NVINTSL, LVADL
-!        Modified 99-11-18 by C. Temperton: allow LSPO3 + LSLAG
-!        Modified Nov 1999 by K. YESSAD: cleaning
-!         - LASSIE and LANHSI rewritten using SI.. routines => less arguments.
-!         - removal of useless dummy arguments in "gnhpdvd"
-!         - replace "pevel" by "psdvbc" in "lattes" to avoid the re-computation
-!           of a vertical integral of divergence already computed in "gpcty".
-!        Modified April 2000 by Malgorzata Szczech:
-!         - bug corrections for thermodynamical ozon.
-!         - add option "lhvo3" for thermodynamical ozon.
-!        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
-!        Modified 01-06-22 by K. YESSAD:
-!         - relaxation of thin layer hypothesis.
-!         - correct false or ambiguous comments.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!        P.Smolikova 02-09-30 : variable d4 in NH
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        P.Smolikova 03-01-31 : variable d4 in 2tl PC NH
-!        Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!        F. Vana 03-08-25 : new vertical profile of diffusion.
-!        P.Smolikova 08-2003 : option LRDBBC.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!  ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : FEBRUARY 1992.
+!   D. Giard : 18.05.1992  : no "beta-term" if NNMI iteration
+!   D. Giard : 30.10.1992  : CDCONF='M' for diabatic NNMI iteration
+!   K. YESSAD and M. HORTAL: NOVEMBER 1992
+!   K. YESSAD: DECEMBER 1992 (non interpolating vertical scheme and
+!              some cleaning, introduction of a decentering factor
+!              in semi-implicit terms and terms averaged along the
+!              semi-lagrangian trajectory).
+!   K. YESSAD: MARCH 1993 (non interpolating vertical scheme with
+!              exact residual advections, option LVADRES=.T.).
+!   Modified OCT 1993 by K. YESSAD: semi-implicit computations
+!                                   with not reduced divergence.
+!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
+!                                 semi-lagrangian temperature equation.
+!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
+!                                 semi-lagrangian moisture equation.
+!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
+!                                 semi-lagrangian momentum equation.
+!   Modified 94-05-12 by C. Temperton: spectral RT option
+!   Modified 94-06-29 by C. Temperton: semi-implicit Coriolis terms
+!   Modified 94-09-08 M.Tolstykh: modified decentering in semi-Lag scheme
+!   Modified 94-11-12 by C. Temperton: introduction of LADVF switch
+!   Modified 95-02-06 by C. Temperton: two-time-level scheme
+!   Modified JAN 1995 by K. YESSAD:
+!     - Delta m=1: harmonisation of surface
+!       values of liquid water, ice and cloudiness with eulerian
+!       computations (Z[X]SOL=0 instead of Z[X]SOL=P[X]T0(NFLEVG))
+!       -> additional residual advections under switch IDPSFI=1.
+!     - Constant part of decentering factor becomes VESLA for explicit
+!       terms and vertical residual advections.
+!   Modified JAN 1995 by R. BUBNOVA:
+!     - Plane geometry in momentum equation.
+!   Modified AUGUST 1995 by K. YESSAD:
+!     - Modularisation: call to new routines LASURE, LASSIE, LAVENT, 
+!       LATTEX, LATTES and LAVAUR + some cleaning and optimisations.
+!     - Possibility of having differents decentering coefficients
+!       for explicit and SI terms also in the two-time level scheme.
+!     - Two-time level SL scheme for NLOSP=1.
+!     - Modification in continuity equation to advect: 
+!        ln(ps)+zcmslp0*phisol/(Ra*Tref) instead of ln(ps) if NLOSP=0.
+!        ps+zcmslp0*(psref*phisol)/(Ra*Tref) instead of ps if NLOSP=1.
+!       (after an idea of Tanguay/Ritchie). 
+!     - Accurate version of two-time level semi-lagrangian scheme,
+!       after Tolstykh and Janousek.
+!     - Second-order decentering in two-time level scheme.
+!     - Modified formulation of continuity equation according to
+!       Tanguay/Ritchie and Temperton.
+!     - Completion of F90 norms rewritting for loops. 
+!   Modified 96-03-07 by C. Temperton: removal of time-filter in
+!       the two-time-level scheme
+!   Modified 96-04-16 by C. Temperton: "alternative averaging" in
+!       the two-time-level scheme
+!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC).
+!   Modified MAY 1996 by M. JANOUSEK and R. BUBNOVA:
+!     - Non hydrostatics.
+!   Modified 96-08 by M. Hortal: New form of thermodynamic equation
+!   Modified 96-10-23 by M. Hortal: L2TLFF passed to LATTEX
+!   Modified OCT 1996 by K. YESSAD:
+!     - Eulerian treatment of orography for T eqn: SLNI scheme.
+!     - Removal of variable uncentering.
+!   Modified JULY 1997 by P. Le Moigne:
+!     - Dimensioning of OROGLL, OROGLM, OROGMM to NPROMNH
+!   Modified November 1997 by R. Bubnova:  
+!     - half-level wind computation moved up to CPG
+!   Modified May 1998 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
+!   Modified July 1998 by K. YESSAD and C. FISCHER: cleaning
+!    - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
+!    - merge of VESLA and VESL into VESL
+!    - reordering dummy arguments in a more convenient and logical way.
+!    - (PVIDT9,PVIDT0) renamed into (PDIVT9,PDIVT0).
+!    - complete declaration of dummy arguments.
+!    - correction of false comments.
+!   Modified 98-05-26 by E. Holm: Order of ozone changed in call,
+!       and in calls to LATTEX, LAVAUR, and LAVABO.
+!   Modified 98-12-18 by I. GOSPODINOV and K. YESSAD: option LELTRA.
+!   Modified 98-12-04 by K. YESSAD: New option 'lradvtoro'.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   Modified 99-06-07 by I. GOSPODINOV and K. YESSAD: physics for LELTRA.
+!   Modified 99-08-16 by C. Temperton: removal of NVINTSL, LVADL
+!   Modified 99-11-18 by C. Temperton: allow LSPO3 + LSLAG
+!   Modified Nov 1999 by K. YESSAD: cleaning
+!    - LASSIE and LANHSI rewritten using SI.. routines => less arguments.
+!    - removal of useless dummy arguments in "gnhpdvd"
+!    - replace "pevel" by "psdvbc" in "lattes" to avoid the re-computation
+!      of a vertical integral of divergence already computed in "gpcty".
+!   Modified April 2000 by Malgorzata Szczech:
+!    - bug corrections for thermodynamical ozon.
+!    - add option "lhvo3" for thermodynamical ozon.
+!   Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
+!   Modified 01-06-22 by K. YESSAD:
+!    - relaxation of thin layer hypothesis.
+!    - correct false or ambiguous comments.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!   P.Smolikova 02-09-30 : variable d4 in NH
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   P.Smolikova 03-01-31 : variable d4 in 2tl PC NH
+!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
+!   F. Vana 03-08-25 : new vertical profile of diffusion.
+!   P.Smolikova 08-2003 : option LRDBBC.
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   M.Hortal      01-Dec-2003 Extra-fields coming from the dynamics
+!   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -613,7 +603,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAL9(NPROMVC,NFLSA:NFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLSPL9(NPROMA,NFLSA:NFLEN,YGFL%NDIM_SPL) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVL9(NPROMNH,NFLSA:NFLEN) 
@@ -626,12 +616,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX9(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVL0(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDL0(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYL9(NPROMNH,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCU9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCT9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPD9(NPROMNH,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSVD9(NPROMNH,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSP9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PULP9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(NPROMA,NFLSA:NFLEN) 
@@ -645,16 +629,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPT1(NPROMNH_GWADV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUXT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYT1(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDT1(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSVDT1(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2VCVWEI(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL0(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWRLA(NPROMA,NFLSA:NFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(NPROMA,NFLEVG) 
@@ -667,6 +646,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSI(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBCL9(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPHIL9(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWSL9(NPROMNH) 
@@ -734,7 +714,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lasure.intfb.h"
 #include "latte_bbc.intfb.h"
 #include "latte_def.intfb.h"
-#include "lattepc.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
 #include "lattey.intfb.h"
@@ -743,9 +722,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LACDYN',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LACDYN',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LACDYN') CALL ABOR1('LACDYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -780,7 +762,12 @@ ENDIF
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-LLCT=LPC_FULL.AND.CDCONF == 'S'
+! ======================================================================
+! == begin of part to be moved later under CPG_GP                    ===
+! == (move + rewriting planned between CY29 and CY29T1)              ===
+! == This has also to be done for the call of GNHPDVD under GNHDYN   ===
+
+LLCT= LPC_FULL.AND. NCURRENT_ITER > 0
 
 IF (LNHDYN) THEN
 
@@ -815,7 +802,7 @@ IF (LNHDYN) THEN
   ENDIF
 
   CALL GNHPDVD(NPROMA,NPROMNH,KSTART,KPROF,NFLEVG,&
-   & LSLAG,LTWOTL,LRPLANE,LVSLWBC,LGWADV,&
+   & LSLAG,LTWOTL,LRPLANE,LGWADV,&
    & RG,SIDPHI,SITLAF,SIDELP,SIRDEL,&
    & PRCORI,PRATAX,PRATAH,&
    & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
@@ -840,26 +827,30 @@ IF (LNHDYN) THEN
 
   IF (LTWOTL.AND.(NVDVAR == 4)) THEN
     IF (.NOT.LLCT) THEN
-    ! predictor step or normal SI step
-      IF (LPC_NESC.OR.(NSTEP <= 0)) THEN
+      ! * predictor step for LPC_FULL or normal SI step.
+      IF((LPC_FULL.AND.LPC_NESC).OR.(NSTEP <= 0)) THEN
         ZXM(KSTART:KPROF,1:NFLEVG)=ZD3Y0(KSTART:KPROF,1:NFLEVG)
-      ELSEIF (LSETTLS) THEN
+      ELSEIF (.NOT.(LPC_FULL.AND.LPC_NESC).AND.(NSTEP > 0).AND.LSETTLS) THEN
         ZXM(KSTART:KPROF,1:NFLEVG)=2.0_JPRB*ZD3Y0(KSTART:KPROF,1:NFLEVG) &
          & -PNHXT9(KSTART:KPROF,1:NFLEVG)  
       ELSE
+        ! * case (LPC_FULL.AND.LPC_NESC)=F, NSTEP>0, LSETTLS=F.
         ZXM(KSTART:KPROF,1:NFLEVG)=1.5_JPRB*ZD3Y0(KSTART:KPROF,1:NFLEVG) &
          & -0.5_JPRB*PNHXT9(KSTART:KPROF,1:NFLEVG)  
       ENDIF
       ZX0(KSTART:KPROF,1:NFLEVG)=ZD3Y0(KSTART:KPROF,1:NFLEVG)
       PNHXT9(KSTART:KPROF,1:NFLEVG)=ZD3Y0(KSTART:KPROF,1:NFLEVG)
     ELSE
-    ! corrector step
+      ! * corrector step for LPC_FULL.
       ZXM(KSTART:KPROF,1:NFLEVG)=ZD3Y0(KSTART:KPROF,1:NFLEVG)
       ZX0(KSTART:KPROF,1:NFLEVG)=PNHXT9(KSTART:KPROF,1:NFLEVG)
     ENDIF
   ENDIF
 
 ENDIF
+
+! == end of part to be moved later under CPG_GP                      ===
+! ======================================================================
 
 CALL LASURE(CDCONF,BETADT,LSIDG,&
  & NPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL,&
@@ -914,23 +905,23 @@ ENDIF
 !*       3.    COMPUTATION OF THE WIND COMPONENTS NECESSARY FOR SL TRAJECTORY.
 !              ---------------------------------------------------------------
 
-IF( .NOT.LDNHSITER )THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-  CALL LAVENT(CDCONF,&
+  CALL LAVENT(&
    & NPROMA,NPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
    & NSTEP,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA,&
-   & LFULLIMP,LVERCOR,LVERTFE,&
+   & LVERCOR,LVERTFE,&
    & ZUSA,&
    & PVCASRS0F,&
-   & PSGRTL,PSGRTM,ZDTS2,BCOR_VERT,PRCORI,PRCORIC,&
+   & PSGRTL,PSGRTM,ZDTS2,PRCORI,PRCORIC,&
    & PGNORDL,PGNORDM,&
    & VETAH,PRDELP,PEVEL,PVCW0F,&
    & PUT0,PVT0,PUT9,PVT9,&
    & PUL9,PVL9,&
    & PEDOTT9,PVCASRS9F,&
-   & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
-   & PURL ,PVRL ,PWRL,&
+   & PURL0,PVRL0,PWRL0,PWRLA,PURL9,PVRL9,&
+   & PURL ,PVRL ,PWRL,PEXTRA,&
    & 'LAVENT')  
 
 ENDIF
@@ -942,12 +933,12 @@ ENDIF
 
 !        4.1:  general case:
 
-CALL LATTEX(LDNHSITER,CDCONF,&
+CALL LATTEX(&
  & NPROMA,NPROMVC,NPROMNH,NPROMNH_GWADV,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
  & NWLAG,NTLAG,NSPDLAG,NSVDLAG,&
  & LNHDYN,&
  & LVERTFE,LVERCOR,&
- & ZDTS2,ZBT,ZBDT,XIDT,BCOR_HORIZ,BCOR_VERT,&
+ & ZDTS2,ZBT,ZBDT,XIDT,&
  & NSTEP,LTWOTL,LSETTLS,LADVF,LADVFW,&
  & ZESGP,ZESGM,&
  & PVCRSSA0F,PVCASRS0F,PVCRSSA9F,PVCW0F,&
@@ -970,7 +961,7 @@ CALL LATTEX(LDNHSITER,CDCONF,&
  & PSPDL9,PVWVL9,PSVDAUXL9,PVCRSSAL9,&
  & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PVWVTOPT1,PSVDAUXT1,&
  & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,PVWVTOPSI,&
- & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,ZMOY1VWVTOP,&
+ & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,ZMOY1VWVTOP,PEXTRA,&
  & 'LATTEX')  
 
 !        4.2:  Additional quantities required in the NH model
@@ -979,7 +970,6 @@ CALL LATTEX(LDNHSITER,CDCONF,&
 IF (LNHDYN.AND.LRDBBC) THEN
   CALL LATTE_BBC( &
    ! --- INPUT --------------------------------------------------
-   & CDCONF,&
    & NPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
    & ZDTS2,XIDT,NSTEP,ZESGP,ZESGM,&
    & ZDBBC,ZDPHI,ZGWS,PGWST9,&
@@ -995,9 +985,9 @@ ENDIF
 
 !*       5.    COMPUTATION OF THE 2D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
-CALL LATTES(LDNHSITER,CDCONF,LVERCOR,&
+CALL LATTES(LVERCOR,&
  & NPROMA,NPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NVLAG,ZDTS2,ZBDT,XIDT,BCOR_VERT,&
+ & NVLAG,ZDTS2,ZBDT,XIDT,&
  & RCMSLP0,RTSUR,RD,&
  & NSTEP,LTWOTL,&
  & LSETTLS,&
@@ -1042,52 +1032,14 @@ IF (LNHDYN.AND.LPC_OLD) THEN
    & ZD3Y0,ZD3Y9,PYNLT9,PYL9,PYT1,&
    & 'LATTEY')  
 
-ELSEIF( LPC_NOTR )THEN
-
-! * currently not coded for lgwadv=true
-
-  CALL LATTEPC(LDNHSITER,&
-   & NPROMA,NPROMNH,KSTART,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,NWLAG,NTLAG,NSPDLAG,NSVDLAG,LNHDYN,&
-   & ZBT,ZBDT,XIDT,NSTEP,LTWOTL,LPC_NESC,LSETTLS,&
-   & LADVF,ZESGP,ZESGM,&
-   !---------------------------------
-   ! JV input
-   !---------------------------------
-   & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,&
-   & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,&
-   !---------------------------------
-   ! for continuity equation
-   !---------------------------------
-   & NVLAG,ZSDIV0,VDELB,ZMOY1SP,&
-   !---------------------------------
-   ! JV input/output 
-   !---------------------------------
-   & PCUNLT9,PCVNLT9,PCTNLT9,&
-   & PCSPDNLT9,PCVWVNLT9,PCSPNLT9,&
-   & PCU9,PCV9,PCT9,PCSPD9,PCSVD9,PCSP9,&
-   & PCUT1,PCVT1,PCTT1,PCSPDT1,PCSVDT1,PCSPT1 &
-   & )      
-
-  ! transfer of corrective terms into PB2 buffer
-  IF( LDNHSITER )THEN
-    PUT1  = PCUT1
-    PVT1  = PCVT1
-    PTT1  = PCTT1
-    IF( LNHDYN )THEN
-      PSPDT1= PCSPDT1
-      PVWVT1= PCSVDT1
-    ENDIF
-    PSPT1 = PCSPT1
-  ENDIF
-
 ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       8.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
-IF( .NOT. LDNHSITER )THEN
+
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   CALL LAVABO(NPROMA,NPROMNH,NPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
    & NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG,&
@@ -1096,10 +1048,6 @@ IF( .NOT. LDNHSITER )THEN
    & LVERCOR,LADVFW,&
    & PUL9,PVL9,PTL9,PGFLL9,PCL9,&
    & PVWVL9,PSPDL9,PYL9,&
-   !---- iterative schemes arrays  ( jv, 03/2002 ) --
-   & PCU9  ,PCV9 ,PCT9,&
-   & PCSPD9,PCSVD9,PCSP9,&
-   !-------------------------------------------------
    & PVCRSSAL9,&
    & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
    & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&

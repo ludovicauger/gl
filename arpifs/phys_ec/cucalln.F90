@@ -12,7 +12,8 @@ SUBROUTINE CUCALLN &
  & PLU,      PLUDE,    PMFU,     PMFD,&
  & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
  & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
- & pmfude_rate ,       pmfdde_rate ,      pcape )  
+ & PMFUDE_RATE ,       PMFDDE_RATE ,      PCAPE,&
+ & KTRAC,    PCM1,     PTENC )  
 
 !          *CUCALL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                     *CUMASTR* (CUMULUS PARAMETERIZATION)
@@ -43,6 +44,7 @@ SUBROUTINE CUCALLN &
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
+!    *KTRAC*        NUMBER OF CHEMICAL TRACERS
 !    *KSTEP*        CURRENT TIME STEP INDEX
 !    *KSTART*       FIRST STEP OF MODEL 
 
@@ -57,6 +59,7 @@ SUBROUTINE CUCALLN &
 !    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
 !    *PUM1*         X-VELOCITY COMPONENT (T-1)                    M/S
 !    *PVM1*         Y-VELOCITY COMPONENT (T-1)                    M/S
+!    *PCM1*         CHEMICAL TRACERS (T-1)                        KG/KG
 !    *PLITOT*       GRID MEAN LIQUID WATER + ICE CONTENT          KG/KG
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)     KG/(SM2)
@@ -66,8 +69,8 @@ SUBROUTINE CUCALLN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PSSTRU*       surface momentum flux u
-!    *psstrv*       surface momentum flux v
+!    *PSSTRU*       surface momentum flux u               
+!    *PSSTRV*       surface momentum flux v              
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -75,6 +78,7 @@ SUBROUTINE CUCALLN &
 !    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
 !    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
 !    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
+!    *PTENC*        TENDENCY OF CHEMICAL TRACERS                 1/S
 !    *PARPRC*       ACCUMULATED PRECIPITATION AMMOUNT           KG/(M2*S)
 !                   FOR RADIATION CALCULATION
 
@@ -133,6 +137,7 @@ SUBROUTINE CUCALLN &
 !             96-09-20 : Modified to work with diagnostic
 !                        cloud scheme D.GREGORY
 !             15-10-01 : FULLIMP mods D.Salmond 
+!             11-02-04 : Enable tracer transport P. Bechtold
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
@@ -148,13 +153,15 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
  & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
  & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
@@ -167,6 +174,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCM1(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLITOT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
@@ -182,39 +190,41 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPE(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KCTOP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PARPRC(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTOPC(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KBASEC(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCBOT(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOTSC(KLON) 
-LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
+LOGICAL           ,INTENT(OUT)   :: LDCUM(KLON) 
 LOGICAL           ,INTENT(OUT)   :: LDSC(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLUDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCQ(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCN(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCL(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQLF(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQIF(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUDE_RATE(KLON,KLEV) ! UD detrainmnet rate 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDDE_RATE(KLON,KLEV) ! DD detrainmnet rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUDE_RATE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON) ! pseudoadiabatique CAPE (J/KG)
 
-!       3D DIAGNOSTICS FOR ERA40
-!       OTHER CONVECTION DIAGNOSTICS
 REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
  & ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
  & ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
  & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
+
+REAL(KIND=JPRB) :: ZCP1(KLON,KLEV,KTRAC)
+
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
@@ -224,9 +234,11 @@ REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
  & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
 REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
-INTEGER(KIND=JPIM) :: IFLAG, JK, JL
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JN
 
 REAL(KIND=JPRB) :: ZALFAW, ZCP, ZGDPH
+
+LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuccdia.intfb.h"
@@ -263,8 +275,9 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-!*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
-!*                 -----------------------------------
+!*    1.           UPDATE PROGN. VALUES DEPENDING ON 
+!                  TIME INTEGRATION AND CALCULATE QS
+!*                 ---------------------------------
 
 IF ( LDSLPHY ) THEN
   DO JK=1,KLEV
@@ -275,6 +288,15 @@ IF ( LDSLPHY ) THEN
       ZVP1(JL,JK)=PVM1(JL,JK)
     ENDDO
   ENDDO
+  IF(KTRAC>0 .AND. LMFTRAC) THEN
+    DO JN=1,KTRAC
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 ELSE
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -284,6 +306,15 @@ ELSE
       ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
     ENDDO
   ENDDO
+  IF(KTRAC>0 .AND. LMFTRAC) THEN
+    DO JN=1,KTRAC
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 IFLAG=1
@@ -313,25 +344,27 @@ CALL CUMASTRN &
  & ZTU,      ZQU,      PLU,      PLUDE,&
  & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
  & PMFU,     PMFD,&
- & pmfude_rate,        pmfdde_rate,    pcape )  
+ & PMFUDE_RATE,        PMFDDE_RATE,    PCAPE,&
+ & KTRAC,    ZCP1,     PTENC )  
 
 !----------------------------------------------------------------------
-!-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
 !               -------------------------------------------------------
 
 CALL CUCCDIA &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    kcbot,    kctop,&
- & ldcum,    ZQU,      PLU,      PMFU,    ZRAIN,&
+ & KSTEP,    KCBOT,    KCTOP,&
+ & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
 
 !----------------------------------------------------------------------
 ! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
 ! I.E., LEPCLD=.FALSE.
 
-if (.not.lepcld.or.lphylin) then
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+if (LLTEST) then
 !---------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS

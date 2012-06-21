@@ -10,7 +10,6 @@ USE YEMLAP   , ONLY :     NPME     ,RLEPINN
 USE YOMGEM   , ONLY : VP00
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 #ifdef DOC
 !**** *SUEJBSTD* - Prepare gdpt standard errors for background constraint Jb
@@ -55,6 +54,7 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !                           called directly from SU0YOMB.
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Soci        07-Oct-2004 CY29 cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -206,9 +206,9 @@ ENDIF
 WRITE(NULOUT,*) '2.Read sigma-b fields from GRIB gdpt file'
 CALL FLUSH(NULOUT)
 IF (NPROC>1) THEN
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(721,0)
+  CALL GSTATS(721,0)
   CALL MPL_BARRIER(CDSTRING='SUEJBSTD:')
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(721,1)
+  CALL GSTATS(721,1)
 ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 

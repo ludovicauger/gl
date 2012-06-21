@@ -1,6 +1,7 @@
 PROGRAM odbtools
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 !
 !-- A jacket routine to run of one the
@@ -28,6 +29,9 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)
+
 !-- The very first thing: initialize parallel- and ODB processing
 
 CALL SET_ERR_TRAP
@@ -35,6 +39,7 @@ CALL codb_putenv("ODB_MPE_INIT=1")
 CALL codb_putenv("ODB_MPE_END=1")
 
 rc = ODB_init(myproc, nproc, pid)
+call c_drhook_init_signals()
 
 !-- Set NUPTRA & LECMWF
 
@@ -66,11 +71,13 @@ iloc = INDEX(clstr(ipos:),'shuffle')
 LL_shuffle = (iloc > 0)
 
 if (LL_to_odb ) then
-  CALL to_odb(myproc, nproc, pid)
-  LL_finish  = .TRUE.
+!  CALL to_odb(myproc, nproc, pid)
+!  LL_finish  = .TRUE.
+  write(0,*)'***Error: to_odb is now obsolete'
 else if (LL_to_ecma) then
-  CALL to_ecma(myproc, nproc, pid, -1, -1)
-  LL_finish  = .TRUE.
+!  CALL to_ecma(myproc, nproc, pid, -1, -1)
+!  LL_finish  = .TRUE.
+  write(0,*)'***Error: to_ecma is now obsolete'
 else if (LL_shuffle) then
   CALL shuffle(myproc, nproc, pid)
   LL_finish  = .TRUE.
@@ -85,5 +92,6 @@ else
 !-- If you ever end up here, something must have gone wrong ...
   CALL abortdb('ODBTOOLS','Unrecognized tool "'//trim(clstr(ipos:))//'"',ipos)
 endif
+IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
 
 END PROGRAM odbtools

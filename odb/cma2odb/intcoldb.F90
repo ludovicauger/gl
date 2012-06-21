@@ -35,11 +35,13 @@ endif
 do j=1,itypes
   LLint(j) = ( &
    & index(types(j),'int') > 0 .or. &
-   & index(types(j),'short') > 0 .or. &
-   & index(types(j),'char') > 0 .or. &
+   & types(j) == 'linkoffset_t' .or. &
+   & types(j) == 'linklen_t' .or. &
    & types(j) == 'Bitfield' .or. &
+   & types(j) == 'yyyymmdd' .or. &
    & types(j) == 'hhmmss' .or. &
-   & types(j) == 'yyyymmdd' ) 
+   & index(types(j),'short') > 0 .or. &
+   & index(types(j),'char') > 0)
   if (LLint(j)) kintcol = j
 enddo
 

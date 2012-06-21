@@ -92,10 +92,11 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
  & RSTRET   ,RNLGINC  ,NGPTOT_CAP,&
  & NGPTOTL  ,REFLCAPE ,REFLKUO   
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,&
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LSPRT, &
  & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU ,LELAM  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
+USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE YOMOML   , ONLY : OML_MAX_THREADS
 USE SPECTRAL_FIELDS
 
@@ -509,8 +510,9 @@ ENDDO
 
 !  Setup distributed spectral field type
 
-CALL SETUP_SPEC(lelam,nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
- & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf)  
+CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
+ & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf,lelam, &
+ & lsprt,NULOUT,NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP)  
 
 ! Mapping between physical latitude number and local latitude number
 

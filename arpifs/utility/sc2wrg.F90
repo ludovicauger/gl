@@ -46,12 +46,12 @@ SUBROUTINE SC2WRG(YD_PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 !        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
 !        Modified : 02-03-19 G Mozdzynski - support KFSTA, KFEND
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMLUN   , ONLY : NULERR
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
@@ -66,16 +66,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(NPROMA,YD_PGPBUF%IFIELDS) 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFSTA 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFEND 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: IBLOCKS,IJUMP,IPCKUNIT,ISTA,IWORDS,JF,ISTAGPB,II,J,I1,I2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "fillb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
 

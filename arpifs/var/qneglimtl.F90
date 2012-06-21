@@ -43,13 +43,13 @@ subroutine qneglimtl (pq,pq5,k1dim1,k1dim2,k2dim1,k2dim2,&
 !     --------------
 !        96-03-13 Mike Fisher - Original.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 !--- globals
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
 
 !--- arguments
@@ -71,6 +71,8 @@ INTEGER(KIND=JPIM) :: j1,j2
 REAL(KIND=JPRB) ::    zq5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('QNEGLIMTL',0,ZHOOK_HANDLE)
 do j2=k2ist,k2end
   do j1=k1ist,k1end
@@ -87,4 +89,4 @@ do j2=k2ist,k2end
 enddo
 
 IF (LHOOK) CALL DR_HOOK('QNEGLIMTL',1,ZHOOK_HANDLE)
-end
+end subroutine qneglimtl

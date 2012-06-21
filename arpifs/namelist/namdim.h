@@ -1,7 +1,7 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMDIM/&
   &NDGLG ,NDLON ,NDGUXG,NDLUXG,&
-  &NFLEVG,NFPASS,NFAUX ,NTCMAX,NVARMAX,&
+  &NFLEVG,NFAUX ,NTCMAX,NVARMAX,&
   &NMSMAX,NSMAX ,NSMIN ,NCMAX ,NXMAX ,NTMAX ,NPROMA,&
   &NPROMB,NPROMC,&
   &LCLDPIN,&

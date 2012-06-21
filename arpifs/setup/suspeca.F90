@@ -3,7 +3,6 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMAFN   , ONLY : TFP_FIS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
@@ -77,6 +76,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !      R. El Khatib : 03-05-14 New interfaces euvgeovd
 !      G. Hello : supress the call to gnhpdvdconv at this level
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -98,7 +99,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 ! * OUTPUT:
-! === END OF INTERFACE BLOCK ===
 
 !     ----------------------------------------------------------------------------
 
@@ -125,10 +125,12 @@ LOGICAL           ,INTENT(IN)    :: LDINOR
 INTEGER(KIND=JPIM) :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF, I3DINI
 INTEGER(KIND=JPIM) :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, JROC
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
+INTEGER(KIND=JPIM) :: INGRIB, INBITS, ISTRON, IPUILA
 INTEGER(KIND=JPIM) :: IDATEF(11)
 LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR, LLSPOR
+LOGICAL   :: LLEXIST
 
 INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
 INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
@@ -140,16 +142,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-INTERFACE
-#include "euvgeovd.h"
-#include "suspecg1.h"
-END INTERFACE
+#include "euvgeovd.intfb.h"
 
 #include "abor1.intfb.h"
 #include "disspec0.intfb.h"
 #include "openfa.intfb.h"
 #include "spreord.intfb.h"
 #include "sumpioh.intfb.h"
+#include "suspecg1.intfb.h"
 #include "suspsp.intfb.h"
 
 !      -----------------------------------------------------------
@@ -342,9 +342,16 @@ IF (IFLDSPG > 0) THEN
         ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYPROC)))
         DO JFLD=1,INFD(MYPROC) 
           IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
-          CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-           & ZDATA,LLCOSP)  
-          CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
+          CALL FANION(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+           & LLEXIST,LLCOSP,INGRIB,INBITS,ISTRON,IPUILA)
+          IF (.NOT.(INGRIB==-1 .OR. INGRIB==3)) THEN
+            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+             & ZDATA,LLCOSP)
+            CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
+          ELSE
+            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+           & ZSPBUF(1,JFLD),LLCOSP)
+          ENDIF
         ENDDO
         IF (NPROC > 1) THEN
           CALL DISSPEC0(MYPROC,IVDIS(JCH),JCH,ISEND,NSPEC2G,INFD(MYPROC),&

@@ -77,6 +77,8 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 !     E.Holm      98-05-08 : Introduce integrated ozone option (TO3)
 !     E.Andersson 98-06-11 : Pass dimension as argument
 !     F.Chevallier00-03    : Install cloud switch 'TVC'
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     J.M. Piriou 04-02    : Install cloud switch 'TQL'
 
 !     ------------------------------------------------------------------
@@ -423,13 +425,13 @@ IF (LHOOK) CALL DR_HOOK('PPOBSA',1,ZHOOK_HANDLE)
 
 CONTAINS
 SUBROUTINE ABORX(CDERROR)
-CHARACTER (LEN = *) ::  CDERROR
+CHARACTER (LEN = *),INTENT(IN) ::  CDERROR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ABORX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PPOBSA:ABORX',0,ZHOOK_HANDLE)
 WRITE(NULERR,*) 'KOBSTYPE = ',KOBSTYPE,' CDPAR=',CDPAR
 WRITE(NULERR,*) 'INPP = ',INPP,' KDPP=',KDPP
 CALL ABOR1(CDERROR)
-IF (LHOOK) CALL DR_HOOK('ABORX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PPOBSA:ABORX',1,ZHOOK_HANDLE)
 END SUBROUTINE ABORX
 
 END SUBROUTINE PPOBSA

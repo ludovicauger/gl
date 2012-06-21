@@ -32,21 +32,21 @@ SUBROUTINE ETRANSINVH(CDCONF)
 !    R. El khatib : 03-04-24 Phasing with cy26
 !        Y. Seity : 03-09-30 Phasing with cy27
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 phasing for AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
+USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
  & SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
  & SPSP     ,SP5SP    ,&
  & SP7SP    ,SPGFL,SP5GFL,SP7GFL,SPUB,SPVB,SP5UB,SP5VB,SP7UB,SP7VB  
-USE YOMDIM     , ONLY : LADER  ,NPROMA   ,NGPBLKS
-USE YOMOMPDIST , ONLY :  GPP 
-USE YOMFPDIM , ONLY : NFPGT0B
-USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S
-USE YOMGFL   , ONLY : GFL,GFL5
-USE YOMAUX   , ONLY : LVDAUX    ,&
+USE YOMDIM     ,ONLY : LADER  ,NPROMA   ,NGPBLKS
+USE YOMOMPDIST ,ONLY :  GPP 
+USE YOMFPDIM ,ONLY : NFPGT0B
+USE YOMGMV   ,ONLY : GMV,GMVS,GMV5,GMV5S
+USE YOMGFL   ,ONLY : GFL,GFL5
+USE YOMAUX   ,ONLY : LVDAUX    ,&
  & SPA3AUX  
 
 !     ------------------------------------------------------------------
@@ -79,11 +79,9 @@ LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP
 LOGICAL :: LLHFP
 INTEGER(KIND=JPIM) :: IMAXFLDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTERFACE
-#include "etransinv_mdl.h"
-#include "etransinv_fp.h"
-END INTERFACE
 
+#include "etransinv_mdl.intfb.h"
+#include "etransinv_fp.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------

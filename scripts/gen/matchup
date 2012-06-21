@@ -1,5 +1,5 @@
 :
-#matchup            version:  20030411
+#matchup            version:  20040107
 set  -euxv
 
 #=======================================================================
@@ -38,5 +38,12 @@ odbshuffle -iCCMA -oECMA -F$fintraj || {
   echo "*** ERROR: odbshuffle failed while matching up CCMA to ECMA"
   exit 1
 }
+
+#=======================================================================
+# Create Direct Column Access for CCMA & filelist; maybe a last chance
+#=======================================================================
+
+dcagen -l CCMA
+create_flist -l CCMA -d $WDIR/CCMA
 
 exit

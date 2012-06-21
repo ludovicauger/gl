@@ -1,4 +1,6 @@
 #include "cmaio.h"
+#include "swapbytes.h"
+#include "magicwords.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -85,6 +87,7 @@ cma_open_(integer4       *unit,
     char *tmp_filename;
     char Mode;
     int j, numbins;
+    Boolean append_mode = false;
 
     init_cmaio(pcmaio);
 
@@ -96,13 +99,14 @@ cma_open_(integer4       *unit,
 
     Mode = isupper(*mode) ? tolower(*mode) : *mode;
 
-    if (Mode != 'r' && Mode != 'w') {
+    if (Mode != 'r' && Mode != 'w' && Mode != 'a' ) {
       /* Error : Invalid open mode */
       rc = -3;
       goto finish;
     }
     
     pcmaio->io.read_only = (Mode == 'r') ? true : false;
+    append_mode = (Mode == 'a') ? true : false;
     
     ALLOC(tmp_filename, len_filename+1);
     strncpy(tmp_filename, filename, len_filename);
@@ -141,7 +145,8 @@ cma_open_(integer4       *unit,
 	time(&pbin->stat.open_time);	
 	if (iostuff_stat) IOtimes(NULL);
 #ifdef VPP
-	if (!pcmaio->io.read_only && !pcmaio->io.on_mrfs && pbin->prealloc > 0) {
+	if (!pcmaio->io.read_only && !pcmaio->io.on_mrfs 
+	    && pbin->prealloc > 0 && !append_mode) {
 	  fp = IOprealloc(pbin->true_name,
 			  pbin->prealloc,
 			  pbin->extent,
@@ -149,10 +154,16 @@ cma_open_(integer4       *unit,
 			  &pbin->fileno);
 	}
 	else {
-	  fp = fopen(pbin->true_name, pcmaio->io.read_only ? "r" : "w");
+	  char *m = pcmaio->io.read_only ? "r" : "w";
+	  if (append_mode) m = "a";
+	  fp = fopen(pbin->true_name, m);
 	}
 #else
-	fp = fopen(pbin->true_name, pcmaio->io.read_only ? "r" : "w");
+	{
+	  char *m = pcmaio->io.read_only ? "r" : "w";
+	  if (append_mode) m = "a";
+	  fp = fopen(pbin->true_name, m);
+	}
 #endif
 	if (!fp) { if (cma_perror) cma_perror(pbin->true_name); }
 	if (iostuff_stat) IOtimes(&pbin->stat.t);
@@ -171,8 +182,10 @@ cma_open_(integer4       *unit,
 	}
 
 	if (go_ahead) {
+	  char *m = pcmaio->io.read_only ? "r" : "w";
 	  char *cmd = NULL;
-	  char *pipecmd = IOknowncmd(pbin->pipecmd, pcmaio->io.read_only);
+	  Boolean has_incore = false;
+	  char *pipecmd = IOknowncmd(pbin->pipecmd, pcmaio->io.read_only, &has_incore, NULL);
 	  int len = strlen(pipecmd) + strlen(pbin->true_name) + 20;
 
 	  ALLOC(cmd, len);
@@ -181,8 +194,9 @@ cma_open_(integer4       *unit,
 	  if (pipecmd) FREE(pipecmd);
 	  
 	  time(&pbin->stat.open_time);	
-	  if (iostuff_stat) IOtimes(NULL);      
-	  fp = popen(cmd, pcmaio->io.read_only ? "r" : "w");
+	  if (iostuff_stat) IOtimes(NULL);
+	  if (append_mode) m = "a";
+	  fp = popen(cmd, m);
 	  if (!fp) { if (cma_perror) cma_perror(pbin->true_name); }
 	  if (iostuff_stat) IOtimes(&pbin->stat.t);
 	  
@@ -215,6 +229,7 @@ cma_open_(integer4       *unit,
 	    int offset = 0;
 	    unsigned int first_word = 0;
 	    int num;
+	    int swp = 0;
 	    
 	    if (iostuff_stat) IOtimes(NULL);
 	    fread(&first_word, sizeof(unsigned int), 1, fp);
@@ -226,14 +241,26 @@ cma_open_(integer4       *unit,
 
 	    /* Check for concatenated file */
 
-	    is_mr2d = (first_word == MR2D) ? true : false;
+	    if (first_word == MR2D || first_word == D2RM) {
+	      is_mr2d = true;
+	      swp = (first_word == D2RM);
+	    }
+	    else {
+	      is_mr2d = false;
+	      swp = 0;
+	    }
 	    pcmaio->io.is_mrfs2disk = is_mr2d;
+	    pcmaio->io.req_byteswap = swp;
 
 	    if (is_mr2d) {
 	      unsigned int nchunks = 0;
 
 	      if (iostuff_stat) IOtimes(NULL);
 	      fread(&nchunks, sizeof(unsigned int), 1, fp);
+	      if (swp) {
+		int len = 1;
+		swap4bytes_(&nchunks, &len);
+	      }
 	      if (iostuff_stat) IOtimes(&pbin->stat.t);
 
 	      pcmaio->io.concat = nchunks; /* In a normal case remains constant across the bins */
@@ -245,6 +272,10 @@ cma_open_(integer4       *unit,
 
 	      if (iostuff_stat) IOtimes(NULL);
 	      fread(&pbin->mr2d_info[1], sizeof(unsigned int), pbin->mr2d_infolen - 1, fp);
+	      if (swp) {
+		int len = pbin->mr2d_infolen - 1;
+		swap4bytes_(&pbin->mr2d_info[1], &len);
+	      }
 	      if (iostuff_stat) IOtimes(&pbin->stat.t);
 	      
 	      num = 1 + 2 * nchunks;
@@ -264,7 +295,18 @@ cma_open_(integer4       *unit,
 	    }
 
 	    /* Check for internal compression */
-	    pcmaio->io.scheme = (first_word == PCMA) ? internal : none;
+	    if (first_word == PCMA || first_word == AMCP) {
+	      pcmaio->io.scheme = internal;
+	      if (!is_mr2d) swp = (first_word == AMCP);
+	    }
+	    else {
+	      pcmaio->io.scheme = none;
+	      if (!is_mr2d) {
+		swp = (first_word == _BDO || first_word == _23CH);
+	      }
+	    }
+
+	    pcmaio->io.req_byteswap = swp;
 
 	    fseek(fp, offset, SEEK_SET);
 

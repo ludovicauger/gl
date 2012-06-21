@@ -1,6 +1,6 @@
 MODULE YOMCMHDR
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE PARCMA
 
@@ -15,6 +15,8 @@ SAVE
 !**   MODIFICATIONS
 !     -------------
 !     Niels Bormann        22/06/2001 : Added coldest cluster temp for satob
+!     Lueder v. Bremen     01/05/2003 : Added channel frequencies and zenith
+!                                       angle for satob
 
 !*     YOMCMHF - FIXED PART CMA HEADER FORMAT
 
@@ -284,10 +286,12 @@ INTEGER(KIND=JPIM) :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 !               NCMSBCMM     I     CLOUD MOTION COMP. METHOD
 !               NCMSBIUP     I     INS. DATA USED IN PROC.
 !               NCMSBDPT     I     DATA PROC. TECHNIQUE USED
-!               NCM_tb_AT_satob I  COLDEST CLUSTER TEMPERATURE
+!               NCM_TB_AT_SATOB I  COLDEST CLUSTER TEMPERATURE
 !               NCMSBQI1     I     QUALITY INDICATOR 1
 !               NCMSBQI2     I     QUALITY INDICATOR 2
 !               NCMSBQI3     I     QUALITY INDICATOR 3
+!               NCMSBCHAN_FREQ I   Satellite Channel Centre Frequency
+!               NCMSBZENITH  I     Satellite Zenith Angle
 
 !    DRIBU
 
@@ -591,10 +595,12 @@ INTEGER(KIND=JPIM) :: NCMHOBAP          ! ROBHDR pk9real:baroht@hdr
 INTEGER(KIND=JPIM) :: NCMSBCMM          ! SATHDR pk9int:comp_method@satob
 INTEGER(KIND=JPIM) :: NCMSBIUP          ! SATHDR pk9int:instdata@satob
 INTEGER(KIND=JPIM) :: NCMSBDPT          ! SATHDR pk9int:dataproc@satob
-INTEGER(KIND=JPIM) :: NCM_tb_AT_satob   ! SATHDR pk9int:tb@satob
+INTEGER(KIND=JPIM) :: NCM_TB_AT_SATOB   ! SATHDR pk9int:tb@satob
 INTEGER(KIND=JPIM) :: NCMSBQI1          ! SATHDR pk9int:QI_1@satob
 INTEGER(KIND=JPIM) :: NCMSBQI2          ! SATHDR pk9int:QI_2@satob
 INTEGER(KIND=JPIM) :: NCMSBQI3          ! SATHDR pk9int:QI_3@satob
+INTEGER(KIND=JPIM) :: NCMSBCHAN_FREQ    ! SATHDR pk9int:chan_freq@satob
+INTEGER(KIND=JPIM) :: NCMSBZENITH       ! SATHDR pk9int:zenith@satob
 INTEGER(KIND=JPIM) :: NCMSOE            ! SATHDR pk9real:solar_elevation@rtovs
 INTEGER(KIND=JPIM) :: NCMCHU            ! SATHDR pk9int:numchan@rtovs
 INTEGER(KIND=JPIM) :: NCMDPT            ! SATHDR pk9int:dataproc@rtovs

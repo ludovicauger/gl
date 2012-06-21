@@ -9,9 +9,11 @@
 /*--- Defines functions:
 
   character(len=*) dbname, retr
-  integer version, ctxid, retcode
+  integer version, ctxid, retcode, ifailmsg
   CALL ctxreg(dbname, retr, version, ctxid, retcode)
-  CALL ctxid(dbname, retr, version, ctxid, retcode)
+  ifailmsg = 0 ! Dont want a printout when retcode becomes == -2
+  ifailmsg = 1 ! Will have a printout when retcode becomes == -2
+  CALL ctxid(dbname, retr, version, ctxid, ifailmsg, retcode)
 
   character(len=*) message
   integer enforce
@@ -22,6 +24,9 @@
 #ifndef CTX_HASHSIZE
 #define CTX_HASHSIZE 223U
 #endif
+
+PRIVATE int CTX_mylock = 0; /* A specific OMP-lock; initialized once only in
+			       odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 XPRIVATE uint CTX_hashsize = 0;
 
@@ -56,6 +61,7 @@ Hash(const uint u, const char *s1, const char *s2)
 PRIVATE void
 HashInit()
 {
+  coml_set_lockid_(&CTX_mylock);
   if (!CTX_hashtable) {
     char *p = getenv("ODB_CTX_HASHSIZE");
     if (p) {
@@ -66,6 +72,7 @@ HashInit()
       CTX_hashsize = CTX_HASHSIZE;
     CALLOC(CTX_hashtable, CTX_hashsize);
   }
+  coml_unset_lockid_(&CTX_mylock);
 }
 
 
@@ -80,6 +87,12 @@ NewEntry(void)
   p->ctxid = 0;
   p->collision = NULL;
   return p;
+}
+
+PUBLIC void
+init_CTX_lock()
+{
+  coml_init_lockid_(&CTX_mylock);
 }
 
 /*---
@@ -110,6 +123,9 @@ ctxreg_(const char *dbname,
   ALLOC_FTN_CHAR(retr);
 
   rc = index = Hash(Version, p_retr, p_dbname);
+
+  /* coml_set_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
+
   CTX_hashmin = MIN(CTX_hashmin, index);
   CTX_hashmax = MAX(CTX_hashmax, index);
 
@@ -146,6 +162,8 @@ ctxreg_(const char *dbname,
   p->ctxid  = Ctxid;
 
  finish:
+  /* coml_unset_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
+
   FREE_FTN_CHAR(dbname);
   FREE_FTN_CHAR(retr);
 
@@ -163,6 +181,7 @@ ctxid_(const char *dbname,
        const char *retr,
        const int *version,
        int *ctxid,
+       const int *ifailmsg,
        int *retcode,
        /* Hidden arguments */
        int dbname_len,
@@ -180,6 +199,8 @@ ctxid_(const char *dbname,
 
   ALLOC_FTN_CHAR(dbname);
   ALLOC_FTN_CHAR(retr);
+
+  /* coml_set_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
 
   rc = index = Hash(Version, p_retr, p_dbname);
   p = CTX_hashtable[index];
@@ -201,11 +222,11 @@ ctxid_(const char *dbname,
     if (p->collision) 
       p = p->collision;
     else {
-      /*
-      fprintf(stderr,
-	      "ctxid_: (version,db,retr)=(%u,'%s','%s') not registered\n",
-	      Version, p_dbname, p_retr);
-	      */
+      if (*ifailmsg) {
+	fprintf(stderr,
+		"ctxid_: (version,db,retr)=(%u,'%s','%s') not registered\n",
+		Version, p_dbname, p_retr);
+      }
       rc = -2;
       goto finish; /* Unrecognized triplet */
     }
@@ -214,6 +235,8 @@ ctxid_(const char *dbname,
   Ctxid = p->ctxid;
 
  finish:
+  /* coml_unset_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
+
   FREE_FTN_CHAR(dbname);
   FREE_FTN_CHAR(retr);
 
@@ -243,7 +266,7 @@ ctxdebug_(const int *enforce,
   if (env) {
     int myproc = 0;
     int ienv = atoi(env);
-    codb_procdata_(&myproc, NULL, NULL);
+    codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
     if (ienv == -1 || ienv == myproc) ienv = 1;
     else ienv = 0;
     print_it |= ienv;

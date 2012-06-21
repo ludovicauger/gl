@@ -48,10 +48,9 @@ SUBROUTINE LCZTOIFS(KTYPE,YD_PVIN,YD_PVOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN, ONLY: NULERR
 USE YOMMP , ONLY: MYSETW, NPROCM
-USE YOMGRB, ONLY: NGRBSP2, NGRBSP3
+USE YOMCVA, ONLY: NGRBVAR
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
@@ -85,8 +84,13 @@ ELSEIF (KTYPE == 4) THEN
   ZFACTOR=ZZ
 ENDIF
 
-CALL allocate_spec(YL_ZSPECIN,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
-CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(YL_ZSPECIN ,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
+CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
+
+! This limitation could be removed to allow for model error SVs
+! or combined SVs. YT.
+IF (.NOT.YD_PVIN%linitcv) CALL ABOR1('LCZTOIFS: No initial condition')
+
 YL_ZSPECIN=YD_PVIN%initcv(:)
 
 YL_ZSPECOUT%sp3d = ZFACTOR * YL_ZSPECIN%sp3d
@@ -125,7 +129,7 @@ IF (MYSETW == NPROCM(0)) THEN
   ENDDO
 ENDIF
 
-YD_PVOUT%initcv(:)=YL_ZSPECOUT
+IF (YD_PVIN%linitcv) YD_PVOUT%initcv(:) = YL_ZSPECOUT
 IF (YD_PVIN%lmoderr) YD_PVOUT%moderr(:) = YD_PVIN%moderr(:)
 IF (YD_PVIN%ltovscv) YD_PVOUT%tovscv(:) = YD_PVIN%tovscv(:)
 IF (YD_PVIN%lam1d  ) YD_PVOUT%lamcv (:) = YD_PVIN%lamcv (:)

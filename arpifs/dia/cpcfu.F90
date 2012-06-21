@@ -57,11 +57,11 @@ SUBROUTINE CPCFU(KST,KND,KSTC,KENDC,KPCT,KSTGLO,LDFSTEP,&
 !        Modified : 00-03 by R. El Khatib - derived types + filtered duration of total precip.
 !        Modified : 01-08-07 R. El Khatib - pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU ,LREACFU  ,NFRRC
@@ -159,15 +159,9 @@ REAL(KIND=JPRB) :: ZEPS
 INTEGER(KIND=JPIM) :: IJLEV, JLEV, JNIV, JF, IFLD, IOFF, ILEVB, JI, IADD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-!     Interface for using sc2rdg and sc2wrg
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -33,7 +33,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: j_rdbflag, j_anflag,j_status
     INTEGER(KIND=JPIM)                                :: j_event1, j_blacklist, j_entryno
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
-    INTEGER(KIND=JPIM)                                :: j_aux1, j_event2, j_ppcode, j_level
+    INTEGER(KIND=JPIM)                                :: j_aux_1, j_event2, j_ppcode, j_level
     INTEGER(KIND=JPIM)                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
     INTEGER(KIND=JPIM)                                :: j_biascorr
 

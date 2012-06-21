@@ -1,7 +1,7 @@
 SUBROUTINE SUNNE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU ,NMXLEN
+USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMNNE, ONLY              : NINPUTS, NINPPB, NHIDDEN, NDIM, &
  & LNNWRI, LNNMSKRS, LNNBC, LNNHC, LNNLEARN, LNNREAD, &
@@ -19,7 +19,7 @@ LOGICAL     :: LLEXIST
 INTEGER(KIND=JPIM)   :: I, J
 
 !! Local filenames !!
-CHARACTER             :: CFILE_WEIGHTS*30, CFILE_PCA*30, CFILE_JAC*30
+CHARACTER             :: CLFILE_WEIGHTS*30, CLFILE_PCA*30, CLFILE_JAC*30
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
@@ -71,15 +71,15 @@ ALLOCATE(JAC_STD(NMXTCHU,NINPUTS))
 ALLOCATE(EIG_VEC(NINPUTS,NINPUTS))
 ALLOCATE(EIG_VAL(NINPUTS))
 
-CFILE_WEIGHTS = 'nn_weights.dat'
-CFILE_PCA     = 'pca_transf_matrices.dat'
-CFILE_JAC     = 'nn_sensitivity.dat'
+CLFILE_WEIGHTS = 'nn_weights.dat'
+CLFILE_PCA     = 'pca_transf_matrices.dat'
+CLFILE_JAC     = 'nn_sensitivity.dat'
 
 !! Read weights and normalization parameters !!
-INQUIRE(file=TRIM(CFILE_WEIGHTS), exist=LLEXIST)
+INQUIRE(file=TRIM(CLFILE_WEIGHTS), exist=LLEXIST)
 LNNREAD=(LNNREAD .AND. LLEXIST)
 IF (LNNREAD) THEN                                  !! Read network weights & normalization params
-  OPEN (7,status='old',file=CFILE_WEIGHTS)
+  OPEN (7,status='old',file=CLFILE_WEIGHTS)
   READ(7,*) W
   READ(7,*) INP_MOY,INP_STD,OUT_MOY,OUT_STD
   READ(7,*) SCAL
@@ -91,10 +91,10 @@ ELSE                                               !! generate initial random we
 ENDIF
 
 !! Read PCA file !!
-INQUIRE(file=TRIM(CFILE_PCA),exist=LLEXIST)
+INQUIRE(file=TRIM(CLFILE_PCA),exist=LLEXIST)
 LNNPCA=(LNNPCA .AND. LLEXIST)
 IF (LNNPCA) THEN
-  OPEN( 25, FILE = CFILE_PCA, STATUS = "old" )
+  OPEN( 25, FILE = CLFILE_PCA, STATUS = "old" )
   DO I=1,NINPUTS
     READ(25,*) (EIG_VEC(J,I), J=1,NINPUTS)          !----- Eigenvectors
   ENDDO
@@ -103,10 +103,10 @@ IF (LNNPCA) THEN
 ENDIF
 
 !! Read sensitivity (jacobian) file !!
-INQUIRE(file=TRIM(CFILE_JAC), exist=LLEXIST)
+INQUIRE(file=TRIM(CLFILE_JAC), exist=LLEXIST)
 LNNSELECT=(LNNSELECT .AND. LLEXIST)
 IF (LNNSELECT) THEN
-  OPEN(22,FILE = CFILE_JAC, status="old")
+  OPEN(22,FILE = CLFILE_JAC, status="old")
   READ(22,*) JAC_MOY,JAC_STD
   CLOSE(22)
 ELSE

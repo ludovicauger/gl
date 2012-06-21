@@ -2,7 +2,6 @@ SUBROUTINE PREGPFPOS (LDBEFORE,LDPHY,LDXFU,LDCFU)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LARPEGEF ,LRPLANE
 USE YOMDPHY  , ONLY : NGP
 USE YOMGPPB  , ONLY : GPPBUF
@@ -61,12 +60,14 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-01-28 by R. El Khatib (from gridfpos)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Modified : 00-11-23 by R. Randriamampianina: 
 !                                  Skip process for empty buffers.
 !       R. El Khatib : 03-05-16 (Fix) parity array
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
+
 #endif
 
 IMPLICIT NONE
@@ -85,16 +86,17 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:)
 LOGICAL :: LLAFTER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
 
 #include "cpgridf.intfb.h"
 #include "pkgrida.intfb.h"
 #include "pkgridg.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('PREGPFPOS',0,ZHOOK_HANDLE)
-CALL GSTATS(1914,0)
+CALL GSTATS(1742,0)
 
 !*       1. BEFORE POST-PROCESSING
 !           ----------------------
@@ -312,7 +314,7 @@ IF (LDCFU.AND.LLAFTER.AND.NFDCFU > 0) THEN
   ENDIF
 ENDIF
 
-CALL GSTATS(1914,1)
+CALL GSTATS(1742,1)
 
 ! ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREGPFPOS',1,ZHOOK_HANDLE)

@@ -78,6 +78,7 @@ USE CONTROL_VECTORS
 !        Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !        Modified : 03-04-07 C. Fischer adapt to control_vector + q-norm for 801
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004 rm call to SCALMERR
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,7 +98,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ewrtllcz.intfb.h"
 #include "ewrtsv.intfb.h"
 #include "scaljgg.intfb.h"
-#include "scalmerr.intfb.h"
 #include "suprepjcdfi.intfb.h"
 
 !      -----------------------------------------------------------
@@ -289,7 +289,6 @@ IF (NCONF == 131.AND.LGUESS)THEN
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
 
   CALL ESCALJGS
-  IF (LMODERR) CALL SCALMERR
 ENDIF
 
 !*       1.6   FORECAST MODEL ENTROPY JOB

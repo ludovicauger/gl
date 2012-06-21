@@ -9,10 +9,12 @@ READONLY;
 SET $tslot = -1;
 
 CREATE VIEW gather4poolmask_counts AS
-  SELECT tslot, obstype, obschar.codetype, sensor
-        ,bufrtype, subtype, satinst
-	,body.len
+// SELECT tslot, obstype, obschar.codetype, sensor
+   SELECT tslot, obstype, codetype, sensor
+         ,bufrtype, subtype, satinst
+  	     ,body.len
     FROM index, hdr
- ORDERBY tslot, obstype, obschar.codetype, sensor
+// ORDERBY tslot, obstype, obschar.codetype, sensor
+   ORDERBY tslot, obstype, codetype, sensor
         ,bufrtype, subtype, satinst
 ;

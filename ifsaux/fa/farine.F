@@ -12,6 +12,9 @@ C                         2 ==> Utilisation du mode par defaut si c'est
 C                               le premier appel; sinon on garde le mode
 C                               prescrit anterieurement .
 C
+      USE FAMODU   , ONLY : LIXLAP   ,LIFLAP   ,LISEC1   ,LISEC2 
+     S                     ,NCODGRI  ,LISC2F
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -65,52 +68,18 @@ C
         NXLONG=JPXLON
 C
         DO 101 J=1,JPNXFA
-        NULOGI(J)=JPNIIL
+          NULOGI(J)=JPNIIL
+          NRASHO(J)=0
+          NRASVE(J)=0
   101   CONTINUE
 C
         DO 102 J=1,JPNXCA
-        CNOMCA(J)=' '
+          CNOMCA(J)=' '
   102   CONTINUE
 C
         DO 1020 J=1,JPXNOM
-        CHAINC(J:J)='?'
+          CHAINC(J:J)='?'
  1020   CONTINUE
-C
-        DO 103 JN=1,JPXTRO
-        XLAP1D(JN,0)=REAL (JN*(JN+1))
-        XLAP1D(JN,1)=1./XLAP1D(JN,0)
-  103   CONTINUE
-C
-        DO 1030 JN=1,JPXTRO*JPXTRO
-        INDN=1+(JN-1)/JPXTRO
-        INDM=JN-(INDN-1)*JPXTRO
-        XLAP1DA(JN,0)=REAL (INDN**2+INDM**2)
-        XLAP1DA(JN,1)=1./XLAP1DA(JN,0)
- 1030   CONTINUE
-C
-        DO 106 JN=1,JPXTRO
-        IDEBUT=JN**2+1
-        IFIN=(1+JN)**2
-C
-        DO 105 JJPUIS=1,JPUILA
-C
-        DO 104 J=IDEBUT,IFIN
-        XLAP2D(J,JJPUIS,0)=XLAP1D(JN,0)**JJPUIS
-        XLAP2D(J,JJPUIS,1)=1./XLAP2D(J,JJPUIS,0)
-  104   CONTINUE
-C        
-  105   CONTINUE
-C
-  106   CONTINUE
-C
-        DO 108 JJPUIS=1,JPUILA
-C
-        DO 107 JN=1,JPXTRO**2 
-        XLAP2DA(JN,JJPUIS,0)=XLAP1DA(JN,0)**JJPUIS
-        XLAP2DA(JN,JJPUIS,1)=1./XLAP2DA(JN,JJPUIS,0)
-  107   CONTINUE
-C
-  108   CONTINUE
 C
 C        Descripteurs lies aux types de niveaux verticaux:
 C        prefixes reconnus, extrema possibles du niveau dans le cas
@@ -120,13 +89,13 @@ C
 C
 C       Initialisation par defaut pour la serie d'affectations qui suit.
 C
-        NIVDSC(0,J)=0
-        NIVDSC(1,J)=0
-        NIVDSC(2,J)=0
+          NIVDSC(0,J)=0
+          NIVDSC(1,J)=0
+          NIVDSC(2,J)=0
 C
 C        Tous les cas sont reputes "niveau vrai" (pas des couches).
 C
-        NIVDSC(4,J)=0
+          NIVDSC(4,J)=0
   111   CONTINUE
 C
 C           Cas du type non reconnu.
@@ -189,6 +158,62 @@ C           Niveau moyen de la mer.
 C
         CTNPRF(9)='MER'
         NIVDSC(3,9)=102
+C
+C           Niveau hybride bis pour MOCAGE
+C
+        CTNPRF(10)='L'
+        NIVDSC(0,10)=3
+        NIVDSC(2,10)=JPXNIV
+C
+C  Initialisations pour la mise en oeuvre de GRIBEX
+C
+C  1/ On force GRIBEX a calculer la puissance de laplacien
+        CALL GRSMKP(1)
+C  2/ On retire l'arrondi du message GRIB a un multiple de 120 octets
+        CALL GRSRND(0)
+C
+C  3/ Creation de la correspondance "nom article FA" et
+C                                   "descripteurs GRIBEX"
+        CALL FAICOR
+C
+C
+C  4/ Definition du codage GRIBEX par defaut:
+C
+C  Il s'agit d'une compression "APAC1" (meilleure solution entre
+C  l'absence de compression et la compression ligne a ligne)
+C  associee a la compression "general extended", a la differentiation
+C  spatiale (-1: calcul dynamique de l'ordre) et au rearrangement
+C  boustrophedonique.
+C
+C  "APAC1"
+        NCODGRI(1) = 1
+        NCODGRI(2) = 16
+        NCODGRI(3) = 0
+        NCODGRI(4) = 0
+        NCODGRI(5) = 16
+        NCODGRI(6) = 0
+C  compression "general extended"
+        NCODGRI(7) = 8
+C  arrangement boustrophedonique
+        NCODGRI(8) = 4
+C  differentiation spatiale
+        NCODGRI( 9)= 0
+        NCODGRI(10)= -1
+C
+C  5/ Initialisation de logiques pilotant des initialisations ulterieures
+C
+C  Il faudra initialiser XLAPxDx
+        LIXLAP=.TRUE.
+C  Il ne faut pas initialiser FLAP1Dx(): on attend l'ouverture du fichier
+        LIFLAP(:)=.FALSE.
+C  Il faudra initialiser le tableau NSEC1 (section 1 GRIBEX) via FAISC1
+        LISEC1(:)=.TRUE.
+C  Il faudra initialiser les tableaux NSEC2xxx et XSEC2
+C  (section 2 GRIBEX) via FAISC2
+        LISEC2(:)=.TRUE.
+C  Il faudra initialiser le tableau NSC2ALF
+C  (section 2 GRIBEX) via FAIS2F
+        LISC2F(:)=.TRUE.
 C
         LLPREA=.FALSE.
         LLNMUL=(KOPTIO.EQ.1).OR.(KOPTIO.EQ.2.AND.LLDEFM)

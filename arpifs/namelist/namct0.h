@@ -22,12 +22,12 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LREGETA &
               &,LREFOUT &
               &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K,N_VMASS&
-              &,LREFGEN,LVSLWBC,LSLPHY &
+              &,LREFGEN,LSLPHY &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LFULLIMP,LVERTFE,NVSCH,LVSPLIP,LSLADREP,LVECADIN &
-              &,LPC_OLD ,LPC_NOTR, LPC_XIDT, LPC_NESC, LPC_FULL &
+              &,LVERTFE,NVSCH,LVSPLIP,LSLADREP,LVECADIN &
+              &,LPC_OLD ,LPC_NESC, LPC_FULL &
               &,LTENC,LALLTC,RTENC,LBACKG
              
 

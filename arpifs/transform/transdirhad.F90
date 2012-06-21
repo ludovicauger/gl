@@ -28,19 +28,23 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 !     --------------
 !        Original : 00-10-25
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-CHARACTER(LEN=9)                 :: CDCONF ! Argument NOT used
+CHARACTER(LEN=9),INTENT(IN)  :: CDCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "transdir_mdlad.intfb.h"
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',0,ZHOOK_HANDLE)
 CALL TRANSDIR_MDLAD(CDCONF(8:8))
+IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

@@ -98,10 +98,10 @@ SUBROUTINE REO3SIN(KN,&
 !     MODIFICATIONS
 !     -------------
 
-!		A. DETHOF	3/7/2002	Changes for GOMOS/MLS BUFR. 
-!								If instrument==161, == 172 or ==386 then expect
-!								extended reo3 BUFR and generate body
-!								entries for o3, T, and PWC.
+!               A. DETHOF       3/7/2002        Changes for GOMOS/MLS BUFR. 
+!                                                               If instrument==161, == 172 or ==386 then expect
+!                                                               extended reo3 BUFR and generate body
+!                                                               entries for o3, T, and PWC.
 
 !-----------------------------------------------------------------------
 
@@ -700,7 +700,7 @@ ILIM    = NBUFRLN (KBCDSQNO,KBOTSQNO)
 ! Longer BUFR only for MIPAS (161), GOMOS (172), MLS (386)
 IF(ISINS /= 161 .AND. ISINS /= 172 .AND. ISINS /= 386 ) THEN
   ILIM = ILIM - 2
-  IFIELDS = 1			  ! fields which have obs errors
+  IFIELDS = 1                     ! fields which have obs errors
 ELSE
   IFIELDS = 3             ! fields which have obs errors
 ENDIF

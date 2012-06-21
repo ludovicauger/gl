@@ -28,7 +28,6 @@ SUBROUTINE CANARI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
@@ -63,16 +62,12 @@ IMPLICIT NONE
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
 
 REAL(KIND=JPRB) :: ZTLON, ZDLON
-INTEGER(KIND=JPIM) :: ICOM, IDLON, IREP, IREPN, IREPO
+INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
 
 #include "ca0dgu.intfb.h"
 #include "caclsst.intfb.h"
@@ -95,6 +90,8 @@ END INTERFACE
 #include "caviso.intfb.h"
 #include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
@@ -393,10 +390,8 @@ ENDIF
 !  - 10 -  Gestion des ecart-types d'erreur d'analyse
 !         ------------------------------------------
 
-ICOM=0
 IF ( LAESTA ) THEN
   IF (IREPN /= 1) CALL CAOHIS(.TRUE.,IREPN)
-  ICOM=ICOM+1
   WRITE(NULOUT,'(//,''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
   CALL CALICEDM
   IF (MYPROC <= NSTROUT) CALL FAIRME(IREP,NULASS,'KEEP')

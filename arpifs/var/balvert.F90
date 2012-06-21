@@ -43,11 +43,11 @@ SUBROUTINE BALVERT(PSPZZP)
 !        E. Holm       97-09-29 include ozone balance
 !        M.Hamrud      03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
 USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP   ,SPGFL
@@ -60,13 +60,6 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
 INTEGER(KIND=JPIM) :: IN, JSP
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
-
-#include "mxmaop.intfb.h"
-
 REAL(KIND=JPRB) :: ZIN(2*NFLEVG)
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
@@ -74,6 +67,10 @@ REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
 REAL(KIND=JPRB) :: ZDUML(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "mxmaop.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns

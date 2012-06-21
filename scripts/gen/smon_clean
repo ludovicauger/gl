@@ -1,5 +1,5 @@
 :
-#smon_clean        Version : 20030507
+#smon_clean        Version : 20040819
 set -eux
 set -v
 #===============================================================================
@@ -23,7 +23,9 @@ set -v
 #  History: 20011210   stc   Initial version
 #           20020710   std   Include new modes TEMP and PWC
 #           20020830   str   Standard options files for MODIS AMVs
-#           20030507   sts   Standard options files for AIRS 
+#           20030507   sts   Standard options files for AIRS
+#           20040729   Gerald van der Grijn: Standard options files EARS
+#           20040729   Antje Dethof: Standard options files mode o3knmi
 #
 #===============================================================================
 set +v
@@ -74,6 +76,11 @@ if [[ ${SMON_OPT_O3} = "ops" ]] ; then
 elif [[ ${SMON_OPT_O3} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3}"
 fi
+if [[ ${SMON_OPT_O3KNMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_o3knmi_ops"
+elif [[ ${SMON_OPT_O3KNMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3KNMI}"
+fi
 if [[ ${SMON_OPT_TEMP} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} $mon_opt_temp_ops"
 elif [[ ${SMON_OPT_TEMP} != "none" ]] ; then
@@ -93,6 +100,11 @@ if [[ ${SMON_OPT_AIRS} = "ops" ]] ; then
    monitor_options_ops="${monitor_options_ops} $mon_opt_airs_ops"
 elif [[ ${SMON_OPT_AIRS} != "none" ]] ; then
    monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AIRS}"
+fi
+if [[ ${SMON_OPT_EARS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_ears_ops"
+elif [[ ${SMON_OPT_EARS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_EARS}"
 fi
 
 MONITOR_OPTIONS="$monitor_options_ops $monitor_options_ecfs"

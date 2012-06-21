@@ -1,5 +1,5 @@
 :
-#lowres_fp            version:  20020925
+#lowres_fp            version:  20021204
 set  -euxv
 
 #=======================================================================
@@ -69,10 +69,10 @@ else
   pe_flag=
 fi
 
+cp ${XDATA}/ifs/rtable* .
+
 # the -v argument to inter_fp means that we require spectral q and o3
 # on input and output, for variational runs.
-
-
 
 if [[ $FSFAMILY = "/sv" ]] ; then
   list="$RESOLSV"
@@ -88,21 +88,34 @@ fi
 
 for resjob in $list ; do
   gtype="_2"
-  [[ ($resjob = 95) || ($resjob = 159) || ($resjob = 255) ]] && gtype="l_2"
+  [[ $resjob = @(95|159|255) ]] && gtype="l_2"
   [[ $resjob = 21 ]] && gtype="_full"
-  inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
-           -t $GTYPE -q -v $pe_flag  -T $gtype \
-           -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc \
-           -u $WDIR/reftrajggml \
-           -S grib_in  -G $WDIR/backgroundggsfc_$resjob \
-           -U $WDIR/backgroundggml_$resjob
-  if [[ -f no_inter_required ]] ; then
-    rm  -f grib_in $WDIR/backgroundggsfc_$resjob $WDIR/backgroundggml_$resjob
-    ln  -s $WDIR/reftrajshml   grib_in
-    ln  -s $WDIR/reftrajggsfc  $WDIR/backgroundggsfc_$resjob
-    ln  -s $WDIR/reftrajggml   $WDIR/backgroundggml_$resjob
+  if [[ $FPOSINC = true ]] ; then
+    inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+             -t $GTYPE -q -v $pe_flag  -T $gtype \
+             -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc \
+             -u $WDIR/reftrajggml \
+             -S grib_in  -G $WDIR/backgroundggsfc_$resjob \
+             -U $WDIR/backgroundggml_$resjob
+    if [[ -f no_inter_required ]] ; then
+      rm -f grib_in $WDIR/backgroundggsfc_$resjob $WDIR/backgroundggml_$resjob
+      ln -s $WDIR/reftrajshml  grib_in
+      ln -s $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resjob
+      ln -s $WDIR/reftrajggml  $WDIR/backgroundggml_$resjob
+    fi
+    modify_grib -n nam_chhea -i grib_in -o $WDIR/backgroundshml_$resjob
+  else
+    if [[ $FPOSCLD = true ]] ; then
+      inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+               -t $GTYPE -q -v $pe_flag -T $gtype \
+               -s $WDIR/reftrajshml -g $WDIR/reftrajggsfc \
+               -u $WDIR/reftrajggml -U $WDIR/backgroundggml_$resjob
+      if [[ -f no_inter_required ]] ; then
+        rm -f $WDIR/backgroundggml_$resjob
+        ln -s $WDIR/reftrajggml $WDIR/backgroundggml_$resjob
+      fi
+    fi
   fi
-  modify_grib  -n nam_chhea  -i grib_in -o $WDIR/backgroundshml_$resjob
 done
 
 exit

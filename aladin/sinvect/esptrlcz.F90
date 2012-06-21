@@ -2,8 +2,7 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGRB, ONLY: NGRBSP2, NGRBSP3
+USE YOMCVA, ONLY: NGRBVAR
 USE YOMLAP, ONLY: NVALUE
 USE YEMLAP, ONLY: MVALUE
 USE SPECTRAL_FIELDS
@@ -52,6 +51,7 @@ USE CONTROL_VECTORS
 !     --------------
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
 !     ------------------------------------------------------------------
 #endif
 
@@ -68,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
 YL_ZSPEC=YD_PVIN%initcv(:)
 
 !     ------------------------------------------------------------------

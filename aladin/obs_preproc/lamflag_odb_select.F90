@@ -40,7 +40,7 @@ SUBROUTINE lamflag_odb_select
 !        subtype@hdr=0
 !        trlat@hd=RMDI 
 !        trlon@hdr=RMDI
-
+ 
 !      (For RMDI see module YOMANCS)
 
 !     -Selection based on observation type only (LOBSONLY=.T.).
@@ -56,7 +56,7 @@ SUBROUTINE lamflag_odb_select
 
 !   NAMELISTS
 !   ------------
-
+!
 !     For namelist description please see program documentation.
 
 !   AUTHOR
@@ -76,7 +76,8 @@ SUBROUTINE lamflag_odb_select
 !     C. FISCHER 2002-10-10  introduce REDZONE (reduction inside C+I border)
 !     C. FISCHER 2003-04-09  phase to CY26
 !     C. FISCHER 2004-03-31  4 redzones (one for each border)
-
+!     Z. SAHLAOUI 2004-10-14 explicit SW corner as origin of the coordinate 
+!                            system when LNEWGEOM=.F.
 !---------------------------------------------------------------------------
 #endif
 
@@ -106,13 +107,15 @@ TYPE (PARAM_PROJ) :: YL_P_PJ
 
 REAL(KIND=JPRB) :: ZINFO, ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
  & ZYL1, ZYL2, ZLATLIM, ZD2R, ZTPI, ZRT, ZRMDI, ZXHALF, ZYHALF  
-REAL(KIND=JPRB) :: ELON0, ELAT0, ELONC, ELATC, EDELX, EDELY, Z_CANZONE, REDZONE
-REAL(KIND=JPRB) :: REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
+REAL(KIND=JPRB) :: ELON0, ELAT0, ELONC, ELATC, ELON1, ELAT1, EDELX, EDELY
+REAL(KIND=JPRB) :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
 REAL(KIND=JPRB) :: Z_ORIGIN_LAT_IN_RAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
 NAMELIST /NAMFCNT/LOBSONLY
-NAMELIST /NAMFGEOM/ELAT0, ELON0, ELATC, ELONC, EDELX, EDELY, NDLUN, NDGUN, NDLUX, NDGUX,&
+NAMELIST /NAMFGEOM/ELAT0, ELON0, ELONC, ELATC, ELAT1, ELON1, EDELX, EDELY, &
+ & NDLUN, NDGUN, NDLUX, NDGUX,&
  & Z_CANZONE, LVAR, LNEWGEOM, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
 NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
  & LPAOB,LSCATT  
@@ -166,13 +169,13 @@ LLOBSCHK(9)=LSCATT
  
 ZEXTX=1000.0_JPRB*Z_CANZONE/EDELX
 ZEXTY=1000.0_JPRB*Z_CANZONE/EDELY 
-
+ 
 ! Either actual values were read from namelist, or we reset defaults to redzone
 IF (REDZONE_S == 3.1415927_JPRB) REDZONE_S=REDZONE
 IF (REDZONE_N == 3.1415927_JPRB) REDZONE_N=REDZONE
 IF (REDZONE_W == 3.1415927_JPRB) REDZONE_W=REDZONE
 IF (REDZONE_E == 3.1415927_JPRB) REDZONE_E=REDZONE
- 
+
 !------------------------------------------
 !   1 - Prepare geographical selection
 !------------------------------------------
@@ -198,17 +201,24 @@ IF(.NOT.LOBSONLY) THEN
   YL_P_PJ=REF_DATAS(ANGLE_DOMAIN_LOLAS(YL_REF_COORD,ZTPI,"-+","D"),ZTPI,ZRT)
   CALL  INFO_PP_PRINT(YL_P_PJ)
  
-   !-----------------------------------------------------------
-   ! 1.3 -  Creation of structure definition projection type
-   !-----------------------------------------------------------
+   !------------------------------------------------------------------
+   ! 1.3 -  Compute the origin of the coordinate system: domain center
+   !        when LNEWGEOM or southwest corner otherwise
+   !------------------------------------------------------------------
 
-  YL_ORIGIN0_COORD%LAT=ELATC
-  YL_ORIGIN0_COORD%LON=ELONC
-  YL_ORIGIN_COORD=ANGLE_DOMAIN_LOLAS(YL_ORIGIN0_COORD,ZTPI,"-+","D")
-  Z_ORIGIN_LAT_IN_RAD=ELATC*ZD2R
+  IF ( LNEWGEOM ) THEN
+    YL_ORIGIN0_COORD%LAT=ELATC
+    YL_ORIGIN0_COORD%LON=ELONC
+    YL_ORIGIN_COORD=ANGLE_DOMAIN_LOLAS(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+    Z_ORIGIN_LAT_IN_RAD=ELATC*ZD2R
+  ELSE
+    YL_ORIGIN0_COORD%LAT=ELAT1
+    YL_ORIGIN0_COORD%LON=ELON1
+    YL_ORIGIN_COORD=ANGLE_DOMAIN_LOLAS(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+    Z_ORIGIN_LAT_IN_RAD=ELAT1*ZD2R
+  ENDIF
+  print*,'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
 
-    !print*,'ORIG_COORIN',ORIGIN_COORD%LAT,' ',ORIGIN_COORD%LON
-   
    !------------------------------------------------------------------------
    ! 1.4 - Compute the limits of C+I domain in the working grid
    !------------------------------------------------------------------------    
@@ -243,13 +253,13 @@ IF(.NOT.LOBSONLY) THEN
    !       (default value = C+I+1500km)
    !--------------------------------------------------------------------------- 
  
-  ZXL1 = ZX1 - ZEXTX
-  ZXL2 = ZX2 + ZEXTX
-  ZYL1 = ZY1 - ZEXTY
-  ZYL2 = ZY2 + ZEXTY
-
-    !print*,'ZXL1=',ZXL1,' ZXL2=',ZXL2,' ZYL1=',ZYL1,' ZYL2=',ZYL2
-
+  IF (.NOT. LVAR) THEN
+    ZXL1 = ZX1 - ZEXTX
+    ZXL2 = ZX2 + ZEXTX
+    ZYL1 = ZY1 - ZEXTY
+    ZYL2 = ZY2 + ZEXTY
+    print*,'ZXL1=',ZXL1,' ZXL2=',ZXL2,' ZYL1=',ZYL1,' ZYL2=',ZYL2
+  ENDIF
 ENDIF
 
 !------------------------------------------------ 
@@ -276,7 +286,7 @@ IF (LOBSONLY) THEN
   loop_obs1 : DO JOBS=1,INBOBS
     ROBHDR(JOBS,MDB_ZONE_AT_HDR)=0 
     IOTP=NINT(ROBHDR(JOBS,MDBOTP))
-     
+    
     IF (IOTP >= 1 .AND. IOTP <= 9) THEN
       IOBSTOTAL(IOTP)=IOBSTOTAL(IOTP)+1
       IF(LLOBSCHK(IOTP)) THEN
@@ -298,14 +308,13 @@ IF (.NOT.LOBSONLY) THEN
    
   loop_obs2 : DO JOBS=1,INBOBS
     ROBHDR(JOBS,MDB_ZONE_AT_HDR)=0 
-    
+   
     IOTP=NINT(ROBHDR(JOBS,MDBOTP))
     YL_OBS0_COORD%LAT=ROBHDR(JOBS,MDBLAT)
     YL_OBS0_COORD%LON=ROBHDR(JOBS,MDBLON)
     YL_OBS_COORD=ANGLE_DOMAIN_LOLAS(YL_OBS0_COORD,ZTPI,"-+","R")
-     !print*, 'OBSOLAT:',ROBHDR(JOBS,MDBLAT),'->',OBS_COORD%LAT
-     !print*, 'OBSOLON:',ROBHDR(JOBS,MDBLON),'->',OBS_COORD%LON
-   
+     !print*, 'OBSOLAT:',ROBHDR(JOBS,MDBLAT),'->',YL_OBS_COORD%LAT
+     !print*, 'OBSOLON:',ROBHDR(JOBS,MDBLON),'->',YL_OBS_COORD%LON
     IF (IOTP >= 1 .AND. IOTP <= 9) THEN
       LLOBSOK=LLOBSCHK(IOTP)
       IOBSTOTAL(IOTP)=IOBSTOTAL(IOTP)+1    
@@ -313,45 +322,31 @@ IF (.NOT.LOBSONLY) THEN
       LLOBSOK=.FALSE.
       print *,'INVALID OBSTYPE =', IOTP
     ENDIF 
-     
+    
      !---------------------------------------------------------- 
      !  Check whether obs-lat is not too far from center-lat.
      !----------------------------------------------------------
- 
+
     IF ( LLOBSOK .AND. ABS(YL_OBS_COORD%LAT-Z_ORIGIN_LAT_IN_RAD) < ZLATLIM ) THEN
-        
+       
         !---------------------------------------------------------------
         ! Transformation from the sphere to the working grid
         !---------------------------------------------------------------
-        
+       
       YL_OBS0_XY=LATLON_TO_XY_S(YL_OBS_COORD,YL_P_PJ,ZTPI)
 
-        !print*, 'OBSOX:',OBS0_XY%X
-        !print*, 'OBSOY:',OBS0_XY%Y
+        !print*, 'OBSOX:',(YL_OBS0_XY%X/EDELX)+ZXHALF
+        !print*, 'OBSOY:',(YL_OBS0_XY%Y/EDELY)+ZXHALF
 
-        !---------------------------------------------------------
-        ! COMPUTE COORDINATES (WITH DOMAIN CENTER AS ORIGIN)
-        !---------------------------------------------------------
+        !---------------------------------------------------------------
+        ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
+        !---------------------------------------------------------------
         
       YL_OBS_XY=XY_STD_TO_NEW_ORIGIN_S(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,ZTPI)
-        ! print*, '   OBS:',OBS0_XY%X,OBS0_XY%Y
+      ZX=YL_OBS_XY%X/EDELX
+      ZY=YL_OBS_XY%Y/EDELY
+        !print*, '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
   
-      ZX=YL_OBS_XY%X
-      ZY=YL_OBS_XY%Y
-
-      ZX=ZX/EDELX
-      ZY=ZY/EDELY 
-     
-        !----------------------------------------
-        ! Translation in the case of old grid 
-        !----------------------------------------
-        
-      IF ( .NOT.LNEWGEOM ) THEN  
-        ZX=ZX+ZXHALF
-        ZY=ZY+ZYHALF
-      ENDIF
-        !print*, 'OBS:',OBS_COORD%LAT/ZD2R,OBS_COORD%LON/ZD2R,OBS_XY%X,OBS_XY%Y,ZX,ZY
- 
         !---------------------------
         ! Select C+I 
         !---------------------------
@@ -363,9 +358,10 @@ IF (.NOT.LOBSONLY) THEN
         ROBHDR(JOBS,MDBTLO) = ZX 
         IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
            !print*,'ZX_C+I=',ZX,' ZY_C+I=',ZY
-           !print*,'lat(obs)_C+I=',zlat,' lon(obs)_C+I=',zlon
+           !print*,'lat(obs)_C+I=',YL_OBS0_COORD%LAT/ZD2R,' lon(obs)_C+I=',YL_OBS0_COORD%LON/ZD2R
+           !print*, 'OBS:',YL_OBS_COORD%LAT/ZD2R,YL_OBS_COORD%LON/ZD2R,ZX,ZY
       ENDIF
-   
+  
         !------------------------------------------
         ! Select data in the 1500km region around 
         ! C+I for CANARI
@@ -384,9 +380,9 @@ IF (.NOT.LOBSONLY) THEN
         ENDIF
       ENDIF
     ENDIF
-   
+  
   ENDDO loop_obs2
-   
+  
   !--------------------------------------
   ! Output listing
   !--------------------------------------
@@ -399,7 +395,7 @@ IF (.NOT.LOBSONLY) THEN
   print*,'Obs around C+I for CANARI=',INBOBSOI
   print*,'------------------------------------'  
   print*,''
- 
+
 ENDIF
 
 !---------------------------------------------- 
@@ -430,4 +426,3 @@ print*,''
 IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB_SELECT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE lamflag_odb_select
-

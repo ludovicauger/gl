@@ -8,7 +8,8 @@ READONLY;
 
 CREATE VIEW castor AS
   SELECT kset UPDATED, abnob UPDATED, mapomm UPDATED,   // updated
-	 body.len,                       // r/o
-	 obstype, obschar, time, trlat,  // r/o
+     body.len,                       // r/o
+     obstype,                        // r/o
+     time, trlat,                    // r/o
     FROM index, hdr
 ;

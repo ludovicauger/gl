@@ -1,4 +1,4 @@
-SUBROUTINE WRITE_GRID_GRIB(CD_CFILE,YD_GRIB_HEAD,ktype,k3d,k2d,pgrid,ldcubic)
+SUBROUTINE WRITE_GRID_GRIB(CDFILE,YDGRID,YDHEADER,LDCUBIC)
 
 !     Purpose.
 !     --------
@@ -13,212 +13,217 @@ SUBROUTINE WRITE_GRID_GRIB(CD_CFILE,YD_GRIB_HEAD,ktype,k3d,k2d,pgrid,ldcubic)
 !     --------------
 !       Original : 31-01-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    07-Jun-2004 Use type gridpoint_field
 ! ----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0, ONLY : NPROC
+USE PARKIND1,ONLY : JPIM, JPRB
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN, ONLY : NULERR, NULOUT
 USE YOMMP , ONLY : MYPROC
-USE YOMDIM, ONLY : NPROMA, NGPBLKS, NDGLG, NFLEVG
-USE YOMGEM, ONLY : NGPTOTG
+USE YOMDIM, ONLY : NDGLG
 USE YOMMSC, ONLY : NINTLEN
-USE YOMGRB, ONLY : NSEC2GG
-USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
+USE GRIDPOINT_FIELDS
 USE GRIB_HEADER_DEF
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K3D 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K2D 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CFILE 
-TYPE(GRIB_HEADER)                :: YD_GRIB_HEAD ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(K3D+K2D) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(NPROMA,K3D*NFLEVG+K2D,NGPBLKS) 
-LOGICAL           ,INTENT(IN)    :: LDCUBIC 
-INTEGER(KIND=JPIM) :: ii,jb,jj,jf,jl,ioproc,iunit,ierr,iword,ifld
-INTEGER(KIND=JPIM) :: ilats,ilons(NDGLG),igpout
-REAL(KIND=JPRB) :: zbuf(nproma*ngpblks),zlats(NDGLG),zzz(1)
-LOGICAL :: LL_LINTERP
-REAL(KIND=JPRB),TARGET :: zgrid(NGPTOTG)
-REAL(KIND=JPRB),ALLOCATABLE,TARGET :: zlowres(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: isec2gg(:)
-REAL(KIND=JPRB), POINTER :: zout(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=*), INTENT(IN)      :: CDFILE 
+TYPE(GRIDPOINT_FIELD), INTENT(IN) :: YDGRID
+TYPE(GRIB_HEADER), OPTIONAL, INTENT(IN) :: YDHEADER
+LOGICAL, OPTIONAL, INTENT(IN) :: LDCUBIC 
 
-INTERFACE
-#include "pregrbenc.h"
-END INTERFACE
+INTEGER(KIND=JPIM) :: ii,jb,jj,jf,jl,ioproc,iunit,ierr,iword
+INTEGER(KIND=JPIM) :: ilats,ilons(NDGLG),igpout,ilen
+REAL(KIND=JPRB) :: zlats(NDGLG),zzz(1)
+LOGICAL :: LLINTERP, llcubic
+REAL(KIND=JPRB), ALLOCATABLE :: zlocal(:), zlowres(:), zgrid(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:), isec2gg(:)
+TYPE(GRIB_HEADER) :: YLHEADER
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gathergpf.intfb.h"
 #include "grid_bicubic.intfb.h"
 #include "grid_bilinear.intfb.h"
 #include "grid_from_grib.intfb.h"
+#include "pregrbenc.intfb.h"
 
 ! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRITE_GRID_GRIB',0,ZHOOK_HANDLE)
+
+llcubic=.true.
+IF (PRESENT(LDCUBIC)) LLCUBIC=LDCUBIC
+
 ioproc=1
 IF (MYPROC==ioproc) THEN
-  CALL grid_from_grib(YD_GRIB_HEAD,ilats,ilons,zlats,igpout,ndglg)
-!-----------------------------------------------------------!
-! To be cleaner, the definition of the grid should be       !
-! passed as an argument, not a grid header.              YT !
-!-----------------------------------------------------------!
-! There should be a test in case the two grids are the same !
-! set linterp to false in that case.                        !
-! This test is a little crude...                         YT !
-!-----------------------------------------------------------!
-  LL_LINTERP=(NGPTOTG/=igpout)
-  IF (LL_LINTERP) THEN
-    IF (ldcubic) THEN
-      write(nulout,*)'WRITE_GRID_GRIB doing cubic interpolation'
+  IF (PRESENT(YDHEADER)) THEN
+    CALL grid_from_grib(YDHEADER,ilats,ilons,zlats,igpout,ndglg)
+    LLINTERP=(YDGRID%NGPTOTG/=igpout)
+    IF (LLINTERP) THEN
+      IF (llcubic) THEN
+        write(nulout,*)'WRITE_GRID_GRIB doing cubic interpolation'
+      ENDIF
+      ALLOCATE(zlowres(igpout))
+!     Other parts of header set by PREGRBENC
+      ALLOCATE(isec2gg(SIZE(YDHEADER%NSEC2GG)))
+      isec2gg=YDHEADER%nsec2gg
     ENDIF
-    ALLOCATE(zlowres(igpout))
-    zout => zlowres
   ELSE
-    zout => zgrid
+    llinterp=.false.
+    igpout=YDGRID%NGPTOTG
   ENDIF
+
   ALLOCATE(igrib(igpout))
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,0)
-  CALL PBOPEN(iunit,CD_CFILE,'w',ierr)
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,1)
+  CALL ALLOCATE_GRIB_HEADER(YLHEADER)
+
+  CALL GSTATS(1721,0)
+  CALL PBOPEN(iunit,CDFILE,'w',ierr)
+  CALL GSTATS(1721,1)
   IF (ierr /= 0) THEN
     write(nulerr,*)'WRITE_GRID_GRIB: PBOPEN error code ',ierr
     CALL ABOR1('WRITE_GRID_GRIB: error opening grib file')
   ENDIF
-  ALLOCATE(isec2gg(SIZE(NSEC2GG)))
 ENDIF
 
-ifld=0
-DO jf=1,k3d
-  DO jl=1,NFLEVG
-    ifld=ifld+1
-    ii=0
-    CALL GSTATS(1946,0)
-    DO jb=1,ngpblks
-      DO jj=1,nproma
+IF (YDGRID%NG3D>0) THEN
+  ALLOCATE(zlocal(YDGRID%NGPTOT*YDGRID%NFLEVG))
+  ALLOCATE(zgrid(YDGRID%NGPTOTG,YDGRID%NFLEVG))
+ENDIF
+
+DO jf=1,YDGRID%NG3D
+  CALL GSTATS(1946,0)
+  ii=0
+  DO jl=1,YDGRID%NFLEVG
+    DO jb=1,YDGRID%NGPBLKS
+      ilen=MIN(YDGRID%NPROMA, YDGRID%NGPTOT-(jb-1)*YDGRID%NPROMA)
+      DO jj=1,ilen
         ii=ii+1
-        zbuf(ii)=pgrid(jj,ifld,jb)
+        zlocal(ii)=YDGRID%GP3D(jj,jl,jf,jb)
       ENDDO
     ENDDO
-    CALL GSTATS(1946,1)
+  ENDDO
+  CALL GSTATS(1946,1)
 
-    CALL GATHERGPF(zbuf,zgrid,1,ioproc)
+  CALL GATHERGPF(zlocal,zgrid,YDGRID%NFLEVG,ioproc)
 
-    IF (MYPROC==ioproc) THEN
+  IF (MYPROC==ioproc) THEN
+    DO jl=1,YDGRID%NFLEVG
+      CALL PREGRBENC(YDGRID%NGRIB(jf),jl,'GG','ML', &
+       & YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
+       & YLHEADER%nsec3,YLHEADER%nsec4gg, &
+       & zzz,KPTS=igpout)
 
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,0)
-      IF (LL_LINTERP) THEN
-        IF (ldcubic) THEN
-          CALL grid_bicubic (ilats,ilons,zlats,zgrid,igpout,zlowres)
+      IF (LLINTERP) THEN
+        IF (llcubic) THEN
+          CALL grid_bicubic (ilats,ilons,zlats,zgrid(:,jl),igpout,zlowres)
         ELSE
-          CALL grid_bilinear(ilats,ilons,zlats,zgrid,igpout,zlowres)
+          CALL grid_bilinear(ilats,ilons,zlats,zgrid(:,jl),igpout,zlowres)
         ENDIF
+
+        CALL GSTATS(1704,0)
+        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,isec2gg, &
+         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
+         & YLHEADER%nsec4gg,zlowres,igpout,igrib,igpout,iword,'C',ierr)  
+        CALL GSTATS(1704,1)
+      ELSE
+        CALL GSTATS(1704,0)
+        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
+         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
+         & YLHEADER%nsec4gg,zgrid(:,jl),igpout,igrib,igpout,iword,'C',ierr)  
+        CALL GSTATS(1704,1)
       ENDIF
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,1)
-
-      CALL PREGRBENC(ktype(jf),jl,'GG','ML', &
-       & YD_GRIB_HEAD%nsec0,YD_GRIB_HEAD%nsec1,isec2gg, &
-       & YD_GRIB_HEAD%nsec3,YD_GRIB_HEAD%nsec4gg, &
-       & zzz,KPTS=igpout)  
-
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
-      CALL GRIBEX(YD_GRIB_HEAD%nsec0,YD_GRIB_HEAD%nsec1,YD_GRIB_HEAD%nsec2gg, &
-       & YD_GRIB_HEAD%rsec2,YD_GRIB_HEAD%nsec3,YD_GRIB_HEAD%rsec3, &
-       & YD_GRIB_HEAD%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)  
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
       IF (ierr /= 0) THEN
         write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
         CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
       ENDIF
 
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
+      CALL GSTATS(1745,0)
       CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
+      CALL GSTATS(1745,1)
       IF (ierr < 0) THEN
         write(nulerr,*)'WRITE_GRID_GRIB: PBWRITE error code ',ierr
         CALL ABOR1('WRITE_GRID_GRIB: PBWRITE failed')
       ENDIF
-    ENDIF
-
-    IF (NPROC>1) THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
-      CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
-    ENDIF
-  ENDDO
+    ENDDO
+  ENDIF
 ENDDO
 
-DO jf=1,k2d
-  ifld=ifld+1
-  ii=0
+IF (ALLOCATED(zlocal)) DEALLOCATE(zlocal)
+IF (ALLOCATED(zgrid)) DEALLOCATE(zgrid)
+
+IF (YDGRID%NG2D>0) THEN
+  ALLOCATE(zlocal(YDGRID%NGPTOT*YDGRID%NG2D))
+  ALLOCATE(zgrid(YDGRID%NGPTOTG,YDGRID%NG2D))
+
   CALL GSTATS(1946,0)
-  DO jb=1,ngpblks
-    DO jj=1,nproma
-      ii=ii+1
-      zbuf(ii)=pgrid(jj,ifld,jb)
+  ii=0
+  DO jf=1,YDGRID%NG2D
+    DO jb=1,YDGRID%NGPBLKS
+      ilen=MIN(YDGRID%NPROMA, YDGRID%NGPTOT-(jb-1)*YDGRID%NPROMA)
+      DO jj=1,ilen
+        ii=ii+1
+        zlocal(ii)=YDGRID%GP2D(jj,jf,jb)
+      ENDDO
     ENDDO
   ENDDO
   CALL GSTATS(1946,1)
 
-  CALL GATHERGPF(zbuf,zgrid,1,ioproc)
+  CALL GATHERGPF(zlocal,zgrid,YDGRID%NG2D,ioproc)
 
   IF (MYPROC==ioproc) THEN
+    DO jf=1,YDGRID%NG2D
+      CALL PREGRBENC(YDGRID%NGRIB(YDGRID%NG3D+jf),1,'GG','SFC', &
+       & YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
+       & YLHEADER%nsec3,YLHEADER%nsec4gg, &
+       & zzz,KPTS=igpout)  
 
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,0)
-    IF (LL_LINTERP) THEN
-      CALL grid_bilinear(ilats,ilons,zlats,zgrid,igpout,zlowres)
-    ENDIF
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,1)
+      IF (LLINTERP) THEN
+        CALL grid_bilinear(ilats,ilons,zlats,zgrid(:,jf),igpout,zlowres)
 
-    CALL PREGRBENC(ktype(k3d+jf),1,'GG','SFC', &
-     & YD_GRIB_HEAD%nsec0,YD_GRIB_HEAD%nsec1,isec2gg, &
-     & YD_GRIB_HEAD%nsec3,YD_GRIB_HEAD%nsec4gg, &
-     & zzz,KPTS=igpout)  
+        CALL GSTATS(1704,0)
+        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,isec2gg, &
+         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
+         & YLHEADER%nsec4gg,zlowres,igpout,igrib,igpout,iword,'C',ierr)  
+        CALL GSTATS(1704,1)
+      ELSE
+        CALL GSTATS(1704,0)
+        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
+         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
+         & YLHEADER%nsec4gg,zgrid(:,jf),igpout,igrib,igpout,iword,'C',ierr)  
+        CALL GSTATS(1704,1)
+      ENDIF
 
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
-    CALL GRIBEX(YD_GRIB_HEAD%nsec0,YD_GRIB_HEAD%nsec1,YD_GRIB_HEAD%nsec2gg, &
-     & YD_GRIB_HEAD%rsec2,YD_GRIB_HEAD%nsec3,YD_GRIB_HEAD%rsec3, &
-     & YD_GRIB_HEAD%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)  
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
-    IF (ierr /= 0) THEN
-      write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
-      CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
-    ENDIF
+      IF (ierr /= 0) THEN
+        write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
+        CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
+      ENDIF
 
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
-    CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
-    IF (ierr < 0) THEN
-      write(nulerr,*)'WRITE_GRID_GRIB: PBWRITE error code ',ierr
-      CALL ABOR1('WRITE_GRID_GRIB: PBWRITE failed')
-    ENDIF
+      CALL GSTATS(1745,0)
+      CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
+      CALL GSTATS(1745,1)
+      IF (ierr < 0) THEN
+        write(nulerr,*)'WRITE_GRID_GRIB: PBWRITE error code ',ierr
+        CALL ABOR1('WRITE_GRID_GRIB: PBWRITE failed')
+      ENDIF
+    ENDDO
   ENDIF
 
-  IF (NPROC>1) THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
-    CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
-  ENDIF
-ENDDO
+  DEALLOCATE(zlocal)
+  DEALLOCATE(zgrid)
+ENDIF
 
 IF (MYPROC==ioproc) THEN
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1726,0)
   CALL PBCLOSE(iunit,ierr)
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1726,1)
   IF (ierr /= 0) THEN
     write(nulerr,*)'WRITE_GRID_GRIB: PBCLOSE error code ',ierr
     CALL ABOR1('WRITE_GRID_GRIB: error closing grib file')
   ENDIF
   DEALLOCATE(igrib)
-  NULLIFY(zout)
   IF (ALLOCATED(zlowres)) DEALLOCATE(zlowres)
-  DEALLOCATE(isec2gg)
+  IF (ALLOCATED(isec2gg)) DEALLOCATE(isec2gg)
+  CALL DEALLOCATE_GRIB_HEADER(YLHEADER)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('WRITE_GRID_GRIB',1,ZHOOK_HANDLE)

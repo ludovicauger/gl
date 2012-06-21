@@ -101,6 +101,9 @@ if( !WAVE ) then alias WAVEOK defstatus complete ; endif
 alias BIASOK echo \> /dev/null
 if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
 
+alias MAOK echo \> /dev/null
+if( !LMA ) then alias MAOK defstatus complete ; endif
+
 set fetch_priority 40
 set store_priority 45
 
@@ -115,7 +118,7 @@ set store_priority 45
         alias QDEFAULT  edit QUEUE $DEFQUEUE
         alias IOPED     edit QUEUE $IOPE
 
-        limit SC 3
+        limit SC 2
 
         edit FSFAMILY mc
         edit HOUR     ""
@@ -154,10 +157,8 @@ set store_priority 45
         trigger ../../make/links==complete and ./setup==complete
         task ifs
         task wamabs  ; QDEFAULT ; WAVEOK
-        task comp
-          defstatus complete
-        task cluster
-          defstatus complete
+        task mc_tools
+        task ma_tools ; MAOK
       endfamily
 
       family const
@@ -177,7 +178,7 @@ set store_priority 45
         trigger ( ( /$OWNER/$EXPVER/eps_sv/sv/lag:YMD gt inigroup:YMD ) or \
                   ( /$OWNER/$EXPVER/eps_sv/sv == complete or \
                     /$OWNER/$EXPVER/eps_sv/sv == unknown ) ) and \
-                ( inigroup:YMD lt ( ensemble:YMD + 3) )
+                ( inigroup:YMD lt ( ensemble:YMD + 2) )
 
         task getini ; trigger ../../make/setup==complete ; DATAOK ; QNORM
           edit PRIORITY $fetch_priority
@@ -201,9 +202,9 @@ set store_priority 45
           trigger ./getini == complete
         task rot
           if( EPSLROT ) then defstatus complete; endif 
-          trigger ./inidata == complete and ./getae == complete
+          trigger ./inidata == complete and ./getae == complete and ../../make/bins/mc_tools==complete
         task pertinic
-          trigger rot == complete and ./inidata == complete
+          trigger rot == complete and ./inidata == complete and ../../make/bins/mc_tools==complete
         task save
           trigger rot == complete and pertinic == complete
         task logfiles ; onlog
@@ -326,7 +327,7 @@ set store_priority 45
          joblimarch
          if( EPSEVO ) then
            delta_day=(EPSEVOTIME - ( EPSEVOTIME % 24 )) / 24 + 1
-           edit DELTA_DAY $delta_day
+           edit DELTA_DAY -$delta_day
          endif
          trigger ./archive == complete and ./plot == complete
        family cluster

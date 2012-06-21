@@ -11,7 +11,8 @@ SET $tslot = -1;
 
 CREATE VIEW black_satob AS
   SELECT comp_method,                  // r/o
-	 QI[1:3]                       // r/o
+	 QI[1:3],                      // r/o
+         zenith                        // r/o
   FROM   index, hdr, sat, satob
   WHERE	 (obstype = $satob)
     AND  (kset = $kset)

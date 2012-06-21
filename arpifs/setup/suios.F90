@@ -9,7 +9,7 @@ USE YOMIOS   , ONLY :  CIOSPRF  ,CIOTMRF  ,CIOGUARF ,&
  & CIOISPRF ,CIOGXTRARF, &
  & CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
  & NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
- & NPCKFXF  ,NPCKFGX  
+ & NPCKFXF  ,NPCKFGX  ,NPCKFGN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
 #ifdef DOC
@@ -49,7 +49,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !     --------------
 !        Original : 91-01-28
 !        Modified : 92-09-30 R. El Khatib (restart on accumulated fluxes)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified by R. EL Khatib : 93-04-02 Setup defaults controled by LECMWF
 !        Modified : 93-04-20 jN Thepaut (spectral trajectory file)
 !        Modified : 93-05-25 M.Hamrud (FOU1 and FOU2 now with index)
 !        Modified : 93-06-10 JN Thepaut(eigen values file)
@@ -72,15 +72,25 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !        Modified : 97-05-07          (work files for trajectory of physics
 !                                      adjoint)
 !        Modified : 01-06-13 R. El Khatib Restart file name for ISP
-!        Modified : 02-06-10 D.Dent   Restart file name for fields
-!                                     which are not part of the surface workfile
+!        Modified : 02-06-10 D.Dent  Restart file name for fields
+!                                    which are not part of the surface workfile
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 #include "namios.h"
+#include "posnam.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUIOS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -91,10 +101,6 @@ IMPLICIT NONE
 
 !        1.1.1 Set implicit default values
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "posnam.intfb.h"
-IF (LHOOK) CALL DR_HOOK('SUIOS',0,ZHOOK_HANDLE)
 CFRCF    = 'rcf'
 CIOTMRF  = 'tmrf'
 CIOGUARF = 'guarf'
@@ -111,6 +117,7 @@ NPCKFGP5 = 1
 NPCKFCF  = 1
 NPCKFXF  = 1
 NPCKFGX  = 1
+NPCKFGN  = 1
 
 !        1.1.2 Modify default values according to LECMWF
 
@@ -126,6 +133,7 @@ ELSE
 ENDIF
 
 !*       1.2   READ NAMELIST.
+
 CALL POSNAM(NULNAM,'NAMIOS')
 READ(NULNAM,NAMIOS)
 
@@ -137,6 +145,7 @@ WRITE(NULOUT,'('' NPCKFCF = '',I2,&
  & '' NPCKFXF = '',I2,&
  & '' NPCKFGX = '',I2 )')&
  & NPCKFCF,NPCKFXF,NPCKFGX  
+WRITE(NULOUT,'('' NPCKFGN = '',I2 )') NPCKFGN
 
 ! -------------------------------------------------------------------
 

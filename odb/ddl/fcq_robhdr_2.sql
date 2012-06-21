@@ -7,4 +7,4 @@ SELECT
    date, time, lat, lon, statid       //  table hdr
 FROM  index, hdr
 WHERE  (obstype = $synop)
- AND   ((obschar.codetype = 21) OR (obschar.codetype = 24))
+ AND   ((codetype = 21) OR (codetype = 24))

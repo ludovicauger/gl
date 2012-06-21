@@ -1,4 +1,6 @@
-SUBROUTINE update_desc(kpoolno)
+SUBROUTINE update_desc(kpoolno, &
+      & KLATLON_RAD)
+
 
 !== Update modification time information
 
@@ -15,6 +17,8 @@ INTERFACE
 #include "putdb.h"
 END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
+INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD
+
 INTEGER(KIND=JPIM) :: j, iret, ilen
 INTEGER(KIND=JPIM) :: ipoolno, iversion, info(0)
 INTEGER(KIND=JPIM) :: ModificationDate, ModificationTime
@@ -28,14 +32,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',0,ZHOOK_HANDLE)
 LLtranslator = (NUPTRA == -9999)
 
-if (.not.LLtranslator) then
-  !-- Needlessly expensive update in IFS ? skip it for now
-  IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
-  return
-endif
+!if (.not.LLtranslator) then
+!  !-- Needlessly expensive update in IFS ? skip it for now
+!  IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
+!  return
+!endif
 
 write(CLpoolno,*) kpoolno
-call helber('Begin UPDATE_DESC for poolno='//trim(CLpoolno))
 
 ipoolno = kpoolno
 iversion = 2
@@ -55,11 +58,13 @@ if (NROWS_ROBSU > 0) then
     ROBSU(j,MDB_MODBY_AT_DESC) = TRANSFER(CLENV,ROBSU(j,MDB_MODBY_AT_DESC))
     ROBSU(j,MDB_MODDATE_AT_DESC) = ModificationDate
     ROBSU(j,MDB_MODTIME_AT_DESC) = ModificationTime
+    if (present(KLATLON_RAD)) then
+      ROBSU(j,MDB_LATLON_RAD_AT_DESC) = KLATLON_RAD
+    endif
   enddo
 endif
 
 CALL putdb('UPDATE_DESC', iversion, iret, info, 0, zinfo, 0)
-call helber('End UPDATE_DESC for poolno='//trim(CLpoolno))
 IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE update_desc

@@ -129,6 +129,7 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 !        J. Jerman & R. El Khatib 99-11-10 SUSC2 => SUSC2A + SUSC2B
 !        Y.Tremolet : 01-02-28 cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -136,7 +137,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IPROMAG, JL, IGL, IGLSTA, &
  & IGLEND, IEN, ISP, IDWIDE, ISTA, IEND, JGL, &
- & IGLLEN, IPROMA,ISTABUF  
+ & IGLLEN, ISTABUF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -184,30 +185,26 @@ DO JGL = ISTA,IEND
   IGLSTA = IGLEND + 1
   IGLEND = IGLSTA
   IGLLEN = NLOEN(IGLSTA) + 3
-  211 CONTINUE
-  IF (IGLEND+1  <=  IEN)THEN
-    IPROMA = IPROMAG
 
-    IF (IGLLEN + NLOEN(IGLEND+1) + 3  <=  IPROMA) THEN
-      IGLEND = IGLEND + 1
-      ISP = ISP + 1
-      ISTABUF = 1 + IGLLEN
-      IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
-         & (NCONF == 601).OR.&
-         & (NCONF == 801.AND..NOT.L801TL))&
-         & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
-        NDIST  (ISP)=ISTABUF + 1
-        NDIEND (ISP)=ISTABUF + NLOEN(ISP)
-      ELSE
-        NDIST  (ISP)=ISTABUF + MAX(1,NDLUNG)
-        NDIEND (ISP)=ISTABUF + MIN(NLOEN(ISP),NDLUXG)
-      ENDIF
-      NCIST  (ISP)=ISTABUF + 1
-      NCIEND (ISP)=ISTABUF + NLOEN(ISP)
-      IGLLEN = IGLLEN + NLOEN(IGLEND) + 3
-      GOTO 211
+  DO WHILE (IGLEND+1 <= IEN .AND. &
+   & (IGLLEN + NLOEN(IGLEND+1) + 3  <=  IPROMAG))
+    IGLEND = IGLEND + 1
+    ISP = ISP + 1
+    ISTABUF = 1 + IGLLEN
+    IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
+     & (NCONF == 601).OR.&
+     & (NCONF == 801.AND..NOT.L801TL))&
+     & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
+      NDIST  (ISP)=ISTABUF + 1
+      NDIEND (ISP)=ISTABUF + NLOEN(ISP)
+    ELSE
+      NDIST  (ISP)=ISTABUF + MAX(1,NDLUNG)
+      NDIEND (ISP)=ISTABUF + MIN(NLOEN(ISP),NDLUXG)
     ENDIF
-  ENDIF
+    NCIST  (ISP)=ISTABUF + 1
+    NCIEND (ISP)=ISTABUF + NLOEN(ISP)
+    IGLLEN = IGLLEN + NLOEN(IGLEND) + 3
+  ENDDO
 
   IF (IGLEND == IEN) EXIT
 ENDDO

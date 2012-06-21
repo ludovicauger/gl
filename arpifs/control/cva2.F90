@@ -34,20 +34,23 @@ SUBROUTINE CVA2
 !        2001-10-17 M. Fisher: added CONGRAD minimization algorithm
 !        2002-08-07 Y.Tremolet: use control_vectors
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
+!        D. Dee        19-Mar-2004 Variational bias correction
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
  & NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,RDX      ,&
  & RXMIN    ,RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
- & L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD ,NPCVECS  ,&
+ & L_CHECK_CONVERGENCE,LCONGRAD ,NPCVECS  ,&
  & L3DFGAT  ,ZEPSNEG  ,LN1CG1   ,N1IMP    ,NSELECT  ,&
  & NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
  & L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
- & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL  
+ & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL   ,&
+ & LVARBC  
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG, YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
  & NSTOP ,LELAM  
@@ -63,6 +66,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
+USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LTLTEST, LADTEST, LGRTEST
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS
 
@@ -78,6 +82,8 @@ TYPE(control_vector) :: YL_ZYBAR1(NMUPD),YL_ZSBAR1(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
 TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
 
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
+
 INTEGER(KIND=JPIM) :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, ITER, JUPD, &
  & IDUM, IVADIM  
 INTEGER(KIND=JPIM) ::  ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J
@@ -87,7 +93,6 @@ INTEGER(KIND=JPIM) :: ITBMIN(5),ILM0(NMUPD+3),ILM1(NMUPD+3)
 REAL(KIND=JPRB) :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL_INV, ZGOLUBU_INV, &
  & ZGOLUBL_LOG, ZGOLUBU_LOG  
 REAL(KIND=JPRB) :: ZSIZE0,ZSIZE1
-REAL(KIND=JPRB) :: zzb, zzq, zzt, zzl, zzp
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
@@ -96,10 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "savmini.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "chavarin.intfb.h"
 #include "congrad.intfb.h"
@@ -107,13 +108,16 @@ END INTERFACE
 #include "n1cg1.intfb.h"
 #include "prosca.intfb.h"
 #include "savhess.intfb.h"
+#include "savmini.intfb.h"
 #include "setran.intfb.h"
 #include "sim4d.intfb.h"
 #include "suhess.intfb.h"
+#include "svvarbc.intfb.h"
 #include "writeoba.intfb.h"
-#include "wrmoderr.intfb.h"
-#include "wrvaparam.intfb.h"
 #include "xformev.intfb.h"
+#include "tltest.intfb.h"
+#include "adtest.intfb.h"
+#include "cvtest.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -143,23 +147,23 @@ WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGI,ZFI  
 
-IF (YVAZX%LMODERR) THEN
-  CALL CTLVEC_SQNORM(YVAZX,zzb,zzq,zzt,zzl,zzp)
-  WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
-ENDIF
-
 !        1.2   CHECK GRADIENT.
 
-IF(LTEST) THEN
-  WRITE(NULOUT,*) '--- Variational job : test gradient before ',&
-   & 'minimization ----------------------'  
+IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   NDIAG=0
   N1POS=0
-  N1SDI=0
+  N1SDI=1
   N1GDI=0
-  NSIM4D=0
-  CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
-  NSIM4D=1
+  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LADTEST) CALL ADTEST
+! TL test cannot be run before the minimisation without changing the
+! result. This is in particular due to the switches and values which
+! are changed in CVA1 after the call to CNT2. These changes cannot
+! be switched on and off easily for the test and then back again. If
+! you don't mind this, uncomment the following line.
+! Otherwise, just dream of a future where the IFS would be modular...
+! IF (LTLTEST) CALL TLTEST(YVAZX)
+  IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NDIAG=1
 ENDIF
 
@@ -263,8 +267,8 @@ ELSEIF (LCONGRAD) THEN
 !== generate a random vector in the Euclidean inner-prouct space
 
     ALLOCATE (ZRAND(YL_ZLANCZOS%nsizeg))
-    CALL SETRAN (N_INFO_CONTENT_SEED)
-    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    CALL SETRAN (N_INFO_CONTENT_SEED,YL_RANDOM_STREAM_INFO)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM_INFO)
     WHERE (ZRAND(:)>0.5_JPRB)
       ZRAND(:)=1.0_JPRB
     ELSEWHERE
@@ -437,6 +441,17 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGE/ZGI,ZFE/ZFI  
 
+! Before checking convergence because it is when the minimisation
+! does not converge that tests are the most needed.
+IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
+  NDIAG=0
+  N1POS=0
+  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LADTEST) CALL ADTEST
+  IF (LTLTEST) CALL TLTEST(YVAZX)
+  IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
+ENDIF
+
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
    & .NOT. LSKIPMIN .AND. &
    & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN  
@@ -448,14 +463,6 @@ IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
   ELSE
     WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
   ENDIF
-ENDIF
-
-N1SDI=0
-N1GDI=0
-
-IF (YVAZX%LMODERR) THEN
-  CALL CTLVEC_SQNORM(YVAZX,zzb,zzq,zzt,zzl,zzp)
-  WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -475,8 +482,7 @@ IF (NCONF==131) THEN
      & ' vector ----------------------------'  
     CALL SAVMINI (YVAZX)
   ENDIF
-  IF (YVAZX%LMODERR) CALL WRMODERR(YVAZX)
-  IF (YVAZX%NPARA>0) CALL WRVAPARAM(YVAZX)
+  IF (LVARBC) CALL SVVARBC(YVAZX%PARAMS,YVAZX%NPARA)
 ENDIF
 
 !      4.2 Save observation files with feed-back diagnostics.
@@ -489,6 +495,7 @@ IF (LOBS ) THEN
   CALL WRITEOBA
   CALL GSTATS(47,1)
 ENDIF
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVA2',1,ZHOOK_HANDLE)

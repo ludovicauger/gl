@@ -1,5 +1,5 @@
 :
-#ifsmin               version:  20031105
+#ifsmin               version:  20040618
 set  -euxv
 
 #=======================================================================
@@ -89,7 +89,7 @@ fi
 #   Input data
 #=======================================================================
 
-if [[ $FPOSINC = true ]] ; then
+if [[ $FPOSINC = true || $FPOSCLD = true ]] ; then
   readclouds=true
   cldparm="LCLDPIN=true"
   cldparmgfl="YL_NL%%LGP=true,YI_NL%%LGP=true,YA_NL%%LGP=true,"
@@ -176,16 +176,20 @@ if [[ $uptraj -gt 0 ]] ; then
 
   spint -i ICMSH${EXPVER}INIT_hires -o ICMSH${EXPVER}IMIN -r $resjob
   rm -f ICMSH${EXPVER}INIT_hires
+else
+  rm -f ME${EXPVER}*
 fi
 
 #=======================================================================
 #   Low resolution GRIB files for headers
 #=======================================================================
 
-if [[ $LTRAJHR = true || $LTESTVAR = true ]] ; then
+if [[ $LTRAJHR = true || $LTESTINC = true ]] ; then
   rm -f lowres_gg 
+  rm -f main_gg
   if [[ $uptraj -le $MXUP_TRAJ ]] ; then
     ln -s $WDIR/backgroundggsfc_$resjob lowres_gg
+    ln -s $WDIR/backgroundggml_$resjob main_gg
   fi
 fi
 
@@ -261,6 +265,10 @@ export ODB_TRACE_PROC=0     # Tracing off
 #export ODB_TRACE_PROC=1    # Tracing on for PE#1 only (huge output)
 #export ODB_TRACE_PROC=-1   # Tracing on for all PEs (excessive output)
 
+if [[ $ARCH = ibm_power4 ]] ; then
+  export ODB_MPEXCHANGE2_PACKMAX=4000000 # ODB exchange buffer size
+fi
+
 if [[ $ODB_TRACE_PROC =  -1 ]] || \
    [[ $ODB_TRACE_PROC -ge 1 ]] ; then
    mb=1048576
@@ -286,6 +294,12 @@ if [[ $CLASS = rd ]] ; then
   export CMAFLP_CHECK_NAN=1
   export CMAFLP_CHECK_INF=1
 fi
+
+#=======================================================================
+#   Dr Hook
+#=======================================================================
+
+export DR_HOOK_PROFILE=$WDIR/drhook.${mode}_${uptraj}
 
 #=======================================================================
 #   Resolution-sensitive settings
@@ -340,16 +354,28 @@ else
   npckft95=""
 fi
 
-if [[ $LTESTVAR = true && $uptraj = $(( MXUP_TRAJ - 1 )) ]] ; then
-  ltestvar="LTESTVAR=.true.,"
+if [[ $LTESTINC = true && $uptraj = $(( MXUP_TRAJ - 1 )) ]] ; then
+  ltestinc=.true.
 else
-  ltestvar=""
+  ltestinc=.false.
 fi
 
 if [[ $LMODERR = true ]] ; then
   lmoderr="LMODERR=.true.,"
+  if [[ $uptraj -eq 0 ]] ; then
+    if [[ -f $OLDWDIR/spmoderror ]] ; then
+      eval res_err='$'RESOLINC_$MXUP_TRAJ
+    else
+      eval res_err=0
+    fi
+  elif [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
+    eval res_err='$'RESOLINC_$(($uptraj - 1))
+  else
+    res_err=0
+  fi
 else
-  lmoderr=""
+  lmoderr="LMODERR=.false.,"
+  res_err=0
 fi
 
 #=======================================================================
@@ -364,12 +390,14 @@ fi
 
 if [[ $mode = min  &&  $IFSMODE = 3d_fgat ]] ; then
   nsimu=$(( niter + 10 ))
+  nmem_guess_runtime="NMEM_GUESS_RUNTIME=20,"
 else
   nsimu=$niter
+  nmem_guess_runtime=""
 fi
 
 if [[ $niter -gt 25 ]] ; then
-  norm_reduction_abort_level="0.05"
+  norm_reduction_abort_level="0.003"
 else
   norm_reduction_abort_level="1.0"
 fi
@@ -443,6 +471,7 @@ else
   nfrsdi=1
 fi
 
+niterqc=0
 if [[ $IFSMODE = 3d_fgat ]] ; then
   lcongrad=.false.
   lqvarqc=.false.
@@ -452,6 +481,7 @@ if [[ $IFSMODE = 3d_fgat ]] ; then
   else
     lqscatt=.false.
     lvarqcg=.true.
+    niterqc=15
   fi
 else
   lcongrad=.true.
@@ -565,7 +595,6 @@ fi
 nxmax=26
 nlex=""
 nfiltm=""
-nfiltn=""
 if [[ $nxmax -gt $RESOL ]] ; then
   nxmax=$RESOL
 fi
@@ -573,7 +602,6 @@ fi
 if [[ $((nxmax+5)) -gt $RESOL ]] ; then
   nlex=$((RESOL-5))
   nfiltm="NFILTM=$((nlex/2)),"
-  nfiltn="NFILTN=$((nlex/2)),"
   nlex="NLEX=$nlex,"
 fi
 
@@ -628,6 +656,7 @@ cat  >namlistmin  <<EOF
  &NAMJO
    LVARQCG=$lvarqcg,
    LQVARQC=$lqvarqc,
+   NITERQC=$niterqc,
    LQSCATT=$lqscatt,
  /
  &NAMMKODB
@@ -640,7 +669,6 @@ cat  >namlistmin  <<EOF
    LRSPSL=.false.,
    $nlex
    $nfiltm
-   $nfiltn
  /
  &NAMOBS
    LMKCMARPL=.false.,
@@ -680,12 +708,27 @@ if [[ $uptraj -lt $NMINSIMPHY || $mode = hsv ]] ; then
    NCOMBFLEN=$ncombflen,
  /
  &NAPHLC
-   LSDRDS=.true.,
-   LVDFDS=.true.,
-   LSPHLC=.true.,
-   LVDFLC=.true.,
-   LSDRLC=.true.,
-   LKEXP=.true.,
+   LSDRDS=.false.,
+   LVDFDS=.false.,
+   LSPHLC=.false.,
+   LVDFLC=.false.,
+   LSDRLC=.false.,
+   LKEXP=.false.,
+ /
+ &NAMTRAJP
+   LETRAJP=.true.,
+   LECOND2=.false.,
+   LEGWDG2=.false.,
+   LECUMF2=.false.,
+   LEVDIF2=.true.,
+   LERADI2=.false.,
+   LERADS2=.false.,
+   LERADSW2=.false.,
+   LERADN2=.false.,
+   LERADFL2=.false.,
+   LEDCLD2=.false.,
+   LEKPERT=.false.,
+   $npckft95
  /
 EOF
 else
@@ -754,8 +797,11 @@ leradi=".true."
 if [[ "$WAVE" = "yes" ]] ; then
   lwcou=".true."
   nstpw=$WAMNSTPW
-
-  if [[ $WAMRESOL = global50 ]] ; then
+  if [[ $WAMRESOL = global36 ]] ; then
+     rsoutw="-78.12,"
+     rnortw="81.00,"
+     rdegrew="0.36,"
+  elif [[ $WAMRESOL = global50 ]] ; then
      rsoutw="-81.00"
      rnortw="81.00"
      rdegrew="0.5"
@@ -771,6 +817,10 @@ if [[ "$WAVE" = "yes" ]] ; then
      rsoutw="-78.00"
      rnortw="81.00"
      rdegrew="3.0"
+  elif [[ $WAMRESOL = global511 ]] ; then
+     rsoutw="-89.731,"
+     rnortw="89.731,"
+     rdegrew="0.3514,"
   else
      print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution"
      print - "$0: ERROR -  EXIT"
@@ -793,6 +843,8 @@ fi
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 else
   nstream=1025
 fi
@@ -811,6 +863,7 @@ fi
 if [[ $mode = @(min|fce) ]] ; then
   cat  >>namlistmin  <<EOF
  &NAEPHY
+   LERAIN=.false.,
    LEPCLD=$readclouds,
    LAGPHY=$lagphy,
    LWCOU=${lwcou},
@@ -835,12 +888,21 @@ if [[ $mode = @(min|fce) ]] ; then
    CINSKFZ='IZ${EXPVER}xxx',
  /
  &NAMTESTVAR
-   LTESTSPEC=.false.,
-   NSMAX_TESTVAR=$resjob,
-   TIME_TESTVAR=3.,
+   NTESTVAR=$NTESTVAR,
+   LCVTEST=$LCVTEST,
+   LADTEST=$LADTEST,
+   LGRTEST=$LGRTEST,
+   LTLTEST=$LTLTEST,
+   NSTOP_TLTEST=-1,
+   NPHYS_TLTEST=0,
+   LTESTINC=$ltestinc,
+   NSMAX_TESTINC=$resjob,
+   TIME_TESTINC=3.,
  /
  &NAMMODERR
-   ALPHAQ=1000.0,
+   LMODFORC=.true.,
+   LMODBIAS=.false.,
+   NSERRIN=$res_err,
  /
 EOF
 fi
@@ -876,7 +938,6 @@ if [[ $mode = min ]] ; then
    $lmoderr
    $ltrajhr
    $ltrajgp
-   $ltestvar
    $l3dfgat
    $ljc
    $ljcnmtl
@@ -889,6 +950,7 @@ if [[ $mode = min ]] ; then
    CFNPCV='ME${EXPVER}000${uptraj}',
    LWRIEVEC=$lwrievec,
    NWRIEVEC=$NWRIEVEC,
+   $nmem_guess_runtime
  /
 EOF
 elif [[ $mode = fce ]] ; then
@@ -921,7 +983,6 @@ elif [[ $mode = fce ]] ; then
    $lmoderr
    $ltrajhr
    $ltrajgp
-   $ltestvar
    $l3dfgat
    $ljc
    $ljcnmtl
@@ -943,6 +1004,7 @@ else
    REDNMC=$rednmc,
  /
  &NAEPHY
+   LERAIN=.false.,
    LEPCLD=.false.,
    LAGPHY=$lagphy,
    LEPHYS=.true.,
@@ -1026,7 +1088,7 @@ fi
 
 banner ${mode}_${uptraj}
 
-if [[ $STREAM = SCDA ]] ; then
+if [[ $STREAM = DCDA ]] ; then
   bpath=$(dirname $BINS)/$STREAM/bin
 else
   bpath=$BINS
@@ -1054,6 +1116,15 @@ cat  ifs.stat
 cat  $WDIR/${mode}_${uptraj}.*
 set -e
 ls  -ltr
+
+#=======================================================================
+
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
 
 #=======================================================================
 # Update observational audit information
@@ -1097,11 +1168,17 @@ fi
 rm  errgrib  fort.4
 [[ -f $IOASSIGN ]]  &&  mv $IOASSIGN $WDIR/.
 
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  suffix=$uptraj
+else
+  suffix=$((uptraj+1))
+fi
+
 npcvecs=1
 typeset  -RZ3  nnn=$npcvecs 
 while [[ -f ME${EXPVER}${nnn} ]] ; do
-  rm -f ME${EXPVER}${nnn}$((uptraj+1))
-  ln -s ME${EXPVER}${nnn} ME${EXPVER}${nnn}$((uptraj+1))
+  rm -f ME${EXPVER}${nnn}$suffix
+  mv ME${EXPVER}${nnn} ME${EXPVER}${nnn}$suffix
   npcvecs=$((npcvecs + 1))
   nnn=$npcvecs
 done

@@ -33,16 +33,19 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
 !     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !     M.Hamrud    03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Tremolet    18-Mar-2004 Option for model bias
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   
 USE YOMSC2   , ONLY : NFLDOBB1
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
 USE YOM_YGFL , ONLY : YGFL ,YQ, YL, YI, YO3, YA
+USE YOMVAR, ONLY: LMODERR
+USE MODEL_ERROR, ONLY: LMODBIAS, GPMODERR
+USE GRIDPOINT_FIELDS
 
 !    -------------------------------------------------------------------
 
@@ -68,7 +71,7 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, ILEVCC, ILEVCIW,&
  & ILEVCLW, ILEVO3, ILEVQ, ILEVT, ILEVU, ILEVV, &
  & IOBB1CC, IOBB1CIW, IOBB1CLW, IOBB1O3, IOBB1Q, &
  & IOBB1SP, IOBB1T, IOBB1U, IOBB1V, IOBBUF1, &
- & IPCT, IST, ISTC, JLEV, JROF,IROF  
+ & IPCT, IST, ISTC, JLEV, JROF,IROF, iblk
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -185,6 +188,53 @@ DO JROF = IST , IEND
   IROF = ISLCORE(JROF)
   PGMVS(JROF,YT0%MSP) = PGMVS(JROF,YT0%MSP) + PB1(IROF,IOBB1SP)
 ENDDO
+
+! Add model bias
+! --------------
+IF (LMODERR.AND.LMODBIAS) THEN
+  IBLK=(KSTGLO-1)/NPROMA+1
+
+  IF (.NOT.ASSOCIATED(GPMODERR%W_U)) CALL ABOR1('COBSAD: W_U not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%W_V)) CALL ABOR1('COBSAD: W_V not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%TEM)) CALL ABOR1('COBSAD: TEM not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%HUM)) CALL ABOR1('COBSAD: HUM not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%SPR)) CALL ABOR1('COBSAD: SPR not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%OZN).AND.YO3%LACTIVE) &
+    & CALL ABOR1('COBSAD: OZN not associated')
+
+  DO JLEV = 1 , NFLEVG
+    ILEVU  = IOBB1U  + JLEV-1
+    ILEVV  = IOBB1V  + JLEV-1
+    ILEVT  = IOBB1T  + JLEV-1
+    ILEVQ  = IOBB1Q  + JLEV-1
+    ILEVO3 = IOBB1O3 + JLEV-1
+
+    DO JROF = IST , IEND
+      IROF = ISLCORE(JROF)
+
+      GPMODERR%W_U(jrof,jlev,iblk) = GPMODERR%W_U(jrof,jlev,iblk) &
+                                 & + PB1(IROF,ILEVU) * PGM(JROF)  
+      GPMODERR%W_V(jrof,jlev,iblk) = GPMODERR%W_V(jrof,jlev,iblk) &
+                                 & + PB1(IROF,ILEVV) * PGM(JROF)  
+
+      GPMODERR%TEM(jrof,jlev,iblk) = GPMODERR%TEM(jrof,jlev,iblk) &
+                                 & + PB1(IROF,ILEVT)
+      GPMODERR%HUM(jrof,jlev,iblk) = GPMODERR%HUM(jrof,jlev,iblk) &
+                                 & + PB1(IROF,ILEVQ)
+
+      IF (YO3%LACTIVE) THEN
+        GPMODERR%OZN(jrof,jlev,iblk) = GPMODERR%OZN(jrof,jlev,iblk) &
+                                   & + PB1(IROF,ILEVO3)
+      ENDIF
+    ENDDO
+  ENDDO
+
+  DO JROF = IST , IEND
+    IROF = ISLCORE(JROF)
+    GPMODERR%SPR(jrof,iblk) = GPMODERR%SPR(jrof,iblk) + PB1(IROF,IOBB1SP)
+  ENDDO
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 
 !*       4.3   PHYSICAL AND CONSTANT FIELDS

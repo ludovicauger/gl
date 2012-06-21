@@ -139,7 +139,11 @@ laden=F
 nwam_blks=32
 
 # model decomposition
-ll1d=T
+if [[ $iassi -eq 1 ]] ; then
+  ll1d=T
+else
+  ll1d=F
+fi
 
 
 xidw=$EXPVER
@@ -197,7 +201,11 @@ if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
   nlocgrb=18
 fi
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  idelpro=900
+  idelt=900
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
   idelpro=900
   idelt=900
   ishallow=0
@@ -213,6 +221,10 @@ elif [[ $WAMRESOL = global300 ]] ; then
   idelpro=1800
   idelt=900
   ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  idelpro=900
+  idelt=900
+  ishallow=0
 elif [[ $WAMRESOL = medite25 ]] ; then
   idelpro=900
   idelt=900

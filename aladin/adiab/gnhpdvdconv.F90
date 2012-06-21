@@ -1,83 +1,71 @@
-SUBROUTINE GNHPDVDCONV( &
- & LDMODEL_TO_FILE &! 1: switch for model to file / file to model
- !     conversion
- & )  
+SUBROUTINE GNHPDVDCONV(LDMODEL_TO_FILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+#ifdef DOC
+!* GNHPDVDCONV - Conversion of NH variables (model to file and vice-versa)
 
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
- & SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
- & SPSP     ,SPUB     ,SPVB     
+! Purpose
+! -------
+!   Converts NH pressure departure and pseudovertical divergence
+!   between model and file. Variables are scaled in model,
+!   unscaled in file. Modifies spectral buffers:
+!     SPSPD
+!     SPSVD
+!     SPVDAUX (only for d4 + file ---> model conversion)
+
+! Interface
+! ---------
+!   LDMODEL_TO_FILE - switch for model to file / file to model conversion
+
+! Externals
+! ---------
+
+! Method
+! ------
+!   See documentation
+
+! Reference
+! ---------
+
+! Author
+! ------
+!   25-Jun-2001 P. Smolikova, J. Masek
+
+! Modifications
+! -------------
+!   31-Mar-2002 P. Smolikova  option NVDVAR=4
+!   31-Jan-2003 P. Smolikova  cleaning, bf in GNHX calls
+!   19-Sep-2003 G. Hello      cleaning and use of pointers
+!   01-Oct-2003 M. Hamrud     CY28 Cleaning
+!   23-Mar-2004 G. Hello      Bug correction in file to model part
+!   03-Jun-2004 J. Masek      NH cleaning (NPDVAR, NVDVAR)
+! End Modifications
+!------------------------------------------------------------------------------
+#endif
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMAUX   , ONLY : SPVDAUX
 USE YOMCST   , ONLY : RD
-USE YOMCT0   , ONLY : LNHDYN ,LELAM
-USE YOMDIM   , ONLY : NFLEVG ,NSPEC2 ,NPROMA ,LSPT 
-USE YOMDYN   , ONLY : SITR   ,SITLAF ,SILNPR 
-USE YOMDYNA  , ONLY : NVDVAR ,NPDVAR
-USE YOMGEM   , ONLY : VAH    ,VBH    ,VC     ,VDELB  ,NGPTOT
+USE YOMCT0   , ONLY : LNHDYN   ,LELAM
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   ,NPROMA   ,LSPT 
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
+USE YOMGC    , ONLY : GM       ,OROGL    ,OROGM    ,OROGLL   ,OROGMM   , &
+ &                    OROGLM
+USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB    ,NGPTOT
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGC    , ONLY : GM     ,OROGL  ,OROGM  ,OROGLL ,OROGMM ,OROGLM
-USE YOM_YGFL , ONLY : YQ,YL,YI
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPW      , &
+ &                    SPS      ,SPSPD    ,SPSVD    ,SPSP     ,SPUB     , &
+ &                    SPVB
+USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+
+!------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTERFACE
-#include "edir_trans.h"
-#include "einv_trans.h"
-#include "dir_trans.h"
-#include "inv_trans.h"
-END INTERFACE
+LOGICAL,INTENT(IN) :: LDMODEL_TO_FILE 
 
-#include "abor1.intfb.h"
-#include "gnhx.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
-#include "gpxyb.intfb.h"
+!------------------------------------------------------------------------------
 
-#ifdef DOC
-
-!* GNHPDVDCONV - Conversion of NH variables (model to file and vice-versa)
-
-!     Purpose.
-!     --------
-!        To convert NH pressure departure and pseudovertical divergence
-!        between model and file. Variables are scaled in model,
-!        unscaled in file.
-
-!     Explicit arguments :
-!     --------------------
-!        See interface
-
-!     Implicit arguments :
-!     --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-
-!     Reference.
-!     ----------
-
-!     Author.
-!     -------
-!        P. Smolikova, J. Masek
-
-!     Modifications.
-!     --------------
-!        Original : 2001-06-25
-!        Modified : 2002-03-31 P.Smolikova - option NVDVAR=4
-!        Modified : 2003-01-31 P.Smolikova - cleaning, bf in GNHX calls
-!        Modified : 2003-09-19 G. Hello - cleaning and use of pointers
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 2004-03-23 G. Hello - Bug correction in file to model part
-!     ------------------------------------------------------------------
-#endif
-
-LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: IST,IEND,IPROMA
 
@@ -86,9 +74,9 @@ REAL(KIND=JPRB) :: ZOROGM (NGPTOT)
 REAL(KIND=JPRB) :: ZOROGLL(NGPTOT)
 REAL(KIND=JPRB) :: ZOROGLM(NGPTOT)
 REAL(KIND=JPRB) :: ZOROGMM(NGPTOT)
-REAL(KIND=JPRB) :: ZPREH  (NGPTOT)
-REAL(KIND=JPRB) :: ZPREM  (NGPTOT)
-REAL(KIND=JPRB) :: ZPREL  (NGPTOT)
+REAL(KIND=JPRB) :: ZSP    (NGPTOT)
+REAL(KIND=JPRB) :: ZSPM   (NGPTOT)
+REAL(KIND=JPRB) :: ZSPL   (NGPTOT)
 REAL(KIND=JPRB) :: ZT     (NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZTL    (NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZTM    (NGPTOT,NFLEVG)
@@ -120,196 +108,223 @@ REAL(KIND=JPRB) :: ZALPH (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZRTGR (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZRPRE (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZRPP  (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZSPI  (NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZPREH (NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZPREF (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZX    (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZMEANU(1)
 REAL(KIND=JPRB) :: ZMEANV(1)
 
-REAL(KIND=JPRB) :: ZSPM  (1,NSPEC2)
-REAL(KIND=JPRB) :: ZSPM2 (1,NSPEC2)
+REAL(KIND=JPRB) :: ZSPEC (1,NSPEC2)
+REAL(KIND=JPRB) :: ZSPEC2(1,NSPEC2)
 REAL(KIND=JPRB) :: ZRM   (NGPTOT,1,1)
 REAL(KIND=JPRB) :: ZRMOUT(NGPTOT,6,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------------------
+!------------------------------------------------------------------------------
 
-!*   1. CHECK CONSISTENCY
-!       -----------------
+INTERFACE
+#include "edir_trans.h"
+#include "einv_trans.h"
+#include "dir_trans.h"
+#include "inv_trans.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "gnhx.intfb.h"
+#include "gppref.intfb.h"
+#include "gppreh.intfb.h"
+#include "gpxyb.intfb.h"
+
+!------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHPDVDCONV',0,ZHOOK_HANDLE)
+
+!------------------------------------------------------------------------------
+
+!* 1. CHECK CONSISTENCY
+!     -----------------
+
 IF ( .NOT.LNHDYN ) THEN
   WRITE(NULOUT,*) 'LNHDYN=.F. => GNHPDVDCONV SHOULD NOT BE CALLED!'
   CALL ABOR1('GNHPDVDCONV: ABOR1 CALLED!')
-ELSEIF ( .NOT.LSPT .AND. NVDVAR > 0 ) THEN
-  WRITE(NULOUT,*) 'LSPT=.F., NVDVAR > 0 => CANNOT TRANSFORM NH VARIABLES!'
+ELSEIF ( .NOT.LSPT ) THEN
+  WRITE(NULOUT,*) 'LSPT=.F. => CANNOT TRANSFORM NH VARIABLES!'
   CALL ABOR1('GNHPDVDCONV: ABOR1 CALLED!')
 ELSEIF ( (YQ%LGP.OR.YL%LGP.OR.YI%LGP) .AND. NVDVAR == 4 ) THEN
-  WRITE(NULOUT,*) 'CANNOT TRANSFORM NH VARIABLES&
-   & (GP specifique humidity and NVDVAR=4)'  
+  WRITE(NULOUT,*) &
+   & 'CANNOT TRANSFORM NH VARIABLES (GP specific humidity and NVDVAR=4)'  
   CALL ABOR1('GNHPDVDCONV: ABOR1 CALLED!')
 ENDIF
 
-!*   2. TRANSFORM SPECTRAL FIELDS TO GRID POINT SPACE
-!       ---------------------------------------------
+!* 2. TRANSFORM SPECTRAL FIELDS TO GRID POINT SPACE
+!     ---------------------------------------------
 
 DO JLEV = 1,NFLEVG
 
-  IF ( NVDVAR > 0 ) THEN
   ! temperature
-    ZSPM(1,1:NSPEC2)=SPT(JLEV,1:NSPEC2)
-    IF ( LELAM ) THEN
-      CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
-       & KPROMA=NGPTOT)  
-    ELSE
-      CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
-       & KPROMA=NGPTOT)  
-    ENDIF
-    ZT(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,1,1)
-    ZTM(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,2,1)
-    ZTL(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,3,1)
-  ENDIF ! NVDVAR
+  ZSPEC(1,1:NSPEC2)=SPT(JLEV,1:NSPEC2)
+  IF ( LELAM ) THEN
+    CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
+     & KPROMA=NGPTOT)  
+  ELSE
+    CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
+     & KPROMA=NGPTOT)  
+  ENDIF
+  ZT (1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,1,1)
+  ZTM(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,2,1)
+  ZTL(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,3,1)
 
   IF ( NVDVAR == 4 ) THEN
 
-    ZSPM(1,1:NSPEC2)=SPVOR(JLEV,1:NSPEC2)
-    ZSPM2(1,1:NSPEC2)=SPDIV(JLEV,1:NSPEC2)
+    ZSPEC (1,1:NSPEC2)=SPVOR(JLEV,1:NSPEC2)
+    ZSPEC2(1,1:NSPEC2)=SPDIV(JLEV,1:NSPEC2)
 
     ! vorticity, divergence, wind
     IF ( LELAM ) THEN
       ZMEANU(1)=SPUB(JLEV)
       ZMEANV(1)=SPVB(JLEV)
-      CALL EINV_TRANS(PSPVOR=ZSPM,PSPDIV=ZSPM2,PGP=ZRMOUT, &
+      CALL EINV_TRANS(PSPVOR=ZSPEC,PSPDIV=ZSPEC2,PGP=ZRMOUT, &
        & LDVORGP=.TRUE.,LDDIVGP=.TRUE.,LDUVDER=.TRUE., &
        & PMEANU=ZMEANU,PMEANV=ZMEANV,KPROMA=NGPTOT)  
     ELSE
-      CALL INV_TRANS(PSPVOR=ZSPM,PSPDIV=ZSPM2,PGP=ZRMOUT, &
+      CALL INV_TRANS(PSPVOR=ZSPEC,PSPDIV=ZSPEC2,PGP=ZRMOUT, &
        & LDVORGP=.TRUE.,LDDIVGP=.TRUE.,LDUVDER=.TRUE., &
        & KPROMA=NGPTOT)  
     ENDIF
-    ZVOR(1:NGPTOT,JLEV)= ZRMOUT(1:NGPTOT,1,1)
-    ZDIV(1:NGPTOT,JLEV)= ZRMOUT(1:NGPTOT,2,1)
-    ZU(1:NGPTOT,JLEV)  = ZRMOUT(1:NGPTOT,3,1)
-    ZV(1:NGPTOT,JLEV)  = ZRMOUT(1:NGPTOT,4,1)
-    ZUL(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,5,1)
-    ZVL(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,6,1)
+    ZVOR(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
+    ZDIV(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
+    ZU  (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
+    ZV  (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,4,1)
+    ZUL (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,5,1)
+    ZVL (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,6,1)
 
-    ! specifique humidity
+    ! specific humidity
     IF (YQ%LSP) THEN
-      ZSPM(1,1:NSPEC2)=SPQ(JLEV,1:NSPEC2)
+      ZSPEC(1,1:NSPEC2)=SPQ(JLEV,1:NSPEC2)
       IF ( LELAM ) THEN
-        CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ELSE
-        CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ENDIF
-      ZQ(1:NGPTOT,JLEV) =ZRMOUT(1:NGPTOT,1,1)
+      ZQ (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
       ZQM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
       ZQL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
     ELSE
-      ZQ(1:NGPTOT,JLEV) =0.0_JPRB
-      ZQM(1:NGPTOT,JLEV) =0.0_JPRB
-      ZQL(1:NGPTOT,JLEV) =0.0_JPRB
+      ZQ (1:NGPTOT,JLEV)=0.0_JPRB
+      ZQM(1:NGPTOT,JLEV)=0.0_JPRB
+      ZQL(1:NGPTOT,JLEV)=0.0_JPRB
     ENDIF
 
-    ! specifique mass of liquid
+    ! specific mass of liquid
     IF (YL%LSP) THEN
-      ZSPM(1,1:NSPEC2)=SPW(JLEV,1:NSPEC2)
+      ZSPEC(1,1:NSPEC2)=SPW(JLEV,1:NSPEC2)
       IF ( LELAM ) THEN
-        CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ELSE
-        CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ENDIF
-      ZL(1:NGPTOT,JLEV) =ZRMOUT(1:NGPTOT,1,1)
+      ZL (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
       ZLM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
       ZLL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
     ELSE
-      ZL(1:NGPTOT,JLEV) =0.0_JPRB
-      ZLM(1:NGPTOT,JLEV) =0.0_JPRB
-      ZLL(1:NGPTOT,JLEV) =0.0_JPRB
+      ZL (1:NGPTOT,JLEV)=0.0_JPRB
+      ZLM(1:NGPTOT,JLEV)=0.0_JPRB
+      ZLL(1:NGPTOT,JLEV)=0.0_JPRB
     ENDIF
 
-    ! specifique mass of ice
+    ! specific mass of ice
     IF (YI%LSP) THEN
-      ZSPM(1,1:NSPEC2)=SPS(JLEV,1:NSPEC2)
+      ZSPEC(1,1:NSPEC2)=SPS(JLEV,1:NSPEC2)
       IF ( LELAM ) THEN
-        CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ELSE
-        CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+        CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
+         & KPROMA=NGPTOT)
       ENDIF
-      ZI(1:NGPTOT,JLEV) =ZRMOUT(1:NGPTOT,1,1)
+      ZI (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
       ZIM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
       ZIL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
     ELSE
-      ZI(1:NGPTOT,JLEV) =0.0_JPRB
-      ZIM(1:NGPTOT,JLEV) =0.0_JPRB
-      ZIL(1:NGPTOT,JLEV) =0.0_JPRB
+      ZI (1:NGPTOT,JLEV)=0.0_JPRB
+      ZIM(1:NGPTOT,JLEV)=0.0_JPRB
+      ZIL(1:NGPTOT,JLEV)=0.0_JPRB
     ENDIF
 
   ENDIF ! NVDVAR
 
   ! NH pressure departure
-  ZSPM(1,1:NSPEC2)=SPSPD(JLEV,1:NSPEC2)
+  ZSPEC(1,1:NSPEC2)=SPSPD(JLEV,1:NSPEC2)
   IF ( LELAM ) THEN
-    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+    CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
   ELSE
-    CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+    CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
   ENDIF
-  ZPD(1:NGPTOT,JLEV) =ZRMOUT(1:NGPTOT,1,1)
+  ZPD (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
   ZPDM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
   ZPDL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
 
   ! pseudo vertical divergence
-  ZSPM(1,1:NSPEC2)=SPSVD(JLEV,1:NSPEC2)
+  ZSPEC(1,1:NSPEC2)=SPSVD(JLEV,1:NSPEC2)
   IF ( LELAM ) THEN
-    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.FALSE.,KPROMA=NGPTOT)
+    CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.FALSE.,KPROMA=NGPTOT)
   ELSE
-    CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.FALSE.,KPROMA=NGPTOT)
+    CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.FALSE.,KPROMA=NGPTOT)
   ENDIF
-  ZVD(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,1,1)
+  ZVD(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
 
 ENDDO ! JLEV = 1,NFLEVG
 
-IF ( NPDVAR > 0 .OR. NVDVAR > 1 ) THEN
+IF ( NPDVAR == 2 ) THEN
 
   ! surface pressure
-  ZSPM(1,1:NSPEC2)=SPSP(1:NSPEC2)
+  ZSPEC(1,1:NSPEC2)=SPSP(1:NSPEC2)
   IF ( LELAM ) THEN
-    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+    CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
   ELSE
-    CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+    CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
   ENDIF
-  ZPREH(1:NGPTOT) = ZRMOUT(1:NGPTOT,1,1)
-  ZPREM(1:NGPTOT) = ZRMOUT(1:NGPTOT,2,1)
-  ZPREL(1:NGPTOT) = ZRMOUT(1:NGPTOT,3,1)
+  ZSP (1:NGPTOT)=ZRMOUT(1:NGPTOT,1,1)
+  ZSPM(1:NGPTOT)=ZRMOUT(1:NGPTOT,2,1)
+  ZSPL(1:NGPTOT)=ZRMOUT(1:NGPTOT,3,1)
 
 ENDIF
 
-!*   3. MULTIPLICATION BY MAP FACTOR
-!       ----------------------------
+!* 3. MULTIPLICATION BY MAP FACTOR
+!     ----------------------------
 
 IF ( NVDVAR == 4 ) THEN
-! orography
-  ZOROGL(1:NGPTOT)=OROGL(1:NGPTOT)*GM(1:NGPTOT)
-  ZOROGM(1:NGPTOT)=OROGM(1:NGPTOT)*GM(1:NGPTOT)
+
+  ! orography
+  ZOROGL (1:NGPTOT)=OROGL (1:NGPTOT)*GM(1:NGPTOT)
+  ZOROGM (1:NGPTOT)=OROGM (1:NGPTOT)*GM(1:NGPTOT)
   ZOROGLL(1:NGPTOT)=OROGLL(1:NGPTOT)*(GM(1:NGPTOT)**2)
   ZOROGLM(1:NGPTOT)=OROGLM(1:NGPTOT)*(GM(1:NGPTOT)**2)
   ZOROGMM(1:NGPTOT)=OROGMM(1:NGPTOT)*(GM(1:NGPTOT)**2)
-! surface pressure
-  ZPREM(1:NGPTOT) = ZPREM(1:NGPTOT)*GM(1:NGPTOT)
-  ZPREL(1:NGPTOT) = ZPREL(1:NGPTOT)*GM(1:NGPTOT)
-! other needed variables
+
+  ! surface pressure
+  ZSPM(1:NGPTOT) = ZSPM(1:NGPTOT)*GM(1:NGPTOT)
+  ZSPL(1:NGPTOT) = ZSPL(1:NGPTOT)*GM(1:NGPTOT)
+
+  ! other needed variables
   DO JLEV = 1,NFLEVG
-    ZTM(1:NGPTOT,JLEV) = ZTM(1:NGPTOT,JLEV)*GM(1:NGPTOT)
-    ZTL(1:NGPTOT,JLEV) = ZTL(1:NGPTOT,JLEV)*GM(1:NGPTOT)
-    ZVOR(1:NGPTOT,JLEV)= ZVOR(1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
-    ZDIV(1:NGPTOT,JLEV)= ZDIV(1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
-    ZU(1:NGPTOT,JLEV)  = ZU(1:NGPTOT,JLEV)  * GM(1:NGPTOT)
-    ZV(1:NGPTOT,JLEV)  = ZV(1:NGPTOT,JLEV)  * GM(1:NGPTOT)
-    ZUL(1:NGPTOT,JLEV) = ZUL(1:NGPTOT,JLEV) *(GM(1:NGPTOT)**2)
-    ZVL(1:NGPTOT,JLEV) = ZVL(1:NGPTOT,JLEV) *(GM(1:NGPTOT)**2)
-    ZPDM(1:NGPTOT,JLEV)= ZPDM(1:NGPTOT,JLEV)*GM(1:NGPTOT)
-    ZPDL(1:NGPTOT,JLEV)= ZPDL(1:NGPTOT,JLEV)*GM(1:NGPTOT)
-!  specifique humidity
+
+    ZTM (1:NGPTOT,JLEV)=ZTM (1:NGPTOT,JLEV)*GM(1:NGPTOT)
+    ZTL (1:NGPTOT,JLEV)=ZTL (1:NGPTOT,JLEV)*GM(1:NGPTOT)
+    ZVOR(1:NGPTOT,JLEV)=ZVOR(1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
+    ZDIV(1:NGPTOT,JLEV)=ZDIV(1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
+    ZU  (1:NGPTOT,JLEV)=ZU  (1:NGPTOT,JLEV)*GM(1:NGPTOT)
+    ZV  (1:NGPTOT,JLEV)=ZV  (1:NGPTOT,JLEV)*GM(1:NGPTOT)
+    ZUL (1:NGPTOT,JLEV)=ZUL (1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
+    ZVL (1:NGPTOT,JLEV)=ZVL (1:NGPTOT,JLEV)*(GM(1:NGPTOT)**2)
+    ZPDM(1:NGPTOT,JLEV)=ZPDM(1:NGPTOT,JLEV)*GM(1:NGPTOT)
+    ZPDL(1:NGPTOT,JLEV)=ZPDL(1:NGPTOT,JLEV)*GM(1:NGPTOT)
+
+    ! specific humidity
     IF (YQ%LSP) THEN
       ZQM(1:NGPTOT,JLEV)=ZQM(1:NGPTOT,JLEV)*GM(1:NGPTOT)
       ZQL(1:NGPTOT,JLEV)=ZQL(1:NGPTOT,JLEV)*GM(1:NGPTOT)
@@ -322,15 +337,16 @@ IF ( NVDVAR == 4 ) THEN
       ZIM(1:NGPTOT,JLEV)=ZIM(1:NGPTOT,JLEV)*GM(1:NGPTOT)
       ZIL(1:NGPTOT,JLEV)=ZIL(1:NGPTOT,JLEV)*GM(1:NGPTOT)
     ENDIF
+
   ENDDO ! JLEV
 ENDIF
 
-!*   4. GRID POINT COMPUTATIONS
-!       -----------------------
+!* 4. GRID POINT COMPUTATIONS
+!     -----------------------
 
 IF ( LDMODEL_TO_FILE ) THEN
 
-!*   4.1 TRANSFORM FROM MODEL TO FILE
+  !* 4.1 TRANSFORM FROM MODEL TO FILE
 
   ! loop through sections of length NPROMA
   DO IST = 1,NGPTOT,NPROMA
@@ -338,29 +354,25 @@ IF ( LDMODEL_TO_FILE ) THEN
     IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
     IPROMA = IEND-IST+1                ! actual number of elements
 
-    !*   4.1.1 COMPUTE PRESSURES
+    !* 4.1.1 COMPUTE PRESSURES
 
-    IF ( NPDVAR > 0 .OR. NVDVAR > 1 ) THEN
- 
-      ZSPI(1:IPROMA,NFLEVG)=EXP(ZPREH(IST:IEND))
+    ZPREH(1:IPROMA,NFLEVG)=EXP(ZSP(IST:IEND))
 
-      CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZSPI(1:IPROMA,:))
-      CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
-       & ZSPI(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
-       & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
-       & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
-      CALL GPPREF(IPROMA,1,IPROMA,NFLEVG,VAH,VBH, &
-       & ZALPH(1:IPROMA,:),ZSPI(1:IPROMA,:),ZPREF(1:IPROMA,:))  
+    CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZPREH(1:IPROMA,:))
+    CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
+     & ZPREH(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
+     & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
+     & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
+    CALL GPPREF(IPROMA,1,IPROMA,NFLEVG,VAH,VBH, &
+     & ZALPH(1:IPROMA,:),ZPREH(1:IPROMA,:),ZPREF(1:IPROMA,:))  
 
-    ENDIF
-
-    !*   4.1.2 COMPUTE TERM X (IF NVDVAR=4)
+    !* 4.1.2 COMPUTE TERM X (IF NVDVAR=4)
 
     IF ( NVDVAR == 4 ) THEN
 
       CALL GNHX(IPROMA,1,IPROMA,ZOROGL(IST:IEND),ZOROGM(IST:IEND),&
        & ZOROGLL(IST:IEND),ZOROGLM(IST:IEND),ZOROGMM(IST:IEND),&
-       & ZPREH(IST:IEND),ZPREL(IST:IEND),ZPREM(IST:IEND),&
+       & ZSP(IST:IEND),ZSPL(IST:IEND),ZSPM(IST:IEND),&
        & ZT(IST:IEND,:),ZTL(IST:IEND,:),ZTM(IST:IEND,:),&
        & ZQ(IST:IEND,:),ZQL(IST:IEND,:),ZQM(IST:IEND,:),&
        & ZL(IST:IEND,:),ZLL(IST:IEND,:),ZLM(IST:IEND,:),&
@@ -373,31 +385,18 @@ IF ( LDMODEL_TO_FILE ) THEN
 
     ENDIF
 
-    !*   4.1.3 TRANSFORM NH VARIABLES
+    !* 4.1.3 TRANSFORM NH VARIABLES
 
     DO JLEV = 1,NFLEVG
 
       ! transform NH pressure departure
-      IF ( NPDVAR == 0 ) THEN
-        ZPD(IST:IEND,JLEV) = ZPD(IST:IEND,JLEV)*SITLAF(JLEV)
-      ELSEIF ( NPDVAR == 1 ) THEN
-        ZPD(IST:IEND,JLEV) = ZPD(IST:IEND,JLEV)*ZPREF(1:IPROMA,JLEV)
-      ELSEIF ( NPDVAR == 2 ) THEN
+      IF ( NPDVAR == 2 ) THEN
         ZPD(IST:IEND,JLEV) = ( EXP(ZPD(IST:IEND,JLEV))-1.0_JPRB )* &
-         & ZPREF(1:IPROMA,JLEV)  
+         & ZPREF(1:IPROMA,JLEV)
       ENDIF
 
       ! transform vertical divergence
-      IF ( NVDVAR == 0 ) THEN
-        ZVD(IST:IEND,JLEV) = RD*SITR* &
-         & SILNPR(JLEV)*ZVD(IST:IEND,JLEV)  
-      ELSEIF ( NVDVAR == 1 ) THEN
-        ZVD(IST:IEND,JLEV) = RD*ZT(IST:IEND,JLEV)* &
-         & SILNPR(JLEV)*ZVD(IST:IEND,JLEV)  
-      ELSEIF ( NVDVAR == 2 ) THEN
-        ZVD(IST:IEND,JLEV) = RD*ZT(IST:IEND,JLEV)* &
-         & ZLNPR(1:IPROMA,JLEV)*ZVD(IST:IEND,JLEV)  
-      ELSEIF ( NVDVAR == 3 ) THEN
+      IF ( NVDVAR == 3 ) THEN
         ZVD(IST:IEND,JLEV) = RD*ZT(IST:IEND,JLEV)* &
          & ZLNPR(1:IPROMA,JLEV)*ZVD(IST:IEND,JLEV)/ &
          & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
@@ -413,7 +412,7 @@ IF ( LDMODEL_TO_FILE ) THEN
 
 ELSE
 
-!*   4.2 TRANSFORM FROM FILE TO MODEL
+  !* 4.2 TRANSFORM FROM FILE TO MODEL
 
   ! loop through sections of length NPROMA
   DO IST = 1,NGPTOT,NPROMA
@@ -421,37 +420,24 @@ ELSE
     IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
     IPROMA = IEND-IST+1                ! actual number of elements
 
-    !*  4.2.1 COMPUTE PRESSURES
+    !* 4.2.1 COMPUTE PRESSURES
 
-    IF ( NPDVAR > 0 .OR. NVDVAR > 1 ) THEN
- 
-      ZSPI(1:IPROMA,NFLEVG)=EXP(ZPREH(IST:IEND))
+    ZPREH(1:IPROMA,NFLEVG)=EXP(ZSP(IST:IEND))
 
-      CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZSPI(1:IPROMA,:))
-      CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
-       & ZSPI(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
-       & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
-       & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
-      CALL GPPREF(IPROMA,1,IPROMA,NFLEVG,VAH,VBH, &
-       & ZALPH(1:IPROMA,:),ZSPI(1:IPROMA,:),ZPREF(1:IPROMA,:))  
+    CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZPREH(1:IPROMA,:))
+    CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
+     & ZPREH(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
+     & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
+     & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
+    CALL GPPREF(IPROMA,1,IPROMA,NFLEVG,VAH,VBH, &
+     & ZALPH(1:IPROMA,:),ZPREH(1:IPROMA,:),ZPREF(1:IPROMA,:))  
 
-    ENDIF
-
-    !*   4.2.2 TRANSFORM VD (first part without X-term (NVDVAR=4))
+    !* 4.2.2 Transform VD (first part without X-term (NVDVAR=4))
 
     DO JLEV = 1,NFLEVG
 
       ! transform vertical divergence
-      IF ( NVDVAR == 0 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*SITR*SILNPR(JLEV) )  
-      ELSEIF ( NVDVAR == 1 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*SILNPR(JLEV) )  
-      ELSEIF ( NVDVAR == 2 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )  
-      ELSEIF ( NVDVAR == 3 ) THEN
+      IF ( NVDVAR == 3 ) THEN
         ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
          & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
          & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
@@ -464,13 +450,9 @@ ELSE
          & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )
       ENDIF
 
-    !*   4.2.3 TRANSFORM PD
+      !* 4.2.3 Transform PD
 
-      IF ( NPDVAR == 0 ) THEN
-        ZPD(IST:IEND,JLEV) = ZPD(IST:IEND,JLEV)/SITLAF(JLEV)
-      ELSEIF ( NPDVAR == 1 ) THEN
-        ZPD(IST:IEND,JLEV) = ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)
-      ELSEIF ( NPDVAR == 2 ) THEN
+      IF ( NPDVAR == 2 ) THEN
         ZPD(IST:IEND,JLEV) = &
          & LOG( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ENDIF
@@ -478,7 +460,7 @@ ELSE
 
   ENDDO ! IST
 
-  !*   4.2.4 NVDVAR=4 case (derivative of P, X-term and final computation of d4)
+  !* 4.2.4 NVDVAR=4 case (derivative of P, X-term and final computation of d4)
 
   IF (NVDVAR == 4) THEN
 
@@ -486,95 +468,101 @@ ELSE
 
       ZRM(1:NGPTOT,1,1)=ZPD(1:NGPTOT,JLEV)
       IF ( LELAM ) THEN
-        CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+        CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
       ELSE
-        CALL DIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+        CALL DIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
       ENDIF
 
       IF ( LELAM ) THEN
-        CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
-         & KPROMA=NGPTOT)  
+        CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
+         & KPROMA=NGPTOT)
       ELSE
-        CALL INV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
+        CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
          & KPROMA=NGPTOT)  
       ENDIF
-      ZPD(1:NGPTOT,JLEV) =ZRMOUT(1:NGPTOT,1,1)
+      ZPD (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
       ZPDM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)*GM(1:NGPTOT)
       ZPDL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)*GM(1:NGPTOT)
 
     ENDDO ! JLEV
 
-  ! loop through sections of length NPROMA
-        DO IST = 1,NGPTOT,NPROMA
+    ! loop through sections of length NPROMA
+    DO IST = 1,NGPTOT,NPROMA
 
-           IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
-           IPROMA = IEND-IST+1                ! actual number of elements
+      IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
+      IPROMA = IEND-IST+1                ! actual number of elements
  
 
-        !*  4.2.5 COMPUTE TERM X (IF NVDVAR=4)
+      !* 4.2.5 COMPUTE TERM X (IF NVDVAR=4)
 
-            CALL GNHX(IPROMA,1,IPROMA,ZOROGL(IST:IEND),ZOROGM(IST:IEND),&
-            & ZOROGLL(IST:IEND),ZOROGLM(IST:IEND),ZOROGMM(IST:IEND),&
-            & ZPREH(IST:IEND),ZPREL(IST:IEND),ZPREM(IST:IEND),&
-            & ZT(IST:IEND,:),ZTL(IST:IEND,:),ZTM(IST:IEND,:),&
-            & ZQ(IST:IEND,:),ZQL(IST:IEND,:),ZQM(IST:IEND,:),&
-            & ZL(IST:IEND,:),ZLL(IST:IEND,:),ZLM(IST:IEND,:),&
-            & ZI(IST:IEND,:),ZIL(IST:IEND,:),ZIM(IST:IEND,:),&
-            & ZU(IST:IEND,:),ZUL(IST:IEND,:),ZV(IST:IEND,:),&
-            & ZVL(IST:IEND,:),ZVOR(IST:IEND,:),ZDIV(IST:IEND,:),&
-            & ZPD(IST:IEND,:),ZPDL(IST:IEND,:),ZPDM(IST:IEND,:),&
-            & ZX(1:IPROMA,:) &
-            & )  
+      CALL GNHX(IPROMA,1,IPROMA,ZOROGL(IST:IEND),ZOROGM(IST:IEND),&
+       & ZOROGLL(IST:IEND),ZOROGLM(IST:IEND),ZOROGMM(IST:IEND),&
+       & ZSP(IST:IEND),ZSPL(IST:IEND),ZSPM(IST:IEND),&
+       & ZT(IST:IEND,:),ZTL(IST:IEND,:),ZTM(IST:IEND,:),&
+       & ZQ(IST:IEND,:),ZQL(IST:IEND,:),ZQM(IST:IEND,:),&
+       & ZL(IST:IEND,:),ZLL(IST:IEND,:),ZLM(IST:IEND,:),&
+       & ZI(IST:IEND,:),ZIL(IST:IEND,:),ZIM(IST:IEND,:),&
+       & ZU(IST:IEND,:),ZUL(IST:IEND,:),ZV(IST:IEND,:),&
+       & ZVL(IST:IEND,:),ZVOR(IST:IEND,:),ZDIV(IST:IEND,:),&
+       & ZPD(IST:IEND,:),ZPDL(IST:IEND,:),ZPDM(IST:IEND,:),&
+       & ZX(1:IPROMA,:) &
+       & )  
 
-        !* 4.2.6 ADD X-term to D3 (IF NVDVAR=4)
-           DO JLEV = 1, NFLEVG
-              ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV) + &
-              & ZX(1:IPROMA,JLEV)  
-            ENDDO ! JLEV
+      !* 4.2.6 Add X-term to d3 (only for NVDVAR=4)
+      DO JLEV = 1, NFLEVG
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV) + &
+         & ZX(1:IPROMA,JLEV)
+      ENDDO ! JLEV
 
-        ENDDO  ! IST = 1,NGPTOT,NPROMA
-    ENDIF ! NVDVAR
+    ENDDO  ! IST = 1,NGPTOT,NPROMA
+
+  ENDIF ! NVDVAR
 
 ENDIF  ! LDMODEL_TO_FILE
 
-!*   5. TRANSFORM NH FIELDS BACK TO SPECTRAL SPACE
-!       ------------------------------------------
+!* 5. TRANSFORM NH FIELDS BACK TO SPECTRAL SPACE
+!     ------------------------------------------
 
 DO JLEV=1,NFLEVG
 
   ! pressure departure
   ZRM(1:NGPTOT,1,1)=ZPD(1:NGPTOT,JLEV)
   IF ( LELAM ) THEN
-    CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+    CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
   ELSE
-    CALL DIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+    CALL DIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
   ENDIF
-  SPSPD(JLEV,1:NSPEC2)=ZSPM(1,1:NSPEC2)
+  SPSPD(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
 
   ! pseudo vertical divergence
   ZRM(1:NGPTOT,1,1)=ZVD(1:NGPTOT,JLEV)
   IF ( LELAM ) THEN
-    CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+    CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
   ELSE
-    CALL DIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+    CALL DIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
   ENDIF
-  SPSVD(JLEV,1:NSPEC2)=ZSPM(1,1:NSPEC2)
+  SPSVD(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
 
-  ! * transform only if transformation
-  ! * from file to model (to initialize AUX variable)
+  ! transform only if transformation
+  ! from file to model (to initialize AUX variable)
   IF ( (NVDVAR == 4).AND.(.NOT.LDMODEL_TO_FILE) ) THEN
-  ! auxiliary pseudo vertical divergence
+
+    ! auxiliary pseudo vertical divergence
     ZRM(1:NGPTOT,1,1)=ZVDAUX(1:NGPTOT,JLEV)
     IF ( LELAM ) THEN
-      CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+      CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
     ELSE
-      CALL DIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+      CALL DIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
     ENDIF
-    SPVDAUX(JLEV,1:NSPEC2)=ZSPM(1,1:NSPEC2)
+    SPVDAUX(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
+
   ENDIF
+
 ENDDO
 
-!------------------------------------------------------------------
+!------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHPDVDCONV',1,ZHOOK_HANDLE)
+
 END SUBROUTINE GNHPDVDCONV
+

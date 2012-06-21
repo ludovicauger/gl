@@ -13,7 +13,6 @@ SUBROUTINE CARCLI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMCST   , ONLY : RDAY
@@ -31,9 +30,8 @@ LOGICAL :: LLEX, LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
-INTERFACE
-#include "sugridf.h"
-END INTERFACE
+
+#include "sugridf.intfb.h"
 
 !****-------------------------------------------------------------------
 

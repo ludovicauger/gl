@@ -56,7 +56,8 @@ jp_key_seqno  = MDBONM
 jp_key_time   = MDBETM
 jp_key_wt     = MDBDAT
 jp_key_obstype = MDBOTP
-jp_key_obs_subtype = MDB_OBSCHAR_D_CODETYPE_AT_HDR
+!jp_key_obs_subtype = MDB_OBSCHAR_D_CODETYPE_AT_HDR
+jp_key_obs_subtype = MDB_CODETYPE_AT_HDR
 jp_key_dest_proc = MDB_TARGET_AT_INDEX
 !== We have actually overallocated two extra columns for (lat,lon)
 jp_key_lat   = NCOLS_MOBHDR + 1
@@ -98,7 +99,8 @@ if (NWTMETHOD == 107) then
     if (nbodies2 <= 0) nbodies2 = nbodies1 ! just in case it wasn't set in ifs/obs_preproc/upecma.F90
     weight = MIN(nbodies1, nbodies2)
     MOBHDR(j,jp_key_wt) = weight
-    code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+!   code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+    code_type  = MOBHDR(j, MDB_CODETYPE_AT_HDR)
     isensor = MOBHDR(j, MDBSSIA)
     isensor = max(0,min(10000,isensor))
     MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor
@@ -107,7 +109,8 @@ else
   weight = 1
   do j=1,number_of_obs
     MOBHDR(j,jp_key_wt) = weight
-    code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+!   code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+    code_type  = MOBHDR(j, MDB_CODETYPE_AT_HDR)
     isensor = MOBHDR(j, MDBSSIA)
     isensor = max(0,min(10000,isensor))
     MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor

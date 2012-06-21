@@ -45,13 +45,13 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NPPM
 USE YOMMTS   , ONLY : NSAT   ,NTYPE
 USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNAV  ,NPNSAV   ,NPNSSV   ,NMXTCH
 USE YOMTVRAD , ONLY : NJPPF   ,TMINRT  ,TMAXRT  ,QMINRT ,QMAXRT   &
 &                    ,O3MINRT ,O3MAXRT ,NJPNSAT ,RADPRE ,MNSERIES &
 &                    ,NVALCHAN
-USE CPARAM   , ONLY : DEG2RAD ,JPNAV
 
 IMPLICIT NONE
 
@@ -141,8 +141,6 @@ INTEGER(KIND=JPIM)   :: IPMOTOV
 INTEGER(KIND=JPIM)   :: JP
 INTEGER(KIND=JPIM)   :: JLEV
 
-LOGICAL :: LLTOVCC,LLRAD1C
-
 INTEGER(KIND=JPIM) :: ILON,IPACK,ILONFIN,IDONE,JJPACK
 INTEGER(KIND=JPIM) :: INSAV,INSSV,ISAT,ICHPF
 REAL(KIND=JPRB) :: ZPPRES(NLSAT) 
@@ -150,7 +148,6 @@ REAL(KIND=JPRB) :: ZGRODY(6,NJPPF)
 INTEGER(KIND=JPIM) :: ISURF(NJPPF)
 REAL(KIND=JPRB) :: ZMAXRT(NLSAT,3)
 REAL(KIND=JPRB) :: ZMINRT(NLSAT,3)
-REAL(KIND=JPRB) :: ZAV(NLSAT,JPNAV,NJPPF)
 REAL(KIND=JPRB) :: ZSAV(NPNSAV,NJPPF) 
 REAL(KIND=JPRB) :: ZSSV(NPNSSV,NJPPF)
 REAL(KIND=JPRB) :: ZEMIS(NJPPF*NMXTCHU)
@@ -174,11 +171,18 @@ REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIS(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADO(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAUSFC(:)
+REAL(KIND=JPRB), ALLOCATABLE                 :: ZAV(:,:,:)
 
 INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON
+INTEGER(KIND=JPIM) :: INAV
+REAL(KIND=JPRB) :: ZDG2RAD
 REAL(KIND=JPRB) :: ZX,ZLAT
 !INTEGER(KIND=JPIM) :: ISTYPE(NJPPF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTERFACE
+#include "getcparam.h"
+END INTERFACE
 
 #include "ppinit.intfb.h"
 #include "ctstar.intfb.h"
@@ -193,6 +197,10 @@ IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 !-------------------------------------------------
 ! Default initialization.
 !-------------------------------------------------
+
+CALL GETCPARAM(KNAV=INAV)
+ALLOCATE(ZAV(NLSAT,INAV,NJPPF))
+ZDG2RAD=RPI/180._JPRB
 
 PTB(:,:)=0._JPRB
 PTBCLD(:,:)=0._JPRB
@@ -220,8 +228,8 @@ CALL CTSTAR(KLON,KIDIA,KFDIA,                            &
 !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
 
 ALLOCATE(ZPRES(KLON,NLSAT))
-ALLOCATE(ZHPPH(KLON,NLSAT,JPNAV))
-ALLOCATE(ZTQOPP5(KLON,NLSAT,JPNAV))
+ALLOCATE(ZHPPH(KLON,NLSAT,INAV))
+ALLOCATE(ZTQOPP5(KLON,NLSAT,INAV))
 
 ICOUNT(:)=NLSAT
 DO JLEV=1,NLSAT
@@ -283,9 +291,9 @@ CALL PPOBSA(KLON,ILON,NLSAT,CLPP,NTYPE,ICOUNT,ZPRES,POROG,&
 &           PAPRS,PAPRSF,ZPXP5,ZPXPD5,                    &
 &           ZU1,ZV1,ZT1,ZQ1,ZQO31,ZQLI1,ZQICE1,ZNEB1,     &
 &           ZTSTAR5,ZT05,PLNPR,PALPH,                     &
-&           JPNAV,ZHPPH)
+&           INAV,ZHPPH)
 DEALLOCATE(ZPRES)
-DO JP=1,JPNAV
+DO JP=1,INAV
         DO JLEV=1,NLSAT
                 DO JLON=KIDIA,KFDIA
                         ZTQOPP5(JLON,JLEV,JP)=ZHPPH(JLON,JLEV,JP)
@@ -376,7 +384,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 ! Allocate arrays.
                 !-------------------------------------------------
 
-                ALLOCATE (ZCVM(ILONLOC,KLEV,JPNAV))
+                ALLOCATE (ZCVM(ILONLOC,KLEV,INAV))
                 ALLOCATE (ZPAP(ILONLOC,KLEV))
                 ALLOCATE (ZPAPH(ILONLOC,KLEV+1))
                 ALLOCATE (IFAIL(ILONLOC,NJPNSAT))
@@ -408,7 +416,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                                 ENDDO
                         ENDDO
                 ENDDO
-                DO JFIELD=4,JPNAV
+                DO JFIELD=4,INAV
                         DO JLON=1,ILONLOC
                                 DO JLEV=1,NLSAT
                                         ZAV(JLEV,JFIELD,JLON)=ZTQOPP5(JLON+IDONE,JLEV,JFIELD)
@@ -463,8 +471,8 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 
                         ZLAT=0._JPRB
                         ZLAT=ASIN(PGEMU(JLON+IDONE))
-                        ZANGL(JLON)=6378.*SIN(DEG2RAD*ZLAT)/(35800.+6378.*(1.-COS(DEG2RAD*ZLAT)))
-                        ZANGL(JLON)=ZLAT + ATAN(ZANGL(JLON))/DEG2RAD
+                        ZANGL(JLON)=6378.*SIN(ZDG2RAD*ZLAT)/(35800.+6378.*(1.-COS(ZDG2RAD*ZLAT)))
+                        ZANGL(JLON)=ZLAT + ATAN(ZANGL(JLON))/ZDG2RAD
                         ZANGL(JLON)=ABS(ZANGL(JLON))
                         ZANGL(JLON)=0._JPRB
                         ZANGA(JLON)=0._JPRB
@@ -484,12 +492,12 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 INSAV=5
                 INSSV=6
                 !
-		CALL RTTOVCLD(ILONLOC,NLSAT,JPNAV,INSAV,INSSV,KLEV,                           &   
+                CALL RTTOVCLD(ILONLOC,NLSAT,INAV,INSAV,INSSV,KLEV,                           &   
 &                        ZPPRES,ZANGL,ZANGA,ZANGS,ZANGSA,ZGRODY,ISURF,ISAT,ICHPF,             &
 &                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
 &                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
 &                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS)
-!		CALL RTTOVCLD(ILONLOC,NLSAT,JPNAV,INSAV,INSSV,KLEV,                           
+!               CALL RTTOVCLD(ILONLOC,NLSAT,INAV,INSAV,INSSV,KLEV,                           
 !&                        ZPPRES,ZANGL,ZANGA,ZANGS,ZANGSA,ZGRODY,ISURF,ISAT,ICHPF,             &
 !&                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
 !&                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
@@ -545,6 +553,8 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 
         ENDDO
 ENDDO
+
+DEALLOCATE (ZAV)
 
 IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MTS_PHYS

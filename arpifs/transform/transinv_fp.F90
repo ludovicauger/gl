@@ -34,11 +34,11 @@ SUBROUTINE TRANSINV_FP(PGP)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPISCAG ,NFPIVECG
 
@@ -55,9 +55,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "inv_trans.h"
-#include "fptsa_inv.h"
 END INTERFACE
 
+#include "fptsa_inv.intfb.h"
 #include "sufpvset_inv.intfb.h"
 
 !     ------------------------------------------------------------------

@@ -31,6 +31,7 @@ subroutine orthnorm (pvecs,klen,kvecs)
 !   --------------
 !       Original      96/08/27
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,5 +109,5 @@ do jk=kvecs,1,-1
 enddo
 
 IF (LHOOK) CALL DR_HOOK('ORTHNORM',1,ZHOOK_HANDLE)
-end
+end subroutine orthnorm
 

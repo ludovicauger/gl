@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : CNMEXP   ,NCONF
 USE YOMCST   , ONLY : RG       ,R
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH   
 USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NGPTOTG
-USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPIN
+USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
  & CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
  & CVARSF   ,CVCLIP   ,NOCEANGB ,NSOILBGB ,NVEGETGB ,&
@@ -124,6 +124,7 @@ USE YOEVEG    , ONLY : RVCOV
 !  compute estimated values of SURFRESERV.GLACE and PROFRESERV.GLACE
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 ! -----------------------------------------------------------------
 #endif
 
@@ -203,7 +204,7 @@ INTEGER(KIND=JPIM) :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
  & INDEX, INIVEAU, INTIMES, IOK, IPARAM, IREP, &
  & IREPRM, IRET, IWORD, JB, JC, JFILN, &
  & JGL, JGPTOTG, JINDEX, JM, JN, JNM, &
- & JSP, JSTOIA, JV, IIND  
+ & JSTOIA, JV, IIND  
 
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
@@ -213,6 +214,7 @@ LOGICAL :: LL3DMOD, LLFIRAR, LLGRB190,&
  & LLGLACE, LLCLIM, LLLSM, LLCDST, LLSTL4, LLZ0, &
  & LLSWL1, LLSWL2, LLSWL3, LLSWL4, LLCVL, LLCVH, LLTVL, LLTVH, &
  & LLOLDSWL, LLHUPDG, LLCONTROL, LLALBEDO2, LLSURFT  
+LOGICAL :: LLFILE_TO_MODEL
 
 CHARACTER (LEN = 80) :: CLFAFILN
 CHARACTER (LEN = 80) :: CLLIBELLE
@@ -249,6 +251,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "val923.intfb.h"
+#include "spreord.intfb.h"
 
 #include "nammars.h"
 
@@ -1065,10 +1068,33 @@ DO JFILN=1,JPFILN
 
 ! Write spectral field.
 
-        DO JSP=1,NSEFRE
-          ZFPDAT(JSP)=ZFASP(NSPINDX(JSP))
-        ENDDO
-        CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFPDAT,LLOUTFS)
+        CALL FAVEUR(IREP,NPOSSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+!       data should be reordered only if packing type is not -1 and not 3
+!       Notice : If INGRIB=-1 or 3 the field will be a bit larger than if
+!       INGRIB=0, 1 or 2 because then there is no reordering : so the
+!       column 0 is doubled.
+        IF (INGRIB==-1 .OR. INGRIB==3) THEN
+          INGRIG=-1
+        ELSE
+          INGRIG=0
+        ENDIF
+        IF (INGRIG==0) THEN
+          LLFILE_TO_MODEL=.FALSE.
+          CALL SPREORD(1,ZFPDAT,ZFASP,LLFILE_TO_MODEL)
+        ENDIF
+        IF (TRIM(CLPREF)//CLSUFF == 'SPECSURFGEOPOTENTI') THEN
+!         Do not pack surface geopotential
+          CALL FAGOTE(IREP,NPOSSH,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+        ENDIF
+        IF (INGRIG==0) THEN
+          CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFPDAT,LLOUTFS)
+        ELSE
+          CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFASP,LLOUTFS)
+        ENDIF
+        IF (TRIM(CLPREF)//CLSUFF == 'SPECSURFGEOPOTENTI') THEN
+!         Reset packing after the treatment of surface geopotential
+          CALL FAGOTE(IREP,NPOSSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+        ENDIF
         WRITE(NULOUT,*) 'Write spectral field param=',&
          & IPARAM,' ',CLPREF(1:4),INIVEAU,CLSUFF(1:16)  
       ELSE
@@ -1506,13 +1532,13 @@ CHARACTER(LEN=*), INTENT(IN) :: CDFIELD
 REAL(KIND=JPRB) :: ZZMAX, ZZMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('CPREP1_DIAG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CPREP1:CPREP1_DIAG',0,ZHOOK_HANDLE)
 ZZMIN=MINVAL(P_ZZFAGG(1:NGPTOTG))
 ZZMAX=MAXVAL(P_ZZFAGG(1:NGPTOTG))
 !WRITE(NULOUT,*)'---------------------------------------------'
 WRITE(NULOUT,*) TRIM(CDFIELD)
 WRITE(NULOUT,*) 'Min=',ZZMIN,' Max=',ZZMAX
-IF (LHOOK) CALL DR_HOOK('CPREP1_DIAG',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CPREP1:CPREP1_DIAG',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CPREP1_DIAG
 

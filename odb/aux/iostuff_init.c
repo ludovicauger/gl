@@ -15,6 +15,7 @@ IOstuff_init(IOstuff *p)
   p->is_detached  = false;
   p->on_mrfs      = false;
   p->is_mrfs2disk = false;
+  p->req_byteswap = false;
 
   p->scheme       = none;
 
@@ -65,6 +66,13 @@ IOstuff_bin_init(IObin *pbin)
   pbin->mr2d_info    = NULL;
 }
 
+Boolean
+IOstuff_byteswap(IOstuff *p, Boolean value)
+{
+  Boolean oldvalue = p->req_byteswap;
+  p->req_byteswap = value;
+  return oldvalue;
+}
 
 void 
 IOstuff_reset(IOstuff *p)
@@ -74,6 +82,7 @@ IOstuff_reset(IOstuff *p)
   p->is_detached  = false;
   p->on_mrfs      = false;
   p->is_mrfs2disk = false;
+  /* p->req_byteswap = false; */
 
   p->scheme = none;
 	

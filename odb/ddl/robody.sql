@@ -20,7 +20,10 @@ CREATE VIEW robody AS
          final@update[1:$NMXUPD] UPDATED,          // possibly updated
          fg_check[1:2] UPDATED,                    // possibly updated
 	 obsvalue,                     // r/o
-	 final_obs_error, fg_error,    // r/o
+	 final_obs_error,              // r/o
+         fg_error UPDATED,           // r/o
+         repres_error UPDATED,           // r/o
+         an_sens_obs UPDATED,            // r/o
          pers_error,                   // r/o
          press, press_rl,              // r/o
          biascorr,                     // r/o

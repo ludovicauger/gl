@@ -1,4 +1,5 @@
-SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)
+SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD, &
+      & KLATLON_RAD)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -14,10 +15,11 @@ INTERFACE
 END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
+INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD
 
 CHARACTER(LEN=8) :: CLENV
 INTEGER(KIND=JPIM) :: ihandle, rc, idummy, ilen, info(2),imxup_traj
-INTEGER(KIND=JPIM) :: len_ddrs, len_index, len_timeslot_index
+INTEGER(KIND=JPIM) :: len_ddrs, len_timeslot_index
 INTEGER(KIND=JPIM) :: CreationDate, CreationTime
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -28,7 +30,6 @@ ihandle = getactivedb()
 
 !-- Get lengths
 rc = ODB_getsize(ihandle, '@ddrs', len_ddrs, idummy, poolno=KPOOLNO)
-rc = ODB_getsize(ihandle, '@index', len_index, idummy, poolno=KPOOLNO)
 rc = ODB_getsize(ihandle, '@timeslot_index', len_timeslot_index, idummy, poolno=KPOOLNO)
 
 !-- Desc --
@@ -61,8 +62,11 @@ ROBHDR(1,MDB_CREATIME_AT_DESC) = CreationTime
 ROBHDR(1,MDB_MODDATE_AT_DESC) = CreationDate
 ROBHDR(1,MDB_MODTIME_AT_DESC) = CreationTime
 
+if (present(KLATLON_RAD)) then
+  ROBHDR(1,MDB_LATLON_RAD_AT_DESC) = KLATLON_RAD
+endif
+
 ROBHDR(1,MLNK_DESC2DDRS(2))  = len_ddrs
-ROBHDR(1,MLNK_DESC2INDEX(2)) = len_index
 ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = len_timeslot_index
 CALL PUTATDB('@DESC', -1, INFO, 2)
 IF (LHOOK) CALL DR_HOOK('MAKEDESC',1,ZHOOK_HANDLE)

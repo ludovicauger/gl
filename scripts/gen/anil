@@ -1,5 +1,5 @@
 :
-#anil                 version:  20030303
+#anil                 version:  20040825
 set -euxv
 #=======================================================================
 #
@@ -18,6 +18,7 @@ set -euxv
 #=======================================================================
 set  +v
 
+LANONLY=${LANONLY:=false}
 if [[ $LOZONE = true ]] ; then
   o3="/203"
 else
@@ -28,48 +29,59 @@ fi
 # Type = forecast
 #========================================================================
 
-archive_period=$(( PERIOD / 2 ))
-base_date=$( substring $BASETIME 1 8 )
-base_time=$( substring $BASETIME 9 10 )
+if [[ $LANONLY != true ]] ; then
+  archive_period=$(( PERIOD / 2 ))
+  analincr=0
+  length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 
-if [[ $CLASS != e4 ]] ; then
-  fstep=$archive_period
-  step=$archive_period
-  while [[ $step -lt $PERIOD_4D ]] ; do
-    step=$(( step + archive_period ))
-    fstep=$fstep/$step
+  while [[ $length2end -gt $PERIOD ]] ; do
+    analincr=$(( analincr + PERIOD ))
+    length2end=$(( length2end - PERIOD ))
   done
 
-  cat  >gen_file  << EOF
+  fcdate=$(newdate $BASETIME $analincr)
+  datefc=$( substring  $fcdate  1  8 )
+  timefc=$( substring  $fcdate  9 10 )
+
+  if [[ $CLASS != e4 ]] ; then
+    fstep=$archive_period
+    step=$archive_period
+    while [[ $step -lt $PERIOD_4D ]] ; do
+      step=$(( step + archive_period ))
+      fstep=$fstep/$step
+    done
+
+    cat  >gen_file  << EOF
 *
 *     Forecast
 *
-    verb,
-      $MARS_DIRECTIVES
-      class=$CLASS,
-      expver=$EXPVER,
-      stream=$STREAM,
-      type=forecast,
-      repres=sh,
-      levtype=pt,
-      level=300/315/330/350/370/395/475/600/850,
-      param=54/138/155,
-      pass="runda",
-      date=$base_date,
-      time=$base_time,
-      step=$fstep
+      verb,
+        $MARS_DIRECTIVES
+        class=$CLASS,
+        expver=$EXPVER,
+        stream=$STREAM,
+        type=forecast,
+        repres=sh,
+        levtype=pt,
+        level=300/315/330/350/370/395/475/600/850,
+        param=54/138/155,
+        pass="runda",
+        date=$datefc,
+        time=$timefc,
+        step=$fstep
 
-    verb,
-      repres=gg,
-      param=60
+      verb,
+        repres=gg,
+        param=60
 
-    verb,
-      levtype=pv,
-      level=2000,
-      repres=gg,
-      param=3/54/129/131/132/133${o3}
+      verb,
+        levtype=pv,
+        level=2000,
+        repres=gg,
+        param=3/54/129/131/132/133${o3}
 EOF
 
+  fi
 fi
 
 #========================================================================

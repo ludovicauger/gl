@@ -38,10 +38,10 @@ SUBROUTINE ADDBGS
 !        Modified 98-07-06 E.Andersson  : TOVS control variable
 !        Modified 99-06-23 A. Horanyi   : ALADIN - mean wind 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LELAM
@@ -53,14 +53,15 @@ USE YOMANCS  , ONLY : RMDI
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
-!*    1.    ADD THE FIRST GUESS TO THE SP3 ARRAYS
-!           --------------------------------------
+!*    1.    ADD THE BACKGROUND TO THE SP3 ARRAYS
+!           ------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ADDBGS',0,ZHOOK_HANDLE)
 
 !     3-D FIELDS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ADDBGS',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SPA3(:,:,:) + SP7A3(:,:,:)
 
 !     2-D FIELDS

@@ -1,6 +1,6 @@
 MODULE PTRSLB2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -32,10 +32,13 @@ SAVE
 !                    (same as MSLB2U1 but for trajectory).
 !     MSLB2V15     - SLB2-pointer for grid-point quantity in V-wind eqn
 !                    (same as MSLB2V1 but for trajectory).
+!     MSLB2T15     - SLB2-pointer for grid-point quantity in T eqn
+!                    (same as MSLB2T1 but for trajectory).
+!     MSLB2Q15     - SLB2-pointer for grid-point quantity in Q eqn
+!                    (same as MSLB2Q1 but for trajectory).
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
 !     MSLB2DEF0    - SLB2-pointer for horizontal flow deformation at time 0
 !                    used by the SLHD.
-!     MSLB2PC[X]1  - pointers for corrective terms used during corrector in PC_NOTR scheme
 
 INTEGER(KIND=JPIM) :: MSLBUF2
 INTEGER(KIND=JPIM) :: MSLB2Y1
@@ -59,13 +62,9 @@ INTEGER(KIND=JPIM) :: MSLB2USI5
 INTEGER(KIND=JPIM) :: MSLB2VSI5
 INTEGER(KIND=JPIM) :: MSLB2U15
 INTEGER(KIND=JPIM) :: MSLB2V15
+INTEGER(KIND=JPIM) :: MSLB2T15
+INTEGER(KIND=JPIM) :: MSLB2Q15
 INTEGER(KIND=JPIM) :: MSLB2VCVWEI
 INTEGER(KIND=JPIM) :: MSLB2DEF0
-INTEGER(KIND=JPIM) :: MSLB2PCU1
-INTEGER(KIND=JPIM) :: MSLB2PCV1
-INTEGER(KIND=JPIM) :: MSLB2PCT1
-INTEGER(KIND=JPIM) :: MSLB2PCPD1
-INTEGER(KIND=JPIM) :: MSLB2PCVD1
-INTEGER(KIND=JPIM) :: MSLB2PCSP1
 
 END MODULE PTRSLB2

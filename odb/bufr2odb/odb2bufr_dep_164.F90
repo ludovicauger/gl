@@ -205,7 +205,7 @@ bodyname( 8)='entryno@body'
 bodyname( 9)='press@body'
 bodyname(10)='press_rl@body'
 bodyname(11)='obsvalue@body'
-bodyname(12)='aux1@body'
+bodyname(12)='aux_1@body'
 bodyname(13)='event2@body'
 bodyname(14)='ppcode@body'
 bodyname(15)='level@body'
@@ -227,7 +227,7 @@ j_entryno    =bodyidx( 8)
 j_press      =bodyidx( 9)
 j_press_rl   =bodyidx(10)
 j_obsvalue   =bodyidx(11)
-j_aux1       =bodyidx(12)
+j_aux_1      =bodyidx(12)
 j_event2     =bodyidx(13)
 j_ppcode     =bodyidx(14)
 j_level      =bodyidx(15)
@@ -918,7 +918,6 @@ do jhdr=1,nrows_hdr
 enddo ! do jhdr=1,nrows_hdr
 
 
-return
 IF (LHOOK) CALL DR_HOOK('ODB2BUFR_DEP_164',1,ZHOOK_HANDLE)
 
 end subroutine odb2bufr_dep_164

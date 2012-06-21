@@ -3,7 +3,6 @@ SUBROUTINE SUJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,&
  & NSPEC2G  ,NUMP  
 USE YOMJG    , ONLY : FGSCNM
@@ -57,6 +56,7 @@ USE YOM_YGFL , ONLY : YO3
 !     M.Fisher   : 00-10-26  FGSCNM is now a structure.
 !     E.Holm     : 01-04-03  Move compact support SUJBCOSU to SUJBDAT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,20 +107,16 @@ LOGICAL :: LLBAL96TOT,LLOZJB
 REAL(KIND=JPRB) :: ZSUM, ZX, ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "gathereigmd.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "eigenmd.intfb.h"
+#include "gathereigmd.intfb.h"
 #include "speree.intfb.h"
 
-IF (LHOOK) CALL DR_HOOK('SUJBCOR',0,ZHOOK_HANDLE)
-CALL GSTATS(1929,0)
 !     -----------------------------------------------------------------
 
 !        0. Preliminary processing
 
+IF (LHOOK) CALL DR_HOOK('SUJBCOR',0,ZHOOK_HANDLE)
 LLBAL96TOT=(CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')
 LLOZJB=YO3%LSP
 
@@ -134,6 +130,7 @@ ENDIF
 
 !    ------------------------------------------------------------------
 
+CALL GSTATS(1928,0)
 !        1. Compute the vertical correlation matrices
 
 ALLOCATE (ZFGEGVNS(NFLEVG,NUMP))
@@ -203,6 +200,7 @@ DO JN=0,KNUMB-1
     ZFGEGVNO3(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
   ENDIF
 ENDDO
+CALL GSTATS(1928,1)
 
 ! Gather global FGExxxx arrays on each PE. This routine is only coded
 ! to work if KNUMB-1==NSMAX, like the rest of the sujbcor routine.
@@ -222,6 +220,7 @@ ENDIF
 
 !         2.1 Extract the horizontal variance spectra, level by level
 
+CALL GSTATS(1929,0)
 DO J1=1,NFLEVG+1
   DO J2=1,NFLEVG+1
     ZTCOVTPS(J1,J2)=SUM(PCOVTPS(J1,J2,:))
@@ -409,6 +408,7 @@ IF (KPRT >= 1) THEN
     WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORQ(J2,J1)),J2=1,NFLEVG)
   ENDDO
 ENDIF
+CALL GSTATS(1929,1)
 
 !            9. Print implied horizontal correlation structures
 
@@ -516,7 +516,6 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
   ENDIF
 ENDDO VARIABLE_LOOP
 
-CALL GSTATS(1929,1)
 !---------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOR',1,ZHOOK_HANDLE)

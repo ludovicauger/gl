@@ -69,7 +69,6 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
@@ -204,9 +203,7 @@ IF( KSIGN == -1 )THEN
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(702,0)
     CALL MPL_BARRIER(CDSTRING='TRMTOV:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(702,1)
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -312,9 +309,7 @@ ELSEIF( KSIGN == +1 )THEN
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(702,0)
     CALL MPL_BARRIER(CDSTRING='TRMTOV:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(702,1)
   ENDIF
 
 !     ------------------------------------------------------------------

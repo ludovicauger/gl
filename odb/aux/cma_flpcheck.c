@@ -4,6 +4,8 @@
 
 #include "cmaio.h"
 
+extern void codb_procdata_(int *myproc, int *nproc, int *pid, 
+			   int *it, int *inumt); /* from "odb.h" */
 #ifdef VPP
 #ifndef VPP_HAS_TRUNC
 /* VPP doesn't have the trunc() function in math.h ... sigh ... so "invent" one  */
@@ -202,10 +204,9 @@ odb_flpcheck_(const double d[],
   if (first_time) {
     char *env = getenv("ODB_FLPCHECK");
     if (env) {
-      extern void codb_procdata_(int *myproc, int *nproc, int *pid); /* from "odb.h" */
       int myproc = 0;
       int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       do_test = (value == -1 || value == myproc) ? 1 : 0;
       if (do_test) {
 	fprintf(stderr,
@@ -238,10 +239,9 @@ odb_intcheck_(const double d[],
   if (first_time) {
     char *env = getenv("ODB_INTCHECK");
     if (env) {
-      extern void codb_procdata_(int *myproc, int *nproc, int *pid); /* from "odb.h" */
       int myproc = 0;
       int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       do_test = (value == -1 || value == myproc) ? 1 : 0;
       if (do_test) {
 	fprintf(stderr,
@@ -260,8 +260,8 @@ odb_intcheck_(const double d[],
     int UNSIGN = *test_unsigned_only;
 
     if (UNSIGN) { /* test in unsigned sense only */
-      minimum =           0;
-      maximum =  4294967295;
+      minimum =           0U;
+      maximum =  4294967295U;
     }
     else {
       minimum = -2147483647;

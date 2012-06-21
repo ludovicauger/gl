@@ -3,7 +3,6 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
 USE YOMCT0   , ONLY : NPROC
@@ -78,6 +77,7 @@ USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,11 +100,8 @@ REAL(KIND=JPRB) :: ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,KNFG)
 INTEGER(KIND=JPIM) :: IEND, IFLD, IST, JBLOC, JFLD, JFP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-END INTERFACE
-
 #include "diwrgrfp.intfb.h"
+#include "sc2rdgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 

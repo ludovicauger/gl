@@ -56,49 +56,9 @@ INTEGER(KIND=JPIM) :: IERR,IU, KIU1
 LOGICAL LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "nammts.h"
-
-#include "posnam.intfb.h"
-#include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('PHRTSETUP',0,ZHOOK_HANDLE)
 
-!
-!-------------------------------------------------
-! MTS default values.
-!-------------------------------------------------
-!
-LMTS=.FALSE.
-LMTSCL=.FALSE.
-NSAT=1 !for only one satellite NSAT = 1
-       !This reflects the order in which coefficients are loaded in RTTVI
-NTYPE=7
-NHLIM=-9999
-!
-!-------------------------------------------------
-! Read namelist.
-!-------------------------------------------------
-!
-CALL POSNAM(NULNAM,'NAMMTS')
-READ(NULNAM,NAMMTS)
-!
-!-------------------------------------------------
-! Print final values.
-!-------------------------------------------------
-!
-WRITE(UNIT=KULOUT,FMT=*) 'LMTS = ',LMTS &
- &,'LMTSCL = ',LMTSCL &
- &,'NSAT = ',NSAT &
- &,'NTYPE = ',NTYPE&
- &,'NHLIM = ',NHLIM
-
-!*
-IF (LMTS) THEN
-!IF ( NCONF==1 ) THEN
-!  JPCH=2
-!  JPCHUS=2
-!  JPCHPF=JJPF*JPCHUS
-!END IF
 
 !*     1.  LOAD RT COEFFICIENTS
 
@@ -223,7 +183,6 @@ O3CLRT=(/&
  &0.616040E-07_JPRB, 0.567638E-07_JPRB, 0.521222E-07_JPRB, 0.479273E-07_JPRB,&
  &0.443969E-07_JPRB, 0.419678E-07_JPRB, 0.409984E-07_JPRB /)
 
-ENDIF   ! <== fin du test sur LMTS
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('PHRTSETUP',1,ZHOOK_HANDLE)

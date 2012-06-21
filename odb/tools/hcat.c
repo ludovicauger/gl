@@ -13,21 +13,21 @@ static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
 #define USAGE \
-   "\nUsage(s): %s\n" ## \
-   "  [-v]  for more verbose output\n" ## \
-   "  [-V]  for version number\n" ## \
-   "  [-n npools]  for number of (input) pools to scan\n" ## \
-   "  [-H hdrsize] for alternative HDRSIZE\n" ## \
-   "  [-z]  write zero-length files\n" ## \
-   "  [-Z]  do *not* write zero-length files (the default)\n" ## \
-   "  [-f]  enforce overwriting existing file(s) [dangerous!]\n" ## \
-   "\n" ## \
-   "# Scans & prints table of contents (use -m to aid in I/O-map creation):\n" ## \
-   "  -t [-i input_filename] [-m]\n\n" ## \
-   "# Split (I/O-method#4 to #1 -conversion):\n" ## \
-   "  -s [-i input_filename] [-o output_file_template]\n\n" ## \
-   "# Concatenate (I/O-method#1 to #4 -conversion) *Not implemented yet*:\n" ## \
-   "  -c [-i input_filename] [-o output_file_template] [-S chunk_size_MB] [-G group_size]\n\n" ## \
+   "\nUsage(s): %s\n" \
+   "  [-v]  for more verbose output\n" \
+   "  [-V]  for version number\n" \
+   "  [-n npools]  for number of (input) pools to scan\n" \
+   "  [-H hdrsize] for alternative HDRSIZE\n" \
+   "  [-z]  write zero-length files\n" \
+   "  [-Z]  do *not* write zero-length files (the default)\n" \
+   "  [-f]  enforce overwriting existing file(s) [dangerous!]\n" \
+   "\n" \
+   "# Scans & prints table of contents (use -m to aid in I/O-map creation):\n" \
+   "  -t [-i input_filename] [-m]\n\n" \
+   "# Split (I/O-method#4 to #1 -conversion):\n" \
+   "  -s [-i input_filename] [-o output_file_template]\n\n" \
+   "# Concatenate (I/O-method#1 to #4 -conversion) *Not implemented yet*:\n" \
+   "  -c [-i input_filename] [-o output_file_template] [-S chunk_size_MB] [-G group_size]\n\n" \
    "# The default values: -Z ; -H %d ; -S %d ; -G %d\n"
 
 #define FLAGS "cfG:hH:i:mn:o:sS:tvVzZ"
@@ -63,16 +63,16 @@ unmassage_name(const char *in, const int procid)
 {
   char *p = NULL;
   char *out = NULL;
+  int len = strlen(in) + 50;
+  ALLOCX(p, len);
   if (strchr(in,'%')) {
-    int len = strlen(in) + 50;
-    ALLOC(p, len);
     sprintf(p,in,procid);
   }
   else {
-    p = STRDUP(in);
+    strcpy(p,in);
   }
   out = IOtruename(p); /* FREE()'able */
-  FREE(p);
+  FREEX(p);
   return out;
 }
 
@@ -106,7 +106,7 @@ toc(int tocmode)
 	if (rc == len && icat == hcat) {
 	  int *hdr;
 	  int blk = 0;
-	  ALLOC(hdr,hdrsize);
+	  ALLOCX(hdr,hdrsize);
 	  for (;;) {
 	    unsigned char *p = NULL;
 	    int nw, ndata;
@@ -144,7 +144,7 @@ toc(int tocmode)
 	    else {
 	      ndata = nbytes;
 	    }
-	    ALLOC(p, ndata);
+	    ALLOCX(p, ndata); /* Introduce data chunking one-day; ndata may be large */
 	    cma_readb_(&In, p, &ndata, &rc);
 	    if (!tocmode && rc == ndata && (nbytes > 0 || (zerolen && nbytes == 0))) {
 	      int Out = -1;
@@ -175,7 +175,7 @@ toc(int tocmode)
 	      FREE(fout);
 	      rc = ndata;
 	    }
-	    FREE(p);
+	    FREEX(p);
 	    if (rc != ndata) {
 	      fprintf(stderr,
 		      "***Error: Unable to read data from file '%s', block#%d : ndata=%d, rc=%d\n", 
@@ -184,7 +184,7 @@ toc(int tocmode)
 	      goto finish; /* Error */
 	    }
 	  } /* for (;;) */
-	  FREE(hdr);
+	  FREEX(hdr);
 	}
 	else {
 	  fprintf(stderr,
@@ -349,40 +349,3 @@ main(int argc, char *argv[])
 		NULL,NULL,NULL,NULL,NULL,0,0,0,0,0,0);
   */
 }
-
-
-/*************************/
-/* dummy cma_prt_stat_() */
-/*************************/
-
-void
-cma_prt_stat_(const int *ftn_unit, const int *cma_unit,
-              const int *binno, const int *numbins,
-              const int *fileno,
-              const char *str_open_time,  const char *str_close_time,
-              const char *logical_name,   const char *true_name,
-              const char *pipecmd,        const char *cmd,
-              const int *read_only, const int *packmethod, const int *blocksize,
-              const int *numddrs,   const int *lenddrs,
-              const int *numobs,    const int *maxreplen,  const int *cmalen,
-              const int *filesize,  const int *filepos, const int *blksize,
-              const int *bytes,     const int *num_trans,
-              const int *readbuf_len, const int *readbuf_is_alloc,
-              const int *writebuf_len, const int *writebuf_is_alloc,
-              const int *prealloc, const int *extent,
-              const int *mrfs_flag,
-              const double *walltime,  const double *xfer_speed,
-              const double *usercpu,   const double *syscpu,
-              /* Hidden arguments */
-              int str_open_time_len,  int str_close_time_len,
-              int logical_name_len,   int true_name_len,
-              int pipecmd_len,        int cmd_len
-              )
-{
-  /* A dummy replacement routine to avoid the need to
-     have Fortran I/O library linked into the C-code.
-     This routine might be called from cma_close_(),
-     called by ODB_fclose() */
-  return;
-}
-

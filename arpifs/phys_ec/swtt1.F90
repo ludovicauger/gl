@@ -48,6 +48,7 @@ SUBROUTINE SWTT1 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND, PU, PTR )
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 95-01-20
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
    
 !-----------------------------------------------------------------------
@@ -77,6 +78,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS)
 !              ------------
 
 REAL(KIND=JPRB) :: ZR1(KLON), ZR2(KLON), ZU(KLON)
+REAL(KIND=JPRB) :: ZRR
 
 INTEGER(KIND=JPIM) :: IA, JA, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -99,10 +101,11 @@ DO JA = 1,KABS
      & * ( BPAD(KNU,IA,3) + ZU(JL) * (BPAD(KNU,IA,4) + ZU(JL)&
      & * ( BPAD(KNU,IA,5) + ZU(JL) * (BPAD(KNU,IA,6) + ZU(JL)&
      & * ( BPAD(KNU,IA,7) ))))))  
+    ZRR=1.0_JPRB/ZR2(JL)
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
-    PTR(JL,JA) = (ZR1(JL)/ZR2(JL)) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
+    PTR(JL,JA) = (ZR1(JL)*ZRR) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
   ENDDO
 ENDDO
 

@@ -25,7 +25,8 @@ fi
 
 db=`basename $1`
 ddfile=$1.dd
-ddl_file=$1.ddl
+#ddl_file=$1.ddl
+ddl_file=$1.sch
 ddl_dir=`dirname $1`
 
 if [[ ! -f $ddfile ]] ; then
@@ -69,6 +70,7 @@ done
 
 # Compile
 cd $ddl_dir
-odbcomp $ddl_file
+#odbcomp $ddl_file
+newodb $ddl_file
 
 exit 0

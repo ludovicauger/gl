@@ -17,7 +17,7 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RCORDIT  ,RCORDIH  ,RCORDIF  ,RKRF     ,&
  & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
- & FRANDH   ,SLEVDH   ,SLEVDH2  ,&
+ & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
  & HDSRVOR  ,HDSRDIV  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
 USE YOMSTA   , ONLY : STPRE    ,RTSUR    ,RTTROP   ,RDTDZ1
 USE YOMCST   , ONLY : RG       ,RD
@@ -46,8 +46,7 @@ USE YOM_YGFL , ONLY : YQ       ,YO3
 !            Z_PDILEV and Z_PDILEV_VOR between ARPEGE and ALADIN: in ALADIN 
 !            there is only a subset of options available, which match
 !            Z_PDILEV=Z_PDILEV_VOR, so Z_PDILEV is used (in suehdf.F90) but
-!            not Z_PDILEV_VOR. For ALADIN, Z_PDILEV is computed in fchdif.h,
-!            this interface is used only in ALADIN but not in ARPEGE.
+!            not Z_PDILEV_VOR.
 !          - For GFL variables, the old passive scalars are now considered
 !            as obsolete features, and there are not any longer diffused;
 !            GFL variables other than "q" and "O3" are not diffused.
@@ -107,6 +106,8 @@ USE YOM_YGFL , ONLY : YQ       ,YO3
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.YESSAD (Dec 2003): cleaning horizontal diffusion.
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!        K. Yessad: (jul 2004) bound the increase of hor diffusion
+!         in the upper stratosphere.
 !     ------------------------------------------------------------------
 
 #endif
@@ -149,23 +150,29 @@ PDISPE(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
  & (SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB))-FRANDH)&
  & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
 PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
- & (SQRT(MAX(0.0_JPRB,REAL(KN*(KN+1)-2,JPRB)/REAL(KMAX*(KMAX+1)-2,JPRB)))-FRANDH)&
+ & (SQRT(MAX(0.0_JPRB,REAL(KN*(KN+1)-2,JPRB)/REAL(KMAX*(KMAX+1)-2,JPRB))) &
+ & -FRANDH)&
  & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
 PDISPEL(KN,KMAX,PEXPDH,KL)=&
- & 1.0_JPRB* (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
+ & 1.0_JPRB* &
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
  & **PEXPDH      *(Z_PDILEV(KL)-1.0_JPRB)+&
- & 0.0_JPRB*(MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
+ & 0.0_JPRB* &
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
  & **(PEXPDH*3/2)*(Z_PDILEV(KL)-1.0_JPRB)+&
- & 1.0_JPRB*(MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
+ & 1.0_JPRB* &
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
  & **(PEXPDH    )  
 PDISPEE(KN,KMAX,PEXPDH,KL)=&
- & 1.0_JPRB* (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
- & **PEXPDH      *(Z_PDILEV(KL)-1.0_JPRB)+&
- & 0.0_JPRB*(MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
+ & 1.0_JPRB* &
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
+ & **PEXPDH      *(Z_PDILEV(KL)-1.0_JPRB)+ 0.0_JPRB*&
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
  & **(PEXPDH*3/2)*(Z_PDILEV(KL)-1.0_JPRB)  
 PDISPEX(KN,KMAX,PEXPDH,KL)=&
- & 5._JPRB* (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))&
- & **2*MAX(9._JPRB-KL,0.0_JPRB)  
+ & 5._JPRB* &
+ & (MAX(0.0_JPRB,(SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB)))))**2&
+ & *MAX(9._JPRB-KL,0.0_JPRB)  
 
 !     ------------------------------------------------------------------
 
@@ -256,12 +263,14 @@ IF(LECMWF) THEN
         ENDIF
         IF (YQ%LSP) THEN
           IF(HDIRQ  > 1.0_JPRB) THEN
-            RDIGFL(JLEV,JN,YQ%MPSP)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
+            RDIGFL(JLEV,JN,YQ%MPSP)= &
+             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
           ENDIF
         ENDIF
         IF (YO3%LSP) THEN
           IF(HDIRO3 > 1.0_JPRB) THEN
-            RDIGFL(JLEV,JN,YO3%MPSP)=Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+            RDIGFL(JLEV,JN,YO3%MPSP)= &
+             & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
           ENDIF
         ENDIF
         IF(LNHDYN) THEN
@@ -320,7 +329,8 @@ IF (.NOT.LECMWF) THEN
 
     !*       2.2.1 3D variables:
 
-    !   * GMV variables (other than T for numerical diffusion), and GFL variables.
+    !   * GMV variables (other than T for numerical diffusion),
+    !     and GFL variables.
 
     LEVEL_LOOP3_HDI : DO JLEV=1,NFLEVL
 
@@ -359,9 +369,12 @@ IF (.NOT.LECMWF) THEN
            & MAX(ZEPS,ZP1DH*PDISPE(JN,INSDH,REXPDH)&
            & -ZP2DH*PDISPE(JN,NSMAX,REXPDH))  
           Z_PDILEV_VOR(ILEV)=(ZP1DH-ZBDHVOR)/(STPRE(ILEV)-ZBDHVOR)
+          Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=(ZP1DH-ZBDH)/(STPRE(ILEV)-ZBDH)
+          Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
           IF (LDSLHD) THEN
-            ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
+            ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH) &
+             & *MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
             ZPKDH=PDISPE(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(ILEV)-SDRED)
           ELSE
             ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH)*Z_PDILEV_VOR(ILEV)
@@ -372,9 +385,12 @@ IF (.NOT.LECMWF) THEN
           ! THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
           ! AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
           Z_PDILEV_VOR(ILEV)=ZP1DH/STPRE(ILEV)
+          Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=ZP1DH/STPRE(ILEV)
+          Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
           IF (LDSLHD) THEN
-            ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDH)*MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
+            ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDH) &
+             & *MAX(0.0_JPRB,Z_PDILEV_VOR(ILEV)-SDRED)
             ZPKDH=PDISPE(JN,INSDH,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(ILEV)-SDRED)
           ELSE
             ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDH)*Z_PDILEV_VOR(ILEV)
@@ -479,6 +495,7 @@ IF (.NOT.LECMWF) THEN
              & MAX(ZEPS,ZP1DH*PDISPE(JN,INSDH,REXPDH)&
              & -ZP2DH*PDISPE(JN,NSMAX,REXPDH))  
             Z_PDILEV(JLEVG)=(ZP1DH-ZBDH)/(STPRE(JLEVG)-ZBDH)
+            Z_PDILEV(JLEVG)=MIN(Z_PDILEV(JLEVG),1.0_JPRB/SLEVDH3)
             IF (LDSLHD) THEN
               ZPKDH=PDISPE(JN,NSMAX,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(JLEVG)-SDRED)
             ELSE
@@ -489,6 +506,7 @@ IF (.NOT.LECMWF) THEN
             !   THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
             !   AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
             Z_PDILEV(JLEVG)=ZP1DH/STPRE(JLEVG)
+            Z_PDILEV(JLEVG)=MIN(Z_PDILEV(JLEVG),1.0_JPRB/SLEVDH3)
             IF (LDSLHD) THEN
               ZPKDH=PDISPE(JN,INSDH,REXPDH)*MAX(0.0_JPRB,Z_PDILEV(JLEVG)-SDRED)
             ELSE
@@ -564,7 +582,9 @@ IF ((.NOT.LECMWF).AND.LDSLHD.AND.(NFLEVG > 1)) THEN
            & MAX(ZEPS,ZP1DH*PDISPE(JN,INSDH,REXPDHS)&
            & -ZP2DH*PDISPE(JN,NSMAX,REXPDHS))  
           Z_PDILEV_VOR(ILEV)=(ZP1DH-ZBDHVOR)/(STPRE(ILEV)-ZBDHVOR)
+          Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=(ZP1DH-ZBDH)/(STPRE(ILEV)-ZBDH)
+          Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
           ZPKDHVOR=PDISPVOR(JN,NSMAX,REXPDH)*Z_PDILEV_VOR(ILEV)
           ZPKDH=PDISPE(JN,NSMAX,REXPDH)*Z_PDILEV(ILEV)
         ELSE
@@ -572,7 +592,9 @@ IF ((.NOT.LECMWF).AND.LDSLHD.AND.(NFLEVG > 1)) THEN
           !   THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
           !   AND THE TRUNCATION IS MIN(NSMAX,NSREFDH)
           Z_PDILEV_VOR(ILEV)=ZP1DH/STPRE(ILEV)
+          Z_PDILEV_VOR(ILEV)=MIN(Z_PDILEV_VOR(ILEV),1.0_JPRB/SLEVDH3)
           Z_PDILEV(ILEV)=ZP1DH/STPRE(ILEV)
+          Z_PDILEV(ILEV)=MIN(Z_PDILEV(ILEV),1.0_JPRB/SLEVDH3)
           ZPKDHVOR=PDISPVOR(JN,INSDH,REXPDH)*Z_PDILEV_VOR(ILEV)
           ZPKDH=PDISPE(JN,INSDH,REXPDH)*Z_PDILEV(ILEV)
         ENDIF

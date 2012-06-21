@@ -9,7 +9,7 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
  & NFPIVEC ,NFPISCA  ,NFPIVECG ,NFPISCAG ,NFPUVMN  ,NFPBFIN  , &
  & NFPBFOUT  
 USE YOMFPC   , ONLY : CFPFMT   ,LTRACEFP
-USE YOMCT0   , ONLY : LALLOPR
+USE YOMCT0   , ONLY : LALLOPR  ,LFPART2
 USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
@@ -63,17 +63,20 @@ USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !    R. El Khatib : 03-08-26 LFPMAT (bugfix)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 04-08-10 optimisation
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF 
 LOGICAL           ,INTENT(IN)    :: LDCONF 
 CHARACTER (LEN = 1) ::  CLVFP,CLHFP,CLLFP,CLWFP
 INTEGER(KIND=JPIM) :: IEN, IST, JSCAN
 
 LOGICAL, SAVE :: LLFILTER=.FALSE.
+LOGICAL :: LLSCAN1
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cpvpospr.intfb.h"
@@ -99,6 +102,7 @@ ELSE
   IST=0
   IEN=0
 ENDIF
+LLSCAN1=.TRUE.
 
 !*       2. LOOP ON SCANS
 !           -------------
@@ -168,8 +172,15 @@ DO JSCAN=IST,IEN
 
 !        2.2.1 VERTICAL POST-PROCESSING
 
-    CDCONF(2:2)='A'
-    CDCONF(3:3)='A'
+
+    IF (LDCONF .AND. .NOT.LLSCAN1 .AND. .NOT.LFPART2) THEN
+      CDCONF(2:2)='0'
+      CDCONF(3:3)='0'
+    ELSE
+      CDCONF(2:2)='A'
+      CDCONF(3:3)='A'
+      LLSCAN1=.FALSE.
+    ENDIF
     CDCONF(4:4)='0'
     CDCONF(5:5)=CLVFP
     CDCONF(6:6)='0'

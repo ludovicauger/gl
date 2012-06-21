@@ -12,7 +12,7 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG   ,NDLON  
+ & NDGLG    ,NDLON  
 USE YOMDPHY  , ONLY : NCSS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
@@ -38,13 +38,6 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     extension of sea-ice, and snow cover is modified according to land use 
 !     type (ice cap or not), provided that the corresponding fields are present 
 !     in the initial clim file.
-!     The target grid is a regular grid (geographical or in plane projection).
-
-!     Input data are coming from :
-!    -an old NCAR climatology for surface temperature and moisture
-!    -AMIP1 mean data for sea surface temperature and sea-ice extent
-!     ALL input fields are organized from 0 to 360(E) deg in longitude
-!                                    from North to South in latitude
 
 !**   INTERFACE.
 !     ----------
@@ -55,6 +48,13 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     -------
 
 !     The  source dataset is read on unit 2.
+!     Input data are coming from :
+!    -an old NCAR climatology for surface temperature and moisture
+!    -AMIP1 mean data for sea surface temperature and sea-ice extent
+!     ALL input fields are organized from 0 to 360(E) deg in longitude
+!                                    from North to South in latitude
+
+!     The target grid is a regular grid (geographical or in plane projection).
 !     A subgrid of the final grid is introduced for interpolation
 !     The values on the subgrid is obtained by a 12-point interpolation operator
 !     applied on the source grid.
@@ -107,7 +107,8 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     D. Giard 00-03-10 : roughness length of sea-ice;  preparing the case when 
 !                         the initial albedo does not fit the minimum sea-ice 
 !                         extension; small corrections for fields headers
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud 03-10-01 : CY28 Cleaning
+!     D. Giard 04-09-15 : cosmetic changes after automatic ones 
 
 #endif
 
@@ -146,29 +147,28 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
 ! Writing
 REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,0:NCSS+JPNC)
-
 REAL(KIND=JPRB) :: ZTSHT(NCSS+1)
-INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
-CHARACTER :: CLPREF(0:NCSS+JPNC)*8,CLSUFF(0:NCSS+JPNC)*12
-CHARACTER :: CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
-LOGICAL :: LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC)
-
-INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
- & IFL, IFLD, IGRB, IINF, ILAP, ILEN2, IMD, &
- & IMES, IMF, INFL, INIV, INUM, IPNF, IREP, &
- & ISN, ITFING, ITRN, IWR, IXFING, IYFING, J, &
- & JC, JCS, JF, JJ, JM  
-
-LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
-
-REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST,&
- & ZHU, ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, &
- & ZTS, ZWR, ZWSHT, ZXSN, ZYSN  
 
 REAL(KIND=JPRB) :: FOHU
 REAL(KIND=JPRB) :: FOSN
 REAL(KIND=JPRB) :: FOWR
+
+REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST, ZHU, &
+ & ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, ZTS, ZWR, ZWSHT, ZXSN, ZYSN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
+INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
+ & IFL, IFLD, IGRB, IINF, ILAP, ILEN2, IMD, IMES, IMF, INFL, &
+ & INIV, INUM, IPNF, IREP, ISN, ITFING, ITRN, IWR, IXFING, IYFING, &
+ & J, JC, JCS, JF, JJ, JM  
+
+CHARACTER :: CLPREF(0:NCSS+JPNC)*8,CLSUFF(0:NCSS+JPNC)*12
+CHARACTER :: CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
+
+LOGICAL :: LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC)
+LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
+
 
 #include "fcttrm.h"
 !------------------------------------------------------------------------
@@ -198,14 +198,14 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
+
 !     1.1 Number and position of fields
 
 !  IPNF= Number of ARPEGE fields to be derived
 !  ICS = Number of soil layers for temperature
 !  IWR = Position of moisture fields
 !  ISN = Position of snow fields
-
-IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
 LLNEW= NCSS > 1.OR. LSOLV
 IPNF=JPNC+NCSS
 IF (LLNEW) THEN
@@ -571,11 +571,7 @@ DEALLOCATE ( ZALB )
 
 DO JM=1,12
   WRITE(UNIT=CLSHELL,FMT='(''cp Const.Clim Const.Clim.'',I2.2)')JM
-  #if defined(CRAY)
-  CALL ISHELL (CLSHELL)
-  #else
   CALL SYSTEM (CLSHELL)
-  #endif
 ENDDO
 
 !     5.2 Name of records

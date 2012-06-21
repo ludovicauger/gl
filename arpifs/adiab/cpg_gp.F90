@@ -1,9 +1,8 @@
 SUBROUTINE CPG_GP( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF, &
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
- & LDLNHSITER,LDLFSTEP,LDLDIAB,LDLSLPHY,LDLADNMI, &
+ & LDLFSTEP,LDLDIAB,LDLSLPHY,LDLADNMI, &
  & PTE, &
  & PGM,PGNORDL,PGNORDM,PRCORIC, &
  & PGNORDLCL,PGNORDMCL,PGNORDMCM, &
@@ -54,17 +53,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,&
  & NPROMVC  ,NFGPNH    
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LVERCOR  ,&
- & LRUBC ,LPC_NOTR , LPC_OLD, LPC_FULL ,LPC_XIDT, LTENC,LFULLIMP  
+ & LRUBC , LPC_OLD, LPC_FULL ,LTENC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
-USE YOMDYN   , ONLY : SITLAH   ,SITLAF   ,SIDPHI   ,LADVFW   ,NCURRENT_ITER
+USE YOMDYN   , ONLY : SITLAH   ,SITLAF   ,SIDPHI   ,LADVFW   ,LPC_XIDT ,&
+ & NCURRENT_ITER
 USE YOMDYNA  , ONLY : NPDVAR
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,NSTTYP   ,&
- & RSTRET  
-USE YOMSC2   , ONLY :  NFLDSLB2
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
+USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YO3,YA
-USE YEMGNHB  , ONLY : GPNHBUF
+USE YOMGNHB  , ONLY : GPNHBUF
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOPNH , ONLY : LTRAJNH  ,NG3NH95
@@ -83,12 +82,10 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFITM   ,MVVIVEG  ,&
  & MVVD2    ,MVVZ0H   ,MVUST  
 USE PTRSLB2  , ONLY : &
  & MSLB2VVEL,&
- & MSLB2VCVWEI,&
- & MSLB2PCU1 ,MSLB2PCV1 ,MSLB2PCT1 ,&
- & MSLB2PCPD1,MSLB2PCVD1,MSLB2PCSP1  
+ & MSLB2VCVWEI
 USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 USE YOMAUX   , ONLY : NFLDSLB2AUX, MSLB2VDAUX1
-USE YOMGMV
+USE YOMGMV   , ONLY : YT0,YT9,YT1,YAUX,NDIMGMV,NDIMGMVS
 
 #ifdef DOC
 !**** *CPG_GP* - Grid point calculations:
@@ -117,15 +114,13 @@ USE YOMGMV
 
 !     INPUT:
 !     ------
-!        CDCONF    : configuration.
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
-!        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
 !        LDLFSTEP  : .T.: first time-step?
-!        LDLDIAB   : .T. if complete physics is activated.
+!        LDLDIAB   : .T. if complete physics is activated and predictor step.
 !        LDLSLPHY  : .T.: split physics activated.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PTE       : 1. or 0. according to different configurations.
@@ -205,7 +200,7 @@ USE YOMGMV
 !                    on interlayers.
 !        PSDIV0    : vertical integral of divergence without
 !                   "lrubc" and "delta m=1" contributions.
-!        PDIVP0    : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )" on layers.
+!        PDIVP0    : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )" on layers
 !        PSDFI0    : vertical integral of divergence with
 !                    "lrubc" and with "delta m=1" contributions
 !                    for "etadot d prehyd / d eta", and with the
@@ -272,45 +267,47 @@ USE YOMGMV
 !     -------
 !        K. YESSAD, after parts 1, 2 and 3 of old CPG. 
 
-!     Modifications.
-!     --------------
-!      Original : 01-08-16
-!      01-11-15 : C. Fischer - NPDVAR becomes IPDVAR before merge to CY24R4
-!      01-12-11 : C. Fischer - NPDVAR reappears
-!      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!      03-2002      J.Vivoda : - nonlinear model calculation organized according time
-!                              - PC schemes for NH dynamics (LPC_XXXX keys)
-!      02-04-22 : C. Fischer - add call to wrnhtrajm (moved from mf_phys)
-!      02-09-18 : C. Moussy  - add call gptenc (1.1) 
-!      02-07-09 : C. Fischer - add cdlock values to calls (gphluv,gphlwi,gnhgrp)
-!      02-09-30 : P. Smolikova - variable d4 in NH
-!      12-10-2002, J. Masek  - phasing of PC bugfix
-!                            - introducing new sponge (modified interface
-!                              to GPSPNG, LEPONGE replaced by NSPONGE)
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
-!      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!      03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. YESSAD (Jan 2004): split GPSPV into GPSPV + GPMPFC_GMVS;
-!       remove PZSPT.. array and use PGMVS instead.
-
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 01-08-16
+!   01-11-15 : C. Fischer - NPDVAR becomes IPDVAR before merge to CY24R4
+!   01-12-11 : C. Fischer - NPDVAR reappears
+!   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
+!   03-2002      J.Vivoda : - nonlinear model calculation organized according 
+!                             time
+!                           - PC schemes for NH dynamics (LPC_XXXX keys)
+!   02-04-22 : C. Fischer - add call to wrnhtrajm (moved from mf_phys)
+!   02-09-18 : C. Moussy  - add call gptenc (1.1) 
+!   02-07-09 : C. Fischer - add cdlock values to calls (gphluv,gphlwi,gnhgrp)
+!   02-09-30 : P. Smolikova - variable d4 in NH
+!   12-10-2002, J. Masek  - phasing of PC bugfix
+!                         - introducing new sponge (modified interface
+!                           to GPSPNG, LEPONGE replaced by NSPONGE)
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
+!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!   03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
+!      Jan-2004 K. YESSAD  split GPSPV into GPSPV + GPMPFC_GMVS;
+!               remove PZSPT.. array and use PGMVS instead.
+!   03-Jun-2004 J. Masek  NH cleaning (NPDVAR, LFULLIMP, LPC_NOTR)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 LOGICAL           ,INTENT(IN)    :: LDLSLPHY 
@@ -418,32 +415,39 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 INTEGER(KIND=JPIM) :: IFLAG, IFLD0, IFLD9, IITFIELDS, INHFIELDS
 INTEGER(KIND=JPIM) :: JFLD, JLEV, JROF
 LOGICAL :: LLNEWGRP
-LOGICAL :: LLPC_CORRECTOR
 LOGICAL :: LLSTR
 
 !     ==== SPECIFIC "LVERCOR=T" QUANTITIES ===
 !     ==== COMPUTED IN GPVC... ROUTINES ======
-REAL(KIND=JPRB) :: ZVCMUS0FL(NPROMVC,NFLEVG) ! zonal comp of "rssavnabla mu_s" on lay.
-REAL(KIND=JPRB) :: ZVCMUS0FM(NPROMVC,NFLEVG) ! merid comp of "rssavnabla mu_s" on lay.
-REAL(KIND=JPRB) :: ZVCTS0FL(NPROMVC,NFLEVG)  ! zonal comp of "rssavnabla Ts" on lay.
-REAL(KIND=JPRB) :: ZVCTS0FM(NPROMVC,NFLEVG)  ! merid comp of "rssavnabla Ts" on lay.
+REAL(KIND=JPRB) :: ZVCMUS0FL(NPROMVC,NFLEVG) ! zonal comp of "rssavnabla mu_s"
+!                                              on layers.
+REAL(KIND=JPRB) :: ZVCMUS0FM(NPROMVC,NFLEVG) ! merid comp of "rssavnabla mu_s"
+!                                              on layers.
+REAL(KIND=JPRB) :: ZVCTS0FL(NPROMVC,NFLEVG)  ! zonal comp of "rssavnabla Ts"
+!                                              on layers.
+REAL(KIND=JPRB) :: ZVCTS0FM(NPROMVC,NFLEVG)  ! merid comp of "rssavnabla Ts"
+!                                              on layers.
 REAL(KIND=JPRB) :: ZVCRSSA9H(NPROMVC,0:NFLEVG)!"rs/a" on interlayers at t-dt.
 REAL(KIND=JPRB) :: ZVCASRS9H(NPROMVC,0:NFLEVG)!"a/rs" on interlayers at t-dt.
 !    ==== MISCELLANEOUS ======================
 REAL(KIND=JPRB) :: ZALPH0L(NPROMA,NFLEVG)    ! cf. PALPHL in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZALPH0M(NPROMA,NFLEVG)    ! cf. PALPHM in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZALPHPL0L(NPROMA,NFLEVG)  ! cf. PALPHPLL in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZALPHPL0M(NPROMA,NFLEVG)  ! cf. PALPHPLM in GPGRXYB (time t).
+REAL(KIND=JPRB) :: ZALPHPL0L(NPROMA,NFLEVG)  ! cf. PALPHPLL in GPGRXYB (time t)
+REAL(KIND=JPRB) :: ZALPHPL0M(NPROMA,NFLEVG)  ! cf. PALPHPLM in GPGRXYB (time t)
 REAL(KIND=JPRB) :: ZKAP9(NPROMM,NFLEVG)      ! "R/cp" (time t-dt).
 REAL(KIND=JPRB) :: ZLNPR0L(NPROMA,NFLEVG)    ! cf. PLNPRL in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZLNPR0M(NPROMA,NFLEVG)    ! cf. PLNPRM in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZNHPRE0L(NPROMNH,NFLEVG)  ! zon comp of "rssavnabla pre" on lay (t).
-REAL(KIND=JPRB) :: ZNHPRE0M(NPROMNH,NFLEVG)  ! mer comp of "rssavnabla pre" on lay (t).
-REAL(KIND=JPRB) :: ZPHI0HL(NPROMA,0:NFLEVG)  ! cf. PHIHL in GPGRGEO (time t-dt).
-REAL(KIND=JPRB) :: ZPHI0HM(NPROMA,0:NFLEVG)  ! cf. PHIHM in GPGRGEO (time t-dt).
+REAL(KIND=JPRB) :: ZNHPRE0L(NPROMNH,NFLEVG)  ! zon comp of "rssavnabla pre"
+!                                              on layer (t).
+REAL(KIND=JPRB) :: ZNHPRE0M(NPROMNH,NFLEVG)  ! mer comp of "rssavnabla pre"
+!                                              on layer (t).
+REAL(KIND=JPRB) :: ZPHI0HL(NPROMA,0:NFLEVG)  ! cf. PHIHL in GPGRGEO (time t-dt)
+REAL(KIND=JPRB) :: ZPHI0HM(NPROMA,0:NFLEVG)  ! cf. PHIHM in GPGRGEO (time t-dt)
 REAL(KIND=JPRB) :: ZPREHYDSPRE0(NPROMA,NFLEVG) ! "prehyd/pre" on layers.
-REAL(KIND=JPRB) :: ZPRE9L(NPROMA)            ! zonal comp of "rssavnabla prehyds" at t-dt
-REAL(KIND=JPRB) :: ZPRE9M(NPROMA)            ! merid comp of "rssavnabla prehyds" at t-dt
+REAL(KIND=JPRB) :: ZPRE9L(NPROMA)            ! zonal comp of
+!                                              "rssavnabla prehyds" at t-dt
+REAL(KIND=JPRB) :: ZPRE9M(NPROMA)            ! merid comp of
+!                                              "rssavnabla prehyds" at t-dt
 REAL(KIND=JPRB) :: ZRPRE0(NPROMA,NFLEVG)     ! cf. PRPRES in GPXYB (time t).
 REAL(KIND=JPRB) :: ZRPRE0F(NPROMA,NFLEVG)    ! cf. PRPREF in GPCTY (time t).
 REAL(KIND=JPRB) :: ZRPRE9(NPROMA,NFLEVG)     ! cf. PRPRES in GPXYB (time t-dt).
@@ -454,20 +458,14 @@ REAL(KIND=JPRB) :: ZRRED9(NPROMNH,NFLEVG)    ! "R/(1.+Prond)" in NH at t-dt.
 REAL(KIND=JPRB) :: ZRTGR9(NPROMA,NFLEVG)     ! cf. PRTGR in GPXYB (time t-dt).
 REAL(KIND=JPRB) :: ZRT0(NPROMA,NFLEVG)       ! "RT" on layers (time t).
 REAL(KIND=JPRB) :: ZNHPPI0(NPROMA)           ! "p/prehyd" on layers (time t).
-REAL(KIND=JPRB) :: ZNHPPI9(NPROMA)           ! "p/prehyd" on layers (time t-dt).
+REAL(KIND=JPRB) :: ZNHPPI9(NPROMA)           ! "p/prehyd" on layers (time t-dt)
 
-REAL(KIND=JPRB) :: ZDUM
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
-#include "estr_read.intfb.h"
 #include "gnhgrp.intfb.h"
 #include "gpcty.intfb.h"
 #include "gpgeo.intfb.h"
@@ -496,15 +494,19 @@ END INTERFACE
 #include "gpvcts.intfb.h"
 #include "gpvcw.intfb.h"
 #include "gpxyb.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "updsst.intfb.h"
 #include "writtrajm.intfb.h"
 #include "wrnhtrajm.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG_GP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG_GP',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_GP') CALL ABOR1('CPG_GP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -512,18 +514,17 @@ IF(CDLOCK /= 'CPG_GP') CALL ABOR1('CPG_GP: BAD NUMBER OF ARGUMENTS!')
 !*       0.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-LLPC_CORRECTOR = LPC_FULL.AND.NCURRENT_ITER>0
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 !     ------------------------------------------------------------------
 
-!*       1.    INTERFACE TO GLOBAL ARRAYS/WORK FILES FOR CASE LDLNHSITER=.F.
-!              --------------------------------------------------------------
+!*       1.    INTERFACE TO GLOBAL ARRAYS/WORK FILES.
+!              --------------------------------------
 
-IF(.NOT.LDLNHSITER) THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
-  IF( (LPC_FULL.AND.LPC_XIDT).AND.CDCONF=='S' )THEN
+  IF( (NCURRENT_ITER > 0 .AND. LPC_FULL) .AND. LPC_XIDT )THEN
     ! JV restore M(t-dt) from ZGPNH  
     CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
   ENDIF
@@ -541,7 +542,7 @@ IF(.NOT.LDLNHSITER) THEN
 
 !*     1.3   PART 2 OF TIME FILTER.
 
-  IF(.NOT.LLPC_CORRECTOR.AND.((.NOT.LFULLIMP).OR.(CDCONF /= 'T'))) THEN
+  IF(NCURRENT_ITER == 0) THEN
     CALL GPTF2(&
      ! --- INPUT ---------------------------------------------------------
      & KST,KEND,LDLFSTEP,&
@@ -569,8 +570,7 @@ IF ( NSPONGE > 0 ) THEN
    & PGFL(1,1,YI%MP),PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
    & PGFL(1,1,YA%MP),&
    & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVD),PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
-   & ZDUM,ZDUM,ZDUM)  
+   & PGMV(1,1,YT0%MSVD),PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM))
 ENDIF
 
 !*     1.5   MAP FACTOR AND SURFACE PRESSURE VARIABLES.
@@ -589,12 +589,13 @@ IF(LLSTR) THEN
 
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
    & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),PGMV(1,1,YAUX%MSVDAUXL),PGMV(1,1,YAUX%MSVDAUXM),&
+   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),PGMV(1,1,YAUX%MSVDAUXL),&
+   & PGMV(1,1,YAUX%MSVDAUXM),&
    & PGMV(1,1,YT9%MU)   ,PGMV(1,1,YT9%MV)   ,PGMV(1,1,YT9%MDIV),&
    & PGMV(1,1,YT9%MTL)  ,PGMV(1,1,YT9%MTM)  ,PGMV(1,1,YT9%MSPDL),&
    & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
@@ -606,7 +607,7 @@ IF(LLSTR) THEN
 
   CALL GPMPFC_GMVS(&
    ! --- INPUT ---------------------------------------------------------
-   & CDCONF,LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
@@ -615,14 +616,14 @@ IF(LLSTR) THEN
 
 ENDIF
 
-CALL GPSPV(CDCONF,LDLNHSITER,LDLADNMI,.FALSE.,KST,KEND,&
+CALL GPSPV(LDLADNMI,.FALSE.,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
  & PGMVS(1,YT9%MSP),PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
  & PRE0,PRE0L,PRE0M,&
  & PRE9,ZPRE9L,ZPRE9M,&
  & 'GPSPV')  
 
-IF(.NOT.LDLNHSITER.AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN 
+IF (NCURRENT_ITER == 0) THEN 
 
 !*     1.6   GET SURFACE VARIABLES.
 
@@ -675,42 +676,33 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    INTERFACE TO GLOBAL ARRAYS/WORK FILES FOR CASE LDLNHSITER=.T.
-!              --------------------------------------------------------------
+!*       2.    INTERFACE TO GLOBAL ARRAYS/WORK FILES.
+!              --------------------------------------
 
 !*     2.1   NHS ITERATION: BUFFER + TRAJECTORY.
 
-IF (LDLNHSITER) THEN
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
 
   ! * get PGPNH:
   CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
 
   IF (LTRAJNH) THEN
-    IF (LNHDYN.AND.LPC_OLD) THEN
-      ! * write trajectory:
-      IITFIELDS=13*NFLEVG+1
-      CALL WRITTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IITFIELDS,&
-       & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
-       & PGPNH(1,MGPNH_Y),PGPNH(1,MGPNH_RR),&
-       & PGPNH(1,MGPNH_GL),PGPNH(1,MGPNH_GM),PGPNH(1,MGPNH_WW),&
-       & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
-       & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-       & PGMVS(1,YT0%MSP))  
-    ELSEIF( LPC_NOTR )THEN
-      ! * JV LTRAJNH and LPC_NOTR is not coded yet
-    ENDIF
-  ENDIF
-  IF( LPC_NOTR )THEN
-    CALL ESTR_READ(KST,KEND,PGPNH,&
-     & PB2(1,MSLB2PCU1) ,PB2(1,MSLB2PCV1) ,PB2(1,MSLB2PCT1),&
-     & PB2(1,MSLB2PCPD1),PB2(1,MSLB2PCVD1),PB2(1,MSLB2PCSP1) )  
+    ! * write trajectory:
+    IITFIELDS=13*NFLEVG+1
+    CALL WRITTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IITFIELDS,&
+     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
+     & PGPNH(1,MGPNH_Y),PGPNH(1,MGPNH_RR),&
+     & PGPNH(1,MGPNH_GL),PGPNH(1,MGPNH_GM),PGPNH(1,MGPNH_WW),&
+     & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
+     & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
+     & PGMVS(1,YT0%MSP))  
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    INITIALISE AUXILIARY VARIABLES FOR CASE LDLNHSITER=.F.
-!              ------------------------------------------------------
+!*       3.    INITIALISE AUXILIARY VARIABLES.
+!              -------------------------------
 
 ! HERE CODE IS NOT CHANGED BUT IT IS ORGANIZED RATHER 
 ! ACCORDING TIME LEVEL THAN WHAT IS CALCULATED
@@ -731,7 +723,7 @@ CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
  & ZRPRE0,ZRPP0)  
 CALL GPPREF(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PALPH0,PRE0,PRE0F)
 
-IF (.NOT.(LDLNHSITER.AND.LPC_OLD)) THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
@@ -797,12 +789,7 @@ IF (.NOT.(LDLNHSITER.AND.LPC_OLD)) THEN
   IF (LNHDYN) THEN
 
     DO JLEV=1,NFLEVG
-      IF (NPDVAR==0) THEN
-        ZNHPPI0(KST:KEND) = 1.0_JPRB+PGMV(KST:KEND,JLEV,YT0%MSPD)*SITLAF(JLEV) &
-         & /PRE0F(KST:KEND,JLEV)  
-      ELSEIF (NPDVAR==1) THEN
-        ZNHPPI0(KST:KEND) = 1.0_JPRB+PGMV(KST:KEND,JLEV,YT0%MSPD)
-      ELSEIF (NPDVAR==2) THEN
+      IF (NPDVAR==2) THEN
         ZNHPPI0(KST:KEND) = EXP(PGMV(KST:KEND,JLEV,YT0%MSPD))
       ENDIF
       PRRED0(KST:KEND,JLEV) = PR0(KST:KEND,JLEV)/ZNHPPI0(KST:KEND)
@@ -959,7 +946,7 @@ ENDIF
 !      3.2   JV    TIME t9 CALCULATIONS
 !---------------------------------------------------
 
-IF(.NOT.LDLNHSITER.AND..NOT.LTWOTL.AND..NOT.(LPC_FULL.AND.CDCONF=='S')) THEN
+IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
 !*     3.2.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
 
@@ -1012,12 +999,7 @@ IF(.NOT.LDLNHSITER.AND..NOT.LTWOTL.AND..NOT.(LPC_FULL.AND.CDCONF=='S')) THEN
     IF (LNHDYN) THEN
       DO JLEV=1,NFLEVG
   
-        IF (NPDVAR==0) THEN
-          ZNHPPI9(KST:KEND) = 1.0_JPRB+PGMV(KST:KEND,JLEV,YT9%MSPD)*SITLAF(JLEV) &
-           & /PRE9F(KST:KEND,JLEV)  
-        ELSEIF (NPDVAR==1) THEN
-          ZNHPPI9(KST:KEND) = 1.0_JPRB+PGMV(KST:KEND,JLEV,YT9%MSPD)
-        ELSEIF (NPDVAR==2) THEN
+        IF (NPDVAR==2) THEN
           ZNHPPI9(KST:KEND) = EXP(PGMV(KST:KEND,JLEV,YT9%MSPD))
         ENDIF
         ZRRED9(KST:KEND,JLEV) = PR9(KST:KEND,JLEV)/ZNHPPI9(KST:KEND)
@@ -1056,10 +1038,10 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    INITIALISE AUXILIARY VARIABLES FOR CASE LDLNHSITER=.T.
-!              ------------------------------------------------------
+!*       4.    INITIALISE AUXILIARY VARIABLES.
+!              -------------------------------
 
-IF (LDLNHSITER.AND.(LNHDYN.AND.LPC_OLD)) THEN
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
 
   CALL GPHLUV(NPROMA,KST,KEND,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
    & PLHU0,PLHV0,PGPNH(1,MGPNH_WW),&
@@ -1072,20 +1054,18 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5.    TIME DIMENSION (CASE LDLNHSITER=.F. ONLY).
-!              ------------------------------------------
+!*       5.    TIME DIMENSION.
+!              ---------------
 
-IF (.NOT.(LDLNHSITER.AND.LPC_OLD)) THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPINISLB(&
    ! --- INPUT ---------------------------------------------------------
-   & CDCONF,KST,KEND,PTE, &
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL, &
-   & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),PGMV(1,1,YAUX%MSVDAUX), &
-   & PGMVS(1,YT0%MSP), &
+   & KST,KEND,PTE, &
+   & PGFL, &
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT), &
    & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),PGMV(1,1,YT9%MSVDAUX), &
    & PGMVS(1,YT9%MSP), &
-   & ZRT0,PVVEL0,PRE0F, &
+   & PVVEL0,PRE0F, &
    ! --- OUTPUT --------------------------------------------------------
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1, &
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PB2AUX(1,MSLB2VDAUX1), &
@@ -1100,7 +1080,7 @@ IF (.NOT.(LDLNHSITER.AND.LPC_OLD)) THEN
 
 ENDIF
 
-IF (.NOT.LDLNHSITER.AND..NOT.(LPC_FULL.AND.CDCONF=='S')) THEN
+IF (NCURRENT_ITER == 0) THEN
 
   IF ((LDLDIAB.OR.LSIMPH).AND.(.NOT.LDLADNMI)) THEN
     DO JFLD=1,NGPP
@@ -1118,10 +1098,11 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.    STORE T9 ARRAYS FOR NH TRAJECTORY (CASE LDLNHSITER=.F. ONLY).
-!              -------------------------------------------------------------
+!*       6.    STORE T9 ARRAYS FOR NH TRAJECTORY.
+!              ----------------------------------
 
-IF (LNHDYN.AND.LTRAJNH.AND.(.NOT.LDLNHSITER)) THEN
+IF (LNHDYN.AND.LTRAJNH.AND. &
+ & ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
   INHFIELDS=NG3NH95*NFLEVG+1
   CALL WRNHTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,INHFIELDS,&
    & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT9%MSVD),PGMV(1,1,YT9%MVOR),&

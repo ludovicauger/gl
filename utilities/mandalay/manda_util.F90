@@ -115,7 +115,7 @@ SAVE nbtot
 IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',0,ZHOOK_HANDLE)
 
 if ((kpool == 0).or.(kpool == 1)) then
-  CALL cODB_openprt('fic_odb.lst',iret)
+  CALL cODB_openprt('fic_odb.lst',0,iret)
   CALL cODB_sqlprint(ihandle, dtname, iret)
   nbtot=0
 endif

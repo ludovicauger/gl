@@ -53,6 +53,7 @@ USE YOMMPG   , ONLY : NDIM0G
 !        Original : 95-06-10
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-04-14 : optimization
 !     ------------------------------------------------------------------
 #endif
 
@@ -75,18 +76,19 @@ DO JLEV=1,KFLEV
   II=0
   DO JN=0,NSMAX
     IF (LD_FILE_TO_MODEL) THEN
-      DO JM=-JN,JN
-        IM=ABS(JM)
-        IF (JM < 0) THEN
-          ISP=NDIM0G(IM)+(JN-IM)*2 +1
-        ELSE
-          ISP=NDIM0G(IM)+(JN-IM)*2
-        ENDIF
+      DO JM=-JN,-1
+        ISP=NDIM0G(-JM)+(JN+JM)*2 +1
         II = II + 1
         PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
-        IF (JM == 0) THEN
-          PSPBUF(JLEV,ISP+1)=0.0_JPRB
-        ENDIF
+      ENDDO
+      ISP=NDIM0G(0)+JN*2
+      II = II + 1
+      PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
+      PSPBUF(JLEV,ISP+1)=0.0_JPRB
+      DO JM=1,JN
+        ISP=NDIM0G(JM)+(JN-JM)*2
+        II = II + 1
+        PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
       ENDDO
     ELSE
       DO JM=-JN,JN

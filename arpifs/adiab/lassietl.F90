@@ -96,7 +96,8 @@ SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     Modifications.
 !     --------------
-!        Original : 99/07/20
+!      Original : 99/07/20
+!      Modified 01-01-23 by C. Temperton: case LSPRT=.T. corrected.
 !     Modified by A. Untch 2000-12 : Vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
@@ -182,7 +183,7 @@ CALL SIGAM(KPROMA,1,PGAGT0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)
 IF (LDSPRT) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      ZR5(JROF,JLEV)=(PRV-PRD)*PQT5(JROF,JLEV)
+      ZR5(JROF,JLEV)=PRD+(PRV-PRD)*PQT5(JROF,JLEV)
       ZR0(JROF,JLEV)=(PRV-PRD)*PQT0(JROF,JLEV)
       PTOD0(JROF,JLEV)=PRD*(-PTOD5(JROF,JLEV)*ZR0(JROF,JLEV)&
        & /ZR5(JROF,JLEV)+PTOD0(JROF,JLEV))/ZR5(JROF,JLEV)  

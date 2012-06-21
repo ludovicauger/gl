@@ -18,7 +18,7 @@ SUBROUTINE CF_DIGITAL(KNCH,PDBT,KINDEX,KCHAN_HIGH,KCHAN_LOW,PTHRESH_DT,&
 !    WHERE KNCH        : Number of channels
 !          PDBT        : Input DBT signal
 !          KINDEX      : Ranking index for DBT 
-!          KCHAN_HIGH  : Highest possibly cloud affected channel
+!          KCHAN_HIGH  : Highest channel considered for initial minimum search
 !          KCHAN_LOW   : Lowest channel considered
 !          PTHRESH_DT  : Solution contaminated threshold
 !          PTHRESH_GRAD: Gradient threshold
@@ -55,7 +55,7 @@ REAL(KIND=JPRB) :: ZDBTA(KNCH+5)                  ! Smoothed-ranked DBT signal (
                                       ! allow for detection algorithm).
 INTEGER(KIND=JPIM) :: JCH,ICLLEV,JMIN(1)
 INTEGER(KIND=JPIM) :: I_KCHAN_START     ! channel to start filtering 
-LOGICAL :: LLCOLD / .TRUE. / 
+LOGICAL :: LLCOLD=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "movinga.intfb.h"
@@ -104,7 +104,7 @@ IF (LLCOLD) THEN
   DO WHILE ( (ZDBTA(JCH-1)-ZDBTA(JCH+1)) > PTHRESH_GRAD .or. &
      & (ZDBTA(JCH-5)-ZDBTA(JCH+1)) > PTHRESH_GRAD .or. &
      & ABS(ZDBTA(JCH)) > PTHRESH_DT .and. &
-     & JCH > KCHAN_HIGH+5 )  
+     & JCH > 1+5 )            
     JCH=JCH-1
 !    write(10,*) 'Cold:',JCH,(ZDBTA(JCH-1)-ZDBTA(JCH+1)),PTHRESH_GRAD,ABS(ZDBTA(JCH))
   ENDDO
@@ -114,7 +114,7 @@ ELSE
   DO WHILE ( (ZDBTA(JCH-1)-ZDBTA(JCH+1)) < -1.0_JPRB*PTHRESH_GRAD .or. &
      & (ZDBTA(JCH-5)-ZDBTA(JCH+1)) < -1.0_JPRB*PTHRESH_GRAD .or. &
      & ABS(ZDBTA(JCH)) > PTHRESH_DT .and. &
-     & JCH > KCHAN_HIGH+5 )  
+     & JCH > 1+5 )              
     JCH=JCH-1 
 !    write(10,'(a6,i4,4f10.3)') 'Warm:',JCH,(ZDBTA(JCH-1)-ZDBTA(JCH+1)),&
 !               (ZDBTA(JCH-5)-ZDBTA(JCH+1)),PTHRESH_GRAD,ABS(ZDBTA(JCH))
@@ -123,13 +123,13 @@ ENDIF
 ICLLEV=JCH-5
 
 !3.4 Check final position is not at higher level than chan_high
-IF (ICLLEV < KCHAN_HIGH) ICLLEV=KCHAN_HIGH
+! check removed for PSCs and TSCs ...IF (ICLLEV < KCHAN_HIGH) ICLLEV=KCHAN_HIGH
 
 !3.3 Check departure at final position is not outside threshold
-IF (ABS(ZDBTA(JCH)) > PTHRESH_DT) ICLLEV=KCHAN_HIGH 
+IF (ABS(ZDBTA(JCH)) > PTHRESH_DT) ICLLEV=1 !KCHAN_HIGH
 
 !   KCLOUDF(KINDEX(ICLLEV:KNCH))=1
-KCLOUDF(KINDEX(1:ICLLEV-1))=0 
+IF (ICLLEV /= 1) KCLOUDF(KINDEX(1:ICLLEV-1))=0
 
 ! WRITE(6,*) 'CF_DIGITAL: cloud flags'
 ! WRITE(6,11) KCLOUDF(KINDEX)

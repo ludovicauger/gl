@@ -31,23 +31,14 @@ endif
 if (associated(SATHDR)) then
   write(kio,1000) ODBMP_myproc,': SATHDR        : ',size(SATHDR), shape(SATHDR)
 endif
-if (associated(SATSLEV)) then
-  write(kio,1000) ODBMP_myproc,': SATSLEV       : ',size(SATSLEV), shape(SATSLEV)
-endif
 if (associated(SATPRED)) then
   write(kio,1000) ODBMP_myproc,': SATPRED       : ',size(SATPRED), shape(SATPRED)
-endif
-if (associated(SATMLEV)) then
-  write(kio,1000) ODBMP_myproc,': SATMLEV       : ',size(SATMLEV), shape(SATMLEV)
 endif
 if (associated(SATBODY)) then
   write(kio,1000) ODBMP_myproc,': SATBODY       : ',size(SATBODY), shape(SATBODY)
 endif
 if (associated(MLNKH2B)) then
   write(kio,1000) ODBMP_myproc,': MLNKH2B       : ',size(MLNKH2B), shape(MLNKH2B)
-endif
-if (associated(MLNKH2SAT)) then
-  write(kio,1000) ODBMP_myproc,': MLNKH2SAT     : ',size(MLNKH2SAT), shape(MLNKH2SAT)
 endif
 if (allocated(MLNSET)) then
   write(kio,1000) ODBMP_myproc,': MLNSET        : ',size(MLNSET), shape(MLNSET)

@@ -8,7 +8,7 @@ IMPLICIT NONE
 SAVE
 PUBLIC
 LOGICAL :: LODB = .TRUE.
-CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '26R3'
+CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '28R3'
 INTEGER(KIND=JPIM)       , PARAMETER :: MDIDB = 2147483647
 !-- UNDEFDB moved to /cc/rd/odb/module/odbshared.F90 on 20-Mar-2002 by SS
 !   since it is not anymore needed directly from within IFS
@@ -18,6 +18,8 @@ INTEGER(KIND=JPIM), PRIVATE :: i, j
 INTEGER(KIND=JPIM), PARAMETER :: JPMAXSIMVIEWS = 16
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDESC = 10
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDUPL = 16
+INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 2 ! Must be the same as $NUMAUX in odb/ddl/cma.h
+INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.
 !***  Database handles

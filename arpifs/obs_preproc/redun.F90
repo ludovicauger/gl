@@ -111,6 +111,7 @@ SUBROUTINE REDUN(KTSLOT)
 !     -------------
 !     98082900 : J-N Thepaut : allow for the use of french SYNOR stations
 !     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -180,6 +181,7 @@ CALL GETDB('REDUN',1,IRET,INFO,0,ZINFO,0,&
 
 IF(IRET /= 0) THEN
   ILEN = IRET
+  CALL GSTATS(1967,0)
   IF(LSYNOPPAOB_RED_NO_SQ) THEN
     IF(LSYNOPPAOB_REDRP_NO_SQ) THEN
       CALL REDRP_NO_SQ (ILEN)
@@ -195,6 +197,7 @@ IF(IRET /= 0) THEN
     CALL REDRP       (ILEN)
     CALL REDRP1      (ILEN)
   ENDIF
+  CALL GSTATS(1967,1)
   CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
 ENDIF
 
@@ -312,11 +315,13 @@ CALL GETDB('REDUN',7,IRET,INFO,0,ZINFO,0,&
 
 IF(IRET /= 0) THEN
   ILEN = IRET
+  CALL GSTATS(1969,0)
   IF(LTEMPSYNOP_NO_SQ) THEN
     CALL REDSM_NO_SQ(ILEN)
   ELSE
     CALL REDSM      (ILEN)
   ENDIF
+  CALL GSTATS(1969,1)
   CALL PUTDB('REDUN',7,IRET,INFO,0,ZINFO,0)
 ENDIF
 

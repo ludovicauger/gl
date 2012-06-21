@@ -42,11 +42,11 @@ subroutine su0dminit
 !        modified : 00-05-26 E.Sevault, cleaning and introduction of LMPOFF
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPROC    ,LMPOFF
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB &
  & ,MYSETV   ,MYSETW ,MYSETM   ,MYSETN  
@@ -59,6 +59,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0DMINIT',0,ZHOOK_HANDLE)
 if ( .not.lmpoff ) then
@@ -84,4 +86,4 @@ mysetm=mysetw
 mysetn=mysetv
 
 IF (LHOOK) CALL DR_HOOK('SU0DMINIT',1,ZHOOK_HANDLE)
-end
+end subroutine su0dminit

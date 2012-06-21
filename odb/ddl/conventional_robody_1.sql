@@ -21,7 +21,8 @@ CREATE VIEW conventional_robody_1 AS
          obsvalue,                     // possibly updated
          press,                        // possibly updated
          press_rl,                     // possibly updated
-         aux1@body,                    // possibly updated
+//         aux[1:$NUMAUX]@body,          // possibly updated (syntax error; must be fixed)
+         aux[1:$NUMAUX],          // possibly updated (workaround for now)
          final_obs_error,              // possibly updated
          obs_error,                    // possibly updated
          pers_error,                   // possibly updated

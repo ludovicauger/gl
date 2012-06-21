@@ -1,5 +1,4 @@
 SUBROUTINE SUINFCE
-#ifdef DOC
 
 !**** *SUINFCE*  - Initializes the first guess error.
 !****            - ECMWF version.
@@ -50,11 +49,11 @@ SUBROUTINE SUINFCE
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud   : 03-08-01  GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
-#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : NPROC    ,LELAM
 USE YOMLUN   , ONLY : NULOUT
@@ -105,18 +104,16 @@ LOGICAL :: LLDIV, LLFIRST, LLLNSPU, LLO3,&
  & LLQ, LLTU, LLU, LLVORT, LLFILLED  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "inqgrib.h"
-#include "readgrib.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "commfce1.intfb.h"
 #include "commfce2.intfb.h"
 #include "esperee.intfb.h"
 #include "gppre.intfb.h"
+#include "inqgrib.intfb.h"
+#include "readgrib.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
 #include "stepo.intfb.h"
 #include "suhifce.intfb.h"
@@ -142,7 +139,6 @@ CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,&
  & INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
  & JPMAXLEV)  
 
-CALL GSTATS(1865,0)
 ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)
 
 !       1.5   Test which fields are in the file
@@ -166,7 +162,6 @@ INPTE = SUM(ILONE(1:INROWS))
 INFLDS = SUM(INLEVS(1:INVARS))
 
 ALLOCATE (ZEGRID(INPTE,INFLDS))
-CALL GSTATS(1865,1)
 
 IF (MYPROC == IOMASTER) THEN
 
@@ -175,8 +170,6 @@ IF (MYPROC == IOMASTER) THEN
   CALL READGRIB(CLFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
 
 ENDIF
-CALL GSTATS(1865,0)
-CALL GSTATS(1865,1)
 IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !     3.    Interpolate in the horizontal

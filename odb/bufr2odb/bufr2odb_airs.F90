@@ -848,7 +848,6 @@ else
 !    deallocate(bufr_tables)
 ENDIF
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_AIRS',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_airs

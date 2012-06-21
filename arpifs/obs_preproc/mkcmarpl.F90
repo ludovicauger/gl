@@ -21,7 +21,7 @@ SUBROUTINE MKCMARPL(KTSLOT, KPOOLNO)
 
 !        CONVENTIONAL_OB - PROCESS CONV OBS 
 !        SATOB_OB        - PROCESS SATOB OBS
-!        TOVSRTOVS_OB    - PROCESS TOVS/RTOVS OBS
+!        TOVSRTOVS_OB    - PROCESS TOVS/RTOVS OBS (obsolescent)
 !        LEVEL1CGEOS_OB  - PROCESS LEVEL 1C/GEOS OBS
 !        OZONE_OB        - PROCESS OZONE OBS
 !        SCAT_OB         - PROCESS SCAT OBS
@@ -52,8 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ozone_ob.intfb.h"
 #include "satob_ob.intfb.h"
 #include "scat_ob.intfb.h"
-#include "ssmitrmm_ob.intfb.h"
-#include "tovsrtovs_ob.intfb.h"
+!include "ssmitrmm_ob.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -89,9 +88,9 @@ CALL SATOB_OB       (KTSLOT, KPOOLNO)
 !*       3.       TOVS/RTOVS OBS
 !                 --------------
 
-WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
-CALL FLUSH(NULOUT)
-CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
+!!WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
+!!CALL FLUSH(NULOUT)
+!!CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -125,9 +124,12 @@ CALL SCAT_OB        (KTSLOT, KPOOLNO)
 !*       7.       SSMI/TRMM OBS
 !                 -------------
 
+!ssmi -- awaits for new SSM/I implementation from Peter Bauer/Deborah Salmond
+#ifdef OLD_SSMI_IMPLEMENTATION
 WRITE(NULOUT,'(''     GET SSMI/TRMM OBS'')')
 CALL FLUSH(NULOUT)
-CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
+!--CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
+#endif
 
 !*
 !     ------------------------------------------------------------------

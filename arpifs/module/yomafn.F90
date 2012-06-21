@@ -207,6 +207,8 @@ TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
 TYPE(FPDSPHY) :: GFP_BV    !Budget values
+TYPE(FPDSPHY) :: GFP_TCLW  !?
+TYPE(FPDSPHY) :: GFP_TCIW  !?
 TYPE(FPDSPHY) :: GFP_VX2(JPOSVX2) ! Extra surface fields
 TYPE(FPDSPHY) :: GFP_FSU(JPOSFSU) ! Free surface fields
 TYPE(FPDSPHY) :: GFP_CVL   !Low vegetation cover

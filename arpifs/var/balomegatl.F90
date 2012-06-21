@@ -40,11 +40,11 @@ SUBROUTINE BALOMEGATL (PVOR,PT,PVOR7,PT7,PDIV)
 !     --------------
 !        Original : 2001-11-10 Mike Fisher 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG
 USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
 USE YOMGEM   , ONLY : NGPTOT
@@ -91,11 +91,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
-#include "trmtos.h"
-#include "trstom.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 

@@ -2,8 +2,7 @@ SUBROUTINE SPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGRB, ONLY: NGRBSP2, NGRBSP3
+USE YOMCVA, ONLY: NGRBVAR
 USE YOMLAP, ONLY: MYMS
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
@@ -23,6 +22,7 @@ USE CONTROL_VECTORS
 !     --------------
 !       Original : 02-08-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Leutbecher  12-May-2004 bugfix
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -30,57 +30,51 @@ TYPE(CONTROL_VECTOR)               :: YD_PVIN ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMAX 
 TYPE(spectral_field) :: YL_ZSPEC
-INTEGER(KIND=JPIM) :: jf, jm, im, js, I_LEN
+INTEGER(KIND=JPIM) :: jf, jm, im, js0, js1, jn
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',0,ZHOOK_HANDLE)
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
+
+! This limitation could be removed to allow for model error SVs
+! or combined SVs. YT.
+IF (.NOT.YD_PVIN%linitcv) CALL ABOR1('SPTRLCZ: No initial condition')
+
 YL_ZSPEC=YD_PVIN%initcv(:)
 
-!     ------------------------------------------------------------------
-!     1. Determine mask that satisfy truncation criteria :
-!        Truncate the state vector to spectral components with total
-!        wave number n: KWTRMIN < n < KWTRMAX
-
-!III=0
-!DO JN=0,NSMAX
-!  DO JM=-JN,JN
-!    III=III+1
-!    IF(JN < KWTRMIN.OR.JN > KWTRMAX) THEN
-!      ZMASK(III)=_ZERO_
-!    ELSE
-!      ZMASK(III)=_ONE_
-!    ENDIF
-!  ENDDO
-!ENDDO
-
-!     ------------------------------------------------------------------
 
 DO jf=1,YL_ZSPEC%ns3d
   DO jm=1,YL_ZSPEC%nump
     im=MYMS(jm)
-    IF (im<KWTRMIN .OR. im>KWTRMAX) THEN
-      I_LEN=2*(YL_ZSPEC%nsmax-im+1)-1
-      js=YL_ZSPEC%nasm0(im)
-      YL_ZSPEC%sp3d(:,js:js+I_LEN,jf) = 0.0_JPRB
-    ENDIF
+    DO jn=im,YL_ZSPEC%nsmax
+      IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
+        js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
+        js1=js0+min(1,im)
+        YL_ZSPEC%sp3d(:,js0:js1,jf) = 0.0_JPRB
+      ENDIF
+    ENDDO
   ENDDO
 ENDDO
 
 DO jf=1,YL_ZSPEC%ns2d
   DO jm=1,YL_ZSPEC%nump
     im=MYMS(jm)
-    IF (im>=KWTRMIN .AND. im<=KWTRMAX) THEN
-      I_LEN=2*(YL_ZSPEC%nsmax-im+1)-1
-      js=YL_ZSPEC%nasm0(im)
-      YL_ZSPEC%sp2d(js:js+I_LEN,jf)= 0.0_JPRB
-    ENDIF
+    DO jn=im,YL_ZSPEC%nsmax
+      IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
+        js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
+        js1=js0+min(1,im)
+        YL_ZSPEC%sp2d(js0:js1,jf)= 0.0_JPRB
+      ENDIF
+    ENDDO
   ENDDO
 ENDDO
 
 YD_PVIN%initcv(:)=YL_ZSPEC
+
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',1,ZHOOK_HANDLE)

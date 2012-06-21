@@ -15,18 +15,6 @@
 
 #include "privpub.h"
 
-#undef MIN
-#define MIN(a,b) ( (a) < (b) ? (a) :  (b) )
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#undef ABS
-#define ABS(x)   ( (x) >= 0  ? (x) : -(x) )
-
-#undef RNDUP
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
-
 #if defined(INTERCEPT_ALLOC)
 #define malloc  __malloc
 extern void *__malloc(ll_t size);
@@ -64,7 +52,7 @@ int remove_file_(const char *filename);
 #define ALLOC_ABORT(x, bytes, via) { \
   fprintf(stderr,"***Error: Unable to allocate %lld bytes via '%s' for %s at %s:%d\n", \
                   (ll_t)(bytes), via, #x, __FILE__, __LINE__); \
-  raise(SIGABRT); \
+  RAISE(SIGABRT); \
 }
 
 /* Since ALLOCA uses alloca(), don't encapsulate the ALLOCA around {}'s */

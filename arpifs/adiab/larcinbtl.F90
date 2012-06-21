@@ -2,11 +2,6 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & KDLUN,KDLUX,KDGUN,KDGUX,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & LDSLPHY,LD2TLFF1,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
- & PLOCEN,PMUCEN,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PCOSCO,PSINCO,PSINLA,PCOPHI,&
- & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & PURL0,PVRL0,PX,&
  & PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PGFLSL,PCSL,&
  & PURL05,PVRL05,PX5,&
@@ -68,45 +63,6 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical latitude of the stretching pole.
-!          PCOLON  - cosine of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
-!          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sine of the interpolation point geographical latitude.
-!          PCOPHI  - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
-! ---------------------------- trajectory variables --------------------------
-!          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO5 - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sine of the interpolation point geographical latitude.
-!          PCOPHI5 - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
 ! ----------------------------------------------------------------------------
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
@@ -230,8 +186,8 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !     ----------
 
 !        Called by LAINORTL.
-!        Calls LARCHETL, LAITRITL, LAITLITL,
-!              LAIDDITL, [ELARCHETL].
+!        Calls LAITRITL, LAITLITL,
+!              LAIDDITL
 
 !     Reference.
 !     ----------
@@ -251,6 +207,7 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -278,28 +235,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KROT
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KASLB1,KFLDN:KFLDX) 
@@ -309,7 +244,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL2(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL2(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSL(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSL(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(KASLB1,KFLDN:KFLDX) 
@@ -320,7 +255,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL25(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL25(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSL5(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSL25(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSL5(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSL5(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL5(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
@@ -391,7 +326,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laidditl.intfb.h"
 #include "laitlitl.intfb.h"
 #include "laitritl.intfb.h"
-#include "larchetl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -409,40 +343,6 @@ IF(CDLOCK /= 'LARCINBTL') CALL ABOR1('LARCINBTL: BAD NUMBER OF ARGUMENTS!')
 IVLAG=KXLAG(1)
 ITLAG=KXLAG(2)
 IWLAG=KXLAG(4)
-
-!     ------------------------------------------------------------------
-
-!*       2.    COMPUTATION OF LAT LON OF THE INTERPOLATION POINT.
-!              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
-!              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
-!              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PO = ( 1 / (1+cos(PHI)) )
-!                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQ = (-1 / (1+cos(PHI)) )
-!                  *( sin(TG)+sin(T) ) * sin(L-LG)
-!     ------------------------------------------------------------------
-
-IF (LDPLANE) THEN
-
-  CALL ABOR1('LARCINBTL: T/L NOT YET CODED FOR PLANE')
-! IF (KROT == 1) THEN
-!   CALL ELARCHETL(...)
-! ENDIF
-
-ELSE
-
-  CALL LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PCOSCO,PSINCO,PSINLA,PCOPHI,&
-   & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-   & KROT,PLON,PLAT,PO,PQ,&
-   & PLON5,PLAT5,PO5,PQ5)  
-
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !*       5.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
@@ -571,7 +471,7 @@ IF (KWISA == 3) THEN
       CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
        & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
        & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & PGFLSL(1,KFLDN,JGFL),PGFLSL5(1,KFLDN,JGFL),&
+       & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
        & PGFLF(1,1,JGFL),PGFLF5(1,1,JGFL))  
     ENDIF
   ENDDO

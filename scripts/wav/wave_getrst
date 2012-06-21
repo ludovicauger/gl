@@ -1,5 +1,5 @@
 :
-#wave_getrst version:  20020111
+#wave_getrst version:  20040331
 set -euxv
 ########################################################################
 #                                                                      #
@@ -91,14 +91,17 @@ date_medite25=1998102612
 
 wstream=wave
 [[ $stream = SCDA ]] && wstream=scwv
+[[ $stream = DCDA ]] && wstream=dcwv
 [[ $stream = MAED ]] && wstream=mawv
 
 nstream=1025
 [[ $STREAM = SCDA ]] && nstream=1026
+[[ $STREAM = DCDA ]] && nstream=1028
 [[ $STREAM = MAED ]] && nstream=1037
 
 wnstream=1045
 [[ $STREAM = SCDA ]] && wnstream=1027
+[[ $STREAM = DCDA ]] && wnstream=1029
 [[ $STREAM = MAED ]] && wnstream=1083
 
 

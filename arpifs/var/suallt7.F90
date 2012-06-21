@@ -41,12 +41,12 @@ SUBROUTINE SUALLT7
 !        Modified : 00-08-09 Y. Tremolet - Removed NTRAJE
 !        Modified : 03-09-30 C. Fischer - introduce Aladin mean wind
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LELAM
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,NFLEVL
 USE YOMLUN   , ONLY : NULOUT
@@ -55,12 +55,12 @@ USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7   ,SPA1T7
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUALLT7',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
 

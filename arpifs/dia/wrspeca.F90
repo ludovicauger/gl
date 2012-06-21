@@ -15,7 +15,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTROUT  ,NPTRLL   ,NBSETLEV ,&
  & NBSETSP  ,MYSETW   ,MYLEVS  
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
- & YFASP    ,YFAUGEO  ,YFAVGEO  
+ & YFASP    ,YFAUGEO  ,YFAVGEO  ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
+ & YFAFSP5
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMGEM   , ONLY : NGPTOT   ,VP00
@@ -24,6 +25,7 @@ USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
  & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
  & SPVB  
 USE YOMAFN   , ONLY : TFP_FIS
+USE YOMMCUF  , ONLY : NCUFNR   ,RMCUFFP
 
 #ifdef DOC
 
@@ -82,6 +84,8 @@ USE YOMAFN   , ONLY : TFP_FIS
 !        Modified 03-05-01 A. Bogatchev - check sizes and gnhpdvdconv
 !        G. Hello : supress the call to gnhpdvdconv
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Termonia: 03-09-01 writing RMCUFFP
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -138,10 +142,6 @@ REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUFTSP(:),ZGDSP(:),ZGD5SP(:)
 REAL(KIND=JPRB) :: ZAVE(1,1), ZMAX(1,1), ZMIN(1,1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "evduvgeo.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "diwrspe0.intfb.h"
 #include "gathflnm.intfb.h"
@@ -151,6 +151,7 @@ END INTERFACE
 #include "speree.intfb.h"
 #include "spreord.intfb.h"
 #include "sumpioh.intfb.h"
+#include "evduvgeo.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -187,7 +188,7 @@ IF (LLINOR) THEN
 ENDIF
 ! Ps and 3D fields :
 IF (I3DINI == 0) THEN
-  IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG
+  IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG + NCUFNR
 ENDIF
 
 !*       2. WRITE TO FILE
@@ -219,6 +220,46 @@ IF (IFLDSPG > 0) THEN
     ILEVL (IPT)=0
     CLSUFF(IPT)=YFASP%CLNAME(5:)
     IVSET (IPT)=NBSETSP
+    IF (NCUFNR>=1) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP1%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP1%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+    ENDIF
+    IF (NCUFNR>=2) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP2%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP2%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+    ENDIF
+    IF (NCUFNR>=3) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP3%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP3%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+    ENDIF
+    IF (NCUFNR>=4) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP4%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP4%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+    ENDIF
+    IF (NCUFNR>=5) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP5%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP5%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+    ENDIF
     IF (NF3D > 0) THEN
       CLPREF(IPT+1:)='S   '
       DO JFLD=IPT+1, IFLDSPG
@@ -392,6 +433,31 @@ IF (IFLDSPG > 0) THEN
               DO JSP=1,NSPEC2
                 ZSPBUF(JSP+ISPOFF,JFLD)=SPSP(JSP)
               ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP1%CLNAME(5:) .AND. NCUFNR >=1) THEN
+!             Filtered ln Ps nr 1 for monitoring the coupling updates 
+              DO JSP=1,NSPEC2
+                ZSPBUF(JSP+ISPOFF,JFLD)=RMCUFFP(JSP,0,1)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP2%CLNAME(5:) .AND. NCUFNR >=2) THEN
+!             Filtered ln Ps nr 2 for monitoring the coupling updates 
+              DO JSP=1,NSPEC2
+                ZSPBUF(JSP+ISPOFF,JFLD)=RMCUFFP(JSP,0,2)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP3%CLNAME(5:) .AND. NCUFNR >=3) THEN
+!             Filtered ln Ps nr 3 for monitoring the coupling updates 
+              DO JSP=1,NSPEC2
+                ZSPBUF(JSP+ISPOFF,JFLD)=RMCUFFP(JSP,0,3)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP4%CLNAME(5:) .AND. NCUFNR >=4) THEN
+!             Filtered ln Ps nr 4 for monitoring the coupling updates 
+              DO JSP=1,NSPEC2
+                ZSPBUF(JSP+ISPOFF,JFLD)=RMCUFFP(JSP,0,4)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP5%CLNAME(5:) .AND. NCUFNR >=5) THEN
+!             Filtered ln Ps nr 5 for monitoring the coupling updates 
+              DO JSP=1,NSPEC2
+                ZSPBUF(JSP+ISPOFF,JFLD)=RMCUFFP(JSP,0,5)
+              ENDDO
             ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
 !             Wind/x momentum
               DO JSP=1,NSPEC2
@@ -495,18 +561,32 @@ IF (IFLDSPG > 0) THEN
         ALLOCATE(CLNOMA(INFD(MYPROC),1),ILNOMA(INFD(MYPROC),1),&
          & ILONGD(INFD(MYPROC),1))  
         ALLOCATE(ZVALCO(ISIZPK,INFD(MYPROC)))
+        CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+!       data should be reordered only if packing type is not -1 and not 3
+!       Notice : If INGRIB=-1 or 3 the field will be a bit larger than if 
+!       INGRIB=0, 1 or 2 because then there is no reordering : so the 
+!       column 0 is doubled.
+        IF (INGRIB==-1 .OR. INGRIB==3) THEN
+          INGRIG=-1
+        ELSE
+          INGRIG=0
+        ENDIF
         DO JFLD=1,INFD(MYPROC)
-          CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
           IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
           IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME) THEN
-!           Do not pack surface geopotential             
-            CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-            INGRIG=0
+!           Do not pack surface geopotential
             CALL FAGOTE(IREP,IUNTIN,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
           ENDIF
-          CALL FACOND(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-           & ZDATA,LLCOSP,CLNOMA(JFLD,1),ILNOMA(JFLD,1),ZVALCO(1,JFLD),&
-           & ILONGD(JFLD,1))  
+          IF (INGRIG==0) THEN
+            CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
+            CALL FACOND(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+             & ZDATA,LLCOSP,CLNOMA(JFLD,1),ILNOMA(JFLD,1),&
+             & ZVALCO(1,JFLD),ILONGD(JFLD,1))  
+          ELSE
+            CALL FACOND(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+             & ZSPBUF(1,JFLD),LLCOSP,CLNOMA(JFLD,1),ILNOMA(JFLD,1),&
+             & ZVALCO(1,JFLD),ILONGD(JFLD,1))
+          ENDIF
           IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME) THEN
 !           Reset packing after the treatment of surface geopotential           
             CALL FAGOTE(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)

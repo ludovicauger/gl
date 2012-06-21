@@ -5,7 +5,7 @@ SUBROUTINE SUESC2
 !                  Called after SUSC2
 !     Purpose.
 !     --------
-!           Initialize YEMIOS and YEMGT3B, the common that controls the
+!           Initialize YEMGT3B, the common that controls the
 !           multi-tasking and buffer usage in the grid-point
 !           calculations under SCAN2MSM for LBC  of ALADIN
 
@@ -31,45 +31,43 @@ SUBROUTINE SUESC2
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-02
-!        Modified : 99-03-30 R. El Khatib SP3UBC
-!        Modified : 00-01-05 C. Fischer modify default initialization for nstagnb
-!        Modified : 00-10-23 C. Fischer change GPNHBUF to gridpoint_buffer type
-!        Modified : 01-03-14 M. Szczech Phasing ->AL15 ( + no more lmessp)
-!        Modified : 02-04-09 A. Bogatchev correct number of arguments for 
-!                               ALLOCATE_GRIDPOINT_BUFFER
-!        Modified : 02-09-06 C. Moussy(JMA): modify the size of GT3BUF for tendency coupling 
-!        Modified : 03-04-04 P. Termonia implement Radnoti's new coupling design
-!        Modified : 03-05-16 R. Brozkova length of GT3 when GPUA arrays
-!        Modified : 03-10-01 C.Moussy  allocation of GMVCPL, GMVSCPL,GFLCPL 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Original : 92-07-02
+!      Modified : 99-03-30 R. El Khatib SP3UBC
+!      Modified : 00-01-05 C. Fischer modify default initialization for nstagnb
+!      Modified : 00-10-23 C. Fischer change GPNHBUF to gridpoint_buffer type
+!      Modified : 01-03-14 M. Szczech Phasing ->AL15 ( + no more lmessp)
+!      Modified : 02-04-09 A. Bogatchev correct number of arguments for 
+!                             ALLOCATE_GRIDPOINT_BUFFER
+!      Modified : 02-09-06 C. Moussy(JMA):
+!       - modify the size of GT3BUF for tendency coupling 
+!      Modified : 03-04-04 P. Termonia implement Radnoti's new coupling design
+!      Modified : 03-05-16 R. Brozkova length of GT3 when GPUA arrays
+!      Modified : 03-10-01 C.Moussy  allocation of GMVCPL, GMVSCPL,GFLCPL 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad : 04-07-06 K. Yessad  Allocation of GPNHBUF has moved to SUSC2B
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NFLEVG   ,NFGPNH   ,&
+USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NFLEVG   ,&
  & NDGUXG   ,NDLUXG   ,NSPEC2  ,NPROMA, NGPBLKS  
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   , NGALEF
 USE YEMDYN   , ONLY : NDIMCPL
-USE YOMCT0   , ONLY :     NSTOP    ,LNHDYN   ,&
- & NPRINTLEV,LALLOPR, LTENC   ,LALLTC  
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR, LTENC   ,LALLTC  
 USE YEMCT0   , ONLY : LQCPL
-USE YEMIOS   , ONLY : NPCKFGN  
 USE YEMGT3B  , ONLY : NLATGPP  ,NLONGPP, NLATGT3, NLONGT3,  &
  & EALFAGT3 ,GMGT3    ,      &
  & NEDLST   ,NSP3UBC  ,SP3UBC, GMVCPL,GFLCPL, GMVSCPL  
-USE YEMGNHB  , ONLY : GPNHBUF
-USE YOMINI   , ONLY : NEINI
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 USE YOMDYN   , ONLY : NRUBC
-USE GRIDPOINT_BUFFERS , ONLY :  &
- & ALLOCATE_GRIDPOINT_BUFFER  
 USE YEMBICU  , ONLY : EALFA
 USE YOMGC    , ONLY : GM
 
 USE  YOMGMV  , ONLY : YT0
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -79,14 +77,19 @@ INTEGER(KIND=JPIM) ::   IGLG,&
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUESC2',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     1. INITIALISATIONS
 !     ------------------
 
-IF (LHOOK) CALL DR_HOOK('SUESC2',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 
 ALLOCATE(NLONGPP(NPROMA,NGPBLKS))
@@ -97,8 +100,14 @@ ALLOCATE(NLATGPP(NPROMA,NGPBLKS))
 IF (LLP) THEN
   WRITE(NULOUT,9990) 'NLATGPP ',SIZE(NLATGPP ),SHAPE(NLATGPP )
 ENDIF
-! 2. Computation of NLATGPP,NLONGPP:
-! ---------------------------------- 
+
+!     ------------------------------------------------------------------
+
+!     2. Computation of NLATGPP,NLONGPP:
+!     ---------------------------------- 
+
+! 2.1 Comp. of NLATGPP,NLONGPP
+
 NLATGPP(:,:)=-99999
 NLONGPP(:,:)=-99999
 IPROMA=0
@@ -118,15 +127,16 @@ DO JGL=NDGSAL,NDGENL
 ENDDO
 IF (IGPBLKS /= NGPBLKS) CALL ABOR1("SUESC2: CONFLICT IN NGPBLKS")
 
-! 2.1 Comp. of NEDLST, NLATGT3 NLONGT3
+! 2.2 Comp. of NEDLST, NLATGT3 NLONGT3
 
 NEDLST=0
 DO JGL=NDGSAL,NDGENL
   IGLG=MYLATS(JGL)
   DO JLON=1,NONL(NPTRFLOFF+JGL,MYSETB)
     ILONG=NSTA(NPTRFLOFF+JGL,MYSETB)+JLON-1
-    IF (ILONG <= NBZONL.OR.ILONG > NDLUXG-NBZONL.OR.IGLG <= NBZONG.OR.IGLG > NDGUXG-NBZONG) THEN
-!                 point is outside C-zone==>it shouldbe coupled
+    IF (ILONG <= NBZONL .OR. ILONG > NDLUXG-NBZONL &
+     & .OR. IGLG <= NBZONG .OR. IGLG > NDGUXG-NBZONG) THEN
+      ! point is outside C-zone==>it shouldbe coupled
       NEDLST=NEDLST+1
     ENDIF
   ENDDO
@@ -152,8 +162,9 @@ DO JGL=NDGSAL,NDGENL
   IGLG=MYLATS(JGL)
   DO JLON=1,NONL(NPTRFLOFF+JGL,MYSETB)
     ILONG=NSTA(NPTRFLOFF+JGL,MYSETB)+JLON-1
-    IF (ILONG <= NBZONL.OR.ILONG > NDLUXG-NBZONL.OR.IGLG <= NBZONG.OR.IGLG > NDGUXG-NBZONG) THEN
-!                   point is outside C-zone==>it shouldbe coupled
+    IF (ILONG <= NBZONL .OR. ILONG > NDLUXG-NBZONL &
+     & .OR. IGLG <= NBZONG .OR. IGLG > NDGUXG-NBZONG) THEN
+      ! point is outside C-zone==>it shouldbe coupled
       IDLST=IDLST+1
       NLATGT3(IDLST)=IGLG
       NLONGT3(IDLST)=ILONG
@@ -167,8 +178,9 @@ DO JGL=NDGSAL,NDGENL
   DO JLON=1,NONL(NPTRFLOFF+JGL,MYSETB)
     ILONG=NSTA(NPTRFLOFF+JGL,MYSETB)+JLON-1
     IGPTOT=IGPTOT+1
-    IF (ILONG <= NBZONL.OR.ILONG > NDLUXG-NBZONL.OR.IGLG <= NBZONG.OR.IGLG > NDGUXG-NBZONG) THEN
-!                   point is outside C-zone==>it shouldbe coupled
+    IF (ILONG <= NBZONL .OR. ILONG > NDLUXG-NBZONL &
+     & .OR. IGLG <= NBZONG .OR. IGLG > NDGUXG-NBZONG) THEN
+      ! point is outside C-zone==>it shouldbe coupled
       IDLST=IDLST+1
       EALFAGT3(IDLST,:)=EALFA(IGPTOT,:)
       GMGT3(IDLST)=GM(IGPTOT)
@@ -176,8 +188,9 @@ DO JGL=NDGSAL,NDGENL
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 !     3.  GMVCPL,GMVSCPL,GFLCPL, SP3UBC
-!     ---------------------------
+!     ---------------------------------
 
 IF (LQCPL) THEN
   IW=3
@@ -203,24 +216,12 @@ ALLOCATE (GFLCPL(NEDLST,NFLEVG,NDIMCPL,IW))
 IF (LLP) THEN
   WRITE(NULOUT,9990) 'SP3UBC   ',SIZE(SP3UBC   ),SHAPE(SP3UBC   )
   WRITE(NULOUT,9990) 'GMVCPL   ',SIZE(GMVCPL   ),SHAPE(GMVCPL   )
-  WRITE(NULOUT,9990) 'GMVSCPL  ',SIZE(GMVSCPL   ),SHAPE(GMVSCPL   )
+  WRITE(NULOUT,9990) 'GMVSCPL  ',SIZE(GMVSCPL  ),SHAPE(GMVSCPL  )
   WRITE(NULOUT,9990) 'GFLCPL   ',SIZE(GFLCPL   ),SHAPE(GFLCPL   )
 ENDIF
-!     4. NON HYDROSTATIC GRID POINT BUFFER
-!        ---------------------------------
-!cf nota bene: the nstagnb pointer is set from NDGSAG to NDGUXG in shared memory
-!   but only for NDGSAL = 1 in distributed memory. and this is general for all
-!   these pointer arrays (see suallo for NSTAGT0B etc...). it works because
-!   scan2mdm successively writes and reads chuncks of NPROMA size into the
-!   corresponding gridpoint buffers, so only one
-!   starting address is needed for each processor.
 
-IF (LNHDYN.AND.(NSTOP > 0.OR.NEINI /= 0)) THEN
-  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,NFGPNH,NPCKFGN)
-ELSE
-  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,0,NPCKFGN)
-ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUESC2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUESC2

@@ -2,7 +2,8 @@ SUBROUTINE preodb_xcheck(h, andate, antime, nmsgs, source, version, iret)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odb, ONLY : ODB_addview, ODB_select, &
-                ODB_get, ODB_cancel, ODB_swapout
+                ODB_cancel, ODB_swapout
+USE odbgetput, ONLY : ODB_get
 USE odbprint, ONLY : ODB_print
 USE odbutil, ONLY : ODB_varindex
 USE odbshared, ONLY : ODB_abort

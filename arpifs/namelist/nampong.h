@@ -1,8 +1,5 @@
-!     ------------------------------------------------------------------
-!*    NAMELIST NAMPONG
+! *NAMPONG* - namelist for setting the sponge (vertical plane 2D model)
+!----------------------------------------------------------------------
 
-!     NAMELIST FOR SETTING THE SPONGE (VERTICAL 2D PLANE MODEL)
-!     ------------------------------------------------------------------
-
-NAMELIST/NAMPONG/ NSPONGE, REPONBT, REPONTP, REPONTAU, RT00, RU00, RV00
+NAMELIST/NAMPONG/ NSPONGE, REPONBT, REPONTP, REPONTAU
 

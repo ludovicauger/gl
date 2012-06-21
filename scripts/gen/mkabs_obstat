@@ -1,5 +1,5 @@
 #!/bin/ksh
-#mkabs_obstat       version:   20030318
+#mkabs_obstat       version:   20040401
 #=======================================================================
 #
 #    Script mkabs_obstat
@@ -8,6 +8,9 @@
 #                2002/06/01 Nils Wedi
 #=============================================
 set -eux
+
+create_odbglue CCMA ECMA
+odbglue=_odb_glue.o
 
 #-- with message passing
 MPODBLIBS="-lodb -lECMA -lCCMA -lifsaux -lessl -lblas"
@@ -20,13 +23,13 @@ mploader=$LD
 if [[ $ARCH = ibm_power4 ]] ; then
   LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
   MAGLIB=""
-  THEREST="-lec -lemos -lodbdummy"
+  THEREST="-lec -lemos $LIBHPM -lodbdummy"
   loader="xlf90_r"
   loader_nographics="$loader"
 else
   LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"  
   MAGLIB=${MAGLIB:=""}
-  THEREST="-lec32 -lemos32 -lodbdummy"
+  THEREST="-lec32 -lemos32 $LIBHPM -lodbdummy"
   loader=xlC_r
   loader_nographics="xlf90_r"
 fi
@@ -55,7 +58,7 @@ name=obstat_calc
 ld=$mploader
 maglib=""
 
-$ld $LDRFLG obstat.o -o $BINS/${name}.x \
+$ld $LDRFLG obstat.o $odbglue -o $BINS/${name}.x \
     -bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name} \
     -L$LIBS -lobstat $MPODBLIBS $maglib $THEREST || exit 1
 

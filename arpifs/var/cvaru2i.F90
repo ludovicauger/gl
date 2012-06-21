@@ -43,12 +43,12 @@ SUBROUTINE CVARU2I
 !     L Isaksen    05:05:96  - Adapted for Message Passing
 !     E Holm       20:08:97  - Call to trmtos/trstom includes ozone
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
 USE YOMSP    , ONLY : SPT      ,SPSP
@@ -59,18 +59,15 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IN, JSP
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
-
-#include "mxmaop.intfb.h"
-
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
 REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "mxmaop.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 

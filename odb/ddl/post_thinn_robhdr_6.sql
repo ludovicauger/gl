@@ -13,7 +13,11 @@ CREATE VIEW post_thinn_robhdr_6 AS
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          obstype,                      // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          event1  UPDATED,              // possibly updated (in ECMA)
@@ -22,6 +26,7 @@ CREATE VIEW post_thinn_robhdr_6 AS
   FROM   timeslot_index, index, hdr
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $scatt)
-    AND  (obschar.codetype =  122)
+    AND  (codetype =  122)
+//  AND  (obschar.codetype =  122)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

@@ -42,33 +42,33 @@ static char time_str[] = __TIME__;
 static char system_name[] = SYSTEM_NAME;
 
 #define USAGE  \
-  "Usage: ioassign [-Version] [-verbose] [-help] [-debug]\n" ## \
-  "                [-m internal_packing_method] [-B blocksize]\n" ## \
-  "                [-n nproc] [-b numbins] [-s]\n" ## \
-  "                [-Incore] [-r readbufsize] [-w writebufsize]\n" ## \
-  "                [-p prealloc] [-e extent]\n" ## \
-  "                [-linkonly] [-a alias_name] [-c 'unix_pipe_filter']\n" ## \
-  "                [-x (to expand file names according to nproc)]\n" ## \
-  "                [-k [-]concatenate_processor_number]\n" ## \
-  "                [-S starting_number_for_logical_filename]\n" ## \
-  "                [-f] logical_file_name\n" ## \
-  "For example:\n" ## \
-  "(1) Print contents of the current $IOASSIGN (default=IOASSIGN) file:\n" ## \
-  "    ioassign -v\n" ## \
-  "(2) Generate PE-related symbolic links with verbose output:\n" ## \
-  "    setenv NPES 4\n" ## \
-  "    ioassign -v -link -a /path/target_file.%d  symbolic_link.%d\n" ## \
-  "  or\n" ## \
-  "    ioassign -v -n 4 -link -a /path/target_file.%d  symbolic_link.%d\n" ## \
-  "(3) Assign a file with 4MB read and write buffers:\n" ## \
-  "    ioassign -r 4m -w 4m -a /path/target_file.%d filename_in_open_stmt.%d\n" ## \
-  "(4) Assign a file with internal packing of method#2:\n" ## \
-  "    ioassign -w 4m -m2 -a /path/target_file.%d filename_in_open_stmt.%d\n" ## \
-  "(5) Use pipes: \n" ## \
-  "    ioassign -r 2m -w 2m -c '#gzip' filename_in_open_stmt.%d\n" ## \
-  "(6) Explicit read-pipe from gunzip decoder; input file read to in-memory buffer:\n" ## \
-  "    ioassign -Incore -c 'gunzip -c < %s' filename_in_open_stmt.%d\n" ## \
-  "(7) Request for concatenation of 16 files upon write: \n" ## \
+  "Usage: ioassign [-Version] [-verbose] [-help] [-debug]\n" \
+  "                [-m internal_packing_method] [-B blocksize]\n" \
+  "                [-n nproc] [-b numbins] [-s]\n" \
+  "                [-Incore] [-r readbufsize] [-w writebufsize]\n" \
+  "                [-p prealloc] [-e extent]\n" \
+  "                [-linkonly] [-a alias_name] [-c 'unix_pipe_filter']\n" \
+  "                [-x (to expand file names according to nproc)]\n" \
+  "                [-k [-]concatenate_processor_number]\n" \
+  "                [-S starting_number_for_logical_filename]\n" \
+  "                [-f] logical_file_name\n" \
+  "For example:\n" \
+  "(1) Print contents of the current $IOASSIGN (default=IOASSIGN) file:\n" \
+  "    ioassign -v\n" \
+  "(2) Generate PE-related symbolic links with verbose output:\n" \
+  "    setenv NPES 4\n" \
+  "    ioassign -v -link -a /path/target_file.%d  symbolic_link.%d\n" \
+  "  or\n" \
+  "    ioassign -v -n 4 -link -a /path/target_file.%d  symbolic_link.%d\n" \
+  "(3) Assign a file with 4MB read and write buffers:\n" \
+  "    ioassign -r 4m -w 4m -a /path/target_file.%d filename_in_open_stmt.%d\n" \
+  "(4) Assign a file with internal packing of method#2:\n" \
+  "    ioassign -w 4m -m2 -a /path/target_file.%d filename_in_open_stmt.%d\n" \
+  "(5) Use pipes: \n" \
+  "    ioassign -r 2m -w 2m -c '#gzip' filename_in_open_stmt.%d\n" \
+  "(6) Explicit read-pipe from gunzip decoder; input file read to in-memory buffer:\n" \
+  "    ioassign -Incore -c 'gunzip -c < %s' filename_in_open_stmt.%d\n" \
+  "(7) Request for concatenation of 16 files upon write: \n" \
   "    ioassign -k 16 -a /path/target_file.%d filename_in_open_stmt.%d\n" \
   "NOTE: The two first are general purpose and do NOT need any special OPEN/READ/WRITE/CLOSE."
 

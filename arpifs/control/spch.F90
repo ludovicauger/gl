@@ -1,11 +1,9 @@
 SUBROUTINE SPCH(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCT0    ,ONLY : NCONF
 
-USE YOMCT0   , ONLY : NCONF
-
-#ifdef DOC
 
 !**** *SPCH* - Caller for spectral space computations
 
@@ -56,8 +54,8 @@ USE YOMCT0   , ONLY : NCONF
 !        L. Isaksen : 96-05-05 - Data structure of ZSPxG arrays changed
 !        L. Isaksen : 96-12-12 - Merge Message Passing with SH-memory
 !        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

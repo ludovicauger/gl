@@ -105,7 +105,7 @@ DO I=1,NPATS                        ! loop over all patterns
       DO II=LISS(J),LISS(J+1)-1
         ZWWIH(II,:)=Z_WIH(II,:)
         Z_GWIH(II,:)=Z_GWIH(II,:)+NU*NU2*(-ZWWIH(II-3,:)+6*ZWWIH(II-2,:)-15*ZWWIH(II-1,:) &
-                                +20*ZWWIH(II,:)-15*ZWWIH(II+1,:)+6*ZWWIH(II+2,:)-ZWWIH(II+3,:))
+          &                      +20*ZWWIH(II,:)-15*ZWWIH(II+1,:)+6*ZWWIH(II+2,:)-ZWWIH(II+3,:))
         ZB(II,II)=-1.
         IF (II <= NINPPB-2) ZB(II,II+1)=3.
         IF (II <= NINPPB-3) ZB(II,II+2)=-3.

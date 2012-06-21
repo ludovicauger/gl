@@ -98,11 +98,8 @@ INTEGER(KIND=JPIM) :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
 INTEGER(KIND=JPIM) :: JBLOC, IEND, IFLD, IOFF, IST, JE, JFLD, JFP, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-END INTERFACE
-
 #include "diwrgrfp.intfb.h"
+#include "sc2rdgfp.intfb.h"
 #include "sumpioh.intfb.h"
 
 !     ------------------------------------------------------------------

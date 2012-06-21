@@ -14,13 +14,15 @@
 
       PARAMETER ( JP_NBX_PAR = 10000  )
 
-      CHARACTER  CLLAT            *  12 , CLLON                   *   12
+      CHARACTER  CLLAT            *  12 , CLLON                 *   12
       CHARACTER  CDTYPM           *  10
 
-      CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
-      CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
-      CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)         * 15
-      CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
+      CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS           *   20
+      CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE            *   14
+      CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)      *   15
+      CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)  *   80
+      CHARACTER  CL_FROM          *  1 , CL_ORDER               * 1023
+      CHARACTER  CL_BASE          *  1 , CL_WHERE               * 1023
       CHARACTER  CL_AUTORISATION  * 30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CQ_BDM(1200,KNBMESS),I_CODE_RETOUR_EXT , I_NB_MESS
@@ -29,7 +31,7 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
-      CHARACTER  CLINDIC*12
+      CHARACTER  CLINDIC*12 , CLINDIC_PREC*12
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
@@ -92,6 +94,11 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
+      CL_WHERE            = '?'
+      CL_FROM             = '?'
+      CL_ORDER            = '?'
+      CL_BASE             = 'Y'
+
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
       I_TYPE_SORTIE       = 3
@@ -107,6 +114,10 @@
       Z_DONNEES           = RABSI
       I_CQ_BDM            = NABSI
 
+      IDAT_PREC           = NABSO
+      IETM_PREC           = NABSO
+      CLINDIC_PREC        = 12H '        '
+
 !-----------------------------------------------------------------------
 
 !  Extraction
@@ -116,14 +127,33 @@
       PRINT *,' Extraction des ',CDTYPM
       PRINT *,' '
 
-      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-     &                       CL_MAX_DATE , CL_AUTORISATION ,
-     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
-     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
-     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+      IF ( LCUTOFF ) THEN
+
+         CL_LAST_ARRIVED = 'N'
+         CL_WHERE  = ' AND DATE_INSERT < ''' // CDATFIN(4) // ''' '
+         CL_ORDER  = ' ORDER BY DAT, LLTBUFR_VAL, AMENDMENT DESC '
+ 
+         CALL RDLLTDOMCLAUSE( 
+     &                CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     &                CL_MAX_DATE , CL_AUTORISATION ,
+     &                CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
+     &                CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     &                I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     &                I_NBRE_STAT , CL_FROM , CL_WHERE ,
+     &                CL_ORDER , CL_BASE , I_CODE_RETOUR_EXT )
+      ELSE
+         CALL RDLLTDOMAINDECOD(
+     &                CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     &                CL_MAX_DATE , CL_AUTORISATION ,
+     &                CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
+     &                CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     &                I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     &                I_NBRE_STAT , I_CODE_RETOUR_EXT )
+      ENDIF
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
@@ -146,9 +176,7 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
-        IF ( LCUTOFF .AND. 
-     &       CL_DONNEES(ICUTOFF,JO)(1:14).GT.CDATFIN(4) ) 
-     &    CYCLE OBS_BCLE
+
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -209,6 +237,11 @@
             CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
           ENDIF
         ENDIF
+
+        IF (LCUTOFF .AND.
+     &      IDAT_PREC==IDAT .AND. IETM_PREC==IETM .AND.
+     &      CLINDIC_PREC==CLINDIC) 
+     &  CYCLE OBS_BCLE 
 
         IF ( Z_DONNEES(21,JO).NE.RABSI ) ZALT = Z_DONNEES(21,JO)
 
@@ -429,11 +462,17 @@
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
-          KNBWAG  = KNBWAG + 1
+          KNBWAG  = KNBWAG + INBP
 
           IF ( L_GEOPOINTS ) THEN
             ITPM = MOD( IOCH , 1000 )
             WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,ITPM
+          ENDIF
+
+          IF (LCUTOFF) THEN
+             IDAT_PREC    = IDAT
+             IETM_PREC    = IETM
+             CLINDIC_PREC = CLINDIC
           ENDIF
         ENDIF
 

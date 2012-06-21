@@ -14,10 +14,12 @@ USE odbshared, only : ODB_lda, UNDEFDB_actual
 
 implicit none
 INTERFACE
+#include "getactivedb.h"
 #include "setactivedb.h"
 #include "getdb.h"
 #include "abortdb.h"
 #include "putatdb.h"
+#include "mapdb.h"
 END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
@@ -28,7 +30,7 @@ character(len=128) ::  clACTIVERETR
 character(len=64), allocatable :: cnames_in(:), cnames_out(:)
 INTEGER(KIND=JPIM) :: info(6), nidxin, nidxout
 logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
- & LLsatpred, LLsatslev, LLsatmlev, &
+ & LLsatpred, &
  & LLtmp, LLmobhdr 
 INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
@@ -53,8 +55,6 @@ LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDA
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT')
 LLsatbody = (clwhat == 'SATBODY')
 LLsatpred = (clwhat == 'SATPRED')
-LLsatslev = (clwhat == 'SATSLEV')
-LLsatmlev = (clwhat == 'SATMLEV')
 
 !== Grab my PE's contribution (all pools that belong to me)
 
@@ -185,12 +185,6 @@ do jpool=1,kpools
   ELSEIF (LLsatpred) then
     allocate(SATPRED(nra,0:ncols))
     CALL fillin(SATPRED)
-  ELSEIF (LLsatslev) then
-    allocate(SATSLEV(nra,0:ncols))
-    CALL fillin(SATSLEV)
-  ELSEIF (LLsatmlev) then
-    allocate(SATMLEV(nra,0:ncols))
-    CALL fillin(SATMLEV)
   endif
 
   info(1) = nrows
@@ -245,7 +239,8 @@ do jcol=1,ncols
     endif
   enddo
 enddo
-if (jpool == 1) CALL mapvardb(1, cltable, ncols)
+if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
+
 IF (LHOOK) CALL DR_HOOK('FILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE fillin
 
@@ -264,8 +259,21 @@ do jcol=1,ncols
     endif
   enddo
 enddo
-if (jpool == 1) CALL mapvardb(1, cltable, ncols)
+if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
 IF (LHOOK) CALL DR_HOOK('IFILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ifillin
+
+SUBROUTINE quick_mapvardb(cdtable, kcols)
+implicit none
+character(len=*), intent(in)   :: cdtable
+INTEGER(KIND=JPIM), intent(in) :: kcols
+INTEGER(KIND=JPIM) :: iretdummy, jj, ihandle
+character(len=128) clvar(kcols)
+ihandle = getactivedb()
+iretdummy = ODB_getnames(ihandle, cdtable, 'name', clvar)
+do jj=1,kcols
+  CALL mapdb(clvar(jj), jj)
+enddo
+END SUBROUTINE quick_mapvardb
 
 END SUBROUTINE xchangedatadb

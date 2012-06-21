@@ -2,7 +2,6 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NDGLG    ,NDGUXG   ,NDLUXG   ,NDGSAL    ,&
  & NPROMA   ,NDGENL  ,NDGSAG   ,NDGENG  
@@ -89,6 +88,7 @@ USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !    G.Mozdzynski : 02-10-01 support for radiation on-demand comms
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -126,13 +126,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ILAT   : current local latitude index
 !     ILON   : current local longitude index
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1. FIND NEIGHBOUR POINTS

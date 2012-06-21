@@ -1,5 +1,5 @@
 //
-//  Data layout (schema) for CY26R1
+//  Data layout (schema) for CY28R2
 //
 //  ECMASCR & ECMA table hierarchy:
 //
@@ -12,28 +12,21 @@
 //      7  |     |     |     +---> sat
 //      8  |     |     |     |     +---> reo3
 //      9  v     v     v     v     +---> satob
-//     10  |     |     |     |     +---> satem
-//     11  |     |     |     |     +---> scatt
-//     12  |     |     |     |     |     +---> scatt_body
-//     13  |     |     |     |     +---> ssmi
-//     14  |     |     |     |     |     +---> ssmi_slev
-//     15  |     |     |     |     |     +---> ssmi_mlev
-//     16  |     |     |     |     |     +---> ssmi_body
-//     17  |     |     |     |     +---> atovs
-//     18  |     |     |     |     |     +---> atovs_pred
-//     19  |     |     |     |     +---> rtovs
-//     20  v     v     v     v     v     +---> rtovs_pred
-//     21  |     |     |     |     |     +---> rtovs_slev
-//     22  |     |     |     |     |     +---> rtovs_mlev
-//     23  |     |     |     |     |     +---> rtovs_body
-//     24  |     |     |     +---> body
-//     25  |     |     |     +---> errstat
-//     26  |     |     |     +---> update_1
-//     27  |     |     |     +---> update_2
-//     28  |     |     |     +---> update_3
-//     29  |     |     |     +---> bufr
-//     30  +---> bufr_tables_desc
-//     31  |     +---> bufr_tables
+//     10  |     |     |     |     +---> scatt
+//     11  |     |     |     |     |     +---> scatt_body
+//     12  |     |     |     |     +---> ssmi
+//     13  |     |     |     |     |     +---> ssmi_body
+//     14  |     |     |     |     +---> atovs
+//     15  |     |     |     |     |     +---> atovs_pred
+//     16  |     |     |     |     +---> radar_station
+//     17  |     |     |     |     +---> radar
+//     18  |     |     |     |     |     +---> radar_body
+//     19  |     |     |     +---> bufr
+//     20  |     |     |     +---> body
+//     21  |     |     |     +---> errstat
+//     22  |     |     |     +---> update_1
+//     23  |     |     |     +---> update_2
+//     24  |     |     |     +---> update_3
 //
 //  CCMA table hierarchy:
 //
@@ -49,33 +42,31 @@
 //      9  |     |     |     |     +---> satob
 //     10  v     v     v     v     +---> atovs
 //     11  |     |     |     |     |     +---> atovs_pred
-//     12  |     |     |     |     +---> rtovs
-//     13  |     |     |     |     |     +---> rtovs_pred
-//     14  |     |     |     |     |     +---> rtovs_slev
-//     15  |     |     |     |     |     +---> rtovs_mlev
-//     16  |     |     |     +---> body
-//     17  |     |     |     +---> errstat
-//     18  |     |     |     +---> update_1
-//     19  |     |     |     +---> update_2
+//     12  |     |     |     +---> body
+//     13  |     |     |     +---> errstat
+//     14  |     |     |     +---> update_1
+//     15  |     |     |     +---> update_2
+//     16  |     |     |     +---> update_3
 //
 // Variables
 //
 
 SET  $NMXUPD = 3; // Maximum number of updates supported with this layout
+SET  $NUMAUX = 2; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
+SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
+
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
-ALIGN(body,errstat,update[1:$NMXUPD],rtovs_body,scatt_body,ssmi_body);
-ALIGN(rtovs,rtovs_slev,rtovs_pred);
+ALIGN(body,errstat,update[1:$NMXUPD],scatt_body,ssmi_body,radar_body);
 ALIGN(atovs,atovs_pred);
-ALIGN(ssmi,ssmi_slev);
 
 // @LINKs with maximum jump of one ("one-loopers")
 // Rows in these tables have one-to-one correspondence over the @LINK
 RESET ONELOOPER;
 ONELOOPER(index,hdr);
 ONELOOPER(hdr,sat);
-ONELOOPER(sat,atovs,rtovs,rtovs,ssmi,scatt,satob,reo3,satem);
+ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3);
 
 // Define shared links (new option; not available through command line)
 // (these aren't working properly ... yet (as of 29/8/2001 SS)
@@ -95,14 +86,12 @@ SET  $ADJ = 2;
 // Type definitions
 //
 
-
-CREATE TYPE obschar_t AS (
-  codetype bit10,                       // OBS. CODE TYPE 
-  instype bit10,                        // INS. TYPE 
-  retrtype bit6,                        // RETRIEVAL TYPE 
-  datagroup bit6,                       // DATA PROCESSING GROUP
-);
-
+//CREATE TYPE obschar_t AS (
+//  codetype bit10,                       // OBS. CODE TYPE 
+//  instype bit10,                        // INS. TYPE 
+//  retrtype bit6,                        // RETRIEVAL TYPE 
+//  datagroup bit6,                       // DATA PROCESSING GROUP
+//);
 
 CREATE TYPE report_rdbflag_t AS (
   lat_humon bit1,  
@@ -132,7 +121,6 @@ CREATE TYPE report_rdbflag_t AS (
   stalt_HQC_flag bit1,  
 );
 
-
 CREATE TYPE status_t AS (
   active bit1,                          // ACTIVE FLAG
   passive bit1,                         // PASSIVE FLAG
@@ -147,9 +135,7 @@ CREATE TYPE status_t AS (
 #endif /* ECMA */
 );
 
-
 CREATE TYPE instrm_t = pk1int;
-
 
 CREATE TYPE datum_rdbflag_t AS (
   press_humon bit1,  
@@ -170,7 +156,6 @@ CREATE TYPE datum_rdbflag_t AS (
 //  _varno_unused_6 bit6,  
 );
 
-
 CREATE TYPE datum_flag_t AS (
   final bit4,                           // FINAL FLAG
   fg bit4,                              // FIRST GUESS FLAG
@@ -188,7 +173,6 @@ CREATE TYPE datum_flag_t AS (
   usst bit1,                            // d'utilisation par analyse de temperature de surface de la mer
 );
 
-
 #ifdef ECMA
 CREATE TYPE level_t AS (
   id bit9,                              // PILOT LEV. ID.
@@ -203,7 +187,6 @@ CREATE TYPE level_t AS (
   signtemp bit1,                        // SIGNIFICANT TEMPR. LEVEL
 );
 #endif /* ECMA */
-
 
 CREATE TYPE report_event1_t AS (
   no_data bit1,  
@@ -223,7 +206,6 @@ CREATE TYPE report_event1_t AS (
   namelist_rejected bit1,  
   QC_failed bit1,  
 );
-
 
 #ifdef ECMA
 CREATE TYPE report_event2_t = pk1int;
@@ -258,7 +240,6 @@ CREATE TYPE report_blacklist_t AS (
 );
 #endif /* ECMA */
 
-
 CREATE TYPE datum_event1_t AS (
   vertco_missing bit1,  
   obsvalue_missing bit1,  
@@ -291,7 +272,6 @@ CREATE TYPE datum_event1_t AS (
   contam_rain_flag bit1, // rain contamination
 );
 
-
 #ifdef ECMA
 CREATE TYPE datum_event2_t = pk1int;
 
@@ -309,7 +289,6 @@ CREATE TYPE datum_blacklist_t AS (
   obs_t bit1,
 );
 #endif /* ECMA */
-
 
 CREATE TYPE varno_presence_t AS (
                       // presence of (any) ...
@@ -335,7 +314,6 @@ CREATE TYPE varno_presence_t AS (
 // Table definitions (now in a more logical order)
 //
 
-
 CREATE TABLE desc AS (
   expver string,
   andate YYYYMMDD,  
@@ -349,7 +327,7 @@ CREATE TABLE desc AS (
   // modification date, time and modified by whom (username)
   moddate YYYYMMDD,
   modtime HHMMSS,
-  modby	  string,
+  modby   string,
 
   // max. no. of updates for this database (= $MXUP_TRAJ)
   mxup_traj pk1int,
@@ -357,38 +335,15 @@ CREATE TABLE desc AS (
   ddrs @LINK,  
   poolmask @LINK,
   timeslot_index @LINK,  
-  index @LINK,  // After timeslot_index intro, this link is needed only for compatibility !!
-#ifdef ECMA
-  maxsubsetno pk1int,  // Largest multisubset number present (if 0 => no BUFR)
-  bufr_tables_desc @LINK,  // Link to BUFR_TABLES_DESC
-#endif /* ECMA */
+
+  latlon_rad pk1int, // ==1 if (lat,lon) is in radians, ==0 if in degrees 
 );
-
-#ifdef ECMA
-CREATE TABLE bufr_tables_desc AS ( // {B,C,D}zzzyyyxxvv
-  table_id string,   // 'B', 'C' or 'D'
-  subcentre pk9int,  // zzz
-  centre pk9int,     // yyy
-  master_version pk9int, // xx
-  local_version pk9int,  // vv
-  bufr_tables @LINK, // Link BUFR_TABLES (containing mixture of B, C & D-tables)
-);
-#endif /* ECMA */
-
-
-#ifdef ECMA
-CREATE TABLE bufr_tables AS (
-  data bufr, // Just a set of 4-byte sequences after each other
-);
-#endif /* ECMA */
-
 
 CREATE TABLE ddrs AS (
   ddrno pk1int,  
   wordno pk1int,  
   bulkdata pk9real,  
 );
-
 
 CREATE TABLE poolmask AS (
   tslot pk1int,
@@ -403,7 +358,6 @@ CREATE TABLE poolmask AS (
   body_count pk1int,
   max_bodylen pk1int,
 );
-
 
 CREATE TABLE timeslot_index AS ( // More direct access to time slot data
   timeslot pk1int,
@@ -420,12 +374,15 @@ CREATE TABLE index AS (
   hdr @LINK,  
 );
 
-
 CREATE TABLE hdr AS (
   seqno pk1int,                         // OBSERVATION SEQUENCE
   obstype pk1int,                       // OBSERVATION TYPE
-  obschar OBSCHAR_t,                    // OBSERVATION CHARACTERISTICS
-  zone pk9int,                          // ... will be used by Meteo France ; check yomdb.F90, too
+//  obschar OBSCHAR_t,                  // OBSERVATION CHARACTERISTICS
+  codetype pk1int,                      // OBSERVATION CODE TYPE
+  insttype pk1int,                      // OBSERVATION INSTRUMENT TYPE
+  retrtype pk1int,                      // OBSERVATION RETRIEVAL TYPE
+  areatype pk1int,                      // OBSERVATION AREA TYPE
+  zone pk9int,                          // Used by Meteo France
   date YYYYMMDD,                        // OBS. DATE
   time HHMMSS,                          // OBS. EXACT TIME
   status STATUS_t,                      // REPORT'S STATUS
@@ -445,8 +402,9 @@ CREATE TABLE hdr AS (
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
   sensor pk1int,                        // SATELLITE SENSOR INDICATOR
-  numlev pk1int,			// No. of distinct pressure levels in bodies
+  numlev pk1int,                        // No. of distinct pressure levels in bodies
   numactiveb pk1int,                    // No. of active body entries (i.e. status.active@body == 1)
+  checksum pk9real,                     // A check sum of obsvalues where press & obsvalue is not NULL
   varno_presence varno_presence_t,      // Variable presence flag
   sat @LINK,  
   body @LINK,  
@@ -457,18 +415,17 @@ CREATE TABLE hdr AS (
   bufrtype pk1int,                      // BUFR-type
   satinst pk1int,                       // Satellite sensor/instrument in BUFR/WMO-world
   satname[2] string,                    // Satellite name (2 words, up to 16 bytes)
-//thinningkey[3] pk9real,               // Thinning key
-  thinningboxkey1 pk9real,               // Thinning box key 1
-  thinningboxkey2 pk9real,               // Thinning box key 2
-  thinningboxkey3 pk9real,               // Thinning box key 3
-  thinningtimekey pk9real,               // Thinning time key
 #ifdef ECMA
+  thinningkey[$NUMTHBOX] pk9real,       // Thinning key
+  thinningtimekey pk9real,              // Thinning time key
   blacklist REPORT_BLACKLIST_t,         // REPORT'S BLACKLIST EVENTS
   event2 REPORT_EVENT2_t,               // REPORT EVENTS (PART 2) WORD POS.
   bufr @LINK,                           // Link to BUFR-data
   subsetno pk9int,                      // Multisubset number in BUFR-msg (=0 for single subset)
   station_type pk1int,                  // SYNOP/SHIPs (needed to find out if DRIBU)
   sonde_type pk1int,                    // In order to do bias corr. of TEMPs
+  satem_instdata pk1int,                // INS. DATA USED IN PROC. for old-SATEM
+  satem_dataproc pk1int,                // DATA PROC. TECHNIQUE USED for old-SATEM
 #endif /* ECMA */
 );
 
@@ -478,18 +435,17 @@ CREATE TABLE bufr AS (
 );
 #endif
 
-
 CREATE TABLE sat AS (
-  satid pk1int,                        // Integer equivalent to satellite id
+  satid pk1int,                        // Integer equivalent to statid@hdr or 0; same as ident@hdr
+  atovs @LINK,  
   reo3  @LINK,  
   satob @LINK,  
 #ifdef ECMA
-  satem @LINK,  
   scatt @LINK,  
   ssmi @LINK,  
+  radar_station @LINK,
+  radar @LINK,
 #endif /* ECMA */
-  atovs @LINK,  
-  rtovs @LINK,  
 );
 
 
@@ -507,8 +463,8 @@ CREATE TABLE reo3 AS (
 );
 
 
-//SET $mx_satob_weight = 43;
-SET $mx_satob_weight = 50;
+-- The following depends on RTTOV, so watch for it!
+SET $mx_satob_weight = 43;
 
 CREATE TABLE satob AS (
   comp_method pk1int,                   // CLOUD MOTION COMP. METHOD
@@ -535,75 +491,6 @@ CREATE TABLE satob AS (
   v_old pk9real,                        // V at old pressure
   weight[$mx_satob_weight] pk9real,     // Weight for obs operator (note hardwiring - see jpmx_satob_weight in module parcma)
 );
-
-
-CREATE TABLE rtovs AS (
-#ifdef ECMA
-  solar_elevation pk9real,              // SOLAR ELEVATION
-  numchan pk1int,                       // SAT. CHANNEL(S) USED IN COMPUTATION
-  dataproc pk1int,                      // SAT. DATA PROCESSING TECHNIQUE USED
-  loc_counter pk1int,                   // SATELLITE LOCATION COUNTER
-  vertsign[4] pk1int,  
-  ozone pk9real,                        // OZON
-  press[2] pk9real,  
-  cloud_cover pk1int,                   // CLOUD COVER
-  landsea pk1int,                       // LAND/SEA QUALIFIER
-  landsurf_height pk9real,              // HEIGHT OF LAND SURFACE
-  skintemp pk9real,                     // SKIN TEMPERATURE
-  iterno_1dvar pk1int,                  // 1D VAR ITERATION NUMBER
-  error_1dvar pk1int,                   // 1D VAR ERROR(S)
-  channel_1dvar[0:1] pk1int,  
-  presat_flags pk1int,                  // PRESAT SUMMARY FLAGS
-  iterno_conv_1dvar pk1int,             // 1D VAR NO. OF ITER. FOR CONVERGENCE
-  failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
-#endif /* ECMA */
-#ifdef CCMA
-  loc_counter pk1int,                   // SATELLITE LOCATION COUNTER
-#endif /* CCMA */
-  rtovs_pred @LINK,  
-  rtovs_slev @LINK,  
-  rtovs_mlev @LINK,  
-#ifdef ECMA
-  rtovs_body @LINK,  
-#endif /* ECMA */
-);
-
-
-CREATE TABLE rtovs_slev AS (
-#ifdef ECMA
-  surfpress[2] pk9real,  
-  skintemp[2] pk9real,  
-  t2m[2] pk9real,  
-  q2m[2] pk9real,  
-  mwave_surfemiss[2] pk9real,  
-  totcol_ozone[2] pk9real,  
-  cloud_top_press[2] pk9real,  
-  cloud_amount[2] pk9real,  
-#endif /* ECMA */
-#ifdef CCMA
-  skintemp[2:2] pk9real,  
-  mwave_surfemiss[2:2] pk9real,  
-#endif /* CCMA */
-);
-
-
-CREATE TABLE rtovs_mlev AS (
-#ifdef ECMA
-  press pk9real,                        // 1D VAR PRESSURE
-  temp[2] pk9real,  
-  q[2] pk9real,  
-  ozone[2] pk9real,  
-#endif /* ECMA */
-#ifdef CCMA
-  temp[2:2] pk9real,  
-#endif /* CCMA */
-);
-
-
-CREATE TABLE rtovs_pred AS (
-  predictor[16] pk9real,  
-);
-
 
 CREATE TABLE atovs AS (
 #ifdef ECMA
@@ -636,18 +523,10 @@ CREATE TABLE atovs AS (
   atovs_pred @LINK,  
 );
 
-
 CREATE TABLE atovs_pred AS (
   predictor[16] pk9real,  
   skintemp[$NMXUPD] pk9real,            // SKIN TEMPERATURE, per NRESUPD
 );
-
-#ifdef ECMA
-CREATE TABLE satem AS (
-  instdata pk1int,                      // INS. DATA USED IN PROC.
-  dataproc pk1int,                      // DATA PROC. TECHNIQUE USED
-);
-#endif /* ECMA */
 
 #ifdef ECMA
 CREATE TABLE scatt AS (
@@ -662,70 +541,42 @@ CREATE TABLE scatt AS (
 
 #ifdef ECMA
 CREATE TABLE ssmi AS (
-  orbit pk1int,                         // ORBIT NO.
-  scanline pk1int,                      // SCAN LINE NO.
-  scanpos pk1int,                       // POSITION NUMBER ALONG SCAN
-  typesurf pk1int,                      // TYPE OF SURFACE
-  vertsign pk1int,                      // VERTICAL SIGNIFICANCE
-  zenith pk9real,                       // ZENITH ANGLE
-  lat[3] pk9real,  
-  lon[3] pk9real,  
-  timequal[3] pk9real,  
-  date[3] YYYYMMDD,  
-  time[3] HHMMSS,  
-  surftype[3] pk1int,  
-  vertsign[3] pk1int,  
-  temp1[3] pk9real,  
-  temp2[3] pk9real,  
-  surftype pk1int,                      // SSMI/TRMM SURFACE TYPE   
-  QC_surftype pk1int,                   // SURFACE TYPE QC
-  iterno_conv_1dvar pk1int,             // NO. OF ITERATIONS FOR CONVERGENCE
-  failure_1dvar pk1int,                 // FAILURE INDICATOR
-  scattering_1dvar pk9real,             // 1D VAR ESTIMATE OF SCATTERING
-  scattering_indep pk9real,             // SSMI/TRMM INDEPENDENT SCATTERING INDEX
-  rainrate_1dvar pk9real,               // 1D VAR ESTIMATE OF RAIN RATE (MM/H)
-  rainrate_indep pk9real,               // SSMI/TRMM INDEPENDENT ESTIMATE OF RAIN
-  tpw_1dvar pk9real,                    // 1D VAR RETRIEVED ERROR FOR TPW
-  wspeed_1dvar pk9real,                 // 1D VAR RETRIEVED ERROR FOR WIND SPEED
-  clwpath_1dvar pk9real,                // 1D VAR RETRIEVED ERROR FOR CLOUD
-  tpw_indep pk9real,                    // INDEPENDENT ESTIMATE OF ERROR FOR TPW
-  wspeed_indep pk9real,                 // INDEPENDENT ESTIMATE OF ERROR FOR
-  clwpath_indep pk9real,                // INDEPENDENT ESTIMATE OF ERROR FOR
-  ssmi_slev @LINK,  
-  ssmi_mlev @LINK,  
+  orbit pk1int,            // ORBIT NO.
+  scanline pk1int,         // SCAN LINE NO.
+  scanpos pk1int,          // POSITION NUMBER ALONG SCAN
+  typesurf pk1int,         // TYPE OF SURFACE
+  vertsign pk1int,         // VERTICAL SIGNIFICANCE
+  zenith pk9real,          // ZENITH ANGLE
+  iterno_conv_1dvar pk1int,// NO. OF ITERATIONS 
+  failure_1dvar pk1int,    // FAILURE INDICATOR
+
+  surfpress[1] pk9real,    // from slev, SFC PRESSURE
+  skintemp[1] pk9real,     // from slev, SKIN TEMPERATURE
+  u10m[1] pk9real,         // from slev, U-WIND 10M
+  v10m[1] pk9real,         // from slev, V-WIND 10M
+  prec_st[2] pk9real,      // new      , SFC STRAT. PRECIP.
+  prec_cv[2] pk9real,      // new      , SFC CONV. PRECIP.
+  
   ssmi_body @LINK,  
 );
-#endif /* ECMA */
 
+CREATE TABLE radar_station AS (
+  ident          pk1int,          // identificateur du radar
+  type           string,          // type de radar
+  lat            pk9real,         // latitude du radar
+  lon            pk9real,         // longitude du radar
+  stalt          pk9real,         // altitude du radar
+  antenht        pk9real,         // hauteur de l'antenne
+  beamwidth      pk9real,         // ouverture a 3dBz
+  frequency      pk9real,         // frequence des impulsions
+);
 
-#ifdef ECMA
-CREATE TABLE ssmi_slev AS (
-  surfpress[1] pk9real,  
-  skintemp[1] pk9real,  
-  t2m[1] pk9real,  
-  q2m[2] pk9real,  
-  pwc[2] pk9real,  
-  clw[2] pk9real,  
-  u10m[1] pk9real,  
-  v10m[1] pk9real,  
-  wspeed10m[2:2] pk9real,  
-  indep_pwc pk9real,                    // IND. EST. OF PWC
-  indep_clw pk9real,                    // IND. EST. OF CLOUD LIQUIED WATER
-  indep_wspeed10m pk9real,              // IND. EST. OF 10M WIND SPEED
+CREATE TABLE radar AS (
+  iternoconv_1dv   pk1int,          // Nbre iterations du 1Dvar
+  failure_1dv      pk1int,          // Indicateur d'erreurs du 1Dvar
+  radar_body  @LINK,
 );
 #endif /* ECMA */
-
-
-#ifdef ECMA
-CREATE TABLE ssmi_mlev AS (
-  press pk9real,                        // PRESSURE
-  temp[2] pk9real,  
-  q[2] pk9real,  
-  clw[2] pk9real,  
-);
-#endif /* ECMA */
-
-
 CREATE TABLE body AS (
   varno pk1int,                         // VARIABLE NUMBER
   vertco_type pk1int,                   // VERTICAL COORDINATE TYPE
@@ -736,8 +587,11 @@ CREATE TABLE body AS (
   press pk9real,                        // VERTICAL COORDINATE REFERENCE 1
   press_rl pk9real,                     // VERTICAL COORDINATE REFERENCE 2
   obsvalue pk9real,                     // OBSERVED VARIABLE
-  aux1 pk9real,  
+  aux[$NUMAUX] pk9real,                 // Auxiliary obsvalues; 
+                                        //   say aux[1:2] := (ff,dd) foreach u or v,
+                                        //   or aux_1 i.e. aux[1] could be Td for T & vice versa
   biascorr pk9real,                     // RADIANCE BIAS CORRECTION
+  biasctrl pk9real,                     // VARIATIONAL BIAS CORRECTION
   rdbflag DATUM_RDBFLAG_t,              // OBSERVATION FLAGS (RDB)
 #ifdef ECMA
   blacklist DATUM_BLACKLIST_t,          // OBSERVATION BLACKLIST EVENTS
@@ -748,6 +602,7 @@ CREATE TABLE body AS (
   an_depar pk9real,                     // OBSERVED MINUS ANALYSED VALUE
   fg_depar pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
   fg_check[2] pk9real,  
+  an_sens_obs pk9real,                  // analysis sensitivity to the obs
 // The following 4 entries will be moved into @atovs_body-table, when it becomes available
   cld_fg_depar pk9real,                 //  FG departure for cloudy radiances
   surfemiss pk9real,                    //  surface emissivity
@@ -763,7 +618,6 @@ CREATE TABLE body AS (
 #endif /* CANARI */
 );
 
-
 CREATE TABLE errstat AS (
   final_obs_error pk9real,              // FINAL OBSERVATION ERROR
   obs_error pk9real,                    // OBSERVATION ERROR
@@ -771,7 +625,6 @@ CREATE TABLE errstat AS (
   pers_error pk9real,                   // PERSISTENCE ERROR
   fg_error pk9real,                     // FIRST GUESS ERROR
 );
-
 
 // The following declares up to $NMXUPD update-tables with
 // the naming convention update_1, update_2, ..., update_<$NMXUPD>.
@@ -788,20 +641,28 @@ CREATE TABLE update[1:$NMXUPD] AS (
 
 
 #ifdef ECMA
-CREATE TABLE rtovs_body AS (
-  radcost pk9real,                      // 1D VAR RADIANCE COST 
-  depar pk9real,                        // RADIANCE DEPARTURE
-);
-#endif /* ECMA */
-
-
-#ifdef ECMA
 CREATE TABLE ssmi_body AS (
-  radcost pk9real,                      // 1D VAR RADIANCE COST 
-  depar pk9real,                        // RADIANCE DEPARTURE
-  frequency pk9real,                    // CHANNEL CENTRE FREQUENCY
-  bandwidth pk9real,                    // CHANNEL BAND WIDTH
-  polarisation pk9real,                 // ANTENNA POLARISATION
+  radcost pk9real,         // 1D VAR RADIANCE COST 
+  rad_cost pk9real,        // new, COST FRACTION Jo_1/Jo_n
+  rad_obs      pk9real,    // new, RADIANCE OBSERVATION
+  rad_fg_depar pk9real,    // new, RADIANCE FG DEPARTURE
+  rad_an_depar pk9real,    // new, RADIANCE AN DEPARTURE
+  rad_obs_err  pk9real,    // new, RADIANCE OBS. ERROR
+  rad_bias     pk9real,    // new, RADIANCE BIAS
+  frequency pk9real,       // CHANNEL CENTRE FREQUENCY
+  bandwidth pk9real,       // CHANNEL BAND WIDTH
+  polarisation pk9real,    // ANTENNA POLARISATION
+
+  press pk9real,           // from mlev, PRESSURE
+  temp[2] pk9real,         // from mlev, TEMPERATURE
+  q[2] pk9real,            // from mlev, SPEC. HUMIDITY
+  rain[2] pk9real,         // new      , LIQUID PRECIP FLUX
+  snow[2] pk9real,         // new      , FROZEN PRECIP FLUX.
+  clw[2] pk9real,          // new      , CLOUD WATER MIX. RATIO
+  ciw[2] pk9real,          // new      , CLOUD ICE MIX. RATIO
+  cc [2] pk9real,          // new      , CLOUD COVER, PROF.
+  tcwv_fg pk9real,        // TCWV OBS -> MDB1BPWS
+  tcwv_fg_err pk9real,         // TCWV FG  -> MDB1DREP
 );
 #endif /* ECMA */
 
@@ -816,5 +677,21 @@ CREATE TABLE scatt_body AS (
   mpc pk1int,                           // MISSING PACKET COUNTER
   wvc_qf pk1int,                        // WIND VECTOR CELL QUALITY FLAG
   nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
+);
+
+CREATE TABLE radar_body AS (
+  flgdyn        pk1int,              // flag  de qualite dynamique
+  time          HHMMSS,              // Heure de debut du site associe au pixel
+  distance      pk9real,             // distance au radar (m)
+  elevation     pk9real,             // elevation 
+  polarisation  pk9real,             // polarite
+  anaprop       pk1int,              // Indicateur d'anaprop
+  reflcost      pk9real,             // fonction cout du 1Dvar
+
+  press          pk9real,         // pression 1Dvar
+  temp[2]        pk9real,         // tempe 1Dvar
+  q[2]           pk9real,         // humidite specifique 1Dvar
+  temp_1dv       pk9real,         // erreur 1Dvar sur temp
+  q_1dv          pk9real,         // erreur 1Dvar sur q
 );
 #endif /* ECMA */

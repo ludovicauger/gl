@@ -7,7 +7,6 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LFPART2
 USE YOMDIM   , ONLY :    NFLEVG   ,NPROMA
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
@@ -123,6 +122,7 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !    R. El Khatib : 03-08-12 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -173,10 +173,10 @@ LOGICAL                          :: LDO3DER ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3L(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3M(NPROMA,NFLEVG) ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDEXT(NGFL_EXT) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(NPROMA,NFLEVG,NGFL_EXT) 
-LOGICAL                          :: LDEXTDER(NGFL_EXT) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PEXTL(NPROMA,NFLEVG,NGFL_EXT) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PEXTM(NPROMA,NFLEVG,NGFL_EXT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(NPROMA,NFLEVG,NGFL_EXT)
+LOGICAL           ,INTENT(IN)    :: LDEXTDER(NGFL_EXT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTL(NPROMA,NFLEVG,NGFL_EXT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTM(NPROMA,NFLEVG,NGFL_EXT) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KEND) 
@@ -198,15 +198,12 @@ REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA)
 REAL(KIND=JPRB),ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "ctstar.intfb.h"
 #include "gppre.intfb.h"
 #include "phymfpos.intfb.h"
 #include "pos.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -280,7 +277,7 @@ ENDIF
 !*       4.    PERFORM VERTICAL POST-PROCESSING
 !              --------------------------------
 
-CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
+CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
  & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
  & PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,NFPAUXB,       &

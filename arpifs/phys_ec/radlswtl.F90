@@ -154,7 +154,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS5(KLON,KLEV) 
 REAL(KIND=JPRB)                  :: PQRAIN5(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PRAINT5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5(KLON) 
 REAL(KIND=JPRB)                  :: PEMIT5(KLON) ! Argument NOT used
@@ -182,7 +182,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV) 
 REAL(KIND=JPRB)                  :: PQRAIN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PRAINT(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)                  :: PEMIT(KLON) ! Argument NOT used
@@ -269,11 +269,10 @@ REAL(KIND=JPRB) ::&
  !cc           , ZRADRD(KLON)
  & , ZRAINT(KLON)       , ZRES(KLON)&
  & , ZTICE(KLON)        , ZEMIT(KLON)  
+REAL(KIND=JPRB) :: ZCLFR(KLON,KLEV)
 INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JSW,JRTM
 
-LOGICAL :: LLINTRP
-
-REAL(KIND=JPRB) :: Z1S, Z1S5, Z2S, Z2S5, Z3S, Z3S5, ZRII0,  &
+REAL(KIND=JPRB) ::  ZRII0,  &
  & ZASYMX, ZASYMX5, ZDIFFD, ZGI, &
  & ZGI5, ZGL, ZGL5, ZGR, ZGR5, ZIWGKG, ZIWGKG5, &
  & ZLWGKG, ZLWGKG5, ZMSAID, ZMSAID5, ZMSAIU, &
@@ -410,53 +409,6 @@ DO JK = 1 , KLEV
   ENDDO
 ENDDO
 
-!** INPUTS ARE FULL LEVEL TEMPERATURES + SURFACE TEMPERATURE
-!        INTERPOLATION TO GET HALF-LEVEL TEMPERATURES FOLLOWS
-!        WHAT IS DONE IN *RADINT* AND *RADHEAT*
-
-!* LLINTRP=.T.  Half-level temperatures on the coarse grid are
-!               vertically interpolated linearly with horizontal
-!               sampled pressure from the full-level temperatures
-!               of the sampled grid.
-
-!* LLINTRP=.F.  Half-level temperatures are those horizontally
-!               sampled on the coarse grid
-
-LLINTRP=.FALSE.
-IF (LLINTRP) THEN 
-  DO JK=2,KLEV 
-    DO JL=KIDIA,KFDIA
-      Z1S  = PAP (JL,JK-1)*(PAP5(JL,JK)-PAPH5(JL,JK)) +&
-       & PAP5(JL,JK-1)*(PAP (JL,JK)-PAPH (JL,JK))  
-      Z1S5 = PAP5(JL,JK-1)*(PAP5(JL,JK)-PAPH5(JL,JK))
-      Z2S  = PAP (JL,JK)*(PAPH5(JL,JK)-PAP5(JL,JK-1)) +&
-       & PAP5(JL,JK)*(PAPH (JL,JK)-PAP (JL,JK-1))  
-      Z2S5 = PAP5(JL,JK)*(PAPH5(JL,JK)-PAP5(JL,JK-1))
-      Z3S  = PAPH (JL,JK)*(PAP5(JL,JK)-PAP5(JL,JK-1)) +&
-       & PAPH5(JL,JK)*(PAP (JL,JK)-PAP (JL,JK-1))  
-      Z3S5 = PAPH5(JL,JK)*(PAP5(JL,JK)-PAP5(JL,JK-1))
-      PTH (JL,JK)=(PT (JL,JK-1)*Z1S5+PT (JL,JK)*Z2S5 +&
-       & PT5(JL,JK-1)*Z1S +PT5(JL,JK)*Z2S )/Z3S5 -&
-       & (PT5(JL,JK-1)*Z1S5+PT5(JL,JK)*Z2S5)*Z3S /&
-       & Z3S5**2  
-      PTH5(JL,JK)=(PT5(JL,JK-1)*Z1S5+PT5(JL,JK)*Z2S5)/Z3S5
-    ENDDO
-  ENDDO
-  DO JL=KIDIA,KFDIA
-    PTH (JL,1)=PT(JL,1)-PAP (JL,1)*(PT5(JL,1)-PTH5(JL,2))/&
-     & (PAP5(JL,1)-PAPH5(JL,2)) -&
-     & PAP5(JL,1)*(PT (JL,1)-PTH (JL,2))/&
-     & (PAP5(JL,1)-PAPH5(JL,2)) +&
-     & PAP5(JL,1)*(PT5(JL,1)-PTH5(JL,2))*&
-     & (PAP (JL,1)-PAPH (JL,2))/&
-     & (PAP5(JL,1)-PAPH5(JL,2))**2  
-    PTH5(JL,1)=PT5(JL,1)-PAP5(JL,1)*(PT5(JL,1)-PTH5(JL,2))&
-     & /(PAP5(JL,1)-PAPH5(JL,2))  
-     
-    PTH (JL,KLEV+1)= PTS (JL)
-    PTH5(JL,KLEV+1)= PTS5(JL)
-  ENDDO
-ENDIF
 
 DO JK=1,KLEV
   JKL=KLEV+1-JK
@@ -504,6 +456,9 @@ DO JK = 1 , KLEV
     ZCLDLD5(JL,JK)  = 0.0_JPRB
     ZCLDLU (JL,JK)  = 0.0_JPRB
     ZCLDLU5(JL,JK)  = 0.0_JPRB
+!mj
+    ZCLFR(JL,IKL) = PCLFR(JL,IKL)/10._JPRB
+!mj
   ENDDO
 
 !          2.2    CLOUD ICE AND LIQUID CONTENT AND PATH
@@ -984,7 +939,8 @@ DO JK = 1 , KLEV
           ZZFIWP = ZFIWP (JL) * ZLWFUDG
           ZZFIWP5= ZFIWP5(JL) * ZLWFUDG
 ! effective cloudiness accounting for condensed water
-          ZCLDLD (JL,JK) = PCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
+!          ZCLDLD (JL,JK) = PCLFR (JL,IKL)*(_ONE_-EXP(-ZMSALD5*ZZFLWP5 &
+          ZCLDLD (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
            & -ZMSAID5*ZZFIWP5)) +&
            & PCLFR5(JL,IKL)*(ZMSALD *ZZFLWP5 +&
            & ZMSALD5*ZZFLWP  +&
@@ -993,7 +949,8 @@ DO JK = 1 , KLEV
            & EXP(-ZMSALD5*ZZFLWP5-ZMSAID5*ZZFIWP5)  
           ZCLDLD5(JL,JK) = PCLFR5(JL,IKL)*(1.0_JPRB-EXP(-ZMSALD5*ZZFLWP5 &
            & -ZMSAID5*ZZFIWP5))  
-          ZCLDLU (JL,JK) = PCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5 &
+!          ZCLDLU (JL,JK) = PCLFR (JL,IKL)*(_ONE_-EXP(-ZMSALU5*ZZFLWP5 &
+          ZCLDLU (JL,JK) = ZCLFR (JL,IKL)*(1.0_JPRB-EXP(-ZMSALU5*ZZFLWP5 &
            & -ZMSAIU5*ZZFIWP5))+&
            & PCLFR5(JL,IKL)*(ZMSALU *ZZFLWP5 +&
            & ZMSALU5*ZZFLWP  +&
@@ -1142,7 +1099,8 @@ IF (LERADN2) THEN
    & ZPMB5 , POZON5 , ZTL5,&
    & PAER5 , ZTAVE5 , ZVIEW5 , PQ5,&
    & ZEMIT5 , ZFLUX5, ZFLUC5,&
-   & PCCO2 , ZCLDLD , ZCLDLU , PCLFR,&
+   !  &, PCCO2 , ZCLDLD , ZCLDLU , PCLFR &
+   & PCCO2 , ZCLDLD , ZCLDLU , ZCLFR,&
    & PDP   , ZDT0   , ZEMIR  , ZEMIW,&
    & ZPMB  , POZON  , ZTL,&
    & PAER  , ZTAVE  , ZVIEW  , PQ,&

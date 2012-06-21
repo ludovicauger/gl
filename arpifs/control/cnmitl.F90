@@ -1,8 +1,7 @@
 SUBROUTINE CNMITL
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMINI   , ONLY : LINITER
 
 #ifdef DOC
@@ -47,20 +46,21 @@ USE YOMINI   , ONLY : LINITER
 !        Original : 91-08-30
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cmactl.intfb.h"
 !      -----------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "cmactl.intfb.h"
 IF (LHOOK) CALL DR_HOOK('CNMITL',0,ZHOOK_HANDLE)
 LINITER = .TRUE.
 

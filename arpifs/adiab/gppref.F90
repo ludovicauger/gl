@@ -105,10 +105,9 @@ IF (NDLNPR == 1) THEN
     DO JLON=KSTART,KPROF
       IF(PRESH(JLON,0) <= ZTOPPRES)THEN
         IFIRST=2
-        GOTO 11
+        EXIT
       ENDIF
     ENDDO
-    11 CONTINUE
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

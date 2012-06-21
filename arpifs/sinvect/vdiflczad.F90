@@ -18,7 +18,6 @@ SUBROUTINE VDIFLCZAD (KIDIA, KFDIA, KLON, KLEV,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOEVDF   , ONLY : RLAM     ,RKAP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD
@@ -153,6 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(KLON,KLEV)
 !                   28.02.94 R Buizza - Constant Cp in dse definition
 !                                     - Additional switch for drag on dse
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     -----------------------------------------------------------------
 
 !*    0. LOCAL VARIABLES.
@@ -183,6 +183,7 @@ REAL(KIND=JPRB) :: ZCON1, ZCON2, ZDELTA, ZDT, ZFC, ZFLU, ZGAMMAD,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "tridialcz.intfb.h"
+#include "abor1.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -308,16 +309,12 @@ ENDIF
 
 !*    3. VERTICAL DIFFUSION.
 !     ----------------------
-!     -----------------------------------------------------------------
-!     -----------------------------------------------------------------
+
 IF(LVDFLC) THEN
 !     -----------------------------------------------------------------
   IF(.NOT.LZMCON) THEN
-!     -----------------------------------------------------------------
     WRITE(NULOUT,'('' >> VDIFLCZAD: TL NOT CODED '')')
-    IF (LHOOK) CALL DR_HOOK('VDIFLCZAD',1,ZHOOK_HANDLE)
-    RETURN
-!     -----------------------------------------------------------------
+    CALL ABOR1('VDIFLCZAD : TL NOT CODED, LZMCON=FALSE') 
   ENDIF
 !     -----------------------------------------------------------------
 
@@ -403,8 +400,7 @@ ENDIF
 IF(.NOT.LZMCON) THEN
 !     -----------------------------------------------------------------
   WRITE(NULOUT,'('' >> VDIFLCZAD: TL NOT CODED '')')
-  IF (LHOOK) CALL DR_HOOK('VDIFLCZAD',1,ZHOOK_HANDLE)
-  RETURN
+  CALL ABOR1('VDIFLCZAD:TL NOT CODED')
 !     -----------------------------------------------------------------
 ENDIF
 !     -----------------------------------------------------------------
@@ -474,7 +470,6 @@ ENDDO
 !*    7. SOLVE LINEAR SYSTEMS AND COMPUTE TENDENCIES.
 !     -----------------------------------------------
 
-! 700 CONTINUE
 
 !     8. COMPUTE THE TRANSPOSE OF ZM5.
 !     --------------------------------
@@ -602,21 +597,6 @@ ENDDO
 
 CALL TRIDIALCZ(ZM5TRAS,ZSOL,ZRHS,KLEV,IDIM,IFIRST,IEND)
 
-!     DO 1801 JLEV=1,KLEV
-!     DO 1802 JLON=KIDIA,KFDIA
-!     IU = JPDIMZM*(JLON -1) + 1
-!     IV = IU + 1
-!     IS = IU + 2
-
-!     ZRHS(IU,JLEV)=ZRHS(IU,JLEV)+ZSOL(IU,JLEV)
-!     ZRHS(IV,JLEV)=ZRHS(IV,JLEV)+ZSOL(IV,JLEV)
-!     ZRHS(IS,JLEV)=ZRHS(IS,JLEV)+ZSOL(IS,JLEV)
-!     ZSOL(IU,JLEV)=0.
-!     ZSOL(IV,JLEV)=0.
-!     ZSOL(IS,JLEV)=0.
-
-!1802 CONTINUE
-!1801 CONTINUE
 !     NOW ZSOL ARE THE UPDATED TIME-9 VARIABLES AFTER VERT DIFF
 
 !     -----------------------------------------------------------------
@@ -668,19 +648,7 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 !     -----------------------------------------------------------------
-9910 FORMAT(' >> VDIFLCZAD: CONTROL')
-9919 FORMAT(' JLON,JLEV= ',2(1X,I4))
-9920 FORMAT(' JLON,JLEV,IU= ',3(1X,I4))
-9921 FORMAT(' JLON,JLEV,IV= ',3(1X,I4))
-9922 FORMAT(' JLON,JLEV,IS= ',3(1X,I4))
-9930 FORMAT(' U-COMPONENT: T-1, T+1= ',2(1X,E16.6))
-9931 FORMAT(' V-COMPONENT: T-1, T+1= ',2(1X,E16.6))
-9932 FORMAT(' STATIC ENER: T-1, T+1= ',2(1X,E16.6))
-9934 FORMAT(' TEMPERATURE: T-1, T+1= ',2(1X,E16.6))
-9971 FORMAT(' U-COMP ZM= ',(1X,E16.6))
-9972 FORMAT(' V-COMP ZM= ',(1X,E16.6))
-9973 FORMAT(' STA EN ZM= ',(1X,E16.6))
-!     -----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('VDIFLCZAD',1,ZHOOK_HANDLE)
 END SUBROUTINE VDIFLCZAD
 !     -----------------------------------------------------------------

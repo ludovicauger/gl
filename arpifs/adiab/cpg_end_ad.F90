@@ -1,0 +1,234 @@
+SUBROUTINE CPG_END_AD( &
+ !---------------------------------------------------------------------
+ ! - INPUT in TL code.
+ & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
+ & PGM, &
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
+ !---------------------------------------------------------------------
+ ! - INPUT/OUTPUT in TL code.
+ & PGFL,PGPNH,PGMV,PGMVS, &
+ !---------------------------------------------------------------------
+ ! - INPUT-TEST .
+ & CDLOCK)
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
+USE YOMGNHB  , ONLY : GPNHBUF
+USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD  ,LNHDYN
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGEM   , ONLY : RSTRET
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV
+
+#ifdef DOC
+!**** *CPG_END_AD* - Grid point calculations: end of non lagged part, AD code.
+
+!     Purpose.
+!     --------
+!           Grid point calculations: end of non lagged part, AD code.
+!           Note that this routine looks like a subset of CPG_END:
+!           - part 3 is quasi-identical to part 3 of CPG_END.
+!           - part 5 is a subset of the part 5 of CPG_END.
+
+!**   Interface.
+!     ----------
+!        *CALL* *CPG_END_AD(...)*
+
+!        Explicit arguments :
+!        --------------------
+
+!     INPUT in TL code:
+!     -----------------
+!        KST       : first element of work.
+!        KEND      : last element of work.
+!        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
+!        KPCT      : packet number.
+!        KSTGLO    : global offset.
+!        PGM       : mapping factor.
+!        PD3Y0     : term 'Y' at t.
+!        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
+!        PGPHL     : semi-reduced zonal component of "gz" gradient
+!                    on interlayers.
+!        PGPHM     : semi-reduced meridian component of "gz" gradient
+!                    on interlayers.
+!        PWW0      : weights to compute (U,V) on interlayers.
+
+!     INPUT/OUTPUT in TL code:
+!     ------------------------
+!        PGFL      : GFL variables at time t-dt and t.
+!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGMV      : upper air GMV variables at time t and t-dt.
+!        PGMVS     : surface GMV variables at time t and t-dt.
+
+!     INPUT-TEST:
+!      -----------
+!        CDLOCK    : contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        K. Yessad, after CPGAD (old part 4 of CPGAD)
+
+! Modifications
+! -------------
+!   Original     : 12 Jul 2004.
+! End Modifications
+!------------------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+LOGICAL :: LLSTR
+
+INTEGER(KIND=JPIM) :: IFLAG, JLEV, JROF
+
+REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "gpmpfc.intfb.h"
+#include "gpmpfc_gmvs.intfb.h"
+#include "sc2rdg.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_END_AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'CPG_END_AD') CALL ABOR1('CPG_END_AD: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
+!*    1.    PRELIMINARY INITIALISATIONS.
+!           ----------------------------
+
+ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
+
+!     ------------------------------------------------------------------
+
+!     5.    "WRITE" TO WORK FILES.
+!           ----------------------
+
+!*  Save the intermediate "strangers" for the corrective NHS
+!   iteration, if needed.
+
+IF (LNHDYN) THEN
+  PGPNH(:,:) = 0.0_JPRB
+  PD3Y0(:,:) = 0.0_JPRB
+  PRRED0(:,:)= 0.0_JPRB
+  PGPHL(:,:) = 0.0_JPRB
+  PGPHM (:,:)= 0.0_JPRB
+  PWW0(:,:)  = 0.0_JPRB
+ENDIF
+
+IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
+  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
+  IF (.NOT.LSLAG) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        PD3Y0(JROF,JLEV  )=PD3Y0 (JROF,JLEV  )+PGPNH(JROF,MGPNH_Y+JLEV-1)
+        PGPNH(JROF,MGPNH_Y+JLEV-1)=0.0_JPRB
+      ENDDO
+    ENDDO
+  ENDIF
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      PRRED0(JROF,JLEV  )=PRRED0(JROF,JLEV  )+PGPNH(JROF,MGPNH_RR+JLEV-1)
+      PGPNH(JROF,MGPNH_RR+JLEV-1)=0.0_JPRB
+      PGPHL(JROF,JLEV-1)=PGPHL(JROF,JLEV-1)+PGPNH(JROF,MGPNH_GL+JLEV-1)
+      PGPNH(JROF,MGPNH_GL+JLEV-1)=0.0_JPRB
+      PGPHM(JROF,JLEV-1)=PGPHM(JROF,JLEV-1)+PGPNH(JROF,MGPNH_GM+JLEV-1)
+      PGPNH(JROF,MGPNH_GM+JLEV-1)=0.0_JPRB
+      PWW0(JROF,JLEV  )=PWW0(JROF,JLEV  )+PGPNH(JROF,MGPNH_WW+JLEV-1)
+      PGPNH(JROF,MGPNH_WW+JLEV-1)=0.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*    3.    DIVIDE BY MAPPING FACTOR.
+!           -------------------------
+
+IF(LLSTR) THEN
+
+  IFLAG=1
+
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   & KST,KEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
+   & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+   & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
+   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
+   & ZDUM,ZDUM,&
+   & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MDIV),&
+   & PGMV(1,1,YT9%MTL),PGMV(1,1,YT9%MTM),&
+   & PGMV(1,1,YT9%MSPDL),PGMV(1,1,YT9%MSPDM),&
+   & PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
+   & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),&
+   & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL),PGMV(1,1,YT9%MVOR),&
+   & PGFL,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC')  
+
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & KST,KEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_END_AD',1,ZHOOK_HANDLE)
+END SUBROUTINE CPG_END_AD

@@ -1,5 +1,5 @@
 :
-#create_ioassign      version:  20030930
+#create_ioassign      version:  20040527
 
 set +xv
 set -eu
@@ -147,9 +147,19 @@ ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> $tmpfile
 ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> $tmpfile
 ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> $tmpfile
 
+#-- dca : direct column access -files (globally one file per table)
+#         only applicable for self-contained databases i.e. $expand == 0
+dcadir=dca
+if [[ $expand -eq 0 ]] ; then
+  for tbl in $tables
+  do
+    ioassign -s -a \$ODB_SRCPATH_$dbname/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
+  done
+fi
+
 if [[ $expand -eq 0 ]] ; then # Retain percent-d's
   #-- Sense whether gzipped already ?
-  hdrgz=$(find [0-9]* -type f -name 'hdr.gz' -print | head -1)
+  hdrgz=$(find [0-9]* -type f -name 'hdr.gz' -print 2>/dev/null | head -1)
   if [[ "$hdrgz" != "" ]] ; then
     cmd=".gz -c #gzip"
   else
@@ -177,7 +187,7 @@ else # Expand
     echo "$0: Processing $ddfile ; p=$p" >&2
     if [[ -s $ddfile ]] ; then
       #-- Sense whether gzipped already ?
-      hdrgz=$(find [0-9]* -type f -name 'hdr.gz' -print | head -1)
+      hdrgz=$(find [0-9]* -type f -name 'hdr.gz' -print 2>/dev/null | head -1)
       if [[ "$hdrgz" != "" ]] ; then
         cmd=".gz -c #gzip"
       else

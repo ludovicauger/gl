@@ -1,5 +1,5 @@
 :
-#wave_setup_4v    version:  20030610
+#wave_setup_4v    version:  20040331
 set -exuv
 ########################################################################
 #                                                                      #
@@ -28,6 +28,12 @@ xidw=$EXPVER
 startdate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
 begindate=${startdate}00
 
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hh=0
+while [[ $((hh-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hh=$((hh-PERIOD))
+done
+start_hh=$hh
 
 rm -f fort.29 fort.31 BLS* LAW*
 rm -f sfctempin sfcwindin cdwavein uwavein specwavein
@@ -53,16 +59,10 @@ if [[ "$WAMALT" = "yes" ]] ; then
     rm -f RFL*
   fi
 
-# one set per PERIOD in 4dvar window, backwards
+# one set per PERIOD in 4dvar window
 
-  hh=$PERIOD
-  while [[ $hh -le $(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D )) ]] ; do
-    hh=$(( hh+PERIOD ))
-  done
-
-  hh=$(( hh - PERIOD ))
-
-  while [[ $((-hh)) -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ;do
+  hh=$start_hh
+  while [[ $hh -lt $window_end_4d ]] ;do
     analysis_date=$( newdate $BASETIME $hh )
     analysis_date="${analysis_date}00"
 
@@ -80,7 +80,7 @@ if [[ "$WAMALT" = "yes" ]] ; then
         ln -sf ${WDIR}/RFL${analysis_date} RFL${analysis_date}
       fi
     fi
-    hh=$(( hh - PERIOD ))
+    hh=$(( hh + PERIOD ))
   done
 fi
 
@@ -101,13 +101,12 @@ EOF
   rm -f  sarpar
   ln -s  ${ADIR}/SARINPUT sarpar
 
-# one set per 6-hour period in 4dvar window, backwards from basetime
-  nbslots=$(( PERIOD_4D / PERIOD ))
-  obstime=$BASETIME
-  i=1
-  while [[ $i -le $nbslots ]] ; do
+# one set per PERIOD in 4dvar window
 
-    analysis_date=${obstime}00
+  hh=$start_hh
+  while [[ $hh -lt $window_end_4d ]] ;do
+    analysis_date=$( newdate $BASETIME $hh )
+    analysis_date="${analysis_date}00"
 
     if [[ !  -r ${WDIR}/SMC${analysis_date} ]] ; then
       set +vx
@@ -123,8 +122,7 @@ EOF
         ln -sf ${WDIR}/SMC${analysis_date} SMC${analysis_date}
       fi
     fi
-    obstime=$( newdate $obstime -$PERIOD )
-    i=$(( i + 1 ))
+    hh=$(( hh + PERIOD ))
   done
 
 elif [[ "$WAMSAR" = "yes" ]] ; then
@@ -132,16 +130,10 @@ elif [[ "$WAMSAR" = "yes" ]] ; then
     rm -f COL*
   fi
 
-# one set per 6-hour period in 4dvar window, backwards from basetime
+# one set per PERIOD in 4dvar window
 
-  hh=$PERIOD
-  while [[ $hh -le $(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D )) ]] ; do
-    hh=$(( hh+PERIOD ))
-  done
-
-  hh=$(( hh - PERIOD ))
-
-  while [[ $((-hh)) -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ;do
+  hh=$start_hh
+  while [[ $hh -lt $window_end_4d ]] ;do
     analysis_date=$( newdate $BASETIME $hh )
     analysis_date="${analysis_date}00"
 
@@ -159,7 +151,7 @@ elif [[ "$WAMSAR" = "yes" ]] ; then
         ln -sf ${WDIR}/COL${analysis_date} COL${analysis_date}
       fi
     fi
-    hh=$(( hh - PERIOD ))
+    hh=$(( hh + PERIOD ))
   done
 
 fi
@@ -207,9 +199,6 @@ laden=T
 # number of chunks for the grid point index or number of threads if openMP
 nwam_blks=32
 
-# model decomposition
-ll1d=T
-
 manncep=0
 manmfr=0
 mandwd=0
@@ -255,7 +244,9 @@ else
 fi
 
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
   ishallow=0
 elif [[ $WAMRESOL = global100 ]] ; then
   ishallow=0
@@ -263,6 +254,8 @@ elif [[ $WAMRESOL = global150 ]] ; then
   ishallow=1
 elif [[ $WAMRESOL = global300 ]] ; then
   ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
 else
     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
     print - "$0: ERROR -  EXIT"
@@ -303,6 +296,13 @@ do
     else
       lsarinv=F
     fi
+  fi
+
+# model decomposition
+  if [[ $iassi -eq 1 ]] ; then
+    ll1d=T
+  else
+    ll1d=F
   fi
 
 

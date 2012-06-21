@@ -7,7 +7,6 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 
 #ifdef DOC
 
@@ -69,7 +68,6 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !      SUGPPRP- INITIALIZE Relative pointers
 !      SUALLO - ALLOCATE SPACE FOR ARRAYS
 !      SUECT0   INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0 FOR ALADIN
-!      SUEDIM - INITIALIZE DIMENSIONS FOR ALADIN
 !      SUELLO - ALLOCATE SPACE FOR ARRAYS FOR ALADIN
 
 !     REFERENCE.
@@ -110,6 +108,8 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C. Fischer    : 04-02-25 Merge Aladin into Arpege/IFS su0yoma
+!        T.Kovacic     :04-03-01 Diagnostics on physical tendencies setup
+!        R. El Khatib  : 04-08-05 suedim moved inside sudim2
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
+#include "suchet.intfb.h"
 #include "sucst.intfb.h"
 #include "suct0.intfb.h"
 #include "sudim1.intfb.h"
@@ -129,7 +130,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
-#include "suedim.intfb.h"
 #include "sueini.intfb.h"
 #include "suello.intfb.h"
 #include "sufa.intfb.h"
@@ -162,9 +162,7 @@ IF( .NOT.LFPART2 ) THEN
   CALL SUMPINI(NULNAM)
 ELSE
   IF( NPROC > 1 )THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(712,0)
     CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(712,1)
   ENDIF
 ENDIF
 
@@ -231,11 +229,13 @@ CALL SUTIM(NULOUT)
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
+CALL GSTATS(1934,1)
 
 !*    Initialize dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
+CALL GSTATS(1934,0)
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields'
 CALL SUGFL
 
@@ -254,7 +254,6 @@ CALL SUNUD(NULOUT)
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
-IF(LELAM) CALL SUEDIM
 
 !*    Setup observation array format
 IF (LOBS) THEN
@@ -287,6 +286,10 @@ CALL SUJB
 !*    Initialize relative pointers for physics arrays
 WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
 CALL SUGPPRP
+
+!*    Initialize diagnostics on physical tendencies
+WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE
+CALL SUCHET
 
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE

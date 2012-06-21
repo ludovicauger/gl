@@ -18,5 +18,6 @@
  MARSTYPE  = 'an',
  YCLASS    = "${CLASS}",
  YEXPVER   = "${EXPVER}",
- CFDB2DSP  = "${FDB_ROOT}"
+ CFDB2DSP  = "${FDB_ROOT}",
+ NWAM_BLKS = ${nwam_blks}
  /

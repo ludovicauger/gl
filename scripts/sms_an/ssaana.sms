@@ -20,8 +20,8 @@ METAPS
   ?
 %end
 %include <qsub.h>
-# QSUB -lT 600
-# QSUB -lt 600
+# QSUB -lT 1200
+# QSUB -lt 1200
 # QSUB -lM 1752Mb
 # QSUB -lP 1
 
@@ -57,12 +57,8 @@ WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 set +a
 
-if [[ $IFSMODE = hybrid_4d3d ]] ; then
-  if [[ $STREAM = SCDA ]] ; then
-    IFSMODE=$HY_MODE
-  else
-    IFSMODE=4d_inc
-  fi
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
 fi
 
 #========================================================================

@@ -1,0 +1,25 @@
+:
+#mkabs_satim        version:   20040421
+set  -euxv
+
+#=======================================================================
+#
+#    Script mkabs_satim
+#    -------------------
+#
+#                2003/04/24 Frederic Chevallier
+#=============================================
+set +v
+
+LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
+
+ld=$(echo "$LD" | sed 's/mpxlf/xlf/')
+
+ar xv $LIBS/libsatrad.a gensatim.o
+$ld $LDRFLG gensatim.o -o $BINS/gensatim \
+    -L$LIBS -lsatrad -lifs -lifsaux -lessl -lmpi_serial \
+            -lec32 -lemos32 -lodbdummy -ldummy \
+    -bloadmap:${LOGS}/load.map.satim \
+    -bmap:${LOGS}/load.map.satim
+
+exit

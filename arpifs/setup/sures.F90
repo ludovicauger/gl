@@ -40,6 +40,8 @@ SUBROUTINE SURES(KULOUT)
 !        Modified by D.Dent       : 96-07-29 Initialise signal handler
 !        Modified by D.Dent       : 02-06-10 LFASTRES option
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified by R. El Khatib : 04-08-12 : print LFASTRES
+!        Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +52,8 @@ USE YOMCT0   , ONLY : LSMSSIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : MYPROC
 USE YOMDYN   , ONLY : TSTEP
-USE YOMRES
+USE YOMRES   , ONLY : JPNWST   ,NRESTS   ,N1RFS    ,N2RFS    ,NFRRES   ,&
+          & NFLSTOP  ,NFLREST  ,LSDHM    ,LFASTRES ,COPY
 
 IMPLICIT NONE
 
@@ -82,6 +85,7 @@ DO J=0,JPNWST
 ENDDO
 LSDHM=.TRUE.
 LFASTRES=.TRUE.
+COPY="cp"
 
 !        1.2 Modify default values according to LECMWF
 
@@ -123,7 +127,8 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' NRESTS = '',40(1X,I1,1X))')NRESTS
 WRITE(UNIT=KULOUT,FMT='('' NFRRES = '',1X,I6)')NFRRES
-WRITE(UNIT=KULOUT,FMT='('' LSDHM = '',L2 )') LSDHM
+WRITE(UNIT=KULOUT,FMT='('' LSDHM = '',L2,'' LFASTRES = '',L2)') LSDHM,LFASTRES
+WRITE(UNIT=KULOUT,FMT='('' COPY = '',A10)') COPY
 
 !      -----------------------------------------------------------
 
@@ -138,4 +143,3 @@ IF(LSMSSIG) CALL IFSSIG(NFLSTOP,NFLREST,MYPROC)
 
 IF (LHOOK) CALL DR_HOOK('SURES',1,ZHOOK_HANDLE)
 END SUBROUTINE SURES
-

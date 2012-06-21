@@ -1,15 +1,14 @@
-SUBROUTINE update_obsdb(log_io, dbname_in, dbname_out, LDtransform, &
+SUBROUTINE update_obsdb(klog_io, dbname_in, dbname_out, LDtransform, &
  & KANDAT, KANTIM, knmxupd, kpools, knumtsl) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP, JPMXUP
-USE yomct0b, only : LECMWF  
+USE yomct0b, only : LECMWF 
 USE yomdb
 USE odb_module
 USE YOMCMDDR
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMCOCTP
 USE odbutil, only : ODB_getval
 USE yomcma, only : NRESUPD
@@ -23,25 +22,35 @@ INTERFACE
 #include "append_num.h"
 #include "getatdb.h"
 #include "putatdb.h"
+#include "reprod_seqno.h"
+#include "uniquenumdb.h"
+#include "map_ssmi_rain.h"
 END INTERFACE
 character(len=*), intent(in) :: dbname_in, dbname_out
 logical, intent(out)  :: LDtransform
-INTEGER(KIND=JPIM), intent(in) :: log_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
+INTEGER(KIND=JPIM), intent(in) :: klog_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
 INTEGER(KIND=JPIM), parameter :: imult = 100
 INTEGER(KIND=JPIM) :: iret, iversion, i, j, irows, icols, rc, itype
+INTEGER(KIND=JPIM) :: istart_pool, iend_pool
 INTEGER(KIND=JPIM) :: len_pred, len_slev, len_mlev, len_body
 INTEGER(KIND=JPIM) :: info(3)
 REAL(KIND=JPRB) :: zinfo(0)
 logical :: LLbufrdata_present, LLECMA_update_case, LLddr_init, LLmake_tslotindex
-logical :: LLtransform
+logical :: LLtransform, LLhas_errstat, LLsimulated_present, LL_onego
 INTEGER(KIND=JPIM) :: ibufrtype, isubtype, iobstype, icodetype, iseqno_offset, imxupd
 INTEGER(KIND=JPIM) :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
 INTEGER(KIND=JPIM) :: istype, ilast_stype ! station_type@hdr
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
-INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl
+INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl, ilen
 INTEGER(KIND=JPIM) :: nrows, ncols
 INTEGER(KIND=JPIM) :: imxupd_db
+INTEGER(KIND=JPIM) :: jobs, jb, imaxbodylen, inumlev, icnt
+REAL(KIND=JPRB) :: zppp, zchecksum
+REAL(KIND=JPRB), allocatable :: zpress(:,:)
+INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
+INTEGER(KIND=JPIM) :: ireprod
 character(len=64) :: CLtblname
+character(len=1) :: CLENV
 INTEGER(KIND=JPIM) :: INSERT,INVAR,INVAL,INBIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
@@ -56,26 +65,33 @@ LDtransform = .FALSE.
 LLECMA_update_case = (dbname_in == 'ECMA' .and. dbname_in == dbname_out)
 
 if (LECMWF) then   ! no bufr table at meteo-france
-  iret = 0
-  iversion = 0
-  CALL GETDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0, &
-   & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
+  call util_cgetenv('SIMULOBS',' ',CLENV,ilen)
+  LLsimulated_present = (CLENV == '1')
 
-  LLbufrdata_present = .FALSE.
-  if (iret > 0) then
-    ! Check if the first bufr.len@hdr in any pool is greater than zero ==> BUFR-present
-    LLbufrdata_present = (maxval(MOBSU(1:iret,MLNK_HDR2BUFR(2))) > 0)
-  endif
+  if (.not.LLsimulated_present) then
+    iret = 0
+    iversion = 0
+    CALL GETDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0, &
+     & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
-  CALL PUTDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0)
+    LLbufrdata_present = .FALSE.
+    if (iret > 0) then
+      ! Check if the first bufr.len@hdr in any pool is greater than zero ==> BUFR-present
+      LLbufrdata_present = (maxval(MOBSU(1:iret,MLNK_HDR2BUFR(2))) > 0)
+    endif
 
-  if (.not. LLbufrdata_present) then
-    if (ODBMP_myproc == 1) write(0,*)'***Warning in UPDATE_OBSDB: BUFR-data not present'
-    LDtransform = .FALSE.
-    IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
-    return
+    CALL PUTDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0)
+
+    if (.not. LLbufrdata_present) then
+      if (ODBMP_myproc == 1) write(0,*)'***Warning in UPDATE_OBSDB: BUFR-data not present'
+      LDtransform = .FALSE.
+      IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
+      return
+    else
+      if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: BUFR-data is indeed present'
+    endif
   else
-    if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: BUFR-data is indeed present'
+    if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: Simulated data has been detected'
   endif
 else   
   LDtransform = .FALSE.
@@ -98,6 +114,9 @@ iseqno_offset = 10**iseqno_offset
 
 !== BUFR-data is indeed present; now update & fill some tables
 
+!== Massage SSM/I rain data, (bufrtype,subtype,sensor) = (12,127,6) appropriately
+if (LECMWF) CALL map_ssmi_rain(klog_io,ihandle,nmypools,mypools)
+
 ! Triggers (lat,lon) degrees=>radians & right shift of STATID & ident@hdr initialization
 if (LECMWF) LDtransform = .TRUE.   
 
@@ -108,73 +127,159 @@ imxupd_db = ODB_getval(ihandle, '$nmxupd') ! This is the *TRUE* '$NMXUPD' as def
 
 if (ODBMP_myproc == 1) write(0,*)'*** No. of reserved updates = ',imxupd,', $NMXUPD=',imxupd_db
 
-!!do jpool=1,nmypools
-!!  ipoolno = mypools(jpool)
-ipoolno = -1
+call util_igetenv('ODB_REPRODUCIBLE_SEQNO', ireprod_default, ireprod)
+if (ODBMP_myproc == 1) write(0,*)'*** Assuming ODB_REPRODUCIBLE_SEQNO=',ireprod
 
-iret = 0
-iversion = 1
-CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
- & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
-
-irows = iret
-if (irows <= 0) goto 100
-
-if (LECMWF) then   ! no change at meteo-france
-  do j=1,irows
-    MOBHDR(j, MDBOCH) = 0
-    MOBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'; probably even duplicate
-  enddo
+if (LECMWF .and. ireprod == 4) then
+  LL_onego = .FALSE.
+  istart_pool = 1
+  iend_pool   = nmypools
+else
+  LL_onego = .TRUE.
+  istart_pool = -1
+  iend_pool   = -1
 endif
 
-do jup=1,imxupd
+do jpool=istart_pool,iend_pool
+  if (LL_onego) then
+    ipoolno = -1
+  else
+    ipoolno = mypools(jpool)
+  endif
+
+  iret = 0
+  iversion = 1
+  CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
+            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+
+  irows = iret
+  if (irows <= 0) goto 100
+
+  if (LECMWF) then   ! no change at meteo-france
+    do j=1,irows
+      MOBHDR(J, MDB_CODETYPE_AT_HDR) = 0
+      MOBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
+      MOBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+      MOBHDR(J, MDB_AREATYPE_AT_HDR) = 0
+      MOBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'
+    enddo
+  endif
+
   do j=1,irows
-    MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
-    MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
+    MOBHDR(j, MLNK_HDR2ERRSTAT(1)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
+    MOBHDR(j, MLNK_HDR2ERRSTAT(2)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
   enddo
+
+  do jup=1,imxupd
+    do j=1,irows
+      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
+      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
+    enddo
+  enddo
+
+  do jup=imxupd+1,imxupd_db
+    do j=1,irows
+      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
+      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
+    enddo
+  enddo
+
+  if (LECMWF) then   
+    ilast_bufrtype = -1
+    ilast_subtype = -1
+    ilast_obstype = -1
+    ilast_codetype = -1
+    ilast_stype = -1
+    do j=1,irows
+      ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isubtype  = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
+      istype    = MOBHDR(j, MDB_STATION_TYPE_AT_HDR)
+      if (ibufrtype /= 0 .or. isubtype /= 0 .or. istype /= 0) then
+        if (ilast_bufrtype /= ibufrtype .OR. &
+          & ilast_subtype  /= isubtype  .OR. &
+          & ilast_stype    /= istype) then 
+           CALL buf2cmat4odb(ibufrtype, isubtype, istype, iobstype, icodetype)
+           ilast_bufrtype = ibufrtype
+           ilast_subtype = isubtype
+           ilast_obstype = iobstype
+           ilast_codetype = icodetype
+           ilast_stype = istype
+        endif
+      else ! Normally you end up here with simulated observations only
+        iobstype = MOBHDR(j, MDBOTP)
+        icodetype = MOBHDR(J, MDB_CODETYPE_AT_HDR)
+      endif
+      if ( iobstype < 1 .or. iobstype > JPMXOTP ) then
+        write(0,*)'UPDATE_OBSDB: Invalid iobstype=',iobstype,' found in row#',j
+        CALL abortdb('UPDATE_OBSDB','Invalid iobstype',iobstype)
+      endif
+      MOBHDR(j, MDBOTP) = iobstype
+      MOBHDR(J, MDB_CODETYPE_AT_HDR) = icodetype
+      MOBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
+      MOBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+      MOBHDR(J, MDB_AREATYPE_AT_HDR) = 0
+    enddo
+  endif
+
+100 continue
+
+  iret = irows
+  CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
 enddo
 
-do jup=imxupd+1,imxupd_db
-  do j=1,irows
-    MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
-    MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
-  enddo
-enddo
+!== Update numlev & checksum at hdr 
+!   (the latter to improve/fix reproducibility problems when changing no. of MPI-tasks)
+!   This loop accesses body-table pool by pool
+!   Please note that LECMWF-version (at least) has unique sequence numbers already
+!   Try to avoid overkill and do not calculate checksum & numlev unless really
+!     export ODB_REPRODUCIBLE_SEQNO=4 
 
-if (LECMWF) then   
-  ilast_bufrtype = -1
-  ilast_subtype = -1
-  ilast_obstype = -1
-  ilast_codetype = -1
-  ilast_stype = -1
-  do j=1,irows
-    ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
-    isubtype  = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
-    istype    = MOBHDR(j, MDB_STATION_TYPE_AT_HDR)
-    if (ilast_bufrtype /= ibufrtype .OR. &
-       & ilast_subtype  /= isubtype  .OR. &
-       & ilast_stype    /= istype) then 
-      CALL buf2cmat4odb(ibufrtype, isubtype, istype, iobstype, icodetype)
-      ilast_bufrtype = ibufrtype
-      ilast_subtype = isubtype
-      ilast_obstype = iobstype
-      ilast_codetype = icodetype
-      ilast_stype = istype
-    endif
-    if ( iobstype < 1 .or. iobstype > JPMXOTP ) then
-      write(0,*)'UPDATE_OBSDB: Invalid iobstype=',iobstype,' found in row#',j
-      CALL abortdb('UPDATE_OBSDB','Invalid iobstype',iobstype)
-    endif
-    MOBHDR(j, MDBOTP) = iobstype
-    MOBHDR(j, MDBOCH) = INSERT(MOBHDR(j, MDBOCH), icodetype, NCDTBP)
+if (.not.LL_onego) then
+  do jpool=1,nmypools
+    ipoolno = mypools(jpool)
+
+    iret = 0
+    iversion = 3
+    CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
+         & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+
+    irows = iret
+    if (irows <= 0) goto 200
+
+    imaxbodylen = 1
+    do jobs=1,irows
+      imaxbodylen = MAX(imaxbodylen,MLNKH2B(jobs+1)-MLNKH2B(jobs))
+    enddo
+
+    allocate(zpress(1,imaxbodylen))
+
+    do jobs=1,irows
+      zchecksum = 0
+      zppp = -abs(MDIDB) ! Please note: none of the retrieve press@body are missing data (SQL WHERE-condition)
+      icnt = 0
+      do jb=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
+        zchecksum = zchecksum + ROBODY(jb,MDBVAR)
+        if (ROBODY(jb,MDBPPP) /= zppp) then
+          zppp = ROBODY(jb,MDBPPP)
+          icnt = icnt + 1
+          zpress(1,icnt) = zppp
+        endif
+      enddo
+!-- Can't update numlev since odb2bufr would currently get out of sync (since relies on numlev)
+!      CALL UNIQUENUMDB(zpress, size(zpress,dim=1), 1, icnt, inumlev)
+!      MOBHDR(jobs,MDB_NUMLEV_AT_HDR) = inumlev
+
+      ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = zchecksum
+    enddo
+
+    deallocate(zpress)
+
+200 continue
+    
+    iret = irows
+    CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
   enddo
 endif
-
-100  continue
-
-iret = irows
-CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
-!!enddo
 
 !== Update the rest (foreach pool of 'dbname_out' at a time)
 
@@ -182,8 +287,22 @@ do jpool=1,nmypools
   ipoolno = mypools(jpool)
 
 !== Fill @update_* -tables
+!   Fill @errstat, if not available
 
+  rc = ODB_getsize(ihandle, '@errstat', irows, icols, poolno=ipoolno)
+  LLhas_errstat = (irows > 0)
+  
   rc = ODB_getsize(ihandle, '@body', irows, icols, poolno=ipoolno)
+
+  if (.not.LLhas_errstat) then
+    rc = ODB_remove(ihandle, '@errstat', poolno=ipoolno)
+    INFO(1) = irows
+    INFO(2) = ipoolno
+    CALL GETATDB('@ERRSTAT', -1, INFO, 2)
+    CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
+!!    rc = ODB_swapout(ihandle, '@errstat', poolno=ipoolno, save=.TRUE.)
+    rc = ODB_pack(ihandle, '@errstat', poolno=ipoolno)
+  endif
 
   do jup=1,imxupd
     CALL append_num(CLtblname, '@update_', jup)
@@ -230,117 +349,11 @@ do jpool=1,nmypools
 !!  rc = ODB_swapout(ihandle, '@atovs', poolno=ipoolno, save=.TRUE.)
   rc = ODB_pack(ihandle, '@atovs', poolno=ipoolno)
 
-!== Fill in @ssmi-dependent tables and update their LINKs
-
-  rc = ODB_getsize(ihandle, '@ssmi', irows, icols, poolno=ipoolno)
-
-  rc = ODB_remove(ihandle, '@ssmi_slev', poolno=ipoolno)
-  INFO(1) = irows
-  INFO(2) = ipoolno
-  itype = NSSMI*IMULT + NSATEM
-  INFO(3) = itype
-  CALL GETATDB('@SATSLEV', -1, INFO, 3)
-  CALL PUTATDB('@SATSLEV', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@ssmi_slev', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@ssmi_slev', poolno=ipoolno)
-
-!== Hardcoding: no. of MLEV entries per @ssmi-spot set to 40
-!***NOTE: Coding is SSM/I will change in the near future, therefore we accept this hardcoding
-
-  rc = ODB_remove(ihandle, '@ssmi_mlev', poolno=ipoolno)
-  INFO(1) = irows * 40
-  INFO(2) = ipoolno
-  itype = NSSMI*IMULT + NSATEM
-  INFO(3) = itype
-  CALL GETATDB('@SATMLEV', -1, INFO, 3)
-  CALL PUTATDB('@SATMLEV', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@ssmi_mlev', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@ssmi_mlev', poolno=ipoolno)
-
-!== Hardcoding: no. of BODY entries per @ssmi-spot set to 10
-!***NOTE: Coding is SSM/I will change in the near future, therefore we accept this hardcoding
-
-  rc = ODB_remove(ihandle, '@ssmi_body', poolno=ipoolno)
-  INFO(1) = irows * 10
-  INFO(2) = ipoolno
-  itype = NSSMI*IMULT + NSATEM
-  INFO(3) = itype
-  CALL GETATDB('@SATBODY', -1, INFO, 3)
-  CALL PUTATDB('@SATBODY', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@ssmi_body', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@ssmi_body', poolno=ipoolno)
-
-  len_pred = -1 ! N/A
-  len_slev =  1 ! Length per @ssmi-spot
-  len_mlev = 40 ! Hardcoding
-  len_body = 10 ! Hardcoding
-  CALL update_links('ssmi', ipoolno, len_pred, len_slev, len_mlev, len_body)
-!!  rc = ODB_swapout(ihandle, '@ssmi', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@ssmi', poolno=ipoolno)
-
-!== Fill in @rtovs-dependent tables and update their LINKs
-
-  rc = ODB_getsize(ihandle, '@rtovs', irows, icols, poolno=ipoolno)
-
-  rc = ODB_remove(ihandle, '@rtovs_pred', poolno=ipoolno)
-  INFO(1) = irows
-  INFO(2) = ipoolno
-  itype = NGTHR1*IMULT + NSATEM  ! Note: NGTHR1 will handle NGTHR2 implicitly
-  INFO(3) = itype
-  CALL GETATDB('@SATPRED', -1, INFO, 3)
-  CALL PUTATDB('@SATPRED', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@rtovs_pred', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@rtovs_pred', poolno=ipoolno)
-
-  rc = ODB_remove(ihandle, '@rtovs_slev', poolno=ipoolno)
-  INFO(1) = irows
-  INFO(2) = ipoolno
-  itype = NGTHR1*IMULT + NSATEM  ! Note: NGTHR1 will handle NGTHR2 implicitly
-  INFO(3) = itype
-  CALL GETATDB('@SATSLEV', -1, INFO, 3)
-  CALL PUTATDB('@SATSLEV', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@rtovs_slev', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@rtovs_slev', poolno=ipoolno)
-
-!== Hardcoding: no. of MLEV entries per @rtovs-spot set to 43
-!***NOTE: Coding is RTOVS will change in the near future, therefore we accept this hardcoding
-
-  rc = ODB_remove(ihandle, '@rtovs_mlev', poolno=ipoolno)
-  INFO(1) = irows * 43
-  INFO(2) = ipoolno
-  itype = NGTHR1*IMULT + NSATEM  ! Note: NGTHR1 will handle NGTHR2 implicitly
-  INFO(3) = itype
-  CALL GETATDB('@SATMLEV', -1, INFO, 3)
-  CALL PUTATDB('@SATMLEV', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@rtovs_mlev', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@rtovs_mlev', poolno=ipoolno)
-
-!== Hardcoding: no. of BODY entries per @rtovs-spot set to 45
-!***NOTE: Coding is RTOVS will change in the near future, therefore we accept this hardcoding
-
-  rc = ODB_remove(ihandle, '@rtovs_body', poolno=ipoolno)
-  INFO(1) = irows * 45
-  INFO(2) = ipoolno
-  itype = NGTHR1*IMULT + NSATEM  ! Note: NGTHR1 will handle NGTHR2 implicitly
-  INFO(3) = itype
-  CALL GETATDB('@SATBODY', -1, INFO, 3)
-  CALL PUTATDB('@SATBODY', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@rtovs_body', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@rtovs_body', poolno=ipoolno)
-
-  len_pred =  1 ! Length per @rtovs-spot
-  len_slev =  1 ! Length per @rtovs-spot
-  len_mlev = 43 ! Hardcoding
-  len_body = 45 ! Hardcoding
-  CALL update_links('rtovs', ipoolno, len_pred, len_slev, len_mlev, len_body)
-!!  rc = ODB_swapout(ihandle, '@rtovs', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@rtovs', poolno=ipoolno)
-
 !== Check if @DESC table has > 0 length 
 !   => disable (lat,lon) & statid transformations, since they were already done for this pool in the prev. run
 
   iret = ODB_getsize(ihandle, '@desc', nrows, ncols, poolno=ipoolno)
-  if (LECMWF) then  
+  if (LECMWF) then  !XXXXX
     if (nrows > 0) then
       write(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',ipoolno
       LLtransform = .FALSE.
@@ -355,7 +368,7 @@ do jpool=1,nmypools
 
   LLddr_init = .TRUE.
   LLmake_tslotindex = .TRUE.
-  CALL update_ddr_odb(log_io, dbname_in, dbname_out, &
+  CALL update_ddr_odb(klog_io, dbname_in, dbname_out, &
    & kandat, kantim, ipoolno, imxupd, &
    & LLtransform, LLddr_init, LLmake_tslotindex) 
 

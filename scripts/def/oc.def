@@ -1054,6 +1054,9 @@ define fc { # name nprt dloop dlooptot
 #        limit_mars
 #        limit_ws
 
+        task nino_atmos ; trigger mm_ua==complete
+#        limit_ws
+
       endif
       if( OCSUITENO eq 2 ) then
         task wm_sfc     ; trigger ../${dlevel2}archive==complete

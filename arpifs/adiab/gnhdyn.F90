@@ -162,36 +162,39 @@ SUBROUTINE GNHDYN( &
 !     -------
 !        Radmila Bubnova *GMAP/COMPAS - stage MRE*
 
-!     Modifications.
-!     --------------
-!        Original : 93-05-05
-!        T. Szabo, D. Iorgulescu: 98-10-26 Correction of bugs in the new lbc
-!        K. YESSAD: NOV 1999: cleanings.
-!         - add missing comments (dummy arguments).
-!         - use GNHPDVD to compute equations RHS. 
-!         - make variable names consistent with the 'lacdyn' ones.
-!         - correct "lrubc" and "delta m=1" cases.
-!        R. El Khatib : 01-08-07 Pruning options      
-!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!        P.Smolikova 02-09-30 : variable d4 in NH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 93-05-05
+!   T. Szabo, D. Iorgulescu: 98-10-26 Correction of bugs in the new lbc
+!   K. YESSAD: NOV 1999: cleanings.
+!    - add missing comments (dummy arguments).
+!    - use GNHPDVD to compute equations RHS. 
+!    - make variable names consistent with the 'lacdyn' ones.
+!    - correct "lrubc" and "delta m=1" cases.
+!   R. El Khatib : 01-08-07 Pruning options      
+!   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!   P.Smolikova 02-09-30 : variable d4 in NH
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RETV
-USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC  ,LPC_OLD
+USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LPC_OLD
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
- & BETADT   ,SITR     ,SITRA  
+ &                    BETADT   ,SITR     ,SITRA  
 USE YOMGEM   , ONLY : RSTRET
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       , YL      , YI
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -280,9 +283,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSIC(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDSIC(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDSIC(KPROMA,NFLEVG) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT and OUTPUT t+dt variables:
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZD3Y9 (KPROMA,NFLEVG)
@@ -318,6 +319,8 @@ REAL(KIND=JPRB) :: ZBDT, ZCPCV, ZDIM, ZED, ZRCV
 REAL(KIND=JPRB) :: ZTNDGW_USELESS(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "gnhpdvd.intfb.h"
 #include "gprcp.intfb.h"
@@ -327,9 +330,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GNHDYN',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !      CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GNHDYN',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GNHDYN') CALL ABOR1('GNHDYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -341,7 +347,7 @@ LLSLAG=.FALSE.
 LLTWOTL=.FALSE.
 LLGWADV=.FALSE.
 CALL GNHPDVD(KPROMA,KPROMA,KSTART,KPROF,NFLEVG,&
- & LLSLAG,LLTWOTL,LRPLANE,LVSLWBC,&
+ & LLSLAG,LLTWOTL,LRPLANE,&
  & LLGWADV,&
  & RG,SIDPHI,SITLAF,SIDELP,SIRDEL,&
  & PRCORI,PRATATX,PRATATH,&
@@ -413,7 +419,8 @@ DO JGFL=1,YGFL%NUMFLDS
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
          & *ZED*PRDELP(JROF,JLEV  )  
-        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
+        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=&
+         & PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
          & *ZED*PRDELP(JROF,JLEV+1)  
       ENDDO

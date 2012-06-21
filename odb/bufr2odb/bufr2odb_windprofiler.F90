@@ -593,7 +593,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_011001)
 
-        body(jobs,j_aux1)=vals(i_011001-1)
+        body(jobs,j_aux_1)=vals(i_011001-1)
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
@@ -633,7 +633,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_011002)
-        body(jobs,j_aux1)=vals(i_011001-1)
+        body(jobs,j_aux_1)=vals(i_011001-1)
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
@@ -664,7 +664,8 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=-nvind
-        body(jobs,j_aux1)=vals(i_011001-1)
+!--        body(jobs,j_aux_1)=vals(i_011001-1)
+        body(jobs,j_aux_1)=-nvind
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
@@ -695,7 +696,8 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=-nvind
-        body(jobs,j_aux1)=vals(i_011001-1)
+!--        body(jobs,j_aux_1)=vals(i_011001-1)
+        body(jobs,j_aux_1)=-nvind
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
@@ -875,7 +877,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_WINDPROFILER',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_windprofiler

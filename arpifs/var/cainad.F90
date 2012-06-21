@@ -17,11 +17,15 @@ SUBROUTINE CAINAD(YDVAZG)
 !        Original : 02-08-05
 !     C.Fischer   03-04-02 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher 17-03-2004 Abort if wavelet Jb
+!        Y.Tremolet    18-Mar-2004 Fix 2D arrays
+!        D.Dee    19-Mar-2003  Variational bias correction
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDIM  , ONLY: NSMAX, NSPEC2, NFLEVL, NUMP
 USE YOMMP   , ONLY: NPSP
 USE YOMCT0  , ONLY: LELAM
@@ -29,25 +33,29 @@ USE YOMLAP  , ONLY: MYMS, NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMTVRAD, ONLY: TOVSCVX
 USE YOMDIMO , ONLY: NOBTOV
-USE YOMCVA  , ONLY: NVA3SP, NVA3GP, NVA2D, NVATOVV, YRSCALP, NVA1D
-USE MODEL_ERROR, ONLY: SPMODERR
-USE ESTIM_PARAM, ONLY: ESTPARAM
-USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS
+USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YRSCALP
+USE YOMVAR  , ONLY: LVARBC
+USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
+USE YOMWAVELET, ONLY: LJBWAVELET
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
+USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, I_LEN, ii
+INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend
 REAL(KIND=JPRB) :: zmulm(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(SPECTRAL_FIELD) :: YLSPERR
 
 #include "abor1.intfb.h"
+#include "spgp2spec.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAINAD',0,ZHOOK_HANDLE)
-CALL GSTATS(657,0)
+IF (LJBWAVELET) CALL ABOR1 ('CAINAD CANNOT BE USED WITH WAVELET JB')
 
 IF (LELAM) THEN
 ! LAM case - no filtering of coefficients
@@ -57,47 +65,50 @@ ELSE
   DO jm=1,NUMP
     im=MYMS(jm)
     IF (im==0) THEN
-      I_LEN=2*(NSMAX+1)
+      ii=2*(NSMAX+1)
       js=NASM0(im)
-      zmulm(js:js+I_LEN-1) = 1.0_JPRB
+      zmulm(js:js+ii-1) = 1.0_JPRB
     ENDIF
   ENDDO
 ENDIF
 
-! 2D fields
-! ---------
-ii=0
-IF (NPSP==1) THEN
-  DO jf=1,NVA2D
-    DO js=1,NSPEC2
-      ii=ii+1
-      YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
-       & + SPA2(js,jf) * zmulm(js) * YRSCALP%initcv(ii)  
+! Initial condition
+! -----------------
+IF (YDVAZG%linitcv) THEN
+  ii=0
+  IF (NPSP==1) THEN
+    DO jf=1,NVA2D
+      DO js=1,NSPEC2
+        ii=ii+1
+        YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
+         & + SPA2(js,jf) * zmulm(js) * YRSCALP%initcv(ii)  
+      ENDDO
+    ENDDO
+  ENDIF
+  DO jf=1,NVA3D
+    DO js=1,NSPEC2 
+      DO jl=1,NFLEVL
+        ii=ii+1
+        YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
+         & + SPA3(jl,js,jf) * zmulm(js) * YRSCALP%initcv(ii)  
+      ENDDO
     ENDDO
   ENDDO
+  IF (SIZE(YDVAZG%initcv)/=ii) CALL ABOR1('CAINAD: initcv wrong length')
 ENDIF
-! 3D fields
-! ---------
-DO jf=1,NVA3SP
-  DO js=1,NSPEC2
-    DO jl=1,NFLEVL
-      ii=ii+1
-      YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
-       & + SPA3(jl,js,jf) * zmulm(js) * YRSCALP%initcv(ii)  
-    ENDDO
-  ENDDO
-ENDDO
-IF (NVA3GP>0) CALL ABOR1('CAINAD: NVA3GP>0')
-IF (ii/=SIZE(YDVAZG%initcv)) &
- & CALL ABOR1('CAINAD: initial condition wrong length')  
 
 ! Model error
 ! -----------
 IF (YDVAZG%lmoderr) THEN
-  ALLOCATE(ZTMP(SIZE(YDVAZG%moderr)))
-  ZTMP(:)=SPMODERR
+  CALL ALLOCATE_SPEC(YLSPERR,YDVAZG%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
+  CALL SPGP2SPEC(SPMODERR,GPMODERR,YLSPERR)
+
+  ii=SIZE(YDVAZG%moderr)
+  ALLOCATE(ZTMP(ii))
+  ZTMP=YLSPERR
   YDVAZG%moderr(:)=YDVAZG%moderr(:)+ZTMP(:)
   DEALLOCATE(ZTMP)
+  CALL DEALLOCATE_SPEC(YLSPERR)
 ENDIF
 
 ! TOVS control variable
@@ -128,12 +139,19 @@ IF (YDVAZG%lam1d) THEN
    & CALL ABOR1('CAINAD: LAM control variable wrong length')  
 ENDIF
 
-! Parameter estimation
-! --------------------
-DO ii=1,YDVAZG%NPARA
-  YDVAZG%PARAMS(ii) = YDVAZG%PARAMS(ii) + ESTPARAM(ii)
-ENDDO
-CALL GSTATS(657,1)
+! Variational bias parameters
+! ---------------------------
+IF (LVARBC) THEN
+  IF (nobparam/=SIZE(YDVAZG%params)) &
+   & CALL ABOR1('CAINAD: Parameter section of control variable wrong length')  
+  ibeg = 1
+  DO jg = 1, nobgroup
+    iend = ibeg + yvarbc(jg)%nparam - 1
+    YDVAZG%params(ibeg:iend) = YDVAZG%params(ibeg:iend) + yvarbc(jg)%params
+    ibeg = iend + 1
+  ENDDO
+ENDIF
+
 
 IF (LHOOK) CALL DR_HOOK('CAINAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CAINAD

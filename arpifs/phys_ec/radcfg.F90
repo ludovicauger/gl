@@ -15,7 +15,6 @@ SUBROUTINE RADCFG(KST,KEND,KGL1,KGL2,KPROC,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP
@@ -105,6 +104,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 !      Modified : 01-10-10 JJMorcrette: CCNs
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -211,15 +211,12 @@ LOGICAL :: LLFSTEP
 REAL(KIND=JPRB) :: ZDTPHY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
 #include "gpxyb.intfb.h"
 #include "radpar.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -303,7 +300,7 @@ ZDTPHY=TDT
 
 !*     4.1  CALL PHYSICS NECESSARY FOR RADINT
 
-CALL RADPAR (IST,IEND,NPROMA,NCSS,NVRADF,&
+CALL RADPAR (IST,IEND,NPROMA,NCSS,NVRADF,KSTGLO,&
  & 1,NFLEVG,NSTART,NSTEP,&
  ! - INPUT
  & PPRE9   ,PPRE9F,&

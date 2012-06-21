@@ -44,14 +44,14 @@ SUBROUTINE NMIJCTL
 !        F VEERSE    : 95-10-13 - NFLEV/NFLSUR bug correction
 !        L ISAKSEN   : 96-02-20 - Adapted for Message Passing
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
-!        P. Gauthier : 99-03-05 - Option LUSEJCNMI has been added to make it possible
-!                                 to use Jc as a diagnostic
+!        P. Gauthier : 99-03-05 - Option LUSEJCNMI has been added to make
+!                                 it possible to use Jc as a diagnostic
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
  & NS3D     ,NS2D     ,NFLSUR  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SP7A3    ,SP7A2
@@ -208,13 +208,6 @@ ENDIF
 CALL SUSPE0
 CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
 
-!     Jc-NMI is only computed to obtain Jc as a diagnostic
-
-IF(.NOT.LUSEJCNMI) THEN
-  CALL SUSPE0
-  IF (LHOOK) CALL DR_HOOK('NMIJCTL',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
 
 !    ---------------------------------------------------------------
 !*        5. ADJOINT COMPUTATION (GRADIENT OF |dG/dt|2 WITH RESPECT
@@ -225,58 +218,64 @@ ENDIF
 
 !*       7.    COMPUTE TRAJECTORY TIME.
 !              ------------------------
-
-IF(LNMIRQ) THEN
-  NSTEP=NSTART-NITNMI
-ELSE
-  NSTEP=NSTART
-ENDIF
-CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
+IF(LUSEJCNMI) THEN
+  IF(LNMIRQ) THEN
+    NSTEP=NSTART-NITNMI
+  ELSE
+    NSTEP=NSTART
+  ENDIF
+  CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
 
 !     ------------------------------------------------------------------
 
 !*       8.    PROJECT TENDENCIES ON GRAVITY MODES (ADJOINT).
 !              -------------------------------------
 
-IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=0.0_JPRB
-  SPDIV(:,NASM0(0))=0.0_JPRB
-ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(:,NASM0(0))=0.0_JPRB
+    SPDIV(:,NASM0(0))=0.0_JPRB
+  ENDIF
 
 !*       8.2   PROJECT TENDENCY (ADJOINT).
 
 !   IMODE=2: projection on grav. waves
 !   ISPACE=1: working space = spectral space
 
-IMODE=2
-ISPACE=1
+  IMODE=2
+  ISPACE=1
 
 ! local arrays are used to avoid NFLEV/NFLSUR bug (F.V.)
 
-ZSPVOR(:,:)=SPVOR(:,:)
-ZSPDIV(:,:)=SPDIV(:,:)
-ZSPT(:,:)=SPT(:,:)
-CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZSPVOR,ZSPDIV,&
- & ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
+  ZSPVOR(:,:)=SPVOR(:,:)
+  ZSPDIV(:,:)=SPDIV(:,:)
+  ZSPT(:,:)=SPT(:,:)
+  CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZSPVOR,ZSPDIV,&
+   & ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 ! local arrays are used to avoid NFLEV/NFLSUR bug (F.V.)
 
-SPVOR(:,:)=ZSPVOR(:,:)
-SPDIV(:,:)=ZSPDIV(:,:)
-SPT(:,:)=ZSPT(:,:)
-
+  SPVOR(:,:)=ZSPVOR(:,:)
+  SPDIV(:,:)=ZSPDIV(:,:)
+  SPT(:,:)=ZSPT(:,:)
+  
 !*       8.3   BACK TO THE FIELD.
 
-IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=0.0_JPRB
-  SPDIV(:,NASM0(0))=0.0_JPRB
-ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(:,NASM0(0))=0.0_JPRB
+    SPDIV(:,NASM0(0))=0.0_JPRB
+  ENDIF
 
-CALL STEPOAD('0AAF00AAB')
+  CALL STEPOAD('0AAF00AAB')
 
-IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=0.0_JPRB
-  SPDIV(:,NASM0(0))=0.0_JPRB
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(:,NASM0(0))=0.0_JPRB
+    SPDIV(:,NASM0(0))=0.0_JPRB
+  ENDIF
+
+!     Jc-NMI is only computed to obtain Jc as a diagnostic
+
+ELSE
+  CALL SUSPE0
 ENDIF
 
 !   -----------------------------------------------------------------

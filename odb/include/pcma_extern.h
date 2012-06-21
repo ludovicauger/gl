@@ -12,14 +12,11 @@
 /* hdrlen for the new version, since 14/12/2000 */
 #define PCMA_HDRLEN (HDRLEN + 1 + 2*(sizeof(double)/sizeof(int)))
 
-#define PCMA   1346587969U   /* 'PCMA' */
-#define ALGN   1095518030U   /* 'ALGN' */
-
-#define AMCP   1095582544U   /* 'AMCP' alias 'PCMA' in little vs. big-endian detection */
-#define NGLA   1313295425U   /* 'NGLA' alias 'ALGN' */
+#include "magicwords.h"
 
 extern int pcma_blocksize;
 extern int pcma_verbose;
+extern int pcma_restore_packed;
 
 extern double pcma_nmdi; /* the default : an integer NMDI =  2147483647   */
 extern double pcma_rmdi; /* the default : a real     RMDI = -2147483647.0 */
@@ -34,12 +31,17 @@ typedef struct {
 
 typedef struct {
   int magic; /* PCMA */
+#ifdef LITTLE
+  int old_replen : 24;
+  int method : 8;
+#else
   int method : 8; /* Packing method [0..255] */
   int old_replen : 24; /* Old style report length; [1..16777215] words
 			  if zero, use new_replen + nmdi & rmdi present, too */
-  int msgbytes; /* total length of packed message (excluding header) */
+#endif
+  int msgbytes; /* total length of packed message (excluding header), in bytes */
   /* The following are only present if the old_replen is zero */
-  unsigned int new_replen; /* New style report length that can now span from [1..2147483647] */
+  unsigned int new_replen; /* New style report length that can now span between [1..2147483647] */
   double nmdi; /* NMDI used (the default = pcma_nmdi) */
   double rmdi; /* RMDI used (the default = pcma_rmdi) */
 } Packhdr;
@@ -70,7 +72,8 @@ pcma(        FILE *fp_in,
 /* CMA-unpacking */
 
 extern int
-upcma(        FILE *fp_in,
+upcma(         int  can_swp_data,
+              FILE *fp_in,
               FILE *fp_out,
             double  cma[],
                int  lencma,
@@ -79,7 +82,7 @@ upcma(        FILE *fp_in,
                int *bytes_out);
 
 extern int
-upcma_hdr(FILE *fp_in, 
+upcma_hdr(FILE *fp_in, int *swp,
           unsigned int *hdr_in, int read_hdr,
           int *method, int *replen, int *msgbytes,
 	  double *nmdi, double *rmdi,
@@ -91,7 +94,8 @@ upcma_data(FILE *fp_in, const unsigned int *hdr,
            unsigned int *packed_data, int count);
 
 void
-upcmaTOcma(const unsigned int  packed_hdr[],
+upcmaTOcma(const          int *can_swp_data,
+	   const unsigned int  packed_hdr[],
            const unsigned int  packed_stream[],
                        double  cma[],
                     const int *lencma,
@@ -118,7 +122,8 @@ upcma_info_(const unsigned int  packed_hdr[],
                            int *retcode);
 
 FORTRAN_CALL void
-pcma2cma_(const unsigned int  packed_data[],
+pcma2cma_(const          int *can_swp_data,
+	  const unsigned int  packed_data[],
                    const int *packed_len,
                       double  cma[],
                    const int *lencma,

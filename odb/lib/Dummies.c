@@ -12,8 +12,12 @@
 void 
 Dummies() { }
 
-void
-helber_() { }
+void abor1_(const char *s, int slen)
+{
+  fprintf(stderr,"***Error in abor1_: Calling abort ...\n");
+  raise(SIGABRT);
+  exit(1);
+}
 
 #ifdef NEED_PB_ROUTINES
 /* In case PB-routines are still involved ... */
@@ -171,3 +175,33 @@ codb_getpid_(pid_t *pid)
 {
   if (pid) *pid = getpid();
 }
+
+#ifdef RS6K
+/* IBM RS/6000 pmapi.h dummies needed in drhook.c (IFSAUX) */
+/* function prototypes */
+
+double   pm_cycles(void) { return 0; }
+void     pm_error(char *where, int error) 
+{ 
+  fprintf(stderr,"***Error in dummy pm_error(%s): error=%d\n",where,error);
+}
+int      pm_init(int filter, void *pminfo, void *pmgroups) { return 0; }
+
+int      pm_set_program_mythread(void *prog) { return 0; }
+int      pm_start_mythread(void) { return 0; }
+int      pm_stop_mythread(void) { return 0; }
+int      pm_get_data_mythread(void *data) { return 0; }
+
+#endif /* RS6K */
+
+#ifdef LINUX
+#ifdef linuxg95
+/* For the moment Linux Gnu95 (g95) doesn't appear to have these functions */
+
+void flush_(int *unitno)
+{
+  fflush(NULL);
+}
+
+#endif /* linuxg95 */
+#endif /* LINUX */

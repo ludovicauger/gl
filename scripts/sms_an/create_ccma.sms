@@ -63,10 +63,6 @@ ln -s $WDIR/* .
 
 export NPES=%NPES%
 
-if [[ $IFSMODE = hybrid_4d3d  &&  $STREAM = SCDA ]] ; then
-  MXUP_TRAJ=$HY_MXUP_TRAJ
-fi
-
 rm -f $WDIR/create_ccma_done || :
 create_ccma $NPES_AN
 

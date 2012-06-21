@@ -48,6 +48,7 @@ SUBROUTINE SUECT0(KULOUT)
 !        R. El Khatib : 01-08-07 Pruning options
 !        O.Spaniel    : 03-04-15 cleaning - syntax expression
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer : 04-10-20  Add leqlimsat key (saturation bounds in e001)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +59,7 @@ USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
  & LE0COTA  ,LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
- & RLSDX    ,NECRILSG ,LRDLSG  
+ & RLSDX    ,NECRILSG ,LRDLSG   ,LEQLIMSAT
 
 IMPLICIT NONE
 
@@ -103,6 +104,9 @@ IF (LNHDYN) THEN
   NBICPD = 1
   NBICVD = 1
 ENDIF
+
+LEQLIMSAT = .FALSE.
+
 !      ----------------------------------------------------------------
 
 !*       3.    Modifies default values.
@@ -137,6 +141,7 @@ WRITE(UNIT=KULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
 WRITE(KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
 WRITE(UNIT=KULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
 WRITE(UNIT=KULOUT,FMT='('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
+WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

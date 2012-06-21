@@ -32,9 +32,8 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MLNSET  
-USE YOMNMEV  , ONLY : ND1EVENT    ,NR1EVENT
-USE YOMCOCTP , ONLY :    NGTHR1   ,NGTHR2    ,NGTHRB       , &
- & NSCATT
+USE YOMNMEV  , ONLY : ND1EVENT
+USE YOMCOCTP , ONLY : NGTHRB      ,NSCATT
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMCTOBS , ONLY : ECLSMA
 USE YOMTVRAD , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, &
@@ -48,7 +47,7 @@ INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2435 !47(ATOVS) + 2(MVIRI) +8(SEVIRI) + 
 #include "fcobs.h"
 #include "qabitu.h"
 
-INTEGER(KIND=JPIM) :: JOBS, IOBTYP, ICMDPT
+INTEGER(KIND=JPIM) :: JOBS, IOBTYP
 INTEGER(KIND=JPIM) :: ICMLSQ, JNLV, ICMVNM, IABNOB
 INTEGER(KIND=JPIM) :: ICMPPP, ISCPOS
 INTEGER(KIND=JPIM) :: ICDT, IWINDOW_CH(0:MXSENSOR), ISSIOB, ICHOFF
@@ -207,68 +206,11 @@ ICLD_CH12                = 12
 REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
   IOBTYP = MOBHDR(JOBS,MDBOTP)
-  ICDT = KBITLU(MOBHDR(JOBS,MDBOCH),1,10)
+  ICDT   = MOBHDR(JOBS,MDB_CODETYPE_AT_HDR)
 
 ! traitement des tovs
 !------------------------
-  IF ( ICDT == NGTHR1 .OR. ICDT == NGTHR2 ) THEN  ! traitement TOVS
-
-    IBL_TERRE(1:27)=(/  0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1,&
-                      & 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)  
-    IBL_MODORO(1:27)=(/ 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-                      & 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1 /)  
-    IBL_MER(1:27)=(/    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,&
-                      & 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)  
-    IBL_NUAGEUX(1:27)=(/0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-                      & 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)  
-    IBL_LAT(1:27)=(/    0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-                      & 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1 /)  
-    IBL_SEAICE(1:27)=(/ 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-                      & 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)  
-
-    IBL_TERRE(28:42)=(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
-    IBL_MODORO(28:42)=(/ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
-    IBL_MER(28:42)=  (/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
-    IBL_NUAGEUX(28:42)=(/1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
-    IBL_LAT(28:42)=(/    1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1 /)
-    IBL_SEAICE(28:42)=(/ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
-
-    IBL_SET = 0
-    ZMODOR = ROBHDR(JOBS,MDBMOR) ! orography modele
-    ZCMLAT = ROBHDR(JOBS,MDBLAT)*RDEGREES ! latitude obs
-    ICMDPT = SATHDR(JOBS,MDBDPT) ! couverture nuageuse
-    ICMLSQ = SATHDR(JOBS,MDBLSQ) ! indicateur de position
-    ZTS    = SATHDR(JOBS,MDB1DBST)
-    SELECT CASE (ICMLSQ) ! test position
-    CASE(0)
-      IBL_SET = IBL_SET + IBL_TERRE
-      IF(ZMODOR > 1500) IBL_SET = IBL_SET + IBL_MODORO
-    CASE(1)
-      IBL_SET = IBL_SET + IBL_MER
-      IF(ZTS < 271.45_JPRB)  IBL_SET  = IBL_SET + IBL_SEAICE
-    END SELECT
-    IF(ICMDPT == 8) THEN
-      IBL_SET = IBL_SET + IBL_NUAGEUX
-      IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET = IBL_SET + IBL_LAT
-    ENDIF
-! boucle sur le nombre d'obs
-
-    DATUM_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-      ICMVNM = MOBODY(JNLV,MDBVNM)
-
-      IF(ICMVNM == NVNUMB(6)) THEN  ! traitement pwc
-        MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))
-        CYCLE DATUM_LOOP
-      ENDIF
-
-      IF(ICMVNM /= NVNUMB(50)) CYCLE DATUM_LOOP  ! TOVS uniquement
-      ICMPPP = ROBODY(JNLV,MDBPPP)
-! changement eventuel du status de la donnee
-      IF( IBL_SET(ICMPPP) > 0 )&
-       & MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))  
-    ENDDO DATUM_LOOP
-
-  ELSEIF ( ICDT == NGTHRB ) THEN
+  IF ( ICDT == NGTHRB ) THEN
 
     IBL_SET = 0
     ZMODOR = ROBHDR(JOBS,MDB1BCP2A) ! orography modele
@@ -608,7 +550,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 ! traitement diffusiometres
 !--------------------------
-  ELSE IF ( IOBTYP == NSCATT ) THEN
+  ELSEIF ( IOBTYP == NSCATT ) THEN
     IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
     ZCMLSQ = ECLSMA(IABNOB)
     IF(ZCMLSQ > 0.1) THEN

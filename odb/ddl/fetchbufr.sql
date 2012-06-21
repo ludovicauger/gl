@@ -19,7 +19,10 @@ CREATE VIEW fetchbufr AS
      WHERE
 	($seqno_max >= seqno >= $seqno_min)
 		OR
-	(obstype = $obstype AND obschar.codetype = $codetype)
+	(obstype = $obstype)
+       AND
+     (codetype = $codetype)
+//   (obschar.codetype = $codetype)
 		OR
 	(rdbtype = $rdbtype AND subtype = $subtype AND bufrtype = $bufrtype)
 ;

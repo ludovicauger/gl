@@ -57,11 +57,11 @@ SUBROUTINE TESTLI
 !        C. Soci/C. Fischer:03-05-21 Reorder fields for prints + lam mean wind
 !        C. Fischer : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2G  ,NSEFRE
 USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
@@ -99,16 +99,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "sugridf.h"
-END INTERFACE
-
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "cnt3.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "su2yom.intfb.h"
 #include "suallt.intfb.h"
+#include "sugridf.intfb.h"
 #include "supert.intfb.h"
 
 !     ------------------------------------------------------------------

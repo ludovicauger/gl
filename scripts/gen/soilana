@@ -1,5 +1,5 @@
 :
-#soilana             version:  20030806
+#soilana             version:  20040817
 set  -exv
 
 #=======================================================================
@@ -25,16 +25,32 @@ set  +v
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  class=$REINICLASS
   stream=$REINISTREAM
   fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  class=$CLASS
   stream=$STREAM
-  fclength=$PERIOD_4D
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    fclength=$PERIOD
+  else
+    fclength=$PERIOD_4D
+  fi
+fi
+
+if [[ $CLASS = od ]] ; then
+  cltype=1
+elif [[ $CLASS = e4 ]]; then
+  cltype=5
+else
+  cltype=$GRIBCLASS
 fi
 
 if [[ $STREAM = SCDA ]] ; then
   nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 else
   nstream=1025
 fi
@@ -49,7 +65,7 @@ hourfc=$( echo $start_fc | cut -c9-10 )
 
 if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
   time_slots=0
-  first_step=$((PERIOD_4D+PERIOD))
+  first_step=$((fclength+PERIOD))
   hh=0
   while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
     time_slots=$((time_slots+1))
@@ -80,26 +96,26 @@ while [[ $jj -le $time_slots ]] ; do
 
   mars  <<EOF
     retrieve,
-      class=$CLASS,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,
       repres=gg,levtype=ml,level=$LEVELS,
       param=q,target="s_bgq${jj}".
     retrieve,
-      type=an,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,time=$houran,
-      param=q,target="s_anq${jj}".
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,
+      time=$houran,param=q,target="s_anq${jj}".
     retrieve,
-      class=$CLASS,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,
       repres=gg,levtype=sfc,level=off,
       param=2t/2d,target="s_bg2${jj}".
     retrieve,
-      type=an,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,time=$houran,
-      param=2t/2d,target="s_an2${jj}".
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,
+      time=$houran,param=2t/2d,target="s_an2${jj}".
     retrieve,
       levtype=sfc,level=off,
       param=cvl/cvh/tvl/tvh/lsm/sd/z/2t/10u/10v/al,target="s_ana${jj}".
     retrieve,
-      expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,levtype=sfc,level=off,
       param=lsp/cp/ssr,target="s_ana${jj}".
     retrieve,
@@ -191,6 +207,7 @@ while [[ $jj -le $time_slots ]] ; do
     IUSEC1(13)=$hour,
     IUSEC1(16)=0,
     IUSEC1(21)=$cent,
+    IUSEC1(38)=$cltype,
     IUSEC1(39)=2,
     IUSEC1(40)=$nstream,
     IUSEC4(2)=16,
@@ -209,7 +226,7 @@ EOF
    retrieve,
     date=$datefc,time=$hourfc,param=istl1,
     repres=gg,levtyp=sfc,level=off,
-    type=fc,step=$stepfc,class=$CLASS,expver=$expver,stream=$stream,
+    type=fc,step=$stepfc,class=$class,expver=$expver,stream=$stream,
     target="istl1_sea"
 EOF
 

@@ -8,8 +8,13 @@ READONLY;
 
 CREATE VIEW mkglobstab AS
   SELECT seqno,tslot, 
-         obstype, obschar, 
-	 abnob, mapomm,
+//       obstype, obschar, 
+         obstype,
+         codetype,
+         insttype,
+         retrtype,
+         areatype,
+	     abnob, mapomm,
          lat, lon, trlat, trlon
     FROM index, hdr
  ORDERBY tslot, seqno

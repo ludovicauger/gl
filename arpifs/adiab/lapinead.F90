@@ -126,12 +126,12 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PWRL5   - "etadot"-component of the wind for research of SL traj.
 !          PX05    - second 2D quantity to interpolate linearly at 0
 !                    in the continuity equation (NVLAG=3).
-!          PX95    - 2D quantity to interpolate at O in the continuity equation.
+!          PX95    - 2D quantity to interpolate at O in the continuity equation
 !          PUL95   - Quantity to interpolate at O in the U-wind equation.
 !          PVL95   - Quantity to interpolate at O in the V-wind equation.
 !          PTL95   - Quantity to interpolate at O in the temperature equation.
 !          PGFLL95 - Quantity to interpolate at O GFL
-!          PCL95   - 3D quantity to interpolate at O in the continuity equation.
+!          PCL95   - 3D quantity to interpolate at O in the continuity equation
 ! ----------------------- trajectory variables --------------------------
 !          PUL05   - second quantity to interpolate linearly at O
 !                    in the U-wind equation (NWLAG=3).
@@ -163,12 +163,12 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PWRL    - "etadot"-component of the wind for research of SL traj.
 !          PX0     - second 2D quantity to interpolate linearly at 0
 !                    in the continuity equation (NVLAG=3).
-!          PX9     - 2D quantity to interpolate at O in the continuity equation.
+!          PX9     - 2D quantity to interpolate at O in the continuity equation
 !          PUL9    - Quantity to interpolate at O in the U-wind equation.
 !          PVL9    - Quantity to interpolate at O in the V-wind equation.
 !          PTL9    - Quantity to interpolate at O in the temperature equation.
 !          PGFLL9  - Quantity to interpolate at O GFL
-!          PCL9    - 3D quantity to interpolate at O in the continuity equation.
+!          PCL9    - 3D quantity to interpolate at O in the continuity equation
 !          PUL0    - second quantity to interpolate linearly at O
 !                    in the U-wind equation (NWLAG=3).
 !          PVL0    - second quantity to interpolate linearly at O
@@ -271,25 +271,26 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !     -------
 !        C. Temperton (ECMWF)
 
-!     Modifications.
-!     --------------
-!        Original : 99/10/15
-!        Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
-!                                           when NVLAG=3 (contained zero!)
-!        Modified 00-02-09 by C. Temperton: added PCL0 and PCL05 in call to
-!                        LAINORAD (for improved vectorization in LARCINAD)
-!                                           - also added NVSEP.
-!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL. 
-!        Modified August 2000 by Deborah Salmond to split into _traj and _int
-!        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
-!        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-!        Modified 2000-12  by A. Untch: vertical finite element scheme
-!        Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon 
-!        Modified Jul 2001 by K. YESSAD: update dummy arguments of LAINOR.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 99/10/15
+!   Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
+!                                      when NVLAG=3 (contained zero!)
+!   Modified 00-02-09 by C. Temperton: added PCL0 and PCL05 in call to
+!                   LAINORAD (for improved vectorization in LARCINAD)
+!                                      - also added NVSEP.
+!   Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL. 
+!   Modified August 2000 by Deborah Salmond to split into _traj and _int
+!   Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
+!   Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!   Modified 2000-12  by A. Untch: vertical finite element scheme
+!   Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon 
+!   Modified Jul 2001 by K. YESSAD: update dummy arguments of LAINOR.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   16-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -327,7 +328,7 @@ REAL(KIND=JPRB)                  :: PX9(KASLB1,KFLDN:KFLDX) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PULP9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVLP9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLP9(KASLB1,KFLDN:KFLDX) 
@@ -341,12 +342,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL95(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)                  :: PWRL5(KPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PX05(KASLB1,KFLDN:KFLDX) ! Argument NOT used
+REAL(KIND=JPRB)                 :: PX05(KASLB1,KFLDN:KFLDX) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX95(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL95(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL95(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL95(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLL95(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PGFLL95(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL95(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KASLB1,KFLDN:KFLDX) 
@@ -413,21 +414,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA6(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV6(KPROMA,NFLEVG) 
 INTEGER(KIND=JPIM)               :: KLOCK(7) ! Argument NOT used
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-!     INPUT:
-!     INPUT AND OUTPUT:
-!     WORKSPACE:
 
-!     trigonometric arrays.
-
-!     interpolated quantities arrays.
-
-REAL(KIND=JPRB) :: Z_PC95 (KPROMA,NFLEVG)
-
-! * INPUT-TEST:
-
-REAL(KIND=JPRB) :: ZDUM(KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZSPT1(KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZSPTO(KPROMA,NFLEVG+1)
+!     ------------------------------------------------------------------
 
 !     trigonometric arrays.
 
@@ -456,6 +444,10 @@ REAL(KIND=JPRB) :: ZZUZ9(KPROMA,NFLEVG)          ! to allow L2TLFF option
 REAL(KIND=JPRB) :: ZZVZ9(KPROMA,NFLEVG)          ! to allow L2TLFF option
 REAL(KIND=JPRB) :: ZZUZ95(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZZVZ95(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: Z_PC95 (KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDUM(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSPT1(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSPTO(KPROMA,NFLEVG+1)
 
 !     geographical parameters.
 
@@ -468,14 +460,18 @@ REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
 REAL(KIND=JPRB) :: ZLON5(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLAT5(KPROMA,NFLEVG)
 
-INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
-
 !     interpolated quantities for physics tendencies
 
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
 
+!     miscellaneous
+
+INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 INTEGER(KIND=JPIM) :: IGLGLO, IHVIO,IPROMVC, JGL, JLEV, JROF,&
  & IVSEPC, IVSEPL,JGFL  
+INTEGER(KIND=JPIM) :: IWISA
+INTEGER(KIND=JPIM) :: IROT
+INTEGER(KIND=JPIM) :: IXLAG(6)
 
 LOGICAL :: LL2TLFFO,  LLADVFW, &
  & LLSETTLS, LLADJO, LLVERCOR, LLVSEP  
@@ -491,10 +487,12 @@ REAL(KIND=JPRB) :: ZSLBUF1(1,1)
 CHARACTER (LEN = 1) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "lacone.intfb.h"
 #include "laconead.intfb.h"
-#include "lainor.intfb.h"
+#include "larcin5.intfb.h"
 #include "lainorad.intfb.h"
 #include "larche.intfb.h"
 #include "larchead.intfb.h"
@@ -503,9 +501,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAPINEAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAPINEAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAPINEAD') CALL ABOR1('LAPINEAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -580,52 +581,55 @@ ZZUZ9(:,:)=0.0_JPRB
 ZZVZ9(:,:)=0.0_JPRB
 
 IHVIO=0
+
 LLVSEP=.FALSE.
 LLVERCOR=.FALSE.
 LLADVFW=.FALSE.
 IPROMVC=1
 CLCONF='A'
 
-CALL LAINOR(CLCONF,&
+IWISA=4
+
+IXLAG(1)=NVLAG
+IXLAG(2)=NTLAG
+IXLAG(4)=NWLAG
+IXLAG(5)=NSVDLAG
+IXLAG(6)=NSPDLAG
+
+IROT=1
+
+CALL LARCIN5(CLCONF,&
  & KASLB1,KPROMA,IPROMVC,&
  & KSTART,KPROF,NFLEVG,KFLDN,KFLDX,&
- & IHVIO,LLVSEP,LLADJO,&
+ & IHVIO,LLVSEP,&
  & LLVERCOR,LLADVFW,&
- & NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG,&
- & LRPLANE,LNHDYN,&
+ & IWISA,IXLAG,IROT,LRPLANE,LNHDYN,&
  & LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,&
  & LQMVD,LQMHVD,LQMPD,LQMHPD,&
  & LDSLPHY,LL2TLFFO,&
- & PURL95,PVRL95,&
- & PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95,&
- & ZSLBUF1,PCL95,PX95,&
- & ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,&
- !--- iterative schemes arguments (jv) --
- & ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,&
- !--------------------------------------
- & ZSLBUF1,&
- & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI,&
  & RLOCEN,RMUCEN,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO6,PSINCO6,PSINLA6,PCOPHI6,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,ZDUM,ZDUM,ZDUM,&
+ & PURL95,PVRL95,PX95,&
+ & PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95,&
+ & ZSLBUF1,PCL95,&
+ & ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,&
+ & ZSLBUF1,&
+ & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & ZSLBUF1,ZSLBUF1,ZSLBUF1,&
  & ZDUM,&
  & IVSEPC,IVSEPL,&
- & ZLON5,ZLAT5,&
- & ZP5,ZQ5,&
+ & ZLON5,ZLAT5,ZP5,ZQ5,&
  & ZDUM,ZU95,ZV95,ZDUM,&
  & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
- !--- iterative schemes arguments (jv) --
- & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
- !--------------------------------------
  & ZDUM,&
  & ZZUZ95,ZZVZ95,&
  & ZUP9,ZVP9,PTP9,PGFLP9,&
  & ZDUM,ZDUM,ZDUM,&
- & 'LAINOR')  
+ & 'LARCIN5')  
 
 IF (L2TLFF) THEN
 
@@ -1020,8 +1024,8 @@ IF( LDSLPHY ) THEN
   IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)
   IF( ALLOCATED(ZVP9) ) DEALLOCATE(ZVP9)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('LAPINEAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAPINEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAPINEAD

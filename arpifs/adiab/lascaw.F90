@@ -151,6 +151,7 @@ USE YOMCVER  , ONLY : RFAA ,RFBB ,RFCC ,RFDD
 !                      (used to compute NVSEP for S/L adjoint)
 !        A. Untch (Sept 2001): vertical cubic spline interpolation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hortal      01-Dec-2003 Info on 16 points even for trajectory computation
 !     ------------------------------------------------------------------
 #endif
 
@@ -251,12 +252,18 @@ IF (KWIS == 101) THEN
       PDLAT(JROF,JLEV)=(PLAT(JROF,JLEV)-PLATI(ILA+1))&
        & /(PLATI(ILA+2)-PLATI(ILA+1))  
 
+      ZLO   =PLON(JROF,JLEV)*PLSDEPI(ILA  )
+      ILO   =INT(ZLO )
+      PDLO(JROF,JLEV,0)=ZLO -REAL(ILO ,JPRB)
       ZLO1  =PLON(JROF,JLEV)*PLSDEPI(ILA+1)
       ILO1  =INT(ZLO1)
       PDLO(JROF,JLEV,1)=ZLO1-REAL(ILO1,JPRB)
       ZLO2  =PLON(JROF,JLEV)*PLSDEPI(ILA+2)
       ILO2  =INT(ZLO2)
       PDLO(JROF,JLEV,2)=ZLO2-REAL(ILO2,JPRB)
+      ZLO3  =PLON(JROF,JLEV)*PLSDEPI(ILA+3)
+      ILO3  =INT(ZLO3)
+      PDLO(JROF,JLEV,3)=ZLO3-REAL(ILO3,JPRB)
 
       ILEV  =KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
@@ -267,16 +274,22 @@ IF (KWIS == 101) THEN
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEV+1))/&
        & (PVETAF(ILEV+2)-PVETAF(ILEV+1))  
 
+      KL0(JROF,JLEV,0)=IADDR(ILA  )+NSLEXT(ILO ,ILA  )
       KL0(JROF,JLEV,1)=IADDR(ILA+1)+NSLEXT(ILO1,ILA+1)
       KL0(JROF,JLEV,2)=IADDR(ILA+2)+NSLEXT(ILO2,ILA+2)
+      KL0(JROF,JLEV,3)=IADDR(ILA+3)+NSLEXT(ILO3,ILA+3)
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
+        MASK_SL2(KL0(JROF,JLEV,0))=4
         MASK_SL2(KL0(JROF,JLEV,1))=4
         MASK_SL2(KL0(JROF,JLEV,2))=4
+        MASK_SL2(KL0(JROF,JLEV,3))=4
       ENDIF
 
+      KL0(JROF,JLEV,0)=KL0(JROF,JLEV,0)+KPROMA*ILEV
       KL0(JROF,JLEV,1)=KL0(JROF,JLEV,1)+KPROMA*ILEV
       KL0(JROF,JLEV,2)=KL0(JROF,JLEV,2)+KPROMA*ILEV
+      KL0(JROF,JLEV,3)=KL0(JROF,JLEV,3)+KPROMA*ILEV
 
     ENDDO
   ENDDO

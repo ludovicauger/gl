@@ -104,6 +104,7 @@ do jj=1,npkcols
   endif
 enddo
 
+CALL cODB_hash_set_lock()
 CALL cODB_hash_init()
 
 allocate(hash(n))
@@ -133,6 +134,8 @@ CALL cODB_hash_init()
 deallocate(hash)
 deallocate(x)
 
+CALL cODB_hash_unset_lock()
+
 ndupl = count(dupl_with(:) > 0)
 
 9999 continue
@@ -148,7 +151,7 @@ if (db_trace) then
          info, 3)
 endif
 
-END FUNCTION GEN_DUPL0
+END FUNCTION
 
 
 FUNCTION GEN_TOLSEARCH(&
@@ -200,7 +203,7 @@ endif
 
 loc = high
 
-END FUNCTION GEN_TOLSEARCH
+END FUNCTION
 
 !---  Public routines
 FUNCTION GEN_DUPL(&
@@ -429,7 +432,7 @@ if (db_trace) then
        info, 3)
 endif
 
-END FUNCTION GEN_DUPL
+END FUNCTION
 
 
 
@@ -516,7 +519,7 @@ endif
 
 99   continue
 if (allocated(nidx)) deallocate(nidx)
-END FUNCTION GEN_GROUP
+END FUNCTION
 
 
 FUNCTION GEN_AGGR(&
@@ -673,7 +676,7 @@ if (allocated(cnt))   deallocate(cnt)
 if (allocated(mkeys)) deallocate(mkeys)
 if (allocated(dupl_with)) deallocate(dupl_with)
 
-END FUNCTION GEN_AGGR
+END FUNCTION
 
 #ifndef NO_UNDEF
 #undef GEN_TYPE

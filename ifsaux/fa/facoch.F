@@ -15,8 +15,9 @@ C     Modifications
 C     -------------
 C
 C  Avril 2004, D. Paradis, DSI/DEV:
-C
 C    -Declaration IVALCO en ALLOCATABLE (gain memoire)
+C  Juin  2004, D. Paradis, DSI/DEV:
+C    -Prise en compte des codages type -1 et 3
 C
 #include "precision.h"
 C
@@ -27,7 +28,7 @@ C
 C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANC1, IRANC2
       INTEGER INIMES, J, INUMFI, IPOSEX, INPAHE, INPAHEL, JLAT, IZPAHEL
-      INTEGER ISPAHEL, JNIV, ILPREF, ILSUFF, INUMRO
+      INTEGER ISPAHEL, JNIV, ILPREF, ILSUFF, INUMRO, IRANG2, IGRIB
 C
       INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
       INTEGER IRANG (2), INUMER (2), IB1PAR (3)
@@ -106,8 +107,8 @@ C
       LLRLFI=IREP.NE.0
       IF (LLRLFI) GOTO 1001
 C
-      IF (IVALCO(1).LT.0.OR.IVALCO(1).GT.2.OR.
-     S    IVALCO(2).LT.0.OR.IVALCO(2).GT.1.OR.
+      IF (IVALCO(1).LT.-1.OR.IVALCO(1).GT.3.OR.
+     S    IVALCO(2).LT.0 .OR.IVALCO(2).GT.1.OR.
      S    (IVALCO(1).GT.0.AND.IVALCO(2).EQ.1.AND.IVALCO(4).LT.0)) THEN
         IREP=-91
         GOTO 1001
@@ -214,9 +215,46 @@ C
       IF (LLVERF(1)) CALL LFIVER (VRFICH(IRANG(1)),'OFF')
       LLVERF(1)=.FALSE.
 C
-      INUMFI=2
       CALL LFIECR (IREP,KNUME2,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
+      INUMFI=2
       LLRLFI=IREP.NE.0
+      IF (LLRLFI) GOTO 1001
+C
+C  Controle de l'homogeneite du type de rangement de coeff. spectraux
+C  parmi les champs lus/ecrits: ces champs compactes avec
+C  IGRIB=-1 ou 3 doivent etre ranges comme dans le modele ("verticalement"
+C  soit selon des colonnes JM=cst consecutives) et contrairement si compactes
+C  avec IGRIB= 0,1 ou 2.
+C
+      IRANG2 = IRANG(2)
+      IGRIB = IVALCO(1)
+      IF (LLCOSP) THEN
+        IF (IGRIB.EQ.-1 .OR. IGRIB.EQ.3) THEN
+          NRASVE(IRANG2)=NRASVE(IRANG2)+1
+          IF (NRASVE(IRANG2).EQ.1 .AND. NRASHO(IRANG2).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FACOCH : WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coef. spect. avec rangt type modele'
+            WRITE(0,*)' va etre ecrit sur l''unite ',KNUME2,
+     S                ' alors que'
+            WRITE(0,*)' d''autres champs y ont un rangement different.'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ELSEIF (IGRIB.GE.0 .AND. IGRIB.LE.2) THEN
+          NRASHO(IRANG2)=NRASHO(IRANG2)+1
+          IF (NRASHO(IRANG2).EQ.1 .AND. NRASVE(IRANG2).GT.0) THEN
+            WRITE(0,*)'------------------------------------------------'
+            WRITE(0,*)' FACOCH : WARNING !!!!!           '
+            WRITE(0,*)' Un champ de coef. spect. avec rangt autre que'
+            WRITE(0,*)' celui du modele va etre ecrit sur l''unite ',
+     S                KNUME2
+            WRITE(0,*)' alors que d''autres champs y ont le rangt'//
+     S                ' modele'
+            WRITE(0,*)'------------------------------------------------'
+          ENDIF
+        ENDIF
+      ENDIF
+C
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
 C            VIA LE SOUS-PROGRAMME "FAIPAR" .

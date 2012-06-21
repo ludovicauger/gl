@@ -3,17 +3,17 @@ PROGRAM bator
 
 !------------------------------------------------------
 ! bator.F90   passage de l'ascii oulan au cma_odb
-
+!
 !  D. Puech   CNRM/GMAP/AAD    12/1999
 !------------------------------------------------------
 !  ZDATALOC : (jobs,i)
 !             1 = nb de wagon apres mise a jour
-!             2 = ioch
 !             11-21 : partie optionnelle loco
 !  ITNBDATA : (nbpool,jpnotp,6)
 !------------------------------------------------------
 ! Modifications
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D.Puech       17/06/2004  nouvelle organisation
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,10 +28,11 @@ USE PARDIMO, ONLY : JPNOTP
 implicit none
 ! definitions bator
 INTEGER(KIND=JPIM), allocatable :: ITNBDATA(:,:,:)
-character(len=256) :: CL_ENV
+character(len=256) :: cl_env, chaine
+character(len=8) :: ctype, cformat
 ! definitions odb
-character(len=20) :: CL_DBNAME 
-INTEGER(KIND=JPIM) :: info(32), jobs, j, ipool
+character(len=20) :: dbname 
+INTEGER(KIND=JPIM) :: info(32), j, ipool, iret, iw0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 0 -  initialisation des modules 
@@ -43,51 +44,74 @@ call SUCMAD1                ! yomcmddr
 call SUVNMB(NULOUT)         ! nvnumb
 call SUCST(NULOUT,20000101,0,.false.) ! yomcst
 call bator_initloc
+iw0=0
 
 ! - 1 -  parametres d'execution
 !---------------------------------
-call getenv('ODB_CMA',CL_ENV)
-if (CL_ENV /= ' ') CL_DBNAME = trim(CL_ENV)
-call getenv('TO_ODB_DEBUG', CL_ENV)
-L_debug = (trim(CL_ENV) == '1')
-call getenv('BATOR_NBSLOT',CL_ENV)
-INBSLOT=7
-if (CL_ENV /= ' ') read(CL_ENV(1:2),'(i2)') INBSLOT
-call getenv('BATOR_NBPOOL',CL_ENV)
-INBPOOL=1
-if (CL_ENV /= ' ') read(CL_ENV(1:2),'(i2)') INBPOOL
-call getenv('TIME_INIT_YYYYMMDD', CL_ENV)
-read(CL_ENV(1:8),'(i8)') TIME_INIT_YYYYMMDD
-call getenv('TIME_INIT_HHMMSS', CL_ENV)
-read(CL_ENV(1:8),'(i8)') TIME_INIT_HHMMSS
-write(NULOUT,*)  'NB slot = ',INBSLOT
+call getenv('ODB_CMA',cl_env)
+  if (cl_env /= ' ') dbname = trim(cl_env)
+call getenv('TO_ODB_DEBUG', cl_env)
+  L_debug = (trim(cl_env) == '1')
+call getenv('BATOR_NBSLOT',cl_env)
+  INBSLOT=7
+  if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBSLOT
+call getenv('BATOR_NBPOOL',cl_env)
+  INBPOOL=1
+  if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBPOOL
+ctype=""; chaine=""
+open(NULOBI,FILE='refdata',FORM='FORMATTED',STATUS='OLD',IOSTAT=iret)
+if (iret == 0) read(NULOBI,'(a8,1x,a8,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
+  &  ctype,cformat,NDATE,NRESO,chaine
+if (iret /= 0) then
+  cformat='OBSOUL'
+  call getenv('BATOR_LECTURE', cl_env)
+  if ( (cl_env /= ' ').and.(trim(cl_env(1:6)) /= 'OBSOUL') ) then
+    write(NULOUT,*) 'ERR bator : fichier ',cl_env(1:6),' sans reference'
+    STOP 1
+  endif
+  call getenv('ODB_ANALYSIS_DATE', cl_env)
+    read(cl_env(1:8),'(i8)') NDATE
+  call getenv('ODB_ANALYSIS_TIME', cl_env)
+    read(cl_env(1:8),'(i8)') NRESO
+    NRESO=NRESO/10000
+endif
+close(NULOBI)
+write(NULOUT,*)  'Parametres '
+write(NULOUT,*)  '   Lecture   = ',cformat,'  ',ctype
+write(NULOUT,*)  '   Type base = ',dbname
+write(NULOUT,*)  '   NB slot   = ',INBSLOT
+write(NULOUT,*)  '   NB pool   = ',INBPOOL
+write(NULOUT,*)  '   Date      = ',NDATE
+write(NULOUT,*)  '   Heure     = ',NRESO
 
 ! - 2 -  lecture des donnees 
 !------------------------------
 allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
-call bator_lecdata  ! allocate interne
-if (INBOBS == 0) then
-  write(NULOUT,*) 'bator_lecdata : pas de donnees '
-  STOP 1
+if (trim(cformat) == 'OBSOUL') then
+  call bator_lecobsoul(chaine)  ! allocate interne
+else
+  if (ctype == '' ) then
+    write(NULOUT,801) 
+    STOP 1
+  endif
+  call bator_lecbufr0(ctype,chaine) 
 endif
+allocate ( ITNBOPO (0:INBPOOL) )
+allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
+ITNBOPO(:)  = 0  ! nb d'obs par pool
+call bator_initgene
 call bator_leclndiap
 call bator_leclloc
 
 ! - 3 - Mise en forme des donnees
 !-----------------------------------
-call bator_initsst
 call bator_saisieloco    ! -> zdataloc
 call bator_saisieddr(ITNBDATA)  ! -> itnbdata
-do jobs=1,INBOBS
-  do j=1,ubound(ZDATALOC,2)
-    if (ZDATALOC(jobs,j) == RABSI) ZDATALOC(jobs,j) = RABSO
-  enddo
-enddo
 
 ! - 4 - declaration pour odb et ouverture
 !------------------------------------------
 info(1)=1
-call opendb(CL_DBNAME,'NEW',info,size(info))
+call opendb(dbname,'NEW',info,size(info))
 
 ! - 5 - remplissage des tables
 !---------------------------------
@@ -98,11 +122,11 @@ do ipool=1,INBPOOL
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
   allocate ( ZDATAWAG(INBWAG,5) )
-  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
+!x  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO
   call bator_ecrloco(ipool,ITNBDATA)
-  call bator_ecrbody(ipool,ITNBDATA)  
-  call bator_ecrerrstat(ipool)
+  call bator_ecrbody(ipool,iw0)  
+  call bator_ecrerrstat(ipool) 
   call bator_ecrddrs(ipool,ITNBDATA)
   deallocate ( ZDATAWAG )
   call swapoutdb('x',ipool,.true.)
@@ -112,11 +136,13 @@ write(NULOUT,*)
 ! - 6 - fermeture base de donnees
 !---------------------------------
 call closedb(.true.)
+STOP  
 
 ! - 7 - formats
 !---------------------------------
 100 format(/,'Definition des tables ',/,23('-')) 
+801 format(/,'ERR : type bufr inconnu   cf refdata',/)
 
-STOP
 IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
+STOP
 END PROGRAM bator

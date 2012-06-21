@@ -9,12 +9,12 @@
       integer, allocatable :: NLOEN(:)
       integer NDGL, NDLON, i_regular_grid
       integer nlen_one_field, num_fields
-      real, allocatable :: fields(:,:,:)
+      REAL, allocatable :: fields(:,:,:)
       integer, allocatable :: nfield_len(:,:)
       integer, allocatable :: nfield_code(:,:)
       integer, allocatable :: nfield_date(:,:)
       integer, allocatable :: nfield_time(:,:)
-      real, allocatable :: diff(:)
+      REAL, allocatable :: diff(:)
       integer, allocatable :: index(:)
       
       if (iargc() /= 2) then

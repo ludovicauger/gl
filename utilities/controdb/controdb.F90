@@ -85,13 +85,13 @@ implicit none
 !  - 3 -  decompte des obs
 !------------------------------------------------------------------
   do jobs=1,nbobs    
-    icdt=IBITS(int(ROBHDR(jobs,MDBOCH)),0,10)
+    icdt=int(ROBHDR(jobs,MDB_CODETYPE_AT_HDR))
     if (icdt == 14) icdt=11
     if ( (icdt >= 21).and.(icdt <= 24) ) icdt=21
     iprod=0; indic=0
     iobstype=int(ROBHDR(jobs,MDBOTP))
     if ( (iobstype == NSATOB).or.(iobstype == NSATEM) ) then
-      iprod=IBITS(int(ROBHDR(jobs,MDBOCH)),10,10)
+      iprod=int(ROBHDR(jobs,MDB_INSTTYPE_AT_HDR))
       indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
     endif
     ipb=1

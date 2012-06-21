@@ -37,6 +37,7 @@ SUBROUTINE CDSTA
 !        Original : 87-10-15
 !        Modified :  91-08-29 P.Courtier IO scheme
 !        Modified :  95-07-25 A. Horanyi for ALADIN
+!        D. Dee   :  04-01-23 Variational bias correction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -48,17 +49,15 @@ USE YOMVRTL  , ONLY : L801TL
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMGMV   , ONLY : GMV_DEPART,GMVS_DEPART
 USE YOMGFL   , ONLY : GFL_DEPART
-USE YOMVAR, ONLY: LMODERR
-USE MODEL_ERROR, ONLY: SPMODERR
-USE YOMCVA, ONLY: NVAPARAM
-USE ESTIM_PARAM, ONLY: ESTPARAM
+USE YOMVAR   , ONLY : LMODERR, LVARBC
+USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE MODEL_ERROR, ONLY : SPMODERR, GPMODERR
+USE YOMCVA   , ONLY : NVAPARAM
+USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
-
-!      -----------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: JI
+INTEGER(KIND=JPIM) ::  JG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -71,9 +70,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------------
 
 IF (LHOOK) CALL DR_HOOK('CDSTA',0,ZHOOK_HANDLE)
-IF(NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL)THEN
+IF (NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL) THEN
   CALL SUSPE0
   IF (LELAM) CALL SUESPE0
+
+  IF (LMODERR) THEN
+    SPMODERR=0.0_JPRB
+    GPMODERR=0.0_JPRB
+  ENDIF
 ENDIF
 
 IF (LIDMODEL) THEN
@@ -82,12 +86,13 @@ IF (LIDMODEL) THEN
   GMVS_DEPART(:,:,:)   = 0.0_JPRB
   GFL_DEPART (:,:,:,:) = 0.0_JPRB
 ENDIF
-
-IF (LMODERR) SPMODERR=0.0_JPRB
-
-DO JI=1,NVAPARAM
-  ESTPARAM(JI)=0.0_JPRB
-ENDDO
+IF (LVARBC) THEN
+  IF (nobparam/=nvaparam) &
+   & CALL ABOR1('CDSTA: Parameter section of control variable wrong length')  
+  DO jg = 1, nobgroup
+    yvarbc(jg)%params(:) = 0.0_JPRB
+  ENDDO
+ENDIF
 
 !      -----------------------------------------------------------------
 

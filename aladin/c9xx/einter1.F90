@@ -221,7 +221,7 @@ DO JS=1,NSLICE
 ! Origin of global grid is at Latitude -PI/2
           IM=JM+(JI-1+(JJ-INDEX)*KLON)*KNCO
           ZXCO(IM)=MOD(ZXCO(IM),2.0_JPRB*RPI)
-          ZX=MOD(ZGX/RPI/2.0_JPRB*ZXCO(IM),ZGX)
+          ZX=MOD(ZGX/RPI/2.0_JPRB*(ZXCO(IM)+2.0_JPRB*RPI),ZGX)
           IX=NINT(1.5_JPRB + ZX - II1)
           ZY=ZGY/RPI*(RPI/2.0_JPRB+ZYCO(IM))
           IY=NINT(1.5_JPRB + ZY - IJ1)

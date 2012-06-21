@@ -6,9 +6,9 @@
 #define GEN_GLOPER        ODBMP_iglobal
 #define GEN_GLOPER_2D     ODBMP_iglobal_2d
 #define GEN_GLOPER_3D     ODBMP_iglobal_3d
-#define GEN_GLOPER_NAME  'ODBMP_iglobal'
+#define GEN_GLOPER_NAME  'ODBMP:ODBMP_IGLOBAL'
 #define GEN_DISTRIBUTE_1D       ODBMP_idistribute
-#define GEN_DISTRIBUTE_1D_NAME 'ODBMP_idistribute'
+#define GEN_DISTRIBUTE_1D_NAME 'ODBMP:ODBMP_IDISTRIBUTE'
 
 #elif REAL_VERSION == 8
 
@@ -18,9 +18,9 @@
 #define GEN_GLOPER        ODBMP_dglobal
 #define GEN_GLOPER_2D     ODBMP_dglobal_2d
 #define GEN_GLOPER_3D     ODBMP_dglobal_3d
-#define GEN_GLOPER_NAME  'ODBMP_dglobal'
+#define GEN_GLOPER_NAME  'ODBMP:ODBMP_DGLOBAL'
 #define GEN_DISTRIBUTE_1D       ODBMP_ddistribute
-#define GEN_DISTRIBUTE_1D_NAME 'ODBMP_ddistribute'
+#define GEN_DISTRIBUTE_1D_NAME 'ODBMP:ODBMP_DDISTRIBUTE'
 
 #else
 
@@ -33,7 +33,6 @@
 SUBROUTINE GEN_GLOPER_SC &
     &(operation,&
     &v, root, ldreprod)
-
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v
@@ -52,7 +51,7 @@ else
   LLcopy = .TRUE.
 endif
 if (LLcopy) v = v1d(1)
-END SUBROUTINE GEN_GLOPER_SC
+END SUBROUTINE
 
 SUBROUTINE GEN_GLOPER_2D &
     &(operation,&
@@ -93,7 +92,7 @@ if (LLcopy) then
     enddo
   enddo
 endif
-END SUBROUTINE GEN_GLOPER_2D
+END SUBROUTINE
 
 SUBROUTINE GEN_GLOPER_3D &
     &(operation,&
@@ -139,13 +138,14 @@ if (LLcopy) then
     enddo
   enddo
 endif
-END SUBROUTINE GEN_GLOPER_3D
+END SUBROUTINE
 
 
 SUBROUTINE GEN_GLOPER &
     &(operation,&
     &v, root, ldreprod)
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LBARRIER_STATS
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:)
@@ -153,20 +153,31 @@ INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE tmp(size(v))
 logical LLcopy
-if (ODBMP_nproc <= 1) return
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_GLOPER_NAME,0,ZHOOK_HANDLE)
+if (ODBMP_nproc <= 1) goto 99999
 if (present(root)) then
   LLcopy = .FALSE.
   if (root == ODBMP_myproc .or. root == -1) LLcopy = .TRUE.
 else
   LLcopy = .TRUE.
 endif
+IF(LBARRIER_STATS)THEN
+  CALL GSTATS(782,0)
+  CALL MPL_BARRIER(CDSTRING='ODBMP-ALLREDUCE:')
+  CALL GSTATS(782,1)
+ENDIF
+CALL GSTATS(531,0)
 if (LLcopy) then ! "v" gets updated directly
   CALL MPL_ALLREDUCE(v,operation, LDREPROD=ldreprod)
 else ! Do *not* update values of "v"
   tmp = v
   CALL MPL_ALLREDUCE(tmp,operation, LDREPROD=ldreprod)
 endif
-END SUBROUTINE GEN_GLOPER
+CALL GSTATS(531,1)
+99999 continue
+IF (LHOOK) CALL DR_HOOK(GEN_GLOPER_NAME,1,ZHOOK_HANDLE)
+END SUBROUTINE
 
 
 SUBROUTINE GEN_DISTRIBUTE_1D &
@@ -180,6 +191,8 @@ INTEGER(KIND=JPIM), parameter :: msgtype = GEN_MSGTYPE
 INTEGER(KIND=JPIM), parameter :: msgtag = 1997
 INTEGER(KIND=JPIM) :: target, info(4)
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK(GEN_DISTRIBUTE_1D_NAME,0,ZHOOK_HANDLE)
 if (ODBMP_nproc > 1) then
   if (with == 0) then
 !--   PE#1 (=rootPE) distributes, all other PEs receive;
@@ -193,7 +206,9 @@ if (ODBMP_nproc > 1) then
           & GEN_DISTRIBUTE_1D_NAME &
           & //':broadcast',info,4)
     endif
+    CALL GSTATS(530,0)
     CALL mpl_broadcast(s(:),kroot=rootPE,ktag=msgtag,kerror=rc)
+    CALL GSTATS(530,1)
     if (mp_trace) then
       info(1) = rootPE
       info(2) = slen
@@ -248,7 +263,9 @@ else
 !--   Only one PE; do nothing
   rc = slen
 endif
-END SUBROUTINE GEN_DISTRIBUTE_1D
+99999 continue
+IF (LHOOK) CALL DR_HOOK(GEN_DISTRIBUTE_1D_NAME,1,ZHOOK_HANDLE)
+END SUBROUTINE
 
 #ifndef NO_UNDEF
 #undef GEN_TYPE

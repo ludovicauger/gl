@@ -26,6 +26,8 @@ SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,&
 !        Explicit arguments :
 !        --------------------
 
+!         See CPG_GP for comments.
+
 !        Implicit arguments : none.
 !        --------------------
 
@@ -46,24 +48,20 @@ SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,&
 !     -------
 !        Martin Charron,  CNRM/GMAP - visiteur
 
-!     Modifications.
-!     --------------
-!        Original : September 1998
-!        Modified 02-07-02 by C. Fischer : remove computation of trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ---------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : September 1998
+!   Modified 02-07-02 by C. Fischer : remove computation of trajectory
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+! End Modifications
+!---------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LVSLWBC
-USE YOMCST   , ONLY : RG
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     ------------------------------------------------------------------
-
-!*       0.    ARGUMENTS.
-!              ----------
 
 IMPLICIT NONE
 
@@ -100,20 +98,26 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH0(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(KPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! INTERNAL VARIABLES
 
-REAL(KIND=JPRB) :: ZWL1U5, ZWL1U0, ZRG2, ZDELTU0, ZDELTV0
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZWL1U5, ZWL1U0
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPHLUVTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPHLUVTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPHLUVTL') CALL ABOR1('GPHLUVTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -139,111 +143,49 @@ ENDDO
 
 DO JROF=KSTART,KPROF
 
-!* Top half levels: wind
+  !* Top half levels: wind
 
-!* 3:
-
+  !* 3:
   PLHU0(JROF,3)=(2.0_JPRB*PLHU0(JROF,3)+PLHU0(JROF,2))/3._JPRB
   PLHV0(JROF,3)=(2.0_JPRB*PLHV0(JROF,3)+PLHV0(JROF,2))/3._JPRB
 
-!* 2:
-
+  !* 2:
   PLHU0(JROF,2)=(2.0_JPRB*PLHU0(JROF,1)+PLHU0(JROF,2))/3._JPRB
   PLHV0(JROF,2)=(2.0_JPRB*PLHV0(JROF,1)+PLHV0(JROF,2))/3._JPRB
-!* 1:
 
+  !* 1:
   PLHU0(JROF,1) = PUT0(JROF,1)
   PLHV0(JROF,1) = PVT0(JROF,1)
 
-!* 0:
-
+  !* 0:
   PLHU0(JROF,0) = PUT0(JROF,1)
   PLHV0(JROF,0) = PVT0(JROF,1)
 
-!* Bottom half levels: wind
+  !* Bottom half levels: wind
 
-  IF (LVSLWBC) THEN
+  !* NFLEVG-3:
+  PLHU0(JROF,NFLEVG-3)=(2.0_JPRB*PLHU0(JROF,NFLEVG-3)+&
+   & PLHU0(JROF,NFLEVG-2))/3._JPRB  
+  PLHV0(JROF,NFLEVG-3)=(2.0_JPRB*PLHV0(JROF,NFLEVG-3)+&
+   & PLHV0(JROF,NFLEVG-2))/3._JPRB  
 
-    ZRG2=RG*RG
+  !* NFLEVG-2:
+  PLHU0(JROF,NFLEVG-2)=(2.0_JPRB*PLHU0(JROF,NFLEVG-1)+&
+   & PLHU0(JROF,NFLEVG-2))/3._JPRB  
+  PLHV0(JROF,NFLEVG-2)=(2.0_JPRB*PLHV0(JROF,NFLEVG-1)+&
+   & PLHV0(JROF,NFLEVG-2))/3._JPRB  
 
-    ZDELTU0 = 1.0_JPRB/( ZRG2+POROGL(JROF)**2+POROGM(JROF)**2 ) * (&
-     & (PTT5(JROF,NFLEVG)*PRRED5(JROF,NFLEVG)*&
-     & PALPH0(JROF,NFLEVG)+PALPH5(JROF,NFLEVG)*&
-     & PTT5(JROF,NFLEVG)*PRRED0(JROF,NFLEVG)+&
-     & PALPH5(JROF,NFLEVG)*PRRED5(JROF,NFLEVG)*&
-     & PTT0(JROF,NFLEVG))*(2*POROGL(JROF)*&
-     & PUT5L(JROF,NFLEVG)&
-     & +POROGL(JROF)*( PDIVT5(JROF,NFLEVG)&
-     & -PUT5L(JROF,NFLEVG) )&
-     & +POROGM(JROF)*(PVT5L(JROF,NFLEVG)&
-     & -PVORT5(JROF,NFLEVG))&
-     & +PUT5(JROF,NFLEVG)*POROGLL(JROF)&
-     & +PVT5(JROF,NFLEVG)*POROGLM(JROF))+ &
-     & PALPH5(JROF,NFLEVG)*PTT5(JROF,NFLEVG)&
-     & *PRRED5(JROF,NFLEVG)  * &
-     & (2*POROGL(JROF)*PUT0L(JROF,NFLEVG)&
-     & +POROGL(JROF)*( PDIVT0(JROF,NFLEVG)&
-     & -PUT0L(JROF,NFLEVG) )&
-     & +POROGM(JROF)*(PVT0L(JROF,NFLEVG)&
-     & -PVORT0(JROF,NFLEVG))&
-     & +PUT0(JROF,NFLEVG)*POROGLL(JROF)&
-     & +PVT0(JROF,NFLEVG)*POROGLM(JROF))  )  
+  !* NFLEVG-1:
+  PLHU0(JROF,NFLEVG-1) = PUT0(JROF,NFLEVG)
+  PLHV0(JROF,NFLEVG-1) = PVT0(JROF,NFLEVG)
 
-    ZDELTV0 = 1.0_JPRB/( ZRG2+POROGL(JROF)**2+POROGM(JROF)**2 ) * (&
-     & (PTT5(JROF,NFLEVG)*PRRED5(JROF,NFLEVG)*&
-     & PALPH0(JROF,NFLEVG)+PALPH5(JROF,NFLEVG)*&
-     & PTT5(JROF,NFLEVG)*PRRED0(JROF,NFLEVG)+&
-     & PALPH5(JROF,NFLEVG)*PRRED5(JROF,NFLEVG)*&
-     & PTT0(JROF,NFLEVG))*(POROGM(JROF)*&
-     & PUT5L(JROF,NFLEVG)&
-     & +2*POROGM(JROF)*( PDIVT5(JROF,NFLEVG)&
-     & -PUT5L(JROF,NFLEVG) )&
-     & +POROGL(JROF)*PVT5L(JROF,NFLEVG)&
-     & +PUT5(JROF,NFLEVG)*POROGLM(JROF)&
-     & +PVT5(JROF,NFLEVG)*POROGMM(JROF))+ &
-     & PALPH5(JROF,NFLEVG)*PTT5(JROF,NFLEVG)&
-     & *PRRED5(JROF,NFLEVG)  * &
-     & (POROGM(JROF)*PUT0L(JROF,NFLEVG)&
-     & +2*POROGM(JROF)*( PDIVT0(JROF,NFLEVG)&
-     & -PUT0L(JROF,NFLEVG) )&
-     & +POROGL(JROF)*PVT0L(JROF,NFLEVG)&
-     & +PUT0(JROF,NFLEVG)*POROGLM(JROF)&
-     & +PVT0(JROF,NFLEVG)*POROGMM(JROF))  )  
-
-!* NFLEVG:
-
-    PLHU0(JROF,NFLEVG) = PUT0(JROF,NFLEVG) - ZDELTU0
-    PLHV0(JROF,NFLEVG) = PVT0(JROF,NFLEVG) - ZDELTV0
-
-  ELSE
-
-!* NFLEVG-3:
-
-    PLHU0(JROF,NFLEVG-3)=(2.0_JPRB*PLHU0(JROF,NFLEVG-3)+&
-     & PLHU0(JROF,NFLEVG-2))/3._JPRB  
-    PLHV0(JROF,NFLEVG-3)=(2.0_JPRB*PLHV0(JROF,NFLEVG-3)+&
-     & PLHV0(JROF,NFLEVG-2))/3._JPRB  
-
-!* NFLEVG-2:
-
-    PLHU0(JROF,NFLEVG-2)=(2.0_JPRB*PLHU0(JROF,NFLEVG-1)+&
-     & PLHU0(JROF,NFLEVG-2))/3._JPRB  
-    PLHV0(JROF,NFLEVG-2)=(2.0_JPRB*PLHV0(JROF,NFLEVG-1)+&
-     & PLHV0(JROF,NFLEVG-2))/3._JPRB  
-
-!* NFLEVG-1:
-
-    PLHU0(JROF,NFLEVG-1) = PUT0(JROF,NFLEVG)
-    PLHV0(JROF,NFLEVG-1) = PVT0(JROF,NFLEVG)
-
-!* NFLEVG:
-
-    PLHU0(JROF,NFLEVG) = PLHU0(JROF,NFLEVG-1)
-    PLHV0(JROF,NFLEVG) = PLHV0(JROF,NFLEVG-1)
-
-  ENDIF
+  !* NFLEVG:
+  PLHU0(JROF,NFLEVG) = PLHU0(JROF,NFLEVG-1)
+  PLHV0(JROF,NFLEVG) = PLHV0(JROF,NFLEVG-1)
 
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLUVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPHLUVTL

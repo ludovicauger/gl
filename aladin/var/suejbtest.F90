@@ -2,7 +2,6 @@ SUBROUTINE SUEJBTEST(KPRT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG    ,NFLSUR   ,NSMAX    ,&
  & NSPEC2   ,NS3D     ,NS2D  
 USE YOMJG    , ONLY : LSUBBG
@@ -48,6 +47,7 @@ USE RANDOM_NUMBERS
 !    C. Fischer : 03-06-02 Modified layout of nespzero
 !     02-09-30 M.FIsher   : RANDOM_NUMBERS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Soci        07-Oct-2004 CY29 update
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,12 +69,14 @@ REAL(KIND=JPRB) :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
  & ZS2, ZS2D, ZS2M, ZS2P, ZS2Q, ZS2T, ZS2V, &
  & ZS3D, ZSM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
 #include "abor1.intfb.h"
 #include "cvar2.intfb.h"
 #include "cvar2ad.intfb.h"
 #include "cvar2in.intfb.h"
 #include "cvar2inad.intfb.h"
+#include "setran.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -88,23 +90,25 @@ LSUBBG=.FALSE.
 
 !        2. Create 2 random spectral perturbations
 
+CALL SETRAN (0,YL_RANDOM_STREAM)
+
 LOOPXY : DO JXY=1,2
   DO JL=1,NFLEVG
-    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
     SPVOR(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     SPVOR(JL,NESM0(0)) = 0.0_JPRB
-    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
     SPDIV(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     SPDIV(JL,NESM0(0)) = 0.0_JPRB
-    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
     SPT  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
-    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
     SPQ  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
-    CALL UNIFORM_DISTRIBUTION (ZRANDM)
+    CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
     SPA1 (JL,:) = 1.0_JPRB -2.0_JPRB*ZRANDM(:)
   ENDDO
 
-  CALL UNIFORM_DISTRIBUTION (ZRAND)
+  CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
   SPSP(:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
 
 !  force mean value coefficients to zero - only global

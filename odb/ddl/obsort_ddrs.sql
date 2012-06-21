@@ -4,6 +4,7 @@
 //   Last updated:  18-May-2001
 //
 
+
 READONLY;
 
 CREATE VIEW obsort_ddrs AS

@@ -15,10 +15,10 @@
 #include "oulan_yomnbob.h"
 #include "oulan_yomcsts.h"
 
-      CHARACTER   CLABORT*15,CLTYPM*10,CL_CODPRO*3
+      CHARACTER   CLABORT*15,CLTYPM*10,CL_CODPRO*3,CLTYPGEN(13)*6
       CHARACTER   CLNOEC(JP_MAX_MES)*6,CLNBSAT(JP_MAX_NB_SAT)*8
       INTEGER     IPLEIN(JP_MAX_MES),INBSATEL(JP_MAX_NB_SAT)
-      INTEGER     I_LISTE_SAT(JPNMXSTO)
+      INTEGER     I_LISTE_SAT(JPNMXSTO),IG,IB200
 
       INTEGER,    ALLOCATABLE :: M_NO_BBDL  (:,:)
       REAL,       ALLOCATABLE :: A_LLBOX    (:,:)
@@ -77,6 +77,7 @@
       INBSATEL      = 0
       I_LISTE_SAT   = 0
 
+      CLTYPGEN(:)=''
 !-----------------------------------------------------------------------
 
 !  Extractions, zone par zone
@@ -86,6 +87,8 @@
         OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
         WRITE (NULOBI,*) NDATE,NRESO
         CLOSE (NULOBI)
+        OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',STATUS='UNKNOWN')
+        CLOSE (NULRFD)
       ENDIF
 
       IF ( L_GEOPOINTS ) THEN
@@ -1018,8 +1021,7 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'BATHY     '
-               ILON   = 350
-               CALL EXT_BATHY(ILON,NBBATHY,INBBATHY,CLTYPM,INBWAG,
+               CALL EXT_BATHY(NBBATHY,INBBATHY,CLTYPM,INBWAG,
      &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_BATHY))
                IF ( INBBATHY.GT.0 ) INBOBS = INBOBS + INBBATHY
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
@@ -1033,8 +1035,7 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TESAC     '
-               ILON   = 3650
-               CALL EXT_BATHY(ILON,NBTESAC,INBTESAC,CLTYPM,INBWAG,
+               CALL EXT_TESAC(NBTESAC,INBTESAC,CLTYPM,INBWAG,
      &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TESAC))
                IF ( INBTESAC.GT.0 ) INBOBS = INBOBS + INBTESAC
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
@@ -1188,6 +1189,55 @@
      &                   (CLNOEC(J),J=12,40),(CLNOEC(J),J=42,45)
 
 !-----------------------------------------------------------------------
+!  Impression du fichier refdata
+!
+      IF ( (INBSYNOP + INBSHIP + INBSYNOR + INBRADOMEH) .GT. 0 )
+     &   CLTYPGEN(1)=' SYNOP'
+      IF ( (INBAIREP + INBAMDAR + INBACAR) .GT. 0 ) CLTYPGEN(2)=' AIREP'
+      IF ( (INBSATOB + INBSATGEO + INBGEOWIND) .GT. 0 )
+     &   CLTYPGEN(3)=' SATOB'
+      IF ( (INBBUOY + INBBATHY + INBTESAC) .GT. 0 ) CLTYPGEN(4)=' BRIBU'
+      IF ( (INBTEMP + INBTEMPSHIP + INBTEMPMOBIL + INBTEMPDROP) .GT. 0 )
+     &   CLTYPGEN(5)=' TEMP'
+      IF ( (INBPILOT + INBPILOTSHIP + INBPILOTMOBIL + INBEUROPROFIL +
+     &   INBPROFILER) .GT. 0 )
+     &   CLTYPGEN(6)=' PILOT'
+      IF ( INBTAMSUA .GT. 0 ) CLTYPGEN(7)=' AMSUA'
+      IF ( INBTAMSUB .GT. 0 ) CLTYPGEN(8)=' AMSUB'
+      IF ( INBTHIRS .GT. 0 ) CLTYPGEN(9)=' HIRS'
+      IF ( INBAIRSBT .GT. 0 ) CLTYPGEN(10)=' AIRS'
+      IF ( (INBSSMI + INBSSMICE) .GT. 0 ) CLTYPGEN(11)=' SSMI'
+      IF ( (INBERS1UWI + INBQUIKSCAT) .GT. 0 ) CLTYPGEN(12)=' QSCAT'
+      IF ( INBCYCLONE .GT. 0 ) CLTYPGEN(13)=' CYCLO'
+
+      INB0 = MIN ( 1 , 
+     &       INBSYNOP + INBSHIP + INBSYNOR + INBRADOMEH + INBAIREP + 
+     &       INBAMDAR + INBACAR + INBSATOB + INBSATGEO  + INBBUOY  +
+     &       INBBATHY + INBTESAC+ INBTEMP + INBTEMPSHIP + INBTEMPMOBIL + 
+     &       INBTEMPDROP + INBPILOT + INBPILOTSHIP + INBPILOTMOBIL +
+     &       INBEUROPROFIL + INBPROFILER + INBERS1UWI + INBCYCLONE ) 
+      INB1 = MIN ( 1 , INBGEOWIND + INBQUIKSCAT + INBSSMICE )
+      INB2 = MIN ( 1 , INBSSMI )
+      INB3 = MIN ( 1 , INBTAMSUA + INBTAMSUB + INBTHIRS + INBAIRSBT )
+      IF ( ( INB0 + INB1 + INB2 + INB3 ) .GT. 1 ) THEN
+        IB200=-999 
+      ELSE
+        IF ( INB0 .GT. 0 ) IB200 = 0 
+        IF ( INB1 .GT. 0 ) IB200 = -4
+        IF ( INB2 .GT. 0 ) IB200 = -8
+        IF ( INB3 .GT. 0 ) IB200 = -12
+      ENDIF
+
+      IF ( NINIT .EQ. 0 ) THEN
+         OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',POSITION='APPEND',
+     &         STATUS='UNKNOWN')
+         WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',NDATE,NRESO,INBOBS,
+     &                     INBWAG,'5',IB200,CDATDEB(2),CDATFIN(2),
+     &                     (CLTYPGEN(IG),IG=1,13)
+         CLOSE(NULRFD)
+      ENDIF
+
+!-----------------------------------------------------------------------
 
 !  Formats
 !  -------
@@ -1213,6 +1263,8 @@
  302  FORMAT(/)
  303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
      &       'est atteint pour le type ',A10)
+ 319  FORMAT(A8,1X,A8,1X,I8,1X,I2,1X,I8,1X,I9,1X,A,1X,I4,1X,
+     &       2(A14,1X),13(A6))
 
 !-----------------------------------------------------------------------
 

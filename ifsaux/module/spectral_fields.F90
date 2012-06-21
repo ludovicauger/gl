@@ -14,57 +14,28 @@ MODULE SPECTRAL_FIELDS
 !             therefore, whenever a fortran array is copied to a spectral_field
 !             type in Aladin, one should take care of the mean wind externally.
 !             see for example get_cv_init and set_cv_init in control_vectors.F90.
+!     Y.Tremolet  11-Mar-2004 Type definition moved to SPECTRAL_FIELDS_DATA.
+!     Y.Tremolet  11-Mar-2004 SPECTRAL_FIELDS_PARA for distributed operators.
 ! ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE SPECTRAL_FIELDS_DATA, ONLY: LELAM, NPRTRV, NPRTRW, MYSETV, MYSETW, NFLEVL, &
+USE PARKIND1, ONLY: JPIM, JPRB
+USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, &
+                              & NPRTRV, NPRTRW, MYSETV, MYSETW, NFLEVL, &
                               & NFLEVG, NALLMS, NPTRMS, NUMLL, NPTRLL, &
-                              & NPSURF, MYMS, MYLEVS
-USE MPL_MODULE
+                              & LELAM, NPSURF, MYMS, MYLEVS, LSPRT, NULOUT, &
+                              & NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP
+USE SPECTRAL_FIELDS_PARA, ONLY: SPECTRAL_NORM, SPECTRAL_NORM_LEVS, DOT_PRODUCT
+
 IMPLICIT NONE
 PRIVATE
 PUBLIC SPECTRAL_FIELD, SETUP_SPEC, ALLOCATE_SPEC, DEALLOCATE_SPEC, &
      & ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), DOT_PRODUCT, &
-     & SPECTRAL_NORM, INQ_SPEC
-
-TYPE SPECTRAL_FIELD
-  REAL(KIND=JPRB), POINTER :: SP2D(:,:)
-  REAL(KIND=JPRB), POINTER :: SP3D(:,:,:)
-  REAL(KIND=JPRB), POINTER :: SP1D(:,:)
-  INTEGER(KIND=JPIM) :: NSMAX
-  INTEGER(KIND=JPIM) :: NMSMAX
-  INTEGER(KIND=JPIM) :: NS2D
-  INTEGER(KIND=JPIM) :: NS3D
-  INTEGER(KIND=JPIM) :: NS1D
-  INTEGER(KIND=JPIM) :: NS2G
-  INTEGER(KIND=JPIM) :: NFLEVL
-  INTEGER(KIND=JPIM) :: NFLEVG
-  INTEGER(KIND=JPIM) :: NSPEC2
-  INTEGER(KIND=JPIM) :: NSPEC2G
-  INTEGER(KIND=JPIM) :: NUMP
-  INTEGER(KIND=JPIM), POINTER :: NS2L(:)
-  INTEGER(KIND=JPIM), POINTER :: NASM0(:)
-  INTEGER(KIND=JPIM), POINTER :: NASM0G(:)
-  INTEGER(KIND=JPIM), POINTER :: NESM0(:)
-  INTEGER(KIND=JPIM), POINTER :: NESM0G(:)
-  INTEGER(KIND=JPIM), POINTER :: NCPL4M(:)
-  INTEGER(KIND=JPIM), POINTER :: NUMPP(:)
-  INTEGER(KIND=JPIM), POINTER :: MS_PROC(:,:)  ! same as NALLMS, just easier to use
-  INTEGER(KIND=JPIM), POINTER :: NUMLL(:)
-  INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)
-  INTEGER(KIND=JPIM), POINTER :: NGRIB2(:), NGRIB3(:)
-  INTEGER(KIND=JPIM) :: NSPSIZEL, NSPSIZEG
-END TYPE SPECTRAL_FIELD
+     & SPECTRAL_NORM, SPECTRAL_NORM_LEVS, INQ_SPEC
 
 ! ------------------------------------------------------------------
 
 INTERFACE ASSIGNMENT (=)
 MODULE PROCEDURE assign_sp_sp, assign_scalar_sp, assign_ar_sp, assign_sp_ar
-END INTERFACE
-
-INTERFACE DOT_PRODUCT
-MODULE PROCEDURE dot_prod_sp
 END INTERFACE
 
 INTERFACE OPERATOR (.EQV.)
@@ -79,16 +50,19 @@ END INTERFACE
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE setup_spec(ldlam,kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms,kmyms, &
-                    & ksmax,kmsmax,kallms,kptrms,knmull,kptrll,kpsurf)
+SUBROUTINE setup_spec(kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms,kmyms, &
+                    & ksmax,kmsmax,kallms,kptrms,knmull,kptrll,kpsurf,ldlam, &
+                    & ldsprt,kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp)
 
 ! This is a way to get values from ifs to ifsaux
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms, &
-                       & kmyms(knms),ksmax,kmsmax,kallms(ksmax+1),kptrms(kprtrw), &
-                       & knmull(kprtrv),kptrll(kprtrv),kpsurf(kprtrv)
+                       & kmyms(knms),ksmax, kallms(ksmax+1),kptrms(kprtrw), &
+                       & knmull(kprtrv),kptrll(kprtrv),kpsurf(kprtrv), &
+                       & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp,kmsmax
+LOGICAL, INTENT(IN) :: ldlam, LDSPRT
+
 INTEGER(KIND=JPIM) :: jl, iiismax
-LOGICAL, INTENT(IN) :: ldlam
 
 LELAM=ldlam
 
@@ -120,64 +94,69 @@ IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(NFLEVL))
 DO jl=1,NFLEVL
   MYLEVS(jl) = NPTRLL(MYSETV)+jl-1
 ENDDO
+LSPRT=LDSPRT
+NULOUT=kulout
+NGRBVO=kgrbvo
+NGRBD =kgrbd
+NGRBT =kgrbt
+NGRBQ =kgrbq
+NGRBO3=kgrbo3
+NGRBLNSP=kgrblnsp
 
-write(*,*)'SETUP_SPEC: SPECTRAL_FIELD type has been setup.'
+write(NULOUT,*)'SETUP_SPEC: SPECTRAL_FIELD type has been setup.'
 
 RETURN
 END SUBROUTINE setup_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_spec(spec,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib3,kgrib2)
+SUBROUTINE allocate_spec(spec,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib)
 
 TYPE (SPECTRAL_FIELD), INTENT(OUT) :: spec
-INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, ks1d, kgrib3(ks3d), kgrib2(ks2d)
+INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, ks1d, kgrib(ks3d+ks2d)
 
 INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
            & imdim,il,ik,ind,ipos,ikm
+INTEGER(KIND=JPIM) :: indd, indv, indt, indq, indo, inds
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
 
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
   imaxms=kmsmax/NPRTRW+1
-ELSE
-  imaxms=ksmax/NPRTRW+1
-ENDIF
-IF (.NOT.LELAM) THEN
-  ALLOCATE(spec%nasm0 (0:ksmax))
-  ALLOCATE(spec%nasm0g(0:ksmax))
-  IF (ASSOCIATED(spec%nesm0 )) NULLIFY(spec%nesm0 )
-  IF (ASSOCIATED(spec%nesm0g)) NULLIFY(spec%nesm0g)
-  IF (ASSOCIATED(spec%ncpl4m)) NULLIFY(spec%ncpl4m)
-ELSE
   ALLOCATE(spec%nesm0 (0:kmsmax))
   ALLOCATE(spec%nesm0g(0:kmsmax))
   ALLOCATE(spec%ncpl4m(0:kmsmax))
   IF (ASSOCIATED(spec%nasm0 )) NULLIFY(spec%nasm0 )
   IF (ASSOCIATED(spec%nasm0g)) NULLIFY(spec%nasm0g)
+ELSE
+  imaxms=ksmax/NPRTRW+1
+  ALLOCATE(spec%nasm0 (0:ksmax))
+  ALLOCATE(spec%nasm0g(0:ksmax))
+  NULLIFY(spec%nesm0 )
+  NULLIFY(spec%nesm0g)
+  NULLIFY(spec%ncpl4m)
 ENDIF
+
 ALLOCATE(spec%numpp(NPRTRW))
 ALLOCATE(spec%ms_proc(imaxms,NPRTRW))
 ALLOCATE(spec%numll(NPRTRV))
 ALLOCATE(spec%nptrll(NPRTRV))
 ALLOCATE(spec%ns2l(NPRTRV))
-
-ALLOCATE(spec%ngrib2(ks2d))
-ALLOCATE(spec%ngrib3(ks3d))
+ALLOCATE(spec%ngrib(ks3d+ks2d))
 
 spec%nsmax=ksmax
-spec%nmsmax=kmsmax
 spec%ns2g=ks2d
 spec%ns2l(:)=ks2d*NPSURF(:)
 spec%ns2d=spec%ns2l(MYSETV)
 spec%ns3d=ks3d
-spec%ns1d=ks1d
 
 spec%nflevl=nflevl
 spec%nflevg=nflevg
 
 IF (LELAM) THEN
+  spec%ns1d=ks1d
+  spec%nmsmax=kmsmax
   spec%nspec2g=0
   do jm=0,kmsmax
     icpl4m(jm) = 4*(IKNTMP(jm)+1)
@@ -219,6 +198,8 @@ IF (LELAM) THEN
 
   spec%nspec2 = 4*imdim
 ELSE
+  spec%ns1d=0
+  spec%nmsmax=0
   spec%nspec2g=(ksmax+1)*(ksmax+2)
   spec%nasm0g(0)=1
   DO jm=0,ksmax-1
@@ -240,15 +221,14 @@ ENDDO
 spec%numll(:) =NUMLL(:)
 spec%nptrll(:)=NPTRLL(:)
 
-spec%ngrib2(:)=kgrib2(1:ks2d)
-spec%ngrib3(:)=kgrib3(1:ks3d)
+spec%ngrib(:)=kgrib(:)
 
 ALLOCATE(spec%sp2d(spec%nspec2,spec%ns2d))
 ALLOCATE(spec%sp3d(spec%nflevl,spec%nspec2,spec%ns3d))
 IF (LELAM) THEN
   ALLOCATE(spec%sp1d(spec%nflevl,spec%ns1d))
 ELSE
-  IF (ASSOCIATED(spec%sp1d )) NULLIFY(spec%sp1d )
+  NULLIFY(spec%sp1d)
 ENDIF
 
 !cf nspsizeg and nspsizel contain only the horizontal spectral fields
@@ -257,7 +237,41 @@ ENDIF
 spec%nspsizel = (spec%nflevl*spec%ns3d+spec%ns2d)*spec%nspec2
 spec%nspsizeg = (spec%nflevg*spec%ns3d+spec%ns2g)*spec%nspec2g
 
+NULLIFY(spec%DIV)
+NULLIFY(spec%VOR)
+NULLIFY(spec%TEM)
+NULLIFY(spec%HUM)
+NULLIFY(spec%OZN)
+NULLIFY(spec%SPR)
+indd=IFIND(spec%ns3d,spec%ngrib,NGRBD)
+indv=IFIND(spec%ns3d,spec%ngrib,NGRBVO)
+indt=IFIND(spec%ns3d,spec%ngrib,NGRBT)
+indq=IFIND(spec%ns3d,spec%ngrib,NGRBQ)
+indo=IFIND(spec%ns3d,spec%ngrib,NGRBO3)
+inds=IFIND(spec%ns2d,spec%ngrib(ks3d+1:ks3d+ks2d),NGRBLNSP)
+IF (indd>0) spec%DIV => spec%sp3d(:,:,indd)
+IF (indv>0) spec%VOR => spec%sp3d(:,:,indv)
+IF (indt>0) spec%TEM => spec%sp3d(:,:,indt)
+IF (indq>0) spec%HUM => spec%sp3d(:,:,indq)
+IF (indo>0) spec%OZN => spec%sp3d(:,:,indo)
+IF (inds>0) spec%SPR => spec%sp2d(:,inds)
+
+spec%lvirtem=LSPRT
+
 RETURN
+
+CONTAINS
+  INTEGER(KIND=JPIM) FUNCTION IFIND(kdim,kindx,kval)
+  INTEGER(KIND=JPIM), INTENT(IN) :: kdim,kindx(:),kval
+  INTEGER(KIND=JPIM) :: ii,jj
+  jj=0
+  ii=1
+  DO WHILE (ii<=kdim .AND. jj==0)
+    IF (kindx(ii)==kval) jj=ii
+    ii=ii+1
+  ENDDO
+  ifind=jj
+  END FUNCTION
 END SUBROUTINE allocate_spec
 
 ! ------------------------------------------------------------------
@@ -265,6 +279,13 @@ END SUBROUTINE allocate_spec
 SUBROUTINE deallocate_spec(spec)
 
 TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: spec
+
+NULLIFY(spec%div)
+NULLIFY(spec%vor)
+NULLIFY(spec%tem)
+NULLIFY(spec%hum)
+NULLIFY(spec%ozn)
+NULLIFY(spec%spr)
 
 IF (ASSOCIATED(spec%sp2d   )) DEALLOCATE(spec%sp2d)
 IF (ASSOCIATED(spec%sp3d   )) DEALLOCATE(spec%sp3d)
@@ -279,8 +300,7 @@ IF (ASSOCIATED(spec%ms_proc)) DEALLOCATE(spec%ms_proc)
 IF (ASSOCIATED(spec%numll  )) DEALLOCATE(spec%numll)
 IF (ASSOCIATED(spec%nptrll )) DEALLOCATE(spec%nptrll)
 IF (ASSOCIATED(spec%ns2l   )) DEALLOCATE(spec%ns2l)
-IF (ASSOCIATED(spec%ngrib3 )) DEALLOCATE(spec%ngrib3)
-IF (ASSOCIATED(spec%ngrib2 )) DEALLOCATE(spec%ngrib2)
+IF (ASSOCIATED(spec%ngrib  )) DEALLOCATE(spec%ngrib)
 
 RETURN
 END SUBROUTINE deallocate_spec
@@ -288,7 +308,7 @@ END SUBROUTINE deallocate_spec
 ! ------------------------------------------------------------------
 
 SUBROUTINE assign_scalar_sp(spec,scalar)
-TYPE (SPECTRAL_FIELD), INTENT(OUT) :: spec
+TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: spec
 REAL(KIND=JPRB), INTENT(IN) :: scalar
 
 spec%sp2d(:,:)  =scalar
@@ -301,8 +321,8 @@ END SUBROUTINE assign_scalar_sp
 ! ------------------------------------------------------------------
 
 SUBROUTINE assign_sp_sp(spec1,spec2)
-TYPE (SPECTRAL_FIELD), INTENT(OUT) :: spec1
-TYPE (SPECTRAL_FIELD), INTENT(IN)  :: spec2
+TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: spec1
+TYPE (SPECTRAL_FIELD), INTENT(IN)    :: spec2
 INTEGER(KIND=JPIM) :: jf,jm,im,len,js1,js2
 
 IF (spec1.NEQV.spec2) CALL ABOR1('Incompatible spectral fields')
@@ -400,11 +420,9 @@ ELSE                                   ! Copy
 ENDIF
 
 ! mean wind always copied if present in input
-IF (LELAM) THEN
-  DO jf=1,spec2%ns1d
-    spec1%sp1d(:,jf)  =spec2%sp1d(:,jf)
-  ENDDO
-ENDIF
+DO jf=1,spec2%ns1d
+  spec1%sp1d(:,jf)=spec2%sp1d(:,jf)
+ENDDO
 
 RETURN
 END SUBROUTINE assign_sp_sp
@@ -540,15 +558,12 @@ LOGICAL :: ll
 INTEGER(KIND=JPIM) :: jf
 
 ll = .true.
-ll = ll .AND. (spec1%ns2g ==spec2%ns2g )
-ll = ll .AND. (spec1%ns3d ==spec2%ns3d )
-IF (LELAM) ll = ll .AND. (spec1%ns1d ==spec2%ns1d )
+ll = ll .AND. (spec1%ns2g ==spec2%ns2g)
+ll = ll .AND. (spec1%ns3d ==spec2%ns3d)
+ll = ll .AND. (spec1%ns1d ==spec2%ns1d)
 IF (ll) THEN
-  DO jf=1,spec1%ns2g
-    ll = ll .AND. (spec1%ngrib2(jf)==spec2%ngrib2(jf))
-  ENDDO
-  DO jf=1,spec1%ns3d
-    ll = ll .AND. (spec1%ngrib3(jf)==spec2%ngrib3(jf))
+  DO jf=1,spec1%ns2g+spec1%ns3d
+    ll = ll .AND. (spec1%ngrib(jf)==spec2%ngrib(jf))
   ENDDO
 ENDIF
 
@@ -584,22 +599,20 @@ INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
   imaxms=kmsmax/NPRTRW+1
-ELSE
-  imaxms=ksmax/NPRTRW+1
-ENDIF
-IF (.NOT.LELAM) THEN
-  ALLOCATE(spec%nasm0 (0:ksmax))
-  ALLOCATE(spec%nasm0g(0:ksmax))
-  IF (ASSOCIATED(spec%nesm0 )) NULLIFY(spec%nesm0 )
-  IF (ASSOCIATED(spec%nesm0g)) NULLIFY(spec%nesm0g)
-  IF (ASSOCIATED(spec%ncpl4m)) NULLIFY(spec%ncpl4m)
-ELSE
   ALLOCATE(spec%nesm0 (0:kmsmax))
   ALLOCATE(spec%nesm0g(0:kmsmax))
   ALLOCATE(spec%ncpl4m(0:kmsmax))
   IF (ASSOCIATED(spec%nasm0 )) NULLIFY(spec%nasm0 )
   IF (ASSOCIATED(spec%nasm0g)) NULLIFY(spec%nasm0g)
+ELSE
+  imaxms=ksmax/NPRTRW+1
+  ALLOCATE(spec%nasm0 (0:ksmax))
+  ALLOCATE(spec%nasm0g(0:ksmax))
+  NULLIFY(spec%nesm0 )
+  NULLIFY(spec%nesm0g)
+  NULLIFY(spec%ncpl4m)
 ENDIF
+
 ALLOCATE(spec%numpp(NPRTRW))
 ALLOCATE(spec%ms_proc(imaxms,NPRTRW))
 ALLOCATE(spec%numll(NPRTRV))
@@ -607,17 +620,17 @@ ALLOCATE(spec%nptrll(NPRTRV))
 ALLOCATE(spec%ns2l(NPRTRV))
 
 spec%nsmax=ksmax
-spec%nmsmax=kmsmax
 spec%ns2g=ks2d
 spec%ns2l(:)=ks2d*NPSURF(:)
 spec%ns2d=spec%ns2l(MYSETV)
 spec%ns3d=ks3d
-spec%ns1d=ks1d
 
 spec%nflevl=nflevl
 spec%nflevg=nflevg
 
 IF (LELAM) THEN
+  spec%ns1d=ks1d
+  spec%nmsmax=kmsmax
   spec%nspec2g=0
   do jm=0,kmsmax
     icpl4m(jm) = 4*(IKNTMP(jm)+1)
@@ -659,6 +672,8 @@ IF (LELAM) THEN
 
   spec%nspec2 = 4*imdim
 ELSE
+  spec%ns1d=0
+  spec%nmsmax=0
   spec%nspec2g=(ksmax+1)*(ksmax+2)
   spec%nasm0g(0)=1
   DO jm=0,ksmax-1
@@ -686,264 +701,18 @@ spec%nptrll(:)=NPTRLL(:)
 spec%nspsizel = (spec%nflevl*spec%ns3d+spec%ns2d)*spec%nspec2
 spec%nspsizeg = (spec%nflevg*spec%ns3d+spec%ns2g)*spec%nspec2g
 
-ALLOCATE(spec%ngrib2(1))
-ALLOCATE(spec%ngrib3(1))
+ALLOCATE(spec%ngrib(1))
 ALLOCATE(spec%sp2d(1,1))
 ALLOCATE(spec%sp3d(1,1,1))
 IF (LELAM) THEN
   ALLOCATE(spec%sp1d(1,1))
 ELSE
-  IF (ASSOCIATED(spec%sp1d )) NULLIFY(spec%sp1d )
+  NULLIFY(spec%sp1d )
 ENDIF
 
 RETURN
 END SUBROUTINE inq_spec
 
 ! ------------------------------------------------------------------
-
-REAL(KIND=JPRB) FUNCTION dot_prod_sp(spec1,spec2)
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec1
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec2
-REAL(KIND=JPRB) :: zz
-
-CALL dot_product_spec(spec1,spec2,zz,.false.)
-dot_prod_sp = zz
-
-END FUNCTION dot_prod_sp
-
-! ------------------------------------------------------------------
-
-REAL(KIND=JPRB) FUNCTION spectral_norm(spec)
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec
-REAL(KIND=JPRB) :: zz
-
-CALL dot_product_spec(spec,spec,zz,.true.)
-spectral_norm = SQRT(zz)
-
-END FUNCTION spectral_norm
-
-! ------------------------------------------------------------------
-SUBROUTINE dot_product_spec(spec1,spec2,prod,lnorm)
-
-!   Purpose.
-!   --------
-!     Scalar product for distributed spectral variable
-!
-!   Author.
-!   -------
-!     Yannick Tremolet
-!
-!   Modifications.
-!   --------------
-!     Original   02-03-19
-!     C.Fischer  03-03-05 Aladin spectral treatment added.
-!
-! ------------------------------------------------------------------
-
-
-IMPLICIT NONE
-
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec1, spec2
-LOGICAL, INTENT(IN) :: lnorm
-REAL(KIND=JPRB), INTENT(OUT) :: prod
-
-INTEGER(KIND=JPIM) :: ii,jb,jl,il,ifldl,ifldg,inumlev(NPRTRV),jj,kk
-REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:),zprod3(:)
-REAL(KIND=JPRB) :: zprod2
-
-! ------------------------------------------------------------------
-
-CALL GSTATS(671,0)
-
-IF (spec1.NEQV.spec2) CALL ABOR1('Spectral fields are not compatible')
-IF ((spec1%nsmax/=spec2%nsmax).OR.((spec1%nmsmax/=spec2%nmsmax).AND.LELAM)) &
-    & CALL ABOR1('Scalar product requires fields at the same resolution')
-
-ifldl=spec1%nflevl
-IF (spec1%ns2d>0) ifldl=ifldl+1
-ALLOCATE(zbufl(ifldl))
-ifldg=spec1%nflevg
-IF (spec1%ns2g>0) ifldg=ifldg+1
-ALLOCATE(zbufg(ifldg))
-ALLOCATE(zprod3(spec1%nflevg))
-inumlev(:)=spec1%numll(:)
-WHERE (spec1%ns2l(:)>0) inumlev(:)=inumlev(:)+1
-
-! Scalar product by level
-! -----------------------
-CALL dot_prod_waves(spec1,spec2,zbufl,lnorm)
-
-! Gather values for all levels
-! ----------------------------
-CALL MPL_ALLGATHERV(PSENDBUF=zbufl(1:ifldl),PRECVBUF=zbufg,&
- & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM,CDSTRING='DOT_PRODUCT_SPEC')
-
-! Reorder levels for reproducibility
-! ----------------------------------
-ii=0
-DO jb=1,NPRTRV
-  DO jl=1,spec1%numll(jb)
-    il=spec1%nptrll(jb)+jl-1
-    ii=ii+1
-    zprod3(il)=zbufg(ii)
-  ENDDO
-  IF (spec1%ns2l(jb)>0) THEN
-    ii=ii+1
-    zprod2=zbufg(ii)
-  ENDIF
-ENDDO
-
-! Sum all levels for 3D fields
-! ----------------------------
-prod=0.0_JPRB
-DO jl=1,spec1%nflevg
-  prod=prod+zprod3(jl)
-ENDDO
-IF (spec1%ns2g>0) THEN
-  prod=prod+zprod2
-ENDIF
-
-DEALLOCATE(zbufl)
-DEALLOCATE(zbufg)
-DEALLOCATE(zprod3)
-
-CALL GSTATS(671,1)
-END SUBROUTINE dot_product_spec
-SUBROUTINE dot_prod_waves(spec1,spec2,prodsp,lnorm)
-
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec1, spec2
-LOGICAL, INTENT(IN) :: lnorm
-REAL(KIND=JPRB), INTENT(OUT) :: prodsp(:)
-
-INTEGER(KIND=JPIM) :: jf, jm, jn, jl, ja, js, iflds, im, ilen, ilens, ileng, jj, j3d
-INTEGER(KIND=JPIM) :: ilenr(NPRTRW), iiismax, in
-REAL(KIND=JPRB), ALLOCATABLE :: zbufs(:), zbufr(:)
-REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
-
-! ------------------------------------------------------------------
-
-iflds=spec1%nflevl
-IF (spec1%ns2d>0) iflds=iflds+1
-IF (SIZE(prodsp)/=iflds) CALL ABOR1('prodsp wrong size')
-
-ilens=iflds*spec1%NUMP
-ilenr(:)=iflds*spec1%numpp(:)
-ileng=SUM(ilenr)
-ALLOCATE(zbufs(ilens))
-ALLOCATE(zbufr(ileng))
-IF (LELAM) THEN
-  iiismax=spec1%nmsmax
-ELSE
-  iiismax=spec1%nsmax
-ENDIF
-ALLOCATE(zallms(iflds,0:iiismax))
-zbufs(:)=0.0_JPRB
-
-! Partial products for local Ms in send buffer
-! --------------------------------------------
-jl=spec1%nflevl
-IF (.not.LELAM) THEN
-  DO jf=1,spec1%ns3d
-    jj=0
-    DO jm=1,spec1%NUMP
-      im=MYMS(jm)
-      js=spec1%NASM0(im)-1
-      ilen=2*(spec1%NSMAX-im+1)
-      DO jn=1,ilen
-        zbufs(jj+1:jj+jl) = zbufs(jj+1:jj+jl) &
-            & + spec1%sp3d(:,js+jn,jf) * spec2%sp3d(:,js+jn,jf)
-      ENDDO
-      jj=jj+jl
-    ENDDO
-  ENDDO
-ELSE
-  DO jf=1,spec1%ns3d
-    jj=0
-    DO jm=1,spec1%NUMP
-      im=MYMS(jm)
-      js=spec1%NESM0(im)-1
-      ilen=spec1%NCPL4M(im)
-      DO jn=1,ilen
-        in=(jn-1)/4
-        zbufs(jj+1:jj+jl) = zbufs(jj+1:jj+jl) &
-            & + spec1%sp3d(:,js+jn,jf) * spec2%sp3d(:,js+jn,jf)
-      ENDDO
-      jj=jj+jl
-    ENDDO
-  ENDDO
-ENDIF
-
-j3d=spec1%nflevl*spec1%NUMP
-IF (.not.LELAM) THEN
-  DO jf=1,spec1%ns2d
-    DO jm=1,spec1%NUMP
-      im=MYMS(jm)
-      js=spec1%NASM0(im)-1
-      ilen=2*(spec1%NSMAX-im+1)
-      DO jn=1,ilen
-        zbufs(j3d+jm) = zbufs(j3d+jm) &
-            & + spec1%sp2d(js+jn,jf) * spec2%sp2d(js+jn,jf)
-      ENDDO
-    ENDDO
-  ENDDO
-ELSE
-  DO jf=1,spec1%ns2d
-    DO jm=1,spec1%NUMP
-      im=MYMS(jm)
-      js=spec1%NESM0(im)-1
-      ilen=spec1%NCPL4M(im)
-      DO jn=1,ilen
-        in=(jn-1)/4
-        zbufs(j3d+jm) = zbufs(j3d+jm) &
-            & + spec1%sp2d(js+jn,jf) * spec2%sp2d(js+jn,jf)
-      ENDDO
-    ENDDO
-  ENDDO
-ENDIF
-! Communicate to get all the Ms
-! -----------------------------
-CALL MPL_ALLGATHERV(PSENDBUF=zbufs(1:ilens),PRECVBUF=zbufr,&
- & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM,CDSTRING='DOT_PRODUCT_SPEC:')
-
-! Reorder Ms for reproducibility
-! ------------------------------
-jj=0
-DO ja=1,NPRTRW
-  DO jm=1,spec1%numpp(ja)
-    im=spec1%ms_proc(jm,ja)
-    DO jl=1,spec1%nflevl
-      jj=jj+1
-      zallms(jl,im)=zbufr(jj)
-    ENDDO
-  ENDDO
-  IF (spec1%ns2d>0) THEN
-    jl=spec1%nflevl+1
-    DO jm=1,spec1%numpp(ja)
-      im=spec1%ms_proc(jm,ja)
-      jj=jj+1
-      zallms(jl,im)=zbufr(jj)
-    ENDDO
-  ENDIF
-ENDDO
-
-! Total scalar products
-! ---------------------
-prodsp(:) = 0.0_JPRB
-DO jm=1,iiismax  ! Start from M=1
-  prodsp(:) = prodsp(:) + zallms(:,jm)
-ENDDO
-
-! Apply weight if computing spectral norm for IFS only
-IF (lnorm.AND..NOT.LELAM) prodsp(:) = 2.0_JPRB * prodsp(:)
-
-! Weights do not apply to M=0
-prodsp(:) = prodsp(:) + zallms(:,0)
-
-DEALLOCATE(zbufs)
-DEALLOCATE(zbufr)
-DEALLOCATE(zallms)
-
-RETURN
-END SUBROUTINE dot_prod_waves
 
 END MODULE SPECTRAL_FIELDS

@@ -40,12 +40,12 @@ subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 !   --------------
 !      Original:     98/06/23 (Based on VEC2GP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
@@ -77,10 +77,9 @@ REAL(KIND=JPRB),POINTER :: zfcesp (:)
 INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, ipct, jlev, jrof
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
+!     ------------------------------------------------------------------
 
 !--- point pointers at zfce
 
@@ -127,4 +126,4 @@ enddo
 call SC2WRG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',1,ZHOOK_HANDLE)
-end
+end subroutine vec2gpfe

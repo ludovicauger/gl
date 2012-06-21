@@ -24,16 +24,16 @@ SUBROUTINE SUCMAD2
 !**   EXTERNALS
 !     ---------
 
-!        SUCMAD2P - DDR2 PACKED INFO.
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMDDR , ONLY : NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,&
  & NCD2LN   ,NCD2NI   ,NCD2T1   ,NCD2T2   ,NCD2IL   ,&
  & NCD2LFS  ,NCD2LSS  ,NCD2LND  ,NCD2TL   ,NCD2TY   ,&
@@ -41,15 +41,15 @@ USE YOMCMDDR , ONLY : NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,&
  & NCD2SAI3 ,NCD2SAT3 ,NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,&
  & NCD2SAT5 ,NCD2SAI6 ,NCD2SAT6 ,NCD2NS   ,NCD2SD  
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 !*
 
 !        1.       SECOND CMA DDR FORMAT (INTEGER SECTION)
 !                 ---------------------------------------
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "sucmad2p.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUCMAD2',0,ZHOOK_HANDLE)
 NLENCD2 = 3072
 NLEND2I = 1024
@@ -181,13 +181,6 @@ NLEND2R = 1024
 
 !*          3.1   1-1024 NOT-DEFINED
 
-!*
-!-----------------------------------------------------------------------
-
-!        4.       PACKED INFO. FORMAT
-!                 -------------------
-
-CALL SUCMAD2P
 !*
 !-----------------------------------------------------------------------
 

@@ -29,12 +29,13 @@ SUBROUTINE SUCMBDTP
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
  & NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,&
  & NTDPABP  ,NTDPAOC  ,NTCPABP  ,NTCPAOC  ,NTBPABP  ,&
@@ -45,6 +46,9 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
  & NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NPSURBP  ,NPSUROC  ,&
  & NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,NPSTLOC  
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 !*
 
 !        1.       SYNOP
@@ -96,8 +100,6 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
 
 !*          5.2   LEVEL ID.
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUCMBDTP',0,ZHOOK_HANDLE)
 NTLIDBP  = 0
 NTLIDOC  = 9

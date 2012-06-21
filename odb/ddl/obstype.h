@@ -10,8 +10,9 @@ SET  $PILOT = 6;
 SET  $SATEM = 7;
 SET  $PAOB  = 8;
 SET  $SCATT = 9;
+SET  $RADAR = 13;
 
-// CMA codetypes (obschar.codetype@hdr) for $SATEM :
+// CMA codetypes (used to be in obschar.codetype@hdr) for $SATEM :
 
 SET  $REO3 = 206;
 SET  $ATOVS = 210;

@@ -1,5 +1,5 @@
 :           
-#satmon_getdat      	version:  20030709
+#satmon_getdat      	version:  20040827
 set -eux
 set -v
 #===============================================================================
@@ -42,7 +42,9 @@ set -v
 #                  Handling of component databases (from bufr2odb-way)
 #  20030310  mod   Changed feedback source for dmsp from fbssmi to fbrad1c
 #  20030606  sts   Added AIRS processing       Jonathan Smith  
-#
+#  20040729  Gerald van der Grijn: Added EARS processing
+#  20040729  Antje Dethof: Added new mode o3knmi and use of bufr_filter to 
+#                          filter out KNMI data
 #===============================================================================
 set +v
 
@@ -107,12 +109,12 @@ for OPTION in $MONITOR_OPTIONS; do
         echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
         exit 1
       fi;;
-    geos|noaa|dmsp) 
+    geos|noaa|dmsp|ears) 
       if [[ ${DATA_SOURCE} != cracked_fb ]] ; then
         echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
         exit 1
       fi;;      
-    o3|pwc|temp)
+    o3|o3knmi|pwc|temp)
       if [[ ${DATA_SOURCE} != @(fb|fb_ecfs) ]] ; then
         echo "Unimplemented combination of MODE and DATA_SOURCE: $MODE ${DATA_SOURCE}."
         exit 1
@@ -132,8 +134,8 @@ for OPTION in $MONITOR_OPTIONS; do
       case "$MODE" in
         amv_speed|amv_vd|amv_u|amv_v|amv_dir) FBTYPE=fbconv;;
         geos)                                 FBTYPE=fbgeos;;
-        noaa|dmsp)                            FBTYPE=fbrad1c;;
-        o3|pwc|temp)                          FBTYPE=fbreo3;;
+        noaa|dmsp|ears)                       FBTYPE=fbrad1c;;
+        o3|o3knmi|pwc|temp)                   FBTYPE=fbreo3;;
         *) echo "Forgotten FBTYPE in satmon_getdat.sh for MODE=$MODE"
            echo "Could you please implement it??"
            exit 1 ;;
@@ -185,7 +187,7 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
   if [[ $LGET_FB = true ]] ; then
     for GET_FB in $GET_FBS ; do
       FBFILE="${GET_FB}${CALLTIME}"
-      rm -f $FBFILE
+      rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3knmi
     done 
   fi 
 
@@ -203,11 +205,11 @@ if [[ $TIDY_FLAG = tidy || $TIDY_FLAG = realtidy ]] ; then
   if [[ $LGET_ECFB = true ]] ; then
     for GET_ECFB in $GET_ECFBS ; do
       case "${GET_ECFB}" in
-        o3|pwc|temp)
+        o3|o3knmi|pwc|temp)
           FBFILE="fbreo3${CALLTIME}";;
         *) FBILE="none";;
       esac
-      rm -f $FBFILE
+      rm -f $FBFILE ${FBFILE}_o3_temp_pwc ${FBFILE}_o3knmi
     done
   fi
 
@@ -305,7 +307,7 @@ if [[ $LGET_ECFB = true ]] ; then
   for GET_ECFB in $GET_ECFBS ; do
 
     case "${GET_ECFB}" in
-      o3|pwc|temp)
+      o3|o3knmi|pwc|temp)
         FBFILE="fbreo3${CALLTIME}"
         ecp ec:/${FSDIR}/fbreo3 ${FBFILE} || touch ${FBFILE} ;;
       *)
@@ -499,9 +501,11 @@ cd $WORKDIR
 NSATS_GEOS=0       # defaults for total number of satids required per mode
 NSATS_NOAA=0
 NSATS_DMSP=0
+NSATS_EARS=0
 TSLOT_H_GEOS=6     # default: no splitting of FB into hourly slots
 TSLOT_H_NOAA=6
 TSLOT_H_DMSP=6
+TSLOT_H_EARS=6
 
 if [[ $LCRACK_FB = true ]] ; then
   for OPTION in $MONITOR_OPTIONS; do
@@ -538,6 +542,18 @@ if [[ $LCRACK_FB = true ]] ; then
             count=$((count + 1))
           done
           [[ ${TSLOT_H} -ne 6 ]] && TSLOT_H_NOAA=${TSLOT_H};;
+	ears)
+          # build list of all EARS satids from all monitor.options files
+          NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
+          NSATS_EARS=${#SATS_EARS[*]}    # total number of satids so far
+          count=0
+          while (( $count < $NUM_SAT )) ; do
+            NSATS_EARS=$((NSATS_EARS + 1))
+            SATS_EARS[$NSATS_EARS]=${SATIDS[$count]}
+            SENS_EARS[$NSATS_EARS]=${SENSORS[$count]}
+            count=$((count + 1))
+          done
+          [[ ${TSLOT_H} -ne 6 ]] && TSLOT_H_EARS=${TSLOT_H};;
         dmsp)
           # build list of all DMSP satids from all monitor.options files
           NUM_SAT=${#SATIDS[*]}          # number of satids in currrent options
@@ -615,10 +631,48 @@ if [[ $LCRACK_FB = true ]] ; then
 
        sat_crack_fb
      fi
+  fi
+  if [[ ${NSATS_EARS} -gt 0 ]] ; then
+     MODE=ears
+     FBFILE=fbrad1c${CALLTIME}
+     set -A SATID  ${SATS_EARS[*]} 0 0 0 0 0 0 0 0 0 0  # Need at least 10
+     set -A SENSOR ${SENS_EARS[*]} 0 0 0 0 0 0 0 0 0 0  # entries here...
+     NUM_SAT=${NSATS_EARS}
+     TSLOT_H=${TSLOT_H_EARS}
+     ENDTIME_C=$( newdate $CALLTIME +$(($PERIOD /2)) )
+     ENDTIME_C=$( newdate $ENDTIME_C -$(($TSLOT_H /2)) )
+     STARTTIME_C=$( newdate $ENDTIME_C -$(($PERIOD - $TSLOT_H)) )
 
+     if [[ ${NSATS_EARS} -gt 10 ]] ; then
+        NUM_SAT=10
+     fi
 
+     export EXPVER MODE NUM_SAT SATID SENSOR FBFILE
+     export CALLTIME STARTTIME_C ENDTIME_C TSLOT_H 
+     export OUTDIR FBCRACK_MCIDAS
 
+     sat_crack_fb
 
+     #but need to catch satellites if there were more than 10 in the list
+     if [[ ${NSATS_EARS} -gt 10 ]] ; then
+        NUM_SAT=$((${NSATS_EARS} - 10))
+        extra=0
+        #re-set SATID SENSOR
+        set -A SATID 0 0 0 0 0 0 0 0 0 0  # Need at least 10
+        set -A SENSOR 0 0 0 0 0 0 0 0 0 0  # entries here...
+
+        while [[ $extra -lt ${NUM_SAT} ]] ; do
+           index=$(( 10 + $extra ))
+           # Note: SATID, SENSOR assumed to start with 0th array element; 
+           #       SATS_EARS, SENS_EARS start with 1st array elemet
+           SATID[$extra]=${SATS_EARS[$(( 1 + $index )) ]}
+           SENSOR[$extra]=${SENS_EARS[$(( 1 + $index )) ]}
+           extra=$(($extra + 1))
+        done
+        export NUM_SAT SATID SENSOR
+
+       sat_crack_fb
+     fi
   fi
   if [[ ${NSATS_DMSP} -gt 0 ]] ; then
      MODE=dmsp
@@ -720,5 +774,33 @@ if [[ $LCRACK_ECMA = true ]] ; then
   done # "for OPTION in $MONITOR_OPTIONS;"
 
 fi   # "if [[ $LCRACK_ECMA = true ]] "
+
+#   4.3  Filter out KNMI data (prtp=11) from fbreo3 and treat them separately
+#----------------------------------------------------------------------------
+
+if [[ $LGET_FB = true || $LGET_ECFB = true ]] ; then
+  filter_applied=no
+  for OPTION in $MONITOR_OPTIONS; do
+    if [[ ${filter_applied} = no ]] ; then
+      MONITOR_OPTION=$OPTIONSDIR/$OPTION
+      . $MONITOR_OPTION
+
+      case ${MODE} in
+        o3|o3knmi|temp|pwc)
+          FBFILE=fbreo3${CALLTIME}
+          cat > filter_request <<EOF
+PRTP    1             11
+EOF
+          # separate KNMI data from the rest (takes account of GOMOS having PRTP=4)
+          /home/rd/rdx/bin/filter/bufr_filter -r filter_request -i ${FBFILE} \
+                          -o ${FBFILE}_o3knmi -t ${FBFILE}_o3_temp_pwc
+          rm -rf filter_request
+          filter_applied=yes
+          ;;
+      esac
+    fi
+  done # "for OPTION in $MONITOR_OPTIONS;"
+
+fi # "if [[ $LGET_FB = true || $LGET_ECFB = true ]] "
 
 exit 0

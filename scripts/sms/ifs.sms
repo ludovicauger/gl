@@ -29,6 +29,10 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
 cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
 %include <mkabs_an>
 _eof_mkabs_an
@@ -45,8 +49,8 @@ chmod u+x $TMPDIR/*
 
 if [[ $FSFAMILY = "/an" ]] ; then
   mkabs_an
-  if [[ $IFSMODE = hybrid_4d3d ]] ; then
-    STREAM=SCDA
+  if [[ $IFSMODE = early_delivery ]] ; then
+    STREAM=DA
     mkabs_an
   fi
 else

@@ -239,7 +239,7 @@ DO JJ=1,KLAT
     DO JM=1,KNCO
 ! the interpolation values are localised.
       IM=JM+(JI-1+(JJ-1)*KLON)*KNCO
-      ZX=MOD( ZGX/RPI/2.0_JPRB*ZXCO(IM) , ZGX )
+      ZX=MOD( ZGX/RPI/2.0_JPRB*(ZXCO(IM)+2.0_JPRB*RPI) , ZGX )
       ZX=ZX - II1 + 3.5_JPRB
       IXX(JM)=INT(ZX)
       ZXX=ZX-IXX(JM)

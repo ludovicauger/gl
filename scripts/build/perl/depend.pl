@@ -13,7 +13,8 @@ $task    = $ENV{TASK} || "";
 $odbsql  = '$(ODBSQL)';
 @odbsql  = ( "$odbsql",
 	     "odb98.flags", 
-	     "odb.ok", "alloc.ok", "privpub.ok" ); # whathah hardcoding ... for now :-(
+	     "odb.ok", "alloc.ok", "privpub.ok", 
+	     "swapbytes.ok", "magicwords.ok" ); # whathah hardcoding ... for now :-(
 @odbmisc = ( "$odbase.ddl_", "$odbase.h" );
 $odbmisc = join(" ",@odbmisc);
 @odboks  = (@odbmisc);
@@ -127,8 +128,16 @@ foreach $file ( @ARGV ) {
       if ( "\L$module" eq "\L$base" ) {
         $target .= " $module.$fmodext";
         $deps{$target} = [ "$file" ];
-      } else {
-        $deps{"$module.$fmodext"} = [ "$file" ];
+	if( $fmodup eq "yes" ) {
+	  $deps{"$module.$fmodext"} = [ "\L$module.o" ];
+	}
+      } 
+      else {
+	if( $fmodup eq "yes" ) {
+	  $deps{"$module.$fmodext"} = [ "$file \L$module.o" ];
+	} else {
+	  $deps{"$module.$fmodext"} = [ "$file" ];
+	}
       }
 #      print "clue",$file," ",$module . $fmodext;
     }

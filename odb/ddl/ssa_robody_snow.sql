@@ -4,6 +4,7 @@
 //   Last updated:  17-May-2002
 //
 
+
 READONLY;
 
 CREATE VIEW ssa_robody_snow AS // SSA-analysis (snow only); ROBODY-part

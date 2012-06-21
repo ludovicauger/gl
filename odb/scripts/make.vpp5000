@@ -1,0 +1,23 @@
+#-- VPP5000 (not tested)
+
+FC=frt
+FCFLAGS=\
+-Sw -Wp,-DVPP,-DVPP50000,-DADDRESS64 -ADoQm -Karraystack1 \
+-Oe,-e,-u,-p -Eupeil -X9
+
+FCFREEFMT=
+FCFIXEDFMT=-Ad
+
+CC=vcc
+CCFLAGS=-DVPP -DVPP5000 -DADDRESS64 -DINTEGER_IS_INT
+
+LDFCFLAGS=\
+-Wl,-P -KA64 -Hl,/usr/local/bin -Wl,-zmuldefs,-zorder,-zdummy_verbose,-t
+LDFCLIBS=$(AUXLIBS) -lssl2vp
+
+LDCCFLAGS=-Wl,-dy -lvfl
+
+CPLUS=CC # ??
+
+#-- No X-windows/Motif ?
+XWLIBS=

@@ -32,6 +32,8 @@ SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !**   MODIFICATIONS
 !     -------------
 !     Niels Bormann   2001/02/19: Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,11 +49,11 @@ INTEGER(KIND=JPIM)               :: KLEV ! Argument NOT used
 REAL(KIND=JPRB)                  :: PUV(KDLEN,KLEV,2) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PW(KDLEN,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,2) ! Averaged values
+! Local variables
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-! Local variables
 
 !=============================================================
 
@@ -63,5 +65,5 @@ PXPP(1:KLEN,1,1) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,1), DIM=2)
 PXPP(1:KLEN,1,2) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,2), DIM=2)
 
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE MEANUV_AVERAGE
 

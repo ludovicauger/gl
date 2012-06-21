@@ -1,4 +1,4 @@
-#!/bin/csh -f
+#!/bin/ksh
 #
 # A script to compile DDL-file(s)
 #
@@ -7,62 +7,300 @@
 #        odbcomp [flags] -w    -l LAYOUT viewfile.sql  # SQL of view(s)
 #        odbcomp [flags] -w -c -l LAYOUT viewfile.sql  # No shareable object creation
 #
-# Author: Sami Saarinen, ECMWF, 1998-2000
+# Author: Sami Saarinen, ECMWF, 1998-2003
 #
 
-if ( $#argv < 1 ) then
-  head -9 $0 | tail -8
+usage="head -9 $0 | tail -8"
+
+if [[ $# -lt 1 ]] ; then
+  eval $usage >&2
   exit 1
-endif
+fi
 
-if ( $?ODB_SYSPATH == 0 ) then
-  echo "***Error: ODB_SYSPATH is not defined"
+if [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
+  paral=5
+#  paral=3
+elif [[ "$ARCH" = sgimips ]] ; then
+  paral=2
+elif [[ "$ARCH" = linux ]] ; then
+  paral=3
+else
+  paral=1
+fi
+
+function cc_compile {
+  [[ $# -lt 1 ]] && return
+  typeset f
+  for f in $*
+  do
+    if [[ -s $f ]] ; then
+      cmd="$ODB_CC -c $f"
+      echo $cmd
+      eval $cmd || {
+        echo "***Error in compiling $f"
+        touch cc_compile_error
+      }
+    fi
+  done
+}
+
+set +u
+
+if [[ "$ODB_SYSPATH" = "" ]] ; then
+  echo "***Error: ODB_SYSPATH is not defined; Please enter 'use odb'"
   exit 1
-endif
+fi
 
-set views=0
-set file=""
-foreach arg ( $* )
-  if ( "$arg" == "-w" ) set views=1
-  set file="$arg"
-end
+views=$(echo "$*" | perl -pe 's/^.*\s*-w\b.*/1/')
+#echo "**views=$views"
 
-set setup_file="/dev/null"
-set addargs="" 
+[[ "$views" = "1" ]] || views=0
+dbname=$(echo "$*" | perl -ne 'print $1 if (/.*-l\s*(\w+).*/);')
 
-if ( $?IOASSIGN == 1 ) then
-  if ( -f "$IOASSIGN" ) set addargs="$addargs -l "`head -1 $IOASSIGN | awk '{print $1}'`
+args=$*
+argsnew=""
+
+# for now ...
+nsql=0
+sqlfiles=""
+thefile=""
+for x in $args
+do
+  if [[ -f "$x" ]] ; then
+    suffix=$(echo "$x"| perl -pe 's/\w+\.(\w+)/$1/')
+    if [[ "$suffix" = sql ]] ; then
+      ((nsql+=1))
+      sqlfiles="$sqlfiles $x"
+      thefile=$x
+    else
+      argsnew="$argsnew $x"
+    fi
+  else
+    argsnew="$argsnew $x"
+  fi
+done
+
+if [[ $nsql -le 1 ]] ; then
+  file=$(echo "$0 $*"| perl -pe 's/.*\s+(\S+)\s*$/$1/')
+  args="$argsnew $thefile"
 else
-  if ( -f   IOASSIGN  ) set addargs="$addargs -l "`head -1  IOASSIGN | awk '{print $1}'`
-endif
+  file=tmp$$.sql
+  args="$argsnew $file"
+  cat /dev/null > $file
+  for x in $sqlfiles 
+  do
+    (cat $x ; echo ';') >> $file
+  done
+  echo "***Supplied SQL-files ($sqlfiles) placed temporarely in $file"
+  # cat $file
+fi
+pref=$(echo "$file"| perl -pe 's/(\w+)\.\w+/$1/')
+sufx=$(echo "$file"| perl -pe 's/\w+\.(\w+)/$1/')
 
-if ( -f "$file" ) then
-  egrep -i 'CREATE[ \t]*VIEW' $file >& /dev/null
-  if ($status == 0) then 
-    set addargs="$addargs -w"
-    set views=1
-  endif
-  if ( $views == 0 ) then
-    set setup_file="`basename $file | sed 's/\..*//' | tr '[a-z]' '[A-Z]'`.setup"
-    setenv ODB_SETUP_FILE "$setup_file"
-  endif
-endif
+addargs=""
 
-if ( $?ODB_LIBS_KEEP == 0 ) then
-  unsetenv ODB_LIBS
+setup_file="/dev/null"
+
+if [[ "$IOASSIGN" = "" ]] ; then
+  export IOASSIGN=IOASSIGN
+fi
+
+if [[ "$dbname" = "" ]] ; then
+  if [[ -s "$IOASSIGN" ]] ; then
+    dbname=$(egrep -v '^_' $IOASSIGN | head -1 | perl -pe 's/^(\w+).*/$1/;')
+  fi
+fi
+
+if [[ "$dbname" = "" ]] ; then
+  dbname=$(basename $file | perl -pe 's/(\w+)\..*/uc($1)/e;')
+fi
+
+if [[ ! -s "$IOASSIGN" ]] ; then
+  rm -f *IOASSIGN*
+  export IOASSIGN=IOASSIGN.$$
+  if [[ -f "$dbname.dd" ]] ; then
+    npools=$(head -5 $dbname.dd | tail -1)
+  else
+    npools=99999
+  fi
+  mode=$dbname
+  iodef="-r 1m -w 1m -p 1m -e 1m"
+  if [[ -f 1/hdr.gz ]] ; then
+    cmd=".gz -c #gzip"
+  else
+    cmd=""
+  fi
+  exec && {
+  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
+  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/QTARFILE $mode.QTARFILE.%d
+#   ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/$cmd $mode..%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ddrs$cmd $mode.ddrs.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/desc$cmd $mode.desc.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/hdr$cmd $mode.hdr.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/poolmask$cmd $mode.poolmask.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/timeslot_index$cmd $mode.timeslot_index.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/satem$cmd $mode.satem.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs$cmd $mode.rtovs.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_slev$cmd $mode.rtovs_slev.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_mlev$cmd $mode.rtovs_mlev.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_pred$cmd $mode.rtovs_pred.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/reo3$cmd $mode.reo3.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/atovs$cmd $mode.atovs.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/atovs_pred$cmd $mode.atovs_pred.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/index$cmd $mode.index.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/sat$cmd $mode.sat.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/body$cmd $mode.body.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update$cmd $mode.update.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_1$cmd $mode.update_1.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_2$cmd $mode.update_2.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_3$cmd $mode.update_3.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_4$cmd $mode.update_4.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_5$cmd $mode.update_5.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_6$cmd $mode.update_6.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_7$cmd $mode.update_7.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_8$cmd $mode.update_8.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_9$cmd $mode.update_9.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_10$cmd $mode.update_10.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/errstat$cmd $mode.errstat.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/satob$cmd $mode.satob.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr_tables_desc$cmd $mode.bufr_tables_desc.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr_tables$cmd $mode.bufr_tables.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr$cmd $mode.bufr.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/scatt$cmd $mode.scatt.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi$cmd $mode.ssmi.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_slev$cmd $mode.ssmi_slev.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_mlev$cmd $mode.ssmi_mlev.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_body$cmd $mode.rtovs_body.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_body$cmd $mode.ssmi_body.%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/scatt_body$cmd $mode.scatt_body.%d
+  } >> $IOASSIGN
+  mv $IOASSIGN $dbname.IOASSIGN
+  ln -s $dbname.IOASSIGN IOASSIGN || :
+  ln -s $dbname.IOASSIGN IOASSIGN.$dbname || :
+  export IOASSIGN=$dbname.IOASSIGN
+fi
+
+addargs="$addargs -l $dbname"
+
+#if [[ -f "$dbname.dd" ]] ; then
+#  nf=$(head -1 $dbname.dd | awk '{print NF}')
+#  if [[ $nf -gt 2 ]] ; then
+#    awk '{if (NR==1) print $1,$2; else print }' $dbname.dd > $dbname.dd.$$
+#    \cp $dbname.dd $dbname.dd.bck
+#    \mv $dbname.dd.$$ $dbname.dd
+#  fi
+#fi
+
+viewnames=""
+
+if [[ -f "$file" ]] ; then
+  viewnames=$(cat $file | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+  if [[ "$viewnames" != "" ]] ; then
+    addargs="$addargs -w"
+    views=1 
+  fi
+#  echo ">>viewnames=$viewnames"
+#  echo ">>views=$views"
+#  echo ">>addargs=$addargs"
+  if [[ $views -eq 0 ]] ; then
+    setup_file=$dbname.setup
+  fi
+  export ODB_SETUP_FILE="$setup_file"
+fi
+
+if [[ "$ODB_LIBS_KEEP" = "" ]] ; then
+  unset ODB_LIBS
 else
-  if ( $ODB_LIBS_KEEP != 1 ) unsetenv ODB_LIBS
-endif
+  if [[ $ODB_LIBS_KEEP -ne 1 ]] ; then
+    unset ODB_LIBS
+  fi
+fi
 
-echo ${ODB_COMPILER} -I \$ODB_SYSPATH $addargs $*
-     ${ODB_COMPILER} -I $ODB_SYSPATH $addargs $* || exit 1
+[[ "$sufx" = @(ddl|sql) ]] || {
+  if [[ $views -eq 0 ]] ; then
+    ln -s $file $pref.ddl 2>/dev/null || :
+    args=$(echo $args | perl -pe "s/\.(\w+)\$/.ddl/")
+  fi
+}
 
-if ( "$setup_file" != "/dev/null" ) then
-  if ( -f "$setup_file" ) then
-    chmod u+rx "$setup_file"
+if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
+  addargs="$addargs -s -S -C"
+fi
+cmd="${ODB_COMPILER} -I $ODB_SYSPATH $addargs $args"
+
+if [[ -r ${dbname}.flags ]] ; then
+  export ODB_COMPILER_FLAGS=${dbname}.flags
+fi
+
+echo "$cmd"
+ eval $cmd >$file.list 2>&1 || {
+   cat $file.list
+   exit 1
+ }
+egrep -v 'was already set ; previous value retained' $file.list
+rm -f $file.list
+
+if [[ -f "$setup_file" ]] && [[ "$setup_file" != "/dev/null" ]] ; then
+  chmod u+rx "$setup_file"
+fi
+
+if [[ ! -f "$IOASSIGN" ]] && [[ "$setup_file" != "/dev/null" ]] ; then
+  if [[ -f "$setup_file" ]] ; then
     echo "*** Running IOASSIGN-setup file '$setup_file' ..."
-    $setup_file >&/dev/null
-  endif
-endif
+    $setup_file >/dev/null 2>&1
+  fi
+fi
+
+if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
+  if [[ $views -eq 0 ]] ; then
+    create_static_stubb $dbname /dev/null
+    filelist=$(\ls ${dbname}.c ${dbname}_T_*.c ${dbname}_Sstatic.c)
+  else
+    create_static_stubb $dbname $file
+    if [[ -s ${dbname}_Sstatic.c ]] ; then
+      filelist=${dbname}_Sstatic.c
+    else
+      filelist=""
+    fi
+    viewnames=$(egrep ODB_ANCHOR_VIEW ${dbname}_Sstatic.c | perl -pe 's/.*,\s*(\w+)\b.*/$1/')
+    for f in $viewnames
+    do
+      if [[ -s ${dbname}_$f.c ]] ; then
+        filelist="$filelist ${dbname}_$f.c"
+      fi
+    done
+  fi
+
+  rm -f cc_compile_error
+  subproc="&"
+  [[ $paral -gt 1 ]] || subproc=""
+  n=0
+  for f in $filelist
+  do
+    eval "(cc_compile $f) $subproc"
+    ((n+=1))
+    [[ $((n%$paral)) -eq 0 ]] && wait
+  done
+
+  wait
+
+  if [[ -f cc_compile_error ]] ; then
+    echo "***Error: C-compilation has failed"
+    exit 1
+  fi
+
+  libfile=lib$dbname.a
+  objlist=$(echo $filelist | sed 's/\.c/.o/g')
+  if [[ ! -f $libfile ]] ; then
+    ar q $libfile $objlist
+  else
+    ar r $libfile $objlist
+  fi
+fi
+
+if [[ $nsql -ge 2 ]] ; then
+  rm -f $file
+fi
 
 exit 0

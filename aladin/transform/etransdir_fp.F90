@@ -33,19 +33,17 @@ SUBROUTINE ETRANSDIR_FP(PGP)
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !    Y. Seity     : 03-09-29 Phasing for AL27 (add call Gstats)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     Oct-2004 CY29 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)                  :: PGP(:,:,:) ! UNDETERMINED INTENT
-! === END OF INTERFACE BLOCK ===
-
 REAL(KIND=JPRB) :: ZSPSCA(NFPSCA,NSPEC2), ZSPVOR(NFPVEC,NSPEC2), ZSPDIV(NFPVEC,NSPEC2)
 REAL(KIND=JPRB) :: ZMEANU(NFPVEC), ZMEANV(NFPVEC)
 
@@ -54,9 +52,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "edir_trans.h"
-#include "fptsa_dir.h"
 END INTERFACE
 
+#include "fptsa_dir.intfb.h"
 #include "sufpvset_dir.intfb.h"
 
 !     ------------------------------------------------------------------

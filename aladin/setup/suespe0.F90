@@ -40,11 +40,10 @@ SUBROUTINE SUESPE0
 
 !      -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM,    JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMSP    , ONLY : SPA1
+USE YOMDIM    ,ONLY : NFLEVG
+USE YOMSP     ,ONLY : SPA1
 
 IMPLICIT NONE
 

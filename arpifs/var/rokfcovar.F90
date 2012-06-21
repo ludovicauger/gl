@@ -2,7 +2,6 @@ SUBROUTINE ROKFCOVAR
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCVA   , ONLY :           YSCALPSQRT, YSCALP
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMCT0   , ONLY : NCONF    ,LOBS, LFDBOP
@@ -45,6 +44,7 @@ USE YOM_YGFL , ONLY : YO3
 !     --------------
 !        Original : 02-07-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -64,10 +64,6 @@ REAL(KIND=JPRB) :: zdots(NCOVARVECS,NCOVARVECS), zdummy, ZPA(NCOVARVECS,NCOVARVE
 CHARACTER(LEN=16) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "readvec.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
@@ -75,6 +71,7 @@ END INTERFACE
 #include "cnt3tl.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
+#include "readvec.intfb.h"
 #include "sim4d.intfb.h"
 #include "supp.intfb.h"
 #include "suscal.intfb.h"
@@ -358,7 +355,7 @@ IF (LHOOK) CALL DR_HOOK('ROKFCOVAR',1,ZHOOK_HANDLE)
 CONTAINS
 SUBROUTINE INVERT (P_ZMAT)
 
-REAL(KIND=JPRB) :: P_ZMAT(:,:)
+REAL(KIND=JPRB),INTENT(INOUT) :: P_ZMAT(:,:)
 INTEGER(KIND=JPIM) :: idim,jrow,jcol
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

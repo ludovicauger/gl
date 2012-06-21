@@ -23,6 +23,7 @@ SAVE
 !                 501-1000
 ! NTRACE_STATS    - max number of entries in trace
 ! LTRACE_STATS    - True for trace of all calls to gstats
+! LGSTATS_LABEL   - True after GSTATS-labels have been set
 ! JPMAXSTAT - max number of separate  timers in gstats
 ! JPOBCOUNT_BASE - first counter for obs types
 ! NCALLS - number of times a timer has been switched on
@@ -54,7 +55,9 @@ LOGICAL :: LSTATS_ALLOC = .FALSE.
 LOGICAL :: LSTATSCPU = .TRUE.
 LOGICAL :: LSYNCSTATS = .FALSE.
 LOGICAL :: LDETAILED_STATS = .TRUE.
+LOGICAL :: LBARRIER_STATS = .TRUE.
 LOGICAL :: LTRACE_STATS = .FALSE.
+LOGICAL :: LGSTATS_LABEL = .FALSE.
 INTEGER(KIND=JPIM),PARAMETER :: JPMAXSTAT=2000
 INTEGER(KIND=JPIM),PARAMETER :: JPOBCOUNT_BASE=201
 INTEGER(KIND=JPIM) :: NTRACE_STATS=0

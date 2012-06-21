@@ -4,6 +4,7 @@
 MODULE odbutil
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared ! The shared (internal) stuff
 USE odbmp ! The message passing module
@@ -66,6 +67,10 @@ public :: ODB_aggregate
 public :: ODB_twindow
 public :: ODB_tdiff
 public :: ODB_analysis_datetime
+public :: ODB_get_update_info
+public :: ODB_sortkeys
+public :: ODB_io_method
+public :: ODB_has_select_distinct
 
 CONTAINS
 
@@ -198,6 +203,7 @@ if (check(handle, 'ODB_getnames')) then
       rc = db(handle)%ntables
     else
       CALL codb_strblank(CL_str) ! faster initialization
+      CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
       CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
     endif
     if (rc < 0) then
@@ -221,6 +227,7 @@ if (check(handle, 'ODB_getnames')) then
     if (LL_cached) then
       rc = db(handle)%ntables
     else
+      CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
       CALL cODB_getnames(handle, ctrim(dtname), what, '', rc)
     endif
     if (rc < 0) then
@@ -287,6 +294,7 @@ rc = 0
 if (check(handle, 'ODB_varindex')) then
 !  CL_str = ' '
   CALL codb_strblank(CL_str) ! faster initialization
+  CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
   CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
   if (rc <= 0) then
     CALL ODB_abort('ODB_varindex',&
@@ -396,10 +404,11 @@ character(len=*), intent(in)  :: varname
 REAL(KIND=JPRB), intent(in)              :: newvalue
 character(len=*), intent(in), optional :: viewname
 REAL(KIND=JPRB) :: oldvalue
-
+INTEGER(KIND=JPIM) :: rc
 oldvalue = 0
 if (check(handle, 'ODB_dsetval')) then
   if (present(viewname)) then
+    CALL fODB_checkviewreg(handle, ctrim(viewname), rc)
     CALL cODB_setval(&
      &ctrim(db(handle)%name), ctrim(varname), ctrim(viewname),&
      &newvalue, oldvalue)
@@ -436,9 +445,11 @@ INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
 REAL(KIND=JPRB) :: value
+INTEGER(KIND=JPIM) :: rc
 value = 0
 if (check(handle, 'ODB_getval')) then
   if (present(viewname)) then
+    CALL fODB_checkviewreg(handle, ctrim(viewname), rc)
     CALL cODB_getval(ctrim(db(handle)%name), ctrim(varname), ctrim(viewname),value)
   else
     CALL cODB_getval(ctrim(db(handle)%name), ctrim(varname), ctrim('')      ,value)
@@ -464,6 +475,84 @@ if (check(handle, 'ODB_varexist')) then
   tmpvalue = ODB_setval(handle, varname, oldvalue, viewname)
 endif
 END FUNCTION ODB_varexist
+
+
+
+FUNCTION ODB_get_update_info(handle, dtname, colput) RESULT(rc)
+INTEGER(KIND=JPIM), intent(in)         :: handle
+character(len=*), intent(in)  :: dtname
+logical, intent(out)          :: colput(:)
+INTEGER(KIND=JPIM) :: can_update(size(colput))
+INTEGER(KIND=JPIM) :: rc, ncols
+REAL(KIND=JPRB) ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_GET_UPDATE_INFO',0,ZHOOK_HANDLE)
+rc = 0
+colput(:) = .FALSE. ! be conservative on this
+if (check(handle, 'ODB_get_update_info')) then
+  ncols = size(colput)
+  can_update(:) = 0
+  CALL cODB_update_info(handle, ctrim(dtname), ncols, can_update, rc)
+  if (ncols >=1 .and. ncols <= size(colput)) then
+    colput(1:ncols) = (can_update(1:ncols) == 1)
+  endif
+endif
+99999 continue
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_GET_UPDATE_INFO',1,ZHOOK_HANDLE)
+END FUNCTION ODB_get_update_info
+
+FUNCTION ODB_sortkeys(handle, dtname, keys) RESULT(rc)
+INTEGER(KIND=JPIM), intent(in)  :: handle
+character(len=*), intent(in)    :: dtname
+INTEGER(KIND=JPIM),intent(inout) , optional :: keys(:)
+INTEGER(KIND=JPIM) rc, idummy_arr(0)
+REAL(KIND=JPRB) ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_SORTKEYS',0,ZHOOK_HANDLE)
+rc = 0
+if (check(handle, 'ODB_sortkeys',abort=.FALSE.)) then
+  if (present(keys)) then
+    CALL cODB_sortkeys(handle, dtname, size(keys), keys, rc)
+  else
+    CALL cODB_sortkeys(handle, dtname, 0, idummy_arr, rc)
+  endif
+endif
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_SORTKEYS',1,ZHOOK_HANDLE)
+END FUNCTION ODB_sortkeys
+
+FUNCTION ODB_io_method(handle) RESULT(rc)
+INTEGER(KIND=JPIM), intent(in)  :: handle
+INTEGER(KIND=JPIM) rc
+REAL(KIND=JPRB) ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_IO_METHOD',0,ZHOOK_HANDLE)
+rc = 1
+if (check(handle, 'ODB_io_method',abort=.FALSE.)) then
+  rc = db(handle)%io_method
+endif
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_IO_METHOD',1,ZHOOK_HANDLE)
+END FUNCTION ODB_io_method
+
+FUNCTION ODB_has_select_distinct(handle, dtname) RESULT(has_select_distinct)
+INTEGER(KIND=JPIM), intent(in)  :: handle
+character(len=*), intent(in)    :: dtname
+logical has_select_distinct, is_table
+INTEGER(KIND=JPIM) view_info(1), nview_info
+REAL(KIND=JPRB) ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_SELECT_DISTINCT',0,ZHOOK_HANDLE)
+has_select_distinct = .FALSE.
+if (check(handle, 'ODB_has_select_distinct',abort=.FALSE.)) then
+  is_table = .FALSE.
+  if (len(dtname) >= 1) is_table = (dtname(1:1) == '@')
+  if (is_table) then
+    has_select_distinct = .FALSE.
+  else
+    nview_info = 0
+    view_info(:) = 0
+    CALL cODB_get_view_info(handle, ctrim(dtname), view_info, size(view_info), nview_info)
+    has_select_distinct = (nview_info >= 1 .AND. view_info(1) > 0)
+  endif
+endif
+IF (LHOOK) CALL DR_HOOK('ODB:ODB_HAS_SELECT_DISTINCT',1,ZHOOK_HANDLE)
+END FUNCTION ODB_has_select_distinct
+
 
 #undef INT_VERSION
 #undef REAL_VERSION

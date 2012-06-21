@@ -49,6 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE bufr_module
  USE varindex_module
  USE getval_module
+ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
 
@@ -91,6 +92,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
     logical                   :: lstype(nmax_stype), LL_error
     INTEGER(KIND=JPIM)                 :: istype, istype_prev
+    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+    INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
+
+    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -106,6 +111,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !   Get program arguments
 
+    imodlev = 0 ! No. of model levels (sensed from $LEVELS)
+    call getenv("LEVELS",cdigit)
+    if (cdigit /= ' ') read(cdigit,*) imodlev
 
     no_messages = -1
     call getenv("NUM_MESS",no_mess)
@@ -309,17 +317,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
         end if
 
 
-      case ( 51:53 )
-
-!       Tovs 120 km and RTOVS
-!       ---------------------
-
-        call bufr2odb_rtovs(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_rtovs'
-           call bexit(2)
-        end if
-
       case ( 54:55 )
 
 !       Atovs, tovs1b
@@ -418,7 +415,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !       SSBT SSMI/T-1  brightness temperatures
 !       ---------------------------------
 
-       call bufr2odb_ssmi(h,n,thinning,ierr)
+       call bufr2odb_ssmi(h,n,thinning,imodlev,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_ssmi'
            call bexit(2)
@@ -454,6 +451,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
         call bufr2odb_airs(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_airs'
+           call bexit(2)
+        end if
+
+      case ( 140 )
+
+!       Metar data
+!       ----------
+
+        call bufr2odb_metar(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_metar'
            call bexit(2)
         end if
 
@@ -511,6 +519,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     rc = ODB_close(h, save=.TRUE.)
 
     rc = ODB_end()
+
+!    INDENT = 0
+!    IF (MYPROC == 1) CALL C_DRHOOK_PRINT(0,1,2,INDENT)
+
+    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',1,ZHOOK_HANDLE)
 
 CONTAINS
 

@@ -1,10 +1,3 @@
-ddl/cma.h
-ddl/mdi.h
-ddl/obstype.h
-ddl/ppcode.h
-ddl/sensor.h
-ddl/varno.h
-ddl/vertco_type.h
 include/alloc.h
 include/cma_read.h
 include/cma_seek.h
@@ -21,7 +14,10 @@ include/hdr.h
 include/ioassign.h
 include/iostuff.h
 include/lzw.h
+include/magicwords.h
 include/mr2d_hdr.h
+include/mysql.h
+include/netcdf.h
 include/newio.h
 include/odb.h
 include/odb_ioprof.h
@@ -29,5 +25,7 @@ include/pcma.h
 include/pcma_extern.h
 include/privpub.h
 include/qtar.h
-include/srcs.h
+preodb/srcs.h
+include/static.h
+include/swapbytes.h
 include/timerdefs.h

@@ -1,5 +1,5 @@
 :
-#odbshuffle                version:  20030529
+#odbshuffle                version:  20040608
 set  -euxv
 
 #=======================================================================
@@ -214,7 +214,8 @@ fi
 iodef="-r 4m -w 4m -p 4m -e 4m"
 
 export OMP_NUM_THREADS=1
-export ODB_CATCH_SIGNALS=1
+#export ODB_CATCH_SIGNALS=1
+export ODB_CATCH_SIGNALS=0
 
 #-- a bit more debugging from ODB's getdb/putdb ...
 #   the value if > 0 indicates proc id [1..$NPES]
@@ -284,7 +285,7 @@ fi
 #    in principle exchanged
 #=======================================================================
 
-tables="* except /bufr/bufr_tables/bufr_tables_desc/"
+tables="* except /bufr/"
 
 if [[ $thecase = screen ]] ; then
   tables="*"
@@ -377,8 +378,18 @@ fi
 pwd
 ls -ltr
 
+export DR_HOOK_PROFILE=$WDIR/drhook.odbshuffle.$thecase
+
 rc=0
 run_parallel ${BINS}/shuffle.x $args || rc=$?
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
 
 if [[ $rc -eq 0 && $internal_odb2ecma -eq 1 ]] ; then
 #-- Applicable for -P option only in matchup

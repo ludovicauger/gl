@@ -1,0 +1,87 @@
+:
+#dcagen       version:  20030925
+set -euxv
+
+#=======================================================================
+#
+#     Script dcagen  
+#     -------------    
+#                         
+#     Purpose     : Creates Direct Column Access-files for given ODB
+#                   to improve post-processing & direct column access
+#                   from ODB tables
+#                               
+#     Usage       : dcagen -l dbname
+#                                            
+#     Parameters  : -l dbname - database name (no default)
+#     ----------   
+#
+#     Externals   : unpackodb - to get rid of gzip'ped data files
+#     ---------
+#=======================================================================
+set +v 
+
+USAGE="$0 -l dbname"
+
+dbname=""
+errflg=0
+
+while getopts l:  option
+do
+  case $option in
+    l) dbname=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+[[ "$dbname" != "" ]] || errflg=2
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#=======================================================================
+# Begin processing ...
+#=======================================================================
+
+dcadir=dca
+
+cd $WDIR/$dbname || exit 1
+
+unpackodb -i $dbname
+
+dbname=$(echo "$dbname" | perl -pe 's/\..*//')
+
+ddfile=$dbname.dd
+
+tables=$(find [0-9]* -type f -print | xargs -n1 basename | sort -u | egrep -v '\.')
+
+set +xv
+
+echo "dcagen: $(pwd) ..."
+[[ -d $dcadir ]] || mkdir $dcadir
+rm -f $dcadir/*.dca
+
+for t in $tables
+do
+  echo "Processing table $t ..."
+  dcafile=$dcadir/$t.dca
+  cat /dev/null > $dcafile
+  for f in $(find [0-9]* -type f -name $t -print | sort -n)
+  do
+    poolno=$(dirname $f)
+    $BINS/dcagen.x -u -f $ddfile -t $t -p $poolno $f >> $dcafile
+  done
+  egrep '^#DCA' $dcafile | head -1 > $dcafile.$$
+  egrep -v '^#' $dcafile | sort -n +0 +4 >> $dcafile.$$
+  mv $dcafile.$$ $dcafile
+done
+
+pwd
+ls -ltr $dcadir/*.dca || :
+

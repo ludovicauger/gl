@@ -3,42 +3,38 @@ SUBROUTINE CPG_END( &
  ! - INPUT .
  & CDCONF, &
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
- & LDLNHSITER,LDLADNMI,LDLDIAB,LDLLSTEP,LDLNHSFIRST, &
+ & LDLADNMI,LDLDIAB,LDLLSTEP, &
  & PGM, &
- & PGFL, &
- & PD3Y0,PRRED0, &
- & PGPHL,PGPHM,PWW0, &
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  & PQS, &
  & PGP1, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGP,PGPNH,PGMV,PGMVS, &
+ & PGFL,PGP,PGPNH,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN  , ONLY : NCURRENT_ITER
-USE YOMGEM  , ONLY : RSTRET
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRGP0   , ONLY : MGP0     ,MFSNNU0  ,MTRENU0
 USE PTRGP9   , ONLY : MGP9     ,MFSNNU9  ,MTRENU9
+USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
+USE YOMGNHB  , ONLY : GPNHBUF
+USE YOEPHY   , ONLY : LAGPHY
+USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LPC_OLD  , &
+ &                    LPC_FULL ,LTENC
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMM   ,NFGPNH    
+USE YOMDPHY  , ONLY : NGP      ,NGPP
+USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
+USE YOMGEM   , ONLY : RSTRET
+USE YOMGPPB  , ONLY : GPPBUF
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMIOP   , ONLY : NG2DS5
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LNHDYN    ,&
- & LPC_OLD  ,LPC_FULL ,LPC_XIDT, LTENC,LFULLIMP  
-USE YOMIOP   , ONLY : NG2DS5
-USE YOEPHY   , ONLY : LAGPHY
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH   ,&
- & NPROMM   ,NFGPNH    
-USE YOMGPPB  , ONLY : GPPBUF
-USE YEMGNHB  , ONLY : GPNHBUF
-USE YOMDPHY  , ONLY : NGP      ,NGPP
-USE YOMGMV
-USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
+USE YOMGMV   , ONLY : YT0,YT9,YAUX,NDIMGMV,NDIMGMVS
 
 #ifdef DOC
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
@@ -68,14 +64,10 @@ USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
-!        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
-!        LDLADNMI  : .T. if adiabatic NNMI iteration.
-!        LDLDIAB   : .T. if complete physics is activated.
+!        LDLADNMI  : .T. if adiabatic NNMI iteration (CDCONF is 'E' or 'F').
+!        LDLDIAB   : .T. if complete physics is activated, and predictor step.
 !        LDLLSTEP  : .T. if last time-step?
-!        LDLNHSFIRST: .T. if initial predictive step in the case of NHS
-!                    iterations to come afterwards.
 !        PGM       : mapping factor.
-!        PGFL      : GFL variables at time t-dt and t.
 !        PD3Y0     : term 'Y' at t.
 !        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
 !        PGPHL     : semi-reduced zonal component of "gz" gradient
@@ -88,6 +80,7 @@ USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 
 !     INPUT/OUTPUT:
 !     -------------
+!        PGFL      : GFL variables at time t-dt and t.
 !        PGP       : surface fields.
 !        PGPNH     : buffer containing some fields used only in the NH model.
 !        PGMV      : upper air GMV variables at time t and t-dt.
@@ -116,23 +109,27 @@ USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 !     -------
 !        K. YESSAD after the old part 9 of CPG. 
 
-!     Modifications.
-!     --------------
-!      Original : 01-08-14
-!      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!         03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
-!      30-09-02 P.Smolikova : variable d4 in NH
-!      12-10-2002, J. Masek : PC bugfix.
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      18 SEP 2002: C.MOUSSY - Surface pressure and its derivatives
-!      31-01-03 P.Smolikova : variable d4 in 2tl PC NH
-!      25-02-03 J.Vivoda : corrected test for PC-scheme
-!      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. YESSAD (Jan 2004): split GPSPV into GPSPV + GPMPFC_GMVS.
-!        JM.Audoin     20-jan-2004 reactive Tendency surface pressure
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 01-08-14
+!   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
+!      03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
+!   30-09-02 P.Smolikova : variable d4 in NH
+!   12-10-2002, J. Masek : PC bugfix.
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   18 SEP 2002: C.MOUSSY - Surface pressure and its derivatives
+!   31-01-03 P.Smolikova : variable d4 in 2tl PC NH
+!   25-02-03 J.Vivoda : corrected test for PC-scheme
+!   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   10-Jan-2004 M. Hamrud   CY28R1 Cleaning
+!      Jan-2004 K. YESSAD   split GPSPV into GPSPV + GPMPFC_GMVS.
+!   20-Jan-2004 JM. Audoin  reactive Tendency surface pressure
+!   09-Jun-2004 J. Masek    NH cleaning (LFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -142,22 +139,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 LOGICAL           ,INTENT(IN)    :: LDLLSTEP 
-LOGICAL           ,INTENT(IN)    :: LDLNHSFIRST 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMNH,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMNH,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP1(NPROMM,NGPP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(NPROMA,NGP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
@@ -166,7 +161,6 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-LOGICAL    :: LLPC_CORRECTOR
 LOGICAL    :: LLSTR
 
 INTEGER(KIND=JPIM) :: IFLAG, ISTEP, JLEV
@@ -175,22 +169,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "gpmpfc.intfb.h"
 #include "gpmpfc_gmvs.intfb.h"
 #include "gptfp.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "wrphtrsf.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG_END',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG_END',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_END') CALL ABOR1('CPG_END: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -208,21 +201,23 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 ! NO TIME-STEPPING FOR SURFACE FIELDS IF ADIABATIC CALL OR NNMI ITERATION OR
 ! NHS ITERATION.
-
-IF ((.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER) &
-   & .AND.(CDCONF /= 'M').AND.(CDCONF /= 'X').AND.LDLDIAB) THEN  
-  CALL GPTFP(KST,KEND,PGP(1,MGP9),PGP(1,MGP0),PGP1)
+IF (NCURRENT_ITER == 0) THEN
+  IF ((.NOT.LDLADNMI) &
+     & .AND.(CDCONF /= 'M').AND.(CDCONF /= 'X').AND.LDLDIAB) THEN  
+    CALL GPTFP(KST,KEND,PGP(1,MGP9),PGP(1,MGP0),PGP1)
+  ENDIF
 ENDIF
 
-IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1))&
-   & .AND.(.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER)) THEN  
-  ISTEP=NSTEP+1
-  IF (LTWOTL) THEN
-    CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
-     & PQS,PGP(1,MTRENU0),PGP(1,MFSNNU0))  
-  ELSE
-    CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
-     & PQS,PGP(1,MTRENU9),PGP(1,MFSNNU9))  
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+  IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1)) .AND.(.NOT.LDLADNMI)) THEN  
+    ISTEP=NSTEP+1
+    IF (LTWOTL) THEN
+      CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
+       & PQS,PGP(1,MTRENU0),PGP(1,MFSNNU0))  
+    ELSE
+      CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
+       & PQS,PGP(1,MTRENU9),PGP(1,MFSNNU9))  
+    ENDIF
   ENDIF
 ENDIF
 
@@ -237,12 +232,13 @@ IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
 
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
    & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),PGMV(1,1,YAUX%MSVDAUXL),PGMV(1,1,YAUX%MSVDAUXM),&
+   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),PGMV(1,1,YAUX%MSVDAUXL),&
+   & PGMV(1,1,YAUX%MSVDAUXM),&
    & PGMV(1,1,YT9%MU)   ,PGMV(1,1,YT9%MV)   ,PGMV(1,1,YT9%MDIV),&
    & PGMV(1,1,YT9%MTL)  ,PGMV(1,1,YT9%MTM)  ,PGMV(1,1,YT9%MSPDL),&
    & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
@@ -254,7 +250,7 @@ IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
 
   CALL GPMPFC_GMVS(&
    ! --- INPUT ---------------------------------------------------------
-   & CDCONF,LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
@@ -280,28 +276,19 @@ ENDIF
 !*    5.    "WRITE" TO WORK FILES.
 !           ----------------------
 
-LLPC_CORRECTOR = LPC_FULL.AND.NCURRENT_ITER>0
-
-IF(((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER).AND..NOT.LLPC_CORRECTOR) &
-   & .OR.(LFULLIMP.AND.(CDCONF /= 'T')) &
-   & .OR.(LPC_FULL .AND.(CDCONF /= 'S')))&
-   & THEN  
-
-  IF( (LPC_FULL.AND.LPC_XIDT).AND.CDCONF /= 'S' )THEN
-    ! JV store M(t-dt) 
-    CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
-  ENDIF
+IF( LPC_FULL .AND. NCURRENT_ITER == 0 .AND. LPC_XIDT )THEN
+  ! JV store M(t-dt) 
+  CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
 ENDIF
 
-IF(.NOT.(LFULLIMP.AND.CDCONF == 'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
-  IF ((LDLDIAB.OR.LSPHLC.OR.LSIMPH).AND.(.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER))&
-     & THEN  
-    IF ((CDCONF /= 'M').AND.(CDCONF /= 'X')) THEN
-      CALL SC2WRG(GPPBUF,KPCT,KSTGLO,KSTC,KENDC,PGP)
-    ENDIF
+IF (NCURRENT_ITER == 0) THEN
+  IF ((LDLDIAB.OR.LSPHLC.OR.LSIMPH).AND.(.NOT.LDLADNMI) &
+    & .AND.(CDCONF /= 'M').AND.(CDCONF /= 'X')) THEN  
+    CALL SC2WRG(GPPBUF,KPCT,KSTGLO,KSTC,KENDC,PGP)
   ENDIF
-ELSE
-  IF (LDLDIAB.OR.LSPHLC.OR.LSIMPH.AND.(.NOT.LDLNHSITER)) THEN
+ELSEIF (NCURRENT_ITER > 0 .AND. LPC_FULL) THEN
+  ! ??? Suspicious (no unlagged physics is called for corrector step).
+  IF (LSPHLC.OR.LSIMPH) THEN
     CALL SC2WRG(GPPBUF,KPCT,KSTGLO,KSTC,KENDC,PGP)
   ENDIF
 ENDIF
@@ -309,7 +296,7 @@ ENDIF
 !*  Save the intermediate "strangers" for the corrective NHS
 !   iteration, if needed.
 
-IF(LDLNHSFIRST.AND.(LPC_OLD.AND.LNHDYN)) THEN
+IF (NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
   IF(.NOT.LSLAG)THEN
     DO JLEV=1,NFLEVG
       PGPNH(KST:KEND,MGPNH_Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )

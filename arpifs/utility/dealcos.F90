@@ -20,23 +20,23 @@ SUBROUTINE DEALCOS
 !     --------------
 !        Original : 95-09-28
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCOSJO , ONLY : FJOS
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------
 
 !*        1.    DEALLOCATE
 !               ----------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEALCOS',0,ZHOOK_HANDLE)
 IF (ALLOCATED(FJOS   )) DEALLOCATE(FJOS)
 IF (ALLOCATED(FJCCOST)) DEALLOCATE(FJCCOST)

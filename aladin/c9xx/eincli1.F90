@@ -9,10 +9,10 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF  
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
  & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY  
-USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
+USE YEMCLI   , ONLY : NJLCLI1  ,NJLCLI2
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
  & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NMSMAX   ,&
- & NSMAX    ,NSEFRE   ,NSPEC2  
+ & NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMGEM   , ONLY : NTSTAGP  ,VALH     ,VBH      ,NGPTOT   ,VP00
 USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
@@ -96,7 +96,8 @@ USE YOMOP    , ONLY : NCADFORM
 !                             is read from external file.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
-!     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid (From  E. Cordoneanu's Version)
+!     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid 
+!     (From  E. Cordoneanu's Version)
 !     D. Giard 99-06-11 : cleaning
 !     V. Ivanovici 99-09-21 : modified envelope orography
 !     D. Giard 00-09-15 : message passing
@@ -106,6 +107,7 @@ USE YOMOP    , ONLY : NCADFORM
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        R. El Khatib : 01-08-07 Pruning options
 !        R.ZAABOUL : 08-Dec-2003 new arguments for EBICLI
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 
 #endif
 
@@ -123,7 +125,7 @@ REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,8)
 REAL(KIND=JPRB) :: ZZWR(NDLON*NDGLG,1)
 REAL(KIND=JPRB) :: ZZWI(NDLON*NDGLG,1),ZWI(NDLON*NDGLG)
 ! Spectral array
-REAL(KIND=JPRB) :: ZRNM(NSPEC2)
+REAL(KIND=JPRB) :: ZRNM(NSPEC2G)
 ! Cadre and Writing Setup
 REAL(KIND=JPRB) :: ZSINLA(NDGNH+1)
 INTEGER(KIND=JPIM) :: INIP(NDGLG+2),INOZPA(NDGNH+1),IDATEF(11),INIVL(8),INIV(1)
@@ -139,6 +141,7 @@ INTEGER(KIND=JPIM) :: I8, IBCSP, IBPDG, IC, ICO, IADR, IDATX, IDATY,&
  & JLOOP, JS, JX, JY, ITR, IPDG  
 
 LOGICAL :: LLCOSP, LLERFA, LLFIT, LLIMST, LLKEEP, LLNOMM
+LOGICAL :: LLFILE_TO_MODEL
 
 REAL(KIND=JPRB) :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZPOR, ZPOZ, ZSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -158,6 +161,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gtopty2.intfb.h"
 #include "locmaxi.intfb.h"
 #include "relnew.intfb.h"
+#include "spreord.intfb.h"
 
 !----------------------------------------------------------------------
 
@@ -196,7 +200,7 @@ DO J=1,NDGLG*NDLON
   ZZWI(J,1)= 0.0_JPRB
 ENDDO
 
-DO JS=1,NSPEC2
+DO JS=1,NSPEC2G
   ZRNM(JS)= 0.0_JPRB
 ENDDO
 
@@ -412,7 +416,8 @@ CALL EINTER1(ZVA,IDATY,IDATX,ITN,IFLD,ZS(1,6),&
 
 !  7 small scale orography variance ZS7=v1=(hmax-h)(h-hmin)/4
 !    variance du relief non resolu: relief de resolution <0.5 degres
-!    UP TO NOW plays a role only when computing the total orographical variance.
+!    UP TO NOW plays a role only when computing the total orographical
+!    variance.
 DO JJ=NDATY,1,-1
   JA=NDATY-JJ+1
   READ(39,REC=JA)IARRAY32
@@ -845,7 +850,6 @@ CALL FANDAR(IREP,INUM,IDATEF)
 
 ! Get GRIB options
 IGRIB=0
-IGRIG=0
 IBPDG=0
 IBCSP=0
 ITRON=0
@@ -853,6 +857,13 @@ ILAP=0
 IDMO=0
 
 CALL FAVEUR(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
+! data should be ordered following model definition only if packing type is -1
+! or 3
+IF (IGRIB==-1 .OR. IGRIB==3) THEN
+  IGRIG=-1
+ELSE
+  IGRIG=0
+ENDIF
 
 ! Write spectral and gridpoint orography (2 fields)
 
@@ -876,7 +887,16 @@ INIV(1)= 0
 CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZZWR,LLBI,LLWR)
 ! Spectral orography
 LLCOSP=.TRUE.
-CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
+LLFILE_TO_MODEL=.TRUE.
+SELECT CASE (IGRIG)
+CASE (0)
+  CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
+CASE (-1)
+  CALL SPREORD(1,XRNM,ZRNM,LLFILE_TO_MODEL)
+  CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZRNM,LLCOSP)
+CASE DEFAULT
+  CALL ABOR1('EINCLI1: WRONG VALUE IGRIG')
+END SELECT
 ! Reset previous GRIB options
 CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 

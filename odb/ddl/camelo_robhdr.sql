@@ -9,7 +9,8 @@ READONLY;
 CREATE VIEW camelo_robhdr AS
   SELECT seqno,
          body.len,
-         obschar,
+         codetype,
+         insttype,
          obstype,
          sortbox UPDATED,
          trlat,

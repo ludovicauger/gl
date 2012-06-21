@@ -13,6 +13,9 @@
 #define HASHSIZE 3019U
 #endif
 
+PRIVATE int HASHING_mylock = 0; /* A specific OMP-lock; initialized once only in
+				   odb/lib/codb.c, routine codb_init_omp_locks_() */
+
 XPRIVATE uint Hashsize = HASHSIZE;
 
 #ifndef HASHHITS
@@ -52,6 +55,23 @@ Hashfunc(int n, const uint u[])
   return h; 
 }
 
+PUBLIC void 
+init_HASHING_lock()
+{ 
+  coml_init_lockid_(&HASHING_mylock);
+}
+
+PUBLIC void
+codb_hash_set_lock_()
+{
+  coml_set_lockid_(&HASHING_mylock);
+}
+
+PUBLIC void
+codb_hash_unset_lock_()
+{
+  coml_unset_lockid_(&HASHING_mylock);
+}
 
 PUBLIC uint
 ODB_Hashsize()

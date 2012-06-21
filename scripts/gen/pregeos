@@ -1,5 +1,5 @@
 :
-#pregeos        version:  20030806
+#pregeos        version:  20040205
 set -euxv
 
 #=======================================================================
@@ -51,6 +51,8 @@ rm  -f  $WDIR/GEOSIO*
 
 date_goes12=2003040718
 date_goes09=2003051200
+date_msg=2003110100
+date_msgoper=2004012800
 
 #=======================================================================
 # pre-screening control parameters
@@ -73,13 +75,16 @@ date_goes09=2003051200
 
 if [[ $OBPATH = era40 ]] ; then
   thingoes=2.               # use less data for monitoring in ERA40
-  thinmeteo=-1.             # use less data for monitoring in ERA40
+  thinmtp=-1.               # use less data for monitoring in ERA40
+  thinmsg=1.                # use less data for monitoring in ERA40
 elif [[ $LREDUCOB = true ]] ; then
   thingoes=-9.
-  thinmeteo=1.
+  thinmtp=1.
+  thinmsg=1.
 else
   thingoes=0.5
-  thinmeteo=-1.
+  thinmtp=-1.
+  thinmsg=0.5
 fi
 
 if [[ $BASETIME -ge $date_goes12 ]] ; then
@@ -88,19 +93,154 @@ else
   goeseast=252
 fi
 
+if [[ $BASETIME -ge $date_msgoper ]] ; then
+  msgeuro=55
+else
+  msgeuro=71
+fi
+
 goesjapan=253
 goeswest=254
 metindia=52
 meteuro=54
+maxmsg=120000
+maxmeteo=30000
+maxgoes=50000
+maxgoesjapan=75000
+tbwvgoes=74
+tbwvmeteo=66
+tbwvmsg=129
+maxtbwv=350
+mintbwv=150
+goesqc=32
+mtpqc=32
+msgqc=0
+maxsatzen=70
+minsatzen=0
+satzengoes=14
+satzenmet=14
+satzenmsg=17
 
-if [[ $BASETIME -ge $date_goes09 ]] ; then
+if [[ $BASETIME -ge $date_msg ]] ; then
+
+cat  > geos_prescreen_input  <<EOF
+bufr.full
+bufr.screened
+6
+$goesjapan
+$thingoes
+$maxgoesjapan
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+2
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$satzenmet
+$maxsatzen
+$minsatzen
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+2
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$satzenmet
+$maxsatzen
+$minsatzen
+$msgeuro
+$thinmsg
+$maxmsg
+$msgqc
+2
+$tbwvmsg
+$maxtbwv
+$mintbwv
+$satzenmsg
+$maxsatzen
+$minsatzen
+EOF
+
+elif [[ $BASETIME -ge $date_goes09 ]] ; then
 
 cat  > geos_prescreen_input  <<EOF
 bufr.full
 bufr.screened
 5
-$goesjapan $goeseast $goeswest $metindia  $meteuro
-$thingoes  $thingoes $thingoes $thinmeteo $thinmeteo
+$goesjapan
+$thingoes
+$maxgoesjapan
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
 EOF
 
 else
@@ -109,8 +249,38 @@ cat  > geos_prescreen_input  <<EOF
 bufr.full
 bufr.screened
 4
-$goeseast $goeswest $metindia  $meteuro
-$thingoes $thingoes $thinmeteo $thinmeteo
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
 EOF
 
 fi

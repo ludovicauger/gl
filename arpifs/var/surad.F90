@@ -59,19 +59,20 @@ SUBROUTINE SURAD
 !     Jan Haseler    : 01-05-15 Real MDI for ERA40 satob method
 !     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
 !     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
-!     O.Spaniel      : 03-04-15 cleaning-a same named entity from modules
 !     Antje Dethof   : 03-04-28 Tidy up JO-table entry for ozone data
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     G Kelly        : 03-11-23 rttov 8                                  
+!     Dick Dee       : 03-10-22 Support variational bias correction
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIMO  , ONLY :        NDZLAY,  JPXVAR
 USE YOMCT0   , ONLY :   LSCREEN  ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMVAR   , ONLY : LBGOBS
+USE YOMVAR   , ONLY : LBGOBS   ,LVARBC
+USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP
 USE YOMTVRAD , ONLY :    &
  & MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,&
  & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,NVALCHAN ,&
@@ -80,19 +81,16 @@ USE YOMTVRAD , ONLY :    &
  & MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
  & MNSERIES ,MNSATID  ,MNSUBTYPE,SATGRP_TABLE,NSATGRP,&
  & MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
- & MSERIES_NOAA,MSERIES_DMSP,&
  & TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
- & MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
- & MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
  & NSATOBGRP,SATOBGRP_TABLE,&
- & MSENSOR_CHANCOUNT  ,MSENSOR_CHANOFFL, MXSENSOR  
+ & MSENSOR_CHANCOUNT  ,MSENSOR_CHANOFFL, MXSENSOR  ,&
+ & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
+ & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
 USE YOMDB
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
-USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3
-USE YOMSCREE , ONLY : ND1DQS   ,CA1DQS   ,NA1DQS
+USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI
 
 IMPLICIT NONE
 
@@ -100,18 +98,23 @@ REAL(KIND=JPRB) :: ZVCODZ(JPSLAY,JPSLAY)&
  & ,ZERRDZ(JPSLAY,2*JPSRET)&
  & ,ZFCODZ(JPFLAY,JPFLAY)  
 SAVE ZVCODZ
-INTEGER(KIND=JPIM) :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR,ICH,JCH,ICH_COUNT
+INTEGER(KIND=JPIM) :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,IL,ISENSOR
+INTEGER(KIND=JPIM) :: JCH,ICH_COUNT
 
-INTEGER(KIND=JPIM)         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
-INTEGER(KIND=JPIM)         :: ISERIES   ! Satellite series number
+INTEGER(KIND=JPIM) :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
+INTEGER(KIND=JPIM) :: ISERIES   ! Satellite series number
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISATIDLIST(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISAT(:,:)
 LOGICAL :: LLP, LLABORT
-INTEGER(KIND=JPIM) :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID &
- & ,IU,ISRCHEQ,IX,J,JGRP,JL1,JL2,JLAY,JLAYB,JRET,IS  
+INTEGER(KIND=JPIM) :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID,&
+ & IU,ISRCHEQ,IX,J,JGRP,JL1,JL2,JLAY,JLAYB,JRET,IS,ICH, &
+ & ISATGRP_DIM
 REAL(KIND=JPRB) :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO(1)
 INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=16
 INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
+INTEGER(KIND=JPIM), PARAMETER :: JPNBGE_GRPS=6
+INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,206,206,205,205,246 /)
+INTEGER(KIND=JPIM) :: JPBGSENSOR(JPNBGE_GRPS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -121,6 +124,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "csvarbc.intfb.h"
 #include "getsatid.intfb.h"
 #include "rtsetup.intfb.h"
 
@@ -132,6 +136,7 @@ IU = NULOUT
 
 ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208/)
 ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 17/)
+JPBGSENSOR(:)=(/ MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI/)
 
 !     ------------------------------------------------------------------
 
@@ -148,33 +153,37 @@ TVTSBGE_ICE =5.0_JPRB         ! 1D-Var used 4.5 K
 !*        Variables stored in ifs/module/YOMTVRAD
 
 IRET = 0
-ND1DQS = 0
 NSATGRP=0
 JOT(NSATEM)%size=0
 
 !     1.1.1 ODB is asked to deliver a unique list of
 !           satid, codetype and sensor, for obstype=satem.
 
+CALL GSTATS(1784,0)
 CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO,0,&
  & -1, -1, -1, -1, -1, -1)  
+CALL GSTATS(1784,1)
 
 !     1.1.2 The MOBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
 ILEN=0
 IF(IRET > 0) THEN
   ILEN=1
-  ICDTYP_LAST=IBITS(MOBSU(ILEN,MDBOCH),NCDTBP,NCDTOC)
+  ICDTYP_LAST=MOBSU(ILEN,MDB_CODETYPE_AT_HDR)
 ENDIF
 DO J=2,IRET
-  ICDTYP=IBITS(MOBSU(J,MDBOCH),NCDTBP,NCDTOC)
+  ICDTYP=MOBSU(J,MDB_CODETYPE_AT_HDR)
   IF(MOBSU(J,MDB_SATID_AT_SAT) /= MOBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
      & ICDTYP                    /= ICDTYP_LAST .OR. &
      & MOBSU(J,MDBSSIA)          /= MOBSU(ILEN,MDBSSIA) ) THEN  
     ILEN=ILEN+1
     MOBSU(ILEN,MDB_SATID_AT_SAT)=MOBSU(J,MDB_SATID_AT_SAT)
-    MOBSU(ILEN,MDBOCH)          =MOBSU(J,MDBOCH)
+    MOBSU(ILEN,MDB_AREATYPE_AT_HDR)    =MOBSU(J,MDB_AREATYPE_AT_HDR)
+    MOBSU(ILEN,MDB_RETRTYPE_AT_HDR)    =MOBSU(J,MDB_RETRTYPE_AT_HDR)
+    MOBSU(ILEN,MDB_INSTTYPE_AT_HDR)    =MOBSU(J,MDB_INSTTYPE_AT_HDR)
+    MOBSU(ILEN,MDB_CODETYPE_AT_HDR)    =MOBSU(J,MDB_CODETYPE_AT_HDR)
     MOBSU(ILEN,MDBSSIA)         =MOBSU(J,MDBSSIA)
-    ICDTYP_LAST=IBITS(MOBSU(ilen,MDBOCH),NCDTBP,NCDTOC)
+    ICDTYP_LAST                 =MOBSU(ilen,MDB_CODETYPE_AT_HDR)
   ENDIF
 ENDDO
 NSATGRP=ILEN
@@ -185,29 +194,31 @@ IF (NSATGRP > 99) THEN
   CALL ABORTDB('SURAD','NSATGRP > 99',NSATGRP)
 ENDIF
 
-ALLOCATE(ISATIDLIST(MAX(NSATGRP+NSATOBGRP,1),2))
+IF(LBGOBS) THEN
+  ISATGRP_DIM=NSATGRP+JPNBGE_GRPS
+ELSE
+  ISATGRP_DIM=NSATGRP
+ENDIF
+
+ALLOCATE(ISATIDLIST(MAX(ISATGRP_DIM+NSATOBGRP,1),2))
 ISATIDLIST(:,:)=-9
-ALLOCATE(SATGRP_TABLE(NSATGRP))
+ALLOCATE(SATGRP_TABLE(ISATGRP_DIM))
 ALLOCATE(JOT(NSATEM)%jost(NSATGRP))
 JOT(NSATEM)%size=NSATGRP
 JOT(NSATEM)%name=CCMOOTP(NSATEM)
 NJOTTSZ = NJOTTSZ + NSATGRP * (NJOTITEMS*JPXVAR)
 
-! 1D-Var QC and printing arrays, Screening only.
-IF(LSCREEN) THEN
-  ND1DQS = 1000
-
-  ALLOCATE(CA1DQS(NSATGRP))
-  WRITE(IU,9990) 'CA1DQS   ',SIZE(CA1DQS   ),SHAPE(CA1DQS   )
-  ALLOCATE(NA1DQS(NSATGRP,ND1DQS))
-  WRITE(IU,9990) 'NA1DQS   ',SIZE(NA1DQS   ),SHAPE(NA1DQS   )
-  NA1DQS(:,:) = 0
-ENDIF
-
-do j=1,NSATGRP
-  ISATID=MOBSU(j,MDB_SATID_AT_SAT)
-  ICDTYP=IBITS(MOBSU(j,MDBOCH),NCDTBP ,NCDTOC )
-  ISENSOR=MOBSU(j,MDBSSIA)
+LLABORT = .FALSE.
+do j=1,ISATGRP_DIM
+  IF( LBGOBS .and. (j > NSATGRP) ) THEN
+   ISATID=JPBGISATID(j-NSATGRP )
+   ICDTYP=NGTHRB
+   ISENSOR=JPBGSENSOR(j-NSATGRP )
+  ELSE
+   ISATID=MOBSU(j,MDB_SATID_AT_SAT)
+   ICDTYP=MOBSU(j,MDB_CODETYPE_AT_HDR)
+   ISENSOR=MOBSU(j,MDBSSIA)
+  ENDIF
   ISATIDLIST(j,1)=ISATID
   ISATIDLIST(j,2)=ICDTYP
   WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR
@@ -216,25 +227,42 @@ do j=1,NSATGRP
   SATGRP_TABLE(J)%codetype = ICDTYP
   SATGRP_TABLE(J)%sensor   = ISENSOR
   SATGRP_TABLE(J)%satgroup = j
-  IF(LSCREEN) WRITE(CA1DQS(J),'(I8)') SATGRP_TABLE(J)%bufrid
 
   SATGRP_TABLE(J)%rtid         = -9
   SATGRP_TABLE(J)%rtseries     = -9
   SATGRP_TABLE(J)%rtsubtype    = -9
-  SATGRP_TABLE(J)%rtcoef_pos   = -9
   SATGRP_TABLE(J)%rtid_ix      = -9
   SATGRP_TABLE(J)%rtseries_ix  = -9
   SATGRP_TABLE(J)%rtsubtype_ix = -9
   SATGRP_TABLE(J)%nrtchannels  = -9
 
+  IF(ICDTYP /= NGTHRB .AND. ICDTYP /=NSSMI) THEN
+    SATGRP_TABLE(J)%rtcoef_pos   = -9            ! No RT required
+  ELSE
+    SATGRP_TABLE(J)%rtcoef_pos=j
+
+    IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
+      WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
+       & ' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
+       & J,ISATID,ICDTYP
+      LLABORT = .TRUE.
+      CYCLE
+    ENDIF
+  ENDIF
+
+enddo
+IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
+
+do j=1,NSATGRP
+  ICDTYP=SATGRP_TABLE(J)%codetype
+  ISATID = SATGRP_TABLE(J)%bufrid
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
   JOT(NSATEM)%jost(J)%cost(:)     = 0.0_JPRB
   JOT(NSATEM)%jost(J)%obserr(:)   = 0.0_JPRB
   JOT(NSATEM)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATEM)%jost(J)%count(:)    = 0
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
-  WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') &
-   & SATGRP_TABLE(J)%bufrid  
+  WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') SATGRP_TABLE(J)%bufrid  
 
 ! Ozone layer data
   IF(ICDTYP == NSTRO3) THEN
@@ -279,13 +307,10 @@ ENDDO
 
 ILEN=SIZE(ISATIDLIST,DIM=1)
 CALL GETSATID(ILEN,ISATIDLIST(1,1),ISATIDLIST(1,2))
-IF(MNSERIES /= 0) CALL RTSETUP
 
 !*    1.2 PRINT and fill in the SATGRP_TABLE
 IF (ALLOCATED(ISATIDLIST)) DEALLOCATE(ISATIDLIST)
 
-LLABORT = .FALSE.
-ICOEF = 0
 DO JISERIES = 1,MNSERIES
   ISERIES = MKSERIES(JISERIES)
 
@@ -296,93 +321,78 @@ DO JISERIES = 1,MNSERIES
    & MNSUBTYPE(JISERIES))  
 
   DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
-
-! For NOAA/DMSP only load coefficients for one subtype
-    IF ((ISERIES == MSERIES_NOAA .OR. ISERIES == MSERIES_DMSP)&
-       & .AND. JISUBTYPE /= 1) THEN  
-      ICOEF = ICOEF - MNSATID(JISERIES)
-    ENDIF
-
     DO JISATID = 1, MNSATID(JISERIES)
-      ICOEF = ICOEF + 1
 
-      DO J=1,NSATGRP
+      DO J=1,ISATGRP_DIM
+!       IF(LBGOBS .and. (j >  NSATGRP) ) THEN
+!         SATGRP_TABLE(J)%rtid         = JPBGRTSATID(j-NSATGRP) ! Array removed
+!         SATGRP_TABLE(J)%rtseries     = 1                   
+!         IF( j == ISATGRP_DIM )SATGRP_TABLE(J)%rtseries = 2       
+!         SATGRP_TABLE(J)%rtsubtype    = 3                                
+!         IF( j == ISATGRP_DIM )SATGRP_TABLE(J)%rtsubtype    = 1
+!         SATGRP_TABLE(J)%rtcoef_pos   = 1       
+!         SATGRP_TABLE(J)%rtid_ix      = SATGRP_TABLE(J)%rtid 
+!         SATGRP_TABLE(J)%rtseries_ix  = 1       
+!         IF( j == ISATGRP_DIM )SATGRP_TABLE(J)%rtseries_ix = 2       
+!         SATGRP_TABLE(J)%rtsubtype_ix = 3            
+!         IF( j == ISATGRP_DIM )SATGRP_TABLE(J)%rtsubtype_ix = 1
+
+!       ELSE
+
         IF(SATGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) .AND. &
            & SATGRP_TABLE(J)%codetype == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
 
           SATGRP_TABLE(J)%rtid         = MKSATID(JISERIES,JISATID)
           SATGRP_TABLE(J)%rtseries     = MKSERIES(JISERIES)
           SATGRP_TABLE(J)%rtsubtype    = MKSUBTYPE(JISERIES,JISUBTYPE)
-          SATGRP_TABLE(J)%rtcoef_pos   = ICOEF
           SATGRP_TABLE(J)%rtid_ix      = JISATID
           SATGRP_TABLE(J)%rtseries_ix  = JISERIES
           SATGRP_TABLE(J)%rtsubtype_ix = JISUBTYPE
 
-          ISENSOR=SATGRP_TABLE(J)%sensor
-          IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
-            WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
-             & ' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
-             & J,SATGRP_TABLE(J)%bufrid,SATGRP_TABLE(J)%codetype  
-            LLABORT = .TRUE.
-            CYCLE ! DO J=1,NSATGRP ...
+          IF(J<=NSATGRP) THEN
+            ISENSOR=SATGRP_TABLE(J)%sensor
+            JOT(NSATEM)%jost(J)%sname(1:8)=CHSERIES(ISERIES)(1:8)
+            WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
+             & SATGRP_TABLE(J)%rtid  
+            JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
+            JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
           ENDIF
-
-          ICH_COUNT=0
-          DO JCH=1,MSENSOR_CHANCOUNT(ISENSOR)
-            ICH=JCH+MSENSOR_CHANOFFL(ISENSOR)
-            IF( ANY(NVALCHAN(ICH_COUNT+1:,ICOEF) == ICH)) THEN
-              ICH_COUNT=ICH_COUNT+1
-              NVALCHAN(ICH_COUNT,ICOEF) = ICH
-            ENDIF
-          ENDDO
-          SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
-          ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
-          SATGRP_TABLE(J)%rtchan_list(:)=NVALCHAN(1:ICH_COUNT,ICOEF)
-
-          JOT(NSATEM)%jost(J)%sname(1:8)=CHSERIES(ISERIES)(1:8)
-          WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
-           & SATGRP_TABLE(J)%rtid  
-
-          JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
-          JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
         ENDIF
+
+!      ENDIF
+
       ENDDO
       
       DO J=1,NSATOBGRP
         IF(SATOBGRP_TABLE(J)%obs_oper == 'RT average' .AND. &
            & SATOBGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) ) THEN  
 
+write(0,*)' surad debug rtset ',NSATOBGRP,J,SATOBGRP_TABLE(J)%rtid,SATOBGRP_TABLE(J)%rtseries,SATOBGRP_TABLE(J)%rtsubtype
           SATOBGRP_TABLE(J)%rtid       = MKSATID(JISERIES,JISATID)
           SATOBGRP_TABLE(J)%rtseries   = MKSERIES(JISERIES)
           SATOBGRP_TABLE(J)%rtsubtype  = MKSUBTYPE(JISERIES,JISUBTYPE)
-          SATOBGRP_TABLE(J)%rtcoef_pos = ICOEF
+          SATOBGRP_TABLE(J)%rtcoef_pos = -9    !  This needs setting properly!
         ENDIF
       ENDDO
-
-!* ISERIES is used here to separate NOAA-14 and MBSUBTYPE=210 from F-14 and MBSUBTYPE=210
-      IF(LBGOBS) THEN
-        IF(ISERIES == MSERIES_NOAA .AND. &
-           & MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
-           & NGTHRB          == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
-          MBGE_RTCOEF_TOVS=ICOEF
-        ENDIF
-        IF(ISERIES == MSERIES_NOAA .AND. &
-           & MBGE_SATID_ATOVS == MKSATID(JISERIES,JISATID) .AND. &
-           & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
-          MBGE_RTCOEF_ATOVS=ICOEF
-        ENDIF
-        IF(ISERIES == MSERIES_DMSP .AND. &
-           & MBGE_SATID_SSMI  == MKSATID(JISERIES,JISATID) .AND. &
-           & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
-          MBGE_RTCOEF_SSMI=ICOEF
-        ENDIF
-      ENDIF
 
     ENDDO
   ENDDO
 ENDDO
 
-IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
+IF(MNSERIES /= 0) CALL RTSETUP
+
+DO J=1,ISATGRP_DIM
+  ISENSOR=SATGRP_TABLE(J)%sensor
+  IF(ISENSOR > MXSENSOR) CYCLE
+
+  ICH_COUNT=MSENSOR_CHANCOUNT(ISENSOR)
+  SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
+  ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
+  DO JCH=1,ICH_COUNT
+    NVALCHAN(JCH,J) = JCH
+    SATGRP_TABLE(J)%rtchan_list(JCH)=JCH
+  ENDDO
+ENDDO
 
 !*          1.4 FIND OLD-STYLE SATEM SAT ID
 IL=6
@@ -402,11 +412,56 @@ ENDDO
 
 IF (ALLOCATED(ISAT)) DEALLOCATE(ISAT)
 
+CALL GSTATS(1784,0)
 CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL GSTATS(1784,1)
+
+IF (lvarbc) THEN
+
+!* Establish link with control vector through yvarbc
+
+  DO j = 1,nsatgrp
+    ich_count = satgrp_table(j)%nrtchannels
+    IF (ich_count > 0) THEN
+      ALLOCATE (satgrp_table(j)%varbc_ix(ich_count))
+      satgrp_table(j)%varbc_ix(1:ich_count) = 0.0_JPRB
+    ENDIF
+  ENDDO
+
+! Loop over entries in yvarbc, and search satgrp_table for
+! matching bufrid/sensor/channels
+
+  DO i = 1,nobgroup
+    DO j = 1,nsatgrp
+
+      IF (yvarbc(i)%bufrid /= satgrp_table(j)%bufrid) cycle
+      IF (yvarbc(i)%sensor /= satgrp_table(j)%sensor) cycle
+
+      ich_count = satgrp_table(j)%nrtchannels
+      IF (ich_count > 0) THEN
+        isensor = satgrp_table(j)%sensor
+
+        DO ich = 1,ich_count
+          jch = satgrp_table(j)%rtchan_list(ich) - msensor_chanoffl(isensor)
+
+          IF (yvarbc(i)%channl==jch) THEN  ! found a match!
+
+            satgrp_table(j)%varbc_ix(ich) = i  ! establish the link
+
+          ENDIF
+
+        ENDDO
+
+      ENDIF
+
+    ENDDO
+  ENDDO 
+
+ENDIF
 
 do j=1,NSATGRP
   WRITE(IU,'(1x,2A,8(/A,I7))')&
-   & ' JOT-sname: ',JOT(NSATEM)%jost(J)%sname,&
+   & ' JOT-sname: ',JOT(NSATEM)%jost(min(j,NSATGRP))%sname,&
    & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
    & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
    & '             %bufrid: ',    SATGRP_TABLE(J)%bufrid,&
@@ -416,9 +471,15 @@ do j=1,NSATGRP
    & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
    & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries    
   IF(SATGRP_TABLE(J)%nrtchannels > 0 ) THEN
-    WRITE(IU,'(1x,1(A,I7,/),A,15(30I3/))')&
+    WRITE(IU,'(1x,1(A,I7,/),A,15(30I5/))')&
      & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
      & '             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)  
+    IF (LVARBC) THEN
+      IF (ANY(SATGRP_TABLE(J)%varbc_ix(:) /= 0)) THEN
+        WRITE(IU,'(           A,30(16I5/))')&
+         & '             %varbc_ix:  ',SATGRP_TABLE(J)%varbc_ix(:)  
+      ENDIF
+    ENDIF
   ENDIF
 enddo
 
@@ -431,11 +492,19 @@ enddo
 IF (MNSERIES /= 0) THEN
 ! The first two arguments should be removed from SUADVAR.
 ! Also the last one can be removed.
+  CALL GSTATS(1954,0)
   IF(LSCREEN) CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
    & MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)  
+  CALL GSTATS(1954,1)
 ELSE
   WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
 ENDIF
+
+!*    1.3.5 Bias parameter estimation: turn off GETBIAS air-mass
+!           dependent bias correction, and handle cold start for
+!           variational bias parameters
+
+IF (lvarbc .AND. lscreen) CALL CSVARBC
 
 !     ------------------------------------------------------------------
 !*       2. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COST FUNCTIONS

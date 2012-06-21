@@ -20,11 +20,12 @@ SUBROUTINE SUCDDH
 !     CALL *SUCDDH* FROM *SU0YOMA*
 
 !          JJMorcrette 020930  UV, PAR, CAPE 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCDDH  , ONLY : CADHTLS  ,CADHTSS  ,CADHTTS  ,CADHTIS  ,&
  & CADHSSS  ,CADHIIS ,CADHWLS  ,CADHFSS  
 USE YOMMDDH  , ONLY : NDHVFS   ,NDHFFS   ,NDHVTLS  ,NDHFTLS  ,&
@@ -34,12 +35,12 @@ USE YOMMDDH  , ONLY : NDHVFS   ,NDHFFS   ,NDHVTLS  ,NDHFTLS  ,&
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !     1) Allocate the arrays
 
 ! Tiles
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUCDDH',0,ZHOOK_HANDLE)
 ALLOCATE (CADHTLS(NDHVTLS+NDHFTLS))
 

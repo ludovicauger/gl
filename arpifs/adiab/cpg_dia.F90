@@ -2,9 +2,8 @@ SUBROUTINE CPG_DIA( &
  !---------------------------------------------------------------------
  ! - INPUT .
  & CDCONF, &
- & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,KPROC, &
- & KDDHI, &
- & LDLNHSITER,LDFULLIMP,LDLDIAB,LDLADNMI,LDLFSTEP,LDLRESET, &
+ & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,KDDHI, &
+ & LDLDIAB,LDLADNMI,LDLFSTEP,LDLRESET, &
  & PGM,PGEMU,PGSQM2,PGELAM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PRATATX,PRATATH, &
  & POROGL,POROGM, &
  & PUT0,PVT0,PTT0,PGFL, &
@@ -43,10 +42,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCT0   , ONLY : LVERCOR  ,NFRCO, LPC_FULL
+USE YOMCT0   , ONLY : LVERCOR  ,NFRCO
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,&
- & NPROMM   ,NPROMVC  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMINI   , ONLY : LINITER
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUN
@@ -81,10 +79,7 @@ USE YOMXFU   , ONLY : LXFU
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
-!        KPROC     : packet number.
 !        KDDHI     : internal domain to which each point belongs (DDH).
-!        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
-!        LDFULLIMP : .T.: predictor-corrector timestepping activated.
 !        LDLDIAB   : .T. if complete physics is activated.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        LDLFSTEP  : .T. if first step.
@@ -111,7 +106,7 @@ USE YOMXFU   , ONLY : LXFU
 !        PUT0      : zonal wind time t on layers.
 !        PVT0      : meridian wind time t on layers.
 !        PTT0      : temperature "T" at time t.
-!        PGFL    : unified_treatment grid-point fields at t.
+!        PGFL      : unified_treatment grid-point fields at t.
 !        PDIVT0    : divergence at t.
 !        PVORT0    : vorticity at t.
 !        PUT0L     : zonal component of "rssavnabla U-wind" at t.
@@ -138,7 +133,7 @@ USE YOMXFU   , ONLY : LXFU
 !        PKENE0    : kinetic energy at t.
 !        PSDIV0    : vertical integral of divergence without
 !                    "lrubc" and "delta m=1" contributions.
-!        PDIVP0    : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )" on layers.
+!        PDIVP0    : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )" on layers
 !        PRT0L     : zonal component of "rssavnabla RT" on layers.
 !        PRT0M     : meridian component of "rssavnabla RT" on layers.
 !        PRE0L     : zonal component of "rssavnabla prehyds" on layers.
@@ -246,9 +241,9 @@ USE YOMXFU   , ONLY : LXFU
 !        PFHPCN    : snow convective condensation enthalpy flux.
 !        PFHPSL    : liquid water stratiform condensation enthalpy flux.
 !        PFHPSN    : snow stratiform condensation enthalpy flux.
-!        PFHSCL    : sensible heat flux due to liquid convective precipitations.
+!        PFHSCL    : sensible heat flux due to liquid convective precipitations
 !        PFHSCN    : sensible heat flux due to snow convective precipitations.
-!        PFHSSL    : sensible heat flux due to liquid stratiform precipitations.
+!        PFHSSL    : sensible heat flux due to liquid stratiform precipitations
 !        PFHSSN    : sensible heat flux due to snow stratiform precipitations.
 
 !     INPUT/OUTPUT:
@@ -276,27 +271,28 @@ USE YOMXFU   , ONLY : LXFU
 !     ----------
 !        ARPEGE documentation about Eulerian and semi-Lagrangian schemes.
 
-!     Author.
-!     -------
-!        K. YESSAD after part 8 of CPG. 
+! Author
+! ------
+!   13-Aug-2001 K. YESSAD after part 8 of CPG. 
 
-!     Modifications.
-!     --------------
-!      Original : 2001-08-13
-!      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
-!      Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Modified 2003-12-12 F.Vinit : New Input for CPPHDDH: Surface Albedo,
-!               surfaces Roughness diagnosis, surface downwards IR flux,
-!               surface downwards solar flux.
-!      Modified 2004-03-26 Y.Bouteloup : introduction of MTS radiance 
-!     -------------------------------------------------------------------------------
+! Modifications
+! -------------
+!   04-Jan 2002 K. YESSAD  pruning; thin layer hyp relaxation for SL.
+!      Mar-2002 J. Vivoda  PC schemes for NH dynamics (LPC_XXXX keys)
+!   16-Mar-2003 M. Hamrud  Revised data flow (GFL)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   12-Dec_2003 F. Vinit   New Input for CPPHDDH: Surface Albedo, surfaces 
+!                          Roughness diagnosis, surface downwards IR flux,
+!                          surface downwards solar flux. 
+!   09-Jun-2004 J. Masek   NH cleaning (LDFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -304,10 +300,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM)               :: KPROC ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDDHI(NPROMA) 
-LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
-LOGICAL           ,INTENT(IN)    :: LDFULLIMP 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
@@ -462,13 +455,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSL(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSN(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * geographical quantities.
-! * t quantities.
-! * surface quantities.
-! * output of aplpar.
-! * other physical quantities.
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILEVCO, JLEV
@@ -496,6 +483,8 @@ REAL(KIND=JPRB) :: ZVGST(NPROMM)
 REAL(KIND=JPRB) :: ZVMGEO(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cpcfu.intfb.h"
 #include "cpcuddh.intfb.h"
@@ -508,9 +497,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG_DIA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG_DIA',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_DIA') CALL ABOR1('CPG_DIA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -518,118 +510,113 @@ IF(CDLOCK /= 'CPG_DIA') CALL ABOR1('CPG_DIA: BAD NUMBER OF ARGUMENTS!')
 !*       1.    DDH:
 !              ----
 
-IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
-  
-  IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')&
-     & .AND.(.NOT.LDLNHSITER)) THEN  
+IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN  
 
-    IF(LAGPHY.OR.(.NOT.LDLDIAB)) THEN
+  IF(LAGPHY.OR.(.NOT.LDLDIAB)) THEN
 
-      LLPHY=.FALSE.
-      CALL GPRH(.FALSE.,NPROMA,KST,KEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
-       & PGFL(1,1,YQ%MP),PTT0,PRE0F,ZQSAT,ZRH)  
+    LLPHY=.FALSE.
+    CALL GPRH(.FALSE.,NPROMA,KST,KEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
+     & PGFL(1,1,YQ%MP),PTT0,PRE0F,ZQSAT,ZRH)  
   
-      ZDUM1(KST:KEND)=0.0_JPRB
+    ZDUM1(KST:KEND)=0.0_JPRB
   
-      IF(YA%LACTIVE) THEN
-        ZNEB(KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YA%MP)
-      ELSE
-        ZNEB(KST:KEND,1:NFLEVG)=PNEB(KST:KEND,1:NFLEVG)
-      ENDIF
-  
-      ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
-  
-      CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
-       & LVERCOR,&
-       & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
-       & PVCW0F,PVCMUS0F,&
-       & PGEMU, PGSQM2, PGELAM,&
-       & PGNORDL,PGNORDM,PRCORI,PRCORIC,&
-       & PRATATH,PRATATX,&
-       & PDELP0(1,1),PRDELP0,PR0,PRTGR0,PSGRTL,PSGRTM,&
-       & PCP0,PHI0,PHIF0,PHI0FL,PHI0FM,PVVEL0,PSDIV0,&
-       & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
-       & PVORT0, PUT0L, PVT0L,&
-       & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-       & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
-       & PRE0L, PRE0M, PRE0F, PRE0,&
-       & PEVEL0, POMEGA,&
-       & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
-       & ZDUM1, ZDUM1, ZRH, ZNEB,&
-       & PQLI,PQICE,PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
-       & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
-       & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
-       & 'CPDYDDH')  
-
+    IF(YA%LACTIVE) THEN
+      ZNEB(KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YA%MP)
     ELSE
-
-      IF(.NOT.(LMPHYS.OR.LEPHYS)) THEN
-        LLPHY=.FALSE.
-        CALL GPRH(.FALSE.,NPROMA,KST,KEND,NFLEVG,&
-         & 1.0_JPRB,0.0_JPRB,PGFL(1,1,YQ%MP),PTT0,PRE0F,ZQSAT,ZRH)  
-      ELSE
-        ZRH(KST:KEND,1:NFLEVG)=PRH(KST:KEND,1:NFLEVG)
-        LLPHY=.TRUE.
-      ENDIF
-
-      ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
-
-      CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
-       & LVERCOR,&
-       & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
-       & PVCW0F,PVCMUS0F,&
-       & PGEMU, PGSQM2, PGELAM,&
-       & PGNORDL,PGNORDM,PRCORI,PRCORIC,&
-       & PRATATH,PRATATX,&
-       & PDELP0(1,1),PRDELP0,PR0,PRTGR0,PSGRTL,PSGRTM,&
-       & PCP0,PHI0,PHIF0,PHI0FL,PHI0FM,PVVEL0,PSDIV0,&
-       & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
-       & PVORT0, PUT0L, PVT0L,&
-       & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-       & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
-       & PRE0L, PRE0M, PRE0F, PRE0,&
-       & PEVEL0, POMEGA,&
-       & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
-       & PQS, PTSOL, ZRH, PNEB,&
-       & PQLI,PQICE,PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
-       & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
-       & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
-       & 'CPDYDDH')  
-  
-      ! * COMP. OF PHYS. FIELDS AND SURFACE FLUXES
-  
-      IF(LMPHYS.OR.LEPHYS) THEN
-        CALL CPPHDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,.TRUE.,&
-         & LVERCOR,PVCRSSA0H,&
-         & PGNORDL, PGNORDM, ZUZGEO, ZVMGEO,&
-         & PGEMU, PGSQM2, PGELAM,&
-         & PSNS,PTP,PTSOL,&
-         & PWP,PWS,PTT0,PITM,&
-         & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
-         & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
-         & PFRSODS,PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
-         & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV,&
-         & PCT,&
-         & PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, PFLWSP,&
-         & PFONTE, PRUISP, PRUISS,&
-         & ZENTRA, ZENTRV,&
-         & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
-         & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
-         & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
-	 & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
-         & PDHCV,ZDHCS,&
-         & 'CPPHDDH')  
-      ENDIF
-
+      ZNEB(KST:KEND,1:NFLEVG)=PNEB(KST:KEND,1:NFLEVG)
     ENDIF
   
-    ! * STORE/ACCUM. IN HORIZONTAL MEAN ARRAYS
+    ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
   
-    LLDYN=.TRUE.
-    CALL CPCUDDH (NPROMA,KST,KEND,KDDHI,PDHSF,PDHCV,ZDHCS,LLDYN,LLPHY)
-  
-  ENDIF
+    CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
+     & LVERCOR,&
+     & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
+     & PVCW0F,PVCMUS0F,&
+     & PGEMU, PGSQM2, PGELAM,&
+     & PGNORDL,PGNORDM,PRCORI,PRCORIC,&
+     & PRATATH,PRATATX,&
+     & PDELP0(1,1),PRDELP0,PR0,PRTGR0,PSGRTL,PSGRTM,&
+     & PCP0,PHI0,PHIF0,PHI0FL,PHI0FM,PVVEL0,PSDIV0,&
+     & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
+     & PVORT0, PUT0L, PVT0L,&
+     & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
+     & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
+     & PRE0L, PRE0M, PRE0F, PRE0,&
+     & PEVEL0, POMEGA,&
+     & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
+     & ZDUM1, ZDUM1, ZRH, ZNEB,&
+     & PQLI,PQICE,PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
+     & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
+     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
+     & 'CPDYDDH')  
 
+  ELSE
+
+    IF(.NOT.(LMPHYS.OR.LEPHYS)) THEN
+      LLPHY=.FALSE.
+      CALL GPRH(.FALSE.,NPROMA,KST,KEND,NFLEVG,&
+       & 1.0_JPRB,0.0_JPRB,PGFL(1,1,YQ%MP),PTT0,PRE0F,ZQSAT,ZRH)  
+    ELSE
+      ZRH(KST:KEND,1:NFLEVG)=PRH(KST:KEND,1:NFLEVG)
+      LLPHY=.TRUE.
+    ENDIF
+
+    ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
+
+    CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
+     & LVERCOR,&
+     & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
+     & PVCW0F,PVCMUS0F,&
+     & PGEMU, PGSQM2, PGELAM,&
+     & PGNORDL,PGNORDM,PRCORI,PRCORIC,&
+     & PRATATH,PRATATX,&
+     & PDELP0(1,1),PRDELP0,PR0,PRTGR0,PSGRTL,PSGRTM,&
+     & PCP0,PHI0,PHIF0,PHI0FL,PHI0FM,PVVEL0,PSDIV0,&
+     & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
+     & PVORT0, PUT0L, PVT0L,&
+     & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
+     & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
+     & PRE0L, PRE0M, PRE0F, PRE0,&
+     & PEVEL0, POMEGA,&
+     & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
+     & PQS, PTSOL, ZRH, PNEB,&
+     & PQLI,PQICE,PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
+     & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
+     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
+     & 'CPDYDDH')  
+  
+    ! * COMP. OF PHYS. FIELDS AND SURFACE FLUXES
+  
+    IF(LMPHYS.OR.LEPHYS) THEN
+      CALL CPPHDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,.TRUE.,&
+       & LVERCOR,PVCRSSA0H,&
+       & PGNORDL, PGNORDM, ZUZGEO, ZVMGEO,&
+       & PGEMU, PGSQM2, PGELAM,&
+       & PSNS,PTP,PTSOL,&
+       & PWP,PWS,PTT0,PITM,&
+       & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
+       & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
+       & PFRSODS,PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
+       & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV,&
+       & PCT,&
+       & PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, PFLWSP,&
+       & PFONTE, PRUISP, PRUISS,&
+       & ZENTRA, ZENTRV,&
+       & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
+       & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
+       & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
+       & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
+       & PDHCV,ZDHCS,&
+       & 'CPPHDDH')  
+    ENDIF
+
+  ENDIF
+  
+  ! * STORE/ACCUM. IN HORIZONTAL MEAN ARRAYS
+  
+  LLDYN=.TRUE.
+  CALL CPCUDDH (NPROMA,KST,KEND,KDDHI,PDHSF,PDHCV,ZDHCS,LLDYN,LLPHY)
+  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -642,21 +629,17 @@ ENDIF
 ! * Search the cases where the arrays ZSTR.. are diagnosed.
 !   For these cases, copy PSTR.. into ZSTR.
 LLUSE_STR=.FALSE.
-IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF == 'S'))THEN
-  IF(LCUMFU.AND.(.NOT.LDLNHSITER).AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.&
-     & (.NOT.LAGPHY))THEN  
-    ! - use them in the CFU.
-    LLUSE_STR=.TRUE.
-  ENDIF
-  IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY).AND.(.NOT.LDLNHSITER))&
-     & THEN  
-    ! - use them in the CUMCODM.
-    LLUSE_STR=.TRUE.
-  ENDIF
-  IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER).AND.(.NOT.LDLNHSITER)) THEN
-    ! - use them in the XFU.
-    LLUSE_STR=.TRUE.
-  ENDIF
+IF(LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY))THEN  
+  ! - use them in the CFU.
+  LLUSE_STR=.TRUE.
+ENDIF
+IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)) THEN  
+  ! - use them in the CUMCODM.
+  LLUSE_STR=.TRUE.
+ENDIF
+IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
+  ! - use them in the XFU.
+  LLUSE_STR=.TRUE.
 ENDIF
 IF (LLUSE_STR) THEN
   DO JLEV=0,NFLEVG
@@ -672,11 +655,9 @@ ENDIF
 ! * Search the cases where the arrays Z(U,V)CLS and Z(U,V)GST are diagnosed.
 !   For these cases, copy P(U,V)CLS and P(U,V)GST into Z(U,V)CLS and Z(U,V)GST.
 LLUSE_CLSGST=.FALSE.
-IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF == 'S'))THEN
-  IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER).AND.(.NOT.LDLNHSITER)) THEN
-    ! - use them in the XFU.
-    LLUSE_CLSGST=.TRUE.
-  ENDIF
+IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
+  ! - use them in the XFU.
+  LLUSE_CLSGST=.TRUE.
 ENDIF
 IF (LLUSE_CLSGST) THEN
   ZUCLS(KST:KEND)=PUCLS(KST:KEND)
@@ -688,8 +669,7 @@ ENDIF
 ! * Divide the arrays by the mapping factor for the cases
 !   where the quantities to diagnose are the reduced ones.
 !!! -- Test to be checked, seems suspicious -- !!!
-IF ((.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER).AND.(LDLDIAB.OR.&
-   & (LSIMPH.AND.(.NOT.LTRAJPS)))) THEN  
+IF ((.NOT.LDLADNMI).AND.(LDLDIAB.OR.(LSIMPH.AND.(.NOT.LTRAJPS)))) THEN  
   IF (LLUSE_STR) THEN
     DO JLEV=0,NFLEVG
       ZSTRCU(KST:KEND,JLEV)=ZSTRCU(KST:KEND,JLEV)/PGM(KST:KEND)
@@ -708,59 +688,53 @@ IF ((.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER).AND.(LDLDIAB.OR.&
   ENDIF
 ENDIF
 
-IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF == 'S'))THEN
-
 !*    2.2   CUMUL OF FLUX DIAGNOSTICS
 
-  IF(LCUMFU.AND.(.NOT.LDLNHSITER).AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.&
-     & (.NOT.LAGPHY))THEN  
-    CALL CPCFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLFSTEP,&
-     & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS,&
-     & PFCCQL, PFCCQN, PFCSQL, PFCSQN,&
-     & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
-     & PFRMH,PFRSO, PFRSOC, PFRTH, PFRTHC,PFDIS(1,NFLEVG),&
-     & ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV,&
-     & PDELP0(1,1),PNEB,PQICE,PQLI,PRE0(1,NFLEVG),PSNS,&
-     & PGFL(1,1,YO3%MP),PGFL(1,1,YQ%MP),PWS,PFEVL,PFEVN,&
-     & PCLCT,PCLCH,PCLCM,PCLCL,PCLCC,&
-     & PFCLL,PFCLN,PFCS,PFONTE,PFCHSP,PFLWSP,PRUISS,&
-     & PRUISP,PFEVV,PFTR,PRUISL,PFGEL,PFGELS,&
-     & PFRSODS,PFRSOPS,PFRSOPT,PFRSOLU,PFRTHDS)  
-  ENDIF
+IF(LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY))THEN  
+  CALL CPCFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLFSTEP,&
+   & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS,&
+   & PFCCQL, PFCCQN, PFCSQL, PFCSQN,&
+   & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
+   & PFRMH,PFRSO, PFRSOC, PFRTH, PFRTHC,PFDIS(1,NFLEVG),&
+   & ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV,&
+   & PDELP0(1,1),PNEB,PQICE,PQLI,PRE0(1,NFLEVG),PSNS,&
+   & PGFL(1,1,YO3%MP),PGFL(1,1,YQ%MP),PWS,PFEVL,PFEVN,&
+   & PCLCT,PCLCH,PCLCM,PCLCL,PCLCC,&
+   & PFCLL,PFCLN,PFCS,PFONTE,PFCHSP,PFLWSP,PRUISS,&
+   & PRUISP,PFEVV,PFTR,PRUISL,PFGEL,PFGELS,&
+   & PFRSODS,PFRSOPS,PFRSOPT,PFRSOLU,PFRTHDS)  
+ENDIF
 
 !*    2.3   CUMUL OF COUPLED FIELDS
 
-  IF (LMOVPH.AND.(CDCONF /= 'X').AND.(.NOT.LDLNHSITER)) THEN
-    CALL WMCUM(NPROMA,KST,KEND,PFRTH(1,1,1),KSTGLO)
-  ENDIF
+IF (LMOVPH.AND.(CDCONF /= 'X')) THEN
+  CALL WMCUM(NPROMA,KST,KEND,PFRTH(1,1,1),KSTGLO)
+ENDIF
 
-  IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY).AND.(.NOT.LDLNHSITER))&
-     & THEN  
-    ILEVCO=NFLEVG
-    CALL CUMCODM (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
-     & ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),&
-     & ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),&
-     & PFRTH,PFRSO,&
-     & PFCLL,PFCLN,PFCS,&
-     & PFEVL,PFEVN,&
-     & PFPLCL(1,NFLEVG),PFPLCN(1,NFLEVG),&
-     & PFPLSL(1,NFLEVG),PFPLSN(1,NFLEVG),&
-     & PRUISS,PRUISP,PFRTHDS,&
-     & PWP,PTCLS,PSNS,PTSOL)  
-  ENDIF
+IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)) THEN  
+  ILEVCO=NFLEVG
+  CALL CUMCODM (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
+   & ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),&
+   & ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),&
+   & PFRTH,PFRSO,&
+   & PFCLL,PFCLN,PFCS,&
+   & PFEVL,PFEVN,&
+   & PFPLCL(1,NFLEVG),PFPLCN(1,NFLEVG),&
+   & PFPLSL(1,NFLEVG),PFPLSN(1,NFLEVG),&
+   & PRUISS,PRUISP,PFRTHDS,&
+   & PWP,PTCLS,PSNS,PTSOL)  
+ENDIF
 
 !*    2.4   INTERFACE FOR INSTANTANEOUS FLUXES
 
-  IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER).AND.(.NOT.LDLNHSITER)) THEN
-    CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,&
-     & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO,&
-     & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
-     & ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
-     & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
-     & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL, PIRCD , PIRCL,  PWVCD,  PWVCL &
-     & )  
-  ENDIF
-
+IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
+  CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,&
+   & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO,&
+   & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
+   & ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
+   & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
+   & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL, PIRCD,  PIRCL,  PWVCD,  PWVCL &
+   & )  
 ENDIF
 
 !     ------------------------------------------------------------------

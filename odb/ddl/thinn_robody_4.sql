@@ -13,12 +13,17 @@ CREATE VIEW thinn_robody_4 AS
          entryno,                      // r/o
          status@body UPDATED,                  // possibly updated (in ECMA)
          event1@body UPDATED,                  // possibly updated (in ECMA)
+         varno,                        // r/o
          press,                        // r/o
+         obsvalue,                     // r/o
   FROM   timeslot_index, index, hdr, body
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
    AND   (obstype = $satob)
-    AND  ((obschar.codetype =  88)
-    OR    (obschar.codetype =  89)
-    OR    (obschar.codetype =  90))
+    AND  ((codetype =  88)
+    OR    (codetype =  89)
+    OR    (codetype =  90))
+//  AND  ((obschar.codetype =  88)
+//  OR    (obschar.codetype =  89)
+//  OR    (obschar.codetype =  90))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

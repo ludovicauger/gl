@@ -1,54 +1,44 @@
 !OCL SCALAR
 SUBROUTINE SUCT0(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMARG   , ONLY : NUCONF   ,NUSTOP   ,NUECMWF  ,NUSLAG   ,&
- & NARGS    ,CUNMEXP  ,LUELAM   ,UGEMU    ,UTSTEP   ,USTRET  
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
-USE YOMOP    , ONLY : CFPATH
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMSLREP , ONLY : LSLADREP, LVECADIN
-USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
- & NGDITS   ,NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,&
- & NDHPTS   ,NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,&
- & CTYPE    ,CNPPATH  ,CFDIRLST ,CNDISPP  ,&
- & NCONF    ,NTASKS   ,NCYCLE   ,&
- & NSTART   ,NSTOP    ,NQUAD    ,&
- & N2DINI   ,NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,&
- & N3DINI   ,NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,&
- & NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
- & NPRGPEW  ,NPRINTLEV,&
- & NFRMASSCON,LNF     ,&
- & LFDBOP   ,LGRBOP   ,&
- & LARPEGEF ,LSMSSIG  ,&
- & LSLAG    ,LAPRXPK  ,&
- & LTWOTL   ,LFPOS    ,LFPART2  ,&
- & LOPDIS   ,LREGETA  ,LSPRT    ,&
- & LNHDYN   ,LCANARI  ,LOLDPP   ,&
- & LGUESS   ,LOBS     ,LOBSC1   ,&
- & LOBSREF  ,LSIMOB   ,&
- & LELAM    ,LRPLANE  ,LFBDAP   ,&
- & LBACKG   ,LMINIM   ,&
- & LSCREEN  ,LREFOUT  ,&
- & LRFRIC   ,LALLOPR  ,&
- & LSITRIC  ,LNOBGON  ,&
- & LREFGEN  ,LCASIG   ,LRUBC    ,&
- & LVSLWBC  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
- & LFULLIMP ,LVERCOR  ,NPROC, LIFSTRAJ, LIFSMIN ,&
- & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_OLD ,LPC_NOTR,&
- & LTENC,LALLTC,RTENC              
-USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
-USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YEMCT0   , ONLY : NFRLSG, LRDLSG, LE0COTA, NECOAD, NECOTL, N1LSG
-USE YOMMP    , ONLY : MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
+USE YOMARG   , ONLY : NUCONF   ,NUSTOP   ,NUECMWF  ,NUSLAG   ,NARGS    , &
+ &                    CUNMEXP  ,LUELAM   ,UGEMU    ,UTSTEP
+USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
+ &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
+ &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
+ &                    CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,NTASKS   , &
+ &                    NCYCLE   ,NSTART   ,NSTOP    ,NQUAD    ,N2DINI   , &
+ &                    NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   , &
+ &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
+ &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRGPEW  ,NPRINTLEV, &
+ &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
+ &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
+ &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
+ &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
+ &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
+ &                    LFBDAP   ,LBACKG   ,LMINIM   ,LSCREEN  ,LREFOUT  , &
+ &                    LRFRIC   ,LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  , &
+ &                    LCASIG   ,LRUBC    ,LRETCFOU ,LWRTCFOU ,           &
+ &                    LRFOUTCNORM        ,LRGPTCNORM         ,LVERCOR  , &
+ &                    NPROC    ,LIFSTRAJ ,LIFSMIN  ,LPC_FULL ,LPC_NESC , &
+ &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
+USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
+USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
+ &                    LSTATS_COMMS       ,LTRACE_STATS       ,           &
+ &                    LDETAILED_STATS  
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMJFH   , ONLY : N_VMASS
-USE YOMGSTATS, ONLY : LSYNCSTATS,LSTATS,LSTATS_OMP ,&
- & LSTATS_COMMS,LTRACE_STATS,LDETAILED_STATS  
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
+USE YOMMP    , ONLY : MP_TYPE  ,MBX_SIZE ,LIMP     ,LIMP_NOOLAP
+USE YOMOP    , ONLY : CFPATH
+USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
+USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 
 #ifdef DOC
 
@@ -87,74 +77,78 @@ USE YOMGSTATS, ONLY : LSYNCSTATS,LSTATS,LSTATS_OMP ,&
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
-!     Modifications.
-!     --------------
-!        Original : 87-10-15
-!        MODIFIED : 90-06-20 BY D. VASILJEVIC & J. PAILLEUX TO CATER FOR
-!                               SIMULATED OBSERVATIONS
-!        Modified by W. HECKLEY   : 91-10-10
-!        Modified by C.Dreveton   : 92.05.25 (frequency of coupled fields)
-!        Modified by R.El Khatib  : 92.09.16 (logical LFBDAP to write some
-!                                   diagnostics on trajectory files)
-!        Modified by K. YESSAD    : DEC 1992 (adding logicals LVENIN, LREGETA).
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by K. YESSAD    : 08/03/1993 (adding LHDCDIV,LHDCVOR,
-!                                   LHDCHV,LHDCSV).
-!        R. El Khatib  :93-05-06 Set-up through command line
-!        M. Hamrud     :93-07-05 Make use of above for ECMWF
-!        Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
-!                                   not reduced divergence.
-!        R. El Khatib  :94-03-02 Full-POS inplementation
-!        C. Temperton : 94-05-18 Spectral RT option
-!        M.Hamrud      :94-04-08 Upper air gridpoint workfile
-!        R. El Khatib  :94-08-30 Memory savings for off-line Full-Pos
-!        Ryad El Khatib- 94/11/10 LNHDYN : switch for non-ydrostatic dynamics
-!        K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
-!        M. Tolstykh   :31-08-94 CUD interpolation, modified decentering
-!                       in semi-Lagrangian scheme
-!        L. Isaksen    :95-06-06 LMESSP : distributed memory switch
-!        F. Bouttier   :96-02-08 Preset NCONF to imply other defaults
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos : IO switches on 
-!                            safe-keeping gridpoint files)
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        F. Veerse     :96.01.22 Command line dependent variational setup
-!        C. Temperton  :96-05-17 New semi-implicit solver
-!        Modified SEPT 1996 by  K. YESSAD: Spectral transforms for
-!                                          transmission coefficients
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        M. Tolstykh : (OCT 1996) Fourier space horizontal diffusion.
-!        C. Temperton  :96-10-23 Two-time-level scheme becomes default
-!        G. Radnoti:   (DEC 1996) Spectral blending for ALADIN
-!        C. Temperton  :98-01-22 Option to call new FFT992 routine
-!        R. El Khatib  :97-06-02 3 NH fields
-!        M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
-!        P. Le Moigne: 97-10-24   setup of LELAM
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LRPOLE in YOMCT0 and NAMCT0.
-!         - removal of LRPOLE calculation.
-!        Modified 98-09-01 by N. Wedi, sl-physics
-!        C. Fischer+C. Soci 98-09-24: NTRALO=1 for 801 / meteo-france
-!        Modified 98-12-04 by K. YESSAD: new option 'lradvtoro'.
-!        M. Charron :  99-02-01 non-hydrostatic
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        C. Temperton : 00-11-06 LSLPHY only allowed if LTWOTL is true.
-!        Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
-!        Modified 00-12-18 by P. SAEZ: only 1 proc with C901 and C923
-!        D.Salmond (15-10-01) FULLIMP mods
-!        R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
-!        Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib 02-01-21 default value for LSLAG
-!        Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
-!        J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!        Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
-!        Modified 03-01-21 by D.Giard : no LSLAG for creation of clim files
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C. Fischer 04-02-26  some extra default initialization for yemct0
-!        K.YESSAD Dec-2003: remove NOPGMR; move LSIDG to SUDYN/YOMDYN.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 87-10-15
+!   MODIFIED : 90-06-20 BY D. VASILJEVIC & J. PAILLEUX TO CATER FOR
+!                          SIMULATED OBSERVATIONS
+!   Modified by W. HECKLEY   : 91-10-10
+!   Modified by C.Dreveton   : 92.05.25 (frequency of coupled fields)
+!   Modified by R.El Khatib  : 92.09.16 (logical LFBDAP to write some
+!                              diagnostics on trajectory files)
+!   Modified by K. YESSAD    : DEC 1992 (adding logicals LVENIN, LREGETA).
+!   Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!   Modified by K. YESSAD    : 08/03/1993 (adding LHDCDIV,LHDCVOR,
+!                              LHDCHV,LHDCSV).
+!   R. El Khatib  :93-05-06 Set-up through command line
+!   M. Hamrud     :93-07-05 Make use of above for ECMWF
+!   Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
+!                              not reduced divergence.
+!   R. El Khatib  :94-03-02 Full-POS inplementation
+!   C. Temperton : 94-05-18 Spectral RT option
+!   M.Hamrud      :94-04-08 Upper air gridpoint workfile
+!   R. El Khatib  :94-08-30 Memory savings for off-line Full-Pos
+!   Ryad El Khatib- 94/11/10 LNHDYN : switch for non-ydrostatic dynamics
+!   K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
+!   M. Tolstykh   :31-08-94 CUD interpolation, modified decentering
+!                  in semi-Lagrangian scheme
+!   L. Isaksen    :95-06-06 LMESSP : distributed memory switch
+!   F. Bouttier   :96-02-08 Preset NCONF to imply other defaults
+!   Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
+!   Modified : 95-11-16 Ryad El Khatib (Fullpos : IO switches on 
+!                       safe-keeping gridpoint files)
+!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
+!   F. Veerse     :96.01.22 Command line dependent variational setup
+!   C. Temperton  :96-05-17 New semi-implicit solver
+!   Modified SEPT 1996 by  K. YESSAD: Spectral transforms for
+!                                     transmission coefficients
+!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
+!   M. Tolstykh : (OCT 1996) Fourier space horizontal diffusion.
+!   C. Temperton  :96-10-23 Two-time-level scheme becomes default
+!   G. Radnoti:   (DEC 1996) Spectral blending for ALADIN
+!   C. Temperton  :98-01-22 Option to call new FFT992 routine
+!   R. El Khatib  :97-06-02 3 NH fields
+!   M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
+!   P. Le Moigne: 97-10-24   setup of LELAM
+!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!    - removal of LRPOLE in YOMCT0 and NAMCT0.
+!    - removal of LRPOLE calculation.
+!   Modified 98-09-01 by N. Wedi, sl-physics
+!   C. Fischer+C. Soci 98-09-24: NTRALO=1 for 801 / meteo-france
+!   Modified 98-12-04 by K. YESSAD: new option 'lradvtoro'.
+!   M. Charron :  99-02-01 non-hydrostatic
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   C. Temperton : 00-11-06 LSLPHY only allowed if LTWOTL is true.
+!   Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
+!   Modified 00-12-18 by P. SAEZ: only 1 proc with C901 and C923
+!   D.Salmond (15-10-01) FULLIMP mods
+!   R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
+!   Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib 02-01-21 default value for LSLAG
+!   Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
+!   J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
+!   Modified 03-01-21 by D.Giard : no LSLAG for creation of clim files
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!      Dec-2003 K. YESSAD   remove NOPGMR; move LSIDG to SUDYN/YOMDYN.
+!   26-Feb-2004 C. Fischer  some extra default initialization for yemct0
+!   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
+!   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
+!   21-Jan-2004 C. Temperton Fix for SWE
+! End Modifications
+!------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -168,10 +162,14 @@ LOGICAL :: LL2D,LLVERCOR,LL_CONF_EXISTS,LL_CONF_ONEPROCONLY
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ----------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namct0.h"
+
+!      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 
@@ -181,8 +179,7 @@ IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 
 !     1.1 Set implicit default values
 
-NCONF=1
-LFULLIMP=.FALSE.
+IF (NCONF < 1) NCONF=1
 NFRLSG=1
 LE0COTA=.FALSE.
 NECOAD=0
@@ -192,9 +189,7 @@ LSLAG=.TRUE.
 
 LPC_FULL=.FALSE.
 LPC_NESC=.FALSE.
-LPC_XIDT=.FALSE.
 LPC_OLD =.FALSE.
-LPC_NOTR=.FALSE.
 
 !     Model
 IF (LFPART2) THEN
@@ -270,7 +265,6 @@ LREFOUT =.FALSE.
 LREFGEN =.FALSE.
 LOLDPP  =.FALSE.
 LOPDIS  =.TRUE.
-LVSLWBC =.FALSE.
 NTASKS = 1
 IF (LECMWF) THEN
   LOLDPP  =.TRUE.
@@ -292,7 +286,7 @@ IF (LECMWF) THEN
   ELSE
     LIFSTRAJ=.false.
   ENDIF
-  IF(LSLAG .AND. .NOT.LNHDYN) THEN
+  IF(LSLAG .AND. .NOT.LNHDYN .AND. .NOT.LL2D) THEN
     LVERTFE=.TRUE.
     NVSCH=3
   ELSE
@@ -590,10 +584,6 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMCT0')
 READ(NULNAM,NAMCT0)
 
-IF(LFULLIMP)THEN
-  LSLPHY=.FALSE.
-ENDIF
-
 !        2.2   Overwrite namelist with command line arguments
 
 IF (NARGS /= 0) THEN
@@ -744,7 +734,8 @@ ENDIF
 IF ( LSLPHY.AND.NCONF /= 1 ) THEN
   LSLPHY=.FALSE.
 ENDIF
-LIFSMIN=(NCONF==131)
+ICONF=NCONF/100
+LIFSMIN=ANY(SPREAD(ICONF,1,6) ==(/1,3,4,5,6,8/))
 
 IF ( LSLPHY.AND..NOT.LTWOTL ) THEN
   WRITE (KULOUT,*)' LSLPHY ONLY ALLOWED WITH TWO-TIME-LEVEL SCHEME!'
@@ -753,21 +744,6 @@ ENDIF
 
 IF (LRETCFOU.AND.LWRTCFOU) THEN
   CALL ABOR1('SUCT0: LRETCFOU and LWRTCFOU cannot be both to TRUE.')
-ENDIF
-
-! * Use LVSLWBC=T when not coded?
-IF (LVSLWBC.AND.(.NOT.LNHDYN)) THEN
-  WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ',&
-   & 'for Non-hydrostatic model'  
-  CALL ABOR1('SUCT0: ABOR1 CALLED')
-ENDIF
-IF (LVSLWBC.AND.LTWOTL) THEN
-  WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ','for 3TL.'
-  CALL ABOR1('SUCT0: ABOR1 CALLED')
-ENDIF
-IF (LVSLWBC.AND..NOT.(LSLAG)) THEN
-  WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ','for SL mode.'
-  CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
 ! * reset "lvercor" to .false. in a 2D model.
@@ -816,11 +792,16 @@ IF (LVERTFE.AND.LNHDYN) THEN
   WRITE (KULOUT,*) 'SUCT0: LVERTFE is coded only for hydrostatic model.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
+IF (LVERTFE.AND.(.NOT.LAPRXPK)) THEN
+  WRITE (KULOUT,*) 'SUCT0: if LVERTFE=.TRUE., LAPRXPK must be set to .TRUE.'
+  CALL ABOR1('SUCT0: ABOR1 CALLED')
+ENDIF
 
 !* No full-type of predictor/corrector in NHS/TL-AD models so far
 IF (LNHDYN.AND.(.NOT.LPC_OLD).AND.&
    & (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
-  WRITE (KULOUT,*) 'SUCT0: LNHDYN and LPC_OLD are mandatory for nhs tl ad models'
+  WRITE (KULOUT,*) &
+   & 'SUCT0: LNHDYN and LPC_OLD are mandatory for nhs tl ad models'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
@@ -848,9 +829,7 @@ WRITE(UNIT=KULOUT,FMT='('' LVSPLIP = '',L2)') LVSPLIP
 WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
 WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
 WRITE(UNIT=KULOUT,FMT='('' LSLAG = '',L2,'' LSLPHY = '',L2)')LSLAG,LSLPHY
-WRITE(UNIT=KULOUT,FMT='('' LFULLIMP = '',L2)') LFULLIMP
 WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
-WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC
 WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2 &
  & ,'' LTRAJNH = '',L2 &
  & ,'' LTWOTL = '',L2,'' LRFRIC = '',L2)')&
@@ -943,12 +922,9 @@ ENDIF
 
 ! PC output
 
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LFULLIMP = ',LFULLIMP
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_FULL = ',LPC_FULL
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_OLD = ',LPC_OLD
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NOTR = ',LPC_NOTR
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESC = ',LPC_NESC
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_XIDT = ',LPC_XIDT
 WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)')&
  & ' LOPT_SCALAR = ',LOPT_SCALAR,' LOPT_RS6K = ',LOPT_RS6K  
 WRITE(NULOUT,*)'PRINTOUT of SETUPS DONE BEFORE OUTPUT UNIT DEFINED'

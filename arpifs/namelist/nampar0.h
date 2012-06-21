@@ -7,8 +7,8 @@ NAMELIST/NAMPAR0/ NPROC,NPROCA,NPROCB,NOUTPUT,&
                  &MP_TYPE,MBX_SIZE,&
                  &LIMP, LIMP_NOOLAP,&
                  &LMPOFF,LMPDIAG,&
-                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS,&
-                 &LSTATS_OMP,LSTATS_COMMS,LSTATS_MEM,NSTATS_MEM,LSTATS_ALLOC
+                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,&
+                 &LSTATS_MEM,NSTATS_MEM,LSTATS_ALLOC,LBARRIER_STATS
 !     ------------------------------------------------------------------
 
 

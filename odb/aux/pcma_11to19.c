@@ -274,10 +274,11 @@ pcma_11to19_driver(int method,
 /* ======================================================================================== */
 
 
-/* upcma_1: perform the actual packing of a buffer */
+/* upcma_1: perform the actual unpacking of a buffer */
 
 PRIVATE int 
-upcma_11to19(double vmax,
+upcma_11to19(int swp,
+	     double vmax,
 	     double rmdi,
 	     double  cma[],   /* double CMA[] */
 	     int    lencma,   /* length of the double CMA[] */
@@ -292,6 +293,11 @@ upcma_11to19(double vmax,
 {
   int rc = 0;
   int i;
+
+  if (swp) { /* swap bytes */
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    swap4bytes_((unsigned int *)outbuf,&noutbuf);
+  }
 
   if (nbits > 0) {
     /* Unpack offsets */
@@ -364,19 +370,25 @@ upcma_11to19(double vmax,
     perror("upcma_11to19: (rc != lencma)");
   }
 
+  if (rc == lencma && swp && pcma_restore_packed) { /* restore */
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+    swap4bytes_((unsigned int *)outbuf,&noutbuf);
+  }
+
   return rc; 
 }
 
 int
 upcma_11to19_driver(int method,
-		int new_version,
-		const unsigned int packed_data[],
-		int len_packed_data,
-		int msgbytes,
-		double nmdi,
-		double rmdi,
-		FILE *fp_out, 
-		double cma[], int lencma)
+		    int swp, int can_swp_data,
+		    int new_version,
+		    const unsigned int packed_data[],
+		    int len_packed_data,
+		    int msgbytes,
+		    double nmdi,
+		    double rmdi,
+		    FILE *fp_out, 
+		    double cma[], int lencma)
 {
   int rc = 0;
   int nwrt = 0;
@@ -388,7 +400,7 @@ upcma_11to19_driver(int method,
 
   if (replen > 1) {
     int chunk  = replen - 1;
-    int lenextra  = 1 + 1 + 1 * (sizeof(double)/sizeof(int));
+    int lenextra  = 1 + 1 + 1 * (sizeof(double)/sizeof(int)); /* i.e. 4 */
     int lenbitmap =  RNDUP(chunk,b32)/b32;
     int lenactive = len_packed_data - lenbitmap - lenextra;
 
@@ -401,7 +413,16 @@ upcma_11to19_driver(int method,
     unsigned int *Offset = NULL;
     double vmax;
 
+    const int one = 1;
+    const int two = 2;
+
     memcpy(&vmax,&extra[2],sizeof(vmax));
+
+    if (swp) {
+      swap4bytes_(&nbits, &one);
+      swap4bytes_(&noffset, &one);
+      swap8bytes_(&vmax, &one);
+    }
 
 #ifdef DEBUG
     fprintf(stderr,
@@ -418,12 +439,15 @@ upcma_11to19_driver(int method,
       data = NULL;
     }
 
-    rc = upcma_11to19(vmax,rmdi,
+    rc = upcma_11to19(swp,
+		      vmax,rmdi,
 		      &cma[1], chunk,
 		      Offset, noffset, nbits,
 		      bitmap, lenbitmap,
 		      data, lenactive);
     
+    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
+
     FREE(Offset);
     
     rc = (rc == chunk) ? replen : rc;

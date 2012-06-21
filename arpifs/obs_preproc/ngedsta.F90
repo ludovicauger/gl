@@ -58,8 +58,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*          1.1   VALUES
 
 IF (LHOOK) CALL DR_HOOK('NGEDSTA',0,ZHOOK_HANDLE)
-KCOUNT = 0
-KDSTA(:) = 0
 
 !*
 !     ------------------------------------------------------------------
@@ -71,27 +69,38 @@ KDSTA(:) = 0
 
 2 CONTINUE
 ICMDSTA = KOBODY
-IF(ICMDSTA == 0) GOTO 3
+IF (ICMDSTA /= 0) THEN
 
 !*          2.1   ACTIVE
 
-KDSTA(1) = IBITS(ICMDSTA, NCMDACBP, NCMDACOC)
+  KDSTA(1) = IBITS(ICMDSTA, NCMDACBP, NCMDACOC)
 
 !*          2.2   PASSIVE
 
-KDSTA(2) = IBITS(ICMDSTA, NCMDPABP, NCMDPAOC)
+  KDSTA(2) = IBITS(ICMDSTA, NCMDPABP, NCMDPAOC)
 
 !*          2.3   REJECTED
 
-KDSTA(3) = IBITS(ICMDSTA, NCMDREBP, NCMDREOC)
+  KDSTA(3) = IBITS(ICMDSTA, NCMDREBP, NCMDREOC)
 
 !*          2.4   BLACKLISTED
 
-KDSTA(4) = IBITS(ICMDSTA, NCMDBLBP, NCMDBLOC)
+  KDSTA(4) = IBITS(ICMDSTA, NCMDBLBP, NCMDBLOC)
 
 !*          2.5   NUMBER OF STATUSES
 
-KCOUNT = SUM(KDSTA)
+  KCOUNT = KDSTA(1) + KDSTA(2) + KDSTA(3) + KDSTA(4)
+
+ELSE
+
+  KDSTA(1) = 0
+  KDSTA(2) = 0
+  KDSTA(3) = 0
+  KDSTA(4) = 0
+  KCOUNT = 0
+
+ENDIF
+
 !*
 !     ------------------------------------------------------------------
 

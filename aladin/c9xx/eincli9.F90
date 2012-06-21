@@ -1,0 +1,253 @@
+SUBROUTINE EINCLI9
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE     
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON  
+USE YOMLUN   , ONLY : NULOUT
+
+#ifdef DOC
+!**** *EINCLI9*
+
+!     PURPOSE.
+!     --------
+
+!      Interpolation of aerosol fields
+
+!**   INTERFACE.
+!     ----------
+
+!     CALL EINCLI9
+
+!     METHOD.
+!     -------
+
+!      The data are read on unit 11, if available, then interpolated.
+!      Finally they are written on ALADIN clim file (unit 3).
+
+!     EXTERNALS.
+!     ----------
+
+!     ABOR1
+!     EGEO923
+!     EINTER2
+!     EBICLI
+!     FA-LFI package (FAITOU,LFILAF,FAIRME)
+!     CCHIEN
+
+!     AUTHORS.
+!     --------
+
+!         D. GIARD SEPT. 04 (from EINCLIR modified by F. BOUYSSEL)
+
+!     MODIFICATIONS.
+!     --------------
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
+!                        CAUTION : scaling should be checked in this case!           
+!        Modified 03-10-01 by M.Hamrud : CY28 Cleaning
+!        Modified 04-06-15 by F. Bouyssel : change of format and scaling for input
+!          climatological data, AEROS.URBAN is renamed by AEROS.SOOT accordingly
+!        Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and phased
+!                                        EINCLIR kept for older versions
+
+#endif
+                          
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+INTEGER(KIND=JPIM) :: JPNCH
+
+PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
+
+#ifdef DOC
+!     JPBY : Extra-latitudes 
+!          2 when INTER2 or INTER3 are used (even NDATY)
+!          1 when INTER4 or INTER5 are used (odd  NDATY)
+!     JPNCH: Number of fields to be processed.
+#endif
+
+REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
+REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
+REAL(KIND=JPRB) :: ZEPS, ZSCALE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) :: INIVL(JPNCH)
+INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
+ & INUM, IOS, IREP, ITFING, IXFING, IYFING, J, JF, JJ  
+
+CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
+CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
+
+LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH)
+LOGICAL :: LLIMST, LLDATA, LLOPEN
+
+
+#include "abor1.intfb.h"
+#include "cchien.intfb.h"
+#include "ebicli.intfb.h"
+#include "egeo923.intfb.h"
+#include "einter2.intfb.h"
+
+!     ------------------------------------------------------------------
+!*
+!     1. SET INITIAL VALUES.
+!        -------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
+
+!     Constants
+
+ZEPS=1.E-10_JPRB
+ZSCALE=1._JPRB
+
+!     Grids.
+
+ICO=NPINT*NPINT
+IDATX=NDATX+2*JPBX
+IDATY=NDATY+2*JPBY
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
+ITFING=IXFING*IYFING
+
+CALL EGEO923
+
+!     ALADIN fields
+
+INIV=0
+DO J=1,JPNCH
+  INIVL(J) =0
+  LLBIP(J)=.TRUE.
+  LLWRI(J)=.TRUE.
+  CLPRE(J)='SURF'
+ENDDO
+CLSUF(1)='AEROS.SEA   '
+CLSUF(2)='AEROS.LAND  '
+CLSUF(3)='AEROS.URBAN '
+CLSUF(4)='AEROS.DESERT'
+ZS(:,:)=0.0_JPRB
+
+!     ALADIN file identifiers
+
+INUM=3
+IREP=0
+IARI=0
+IARP=1
+CLNOMF='Const.Clim'
+CLNOMC='Const.Clim.Surfa'
+LLIMST=.TRUE.
+IMES=1
+
+IINF=0
+
+!     Data type
+
+IF (LIEEE) THEN
+  CLFORM='UNFORMATTED'
+  CALL ABOR1('EINCLI9 : STANDARD INPUT FILES NOT YET READY !')
+ELSE
+  CLFORM='FORMATTED'
+ENDIF
+
+!     ------------------------------------------------------------------
+!*
+!     2. OPEN FILES.
+!        -----------
+
+!     ALADIN file
+
+CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
+ & IMES,IARP,IARI,CLNOMC)  
+CALL CCHIEN(CLNOMC,INUM,IINF)
+
+!     External input data
+
+LLDATA=.FALSE.
+LLOPEN=.FALSE.
+IOS= 0
+INQUIRE(FILE='aero_GL',IOSTAT=IOS,EXIST=LLDATA,OPENED=LLOPEN)
+LLDATA= LLDATA .AND. (IOS == 0) .AND. .NOT.LLOPEN
+
+IF (LLDATA) THEN
+  OPEN(UNIT=11,FILE='aero_GL',FORM=CLFORM)
+ELSE
+  CALL ABOR1('EINCLI9 : INPUT DATA NOT AVAILABLE !')
+ENDIF
+
+!     ------------------------------------------------------------------
+!*
+!     3. READ AND INTERPOLATE DATA.
+!        --------------------------
+
+!     Allocate temporary space
+
+ALLOCATE ( ZFLD(IDATX,IDATY) )
+ALLOCATE ( ZZLA(NDATY) )
+ALLOCATE ( ZZLO(NDATX) )
+ALLOCATE ( ZRES(ITFING) )
+
+!     Read file header
+
+READ(11,9901) ZZLA
+READ(11,9901) ZZLO
+9901 FORMAT(5F15.4)
+
+!     Loop on fields
+
+DO JF=1,JPNCH
+
+  ZFLD(:,:)=0.0_JPRB
+  ZRES(:)=0.0_JPRB
+
+!     Read data
+  DO JJ=JPBY+1,JPBY+NDATY
+    READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
+  ENDDO
+
+!     Horizontal interpolation (12 points)
+  IFLD=1
+  CALL EINTER2(ZFLD,IDATY,IDATX,IFLD,ZRES,IYFING,IXFING,ITFING,&
+   & EDELX,EDELY,NPINT,ICO,NULOUT)  
+
+!     Copy and scale interpolated data
+  DO J=1,ITFING
+    ZS(J,JF)=MAX(0.0_JPRB,ZRES(J)/ZSCALE)
+  ENDDO
+
+ENDDO
+9902 FORMAT(12F10.6)
+
+!     Deallocate temporary space
+
+DEALLOCATE ( ZRES )
+DEALLOCATE ( ZFLD )
+DEALLOCATE ( ZZLA )
+DEALLOCATE ( ZZLO )
+
+!     Close input file
+
+CLOSE(11)
+
+!     ------------------------------------------------------------------
+!*
+!     4. WRITE FIELDS.
+!        -------------
+
+!     Biperiodize and write fields
+
+IFLD=JPNCH
+CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
+
+!     Close ALADIN file
+
+CALL LFILAF (IREP,INUM,.TRUE.)
+CALL FAIRME (IREP,INUM,'KEEP')
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI9',1,ZHOOK_HANDLE)
+END SUBROUTINE EINCLI9

@@ -50,6 +50,9 @@ SAVE
 !             It is true if NBZONL ne 0 or NBZONG ne 0
 !             or NDLUXG ne NDLON or NDGUXG ne NDGL
 
+!    NISNAX : zonal limit wavenumbers within the ellipse
+!    NISMAX : meridional limit wavenumbers within the ellipse
+
 INTEGER(KIND=JPIM) :: NS3DFD
 INTEGER(KIND=JPIM) :: NS2DFD
 INTEGER(KIND=JPIM) :: NS3DFI
@@ -69,6 +72,9 @@ LOGICAL :: LECOBI
 
 INTEGER(KIND=JPIM) :: NAS1B(0:JPN1SP)
 INTEGER(KIND=JPIM) :: NAS1E(0:JPN1SP)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: NISMAX(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NISNAX(:)
 
 !     ------------------------------------------------------------------
 END MODULE YEMDIM

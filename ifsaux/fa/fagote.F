@@ -10,7 +10,7 @@ C       ( Grib, Options Techniques Effectives )
 C**
 C     Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                 KNUMER (Entree) ==> Numero d'Unite Logique concernee;
-C                 KNGRIB (Entree) ==> Niveau de codage GRIB (0,1,2);
+C                 KNGRIB (Entree) ==> Niveau de codage GRIB (-1,0,1,2,3);
 C                 KNBPDG (Entree) ==> Nombre de bits par valeur point-
 C                                     de-grille;
 C                 KNBCSP (Entree) ==> Nombre de bits par partie reelle/
@@ -25,6 +25,8 @@ C                effective sur la troncature et sur le nombre de bits
 C                par valeur compactee.
 C                 
 C
+      USE FAMODU   , ONLY : LIFLAP   ,LISC2F
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -34,9 +36,8 @@ C
       INTEGER KDMOPL
 C
       INTEGER IMINIM, IREP, IRANGC, ITRONC, J, INIMES, IRANG, ITYPTR
-      INTEGER IPUILA
 C
-      LOGICAL LLVERF
+      LOGICAL LLVERF, LLMLAM
 C
 #include "facom2.h"
 C**
@@ -44,7 +45,7 @@ C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
       LLVERF=.FALSE.
-      IMINIM=MIN (1+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
+      IMINIM=MIN (2+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
       CALL FANUMU (KNUMER,IRANG)
 C
       IF (IRANG.EQ.0) THEN
@@ -54,9 +55,9 @@ C
         IREP=-64
         GOTO 1001
       ELSEIF (KNBPDG*KNBCSP.EQ.0 .AND. KNGRIB.GT.0) THEN
-        IREP=-64
+        IREP=-124
         GOTO 1001
-      ELSEIF (KNGRIB.GT.2) THEN
+      ELSEIF (KNGRIB.GT.3) THEN
         IREP=-96
         GOTO 1001
       ELSEIF (MAX (KNBPDG,KNBCSP).GT.NBIMAX) THEN
@@ -75,6 +76,7 @@ C
       IRANGC=NUCADR(IRANG)
       ITRONC=MTRONC(IRANGC)
       ITYPTR=NTYPTR(IRANGC)
+      LLMLAM=LIMLAM(IRANGC)
 C
       IF (KSTRON.GE.ITRONC) THEN
         IREP=-99
@@ -87,13 +89,34 @@ C**
 C     2.  -  STOCKAGE DES NOUVEAUX PARAMETRES.
 C-----------------------------------------------------------------------
 C
-      IPUILA=NPUFLA(IRANG)
+      IF (KPUILA.NE.NPUFLA(IRANG)) THEN
+        NPUFLA(IRANG)=KPUILA
+        LIFLAP(IRANG)=.TRUE.
+      ENDIF
+      IF (KSTRON.NE.NSTROF(IRANG)) THEN
+        NSTROF(IRANG)=KSTRON
+        LISC2F(IRANG)=.TRUE.
+      ENDIF
 C
+      IF ((NFGRIB(IRANG).EQ.3.OR.NFGRIB(IRANG).EQ.-1)
+     S  .AND.(KNGRIB.LT.3.AND.KNGRIB.GT.-1))           THEN
+        PRINT *,'-----------------'
+        PRINT *,'FAGOTE: WARNING!! Les champs spectraux NE devront',
+     S        ' PAS etre ranges comme dans le modele (rangt horiz.)',
+     S        ' pour l''unite logique ',KNUMER
+        PRINT *,'-----------------'
+      ENDIF
+      IF ((NFGRIB(IRANG).LT.3.AND.NFGRIB(IRANG).GT.-1)
+     S  .AND.(KNGRIB.EQ.3.OR.KNGRIB.EQ.-1))           THEN
+        PRINT *,'-----------------'
+        PRINT *,'FAGOTE: WARNING!! Les champs spectraux devront',
+     S        ' etre ranges comme dans le modele (rangt verti.) pour',
+     S        ' l''unite logique ',KNUMER
+        PRINT *,'-----------------'
+      ENDIF
       NFGRIB(IRANG)=KNGRIB
       NBFPDG(IRANG)=KNBPDG
       NBFCSP(IRANG)=KNBCSP
-      NSTROF(IRANG)=KSTRON
-      NPUFLA(IRANG)=KPUILA
       NMFDPL(IRANG)=KDMOPL
       IREP=0
 C
@@ -102,25 +125,6 @@ C de -1 pris par NBFPDG, NBFCSP, NSTROF et NPUFLA en
 C IRANG-ieme position.
 C
       CALL FAINOC ( IRANG )
-C
-      IF (KPUILA.NE.IPUILA) THEN
-        IPUILA=NPUFLA(IRANG)
-C
-        IF (IPUILA.GT.0) THEN
-C
-          DO 201 J=1,ITRONC
-          FLAP1D(J,IRANG)=XLAP1D(J,0)**IPUILA
-  201     CONTINUE
-C
-        ELSEIF (IPUILA.LT.0) THEN
-C
-          DO 202 J=1,ITRONC
-          FLAP1D(J,IRANG)=XLAP1D(J,1)**(-IPUILA)
-  202     CONTINUE
-C
-        ENDIF
-C
-      ENDIF
 C
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,

@@ -38,7 +38,7 @@ c***  Input variables
       integer, intent(in) :: kbuflensize ! Length of the GRIB-length array
       character*1, intent(in) :: cdoper  ! GRIBEX operation (e.g. 'D' or 'R')
 c***  Output variables
-      real,    intent(out):: pbuf(kbufsize)       ! Real array for GRIB-data
+      REAL,    intent(out):: pbuf(kbufsize)       ! Real array for GRIB-data
       integer, intent(out):: kbuflen(kbuflensize) ! GRIB-length array
       integer, intent(out):: kcode(kbuflensize)   ! Code number per field
       integer, intent(out):: kdate(kbuflensize)   ! Field date

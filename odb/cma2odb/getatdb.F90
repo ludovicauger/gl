@@ -1,11 +1,12 @@
 SUBROUTINE getatdb(cdretr, kset, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE odb, only : ODB_getsize, ODB_get
+USE yomoml
+USE odb_module
+USE odbgetput, only : ODB_get
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NGTHR1, NGTHR2, NSTRO3
-USE YOMCOCTP, only : NSATEM, NSCATT, NSATOB
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM,&
+  & NSCATT, NSATOB, NRADAR
 USE YOMCOCTP, only : NSTOVS, NSTMCD
 USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda
@@ -16,26 +17,27 @@ INTERFACE
 #include "getactivedb.h"
 #include "abortdb.h"
 #include "append_num.h"
-#include "mapvardb.h"
+#include "mapdb.h"
 END INTERFACE
 
 character(len=*), intent(in) :: cdretr
 INTEGER(KIND=JPIM)         , intent(in) :: kset, kinfolen
 INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
-INTEGER(KIND=JPIM) :: ipool, iret, inrow, incol, INCOLV(1),ildrow, itype, inra, inrow_dummy
+INTEGER(KIND=JPIM) :: ipool, iret, inrow, incol, ildrow, itype, inra, inrow_dummy
 INTEGER(KIND=JPIM), parameter :: imult = 100
-INTEGER(KIND=JPIM) :: iobt, icdt, ihandle
-INTEGER(KIND=JPIM) :: iset
+INTEGER(KIND=JPIM) :: iobt, icdt, ihandle, iretdummy
+INTEGER(KIND=JPIM) :: iset, j
 logical :: llget
 character(len=80) ::  cltable
-character(len=80) ::  cltablev(1)
+character(len=128), allocatable :: clvar(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
-!$OMP CRITICAL
-
 IF (LHOOK) CALL DR_HOOK('GETATDB',0,ZHOOK_HANDLE)
+
+!$ CALL COML_SET_LOCK()
+
 ihandle = getactivedb()
 
 inrow = 0
@@ -69,31 +71,33 @@ if (len(cdretr) >= 4) then
         cltable = '@atovs'
       ELSEIF (icdt == NSSMI) then
         cltable = '@ssmi'
-      ELSEIF (icdt == NGTHR1 .or. icdt == NGTHR2) then
-        cltable = '@rtovs'
-      ELSEIF (icdt == NSTRO3) then
+      else if (icdt == NSTRO3) then
         cltable = '@reo3'
-      ELSEIF (icdt == NSTOVS .or. icdt == NSTMCD) then
-        cltable = '@satem'
       endif
-    ELSEIF (iobt == NSATOB) then
+    else if (iobt == NSATOB) then
       cltable = '@satob'
 !    else if (iobt == NSCATT .and. icdt == NSCAT2) then
-    ELSEIF (iobt == NSCATT) then
+    else if (iobt == NSCATT) then
       cltable = '@scatt'
+    else if (iobt == NRADAR) then
+      if (icdt == 0) then
+	 cltable = '@radar_station'
+      else
+	cltable = '@radar'
+      endif
     endif
   endif
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,2i8,i4,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '> GETATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
-   & ', obstype=',iobt,', codetype=',icdt, &
-   & ', sizes=',inrow,ildrow,incol,', llget=',llget, &
-   & ', cltable='//trim(cltable)//')' 
+      ODBMP_myproc, &
+      '> GETATDB[it#',it,'](retr='//trim(cdretr)// &
+      ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
+      ', poolno=',ipool, &
+      ', obstype=',iobt,', codetype=',icdt, &
+      ', sizes=',inrow,ildrow,incol,', llget=',llget, &
+      ', cltable='//trim(cltable)//')'
 endif
 
 if (LACTIVERETR) then
@@ -333,41 +337,6 @@ case ('@SATBODY')
   NROWS_SATBODY=inrow
   NCOLS_SATBODY=incol
 
-case ('@SATSLEV')
-  cltable = trim(cltable)//'_slev'
-  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(SATSLEV)) nullify(SATSLEV)
-  if (llget) ildrow = inra
-  allocate(SATSLEV(ildrow, 0:incol))
-  if (llget) then
-    inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, SATSLEV, inrow, poolno=ipool)
-    if (kinfolen >= 1) kinfo(1) = iret
-  else
-    SATSLEV(:,:) = 0
-  endif
-  NROWS_SATSLEV=inrow
-  NCOLS_SATSLEV=incol
-
-case ('@SATMLEV')
-  cltable = trim(cltable)//'_mlev'
-  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(SATMLEV)) then
-    deallocate(SATMLEV)
-    nullify(SATMLEV)
-  endif
-  if (llget) ildrow = inra
-  allocate(SATMLEV(ildrow, 0:incol))
-  if (llget) then
-    inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, SATMLEV, inrow, poolno=ipool)
-    if (kinfolen >= 1) kinfo(1) = iret
-  else
-    SATMLEV(:,:) = 0
-  endif
-  NROWS_SATMLEV=inrow
-  NCOLS_SATMLEV=incol
-
 case ('@SATPRED')
   cltable = trim(cltable)//'_pred'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
@@ -426,9 +395,12 @@ if (incol <= 0) then
 endif
 
 if (incol > 0.and. cltable /= ' ') then
-  incolv(1)=incol
-  cltablev(1)=cltable
-  CALL mapvardb(1, cltablev, incolv)
+  allocate(clvar(incol))
+  iretdummy = ODB_getnames(ihandle, cltable, 'name', clvar)
+  do j=1,incol
+    CALL mapdb(clvar(j), j)
+  enddo
+  deallocate(clvar)
 endif
 
 CACTIVERETR = cdretr
@@ -436,7 +408,7 @@ LACTIVERETR = .TRUE.
 
 9999 continue
 
-!$OMP END CRITICAL
+!$ CALL COML_UNSET_LOCK()
 
 IF (LHOOK) CALL DR_HOOK('GETATDB',1,ZHOOK_HANDLE)
 

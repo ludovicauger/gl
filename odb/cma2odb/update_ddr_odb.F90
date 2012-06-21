@@ -40,7 +40,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',0,ZHOOK_HANDLE)
-call helber('Begin UPDATE_DDR_ODB')
 
 lenddr = size(zddr)
 
@@ -106,27 +105,23 @@ endif
 do jpool=1,numpools
   ipoolno = mypools(jpool)
 
-  call helber('Before CALL initddrs')
   CALL initddrs(log_io, ipoolno, KANDAT, KANTIM, knmxupd, glob_numpools, &
    & tsl, numtsl, zddr, lenddr, LDddr_init) 
 
 !-- Pass timeslot info to the @index-table, if asked
   if (LDmake_tslotindex) then
-    call helber('Before CALL tslotindex')
     CALL tslotindex(ipoolno,KANDAT,KANTIM,numtsl,tsl)
   endif
 
 !-- Handle the remaining tables (INDEX & DDRS & DESC)
 !   ... and possible (lat,lon) & statid transformations (if LDtransform=.true.)
 
-  call helber('Before CALL shuffle_rest')
   CALL shuffle_rest(ipoolno, kandat, kantim, &
    & lenddr, zddr, LDtransform, numtsl, knmxupd) 
 enddo ! jpool=1,numpools
 
 deallocate(mypools)
 
-call helber('End UPDATE_DDR_ODB')
 IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE update_ddr_odb

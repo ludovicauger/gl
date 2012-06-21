@@ -6,7 +6,9 @@ aux/cma_stat.c
 aux/fileutil.c
 aux/ioassign_hash.c
 aux/ioassign_read.c
+aux/ioassign_write.c
 aux/ioconcat.c
+aux/iocopy.c
 aux/iogetattr.c
 aux/iogetsize.c
 aux/ioknowncmd.c
@@ -15,7 +17,9 @@ aux/iosetbuf.c
 aux/iostrdup.c
 aux/iostuff_init.c
 aux/iotimes.c
+aux/magicwords.c
 aux/memory.c
+aux/swapbytes.c
 compiler/cmd.c
 compiler/copyfile.c
 compiler/defines.c
@@ -26,3 +30,12 @@ compiler/odb98.c
 compiler/regex.c
 compiler/tree.c
 compiler/yacc.y
+include/alloc.h
+include/cmaio.h
+include/defs.h
+include/ioassign.h
+include/iostuff.h
+include/magicwords.h
+include/pcma_extern.h
+include/privpub.h
+include/swapbytes.h

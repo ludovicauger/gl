@@ -2,7 +2,6 @@ SUBROUTINE CPCLIMI(KLA,KLON,KLONN,KLOS,KLOSS,PFIELD,KL0,KFPRGP,KCOD)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,&
@@ -112,6 +111,7 @@ USE YOMMP    , ONLY : NFPSTA   ,NFPONL   ,NFPOFF   ,&
 !        G.Mozdzynski 02-10-01: support for radiation on-demand comms
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,14 +139,9 @@ INTEGER(KIND=JPIM) :: IDIM1N, IDIM1X, IDIM2N, IDIM2X,&
  & JF, JGLLOC, JKGLO, JROF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "fpscaw.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
 

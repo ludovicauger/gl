@@ -1,6 +1,6 @@
 SUBROUTINE GPSPVAD( &
  ! - INPUT --------------------------------------------------------------
- & CDCONF,LDNHSITER,LDLADNMI,KST,KEND,&
+ & LDLADNMI,KST,KEND,&
  ! - INPUT-OUTPUT -------------------------------------------------------
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
  & PRE0,PRE0L,PRE0M,PRE9,&
@@ -9,83 +9,73 @@ SUBROUTINE GPSPVAD( &
  ! - INPUT-TEST ---------------------------------------------------------
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LFULLIMP ,LNHDYN
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------------------
 !**** *GPSPVAD* - 
 
-!     Purpose.
-!     --------
+! Purpose
+! -------
 
-!**   Interface.
-!     ----------
-!        *CALL* *GPSPVAD(...)*
+! Interface
+! ---------
+!   abbreviation "prehyds" means "hydrostatic surface pressure".
 
-!        Explicit arguments :
-!        --------------------
+!   INPUT:
+!   ------
+!   LDLADNMI           : .T.: adiabatic NMI
+!   KST                : start of work
+!   KEND               : depth of work
 
-!        abbreviation "prehyds" means "hydrostatic surface pressure".
+!   INPUT-OUTPUT:
+!   -------------
+!   PSPT0,PSPT0L,PSPT0M: log(prehyds) and derivatives at t.
+!   PSPT9              : log(prehyds) at t-dt.
+!   PRE0,PRE0L,PRE0M   : prehyds and derivatives at t.
+!   PRE9               : prehyds at t-dt.
 
-!        INPUT:
-!        ------
-!        CDCONF             : configuration of work.
-!        LDNHSITER          : .T.: iterative step in NH
-!        LDLADNMI           : .T.: adiabatic NMI
-!        KST                : start of work
-!        KEND               : depth of work
+!   INPUT-TRAJECTORY:
+!   -----------------
+!   PSPT5L,PSPT5M      : cf. PSPT0L,PSPT0M.
+!   PRE5               : cf. PRE0.
+!   PRE95              : cf. PRE9.
 
-!        INPUT-OUTPUT:
-!        -------------
-!        PSPT0,PSPT0L,PSPT0M: log(prehyds) and derivatives at t.
-!        PSPT9              : log(prehyds) at t-dt.
-!        PRE0,PRE0L,PRE0M   : prehyds and derivatives at t.
-!        PRE9               : prehyds at t-dt.
+!   INPUT-TEST:
+!   -----------
+!   CDLOCK             : contains the name of the current subroutine;
+!                        is used to check the number of dummy arguments.
 
-!        INPUT-TRAJECTORY:
-!        -----------------
-!        PSPT5L,PSPT5M      : cf. PSPT0L,PSPT0M.
-!        PRE5               : cf. PRE0.
-!        PRE95              : cf. PRE9.
+! Externals
+! ---------
 
-!        INPUT-TEST:
-!        -----------
-!        CDLOCK             : contains the name of the current subroutine;
-!                             is used to check the number of dummy arguments.
+! Method
+! ------
 
-!        Implicit arguments :
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-
-!     Reference.
-!     ----------
+! Reference
+! ---------
        
-!     Author.
-!     -------
-!      C. Fischer : 02-06-27  * METEO-FRANCE *
+! Author
+! ------
+!   27-Jun-2002 C. Fischer (METEO-FRANCE)
 
-!     Modifications.
-!     --------------
-!        M.Hamrud  01-Oct-2003 : CY28 Cleaning
-!        K. Yessad (Dec 2003)  : mult/div by GM has moved in GPMPFC_GMVS.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!      Dec-2003 K. Yessad  mult/div by GM has moved in GPMPFC_GMVS.
+!   09-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -106,7 +96,7 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF
-LOGICAL :: LLCT,LL9,LLPRE9
+LOGICAL :: LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -122,9 +112,15 @@ IF(CDLOCK /= 'GPSPVAD') CALL ABOR1('GPSPVAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-LLCT=(LFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF == 'S')
-LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
-LLPRE9=LL9.AND.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)
+IF (.NOT.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)) THEN
+  LLPRE9=.FALSE.
+ELSE
+  IF (LTWOTL) THEN
+    LLPRE9=(NCURRENT_ITER > 0 .AND. LPC_FULL)
+  ELSE
+    LLPRE9=(NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)
+  ENDIF
+ENDIF
 
 DO JROF=KST,KEND
   PRE0(JROF,NFLEVG)=PRE0(JROF,NFLEVG)+PSPT5M(JROF)*PRE0M(JROF)

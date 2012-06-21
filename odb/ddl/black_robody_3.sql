@@ -12,10 +12,10 @@ SET $tslot = -1;
 CREATE VIEW black_robody_3 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
-         status@body  UPDATED,                  // possibly updated (in ECMA)
-         blacklist@body  UPDATED,               // possibly updated (in ECMA)
-         anflag  UPDATED,                       // possibly updated (in ECMA)
-	 event1@body  UPDATED,                  // possibly updated (in ECMA)
+         status@body  UPDATED,         // possibly updated (in ECMA)
+         blacklist@body  UPDATED,      // possibly updated (in ECMA)
+         anflag  UPDATED,              // possibly updated (in ECMA)
+     	 event1@body  UPDATED,         // possibly updated (in ECMA)
          vertco_type,                  // r/o
          varno,                        // r/o
          ppcode,                       // r/o

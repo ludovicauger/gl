@@ -114,7 +114,6 @@ REAL(KIND=JPRB) :: ZDUMMY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "broadcint.intfb.h"
 #include "commjbdat.intfb.h"
 #include "sujbcosu.intfb.h"
 #include "suprecov.intfb.h"
@@ -124,7 +123,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        0. Describe initialization method
 
 IF (LHOOK) CALL DR_HOOK('SUJBDAT',0,ZHOOK_HANDLE)
-CALL GSTATS(1921,0)
 IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
  & CALL ABOR1('BAD INTERFACE TO SUJBDAT')  
 
@@ -146,6 +144,7 @@ ENDIF
 IOMASTER=1
 IF (CDJBTYPE=='STABAL96') CLFILE='stabal96.cv'
 IF (MYPROC==IOMASTER) THEN
+  CALL GSTATS(1705,0)
   WRITE(NULOUT,*) '  Opening input file ',CLFILE
   OPEN(NULTMP,FILE=clfile,FORM='unformatted')
   READ(NULTMP) CLID
@@ -170,13 +169,11 @@ IF (MYPROC==IOMASTER) THEN
   IDIMF(1)=INMAXF
   IDIMF(2)=INLEVF
   CLOSE(NULTMP)
+  CALL GSTATS(1705,1)
 ENDIF
-CALL GSTATS(1921,1)
 
 IF (NPROC>1) THEN
-  CALL GSTATS(667,0)
   CALL BROADCINT(IDIMF,2,IOMASTER,MTAGFCE+146)
-  CALL GSTATS(667,1)
   INMAXF=IDIMF(1)
   INLEVF=IDIMF(2)
 ENDIF
@@ -203,7 +200,7 @@ ENDIF
 
 !           1.1 Read GSA covariances on master PE
 
-CALL GSTATS(1921,0)
+CALL GSTATS(1705,0)
 IF (MYPROC==IOMASTER) THEN
 
 !         1.1.1. Open & read GSA file header
@@ -299,7 +296,7 @@ IF (MYPROC==IOMASTER) THEN
     CALL ABOR1('Unknown CDJBTYPE for data input')
   ENDIF
 ENDIF
-CALL GSTATS(1921,1)
+CALL GSTATS(1705,1)
 
 !        1.2  Broadcast covariances on all PEs
 
@@ -310,20 +307,17 @@ ENDIF
 
 !        1.9 Determine model vertical geometry
 
-CALL GSTATS(1921,0)
 IF (CDJBTYPE=='STABAL96') THEN
   CALL SUPRECOV(KPRT,.FALSE.,ZSIG,.FALSE.,ZVI,ZPDAT,NFLEVG+1,ILV100)
   WRITE(NULOUT,*) ' 100hPa is just below level no.',ILV100
   ILV100=0    ! temporary patch for historical reasons
 ENDIF
-CALL GSTATS(1921,1)
 
 !---------------------------------------------------------------------------
 
 !       2. Load covariance arrays
 
 IF (CDJBTYPE=='STABAL96') THEN
-  CALL GSTATS(1921,0)
   WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
   IF (NFLEVG/=NFLEVG) CALL ABOR1(&
    & 'Vertical interpolation of Jb-STABAL is not implemented.')  
@@ -335,12 +329,10 @@ IF (CDJBTYPE=='STABAL96') THEN
   PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
   PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
   IF (YO3%LSP) PCOVO3(:,:,0:IMN)  =ZFCOVO3(:,:,0:IMN)
-  CALL GSTATS(1921,1)
 ENDIF
 
 !         2.5  Prepare total energy weights if applicable
 
-CALL GSTATS(1921,0)
 IF (LJBENER.OR.(RAMENER>0.0_JPRB)) THEN
 !       fill arrays with inverse of SCALP (total energy weights)
 !       times 2n+1 times arbitrary scaling
@@ -417,7 +409,6 @@ DO J1=1,ILV100
   PCOVQ(J1,J1+1:NFLEVG,:)=0.0_JPRB
   PCOVQ(J1+1:NFLEVG,J1,:)=0.0_JPRB
 ENDDO
-CALL GSTATS(1921,1)
 !------------------------------------------------------------------------
 
 !       5.  Any other covariance preprocessing
@@ -426,7 +417,6 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
 
 !mf     Security : force covariances for vor/div at n=0 to n=1 values
 
-  CALL GSTATS(1921,0)
   PCOVP(:,:,0)=PCOVP(:,:,1)
   PCOVD(:,:,0)=PCOVD(:,:,1)
 !       Dummy covariances for old mass
@@ -434,18 +424,15 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
   DO JJ=1,NFLEVG
     PCOVU(JJ,JJ,:)=1.0_JPRB
   ENDDO
-  CALL GSTATS(1921,1)
 ENDIF
 
 !       5.1  Make covariance matrices compactly supported
 
 IF (LCORCOSU) THEN
-  CALL GSTATS(1921,0)
   IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     CALL SUJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,PCOVO3,&
      & SIZE(PCOVP,1),SIZE(PCOVP,3))  
   ENDIF
-  CALL GSTATS(1921,1)
 ENDIF
 
 IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)

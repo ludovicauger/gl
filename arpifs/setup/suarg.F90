@@ -19,6 +19,7 @@ USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : MYPROC   
 USE YOMFPCT0 , ONLY : NFPCT0
 USE MPL_MODULE
+
 #ifdef DOC
 
 !**** *SUARG*   - Routine to initialize common containing command line argument
@@ -71,6 +72,7 @@ USE MPL_MODULE
 !        Modified : 01-02-06 by S.Martinez : move GETOPT to GET_OPT (!!!)
 !        Modified : 01-03-20 Ryad El Khatib : "927 without command line options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G.Mozdzynski  03-12-12 Broadcast commmand line arguments
 !     ------------------------------------------------------------------
 #endif
 
@@ -102,6 +104,7 @@ INTEGER(KIND=JPIM) :: IABORT, IDGEMU, IDGNH, IDIMEN, IDIMLOEN,&
  & IUSMAX, IUSSSS, IUSTTYP, IWORD, JGL, JLEV  
 
 LOGICAL :: LLEXIST, LLFICP, LLGGEXIST, LLMAP, LLSPEXIST, LLARPEGE
+LOGICAL :: LLARGBROADCAST=.FALSE.
 
 REAL(KIND=JPRB) :: Z_RINC, ZEPS, ZFPDAT, ZLOCEN, ZMUCEN, ZPREF, ZSTRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -145,7 +148,18 @@ ILEVMX=JPMXLEV
 !              ---------------------------------
 
 200 CONTINUE
-IOPTVAL=GET_OPT(CLOPTP,CLARG)
+IF( LLARGBROADCAST )THEN
+  if( myproc == 1 )then
+    IOPTVAL=GET_OPT(CLOPTP,CLARG) 
+  endif
+  if( nproc > 1 )then
+    ITAG=1234
+    CALL MPL_BROADCAST(IOPTVAL,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:IOPTVAL')
+    CALL MPL_BROADCAST(CLARG,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:CLARG')
+  endif
+ELSE
+  IOPTVAL=GET_OPT(CLOPTP,CLARG)
+ENDIF
 CLOPT=CHAR(IOPTVAL)
 IF(IOPTVAL > 0) THEN
 !             command line option '-n' is included to allow IFS to be called

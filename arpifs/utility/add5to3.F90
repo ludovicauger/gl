@@ -18,10 +18,10 @@ SUBROUTINE ADD5TO3
 !        Modified 97-12-01 by E.Holm    : Ozone included
 !        C. Fischer 00-06-20: add mean wind for LAM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
@@ -31,12 +31,12 @@ USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
 !           ------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ADD5TO3',0,ZHOOK_HANDLE)
 SPVOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SPDIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)

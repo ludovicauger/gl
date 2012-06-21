@@ -140,6 +140,10 @@ c
       endif
   906 format (/" m1qn3: descent direction d: ",
      /        "angle(-g,d) = ",f5.1," degrees")
+
+c---- Initialize run-time predictor
+
+      call predict_runtime (0,itmax,eps1,epsg)
 c
 c---- Debut de l'iteration. on cherche x(k+1) de la forme x(k) + t*d,
 c     avec t > 0. On connait d.
@@ -147,6 +151,7 @@ c
 c         Debut de la boucle: etiquette 100,
 c         Sortie de la boucle: goto 1000.
 c
+
       iter_loop:do
 
       niter=niter+1
@@ -413,6 +418,11 @@ c
           r1=r1*180./pi
           write (io,906) r1
       endif
+
+c---- Predict remaining runtime
+
+      call predict_runtime (niter,itmax,eps1,epsg)
+c
 c
 c---- on poursuit les iterations
 c

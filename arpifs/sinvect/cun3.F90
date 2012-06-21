@@ -55,12 +55,12 @@ SUBROUTINE CUN3
 !        P.Smolikova    : 02-09-30 interface to SUSPEC for d4 in NH
 !        C.Fischer      : 03-10-01 remove call to suellt7
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
  & SPGFL    ,SPSPD   ,SPSVD    ,&
@@ -107,10 +107,6 @@ LOGICAL :: LLFIRST, LLINOR, LLSKF, LLSPOR, &
 
 REAL(KIND=JPRB) :: ZDUMMY, ZF, ZFI, ZGI, ZKAPA, ZPS01, ZPS03, ZRITZ, ZVAZGNO
 
-INTERFACE
-#include "suspec.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
@@ -135,6 +131,7 @@ END INTERFACE
 #include "suallt7.intfb.h"
 #include "suobs.intfb.h"
 #include "suscal.intfb.h"
+#include "suspec.intfb.h"
 #include "suunlt.intfb.h"
 #include "wrtllcz.intfb.h"
 

@@ -1,5 +1,5 @@
 :
-#obstat_init          version:  20030724
+#obstat_init          version:  20040709
 set -euxv
 
 #=======================================================================
@@ -103,7 +103,7 @@ STDEV=yes          # put yes to replace rms by std.dev
 #OVERFILE=stat00011998102006 #(optional) file with statistics to overlay on plot
 #
 
-HUMMINLEV=300.     # limit TEMP humidity vertical scale to HUMMINLEV hPa
+HUMMINLEV=70.       # limit TEMP humidity vertical scale to HUMMINLEV hPa
 #  use these to raise the print level of the bufr cracking & stop it early
 #IVERB=1            # verbosity level (0 to 5)
 #IMAXREAD=50        # if specified, number of bufr reads before stopping 

@@ -38,27 +38,28 @@ SUBROUTINE CTL1
 !     --------------
 !        ORIGINAL : 89-04-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMTLEVOL, ONLY : LTLEVOL
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-
-!*       1.    INITIALIZE YOMCT1.
-!              ------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "su1yom.intfb.h"
 #include "testli.intfb.h"
 #include "testlievol.intfb.h"
+
+!     ------------------------------------------------------------------
+
+!*       1.    INITIALIZE YOMCT1.
+!              ------------------
+
 IF (LHOOK) CALL DR_HOOK('CTL1',0,ZHOOK_HANDLE)
 CALL SU1YOM
 IF (LTLEVOL) THEN

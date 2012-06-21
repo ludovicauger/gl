@@ -8,15 +8,19 @@
 #
 #
 
-args=
-rmlinks=
+set +eu
+
+args=""
+rmlinks=""
 
 for f in $*
 do
-  echo $f | egrep '\.F90$' >/dev/null 2>&1
-  if [[ $? -eq 0 ]] ; then
+  rc=0
+  echo $f | egrep '\.F90$' >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then
     name=$(echo $f | sed 's/\.F90$/.f90/')
-    ln -s $f $name >/dev/null 2>&1
+    [[ ! -f $name ]] || rm -f $name
+    ln -s $f $name >/dev/null 2>&1 || :
     rmlinks="$rmlinks $name"
     args="$args $name"
   else
@@ -26,8 +30,8 @@ done
 
 rc=0
 cmd="f90 $args"
-echo "Running $cmd ..."
-$cmd || rc=$?
+echo "$cmd"
+      $cmd || rc=$?
 
 rm -f $rmlinks
 

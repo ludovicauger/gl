@@ -35,13 +35,13 @@ if (.not. obsproc_init_done) then
     CALL subuoctp(ion)
     CALL setbufr(ion)
 
-    #ifdef OBSOLETE
+#ifdef OBSOLETE
     IBIGVALU = 0
     ISPEEDUP = 1 ! Always recalculate the pointers
 !    ISPEEDUP = 0 ! Do not recalculate the pointers
     INEWKEY  = 0
     CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
-    #else
+#else
     IBIGVALU = 0
     ISPEEDUP = 0
     INEWKEY  = 0
@@ -53,7 +53,7 @@ if (.not. obsproc_init_done) then
 !        call BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
     call BUSET(IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE,&
      & IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   ) ! From EMOSLIB 
-    #endif
+#endif
 
 !  IREQ(1) = 1 ! Original obs. w/o quality control
 !  IREQ(2) = 2 ! Partial expansion

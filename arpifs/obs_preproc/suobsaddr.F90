@@ -29,6 +29,7 @@ SUBROUTINE SUOBSADDR(KTSLOTNO)
 !     -------------
 !        S.Saarinen 2002-06-19 : ORIGINAL (ECMWF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,7 +156,7 @@ DO JOBS=1,IRET
   JTSLOT = MOBSU(JOBS, MDB_TSLOT_AT_INDEX)
   IOTP = MOBSU(JOBS, MDBOTP)
   IF (IOTP == NSATEM) THEN
-    ICDTYP = MOBSU(JOBS,MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+    ICDTYP = MOBSU(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP == NGTHR1 .OR. ICDTYP == NGTHR2 .OR.&
        & ICDTYP == NGTHRB .OR.&
        & ICDTYP == NSTMCD .OR.&

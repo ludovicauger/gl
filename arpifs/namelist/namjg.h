@@ -8,18 +8,18 @@
 
 NAMELIST/NAMJG/&
              &NGEOBAL, NGEOCOR, NJBVERB, &
-             &N_FCDIFFS, N_DIFFS_PER_REF, NSMIN_WAVELET, &
+             &N_BGMEMBERS, N_BGDATES, NSMIN_WAVELET, &
+             &CINBGSTATES, &
+             &REDNMC, RAMENER, RSCENER, SKYLINE_TOL, &
              &NPSMAX, &
-             &CINFCDF, CINREF, &
-             &REDNMC, RAMENER, RSCENER, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
              &LCFCE,   LJBTEST, L_JBVCOORD, &
              &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
+             &LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
              &LJBBALBETA, &
              &LJBENER, LCORCOSU, LSPFCE,&
-             &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
-             &LJBWFDMEM
+             &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM
 
 !     ------------------------------------------------------------------
 

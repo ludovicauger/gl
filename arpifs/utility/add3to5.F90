@@ -34,10 +34,10 @@ SUBROUTINE ADD3TO5
 !        Modified 97-12-01 by E.Holm    : Ozone included
 !        Modified 97-05-23 by L. Dragulanescu: Mean wind for ALADIN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
@@ -47,12 +47,12 @@ USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
 !           ------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ADD3TO5',0,ZHOOK_HANDLE)
 SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)

@@ -2,7 +2,6 @@ SUBROUTINE SURFPBUF
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPC   , ONLY : NFPCLI
 USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY  ,NFPRGPG  ,NFPRGPL  ,&
@@ -79,6 +78,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPROMEL ,NSTREFP  ,NFPEG    ,EFPGM    , &
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,16 +97,13 @@ INTEGER(KIND=JPIM) :: IEND, JBLOC, ILAST, IOFF, IPARAM, &
  & IST, ISTRIN, JEPCT, JFIELD, JFLD, JFP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "ircvezon.intfb.h"
 #include "ircvgpffp.intfb.h"
 #include "isndezon.intfb.h"
 #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"
+#include "sc2wrgfp.intfb.h"
 #include "sufpsc2b.intfb.h"
 
 !     ------------------------------------------------------------------

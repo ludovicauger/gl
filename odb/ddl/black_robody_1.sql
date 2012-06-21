@@ -10,12 +10,12 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW black_robody_1 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
+  SELECT seqno,                        // r/o MUST BECOME FIRST
          entryno,                      // r/o
-         status@body  UPDATED,                  // possibly updated (in ECMA)
-         blacklist@body  UPDATED,               // possibly updated (in ECMA)
-         anflag  UPDATED,                       // possibly updated (in ECMA)
-	 event1@body  UPDATED,                  // possibly updated (in ECMA)
+         status@body  UPDATED,         // possibly updated (in ECMA)
+         blacklist@body  UPDATED,      // possibly updated (in ECMA)
+         anflag  UPDATED,              // possibly updated (in ECMA)
+    	 event1@body  UPDATED,         // possibly updated (in ECMA)
          vertco_type,                  // r/o
          varno,                        // r/o
          ppcode,                       // r/o
@@ -32,7 +32,8 @@ CREATE VIEW black_robody_1 AS
      OR  (obstype = $temp)
      OR  (obstype = $pilot)
      OR  ((obstype = $satem)
-    AND   ((obschar.codetype = 86) OR (obschar.codetype = 186)))
+    AND   ((codetype = 86) OR (codetype = 186)))
+//  AND   ((obschar.codetype = 86) OR (obschar.codetype = 186)))
      OR  (obstype = $paob))
     AND  (kset = $kset)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))

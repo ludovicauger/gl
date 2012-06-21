@@ -14,7 +14,7 @@ SUBROUTINE LARCINA( &
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
  & PLON,PLAT,PO,PQ,&
- & PUF0,PVF0,PWF0,&
+ & PUF0,PVF0,PWF0,PWFSM,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,&
@@ -138,6 +138,7 @@ SUBROUTINE LARCINA( &
 !          PUF0    - Interpolated U-"(a/rs)*wind".
 !          PVF0    - Interpolated V-"(a/rs)*wind".
 !          PWF0    - Interpolated "etadot".
+!          PWFSM   - Smoothly interpolated "etadot".
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -282,17 +283,19 @@ SUBROUTINE LARCINA( &
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hortal      01-Dec-2003 Vertical trajectory smoothing
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVER  , ONLY : LVSPLIP
+USE YOMCVER  , ONLY : LVSPLIP  ,LSVTSM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -357,6 +360,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWFSM(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
@@ -369,18 +373,16 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ISEP (KPROMA)
 INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
-
 INTEGER(KIND=JPIM) :: IHOR, IMINSEP, IVSEP, IWIS, JLEV, JROF
-
 LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elarche.intfb.h"
@@ -388,12 +390,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laitli.intfb.h"
 #include "larche.intfb.h"
 #include "lascaw.intfb.h"
+#include "laismoo.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LARCINA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCINA',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCINA') CALL ABOR1('LARCINA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -534,9 +540,14 @@ IF (LDINTV) THEN
   CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PWRL0,PWF0)  
+  IF(LSVTSM) THEN
+    CALL LAISMOO(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PDLO,KL0,PDVER,&
+     & PWRL0,PWFSM)  
+  ENDIF
 ENDIF
-IF (LHOOK) CALL DR_HOOK('LARCINA',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCINA',1,ZHOOK_HANDLE)
 END SUBROUTINE LARCINA

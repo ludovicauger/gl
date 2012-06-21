@@ -6,7 +6,6 @@ NFRRES=1,
 NRESTS=-1,-32767,
 /
 &NAERAD
-NRADFR=-3,
 NRINT=4,
 NRPROMA=${eps_nrproma},
 NOZOCL=1,

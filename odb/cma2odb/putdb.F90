@@ -3,7 +3,7 @@ SUBROUTINE putdb(cdretr, kversion, kret, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE yomoml
 USE yomdb
 USE odbshared, only : db_trace
 USE odbmp, only : ODBMP_myproc
@@ -11,8 +11,8 @@ USE context, only : mctx_debug_proc
 
 implicit none
 INTERFACE
-#include "getactivedb.h"
 #include "abortdb.h"
+#include "getactivedb.h"
 #include "ctxputdb.h"
 END INTERFACE
 
@@ -26,14 +26,13 @@ REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: ihandle
 INTEGER(KIND=JPIM) :: infotrace(10)
-INTEGER(KIND=JPIM) :: rc, idctx
+INTEGER(KIND=JPIM) :: rc, idctx, ifailmsg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
-!$OMP CRITICAL
-
 IF (LHOOK) CALL DR_HOOK('PUTDB',0,ZHOOK_HANDLE)
+
 ihandle = getactivedb()
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
@@ -54,8 +53,7 @@ if (db_trace) then
   infotrace(:) = 0
   infotrace(1) = kversion
   infotrace(2) = kret
-  clinfo = 'PUTDB('//trim(cdretr)//')'
-  CALL codb_trace(ihandle,1,clinfo,infotrace,2)
+  CALL codb_trace(ihandle,1,'PUTDB('//trim(cdretr)//')',infotrace,2)
 endif
 
 if (CACTIVERETR /= cdretr) then
@@ -64,10 +62,18 @@ if (CACTIVERETR /= cdretr) then
    & trim(CACTIVERETR)//'"',-1) 
 endif
 
+!$ CALL COML_SET_LOCK()
+
 !-- Get context id for the current (database,retrieval,version)-triplet
-CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, rc)
+ifailmsg = 1
+CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
+
+!$ CALL COML_UNSET_LOCK()
 
 if (rc < 0) then
+  write(0,*)'*** Error in PUTDB: Failed to obtain context id : rc =',rc
+  write(0,*)'    Retr="'//trim(cdretr)//'", DB="'//trim(COPENDB(NACTIVEDB))//&
+      '", kversion=',kversion
   CALL abortdb('PUTDB', &
    & 'Unable to obtain context id for '// &
    & 'retrieval="'//trim(cdretr)//'",'// &
@@ -85,8 +91,7 @@ if (db_trace) then
   infotrace(1) = kversion
   infotrace(2) = kret
   infotrace(3) = idctx
-  clinfo = 'PUTDB('//trim(cdretr)//')'
-  CALL codb_trace(ihandle,0,clinfo,infotrace,3)
+  CALL codb_trace(ihandle,0,'PUTDB('//trim(cdretr)//')',infotrace,3)
 endif
 
 9999 continue
@@ -99,8 +104,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
    & '< PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
    & ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret 
 endif
-IF (LHOOK) CALL DR_HOOK('PUTDB',1,ZHOOK_HANDLE)
 
-!$OMP END CRITICAL
+IF (LHOOK) CALL DR_HOOK('PUTDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE putdb

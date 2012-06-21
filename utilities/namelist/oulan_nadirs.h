@@ -31,5 +31,5 @@
      &  ALANZC,ALASZC,ALOOZC,ALOEZC,
      &  NIVPHA,NIVPBA,NIVPHB,NIVPBB,NIVPHC,NIVPBC,
      &  NBSTSAT,NBSTPRD,MSTSATID,MSTPRDID,
-     &  MNBSATSEL,MNOSATSEL,MNBOBS
+     &  MNBSATSEL,MNOSATSEL,MNBOBS,CNAMEOBSOUL
 !-----------------------------------------------------------------------

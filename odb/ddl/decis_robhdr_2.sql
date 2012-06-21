@@ -14,14 +14,18 @@ CREATE VIEW decis_robhdr_2 AS
          abnob, mapomm,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         event1  UPDATED,                       // possibly updated (in ECMA)
-         status  UPDATED,                       // possibly updated (in ECMA)
+         event1  UPDATED,              // possibly updated (in ECMA)
+         status  UPDATED,              // possibly updated (in ECMA)
          rdbflag,                      // r/o
          sensor,                       // r/o
-         stalt  UPDATED,                        // possibly updated (in ECMA)
+         stalt  UPDATED,               // possibly updated (in ECMA)
          lat, lon,                     // r/o
          modoro  UPDATED,                       // possibly updated (in ECMA)
          statid,                       // r/o

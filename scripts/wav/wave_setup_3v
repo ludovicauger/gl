@@ -1,5 +1,5 @@
 :
-#wave_setup_3v    version:  20030610
+#wave_setup_3v    version:  20031202
 set -exuv
 ########################################################################
 #                                                                      #
@@ -152,7 +152,12 @@ laden=T
 nwam_blks=32
 
 # model decomposition
-ll1d=T
+if [[ $iassi -eq 1 ]] ; then
+  ll1d=T
+else
+  ll1d=F
+fi
+
 
 
 manncep=0
@@ -189,7 +194,9 @@ else
 fi
 
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
   ishallow=0
 elif [[ $WAMRESOL = global100 ]] ; then
   ishallow=0
@@ -197,6 +204,8 @@ elif [[ $WAMRESOL = global150 ]] ; then
   ishallow=1
 elif [[ $WAMRESOL = global300 ]] ; then
   ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
 else
     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
     print - "$0: ERROR -  EXIT"

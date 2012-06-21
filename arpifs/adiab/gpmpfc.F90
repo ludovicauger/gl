@@ -1,6 +1,6 @@
 SUBROUTINE GPMPFC(&
  ! --- INPUT ---------------------------------------------------------
- & LDNHSITER,KST,KEN,KFLAG,PGM,&
+ & KST,KEN,KFLAG,PGM,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & PUT0,PVT0,PDIVT0,PTT0L,PTT0M,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,&
  & PSVDAUX0L,PSVDAUX0M,&
@@ -29,7 +29,6 @@ SUBROUTINE GPMPFC(&
 
 !      INPUT:
 !      ------
-!       LDNHSITER - .T.: iterative step in NH
 !       KST       - start of work
 !       KEN       - depth of work
 !       KFLAG     - 0 -> multiply, 1-> divide
@@ -64,32 +63,33 @@ SUBROUTINE GPMPFC(&
 !     -------
 !        Mats Hamrud  *ECMWF*
 
-!     Modifications.
-!     --------------
-!      Original : 1994-01-18
-!      Modified 1995-02-06 by C. Temperton: two-time-level scheme
-!      Modified 1998-01-07 by E. Holm     : spectral ozone
-!      Modified 2001-09-30 by P.Smolikova : variable d4 in NH
-!      Modified 2002-07-02 by C. Fischer  : rename NHS variables T0/T9
-!      Modified 2002-11-13 by K. YESSAD   : some cleanings + improve vectorization
-!      Modified 2003-08    by M. HAMRUD   : GFL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! Modifications
+! -------------
+!   Original : 1994-01-18
+!   Modified 1995-02-06 by C. Temperton: two-time-level scheme
+!   Modified 1998-01-07 by E. Holm     : spectral ozone
+!   Modified 2001-09-30 by P.Smolikova : variable d4 in NH
+!   Modified 2002-07-02 by C. Fischer  : rename NHS variables T0/T9
+!   Modified 2002-11-13 by K. YESSAD   : some cleanings + improve vectorization
+!   Modified 2003-08    by M. HAMRUD   : GFL
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_FULL
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LVOR     ,LUVDER
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVSLWBC
 USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
-LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG 
@@ -122,8 +122,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGM(NPROMA)
@@ -131,13 +130,18 @@ REAL(KIND=JPRB) :: ZGM(NPROMA)
 INTEGER(KIND=JPIM) :: JLEV, JGFL,JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPMPFC',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPMPFC',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPMPFC') CALL ABOR1('GPMPFC: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -159,11 +163,12 @@ DO JLEV=1,NFLEVG
   PDIVT0(KST:KEN,JLEV) = PDIVT0(KST:KEN,JLEV)      *(ZGM(KST:KEN)**2)
   PTT0L (KST:KEN,JLEV) = PTT0L (KST:KEN,JLEV)      * ZGM(KST:KEN)
   PTT0M (KST:KEN,JLEV) = PTT0M (KST:KEN,JLEV)      * ZGM(KST:KEN)
-  IF (.NOT.LDNHSITER) THEN
+  IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     PUT9  (KST:KEN,JLEV) = PUT9  (KST:KEN,JLEV)      * ZGM(KST:KEN)
     PVT9  (KST:KEN,JLEV) = PVT9  (KST:KEN,JLEV)      * ZGM(KST:KEN)
   ENDIF
-  IF (.NOT.LTWOTL.AND..NOT.LDNHSITER) THEN
+  IF (.NOT.LTWOTL.AND. &
+   & ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
     PDIVT9(KST:KEN,JLEV) = PDIVT9(KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
     PTT9L (KST:KEN,JLEV) = PTT9L (KST:KEN,JLEV)   * ZGM(KST:KEN)
     PTT9M (KST:KEN,JLEV) = PTT9M (KST:KEN,JLEV)   * ZGM(KST:KEN)
@@ -171,16 +176,9 @@ DO JLEV=1,NFLEVG
   IF(LUVDER) THEN
     PUT0L (KST:KEN,JLEV) = PUT0L (KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
     PVT0L (KST:KEN,JLEV) = PVT0L (KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
-    IF ((.NOT.LTWOTL).AND.LVSLWBC.AND..NOT.LDNHSITER) THEN
-      PUT9L(KST:KEN,JLEV) = PUT9L(KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
-      PVT9L(KST:KEN,JLEV) = PVT9L(KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
-    ENDIF
   ENDIF
   IF(LVOR) THEN
     PVORT0(KST:KEN,JLEV) = PVORT0(KST:KEN,JLEV)   *(ZGM(KST:KEN)**2)
-    IF ((.NOT.LTWOTL).AND.LVSLWBC.AND..NOT.LDNHSITER) THEN
-      PVORT9(KST:KEN,JLEV) = PVORT9(KST:KEN,JLEV) *(ZGM(KST:KEN)**2)
-    ENDIF
   ENDIF
   IF(LNHDYN) THEN
     PSPDT0L(KST:KEN,JLEV) = PSPDT0L(KST:KEN,JLEV)   * ZGM(KST:KEN)
@@ -191,7 +189,8 @@ DO JLEV=1,NFLEVG
       PSVDAUX0L(KST:KEN,JLEV)=PSVDAUX0L(KST:KEN,JLEV)*ZGM(KST:KEN)
       PSVDAUX0M(KST:KEN,JLEV)=PSVDAUX0M(KST:KEN,JLEV)*ZGM(KST:KEN)
     ENDIF
-    IF (.NOT.LTWOTL.AND..NOT.LDNHSITER) THEN
+    IF (.NOT.LTWOTL.AND. &
+     & ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
       PSPDT9L(KST:KEN,JLEV) = PSPDT9L(KST:KEN,JLEV) * ZGM(KST:KEN)
       PSPDT9M(KST:KEN,JLEV) = PSPDT9M(KST:KEN,JLEV) * ZGM(KST:KEN)
       PSVDT9L(KST:KEN,JLEV) = PSVDT9L(KST:KEN,JLEV) * ZGM(KST:KEN)

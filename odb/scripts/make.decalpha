@@ -1,0 +1,60 @@
+#-- Dec Alpha
+
+ARCH=decalpha
+
+#-- Installation directory
+INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
+
+#-- Fortran90
+FC=f90
+
+FCFLAGS=\
+-DALPHA -DLITTLE -D$(ARCH) \
+-I$(ROOTDIR)/odb/scripts
+
+FCFREEFMT=-free
+
+FCFIXEDFMT=-fixed -r8
+
+#-- C
+CC=cc -std -I/usr/include
+CCFLAGS=\
+-DALPHA -DLITTLE -D$(ARCH) \
+-DINTEGER_IS_INT
+
+#-- C++
+CCPLUS=CC
+CCPLUSFLAGS=\
+-DALPHA -DLITTLE -D$(ARCH)
+
+#-- C-linker
+LDCC=cc -std
+LDCCFLAGS=
+
+#-- Fortran90-linker
+LDFC=f90
+LDFCFLAGS=
+
+#-- Magics
+
+#-L/usr/local/lib -lemos
+
+#-- Lex & Yacc
+YACC=yacc -d
+LEX=lex -v
+YACCLEX_LIBS=-ll -ly -lm
+
+#-- MPI
+#MPILIB=-L$(INSTALL_DIR)/lib -lmpich -ldl
+
+MPILIB=$(LIBMPI_SERIAL) -ldl
+
+#-- X-windows
+XWLIBS=
+
+SHELL=/bin/ksh
+
+#ECLIB=/usr/local/lib/libec_r8.a
+ECLIB=-L$(ROOTDIR) -lec
+#EMOSLIB=-L/usr/local/lib -lemos_r8
+EMOSLIB=-L$(ROOTDIR) -lemos

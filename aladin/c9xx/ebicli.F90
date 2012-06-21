@@ -42,6 +42,7 @@ SUBROUTINE EBICLI(KFIELDS,KNIV,CDPREF,CDSUFF,KNUM,PFIELDS,LDBIP,LDWRITE)
 !   R. El Khatib : 03-04-17 Rewrite
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   R. El Khatib : 04-08-03 implicit size for input char arrays (fix)
+!        O.Spaniel     Oct-2004 cleaning AL29
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +71,6 @@ USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0
 USE YOMRFPDS , ONLY : MOFPTR
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMDFPB  , ONLY : NELENHFP ,HEFPBUF  ,NESTAHFP, HFPBUF   , NSTAHFPB
-USE YOMPFPB  , ONLY : GEFPBUF  ,NESTAGFP
 USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP, GFPBUF   ,NSTAGFPB
 USE YOMAFN   , ONLY : GFP_SSW  ,GFP_DSW  ,GFP_PHYDS,GFP_PADOU,GFP_PADOV, &
  & GFP_FSU  ,GFP_ACOT ,GFP_DPAT ,GFP_SDOG   
@@ -102,15 +102,12 @@ CHARACTER(LEN=1)  :: CLCONF
 LOGICAL :: LLCONV, LLU, LLV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "cvlaniso.intfb.h"
 #include "exbip.intfb.h"
 #include "extfpf.intfb.h"
 #include "fpezo2h.intfb.h"
+#include "sc2wrgfp.intfb.h"
 #include "sufpsc2.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sufptr2.intfb.h"

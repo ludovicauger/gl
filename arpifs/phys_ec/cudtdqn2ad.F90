@@ -1,0 +1,434 @@
+SUBROUTINE CUDTDQN2AD &
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KTOPM2,   KTYPE,    KCBOT,&
+ & LDLAND,   LDCUM,    PTSPHY,&
+ & PAPH5,    PTEN5,    PLGLAC5,  PLUDE5,&
+ & PMFUS5,   PMFDS5,   PMFUQ5,   PMFDQ5,&
+ & PMFUL5,   PDMFUP5,  PDMFDP5,  PDPMEL5,&
+ & PTENT5,   PTENQ5,   PENTH5,&
+ & PAPH,     PTEN,     PLGLAC,   PLUDE,&
+ & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
+ & PMFUL,    PDMFUP,   PDMFDP,   PDPMEL,&
+ & PTENT,    PTENQ,    PENTH )  
+
+!**** *CUDTDQN2AD* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
+!                   DOES GLOBAL DIAGNOSTICS
+!                   (Adjoint)
+
+!          J.F. MAHFOUF      E.C.M.W.F      05/12/96
+
+!          Adapted from
+
+!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
+
+!**   INTERFACE.
+!     ----------
+
+!          *CUDTDQN2AD* IS CALLED FROM *CUMASTRNAD*
+
+!     PARAMETER     DESCRIPTION                                   UNITS
+!     ---------     -----------                                   -----
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*        START POINT
+!    *KFDIA*        END POINT
+!    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KTDIA*        START OF THE VERTICAL LOOP
+!    *KLEV*         NUMBER OF LEVELS
+
+!    INPUT PARAMETERS (LOGICAL): 
+
+!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
+!    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS 
+
+!    INPUT PARAMETERS (REAL):
+
+!    *PTSPHY*       TIME STEP FOR THE PHYSICS                       S
+!    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS         (Trajectory)  
+!    *PTEN5*        PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)   (Trajectory)  
+!    *PLGLAC5*      FLUX OF FROZEN CLOUDWATER IN UPDRAFTS       (Trajectory) 
+!    *PLUDE5*       DETRAINED LIQUID WATER                      (Trajectory) 
+!    *PMFUS5*       FLUX OF DRY STATIC ENERGY IN UPDRAFTS       (Trajectory) 
+!    *PMFDS5*       FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS     (Trajectory) 
+!    *PMFUQ5*       FLUX OF SPEC. HUMIDITY IN UPDRAFTS          (Trajectory) 
+!    *PMFDQ5*       FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS        (Trajectory) 
+!    *PMFUL5*       FLUX OF LIQUID WATER IN UPDRAFTS            (Trajectory) 
+!    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS      (Trajectory) 
+!    *PDMFDP5*      FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS    (Trajectory) 
+!    *PDPMEL5*      CHANGE IN PRECIP.-FLUXES DUE TO MELTING     (Trajectory) 
+
+!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS            PA
+!    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
+!    *PLGLAC*       FLUX OF FROZEN CLOUDWATER IN UPDRAFTS         KG/(M2*S) 
+!    *PLUDE*        DETRAINED LIQUID WATER                        KG/(M3*S)
+!    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS          J/(M2*S)
+!    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS        J/(M2*S)
+!    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS            KG/(M2*S)
+!    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS          KG/(M2*S)
+!    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS              KG/(M2*S)
+!    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS        KG/(M2*S)
+!    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS      KG/(M2*S)
+!    *PDPMEL*       CHANGE IN PRECIP.-FLUXES DUE TO MELTING       KG/(M2*S)
+
+!    UPDATED PARAMETERS (REAL):
+
+!    *PTENT5*       TEMPERATURE TENDENCY                        (Trajectory)
+!    *PTENQ5*       MOISTURE TENDENCY                           (Trajectory)
+
+!    *PTENT*        TEMPERATURE TENDENCY                           K/S
+!    *PTENQ*        MOISTURE TENDENCY                             KG/(KG S)
+
+!    OUTPUT PARAMETERS (REAL):
+
+!    *PENTH5*       INCREMENT OF DRY STATIC ENERGY              (Trajectory)
+
+!    *PENTH*        INCREMENT OF DRY STATIC ENERGY                 J/(KG*S) 
+
+!----------------------------------------------------------------------
+
+!               MODIFICATIONS
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!               96-09-20        : changed so can be used with diagnostic 
+!                                         cloud scheme      D.GREGORY
+!             2002-08-13        : full adjoint version   P. LOPEZ, ECMWF
+
+!----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,RLMLT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
+INTEGER(KIND=JPIM)               :: KTYPE(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! Argument NOT used
+LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+REAL(KIND=JPRB)                  :: PTSPHY ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLGLAC5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFDS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFDQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUL5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPMEL5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLGLAC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMFUP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMFDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPMEL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTH(KLON,KLEV) 
+INTEGER(KIND=JPIM) ::  JK, JL
+
+REAL(KIND=JPRB) :: ZALV5(KLON,KLEV),       ZDQDT5(KLON,KLEV),&
+ & ZDTDT5(KLON,KLEV)  
+
+REAL(KIND=JPRB) :: ZALV, ZDQDT, ZDTDT, ZOEALFA, ZTARG, ZFACT1, ZFACT2
+REAL(KIND=JPRB) :: ZOEALFA5, ZTARG5
+
+LOGICAL :: LLTEST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fcttre.h"
+#include "fcttread.h"
+
+!----------------------------------------------------------------------
+
+!*    1.0          INCREMENTATION OF T AND Q TENDENCIES
+!                  ------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CUDTDQN2AD',0,ZHOOK_HANDLE)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PENTH5(JL,JK)=0.0_JPRB
+  ENDDO
+ENDDO
+
+!         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
+!         IN THE TANGENT-LINEAR AND ADJOINT VERSIONS
+
+! zero detrained liquid water if diagnostic cloud scheme to be used
+
+! this means that detrained liquid water will be evaporated in the 
+! cloud environment and not fed directly into a cloud liquid water 
+! variable
+
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+IF (LLTEST) then
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PLUDE5(JL,JK)=0.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
+
+DO JK=KTOPM2,KLEV
+
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG5=PTEN5(JL,JK)
+          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
+          ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+        ELSE
+          ZALV5(JL,JK)=FOELHMCU(PTEN5(JL,JK))
+        ENDIF
+
+        ZDTDT5(JL,JK)=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD &
+         & *(PMFUS5(JL,JK+1)-PMFUS5(JL,JK)&
+         & +PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
+         & +RLMLT*PLGLAC5(JL,JK)&
+         & -RLMLT*PDPMEL5(JL,JK)&
+         & -ZALV5(JL,JK)*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)&
+         & -PLUDE5(JL,JK)&
+         & -(PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))  
+
+! increment of dry static energy
+        PENTH5(JL,JK)= ZDTDT5(JL,JK)*RCPD
+
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5(JL,JK)
+
+        ZDQDT5(JL,JK)=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))&
+         & *(PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)&
+         & +PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)&
+         & +PMFUL5(JL,JK+1)-PMFUL5(JL,JK)&
+         & -PLUDE5(JL,JK)&
+         & -(PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5(JL,JK)
+      ENDIF
+    ENDDO
+
+  ELSE
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG5=PTEN5(JL,JK)
+          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
+          ZALV5(JL,JK)=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+        ELSE
+          ZALV5(JL,JK)=FOELHMCU(PTEN5(JL,JK))
+        ENDIF
+
+        ZDTDT5(JL,JK)=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         & (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK) &
+         & -ZALV5(JL,JK)*(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5(JL,JK)
+
+! increment of dry static energy
+        PENTH5(JL,JK)= ZDTDT5(JL,JK)*RCPD
+
+        ZDQDT5(JL,JK)=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         & (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
+         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5(JL,JK)
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDDO
+
+! -----------------------------------------------------------
+! -----------------------------------------------------------
+
+! *****               ADJOINT CALCULATIONS             ******
+
+! -----------------------------------------------------------
+! -----------------------------------------------------------
+
+!*         0.     INITIALIZATIONS
+!                 ---------------
+
+! -----------------------------------------------------------
+
+DO JK=KLEV,KTOPM2,-1
+
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+
+! increment of specific humidity
+
+        ZDQDT=0.0_JPRB
+        ZDTDT=0.0_JPRB
+        ZALV=0.0_JPRB
+
+        ZDQDT=ZDQDT+PTENQ(JL,JK)
+
+        ZFACT1=1.0_JPRB/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+        ZFACT2=ZFACT1*RG
+        PAPH(JL,JK+1)=PAPH(JL,JK+1)-ZDQDT5(JL,JK)*ZFACT1*ZDQDT 
+        PAPH(JL,JK  )=PAPH(JL,JK  )+ZDQDT5(JL,JK)*ZFACT1*ZDQDT
+        PMFUQ(JL,JK+1)=PMFUQ(JL,JK+1)+ZFACT2*ZDQDT 
+        PMFUQ(JL,JK  )=PMFUQ(JL,JK  )-ZFACT2*ZDQDT
+        PMFDQ(JL,JK+1)=PMFDQ(JL,JK+1)+ZFACT2*ZDQDT
+        PMFDQ(JL,JK  )=PMFDQ(JL,JK  )-ZFACT2*ZDQDT
+        PMFUL(JL,JK+1)=PMFUL(JL,JK+1)+ZFACT2*ZDQDT
+        PMFUL(JL,JK  )=PMFUL(JL,JK  )-ZFACT2*ZDQDT
+        PLUDE(JL,JK  )=PLUDE(JL,JK  )-ZFACT2*ZDQDT
+        PDMFUP(JL,JK )=PDMFUP(JL,JK )-ZFACT2*ZDQDT
+        PDMFDP(JL,JK )=PDMFDP(JL,JK )-ZFACT2*ZDQDT
+        ZDQDT=0.0_JPRB
+        
+! increment of dry static energy
+
+        ZDTDT=ZDTDT+PTENT(JL,JK)
+
+        ZDTDT=ZDTDT+PENTH(JL,JK)*RCPD
+        PENTH(JL,JK)=0.0_JPRB
+
+        ZFACT1=1.0_JPRB/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+        ZFACT2=ZFACT1*RG/RCPD
+        PAPH(JL,JK+1) = PAPH(JL,JK+1)  - ZDTDT5(JL,JK)*ZFACT1*ZDTDT
+        PAPH(JL,JK  ) = PAPH(JL,JK  )  + ZDTDT5(JL,JK)*ZFACT1*ZDTDT
+        PMFUS(JL,JK+1)= PMFUS(JL,JK+1) + ZFACT2*ZDTDT
+        PMFUS(JL,JK  )= PMFUS(JL,JK  ) - ZFACT2*ZDTDT
+        PMFDS(JL,JK+1)= PMFDS(JL,JK+1) + ZFACT2*ZDTDT
+        PMFDS(JL,JK  )= PMFDS(JL,JK  ) - ZFACT2*ZDTDT
+        PLGLAC(JL,JK) = PLGLAC(JL,JK)  + ZFACT2*RLMLT*ZDTDT
+        PDPMEL(JL,JK) = PDPMEL(JL,JK)  - ZFACT2*RLMLT*ZDTDT
+        PMFUL(JL,JK+1)= PMFUL(JL,JK+1) - ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PMFUL(JL,JK)  = PMFUL(JL,JK)   + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PLUDE(JL,JK)  = PLUDE(JL,JK)   + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PDMFUP(JL,JK) = PDMFUP(JL,JK)  + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PDMFDP(JL,JK) = PDMFDP(JL,JK)  + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        ZALV=ZALV-ZFACT2*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)&
+         & -PLUDE5(JL,JK)-(PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))*ZDTDT  
+        ZDTDT=0.0_JPRB
+
+        IF (LPHYLIN) THEN
+          ZTARG=0.0_JPRB
+          ZOEALFA=0.0_JPRB
+
+          ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
+          ZALV=0.0_JPRB
+
+          ZTARG5=PTEN5(JL,JK)
+          ZTARG=ZTARG+0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
+           & *ZOEALFA*RLPAL1  
+          ZOEALFA=0.0_JPRB
+ 
+          PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
+          ZTARG=0.0_JPRB
+        ELSE
+          PTEN(JL,JK)=PTEN(JL,JK)+FOELHMCUAD(ZALV,PTEN5(JL,JK))
+          ZALV=0.0_JPRB
+        ENDIF
+
+      ENDIF
+    ENDDO
+
+  ELSE
+
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+! increment of specific humidity
+
+        ZDQDT=0.0_JPRB
+        ZDTDT=0.0_JPRB
+        ZALV=0.0_JPRB
+
+        ZDQDT=ZDQDT+PTENQ(JL,JK)
+
+        ZFACT1=1.0_JPRB/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+        ZFACT2=ZFACT1*RG
+        PAPH(JL,JK+1)=PAPH(JL,JK+1)-ZDQDT5(JL,JK)*ZFACT1*ZDQDT
+        PAPH(JL,JK  )=PAPH(JL,JK  )+ZDQDT5(JL,JK)*ZFACT1*ZDQDT
+        PMFUQ(JL,JK )=PMFUQ(JL,JK )-ZFACT2*ZDQDT
+        PMFDQ(JL,JK )=PMFDQ(JL,JK )-ZFACT2*ZDQDT
+        PMFUL(JL,JK )=PMFUL(JL,JK )-ZFACT2*ZDQDT
+        PDMFUP(JL,JK)=PDMFUP(JL,JK)-ZFACT2*ZDQDT
+        PDMFDP(JL,JK)=PDMFDP(JL,JK)-ZFACT2*ZDQDT
+        ZDQDT=0.0_JPRB
+        
+! increment of dry static energy
+
+        ZDTDT=ZDTDT+PENTH(JL,JK)*RCPD
+        PENTH(JL,JK)=0.0_JPRB
+
+        ZDTDT=ZDTDT+PTENT(JL,JK)
+
+        ZFACT1=1.0_JPRB/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+        ZFACT2=ZFACT1*RG/RCPD
+        PAPH(JL,JK+1) = PAPH(JL,JK+1) - ZDTDT5(JL,JK)*ZFACT1*ZDTDT
+        PAPH(JL,JK  ) = PAPH(JL,JK  ) + ZDTDT5(JL,JK)*ZFACT1*ZDTDT
+        PMFUS(JL,JK ) = PMFUS(JL,JK ) - ZFACT2*ZDTDT
+        PMFDS(JL,JK ) = PMFDS(JL,JK ) - ZFACT2*ZDTDT
+        PDPMEL(JL,JK) = PDPMEL(JL,JK) - ZFACT2*RLMLT*ZDTDT
+        PMFUL(JL,JK ) = PMFUL(JL,JK)  + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PDMFUP(JL,JK) = PDMFUP(JL,JK) + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        PDMFDP(JL,JK) = PDMFDP(JL,JK) + ZFACT2*ZALV5(JL,JK)*ZDTDT
+        ZALV=ZALV+ZFACT2*(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK))*ZDTDT
+        ZDTDT=0.0_JPRB
+
+        IF (LPHYLIN) THEN
+          ZTARG=0.0_JPRB
+          ZOEALFA=0.0_JPRB
+
+          ZOEALFA=ZOEALFA+ZALV*(RLVTT-RLSTT)
+          ZALV=0.0_JPRB
+
+          ZTARG5=PTEN5(JL,JK)
+          ZTARG=ZTARG+0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
+           & *ZOEALFA*RLPAL1  
+          ZOEALFA=0.0_JPRB
+ 
+          PTEN(JL,JK)=PTEN(JL,JK)+ZTARG
+          ZTARG=0.0_JPRB
+        ELSE
+          PTEN(JL,JK)=PTEN(JL,JK)+FOELHMCUAD(ZALV,PTEN5(JL,JK))
+          ZALV=0.0_JPRB
+        ENDIF
+      ENDIF
+    ENDDO
+
+  ENDIF
+
+ENDDO
+
+IF (LLTEST) then
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PLUDE(JL,JK)=0.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('CUDTDQN2AD',1,ZHOOK_HANDLE)
+END SUBROUTINE CUDTDQN2AD

@@ -1,0 +1,71 @@
+#-- Pentium/Linux with Portland Group F90-compiler  --
+
+ARCH=linux
+
+#-- Installation directory
+INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
+
+#-- Fortran90 with Portland Group F90-compiler
+#FC=pgf90 -byteswapio -tp px
+FC=pgf90 -tp px
+
+FCFLAGS=\
+-DLINUX -DLITTLE -D$(ARCH) \
+-I$(ROOTDIR)/odb/scripts
+
+FCFREEFMT=-Mfree
+
+FCFIXEDFMT=-Mfixed -r8
+
+#-I$(INSTALL_DIR)/include
+
+#-- C
+CC=gcc
+CCFLAGS=\
+-Werror \
+-DLINUX -DLITTLE -D$(ARCH) \
+-DHAS_XMOTIF -I/usr/X11/include \
+-DINTEGER_IS_INT
+
+#-- C++
+CCPLUS=g++
+CCPLUSFLAGS=\
+-DLINUX -DLITTLE
+
+#-- C-linker
+LDCC=gcc
+LDCCFLAGS=
+
+#-- Fortran90-linker
+LDFC=pgf90
+LDFCFLAGS=
+
+#-- Magics
+LDMAG=env LD_LIBRARY_PATH=/usr/local/apps/newgnu/lib $(LDFC)
+MAGLIB=\
+-L/usr/local/apps/Magics/current/lib -lmagics \
+-lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
+-L/usr/local/apps/newgnu/lib -lstdc++ -lm \
+-L$(ROOTDIR) -lemos
+
+#-L/usr/local/lib -lemos
+
+#-- Lex & Yacc
+YACC=bison --yacc -d
+LEX=flex -lv
+YACCLEX_LIBS=-lfl -lm
+
+#-- MPI
+#MPILIB=-L$(INSTALL_DIR)/lib -lmpich -ldl
+
+MPILIB=$(LIBMPI_SERIAL) -ldl
+
+#-- X-windows
+XWLIBS=-L/usr/X11/lib -lXm -lXt -lX11
+
+SHELL=/bin/ksh -e
+
+#ECLIB=/usr/local/lib/libec_r8.a
+ECLIB=-L$(ROOTDIR) -lec
+#EMOSLIB=-L/usr/local/lib -lemos_r8
+EMOSLIB=-L$(ROOTDIR) -lemos

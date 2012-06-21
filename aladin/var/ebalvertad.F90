@@ -62,13 +62,10 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPZZP(NFLSUR,NSPEC2) 
 INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-END INTERFACE
-
 #include "mxmaop.intfb.h"
 #include "fkstar.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)

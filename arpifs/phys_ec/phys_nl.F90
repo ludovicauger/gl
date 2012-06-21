@@ -1,0 +1,160 @@
+SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, KTP_LEV, &        
+                 &  PT                , &
+                 &  PQ                , &
+                 &  PP                , &
+                 &  PPH               , &
+                 &  PTENT             , &
+                 &  PTENQ             , & 
+                 &  PS                , &
+                 &  PDIFTS            , &
+                 &  PDIFTQ            , &
+                 &  PSTRTU            , &
+                 &  PSTRTV            , &
+                 &  PRAIN3D           , &
+                 &  PSNOW3D           , &
+                 &  PDQL              , &
+                 &  PDQI              , &
+                 &  PDCC              , &
+                 &  PFLS              , &
+                 &  PFLC)
+   
+
+!* Physics part of the observation operator: Mass-flux convection & large scale precip: 
+!*     Original (06/11/97) : J.-F. MAHFOUF
+!*     Modified (06/03/98) : New physical parameterisations, P. Lopez
+!*     Modified (31/03/04) : New Interface w/ 1D-Var Obs. operator, clean-up. P.BAUER
+
+
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
+USE YOMDYN  , ONLY: TSTEP
+USE YOEPHY  , ONLY: LEPCLD
+
+IMPLICIT NONE
+
+INTEGER (KIND=JPIM), INTENT ( IN)                            :: KPRINT, KLEV, KLON, KTP_LEV
+REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV)   :: PP, PT, PQ
+REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV+1) :: PPH
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ, PTENT
+REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON)        :: PS, PDIFTS, PDIFTQ, PSTRTU, PSTRTV
+REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D 
+REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
+REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
+
+!* Local
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZARPRC, ZMFUDE_RATE, ZMFDDE_RATE
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH, ZFPLCL, ZFPLCN, ZFHPCL, ZFHPCN 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL, ZFHPSN, ZFPLSL, ZFPLSN
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ, ZDIFTS, ZDIFCQ, ZDIFCS
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN
+
+REAL (KIND=JPRB) :: ZTSPHY
+
+INTEGER (KIND=JPIM), DIMENSION (KLON) :: ITOPC, IBASC, JTOPC, JBASEC, JBOTSC, JTYPE
+INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
+INTEGER (KIND=JPIM) :: JL, JK 
+     
+LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
+LOGICAL :: LLSLPHY
+      
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "satur.intfb.h"
+#include "cucalln2.intfb.h"
+#include "cloudst.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('PHYS_NL',0,ZHOOK_HANDLE)
+
+IIDIA  =    1
+IFDIA  = KLON
+ITDIA  =    1
+ISTEP  =    1
+ISTART =    1
+ITOPC  = KLEV
+IBASC  =    1
+
+LEPCLD  = .FALSE.
+LLSLPHY = .FALSE.
+LLLAND  = .FALSE. ! Force the estimation of precipitation over oceans
+
+!   TIME STEP
+ZTSPHY = TSTEP
+         
+ZU    (:,:) = 0.0_JPRB
+ZV    (:,:) = 0.0_JPRB 
+ZW    (:,:) = 0.0_JPRB 
+ZTENU (:,:) = 0.0_JPRB
+ZTENV (:,:) = 0.0_JPRB
+
+!* geopotential
+ZGEOMH (:,KLEV+1) = 0.0_JPRB
+DO JK = KLEV,1,-1
+   ZGEOMH (:,JK) = ZGEOMH (:,JK+1) + &
+  & 287.0_JPRB*PT(:,JK)*(1.0_JPRB+0.608_JPRB*PQ(:,JK))/PP(:,JK)*(PPH(:,JK+1)-PPH(:,JK))
+ENDDO               
+DO JK=1,KLEV
+   ZGEOM1 (:,JK) = 0.5_JPRB * (ZGEOMH (:,JK+1) + ZGEOMH (:,JK))
+ENDDO
+
+DO JL = 1, KLON
+   ZDIFTS (JL,KLEV+1) = PDIFTS (JL)
+   ZDIFTQ (JL,KLEV+1) = PDIFTQ (JL)
+ENDDO
+
+!* Specific humidity at saturation
+CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
+
+!* Simplified convection scheme     
+CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
+            &  ISTEP  , ISTART, LLLAND, LLSLPHY               , &
+            &  ZTSPHY                                         , &
+            &  PT     , PQ    , ZU    , ZV                    , &
+            &  ZW     , ZDIFTQ, ZDIFTS, PSTRTU, PSTRTV        , &
+            &  PPH    , PP    , PPH   , ZGEOM1, ZGEOMH        , &
+            &  PTENT  , PTENQ , ZTENU , ZTENV , ZARPRC        , &
+            &  ITOPC  , IBASC , JTYPE                         , &
+            &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
+            &  ZLU    , ZLUDE , ZMFU  , ZMFD                  , &
+            &  ZDIFCQ , ZDIFCS, ZFHPCL, ZFHPCN                , &
+            &  ZFPLCL , ZFPLCN, ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN, &
+            &  ZMFUDE_RATE , ZMFDDE_RATE , ZCAPE)
+
+!* Simplified clouds scheme
+CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
+            & LLSLPHY, ZTSPHY                     , &
+            & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
+            & ZLUDE  , ZLU                        , &
+            & PTENT  , PTENQ                      , &
+            & PDCC   , PDQI,   PDQL               , &
+            & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN)
+    
+!* 2D/3D and strat./conv. precipitation flux 
+DO JL = 1, KLON
+!    DO JK = 1, KLEV + 1
+!       ZFPLCL (JL,JK) = MAX (0.0_JPRB, ZFPLCL (JL,JK))
+!       ZFPLCN (JL,JK) = MAX (0.0_JPRB, ZFPLCN (JL,JK))
+!       ZFPLSL (JL,JK) = MAX (0.0_JPRB, ZFPLSL (JL,JK))
+!       ZFPLSN (JL,JK) = MAX (0.0_JPRB, ZFPLSN (JL,JK))
+!    ENDDO
+    DO JK = 1, KLEV
+       IF (JK > KTP_LEV) THEN
+          PRAIN3D (JL,JK) = (ZFPLSL (JL,JK  ) + ZFPLCL (JL,JK  ) &
+                        & +  ZFPLSL (JL,JK+1) + ZFPLCL (JL,JK+1))*0.5_JPRB
+          PSNOW3D (JL,JK) = (ZFPLSN (JL,JK  ) + ZFPLCN (JL,JK  ) &
+                        & +  ZFPLSN (JL,JK+1) + ZFPLCN (JL,JK+1))*0.5_JPRB
+       ELSE
+          PRAIN3D (JL,JK) = 0.0_JPRB          
+          PSNOW3D (JL,JK) = 0.0_JPRB        
+          PDQL    (JL,JK) = 0.0_JPRB
+          PDQI    (JL,JK) = 0.0_JPRB
+          PDCC    (JL,JK) = 0.0_JPRB
+       ENDIF
+    ENDDO
+    PFLC (JL) = ZFPLCL (JL,KLEV+1) + ZFPLCN (JL,KLEV+1)
+    PFLS (JL) = ZFPLSL (JL,KLEV+1) + ZFPLSN (JL,KLEV+1)
+ENDDO
+       
+IF (LHOOK) CALL DR_HOOK('PHYS_NL',1,ZHOOK_HANDLE)
+END SUBROUTINE PHYS_NL      

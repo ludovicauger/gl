@@ -53,6 +53,7 @@ SUBROUTINE SUCFU(KULOUT)
 !        Modified: 01-08-07 by R. El Khatib - pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified: 04-09-15 by F.Bouyssel - LCUMFU forced to false if LMPHYS=F
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +68,7 @@ USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,TYPE_CFU ,&
  & LTSTRC   ,LTSTRT   ,LTFPLC   ,LTFPLS   ,LTFR     ,&
  & LTNEB    ,LFDUTP   ,LMOON    ,LFRRC    ,LRAYD
 USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LRAYFM15 ,LSOLV    ,&
- & LFGEL  
+ & LFGEL    ,LMPHYS
 USE YOERAD   , ONLY : NRADFR
 USE YOMRAD15 , ONLY : NRADFR15
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,MFDICQ   ,&
@@ -172,6 +173,9 @@ READ(NULNAM,NAMCFU)
 IF (LFPOS) THEN
   CALL SUCFUFP
 ENDIF
+IF (LCUMFU .AND. .NOT.LMPHYS) THEN
+  LCUMFU=.FALSE.
+ENDIF
 
 LSTRD  =LSTRD  .AND.LCUMFU
 LSTRC  =LSTRC  .AND.LCUMFU
@@ -187,6 +191,7 @@ LFSOIL =LFSOIL .AND.LCUMFU
 LFRRC  =LFRRC  .AND.LCUMFU
 LAMIP  =LAMIP  .AND.LCUMFU
 LFDUTP =LFDUTP .AND.LCUMFU
+LMOON  =LMOON  .AND.LCUMFU
 
 IF (LFRRC) THEN
   IF (LRAYFM15) THEN

@@ -1,5 +1,6 @@
+
 :
-#plotFlux               version:  20010712
+#plotFlux               version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -18,57 +19,41 @@ set  -euxv
 #                                                                
 #=======================================================================
 
-export CONFIG_INTERP=FILEIO
-export PPPDIR=/var/tmp/mars/ppdir/sgimips6
 use newmagics
 
 
 #======================================================================
 #   Some directories and environment variables
 #======================================================================
+export XLFRTEOPTS=NAMELIST=old
+
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )
-  
-MoS=/era/data/bin/MonthlySuite
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
 
-PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/fluxes_png
-PsD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/fluxes_ps
-CHECK_DIR $PnD
-CHECK_DIR $PsD
+BINDIR=/era/data/bin/MonthlySuite
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+PIXDIR=$ERAPRODUCTS/$EXPVER/endmonth/WebMaps/$YYYY$MM
+CHECK_DIR $PIXDIR
 
-# flux_mm71 /24h, 
+ln -sf $ERAPRODUCTS/$EXPVER/endmonth/WebMaps $ERAPRODUCTS/$EXPVER/plotFlux
+
+# flux_moda /24h, 
 ENSCA=1.1574072E-5
 STSCA=1.1574072E-3
 RASCA=1000.
 
-cat >   nageops << end_of_nageo
+cat >   nageo << end_of_nageo
  &napix 
-        label1='ERA-40 monthly/daily mean (+12h to +24h)  ${YYYY}_${MM}',
+        label1='ERA-40 monthly/daily mean (+12h to +24h)  $YYYY $MM',
         lulog=6,print=.f.,printio=.f.,
         wkstn='ps_oa_c',ps_file='ps.ps',
         ls_file='/era/work/erp/land_sea_mask_N80',
-        filenameA='${DaD}/${EXPVER}_flux_mm71_${YYYY}${MM}',
+        filenameA='$GRBDIR/${EXPVER}_flux_moda_$YYYY$MM',
         streamA=1071,typeA=09,resolA=80,validA=.true.,
-        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=12,fclenA=24,
-        thicoast=4,colcoast='BROWN',
-        nproj=2,isolin(1)='ON',isolin(2)='ON',
+        yearAb=$YYYY,monthAb=$MM,dayAb=01,hourAb=12,fclenA=24,
+        thicoast=2,colcoast='BROWN',
+        nproj=1,isolin(1)='ON',isolin(2)='ON',
         nhsh(1)='AI',clon(1)=10.,
-        nhsh(2)='PS',polscal(2)=80.,
-        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
-end_of_nageo
-
-cat >   nageopng << end_of_nageo
- &napix lulog=6,print=.f.,printio=.f.,wkstn='PNG',
-        label1='ERA-40 monthly/daily mean (+12h to +24h)  ${YYYY}_${MM}',
-        ls_file='/era/work/erp/land_sea_mask_N80',
-        filenameA='${DaD}/${EXPVER}_flux_mm71_${YYYY}${MM}',
-        streamA=1071,typeA=09,resolA=80,validA=.true.,
-        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=12,fclenA=24,
-        thicoast=4,colcoast='BROWN',
-        nproj=2,isolin(1)='ON',isolin(2)='ON',
-        nhsh(1)='AI',clon(1)=10.,
-        nhsh(2)='PS',polscal(2)=80.,
         zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
 end_of_nageo
 
@@ -236,28 +221,19 @@ cat > napix_RO << end_of_napix
  &end
 end_of_napix
 
+# Deleted BLD
 for PAR in SSHF SLHF SSR SSRC STR STRC NetS TTR NetT \
-           TP SF RO E-P Stress BLD GWD
+           TP SF RO E-P Stress GWD
 do
-  cat nageops napix_${PAR} > napix
-  cat napix
-  $MoS/eramap.x < napix
-  mv ps.ps ${PsD}/${PAR}.ps
-  chmod 755 ${PsD}/${PAR}.ps
-  gzip ${PsD}/${PAR}.ps
-
-  cat nageopng napix_${PAR} > napix
-  $MoS/eramap.x < napix
-  mv png.1.png ${PnD}/${PAR}.png
-  chmod 755 ${PnD}/${PAR}.png
-
+  cat nageo napix_$PAR > napix
+  $BINDIR/eramap_on_IBM.x < napix
+  mv ps.ps $PIXDIR/$PAR.ps
+  rm napix napix_$PAR
 done
 
-rm na*
+rm -f na*
 
 # finally tar all .ps-files and save them in ecfs.
-tar cvf zzz ${PsD}/${PAR}.ps.gz
-emv -o zzz ec:$FDBASE/monitor/${YYYY}/FluxMaps_${YYYY}${MM}.ps.gz.tar
-echmod 644 ec:$FDBASE/monitor/${YYYY}/FluxMaps_${YYYY}${MM}.ps.gz.tar
-
+tar cvf zzz $PIXDIR/$PAR.ps
+emv -o zzz ec:$FDBASE/monitor/$YYYY/WebMaps_$YYYY$MM.ps.tar
 exit

@@ -14,11 +14,17 @@ CREATE VIEW robhdr AS
          abnob, mapomm,                       // r/o
          sensor,                       // r/o
          body.len,                     // r/o
-	 obstype, obschar,             // r/o
-	 date, time,                   // r/o
+	     obstype,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
+	     date, time,                   // r/o
          instspec,                     // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
          anemoht,                      // r/o
+         modoro,                       // r/o
 //       baroht,                       // not yet used (r/o)
          lat, lon,                     // r/o
   FROM   timeslot_index, index, hdr

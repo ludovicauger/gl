@@ -21,11 +21,13 @@ CREATE VIEW robody_traj AS
          final@update[1:$NMXUPD] UPDATED,          // possibly updated
          fg_check[1:2] UPDATED,                    // possibly updated
          final_obs_error UPDATED,                  // possibly updated
+         obs_error@errstat,
          fg_error,    // r/o
          pers_error,                   // r/o
          obsvalue,                     // r/o
          press, press_rl,              // r/o
          biascorr,                     // r/o
+         biasctrl UPDATED,                         // possibly updated
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

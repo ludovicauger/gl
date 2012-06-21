@@ -120,10 +120,12 @@
       I_NB_CRC   = 0
       I_NB_JAP   = 0
       I_NB_USA   = 0
+      I_NB_AUS   = 0
       I_NB_AUT   = 0
       I_NB_CRC_P = 0
       I_NB_JAP_P = 0
       I_NB_USA_P = 0
+      I_NB_AUS_P = 0
       I_NB_AUT_P = 0
 
       OBS_BCLE: DO JO=1,I_NB_MESS
@@ -139,6 +141,8 @@
           I_NB_JAP = I_NB_JAP + 1
         ELSE IF ( ICODPRO.EQ.52 ) THEN
           I_NB_USA = I_NB_USA + 1
+        ELSE IF ( ICODPRO.EQ.65 ) THEN
+          I_NB_AUS = I_NB_AUS + 1
         ELSE
           I_NB_AUT = I_NB_AUT + 1
         ENDIF
@@ -256,6 +260,8 @@
             I_NB_JAP_P    = I_NB_JAP_P + 1
           ELSE IF ( ICODPRO.EQ.52 ) THEN
             I_NB_USA_P    = I_NB_USA_P + 1
+          ELSE IF ( ICODPRO.EQ.65 ) THEN
+            I_NB_AUS_P    = I_NB_AUS_P + 1
           ELSE
             ILPREND       = 0
           ENDIF
@@ -263,7 +269,7 @@
      &      CLLAT,CLLON,CLINDIC,IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &      (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
-          KNBWAG  = KNBWAG + 1
+          KNBWAG  = KNBWAG + INBP
 
           IF ( L_GEOPOINTS ) THEN
             ITPM = MOD( IOCH , 1000 )
@@ -276,12 +282,13 @@
 !-----------------------------------------------------------------------
 
       WRITE (NULOUT,301) I_NB_CRC,I_NB_CRC_P,I_NB_JAP,I_NB_JAP_P,
-     &                   I_NB_USA,I_NB_USA_P,I_NB_AUT,I_NB_AUT_P
+     &                   I_NB_USA,I_NB_USA_P,I_NB_AUS,I_NB_AUS_P,
+     &                   I_NB_AUT,I_NB_AUT_P
  301  FORMAT(/,'     Extraction des donnees CYCLONE',/,5X,30('-'),//,
      & '   producteur      nombre de messages extraits     no',
-     & 'mbre de messsages retenus',//,2X,'CRC La Reunion',14X,I6,26X,
-     & I6,/,5X,'Japon',20X,I6,26X,I6,/,6X,'USA',21X,I6,26X,I6,/,5X,
-     & 'autre',20X,I6,26X,I6,/)
+     & 'nbre de messsages retenus',//,2X,'CRC La Reunion',14X,I6,26X,
+     & I6,/,5X,'Japon',20X,I6,26X,I6,/,6X,'USA',21X,I6,26X,I6,/,4X,
+     & 'Australie',17X,I6,26X,I6,/,5X,'autre',20X,I6,26X,I6,/)
 
 !-----------------------------------------------------------------------
 

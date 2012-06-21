@@ -1,7 +1,7 @@
       SUBROUTINE FAIPAR ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI, LDRLFI )
 #include "facom0.h"
-C****
+C**** 
 C        Ce sous-programme est charge de FAIre PARt des Messages
 C     emis par le logiciel de Fichiers ARPEGE, en faisant si besoin est
 C     l'"ABORT" du programme .
@@ -119,7 +119,7 @@ C            recopie d'article "champ" impossible.
 C   -113 ==> Sous-troncature implicite superieure ou egale a la
 C            limite usager de troncature.
 C   -114 ==> Ratio des troncatures (version LAM) superieur a 3.
-C            Garde-fou, modifiable dans FARCIS et FACSIM.
+C            Garde-fou, modifiable dans FARCIS, FACSIM et FAPULA.
 C   -115 ==> (LAM) Le nombre maximum de points par parallele est insuffisant
 C            vis-a-vis de la troncature.
 C   -116 ==> (LAM) Le nombre maximum de points par meridien est insuffisant
@@ -131,6 +131,12 @@ C   -120 ==> (LAM) L'indice de depart (C+I) en latitude est hors plage [1-KNLATI
 C   -121 ==> (LAM) L'indice de fin (C+I) en latitude est errone.
 C   -122 ==> (LAM) La largeur de la zone de relaxation est trop large en longitude.
 C   -123 ==> (LAM) La largeur de la zone de relaxation est trop large en latitude.
+C   -124 ==> Nombre de bits de codage nul alors qu'un codage est demande
+C   -125 ==> Argument ayant une valeur incorrecte
+C   -126 ==> Detection d'une incoherence dans un controle interne
+C   -127 ==> (LAM) Description incoherente de l'ellipse contenant les troncatures
+C   -128 ==> Message GRIB incorrect dans l'appel a DECF10
+C <-1000 ==> Erreur rapportee par GRIBEX
 C
 #include "precision.h"
 C
@@ -766,6 +772,30 @@ C
      S       I3)')  KNUMER
           ENDIF
 C
+        ELSEIF (KCODE.EQ.-124) THEN
+          CLMESS=
+     S       'NB DE BITS POUR CODER NUL'
+C
+        ELSEIF (KCODE.EQ.-125) THEN
+          CLMESS=
+     S       'ARGUMENT AYANT UNE VALEUR INCORRECTE'
+C
+        ELSEIF (KCODE.EQ.-126) THEN
+          CLMESS=
+     S       'INCOHERENCE DANS UN CONTROLE INTERNE'
+C
+        ELSEIF (KCODE.EQ.-127) THEN
+          CLMESS=
+     S       'INCOHERENCE DANS LE CONTROLE DE L''ELLIPSE'
+C
+        ELSEIF (KCODE.EQ.-128) THEN
+          CLMESS=
+     S       'MESSAGE GRIB INCORRECT POUR DECF10'
+C
+        ELSEIF (KCODE.LT.-1000) THEN
+          CLMESS=
+     S  'ERREUR RAPPORTEE PAR GRIBEX (cf manuel, avec kret=-krep-1000)'
+C
         ELSEIF (KNUMER.EQ.JPNIIL) THEN
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GLOBALE NUMERO'',I6)') KCODE
 C
@@ -783,7 +813,7 @@ C
         IF (LDFATA.AND.KCODE.NE.0) THEN
           CALL ABOR2 (CLMESA)
         ELSE
-          CALL REMARK (CLMESA)
+          PRINT*,CLMESA
         ENDIF
 C
       ENDIF

@@ -1,22 +1,20 @@
 SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
- & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1)  
+ & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,&
- & NFLSUR   ,NSPEC2   ,NS3D  
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LTWOTL   ,LELAM    ,LOBSC1, &
- & NSTOP   ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOEPHY   , ONLY : LEPHYS
+USE YOMCT0   , ONLY : LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,NFLSUR   ,NSPEC2   , &
+ &                    NS3D  
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
+ &                    NCURRENT_ITER
 USE YOMDYNA  , ONLY : LSLHD
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
- & NCURRENT_ITER ,LSIMPLE_ITER ,LSIMPLE_LAST  
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMINI   , ONLY : LSCRINI
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMPHY   , ONLY : LMPHYS
 
 #ifdef DOC
 
@@ -61,30 +59,32 @@ USE YOMINI   , ONLY : LSCRINI
 !     -------
 !       Gabor Radnoti GMAP/MICECO
 
-!     Modifications.
-!     --------------
-!        Original : 92-12-24
-!        D. Giard : 93-07-28 horizontal diffusion handled with CLCONF(9)
-!        D. Giard : 93-09-17 correction of diabatic integrations
-!        D. Giard : 94-01-24 : zonal diagnostics
-!        K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
-!        V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        M.Hamrud : 95-10-20 Changed CLCONF
-!        M. TOLSTYKH (OCT 1996) Fourier space horizontal diffusion
-!        D.Dent   : 97-10-03 replace SECOND by USER_CLOCK
-!        D. Giard : 98-01-29 : non-hydrostatic
-!        D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
-!        D. Giard : 98-08-27 : modifications for finalisation
-!        C.Temperton : 99-08-16 : removed redundant RKROMA
-!        M.Hamrud : 99-07-25 : Remove Matsuno
-!        D. Giard : 00-07-07 : predictor-corrector scheme; update
-!        D. Giard : 00-07-11 : screening for finalisation
-!        A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : 92-12-24
+!   D. Giard : 93-07-28 horizontal diffusion handled with CLCONF(9)
+!   D. Giard : 93-09-17 correction of diabatic integrations
+!   D. Giard : 94-01-24 : zonal diagnostics
+!   K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
+!   V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
+!   Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
+!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
+!   M.Hamrud : 95-10-20 Changed CLCONF
+!   M. TOLSTYKH (OCT 1996) Fourier space horizontal diffusion
+!   D.Dent   : 97-10-03 replace SECOND by USER_CLOCK
+!   D. Giard : 98-01-29 : non-hydrostatic
+!   D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
+!   D. Giard : 98-08-27 : modifications for finalisation
+!   C.Temperton : 99-08-16 : removed redundant RKROMA
+!   M.Hamrud : 99-07-25 : Remove Matsuno
+!   D. Giard : 00-07-07 : predictor-corrector scheme; update
+!   D. Giard : 00-07-11 : screening for finalisation
+!   A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!      Dec-2003 K. Yessad  cleaning in horizontal diffusion.
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -98,13 +98,14 @@ LOGICAL           ,INTENT(IN)    :: LDMPHYS
 LOGICAL           ,INTENT(IN)    :: LDEPHYS 
 INTEGER(KIND=JPIM)               :: KNINDAT ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KNSSSSS ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDET. INTENT
 REAL(KIND=JPRB)                  :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP, JSITER, JST, JSTEP
+INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP
+INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
@@ -343,8 +344,10 @@ DO JSTEP=ISTART,ISTOP
     ENDIF
   ENDIF
 
-! Non-hydrostatic or RUBC or predictor-corrector time-step
-  IF (NSITER > 0.AND.(LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL)) THEN
+! Time-step
+  IF (NSITER > 0) THEN
+
+    ! Non-hydrostatic or RUBC or predictor-corrector time-step
 
     NCURRENT_ITER=0
     CLCONF(9:9)='T'
@@ -354,28 +357,19 @@ DO JSTEP=ISTART,ISTOP
 
     DO JSITER=1,NSITER-1
       NCURRENT_ITER=JSITER
-      IF (LSIMPLE_ITER) THEN
-        CLCONF(4:4)='S'
-        CLCONF(9:9)='S'
-      ELSE
-        CLCONF(4:4)='T'
-        CLCONF(9:9)='T'
-      ENDIF
+      CLCONF(4:4)='S'
+      CLCONF(9:9)='S'
       CALL STEPO(CLCONF)
     ENDDO
 
     NCURRENT_ITER=NSITER
-    IF (LSIMPLE_LAST) THEN
-      CLCONF(4:4)='S'
-    ELSE
-      CLCONF(4:4)='T'
-    ENDIF
+    CLCONF(4:4)='S'
     CLCONF(9:9)=CL9
     CALL STEPO(CLCONF)
     CLCONF(4:4)=CL4
 
-! Ordinary time step
   ELSE
+    ! Ordinary time step
     NCURRENT_ITER=0
     CALL STEPO(CLCONF)
   ENDIF

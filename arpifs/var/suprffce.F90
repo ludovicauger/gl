@@ -29,15 +29,15 @@ SUBROUTINE SUPRFFCE
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY :    NGPTOT   ,NGPTOTG
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : FCEIMN   ,NOFCEF
 USE YOMFCEB  , ONLY : FCEBUF
@@ -56,12 +56,9 @@ INTEGER(KIND=JPIM) :: IENDC, IN, IPCT, ISTC, JGP, JK, JKGLO, JVAR
 REAL(KIND=JPRB) :: ZDA, ZSUMA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "gatherbdy.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "gatherbdy.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 

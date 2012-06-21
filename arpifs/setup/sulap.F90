@@ -50,17 +50,17 @@ SUBROUTINE SULAP
 !        Modified SEPT 1996 by K. YESSAD:
 !          - Spectral transforms for transmission coefficients.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
-
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,LELAM      
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,&
- & NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX  ,&
- & NSPEC2MX ,NSPEC2G  
+ & NTMAX    ,NUMP     ,NUMCP    ,NUMTP
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
  & NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
@@ -71,6 +71,7 @@ USE YOMMP    , ONLY : MYSETW   ,NPROCM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
+USE YEMDIM   , ONLY : NISMAX
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +83,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(1.0_JPRB)
 INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, INSM, ISEFRE,&
  & IU, JIR, JM, JMLOC, JN  
 
-INTEGER(KIND=JPIM) :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
 INTEGER(KIND=JPIM) :: ISPINDX(NSEFRE)
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -268,10 +268,9 @@ IF (.NOT.LELAM) THEN
   ENDDO
 
 ELSE  ! lam case
-  CALL ELLIPS(NSMAX,NMSMAX,IKNTMP,IKMTMP)
   I=0
   DO JN=0,NSMAX
-    DO JM=0,IKMTMP(JN)
+    DO JM=0,NISMAX(JN)
       IF (NPROCM(JM) == MYSETW) I=I+4
     ENDDO
     NSPNSUM(JN)=I

@@ -2,7 +2,6 @@ SUBROUTINE WRGRIDUA(KFILE)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
@@ -67,10 +66,6 @@ CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be written to file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "wrgp2fa.intfb.h"

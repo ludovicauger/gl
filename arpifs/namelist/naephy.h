@@ -5,8 +5,8 @@ NAMELIST/NAEPHY/&
  &,     LESHCV, LESICE, LESURF, LEVDIF &
  &,     LEPCLD &
  &,     LAGPHY ,LEO3CH &
- &,     LWCOU  ,LWCOU2W, LBUD23,LEMETHOX,LERA40 &
- &,     NSTPW &
+ &,     LWCOU  ,LWCOU2W, LBUD23,LEMETHOX,LERA40,LERAIN &
+ &,     LVDFTRAC,LMFTRAC,NSTPW &
  &,     RSOUTW ,RNORTW ,RDEGREW
 !     -----------------------------------------------------------------
 

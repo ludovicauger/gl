@@ -39,12 +39,12 @@ SUBROUTINE SUBBGS
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 !        Modified : 03-09-29 C. Fischer - add Aladin mean wind
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
@@ -54,6 +54,7 @@ USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -61,9 +62,9 @@ IMPLICIT NONE
 !*          THE BACKGROUND (CURRENTLY IN SP7), STORING THE RESULTS IN SP3.
 !           ----------------------------------------------------------
 
-!     3-D FIELDS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUBBGS',0,ZHOOK_HANDLE)
+
+!     3-D FIELDS
 SPA3(:,:,:) = SPA3(:,:,:) - SP7A3(:,:,:)
 
 !     2-D FIELDS

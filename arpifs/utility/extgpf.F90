@@ -3,7 +3,6 @@ SUBROUTINE EXTGPF (KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREALG,KNFL,KDIMG,KNFD,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
@@ -75,6 +74,7 @@ USE YOMCT0   , ONLY : NPROC
 !     array can really be a global output array 
 !    R. El Khatib : 01-01-17 Remove SM aspect
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,18 +90,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KDIMG,KNFL)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 LOGICAL           ,INTENT(IN)    :: LDCOM 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 REAL(KIND=JPRB) :: ZREALL(NGPTOT,KFIELDS)
 
 INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "diwrgrfp.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 

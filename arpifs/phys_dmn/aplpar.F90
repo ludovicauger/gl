@@ -1,7 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
- & KTDIA  , KLEV   , KGL1   , KGL2   , KPASS  , KVCLIA ,&
- & KVCLIS , KVCLIV , KOZONE , KSTEP  ,&
+ & KTDIA  , KLEV   , KGL1   , KGL2   , KVCLIA ,&
+ & KVCLIS , KVCLIV , KSTEP  ,&
  & KSGST  , KCSS   ,&
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -10,7 +10,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
  & PGZ0HF , PAESEA , PAELAN , PAESOO , PAEDES , PRCORI ,&
  & PU     , PV     , PT     , PQ     , PQI    , PQL    ,&
  & PS     , PRR    , PTKE ,&
- & PSV    , PVORT0 , &
+ & PO3    , PVORT0 , &
  & PCP    , PCVGQ  , PR     , PKOZO  ,&
  & PFPLCH , PFPLSH , PTCCH  , PSCCH  , PBCCH  , PPBLH  ,&
  & PSNS   , PALBNS , PRHONS ,&
@@ -79,8 +79,6 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 ! KLEV : END OF VERTICAL LOOP AND VERTICAL DIMENSION(NFLEVG IN *CPG*).
 ! KGL1, KGL2 : BORNES BANDES LATITUDES CONCATENEES DANS BOUCLE (1,KLON)
 ! KGL1, KGL2 : START/END CONCATENATED LATITUDES IN VECTOR OF KLON LENGTH
-! KPASS      : NOMBRE DE VARIABLES SCALAIRES (NFPASS DANS CPG).
-! KPASS      : NUMBER OF SCALAR VARIABLES (NFPASS IN CPG).
 ! KVCLIA     : NOMBRE DE CHAMPS POUR LES AEROSOLS (NVCLIA DANS CPG).
 ! KVCLIA     : NUMBER OF FIELDS FOR AEROSOLS (NVCLIA IN CPG).
 ! KVCLIS     : NOMBRE DE CHAMPS POUR LA PHOTO-CHIMIE DE L'OZONE.
@@ -89,8 +87,6 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !                     (NVCLIS IN CPG).
 ! KVCLIV     : NOMBRE DE CHAMPS POUR LA VEGETATION (NVCLIV DANS CPG).
 ! KVCLIV     : NUMBER OF FIELDS FOR VEGETATION (NVCLIV IN CPG).
-! KOZONE     : NUMERO DE LA VARIABLE SCALAIRE CONTENANT L'OZONE.
-! KOZONE     : INDEX OF THE SCALAR VARIABLE FOR OZONE.
 ! KSGST      : NOMBRE DE TEMPERATURES ET DE FLUX DE SURFACE SOUS-MAILLE
 !                     (NTSSG DANS CPG)
 ! KSGST      : NUMBER OF SUBGRID SURFACE TEMPERATURES AND FLUXES
@@ -141,7 +137,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 ! PQL        : LIQUID WATER.
 ! PVORT0     : TOURBILLON RELATIF.
 ! PVORT0     : RELATIVE VORTICITY.
-! PSV        : VARIABLES SCALAIRES (KPASS VARIABLES).
+! PO3        : GFL OZONE.
 ! PCP        : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
 ! PCP        : SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR.
 ! PCVGQ      : CONVERGENCE D'HUMIDITE (CONDITION DE "KUO").
@@ -579,7 +575,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     97-03, P. Mercier - Diffusion turbulente + deposition de l'ozone
 !     97-05, M. Deque   - Gel de FMR
 !     97-08, J.M. Piriou - Replace AMx routines by ACx ones, introduce CDLOCK.
-!     97-09, J.M. Piriou - Move ZXTROV and ZXUROV initialization to a 0:KLEV loop.
+!     97-09, J.M. Piriou
+!       - Move ZXTROV and ZXUROV initialization to a 0:KLEV loop.
 !     97-10, M. Deque  - soulevement GWD
 !     97-11, E. Bazile - Soil freezing (LFGEL)
 !     98-01, M. Deque  - nettoyage ACRADIN
@@ -600,29 +597,42 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     2000-08-21, R. El Khatib Turbulent gusts out of ACHMT
 !     2001-02-02, E. Bazile Modified input of ACDROV (PFEVI).
 !     2001-08-01, R. El Khatib LGWD => call ACCOEFK to compute B.-V. frequency
-!        R. El Khatib : 01-08-07 Pruning options
-!     2001-08, J.M. Piriou / J.F Geleyn - New definition and use of the thermal mixing length.
-!     2001-11-27, J.M. Piriou add grid-scale precipitation into energy input to deep convection (LSRCONT).
+!     2001-08-07  R. El Khatib : Pruning options
+!     2001-08, J.M. Piriou / J.F Geleyn
+!      - New definition and use of the thermal mixing length.
+!     2001-11-27, J.M. Piriou
+!      - add grid-scale precipitation into energy input to deep convection
+!        (LSRCONT).
 !     2002-06-25 F. Bouyssel Pseudo-historical variables (PFPLCH,PFPLSH,PZAUXH)
-!     2002-03-30  Y.Bouteloup add PVO3ABC and LO3ABC (climatological ozone profiles)
-!     2002-10-29  J.M. Piriou: change definition of PQLI and PQICE: they become grid-size values.
+!     2002-03-30  Y.Bouteloup add PVO3ABC and LO3ABC (clim. ozone profiles)
+!     2002-10-29  J.M. Piriou: change definition of PQLI and PQICE:
+!       they become grid-size values.
 !     2002-09-03 E. Bazile and V.S. and A.B. new snow scheme LVGSN.
 !     2002-10-23  K. YESSAD: option lwrtcfou=T: allow to store a temporal
 !       average of transmission coefficients.
-!     2002-12-10 D. Banciu - Change number of arguments in ACCOEFK call. (phasage Y. Bouteloup)
-!       2003-04, M. Bellus: splitting of pseudo-historical array PNEBH
+!     2002-12-10 D. Banciu - Change number of arguments in ACCOEFK call.
+!       (phasage Y. Bouteloup)
+!     2003-04, M. Bellus: splitting of pseudo-historical array PNEBH
 !               into PPCCH, PTCCH, PSCCH, PBCCH, PPBLH + change of
 !               arguments in ACHMT, ACNEBT, ACNEBR, ACRADIN, ACNEBC
 !               and ACDRAC callings + general cleaning
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     2003-09   M. Tudor removal of PPCCH, init. of pseudo hist. vars and cleaning
-!     2003-10   M. Tudor reintroduce LSOLV and init. of METEO heights (args in ACHMT)
-!     2003-12-02  J.M. Piriou: Externalize mixing lengths, use of Troen and Mahrt BLH to compute these lengths for ACCOEFK.
-!     2004-01-29 Y. Bouteloup - CALL ACRALU moon radiation in case of use of FMR or RRTM
-!     2004-03-08 E. Bazile - Mise en conformite du calcul de THETAV et possibilite d'activer la CLP d'Ayotte ou de Troen & Marht pour calculer la longueur de melange.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     2004-03-05 Y.Bouteloup : Snow, Rain and TKE in argument for who wants to use them
+!     2003-10-01  M.Hamrud:  CY28 Cleaning
+!     2003-09   M. Tudor removal of PPCCH, init. of pseudo hist. vars
+!       and cleaning
+!     2003-10   M. Tudor reintroduce LSOLV and init. of METEO heights
+!       (args in ACHMT)
+!     2003-12-02  J.M. Piriou: Externalize mixing lengths, use of Troen
+!       and Mahrt BLH to compute these lengths for ACCOEFK.
+!     2004-01-29 Y. Bouteloup
+!       - CALL ACRALU moon radiation in case of use of FMR or RRTM
+!     2004-03-08 E. Bazile
+!       - Mise en conformite du calcul de THETAV et possibilite d'activer la
+!         CLP d'Ayotte ou de Troen & Marht pour calculer la longueur de melange
+!     2004-03-05 Y.Bouteloup :
+!       - Snow, Rain and TKE in argument for who wants to use them
+!     2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one.
 !     2004-03-26 Y.Bouteloup : Introduction of MTS radiance
+!     2004-09-15 F.Bouyssel : Remove initialisation if done in INIAPLPAR
 
 !-----------------------------------------------------------------------
 !     ******************************************************************
@@ -639,6 +649,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     ***    THIS IS SUPPOSED TO BE A "TEMPORARY" FEATURE TO BE      ***
 !     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
 !     ******************************************************************
+
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -679,14 +691,15 @@ USE YOMCT0   , ONLY : LWRTCFOU ,NSTOP, NHISTS, NFRHIS
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF
 USE YOMDIMO  , ONLY : NMXTCH
-USE YOMMTS   , ONLY : LMTS, LMTSCL, NHLIM
+USE YOMMTS   , ONLY : LMTS, NHLIM
 USE YOMDYN   , ONLY : TSTEP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPASS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVCLIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS 
@@ -696,8 +709,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVCLIA 
-INTEGER(KIND=JPIM)               :: KVCLIV ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOZONE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVCLIV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
@@ -728,7 +740,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSV(KLON,KLEV,KPASS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVGQ(KLON,KLEV) 
@@ -754,8 +766,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHV(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV) 
-REAL(KIND=JPRB)                  :: PCLON(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSLON(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBSF(KLON) 
@@ -899,9 +911,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCL(KLON)
 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-!*
+
 !     ------------------------------------------------------------------
-!     DECLARATION DES TABLEAUX ARGUMENTS
 
 !        ATTENTION SI KVCLIA < 4 LES CHAMPS SUIVANTS NE SONT
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
@@ -909,6 +920,7 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
 !*
 !     ------------------------------------------------------------------
+
 !     DECLARATION DES TABLEAUX LOCAUX-GLOBAUX DES PARAMETRISATIONS
 
 INTEGER(KIND=JPIM) :: INLAB(KLON,KLEV)
@@ -1064,13 +1076,13 @@ REAL(KIND=JPRB) :: ZTHETAV(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZZNEB(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IFLUX, IJN, ILEVNH, IMODE, IO3, IPHI, IRAD,&
- & IRPROMA, ITURB, JCHA, JCSS, JL, JLEV, JLON, &
+INTEGER(KIND=JPIM) :: IFLUX, IJN, IMODE, IPHI, IRAD,&
+ & IRPROMA, ITURB, JCHA, JL, JLEV, JLON, &
  & JSG, IRADFR  
 
 LOGICAL :: LLCLS, LLHMT, LLZERO
 
-REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3, ZRV
+REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3
 REAL(KIND=JPRB) :: ZVNEIJ, ZCOEF, ZCFN, ZCK
 REAL(KIND=JPRB) :: ZCPVMD, ZQMEAN, ZTMEAN
 
@@ -1086,6 +1098,8 @@ INTEGER(KIND=JPIM) :: JS
 
 CHARACTER(LEN=200) :: CLERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "acclph.intfb.h"
@@ -1117,7 +1131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "actqsat.intfb.h"
 #include "acveg.intfb.h"
 #include "cpfhpfs.intfb.h"
-!#include "mts_phys.intfb.h"
+#include "mts_phys.intfb.h"
 #include "radaer.intfb.h"
 #include "radaer15.intfb.h"
 #include "radheat.intfb.h"
@@ -1125,12 +1139,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suozon.intfb.h"
 
 !     ------------------------------------------------------------------
+
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('APLPAR',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
 IF(CDLOCK /= 'APLPAR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -1174,21 +1195,7 @@ IF (LMTS) THEN
           LLMTS=.FALSE.
       ENDIF
   ENDIF   
-! Mise a 0 Des tableaux    
-  IF (LMTSCL) THEN
-     DO JLON = KIDIA,KFDIA
-       PIRCD(JLON)=0.0_JPRB ! Tb nuageuse IR.
-       PWVCD(JLON)=0.0_JPRB ! Tb nuageuse WV.
-       PIRCL(JLON)=0.0_JPRB ! Tb claire IR.
-       PWVCL(JLON)=0.0_JPRB ! Tb claire WV.
-     ENDDO  
-  ELSE
-     DO JLON = KIDIA,KFDIA
-       PIRCD(JLON)=0.0_JPRB ! Tb nuageuse IR.
-       PWVCD(JLON)=0.0_JPRB ! Tb nuageuse WV.
-     ENDDO  
-  ENDIF
-ENDIF
+ENDIF   
 
 !*
 !**
@@ -1208,23 +1215,24 @@ IJN = KLON
 
 !*        1.1 INITIALISATION DE L'OZONE
 
-IO3=0
 IF (LMPHYS) THEN
   IF (LOZONE) THEN
-!         L'ozone est initialise par la KOZONE ieme variable scalaire
-    IO3=KOZONE
+
+    ! L'ozone est initialise par PO3 (ozone GFL).
+    ! Ozone is computed from PO3 (GFL ozone).
+
     ZEPSO3=1.E-11_JPRB
     DO JLON=KIDIA,KFDIA
       ZQO3(JLON,0)=1.E-9_JPRB
     ENDDO
     DO JLEV=KTDIA,KLEV
       DO JLON=KIDIA,KFDIA
-        ZQO3(JLON,JLEV) = MAX(ZEPSO3,PSV(JLON,JLEV,IO3))
+        ZQO3(JLON,JLEV) = MAX(ZEPSO3,PO3(JLON,JLEV))
       ENDDO
     ENDDO
 
   ELSE
-    CALL SUOZON ( KIDIA,KFDIA,KLON,KLEV,ZQO3,.FALSE.,PAPRS,PRDELP,LO3ABC,PVO3ABC )
+    CALL SUOZON(KIDIA,KFDIA,KLON,KLEV,ZQO3,.FALSE.,PAPRS,PRDELP,LO3ABC,PVO3ABC)
   ENDIF
 
 !     GAZ CARBONIQUE.
@@ -1272,65 +1280,16 @@ ZEPS0=1.E-12_JPRB
 
 DO JLEV = 0, KLEV
   DO JLON = KIDIA,KFDIA
-    PDIFCQ(JLON,JLEV) = 0.0_JPRB
-    PDIFCQN(JLON,JLEV) = 0.0_JPRB
-    PDIFCQL(JLON,JLEV) = 0.0_JPRB
-    PDIFCS(JLON,JLEV) = 0.0_JPRB
-    PDIFTQ(JLON,JLEV) = 0.0_JPRB
-    PDIFTQN(JLON,JLEV) = 0.0_JPRB
-    PDIFTQL(JLON,JLEV) = 0.0_JPRB
-    PDIFTS(JLON,JLEV) = 0.0_JPRB
-    PFCQNG(JLON,JLEV) = 0.0_JPRB
-    PFCQNNG(JLON,JLEV) = 0.0_JPRB
-    PFCQLNG(JLON,JLEV) = 0.0_JPRB
-    PFPLCL(JLON,JLEV) = 0.0_JPRB
-    PFPLCN(JLON,JLEV) = 0.0_JPRB
-    PFPLSL(JLON,JLEV) = 0.0_JPRB
-    PFPLSN(JLON,JLEV) = 0.0_JPRB
-    PFCCQN(JLON,JLEV) = 0.0_JPRB
-    PFCCQL(JLON,JLEV) = 0.0_JPRB
-    PFCSQN(JLON,JLEV) = 0.0_JPRB
-    PFCSQL(JLON,JLEV) = 0.0_JPRB
-    PSTRCU(JLON,JLEV) = 0.0_JPRB
-    PSTRCV(JLON,JLEV) = 0.0_JPRB
-    PSTRDU(JLON,JLEV) = 0.0_JPRB
-    PSTRDV(JLON,JLEV) = 0.0_JPRB
-    PSTRTU(JLON,JLEV) = 0.0_JPRB
-    PSTRTV(JLON,JLEV) = 0.0_JPRB
-    PSTRMU(JLON,JLEV) = 0.0_JPRB
-    PSTRMV(JLON,JLEV) = 0.0_JPRB
-    PFRMH (JLON,JLEV) = 0.0_JPRB
-    PFCHOZ(JLON,JLEV) = 0.0_JPRB
-    ZERO(JLON,JLEV)   = 0.0_JPRB
+    ZERO  (JLON,JLEV) = 0.0_JPRB
     ZFPCOR(JLON,JLEV) = 0.0_JPRB
-!     ------------------------------------------------------------------
-!     MISE A UN DE SECURITE.
-!     ------------------------------------------------------------------
-    ZXTROV(JLON,JLEV)=1.0_JPRB
-    ZXUROV(JLON,JLEV)=1.0_JPRB
-  ENDDO
-ENDDO
-DO JSG  = 1, KSGST+1
-  DO JLEV = 0, KLEV
-    DO JLON = KIDIA,KFDIA
-      PFRSO(JLON,JLEV,JSG) = 0.0_JPRB
-      PFRTH(JLON,JLEV,JSG) = 0.0_JPRB
-    ENDDO
+    ZXTROV(JLON,JLEV) = 1.0_JPRB
+    ZXUROV(JLON,JLEV) = 1.0_JPRB
   ENDDO
 ENDDO
 
 DO JLEV = 1, KLEV
   DO JLON = KIDIA,KFDIA
-    PNEB(JLON,JLEV) = ZEPS0
-    PQICE(JLON,JLEV) = 0.0_JPRB
-    PQLI(JLON,JLEV) = 0.0_JPRB
-    PQSAT(JLON,JLEV) = 0.0_JPRB
-    PRH(JLON,JLEV) = 0.0_JPRB
     ZTENT(JLON,JLEV) = 0.0_JPRB
-    PLSCPE(JLON,JLEV) = 0.0_JPRB
-    PQW(JLON,JLEV) = 0.0_JPRB
-    PTW(JLON,JLEV) = 0.0_JPRB
-    PLH(JLON,JLEV) = 0.0_JPRB
     ZNEBS(JLON,JLEV) = ZEPS0
     ZQLIS(JLON,JLEV) = 0.0_JPRB
   ENDDO
@@ -1345,79 +1304,12 @@ DO JCHA = 1, 5
 ENDDO
 
 DO JLON = KIDIA,KFDIA
-  PALB(JLON) = 0.0_JPRB
-  PCD(JLON) = 0.0_JPRB
-  PCDN(JLON) = 0.0_JPRB
-  PCH(JLON) = 0.0_JPRB
-  PEMIS(JLON) = 0.0_JPRB
-  PFEVV(JLON) = 0.0_JPRB
-  PFTR(JLON) = 0.0_JPRB
-  PFLWSP(JLON) = 0.0_JPRB
-  PFONTE(JLON) = 0.0_JPRB
-  ZFRSOFS(JLON)=0.0_JPRB
-  PFRSODS(JLON)=0.0_JPRB
-  PFRSOPS(JLON)=0.0_JPRB
-  PFRSOPT(JLON)=0.0_JPRB
-  PFRSOLU(JLON)=0.0_JPRB
-  PFRTHDS(JLON)=0.0_JPRB
-  PGZ0(JLON) = 0.0_JPRB
-  PGZ0H(JLON) = 0.0_JPRB
-  PNEIJ(JLON) = 0.0_JPRB
-  PVEG(JLON) = PVEG0(JLON)
-  PQS(JLON) = 0.0_JPRB
-  PQSATS(JLON) = 0.0_JPRB
-  PRUISP(JLON) = 0.0_JPRB
-  PRUISL(JLON) = 0.0_JPRB
-  PRUISS(JLON) = 0.0_JPRB
-  ZTAUX(JLON) = ZEPS0
-  PFGEL(JLON) = 0.0_JPRB
-  PFGELS(JLON) = 0.0_JPRB
-  PUCLS(JLON) = 0.0_JPRB
-  PVCLS(JLON) = 0.0_JPRB
-  PTCLS(JLON) = 0.0_JPRB
-  PQCLS(JLON) = 0.0_JPRB
-  PRHCLS(JLON) = 0.0_JPRB
-  PCLCT(JLON) = 0.0_JPRB
-  PCLCH(JLON) = 0.0_JPRB
-  PCLCM(JLON) = 0.0_JPRB
-  PCLCL(JLON) = 0.0_JPRB
-  PCLCC(JLON) = 0.0_JPRB
-  PCPS(JLON) = 0.0_JPRB
-  PC1(JLON) = 0.0_JPRB
-  PC2(JLON) = 0.0_JPRB
-  PCT(JLON) = 0.0_JPRB
-  PLHS(JLON) = 0.0_JPRB
-  PRS(JLON) = 0.0_JPRB
-  PCAPE(JLON) = 0.0_JPRB
-  PCLPH(JLON) = 0.0_JPRB
-  PUGST(JLON) = 0.0_JPRB
-  PVGST(JLON) = 0.0_JPRB
-  ZALBD(JLON,1)=0.0_JPRB
-  ZALBP(JLON,1)=0.0_JPRB
-  ZALBD(JLON,2)=0.0_JPRB
-  ZALBP(JLON,2)=0.0_JPRB
-  KCLPH(JLON)=KLEV
-ENDDO
-DO JSG  = 1, KSGST+1
-  DO JLON = KIDIA,KFDIA
-    PFCLL(JLON,JSG) = 0.0_JPRB
-    PFCLN(JLON,JSG) = 0.0_JPRB
-    PFCS(JLON,JSG) = 0.0_JPRB
-    PFEVI(JLON,JSG) = 0.0_JPRB
-    PFEVL(JLON,JSG) = 0.0_JPRB
-    PFEVN(JLON,JSG) = 0.0_JPRB
-  ENDDO
-ENDDO
-DO JSG  = 0,1
-  DO JLON = KIDIA,KFDIA
-    PFRSOC(JLON,JSG) = 0.0_JPRB
-    PFRTHC(JLON,JSG) = 0.0_JPRB
-  ENDDO
-ENDDO
-DO JCSS = 1, KCSS
-  DO JLON = KIDIA,KFDIA
-    PFCHSP(JLON,JCSS) = 0.0_JPRB
-  ENDDO
+  ZFRSOFS (JLON)   = 0.0_JPRB
+  ZTAUX   (JLON)   = ZEPS0
+  ZALBD   (JLON,1) = 0.0_JPRB
+  ZALBP   (JLON,1) = 0.0_JPRB
+  ZALBD   (JLON,2) = 0.0_JPRB
+  ZALBP   (JLON,2) = 0.0_JPRB
 ENDDO
 
 !  -------------------------------------------------------
@@ -1619,7 +1511,8 @@ IF(LMPHYS) THEN
          & +(PNEIJ(JLON)-ZVNEIJ)*PVEG0(JLON)*(PALV(JLON)-PALBNS(JLON))  
 
         PALB(JLON)=MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB) * PALB(JLON) +&
-         & (1.0_JPRB-MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB)) * MAX(ALCRIN,PALB(JLON))  
+         & (1.0_JPRB-MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB)) &
+         & * MAX(ALCRIN,PALB(JLON))  
         PALBH(JLON)=PALB(JLON)
 
         PEMIS(JLON)=PEMISF(JLON)-PNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
@@ -1728,17 +1621,16 @@ IF(LMPHYS) THEN
 ! This is a diagnostic only.
 
   IF (LLMTS) THEN
-    CALL ABOR1('APLPAR:MTS_PHYS NOT YET READY')
-!   CALL MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,PLNPR,PALPH,&
-!    &PU,PV,PT,PQ,ZQO3,PQLI,PQICE,PNEB,PTS,PITM,PUCLS,PVCLS,PTCLS,PQCLS,&
-!    &ZTB,ZTBCLD)
+   CALL MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,PLNPR,PALPH,&
+    &PU,PV,PT,PQ,ZQO3,PQLI,PQICE,PNEB,PTS,PITM,PUCLS,PVCLS,PTCLS,PQCLS,&
+    &ZTB,ZTBCLD)
 
-!   DO JLON=KIDIA,KFDIA
-!     PIRCD(JLON)=ZTBCLD(JLON,2) ! Tb nuageuse IR.
-!     PWVCD(JLON)=ZTBCLD(JLON,1) ! Tb nuageuse WV.
-!     PIRCL(JLON)=ZTB(JLON,2) ! Tb claire IR.
-!     PWVCL(JLON)=ZTB(JLON,1) ! Tb claire WV.
-!   ENDDO
+   DO JLON=KIDIA,KFDIA
+     PIRCD(JLON)=ZTBCLD(JLON,2) ! Tb nuageuse IR.
+     PWVCD(JLON)=ZTBCLD(JLON,1) ! Tb nuageuse WV.
+     PIRCL(JLON)=ZTB(JLON,2) ! Tb claire IR.
+     PWVCL(JLON)=ZTB(JLON,1) ! Tb claire WV.
+   ENDDO
   ENDIF
 
 !      7.4 Rayonnement Geleyn
@@ -2244,7 +2136,8 @@ IF(LMPHYS) THEN
 !*
 !     ------------------------------------------------------------------
 !     15.- CALCUL DES FLUX D'ENTHALPIE ET DE CHALEUR SENSIBLE LIES AUX
-!          PRECIPITATIONS EN FONCTION DES FLUX DE PRECIPITATION ET DE CONDENSATION.
+!          PRECIPITATIONS EN FONCTION DES FLUX DE PRECIPITATION
+!          ET DE CONDENSATION.
 !     ------------------------------------------------------------------
 
 !        SI PAS D'EAU LIQUIDE LES FLUX DE CONDENSATION = FLUX DE PRECIPITATION.
@@ -2270,9 +2163,6 @@ IF(LMPHYS) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-
-!*         20.     OTHER PHYSICS PACKAGE
-!                  ---------------------
 
 IF (LHOOK) CALL DR_HOOK('APLPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPAR

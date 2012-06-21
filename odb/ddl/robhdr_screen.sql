@@ -15,8 +15,14 @@ CREATE VIEW robhdr_screen AS
          obstype,                      // r/o
          date, time,                   // r/o
          sensor,                       // r/o
-         obschar  UPDATED, event1  UPDATED, status  UPDATED,      // possibly updated
-         stalt  UPDATED,                        // possibly updated
+//       obschar  UPDATED,             // possibly updated
+         codetype UPDATED,            // possibly updated
+         insttype UPDATED,      // possibly updated
+         retrtype UPDATED,       // possibly updated
+         areatype UPDATED,            // possibly updated
+         event1  UPDATED,              // possibly updated
+         status  UPDATED,              // possibly updated
+         stalt  UPDATED,               // possibly updated
          statid,                       // r/o
          lat,lon,                      // r/o
          anemoht,                      // r/o

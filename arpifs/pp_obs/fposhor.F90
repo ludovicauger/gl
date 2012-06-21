@@ -2,7 +2,6 @@ SUBROUTINE FPOSHOR(KDGSA,KDGEN,PBUF1,KAFPB,KSTALAT,CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,&
  & NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NPROMA  
 USE YOMSC2   , ONLY : NFPWIDE
@@ -102,6 +101,7 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -160,11 +160,6 @@ LOGICAL :: LLSUBROW ! At least one subrow exist => computation starts
 LOGICAL :: LLINTER  ! .TRUE. if actual horizontal interpolation on physical fields
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
 #include "fpcliphy.intfb.h"
 #include "fpcordyn.intfb.h"
@@ -175,6 +170,8 @@ END INTERFACE
 #include "fpnilphy.intfb.h"
 #include "fpsampl.intfb.h"
 #include "fpscaw.intfb.h"
+#include "sc2rdgfp.intfb.h"
+#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -247,6 +244,7 @@ ENDIF
 !*       2. LOOP ON SUBROWS OF EACH PP. PACKET
 !           ----------------------------------
 
+CALL GSTATS(1911,0)
 DO JBLOC=1,NFPBLOCS
 
   IST =NFPSTART(JBLOC)
@@ -423,6 +421,7 @@ DO JBLOC=1,NFPBLOCS
   ENDIF
 
 ENDDO
+CALL GSTATS(1911,1)
 
 !     ------------------------------------------------------------------
 

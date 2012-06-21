@@ -11,99 +11,87 @@ SUBROUTINE LARCINHB( &
  & CDLOCK)  
 
 #ifdef DOC
-!**** *LARCINHB    -  semi-LAgrangian scheme:(Interpolation)
+! LARCINHB - semi-LAgrangian scheme (Interpolation)
 
-!     Purpose.
-!     --------
-!       Does the interpolations necessary in the semi-Lagrangian scheme
-!       for quantities situated at interface levels, ie. vertical wind.
-!       This subroutine is called only if LNHDYN=LGWADV=.TRUE.
+! Purpose
+! -------
+!   Does the interpolations necessary in the semi-Lagrangian scheme
+!   for quantities situated at interface levels, ie. vertical wind.
+!   This subroutine is called only if LNHDYN=LGWADV=.TRUE.
 
-!       Abbreviation "vwv" stands for "vertical wind variable".
+!   Abbreviation "vwv" stands for "vertical wind variable".
 
-!       --- Caution !!! ---------------------------------------
-!       Case (LPC_NOTR)=(T,T) not yet coded.
-!       -------------------------------------------------------
+! Interface
+! ---------
+!   INPUT:
+!     KASLB1      - horizontal dimension of SLBUF1.
+!     KPROMA      - horizontal dimension.
+!     KSTART      - first elt of arrays where computations are performed.
+!     KPROF       - depth of work.
+!     KFLEV       - vertical dimension.
+!     KFLDN       - number of the first field.
+!     KFLDX       - number of the last field.
+!     KWISA       - switch :
+!                   KWISA=3: origin point interp.
+!     KSVDLAG     - type of interpolations in the RHS of "vwv" equation.
+!     LDQM[X]     - Use three-dimensional quasi-monotone interpolation
+!                   for field X (Wind,Temp,Pressure,Q,passive Variables,
+!                   NH variables).
+!     LDQMH[X]    - Use quasi-monotone interpolation in the horizontal
+!                   for field X (Wind,Temp,Pressure,Q,passive Variables,
+!                   NH variables).
+!     KL0H        - index of the four western points
+!                   of the 16 points interpolation grid.
+!     PDLOH       - weights (distances) for horizontal interpolation
+!                   on a same longitude.
+!     PDLATH      - weight (distance) for horizontal interpolation
+!                   on a same latitude.
+!     PCLAH       - weights (distances) for horizontal cubic interpolation
+!                   on a same latitude.
+!     PDVERH      - weights (distances) for vertical linear interpolation
+!                   on a same vertical.
+!     PVINTWH     - Vertical cubic interpolation weights.
+!     PGWSL       - 3D quantity to interpolate at O in "gw" eqn.
+!     PGWSL2      - Second quantity to interpolate at O in the "gw" eqn.
 
-!**   Interface.
-!     ----------
-!        *CALL* *LARCINHB(......)
+!   OUTPUT:
+!     PGWF        - Interpolated 3D quantity at O in the "gw" eqn.
 
-!        Explicit arguments :
-!        --------------------
+!   INPUT-TEST:
+!     CDLOCK      - contains the name of the current subroutine;
+!                   is used to check the number of dummy arguments.
 
-!        INPUT:
-!          KASLB1      - horizontal dimension of SLBUF1.
-!          KPROMA      - horizontal dimension.
-!          KSTART      - first elt of arrays where computations are performed.
-!          KPROF       - depth of work.
-!          KFLEV       - vertical dimension.
-!          KFLDN       - number of the first field.
-!          KFLDX       - number of the last field.
-!          KWISA       - switch :
-!                        KWISA=3: origin point interp.
-!          KSVDLAG     - type of interpolations in the RHS of "vwv" equation.
-!          LDQM[X]     - Use three-dimensional quasi-monotone interpolation
-!                        for field X (Wind,Temp,Pressure,Q,passive Variables,
-!                        NH variables).
-!          LDQMH[X]    - Use quasi-monotone interpolation in the horizontal
-!                        for field X (Wind,Temp,Pressure,Q,passive Variables,
-!                        NH variables).
-!          KL0H        - index of the four western points
-!                        of the 16 points interpolation grid.
-!          PDLOH       - weights (distances) for horizontal interpolation
-!                        on a same longitude.
-!          PDLATH      - weight (distance) for horizontal interpolation
-!                        on a same latitude.
-!          PCLAH       - weights (distances) for horizontal cubic interpolation
-!                        on a same latitude.
-!          PDVERH      - weights (distances) for vertical linear interpolation
-!                        on a same vertical.
-!          PVINTWH     - Vertical cubic interpolation weights.
-!          PGWSL       - 3D quantity to interpolate at O in "gw" eqn.
-!          PGWSL2      - Second quantity to interpolate at O in the "gw" eqn.
+! Externals
+! ---------
+!   Called by LAINORH.
+!   Calls LAITRI, LAITQMH, LAITQM, LAITLI.
 
-!        OUTPUT:
-!          PGWF        - Interpolated 3D quantity at O in the "gw" eqn.
+! Method
+! ------
 
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
+! Reference
+! ---------
 
-!        Implicit arguments :
-!        --------------------
+! Author
+! ------
+!      Aug-2002 C. SMITH, based on subroutine LARCINB.
 
-!     Method.
-!     -------
-!        See documentation
+! Modifications
+! -------------
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------------------
 
-!     Externals.
-!     ----------
-
-!        Called by LAINORH.
-!        Calls LAITRI, LAITQMH, LAITQM, LAITLI.
-
-!     Reference.
-!     ----------
-
-!     Author.
-!     -------
-!        C. SMITH, based on subroutine LARCINB.
-
-!     Modifications.
-!     --------------
-!        Original : AUGUST 2002
-!        Modifications:
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+!------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -125,12 +113,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL2(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(KPROMA,0:KFLEV) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
-!     ------------------------------------------------------------------
+
+!------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGWF(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!------------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "laitli.intfb.h"
@@ -138,17 +127,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laitqmh.intfb.h"
 #include "laitri.intfb.h"
 
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCINHB',0,ZHOOK_HANDLE)
+
+!------------------------------------------------------------------------------
+
+! CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF(CDLOCK /= 'LARCINHB') CALL ABOR1('LARCINHB: BAD NUMBER OF ARGUMENTS!')
 
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------------------
 
-!*       1.    ORIGIN POINT INTERPOLATIONS.
-!              ----------------------------
+! 1. ORIGIN POINT INTERPOLATIONS.
 
 IF (KWISA == 3) THEN
 
@@ -181,8 +172,9 @@ ELSE
 
 ENDIF
 
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCINHB',1,ZHOOK_HANDLE)
+
 END SUBROUTINE LARCINHB
 

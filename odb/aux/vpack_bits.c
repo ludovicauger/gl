@@ -89,7 +89,7 @@ init()
     fprintf(stderr,
 	    "***Error in init()@%s: maxbits = %d not equal to %d\n",
 	    __FILE__,maxbits,N32BITS);
-    raise(SIGABRT);
+    RAISE(SIGABRT);
   }
 
   /* packed data increments */

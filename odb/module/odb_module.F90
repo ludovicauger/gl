@@ -4,15 +4,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 ! Interface to ODB
 !
 ! Author: Sami Saarinen, ECMWF, 27-Sep-2000
-! Last updated: 04-Mar-2003 by SS
+! Last updated: 07-Jul-2003 by SS
 !
 
 USE ODB
+USE ODBGETPUT
 USE ODBUTIL
 USE ODBSHARED
 USE ODBMP
 USE ODBSORT
 USE ODBIOMAP
 USE ODBPRINT
+USE ODBNETCDF
 
 END MODULE odb_module

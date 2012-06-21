@@ -10,6 +10,7 @@
  AMONOP=  81.00000,
  AMOWEP= -98.0000,
  AMOEAP=  42.0000,
+ LLOBSTRCT=${llobstrct},
  IFORM=  1
  IREFRA= 0,
  ITEST=  0,

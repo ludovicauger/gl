@@ -1,5 +1,5 @@
 :
-#bufr2odb       version:  20030723
+#bufr2odb       version:  20040608
 set -euxv
 
 #=======================================================================
@@ -350,7 +350,7 @@ filter_latlon_area
 #filter_sensor
 
 if [[ -f "$input" ]] ; then
-  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
+  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
@@ -420,7 +420,7 @@ else
 
   echo "The default bufr_split is run from the executable '$(whence bufr_split)'"
 
-  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
+  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
@@ -471,7 +471,8 @@ else
   export ODB_INC_ALLOC=1000
 fi
 
-export ODB_CATCH_SIGNALS=1
+#export ODB_CATCH_SIGNALS=1
+export ODB_CATCH_SIGNALS=0
 export ODB_ERRTRA=0
 
 dir=$(pwd)
@@ -532,6 +533,7 @@ do
 #  export ODB_TRACE_PROC=-1
 #  export ODB_TRACE_FILE=$WDIR/trace.bufr2odb.$task.%%d
 #  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK_PROFILE=$WDIR/drhook.bufr2odb.$task
   set -x
   run_parallel ${BINS}/bufr2odb.x$PG -i $stxxx -s $npools -d $thinning -l $dbname $add $new \
      >>$stdout 2>&1 || {
@@ -570,5 +572,13 @@ fi
 #--------------------------------------------------------------------
 
 cd $thisdir
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
 
 exit $rc

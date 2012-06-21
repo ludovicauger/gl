@@ -28,12 +28,12 @@ subroutine scalefe (pscale)
 !   --------------
 !      Original   98-06-23
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMJG    , ONLY : NOFCEF
@@ -48,10 +48,8 @@ REAL(KIND=JPRB) :: zfce(NPROMA,NOFCEF)
 INTEGER(KIND=JPIM) :: iendc, ipct, istc, jk, jkglo, jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -70,4 +68,4 @@ do jkglo=1,NGPTOT,NPROMA
 enddo
 
 IF (LHOOK) CALL DR_HOOK('SCALEFE',1,ZHOOK_HANDLE)
-end
+end subroutine scalefe

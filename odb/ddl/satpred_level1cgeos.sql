@@ -14,6 +14,7 @@ CREATE VIEW satpred_level1cgeos AS
          predictor[1:16],         // r/o
   FROM   index, hdr, sat, atovs, atovs_pred
   WHERE	 obstype = $satem
-    AND  obschar.codetype = $rad1c
+    AND  codetype = $rad1c
+//  AND  obschar.codetype = $rad1c
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

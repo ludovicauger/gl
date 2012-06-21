@@ -1,4 +1,4 @@
-SUBROUTINE SUSWN (KTSW,KSW)
+SUBROUTINE SUSWN (KSW)
 
 !**** *SUSW*   - INITIALIZE COMMON YOESW
 
@@ -52,43 +52,39 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOERAD   , ONLY : NTSW     ,LONEWSW  ,LRAYL
+USE YOERAD   , ONLY : LONEWSW  ,LRAYL    ,NTSW
 USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,&
  & RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,&
  & RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,&
  & D        ,RROMA    ,RROMB    ,RRASY    ,RHSRA    ,&
  & RHSRB    ,RHSRC    ,RHSRD    ,RHSRE    ,RHSRF    ,&
  & RHSRTA   ,RHSRTB   ,REXPO3   ,&
- & RALBICE_AR         ,RALBICE_AN         ,RWEIGHT  ,&
- & RADJUST  ,NTYPS    ,NEXPO3  
+ & RADJUST  ,NEXPO3  
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSW ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
 !     ----------------------------------------------------------------
 REAL(KIND=JPRB) :: ZAPAD2(2,3,7)  , ZBPAD2(2,3,7)  , ZD2(2,3)&
  & ,  ZRAY2(2,6)     , ZSUN2(2)       , ZSWCE2(2)  , ZSWCP2(2)&
- & ,  ZWEIGHT2(2,8)  , ZROMA2(2)      , ZROMB2(2)  , ZRASY2(2)&
+ & ,  ZROMA2(2)      , ZROMB2(2)  , ZRASY2(2)&
  & ,  ZRA2(2)        , ZRB2(2)        , ZRC2(2)&
- & ,  ZRD2(2)        , ZRE2(2)        , ZRF2(2)    , ZALBICE2(12,2)  
+ & ,  ZRD2(2)        , ZRE2(2)        , ZRF2(2)  
 
 REAL(KIND=JPRB) :: ZAPAD4(4,3,7)  , ZBPAD4(4,3,7)  , ZD4(4,3)&
  & ,  ZRAY4(4,6)     , ZSUN4(4)       , ZSWCE4(4)  , ZSWCP4(4)&
- & ,  ZWEIGHT4(4,8)  , ZROMA4(4)      , ZROMB4(4)  , ZRASY4(4)&
+ & ,  ZROMA4(4)      , ZROMB4(4)  , ZRASY4(4)&
  & ,  ZRA4(4)        , ZRB4(4)        , ZRC4(4)&
- & ,  ZRD4(4)        , ZRE4(4)        , ZRF4(4)    , ZALBICE4(12,4)  
+ & ,  ZRD4(4)        , ZRE4(4)        , ZRF4(4)  
   
 REAL(KIND=JPRB) :: ZAPAD6(6,3,7)  , ZBPAD6(6,3,7)  , ZD6(6,3)&
  & ,  ZRAY6(6,6)     , ZSUN6(6)       , ZSWCE6(6)  , ZSWCP6(6)&
- & ,  ZWEIGHT6(6,8)  , ZROMA6(6)      , ZROMB6(6)  , ZRASY6(6)&
+ & ,  ZROMA6(6)      , ZROMB6(6)  , ZRASY6(6)&
  & ,  ZRA6(6)        , ZRB6(6)        , ZRC6(6)&
- & ,  ZRD6(6)        , ZRE6(6)        , ZRF6(6)    , ZALBICE6(12,6)&
+ & ,  ZRD6(6)        , ZRE6(6)        , ZRF6(6)&
  & ,  ZRBY6(6,6)  
   
-REAL(KIND=JPRB) :: ZTWEIGHT(8)  
-
-INTEGER(KIND=JPIM) :: JC3, JC6, JI, JJ, JW, I_K, JTYPS, IM, JM
+INTEGER(KIND=JPIM) :: JC3, JC6, JI, JJ, JW, I_K
 
 REAL(KIND=JPRB) :: ZH2O, ZPDHNIS, ZPDH2O, ZPDUNIS,&
  & ZPDUMG, ZPRHNIS, ZPRH2O, &
@@ -1414,113 +1410,6 @@ REXPO3(6, 2, :) =(/&
  & 0.000000E+00_JPRB /)  
 
 !=====================================================================
-!     ----------------------------------------------------------------
-
-!*    2.3   WEIGHTS FOR SPECTRAL SURFACE ALBEDO
-!           Water
-!           Sea-Ice (Ebert, Curry, 1993)
-!           Wet skin
-!           Low vegetation (snow free) (BR, 1982)
-!           Snow on low vegetation (Warren, 1982)
-!           High vegetation (snow free) (BR, 1982)
-!           Snow under high vegetation  (Warren, 1982)
-!           Bare soil (Briegleb & Ramanathan, 1982)
-
-NTYPS = 8
-ZWEIGHT2(:,1)= (/ 1._JPRB, 1._JPRB /)
-ZWEIGHT2(:,2)= (/ 1._JPRB, 1._JPRB /)
-ZWEIGHT2(:,3)= (/ 1._JPRB, 1._JPRB /)
-ZWEIGHT2(:,4)= (/ 1._JPRB, 3._JPRB /)
-ZWEIGHT2(:,5)= (/ 0.920_JPRB, 0.537_JPRB /)
-ZWEIGHT2(:,6)= (/ 1._JPRB, 3._JPRB /)
-ZWEIGHT2(:,7)= (/ 0.860_JPRB, 0.432_JPRB /)
-ZWEIGHT2(:,8)= (/ 1._JPRB, 2._JPRB /)
-
-ZWEIGHT4(:,1)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT4(:,2)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT4(:,3)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT4(:,4)= (/ 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
-ZWEIGHT4(:,5)= (/ 0.920_JPRB, 0.798_JPRB , 0.159_JPRB, 0.010_JPRB /)
-ZWEIGHT4(:,6)= (/ 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
-ZWEIGHT4(:,7)= (/ 0.860_JPRB, 0.664_JPRB , 0.092_JPRB, 0.010_JPRB /)
-ZWEIGHT4(:,8)= (/ 1._JPRB, 2._JPRB, 2._JPRB, 1._JPRB /)
-
-ZWEIGHT6(:,1)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT6(:,2)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT6(:,3)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
-ZWEIGHT6(:,4)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
-ZWEIGHT6(:,5)= (/ 0.920_JPRB, 0.920_JPRB, 0.920_JPRB, 0.798_JPRB , 0.159_JPRB, 0.010_JPRB /)
-ZWEIGHT6(:,6)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
-ZWEIGHT6(:,7)= (/ 0.860_JPRB, 0.860_JPRB, 0.860_JPRB, 0.664_JPRB , 0.092_JPRB, 0.010_JPRB /)
-ZWEIGHT6(:,8)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 2._JPRB, 2._JPRB, 1._JPRB /)
-
-!*  For sea ice, monthly values are based on Ebert and Curry, 1993, Table 2.
-!   We take dry snow albedo as the representative value for non-summer
-!   months, and bare sea-ice as the representative value for summer
-!   months. The values for Antarctic are shifted six-months.
-
-!- 2-spectral intervals
-
-!*  Sea ice surf. albedo for 0.25-0.69 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE2(1:12,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
- & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
- & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
-!*  Sea ice surf. albedo for 0.69-4.00 microns (snow covered; Ebert and Curry, 1993)
-!ZALBICE2(1:12,2) = (/0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB,&
-!                    &0.664_JPRB,0.476_JPRB,0.288_JPRB,0.288_JPRB,&
-!                    &0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB/)
-ZALBICE2(1:12,2) = (/0.587_JPRB,0.587_JPRB,0.587_JPRB,0.587_JPRB,&
- & 0.587_JPRB,0.438_JPRB,0.288_JPRB,0.288_JPRB,&
- & 0.587_JPRB,0.587_JPRB,0.587_JPRB,0.587_JPRB/)  
-                      
-!- 4-spectral intervals
-
-!*  Sea ice surf. albedo for 0.25-0.69 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE4(1:12,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
- & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
- & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
-!*  Sea ice surf. albedo for 0.69-1.19 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE4(1:12,2) = (/0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB,&
- & 0.832_JPRB,0.638_JPRB,0.443_JPRB,0.443_JPRB,&
- & 0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB/)  
-!*  Sea ice surf. albedo for 1.19-2.38 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE4(1:12,3) = (/0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB,&
- & 0.250_JPRB,0.153_JPRB,0.055_JPRB,0.055_JPRB,&
- & 0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB/)  
-!*  Sea ice surf. albedo for 2.38-4.00 microns (snow covered; Ebert and Curry, 1993)
-ZALBICE4(1:12,4) = (/0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB,&
- & 0.025_JPRB,0.030_JPRB,0.036_JPRB,0.036_JPRB,&
- & 0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB/)  
-                      
-!- 6-spectral intervals
-
-!*  Sea ice surf. albedo for 0.185-0.25 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
- & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
- & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
-!*  Sea ice surf. albedo for 0.25-0.44 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,2) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
- & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
- & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
-!*  Sea ice surf. albedo for 0.44-0.69 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,3) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
- & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
- & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
-!*  Sea ice surf. albedo for 0.69-1.19 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,4) = (/0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB,&
- & 0.832_JPRB,0.638_JPRB,0.443_JPRB,0.443_JPRB,&
- & 0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB/)  
-!*  Sea ice surf. albedo for 1.19-2.38 micron (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,5) = (/0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB,&
- & 0.250_JPRB,0.153_JPRB,0.055_JPRB,0.055_JPRB,&
- & 0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB/)  
-!*  Sea ice surf. albedo for 2.38-4.00 microns (snow covered; Ebert and Curry, 1993)
-ZALBICE6(1:12,6) = (/0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB,&
- & 0.025_JPRB,0.030_JPRB,0.036_JPRB,0.036_JPRB,&
- & 0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB/)  
-                                            
-!     ----------------------------------------------------------------
-
 !*    2.4   OPTICAL PARAMETERS FOR RAIN DROPS
 !           Savijarvi et al. (1996)
 
@@ -1583,18 +1472,12 @@ ZUMG=1.0_JPRB/( 10._JPRB* RG * RPDU1 )
 RPNU = ZUMG/(ZPRUMG**ZPDUMG)
 RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 
-DO JTYPS=1,NTYPS
-  ZTWEIGHT(JTYPS)=0.0_JPRB
-ENDDO
-  
+IF(.NOT.ALLOCATED(RSUN)) ALLOCATE (RSUN(NTSW))
+
 DO JW=1,NTSW
   RSUN(JW)=0.0_JPRB
   RSWCE(JW)=0.0_JPRB
   RSWCP(JW)=0.0_JPRB
-  
-  DO JTYPS=1,NTYPS
-    RWEIGHT(JW,JTYPS)=0.0_JPRB
-  ENDDO
   
   DO JC3=1,3
     D(JW,JC3)=0.0_JPRB
@@ -1629,10 +1512,6 @@ IF (KSW == 2) THEN
     RSWCE(JW)=ZSWCE2(JW)
     RSWCP(JW)=ZSWCP2(JW)
 
-    DO JTYPS=1,NTYPS
-      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT2(JW,JTYPS)*ZSUN2(JW)
-    ENDDO
-
     RROMA(JW)=ZROMA2(JW)
     RROMB(JW)=ZROMB2(JW)
     RRASY(JW)=ZRASY2(JW)
@@ -1657,18 +1536,6 @@ IF (KSW == 2) THEN
     ENDDO
   ENDDO
   
-  DO JW=1,KSW
-    DO JTYPS=1,NTYPS
-      RWEIGHT(JW,JTYPS)=ZWEIGHT2(JW,JTYPS)/ZTWEIGHT(JTYPS)
-    ENDDO
-  
-    DO JM=1,12
-      IM=MOD(JM+5,12)+1
-      RALBICE_AR(IM,JW)=ZALBICE2(IM,JW)
-      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
-    ENDDO  
-  ENDDO    
-
 ELSEIF (KSW == 4) THEN
   ZPDH2O = ZPDH4IS
   ZPDUMG = ZPDU4IS
@@ -1687,10 +1554,6 @@ ELSEIF (KSW == 4) THEN
 
     RSWCE(JW)=ZSWCE4(JW)
     RSWCP(JW)=ZSWCP4(JW)
-
-    DO JTYPS=1,NTYPS
-      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT4(JW,JTYPS)*ZSUN4(JW)
-    ENDDO
 
     RROMA(JW)=ZROMA4(JW)
     RROMB(JW)=ZROMB4(JW)
@@ -1716,18 +1579,6 @@ ELSEIF (KSW == 4) THEN
     ENDDO
   ENDDO
   
-  DO JW=1,KSW
-    DO JTYPS=1,NTYPS
-      RWEIGHT(JW,JTYPS)=ZWEIGHT4(JW,JTYPS)/ZTWEIGHT(JTYPS)
-    ENDDO
-    
-    DO JM=1,12
-      IM=MOD(JM+5,12)+1
-      RALBICE_AR(IM,JW)=ZALBICE4(IM,JW)
-      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
-    ENDDO  
-  ENDDO    
-  
 ELSEIF (KSW == 6) THEN
   ZPDH2O = ZPDH6IS
   ZPDUMG = ZPDU6IS
@@ -1746,10 +1597,6 @@ ELSEIF (KSW == 6) THEN
 
     RSWCE(JW)=ZSWCE6(JW)
     RSWCP(JW)=ZSWCP6(JW)
-
-    DO JTYPS=1,NTYPS
-      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT6(JW,JTYPS)*ZSUN6(JW)
-    ENDDO
 
     RROMA(JW)=ZROMA6(JW)
     RROMB(JW)=ZROMB6(JW)
@@ -1780,18 +1627,6 @@ ELSEIF (KSW == 6) THEN
       ENDDO
     ENDDO
   ENDDO
-  
-  DO JW=1,KSW
-    DO JTYPS=1,NTYPS
-      RWEIGHT(JW,JTYPS)=ZWEIGHT6(JW,JTYPS)/ZTWEIGHT(JTYPS)
-    ENDDO
-    
-    DO JM=1,12
-      IM=MOD(JM+5,12)+1
-      RALBICE_AR(IM,JW)=ZALBICE6(IM,JW)
-      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
-    ENDDO  
-  ENDDO    
   
 ELSE
   CALL ABOR1('SUSWN: WRONG NUMBER OF SW INTERVALS')

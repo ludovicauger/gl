@@ -55,6 +55,7 @@ SUBROUTINE SWTT1TL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-26
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
@@ -87,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS)
 
 REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON), ZU5(KLON)
 REAL(KIND=JPRB) :: ZR1(KLON) , ZR2(KLON) , ZU(KLON)
+REAL(KIND=JPRB) :: ZRR,ZRR5
 
 INTEGER(KIND=JPIM) :: IA, JA, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -124,14 +126,15 @@ DO JA = 1,KABS
      & * ( BPAD(KNU,IA,3) + ZU5(JL) * (BPAD(KNU,IA,4) + ZU5(JL)&
      & * ( BPAD(KNU,IA,5) + ZU5(JL) * (BPAD(KNU,IA,6) + ZU5(JL)&
      & * ( BPAD(KNU,IA,7) ))))))  
+    ZRR5=1.0_JPRB/ZR25(JL)
+    ZRR= -ZR2(JL)*ZRR5**2
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
 ! 200 CONTINUE
 
-    PTR (JL,JA) = (1.0_JPRB-D(KNU,IA)) *&
-     & ( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )     
-    PTR5(JL,JA) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
+    PTR (JL,JA) = (1.0_JPRB-D(KNU,IA))*( ZR1 (JL)*ZRR5 + ZR15(JL)*ZRR )   
+    PTR5(JL,JA) = (ZR15(JL)*ZRR5) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
   ENDDO
 ENDDO
 

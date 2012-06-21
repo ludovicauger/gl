@@ -1,0 +1,44 @@
+#!/bin/ksh
+#
+# A simple mpirun simulator for IBM RS/6000
+#
+# Author: Sami Saarinen, ECMWF, 19/12/2001
+#
+# Usage: mpirun.ibm [-np <nprocs>] executable [arguments]
+#
+
+set -a
+
+NPES=1
+
+if [[ $# -gt 2 ]] && [[ $1 = "-np" ]] ; then
+  NPES=$2
+  shift 2
+fi
+
+OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
+MPL_MBX_SIZE=64000000 # for now
+MP_PROCS=$NPES
+MP_SHARED_MEMORY=yes
+MP_WAIT_MODE=poll
+    OMP_SCHEDULE=dynamic,$OMP_NUM_THREADS
+    if [[ $OMP_NUM_THREADS = 1 ]] ; then
+      XLSMPOPTS="parthds=1:stack=268435456 : spins=500000 : yields=50000"
+    else
+      XLSMPOPTS="parthds=$OMP_NUM_THREADS:stack=268435456"
+    fi
+#XLSMPOPTS="parthds=:stack=50000000 : spins=500000 : yields=50000"
+#_RLD_ARGS="-log /dev/null"
+MP_COREFILE_FORMAT=STDERR
+MP_HOSTFILE=node_file.$$
+
+echo "$NPES $(hostname)" | awk '{for(i=1;i<=$1;i++) print $2;}' > $MP_HOSTFILE
+# printenv | egrep ^MP_
+
+echo "Running: $*"
+rc=0
+$* || rc=$?
+
+rm -f $MP_HOSTFILE
+
+exit $rc

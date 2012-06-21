@@ -1,18 +1,19 @@
-subroutine setran (KCONSEED)
+subroutine setran (KCONSEED,YD_RANDOM_STREAM)
 
-!*** *SETRAN* - Sets the seed for the random number generator
+!*** *SETRAN* - Sets the seed for a random number stream
 
 !   Purpose.
 !   --------
 
-!      To set the seed for the random number generator.
+!      To set the seed for a random number stream as a function of NINDAT, NSSSSS and KCONSEED
 
 !   Interface.
 !   ----------
 
 !      CALL SETRAN(KCONSEED)
 
-!      INPUT: KCONSEED - integer to control the seeding
+!      INPUT: KCONSEED          - integer to control the seeding
+!      OUTPUT: YD_RANDOM_STREAM - initialized random number stream
 
 !   Externals.
 !   ----------
@@ -46,12 +47,13 @@ subroutine setran (KCONSEED)
 !      Jan Haseler   10/04/02  -  fix for too large numbers on p690
 !      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS module
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher      2004-05-06 - Added argument yd_random_stream
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE RANDOM_NUMBERS
@@ -59,6 +61,8 @@ USE RANDOM_NUMBERS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED 
+TYPE(randomNumberStream), INTENT(INOUT) :: YD_RANDOM_STREAM
+
 INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
 
 REAL(KIND=JPRB) :: zirr1, zs, zt, ztim
@@ -100,7 +104,7 @@ iseed = 1 + 2*INT( iscale*zs )
 
 !--- set the seed
 
-call initialize_random_numbers (iseed)
+call initialize_random_numbers (iseed,yd_random_stream)
 
 IF (LHOOK) CALL DR_HOOK('SETRAN',1,ZHOOK_HANDLE)
-end
+end subroutine setran

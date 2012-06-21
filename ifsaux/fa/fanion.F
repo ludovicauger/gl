@@ -119,9 +119,9 @@ C
       ELSEIF (IREP.NE.-21) THEN
         LLRLFI=.TRUE.
         GOTO 1001
-      ELSEIF (IVALCO(1).LT.0.OR.IVALCO(1).GT.2.OR.
-     S        IVALCO(2).LT.0.OR.IVALCO(2).GT.1.OR.
-     S    (IVALCO(1).GT.0.AND.IVALCO(2).EQ.1.AND.IVALCO(4).LT.0)) THEN
+      ELSEIF (IVALCO(1).LT.-1 .OR. IVALCO(1).GT.3 .OR.
+     S        IVALCO(2).LT.0  .OR. IVALCO(2).GT.1 .OR.
+     S  (IVALCO(1).GT.0 .AND. IVALCO(2).EQ.1 .AND. IVALCO(4).LT.0)) THEN
         IREP=-91
         GOTO 1001
       ELSE
@@ -137,13 +137,17 @@ C
         IF (LLMLAM) THEN
            ILCHAM=NSFLAM(IRANGC)
         ELSE
-           ILCHAM=(1+MTRONC(IRANGC))**2
+           IF (KNGRIB.EQ.3 .OR. KNGRIB.EQ.-1) THEN
+             ILCHAM=(1+MTRONC(IRANGC))*(2+MTRONC(IRANGC))
+           ELSE
+             ILCHAM=(1+MTRONC(IRANGC))**2
+           ENDIF
         ENDIF
       ELSE
         ILCHAM=NVAPDG(IRANGC)
       ENDIF
 C
-      IF (KNGRIB.EQ.0) THEN
+      IF (KNGRIB.EQ.-1 .OR. KNGRIB.EQ.0) THEN
 C
 C          Cas ou il n'y a aucun codage... controle longueur d'article
 C
@@ -230,7 +234,7 @@ C
       WRITE (UNIT=CLMESS,FMT='(''ARGUMENTS:'',I4,'','',I3,'','''''',A,
      S       '''''','',I6,'','''''',A,'''''', LDEXIS= '',L1,
      S       '', LDCOSP= '',L1,'', KNGRIB='',I2,'', KNBITS='',I3,
-     S       '',KSTRON='',I3,'',KPUILA='',I3)')
+     S       '',KSTRON='',I3,'',KPUILA='',I6)')
      S   KREP,KNUMER,CLPREF(1:ILPREF),KNIVAU,CLSUFF(1:ILSUFF),LDEXIS,
      S   LDCOSP,KNGRIB,KNBITS,KSTRON,KPUILA
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
@@ -238,9 +242,3 @@ C
 C
       RETURN
       END
-
-
-
-
-
-

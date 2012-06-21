@@ -1,10 +1,8 @@
 SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
- & LDTWOTL,LDSPRT,LDIMPF,&
- & PRD,PRV,PRKAPPA,PSITR,&
- & PSIDELP,PSILNPR,PSIALPH,PSIRDEL,&
+ & LDTWOTL,LDSPRT,LDIMPF,PRD,PRV,&
  & PUT0,PVT0,PDIVT0,PQT0,&
  & PTT0L,PTT0M,PSPT0L,PSPT0M,&
- & PVIDT5,PQT5,PRCORI,&
+ & PDIVT5,PQT5,PRCORI,&
  & PSDIV0,PTOD0,PGAGT0L,PGAGT0M,&
  & PSDIV5,PTOD5 )  
 
@@ -33,13 +31,7 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !              *** N.B. ADJOINT ONLY CODED FOR TWO-TIME-LEVEL SCHEME ***
 !          LDSPRT   - .T./.F.: RT / T in spectral space.
 !          LDIMPF   - .T./.F.: Coriolis term/no Coriolis term in the SI scheme.
-!          PSITR    - reference temperature Tref for SI scheme.
-!          PSIDELP  - reference pressure depths on layers for SI scheme.
-!          PSILNPR  - reference log(pressure) depths on layers for SI scheme.
-!          PSIALPH  - reference value of coefficient alpha (used for vertical
-!                     integration of continuity equation) for SI scheme.
-!          PSIRDEL  - 1/PSIDELP.
-!          PVIDT5   - divergence at t.   (trajectory)
+!          PDIVT5   - divergence at t.   (trajectory)
 !          PQT5     - humidity at t.     (trajectory)
 !          PSDIV0   - semi-implicit term at time t for continuity equation
 !                     (Nu*D).
@@ -91,8 +83,10 @@ SUBROUTINE LASSIEAD(KPROMA,KSTART,KPROF,KFLEV,&
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/04
+!      Original : 99/10/04
+!      Modified 01-01-23 by C. Temperton: case LSPRT=.T. corrected.
 !     Modified by A. Untch 2000-12 : Vertical finite element scheme
+!     Modified 02-01-22 by C. Temperton: case LSPRT=.T. 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -111,12 +105,6 @@ LOGICAL           ,INTENT(IN)    :: LDSPRT
 LOGICAL           ,INTENT(IN)    :: LDIMPF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRD 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRV 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRKAPPA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSITR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIDELP(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILNPR(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIALPH(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIRDEL(KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(KPROMA,KFLEV) 
@@ -125,15 +113,15 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0L(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0L(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIDT5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDIV0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOD5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD5(KPROMA,KFLEV) 
 !     INPUT:
 !     OUTPUT:
 !     INPUT/OUTPUT:
@@ -144,6 +132,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "sigamad.intfb.h"
+#include "sitnu.intfb.h"
 #include "sitnuad.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('LASSIEAD',0,ZHOOK_HANDLE)
@@ -169,17 +158,10 @@ ENDIF
 !       for later multiplication by R/Rd:
 
 IF (LDSPRT) THEN
-  DO JROF=KSTART,KPROF
-    PSDIV5(JROF,0)=0.0_JPRB
-  ENDDO
+  CALL SITNU(KPROMA,1,PDIVT5(KSTART,1),PTOD5(KSTART,1),PSDIV5(KSTART),IPROFS)
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      PSDIV5(JROF,JLEV) = &
-       & PSDIV5(JROF,JLEV-1)+PVIDT5(JROF,JLEV)*PSIDELP(JLEV)  
-      PTOD5(JROF,JLEV)&
-       & =PRKAPPA*PSITR*(PSIALPH(JLEV)*PVIDT5(JROF,JLEV)&
-       & +PSIRDEL(JLEV)*PSILNPR(JLEV)*PSDIV5(JROF,JLEV-1))  
-      ZR5(JROF,JLEV)=(PRV-PRD)*PQT5(JROF,JLEV)
+      ZR5(JROF,JLEV)=PRD+(PRV-PRD)*PQT5(JROF,JLEV)
       ZR0(JROF,JLEV)=-PRD*PTOD5(JROF,JLEV)*PTOD0(JROF,JLEV)&
        & /(ZR5(JROF,JLEV)**2)  
       PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR5(JROF,JLEV)

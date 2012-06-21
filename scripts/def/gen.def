@@ -11,6 +11,7 @@
 #    11  - metis
 #    13  - hpca
 #    14  - hpcb
+#    15  - hpcd
 #========================================================================
 
 set hostnum `[ $SCHOST = ecgate1  ] && echo 6  || \
@@ -19,7 +20,8 @@ set hostnum `[ $SCHOST = ecgate1  ] && echo 6  || \
              [ $SCHOST = metis    ] && echo 11 || \
              [ $SCHOST = hpca     ] && echo 13 || \
              [ $SCHOST = hpcb     ] && echo 14 || \
-                                       echo 15`
+             [ $SCHOST = hpcd     ] && echo 15 || \
+                                       echo 16`
 
 echo "hostnum is $hostnum (SCHOST=$SCHOST)"
 
@@ -31,8 +33,12 @@ set LIBHOST  $WSHOST
 set LIBQUEUE compile
 
 if( MEMBERSTATE ) then  
-  set LIBHOST  ecgate1
+  set LIBHOST  ecgate
   set LIBQUEUE normal
+endif
+
+if( ERAFS       ) then
+  set LIBHOST metis
 endif
 
 define onclearcase {
@@ -205,7 +211,7 @@ suite $OWNER
 
       if ( hostnum > 11 ) then
         edit SMSLOGPORT 9314
-        edit SMSLOGHOST $SCHOST
+        edit SMSLOGHOST ${SCHOST}-batch
       endif
 
       edit FSFAMILY     ""
@@ -220,6 +226,7 @@ suite $OWNER
       edit PROJECTS     "$PROJECTS"
       edit PARALLEL     $PARALLEL
       edit DEBUG        0
+      edit PROFILE      $PROFILE
       edit DISPLAY      $DISPLAY
 
       QDEFAULT
@@ -261,6 +268,17 @@ suite $OWNER
              endif
            endfamily
 
+           family surf
+             cccheck surf
+             trigger ifsaux==complete
+             task libsurf
+             if (NATIVE) then
+                task locsurf ; onsc $LOGROOT
+                edit QUEUE normal
+                trigger libsurf==complete
+             endif
+           endfamily
+
            family trans
              cccheck trans
              trigger ifsaux==complete
@@ -274,7 +292,7 @@ suite $OWNER
 
            family ifs
              cccheck ifs
-             trigger ifsaux==complete and trans==complete
+             trigger ifsaux==complete and trans==complete and surf==complete
              task libifs
              if (NATIVE) then
                task locifs ; onsc $LOGROOT
@@ -314,17 +332,6 @@ suite $OWNER
                task locssa ; onsc $LOGROOT
                edit QUEUE normal
                trigger libssa==complete
-             endif
-           endfamily
-
-           family ssmicode
-             cccheck ssmicode
-             trigger ifs==complete
-             task libssmicode
-             if (NATIVE) then
-               task locssmicode ; onsc $LOGROOT
-               edit QUEUE normal
-               trigger libssmicode==complete
              endif
            endfamily
 
@@ -373,7 +380,7 @@ suite $OWNER
              endfamily # databases
 
              family corelibs
-               trigger ../ifsaux==complete
+	       trigger ../ifsaux==complete
                family odb
                  task libodb 
                  if (NATIVE) then
@@ -396,7 +403,8 @@ suite $OWNER
 
                family odbmain # some triggers below are for absolute safeness only
                  trigger odb/libodb == complete and \
-                         odbdummy/libodbdummy == complete
+                         odbdummy/libodbdummy == complete and \
+                         ../../ifs==complete
                  task libodbmain
                  if (NATIVE) then
                    task locodbmain ; onsc $LOGROOT
@@ -474,13 +482,20 @@ suite $OWNER
                trigger libsatrad==complete
              endif
            endfamily
+
+           family prepdata
+             cccheck prepdata
+             trigger ifsaux==complete and trans==complete and ifs==complete
+             task libprepdata
+             if (NATIVE) then
+               task locprepdata ; onsc $LOGROOT
+               edit QUEUE normal
+               trigger libprepdata==complete
+             endif
+           endfamily
+
           endfamily
 
-          task ccleanws ; trigger compile==complete
-             edit PROJECTS "bl odb"
-             defstatus complete
-          task cclean ; trigger compile==complete
-             defstatus complete
           if (NATIVE) then
             task locclean; onsc $LOGROOT ; trigger compile==complete
             edit QUEUE normal

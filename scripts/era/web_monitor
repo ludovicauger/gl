@@ -1,0 +1,98 @@
+:
+set -aex
+
+################################################
+#
+# Create vmr files for web monitoring. 
+#
+# 1. Scan through PLOT_DIR and look for 
+#    available plot types, daily or monthly.
+#
+# 2. Update web page
+#
+# 3. Clean .ps files on web dir to save space
+#
+# Env variables used from sms : SUITE,EXPVER,BASETIME
+#
+# Change PLOT_DIR and SCR_DIR if needed
+#
+# Ulf Andrae, ECMWF, 2003
+#
+################################################
+
+#
+# Definitions
+#
+
+DAILY=$(echo %FAMILY% | perl -ne '(m#/endofmonth/#) ? print "false" : print "true";')
+
+PLOT_DIR=$ERAPRODUCTS/$EXPVER
+SCR_DIR=/home/ma/eras/web/define_intranet
+PLOT=$1
+PACKAGE=${EXPVER}_${PLOT}
+
+export PLOT_DIR PLOT PACKAGE DAILY
+
+#
+# Check definition directory
+#
+
+CHECK_DIR $PLOT_DIR/web_definition
+cd $PLOT_DIR/web_definition || exit
+
+
+WEBLIST=''
+PLOT_DAY=$(substring $BASETIME 7 8)
+PLOT_HOUR=$(substring $BASETIME 9 10)
+EVEN_DATE=1
+
+if [ $DAILY = true ] ; then
+
+   if [[ $PLOT_DAY -gt 1 ]] ; then
+      a=$( expr $PLOT_DAY / 2 )
+      b=$( expr $a \* 2 )
+      export EVEN_DATE=$( expr $PLOT_DAY - $b )
+   else
+      export EVEN_DATE=1
+   fi
+   
+fi
+
+[[ $EVEN_DATE -eq 1  ]] || exit 0
+[[ $PLOT_HOUR -eq 18 ]] || exit 0
+
+
+# Extract experiment description
+
+DESC=$(grep DESCRIPTION $SMSINCLUDE/sms_man_an | perl -pe 's/DESCRIPTION=//';)
+DESC="<br><b> $(echo $DESC | perl -pe 's/"//g';) </b>"
+
+echo  folder:               > folder.vmr
+echo  path=$SUITE/$EXPVER  >> folder.vmr
+echo  description=$DESC    >> folder.vmr
+
+# Extract current time 
+TIME=$(substring $BASETIME 1 8)
+
+echo                             >> folder.vmr
+echo  folder:                    >> folder.vmr
+echo  path=$SUITE/$EXPVER/daily  >> folder.vmr
+echo  title=$TIME                >> folder.vmr
+
+if [[ -s $PLOT_DIR/$PLOT ]] ; then
+   $SCR_DIR/$PLOT.pl && WEBLIST="${PLOT}.vmr ${PLOT}_product.vmr"
+fi
+
+#
+# 2. Call webplots
+#
+
+[[ $WEBLIST = '' ]] || webplots ${PACKAGE} $WEBLIST folder.vmr || true
+
+#
+# 3. Clean postscript files from web directory
+#
+
+$SCR_DIR/Clean_pspdf.pl ${SUITE} ${PACKAGE}
+
+

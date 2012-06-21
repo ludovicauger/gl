@@ -6,12 +6,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
 USE YOMCVA   , ONLY : YRSCALPSQRT,YVAZX, YVAZG
 USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC, NSEC1STORE, &
- & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS  
+                    & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS, &
+                    & YV_SUBSPACE, L_SUBSPACE_SVS, N_DIM_SUBSPACE, &
+                    & LSPTRLC0
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LELAM    ,NCNTVAR
-USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL 
+USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL, L_INFO_CONTENT
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
@@ -63,6 +65,7 @@ USE RANDOM_NUMBERS
 !        T. Bergot      : 98-08    tests if not LECMWF
 !        Y.Tremolet     : 02-08-09 Use control_vectors.
 !        C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
+!        M. Leutbecher  : 04-05-07 apply OPK to initial random vector
 !     -----------------------------------------------------------------
 #endif
 
@@ -77,16 +80,17 @@ REAL(KIND=JPRB)                  :: PKAPA ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PVATRA(KMTRA) ! UNDETERMINED INTENT
 !     -----------------------------------------------------------------
 TYPE(control_vector) :: YL_ZVEIG, YL_ZWRK, YL_ZLANCZOS
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 REAL(KIND=JPRB) :: ZRITZ(KWEIG), ZBND(KWEIG)
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:), ZVECT(:,:)
 CHARACTER (LEN = 9) ::  CLFNAME
 
 INTEGER(KIND=JPIM) :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
  & IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
- & ITYPE, JEIG, JN, JS, idum, INEVECS  
+ & ITYPE, JEIG, JN, JS, idum, INEVECS, JVEC
 
 REAL(KIND=JPRB) ::  ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
- & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS  
+ & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS, ZRNORM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -105,6 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ewrtsv.intfb.h"
 #include "lcztoald.intfb.h"
 #include "lcztoifs.intfb.h"
+#include "opk.intfb.h"
 #include "scaas.intfb.h"
 #include "setran.intfb.h"
 #include "wrtllcz.intfb.h"
@@ -163,8 +168,8 @@ IF (L_USE_CONGRAD) THEN
 
   CALL ALLOCATE_CTLVEC (YL_ZLANCZOS)
   ALLOCATE (ZRAND(KDIM))
-  CALL SETRAN (0)
-  CALL UNIFORM_DISTRIBUTION (ZRAND)
+  CALL SETRAN (0,YL_RANDOM_STREAM)
+  CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
   WHERE (ZRAND(:)>0.5_JPRB)
     ZRAND(:)=1.0_JPRB
   ELSEWHERE
@@ -172,6 +177,28 @@ IF (L_USE_CONGRAD) THEN
   ENDWHERE
   YL_ZLANCZOS = ZRAND(:)
   DEALLOCATE (ZRAND)
+  !
+  !  apply OPK to start vector to ensure that it is
+  !  in the correct subspace
+  !  
+  IF (.NOT.L_INFO_CONTENT .AND. &
+       & (L_SUBSPACE_SVS.OR.LSPTRLC0.OR.LNEWNORMT0)) THEN
+    WRITE(nulout,*) 'NALAN1: OPK applied to Lanczos start vector'
+    CALL ALLOCATE_CTLVEC(YL_ZWRK)
+    WHERE (YRSCALPSQRT%data == 0.0_JPRB)
+      YL_ZLANCZOS%data = 0.0_JPRB
+    ENDWHERE
+    ZRNORM=1.0_JPRB / SQRT(DOT_PRODUCT(YL_ZLANCZOS,YL_ZLANCZOS))
+    YL_ZWRK%data=YL_ZLANCZOS%data * ZRNORM
+    CALL OPK(YL_ZWRK,YL_ZLANCZOS)  
+    CALL DEALLOCATE_CTLVEC(YL_ZWRK)
+  ELSE
+    WRITE(nulout,*) 'NALAN1: OPK not applied to Lanczos start vector'
+  ENDIF
+
+  ! Note, there is again a multiplication with SCALPSQRT_DV
+  !  in congrad.
+
   YL_ZLANCZOS%data = YL_ZLANCZOS%data * YRSCALPSQRT%data
 
   ZEPS = SQRT(TINY(ZEPS))
@@ -181,7 +208,7 @@ IF (L_USE_CONGRAD) THEN
   INEVECS=KWEIG
   CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,PKAPA,KITER,INEVECS, &
    & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-   & .TRUE., .FALSE., .TRUE.)  
+   & .TRUE., .FALSE., L_INFO_CONTENT)  
 
   CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
@@ -287,6 +314,15 @@ IF (LECMWF) THEN
 !     IRITZREAD: number of acceptable eigenvectors read from the NAG
 !                Lanczos working unit IEV
 
+ENDIF
+
+! Deallocate subspace vectors if used
+
+IF (L_SUBSPACE_SVS) THEN
+  DO JVEC=1, N_DIM_SUBSPACE
+    CALL DEALLOCATE_CTLVEC(YV_SUBSPACE(JVEC))
+  ENDDO
+  DEALLOCATE(YV_SUBSPACE)
 ENDIF
 
 CALL ALLOCATE_CTLVEC(YL_ZVEIG)

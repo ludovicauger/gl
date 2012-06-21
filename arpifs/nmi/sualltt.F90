@@ -1,8 +1,7 @@
 SUBROUTINE SUALLTT
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
 USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
 USE YOMLUN   , ONLY : NULOUT
@@ -47,17 +46,18 @@ USE YOMLUN   , ONLY : NULOUT
 !        L. Isaksen : 95-06-06  Reordering of spectral arrays
 !        L. Isaksen : 96-02-20  Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE.
 !              ---------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUALLTT',0,ZHOOK_HANDLE)
 WRITE(NULOUT,FMT='(''  ALLOCATE SPACE FOR SPECTRAL TENDENCIES'')')
 

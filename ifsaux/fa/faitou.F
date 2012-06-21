@@ -5,9 +5,6 @@ C****
 C        Sous-programme d'OUVERTURE d'une unite logique "Fichier ARPEGE"
 C     Il s'agit d'un fichier indexe, traite par le logiciel LFI.
 C
-      CHARACTER CPNOMD*(*)
-      PARAMETER ( CPNOMD='%%%%% FICHIER SANS NOM %%%%%' )
-C
 C**
 C     ARGUMENTS : Ce sont les memes que pour "LFIOUV", avec CDNOMC comme
 C                 argument supplementaire.
@@ -46,12 +43,17 @@ C             Pour un fichier ARPEGE preexistant, le cadre est lu sur le
 C          fichier; s'il etait deja defini auparavant, il y a controle
 C          de coherence entre les deux versions du cadre.
 C
+      USE FAMODU   , ONLY : LIFLAP   ,NCOGRIF  ,NCODGRI
+C
 #include "precision.h"
 C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KREP, KNUMER, KNIMES, KNBARP, KNBARI
+C
+      CHARACTER CPNOMD*(*)
+      PARAMETER ( CPNOMD='%%%%% FICHIER SANS NOM %%%%%' )
 C
       INTEGER IRANG, INUMER, IRANMS, IREPOU, ILNOMC, ILOMIN, IREP, J
       INTEGER INBARP, IRANER, IRANGC, INPAHE, INLATI, ISULEI, INPIND
@@ -513,25 +515,14 @@ C
       IRANMS=IRANG
       IPUILA=NPUFLA(IRANG)
 C
-      IF (IPUILA.GT.0) THEN
+      NCOGRIF(:,IRANG)=NCODGRI(:)
+      NRASHO(IRANG) = 0
+      NRASVE(IRANG) = 0
 C
-        DO 301 J=1,ITRONC
-        FLAP1D(J,IRANG)=XLAP1D(J,0)**IPUILA
-  301   CONTINUE
-        DO 3010 J=1,JPXTRO*JPXTRO
-        FLAP1DA(J,IRANG)=XLAP1DA(J,0)**IPUILA
- 3010   CONTINUE        
+C   L'initialisation de FLAP1Dx sera faite dans FACSIM
 C
-      ELSEIF (IPUILA.LT.0) THEN
+      LIFLAP(IRANG)=.TRUE.
 C
-        DO 302 J=1,ITRONC
-        FLAP1D(J,IRANG)=XLAP1D(J,1)**(-IPUILA)
-  302   CONTINUE
-        DO 3020 J=1,JPXTRO*JPXTRO
-        FLAP1DA(J,IRANG)=XLAP1DA(J,1)**(-IPUILA)
- 3020   CONTINUE        
-C
-      ENDIF
 C
       IF (LFAMUL) CALL LFIVER (VRFICH(IRANG),'ASGN')
 C

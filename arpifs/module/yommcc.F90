@@ -47,7 +47,7 @@ SAVE
 ! LMCC19 = .T.   ===> CONF 923 CALLS INCLIR
 
 ! New conf 923
-! LN923  = .T.   ===> New version : call to INCLIn, n=N923 (1-6)
+! LN923  = .T.   ===> New version : call to INCLIn, n=N923 (1-11)
 
 INTEGER(KIND=JPIM) :: N923
 INTEGER(KIND=JPIM) :: NCLIMTOT

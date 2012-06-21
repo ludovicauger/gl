@@ -91,6 +91,7 @@ USE YOMDIM   , ONLY : NDGUXG   ,NDLUXG
 !             I intentionally kept even the arguments necessary only
 !             for ARPE./IFS  to keep the code close to its parent,
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004 Phasing CY29
 !     ------------------------------------------------------------------
 #endif
 
@@ -123,7 +124,7 @@ INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IPTF, IST, JFLD, JGLLOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL1',0,ZHOOK_HANDLE)
-CALL GSTATS(1130,0)
+CALL GSTATS(1834,0)
 DO IPTF=1,KASLB1
   KMASK2(IPTF)=0
 ENDDO
@@ -136,10 +137,7 @@ ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
 
-!$OMP DO SCHEDULE(STATIC)
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -167,10 +165,8 @@ DO JGLLOC=ILSB,ILFB
     KMASK2(IEND )=1
   ENDIF
 ENDDO
-!$OMP END DO
 
-!$OMP END PARALLEL
-CALL GSTATS(1130,1)
+CALL GSTATS(1834,1)
 
 !     ------------------------------------------------------------------
 

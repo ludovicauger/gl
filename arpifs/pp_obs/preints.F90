@@ -93,6 +93,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !     E. Gerard   99-05-05 : Interpolation of SATEM type obs.
 !     P. Viterbo  99-09-01 : Surface tiles.
 !     F.Taillefer 02-05-22 : Add array for SST
+!     P. Viterbo  04-05-28 : surf library and new surface units.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +114,6 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSCATT   ,NSATEM
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
-USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
 USE YOMDB
 
@@ -156,7 +156,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KDLEN,NFLEVG)
 REAL(KIND=JPRB) ::ZAPHIH5 (KDLEN,0:NFLEVG )
 
 INTEGER(KIND=JPIM) :: IOBSTYPE,IABNOB,IPOSM,ILEN,ISET,JOBS
+REAL(KIND=JPRB) :: ZRTFREEZSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
 
 #include "exchco.intfb.h"
 #include "gpgeo.intfb.h"
@@ -171,6 +176,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ----------------------------
 
 IF (LHOOK) CALL DR_HOOK('PREINTS',0,ZHOOK_HANDLE)
+CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE)
+
 ISET = ABS(KSET)
 ILEN = KLEN
 
@@ -230,9 +237,6 @@ IF (KSET >= 0) THEN
       ENDIF
     ENDIF
     IF (LECMWF) THEN
-      PWS5(JOBS)=PWS5(JOBS)/1000._JPRB
-      PWL5(JOBS)=PWL5(JOBS)/2000._JPRB
-      PSN5(JOBS)=PSN5(JOBS)/1000._JPRB
       PZ05(JOBS)=PZ05(JOBS)/RG
 !  fudge VEG, because it is only used for SURBOUND, which does not reflect
 !  the ECMWF surface parameterization, anyhow. If it is needed for some
@@ -244,7 +248,7 @@ IF (KSET >= 0) THEN
        & ECCVL(IABNOB)*RVCOV(NINT(ECTVL(IABNOB)))  
     ELSE
       PVEG5(JOBS)=ECVEGE(IABNOB)
-      IF (PTS5(JOBS) < RTFREEZSICE) THEN
+      IF (PTS5(JOBS) < ZRTFREEZSICE) THEN
         PCI5(JOBS)=1.
       ELSE
         PCI5(JOBS)=0.

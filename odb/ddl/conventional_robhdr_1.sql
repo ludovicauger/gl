@@ -10,8 +10,12 @@ CREATE VIEW conventional_robhdr_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
          body.len  READONLY,           // r/o
          obstype,                      // r/o
-         obschar,                      // possibly updated (in ECMA)
-         rdbflag,                      // r/o
+//       obschar,                      // possibly updated (in ECMA)
+         codetype,                    // possibly updated (in ECMA)
+         insttype,              // possibly updated (in ECMA)
+         retrtype,               // possibly updated (in ECMA)
+         areatype,                    // possibly updated (in ECMA)
+         rdbflag,                      // possibly updated (in ECMA)
          status,                       // possibly updated (in ECMA)
          event1,                       // possibly updated (in ECMA)
          event2,                       // possibly updated (in ECMA)

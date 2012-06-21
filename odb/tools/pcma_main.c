@@ -1,6 +1,6 @@
 #include "pcma.h"
 
-static char vers[]     = "4.7";
+static char vers[]     = "4.8";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -43,19 +43,19 @@ static char time_str[] = __TIME__;
 static char system_name[] = SYSTEM_NAME;
 
 #define USAGE_PCMA  \
-  "Usage: pcma [-Version] [-verbose] [-help] [-m packing_method]\n" ## \
-  "            [-Incore] [-r readbufsize] [-w writebufsize]\n" ## \
-  "            [-p prealloc] [-e extent]\n" ## \
+  "Usage: pcma [-Version] [-verbose] [-help] [-m packing_method]\n" \
+  "            [-Incore] [-r readbufsize] [-w writebufsize]\n" \
+  "            [-p prealloc] [-e extent]\n" \
   "            [-B blocksize] [-i input] [-o output]"
 
 #define USAGE_UPCMA \
-  "Usage: upcma [-Version] [-verbose] [-help]\n" ## \
-  "             [-Incore] [-r readbufsize] [-w writebufsize]\n" ## \
-  "             [-p prealloc] [-e extent]\n" ## \
+  "Usage: upcma [-Version] [-verbose] [-help]\n" \
+  "             [-Incore] [-r readbufsize] [-w writebufsize]\n" \
+  "             [-p prealloc] [-e extent] [-s can_swp_data]\n" \
   "             [-B blocksize] [-i input] [-o output]"
 
 #define FLAGS_PCMA  "B:e:hI:i:m:o:p:r:vVw:"
-#define FLAGS_UPCMA "B:e:hI:i:o:p:r:vVw:"
+#define FLAGS_UPCMA "B:e:hI:i:o:p:r:s:vVw:"
 
 
 static int readbufsize   = 0;
@@ -65,6 +65,7 @@ static int extent    = 0;
 static int packingmethod = 2;
 static int blocksize     = MINBLOCK;
 static int verbose       = 0;
+static int can_swp_data  = 1;
 
 static char *program = NULL;
 
@@ -116,7 +117,8 @@ unpack()
   int bytes_in  = 0;
   int bytes_out = 0;
 
-  rc = upcma(fp_in,  /* CMA-input channel */
+  rc = upcma(can_swp_data,
+	     fp_in,  /* CMA-input channel */
 	     fp_out, /* Packed output channel */
 	     NULL, 0, /* No in-core CMA available */
 	     NULL,
@@ -228,6 +230,9 @@ main(int argc, char *argv[])
     case 'r':
       readbufsize = atoi(KiloMegaGiga(optarg));
       readbufsize = MAX(-1,readbufsize);
+      break;
+    case 's':
+      can_swp_data = atoi(optarg);
       break;
     case 'v':
       verbose = 1;

@@ -23,9 +23,10 @@ cread_iomap_(const int *handle,
   char s[MAXLEN+1];
   FILE *fp = NULL;
   DECL_FTN_CHAR(file);
-  extern void codb_procdata_(int *myproc, int *nproc, int *pid);
+  extern void codb_procdata_(int *myproc, int *nproc, int *pid,
+			     int *it, int *inumt);
 
-  if (myproc == 0) codb_procdata_(&myproc, NULL, NULL);
+  if (myproc == 0) codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
 
   ALLOC_FTN_CHAR(file);
   io = -1;

@@ -4,6 +4,7 @@
 
 int pcma_blocksize = MINBLOCK;
 int pcma_verbose   = 0;
+int pcma_restore_packed = 0;
 
 double pcma_nmdi = NMDI;
 double pcma_rmdi = RMDI;
@@ -26,7 +27,8 @@ int (*pack_func_list[])
   pcma_11to19_driver, 
   /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
      with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
-  pcma_21to29_driver, 
+  pcma_21to29_driver,
+  pcma_255_driver, /* Method 255 : Only RMDI's will be packed */
 };
 
 

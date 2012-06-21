@@ -1,4 +1,4 @@
-subroutine bufr2odb_ssmi(h,message_number,thinning,kerr)
+subroutine bufr2odb_ssmi(h,message_number,thinning,kmodlev,kerr)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -56,7 +56,6 @@ implicit none
 
 !-- ODB variable
 
-character(len=10) :: dbase = 'ECMA'
 INTEGER(KIND=JPIM) :: rc, npools, poolno
 REAL(KIND=JPRB) :: str_real8
 
@@ -105,6 +104,7 @@ INTEGER(KIND=JPIM)                 :: ikk
 INTEGER(KIND=JPIM)                 :: ikel
 INTEGER(KIND=JPIM)                 :: iikel
 INTEGER(KIND=JPIM)                 :: ijj
+INTEGER(KIND=JPIM)                 :: jj
 INTEGER(KIND=JPIM)                 :: ij
 INTEGER(KIND=JPIM)                 :: ksec33
 INTEGER(KIND=JPIM)                 :: kdlen, kk
@@ -139,7 +139,7 @@ INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: total_bufr_size
-INTEGER(KIND=JPIM)                                :: offset,start,inc
+INTEGER(KIND=JPIM)                                :: offset,start,inc,iaddbody
 INTEGER(KIND=JPIM)                                :: number_of_levels_1
 
 character(len=256), dimension(:), allocatable :: csgn
@@ -150,12 +150,15 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: h
 INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
+INTEGER(KIND=JPIM)              , intent(in)       :: kmodlev
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !--------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SSMI',0,ZHOOK_HANDLE)
+iaddbody = 1 + kmodlev
+
 nbytpw=jbpw/8
 
 iobs=0
@@ -370,13 +373,13 @@ if(.not. allocated(hdr))  allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
 
 
-nrows_body=(number_of_variables*number_of_levels+3)*number_of_subsets  ! redefine nrows_body to numbers
+nrows_body=(number_of_variables*number_of_levels+iaddbody)*number_of_subsets  ! redefine nrows_body to numbers
 !                                                              of variables * number of levels
 
 if(.not. allocated(body)) allocate(body(nrows_body, 0:ncols_body))
 body=0
 
-nrows_errstat=(number_of_variables*number_of_levels+3)*number_of_subsets
+nrows_errstat=(number_of_variables*number_of_levels+iaddbody)*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=0
 
@@ -689,64 +692,23 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   errstat(jobs, m_pers_error     ) = -nvind
   errstat(jobs, m_fg_error       ) = -nvind
 
-!     wind force
-!     ----------
+!     Model level (new 1D-Var) partial initialization
+!     -----------------------------------------------
 
-  jobs=jobs+1
-  entry_number=entry_number+1
-
-  val= g_ff
-  body(jobs,j_varno)  = val
-  body(jobs,j_vertco_type) = g_tovs_cha
-
-  br=0
-  ival=0
-  irval=0
-
-  skip=27
-  width=2
-  call sbyte(irval,ival,skip,width)
-  body(jobs,j_rdbflag)=irval
-  body(jobs,j_entryno)=entry_number
-  body(jobs,j_press)=1                    ! TOVS channel number
-  body(jobs,j_press_rl)=-nvind
-  body(jobs,j_obsvalue)=-nvind
-
-  errstat(jobs, m_final_obs_error) = -nvind
-  errstat(jobs, m_obs_error      ) = -nvind
-  errstat(jobs, m_repres_error   ) = -nvind
-  errstat(jobs, m_pers_error     ) = -nvind
-  errstat(jobs, m_fg_error       ) = -nvind
-
-!     Cloud liquid water content
-!     --------------------------
-
-  jobs=jobs+1
-  entry_number=entry_number+1
-
-  val= g_cllqw
-  body(jobs,j_varno)  = val
-  body(jobs,j_vertco_type) = g_tovs_cha
-
-  br=0
-  ival=0
-  irval=0
-
-  skip=27
-  width=2
-  call sbyte(irval,ival,skip,width)
-  body(jobs,j_rdbflag)=irval
-  body(jobs,j_entryno)=entry_number
-  body(jobs,j_press)=1                    ! TOVS channel number
-  body(jobs,j_press_rl)=-nvind
-  body(jobs,j_obsvalue)=-nvind
-
-  errstat(jobs, m_final_obs_error) = -nvind
-  errstat(jobs, m_obs_error      ) = -nvind
-  errstat(jobs, m_repres_error   ) = -nvind
-  errstat(jobs, m_pers_error     ) = -nvind
-  errstat(jobs, m_fg_error       ) = -nvind
-
+  do jj=jobs+1,jobs+kmodlev
+    entry_number=entry_number+1
+    body(jj,j_entryno)=entry_number
+    body(jj,j_varno)  = 0 ! uninitialized => mergeodb fills with NVNUMB(70)
+    body(jj,j_press)=jj-jobs ! the model level number
+    body(jj,j_press_rl)=-nvind
+    body(jj,j_obsvalue)=-nvind
+    errstat(jj, m_final_obs_error) = -nvind
+    errstat(jj, m_obs_error      ) = -nvind
+    errstat(jj, m_repres_error   ) = -nvind
+    errstat(jj, m_pers_error     ) = -nvind
+    errstat(jj, m_fg_error       ) = -nvind
+  enddo
+  jobs=jobs+kmodlev
 
 !     Update body length
 !     ------------------
@@ -757,7 +719,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
-    length=number_of_variables*number_of_levels+3
+    length=number_of_variables*number_of_levels+iaddbody
 
     hdr(iobs,i_bufr  )=bufr_offset
     hdr(iobs,i_bufr+1)=iword
@@ -773,7 +735,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 
   else
-    length=number_of_variables*number_of_levels+3
+    length=number_of_variables*number_of_levels+iaddbody
     body_offset=body_offset+length
     sat_offset=sat_offset+1
     errstat_offset=errstat_offset+length
@@ -811,34 +773,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   ssmi(iobs,idx_ssmi%l_typesurf)     =vals(i_013202)
   ssmi(iobs,idx_ssmi%l_vertsign)     =vals(i_008003)
   ssmi(iobs,idx_ssmi%l_zenith)       =-nvind
-  ssmi(iobs,idx_ssmi%l_lat_1)        =vals(28)
-  ssmi(iobs,idx_ssmi%l_lat_2)        =vals(34)
-  ssmi(iobs,idx_ssmi%l_lat_3)        =vals(40)
-  ssmi(iobs,idx_ssmi%l_lon_1)        =vals(29)
-  ssmi(iobs,idx_ssmi%l_lon_2)        =vals(35)
-  ssmi(iobs,idx_ssmi%l_lon_3)        =vals(41)
-  ssmi(iobs,idx_ssmi%l_timequal_1)   =vals(46)
-  ssmi(iobs,idx_ssmi%l_timequal_2)   =vals(53)
-  ssmi(iobs,idx_ssmi%l_timequal_3)   =vals(60)
-  ssmi(iobs,idx_ssmi%l_date_1)       =vals(47)*10000+vals(48)*100+vals(49)
-  ssmi(iobs,idx_ssmi%l_date_2)       =vals(54)*10000+vals(55)*100+vals(60)
-  ssmi(iobs,idx_ssmi%l_date_3)       =vals(61)*10000+vals(62)*100+vals(63)
-  ssmi(iobs,idx_ssmi%l_time_1)       =vals(50)*10000+vals(51)*100+vals(52)
-  ssmi(iobs,idx_ssmi%l_time_2)       =vals(57)*10000+vals(58)*100+vals(59)
-  ssmi(iobs,idx_ssmi%l_time_3)       =vals(64)*10000+vals(65)*100+vals(66)
-  ssmi(iobs,idx_ssmi%l_surftype_1)   =vals(30)
-  ssmi(iobs,idx_ssmi%l_surftype_2)   =vals(36)
-  ssmi(iobs,idx_ssmi%l_surftype_3)   =vals(42)
-  ssmi(iobs,idx_ssmi%l_vertsign_1)   =vals(31)
-  ssmi(iobs,idx_ssmi%l_vertsign_2)   =vals(37)
-  ssmi(iobs,idx_ssmi%l_vertsign_3)   =vals(43)
-  ssmi(iobs,idx_ssmi%l_temp1_1)      =vals(32)
-  ssmi(iobs,idx_ssmi%l_temp1_2)      =vals(38)
-  ssmi(iobs,idx_ssmi%l_temp1_3)      =vals(44)
-  ssmi(iobs,idx_ssmi%l_temp2_1)      =vals(33)
-  ssmi(iobs,idx_ssmi%l_temp2_2)      =vals(39)
-  ssmi(iobs,idx_ssmi%l_temp2_3)      =vals(45)
-  ssmi(iobs,idx_ssmi%l_surftype)     =-nvind
 
 ENDDO   ! 1 to number of subsets
 
@@ -902,7 +836,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SSMI',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_ssmi

@@ -14,14 +14,13 @@ USE YOMMP    , ONLY : NSLSTA   ,NSLONL   ,NSLOFF   ,NSLEXT   ,&
 USE YOMDIM   , ONLY : NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
  & NDGSUR   ,NDGENL   ,NDLON    ,NDGENG   ,NDGSAG   ,&
  & NGPBLKS  ,NDGSAH   ,NDGENH   ,NXMAX    ,NCPEC    ,NCPEC2   ,&
- & NDGUXL   ,NDGUXG   ,&
- & NDSUR1   ,NDLSUR  
+ & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPNH   
 USE YOM_YGFL , ONLY : YGFL     ,YO3
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVCLIX   ,NTILES
 USE YOMCT0   , ONLY : NCONF    ,LALLOPR  ,NPRINTLEV,LSLAG    ,LTWOTL   ,&
  & LELAM    ,LOBSC1   ,LOBS     ,NPROC    ,LOUTPUT  ,NSTOP    ,&
- & LNHDYN   ,LFPART2  
+ & LSPRT    ,LNHDYN   ,LFPART2  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : NLOEN    ,RSTRET   ,NGPTOT   ,NGPTOTG  ,&
  & NMEN     ,NLOENG   ,NMENG    ,NGPTOT_CAP   
@@ -30,8 +29,7 @@ USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,RIPI2 ,&
  & RMU      ,RSQM2  
 USE YOMDYN   , ONLY : TSTEP    ,VMAX1    ,VMAX2    ,NSITER   ,&
  & LADVF    ,L2TLFF  
-USE YOMIOS   , ONLY : NPCKFGP  ,NPCKFCF  ,&
- & NPCKFXF    
+USE YOMIOS   , ONLY : NPCKFGP  ,NPCKFCF  ,NPCKFXF  ,NPCKFGN  
 USE YOMNMIA  , ONLY : NVMODM   ,&
  & LRPIMP   ,LNOINI  
 USE YOMSC2   , ONLY : &
@@ -64,6 +62,7 @@ USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE ,&
  & NPCKSLTRAJ  
 USE YOMTNH   , ONLY : NLENNH95B,TRAJNH
 USE YOMTIT   , ONLY : NLENIT15B,TRAJIT
+USE YOMNCL   , ONLY : GPCLOUD  ,GPCLOUD5
 USE YOMIOP   , ONLY : NPCKFT95 ,NPCKFTS5 ,NPCKFPH5 ,&
  & NG3D95   ,NG3P95  ,NG3DT95  ,NG3PR95  ,&
  & NG3S95   ,NG2D95  ,NG2T95   ,NG2DS5   ,NG2DSF5  
@@ -74,11 +73,20 @@ USE YOMRCOEF , ONLY : LRCOEF    ,NG3SR   ,&
  & THERRAD  ,TRWEIGHT ,TRMATSUM   
 USE GRIDPOINT_BUFFERS , ONLY :  &
  & ALLOCATE_GRIDPOINT_BUFFER  
-USE YOMMASK  , ONLY : LSLONDEM, MASK_SL1
-USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2
+USE YOMMASK  , ONLY : MASK_SL1
+USE YOPHNC   , ONLY : LETRAJP ,LETRAJPT ,LERADSW2 ,LERADN2, LENCLD2
+USE YOMSRFTLAD  , ONLY : GPTSKIN0, GPTSKIN9
 USE YOEPHY   , ONLY : LERADI 
 USE YOMSLPHY , ONLY : LSLPHY  , SAVTEND  ,NVTEND
+USE YOMINI   , ONLY : NEINI
+USE YOMGNHB  , ONLY : GPNHBUF
 USE GMV_SUBS , ONLY : SETUP_GMV
+USE PTRGPNH  , ONLY : MGPNH    ,&
+ & MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW ,&
+ & MGPNH_U  ,MGPNH_V  ,MGPNH_T  ,MGPNH_SPD ,MGPNH_SVD ,MGPNH_SP ,&
+ & MGPNH5   ,&
+ & MGPNH_Y5 ,MGPNH_GL5,MGPNH_GM5,MGPNH_RR5,MGPNH_WW5,&
+ & MGPNH_U5 ,MGPNH_V5 ,MGPNH_T5 ,MGPNH_SPD5,MGPNH_SVD5,MGPNH_SP5
 
 #ifdef DOC
 
@@ -209,18 +217,26 @@ USE GMV_SUBS , ONLY : SETUP_GMV
 !        C.Temperton : 00-07-10 Allow NPCKSLTRAJ=2
 !        M.Janiskova : 00-12-18 renamed packing factor for phys.tendencies
 !        C.Temperton : 00-10-10 LSLAG and NCONF=801
+!        C.Temperton : 01-01-29 TL/AD of case LSPRT=.TRUE.
 !        C.Temperton : 01-01-25 Bit-reproducibility for NCONF=601,801
 !        G.Mozdzynski: 01-12-18 support radiation grid
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 02-21-20 Fullpos B-level distrib. + remove IO scheme
+!        M.Janiskova : 02-10-30 Cloud characteristics for new scheme
+!                               for TL/AD (cloudst)
 !        G.Mozdzynski: 03-6-25 allow radiation interpolation when lslag=f
 !        M.Hamrud    : 03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova: 11-11-03 perturbation of skin temperature for lin.phys.
 !        M.Tudor       03-10-31 allocate GFLPT 
-!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
+!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument
+!         of subroutine
+!        K. Yessad    04-07-06 Allocate GPNHBUF in susc2b instead of suesc2.
+!        K. Yessad    04-07-07 Compute NFGPNH and the pointers of PTRGPNH now
+!         in susc2b.
 !     ------------------------------------------------------------------
 #endif
 
@@ -233,9 +249,9 @@ INTEGER(KIND=JPIM) :: J, IU, JL, IDWIDE, ISTA, IEND, &
  & IFLDSGT95, IFLDSGTS5, IFLDSGSR, INUMLEV, IFLDSNH95, &
  & IFLDSIT15, IFLDSGTSL, &
  & IBITS, JK, JM, IORDR, IREC, ILENPINB, &
- & IOBMAPLEN, ISLMAPLEN, IADMAPLEN, ISLWIDE  
+ & IOBMAPLEN, ISLMAPLEN, IADMAPLEN, ISLWIDE, INFGPNH, INFGPNH5
 
-LOGICAL :: LL2D, LLINTERPSL, LLP
+LOGICAL :: LL2D, LLINTERPSL, LLP, LLPHYS
 
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6, ZDL, ZISLWM2, ZLTRAJ, ZRAPVMAX
 
@@ -249,19 +265,27 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISLMAP(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IADMAP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    -------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "slcset.intfb.h"
+#include "suptrgpnh.intfb.h"
 #include "suslad1.intfb.h"
 #include "suslad2.intfb.h"
 #include "suslb.intfb.h"
 #include "suslb2.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUSC2B',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
 !*        2. INITIALIZE YOMSC2.
 !            -----------------
 
 !*        2.1   CONTROL FOR SCAN2, START ADRESSES FOR ROWS IN BUFFERS ETC.
-IF (LHOOK) CALL DR_HOOK('SUSC2B',0,ZHOOK_HANDLE)
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -365,8 +389,9 @@ IF( NSLWIDE > IDWIDE )THEN
 ENDIF
 
 !         2.2.2 Allocate arrays based on NSLWIDE or NOBWIDE and initialised 
-!               in SLCSET, call SLCSET.Arrays NSLSENDPOS, NSLRECVPOS, NSENDPTR, 
-!               NRECVPTR, and NSLCOMM are useless and not initialised if NPROC=1
+!               in SLCSET, call SLCSET.
+!               Arrays NSLSENDPOS, NSLRECVPOS, NSENDPTR, NRECVPTR, and NSLCOMM
+!               are useless and not initialised if NPROC=1
 
 IF (LSLAG.OR.LOBS.OR.NCONF/100 == 7) THEN  ! WHAT ABOUT LOBSC1 ???
 !     ideally nobwide should be computed as a function of nobshor
@@ -405,8 +430,8 @@ IF (LSLAG.OR.LOBS.OR.NCONF/100 == 7) THEN  ! WHAT ABOUT LOBSC1 ???
   ALLOCATE(IOBMAP(4,NDGLG))
   ALLOCATE(IADMAP(4,NDGLG))
   ALLOCATE(ISLMAP(4,NDGLG))
-!  * slcset is called to compute a halo based on a standard or double halo width
-!     note that only nobsta,nobonl,noboff are updated here
+!  * slcset is called to compute a halo based on a standard or double halo
+!    width; note that only nobsta,nobonl,noboff are updated here
   CALL SLCSET('OB',NOBWIDE,ISLRPTSUR,ISLSPTSUR,&
    & NDGLG,NDLON,NDGSAG,NDGENG,NDGUXL,NDGUXG,NDGSAL,NDGENL,&
    & NDSUR1,NDLSUR,NDGSUR,NGPTOT,NGPTOT_CAP,&
@@ -593,7 +618,7 @@ IF(LLINTERPSL)THEN
   ENDDO
 ENDIF
 
-!         2.2.5 compute NDGSAH, NDGENH for SL, observation and
+!         2.2.3 compute NDGSAH, NDGENH for SL, observation and
 !               radiation interpolations.
 
 NDGSAH = MAX(NDGSAG,NDGSAL+NFRSTLOFF-ISLWIDE)-NFRSTLOFF
@@ -619,13 +644,18 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(1X,A,I4,A,I4)')' NDGSAH = ',NDGSAH,' NDGENH = ',NDGENH
 ENDIF
 
-!         3.2   SETUP GMV STRUCTURE
+!    -------------------------------------------------------------------
+
+!*        3.  BUFFER ALLOCATIONS.
+!         -----------------------
+
+!         3.1   SETUP GMV STRUCTURE
 
 CALL SETUP_GMV
 
-!*        3.3   TIMESTEP T - DT
+!*        3.2   TIMESTEP T - DT
 
-!*        3.3.2   TIMESTEP T-DT FOR TRAJECTORY
+!*        3.2.1   TIMESTEP T-DT FOR TRAJECTORY
 !                 (PHYSICS OR SIMPLIFIED PHYSICS )
 
 IF(LTRAJPS)THEN
@@ -641,7 +671,9 @@ IF(LTRAJPS)THEN
   IF (LLP) WRITE(IU,9) 'TRAJPHYS ',SIZE(TRAJPHYS),SHAPE(TRAJPHYS)
 ENDIF
 
-IF((LERADSW2.OR.LERADN2) .OR. LETRAJPT .OR. LTRAJPST)THEN
+LLPHYS = ((LERADSW2.OR.LERADN2.OR.LENCLD2).AND.LETRAJP) &
+ & .OR. LETRAJPT .OR. LTRAJPST  
+IF(LLPHYS)THEN
   IFLDSGTT5 = NG3DT95*NFLEVG+NG3PR95*(NFLEVG+1)+NG2DSF5
   ILEN=0
   DO JL=1,NGPTOT,NPROMA
@@ -665,7 +697,23 @@ IF (LTRAJPS) THEN
   IF (LLP) WRITE(IU,9) 'TRAJPHSF ',SIZE(TRAJPHSF),SHAPE(TRAJPHSF)
 ENDIF
 
-!*        3.3.3 RADIATION COEFFICIENTS
+!*        3.2.2 CLOUD CHARACTERISTICS FOR SIMPLE CLOUD SCHEME
+
+IF (LENCLD2) THEN
+  ALLOCATE(GPCLOUD(NPROMA,3*NFLEVG,NGPBLKS))
+ENDIF
+IF (LENCLD2 .AND. LETRAJP) THEN
+  ALLOCATE(GPCLOUD5(NPROMA,3*NFLEVG,NGPBLKS))
+ENDIF
+
+!*        3.2.3 PERTURBATION OF SKIN TEMPERATURE FOR LINEARIZED PHYSICS
+
+IF (LETRAJP) THEN
+  ALLOCATE(GPTSKIN0(NPROMA,NGPBLKS))
+  ALLOCATE(GPTSKIN9(NPROMA,NGPBLKS))
+ENDIF
+
+!*        3.2.4 RADIATION COEFFICIENTS
 
 !         Solar radiation coefficients and correction for
 !         thermal radiation
@@ -710,7 +758,7 @@ IF (LRCOEF) THEN
 
 ENDIF
 
-!*        3.3.4   TIMESTEP T-DT FOR TRAJECTORY
+!*        3.2.5   TIMESTEP T-DT FOR TRAJECTORY
 !                 (NON-HYDROSTATIC AND ITERATION IN NHS)
 
 IF(LNHDYN.AND.LTRAJNH) THEN
@@ -737,28 +785,34 @@ IF(LNHDYN.AND.LTRAJNH.AND.(NSITER > 0)) THEN
   IF(LLP) WRITE(IU,9) 'TRAJIT ',SIZE(TRAJIT),SHAPE(TRAJIT)
 ENDIF
 
-!*        3.3.5   TIMESTEP T-DT FOR TRAJECTORY
+!*        3.2.6   TIMESTEP T-DT FOR TRAJECTORY
 !              (T/L OR ADJOINT OF SEMI-LAGRANGIAN)
 
-IF (NTRSLTYPE <= 1) THEN
-  IF (LL2D) THEN
-    IFLDSGTSL = 3
-  ELSE
-    IFLDSGTSL = 7*NFLEVG
+IF (LSLAG) THEN
+  IF (NTRSLTYPE <= 1) THEN !! (Not supported for 3D model)
+    IF (LL2D) THEN
+      IFLDSGTSL = 3
+    ELSE
+      IFLDSGTSL = 7*NFLEVG
+    ENDIF
+  ELSEIF (NTRSLTYPE == 2) THEN
+    IF (LL2D) THEN
+      IFLDSGTSL = 14
+    ELSE
+      IFLDSGTSL = 14*NFLEVG+1
+      IF (LADVF.AND.L2TLFF) IFLDSGTSL = IFLDSGTSL+2*NFLEVG
+      IF (LSPRT) IFLDSGTSL = IFLDSGTSL+2*NFLEVG
+      IF (YO3%LACTIVE) IFLDSGTSL = IFLDSGTSL+NFLEVG
+    ENDIF
   ENDIF
-ELSEIF (NTRSLTYPE == 2) THEN
-  IF (LL2D) THEN
-    IFLDSGTSL = 14
-  ELSE
-    IFLDSGTSL = 14*NFLEVG+1
-    IF (LADVF.AND.L2TLFF) IFLDSGTSL = IFLDSGTSL+2*NFLEVG
-    IF (YO3%LACTIVE) IFLDSGTSL = IFLDSGTSL+NFLEVG
-  ENDIF
+ELSE             !! (Eulerian case)
+  IFLDSGTSL=0
+  IF (LSPRT) IFLDSGTSL = IFLDSGTSL+2*NFLEVG
 ENDIF
 
 IF ((NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.&
    & NCONF == 421.OR.NCONF == 521.OR.NCONF == 601.OR.NCONF == 801)&
-   & .AND. LSLAG) THEN  
+   & .AND.(LSLAG.OR.LSPRT)) THEN  
 
   IF (NTRSLTYPE/=2 .OR. LL2D) THEN ! Not very clean but allows for Clive's
     ILEN=0                         ! trajectory to work in parallel with
@@ -774,13 +828,13 @@ IF ((NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.&
   IF (LLP) WRITE(IU,9) 'TRAJSL ',SIZE(TRAJSL),SHAPE(TRAJSL)
 ENDIF
 
-!*        3.6   SURFACE WORK ARRAY
+!*        3.3   SURFACE WORK ARRAY
 
 IF (NGP /= 0) THEN
   CALL ALLOCATE_GRIDPOINT_BUFFER ('GPPBUF',GPPBUF,NGP,NPCKFGP)
 ENDIF
 
-!*        3.8   FLUXES WORK ARRAYS
+!*        3.4   FLUXES WORK ARRAYS
 
 IF (LCUMFU) THEN
   CALL ALLOCATE_GRIDPOINT_BUFFER ('GFUBUF',GFUBUF,NFDCFU,NPCKFCF)
@@ -790,7 +844,7 @@ IF (LXFU) THEN
   CALL ALLOCATE_GRIDPOINT_BUFFER ('XFUBUF',XFUBUF,NFDXFU,NPCKFXF)
 ENDIF
 
-!*        3.9   ENHANCED DIFFUSION WORK ARRAYS
+!*        3.5   ENHANCED DIFFUSION WORK ARRAYS
 
 ALLOCATE(VMAX(NFLEVG))
 IF (LLP) WRITE(IU,9) 'VMAX     ',SIZE(VMAX),SHAPE(VMAX)
@@ -800,7 +854,69 @@ ALLOCATE(VCFL(NFLEVG))
 IF(LLP)WRITE(IU,9) 'VCFL     ',SIZE(VCFL     ),SHAPE(VCFL     )
 NVXTSK = 0
 
+!*        3.6   NH MODEL (GPNHBUF)
+
+! * Compute NFGPNH and the pointers of PTRGPNH.
+!   (this cannot be done in SUDIM2 any longer because we need LPC_XIDT
+!   which is now computed in SUDYN, after XIDT).
+
+NFGPNH=0
+
+CALL SUPTRGPNH(MGPNH,MGPNH_Y,MGPNH_RR,MGPNH_GL,MGPNH_GM,MGPNH_WW,&
+ & MGPNH_U , MGPNH_V , MGPNH_T, MGPNH_SPD, MGPNH_SVD, MGPNH_SP,&
+ & INFGPNH &
+ & )
+IF (NPRINTLEV >= 1) THEN
+  WRITE(UNIT=IU,FMT='('' MGPNH ='',I6)') MGPNH
+  WRITE(UNIT=IU,FMT='('' MGPNH_Y ='',I6)') MGPNH_Y
+  WRITE(UNIT=IU,FMT='('' MGPNH_RR ='',I6)') MGPNH_RR
+  WRITE(UNIT=IU,FMT='('' MGPNH_GL ='',I6)') MGPNH_GL
+  WRITE(UNIT=IU,FMT='('' MGPNH_GM ='',I6)') MGPNH_GM
+  WRITE(UNIT=IU,FMT='('' MGPNH_WW ='',I6)') MGPNH_WW
+  WRITE(UNIT=IU,FMT='('' MGPNH_U ='',I6)') MGPNH_U
+  WRITE(UNIT=IU,FMT='('' MGPNH_V ='',I6)') MGPNH_V
+  WRITE(UNIT=IU,FMT='('' MGPNH_T ='',I6)') MGPNH_T
+  WRITE(UNIT=IU,FMT='('' MGPNH_SPD ='',I6)') MGPNH_SPD
+  WRITE(UNIT=IU,FMT='('' MGPNH_SVD ='',I6)') MGPNH_SVD
+  WRITE(UNIT=IU,FMT='('' MGPNH_SP ='',I6)') MGPNH_SP
+ENDIF
+
+IF( NCONF == 131 .OR. NCONF == 401 .OR. NCONF == 501 .OR. &
+ & NCONF == 601 .OR. NCONF == 801 )THEN
+  ! * This is required for all configurations calling CPGTL or CPGAD.
+  CALL SUPTRGPNH(MGPNH5,MGPNH_Y5,MGPNH_RR5,MGPNH_GL5,MGPNH_GM5,MGPNH_WW5,&
+   & MGPNH_U5,MGPNH_V5,MGPNH_T5,MGPNH_SPD5,MGPNH_SVD5,MGPNH_SP5,&
+   & INFGPNH5 &
+   & )
+  IF (NPRINTLEV >= 1) THEN
+    WRITE(UNIT=IU,FMT='('' MGPNH5 ='',I6)') MGPNH5
+    WRITE(UNIT=IU,FMT='('' MGPNH_Y5 ='',I6)') MGPNH_Y5
+    WRITE(UNIT=IU,FMT='('' MGPNH_RR5 ='',I6)') MGPNH_RR5
+    WRITE(UNIT=IU,FMT='('' MGPNH_GL5 ='',I6)') MGPNH_GL5
+    WRITE(UNIT=IU,FMT='('' MGPNH_GM5 ='',I6)') MGPNH_GM5
+    WRITE(UNIT=IU,FMT='('' MGPNH_WW5 ='',I6)') MGPNH_WW5
+    WRITE(UNIT=IU,FMT='('' MGPNH_U5 ='',I6)') MGPNH_U5
+    WRITE(UNIT=IU,FMT='('' MGPNH_V5 ='',I6)') MGPNH_V5
+    WRITE(UNIT=IU,FMT='('' MGPNH_T5 ='',I6)') MGPNH_T5
+    WRITE(UNIT=IU,FMT='('' MGPNH_SPD5 ='',I6)') MGPNH_SPD5
+    WRITE(UNIT=IU,FMT='('' MGPNH_SVD5 ='',I6)') MGPNH_SVD5
+    WRITE(UNIT=IU,FMT='('' MGPNH_SP5 ='',I6)') MGPNH_SP5
+  ENDIF
+ENDIF
+
+NFGPNH=INFGPNH
+WRITE(UNIT=IU,FMT='('' NFGPNH ='',I6)') NFGPNH
+
+! * Allocate GPNHBUF.
+
+IF (LNHDYN.AND.(NSTOP > 0.OR.NEINI /= 0)) THEN
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,NFGPNH,NPCKFGN)
+ELSE
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,0,NPCKFGN)
+ENDIF
+
 !    -------------------------------------------------------------------
+
 !*        4. INITIALIZE MEMORY BUFFERS (CONT).
 !            --------------------------------
 
@@ -939,7 +1055,8 @@ IF (LAVCGL .OR. NBGVECS > 0) THEN
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-!    ------------------------------------------------------------------
+
+!    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSC2B',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSC2B

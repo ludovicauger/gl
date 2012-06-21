@@ -9,7 +9,7 @@ C     codes en GRIB, et les valeurs implicites ne servent
 C     que LORS d'une OUVERTURE de FICHIER.
 C       ( Visualisation (?) Options R (??) Implicites )
 C**
-C     Arguments : KNGRIB ==> Niveau de codage GRIB (0,1,2);
+C     Arguments : KNGRIB ==> Niveau de codage GRIB (-1,0,1,2,3);
 C     (tous de    KNBPDG ==> Nombre de bits par valeur point-de-grille;
 C      SORTIE)    KNBCSP ==> Nombre de bits par partie reelle/imaginaire
 C                            de coeff. spectral;

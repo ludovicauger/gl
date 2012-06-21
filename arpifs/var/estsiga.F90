@@ -33,12 +33,12 @@ subroutine estsiga (cdtype)
 !      Original   97-02-24
 !     E. Andersson 98-06-22 : Radiance and tcw Bg errors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY :    NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
@@ -65,10 +65,8 @@ INTEGER(KIND=JPIM) :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev
 REAL(KIND=JPRB) :: zgrow,zdt,zreduc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -147,4 +145,4 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
 enddo MESSP_LOOP
 
 IF (LHOOK) CALL DR_HOOK('ESTSIGA',1,ZHOOK_HANDLE)
-end
+end subroutine estsiga

@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPF/NFMAX,LFPBED,RFPBED
+NAMELIST/NAMFPF/NFMAX,LFPBED,RFPBED,LFPWRFIL,LFPRDFIL,NFPGLFI
 !     ------------------------------------------------------------------
 

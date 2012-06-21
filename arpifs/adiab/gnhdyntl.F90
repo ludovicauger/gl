@@ -204,28 +204,29 @@ SUBROUTINE GNHDYNTL(CDCONF,&
 !     -------
 !        Martin Charron CNRM/GMAP - visiteur
 
-!     Modifications.
-!     --------------
-!        Original : September 1998
-!        99-11-15 C. Fischer: clean and call gnhpdvdtl
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : September 1998
+!   99-11-15 C. Fischer: clean and call gnhpdvdtl
+!   R. El Khatib : 01-08-07 Pruning options
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+! End Modifications
+!------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG 
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RG       ,RD       
-USE YOMCT0   , ONLY :     LRPLANE  ,LVSLWBC
+USE YOMCT0   , ONLY : LRPLANE
+USE YOMDIM   , ONLY : NFLEVG 
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
- & BETADT   ,SITR  
+ &                    BETADT   ,SITR  
 USE YOMGEM   , ONLY : RSTRET
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
-!     DUMMY CHARACTER
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
@@ -354,16 +355,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTR5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y5(KPROMA,NFLEVG) 
 
-
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSIT  (KPROMA,NFLEVG), ZSID  (KPROMA,NFLEVG)
-REAL(KIND=JPRB) ::  ZSID5 (KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSID5 (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITL (KPROMA,NFLEVG), ZSIDL (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITM (KPROMA,NFLEVG), ZSIDM (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSISP (KPROMA      )
 REAL(KIND=JPRB) :: ZSISPL(KPROMA      ), ZSISPM(KPROMA       )
 REAL(KIND=JPRB) :: ZSIPR (KPROMA,NFLEVG), ZSIPR9(KPROMA,NFLEVG)
-REAL(KIND=JPRB) ::  ZSIPR95(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSIPR95(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIPRL(KPROMA,NFLEVG), ZSIVD (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIVD5(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIPRM(KPROMA,NFLEVG)
@@ -386,6 +387,8 @@ REAL(KIND=JPRB) :: ZBDT, ZCPCV, ZCPCV5, ZDIM, ZED, ZED5, ZRCV, ZRCV5,&
  & ZDELF5, ZDELF95, ZLVG5, ZLVG95  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gnhpdvdtl.intfb.h"
 #include "seve.intfb.h"
 #include "sidd.intfb.h"
@@ -393,9 +396,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GNHDYNTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.2   Prepare 3 Dimensional Divergence and iteration terms X, Y
 
-IF (LHOOK) CALL DR_HOOK('GNHDYNTL',0,ZHOOK_HANDLE)
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
 
@@ -418,9 +424,8 @@ DO JLEV=1,NFLEVG
 
 !* term Y at the time levels 0 and 9
 
-    PD3Y5(JROF,JLEV) = PSVDT5(JROF,JLEV)*(SIDPHI(JLEV)/ZDELF5 - 1.0_JPRB)+ ZLVG5
-
-    ZD3Y95(JROF,JLEV)=PSVDT95(JROF,JLEV)*(SIDPHI(JLEV)/ZDELF95-1.0_JPRB)+ ZLVG95
+    PD3Y5(JROF,JLEV)=PSVDT5(JROF,JLEV)*(SIDPHI(JLEV)/ZDELF5-1.0_JPRB)+ZLVG5
+    ZD3Y95(JROF,JLEV)=PSVDT95(JROF,JLEV)*(SIDPHI(JLEV)/ZDELF95-1.0_JPRB)+ZLVG95
 
 !* D3 divergence term
 
@@ -448,7 +453,7 @@ ENDDO
 LLSLAG=.FALSE.
 LLTWOTL=.FALSE.
 CALL GNHPDVDTL(KPROMA,KPROMA,KSTART,KPROF,NFLEVG,&
- & LLSLAG,LLTWOTL,LRPLANE,LVSLWBC,&
+ & LLSLAG,LLTWOTL,LRPLANE,&
  & RG,SIDPHI,SITLAF,SIDELP,SIRDEL,&
  & PRCORI,PRATATX,PRATATH,&
  & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
@@ -569,18 +574,19 @@ DO JGFL=1,YGFL%NUMFLDS
         ZED5=PDT*0.5_JPRB*PEVEL5(JROF,JLEV)
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1 )=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP )-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-         & *ZED5*PRDELP5(JROF,JLEV  )+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED*PRDELP5(JROF,JLEV  )+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED5*PRDELP(JROF,JLEV  )  
-        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
+         & *ZED5*PRDELP5(JROF,JLEV)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED*PRDELP5(JROF,JLEV  )+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED5*PRDELP(JROF,JLEV  )  
+        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=&
+         & PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP  )-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-         & *ZED5*PRDELP5(JROF,JLEV+1)+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5 )-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED *PRDELP5(JROF,JLEV+1)+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5 )-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED5*PRDELP (JROF,JLEV+1)  
+         & *ZED5*PRDELP5(JROF,JLEV+1)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED *PRDELP5(JROF,JLEV+1)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED5*PRDELP (JROF,JLEV+1)  
       ENDDO
     ENDDO
   ENDIF

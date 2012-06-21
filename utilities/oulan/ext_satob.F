@@ -33,7 +33,7 @@
       CHARACTER  CLINDIC*12,CLIDSB*12,CLNOSAT(9)*3
       CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
-      INTEGER    INBMSB(8),INBSATOUT(10)
+      INTEGER    INBMSB(9),INBSATOUT(10)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
@@ -325,7 +325,7 @@
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
-          KNBWAG  = KNBWAG + 1
+          KNBWAG  = KNBWAG + INBP
           IF ( L_GEOPOINTS ) 
      &      WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
         ENDIF

@@ -39,6 +39,7 @@ SUBROUTINE SUEZONE
 !        C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
 !     R. El Khatib : Ergonomic test on NGPTOT_CAP versus NPROMA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004 CY29 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,7 +69,6 @@ CHARACTER(LEN=80) :: CL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "broadcint.intfb.h"
 
 #include "namgem.h"
 

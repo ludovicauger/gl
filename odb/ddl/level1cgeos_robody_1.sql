@@ -30,6 +30,7 @@ CREATE VIEW level1cgeos_robody_1 AS
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
   FROM   index, hdr, body, errstat
-  WHERE  ((obstype = $satem) AND (obschar.codetype = $rad1c))
+  WHERE  ((obstype = $satem) AND (codetype = $rad1c))
+//WHERE  ((obstype = $satem) AND (obschar.codetype = $rad1c))
     AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

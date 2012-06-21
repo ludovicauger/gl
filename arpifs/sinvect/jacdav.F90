@@ -53,6 +53,7 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !        02-08-08 : Y.Tremolet  - Use control_vectors.
 !**********************************************************************
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 ! Solve generalized eigensystem with the Jacobi-Davidson method
 ! of Sleijpen and van der Vorst
@@ -77,7 +78,6 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
 USE YOMCVA   , ONLY : YSCALP
@@ -148,147 +148,149 @@ ip=0
 inp=0
 
 !...     Begin of outer iteration loop
-10 CONTINUE
-LLDOIN=.TRUE.
 
-ITS = ITS + 1
+OUT_IT:DO
+  LLDOIN=.TRUE.
+
+  ITS = ITS + 1
 
 !...        Copy projected matrices:
-DO J1 = 1, ITS
-  DO J2 = 1, J1
-    ZHESS1(J1,J2) = ZHES1(J2,J1)
+  DO J1 = 1, ITS
+    DO J2 = 1, J1
+      ZHESS1(J1,J2) = ZHES1(J2,J1)
+    ENDDO
   ENDDO
-ENDDO
 
 !...        Compute Ritzvalues/vector
 
-IF (JPRB == N_DEFAULT_REAL_KIND) THEN
-  CALL SSYEV ('V','L',ITS,ZHESS1,KITER,ZRITZVL,ZWORK,3*KEQ,INFO)
-ELSEIF (JPRB == N_DOUBLE_KIND) THEN
-  CALL DSYEV ('V','L',ITS,ZHESS1,KITER,ZRITZVL,ZWORK,3*KEQ,INFO)
-ELSE
-  CALL ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
-ENDIF
-
-IF ( INFO  /=  0 ) THEN
-  WRITE(NULOUT,*) ' SSYEV/DSYEV failed with info=',info
-  CALL ABOR1 ('JACDAV: SSYEV/DSYEV failed to solve eigensystem')
-ENDIF
-
-ZRV(1:ITS,1:ITS) = ZHESS1(1:ITS,1:ITS)
-
-WRITE(NULOUT,*) 'INTERMEDIATE SPECTRUM, ITS =',ITS
-DO J=1,ITS
-  WRITE(NULOUT,201) J,ZRITZVL(J)
-  WRITE(NULUSR4,201) J,ZRITZVL(J)
-ENDDO
-WRITE(NULUSR4,*)
+  IF (JPRB == N_DEFAULT_REAL_KIND) THEN
+    CALL SSYEV ('V','L',ITS,ZHESS1,KITER,ZRITZVL,ZWORK,3*KEQ,INFO)
+  ELSEIF (JPRB == N_DOUBLE_KIND) THEN
+    CALL DSYEV ('V','L',ITS,ZHESS1,KITER,ZRITZVL,ZWORK,3*KEQ,INFO)
+  ELSE
+    CALL ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
+  ENDIF
+  
+  IF ( INFO  /=  0 ) THEN
+    WRITE(NULOUT,*) ' SSYEV/DSYEV failed with info=',info
+    CALL ABOR1 ('JACDAV: SSYEV/DSYEV failed to solve eigensystem')
+  ENDIF
+  
+  ZRV(1:ITS,1:ITS) = ZHESS1(1:ITS,1:ITS)
+  
+  WRITE(NULOUT,*) 'INTERMEDIATE SPECTRUM, ITS =',ITS
+  DO J=1,ITS
+    WRITE(NULOUT,201) J,ZRITZVL(J)
+    WRITE(NULUSR4,201) J,ZRITZVL(J)
+  ENDDO
+  WRITE(NULUSR4,*)
 201 FORMAT(I3,1X,E20.12)
 
-IL = ITS - IEIG
-ZEI = ZRITZVL(IL)
+  IL = ITS - IEIG
+  ZEI = ZRITZVL(IL)
 
 !...        Compute the Ritzvector:
-YL_ZEIVEC  = 0.0_JPRB
-YL_ZBEIVEC = 0.0_JPRB
-DO J1 = 1, ITS
-  YL_ZEIVEC%data  = YL_ZEIVEC%data + YD_PV(J1)%data  * ZRV(J1,IL)
-  YL_ZBEIVEC%data = YL_ZBEIVEC%data+ YD_PBV(J1)%data * ZRV(J1,IL)
-ENDDO
+  YL_ZEIVEC  = 0.0_JPRB
+  YL_ZBEIVEC = 0.0_JPRB
+  DO J1 = 1, ITS
+    YL_ZEIVEC%data  = YL_ZEIVEC%data + YD_PV(J1)%data  * ZRV(J1,IL)
+    YL_ZBEIVEC%data = YL_ZBEIVEC%data+ YD_PBV(J1)%data * ZRV(J1,IL)
+  ENDDO
 
 !...        compute the residual:
 
-YL_ZR%data = -ZEI * YL_ZBEIVEC%data
-WHERE (YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
-
-DO J1 = 1, ITS
-  YL_ZR%data = YL_ZR%data + YD_PAV(J1)%data * ZRV(J1,IL)
+  YL_ZR%data = -ZEI * YL_ZBEIVEC%data
   WHERE (YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
-ENDDO
 
-ZRN = SQRT(DOT_PRODUCT(YL_ZR,YL_ZR))
+  DO J1 = 1, ITS
+    YL_ZR%data = YL_ZR%data + YD_PAV(J1)%data * ZRV(J1,IL)
+    WHERE (YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
+  ENDDO
 
-IF ( ITS  ==  KSTART ) THEN
-  IF ( ZR0  >  0.0_JPRB ) ZR0 = 1.0_JPRB/ZRN
-ENDIF
+  ZRN = SQRT(DOT_PRODUCT(YL_ZR,YL_ZR))
+
+  IF ( ITS  ==  KSTART ) THEN
+    IF ( ZR0  >  0.0_JPRB ) ZR0 = 1.0_JPRB/ZRN
+  ENDIF
 
 !...        If convergence is starting, do inner iterations
 
 !...        Eigenpair satisfies criterion?
-IF ( ZRN*ZR0  <  PEPS ) THEN
-  LLDOIN = .TRUE.
-  IEIG = IEIG + 1
-  PRITZ(IEIG) = ZEI
-  WRITE(NULOUT,*) ' CONVERGED EIGENVALUE: ', ZEI
-  WRITE(NULOUT,*) ' ITS ', ITS, ' ZRN ', ZRN
+  IF ( ZRN*ZR0  <  PEPS ) THEN
+    LLDOIN = .TRUE.
+    IEIG = IEIG + 1
+    PRITZ(IEIG) = ZEI
+    WRITE(NULOUT,*) ' CONVERGED EIGENVALUE: ', ZEI
+    WRITE(NULOUT,*) ' ITS ', ITS, ' ZRN ', ZRN
 
-  IF ( IEIG  <  KEIG ) THEN
+    IF ( IEIG  <  KEIG ) THEN
 
 !...               Compute new Ritzvector:
-    IL = ITS - IEIG
-    ZEI = ZRITZVL(IL)
+      IL = ITS - IEIG
+      ZEI = ZRITZVL(IL)
 
 !...              Compute the Ritzvector:
-    YL_ZEIVEC  = 0.0_JPRB
-    YL_ZBEIVEC = 0.0_JPRB
-    DO J1 = 1, ITS
-      YL_ZEIVEC%data  = YL_ZEIVEC%data  + YD_PV(J1)%data  * ZRV(J1,IL)
-      YL_ZBEIVEC%data = YL_ZBEIVEC%data + YD_PBV(J1)%data * ZRV(J1,IL)
-    ENDDO
+      YL_ZEIVEC  = 0.0_JPRB
+      YL_ZBEIVEC = 0.0_JPRB
+      DO J1 = 1, ITS
+        YL_ZEIVEC%data  = YL_ZEIVEC%data  + YD_PV(J1)%data  * ZRV(J1,IL)
+        YL_ZBEIVEC%data = YL_ZBEIVEC%data + YD_PBV(J1)%data * ZRV(J1,IL)
+      ENDDO
 
-  ELSE
+    ELSE
 
 !...              All wanted eigenpairs are found
-    GOTO 1000
+      EXIT OUT_IT
+    ENDIF
   ENDIF
-ENDIF
-WRITE(NULOUT,*) ZRN*ZR0, ZEI, LLDOIN
+  WRITE(NULOUT,*) ZRN*ZR0, ZEI, LLDOIN
 
 !...        Too many iterations?
-IF ( ITS  ==  KITER ) THEN
-  WRITE(NULOUT,*) ' ONLY ', IEIG, ' EIGENPAIRS CONVERGED '
-  GOTO 1000
-ENDIF
+  IF ( ITS  ==  KITER ) THEN
+    WRITE(NULOUT,*) ' ONLY ', IEIG, ' EIGENPAIRS CONVERGED '
+    EXIT OUT_IT
+    
+  ENDIF
 
 !...        Solve Jacobian system:
-IF ( .NOT. LLDOIN .OR. KINNER  ==  0 ) THEN
-  YD_PV(ITS+1) = YL_ZR
-ELSE
-  WRITE(NULOUT,*) 'PERFORMING INNER ITERATIONS'
+  IF ( .NOT. LLDOIN .OR. KINNER  ==  0 ) THEN
+    YD_PV(ITS+1) = YL_ZR
+  ELSE
+    WRITE(NULOUT,*) 'PERFORMING INNER ITERATIONS'
 
 !mf     ZWORK(:,1) = ZR
 !mf     ZWORK(:,2) = PV(ITS+1)
 !mf     CALL GCR( ZWORK(:,1), ZV, KEQ, KINNER )
 !mf     PV(ITS+1) = ZWORK(:,2)
 
-  YD_PV(ITS+1) = 0.0_JPRB
-  call pcgbfgs (YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,inp,ip)
+    YD_PV(ITS+1) = 0.0_JPRB
+    call pcgbfgs (YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,inp,ip)
 
 !C      NWOOD=3
 !C      ZWORK(:,1) = ZR
 !C      ZWORK(:,2) = PV(ITS+1)
 !C      CALL WOOD(KEQ, ZWORK(:,1), ZV, NWOOD)
 !C      PV(ITS+1) = ZWORK(:,2)
-ENDIF
+  ENDIF
 
-WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
+  WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
 
 !...        M-Orthogonalize the new basis vector:
-CALL MORTHODM ( YD_PV, YD_PAV, YD_PBV, ZHES1, KITER, ITS+1 )
-GOTO 10
+  CALL MORTHODM ( YD_PV, YD_PAV, YD_PBV, ZHES1, KITER, ITS+1 )
 
-1000 CONTINUE
+ENDDO OUT_IT
+
 KEIG = IEIG
 KITER= ITS
 
-IF(KEIG >= 3) GOTO 777
+IF(KEIG < 3) THEN
 
 !jan  in case no convergence has reached yet
 
-IEIG=MIN(3,ITS)
-KEIG=IEIG
+  IEIG=MIN(3,ITS)
+  KEIG=IEIG
 
-777 CONTINUE
+ENDIF
 
 !...     Maybe better approximations for the eigenvalues/vectors
 !...     are wanted. If so, uncomment the folowing lines.

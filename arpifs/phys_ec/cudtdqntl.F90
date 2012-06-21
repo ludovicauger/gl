@@ -107,6 +107,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
 
@@ -167,6 +168,8 @@ REAL(KIND=JPRB) ::     ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),&
 INTEGER(KIND=JPIM) :: IKB, JK, jl
 
 REAL(KIND=JPRB) :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZTARG5, ZZP5
+
+LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttre.h"
@@ -196,7 +199,9 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-if (.not.lepcld.or.lphylin) then
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+if (LLTEST) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       plude5(jl,jk)=0.0_JPRB

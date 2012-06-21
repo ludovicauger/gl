@@ -38,7 +38,7 @@ c***  Input variables
       integer, intent(in) :: kbufsize    ! Length of the input pbuf-array
       integer, intent(in) :: knfields    ! Number of fields ( >= 0 )
 c***  Output variables
-      real,    intent(in) :: pbuf(kbufsize, knfields) ! Fields
+      REAL,    intent(in) :: pbuf(kbufsize, knfields) ! Fields
       integer, intent(in) :: kcode(knfields)         ! Code number of the field
       integer, intent(in) :: kdate (knfields)        ! Date YYMMDD of the field
       integer, intent(in) :: ktime(knfields)         ! Date HHMM of the field

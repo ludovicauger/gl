@@ -1,5 +1,5 @@
 :
-#wave_getgrb version:  20030221
+#wave_getgrb version:  20040512
 set -exuv
 ########################################################################
 #                                                                      #
@@ -74,6 +74,7 @@ fi
 
 if [[ $type != an && $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  class=$REINICLASS
   stream=$REINISTREAM
 fi
 

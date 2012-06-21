@@ -1,21 +1,5 @@
-#include "odb.h"
+#define DUMMY_STATIC_INIT
+#include "static.h"
+Dummy_Static_Init(PREODB)
 
-/* Dummy entry point of PREODB for libodbdummy.a */
 
-void 
-PREODB_static_init()
-{
-  char *msg = "PREODB_static_init(): You were not supposed to call this routine";
-  int len = strlen(msg);
-  fprintf(stderr,"%s\n",msg);
-  codb_abort_func_(msg,len);
-}
-
-void 
-PREODB_print_flags_file()
-{
-  char *msg = "PREODB_print_flags_file(): You were not supposed to call this routine";
-  int len = strlen(msg);
-  fprintf(stderr,"%s\n",msg);
-  codb_abort_func_(msg,len);
-}

@@ -1,5 +1,5 @@
 :
-#mkabs_wam      version:  20030411
+#mkabs_wam      version:  20040812
 #=============================================
 #
 #    Script mkabs_wam                                                     
@@ -17,7 +17,7 @@
 #    Modifications:
 #    -------------
 #   Bjorn Hansen    ECMWF  May 1997 
-#                   Add wave absoluts
+#                   Add wave absolutes
 #
 #   Bjorn Hansen    Feb 1998   Use libifsio instead of libfdb
 #
@@ -49,7 +49,8 @@ set -v
 #=============================================
 set +v
 
-for image in chief preproc preset getinptb rfl4wam intwaminput convert_grbspec
+for image in chief preproc preset getinptb rfl4wam \
+intwaminput convert_grbspec write_mpdecomp create_wam_bathymetry
 do
   ar xv $LIBS/libwam.a $image.o
 
@@ -61,7 +62,7 @@ do
     fi
 
     $LD -o ${BINS}/$image $LDRFLG $image.o \
-        -L$LIBS -lwam -lifs -lifsaux -ldummy \
+        -L$LIBS -lwam -lifs -lifsaux -ldummy -lodbdummy \
         -L /usr/local/lib/mass -lmass -lmassvp4 \
         -lec -lemos -lnag \
         -llapack -lifsio -lifsaux -lessl -lblas \
@@ -85,7 +86,7 @@ done
 # createf: to create empty files if no data files exists
 #
 
-for image in sarinvm endeinv uwapre urapre enderac createf ; do
+for image in sarinvm endeinv uwapre urapre enderac createf randomiseafa ; do
   lib=""
   if [[ $image = sarinvm ]] ; then lib=-lnag ; fi
 

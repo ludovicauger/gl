@@ -189,10 +189,16 @@ else
 
   outtimes=$((chunkstop / 3))
   outt=$(( (chunkstart)/3 + 1 ))
-  [[ $OCSUITE = 'monthly' ]] && outt=0
-  steps3=$((outt * 3))
-  steps6=$((outt * 6))
-  steps12=$((outt * 12))
+  if [[ $OCSUITE = 'monthly' ]] ; then
+    outt=0
+    steps3=$((outt * 3))
+    steps6=$((outt * 6))
+    steps12=$((outt * 12))
+  else
+    steps3=$((outt * 3))
+    steps6=""
+    steps12=""
+  fi
   set +x
   while [[ $outt -lt $outtimes ]] ; do
     outt=$((outt + 1))

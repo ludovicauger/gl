@@ -37,12 +37,12 @@ SUBROUTINE SUSCM(KULOUT)
 !     --------------
 !        Original : 2002-03-17
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULNAM
 USE YOMSCM  , ONLY : &
  & LGSCM, NFRSCM, NSCMTS, NSCM_SPACE_S &
@@ -101,4 +101,4 @@ IF(LGSCM) THEN
   WRITE(KULOUT,*) '   NSCMTS =  ',NSCMTS(0),(NSCMTS(J),J=1,ABS(NSCMTS(0)))
 ENDIF
 IF (LHOOK) CALL DR_HOOK('SUSCM',1,ZHOOK_HANDLE)
-END
+END SUBROUTINE SUSCM

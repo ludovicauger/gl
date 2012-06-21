@@ -90,12 +90,12 @@ ENDIF
 
 IOMASTER=1
 IF(CDJBTYPE=='STABAL96')THEN
-  CALL GSTATS(1811,0)
   WRITE(NULOUT,*) '3. Read data for statistical balance operator'
 
 !              4.1 Determine resolution of file data
  
   IF (MYPROC==IOMASTER) THEN
+    CALL GSTATS(1706,0)
     OPEN(NULTMP,FILE='stabal96.bal',FORM='unformatted')
     READ(NULTMP) CLID
     WRITE(NULOUT,*) 'GSA ID=',CLID
@@ -130,15 +130,14 @@ IF(CDJBTYPE=='STABAL96')THEN
     IF ( ISPECF/=((INMAXF+1)*(INMAXF+2)) )&
      & CALL ABOR1('Inconsistent dimensions in GSA balance file.')  
     REWIND(NULTMP)
+    CALL GSTATS(1706,1)
   ENDIF
-  CALL GSTATS(1811,1)
 !                          Broadcast dimensions if necessary
   CALL MPL_BROADCAST(INMAXF,MTAGFCE+202,IOMASTER,CDSTRING='SUJBBAL:')
   ISPECF=(INMAXF+1)*(INMAXF+2)
 
 !         4.2 Allocate input arrays
 
-  CALL GSTATS(1811,0)
   ALLOCATE(IASM0(0:INMAXF))
   ALLOCATE(ZSDIV(NFLEVG,NFLEVG,0:INMAXF),&
    & ZSO3 (NFLEVG,NFLEVG,0:INMAXF),&
@@ -157,6 +156,7 @@ IF(CDJBTYPE=='STABAL96')THEN
   IF (MYPROC==IOMASTER) THEN
 
 !             GSA file header
+    CALL GSTATS(1706,0)
     READ(NULTMP) CLID
     READ(NULTMP) CLCOM
     READ(NULTMP) IORIG,IDATE,ITIME,INBSET
@@ -269,8 +269,8 @@ IF(CDJBTYPE=='STABAL96')THEN
     ENDIF
 
     CLOSE(NULTMP)
+    CALL GSTATS(1706,1)
   ENDIF
-  CALL GSTATS(1811,1)
 
 !                 4.3 Distribute to other processors
 
@@ -279,7 +279,6 @@ IF(CDJBTYPE=='STABAL96')THEN
 
 !                 4.4 Convert to model truncation
 
-  CALL GSTATS(1811,0)
   IF (NSMAX>INMAXF) CALL ABOR1(' Stat balance is only up to T106')
   IF (NSMAX<INMAXF) WRITE(NULOUT,*) 'Truncating balance'
   SDIV(:,:,:)=ZSDIV(:,:,0:NSMAX)
@@ -301,7 +300,6 @@ IF(CDJBTYPE=='STABAL96')THEN
       ENDDO
     ENDDO
   ENDDO
-  CALL GSTATS(1811,1)
 ENDIF
 
 IF (ALLOCATED(IASM0)) DEALLOCATE(IASM0)

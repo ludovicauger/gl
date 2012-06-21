@@ -8,6 +8,7 @@
 #define GEN_PUTFUNC    iput
 #define GEN_GETNAME    "codb_iget_"
 #define GEN_PUTNAME    "codb_iput_"
+#define GEN_BYTES      4
 
 #elif REAL_VERSION == 8
 
@@ -19,6 +20,7 @@
 #define GEN_PUTFUNC    dput
 #define GEN_GETNAME    "codb_dget_"
 #define GEN_PUTNAME    "codb_dput_"
+#define GEN_BYTES      8
 
 #else
 
@@ -53,6 +55,8 @@ GEN_GET(const int *handle,
   int Doffset = *doffset;
   int Nrows = *nrows;
   int Ncols = *ncols;
+  int Neff_rows = 0;
+  int Neff_cols = 0;
   int Scalef = *scalef;
   int Nrows_total = 0;
   int k1 = Doffset;
@@ -63,12 +67,13 @@ GEN_GET(const int *handle,
   static char *env = NULL;
   static int first_time = 1;
   static int do_debug = 0;
+  DRHOOK_START_BY_STRING(GEN_GETNAME);
 
   if (first_time) {
     env = getenv("ODB_DEBUG_CODB_H");
     if (env) {
       int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       if (value == -1 || value == myproc) do_debug = 1;
     }
     first_time = 0;
@@ -86,7 +91,7 @@ GEN_GET(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname, 1);
 
       if (pf) {
 	void *data = pf->data;
@@ -164,6 +169,15 @@ GEN_GET(const int *handle,
   FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
+
+  if (drhook_lhook && rc >= 0) {
+    int jf;
+    Neff_rows = rc;
+    for (jf=0; jf<Ncols; jf++) {
+      if (flag[jf] & 0x1) Neff_cols++;
+    }
+  }
+  DRHOOK_END(Neff_rows * Neff_cols * GEN_BYTES);
 }
 
 
@@ -193,6 +207,8 @@ GEN_PUT(const int *handle,
   int Nrows_in = *nrows;
   int Nrows = *nrows;
   int Ncols = *ncols;
+  int Neff_rows = 0;
+  int Neff_cols = 0;
   int Scalef = *scalef;
   int Nrows_total = 0;
   int k1 = Doffset;
@@ -203,12 +219,13 @@ GEN_PUT(const int *handle,
   static char *env = NULL;
   static int first_time = 1;
   static int do_debug = 0;
+  DRHOOK_START_BY_STRING(GEN_PUTNAME);
 
   if (first_time) {
     env = getenv("ODB_DEBUG_CODB_H");
     if (env) {
       int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       if (value == -1 || value == myproc) do_debug = 1;
     }
     first_time = 0;
@@ -226,7 +243,7 @@ GEN_PUT(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname, 1);
 
       if (pf) {
 	void *data = pf->data;
@@ -304,6 +321,7 @@ GEN_PUT(const int *handle,
 	  else {
 	    if (rc != nr) { rc = -1; goto finish; }
 	  }
+	  if (pf->GEN_PUTFUNC) Neff_rows += nr;
 	    
 	  Nrows_total += rc;
 	  k1 += rc; /* Meaningful for VIEWs only */
@@ -324,6 +342,14 @@ GEN_PUT(const int *handle,
   FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
+
+  if (drhook_lhook && rc >= 0) {
+    int jf;
+    for (jf=0; jf<Ncols; jf++) {
+      if (flag[jf] & 0x1) Neff_cols++;
+    }
+  }
+  DRHOOK_END(Neff_rows * Neff_cols * GEN_BYTES);
 }
 
 #undef GEN_TYPE
@@ -334,6 +360,7 @@ GEN_PUT(const int *handle,
 #undef GEN_PUTFUNC
 #undef GEN_GETNAME
 #undef GEN_PUTNAME
+#undef GEN_BYTES
 
 #endif
 

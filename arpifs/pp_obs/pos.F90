@@ -1,4 +1,4 @@
-SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO, &
+SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,KSTGLO,PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO, &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
  & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
  & PEV,POROG,PRCORI,PGM,POROGL,POROGM,PGPP,KFLDSPP,PAUX,KFLDAUX,PEXTRA)  
@@ -97,43 +97,48 @@ SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO, &
 !          PPTHPW  - postprocess theta'w
 !          PP2DINT - post-process other fields
 
-!     MODIFICATIONS.
-!     -------------
-!        ORIGINAL : 88-02-04
-!        Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!        Modified 92-02-01 by M.Hamrud (IO scheme)
-!        Modified spring 92, C.Periard and A.Joly : 'modern fields'
-!        Modified 93-02-24 by E.Andersson (GPPREF/H)
-!        Modified 93-06-01 M.Hamrud (CTSTAR called with T(.,NFLEV-1)
-!        Modified 94-07-19 R. El Khatib (Flexibility for Full-POS,
-!                 cleanings and configurations H, V, T, S and M)
-!        Modified 95-10-01 MPP Group Distributed Memory version
-!        Modified 95-11-09 R. El Khatib (pp. of equivalent potential temperature)
-!        Modified 96-02-08 R. El Khatib (Model variable Ps or Log(Ps) instead of Ps)
-!        Modified 97-02-25 R. El Khatib (call PP2DINT for pp of T on PV levels)
-!        Modified 97-06-10 N.Wedi extended the upper air fields used in FPOS
-!        R. El Khatib : 97-06-02  3 NH fields
-!        R. El Khatib : 97-12-23 ZEVT0 ,LRUBC in GPCTY
-!        R. El Khatib : 98_12-10 cleanup liquid water & ice
-!        D.Dent       : 99-05-06 Support for log surface pressure 
-!        R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
-!        K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
-!        R. El Khatib : 99-12-09 Vertical velocity at the bottom of the 
-!                   atmosphere computed from the wind at the lowest full level
-!        R. El Khatib : 00-08-16 modified PPLETA ; PPZHLEV+PPPS replaced by FPPS
-!        R. El Khatib : 00-09-28 derived types + total water vapour
-!        D. Dent      : 00-04-12 Computation of Montgomery geopotential
-!        R. El Khatib : 01-01-05 iso t=0 + iso t'w=0
-!        R. El Khatib : 01-03-28 Redefinition of QFPTYPE%ISKP + secondary pointer %IGT1
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 03-01-06 Computations savings and protections - happy new year
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        F. Vana      : 02-07-03 Virtual potential temperature
-!        R. El Khatib : 02-09-04 Iso -10 Celsius
-!    R. El Khatib : 03-08-12 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   ORIGINAL : 88-02-04
+!   Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
+!   Modified 92-02-01 by M.Hamrud (IO scheme)
+!   Modified spring 92, C.Periard and A.Joly : 'modern fields'
+!   Modified 93-02-24 by E.Andersson (GPPREF/H)
+!   Modified 93-06-01 M.Hamrud (CTSTAR called with T(.,NFLEV-1)
+!   Modified 94-07-19 R. El Khatib (Flexibility for Full-POS,
+!            cleanings and configurations H, V, T, S and M)
+!   Modified 95-10-01 MPP Group Distributed Memory version
+!   Modified 95-11-09 R. El Khatib (pp. of equivalent potential temperature)
+!   Modified 96-02-08 R. El Khatib (Model variable Ps or Log(Ps) instead of Ps)
+!   Modified 97-02-25 R. El Khatib (call PP2DINT for pp of T on PV levels)
+!   Modified 97-06-10 N.Wedi extended the upper air fields used in FPOS
+!   R. El Khatib : 97-06-02  3 NH fields
+!   R. El Khatib : 97-12-23 ZEVT0 ,LRUBC in GPCTY
+!   R. El Khatib : 98_12-10 cleanup liquid water & ice
+!   D.Dent       : 99-05-06 Support for log surface pressure 
+!   R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
+!   K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
+!   R. El Khatib : 99-12-09 Vertical velocity at the bottom of the 
+!              atmosphere computed from the wind at the lowest full level
+!   R. El Khatib : 00-08-16 modified PPLETA ; PPZHLEV+PPPS replaced by FPPS
+!   R. El Khatib : 00-09-28 derived types + total water vapour
+!   D. Dent      : 00-04-12 Computation of Montgomery geopotential
+!   R. El Khatib : 01-01-05 iso t=0 + iso t'w=0
+!   R. El Khatib : 01-03-28 Redefinition of QFPTYPE%ISKP + secondary pointer
+!                           %IGT1
+!   R. El Khatib : 01-08-07 Pruning options
+!   R. El Khatib : 03-01-06 Computations savings and protections
+!                           - happy new year
+!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!   F. Vana      : 02-07-03 Virtual potential temperature
+!   R. El Khatib : 02-09-04 Iso -10 Celsius
+!   R. El Khatib : 03-08-12 gfl
+!   R. El Khatib : 03-04-17 Fullpos improvemnts
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   20-Jun-2004 J. Masek   (NPDVAR, NVDVAR) = (2, 3)
+!   R. El Khatib : 04-04-14 Optimization
+! End Modifications
+!------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -142,7 +147,6 @@ USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPPM     ,LVOR     ,&
  & LUVDER  
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
-USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
 USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMCST   , ONLY : RG       ,RATM     ,RD       ,RV       ,RCPD     ,&
@@ -162,7 +166,11 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_TWV  ,TFP_WWS  ,TFP_W    ,TFP_Z    ,TFP_PT0B ,TFP_HT0B ,&
  & TFP_HTPW ,TFP_IET  ,TFP_PT1B ,TFP_HT1B  
 USE YOMPHYDS , ONLY : NVEXTRAGB 
+USE YOPHNC   , ONLY : LENCLD2
+USE YOMNCL   , ONLY : GPCLOUD
 USE YOM_YGFL , ONLY : NGFL_EXT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -173,12 +181,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDAUX
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
-REAL(KIND=JPRB)                  :: PXLEV(KOPLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PVAH(0:KFPLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PVBH(0:KFPLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PXORO(NPROMA) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PTSI(NPROMA) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PXTSO(NPROMA) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXLEV(KOPLEV)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH(0:KFPLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFPLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXORO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXTSO(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVID(NPROMA,NFLEVG) 
@@ -211,21 +220,17 @@ LOGICAL           ,INTENT(IN)    :: LDO3
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVD(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PEV(NPROMA) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: POROG(NPROMA) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PRCORI(NPROMA) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEV(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPP(NPROMA,KFLDSPP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUX(NPROMA,KFLDAUX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRA(NPROMA,NCEXTR,NVEXTR) 
-!     ==== CONTROL VARIABLES  ===
 
-!     ==== MODEL VARIABLES  ===
-
-REAL(KIND=JPRB) :: ZXTSC(NPROMA)
-!     ==== POST-PROCESSED FIELDS ===
+!     ------------------------------------------------------------------
 
 !     ==== WORKING ARRAYS FOR INTERPOLATIONS ===
 
@@ -325,6 +330,7 @@ REAL(KIND=JPRB) ::    ZPSDIV(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZPSDVBC(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZDIVDP(NPROMA,NFLEVG)
 REAL(KIND=JPRB) ::    ZES   (NPROMA,NFLEVG), ZRHF (NPROMA,NFLEVG)
+REAL(KIND=JPRB) ::    ZXTSC(NPROMA)
 
 !     ZPPWVELH : true vertical velocity post-processed at half-levels of pp.
 !                ZPPWVELH(.,JLEV,0) : half level above full level JLEV
@@ -338,10 +344,12 @@ REAL(KIND=JPRB) :: ZRT(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRTL(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTPW0(NPROMA,NFLEVG) ! Model level T'w
+REAL(KIND=JPRB) :: ZSTTF(NPROMA,0:NFLEVG) ! ICAO temperature
+REAL(KIND=JPRB) :: ZSTZF(NPROMA,0:NFLEVG) ! ICAO geopotential
 
-INTEGER(KIND=JPIM) :: IHILEV, ILEVM, ILOLEV, IPOL, IPOL2,INFUA,ILOC,ILOCU,ILOCV,&
- & IPTR, ISLCT, JH, JL, JLEV, JLEVP, JROF, JVAR, INFSU, I, ILPT,&
- & IPROMVC, JVEXTR  
+INTEGER(KIND=JPIM) :: IHILEV, ILEVM, ILOLEV, IPOL, IPOL2,INFUA,ILOC,&
+ & ILOCU,ILOCV, IPTR, ISLCT, JH, JL, JLEV, JLEVP, JROF, JVAR, INFSU, I, ILPT,&
+ & IPROMVC, JVEXTR, IBLK  
 
 LOGICAL :: LL, LLAERO, LLDIV0, LLEXTR, LLVERCOR, &
  & LLHUM, LLICE, LLLGFL, LLNIVP, LLTDER, LLUVDER, &
@@ -397,8 +405,11 @@ LOGICAL :: LL_FSU(JPOSFSU) ! Free surface fields
 
 REAL(KIND=JPRB) :: Z1SRG, ZDUMARR(1), ZMDTDZSG, ZRHMAX, ZRHMIN, ZTROPO, ZXTEMP
 ! * useless dummy arguments if "lvercor=.f.":
-REAL(KIND=JPRB) :: ZRCORIC(1),ZVCRSSA0F(1),ZVCRSSA0H(1),ZVCASRS0F(1),ZVCASRS0H(1),ZVCRSSA0FL(1),ZVCRSSA0FM(1)
+REAL(KIND=JPRB) :: ZRCORIC(1),ZVCRSSA0F(1),ZVCRSSA0H(1),ZVCASRS0F(1)
+REAL(KIND=JPRB) :: ZVCASRS0H(1),ZVCRSSA0FL(1),ZVCRSSA0FM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "apache.intfb.h"
@@ -434,13 +445,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppuv.intfb.h"
 #include "ppvvel.intfb.h"
 #include "ppwetpoint.intfb.h"
+#include "ppsta.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('POS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('POS',0,ZHOOK_HANDLE)
 LL_SP   = QFPTYPE%LL(TFP_SP%ICOD)
 LL_LNSP = QFPTYPE%LL(TFP_LNSP%ICOD)
 LL_MSL  = QFPTYPE%LL(TFP_MSL%ICOD)
@@ -522,15 +537,11 @@ ENDIF
 IF (LLVOR0.AND. .NOT.LVOR) THEN
   CALL ABOR1 ('POS INTERNAL ERROR ON LVOR')
 ENDIF
-IF (LNHDYN) THEN
-  IF (.NOT.(NPDVAR == 0 .AND. NVDVAR == 0)) THEN
-    CALL ABOR1 ('POS NOT READY FOR (NPDVAR,NVDVAR) /= (0,0)')
-  ENDIF
-ENDIF
-IF (LLQDER .AND. .NOT.LDQDER) THEN
+IF (LLQDER .AND. .NOT.LDQDER .AND. .NOT.LSPRT) THEN
   CALL ABOR1 ('POS : NEEDS Q DERIVATIVES')
 ENDIF
 
+IBLK = (KSTGLO-1)/NPROMA + 1
 DO JLEV = 1 , NFLEVG
   DO JROF = KST , KND
 
@@ -564,16 +575,22 @@ DO JLEV = 1 , NFLEVG
     ENDIF
     IF (LDL) THEN
       ZLT0(JROF,JLEV) = PL(JROF,JLEV)
+    ELSEIF (LENCLD2) THEN
+      ZLT0(JROF,JLEV) = GPCLOUD(JROF,NFLEVG+JLEV,IBLK)
     ELSE
       ZLT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
     IF (LDI) THEN
       ZIT0(JROF,JLEV) = PI(JROF,JLEV)
+    ELSEIF (LENCLD2) THEN
+      ZIT0(JROF,JLEV) = GPCLOUD(JROF,2*NFLEVG+JLEV,IBLK)
     ELSE
       ZIT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
     IF (LDA) THEN
       ZAT0(JROF,JLEV) = PA(JROF,JLEV)
+    ELSEIF (LENCLD2) THEN
+      ZAT0(JROF,JLEV) = GPCLOUD(JROF,JLEV,IBLK)
     ELSE
       ZAT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
@@ -582,25 +599,23 @@ DO JLEV = 1 , NFLEVG
     ELSE
       ZO3T0(JROF,JLEV) = 0.0_JPRB
     ENDIF
-    DO JVAR=1,NGFL_EXT
-      IF (LDEXT(JVAR)) THEN
-        ZSVT0(JROF,JLEV,JVAR)=PEXT(JROF,JLEV,JVAR)
-      ELSE
-        ZSVT0(JROF,JLEV,JVAR)=0.0_JPRB
-      ENDIF
-    ENDDO 
-    IF (LL_PD) THEN
-      IF (LNHDYN) THEN
-        IF (LFPART2) THEN
-          ZPDT0(JROF,JLEV) = PSPD(JROF,JLEV)
-        ELSE
-          ZPDT0(JROF,JLEV) = PSPD(JROF,JLEV) * SITLAF(JLEV)
-        ENDIF
-      ELSE
-        ZPDT0(JROF,JLEV) = 0.0_JPRB
-      ENDIF
-    ENDIF
   ENDDO
+ENDDO
+
+DO JVAR=1,NGFL_EXT
+  IF (LDEXT(JVAR)) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KND
+        ZSVT0(JROF,JLEV,JVAR)=PEXT(JROF,JLEV,JVAR)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KND
+        ZSVT0(JROF,JLEV,JVAR)=0.0_JPRB
+      ENDDO
+    ENDDO
+  ENDIF
 ENDDO
 
 DO JROF = KST , KND
@@ -677,16 +692,45 @@ IF (LL_VD.OR.LL_VW.OR.(LL_VV.AND.(CDCONF == 'M'))) THEN
    & 'GPCTY')  
 ENDIF
 
-!*      1.2.6   VERTICAL DIVERGENCE
+!*      1.2.6   NH PRESSURE DEPARTURE
+
+IF (LL_PD.OR.LL_VD.OR.LL_VW) THEN
+  IF (LNHDYN) THEN
+    IF (LFPART2) THEN
+      ZPDT0(KST:KND,1:NFLEVG) = PSPD(KST:KND,1:NFLEVG)
+    ELSE
+      IF ( NPDVAR == 2 ) THEN
+        DO JLEV = 1 , NFLEVG
+          DO JROF = KST , KND
+            ZPDT0(JROF,JLEV) = (EXP(PSPD(JROF,JLEV)) - 1.0_JPRB) &
+             & *ZPRESF(JROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+  ELSE
+    ZPDT0(KST:KND,1:NFLEVG) = 0.0_JPRB
+  ENDIF
+ENDIF
+
+!*      1.2.7   VERTICAL DIVERGENCE
 
 IF (LL_VD.OR.LL_VW) THEN
   IF (LNHDYN) THEN
     IF (LFPART2) THEN
-      ZVDT0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
+      ZVDT0(KST:KND,1:NFLEVG) = PSVD(KST:KND,1:NFLEVG)
     ELSE
-      DO JLEV = 1 , NFLEVG
-        ZVDT0(KST:KND,JLEV)=PSVD(KST:KND,JLEV)*SIDPHI(JLEV)
-      ENDDO
+      IF ( NVDVAR == 3 ) THEN
+        DO JLEV = 1 , NFLEVG
+          DO JROF = KST , KND
+            ZVDT0(JROF,JLEV) = RD*PT(JROF,JLEV)*ZLNPR(JROF,JLEV) &
+             & *PSVD(JROF,JLEV)/( ZPDT0(JROF,JLEV)/ZPRESF(JROF,JLEV) &
+             & + 1.0_JPRB )
+          ENDDO
+        ENDDO
+      ELSEIF ( NVDVAR == 4 ) THEN
+        CALL ABOR1('POS NOT READY FOR NVDVAR = 4')
+      ENDIF
     ENDIF
   ELSE
     CALL EVERDIA(NPROMA,KST,KND,ZUT0(1,1),ZVT0(1,1),&
@@ -700,7 +744,7 @@ IF (LL_VD.OR.LL_VW) THEN
   ENDIF
 ENDIF
 
-!*      1.2.7   VERTICAL VELOCITY (UPPER HALF LEVELS)
+!*      1.2.8   VERTICAL VELOCITY (UPPER HALF LEVELS)
 
 IF (LL_VD.OR.LL_VW) THEN
   DO JLEV = NFLEVG, 1, -1
@@ -710,7 +754,7 @@ IF (LL_VD.OR.LL_VW) THEN
   ENDDO
 ENDIF
 
-!*      1.2.8  PASSIVE SCALARS 
+!*      1.2.9  PASSIVE SCALARS 
 
 DO JVAR = 1 , NGFL_EXT
   IF (LL_GFL(JVAR)) THEN
@@ -722,7 +766,7 @@ DO JVAR = 1 , NGFL_EXT
   ENDIF
 ENDDO
 
-!*    1.2.9  INITIALIZATION OF THE LOCAL PP FIELD ARRAYS
+!*      1.2.10 INITIALIZATION OF THE LOCAL PP FIELD ARRAYS
 
 IF(NVEXTR > 0) THEN
   ALLOCATE(ZEXTRA(NPROMA,0:NFLEVG))
@@ -784,7 +828,8 @@ ZPPFUA (:,:,:)=0.0_JPRB
 !*      1.3.1    MODEL LEVEL GEOPOTENTIALS
 
 IF ( CDCONF == 'H' .OR. LLAERO .OR. LL_MOCO .OR. LL_HT0B .OR. LL_PT0B .OR.  &
-   & LL_HT1B .OR. LL_PT1B .OR. ( (CDCONF == 'V'.OR.CDCONF == 'M').AND.LL_Z ) ) THEN  
+   & LL_HT1B .OR. LL_PT1B .OR. ( (CDCONF == 'V'.OR.CDCONF == 'M').AND.LL_Z ) )&
+   & THEN  
   DO JROF = KST , KND
     ZGEOPH(JROF,NFLEVG)=POROG(JROF)
   ENDDO
@@ -914,6 +959,12 @@ IF ( CDCONF /= 'M' .AND.&
   ENDIF
 ENDIF
 
+!*      1.4.5   COMPUTE ICAO ATMOSPHERE
+
+IF (CDCONF /= 'M'.AND.CDCONF /= 'V'.AND.(LL_T.OR.LL_THPW.OR.LL_Z.OR.LL_MG)) THEN
+  CALL PPSTA('PPREF',NPROMA,KST,KND,NFLEVG+1,1,ZPXP(1,0,2),ZPXP(1,0,4),ZSTTF,&
+   & ZSTZF)
+ENDIF
 !     ------------------------------------------------------------------
 !*       2.    POST-PROCESSING.
 !              ---------------
@@ -958,7 +1009,7 @@ IF ((CDCONF /= 'H'.AND.CDCONF /= 'S').OR..NOT.LFPART2) THEN
       LL=.TRUE.
       CALL PPT (NPROMA,KST,KND,NFLEVG,KOPLEV,1,ILEVB,&
        & ZPRES,ZLNPRES,LLBELO,LLBELS,LLBLOW,LLBLES,LL,&
-       & POROG,ZPXP,ZPXPD,ZTSTAR,ZT0,ZR0,ZTT0,ZPPTPP)  
+       & POROG,ZPXP,ZPXPD,ZTSTAR,ZT0,ZR0,ZTT0,ZPPTPP,ZSTTF)  
     ELSE
       DO JLEVP = 1 , KOPLEV
         ILEVM=INT(PXLEV(JLEVP))
@@ -1055,7 +1106,7 @@ IF ((CDCONF /= 'H'.AND.CDCONF /= 'S').OR..NOT.LFPART2) THEN
 !*      2.1.4    SCALAR VARIABLES :
 
   DO JVAR = 1 , NGFL_EXT
-    IF (LL_GFL(JVAR)) THEN
+    IF (LL_GFL(JVAR).AND.(KOPLEV>0)) THEN
       IF (CDCONF /= 'M') THEN
         CALL PPQ (NPROMA,KST,KND,NFLEVG,KOPLEV,1,&
          & ILEVB,ZPRES,LLBELO,LLBLOW,ZPXP,ZPXPD,&
@@ -1209,7 +1260,7 @@ IF (LL_Z .OR. LL_MG) THEN
      & ILEVB,ZPRES,ZLNPRES,&
      & LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,POROG,&
      & ZPXP,ZPXPD,ZTSTAR,ZT0,ZR0,ZLNPR,ZALPH,ZTT0,&
-     & ZPPHI)  
+     & ZPPHI,ZSTTF)  
   ELSEIF (CDCONF == 'V') THEN
 !          Do not use PPGEOP because it contains an implicit definition of
 !          the tropopause

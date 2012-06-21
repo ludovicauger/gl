@@ -56,6 +56,10 @@ cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
 %include <ifsmin>
 _eof_ifsmin
 
+cat  >$TMPDIR/ifsgmon  <<\_eof_ifsgmon
+%include <ifsgmon>
+_eof_ifsgmon
+
 cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
 %include <ifstraj>
 _eof_ifstraj
@@ -96,20 +100,8 @@ WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 set +a
 
-if [[ $IFSMODE = hybrid_4d3d ]] ; then
-  if [[ $STREAM = SCDA ]] ; then
-    IFSMODE=$HY_MODE
-    MXUP_TRAJ=$HY_MXUP_TRAJ
-    RESOLINC_0=$HY_RESOLINC_0
-    TSTEP_INC_0=$HY_TSTEP_INC_0
-    UPTRAJ_FCE=$HY_UPTRAJ_FCE
-    NMINSIMPHY=$HY_MINSIMPHY
-    ITER_MIN_0=$HY_ITER_MIN_0
-    LTRAJHR=$HY_LTRAJHR
-    LVERIFY_SCREEN=$HY_VERIFY_SCREEN
-  else
-    IFSMODE=4d_inc
-  fi
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
 fi
 
 CHECK_DIR $DATA/an
@@ -117,9 +109,6 @@ CHECK_DIR $DATA/sat
 CHECK_DIR $DATA/ifs
 CHECK_DIR $ADIR
 CHECK_DIR $OLDADIR
-
-rm -f $DATA/ifs/*
-ln -sf $XDATA/ifs/*  $DATA/ifs
 
 CHECK_DIR $WDIR/vardir
 cd $WDIR/vardir

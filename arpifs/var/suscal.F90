@@ -3,28 +3,26 @@ SUBROUTINE SUSCAL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,NFD2D
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,NFD2D, NFLEVG, NPROMA, NS3D
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
  & SIRPRG   ,SIRPRN  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LBACKG
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LBACKG, LELAM
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPQ     ,SPSP     ,SPGFL  
 USE YOMCVA   , ONLY : NVAPARAM, YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT
-USE YOMVAR   , ONLY : LTOVSCV, LJCDFI, LMODERR, LAVARC
+USE YOMVAR   , ONLY : LTOVSCV, LJCDFI, LMODERR, LAVARC, LVARBC, LINITCV
+USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP ,NOBPARAM
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE, L_UNPREDICTABLE_COMPONENTS
-USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
+USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP, MYSETA, MYSETB
 USE YOMGRB   , ONLY : NSEC1
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
-USE YOMTVRAD , ONLY : TOVSCVX
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, GRID_DEFINITION
 USE YOMGEM   , ONLY : VAH      ,VBH
-USE ESTIM_PARAM, ONLY: ESTPARAM
-USE MODEL_ERROR, ONLY: SPMODERR
-USE CONTROL_VECTORS_COMM
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, INVERSE
+USE SPECTRAL_FIELDS, ONLY : ASSIGNMENT(=)
 
 #ifdef DOC
 
@@ -84,7 +82,10 @@ USE CONTROL_VECTORS
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     Y.Tremolet  02-08-06 : Use control_vectors.
+!     D.Dee       04-01-23 : Variational bias correction
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher      17-Mar-2004 Wavelet Jb
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !    ----------------------------------------------------------------
 #endif
 
@@ -93,23 +94,24 @@ IMPLICIT NONE
 TYPE(control_vector) :: YL_ZSCAL
 
 INTEGER(KIND=JPIM) :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
- & JLEV, JMLOC, JN, JSCALE, JII
+ & JLEV, JMLOC, JN, JSCALE, ii, JLON, ISTLON, IENDLON, ILATG, JGLAT, &
+ & IOFF1, IOFF2, IOFF3, JFLD, JG  
 
-REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
+REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES, ZGAW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "scaljgg.intfb.h"
 #include "scaljgs.intfb.h"
-#include "scalmerr.intfb.h"
+#include "spa2cv.intfb.h"
 #include "supavarc.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "wrtllcz.intfb.h"
 #include "wrtsv.intfb.h"
+#include "suscalmerr.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -127,12 +129,15 @@ SPA3(:,:,:) = 1.0_JPRB
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
   SPA2(:,1:NFD2D)=1.0_JPRB
 ENDIF
-IF (LMODERR) SPMODERR=1.0_JPRB
-IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
-DO JII=1,NVAPARAM
-  ESTPARAM(JII)=1.0_JPRB
-ENDDO
 ZSIQR=1.E-5_JPRB
+
+IF (LVARBC) THEN
+  IF (nobparam/=nvaparam) &
+   & CALL ABOR1('SUSCAL: Parameter section of control variable wrong length')  
+  DO jg = 1, nobgroup
+    yvarbc(jg)%params(:) = 1.0_JPRB
+  ENDDO
+ENDIF
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term
@@ -291,14 +296,14 @@ ENDIF
 
 IF (NCONF == 131 .AND. LGUESS) THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
-
   IF (NCNTVAR == 1) THEN
+    IF (LJBWAVELET) CALL ABOR1 ('WAVELET JB IS INCOMPATIBLE WITH NCNTVAR==1')
     CALL SCALJGG
   ENDIF
+
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
 
-  CALL SCALJGS
-  IF (LMODERR) CALL SCALMERR
+  IF (.NOT. LJBWAVELET) CALL SCALJGS
 ENDIF
 
 !*       1.6   FORECAST MODEL ENTROPY JOB
@@ -317,13 +322,56 @@ CALL GSTATS(1830,1)
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
-IF (LJBWAVELET) THEN
-!  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
-!  CALL CAININ (ZSCAL)
-  CALL ABOR1('LJBWAVELET not supported yet')
-ELSE
-  CALL CAININ(YSCALP)
+IF (LINITCV) THEN
+  IF (LJBWAVELET) THEN
+    YSCALP%initcv = 0.0_JPRB
+
+    DO JSCALE=1,N_WAVELET_SCALES+1
+      IOFF1=0
+      IOFF3=0
+      ILATG=GRID_DEFINITION(JSCALE)%NPTRFLOFF
+      DO JGLAT=GRID_DEFINITION(JSCALE)%NFRSTLAT(MYSETA), &
+         & GRID_DEFINITION(JSCALE)%NLSTLAT(MYSETA)  
+
+        ILATG=ILATG+1
+        ISTLON  = GRID_DEFINITION(JSCALE)%NSTA(ILATG,MYSETB)
+        IENDLON = ISTLON-1 + GRID_DEFINITION(JSCALE)%NONL(ILATG,MYSETB)
+        ZGAW = GRID_DEFINITION(JSCALE)%GW(JGLAT)/GRID_DEFINITION(JSCALE)%NLOENG(JGLAT)
+ 
+        DO JLON=ISTLON,IENDLON
+
+          IOFF2=0
+          DO JFLD=1,NS3D
+            DO JLEV=1,NFLEVG
+              YSCALP%initcv(YSCALP%ibgn_scale(JSCALE)+IOFF1+IOFF2+IOFF3) = ZGAW
+              IOFF2=IOFF2+NPROMA
+            ENDDO
+          ENDDO
+          DO JFLD=1,NFD2D
+            YSCALP%initcv(YSCALP%ibgn_scale(JSCALE)+IOFF1+IOFF2+IOFF3) = ZGAW
+            IOFF2=IOFF2+NPROMA
+          ENDDO
+
+          IOFF1=IOFF1+1
+
+          IF (MOD(IOFF1,NPROMA)==0) THEN
+            IOFF1=0
+            IOFF3=IOFF3 + NPROMA*(NFLEVG*NS3D+NFD2D)
+          ENDIF
+
+        ENDDO
+      ENDDO
+    ENDDO
+  ELSE
+    ii=SIZE(YSCALP%INITCV)
+    CALL SPA2CV(SPA3,SPA2,ii,YSCALP%INITCV,0)
+  ENDIF
 ENDIF
+
+IF (LMODERR) CALL SUSCALMERR(YSCALP)
+IF (LTOVSCV)    YSCALP%TOVSCV(:)=1.0_JPRB
+IF (LELAM)      YSCALP%LAMCV (:)=1.0_JPRB
+IF (NVAPARAM>0) YSCALP%PARAMS(:)=1.0_JPRB
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
@@ -346,16 +394,6 @@ ENDIF
 !*    2.2   Check positivness.
 
 IF (MINVAL(YSCALP%data)<0.0_JPRB) CALL ABOR1('SUSCAL:SCALP NEGATIVE')
-
-!*    2.3   Get the SCALP for the wavelet Jb control variable
-
-IF (LJBWAVELET) THEN
-  DO JSCALE=1,N_WAVELET_SCALES+1
-    CALL CAIN(YSCALP)
-!yt    CALL CAININ(YSCALP,JSCALE)
-    CALL ABOR1('LJBWAVELET not supported yet')
-  ENDDO
-ENDIF
 
 YSCALPSQRT%data = SQRT(YSCALP%data)
 CALL INVERSE(YSCALP, YRSCALP)

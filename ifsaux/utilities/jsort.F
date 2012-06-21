@@ -1,6 +1,7 @@
 #ifdef RS6K
 
 !-- Thanks to John Hague (IBM) and Deborah Salmond (ECMWF) -- 2002
+!   real --> real*8 by Sami Saarinen, ECMWF, 16-Jan-2004
 
       subroutine jdsort(N, istride, iptr, c, index)
 !
@@ -18,14 +19,14 @@
 !
       implicit none
       integer N,istride, iptr
-      real c(*)
+      real*8 c(*)
       integer index(N)
 
 ! local variables
 
       integer i,j,ixx(N),ix(N)
-      real cc(N)
-      real w(N/2+1)
+      real*8 cc(N)
+      real*8 w(N/2+1)
 
       do i=1,N
         j=(i-1)*istride+1

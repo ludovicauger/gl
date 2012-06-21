@@ -25,7 +25,7 @@ INTEGER(KIND=JPIM) :: info(0), iret, j, nrows, ngrp, jstart, jgrp, ityp1, ityp2,
 INTEGER(KIND=JPIM) :: iseqno, i1, i2, i3, ilast_1, ilast_2, ilast_3
 REAL(KIND=JPRB) :: zinfo(0)
 INTEGER(KIND=JPIM), allocatable :: lengrp(:)
-INTEGER(KIND=JPIM), parameter :: ireprod_default = 2 ! used to be 0
+INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
 INTEGER(KIND=JPIM) :: ireprod
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -37,9 +37,10 @@ if (dbname /= 'ECMA' .and. dbname /= 'ECMASCR') return ! Enabled only on these D
 
 call util_igetenv('ODB_REPRODUCIBLE_SEQNO', ireprod_default, ireprod)
 
-if (ireprod /= 1 .and.     &! 1 : based on (bufrtype,subtype)-groups
-   & ireprod /= 2 .and.     &! 2 : based on (obstype,obschar.codetype)-groups
-   & ireprod /= 3 ) then     ! 3 : based on (obstype,obschar.codetype,sensor)-groups 
+if ( ireprod /= 1 .and.     &! 1 : based on (bufrtype,subtype)-groups
+   & ireprod /= 2 .and.     &! 2 : based on (obstype,codetype)-groups
+   & ireprod /= 3 .and.     &! 3 : based on (obstype,codetype,sensor)-groups 
+   & ireprod /= 4 ) then     ! 4 : based on (obstype,codetype,checksum)-groups [most reproducible]
   IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
   return
 endif
@@ -50,20 +51,14 @@ if (ODBMP_myproc == 1) then
    & ', ktslot, ktlast, kseqno_offset=',ktslot, ktlast, kseqno_offset 
 endif
 
-call helber('Begin REPROD_SEQNO')
-
 !-- Get going !!
 
 CALL setactivedb(dbname)
 
 !!CALL syncdb()
 
-call helber('Before GETDB REPROD_SEQNO')
-
 CALL getdb('REPROD_SEQNO', ireprod, iret, info, 0, zinfo, 0, &
  & MDIDB, ktslot, -1, MDIDB, MDIDB, MDIDB) !-- Globally sorted ROBHDR is now available 
-
-call helber('After GETDB REPROD_SEQNO')
 
 nrows = NROWS_ROBHDR
 
@@ -75,31 +70,20 @@ if (ireprod == 1) then
   ityp3 = 0
 ELSEIF (ireprod == 2) then
   ityp1 = MDBOTP
-  ityp2 = MDB_OBSCHAR_D_CODETYPE_AT_HDR
+  ityp2 = MDB_CODETYPE_AT_HDR
   ityp3 = 0
-ELSEIF (ireprod == 3) then
+else if (ireprod == 3) then
   ityp1 = MDBOTP
-  ityp2 = MDB_OBSCHAR_D_CODETYPE_AT_HDR
+  ityp2 = MDB_CODETYPE_AT_HDR
   ityp3 = MDBSSIA
+else if (ireprod == 4) then
+  ityp1 = MDBOTP
+  ityp2 = MDB_CODETYPE_AT_HDR
+  ityp3 = MDB_CHECKSUM_AT_HDR
 endif
 
-ngrp = 0
-ilast_1 = -1
-ilast_2 = -1
-ilast_3 = -1 ; i3 = ilast_3
-do j=1,nrows
-  i1 = ROBHDR(j, ityp1)
-  i2 = ROBHDR(j, ityp2)
-  if (ityp3 > 0) i3 = ROBHDR(j, ityp3)
-  if (ilast_1 /= i1 .OR. ilast_2 /= i2 .OR. ilast_3 /= i3) then
-    ngrp = ngrp + 1
-    ilast_1 = i1
-    ilast_2 = i2
-    ilast_3 = i3
-  endif
-enddo
-
-allocate(lengrp(ngrp)) ; lengrp(:) = 0
+allocate(lengrp(nrows)) ! Max. possible no. of groups
+lengrp(:) = 0
 
 jgrp = 0
 ilast_1 = -1
@@ -117,6 +101,7 @@ do j=1,nrows
   endif
   lengrp(jgrp) = lengrp(jgrp) + 1
 enddo
+ngrp = jgrp
 
 !-- Note: ROBHDR is presented us in a sorted form
 iseqno = kseqno_offset
@@ -148,7 +133,6 @@ CALL putdb('REPROD_SEQNO', ireprod, iret, info, 0, zinfo, 0)
 !  CALL SWAPOUTDB('@index', -1, .FALSE.) ! ... has @index already been updated ... by the way ?
 !endif
 
-call helber('End REPROD_SEQNO')
 IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE reprod_seqno

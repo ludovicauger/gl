@@ -1,0 +1,418 @@
+SUBROUTINE CUCALLN2 &
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & KSTEP,    KSTART,   LDLAND, LDSLPHY,&
+ & PTSPHY,&
+ & PTM1,     PQM1,     PUM1,     PVM1,&
+ & PVERVEL,  PQHFL,    PAHFS,    psstru,&
+ & psstrv,   PAPHM1,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC,&
+ & KTOPC,    KBASEC,   KTYPE,&
+ & KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC,&
+ & PLU,      PLUDE,    PMFU,     PMFD,&
+ & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
+ & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
+ & PMFUDE_RATE ,       PMFDDE_RATE ,      PCAPE )  
+
+!          *CUCALLN2* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
+!                      *CUMASTRN2* (CUMULUS PARAMETERIZATION)
+!                      *CUCCDIA* (CUMULUS CLOUDS FOR RADIATION)
+!                      *CUSTRAT* (PBL_STRATOCUMULUS)
+
+!           ***  SIMPLIFIED CONVECTION SCHEME ***
+
+!           P. LOPEZ     E.C.M.W.F.     15/12/2003
+!           Duplicated from M. TIEDTKE (1989)
+
+!**   PURPOSE.
+!     --------
+
+!          *CUCALLN2* - INTERFACE FOR *CUMASTRN2*,*CUCCDIA* AND *CUSTRAT*:
+!                       PROVIDES INPUT FOR CUMASTRN2, CUCCDIA AND CUSTRAT.
+!                       RECEIVES UPDATED TENDENCIES, PRECIPITATION
+!                       AND CONVECTIVE CLOUD PARAMETERS FOR RADIATION.
+
+!**   INTERFACE.
+!     ----------
+
+!          *CUCALLN2* IS CALLED FROM *CALLPAR*
+
+!     PARAMETER     DESCRIPTION                                   UNITS
+!     ---------     -----------                                   -----
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*        START POINT
+!    *KFDIA*        END POINT
+!    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KTDIA*        START OF THE VERTICAL LOOP
+!    *KLEV*         NUMBER OF LEVELS
+!    *KSTEP*        CURRENT TIME STEP INDEX
+!    *KSTART*       FIRST STEP OF MODEL 
+
+!     INPUT PARAMETERS (LOGICAL)
+
+!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
+
+!     INPUT PARAMETERS (REAL)
+
+!    *PTSPHY*       TIME STEP FOR THE PHYSICS                     S
+!    *PTM1*         TEMPERATURE (T-1)                             K
+!    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
+!    *PUM1*         X-VELOCITY COMPONENT (T-1)                    M/S
+!    *PVM1*         Y-VELOCITY COMPONENT (T-1)                    M/S
+!    *PVERVEL*      VERTICAL VELOCITY                             PA/S
+!    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)     KG/(SM2)
+!    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
+!    *PAPHM1*       PRESSURE ON HALF LEVELS                       PA
+!    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS           PA 
+!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
+!    *PGEO*         GEOPOTENTIAL                                  M2/S2
+!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
+!    *PSSTRU*       surface momentum flux u
+!    *psstrv*       surface momentum flux v
+
+!    UPDATED PARAMETERS (REAL):
+
+!    *PTENT*        TEMPERATURE TENDENCY                         K/S 
+!    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
+!    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
+!    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
+!    *PARPRC*       ACCUMULATED PRECIPITATION AMMOUNT           KG/(M2*S)
+!                   FOR RADIATION CALCULATION
+
+!    UPDATED PARAMETERS (INTEGER):
+
+!    *KTOPC*        UPDATED CONVECTIVE CLOUD TOP LEVEL FOR RADIATION
+!    *KBASEC*       UPDATED CONVECTIVE CLOUD BASE LEVEL FOR RADIATION
+
+!    OUTPUT PARAMETERS (INTEGER):
+
+!    *KTYPE*        TYPE OF CONVECTION
+!                       1 = PENETRATIVE CONVECTION
+!                       2 = SHALLOW CONVECTION
+!                       3 = MIDLEVEL CONVECTION 
+!    *KCBOT*        CLOUD BASE LEVEL
+!    *KCTOP*        CLOUD TOP LEVEL
+!    *KBOTSC*       CLOUD BASE LEVEL FOR SC-CLOUDS
+
+!    OUTPUT PARAMETERS (LOGICAL):
+
+!    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS 
+!    *LDSC*         FLAG: .TRUE. FOR SC-POINTS
+
+!    OUTPUT PARAMETERS (REAL):
+
+!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS            KG/KG
+!    *PLUDE*        DETRAINED LIQUID WATER                      KG/(M2*S)
+!    *PMFU*         MASSFLUX UPDRAFTS                           KG/(M2*S)
+!    *PMFD*         MASSFLUX DOWNDRAFTS                         KG/(M2*S)
+!    *PDIFCQ*       CONVECTIVE FLUX OF SPECIFIC HUMIDITY        KG/(M2*S)
+!    *PDIFCS*       CONVECTIVE FLUX OF HEAT                      J/(M2*S)
+!    *PFHPCL*       ENTHALPY FLUX DUE TO CONVECTIVE RAIN         J/(M2*S)
+!    *PFHPCN*       ENTHALPY FLUX DUE TO CONVECTIVE SNOW         J/(M2*S)
+!    *PFPLCL*       CONVECTIVE RAIN FLUX                        KG/(M2*S)
+!    *PFPLCN*       CONVECTIVE SNOW FLUX                        KG/(M2*S)
+!    *PSTRTU*       CONVECTIVE FLUX OF U-MOMEMTUM         (M/S)*KG/(M2*S)
+!    *PSTRTV*       CONVECTIVE FLUX OF V-MOMEMTUM         (M/S)*KG/(M2*S)
+!    *PFCQLF*       CONVECTIVE CONDENSATION FLUX LIQUID         KG/(M2*S)
+!    *PFCQIF*       CONVECTIVE CONDENSATION FLUX ICE            KG/(M2*S)
+
+!               Diagnostics:
+!    *PMFUDE_RATE* UPDRAFT DETRAINMENT RATE                     KG/(M3*S)
+!    *PMFDDE_RATE* DOWNDRAFT DETRAINMENT RATE                   KG/(M3*S)
+!    *PCAPE*       MAXIMUM pseudoadiabat CAPE                   (J/KG) 
+
+!     EXTERNALS.
+!     ----------
+
+!          CUMASTRN2
+!          CUCCDIA
+!          CUSTRAT
+
+!          MODIFICATIONS
+!          -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
+ & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+ & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
+ & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
+USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM)               :: KLON! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM)               :: KLEV! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM)               :: KIDIA ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KFDIA ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
+LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
+LOGICAL           ,INTENT(IN)    :: LDSLPHY 
+REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PVERVEL(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PQHFL(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PAHFS(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAP(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTENT(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTENQ(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTENU(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTENV(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
+INTEGER(KIND=JPIM)               :: KTYPE(KLON) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KBOTSC(KLON) ! UNDETERMINED INTENT
+LOGICAL                          :: LDCUM(KLON) ! UNDETERMINED INTENT
+LOGICAL                          :: LDSC(KLON) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PLUDE(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCQ(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCN(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PFPLCL(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PFPLCN(KLON,KLEV+1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQLF(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQIF(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PMFUDE_RATE(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PMFDDE_RATE(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PCAPE(KLON) ! UNDETERMINED INTENT
+
+!       3D DIAGNOSTICS FOR ERA40
+!       OTHER CONVECTION DIAGNOSTICS
+REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
+ & ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
+ & ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
+ & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
+!-----------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
+ & ,  ZTEA(KLON,KLEV)&
+ & ,  ZVEA(KLON,KLEV)&
+ & ,  ZUEA(KLON,KLEV)&
+ & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
+
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL
+
+REAL(KIND=JPRB) :: ZALFAW, ZCP, ZGDPH
+
+LOGICAL :: LLTEST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cuccdia.intfb.h"
+#include "cumastrn2.intfb.h"
+#include "custrat.intfb.h"
+#include "satur.intfb.h"
+
+!DIR$ VFUNCTION EXPHF
+#include "fcttre.h"
+#include "fcttrm.h"
+
+!-----------------------------------------------------------------------
+
+!*    0.1          STORE T,Q,X,Y TENDENCIES FOR FLUX COMPUTATIONS
+!*                 ----------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CUCALLN2',0,ZHOOK_HANDLE)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZQEA(JL,JK)=PTENQ(JL,JK)
+    ZTEA(JL,JK)=PTENT(JL,JK)
+    ZVEA(JL,JK)=PTENV(JL,JK)
+    ZUEA(JL,JK)=PTENU(JL,JK)
+    ZENTHD(JL,JK)=0.0_JPRB
+    ZENTHS(JL,JK)=0.0_JPRB
+  ENDDO
+ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PFPLCL(JL,JK)=0.0_JPRB
+    PFPLCN(JL,JK)=0.0_JPRB
+  ENDDO
+ENDDO
+
+!-----------------------------------------------------------------------
+
+!*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
+!*                 -----------------------------------
+
+IF ( LDSLPHY ) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTP1(JL,JK)=PTM1(JL,JK)
+      ZQP1(JL,JK)=PQM1(JL,JK)
+      ZUP1(JL,JK)=PUM1(JL,JK)
+      ZVP1(JL,JK)=PVM1(JL,JK)
+    ENDDO
+  ENDDO
+ELSE
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
+      ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
+      ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
+      ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
+    ENDDO
+  ENDDO
+ENDIF
+
+IFLAG=1
+CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+ & PAP   , ZTP1  , ZQSAT , IFLAG  )  
+
+DO JL=KIDIA,KFDIA
+  ZRAIN(JL)=0.0_JPRB
+  LDCUM(JL)=.FALSE.
+ENDDO
+
+!-----------------------------------------------------------------------
+
+!*    2.     CALL 'CUMASTR2'(MASTER-ROUTINE FOR SIMPLIFIED 
+!*                           CUMULUS PARAMETERIZATION) 
+!*           ---------------------------------------------- 
+
+CALL CUMASTRN2 &
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
+ & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
+ & psstru,   psstrv,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PTENT,    PTENQ,    PTENU,    PTENV,&
+ & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
+ & KBOTSC,   LDSC,&
+ & ZTU,      ZQU,      PLU,      PLUDE,&
+ & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
+ & PMFU,     PMFD,&
+ & pmfude_rate,        pmfdde_rate,    pcape )  
+
+!----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+
+!*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
+!               -------------------------------------------------------
+
+CALL CUCCDIA &
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & KSTEP,    kcbot,    kctop,&
+ & ldcum,    ZQU,      PLU,      PMFU,    ZRAIN,&
+ & PARPRC,   KTOPC,    KBASEC                   )  
+
+!----------------------------------------------------------------------
+! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
+! I.E., LEPCLD=.FALSE.
+
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+IF (LLTEST) THEN
+!---------------------------------------------------------------------
+
+!*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
+!                  -------------------------------------------------
+
+  CALL CUSTRAT &
+   & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+   & Ldcum,    PTSPHY,&
+   & PAP,      PAPH,     PGEO,&
+   & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&
+   & PTENT,    PTENQ)  
+
+ENDIF
+
+!-----------------------------------------------------------------------
+
+!---------------------------------------------------------------------
+
+!*    5.           FLUX COMPUTATIONS
+!                  -----------------
+
+DO JL=KIDIA,KFDIA
+  PDIFCQ(JL,1)=0.0_JPRB
+  PDIFCS(JL,1)=0.0_JPRB
+  PSTRCU(JL,1)=0.0_JPRB
+  PSTRCV(JL,1)=0.0_JPRB
+  PFCQLF(JL,1)=0.0_JPRB
+  PFCQIF(JL,1)=0.0_JPRB
+  PFHPCL(JL,1)=0.0_JPRB
+  PFHPCN(JL,1)=0.0_JPRB
+  PDIFCS(JL,1)=0.0_JPRB
+  PDIFCQ(JL,1)=0.0_JPRB
+  ZCONDFLL(JL)=0.0_JPRB
+  ZCONDFLN(JL)=0.0_JPRB
+ENDDO
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+
+    ZGDPH   = -RG/(      PAPHM1(JL,JK+1)-PAPHM1(JL,JK) )
+!...increment in dry static energy is converted to flux of d.s.e.
+    ZCP=RCPD*(1+RVTMP2*ZQP1(JL,JK))
+    PDIFCS(JL,JK+1)=(PTENT(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
+!...increments in U,V
+    PSTRCU(JL,JK+1)=(PTENU(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
+    PSTRCV(JL,JK+1)=(PTENV(JL,JK)-ZVEA(JL,JK))/ZGDPH + PSTRCV(JL,JK)
+
+!...increment in Q
+    PDIFCQ(JL,JK+1)=(PTENQ(JL,JK)-ZQEA(JL,JK))/ZGDPH + PDIFCQ(JL,JK)
+
+  ENDDO
+ENDDO
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+!... enthalpy flux due to precipitations
+
+    PFHPCL(JL,JK+1)=-PFPLCL(JL,JK+1)*RLVTT
+    PFHPCN(JL,JK+1)=-PFPLCN(JL,JK+1)*RLSTT
+    IF (LPHYLIN) THEN
+      ZALFAW=0.5_JPRB*(TANH(RLPAL1*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
+    ELSE
+      ZALFAW=FOEALFCU(ZTP1(JL,JK))
+    ENDIF
+    ZCONDFLL(JL)=ZCONDFLL(JL) + ZALFAW     *PLUDE(JL,JK)
+    ZCONDFLN(JL)=ZCONDFLN(JL) + (1.0_JPRB-ZALFAW)*PLUDE(JL,JK)
+    PDIFCS(JL,JK+1)=PDIFCS(JL,JK+1)-PFHPCL(JL,JK+1)-PFHPCN(JL,JK+&
+     & 1)&
+     & + RLVTT * ZCONDFLL(JL) + RLSTT * ZCONDFLN(JL)  
+    PDIFCQ(JL,JK+1)=PDIFCQ(JL,JK+1)-PFPLCL(JL,JK+1)-PFPLCN(JL,JK+&
+     & 1)&
+     & - ZCONDFLL(JL) - ZCONDFLN(JL)  
+    PFCQLF(JL,JK+1)=ZCONDFLL(JL)
+    PFCQIF(JL,JK+1)=ZCONDFLN(JL)
+  ENDDO
+ENDDO
+
+!---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CUCALLN2',1,ZHOOK_HANDLE)
+END SUBROUTINE CUCALLN2

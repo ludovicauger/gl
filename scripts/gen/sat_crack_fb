@@ -1,5 +1,5 @@
 :
-#sat_crack_fb    version:  20030321
+#sat_crack_fb    version:  20040820
 set -eux
 
 ##############################################################################
@@ -30,7 +30,7 @@ set -eux
      id=${idn}_${sens}
 
 # output for decoded feedback information
-     ln -s biasprep_${id}.${CALLTIME}_all.d     fort.$((20 + $count))
+     ln -s biasprep_${MODE}_${id}.${CALLTIME}_all.d     fort.$((20 + $count))
 # hourly output: link additionally 6 binary output files for each hour
      if [[ $TSLOT_H -eq 1 ]] ; then
        itime=$STARTTIME_C
@@ -38,7 +38,7 @@ set -eux
           hh=$(echo $itime | cut -c9-10)
           [[ $(echo $hh | cut -c1) = 0 ]] && hh=$(echo $hh | cut -c2)
           num=$(( 1000 + $count*100 + $hh ))
-          ln -s biasprep_${id}.${itime}.d  fort.$num
+          ln -s biasprep_${MODE}_${id}.${itime}.d  fort.$num
           itime=$( newdate $itime +$TSLOT_H )
        done
      fi
@@ -51,6 +51,13 @@ set -eux
 
 # cracking programs internally reset sensor=0 for geos ..... :-(
  [[ $MODE = geos ]] && set -A SENSOR  0  0  0 0 0 0 0 0 0 0
+ 
+ if [[ $MODE = ears ]]
+ then
+   lears='.TRUE.'
+ else
+   lears='.FALSE.'
+ fi
 
  ys=$(echo $STARTTIME_C | cut -c1-4)
  ms=$(echo $STARTTIME_C | cut -c5-6)
@@ -66,7 +73,7 @@ set -eux
  FBCRACK_MCIDAS=${FBCRACK_MCIDAS:=0}
 
  IFSMODE=${IFSMODE:=4d_inc}
- if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]]
+ if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]]
  then
    ll4dvar='.TRUE.'
  else
@@ -76,6 +83,7 @@ set -eux
     cat > nml_biasprep       << ENDA
  &INPUTS
   LL4DVAR = $ll4dvar
+  LEARS = $lears
   IVARQC =  $VARQC
   IMCIDAS =${FBCRACK_MCIDAS}
   IYEAR0= $ys
@@ -126,7 +134,7 @@ ENDA
 
    if [[ $MODE = geos ]] ; then
      exec_biasprep="biasprep_fbcrack_geos"
-   elif [[ $MODE = noaa ]] ; then
+   elif [[ $MODE = @(noaa|ears) ]] ; then
      exec_biasprep="cycle_biasprep_1c"
    elif [[ $MODE = dmsp ]] ; then
      exec_biasprep="fbcrack_dmsp"
@@ -176,7 +184,7 @@ EOF
 #     [[ $idn > 050 && $idn < 060 ]] && sens=20
 #     [[ $idn > 250 && $idn < 260 ]] && sens=21
 #     id=${idn}_${sens}
-#     mv biasprep_${id}.${CALLTIME}_all.d  biasprep_${id}.${CALLTIME}.d
+#     mv biasprep_${MODE}_${id}.${CALLTIME}_all.d  biasprep_${MODE}_${id}.${CALLTIME}.d
 #
 #     count=$(($count + 1))
 #   done

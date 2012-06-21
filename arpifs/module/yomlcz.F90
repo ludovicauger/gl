@@ -36,6 +36,7 @@ INTEGER(KIND=JPIM) :: NINNER
 INTEGER(KIND=JPIM) :: NJDSTOP
 INTEGER(KIND=JPIM) :: NOPMSTOP
 INTEGER(KIND=JPIM) :: NRAINSTART
+INTEGER(KIND=JPIM) :: N_DIM_SUBSPACE
 REAL(KIND=JPRB) :: GREDBFGS
 REAL(KIND=JPRB) :: XKAPA
 REAL(KIND=JPRB) :: XMIN_RITZ
@@ -70,8 +71,10 @@ LOGICAL :: L_UNPREDICTABLE_COMPONENTS
 LOGICAL :: L_SOS
 LOGICAL :: L_EOFS
 LOGICAL :: L_BALANCED_REDUCTION
+LOGICAL :: L_SUBSPACE_SVS
 
 TYPE (CONTROL_VECTOR), ALLOCATABLE :: YSTATE_VECTOR_4D(:)
+TYPE (CONTROL_VECTOR), DIMENSION(:), ALLOCATABLE :: YV_SUBSPACE
 INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 
 !     ------------------------------------------------------------------
@@ -93,6 +96,9 @@ INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 !      L_EOFS  : .T. to compute (finite time integral) EOFs
 !                    i.e. eigenvectors of P=\int_0^T M M^* dt (where T is NSTOP)
 !      L_BALANCED_REDUCTION : .T. to compute balancing vectors X and Y for model reduction
+!      L_SUBSPACE_SVS : .T. to compute SVs in a subspace orthogonal to a 
+!                       given subspace, identified by N_DIM_SUBSPACE vectors 
+!                       in file 'sv_subspace'
 !      TSTEP_STATE_4D : time interval between states in the 4d state vector.
 
 !      LEVOLC   : .T. to write the evolution of the basic state and
@@ -113,6 +119,7 @@ INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 !      NRAINSTART: value of NSTEP when accumulation of rain starts
 !      NWEIGL    : maximum number of wanted eigenvalues
 !      NLANCOUNT : counter for the Lanczos iteration
+!      N_DIM_SUBSPACE : number of used vectors in 'sv_subspace'
 !      XKAPA     : acceptable precision for the eigenvalues
 !      XMIN_RITZ : smallest accepted eigenvalue for CONGRAD
 !      COEQTERM  : multiplication coefficient in front of the q-term

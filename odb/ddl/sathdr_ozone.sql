@@ -12,7 +12,7 @@ SET $codetype = 0;
 CREATE VIEW sathdr_ozone AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
          satid,                   // r/o
-         instrument_type,         // r/o
+         instrument_type@reo3,    // r/o
          product_type,            // r/o
          fov,                     // r/o
          quality_retrieval,       // r/o
@@ -24,6 +24,7 @@ CREATE VIEW sathdr_ozone AS
          cloud_top_press,         // r/o
   FROM   index, hdr, sat, reo3
   WHERE	 obstype = $satem
-    AND  obschar.codetype = $reo3
+    AND  codetype = $reo3
+//  AND  obschar.codetype = $reo3
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

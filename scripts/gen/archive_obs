@@ -1,5 +1,5 @@
 :
-#archive_obs         version:  20030327
+#archive_obs         version:  20040316
 set -euxv
 
 #=======================================================================
@@ -101,6 +101,7 @@ reo3      fbreo3    206
 storm     -         31
 qscat     -         138
 airs     $fbairs    57
+imssnow   -         165
 EOF
 
 #=======================================================================
@@ -255,6 +256,19 @@ EOF
           source=marsblk.0,
           target=marsubk.0
 EOF
+
+#=======================================================================
+#   Remove KNMI SCIAMACHY data from type=fb ozone file
+#=======================================================================
+
+      if [[ $fname = fbreo3 ]] ; then
+        mv marsblk.0 marsblk.0.pre
+        echo "PRTP    1             11              1" > filter_request
+        bufr_filter -r filter_request -i marsblk.0.pre \
+                    -o marsblk.0.knmi -t marsblk.0.esa
+        mv marsblk.0.esa marsblk.0
+        rm -f marsblk.0.pre marsblk.0.knmi
+      fi
 
       prearcbufr  req1  >req2
   

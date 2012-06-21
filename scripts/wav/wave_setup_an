@@ -1,5 +1,5 @@
 :
-#wave_setup_an    version:  20030612
+#wave_setup_an    version:  20040818
 set -exuv
 ########################################################################
 #                                                                      #
@@ -33,8 +33,8 @@ pwd
 period=${PERIOD:=6}
 begindate=${BASETIME}00
 
-if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|hybrid_4d3d) ]] ; then
-  cdater=$(newdate $BASETIME $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) )
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
+  cdater=$(newdate $BASETIME $WINDOW_OFFSET_4D )
   cdater=${cdater}00
   cdates=$cdater
 
@@ -142,10 +142,12 @@ laden=T
 nwam_blks=32
 
 # model decomposition
-ll1d=T
+ll1d=F
 
 
-if [[ $WAMRESOL = global50 ]] ; then
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
   ishallow=0
 elif [[ $WAMRESOL = global100 ]] ; then
   ishallow=0
@@ -153,6 +155,8 @@ elif [[ $WAMRESOL = global150 ]] ; then
   ishallow=1
 elif [[ $WAMRESOL = global300 ]] ; then
   ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
 else
     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
     print - "$0: ERROR -  EXIT"

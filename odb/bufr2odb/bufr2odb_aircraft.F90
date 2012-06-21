@@ -866,7 +866,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_AIRCRAFT',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_aircraft

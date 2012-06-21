@@ -498,7 +498,7 @@
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
             KNBMECR = KNBMECR + 1
-            KNBWAG  = KNBWAG + 1
+            KNBWAG  = KNBWAG + INBP
             IF ( L_GEOPOINTS ) 
      &        WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
           ENDIF
@@ -543,7 +543,8 @@ C
  303  FORMAT(' satellite ',I3,5X,4(I9,4X),I13)
  304  FORMAT(/,' masque terre/mer       terre',9X,'mer',10X,'cote',7X,
      &       'pas d''info.      total',/,85('-'))
- 305  FORMAT(/,'   producteur      nombre de messages extraits     nom','
+ 305  FORMAT(/,
+     & '   producteur      nombre de messages extraits     nom',
      & 'bre de messsages retenus',//,5X,'NESDIS',20X,I5,27X,I5,/,5X,
      & 'Lannion',19X,I5,27X,I5,/,5X,'autre',21X,I5,27X,I5,/)
  306  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,

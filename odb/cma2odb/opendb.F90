@@ -1,6 +1,7 @@
 SUBROUTINE opendb(cdname, cdstat, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE yomoml
 USE yomdb
 USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_open
@@ -35,7 +36,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
 IF (LHOOK) CALL DR_HOOK('OPENDB',0,ZHOOK_HANDLE)
-CALL HELBER('Begin OPENDB on db='//trim(cdname))
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
 
@@ -93,11 +93,8 @@ if (.not.ALLOCATED(o_)) then
   o_(:)%cactiveretr = ' '
   o_(:)%lactiveretr = .FALSE.
   o_(:)%allocated_satpred = .FALSE.
-  o_(:)%allocated_satslev = .FALSE.
   o_(:)%nrows_robhdr = 0
   o_(:)%ncols_robhdr = 0
-  o_(:)%nrows_satslev = 0
-  o_(:)%ncols_satslev = 0
   o_(:)%nrows_satpred = 0
   o_(:)%ncols_satpred = 0
   o_(:)%nrows_satbody = 0
@@ -108,8 +105,6 @@ if (.not.ALLOCATED(o_)) then
   o_(:)%ncols_mobody = 0
   o_(:)%nrows_mobhdr = 0
   o_(:)%ncols_mobhdr = 0
-  o_(:)%nrows_satmlev = 0
-  o_(:)%ncols_satmlev = 0
   o_(:)%nrows_robody = 0
   o_(:)%ncols_robody = 0
   o_(:)%nrows_mobsu = 0
@@ -120,19 +115,16 @@ if (.not.ALLOCATED(o_)) then
   o_(:)%ncols_robddr = 0
   do jj=1,inumt
     nullify(o_(jj)%robhdr)
-    nullify(o_(jj)%satslev)
     nullify(o_(jj)%satpred)
     nullify(o_(jj)%satbody)
     nullify(o_(jj)%sathdr)
     nullify(o_(jj)%mobody)
     nullify(o_(jj)%mobhdr)
-    nullify(o_(jj)%satmlev)
     nullify(o_(jj)%robody)
     nullify(o_(jj)%mobsu)
     nullify(o_(jj)%robsu)
     nullify(o_(jj)%robddr)
     nullify(o_(jj)%mlnkh2b)
-    nullify(o_(jj)%mlnkh2sat)
   enddo
 endif
 IF (L_debug) THEN
@@ -140,6 +132,7 @@ IF (L_debug) THEN
 ENDIF
 
 if (first_time) then
+!$  CALL COML_INIT_LOCK()
   CALL util_igetenv('ODB_CTX_DEBUG', 0, mctx_debug_proc)
   if (imxupd < 1) imxupd = JPMXUP
   imxupd = MIN(imxupd,JPMXUP)
@@ -170,7 +163,6 @@ if (cdstat == 'OLD' .or. cdstat == 'READONLY' .or. cdstat == 'UNKNOWN') then
   if (iopenload == 1) CALL loaddb(-1)
 endif
 
-CALL HELBER('End OPENDB')
 IF (LHOOK) CALL DR_HOOK('OPENDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE opendb

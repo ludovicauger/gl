@@ -1,5 +1,5 @@
 :           
-#satmon_monitor     version:  20030709
+#satmon_monitor     version:  20040827
 set -eux
 set -v
 #===============================================================================
@@ -49,6 +49,8 @@ set -v
 #                  Handling of component databases (from bufr2odb-way)
 #  20030224  std   Change names of netcdf and ascii templates to include mode
 #  20030408  sts-Jonathan Smith   Add in data file name for AIRS mode
+#  20040723  Gerald van der Grijn   Add in data file name for EARS mode
+#  20040729  Antje Dethof:   Add data file name for mode o3knmi
 #
 #===============================================================================
 set +v
@@ -167,12 +169,13 @@ while (( $COUNT < ${#SATIDS[*]} )) ; do
     # Data file name
     #----------------
     case "$MODE" in
-      geos|noaa|dmsp)   if [[ ${TSLOT_H} = 1 ]] ; then
-                          FILE_INPUT=biasprep_${ID}.$MIDTIME.d
+      geos|noaa|dmsp|ears)   if [[ ${TSLOT_H} = 1 ]] ; then
+                          FILE_INPUT=biasprep_${MODE}_${ID}.$MIDTIME.d
                         else
-                          FILE_INPUT=biasprep_${ID}.${CALLTIME}_all.d
+                          FILE_INPUT=biasprep_${MODE}_${ID}.${CALLTIME}_all.d
                         fi;;
-      o3|pwc|temp)        FILE_INPUT=fbreo3${CALLTIME};;
+      o3|pwc|temp)      FILE_INPUT=fbreo3${CALLTIME}_o3_temp_pwc;;
+      o3knmi)           FILE_INPUT=fbreo3${CALLTIME}_o3knmi;;
       amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
                         if [[ ${DATA_SOURCE} = cracked_fb ]] ; then
                           FILE_INPUT=${WORKDIR}/PVfbstats_bin_${SATIDS[$COUNT]}

@@ -58,8 +58,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*     1.  EVALUATE COST-FUNCTION.
-!          -----------------------
+!*     1.  EVALUATE COST-FUNCTION
+!          ----------------------
 
 IF (LHOOK) CALL DR_HOOK('SACMAC1',0,ZHOOK_HANDLE)
 CALL EVCOST(ZF)

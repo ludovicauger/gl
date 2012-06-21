@@ -102,6 +102,8 @@ if( !WAVE ) then alias WAVEOK defstatus complete ; endif
 alias BIASOK echo \> /dev/null
 if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
 
+alias MAOK echo \> /dev/null
+if( !LMA ) then alias MAOK defstatus complete ; endif
 
         extern /$OWNER/$EXPVER/an/lag:YMD
         extern /$OWNER/$EXPVER/an/lag
@@ -116,6 +118,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
         edit HOUR     ""
         edit NPROCA   $NPROCA
         edit NPROCB   $NPROCB
+        edit PROFILE  $PROFILE
 
         define joblimfc {
           edit MEM $MEM_FC
@@ -145,6 +148,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
         trigger ../../make/links==complete and ./setup==complete
         task ifs ; ASSIMOK
         task wamabs  ; QDEFAULT ; ASSIMOK ; WAVEOK
+        task ma_tools ; MAOK
       endfamily
 
       family const
@@ -223,7 +227,14 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
       edit FCLENGTH $FCLENGTH
       family mmeans
         onws
-        task mmeans ; MEANOK
+        task mmeans_sfc ; MEANOK
+        task mmeans_pl ; MEANOK
+          trigger mmeans_sfc == complete
+        task mmeans_ml ; MEANOK
+        task climplot ; MEANOK
+          trigger_loop mmeans_sfc mmeans_pl mmeans_ml
+        task climplot_save ; MEANOK
+          trigger climplot == complete
         task verify
           if( !SCOR ) then defstatus complete; endif
         task wamverify ; WAVEOK
@@ -253,7 +264,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
          task flush ; ARCHOK
            onws
          task clean
-          edit DELTA_DAY -1
+          edit DELTA_DAY 0
 	   joblimarch ; QNORM
        endfamily
     

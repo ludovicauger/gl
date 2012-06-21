@@ -156,6 +156,8 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified 04-2003 : O.Spaniel phasing CY26
 !        Modified 19-09-2003 : A. Bogatchev phasing to CY26_r4
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 04-10-07 : A.Trojakova phasing CY29
+!        Modified 04-10-17 : A.Bogatchev  bug-fix
 !     ------------------------------------------------------------------
 #endif
 
@@ -274,6 +276,8 @@ IF (KWIS == 101) THEN
       ILO=INT(PLON(JROF,JLEV))-1
       PDLO(JROF,JLEV,1)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,1)
+      PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,1)
+      PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,1)
 
       ILEV  =KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
@@ -291,14 +295,20 @@ IF (KWIS == 101) THEN
       ILO =MIN(MAX(ILO,IDLUN1),IDLUX1)
       KL0(JROF,JLEV,1)=IADDR(ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR(ILA2)+NSLEXT(ILO,ILA2)
+      KL0(JROF,JLEV,0)=IADDR(ILA1)+NSLEXT(ILO,ILA1)
+      KL0(JROF,JLEV,3)=IADDR(ILA2)+NSLEXT(ILO,ILA2)
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
+        MASK_SL2(KL0(JROF,JLEV,0))=4
         MASK_SL2(KL0(JROF,JLEV,1))=4
         MASK_SL2(KL0(JROF,JLEV,2))=4
+        MASK_SL2(KL0(JROF,JLEV,3))=4
       ENDIF
 
+      KL0(JROF,JLEV,0)=KL0(JROF,JLEV,0)+KPROMA*ILEV
       KL0(JROF,JLEV,1)=KL0(JROF,JLEV,1)+KPROMA*ILEV
       KL0(JROF,JLEV,2)=KL0(JROF,JLEV,2)+KPROMA*ILEV
+      KL0(JROF,JLEV,3)=KL0(JROF,JLEV,3)+KPROMA*ILEV
 
     ENDDO
   ENDDO

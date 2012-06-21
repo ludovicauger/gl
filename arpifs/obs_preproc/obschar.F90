@@ -39,12 +39,12 @@ SUBROUTINE OBSCHAR(CDSET,KOBTYP,KCDTYP,PLAT,PLON,KOBCHAR,KSET)
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
  & NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
@@ -63,7 +63,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBCHAR
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSET 
 INTEGER(KIND=JPIM) :: IBITBP, IBITOC
 
-REAL(KIND=JPRB) ::  Z_PDD, Z_PFF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"

@@ -3,24 +3,22 @@ SUBROUTINE DEELLO
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YEMDIM   , ONLY : NISNAX   ,NISMAX
 USE YEMDYN   , ONLY : XKCOEF   ,SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIPDE   ,RDIVDE   ,RDIGFLE  ,RDISPE   ,RDSVORE  ,RDSDIVE
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
- & NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,&
- & RLEPINM  ,NESM0    ,NESRN    ,NPME     ,NPNE     ,NESM0G   ,MVALUE   ,NESPZERO  
+ & NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,RLEPINM  ,&
+ & NESM0    ,NESRN    ,NPME     ,NPNE     ,NESM0G   ,MVALUE   ,NESPZERO  
 USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
 USE YEMGT3B  , ONLY : NLATGPP,NLONGPP,NLATGT3,NLONGT3,&
  & EALFAGT3,GMGT3,&
  & SP3UBC,GMVCPL,GFLCPL, GMVSCPL  
 USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
  & EALFAL, EALFAM  
-USE YEMGNHB  , ONLY : GPNHBUF
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG
 USE YOMGEM   , ONLY : NESTAGP  ,NTSTAGP
 USE YEMVARGP , ONLY : GVARGP
 USE CONTROL_VECTORS
-USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- & DEALLOCATE_GRIDPOINT_BUFFER  
 
 #ifdef DOC
 
@@ -71,9 +69,11 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        Modified : 03-04-04 P.Termonia deallocate for Radnoti's new cpl design
 !        Modified : 03-04-07 C. Fischer implement control_vector type
 !        Modified : 03-09-30 C. Fischer remove spa1t,spa1,sp5a1,sp7a1
-!        Modified : 03-10-02 C. Moussy remove  GT3BUF, GT3GRD, intorduce GMVCPL..
+!        Modified : 03-10-02 C. Moussy remove GT3BUF, GT3GRD, intorduce GMVCPL.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!        Modified : 04-07-06 K. Yessad  Deallocation of GPNHBUF moved in DEALLO
+!        R. El Khatib : 04-08-05 use YEMDIM
 !     ------------------------------------------------------------------
 
 #endif
@@ -91,6 +91,8 @@ IF (LHOOK) CALL DR_HOOK('DEELLO',0,ZHOOK_HANDLE)
 !*        1.    DEALLOCATE GENERAL VARIABLES
 !               ----------------------------
 
+IF (ALLOCATED(NISNAX )) DEALLOCATE(NISNAX )
+IF (ALLOCATED(NISMAX )) DEALLOCATE(NISMAX )
 IF (ALLOCATED(NESTAGP)) DEALLOCATE(NESTAGP)
 IF (ALLOCATED(NTSTAGP)) DEALLOCATE(NTSTAGP)
 IF (ALLOCATED(NCPL2M))  DEALLOCATE(NCPL2M )
@@ -156,7 +158,6 @@ IF (YVAZG%lalloc ) CALL DEALLOCATE_CTLVEC(YVAZG)
 !*        4.    DEALLOCATE GRIDPOINT BUFFERS
 !               ----------------------------
 
-IF (ALLOCATED_GRIDPOINT_BUFFER(GPNHBUF)) CALL DEALLOCATE_GRIDPOINT_BUFFER(GPNHBUF)
 IF (ALLOCATED(GVARGP )) DEALLOCATE(GVARGP)
 
 !     ------------------------------------------------------------------

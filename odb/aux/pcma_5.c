@@ -277,15 +277,17 @@ pcma_5_driver(int method, /* ignored */
 
 /* ======================================================================================== */
 
-/* upcma_5: perform the actual packing of a buffer */
+/* upcma_5: perform the actual unpacking of a buffer */
 
 PRIVATE int 
-upcma_5(            double  cma[],         /* output : double CMA[] */
-                       int  lencma,        /* length of the double CMA[] */
+upcma_5(int swp,
+	double  cma[],         /* output : double CMA[] */
+	int  lencma,           /* length of the double CMA[] */
         const unsigned int  bitmap[],      /* bitmap: 0=raw double CMA-data; 1=dbl */
-              const double  indbl[],       /* Packed data: double input part; after upcma_2 */
+	int lenbitmap,
+	const double  indbl[],             /* Packed data: double input part; after upcma_2 */
 	const unsigned int  small_data[],  /* Packed data: small data input part */
-                       int  len_tmpbuf
+	int  len_tmpbuf
 	)
 {
   int rc = 0;
@@ -297,7 +299,7 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
   if (len_tmpbuf%b4 != 0) {
     fprintf(stderr,"upcma_5: len_tmpbuf%%b4 != 0 (len_tmpbuf=%d, b4=%d)\n",
 	    len_tmpbuf, b4);
-    raise(SIGABRT);
+    RAISE(SIGABRT);
     exit(1);
   }
 
@@ -305,6 +307,11 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
 
   k = 0;
   n = len_tmpbuf/b4;
+
+  if (swp) {
+    swap4bytes_((unsigned int *)small_data, &n);
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+  }
 
   for (j=0; j<n; j++) {
     tmpbuf[k  ] =  small_data[j] / 16777216U;
@@ -331,7 +338,7 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
   if (k > len_tmpbuf) {
     fprintf(stderr,"upcma_5: lencma=%d, k != len_tmpbuf (k=%d, len_tmpbuf=%d)\n",
 	    lencma, k, len_tmpbuf);
-    raise(SIGABRT);
+    RAISE(SIGABRT);
     exit(1);
   }
 
@@ -343,7 +350,7 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
     int shift  = i%N32BITS;
     unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
     if (!bitset) {
-      cma[i] = indbl[kdbl];
+      cma[i] = indbl[kdbl]; /* already in right endian format due to job done by upcma_2() !! */
       kdbl++;
     }
   }
@@ -351,7 +358,7 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
   if (k + kdbl != lencma) {
     fprintf(stderr,"upcma_5: k + kdbl != lencma (k=%d, kdbl=%d, lencma=%d)\n",
 	    k, kdbl, lencma);
-    raise(SIGABRT);
+    RAISE(SIGABRT);
     exit(1);
   }
 
@@ -361,11 +368,17 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 
+  if (swp && pcma_restore_packed) {
+    swap4bytes_((unsigned int *)small_data, &n);
+    swap4bytes_((unsigned int *)bitmap,&lenbitmap);
+  }
+
   return rc; 
 }
 
 int
 upcma_5_driver(int method,
+	       int swp, int can_swp_data,
 	       int new_version,
 	       const unsigned int packed_data[],
 	       int len_packed_data,
@@ -378,8 +391,16 @@ upcma_5_driver(int method,
   int rc = 0;
   int nwrt = 0;
   int replen;
+  const int one = 1;
+  int numsmall = 0;
 
   replen = lencma;
+
+  if (replen > 1) {
+    numsmall = packed_data[0];
+    if (swp) swap4bytes_(&numsmall, &one);
+  }
+
   cma[0] = replen;
   rc = 1;
 
@@ -387,7 +408,6 @@ upcma_5_driver(int method,
     int chunk  = replen - 1;
     int lenbitmap = RNDUP(chunk,b32)/b32;
 
-    int numsmall = packed_data[0];
     int numsmall_packed = RNDUP(numsmall,b4)/b4;
     int len_tmpbuf = numsmall_packed * b4;
 
@@ -398,8 +418,17 @@ upcma_5_driver(int method,
     const unsigned int *small_data        = &packed_data[lenextra + lenbitmap];
     const unsigned int *pcma_auxpack_data = &packed_data[lenextra + lenbitmap + numsmall_packed];
 
+    unsigned int aux0 = pcma_auxpack_data[0];
+
     double *auxcma = NULL;
-    int auxreplen = new_version ? extra[2] : pcma_auxpack_data[0]%MAXSHIFT;
+    int auxreplen; 
+
+    if (swp) {
+      swap4bytes_((unsigned int *)extra, &lenextra);
+      swap4bytes_(&aux0, &one);
+    }
+
+    auxreplen = new_version ? extra[2] : aux0%MAXSHIFT;
 
     ALLOC(auxcma, auxreplen);
 
@@ -408,7 +437,9 @@ upcma_5_driver(int method,
       int lenm2 = extra[1];
       
       if (lenm2 > 0) {
-	rc = upcma_2_driver(method,
+	int can_swp_data_here = 1; /* to avoid undoing of byte swapping twice */
+	rc = upcma_2_driver(2,
+			    swp, can_swp_data_here,
 			    new_version,
 			    pcma_auxpack_data,
 			    lenm2,
@@ -431,13 +462,17 @@ upcma_5_driver(int method,
 
       unsigned int hdr[HDRLEN];
 
-      hdr[0] = PCMA;
-      hdr[1] = pcma_auxpack_data[0];
-      hdr[2] = pcma_auxpack_data[1];
+      hdr[0] = swp ? AMCP : PCMA;
+      hdr[1] = pcma_auxpack_data[0]; /* must be w/o byte swapping */
+      hdr[2] = pcma_auxpack_data[1]; /* must be w/o byte swapping */
 
-      upcmaTOcma((const unsigned int *)hdr, 
-		 &pcma_auxpack_data[HDRLEN-1], 
-		 auxcma, &auxreplen, &rc);
+      {
+	int can_swp_data_here = 1; /* to avoid undoing of byte swapping twice */
+	upcmaTOcma(&can_swp_data_here,
+		   (const unsigned int *)hdr, 
+		   &pcma_auxpack_data[HDRLEN-1], 
+		   auxcma, &auxreplen, &rc);
+      }
 	
       if (rc != auxreplen) {
 	/* Error: Unable to unpack data into the auxcma[] */
@@ -448,15 +483,22 @@ upcma_5_driver(int method,
 
     /* Handle the first level here */
     
-    rc = 1 + upcma_5(&cma[1],
+    rc = 1 + upcma_5(swp,
+		     &cma[1],
 		     chunk,
-		     bitmap,
+		     bitmap, lenbitmap,
 		     &auxcma[1],
 		     small_data,
 		     len_tmpbuf);
+
+    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
     
   finish:
     FREE(auxcma);
+
+    if (swp && pcma_restore_packed) {
+      swap4bytes_((unsigned int *)extra, &lenextra);
+    }
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

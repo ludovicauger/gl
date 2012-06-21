@@ -1,8 +1,7 @@
 SUBROUTINE SUGEM
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCT0   , ONLY : NCONF
 
 #ifdef DOC
@@ -49,20 +48,22 @@ USE YOMCT0   , ONLY : NCONF
 !        Original : 94-02-03
 !    R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sugem1b.intfb.h"
+#include "suleg.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize Legendre polynomials
 !              -------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "sugem1b.intfb.h"
-#include "suleg.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUGEM',0,ZHOOK_HANDLE)
 IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG
 

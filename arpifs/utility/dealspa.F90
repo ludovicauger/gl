@@ -1,8 +1,7 @@
 SUBROUTINE DEALSPA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPAUX    ,SP5A3    ,&
  & SP5A2    ,SP7A3    ,SP7A2    ,SPA3SAVE ,&
  & SPA2SAVE ,SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
@@ -62,6 +61,7 @@ USE YOMAUX   , ONLY : SPA3AUX  ,SPVDAUX
 !        Modified 02-09-30 by P.Smolikova : add deallocations for d4 in NH
 !        Modified 03-09-30 by C. Fischer:deallocate mean wind profiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 

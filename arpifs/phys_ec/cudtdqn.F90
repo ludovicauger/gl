@@ -64,6 +64,7 @@ SUBROUTINE CUDTDQN &
 !       96-09-20       : changed so can be used with diagnost
 !                        cloud scheme      D.GREGORY
 !       99-06-04       : Optimisation      D.SALMOND   
+!       03-08-28       : Clean up LINPHYS  P.BECHTOLD
 
 !----------------------------------------------------------------------
 
@@ -77,6 +78,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
 
@@ -108,6 +110,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH(KLON,KLEV)
 INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZALV, ZDQDT, ZDTDT, ZOEALFA, ZTARG
+
+LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttre.h"
@@ -137,7 +141,9 @@ enddo
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-if (.not.lepcld.or.lphylin) then
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+
+if (LLTEST) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       plude(jl,jk)=0.0_JPRB
@@ -147,108 +153,63 @@ ENDIF
 
 DO JK=KTOPM2,KLEV
 
-  IF (LPHYLIN) THEN
-
-    IF(JK < KLEV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
           ZTARG=PTEN(JL,JK)
           ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
           ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
-          ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-           & (PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
-           & PMFDS(JL,JK+1)-PMFDS(JL,JK)&
-           & +RLMLT*PLGLAC(JL,JK)&
-           & -RLMLT*PDPMEL(JL,JK)&
-           & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-           & PLUDE(JL,JK)-&
-           & (PDMFUP(JL,JK)+PDMFDP(JL,JK))))  
+        ELSE
+          ZALV=FOELHMCU(PTEN(JL,JK))
+        ENDIF
+        ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+         & (PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
+         & PMFDS(JL,JK+1)-PMFDS(JL,JK)&
+         & +RLMLT*PLGLAC(JL,JK)&
+         & -RLMLT*PDPMEL(JL,JK)&
+         & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+         & PLUDE(JL,JK)-&
+         & (PDMFUP(JL,JK)+PDMFDP(JL,JK))))  
 
 ! increment of dry static energy
-          PENTH(JL,JK)= ZDTDT*RCPD
+        PENTH(JL,JK)= ZDTDT*RCPD
 
-          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-          ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-           & (PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
-           & PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
-           & PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-           & PLUDE(JL,JK)-&
-           & (PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-        ENDIF
-      ENDDO
-
-    ELSE
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          ZTARG=PTEN(JL,JK)
-          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
-          ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
-          ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-           & (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
-           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-
-! increment of dry static energy
-          PENTH(JL,JK)= ZDTDT*RCPD
-
-          ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-           & (PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
-           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-        ENDIF
-      ENDDO
-    ENDIF
+        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+        ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+         & (PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
+         & PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
+         & PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+         & PLUDE(JL,JK)-&
+         & (PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+      ENDIF
+    ENDDO
 
   ELSE
-
-    IF(JK < KLEV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG=PTEN(JL,JK)
+          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
+          ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
+        ELSE
           ZALV=FOELHMCU(PTEN(JL,JK))
-          ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-           & (PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
-           & PMFDS(JL,JK+1)-PMFDS(JL,JK)&
-           & +RLMLT*PLGLAC(JL,JK)&
-           & -RLMLT*PDPMEL(JL,JK)&
-           & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-           & PLUDE(JL,JK)-&
-           & (PDMFUP(JL,JK)+PDMFDP(JL,JK))))  
+        ENDIF
+        ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+         & (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
+         & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
 
 ! increment of dry static energy
-          PENTH(JL,JK)= ZDTDT*RCPD
+        PENTH(JL,JK)= ZDTDT*RCPD
 
-          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-          ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-           & (PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
-           & PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
-           & PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-           & PLUDE(JL,JK)-&
-           & (PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-        ENDIF
-      ENDDO
-
-    ELSE
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          ZALV=FOELHMCU(PTEN(JL,JK))
-          ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-           & (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
-           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-
-! increment of dry static energy
-          PENTH(JL,JK)= ZDTDT*RCPD
-
-          ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-           & (PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
-           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
-          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-        ENDIF
-      ENDDO
-    ENDIF
-
+        ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+         & (PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
+         & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+      ENDIF
+    ENDDO
   ENDIF
 
 ENDDO

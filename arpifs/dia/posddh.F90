@@ -62,6 +62,7 @@ SUBROUTINE POSDDH
 !     R. El Khatib : 01-08-07 Pruning options
 !     R. El Khatib : 03-01-30 Enable file overlapping (helpful during restart)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,8 +127,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     SORTIE EXPRESS AU PREMIER PAS DE TEMPS
 IF (LHOOK) CALL DR_HOOK('POSDDH',0,ZHOOK_HANDLE)
-IF ( NSTEP <= 0  .AND. LHOOK) CALL DR_HOOK('POSDDH',1,ZHOOK_HANDLE)
-IF ( NSTEP <= 0 ) RETURN
+IF ( NSTEP <= 0 ) THEN
+  IF( LHOOK) CALL DR_HOOK('POSDDH',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 ILENRBL2(1)=NLENRBL2
 !     RACINES DE NOMS
 CLGLB = 'GL'

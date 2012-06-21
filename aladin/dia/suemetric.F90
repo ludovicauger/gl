@@ -5,6 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPECG
 USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
+USE YEMDIM   , ONLY : NISNAX
 
 #ifdef DOC
 
@@ -48,6 +49,7 @@ USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
 !     --------
 !        Original : 99-02-08 from SPNORMSM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !     ------------------------------------------------------------------
 #endif
 
@@ -56,7 +58,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(NSPECG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(NSPECG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(NSPECG) 
-INTEGER(KIND=JPIM) :: ISMMAX(0:NSMAX),ISNMAX(0:NMSMAX)
 
 INTEGER(KIND=JPIM) :: IN, ISPE, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -72,10 +73,8 @@ KSMAX=NMSMAX
 !*       2.    METRIC
 !              ------
 
-CALL ELLIPS(NSMAX,NMSMAX,ISNMAX,ISMMAX)
 DO JM=0,NMSMAX
-  IN = ISNMAX(JM)
-  DO JN=0,IN
+  DO JN=0, NISNAX(JM)
     ISPE=NPME(JM)+JN
     PMET   (ISPE)=1.0_JPRB
     PMETDER(ISPE)=-RLEPDIM(ISPE)

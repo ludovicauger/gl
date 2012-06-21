@@ -1,5 +1,5 @@
 :
-#plotIncrements                version:  20010404
+#plotIncrements                version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -31,6 +31,13 @@ PRNTIO=.f.
 
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )
+
+SKIP=yes
+if [ $SKIP = 'yes' ]
+then
+  echo 'this task is skipped.'
+  exit
+fi
 
 MoS=/era/data/bin/MonthlySuite
 DaD=$ERAPRODUCTS/$EXPVER/endmonth/da

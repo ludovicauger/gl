@@ -1,6 +1,6 @@
 MODULE YOMCVA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE CONTROL_VECTORS
 
@@ -10,17 +10,18 @@ SAVE
 !     ------------------------------------------------------------------
 !      YOMCVA
 
-! NVA3SP             : Number of 3D fields in the control vector which
-!                      are spectral fields in the model (ie in SPA3).
-! NVA3GP             : Number of 3D fields in the control vector which
-!                      are grid point fields in the model (ie in GPUABUF).
-! NVA3D              : Total number of 3D fields in the control vector
-!                      (ie NVA3D=NVA3SP+NVA3GP).
-! NVA2D              : Total number of 2D fields in the control vector.
-! NVA1D              : Dimension of LAM Aladin mean wind components in ctl vec
-! NVATOV             : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
-! NVATOVV            : NUMBER OF TOVS CONTOL VARIABLES 
-! NVAPARAM           : Number of scalar parameters in control variable
+! NVA3SP        : Number of 3D fields in the control vector which
+!                 are spectral fields in the model (ie in SPA3).
+! NVA3GP        : Number of 3D fields in the control vector which
+!                 are grid point fields in the model (ie in GPUABUF).
+! NVA3D         : Total number of 3D fields in the control vector
+!                 (ie NVA3D=NVA3SP+NVA3GP).
+! NVA2D         : Total number of 2D fields in the control vector.
+! NVATOV        : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
+! NVATOVV       : NUMBER OF TOVS CONTOL VARIABLES 
+! NVAPARAM      : Number of scalar parameters in control variable
+! NGRBVAR       : Grib codes of fields in control variable
+! NVA1D         : Dimension of LAM Aladin mean wind components in ctl vec
 
 INTEGER(KIND=JPIM) :: NVA3SP
 INTEGER(KIND=JPIM) :: NVA3GP
@@ -37,6 +38,8 @@ TYPE(control_vector), SAVE :: YSCALP
 TYPE(control_vector), SAVE :: YRSCALP
 TYPE(control_vector), SAVE :: YSCALPSQRT
 TYPE(control_vector), SAVE :: YRSCALPSQRT
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBVAR(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMCVA

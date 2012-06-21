@@ -1,68 +1,62 @@
 SUBROUTINE SPCM(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   
-USE YOMCT0   , ONLY : LFULLIMP  
-USE YOMLAP   , ONLY : MYMS
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SPGFL  
-USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
- & NSPEC2V  ,NSPEC2VF  
 USE YOMDYN   , ONLY : LIMPF    ,LVERFLT  ,LSIDG
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLAP   , ONLY : MYMS
+USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
+ &                    NSPEC2VF  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SPGFL  
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
+!------------------------------------------------------------------------------
+! SPCM* - Multi tasking interface to SPC
 
-!**** *SPCM* - Multi tasking interface to SPC
+! Purpose
+! -------
+!   Multi tasking interface (also calls SPC single-tasked if
+!   multi-tasking not requested).
 
-!     Purpose.
-!     --------
-!        Multi tasking interface (also calls SPC single-tasked if
-!        multi-tasking not requested).
+! Interface
+! ---------
+!   CDCONF - configuration of work (see doc.)
 
-!**   Interface.
-!     ----------
-!        *CALL* *SPCM(CDCONF)
+! Externals
+! ---------
+!   Called by SPCH.
+!   Calls SPOS,SPCSI,SPCHOR.
+!   TRMTOS,TRSTOM (transposition routines)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+! Method
+! ------
 
-!        Implicit arguments :
-!        --------------------
-!          See #include below.
+! Reference
+! ---------
+!   ECMWF Research Department documentation of the IFS
+!   Documentation about FULL-POS.
 
-!     Method.
-!     -------
+! Author
+! ------
+!   24-Nov-1987 Mats Hamrud and Philippe Courtier (ECMWF)
 
-!     Externals.
-!     ----------
-!       Called by SPCH.
-!       Calls SPOS,SPCSI,SPCHOR.
-!             TRMTOS,TRSTOM (transposition routines)
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-!        Documentation about FULL-POS.
-
-!     Author.
-!     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original : 87-11-24
-!        Modified by K. YESSAD (JAN 1994): multitasking on zonal wave number.
-!        Modified by R. El Khatib (94-04-06) Full-POS implementation
-!        MPP Group: 95-10-01 Support for Distributed Memory version
-!        L. Isaksen : 96-12-12 Merge Message Passing and SH-memory
-!        K. YESSAD: 97-06-09 A-level parallelisation of FULL-POS spectral fit
-!                            (plug SPOS if DM).
-!        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
-!        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
-!        D.Salmond (15-10-01) FULLIMP mods
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!      Jan-1994 K. YESSAD     multitasking on zonal wave number.
+!   06-Apr-1994 R. El Khatib  Full-POS implementation
+!   01-Oct-1995 MPP Group     Support for Distributed Memory version
+!   12-Dec-1996 L. Isaksen    Merge Message Passing and SH-memory
+!   09-Jun-1997 K. YESSAD     A-level parallelisation of FULL-POS spectral fit
+!                             (plug SPOS if DM).
+!   20-Aug-1997 E. Holm       Call to trmtos/trstom includes ozone
+!   18-Apr-2000 M. Szczech    Add horizontal diffusion for thermodynamic ozon
+!   15-Oct-2001 D. Salmond    FULLIMP mods
+!   01-Oct-2003 M. Hamrud     CY28 Cleaning
+!   10-Jan-2004 M. Hamrud     CY28R1 Cleaning
+!   10-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -87,15 +81,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "trmtos.h"
-#include "trstom.h"
-#include "spcsi.h"
-#include "spchor.h"
-#include "brptob.h"
-END INTERFACE
-
+#include "spcsi.intfb.h"
+#include "spchor.intfb.h"
 #include "spos.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -108,7 +98,7 @@ IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
 
 LL_LTEMP=.FALSE.
 
-IF (LSIDG.OR.LIMPF.OR.LFULLIMP) THEN
+IF (LSIDG.OR.LIMPF) THEN
   LLONEM=.TRUE.
   ISPEC2V=NSPEC2VF
 ELSE

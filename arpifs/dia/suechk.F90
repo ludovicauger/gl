@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFTHER   ,NFPASS
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFTHER
 USE YOMCHK   , ONLY : JPGPCHK  ,JPFLDCHK ,LECHKEVO ,LECHKTND ,&
  & LECHKPS  ,NXCHK    ,NYCHK    ,NNFCHK   ,NFRQCHK  ,&
  & NFLDCHK  ,NGPCHK   ,NLENCHK  ,NCHKTEND  
@@ -39,7 +39,7 @@ USE YOMCHK   , ONLY : JPGPCHK  ,JPFLDCHK ,LECHKEVO ,LECHKTND ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Original: 1992.12.24
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified by R. EL Khatib : 93-04-02 Setup defaults controled by LECMWF
 !        Modified by D. Giard     : 94-09-15 YEMCTEND moved to YEMCHK
 !        Modified by D. Giard     : 95-02-20 tend. diagn. optional (LECHKTND)
 !                                            freq. of diagnostics (NFRQCHK)
@@ -54,24 +54,35 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: J, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "posnam.intfb.h"
 
 #include "namchk.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUECHK',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !       1. SET UP DEFAULT VALUES FOR NAMCHK
 !          --------------------------------
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUECHK',0,ZHOOK_HANDLE)
 LECHKEVO= .FALSE.
 LECHKTND= .FALSE.
 LECHKPS = .FALSE.
 NFRQCHK= 1
 NFLDCHK= 1
 NGPCHK= 0
+
 ! DEFAULT-FIELD: SURFACE PRESSURE
-NNFCHK(1)= NFLEVG*(NFPASS+NFTHER+4)+1
+! !!! Caution: GFL and extra-GFL variables are currently not taken in
+!     account in NNFCHK(1).
+NNFCHK(1)= NFLEVG*(NFTHER+4)+1
+
 DO JF=2,JPFLDCHK
   NNFCHK(JF)= -999
 ENDDO
@@ -86,6 +97,8 @@ IF (LECMWF) THEN
 ELSE
 ENDIF
 
+!     ------------------------------------------------------------------
+
 !       2. READ AND CHECK NAMCHK
 !          ---------------------
 
@@ -99,9 +112,13 @@ READ(NULNAM,NAMCHK)
 IF (LECHKEVO) THEN
   NFLDCHK= MIN(JPFLDCHK,MAX(1,NFLDCHK))
   NFRQCHK= MAX(1,ABS(NFRQCHK))
+
+  ! !!! Caution: GFL and extra-GFL variables are currently not taken in
+  !     account in array NNFCHK.
   DO JF=1,NFLDCHK
-    NNFCHK(JF)= MIN(NFLEVG*(NFPASS+NFTHER+4)+1,MAX(1,NNFCHK(JF)))
+    NNFCHK(JF)= MIN(NFLEVG*(NFTHER+4)+1,MAX(1,NNFCHK(JF)))
   ENDDO
+
   NGPCHK= MIN(JPGPCHK,MAX(0,NGPCHK))
   IF (NGPCHK > 0) THEN
     DO J=1,NGPCHK
@@ -146,5 +163,6 @@ IF (LECHKEVO) THEN
   WRITE(NULOUT,*) '  '
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUECHK',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECHK

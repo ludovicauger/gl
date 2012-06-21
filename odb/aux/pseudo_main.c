@@ -16,12 +16,12 @@
 #include "hdr.h"
 
 #define USAGE \
-  "Usage: %s\n" ## \
-  "       [-v for verbose output]\n" ## \
-  "       [-r readsize] [-w writesize]\n" ## \
-  "       [-p prealloc] [-e extent]\n" ## \
-  "       [-L for I/O in lock steps]\n" ## \
-  "       [-D directive_file] [-n virtual_no_of_PEs]\n" ## \
+  "Usage: %s\n" \
+  "       [-v for verbose output]\n" \
+  "       [-r readsize] [-w writesize]\n" \
+  "       [-p prealloc] [-e extent]\n" \
+  "       [-L for I/O in lock steps]\n" \
+  "       [-D directive_file] [-n virtual_no_of_PEs]\n" \
   "        -i input_file -o output_file\n"
 
 XPRIVATE char *program = NULL;

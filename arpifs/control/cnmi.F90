@@ -1,8 +1,7 @@
 SUBROUTINE CNMI
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY :     LSTDNMI
 #ifdef DOC
@@ -56,19 +55,20 @@ USE YOMNMIA  , ONLY :     LSTDNMI
 !        D. Giard   : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        M.Hamrud   : 03-02-02 Remove diabatic initialization
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cmac.intfb.h"
 !      -----------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "cmac.intfb.h"
 IF (LHOOK) CALL DR_HOOK('CNMI',0,ZHOOK_HANDLE)
 LINITER = .TRUE.
 

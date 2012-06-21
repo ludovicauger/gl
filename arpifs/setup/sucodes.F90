@@ -24,12 +24,13 @@ SUBROUTINE SUCODES
 
 !**   MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,&
  & NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,&
  & NMXSMI2  ,NSMI2I2  ,NMXSMVV  ,NSMVV    ,NMXSMWW  ,&
@@ -40,13 +41,14 @@ USE YOMCHCOD , ONLY : CIDLEV   ,CPRESCD
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
  & NSTBITME ,NSTBITIN ,NSTBITJA  
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 !*       1.         UPPER AIR (TEMP AND PILOT) LEVEL IDENTIFIER
 !                   -------------------------------------------
 
 !*          1.1     TEXT EXPLANATION OF LEVEL IDENTIFIER
 
-IMPLICIT NONE
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUCODES',0,ZHOOK_HANDLE)
 CIDLEV  ( 1) =   'MAX WIND LEVEL'
 CIDLEV  ( 2) =   'TROPOPAUSE'

@@ -63,12 +63,12 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),ID(:),ICLOUDF(:)
 !* 0.4 Local variables - digital filter parameters
 INTEGER(KIND=JPIM) :: ICHAN_HIGH      ! First high channel cloud-free a-priori
 INTEGER(KIND=JPIM) :: ICHAN_LOW       ! Lowest channel considered
-REAL(KIND=JPRB) :: ZTHRESH_DT / 0.5_JPRB /       ! Solution contaminated threshold
-REAL(KIND=JPRB) :: ZTHRESH_GRAD / 0.02_JPRB /    ! Gradient threshold at which to stop filter procession
-REAL(KIND=JPRB) :: ZMAXLEV / 61.0_JPRB /         ! Maximum level below which channels are considered always cloudy
+REAL(KIND=JPRB) :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated threshold
+REAL(KIND=JPRB) :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
+REAL(KIND=JPRB) :: ZMAXLEV=61.0_JPRB         ! Maximum level below which channels are considered always cloudy
 ! Note: ZMAXLEV depends on RTTOV level spec.. > ideally would be pressure > RTTOV level
 
-INTEGER(KIND=JPIM) :: IWINDOW(5) / 10,6,8,5,8 /        ! Window widths for smoothing filter
+INTEGER(KIND=JPIM) :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cf_digital.intfb.h"

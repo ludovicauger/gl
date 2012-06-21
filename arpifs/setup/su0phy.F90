@@ -22,7 +22,8 @@ USE YOEPHY   , ONLY : LEPHYS    ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
  & LESHCV   ,LESICE   ,LESURF   ,LEVDIF   ,&
  & LAGPHY   ,LEPCLD   ,&
- & LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40  
+ & LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40   ,LVDFTRAC ,&
+ & LMFTRAC  ,LERAIN
 USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,&
  & LWCOU    ,LWCOU2W  
 USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
@@ -36,9 +37,10 @@ USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : NEDFI
 USE YOMVRTL  , ONLY : L131TL
 USE YOPHNC   , ONLY : LETRAJP  ,LETRAJPT ,LERADI2  ,LERADS2   ,&
- & LERADSW2 ,LERADN2 ,LERADFL2 ,LEDCLD2  ,LEVDIF2   ,&
- & LEGWDG2  ,LECUMF2 ,LECUBM2  ,LECOND2  ,LEQNGT2   ,&
- & LESURF2  ,LEKPERT  
+ & LERADSW2 ,LERADN2 ,LERADFL2 ,LEDCLD2  ,LENCLD2   ,&
+ & LEVAPLS2 ,LEVDIF2 ,LEGWDG2  ,LECUMF2  ,LECUBM2   ,&
+ & LECOND2  ,LEQNGT2 ,LESURF2  ,LEKPERT  
+USE YOMNCL   , ONLY : LNCLIN
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
  & LSMOOTHD ,LSMOOTHA ,LSMOOTHB ,LCVRASP  ,&
  & LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LRRMESSP ,LCLOUDS  
@@ -128,6 +130,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
 !        Modified by E. Bazile      : 2003-02-13 LFPCOR
 !        Modified by E. Bazile      : 2003-02-18 LNOIAS
+!        Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -268,6 +271,9 @@ LESURF=.FALSE.
 LEVDIF=.FALSE.
 LEMETHOX=.FALSE.
 LERA40=.FALSE.
+LVDFTRAC=.TRUE.
+LMFTRAC=.TRUE.
+LERAIN=.FALSE.
 
 !*     1.2.2  Set-up linearized physical parametrization of ECMWF
 !             ---------------------------------------------------
@@ -280,6 +286,8 @@ LERADSW2= .FALSE.
 LERADN2 = .FALSE.
 LERADFL2= .FALSE.
 LEDCLD2 = .FALSE.
+LENCLD2 = .FALSE.
+LEVAPLS2= .FALSE.
 LEVDIF2 = .FALSE.
 LEGWDG2 = .FALSE.
 LECUMF2 = .FALSE.
@@ -288,6 +296,7 @@ LECOND2 = .FALSE.
 LEQNGT2 = .FALSE.
 LESURF2 = .FALSE.
 LEKPERT = .FALSE.
+LNCLIN  = .FALSE.
 
 !*       Packing parameters
 !        -------------------
@@ -694,18 +703,22 @@ IF (LETRAJP) THEN
    & ,'' LERADSW2= '',L4 &
    & ,'' LERADN2 = '',L4 &
    & ,'' LERADFL2= '',L4 &
-   & ,'' LEDCLD2 = '',L4 &
-   & ,'' LEVDIF2 = '',L4 &
-   & ,'' LEGWDG2 = '',L4 &
    & )')&
-   & LERADI2,LERADS2,LERADSW2,LERADN2,LERADFL2,LEDCLD2,LEVDIF2,LEGWDG2  
-  WRITE(UNIT=KULOUT,FMT='('' LECUMF2 = '',L4 &
+   & LERADI2,LERADS2,LERADSW2,LERADN2,LERADFL2  
+  WRITE(UNIT=KULOUT,FMT='('' LEDCLD2 = '',L4 &
+   & ,'' LENCLD2 = '',L4 &
+   & ,'' LEVAPLS2= '',L4 &
+   & ,'' LECUMF2 = '',L4 &
    & ,'' LECUBM2 = '',L4 &
-   & ,'' LECOND2 = '',L4 &
+   & ,'' LECOND2 = '',L4    &
+   & )')&
+   & LEDCLD2,LENCLD2,LEVAPLS2,LECUMF2,LECUBM2,LECOND2  
+  WRITE(UNIT=KULOUT,FMT='('' LEVDIF2 = '',L4 &
+   & ,'' LEGWDG2 = '',L4 &
    & ,'' LEQNGT2 = '',L4 &
    & ,'' LESURF2 = '',L4 &
    & )')&
-   & LECUMF2,LECUBM2,LECOND2,LEQNGT2,LESURF2  
+   & LEVDIF2,LEGWDG2,LEQNGT2,LESURF2  
   WRITE(UNIT=KULOUT,FMT='('' LEKPERT = '',L4)')LEKPERT
   WRITE(UNIT=KULOUT,FMT='('' ======================== '')')
   WRITE(UNIT=KULOUT,FMT='('' LETRAJPT = '',L4)')LETRAJPT
@@ -714,6 +727,8 @@ ELSE
   WRITE(UNIT=KULOUT,FMT='('' ============================ '')')
   WRITE(UNIT=KULOUT,FMT='('' LINEAR PHYSICS NOT ACTIVATED '')')
   WRITE(UNIT=KULOUT,FMT='('' ============================ '')')
+  WRITE(UNIT=KULOUT,FMT='('' LENCLD2 = '',L4)')LENCLD2
+  WRITE(UNIT=KULOUT,FMT='('' LEVAPLS2= '',L4)')LEVAPLS2
 ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' LSPHLC = '',L5,'' LVDFLC = '',L5 &

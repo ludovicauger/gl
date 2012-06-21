@@ -1,0 +1,600 @@
+SUBROUTINE EINCLI10
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
+ & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,NMSMAX   ,NSEFRE
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL
+USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
+USE YEMGEO   , ONLY : ERPK     ,&
+ & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
+ & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
+USE YOMOP    , ONLY : NCADFORM
+USE YOMCST   , ONLY : RDAY     ,RG       ,RTT
+USE YOMPHY1  , ONLY : TMERGL
+USE YOMRIP   , ONLY : NINDAT
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,STR      ,SARGN    ,SSABN    ,SDEPX    ,&
+ & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
+ & SZZ0B    ,SZZ0M    ,SZZ0N
+
+#ifdef DOC
+
+!**** *EINCLI10*
+
+!     PURPOSE.
+!     --------
+
+!     This routine calculates climatological fields for an aqua-planet.
+!      . monthly SST is interpolated from input data, or imported, or fixed 
+!        by namelist (constant)  
+!      . roughness lengths, albedo and emissivity are set according to 
+!        the sea/sea-ice limit.
+!      . other fields are constants.
+
+!**   INTERFACE.
+!     ----------
+
+!     CALL EINCLI10
+
+!     METHOD.
+!     -------
+
+!     The input dataset is read on unit 11 (file sst_GL).
+!     If not available, the FA file Newsst is read or 
+!     a constant value is imposed from namelist (RTT+STR, STR in NAMCLI).
+!     The current month is read in NAMRIP.
+!     The case of several deep layers (NCSS > 1) is not handled.
+!     The values on the subgrid is obtained by a 12-point 
+!     interpolation operator applied on the source grid.
+
+!     EXTERNALS.
+!     ----------
+
+!      EGEO923
+!      EINTER2 / EINTER8
+!      CCHIEN
+!      ECHK923
+!      FA-LFI package
+
+!     AUTHORS.
+!     --------
+
+!      D. Giard   00-03-07   
+
+!     MODIFICATIONS.
+!     --------------
+!      D. Giard   03-06-16 update  
+!      D. Giard   04-09-15 adding ozone and aerosols, phasing
+
+!     ------------------------------------------------------------------
+
+#endif
+
+IMPLICIT NONE
+
+#ifdef DOC
+! JPFIX : number of fixed fields
+! JPVAR : number of monthly fields
+! JPFLD : number of fields
+! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
+!          grid required by interpolation (4 or 12 points -> 2/2)
+#endif
+
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+INTEGER(KIND=JPIM) :: JPFIX
+INTEGER(KIND=JPIM) :: JPFLD
+INTEGER(KIND=JPIM) :: JPVAR
+
+PARAMETER(JPFIX=32,JPVAR=7,JPFLD=JPFIX+JPVAR,JPBX=2,JPBY=2)
+
+REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPFLD),ZRNM(NSEFRE),ZSINLA(NDGNH+1),&
+ & ZINT((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1)),ZIMP(NDGLG*NDLON)
+REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:),ZAUX(:)
+REAL(KIND=JPRB) :: ZTR, ZCODIL, ZOZA, ZOZB, ZOZC, ZAES, ZAEL, ZAEU, ZAED
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) :: INIV(0:JPFLD),INLOPA(NDGLG+2),INOZPA(NDGNH+1)
+INTEGER(KIND=JPIM) :: IDATF(11),IDATI(11)
+INTEGER(KIND=JPIM) :: IARI, IARP, IBCSP, IBPDG, ICO, IDATX, IDATY, &
+ & IFLD, IGRIBC, IGRIBO, IINF, ILAP, IMES, IMOD, &
+ & INDEX1, INDEX2, INUI, INUM, IOS, IREP, ITFING, &
+ & ITRON, ITRONC, ITYPTR, IXFING, IYFING, IZ, &
+ & J, JJ, JX, JY
+
+CHARACTER :: CLPRE(0:JPFLD)*8,CLSUF(0:JPFLD)*12
+CHARACTER :: CLNOMC*16,CLNOMF*12,CLFORM*12
+
+LOGICAL :: LLBIP(JPFLD),LLWRI(JPFLD)
+LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN
+
+#include "cchien.intfb.h"
+#include "ebicli.intfb.h"
+#include "echk923.intfb.h"
+#include "egeo923.intfb.h"
+#include "einter2.intfb.h"
+!#include "einter8.intfb.h"
+
+#include "fcttim.h"
+
+!     ------------------------------------------------------------------
+
+!     1. SET INITIAL VALUES AND DEFINE THE SUBGRID.
+!        ------------------------------------------
+
+
+IF (LHOOK) CALL DR_HOOK('EINCLI10',0,ZHOOK_HANDLE)
+
+!     1.1 Reference values
+
+ZTR=RTT+STR
+ZOZA=0.066_JPRB
+ZOZB=3166._JPRB
+ZOZC=3.0_JPRB
+ZAES=6.5E-3_JPRB
+ZAEL=0.043_JPRB
+ZAEU=2.8E-3_JPRB
+ZAED=0.026_JPRB
+
+
+!     1.2 Dimensions for data and interpolation.
+
+ICO=NPINT*NPINT
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
+ITFING=IXFING*IYFING
+IDATX=NDATX+2*JPBX
+IDATY=NDATY+2*JPBY
+
+
+!     1.3 Type of input data files.
+
+IF (LIEEE) THEN
+  CLFORM='UNFORMATTED'
+ELSE
+  CLFORM='FORMATTED'
+ENDIF
+
+
+!     1.4 Model grid.
+
+CALL EGEO923
+
+
+!     1.5 ALADIN files features
+
+! Cadre
+CLNOMC='Const.Clim.Surfa'
+LLKEEP=.TRUE.
+ITYPTR=-NMSMAX
+ITRONC=NSMAX
+ZCODIL=0.0_JPRB
+IF (.NOT.LMAP) ZCODIL=-1.0_JPRB
+
+DO J=1,NDGNH+1
+  INOZPA(J)=0
+  ZSINLA(J)=0.0_JPRB
+ENDDO
+DO J=1,NDGLG+2
+  INLOPA(J) = 0
+ENDDO
+
+IF(NCADFORM == 0) THEN
+  ZSINLA(1)  = 0.0_JPRB              ! ex-NROTEQ
+  ZSINLA(2)  = 0.0_JPRB              ! ex-ELONR
+  ZSINLA(3)  = 0.0_JPRB              ! ex-ELATR
+  ZSINLA(4)  = ELON1
+  ZSINLA(5)  = ELAT1
+  ZSINLA(6)  = ELON2
+  ZSINLA(7)  = ELAT2
+  ZSINLA(8)  = ELON0
+  ZSINLA(9)  = ELAT0
+  ZSINLA(10) = ERPK
+  ZSINLA(11) = 0.0_JPRB              ! ex-NSOTRP
+  ZSINLA(12) = 0.0_JPRB              ! ex-NGIV0
+  ZSINLA(13) = ELX
+  ZSINLA(14) = ELY
+  ZSINLA(15) = EDELX
+  ZSINLA(16) = EDELY
+  ZSINLA(17) = EXWN
+  ZSINLA(18) = EYWN
+ELSE
+  ZSINLA(1)  = -1.0_JPRB
+  ZSINLA(2)  = ERPK
+  ZSINLA(3)  = ELON0
+  ZSINLA(4)  = ELAT0
+  ZSINLA(5)  = ELONC
+  ZSINLA(6)  = ELATC
+  ZSINLA(7)  = EDELX
+  ZSINLA(8)  = EDELY
+  ZSINLA(9)  = ELX
+  ZSINLA(10) = ELY
+  ZSINLA(11) = EXWN
+  ZSINLA(12) = EYWN
+  ZSINLA(13) = ELON1
+  ZSINLA(14) = ELAT1
+  ZSINLA(15) = ELON2
+  ZSINLA(16) = ELAT2
+  ZSINLA(17) = 0.0_JPRB              ! free
+  ZSINLA(18) = 0.0_JPRB              ! free
+ENDIF
+
+INLOPA(1) = 10
+INLOPA(2) = 1
+INLOPA(3) = NDLUNG
+INLOPA(4) = NDLUXG
+INLOPA(5) = NDGUNG
+INLOPA(6) = NDGUXG
+INLOPA(7) = NBZONL
+INLOPA(8) = NBZONG
+
+! Date
+DO J=1,11
+  IDATF(J)=0
+ENDDO
+IDATF(1)=1
+IDATF(2)=NMM(NINDAT)
+IDATF(3)=15
+IDATF(6)=1
+
+! Output file
+INUM=3
+IMES=1
+IARP=33
+IREP=0
+IARI=0
+CLNOMF='Const.Clim'
+LLIMST=.TRUE.
+
+! Default for GRIB coding
+IGRIBO=0
+IGRIBC=0
+IBPDG=0
+IBCSP=0
+ITRON=0
+ILAP=0
+IMOD=0
+
+
+!     1.6 Names of ARPEGE fields
+
+CLPRE( 0)='SPECSURF'
+DO J=1,JPFLD
+  CLPRE(J)='SURF'
+ENDDO
+CLPRE(JPFIX-1)='PROF'
+CLPRE(JPFIX  )='RELA'
+CLPRE(JPFLD-1)='PROF'
+CLPRE(JPFLD  )='RELA'
+
+! Constant fields over sea
+! computed by EINCLI1
+CLSUF( 0)='GEOPOTEN    '
+CLSUF( 1)='GEOPOTENTIEL'
+CLSUF( 2)='IND.TERREMER'
+CLSUF( 3)='ET.GEOPOTENT'
+CLSUF( 4)='VAR.GEOP.ANI'
+CLSUF( 5)='VAR.GEOP.DIR'
+CLSUF( 6)='PROP.TERRE  '
+CLSUF( 7)='PROP.URBANIS'
+CLSUF( 8)='Z0REL.FOIS.G'
+! computed by EINCLI2
+CLSUF( 9)='IND.VEG.DOMI'
+CLSUF(10)='ALBEDO.SOLNU'
+CLSUF(11)='ALBEDO.COMPL'
+CLSUF(12)='PROP.ARGILE '
+CLSUF(13)='PROP.SABLE  '
+CLSUF(14)='EPAI.SOL.MAX'
+CLSUF(15)='EPAIS.SOL   '
+CLSUF(16)='PROP.VEG.MAX'
+! computed by EINCLI4
+CLSUF(17)='PROP.VEGETAT'
+CLSUF(18)='IND.FOLIAIRE'
+CLSUF(19)='RESI.STO.MIN'
+CLSUF(20)='Z0VEG.FOIS.G'
+CLSUF(21)='ALBEDO.VEG'
+! computed by EINCLI3
+CLSUF(22)='RESERV.NEIGE'
+CLSUF(23)='PROP.RMAX.EA'
+CLSUF(24)='PROP.RMAX.EA'
+CLSUF(25)='PROP.RMAX.EA'
+! computed by EINCLI8
+CLSUF(26)='A.OF.OZONE  '
+CLSUF(27)='B.OF.OZONE  '
+CLSUF(28)='C.OF.OZONE  '
+! computed by EINCLI9
+CLSUF(29)='AEROS.SEA   '
+CLSUF(30)='AEROS.LAND  '
+CLSUF(31)='AEROS.SOOT  '
+CLSUF(32)='AEROS.DESERT'
+
+! Varying fields over sea
+CLSUF(JPFIX+1)='ALBEDO      '
+CLSUF(JPFIX+2)='EMISSIVITE  '
+CLSUF(JPFIX+3)='Z0.FOIS.G   '
+CLSUF(JPFIX+4)='GZ0.THERM   '
+CLSUF(JPFIX+5)='TEMPERATURE '
+CLSUF(JPFIX+6)='TEMPERATURE '
+CLSUF(JPFIX+7)='TEMPERATURE '
+
+DO J=0,JPFLD
+  INIV(J)=0
+ENDDO
+INIV(JPFIX-3)=1
+INIV(JPFIX-2)=1
+INIV(JPFIX-1)=1
+INIV(JPFIX  )=1
+INIV(JPFLD-2)=1
+INIV(JPFLD-1)=1
+INIV(JPFLD  )=1
+
+DO J=1,JPFLD
+  LLWRI(J)=.TRUE.
+ENDDO
+
+DO J=1,JPFIX
+  LLBIP(J)=.FALSE.
+ENDDO
+DO J=JPFIX+1,JPFLD
+  LLBIP(J)=.TRUE.
+ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!     2. FIRST STEPS.
+!        ------------
+
+!     2.1 Open output file
+
+! Define the CADRE
+CALL FACADE(CLNOMC,ITYPTR,0.0_JPRB,0.0_JPRB,0.0_JPRB,ZCODIL,&
+ & ITRONC,NDGLG,NDLON,INLOPA,INOZPA,ZSINLA,&
+ & NFLEVG,VP00,VALH,VBH,LLKEEP)
+
+! Open the file
+CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'NEW',.TRUE.,LLIMST,&
+ & IMES,IARP,IARI,CLNOMC)
+
+! Write the date
+CALL FANDAR(IREP,INUM,IDATF)
+
+!  Get GRIB options
+CALL FAVEUR(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+
+
+!     2.2 Final values for fixed fields
+
+DO J=1,NSEFRE
+  ZRNM(J)= 0.0_JPRB
+ENDDO
+
+DO J=1,NDGLG*NDLON
+  ZS(J, 1)= 0.0_JPRB
+  ZS(J, 2)= 0.0_JPRB
+  ZS(J, 3)= 0.0_JPRB
+  ZS(J, 4)= 1.0_JPRB
+  ZS(J, 5)= 0.0_JPRB
+  ZS(J, 6)= 0.0_JPRB
+  ZS(J, 7)= 0.0_JPRB
+  ZS(J, 8)= RG*SZZ0M
+  ZS(J, 9)= REAL(NTPMER,JPRB)
+  ZS(J,10)= SALBM 
+  ZS(J,11)= SALBM 
+  ZS(J,12)= SARGN 
+  ZS(J,13)= SSABN 
+  ZS(J,14)= SDEPX 
+  ZS(J,15)= SDEPX
+  ZS(J,16)= 0.0_JPRB
+  ZS(J,17)= 0.0_JPRB
+  ZS(J,18)= 0.0_JPRB
+  ZS(J,19)= SRSMX
+  ZS(J,20)= RG*SZZ0N
+  ZS(J,21)= 0.0_JPRB
+  ZS(J,22)= 0.0_JPRB
+  ZS(J,23)= 1.0_JPRB
+  ZS(J,24)= 1.0_JPRB
+  ZS(J,25)= 1.0_JPRB
+  ZS(J,26)= ZOZA
+  ZS(J,27)= ZOZB
+  ZS(J,28)= ZOZC
+  ZS(J,29)= ZAES
+  ZS(J,29)= ZAEL
+  ZS(J,29)= ZAEU
+  ZS(J,29)= ZAED
+ENDDO
+
+
+!     2.3 Default values for monthly fields
+
+DO J=1,NDGLG*NDLON
+  ZS(J,JPFIX+1)= SALBM
+  ZS(J,JPFIX+2)= SEMIM
+  ZS(J,JPFIX+3)= RG*SZZ0M
+  ZS(J,JPFIX+4)= RG*SZZ0M
+  ZS(J,JPFIX+5)= ZTR
+  ZS(J,JPFIX+6)= ZTR
+  ZS(J,JPFIX+7)= ZTR
+ENDDO
+
+!     ------------------------------------------------------------------
+
+!     3. READING DATA.
+!        -------------
+
+!     3.1 Check input datasets
+
+!  Sea Surface Temperature (interpolated)
+LLSST=.FALSE.
+LLOPN=.FALSE.
+IOS= 0
+INQUIRE(FILE='sst_GL',IOSTAT=IOS,EXIST=LLSST,OPENED=LLOPN)
+LLSST= LLSST .AND. (IOS == 0) .AND. .NOT.LLOPN
+
+!  Sea Surface Temperature (imported)
+LLIMP=.FALSE.
+LLOPN=.FALSE.
+IOS= 0
+INQUIRE(FILE='Newsst',IOSTAT=IOS,EXIST=LLIMP,OPENED=LLOPN)
+LLIMP= LLIMP .AND. (IOS == 0) .AND. .NOT.LLOPN
+
+
+!     3.2 Read and interpolate regular input data
+
+IF (LLSST) THEN
+  WRITE(NULOUT,'('' EINCLI10 : SST INTERPOLATED FROM FILE sst_GL'')')
+
+! Read input data
+  ALLOCATE ( ZFLD(IDATX,IDATY) )
+  OPEN(UNIT=11,FILE='sst_GL',FORM=CLFORM)
+  IF (LIEEE) THEN
+    ALLOCATE ( ZAUX(NDATX*NDATY) )
+    READ(11) ZAUX
+    DO JJ=NDATY+JPBY,1+JPBY,-1
+      DO J=1+JPBX,NDATX+JPBX
+        IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
+        ZFLD(J,JJ)=ZAUX(IZ)
+      ENDDO
+    ENDDO
+    DEALLOCATE ( ZAUX )
+  ELSE
+    READ(11,*)((ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX),JJ=NDATY+JPBY,1+JPBY,-1)
+  ENDIF
+  CLOSE(11)
+
+! Interpolate
+! 12 points
+  CALL EINTER2(ZFLD,IDATY,IDATX,1,ZINT,&
+   & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+! 4 points
+!  CALL EINTER8(ZFLD,IDATY,IDATX,1,ZINT,&
+!  & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+  DEALLOCATE ( ZFLD )
+
+
+!     3.3 Import SST from a FA file
+
+ELSE IF (LLIMP) THEN
+  WRITE(NULOUT,'('' EINCLI10 : SST IMPORTED FROM FILE Newsst'')')
+
+! File characteristics
+  IREP= 0
+  INUI= 10
+  IMES= 1
+  IARP= 1
+  IARI= 0
+  CLNOMC='Cadre.orog      '
+  LLIMST=.TRUE.
+
+! Open the file
+  CALL FAITOU(IREP,INUI,.TRUE.,'Newsst','OLD',.TRUE.,LLIMST,&
+   & IMES,IARP,IARI,CLNOMC)
+
+! Check geometry
+  IINF=-2
+  CALL CCHIEN(CLNOMC,INUI,IINF)
+
+! Check date
+  CALL FADIES(IREP,INUI,IDATI)
+  WRITE(NULOUT,'('' EINCLI10 : MONTHS OF MODEL AND FILE '',2I3.2)')&
+  & IDATF(2),IDATI(2)
+
+! Read SST
+  LLCOSP=.FALSE.
+  CALL FACILE(IREP,INUI,'SURF',1,'TEMPERATURE ',ZIMP,LLCOSP)
+  IF (IINF == -3) THEN
+    ZINT(1:ITFING)= ZIMP(1:ITFING)
+  ELSE
+    INDEX1= 0
+    INDEX2= (NDGUNG-1)*NDLON+NDLUNG-1
+    DO JY=1,NDGUXG-NDGUNG+1
+      DO JX=1,NDLUXG-NDLUNG+1
+        ZINT(JX+INDEX1)= ZIMP(JX+INDEX2)
+      ENDDO
+      INDEX1= INDEX1+NDLUXG-NDLUNG+1
+      INDEX2= INDEX2+NDLON
+    ENDDO
+  ENDIF
+
+! Close file
+  CALL FAIRME(IREP,INUI,'KEEP')
+
+
+!     3.4 Constant SST
+
+ELSE
+  WRITE(NULOUT,'('' EINCLI10 : CONSTANT SST '',F7.3)') ZTR
+  DO J=JPFIX+1,JPFLD
+    LLBIP(J)=.FALSE.
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     4. CORRECT FIELDS ACCORDING TO SEA-ICE.
+!        ------------------------------------
+
+IF (LLSST .OR. LLIMP) THEN
+  DO J=1,ITFING
+    ZS(J,JPFIX+5)= ZINT(J)
+    ZS(J,JPFIX+6)= ZINT(J)
+    ZS(J,JPFIX+7)= ZINT(J)
+    IF (ZINT(J) <= TMERGL) THEN
+      ZS(J,JPFIX+1)= SALBB
+      ZS(J,JPFIX+2)= SEMIB
+      ZS(J,JPFIX+3)= RG*SZZ0B
+      ZS(J,JPFIX+4)= RG*SZZ0B
+    ENDIF
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     5. WRITE.
+!        ------
+
+!     5.1 Orography
+
+! Orography is not packed at all, in order to keep the 2 representations 
+! of this field in spectral agreement.
+
+! Change GRIB level of coding to "none"
+CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+
+! Write spectral orography
+LLCOSP=.TRUE.
+CALL FAIENC(IREP,INUM,CLPRE(0),INIV(0),CLSUF(0),ZRNM,LLCOSP)
+
+! Write grid-point orography
+CALL EBICLI(1,INIV(2),CLPRE(2),CLSUF(2),INUM,ZS(1,2),LLBIP(2),LLWRI(2))
+LLBIP(2)=.FALSE.
+LLWRI(2)=.FALSE.
+
+!  Reset previous GRIB options
+CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+
+
+!     5.2 Other fields
+
+IFLD=JPFLD
+CALL EBICLI(IFLD,INIV(1),CLPRE(1),CLSUF(1),INUM,ZS(1,1),LLBIP,LLWRI)
+
+
+!     5.3 Controls
+
+CALL ECHK923(INUM) 
+
+
+!     5.4 Close file
+
+CALL LFILAF(IREP,INUM,.TRUE.)
+CALL FAIRME(IREP,INUM,'KEEP')
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI10',1,ZHOOK_HANDLE)
+END SUBROUTINE EINCLI10

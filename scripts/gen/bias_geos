@@ -1,5 +1,5 @@
 :
-#bias_geos       version:  20030623
+#bias_geos       version:  20040428
 set -euxv
 
 #=======================================================================
@@ -204,16 +204,16 @@ export  SATTYPE
 ###########################################################################
 
 export CYDATE
-if [[ $PERIOD_4D -gt $PERIOD ]] ; then
-  hinc=$(( PERIOD_4D - PERIOD ))
-  CYDATE=$( newdate  $BASETIME  -$hinc )
-else
-  CYDATE=$BASETIME
-fi
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hour_inc=0
+while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hour_inc=$(( hour_inc - PERIOD ))
+done
 
-while [[ $CYDATE -le $BASETIME ]] ; do
+while [[ $hour_inc -lt $window_end_4d ]] ; do
+  CYDATE=$( newdate  $BASETIME  $hour_inc )
   bias_calc
-  CYDATE=$( newdate  $CYDATE  $PERIOD )
+  hour_inc=$(( hour_inc + PERIOD ))
 done
 
 exit

@@ -31,6 +31,7 @@ CREATE VIEW satem_robody_1 AS
          an_depar,                     // possibly updated
   FROM   index, hdr, body, errstat
   WHERE  obstype = $satem
-    AND  (obschar.codetype = $satem500 OR obschar.codetype = $satem250)
+    AND  (codetype = $satem500 OR codetype = $satem250)
+//  AND  (obschar.codetype = $satem500 OR obschar.codetype = $satem250)
     AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

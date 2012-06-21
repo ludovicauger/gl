@@ -1,0 +1,189 @@
+:
+#tctrackbb            version:  20040824
+set -exv
+#=======================================================================
+#
+#     Script tctrackbb
+#     ----------------
+#
+#     Purpose     : Determine bounding boxes (bb) from TC-tracks
+#     -------
+#
+#     Usage       : tctrackbb
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set +v
+
+##requires that the following variables are set in config.h
+#BASETIME=2003091412
+#DELTAHH_TC_TRACKS=12   # previous ensemble
+#EPSSV_TOPT=48 # optimization time
+#TC_TRACKS_PATH=/emos/tc/0001
+#TC_TRACKS_PATH=/moz/tcnew/0001
+##
+
+BASETIME_TC_TRACKS=$(newdate $BASETIME -${DELTAHH_TC_TRACKS} )
+
+yyyymm_tc=$(echo $BASETIME_TC_TRACKS | cut -c 1-6 )
+ddhh_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-10 )
+dd_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-8 )
+yyyymmddhh_tc=${yyyymm_tc}${ddhh_tc}
+
+
+##
+# define awk script
+#
+
+awkscript=awk.$$.script
+
+rm -f $awkscript
+cat>$awkscript<<\EOF
+BEGIN {nmem=0; 
+   stepini=1+deltahh_tc_tracks/deltahh
+   stepevo=stepini+topt/deltahh 
+  latinimin=90; latinimax=-90; loninimin=180; loninimax=-180
+  latevomin=90; latevomax=-90; lonevomin=180; lonevomax=-180
+}
+
+/number of steps:/ {
+  nstep=$4
+  if (nstep >= stepevo) {
+    nmem++
+    #
+    # positions at stepini
+    #
+    for (jj=1; jj<=stepini; jj++){getline}
+    latini[nmem]=$1
+    lonini[nmem]=$2
+    if (nmem == 1) {latinimax=latini[nmem]
+                    latinimin=latini[nmem]
+                    loninimax=lonini[nmem]
+                    loninimin=lonini[nmem]
+                   }
+    else {
+      if (latini[nmem] > latinimax){latinimax=latini[nmem]}
+      if (latini[nmem] < latinimin){latinimin=latini[nmem]}
+      #
+      if (loninimin > -120 && loninimax<120){ # dateline safe
+        if (lonini[nmem] > loninimax){loninimax=lonini[nmem]}
+        if (lonini[nmem] < loninimin){loninimin=lonini[nmem]}
+      }else{ 
+        # need to work with [0,360] degree
+        loniniaux   =lonini[nmem]
+        loniniminaux=loninimin
+        loninimaxaux=loninimax
+        if (loniniaux   <0) {loniniaux   =loniniaux   +360.}
+        if (loniniminaux<0) {loniniminaux=loniniminaux+360.}
+        if (loninimaxaux<0) {loninimaxaux=loninimaxaux+360.}
+        # now determine min/max in [0,360] degree
+        if (loniniaux < loniniminaux) {loniniminaux=loniniaux}
+        if (loniniaux > loninimaxaux) {loninimaxaux=loniniaux}
+        # convert back to [-180, +180] degree
+        if (loniniminaux>180) {loniniminaux=loniniminaux-360.}
+        if (loninimaxaux>180) {loninimaxaux=loninimaxaux-360.}
+        loninimin=loniniminaux
+        loninimax=loninimaxaux
+      }
+    }
+    #
+    # positions at stepevo
+    #
+    for (jj=stepini+1; jj<=stepevo; jj++){getline}
+    latevo[nmem]=$1
+    lonevo[nmem]=$2
+    if (nmem == 1) {latevomax=latevo[nmem]
+                    latevomin=latevo[nmem]
+                    lonevomax=lonevo[nmem]
+                    lonevomin=lonevo[nmem]
+                   }
+    else {
+      if (latevo[nmem] > latevomax){latevomax=latevo[nmem]}
+      if (latevo[nmem] < latevomin){latevomin=latevo[nmem]}
+      # 
+      if ( lonevomin>-120 && lonevomax<120 ) {  
+        # dateline safe
+        if (lonevo[nmem] < lonevomin){lonevomin=lonevo[nmem]}
+        if (lonevo[nmem] > lonevomax){lonevomax=lonevo[nmem]}
+      }else{                   
+        # need to work with 0-360 degree
+        lonevoaux=lonevo[nmem]
+        lonevominaux=lonevomin
+        lonevomaxaux=lonevomax
+        if (lonevoaux<0) {lonevoaux=lonevoaux+360.}
+        if (lonevominaux<0) {lonevominaux=lonevominaux+360.}
+        if (lonevomaxaux<0) {lonevomaxaux=lonevomaxaux+360.}
+        # now determine min/max in 0-360 degree
+        if (lonevoaux < lonevominaux) {lonevominaux=lonevoaux}
+        if (lonevoaux > lonevomaxaux) {lonevomaxaux=lonevoaux}
+        # convert back to -180 - 180 degree
+        if (lonevominaux>180) {lonevominaux=lonevominaux-360.}
+        if (lonevomaxaux>180) {lonevomaxaux=lonevomaxaux-360.}
+        lonevomin=lonevominaux
+        lonevomax=lonevomaxaux
+      }
+    }
+  }
+}
+
+END{
+  print nmem
+  ##### NORTH WEST SOUTH EAST --- initial box
+  print latinimax
+  print loninimin
+  print latinimin
+  print loninimax
+  ##### NORTH WEST SOUTH EAST --- at topt box
+  print latevomax
+  print lonevomin
+  print latevomin
+  print lonevomax
+}
+
+EOF
+
+
+#
+# get tracks
+#
+if [[ $TC_TRACKS_PATH = '/moz/tcnew/0001' ]]; then
+  TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}${dd_tc}/${yyyymmddhh_tc}.tar 
+else
+  TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}/${ddhh_tc}/${yyyymmddhh_tc}.tar
+fi
+
+if els ec:$TRACKFILE ; then
+  ecp -o ec:$TRACKFILE tracks.tar
+  tartracks=$(tar tvf tracks.tar | grep '.*\.fm'| awk  '{print $NF}')
+
+  tar xvf tracks.tar $tartracks
+  rm -f tracks.tar
+fi
+
+#
+# determine bounding boxes
+#
+
+ntcs=$(echo $tartracks | wc -w)
+echo $ntcs > tc_bb
+
+for fmfile in $tartracks; do
+  ntcs=$(( ntcs + 1 ))
+  bbfile=$(echo $fmfile |sed -e 's+.*/tracks+bb+')
+  tcid=$(echo $bbfile | cut -f 2 -d '_')
+  echo $tcid >$bbfile
+  dhh=$(grep increment $fmfile| head -1 | awk '{print $2}')
+  awk -f $awkscript -v deltahh=$dhh -v topt=$EPSSV_TOPT \
+         -v deltahh_tc_tracks=$DELTAHH_TC_TRACKS $fmfile >>$bbfile
+
+  cat $bbfile >> tc_bb
+done
+
+
+rm -f $awkscript

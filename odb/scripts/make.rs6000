@@ -1,0 +1,52 @@
+#-- IBM Power3 --
+
+ARCH=rs6000
+
+#-- Installation directory
+INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
+
+FC=xlf90_r
+#FCOPT=-O3 -qstrict
+FCOPT=-qnoopt # no optimization; faster compilation turnaround
+FCFLAGS=\
+-g -qextname -qarch=pwr3 $(FCOPT) \
+-I /usr/lpp/ppe.poe/include/thread \
+-I /usr/local/apps/netcdf-3.4/include \
+-WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH)
+
+FCFREEFMT=-qsuffix=cpp=F90 -qfree=F90
+FCFIXEDFMT=-qsuffix=cpp=F -qfixed -qrealsize=8
+
+CC=xlc_r
+#CCOPT=-O2 -qmaxmem=-1
+CCOPT=-qnoopt # no optimization; faster compilation turnaround
+CCFLAGS=\
+-g -qarch=pwr3 -qhalt=e $(CCOPT) \
+-DRS6K -DBLAS -DHAS_XMOTIF -D$(ARCH) \
+-DINTEGER_IS_INT
+
+CCPLUS=xlC_r
+
+LDCC=xlc_r
+LDCCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
+
+#LDFC=mpxlf90_r
+LDFC=xlf90_r
+LDFCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
+#MPILIB=
+MPILIB=-L$(ROOTDIR) -lmpi_serial
+
+LDMAG=$(CCPLUS)
+MAGLIB=\
+-L/usr/local/apps/Magics/current/lib -lmagics \
+-lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90 \
+-L/usr/local/lib -lemos.R32.D64.I32 -lxlf90
+
+YACC=yacc -d
+LEX=lex -v
+
+#ECLIB=/usr/local/lib/eclib/libec.R32.D64.I32._.a
+ECLIB=-L$(ROOTDIR) -lec
+#EMOSLIB=/usr/local/lib/libemos.R64.D64.I32.a
+EMOSLIB=-L$(ROOTDIR) -lemos
+AUXLIBS=$(ECLIB) $(EMOSLIB) -lessl

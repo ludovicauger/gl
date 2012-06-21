@@ -12,7 +12,9 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
  & NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
  & LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR, L_UNPREDICTABLE_COMPONENTS ,&
- & L_SOS, L_EOFS, TSTEP_STATE_4D  
+ & L_SOS, L_EOFS, TSTEP_STATE_4D, &
+ & L_SUBSPACE_SVS,N_DIM_SUBSPACE, YV_SUBSPACE
+
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMJG    , ONLY : LSUBBG
@@ -33,12 +35,12 @@ USE CONTROL_VECTORS
 
 !**   Interface.
 !     ----------
-!        *CALL* *OPK(PVAZIN,PVAZOUT)
+!        *CALL* *OPK(YD_PVAZIN,YD_PVAZOUT)
 
 !        Explicit arguments :
 !        --------------------
-!        PVAZIN : input variable  (DO NOT MODIFY in the sub)
-!        PVAZOUT: output variable
+!        YD_PVAZIN : input variable  (DO NOT MODIFY in the sub)
+!        YD_PVAZOUT: output variable
 
 !        Implicit arguments :
 !        --------------------
@@ -77,6 +79,7 @@ USE CONTROL_VECTORS
 !        Mike Fisher    : 01-05-15 Hankel Singular vectors (NLANTYPE=10,11)
 !        Mike Fisher    : 03-03-19 Stochastic Optimals, EOFs and balanced truncation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M Leutbecher  12-May-2004 subspace singular vectors
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,13 +90,14 @@ TYPE(CONTROL_VECTOR)               :: YD_PVAZOUT ! UNDETERMINED INTENT
 TYPE(control_vector) :: YL_ZWEIGHTS, YL_ZZERO
 TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG, YL_ZVAZY, YL_ZVAZH
 
-INTEGER(KIND=JPIM) :: ILANTYPE, ITYPE, idum
+INTEGER(KIND=JPIM) :: ILANTYPE, ITYPE, idum, JS
 
 LOGICAL :: LLSKF
 
 REAL(KIND=JPRB) ::  ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
  & ZNORMV3, ZNORMV4, ZNORMV5, ZNORMV6, ZNORMV6LAN, &
- & ZNORMV7, ZTHETA1, ZTHETA2, ZTHETA3, ZTHETA4  
+ & ZNORMV7, ZTHETA1, ZTHETA2, ZTHETA3, ZTHETA4, &
+ & ZALPHA,ZNORMV8,ZNORMV9,ZNORMV10
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cain.intfb.h"
@@ -136,6 +140,9 @@ ZNORMV4=9999._JPRB
 ZNORMV5=9999._JPRB
 ZNORMV6=9999._JPRB
 ZNORMV6LAN=9999._JPRB
+ZNORMV8=9999._JPRB
+ZNORMV9=9999._JPRB
+ZNORMV10=9999._JPRB
 ZTHETA1=9999._JPRB
 ZTHETA2=9999._JPRB
 ZTHETA3=9999._JPRB
@@ -212,9 +219,20 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   ZNORMV0LAN=DOT_PRODUCT(YD_PVAZIN,YD_PVAZIN)
 
+!     - project into subspace
+  YL_ZVAZX=YD_PVAZIN
+  IF (L_SUBSPACE_SVS) THEN
+    WRITE(NULOUT,*) 'OPK: projection in subspace; JS, ZALPHA '
+    DO JS=1, N_DIM_SUBSPACE
+      ZALPHA=DOT_PRODUCT(YD_PVAZIN,YV_SUBSPACE(JS))
+      YL_ZVAZX%data = YL_ZVAZX%data - ZALPHA * YV_SUBSPACE(JS)%data
+      write(nulout,'(I3,X,E12.4)') JS, ZALPHA
+    ENDDO
+    ZNORMV8=DOT_PRODUCT(YL_ZVAZX,YL_ZVAZX)
+  ENDIF
 !     - from pseudo-variables to IFS-variables in complex space
 
-  YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
+  YL_ZVAZX%data =YL_ZVAZX%data  * YRSCALPSQRT%data 
 
 !     - norm control
 
@@ -274,7 +292,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
     CALL CHAVARIN (YL_ZVAZG)
   ENDIF
 
-!     - linear integration (adjoint if calculationg EOFs)
+!     - linear integration (adjoint if calculating EOFs)
 
   N1HIS=0
   CALL CNT3TL
@@ -338,6 +356,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 !     - norm control
 
   CALL SCAAS(idum,YL_ZVAZG,YL_ZVAZG,ZNORMV5)
+
 
 !     - Trapezoidal rule integration gives weight 0.5 to end points
 
@@ -437,6 +456,21 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   YD_PVAZOUT%data = YL_ZVAZG%data * YSCALPSQRT%data
 
+
+!     - (adjoint of ) project into subspace
+  ZNORMV9=DOT_PRODUCT(YD_PVAZOUT,YD_PVAZOUT)
+  IF (L_SUBSPACE_SVS) THEN
+    YL_ZVAZX=YD_PVAZOUT
+    WRITE(NULOUT,*) 'OPK: (adj) projection in subspace; JS, ZALPHA '
+    DO JS=1, N_DIM_SUBSPACE
+      ZALPHA=DOT_PRODUCT(YD_PVAZOUT,YV_SUBSPACE(JS))
+      YL_ZVAZX%data = YL_ZVAZX%data - ZALPHA * YV_SUBSPACE(JS)%data
+      write(nulout,'(I3,X,E12.4)') JS, ZALPHA
+    ENDDO
+    YD_PVAZOUT=YL_ZVAZX
+    ZNORMV10=DOT_PRODUCT(YD_PVAZOUT,YD_PVAZOUT)
+  ENDIF
+
 !     - Trapezoidal rule integration. Add end point and multiply by dt
 
   IF (L_SOS) THEN
@@ -463,18 +497,24 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
   WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V0lan: input vector (pseudo vars.)'')')
+  WRITE(NULOUT,'('' V8: input vector projected into subspace (ifs vars.)'')')
+  WRITE(NULOUT,'('' V0: input vector    (ifs vars.)'')')
   WRITE(NULOUT,'('' V7: vector after SPTRLCZTL (t=0) '')')
   WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
   WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
   WRITE(NULOUT,'('' V4: vector after SPTRLCZTL (t=end) '')')
   WRITE(NULOUT,'('' V5: vector before adj int '')')
-  WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V6: output vector (ifs vars.)'')')
+  WRITE(NULOUT,'('' V9: output vector (pseudo vars.)'')')
+  WRITE(NULOUT,'('' V10:proj.output vector (pseudo vars.)'')')
+  WRITE(NULOUT,'('' V6lan:   output vector (pseudo vars.)'')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
   WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V8|2= '',E26.20)') ZNORMV8
   WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
   WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
   WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
@@ -482,6 +522,8 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
   WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
   WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
   WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
+  WRITE(NULOUT,'(''     |V9|2= '',E26.20)') ZNORMV9
+  WRITE(NULOUT,'(''    |V10|2= '',E26.20)') ZNORMV10
   WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2

@@ -305,7 +305,7 @@
           IF ( L_GEOPOINTS ) 
      &      WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
         ENDIF
-
+ 
       ENDDO BOUCLE_MESSAGE
 
 !-----------------------------------------------------------------------

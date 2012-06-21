@@ -71,43 +71,36 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ----------------
 
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',0,ZHOOK_HANDLE)
-IF(.NOT.LOBS)      GO TO 200
 
 !*       1.    Check if timeslot(s) to be used with this timestep
 !              --------------------------------------------------
 
-ZSTATI = REAL(NINT(NSTEP*TSTEP),JPRB)
-LLFIRST  = .TRUE.
-100 CONTINUE
-IF(NTSLVSTST(KACTIM) == NSTEP ) THEN
-  NTSLOTNO  = KACTIM
-  IF(LLFIRST) THEN
-    LLFIRST  = .FALSE.
-    NTSLOTNOS = KACTIM
-  ENDIF
-  NTSLOTNOE = KACTIM
-  KACTIM    = KACTIM + 1
-  IF (NITER4D == 0 ) THEN
-    WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3 &
-     & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
-     & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
-     & NTSLOTNO,NSTEP,ZSTATI  
-  ENDIF
-  IF(LOBS)      THEN
+IF(LOBS)THEN
+  ZSTATI = REAL(NINT(NSTEP*TSTEP),JPRB)
+  LLFIRST  = .TRUE.
+
+  DO WHILE(NTSLVSTST(KACTIM) == NSTEP ) 
+    NTSLOTNO  = KACTIM
+    IF(LLFIRST) THEN
+      LLFIRST  = .FALSE.
+      NTSLOTNOS = KACTIM
+    ENDIF
+    NTSLOTNOE = KACTIM
+    KACTIM    = KACTIM + 1
+    IF (NITER4D == 0 ) THEN
+      WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3 &
+       & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
+       & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
+       & NTSLOTNO,NSTEP,ZSTATI  
+    ENDIF
     CALL OBSPREP('V')
-  ENDIF
-  IF(NOBTOTG > 0) THEN
-    LDSLOT=.TRUE.
-    GO TO 100
-  ENDIF
+    IF(NOBTOTG > 0) THEN
+      LDSLOT=.TRUE.
+    ENDIF
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
-
-!*       2.    End
-!              ---
-
-200 CONTINUE
 
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',1,ZHOOK_HANDLE)
 END SUBROUTINE CHKOBTIM

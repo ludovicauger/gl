@@ -22,9 +22,11 @@ END TYPE TAB_LN
 INTEGER(KIND=JPIM), PARAMETER :: JPNVAS = 9  ! atmosphere standard
 INTEGER(KIND=JPIM), PARAMETER :: JPNVS=19, JPEOTO=5, JPEOPO=5 ! mod stat
 INTEGER(KIND=JPIM), PARAMETER :: JPMXVNM = 200 , JPMXOTP = 10
+INTEGER(KIND=JPIM), PARAMETER :: JPNBWM = 600 ! nb max de wagons par obs 
+INTEGER(KIND=JPIM), PARAMETER :: JPNBSUP = 12 ! nb max de donnees sup (3 blocs 200)
 
 ! unites logiques
-INTEGER(KIND=JPIM) :: NULOUT,NULOBI,NULOBO,NULFLN,NULNAM,NULFLI
+INTEGER(KIND=JPIM) :: NULOUT,NULOBI,NULOBO,NULFLN,NULNAM
 
 ! valeurs manquantes
 INTEGER(KIND=JPIM) :: NABSI, NABSO
@@ -32,6 +34,7 @@ REAL(KIND=JPRB) :: RABSI, RABSO
 
 ! namelist
 logical :: LLPRINT
+logical :: L_AIRSBT_VISNIR, L_AIRSBT_WCH
 
 ! passif/actif
 INTEGER(KIND=JPIM) :: IPACTIF(JPMXVNM), IPPASSIF(JPMXVNM)
@@ -59,7 +62,7 @@ REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)  ! module arpege qaeteo
 
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE,NRESO
-REAL(KIND=JPRB), allocatable :: ZOBIN(:)      ! donnees entrees real
+REAL(KIND=JPRB), allocatable :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:) ! donnees entrees 
 character(8), allocatable :: CLSID(:) ! indicatif des obs
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
@@ -67,9 +70,8 @@ REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 ! pointeurs, compteurs de donnees
 INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, INBWAG
 INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
-INTEGER(KIND=JPIM) :: TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS
+INTEGER(KIND=JPIM), allocatable :: IT_DATE_SLOT(:,:) 
 INTEGER(KIND=JPIM) :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
-INTEGER(KIND=JPIM), allocatable :: IADRO(:) ! adresse des obs 
 
 ! listes noires
 INTEGER(KIND=JPIM) :: INBLNDIAP(JPNOTP), INBLNLOC

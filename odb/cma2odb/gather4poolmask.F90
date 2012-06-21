@@ -29,8 +29,8 @@ TYPE g4p_t
   ! Entries# 2 + 3xnrows + (1..nrows)   :        Data set#4: body count per set#1 & set#2
   ! Entries# 2 + 4xnrows + (1..nrows)   :        Data set#5: max bodylen in set#1 & set#2
   ! Entries# 2 + 5xnrows + (1..nrows)   :        Data set#6: satinst (i.e. BUFR/WMO "sensor")
-INTEGER(KIND=JPIM), pointer :: packbuf(:) 
-TYPE(g4p_t), pointer :: next
+  INTEGER(KIND=JPIM), pointer :: packbuf(:) 
+  TYPE(g4p_t), pointer :: next
 END TYPE g4p_t
 
 TYPE(g4p_t), pointer :: g4p, new, next
@@ -103,7 +103,6 @@ if (poolmask_file /= ' ') then
   endif
 endif
 
-call helber('Begin GATHER4POOLMASK: file='//trim(poolmask_file))
 
 !== Pool information
 
@@ -127,8 +126,8 @@ do jpool=1,nmypools
   iversion = 0
   iret = 0
   CALL getdb('GATHER4POOLMASK', iversion, iret, &
-   & info, size(info), zinfo, size(zinfo), &
-   & -1, -1, ipoolno, -1, -1, -1) !-- allocates MOBHDR & MOBODY 
+             info, size(info), zinfo, size(zinfo), &
+             -1, -1, ipoolno, -1, -1, -1) !-- allocates MOBHDR & MOBODY
 
   if (iret > 0) then
     nrows = NROWS_MOBHDR
@@ -152,7 +151,8 @@ do jpool=1,nmypools
     offset = nhead + (jset-1)*nrows
     do j=1,nrows
       iobstype = MOBHDR(j, MDBOTP)
-      icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+!     icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+      icodetype = MOBHDR(j, MDB_CODETYPE_AT_HDR)
       isensor = MOBHDR(j, MDBSSIA)
       if (isensor < 0 .or. abs(isensor) == abs(NMDI)) isensor = 0
       MOBHDR(j, MDBSSIA) = isensor
@@ -160,8 +160,8 @@ do jpool=1,nmypools
       !                      4 digits in sensor  [0000..9999]
       !                  ca. 4 digits in codetype [0000..1023]
       new%packbuf(offset+j) = min(99,max(0,iobstype))  + &
-       & 100 * min(9999,max(0,isensor)) + &
-       & 1000000 * min(1023,max(0,icodetype)) 
+                        100 * min(9999,max(0,isensor)) + &
+                    1000000 * min(1023,max(0,icodetype))
     enddo
 
 !   #-- set#2
@@ -181,8 +181,8 @@ do jpool=1,nmypools
       !                      3 digits in subtype  [000..999]
       !                  ca. 4 digits in tslot    [0000..1023]
       new%packbuf(offset+j) =  min(999,max(0,ibufrtype)) + &
-       & 1000 * min(999,max(0,isubtype))  + &
-       & 1000000 * min(1023,max(0,itslot)) 
+                        1000 * min(999,max(0,isubtype))  + &
+                     1000000 * min(1023,max(0,itslot))
     enddo
 
 !   #-- Prepare for sets 3 .. 6
@@ -207,22 +207,24 @@ do jpool=1,nmypools
     do j=1,nrows
       itslot = MOBHDR(j, MDB_TSLOT_AT_INDEX)
       iobstype = MOBHDR(j, MDBOTP)
-      icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+!     icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+      icodetype = MOBHDR(j, MDB_CODETYPE_AT_HDR)
       isensor = MOBHDR(j, MDBSSIA)
 
       LLmask(1:nrows_body) = &
-       & (MOBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
-       & (MOBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
-       & (MOBODY(1:nrows_body, MDB_OBSCHAR_D_CODETYPE_AT_HDR) == icodetype) .AND. &
-       & (MOBODY(1:nrows_body, MDBSSIA) == isensor) 
+       (MOBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
+       (MOBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
+!      (MOBODY(1:nrows_body, MDB_OBSCHAR_D_CODETYPE_AT_HDR) == icodetype) .AND. &
+       (MOBODY(1:nrows_body, MDB_CODETYPE_AT_HDR) == icodetype) .AND. &
+       (MOBODY(1:nrows_body, MDBSSIA) == isensor)
 
       isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
       isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
-      LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND.  &
-       & (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
-       & (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
-       & (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst) 
+      LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND. & 
+        (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
+        (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
+        (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
 
       numhdr(j)  = count(LLmask(1:nrows_body))
       numbody(j) = sum(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
@@ -575,7 +577,6 @@ deallocate(mypools)
 deallocate(poolno_refcount)
 deallocate(empty_poolnos)
 
-call helber('End GATHER4POOLMASK')
 IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',1,ZHOOK_HANDLE)
 
 contains

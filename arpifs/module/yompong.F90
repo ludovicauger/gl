@@ -6,38 +6,33 @@ IMPLICIT NONE
 
 SAVE
 
-!===========   SPONGE FUNCTION  ==========================
+!------------- sponge function ---------------------------
 
-!  REPONGH(0:NFLEVG) : SPONGE FUNCTION AT HALF LEVELS
-!  REPONGF(  NFLEVG) : SPONGE FUNCTION AT FULL LEVELS
+!  REPONGH(0:NFLEVG) - sponge function at half levels
+!  REPONGF(  NFLEVG) - sponge function at full levels
 
-!===========   BACKGROUND FIELDS =========================
+!------------- background fields -------------------------
 
-!  RT_SPNG(NFLEVG)   : BACKGROUND TEMPERATURE PROFILE
-!  RU_SPNG(NFLEVG)   : BACKGROUND U-WIND PROFILE
-!  RV_SPNG(NFLEVG)   : BACKGROUND V-WIND PROFILE
+!  RT_SPNG(NFLEVG)   - background temperature profile
+!  RU_SPNG(NFLEVG)   - background U-wind profile
+!  RV_SPNG(NFLEVG)   - background V-wind profile
 
-!  RT00              : BACKGROUND TEMPERATURE FOR OLD SPONGE
-!  RU00              : BACKGROUND U-WIND FOR OLD SPONGE
-!  RV00              : BACKGROUND V-WIND FOR OLD SPONGE
+!------------- sponge coefficients -----------------------
 
-!===========   SPONGE COEFFICIENTS =======================
+!  REPONBT           - bottom of the sponge layer [m]
+!  REPONTP           - top of the sponge layer    [m]
+!  REPONTAU          - time scale of absorption   [s]
 
-!  REPONBT           : BOTTOM OF THE SPONGE LAYER [m]
-!  REPONTP           : TOP OF THE SPONGE LAYER    [m]
-!  REPONTAU          : TIME SCALE OF ABSORPTION   [s]
+!------------- sponge activation -------------------------
 
-!===========   SPONGE ACTIVATION =========================
-
-!  NSPONGE           : TYPE OF SPONGE:
-!                        0 - SPONGE IS OFF
-!                        1 - OLD SPONGE
-!                        2 - NEW SPONGE
-!=========================================================
+!  NSPONGE           - sponge activation:
+!                        0 - sponge off
+!                        2 - sponge on
+!---------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: NSPONGE
 
-REAL(KIND=JPRB) :: REPONBT, REPONTP, REPONTAU, RT00, RU00, RV00
+REAL(KIND=JPRB) :: REPONBT, REPONTP, REPONTAU
 
 REAL(KIND=JPRB), ALLOCATABLE :: REPONGH(:)
 REAL(KIND=JPRB), ALLOCATABLE :: REPONGF(:)
@@ -45,7 +40,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: RT_SPNG(:)
 REAL(KIND=JPRB), ALLOCATABLE :: RU_SPNG(:)
 REAL(KIND=JPRB), ALLOCATABLE :: RV_SPNG(:)
 
-!=========================================================
+!---------------------------------------------------------
 
 END MODULE YOMPONG
 

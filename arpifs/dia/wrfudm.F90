@@ -59,11 +59,11 @@ SUBROUTINE WRFUDM(KNUMER)
 !    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
 !    R. El Khatib : 02-21-20 Cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        -----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
@@ -84,10 +84,7 @@ INTEGER(KIND=JPIM) :: ILEV(NFDCFU), IPAR(NFDCFU)
 INTEGER(KIND=JPIM) :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
+#include "sc2rdg.intfb.h"
 #include "wrgp2fa.intfb.h"
 
 !     ---------------------------------------------------------------

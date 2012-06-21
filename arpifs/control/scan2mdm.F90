@@ -1,4 +1,5 @@
 SUBROUTINE SCAN2MDM(CDCONF)
+
 !****-------------------------------------------------------------------
 !**** *SCAN2MDM* - Grid-point space computations
 !****-------------------------------------------------------------------
@@ -34,80 +35,83 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !     -------
 !        Mats Hamrud   *ECMWF*
 
-!     Modifications.
-!     --------------
-!     L. Isaksen 97-05-05 : Distributed memory version of SCAN2MSM
-!     E.Andersson 97-11-17 : Introduce O3 and CIW to obs points
-!     E. Holm    97-12-18  : Ozone included in assimilation/Eulerian model
-!     L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
-!     P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
-!     R.El Khatib 97-06-02: 3 NH fields
-!     F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
-!     K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
-!        relative to the halo.
-!        - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
-!        - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
-!        - call to FPADD3P replaced by a simple memory transfer.
-!     K. YESSAD 98-07-31: Removal of useless RSQM2 in 'CALL CPG'.
-!        Modified 98-08-10 by K. YESSAD : removal of LRPOLE option.
-!        - removal of false comments about calls to SC2GTP.
-!        R.El Khatib 98-08-27: cleanup adiabatic pp.
-!        98-10-08 R.El Khatib remove useless ISTGLO while calling
-!                 ENDVPOS or HPOSLAG ; fullpos communications only if
-!                 NFPWIDE >0
-!        G. Mozdzynski 98-10-27: save grid-point trajectory
-!        D. Dent       99-05-06: support for log surface pressure in FULL-POS
-!        D.Salmond     99-08   : Remove NSLBCT for LMESSP=.TRUE.
-!        99-04-01 R.El Khatib use ZGP(1,IEVT0 ,IBL) in fullpos
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 98-12-02 by K. YESSAD: new option LRADVTORO.
-!        R.El Khatib   00-04-18 Allocation of fullpos buffer HFPBUF moved from
-!                               stepo saves memory
-!        D. Dent & D.Salmond 99-09-27: 'On demand' SL communications
-!        00-07-28 R.El Khatib fullpos buffer 2 only in new conf. 'G' ; 
-!                             reorganize fullpos conf(5:5)
-!        D. Dent       00-04-12: Support for computation of 
-!                                Montgomery geopotential in full-pos
-!     C. Temperton 00-02-11: computation of NVSEP (used in S/L adjoint)
-!     C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
-!     Y. Tremolet  00-08-09: use module TRAJECTORY
-!     M. Fisher    00-10-26: wavelet Jb and Jb vertocal coordinate
-!     M. Hamrud    00-10-25: Transform package
-!     C. Fischer   01-03-06: Merge LAM version into global code
-!     K. YESSAD    01-08-20: complete rewriting and cleaning of CPG.
-!     C. Fischer   01-11-15: small bugfix for aladin Jo computation (AL15_op2)
-!     C. Fischer   01-03-06: Merge LAM version into global code
-!     C. Temperton 01-07-12: repair shallow-water code
-!     D.Salmond    01-06-20: Introduce GP_MODEL
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!     R. El Khatib 01-08-07: Pruning options
-!     J. Vivoda  03-2002     PC schemes for NH dynamics (LPC_XXXX keys)
-!     P. Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
-!     G. Desroziers 02-09-16 : also treat Aladin mean wind trajectory
-!     E. Holm      01-08-24: Move JGNR/I and EJGNRGG/I to SCAN2MTL
-!                            because of new control variable for humidity
-!     R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!     G.Mozdzynski: 02-10-01 support for radiation on-demand comms
-!     C. Fischer   03-07-16: gppaux becomes part of gmv
-!     O.Spaniel    03-04-15: cleaning-a same named entity from modules
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    C. Fischer : 03-06-03 - use igpcomp/ngptot_cap in call to cobs for LAM/Jo
-!      R. El Khatib : 03-08-08 fullpos & gfl
-!     G. Radnoti: 03-10-01 : update calls to eslextpol1
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Y.Seity : 04-01-05 : time stepping only for not coupled GFL(bug LGPQ=T)     
-!      M.Tudor : 04-02-27 : time stepping only for during predictor     
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   L. Isaksen 97-05-05 : Distributed memory version of SCAN2MSM
+!   E.Andersson 97-11-17 : Introduce O3 and CIW to obs points
+!   E. Holm    97-12-18  : Ozone included in assimilation/Eulerian model
+!   L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
+!   P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
+!   R.El Khatib 97-06-02: 3 NH fields
+!   F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
+!   K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
+!      relative to the halo.
+!      - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
+!      - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
+!      - call to FPADD3P replaced by a simple memory transfer.
+!   K. YESSAD 98-07-31: Removal of useless RSQM2 in 'CALL CPG'.
+!      Modified 98-08-10 by K. YESSAD : removal of LRPOLE option.
+!      - removal of false comments about calls to SC2GTP.
+!   R.El Khatib 98-08-27: cleanup adiabatic pp.
+!   98-10-08 R.El Khatib remove useless ISTGLO while calling
+!            ENDVPOS or HPOSLAG ; fullpos communications only if
+!            NFPWIDE >0
+!   G. Mozdzynski 98-10-27: save grid-point trajectory
+!   D. Dent       99-05-06: support for log surface pressure in FULL-POS
+!   D.Salmond     99-08   : Remove NSLBCT for LMESSP=.TRUE.
+!   99-04-01 R.El Khatib use ZGP(1,IEVT0 ,IBL) in fullpos
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!   Modified 98-12-02 by K. YESSAD: new option LRADVTORO.
+!   R.El Khatib   00-04-18 Allocation of fullpos buffer HFPBUF moved from
+!                          stepo saves memory
+!   D. Dent & D.Salmond 99-09-27: 'On demand' SL communications
+!   00-07-28 R.El Khatib fullpos buffer 2 only in new conf. 'G' ; 
+!                        reorganize fullpos conf(5:5)
+!   D. Dent       00-04-12: Support for computation of 
+!                           Montgomery geopotential in full-pos
+!   C. Temperton 00-02-11: computation of NVSEP (used in S/L adjoint)
+!   C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
+!   Y. Tremolet  00-08-09: use module TRAJECTORY
+!   M. Fisher    00-10-26: wavelet Jb and Jb vertocal coordinate
+!   M. Hamrud    00-10-25: Transform package
+!   C. Fischer   01-03-06: Merge LAM version into global code
+!   K. YESSAD    01-08-20: complete rewriting and cleaning of CPG.
+!   C. Fischer   01-11-15: small bugfix for aladin Jo computation (AL15_op2)
+!   C. Fischer   01-03-06: Merge LAM version into global code
+!   C. Temperton 01-07-12: repair shallow-water code
+!   D.Salmond    01-06-20: Introduce GP_MODEL
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib 01-08-07: Pruning options
+!   J. Vivoda  03-2002     PC schemes for NH dynamics (LPC_XXXX keys)
+!   P. Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
+!   G. Desroziers 02-09-16 : also treat Aladin mean wind trajectory
+!   E. Holm      01-08-24: Move JGNR/I and EJGNRGG/I to SCAN2MTL
+!                          because of new control variable for humidity
+!   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!   G.Mozdzynski: 02-10-01 support for radiation on-demand comms
+!   C. Fischer   03-07-16: gppaux becomes part of gmv
+!   O.Spaniel    03-04-15: cleaning-a same named entity from modules
+!   R. El Khatib : 03-04-17 Fullpos improvemnts
+!   C. Fischer : 03-06-03 - use igpcomp/ngptot_cap in call to cobs for LAM/Jo
+!   R. El Khatib : 03-08-08 fullpos & gfl
+!   G. Radnoti: 03-10-01 : update calls to eslextpol1
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   05-Jan-2004 Y. Seity   time stepping only for not coupled GFL(bug LGPQ=T)
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   27-Feb-2004 M. Tudor   time stepping only for during predictor     
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
+!   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
+!   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
+! End Modifications
+!-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
  & NPROMA   ,NGPBLKS  ,NDGSAL   ,&
  & NDGENL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NSTOP    ,LIFSMIN  ,LSPRT    ,&
- & LOBS     ,LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
- & LELAM  ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
+ & LOBS     ,LOBSC1   ,LOBSREF  ,LELAM  ,LPC_FULL, LIFSTRAJ
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDFPB  , ONLY : HFPBUF   ,NLENHFPB ,NSTAHFPB
 USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOT_CAP
@@ -137,20 +141,19 @@ USE QALORI   , ONLY : QCAGUE
 USE PTRGP0   , ONLY : MCANRI0
 USE YOMMASK  , ONLY : NFIXSFLD, LSLONDEM_ACTIVE, MASK_SL2
 USE YOMSP    , ONLY : SPA3,   SPSP,   SPA1
-USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJSAVE_CST, LTRAJHR, &
+USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
  & MTRAJSFC, NGP5, NTRAJ_CST, GET_TRAJ_SFC, &
  & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST  
-USE YOMVAR, ONLY: LTESTVAR
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
 
 USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5  ,MTRENU5  ,&
  & MWRENU5  ,MASNU5   ,MRSNU5   ,MTSNU5  
-USE TESTVAR, ONLY: SAVE_TESTVAR
+USE TESTVAR, ONLY: LTESTINC
 USE YOMAUX   , ONLY : MSVDAUXT1 &
  & ,MFLDSGT1AUX,MFLDSGT0AUX  
 
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,YEXT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,YEXT, NGFL_EXT
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1
 
 !     ------------------------------------------------------------------
@@ -166,25 +169,29 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZFPBUF1(:,:)
 REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZZGPD,ZGPD,ZGP5,ZGP5CST
+REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZZGPD,ZGPD
+REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZGP5,ZGP5CST
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
 
+REAL(KIND=JPRB) :: ZGFL(NPROMA,NFLEVG,NGFL_EXT)
+REAL(KIND=JPRB) :: ZGFLL(NPROMA,NFLEVG,NGFL_EXT), ZGFLM(NPROMA,NFLEVG,NGFL_EXT)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 INTEGER(KIND=JPIM) :: IAFPB1, IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
  & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, &
- & JKGLO, JROF, JLEV, IBLK, ILEV, JL, JI, IDUM, &
- & IGPCOMP, JGFL, ICENDE  
+ & JKGLO, JROF, JLEV, IBLK, JL, JI, &
+ & IGPCOMP, JGFL, ICENDE
 INTEGER(KIND=JPIM) :: IDUMARR(2)
-LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, &
- & LLNHSITER  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: IEXT_MP(NGFL_EXT), IEXT_MPL(NGFL_EXT),IEXT_MPM(NGFL_EXT)
+
+LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP
+LOGICAL :: LLEXT_ACTIVE(NGFL_EXT), LLEXT_CDERS(NGFL_EXT)
 
 !     ------------------------------------------------------------------
 
 INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
 #include "user_clock.h"
 END INTERFACE
 
@@ -202,6 +209,8 @@ END INTERFACE
 #include "ini1scan2m.intfb.h"
 #include "ini2scan2m.intfb.h"
 #include "jbvcoord_interpolate.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
 #include "slextpol1.intfb.h"
@@ -211,6 +220,7 @@ END INTERFACE
 #include "sushfce.intfb.h"
 #include "vec2gpfe.intfb.h"
 #include "vpos.intfb.h"
+#include "save_test4dinc.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -226,10 +236,6 @@ IF (LHOOK) CALL DR_HOOK('SCAN2MDM',0,ZHOOK_HANDLE)
 CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
 
 LLINC=.FALSE.
-
-! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- & ((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')  
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -264,7 +270,6 @@ IF (LFORCEWR) THEN
     IBL=(JKGLO-1)/NPROMA+1
     DO JLEV=1,NFLEVG
       DO JL=1,ICEND
-        ILEV=JLEV-1
         GPFORCEU(JL,JLEV,IBL,0)=GMV(JL,JLEV,YT0%MU,IBL)
         GPFORCEV(JL,JLEV,IBL,0)=GMV(JL,JLEV,YT0%MV,IBL)
         GPFORCET(JL,JLEV,IBL,0)=GMV(JL,JLEV,YT0%MT,IBL)
@@ -287,7 +292,7 @@ IF (LSPRT) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
-    IF     (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
+    IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
       CALL CTVTOT(1,ICEND,&
        & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
        & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL))  
@@ -299,29 +304,36 @@ ENDIF
 
 ! Store surface and grid-point trajectory
 ! ---------------------------------------
-IF (.NOT.LLNHSITER) THEN
 
-  IF (LTRAJSAVE_CST) THEN
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+  IF (LTRAJSAVE.AND.LTRAJCST) THEN
 !   This is a dirty fix.
 !   The trajectory should not contain any constants.
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       IST =1
       IBLK=0
-      CALL GSTATS(1935,0)
       DO JKGLO=1,NGPTOT,NPROMA
         IBLK=IBLK+1
         IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
         CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
         CALL STORE_TRAJ_CST(ZGPD,NSTEP,IBLK,IST,IEND)
       ENDDO
-      CALL GSTATS(1935,1)
       DEALLOCATE(ZGPD)
     ENDIF
   ENDIF
+ENDIF
 
-  IF (LTRAJSAVE.AND..NOT.(LPC_FULL.AND.CDCONF == 'S')) THEN
-    CALL STORE_TRAJ_MAIN(SPA3,SPSP,SPA1,GMV,GMVS,GFL,NSTEP)
+IF (NCURRENT_ITER == 0) THEN
+! Saving main trajectory
+  IF (LTRAJSAVE.AND. &
+     & ((LTRAJHR.AND.LIFSTRAJ).OR.(.NOT.LTRAJHR.AND.LIFSMIN))) THEN
+    ! Write out surface fields. This is always done in grid point space.
+    ! Write out main upper air trajectory at inner-loop resolution 
+    ! in either spectral space (VOR,DIV,T,Q,(O3)) or in grid point 
+    ! space (Q,(O3)). Controlled by LREADGPTRAJ
+    CALL STORE_TRAJ_MAIN(SPA3,SPSP,SPA1,GMV,GMVS,GFL,NSTEP,LREADGPTRAJ)
+    ! Write out surface fields. This is always done in grid point space.
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       IST =1
@@ -335,16 +347,17 @@ IF (.NOT.LLNHSITER) THEN
       DEALLOCATE(ZGPD)
     ENDIF
   ENDIF
+ENDIF
 
-  IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE_CST) THEN
-    IF (LTRAJSAVE) CALL ABOR1('SCAN2MDM: LTRAJSAVE should be false.')
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+! Forcing surface fields with interpolated trajectory
+  IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE) THEN
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       ALLOCATE(ZGP5(NPROMA,NGP5))
       ALLOCATE(ZGP5CST(NPROMA,NTRAJ_CST))
       IST =1
       IBLK=0
-      CALL GSTATS(1939,0)
       DO JKGLO=1,NGPTOT,NPROMA
         IBLK=IBLK+1
         IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -353,12 +366,12 @@ IF (.NOT.LLNHSITER) THEN
         CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
 
         IF (MTSLNU5>0) THEN
-          DO JI=0,ncss-1
+          DO JI=0,NCSS-1
             ZGPD(:,MTRAJSFC(MTSLNU5+JI))=ZGP5(:,MTSLNU5+JI)
           ENDDO
         ENDIF
         IF (MQLINU5>0) THEN
-          DO JI=0,ncss-1
+          DO JI=0,NCSS-1
             ZGPD(:,MTRAJSFC(MQLINU5+JI))=ZGP5(:,MQLINU5+JI)
           ENDDO
         ENDIF
@@ -376,7 +389,6 @@ IF (.NOT.LLNHSITER) THEN
 
         CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
       ENDDO
-      CALL GSTATS(1939,1)
       DEALLOCATE(ZGPD)
       DEALLOCATE(ZGP5)
       DEALLOCATE(ZGP5CST)
@@ -385,8 +397,8 @@ IF (.NOT.LLNHSITER) THEN
 
 ENDIF
 
-IF (LTESTVAR .and. NCONF==1 .and. NSTOP>1 .and. CDCONF(5:5)=='0') THEN
-  CALL SAVE_TESTVAR(NSTEP)
+IF (LTESTINC .and. NCONF==1 .and. NSTOP>1 .and. CDCONF(5:5)=='0') THEN
+  CALL SAVE_TEST4DINC(NSTEP)
 ENDIF
 
 !*       3.3  COMPARISON WITH OBSERVATIONS.
@@ -396,8 +408,8 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
 !*       3.3.1 NON-LAGGED PART OF COMPUTATIONS
 
   IF (.NOT.ALLOCATED(ZOBBUF1)) ALLOCATE(ZOBBUF1(NASLB1,NFLDOBB1))
-  CALL GSTATS(1991,0)
-!cjfe!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
+  CALL GSTATS(1024,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
   DO JKGLO=1,IGPCOMP,NPROMA
     ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
     ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -424,8 +436,8 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
       ENDIF
     ENDIF
   ENDDO
-!cjfe!$OMP END PARALLEL DO
-  CALL GSTATS(1991,1)
+!$OMP END PARALLEL DO
+  CALL GSTATS(1024,1)
 
 !*       3.3.2 DISTRIBUTED MEMORY : COMMUNICATION BETWEEN PROCESSORS
 
@@ -504,14 +516,40 @@ IF (CDCONF(5:5) /= '0') THEN
     IF (CDCONF(5:5) /= 'Z'.AND.CDCONF(5:5) /= 'E') THEN
       IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
       ALLOCATE(GPP(NPROMA,NFPGT1,NGPBLKS))
+      IF (NGFL_EXT > 0) THEN
+        DO JGFL=1,NGFL_EXT
+          LLEXT_ACTIVE(JGFL)=YEXT(JGFL)%LACTIVE
+          LLEXT_CDERS(JGFL)=YEXT(JGFL)%LCDERS
+          IEXT_MP(JGFL)=YEXT(JGFL)%MP
+          IEXT_MPL(JGFL)=YEXT(JGFL)%MPL
+          IEXT_MPM(JGFL)=YEXT(JGFL)%MPM
+        ENDDO
+      ENDIF
       CALL GSTATS(1435,0)
-!$OMP PARALLEL PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1)
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV,JI,ZGFL,ZGFLL,ZGFLM)
       DO JKGLO=1,NGPTOT,NPROMA
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
         IST1=1
         IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
+        IF (NGFL_EXT > 0) THEN
+          DO JGFL=1,NGFL_EXT
+            DO JLEV=1,NFLEVG
+              DO JI=IST1,IEND1
+                ZGFL(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MP,IBL)
+              ENDDO 
+            ENDDO
+            IF (LLEXT_CDERS(JGFL)) THEN
+              DO JLEV=1,NFLEVG
+                DO JI=IST1,IEND1
+                  ZGFLL(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MPL,IBL)
+                  ZGFLM(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MPM,IBL)
+                ENDDO 
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDIF
         CALL VPOS(CDCONF(5:5),IST1,IEND1,IOFF,                                &
          & GMV(1,1,YT0%MU  ,IBL),GMV(1,1,YT0%MUL ,IBL),GMV(1,1,YT0%MDIV,IBL), &
          & GMV(1,1,YT0%MV  ,IBL),GMV(1,1,YT0%MVL ,IBL),GMV(1,1,YT0%MVOR,IBL), &
@@ -523,17 +561,15 @@ IF (CDCONF(5:5) /= '0') THEN
          & YL%LACTIVE,  GFL(1,1,YL%MP   ,IBL),                                &
          & YL%LCDERS,   GFL(1,1,YL%MPL  ,IBL),GFL(1,1,YL%MPM  ,IBL),          &
          & YI%LACTIVE,  GFL(1,1,YI%MP   ,IBL),                                &
-         & YI%LCDERS,   GFL(1,1,YI%MPL  ,IBL),GFL(1,1,YI%MPM  ,IBL),           &
+         & YI%LCDERS,   GFL(1,1,YI%MPL  ,IBL),GFL(1,1,YI%MPM  ,IBL),          &
          & YA%LACTIVE,  GFL(1,1,YA%MP   ,IBL),                                &
          & YA%LCDERS,   GFL(1,1,YA%MPL  ,IBL),GFL(1,1,YA%MPM  ,IBL),          &
          & YO3%LACTIVE, GFL(1,1,YO3%MP  ,IBL),                                &
          & YO3%LCDERS,  GFL(1,1,YO3%MPL ,IBL),GFL(1,1,YO3%MPM,IBL),           &
-         & YEXT%LACTIVE,GFL(1,1,YEXT%MP ,IBL),                                &
-         & YEXT%LCDERS, GFL(1,1,YEXT%MPL,IBL),GFL(1,1,YEXT%MPM,IBL),          &
+         & LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM,                         &
          & OROG(IOFF),RCORI(IOFF),GM(IOFF),OROGL(IOFF),OROGM(IOFF))  
       ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
       CALL GSTATS(1435,1)
       IF (LELAM) THEN
         CALL EBIPOS
@@ -554,10 +590,13 @@ IF (CDCONF(5:5) /= '0') THEN
 
 !*          5.2.1 NON-LAGGED PART OF COMPUTAIONS
 
-    IF (.NOT.ALLOCATED(ZFPBUF1AUX)) ALLOCATE(ZFPBUF1AUX(NPROMA,NFPBFIN))
     IF (.NOT.ALLOCATED(ZFPBUF1)) ALLOCATE(ZFPBUF1(IAFPB1,NFPBFIN))
     IF (.NOT.ALLOCATED(ZPARFP1)) ALLOCATE(ZPARFP1(NFPBFIN))
     ZPARFP1(:)=1.0_JPRB
+    CALL GSTATS(1434,0)
+!$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,JROF,IOFFBL,ZFPBUF1AUX)
+    IF (.NOT.ALLOCATED(ZFPBUF1AUX)) ALLOCATE(ZFPBUF1AUX(NPROMA,NFPBFIN))
+!$OMP DO SCHEDULE(DYNAMIC,1)
     DO JKGLO=1,NGPTOT,NPROMA
       ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
       IBL=(JKGLO-1)/NPROMA+1
@@ -577,7 +616,10 @@ IF (CDCONF(5:5) /= '0') THEN
         ENDIF
       ENDIF
     ENDDO
+!$OMP END DO
     IF (ALLOCATED(ZFPBUF1AUX)) DEALLOCATE(ZFPBUF1AUX)
+!$OMP END PARALLEL
+    CALL GSTATS(1434,1)
 
 !*          5.2.2 DISTRIBUTED MEMORY: COMMUNICATION BETWEEN PROCESSORS
 
@@ -623,7 +665,6 @@ ENDIF
 
 IF (LLJGNR) THEN
 
-  CALL GSTATS(1828,0)
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -659,7 +700,6 @@ IF (LLJGNR) THEN
       CALL ABOR1 ('SCAN2MDM: INVALID VALUE FOR CDCONF(6:6)')
     ENDIF
   ENDDO
-  CALL GSTATS(1828,1)
 ENDIF
 
 !*       6.2  GRID POINT CALCULATIONS FOR CANARI
@@ -777,15 +817,29 @@ CALL GSTATS(8,1)
 
 IF (CDCONF(7:7) /= '0') THEN
   LLADNMI= CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
-  IF(.NOT.LLADNMI.AND..NOT.LLHFP.AND..NOT.LLVFP.AND..NOT.LLNHSITER &
-    & .AND..NOT.(LPC_FULL.AND.CDCONF == 'S')) THEN
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-        IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN 
-          GFL(:,:,YGFLC(JGFL)%MP,:) = GFLT1(:,:,YGFLC(JGFL)%MP1,:)
+  IF(.NOT.LLADNMI.AND..NOT.LLHFP.AND..NOT.LLVFP.AND.&
+   &((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+    ! ??? Must it be done for the corrector of LPC_FULL ???
+    CALL GSTATS(1032,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JGFL,JLEV,JL)
+    DO JKGLO=1,NGPTOT,NPROMA
+     IBL=(JKGLO-1)/NPROMA+1
+     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      DO JGFL=1,YGFL%NUMFLDS
+        IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
+          IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN
+            DO JLEV=1,NFLEVG
+              DO JL=1,ICEND
+                GFL(JL,JLEV,YGFLC(JGFL)%MP,IBL) = &
+                 & GFLT1(JL,JLEV,YGFLC(JGFL)%MP1,IBL)
+              ENDDO
+          ENDDO
+          ENDIF
         ENDIF
-      ENDIF
+      ENDDO
     ENDDO
+!$OMP END PARALLEL DO
+    CALL GSTATS(1032,1)
   ENDIF
 ENDIF
 

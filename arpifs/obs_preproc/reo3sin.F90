@@ -47,12 +47,12 @@ SUBROUTINE REO3SIN(KTSP ,&
 !        Antje Dethof: 2003-04-28 Put instrument type into odb
 !        Antje Dethof: 2003-08-14 Check min value of obs error
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDB
 USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
 USE YOMCST   , ONLY : RTT      
@@ -79,7 +79,7 @@ LOGICAL           ,INTENT(OUT)   :: LDTAKEN
 INTEGER(KIND=JPIM) :: IOBDATE, &
  & IOBTIME, &
  & IVNM, &
- & ISTID, INSTYP, ISCHAN, ISINS, ISDPT, IOBCHAR, IREPST  
+ & ISTID, INSTYP, ISCHAN, ISINS, ISDPT, IREPST  
 INTEGER(KIND=JPIM) ::  ISATID, IPROTYP, IFLDVIEW, IQRETRIE, &
  & INORETLY  
 
@@ -100,8 +100,7 @@ LOGICAL :: LLFAIL, LLREMOVE
 
 CHARACTER (LEN = 8) :: CLSTID
 
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG, &
- & ZLAT, ZLON, &
+REAL(KIND=JPRB) :: ZLAT, ZLON, &
  & ZTIMDIF, &
  & ZWEIGHT, ZLATFV1, ZLONFV1, ZLATFV2, ZLONFV2, ZLATFV3, ZLONFV3, &
  & ZLATFV4, ZLONFV4, ZSOLELE, ZCLOCOV, ZCLOTPRE  
@@ -129,7 +128,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "finoerr.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
-#include "obschar.intfb.h"
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
 #include "reo3be.intfb.h"
@@ -153,7 +151,6 @@ ZLAT   = ROBHDR(KTSP ,MDBLAT) * RDEGREES
 ZLON   = ROBHDR(KTSP ,MDBLON) * RDEGREES
 IOBDATE= MOBHDR(KTSP ,MDBDAT)
 IOBTIME= MOBHDR(KTSP ,MDBETM)
-IOBCHAR= MOBHDR(KTSP ,MDBOCH)
 CLSTID = TRANSFER(ROBHDR(KTSP ,MDBSID), CLSTID)
 ISTID  = 0
 !READ(CLSTID(1:8),'(A8)') ISTID
@@ -188,8 +185,8 @@ INSTYP  = SATHDR(KTSP ,MDBRO3IT )
 !*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
 !                       CHARACTERISTICS
 
-CALL OBSCHAR('INST TYP',KOBTYP,KCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
-MOBHDR(KTSP ,MDBOCH) = IOBCHAR
+MOBHDR(KTSP ,MDB_INSTTYPE_AT_HDR) = INSTYP
+
 !*
 !-----------------------------------------------------------------------
 

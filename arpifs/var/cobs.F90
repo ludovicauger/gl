@@ -38,11 +38,12 @@ SUBROUTINE COBS(KSTART,KPROF,KSTGLO,KPROFE,&
 !     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !     M.Hamrud     03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    18-Mar-2004 Option for model bias
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   
 USE YOMDPHY  , ONLY : NGP      ,NVCLIV
 USE YOMCT0   , ONLY : LCANARI  ,LOBSC1   ,LOBSREF  ,&
@@ -64,9 +65,11 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFITM   ,&
 USE YOMCT3   , ONLY : NSTEP
 USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 USE YOMMP    , ONLY : NSLCORE   ,NASLB1
+USE YOMVAR, ONLY: LMODERR
+USE MODEL_ERROR, ONLY: LMODBIAS, GPMODERR
 USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
 USE YOM_YGFL , ONLY : YGFL ,YQ, YL, YI, YO3, YA
-!    -------------------------------------------------------------------
+USE GRIDPOINT_FIELDS
 
 IMPLICIT NONE
 
@@ -104,14 +107,11 @@ INTEGER(KIND=JPIM) :: IBLK, IEND, IENDC, ILEV, ILEVCC, ILEVCIW,&
  & IOBB1WL, &
  & IOBB1WS, IOBB1XOR, IOBB1XSN, IOBB1XTP, IOBB1XTS, &
  & IOBB1XWP, IOBB1XWS, IOBB1Z0, IOBB1Z0H, IOBBUF1, &
- & IPCT, IST, ISTC, JFLD, JLEV, JROF,ISTF,IROF  
+ & IPCT, IST, ISTC, JFLD, JLEV, JROF,ISTF,IROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -298,6 +298,47 @@ DO JROF = IST , IEND
   IROF = ISLCORE(JROF)
   PB1(IROF,IOBB1SP) = PGMVS(JROF,YT0%MSP)
 ENDDO
+
+! Add model bias
+! --------------
+IF (LMODERR.AND.LMODBIAS) THEN
+  IBLK=(KSTGLO-1)/NPROMA+1
+
+  IF (.NOT.ASSOCIATED(GPMODERR%W_U)) CALL ABOR1('COBSAD: W_U not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%W_V)) CALL ABOR1('COBSAD: W_V not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%TEM)) CALL ABOR1('COBSAD: TEM not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%HUM)) CALL ABOR1('COBSAD: HUM not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%SPR)) CALL ABOR1('COBSAD: SPR not associated')
+  IF (.NOT.ASSOCIATED(GPMODERR%OZN).AND.YO3%LACTIVE) &
+    & CALL ABOR1('COBSAD: OZN not associated')
+
+  DO JLEV = 1 , NFLEVG
+    ILEVU  = IOBB1U  + JLEV-1
+    ILEVV  = IOBB1V  + JLEV-1
+    ILEVT  = IOBB1T  + JLEV-1
+    ILEVQ  = IOBB1Q  + JLEV-1
+    ILEVO3 = IOBB1O3 + JLEV-1
+
+    DO JROF = IST , IEND
+      IROF = ISLCORE(JROF)
+
+      PB1(IROF,ILEVU)=PB1(IROF,ILEVU) + GPMODERR%W_U(jrof,jlev,iblk)*PGM(JROF)
+      PB1(IROF,ILEVV)=PB1(IROF,ILEVV) + GPMODERR%W_V(jrof,jlev,iblk)*PGM(JROF)
+
+      PB1(IROF,ILEVT)=PB1(IROF,ILEVT) + GPMODERR%TEM(jrof,jlev,iblk)
+      PB1(IROF,ILEVQ)=PB1(IROF,ILEVQ) + GPMODERR%HUM(jrof,jlev,iblk)
+
+      IF (YO3%LACTIVE) THEN
+        PB1(IROF,ILEVO3)=PB1(IROF,ILEVO3) + GPMODERR%OZN(jrof,jlev,iblk)
+      ENDIF
+    ENDDO
+  ENDDO
+
+  DO JROF = IST , IEND
+    IROF = ISLCORE(JROF)
+    PB1(IROF,IOBB1SP) = PB1(IROF,IOBB1SP) + GPMODERR%SPR(jrof,iblk)
+  ENDDO
+ENDIF
 
 !*       3.1.3 PHYSICAL AND CONSTANT FIELDS
 

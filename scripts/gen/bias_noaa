@@ -1,5 +1,5 @@
 :
-#bias_noaa       version:  20030806
+#bias_noaa       version:  20040428
 set -euxv
 
 #=======================================================================
@@ -262,77 +262,16 @@ export MAXCHAN IYREG ICLD LNDCH
 #=======================================================================
 
 export CYDATE
-if [[ $PERIOD_4D -gt $PERIOD ]] ; then
-  hinc=$(( PERIOD_4D - PERIOD ))
-  CYDATE=$( newdate  $BASETIME  -$hinc )
-else
-  CYDATE=$BASETIME
-fi
-
-while [[ $CYDATE -le $BASETIME ]] ; do
-  bias_calc
-  CYDATE=$( newdate  $CYDATE  $PERIOD )
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hour_inc=0
+while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hour_inc=$(( hour_inc - PERIOD ))
 done
 
-#=======================================================================
-# time series plotting                               
-#=======================================================================
-
-#--------------------
-   histdir=$WORK/bias_noaa
-   echo  $histdir
-   workdir=$histdir/work
-   webdir=$histdir/web
-  if [[ $BIAS_OFFLINE -eq 0 ]] ; then
-   CHECK_DIR $workdir
-   CHECK_DIR $webdir
-  else
-     [[ ! -d $workdir    ]]    && mkdir -p -m 755 $workdir
-     [[ ! -d $webdir ]]     && mkdir -p -m 755 $webdir
-  fi
-
-  rm -rf $webdir/* $workdir/*
-
-  cd $workdir
-  num_band=6              # Number of lat bands
-  date_start=$( newdate -D $BASETIME -30)00
-  date_end=$BASETIME
-
-  count=0
-  while (( count < NUM_SAT )) ; do
-    if [[ ${USE_SAT[$count]} -eq 1 ]] ; then
-      idn=${SATID[$count]}
-      sens=${SENSOR[$count]}
-
-      rm -f fort.10
-      ln -s $histdir/hist_file_${idn}_${sens}  fort.10
-
-      bcount=1
-      while (( bcount <= num_band )) ; do
-        cat > nml_hist  << EOF
-          &HISTNL
-            expv='${EXPVER}'
-            isat = $idn
-            istart=$date_start
-            iend  =$date_end
-            lmean=.f.
-            lpap='A4'
-            ibsel=$bcount
-            isensor=$sens
-            noaaid=${NOAAID[$count]}
-          /
-EOF
- if [[ $BIAS_OFFLINE -eq 0 ]] ; then
-        cycle_history < nml_hist > cycle_hist_ps.out
- else
-        $LPATH/cycle_history < nml_hist > cycle_hist_ps.out
- fi
-        mv ps $webdir/cycle_histx_${idn}_${sens}_${bcount}_${EXPVER}.ps
-        bcount=$(($bcount + 1))
-      done
-    fi
-    count=$(($count + 1))
-  done
-
+while [[ $hour_inc -lt $window_end_4d ]] ; do
+  CYDATE=$( newdate  $BASETIME  $hour_inc )
+  bias_calc
+  hour_inc=$(( hour_inc + PERIOD ))
+done
 
 exit

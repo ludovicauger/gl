@@ -14,11 +14,11 @@ logical  , intent(in)  :: ldenforce
 INTEGER(KIND=JPIM), intent(out) :: kvhandle
 
 TYPE :: viewlist_t
-INTEGER(KIND=JPIM) ::  handle
-INTEGER(KIND=JPIM) :: vhandle
-CHARACTER(LEN=128) :: view
-CHARACTER(LEN=32)  :: dbname
-TYPE (viewlist_t), POINTER :: next
+   INTEGER(KIND=JPIM) ::  handle
+   INTEGER(KIND=JPIM) :: vhandle
+   CHARACTER(LEN=128) :: view
+   CHARACTER(LEN=32)  :: dbname
+   TYPE (viewlist_t), POINTER :: next
 END TYPE viewlist_t
 
 logical :: LLfound
@@ -63,6 +63,7 @@ if (.not. LLfound) then
 
   pv%handle = ihandle
   pv%vhandle = ODB_addview(ihandle, cdview)
+  pv%vhandle = 0
   pv%view = cdview
   pv%dbname = cdname
   nullify(pv%next)
@@ -72,9 +73,9 @@ if (.not. LLfound) then
   vcount = vcount + 1
 
   if (ODBMP_myproc == 1) write(0,*) &
-   & 'ADDVIEWDB("'//trim(cdview)//'" : db="'//trim(cdname)//&
-   & '") : total#, dbhandle, viewhandle =',&
-   & vcount, ihandle, kvhandle 
+    'ADDVIEWDB("'//trim(cdview)//'" : db="'//trim(cdname)//&
+     '") : total#, dbhandle, viewhandle =',&
+     vcount, ihandle, kvhandle
 endif
 
 
@@ -82,8 +83,8 @@ if (L_debug .and. ODBMP_myproc == 1) then
   write(0,*)'*** addviewdb("'//trim(cdview)//'") : ',ihandle,vcount,ldenforce
   pv => v
   do while (associated(pv))
-    write(0,*) '"'//trim(pv%view)//'" : handle = ', pv%handle
-    pv => pv%next
+     write(0,*) '"'//trim(pv%view)//'" : handle = ', pv%handle
+     pv => pv%next
   enddo
 endif
 

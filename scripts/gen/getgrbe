@@ -1,5 +1,5 @@
 :
-#getgrbe       version:  20031120
+#getgrbe       version:  20040512
 set -euxv
 
 #=======================================================================
@@ -106,6 +106,7 @@ fi
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  class=$REINICLASS
   stream=$REINISTREAM
 fi
 

@@ -167,7 +167,7 @@ SUBROUTINE CUMASTRNAD &
 !    *PTU*          TEMPERATURE IN UPDRAFTS                         K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                    KG/KG
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS              KG/KG
-!    *PLUDE*        DETRAINED LIQUID WATER                        KG/(M3*S)
+!    *PLUDE*        DETRAINED LIQUID WATER                        KG/(M2*S)
 !    *PENTH*        INCREMENT OF DRY STATIC ENERGY                 J/(KG*S)
 !    *PMFLXR*       CONVECTIVE RAIN FLUX                          KG/(M2*S)
 !    *PMFLXS*       CONVECTIVE SNOW FLUX                          KG/(M2*S)
@@ -231,7 +231,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV  ,&
- & RTAU  
+ & RTAU     ,LMFSCV  ,LMFPEN  
 USE YOMDIM   , ONLY : NSMAX
 
 IMPLICIT NONE
@@ -345,8 +345,8 @@ INTEGER(KIND=JPIM) ::  IDPL(KLON) ! departure level for convection
 
 REAL(KIND=JPRB) ::     zcape5(klon),                   zheat5(klon)
 
-LOGICAL ::  LLDDRAF(KLON)
-LOGICAL ::  LLO1
+LOGICAL ::  LLDDRAF(KLON), LLDDRAF2(KLON)
+LOGICAL ::  LLO1, LLO2(KLON)
 
 REAL(KIND=JPRB) :: ZTENT55 (KLON,KLEV),        ZTENQ55(KLON,KLEV),&
  & ZTENU55 (KLON,KLEV),        ZTENV55(KLON,KLEV),&
@@ -482,29 +482,29 @@ ENDDO
 !DIR$ IVDEP
 !OCL NOVREC      
 DO JL=KIDIA,KFDIA
-  if (ldcum(jl)) then
+  IF (LDCUM(JL)) THEN
     IKB=KCBOT(JL)
     ZHCBASE5(JL)=RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB)+RLVTT*PQU5(JL,IKB)
-    if(.not.ldcum(jl)) ICTOP0(JL)=-1
-  else
-    zhcbase5(jl)=0.0_JPRB
-  endif
+    IF(.NOT.LDCUM(JL)) ICTOP0(JL)=-1
+  ELSE
+    ZHCBASE5(JL)=0.0_JPRB
+  ENDIF
 ENDDO
 
 !*                 SPECIFY INITIAL CLOUD TYPE
 !*
 
 DO JL=KIDIA,KFDIA
-  if (ldcum(jl)) then
+  IF (LDCUM(JL)) THEN
     ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,ICTOP0(JL))
     IF (ZPBMPT5 >= 2.E4_JPRB) THEN
       KTYPE(JL)=1
     ELSE
       KTYPE(JL)=2
     ENDIF
-  else
-    ktype(jl)=0
-  endif
+  ELSE
+    KTYPE(JL)=0
+  ENDIF
 ENDDO
 
 !*             (C) DETERMINE MOISTURE SUPPLY FOR BOUNDARY LAYER
@@ -515,7 +515,7 @@ ENDDO
 !DIR$ IVDEP
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
-  if (ldcum(jl)) then
+  IF (LDCUM(JL)) THEN
     IKB=KCBOT(JL)
     ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
 
@@ -546,15 +546,15 @@ DO JL=KIDIA,KFDIA
         LDCUM(JL)=.FALSE.
       ENDIF
       ZENTR5(JL)=ENTRSCV
-    endif
+    ENDIF
 
-  else
+  ELSE
 
 ! no buoyancy cloud base from surface
 ! set cloud base mass flux and mixing rate
 ! to default value for safety
 
-    zmfub5(jl)=0.0_JPRB
+    ZMFUB5(JL)=0.0_JPRB
     ZENTR5(JL)=ENTRSCV
   ENDIF
 ENDDO
@@ -597,14 +597,14 @@ CALL CUASCN &
 !DIR$ IVDEP
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
-  if (ldcum(jl)) then
+  IF (LDCUM(JL)) THEN
     ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,KCTOP(JL))
     IF(KTYPE(JL) == 1.AND.ZPBMPT5 < 2.E4_JPRB) KTYPE(JL)=2
     IF(KTYPE(JL) == 2.AND.ZPBMPT5 >= 2.E4_JPRB) KTYPE(JL)=1
     ICTOP0(JL)=KCTOP(JL)
     IF(KTYPE(JL) == 1) ZENTR5(JL)=ENTRPEN
     IF(KTYPE(JL) == 2) ZENTR5(JL)=ENTRSCV
-  endif
+  ENDIF
   ZRFL5(JL)=ZDMFUP5(JL,1)
 ENDDO
 DO JK=2,KLEV
@@ -703,10 +703,10 @@ ENDDO
 !DIR$ IVDEP
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
-  if ( ldcum(jl) .and. (ktype(jl) == 2.or. ktype(jl) == 3) ) THEN
+  IF ( LDCUM(JL) .AND. (KTYPE(JL) == 2.OR. KTYPE(JL) == 3) ) THEN
     IKB=KCBOT(JL)
     IF(PMFD5(JL,IKB) < 0.0_JPRB) THEN
-      ZEPS5=-pmfd5(jl,ikb)/max(zmfub5(jl),1.e-10_JPRB)
+      ZEPS5=-PMFD5(JL,IKB)/MAX(ZMFUB5(JL),1.e-10_JPRB)
     ELSE
       ZEPS5=0.0_JPRB
     ENDIF
@@ -737,9 +737,9 @@ DO JL=KIDIA,KFDIA
 
 ! mid-level convection
 
-    if(ktype(jl) == 3)then
-      zmfub15(jl)=zmfub5(jl)*(1.0_JPRB+zeps5)
-      zmfub15(jl)=min(zmfub15(jl),zmfmax5)
+    IF(KTYPE(JL) == 3)THEN
+      ZMFUB15(JL)=ZMFUB5(JL)*(1.0_JPRB+ZEPS5)
+      ZMFUB15(JL)=MIN(ZMFUB15(JL),ZMFMAX5)
     ENDIF
 
   ENDIF
@@ -800,6 +800,21 @@ CALL CUASCN &
 
 !-----------------------------------------------------------------------
 
+!*    6.5          IN CASE THAT EITHER DEEP OR SHALLOW IS SWITCHED OFF
+!                  RESET LDCUM TO FALSE-> FLUXES SET TO ZERO IN CUFLXN
+!                  ---------------------------------------------------
+
+IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
+  DO JL=KIDIA,KFDIA
+    LLO2(JL)=.FALSE.
+    IF((.NOT.LMFSCV .AND. KTYPE(JL)==2).OR.(.NOT.LMFPEN .AND. KTYPE(JL)==1)) THEN
+      LLO2(JL)=.TRUE.
+      LDCUM(JL)=.FALSE.
+    ENDIF
+  ENDDO
+ENDIF
+!-----------------------------------------------------------------------
+
 !*    7.0          DETERMINE FINAL CONVECTIVE FLUXES IN 'CUFLXN'
 !                  ---------------------------------------------
 
@@ -842,12 +857,12 @@ IF(LMFDUDV) THEN
 
   DO JL=KIDIA,KFDIA
     ZMFS5(JL)=1.0_JPRB
-    LLDDRAF(JL)=LDCUM(JL).AND.KTYPE(JL) == 2 .AND. PTSPHY>1800._JPRB
+    LLDDRAF2(JL)=LDCUM(JL).AND.KTYPE(JL) == 2 .AND. PTSPHY>1800._JPRB
   ENDDO
   DO JK=2,KLEV
     DO JL=KIDIA,KFDIA
-      IF(LLDDRAF(JL)) THEN
-        ZMFMAX5=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
+      IF(LLDDRAF2(JL)) THEN
+        ZMFMAX5=(PAPH5(JL,JK)-PAPH5(JL,JK-1))*ZCONS2
         IF(PMFU5(JL,JK)>ZMFMAX5.AND.JK>=KCTOP(JL)) &
          & ZMFS5(JL)=MIN(ZMFS5(JL),ZMFMAX5/PMFU5(JL,JK))  
       ENDIF
@@ -857,7 +872,7 @@ IF(LMFDUDV) THEN
     DO JL=KIDIA,KFDIA
       ZMFUUS5(JL,JK)=PMFU5(JL,JK)
       ZMFDUS5(JL,JK)=PMFD5(JL,JK)
-      IF(LLDDRAF(JL).AND.JK>=KCTOP(JL)) THEN
+      IF(LLDDRAF2(JL).AND.JK>=KCTOP(JL)-1) THEN
         ZMFUUS5(JL,JK)=PMFU5(JL,JK)*ZMFS5(JL)
         ZMFDUS5(JL,JK)=PMFD5(JL,JK)*ZMFS5(JL)
       ENDIF
@@ -879,6 +894,31 @@ IF(LMFDUDV) THEN
    & ZUU5,     ZUD5,     ZVU5,     ZVD5,&
    & PTENU5,   PTENV5    )  
 
+ENDIF
+
+!----------------------------------------------------------------------
+
+!*   10.           IN CASE THAT EITHER DEEP OR SHALLOW IS SWITCHED OFF
+!                  NEED TO SET SOME VARIABLES A POSTERIORI TO ZERO
+!                  ---------------------------------------------------
+
+IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
+  DO JK=2,KLEV
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL).AND.JK>=KCTOP(JL)-1) THEN
+        PTU5(JL,JK)  =PTEN5(JL,JK)
+        PQU5(JL,JK)  =PQEN5(JL,JK)
+        PLU5(JL,JK)  =0.0_JPRB
+        PENTH5(JL,JK) =0.0_JPRB
+      ENDIF
+    ENDDO
+  ENDDO
+!  DO JL=KIDIA,KFDIA
+!     IF(LLO2(JL)) THEN
+!       KCTOP(JL)=KLEV-1
+!       KCBOT(JL)=KLEV-1
+!     ENDIF
+!  ENDDO
 ENDIF
 
 !----------------------------------------------------------------------
@@ -978,6 +1018,8 @@ CALL CUININAD &
  & PTU,      PQU,      ZTD,      ZQD,&
  & ZUU,      ZVU,      ZUD,      ZVD,&
  & PLU     )  
+
+!----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUMASTRNAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CUMASTRNAD

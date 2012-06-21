@@ -16,7 +16,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
-!                           GPPRE  SPEREE REESPE SPREORD
+!                           GPPRE  SPEREE REESPE
 !                           ETIBIHI EREESPE ESPEREE
 
 !  ARGUMENT D'ENTREE :
@@ -45,27 +45,27 @@ SUBROUTINE CAISSEDM (KGUESS)
 !        - removal of 'LLP' or '.FALSE.' in 'CALL SPEREE'. 
 !        - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !     01-03-20  S. Ivatek-Sahdan call DISSPEC -> call DISSPEC0
+!     03-10-01  M. Hamrud       CY28 Cleaning
+!     04-08-04  F. Taillefer    Back to gridpoint file
 !****------------------------------------------------------------------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGENL   ,NDLON    ,NDLSM    ,NDLUNG   ,&
  & NDGUNG   ,NDLUXG   ,NDGUXG   ,NDGLG    ,NDGENG   ,&
- & NFLEVG   ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2   ,&
- & NSPEC2G  ,NUMP     ,NDGSAG   ,NMSMAX  
+ & NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,&
+ & NUMP     ,NDGSAG   ,NMSMAX  
 USE YOMLUN   , ONLY : NULOUT   ,NULASE
-USE YOMCT0   , ONLY : LELAM    ,NPRTRW
+USE YOMCT0   , ONLY : LELAM
 USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT   ,&
  & NLOENG   ,NGPTOTG  
 USE YOMGC    , ONLY : GELAT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPLM
-USE YOMMP    , ONLY : NSTA     ,NONL     ,MYPROC   ,NPTRFLOFF,MYSETB   ,&
- & NBSETLEV  
-USE YOMOP    , ONLY : NASPIO
-USE YOMMPG   , ONLY : NPOSSP
+USE YOMMP    , ONLY : NSTA     ,NONL     ,MYPROC   ,NPTRFLOFF,MYSETB
+
+USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE QACOST   , ONLY : QPOVZ
@@ -75,11 +75,10 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGUESS 
-REAL(KIND=JPRB) :: ZEPHI(NGPTOT,NFLEVG), ZEHU (NGPTOT,NFLEVG)
+REAL(KIND=JPRB) :: ZEPHI(NGPTOT,NFLEVG), ZEHU(NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZIPHI(NFLSUR,NSPEC2), ZIHU(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZGESIG(NGPTOTG,NFLEVG), ZZEPHI(0:NDLSM,NFLEVG,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZAEPHI(NGPTOT)
-REAL(KIND=JPRB) :: ZDATA(NSEFRE), ZSPECBUF(NSPEC2G+1), ZSPEC(NSPEC2)
+REAL(KIND=JPRB) :: ZAEPHI(NGPTOT),ZDATA(NGPTOTG),ZFIELD(NGPTOT,2*NFLEVG)
 REAL(KIND=JPRB) :: ZBID(NDLON,NDGENL,NFLEVG)
 REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG),ZPRESF(NFLEVG),ZPOIDS(NFLEVG),ZSTR(2)
 
@@ -93,7 +92,7 @@ INTEGER(KIND=JPIM) :: I, ICAGLN, ICAGLS, ICALOE, ICALOW, ICPBT,&
  & ICPHT, IEND, IGPTSK, IILA, ILEVHU, ILVMNS, &
  & ILVPLS, IM, IND, INUM, IPROC, IREP, IROF, &
  & ISTART, ITOTT, J, JGL, JIND, JJL, JLA, JLEV, &
- & JLON, JM, JMLOC, JN, JPG, JSE, JSP, I_NFLEV2  
+ & JLON, JM, JMLOC, JN, JPG, I_NFLEV2  
 
 LOGICAL :: LL
 
@@ -101,10 +100,11 @@ REAL(KIND=JPRB) :: Z1MALP, ZALPHA, ZARG, ZB, ZCST, ZFONC, ZKZ,&
  & ZKZ1, ZLAT, ZPOTOT, ZRBELL, ZTLUM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "capdgu.intfb.h"
+#include "disgrid.intfb.h"
 #include "disgrid_c.intfb.h"
-#include "disspec0.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
@@ -112,7 +112,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gppre.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
-#include "spreord.intfb.h"
 #include "suarpio.intfb.h"
 
 #include "qastat.h"
@@ -136,7 +135,7 @@ ICAGLS = NDGENL
 IF (LELAM) THEN
   ALLOCATE(ISTAGP(1:NDGLG))
   IROF = 1
-  DO JGL = 1 , NDGLG
+  DO JGL = 1,NDGLG
     ISTAGP(JGL)=IROF
     IROF=IROF+NLOENG(JGL)
   ENDDO
@@ -146,7 +145,7 @@ ENDIF
 !**   1.    Initialisation des champs d'ecart-types d'erreur d'analyse.
 !**         ----------------------------------------------------------
 
-!*    1.1.  Lecture du fichier des ecart-types (spectral depuis 10/95 - FT)
+!*    1.1.  Lecture du fichier des ecart-types
 
 WRITE(NULOUT,'(/,'' --> lecture ecart-types d erreur d '',&
  & ''analyse du reseau precedent '')')  
@@ -160,65 +159,44 @@ ZIHU (:,:) = 0.0_JPRB
 !  Lecture par les processeurs concernes
 CALL SUARPIO(1)
 INUM=0
-DO JLEV = 1 , NFLEVG
+DO JLEV = 1,NFLEVG
 !   Traitement du champ concernant PHI: lecture puis envoi
   INUM=INUM+1
-  IF (NASPIO(1,INUM) == MYPROC) THEN
-    CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.TRUE.)
-    CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
-    CALL DISSPEC0(NASPIO(1,INUM),NBSETLEV(JLEV),1,0,NSPEC2G,1,NPOSSP,NPRTRW,&
-     & ZSPECBUF)  
-    I=0
-    DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
-      I=I+1
-      ZIPHI(JLEV,I)=ZSPECBUF(JSE)
-    ENDDO
+  IF (INUM <= MAXFIELD) THEN
+    IF (NAGDIO(1,INUM) == MYPROC) THEN
+      CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.FALSE.)
+      CALL DISGRID(INUM,0,NGPTOTG,ZDATA)
+      ZFIELD(1:NGPTOT,JLEV)=ZDATA(1:NGPTOT)
+    ENDIF
+  ELSE
+    WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+    CALL ABOR1('CAISSEDM : ABOR1 CALLED')
   ENDIF
 !   Traitement du champ concernant HU: lecture puis envoi
   INUM=INUM+1
-  IF (NASPIO(1,INUM) == MYPROC) THEN
-    CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.TRUE.)
-    CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
-    CALL DISSPEC0(NASPIO(1,INUM),NBSETLEV(JLEV),1,0,NSPEC2G,1,NPOSSP,NPRTRW,&
-     & ZSPECBUF)  
-    I=0
-    DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
-      I=I+1
-      ZIHU(JLEV,I)=ZSPECBUF(JSE)
-    ENDDO
+  IF (INUM <= MAXFIELD) THEN
+    IF (NAGDIO(1,INUM) == MYPROC) THEN
+      CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.FALSE.)
+      CALL DISGRID(INUM,0,NGPTOTG,ZDATA)
+      ZFIELD(1:NGPTOT,JLEV+NFLEVG)=ZDATA(1:NGPTOT)
+    ENDIF
+  ELSE
+    WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+    CALL ABOR1('CAISSEDM : ABOR1 CALLED')
   ENDIF
 ENDDO
 
 !  Reception par les processeurs qui ne lisent pas
-INUM=0
-DO JLEV = 1 , NFLEVG
-  INUM = INUM+1
-  IF (NASPIO(1,INUM) /= MYPROC) THEN
-    CALL DISSPEC0(NASPIO(1,INUM),NBSETLEV(JLEV),1,1,NSPEC2,1,NPOSSP,NPRTRW,&
-     & ZSPEC)  
-    DO JSP = 1 , NSPEC2
-      ZIPHI(JLEV,JSP) = ZSPEC(JSP)
-    ENDDO
-  ENDIF
-  INUM = INUM+1
-  IF (NASPIO(1,INUM) /= MYPROC) THEN
-    CALL DISSPEC0(NASPIO(1,INUM),NBSETLEV(JLEV),1,1,NSPEC2,1,NPOSSP,NPRTRW,&
-     & ZSPEC)  
-    DO JSP = 1 , NSPEC2
-      ZIHU(JLEV,JSP) = ZSPEC(JSP)
-    ENDDO
+DO JJL = 1,2*NFLEVG
+  IF (NAGDIO(1,JJL) /= MYPROC) THEN
+    CALL DISGRID(JJL,1,NGPTOT,ZFIELD(1,JJL))
   ENDIF
 ENDDO
 
-!*    1.2.  Passage en points de grille
+!*    1.2.  Recuperation dans tableaux pdg locaux
 
-IF ( .NOT. LELAM ) THEN
-  CALL SPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
-  CALL SPEREE(NFLSUR,NFLEVG,ZIHU,ZEHU)
-ELSE
-  CALL ESPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
-  CALL ESPEREE(NFLSUR,NFLEVG,ZIHU,ZEHU)
-ENDIF
+ZEPHI(:,:)=ZFIELD(:,1:NFLEVG)
+ZEHU(:,:)=ZFIELD(:,NFLEVG+1:NFLEVG+NFLEVG)
 
 !**--------------------------------------------------------------------------
 !**   2.    Calcul des champs d'ecart-types d'erreur du guess.

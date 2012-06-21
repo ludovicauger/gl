@@ -13,8 +13,9 @@ USE YOMCST   , ONLY : RG       ,RTT
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
- & SALBM    ,SALBB    ,SEMIM    ,SEMIB    ,SZZ0M    ,SZZ0B  
+ & EDLAT    ,EDLON    ,NTPGLA   ,SMASK    ,SMANQ    ,&
+ & STR      ,SWR      ,SALBM    ,SALBB    ,SEMIM    ,&
+ & SEMIB    ,SZZ0M    ,SZZ0B
 
 #ifdef DOC
 !**** *EINCLI6*
@@ -76,7 +77,9 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Giard 01-11-12 : roughness lengths depending on sea-ice limit
 !                         use of allocatable arrays to save memory
 !    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud 03-10-01 CY28 Cleaning
+!     D. Giard 02-11-29 case of no water; mask checking depending on resolution
+!     D. Giard 04-09-15 update, bugfix for SST and LSOLV=.F.
 
 #endif
 
@@ -122,21 +125,21 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZIV(:), ZAR(:), ZD2(:) ,ZSA(:)&
 !  Writing array (C+I+E)
 REAL(KIND=JPRB) :: ZEXT0(NDLON*NDGLG)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZEXT(:,:)
+REAL(KIND=JPRB) :: ZEPX, ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
 CHARACTER :: CLPREF(0:JPNF)*8,CLSUFF(0:JPNF)*12
-LOGICAL :: LLBIP(0:JPNF),LLWRI(0:JPNF)
-INTEGER(KIND=JPIM) :: INIVL(0:JPNF)
 
+INTEGER(KIND=JPIM) :: INIVL(0:JPNF)
 INTEGER(KIND=JPIM) :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
  & IMER, IMES, IMSKI, IMSKR, INIV, INUM, IOS, IREP, &
  & ITFING, IXFING, IYFING, IZ, J, JC, JJ  
 
+LOGICAL :: LLBIP(0:JPNF),LLWRI(0:JPNF)
 LOGICAL :: LLHMT, LLIMST, LLOP, LLRE, LLSOL, LLSN, LLST, LLTM,&
  & LLTP, LLTS, LLWP, LLWS  
 
-REAL(KIND=JPRB) :: ZEPX, ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
@@ -154,14 +157,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('EINCLI6',0,ZHOOK_HANDLE)
+
 !     1.1 Constants
 
-IF (LHOOK) CALL DR_HOOK('EINCLI6',0,ZHOOK_HANDLE)
 ZEPX=1.E-6_JPRB
-ZEPS=0.1_JPRB
-!  Maximum non-permanent snow value.
+ZEPS=0.1_JPRB * MAX(EDLAT,EDLON)
+
+!  Maximum non-permanent snow value
 ZNEI4=1000._JPRB
-!  Permanent snow value on ice cap.
+!  Permanent snow value on ice cap
 ZNEI5=10000._JPRB
 !  Vertical temperature gradient
 ZGST=RDTDZ1/RG
@@ -548,7 +553,7 @@ CALL EINTER8(ZMSK,IDATY,IDATX,1,ZXMP,&
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
-  IF (ZXMP(J) > 0.0_JPRB) IMSKR=IMSKR+1
+  IF (ZXMP(J) > ZEPS) IMSKR=IMSKR+1
   IF (ZXMP(J) > 1.0_JPRB-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
@@ -634,7 +639,7 @@ CALL EINTER8(ZMSK,IDATY,IDATX,1,ZXMP,&
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
-  IF (ZXMP(J) > 0.0_JPRB) IMSKR=IMSKR+1
+  IF (ZXMP(J) > ZEPS) IMSKR=IMSKR+1
   IF (ZXMP(J) > 1.0_JPRB-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
@@ -721,7 +726,7 @@ CALL EINTER8(ZMSK,IDATY,IDATX,1,ZXMP,&
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
-  IF (ZXMP(J) > 0.0_JPRB) IMSKR=IMSKR+1
+  IF (ZXMP(J) > ZEPS) IMSKR=IMSKR+1
   IF (ZXMP(J) > 1.0_JPRB-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
@@ -799,7 +804,7 @@ CALL EINTER8(ZMSK,IDATY,IDATX,1,ZXMP,&
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
-  IF (ZXMP(J) > 0.0_JPRB) IMSKR=IMSKR+1
+  IF (ZXMP(J) > ZEPS) IMSKR=IMSKR+1
   IF (ZXMP(J) > 1.0_JPRB-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
@@ -877,7 +882,7 @@ CALL EINTER8(ZMSK,IDATY,IDATX,1,ZXMP,&
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
-  IF (ZXMP(J) > 0.0_JPRB) IMSKR=IMSKR+1
+  IF (ZXMP(J) > ZEPS) IMSKR=IMSKR+1
   IF (ZXMP(J) > 1.0_JPRB-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
@@ -917,23 +922,34 @@ DEALLOCATE ( ZMSK )
 !     4.1 Modifications on sea
 
 IF (LLST) THEN
-  DO J=1,ITFING
-    IF (ZLS(J) <= SMASK) THEN
-      ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
-      ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
-      IF (ZCMP(J,1) <= TMERGL) THEN
-        ZAL(J)= SALBB
-        ZEM(J)= SEMIB
-        Z0D(J)= SZZ0B*RG
-        Z0T(J)= SZZ0B*RG
-      ELSE
-        ZAL(J)= SALBM
-        ZEM(J)= SEMIM
-        Z0D(J)= SZZ0M*RG
-        Z0T(J)= SZZ0M*RG
+! New scheme
+  IF (LSOLV) THEN
+    DO J=1,ITFING
+      IF (ZLS(J) <= SMASK) THEN
+        ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        IF (ZCMP(J,1) <= TMERGL) THEN
+          ZAL(J)= SALBB
+          ZEM(J)= SEMIB
+          Z0D(J)= SZZ0B*RG
+          Z0T(J)= SZZ0B*RG
+        ELSE
+          ZAL(J)= SALBM
+          ZEM(J)= SEMIM
+          Z0D(J)= SZZ0M*RG
+          Z0T(J)= SZZ0M*RG
+        ENDIF
       ENDIF
-    ENDIF
-  ENDDO
+    ENDDO
+! Old scheme
+  ELSE
+    DO J=1,ITFING
+      IF (ZLS(J) <= SMASK) THEN
+        ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
+      ENDIF
+    ENDDO
+  ENDIF
 ENDIF
 
 !     4.2 Modifications on land

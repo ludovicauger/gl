@@ -1,0 +1,513 @@
+#!/bin/ksh
+#
+# A script to create a self-contained tarball (odb*.tar.gz)
+# of ODB-software for external distribution
+#
+# Author: Sami Saarinen, ECMWF, 04-Dec-2003 : Initial version (CY28)
+#                               09-Jan-2004 : Preliminary CY28R1
+#                               06-Feb-2004 : Handling of extras/mpi_serial
+#                               19-Feb-2004 : Support for obstat (but not satmon yet)
+#                               26-Feb-2004 : Handling of extras/emos & extras/emos
+#                               08-Mar-2004 : Include automatic interface blocks (ifs)
+#
+
+set -eu
+
+thisdir=$(pwd)
+
+TABLE_OF_CONTENTS="$thisdir/../TABLE_OF_CONTENTS"
+cat /dev/null > $TABLE_OF_CONTENTS
+tail -f $TABLE_OF_CONTENTS &
+pid=$!
+exec >$TABLE_OF_CONTENTS 2>&1
+
+echo "*** The ODB distribution tarball creator started on $(date)"
+
+export SCRATCH=${SCRATCH:=/tmp}
+
+USAGE="make_tarball [-c cycle] [-d dbname] [-f tarfile] [-l libname] [-r rootdir]"
+
+Cycle=CY28R2
+DBs="CCMA ECMA ECMASCR PREODB"
+Libs="ifsaux odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial emos ec scripts"
+RootDir=/ccvobs
+TarFile=\$SCRATCH/odb_\$Cycle.tar
+Verbose=""
+
+cycle=""
+dbs=""
+libs=""
+rootdir=""
+tarfile=""
+verbose=0
+
+errflg=0
+while getopts c:d:f:l:r:v  option
+do
+  case $option in
+    c) cycle=$OPTARG;;
+    d) dbs="$dbs$OPTARG ";;
+    f) tarfile=$OPTARG;;
+    l) libs="$libs$OPTARG ";;
+    r) rootdir=$OPTARG;;
+    v) verbose=1;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Replace parameters
+#=======================================================================
+
+[[ "$cycle"   = "" ]] || Cycle=$cycle
+[[ "$dbs"     = "" ]] || DBs=$dbs
+[[ "$tarfile" = "" ]] || TarFile=$tarfile
+[[ "$libs"    = "" ]] || Libs=$libs
+[[ "$rootdir" = "" ]] || RootDir=$rootdir
+[[  $verbose -eq 0 ]] || Verbose="v"
+
+DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/_//g;')
+Libs=$(echo $Libs | perl -pe 's/\blib//g;')
+TarFile=$(eval echo $TarFile)
+
+#=======================================================================
+#   Show parameters
+#=======================================================================
+
+echo "make_tarball -c $Cycle -t $TarFile -r $RootDir \\"
+tmp=""
+for db in $DBs
+do
+  tmp="${tmp}-d $db "
+done
+echo "             $tmp \\"
+tmp=""
+for lib in $Libs
+do
+  tmp="${tmp}-l $lib "
+done
+echo "             $tmp"
+
+#=======================================================================
+# Location of automatically generated interface blocks per IFS cycle
+#=======================================================================
+
+true_cycle=$(echo $Cycle | perl -pe 'tr/A-Z/a-z/; s/^cy//; s/^(\d+)(r\d+)?.*/$1$2/;')
+auto_intfb=/vol/rdx_dir/include/$true_cycle/ifs
+
+[[ -d $auto_intfb ]] || {
+  echo "***Error: Directory ('$auto_intfb') for automatically generated interface blocks not found"
+  errflg=1
+}
+
+#=======================================================================
+#   Check errors
+#=======================================================================
+
+[[ -d $RootDir ]] || {
+  echo "***Error: RootDir=$RootDir doesn't exist"
+  errflg=1
+}
+
+for db in $DBs
+do
+  [[ -d $RootDir/odb/ddl.$db ]] || {
+    echo "***Error: Database dir $RootDir/odb/ddl.$db doesn't exist"
+    errflg=1
+  }
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  kill $pid
+  wait
+  cat $TABLE_OF_CONTENTS >/dev/tty || :
+  exit 1
+fi
+
+#=======================================================================
+#-- functions --
+#=======================================================================
+
+function cnt {
+  if [[ $count -gt 0 ]] ; then
+    echo "-- $count files"
+    ((grandtot += count))
+  elif [[ $# -gt 0 ]] ; then
+    echo " "
+  fi
+  count=0
+}
+
+function tarpipe {
+  [[ $# -lt 1 ]] && return
+  typeset d=$(dirname $1)
+  if [[ $lastdir != $d ]] ; then
+    cnt
+    echo "$d " | perl -pe 's/\n//'
+    lastdir=$d
+  fi
+  $tar_create - $* | (cd $destdir; $tar_expand -) &
+  typeset pid_tarpipe=$!
+  typeset c=$(ls -C1 $* | wc -l)
+  ((count += c))
+  wait $pid_tarpipe
+}
+
+function perms {
+  cnt 1
+  if [[ $# -lt 1 ]] ; then
+    echo "Changing permissions"
+  else
+    echo "Changing permissions for $*"
+  fi
+  (cd $destdir; find . -type d -print | xargs chmod ug=rwx,o=rx) &
+  typeset pid_list="$!"
+  if [[ $# -lt 1 ]] ; then
+    (cd $destdir; find . -type f -print | xargs chmod ug+rw,o+r)
+  else
+    typeset d
+    for d in $*
+    do
+      (cd $destdir/$d; find . -type f -print | xargs chmod ug+rw,o+r) &
+      pid_list="$pid_list $!"
+    done
+  fi
+  wait $pid_list
+}
+
+function libifsaux {
+  cd $RootDir
+  typeset lib=libifsaux
+  echo "Creating contribution for $lib ..."
+  typeset f
+  if [[ -d $auto_intfb ]] ; then
+    typeset d=$destdir/ifs/common
+    [[ -d $d ]] || mkdir -p $d || {
+      echo "***Error: Unable to create directory '$d'"
+      kill $pid
+      wait
+      cat $TABLE_OF_CONTENTS >/dev/tty || :
+      exit 1
+    }
+    for f in abor1 cmoctmap sucmoctp suevents
+    do
+      cp $auto_intfb/$f.intfb.h $d || :
+      [[ ! -f $d/$f.intfb.h ]] || chmod u+w $d/$f.intfb.h
+    done
+  fi
+  for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
+               "ifsaux/module/parkind*.F90" \
+               "ifsaux/module/mpl_*.F90" \
+               "ifsaux/module/strhandler.F90" \
+               "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
+               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
+               "ifsaux/include/drhook.h" \
+               "ifsaux/include/grib_internal.h" \
+               "ifsaux/include/user_clock.h" \
+               "ifsaux/include/dr_hook*.h" \
+	       "ifsaux/grib_io/*.F" \
+               "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
+               "ifsaux/support/cmpl_binding.F90" \
+               "ifsaux/support/conv*.F90" \
+               "ifsaux/support/gstats.F90" \
+               "ifsaux/support/mpe_locking.c" \
+               "ifsaux/utilities/iusrcl.F" \
+               "ifsaux/utilities/*.F90" \
+               "ifsaux/utilities/jsort.F" \
+               "ifsaux/utilities/get*.c" \
+               "ifsaux/utilities/addrdiff.c ifsaux/utilities/rsort32.c" \
+               "ifs/common/*.h" \
+               "ifs/module/yomdb.F90" \
+               "ifs/module/yomtvrad.F90" \
+               "ifs/module/parcma.F90" \
+               "ifs/module/pardimo.F90" \
+               "ifs/module/yomcm*.F90" \
+               "ifs/module/yomcoctp.F90" \
+               "ifs/module/yomct0.F90" \
+               "ifs/module/yomct0b.F90" \
+               "ifs/module/yomdimo.F90" \
+               "ifs/module/yomlun.F90" \
+               "ifs/module/yomobset.F90" \
+               "ifs/module/yomvar.F90" \
+               "ifs/module/yomvnmb.F90" \
+               "ifs/module/yomlim.F90" \
+               "ifs/module/yomnmcod.F90" \
+               "ifs/module/yomchcod.F90" \
+               "ifs/module/yominstp.F90" \
+               "ifs/module/yomfltxt.F90" \
+               "ifs/module/*ersca.F90" \
+               "ifs/module/yomchev.F90 ifs/module/yomnmev.F90" \
+               "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
+               "obsproc/common/*.h" \
+               "obsproc/namelist/*.h" \
+               "obsproc/module/*.F90" \
+               $(ls -C1 obsproc/control/*.F90 | \
+                 egrep -v '^obsproc/control/(sucmoctp|cmoctmap|suevents)') \
+               "obsproc/make_cma/*.F90" \
+               "obsort/module/yomseqno.F90" \
+               "obsort/module/parconst.F90" \
+               "obsort/module/yomkeys.F90" \
+               "obsort/module/yomparallel.F90" \
+               "obsort/module/yomper.F90" \
+               "obsort/module/yomstdin.F90" \
+               "obsort/module/yomvirt.F90" \
+               "obsort/module/yomwt.F90" \
+               "obsort/interface/*.h" \
+               "obsort/shared/*_setparam_obsort.F90" \
+               "obsort/util/gen_timeslot_data.F90" \
+               "obsort/util/include_file.F90" \
+               "obsort/util/ref_time.F90" \
+               "obsort/util/updcal2.F90"
+  do
+    tarpipe $f
+  done
+  perms ifsaux ifs obsort obsproc
+}
+
+
+function libodbsqlcompiler {
+  cd $RootDir
+  typeset lib=libodbsqlcompiler
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/compiler/*.l" \
+               "odb/compiler/*.y" \
+               "odb/compiler/*.h" \
+               "odb/compiler/*.c"
+  do
+    tarpipe $f
+  done
+  perms  
+}
+
+function libodb {
+  cd $RootDir
+  typeset lib=libodb
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/module/*.F90" \
+               "odb/include/*.h" \
+               "odb/interface/*.h" \
+               "odb/lib/[a-z]*.c" \
+               "odb/aux/[a-z]*.c" \
+               "odb/lib/[a-z]*.F90" \
+               "odb/aux/[a-z]*.F90"
+  do
+    tarpipe $f
+  done
+  perms odb
+}
+
+function libodbdummy {
+  cd $RootDir
+  typeset lib=libodbdummy
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/lib/[A-Z]*.F90" \
+               "odb/lib/[A-Z]*.c"
+  do
+    tarpipe $f
+  done
+  perms odb/lib
+}
+
+function libodbport {
+  cd $RootDir
+  typeset lib=libodbport
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/cma2odb/*.F90" \
+               "odb/bufr2odb/*.F90" \
+               "odb/preodb/."
+  do
+    tarpipe $f
+  done
+  perms odb/cma2odb odb/bufr2odb odb/preodb
+}
+
+function libodbmain {
+  cd $RootDir
+  typeset lib=libodbmain
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/tools/[A-Z]*.F90" \
+               "odb/tools/*.c"
+  do
+    tarpipe $f
+  done
+  perms odb/tools
+}
+
+function libobstat {
+  cd $RootDir
+  typeset lib=libobstat
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     $(ls -C1 obstat/module/*.F90 | egrep -v ^obstat/module/mod_) \
+               $(ls -C1 obstat/src/*.F90    | egrep -v ^obstat/src/abor1)
+  do
+    tarpipe $f
+  done
+  perms obstat/module obstat/src
+}
+
+function libmpi_serial {
+  cd $RootDir
+  typeset lib=libmpi_serial
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/extras/mpi_serial/*.F" \
+               "odb/extras/mpi_serial/*.c"
+  do
+    tarpipe $f
+  done
+  perms odb/extras/mpi_serial
+}
+
+function libemos {
+  cd $RootDir
+  typeset lib=libemos
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/extras/emos/*.F" \
+               "odb/extras/emos/*.c" \
+               "odb/extras/emos/*.h" \
+               "odb/extras/gribex/*.F"
+  do
+    tarpipe $f
+  done
+  perms odb/extras/emos
+}
+
+function libec {
+  cd $RootDir
+  typeset lib=libec
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/extras/ec/*.c" \
+               "odb/extras/ec/*.h" \
+               "odb/extras/ec/*.F"
+  do
+    tarpipe $f
+  done
+  perms odb/extras/ec
+}
+
+function libscripts {
+  cd $RootDir
+  typeset lib=libscripts
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "scripts/gen/." \
+               "scripts/build/." \
+               "scripts/def/." \
+               "scripts/sms_an/." \
+               "scripts/sms_era/." \
+               "scripts/era/." \
+               "odb/scripts/."
+  do
+    tarpipe $f
+  done
+  perms scripts odb/scripts
+}
+
+function libddl {
+  [[ $# -lt 1 ]] && return
+  typeset db=$1
+  cd $RootDir
+  typeset lib=lib$db
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "odb/ddl.$db/*.h" \
+               "odb/ddl.$db/*.ddl" \
+               "odb/ddl.$db/*.sql" \
+               "odb/ddl.$db/*.flags"
+  do
+    tarpipe $f
+  done
+  if [[ $ddldir != "" ]] ; then
+    tarpipe $ddldir
+    ddldir=""
+  fi 
+  perms odb/ddl odb/ddl.$db
+}
+
+#=======================================================================
+#-- end functions ---
+#=======================================================================
+
+lastdir=""
+count=0
+grandtot=0
+tar_create="tar -c${Verbose}f"
+tar_update="tar -u${Verbose}f"
+tar_expand="tar -x${Verbose}f"
+tar_tblcont="tar -t${Verbose}f"
+ddldir="odb/ddl/."
+
+rm -f ${TarFile}*
+
+dir=$(dirname $TarFile)
+cd $dir
+
+subdir=$(basename $TarFile | perl -pe 's/\..*//')
+rm -rf $subdir
+mkdir $subdir
+
+destdir=$dir/$subdir
+
+for func in $Libs
+do
+  lastdir=""
+  count=0
+  eval lib$func || echo "***Warning: Function lib$func not defined"
+done
+
+for func in $DBs
+do
+  lastdir=""
+  count=0
+  libddl $func || :
+done
+
+cd $destdir
+[[ ! -f odb/scripts/configure   ]] || {
+  chmod a+rx odb/scripts/configure
+  ln -s odb/scripts/configure   .
+}
+[[ ! -f odb/scripts/README   ]] || {
+  ln -s odb/scripts/README   .
+}
+
+((grandtot += 1))
+echo "Grand total : $grandtot files included in the distribution tarball"
+echo "Proceeding to create tarfile=$TarFile and then gzip'ping it"
+echo "*** The ODB distribution tarball creator ended on $(date)" # Not exactly true ;-)
+
+cp $TABLE_OF_CONTENTS $destdir || :
+
+cd $dir
+tarcmd="$tar_create"
+echo "$tarcmd $TarFile $subdir"
+      $tarcmd $TarFile $subdir
+
+gzip -v $TarFile &
+pid_gzip=$!
+rm -rf $subdir &
+pid_rm=$!
+
+wait $pid_gzip $pid_rm
+
+ls -l $TarFile.gz
+
+#=======================================================================
+
+sleep 5
+kill $pid
+rm -f $TABLE_OF_CONTENTS
+
+exit 0
+
+#=======================================================================
+

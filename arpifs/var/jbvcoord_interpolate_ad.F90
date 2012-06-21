@@ -34,11 +34,11 @@ SUBROUTINE JBVCOORD_INTERPOLATE_AD (CDCONF,KNUMB,KSTGLO,&
 !     --------------
 !     ORIGINAL 2000-03-09.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMFCEB  , ONLY : GPBUF_JBVCOORD
 USE YOM_YGFL , ONLY : YO3
@@ -65,17 +65,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT1(NPROMA)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IDIRECTION, IEND, IENDC, IPCT, IST, ISTC, JPASS
+INTEGER(KIND=JPIM) :: IDIRECTION, IEND, IENDC, IPCT, IST, ISTC
 REAL(KIND=JPRB) :: Z_LEVEL(NPROMA,NFLEVG,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
-#include "sc2rdg.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -128,7 +125,7 @@ REAL(KIND=JPRB) :: ZALPHA
 INTEGER(KIND=JPIM) :: JROF, JLEV, IABOVE, IBELOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('TE_INTERP_AD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE_AD:TE_INTERP_AD',0,ZHOOK_HANDLE)
 PIN_AD(IST:IEND,:) = 0.0_JPRB
 
 DO JLEV=NFLEVG,1,-1
@@ -165,7 +162,7 @@ DO JLEV=NFLEVG,1,-1
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('TE_INTERP_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE_AD:TE_INTERP_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE TE_INTERP_AD
 
 !     ------------------------------------------------------------------

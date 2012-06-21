@@ -6,7 +6,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=26
+    INTEGER(KIND=JPIM), parameter :: hdrlen=28
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)  :: hdridx
@@ -18,6 +18,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: i_stalt, i_anemoht, i_errstat, i_station_type
     INTEGER(KIND=JPIM)                                :: i_sonde_type, i_baroht, i_sat, i_sensor
     INTEGER(KIND=JPIM)                                :: i_satinst, i_satname_1, i_satname_2
+    INTEGER(KIND=JPIM)                                :: i_satem_instdata, i_satem_dataproc
 
 !   body table
 !   ----------
@@ -30,7 +31,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: j_rdbflag, j_anflag,j_status
     INTEGER(KIND=JPIM)                                :: j_event1, j_blacklist, j_entryno
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
-    INTEGER(KIND=JPIM)                                :: j_aux1, j_event2, j_ppcode, j_level
+    INTEGER(KIND=JPIM)                                :: j_aux_1, j_event2, j_ppcode, j_level
     INTEGER(KIND=JPIM)                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
     INTEGER(KIND=JPIM)                                :: j_biascorr
 
@@ -48,30 +49,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   Sat table
 !   ---------
 
-    INTEGER(KIND=JPIM), parameter                     :: satlen=8
+    INTEGER(KIND=JPIM), parameter                     :: satlen=6
 
     character(len=64) , dimension(satlen)  :: satname
     INTEGER(KIND=JPIM)           , dimension(satlen)  :: satidx
-    INTEGER(KIND=JPIM)                                :: k_satid, k_reo3, k_satob, k_scatt
-    INTEGER(KIND=JPIM)                                :: k_ssmi , k_atovs, k_rtovs, k_satem
-
-!   Rtovs table
-!   -----------
-
-    INTEGER(KIND=JPIM), parameter                       :: rtovslen=15
-
-    character(len=64) , dimension(rtovslen)  :: rtovsname
-    INTEGER(KIND=JPIM)           , dimension(rtovslen)  :: rtovsidx
-
-    type rtovs_t
-    INTEGER(KIND=JPIM)                                  :: l_solar_elevation, l_numchan, l_dataproc
-    INTEGER(KIND=JPIM)                                  :: l_loc_counter, l_vertsign_1, l_vertsign_2
-    INTEGER(KIND=JPIM)                                  :: l_vertsign_3, l_vertsign_4, l_press_1, l_press_2
-    INTEGER(KIND=JPIM)                                  :: l_cloud_cover, l_landsea, l_landsurf_height
-    INTEGER(KIND=JPIM)                                  :: l_skintemp, l_ozone
-    end type rtovs_t
-
-    type (rtovs_t) :: idx_rtovs
+    INTEGER(KIND=JPIM)                                :: k_satid, k_reo3, k_satob, k_scatt, k_ssmi , k_atovs
 
 !   Atovs table
 !   -----------
@@ -90,44 +72,22 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !   SSMI table
 
-    INTEGER(KIND=JPIM), parameter                       :: ssmilen=34
+    INTEGER(KIND=JPIM), parameter                       :: ssmilen=6
 
     character(len=64) , dimension(ssmilen)  :: ssminame
     INTEGER(KIND=JPIM)           , dimension(ssmilen)  :: ssmiidx
 
     type ssmi_t
     INTEGER(KIND=JPIM)                                  :: l_orbit, l_scanline, l_scanpos, l_typesurf
-    INTEGER(KIND=JPIM)                                  :: l_vertsign, l_zenith, l_surftype
-    INTEGER(KIND=JPIM)                                  :: l_lat_1, l_lat_2, l_lat_3
-    INTEGER(KIND=JPIM)                                  :: l_lon_1, l_lon_2, l_lon_3
-    INTEGER(KIND=JPIM)                                  :: l_timequal_1, l_timequal_2, l_timequal_3
-    INTEGER(KIND=JPIM)                                  :: l_date_1, l_date_2, l_date_3
-    INTEGER(KIND=JPIM)                                  :: l_time_1, l_time_2, l_time_3
-    INTEGER(KIND=JPIM)                                  :: l_surftype_1, l_surftype_2, l_surftype_3
-    INTEGER(KIND=JPIM)                                  :: l_vertsign_1, l_vertsign_2, l_vertsign_3
-    INTEGER(KIND=JPIM)                                  :: l_temp1_1, l_temp1_2, l_temp1_3
-    INTEGER(KIND=JPIM)                                  :: l_temp2_1, l_temp2_2, l_temp2_3
+    INTEGER(KIND=JPIM)                                  :: l_vertsign, l_zenith
     end type ssmi_t
 
     type (ssmi_t) :: idx_ssmi
 
-!   Satem table
-!   -----------
-
-    INTEGER(KIND=JPIM), parameter                       :: satemlen=2
-    character(len=64) , dimension(satemlen)  :: satemname
-    INTEGER(KIND=JPIM)           , dimension(satemlen)  :: satemidx
-
-    type satem_t
-    INTEGER(KIND=JPIM)                                     :: n_instdata, n_dataproc
-    end type satem_t
-
-    type (satem_t) :: idx_satem
-
 !   satob table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter :: satoblen=10
+    INTEGER(KIND=JPIM), parameter :: satoblen=11
 
     character(len=64) , dimension(satoblen):: satobname
     INTEGER(KIND=JPIM)           , dimension(satoblen):: satobidx
@@ -135,7 +95,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     type satob_t
     INTEGER(KIND=JPIM)                                :: l_comp_method, l_instdata, l_dataproc
     INTEGER(KIND=JPIM)                                :: l_QI_1, l_QI_2, l_QI_3
-    INTEGER(KIND=JPIM)                                :: l_segment_size_x, l_segment_size_y, l_zenith, l_tb
+    INTEGER(KIND=JPIM)                                :: l_segment_size_x, l_segment_size_y, l_zenith, l_tb, l_chan_freq
     end type satob_t
 
     type (satob_t) :: idx_satob

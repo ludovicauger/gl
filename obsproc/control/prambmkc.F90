@@ -66,7 +66,8 @@ USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,&
             &LCD088   ,LCD188   ,LODRIBU  ,LCD063   ,LCD064   ,&
             &LCD165   ,LCD160   ,LTEMP    ,LCD035   ,LCD036   ,&
             &LCD037   ,LCD135   ,LCD137   ,LCD039   ,LCD040   ,&
-            &LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,LCD031   ,&
+            &LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,LCD131   ,&
+            &LCD134   ,&
             &LSATEM   ,&
             &LCD086   ,LCD186   ,LCD185   ,LCD184   ,LCD206   ,&
             &LCD200   ,LCD201   ,LCD202   ,LCD210   ,LCD211   ,&
@@ -179,7 +180,7 @@ WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED VAR. :''&
 WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C/GEOS) U.AIR RETRIEVED VAR.:''&
 &,               I5)') NO1DVVAA
 WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) UPPERAIR RETRIEVED''&
-&,            '' VAR. :''I5)') NO1DVVAS
+&,            '' VAR. :'',I5)') NO1DVVAS
 
 !*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES,
 
@@ -527,8 +528,11 @@ ENDIF
 IF(.NOT.LCD034)             THEN
   WRITE(NOUT,'('' PILOT CODE TYPE 34 '')')
 ENDIF
-IF(.NOT.LCD031)             THEN
-  WRITE(NOUT,'('' PILOT CODE TYPE 31 '')')
+IF(.NOT.LCD131)             THEN
+  WRITE(NOUT,'('' PILOT CODE TYPE 131 '')')
+ENDIF
+IF(.NOT.LCD134)             THEN
+  WRITE(NOUT,'('' PILOT CODE TYPE 134 '')')
 ENDIF
 IF(.NOT.LCD086)             THEN
   WRITE(NOUT,'('' SATEM CODE TYPE 86 '')')

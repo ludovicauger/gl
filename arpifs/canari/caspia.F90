@@ -69,8 +69,6 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 
 !  Sous-programme amont : CASSVA
 !  --------------------
-!  Sous-programmes aval : WHENFLT
-!  --------------------
 !  COMMON utilises      : QAVARA   - QAKEKI
 !  ---------------        YOMDDROA - YOMOAHDR - YOMOABDY
 !                         YOMVNMB - YOMOCTP  - YOMOBA
@@ -127,8 +125,7 @@ REAL(KIND=JPRB) ::    ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
 REAL(KIND=JPRB) ::    ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
 
 INTEGER(KIND=JPIM) :: IADO, IADW, ICODY, IFLG, II, ILNUM1, INBWAG, INGARD, &
- & INSEL, INWAG, IVNM, IDEC, JEXT, JGARD, JOB, &
- & JTYP, JVAR, JWAG  
+ & INSEL, INWAG, IVNM, IDEC, JEXT, JGARD, JOB, ICNT, JTYP, JVAR, JWAG, J
 
 REAL(KIND=JPRB) :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -210,7 +207,14 @@ DO JTYP = 1 , JPNOTP
     ENDDO
 
     ILNUM1 = 0
-    CALL WHENFLT(INBWAG,ZINPR1,1,0.0_JPRB,INUM1,ILNUM1)
+    ICNT=0
+    DO J=1,INBWAG
+      IF (ZINPR1(J) <  0.0_JPRB) THEN
+        ICNT=ICNT+1
+        INUM1(ICNT)=J
+      ENDIF
+    ENDDO
+    ILNUM1=ICNT
 
 !  - 2.3 -  Selection des predicteurs au code final adequat pour
 !           l'analyse souhaitee (fonction de l'analyse demandee)

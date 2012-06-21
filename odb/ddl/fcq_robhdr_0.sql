@@ -7,6 +7,6 @@ CREATE VIEW fcq_robhdr_0 AS
 SELECT  
    body.len,
    obstype, sitedep,    //  tables hdr integer
-   obschar, date, time, lat, lon, statid       //  table hdr
+   codetype, date, time, lat, lon, statid       //  table hdr
 FROM  index, hdr
-WHERE  (obstype = $obstype) AND (obschar.codetype = $codetype)
+WHERE  (obstype = $obstype) AND (codetype = $codetype)

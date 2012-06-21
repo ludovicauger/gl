@@ -715,7 +715,6 @@ do jhdr=1,nrows_hdr
 enddo ! do jhdr=1,nrows_hdr
 
 
-return
 IF (LHOOK) CALL DR_HOOK('ODB2BUFR_QC_089',1,ZHOOK_HANDLE)
 
 end subroutine odb2bufr_qc_089

@@ -3,7 +3,7 @@ SUBROUTINE CHK923(KNUM)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG     ,NDLON
+USE YOMDIM   , ONLY : NDGLG    ,NDLON
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOENG
 USE YOMCLI   , ONLY : SVEG
@@ -19,7 +19,7 @@ USE YOMCLI   , ONLY : SVEG
 !**   INTERFACE
 !     ---------
 
-!     CALL CHK923(KNUM) (called by INCLI4 or INCLI5 or INCLI6)
+!     CALL CHK923(KNUM) (called by INCLIn, n > 3)
 
 !     METHOD
 !     ------
@@ -46,13 +46,14 @@ USE YOMCLI   , ONLY : SVEG
 !     D. Giard 99-12-21 more surface types allowed
 !     D. Giard 00-10-20 new name for bare-ground albedo
 !                       albedo of vegetation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!     M.Hamrud 03-10-01 CY28 Cleaning
+!     K. Stadlbacher 03-01-07 bug correction
+!     D. Giard 04-09-15 phasing and translating
 #endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KNUM ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNUM
 #ifdef DOC
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
@@ -74,19 +75,19 @@ PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR)
 !#include "yomleg.h"
 
 REAL(KIND=JPRB) :: ZRES(NDGLG*NDLON,JPNTOT),ZS(JPNTOT,JPTYVE,4)
-INTEGER(KIND=JPIM) :: IPTS(JPTYVE)
-CHARACTER :: CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
-
-INTEGER(KIND=JPIM) :: I, INIV, IPT, IREP, IV, IVG, IVX, J, JF, JJ, JS, JT
-
-LOGICAL :: LLCOSP
-
 REAL(KIND=JPRB) :: ZEPS, ZLND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: IPTS(JPTYVE)
+INTEGER(KIND=JPIM) :: I, INIV, IPT, IREP, IV, IVG, IVX, J, JF, JJ, JS, JT
+
+CHARACTER :: CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
+
+LOGICAL :: LLCOSP
+
 #include "abor1.intfb.h"
 
-!     CHARACTER CLNOMC*16,CLNOMF*10
+!     CHARACTER :: CLNOMC*16,CLNOMF*10
 
 !     ------------------------------------------------------------------
 
@@ -94,6 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        -------------------
 
 IF (LHOOK) CALL DR_HOOK('CHK923',0,ZHOOK_HANDLE)
+
 DO JT=1,JPTYVE
   IPTS(JT)=0
   DO J=1,JPNTOT
@@ -124,13 +126,13 @@ IREP=0
 INIV=0
 LLCOSP=.FALSE.
 
-!     CALL FAITOU(IREP,KNUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,
-!    &            IMES,IARP,IARI,CLNOMC)
-!     CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-!    &           NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-!    &           NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)
+!     CALL FAITOU(IREP,KNUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
+!      & IMES,IARP,IARI,CLNOMC)
+!     CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
+!      & NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
+!      & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)
 
-DO J=0,JPNTOT
+DO J=1,JPNTOT
   CLPREF(J)='SURF'
 ENDDO
 DO J=2,4,2
@@ -194,14 +196,14 @@ DO JJ=1,NDGLG
     DO JT=1,JPTYVE
       IF (IV == JT) THEN
         IPTS(JT)=IPTS(JT)+1
-!C loop over fields
+!  loop over fields
         DO JF=3,JPNTOT
           ZS(JF,JT,1)= MIN(ZS(JF,JT,1),ZRES(I,JF))
           ZS(JF,JT,2)= MAX(ZS(JF,JT,2),ZRES(I,JF))
           ZS(JF,JT,3)= ZS(JF,JT,3) + ZRES(I,JF)
           ZS(JF,JT,4)= ZS(JF,JT,4) + ZRES(I,JF)**2
         ENDDO
-!C  fraction of desert
+!  fraction of desert
         IF (ZRES(I,JPNFIX+JPNCLI+1) < SVEG)ZS(2,JT,3)=ZS(2,JT,3)+1.0_JPRB
       ENDIF
     ENDDO
@@ -234,11 +236,10 @@ DO JT=1,JPTYVE
   ENDDO
 ENDDO
 
-411 FORMAT(/,' NOUVELLE CONFIGURATION 923 ',/,&
- & ' STATISTIQUES SUR LES CHARACTERISTIQUES DE SURFACE ')  
-412 FORMAT(//,' LAND USE TYPE :',I2,/,' nombre de points :',I6,'/',I6,&
- & ' proportion de desert :',F5.2,/,&
- & '    champ ',10X,'min.',6X,'max.',6X,'moy.',6X,'ect ',3X)  
+411 FORMAT(/,' CONFIGURATION 923',/,' STATISTICS ON SURFACE FIELDS')  
+412 FORMAT(//,' LAND USE TYPE :',I2,/,&
+ & ' number of points :',I6,'/',I6,' proportion of desert :',F5.2,/,&
+ & '    field ',10X,'min ',6X,'max ',6X,'mean',6X,'std ',3X)  
 413 FORMAT(1X,A4,A12,4G10.3)
 
 !      CALL FAIRME(IREP,KNUM,'KEEP')

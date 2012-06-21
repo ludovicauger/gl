@@ -1,0 +1,310 @@
+#!/bin/ksh
+#simulobs2odb       version:  20030723
+set -euxv
+
+#=======================================================================
+#
+#     Script simulobs2odb     
+#     -------------------
+#                         
+#     Purpose     : Create ODB from the given text files
+#                               
+#     Usage       : simulobs2odb  [-l dbname] [-i file] [-n npools] [-c]
+#     -----                       [-r rptfile]
+#                                            
+#     Parameters  : -l dbname  - database name (default = 'ECMA')
+#     ----------    -i file    - input text file(s) (supplied for each files)
+#                   -r rptfile - input file (just one) are produced by ODB_print()/odbviewer
+#                   -n npools  - number of pools to be created
+#                   -c         - clean start (removes *.a,*.x,*.o files)
+#
+#=======================================================================
+set +xv 
+
+WDIR=${WDIR:=.}
+
+export PBIO_BUFSIZE=4000000
+
+USAGE="$0 -l dbname [-i file] [-n npools] [-c] [-r rptfile]"
+
+NPES=1
+errflg=0
+dbname=""
+input=""
+rptinput=""
+npools=0
+thinning=1 # take all obs. -- that's what we only support for now
+clean=0
+
+while getopts l:i:s:n:cr:  option
+do
+  case $option in
+    l) dbname=$OPTARG;;
+    i) input="${input}$(echo $OPTARG) ";;
+    r) rptinput="$OPTARG";;
+    n|s) npools=$OPTARG;;
+    c) clean=1;;
+   \?) errflg=1;;
+  esac
+done
+
+if [[ "$input" = "" ]] && \
+   [[ "$rptinput" = "" ]] ; then
+  echo "***Error: No input files supplied"
+  errflg=1
+fi
+
+if [[ "$dbname" = "" ]] ; then
+  echo "***Error: No database name supplied"
+  errflg=1
+fi
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#=======================================================================
+# Prepare for concurrent split_bufr_data executions
+#=======================================================================
+
+#PARALLEL=${PARALLEL:=%PARALLEL%}
+PARALLEL=1
+subproc="&"
+if [[ $PARALLEL -le 1 ]] ; then
+  subproc=""
+fi
+
+set +x
+
+#=======================================================================
+# Some utility functions
+#=======================================================================
+
+function get_filesize {
+  [[ $# -lt 1 ]] && echo 0
+  echo $(echo $1 | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
+}
+
+function print_output {
+  [[ $# -lt 1 ]] && return
+  typeset f=$1
+  [[ ! -f $f ]] && return
+  if [[ $(get_filesize $f) -gt 500000 ]] ; then
+    echo "***Warning: Truncated output of $f"
+    set -x
+    head -300 $f || :
+    echo "<snip><snip> $f - - - - 8< ----<snip>"
+    tail -100 $f || :
+    echo "*** Refer to full output in $f"
+    ls -ltr $f || :
+    set +x
+  else
+    cat $f
+    rm -f $f
+  fi
+}
+
+#=======================================================================
+# simulobs2odb : create (partial) database from a given data source
+#=======================================================================
+
+[[ $npools -lt $NPES ]] && npools=$NPES
+
+thisdir=$(pwd)
+
+mkdir -p $WDIR/$dbname 2>/dev/null || :
+
+#=======================================================================
+# Generate input file(s) from report files (if present)
+#=======================================================================
+
+if [[ "$rptinput" != "" ]] && [[ -f $rptinput ]] ; then
+  filelist=$(env ODB_DBNAME=$dbname perl -w $ODB_BINPATH/rpt2simul.pl < $rptinput)
+  input="${input}$filelist "
+  mv $dbname.ddl $WDIR/$dbname
+else
+  if [[ -f $dbname.ddl ]] ; then
+    if [[ ! -f $WDIR/$dbname/$dbname.ddl ]] || \
+       [[ $dbname.ddl -nt $WDIR/$dbname/$dbname.ddl ]] ; then
+      cp $dbname.ddl $WDIR/$dbname/$dbname.ddl
+    fi
+    chmod u+w $WDIR/$dbname/$dbname.ddl
+  fi
+  filelist=""
+fi
+
+#=======================================================================
+# Check, massage and prepare input files
+#=======================================================================
+
+maxpoolno=$npools
+errflg=0
+tmp_filelist=""
+prep_input=""
+for f in $input
+do
+  if [[ -f $f ]] ; then
+    tmp=$(basename $f).$$.__
+    perl -w $ODB_BINPATH/simulobs.pl < $f > $WDIR/$dbname/$tmp || {
+      errflg=1
+    }
+    poolno=$(egrep -i '^#/poolno=' $WDIR/$dbname/$tmp | perl -pe 's|^#/poolno=\s*(\d+)\s*.*|$1|')
+    if [[ "$poolno" != "" ]] ; then
+       if [[ $poolno -gt $maxpoolno ]] ; then
+          maxpoolno=$poolno
+       fi
+    fi
+    prep_input="${prep_input}-i $tmp "
+    tmp_filelist="$tmp_filelist$tmp "
+  fi
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo "***Error: Input file(s) failed the syntax test"
+  exit 1
+fi
+
+npools=$maxpoolno
+echo "simulobs2odb -l $dbname -i '$input' -n $npools"
+
+#=======================================================================
+
+cd $WDIR/$dbname || {
+  echo "***Error: Cannot cd to database directory '$WDIR/$dbname'"
+  exit 1
+}
+
+#=======================================================================
+# Enable/Disable heap allocation profiling
+#=======================================================================
+
+#export EC_PROFILE_HEAP=1  # Enabled
+export EC_PROFILE_HEAP=0  # Disabled
+
+#=======================================================================
+
+stdout=$WDIR/simulobs2odb.out
+cat /dev/null > $stdout
+
+set -x
+banner Simulobs2odb
+set +x
+pwd 
+
+if [[ $clean = 1 ]] ; then
+  rm -f *.a *.x *.o *.ddl_
+fi
+
+BINS=$(pwd)
+if [[ ! -f lib$dbname.a ]] || \
+   [[ ! -f $dbname.ddl_ ]] || \
+   [[ ! -f ${dbname}.h  ]] || \
+   [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
+  newodb $dbname
+fi
+
+if [[ -f Simulobs2odb.F90 && ! -f Simulobs2odb.o ]] || \
+   [[ -f Simulobs2odb.F90 && Simulobs2odb.F90 -nt Simulobs2odb.o ]] ; then
+  odbf90 -c Simulobs2odb.F90
+elif [[ ! -f Simulobs2odb.o ]] || \
+   [[ $ODB_LIBPATH/libodbmain.a -nt Simulobs2odb.o ]] ; then
+  ar -xv $ODB_LIBPATH/libodbmain.a Simulobs2odb.o
+fi
+
+if [[ lib$dbname.a -nt _odb_glue.o ]] ; then
+  create_odbglue $dbname
+fi
+
+if [[ ! -f ${BINS}/simulobs2odb.x ]] || \
+   [[ lib$dbname.a -nt ${BINS}/simulobs2odb.x ]] || \
+   [[ _odb_glue.o -nt ${BINS}/simulobs2odb.x ]] ; then
+  odbf90 Simulobs2odb.o -l$dbname -o ${BINS}/simulobs2odb.x
+fi
+
+#=======================================================================
+# Create IOASSIGN
+#=======================================================================
+
+#  export ODB_MEMORY_ALLOC_STANDARD=0
+#  export ODB_MEMORY_CUSHION=0
+#  export ODB_MEMORY_TRACE=100000
+
+export ODB_MIN_ALLOC=10000
+export ODB_INC_ALLOC=1000
+
+export DR_HOOK=true
+#export DR_HOOK_OPT=prof
+export ODB_CATCH_SIGNALS=1
+export ODB_ERRTRA=0
+
+export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$npools}
+if [[ $npools -eq 1 ]] ; then
+  export ODB_IO_METHOD=${ODB_IO_METHOD:=1}
+else
+  export ODB_IO_METHOD=${ODB_IO_METHOD:=4}
+fi
+
+if [[ -f $dbname.setup ]] ; then
+  perl -pe "s/-n\s*\d+\s*/-n $npools /" < $dbname.setup > $dbname.setup.$$
+  chmod u+x $dbname.setup.$$
+  $dbname.setup.$$ > $dbname.IOASSIGN
+  rm -f $dbname.setup.$$
+  # for compatibility & convenience
+  rm -f IOASSIGN.$dbname IOASSIGN
+  ln -s $dbname.IOASSIGN IOASSIGN.$dbname
+  ln -s $dbname.IOASSIGN IOASSIGN
+else
+  create_ioassign -l $dbname -d . -n $npools
+fi
+
+# the following are the defaults anyway
+export ODB_SRCPATH_$dbname=.
+export ODB_DATAPATH_$dbname=.
+
+export IOASSIGN=$dbname.IOASSIGN
+
+[[ -f $IOASSIGN ]] || {
+  echo "***Error: Unable to locate IOASSIGN file '$IOASSIGN'"
+  exit 1
+}
+
+#=======================================================================
+
+export ODB_TRACE_PROC=0
+#  export ODB_TRACE_PROC=1
+#  export ODB_TRACE_PROC=-1
+#  export ODB_TRACE_FILE=$WDIR/trace.simulobs2odb.%d
+#  export ODB_TRACE_FLUSH_FREQ=1
+set -x
+rc=0
+${BINS}/simulobs2odb.x $prep_input -s $npools -d $thinning -l $dbname -n \
+   >>$stdout 2>&1 || {
+   rc=$?
+   set +x
+   echo "***Error: simulobs2odb.x $prep_input -s $npools -d $thinning -l $dbname -n"
+   print_output $stdout
+   set -x
+   exit $rc
+}
+set +x
+
+if [[ -f $dbname.ddl_ ]] ; then
+  perl -w $ODB_BINPATH/ddl2flags.pl < $dbname.ddl_ >> $dbname.flags
+fi
+
+print_output $stdout
+
+rm -f $tmp_filelist
+
+#--------------------------------------------------------------------
+
+pwd
+cd $thisdir
+rm -f $filelist
+
+exit $rc

@@ -44,12 +44,31 @@ fi
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
 cat  >$TMPDIR/mkabs_b2otools  <<\_eof_mkabs_b2otools
 %include <mkabs_b2otools>
 _eof_mkabs_b2otools
 
-chmod u+x $TMPDIR/*
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
 
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Build ODB tools

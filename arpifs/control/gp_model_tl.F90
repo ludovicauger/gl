@@ -1,90 +1,86 @@
 SUBROUTINE GP_MODEL_TL(CDCONF)
 
-!**** *GP_MODEL_TL* - Model (Tangent Linear)
+! GP_MODEL_TL - Model (Tangent Linear)
 
-!     Purpose. Interface to Tangent linear grid-point model
-!     --------
+! Purpose
+! -------
+!   Interface to Tangent linear grid-point model
 
-!     Interface.
-!     ----------
-!        *CALL* *GP_MODEL_TL(....)
+! Interface
+! ---------
+!   CDCONF - configuration of work (see doc.)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        --------------------  
+! Externals
+! ---------
+!   See the "include" topic below.
 
-!        Implicit arguments :  None.
-!        --------------------
+! Method
+! ------
 
-!     Method.
-!     -------
+! Reference
+! ---------
+!   ECMWF Research Department documentation of the IFS
 
-!     Externals:
-!                  CPGTL   - non-lagged part of grid point computations
-!                  CPG2TL  - non-lagged part of grid point computations (2D)
-!                  CPGLAGTL- lagged part of grid point computations
-!                  CPG2LGTL- lagged part of grid point computations (2D)
-!                  EC_PHYS_TL - ECMWF Physics
+! Author
+! ------
+!   Deborah Salmond (ECMWF)
 
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Deborah Salmond   *ECMWF*
-
-!     Modifications.
-!     --------------
+! Modifications
+! -------------
+!   06-Mar-2001 C. Fischer  Merge LAM version into global code
+!      Mar-2002 J. Vivoda   PC schemes for NH dynamics (LPC_XXXX keys)
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP)
+!   01-Jul-2004 K. Yessad   Make clearer the tests for PC scheme.
+!      Jul-2004 K. Yessad   Modularization of CPGTL according to CPG.
 !     C. Fischer   01-03-06: Merge LAM version into global code
 !     J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    -------------------------------------------------------------------
+!     M.Hamrud     01-Oct-2003 CY28 Cleaning
+! End Modifications
+!------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,&
- & NPROMA   ,&
- & NGPBLKS    
-USE YOMCT0   , ONLY : NCONF    ,&
- & LSLAG    ,LFULLIMP ,LNHDYN   ,LELAM ,LPC_OLD , LPC_NOTR  
-USE YOMSC2   , ONLY :   NFLDSLB1 ,NFLDSLB15,NFLDSLB2
-USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,NGPTOT   ,RINDX    ,RINDY  ,&
- & NGPTOT_CAP  
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    ,GESLO    ,GM       ,GNORDL   ,&
- & GNORDM   ,OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
- & OROGMM   ,OROGLM   ,GOMVRL   ,GOMVRM     
-USE YOMDYN   , ONLY :    NCURRENT_ITER
+USE YOEPHY   , ONLY : LEPHYS   
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LELAM
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS    
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
+USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    , &
+ &                    GESLO    ,GM       ,GNORDL   ,GNORDM   ,OROG     , &
+ &                    OROGL    ,OROGM    ,GOMVRL   ,GOMVRM     
+USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,NGPTOT   , &
+ &                    RINDX    ,RINDY    ,NGPTOT_CAP  
+USE YOMGFL   , ONLY : GFL      ,GFL5     ,GFLT1
+USE YOMGMV   , ONLY : GMV      ,GMVS     ,GMV5     ,GMV5S     ,GMVT1   , &
+ &                    GMVT1S   ,YT0      ,YT1      ,YT9       ,YT5
+USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET ,GPFORCEQ   
+USE YOMMP    , ONLY : NASLB1   ,NSLCORE  ,NSLPAD   
 USE YOMVRTL  , ONLY : LOBSTL
-USE YOMMP    , ONLY : NASLB1   ,NSLCORE,NSLPAD   
-USE YOMLCZ   , ONLY :  GPFORCEU ,GPFORCEV ,&
- & GPFORCET,GPFORCEQ   
-USE YOEPHY  , ONLY : LEPHYS   
-USE YOPHNC   , ONLY : LETRAJP
-USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,YT0,YT1,YT9,YT5
-USE YOMGFL   , ONLY : GFL,GFL5,GFLT1
 USE YOM_YGFL , ONLY : YGFL
+USE YOPHNC   , ONLY : LETRAJP
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
-
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:), ZSLBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF15AUX(:,:), ZSLBUF15(:,:)
-REAL(KIND=JPRB) :: ZSLBUF2(NPROMA,NFLDSLB2,NGPBLKS)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF2(:,:,:)
 
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICENDE, IGPCOMP, &
- & IOFF, JKGLO, JROF, JFLD  
+ & IOFF, JKGLO, JROF, JFLD, JBL
 
-LOGICAL :: LL2D, LLNHSITER
+LOGICAL :: LL2D
 
 REAL(KIND=JPRB) :: ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "call_sl_tl.intfb.h"
 #include "cpg2lgtl.intfb.h"
@@ -94,19 +90,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ec_phys_tl.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
+!    -------------------------------------------------------------------
 !*       1.    INITIALISATION
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',0,ZHOOK_HANDLE)
 IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
   LL2D=.TRUE.
 ELSE
   LL2D=.FALSE.
 ENDIF
-
-! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- & ((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')  
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -115,6 +112,7 @@ IF(.NOT.LELAM) THEN
 ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 ENDIF
+
 IF(.NOT.ALLOCATED(GMVT1)) ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
 IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
 IF(.NOT.ALLOCATED(GFLT1)) ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
@@ -124,51 +122,48 @@ IF (NSLPAD > 0) ZSLBUF1(:,:)=HUGE(ZZZ)
 IF (.NOT.ALLOCATED(ZSLBUF15))ALLOCATE (ZSLBUF15(NASLB1,NFLDSLB15))
 IF (NSLPAD > 0) ZSLBUF15(:,:)=HUGE(ZZZ)
 
+IF (.NOT.ALLOCATED(ZSLBUF2)) ALLOCATE (ZSLBUF2(NPROMA,NFLDSLB2,NGPBLKS))
+ZSLBUF2(:,:,:)=0.0_JPRB
+
 !    -------------------------------------------------------------------
 !*       2.    DYNAMICS
 !    -------------------------------------------------------------------
 
 CALL GSTATS(1006,0)
+
+IF(.NOT.LL2D) THEN
+
+  CALL CPGTL(&
+   & CDCONF(4:4),IGPCOMP,&
+   & GMV,GMVS,&
+   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1, &
+   & ZSLBUF15,GMV5,GMV5S,&
+   & 'CPGTL')
+
+  IF(CDCONF(6:6) == 'V' .AND. (.NOT.LOBSTL)) THEN
+    DO JBL=1,NGPBLKS
+      GMV(:,:,1:YT0%NDIM,JBL)=GMV(:,:,1:YT0%NDIM,JBL)+GMV5(:,:,1:YT5%NDIM,JBL)
+      GMVS(:,1:YT0%NDIMS,JBL)=GMVS(:,1:YT0%NDIMS,JBL)+GMV5S(:,1:YT5%NDIMS,JBL)
+      GFL(:,:,1:YGFL%NDIM0,JBL)=GFL(:,:,1:YGFL%NDIM0,JBL)+&
+       & GFL5(:,:,1:YGFL%NDIM5,JBL)  
+    ENDDO
+  ENDIF
+
+ELSE
+
 !$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,&
 !$OMP&ZSLBUF1AUX,ZSLBUF15AUX,JROF,JFLD,ICENDE)
 
-IF (.NOT.ALLOCATED(ZSLBUF1AUX))ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
-IF (.NOT.ALLOCATED(ZSLBUF15AUX))ALLOCATE (ZSLBUF15AUX(NPROMA,NFLDSLB15))
+  IF (.NOT.ALLOCATED(ZSLBUF1AUX))ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
+  IF (.NOT.ALLOCATED(ZSLBUF15AUX))ALLOCATE (ZSLBUF15AUX(NPROMA,NFLDSLB15))
 
 !$OMP DO SCHEDULE(DYNAMIC,1)
-DO JKGLO=1,IGPCOMP,NPROMA
-  ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-  ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IBL=(JKGLO-1)/NPROMA+1
-  IOFF=JKGLO
+  DO JKGLO=1,IGPCOMP,NPROMA
+    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+    ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    IOFF=JKGLO
 
-  IF(.NOT.LL2D) THEN
-    CALL CPGTL(CDCONF(4:4),&
-     & IOFF,&
-     & ICEND,JKGLO,ICENDE,&
-     & ZSLBUF1AUX,ZSLBUF15AUX,ZSLBUF2(1,1,IBL),&
-     & RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),&
-     & RATATH(IOFF),RATATX(IOFF),OROG(IOFF),OROGL(IOFF),&
-     & OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF),&
-     & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-     & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),&
-     & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
-     & 'CPGTL')  
-
-!          move data from blocked form to latitude (NASLB1) form
-    IF (LSLAG.AND..NOT.LLNHSITER) THEN
-      DO JFLD=1,NFLDSLB1
-        DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
-          ZSLBUF1(NSLCORE(JROF),JFLD)=ZSLBUF1AUX(JROF-JKGLO+1,JFLD)
-        ENDDO
-      ENDDO
-      DO JFLD=1,NFLDSLB15
-        DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
-          ZSLBUF15(NSLCORE(JROF),JFLD)=ZSLBUF15AUX(JROF-JKGLO+1,JFLD)
-        ENDDO
-      ENDDO
-    ENDIF
-  ELSE
     CALL CPG2TL(CDCONF(4:4),ICEND,JKGLO, NGPBLKS,NGPBLKS,&
      & ZSLBUF1AUX,ZSLBUF2(1,1,IBL),GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF),&
@@ -192,6 +187,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GMV5(1,1,YT5%MVOR,IBL),GMV5S(1,YT5%MSP,IBL),&
      & GMV5S(1,YT5%MSPL,IBL),&
      & GMV5S(1,YT5%MSPM,IBL))  
+
     !          move data from blocked form to latitude (NASLB1) form
     IF (LSLAG) THEN
       DO JFLD=1,NFLDSLB1
@@ -200,22 +196,22 @@ DO JKGLO=1,IGPCOMP,NPROMA
         ENDDO
       ENDDO
     ENDIF
-  ENDIF
 
-  IF(CDCONF(6:6) == 'V') THEN
-    IF(.NOT. LOBSTL) THEN
+    IF(CDCONF(6:6) == 'V' .AND. (.NOT.LOBSTL)) THEN
       GMV(:,:,1:YT0%NDIM,IBL)=GMV(:,:,1:YT0%NDIM,IBL)+GMV5(:,:,1:YT5%NDIM,IBL)
       GMVS(:,1:YT0%NDIMS,IBL)=GMVS(:,1:YT0%NDIMS,IBL)+GMV5S(:,1:YT5%NDIMS,IBL)
       GFL(:,:,1:YGFL%NDIM0,IBL)=GFL(:,:,1:YGFL%NDIM0,IBL)+&
        & GFL5(:,:,1:YGFL%NDIM5,IBL)  
     ENDIF
-  ENDIF
-ENDDO
+  ENDDO
 !$OMP END DO
-IF (ALLOCATED(ZSLBUF1AUX)) DEALLOCATE(ZSLBUF1AUX)
-IF (ALLOCATED(ZSLBUF15AUX)) DEALLOCATE(ZSLBUF15AUX)
+  IF (ALLOCATED(ZSLBUF1AUX)) DEALLOCATE(ZSLBUF1AUX)
+  IF (ALLOCATED(ZSLBUF15AUX)) DEALLOCATE(ZSLBUF15AUX)
 
 !$OMP END PARALLEL
+
+ENDIF
+
 CALL GSTATS(1006,1)
 
 !    -------------------------------------------------------------------
@@ -269,8 +265,7 @@ ENDIF
 !    -------------------------------------------------------------------
 
 CALL GSTATS(1008,0)
-!$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,ICENDE)
-!$OMP DO SCHEDULE(STATIC)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,IBL,IOFF,ICENDE)
 DO JKGLO=1,IGPCOMP,NPROMA
   ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
   ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -295,13 +290,17 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GMVT1S(1,YT1%MSP,IBL))  
   ENDIF
 ENDDO
-!$OMP END DO
-!    -------------------------------------------------------------------
-!*          DEALLOCATIONS
-!           ----------------
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 CALL GSTATS(1008,1)
+
+
+!    -------------------------------------------------------------------
+!*       6.    DEALLOCATIONS
+!    -------------------------------------------------------------------
+
 IF (ALLOCATED(ZSLBUF1)) DEALLOCATE(ZSLBUF1)
+IF (ALLOCATED(ZSLBUF15)) DEALLOCATE(ZSLBUF15)
+IF (ALLOCATED(ZSLBUF2)) DEALLOCATE(ZSLBUF2)
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',1,ZHOOK_HANDLE)

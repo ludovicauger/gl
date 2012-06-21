@@ -22,7 +22,7 @@ init_region_(int array[],
     Init_Region = (Init_Region > 0) ? 1 : 0;
     if (Init_Region) {
       int Myproc;
-      codb_procdata_(&Myproc, NULL, NULL);
+      codb_procdata_(&Myproc, NULL, NULL, NULL, NULL);
       if (Myproc == 1) 
 	fprintf(stderr,
 	"***init_region_(): Return matrices will be initialized with ODB_UNDEF/UNDEFDB in ODB_GET()\n");

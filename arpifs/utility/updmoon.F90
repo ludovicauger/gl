@@ -1,5 +1,6 @@
 SUBROUTINE UPDMOON
 
+USE PARKIND1  ,ONLY : JPRB
 USE YOMCST   , ONLY : RPI, RA, RDAY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRIP   , ONLY : RTIMTR, RTMOLT, RIP0LU, RDECLU
@@ -48,10 +49,10 @@ USE YOMRIP   , ONLY : RTIMTR, RTMOLT, RIP0LU, RDECLU
 !      Original : 1999-04-19
 !      Modified 1999-04-19 by J.M. Piriou: mise au format ARPEGE.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 

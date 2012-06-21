@@ -43,7 +43,7 @@
       CL_FIC              = 'BRUT'//CHAR(0)
       CL_NULL             = 'NULL'//CHAR(0)
 
-      CL_WHERE            = ' '
+      CL_WHERE            = '?'
       CL_FROM             = '?'
       CL_ORDER            = '?'
       CL_BASE             = 'Y'
@@ -62,6 +62,9 @@
 
 !  Extraction
 !  ----------
+
+      IF ( LCUTOFF ) 
+     &   CL_WHERE  = ' AND DATE_INSERT < ''' // CDATFIN(4) // ''' '
 
       CALL RDLLTDOMBUFRCLAUSE( CL_TYPE_MESS , CL_VERS_MESS ,
      &  CL_MIN_DATE , CL_MAX_DATE , CL_AUTORISATION ,

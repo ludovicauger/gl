@@ -99,9 +99,7 @@ ENDDO
 !*       2. HORIZONTAL INTERPOLATIONS
 !           -------------------------
 
-CALL GSTATS(1911,0)
 CALL FPOSHOR(NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,ISTALAT,CDCONF)
-CALL GSTATS(1911,1)
 
 !     ------------------------------------------------------------------
 

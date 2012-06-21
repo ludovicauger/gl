@@ -4,6 +4,7 @@ DESCRIPTION
   occlean 
 
   Cleans WDIR for all forecasts from a specific date and fsfamily.
+  Cleans up remaining fdb files (lagged by one month in operations).
   Also wipes FDBDIR (workspace for archiving) for class rd.
 
   Rely on task ocflush to set the indicator that particular forecast
@@ -31,18 +32,17 @@ CONSOLE
 %include <setup.h>
 %include <ocean.h>
 
-
-if [[ %RUNCALIBRATION:UNKNOWN% = 1 ]] ; then
+  if [[ %RUNCALIBRATION:UNKNOWN% = 1 ]] ; then
 
     integer m=1
-    #integer tot=5 , changed as a crude fix
+    #integer tot=5 , changed as a crude fix 
     integer tot=4 # hardcoded max FCTOTAL for seas_cal !!!!!!
     fctot_c=9
   else
     integer m=0
     integer tot=0
     fctot_c=$FCTOTAL
-fi
+  fi
 
 #
 # signal that family has finished archiving for this date
@@ -56,26 +56,28 @@ EOF
 
  lst=""
  lstinfo=""
- while (( m < $fctot_c )) ;do
  integer n=0
  while (( n < $OCTOTAL )) ;do
-
-   ocfcdir=_an${n}_fc${m}
+   ocfcdir0=_an${n}_fc0
    if [[ -s $OCDATA/info$ocfcdir.$BASETIME ]] ;then
-    echo "model $ocfcdir has run and data archived"
-    lst=$lst" "outlst$ocfcdir.$BASETIME
-    lstinfo=$lstinfo" "info$ocfcdir.$BASETIME
-    ((tot=tot+1))
+    echo "model $ocfcdir0 has run and data archived"
+    lstinfo=$lstinfo" "info$ocfcdir0.$BASETIME
+    integer m=0
+    while (( m < $fctot_c )) ;do
+      ocfcdir=_an${n}_fc${m}
+      lst=$lst" "outlst$ocfcdir.$BASETIME
+      ((m=m+1))
+    done
+    ((tot=tot+1))             
    fi
    ((n=n+1))
   done
-   ((m=m+1))
- done
+
 
  wclean=${WDIR}
  aclean=${ADIR}
  echo $WDIR |grep -i -n $OCFCDIR || wclean=${WDIR}$OCFCDIR
- echo $ADIR |grep -i -n $OCFCDIR || aclean=${ADIR}$OCFCDIR
+ echo $ADIR |grep -i -n $OCFCDIR || aclean=${ADIR}$OCFCDIR  
 
  if [[ $OCFCDIR != '_an0_fc0' ]] ; then
   wclean_list=$wclean
@@ -96,7 +98,7 @@ EOF
   aclean_list=""
  fi
 
- if (( $tot == $OCFCTOTAL )) ;then
+ if (( $tot == $OCTOTAL )) ;then
    echo " all the jobs have run => Primary OCFCDIR can be deleted"
    wclean_list=$wclean_list" "`echo $wclean |sed -e "s/$OCFCDIR/_an0_fc0/g"`
    aclean_list=$aclean_list" "`echo $aclean |sed -e "s/$OCFCDIR/_an0_fc0/g"`
@@ -109,7 +111,7 @@ EOF
    wclean_list=$wclean_list" "$wepsdir
    aclean_list=$aclean_list" "$aepsdir
   fi
- fi
+ fi   
 
    for wclean in $wclean_list
    do
@@ -125,15 +127,15 @@ EOF
     echo $aclean
     ls -laR $aclean
     rm -rf $aclean
-   fi
+   fi     
    done
 
 #
 # archive and remove the outlst$OCFCDIR.$BASETIME
 # if the end of the month
-#
- if (( $tot == $OCFCTOTAL )) ;then
-   for file in $lst
+# 
+ if (( $tot == $OCTOTAL )) ;then
+   for file in $lst 
    do
     ocfcdir=${file%%.$BASETIME}
     ocfcdir=${ocfcdir#outlst}
@@ -157,7 +159,7 @@ EOF
 #   Clean remaining files from the fdb for this date
 #------------------------------------------------------
 
-if (( $tot == $OCFCTOTAL )) ;then
+if (( $tot == $OCTOTAL )) ;then
 
   date=$(substring $BASETIME 1 8)
   hour=$(substring $BASETIME 9 10)

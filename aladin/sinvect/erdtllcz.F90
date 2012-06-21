@@ -60,6 +60,7 @@ USE MPL_MODULE
 !        C Fischer: 98-05-19 Add mean wind perturbation in Aladin case
 !        C Fischer: 03-04-07 Adapt to control_vector MP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004 Cleaning of call GSTATS(1761,0)
 !     ------------------------------------------------------------------
 #endif
 
@@ -104,9 +105,7 @@ WRITE(NULOUT,'('' - read from unit = '',I10)') KUNIT
 
 IF (MYPROC == IOMASTER) THEN
   DO JLEV=1,NFLEVG
-    CALL GSTATS(1761,0)
     CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    CALL GSTATS(1761,1)
     IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
@@ -126,9 +125,7 @@ IF (MYPROC == IOMASTER) THEN
 !     - divergence
 
   DO JLEV=1,NFLEVG
-    CALL GSTATS(1761,0)
     CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    CALL GSTATS(1761,1)
     IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
@@ -148,9 +145,7 @@ IF (MYPROC == IOMASTER) THEN
 !     - temperature
 
   DO JLEV=1,NFLEVG
-    CALL GSTATS(1761,0)
     CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    CALL GSTATS(1761,1)
     IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
@@ -169,9 +164,7 @@ IF (MYPROC == IOMASTER) THEN
 
 !     - ln(surface pressure)
 
-  CALL GSTATS(1761,0)
   CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-  CALL GSTATS(1761,1)
   IF(IRET == 0) THEN
 !         CALL GRSVCK(0)
     CALL GSTATS(1703,0)
@@ -190,9 +183,7 @@ IF (MYPROC == IOMASTER) THEN
 !     - specific humidity
 
   DO JLEV=1,NFLEVG
-    CALL GSTATS(1761,0)
     CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    CALL GSTATS(1761,1)
     IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
@@ -212,9 +203,7 @@ IF (MYPROC == IOMASTER) THEN
 !     - mean wind
 
   DO JLEV=1,NFLEVG
-    CALL GSTATS(1761,0)
     CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    CALL GSTATS(1761,1)
     IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)

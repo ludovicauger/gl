@@ -2,7 +2,6 @@ SUBROUTINE ENDVPOS(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPDIM , ONLY : NFPDYNB  ,NAFPOS
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND
@@ -72,6 +71,7 @@ USE YOMAFN   , ONLY :    TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
 !    R. El Khatib : 03-08-13 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,12 +118,9 @@ INTEGER(KIND=JPIM) :: IATS0, IATSI, IATXI, IATNI, IASD0, IASW0, IASF0, IAHV0, IA
 INTEGER(KIND=JPIM) :: ICFIS ,ICLSM ,ICVEG ,ICIVG ,ICARG ,ICD2 ,ICSAB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "sc2rdgfp.h"
-#include "sc2wrgfp.h"
-END INTERFACE
-
 #include "endpos.intfb.h"
+#include "sc2rdgfp.intfb.h"
+#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 

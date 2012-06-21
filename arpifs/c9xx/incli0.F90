@@ -53,6 +53,9 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      INCLI5 , EINCLI5
 !      INCLI6 , EINCLI6
 !      INCLI7 , EINCLI7
+!      INCLI8 , EINCLI8
+!      INCLI9 , EINCLI9
+!      INCLI10, EINCLI10
 !      INCLIB , EINCLIB
 !      INCLIR , EINCLIR
 
@@ -101,6 +104,8 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      D. Giard     : 01-11-29 changes in YOMCLA/NAMCLA: -NPNPP, NFLIS->NLISSZ
 !      R. El Khatib : 01-08-07 Pruning options
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
+!      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
+!      D. Giard     : 04-09-15 update (parts 2-10)
 
 #endif
 
@@ -124,6 +129,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eincli6.intfb.h"
 #include "eincli7.intfb.h"
 #include "eincli8.intfb.h"
+#include "eincli9.intfb.h"
+#include "eincli10.intfb.h"
 #include "einclib.intfb.h"
 #include "einclir.intfb.h"
 #include "einter0.intfb.h"
@@ -135,6 +142,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "incli6.intfb.h"
 #include "incli7.intfb.h"
 #include "incli8.intfb.h"
+#include "incli9.intfb.h"
+#include "incli10.intfb.h"
 #include "inclib.intfb.h"
 #include "inclir.intfb.h"
 #include "inter0.intfb.h"
@@ -148,9 +157,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-!        1.0 Message passing options
+!        1.0 Environment
 
 IF (LHOOK) CALL DR_HOOK('INCLI0',0,ZHOOK_HANDLE)
+
 IF ( NPROC > 1 ) CALL ABOR1(' ONLY ONE PROC. FOR 923 !')
 IF (LELAM) THEN
   IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
@@ -158,9 +168,9 @@ ELSE
   IADL(1:NDGLG)=NSTAGP(1:NDGLG)-1
 ENDIF  
 
-!        1.1 Set implicit default values
-
 ZEPS=1.E-12_JPRB
+
+!        1.1 Set implicit default values
 
 !*** Set values for *COMMON* *YOMCLA*
 !  Parameters for orography
@@ -233,6 +243,7 @@ FACZ0  = 1._JPRB
 !  SVEG   : threshold for significant vegetation cover 
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
 !  STR    : threshold for temperature-RTT in presence of snow ((E)INCLI6)
+!           fixed value of SST-RTT for aqua-planet ((E)INCLI10)
 !  SWR    : threshold for mean moisture   in presence of snow ((E)INCLI6)
 !  NSLICE : number of packet used to slice the domain (aladin only)
 !  Variables in YOMCLI but not in NAMCLI are set in VAL923
@@ -296,6 +307,10 @@ ELSEIF (N923  ==  8) THEN
   LIEEE =.FALSE.
   NDATX = 144
   NDATY = 73                 
+ELSEIF (N923  ==  9) THEN    
+  LIEEE =.FALSE.
+  NDATX = 72
+  NDATY = 45                 
 ENDIF
 NGLOBX = NDATX
 NGLOBY = NDATY
@@ -356,12 +371,12 @@ ELSE
   NGLOBY = NINT(180._JPRB/EDLAT)
 ENDIF
 
-!*** Interpolation box
+!*** Interpolation box or operator
 IF (N923 == 5 .OR. N923 == 7) THEN
 ! Control in parts 5 or 7
   NPINT = MIN(2,MAX(1,NPINT))
 ELSE
-! Size for parts 1, 2, 3, 4, 6 and old options B and R
+! Size for parts 1, 2, 3, 4, 6, 8, 9, 10 and old options B and R
 !  Minimum size, as a function of model geometry and data resolution
   IPINT = 1
   IF (LELAM) THEN
@@ -372,6 +387,9 @@ ELSE
 !  Control (NPINT must be odd and at least IPINT)
   NPINT = (NPINT/2)*2+1
   NPINT = MAX(IPINT,NPINT)
+!  Temporary warning for interpolators
+  IF (MOD(NDATY,2) == 1) WRITE(UNIT=NULOUT,&
+   & FMT='(''CAUTION : INTERPOLATORS MAY NOT SUIT ODD NDATY'')')
 ENDIF
 
 !*** Control of boundaries
@@ -539,7 +557,7 @@ IF (LN923) THEN
       CALL INCLI2
     ENDIF
   ENDIF
-!  RELAXATION SOIL TEMPERATURE AND MOISTURE
+!  OLD CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
   IF (N923 == 3) THEN
     IF (LELAM) THEN
       CALL EINCLI3
@@ -563,7 +581,7 @@ IF (LN923) THEN
       CALL INCLI5
     ENDIF
   ENDIF
-!  NEW CLIMATOLOGY
+!  NEW CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
   IF (N923 == 6) THEN
     IF (LELAM) THEN
       CALL EINCLI6
@@ -579,13 +597,38 @@ IF (LN923) THEN
       CALL INCLI7
     ENDIF
   ENDIF
-!  Computation of coef a,b et c for ozone profile
+!  A, B, C COEFFICIENTS FOR OZONE PROFILES
   IF (N923 == 8) THEN
     IF (LELAM) THEN
       CALL EINCLI8
     ELSE
       CALL INCLI8
     ENDIF
+  ENDIF
+!  AEROSOLS (NEW)
+  IF (N923 == 9) THEN
+    IF (LELAM) THEN
+      CALL EINCLI9
+    ELSE
+      CALL INCLI9
+    ENDIF
+  ENDIF
+!  AQUA-PLANET
+  IF (N923 == 10) THEN
+    IF (LELAM) THEN
+      CALL EINCLI10
+    ELSE
+      CALL INCLI10
+    ENDIF
+  ENDIF
+!  SPECTRAL EMISSIVITY
+  IF (N923 == 11) THEN
+    CALL ABOR1('INCLI0 : PART 11 NOT YET READY')
+!    IF (LELAM) THEN
+!      CALL EINCLI11
+!    ELSE
+!      CALL INCLI11
+!    ENDIF
   ENDIF
 
 !*       2.3   OLD C923
@@ -598,7 +641,7 @@ ELSE
     ELSE
       CALL INCLIB
     ENDIF
-!  AEROSOLS
+!  AEROSOLS (OLD)
   ELSEIF (LMCC19) THEN
     IF (LELAM) THEN
       CALL EINCLIR

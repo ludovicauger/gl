@@ -17,15 +17,19 @@
       CALL getarg(2, arg)
       read(arg,*) n
 
-      allocate(msg(n))
+      allocate(msg(max(1,n)))
       msg(:) = 0
 
       open(1,file=trim(filename),status='old')
-      read(1,'(z8)') msg(:)
+      read(1,'(z8)') msg(1:n)
       close(1)
 
+#ifdef LITTLE
+      call swap4bytes(msg(1), n) ! from libodb.a
+#endif      
+
       call pbopen(io,trim(filename)//'.bufr','w',rc)
-      call pbwrite(io, msg, n * 4, rc)
+      call pbwrite(io, msg(1), n * 4, rc)
       call pbclose(io, rc)
 
       deallocate(msg)

@@ -1,8 +1,7 @@
 SUBROUTINE SUECGES
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY :   L_JBVCOORD
@@ -95,6 +94,7 @@ USE YOMFCEB  , ONLY : BLTOP
 !        M. Fisher  :  00-10-26 - setup for Jb vertical coordinate
 !        P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -105,12 +105,9 @@ REAL(KIND=JPRB) :: ZSPVDAUX(NFLSUR,NSPEC2)
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "stepo.intfb.h"
+#include "sugridf.intfb.h"
+#include "suspec.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)

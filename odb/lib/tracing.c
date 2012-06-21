@@ -7,7 +7,6 @@ XPRIVATE boolean trace_atexit_done = 0;
 XPRIVATE int trace_flush_freq = 0;
 XPRIVATE int trace_proc = -1;
 
-
 /* from libifsaux.a */
 extern double util_walltime_();        /* Wall clock time in seconds */
 extern double util_cputime_();         /* CPU-times (user+system+child(s)) in seconds */
@@ -117,9 +116,7 @@ codb_trace_begin_()
   if (fp_trace) {
     char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
-    tid = get_thread_id_();
-    pid = getpid();
-    codb_procdata_(&myproc, NULL, NULL);
+    codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
     fprintf(fp_trace,"%s: ",dtbuf);
     fprintf(fp_trace, "%s : Tracing started on PE#%d, pid=%d [thread#%d].\n", 
 	    trace_stat(0), myproc, pid, tid);
@@ -132,9 +129,7 @@ codb_trace_end_()
   if (fp_trace) {
     char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
-    codb_procdata_(&myproc, NULL, NULL);
-    tid = get_thread_id_();
-    pid = getpid();
+    codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
     fprintf(fp_trace,"%s: ",dtbuf);
     fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
 	    trace_stat(1), myproc, pid, tid);
@@ -217,7 +212,7 @@ codb_trace_init_(int *trace_on)
 
     codb_trace_end_();
 
-    codb_procdata_(&myproc, NULL, NULL);
+    codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
 
     if (proc) {
       trace_proc = atoi(proc);
@@ -266,6 +261,43 @@ ODB_trace_fp()
 {
   return fp_trace;
 }
+
+PUBLIC void
+codb_progress_bar_(const int *iounit,
+		   const char *dtname,
+		   const int *curpool,
+		   const int *maxpool,
+		   const int *currows,
+		   const int *totalrows,
+		   const double *wtime,
+		   const int *newline
+		   /* Hidden arguments */
+		   , int dtname_len)
+{
+  FILE *fp = stderr;
+  double pc = (*curpool > 0 && *maxpool > 0) ? (double)(*curpool)/(*maxpool) : 0;
+  int j, ipc;
+  DECL_FTN_CHAR(dtname);
+
+  ALLOC_FTN_CHAR(dtname);
+
+  if (*iounit == 6) fp = stdout;
+  pc *= 100;
+  pc = MAX(0,pc);
+  ipc = pc/10;
+  if (*newline) { ipc = 10; pc = 100; }
+  ipc = MIN(ipc,10);
+  pc = MIN(pc,100);
+  fprintf(fp,"%8d/%8d rows, %4d/%4d pools in %7.3f secs : +",
+	  *currows, *totalrows, *curpool, *maxpool, *wtime);
+  for (j=0; j<ipc; j++) fprintf(fp,"=");
+  for (j=ipc; j<10; j++) fprintf(fp," ");
+  fprintf(fp,"+ : %5.1f%%%c",pc,(*newline) ? '\n' : '\r');
+  fflush(fp);
+  
+  FREE_FTN_CHAR(dtname);
+}
+
 
 #ifdef SGI
   /* A few hacks for SGI, since getrusage() does not work ... sigh !! */

@@ -1,9 +1,8 @@
-SUBROUTINE SQRTBINAD(KDIM,PCV)
+SUBROUTINE SQRTBINAD(YD_PCV)
 
 !     Purpose:
 !     --------
-!       Apply SQRT(B) matrix to control vector.
-!       SPA3 and SPA2 are only used as work space.
+!       Adjoint of "Apply SQRT(B) matrix to control vector".
 
 !     Author.
 !     -------
@@ -13,7 +12,9 @@ SUBROUTINE SQRTBINAD(KDIM,PCV)
 !     --------------
 !       05-03-03: Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher      17-Mar-2004 Pass a control vector rather than an array
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!        R. El khatib  04-08-05 Simplified interface to ebalbetaad
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -23,16 +24,16 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA  
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
+USE YOMSP    , ONLY :  SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -40,7 +41,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balomegaad.intfb.h"
 #include "balstatad.intfb.h"
 #include "balvertad.intfb.h"
-#include "cv2spa.intfb.h"
 #include "cvaru3iad.intfb.h"
 #include "ebalbetaad.intfb.h"
 #include "ebalstatad.intfb.h"
@@ -49,20 +49,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SQRTBINAD',0,ZHOOK_HANDLE)
-CALL CV2SPA(KDIM,PCV,SPA3,SPA2,0)
-
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SQRTBINAD',0,ZHOOK_HANDLE)
 IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
+
   IF (LELAM) THEN
     CALL EBALVERTAD(ZZP)
     IF (LJBBALBETA) THEN
-      CALL EBALBETAAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP)
+      CALL EBALBETAAD(SPVOR,ZZP)
     ELSE
       CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
     ENDIF
@@ -87,7 +86,7 @@ IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-CALL CVARU3IAD(KDIM,PCV)
+CALL CVARU3IAD(YD_PCV)
 
 IF (LHOOK) CALL DR_HOOK('SQRTBINAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTBINAD

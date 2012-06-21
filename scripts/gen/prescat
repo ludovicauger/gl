@@ -1,5 +1,5 @@
 :
-#prescat        version:  20030806
+#prescat        version:  20040428
 set -euxv
 
 #=======================================================================
@@ -76,6 +76,12 @@ fi
 
 printf "IDEN    1 1" > filter_ers1
 printf "IDEN    1 2" > filter_ers2
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+rm  -f  $WDIR/SCATIO*
 
 #=======================================================================
 #   Loop over 6 hour time slots
@@ -183,7 +189,6 @@ do
 #   Move scatterometer data from MRFS to working directory
 #=======================================================================
  
-  rm -f $WDIR/SCATIO0${i}
   if [[ -s scat ]] ; then
     cp  scat  $WDIR/SCATIO0${i}
   else

@@ -1,5 +1,5 @@
 :
-#ifsverify        version:  20030306
+#ifsverify        version:  20040331
 #================================================================
 #
 #    Script ifsverify
@@ -139,6 +139,7 @@ diag=""
 iter=""
 fsprefix=""
 [[ $STREAM = SCDA ]]  &&  fsprefix="scda/"
+[[ $STREAM = DCDA ]]  &&  fsprefix="dcda/"
 typeof=$type2
 if [ $fctype = SF ] ; then
   streamf=SF

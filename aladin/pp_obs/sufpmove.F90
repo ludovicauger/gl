@@ -63,6 +63,7 @@ USE YOM_YGFL , ONLY : YGFL
 !    R. El Khatib : 03-04-17 Phasing/B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Zaaboul     12-Dec-2003 CY28 phasing call to BROADCINT
+!        A.Bogatchev   08-Oct-2004 CY29 remove include  BROADCINT
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -112,17 +113,13 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGELAMG(:), ZGELATG(:)
 REAL(KIND=JPRB) :: ZTLAM(KDLUX,KDGUX), ZTLAT(KDLUX,KDGUX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "suspeca.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
-#include "broadcint.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "esperee.intfb.h"
 #include "etranscub.intfb.h"
 #include "posnam.intfb.h"
 #include "speree.intfb.h"
+#include "suspeca.intfb.h"
 
 NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
 

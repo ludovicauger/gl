@@ -1,5 +1,5 @@
 :
-#mkabs_fc          version:  20031105
+#mkabs_fc          version:  20040601
 #=============================================
 #
 #    Script mkabs_fc                                                     
@@ -78,13 +78,24 @@ do
     fi
 
     $ld $LDRFLG -o ${BINS}/ifsMASTER$psuffix master.o \
-        -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
-                -lsatrad -lsatrad -lifs -lifsaux -lifs -lodb \
+        -L$LIBS -lifs -lsurf -ltrans $wavelib -lobsort -lobsproc \
+                -lsatrad -lifs -lifsaux -lifs -lodb \
                 -L /usr/local/lib/mass -lmass -lmassvp4 \
                 -lec -lemos -lessl -lnag -llapack \
-                -lifsio -ldummy -lblas -lodbdummy \
+                -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
         -bloadmap:${LOGS}/load.map.ifs \
         -bmap:${LOGS}/load.map
+
+    if [[ $PROFILE -gt 0 ]] ; then
+      $ld $LDRFLG -pg -o ${BINS}/ifsMASTER$psuffix.pg master.o \
+        -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+                -lsatrad -lifs -lifsaux -lifs -lodb \
+                -L /usr/local/lib/mass -lmass -lmassvp4 \
+                -lec -lemos -lessl -lnag -llapack \
+                -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
+        -bloadmap:${LOGS}/load.map.ifs \
+        -bmap:${LOGS}/load.map
+    fi
 
   else
     echo "unknown architecture $ARCH"

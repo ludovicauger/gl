@@ -1,5 +1,5 @@
 :
-#fdbksave            version:  20030930
+#fdbksave            version:  20040614
 set  -euxv
 
 #=======================================================================
@@ -24,7 +24,7 @@ ODB_PACK=${ODB_PACK:=false}
 
 if [[ $MKCMARPL = true ]] ; then
   for i in conv satob geos reo3 scatt ssmi \
-           airs hirs msu ssu amsua amsub vtpr1 vtpr2
+           airs hirs msu ssu amsua amsub vtpr1 vtpr2 simulobs
   do
     export ODBSAVE_ECMA_${i}=$ODBSAVE_ECMA
     var=ODBSAVE_ECMA_${i}
@@ -244,9 +244,9 @@ cd $thisdir
 #  Model error.
 #=======================================================================
 
-if [[ $LTESTVAR = true ]] ; then
+if [[ $LTESTINC = true ]] ; then
   wait
-  emv  $WDIR/testvar.tar  ec:$FSDIR/testvar.tar  ||  :
+  emv  $WDIR/test4dinc.tar  ec:$FSDIR/test4dinc.tar  ||  :
 fi
 
 if [[ $LMODERR = true ]] ; then

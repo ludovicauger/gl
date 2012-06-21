@@ -15,7 +15,11 @@ CREATE VIEW pre_thinn_robhdr_2 AS
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
-         obschar,                      // r/o
+//       obschar,                      // r/o
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          obstype,                      // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          event1  UPDATED,              // possibly updated (in ECMA)
@@ -24,14 +28,15 @@ CREATE VIEW pre_thinn_robhdr_2 AS
          trlat, trlon,                 // r/o
      	 lat, lon,                     // r/o
          zenith,                       // r/o
-         thinningboxkey1 UPDATED,      // u
-         thinningboxkey2 UPDATED,      // u
-         thinningboxkey3 UPDATED,      // u
+         thinningkey[1:$NUMTHBOX] UPDATED,      // u
          thinningtimekey UPDATED       // u
   FROM   timeslot_index, index, hdr, sat, atovs
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
-    AND  (obschar.codetype = $atovs)
+    AND  ((codetype = $atovs)
+     OR   (codetype = $atovs))
+//  AND  ((obschar.codetype = $atovs)
+//   OR   (obschar.codetype = $atovs))
     AND  ($sensor == -1 OR sensor == $sensor)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

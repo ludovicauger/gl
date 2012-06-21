@@ -5,7 +5,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI    ,JPNPST
-USE YOMDIM   , ONLY : NSPEC2G  
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
@@ -65,6 +64,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 04-07-22 SPREORD moved inside PREPACKA
 !     --------------------------------------------------------------------------
 #endif
 
@@ -97,12 +97,11 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ZSPECFL: field-distributed spectral array
 
-!     ZDATAFL: field-distributed, and reordered for FA file, local spectral array
 !     CLNMAL : local fields names 
 !     ILOGAL : actual length of a field for local fields
 !     INOMAL : actual length of a field name for local fields
 !     IMASKL : binary mask ; always =1 here
-!     ZDATAFD: reordered specteal fields for a processor-set of fields
+!     ZSPECFD: reordered specteal fields for a processor-set of fields
 !     CLNMAD : fields names for a processor-set of field
 !     ILOGAD : actual length of fields for a processor-set of fields
 !     INOMAD : actual length of a field name for a processor-set of fields
@@ -112,13 +111,13 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 INTEGER(KIND=JPIM) :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1)
 
-CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(1)
+CHARACTER (LEN=JPOSDIR+4+JPOSLEN+5) :: CLFPFN(1)
 CHARACTER (LEN = 16) ::  CLPRINT, CLFPCA(1)
 INTEGER(KIND=JPIM) :: IULFP(1), IDATEF(11)
 
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 
-REAL(KIND=JPRB),     ALLOCATABLE :: ZSPECFL(:,:), ZDATAFL(:,:), ZDATAFD(:,:)
+REAL(KIND=JPRB),     ALLOCATABLE :: ZSPECFL(:,:), ZSPECFD(:,:)
 REAL(KIND=JPRB),     ALLOCATABLE :: ZAVEG(:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAL(:,:), ILOGAL(:,:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAD(:,:), ILOGAD(:,:)
@@ -145,7 +144,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "newfa.intfb.h"
 #include "openfpfa.intfb.h"
 #include "prepacka.intfb.h"
-#include "spreord.intfb.h"
 #include "sumpioh.intfb.h"
 #include "suppdate.intfb.h"
 #include "trwvtof.intfb.h"
@@ -181,20 +179,14 @@ IF (INFG > 0) THEN
 
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE FIELD-DISTRIBUTED SET OF SPECTRA
 
-  ALLOCATE(ZSPECFL(NSPEC2G,INFL))
-  CALL TRWVTOF(NFPSSETG,NFPSLOCG,INFG,SPBFP,NFPSPBL,ZSPECFL,INFL,INFD,IFLDOFF)
+  ALLOCATE(ZSPECFL(ISIZPK(1),INFL))
+  CALL TRWVTOF(NFPSSETG,NFPSLOCG,INFG,SPBFP,NFPSPBL,ZSPECFL,INFL,INFD, &
+   & IFLDOFF,ISIZPK(1))
   DEALLOCATE(SPBFP)
 
 !       2.5 IO PROCESSORS PRECONDITION DATA
 
   IF (INFL > 0) THEN
-
-!*        2.5.2 Reorder data
-
-    ALLOCATE(ZDATAFL(ISIZPK(1),INFL))
-    DO JFLD=1,INFL
-      CALL SPREORD(1,ZDATAFL(1,JFLD),ZSPECFL(1,JFLD),.FALSE.)
-    ENDDO
 
 !*        2.5.3 Setup parameters for packing and field name construction
 
@@ -214,17 +206,16 @@ IF (INFG > 0) THEN
     ALLOCATE(CLNMAL(INFL,1))
     ALLOCATE(INOMAL(INFL,1))
 
-    CALL PREPACKA(1,ZDATAFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL,LLCOSP,&
-     & NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)  
+    CALL PREPACKA(1,ZSPECFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL, &
+     & LLCOSP,NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)  
 
 !*        2.5.5 Send packed data & names in a single message
 
     IF (MYPROC /= IOUTPROC) THEN
       LLNORM=.FALSE.
       ITAG=MYPROC
-      CALL GATHFLNM(0,ITAG,INFL,IDOM,CLNMAL,INOMAL,ZDATAFL,&
+      CALL GATHFLNM(0,ITAG,INFL,IDOM,CLNMAL,INOMAL,ZSPECFL,&
        &ILOGAL,IMASKL,ISIZPK(1),ZAVEL,ZMINL,ZMAXL,LLNORM,IPTR)
-      DEALLOCATE(ZDATAFL)
       DEALLOCATE(IMASKL)
       DEALLOCATE(ILOGAL)
       DEALLOCATE(CLNMAL)
@@ -240,7 +231,7 @@ IF (INFG > 0) THEN
 
   ENDIF
 
-  DEALLOCATE(ZSPECFL)
+  IF (MYPROC /= IOUTPROC) DEALLOCATE(ZSPECFL)
 
 !*      2.6 OUTPUT PROCESSOR COLLECTS DATA AND WRITE OUT TO FILES
 
@@ -276,20 +267,20 @@ IF (INFG > 0) THEN
 !               use my own data
           DO JFLD=1,INFL
             CALL FAISAN(IREP,IULFP(1),&
-             & CLNMAL(JFLD,1)(1:INOMAL(JFLD,1)),ZDATAFL(1,JFLD),&
+             & CLNMAL(JFLD,1)(1:INOMAL(JFLD,1)),ZSPECFL(1,JFLD),&
              & ILOGAL(JFLD,1))  
             CLPRINT=CLNMAL(JFLD,1)(1:INOMAL(JFLD,1))//' '
             WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
              & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
           ENDDO
-          DEALLOCATE(ZDATAFL)
+          DEALLOCATE(ZSPECFL)
           DEALLOCATE(CLNMAL)
           DEALLOCATE(ILOGAL)
           DEALLOCATE(INOMAL)
           DEALLOCATE(IMASKL)
         ELSE
 !               collect data from the other I/O processors :
-          ALLOCATE(ZDATAFD(ISIZPK(1),INFD(JROC)))
+          ALLOCATE(ZSPECFD(ISIZPK(1),INFD(JROC)))
           ALLOCATE(ILOGAD(INFD(JROC),IDOM))
           ALLOCATE(INOMAD(INFD(JROC),1))
           ALLOCATE(CLNMAD(INFD(JROC),1))
@@ -297,17 +288,17 @@ IF (INFG > 0) THEN
           LLNORM=.FALSE.
           ITAG=JROC
           CALL GATHFLNM(1,ITAG,INFD(JROC),IDOM,CLNMAD,INOMAD,&
-           &ZDATAFD,ILOGAD,IMASKD,ISIZPK(1),ZAVED,ZMIND,ZMAXD,&
+           &ZSPECFD,ILOGAD,IMASKD,ISIZPK(1),ZAVED,ZMIND,ZMAXD,&
            &LLNORM,IPTR)
           DO JFLD=1,INFD(JROC)
             CALL FAISAN(IREP,IULFP(1),&
-             & CLNMAD(JFLD,1)(1:INOMAD(JFLD,1)),ZDATAFD(1,JFLD),&
+             & CLNMAD(JFLD,1)(1:INOMAD(JFLD,1)),ZSPECFD(1,JFLD),&
              & ILOGAD(JFLD,1))  
             CLPRINT=CLNMAD(JFLD,1)(1:INOMAD(JFLD,1))//' '
             WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
              & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
           ENDDO
-          DEALLOCATE(ZDATAFD)
+          DEALLOCATE(ZSPECFD)
           DEALLOCATE(CLNMAD)
           DEALLOCATE(ILOGAD)
           DEALLOCATE(INOMAD)

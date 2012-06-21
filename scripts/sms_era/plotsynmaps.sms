@@ -15,17 +15,9 @@ Description:  Plot ERA40 synoptic maps and screening statistics
 # Define scripts
 #============================================================
 
-cat >$TMPDIR/an_incr_timeseries <<\_eof_an_incr_timeseries
-%include <an_incr_timeseries>
-_eof_an_incr_timeseries
-
-cat >$TMPDIR/synoptic_maps <<\_eof_synoptic_maps
-%include <synoptic_maps>
-_eof_synoptic_maps
-
-cat >$TMPDIR/screening_stats <<\_eof_screening_stats
-%include <screening_stats>
-_eof_screening_stats
+cat >$TMPDIR/monitor_increments <<\_eof_monitor_increments
+%include <monitor_increments>
+_eof_monitor_increments
 
 chmod u+x $TMPDIR/*
 
@@ -33,18 +25,6 @@ chmod u+x $TMPDIR/*
 # calculate and plot timeseries of the latest analysis increments
 #============================================================
 
-an_incr_timeseries
-
-#============================================================
-# plot synoptic_maps of the latest analysis
-#============================================================
-
-synoptic_maps
-
-#============================================================
-# plot screening_stats of the latest analysis
-#============================================================
-
-screening_stats || true
+monitor_increments
 
 %include <endt.h>

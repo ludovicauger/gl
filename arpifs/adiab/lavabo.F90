@@ -10,10 +10,6 @@ SUBROUTINE LAVABO( &
  & PUL9,PVL9,PTL9,PGFLL9,&
  & PCL9,&
  & PVWVL9,PSPDL9,PYL9,&
- !--------- PC_NOTR arrays (jv, 03/2002) --
- & PCU9  ,PCV9 ,PCT9,&
- & PCSPD9,PCSVD9,PCSP9,&
- !-----------------------------------------
  & PVCRSSAL9,&
  & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
  & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
@@ -31,11 +27,6 @@ SUBROUTINE LAVABO( &
 !          semi-lagrangian quantities for extra-levels JLEV=0
 !          and JLEV=KFLEV+1.
 !          Abbreviation "vwv" stands for "vertical wind variable".
-
-!          --- Caution !!! ---------------------------------------
-!          Case (LGWADV,LPC_NOTR)=(T,T) not yet coded.
-!          Special treatment for PCSVD9 in this case, to be coded. 
-!          -------------------------------------------------------
 
 !**   Interface.
 !     ----------
@@ -76,7 +67,6 @@ SUBROUTINE LAVABO( &
 !          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
 !          PVWVL9  - SL quantity to be interpolated at O for "vwv" eqn.
 !          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
-!          PC[X]L9  - SL quantity to be interpolated at O for PC_NOTR scheme
 !          PVCRSSAL9 "rs/a" at t-dt (3TL) ot t (2TL) to be interpolated at O.
 !          PUL0    - second SL quantity to be
 !                    interpolated (linearly) at O if KWLAG=3,
@@ -109,8 +99,8 @@ SUBROUTINE LAVABO( &
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PTLP9   - additional quantity in T eqn for split physics to be
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PGFLLP9 - additional quantity for unified_treatment grid-point fields
-!                    for split physics 
+!          PGFLLP9 - additional quantity for unified_treatment grid-point
+!                    fields for split physics 
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -138,56 +128,57 @@ SUBROUTINE LAVABO( &
 !        K. YESSAD (METEO FRANCE/CNRM/GMAP) after routine
 !          CPLGDY1 coded by Maurice IMBARD.
 
-!     Modifications.
-!     --------------
-!        Original : APRIL 1992.
-!        Modified by K. YESSAD: NOVEMBER 1992.
-!        Modified by K. YESSAD: DECEMBER 1992
-!                 (non interpolating vertical scheme).
-!        Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                      semi-lagrangian temperature equation.
-!        Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                      semi-lagrangian moisture equation.
-!        Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                      semi-lagrangian momentum equations.
-!        Modified in AUGUST 1995 by K. YESSAD:
-!           - Accurate formulation for two-time level SL scheme.
-!           - Second order uncentering for two-time level SL scheme.
-!           - DO loops recoded according to F90 norms.
-!        Modified 96-05-24 by R. Bubnova & M. Janousek: non-hydrostatic
-!        Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
-!        K. YESSAD (July 1998): cleaning
-!         - F90 writing (for more efficiency and readability).
-!         - removal of options requiring an anterior point.
-!        Modified 98-05-26 by E. Holm : Order of ozone changed in call
-!                                      and inside routine.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 99-08-16 by C. Temperton: removed KVINTSL (redundant) 
-!        Modified 00-02-24 by M. Szczech: ozone - LDGPO3 -> LDADVO3.
-!        Modified 01-06-22 by K. YESSAD:
-!         - relaxation of thin layer hypothesis.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+!   Original : APRIL 1992.
+!   Modified by K. YESSAD: NOVEMBER 1992.
+!   Modified by K. YESSAD: DECEMBER 1992
+!            (non interpolating vertical scheme).
+!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
+!                                 semi-lagrangian temperature equation.
+!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
+!                                 semi-lagrangian moisture equation.
+!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
+!                                 semi-lagrangian momentum equations.
+!   Modified in AUGUST 1995 by K. YESSAD:
+!      - Accurate formulation for two-time level SL scheme.
+!      - Second order uncentering for two-time level SL scheme.
+!      - DO loops recoded according to F90 norms.
+!   Modified 96-05-24 by R. Bubnova & M. Janousek: non-hydrostatic
+!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!   K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
+!   K. YESSAD (July 1998): cleaning
+!    - F90 writing (for more efficiency and readability).
+!    - removal of options requiring an anterior point.
+!   Modified 98-05-26 by E. Holm : Order of ozone changed in call
+!                                 and inside routine.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   Modified 99-08-16 by C. Temperton: removed KVINTSL (redundant) 
+!   Modified 00-02-24 by M. Szczech: ozone - LDGPO3 -> LDADVO3.
+!   Modified 01-06-22 by K. YESSAD:
+!    - relaxation of thin layer hypothesis.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!    semi-lag advection of vertical divergence in the NH model.
+!   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
+!   01-Oct-2003 M. Hamrud  CY28 Cleaning
+!   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+! End Modifications
+!------------------------------------------------------------------------------
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : LPC_OLD
+USE YOMDYNA  , ONLY : LGWADV
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
-USE YOM_YGFL , ONLY : YGFL    ,YGFLC
-
-USE YOMCT0  , ONLY : LPC_OLD, LPC_NOTR
-USE YOMDYNA , ONLY : LGWADV
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
@@ -209,17 +200,11 @@ LOGICAL           ,INTENT(IN)    :: LDADVFW
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVL9(KPROMNH,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDL9(KPROMNH,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYL9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCU9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCT9(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPD9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSVD9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSP9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAL9(KPROMVC,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,KFLSA:KFLEN) 
@@ -236,20 +221,24 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAVABO',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAVABO',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAVABO') CALL ABOR1('LAVABO: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -280,7 +269,7 @@ PVL9(KSTART:KPROF,0)=0.0_JPRB
 PTL9(KSTART:KPROF,0)=0.0_JPRB
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%CSLINT /= 'LAITVSPCQM' ) THEN
-    IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,0,JGFL)=0.0_JPRB
+    IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,0,YGFLC(JGFL)%MP_SL1)=0.0_JPRB
   ENDIF
 ENDDO
 
@@ -295,7 +284,8 @@ PVL9(KSTART:KPROF,KFLEV+1)=0.0_JPRB
 PTL9(KSTART:KPROF,KFLEV+1)=0.0_JPRB
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%CSLINT /= 'LAITVSPCQM' ) THEN
-    IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,KFLEV+1,JGFL)=0.0_JPRB
+    IF(YGFLC(JGFL)%LADV) &
+     & PGFLL9(KSTART:KPROF,KFLEV+1,YGFLC(JGFL)%MP_SL1)=0.0_JPRB
   ENDIF
 ENDDO
 
@@ -346,26 +336,6 @@ ENDIF
 IF(LDNHDYN.AND.LPC_OLD)THEN
   PYL9(KSTART:KPROF,0) = 0.0_JPRB
   PYL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-ELSEIF( LPC_NOTR )THEN
-  PCU9(KSTART:KPROF,0) = 0.0_JPRB
-  PCU9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-
-  PCV9(KSTART:KPROF,0) = 0.0_JPRB
-  PCV9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-
-  PCT9(KSTART:KPROF,0) = 0.0_JPRB
-  PCT9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-
-  IF( LDNHDYN )THEN
-    PCSPD9(KSTART:KPROF,0) = 0.0_JPRB
-    PCSPD9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-
-    PCSVD9(KSTART:KPROF,0) = 0.0_JPRB
-    PCSVD9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-  ENDIF
-
-  PCSP9(KSTART:KPROF,0) = 0.0_JPRB
-  PCSP9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
 ENDIF
 
 ! * P[X]LP9 for [X]=U,V,T,Q,O3,L,I,A:

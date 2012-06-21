@@ -34,6 +34,7 @@ CREATE VIEW sathdr_level1cgeos AS
          press_2,                 // r/o
   FROM   index, hdr, sat, atovs
   WHERE	 obstype = $satem
-    AND  obschar.codetype = $rad1c
+    AND  codetype = $rad1c
+//  AND  obschar.codetype = $rad1c
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

@@ -69,7 +69,7 @@ fi
 if [[ $OBPATH = era40 ]] ; then
   first=1986090100
   mmdir=$XDATA/era40/blackmm
-elif [[ $time -ge 2003010900  &&  $time -lt 2003100700 ]] ; then
+elif [[ $time -ge 2003010900  &&  $time -lt 2004030900 ]] ; then
   first=2003010900                    # Temp fix for Japanese profilers
   mmdir=$XDATA/${IFS_CYCLE}/blackmm
 else

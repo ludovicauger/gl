@@ -56,12 +56,12 @@ SUBROUTINE PPVAFL(KPFLG,KVFLG,KFLAG)
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP
 
 IMPLICIT NONE
@@ -71,7 +71,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KVFLG
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLAG 
 INTEGER(KIND=JPIM) :: IPFLG, IVFLG, IZERO
 
-REAL(KIND=JPRB) ::  Z_PDD, Z_PFF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"

@@ -30,7 +30,7 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !     -------
 
 !     Externals. FILLB    - interface to packing routines
-!     ---------- MIOWRITE - write routine from MIO package
+!     ---------- 
 
 !     Reference.
 !     ----------
@@ -45,12 +45,12 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !        Original : 99-02-05
 !        Modified :
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMRCOEF , ONLY : LGLOBRAD &
  & , NLENGSRB ,SOLRAD &
@@ -93,11 +93,8 @@ INTEGER(KIND=JPIM) :: IBLOCKSS, IJUMP, ILENBS, ILENBT, IPCKUNITS, ISTAGPSB, &
  & ISTAGPTB, IWORDS, IWORDT, JF, JJ, JK  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "fillb.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
 

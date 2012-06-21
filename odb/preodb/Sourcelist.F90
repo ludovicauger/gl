@@ -25,7 +25,7 @@ REAL(KIND=JPRM)             :: zvalues (kvals), value(kvals)
 CHARACTER(LEN=80)   :: cvals (kvals), cval(kvals)
 character(len=8) csource
 INTEGER(KIND=JPIM), save :: isec1_sitedep = 0
-INTEGER(KIND=JPIM)       :: isitedep, isubtype
+INTEGER(KIND=JPIM)       :: isitedep, isubtype, isec1_1
 character(len=2):: cl_sitedep
 logical LLsubtypes(0:nsubtypes)
 INTEGER(KIND=JPIM) pos(0:nsubtypes)
@@ -61,7 +61,12 @@ if (rc /= 0) then
   call exit(1)
 endif
 
-IF (KSEC1(1) > 18) THEN
+isec1_1 = ksec1(1)
+#ifdef LITTLE
+  call swap4bytes(isec1_1, 1) ! from libodb.a
+#endif      
+
+IF (isec1_1 > 18) THEN
   if (isec1_sitedep <= 0) then
     CALL getenv('SEC1_SITEDEP',cl_sitedep)
     if (cl_sitedep == ' ') goto 5101
@@ -73,6 +78,9 @@ IF (KSEC1(1) > 18) THEN
 5102  continue
   endif
   isitedep = KSEC1(isec1_sitedep)
+#ifdef LITTLE
+  call swap4bytes(isitedep, 1) ! from libodb.a
+#endif      
   if (isitedep < 0 .or. isitedep > nsrcs) isitedep = -1
 ELSE
   isitedep = -1
@@ -82,7 +90,7 @@ isrc = isitedep
 
 !write(0,'(i5,2i3,a,7i10)')j,isrc,isec1_sitedep,&
 !': KSEC1(1;7;19:23)=',KSEC1(1),KSEC1(7),KSEC1(19:23)
-isubtype = ksec1(7)
+isubtype = ksec1(7) ! No byte-swapping of this (standard?) item ?
 if (isubtype >= 0 .and. isubtype <= nsubtypes) then
   subtype_count(isubtype,isrc)= subtype_count(isubtype,isrc) + 1
 endif

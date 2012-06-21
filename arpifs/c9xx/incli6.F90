@@ -75,7 +75,9 @@ USE YOMSTA   , ONLY : RDTDZ1
 !      D. Giard  12/11/2001 : roughness lengths depending on sea-ice limit
 !                             use of allocatable arrays to save memory
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud : 01-Oct-2003 CY28 Cleaning
+!      D. Giard 04-09-15 update, bugfix for SST and LSOLV=.F.
+
 
 #endif
 
@@ -108,18 +110,18 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZIV(:), ZAR(:), ZD2(:) ,ZSA(:) &
 !  Geometry
 REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
+!  Local variables
+ REAL(KIND=JPRB) :: ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
 
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IINF, ILENE,&
- & ILENT, IMES, INIQ, INIV, INJQ, INUM, IOS, &
- & IREP, IZ, J, JJ  
+ & ILENT, IMES, INIQ, INIV, INJQ, INUM, IOS, IREP, IZ, J, JJ  
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
  & LLSN, LLST, LLTM, LLTP, LLTS, LLWP, LLWS  
-
-REAL(KIND=JPRB) :: ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
@@ -135,9 +137,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('INCLI6',0,ZHOOK_HANDLE)
+
 !     1.1 Constants
 
-IF (LHOOK) CALL DR_HOOK('INCLI6',0,ZHOOK_HANDLE)
 ZEPS=1.E-6_JPRB
 !  Maximum non-permanent snow value.
 ZNEI4=1000._JPRB
@@ -776,23 +779,34 @@ ENDIF
 !     4.1 Modifications on sea
 
 IF (LLST) THEN
-  DO J=1,ILENE
-    IF (ZLS(J) <= SMASK) THEN
-      ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
-      ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
-      IF (ZCMP(J,1) <= TMERGL) THEN
-        ZAL(J)= SALBB
-        ZEM(J)= SEMIB
-        Z0D(J)= SZZ0B*RG
-        Z0T(J)= SZZ0B*RG
-      ELSE
-        ZAL(J)= SALBM
-        ZEM(J)= SEMIM
-        Z0D(J)= SZZ0M*RG
-        Z0T(J)= SZZ0M*RG
+! New scheme
+  IF (LSOLV) THEN
+    DO J=1,ILENE
+      IF (ZLS(J) <= SMASK) THEN
+        ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        IF (ZCMP(J,1) <= TMERGL) THEN
+          ZAL(J)= SALBB
+          ZEM(J)= SEMIB
+          Z0D(J)= SZZ0B*RG
+          Z0T(J)= SZZ0B*RG
+        ELSE
+          ZAL(J)= SALBM
+          ZEM(J)= SEMIM
+          Z0D(J)= SZZ0M*RG
+          Z0T(J)= SZZ0M*RG
+        ENDIF
       ENDIF
-    ENDIF
-  ENDDO
+    ENDDO
+! Old scheme
+  ELSE
+    DO J=1,ILENE
+      IF (ZLS(J) <= SMASK) THEN
+        ZTS(J)=MAX(0.0_JPRB,ZCMP(J,1))
+        ZTP(J)=MAX(0.0_JPRB,ZCMP(J,1))
+      ENDIF
+    ENDDO
+  ENDIF
 ENDIF
 
 !     4.2 Modifications on land
@@ -810,7 +824,7 @@ IF (LLSOL) THEN
 
   DO J=1,ILENE
     IF (ZLS(J) > SMASK) THEN
-!  Read new fields
+!  Fill new fields
       IF (LLTS) ZTS(J)=MAX(0.0_JPRB,ZCMP(J,2))
       IF (LLTP) ZTP(J)=MAX(0.0_JPRB,ZCMP(J,3))
       IF (LLWS) ZWS(J)=MIN(1.0_JPRB,MAX(0.0_JPRB,ZCMP(J,4)))
@@ -867,12 +881,11 @@ IF (LLST.AND.LSOLV) THEN
   CALL FAIENC(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',Z0T,LLCOSP)
 ! Reset packing after the treatment of roughness lengths
   CALL FAGOTE(IREP,INUM,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  DEALLOCATE(ZAL)
+  DEALLOCATE(ZEM)
+  DEALLOCATE(Z0D)
+  DEALLOCATE(Z0T)
 ENDIF
-
-IF (ALLOCATED(ZAL)) DEALLOCATE(ZAL)
-IF (ALLOCATED(ZEM)) DEALLOCATE(ZEM)
-IF (ALLOCATED(Z0D)) DEALLOCATE(Z0D)
-IF (ALLOCATED(Z0T)) DEALLOCATE(Z0T)
 
 !     5.2 Climatological surface fields
 

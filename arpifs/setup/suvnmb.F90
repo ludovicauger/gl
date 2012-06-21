@@ -24,6 +24,10 @@ SUBROUTINE SUVNMB(KOUT)
 !        CMA VARIABLE'S NUMBERS ARE DEFINED.
 !        CHANGE NOVARIB AND POSSIBLY NVNUMAX WHEN ADDING NEW VARIABLES
 
+!     See also : ifs/module/pardimo.F90 for JPNUMV (defines JPMXVAR)
+!          and   odb/ddl/varno.h for variable numbering in ECMA/CCMA-ODB
+!     Modified : Eric Wattrelot 04/09/27 Add variable VARNO for reflectivity
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,11 +50,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  69
-NVNUMAX     = 206
+NOVARIB     =  72
+NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
-  WRITE(KOUT,'('' NO. OF VARIABLES BIGGER THEN ALLOWED'')')
+  WRITE(KOUT,'('' NO. OF VARIABLES BIGGER THAN ALLOWED'')')
   WRITE(KOUT,'('' NO. OF VARIABLES     :'',I10)') NOVARIB
   WRITE(KOUT,'('' MAX. NO. OF VARIABLES:'',I10)') JPMXVAR
   CALL ABOR1('SUBROUTINE SUVNMB')
@@ -331,6 +335,26 @@ NVNUMB( 68) = 206
 !*          1.69  HEIGHT
 
 NVNUMB( 69) = 156
+
+!*          1.70  SSM/I 1D-VAR MULTILEVEL (PSEUDO)-VARIABLE
+
+NVNUMB( 70) = 215
+
+!*          1.71  PAST WEATHER 2 (used in synoptic maps)
+
+NVNUMB( 71) = 160
+
+!*          1.72  CHARACTERISTIC OF PRESSURE TENDENCY (used in synoptic maps)
+
+NVNUMB( 72) = 130
+
+!*          1.73  SEA WATER TEMPERATURE (used in synoptic maps)
+
+NVNUMB( 73) = 12
+
+!*          1.74  RADAR REFLECTIVITY
+
+NVNUMB( 74) = 192
 
 !*
 !-----------------------------------------------------------------------

@@ -20,19 +20,19 @@ SUBROUTINE DEALSCR(LDLAST)
 !     Modified JUN 1997 by K. YESSAD: add missing deallocations.
 !     H. Jarvinen 971021 : LDLAST to indicate last timeslot in 4d-screening
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLEVSE , ONLY : NVCOUN   ,NVPOIN   ,RSTDPL   ,GVDIST
 USE YOMSCREE , ONLY : NRDBRR   ,&
  & NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
  & NDEPNE   ,RGLSHI   ,RGLAIR   ,RGLDRI   ,RGLSYN   ,&
  & RGLTOV   ,RGLGEO   ,RGLSSM   ,RGLSAT   ,RGLSAM   ,&
  & CAMBPL   ,RDISTR   ,&
- & NA1DQS   ,CA1DQS   ,CSUPERSONIC  
+ & CSUPERSONIC  
 
 IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDLAST 
@@ -76,8 +76,6 @@ IF(LDLAST) THEN
   IF(ALLOCATED (NDEPNE) )  DEALLOCATE (NDEPNE)
   IF(ALLOCATED (CAMBPL) )  DEALLOCATE (CAMBPL)
   IF(ALLOCATED (CSUPERSONIC) )  DEALLOCATE (CSUPERSONIC)
-  IF(ALLOCATED (NA1DQS) )  DEALLOCATE (NA1DQS)
-  IF(ALLOCATED (CA1DQS) )  DEALLOCATE (CA1DQS)
 ENDIF
 
 !------------------------------------------------------

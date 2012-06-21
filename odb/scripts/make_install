@@ -1,0 +1,174 @@
+#!/bin/ksh
+#
+# A script to install ODB into destination directories
+#
+# Author: Sami Saarinen, ECMWF, 12-Jan-2004 : Initial version
+#
+
+set -eu
+
+thisdir=$(pwd)
+saved_args=""
+if [[ $# -gt 0 ]] ; then
+  saved_args="$*"
+fi
+
+USAGE_1="make_install [-d install_dir] [-v]   \\"
+USAGE_2="             [-e executable_name(s)] \\"
+USAGE_3="             [-l library_name(s)]    \\"
+USAGE_4="             [-i include_file(s)]    \\"
+USAGE_5="             [-m module_file(s)]     \\"
+USAGE_6="             [-s script_file(s)]     \\"
+USAGE_7="             [-r rootdir]"
+
+install_dir="/dev/null"
+exes=""
+libs=""
+incs=""
+mods=""
+scri=""
+Verbose=""
+rootdir=.
+
+errflg=0
+while getopts d:e:i:m:l:r:s:v  option
+do
+  case $option in
+    d) install_dir="$OPTARG";;
+    e) exes="$exes$OPTARG ";;
+    i) incs="$incs$OPTARG ";;
+    m) mods="$mods$OPTARG ";;
+    l) libs="$libs$OPTARG ";;
+    r) rootdir="$OPTARG";;
+    s) scri="$scri$OPTARG ";;
+    v) Verbose=v;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Show parameters (... not completed yet)
+#=======================================================================
+
+echo "make_install $saved_args"
+
+#=======================================================================
+#   Check errors
+#=======================================================================
+
+[[ -d "$install_dir" ]] || {
+  echo "***Warning: Installation directory '$install_dir' does not exist. Creating ..."
+  mkdir -p "$install_dir"          || errflg=1
+  chmod u=rwx,go=rx "$install_dir" || errflg=1
+}
+
+[[ -d "$install_dir/bin"     ]] ||  mkdir -p "$install_dir/bin"     || errflg=1
+[[ -d "$install_dir/lib"     ]] ||  mkdir -p "$install_dir/lib"     || errflg=1
+[[ -d "$install_dir/include" ]] ||  mkdir -p "$install_dir/include" || errflg=1
+[[ -d "$install_dir/module"  ]] ||  mkdir -p "$install_dir/module"  || errflg=1
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE_1 >&2
+  echo $USAGE_2 >&2
+  echo $USAGE_3 >&2
+  echo $USAGE_4 >&2
+  echo $USAGE_5 >&2
+  echo $USAGE_6 >&2
+  echo $USAGE_7 >&2
+  exit 1
+fi
+
+#=======================================================================
+#   Get going ...
+#=======================================================================
+
+tar_create="tar -c${Verbose}f"
+tar_expand="tar -x${Verbose}f"
+
+cd $rootdir
+pwd
+
+#-- Scripts
+
+destdir=$install_dir/bin
+echo "Scripts ==> $destdir"
+for f in $scri
+do
+  dir=$(cd $(dirname $f); pwd)
+  base=$(basename $f)
+  rm -rf $destdir/$base
+  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+  echo "$f ok."
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rwx,go=rx)
+chmod u=rwx,go=rx $destdir
+
+#-- Executables
+
+destdir=$install_dir/bin
+echo "Executables ==> $destdir"
+for f in $exes
+do
+  dir=$(cd $(dirname $f); pwd)
+  base=$(basename $f)
+  rm -f $destdir/$base
+  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+  echo "$f ok."
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rwx,go=rx)
+chmod u=rwx,go=rx $destdir
+
+#-- Libraries
+
+destdir=$install_dir/lib
+echo "Libraries ==> $destdir"
+for f in $libs
+do
+  dir=$(cd $(dirname $f); pwd)
+  base=$(basename $f)
+  rm -f $destdir/$base
+  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+  echo "$f ok."
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
+chmod u=rwx,go=rx $destdir
+
+#-- Include files (we don't want symbolic links here, though)
+
+destdir=$install_dir/include
+echo "Include files ==> $destdir"
+for f in $incs
+do
+  dir=$(cd $(dirname $f); pwd)
+  base=$(basename $f)
+  rm -f $destdir/$base
+  if [[ -L $f ]] ; then
+    echo "***Warning: Skipping symbolic link $f"
+  else
+    (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+    echo "$f ok."
+  fi
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
+chmod u=rwx,go=rx $destdir
+
+chmod u=rwx,go=rx $install_dir
+
+#-- Module files
+
+destdir=$install_dir/module
+echo "Module files ==> $destdir"
+for f in $mods
+do
+  dir=$(cd $(dirname $f); pwd)
+  base=$(basename $f)
+  rm -f $destdir/$base
+  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+  echo "$f ok."
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
+chmod u=rwx,go=rx $destdir
+
+chmod u=rwx,go=rx $install_dir
+
+exit 0

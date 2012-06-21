@@ -10,7 +10,11 @@ CREATE VIEW satob_robhdr_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
          body.len  READONLY,           // r/o
          obstype,                      // r/o
-         obschar,                      // possibly updated (in ECMA)
+//       obschar,                      // possibly updated (in ECMA)
+         codetype,                    // r/o
+         insttype,              // r/o
+         retrtype,               // r/o
+         areatype,                    // r/o
          rdbflag,                      // r/o
          status,                       // possibly updated (in ECMA)
          event1,                       // possibly updated (in ECMA)

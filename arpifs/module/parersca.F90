@@ -1,8 +1,10 @@
 MODULE PARERSCA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
+
+SAVE
 
 !*** BLOCK PARERSCA 
 !     parameters needed for dimensioning arrays of common block yomersca

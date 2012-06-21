@@ -1,5 +1,5 @@
 :
-#obstat           version:  20030724
+#obstat           version:  20040709
 set -euxv
 
 #=======================================================================
@@ -40,6 +40,15 @@ ulimit -c 0 # prevent huge core file dumps.
 if [[ $STACALC = yes ]] ; then
   [[ -d $STOREDIR ]] || { echo "ERROR - store dir $STOREDIR not found" ; exit 1 ;}
 fi
+if [[ $STAMERGE = yes  ||  $STAPLOT = yes ]] ; then
+  if [[ $HOST = $WSHOST ]] ; then
+    [[ -d $PSDIR    ]] || mkdir $PSDIR || \
+                       { echo "ERROR - cannot create $PSDIR" ; exit 1 ;}
+  else
+    ecrsh --connect-timeout=60 ${WSHOST} \
+      -c "[ -d $PSDIR ] || mkdir $PSDIR || exit 1"
+  fi
+fi
 
 cd $EXEDIR
 
@@ -79,7 +88,7 @@ IVERB=${IVERB:-0}
 LAYOUT=${LAYOUT:-A3}
 STDEV=${STDEV:-no}
 PLOT_RMS=${PLOT_RMS:-true}
-HUMMINLEV=${HUMMINLEV:-300.}
+HUMMINLEV=${HUMMINLEV:-70.}
 
 DUPLICHECK=".false."  #option to check duplicates in used obs
 humminlev="$HUMMINLEV"
@@ -185,6 +194,21 @@ EOF
         exit 1
       fi
 
+      #      Check if there are any data  for this cycle for this observing system, 
+      #      otherwise skip
+
+      if [[ $OBSFORMAT = ODB ]] ; then
+        if [[ -d $DBDIR ]] ; then
+          echo "Process data from directory $DBDIR"
+        else
+          cd $WDIR/obstat
+          rm -fr $EXEDIR
+           
+          echo "No data for ${fbname}. Delete $EXEDIR. Skip obstat for these data. obstat script finished ok."
+          exit 0
+        fi
+      fi
+
       #      b. Run obstat in stat update mode.
       #         Start with a blank stat-file, and update it sequentially.
 
@@ -228,7 +252,8 @@ EONAM
           export ODB_DATAPATH_${ODBFILETYPE}=$DBDIR
           export ODB_SRCPATH_${ODBFILETYPE}=$DBDIR
           export IOASSIGN=$DBDIR/IOASSIGN
-          export ODB_CATCH_SIGNALS=1
+#          export ODB_CATCH_SIGNALS=1
+          export ODB_CATCH_SIGNALS=0
           #=======================================================================
           # In case of $ODB_IO_METHOD=4, consider only the following tables
           # They are based on obstat-related SQL: odb/ddl/obstat.sql
@@ -382,11 +407,18 @@ EONAM
     cat log.merge
 
     chmod 664 $STATFILE
-    cp -f $STATFILE ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
-    chmod 664 ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+    txtfile=${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+    if [[ $HOST = $WSHOST ]] ; then
+      cp -f $STATFILE $txtfile
+      chmod 664 $txtfile
+    else
+      ecrsh --connect-timeout=60 ${WSHOST} -c "[ -d $PSDIR ] || exit 1"
+      ecrcp --connect-timeout=60 $STATFILE $WSHOST:$txtfile
+      ecrsh --connect-timeout=60 ${WSHOST} -c "chmod 664 $txtfile"
+    fi
 
-    if [[ $CLASS = od && $STREAM = DA ]] ; then
-      ecp -o ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX \
+    if [[ $CLASS = od && $STREAM = @(DA|DCDA|SCDA) ]] ; then
+      ecp -o $txtfile \
        ec:${FSROOT}/obstat/${EXPVER}/$(substring $BASETIME 1 6)/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
     fi
   fi

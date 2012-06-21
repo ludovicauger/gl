@@ -34,10 +34,10 @@ SUBROUTINE COSJC
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY :    NSPEC2   ,&
  & NS3D     ,NS2D     ,NFLSUR  
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2

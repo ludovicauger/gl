@@ -46,12 +46,12 @@ SUBROUTINE TOVSLRIS(KBCDTYP,KINS,KDPT,KSTID,KA,KB,KC,KV,KW,KX,KY,KZ )
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
  & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
  & RTWAT    ,RTICE    ,EPSMAC  
@@ -71,10 +71,8 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KX
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KY 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KZ 
 INTEGER(KIND=JPIM) :: IA, IB, IC, ICLD, ICLR, IHIRS, IMSU, IPCLD,&
- & IS, ISSU, IV, IW, IX, IY, IZ, I_KBP, I_KVAL, &
- & I_KVAR  
+ & IS, ISSU, IV, IW, IX, IY, IZ
 
-REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------

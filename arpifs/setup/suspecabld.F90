@@ -3,7 +3,6 @@ SUBROUTINE SUSPECABLD(PSPVOR,PSPDIV,PSPT,PSPGFL,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2  ,NFLSUR 
 USE YOMDYNA  , ONLY : NVDVAR
@@ -56,6 +55,7 @@ USE YOM_YGFL , ONLY : YGFL
 !     --------------
 !        Original : 99-04-23 (from suspecasm/dm)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -90,11 +90,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-INTERFACE
-#include "suspeca.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "suspeca.intfb.h"
 
 !      -----------------------------------------------------------
 

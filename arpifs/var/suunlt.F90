@@ -40,28 +40,27 @@ SUBROUTINE SUUNLT
 !        Modified : 00-02-15 C.Temperton - semi-Lag. trajectory added
 !        Modified : 00-08-11 Y.Tremolet  - removed SPECTRAJ and GPTRAJ
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,&
  & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
  & SP5S     ,SP5SP    ,SP5GFL  
 USE YOMTRSL  , ONLY : TRAJSL
-USE MODEL_ERROR, ONLY: SPMODER5, GPMODER5
-USE ESTIM_PARAM, ONLY: ESTPARA5
 USE TRAJECTORY, ONLY: deallocate_trajectory
 USE YOMGMV   , ONLY : GMV_DEPART,GMVS_DEPART
 USE YOMGFL   , ONLY : GFL_DEPART
-USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 
 !*       1.    RELEASE SPACE FOR ARRAYS.
 !              -------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUUNLT',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_TRAJECTORY
 
@@ -85,10 +84,6 @@ IF(ALLOCATED(GMVS_DEPART)) DEALLOCATE(GMVS_DEPART)
 IF(ALLOCATED(GFL_DEPART)) DEALLOCATE(GFL_DEPART)
 
 IF(ALLOCATED(TRAJSL)) DEALLOCATE(TRAJSL)
-
-CALL DEALLOCATE_SPEC(SPMODER5)
-IF (ALLOCATED(GPMODER5)) DEALLOCATE(GPMODER5)
-IF (ALLOCATED(ESTPARA5)) DEALLOCATE(ESTPARA5)
 
 !     ------------------------------------------------------------------
 

@@ -2,7 +2,6 @@ SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NPROMA
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
@@ -106,6 +105,7 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !                   02-03-29  Y. Bouteloup : Climatological ozone profiles
 !                   03-10-01  M.Hamrud : CY28 Cleaning
 !                   02-07-17  P. Marquet : add VCLIA for aerosol files
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ----------------------------------------------------------------------
 #endif
 
@@ -117,8 +117,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
 LOGICAL                          :: LDINOR ! Argument NOT used
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PBLH(NGPTOT) 
-! === END OF INTERFACE BLOCK ===
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(NGPTOT) 
 
 !     ----------------------------------------------------------------------
 
@@ -135,17 +134,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
-INTERFACE
-#include "sc2wrg.h"
-#include "sugridg.h"
-#include "sc2rdg.h"
-#include "gpnorm2.h"
-END INTERFACE
-
 #include "abor1.intfb.h"
+#include "gpnorm2.intfb.h"
+#include "sc2wrg.intfb.h"
+#include "sc2rdg.intfb.h"
 #include "sucacliadm.intfb.h"
 #include "sugrclia.intfb.h"
 #include "sugridadm.intfb.h"
+#include "sugridg.intfb.h"
 #include "sugridvadm.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -170,7 +166,6 @@ IGLS=NDGLG
 
 !*       1.1   OCEAN
 
-CALL GSTATS(1954,0)
 IFIELD=0
 DO JC=1,NCOC
   DO JV=1,NVOC
@@ -329,8 +324,6 @@ DO JV=1,NVCLIX
     ZFIELD(JROF,IFIELD) = VCLIXDF(JV)
   ENDDO
 ENDDO
-
-CALL GSTATS(1954,1)
 
 IF (KFILE == 6) IFIELD=NVSF+NVCLIP+NVCLIV+NVO3ABC+NVCLIA
 

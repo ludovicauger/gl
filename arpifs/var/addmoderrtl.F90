@@ -2,7 +2,7 @@ SUBROUTINE ADDMODERRTL
 
 !     Purpose.
 !     --------
-!       TL of adding model error forcing to model fields.
+!       Linear forcing of model fields.
 
 !     Author.
 !     -------
@@ -12,54 +12,46 @@ SUBROUTINE ADDMODERRTL
 !     --------------
 !        Original : 2003-01-22
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    18-Mar-2004 Re-write and adapt to GFL
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCVA  , ONLY: NVA3GP
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMSP   , ONLY: SPA3, SPA2
-USE YOMLAP, ONLY: NASM0, MYMS
-USE YOMCT3  , ONLY: NSTEP
-USE YOMDYN  , ONLY: TSTEP
-USE MODEL_ERROR, ONLY: SPMODERR, LERREVOL, TAUERR, &
- & SPMODER5, LCTLEVOL  
-USE ESTIM_PARAM, ONLY: ESTPARAM, ESTPARA5, MERREVOL
+USE YOMLAP  , ONLY: NASM0, MYMS
+USE YOMLUN  , ONLY: NULERR
+USE YOMCT0  , ONLY: LIFSMIN
+USE YOMGFL  , ONLY: GFL
+USE YOM_YGFL, ONLY: YGFL, YGFLC
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR
+USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: zt,zz,z5
-INTEGER(KIND=JPIM) :: jf,ilen,jm,im,js1,js2,js,jl
+INTEGER(KIND=JPIM) :: jf,js,jl,jm,im,js1,js2,ig,jg,ii,jb,ilen,jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ADDMODERRTL',0,ZHOOK_HANDLE)
-IF (LERREVOL) THEN
-  zt=MAX(NSTEP*TSTEP,0.0_JPRB)
-  IF (LCTLEVOL) THEN
-    z5=(ESTPARA5(MERREVOL)+1.0_JPRB) / TAUERR
-  ELSE
-    z5=1.0_JPRB/TAUERR
-  ENDIF
-  z5=EXP(-zt*z5)
-  IF (LCTLEVOL) THEN
-    zz=ESTPARAM(MERREVOL) / TAUERR
-    zz=-zt*z5*zz
-  ENDIF
-ELSE
-  z5=1.0_JPRB
-ENDIF
 
-DO jf=1,SPMODERR%ns3d
+DO jf=1,SPMODERR%NS2D
+  DO jm=1,SPMODERR%NUMP
+    im=MYMS(jm)
+    js1=NASM0(im)
+    js2=SPMODERR%NASM0(im)
+    ilen=2*(SPMODERR%NSMAX-im+1)
+    DO js=0,ilen-1
+      SPA2(js1+js,jf)=SPA2(js1+js,jf)+SPMODERR%SP2D(js2+js,jf)
+    ENDDO
+  ENDDO
+ENDDO
+
+DO jf=1,SPMODERR%NS3D
   DO jm=1,SPMODERR%NUMP
     im=MYMS(jm)
     js1=NASM0(im)
@@ -67,51 +59,39 @@ DO jf=1,SPMODERR%ns3d
     ilen=2*(SPMODERR%NSMAX-im+1)
     DO js=0,ilen-1
       DO jl=1,SPMODERR%NFLEVL
-        SPA3(jl,js1+js,jf)=SPA3(jl,js1+js,jf)+z5*SPMODERR%sp3d(jl,js2+js,jf) 
-        IF (LCTLEVOL) THEN
-          SPA3(jl,js1+js,jf)=SPA3(jl,js1+js,jf)+zz*SPMODER5%sp3d(jl,js2+js,jf)
-        ENDIF
+        SPA3(jl,js1+js,jf)=SPA3(jl,js1+js,jf)+SPMODERR%SP3D(jl,js2+js,jf) 
       ENDDO
     ENDDO
   ENDDO
 ENDDO
 
-DO jf=1,SPMODERR%ns2d
-  DO jm=1,SPMODERR%NUMP
-    im=MYMS(jm)
-    js1=NASM0(im)
-    js2=SPMODERR%NASM0(im)
-    ilen=2*(SPMODERR%NSMAX-im+1)
-    DO js=0,ilen-1
-      SPA2(js1+js,jf)=SPA2(js1+js,jf)+z5*SPMODERR%sp2d(js2+js,jf)
-      IF (LCTLEVOL) THEN
-        SPA2(js1+js,jf)=SPA2(js1+js,jf)+zz*SPMODER5%sp2d(js2+js,jf)
-      ENDIF
-    ENDDO
-  ENDDO
-ENDDO
+IF (GPMODERR%NG2D>0) CALL ABOR1('ADDMODERRTL: NVE2GP>0')
+IF (LIFSMIN.AND.GPMODERR%NG3D>0) &
+  & CALL ABOR1('ADDMODERRTL: NVE3GP>0 in minimisation')
 
-IF (NVA3GP>0) THEN
-  CALL ABOR1('ADDMODERRTL: THIS HAS TO BE CHANGED/GFL')
-!!$  idum=-999
-!!$
-!!$  DO jb=1,NGPBLKS
-!!$    jk=(jb-1)*NPROMA+1
-!!$    ilen=MIN(NPROMA,NGPTOT-jk+1)
-!!$    CALL SC2RDG(GPUABUF,idum,jk,1,ilen,ZGP)
-!!$
-!!$    DO jf=1,NFLEVG*NVA3GP
-!!$      DO jj=1,ilen
-!!$        ZGP(jj,jf) = ZGP(jj,jf) + z5 * GPMODERR(jj,jf,jb)
-!!$        IF (LCTLEVOL) THEN
-!!$          ZGP(jj,jf) = ZGP(jj,jf) + zz * GPMODER5(jj,jf,jb)
-!!$        ENDIF
-!!$      ENDDO
-!!$    ENDDO
-!!$
-!!$    CALL SC2WRG(GPUABUF,idum,jk,1,ilen,ZGP)
-!!$  ENDDO
-ENDIF
+DO jf=1,GPMODERR%NG3D
+  ig=0
+  ii=0
+  DO WHILE (ii<YGFL%NUMFLDS .AND. ig==0)
+    ii=ii+1
+    IF (YGFLC(ii)%IGRBCODE == GPMODERR%NGRIB(jf)) ig=ii
+  ENDDO
+
+  IF (ig>0) THEN
+    jg=YGFLC(ig)%MP
+    DO jb=1,GPMODERR%NGPBLKS
+      ilen=MIN(GPMODERR%NPROMA, GPMODERR%NGPTOT-(jb-1)*GPMODERR%NPROMA)
+      DO jl=1,GPMODERR%NFLEVG
+        DO jj=1,ilen
+          GFL(jj,jl,jg,jb) = GFL(jj,jl,jg,jb) + GPMODERR%GP3D(jj,jl,jf,jb)
+        ENDDO
+      ENDDO
+    ENDDO
+  ELSE
+    write(NULERR,*)'ADDMODERRTL: Field',GPMODERR%NGRIB(jf),'not found'
+    CALL ABOR1('ADDMODERRTL: Field not found in GFL')
+  ENDIF
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('ADDMODERRTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ADDMODERRTL

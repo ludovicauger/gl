@@ -17,6 +17,7 @@ CREATE VIEW post_thinn_robody_6 AS
   FROM   timeslot_index, index, hdr, body
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $scatt)
-    AND  (obschar.codetype =  122)
+    AND  (codetype =  122)
+//  AND  (obschar.codetype =  122)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

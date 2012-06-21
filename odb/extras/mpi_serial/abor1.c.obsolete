@@ -1,0 +1,24 @@
+/* abor1.c */
+
+#include <stdio.h>
+#include <signal.h>
+
+void abor1_(const char *s
+	    /* Hidden arguments */
+	    ,int s_len)
+{
+  fprintf(stderr,"abor1()");
+  if (s) {
+    fprintf(stderr,": %*s",s_len,s);
+  }
+  fprintf(stderr,"\n\tAborting...\n");
+  raise(SIGABRT);
+  exit(1);
+}
+
+void abor1(const char *s
+	    /* Hidden arguments */
+	   ,int s_len)
+{
+  abor1_(s,s_len);
+}

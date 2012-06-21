@@ -84,7 +84,7 @@ DO JB=1,NPRGPEW
 
       IF ( ILENR0 > 0 ) THEN
         CALL MPL_RECV(ZFLD,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-         & CDSTRING='ORCVGPF:')  
+         & CDSTRING='ORCVGPFFP:')  
       ENDIF
 
       ILENR0=0

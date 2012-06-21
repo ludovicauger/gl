@@ -55,11 +55,11 @@ SUBROUTINE SU1YOM
 !        Y.Tremolet :  00-08-09 - Remove NTRAJE, use module TRAJECTORY
 !        P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMCT0B  , ONLY : LECMWF
@@ -84,15 +84,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namct1.h"
 
-INTERFACE
-#include "suspec.h"
-#include "sugridf.h"
-END INTERFACE
-
 #include "posnam.intfb.h"
 #include "sucos.intfb.h"
+#include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "suinif.intfb.h"
+#include "suspec.intfb.h"
 #include "suvazx.intfb.h"
 
 !      -----------------------------------------------------------------

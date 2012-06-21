@@ -55,6 +55,7 @@ SUBROUTINE SWTT1AD &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-10-17
+!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
@@ -87,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR(KLON,KABS)
 
 REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON), ZU5(KLON)
 REAL(KIND=JPRB) :: ZR1(KLON) , ZR2(KLON) , ZU(KLON)
+REAL(KIND=JPRB) :: ZRR5
 
 INTEGER(KIND=JPIM) :: IA, JA, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -112,12 +114,13 @@ DO JA = 1,KABS
      & * ( BPAD(KNU,IA,3) + ZU5(JL) * (BPAD(KNU,IA,4) + ZU5(JL)&
      & * ( BPAD(KNU,IA,5) + ZU5(JL) * (BPAD(KNU,IA,6) + ZU5(JL)&
      & * ( BPAD(KNU,IA,7) ))))))  
+    ZRR5=1.0_JPRB/ZR25(JL)
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
 ! 200 CONTINUE
 
-    PTR5(JL,JA) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
+    PTR5(JL,JA) = (ZR15(JL)*ZRR5) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
 
 !     ==================================================================
 
@@ -130,8 +133,8 @@ DO JA = 1,KABS
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
-    ZR1(JL) = ZR1(JL) + (1.0_JPRB-D(KNU,IA))*PTR(JL,JA)/ZR25(JL)
-    ZR2(JL) = ZR2(JL) - (1.0_JPRB-D(KNU,IA))*PTR(JL,JA)*ZR15(JL)/(ZR25(JL)**2)
+    ZR1(JL) = ZR1(JL) + (1.0_JPRB-D(KNU,IA))*PTR(JL,JA)*ZRR5
+    ZR2(JL) = ZR2(JL) - (1.0_JPRB-D(KNU,IA))*PTR(JL,JA)*ZR15(JL)*ZRR5**2
     PTR(JL,JA) = 0.0_JPRB
 
 !*         1.      HORNER'S ALGORITHM TO COMPUTE TRANSMISSION FUNCTION

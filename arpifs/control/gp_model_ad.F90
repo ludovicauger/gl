@@ -1,67 +1,64 @@
 SUBROUTINE GP_MODEL_AD(CDCONF,LDALT0)
 
-!**** *GP_MODEL_AD* - Model (adjoint)
+! GP_MODEL_AD - Model (adjoint)
 
-!     Purpose. Interface to Adjoint grid-point model
-!     --------
+! Purpose 
+! -------
+!   Interface to Adjoint grid-point model
 
-!     Interface.
-!     ----------
-!        *CALL* *GP_MODEL_AD(....)
+! Interface
+! ---------
+!   CDCONF - configuration of work (see doc.)
+!   LDALT0 - ???
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        --------------------  LDALT0 - ???
+! Externals
+! ---------
+!   See the "include" topic below.
 
-!        Implicit arguments :  None.
-!        --------------------
+! Method
+! ------
 
-!     Method.
-!     -------
+! Reference
+! ---------
+!   ECMWF Research Department documentation of the IFS
 
-!     Externals:
-!                  CPGAD   - non-lagged part of grid point computations
-!                  CPG2AD  - non-lagged part of grid point computations (2D)
-!                  CPGLAGAD- lagged part of grid point computations
-!                  LAPAD   - call lapinead
-!                  CPG2LGAD- lagged part of grid point computations (2D)
-!                  LADAD   - call ladinead
-!                  EC_PHYS_AD - ECMWF Physics
+! Author
+! ------
+!   Deborah Salmond (ECMWF)
 
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Deborah Salmond   *ECMWF*
-
-!     Modifications.
-!     --------------
-!     C. Fischer   01-03-06: Merge LAM version into global code
-!     G.Mozdzynski 02-10-01: support for radiation on-demand comms
+! Modifications
+! -------------
+!   06-Mar-2001 C. Fischer     Merge LAM version into global code
+!   01-Oct-2002 G. Mozdzynski  support for radiation on-demand comms
+!      Mar-2003 J. Vivoda      PC schemes for NH dynamics (LPC_XXXX keys) 
+!   01-Oct-2003 M. Hamrud      CY28 Cleaning
+!   24-May-2004 C. Fischer     gmv's set to zero from 1 to ngptot whatever 
+!                              model (instead of igpcomp)
+!   10-Jun-2004 J. Masek       NH cleaning (LPC_NOTR, LFULLIMP)
+!   01-Jul-2004 K. Yessad      Make clearer the tests for PC scheme.
+!      Jul-2004 K. Yessad      Modularization of CPGAD according to CPG.
 !     J.Vivoda     02-03   : PC schemes for NH dynamics (LPC_XXXX keys) 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     C. Fischer   04-03-24: gmv's set to zero from 1 to ngptot whatever model (instead of igpcomp)
-!    -------------------------------------------------------------------
+!     M.Hamrud     01-Oct-2003 CY28 Cleaning
+!     C. Temperton 03-12-22: Fix for the case LSFLAG=F, LSPRT=T
+! End Modifications
+!------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,&
- & NPROMA   ,&
- & NGPBLKS  ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,&
  & NDGSAG   ,NDGENG   ,NDGLG    ,NDGSAL   ,NDGENL  
-USE YOMCT0   , ONLY : NCONF    ,NPROC,LSLAG    ,LNHDYN   ,LELAM    ,LFULLIMP ,&
- & LPC_OLD  ,LPC_NOTR  
-USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDSLB1,NFLDSLB15
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LSLAG    ,LELAM    ,LPC_FULL ,&
+ & LSPRT
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDSLB1 ,NFLDSLB15
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,&
  & NLOENG   ,NGPTOT   ,RINDX    ,RINDY    ,&
  & NGPTOT_CAP  
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    ,GESLO    ,GM       ,GNORDL   ,&
- & GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
- & GOMVRL   ,GOMVRM   ,OROGLL   ,OROGMM   ,OROGLM  
-USE YOMDYN   , ONLY :     NCURRENT_ITER
-USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,   &
+USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    ,&
+ & GESLO    ,GM       ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
+ & GOMVRL   ,GOMVRM
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
  & NSLPROCS,NSLMPBUFSZ,NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,NSLCORE  ,NSLPAD   ,&
  & MYFRSTACTLAT ,MYLSTACTLAT ,NFRSTLOFF  
@@ -71,24 +68,24 @@ USE YOMSLREP , ONLY : LSLADREP  ,NGPTOTAD  ,NADCORE  ,&
  & RINDYAD  
 USE PTRSLB1  , ONLY : RPARSL1
 USE YOMMASK  , ONLY : MASK_SL1,MASK_SL2, NFIXSFLD, LSLONDEM
-USE YOEPHY  , ONLY : LEPHYS   
+USE YOEPHY   , ONLY : LEPHYS   
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,YT1,YT0,YT9,YT5
-USE YOMGFL   , ONLY : GFL,GFL5,GFLT1
+USE YOMGFL   , ONLY : GFL,GFLT1
 USE YOM_YGFL , ONLY : YGFL
-
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 LOGICAL           ,INTENT(IN)    :: LDALT0 
+
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUFTEMP(:,:), ZSLBUF2X(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGMVT1X(:,:,:,:),ZGMVT1SX(:,:,:),ZGFLT1X(:,:,:,:)
-REAL(KIND=JPRB) :: ZSLBUF2(NPROMA,NFLDSLB2,NGPBLKS)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMVT1X(:,:,:,:),ZGMVT1SX(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFLT1X(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF2(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:), ZSLBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF15AUX(:,:), ZSLBUF15(:,:)
 
@@ -99,10 +96,12 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, ICENDE, IGPCOMP, &
  & ISLB2,JFLD,IGPTOT  
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
-LOGICAL :: LL2D, LLINC, LLNHSITER
+LOGICAL :: LL2D, LLINC
 
 REAL(KIND=JPRB) :: ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "call_sl_ad.intfb.h"
 #include "cpg25.intfb.h"
@@ -119,19 +118,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpolad.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GP_MODEL_AD',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
+!    -------------------------------------------------------------------
 !*       1.    INITIALISATION
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GP_MODEL_AD',0,ZHOOK_HANDLE)
 IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
   LL2D=.TRUE.
 ELSE
   LL2D=.FALSE.
 ENDIF
-
-! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- & ((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')  
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -141,9 +141,7 @@ ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 ENDIF
 
-CALL GSTATS(1983,0)
 IF(.NOT.ALLOCATED(GFLT1)) ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
-
 IF (LSLAG) THEN
   IF (.NOT.ALLOCATED(ZSLBUF1)) THEN
     ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
@@ -162,7 +160,16 @@ IF (LSLAG) THEN
         ZSLBUF1(IST:IEND,:)=0.0_JPRB
       ENDDO
     ELSE
-      ZSLBUF1(:,:)=0.0_JPRB
+      CALL GSTATS(1222,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &
+!$OMP& PRIVATE (JKGLO,JGLLOC)
+      DO JKGLO=1,NFLDSLB1
+        DO JGLLOC=1,NASLB1
+          ZSLBUF1(JGLLOC,JKGLO)=0.0_JPRB
+        ENDDO
+      ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1222,1)
     ENDIF
   ENDIF
   ALLOCATE (ZSLBUF15(NASLB1,NFLDSLB15))
@@ -170,18 +177,20 @@ IF (LSLAG) THEN
     ZSLBUF15(:,:)=HUGE(ZZZ)
   ENDIF
 ENDIF
-CALL GSTATS(1983,1)
 
-IF (LSLAG) THEN
+IF (.NOT.ALLOCATED(ZSLBUF2)) ALLOCATE (ZSLBUF2(NPROMA,NFLDSLB2,NGPBLKS))
+ZSLBUF2(:,:,:)=0.0_JPRB
+
 
 !    -------------------------------------------------------------------
 !*       2.    TRAJECTORY HANDLING.
 !    -------------------------------------------------------------------
 
+IF (LSLAG) THEN
+
+!*     NON-LAGGED PART OF TRAJECTORY COMPUTATIONS:
 !      CPG25/CPG5 will read the saved semi-Lagrangian buffer
 !      information and refill the buffers directly.
-
-!*       1.   NON-LAGGED PART OF TRAJECTORY COMPUTATIONS
 
   CALL GSTATS(1011,0)
 !$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,ZSLBUF15AUX,JFLD,JROF)
@@ -224,6 +233,16 @@ IF (LSLAG) THEN
   CALL GSTATS(1011,1)
 ELSE
   ZSLBUF2(:,:,:) = 0.0_JPRB
+  IF (LSPRT) THEN
+!$OMP DO SCHEDULE(DYNAMIC,1)
+    DO JKGLO=1,NGPTOT,NPROMA
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      IOFF=JKGLO
+      CALL CPG5(CDCONF(4:4),&
+       & ICEND,JKGLO,NGPBLKS,ZSLBUF15AUX,ZSLBUF2(1,1,IBL))  
+    ENDDO
+  ENDIF
 ENDIF
 
 !    -------------------------------------------------------------------
@@ -338,7 +357,8 @@ IF (LSLAG) THEN
       IOFF=JKGLO
       IF( LSLADREP )THEN
         CALL LADAD(ICEND,JKGLO,&
-         & NASLB1,ZSLBUF1,ZSLBUF2X(1,1,IBL),ZGMVT1X(1,1,1,IBL),ZGMVT1SX(1,1,IBL),&
+         & NASLB1,ZSLBUF1,ZSLBUF2X(1,1,IBL),&
+         & ZGMVT1X(1,1,1,IBL),ZGMVT1SX(1,1,IBL),&
          & GEMUAD(IOFF),GESLOAD(IOFF),GECLOAD(IOFF),GNORDLAD(IOFF),&
          & GNORDMAD(IOFF),GSQM2AD(IOFF),RCOLONAD(IOFF),RSILONAD(IOFF),&
          & RINDXAD(IOFF),RINDYAD(IOFF) )  
@@ -360,6 +380,7 @@ IF (LSLAG) THEN
 !       Update core points for ZSLBUF2 from ZSLBUF2X
 
     ALLOCATE (ZSLBUFTEMP(NASLB1,1))
+    CALL GSTATS(1985,0)
     DO JFLD=1,NFLDSLB2
       DO JKGLO=1,NGPTOTAD,NPROMA
         IBL=(JKGLO-1)/NPROMA+1
@@ -420,6 +441,7 @@ IF (LSLAG) THEN
         ENDDO
       ENDDO
     ENDDO
+    CALL GSTATS(1985,1)
 
     DEALLOCATE(ZSLBUF2X)
     DEALLOCATE(ZGMVT1X)
@@ -477,43 +499,41 @@ ENDIF
 !    -------------------------------------------------------------------
 
 CALL GSTATS(1016,0)
+
+IF(.NOT.LL2D) THEN
+
+  CALL CPGAD(&
+   & CDCONF(4:4),IGPCOMP,&
+   & GMV,GMVS,&
+   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1, &
+   & GMV5,GMV5S,&
+   & 'CPGAD')
+
+ELSE
+
 !$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,&
 !$OMP&ZSLBUF1AUX,JROF,JFLD,ICENDE)
 
-ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
+  ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
 
 !$OMP DO SCHEDULE(DYNAMIC,1)
 
-DO JKGLO=1,IGPCOMP,NPROMA
-  ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-  ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IBL=(JKGLO-1)/NPROMA+1
-  IOFF=JKGLO
+  DO JKGLO=1,IGPCOMP,NPROMA
+    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+    ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    IOFF=JKGLO
 
-  IF (LSLAG.AND..NOT.LLNHSITER) THEN
+    IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)))&
+     & THEN
 ! Move data from blocked form to latitude (NASLB1) form
-    DO JFLD=1,NFLDSLB1
-      DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
-        ZSLBUF1AUX(JROF-JKGLO+1,JFLD)=ZSLBUF1(NSLCORE(JROF),JFLD)
+      DO JFLD=1,NFLDSLB1
+        DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
+          ZSLBUF1AUX(JROF-JKGLO+1,JFLD)=ZSLBUF1(NSLCORE(JROF),JFLD)
+        ENDDO
       ENDDO
-    ENDDO
-  ENDIF
+    ENDIF
 
-  IF(.NOT.LL2D) THEN
-    CALL CPGAD(CDCONF(4:4),&
-     & IOFF,&
-     & ICEND,JKGLO,ICENDE,&
-     & ZSLBUF1AUX,ZSLBUF2(1,1,IBL),&
-     & RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),&
-     & RATATH(IOFF),RATATX(IOFF),&
-     & OROG(IOFF),OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF),&
-     & OROGMM(IOFF),OROGLM(IOFF),&
-     & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-     & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),&
-     & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
-     & 'CPGAD')  
-
-  ELSE
     CALL CPG2AD(CDCONF(4:4),ICEND,JKGLO,NGPBLKS,NGPBLKS,&
      & ZSLBUF1AUX,ZSLBUF2(1,1,IBL),GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF),&
@@ -535,15 +555,23 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GMV5(1,1,YT5%MDIV,IBL),GMV5(1,1,YT5%MVOR,IBL),&
      & GMV5S(1,YT5%MSP,IBL) ,GMV5S(1,YT5%MSPL,IBL),&
      & GMV5S(1,YT5%MSPM,IBL))  
-  ENDIF
-ENDDO
+  ENDDO
 
 !$OMP END DO
-DEALLOCATE(ZSLBUF1AUX)
+  DEALLOCATE(ZSLBUF1AUX)
 !$OMP END PARALLEL
+
+ENDIF
+
 CALL GSTATS(1016,1)
 
+!    -------------------------------------------------------------------
+!*       6.    DEALLOCATIONS
+!    -------------------------------------------------------------------
+
 IF (ALLOCATED(ZSLBUF1)) DEALLOCATE(ZSLBUF1)
+IF (ALLOCATED(ZSLBUF15)) DEALLOCATE(ZSLBUF15)
+IF (ALLOCATED(ZSLBUF2)) DEALLOCATE(ZSLBUF2)
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_AD',1,ZHOOK_HANDLE)

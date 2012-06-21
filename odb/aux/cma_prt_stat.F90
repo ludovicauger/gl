@@ -18,7 +18,6 @@ SUBROUTINE cma_prt_stat( &
  & usercpu,   syscpu) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 INTEGER(KIND=JPIM), intent(in)       :: ftn_unit, cma_unit, binno, fileno
@@ -44,10 +43,8 @@ REAL(KIND=JPRB), intent(in)          :: usercpu,   syscpu
 INTEGER(KIND=JPIM) :: io
 REAL(KIND=JPRB) :: saving
 character(len=20), save :: alloc_msg(0:1)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 data alloc_msg/'  (NOT allocated)', '  (allocated)'/
 
-IF (LHOOK) CALL DR_HOOK('CMA_PRT_STAT',0,ZHOOK_HANDLE)
 io = ftn_unit
 
 if (io >= 0) then
@@ -117,6 +114,5 @@ if (io >= 0) then
   endif
 
 endif
-IF (LHOOK) CALL DR_HOOK('CMA_PRT_STAT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE cma_prt_stat

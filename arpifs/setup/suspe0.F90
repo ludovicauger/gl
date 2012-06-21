@@ -43,11 +43,11 @@ SUBROUTINE SUSPE0
 !                                          for simplified radiation scheme
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFD2D    
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMMP    , ONLY : NPSP
@@ -55,14 +55,14 @@ USE YOMCT0   , ONLY : LRETCFOU
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suspectcfou.intfb.h"
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize spectral fields
 !              ---------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "suspectcfou.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
 SPA3(:,:,:)=0.0_JPRB
 

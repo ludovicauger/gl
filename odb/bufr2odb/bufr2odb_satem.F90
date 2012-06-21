@@ -67,7 +67,6 @@ REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
-REAL(KIND=JPRB), allocatable :: satem(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
@@ -75,7 +74,6 @@ INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
-INTEGER(KIND=JPIM) :: nrows_satem, ncols_satem
 
 
 !   Local variable
@@ -121,7 +119,7 @@ INTEGER(KIND=JPIM)                                :: br, b_surface, b_sign_w, b_
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
-INTEGER(KIND=JPIM)                                :: satem_offset, sat_offset
+INTEGER(KIND=JPIM)                                :: sat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -234,11 +232,6 @@ rc = ODB_getsize(h, '@sat', nrows_sat, ncols_sat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "sat"-table: ',ncols_sat
 !   write(0,*) 'No. of rows    in "sat"-table: ',nrows_sat
 
-rc = ODB_getsize(h, '@satem', nrows_satem, ncols_satem, poolno=pool_number)
-!   write(0,*) 'No. of columns in "satem"-table: ',ncols_satem
-!   write(0,*) 'No. of rows    in "satem"-table: ',nrows_satem
-
-
 rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
@@ -261,7 +254,6 @@ bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 sat_offset =nrows_sat
-satem_offset=nrows_satem
 
 number_of_levels= 18
 
@@ -282,7 +274,6 @@ number_of_levels= 18
 
 number_of_subsets=ksec3(3)
 nrows_hdr =number_of_subsets  ! number of possitions or times = number of sub-sets
-nrows_satem=number_of_subsets
 
 if(.not. allocated(hdr))  allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
@@ -291,9 +282,6 @@ nrows_sat=number_of_subsets
 
 if(.not. allocated(sat)) allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
-
-if(.not. allocated(satem)) allocate(satem(nrows_satem, 0:ncols_satem))
-satem=0
 
 nrows_body=(number_of_variables*number_of_levels-3)*number_of_subsets  ! redefine nrows_body to numbers
 !                                                              of variables * number of levels
@@ -699,7 +687,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     bufr_offset=bufr_offset
     errstat_offset=errstat_offset
     sat_offset=sat_offset
-    satem_offset=satem_offset
 
     length=number_of_variables*number_of_levels-3
 
@@ -737,25 +724,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   sat(iobs,k_satid              ) = ibst
 
-  if(i == 1 ) then
-    sat(iobs,k_satem           ) = satem_offset
-    sat(iobs,k_satem+1         ) = 1
-  else
-    satem_offset=satem_offset+1
-    sat(iobs,k_satem           ) = satem_offset
-    sat(iobs,k_satem+1         ) = 1
-
-  ENDIF
-
   if(abs(vals(i_002021)-rvind) < eps) then
-    satem(iobs, idx_satem%n_instdata)=nvind
+    hdr(iobs, i_satem_instdata)=nvind
   else
-    satem(iobs, idx_satem%n_instdata)= my_nint(vals(i_002021))
+    hdr(iobs, i_satem_instdata)= my_nint(vals(i_002021))
   ENDIF
   if(abs(vals(i_002022)-rvind) < eps) then
-    satem(iobs, idx_satem%n_dataproc)= nvind
+    hdr(iobs, i_satem_dataproc)= nvind
   else
-    satem(iobs, idx_satem%n_dataproc)= my_nint(vals(i_002022))
+    hdr(iobs, i_satem_dataproc)= my_nint(vals(i_002022))
   ENDIF
 
 
@@ -802,13 +779,6 @@ ENDWHERE
 rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
 deallocate(sat)
 
-where( satem(1:nrows_satem,1:ncols_satem) == rvind)
-  satem(1:nrows_satem,1:ncols_satem)=-nvind
-ENDWHERE
-
-rc = ODB_put(h, '@satem', satem, nrows_satem, poolno=pool_number)
-deallocate(satem)
-
 rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
 deallocate(errstat)
 
@@ -820,7 +790,6 @@ deallocate(bufr)
 
 
 
-return 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SATEM',1,ZHOOK_HANDLE)
 
 end subroutine bufr2odb_satem

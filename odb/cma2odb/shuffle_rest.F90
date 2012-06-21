@@ -5,6 +5,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
+INTERFACE
+#include "makedesc.h"
+END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: kpoolno, kandat, kantim, kddr, knumtsl, knmxupd
 REAL(KIND=JPRB)   , intent(in) :: pddr(kddr)
@@ -24,7 +27,11 @@ CALL maketimeslot_index(KPOOLNO, KNUMTSL)
 CALL makeddrs(KPOOLNO, KDDR, PDDR)
 
 !-- DESC --
-CALL makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)
+if (LDtransform) then
+  CALL makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD, KLATLON_RAD=1)
+else
+  CALL makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)
+endif
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_REST',1,ZHOOK_HANDLE)
 
 END SUBROUTINE shuffle_rest

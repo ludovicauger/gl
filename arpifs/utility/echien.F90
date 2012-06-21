@@ -122,7 +122,9 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * JPMXXLEV (resp. JPMXXLAT) must be equal to JPMXLE (resp. JPMXGL) of PARDIM.
+! * JPMXXLEV (resp. JPMXXLAT) should be equal to JPMXLE (resp. JPMXGL) of PARDIM.
+! This mods is to harmonize, waiting for a "cap" parameters module in aux library,
+! harmonized as well with *fa* library - REK.
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXLEV=200
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXLAT=1026
 

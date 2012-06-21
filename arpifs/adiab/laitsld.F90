@@ -13,10 +13,7 @@ SUBROUTINE LAITSLD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAITSLD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,
-!                      ,PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW
-!                      ,PALFA,PXSL,POUT)
+!        *CALL* *LAITSLD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -79,9 +76,10 @@ SUBROUTINE LAITSLD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -98,11 +96,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMB,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFA(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POUT(KPROMB,KFLEV) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZOUTM(KPROMB,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "ladiff.intfb.h"
 #include "laitli_hd.intfb.h"
@@ -110,8 +110,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-! * First do a 32-points interpolation (result in POUT).
 IF (LHOOK) CALL DR_HOOK('LAITSLD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+! * First do a 32-points interpolation (result in POUT).
 CALL LAITRI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,&
  & PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW,&

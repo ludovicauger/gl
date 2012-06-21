@@ -1,6 +1,6 @@
 #include "defs.h"
 
-static char vers[] = "v1.17Feb2003";
+static char vers[] = "v1.08Mar2004";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -47,7 +47,7 @@ static char time_str[] = __TIME__;
 static char system_name[] = SYSTEM_NAME; 
 
 int pcma_blocksize = 256;
-
+int pcma_restore_packed = 0;
 #define DEVNULL "/dev/null"
 FILE *fpdevnull = NULL;
 
@@ -94,7 +94,9 @@ set_signals()
     signal(SIGBUS, ODB_exit);
     signal(SIGSEGV, ODB_exit);
     signal(SIGILL, ODB_exit);
+#if !defined(LINUX)
     signal(SIGEMT, ODB_exit);
+#endif
     /* signal(SIGFPE, ODB_exit); */
     signal(SIGTRAP, ODB_exit);
     signal(SIGINT, ODB_exit);
@@ -178,6 +180,11 @@ cma_prt_stat_(const int *ftn_unit, const int *cma_unit,
   return;
 }
 
+#ifdef RS6K
+PUBLIC void /* Just a dummy ; due to the new RAISE(sig)-macro in alloc.h */
+xl__trbk_() { }
+#endif
+
 PUBLIC FILE *
 ODB_trace_fp(void)
 {
@@ -208,8 +215,8 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 
     if (verbose && str) {
       fprintf(stderr,
-	      "***Closing file '%s' at (fno=%d, unit=%d) [%s:%d]\n", 
-	      str, fno, unit,
+	      "***Closing file '%s' at (fp=0x%x, fno=%d, unit=%d) [%s:%d]\n", 
+	      str, fp, fno, unit,
 	      srcfile, srcline);
     }
 
@@ -217,9 +224,9 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 
     if (rc != 0) {
       fprintf(stderr,
-	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fno=%d, unit=%d) : rc=%d\n",
+	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fp=0x%x, fno=%d, unit=%d) : rc=%d\n",
 	      srcfile, srcline,
-	      str?str:"<UNDEFINED>", fno, unit, rc);
+	      str?str:"<UNDEFINED>", fp, fno, unit, rc);
       ODB_exit(1);
     }
 
@@ -273,8 +280,8 @@ ODB_fopen(const char *file, const char *mode, const char *srcfile, int srcline)
       str = STRDUP(unit4fp_str[fno]);
     }
     if (str) fprintf(stderr,
-		     "***Opened file '%s' at (fno=%d, unit=%d) [%s:%d]\n", 
-		     str, fno, unit,
+		     "***Opened file '%s' at (fp=0x%x, fno=%d, unit=%d, mode='%s') [%s:%d]\n", 
+		     str, fp, fno, unit, mode,
 		     srcfile, srcline);
     FREE(str);
   }
@@ -469,24 +476,24 @@ yyerror(char *errormsg)
 
 #define FLAGS "1:4A:cCdD:f:Ghl:mO:o:RsSwiI:vV"
 #define USAGE \
-  "Usage: %s\n" ## \
-  "       [-c (compile_only)]\n" ## \
-  "       [-C (check syntax of ddl/sql only)]\n" ## \
-  "       [-d(ebug)] [-h(elp)]\n" ## \
-  "       [-w (vieWs_only)] [-l odb_label]\n" ## \
-  "       [-o output_source_path]\n" ## \
-  "       [-I system_data_path]\n" ## \
-  "       [-v(erbose)]\n" ## \
-  "       [-V(ersion)]\n" ## \
-  "       [-O[0|1|2|3]]\n" ## \
-  "       [-s] [-i]\n" ## \
-  "       [-R] [-S]\n" ## \
-  "       [-D define_string]\n" ## \
-  "       [-1 master_table=slave_table]\n" ## \
-  "       [-A master_table=slave_table]\n" ## \
-  "       [-m(erge_table_indices)]\n" ## \
-  "       [-G (turn safeGuard-tests in views' C-code back on)]\n" ## \
-  "       [-f filter_command]\n" ## \
+  "Usage: %s\n" \
+  "       [-c (compile_only)]\n" \
+  "       [-C (check syntax of ddl/sql only)]\n" \
+  "       [-d(ebug)] [-h(elp)]\n" \
+  "       [-w (vieWs_only)] [-l odb_label]\n" \
+  "       [-o output_source_path]\n" \
+  "       [-I system_data_path]\n" \
+  "       [-v(erbose)]\n" \
+  "       [-V(ersion)]\n" \
+  "       [-O[0|1|2|3]]\n" \
+  "       [-s] [-i]\n" \
+  "       [-R] [-S]\n" \
+  "       [-D define_string]\n" \
+  "       [-1 master_table=slave_table]\n" \
+  "       [-A master_table=slave_table]\n" \
+  "       [-m(erge_table_indices)]\n" \
+  "       [-G (turn safeGuard-tests in views' C-code back on)]\n" \
+  "       [-f filter_command]\n" \
   "       DDL-file | SQL-file(s)\n"
 
 /* Supported flags:
@@ -704,7 +711,7 @@ PRIVATE void Compile(const char *cmd, int retry)
 }
 
 
-void
+int
 main(int cmdline_argc, char *cmdline_argv[])
 {
   char *p;
@@ -923,7 +930,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
 	    vers, date_str, time_str,
 	    system_name);
-    fprintf(stderr,"Copyright (c) 1998-2003 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Copyright (c) 1998-2004 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Author: Sami Saarinen.\n");
   }
 
@@ -953,7 +960,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       }
     }
     FCLOSE(fp_out);
-    if (verbose) fprintf(stderr,"*** tmpfile='s%' created\n", tmpfile);
+    if (verbose) fprintf(stderr,"*** tmpfile='%s' created\n", tmpfile);
     odb_source = STRDUP(tmpfile);
   }
 
@@ -962,6 +969,7 @@ main(int cmdline_argc, char *cmdline_argv[])
        Reason: Enable more relaxed input of KEYWORDs (say, in lowercase) */
     char *cmd;
     char *newfile;
+    ALLOC(newfile,strlen(odb_source) + 100);
     sprintf(newfile,"%s__%d",odb_source,getpid());
     ALLOC(cmd,strlen(filter_cmd) + strlen(odb_source) + strlen(newfile) + 10);
     sprintf(cmd,"%s < %s > %s", filter_cmd, odb_source, newfile);
@@ -1197,23 +1205,15 @@ main(int cmdline_argc, char *cmdline_argv[])
 
       /* if (verbose) */ fprintf(stderr,"Compiling '%s' ...\n",c_file);
 
-      /*
       ALLOC(cmd, 
-	    strlen(o_file) + 
+	    strlen(Pwd) + strlen(o_file) + 
 	    strlen(odb_cc) + strlen(odb_syspath) + strlen(c_file) + 
-	    50);
-      sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;\n\t%s -c -I%s %s",
+	    500);
+
+      sprintf(cmd,
+	      "\n\t%s\n\t/bin/rm -f %s;\n\t%s -c -I %s %s",
 	      Pwd, o_file, 
 	      odb_cc, odb_syspath, c_file);
-	      */
-
-      ALLOC(cmd, 
-	    strlen(o_file) + 
-	    strlen(odb_cc) + strlen(c_file) + 
-	    500);
-      sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;\n\t%s -c %s",
-	      Pwd, o_file, 
-	      odb_cc, c_file);
 
       Compile(cmd,0);
 
@@ -1221,18 +1221,20 @@ main(int cmdline_argc, char *cmdline_argv[])
 	Boolean problem = 1;
 	/* Try to recover from unknown problems (especially with VPP700 cross compilation) */
 	/* Re-try #1 */
-	sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -DK0_lo_const %s",
+	sprintf(cmd,
+		"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -I %s -DK0_lo_const %s",
 		Pwd, o_file, 
-		odb_cc, c_file);
+		odb_cc, odb_syspath, c_file);
 	Compile(cmd,1);
 
 	if (file_exist_(o_file)) 
 	  problem = 0; /* Problem cleared */
 	else {
 	  /* Re-try #2 */
-	  sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -DK0_lo_var %s",
+	  sprintf(cmd,
+		  "\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -I %s -DK0_lo_var %s",
 		  Pwd, o_file, 
-		  odb_cc, c_file);
+		  odb_cc, odb_syspath, c_file);
 	  Compile(cmd,2);
 	  if (file_exist_(o_file)) 
 	    problem = 0; /* Problem cleared */
@@ -1327,6 +1329,8 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   if (errflg == 0) remove_file_(tmpfile);
   exit(errflg);
+
+  return errflg;
 }
 
 /* Error trapping */
@@ -1356,7 +1360,7 @@ errtra_()
 PUBLIC void
 ODB_exit(int status)
 {
-#if defined(SGI) || defined(VCCPX)
+#if defined(SGI) || defined(VPPCX)
   if (status != 0) errtra_();
 #endif
   exit(status);

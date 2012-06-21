@@ -147,13 +147,7 @@ ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
 
-CALL GSTATS(1130,0)
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
-!$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND,JPT,IPTA,JPTA)
-
-!$OMP DO
-
+CALL GSTATS(1834,0)
 DO JGLLOC=ILSB,ILFB
 
   IGLGLO=JGLLOC+KFRSTLOFF
@@ -213,12 +207,10 @@ DO JGLLOC=ILSB,ILFB
   ENDIF
 
 ENDDO
-!$OMP END DO
 
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
-!$OMP DO
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -233,10 +225,7 @@ DO JGLLOC=ILSB,ILFB
     KMASK3(IST+3)=2
   ENDIF
 ENDDO
-!$OMP END DO
-
-!$OMP END PARALLEL
-CALL GSTATS(1130,1)
+CALL GSTATS(1834,1)
 
 !     ------------------------------------------------------------------
 

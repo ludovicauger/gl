@@ -190,7 +190,7 @@ ELSEIF (IGP-1 /= NDYNFPL) THEN
 ENDIF
 
 ! ---------------------------------------------------------------------
-9 FORMAT(1X,'ARRAY ',A10,' (RE)ALLOCATED ',2I8)
+9 FORMAT(1X,'ARRAY ',A10,' (RE)ALLOCATED ',3I8)
 
 IF (LHOOK) CALL DR_HOOK('SUVFPOSL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVFPOSL

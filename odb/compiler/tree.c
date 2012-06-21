@@ -2,6 +2,7 @@
 /* tree.c */
 
 #include "defs.h"
+#include "magicwords.h"
 
 /* PRIVATE int GP_Counter = 0; */
 PRIVATE int GP_Counter = -1; /* Get & Put counter for def_get & def_put */
@@ -42,6 +43,8 @@ PRIVATE struct {
   "Unique", -1,
   "InList", -1,
   "NotInList", -1,
+  "InFile", 2,
+  "NotInFile", 2,
   "maxcount", 1,
   "maxrows", 0,
   "twindow", 6,
@@ -75,9 +78,12 @@ PRIVATE struct {
   "rad", 5,
   "dist", 5,
   "distance", 4,
+  "km", 4,
   "ibits", 3,
+  "degrees", 1,
   "deg2rad", 1,
   "rad2deg", 1,
+  "radians", 1,
   "circle", 5,
   "int", 1,
   "nint", 1,
@@ -1491,51 +1497,165 @@ join(int icase, const char *var, const char *member,
 
 PRIVATE ODB_Stack *stack = NULL;
 
-PUBLIC void *
-ODB_pop()
+PRIVATE int stack_debug = 0;
+PRIVATE int stack_first_time = 1;
+
+PRIVATE void check_stack_debug()
 {
-  void *p = NULL;
-  ODB_Stack *this = NULL;
-
-  if (stack) {
-    p = stack->p;
-    this = stack;
-    stack = stack->prev;
+  if (stack_first_time) {
+    char *env = getenv("ODB_STACK_DEBUG");
+    if (env) stack_debug = atoi(env);
+    stack_first_time = 0;
   }
-
-  FREE(this);
-
-  /* fprintf(stderr,"<<< ODB_pop() = 0x%x ('%s')\n",p,p); */
-
-  return p;
 }
 
+PRIVATE void stack_error(const char *errmsg)
+{
+  fprintf(stderr,"***Stack handling error: %s\n",errmsg);
+  fprintf(stderr,"\tFor more info: Please re-run the compilation with -v option and ODB_STACK_DEBUG=1\n");
+  raise(SIGABRT);
+  exit(1);
+}
+
+#define POPSTACK(x,f) \
+ODB_Stack *this = NULL; \
+if (stack) { \
+  x = stack->u.x; \
+  f = stack->flag; \
+  this = stack; \
+  stack = stack->prev; \
+} \
+FREE(this);
+
+PUBLIC char *
+ODB_popstr()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    char *s = NULL;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x1;
+    POPSTACK(s,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popstr() = 0x%x ('%s') : flag=0x%x, flag_expected=0x%x\n",s?s:0,s?s:"(nil)",flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popstr(): flag != flag_expected");
+    return s;
+  }
+}
+
+PUBLIC int
+ODB_popi()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    int i = 0;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x2;
+    POPSTACK(i,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popi() = %d : flag=0x%x, flag_expected=0x%x\n",i,flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popi(): flag != flag_expected");
+    return i;
+  }
+}
+
+PUBLIC ODB_Tree *
+ODB_popexpr()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    ODB_Tree *expr = NULL;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x4;
+    POPSTACK(expr,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popexpr() = 0x%x : flag=0x%x, flag_expected=0x%x\n",expr?expr:0,flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popexpr(): flag != flag_expected");
+    return expr;
+  }
+}
+
+PUBLIC FILE *
+ODB_popFILE()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    FILE *fp = NULL;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x8;
+    POPSTACK(fp,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popFILE() = 0x%x : flag=0x%x, flag_expected=0x%x\n",fp?fp:0,flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popFILE(): flag != flag_expected");
+    return fp;
+  }
+}
+
+#define PUSHSTACK(x,f) \
+{ \
+  ODB_Stack *prev = NULL; \
+  ODB_Stack *this = stack; \
+  if (this) { \
+    prev = this; \
+    ALLOC(this->next,1); \
+    this = this->next; \
+  } \
+  else { \
+    ALLOC(this,1); \
+  } \
+  this->u.x = x; \
+  this->flag = f; \
+  this->prev = prev; \
+  this->next = NULL; \
+  stack = this; \
+}
 
 PUBLIC void 
-ODB_push(void *p)
+ODB_pushstr(char *s)
 {
-  ODB_Stack *this = stack;
-  ODB_Stack *prev;
-
-  /* fprintf(stderr,">>> ODB_push(0x%x) '%s'\n",p,p); */
-
-  this = stack;
-
-  if (!this) {
-    ALLOC(this,1);
-    prev = NULL;
+  const unsigned int flag = 0x1;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushstr(0x%x) '%s'\n",s?s:0,s?s:"(nil)");
   }
-  else {
-    prev = this;
-    ALLOC(this->next,1);
-    this = this->next;
+  PUSHSTACK(s,flag);
+}
+
+PUBLIC void 
+ODB_pushi(int i)
+{
+  const unsigned int flag = 0x2;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushi(%d)\n",i);
   }
+  PUSHSTACK(i,flag);
+}
 
-  this->p = p;
-  this->prev = prev;
-  this->next = NULL;
+PUBLIC void 
+ODB_pushexpr(ODB_Tree *expr)
+{
+  const unsigned int flag = 0x4;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushexpr(0x%x)\n",expr?expr:0);
+  }
+  PUSHSTACK(expr,flag);
+}
 
-  stack = this;
+PUBLIC void 
+ODB_pushFILE(FILE *fp)
+{
+  const unsigned int flag = 0x8;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushFILE(0x%x)\n",fp?fp:0);
+  }
+  PUSHSTACK(fp,flag);
 }
 
 
@@ -1546,7 +1666,7 @@ ODB_pick_tables()
   ODB_Table *ptable = ODB_start_table();
 
   for ( ; ptable != NULL; ptable = ptable->next) {
-    ODB_push(ptable->table->name);
+    ODB_pushstr(ptable->table->name);
     count++;
   }
   return count;
@@ -1572,7 +1692,7 @@ ODB_pick_symbols(ODB_Table **from, int nfrom)
 	  char *s;
 	  ALLOC(s, strlen(symname) + tname_len + 2);
 	  sprintf(s, "%s@%s", symname, tname);
-	  ODB_push(s);
+	  ODB_pushstr(s);
 	  count++;
 	}
       } /* for (j=0; j<nsym; j++) */
@@ -1709,7 +1829,7 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	  }
 	}
 	else if (!t) {
-	  ODB_push(name);
+	  ODB_pushstr(name);
 	}
       }
       rc = 1;
@@ -1733,7 +1853,7 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	  }
 	}
 	else if (!t) {
-	  ODB_push(name);
+	  ODB_pushstr(name);
 	}
       }
       rc = 1;
@@ -1759,6 +1879,24 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 
 	for (j=1; j<=numargs; j++) 
 	  rc += ODB_trace_symbols(pnode->argv[j], t);
+      }
+      break;
+
+    case ODB_FILE:
+      {
+	int numargs = pnode->argc - 1;
+
+	if (t) {
+	  if (t->flag == 0) {
+	    /* t->has_infile = 1; */
+	  }
+	  else if (t->flag == 2) {
+	    /* t->has_infile = 1; */
+	    t->maxfrom = MAX(t->maxfrom, pnode->level);
+	  }
+	}
+
+	rc += ODB_trace_symbols(pnode->argv[2], t);
       }
       break;
 
@@ -1943,7 +2081,22 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       pnode->argc = numargs + 1;
       ALLOC(pnode->argv,pnode->argc);
       pnode->argv[0] = pfunc;
-      for (j=numargs; j>=1; j--) pnode->argv[j] = ODB_pop();
+      for (j=numargs; j>=1; j--) pnode->argv[j] = ODB_popexpr();
+    }
+    break;
+
+  case ODB_FILE:
+    {
+      ODB_Symbol *pfunc = ODB_new_symbol(what, p1); /* function name */
+      int numargs = 2;
+
+      check_func(pfunc->name, numargs);
+
+      pnode->argc = numargs + 1;
+      ALLOC(pnode->argv,pnode->argc);
+      pnode->argv[0] = pfunc;
+      pnode->argv[1] = p2; /* filename */
+      pnode->argv[2] = p3; /* expression */
     }
     break;
 
@@ -2048,9 +2201,9 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       
       for (j=nsym-1; j>=0; j--) {
 	char *s;
-	s = ODB_pop(); /* member name from stack */
+	s = ODB_popstr(); /* member name from stack */
 	type->member[j] = ODB_lookup(ODB_NAME, s, NULL);
-	s = ODB_pop(); /* type string from stack */
+	s = ODB_popstr(); /* type string from stack */
 	type->sym[j] = ODB_lookup(ODB_TYPE, s, NULL);
       }
 
@@ -2706,11 +2859,11 @@ ODB_resolve_relations(const char *label,
       char *ptable = NULL;
       Boolean is_hash = IS_HASH(s);
 
-      ODB_push(has_sign ? &sign[j] : &zero);
+      ODB_pushi(has_sign ? sign[j] : zero);
 
       if (refcount[j] == 1 || (allow_dollar && IS_DOLLAR(s))) {
 	char *st = s;
-	ODB_push(&linkmode[j]);
+	ODB_pushi(linkmode[j]);
 
 	if (!(allow_dollar && IS_DOLLAR(s))) {
 	  if (is_hash) {
@@ -2745,8 +2898,8 @@ ODB_resolve_relations(const char *label,
 	  FREE(ptable);
 	}
 
-	ODB_push(st);
-	ODB_push(is_readonly ? &ReadOnly : &zero);
+	ODB_pushstr(st);
+	ODB_pushi(is_readonly ? ReadOnly : zero);
 	count++;
 	continue; /* next j */
       }
@@ -2782,7 +2935,7 @@ ODB_resolve_relations(const char *label,
 	  char *soffset = NULL;
 	  char *slen = NULL;
 
-	  ODB_push(&linkmode_1);
+	  ODB_pushi(linkmode_1);
 	  if (xtable) {
 	    ALLOC(soffset, strlen(xpvar) + strlen(xtable) + 5);
 	    sprintf(soffset,"%s@%s",xpvar,xtable);
@@ -2790,8 +2943,8 @@ ODB_resolve_relations(const char *label,
 	  else {
 	    soffset = STRDUP(xpvar);
 	  }
-	  ODB_push(soffset);
-	  ODB_push(is_readonly ? &ReadOnly : &zero);
+	  ODB_pushstr(soffset);
+	  ODB_pushi(is_readonly ? ReadOnly : zero);
 
 	  if (xtable) {
 	    ALLOC(slen, strlen(pvar) + strlen(xtable) + 20);
@@ -2802,10 +2955,10 @@ ODB_resolve_relations(const char *label,
 	    sprintf(slen,"LINKLEN(%s)",pvar);
 	  }
 
-	  ODB_push(has_sign ? &sign[j] : &zero);
-	  ODB_push(&linkmode_2);
-	  ODB_push(slen);
-	  ODB_push(is_readonly ? &ReadOnly : &zero);
+	  ODB_pushi(has_sign ? sign[j] : zero);
+	  ODB_pushi(linkmode_2);
+	  ODB_pushstr(slen);
+	  ODB_pushi(is_readonly ? ReadOnly : zero);
 
 	  count += 2;
 	}
@@ -2846,18 +2999,18 @@ ODB_resolve_relations(const char *label,
       *nsym_out = count;
 
       for (j=count-1; j>=0; j--) {
-	Boolean *dummy = ODB_pop(); /* this is the readonly guy if applicable */
-	char *s = ODB_pop();
+	int dummy = ODB_popi(); /* this is the readonly guy if applicable */
+	char *s = ODB_popstr();
 	Boolean is_hash = IS_HASH(s);
-	int  *lnmode = ODB_pop();
-	int  *key = ODB_pop();
+	int  lnmode = ODB_popi();
+	int  key = ODB_popi();
 
-	if (has_sign) (*sign_out)[j] = *key;
+	if (has_sign) (*sign_out)[j] = key;
 
-	if (*lnmode == 0) {
+	if (lnmode == 0) {
 	  newsym[j] = ODB_new_symbol(is_hash ? ODB_HASHNAME : ODB_NAME, s);
 	}
-	else if (*lnmode == 1) {
+	else if (lnmode == 1) {
 	  char *tname = strrchr(s,'@');
 	  char *x = ODB_extract(s,'(',')');
 	  char *y = strchr(x,'.');
@@ -2868,7 +3021,7 @@ ODB_resolve_relations(const char *label,
 	  newsym[j] = ODB_new_symbol(ODB_NAME, y);
 	  FREE(x);
 	}
-	else if (*lnmode == 2) {
+	else if (lnmode == 2) {
 	  char *tname = strrchr(s,'@');
 	  char *x = ODB_extract(s,'(',')');
 	  char *y = strchr(x,'.');
@@ -2881,7 +3034,7 @@ ODB_resolve_relations(const char *label,
 	}
 	if (has_symbol_param) {
 	  out->sym[j] = newsym[j];
-	  out->readonly[j] = *dummy;
+	  out->readonly[j] = dummy;
 	}
       } /* for (j=count-1; j>=0; j--) */
 
@@ -2953,7 +3106,19 @@ ODB_matchup_sym(Boolean report_error,
       char *sw = with[i]->name;
       if (strequ(st,sw)) {
 	found = 1;
-	if (has_key) key[j] = key[j] * (i + 1);
+	/* if (has_key) key[j] = key[j] * (i + 1); */
+	if (has_key) {
+	  int maxcols = ODB_maxcols();
+	  if (ABS(key[j]) != maxcols) {
+	    key[j] = key[j] * (i + 1);
+	  }
+	  else if (key[j] ==  maxcols) { /* ABS-sorting, ascending */
+	    key[j] =  maxcols + i + 1;
+	  }
+	  else if (key[j] == -maxcols) { /* ABS-sorting, descending */
+	    key[j] = -(maxcols + i + 1);
+	  }
+	}
 	break;
       }
     } /* for (i=0; i<nwith; i++) */
@@ -3040,7 +3205,7 @@ ODB_wildcard(const char *s,
       char *c;
       ALLOC(c, strlen(p) + 1 + strlen(ptable) + 1);
       sprintf(c,"%s@%s",p,ptable);
-      ODB_push(c);
+      ODB_pushstr(c);
     }
   }
   else {
@@ -3075,7 +3240,7 @@ ODB_wildcard(const char *s,
       char *c;
       ALLOC(c, strlen(pvar) + 1 + strlen(p) + 1 + strlen(ptable) + 1);
       sprintf(c,"%s.%s@%s",pvar,p,ptable);
-      ODB_push(c);
+      ODB_pushstr(c);
     }
   }
   
@@ -3116,7 +3281,7 @@ Form_AND_expr(ODB_View *pview, ODB_Tree *pcond)
       ODB_Tree *right = pcond->argv[1];
 
       if (left && left->what != ODB_AND) {
-	ODB_push(left);
+	ODB_pushexpr(left);
 	pview->andlen++;
       } 
       else {
@@ -3124,7 +3289,7 @@ Form_AND_expr(ODB_View *pview, ODB_Tree *pcond)
       }
 
       if (right && right->what != ODB_AND) {
-	ODB_push(right);
+	ODB_pushexpr(right);
 	pview->andlen++;
       }
       else {
@@ -3197,7 +3362,7 @@ ODB_setup_where(ODB_View *pview)
   Form_AND_expr(pview, pview->cond);
 
   if (pview->andlen == 0) {
-    ODB_push(pview->cond);
+    ODB_pushexpr(pview->cond);
     pview->andlen = 1;
   }
 
@@ -3205,7 +3370,7 @@ ODB_setup_where(ODB_View *pview)
   ALLOC(has_Unique, pview->andlen);
 
   for (j=pview->andlen-1; j>=0; j--) {
-    ODB_Tree *expr = ODB_pop();
+    ODB_Tree *expr = ODB_popexpr();
     pview->andlist[j].expr = expr;
     t.flag = 2;
     t.next = 0;

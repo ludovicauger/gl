@@ -45,17 +45,17 @@ SUBROUTINE SYNOPIN(KSYNP,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDB
 USE YOMANCS  , ONLY :           RADIANS  ,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES    ,RTT        
-USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS
+USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NMETAR
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -70,10 +70,10 @@ LOGICAL           ,INTENT(OUT)   :: LDTAKEN
 !-----------------------------------------------------------------------
 
 
-REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "lansyin.intfb.h"
+#include "metarin.intfb.h"
 #include "shipin.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -93,6 +93,10 @@ IF(KCDTYP == NSHSCD .OR. &
   CALL SHIPIN (KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)  
+ELSEIF(KCDTYP == NMETAR) THEN
+  CALL METARIN(KSYNP,&
+   & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+   & LDMESAGE,LDTAKEN)
 ELSE
   CALL LANSYIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&

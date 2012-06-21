@@ -131,6 +131,11 @@ C
         KREP=-64
         GOTO 1001
 C
+      ELSEIF (CDPREF.EQ.'L'.AND.KNIVAU.GT.NNIVER(NUCADR(KRANG))) THEN
+C
+        KREP=-64
+        GOTO 1001
+C
       ELSE
 C
         INIVAU=KNIVAU

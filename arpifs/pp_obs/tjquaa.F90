@@ -54,6 +54,7 @@ SUBROUTINE TJQUAA (PAB,PZTOR,K,POI,PCF,PVAR,PEPS)
 !        Modified : 93-01-01 J.-Marie Carriere
 !        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -62,14 +63,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZTOR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POI 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAB(K) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZTOR(K) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POI(K) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCF(3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVAR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
-DIMENSION PAB(K),PZTOR(K),POI(K),PCF(3)
 
 INTEGER(KIND=JPIM) :: J
 
