@@ -16,6 +16,7 @@ SUBROUTINE CANARI
 !    - calcul des residus observes ou initialises
 !    - controle de la qualite des observations
 !    - analyse Ps, UVT, Hu, T2m, H2m, V1m, Snow, SST
+!    - smoothing of SWI changing of Wp, but only if enter in CAVEGI
 !    - mise a jour des champs de surface Ts, Tp, Ws, Wp et Snow
 !    - mise a jour des constantes de surface (pour ISBA)
 !    - visualisation  des tableaux  d'observations et statistiques
@@ -53,17 +54,15 @@ USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
  & NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
  & NBPLVO   ,NBSTVO  
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
-USE QACVEG   , ONLY : LISSEW
+USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
-REAL(KIND=JPRB), EXTERNAL :: second
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
 
-REAL(KIND=JPRB) :: ZTLON, ZDLON, ZXCPU
+REAL(KIND=JPRB) :: ZTLON, ZDLON
 INTEGER(KIND=JPIM) :: ICOM, IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA
@@ -91,6 +90,7 @@ END INTERFACE
 #include "carcfo.intfb.h"
 #include "carcli.intfb.h"
 #include "casino.intfb.h"
+#include "casmswi.intfb.h"
 #include "cavegi.intfb.h"
 #include "caviso.intfb.h"
 #include "cavodk.intfb.h"
@@ -109,15 +109,14 @@ IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut maj ebauche '  
 
   CALL RDFPINC
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A17)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin maj ebauche '  
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin maj ebauche '  
 
   CALL FLUSH(NULOUT)
 ENDIF
@@ -127,7 +126,6 @@ ENDIF
 !         -------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-ZXCPU = second()
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
  & ':',CLTIM(5:6),'         Debut stat. ebauche '  
 
@@ -136,8 +134,8 @@ IREPN=0
 CALL CALIFE(IREPO,IREPN)
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A19)') CLTIM(1:2),':', &
- & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin stat. ebauche '  
+WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':', &
+ & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '  
 
 CALL FLUSH(NULOUT)
 
@@ -146,7 +144,6 @@ CALL FLUSH(NULOUT)
 !         ----------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-ZXCPU = second()
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
  & ':',CLTIM(5:6),'         Initialisations sur obs.'  
 
@@ -154,8 +151,8 @@ CALL CASINO
 CALL CAMELO
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A29)') CLTIM(1:2),':', &
- & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU, &
+WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
+ & CLTIM(3:4),':',CLTIM(5:6), &
  & ' Fin initialisation sur obs. '  
 
 IF ( LAVOLO ) THEN
@@ -224,7 +221,6 @@ ENDIF
 
 IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         1er calcul des residus '  
 
@@ -239,8 +235,8 @@ IF ( LAEOMF ) THEN
   IF ( NAEINC == 1 ) CALL CAIFC1
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A24)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '  
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '  
 
   IF ( LAVORO ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -280,7 +276,6 @@ ENDIF
 
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut controle qualite '  
 
@@ -289,8 +284,8 @@ IF ( LAECHK ) THEN
   WRITE (NULOUT,603)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,&
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6),&
    & ' Fin controle qualite '  
 
 ELSE
@@ -327,7 +322,6 @@ CALL FLUSH(NULOUT)
 
 IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut analyses '  
 
@@ -342,7 +336,7 @@ IF ( LLANA ) THEN
 
   CALL CANACO(1)
 
-  CALL STEPO('0M1001AA0')
+  CALL STEPO('0M1101AA0')
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU
@@ -350,8 +344,8 @@ IF ( LLANA ) THEN
   CALL CANACO(2)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses ! '  
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '  
 
   IF ( LAVOAN ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -378,7 +372,13 @@ IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
  & 3X,'********************',/)  
 
 !---------------------------------------------------------------------------
-!  - 8 -  Ecriture du fichier analyse
+!  - 8 -  Smoothing of SWI changing of Wp
+!      -------------------------------
+
+IF (L_SM_WP) CALL CASMSWI
+
+!---------------------------------------------------------------------------
+!  - 9 -  Ecriture du fichier analyse
 !         ---------------------------
 
 IF ( LAEWIO ) THEN
@@ -390,7 +390,7 @@ ELSE
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 9 -  Gestion des ecart-types d'erreur d'analyse
+!  - 10 -  Gestion des ecart-types d'erreur d'analyse
 !         ------------------------------------------
 
 ICOM=0
@@ -403,18 +403,17 @@ IF ( LAESTA ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 10 -  Gestion des increments de lissage des champs de surface
+!  - 11 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
 IF ( LAEICS .AND. LISSEW ) CALL CAEINCWDM
 
 !---------------------------------------------------------------------------
-!  - 11 -  Second calcul des residus 
+!  - 12 -  Second calcul des residus 
 !          -------------------------
 
 IF ( LAEOMN ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut residus analyses '  
 
@@ -424,14 +423,14 @@ IF ( LAEOMN ) THEN
   CALL CADAVR
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin residus analyses '  
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin residus analyses '  
 
   CALL FLUSH(NULOUT)
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 12 -  Visualisation des obs. en fin d'analyse
+!  - 13 -  Visualisation des obs. en fin d'analyse
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
@@ -440,7 +439,7 @@ IF ( LAVISO ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 13 -  Mise a jour finale des observations
+!  - 14 -  Mise a jour finale des observations
 !          -----------------------------------
 
 IF ( LAERFO .AND. LECFIO ) CALL CARCFO

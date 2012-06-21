@@ -149,6 +149,8 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !        02-02, Changement de module pour QSUSX - F. Bouyssel
 !        02-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
 !        03-03, Remplacement de QSUSX par QSUSXC - F. Bouyssel
+!        03-12, Modif ZKE pour cas tres stable (trop forts) - J.F. Gueremy
+!                (introduit dans le CY26T1_op4 par Y. Bouteloup)               
 !   2003-04-20, M. Bellus: new pseudo-historical arrays PPCCH and PPBLH
 !                  (previously contained in PNEBH), removed unused
 !                  arguments + cleaning
@@ -252,6 +254,7 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZB1, ZBETA0, ZBETA1,&
  & ZRLTLU, ZRTI, ZSH, ZSHCRIT, ZSHMAX, &
  & ZSM, ZSMCRIT, ZSTA, ZTL, ZTTBMIN, &
  & ZU, ZZA, ZRHOSDPHI, ZROSDPHI, ZZDPHI, ZZRTV  
+REAL(KIND=JPRB) :: ZS2, ZN2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   INTRODUCTION DE FONCTIONS.
@@ -733,6 +736,11 @@ DO JLEV=KLEV,KTDIAN,-1
       ZKE=ZLE(JLON)*SQRT(ABS(ZRI(JLON,JLEV)/ZGH)*ZDVENT(JLON))*RG/ZDPHI(JLON)
       ZSM=(ZGAX3+ZGAX4*ZGH)/(1.0_JPRB+ZGAX2*ZGH)/(1.0_JPRB+ZGAX5*ZGH)&
        & *REAL(INIVN,JPRB)+FOSM(ZRF)*REAL(1-INIVN,JPRB)  
+      ZS2=ZDVENT(JLON)*(RG/ZDPHI(JLON))**2
+      ZN2=ZRI(JLON,JLEV)*ZS2
+      IF (ZGH < -ZGALP2+ZEPS) THEN
+        ZKE=ZLE(JLON)*SQRT(TYM(3)*MAX(ZEPDELT**2,(ZS2*ZSM-ZN2*ZSH)))
+      ENDIF
       ZKH=ZLE(JLON)*ZKE*ZSH
       ZKM=ZLE(JLON)*ZKE*ZSM
       ZGKT(JLON,JLEV)=ZKH*RG

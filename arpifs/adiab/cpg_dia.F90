@@ -19,12 +19,12 @@ SUBROUTINE CPG_DIA( &
  & PITM,PSNS,PTP,PTSOL, &
  & PWP,PWS, &
  & PDHSF, &
- & PCAPE,PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,PCLPH,PCT, &
+ & PALB,PCAPE,PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,PCLPH,PCT, &
  & PDIFCQ,PDIFCQN,PDIFCQL,PDIFCS,PDIFTQ,PDIFTQN,PDIFTQL,PDIFTS, &
  & PFCCQL,PFCCQN,PFCHSP,PFCLL,PFCLN,PFCQNNG,PFCQLNG,PFCQNG,PFCS, &
  & PFCSQL,PFCSQN,PFEVL,PFEVN,PFEVV,PFGEL,PFGELS,PFLWSP,PFONTE, &
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,PFRMH,PFRSO,PFRSOC,PFRSODS,PFRSOLU, &
- & PFRSOPS,PFRSOPT,PFRTH,PFRTHC,PFRTHDS,PFTR,PNEB, &
+ & PFRSOPS,PFRSOPT,PFRTH,PFRTHC,PFRTHDS,PFTR,PGZ0,PGZ0H,PNEB, &
  & PQICE,PQLI,PQS, &
  & PRH,PRHCLS,PRUISL,PRUISP,PRUISS, &
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV, &
@@ -161,6 +161,7 @@ USE YOMXFU   , ONLY : LXFU
 !        PDHSF     : distribution of horizontal mean weights used for
 !                    simplified radiation scheme.
 !        ---------------------- output of aplpar ------------------------------
+!        PALB      : model surface shortwave albedo.
 !        PCAPE     : CAPE.
 !        PCLCC     : convective cloud cover (diagnostic).
 !        PCLCH     : high cloud cover (diagnostic).
@@ -210,6 +211,8 @@ USE YOMXFU   , ONLY : LXFU
 !        PFRTHC    : longwave clear sky radiative flux.
 !        PFRTHDS   : surface downwards IR flux.
 !        PFTR      : transpiration flux.
+!        PGZ0      : g*roughness lenght (current).
+!        PGZ0H     : current g*thermal roughness lenght (if KVCLIV >= 8).
 !        PNEB      : fractional cloudiness for radiation.
 !        PQICE     : specific humidity of solid water for radiation.
 !        PQLI      : specific humidity of liquid water for radiation.
@@ -279,7 +282,10 @@ USE YOMXFU   , ONLY : LXFU
 !      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !      Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+!      Modified 2003-12-12 F.Vinit : New Input for CPPHDDH: Surface Albedo,
+!               surfaces Roughness diagnosis, surface downwards IR flux,
+!               surface downwards solar flux. 
+!     -------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
@@ -361,6 +367,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWP(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDHSF(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAPE(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLCC(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLCH(NPROMM) 
@@ -410,6 +417,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTH(NPROMM,0:NFLEVG,NTSSG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTHC(NPROMM,0:1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTHDS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTR(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0H(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLI(NPROMA,NFLEVG) 
@@ -588,7 +597,7 @@ IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THE
          & PWP,PWS,PTT0,PITM,&
          & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
          & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
-         & PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
+         & PFRSODS,PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
          & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV,&
          & PCT,&
          & PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, PFLWSP,&
@@ -597,6 +606,7 @@ IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THE
          & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
          & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
          & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
+	 & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
          & PDHCV,ZDHCS,&
          & 'CPPHDDH')  
       ENDIF

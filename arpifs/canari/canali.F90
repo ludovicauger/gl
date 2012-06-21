@@ -28,9 +28,9 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
 USE YOMCT0   , ONLY : LELAM
 USE YOMDPHY  , ONLY : NVCAN
-USE YEMGEO   , ONLY : ELON1    ,ELON2    ,ELAT1    ,ELAT2
+USE YEMGEO   , ONLY : ELON1    ,ELON2     ,ELAT1       ,ELAT2
 USE YOMANCS  , ONLY : RDEGREES
-USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS
+USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   , &
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
@@ -82,6 +82,7 @@ RCALPH=0.0_JPRB
 RCAPRP=0.0_JPRB
 NCAMNS=0
 NCAPLS=0
+LCORRF=.FALSE.
 
 !  - 1.2 -  lecture de NALORI
 
@@ -90,7 +91,7 @@ READ (NULNAM,NALORI,ERR=701,END=713)
 
 !  - 1.3 -  impression de NALORI
 
-WRITE (NULOUT,811) RCALPH
+WRITE (NULOUT,811) RCALPH, LCORRF
 
 !--------------------------------------------------------------------
 !  - 2 -  Initialisation et impression de NACTEX.
@@ -236,7 +237,7 @@ ENDIF
 WRITE (NULOUT,813) LANMASK,ALATNB,ALATSB,ALONWB,ALONEB
 
 !  - 4.6 -  verification de la taille du buffer des champs points de
-!           grille speciaux pour CANARI
+!        grille speciaux pour CANARI
 
 IF (NVCAN < 8) THEN
   WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
@@ -589,7 +590,8 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 811 FORMAT(/,' Impression de QALORI ',/,&
  & ' -------------------- ',/,&
- & ' RCALPH = alpha                                   : ',F6.2)  
+ & ' RCALPH = alpha                                   : ',F6.2,/,&
+ & ' LCORRF = nouvelle fonction correlation pour T2m/H2m : .',L1,'.')  
 
 812 FORMAT(/,' Impression de QAMCOK ',/,&
  & ' -------------------- ',/,&

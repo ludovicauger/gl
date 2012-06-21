@@ -27,7 +27,11 @@ C  Juin 2001, D. Paradis, DT/DSI/DEV:
 C
 C    -retrait du compactage lorsqu'il conduit a un article de longueur
 C     superieure a celle obtenue sans le compactage (permet aussi de
-C     dimensionner KCHAMP a ILCHAM+2 sans risquer un debordement)
+C     dimensionner KVALCO a ILCHAM+2 sans risquer un debordement)
+C
+C  Avril 2004, D. Paradis, DT/DSI/DEV:
+C
+C    -declaration de ICHAMP et ICHAUX en ALLOCATABLE (gain memoire)
 C
 #include "precision.h"
 C
@@ -49,7 +53,7 @@ C
       INTEGER INUMER, IAUXIL, ITRONC2, ILONGFA, ILONGSEC, ILONGDATA
       INTEGER ILONGD
 C
-      INTEGER (KIND=JPDBLE) ICHAMP(JPXCHA), ICHAUX(JPXCHA)
+      INTEGER (KIND=JPDBLE), ALLOCATABLE :: ICHAMP(:), ICHAUX(:)
       INTEGER IB2PAR (JPLB2P)
 C
       LOGICAL LLARPE, LLMLAM
@@ -176,6 +180,8 @@ C
 C
 C          Cas avec codage GRIB (standard ou non).
 C
+        ALLOCATE (ICHAMP (ILCHAM))
+C
         IDECAL=1+2*IVALC1
         KB1PAR(1)=98
         KB1PAR(2)=1
@@ -205,6 +211,7 @@ C
 C Copy the elements to be compacted from ICHAMP to a work array
 C This is that part of the quarter-ellipse which is out of the triangle of no compacting.
 C In addition, the axes of ellipse are also excluded because of zero-coefficients
+            ALLOCATE (ICHAUX (ILCHAM))
             IIND=0
 C
             DO 3021 JTRON=1,ITRONC
@@ -223,7 +230,7 @@ C Number of elements in sub-triangle+axes:ISTRIA
           ENDIF
 C
           IDECAL=IDECAL+2
-          ILDISP=JPXCHA-IDECAL-(IVALC1-1)*ISTRIA
+          ILDISP=ILCHAM+2-IDECAL-(IVALC1-1)*ISTRIA
 C
           IF (.NOT.LLARPE) THEN
 C
@@ -246,7 +253,7 @@ C
   305     CONTINUE
 C
           IDIMNC=0
-          ILDISP=JPXCHA-IDECAL
+          ILDISP=ILCHAM+2-IDECAL
         ENDIF
 C*
 C     3.1 -  CODAGE GRIB PROPREMENT DIT.
@@ -265,6 +272,7 @@ C
      S                SFOHYB(1,0,IRANGC),2,KVALCO(IDECAL+1),ILDISP,
      S                INMOCC,IARR,ICPACK,IPUILA,IERR,
      S                KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
+          IF (ALLOCATED( ICHAMP )) DEALLOCATE ( ICHAMP )
         ENDIF
 C
         IF (IERR.NE.0) THEN
@@ -303,6 +311,8 @@ C
              DO 3202 J=1,ISTRIA
              KVALCO(IDECAL+INMOCC+J)=ICHAUX(J)
  3202        CONTINUE
+C
+             IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
 C
             ELSE
 C

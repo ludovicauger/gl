@@ -9,12 +9,14 @@
 NAMELIST/NAMJG/&
              &NGEOBAL, NGEOCOR, NJBVERB, &
              &N_FCDIFFS, N_DIFFS_PER_REF, NSMIN_WAVELET, &
+             &NPSMAX, &
              &CINFCDF, CINREF, &
              &REDNMC, RAMENER, RSCENER, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
              &LCFCE,   LJBTEST, L_JBVCOORD, &
              &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
+             &LJBBALBETA, &
              &LJBENER, LCORCOSU, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
              &LJBWFDMEM

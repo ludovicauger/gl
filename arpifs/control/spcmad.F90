@@ -4,13 +4,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   
-USE YOMCT0   , ONLY : NPRTRV   ,LSIDG
+USE YOMCT0   , ONLY : NPRTRV
 USE YOMLAP   , ONLY : MYMS
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
- & SPGFL  ,SPSP  
-USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,&
- & NSPEC2V  ,NSPEC2VF  
-USE YOMDYN   , ONLY : LIMPF
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL    ,SPSP
+USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NSPEC2V  ,NSPEC2VF  
+USE YOMDYN   , ONLY : LIMPF    ,LSIDG
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
@@ -60,8 +58,8 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: I3DF, IEND, IM, ISPEC2V, ISTA, ITYPE, JMLOCF
@@ -92,6 +90,9 @@ END INTERFACE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCMAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
   IF (LSIDG.OR.LIMPF.OR.CDCONF == 'P') THEN
     LLONEM=.TRUE.

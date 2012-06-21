@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP     ,NSPEC2G
 USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,LJBBALBETA
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : MYPROC
@@ -44,6 +44,7 @@ USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
 !     99-06-16 M. Siroka - clean 'NONSEP93'
 !     02-03-26 M. Jerczynski : removal of LGSA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ecommjbbal.intfb.h"
+#include "suejbbalbeta.intfb.h"
 #include "edog.intfb.h"
 
 !     -----------------------------------------------------------------
@@ -289,6 +291,10 @@ DO JMLOC = 1, NUMP
   ENDDO
 ENDDO
 CALL GSTATS(1811,1)
+
+IF (LJBBALBETA) THEN
+  CALL SUEJBBALBETA
+ENDIF
 
 IF (ALLOCATED(ZSTPS)) DEALLOCATE(ZSTPS)
 IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)

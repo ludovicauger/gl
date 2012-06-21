@@ -10,6 +10,7 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 !****            E. Bazile , F. Bouyssel : Remplacement du logique LLLACW par
 !****                une fonction continue ZDACW (LSOLV).
 !****      Mod : F. Taillefer 09/02 : mise a jour constantes surface selon SST
+!****      Mod : F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
@@ -64,8 +65,8 @@ USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,          &
  & WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL   ,&
  & RZHZ0G   ,RZHZ0M  
 USE YOMDAG   , ONLY : NECHGU
-USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,&
- & SZZ0M  
+USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    , &
+ & SZZ0B    ,SZZ0M 
 USE QACLIM   , ONLY : LCLIM
 USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST
 USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
@@ -78,13 +79,13 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
  & SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
  & NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
  & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
- & RCLIMV   ,SEVAP    ,SICE  
+ & RCLIMV   ,SEVAP    ,SICE     ,SMU0  
 USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,          &
  & MTRENU0  ,MWRENU0  ,MCANRI0  
-USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,          &
+USE PTRGPD   , ONLY :    MVFITM   ,MVFVEG   ,MVVIVEG  ,          &
  & MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
  & MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC   ,&
- & MVFALBF  ,MVFEMISF ,MVVZ0H  
+ & MVFALBF  ,MVFEMISF ,MVFZ0F   ,MVVZ0H 
 
 IMPLICIT NONE
 
@@ -96,7 +97,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PH2INC(KNBPT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(KPROMA,NGP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KNBPT) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KNBPT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KNBPT)
 REAL(KIND=JPRB) :: ZITS(KNBPT), ZITP(KNBPT), ZIWS(KNBPT), ZIWP(KNBPT)
 REAL(KIND=JPRB) :: ZIVEG(KPROMA), ZWFC(KPROMA), ZWWILT(KPROMA)
 REAL(KIND=JPRB) :: ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA), ZWSAT(KPROMA)
@@ -112,7 +113,7 @@ REAL(KIND=JPRB) :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
  & ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
  & ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
  & ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
- & ZWSR, ZZH, ZZT, ZDACW  
+ & ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZPDM, ZPDV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "acsolw.intfb.h"
@@ -194,14 +195,29 @@ DO JROF = 1 , KNBPT
         ZV10M=SQRT(PGP(JROF,MCANRI0+5)**2+PGP(JROF,MCANRI0+6)**2)
         ZPRECIP = PGP(JROF,MXTRP20  )+ PGP(JROF,MXTRP20+1) &
          & + PGP(JROF,MXTRP20+2)+ PGP(JROF,MXTRP20+3)  
-        CALL TSL(IH,IDJ,PGELAT(JROF),PGELAM(JROF),PGEMU(JROF))
+        CALL TSL(IH,IDJ,ZMU0,PGELAT(JROF),PGELAM(JROF),PGEMU(JROF))
         ZDACW = MIN(1.0_JPRB,MAX(0.0_JPRB,ABS(REAL(NINT(ZIVEG(JROF))-NTVGLA,JPRB))))&
          & * MIN(1.0_JPRB,MAX(0.0_JPRB,REAL(IH,JPRB)))&
          & * MIN(1.0_JPRB,MAX(0.0_JPRB,REAL(IDJ,JPRB)/REAL(MINDJ,JPRB)))&
          & * MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB-ZV10M/(V10MX+ZEPS)))&
          & * MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB-ZPRECIP/(SPRECIP+ZEPS)))&
-         & * MIN(1.0_JPRB,MAX(0.0_JPRB,PGP(JROF,MXTRP20+5)/ZEVAP))&
          & * MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB-ZWPI(JROF)/SICE))  
+
+! coefficients : dependance par rapport a l'angle zenithal solaire
+        IF ( SMU0 > ZEPS ) THEN
+          ZPDM=0.5_JPRB*(1.0_JPRB+TANH(SMU0*(ZMU0-0.5_JPRB)))
+        ELSE
+          ZPDM=1.0_JPRB
+        ENDIF
+        ZDACW = ZDACW * ZPDM
+
+! coefficients : dependance par rapport a l'evaporation de surface
+        IF ( SEVAP > ZEPS ) THEN
+          ZPDV=MIN(1.0_JPRB,MAX(0.0_JPRB,PGP(JROF,MXTRP20+5)/ZEVAP))
+        ELSE
+          ZPDV=1.0_JPRB
+        ENDIF
+        ZDACW = ZDACW * ZPDV
 
 ! coefficients : dependance par rapport a la nebulosite
         IF ( ANEBUL > ZEPS ) THEN
@@ -294,10 +310,12 @@ DO JROF = 1 , KNBPT
 !                IF (ABS(ZT2D).LT.ABS(PGP(JROF,MCANRI0+11))) ZTEFF = 0.
 !                IF (ABS(ZH2D).LT.ABS(PGP(JROF,MCANRI0+12))) ZHEFF = 0.
 ! si le biais courant est inferieur au biais effectif on le garde
+        IF ( (SCOEFT /= 0.0_JPRB) .OR. (SCOEFH /= 0.0_JPRB) ) THEN
         IF (ABS(ZT2D) < ABS(ZTEFF)) ZTEFF = ZT2D
         IF (ABS(ZH2D) < ABS(ZHEFF)) ZHEFF = ZH2D
         ZT2D = ZTEFF
         ZH2D = ZHEFF
+        ENDIF
 
 ! increments bruts
         ZWSD = ZCWST*ZT2D + ZCWSH*ZH2D
@@ -467,8 +485,6 @@ DO JROF = 1 , KNBPT
     ELSE
       PGP(JROF,MVFALBF)  = SALBM
       PGP(JROF,MVFEMISF) = SEMIM
-      PGP(JROF,MVFZ0F )  = SZZ0M*RG
-      PGP(JROF,MVVZ0H )  = RZHZ0M*SZZ0M*RG
     ENDIF
   ENDIF
 

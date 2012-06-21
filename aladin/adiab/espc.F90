@@ -9,25 +9,25 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !     --------
 !       Compute the celebrated spectral part of the equations:
 !       1/ semi-implicit correction
-!       2/ spectral brake
+!       2/ spectral enhanced diffusion
 !       3/ horizontal diffusion
 
 !**   Interface.
 !     ----------
 !        *CALL* *ESPC(...)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        --------------------  KSTA   - first column processed
-!                              KEND   - last column processed
-!                              LDONEM - T if only one m if processed
-!                              KSPEC2V- wave space dimensioning
-!                              PSPVORG- vorticity columns
-!                              PSPDIVG- divergence columns
-!                              PSPTG  - temperature columns
-!                              PSPGFL  - GFL
-!                              PSPSPG - surface pressure
-!                              PSPSPDG- nhs pressure departure col.
-!                              PSPSVDG- nhs vertical divergence col.
+!        Explicit arguments :  CDCONF    - configuration of work (see doc.)
+!        --------------------  KSTA      - first column processed
+!                              KEND      - last column processed
+!                              LDONEM    - T if only one m if processed
+!                              KSPEC2V   - wave space dimensioning
+!                              PSPVORG   - vorticity columns
+!                              PSPDIVG   - divergence columns
+!                              PSPTG     - temperature columns
+!                              PSPGFL    - GFL
+!                              PSPSPG    - surface pressure
+!                              PSPSPDG   - nhs pressure departure col.
+!                              PSPSVDG   - nhs vertical divergence col.
 !                              PSPSVDAUXG- nhs auxiliary vert.divergence col.
 
 !     Method.
@@ -63,27 +63,31 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 03-05-19 R. Ajjaji - correct OpenMP directives for IBM
 !        Modified : 03-09-26 A. Bogatchev -  introducing of GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG   
+USE YOMDIM   , ONLY : NFLEVG   ,LSPT
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
-USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
+USE YOMDYN   , ONLY : RCORDIT  ,TDT      ,BETADT   ,&
  & SITR     ,SITRA   ,VESL     ,FLCCRI   ,RFREIN   ,XIDT     ,&
  & LFREIN  
-USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD
 USE YOMVX    , ONLY : VMAX
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
- & RDIEGFL  ,RDIPDE   ,RDIVDE   ,RDISPE  
+ & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE
 USE YOMLAP   , ONLY : NVALUE   
-USE YEMLAP   , ONLY :     RLEPDIM  ,NPME     ,MVALUE
+USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    
+USE YOMCT3   , ONLY : LSPC_FROM_DI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -101,6 +105,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDAUXG(NFLEVG,KSTA:KEND) 
 ! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSDIV(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZST(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
@@ -118,6 +125,10 @@ INTEGER(KIND=JPIM) :: IM, IN, INBMATP, IOFF, ISP, ISPCOL, JLEV, JSP, JGFL
 REAL(KIND=JPRB) :: ZBDT, ZBTCM, ZBTCMH, ZCC, ZCFLSV, ZDT, ZFACFR, ZRRT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LPC_FROM_DI
+
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 #include "seve.intfb.h"
 #include "sidd.intfb.h"
@@ -127,13 +138,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! The use of nvalue must match the definition in suelap.F
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ESPC',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (LDONEM) THEN
   IOFF=NPTRSVF(MYSETV)-1
 ELSE
   IOFF=NPTRSV(MYSETV)-1
 ENDIF
 ISPCOL=KEND-KSTA+1
+
+!     ------------------------------------------------------------------
 
 !*       1.    Semi-implicit spectral computations
 !              ------------------------------------
@@ -330,31 +348,39 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*           2.  Spectral "brake"
-
-!                ----------------
+!*           2.  Spectral "enhanced diffusion"
+!                -----------------------------
 
 IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 
   IF (LFREIN) THEN
     DO JSP=KSTA,KEND
+      IM=MVALUE(JSP+IOFF)
+      IN=NVALUE(JSP+IOFF)
+      ZCFLSV=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
+       & SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)  
+      ! * VOR,DIV:
       DO JLEV=1,NFLEVG
-        IM=MVALUE(JSP+IOFF)
-        IN=NVALUE(JSP+IOFF)
-        ZCFLSV=ABS(TSTEP)*2.0_JPRB*RPI*SQRT((REAL(IN+2,JPRB)&
-         & /(ELY))**2+(REAL(IM+2,JPRB)&
-         & /(ELX))**2)  
         ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
         ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
         PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)*ZFACFR
         PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)*ZFACFR
-        PSPTG  (JLEV,JSP)=(PSPTG (JLEV,JSP)+RCORDIT(JLEV)*&
-         & PSPSPG(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))&
-         & *ZFACFR  
       ENDDO
+      ! * Temperature:
+      IF (LSPT) THEN
+        DO JLEV=1,NFLEVG
+          ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
+          ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
+          PSPTG  (JLEV,JSP)=(PSPTG (JLEV,JSP)+RCORDIT(JLEV)*&
+           & PSPSPG(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))&
+           & *ZFACFR  
+        ENDDO
+      ENDIF
+      ! * GFL variables:
       DO JGFL=1,YGFL%NUMFLDS
         IF(YGFLC(JGFL)%LSP) THEN
           DO JLEV=1,NFLEVG
+            ZCFL(JLEV)=ZCFLSV*VMAX(JLEV)
             ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL(JLEV)-FLCCRI))
             PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
              & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR  
@@ -363,7 +389,10 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
       ENDDO
     ENDDO
   ENDIF
+
 ENDIF
+
+!     ------------------------------------------------------------------
 
 !*       3.    Horizontal diffusion
 !              --------------------
@@ -372,44 +401,75 @@ IF (CDCONF == 'A') THEN
 
   ZDT=ABS(TDT)
   CALL GSTATS(1031,0)
-!$OMP PARALLEL&
-!$OMP& PRIVATE(JLEV,JSP,IN,IM,ISP,)
 
-!$OMP DO
+!$OMP PARALLEL&
+!$OMP& PRIVATE(JLEV,JSP,IN,IM,ISP)
+
+!$OMP DO SCHEDULE(STATIC)
   DO JSP=KSTA,KEND
+
+    IN=NVALUE(JSP+IOFF)
+    IM=MVALUE(JSP+IOFF)
+    ISP=NPME(IM)+IN
+
+    ! * VOR,DIV:
     DO JLEV=1,NFLEVG
       #ifdef SX4
 !cdir nodep
       #endif
-      IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
-
       PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
+    ENDDO
+    IF (LSLHD.AND.LPC_FROM_DI) THEN
+      ! * Additional diffusion done in the direct integration only.
+      DO JLEV=1,NFLEVG
+        #ifdef SX4
+!cdir nodep
+        #endif
+        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP))
+        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP))
+      ENDDO
+    ENDIF
 
-      PSPTG  (JLEV,JSP)=(PSPTG  (JLEV,JSP)&
-       & +RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP))&
-       & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP))  
+    ! * Temperature:
+    IF (LSPT) THEN
+      DO JLEV=1,NFLEVG
+        #ifdef SX4
+!cdir nodep
+        #endif
+        PSPTG  (JLEV,JSP)=(PSPTG  (JLEV,JSP)&
+         & +RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP))&
+         & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP))  
+      ENDDO
+    ENDIF
 
-      IF(LNHDYN) THEN
+    ! * NH variables:
+    IF(LNHDYN) THEN
+      DO JLEV=1,NFLEVG
+        #ifdef SX4
+!cdir nodep
+        #endif
         PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP))
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
-      ENDIF
-    ENDDO
+      ENDDO
+    ENDIF
+
+    ! * GFL variables:
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LSP) THEN
         DO JLEV=1,NFLEVG
           PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
            & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-           & (1.0_JPRB+ZDT*RDIEGFL(JLEV,ISP,YGFLC(JGFL)%MPSP))  
+           & (1.0_JPRB+ZDT*RDIGFLE(JLEV,ISP,YGFLC(JGFL)%MPSP))  
         ENDDO
       ENDIF
     ENDDO 
+
   ENDDO
 !$OMP END DO
 
-!$OMP DO
+!$OMP DO SCHEDULE(STATIC)
+  ! * Log(prehyds):
   #ifdef SX4
 !cdir nodep
   #endif
@@ -421,8 +481,12 @@ IF (CDCONF == 'A') THEN
   ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
+
   CALL GSTATS(1031,1)
+
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPC',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPC

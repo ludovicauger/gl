@@ -41,8 +41,8 @@ SUBROUTINE SUEDIM
 !        R. EL Khatib : 96-05-13 NDGLSUR for "under-linear" grid
 !        R. EL Khatib : 98-02-04 remove NFGPNH already in SUDIM
 !        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!     C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
+!        R. El Khatib : 01-12-06 Cleaning sm variables
+!        C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -50,7 +50,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
- & NFLEVG   ,NFTHER   ,NFPASS   ,NF3D     ,LUVDER   ,&
+ & NFLEVG   ,NFTHER   ,NF3D     ,LUVDER   ,&
  & NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
  & LADER  
 USE PERDIM   , ONLY : JPN1SP
@@ -64,15 +64,24 @@ USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NARGS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "nemdim.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
@@ -80,7 +89,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1 SET DEFAULT VALUES.
 
-IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 IF (NARGS /= 0.OR.LFPART2) THEN
   NBZONL=NULIM(7)
   NBZONG=NULIM(8)
@@ -91,8 +99,11 @@ ELSE
   NEDOM  = 1
 ENDIF
 NGALEF = 0
-! Last +1 is for GFL variables that are all coupled as Q variable
-NGALFU = 1 + NFTHER + NFPASS + 1+1
+
+! * calculation of NGALFU (for variables U,ln(prehyds),
+!   thermodynamic variables, and "q").
+!   Last +1 is for GFL variables that are all coupled as Q variable.
+NGALFU = 2 + NFTHER + 1
 
 !*       1.2 READ NAMELIST.
 
@@ -175,6 +186,8 @@ IF(IAL1 > 0.OR.IAL2 > 0) THEN
    & ,'' ALADIN ********** '')')  
 ENDIF
 
+!     ------------------------------------------------------------------
+
 !*       4. Prints
 !           ------
 
@@ -199,9 +212,10 @@ IF (NECRIPL /= 0.AND.( NBICOU /= NBICOT.OR.NBICOU /= NBICOP ) ) THEN
   CALL ABOR1 ('SUEDIM: ABOR1 CALLED')
 ENDIF
 WRITE(NULOUT,*) ' Control Vorticity divergence wind derivativesjjj '
-WRITE(NULOUT,*) ' NFTHER = ',NFTHER,' NFPASS = ',NFPASS
+WRITE(NULOUT,*) ' NFTHER = ',NFTHER
 WRITE(NULOUT,*) ' LVOR = ',LVOR,' LADER = ',LADER, ' LUVDER = ',LUVDER
 WRITE(NULOUT,*) ' '
+
 !     ------------------------------------------------------------------
 
 !*       5. Positionning (for SPA1)
@@ -218,6 +232,8 @@ NAS1B(1)=1
 NAS1E(1)=NFLEVG
 NAS1B(2)=NAS1B(1)+NAS1E(1)
 NAS1E(2)=NFLEVG
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEDIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDIM

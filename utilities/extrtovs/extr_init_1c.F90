@@ -53,8 +53,8 @@ implicit none
 !      contient tous les satellites utilisables
 
   NBRESM = 80
-  NBSAT = 3
-  NTSAT(1:3)=(/ 206,207,208 /)
+  NBSAT = 4
+  NTSAT(1:4)=(/ 206,207,208,222 /)
   NTNBOBSAT(:) = 0
 
 !  - 3 -  initialisation common REFDATA
@@ -75,6 +75,9 @@ implicit none
    &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
   NTNBCANO(208)=25      ! NOAA17 hirs-amsua
   NTNUMCANO(208,1:NTNBCANO(208)) = &
+   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
+  NTNBCANO(222)=25      ! AQUA amsua
+  NTNUMCANO(222,1:NTNBCANO(222)) = &
    &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
 
 !  - 4 -  Initialisation niveaux pression

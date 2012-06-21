@@ -15,11 +15,18 @@ C    ( Tableau ) PCHAMP (Entree) ==> Valeurs REELLES du champ a ecrire;
 C                LDCOSP (Entree) ==> Vrai si le champ est represente
 C                                    par des coefficients spectraux.
 C
+C     Modifications
+C     -------------
+C
 C    Avril 1998: Partie "codage" (paragraphe 3 du sous-programme)
 C                demenagee dans un sous-programme a usage interne au
 C                logiciel (FACINE). Le but est de pouvoir, sur machine
 C                a memoire distribuee, separer codage (via FACOND) et
 C                ecriture (via FAISAN) afin de paralleliser le codage.
+C
+C  Avril 2004, D. Paradis, DSI/DEV:
+C
+C    -Declaration IVALCO en ALLOCATABLE (gain memoire)
 C
 #include "precision.h"
 C
@@ -35,8 +42,11 @@ C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
       INTEGER ILPREF, ILSUFF
 C
-      INTEGER (KIND=JPDBLE) IVALCO(JPXCHA+2)
+      INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
       INTEGER IB1PAR (JPLB1P)
+C
+      INTEGER IVALC1, IRANGC, ILCHAM
+      LOGICAL LLMLAM
 C
       LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU
 C
@@ -78,13 +88,40 @@ C
       IF (IREP.NE.0) GOTO 1001
       LLNOMU=.TRUE.
 C**
-C     3.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
+C     3.  -  CALCUL D'UN MAJORANT POUR LA LONGUEUR DE L'ARTICLE (mots)
+C            ( on va prendre le nombre de valeurs du champ +2 :
+C              l'absence de compactage est un majorant et les 2 mots
+C              correspondent a l'enrobage FA dans ce cas )
+C-----------------------------------------------------------------------
+C
+      IVALC1=NFGRIB(IRANG)
+      IRANGC=NUCADR(IRANG)
+      LLMLAM=LIMLAM(IRANGC)
+      IF (LDCOSP) THEN
+        IF (LLMLAM) THEN
+          ILCHAM=NSFLAM(IRANGC)
+        ELSE
+          IF (IVALC1.EQ.-1 .OR. IVALC1.EQ.3) THEN
+            ILCHAM=(1+MTRONC(IRANGC))*(2+MTRONC(IRANGC))
+          ELSE
+            ILCHAM=(1+MTRONC(IRANGC))**2
+          ENDIF
+        ENDIF
+      ELSE
+        ILCHAM=NVAPDG(IRANGC)
+      ENDIF
+      ILCHAM = ILCHAM
+C
+      ALLOCATE (IVALCO (ILCHAM+2))
+
+C**
+C     4.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
 C-----------------------------------------------------------------------
 C
       CALL FACINE ( IREP,   IRANG,  CLNOMA(1:ILNOMU), PCHAMP, LDCOSP,
      S              IVALCO, ILONGA, IB1PAR )
 C**
-C     4.  -  ECRITURE DE L'ARTICLE "CHAMP" SUR LE FICHIER.
+C     5.  -  ECRITURE DE L'ARTICLE "CHAMP" SUR LE FICHIER.
 C-----------------------------------------------------------------------
 C
       CALL LFIECR (IREP,KNUMER,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
@@ -95,6 +132,7 @@ C            VIA LE SOUS-PROGRAMME "FAIPAR" .
 C-----------------------------------------------------------------------
 C
  1001 CONTINUE
+      IF (ALLOCATED( IVALCO )) DEALLOCATE ( IVALCO )
       KREP=IREP
       LLFATA=LLMOER (IREP,IRANG)
 C

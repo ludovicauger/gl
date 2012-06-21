@@ -11,7 +11,6 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDGENG   ,NDLSM    ,NFLEVL   ,NFLEVG   ,&
- & NFPASS   ,&
  & NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
  & NXMAX    ,NXPECG   ,NTMAX    ,&
  & NRLEVX     
@@ -22,8 +21,7 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
  & NASM0G   ,NASRN    ,NACM0    ,NATM0    ,&
  & NSPZERO  ,NSE0     ,&
- & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
- & RTAPIN   ,RLGRIDFAC  
+ & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,&
  & R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,RLATIG  
 USE YOMNMIA  , ONLY : NVMODM   ,LNMIRQ   ,LRPIMP   ,&
@@ -61,6 +59,7 @@ USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RINTE    ,LVSPLIP  ,&
  & RFDD     ,VRDETAR  
 USE YOMOML
 USE YOMDYNA  , ONLY : LGWADV
+USE YOM_YGFL , ONLY : NGFL_EXT
 
 #ifdef DOC
 
@@ -205,9 +204,15 @@ INTEGER(KIND=JPIM) :: IFLEV, IGP, ISMAX, IU
 LOGICAL ::  LLNMI, LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "sualdyn.intfb.h"
 #include "sualobs.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUALLO',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -216,7 +221,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   GRID POINT FIELDS.
 
-IF (LHOOK) CALL DR_HOOK('SUALLO',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 IF (LLP) WRITE(NULOUT,'('' SUALLO PRINTOUTS '')')
@@ -247,8 +251,6 @@ ALLOCATE(RTAPDI(0:NTMAX))
 IF(LLP)WRITE(IU,9) 'RTAPDI   ',SIZE(RTAPDI   ),SHAPE(RTAPDI   )
 ALLOCATE(RTAPIN(0:NTMAX))
 IF(LLP)WRITE(IU,9) 'RTAPIN   ',SIZE(RTAPIN   ),SHAPE(RTAPIN   )
-ALLOCATE(RLGRIDFAC(0:NSMAX))
-IF(LLP)WRITE(IU,9) 'RLGRIDFAC',SIZE(RLGRIDFAC),SHAPE(RLGRIDFAC)
 ALLOCATE(NASN0 (0:NSMAX))
 IF(LLP)WRITE(IU,9) 'NASN0    ',SIZE(NASN0    ),SHAPE(NASN0    )
 ALLOCATE(NASM0 (0:NSMAX))
@@ -527,10 +529,13 @@ IF(LNUDG) THEN
     ALLOCATE(TNUDVO(NSPEC2G,IFLEV,NFNUDG))
     IF(LLP)WRITE(IU,9) 'TNUDVO   ',SIZE(TNUDVO),SHAPE(TNUDVO)
   ENDIF
+  ! === obsolescent =============================================
   IF(LNUDSV) THEN
-    ALLOCATE(TNUDSV(NSPEC2G,IFLEV,NFPASS,NFNUDG))
+    ALLOCATE(TNUDSV(NSPEC2G,IFLEV,NGFL_EXT,NFNUDG))
     IF(LLP)WRITE(IU,9) 'TNUDSV   ',SIZE(TNUDSV),SHAPE(TNUDSV)
   ENDIF
+  ! (TNUDSH+TNUDSV) have to be replaced by TNUDGFL in the future.
+  ! =============================================================
   IF(LNUDLP) THEN
     ALLOCATE(TNUDLP(NSPEC2G,NFNUDG))
     IF(LLP)WRITE(IU,9) 'TNUDLP   ',SIZE(TNUDLP),SHAPE(TNUDLP)

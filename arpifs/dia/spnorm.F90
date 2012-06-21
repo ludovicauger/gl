@@ -206,18 +206,10 @@ ILEVXG=NFLEVG
 IOMASTER=1
 
 ! * Is "q" present as spectral variable?
-LLSPQ=.FALSE.
-DO JVAR=1,YGFL%NUMSPFLDS
-  IF(YGFLC(JVAR)%MPSP == YQ%MPSP) LLSPQ=.TRUE.
-  IF (LLSPQ) EXIT
-ENDDO
+LLSPQ=YQ%LSP
 
 ! * Is "O3" present as spectral variable?
-LLSPO3=.FALSE.
-DO JVAR=1,YGFL%NUMSPFLDS
-  IF(YGFLC(JVAR)%MPSP == YO3%MPSP) LLSPO3=.TRUE.
-  IF (LLSPO3) EXIT
-ENDDO
+LLSPO3=YO3%LSP
 
 ! * Position of Temperature, humidity and ozone.
 IT=MIN(1,NFTHER)

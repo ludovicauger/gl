@@ -19,8 +19,8 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NCNTVAR &
               &,LSPRT,LRFRIC,LNHDYN,LRUBC &
               &,LELAM ,LRPLANE,LALLOPR &
-              &,LREGETA,LSIDG &
-              &,NOPGMR,LREFOUT &
+              &,LREGETA &
+              &,LREFOUT &
               &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K,N_VMASS&
               &,LREFGEN,LVSLWBC,LSLPHY &
               &,LVERCOR &

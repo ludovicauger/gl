@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
  & LELAM    ,LRUBC    ,LPC_OLD  , LPC_NOTR  
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
  & LHDOUFD  ,LHDOUP  
 USE YOMECTAB , ONLY :    NTSLOTNO
@@ -404,6 +404,8 @@ ENDIF
 !              ----------------------
 
 IF (CDCONF(9:9) /= '0') THEN
+
+  LSPC_FROM_DI=.TRUE.
 
   IF (CDCONF(9:9) /= 'P') THEN
 !*      iteration of S.-I. solver if required

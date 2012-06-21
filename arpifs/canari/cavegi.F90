@@ -6,6 +6,7 @@ SUBROUTINE CAVEGI
 !****      Mod :       E. Bazile   01/97 Retrait du biais moyen de T2m/Hu2m
 !****                                    pour analyse de l'eau du sol
 !****                  D. Giard    06/97 Differents rappels clim.
+!****             S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****-------------------------------------------------------------------
 !**   ROUTINES APPELANTES: - CANAMI -  APPEL: CALL CAVEGI
 !**   ENTREES: - EXPLICITE - NAMELIST NACVEG
@@ -36,7 +37,8 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,&
  & LHUMID   ,LISSEW   ,SIGT2MO  ,SIGH2MO  ,ANEBUL   ,&
  & NNEBUL   ,SNEIGT   ,NNEIGT   ,SNEIGW   ,NNEIGW   ,&
  & SCOEFT   ,SCOEFH   ,RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,&
- & RCLIMWP  ,RCLIMN   ,RCLIMV   ,SEVAP    ,SICE  
+ & RCLIMWP  ,RCLIMN   ,RCLIMV   ,SEVAP    ,SICE     ,&
+ & SMU0     ,L_SM_WP  ,NR_SM_WP ,RA_SM_WP  
 
 IMPLICIT NONE
 
@@ -109,6 +111,7 @@ V10MX   = 10._JPRB
 SPRECIP = 0.6_JPRB
 SEVAP   = 0.001_JPRB
 SICE    = 5._JPRB
+SMU0    = 0.0_JPRB
 SWFC    = 1.0_JPRB
 LHUMID  = .TRUE.
 SIGT2MO = 1.0_JPRB
@@ -128,6 +131,13 @@ RCLIMWS = 0.0_JPRB
 RCLIMN  = 0.0_JPRB
 RCLIMV  = 1.0_JPRB
 LISSEW  = .TRUE.
+L_SM_WP = .FALSE.
+NR_SM_WP= 1
+IF (.NOT.LELAM) THEN
+  RA_SM_WP = 10000.0_JPRB
+ELSE
+  RA_SM_WP = 2500.0_JPRB
+ENDIF
 
 ! lecture
 CALL POSNAM(NULNAM,'NACVEG')
@@ -186,18 +196,19 @@ ENDIF
 !**     -----------
 
 WRITE (NULOUT,20)&
- & LIMVEG, V10MX, MINDJ, SPRECIP, SEVAP, SICE, SWFC,&
+ & LIMVEG, V10MX, MINDJ, SPRECIP, SEVAP, SICE, SMU0, SWFC,&
  & LHUMID, LISSEW, LSGOBS, SIGT2MO, SIGH2MO,&
  & ANEBUL, NNEBUL, SNEIGT, NNEIGT, SNEIGW, NNEIGW,&
  & SCOEFT, SCOEFH,&
- & RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV  
+ & RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,&
+ & L_SM_WP, NR_SM_WP ,RA_SM_WP  
 20 FORMAT(/,&
  & '     NAMELIST NACVEG (ANALYSE DE SURFACE ISBA)',/,&
  & '     -----------------------------------------',/,&
  & ' CONDITIONS D ANALYSE DU CONTENU EN EAU DU SOL :',/,3X,&
  & ' LIMVEG :',L2,' V10MX :',F7.2, ' MINDJ :',I3,&
  & ' SPRECIP :',F7.2,' SEVAP :',F10.7,' SICE :',F10.3,&
- & ' SWFC :',F7.3,/,&
+ & ' SMU0 :',F7.3,' SWFC :',F7.3,/,&
  & ' PONDERATION DES INCREMENTS :',/,3X,&
  & ' LHUMID :',L2,' LISSEW :',L2,&
  & ' LSGOBS :',L2,' SIGT2MO :',F5.2,' SIGH2MO :',F4.2,/,3X,&
@@ -209,7 +220,9 @@ WRITE (NULOUT,20)&
  & ' RAPPEL VERS LA CLIM. :',/,3X,&
  & ' RCLIMTS :',F5.2,' RCLIMTP :',F5.2,&
  & ' RCLIMWS :',F5.2,' RCLIMWP :',F5.2,&
- & ' RCLIMN :',F5.2,' RCLIMV :',F5.2,//)  
+ & ' RCLIMN :',F5.2,' RCLIMV :',F5.2,/,&
+ & ' SPATIAL SMOOTHING OF SWI AND CHANGING Wp : ',/,&
+ & ' L_SM_WP :',L2,' NR_SM_WP :',I2,' RA_SM_WP :',F10.3,//)  
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVEGI',1,ZHOOK_HANDLE)

@@ -96,6 +96,7 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !     G. Radnoti: 03-10-01 : update calls to eslextpol1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Seity : 04-01-05 : time stepping only for not coupled GFL(bug LGPQ=T)     
+!      M.Tudor : 04-02-27 : time stepping only for during predictor     
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,9 +153,14 @@ USE YOMAUX   , ONLY : MSVDAUXT1 &
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,YEXT
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZFPBUF1(:,:)
 REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
@@ -164,7 +170,6 @@ REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZZGPD,ZGPD,ZGP5,ZG
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
-REAL(KIND=JPRB) ::   ZDUMARR(1)
 
 INTEGER(KIND=JPIM) :: IAFPB1, IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
  & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, &
@@ -174,6 +179,8 @@ INTEGER(KIND=JPIM) :: IDUMARR(2)
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, &
  & LLNHSITER  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "sc2rdg.h"
@@ -206,12 +213,16 @@ END INTERFACE
 #include "vpos.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SCAN2MDM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !              --------------------------------
 
 !*       1.1   INITIAL SETUP
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MDM',0,ZHOOK_HANDLE)
 CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
 
 LLINC=.FALSE.
@@ -638,11 +649,11 @@ IF (LLJGNR) THEN
        & (CDCONF(6:6),ICEND,JKGLO,&
        & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
        & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GFL(1,1,YO3%MP,IBL),ZDUMARR,&
+       & GFL(1,1,YO3%MP,IBL),&
        & GMVS(1,YT0%MSP,IBL),&
        & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
        & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-       & GFLT1(1,1,YO3%MP1,IBL),ZDUMARR,&
+       & GFLT1(1,1,YO3%MP1,IBL),&
        & GMVT1S(1,YT1%MSP,IBL))   
     ELSE
       CALL ABOR1 ('SCAN2MDM: INVALID VALUE FOR CDCONF(6:6)')
@@ -733,6 +744,10 @@ IF (CDCONF(6:6) == '1') THEN
     ENDIF
   ENDDO
 
+  GFLT1(:,:,:,:)=GFL(:,:,:,:)
+  GMVT1(:,:,:,:)=GMV(:,:,:,:)
+  GMVT1S(:,:,:)=GMVS(:,:,:)
+
   IF (ALLOCATED(ZUT)) DEALLOCATE(ZUT)
   IF (ALLOCATED(ZVT)) DEALLOCATE(ZVT)
   IF (ALLOCATED(ZTT)) DEALLOCATE(ZTT)
@@ -762,7 +777,8 @@ CALL GSTATS(8,1)
 
 IF (CDCONF(7:7) /= '0') THEN
   LLADNMI= CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
-  IF(.NOT.LLADNMI.AND..NOT.LLHFP.AND..NOT.LLVFP.AND..NOT.LLNHSITER) THEN
+  IF(.NOT.LLADNMI.AND..NOT.LLHFP.AND..NOT.LLVFP.AND..NOT.LLNHSITER &
+    & .AND..NOT.(LPC_FULL.AND.CDCONF == 'S')) THEN
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
         IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN 

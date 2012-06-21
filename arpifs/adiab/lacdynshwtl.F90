@@ -14,11 +14,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LTWOTL   ,LSIDG
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,&
- & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,&
- & LELTRA   ,LSETTLS  
+USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
+ & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLS  
 USE YOMGEM   , ONLY : RSTRET
 USE YOMTRSL  , ONLY : NTRSLTYPE
 
@@ -168,7 +167,6 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -229,21 +227,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL5(KPROMA) 
 CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
-! - dimensions.
-! - quantities linked with timestep
-! - t-dt quantities.
-! - t quantities.
-! - t quantities (trajectory).
-! - t-dt quantities (trajectory).
-! - geographical quantities.
-! * INPUT/OUTPUT:
-! - Quantities for extrapolations in 2TLSL scheme.
-! - Quantities for interpolations.
-! - t+dt final point provisional quantities.
-! - Quantities for interpolations (trajectory).
-! * OUTPUT:
-! - trajectory.
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZBDT(KPROMA)
 REAL(KIND=JPRB) :: ZGAGT9L(KPROMA),ZGAGT9M(KPROMA)
 REAL(KIND=JPRB) :: ZGAGT0L(KPROMA),ZGAGT0M(KPROMA)
@@ -258,6 +244,8 @@ REAL(KIND=JPRB) :: ZSPSI5(KPROMA)
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZCMSLP, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 

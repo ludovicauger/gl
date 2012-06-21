@@ -23,9 +23,6 @@ SUBROUTINE WRMLPP(CDCONF)
 !     Externals.
 !     ----------
 
-!         WRMLPPG  - write out in GRIB
-!         WRMLPPASM  - write out to ARPEGE file
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -56,45 +53,40 @@ SUBROUTINE WRMLPP(CDCONF)
 !       Modified  93-10-29 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)                   
 !       R. El Khatib 02-03-19 lagged Fourier diffusion before writing out
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       K.Yessad (Dec 2003): cleaning of horizontal diffusion.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,NOPGMR
-USE YOMCT2   , ONLY : NSTAR2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMINI   , ONLY : NEINI
-USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "fspglhlag.intfb.h"
-#include "rdspec.intfb.h"
-#include "wrmlppadm.intfb.h"
-#include "wrmlppg.intfb.h"
-#include "wrspec.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!*       1.    LAGGED FOURIER SPACE DIFFUSION
-!              ------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "wrmlppadm.intfb.h"
+#include "wrmlppg.intfb.h"
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
-IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
-  WRITE(NULOUT,*) 'WRMLPP : FOURIER SPACE DIFFUSION CALLED'
-  CALL WRSPEC
-  CALL FSPGLHLAG
-ENDIF
 
-!*       2.    CALL APPROPRIATE OUTPUT ROUTINE
+!     ------------------------------------------------------------------
+
+!*       1.    CALL APPROPRIATE OUTPUT ROUTINE
 !              -------------------------------
 
-!*       2.1   GRIB OUTPUT
+!*       1.1   GRIB OUTPUT
 
 IF(LGRBOP.AND.(.NOT.LFPOS)) THEN
   CALL WRMLPPG(CDCONF)
@@ -106,9 +98,6 @@ IF(.NOT.LGRBOP) THEN
   CALL WRMLPPADM(CDCONF)
 ENDIF
 
-IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
-  CALL RDSPEC(.FALSE.)
-ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRMLPP',1,ZHOOK_HANDLE)

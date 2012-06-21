@@ -1,0 +1,101 @@
+SUBROUTINE SUELDYNB
+
+!**** *SUELDYNB * - Routine to allocate space for ALADIN variables
+!     Arrays allocated under SUEDYN after reading NAMDYN and NEMDYN.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUELDYNB*
+
+!     Explicit arguments :  None
+!     --------------------
+
+!     Implicit arguments :
+!     --------------------
+!        Pointers of comdecks
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN documentation
+
+!     Author.
+!     -------
+!        K. YESSAD (METEO-FRANCE/CNRM/GMAP) after routine SUELLO.
+
+!     Modifications.
+!     --------------
+!        Original : Dec 2003.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  
+USE YOMDYNA  , ONLY : LSLHD
+USE YEMDIM   , ONLY : NSECPLG
+USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
+ & RDIGFLE   ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE
+USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUELDYNB',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1.    ALLOCATE SPACE FOR ARRAYS.
+!              --------------------------
+
+ALLOCATE(RDIVORE(NFLEVG,NSECPLG))
+WRITE(NULOUT,9990) 'RDIVORE  ',SIZE(RDIVORE  ),SHAPE(RDIVORE  )
+ALLOCATE(RDIDIVE(NFLEVG,NSECPLG))
+WRITE(NULOUT,9990) 'RDIDIVE  ',SIZE(RDIDIVE  ),SHAPE(RDIDIVE  )
+ALLOCATE(RDITE  (NFLEVG,NSECPLG))
+WRITE(NULOUT,9990) 'RDITE    ',SIZE(RDITE    ),SHAPE(RDITE    )
+ALLOCATE(RDIGFLE(NFLEVG,NSECPLG,YGFL%NUMSPFLDS))
+WRITE(NULOUT,9990) 'RDIGFLE   ',SIZE(RDIGFLE),SHAPE(RDIGFLE)
+IF(LNHDYN) THEN
+  ALLOCATE(RDIPDE (NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDIPDE   ',SIZE(RDIPDE   ),SHAPE(RDIPDE   )
+  ALLOCATE(RDIVDE (NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDIVDE   ',SIZE(RDIVDE   ),SHAPE(RDIVDE   )
+ELSE
+  ! ** ??? useless in this case ??? **
+  ALLOCATE(RDIPDE (NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDIPDE   ',SIZE(RDIPDE   ),SHAPE(RDIPDE   )
+  ALLOCATE(RDIVDE (NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDIVDE   ',SIZE(RDIVDE   ),SHAPE(RDIVDE   )
+ENDIF
+ALLOCATE(RDISPE (NSECPLG))
+WRITE(NULOUT,9990) 'RDISPE   ',SIZE(RDISPE   ),SHAPE(RDISPE   )
+
+IF (LSLHD) THEN
+  ALLOCATE(RDSVORE(NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDSVORE  ',SIZE(RDSVORE  ),SHAPE(RDSVORE  )
+  ALLOCATE(RDSDIVE(NFLEVG,NSECPLG))
+  WRITE(NULOUT,9990) 'RDSDIVE  ',SIZE(RDSDIVE  ),SHAPE(RDSDIVE  )
+ENDIF
+
+!     ------------------------------------------------------------------
+
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+IF (LHOOK) CALL DR_HOOK('SUELDYNB',1,ZHOOK_HANDLE)
+END SUBROUTINE SUELDYNB

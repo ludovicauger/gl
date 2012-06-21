@@ -36,7 +36,7 @@ SUBROUTINE READOBA
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR,LSCREEN
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LSCREEN  ,LCANARI
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
  & MOBDD2   ,COBDD1   ,COBDD2  
 USE YOMCMDDR
@@ -107,7 +107,7 @@ if (CL_dbname /= ' ') then
      & ' LECFIO=',LECFIO  
   endif
 
-  if (LSCREEN .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
+  if ((LSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
     CALL getenv('ODB_MERGEODB_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv

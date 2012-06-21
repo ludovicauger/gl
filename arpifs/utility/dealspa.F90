@@ -11,7 +11,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPAUX    ,SP5A3    ,&
  & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
  & SP5S     ,SP5SPD   ,SP5SVD   ,SP7HV    ,SP7T     ,&
  & SP7Q     ,SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,&
- & SP7SVD   ,SPSV     ,SP7GFL   ,SPD2D    ,&
+ & SP7SVD   ,SP7GFL   ,SPD2D    ,&
  & SPSP     ,SP5D2D   ,SP5SP    ,SP7D2D   ,SP7SP    ,&
  & SPC2D    ,SPOR     ,SPGFL    ,SP5GFL   ,&
  & SPEVELT1 ,SPA1     ,SP5A1    ,SP7A1    ,SPUB     ,&
@@ -66,14 +66,17 @@ USE YOMAUX   , ONLY : SPA3AUX  ,SPVDAUX
 #endif
 
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('DEALSPA',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
 
 !*       1.    RELEASE SPECTRAL ARRAYS
 !              -----------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEALSPA',0,ZHOOK_HANDLE)
 IF (ALLOCATED(SPA3    )) DEALLOCATE(SPA3)
 IF (ALLOCATED(SPA2    )) DEALLOCATE(SPA2)
 IF (ALLOCATED(SPA1    )) DEALLOCATE(SPA1)
@@ -106,7 +109,6 @@ IF (ASSOCIATED(SPO3     )) NULLIFY(SPO3)
 IF (ASSOCIATED(SPW      )) NULLIFY(SPW)
 IF (ASSOCIATED(SPS      )) NULLIFY(SPS)
 IF (ASSOCIATED(SPGFL    )) NULLIFY(SPGFL)
-IF (ASSOCIATED(SPSV     )) NULLIFY(SPSV)
 IF (ASSOCIATED(SPSPD    )) NULLIFY(SPSPD)
 IF (ASSOCIATED(SPSVD    )) NULLIFY(SPSVD)
 IF (ASSOCIATED(SPD2D    )) NULLIFY(SPD2D)

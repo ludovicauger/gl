@@ -22,25 +22,31 @@ SAVE
 ! REPSM2  : timefiltering constant applied to t+1 (moisture vars.)
 ! REPSP1  : timefiltering constant applied to t-1 for all surface fields
 
-!====== NUMERICAL PART OF UNIFIED HORIZONTAL DIFFUSION SCHEME =================
-!======= (COMPUTATIONAL SPHERE) ===============================================
+REAL(KIND=JPRB) :: TSTEP
+REAL(KIND=JPRB) :: TDT
+REAL(KIND=JPRB) :: REPS1
+REAL(KIND=JPRB) :: REPS2
+REAL(KIND=JPRB) :: REPSM1
+REAL(KIND=JPRB) :: REPSM2
+REAL(KIND=JPRB) :: REPSP1
+
+!====== MAIN HORIZONTAL DIFFUSION SCHEME ======================================
 
 ! * CHARACTERISTIC TIMES:
-! HDIRVOR  : for numerical diffusion of vorticity.
-! HDIRDIV  : for numerical diffusion of divergence.
-! HDIRT    : for numerical diffusion of temperature.
-! HDIRQ    : for numerical diffusion of humidity.
-! HDIRO3   : for numerical diffusion of thermodynamic ozon.
-! HDIRPD   : for numerical diffusion of pressure departure (non hydrostatic).
-! HDIRVD   : for numerical diffusion of vertical divergence (non hydrostatic).
-! HDIRSV   : for numerical diffusion of passive scalars.
-! HDIRSP   : for numerical diffusion of surface pressure.
+! HDIRVOR  : for diffusion of vorticity.
+! HDIRDIV  : for diffusion of divergence.
+! HDIRT    : for diffusion of temperature.
+! HDIRQ    : for diffusion of humidity.
+! HDIRO3   : for diffusion of ozone.
+! HDIRPD   : for diffusion of pressure departure (non hydrostatic).
+! HDIRVD   : for diffusion of vertical divergence (non hydrostatic).
+! HDIRSP   : for diffusion of surface pressure.
 
 ! RRDXTAU  : overall intensity of HD 
 ! RDAMPDIV : coefficient for enhancing divergence HD
 ! LNEWHD   : only for ECMWF: "new" or "historical" values of HD set-up
 
-! REXPDH   : order of the numerical diffusion 
+! REXPDH   : order of the diffusion 
 !            (exponent for the wavenumber dependency).
 ! FRANDH   : threshold for the wavenumber dependency.
 ! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
@@ -48,99 +54,114 @@ SAVE
 ! NSREFDH  : threshold for the truncation dependency.
 
 ! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
-! RDIVOR(NFLEVL,0:NSMAX) : for numerical diffusion of vorticity.
-! RDIDIV(NFLEVL,0:NSMAX) : for numerical diffusion of divergence.
-! RDITG (NFLEVG,0:NSMAX) : for numerical diffusion of temperature.
-! RDIGFL(NFLEVL,0:NSMAX) : for numerical diffusion of GFL vars.
-! RDIPD (NFLEVL,0:NSMAX) : for numerical diffusion of pressure departure (NH).
-! RDIVD (NFLEVL,0:NSMAX) : for numerical diffusion of vertical divergence (NH).
-! RDISV (NFLEVL,0:NSMAX) : for numerical diffusion of passive scalars.
-! RDISP (0:NSMAX)        : for numerical diffusion of surface pressure.
+! RDIVOR   : for diffusion of vorticity.
+! RDIDIV   : for diffusion of divergence.
+! RDITG    : for diffusion of temperature.
+! RDIGFL   : for diffusion of GFL vars.
+! RDIPD    : for diffusion of pressure departure (NH).
+! RDIVD    : for diffusion of vertical divergence (NH).
+! RDISP    : for diffusion of surface pressure.
 
-!====== GEOGRAPHICAL PART OF UNIFIED HORIZONTAL DIFFUSION SCHEME ==============
+! GMR      : coefficients for spectral multiplication by GM.
+! RDHI     : main horizontal diffusion operator used for stretched ARPEGE.
 
-! * CHARACTERISTIC TIMES:
-! HDURVOR  : for geographical diffusion of vorticity.
-! HDURDIV  : for geographical diffusion of divergence.
-! HDURT    : for geographical diffusion of temperature.
-! HDURQ    : for geographical diffusion of humidity.
-! HDURO3   : for geographical diffusion of thermodynamic ozon.
-! HDURPD   : for geographical diffusion of pressure departure (non hydrostatic).
-! HDURVD   : for geographical diffusion of vertical divergence (non hydrostatic).
-! HDURSV   : for geographical diffusion of passive scalars.
-! HDURSP   : for geographical diffusion of surface pressure.
+! LSTRHD   : .T.: main horizontal diffusion operator adapted to stretched ARP.
+! HDTIME_STRHD: TDT (if not, the main horizontal diffusion operator
+!            used for stretched ARPEGE is recomputed).
 
-! GMR((NSMAX+1)*(NSMAX+2)/2,3): coefficients for multiplication by
-!                               (GM**r) in spectral space.
-
-! RSTRETE  : value of GMR**(1/r) at the high resolution pole.
-! REXPDHU  : order of the geographical horizontal diffusion
-!            (exponent for the wavenumber dependency).
-! SLEVDHU  : first threshold for the pressure dependency scaled by VP00.
-! SLEVDHU2 : second threshold for the pressure dependency scaled by VP00.
-! NSREFDHU : threshold for the truncation dependency.
-
-! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
-! RDUVOR(NFLEVL,0:NSMAX) : for geographical diffusion of vorticity.
-! RDUDIV(NFLEVL,0:NSMAX) : for geographical diffusion of divergence.
-! RDUT  (NFLEVL,0:NSMAX) : for geographical diffusion of temperature.
-! RDUQ  (NFLEVL,0:NSMAX) : for geographical diffusion of humidity.
-! RDUO3 (NFLEVL,0:NSMAX) : for geographical diffusion of thermodynamic ozon.
-! RDUPD (NFLEVL,0:NSMAX) : for geographical diffusion of pressure departure (NH).
-! RDUVD (NFLEVL,0:NSMAX) : for geographical diffusion of vertical divergence (NH).
-! RDUSV (NFLEVL,0:NSMAX) : for geographical diffusion of passive scalars.
-! RDUSP (0:NSMAX)        : for geographical diffusion of surface pressure.
-
-! RDHU(NFLEVL*NF3D+1,(NSMAX+1)*(NSMAX+2)/2,5): unified horizontal
-!  diffusion operator.
-
-! HDUTIME: TDT (if not, the unified horizontal diffusion operator
-!          is recomputed).
-
-!======  HORIZONTAL DIFFUSION SCHEME IN FOURIER SPACE =========================
-
-! * CHARACTERISTIC TIMES:
-! HDFRVOR  : for Fourier diffusion of vorticity.
-! HDFRDIV  : for Fourier diffusion of divergence.
-! HDFRT    : for Fourier diffusion of temperature.
-! HDFRQ    : for Fourier diffusion of humidity.
-! HDFRO3   : for Fourier diffusion of thermodynamic ozon.
-! HDFRPD   : for Fourier diffusion of pressure departure (non hydrostatic).
-! HDFRVD   : for Fourier diffusion of vertical divergence (non hydrostatic).
-! HDFRSV   : for Fourier diffusion of passive scalars.
-! HDFRSP   : for Fourier diffusion of surface pressure.
+REAL(KIND=JPRB) :: HDIRVOR
+REAL(KIND=JPRB) :: HDIRDIV
+REAL(KIND=JPRB) :: HDIRT
+REAL(KIND=JPRB) :: HDIRQ
+REAL(KIND=JPRB) :: HDIRO3
+REAL(KIND=JPRB) :: HDIRPD
+REAL(KIND=JPRB) :: HDIRVD
+REAL(KIND=JPRB) :: HDIRSP
+REAL(KIND=JPRB) :: RRDXTAU
+REAL(KIND=JPRB) :: RDAMPDIV
+LOGICAL :: LNEWHD
+REAL(KIND=JPRB) :: REXPDH
+REAL(KIND=JPRB) :: FRANDH
+REAL(KIND=JPRB) :: SLEVDH
+REAL(KIND=JPRB) :: SLEVDH2
+INTEGER(KIND=JPIM) :: NSREFDH
+REAL(KIND=JPRB),ALLOCATABLE:: RDIVOR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDIDIV(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDITG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDIGFL(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDIPD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDIVD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDISP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: GMR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDHI(:,:,:)
+LOGICAL :: LSTRHD
+REAL(KIND=JPRB) :: HDTIME_STRHD
 
 !====== SEMI-LAGRANGIAN HORIZONTAL DIFFUSION SCHEME (SLHD) ====================
 
+! * FOR SLHD INTERPOLATIONS:
 ! SLHDA   :    Scaling factor of the deformation in f(d) function
 !              (including the model resolution correction)
+! SLHDA0  :    Namelist variable allowing to compute SLHDA
+!              (scaling factor of the deformation in f(d) function
+!              without the model resolution correction)
 ! SLHDB   :    Exponent of the deformation in f(d) function
 ! SLHDAB  :    Increment of SLHDA for the points with
 !              origine point outside the model domain
+! SLHDAB0 :    Increment of SLHDA0 for the points with
+!              origine point outside the model domain
 ! SLHDD0  :    Treshold for deformation tensor enhancement
-! HHDx    :    Ratio estimating the e-fold. time of refference
-!              spectral diffusion (i.e. for levels where 
-!              Pst > SLEVDH * Pref . The true values of HDIRx
-!              for such levels will be given as: HDIRx/HHDx)
-! HHDVOR  :    relevant to HDIRVOR
-! HHDDIV  :    relevant to HDIRDIV
-! HHDT    :    relevant to HDIRT
-! HHDQ    :    relevant to HDIRQ
-! HHDO3   :    relevant to HDIRO3
-! HHDPD   :    relevant to HDIRPD
-! HHDVD   :    relevant to HDIRVD
-! REXPDHT :    The minimum order of spectral horizontal 
-!              diffusion reached above VPSHDOT
-! VPSHDOT :    Vertical profile of spectral horizontal diffusion
-!              threshold. Above this value of PDILEV, the
-!              spectral HD will be of REXPDHTth order and
-!              HDIRx/HHDx e-folding time. 
 ! ALPHINT :    Limit for the interval of enhancing linear
 !              S-L interpolation by smoother (should be
 !              within the interval <0,0.5>)
 ! GAMMAX  :    Maximum value for the Gamma function (the weight
-!              of the smoother for the diffusive S-L interpolator)
+!              of the smoother for the diffusive S-L interpolator),
+!              including the timestep correction.
+! GAMMAX0 :    Namelist variable allowing to compute GAMMAX
+!              (maximum value for the Gamma function,
+!              without the timestep correction).
 ! SLHDKMAX:    Maximum value for the Kappa function
+
+! * "HDS" CHARACTERISTIC TIMES:
+! HDSRVOR  : for diffusion of vorticity.
+! HDSRDIV  : for diffusion of divergence.
+
+! RDAMPDIVS: coefficient for enhancing divergence HD.
+! RDAMPHDS : ratio HDSRDIV/HDIRDIV.
+
+! REXPDHS  : order of the diffusion 
+!            (exponent for the wavenumber dependency).
+! SLEVDHS  : first threshold for the pressure dependency scaled by VP00.
+! SLEVDHS2 : second threshold for the pressure dependency scaled by VP00.
+! SDRED    : variable modifying the vertical profile based on SLEVDH
+!            ( g(l) becomes g(l)-SDRED in the "main" diffusion).
+
+! * "HDS" LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
+! RDSVOR   : for diffusion of vorticity.
+! RDSDIV   : for diffusion of divergence.
+! RDHS     : SLHD additional horizontal diffusion operator used for stretched ARPEGE.
+
+REAL(KIND=JPRB) :: SLHDA
+REAL(KIND=JPRB) :: SLHDA0
+REAL(KIND=JPRB) :: SLHDB
+REAL(KIND=JPRB) :: SLHDAB
+REAL(KIND=JPRB) :: SLHDAB0
+REAL(KIND=JPRB) :: SLHDD0
+REAL(KIND=JPRB) :: ALPHINT
+REAL(KIND=JPRB) :: GAMMAX
+REAL(KIND=JPRB) :: GAMMAX0
+REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: HDSRVOR
+REAL(KIND=JPRB) :: HDSRDIV
+REAL(KIND=JPRB) :: RDAMPDIVS
+REAL(KIND=JPRB) :: RDAMPHDS
+REAL(KIND=JPRB) :: REXPDHS
+REAL(KIND=JPRB) :: SLEVDHS
+REAL(KIND=JPRB) :: SLEVDHS2
+REAL(KIND=JPRB) :: SDRED
+REAL(KIND=JPRB),ALLOCATABLE:: RDSVOR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDSDIV(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDHS(:,:,:)
 
 !================== SPECTRAL ENHANCED DIFFUSION ===============================
 
@@ -150,11 +171,21 @@ SAVE
 ! FLCCRI  : critical value of CFL criterion
 ! RFREIN  : constant for spectral "enhanced diffusion".
 
+LOGICAL :: LFREIN
+LOGICAL :: LFREINF
+LOGICAL :: LCHDIF
+REAL(KIND=JPRB) :: FLCCRI
+REAL(KIND=JPRB) :: RFREIN
+
 !======  QUANTITIES TO CHANGE THE VARIABLE IN THE T-EQN =======================
 
 ! RCORDIT(NFLEVG)    : correction term at full-levels for diffusion of T.
 ! RCORDIH(0:NFLEVG)  : correction term at half-levels for SL T-eqn if RCMSMP0/=0
 ! RCORDIF(NFLEVG)    : correction term at full-levels for SL T-eqn if RCMSMP0/=0
+
+REAL(KIND=JPRB),ALLOCATABLE:: RCORDIT(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RCORDIH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
 
 !==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====================
 
@@ -163,15 +194,22 @@ SAVE
 ! VMAX2   : if V>VMAX2 (SM) or SQRT(U**2+V**2)>VMAX2 (DM),
 !           abort in the SL scheme.
 
+REAL(KIND=JPRB) :: VMAX1
+REAL(KIND=JPRB) :: VMAX2
+
 !================== DELTA FORMULATION =========================================
 
 ! NDLNPR : NDLNPR=0: conventional formulation of delta, i.e. ln(P(l)/P(l-1)).
 !          NDLNPR=1: formulation of delta used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1)).
 
+INTEGER(KIND=JPIM) :: NDLNPR
+
 !==== RAYLEIGH FRICTION =======================================================
 
 ! RKRF(NFLEVG) : coefficient of Rayleigh friction
+
+REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:)
  
 !==== VERTICAL FILTER ========================================================
 
@@ -182,6 +220,12 @@ SAVE
 ! LVERAVE_HLUV: switch to filter (vertically) the half-level wind
 !               which is computed in routine GPHLUV.
 
+LOGICAL :: LVERFLT
+REAL(KIND=JPRB) :: REPSVFVO
+REAL(KIND=JPRB) :: REPSVFDI
+INTEGER(KIND=JPIM) :: NLEVVF
+LOGICAL :: LVERAVE_HLUV
+
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
 ! RHYDR0 - upper boundary contition for hydrostatic
@@ -191,7 +235,14 @@ SAVE
 !           =1 <=> computation on the forecast field
 !           =2 <=> computation on the departure of the forecast from the coupling field
 
-!==== SEMI-IMPLICIT SCHEME AND VERTICAL EIGENMODES  ===========================
+REAL(KIND=JPRB) :: RHYDR0
+REAL(KIND=JPRB) :: RTEMRB
+INTEGER(KIND=JPIM) :: NRUBC
+
+!==== SEMI-IMPLICIT SCHEME, VERTICAL EIGENMODES, PC SCHEMES ===================
+
+! LSIDG   : .F.: Semi-implicit-scheme with reduced divergence.
+!           .T.: Semi-implicit scheme with not reduced divergence.
 
 ! BETADT  : coefficient for the semi-implicit treatment of divergence,
 !           temperature, continuity (and NH if required) equations.
@@ -241,6 +292,42 @@ SAVE
 !    used to eliminate the 2 delta eta wave in the vertical temperature field
 
 ! VNORM : constant for new scaling.
+
+LOGICAL :: LSIDG
+REAL(KIND=JPRB) :: BETADT
+REAL(KIND=JPRB) :: REFGEO
+REAL(KIND=JPRB) :: SIPR
+REAL(KIND=JPRB) :: SITR
+REAL(KIND=JPRB) :: SITRA
+REAL(KIND=JPRB) :: SITRUB
+REAL(KIND=JPRB) :: SIPRUB
+REAL(KIND=JPRB) :: SITIME
+REAL(KIND=JPRB) :: SIRPRG
+REAL(KIND=JPRB) :: SIRPRN
+INTEGER(KIND=JPIM) :: NSITER
+LOGICAL :: LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER
+INTEGER(KIND=JPIM) :: NCURRENT_ITER
+
+REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SILNPR(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIDELP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIRDEL(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITLAH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITLAF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIDPHI(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SCGMAP(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIB(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIMO(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIMI(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIVP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIHEG(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIHEG2(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICA(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICB(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIRUB(:)
+REAL(KIND=JPRB),ALLOCATABLE:: S2ETA(:)
+REAL(KIND=JPRB) :: VNORM
 
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================
 !=========== + ADDITIONAL "ADVECTION" SWITCHES ALSO USED IN EULERIAN ========== 
@@ -301,18 +388,15 @@ SAVE
 ! LQMHP   :  Use quasi-monotone interpolations in the horizontal for cont. eq
 ! LQMQ    :  Use quasi-monotone three-dimensional interpolations for humidity
 ! LQMHQ   :  Use quasi-monotone interpolations in the horizontal for humidity
-! LQMV    :  Use quasi-monotone three-dimensional interpolations for 
-!            passive variables
-! LQMHV   :  Use quasi-monotone interpolations in the horizontal for 
-!            passive variables
+! LQMV    :  Use quasi-monotone three-dimensional interpolations for other GFL var.
+! LQMHV   :  Use quasi-monotone interpolations in the horizontal for other GFL var.
 ! LQMPD   :  Use quasi-monotone three-dimensional interpolations for P-hat eqn.
 ! LQMHPD  :  Use quasi-monotone interpolations in the horizontal for P-hat eqn.
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
 
 ! * Switches for use of Hermite vertical interpolations:
-! LHVO3   :  Use Hermite vertical interpolations for thermodynamic ozon.
-! LHVSV   :  Use Hermite vertical interpolations for passive scalars.
+! LHVO3   :  Use Hermite vertical interpolations for ozone.
 
 ! * Treatment of Coriolis term:
 ! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL);
@@ -327,158 +411,6 @@ SAVE
 !           and temperature equations for 3D model.
 
 ! LADVAMV : if TRUE advect "additional moisture vars" else not
-
-!=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
-! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
-
-! VCPR    : reference pressure (the pressure layer where "rs=a")
-! VCTR    : reference temperature (VCTR=Ts(pressure=VCPR))
-! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
-! LADVFW  : as LADVF but for term "-2 Omega vec W k".
-
-!     -------------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: TSTEP
-REAL(KIND=JPRB) :: TDT
-REAL(KIND=JPRB) :: REPS1
-REAL(KIND=JPRB) :: REPS2
-REAL(KIND=JPRB) :: REPSM1
-REAL(KIND=JPRB) :: REPSM2
-REAL(KIND=JPRB) :: REPSP1
-
-REAL(KIND=JPRB) :: HDIRVOR
-REAL(KIND=JPRB) :: HDIRDIV
-REAL(KIND=JPRB) :: HDIRT
-REAL(KIND=JPRB) :: HDIRQ
-REAL(KIND=JPRB) :: HDIRO3
-REAL(KIND=JPRB) :: HDIRPD
-REAL(KIND=JPRB) :: HDIRVD
-REAL(KIND=JPRB) :: HDIRSV
-REAL(KIND=JPRB) :: HDIRSP
-REAL(KIND=JPRB) :: RRDXTAU
-REAL(KIND=JPRB) :: RDAMPDIV
-LOGICAL :: LNEWHD
-REAL(KIND=JPRB) :: REXPDH
-REAL(KIND=JPRB) :: FRANDH
-REAL(KIND=JPRB) :: SLEVDH
-REAL(KIND=JPRB) :: SLEVDH2
-INTEGER(KIND=JPIM) :: NSREFDH
-REAL(KIND=JPRB),ALLOCATABLE:: RDIVOR(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDIDIV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDITG(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDIGFL(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDIPD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDIVD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDISV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDISP(:)
-
-REAL(KIND=JPRB) :: HDURVOR
-REAL(KIND=JPRB) :: HDURDIV
-REAL(KIND=JPRB) :: HDURT
-REAL(KIND=JPRB) :: HDURQ
-REAL(KIND=JPRB) :: HDURO3
-REAL(KIND=JPRB) :: HDURPD
-REAL(KIND=JPRB) :: HDURVD
-REAL(KIND=JPRB) :: HDURSV
-REAL(KIND=JPRB) :: HDURSP
-REAL(KIND=JPRB),ALLOCATABLE:: GMR(:,:)
-REAL(KIND=JPRB) :: RSTRETE
-REAL(KIND=JPRB) :: REXPDHU
-REAL(KIND=JPRB) :: SLEVDHU
-REAL(KIND=JPRB) :: SLEVDHU2
-INTEGER(KIND=JPIM) :: NSREFDHU
-REAL(KIND=JPRB),ALLOCATABLE:: RDUVOR(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUDIV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUT(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUQ(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUO3(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUPD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUVD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUSV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDUSP(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDHU(:,:,:)
-REAL(KIND=JPRB) :: HDUTIME
-
-REAL(KIND=JPRB) :: HDFRVOR
-REAL(KIND=JPRB) :: HDFRDIV
-REAL(KIND=JPRB) :: HDFRT
-REAL(KIND=JPRB) :: HDFRQ
-REAL(KIND=JPRB) :: HDFRO3
-REAL(KIND=JPRB) :: HDFRPD
-REAL(KIND=JPRB) :: HDFRVD
-REAL(KIND=JPRB) :: HDFRSV
-REAL(KIND=JPRB) :: HDFRSP
-
-REAL(KIND=JPRB) :: SLHDA
-REAL(KIND=JPRB) :: SLHDB
-REAL(KIND=JPRB) :: SLHDAB
-REAL(KIND=JPRB) :: SLHDD0
-REAL(KIND=JPRB) :: HHDVOR
-REAL(KIND=JPRB) :: HHDDIV
-REAL(KIND=JPRB) :: HHDT
-REAL(KIND=JPRB) :: HHDQ
-REAL(KIND=JPRB) :: HHDO3
-REAL(KIND=JPRB) :: HHDPD
-REAL(KIND=JPRB) :: HHDVD
-REAL(KIND=JPRB) :: REXPDHT
-REAL(KIND=JPRB) :: VPSHDOT
-REAL(KIND=JPRB) :: ALPHINT
-REAL(KIND=JPRB) :: GAMMAX
-REAL(KIND=JPRB) :: SLHDKMAX
-
-LOGICAL :: LFREIN
-REAL(KIND=JPRB) :: FLCCRI
-REAL(KIND=JPRB) :: RFREIN
-
-REAL(KIND=JPRB),ALLOCATABLE:: RCORDIT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RCORDIH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
-
-REAL(KIND=JPRB) :: VMAX1
-REAL(KIND=JPRB) :: VMAX2
-
-INTEGER(KIND=JPIM) :: NDLNPR
-
-REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:)
-
-REAL(KIND=JPRB) :: RHYDR0
-REAL(KIND=JPRB) :: RTEMRB
-INTEGER(KIND=JPIM) :: NRUBC
-
-REAL(KIND=JPRB) :: BETADT
-REAL(KIND=JPRB) :: REFGEO
-REAL(KIND=JPRB) :: SIPR
-REAL(KIND=JPRB) :: SITR
-REAL(KIND=JPRB) :: SITRA
-REAL(KIND=JPRB) :: SITRUB
-REAL(KIND=JPRB) :: SIPRUB
-REAL(KIND=JPRB) :: SITIME
-REAL(KIND=JPRB) :: SIRPRG
-REAL(KIND=JPRB) :: SIRPRN
-INTEGER(KIND=JPIM) :: NSITER
-LOGICAL :: LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER
-INTEGER(KIND=JPIM) :: NCURRENT_ITER
-
-REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SILNPR(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIDELP(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIRDEL(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SITLAH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SITLAF(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIDPHI(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SCGMAP(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIB(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIMO(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIMI(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIVP(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIHEG(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIHEG2(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SITRICA(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SITRICB(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SITRICC(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SIRUB(:)
-REAL(KIND=JPRB),ALLOCATABLE:: S2ETA(:)
-REAL(KIND=JPRB) :: VNORM
 
 INTEGER(KIND=JPIM) :: NVLAG
 INTEGER(KIND=JPIM) :: NWLAG
@@ -507,26 +439,20 @@ LOGICAL :: LQMPD
 LOGICAL :: LQMHPD
 LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
-
 LOGICAL :: LHVO3
-LOGICAL :: LHVSV
-
 LOGICAL :: LADVF
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
-
 REAL(KIND=JPRB) :: RCMSLP0
-
-LOGICAL :: LFREINF
-LOGICAL :: LCHDIF
-
 LOGICAL :: LADVAMV
 
-LOGICAL :: LVERFLT
-REAL(KIND=JPRB) :: REPSVFVO
-REAL(KIND=JPRB) :: REPSVFDI
-INTEGER(KIND=JPIM) :: NLEVVF
-LOGICAL :: LVERAVE_HLUV
+!=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
+! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
+
+! VCPR    : reference pressure (the pressure layer where "rs=a")
+! VCTR    : reference temperature (VCTR=Ts(pressure=VCPR))
+! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
+! LADVFW  : as LADVF but for term "-2 Omega vec W k".
 
 REAL(KIND=JPRB) :: VCPR
 REAL(KIND=JPRB) :: VCTR

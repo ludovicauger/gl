@@ -3,6 +3,7 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
  & PSGRTL,PSGRTM,PDTS2,PRCORI,&
  & PVETAH,PRDELP,PEVEL,&
  & PUT0,PVT0,PUT9,PVT9,&
+ & PUL9,PVL9,&
  & PRDELP5,PEVEL5,PEDOTT9,&
  & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
  & PURL,PVRL,PWRL )  
@@ -77,6 +78,8 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !          PVT0    - V-component of the wind at t.
 !          PUT9    - U-component of the wind at t-dt.
 !          PVT9    - V-component of the wind at t-dt.
+!          PUL9    - contains the not lagged physics for U-wind eqn.
+!          PVL9    - contains the not lagged physics for V-wind eqn.
 !          PURL0   - U-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be interpolated)
@@ -115,6 +118,7 @@ SUBROUTINE LAVENTAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !        Original : 99/10/04
 !        Modified 2000-12 by A. Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Jan 2004): unlagged physics for leltra=true.
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,6 +126,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -148,6 +154,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,KFLSA:KFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT9(KPROMA,KFLEV) 
@@ -159,20 +167,26 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL(KPROMA,KFLEV) 
-!     INPUT:
-!     INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZWRL0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAVENTAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     * Computation of wind components necessary to find the SL trajectory.
 
-IF (LHOOK) CALL DR_HOOK('LAVENTAD',0,ZHOOK_HANDLE)
 IF (.NOT.LDTWOTL) THEN
   CALL ABOR1(' LAVENTAD CALLED WITH LTWOTL=.F.')
 ENDIF
@@ -198,6 +212,8 @@ IF (LDELTRA) THEN
        & +PDTS2*PRCORI(JROF)*PVRL0(JROF,JLEV)  
       PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)-PDTS2*PURL0(JROF,JLEV)
       PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)-PDTS2*PVRL0(JROF,JLEV)
+      PUL9(JROF,JLEV)=PUL9(JROF,JLEV)+0.5_JPRB*PURL0(JROF,JLEV)
+      PVL9(JROF,JLEV)=PVL9(JROF,JLEV)+0.5_JPRB*PVRL0(JROF,JLEV)
       IF(LVERTFE) THEN
         PEVEL(JROF,JLEV)=PEVEL(JROF,JLEV)&
          & +(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP5(JROF,JLEV)*ZWRL0  

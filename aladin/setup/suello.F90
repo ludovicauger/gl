@@ -49,32 +49,30 @@ SUBROUTINE SUELLO
 !        Modified : 01-03-14 M.Szczech Phasing ->AL15 ( + no more lmessp)
 !        Modified : 01-03-15 M. Szczech allocate RDIO3E (ozone) for yomdim 
 !        Modified : 02-04-09 A. Bogatchev cleaning of NFFTCR
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    A. Bogatchev : 03-04-16 Cleaning of NFPXLEV
+!        R. El Khatib : 01-12-06 Cleaning sm variables
+!        A. Bogatchev : 03-04-16 Cleaning of NFPXLEV
 !        C. Fischer:03-04-07 Modified dimensioning for nespzero (control_vector)
 !        C. Fischer:03-09-30 moved spa1 from suello to sualspa
 !        C. Moussy :03-10-15 removed NG3D3, NG2D3 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY :   LNHDYN   ,LRUBC
-USE YOMDIM   , ONLY :     &
- & NFLEVG   ,NMSMAX   ,NSMAX    ,&
- & NSPEC2G  
+USE YOMCT0   , ONLY : LNHDYN   ,LRUBC
+USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NSPEC2G  
 USE YEMDIM   , ONLY : NSECPLG  ,NGALFU   ,NGALEF
-USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
- & RDIEGFL   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
- & XKCOEF  
+USE YEMDYN   , ONLY : SIEHEL   ,XKCOEF  
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,&
  & NCPLM    ,NCPL2N   ,NCPL4N   ,NCPLN    ,RLEPDIN  ,&
  & RLEPINN  ,RLEPDIM  ,RLEPINM  ,NESM0    ,NESRN    ,&
  & NESM0G   ,NPME     ,NPNE     ,MVALUE   ,NESPZERO  
 USE YEMBICU  , ONLY : REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
-USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -82,12 +80,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUELLO',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-!*       1.2   LAPLACE SPACE ARRAYS - YEMLAP.
+!*       1.1   LAPLACE SPACE ARRAYS - YEMLAP.
 
-IF (LHOOK) CALL DR_HOOK('SUELLO',0,ZHOOK_HANDLE)
 ALLOCATE(NCPL2M  (0:NMSMAX))
 WRITE(NULOUT,9990) 'NCPL2M   ',SIZE(NCPL2M   ),SHAPE(NCPL2M   )
 ALLOCATE(NCPL4M  (0:NMSMAX))
@@ -123,39 +124,16 @@ WRITE(NULOUT,9990) 'NPNE    ',SIZE(NPNE    ),SHAPE(NPNE    )
 ALLOCATE(MVALUE   (NSPEC2G))
 WRITE(NULOUT,9990) 'MVALUE    ',SIZE(MVALUE    ),SHAPE(MVALUE    )
 
-!*       1.5   DYNAMICS - YEMDYN
+!*       1.2   DYNAMICS - YEMDYN
 
 ALLOCATE(SIEHEL(NFLEVG,NFLEVG,NSECPLG))
 WRITE(NULOUT,9990) 'SIEHEL   ',SIZE(SIEHEL   ),SHAPE(SIEHEL   )
-ALLOCATE(RDIVORE(NFLEVG,NSECPLG))
-WRITE(NULOUT,9990) 'RDIVORE  ',SIZE(RDIVORE  ),SHAPE(RDIVORE  )
-ALLOCATE(RDIDIVE(NFLEVG,NSECPLG))
-WRITE(NULOUT,9990) 'RDIDIVE  ',SIZE(RDIDIVE  ),SHAPE(RDIDIVE  )
-ALLOCATE(RDITE  (NFLEVG,NSECPLG))
-WRITE(NULOUT,9990) 'RDITE    ',SIZE(RDITE    ),SHAPE(RDITE    )
-ALLOCATE(RDIEGFL(NFLEVG,NSECPLG,YGFL%NUMSPFLDS))
-WRITE(NULOUT,9990) 'RDIEGFL   ',SIZE(RDIEGFL),SHAPE(RDIEGFL)
-IF(LNHDYN) THEN
-  ALLOCATE(RDIPDE (NFLEVG,NSECPLG))
-  WRITE(NULOUT,9990) 'RDIPDE   ',SIZE(RDIPDE   ),SHAPE(RDIPDE   )
-  ALLOCATE(RDIVDE (NFLEVG,NSECPLG))
-  WRITE(NULOUT,9990) 'RDIVDE   ',SIZE(RDIVDE   ),SHAPE(RDIVDE   )
-ELSE
-  ALLOCATE(RDIPDE (NFLEVG,NSECPLG))
-  WRITE(NULOUT,9990) 'RDIPDE   ',SIZE(RDIPDE   ),SHAPE(RDIPDE   )
-  ALLOCATE(RDIVDE (NFLEVG,NSECPLG))
-  WRITE(NULOUT,9990) 'RDIVDE   ',SIZE(RDIVDE   ),SHAPE(RDIVDE   )
-ENDIF
-ALLOCATE(RDISVE (NFLEVG,NSECPLG))
-WRITE(NULOUT,9990) 'RDISVE   ',SIZE(RDISVE   ),SHAPE(RDISVE   )
-ALLOCATE(RDISPE (NSECPLG))
-WRITE(NULOUT,9990) 'RDISPE   ',SIZE(RDISPE   ),SHAPE(RDISPE   )
 IF(LRUBC) THEN
   ALLOCATE(XKCOEF (NSECPLG))
   WRITE(NULOUT,9990) 'XKCOEF   ',SIZE(XKCOEF   ),SHAPE(XKCOEF   )
 ENDIF
 
-!*       1.6   Relaxation - YEMBICU
+!*       1.3   Relaxation - YEMBICU
 
 ALLOCATE(NFALFA(NGALFU))
 WRITE(NULOUT,9990) 'NFALFA   ',SIZE(NFALFA   ),SHAPE(NFALFA   )
@@ -169,9 +147,6 @@ ALLOCATE(REPA   (NGALEF))
 WRITE(NULOUT,9990) 'REPA     ',SIZE(REPA     ),SHAPE(REPA     )
 
 !     ------------------------------------------------------------------
-
-!*       2.    COMPUTES ABSOLUTE ADDRESS
-!              --------------------------
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

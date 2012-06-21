@@ -36,8 +36,8 @@ SUBROUTINE CCHIEN(CD_CLNOCA,KFILE,KINF)
 !       D. Giard    : 97-03-13 Reduced checking for orography
 !       J. Vivoda   : 99-06-04 Switch off subtr. packaing for 2D plane model
 !       M. Janousek : 01-04-11 Port of new domain definition parameters
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !****--------------------------------------------------------------------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -52,26 +52,40 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
  & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
 
+!------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-CHARACTER(LEN=16)                :: CD_CLNOCA ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
+CHARACTER(LEN=*), INTENT(IN)     :: CD_CLNOCA
+INTEGER(KIND=JPIM), INTENT(IN)   :: KFILE ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINF 
+
+!------------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: I2NOZP(NDGLG)
 INTEGER(KIND=JPIM) :: I2NLOP((NDGLG+1)/2)
 REAL(KIND=JPRB) ::    Z2SINLA((NDGLG+1)/2)
-REAL(KIND=JPRB) ::    ZVALH(0:100),ZVBH(0:100)
+
+! * dimension of ZVALH and ZVBH must be equal to 0:JPMXLE (JPMXLE is in PARDIM)
+REAL(KIND=JPRB) ::    ZVALH(0:200),ZVBH(0:200)
 
 INTEGER(KIND=JPIM) :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
 
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------------
+
 #include "echien.intfb.h"
+
+!------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
+
+!------------------------------------------------------------------------------
 
 !*       1.Learn Geometry of ALADIN domain From the Given Namelist
 
-IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
 I2NOZP=0.0_JPRB
 Z2SINLA=0.0_JPRB
 I2NLOP=0
@@ -135,6 +149,8 @@ CALL ECHIEN(CD_CLNOCA,KFILE,NMSMAX,LMAP,&
  & NSMAX,NDGLG,NDLON,I2NLOP,I2NOZP,Z2SINLA,&
  & NFLEVG,VP00,VALH,VBH,IINF,&
  & ZEPS,NULOUT)  
+
+!------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE CCHIEN

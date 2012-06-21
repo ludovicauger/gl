@@ -4,13 +4,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   
-USE YOMCT0   , ONLY : LSIDG    ,LFULLIMP  
+USE YOMCT0   , ONLY : LFULLIMP  
 USE YOMLAP   , ONLY : MYMS
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
- & SPSP     ,SPGFL  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SPGFL  
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
  & NSPEC2V  ,NSPEC2VF  
-USE YOMDYN   , ONLY : LIMPF    ,LVERFLT
+USE YOMDYN   , ONLY : LIMPF    ,LVERFLT  ,LSIDG
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
@@ -68,8 +67,8 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
@@ -100,10 +99,13 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
 LL_LTEMP=.FALSE.
 
 IF (LSIDG.OR.LIMPF.OR.LFULLIMP) THEN

@@ -6,8 +6,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDGSAG   ,NDGENG   ,NDLON    ,&
  & NDSUR1   ,NDLSUR   ,NDLSM    ,&
- & NFLEVL   ,NFLEVLMX ,NSLEVW   ,&
- & NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,&
+ & NFLEVL   ,NFLEVLMX ,&
+ & NFLEVG   ,NFTHER   ,NFAUX    ,NF3D     ,&
  & NFD2D    ,NFC2D    ,NPROMA   ,&
  & NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
  & NFLEN    ,&
@@ -45,7 +45,6 @@ USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
  & NLATWR   ,NLATRD   ,&
  & NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR  
 USE YOMAUX   , ONLY : LVDAUX   ,NFVDAUX  ,NSVDAUX
-USE YOMDYNA  , ONLY : LGWADV
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA 
 USE YOMCVA   , ONLY : NVA3SP, NVA3GP, NVA3D, NVA2D
@@ -255,14 +254,19 @@ INTEGER(KIND=JPIM) :: IAL1, IAL2, IDERI, IDLSUR, IFD2DD, IFD2DU, &
 LOGICAL :: LL2D, LLAEQB,  LLGRID, LLSHW, LLVEQ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "suvaparam.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUDIM2',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 !*       1. DEFINE SOME SWITCHES.
 !        --------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUDIM2',0,ZHOOK_HANDLE)
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
@@ -438,7 +442,7 @@ ELSEIF( LPC_FULL.AND.LPC_XIDT )THEN
     NFGPNH=NFGPNH + 2*NFLEVG     
   ENDIF
 ENDIF
-NF3D  =2*IWIND+NFTHER+NFPASS+YGFL%NUMSPFLDS
+NF3D  =2*IWIND+NFTHER+YGFL%NUMSPFLDS
 
 IF(LADER)THEN
   IDERI=1
@@ -531,24 +535,15 @@ NFLSA=1-NFLSUL
 NFLEN=NFLEVG+NFLSUL
 NFD2D=IFD2DD+IFD2DU
 
-!     Define lower dimension for arrays containing
-!     "vertical wind variable" data in the NH model.
-
-IF (LGWADV) THEN
-  NSLEVW=0
-ELSE
-  NSLEVW=1
-ENDIF
-
 !     Some printings
 
 WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
 WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,&
  & '' NPSP='',I6,'' NFTHER='',I6,&
- & '' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,&
+ & '' NFAUX ='',I6,'' NF3D  ='',I6,&
  & '' NFVDAUX='',I6,&
  & '' NFD2D ='',I6,'' NFC2D ='',I6)')&
- & NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D  
+ & NFLEVG, NFLEVL,NPSP,NFTHER,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D  
 WRITE(UNIT=NULOUT,FMT='('' NFGPNH ='',I6)')&
  & NFGPNH  
 WRITE(UNIT=NULOUT,FMT='(&
@@ -557,7 +552,6 @@ WRITE(UNIT=NULOUT,FMT='(&
  & NFLSUR,NPPM,NFLSUL,NFLSA,NFLEN  
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
-WRITE(UNIT=NULOUT,FMT='('' NSLEVW='',I10)')NSLEVW
 
 !     ------------------------------------------------------------------
 !*       5. Initialize grid point array dimensioning.

@@ -1,0 +1,1 @@
+../ddl/in_ssmi_hdr.sql

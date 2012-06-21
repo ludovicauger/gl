@@ -12,6 +12,7 @@ SAVE
 ! Modifications:
 ! 03/07/09 C. Fischer - add Arome/Aladin attributes
 ! 03/10/01 C. Moussy  - add Arome/Aladin attributes coupling
+! 03/10/31 M. Tudor   - add physics tendencies for predictor-corrector
  
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
@@ -25,6 +26,7 @@ INTEGER(KIND=JPIM) :: NUMSPFLDS1       ! Number of spectrally represented GFL fi
 INTEGER(KIND=JPIM) :: NUMFLDS5         ! Number of GFL fields (trajectory)
 INTEGER(KIND=JPIM) :: NUMFLDSSLP       ! Number of GFL fields (S.L. phys.)
 INTEGER(KIND=JPIM) :: NUMFLDS_SPL      ! Number of GFL fields (S.L. spline interpolation)
+INTEGER(KIND=JPIM) :: NUMFLDSPT        ! Number of GFL fields (phy. tend.)
 INTEGER(KIND=JPIM) :: NDIM             ! Dimension of main array holding GFL fields(GFL)
 INTEGER(KIND=JPIM) :: NDIM0            ! Dimension of t0 part of GFL
 INTEGER(KIND=JPIM) :: NDIM9            ! Dimension of t-dt part of GFL
@@ -32,6 +34,7 @@ INTEGER(KIND=JPIM) :: NDIM1            ! Dimension of t+dt array (GFLT1)
 INTEGER(KIND=JPIM) :: NDIM5            ! Dimension of traj. GFL array (GFL5)
 INTEGER(KIND=JPIM) :: NDIMSLP          ! Diminsion of S.L. phys. GFL array (GFLSLP)
 INTEGER(KIND=JPIM) :: NDIM_SPL         ! Dim. of arrays holding GFL fields (S.L.spline int.)
+INTEGER(KIND=JPIM) :: NDIMPT           ! Dimension of phy. tend. GFL array (GFLPT)
 
 END TYPE TYPE_GFLD
 
@@ -50,6 +53,7 @@ LOGICAL :: LT9                  ! Field in t-dt GFL
 LOGICAL :: LT1                  ! Field in t+dt GFL
 LOGICAL :: LT5                  ! Field in trajectory GFL
 LOGICAL :: LSLP                 ! Field in S.L. physics GFL
+LOGICAL :: LPT                  ! Field in PC phy. tend. GFL (GFLPT)
 ! LAM specific attributes (Arome/Aladin)
 LOGICAL :: LADJUST0             ! True if field is thermodynamically adjusted at t
                                   ! (immediatly after inverse spectral transforms)
@@ -70,6 +74,7 @@ INTEGER(KIND=JPIM) :: MP5M               ! Meridional derivative "pointer" traje
 INTEGER(KIND=JPIM) :: MPSLP              ! Basic field "pointer" S.L physics
 INTEGER(KIND=JPIM) :: MPSP               ! Basic field "pointer" spectral space
 INTEGER(KIND=JPIM) :: MP_SPL             ! Basic field "pointer" spline interpolation
+INTEGER(KIND=JPIM) :: MPPT               ! Physics tendency "pointer"
 
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS ! Pointer to previously def. field
 
@@ -89,6 +94,7 @@ LOGICAL :: LT9                  ! Field in t-dt GFL
 LOGICAL :: LT1                  ! Field in t+dt GFL
 LOGICAL :: LT5                  ! Field in trajectory GFL
 LOGICAL :: LSLP                 ! Field in S.L. physics GFL
+LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
 LOGICAL :: LCOUPLING            ! True if field is coupled by Davies relaxation
 
 CHARACTER(LEN=10) :: CSLINT     ! S.L interpolaion "type"

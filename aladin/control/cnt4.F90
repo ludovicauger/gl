@@ -8,17 +8,20 @@ USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
- & NOPGMR   ,NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
+ & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
  & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
- & LFBDAP   ,LSIDG    ,LSITRIC  ,&
+ & LFBDAP   ,LSITRIC  ,&
  & LWRTCFOU ,LSLAG    ,LOBS     ,LFULLIMP ,&
  & LRUBC    ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER , LSIMPLE_ITER, LSIMPLE_LAST, NCURRENT_ITER
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,&
+ & LSIMPLE_ITER, LSIMPLE_LAST, NCURRENT_ITER,&
+ & LSTRHD   ,LSIDG    ,HDTIME_STRHD
+USE YOMDYNA  , ONLY : LSLHD
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU
@@ -34,7 +37,6 @@ USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOP    , ONLY : LINC     ,NFDBREF
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
-USE YOMFHD   , ONLY : LFGPHD
 USE YOMMASS  , ONLY : LMASCOR
 USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
@@ -153,15 +155,14 @@ USE YOMHCP   , ONLY : NHECP
 !        V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on
 !        P.Smolikova 02-09-30 : GPPAUX for d4 in NH
 !        A.Bogatchev 03-04-06 : Phasing to CY26
-!    R. El Khatib : 03-04-17 Fullpos improvments
-#endif
+!        R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!      ----------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
-!    DUMMY REAL
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM), EXTERNAL :: IFLUSHFDB
 INTEGER(KIND=JPIM), EXTERNAL :: ISHELL
 
@@ -181,56 +182,6 @@ LOGICAL :: LL2D, LLCFU, LLCOLA,&
  & LLTLEVOL,LLASTRAJ  
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
-
-INTERFACE
-#include "user_clock.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "addmoderr.intfb.h"
-#include "avarct.intfb.h"
-#include "chkobtim.intfb.h"
-#include "cprep4.intfb.h"
-#include "dealmod.intfb.h"
-#include "dynfpos.intfb.h"
-#include "echkevo.intfb.h"
-#include "ecradfr.intfb.h"
-#include "ecradfr15.intfb.h"
-#include "elsrw.intfb.h"
-#include "ewmovph.intfb.h"
-#include "gridfpos.intfb.h"
-#include "moevar.intfb.h"
-#include "monio.intfb.h"
-#include "monvar.intfb.h"
-#include "obsv.intfb.h"
-#include "ppclose.intfb.h"
-#include "ppflush.intfb.h"
-#include "rdspec.intfb.h"
-#include "sigcheck.intfb.h"
-#include "spnorm.intfb.h"
-#include "stepo.intfb.h"
-#include "su4fpos.intfb.h"
-#include "suallavt.intfb.h"
-#include "sualspa.intfb.h"
-#include "suehel.intfb.h"
-#include "sufgphd.intfb.h"
-#include "sugco0dm.intfb.h"
-#include "suhdu.intfb.h"
-#include "suheg.intfb.h"
-#include "suinif.intfb.h"
-#include "surand2.intfb.h"
-#include "sutric.intfb.h"
-#include "updobs.intfb.h"
-#include "updtim.intfb.h"
-#include "wmovph.intfb.h"
-#include "wrcfupp.intfb.h"
-#include "wrcodm.intfb.h"
-#include "wrcoedm.intfb.h"
-#include "wrspec.intfb.h"
-#include "wrxfupp.intfb.h"
-#include "wvcouple.intfb.h"
-
-!      ----------------------------------------------------------------
 
 CHARACTER (LEN = 9) ::  CLCONF
 CHARACTER (LEN = 42) ::  CLDAYF
@@ -284,18 +235,73 @@ INTEGER(KIND=JPIM) :: ILSGTS(0:NSTOP/NFRLSG)
 !        ILSGTS : ARRAY CONTAINING LSG TIMESTEPS
 !        MUST BE WRITTEN ON FILE, POST-PROCESSED TO PRESSURE LEVELS.
 
-!      -----------------------------------------------------------
-
 CHARACTER (LEN = 7) ::  CL_CPENV
-CHARACTER (LEN = 256) ::  CLSMSNAME
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 PARAMETER ( CL_CPENV = "SMSNAME" )
 
-!      -----------------------------------------------------------
+CHARACTER (LEN = 256) ::  CLSMSNAME
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
+
+INTERFACE
+#include "user_clock.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "addmoderr.intfb.h"
+#include "avarct.intfb.h"
+#include "chkobtim.intfb.h"
+#include "cprep4.intfb.h"
+#include "dealmod.intfb.h"
+#include "dynfpos.intfb.h"
+#include "echkevo.intfb.h"
+#include "ecradfr.intfb.h"
+#include "ecradfr15.intfb.h"
+#include "elsrw.intfb.h"
+#include "ewmovph.intfb.h"
+#include "gridfpos.intfb.h"
+#include "moevar.intfb.h"
+#include "monio.intfb.h"
+#include "monvar.intfb.h"
+#include "obsv.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "rdspec.intfb.h"
+#include "sigcheck.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "su4fpos.intfb.h"
+#include "suallavt.intfb.h"
+#include "sualspa.intfb.h"
+#include "suehdf.intfb.h"
+#include "suehel.intfb.h"
+#include "sugco0dm.intfb.h"
+#include "suhdf.intfb.h"
+#include "suhdu.intfb.h"
+#include "suheg.intfb.h"
+#include "suinif.intfb.h"
+#include "surand2.intfb.h"
+#include "sutric.intfb.h"
+#include "updobs.intfb.h"
+#include "updtim.intfb.h"
+#include "wmovph.intfb.h"
+#include "wrcfupp.intfb.h"
+#include "wrcodm.intfb.h"
+#include "wrcoedm.intfb.h"
+#include "wrspec.intfb.h"
+#include "wrxfupp.intfb.h"
+#include "wvcouple.intfb.h"
+
+!      ----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
 
 !*    1.    Initialize
 !           ----------
-IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
+
 WRITE(NULOUT,'('' START CNT4 '')')
 
 IF(MYPROC==1.AND.LSMSSIG)CALL SIGMASTER()
@@ -350,7 +356,7 @@ ENDIF
 
 LRESET=.FALSE.
 
-!     -----------------------------------------------------------
+!      ----------------------------------------------------------------
 
 !*    2.       Prepare occurences of I/O events.
 !           ---------------------------------
@@ -397,7 +403,7 @@ ENDIF
 LLWRTRA=.NOT.(NCONF/100 == 0.OR.NCONF/100 == 2)
 IACTIM=1
 
-!      -----------------------------------------------------------
+!      ----------------------------------------------------------------
 
 !*    3.       Direct integration.
 !              -------------------
@@ -472,15 +478,34 @@ DO JSTEP=NSTAR2,ISTOP
 !              additional horizontal diffusion operator.
 
   IF (.NOT.LELAM) THEN
+
+    ! * SI scheme:
     IF (LSIDG) THEN
       CALL SUHEG
     ENDIF
     IF (LSITRIC.AND.(JSTEP == NSTAR2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
       CALL SUTRIC
     ENDIF
-    IF (NOPGMR == 2) CALL SUHDU
-    IF (NOPGMR == 4) CALL SUFGPHD
-    LFGPHD = .FALSE.
+
+    ! * HD scheme:
+    IF ((JSTEP == NSTAR2).AND.LRECALL_SUHDF_IN_CNT4.AND.LSLHD) THEN
+      ! * If lslhd=f, this code is not called.
+      !   If lslhd=t, this code is called only if CNT4TL or CNT4AD has been
+      !   previously called.
+      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second call
+      !   to SUHDU does nothing for jstep=nstart2.
+      CALL SUHDF(LSLHD)
+      IF (LSTRHD) THEN
+        HDTIME_STRHD=-1.0_JPRB
+        CALL SUHDU(LSLHD)
+      ENDIF
+      LRECALL_SUHDF_IN_CNT4=.FALSE.
+    ENDIF
+    IF (LSTRHD) THEN
+      ! * This call to SUHDU actually does something in a leap-frog scheme if
+      !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous one.
+      CALL SUHDU(LSLHD)
+    ENDIF
 
 !       3.4.1 Generate new random numbers for Stochastic Physics
 !             if LSTOPH is true, and if it is a model integration
@@ -490,9 +515,21 @@ DO JSTEP=NSTAR2,ISTOP
       CALL SURAND2
     ENDIF
   ELSE
+
+    ! * SI scheme:
     IF (NFLEVG > 1 .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
       CALL SUEHEL(JSTEP)
     ENDIF
+
+    ! * HD scheme:
+    IF ((JSTEP == NSTAR2).AND.LRECALL_SUHDF_IN_CNT4.AND.LSLHD) THEN
+      ! * If lslhd=f, this code is not called.
+      !   If lslhd=t, this code is called only if CNT4TL or CNT4AD has been
+      !   previously called.
+      CALL SUEHDF(LSLHD)
+      LRECALL_SUHDF_IN_CNT4=.FALSE.
+    ENDIF
+
   ENDIF
 
 !*       3.5   Reset YOMCT3
@@ -740,12 +777,10 @@ DO JSTEP=NSTAR2,ISTOP
         CALL ABOR1('NSITER > 0 ONLY FOR LFULLIMP OR LNHDYN')
       ENDIF
 
-      LFGPHD = .TRUE.
     ELSE
       CLCONF(7:7)='0'
       CLCONF(8:8)='0'
       CLCONF(9:9)='0'
-      LFGPHD = .FALSE.
     ENDIF
 
     IF(LL2D)THEN
@@ -757,7 +792,6 @@ DO JSTEP=NSTAR2,ISTOP
       CLCONF(7:7)='A'
       CLCONF(8:8)='A'
       CLCONF(9:9)='A'
-      LFGPHD = .TRUE.
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
@@ -842,12 +876,10 @@ DO JSTEP=NSTAR2,ISTOP
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
       ENDIF
 
-      LFGPHD = .TRUE.
     ELSE
       CLCONF(7:7)='0'
       CLCONF(8:8)='0'
       CLCONF(9:9)='0'
-      LFGPHD = .FALSE.
     ENDIF
 
     IF(NCONF == 1 .AND. JSTEP == NSTOP .AND. LWRTCFOU) THEN
@@ -1088,11 +1120,11 @@ LFINDVSEP=.FALSE.
 
 IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
 
-!     ------------------------------------------------------------------
-
 CALL GSTATS(1,1)
 
 RESTART=clconf(1:1)
+
+!      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT4

@@ -5,11 +5,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,&
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,LSPT     ,&
  & NSMAX    ,NUMP    ,NS3D  
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV
+USE YOMCT0   , ONLY : NCONF    ,NPRTRV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
- & RDISP    ,RCORDIT  ,RDHU    ,&
+ & RDISP    ,RCORDIT  ,RDHI     ,LSTRHD   ,&
  & TDT      ,LFREIN  
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
  & RLAPDI   ,RLAPIN  
@@ -35,7 +35,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
 !                              PSPGFL - GFL columns
-!                              PSPSV  - Passive Scalar columns
 !                              PSPSP  - Surface Pressure
 !                              PSPTALLG - Temperature for all levels
 
@@ -65,13 +64,13 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        M. Szczech 00-04-18: add horizontal diffusion on thermodynamic ozon
 !        K. YESSAD 03-04-16: bug correction in call MXTURHD.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -81,7 +80,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPTALLG(:,:) 
-! * INPUT/OUTPUT and INPUT (cf. INPUT/OUTPUT in direct code)
 ! === END OF INTERFACE BLOCK ===
 
 !     ------------------------------------------------------------------
@@ -90,11 +88,13 @@ REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPXTG(:,:,:,:)
 
-INTEGER(KIND=JPIM) :: IJSE, ILEV0, ILL, IM, IN, IS0, INUM_GFL0, &
+INTEGER(KIND=JPIM) :: IJSE, ILEV0, ILL, IM, IN, IS0, INUM_GFL0, INUM_THE0,&
  & JLEV, JLEVG, JMLOC, JN, JSP, JGFL  
 
 REAL(KIND=JPRB) :: ZLAPDI, ZLAPIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gathert.intfb.h"
@@ -102,10 +102,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPCHORAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
 
-IF (LHOOK) CALL DR_HOOK('SPCHORAD',0,ZHOOK_HANDLE)
 ILEV0=NPTRLL(MYSETV) - 1
 
 !  The use of NVALUE must match the definition in sulap.F
@@ -128,64 +131,27 @@ IF (NCONF == 1&
       CALL ABOR1('SPCHORAD: NO ADJOINT OF NUDGING' )
     ENDIF
 
-!*       3.    HORIZONTAL DIFFUSION ON WORK SPHERE.
-!              ------------------------------------
+!     ------------------------------------------------------------------
+
+!*       2.    MAIN HORIZONTAL DIFFUSION.
+!              --------------------------
 
     IF (CDCONF == 'A') THEN
 
-      IF (NOPGMR == 0) THEN
+      IF (LSTRHD) THEN
 
-!           3.1  Horizontal diffusion on computational sphere.
+!           2.1	 Diffusion when stretching.
 
-        CALL GSTATS(1035,0)
+!       * The order in ZSPX, ZSPY and also in RHDI is assumed to be the
+!         following one for hydrostatic model:
+!         - VOR,DIV.
+!         - Thermodynamic variables.
+!         - GFL variables.
+!         - GMVS variables.
+        INUM_THE0=2
+        INUM_GFL0=2+NFTHER
 
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,JLEVG,IN,JGFL)
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP)
-          PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+TDT*RDISP(IN))
-          IF (NPRTRV > 1) THEN
-            DO JLEVG=1,NFLEVG
-              PSPSP(JSP)=PSPSP(JSP)&
-               & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSP)*TDT*&
-               & RDITG(JLEVG,IN)/(1.0_JPRB+TDT*RDITG(JLEVG,IN))  
-            ENDDO
-          ELSE
-            DO JLEVG=1,NFLEVG
-              PSPSP(JSP)=PSPSP(JSP)&
-               & +RCORDIT(JLEVG)*PSPT(JLEVG,JSP)*TDT*&
-               & RDITG(JLEVG,IN)/(1.0_JPRB+TDT*RDITG(JLEVG,IN))  
-            ENDDO
-          ENDIF
-          IN=NVALUE(JSP)
-          DO JLEV=1,NFLEVL
-            PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+TDT*RDIVOR(JLEV,IN))
-            PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+TDT*RDIDIV(JLEV,IN))
-            PSPT(JLEV,JSP)=PSPT(JLEV,JSP)/(1.0_JPRB+TDT*RDITG(ILEV0+JLEV,IN))
-          ENDDO
-          DO JGFL=1,YGFL%NUMFLDS
-            IF(YGFLC(JGFL)%LSP) THEN
-              DO JLEV=1,NFLEVL
-                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-                 & (1.0_JPRB+TDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
-              ENDDO
-            ENDIF
-          ENDDO
-        ENDDO
-!$OMP END PARALLEL DO
-
-        CALL GSTATS(1035,1)
-
-      ELSEIF (NOPGMR == 2) THEN
-
-!       * The order in ZSPX, ZSPY and also in RHDU is assumed to be the
-!         following one for hydrostatic model: VOR,DIV,T,GFL,ln(prehyd).
-
-!       * Indices for ZSPX and ZSPY (part containing GFL variables):
-!         (INUM_GFL0 is 3 for HYD, 5 for NH).
-        INUM_GFL0=3
-
-        IF (NPRTRV > 1) ALLOCATE (ZSPXTG(NFLEVG,0:NSMAX,2,NUMP))
+        IF (LSPT.AND.NPRTRV > 1) ALLOCATE (ZSPXTG(NFLEVG,0:NSMAX,2,NUMP))
 
         ILL=NFLEVL*NS3D+1
 
@@ -195,8 +161,6 @@ IF (NCONF == 1&
         DO JMLOC=1,NUMP
 
           IM=MYMS(JMLOC)
-
-!               4.2  Unified horizontal diffusion scheme.
 
           DO JN=IM,NSMAX
             IJSE=NASM0(IM)+2*(JN-IM)
@@ -212,9 +176,13 @@ IF (NCONF == 1&
               ZSPY(JLEV          ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPDI
               ZSPY(JLEV +  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPDI
               ZSPY(JLEV +  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPDI
-              ZSPY(JLEV +2*NFLEVL,JN,1)=PSPT  (JLEV,IJSE  )
-              ZSPY(JLEV +2*NFLEVL,JN,2)=PSPT  (JLEV,IJSE+1)
             ENDDO
+            IF (LSPT) THEN
+              DO JLEV=1,NFLEVL
+                ZSPY(JLEV +INUM_THE0*NFLEVL,JN,1)=PSPT(JLEV,IJSE  )
+                ZSPY(JLEV +INUM_THE0*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)
+              ENDDO
+            ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -229,45 +197,44 @@ IF (NCONF == 1&
 !                 Also in the case NPRTRV.GT.1 we have to use the tempe-
 !                 ratures from all levels for all coefficients (PSPTALLG)
 
-            DO JLEVG=1,NFLEVG
-              IF (NPRTRV > 1) THEN
-                ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
-                 & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE  )  
-                ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
-                 & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE+1)  
-              ELSE
-                ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
-                 & +RCORDIT(JLEVG)*PSPT(JLEVG,IJSE  )  
-                ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
-                 & +RCORDIT(JLEVG)*PSPT(JLEVG,IJSE+1)  
-              ENDIF
-            ENDDO
+            IF (LSPT) THEN
+              DO JLEVG=1,NFLEVG
+                IF (NPRTRV > 1) THEN
+                  ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
+                   & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE  )  
+                  ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
+                   & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE+1)  
+                ELSE
+                  ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
+                   & +RCORDIT(JLEVG)*PSPT(JLEVG,IJSE  )  
+                  ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
+                   & +RCORDIT(JLEVG)*PSPT(JLEVG,IJSE+1)  
+                ENDIF
+              ENDDO
+            ENDIF
+
           ENDDO
 
           IS0=NSE0(IM)
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
-           & RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
-           & ZSPY(1,IM,1),ZSPX(1,IM,1))  
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPY(1,IM,1),ZSPX(1,IM,1))  
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&
-           & RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
-           & ZSPY(1,IM,1),ZSPX(1,IM,1))  
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPY(1,IM,1),ZSPX(1,IM,1))  
 
           IF (IM > 0) THEN
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
-             & RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
-             & ZSPY(1,IM,2),ZSPX(1,IM,2))  
+             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPY(1,IM,2),ZSPX(1,IM,2))  
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&
-             & RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
-             & ZSPY(1,IM,2),ZSPX(1,IM,2))  
+             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPY(1,IM,2),ZSPX(1,IM,2))  
           ENDIF
 
-          IF (NPRTRV > 1) THEN
+          IF (LSPT.AND.NPRTRV > 1) THEN
 
 !                 Store local diffused temperature values. After the 
 !                 loop they are communicated to build up global version
 
             ZSPXTG(ILEV0+1:ILEV0+NFLEVL,:,:,JMLOC)=&
-             & ZSPX(2*NFLEVL+1:3*NFLEVL,:,:)  
+             & ZSPX(INUM_THE0*NFLEVL+1:(INUM_THE0+1)*NFLEVL,:,:)  
           ENDIF
 
           DO JN=IM,NSMAX
@@ -279,12 +246,12 @@ IF (NCONF == 1&
           DO JN=IM,NSMAX
             IJSE=NASM0(IM)+2*(JN-IM)
             ZLAPIN=RLAPIN(JN)
-            IF (NPRTRV == 1) THEN
+            IF (LSPT.AND.NPRTRV == 1) THEN
               DO JLEV=1,NFLEVL
                 PSPSP(IJSE  )=PSPSP(IJSE  )&
-                 & -RCORDIT(JLEV)*ZSPX(JLEV+2*NFLEVL,JN,1)  
+                 & -RCORDIT(JLEV)*ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)  
                 PSPSP(IJSE+1)=PSPSP(IJSE+1)&
-                 & -RCORDIT(JLEV)*ZSPX(JLEV+2*NFLEVL,JN,2)  
+                 & -RCORDIT(JLEV)*ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)  
               ENDDO
             ENDIF
             DO JLEV=1,NFLEVL
@@ -292,9 +259,13 @@ IF (NCONF == 1&
               PSPVOR(JLEV,IJSE+1)=ZSPX(JLEV         ,JN,2)*ZLAPIN
               PSPDIV(JLEV,IJSE  )=ZSPX(JLEV+  NFLEVL,JN,1)*ZLAPIN
               PSPDIV(JLEV,IJSE+1)=ZSPX(JLEV+  NFLEVL,JN,2)*ZLAPIN
-              PSPT  (JLEV,IJSE  )=ZSPX(JLEV+2*NFLEVL,JN,1)
-              PSPT  (JLEV,IJSE+1)=ZSPX(JLEV+2*NFLEVL,JN,2)
             ENDDO
+            IF (LSPT) THEN
+              DO JLEV=1,NFLEVL
+                PSPT  (JLEV,IJSE  )=ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)
+                PSPT  (JLEV,IJSE+1)=ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)
+              ENDDO
+            ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -309,7 +280,7 @@ IF (NCONF == 1&
 
         ENDDO
 
-        IF (NPRTRV > 1) THEN
+        IF (LSPT.AND.NPRTRV > 1) THEN
 
 !               Surface Pressure temperature update has been delayed
 !               in order to reduce communication. First we gather all 
@@ -332,6 +303,54 @@ IF (NCONF == 1&
           DEALLOCATE (ZSPXTG)
         ENDIF
 
+      ELSE
+
+!           2.2	 Diffusion when no stretching.
+
+        CALL GSTATS(1035,0)
+
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,JLEVG,IN,JGFL)
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+          PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+TDT*RDISP(IN))
+          IF (LSPT) THEN
+            IF (NPRTRV > 1) THEN
+              DO JLEVG=1,NFLEVG
+                PSPSP(JSP)=PSPSP(JSP)&
+                 & +RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSP)*TDT*&
+                 & RDITG(JLEVG,IN)/(1.0_JPRB+TDT*RDITG(JLEVG,IN))  
+              ENDDO
+            ELSE
+              DO JLEVG=1,NFLEVG
+                PSPSP(JSP)=PSPSP(JSP)&
+                 & +RCORDIT(JLEVG)*PSPT(JLEVG,JSP)*TDT*&
+                 & RDITG(JLEVG,IN)/(1.0_JPRB+TDT*RDITG(JLEVG,IN))  
+              ENDDO
+            ENDIF
+          ENDIF
+          DO JLEV=1,NFLEVL
+            PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+TDT*RDIVOR(JLEV,IN))
+            PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+TDT*RDIDIV(JLEV,IN))
+          ENDDO
+          IF (LSPT) THEN
+            DO JLEV=1,NFLEVL
+              PSPT(JLEV,JSP)=PSPT(JLEV,JSP)/(1.0_JPRB+TDT*RDITG(ILEV0+JLEV,IN))
+            ENDDO
+          ENDIF
+          DO JGFL=1,YGFL%NUMFLDS
+            IF(YGFLC(JGFL)%LSP) THEN
+              DO JLEV=1,NFLEVL
+                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+                 & (1.0_JPRB+TDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDDO
+!$OMP END PARALLEL DO
+
+        CALL GSTATS(1035,1)
+
       ENDIF
 
     ENDIF
@@ -345,16 +364,6 @@ IF (NCONF == 1&
 
   IF (LFREIN) THEN
     CALL ABOR1('SPCDM : LFREIN not implemented for adjoint')
-  ENDIF
-
-!     ------------------------------------------------------------------
-
-!*      4.   SMOOTHING OF AUX FIELDS FOR LINEAR GRID CASE.
-!              --------------------------------------------
-
-  IF (CDCONF == 'F') THEN
-    CALL ABOR1('SPCHORAD: ADJOINT OF LINEAR GRID FILTERING' //&
-     & ' NOT IMPLEMENTED')  
   ENDIF
 
 ENDIF

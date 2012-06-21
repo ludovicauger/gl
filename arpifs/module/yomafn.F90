@@ -16,7 +16,7 @@ TYPE(FULLPOS_TYPE) :: TFP_DYNDS(JPOSDYN)
 
 !  Individual 3D dynamic :
 
-TYPE(FULLPOS_TYPE) :: TFP_Z     ! Geopotential
+TYPE(FULLPOS_TYPE) :: TFP_Z     ! Geopotential height
 TYPE(FULLPOS_TYPE) :: TFP_T     ! Temperature
 TYPE(FULLPOS_TYPE) :: TFP_U     ! U-momentum
 TYPE(FULLPOS_TYPE) :: TFP_V     ! V-momentum
@@ -33,6 +33,8 @@ TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_CLF   ! cloud fraction
 TYPE(FULLPOS_TYPE) :: TFP_O3MX  ! ozone mixing ratio
+TYPE(FULLPOS_TYPE) :: TFP_CPF   ! convective precipitation flux
+TYPE(FULLPOS_TYPE) :: TFP_SPF   ! stratiform precipitation flux
 TYPE(FULLPOS_TYPE) :: TFP_WND   ! Wind velocity
 TYPE(FULLPOS_TYPE) :: TFP_ETH   ! Equivalent potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_ABS   ! Absolute Vorticity
@@ -45,7 +47,7 @@ TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
-TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Passive scalars
+TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 
 ! Individual 2D dynamic :
 
@@ -120,7 +122,7 @@ TYPE(FPDSPHY) :: GFP_ACOT  !Anisotropy coefficient of topography
 TYPE(FPDSPHY) :: GFP_DPAT  !Direction of the principal axis of the topography
 TYPE(FPDSPHY) :: GFP_IVEG  !Stomatal minimum resistance
 TYPE(FPDSPHY) :: GFP_RSMIN !Stomatal minimum resistance
-TYPE(FPDSPHY) :: GFP_ARG   !Silt Percentage within soil
+TYPE(FPDSPHY) :: GFP_ARG   !Percentage of clay within soil
 TYPE(FPDSPHY) :: GFP_SAB   !Percentage of sand within soil
 TYPE(FPDSPHY) :: GFP_D2    !Soil Depth
 TYPE(FPDSPHY) :: GFP_LAI   !Leaf area index
@@ -143,68 +145,68 @@ TYPE(FPDSPHY) :: GFP_PVGMX !Maximum proportion of vegetation
 TYPE(FPDSPHY) :: GFP_Z0V   !Roughness length for vegetation (times g)
 TYPE(FPDSPHY) :: GFP_PURB  !Proportion of urbanisation
 TYPE(FPDSPHY) :: GFP_D2MX  !Maximum soil depth
-TYPE(FPDSPHY) :: GFP_STL1  !?
-TYPE(FPDSPHY) :: GFP_STL2  !?
-TYPE(FPDSPHY) :: GFP_STL3  !?
-TYPE(FPDSPHY) :: GFP_STL4  !?
-TYPE(FPDSPHY) :: GFP_SWL1  !?
-TYPE(FPDSPHY) :: GFP_SWL2  !?
-TYPE(FPDSPHY) :: GFP_SWL3  !?
-TYPE(FPDSPHY) :: GFP_SWL4  !?
-TYPE(FPDSPHY) :: GFP_TSN   !?
-TYPE(FPDSPHY) :: GFP_ISOR  !?
-TYPE(FPDSPHY) :: GFP_ANOR  !?
-TYPE(FPDSPHY) :: GFP_SLOR  !?
-TYPE(FPDSPHY) :: GFP_LSRH  !?
-TYPE(FPDSPHY) :: GFP_SRC   !?
-TYPE(FPDSPHY) :: GFP_SKT   !?
-TYPE(FPDSPHY) :: GFP_LSP   !?
-TYPE(FPDSPHY) :: GFP_CP    !?
-TYPE(FPDSPHY) :: GFP_SF    !?
-TYPE(FPDSPHY) :: GFP_BLD   !?
-TYPE(FPDSPHY) :: GFP_SSHF  !?
-TYPE(FPDSPHY) :: GFP_SLHF  !?
-TYPE(FPDSPHY) :: GFP_MSLD  !?
-TYPE(FPDSPHY) :: GFP_TCC   !?
-TYPE(FPDSPHY) :: GFP_10U   !?
-TYPE(FPDSPHY) :: GFP_10V   !?
-TYPE(FPDSPHY) :: GFP_2T    !?
-TYPE(FPDSPHY) :: GFP_2D    !?
-TYPE(FPDSPHY) :: GFP_SSR   !?
-TYPE(FPDSPHY) :: GFP_STR   !?
-TYPE(FPDSPHY) :: GFP_TSR   !?
-TYPE(FPDSPHY) :: GFP_TTR   !?
-TYPE(FPDSPHY) :: GFP_EWSS  !?
-TYPE(FPDSPHY) :: GFP_NSSS  !?
-TYPE(FPDSPHY) :: GFP_E     !?
-TYPE(FPDSPHY) :: GFP_CCC   !?
-TYPE(FPDSPHY) :: GFP_LCC   !?
-TYPE(FPDSPHY) :: GFP_MCC   !?
-TYPE(FPDSPHY) :: GFP_HCC   !?
-TYPE(FPDSPHY) :: GFP_LGWS  !?
-TYPE(FPDSPHY) :: GFP_MGWS  !?
-TYPE(FPDSPHY) :: GFP_GWD   !?
-TYPE(FPDSPHY) :: GFP_MX2T  !?
-TYPE(FPDSPHY) :: GFP_MN2T  !?
-TYPE(FPDSPHY) :: GFP_RO    !?
-TYPE(FPDSPHY) :: GFP_ALB   !?
-TYPE(FPDSPHY) :: GFP_IEWSS !?
-TYPE(FPDSPHY) :: GFP_INSSS !?
-TYPE(FPDSPHY) :: GFP_ISSHF !?
-TYPE(FPDSPHY) :: GFP_IE    !?
-TYPE(FPDSPHY) :: GFP_CSF   !?
-TYPE(FPDSPHY) :: GFP_LSF   !?
-TYPE(FPDSPHY) :: GFP_Z0F   !?
-TYPE(FPDSPHY) :: GFP_LZ0H  !?
-TYPE(FPDSPHY) :: GFP_TCW   !?
-TYPE(FPDSPHY) :: GFP_TCWV  !?
-TYPE(FPDSPHY) :: GFP_SSRD  !?
-TYPE(FPDSPHY) :: GFP_STRD  !?
-TYPE(FPDSPHY) :: GFP_TCO3  !?
-TYPE(FPDSPHY) :: GFP_SUND  !?
-TYPE(FPDSPHY) :: GFP_CHAR  !?
-TYPE(FPDSPHY) :: GFP_BLH   !?
-TYPE(FPDSPHY) :: GFP_BV    !?
+TYPE(FPDSPHY) :: GFP_STL1  !Soil first level temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_STL2  !Soil second level temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_STL3  !Soil third level temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_STL4  !Soil fourth level temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_SWL1  !Soil first level wetness (ECMWF)
+TYPE(FPDSPHY) :: GFP_SWL2  !Soil second level wetness (ECMWF)
+TYPE(FPDSPHY) :: GFP_SWL3  !Soil third level wetness (ECMWF)
+TYPE(FPDSPHY) :: GFP_SWL4  !Soil fourth level wetness (ECMWF)
+TYPE(FPDSPHY) :: GFP_TSN   !Temperature of snow layer (ECMWF)
+TYPE(FPDSPHY) :: GFP_ISOR  !Anisotropy of surface orography (ECMWF)
+TYPE(FPDSPHY) :: GFP_ANOR  !Angle of surface orography (ECMWF)
+TYPE(FPDSPHY) :: GFP_SLOR  !Slope of surface orography (ECMWF)
+TYPE(FPDSPHY) :: GFP_LSRH  !Logarithm of surface roughness (ECMWF)
+TYPE(FPDSPHY) :: GFP_SRC   !Skin wetness (ECMWF)
+TYPE(FPDSPHY) :: GFP_SKT   !Skin temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_LSP   !Large scale precipitation (ECMWF)
+TYPE(FPDSPHY) :: GFP_CP    !Convective precipitation (ECMWF)
+TYPE(FPDSPHY) :: GFP_SF    !Snowfall (ECMWF)
+TYPE(FPDSPHY) :: GFP_BLD   !Boundary layer dissipation (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSHF  !Surface sensible heat flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_SLHF  !Surface latent heat flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_MSLD  !Mean sea level ??? (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCC   !Total cloud cover (ECMWF)
+TYPE(FPDSPHY) :: GFP_10U   !U-wind at 10 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_10V   !V-wind at 10 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_2T    !Temperature at 2 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_2D    !Dewpoint at 2 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSR   !Surface solar radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_STR   !Surface thermal radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_TSR   !Top solar radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_TTR   !Top thermal radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_EWSS  !U-wind stress (ECMWF)
+TYPE(FPDSPHY) :: GFP_NSSS  !Instantaneous surface meridian component of stress.
+TYPE(FPDSPHY) :: GFP_E     !Water evaporation (ECMWF)
+TYPE(FPDSPHY) :: GFP_CCC   !Convective cloud cover (ECMWF)
+TYPE(FPDSPHY) :: GFP_LCC   !Low cloud cover (ECMWF)
+TYPE(FPDSPHY) :: GFP_MCC   !Medium cloud cover (ECMWF)
+TYPE(FPDSPHY) :: GFP_HCC   !High cloud cover (ECMWF)
+TYPE(FPDSPHY) :: GFP_LGWS  !Zonal gravity wave stress (ECMWF)
+TYPE(FPDSPHY) :: GFP_MGWS  !Meridian gravity wave stress (ECMWF)
+TYPE(FPDSPHY) :: GFP_GWD   !Gravity wave dissipation (ECMWF)
+TYPE(FPDSPHY) :: GFP_MX2T  !Maximum temperature at 2 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_MN2T  !Minimum temperature at 2 m (ECMWF)
+TYPE(FPDSPHY) :: GFP_RO    !Runoff (ECMWF)
+TYPE(FPDSPHY) :: GFP_ALB   !Albedo (ECMWF)
+TYPE(FPDSPHY) :: GFP_IEWSS !Instantaneous surface zonal component of stress
+TYPE(FPDSPHY) :: GFP_INSSS !Instantaneous surface meridian component of stress
+TYPE(FPDSPHY) :: GFP_ISSHF !Instantaneous surface heat flux
+TYPE(FPDSPHY) :: GFP_IE    !Instantaneous surface moisture flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_CSF   !Convective snow fall (ECMWF)
+TYPE(FPDSPHY) :: GFP_LSF   !Large scale snowfall (ECMWF)
+TYPE(FPDSPHY) :: GFP_Z0F   !Surface roughness (ECMWF)
+TYPE(FPDSPHY) :: GFP_LZ0H  !Logarithm of z0 times heat flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCW   !Total water content in a vertical column (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCWV  !Total water vapor content in a vertical column (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSRD  !Downward surface solar radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_STRD  !Downward surface thermic radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
+TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
+TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
+TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
+TYPE(FPDSPHY) :: GFP_BV    !Budget values
 TYPE(FPDSPHY) :: GFP_VX2(JPOSVX2) ! Extra surface fields
 TYPE(FPDSPHY) :: GFP_FSU(JPOSFSU) ! Free surface fields
 TYPE(FPDSPHY) :: GFP_CVL   !Low vegetation cover
@@ -276,18 +278,18 @@ TYPE(FPDSPHY) :: GFP_CSOC  !Surface clear sky shortwave radiative flux
 TYPE(FPDSPHY) :: GFP_CTSOC !Top clear sky shortwave radiative flux
 TYPE(FPDSPHY) :: GFP_CTHC  !Surface clear sky longwave radiative flux
 TYPE(FPDSPHY) :: GFP_CTTHC !Top clear sky longwave radiative flux
-TYPE(FPDSPHY) :: GFP_CSOP  !SURFACE PARALLEL SOLAR FLUX
-TYPE(FPDSPHY) :: GFP_CTOP  !TOP PARALLEL SOLAR FLUX
-TYPE(FPDSPHY) :: GFP_CSOD  !SURFACE DOWN SOLAR FLUX
-TYPE(FPDSPHY) :: GFP_CTHD  !SURFACE DOWN THERMIC FLUX
-TYPE(FPDSPHY) :: GFP_CFON  !FLUX DE FONTE DE LA NEIGE
-TYPE(FPDSPHY) :: GFP_CCHS  !FLUX DE CHALEUR DANS LE SOL
-TYPE(FPDSPHY) :: GFP_CEAS  !FLUX D'EAU DANS LE SOL
-TYPE(FPDSPHY) :: GFP_CSRU  !RUISELLEMENT DU RESERVOIR SUPERFICIEL
-TYPE(FPDSPHY) :: GFP_CDRU  !RUISELLEMENT DU RESERVOIR PROFOND
-TYPE(FPDSPHY) :: GFP_CIRU  !RUISELLEMENT DU RESERVOIR D'INTERCEPTION
-TYPE(FPDSPHY) :: GFP_CETP  !FLUX D'EVAPOTRANSPIRATION
-TYPE(FPDSPHY) :: GFP_CTP   !FLUX DE TRANSPIRATION
+TYPE(FPDSPHY) :: GFP_CSOP  !Surface parallel solar flux
+TYPE(FPDSPHY) :: GFP_CTOP  !Top parallel solar flux
+TYPE(FPDSPHY) :: GFP_CSOD  !Surface down solar flux
+TYPE(FPDSPHY) :: GFP_CTHD  !Surface down thermic flux
+TYPE(FPDSPHY) :: GFP_CFON  !Melt snow
+TYPE(FPDSPHY) :: GFP_CCHS  !Heat flux in soil
+TYPE(FPDSPHY) :: GFP_CEAS  !Water flux in soil
+TYPE(FPDSPHY) :: GFP_CSRU  !Surface soil runoff
+TYPE(FPDSPHY) :: GFP_CDRU  !Deep soil runoff
+TYPE(FPDSPHY) :: GFP_CIRU  !Interception soil layer runoff
+TYPE(FPDSPHY) :: GFP_CETP  !Evapotranspiration flux
+TYPE(FPDSPHY) :: GFP_CTP   !Transpiration flux
 TYPE(FPDSPHY) :: GFP_CDUTP !Duration of total precipitations
 
 ! Individual surface instantaneous fluxes/diagnostics :
@@ -331,10 +333,10 @@ TYPE(FPDSPHY) :: GFP_XUGST !U-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XVGST !V-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XX2HU !Maximum relative moisture at 2 meters
 TYPE(FPDSPHY) :: GFP_XN2HU !Minimum relative moisture at 2 meters
-TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature
-TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature
-TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture
-TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini temperature
+TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature (ECMWF)
+TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
+TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
 
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

@@ -11,9 +11,7 @@ SUBROUTINE SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,
-!                         KSMXSUR,KASM0,KN,
-!                         KTYP2,PSPECI,PSPECF)
+!         *CALL* SPROTAAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -28,7 +26,7 @@ SUBROUTINE SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
 !      KSMXSUR     - Odd number above KNSMAX+1.                       (INPUT)
 !      KASM0       - KACM0(JM): index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=JM,n=JM)
-!                    for the larger troncature.
+!                    for the larger truncation.
 !      KN          - Wave number.                                     (INPUT)
 !      KTYP2       - KTYP2=0: All coefficients computed.              (INPUT)
 !                             KNSMIN must be equal to KNSMAX.
@@ -68,8 +66,6 @@ SUBROUTINE SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
 !     ------------------------------------------------------------------
 #endif
 
-!     INPUT:
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -88,7 +84,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP2 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECI(KFLDSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPECF(KFLDSUR,KSPEC2) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPECI(KFLDSUR,-KN:KN), ZSPECF(KFLDSUR,-KN:KN)
 REAL(KIND=JPRB) :: ZRC   (KSMXSUR,KSMXSUR)
 REAL(KIND=JPRB) :: ZRIC  (KSMXSUR,KSMXSUR)
@@ -99,9 +97,16 @@ CHARACTER (LEN = 16) ::  CLC,CLIC
 INTEGER(KIND=JPIM) :: IN1, IN2, INDR, INDRI, INVALI, INVALR, IRP, ISP, JFIELD, JM, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPROTAAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IRP=0
 IF (KN == 0) THEN
 
@@ -194,6 +199,7 @@ ELSEIF (KN > 0) THEN
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPROTAAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPROTAAD
 

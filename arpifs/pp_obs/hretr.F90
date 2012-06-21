@@ -87,7 +87,7 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
  & NGTHR1   ,NGTHR2   ,NSTRO3   ,NSCATT   ,NSYNOP   ,&
  & NDRIBU   ,NPAOB    ,NSATEM   ,NSATOB  
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
@@ -103,6 +103,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMSTA   , ONLY : STPRE
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
+USE YOMNNE   , ONLY : LNNBC 
+USE YOMCOSJO , ONLY : ROERR_RAD1C
 
 IMPLICIT NONE
 
@@ -219,6 +221,10 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISSMCH(:,:)
 ! For TOVS radiances
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:), ZRADM(:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICLDFLG(:,:)
+
+! For AIRS neural network bias correction
+REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZNNBIAS(:,:)
+
 !   ZW   : Weights used for mean layer winds
 !   ZTAU : Transmittances on RTTOV pressure levels
 !   ZCHAN: Channel for RT mean layer SATOBS
@@ -270,6 +276,7 @@ END INTERFACE
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
 #include "rad1cemis.intfb.h"
+#include "rad1cnne.intfb.h"
 #include "rad1cobe.intfb.h"
 #include "radtr.intfb.h"
 #include "radtrcld.intfb.h"
@@ -914,9 +921,13 @@ IF(LLRAD1C) THEN
     ZQIN(1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,2) ! spec.hum. prof
 
 !*          5.4.2 Estimate (and load into obs. array) bias/sdev 
-    CALL RAD1COBE(JOBS,IGRP,&
-     & IDATOB(JOBS),ZLAT(JOBS),ISENSOR,IFOVOB(JOBS),ZBOAOB(JOBS),ZZEANG(JOBS),&
-     & ZPIN, ZTIN, ZQIN, ZTS5(JOBS), ZU10IN, ZV10IN, ZPRED)  
+    IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
+      ZPRED=0.
+    ELSE
+      CALL RAD1COBE(JOBS,IGRP,&
+       & IDATOB(JOBS),ZLAT(JOBS),ISENSOR,IFOVOB(JOBS),ZBOAOB(JOBS),ZZEANG(JOBS),&
+       & ZPIN, ZTIN, ZQIN, ZTS5(JOBS), ZU10IN, ZV10IN, ZPRED)  
+    ENDIF
 
 !*          5.4.3 Estimate (and load into obs. array) surface emissivity values
 
@@ -978,10 +989,17 @@ IF(LLRAD1C) THEN
 
     ALLOCATE(ZRADM(KDLEN,IMXBDY,3))
     ALLOCATE(ZEM5(KDLEN,IMXBDY))
-    ZEM5(1:ILEN,:)=1.0_JPRB
     ALLOCATE(ZOBSC(KDLEN,IMXBDY))
     ALLOCATE(ZVPOBS(KDLEN,IMXBDY))
     ALLOCATE(ICLDFLG(KDLEN,IMXBDY))
+    ALLOCATE(ZOBS(KDLEN,IMXBDY))
+
+    ZEM5(1:ILEN,:)=1.0_JPRB
+    ZVPOBS = 0.0_JPRB
+    ZOBS   = 0.0_JPRB
+    ZOBSC  = 0.0_JPRB
+    ZRADM  = 0.0_JPRB
+    ICLDFLG= 1.0_JPRB
 
     ICOUNT(1:ILEN) = 0
     DO JBODY=1,IMXBDY
@@ -995,8 +1013,8 @@ IF(LLRAD1C) THEN
             ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)+&
              & MSENSOR_CHANOFFL(ISENSOR)           ! Channel number offset  
             ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)  ! Emissivity
-!         ZOBSV=ROBODY(IBODY,MDBVAR)
             ZBIAS=ROBODY(IBODY,MDBTORB)
+            ZOBS  (JOBS,ICOUNT(JOBS))=ZOBSV
             ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV-ZBIAS
 
 !* to avoid mismatch between preset emissivities and land/sea flag b/w loops
@@ -1007,17 +1025,31 @@ IF(LLRAD1C) THEN
       ENDDO
     ENDDO
 
-!*          6.2   Interface to the actual radiation code : RTTOV-5
+!*          6.2   Interface to the actual radiation code : RTTOV-6M
 !*                + CO2 slicing
 
     ZEFF_PTOP(:,:) = RMDI
     ZEFF_NE  (:,:) = RMDI
+    IF (.NOT.LECMWF) THEN
+      ZCCF5  = 0.0_JPRB
+      ZCLWF5 = 0.0_JPRB
+      ZCIWF5 = 0.0_JPRB
+    ENDIF
 
     CALL RADTRCLD(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
      & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
      & ZEM5,ZOBSC,&
      & ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
      & ZRADM,ZEFF_PTOP,ZEFF_NE,ICLDFLG)  
+
+!*          6.2.2  Neural network bias correction for AIRS
+
+    IF(LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
+      ALLOCATE(ZNNBIAS(ILEN,IMXBDY))
+      CALL RAD1CNNE(ILEN,IMXBDY,ZVPOBS(1:ILEN,:),ZOBS(1:ILEN,:),ZRADM(1:ILEN,:,1),&
+         & ZPS5(1:ILEN),ZTS5(1:ILEN),ZLS5(1:ILEN),ZZEANG(1:ILEN),ZLAT(1:ILEN),ZLON(1:ILEN),&
+         & ZEM5(1:ILEN,:),ZTQOPP5(1:ILEN,:,:),ZNNBIAS)
+    ENDIF
 
 !*          6.3.1   Save departures to ODB
 
@@ -1027,15 +1059,26 @@ IF(LLRAD1C) THEN
       DO JOBS = 1,ILEN
         IF(JBODY > ICMBDY(JOBS)) CYCLE
         IBODY=MLNKH2B(JOBS)+(JBODY-1)
-        IF(MOBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN            ! Radiance datum
+        IF(MOBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+          ICHAN = NINT(ROBODY(IBODY,MDBPPP))                    ! Chan number from body
           ZOBSV=ROBODY(IBODY,MDBVAR)
           IF(ZOBSV /= RMDI) THEN
-            ICOUNT(JOBS)=ICOUNT(JOBS)+1                          ! Count rad. data
+            ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
+            IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
+              ROBODY(IBODY,MDBTORB)= ZNNBIAS(JOBS,ICOUNT(JOBS)) ! NN-estimated bias for AIRS
+              ROBODY(IBODY,MDBOER) = ROERR_RAD1C(ISENSOR,ICHAN) ! Obs error
+              ROBODY(IBODY,MDBFOE) = ROERR_RAD1C(ISENSOR,ICHAN) ! Final error
+            ENDIF
             ZBIAS=ROBODY(IBODY,MDBTORB)
             IF(ZBIAS /= RMDI) THEN
-              ROBODY(IBODY,MDBIFC2(1))=ZOBSV-ZRADM(JOBS,ICOUNT(JOBS),2)-ZBIAS
+              IF (LECMWF) THEN
+                ROBODY(IBODY,MDBIFC2(1))=ZOBSV-ZRADM(JOBS,ICOUNT(JOBS),2)-ZBIAS
+              ELSE
+                ROBODY(IBODY,MDB_CLD_FG_DEPAR_AT_BODY)=ZOBSV-ZRADM(JOBS,ICOUNT(JOBS),1)-ZBIAS
+              ENDIF
               IF(ISENSOR == MSENSOR_AIRS ) THEN
                 ROBODY(IBODY,MDBIFC2(1))=ZRADM(JOBS,ICOUNT(JOBS),3)
+!                ROBODY(IBODY,MDB_RANK_CLD_AT_BODY)=ZRADM(JOBS,ICOUNT(JOBS),3)
                 IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
                   MOBODY(IBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IBODY,MDBDSTA))
                   MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(13))
@@ -1070,6 +1113,7 @@ IF(LLRAD1C) THEN
     IF (ALLOCATED(ZOBSC)) DEALLOCATE(ZOBSC)
     IF (ALLOCATED(ZRADM)) DEALLOCATE(ZRADM)
     IF (ALLOCATED(ICLDFLG)) DEALLOCATE(ICLDFLG)
+    IF (ALLOCATED(ZNNBIAS)) DEALLOCATE(ZNNBIAS)
 
   ENDIF ! IF (LCLD_RTCALC(ISENSOR)) THEN ...
 ENDIF ! IF(LLRAD1C) THEN ...

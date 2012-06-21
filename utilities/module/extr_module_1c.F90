@@ -1,8 +1,8 @@
 !=======================================================================
 !  Objet : definition du type res_tovs
-
+!
 !  Auteur        : D. Puech  CNRM/GMAP/AAD
-
+!
 !=======================================================================
 ! 25/05/1999 : V03 : passage de 40 et 15 niveaux a 43
 ! 27:03/2000 : V05 : passage odb groupage des yom
@@ -13,6 +13,7 @@ MODULE EXTR_MODULE_1C
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 
+
 !  CD XXXDATA : comdeck des parametres des donnees
 !       REFDATA = definitions fixes  (extrodb_init)
 !       LOCDATA = reference du fichier CMA
@@ -20,7 +21,7 @@ implicit none
 ! references donnees
 INTEGER(KIND=JPIM), PARAMETER :: JP_NBCANO=25, JP_NBSAT=6
 INTEGER(KIND=JPIM) :: NBCANO, NBPRED
-INTEGER(KIND=JPIM) :: NTNBCANO(204:208), NTNUMCANO(204:208,JP_NBCANO)
+INTEGER(KIND=JPIM) :: NTNBCANO(204:222), NTNUMCANO(204:222,JP_NBCANO)
 ! references modeles
 INTEGER(KIND=JPIM) :: NBNIMOD, NBVALMOD
 ! references fichier CMA

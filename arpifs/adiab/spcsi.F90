@@ -8,12 +8,11 @@ USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,NPTRSVF  ,NPSP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,&
- & LSITRIC  ,NSTART  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC  ,NSTART  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
- & SITRICC  ,TDT      ,BETADT   ,VESL     ,&
+ & SITRICC  ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
  & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
  & NLEVVF  
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
@@ -97,6 +96,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
 ! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZZSPVORG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPDIVG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPTG  (NFLEVG,KSTA:KEND)
@@ -124,6 +126,8 @@ INTEGER(KIND=JPIM) :: II, ILO, IMSP, IN, IOFF, IRSP, IS0, IS02,&
 REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZLNRAT, ZTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 #include "mxptma.intfb.h"
 #include "mxture.intfb.h"
@@ -133,11 +137,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnu.intfb.h"
 #include "tricsi.intfb.h"
 
-! The use of nvalue must match the definition in sulap.F
-
-! ---------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF(NCONF == 1&
    & .OR.NCONF == 131 &
    & .OR.NCONF == 401 &
@@ -577,6 +582,7 @@ IF(NCONF == 1&
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SPCSI',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPCSI',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCSI

@@ -1,5 +1,5 @@
 SUBROUTINE ECOUPL1AD 
-!**** *ECOUPL1AD* - Control routine for ad t1 coupling (caller of elscot1)
+!**** *ECOUPL1AD* - Control routine for ad t1 coupling (caller of elscot1ad)
 !     Purpose.   Calls t1 coupling
 !     --------
 !**   Interface.
@@ -17,9 +17,12 @@ SUBROUTINE ECOUPL1AD
 !       G. Radnoti  03-10-07: adaptation to GMV-GFL structure
 !     --------------
 !        Original : 01-03-12 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Fischer: 04-03-08: debug for new gfl dataflow (by the way, I was
+!                             the original author of this routine ...)
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
  
 USE YOMDIM   , ONLY :  NFLEVG,NGPBLKS, NPROMA, NDLUXG, &
  & NDGUXG, NUNDEFLD   
@@ -50,79 +53,86 @@ ZGT1GMV(1:NEDLST,1:NFLEVG,1:YT0%NDIM)=-9999
 ZGT1GMVS(1:NEDLST,1:YT0%NDIMS)=-9999
 ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999  
       
+! Orography was passed but never used, so pruned here 
 IND=0 
 DO JGPBLKS=1,NGPBLKS 
   DO JPROMA=1,NPROMA 
     IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN 
       ILATG=NLATGPP(JPROMA,JGPBLKS) 
       ILONG=NLONGPP(JPROMA,JGPBLKS) 
-        
       IF (ILONG <= NBZONL.OR.ILONG > NDLUXG-NBZONL.OR.&
          & ILATG <= NBZONG.OR.ILATG > NDGUXG-NBZONG) THEN   
-                      
-        IND=IND+1 
-                
-! remplissage pour les champs GMVT1    
-        IF (YT1%MU /= NUNDEFLD) THEN            
-          ZGT1GMV(IND,1:NFLEVG,YT0%MU)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MU,JGPBLKS)     
-        ENDIF
-               
-        IF (YT1%MV /= NUNDEFLD) THEN   
-          ZGT1GMV(IND,1:NFLEVG,YT0%MV)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MV,JGPBLKS)    
+        IND=IND+1   
+! remplissage pour les champs GMVT1     
+        IF (YT1%MU /= NUNDEFLD) THEN                        
+          ZGT1GMV(IND,1:NFLEVG,YT0%MU) = &
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MU,JGPBLKS)
+          GMVT1(JPROMA,1:NFLEVG,YT1%MU,JGPBLKS) = 0.0_JPRB
+        ENDIF 
+       
+        IF (YT1%MV /= NUNDEFLD) THEN                             
+          ZGT1GMV(IND,1:NFLEVG,YT0%MV) = &
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MV,JGPBLKS)
+          GMVT1(JPROMA,1:NFLEVG,YT1%MV,JGPBLKS) = 0.0_JPRB
         ENDIF 
         
         IF (YT1%MT /= NUNDEFLD) THEN   
           ZGT1GMV(IND,1:NFLEVG,YT0%MT)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MT,JGPBLKS)       
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MT,JGPBLKS)
+          GMVT1(JPROMA,1:NFLEVG,YT1%MT,JGPBLKS) = 0.0_JPRB
         ENDIF 
           
-        IF (YT1%MSPD /= NUNDEFLD) THEN       
-          ZGT1GMV(IND,1:NFLEVG,YT0%MSPD)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MSPD,JGPBLKS)     
+        IF (YT1%MSPD /= NUNDEFLD) THEN                
+          ZGT1GMV(IND,1:NFLEVG,YT0%MSPD) = &
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MSPD,JGPBLKS)
+          GMVT1(JPROMA,1:NFLEVG,YT1%MSPD,JGPBLKS) = 0.0_JPRB
         ENDIF 
        
-        IF (YT1%MSVD /= NUNDEFLD) THEN   
-          ZGT1GMV(IND,1:NFLEVG,YT0%MSVD)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS)      
+        IF (YT1%MSVD /= NUNDEFLD) THEN          
+          ZGT1GMV(IND,1:NFLEVG,YT0%MSVD) = &
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS)
+          GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS) = 0.0_JPRB
         ENDIF 
        
-        IF (YT1%MVOR /= NUNDEFLD) THEN   
-          ZGT1GMV(IND,1:NFLEVG,YT0%MVOR)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS)     
-        ENDIF 
+!ab             no coupling of VOR and DIV here
+!        IF (YT1%MVOR /= NUNDEFLD) THEN       
+!          ZGT1GMV(IND,1:NFLEVG,YT0%MVOR) = &
+!           & GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS)
+!          GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS) = 0.0_JPRB
+!        ENDIF 
        
-        IF (YT1%MDIV /= NUNDEFLD) THEN   
-          ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)= &
-           & GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)         
-        ENDIF 
+!        IF (YT1%MDIV /= NUNDEFLD) THEN          
+!          ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)= &
+!           & GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)
+!          GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS) = 0.0_JPRB
+!        ENDIF 
        
 ! remplissage pour les champs GMVT1S       
-        IF (YT1%MSP /= NUNDEFLD) THEN   
-          ZGT1GMVS(IND,YT0%MSP)= &
-           & GMVT1S(JPROMA,YT1%MSP,JGPBLKS)     
+        IF (YT1%MSP /= NUNDEFLD) THEN         
+          ZGT1GMVS(IND,YT0%MSP)=  &
+           & GMVT1S(JPROMA,YT1%MSP,JGPBLKS)
+          GMVT1S(JPROMA,YT1%MSP,JGPBLKS) = 0.0_JPRB
         ENDIF 
-     
+                          
 ! remplissage pour les champs GFLT1                    
                 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
           IF (YGFLC(JFL)%LCOUPLING) THEN 
             ICPL=ICPL+1 
+            
             ZGT1GFL(IND,1:NFLEVG,ICPL)= &
-             & GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)   
+             & GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)
+            GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS) = 0.0_JPRB
           ENDIF 
         ENDDO          
-                 
       ENDIF 
     ENDIF 
   ENDDO 
 ENDDO 
- 
+
 CALL ELSCOT1AD(GMGT3,EALFAGT3,ZGT1GMV,ZGT1GMVS,ZGT1GFL) 
  
-! Orography was passed but never used, so pruned here 
 IND=0 
 DO JGPBLKS=1,NGPBLKS 
   DO JPROMA=1,NPROMA 
@@ -158,15 +168,15 @@ DO JGPBLKS=1,NGPBLKS
            & ZGT1GMV(IND,1:NFLEVG,YT0%MSVD)    
         ENDIF 
        
-        IF (YT1%MVOR /= NUNDEFLD) THEN       
-          GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS) = &
-           & ZGT1GMV(IND,1:NFLEVG,YT0%MVOR)   
-        ENDIF 
+!        IF (YT1%MVOR /= NUNDEFLD) THEN       
+!          GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS) = &
+!           & ZGT1GMV(IND,1:NFLEVG,YT0%MVOR)   
+!        ENDIF 
        
-        IF (YT1%MDIV /= NUNDEFLD) THEN          
-          GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)= &
-           & ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)         
-        ENDIF 
+!        IF (YT1%MDIV /= NUNDEFLD) THEN          
+!          GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)= &
+!           & ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)         
+!        ENDIF 
        
 ! remplissage pour les champs GMVT1S       
         IF (YT1%MSP /= NUNDEFLD) THEN         

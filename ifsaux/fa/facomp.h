@@ -51,24 +51,38 @@ C      et du nombre maximum de niveaux verticaux (JPXNIV)
 C
 #ifdef LOWRES
 C
-C Selectionner l'identificateur LOWRES dans le cas de champs spectraux
-C de taille peu importante (gain en memoire pour ALADIN).
+C Select the macro LOWRES in the case of low resolution fields
 C 
-      PARAMETER ( JPXTRO=215, JPXNIV=100 )
+      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
+#else
+#ifdef HIGHRES
+C
+C Select the macro HIGHRES in the case of high resolution fields
+C 
+      PARAMETER ( JPXTRO=800, JPXLAT=1601, JPXNIV=999 )
 #else
 C
+C If neither LOWRES nor HIGHRES is activated, the platform type is used
+C
 #if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
-      PARAMETER ( JPXTRO=215, JPXNIV=100 )
+      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
+#else
+#if  defined ( SGI ) || defined ( LX86P ) || defined ( IA32 ) || defined ( IA64 ) || defined ( AMD64 )
+      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
 #else
 C     SX4, VPP and CRAY IS DEFAULT
-      PARAMETER ( JPXTRO=511, JPXNIV=999 )
+      PARAMETER ( JPXTRO=800, JPXLAT=1601, JPXNIV=999 )
+#endif
+C
+#endif
+C
 #endif
 C
 #endif
 C
 C
       PARAMETER ( JPNXFA=20, JPNXCA=20, JPLDAT=11, JPNIIL=-999 )
-      PARAMETER ( JPXLAT=512, JPUILA=5 )
+      PARAMETER ( JPUILA=3 )
       PARAMETER ( JPTNIV=9 )
       PARAMETER ( JPXAU1=(1+JPXLAT)/2, JPXLON=2*JPXLAT )
       PARAMETER ( JPXAU2=(2*JPXTRO)+4 )

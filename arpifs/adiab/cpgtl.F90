@@ -14,10 +14,8 @@ SUBROUTINE CPGTL(CDCONF,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,&
- & NPROMNH  ,NPROMVC  ,&
- & NPROMM   ,&
- & NFGPNH  
+USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA   ,&
+ & NPROMNH  ,NPROMVC  ,NPROMM   ,NFGPNH  
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMCT0   , ONLY : LSLAG    ,LVERCOR  ,&
  & LRUBC    ,LNHDYN   ,LTWOTL  ,LSPRT    ,&
@@ -61,6 +59,12 @@ USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,&
  & MSLB2SPSI,MSLB2PDSI,MSLB2VDSI,&
  & MSLB2U15 ,MSLB2V15 ,MSLB2URL ,MSLB2VRL ,MSLB2WRL ,&
  & MSLB2URL5,MSLB2VRL5,MSLB2WRL5,MSLB2VVEL  
+USE PTRGPNH  , ONLY : MGPNH    ,&
+ & MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW ,&
+ & MGPNH_U  ,MGPNH_V  ,MGPNH_T  ,MGPNH_SPD ,MGPNH_SVD ,MGPNH_SP ,&
+ & MGPNH5   ,&
+ & MGPNH_Y5 ,MGPNH_GL5,MGPNH_GM5,MGPNH_RR5,MGPNH_WW5,&
+ & MGPNH_U5 ,MGPNH_V5 ,MGPNH_T5 ,MGPNH_SPD5,MGPNH_SVD5,MGPNH_SP5
 USE TRAJ_CONST, ONLY: MVFITM5
 USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5, NTRAJ_CST
 
@@ -178,6 +182,9 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !        Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !        P.Smolikova 02-09-30 : interface to SC2...9 for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. YESSAD (Jan 2004): split GPSPV into GPSPV + GPMPFC_GMVS;
+!         remove ZSPT.. arrays and use PGMVS instead.
+!        K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
 !     ------------------------------------------------------------------
 #endif
 
@@ -213,18 +220,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
-!     Control of parametrizations
-!     ---------------------------
-!     Simplified phys.param. switches
-!     -------------------------------
-!     ECMWF physics switches
-!     ----------------------
-!     Surface fields and geographical constants
 
 !     ------------------------------------------------------------------
 
-!     Local arrays.
-!     -------------
 REAL(KIND=JPRB)  :: ZGOMVRL(NPROMA )
 REAL(KIND=JPRB)  :: ZGOMVRM(NPROMA )
 
@@ -232,12 +230,6 @@ REAL(KIND=JPRB)  :: ZGOMVRM(NPROMA )
 
 REAL(KIND=JPRB) :: ZRT0  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRT0L (NPROMA,NFLEVG),ZRT0M (NPROMA,NFLEVG)
-
-REAL(KIND=JPRB) :: ZSPT0 (NPROMA),ZSPT0L(NPROMA),ZSPT0M(NPROMA)
-
-!     time 9.
-
-REAL(KIND=JPRB) :: ZSPT9 (NPROMA),ZSPT9L(NPROMA),ZSPT9M(NPROMA)
 
 !     time 5.
 
@@ -489,18 +481,19 @@ REAL(KIND=JPRB) :: ZOROGLM(NPROMA )
 
 INTEGER(KIND=JPIM) :: IFIELDS, IEND, IENDC, IPROMVC, IST, ISTC, &
  & JLEV, JROF, INHFIELDS, IPCT, I_KSTEP, ILVVEL, IBLK, &
- & IGPN3Y, IGPNGL, IGPNGM, IGPNH, IGPNRR, IGPNWW, &
- & IGPN3Y5, IGPNGL5, IGPNGM5, IGPNH5, IGPNRR5, IGPNWW5, &
- & IITFIELDS,IGL3,IGL4  
+ & IITFIELDS,IGL3,IGL4,IFLAG
 
 LOGICAL :: LLADNMI, LLFSTEP, LLLSTEP, LLFULLIMP
 LOGICAL :: LLVERCOR, LLNHSITER, LLNHSFIRST, LLNOTR
-REAL(KIND=JPRB) :: ZDT, ZTE
-REAL(KIND=JPRB) :: ZDTPHY
+LOGICAL :: LLSTR
+REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
+REAL(KIND=JPRB) :: ZEPS
 ! * useless dummy arguments if "lvercor=.f.":
 REAL(KIND=JPRB) :: ZVCRSSA5F(1),ZVCRSSA5H(1),ZVCASRS5F(1),ZVCASRS5H(1)
 REAL(KIND=JPRB) :: ZVCRSSA5FL(1),ZVCRSSA5FM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "sc2rdg.h"
@@ -509,6 +502,7 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cpdyntl.intfb.h"
+#include "estr_pointers.intfb.h"
 #include "gnhdyntl.intfb.h"
 #include "gnhgrp.intfb.h"
 #include "gnhgrptl.intfb.h"
@@ -525,6 +519,7 @@ END INTERFACE
 #include "gphlwitl.intfb.h"
 #include "gpinislb.intfb.h"
 #include "gpmpfc.intfb.h"
+#include "gpmpfc_gmvs.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreftl.intfb.h"
 #include "gppreh.intfb.h"
@@ -545,6 +540,7 @@ END INTERFACE
 #include "rdphtrajm.intfb.h"
 #include "rdphtrsf.intfb.h"
 #include "vdiflcztl.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
@@ -587,6 +583,9 @@ LLNHSFIRST=LLNOTR.AND.(.NOT.LLFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LLFULLIMP).AND.&
  & LLNOTR.AND.(CDCONF == 'S')  
 
+ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
+
 ! Adiabatic NNMI iteration
 LLADNMI= CDCONF == 'E' .OR. CDCONF == 'F'
 IST =1
@@ -597,28 +596,8 @@ IENDC=KNUMBE
 ZDUM(:,:)=0.0_JPRB
 ZDUMSPT(:)=0.0_JPRB
 
-!*       1.2    Non-hydrostatic array indexes (perturb.)
-!               --------------------------------------
-
-IF (LNHDYN) THEN
-  IGPNH= 1
-  IGPN3Y = IGPNH
-  IGPNRR = IGPN3Y+NFLEVG
-  IGPNGL = IGPNRR+NFLEVG
-  IGPNGM = IGPNGL+NFLEVG
-  IGPNWW = IGPNGM+NFLEVG
-
-  IGPNH5= 1
-  IGPN3Y5 = IGPNH5
-  IGPNRR5 = IGPN3Y5+NFLEVG
-  IGPNGL5 = IGPNRR5+NFLEVG
-  IGPNGM5 = IGPNGL5+NFLEVG
-  IGPNWW5 = IGPNGM5+NFLEVG
-
-ENDIF
-
-!*       1.3    Time dimension.
-!               --------------------------------------
+!*       1.2    Time dimension.
+!               ---------------
 
 ZDT=0.0_JPRB
 ZDTPHY=0.0_JPRB
@@ -633,13 +612,34 @@ ELSEIF(CDCONF == 'E'.OR.CDCONF == 'F') THEN
   ZTE=0.0_JPRB
 ENDIF
 
+!*       1.3    Non-hydrostatic array indexes (perturb.)
+!               ----------------------------------------
+
+!  * pointers for (ZP)GPNH buffer (jv 03/2002)
+
+IF (LNHDYN) THEN
+  ! * if lpc_notr=true, lpc_full=true or lpc_xidt=true:
+  !   not yet coded for case lgwadv=true (in this case the
+  !   buffer associated with MGPNH_VD contains interlayer data).
+  !   Remark: ald/adiab/estr_pointers.F90 has to be renamed
+  !   into arp/setup/sugpnh.F90 (called by SUSC2B at the same location
+  !   as SUSLB) in the future, and a test has to be done that the
+  !   pointers which are used are between 1 and NFGPNH.
+  CALL ESTR_POINTERS(MGPNH,MGPNH_Y,MGPNH_RR,MGPNH_GL,MGPNH_GM,MGPNH_WW,&
+   & MGPNH_U , MGPNH_V , MGPNH_T, MGPNH_SPD, MGPNH_SVD, MGPNH_SP &
+   & )
+  CALL ESTR_POINTERS(MGPNH5,MGPNH_Y5,MGPNH_RR5,MGPNH_GL5,MGPNH_GM5,MGPNH_WW5,&
+   & MGPNH_U5,MGPNH_V5,MGPNH_T5,MGPNH_SPD5,MGPNH_SVD5,MGPNH_SP5 &
+   & )
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    Allocations.
-!              -------------
+!              ------------
 
 !*       2.1    Non-hydrostatic array allocation (iteration)
-!               --------------------------------------
+!               --------------------------------------------
 
 IF (LNHDYN) THEN
   IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH))
@@ -651,8 +651,12 @@ ENDIF
 !*       3.    Gridpoint computations for the trajectory
 !              -----------------------------------------
 
+! !!! Part 3 of cpgtl.F90 must remain identical to part 3 of cpgad.F90.
+!     (must be put in a future cpg5_gp.F90 which will be called from
+!     both cpgtl.F90 and cpgad.F90).
+
 !*       3.0    Geographical derivatives of orography
-!               --------------------------------------
+!               -------------------------------------
 
 DO JROF=IST,IEND
   ZOROGL (JROF)=POROGL (JROF)*PGM(JROF)
@@ -665,12 +669,12 @@ DO JROF=IST,IEND
 ENDDO
 
 !*       3.1    Initialization of NHS traj array (iteration)
-!               --------------------------------------
+!               --------------------------------------------
 
 IF (LNHDYN)  ZGPNH5(:,:)=1.0_JPRB
 
 !*       3.2    Read stored model trajectory at t-dt
-!               --------------------------------------
+!               ------------------------------------
 
 ! switch off most of T-DT in case where we are in the NHS iteration
 
@@ -702,8 +706,8 @@ IF (LLNHSITER.AND.LTRAJNH) THEN
   IITFIELDS=13*NFLEVG+1
   CALL RDITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
-   & PGMV5(1,1,YT5%MSVD),ZGPNH5(1,IGPN3Y5),ZGPNH5(1,IGPNRR5),&
-   & ZGPNH5(1,IGPNGL5),ZGPNH5(1,IGPNGM5),ZGPNH5(1,IGPNWW5),&
+   & PGMV5(1,1,YT5%MSVD),ZGPNH5(1,MGPNH_Y5),ZGPNH5(1,MGPNH_RR5),&
+   & ZGPNH5(1,MGPNH_GL5),ZGPNH5(1,MGPNH_GM5),ZGPNH5(1,MGPNH_WW5),&
    & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
    & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),PGMV5S(1,YT5%MSP))  
 
@@ -718,12 +722,15 @@ IF (.NOT.LLNHSITER.AND.(LSIMPH.OR.LSPHLC)) THEN
 ENDIF
 
 !*       3.4    Map factor
-!               --------------------------------------
+!               ----------
 
-IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
+IF(LLSTR) THEN
+
+  IFLAG=0
+
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LLNHSITER,IST,IEND,0,PGM,&
+   & LLNHSITER,IST,IEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
    & PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
@@ -737,22 +744,32 @@ IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
 
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LLNHSITER,IST,IEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
+   & ZDUMSPT,ZDUMSPT,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
 ENDIF
 
 !*       3.5    surface pressure variables and surface variables
-!               --------------------------------------
+!               ------------------------------------------------
 
-CALL GPSPV(CDCONF,LLFULLIMP,LLNHSITER,LLADNMI,.TRUE.,IST,IEND,PGM,&
+CALL GPSPV(CDCONF,LLNHSITER,LLADNMI,.TRUE.,IST,IEND,&
  & PGMV5S(1,YT5%MSP),PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
  & ZPSPT95,ZDUMSPT,ZDUMSPT,&
- & ZDUMSPT,ZPRE5 ,ZDUMSPT,ZPRE5L ,ZDUMSPT,ZPRE5M,&
- & ZDUMSPT,ZPRE95,ZDUMSPT,ZDUMSPT,ZDUMSPT,ZDUMSPT,'GPSPV')  
+ & ZPRE5,ZPRE5L,ZPRE5M,&
+ & ZPRE95,ZDUMSPT,ZDUMSPT,&
+ & 'GPSPV')  
 
 ! Initialize auxillary variables
 ! ------------------------------
 
 !*       3.6    Compute pressure
-!               --------------------------------------
+!               ----------------
 
 CALL GPPREH  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
 
@@ -762,19 +779,19 @@ IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
 ENDIF
 
 !*       3.7    Compute auxillary arrays related to the vertical
-!               --------------------------------------
+!               ------------------------------------------------
 
 CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
  & ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
  & ZRPRE5,ZRPP5)  
 
 !*       3.8    Compute pressure at full levels
-!               --------------------------------------
+!               -------------------------------
 
 CALL GPPREF  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
 
 !*       3.9    Case of finite elements
-!               --------------------------------------
+!               -----------------------
 
 IF(LVERTFE) THEN
   DO JLEV = 1, NFLEVG
@@ -785,7 +802,7 @@ IF(LVERTFE) THEN
 ENDIF
 
 !*       3.10/3.11    t-dt auxillary arrays
-!               --------------------------------------
+!                     ---------------------
 
 IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
    & (LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN  
@@ -800,7 +817,7 @@ ENDIF
 IF (.NOT.LLNHSITER) THEN
 
 !*       3.12   Compute R, Cp and Kappa
-!               --------------------------------------
+!               -----------------------
 
   CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL5(1,1,YQ%MP5),ZDUM,ZDUM,ZCP5,ZR5,ZKAP5)
 
@@ -810,7 +827,7 @@ IF (.NOT.LLNHSITER) THEN
   ENDIF
 
 !*       3.13   Compute reduced NHS "R"
-!               --------------------------------------
+!               -----------------------
 
   IF(LNHDYN) THEN
     DO JLEV = 1, NFLEVG
@@ -830,7 +847,7 @@ IF (.NOT.LLNHSITER) THEN
   ENDIF
 
 !*       3.14   Solve continuity equation
-!               --------------------------------------
+!               -------------------------
 
   CALL GPCTY(LLVERCOR,NPROMA,IPROMVC,IST,IEND,NFLEVG,VDELB,VBH,&
    & PGMV5(1,1,YT5%MU)  ,PGMV5(1,1,YT5%MV),&
@@ -849,7 +866,7 @@ IF (.NOT.LLNHSITER) THEN
    & ZRT5,ZRT5L,ZRT5M,'GPRT')  
 
 !*       3.16/3.17   Integrate Hydrostatics
-!               --------------------------------------
+!                    ----------------------
 
   DO JROF=IST,IEND
     ZPHI5(JROF,NFLEVG)=POROG(JROF)
@@ -883,7 +900,7 @@ IF (.NOT.LLNHSITER) THEN
 ENDIF
 
 !*       3.18/3.19   Compute half-level winds for non-hydrostatic
-!               --------------------------------------
+!                    --------------------------------------------
 
 IF(LNHDYN) THEN
   IF (.NOT.LLNHSITER) THEN
@@ -905,17 +922,17 @@ IF(LNHDYN) THEN
     ENDIF
   ELSE
     CALL GPHLUV(NPROMA,IST,IEND,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-     & ZLHU5,ZLHV5,ZGPNH5(1,IGPNWW5), &
+     & ZLHU5,ZLHV5,ZGPNH5(1,MGPNH_WW5), &
      & ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM, &
      & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
      & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL), &
-     & ZALPH5,PGMV5(1,1,YT5%MT),ZGPNH5(1,IGPNRR5),'GPHLUV')  
+     & ZALPH5,PGMV5(1,1,YT5%MT),ZGPNH5(1,MGPNH_RR5),'GPHLUV')  
 
   ENDIF
 ENDIF
 
 !*       3.20   Computation of the pressure force
-!               --------------------------------------
+!               ---------------------------------
 
 IF (.NOT.LLNHSITER) THEN
 
@@ -959,13 +976,15 @@ ENDIF
 !              at t-dt and t
 !              -------------
 
+! !!! Part 4 of cpgtl.F90 will go in the new routine cpg_gp_tl.F90 in the future.
+
 !*       4.1    Initialization of NHS pert array (iteration)
-!               --------------------------------------
+!               --------------------------------------------
 
 IF (LNHDYN)  ZGPNH(:,:)=0.0_JPRB
 
 !*       4.2    Fill pert array from buffer (iteration)
-!               --------------------------------------
+!               ---------------------------------------
 
 IF (LNHDYN.AND.LLNHSITER) THEN
   CALL SC2RDG(GPNHBUF,IPCT,KSTGLO,ISTC,IENDC,ZGPNH)
@@ -974,7 +993,7 @@ ENDIF
 IF (.NOT.LLNHSITER) THEN
 
 !*       4.4    part 2 of time filter inluding t-dt
-!               --------------------------------------
+!               -----------------------------------
 
   CALL GPTF2(&
    ! --- INPUT ---------------------------------------------------------
@@ -987,13 +1006,15 @@ IF (.NOT.LLNHSITER) THEN
 ENDIF
 
 !*       4.7    Map factor
-!               --------------------------------------
+!               ----------
 
-IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
+IF(LLSTR) THEN
+
+  IFLAG=0
 
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LLNHSITER,IST,IEND,0,PGM,&
+   & LLNHSITER,IST,IEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
    & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
@@ -1007,24 +1028,32 @@ IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
    & PGFL,&
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
+
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LLNHSITER,IST,IEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
 ENDIF
 
 !*       4.8    surface pressure variables and surface variables
-!               --------------------------------------
+!               ------------------------------------------------
 
-CALL GPSPVTL(CDCONF,LLFULLIMP,LLNHSITER,LLADNMI,IST,IEND,PGM,&
- & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
- & ZPRE5 ,ZPRE95,&
- & PGMVS(1,YT0%MSP) ,PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
- & PGMVS(1,YT9%MSP) ,PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
- & ZSPT0 ,ZPRE0 ,ZSPT0L,ZPRE0L,ZSPT0M,ZPRE0M,&
- & ZSPT9 ,ZPRE9 ,ZSPT9L,ZSPT9M,'GPSPVTL')  
+CALL GPSPVTL(CDCONF,LLNHSITER,LLADNMI,IST,IEND,&
+ & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMVS(1,YT9%MSP),&
+ & ZPRE0,ZPRE0L,ZPRE0M,ZPRE9,&
+ & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),ZPRE5,ZPRE95,&
+ & 'GPSPVTL')  
 
 ! Initialize auxillary variables
 ! ------------------------------
 
 !*       4.10    Compute pressure
-!               --------------------------------------
+!                ----------------
 
 CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE0)
 
@@ -1034,7 +1063,7 @@ IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
 ENDIF
 
 !*       4.11    Compute auxillary arrays related to the vertical
-!               --------------------------------------
+!                ------------------------------------------------
 
 CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
  & ZPRE0,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0,&
@@ -1042,13 +1071,13 @@ CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
  & ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZRPRE5,ZRPP5)  
 
 !*       4.12    Compute pressure at full levels
-!               --------------------------------------
+!                -------------------------------
 
 CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH0,ZPRE0,ZPRE0F,&
  & ZALPH5,ZPRE5,ZPRE5F)  
 
 !*       4.13    Case of finite elements
-!               --------------------------------------
+!                -----------------------
 
 IF(LVERTFE) THEN
   DO JLEV = 1, NFLEVG
@@ -1059,7 +1088,7 @@ IF(LVERTFE) THEN
 ENDIF
 
 !*       4.14/4.15    t-dt auxillary arrays
-!               --------------------------------------
+!                     ---------------------
 
 IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
    & (LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN  
@@ -1075,7 +1104,7 @@ ENDIF
 IF (.NOT.LLNHSITER) THEN
 
 !*       4.16   Compute R, Cp and Kappa
-!               --------------------------------------
+!               -----------------------
 
   CALL GPRCPTL(NPROMA,IST,IEND,NFLEVG,PGFL(1,1,YQ%MP),ZDUM,ZDUM,ZCP0,ZR0,&
    & ZKAP0,ZCP5,ZR5)  
@@ -1086,7 +1115,7 @@ IF (.NOT.LLNHSITER) THEN
   ENDIF
 
 !*       4.17   Compute reduced NHS "R"
-!               --------------------------------------
+!               -----------------------
 
   IF(LNHDYN) THEN
     DO JLEV = 1, NFLEVG
@@ -1119,7 +1148,7 @@ IF (.NOT.LLNHSITER) THEN
   ENDIF
 
 !*       4.18   Solve continuity equation
-!               --------------------------------------
+!               -------------------------
 
   CALL GPCTYTL(NPROMA,IST,IEND,NFLEVG,VDELB,VBH,&
    & PGMV(1,1,YT0%MU)  ,PGMV(1,1,YT0%MV)  ,PGMV(1,1,YT0%MDIV),&
@@ -1132,7 +1161,7 @@ IF (.NOT.LLNHSITER) THEN
    & )  
 
 !*       4.19   Compute perturbation of vertical velocity
-!               --------------------------------------
+!               -----------------------------------------
 
   DO JLEV=1,NFLEVG
     ILVVEL=MSLB2VVEL+JLEV-1
@@ -1152,7 +1181,7 @@ IF (.NOT.LLNHSITER) THEN
    & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,ZRT0L,ZRT0M,'GPRTTL')  
 
 !*       4.21/4.22   Integrate Hydrostatics
-!               --------------------------------------
+!                    ----------------------
 
   DO JROF=IST,IEND
     ZPHI0(JROF,NFLEVG)=0.0_JPRB
@@ -1186,7 +1215,7 @@ IF (.NOT.LLNHSITER) THEN
   ENDIF
 
 !*       4.23   Computes kinetic energy
-!               --------------------------------------
+!               -----------------------
 
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
@@ -1200,7 +1229,7 @@ IF (.NOT.LLNHSITER) THEN
 ENDIF
 
 !*       4.24   Compute half-level winds for non-hydrostatic
-!               --------------------------------------
+!               --------------------------------------------
 
 IF(LNHDYN) THEN
 
@@ -1234,21 +1263,21 @@ IF(LNHDYN) THEN
   ELSE
 
     CALL GPHLUVTL(NPROMA,IST,IEND,&
-     & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),ZLHU5,ZLHV5,ZGPNH5(1,IGPNWW5),&
+     & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),ZLHU5,ZLHV5,ZGPNH5(1,MGPNH_WW5),&
      & ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM,&
      & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
      & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),&
-     & ZALPH5,PGMV5(1,1,YT5%MT),ZGPNH5(1,IGPNRR5),&
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZLHU0,ZLHV0,ZGPNH(1,IGPNWW),&
+     & ZALPH5,PGMV5(1,1,YT5%MT),ZGPNH5(1,MGPNH_RR5),&
+     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZLHU0,ZLHV0,ZGPNH(1,MGPNH_WW),&
      & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
      & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-     & ZALPH0,PGMV(1,1,YT0%MT),ZGPNH(1,IGPNRR),'GPHLUVTL')  
+     & ZALPH0,PGMV(1,1,YT0%MT),ZGPNH(1,MGPNH_RR),'GPHLUVTL')  
 
   ENDIF
 ENDIF
 
 !*       4.25   Computation of the pressure force
-!               --------------------------------------
+!               ---------------------------------
 
 IF (.NOT.LLNHSITER) THEN
 
@@ -1292,7 +1321,7 @@ IF (.NOT.LLNHSITER) THEN
 ENDIF
 
 !*       4.26   Initialize PB2 buffer
-!               --------------------------------------
+!               ---------------------
 
 IF (.NOT.LLNHSITER) THEN
 
@@ -1325,6 +1354,9 @@ ENDIF
 !        5.1.1 Call parametrization
 !              --------------------
 
+! zero the SL1 buffer:
+PB1(:,:)=0.0_JPRB
+
 IF (LSIMPH.AND..NOT.LLADNMI.AND..NOT.LLNHSITER) THEN
 !       * IGL3: first DM-local lat index of the current NPROMA-packet.
   IGL3=NGPLAT(KOFF)-NFRSTLOFF
@@ -1341,7 +1373,7 @@ IF (LSIMPH.AND..NOT.LLADNMI.AND..NOT.LLNHSITER) THEN
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),PGFL(1,1,YQ%MP9), &
    & ZCP9,ZDELP9,ZRDELP9,ZPHI9,ZPHIF9,ZPRE9,ZPRE9F, &
    & ZQS,ZQS1,ZSNS,ZTS,ZTS1, &
-   & PGMVT1,PGFLT1, &
+   & PB1,PGMVT1,PGFLT1, &
    & IFIELDS, &
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
    & PGFL5(1,1,YQ%MP5),PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M), &
@@ -1357,6 +1389,8 @@ ENDIF
 !*       6.    Dynamics.
 !              ---------
 
+! !!! Part 6 of cpgtl.F90 will go in the new routine cpg_dyn_tl.F90 in the future.
+
 IF(LLNHSITER) THEN
 
 !*       6.1   NHS iteration: corrective step
@@ -1367,26 +1401,26 @@ IF(LLNHSITER) THEN
    & ZOROGL,ZOROGM,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
    & ZLHU0,ZLHV0,ZLNPR0,&
-   & ZGPNH(1,IGPN3Y),ZGPNH(1,IGPNRR),ZGPNH(1,IGPNGL),ZGPNH(1,IGPNGM),&
+   & ZGPNH(1,MGPNH_Y),ZGPNH(1,MGPNH_RR),ZGPNH(1,MGPNH_GL),ZGPNH(1,MGPNH_GM),&
    & PGMVT1(1,1,YT1%MSPD),&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
    & PGMV5(1,1,YT5%MSVD),ZLHU5,ZLHV5,ZLNPR5,&
-   & ZGPNH5(1,IGPN3Y5),ZGPNH5(1,IGPNRR5),ZGPNH5(1,IGPNGL5),ZGPNH5(1,IGPNGM5))  
+   & ZGPNH5(1,MGPNH_Y5),ZGPNH5(1,MGPNH_RR5),ZGPNH5(1,MGPNH_GL5),ZGPNH5(1,MGPNH_GM5))  
 
 ELSEIF(LSLAG) THEN
 
 !*       6.2   Semi-lagrangian scheme 
 !              -----------------------
 
-! zero the SL1 buffer:
-  PB1(:,:)=0.0_JPRB
+! zero the SL15 buffer:
   PB15(:,:)=0.0_JPRB
+
   CALL LACDYNTL(CDCONF,NPROMA,IST,IEND,ZDT,&
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
    & ZUT95,ZVT95,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL,&
    & PGMV(1,1,YT0%MDIV),PGMVS(1,YT0%MSP),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & ZSPT0L,ZSPT0M,&
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & ZPRE0,&
    & ZKAP0,&
    & ZDELP0,ZRDELP0,ZEVEL0,ZVVEL0,ZSGRTL,ZSGRTM,&
@@ -1423,7 +1457,6 @@ ELSEIF(LSLAG) THEN
    & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),&
    & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),PB2(1,MSLB2WRL5),&
    & 'LACDYNTL')  
-!       Wow!
 
 !        6.3   simplified physics.
 !              -------------------
@@ -1450,14 +1483,14 @@ ELSEIF(LSLAG) THEN
 
   IF (NTRSLTYPE == 2) THEN
     IBLK=(KSTGLO-1)/NPROMA+1
-    CALL GET_TRAJ_SLAG(PB15(1,MSLB1U95+1) , PB15(1,MSLB1V95+1) ,&
-     & PB15(1,MSLB1T95+1) , PB15(1,MSLB1GFL95) ,&
-     & PB15(1,MSLB1C95+1) , &
-     & PB15(1,MSLB1U05+1) , PB15(1,MSLB1V05+1) ,&
-     & PB15(1,MSLB1T05+1) , &
+    CALL GET_TRAJ_SLAG(PB15(1,MSLB1U95+1-NFLSA) , PB15(1,MSLB1V95+1-NFLSA) ,&
+     & PB15(1,MSLB1T95+1-NFLSA) , PB15(1,MSLB1GFL95-NFLSA) ,&
+     & PB15(1,MSLB1C95+1-NFLSA) , &
+     & PB15(1,MSLB1U05+1-NFLSA) , PB15(1,MSLB1V05+1-NFLSA) ,&
+     & PB15(1,MSLB1T05+1-NFLSA) , &
      & PB2(1,MSLB2U15)    , PB2(1,MSLB2V15)    ,&
-     & PB15(1,MSLB1UR05+1), PB15(1,MSLB1VR05+1),&
-     & PB15(1,MSLB1WR05+1), PB2(1,MSLB2URL5)   ,&
+     & PB15(1,MSLB1UR05+1-NFLSA), PB15(1,MSLB1VR05+1-NFLSA),&
+     & PB15(1,MSLB1WR05+1-NFLSA), PB2(1,MSLB2URL5)   ,&
      & PB2(1,MSLB2VRL5)   , PB2(1,MSLB2WRL5)   ,&
      & PB15(1,MSLB1SP95)  , &
      & NSTEP,IBLK,IST,IEND)  
@@ -1468,22 +1501,22 @@ ELSE
   IF(LNHDYN) THEN
 
 !*       6.5   Eulerian scheme : NHS
-!              -----------------------
+!              ---------------------
 
     CALL GNHDYNTL(CDCONF,NPROMA,IST,IEND,ZDT,&
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
      & PGFL,PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
      & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MTL),&
-     & ZSPT0L,ZOROGL,ZOROGM,&
-     & PGMV(1,1,YT0%MTM),ZSPT0M,&
+     & PGMVS(1,YT0%MSPL),ZOROGL,ZOROGM,&
+     & PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPM),&
      & ZOROGLL,ZOROGMM,ZOROGLM,&
      & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),ZRRED0,ZLHU0,ZLHV0,&
      & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
      & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MDIV),&
      & PGMV(1,1,YT9%MT),PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),ZLHU9,ZLHV9,&
-     & PGMV(1,1,YT9%MTL),ZSPT9L,PGMV(1,1,YT9%MSPDL),&
-     & PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MTM),ZSPT9M,&
+     & PGMV(1,1,YT9%MTL),PGMVS(1,YT9%MSPL),PGMV(1,1,YT9%MSPDL),&
+     & PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MTM),PGMVS(1,YT9%MSPM),&
      & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDM),&
      & PRCORI,PGM,PRATATH,PRATATX,ZSDIV0,ZKENE0,ZEVEL0,ZVVEL0,&
      & ZSGRTL,ZSGRTM,ZGPHL,ZGPHM,ZGRAWL,ZGRAWM,&
@@ -1518,11 +1551,11 @@ ELSE
      & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
      & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
      & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-     & ZSPT0L,ZSPT0M,&
+     & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
      & PGFL,&
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
      & PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MTL),PGMV(1,1,YT9%MTM),&
-     & ZSPT9L,ZSPT9M,&
+     & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
      & PRCORI,PGM,PRATATH,PRATATX,ZSDIV0,ZKENE0,ZEVEL0,ZVVEL0,ZSGRTL,ZSGRTM,&
      & ZPRE0,ZRDELP0,ZKAP0,&
      & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
@@ -1539,7 +1572,7 @@ ELSE
   ENDIF
 
 !*       6.7   simplified physics
-!              -------------------
+!              ------------------
 
   IF (CDCONF /= 'E'.AND.CDCONF /= 'F'.AND.LSPHLC) THEN
 
@@ -1564,14 +1597,18 @@ ENDIF
 !*       7.    Final part of vector gridpoint operations.
 !              ------------------------------------------
 
-!*       7.3   division by map factor: pert.
-!              ----------------------------
+! !!! Part 7 of cpgtl.F90 will go in the new routine cpg_end_tl.F90 in the future.
 
-IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
+!*       7.3   division by map factor: pert.
+!              -----------------------------
+
+IF(LLSTR) THEN
+
+  IFLAG=1
 
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LLNHSITER,IST,IEND,1,PGM,&
+   & LLNHSITER,IST,IEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
@@ -1588,20 +1625,29 @@ IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
 
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LLNHSITER,IST,IEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
 ENDIF
 
 !*       7.7/7.8   Save the intermediate "strangers" for the corrective NHS
 !              iteration, if needed (arrays will be read in the iter.)
-!              -------------------------------------------------------
+!              ------------------------------------------------------------
 
 IF(LLNHSFIRST) THEN
   DO JLEV=1, NFLEVG
     DO JROF=IST,IEND
-      ZGPNH(JROF,IGPN3Y+JLEV-1) = ZD3Y  (JROF,JLEV  )
-      ZGPNH(JROF,IGPNRR+JLEV-1) = ZRRED0(JROF,JLEV  )
-      ZGPNH(JROF,IGPNGL+JLEV-1) = ZGPHL (JROF,JLEV-1)
-      ZGPNH(JROF,IGPNGM+JLEV-1) = ZGPHM (JROF,JLEV-1)
-      ZGPNH(JROF,IGPNWW+JLEV-1) = ZWW0  (JROF,JLEV  )
+      ZGPNH(JROF,MGPNH_Y+JLEV-1)  = ZD3Y  (JROF,JLEV  )
+      ZGPNH(JROF,MGPNH_RR+JLEV-1) = ZRRED0(JROF,JLEV  )
+      ZGPNH(JROF,MGPNH_GL+JLEV-1) = ZGPHL (JROF,JLEV-1)
+      ZGPNH(JROF,MGPNH_GM+JLEV-1) = ZGPHM (JROF,JLEV-1)
+      ZGPNH(JROF,MGPNH_WW+JLEV-1) = ZWW0  (JROF,JLEV  )
     ENDDO
   ENDDO
   CALL SC2WRG(GPNHBUF,IPCT,KSTGLO,ISTC,IENDC,ZGPNH)
@@ -1613,13 +1659,15 @@ ENDIF
 !              -------------------------------------------------
 
 !*       8.1   division by map factor: traj.
-!              ----------------------------
+!              -----------------------------
 
-IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
+IF(LLSTR) THEN
+
+  IFLAG=1
 
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
-   & LLNHSITER,IST,IEND,1,PGM,&
+   & LLNHSITER,IST,IEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
    & PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
@@ -1633,6 +1681,15 @@ IF(.NOT.(RSTRET == 1.0_JPRB.AND.NSTTYP == 1)) THEN
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
 
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LLNHSITER,IST,IEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
+   & ZDUMSPT,ZDUMSPT,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1641,7 +1698,7 @@ ENDIF
 !              -------------
 
 !*       9.1   deallocate NHS local arrays
-!              ----------------------------
+!              ---------------------------
 
 IF (ALLOCATED(ZGPNH)) DEALLOCATE(ZGPNH)
 IF (ALLOCATED(ZGPNH5)) DEALLOCATE(ZGPNH5)

@@ -56,8 +56,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,&
- & LELAM      
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,LELAM      
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,&
  & NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX  ,&
@@ -67,14 +66,14 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
  & NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
  & NSPZERO  ,NSE0     ,NSPNSUM  ,&
- & RLAPDI   ,RLAPIN   ,RCAPDI   ,&
- & RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC  
+ & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
 USE YOMMP    , ONLY : MYSETW   ,NPROCM    
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
 
 !     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(RLAPDI)
@@ -88,13 +87,19 @@ INTEGER(KIND=JPIM) :: ISPINDX(NSEFRE)
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcdble.h"
-!      -----------------------------------------------------------------
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !*       1.    Initialize Laplace space positioning.
 !              -------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
 ICONF=NCONF/100
 
 DO JM=0,NSMAX
@@ -304,16 +309,6 @@ IF(LLP)WRITE(IU,9) 'NSPINDX  ',SIZE(NSPINDX  ),SHAPE(NSPINDX  )
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (.NOT.LELAM) NSPINDX(1:ISEFRE)=ISPINDX(1:ISEFRE)
-
-! Filter for spectral geopotential fields in the linear grid case
-
-DO JN=0,NSMAX
-  RLGRIDFAC(JN)=1.0_JPRB/(1.0_JPRB+10._JPRB*(REAL(JN,JPRB)/NSMAX)**6)
-ENDDO
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(UNIT=NULOUT,FMT='('' Linear grid spectral filter'')')
-  WRITE(UNIT=NULOUT,FMT='(10(1X,F9.7))') RLGRIDFAC
-ENDIF
 
 !     ------------------------------------------------------------------
 

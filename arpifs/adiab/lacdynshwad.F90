@@ -14,11 +14,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LTWOTL   ,LSIDG
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,&
- & VESL     ,LIMPF    ,RCMSLP0  ,&
- & LELTRA   ,LSETTLS  
+USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
+ & VESL     ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLS  
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -158,7 +157,6 @@ USE YOMGEM   , ONLY : RSTRET
 
 IMPLICIT NONE
 
-! * INPUT OR INPUT/OUTPUT MATCHING WITH INPUT IN THE TL CODE:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -212,22 +210,9 @@ REAL(KIND=JPRB)                  :: PVRL05(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PURL5(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PVRL5(KPROMA) ! Argument NOT used
 CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
-! - dimensions.
-! - quantities linked with timestep
-! - t-dt quantities.
-! - t quantities.
-! - t quantities (trajectory).
-! - geographical quantities.
-! * INPUT/OUTPUT MATCHING WITH INPUT/OUTPUT OR OUTPUT IN THE TL CODE:
-! - Quantities for extrapolations in 2TLSL scheme.
-! - Quantities for interpolations.
-!   The next six should be INTENT(IN) when it's all finished
-! - t+dt final point provisional quantities.
-! - Quantities for interpolations (trajectory).
-! - Other ones.
-! * OUTPUT:
-! - trajectory:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZBDT(KPROMA)
 REAL(KIND=JPRB) :: ZGAGT0L(KPROMA),ZGAGT0M(KPROMA)
 REAL(KIND=JPRB) :: ZMOY1SP(KPROMA)
@@ -237,6 +222,8 @@ REAL(KIND=JPRB) :: ZSPSI(KPROMA)
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZCMSLP, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 

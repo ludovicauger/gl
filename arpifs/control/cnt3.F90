@@ -3,13 +3,15 @@ SUBROUTINE CNT3
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNF      ,&
- & LFPOS    ,LOBSC1  
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
+ & LFPOS    ,LOBSC1   ,LELAM  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
  & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMVAR   , ONLY : LTEST
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH
 USE YOMSTOPH , ONLY : LFORCENL 
@@ -75,9 +77,12 @@ USE YOMVAR   , ONLY : LMODERR
 !        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
 !        Modified : 00-11-06 J. Barkmeijer- Use perturbed tendencies
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified : 02-09-30 V.Guidard&C.Fischer - 3dfgat coupling switched on
+!        J. Masek : 12-10-2002: Call of SUPONG moved from SUDYN.
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 02-11-12  Pruning LREFFP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer 04-02-26 Merge Aladin into Arpege/IFS cnt3
 !     ------------------------------------------------------------------
 #endif
 
@@ -103,6 +108,7 @@ END INTERFACE
 #include "csta.intfb.h"
 #include "dealnmi.intfb.h"
 #include "edfi.intfb.h"
+#include "elsac.intfb.h"
 #include "fltmode.intfb.h"
 #include "opdis.intfb.h"
 #include "rdmoderr.intfb.h"
@@ -112,6 +118,9 @@ END INTERFACE
 #include "su3yom.intfb.h"
 #include "su4fpos.intfb.h"
 #include "suforce.intfb.h"
+#include "supong.intfb.h"
+#include "swap73.intfb.h"
+#include "swap37.intfb.h"
 #include "updo3ch.intfb.h"
 #include "upspec.intfb.h"
 
@@ -141,54 +150,61 @@ IF(NCONF == 1) THEN
   ZWT=ZWT-RTIMEF
   CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
-IF (NCONF == 1.AND..NOT.LFPART2) THEN
-  CALL RERESF
-!  SETUP OZONE CHEMISTRY IN CASE OF RESTART
-  IF(.NOT.LNF.AND.LEO3CH) THEN
-    CALL UPDO3CH
+
+IF (.NOT.LELAM) THEN
+
+!*       3.0   ARPEGE/IFS INITIALIZATION
+!              -------------------------
+
+  IF (NCONF == 1.AND..NOT.LFPART2) THEN
+    CALL RERESF
+!   SETUP OZONE CHEMISTRY IN CASE OF RESTART
+    IF(.NOT.LNF.AND.LEO3CH) THEN
+      CALL UPDO3CH
+    ENDIF
+  ELSE
+    LNF=.TRUE.
   ENDIF
-ELSE
-  LNF=.TRUE.
-ENDIF
 !      -----------------------------------------------------------
 
 !*       3.    START.
 !              ------
 
-IF(LNF) THEN
-  IF (LFORCENL) CALL SUFORCE
-  CALL CSTA
-ENDIF
+  IF(LNF) THEN
+    IF (LFORCENL) CALL SUFORCE
+
+    CALL CSTA
+  ENDIF
 
 !*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
 !             -----------------------------------------------------
 
-IF(LFPOS)THEN
-  CALL SU3FPOS
-ENDIF
+  IF(LFPOS)THEN
+    CALL SU3FPOS
+  ENDIF
 
 !*       3.2   Update spectral array.
 !              ----------------------
 
-IF (.NOT.LFPART2) THEN
+  IF (.NOT.LFPART2) THEN
 
-  IF(LOBSC1) THEN
-    CALL UPSPEC
-  ELSE
-    IF (LMODERR .AND. NCONF==1) THEN
-      WRITE(NULOUT,*)' CNT3: READING MODEL ERROR'
-      CALL RDMODERR
+    IF(LOBSC1) THEN
+      CALL UPSPEC
+    ELSE
+      IF (LMODERR .AND. NCONF==1) THEN
+        WRITE(NULOUT,*)' CNT3: READING MODEL ERROR'
+        CALL RDMODERR
+      ENDIF
     ENDIF
-  ENDIF
 
-ENDIF
+  ENDIF
 
 !      -----------------------------------------------------------
 
 !*       4.    FILTERING
 !              ---------
 
-IF (.NOT.LFPART2) THEN
+  IF (.NOT.LFPART2) THEN
 
 !*       4.1   Jc COMPUTATION.
 !              ---------------
@@ -197,18 +213,18 @@ IF (.NOT.LFPART2) THEN
 !*       4.2   NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-  IF(LNF) THEN
-    CALL SPNORM(0)
-    IF (LNMIRQ) THEN
-      IF (LSTDNMI) THEN
-        CALL CNMI
-      ELSE
-        CALL CMAC
+    IF(LNF) THEN
+      CALL SPNORM(0)
+      IF (LNMIRQ) THEN
+        IF (LSTDNMI) THEN
+          CALL CNMI
+        ELSE
+          CALL CMAC
+        ENDIF
+      ELSEIF (LNPROJ) THEN
+        CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
       ENDIF
-    ELSEIF (LNPROJ) THEN
-      CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
     ENDIF
-  ENDIF
 
 !*       4.4   Jg COMPUTATION.
 !              ---------------
@@ -219,9 +235,53 @@ IF (.NOT.LFPART2) THEN
 !*       4.5   DIGITAL FILTER INITIALIZATION
 !              -----------------------------
 
-  IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL EDFI
+    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL EDFI
+
+  ENDIF
+
+ELSE
+
+!*       4.7   LAM INITIALIZATION
+!              ------------------
+
+!******** temporarly moved into elsac  **********
+!         IF (LFPOS) THEN
+!            CALL SU3FPOS
+!         ENDIF
+!***********************************************
+
+  IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+     & NCONF == 501.OR.NCONF == 401.OR.&
+     & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
+     & NCONF == 601) THEN  
+    IF(LTEST.AND.NCONF == 801) CALL SWAP37
+    CALL ELSAC
+    IF(LTEST.AND.NCONF == 801) CALL SWAP73
+  ENDIF
+
+  ! update spectral array not active in Aladin
+
+  IF (.NOT.LFPART2) THEN
+
+    IF(LOBSC1) THEN
+  !   CALL UPSPEC
+      WRITE(NULOUT,*)' CNT3: UPDATE SPECTRAL ARRAY NOT ACTIVATED'
+    ELSE
+      IF (LMODERR .AND. NCONF==1) THEN
+        WRITE(NULOUT,*)' CNT3: READING MODEL ERROR'
+        CALL RDMODERR
+      ENDIF
+    ENDIF
+
+  ENDIF
+
+  ! sponge setup
+  IF ( NFLEVG > 1 ) THEN
+    CALL SUPONG
+  ENDIF
 
 ENDIF
+
 !      -----------------------------------------------------------
 
 !*       5.    INTEGRATION.

@@ -16,15 +16,15 @@ subroutine fillzero(cdent,cdsor)
 ! cdent='    856   '  ==> cdsor='0000856   '
 ! cdent='   -856   '  ==> cdsor='-000856   '
 ! --------------------------------------------------------------
-implicit character*200 (c)
-implicit logical (l)
+implicit none
+INTEGER(KIND=4) :: JCAR
 character*(*) cdent,cdsor
 cdsor=' '
 do jcar=1,len_trim(cdent)
-	if(cdent(jcar:jcar).eq.' ') then
+	if(cdent(jcar:jcar) == ' ') then
 		cdsor(jcar:jcar)='0'
-	elseif(cdent(jcar:jcar).eq.'-') then
-		if(cdent(jcar-1:jcar-1).eq.' ') then
+	elseif(cdent(jcar:jcar) == '-') then
+		if(cdent(jcar-1:jcar-1) == ' ') then
 			cdsor(jcar:jcar)='0'
 			cdsor(1:1)='-'
 		else

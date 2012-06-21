@@ -1,18 +1,23 @@
-SUBROUTINE GPSPVTL(CDCONF,LDFULLIMP,LDNHSITER,LDLADNMI,KST,KEND,PGM,&
- & PSPT5L,PSPT5M,&
- & PZPRE5,PZPRE95,&
- & PSPT0 ,PSPT0L,PSPT0M ,PSPT9  ,PSPT9L ,PSPT9M,&
- & PZSPT0,PZPRE0,PZSPT0L,PZPRE0L,PZSPT0M,PZPRE0M,&
- & PZSPT9,PZPRE9,PZSPT9L,PZSPT9M,CDLOCK)  
+SUBROUTINE GPSPVTL( &
+ ! - INPUT --------------------------------------------------------------
+ & CDCONF,LDNHSITER,LDLADNMI,KST,KEND,&
+ & PSPT0,PSPT0L,PSPT0M,PSPT9,&
+ ! - OUTPUT -------------------------------------------------------------
+ & PRE0,PRE0L,PRE0M,PRE9,&
+ ! - INPUT-TRAJECTORY ---------------------------------------------------
+ & PSPT5L,PSPT5M,PRE5,PRE95,&
+ ! - INPUT-TEST ---------------------------------------------------------
+ & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LFULLIMP ,LNHDYN
 USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
+!     ------------------------------------------------------------------
 !**** *GPSPVTL* - 
 
 !     Purpose.
@@ -24,6 +29,34 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !        Explicit arguments :
 !        --------------------
+
+!        abbreviation "prehyds" means "hydrostatic surface pressure".
+
+!        INPUT:
+!        ------
+!        CDCONF             : configuration of work.
+!        LDNHSITER          : .T.: iterative step in NH
+!        LDLADNMI           : .T.: adiabatic NMI
+!        KST                : start of work
+!        KEND               : depth of work
+!        PSPT0,PSPT0L,PSPT0M: log(prehyds) and derivatives at t.
+!        PSPT9              : log(prehyds) at t-dt.
+
+!        OUTPUT:
+!        -------
+!        PRE0,PRE0L,PRE0M   : prehyds and derivatives at t.
+!        PRE9               : prehyds at t-dt.
+
+!        INPUT-TRAJECTORY:
+!        -----------------
+!        PSPT5L,PSPT5M      : cf. PSPT0L,PSPT0M.
+!        PRE5               : cf. PRE0.
+!        PRE95              : cf. PRE9.
+
+!        INPUT-TEST:
+!        -----------
+!        CDLOCK             : contains the name of the current subroutine;
+!                             is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -40,47 +73,43 @@ USE YOMSIMPHL, ONLY : LSIMPH
        
 !     Author.
 !     -------
-!     C. Fischer : 02-06-27  * METEO-FRANCE *
+!      C. Fischer : 02-06-27  * METEO-FRANCE *
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud  01-Oct-2003 : CY28 Cleaning
+!        K. Yessad (Dec 2003)  : multiplication by GM has moved in GPMPFC_GMVS.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-LOGICAL           ,INTENT(IN)    :: LDFULLIMP 
 LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZPRE5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZPRE95(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9M(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPRE0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPRE0L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0M(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPRE0M(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPRE9(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9M(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0L(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMA,0:NFLEVG) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JROF
 LOGICAL :: LLCT,LL9,LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
@@ -91,28 +120,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GPSPVTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPSPVTL') CALL ABOR1('GPSPVTL: BAD NUMBER OF ARGUMENTS!')
 
-LLCT=(LDFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF == 'S')
+!     ------------------------------------------------------------------
+
+LLCT=(LFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF == 'S')
 LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
-LLPRE9=((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)
+LLPRE9=LL9.AND.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)
 
 DO JROF=KST,KEND
-  PZSPT0 (JROF       )=PSPT0 (JROF)
-  PZPRE0 (JROF,NFLEVG)=PSPT0(JROF) *PZPRE5(JROF,NFLEVG)
-  PZSPT0L(JROF       )=PSPT0L(JROF)*PGM(JROF)
-  PZPRE0L(JROF       )=(PSPT5L(JROF)*PZPRE0(JROF,NFLEVG)&
-   & +PZPRE5(JROF,NFLEVG)*PSPT0L(JROF))*PGM(JROF)  
-  PZSPT0M(JROF       )=PSPT0M(JROF)*PGM(JROF)
-  PZPRE0M(JROF       )=(PSPT5M(JROF)*PZPRE0(JROF,NFLEVG)&
-   & +PZPRE5(JROF,NFLEVG)*PSPT0M(JROF))*PGM(JROF)  
-  IF (LL9) THEN
-    PZSPT9 (JROF       )=PSPT9 (JROF)
-    PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
-    PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
-    IF (LLPRE9) THEN
-      PZPRE9 (JROF,NFLEVG)=PSPT9(JROF) *PZPRE95(JROF,NFLEVG)
-    ENDIF
-  ENDIF
+  PRE0 (JROF,NFLEVG)=PRE5 (JROF,NFLEVG)*PSPT0(JROF)
+  PRE0L(JROF       )=PSPT5L(JROF)*PRE0(JROF,NFLEVG) &
+   & + PRE5(JROF,NFLEVG)*PSPT0L(JROF)
+  PRE0M(JROF       )=PSPT5M(JROF)*PRE0(JROF,NFLEVG) &
+   & + PRE5(JROF,NFLEVG)*PSPT0M(JROF)
 ENDDO
+IF (LLPRE9) THEN
+  DO JROF=KST,KEND
+    PRE9 (JROF,NFLEVG)=PRE95(JROF,NFLEVG)*PSPT9(JROF)
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPSPVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPSPVTL

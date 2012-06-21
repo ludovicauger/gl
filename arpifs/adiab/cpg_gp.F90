@@ -3,7 +3,6 @@ SUBROUTINE CPG_GP( &
  ! - INPUT .
  & CDCONF, &
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
- & KGPN3Y,KGPNRR,KGPNGL,KGPNGM,KGPNWW, &
  & LDLNHSITER,LDLFSTEP,LDLDIAB,LDLSLPHY,LDLADNMI, &
  & PTE, &
  & PGM,PGNORDL,PGNORDM,PRCORIC, &
@@ -19,7 +18,6 @@ SUBROUTINE CPG_GP( &
  ! - OUTPUT .
  & POROGL,POROGM, &
  & POROGLL,POROGMM,POROGLM, &
- & PZSPT0,PZSPT0L,PZSPT0M, &
  & PRE0,PRE0L,PRE0M,PRE0F, &
  & PDELP0,PRDELP0,PLNPR0,PALPH0, &
  & PLHU0,PLHV0, &
@@ -34,7 +32,6 @@ SUBROUTINE CPG_GP( &
  & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM, &
  & PVCRSSA0H,PVCASRS0F,PVCASRS0H, &
  & PVCTS0F,PVCMUS0F,PVCW0F, &
- & PZSPT9,PZSPT9L,PZSPT9M, &
  & PRE9,PRE9F,&
  & PDELP9,PRDELP9,PLNPR9,PALPH9, &
  & PLHU9,PLHV9, &
@@ -89,6 +86,7 @@ USE PTRSLB2  , ONLY : &
  & MSLB2VCVWEI,&
  & MSLB2PCU1 ,MSLB2PCV1 ,MSLB2PCT1 ,&
  & MSLB2PCPD1,MSLB2PCVD1,MSLB2PCSP1  
+USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 USE YOMAUX   , ONLY : NFLDSLB2AUX, MSLB2VDAUX1
 USE YOMGMV
 
@@ -125,11 +123,6 @@ USE YOMGMV
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
-!        KGPN3Y    : pointer in PGPNH for stranger "Y".
-!        KGPNRR    : pointer in PGPNH for "reduced" gas constant leval 0.
-!        KGPNGL    : pointer in PGPNH for
-!        KGPNGM    : pointer in PGPNH for
-!        KGPNWW    : pointer in PGPNH for weights to compute (U,V) on interlay.
 !        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
 !        LDLFSTEP  : .T.: first time-step?
 !        LDLDIAB   : .T. if complete physics is activated.
@@ -173,9 +166,6 @@ USE YOMGMV
 !        POROGLL   : second order zonal semi-reduced der. of the orography.
 !        POROGMM   : second order merid semi-reduced der. of the orography.
 !        POROGLM   : second order crossed semi-reduced der. of the orography.
-!        PZSPT0    : the same as PSPT0.
-!        PZSPT0L   : zonal component of "rssavnabla ln(prehyds)" at t.
-!        PZSPT0M   : meridian component of "rssavnabla ln(prehyds)" at t.
 !        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
 !        PRE0L     : zonal component of "rssavnabla prehyds" at t.
 !        PRE0M     : meridian component of "rssavnabla prehyds" at t.
@@ -232,9 +222,6 @@ USE YOMGMV
 !        PVCTS0F   : reference temperature "Ts" at t on layers.
 !        PVCMUS0F  : "mu_s" on layers.
 !        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " on layers at t.
-!        PZSPT9    : the same as PSPT9.
-!        PZSPT9L   : zonal component of "rssavnabla ln(prehyds)" at t-dt.
-!        PZSPT9M   : meridian component of "rssavnabla ln(prehyds)" at t-dt.
 !        PRE9      : hydrostatic pressure "prehyd" on interlayers at t-dt.
 !        PRE9F     : hydrostatic pressure "prehyd" on layers at time t-dt.
 !        PDELP9    : hydrostatic pressure depth of layers at t-dt.
@@ -305,7 +292,9 @@ USE YOMGMV
 !      03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
 !      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !      03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. YESSAD (Jan 2004): split GPSPV into GPSPV + GPMPFC_GMVS;
+!       remove PZSPT.. array and use PGMVS instead.
 
 !     ------------------------------------------------------------------
 #endif
@@ -314,7 +303,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -322,11 +310,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPN3Y 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNRR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNGL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNGM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNWW 
 LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
@@ -357,9 +340,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGLL(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGMM(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGLM(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA) 
@@ -405,9 +385,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRS0H(NPROMVC,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCW0F(NPROMVC,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZSPT9M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDELP9(NPROMA,0:NFLEVG+1) 
@@ -435,22 +412,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(NPROMA,NFLEVG) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * geographical quantities.
-! * t quantities.
-! * INPUT/OUTPUT:
-! * geographical quantities.
-! * t quantities.
-! * OUTPUT:
-! * t-dt quantities.
-! * buffers.
-! * miscellaneous.
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFLAG, IFLD0, IFLD9, IITFIELDS, INHFIELDS
 INTEGER(KIND=JPIM) :: JFLD, JLEV, JROF
 LOGICAL :: LLNEWGRP
 LOGICAL :: LLPC_CORRECTOR
+LOGICAL :: LLSTR
 
 !     ==== SPECIFIC "LVERCOR=T" QUANTITIES ===
 !     ==== COMPUTED IN GPVC... ROUTINES ======
@@ -488,7 +457,9 @@ REAL(KIND=JPRB) :: ZNHPPI0(NPROMA)           ! "p/prehyd" on layers (time t).
 REAL(KIND=JPRB) :: ZNHPPI9(NPROMA)           ! "p/prehyd" on layers (time t-dt).
 
 REAL(KIND=JPRB) :: ZDUM
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !     ------------------------------------------------------------------
 
 INTERFACE
@@ -511,6 +482,7 @@ END INTERFACE
 #include "gpinislb2vc.intfb.h"
 #include "gpinozstdm.intfb.h"
 #include "gpmpfc.intfb.h"
+#include "gpmpfc_gmvs.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
@@ -541,6 +513,8 @@ IF(CDLOCK /= 'CPG_GP') CALL ABOR1('CPG_GP: BAD NUMBER OF ARGUMENTS!')
 !              ----------------------------
 
 LLPC_CORRECTOR = LPC_FULL.AND.NCURRENT_ITER>0
+ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 !     ------------------------------------------------------------------
 
@@ -609,8 +583,10 @@ IF(LNHDYN) THEN
   POROGLM(KST:KEND)=POROGLM_RE(KST:KEND)*PGM(KST:KEND)**2
 ENDIF
 
-IF(.NOT.((ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB).AND.(NSTTYP == 1))) THEN
+IF(LLSTR) THEN
+
   IFLAG=0
+
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
    & LDLNHSITER,KST,KEND,IFLAG,PGM,&
@@ -627,13 +603,23 @@ IF(.NOT.((ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB).AND.(NSTTYP == 1))) THEN
    & PGFL,&
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
+
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')  
+
 ENDIF
 
-CALL GPSPV(CDCONF,LFULLIMP,LDLNHSITER,LDLADNMI,.FALSE.,KST,KEND,PGM,&
+CALL GPSPV(CDCONF,LDLNHSITER,LDLADNMI,.FALSE.,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
  & PGMVS(1,YT9%MSP),PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
- & PZSPT0,PRE0,PZSPT0L,PRE0L,PZSPT0M,PRE0M,&
- & PZSPT9,PRE9,PZSPT9L,ZPRE9L,PZSPT9M,ZPRE9M,&
+ & PRE0,PRE0L,PRE0M,&
+ & PRE9,ZPRE9L,ZPRE9M,&
  & 'GPSPV')  
 
 IF(.NOT.LDLNHSITER.AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN 
@@ -705,8 +691,8 @@ IF (LDLNHSITER) THEN
       IITFIELDS=13*NFLEVG+1
       CALL WRITTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IITFIELDS,&
        & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
-       & PGPNH(1,KGPN3Y),PGPNH(1,KGPNRR),&
-       & PGPNH(1,KGPNGL),PGPNH(1,KGPNGM),PGPNH(1,KGPNWW),&
+       & PGPNH(1,MGPNH_Y),PGPNH(1,MGPNH_RR),&
+       & PGPNH(1,MGPNH_GL),PGPNH(1,MGPNH_GM),PGPNH(1,MGPNH_WW),&
        & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
        & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
        & PGMVS(1,YT0%MSP))  
@@ -1076,11 +1062,11 @@ ENDIF
 IF (LDLNHSITER.AND.(LNHDYN.AND.LPC_OLD)) THEN
 
   CALL GPHLUV(NPROMA,KST,KEND,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-   & PLHU0,PLHV0,PGPNH(1,KGPNWW),&
+   & PLHU0,PLHV0,PGPNH(1,MGPNH_WW),&
    & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
    & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
    & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-   & PALPH0,PGMV(1,1,YT0%MT),PGPNH(1,KGPNRR),'GPHLUV')  
+   & PALPH0,PGMV(1,1,YT0%MT),PGPNH(1,MGPNH_RR),'GPHLUV')  
 
 ENDIF
 
@@ -1094,9 +1080,11 @@ IF (.NOT.(LDLNHSITER.AND.LPC_OLD)) THEN
    ! --- INPUT ---------------------------------------------------------
    & CDCONF,KST,KEND,PTE, &
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL, &
-   & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),PGMV(1,1,YAUX%MSVDAUX),PZSPT0, &
+   & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),PGMV(1,1,YAUX%MSVDAUX), &
+   & PGMVS(1,YT0%MSP), &
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT), &
-   & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),PGMV(1,1,YT9%MSVDAUX),PZSPT9, &
+   & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),PGMV(1,1,YT9%MSVDAUX), &
+   & PGMVS(1,YT9%MSP), &
    & ZRT0,PVVEL0,PRE0F, &
    ! --- OUTPUT --------------------------------------------------------
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1, &
@@ -1141,8 +1129,8 @@ IF (LNHDYN.AND.LTRAJNH.AND.(.NOT.LDLNHSITER)) THEN
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&
    & PGMVS(1,YT9%MSP))  
 ENDIF
-IF (LHOOK) CALL DR_HOOK('CPG_GP',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG_GP',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_GP

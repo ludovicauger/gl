@@ -218,10 +218,13 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIV,&
 !      2001-08, Consistency between USURID and antifibrillation - J.M. Piriou / J.F Geleyn.
 !      2002-06, Gustiness term in case of precipitations - F. Bouyssel.
 !        R. El Khatib : 01-08-07 Pruning options
+!      2003-12, Minimum value for wind shear in turbulent computations - J.M. Piriou.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2003-04, M. Bellus: change of calling arguments, removing LSOLV,
 !               added initialization of "METEO" heights, some cleaning
 !      2003-10, M. Tudor: cleaning, reintroduce LSOLV and initialization of "METEO" heights
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2004-02, Introduces EDK for Fm and Fh in stable case - E. Bazile.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -235,7 +238,8 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,VKARMN,&
- & USURICL, USURID    ,UTILGUST ,RRGAMMA  ,RRSCALE  
+ & USURICL, USURID    ,UTILGUST ,RRGAMMA  ,RRSCALE, GCISMIN,&
+ & EDK  
 USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,&
  & RD1      ,WCRIN    ,WSMX     ,RZHZ0M  
 USE YOMPHY2  , ONLY : TSPHY    , XMULAF  ,LRAFTUR  ,GZ0RAF   ,FACRAF
@@ -343,7 +347,6 @@ IF(CDLOCK /= 'ACHMT  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !         AUXILIARY CONSTANTS.
 
-ZEPS1=1.E-04_JPRB
 
 ZCPVMD=RCPV-RCPD
 ZRVMD=RV-RD
@@ -560,7 +563,7 @@ DO JLON=KIDIA,KFDIA
 ! ZU        : MODULE DU VENT DE SURFACE.
 !            : SURFACE WIND SPEED.
 
-  ZCIS=MAX(ZEPS1,PU(JLON,KLEV)**2+PV(JLON,KLEV)**2)
+  ZCIS=PU(JLON,KLEV)**2+PV(JLON,KLEV)**2+(GCISMIN*ZDPHI(JLON)/RG)**2
   ZU(JLON)=SQRT(ZCIS)
 
 !     CALCUL DE STABILITE.
@@ -585,8 +588,8 @@ DO JLON=KIDIA,KFDIA
 !     CALCULS COMMUNS POUR QUANTITE DE MOUVEMENT ET ENERGIE.
 !     COMMON COMPUTATIONS FOR MOMENTUM AND ENERGY.
 
-  ZDS=SQRT(ZCIS+EDD*ABS(ZSTA))
-  ZHS=SQRT(ZCIS+EDD*ABS(ZSTAH))
+  ZDS=SQRT(ZCIS+EDD/EDK*ABS(ZSTA))
+  ZHS=SQRT(ZCIS+EDD*EDK*ABS(ZSTAH))
   ZDID=1.0_JPRB/(ZU(JLON)+ZCD*Z3BC*PCDN(JLON)*SQRT(ABS(ZSTA)*ZRZD))
   ZDIH=1.0_JPRB/(ZU(JLON)+ZCH*Z3BC*ZCDNH(JLON)*SQRT(ABS(ZSTA)*ZRZH))
 
@@ -716,7 +719,7 @@ IF (LDHMT) THEN
   IF (LRAFTUR) THEN
     DO JLON=KIDIA,KFDIA
       ZSCRAF=(PCD(JLON)*(PU(JLON,KLEV)**2+PV(JLON,KLEV)**2)/ &
-       & MAX(ZEPS1,PUCLS(JLON)**2+PVCLS(JLON)**2))/ &
+       & (PUCLS(JLON)**2+PVCLS(JLON)**2+(GCISMIN*PDPHIV(JLON)/RG)**2))/ &
        & (1.0_JPRB+(LOG(1.0_JPRB+PDPHIV(JLON)/GZ0RAF)/ &
        & LOG(1.0_JPRB+PDPHIV(JLON)/PGZ0(JLON)))**2)  
       ZSCRAF=1.0_JPRB+FACRAF*SQRT(ZSCRAF)

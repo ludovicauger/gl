@@ -23,24 +23,120 @@ program ddhr
 ! 94-10-27, J.M. Piriou: adaptation au calcul sur lfa.
 !
 ! --------------------------------------------------------------------------
-implicit character*240 (c)
-implicit logical (l)
+implicit none
+CHARACTER*200 :: CLARG
+CHARACTER*200 :: CLART
+CHARACTER*200 :: CLECH
+CHARACTER*200 :: CLFDOC
+CHARACTER*200 :: CLFDTA
+CHARACTER*200 :: CLNFE
+CHARACTER*200 :: CLPRI
+CHARACTER*200 :: CLPRINT
+CHARACTER*200 :: CLSAUT
+CHARACTER*200 :: CLTYPE
+CHARACTER*200 :: CLZE
+CHARACTER*200 :: CLZUE
+INTEGER(KIND=4) :: IARG
+INTEGER(KIND=4) :: IARGC
+INTEGER(KIND=4) :: IDATE
+INTEGER(KIND=4) :: IDATE_LOC
+INTEGER(KIND=4) :: IDATEBJ
+INTEGER(KIND=4) :: IDATECOU
+INTEGER(KIND=4) :: IDELTA
+INTEGER(KIND=4) :: IDOM
+INTEGER(KIND=4) :: IECART
+INTEGER(KIND=4) :: IERR
+INTEGER(KIND=4) :: IFICDDH
+INTEGER(KIND=4) :: ILARG
+INTEGER(KIND=4) :: ILECH
+INTEGER(KIND=4) :: ILEV
+INTEGER(KIND=4) :: ILNAMX
+INTEGER(KIND=4) :: ILONG
+INTEGER(KIND=4) :: ILPRI
+INTEGER(KIND=4) :: ILSAUT
+INTEGER(KIND=4) :: ILZE
+INTEGER(KIND=4) :: IQUANT
+INTEGER(KIND=4) :: IULDOC
+INTEGER(KIND=4) :: IULDTA
+INTEGER(KIND=4) :: IULENT
+INTEGER(KIND=4) :: JARG
+INTEGER(KIND=4) :: JDOM
+INTEGER(KIND=4) :: JFICDDH
+INTEGER(KIND=4) :: JLEV
+LOGICAL :: LLB
+LOGICAL :: LLBA
+LOGICAL :: LLBE
+LOGICAL :: LLBJ
+LOGICAL :: LLBM
+LOGICAL :: LLBQ
+LOGICAL :: LLBS
+LOGICAL :: LLD
+LOGICAL :: LLDC
+LOGICAL :: LLDDD
+LOGICAL :: LLE
+LOGICAL :: LLECH2
+LOGICAL :: LLEH
+LOGICAL :: LLEJ
+LOGICAL :: LLEP
+LOGICAL :: LLES
+LOGICAL :: LLG
+LOGICAL :: LLI
+LOGICAL :: LLLFA
+LOGICAL :: LLN
+LOGICAL :: LLNNN
+LOGICAL :: LLTOUT
+LOGICAL :: LLTYPE
+LOGICAL :: LLVAR
+REAL(KIND=8) :: z180,zm180
+REAL(KIND=8) :: ZANR
+REAL(KIND=8) :: ZCONRD
+REAL(KIND=8) :: ZDATECOU
+REAL(KIND=8) :: ZECART
+REAL(KIND=8) :: ZECH
+REAL(KIND=8) :: ZECHDV
+REAL(KIND=8) :: ZECHDVO
+REAL(KIND=8) :: ZECHHEURES
+REAL(KIND=8) :: ZECHO
+REAL(KIND=8) :: ZLAT
+REAL(KIND=8) :: ZLAT1
+REAL(KIND=8) :: ZLAT2
+REAL(KIND=8) :: ZLAT3
+REAL(KIND=8) :: ZLAT4
+REAL(KIND=8) :: ZLON
+REAL(KIND=8) :: ZLON1
+REAL(KIND=8) :: ZLON2
+REAL(KIND=8) :: ZLON3
+REAL(KIND=8) :: ZLON4
+REAL(KIND=8) :: ZMODYX
+REAL(KIND=8) :: ZMOISR
+REAL(KIND=8) :: ZPRESL
+REAL(KIND=8) :: ZPRESSION
+
+CHARACTER*200 :: CGCONF
+CHARACTER*200 :: CGNFE1
+CHARACTER*200 :: CGNFE2
+CHARACTER*200 :: CGNFLC
+CHARACTER*200 :: CGNFSO
+LOGICAL :: LGDEBU
+LOGICAL :: LGFILAF
+LOGICAL :: LGRENS
+
 #include"ddhpar.h"
 #include"ddht_yom_ent.h"
 character*200 clnamx
 character*200 clficddh(jparg) ! nom des fichiers de DDH d'entrée.
-integer idatef(11)
-integer idocfi(17)
-real zdocd(11)
-real zvpp0(jpprod)
-real zpres(jplev)
+INTEGER(KIND=4) idatef(11)
+INTEGER(KIND=4) idocfi(17)
+REAL(KIND=8) zdocd(11)
+REAL(KIND=8) zvpp0(jpprod)
+REAL(KIND=8) zpres(jplev)
 iarg=iargc() ! nombre d'arguments.
-if(iarg.eq.0) then
+if(iarg == 0) then
 	! L'utilisateur n'a tape aucun argument.
 	write(*,fmt='(a)') ' '
 	write(*,fmt='(a)') 'Renseignements sur un(plusieurs) fichier(s) de DDH-LFA.'
 	write(*,fmt='(a)') ' '
-	write(*,fmt='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] [-be] [-ech2] [-e] [-es] [-eh] [-ep] [-d] [-dc] [-ddd] [-n] [-nnn] [-g] F1 [F2 ... Fn]'
+	write(*,fmt='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] [-be] [-ech2] [-e] [-es] [-ej] [-eh] [-ep] [-var] [-d] [-dc] [-ddd] [-n] [-nnn] [-g] F1 [F2 ... Fn]'
 	write(*,fmt='(a)') ' '
 	write(*,fmt='(a)') 'avec'
 	write(*,fmt='(a)') '	F1 [F2 ... Fn] nom du(des) fichier(s) de DDH.'
@@ -49,6 +145,8 @@ if(iarg.eq.0) then
 	write(*,fmt='(a)') '	-bs sortie de la base du fichier au format AAAAMMQQ.'
 	write(*,fmt='(a)') '	-bq sortie de la base du fichier, donnée par son quantième de l''année.'
 	write(*,fmt='(a)') '	-bm sortie de la base du fichier, donnée par son mois réel: MM+(QQ-1)/31.'
+	write(*,fmt='(a)') '	-ba sortie de la base du fichier, donnée par son année réelle:'
+	write(*,fmt='(a)') '	    AAAA + (MM-1)/12. + (QQ-1)/365.2425 + HH/8765.82 + MM/525949.2.'
 	write(*,fmt='(a)') '	-be sortie de la base et de l''échéance du fichier.'
 	write(*,fmt='(a)') '	-bjAAAAMMQQ sortie de la base en jours depuis une date donnée.'
 	write(*,fmt='(a)') '	    La date est alors à fournir au format AAAAMMQQ ci-dessus.'
@@ -59,6 +157,9 @@ if(iarg.eq.0) then
 	write(*,fmt='(a)') '	-ep sortie de l''échéance du fichier en pas de temps.'
 	write(*,fmt='(a)') '	-eh sortie de l''échéance du fichier en heures,'
 	write(*,fmt='(a)') '	    arrondie à l''entier le plus proche.'
+	write(*,fmt='(a)') '	-ej sortie de l''échéance du fichier en jours.'
+	write(*,fmt='(a)') '	-var si on veut que les échéances ci-dessus soient celles des variables (ECHEANCEDV).'
+	write(*,fmt='(a)') '	     Par défaut l''écheance utilisée est celle de la prévision (ECHEANCE).'
 	write(*,fmt='(a)') '	-d   domaines: sortie de leur nombre.'
 	write(*,fmt='(a)') '	-dc  domaines: renseignements en clair sur chacun.'
 	write(*,fmt='(a)') '	-ddd domaines: tracé de ces domaines sur fichier type "dd".'
@@ -76,11 +177,13 @@ llb=.false.
 llbs=.false.
 llbq=.false.
 llbm=.false.
+llba=.false.
 llbj=.false.
 llbe=.false.
 llech2=.false.
 lle=.false.
 lles=.false.
+llej=.false.
 llep=.false.
 lleh=.false.
 lld=.false.
@@ -92,6 +195,7 @@ llg=.false.
 lltype=.false.
 lltout=.true.
 clnfe='DZ.lfa'
+llvar=.false.
 ificddh=0 ! nombre de fichiers de DDH à traiter.
 !
 ! Obtention des parametres d'entree par ligne de commande.
@@ -100,65 +204,73 @@ ierr=0
 do jarg=1,iarg
 	clarg=' '
 	call getargp(jarg,clarg)
-	call lonc(clarg,ilarg)
-	if(clarg(1:ilarg).eq.'-i') then
+	ilarg=len_trim(clarg)
+	if(clarg(1:ilarg) == '-i') then
 		lli=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-b') then
+	elseif(clarg(1:ilarg) == '-b') then
 		llb=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-bs') then
+	elseif(clarg(1:ilarg) == '-bs') then
 		llbs=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-bq') then
+	elseif(clarg(1:ilarg) == '-bq') then
 		llbq=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-bm') then
+	elseif(clarg(1:ilarg) == '-bm') then
 		llbm=.true.
 		lltout=.false.
-	elseif(clarg(1:3).eq.'-bj') then
+	elseif(clarg(1:ilarg) == '-ba') then
+		llba=.true.
+		lltout=.false.
+	elseif(clarg(1:3) == '-bj') then
 		llbj=.true.
 		read(clarg,fmt='(3x,i8)') idatebj
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-be') then
+	elseif(clarg(1:ilarg) == '-be') then
 		llbe=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-ech2') then
+	elseif(clarg(1:ilarg) == '-ech2') then
 		llech2=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-e') then
+	elseif(clarg(1:ilarg) == '-e') then
 		lle=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-es') then
+	elseif(clarg(1:ilarg) == '-es') then
 		lles=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-ep') then
+	elseif(clarg(1:ilarg) == '-ej') then
+		llej=.true.
+		lltout=.false.
+	elseif(clarg(1:ilarg) == '-ep') then
 		llep=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-eh') then
+	elseif(clarg(1:ilarg) == '-eh') then
 		lleh=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-d') then
+	elseif(clarg(1:ilarg) == '-d') then
 		lld=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-dc') then
+	elseif(clarg(1:ilarg) == '-dc') then
 		lldc=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-ddd') then
+	elseif(clarg(1:ilarg) == '-ddd') then
 		llddd=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-n') then
+	elseif(clarg(1:ilarg) == '-n') then
 		lln=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-nnn') then
+	elseif(clarg(1:ilarg) == '-nnn') then
 		llnnn=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-g') then
+	elseif(clarg(1:ilarg) == '-g') then
 		llg=.true.
 		lltout=.false.
-	elseif(clarg(1:ilarg).eq.'-type') then
+	elseif(clarg(1:ilarg) == '-type') then
 		lltype=.true.
 		lltout=.false.
+	elseif(clarg(1:ilarg) == '-var') then
+		llvar=.true.
 	else
 		!
 		!-------------------------------------------------
@@ -166,7 +278,7 @@ do jarg=1,iarg
 		!-------------------------------------------------
 		!
 		ificddh=ificddh+1
-		if(ificddh.gt.jparg) then
+		if(ificddh > jparg) then
 			!
 			! On va déborder physiquement le tableau clficddh.
 			!
@@ -178,6 +290,13 @@ do jarg=1,iarg
 		clficddh(ificddh)=clarg(1:ilarg)
 	endif
 enddo
+!
+!-------------------------------------------------
+! Constantes.
+!-------------------------------------------------
+!
+z180=180.
+zm180=-180.
 !
 ! -------------------------------------------------
 ! Boucle sur les ificddh fichiers de DDH à traiter.
@@ -215,19 +334,50 @@ do jficddh=1,ificddh
 	!
 	call lfalecc(iulent,'INDICE EXPERIENCE',1,clnamx,ilong,ierr)
 	!
-	! Lecture du 2eme    article: DATE.
+	! DATE.
 	!
 	call lfaleci(iulent,'DATE',11,idatef,ilong,ierr)
 	!
-	! Lecture du 3eme    article: DOCFICHIER.
+	! DOCFICHIER.
 	!
 	call lfaleci(iulent,'DOCFICHIER',17,idocfi,ilong,ierr)
 	idom=idocfi(15) ! nombre de domaines.
 	ilev=idocfi(6) ! nombre de niveaux.
 	!
-	! Lecture du 4eme    article: ECHEANCE.
+	!-------------------------------------------------
+	! ECHEANCE.
+	!-------------------------------------------------
 	!
 	call lfalecr(iulent,'ECHEANCE',1,zech,ilong,ierr)
+	!
+	!-------------------------------------------------
+	! ECHEANCEDV.
+	!-------------------------------------------------
+	!
+	call lfacas(iulent,'ECHEANCEDV',cltype,ilong,ierr)
+	if(ierr == 0) then
+		!
+		! Cet article existe bien dans le fichier.
+		! On le lit.
+		!
+		call lfalecr(iulent,'ECHEANCEDV',1,zechdv,ilong,ierr)
+	else
+		!
+		! Cet article n'existe pas dans le fichier.
+		! On assimile cette échéance à l'article ECHEANCE.
+		!
+		zechdv=zech
+	endif
+	!
+	!-------------------------------------------------
+	! Si l'utilisateur souhaite que l'échéance du fichier
+	! soit celle des variables, on force la 1ère
+	! à la valeur de la seconde.
+	!-------------------------------------------------
+	!
+	if(llvar) then
+		zech=zechdv
+	endif
 	if(llech2) then
 		!
 		!-------------------------------------------------
@@ -242,7 +392,7 @@ do jficddh=1,ificddh
 		idatef(2)=mod(idate,100) ; idate=idate/100
 		idatef(1)=idate
 	endif
-	if(zech.ge.259200.) then
+	if(zech >= 259200.) then
 		! Cas de runs de plus de 3 jours >> commentaire en jours
 		zecho=zech/86400.
 		clzue=' J'
@@ -258,43 +408,22 @@ do jficddh=1,ificddh
 	!
 	call reecar(zecho,2,2,clze,ilze)
 	clech=clze(1:ilze)//clzue
-	call lonc(clech,ilech)
-	!
-	! Lecture de l'ECHEANCEDV.
-	!
-	call lfacas(iulent,'ECHEANCEDV',cltype,ilong,ierr)
-	if(ierr.eq.0) then
-		!
-		! Cet article existe bien dans le fichier.
-		! On le lit.
-		!
-		call lfalecr(iulent,'ECHEANCEDV',1,zechdv,ilong,ierr)
-		if(zechdv.ge.259200.) then
-			! Cas de runs de plus de 3 jours >> commentaire en jours
-			zechdvo=zechdv/86400.
-			clzue=' J'
-		else
-			! Cas de runs de moins de 3 jours >> commentaire en heures
-			zechdvo=zechdv/3600.
-			clzue=' H'
-		endif
-		!
-		! Affichage de l'echeance avec deux chiffres apres la virgule.
-		! Si l'echeance est voisine d'un entier a mieux que 10**-5 pres,
-		! on l'affiche au format entier.
-		!
-		call reecar(zechdvo,2,2,clze,ilze)
-		clechdv=clze(1:ilze)//clzue
-		call lonc(clechdv,ilechdv)
+	ilech=len_trim(clech)
+	if(zechdv >= 259200.) then
+		! Cas de runs de plus de 3 jours >> commentaire en jours
+		zechdvo=zechdv/86400.
+		clzue=' J'
 	else
-		!
-		! Cet article n'existe pas dans le fichier.
-		! On assimile cette échéance à l'article ECHEANCE.
-		!
-		zechdv=zech
-		clechdv=clech
-		ilechdv=ilech
+		! Cas de runs de moins de 3 jours >> commentaire en heures
+		zechdvo=zechdv/3600.
+		clzue=' H'
 	endif
+	!
+	! Affichage de l'echeance avec deux chiffres apres la virgule.
+	! Si l'echeance est voisine d'un entier a mieux que 10**-5 pres,
+	! on l'affiche au format entier.
+	!
+	call reecar(zechdvo,2,2,clze,ilze)
 	!
 	! Impression de la valeur de ces articles documentaires.
 	!
@@ -302,7 +431,7 @@ do jficddh=1,ificddh
 		!
 		! Impression de l'indice expérience.
 		!
-		call lonc(clnamx,ilnamx)
+		ilnamx=len_trim(clnamx)
 		write(*,'(a)') clnamx(1:ilnamx)
 	endif
 	if(llb) then
@@ -330,11 +459,19 @@ do jficddh=1,ificddh
 		! Impression de la base, donnée par son mois réel: MM+(QQ-1)/31.
 		!
 		zmoisr=real(idatef(2))+real(idatef(3)-1)/31.
-		if(zmoisr.ge.10.) then
+		if(zmoisr >= 10.) then
 			write(*,'(f7.4)') zmoisr
 		else
 			write(*,'(f6.4)') zmoisr
 		endif
+	endif
+	if(llba) then
+		!
+		! Impression de la base, donnée par son année réelle: AAAA+(MM-1)/12.+(QQ-1)/365.2425+...
+		!
+		zanr=real(idatef(1))+real(idatef(2)-1)/12.+real(idatef(3)-1)/365.2425 &
+		& +real(idatef(4))/8765.82+real(idatef(5))/525949.2
+		write(*,'(f11.6)') zanr
 	endif
 	if(llbj) then
 		!
@@ -343,7 +480,7 @@ do jficddh=1,ificddh
 		idatecou=idatef(1)*10000+idatef(2)*100+idatef(3)
 		zdatecou=real(idatef(4))/24.+real(idatef(5))/1440.
 		call ecartdj(idatebj,idatecou,iecart)
-		if(zdatecou.eq.0.) then
+		if(zdatecou == 0.) then
 			!
 			!-------------------------------------------------
 			! L'heure est nulle.
@@ -359,7 +496,7 @@ do jficddh=1,ificddh
 			!-------------------------------------------------
 			!
 			zecart=iecart+zdatecou
-			if(zecart.ge.0.) then
+			if(zecart >= 0.) then
 				write(*,'(es13.7)') zecart
 			else
 				write(*,'(es14.7)') zecart
@@ -384,6 +521,14 @@ do jficddh=1,ificddh
 		! Impression de l'échéance en secondes.
 		!
 		write(clech,fmt='(f11.2)') zech
+		call fillzero(clech,clprint)
+		write(*,'(a)') clprint(1:len_trim(clprint))
+	endif
+	if(llej) then
+		!
+		! Impression de l'échéance en jours.
+		!
+		write(clech,fmt=*) zech/86400.
 		call fillzero(clech,clprint)
 		write(*,'(a)') clprint(1:len_trim(clprint))
 	endif
@@ -414,12 +559,12 @@ do jficddh=1,ificddh
 		! Impression de renseignements sur chacun des domaines.
 		!
 		zconrd=45./atan(1.)
-		if(idocfi(1).eq.1) then
+		if(idocfi(1) == 1) then
 			print*,'DOMAINES LIMITES'
-		elseif(idocfi(1).eq.5) then
+		elseif(idocfi(1) == 5) then
 			print*,'DOMAINE GLOBAL'
 			stop
-		elseif(idocfi(1).eq.6) then
+		elseif(idocfi(1) == 6) then
 			print*,'BANDES ZONALES'
 		else
 			print*,'ddhr ERREUR: type de domaine inconnu!...'
@@ -433,7 +578,7 @@ do jficddh=1,ificddh
 			open(iuldoc,file=clfdoc,form='formatted')
 			open(iuldta,file=clfdta,form='formatted')
 			clsaut='999.999 999.999' ! saut de plume.
-			call lonc(clsaut,ilsaut)
+			ilsaut=len_trim(clsaut)
 			write(iuldoc,fmt='(9a)') '#FORMAT=LLT'
 			write(iuldoc,'(a,i4.4,4(a,i2.2),3a)') '#DATE=',idatef(1),'-' &
 & 			,idatef(2),'-',idatef(3),' ',idatef(4),':',idatef(5) &
@@ -454,20 +599,20 @@ do jficddh=1,ificddh
 			! Pour chaque type de domaine, on affiche
 			! ses caractéristiques.
 			!
-			if(nint(zdocd(11)).eq.1.or.nint(zdocd(11)).eq.4) then
+			if(nint(zdocd(11)) == 1.or.nint(zdocd(11)) == 4) then
 				!
 				! Type point.
 				!
 				zlon=zconrd*zdocd(3)
 				zlat=zconrd*asin(zdocd(4))
-				zlon=zmodyx(zlon,-180.,180.)
+				zlon=zmodyx(zlon,zm180,z180)
 				print*,'	type point, longitude=',zlon,', latitude=',zlat
 				if(llddd) then
 					write(iuldta,fmt='(a)') clsaut(1:ilsaut)
 					write(iuldta,*) zlon,zlat
 					write(iuldta,*) zlon,zlat
 				endif
-			elseif(nint(zdocd(11)).eq.2) then
+			elseif(nint(zdocd(11)) == 2) then
 				!
 				! Type quadrilatère.
 				!
@@ -481,10 +626,10 @@ do jficddh=1,ificddh
 				zlat3=zconrd*asin(zdocd(8))
 				zlat4=zconrd*asin(zdocd(10))
 				!
-				zlon1=zmodyx(zlon1,-180.,180.)
-				zlon2=zmodyx(zlon2,-180.,180.)
-				zlon3=zmodyx(zlon3,-180.,180.)
-				zlon4=zmodyx(zlon4,-180.,180.)
+				zlon1=zmodyx(zlon1,zm180,z180)
+				zlon2=zmodyx(zlon2,zm180,z180)
+				zlon3=zmodyx(zlon3,zm180,z180)
+				zlon4=zmodyx(zlon4,zm180,z180)
 				!
 				print*,'	type quadrilatère'
 				print*,'	coin1: longitude=',zlon1,', latitude=',zlat1
@@ -499,18 +644,18 @@ do jficddh=1,ificddh
 					write(iuldta,*) zlon4,zlat4
 					write(iuldta,*) zlon1,zlat1
 				endif
-			elseif(nint(zdocd(11)).eq.3) then
+			elseif(nint(zdocd(11)) == 3) then
 				!
 				! Type rectangle.
 				!
 				zlon1=zconrd*zdocd(3)
-				zlat1=zconrd*asin(min(1.,max(-1.,zdocd(4))))
-				zlon2=zconrd*zdocd(5)
-				zlat2=zconrd*asin(min(1.,max(-1.,zdocd(8))))
+                                zlat1=zconrd*asin(min(1._8,max(-1._8,zdocd(4))))
+                                zlon2=zconrd*zdocd(5)
+                                zlat2=zconrd*asin(min(1._8,max(-1._8,zdocd(8))))
 				!
-				zlon1=zmodyx(zlon1,-180.,180.)
-				zlon2=zmodyx(zlon2,-180.,180.)
-				if(zlon2.lt.zlon1) zlon2=zlon2+360.
+				zlon1=zmodyx(zlon1,zm180,z180)
+				zlon2=zmodyx(zlon2,zm180,z180)
+				if(zlon2 < zlon1) zlon2=zlon2+360.
 				!
 				print*,'	type rectangle'
 				print*,'	coin1: longitude=',zlon1,', latitude=',zlat1
@@ -523,26 +668,26 @@ do jficddh=1,ificddh
 					write(iuldta,*) zlon1,zlat2
 					write(iuldta,*) zlon1,zlat1
 				endif
-			elseif(nint(zdocd(11)).eq.5) then
+			elseif(nint(zdocd(11)) == 5) then
 				!
 				! Type globe.
 				!
 				print*,'	type globe entier'
-			elseif(nint(zdocd(11)).eq.6) then
+			elseif(nint(zdocd(11)) == 6) then
 				!
 				! Type bande zonale.
 				!
 				zlat=zconrd*asin(zdocd(4))
-				print*,'	type bande zonale, de latitude ',zlat
+				zlat1=zconrd*asin(1.-(float(jdom-1))*2./float(idocfi(15)))
+				zlat2=zconrd*asin(1.-(float(jdom))*2./float(idocfi(15)))
+				print*,'	type bande zonale, de latitude nord ',zlat1,', moyenne ',zlat,', sud ',zlat2
 				if(llddd) then
-					zlat1=zconrd*asin(1.-(float(jdom-1))*2./float(idocfi(15)))
-					zlat2=zconrd*asin(1.-(float(jdom))*2./float(idocfi(15)))
 					write(iuldta,fmt='(a)') clsaut(1:ilsaut)
-					write(iuldta,*) -180.,zlat1
-					write(iuldta,*)  180.,zlat1
-					write(iuldta,*)  180.,zlat2
-					write(iuldta,*) -180.,zlat2
-					write(iuldta,*) -180.,zlat1
+					write(iuldta,*) zm180,zlat1
+					write(iuldta,*)  z180,zlat1
+					write(iuldta,*)  z180,zlat2
+					write(iuldta,*) zm180,zlat2
+					write(iuldta,*) zm180,zlat1
 				endif
 			else
 				print*,'ddhr ERREUR: le type de domaine ',nint(zdocd(11)),' n''est pas traité actuellement!...'
@@ -601,7 +746,7 @@ do jficddh=1,ificddh
 			enddo
 		enddo
 		do jlev=1,ilev
-			if(jlev.eq.1) then
+			if(jlev == 1) then
 				zpression=0.5*zpres(jlev)
 			else
 				zpression=0.5*(zpres(jlev)+zpres(jlev-1))

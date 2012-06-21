@@ -339,6 +339,7 @@ DO JL = NFLEVG, 1, -1
    & ZCPD(KSTART:KEND)*PPDM(KSTART:KEND, JL)  
 
   ! geopotential difference across layer
+  ! be careful ZDPHI (>0) is in fact -delta phi)
   ZDPHI(KSTART:KEND) = ZLNPR(KSTART:KEND, JL)*ZRTR(KSTART:KEND)
 
   ! computation of X-term

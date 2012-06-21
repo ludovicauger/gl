@@ -14,11 +14,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA   
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LSIDG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,&
- & LIMPF    ,LELTRA  
+USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LIMPF    ,LELTRA   ,LSIDG
 USE YOMGEM   , ONLY : RSTRET
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMTRSL  , ONLY : NTRSLTYPE
@@ -150,7 +149,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -196,27 +194,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT5(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT5L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT5M(NPROMA) 
-! - geometry, orography:
-! - time 0.
-! - time 5 (trajectory).
-! - time 9:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPNLT9 (NPROMA)
-! - time 9 (trajectory):
 REAL(KIND=JPRB) :: ZUT95   (NPROMA)
 REAL(KIND=JPRB) :: ZVT95   (NPROMA)
 REAL(KIND=JPRB) :: ZSPNLT95(NPROMA)
-! - other:
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZDUM(NPROMA)
-
-INTEGER(KIND=JPIM) :: IEND, IENDC, &
- & IPCT, IST, ISTC, &
- & JROF  
-
+INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JROF  
 LOGICAL :: LLFSTEP, LLLSTEP, LLSHW, LLVEQ
 REAL(KIND=JPRB) :: ZBT, ZDT, ZTE
-! - useless dummy arguments if "lvercor=.f.":
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gptf2.intfb.h"
@@ -225,10 +217,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG2TL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG2TL',0,ZHOOK_HANDLE)
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
   ZTE=1.0_JPRB

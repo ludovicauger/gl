@@ -1,6 +1,6 @@
 SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
- & PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSVT0,PSPT0,&
- & PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSVT1,PSPT1)  
+ & PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSPT0,&
+ & PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSPT1)  
 
 !      JBVCOORD_INTERPOLATE - Interpolation to and from Jb vertical levels
 
@@ -19,7 +19,6 @@ SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
 !       PHGT0  - temperature
 !       PQT0   - specific humidity
 !       PO3T0  - ozone
-!       PSVT0  - passive tracer
 
 !     Output:
 !       PVORT1 - vorticity
@@ -27,7 +26,6 @@ SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
 !       PHGT1  - temperature
 !       PQT1   - specific humidity
 !       PO3T1  - ozone
-!       PSVT1  - passive tracer
 
 !     Author:  M. Fisher    *ECMWF*
 !     -------
@@ -41,9 +39,11 @@ SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMFCEB  , ONLY : GPBUF_JBVCOORD
 USE YOM_YGFL , ONLY : YO3
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -55,28 +55,34 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHGTT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3T0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVT0(NPROMA,NFLEVG,NFPASS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVORT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHGTT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO3T1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVT1(NPROMA,NFLEVG,NFPASS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT1(NPROMA) 
-INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JPASS, IDIRECTION
 
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JPASS, IDIRECTION
 REAL(KIND=JPRB) :: Z_LEVEL(NPROMA,NFLEVG,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (CDCONF=='M') THEN
   IDIRECTION=1
 ELSEIF (CDCONF=='N') THEN
@@ -100,17 +106,18 @@ CALL SC2RDG(GPBUF_JBVCOORD,IPCT,KSTGLO,ISTC,IENDC,Z_LEVEL)
 CALL TE_INTERP (PVORT0,PVORT1)
 CALL TE_INTERP (PDIVT0,PDIVT1)
 CALL TE_INTERP (PHGTT0,PHGTT1)
+
+! == this part must probably be updated with a loop on 'jgfl' ==
+! == quid in a dry model ??? ===================================
 CALL TE_INTERP (PQT0  ,PQT1  )
-
 IF (YO3%LSP) CALL TE_INTERP (PO3T0,PO3T1)
-
-DO JPASS=1,NFPASS
-  CALL TE_INTERP (PSVT0(:,:,JPASS),PSVT1(:,:,JPASS))
-ENDDO
+! ==============================================================
 
 PSPT1(IST:IEND) = PSPT0(IST:IEND)
 
 IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 CONTAINS
 SUBROUTINE TE_INTERP (PIN,POUT)
@@ -149,4 +156,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('TE_INTERP',1,ZHOOK_HANDLE)
 END SUBROUTINE TE_INTERP
+
+!     ------------------------------------------------------------------
 END SUBROUTINE JBVCOORD_INTERPOLATE

@@ -40,6 +40,7 @@ SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 !        Modified : 98-01-21 F.Veerse Remove RSTATI which is exclusively
 !                                     dedicated to the radiation scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Desroziers 04-06-18 LDSLOT actually INTENT(INOUT)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +56,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(OUT)   :: LDSLOT 
+LOGICAL           ,INTENT(INOUT) :: LDSLOT 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KACTIM 
 LOGICAL :: LLFIRST
 

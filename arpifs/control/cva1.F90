@@ -21,7 +21,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
  & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP  
-USE YOMPHY0  , ONLY : USURIC   ,ECMNP    ,ALMAV    ,BEDIFV   ,UHDIFV
+USE YOMPHY0  , ONLY :    ECMNP  
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
@@ -100,6 +100,7 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        P.Moll      : 99-08-03 - previous call of SUCOS if MF  
 !        Y.Tremolet  : 00-06-16 - Split into CVA1, CVA2 and FORECAST_ERROR.
 !        C. Temperton: 00-11-06 - bugfix for ozone advection.
+!        C. Loo      : 03-12-03 - changed set-up of MF simplified physics 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -251,11 +252,7 @@ IF(NCONF == 131) THEN
         LNEIGE=.TRUE.
         LSPHLC=.FALSE.
         ECMNP=7000._JPRB
-        USURIC=0.0_JPRB
         XMULAF=0.0_JPRB
-        ALMAV=75.
-        BEDIFV=0.4
-        UHDIFV=4.E-04
       ELSE
         LSPHLC=.TRUE.
         LVDFLC=.TRUE.

@@ -150,6 +150,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSMI     = 6
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR1    = 7
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR2    = 8
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =21
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AIRS     =11
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
@@ -157,14 +158,14 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & ,'SSMI    ','VTPR1   ','VTPR2   ','        ','        '&
  & ,'AIRS    ','        ','        ','        ','        '&
  & ,'        ','        ','        ','        ','METEOSAT'&
- & ,'        ','GOESIMG ','        ','        ','        '&
+ & ,'MSG     ','GOESIMG ','        ','        ','        '&
  & ,'        ','        ','        ','        ','        '/)  
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
- & (/20,4,3,15,5,0,7,8,8,0,0,2378,0,0,0,0,0,0,0,0,2,0,4,0,0,0,0,0,0,0,0/)  
+ & (/20,4,3,15,5,0,7,8,8,0,0,2378,0,0,0,0,0,0,0,0,2,8,4,0,0,0,0,0,0,0,0/)  
 ! AIRS could be 2378 or 324 ?
 
 ! Define for which sensors cloudy radiance calculations should be performed.

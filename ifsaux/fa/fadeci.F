@@ -19,6 +19,13 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+C     Modifications
+C     -------------
+C
+C  Avril 2004, D. Paradis, DSI/DEV:
+C
+C    -Declaration ICHAUX en ALLOCATABLE, KCHAMP en profil implicite (gain mem.)
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -26,7 +33,7 @@ C
 C
       INTEGER KREP, KRANG, KLONGA
 C
-      INTEGER (KIND=JPDBLE) KVALCO(*)
+      INTEGER (KIND=JPDBLE) KVALCO(*), KCHAMP(*)
 C
       LOGICAL LDCOSP
 C
@@ -40,7 +47,7 @@ C
       INTEGER IVALC3, IVALC4, IVALC5, IJLENV, IJLENF, IDIZAI, IUNITE
       INTEGER INUMER
 C
-      INTEGER (KIND=JPDBLE) KCHAMP(JPXCHA), ICHAUX(JPXCHA)
+      INTEGER (KIND=JPDBLE), ALLOCATABLE :: ICHAUX(:)
       INTEGER IB1PAR (JPLB1P), IB2PAR (JPLB2P)
 C
       LOGICAL LLARPE, LLMLAM, LLCOSP
@@ -122,6 +129,9 @@ C
         IVALC4=KVALCO(4)
         IVALC5=KVALCO(5)
         IF (LDCOSP.AND.LLMLAM) THEN
+C
+          ALLOCATE (ICHAUX (ILCHAM))
+C
           ITRONC=MTRONC(IRANGC)
           ISTRIA=NOZPAR(4,IRANGC)-NOZPAR(3,IRANGC)+1
           DO 310 JTRON=1,ITRONC 
@@ -131,7 +141,7 @@ C
  310      CONTINUE
           IILCHAM=ILCHAM-ISTRIA
           CALL DECOGA(ICHAUX,IILCHAM,INBITS,NBIMAC,IB1PAR,IB2PAR,
-     S               ZFOHYB(1),2,KVALCO(IDECAL+1),JPXCHA-IDECAL,
+     S               ZFOHYB(1),2,KVALCO(IDECAL+1),KLONGA-IDECAL,
      S               INDECO,IJLENV,IJLENF,ICPACK,IPUILA,IERR,
      S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
 C
@@ -161,9 +171,12 @@ C
           IIND=IIND+1        
           KCHAMP(J)=ICHAUX(IIND)
  320      CONTINUE          
+C
+          IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
+C
         ELSE                         
           CALL DECOGA (KCHAMP,ILCHAM,INBITS,NBIMAC,IB1PAR,IB2PAR,
-     S               ZFOHYB(1),2,KVALCO(IDECAL+1),JPXCHA-IDECAL,
+     S               ZFOHYB(1),2,KVALCO(IDECAL+1),KLONGA-IDECAL,
      S               INDECO,IJLENV,IJLENF,ICPACK,IPUILA,IERR,
      S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
 C

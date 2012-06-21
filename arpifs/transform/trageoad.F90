@@ -1,18 +1,17 @@
 SUBROUTINE TRAGEOAD(KULROTC,KULDICO,KULOUT,&
- & KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,&
- & KUMCP,KMYMS,KNCMAX,KACM0,&
- & KCPEC2,KSPORTS,KTYP,KDIR,PRLOCEN,PRLOREC,&
- & PSPECS,PSPECC)  
+ & KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,&
+ & KACM0,KCPEC2,KUMCP,KMYMS,KSPORTS,KTYP,KDIR,&
+ & PRLOCEN,PRLOREC,PSPECS,PSPECC)  
 #ifdef DOC
 
 !***  *TRAGEOAD* - Stretching and rotations in spectral space.
 !                  Adjoint.
-!                  Transforms spectral fields of the work sphere (lower
-!                    troncature KNSMAX) into spectral fields of the
-!                    geographical sphere (upper troncature KNCMAX) if KDIR=-1.
+!                  Transforms spectral fields of the computational sphere (lower
+!                    truncation KNSMAX) into spectral fields of the
+!                    geographical sphere (upper truncation KNCMAX) if KDIR=-1.
 !                  Transforms spectral fields of the geographical sphere (upper
-!                    troncature KNCMAX) into spectral fields of the
-!                    work sphere (lower troncature KNSMAX) if KDIR=1.
+!                    truncation KNCMAX) into spectral fields of the
+!                    computational sphere (lower truncation KNSMAX) if KDIR=1.
 !                  Reading on dilatation/rotation matrices is made on a LFI
 !                    file.
 
@@ -21,11 +20,7 @@ SUBROUTINE TRAGEOAD(KULROTC,KULDICO,KULOUT,&
 
 !**   Interface.
 !     ----------
-!         *CALL* TRAGEOAD(KULROTC,KULDICO,KULOUT,
-!                         KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,
-!                         KUMCP,KMYMS,KNCMAX,KACM0,
-!                         KCPEC2,KSPORTS,KTYP,KDIR,PRLOCEN,PRLOREC,
-!                         PSPECS,PSPECC)
+!         *CALL* TRAGEOAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,19 +32,21 @@ SUBROUTINE TRAGEOAD(KULROTC,KULDICO,KULOUT,&
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
-!      KNSMAX      - Smaller troncature (work sphere).                (INPUT)
+!      KNSMAX      - Smaller truncation (computational sphere).       (INPUT)
 !      KASM0       - KASM0(JM): index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=JM,n=JM)
-!                    for the smaller troncature.
+!                    for the smaller truncation.
 !      KSPEC2      - Dimension for spectral array PSPECS.             (INPUT)
-!      KUMCP       - Number of spectral waves handled by this         (INPUT)
+!      KUMTP       - Number of spectral waves handled by this         (INPUT)
 !                    processor for KNSMAX
-!      KMYMS       - actual wave numbers handled by this processor    (INPUT)
-!      KNCMAX      - Larger troncature (geographical sphere).         (INPUT)
+!      KNCMAX      - Larger truncation (geographical sphere).         (INPUT)
 !      KACM0       - KACM0(JM): index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=JM,n=JM)
-!                    for the larger troncature.
+!                    for the larger truncation.
 !      KCPEC2      - Dimension for spectral array PSPECC.             (INPUT)
+!      KUMCP       - Number of spectral waves handled by this         (INPUT)
+!                    processor for KNCMAX
+!      KMYMS       - actual wave numbers handled by this processor    (INPUT)
 !      KSPORTS     - KSPORTS=1: with rotation.                        (INPUT)
 !                    KSPORTS=0: without rotation.
 !      KTYP        - KTYP=1: KFIELD is the first dimension of         (INPUT)
@@ -80,11 +77,11 @@ SUBROUTINE TRAGEOAD(KULROTC,KULDICO,KULOUT,&
 !     Externals.
 !     ----------
 !       Calls SPORTSAD,SPOLTS,SPODTSAD.
-!       Called by MO3DPRJAD and NNMI2AD.
 
 !     Reference.
 !     ----------
 !        ARPEGE/IFS note number 19 (in French).
+!        ARPEGE/IFS documentation about conf 911, 912, TRAGEO.
 
 !     Author.
 !     -------
@@ -98,29 +95,34 @@ SUBROUTINE TRAGEOAD(KULROTC,KULDICO,KULOUT,&
 !        Modification (setup of loacl arrays) by D. Giard : 95-09-06
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.YESSAD     : Jan 2004 : debug parallel version.
 !     ------------------------------------------------------------------
 #endif
 
-!     INPUT:
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP     ,ONLY : MYSETW
+USE YOMCT0    ,ONLY : NPRTRW
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KUMCP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMCP 
 INTEGER(KIND=JPIM)               :: KULROTC ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KULDICO ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASM0(0:KNSMAX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMYMS(1:KUMCP) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMTP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KACM0(0:KNCMAX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMYMS(1:KUMCP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPORTS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
@@ -128,23 +130,43 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRLOREC 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPECS(KFIELD*KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPECC(KFIELD*KCPEC2) 
-!     INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPECS(KFLDSUR,KSPEC2),ZSPECC(KFLDSUR,KCPEC2)
 REAL(KIND=JPRB) :: ZSPEKC(KFLDSUR,KCPEC2)
-
+INTEGER(KIND=JPIM) :: INPROCM(0:KNCMAX)
+INTEGER(KIND=JPIM) :: INACM0(0:KNCMAX)
+INTEGER(KIND=JPIM) :: INUMCPP(NPRTRW)
+INTEGER(KIND=JPIM) :: INCPEC
+INTEGER(KIND=JPIM) :: INCPEC2
+INTEGER(KIND=JPIM) :: INCPEC2MX
+INTEGER(KIND=JPIM) :: IPOSSP(NPRTRW+1)
+INTEGER(KIND=JPIM) :: IMYMS(KNCMAX+1)
+INTEGER(KIND=JPIM) :: IDUM
 INTEGER(KIND=JPIM) :: ITYP2, JFIELD, JSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "spodtsad.intfb.h"
 #include "spolts.intfb.h"
 #include "sportsad.intfb.h"
+#include "suwavedi.intfb.h"
+#include "trmton.intfb.h"
+#include "trntom.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('TRAGEOAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !        0.    DUMMY ARGUMENTS CHECKING.
 !        -------------------------------
 
-!     * KFLDSUR:
-IF (LHOOK) CALL DR_HOOK('TRAGEOAD',0,ZHOOK_HANDLE)
+! * KFLDSUR:
 IF (KFLDSUR < KFIELD) THEN
   WRITE (KULOUT,'(A)')&
    & ' FATAL  : KFLDSUR MUST BE GREATER OR EQUAL THAN KFIELD.'  
@@ -153,31 +175,41 @@ ELSEIF (MOD(KFLDSUR,2) == 0) THEN
   WRITE (KULOUT,'(A)')&
    & ' WARNING: KFLDSUR=ODD NUMBER WOULD BE BETTER FOR OPTIMIZATION.'  
 ENDIF
-!     * KNSMAX,KNCMAX:
+! * KNSMAX,KNCMAX:
 IF (KNCMAX < KNSMAX) THEN
   WRITE (KULOUT,'(A)')&
    & ' FATAL  : KNCMAX MUST BE GREATER OR EQUAL THAN KNSMAX.'  
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF
-!     * KDIR:
+! * KDIR:
 IF (IABS(KDIR) /= 1) THEN
   WRITE (KULOUT,'(A)')' FATAL  : KDIR MUST BE EQUAL TO 1 OR -1.'
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF
-!     * KTYP:
+! * KTYP:
 IF (KTYP /= 1.AND.KTYP /= 2) THEN
   WRITE (KULOUT,'(A)')' FATAL  : KTYP MUST BE EQUAL TO 1 OR 2.'
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF
-!     * KSPORTS:
+! * KSPORTS:
 IF (KSPORTS /= 0.AND.KSPORTS /= 1) THEN
   WRITE (KULOUT,'(A)')' FATAL  : KSPORTS MUST BE EQUAL TO 0 OR 1.'
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF
-IF (.TRUE.) THEN
-  WRITE (KULOUT,'(A)') ' PARALLEL VERSION NOT YET IMPLEMENTED'
-  CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
-ENDIF
+
+!     ------------------------------------------------------------------
+
+!        1.    PRELIMINARY CALCULATIONS.
+!        -------------------------------
+
+CALL SUWAVEDI(KNCMAX,KNCMAX,NPRTRW,MYSETW,INACM0,IDUM,INPROCM,INUMCPP, &
+ & INCPEC,INCPEC2,INCPEC2MX,IPOSSP,IMYMS)
+
+!     ------------------------------------------------------------------
+
+!        5.    INITIAL MEMORY TRANSFER
+!              AND OVERDIMENSIONING MANAGEMENT.
+!        --------------------------------------
 
 DO JFIELD=1,KFIELD
   DO JSE=1,KSPEC2
@@ -190,10 +222,6 @@ DO JFIELD=1,KFIELD
     ZSPEKC(JFIELD,JSE)= 0.0_JPRB
   ENDDO
 ENDDO
-
-!        4.    INITIAL MEMORY TRANSFER
-!              AND OVERDIMENSIONING MANAGEMENT.
-!        --------------------------------------
 
 IF (KDIR == -1) THEN
   IF (KTYP == 1) THEN
@@ -225,18 +253,21 @@ ELSEIF (KDIR == 1) THEN
   ENDIF
 ENDIF
 
-!        2. and 3.   ROTATION AND DILATATION.
+!     ------------------------------------------------------------------
+
+!        3. and 4.   ROTATION AND DILATATION.
 !        ------------------------------------
 
 IF (KDIR == 1) THEN
 
-!      Geographical sphere (upper troncature KNCMAX)
-!      ------> Work sphere (lower troncature KNSMAX).
+!      Geographical sphere (upper truncation KNCMAX)
+!      ------> Computational sphere (lower truncation KNSMAX).
 
   IF (KSPORTS == 1) THEN
 
 !      --- DILATATION+ROTATION. ---
 
+    CALL TRMTON(KCPEC2,KNCMAX,KFLDSUR,INACM0,INPROCM,ZSPECC)
     IF (ABS(PRLOCEN-PRLOREC) >= 1.E-14_JPRB) THEN
       CALL SPOLTS(KULOUT,KFIELD,KFLDSUR,KNCMAX,KACM0,KCPEC2,&
        & KUMCP,KMYMS,PRLOCEN-PRLOREC,ZSPECC,ZSPEKC)  
@@ -254,8 +285,9 @@ IF (KDIR == 1) THEN
       ITYP2=1
     ENDIF
     CALL SPORTSAD(KULROTC,KULOUT,KFIELD,KFLDSUR,&
-     & KNSMAX,KNCMAX,KACM0,KCPEC2,&
+     & KNSMAX,KNCMAX,KACM0,KCPEC2,KUMCP,KMYMS,&
      & ITYP2,'MATROTC',ZSPECC,ZSPEKC)  
+    CALL TRNTOM(KCPEC2,KNCMAX,KFLDSUR,INACM0,INPROCM,ZSPECC)
 
     IF (KNSMAX == KNCMAX) THEN
       DO JFIELD=1,KFIELD
@@ -265,8 +297,8 @@ IF (KDIR == 1) THEN
       ENDDO
     ELSE
       CALL SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,&
-       & KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,&
-       & 1,ZSPECS,ZSPECC)  
+       & KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
+       & KMYMS,1,ZSPECS,ZSPECC)  
     ENDIF
 
   ELSEIF (KSPORTS == 0) THEN
@@ -281,16 +313,16 @@ IF (KDIR == 1) THEN
       ENDDO
     ELSE
       CALL SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,&
-       & KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,&
-       & 1,ZSPECS,ZSPECC)  
+       & KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
+       & KMYMS,1,ZSPECS,ZSPECC)  
     ENDIF
 
   ENDIF
 
 ELSEIF (KDIR == -1) THEN
 
-!      Work sphere (lower troncature KNSMAX)
-!      ------> Geographical sphere (upper troncature KNCMAX).
+!      Computational sphere (lower truncation KNSMAX)
+!      ------> Geographical sphere (upper truncation KNCMAX).
 
   IF (KSPORTS == 1) THEN
 
@@ -304,8 +336,8 @@ ELSEIF (KDIR == -1) THEN
       ENDDO
     ELSE
       CALL SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,&
-       & KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,&
-       & -1,ZSPECS,ZSPECC)  
+       & KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
+       & KMYMS,-1,ZSPECS,ZSPECC)  
     ENDIF
 
     IF(KNSMAX == KNCMAX) THEN
@@ -313,8 +345,9 @@ ELSEIF (KDIR == -1) THEN
     ELSE
       ITYP2=-1
     ENDIF
+    CALL TRMTON(KCPEC2,KNCMAX,KFLDSUR,INACM0,INPROCM,ZSPECC)
     CALL SPORTSAD(KULROTC,KULOUT,KFIELD,KFLDSUR,&
-     & KNSMAX,KNCMAX,KACM0,KCPEC2,&
+     & KNSMAX,KNCMAX,KACM0,KCPEC2,KUMCP,KMYMS,&
      & ITYP2,'MATROTC',ZSPEKC,ZSPECC)  
 
     IF (ABS(PRLOCEN-PRLOREC) >= 1.E-14_JPRB) THEN
@@ -327,6 +360,7 @@ ELSEIF (KDIR == -1) THEN
         ENDDO
       ENDDO
     ENDIF
+    CALL TRNTOM(KCPEC2,KNCMAX,KFLDSUR,INACM0,INPROCM,ZSPECC)
 
   ELSEIF (KSPORTS == 0) THEN
 
@@ -340,15 +374,17 @@ ELSEIF (KDIR == -1) THEN
       ENDDO
     ELSE
       CALL SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,&
-       & KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,&
-       & -1,ZSPECS,ZSPECC)  
+       & KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
+       & KMYMS,-1,ZSPECS,ZSPECC)  
     ENDIF
 
   ENDIF
 
 ENDIF
 
-!        1.    FINAL MEMORY TRANSFER
+!     ------------------------------------------------------------------
+
+!        2.    FINAL MEMORY TRANSFER
 !              AND OVERDIMENSIONING MANAGEMENT.
 !        --------------------------------------
 
@@ -381,6 +417,8 @@ ELSEIF (KDIR == -1) THEN
     ENDDO
   ENDIF
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRAGEOAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRAGEOAD

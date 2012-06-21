@@ -8,7 +8,7 @@ USE YOMCT0 , ONLY : LVSLWBC  ,LFULLIMP ,LELAM    ,LRUBC    ,&
  & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
+USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
  & ND4SYS   ,LSLHD  
 
 #ifdef DOC
@@ -27,7 +27,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
 !           dynamical variables currently set-up in SUCT0.
 !           The variables of YOMCT0/SUCT0/NAMCT0 which would be good candidates
 !           to be moved towards YOMDYNA/SUDYNA/NAMDYNA in the future are:
-!            LSLAG,LAPRXPK,LTWOTL,LSITRIC,LSPRT,LRUBC,LREGETA,LSIDG,NOPGMR,
+!            LSLAG,LAPRXPK,LTWOTL,LSITRIC,LSPRT,LRUBC,LREGETA,
 !            LVSVWBC,LFULLIMP,LVERTFE,LPC_OLD,LPC_NOTR,LPC_XIDT,LPC_NESC,LPC_FULL.
 !           The moving of LRFRIC,LNHDYN,LVERCOR is also questionable. 
 
@@ -73,9 +73,10 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
-! * LOCAL SCALAR INTEGERS:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -86,15 +87,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namdyna.h"
 
+IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 LGWADV=.FALSE.
 LRDBBC=.FALSE.
-LNEWHDU=.FALSE.
 NVDVAR=0
 NPDVAR=0
 ND4SYS=0
@@ -290,7 +291,6 @@ ENDIF
 WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
-WRITE(UNIT=KULOUT,FMT='('' LNEWHDU = '',L2)') LNEWHDU
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I2)') ND4SYS

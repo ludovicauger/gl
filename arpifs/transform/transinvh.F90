@@ -28,20 +28,18 @@ SUBROUTINE TRANSINVH(CDCONF)
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
-!    R. El Khatib : 01-03-07 Fix
-!    P.Smolikova  : 02-09-30 Interface to INI2SCAN2M for d4 in NH
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 01-03-07 Fix
+!        P.Smolikova  : 02-09-30 Interface to INI2SCAN2M for d4 in NH
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC , NOPGMR 
-USE YOMCT2   , ONLY : NSTAR2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMINI   , ONLY : LINITER
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
  & SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
  & SPSP     ,SP5SP    ,&
@@ -49,9 +47,10 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
 USE YOMDIM     , ONLY : LADER   ,NPROMA   ,NGPBLKS
 USE YOMOMPDIST , ONLY : GPP
 USE YOMFPDIM , ONLY : NFPGT0B
-USE YOMFHD   , ONLY : LFGPHD
 USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S
 USE YOMGFL   , ONLY : GFL,GFL5
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -74,10 +73,15 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+
+!     ------------------------------------------------------------------
+
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP,LLFSCOMP
 LOGICAL :: LLHFP
 INTEGER(KIND=JPIM) :: IMAXFLDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "transinv_mdl.h"
@@ -89,6 +93,9 @@ END INTERFACE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRANSINVH',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
  & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  
@@ -97,9 +104,7 @@ LLBEHK = CDCONF(2:2) == 'B'.OR.CDCONF(2:2) == 'E'.OR.CDCONF(2:2) == 'H'.OR.&
 LLCFIL = CDCONF(2:2) == 'C'.OR.CDCONF(2:2) == 'F'.OR.CDCONF(2:2) == 'I'.OR.&
  & CDCONF(2:2) == 'L'  
 LLP    = CDCONF(2:2) == 'P'
-LLFSCOMP = LLDERR .AND. ((LRFRIC.AND.LSLAG.AND.NCONF == 1) .OR. &
- & (NOPGMR == 4 .AND. ((.NOT.LINITER).OR.(NSTEP>NSTAR2))&
- & .AND. LFGPHD))  
+LLFSCOMP = LLDERR .AND. (LRFRIC.AND.LSLAG.AND.NCONF == 1)
 
 LLHFP =   (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
  & .OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&
@@ -138,8 +143,8 @@ ELSEIF(LLP) THEN
 ELSE
   CALL ABOR1(' TRANSINVH - CONFIGURATION NOT SUPPORTED 4')
 ENDIF
-IF (LHOOK) CALL DR_HOOK('TRANSINVH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSINVH',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSINVH

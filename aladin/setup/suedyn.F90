@@ -47,6 +47,7 @@ SUBROUTINE SUEDYN
 !        Modified : 02-04-11 A. Bogatchev : Adding TCDIS
 !        Modified : 03-10-01 C.Moussy : count the number of coupling fields
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
 
 !     ------------------------------------------------------------------
 
@@ -57,14 +58,17 @@ USE YOMCT0   , ONLY : LRUBC    ,NSTOP    ,LFPART2
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX    ,NFLEVG
 USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
+USE YOMDYNA  , ONLY : LSLHD
 USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS, NDIMCPL
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YEMLAP   , ONLY : NCPLN    ,NPNE
 USE YOMINI   , ONLY : NEINI
-
 USE YOM_YGFL , ONLY : YGFL,YGFLC
+USE YOMCT3   , ONLY : LRECALL_SUHDF_IN_CNT4
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -73,24 +77,34 @@ INTEGER(KIND=JPIM) :: JM, JN, ICPL, JFL
 REAL(KIND=JPRB) :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suehdf.intfb.h"
 #include "suehel.intfb.h"
+#include "sueldynb.intfb.h"
 
 #include "nemdyn.h"
 
 !     ------------------------------------------------------------------
-!*    1. Set default values
-!        ------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1.    Set default values
+!        ------------------------
+
 TEFRCL=TSTEP
 HDRUBC=0.0_JPRB
 TCDIS=0.5_JPRB
 
 !     ------------------------------------------------------------------
-!*    2. Modify default value and print the final one
-!        --------------------------------------------
+
+!*       2.    Modify default value and print the final one
+!        --------------------------------------------------
+
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
 
@@ -135,7 +149,14 @@ NDIMCPL=ICPL
 
 !     ------------------------------------------------------------------
 
-!*       3.    SOLVE INVERSE HELMHOLTZ EQUATION
+!*       3.    ALLOCATE SOME ARRAYS.
+!              ---------------------
+
+CALL SUELDYNB
+
+!     ------------------------------------------------------------------
+
+!*       4.    SOLVE INVERSE HELMHOLTZ EQUATION
 !              --------------------------------
 
 IF (NFLEVG > 1 .AND. ((NSTOP > 0 .OR. NEINI > 0) .AND. .NOT.LFPART2)) THEN
@@ -145,14 +166,15 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    INITIALIZE HORIZONTAL DIFFUSION.
+!*       5.    INITIALIZE HORIZONTAL DIFFUSION.
 !              --------------------------------
 
-CALL SUEHDF
+CALL SUEHDF(LSLHD)
+LRECALL_SUHDF_IN_CNT4=.FALSE.
 
 !     ------------------------------------------------------------------
 
-!*       5.    INITIALIZE RADIATIVE UPPER BDY CONDICITON COEFF.
+!*       6.    INITIALIZE RADIATIVE UPPER BDY CONDICITON COEFF.
 !              ------------------------------------------------
 
 IF (LRUBC) THEN
@@ -173,5 +195,8 @@ IF (LRUBC) THEN
     ENDDO
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

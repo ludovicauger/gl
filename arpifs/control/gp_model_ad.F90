@@ -41,6 +41,7 @@ SUBROUTINE GP_MODEL_AD(CDCONF,LDALT0)
 !     G.Mozdzynski 02-10-01: support for radiation on-demand comms
 !     J.Vivoda     02-03   : PC schemes for NH dynamics (LPC_XXXX keys) 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     C. Fischer   04-03-24: gmv's set to zero from 1 to ngptot whatever model (instead of igpcomp)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -230,6 +231,19 @@ ENDIF
 !    -------------------------------------------------------------------
 
 CALL GSTATS(1012,0)
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL)
+
+DO JKGLO=1,NGPTOT,NPROMA
+  IBL=(JKGLO-1)/NPROMA+1
+  IF(.NOT.LDALT0) THEN
+    GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+    GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
+    GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
+  ENDIF
+ENDDO
+!$OMP END PARALLEL DO
+
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF,ICENDE)
 
 DO JKGLO=1,IGPCOMP,NPROMA
@@ -237,11 +251,6 @@ DO JKGLO=1,IGPCOMP,NPROMA
   ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
   IOFF=JKGLO
-  IF(.NOT.LDALT0) THEN
-    GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
-    GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
-    GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
-  ENDIF
   IF(.NOT.LL2D) THEN
     CALL CPGLAGAD(CDCONF(4:4),ICEND,JKGLO,ICENDE,&
      & ZSLBUF2(1,1,IBL), &

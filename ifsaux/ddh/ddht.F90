@@ -1,58 +1,7 @@
 !OPTIONS NODOUBLE
-subroutine calpasd(cgconf,klconf,pech1,pech2,ppoiv1,ppoiv2,pdeno, &
-& 	ppoie1,ppoie2)
-! --------------------------------------------------------------
-! **** *calpasd* Calcul des poids à appliquer lors de sommes ou différences.
-! --------------------------------------------------------------
-! Sujet:
-! Arguments explicites:
-! Arguments implicites:
-! Methode:
-! Externes:
-! Auteur:   96-03, J.M. Piriou.
-! Modifications:
-! --------------------------------------------------------------
-! En entree:
-! cgconf(1:klconf): ex: 'DIFFE_PONDEREE'
-! pech1, pech2: échéances des fichiers d'entrée.
-! En sortie:
-! ppoiv1, ppoiv2: poids à appliquer aux variables des fichiers 1 et 2 pour les combiner.
-! pdeno: dénominateur de normalisation.
-! ppoie1, ppoie2: poids à appliquer aux champs extensifs dans le temps des fichiers 1 et 2 pour les combiner.
-! --------------------------------------------------------------
-character*(*) cgconf
-if(cgconf(1:klconf) == 'DIFFE_PONDEREE') then
-	!
-	! On effectue la difference ponderee entre les deux fichiers.
-	!
-	ppoiv1=-pech1
-	ppoiv2=pech2
-	pdeno=ppoiv1+ppoiv2
-	ppoie1=-1.
-	ppoie2= 1.
-elseif(cgconf(1:5) == 'DIFFE') then
-	!
-	! On effectue la difference entre les deux fichiers.
-	!
-	ppoiv1=-1.
-	ppoiv2= 1.
-	pdeno= 1.
-	ppoie1=-1.
-	ppoie2= 1.
-elseif(cgconf(1:5) == 'SOMME') then
-	ppoiv1=pech1
-	ppoiv2=pech2
-	pdeno=ppoiv1+ppoiv2
-	ppoie1= 1.
-	ppoie2= 1.
-else
-	print*,'ddht/ERREUR dans calpasd: options de combinee.'
-	stop 'call abort'
-endif
-end
-subroutine cumul(cdc,kprod,pprod,klong,kdom1,klev1,pcumt)
+subroutine longa(cdcar,knivv)
 ! --------------------------------------------------------------------------
-! **** *CUMUL* Cumul de tendances ou flux sur un tableau 2D.
+! **** *LONGA  * Type d'article DDH > nombre de niveaux correspondant.
 ! --------------------------------------------------------------------------
 ! Sujet:
 ! ------
@@ -66,76 +15,41 @@ subroutine cumul(cdc,kprod,pprod,klong,kdom1,klev1,pcumt)
 ! ---------
 ! Original :
 ! ----------
-! 96-02-14, J.M. Piriou.
+! 92-12-07, J.M. Piriou.
 !
 ! Modifications:
 ! --------------
-! --------------------------------------------------------------------------
-! En entree:
-! cdc       nom de l'article à cumuler.
-! kprod     dimension du tableau pprod.
-! pprod     tableau des réels à cumuler.
-! klong     nombre de réels à lire sur pprod.
-! kdom1     nombre de domaines du champ à cumuler.
-! klev1     nombre de niveaux du champ à cumuler.
 !
-! En sortie:
-! pcumt     tableau recevant le cumul.
 ! --------------------------------------------------------------------------
-real pprod(kprod)
-real pcumt(kprod)
-real zinterm(kdom1,klev1+1)
-character*(*) cdc
-if(cdc(1:1) == 'F') then
-	!
-	! Champ de flux.
-	!
-	ilev=klev1+1
-	iflux=1
+implicit none
+CHARACTER*1 cdcar
+INTEGER(KIND=4) :: KNIVV
+
+! Determination de la longueur de champ
+if(cdcar == 'V') then
+	! Champ de type variable: N niveaux.
+	knivv=0
+elseif(cdcar == 'T') then
+	! Champ de type tendance: N niveaux.
+	knivv=0
+elseif(cdcar == 'F') then
+	! Champ de type flux    : N+1 niveaux.
+	knivv=1
+elseif(cdcar == 'P') then
+	! Champ de type cumul de masse: N niveaux.
+	knivv=0
 else
-	!
-	! Champ de tendance.
-	!
-	ilev=klev1
-	iflux=0
+	! Attention: cas de champ non prevu.
+	print*,'ddht/LONGA/ATTENTION:'
+	print*,'cdcar=',cdcar
+	print*,'Type de champ non prevu.'
+	knivv=-1
 endif
-!
-! On copie le tableau 1D lu sur le fichier
-! sur un tableau 2D afin de faciliter la différenciation.
-!
-iprod=0
-do jdom=1,kdom1
-	do jlev=1,ilev
-		iprod=iprod+1
-		zinterm(jdom,jlev)=pprod(iprod)
-	enddo
-enddo
-if(iprod /= klong) then
-	print*,'ddht/CUMUL/ERREUR: longueurs fausses: ',iprod,klong
-	stop 'call abort'
-endif
-if(iflux == 1) then
-	!
-	! Champ de flux.
-	! On opère la différenciation sur la verticale.
-	!
-	do jdom=1,kdom1
-		do jlev=1,klev1
-			zinterm(jdom,jlev)=zinterm(jdom,jlev)-zinterm(jdom,jlev+1)
-		enddo
-	enddo
-endif
-!
-! Cumul sur le tableau de sortie.
-!
-iprod=0
-do jdom=1,kdom1
-	do jlev=1,klev1
-		iprod=iprod+1
-		pcumt(iprod)=pcumt(iprod)+zinterm(jdom,jlev)
-	enddo
-enddo
 end
+
+
+
+
 program ddht
 ! --------------------------------------------------------------------------
 ! **** *ddht   * DDH-Transformations: utilitaires de somme, difference, etc.
@@ -163,47 +77,129 @@ program ddht
 ! 97-02-10, J.M. Piriou: implémentation de la fonctionnalité calculatrice
 ! dirigée par le fichier-liste.
 ! --------------------------------------------------------------------------
-implicit logical (l)
-implicit character*240 (c)
+implicit none
+
 #include"ddhpar.h"
 #include"ddht_yom_ent.h"
-character*240 clarg(jparg)
-character *80 cllisct(jpnomct)
-character *80 clmot(60)
-character *03 clconvs
+CHARACTER*200 :: CGCONF
+CHARACTER*200 :: CGNFE1
+CHARACTER*200 :: CGNFE2
+CHARACTER*200 :: CGNFLC,clficc
+CHARACTER*200 :: CLLOC,cli,cllis,cllisde,cgnfso,clc
+
+LOGICAL :: LGDEBU
+LOGICAL :: LGFILAF,llex
+LOGICAL :: LGRENS
+CHARACTER*240 clarg(jparg)
+CHARACTER *80 cllisct(jpnomct)
+CHARACTER *80 clmot(60)
+CHARACTER *03 clconvs
+INTEGER(KIND=4) :: IDIM
+INTEGER(KIND=4) :: IERR
+INTEGER(KIND=4) :: ILARG
+INTEGER(KIND=4) :: ILLOC
+INTEGER(KIND=4) :: JARG
+LOGICAL :: LLPREMR
+LOGICAL :: LLTOUS
+INTEGER(KIND=4) :: ILISCT
+INTEGER(KIND=4) :: IMES
+INTEGER(KIND=4) :: IUL1
+INTEGER(KIND=4) :: IUL2
+INTEGER(KIND=4) :: IUL3
+INTEGER(KIND=4) :: IULFICC
+INTEGER(KIND=4) :: JPROD
+CHARACTER*200 :: CLNAMX1
+INTEGER(KIND=4) :: IFINL
+INTEGER(KIND=4) :: ILISCT0
+INTEGER(KIND=4) :: ILLIS
+INTEGER(KIND=4) :: IPLUS
+INTEGER(KIND=4) :: IREP
+INTEGER(KIND=4) :: JLISCT
+INTEGER(KIND=4) :: IBASE1
+INTEGER(KIND=4) :: IDOM1
+INTEGER(KIND=4) :: ILEV1
+INTEGER(KIND=4) :: ILONG
+CHARACTER*200 :: CLTYPE
+INTEGER(KIND=4) :: IMAXV1
+INTEGER(KIND=4) :: INDOMA
+REAL(KIND=8) :: ZECH1
+CHARACTER*200 :: CLADCOU
+CHARACTER*200 :: CLNAMX2
+INTEGER(KIND=4) :: JDOC
+REAL(KIND=8) :: ZECHDV1
+CHARACTER*200 :: CLNAMX3
+CHARACTER*200 :: CLTITA
+INTEGER(KIND=4) :: IBASE3
+INTEGER(KIND=4) :: IDOM2
+INTEGER(KIND=4) :: IDOM3
+INTEGER(KIND=4) :: IECARTM
+INTEGER(KIND=4) :: IERRD
+INTEGER(KIND=4) :: ILC
+INTEGER(KIND=4) :: ILEV2
+INTEGER(KIND=4) :: ILEV3
+INTEGER(KIND=4) :: ILMOT
+INTEGER(KIND=4) :: JDATE
+INTEGER(KIND=4) :: JINDOMA
+INTEGER(KIND=4) :: IB
+INTEGER(KIND=4) :: IDOMCOU
+INTEGER(KIND=4) :: IERR1
+INTEGER(KIND=4) :: IERR2
+INTEGER(KIND=4) :: ILART
+INTEGER(KIND=4) :: ILEV
+INTEGER(KIND=4) :: ILEVCOU
+INTEGER(KIND=4) :: ILONES
+INTEGER(KIND=4) :: IMOD
+INTEGER(KIND=4) :: IMODV
+INTEGER(KIND=4) :: INIVV
+INTEGER(KIND=4) :: INOMNS
+INTEGER(KIND=4) :: IPROD3
+INTEGER(KIND=4) :: J1
+INTEGER(KIND=4) :: J2
+INTEGER(KIND=4) :: JB
+INTEGER(KIND=4) :: JLEV
+REAL(KIND=8) :: ZNORM
+REAL(KIND=8) :: ZSOM
+REAL(KIND=8) :: ZTMP
+REAL(KIND=8) :: ZVAL
+INTEGER(KIND=4) :: JMOT
+REAL(KIND=8) :: ZECH2
+REAL(KIND=8) :: ZECH3
+REAL(KIND=8) :: ZECHDV2
+REAL(KIND=8) :: ZECHDV3
+
 !
-integer idatef1(11) ! documentation sur les dates.
-integer idatef2(11)
-integer idatef3(11)
+INTEGER(KIND=4) idatef1(11) ! documentation sur les dates.
+INTEGER(KIND=4) idatef2(11)
+INTEGER(KIND=4) idatef3(11),jdom
 !
-integer idocfi1(17) ! documentation sur les dimensions des champs diag.
-integer idocfi2(17)
-integer idocfi3(17)
+INTEGER(KIND=4) idocfi1(17) ! documentation sur les dimensions des champs diag.
+INTEGER(KIND=4) idocfi2(17)
+INTEGER(KIND=4) idocfi3(17)
 !
-integer idoma(jpdom) ! domaine a extraire (option -cEXTRAIT_DOMAIN).
+INTEGER(KIND=4) idoma(jpdom) ! domaine a extraire (option -cEXTRAIT_DOMAIN).
 !
-real zdocd1(jpdoc,jpdom) ! documentation sur les domaines.
-real zdocd3(jpdoc,jpdom) ! documentation sur les domaines.
-real zdocd(jpdoc) ! documentation sur les domaines: pour lfalec.
+REAL(KIND=8) zdocd1(jpdoc,jpdom) ! documentation sur les domaines.
+REAL(KIND=8) zdocd3(jpdoc,jpdom) ! documentation sur les domaines.
+REAL(KIND=8) zdocd(jpdoc) ! documentation sur les domaines: pour lfalec.
 !
-real zprod1(jpprod) ! donnees du fichier d'entree 1.
-real zprod2(jpprod) ! donnees du fichier d'entree 2.
-real zprod3(jpprod) ! donnees du fichier de sortie 3.
-real zcumt(jpprod) ! tendance cumulee (cas separ_pr_compl).
-real zcalcx(jpprod) ! calculatrice: pile X.
-real zcalcy(jpprod) ! calculatrice: pile Y.
-real zcalcz(jpprod) ! calculatrice: pile Z.
-real zcalct(jpprod) ! calculatrice: pile T.
-real zcalcu(jpprod) ! calculatrice: pile U.
-real zcalcv(jpprod) ! calculatrice: pile V.
-real zpre_ini_1(jpprod) ! VPP0 fichier 1.
-real zpre_fin_1(jpprod) ! VPP1 fichier 1.
-real zpre_cum_1(jpprod) ! PPP fichier 1.
-real zpre_ini_2(jpprod) ! VPP0 fichier 2.
-real zpre_fin_2(jpprod) ! VPP1 fichier 2.
-real zpre_cum_2(jpprod) ! PPP fichier 2.
-real zep_ini_1(jpprod) ! VEP0 fichier 1.
-real zep_ini_2(jpprod) ! VEP0 fichier 2.
+REAL(KIND=8) zprod1(jpprod) ! donnees du fichier d'entree 1.
+REAL(KIND=8) zprod2(jpprod) ! donnees du fichier d'entree 2.
+REAL(KIND=8) zprod3(jpprod) ! donnees du fichier de sortie 3.
+REAL(KIND=8) zcumt(jpprod) ! tendance cumulee (cas separ_pr_compl).
+REAL(KIND=8) zcalcx(jpprod) ! calculatrice: pile X.
+REAL(KIND=8) zcalcy(jpprod) ! calculatrice: pile Y.
+REAL(KIND=8) zcalcz(jpprod) ! calculatrice: pile Z.
+REAL(KIND=8) zcalct(jpprod) ! calculatrice: pile T.
+REAL(KIND=8) zcalcu(jpprod) ! calculatrice: pile U.
+REAL(KIND=8) zcalcv(jpprod) ! calculatrice: pile V.
+REAL(KIND=8) zpre_ini_1(jpprod) ! VPP0 fichier 1.
+REAL(KIND=8) zpre_fin_1(jpprod) ! VPP1 fichier 1.
+REAL(KIND=8) zpre_cum_1(jpprod) ! PPP fichier 1.
+REAL(KIND=8) zpre_ini_2(jpprod) ! VPP0 fichier 2.
+REAL(KIND=8) zpre_fin_2(jpprod) ! VPP1 fichier 2.
+REAL(KIND=8) zpre_cum_2(jpprod) ! PPP fichier 2.
+REAL(KIND=8) zep_ini_1(jpprod) ! VEP0 fichier 1.
+REAL(KIND=8) zep_ini_2(jpprod) ! VEP0 fichier 2.
 !
 ! Initialisation.
 !
@@ -1515,6 +1511,105 @@ call lfafer(iul1)
 !
 call lfafer(iul3)
 end
+
+subroutine cumul(cdc,kprod,pprod,klong,kdom1,klev1,pcumt)
+! --------------------------------------------------------------------------
+! **** *CUMUL* Cumul de tendances ou flux sur un tableau 2D.
+! --------------------------------------------------------------------------
+! Sujet:
+! ------
+! Arguments explicites: /
+! ---------------------
+! Arguments implicites: /
+! ---------------------
+! Methode:
+! --------
+! Externes: /
+! ---------
+! Original :
+! ----------
+! 96-02-14, J.M. Piriou.
+!
+! Modifications:
+! --------------
+! --------------------------------------------------------------------------
+! En entree:
+! cdc       nom de l'article à cumuler.
+! kprod     dimension du tableau pprod.
+! pprod     tableau des réels à cumuler.
+! klong     nombre de réels à lire sur pprod.
+! kdom1     nombre de domaines du champ à cumuler.
+! klev1     nombre de niveaux du champ à cumuler.
+!
+! En sortie:
+! pcumt     tableau recevant le cumul.
+! --------------------------------------------------------------------------
+implicit none
+INTEGER(KIND=4) :: KDOM1
+INTEGER(KIND=4) :: KLEV1
+INTEGER(KIND=4) :: KPROD
+INTEGER(KIND=4) :: IFLUX
+INTEGER(KIND=4) :: ILEV
+INTEGER(KIND=4) :: IPROD
+INTEGER(KIND=4) :: JDOM
+INTEGER(KIND=4) :: JLEV
+INTEGER(KIND=4) :: KLONG
+
+REAL(KIND=8) pprod(kprod)
+REAL(KIND=8) pcumt(kprod)
+REAL(KIND=8) zinterm(kdom1,klev1+1)
+CHARACTER*(*) cdc
+if(cdc(1:1) == 'F') then
+	!
+	! Champ de flux.
+	!
+	ilev=klev1+1
+	iflux=1
+else
+	!
+	! Champ de tendance.
+	!
+	ilev=klev1
+	iflux=0
+endif
+!
+! On copie le tableau 1D lu sur le fichier
+! sur un tableau 2D afin de faciliter la différenciation.
+!
+iprod=0
+do jdom=1,kdom1
+	do jlev=1,ilev
+		iprod=iprod+1
+		zinterm(jdom,jlev)=pprod(iprod)
+	enddo
+enddo
+if(iprod /= klong) then
+	print*,'ddht/CUMUL/ERREUR: longueurs fausses: ',iprod,klong
+	stop 'call abort'
+endif
+if(iflux == 1) then
+	!
+	! Champ de flux.
+	! On opère la différenciation sur la verticale.
+	!
+	do jdom=1,kdom1
+		do jlev=1,klev1
+			zinterm(jdom,jlev)=zinterm(jdom,jlev)-zinterm(jdom,jlev+1)
+		enddo
+	enddo
+endif
+!
+! Cumul sur le tableau de sortie.
+!
+iprod=0
+do jdom=1,kdom1
+	do jlev=1,klev1
+		iprod=iprod+1
+		pcumt(iprod)=pcumt(iprod)+zinterm(jdom,jlev)
+	enddo
+enddo
+end
+
 subroutine inide(cdlisde,kdoma,kdom,kndoma)
 ! --------------------------------------------------------------------------
 ! **** *INIDE* Initialisation des domaines a extraire.
@@ -1552,11 +1647,21 @@ subroutine inide(cdlisde,kdoma,kdom,kndoma)
 ! Les chiffres sont separes par l'algorithme par des caracteres "non chiffres", donc
 ! cdlisde='1,2,4' ou cdlisde='#1  2._004' conduisent au meme resultat.
 ! --------------------------------------------------------------------------
-character*(*) cdlisde
-character*1 cl1
-integer kdoma(kdom)
-logical llcarcnc
-logical llmoins
+implicit none
+INTEGER(KIND=4) :: KDOM
+CHARACTER*(*) cdlisde
+CHARACTER*1 cl1
+INTEGER(KIND=4) kdoma(kdom)
+LOGICAL llcarcnc
+LOGICAL llmoins
+INTEGER(KIND=4) :: IDOM1
+INTEGER(KIND=4) :: ITMP
+INTEGER(KIND=4) :: J1
+INTEGER(KIND=4) :: J2
+INTEGER(KIND=4) :: JC
+INTEGER(KIND=4) :: JDOM
+INTEGER(KIND=4) :: KNDOMA
+
 kndoma=0
 llcarcnc=.true. ! vrai si le caractere precedent est un non chiffre.
 !
@@ -1621,50 +1726,7 @@ if(llmoins) then
 	enddo
 endif
 end
-subroutine longa(cdcar,knivv)
-! --------------------------------------------------------------------------
-! **** *LONGA  * Type d'article DDH > nombre de niveaux correspondant.
-! --------------------------------------------------------------------------
-! Sujet:
-! ------
-! Arguments explicites: /
-! ---------------------
-! Arguments implicites: /
-! ---------------------
-! Methode:
-! --------
-! Externes: /
-! ---------
-! Original :
-! ----------
-! 92-12-07, J.M. Piriou.
-!
-! Modifications:
-! --------------
-!
-! --------------------------------------------------------------------------
-character*1 cdcar
-! Determination de la longueur de champ
-if(cdcar == 'V') then
-	! Champ de type variable: N niveaux.
-	knivv=0
-elseif(cdcar == 'T') then
-	! Champ de type tendance: N niveaux.
-	knivv=0
-elseif(cdcar == 'F') then
-	! Champ de type flux    : N+1 niveaux.
-	knivv=1
-elseif(cdcar == 'P') then
-	! Champ de type cumul de masse: N niveaux.
-	knivv=0
-else
-	! Attention: cas de champ non prevu.
-	print*,'ddht/LONGA/ATTENTION:'
-	print*,'cdcar=',cdcar
-	print*,'Type de champ non prevu.'
-	knivv=-1
-endif
-end
+
 subroutine somd_alt(pprod1,pprod2,kprod,klong,klev1,kdom1 &
 & 	,cdadcou,cdconf,klconf,pech1,pech2,kul3 &
 & 	,ppre_ini_1,ppre_fin_1,ppre_cum_1 &
@@ -1715,17 +1777,34 @@ subroutine somd_alt(pprod1,pprod2,kprod,klong,klev1,kdom1 &
 ! En sortie:
 ! ecriture d'un article sur l'unite logique kul3.
 ! --------------------------------------------------------------------------
+implicit none
 #include"ddhpar.h"
-real pprod1(kprod)
-real pprod2(kprod)
-real zprod3(jpprod)
-real ppre_ini_1(kprod) ! VPP0 fichier 1.
-real ppre_fin_1(kprod) ! VPP1 fichier 1.
-real ppre_cum_1(kprod) ! PPP fichier 1.
-real ppre_ini_2(kprod) ! VPP0 fichier 2.
-real ppre_fin_2(kprod) ! VPP1 fichier 2.
-real ppre_cum_2(kprod) ! PPP fichier 2.
-character*(*) cdadcou,cdconf
+INTEGER(KIND=4) :: KPROD
+INTEGER(KIND=4) :: JPROD
+INTEGER(KIND=4) :: KDOM1
+INTEGER(KIND=4) :: KLCONF
+INTEGER(KIND=4) :: KLEV1
+INTEGER(KIND=4) :: KLONG
+INTEGER(KIND=4) :: KUL3
+REAL(KIND=8) :: PECH1
+REAL(KIND=8) :: PECH2
+REAL(KIND=8) :: ZCORR
+REAL(KIND=8) :: ZDENO
+REAL(KIND=8) :: ZPOIE1
+REAL(KIND=8) :: ZPOIE2
+REAL(KIND=8) :: ZPOIV1
+REAL(KIND=8) :: ZPOIV2
+
+REAL(KIND=8) pprod1(kprod)
+REAL(KIND=8) pprod2(kprod)
+REAL(KIND=8) zprod3(jpprod)
+REAL(KIND=8) ppre_ini_1(kprod) ! VPP0 fichier 1.
+REAL(KIND=8) ppre_fin_1(kprod) ! VPP1 fichier 1.
+REAL(KIND=8) ppre_cum_1(kprod) ! PPP fichier 1.
+REAL(KIND=8) ppre_ini_2(kprod) ! VPP0 fichier 2.
+REAL(KIND=8) ppre_fin_2(kprod) ! VPP1 fichier 2.
+REAL(KIND=8) ppre_cum_2(kprod) ! PPP fichier 2.
+CHARACTER*(*) cdadcou,cdconf
 !
 ! Calcul des poids à appliquer lors de sommes ou différences.
 !
@@ -1846,6 +1925,68 @@ else
 	stop 'call abort'
 endif
 end
+
+subroutine calpasd(cgconf,klconf,pech1,pech2,ppoiv1,ppoiv2,pdeno, &
+& 	ppoie1,ppoie2)
+! --------------------------------------------------------------
+! **** *calpasd* Calcul des poids à appliquer lors de sommes ou différences.
+! --------------------------------------------------------------
+! Sujet:
+! Arguments explicites:
+! Arguments implicites:
+! Methode:
+! Externes:
+! Auteur:   96-03, J.M. Piriou.
+! Modifications:
+! --------------------------------------------------------------
+! En entree:
+! cgconf(1:klconf): ex: 'DIFFE_PONDEREE'
+! pech1, pech2: échéances des fichiers d'entrée.
+! En sortie:
+! ppoiv1, ppoiv2: poids à appliquer aux variables des fichiers 1 et 2 pour les combiner.
+! pdeno: dénominateur de normalisation.
+! ppoie1, ppoie2: poids à appliquer aux champs extensifs dans le temps des fichiers 1 et 2 pour les combiner.
+! --------------------------------------------------------------
+implicit none
+INTEGER(KIND=4) :: KLCONF
+REAL(KIND=8) :: PDENO
+REAL(KIND=8) :: PECH1
+REAL(KIND=8) :: PECH2
+REAL(KIND=8) :: PPOIE1
+REAL(KIND=8) :: PPOIE2
+REAL(KIND=8) :: PPOIV1
+REAL(KIND=8) :: PPOIV2
+CHARACTER*(*) cgconf
+if(cgconf(1:klconf) == 'DIFFE_PONDEREE') then
+	!
+	! On effectue la difference ponderee entre les deux fichiers.
+	!
+	ppoiv1=-pech1
+	ppoiv2=pech2
+	pdeno=ppoiv1+ppoiv2
+	ppoie1=-1.
+	ppoie2= 1.
+elseif(cgconf(1:5) == 'DIFFE') then
+	!
+	! On effectue la difference entre les deux fichiers.
+	!
+	ppoiv1=-1.
+	ppoiv2= 1.
+	pdeno= 1.
+	ppoie1=-1.
+	ppoie2= 1.
+elseif(cgconf(1:5) == 'SOMME') then
+	ppoiv1=pech1
+	ppoiv2=pech2
+	pdeno=ppoiv1+ppoiv2
+	ppoie1= 1.
+	ppoie2= 1.
+else
+	print*,'ddht/ERREUR dans calpasd: options de combinee.'
+	stop 'call abort'
+endif
+end
+
 subroutine somd_sol(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! --------------------------------------------------------------------------
 ! **** *somd_sol* Traitement des champs sol.
@@ -1879,14 +2020,44 @@ subroutine somd_sol(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! En sortie:
 ! ecriture des champs sol modifies sur le fichier de sortie kul3.
 ! --------------------------------------------------------------------------
-implicit logical (l)
-implicit character*240 (c)
+implicit none
 #include"ddhpar.h"
 #include"ddht_yom_ent.h"
 !
-real zsols1(jpdom) ! tableau de donnees au sol.
-real zsols2(jpdom) ! tableau de donnees au sol.
-real zsols3(jpdom) ! tableau de donnees au sol.
+INTEGER(KIND=4) :: KUL1
+INTEGER(KIND=4) :: KUL2
+INTEGER(KIND=4) :: KUL3
+INTEGER(KIND=4) :: KNOMF
+INTEGER(KIND=4) :: KNOMVIF
+REAL(KIND=8) :: PECH1
+INTEGER(KIND=4) :: KDOM
+REAL(KIND=8) :: PECH2
+REAL(KIND=8) :: ZPOIV1
+REAL(KIND=8) :: ZDENO
+REAL(KIND=8) :: ZPOIE1
+REAL(KIND=8) :: ZPOIV2
+INTEGER(KIND=4) :: INOMVS
+INTEGER(KIND=4) :: JVAR
+REAL(KIND=8) :: ZPOIE2
+CHARACTER*200 :: CLSOL
+INTEGER(KIND=4) :: ILONG
+INTEGER(KIND=4) :: JCHAMP
+INTEGER(KIND=4) :: IREP
+INTEGER(KIND=4) :: JDOM
+REAL(KIND=8) :: ZMOY
+
+CHARACTER*200 :: CGCONF
+CHARACTER*200 :: CGNFE1
+CHARACTER*200 :: CGNFE2
+CHARACTER*200 :: CGNFLC
+CHARACTER*200 :: CGNFSO
+LOGICAL :: LGDEBU
+LOGICAL :: LGFILAF
+LOGICAL :: LGRENS
+
+REAL(KIND=8) zsols1(jpdom) ! tableau de donnees au sol.
+REAL(KIND=8) zsols2(jpdom) ! tableau de donnees au sol.
+REAL(KIND=8) zsols3(jpdom) ! tableau de donnees au sol.
 !
 ! On rend fatale toute erreur de lecture du fichier.
 !
@@ -2049,6 +2220,7 @@ else
 	return
 endif
 end
+
 subroutine somd_libres(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! --------------------------------------------------------------------------
 ! **** *somd_libres* Traitement des champs libres.
@@ -2081,14 +2253,42 @@ subroutine somd_libres(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! En sortie:
 ! ecriture des champs libres modifies sur le fichier de sortie kul3.
 ! --------------------------------------------------------------------------
-implicit logical (l)
-implicit character*240 (c)
+implicit none
 #include"ddhpar.h"
 #include"ddht_yom_ent.h"
 !
-real zlibres1(jpdom)
-real zlibres2(jpdom)
-real zlibres3(jpdom)
+CHARACTER*200 :: CGCONF
+CHARACTER*200 :: CGNFE1
+CHARACTER*200 :: CGNFE2
+CHARACTER*200 :: CGNFLC
+CHARACTER*200 :: CGNFSO
+LOGICAL :: LGDEBU
+LOGICAL :: LGFILAF
+LOGICAL :: LGRENS
+INTEGER(KIND=4) :: KNOMF
+INTEGER(KIND=4) :: KNOMVIF
+INTEGER(KIND=4) :: KUL1
+INTEGER(KIND=4) :: KUL2
+INTEGER(KIND=4) :: KUL3
+REAL(KIND=8) :: PECH1
+REAL(KIND=8) :: PECH2
+INTEGER(KIND=4) :: INOMVS
+INTEGER(KIND=4) :: KDOM
+REAL(KIND=8) :: ZDENO
+REAL(KIND=8) :: ZPOIE1
+REAL(KIND=8) :: ZPOIE2
+REAL(KIND=8) :: ZPOIV1
+REAL(KIND=8) :: ZPOIV2
+CHARACTER*200 :: CLLIBRE
+INTEGER(KIND=4) :: ILONG
+INTEGER(KIND=4) :: IREP
+INTEGER(KIND=4) :: JCHAMP
+INTEGER(KIND=4) :: JDOM
+REAL(KIND=8) :: ZMOY
+
+REAL(KIND=8) zlibres1(jpdom)
+REAL(KIND=8) zlibres2(jpdom)
+REAL(KIND=8) zlibres3(jpdom)
 !
 ! On rend fatale toute erreur de lecture du fichier.
 !

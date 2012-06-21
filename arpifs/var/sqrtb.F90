@@ -30,6 +30,7 @@ SUBROUTINE SQRTB(KDIM,PCV)
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -37,7 +38,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
- & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE  
+ & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
+ & LJBBALBETA  
 USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
@@ -57,6 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balverti.intfb.h"
 #include "cv2spa.intfb.h"
 #include "cvaru3.intfb.h"
+#include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalverti.intfb.h"
 #include "stepo.intfb.h"
@@ -74,7 +77,11 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Integrated inverse statistical balance option :
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
-    CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+    IF (LJBBALBETA) THEN
+      CALL EBALBETA(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP)
+    ELSE
+      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+    ENDIF
     CALL EBALVERTI(ZZP)
   ELSE
     IF (LJB_OMEGA_BALANCE) THEN

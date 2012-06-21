@@ -5,11 +5,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG
+USE YOMCT0   , ONLY : NCONF    ,LSLAG
 USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHU     ,&
- & SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,&
- & BETADT   ,VESL     ,LIMPF  
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
+ & SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,LSTRHD   ,&
+ & BETADT   ,VESL     ,LIMPF    ,LSIDG
 USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
@@ -39,8 +39,6 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Externals.
 !     ----------
-!        Calls MXMAOP,MXTURE,MXTURS,MXPTMA.
-!        Called by SPC2MAD.
 
 !     Reference.
 !     ----------
@@ -70,6 +68,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        M. TOLSTYKH (10/1996): Fourier space horizontal diffusion.
 !        Modified 98-07-28 by C. Temperton: LIMPF option added
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
 
 !     ------------------------------------------------------------------
 #endif
@@ -78,6 +77,9 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPDIV(KM:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPVOR(KM:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPDIVG(KM:NSMAX,2)
@@ -97,21 +99,29 @@ REAL(KIND=JPRB) :: ZFMINUS(KM:NSMAX+1)
 REAL(KIND=JPRB) :: ZY(2,KM:NSMAX)
 REAL(KIND=JPRB) :: ZX(2,KM:NSMAX)
 
-INTEGER(KIND=JPIM) :: II, IL, ILO, IS0, IS02, ISE, JI, JL, JN
+INTEGER(KIND=JPIM) :: II, ILL, ILO, IS0, IS02, ISE, JI, JL, JN
 
 LOGICAL :: LLSHW, LLVEQ
 
 REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "mxptma.intfb.h"
 #include "mxture.intfb.h"
+#include "mxturhd.intfb.h"
 #include "mxturs.intfb.h"
 #include "simplico.intfb.h"
 
-!     II=1 if KM=0, II=2 if KM different from 0.
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPC2AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!     II=1 if KM=0, II=2 if KM different from 0.
 II=1+MIN(1,IABS(KM))
 IS0=NSE0(KM)
 IS02=0
@@ -150,21 +160,9 @@ IF (LLSHW.OR.LLVEQ) THEN
 
     IF (CDCONF == 'A') THEN
 
-      IF (NOPGMR == 0) THEN
+      IF (LSTRHD) THEN
 
-!             5.1  Horizontal diffusion on computational sphere.
-
-        DO JI=1,II
-          DO JN=KM,NSMAX
-            ZSPVOR(JN,JI)=ZSPVOR(JN,JI)/(1.0_JPRB+TDT*RDIVOR(1,JN))
-            ZSPDIV(JN,JI)=ZSPDIV(JN,JI)/(1.0_JPRB+TDT*RDIDIV(1,JN))
-            ZSPSP(JN,JI)=ZSPSP(JN,JI)/(1.0_JPRB+TDT*RDISP(JN))
-          ENDDO
-        ENDDO
-
-      ELSEIF (NOPGMR == 2) THEN
-
-!             5.2  Unified horizontal diffusion scheme.
+!             5.1  Diffusion when stretching.
 
         DO JI=1,II
           DO JN=KM,NSMAX
@@ -174,19 +172,36 @@ IF (LLSHW.OR.LLVEQ) THEN
           ENDDO
         ENDDO
 
-        IL=3
-        CALL MXTURE(NSMAX+1-KM,IL,IL,II,-3,.TRUE.,&
-         & RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
-         & ZSPY(1,KM,1),ZSPX(1,KM,1))  
-        CALL MXTURE(NSMAX+1-KM,IL,IL,II,2,.FALSE.,&
-         & RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
-         & ZSPY(1,KM,1),ZSPX(1,KM,1))  
+        ILL=3
+        CALL MXTURHD(NSMAX+1-KM,ILL,ILL,-3,.TRUE.,&
+         & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPY(1,KM,1),ZSPX(1,KM,1))
+        CALL MXTURHD(NSMAX+1-KM,ILL,ILL,2,.FALSE.,&
+         & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPY(1,KM,1),ZSPX(1,KM,1))
+
+        IF (KM > 0) THEN
+          CALL MXTURHD(NSMAX+1-KM,ILL,ILL,-3,.TRUE.,&
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPY(1,KM,2),ZSPX(1,KM,2))
+          CALL MXTURHD(NSMAX+1-KM,ILL,ILL,2,.FALSE.,&
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPY(1,KM,2),ZSPX(1,KM,2))
+        ENDIF
 
         DO JI=1,II
           DO JN=KM,NSMAX
             ZSPVOR(JN,JI)=ZSPX(1,JN,JI)*RLAPIN(JN)
             ZSPDIV(JN,JI)=ZSPX(2,JN,JI)*RLAPIN(JN)
             ZSPSP (JN,JI)=ZSPX(3,JN,JI)
+          ENDDO
+        ENDDO
+
+      ELSE
+
+!             5.2  Diffusion when no stretching.
+
+        DO JI=1,II
+          DO JN=KM,NSMAX
+            ZSPVOR(JN,JI)=ZSPVOR(JN,JI)/(1.0_JPRB+TDT*RDIVOR(1,JN))
+            ZSPDIV(JN,JI)=ZSPDIV(JN,JI)/(1.0_JPRB+TDT*RDIDIV(1,JN))
+            ZSPSP(JN,JI)=ZSPSP(JN,JI)/(1.0_JPRB+TDT*RDISP(JN))
           ENDDO
         ENDDO
 

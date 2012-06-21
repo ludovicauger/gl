@@ -58,15 +58,15 @@ USE YOMSIG,   ONLY : RESTART
 !        Original : 87-10-15
 !        D. Giard     : 83-06-15 closing NMI MIO files
 !        R. El Khatib : 94-03-02 prepare inplementation of NCONF=927
-!        M.Hamrud     : 94-05-09 SDS statistics
+!        M. Hamrud    : 94-05-09  SDS statistics
 !        D. Giard     : 94-07-26 closing matrix files
 !        MPP Group    : 95-10-01 Support for Distributed Memory version
 !        M. Deque     : 97-06-01 New config 903
-!        D.Dent       : 97-10-01 add final timing reports
+!        D. Dent      : 97-10-01 add final timing reports
 !        R. El Khatib : 99-03-09 LFPART2=NFPCT0.EQ.0
-!        F.Taillefer  : 99-07-15 new config 931
-!        D.Dent       : 00-09-01 MPE to MPL conversion
-!        M.Hamrud     : 01-08-09 Option removal
+!        F. Taillefer : 99-07-15 new config 931
+!        D. Dent      : 00-09-01  MPE to MPL conversion
+!        M. Hamrud    : 09-08-01  Option removal
 !        R. El Khatib : 01-08-07 Pruning options
 !        F. Taillefer : 03-04-15 new config 932
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -85,7 +85,6 @@ LOGICAL :: LLEND
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
-
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

@@ -8,7 +8,7 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!     N      : TOTAL WAVE NUMBER
+!     N      : TOTAL WAVE NUMBER (variable used in the NMI).
 
 INTEGER(KIND=JPIM) :: N
 

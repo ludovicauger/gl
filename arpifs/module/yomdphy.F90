@@ -48,6 +48,7 @@ SAVE
 !     NVCLIX : number of variables in the generic VCLIX
 !     NVCLIU : number of variables in the generic VCLIU
 !     NVO3ABC: number of variables in the generic VO3ABC
+!     NVRMOON: number of variables in the generic VRMOON
 
 !     NCRADF : number of levels in the generic VRADF
 !     NCEXTR : number of levels in the generic VEXTRA
@@ -103,6 +104,7 @@ INTEGER(KIND=JPIM) :: NVCLIA
 INTEGER(KIND=JPIM) :: NVCLIG
 INTEGER(KIND=JPIM) :: NVCLIU
 INTEGER(KIND=JPIM) :: NVO3ABC
+INTEGER(KIND=JPIM) :: NVRMOON
 INTEGER(KIND=JPIM) :: NVRADF
 INTEGER(KIND=JPIM) :: NVEXTR
 INTEGER(KIND=JPIM) :: NVXTR2

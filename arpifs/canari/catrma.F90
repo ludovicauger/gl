@@ -26,7 +26,7 @@ SUBROUTINE CATRMA (KTASK, KASELS, KOSELS, KNSELS, KNOUT,PCOVAR, PRESID, KNIV)
 !  ------   PRESID: tableau des residus observes normes par l'ecart-
 !                   type d'erreur du guess
 
-!  COMMON UTILISES: YOMCT0 YOMOBA QACOST YOMCST
+!  COMMON UTILISES: YOMCT0 YOMOBA QACOST YOMCST QALORI
 !  ---------------
 
 !  DESCRIPTION:     les covariances PCOVAR sont calculees dans l'ordre
@@ -65,6 +65,7 @@ USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
  & QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
  & QPOHH2   ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
  & QPOHSN   ,QPOHPSN  
+USE QALORI   , ONLY : LCORRF
 
 IMPLICIT NONE
 
@@ -942,38 +943,68 @@ ENDDO
 !        et les predicteurs autres (T2m).
 !        ------------------------------------------------
 
-IPRX = JPPYT2
-DO JSEX = 1 , KNSELS(IPRX)
-  IX      = IX + 1
-  IY      = IX
-  IADX    = KASELS(IPRX,JSEX)
-  ZFG(IX) = ROBODY(IADX,MDBFGE)
+IF ( .NOT. LCORRF ) THEN
+  IPRX = JPPYT2
+  DO JSEX = 1 , KNSELS(IPRX)
+    IX      = IX + 1
+    IY      = IX
+    IADX    = KASELS(IPRX,JSEX)
+    ZFG(IX) = ROBODY(IADX,MDBFGE)
  
-  IPRY = JPPYT2
-  DO JSEY = JSEX+1 , KNSELS(IPRY)
-    IY = IY + 1
-    PCOVAR(IY,IX) = FRHT2T2(ZDIST2(IX,IY),ZH2T2)
+    IPRY = JPPYT2
+    DO JSEY = JSEX+1 , KNSELS(IPRY)
+      IY = IY + 1
+      PCOVAR(IY,IX) = FRHT2T2(ZDIST2(IX,IY),ZH2T2)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  IPRX = JPPYT2
+  DO JSEX = 1 , KNSELS(IPRX)
+    IX      = IX + 1
+    IY      = IX
+    IADX    = KASELS(IPRX,JSEX)
+    ZFG(IX) = ROBODY(IADX,MDBFGE)
 
+    IPRY = JPPYT2
+    DO JSEY = JSEX+1 , KNSELS(IPRY)
+      IY = IY + 1
+      PCOVAR(IY,IX) = FRHT2T2(SQRT(ZDIST2(IX,IY)),SQRT(ZH2T2))
+    ENDDO
+  ENDDO
+ENDIF
 !----------------------------------------------------------------------
 !  - 11 - Calcul des covariances entre les predicteurs Hu2m
 !         et les predicteurs autres (Hu2m).
 !         -------------------------------------------------
-
-IPRX = JPPYH2
-DO JSEX = 1 , KNSELS(IPRX)
-  IX      = IX + 1
-  IY      = IX
-  IADX    = KASELS(IPRX,JSEX)
-  ZFG(IX) = ROBODY(IADX,MDBFGE)
+IF ( .NOT. LCORRF ) THEN
+  IPRX = JPPYH2
+  DO JSEX = 1 , KNSELS(IPRX)
+    IX      = IX + 1
+    IY      = IX
+    IADX    = KASELS(IPRX,JSEX)
+    ZFG(IX) = ROBODY(IADX,MDBFGE)
  
-  IPRY = JPPYH2
-  DO JSEY = JSEX+1 , KNSELS(IPRY)
-    IY = IY + 1
-    PCOVAR(IY,IX) = FRHH2H2(ZDIST2(IX,IY),ZH2H2)
+    IPRY = JPPYH2
+    DO JSEY = JSEX+1 , KNSELS(IPRY)
+      IY = IY + 1
+      PCOVAR(IY,IX) = FRHH2H2(ZDIST2(IX,IY),ZH2H2)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  IPRX = JPPYH2
+  DO JSEX = 1 , KNSELS(IPRX)
+    IX      = IX + 1
+    IY      = IX
+    IADX    = KASELS(IPRX,JSEX)
+    ZFG(IX) = ROBODY(IADX,MDBFGE)
+
+    IPRY = JPPYH2
+    DO JSEY = JSEX+1 , KNSELS(IPRY)
+      IY = IY + 1
+      PCOVAR(IY,IX) = FRHH2H2(SQRT(ZDIST2(IX,IY)),SQRT(ZH2H2))
+    ENDDO
+  ENDDO
+ENDIF
 
 !----------------------------------------------------------------------
 !  - 12 - Calcul des covariances entre les predicteurs U10m

@@ -1,0 +1,1 @@
+../ddl/satpred_tovsrtovs.sql

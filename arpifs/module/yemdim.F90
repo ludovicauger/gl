@@ -38,6 +38,7 @@ SAVE
 
 !*    Number of the lateral boundary variables
 
+!   the following two parameters are obsolete since gmv/gfl (CF)
 !   NG2D3   : number of 2D lateral boundary variables
 !   NG3D3   : number of 3D lateral boundary variables
 
@@ -61,8 +62,6 @@ INTEGER(KIND=JPIM) :: NSECPL
 INTEGER(KIND=JPIM) :: NSECPLG
 INTEGER(KIND=JPIM) :: NBZONG
 INTEGER(KIND=JPIM) :: NBZONL
-INTEGER(KIND=JPIM) :: NG3D3
-INTEGER(KIND=JPIM) :: NG2D3
 INTEGER(KIND=JPIM) :: NGALFU
 INTEGER(KIND=JPIM) :: NGALEF
 INTEGER(KIND=JPIM) :: NEDOM

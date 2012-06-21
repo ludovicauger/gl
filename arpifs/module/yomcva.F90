@@ -17,6 +17,7 @@ SAVE
 ! NVA3D              : Total number of 3D fields in the control vector
 !                      (ie NVA3D=NVA3SP+NVA3GP).
 ! NVA2D              : Total number of 2D fields in the control vector.
+! NVA1D              : Dimension of LAM Aladin mean wind components in ctl vec
 ! NVATOV             : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
 ! NVATOVV            : NUMBER OF TOVS CONTOL VARIABLES 
 ! NVAPARAM           : Number of scalar parameters in control variable
@@ -25,6 +26,7 @@ INTEGER(KIND=JPIM) :: NVA3SP
 INTEGER(KIND=JPIM) :: NVA3GP
 INTEGER(KIND=JPIM) :: NVA3D
 INTEGER(KIND=JPIM) :: NVA2D
+INTEGER(KIND=JPIM) :: NVA1D
 INTEGER(KIND=JPIM) :: NVATOV
 INTEGER(KIND=JPIM) :: NVATOVV
 INTEGER(KIND=JPIM) :: NVAPARAM

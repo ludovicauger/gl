@@ -50,6 +50,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !-- For multiprozezzing
  USE odb_module
  USE mpl_module
+ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
 
@@ -93,6 +94,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter                :: EOM = -1 ! End of messaging
     INTEGER(KIND=JPIM), allocatable              :: imailbox(:)
     INTEGER(KIND=JPIM)                           :: imblen, imbptr, ilast_subtype
+
+    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+
+    IF (LHOOK) CALL DR_HOOK('FBNEW2OLD',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------------------
 
 !   Get program arguments
@@ -506,7 +511,7 @@ CL_myproc = trim(adjustl(CL_myproc))
                 number_to_pack=200
              case (     87 )
                 number_to_pack=200
-             case (     89:189 )
+             case (     89,189 )
                 number_to_pack=200
              case (142:145 )
                 number_to_pack=100
@@ -944,6 +949,7 @@ CL_myproc = trim(adjustl(CL_myproc))
 
   rc = ODB_end()
 
+  IF (LHOOK) CALL DR_HOOK('FBNEW2OLD',1,ZHOOK_HANDLE)
 CONTAINS
 
 SUBROUTINE usage()
@@ -959,6 +965,8 @@ subroutine recvdata()
 implicit none
 INTEGER(KIND=JPIM) :: jroc
 logical LLarrived
+REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RECVDATA',0,ZHOOK_HANDLE)
 do jroc=2,nproc
   if (.not.LLdone(jroc)) then
     LLarrived = .FALSE.
@@ -977,11 +985,14 @@ do jroc=2,nproc
     endif ! if (LLarrived)
   endif ! if (.not.LLdone(jroc))
 enddo ! do jroc=2,nproc
+IF (LHOOK) CALL DR_HOOK('RECVDATA',1,ZHOOK_HANDLE)
 end subroutine recvdata
 
 subroutine recvrest()
 implicit none
 INTEGER(KIND=JPIM) :: jroc
+REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RECVREST',0,ZHOOK_HANDLE)
 do jroc=2,nproc
   do while (.not.LLdone(jroc))
     imbptr = 0
@@ -996,6 +1007,7 @@ do jroc=2,nproc
     endif ! if (.not.LLdone(jroc)) then ... else ...
   enddo ! do while (.not.LLdone(jroc))
 enddo ! do jroc=2,nproc
+IF (LHOOK) CALL DR_HOOK('RECVREST',1,ZHOOK_HANDLE)
 end subroutine recvrest
 
  end program fbnew2old

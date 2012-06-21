@@ -12,9 +12,7 @@ SUBROUTINE SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,
-!                       KNSMAX,KSMXSUR,KASM0,KN,KSPEC2,KTYP2,PSPECI,
-!                       PSPECF)
+!         *CALL* SPROTA(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -29,7 +27,7 @@ SUBROUTINE SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,&
 !      KSMXSUR     - Odd number above KNSMAX+1.                       (INPUT)
 !      KASM0       - KACM0(JM): index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=JM,n=JM)
-!                    for the larger troncature.
+!                    for the larger truncation.
 !      KN          - Wave number.                                     (INPUT)
 !      KSPEC2      - Dimension for spectral array PSPECS.             (INPUT)
 !      KTYP2       - KTYP2=0: All coefficients computed.              (INPUT)
@@ -56,6 +54,7 @@ SUBROUTINE SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,&
 !     Reference.
 !     ----------
 !        ARPEGE/IFS note number 19 (in French).
+!        ARPEGE/IFS documentation about conf 911, 912, TRAGEO.
 
 !     Author.
 !     -------
@@ -67,13 +66,14 @@ SUBROUTINE SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,&
 !        Modification (english comments, cleaning) by K. YESSAD: APRIL 1993.
 !        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad : Jan 2004  Debug
 !     ------------------------------------------------------------------
 #endif
 
-!     INPUT:
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,31 +90,29 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPECI(KFLDSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECF(KFLDSUR,KSPEC2) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPECI(KFLDSUR,-KN:KN), ZSPECF(KFLDSUR,-KN:KN)
 REAL(KIND=JPRB) :: ZRC   (KSMXSUR,KSMXSUR)
 REAL(KIND=JPRB) :: ZRIC  (KSMXSUR,KSMXSUR)
 REAL(KIND=JPRB) :: ZRCLU((KNSMAX+1)*(KNSMAX+2)/2-(KNSMAX-KNSMIN)*(KNSMAX-KNSMIN+1)/2)
 REAL(KIND=JPRB) :: ZRICLU((KNSMAX  )*(KNSMAX+1)/2-(KNSMAX-KNSMIN)*(KNSMAX-KNSMIN+1)/2)
 CHARACTER (LEN = 16) ::  CLC,CLIC
-
 INTEGER(KIND=JPIM) :: IN1, IN2, INDR, INDRI, INVALI, INVALR, IRP, ISP, JFIELD, JM, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disstro.intfb.h"
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPROTA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IRP=0
-IF (KN /= 0) THEN
-  WRITE (CLC ,'(A,I5.4)') 'WNUM REAL',KN
-  WRITE (CLIC,'(A,I5.4)') 'WNUM IMAG',KN
-  INVALR=(KN+1)*(KN+2)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
-  INVALI= KN   *(KN+1)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
-  CALL LFILEC(IRP,KULROT,CLC ,ZRCLU(1) ,INVALR)
-  CALL LFILEC(IRP,KULROT,CLIC,ZRICLU(1),INVALI)
-  CALL DISSTRO(KN,KNSMIN,KNSMAX,ZRCLU,ZRICLU)
-ENDIF
 
 IF (KN == 0) THEN
 
@@ -132,6 +130,13 @@ ELSEIF (KN > 0) THEN
   IN2=KN
   IF (KTYP2 ==  1) IN2=MIN(KN,KNSMIN)
   IF (KTYP2 == -1) IN1=MIN(KN,KNSMIN)
+
+  WRITE (CLC ,'(A,I5.4)') 'WNUM REAL',KN
+  WRITE (CLIC,'(A,I5.4)') 'WNUM IMAG',KN
+  INVALR=(KN+1)*(KN+2)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
+  INVALI= KN   *(KN+1)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
+  CALL LFILEC(IRP,KULROT,CLC ,ZRCLU(1) ,INVALR)
+  CALL LFILEC(IRP,KULROT,CLIC,ZRICLU(1),INVALI)
 
   INDR=0
   DO JM=1,KN+1
@@ -199,6 +204,8 @@ ELSEIF (KN > 0) THEN
   ENDDO
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPROTA',1,ZHOOK_HANDLE)
 END SUBROUTINE SPROTA

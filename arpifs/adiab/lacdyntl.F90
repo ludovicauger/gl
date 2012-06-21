@@ -37,15 +37,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,LSIDG   
+USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY :        RD       ,&
- & RV  
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,NVLAG    ,&
- & NWLAG    ,NTLAG   ,&
- & BETADT   ,VESL    ,XIDT     ,&
- & LADVF   ,LIMPF    ,L2TLFF   ,&
- & LSETTLS  ,LELTRA  ,RCMSLP0  
+USE YOMCST   , ONLY : RD       ,RV  
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,NVLAG    ,LSIDG    ,&
+ & NWLAG    ,NTLAG   ,BETADT   ,VESL    ,XIDT     ,&
+ & LADVF   ,LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA  ,RCMSLP0  
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -217,7 +214,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -329,18 +325,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWRL5(KPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * dimensions.
-! * quantities linked with timestep.
-! * t-dt quantities.
-! * t quantities.
-! * other t-dt and t quantities.
-! * geographical quantities.
-! * INPUT/OUTPUT.
-! * Quantities for extrapolations in 2TLSL scheme.
-! * Quantities for interpolations.
-! * t+dt final point provisional quantities.
-! * OUTPUT:
-! * INPUT-TEST:
+
+!  ------------------------------------------------------------------
+
 ! * computed in LASURE:
 REAL(KIND=JPRB) :: ZREDIV(KPROMA)
 ! * computed in LASSIETL or LANHSITL:
@@ -358,6 +345,8 @@ LOGICAL :: LL2TLFF1, LLSETTLS
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "lassietl.intfb.h"
@@ -419,6 +408,7 @@ CALL LAVENTTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
  & PSGRTL,PSGRTM,ZDTS2,PRCORI,&
  & VETAH,PRDELP,PEVEL,&
  & PUT0,PVT0,PUT9,PVT9,&
+ & PUL9,PVL9,&
  & PSGRT5L,PSGRT5M,PRDELP5,PEVEL5,&
  & PUT5,PVT5,PUT95,PVT95,&
  & PEDOTT9,PEDOTT95,&

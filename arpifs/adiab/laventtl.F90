@@ -3,6 +3,7 @@ SUBROUTINE LAVENTTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
  & PSGRTL,PSGRTM,PDTS2,PRCORI,&
  & PVETAH,PRDELP,PEVEL,&
  & PUT0,PVT0,PUT9,PVT9,&
+ & PUL9,PVL9,&
  & PSGRT5L,PSGRT5M,PRDELP5,PEVEL5,&
  & PUT05,PVT05,PUT95,PVT95,&
  & PEDOTT9,PEDOTT95,&
@@ -63,6 +64,8 @@ SUBROUTINE LAVENTTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !          PVT0    - V-component of the wind at t.
 !          PUT9    - U-component of the wind at t-dt.
 !          PVT9    - V-component of the wind at t-dt.
+!          PUL9    - contains the not lagged physics for U-wind eqn.
+!          PVL9    - contains the not lagged physics for V-wind eqn.
 ! --------------  trajectory variables -----------------------
 !          PSGRT5L - zonal component of the pressure force
 !          PSGRT5M - meridian component of the pressure force.
@@ -151,6 +154,7 @@ SUBROUTINE LAVENTTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
 !        Original : 99/07/20
 !        Modified 2000-11 by A. Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Jan 2004): unlagged physics for leltra=true.
 !     ------------------------------------------------------------------
 #endif
 
@@ -158,6 +162,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -184,6 +190,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL9(KPROMA,KFLSA:KFLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
@@ -210,21 +218,26 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL95(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWRL5(KPROMA,KFLEV) 
-!     INPUT:
-!     INPUT/OUTPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZWRL0, ZWRL05
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAVENTTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     * Computation of wind components necessary to find the SL trajectory.
 
-IF (LHOOK) CALL DR_HOOK('LAVENTTL',0,ZHOOK_HANDLE)
 IF (.NOT.LDTWOTL) THEN
   CALL ABOR1(' LAVENTTL CALLED WITH LTWOTL=.F.')
 ENDIF
@@ -242,8 +255,10 @@ IF (KTRSLTYPE <= 1) THEN   !! Recomputing trajectory values !!
           ZWRL05=0.5_JPRB*(PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))&
            & *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP5(JROF,JLEV)  
         ENDIF
+        ! * currently missing the unlagged physics (term 0.5*PUL95)
         PURL05(JROF,JLEV)=PUT05(JROF,JLEV)-PDTS2*&
          & (-PRCORI(JROF)*PVT05(JROF,JLEV)+PSGRT5L(JROF,JLEV))  
+        ! * currently missing the unlagged physics (term 0.5*PVL95)
         PVRL05(JROF,JLEV)=PVT05(JROF,JLEV)-PDTS2*&
          & (PRCORI(JROF)*PUT05(JROF,JLEV)+PSGRT5M(JROF,JLEV))  
         PWRL05(JROF,JLEV)=ZWRL05
@@ -318,9 +333,11 @@ IF (LDELTRA) THEN
          & (PEVEL5(JROF,JLEV)+PEVEL5(JROF,JLEV-1))*PRDELP(JROF,JLEV))  
       ENDIF
       PURL0(JROF,JLEV)=PUT0(JROF,JLEV)-PDTS2*&
-       & (-PRCORI(JROF)*PVT0(JROF,JLEV)+PSGRTL(JROF,JLEV))  
+       & (-PRCORI(JROF)*PVT0(JROF,JLEV)+PSGRTL(JROF,JLEV)) &
+       & + 0.5_JPRB*PUL9(JROF,JLEV)
       PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)-PDTS2*&
-       & (PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))  
+       & (PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV)) &
+       & + 0.5_JPRB*PVL9(JROF,JLEV)
       PWRL0(JROF,JLEV)=ZWRL0
       PURL(JROF,JLEV)=PURL0(JROF,JLEV)
       PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)

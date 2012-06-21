@@ -1,3 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST / NAMGFL / YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT
+NAMELIST / NAMGFL / YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
+                   &YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,YCPF_NL,YSPF_NL
 !     -------------------------------------------------------------------

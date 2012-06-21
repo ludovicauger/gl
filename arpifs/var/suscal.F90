@@ -84,7 +84,7 @@ USE CONTROL_VECTORS
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     Y.Tremolet  02-08-06 : Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    ----------------------------------------------------------------
 #endif
 
@@ -93,10 +93,12 @@ IMPLICIT NONE
 TYPE(control_vector) :: YL_ZSCAL
 
 INTEGER(KIND=JPIM) :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
- & JLEV, JMLOC, JN, JSCALE, ii  
+ & JLEV, JMLOC, JN, JSCALE, JII
 
 REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
@@ -109,12 +111,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrtllcz.intfb.h"
 #include "wrtsv.intfb.h"
 
+!      -----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUSCAL',0,ZHOOK_HANDLE)
+
+!      -----------------------------------------------------------
+
 !*       1.    Initialize spectral array (used as work space).
 !              -----------------------------------------------
 
 !*       1.0   DEFAULT VALUES.
 
-IF (LHOOK) CALL DR_HOOK('SUSCAL',0,ZHOOK_HANDLE)
 CALL GSTATS(1830,0)
 SPA3(:,:,:) = 1.0_JPRB
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
@@ -122,8 +129,8 @@ IF(NPSP == 1) THEN       ! I have surface pressure on my processor
 ENDIF
 IF (LMODERR) SPMODERR=1.0_JPRB
 IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
-DO ii=1,NVAPARAM
-  ESTPARAM(ii)=1.0_JPRB
+DO JII=1,NVAPARAM
+  ESTPARAM(JII)=1.0_JPRB
 ENDDO
 ZSIQR=1.E-5_JPRB
 
@@ -302,6 +309,7 @@ IF (NCONF==601 .AND. L_UNPREDICTABLE_COMPONENTS) THEN
   CALL SCALJGS
   NCNTVAR=1
 ENDIF
+
 CALL GSTATS(1830,1)
 
 !      -----------------------------------------------------------

@@ -15,6 +15,7 @@ MODULE TRAJ_MAIN
 !        O.Spaniel    : 03-04-15 cleaning-ordering of declaration
 !        Modified : 03-03-31 C. Fischer - readapted Aladin mean wind to control_vectors
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Desroziers&C. Fischer: 04-06-08 Secure gridpoint copy to/from TRAJ_grids
 
 !     ------------------------------------------------------------------
 
@@ -27,6 +28,7 @@ USE YOMVAR, ONLY: NUPTRA
 USE YOMDIM, ONLY: NFLEVG, NFLEVL, NSPEC2, NS3D, NPROMA, NGPBLKS, &
  & LVOR, LUVDER,NFTHER, &
  & NMSMAX, NS1D  
+USE YOMGEM, ONLY: NGPTOT
 USE YOMMP , ONLY: NBSETLEV, NBSETSP, MYSETV
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS
@@ -163,6 +165,7 @@ INTEGER(KIND=JPIM),INTENT(IN):: KSTEP
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 INTEGER(KIND=JPIM) :: IVSETSC(NFLEVG)
 INTEGER(KIND=JPIM):: istep,Jstep
+INTEGER(KIND=JPIM):: jkglo,jlev,jflds,ibl,icende
 CHARACTER(LEN=17) :: cfile
 LOGICAL :: llfirst
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -261,9 +264,33 @@ IF (istep>0) THEN
         CALL ABOR1('STORE_TRAJ_MAIN:WRONG FOURTH DIM. OF PGFL')
       ENDIF
       
-      TRAJ_GMV(:,:,:,:,istep)=PGMV(:,:,1:YT5%NDIM,:)
-      TRAJ_GMVS(:,:,:,istep)=PGMVS(:,1:YT5%NDIMS,:)
-      TRAJ_GFL(:,:,:,:,istep)=PGFL(:,:,1:YGFL%NDIM5,:)
+      do jflds=1,YT5%NDIM
+        do jlev=1,NFLEVG
+! The next loop explicitly from 1 to ICENDE prevents from uninitialized values
+! from ICENDE+1 to NPROMA
+          do jkglo=1,NGPTOT,NPROMA
+            ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+            IBL=(JKGLO-1)/NPROMA+1
+            TRAJ_GMV(1:ICENDE,jlev,jflds,ibl,istep)=PGMV(1:ICENDE,jlev,jflds,ibl)
+          enddo
+        enddo
+      enddo
+      do jflds=1,YT5%NDIMS
+        do jkglo=1,NGPTOT,NPROMA
+          ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
+          TRAJ_GMVS(1:ICENDE,jflds,ibl,istep)=PGMVS(1:ICENDE,jflds,ibl)
+        enddo
+      enddo
+      do jflds=1,YGFL%NDIM5
+        do jlev=1,NFLEVG
+          do jkglo=1,NGPTOT,NPROMA
+            ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+            IBL=(JKGLO-1)/NPROMA+1
+            TRAJ_GFL(1:ICENDE,jlev,jflds,ibl,istep)=PGFL(1:ICENDE,jlev,jflds,ibl)
+          enddo
+        enddo
+      enddo
     ENDIF
     IF(.NOT.LTRAJGP .OR. kstep==NSTART) THEN
       CALL copy_spa2spec(NS3D,1,NS1D,PSP3D,PSPSP,PSP1D,traj_spec(istep))
@@ -334,6 +361,7 @@ REAL(KIND=JPRB),INTENT(OUT):: PGMVS(:,:,:)
 REAL(KIND=JPRB),INTENT(OUT):: PGFL(:,:,:,:)
 INTEGER(KIND=JPIM),INTENT(IN):: kstep
 INTEGER(KIND=JPIM) :: istep, ii, jj, ll, ist,jblk
+INTEGER(KIND=JPIM):: jkglo,jlev,jflds,ibl,icende
 LOGICAL :: llder, lluvder, llvor
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:), ZSPVOR(:,:), ZSPDIV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC(:,:,:), ZSP1D(:,:)
@@ -351,13 +379,40 @@ IF (ltrajgp) THEN
     CALL ABOR1('GET_TRAJ_GRID:TRAJ_GMV TO SMALL')
   ENDIF
   CALL GSTATS(1051,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JBLK)
-  do jblk=1,ngpblks
-    PGMV(:,:,1:YT5%NDIM,jblk)=TRAJ_GMV(:,:,:,jblk,istep)
-    PGMVS(:,1:YT5%NDIMS,jblk)=TRAJ_GMVS(:,:,jblk,istep)
-    PGFL(:,:,1:YGFL%NDIM5,jblk)=TRAJ_GFL(:,:,:,jblk,istep)
-  enddo
+
+  do jflds=1,YT5%NDIM
+    do jlev=1,NFLEVG
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,ICENDE,IBL)
+      do jkglo=1,NGPTOT,NPROMA
+        ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/NPROMA+1
+        PGMV(1:ICENDE,jlev,jflds,ibl)=TRAJ_GMV(1:ICENDE,jlev,jflds,ibl,istep)
+      enddo
 !$OMP END PARALLEL DO
+    enddo
+  enddo
+
+  do jflds=1,YT5%NDIMS
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,ICENDE,IBL)
+    do jkglo=1,NGPTOT,NPROMA
+      ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      PGMVS(1:ICENDE,jflds,ibl)=TRAJ_GMVS(1:ICENDE,jflds,ibl,istep)
+    enddo
+!$OMP END PARALLEL DO
+  enddo
+
+  do jflds=1,YGFL%NDIM5
+    do jlev=1,NFLEVG
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,ICENDE,IBL)
+      do jkglo=1,NGPTOT,NPROMA
+        ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/NPROMA+1
+        PGFL(1:ICENDE,jlev,jflds,ibl)=TRAJ_GFL(1:ICENDE,jlev,jflds,ibl,istep)
+      enddo
+!$OMP END PARALLEL DO
+    enddo
+  enddo
   CALL GSTATS(1051,1)
 ELSE
   CALL ABOR1('TRAJ_MAIN:NOT YET DONE/GFL')

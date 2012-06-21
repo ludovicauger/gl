@@ -4,7 +4,7 @@ SUBROUTINE SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,&
 #ifdef DOC
 
 !**** *SPORTS* - Organisation of rotations in spectral space, for
-!                each total wave number JN. Reading of rotation
+!                each total wave number IJN. Reading of rotation
 !                matrices is made on a LFI file.
 
 !     Purpose.
@@ -12,9 +12,7 @@ SUBROUTINE SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,
-!                       KNSMIN,KNSMAX,KASM0,KSPEC2,KUMCP,KMYMS,
-!                       KTYP2,CDNOM,PSPECI,PSPECF)
+!         *CALL* SPORTS(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -51,12 +49,13 @@ SUBROUTINE SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,&
 
 !     Externals:
 !     ----------
-!       Calls LFIOUV, LFIPOS, SPROTA, LFIFER.
-!       Called by TRAGEO and SPIROU.
+!       Calls LFIOUV, SPROTA, LFIFER.
+!       Called by TRAGEO.
 
 !     Reference.
 !     ----------
 !        ARPEGE/IFS note number 19 (in French).
+!        ARPEGE/IFS documentation about conf 911, 912, TRAGEO.
 
 !     Author.
 !     -------
@@ -71,13 +70,14 @@ SUBROUTINE SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,&
 !        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
 !        Modified : 01-08-07 by R. El Khatib - Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad : Jan 2004  Debug
 !     ------------------------------------------------------------------
 #endif
 
-!     INPUT:
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -95,23 +95,27 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP2
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDNOM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPECI(KFLDSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECF(KFLDSUR,KSPEC2) 
-!     OUTPUT:
-CHARACTER (LEN = 11) ::  CLFIL
 
-INTEGER(KIND=JPIM) :: INAR, INARI, IRP, ISMXSUR, JMLOC, JN
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: INAR, INARI, IRP, ISMXSUR, JNLOC, IJN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "sprota.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPORTS',0,ZHOOK_HANDLE)
-IRP=0
-INARI=0
+
+!     ------------------------------------------------------------------
 
 !        1.    DUMMY ARGUMENTS CHECKING.
 !        -------------------------------
 
-!     * KNSMIN,KNSMAX,KTYP2:
+! * KNSMIN,KNSMAX,KTYP2:
 IF (KNSMAX < KNSMIN) THEN
   KNSMIN=KNSMAX
   WRITE (KULOUT,'(A)')' WARNING: KNSMIN CHANGED; KNSMIN=KNSMAX.'
@@ -128,7 +132,7 @@ IF (KTYP2 /= 0.AND.KNSMAX == KNSMIN) THEN
   WRITE (KULOUT,'(A)')' FATAL  : IF KNSMAX=KNSMIN, KTYP2 MUST BE EQUAL TO 0.'
   CALL ABOR1('SPORTS: ABOR1 CALLED')
 ENDIF
-!     * KFLDSUR:
+! * KFLDSUR:
 IF (KFLDSUR < KFIELD) THEN
   WRITE (KULOUT,'(A)')&
    & ' FATAL  : KFLDSUR MUST BE GREATER OR EQUAL THAN KFIELD.'  
@@ -138,20 +142,27 @@ ELSEIF (MOD(KFLDSUR,2) == 0) THEN
    & ' WARNING: KFLDSUR=ODD NUMBER WOULD BE BETTER FOR OPTIMIZATION.'  
 ENDIF
 
+!     ------------------------------------------------------------------
+
 !        2.    ROTATIONS.
 !        ----------------
 
+IRP=0
+INARI=0
 ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
 INAR=2*KNSMAX
 
-DO JMLOC=1,KUMCP
-  JN=KMYMS(JMLOC)
-  WRITE(CLFIL,'(A,I4.4)') CDNOM,JN
-  CALL LFIOUV(IRP,KULROT,.TRUE.,CLFIL,'UNKNOWN',.TRUE.,.FALSE.,1,INAR,INARI)
+CALL LFIOUV(IRP,KULROT,.TRUE.,CDNOM,'UNKNOWN',.TRUE.,.FALSE.,1,INAR,INARI)
+
+DO JNLOC=1,KUMCP
+  IJN=KMYMS(JNLOC)
   CALL SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
-   & ISMXSUR,KASM0,JN,KSPEC2,KTYP2,PSPECI,PSPECF)  
-  CALL LFIFER(IRP,KULROT,'UNKNOWN')
+   & ISMXSUR,KASM0,IJN,KSPEC2,KTYP2,PSPECI,PSPECF)  
 ENDDO
+
+CALL LFIFER(IRP,KULROT,'UNKNOWN')
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPORTS',1,ZHOOK_HANDLE)
 END SUBROUTINE SPORTS

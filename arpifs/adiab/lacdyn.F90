@@ -65,13 +65,13 @@ USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC, NFLEVG   ,NFLSA    ,NFLEN    
  & NPROMNH_GWADV  
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LFULLIMP,&
- & LNHDYN   ,LRPLANE  ,LSIDG    ,LVSLWBC  ,&
+ & LNHDYN   ,LRPLANE  ,LVSLWBC  ,&
  & LVERCOR  ,LPC_OLD  ,LPC_FULL ,LPC_NOTR ,LPC_NESC  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMCST   , ONLY : RG       ,RD        ,RA
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR    ,LRDBBC   ,LSLHD
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF   ,SIDELP   ,&
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF   ,SIDELP   ,LSIDG    ,&
  & SIRDEL   ,SITLAF   ,SIDPHI   ,NVLAG    ,&
  & NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
  & BETADT   ,SITR     ,SITRA    ,VESL     ,RCMSLP0  ,XIDT     ,&
@@ -498,7 +498,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 
 IMPLICIT NONE
 
-! * INPUT:
 LOGICAL           ,INTENT(IN)    :: LDNHSITER 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -676,18 +675,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPHIT1(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1_DEF0(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2_DEF0(NPROMA,NFLEVG) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * dimensions.
-! * quantities linked with timestep
-! * t-dt quantities.
-! * t quantities.
-! * other t quantities.
-! * geographical quantities.
-! * INPUT/OUTPUT.
-! * Quantities for extrapolations in 2TLSL scheme.
-! * Quantities for interpolations.
-! * t+dt final point provisional quantities.
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDPSFI, IYLAG
@@ -735,6 +723,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZX0(:,:)
 
 LOGICAL :: LL2TLFF1,  LLSETTLS, LLCT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gnhpdvd.intfb.h"

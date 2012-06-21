@@ -13,10 +13,7 @@ SUBROUTINE SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,
-!                       KNSMAX,KSMXSUR,KASM0,KSPEC2,
-!                       KNCMAX,KCMXSUR,KACM0,KCPEC2,
-!                       KM,KDIR,PSPECS,PSPECC)
+!         *CALL* SPDICO(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -26,17 +23,17 @@ SUBROUTINE SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,&
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
-!      KNSMAX      - Smaller troncature.                              (INPUT)
+!      KNSMAX      - Smaller truncation.                              (INPUT)
 !      KSMXSUR     - Odd number above KNSMAX+1.                       (INPUT)
 !      KASM0       - KASM0    : index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=KM,n=KM)
-!                    for the smaller troncature.
+!                    for the smaller truncation.
 !      KSPEC2      - Dimension for the spectral array PSPECS.         (INPUT)
-!      KNCMAX      - Larger troncature.                               (INPUT)
+!      KNCMAX      - Larger truncation.                               (INPUT)
 !      KCMXSUR     - Odd number above KNCMAX+1.                       (INPUT)
 !      KACM0       - KACM0    : index of the coefficient              (INPUT)
 !                    corresponding to the wave number (m=KM,n=KM)
-!                    for the larger troncature.
+!                    for the larger truncation.
 !      KCPEC2      - Dimension for the spectral array PSPECC.         (INPUT)
 !      KM          - Wave number.                                     (INPUT)
 !      KDIR        - KDIR=1:  Dilatation (RSTRET).                    (INPUT)
@@ -66,6 +63,7 @@ SUBROUTINE SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,&
 !     Reference.
 !     ----------
 !        ARPEGE/IFS note number 19 (in French).
+!        ARPEGE/IFS documentation about conf 911, 912, TRAGEO.
 
 !     Author.
 !     -------
@@ -78,13 +76,14 @@ SUBROUTINE SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,&
 !        Modified by L.Isaksen 95-06-06 : Reordering of spectral arrays
 !        Modified by DG+JFE    95-08-31 : corrections
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad   : Jan 2004  Debug
 !     ------------------------------------------------------------------
 #endif
 
-!     INPUT:
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -104,30 +103,29 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPECS(KFLDSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPECC(KFLDSUR,KCPEC2) 
-!     INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDICO(KCMXSUR,KSMXSUR)
 REAL(KIND=JPRB) :: ZDICOLU((KNSMAX+1)*(KNCMAX+1))
 REAL(KIND=JPRB) :: ZSPECS(KSMXSUR,2*KFIELD),ZSPECC(KCMXSUR,2*KFIELD)
 CHARACTER (LEN = 16) ::  CLDICO
-CHARACTER (LEN = 7) ::  CLNOM
-
 INTEGER(KIND=JPIM) :: IND, IRP, ISP, JC, JFIELD, JN, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disstdc.intfb.h"
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPDICO',0,ZHOOK_HANDLE)
-IF (KDIR == 1) THEN
-  CLNOM='MATDILA'
-ELSEIF (KDIR == -1) THEN
-  CLNOM='MATCONT'
-ENDIF
+
+!     ------------------------------------------------------------------
 
 IRP=0
 WRITE (CLDICO,'(A,I5.4)') 'WNUM',KM
 CALL LFILEC(IRP,KULDICO,CLDICO,ZDICOLU(1),(KNSMAX+1-KM)*(KNCMAX+1-KM))
-CALL DISSTDC(KM,KNSMAX,KNCMAX,CLNOM,ZDICOLU)
 
 IF (KM == 0) THEN
 
@@ -242,6 +240,8 @@ ELSEIF (KM > 0) THEN
   ENDIF
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPDICO',1,ZHOOK_HANDLE)
 END SUBROUTINE SPDICO

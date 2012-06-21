@@ -62,12 +62,12 @@ SUBROUTINE SUNDDH
 !        R. El Khatib : 01-08-07 Pruning options
 !     02-09-30  JJMorcrette: ECMWF PAR, UV, CAPE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
+!     2003-12-05, F. Vinit : new number of free-style variables and fluxes for Meteo-France.
+!     --------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFPASS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR 
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,&
  & LHDLFI   ,LHDHKS   ,LHDMCI   ,LHDENT   ,&
@@ -94,7 +94,10 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
  & NHDPASTP ,LHDQLN   ,LHDADD   ,LHDPAS  
 USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDPHY   , ONLY : NCSS    ,NCSI     ,NCSNEC   ,NTILES
+USE YOMDPHY  , ONLY : NCSS    ,NCSI     ,NCSNEC   ,NTILES
+USE YOM_YGFL , ONLY : NGFL_EXT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -103,13 +106,20 @@ INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK
 LOGICAL :: LLCUMUL, LLERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sucddh.intfb.h"
 
 #include "namddh.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUNDDH',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 WRITE (NULOUT,*) ' ---------------------------------------'
 WRITE (NULOUT,*) ' DDH * DDH * DDH * DDH * DDH *'
 WRITE (NULOUT,*) ' DIAGNOSTICS PAR DOMAINES HORIZONTAUX'
@@ -225,10 +235,10 @@ ELSE
   NHDADDTP=0
 ENDIF
 
-IF(LHDHKS.AND.NFPASS >= 1) THEN
-!        DIAGNOSTIC DES VARIABLES PASSIVES.
+IF(LHDHKS.AND.NGFL_EXT >= 1) THEN
+!        DIAGNOSTIC DES VARIABLES PASSIVES (extra-GFL).
   LHDPAS=.TRUE.
-  NHDPASVA=NFPASS
+  NHDPASVA=NGFL_EXT
   NHDPASTD=0
   NHDPASFD=0
   NHDPASFP=0
@@ -305,7 +315,7 @@ IF (LECMWF) THEN
 ELSE
 
   NDHVS = 6
-  NDHVFS = 0
+  NDHVFS = 9
 
 ENDIF
 
@@ -342,7 +352,7 @@ IF (LECMWF) THEN
 ELSE
 
   NDHFSP = 17
-  NDHFFS = 0
+  NDHFFS = 2
 
 ENDIF
 
@@ -622,6 +632,8 @@ WRITE (NULOUT,*) ' '
 IF (LECMWF) THEN
   CALL SUCDDH
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUNDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNDDH

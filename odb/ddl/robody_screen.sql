@@ -25,6 +25,7 @@ CREATE VIEW robody_screen AS
          press, press_rl,              // possibly updated
          biascorr,                     // possibly updated
 	 lores,                        // possibly updated
+         cld_fg_depar                  // possibly updated
   FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset
 ;

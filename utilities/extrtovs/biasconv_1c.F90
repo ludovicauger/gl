@@ -18,7 +18,7 @@
 ! Parameters to be written to the top of the bias file 
 ! to describe how many satellites and subtypes are included.
 
-  INTEGER           :: no_sat  = 3
+  INTEGER           :: no_sat  = 6
   INTEGER           :: sat_offset  = 14
   INTEGER, PARAMETER :: no_sub  = 3
   INTEGER, PARAMETER :: no_chan = 47
@@ -39,6 +39,7 @@
   INTEGER  sat(max_sat,no_sub), yy(max_sat,no_sub), mm(max_sat,no_sub), dd(max_sat,no_sub)
   INTEGER ::  vers = 1             ! Namelist
   INTEGER :: SATS(10),SATSID(10)
+  NAMELIST /INPUTS/  SATS,SATSID
   print * ,' start bias_conv '
 
   bccoef(no_chan,max_pred+1,max_sat,no_sub) = 0.0
@@ -48,7 +49,6 @@
   JBAND = 18
   NX    = 4
 
-  NAMELIST /INPUTS/  SATS,SATSID
   READ(5,INPUTS,END=100)
   WRITE(6,INPUTS)
 
@@ -163,8 +163,8 @@
                      READ(19,end=110)   
     endif    
 
-  print * ,ic, bccoef(i+offset-1,1:NXX+1,ksat,ksub),NXX,ksat,ksub,i
-  print * , ' bccoef(i+offset-1,1:NXX+1,ksat,ksub),',i+offset-1,ksat,ksub
+! print * ,ic, bccoef(i+offset-1,1:NXX+1,ksat,ksub),NXX,ksat,ksub,i
+! print * , ' bccoef(i+offset-1,1:NXX+1,ksat,ksub),',i+offset-1,ksat,ksub
 
          do i1=1,maxchan
           do j=1,max_pred+1
@@ -190,8 +190,8 @@
        endif
 
       ENDDO
-  print * ,ic, sccoefb(i+offset-1,1:KSCANX,1,ksat,ksub),KSCANX,ksat,ksub,i
-  print * , ' sccoefb(i+offset-1,1:KSCANX,1,ksat,ksub),',i+offset-1,ksat,ksub
+! print * ,ic, sccoefb(i+offset-1,1:KSCANX,1,ksat,ksub),KSCANX,ksat,ksub,i
+! print * , ' sccoefb(i+offset-1,1:KSCANX,1,ksat,ksub),',i+offset-1,ksat,ksub
     ENDDO
 
   ELSE
@@ -249,8 +249,8 @@
     DO i=1,nchan           
       WRITE(iutmp,201) i, bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)
 !   print * ,'bccoefxx i,1:NX(isat,isub)+1,isat,isub ',i,isat,isub+jsub_off
-    if(isat == 13 )&
-                 print * ,i, bccoef(i,1:NX(isat,isub)+1,isat,ksub),NX(isat,isub)+1,isat,isub
+!   if(isat == 13 )&
+!                print * ,i, bccoef(i,1:NX(isat,isub)+1,isat,ksub),NX(isat,isub)+1,isat,isub
     ENDDO
     201 FORMAT(I3,8F16.8)
 
@@ -263,9 +263,9 @@
     DO i=1, nchan              
       DO band=1, lat_band
 !  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
-       if(band == 1 .and. isat == 15  )print * ,'d ',i,ic,sccoefb(i,1:3,band,ksat,isub),isat
-       WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
-        WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
+!      if(band == 1 .and. isat == 15  )print * ,'d ',i,ic,sccoefb(i,1:3,band,ksat,isub),isat
+!      WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
+!       WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
         WRITE(iutmp,204) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
        if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( isat == 16 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)

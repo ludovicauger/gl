@@ -3,7 +3,6 @@ SUBROUTINE CPG_END( &
  ! - INPUT .
  & CDCONF, &
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
- & KGPN3Y,KGPNRR,KGPNGL,KGPNGM,KGPNWW, &
  & LDLNHSITER,LDLADNMI,LDLDIAB,LDLLSTEP,LDLNHSFIRST, &
  & PGM, &
  & PGFL, &
@@ -22,6 +21,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN  , ONLY : NCURRENT_ITER
+USE YOMGEM  , ONLY : RSTRET
 USE PTRGP0   , ONLY : MGP0     ,MFSNNU0  ,MTRENU0
 USE PTRGP9   , ONLY : MGP9     ,MFSNNU9  ,MTRENU9
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
@@ -38,6 +38,7 @@ USE YOMGPPB  , ONLY : GPPBUF
 USE YEMGNHB  , ONLY : GPNHBUF
 USE YOMDPHY  , ONLY : NGP      ,NGPP
 USE YOMGMV
+USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 
 #ifdef DOC
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
@@ -48,15 +49,7 @@ USE YOMGMV
 !           - save quantities at t and t-dt in buffers.
 !           - save soil fields in a buffer.
 !           - divide p-order derivatives (p=1 or 2) by M**p.
-!           - temporal filter (GPTF1,GPTFP).
-
-!           Remark concerning the names of the arrays containing
-!           the derivatives of surface pressure variable:
-!           the name is the same as in routine GPSPV in the current routine
-!           (but not always in the callees).
-!           For example the couple of arrays containing the components of
-!           "vnabla' ln(prehyds)" is called
-!           (PSPT0L;PSPT0M) as in routine GPSPV.
+!           - temporal filter (GPTFP).
 
 !           Abbreviation "vwv" stands for "vertical wind variable".
 
@@ -75,13 +68,6 @@ USE YOMGMV
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
-!        KGPN3Y    : pointer in PGPNH for stranger "Y".
-!        KGPNRR    : pointer in PGPNH for "reduced" gas constant leval 0.
-!        KGPNGL    : pointer in PGPNH for
-!                    interlayer x-comp of "rssavnabla gz" level 0.
-!        KGPNGM    : pointer in PGPNH for
-!                    interlayer y-comp of "rssavnabla gz" level 0.
-!        KGPNWW    : pointer in PGPNH for weights to compute (U,V) on interlay.
 !        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        LDLDIAB   : .T. if complete physics is activated.
@@ -144,13 +130,13 @@ USE YOMGMV
 !      25-02-03 J.Vivoda : corrected test for PC-scheme
 !      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. YESSAD (Jan 2004): split GPSPV into GPSPV + GPMPFC_GMVS.
 !        JM.Audoin     20-jan-2004 reactive Tendency surface pressure
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -158,11 +144,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPN3Y 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNRR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNGL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNGM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPNWW 
 LOGICAL           ,INTENT(IN)    :: LDLNHSITER 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
@@ -182,17 +163,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * geographical quantities.
-! * t quantities.
-! * surface quantities.
-! * grid-point buffers.
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 LOGICAL    :: LLPC_CORRECTOR
+LOGICAL    :: LLSTR
 
 INTEGER(KIND=JPIM) :: IFLAG, ISTEP, JLEV
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -204,6 +182,7 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "gpmpfc.intfb.h"
+#include "gpmpfc_gmvs.intfb.h"
 #include "gptfp.intfb.h"
 #include "wrphtrsf.intfb.h"
 
@@ -215,6 +194,12 @@ IF (LHOOK) CALL DR_HOOK('CPG_END',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG_END') CALL ABOR1('CPG_END: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
+
+!*    1.    PRELIMINARY INITIALISATIONS.
+!           ----------------------------
+
+ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 !     ------------------------------------------------------------------
 
@@ -246,8 +231,10 @@ ENDIF
 !*    3.    DIVIDE BY MAPPING FACTOR.
 !           -------------------------
 
-IF ((.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
+IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
+
   IFLAG=1
+
   CALL GPMPFC(&
    ! --- INPUT ---------------------------------------------------------
    & LDLNHSITER,KST,KEND,IFLAG,PGM,&
@@ -264,10 +251,21 @@ IF ((.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
    & PGFL,&
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPMPFC')  
+
+  CALL GPMPFC_GMVS(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPMPFC_GMVS')
+
 ENDIF
+
 !     ------------------------------------------------------------------
 
-!*    6.    SURFACE PRESSURE AND ITS DERIVATIVES.
+!*    4.    SURFACE PRESSURE AND ITS DERIVATIVES.
 !           -------------------------------------
 
 IF (LTWOTL.AND.LTENC) THEN
@@ -314,14 +312,14 @@ ENDIF
 IF(LDLNHSFIRST.AND.(LPC_OLD.AND.LNHDYN)) THEN
   IF(.NOT.LSLAG)THEN
     DO JLEV=1,NFLEVG
-      PGPNH(KST:KEND,KGPN3Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
+      PGPNH(KST:KEND,MGPNH_Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
     ENDDO
   ENDIF
   DO JLEV=1,NFLEVG
-    PGPNH(KST:KEND,KGPNRR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
-    PGPNH(KST:KEND,KGPNGL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
-    PGPNH(KST:KEND,KGPNGM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)
-    PGPNH(KST:KEND,KGPNWW+JLEV-1)=PWW0  (KST:KEND,JLEV  )
+    PGPNH(KST:KEND,MGPNH_RR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
+    PGPNH(KST:KEND,MGPNH_GL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
+    PGPNH(KST:KEND,MGPNH_GM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)
+    PGPNH(KST:KEND,MGPNH_WW+JLEV-1)=PWW0  (KST:KEND,JLEV  )
   ENDDO
   CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
 ENDIF

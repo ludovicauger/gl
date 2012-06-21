@@ -73,7 +73,6 @@ LOGICAL :: LLSLAG, LLTWOTL, LLUVDER
 LOGICAL :: LLPHYLIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cdsta.intfb.h"
 #include "cnmiad.intfb.h"
@@ -91,8 +90,8 @@ WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
 CALL GSTATS(1855,0)
 CALL SU3YOM
 
-IF (YGFL%NUMGPFLDS>0) &
- & CALL ABOR1('ERROR CNT3AD - upper air GP fields not yet supported by AD model')  
+!IF (YGFL%NUMGPFLDS>0) &
+! & CALL ABOR1('ERROR CNT3AD - upper air GP fields not yet supported by AD model')  
 
 CALL CDSTA
 LLPHYLIN=LPHYLIN

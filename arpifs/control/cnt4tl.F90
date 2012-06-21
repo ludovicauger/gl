@@ -3,6 +3,7 @@ SUBROUTINE CNT4TL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -11,25 +12,27 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
 USE YOMHCP   , ONLY : NHECP
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
- & NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
- & LFDBOP   ,LTWOTL   ,&
- & LSIDG    ,LSITRIC  ,LOBS  
+ & NFRDHFD  ,NFRDHP   ,NPRINTLEV,NFRMASSCON,&
+ & LFDBOP   ,LTWOTL   ,LSITRIC  ,LOBS  ,&
+ & LELAM    ,LPC_OLD  ,LPC_FULL ,LPC_NOTR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      
+USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
+USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,HDTIME_STRHD ,&
+ & NSITER   ,NCURRENT_ITER
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU
 USE YOMRES   , ONLY : NFRRES
 USE YOMVRTL  , ONLY : L131TL,LOBSTL
 USE YOMSKF   , ONLY : LTWSKFY
-USE YOMFHD   , ONLY : LFGPHD
 USE YOMMP    , ONLY : NOUTTYPE, NPSP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMTLEVOL, ONLY : LTLEVOL
+USE YEMCT0   , ONLY : LE0COTA  ,NFRLSG
 
 !  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
 
@@ -98,9 +101,13 @@ USE CONTROL_VECTORS
 !        C. Temperton 98-07-16: two-time-level scheme
 !        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. GAUTHIER  99-07-21: introduction of JC-DFI
+!        C. Soci:00-04-05 array for large scale gradients timesteps managing
 !        Y.Tremolet   00-08-11: use module TRAJECTORY
+!        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer   04-02-25: merge Aladin into Arpege/IFS cnt4tl
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     ------------------------------------------------------------------
 #endif
 
@@ -141,18 +148,25 @@ INTEGER(KIND=JPIM) :: IDHPTS(0:NSTOP/NFRDHP)
 ! - IXFUTS : CONTROLS INSTANTANEOUS FLUX WRITE-UP
 INTEGER(KIND=JPIM) :: IXFUTS(0:NSTOP/NFRXFU)
 ! - IANATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE ANALYSIS
+!        MUST BE WRITTEN ON FILE, POST-PROCESSED TO MODEL LEVELS.
 INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA)
+! - IGRATS : ARRAY CONTAINING ITERATIONS FOR WRITE OUT OF GRADIENTS
 INTEGER(KIND=JPIM) :: IGRATS(0:NSIM4DL/NFRGRA)
+! - IREFTS : ARRAY CONTAINING ITERATIONS FOR WRITE OUT OF REFERENCE STATE
 INTEGER(KIND=JPIM) :: IREFTS(0:NSTOP/NFRREF)
 ! - IMASSCONS: ARRAY CONTAINING mass conservation fixup time steps
 INTEGER(KIND=JPIM) :: IMASSCONS(0:NSTOP/NFRMASSCON)
+! - ILSGTS : ARRAY CONTAINING ITERATIONS FOR LBC GRADIENTS I/O
+INTEGER(KIND=JPIM) :: ILSGTS(0:NSTOP/NFRLSG)
+! - IHECPS : ARRAY CONTAINING ITERATIONS FOR AVARC DIAGNOSTIC
 INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 
-INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE
+INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE &
+                   &, JSITER
 
-LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT
+LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, LLSLHD_TL
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -172,8 +186,10 @@ END INTERFACE
 #include "chkobtim.intfb.h"
 #include "ecopsp.intfb.h"
 #include "edigfil.intfb.h"
+#include "elsin0ta.intfb.h"
 #include "iopack.intfb.h"
 #include "lcnortl.intfb.h"
+#include "moevar.intfb.h"
 #include "monio.intfb.h"
 #include "monvar.intfb.h"
 #include "obsv.intfb.h"
@@ -184,16 +200,22 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "sub5to3.intfb.h"
-#include "sufgphd.intfb.h"
+#include "suehdf.intfb.h"
+#include "suehel.intfb.h"
+#include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sutric.intfb.h"
 #include "updtim.intfb.h"
+
+!      -----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
+
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize.
 !              -----------
-IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
 CALL GSTATS(22,0)
 WRITE(NULOUT,'('' START CNT4TL '')')
 
@@ -209,6 +231,10 @@ CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
 CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
 
 IAVARE=1
+IF (LELAM) THEN
+  CALL MOEVAR(ILSGTS)
+ENDIF
+
 !* events not implemented
 DO JS=0,NSTOP/NFRDHFG
   IDHFGTS(JS)=0
@@ -286,26 +312,72 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 !*    3.4 Reset semi-implicit solver in the multilevel model, and the
 !         additional horizontal diffusion operator.
 
-  IF (LSIDG) THEN
-    CALL SUHEG
-  ENDIF
-  IF (NOPGMR == 2) CALL SUHDU
-  IF (NOPGMR == 4) CALL SUFGPHD
-  LFGPHD = .FALSE.
-  IF (LSITRIC.AND.(JSTEP == NSTAR2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
-    CALL SUTRIC
+  IF (.NOT.LELAM) THEN
+
+    ! * SI scheme:
+    IF (LSIDG) THEN
+      CALL SUHEG
+    ENDIF
+    IF (LSITRIC.AND.(JSTEP == NSTAR2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
+      CALL SUTRIC
+    ENDIF
+
+    ! * HD scheme:
+    LLSLHD_TL=.FALSE.
+    IF (LSLHD.AND.(JSTEP == NSTAR2)) THEN
+      ! * No SLHD diffusion in the TL code => the setup of the horizontal
+      !   diffusion must be done again because the setup of the horizontal
+      !   done in the direct code was a "SLHD" one.
+      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second call
+      !   to SUHDU does nothing for jstep=nstart2.
+      CALL SUHDF(LLSLHD_TL)
+      IF (LSTRHD) THEN
+        HDTIME_STRHD=-1.0_JPRB
+        CALL SUHDU(LLSLHD_TL)
+      ENDIF
+      LRECALL_SUHDF_IN_CNT4=.TRUE.
+    ENDIF
+    IF (LSTRHD) THEN
+      ! * This call to SUHDU actually does something in a leap-frog scheme if
+      !   TDT=2TSTEP for the current jstep, and TDT=TSTEP for the previous one.
+      CALL SUHDU(LLSLHD_TL)
+    ENDIF
+
+  ELSE
+
+    ! * SI scheme:
+    IF (NFLEVG > 1) THEN
+      CALL SUEHEL(JSTEP)
+    ENDIF
+
+    ! * HD scheme:
+    LLSLHD_TL=.FALSE.
+    IF (LSLHD.AND.(JSTEP == NSTAR2)) THEN
+      ! * No SLHD diffusion in the TL code => the setup of the horizontal
+      !   diffusion must be done again because the setup of the horizontal
+      !   done in the direct code was a "SLHD" one.
+      CALL SUEHDF(LLSLHD_TL)
+      LRECALL_SUHDF_IN_CNT4=.TRUE.
+    ENDIF
+
   ENDIF
 
 !*    3.5 Reset YOMCT3
 
   NSTEP=JSTEP
 
-!*       3.6 Reset time dependent variables
+!*    3.5.1 Nullify GT3
+
+  IF (LELAM.AND.LE0COTA.AND.(NSTOP /= 0)) THEN
+    CALL ELSIN0TA
+  ENDIF
+
+!*    3.6 Reset time dependent variables
 
   LLMLPP = LTWSKFY .AND. IHISTS(JSTEP/NFRHIS) == 1 &
    & .AND. MOD(JSTEP,NFRHIS) == 0  
 
-!*    3.6 Some diagnostics
+!*    3.6.1 Some diagnostics
 
   IF(ISDITS(JSTEP/NFRSDI) == 1.AND.MOD(JSTEP,NFRSDI) == 0) THEN
     CALL SPNORM(0)
@@ -378,7 +450,9 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
 !* 3.7 POST-PROCESSING TIME STEP
 
-  IF (LLPLPP .AND. NSIM4D==NSIM4DL) THEN
+  IF(LLPLPP.AND.((.NOT.LECMWF .AND. IANATS(NSIM4D/NFRANA) == 1 &
+   &.AND.MOD(NSIM4D,NFRANA) == 0)&
+   &.OR. NSIM4D == NSIM4DL)) THEN
     CLCONF(1:9)='A00000000'
     LLFDBOP=LFDBOP
     LFDBOP=.FALSE.
@@ -415,6 +489,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     CALL AVARC(IAVARE)
     IAVARE = IAVARE + 1
   ENDIF
+
 !* 3.8 ORDINARY TIME STEP
 
   IF(L131TL.AND.JSTEP == 0) THEN
@@ -459,12 +534,14 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     CLCONF(7:7)='A'
     CLCONF(8:8)='A'
     CLCONF(9:9)='A'
-    LFGPHD = .TRUE.
   ELSE
     CLCONF(7:7)='0'
     CLCONF(8:8)='0'
     CLCONF(9:9)='0'
-    LFGPHD = .FALSE.
+  ENDIF
+  NCURRENT_ITER=0
+  IF((LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL).AND.NSITER > 0.AND.JSTEP < NSTOP) THEN
+    CLCONF(9:9)='T'
   ENDIF
 
 ! Identity model (I)
@@ -482,6 +559,27 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
   IF(CLCONF(1:9)/='000000000') THEN
     CALL STEPOTL(CLCONF)
+  ENDIF
+
+!*  3.8.6 Iteration of the S.-I. solver in non hydrostatic.
+
+  IF((LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL).AND.JSTEP < NSTOP) THEN
+
+    DO JSITER = 1, NSITER
+      NCURRENT_ITER=JSITER
+      IF (JSITER < NSITER) THEN
+        WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',&
+         & JSITER,' NSITER = ',NSITER  
+        CLCONF(1:9)='0AAS00AAS'
+        CALL STEPOTL(CLCONF)
+      ELSE
+        WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',&
+         & JSITER,' NSITER = ',NSITER  
+        CLCONF(1:9)='0AAS00AAA'
+        CALL STEPOTL(CLCONF)
+      ENDIF
+    ENDDO
+
   ENDIF
 
   IF (LMODERR) CALL ADDMODERRTL

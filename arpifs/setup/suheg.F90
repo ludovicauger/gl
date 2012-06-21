@@ -4,9 +4,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSIDG
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,&
- & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT  
+ & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT     ,LSIDG
 USE YOMLAP   , ONLY : NSE0     ,RLAPDI   ,RLAPIN
 USE YOMLUN   , ONLY : NULOUT
 
@@ -75,12 +75,16 @@ INTEGER(KIND=JPIM) :: ILUX, IS0, ISE, JL, JM, JN, JSE
 REAL(KIND=JPRB) :: ZBETADT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ----------------------------------------------------------------
+
 #include "suher.intfb.h"
 #include "suhes.intfb.h"
 
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHEG',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
 IF(SITIME /= TDT)THEN
 
   WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&

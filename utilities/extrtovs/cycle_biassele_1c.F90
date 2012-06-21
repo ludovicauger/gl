@@ -84,7 +84,7 @@ readloop:&
     JLAND = tovs%land + 1
     NSEL(JBAND,JLAND) = NSEL(JBAND,JLAND) + 1
 
-    IF (count < 2  ) THEN
+    IF (count == 0  ) THEN
       CALL PRINT_BIAS(tovs)
       count = count + 1
     ENDIF

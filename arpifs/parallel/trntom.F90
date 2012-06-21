@@ -1,4 +1,4 @@
-SUBROUTINE TRNTOM(KSEFRE,KNCMAX,KFLDSUR,PTAB)
+SUBROUTINE TRNTOM(KCEFRE,KNCMAX,KFLDSUR,KNACM0,KNPROCM,PTAB)
 
 !-----------------------------------------------------------------------
 !       Transposition of the buffer in the sense horizontal to vertical
@@ -15,32 +15,38 @@ SUBROUTINE TRNTOM(KSEFRE,KNCMAX,KFLDSUR,PTAB)
 !       Doctorizing , M.Hamrud,L.Isaksen :February 96
 !       M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 !       D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       K.Yessad   : Jan 2004  Debug
 !------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCM, MYSETV, MYSETW
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,MYSETW
 USE YOMCT0   , ONLY : NPRTRW
-USE YOMLAP   , ONLY : NACM0
 USE YOMTAG   , ONLY : MTAGNM
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSEFRE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCEFRE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCMAX 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAB(KFLDSUR,KSEFRE) 
-REAL(KIND=JPRB) :: ZBUF(KFLDSUR+KSEFRE)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNACM0(0:KNCMAX)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNPROCM(0:KNCMAX)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAB(KFLDSUR,KCEFRE) 
 
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZBUF(KFLDSUR+KCEFRE)
 INTEGER(KIND=JPIM) :: IBFLEN, ILRECV, IPOS, IRECV, &
  & ISEND, ISP, JFL, JJPROC, JM, JN,IRECVSETA,ISENDSETA  
-
-!    INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
@@ -48,7 +54,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRNTOM',0,ZHOOK_HANDLE)
-IBFLEN = KFLDSUR+KSEFRE
+
+!     ------------------------------------------------------------------
+
+IBFLEN = KFLDSUR+KCEFRE
 
 DO JJPROC=1,NPRTRW-1
 
@@ -59,17 +68,17 @@ DO JJPROC=1,NPRTRW-1
 
   IPOS = 0
   DO JN=0,KNCMAX
-    IF (NPROCM(JN)  ==  MYPROC) THEN
+    IF (KNPROCM(JN)  ==  MYPROC) THEN
       DO JM=0,JN
-        IF (NPROCM(JM)  ==  ISEND) THEN
+        IF (KNPROCM(JM)  ==  ISEND) THEN
           IF (JM  ==  0) THEN
             DO JFL=1,KFLDSUR
               IPOS = IPOS+1
-              ZBUF(IPOS) = PTAB(JFL,NACM0(0)+JN*2)
+              ZBUF(IPOS) = PTAB(JFL,KNACM0(0)+JN*2)
             ENDDO
           ELSE
             DO JFL=1,KFLDSUR
-              ISP = NACM0(JM)+(JN-JM)*2
+              ISP = KNACM0(JM)+(JN-JM)*2
               IPOS = IPOS+1
               ZBUF(IPOS) = PTAB(JFL,ISP)
               IPOS = IPOS + 1
@@ -100,17 +109,17 @@ DO JJPROC=1,NPRTRW-1
 
   IPOS = 0
   DO JM=0,KNCMAX
-    IF (NPROCM(JM)  ==  MYPROC ) THEN
+    IF (KNPROCM(JM)  ==  MYPROC ) THEN
       DO JN=JM,KNCMAX
-        IF (NPROCM(JN)  ==  IRECV) THEN
+        IF (KNPROCM(JN)  ==  IRECV) THEN
           IF (JM  ==  0) THEN
             DO JFL=1,KFLDSUR
               IPOS = IPOS +1
-              PTAB(JFL,NACM0(0)+JN*2) = ZBUF(IPOS)
+              PTAB(JFL,KNACM0(0)+JN*2) = ZBUF(IPOS)
             ENDDO
           ELSE
             DO JFL=1,KFLDSUR
-              ISP = NACM0(JM)+(JN-JM)*2
+              ISP = KNACM0(JM)+(JN-JM)*2
               IPOS = IPOS+1
               PTAB(JFL,ISP) = ZBUF(IPOS)
               IPOS = IPOS+1
@@ -127,7 +136,9 @@ DO JJPROC=1,NPRTRW-1
   ENDIF
 
 ENDDO
-IF (LHOOK) CALL DR_HOOK('TRNTOM',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('TRNTOM',1,ZHOOK_HANDLE)
 END SUBROUTINE TRNTOM
 

@@ -723,7 +723,7 @@ loop3:&
     IF (Calc_Bias) THEN
       IF (IPRED == 1) THEN
 !       print * ,' CALL PRED_CONV '
-        CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:40),tovs%mod_hum(1:40),tovs%T_skin)
+        CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:max_t_levels),tovs%mod_hum(1:max_hum_levels),tovs%T_skin)
       ELSE
         PRED(1:4) = tovs%bias_section(9:12)
         PRED(5:6) = tovs%bias_section(15:16)

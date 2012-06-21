@@ -165,10 +165,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   ENDIF
   !
   !..put required sat ids in array 
+  WRITE(NULOUT,*) '====>  EUMCF : Lecture du fichier rtcoef pour METEOSAT/MSG'
+  WRITE(NULOUT,*) ' knsat:',knsat ,' jpmet: ',jpmet
   DO jjsat = 1, knsat
-     IF (kidsat(jjsat) < 1 .OR. kidsat(jjsat) > jpmet) THEN
+     IF (kidsat(jjsat) < 1 .OR. kidsat(jjsat) > (jpmet+1)) THEN
         kerr=9
-        WRITE(NULOUT,*)'EUMCF: METEOSAT satid problem'
+        WRITE(NULOUT,*)'EUMCF: METEOSAT satid problem, kidsat',kidsat(jjsat)
         RETURN
      ENDIF
   ENDDO
@@ -177,8 +179,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
      IF(ifound < knsat)THEN           ! Only read if want more sats
         !
         READ(niu1,104) head1,satid,head2
+        WRITE(nulout,*) 'jsat: ',jsat,' satid: ',satid
         !
-        IF(satid < 1 .OR. satid > jpmet)THEN
+        IF(satid < 1 .OR. satid > (jpmet+1))THEN
            kerr = 9
            WRITE(nulout,*) 'eumcf:bad satid ', satid
            RETURN

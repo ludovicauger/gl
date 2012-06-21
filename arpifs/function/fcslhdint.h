@@ -20,9 +20,3 @@ GAMMAPROF2(ZZLALO2) = &
    & MAX(0.0_JPRB,(ZEPSILON*(ZZLALO2-1.0_JPRB+ALPHINT))**3._JPRB)
 
 !     ------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: GAMMAPROF
-REAL(KIND=JPRB) :: ZZLALO
-GAMMAPROF(ZZLALO) = &
-   & ANINT(1.0_JPRB - ZZLALO) * GAMMAPROF1(ZZLALO) + &
-   & ANINT(        ZZLALO) * GAMMAPROF2(ZZLALO)

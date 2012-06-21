@@ -31,7 +31,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !  Modifications : Ph. Caille   05/93  passage du FOC au CMAFOC
 !  -------------   Ph. Caille   03/96  passage du CMAFOC au CMAFOC
 !                  F. Taillefer 08/00  passage du CMAFOC a ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                  M.Hamrud     10/03  CY28 Cleaning
 !------------------------------------------------------------------
 #endif
 
@@ -53,7 +53,7 @@ END INTERFACE
 #include "caraco.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('CAMELO',0,ZHOOK_HANDLE)
-WRITE (NULOUT,501)
+WRITE (NULOUT,401)
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisation des ecarts-types d'erreurs d'observation
@@ -68,7 +68,10 @@ CALL CABIYO
 !  - 2.1 -  recuperation des observations en memoire
 
 CALL GETDB('CAMELO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-IF (IRET==0) GOTO 400
+IF (IRET==0) THEN
+  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 IF (IRET/=NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET
@@ -93,21 +96,13 @@ CALL PUTDB('CAMELO',0,IRET,INFO,0,ZINFO,0)
 
 CALL CAPITO( NULOUT )
 
-WRITE (NULOUT,502)
+WRITE (NULOUT,402)
 
 !------------------------------------------------------------------
-!  - 4 -  Vidage du buffer de sortie
-!         --------------------------
-
-400 CONTINUE
-
-CALL FLUSH( NULOUT )
-
-!------------------------------------------------------------------
-!  - 5 -  Formats
+!  - 4 -  Formats
 !         -------
 
-501 FORMAT(///,'            *******************************',&
+401 FORMAT(///,'            *******************************',&
  & '*************************************************',&
  & '************',/,12X,'*',90(' '),'*',/,'          ',&
  & '  *      C H A R G E M E N T   D E S   O B S    E',&
@@ -116,7 +111,7 @@ CALL FLUSH( NULOUT )
  & '*************************************************',&
  & '****************************',//)  
 
-502 FORMAT(//,'            *******************************',&
+402 FORMAT(//,'            *******************************',&
  & '*************************************************',&
  & '************',/,12X,'*',90(' '),'*',/,'          ',&
  & '  *                                F I N   D E   ',&

@@ -7,15 +7,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,&
  & NFLSUR   ,NSPEC2   ,NS3D  
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LELAM    ,LSIDG    ,LOBSC1, &
+USE YOMCT0   , ONLY : LTWOTL   ,LELAM    ,LOBSC1, &
  & NSTOP   ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,&
+USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER ,LSIMPLE_ITER ,LSIMPLE_LAST  
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMFHD   , ONLY : LFGPHD
 USE YOMINI   , ONLY : LSCRINI
 
 #ifdef DOC
@@ -38,9 +38,9 @@ USE YOMINI   , ONLY : LSCRINI
 !        KDFI   : indicates type of integration session (backw.,
 !                   forw./1 , forw./2 , forw./1+2 )
 !        LDIFH: controls horizontal diffusion backwards
-!        KNINDAT,KNSSSSS: original starting model time (date,second)
 !        PSTEP  : time-step
 !        LDMPHYS,LDEPHYS: original values of physics switches
+!        KNINDAT,KNSSSSS: original starting model time (date,second)
 !        PSPA3...: accumulation arrays of spectral state variables
 
 !        Implicit arguments :
@@ -52,15 +52,6 @@ USE YOMINI   , ONLY : LSCRINI
 
 !     Externals.
 !     ----------
-!       EREAST  : resets astronomical constants after each integration session
-!       EDIGFIL : executes one accumulation step on arrays
-!       UPDTIM
-!       SUEHEL , SUHEG
-!       SUHDU , SUFGPHD
-!       STEPO , ELSRW
-!       ZODIF0
-!       OBSV , UPDOBS
-!       USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -92,6 +83,7 @@ USE YOMINI   , ONLY : LSCRINI
 !        D. Giard : 00-07-11 : screening for finalisation
 !        A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     ------------------------------------------------------------------
 #endif
 
@@ -109,11 +101,18 @@ INTEGER(KIND=JPIM)               :: KNSSSSS ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP, JSITER, JST, JSTEP
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
 REAL(KIND=JPRB) :: ZT1, ZT2
+CHARACTER :: CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL1*1, CL4*1, CL6*1, CL9*1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "user_clock.h"
@@ -127,19 +126,20 @@ END INTERFACE
 #include "obsv.intfb.h"
 #include "stepo.intfb.h"
 #include "suehel.intfb.h"
-#include "sufgphd.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
 
-CHARACTER :: CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL1*1, CL4*1, CL6*1, CL9*1
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EDFI3',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !* 1.  Set up for different DFI sessions
 !      ---------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDFI3',0,ZHOOK_HANDLE)
 CLCONF(1:1)='0'
 CLCONF(2:2)='A'
 CLCONF(3:3)='A'
@@ -256,13 +256,6 @@ CL1=CLCONF(1:1)
 CL4=CLCONF(4:4)
 CL6=CLCONF(6:6)
 CL9=CLCONF(9:9)
-IF (CL9 == 'A') THEN
-  LFGPHD = .TRUE.
-ELSEIF (CL9 == 'I') THEN
-  LFGPHD = .FALSE.
-ELSE
-  CALL ABOR1(' UNKNOWN CHOICE FOR HORIZONTAL DIFFUSION IN EDFI3')
-ENDIF
 
 CALL EREAST(KDFI,KDIGLST,KNINDAT,KNSSSSS,IDEC)
 
@@ -323,8 +316,7 @@ DO JSTEP=ISTART,ISTOP
   ELSE
     IF (LSIDG) CALL SUHEG
     IF (CL9 == 'A') THEN
-      IF (NOPGMR == 2) CALL SUHDU
-      IF (NOPGMR == 4) CALL SUFGPHD
+      IF (LSTRHD) CALL SUHDU(LSLHD)
     ENDIF
   ENDIF
 
@@ -438,6 +430,8 @@ IF (LLOBSC1) THEN
 ENDIF
 
 NSTEP=0
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EDFI3',1,ZHOOK_HANDLE)
 END SUBROUTINE EDFI3

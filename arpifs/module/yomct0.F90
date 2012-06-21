@@ -54,10 +54,15 @@ SAVE
 !                  912 : computes rotation matrices for spectral space
 !                  923 : initialisation of climatologic files
 !                  931 : creation of an ARPEGE file containing the NESDIS SST (INCLITC).
+!                  932 : interpolates the sea-ice concentration field from
+!                        satellite data to the ARPEGE grid (CSEAICE).
 !                  940 : corrects the dry surface pressure in an ARPEGE file
 !                        to keep total mass constant compared to a reference
 !                        ARPEGE file (CORMASS)
 !                  951 : difference between 2 model states (CPREP2)
+
+! ----- ???:
+! NTASKS     : ??? (no comment provided, currently used in CANARI only).
 
 ! ----- variables linked with diagnostics and outputs:
 ! LALLOPR    : .T. = print information about all allocations/deallocations
@@ -146,14 +151,8 @@ SAVE
 !           : 0 initialization for 3D with real fields
 
 ! ----- semi-implicit scheme:
-! LSIDG     : .F.: Semi-implicit-scheme with reduced divergence.
-!             .T.: Semi-implicit scheme with not reduced divergence.
 ! LSITRIC   : .T.: if "tridiagonal" solver is used for the vertically
 !             coupled semi-implicit equations
-
-! ----- horizontal diffusion scheme:
-! NOPGMR  : Order of the polynomial approximating (GM)**REXPDHU
-!           in the horizontal diffusion unified scheme.
 
 ! ----- control of variables which are transformed in spectral space:
 ! LSPRT     : .T.: if R*T/Rd "virtual temperature" as spectral variable
@@ -268,6 +267,7 @@ SAVE
 ! LREFGEN : .T. to generate reference file
 ! LMPDIAG : .T. = extensive message passing diagnostic output requested
 
+!========== PC SCHEMES ========================================================
 !----------------------------------------------
 ! PC SCHEMES QUANTITIES CONSTANT DURING INTEGRATION
 !----------------------------------------------
@@ -293,7 +293,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPNPST=240
 
 ! * Technical switches:
 INTEGER(KIND=JPIM) :: NCONF
-INTEGER(KIND=JPIM) :: NTASKS
+INTEGER(KIND=JPIM) :: NTASKS ! ??????
 LOGICAL :: LALLOPR
 INTEGER(KIND=JPIM) :: NPRINTLEV
 LOGICAL :: LFDBOP
@@ -336,9 +336,7 @@ LOGICAL :: LNHDYN
 LOGICAL :: LFULLIMP
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
-LOGICAL :: LSIDG
 LOGICAL :: LSITRIC
-INTEGER(KIND=JPIM) :: NOPGMR
 LOGICAL :: LSPRT
 INTEGER(KIND=JPIM) :: NSPPR
 INTEGER(KIND=JPIM) :: NFRPOS
@@ -402,6 +400,7 @@ LOGICAL :: LREFOUT
 LOGICAL :: LREFGEN
 LOGICAL :: LMPDIAG
 
+! * PC schemes.
 LOGICAL ::  LPC_FULL
 LOGICAL ::  LPC_OLD
 LOGICAL ::  LPC_NOTR

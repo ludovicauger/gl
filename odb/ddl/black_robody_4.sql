@@ -16,6 +16,7 @@ CREATE VIEW black_robody_4 AS
          blacklist@body  UPDATED,               // possibly updated (in ECMA)
          anflag  UPDATED,                       // possibly updated (in ECMA)
 	 event1@body  UPDATED,                  // possibly updated (in ECMA)
+         rdbflag@body,                 // r/o
          vertco_type,                  // r/o
          varno,                        // r/o
          ppcode,                       // r/o

@@ -39,6 +39,8 @@ SAVE
 !     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
 !                                 humidity control variable
 !                                 (linearized in the inner loops)
+!     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
+!     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -80,6 +82,7 @@ SAVE
 !     STPS(:,:,:),SDIV(:,:,:),SO3(:,:,:),BFACT1(:),BFACT2(:) : coefficients
 !        of the generalized statistical balance operator (J. Derber)
 !     SHUM(:,:,:),BFACT(:) - extension of new JB for ALADIN
+!     SCORI_R(:),SCORI_I(:) : bi-Fourier f for JB in ALADIN
 
 !     --------------- Jb internal variables ----------------------------
 
@@ -110,10 +113,12 @@ LOGICAL :: L_JBVCOORD
 LOGICAL :: LJB_OMEGA_BALANCE
 LOGICAL :: LJB_NONLINEAR_BALANCE
 LOGICAL :: LJB_NONLINEAR_CVHUM
+LOGICAL :: LJBBALBETA
 
 INTEGER(KIND=JPIM) :: NGEOBAL
 INTEGER(KIND=JPIM) :: NGEOCOR
 INTEGER(KIND=JPIM) :: NJBVERB
+INTEGER(KIND=JPIM) :: NPSMAX
 
 REAL(KIND=JPRB) :: REDNMC
 REAL(KIND=JPRB) :: RAMENER
@@ -168,6 +173,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: BFACT1(:)
 REAL(KIND=JPRB),ALLOCATABLE:: BFACT2(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SHUM(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: BFACT(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SCORI_R(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SCORI_I(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MAPMOCV(:)
 
 INTEGER(KIND=JPIM) :: NOFCEF

@@ -18,7 +18,7 @@ SAVE
 !-------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=105
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=5
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=11
 INTEGER(KIND=JPIM) :: NGFL_EXT
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
@@ -26,8 +26,15 @@ TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all compone
 TYPE(TYPE_GFL_COMP),POINTER  :: YQ            ! Specific humidity
 TYPE(TYPE_GFL_COMP),POINTER  :: YI            ! Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YL            ! Liquid water
+TYPE(TYPE_GFL_COMP),POINTER  :: YS            ! Snow
+TYPE(TYPE_GFL_COMP),POINTER  :: YR            ! Rain
+TYPE(TYPE_GFL_COMP),POINTER  :: YG            ! Graupels
+TYPE(TYPE_GFL_COMP),POINTER  :: YTKE          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA            ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3           ! Ozone
+TYPE(TYPE_GFL_COMP),POINTER  :: YCPF          ! Convective precipitation flux
+TYPE(TYPE_GFL_COMP),POINTER  :: YSPF          ! Stratiform precipitation flux
+
 ! Extra fields 
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)       ! Extra fields
@@ -35,8 +42,15 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)       ! Extra fields
 TYPE(TYPE_GFL_NAML)  :: YQ_NL            ! Specific humidity
 TYPE(TYPE_GFL_NAML)  :: YI_NL            ! Ice water
 TYPE(TYPE_GFL_NAML)  :: YL_NL            ! Liquid water
+TYPE(TYPE_GFL_NAML)  :: YS_NL            ! Snow
+TYPE(TYPE_GFL_NAML)  :: YR_NL            ! Rain
+TYPE(TYPE_GFL_NAML)  :: YG_NL            ! Graupels
+TYPE(TYPE_GFL_NAML)  :: YTKE_NL          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_NAML)  :: YA_NL            ! Cloud fraction
 TYPE(TYPE_GFL_NAML)  :: YO3_NL           ! Ozone
+TYPE(TYPE_GFL_NAML)  :: YCPF_NL          ! Convective precipitation flux
+TYPE(TYPE_GFL_NAML)  :: YSPF_NL          ! Stratiform precipitation flux
+
 ! Extra fields 
 
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL)       ! Extra fields

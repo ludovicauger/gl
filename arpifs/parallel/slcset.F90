@@ -573,7 +573,7 @@ IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
 !       RSASIGN(:,2)= 1.0  (for non mirror latitudes)
 !                   =-1.0  (for mirror latitudes)
 
-IF ( CDSL == 'AD'.AND.LSLAG.AND.(NCONF == 131.OR.NCONF == 401) ) THEN
+IF ( CDSL == 'AD'.AND.LSLAG.AND.(NCONF == 131.OR.NCONF == 401.OR.NCONF == 801 ) ) THEN
   ALLOCATE(NSLMAP(KASLB1*(NFLEVG+2)))
   IF (LLP) WRITE(NULOUT,9) 'NSLMAP ',SIZE(NSLMAP),SHAPE(NSLMAP)
   ALLOCATE(RSASIGN(KASLB1,2))

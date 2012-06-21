@@ -12,8 +12,6 @@ USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
-#include "fcqodb_fonction.h"
-#include "openmp_obs.h"
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(JPDIMCQ), ilela(JPDIMCQ)
@@ -25,6 +23,9 @@ character :: CL_CENTETE*54, clindic*8, cdata*20(4)
  
 INTEGER(KIND=JPIM) , allocatable :: itabniv (:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_TEMP',0,ZHOOK_HANDLE)
 cdata(1)='TEMP                ' ; ictyp(1)=35 

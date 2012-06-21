@@ -6,9 +6,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIVP     ,&
- & SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,&
+ & SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
  & XIDT     ,LIMPF  
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMCST   , ONLY : ROMEGA
@@ -95,6 +95,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
 ! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZZSPVORG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPDIVG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPTG  (NFLEVG,KSTA:KEND)
@@ -122,6 +125,8 @@ INTEGER(KIND=JPIM) :: II, ILO, IN, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP,&
 REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "mxmaop.intfb.h"
 #include "mxptma.intfb.h"
 #include "mxture.intfb.h"
@@ -130,11 +135,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "simplico.intfb.h"
 #include "sitnuad.intfb.h"
 
-! ---------------------------------------------------------------
-
-! The use of nvalue must match the definition in sulap.F
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCSIAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF(NCONF == 1&
    & .OR.NCONF == 131 &
    & .OR.NCONF == 401 &
@@ -465,7 +471,6 @@ IF(NCONF == 1&
     ENDIF
 
     CALL SIGAMAD(1,NFLEVG,ZSDIV,ZZSPTG,ZZSPSPG,ISPCOL)
-!     ------------------------------------------------------------------
 
   ENDIF
 
@@ -475,6 +480,8 @@ IF(NCONF == 1&
   PSPSPG (  KSTA:KEND)=ZZSPSPG (  KSTA:KEND)
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCSIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCSIAD

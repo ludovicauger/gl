@@ -295,7 +295,8 @@ DO JTYP = 1 , JPNOTP
           PDSELS(JVAR,INSEL) = RZDSELG(IDEC+JOB,KH,KTASK)
           IF ( INSEL == JPKZMA ) THEN
             WRITE (NULOUT,261) JPKZMA,JVAR,PRESS
-            GOTO 300
+            IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
+            RETURN
           ENDIF
         ENDDO
 
@@ -312,6 +313,5 @@ ENDDO
  & ') pour JVAR=',I3,' en un point pres.:',F8.1)  
 
 !--------------------------------------------------------------------
-300 CONTINUE
 IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CASPIA

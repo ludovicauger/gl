@@ -8,50 +8,63 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!===========   DIFFUSION      ===================
-!           DIFFUSION FUNCTIONS
+!===========   MAIN HORIZONTAL DIFFUSION SCHEME  ==============================
 
-!  RDIVORE(NFLEVG,NSECPL)  : DIFFUSION OF VORTICITY
-!  RDIDIVE(NFLEVG,NSECPL)  : DIFFUSION OF DIVERGENCE
-!  RDITE  (NFLEVG,NSECPL)  : DIFFUSION OF TEMPERATURE
-!  RDIQE  (NFLEVG,NSECPL)  : DIFFUSION OF HUMIDITY
-!  RDIO3E (NFLEVG,NSECPL)  : DIFFUSION OF THERMODYNAMICAL OZONE
-!  RDIPDE (NFLEVG,NSECPL)  : DIFFUSION OF PRESSURE DEPARTURE
-!  RDIVDE (NFLEVG,NSECPL)  : DIFFUSION OF VERTICAL DIVERGENCE
-!  RDISVE (NFLEVG,NSECPL)  : DIFFUSION OF PASSIVE SCALAR VAR.
-!  RDISPE (NSECPL)        : DIFFUSION OF SURFACE PRESSURE
+! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
+! RDIVORE  : for diffusion of vorticity.
+! RDIDIVE  : for diffusion of divergence.
+! RDITE	   : for diffusion of temperature.
+! RDIGFLE  : for diffusion of GFL vars.
+! RDIPDE   : for diffusion of pressure departure (NH).
+! RDIVDE   : for diffusion of vertical divergence (NH).
+! RDISPE   : for diffusion of surface pressure.
 
-!===========   RADIATIVE      ===================
-!           UPPER BOUNDARY CONDITION
-!  XKCOEF (NSECPL)        : RUBC COEFFICIENT          
-!  HDRUBC                 : DIFFUSION OF COUPLING GEOPOTENTIAL ON TOP OF ATM.
-
-!=========== SEMI-IMPLICIT    ===================
-
-! SIEHEL(NFLEVG,NFLEVG,NSECPL) : SOLUTION OF THE HELMHOLTZ EQUATION
-!                                      FOR ALADIN
-! ============ UPDATE FREQUENCY OF LBC
-
-!    TEFRCL : Time interval between two updatings of the lateral boundary fields
-!    NEFRCL : frequency of updating the lateral boundary coupling fields.
-!             The LBC fields will be updated every NEFRCL time steps.
-!    NDIMCPL: number of fields with true LCOUPLING attribute
-
-REAL(KIND=JPRB),ALLOCATABLE:: SIEHEL(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIVORE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIDIVE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDITE(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDIEGFL(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDIGFLE(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIPDE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIVDE(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RDISVE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDISPE(:)
+
+!===========   ADDITIONAL HORIZONTAL DIFFUSION SCHEME FOR SLHD  ===============
+
+! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
+! RDSVORE  : for diffusion of vorticity.
+! RDSDIVE  : for diffusion of divergence.
+
+REAL(KIND=JPRB),ALLOCATABLE:: RDSVORE(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDSDIVE(:,:)
+
+!===========   RADIATIVE UPPER BOUNDARY CONDITION  ============================
+
+! XKCOEF   : RUBC coefficient
+! HDRUBC   : Diffusion of coupling geopotential on top of atmosphere.
+
 REAL(KIND=JPRB),ALLOCATABLE:: XKCOEF(:)
+REAL(KIND=JPRB) :: HDRUBC
+
+!===========   SEMI-IMPLICIT SCHEME  ==========================================
+
+! SIEHEL   : Solution of the Helmholtz equation for ALADIN.
+
+REAL(KIND=JPRB),ALLOCATABLE:: SIEHEL(:,:,:)
+
+!===========   UPDATE FREQUENCY OF LBC ========================================
+
+! NEFRCL   : frequency of updating the lateral boundary coupling fields.
+!            The LBC fields will be updated every NEFRCL time steps.
+! NDIMCPL  : number of fields with true LCOUPLING attribute.
+! TEFRCL   : Time interval between two updatings of the lateral boundary fields
 
 INTEGER(KIND=JPIM) :: NEFRCL
 INTEGER(KIND=JPIM) :: NDIMCPL
 REAL(KIND=JPRB) :: TEFRCL
-REAL(KIND=JPRB) :: HDRUBC
+
+!===========   MISCELLANEOUS  =================================================
+
+! TCDIS    : ??? (no comment provided, used in the transform package).
+
 REAL(KIND=JPRB) :: TCDIS
 
 !     ------------------------------------------------------------------

@@ -18,4 +18,4 @@ NAMELIST/NAMPHY1/&
 &WPMX     , WSMX     , XCRINR   , XCRINV   ,&
 &LIMC     , LIMW     , LC1VAP   ,&
 &NTVGLA   , NTVMER   , GCGELS   , GVEGMXS  , GLAIMXS  , GNEIMXS  ,&
-&ALB1     , ALB2     , RLAIMX   , RLAI
+&ALB1     , ALB2     , RLAIMX   , RLAI     ,NCHSP

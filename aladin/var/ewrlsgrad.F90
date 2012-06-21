@@ -5,9 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   ,ONLY : NULOUT   ,NULUSR3
 USE YOMDIM   ,ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,&
- & NDLON   ,NFLEVG   ,&
- & NFPASS  ,LSPT       
-USE YEMDIM   ,ONLY : NG3D3    ,NG2D3
+ & NDLON   ,NFLEVG   ,LSPT       
 USE YOMCT0   ,ONLY : CNMEXP   ,NPROC    ,NPRGPNS  ,NPRGPEW  ,&
  & LRUBC   ,LOUTPUT  ,LNHDYN   ,NPRINTLEV  
 USE YOMCT3   ,ONLY : NSTEP
@@ -18,7 +16,7 @@ USE YEMCT0   ,ONLY : LQCPL    ,NECRIPL
 USE YOMMP    ,ONLY : LSPLIT   ,MYPROC   ,NFRSTLAT
 USE YOMTAG   ,ONLY : MTAGDISTGP
 USE MPL_MODULE
-USE YOM_YGFL,ONLY : YQ, YL, YI
+USE YOM_YGFL,ONLY : NGFL_EXT ,YQ, YL, YI
 USE YEMDYN   , ONLY : NDIMCPL
 USE YOMGMV   , ONLY :  YT0
 
@@ -69,7 +67,7 @@ USE YOMGMV   , ONLY :  YT0
 !     Externals.
 !     ----------
 !       MPL_SEND,MPL_RECV,MPL_PROBE,FAITOU,FANDAR,FAISAN,FAIRME
-!       SC2CGAP,ESC2R
+!       ESC2R
 
 !     Reference.
 !     ----------
@@ -89,6 +87,8 @@ USE YOMGMV   , ONLY :  YT0
 !        A. Bogatchev   03-10-06  remove LSPQ,LSPL,LSPI, introducing GFL structure instead
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.ZAABOUL     08-Dec-2003 Introduction of ZGT3GMV, ZGT3GMVS and ZGT3GFL
+!        C. Fischer    04-02-25 Remove ng3d3 and ng2d3 but the routine remains
+!                               gmv and gfl uncompliant (sorry ...)
 !     ------------------------------------------------------------------
 #endif
 
@@ -106,34 +106,39 @@ INTEGER(KIND=JPIM) :: IDATEF(11)
 
 CHARACTER :: CLFNAM*16,CLF1*3,CLF2*4,CLF3*5,CLINC*4
 CHARACTER :: CLLEV*4
-CHARACTER (LEN = 12) ::  CLFIELD(NG3D3+NG2D3)
+CHARACTER (LEN = 12) ::  CLFIELD(YT0%NDIM+NDIMCPL+YT0%NDIMS)
 
-INTEGER(KIND=JPIM) :: IAT3, IDGLL, IDIM2D, IDIM3D, IDIM_BUFR, IDIM_BUFT3,&
- & IEVT3, IFIELDOFF, IFIELDS, IFLD, IFLDSFLT, &
+INTEGER(KIND=JPIM) :: IDGLL, IDIM2D, IDIM3D, IDIM_BUFR, IDIM_BUFT3,&
+ & IFIELDOFF, IFIELDS, IFLD, &
  & IFSTLAT, IFSTLATOFF, IGGP, IGP, IGPTOTH, &
- & IHVT3, IHVT3L, IHVT3M, IIT3, IIT3L, IIT3M, &
- & ILENMES, ILENR, ILT3, ILT3L, ILT3M, &
- & INBARI, INBARP, INIMES, INUL, INUML, IO3T3, &
- & IO3T3L, IO3T3M, IOFFSET, IOMASTER, &
- & IQT3, IQT3L, IQT3M, IREP, ISENDER, ISPD3, &
- & ISPD3L, ISPD3M, ISPT3, ISPT3L, ISPT3M, ISVD3, &
- & ISVD3L, ISVD3M, ISVT3, ISVT3L, ISVT3M, ITAG, &
- & ITIMLEV, ITRUE_FIELDS, ITT3, ITT3L, &
- & ITT3M, IUT3, IUT3L, IVIDT3, IVORT3, IVT3, &
- & IVT3L, JFLD, JGL, JLEV, JLON, JPROC, I_KINC, IINC  
+ & ILENMES, ILENR, &
+ & INBARI, INBARP, INIMES, INUML, &
+ & IOFFSET, IOMASTER, &
+ & IREP, ISENDER, &
+ & ITAG, &
+ & ITIMLEV, ITRUE_FIELDS, &
+ & JFLD, JGL, JLEV, JLON, JPROC, I_KINC, IINC  
 
-LOGICAL :: LLDER, LLSPEC
+LOGICAL :: LLSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "esc2r.intfb.h"
 
-!-------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EWRLSGRAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*   1. START UP
 !    1.1 Initialize and test message passing options
 
-IF (LHOOK) CALL DR_HOOK('EWRLSGRAD',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) ' *** EWRLSGRAD *** '
+
+CALL ABOR1('EWRLSGRAD: GFL NOT YET FULLY CODED')
 
 IOMASTER=1
 INUML=0
@@ -162,12 +167,12 @@ IF (YL%LSP.OR.YI%LSP) THEN
   WRITE(NULOUT,*) ' EWRLSGRAD: NO LIQUID OR ICE WATER WILL BE ',&
    & 'WRITTEN IN COUPLING GRADIENT FILE'  
 ENDIF
-IF (NFPASS > 0) THEN
+IF (NGFL_EXT > 0) THEN
   WRITE(NULOUT,*) ' EWRLSGRAD: NO PASSIVE TRACER  WILL BE ',&
    & 'WRITTEN IN COUPLING GRADIENT FILE'  
 ENDIF
 
-IFIELDS=NG3D3*NFLEVG+NG2D3
+IFIELDS=(YT0%NDIM+NDIMCPL)*NFLEVG+YT0%NDIMS
 IOFFSET=0
 IDIM3D=0
 IDIM2D=0
@@ -216,22 +221,14 @@ IF (NPRINTLEV >= 1) THEN
   WRITE(NULOUT,*) ' Total number of fields in GT3BUF : ',&
    & IFIELDS,' Number of coupled fields : ',ITRUE_FIELDS  
   WRITE(NULOUT,*) ' Split into 3D fields (total)     : ',&
-   & NG3D3  ,' (really coupled)         : ',IDIM3D  
+   & YT0%NDIM+NDIMCPL  ,' (really coupled)         : ',IDIM3D  
   WRITE(NULOUT,*) ' Split into 2D fields (total)     : ',&
-   & NG2D3  ,' (really coupled)         : ',IDIM2D  
+   & YT0%NDIMS  ,' (really coupled)         : ',IDIM2D  
 ENDIF
 
-!*   2. COPY THE PROCESSOR LOCAL LBC-COUPLING BUFFER
-!    2.1 Compute addresses in gt3buf
+!     ------------------------------------------------------------------
 
-LLDER=.TRUE.
-CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
- & IHVT3,ITT3,IQT3,IO3T3,ILT3,IIT3,ISPD3,ISVD3,IHVT3L,ITT3L,&
- & IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
- & IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
- & ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,INUL,INUL,&
- & IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG,&
- & INUL,INUL,INUL,INUL)  
+!*   2. COPY THE PROCESSOR LOCAL LBC-COUPLING BUFFER
 
 !    2.2 Read in gt3buf all the local rows of latitude
 !         by the way, the buffer-type of organisation of arpege/aladin
@@ -287,12 +284,13 @@ DO JGL=NDGSAL,NDGENL
       IOFFSET=IOFFSET+NDGLL*NDLON
     ENDDO
   ENDIF
-!  IPTR=ISPT3
   DO JLON=1,NDLON
     ZBUFT3(JLON+IOFFSET)=ZGT3GMVS(JLON,YT0%MSP)
   ENDDO
 ENDDO
 IOFFSET=0
+
+!     ------------------------------------------------------------------
 
 !*   3. COMMUNICATE THE COUPLING DATA BETWEEN PROCS AND WRITE TO FILE
 !    3.1 Open gradient file
@@ -437,7 +435,7 @@ ENDIF
 
 DEALLOCATE(ZBUFT3)
 
-!-------------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EWRLSGRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EWRLSGRAD

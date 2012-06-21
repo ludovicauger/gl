@@ -1,0 +1,1 @@
+../ddl/satmlev_screen_ssmi.sql

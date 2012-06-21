@@ -6,7 +6,17 @@ IMPLICIT NONE
 
 SAVE
 
+! -----------------------------------------------------------------------------
+
 !     SPECTRAL ARRAYS FOR NUDGING
+
+! XPNUDG: temporal coefficient.
+! TNUDTE: coefficient for temperature.
+! TNUDSH: coefficient for humidity.
+! TNUDDI: coefficient for divergence.
+! TNUDVO: coefficient for vorticity.
+! TNUDSV: coefficient for extra-GFL variables (old passive scalars).
+! TNUDLP: coefficient for log(prehyds).
 
 REAL(KIND=JPRB),ALLOCATABLE:: XPNUDG(:)
 REAL(KIND=JPRB),ALLOCATABLE:: TNUDTE(:,:,:)
@@ -16,7 +26,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: TNUDVO(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TNUDSV(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TNUDLP(:,:)
 
-!     THE FIELDS FOR OZONE PARAMETERIZATION MAY BE STORED IN A FULL 3D BUFFER
-!     OR ONLY IN A LATITUDExLEVEL ARRAY (VALID ONLY IF NSTTYP = 1 )
+! -----------------------------------------------------------------------------
 
 END MODULE YOMSNU

@@ -10,7 +10,7 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
  & MTAGPART ,MTAGDISTSP,&
  & MTAGDISTGP,MTAGMN   ,MTAGNM   ,MTAGDISTSTDC,&
  & MTAGDISTSTRO,MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
- & MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,&
+ & MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGFCE  ,&
  & MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
  & MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
  & MTAGOZON ,MTAGREADVEC,&
@@ -61,14 +61,15 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 #endif
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUTAG',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Define tag identifier ranges
 !              ----------------------------------------
 !  Tag identifier range 1-1999 are reserved for diagnostics
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SUTAG',0,ZHOOK_HANDLE)
 mtaglm =  600
 
 ! Transpositions between horizontal and vertical distribution of spectral coefficients
@@ -129,10 +130,6 @@ mtagcost = 4400
 ! Gathering of cost function diagnostics
 
 mtaggsum = 4600
-
-! Communication of energy norms in compma.F and nmi routines
-
-mtagnorms = 4800
 
 ! Communication of forecast error information in suinfce.F
 
@@ -227,5 +224,6 @@ mt_distributed_vector = 32000
 
 MTAGDISTFO=32300
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUTAG',1,ZHOOK_HANDLE)
 end subroutine sutag

@@ -14,7 +14,7 @@ SUBROUTINE MF_PHYSAD &
  & PQS,PQS1,PSNS,PTS,PTS1, &
  !----------------------------------------------------------
  ! -INPUT/OUTPUT in TL and AD
- & PGMVT1,PGFLT1, &
+ & PB1,PGMVT1,PGFLT1, &
  !-----------------------------------------------------------
  ! -OUTPUT in TL and AD
  & KFIELDS, &
@@ -32,11 +32,12 @@ SUBROUTINE MF_PHYSAD &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LTWOTL
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
+USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NFLSUL   ,NPROMA   ,NPROMM
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMCT3   , ONLY : NSTEP
+USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMSIMPHL, ONLY : LTRAJPST ,LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR
 USE YOMIOP   , ONLY : NG3DT95  ,NG3PR95  ,NG2DSF5
@@ -49,6 +50,7 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
  & RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N ,&
  & RFORAT4N ,RFORAT5N ,RFOCOR ,RFOAC  
+USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9
 USE YOMGMV   , ONLY : YT1
 USE YOM_YGFL , ONLY : YGFL, YQ
 
@@ -120,6 +122,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 !     INPUT/OUTPUT in TL and AD:
 !     --------------------------
+!        PB1       : "SLB1"-buffer, used for interpolations in the SL scheme.
 !        PGMVT1    : GMV t+dt
 !        PGFLT1    : GFL t+dt
 
@@ -184,13 +187,14 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !      Modified :
 !       K. YESSAD and F. BOUYSSEL (FEB 2001): adapt code to SL2TL + cleaning.
 !       01-03, mesospheric drag - F. Bouyssel
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       K. YESSAD (Jan 2004): physics interpolated at O in the AD code.
+!       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT (also INPUT in TL):
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
@@ -234,6 +238,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS1(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS1(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFIELDS 
@@ -264,17 +269,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMT,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95F(NPROMT,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP5CST(NPROMT,NTRAJ_CST) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT (INPUT in TL):
-! * INPUT (also INPUT in TL):
-! * INPUT/OUTPUT (also INPUT/OUTPUT in TL):
-! * OUTPUT (also OUTPUT in TL):
-! * INPUT FOR TRAJECTORY ("5" ARRAYS) (also INPUT in TL):
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
-
-!     Local arrays.
-!     -------------
-
 
 !     ==== COMPUTED BY CPPHINPAD ====
 ! ZMU0 : (NPROMM)           ; SOLAR ANGLE
@@ -354,8 +350,11 @@ REAL(KIND=JPRB) :: ZCOR(NPROMM,NFLEVG)     ! correction for cloudiness for therm
 REAL(KIND=JPRB) :: ZAC(NPROMM, (NFLEVG+1)*(NFLEVG+1))  ! Curtis matrix
 REAL(KIND=JPRB) :: ZAC_HC(NFLEVG+1,NFLEVG+1)   ! horizontally-constant field for ZAC
 
-INTEGER(KIND=JPIM) :: IFIELDSS, IFIELDST, IJL, JL1, JL2, JLEV, JROF, JSG
+INTEGER(KIND=JPIM) :: IFIELDSS, IFIELDST, IJL, IPQ, JL1, JL2, JLEV, JROF, JSG
+LOGICAL :: LLSL_UNLPHY_F
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "aplparsad.intfb.h"
@@ -566,13 +565,21 @@ ENDIF
 !        1.3 Computation of evolution of T, u, v and Q
 !            -----------------------------------------
 
-! Remark: the approximation currently (and provisionally) made is that the
+! Remark: when LLSL_UNLPHY_F=.TRUE.,
+! the approximation currently (and provisionally) made is that the
 ! non-lagged physics is evaluated at the final point of the SL-trajectory in
 ! the semi-Lagrangian scheme, for the AD of the simplified physics.
 ! So tendencies are put in PB2 in all cases (and not PB1 for the
 ! SL scheme as it is done in the direct code).
 
-IF (LTWOTL) THEN
+IPQ=(YQ%MP-1)*(NFLEVG+2*NFLSUL)
+LLSL_UNLPHY_F=.TRUE.
+
+IF (LSLAG.AND.LTWOTL) THEN
+
+ ! * SL2TL
+
+ IF (LLSL_UNLPHY_F) THEN
 
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
@@ -582,7 +589,47 @@ IF (LTWOTL) THEN
    & ZFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
 
+ ELSE
+
+  CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+   & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
+   & PCP5,PDELP5(1,1),PTT5,PUT5,PVT5,&
+   & ZTENDH,ZTENDQ,ZTENDU,ZTENDV,&
+   & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
+   & ZFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
+   & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))
+
+ ENDIF
+
+ELSEIF (LSLAG.AND.(.NOT.LTWOTL)) THEN
+
+ ! * SL3TL
+
+ IF (LLSL_UNLPHY_F) THEN
+
+  CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+   & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
+   & PCP95,PDELP95(1,1),PTT95,PUT95,PVT95,&
+   & ZTENDH,ZTENDQ,ZTENDU,ZTENDV,&
+   & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
+   & ZFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
+   & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
+
+ ELSE
+
+  CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
+   & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
+   & PCP95,PDELP95(1,1),PTT95,PUT95,PVT95,&
+   & ZTENDH,ZTENDQ,ZTENDU,ZTENDV,&
+   & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
+   & ZFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
+   & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))
+
+ ENDIF
+
 ELSE
+
+ ! * EUL
 
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
@@ -714,8 +761,8 @@ CALL CPPHINPAD (KST,KEND,&
  & PUT5,PVT5,PQT5,PQT5L,PQT5M,PRDELP5,PEVEL5,&
  & PUT0,PVT0,PQT0,PQT0L,PQT0M,PRDELP0,PEVEL0,&
  & ZCVGQ5,ZCVGQ)  
-IF (LHOOK) CALL DR_HOOK('MF_PHYSAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('MF_PHYSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE MF_PHYSAD

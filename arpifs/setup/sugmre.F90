@@ -2,19 +2,12 @@ SUBROUTINE SUGMRE(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 
 #ifdef DOC
 
-!**** *SUGMRE*   - Unified horizontal diffusion scheme and
-!                  semi-implicit scheme.
-!                  Approximation of (map factor)**r by a second order
-!                  polynomial.
-!                  Initialisation of coefficients allowing spectral
-!                  multiplication by this polynom.
+!**** *SUGMRE*   - Initialisation of coefficients allowing spectral
+!                  multiplication by a second-order polynomial of "mu"
+!                  (for example (map factor)**2).
 
 !     Purpose.    Initialisation of coefficients PD,PE,PF allowing spectral
-!     --------    multiplication by a second order polynomial "pgmr" which is
-!                 an approximation to (map factor)**r .
-!                 Subroutine used for unified horizontal diffusion scheme
-!                 if variable NOPGMR of namelist NAMCT0 is 2, and also
-!                 for semi-implicit scheme if LSIDG=.T. .
+!     --------    multiplication by a second order polynomial.
 
 !    ((pgmr )*SPX)(m,n)= PF(m,n-2)*SPX(m,n-2)
 !                       +PE(m,n-1)*SPX(m,n-1)
@@ -54,7 +47,6 @@ SUBROUTINE SUGMRE(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 !     Externals.
 !     ----------
 !        None.
-!        Called by SUDYN and SUSMAP.
 
 !     Reference.
 !     ----------
@@ -76,6 +68,8 @@ SUBROUTINE SUGMRE(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!      ----------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
@@ -87,8 +81,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSE0(0:KNSMAX)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD((KNSMAX+1)*(KNSMAX+2)/2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE((KNSMAX+1)*(KNSMAX+2)/2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF((KNSMAX+1)*(KNSMAX+2)/2) 
-!     INPUT:
-!     OUTPUT:
+
+!      ----------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZEE(0:KNSMAX+2)
 
 INTEGER(KIND=JPIM) :: ISE, ISE0, JM, JN
@@ -98,12 +93,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGMRE',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
+
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
-
-IF (LHOOK) CALL DR_HOOK('SUGMRE',0,ZHOOK_HANDLE)
-WRITE (KULOUT,*)
-WRITE (KULOUT,'(A)') ' ROUTINE SUGMRE:'
 
 DO JM=0,KNSMAX
   ZM2=REAL(JM*JM,JPRB)

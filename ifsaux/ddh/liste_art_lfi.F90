@@ -39,19 +39,19 @@ ierr=0
 ! Lecture de l'article suivant.
 !
 call lficas(irep,kul,clnoma,ilong,iposex,.true.)
-if(ilong.eq.0) goto 200 ! on est en fin de fichier.
+if(ilong == 0) goto 200 ! on est en fin de fichier.
 kncha=kncha+1
-if(kncha.gt.kdcha) then
+if(kncha > kdcha) then
 	ierr=1
 else
 	cdcha(kncha)=clnoma
 endif
 goto 100
   200 continue
-if(ierr.eq.1) then
+if(ierr == 1) then
 	write(*,*) 'ERREUR etalae: kdcha plus petit'
 	write(*,*) 'que le nombre de champs du fichier!...'
 	write(*,*) kncha, kdcha
-	stop
+	stop 'call abort'
 endif
 end

@@ -11,6 +11,13 @@ C                CDPREF (Entree) ==> Prefixe eventuel du nom d'article;
 C                KNIVAU (Entree) ==> Niveau vertical eventuel;
 C                CDSUFF (Entree) ==> Suffixe eventuel du nom d'article.
 C
+C     Modifications
+C     -------------
+C
+C  Avril 2004, D. Paradis, DSI/DEV:
+C
+C    -Declaration IVALCO en ALLOCATABLE (gain memoire)
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -22,7 +29,7 @@ C
       INTEGER INIMES, J, INUMFI, IPOSEX, INPAHE, INPAHEL, JLAT, IZPAHEL
       INTEGER ISPAHEL, JNIV, ILPREF, ILSUFF, INUMRO
 C
-      INTEGER (KIND=JPDBLE) IVALCO (JPXCHA) 
+      INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
       INTEGER IRANG (2), INUMER (2), IB1PAR (3)
 C
       LOGICAL LLVERF (2), LLRLFI, LLCOSP, LLMESS, LLNOMU
@@ -89,11 +96,12 @@ C
       ELSEIF (ILONGA.EQ.0) THEN
         IREP=-89
         GOTO 1001
-      ELSEIF (ILONGA.GT.JPXCHA) THEN
+      ELSEIF (ILONGA.GT.JPXCHA+2) THEN
         IREP=-90
         GOTO 1001
       ENDIF
 C
+      ALLOCATE (IVALCO (ILONGA))
       CALL LFILEC (IREP,KNUME1,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
       LLRLFI=IREP.NE.0
       IF (LLRLFI) GOTO 1001
@@ -215,6 +223,7 @@ C            VIA LE SOUS-PROGRAMME "FAIPAR" .
 C-----------------------------------------------------------------------
 C
  1001 CONTINUE
+      IF (ALLOCATED( IVALCO )) DEALLOCATE ( IVALCO )
       KREP=IREP
       LLFATA=LLMOER (IREP,IRANG(INUMFI))
 C

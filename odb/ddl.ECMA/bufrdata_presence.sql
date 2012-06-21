@@ -1,0 +1,1 @@
+../ddl/bufrdata_presence.sql

@@ -14,11 +14,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LSIDG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,&
- & LIMPF    ,LELTRA  
+USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LIMPF    ,LELTRA   ,LSIDG
 USE YOMGEM   , ONLY : RSTRET
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,MSLB1U0  ,&
@@ -194,27 +193,26 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT5(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT5L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT5M(NPROMA) 
-!! - geometry, orography:
-! - time 0.
-! - time 5 (trajectory).
-! - time 9:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPNLT9 (NPROMA)
-! - other:
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZDUM(NPROMA)
-
-INTEGER(KIND=JPIM) :: IEND, IENDC, &
- & IST, ISTC, &
- & JROF  
-
+INTEGER(KIND=JPIM) :: IEND, IENDC, IST, ISTC, JROF  
 LOGICAL :: LLFSTEP, LLLSTEP, LLSHW, LLVEQ,LLRSTEP
 REAL(KIND=JPRB) :: ZBT, ZDT, ZTE
-! - useless dummy arguments if "lvercor=.f.":
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gptf2ad.intfb.h"
 #include "lacdynshwad.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG2AD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

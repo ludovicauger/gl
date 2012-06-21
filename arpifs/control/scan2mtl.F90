@@ -115,7 +115,7 @@ USE RANDOM_NUMBERS, ONLY : GAUSSIAN_DISTRIBUTION
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3
+USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
 
 IMPLICIT NONE
 
@@ -129,6 +129,7 @@ REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICSTA, IOFF, &
  & JKGLO, JLEV, JL, IGPCOMP, ICENDE  
 INTEGER(KIND=JPIM) :: IDUMARR(2)
+INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -467,11 +468,18 @@ IF(CDCONF(5:5) == 'L')THEN
 ENDIF
 CALL GSTATS(34,1)
 
-!    -------------------------------------------------------------------
-!*       7.    DEALLOCATIONS
-!    -------------------------------------------------------------------
+!     ------------------------------------------------------------------
+!*       7.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
+!              ----------------------------------------
 
-IF (CDCONF(6:6) /= 'A' .AND. CDCONF(6:6) /= 'B') THEN
+IF (CDCONF(7:7) /= '0') THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
+      IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN
+        GFL(:,:,YGFLC(JGFL)%MP,:) = GFLT1(:,:,YGFLC(JGFL)%MP1,:)
+      ENDIF
+    ENDIF
+  ENDDO
 ENDIF
 
 !    -------------------------------------------------------------------

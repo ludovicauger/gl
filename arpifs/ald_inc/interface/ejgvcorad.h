@@ -4,8 +4,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KSPSTA,KSPEND
-REAL(KIND=JPRB),INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
-REAL(KIND=JPRB),INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
+REAL(KIND=JPRB)                  :: PSPVORG(:,:) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPDIVG(:,:) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPTG(:,:) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPQG(:,:) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPSPG(:) ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSPSTA ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSPEND ! Argument NOT used
 
 END SUBROUTINE EJGVCORAD

@@ -329,11 +329,12 @@ SUBROUTINE LAINOR( &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
@@ -462,25 +463,27 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBC9(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPHI9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWS9(KPROMA) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
-
 INTEGER(KIND=JPIM) :: IROT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "larcinb.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAINOR',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAINOR',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAINOR') CALL ABOR1('LAINOR: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

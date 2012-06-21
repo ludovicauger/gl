@@ -78,14 +78,16 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        C.Temperton: 98-03-11 : bugfix             
 !        R. El Khatib : 01-08-07 Pruning options
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !***************************************************************************
 #endif
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
-!     DUMMY REAL
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDUM(1,1)
 
 !*******************************************************
@@ -113,6 +115,8 @@ INTEGER(KIND=JPIM) :: I, IDIRTR, IFIELD, IFLDSUR, IK, IMO, IMODES,&
 LOGICAL :: LLTRAGEO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "moprjmad.intfb.h"
 #include "mvtendad.intfb.h"
@@ -125,11 +129,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('NNMI2AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    PREAMBLE.
 !              ---------
 
 !*      0.0    SET VERTICAL MODE INDEX
-IF (LHOOK) CALL DR_HOOK('NNMI2AD',0,ZHOOK_HANDLE)
 IK= 1
 
 !*      0.1    WRITE THE KIND OF JOB REQUESTED
@@ -356,9 +363,9 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
     CALL ABOR1('NNMI2AD: LLTRAGEO DEAD')
 
 !    CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
-!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
-!     &NCPEC2,NUMCP,MYMS,&
-!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,&
+!     &NCMAX,NACM0,NCPEC2,NUMCP,MYMS,&
+!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)
 
 ! Vorticity and divergence on the real sphere are transformed into
 ! stream function and velocity potential : ZVDTR --> ZVDTR
@@ -431,9 +438,9 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
     IDIRTR  = 1
 
 !    CALL TRAGEOAD(NULROTC,NULDILA,NULOUT,&
-!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
-!     &NCPEC2,NUMCP,MYMS,&
-!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,&
+!     &NCMAX,NACM0,NCPEC2,NUMCP,MYMS,&
+!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)
 
 ! Vorticity and divergence (transformed sphere) are first transformed into
 ! stream function and velocity potential before the call to TRAGEO.

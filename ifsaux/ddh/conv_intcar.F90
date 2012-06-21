@@ -14,6 +14,14 @@ subroutine intcar(kent,cdcar,kcar)
 ! cdcar chaine recevant l'entier
 ! kcar: nombre de caracteres ecrits sur cdcar
 ! --------------------------------------------------------------------------
+implicit none
+INTEGER(KIND=4) :: IENT
+INTEGER(KIND=4) :: IMOD
+INTEGER(KIND=4) :: ISIGN
+INTEGER(KIND=4) :: JC
+INTEGER(KIND=4) :: KCAR
+INTEGER(KIND=4) :: KENT
+
 character *(*) cdcar
 character*1 clint
 cdcar=' '

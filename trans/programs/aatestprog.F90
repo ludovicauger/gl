@@ -145,7 +145,7 @@ call flush(nout)
 !endif
 !write(nout,*) 'all finished'
 !call flush(nout)
-!call abor1('ok')
+!call ABORT_TRANS('ok')
 !allocate(zg(2*ndgl*ndgl,3*nflevg,1))
 allocate(zg(nproma,3*nflevg,ngpblks))
 !allocate(zu(ngptot,nflevg,1))

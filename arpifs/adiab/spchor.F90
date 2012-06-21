@@ -4,22 +4,24 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY :    NFLEVL   ,NSMAX    ,&
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT      ,&
  & NUMP    ,NS3D  
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
+USE YOMCT0   , ONLY : NCONF    ,LFULLIMP
+USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL    ,&
- & RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
- & FLCCRI   ,RFREIN   ,LFREIN  
+ & RDISP    ,RCORDIT  ,RDHI     ,TDT      ,LSTRHD   ,&
+ & RDSVOR   ,RDSDIV   ,RDHS     ,FLCCRI   ,RFREIN   ,LFREIN  
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
  & RLAPDI   ,RLAPIN  
 USE YOMVX    , ONLY : VMAXBELOW
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
- & LNUDLP   ,LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,&
- & XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDSV   ,XNUDTE   ,&
+ & LNUDLP   ,LNUDSH   ,LNUDTE   ,LNUDVO   ,&
+ & XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDTE   ,&
  & XNUDVO  
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
  & TNUDVO   ,TNUDLP  
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
+USE YOMCT3   , ONLY : LSPC_FROM_DI
 
 #ifdef DOC
 
@@ -88,12 +90,13 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !                              Fourier diffusion is chosen
 !        K. YESSAD 03-04-16: bug correction in call MXTURHD.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
+!        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -102,29 +105,35 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
-! * INPUT/OUTPUT:
 ! === END OF INTERFACE BLOCK ===
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
 REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
 
 INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, ILL, IM, IN, INUM_GFL0, &
- & IS0, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
+ & INUM_THE0, IS0, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
 REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZUSNUD,ZVMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "mxturhd.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SPCHOR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
 
-IF (LHOOK) CALL DR_HOOK('SPCHOR',0,ZHOOK_HANDLE)
 ILEV0=NPTRLL(MYSETV) - 1
 
 !  The use of NVALUE must match the definition in sulap.F
@@ -149,19 +158,25 @@ IF (NCONF == 1 &
 !       So the diffusion will be applied from the "jet" level to the top
 !OCL NOVREC
         DO JSP=KSTA,KEND
-          ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*&
-           & ZVMAX  
+          ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
           ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
           PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)*ZFACFR
           PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
-          PSPT  (JLEV,JSP)=(PSPT (JLEV,JSP)+RCORDIT(ILEVG)*&
-           & PSPSP(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))*ZFACFR  
         ENDDO
+        IF (LSPT) THEN
+!OCL NOVREC
+          DO JSP=KSTA,KEND
+            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
+            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
+            PSPT  (JLEV,JSP)=(PSPT (JLEV,JSP)+RCORDIT(ILEVG)*&
+             & PSPSP(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))*ZFACFR  
+          ENDDO
+        ENDIF
         DO JGFL=1,YGFL%NUMFLDS
           IF(YGFLC(JGFL)%LSP) THEN
+!OCL NOVREC
             DO JSP=KSTA,KEND
-              ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*&
-               & ZVMAX  
+              ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
               ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
               PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
                & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR  
@@ -174,64 +189,23 @@ IF (NCONF == 1 &
 
 !     ------------------------------------------------------------------
 
-!*        2.    HORIZONTAL DIFFUSION.
-!              ----------------------
+!*        2.    MAIN HORIZONTAL DIFFUSION.
+!              ---------------------------
 
     IF (CDCONF == 'A'.OR.LFULLIMP) THEN
 
-      IF (NOPGMR == 0) THEN
+      IF (LSTRHD) THEN
 
-!           3.1  Horizontal diffusion on computational sphere.
+!           2.1  Diffusion when stretching.
 
-        ZDT=ABS(TDT)
-        CALL GSTATS(1031,0)
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JLEV,ILEVG,JSP,IN,JGFL)
-
-!$OMP DO SCHEDULE(STATIC)
-        DO JSP=KSTA,KEND
-!OCL NOVREC
-          IN=NVALUE(JSP)
-          DO JLEV=1,NFLEVL
-            ILEVG=ILEV0+JLEV
-            PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
-            PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
-            PSPT  (JLEV,JSP)=(PSPT  (JLEV,JSP)&
-             & +RCORDIT(ILEVG)*PSPSP(JSP)*ZDT*RDITG(ILEVG,IN))&
-             & /(1.0_JPRB+ZDT*RDITG(ILEVG,IN))  
-          ENDDO
-          DO JGFL=1,YGFL%NUMFLDS
-            IF(YGFLC(JGFL)%LSP) THEN
-              DO JLEV=1,NFLEVL
-                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-                 & (1.0_JPRB+ZDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
-              ENDDO
-            ENDIF
-          ENDDO
-        ENDDO
-!$OMP END DO
-
-!OCL NOVREC
-!$OMP DO SCHEDULE(STATIC)
-        DO JSP=KSTA,KEND
-          PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+ZDT*RDISP(NVALUE(JSP)))
-        ENDDO
-!$OMP END DO
-
-!$OMP END PARALLEL
-        CALL GSTATS(1031,1)
-
-      ELSEIF (NOPGMR == 2) THEN
-
-!             4.2  Unified horizontal diffusion scheme.
-
-!       * The order in ZSPX, ZSPY and also in RHDU is assumed to be the
-!         following one for hydrostatic model: VOR,DIV,T,GFL,ln(prehyd).
-
-!       * Indices for ZSPX and ZSPY (part containing GFL variables):
-!         (INUM_GFL0 is 3 for HYD, 5 for NH).
-        INUM_GFL0=3
+!       * The order in ZSPX, ZSPY and also in RDHI is assumed to be the
+!         following one:
+!         - VOR,DIV.
+!         - Thermodynamic variables.
+!         - GFL variables.
+!         - GMVS variables.
+        INUM_THE0=2
+        INUM_GFL0=2+NFTHER
 
         ZSPX(:,:,:)=0.0_JPRB
         ZSPY(:,:,:)=0.0_JPRB
@@ -249,11 +223,16 @@ IF (NCONF == 1 &
               ZSPX(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
-              ZSPX(JLEV+2*NFLEVL,JN,1)=PSPT(JLEV,IJSE  )&
-               & -RCORDIT(ILEVG)*PSPSP(IJSE  )  
-              ZSPX(JLEV+2*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)&
-               & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
             ENDDO
+            IF (LSPT) THEN
+              DO JLEV=1,NFLEVL
+                ILEVG=ILEV0+JLEV
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPT(JLEV,IJSE  )&
+                 & -RCORDIT(ILEVG)*PSPSP(IJSE  )  
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)&
+                 & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
+              ENDDO
+            ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -275,19 +254,15 @@ IF (NCONF == 1 &
 
           IS0=NSE0(IM)
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-           & RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
-           & ZSPX(1,IM,1),ZSPY(1,IM,1))  
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,1),ZSPY(1,IM,1))  
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-           & RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
-           & ZSPX(1,IM,1),ZSPY(1,IM,1))  
+           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,1),ZSPY(1,IM,1))  
 
           IF (IM > 0) THEN
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-             & RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
-             & ZSPX(1,IM,2),ZSPY(1,IM,2))  
+             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,2),ZSPY(1,IM,2))  
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-             & RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
-             & ZSPX(1,IM,2),ZSPY(1,IM,2))  
+             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,2),ZSPY(1,IM,2))  
           ENDIF
 
           DO JN=IM,NSMAX
@@ -299,11 +274,16 @@ IF (NCONF == 1 &
               PSPVOR(JLEV,IJSE+1)=ZSPY(JLEV       ,JN,2)*ZLAPDI
               PSPDIV(JLEV,IJSE  )=ZSPY(JLEV+NFLEVL,JN,1)*ZLAPDI
               PSPDIV(JLEV,IJSE+1)=ZSPY(JLEV+NFLEVL,JN,2)*ZLAPDI
-              PSPT(JLEV,IJSE  )=ZSPY(JLEV+2*NFLEVL,JN,1)&
-               & +RCORDIT(ILEVG)*ZSPY(ILL,JN,1)  
-              PSPT(JLEV,IJSE+1)=ZSPY(JLEV+2*NFLEVL,JN,2)&
-               & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
             ENDDO
+            IF (LSPT) THEN
+              DO JLEV=1,NFLEVL
+                ILEVG=ILEV0+JLEV
+                PSPT(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)&
+                 & +RCORDIT(ILEVG)*ZSPY(ILL,JN,1)  
+                PSPT(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)&
+                 & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
+              ENDDO
+            ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -324,6 +304,124 @@ IF (NCONF == 1 &
 
         ENDDO
 
+        IF (LSLHD.AND.LSPC_FROM_DI) THEN
+
+          ! * Additional diffusion done in the direct integration only.
+          !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be the
+          !   following one: VOR,DIV.
+
+          ALLOCATE(ZSPX_HDS(NFLEVL*2,0:NSMAX,2))
+          ALLOCATE(ZSPY_HDS(NFLEVL*2,0:NSMAX,2))
+
+          ZSPX_HDS(:,:,:)=0.0_JPRB
+          ZSPY_HDS(:,:,:)=0.0_JPRB
+
+          DO JMLOC=1,NUMP
+
+            IM=MYMS(JMLOC)
+
+            DO JN=IM,NSMAX
+              IJSE=NASM0(IM)+2*(JN-IM)
+              ZLAPIN=RLAPIN(JN)
+              DO JLEV=1,NFLEVL
+                ILEVG=ILEV0+JLEV
+                ZSPX_HDS(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
+                ZSPX_HDS(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
+                ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
+                ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
+              ENDDO
+            ENDDO
+
+            ILL=NFLEVL*2
+            IS0=NSE0(IM)
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+
+            IF (IM > 0) THEN
+              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+            ENDIF
+
+            DO JN=IM,NSMAX
+              IJSE=NASM0(IM)+2*(JN-IM)
+              ZLAPDI=RLAPDI(JN)
+              DO JLEV=1,NFLEVL
+                ILEVG=ILEV0+JLEV
+                PSPVOR(JLEV,IJSE  )=ZSPY_HDS(JLEV       ,JN,1)*ZLAPDI
+                PSPVOR(JLEV,IJSE+1)=ZSPY_HDS(JLEV       ,JN,2)*ZLAPDI
+                PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
+                PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
+              ENDDO
+            ENDDO
+            
+          ENDDO
+
+          DEALLOCATE(ZSPX_HDS)
+          DEALLOCATE(ZSPY_HDS)
+
+        ENDIF
+
+      ELSE
+
+!           2.2  Diffusion when no stretching.
+
+        ZDT=ABS(TDT)
+        CALL GSTATS(1031,0)
+!$OMP  PARALLEL&
+!$OMP& PRIVATE(JLEV,ILEVG,JSP,IN,JGFL)
+
+!$OMP DO SCHEDULE(STATIC)
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+!OCL NOVREC
+          DO JLEV=1,NFLEVL
+            PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
+            PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
+          ENDDO
+          IF (LSLHD.AND.LSPC_FROM_DI) THEN
+            ! * Additional diffusion done in the direct integration only.
+!OCL NOVREC
+            DO JLEV=1,NFLEVL
+              PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVOR(JLEV,IN))
+              PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIV(JLEV,IN))
+            ENDDO
+          ENDIF
+          IF (LSPT) THEN
+!OCL NOVREC
+            DO JLEV=1,NFLEVL
+              ILEVG=ILEV0+JLEV
+              PSPT  (JLEV,JSP)=(PSPT  (JLEV,JSP)&
+               & +RCORDIT(ILEVG)*PSPSP(JSP)*ZDT*RDITG(ILEVG,IN))&
+               & /(1.0_JPRB+ZDT*RDITG(ILEVG,IN))  
+            ENDDO
+          ENDIF
+          DO JGFL=1,YGFL%NUMFLDS
+            IF(YGFLC(JGFL)%LSP) THEN
+!OCL NOVREC
+              DO JLEV=1,NFLEVL
+                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+                 & (1.0_JPRB+ZDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDDO
+!$OMP END DO
+
+!OCL NOVREC
+!$OMP DO SCHEDULE(STATIC)
+        DO JSP=KSTA,KEND
+          PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+ZDT*RDISP(NVALUE(JSP)))
+        ENDDO
+!$OMP END DO
+
+!$OMP END PARALLEL
+        CALL GSTATS(1031,1)
+
       ENDIF
 
     ENDIF
@@ -337,7 +435,7 @@ IF (NCONF == 1 &
 
 !           TEMPERATURE
 
-      IF(LNUDTE)THEN
+      IF(LSPT.AND.LNUDTE)THEN
         ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDTE)
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
@@ -364,56 +462,28 @@ IF (NCONF == 1 &
 !       replacing the current (TNUDSH,TNUDSV), (LNUDSH,LNUDSV),
 !       (XNUDSH,XNUDSV).
 !       The provisional way of updating the code which has been adopted
-!       is to use the old LNUDSV,XNUDSV for all GFL other than "q"
-!       and to keep LNUDSH,XNUDSH for "q".
-!       TNUDSH is used for all GFL variables to avoid using a quantity
-!       allocated with the obsolescent variable NFPASS.
+!       is to use LNUDSH,XNUDSH for all GFL variables.
 !       Recoding the setup has not yet been done for the moment.
 
       DO JGFL=1,YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
-          IF (YGFLC(JGFL)%MPSP == YQ%MPSP) THEN
-!           * the current "GFL" variable is "q":
-            IF(LNUDSH)THEN
-              ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDSH)
-              DO JLEV=1,NFLEVL
-                ILEV=MYLEVS(JLEV)
-                IF (ILEV >= NTNUDG) THEN
-                  ZREF(:)=0.0_JPRB
-                  DO JSTEP=1,NFNUDG
-                    DO JSP=KSTA,KEND
-                      ZREF(JSP)=ZREF(JSP)+TNUDSH(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-                    ENDDO
-                  ENDDO
+          IF(LNUDSH)THEN
+            ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDSH)
+            DO JLEV=1,NFLEVL
+              ILEV=MYLEVS(JLEV)
+              IF (ILEV >= NTNUDG) THEN
+                ZREF(:)=0.0_JPRB
+                DO JSTEP=1,NFNUDG
                   DO JSP=KSTA,KEND
-                    PSPGFL(JLEV,JSP,YQ%MPSP)=(PSPGFL(JLEV,JSP,YQ%MPSP)+&
-                     & XNUDSH*ZREF(JSP))*ZUSNUD  
+                    ZREF(JSP)=ZREF(JSP)+TNUDSH(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
                   ENDDO
-                ENDIF
-              ENDDO
-            ENDIF
-          ELSE
-!           * the current "GFL" variable is not "q", one provisionally
-!             uses the setup valid for the old passive scalars.
-            IF(LNUDSV)THEN
-              ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDSV)
-              DO JLEV=1,NFLEVL
-                ILEV=MYLEVS(JLEV)
-                IF (ILEV >= NTNUDG) THEN
-                  ZREF(:)=0.0_JPRB
-                  DO JSTEP=1,NFNUDG
-                    DO JSP=KSTA,KEND
-                      ZREF(JSP)=ZREF(JSP)+TNUDSH(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-                    ENDDO
-                  ENDDO
-                  DO JSP=KSTA,KEND
-                    PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)=&
-                     & (PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)+&
-                     & XNUDSV*ZREF(JSP))*ZUSNUD  
-                  ENDDO
-                ENDIF
-              ENDDO
-            ENDIF
+                ENDDO
+                DO JSP=KSTA,KEND
+                  PSPGFL(JLEV,JSP,YQ%MPSP)=(PSPGFL(JLEV,JSP,YQ%MPSP)+&
+                   & XNUDSH*ZREF(JSP))*ZUSNUD  
+                ENDDO
+              ENDIF
+            ENDDO
           ENDIF
         ENDIF
       ENDDO

@@ -30,5 +30,4 @@ include/pcma_extern.h
 include/privpub.h
 include/qtar.h
 include/srcs.h
-include/svipc.h
 include/timerdefs.h

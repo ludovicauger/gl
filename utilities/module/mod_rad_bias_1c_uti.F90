@@ -563,6 +563,7 @@
     INTEGER FUNCTION GET_SCAN_RTOVS(scan,sens)
 
     INTEGER, INTENT(IN) :: scan   ,sens
+    REAL :: GET_SCAN_RTOVS_bis 
 
 
    GET_SCAN_RTOVS = scan
@@ -584,8 +585,12 @@
       GET_SCAN_RTOVS = 90
     ELSE
 
-      GET_SCAN_RTOVS = (scan+2)/3-2
-      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
+!      GET_SCAN_RTOVS = (scan+2)/3-2
+!      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
+      GET_SCAN_RTOVS_bis = scan/3.
+      GET_SCAN_RTOVS = NINT(GET_SCAN_RTOVS_bis)
+      GET_SCAN_RTOVS = MAX(1,GET_SCAN_RTOVS)
+      GET_SCAN_RTOVS = MIN(30,GET_SCAN_RTOVS)
     ENDIF
    ENDIF
 !    PRINT *, '  SCAN POSITION:ISCAN', scan,sens

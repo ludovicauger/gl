@@ -85,6 +85,7 @@ USE YOMFPF   , ONLY : LFPBED
 !    R. El Khatib : 01-05-07 control HUn,HUx
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!    R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -399,7 +400,7 @@ DO J=1,JPOSDYN
   ENDIF
 ENDDO
 
-!        3.6 Count how many arrays fields are spread over (for streched mode only)
+!        3.6 Count how many arrays fields are spread over
 
 QFPTYPE%ISPD(:,:)=0
 DO J=1,NFPOSDYN

@@ -74,6 +74,8 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        Modified 03-06-02 C. Soci : nullify GPP when reallocated
 !        C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
+!        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,26 +100,28 @@ USE YEMVARGP , ONLY : GVARGP
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3
+USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE ::  ZOBBUF1(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
-REAL(KIND=JPRB) :: ZDUMARR(1)
 
 INTEGER(KIND=JPIM) :: IBL, ICEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE
 INTEGER(KIND=JPIM) :: IDUMARR(2)
+INTEGER(KIND=JPIM) :: JGFL
 INTEGER(KIND=JPIM) :: JFLD
 
 LOGICAL :: LLALT0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cobsad.intfb.h"
@@ -132,12 +136,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpolad.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !              ---------------------------------
 
 !*       1.1.1 INITIAL SETUP
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 LLALT0=.FALSE.
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
@@ -174,6 +182,21 @@ IF(.NOT.(LSLAG.AND.NTRSLTYPE <= 1)) THEN
   ENDIF
 ENDIF
 
+!     ------------------------------------------------------------------
+!*       7.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
+!              ----------------------------------------
+
+IF (CDCONF(7:7) /= '0') THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
+      IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN
+        GFLT1(:,:,YGFLC(JGFL)%MP1,:) = GFL(:,:,YGFLC(JGFL)%MP,:)
+        GFL(:,:,YGFLC(JGFL)%MP,:)= 0._JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
+
 !    -------------------------------------------------------------------
 !*       6.    GRID POINT CALCULATIONS FOR ANALYSIS
 !              ------------------------------------
@@ -203,9 +226,7 @@ IF(CDCONF(6:6) /= '0')THEN
 
       ZPARITY(1:2*NFLEVG) = -1
       ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
-      IF(LSLONDEM)THEN
-        IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
-      ENDIF
+      IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
       CALL SLEXTPOLAD(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
        & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
        & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
@@ -217,6 +238,15 @@ IF(CDCONF(6:6) /= '0')THEN
 
 !*       6.1.3 NON-LAGGED PART OF COMPUTATIONS
 
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL)
+      DO JKGLO=1,NGPTOT,NPROMA
+	IBL=(JKGLO-1)/NPROMA+1
+	GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
+	GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
+	GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
+      ENDDO
+!$OMP END PARALLEL DO
+
       CALL GSTATS(1043,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
       DO JKGLO=1,IGPCOMP,NPROMA
@@ -224,9 +254,6 @@ IF(CDCONF(6:6) /= '0')THEN
         ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
-        GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
-        GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
-        GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
         CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
          & GM(IOFF),&
          & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
@@ -314,11 +341,11 @@ IF(CDCONF(6:6) /= '0')THEN
          & (CDCONF(6:6),ICEND,JKGLO,&
          & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
          & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-         & GFL(1,1,YO3%MP,IBL),ZDUMARR,&
+         & GFL(1,1,YO3%MP,IBL),&
          & GMVS(1,YT0%MSP,IBL),&
          & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
          & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-         & GFLT1(1,1,YO3%MP1,IBL),ZDUMARR,&
+         & GFLT1(1,1,YO3%MP1,IBL),&
          & GMVT1S(1,YT1%MSP,IBL))  
       ENDIF
     ENDDO
@@ -374,10 +401,6 @@ IF(CDCONF(3:3) /= '0')THEN
     GFL(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)
   ENDIF
 ENDIF
-
-!    -------------------------------------------------------------------
-!*       8.    DEALLOCATIONS
-!              -------------
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2MAD',1,ZHOOK_HANDLE)

@@ -19,7 +19,6 @@ SAVE
 !     * MSLB1T9   : pointer for T eqn term to be interpolated at O.
 !     * MSLB1GFL9 : pointer for unified_treatment grid-point fields
 !     * MSLB1GFLSP9 : pointer for spline rep. of gfl needed for spline int. at O.
-!     * MSLB1SV9  : pointer for passive scalar eqn term to be interpolated at O.
 !     * MSLB1PD9  : pointer for P-hat eqn term to be interpolated at O (NH).
 !     * MSLB1VD9  : pointer for d-hat eqn term to be interpolated at O (NH).
 !     * MSLB1Y9   : pointer for "Y" SI term to be interpolated at O (NH).
@@ -75,7 +74,6 @@ INTEGER(KIND=JPIM) :: MSLB1V9
 INTEGER(KIND=JPIM) :: MSLB1T9
 INTEGER(KIND=JPIM) :: MSLB1GFL9
 INTEGER(KIND=JPIM) :: MSLB1GFLSP9
-INTEGER(KIND=JPIM) :: MSLB1SV9
 INTEGER(KIND=JPIM) :: MSLB1PD9
 INTEGER(KIND=JPIM) :: MSLB1VD9
 INTEGER(KIND=JPIM) :: MSLB1Y9

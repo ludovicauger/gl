@@ -16,6 +16,7 @@ SAVE
 ! GFLSLP     - GFL array for use in semi-lagrangian physics
 ! GFL5       - trajectory GFL array
 ! GFL_DEPART - used in 3-D FGAT (LIDMODEL)
+! GFLPT      - physics tendency GFL array
 
 !     -------------------------------------------------------------------------
 
@@ -24,6 +25,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: GFLT1      (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFLSLP     (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFL5       (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFL_DEPART (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLPT      (:,:,:,:)
 
 !     -------------------------------------------------------------------------
 END MODULE YOMGFL

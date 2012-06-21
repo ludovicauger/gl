@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
@@ -68,6 +68,9 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !      SU0PHY - INITIALIZE Physics switches
 !      SUGPPRP- INITIALIZE Relative pointers
 !      SUALLO - ALLOCATE SPACE FOR ARRAYS
+!      SUECT0   INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0 FOR ALADIN
+!      SUEDIM - INITIALIZE DIMENSIONS FOR ALADIN
+!      SUELLO - ALLOCATE SPACE FOR ARRAYS FOR ALADIN
 
 !     REFERENCE.
 !     ----------
@@ -99,13 +102,14 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
-!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
 !        D.Dent        : 00-09-01  MPE to MPL conversion
 !        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
+!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer    : 04-02-25 Merge Aladin into Arpege/IFS su0yoma
 !     ------------------------------------------------------------------
 #endif
 
@@ -124,7 +128,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudim2.intfb.h"
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
+#include "suect0.intfb.h"
+#include "suedim.intfb.h"
 #include "sueini.intfb.h"
+#include "suello.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
@@ -178,6 +185,7 @@ CALL GSTATS(1934,0)
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
+IF (LELAM)  CALL SUECT0(NULOUT)
 
 !*    Initialize dynamics: part A
 WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
@@ -246,6 +254,7 @@ CALL SUNUD(NULOUT)
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
+IF(LELAM) CALL SUEDIM
 
 !*    Setup observation array format
 IF (LOBS) THEN
@@ -282,6 +291,7 @@ CALL SUGPPRP
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
 CALL SUALLO
+IF(LELAM) CALL SUELLO
 
 CALL GSTATS(1934,1)
 

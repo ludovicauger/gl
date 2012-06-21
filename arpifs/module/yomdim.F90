@@ -10,7 +10,7 @@ SAVE
 
 !*    Dimensions of model working arrays
 
-! === COLLOCATION GRID OF THE DYNAMICS ===
+! === COLLOCATION GRID OF THE DYNAMICS ========================================
 
 ! NDGLG  : number of rows of latitudes
 ! NDGLL  : number of rows of latitudes for which this process is
@@ -33,7 +33,6 @@ SAVE
 !        = NDGENG in the global model
 ! NDGUNL : local first row in C+I zone in distributed memory Aladin
 ! NDGUXL : local last row in C+I zone in distributed memory Aladin
-
 ! NDLON  : length of a row of latitude near equator
 ! NDSUR1 : over dimensioning of NDLON for technical reasons (at least 2)
 ! NDLSUR = NDLON+NDSUR1
@@ -47,56 +46,126 @@ SAVE
 ! NPROMA : working dimension for grid-point computations
 ! NPROMB : working dimension for a 2nd call to DMN physics
 ! NPROMC : working dimension for a 2nd call to DMN physics
-! NPROMP : working dimension for physics computations
 ! NPROME : working dimension for ECMWF physics computations
 ! NPROMM : working dimension for DMN   physics computations
-! NPROMV : working dimension for variational gridpoint fields
 ! NPROMNH: working dimension for non hydrostatic
+! NPROMNH_GWADV: working dimension for non hydrostatic (arrays used only
+!          when LGWADV=T)
+! NPROMP : working dimension for physics computations
+! NPROMV : working dimension for variational gridpoint fields
 ! NPROMVC: working dimension for some additional grid-point arrays
 !          used only when "lvercor=.T.".
-! NGPBLKS: number of grid point blocks, i.e. the number of calls
-!          to cpg and cpglag per scan2mdm call.It is only used in
-!          DM version and defined as (NGPTOT-1)/NPROMA+1
+! NGPBLKS: number of grid point NPROMA-blocks.
 ! LOPTPROMA : .TRUE. NPROMA will be optimised
 !           : .FALSE. NPROMA will not be optimised (forced by
 !           : negative NPROMA in namelist)
 
-! === NUMBER OF FIELDS ===
+INTEGER(KIND=JPIM) :: NDGLG
+INTEGER(KIND=JPIM) :: NDGLL
+INTEGER(KIND=JPIM) :: NDGNH
+INTEGER(KIND=JPIM) :: NDGSUR
+INTEGER(KIND=JPIM) :: NDGSAG
+INTEGER(KIND=JPIM) :: NDGSAL
+INTEGER(KIND=JPIM) :: NDGSAH
+INTEGER(KIND=JPIM) :: NDGSAFPH
+INTEGER(KIND=JPIM) :: NDGENG
+INTEGER(KIND=JPIM) :: NDGENL
+INTEGER(KIND=JPIM) :: NDGENH
+INTEGER(KIND=JPIM) :: NDGENFPH
+INTEGER(KIND=JPIM) :: NDGUNG
+INTEGER(KIND=JPIM) :: NDGUXG
+INTEGER(KIND=JPIM) :: NDGUNL
+INTEGER(KIND=JPIM) :: NDGUXL
+INTEGER(KIND=JPIM) :: NDLON
+INTEGER(KIND=JPIM) :: NDSUR1
+INTEGER(KIND=JPIM) :: NDLSUR
+INTEGER(KIND=JPIM) :: NDLSM
+INTEGER(KIND=JPIM) :: NDLUNG
+INTEGER(KIND=JPIM) :: NDLUXG
+INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUNL(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
+INTEGER(KIND=JPIM) :: NPROMA
+INTEGER(KIND=JPIM) :: NPROMB
+INTEGER(KIND=JPIM) :: NPROMC
+INTEGER(KIND=JPIM) :: NPROME
+INTEGER(KIND=JPIM) :: NPROMM
+INTEGER(KIND=JPIM) :: NPROMNH
+INTEGER(KIND=JPIM) :: NPROMNH_GWADV 
+INTEGER(KIND=JPIM) :: NPROMP
+INTEGER(KIND=JPIM) :: NPROMV
+INTEGER(KIND=JPIM) :: NPROMVC
+INTEGER(KIND=JPIM) :: NGPBLKS
+LOGICAL :: LOPTPROMA
+
+! === VERTICAL RESOLUTION =====================================================
 
 ! NFLEVG : number of levels in grid point space
 ! NFLEVL : number of levels in Fourier and Legendre space
 ! NFLEVLMX : maximum NFLEVL among all PEs
-! NSLEVW : lower level for "vertical wind variable" in the NH model
-!          (0 or 1 according to the fact that the vertical wind variable
-!          is a half-layer variable or a layer variable).
-! NFTHER : number of spectral thermodynamic variables
-! NFPASS : number of spectral passive scalar variables
-! NFAUX  : number of auxillary variables in t+dt array
-! NF3D   = number of 3D fields in the state of the model
-! NFD2D  : number of 2d fields in the dynamics
-! NFC2D  : number of 2d fields in the boundaries
 ! NFLSUR : over dimensioning of NFLEVL for technical reasons, always odd
 ! NFLSUL : number of additional levels for semi-lagrangian
 ! NFLSA  = 1    -NFLSUL
 ! NFLEN  = NFLEVG+NFLSUL
+
+INTEGER(KIND=JPIM) :: NFLEVL
+INTEGER(KIND=JPIM) :: NFLEVLMX
+INTEGER(KIND=JPIM) :: NFLEVG
+INTEGER(KIND=JPIM) :: NFLSUR
+INTEGER(KIND=JPIM) :: NFLSUL
+INTEGER(KIND=JPIM) :: NFLSA
+INTEGER(KIND=JPIM) :: NFLEN
+
+! === NUMBER OF FIELDS ========================================================
+
+! NFTHER : number of spectral thermodynamic variables
+! NFPASS : number of spectral passive scalar variables (obsolete, use now NGFL_EXT)
+! NFAUX  : number of auxillary variables in t+dt array
+! NF3D   = number of 3D fields in the state of the model
+! NFD2D  : number of 2D fields in the dynamics
+! NFC2D  : number of 2D fields in the boundaries
 ! NPPM   : Number of interpolation methods in post-processing
 ! NFPPYX : Maximum number of modern dyn.met. post-processed fields
 ! NFPPYE : as long as SUPP is called after SUDIM/SUALLO,
 !            NFPPYE = 1, if LMDYPP = .FALSE. (after SUALLO)
 !            NFPPYE = NFPPYX if LMDYPP = .TRUE., but it could become more flex
 ! NFGPNH : number of (3D) fields in non hydrostatic gridpoint
+! NS3D   : number of 3D fields in spectral space
+! NS2D   : number of 2D fields in spectral space
+! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
+! NSAUX  : dimension of auxillary array == NFAUX
+! NGFL   : number of GFL variables.
 
-! === GRID POINT ARRAYS ===
+INTEGER(KIND=JPIM) :: NFTHER
+INTEGER(KIND=JPIM) :: NFPASS ! obsolete
+INTEGER(KIND=JPIM) :: NFAUX
+INTEGER(KIND=JPIM) :: NF3D
+INTEGER(KIND=JPIM) :: NFD2D
+INTEGER(KIND=JPIM) :: NFC2D
+INTEGER(KIND=JPIM) :: NPPM
+INTEGER(KIND=JPIM) :: NFPPYX
+INTEGER(KIND=JPIM) :: NFPPYE
+INTEGER(KIND=JPIM) :: NFGPNH
+INTEGER(KIND=JPIM) :: NS3D
+INTEGER(KIND=JPIM) :: NS2D
+INTEGER(KIND=JPIM) :: NS1D
+INTEGER(KIND=JPIM) :: NSAUX
+INTEGER(KIND=JPIM) :: NGFL
+
+! === GRID POINT ARRAYS =======================================================
 
 ! LVOR  : controls the allocation of vorticity
 ! LADER : controls the allocation of vor div and derivatives
 ! LUVDER: controls the allocation of derivatives for u and v
-
 ! LSPT  : .TRUE. if temperature variable as spectral field
-
 ! LCLDPIN: .TRUE. if (L,I,A) grid-point upper air fields to be read on input
 
-! === SPECTRAL SPACE (TRANSFORMED SPHERE) ===
+LOGICAL :: LVOR
+LOGICAL :: LADER
+LOGICAL :: LUVDER
+LOGICAL :: LSPT
+LOGICAL :: LCLDPIN
+
+! === SPECTRAL SPACE ==========================================================
 
 ! NSMAX  : truncation order
 ! NMSMAX  : truncation order in longitude
@@ -106,167 +175,34 @@ SAVE
 ! NSEFRE : number of degrees of freedom in the spectral space
 ! NSPECG : number of complex spectral coefficients (global)
 ! NSPEC2G = 2*NSPECG
-! NSPEC  : number of complex spectral coefficients (local, i.e. on
-!          this PE)
+! NSPEC  : number of complex spectral coefficients (local, i.e. on this PE)
 ! NSPEC2 = 2*NSPEC
 ! NSPEC2MX : maximun NSPEC2 among all PEs
-! NS3D   : number of 3D fields in spectral space
-! NS2D   : number of 2D fields in spectral space
-! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
-! NSAUX  : dimension of auxillary array == NFAUX
 ! NSMIN  : lower troncature for configurations 911 and 912.
 ! NTCMAX : truncation order for transmission coefficients.
-! NMTCMAX: truncation order for transmission coefficients
-!          in longitude.
-
-! === SPECTRAL SPACE (REAL SPHERE) ===
-
-! NCMAX  : truncation order
-! NCPEC  : number of complex spectral coefficients (local)
+! NMTCMAX: truncation order for transmission coefficients in longitude.
+! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)
+! NCPEC  : number of complex spectral coefficients for truncation NCMAX (local)
 ! NCPEC2 : 2*NCPEC, where NCPEC (local)
-
-! === SPECTRAL SPACE (EXPLICIT NMI TRUNCATION) ===
-
-! NXMAX  : truncation order
-! NXPECG : number of complex spectral coefficients (global)
-! NXPEC  : number of complex spectral coefficients (local)
-
-! === SPECTRAL SPACE (TENDENCIES, TRANSFORMED SPHERE) ===
-
+! NXMAX  : truncation order for NMI
+! NXPECG : number of complex spectral coefficients for NMI (global)
+! NXPEC  : number of complex spectral coefficients for NMI (local)
 ! NTMAX  : truncation order for tendencies (on n, m<= NSMAX)
-! NTPEC2 : 2*'number of complex spectral coefficients'
+! NTPEC2 : 2*'number of complex spectral coefficients' for tendencies
 
-! === DISTRIBUTED MEMORY DIMENSIONS ===
-
-! NUMP  :  Number of spectral waves handled by this processor
-!          If LMESSP=.F. then NUMP=NSMAX+1
-! NUMXP :  Same as NUMP, but related to NXMAX
-! NUMCP :  Same as NUMP, but related to NCMAX
-! NUMTP :  Same as NUMP, but related to NTMAX
-
-! === OTHER QUANTITIES ===
-
-! NRLEVX: USED TO DIMENSION NVAUTF IN YOMGEM.
-! NUNDEFLD: index value for unused/undefined fields (default=-9999)
-!         : should be set to 1 when using compiler subscript checking
-
-! === POSITIONING IN THE BOUNDARY ARRAY ===
-
-!  Position    Pointee         Description
-!     0        GCS             generic
-!     1        RCORI           CORIOLIS parameter
-!     2        GEMU            Sine of latitude on the real earth
-!     3        GSQM2           Cosine of latitude on the real earth
-!     4        GELAM           longitude on the real earth
-!     5        GELAT           latitude on the real earth
-!     6        GECLO           cosinus of the longitude on the real earth
-!     7        GESLO             sinus of the longitude on the real earth
-!     8        GM              mapping factor
-!     9        GOMVRL          2 omega vect. R E-0 component
-!    10        GOMVRM          ................N-S..........
-!    11        GNORDL          Real North E-O component
-!    12        GNORDM          ...........N-S..........
-!    13        OROG            orography
-!    14        OROGL           orography  E-O Derivative
-!    15        OROGM           orography  N-S Derivative
-!    16        OROGLL          orography  E-O Second Order Derivative
-!    17        OROGMM          orography  N-S Second Order Derivative
-!    18        OROGLM          orography  Mixed Second Order Derivative
-
-! === Positioning in the spectral array ===
-
-! Position     Pointee         Description
-!    0         SPA3            generic
-!    1         SPVOR           vorticity
-!    2         SPDIV           divergence
-!    3         SPHV            generic name for thermodynamic variables
-!    4         SPT             temperature
-!    5         SPQ             vapour phase
-!    6         SPO3            ozone
-!    7         SPW             liquid phase
-!    8         SPS             solid phase
-!    9         SPSV            passive variables
-
-! Position     Pointee         Description
-!    0         SPA2            generic
-!    1         SPD2D           2d dynamical fields
-!    2         SPSP            surface pressure
-!    3         SPC2D           2d boundaries
-!    4         SPOR            orography
-
-! Position     Pointee         Description
-!    0         SPAUX           generic
-!    1         SPR             energy or post-processed variables
-
-INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUNL(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
-
-INTEGER(KIND=JPIM) :: NDGLG
-INTEGER(KIND=JPIM) :: NDGLL
-INTEGER(KIND=JPIM) :: NDGNH
-INTEGER(KIND=JPIM) :: NDGSUR
-INTEGER(KIND=JPIM) :: NDGSAG
-INTEGER(KIND=JPIM) :: NDGSAL
-INTEGER(KIND=JPIM) :: NDGENG
-INTEGER(KIND=JPIM) :: NDGENL
-INTEGER(KIND=JPIM) :: NDLON
-INTEGER(KIND=JPIM) :: NDSUR1
-INTEGER(KIND=JPIM) :: NDLSUR
-INTEGER(KIND=JPIM) :: NDLSM
-INTEGER(KIND=JPIM) :: NFLEVL
-INTEGER(KIND=JPIM) :: NFLEVLMX
-INTEGER(KIND=JPIM) :: NFLEVG
-INTEGER(KIND=JPIM) :: NSLEVW
-INTEGER(KIND=JPIM) :: NFTHER
-INTEGER(KIND=JPIM) :: NFPASS
-INTEGER(KIND=JPIM) :: NFAUX
-INTEGER(KIND=JPIM) :: NF3D
-INTEGER(KIND=JPIM) :: NDGSAH
-INTEGER(KIND=JPIM) :: NDGENH
-INTEGER(KIND=JPIM) :: NDGSAFPH
-INTEGER(KIND=JPIM) :: NDGENFPH
-INTEGER(KIND=JPIM) :: NFD2D
-INTEGER(KIND=JPIM) :: NFC2D
-INTEGER(KIND=JPIM) :: NPROMA
-INTEGER(KIND=JPIM) :: NFLSUR
-INTEGER(KIND=JPIM) :: NFGPNH
-INTEGER(KIND=JPIM) :: NFLSUL
-INTEGER(KIND=JPIM) :: NFLSA
-INTEGER(KIND=JPIM) :: NFLEN
-INTEGER(KIND=JPIM) :: NPPM
-INTEGER(KIND=JPIM) :: NGFL
-INTEGER(KIND=JPIM) :: NPROMB
-INTEGER(KIND=JPIM) :: NPROMC
-INTEGER(KIND=JPIM) :: NPROMP
-INTEGER(KIND=JPIM) :: NPROME
-INTEGER(KIND=JPIM) :: NPROMM
-INTEGER(KIND=JPIM) :: NPROMV
-INTEGER(KIND=JPIM) :: NPROMNH
-INTEGER(KIND=JPIM) :: NPROMVC
-INTEGER(KIND=JPIM) :: NPROMNH_GWADV 
-INTEGER(KIND=JPIM) :: NVARMAX
-INTEGER(KIND=JPIM) :: NMSMAX
 INTEGER(KIND=JPIM) :: NSMAX
+INTEGER(KIND=JPIM) :: NMSMAX
+INTEGER(KIND=JPIM) :: NVARMAX
 INTEGER(KIND=JPIM) :: NSEFRE
 INTEGER(KIND=JPIM) :: NSPECG
-INTEGER(KIND=JPIM) :: NSPEC
 INTEGER(KIND=JPIM) :: NSPEC2G
+INTEGER(KIND=JPIM) :: NSPEC
 INTEGER(KIND=JPIM) :: NSPEC2
 INTEGER(KIND=JPIM) :: NSPEC2MX
-INTEGER(KIND=JPIM) :: NS3D
-INTEGER(KIND=JPIM) :: NS2D
-INTEGER(KIND=JPIM) :: NS1D
-INTEGER(KIND=JPIM) :: NSAUX
 INTEGER(KIND=JPIM) :: NSMIN
-INTEGER(KIND=JPIM) :: NCMAX
 INTEGER(KIND=JPIM) :: NTCMAX
 INTEGER(KIND=JPIM) :: NMTCMAX
-INTEGER(KIND=JPIM) :: NDGUNL
-INTEGER(KIND=JPIM) :: NDGUXL
-INTEGER(KIND=JPIM) :: NDGUNG
-INTEGER(KIND=JPIM) :: NDGUXG
-INTEGER(KIND=JPIM) :: NDLUNG
-INTEGER(KIND=JPIM) :: NDLUXG
+INTEGER(KIND=JPIM) :: NCMAX
 INTEGER(KIND=JPIM) :: NCPEC
 INTEGER(KIND=JPIM) :: NCPEC2
 INTEGER(KIND=JPIM) :: NXMAX
@@ -274,21 +210,27 @@ INTEGER(KIND=JPIM) :: NXPECG
 INTEGER(KIND=JPIM) :: NXPEC
 INTEGER(KIND=JPIM) :: NTMAX
 INTEGER(KIND=JPIM) :: NTPEC2
-INTEGER(KIND=JPIM) :: NFPPYX
-INTEGER(KIND=JPIM) :: NFPPYE
-INTEGER(KIND=JPIM) :: NRLEVX
+
+! === DISTRIBUTED MEMORY DIMENSIONS ===========================================
+
+! NUMP  :  Number of spectral waves handled by this processor
+! NUMXP :  Same as NUMP, but related to NXMAX
+! NUMCP :  Same as NUMP, but related to NCMAX
+! NUMTP :  Same as NUMP, but related to NTMAX
+
 INTEGER(KIND=JPIM) :: NUMP
 INTEGER(KIND=JPIM) :: NUMXP
 INTEGER(KIND=JPIM) :: NUMCP
 INTEGER(KIND=JPIM) :: NUMTP
-INTEGER(KIND=JPIM) :: NGPBLKS
+
+! === OTHER QUANTITIES ========================================================
+
+! NRLEVX: dimension of NVAUTF in YOMGEM.
+! NUNDEFLD: index value for unused/undefined fields (default=-9999)
+!         : should be set to 1 when using compiler subscript checking
+
+INTEGER(KIND=JPIM) :: NRLEVX
 INTEGER(KIND=JPIM) :: NUNDEFLD
-LOGICAL :: LVOR
-LOGICAL :: LADER
-LOGICAL :: LUVDER
-LOGICAL :: LSPT
-LOGICAL :: LCLDPIN
-LOGICAL :: LOPTPROMA
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIM

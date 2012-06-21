@@ -42,7 +42,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE YOMTVRAD  , ONLY : MSENSOR_METEOSAT,MSENSOR_HIRS,MSENSOR_VTPR1,MSENSOR_VTPR2, &
- & MSENSOR_GOESIMG  
+ & MSENSOR_GOESIMG,MSENSOR_MSG_HR
 USE YOMDIMO   , ONLY : NMXTCH
 
 IMPLICIT NONE
@@ -61,7 +61,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH)
 REAL(KIND=JPRB)             :: ZWSP
 
 ! local variables for SSIREM regression
-INTEGER(KIND=JPIM), PARAMETER :: I_MAXCHAN=19, I_MAXSAT=29
+INTEGER(KIND=JPIM), PARAMETER :: I_MAXCHAN=19, I_MAXSAT=30
 
 INTEGER(KIND=JPIM) :: I_NCHAN               ,&! number of channels for currently treated sensor
  & ipos_sat(2,I_MAXSAT)  ,&! for mapping K_ISATID onto array index in Z_EMCIR
@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: Z_EMCIR(5,I_MAXCHAN,I_MAXSAT)  ! 2-16    VTPR and HIRS on NOA
                                    ! 18-21   METEOSAT 1-4
                                    ! 22-24   METEOSAT 5-7
                                    ! 25-29   GOES Imager 8-12
+                                   ! 30      MSG 1
 REAL(KIND=JPRB) :: Z_XZA,Z_A0,Z_A1,Z_A2,Z_XZN1,Z_XZN2   ! regression coefficients from Z_EMCIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -85,10 +86,11 @@ DATA (ipos_sat(1,I_MSAT),I_MSAT=1,I_MAXSAT)/               &
  & 1,2,3,4                              ,&! NOAA-2 ... NOAA-5
  & 5                                    ,&! TIROS-N
  & 6,7,8,9,10,11,12,12,14,15,16         ,&! NOAA-6 ... NOAA-16
- & 13*16/                                  !   NOAA-16 as default   
+ & 14*16/                                  !   NOAA-16 as default   
 DATA (ipos_sat(2,I_MSAT),I_MSAT=1,I_MAXSAT)/               &
- & 18,19,20,21,22,23,24                 ,&! METEOSAT-1 ... 4
+ & 18,19,20,21,22,23,24                 ,&! METEOSAT-1 ... 7
  & 25,26,27,28,29                       ,&! GOES-8,9,10,11,12
+ & 30                                   ,&! MSG 1
  & 17*20/                                 !   
                 
 !----------------------------------------------------------------------------------
@@ -407,6 +409,19 @@ DATA (((Z_EMCIR(icoef,ichan,I_MSAT),icoef=1,5),ichan=1,19),I_MSAT=18,29) / &
  & 0.988158_JPRB, 0.0136945_JPRB, 0.0255578_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/4
  & 75*0._JPRB                                 /  !  no chan 5-19  
 
+! regression coefficients for MSG_HR  (ISATTID= 8)  (RTTOV-6)
+! from rtcoef_msg_1_seviri.dat
+  DATA ((Z_EMCIR(icoef,ichan,30),icoef=1,5),ichan=1,19) / &
+ & 0.97633_JPRB,   0.018305_JPRB,   0.023960_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/1
+ & 0.98017_JPRB,   0.016239_JPRB,   0.023265_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/2
+ & 0.98140_JPRB,   0.015472_JPRB,   0.022986_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/3
+ & 0.98481_JPRB,   0.013234_JPRB,   0.021934_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/3
+ & 0.98773_JPRB,   0.011094_JPRB,   0.020701_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/5
+ & 0.99175_JPRB,   0.007924_JPRB,   0.018858_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/6
+ & 0.98813_JPRB,   0.013631_JPRB,   0.025198_JPRB, 4.0_JPRB, 8.0_JPRB, &! MSG 1/7
+ & 0.97200_JPRB,   0.006145_JPRB,   0.053851_JPRB, 3.0_JPRB, 6.0_JPRB, &! MSG 1/8
+ & 55*0._JPRB                              /  !  no chan 9-19
+
 !-----------------------------------------------------------------------
 !     0.1 Pre-compute surface wind speed , set default emissivity
 !     -----------------------------------------------------------
@@ -435,6 +450,10 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
     IF (K_ISATID > 7) CALL ABOR1('emis_ir: regression only defined up to MET-7')
     indsat=2 
     I_NCHAN=2
+  ELSEIF (K_ISENSOR == MSENSOR_MSG_HR) THEN
+    IF (K_ISATID > 8) CALL ABOR1('emis_ir: regression only defined up to MSG-1')
+    indsat=2 
+    I_NCHAN=8
   ELSEIF (K_ISENSOR == MSENSOR_GOESIMG) THEN
     IF (K_ISATID < 8 .or. K_ISATID > 12) &
      & CALL ABOR1('emis_ir: regression only defined for GOES-8...12')  

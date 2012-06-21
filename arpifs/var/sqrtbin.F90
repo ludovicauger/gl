@@ -13,6 +13,7 @@ SUBROUTINE SQRTBIN(KDIM,PCV)
 !     --------------
 !       05-03-03: Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -20,7 +21,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
- & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE  
+ & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
+ & LJBBALBETA  
 USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
@@ -39,6 +41,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balstat.intfb.h"
 #include "balvert.intfb.h"
 #include "cvaru3i.intfb.h"
+#include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalvert.intfb.h"
 #include "spa2cv.intfb.h"
@@ -62,7 +65,11 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
-    CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+    IF (LJBBALBETA) THEN
+      CALL EBALBETA(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP)
+    ELSE
+      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+    ENDIF
     CALL EBALVERT(ZZP)
   ELSE
     IF (LJB_NONLINEAR_BALANCE) THEN

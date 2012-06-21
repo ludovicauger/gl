@@ -123,6 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eincli5.intfb.h"
 #include "eincli6.intfb.h"
 #include "eincli7.intfb.h"
+#include "eincli8.intfb.h"
 #include "einclib.intfb.h"
 #include "einclir.intfb.h"
 #include "einter0.intfb.h"
@@ -581,7 +582,7 @@ IF (LN923) THEN
 !  Computation of coef a,b et c for ozone profile
   IF (N923 == 8) THEN
     IF (LELAM) THEN
-      CALL EINCLI8    ! sorry, not yet
+      CALL EINCLI8
     ELSE
       CALL INCLI8
     ENDIF

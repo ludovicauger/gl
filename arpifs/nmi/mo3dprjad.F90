@@ -7,7 +7,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NCMAX    ,&
  & NCPEC    ,NCPEC2   ,NTMAX    ,NTPEC2   ,&
- & NUMCP  
+ & NUMTP    ,NUMCP  
 USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
 USE YOMLUN   , ONLY : NULOUT   ,NULCONT  ,NULROTC
 USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,&
@@ -109,6 +109,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIAG(NCPEC2,NVMODM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOW(NCPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFQ(NCPEC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(NCPEC) 
+
+!      -----------------------------------------------------------------
+
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
@@ -127,6 +130,8 @@ INTEGER(KIND=JPIM) :: IBUFLEN, IDIRTR, IFIELD, IFLAG, IFLDSUR, IMODE, ISPORTS, I
 LOGICAL :: LLTRAGEO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "moprjmad.intfb.h"
@@ -239,8 +244,8 @@ IF (KSPACE /= 2) THEN
     ITYPFLD = 2
     IDIRTR = -1
     CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
-     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMCP,MYMS,&
-     & NCMAX,NACM0,NCPEC2,&
+     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,&
+     & NCMAX,NACM0,NCPEC2,NUMCP,MYMS,&
      & ISPORTS,ITYPFLD,IDIRTR,RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
 
 !*    4.1   Vort. and Div. on the real sphere are transformed into
@@ -311,9 +316,9 @@ IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
 
   CALL ABOR1('MO3DPRJAD: LLTRAGEO DEAD')
 !  CALL TRAGEOAD(NULROTC,NULDILA,NULOUT,&
-!   &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
-!   &NCPEC2,NUMCP,MYMS,&
-!   &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+!   &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,&
+!   &NCMAX,NACM0,NCPEC2,NUMCP,MYMS,&
+!   &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)
 
 !*    2.1   Vort. and Div. (transformed sphere) are transformed into
 !*          Stream Fct and Velocity Potential before the call to TRAGEO.

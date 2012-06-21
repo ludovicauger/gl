@@ -20,8 +20,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG  ,NPROMA
-USE YOMCT0   , ONLY : LSIDG    ,LRFRIC
-USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF
+USE YOMCT0   , ONLY : LRFRIC
+USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF    ,LSIDG
 USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC   
 
@@ -173,7 +173,6 @@ USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -236,12 +235,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT OTHER THAN "...5" VARIABLES (corresponding to
-!   INPUT variables in the TL code) + INPUT geometrical variables:
-! * INPUT/OUTPUT (corresponding to INPUT/OUTPUT variables in the TL code):
-! * INPUT/OUTPUT (corresponding to OUTPUT variables in the TL code):
-! * INPUT "...5" VARIABLES:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSID  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIDL (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSIDM (NPROMA,NFLEVG)
@@ -256,6 +252,8 @@ REAL(KIND=JPRB) :: ZBDT, ZED, ZED5
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "sigamad.intfb.h"

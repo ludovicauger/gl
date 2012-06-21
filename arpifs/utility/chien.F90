@@ -121,6 +121,8 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
@@ -146,13 +148,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KINF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
 LOGICAL           ,INTENT(INOUT) :: LDFICP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JPMXXLAT
 INTEGER(KIND=JPIM) :: JPMXXLEV
 
-PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
-!* Local arrays:
+! * JPMXXLEV (resp. JPMXXLAT) must be equal to JPMXLE (resp. JPMXGL) of PARDIM.
+PARAMETER(JPMXXLEV=200,JPMXXLAT=1026)
 
 INTEGER(KIND=JPIM) :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
 REAL(KIND=JPRB) ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
@@ -166,14 +169,19 @@ INTEGER(KIND=JPIM) :: IDGL, IDGNH, IERR, IERRA, IHTYP, INIVER,&
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZMUNPOL, ZREF, ZSLAPO, ZSLOPO, ZX1, ZX2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CHIEN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    Read file characteristics
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('CHIEN',0,ZHOOK_HANDLE)
 WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
 CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
  & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
@@ -455,6 +463,8 @@ ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
   CALL ABOR1('CHIEN: ABOR1 CALLED')
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CHIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE CHIEN

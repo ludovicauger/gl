@@ -13,8 +13,10 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
  & LSRCON   ,LSRCONT  ,LSLC     ,LRRGUST  ,&
  & LO3ABC   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
- & LRAYLU   ,LREWS    ,LRAYPL   ,LCVLIS   ,LCVCAS   ,&
- & LVGSN    ,LNEBNXR  ,LFPCOR   ,LNOIAS  
+ & LRAYLU   ,LREWS    ,LRPROX   ,LRMIX    ,LRSTAB   ,&
+ & LRAUTOEV ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN    ,&
+ & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LGLT     ,&
+ & LNEWD
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -124,8 +126,8 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model. 
 !        Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
-!        Modified by E. Bazile    : 2003-02-13 LFPCOR
-!        Modified by E. Bazile    : 2003-02-18 LNOIAS
+!        Modified by E. Bazile      : 2003-02-13 LFPCOR
+!        Modified by E. Bazile      : 2003-02-18 LNOIAS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -162,6 +164,7 @@ IF (LHOOK) CALL DR_HOOK('SU0PHY',0,ZHOOK_HANDLE)
 LMPHYS=.FALSE.
 LREASUR=.TRUE.
 
+CGMIXLEN='Z'
 LCAPE=.FALSE.
 LCONDWT=.FALSE.
 LCVCAS=.FALSE.
@@ -174,6 +177,8 @@ LRNUMX=.FALSE.
 LRRGUST=.FALSE.
 L2PHYS=.FALSE.
 LO3ABC=.FALSE.
+LGLT=.FALSE.
+LNEWD=.FALSE.
 
 LCVRA=.FALSE.
 LGWDC=.FALSE.
@@ -188,6 +193,10 @@ LOZONE=.FALSE.
 LRAY=.FALSE.
 LRAYLU=.FALSE.
 LREWS=.FALSE.
+LRPROX=.FALSE.
+LRMIX=.FALSE.
+LRSTAB=.FALSE.
+LRAUTOEV=.FALSE.
 LRAYPL=.FALSE.
 LRAYFM=.FALSE.
 LRAYFM15=.FALSE.
@@ -396,7 +405,8 @@ IF (LECMWF) THEN
 
   ENDIF
 ELSE
-  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
+  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 401)&
+     & .OR.(NCONF == 501).OR.(NCONF == 601)&
      & .OR.(NCONF == 701).OR.(NCONF == 801)) THEN  
     LAGPHY=.FALSE.
     LCVCAS=.TRUE.
@@ -423,9 +433,6 @@ ELSE
     LSTRA=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
-  ENDIF
-  IF ((NCONF == 401).OR.(NCONF == 501)) THEN
-    LAGPHY=.FALSE.
   ENDIF
 ENDIF
 
@@ -585,9 +592,10 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
  & '' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
  & '' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5  &
  & '' LSLC = '',L5,'' LRRGUST= '',L5 &
+ & '' LNEWD = '',L5,'' LGLT= '',L5 &
  & )')&
  & LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVDD,&
- & LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC, LSLC, LRRGUST  
+ & LCAPE,LSRCON,LCVLIS,LCVCAS,LSRCONT,LO3ABC,LSLC,LRRGUST,LNEWD,LGLT  
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LNOIAS = '',L5 &
  & ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
@@ -597,13 +605,15 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
  & ,'' LVGSN ='',L5,/&
  & ,'' LNEBN = '',L5,'' LNEBNXR = '',L5,'' LSTRAS = '',L5,/&
- & ,'' LGWDC  = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
- & ,'' LRAYLU  = '',L5,'' LREWS  = '',L5,'' LRAYPL = '',L5 &
+ & ,'' LGWDC     = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
+ & ,'' LRAYLU  = '',L5,'' LREWS  = '',L5,'' LRPROX = '',L5 /&
+ & ,'' LRMIX   = '',L5,'' LRSTAB = '',L5,''LRAUTOEV = '',L5 /&
+ & ,'' LRAYPL = '',L5 &
  & )')&
  & LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
  & LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
  & LNEBN,LNEBNXR,LSTRAS,LGWDC,&
- & LRAYFM,LRAYFM15,LRAYLU,LREWS,LRAYPL  
+ & LRAYFM,LRAYFM15,LRAYLU,LREWS,LRPROX,LRMIX,LRSTAB,LRAUTOEV,LRAYPL  
 WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &
  & NBITER,NDPSFI,NPHYREP  
 WRITE(UNIT=KULOUT,FMT='('' NOIR = '',I2)')NOIR
@@ -722,6 +732,8 @@ ELSE
   WRITE(UNIT=KULOUT,FMT='('' LAGPHY = '',L5,'' THE PHYSICS PAC&
    & KAGE IS CALLED BEFORE THE DYNAMICS '')')LAGPHY  
 ENDIF
+WRITE(UNIT=KULOUT,FMT=*) 'CGMIXLEN=',TRIM(CGMIXLEN)
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0PHY',1,ZHOOK_HANDLE)

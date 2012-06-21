@@ -19,9 +19,11 @@ CREATE VIEW black_robhdr_4 AS
 	     time,                         // r/o
          status  UPDATED,                       // possibly updated (in ECMA)
 	 blacklist  UPDATED,                    // possibly updated (in ECMA)
+         event2@hdr,                   // r/o
          sensor,                       // r/o
          fov,                          // r/o
          zenith,                       // r/o
+         solar_zenith,                 // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
          modoro,                       // r/o

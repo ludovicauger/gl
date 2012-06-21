@@ -135,6 +135,9 @@ ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
+!$OMP  PARALLEL&
+!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
+
 !$OMP DO
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN

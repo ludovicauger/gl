@@ -40,6 +40,12 @@
       return
       end
 
+      subroutine lockon
+      write(6,*) "lockon should never be called !"
+      call flush(6)
+      return
+      end
+
       subroutine lockrel
       write(6,*) "lockrel should never be called !"
       call flush(6)

@@ -69,7 +69,8 @@ USE YOMJG    , ONLY : &
  & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
  & LCLMSFCE ,LCORCOSU ,&
  & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
- & LJB_NONLINEAR_CVHUM,NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
+ & LJB_NONLINEAR_CVHUM,LJBBALBETA ,NPSMAX   ,&
+ & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
  & REDNMC   ,&
  & RAMENER  ,&
  & RSCENER  ,NOFCEF   ,&
@@ -116,6 +117,8 @@ L_JBVCOORD = .FALSE.
 LJB_OMEGA_BALANCE = .FALSE.
 LJB_NONLINEAR_BALANCE = .FALSE.
 LJB_NONLINEAR_CVHUM = .FALSE.
+LJBBALBETA = .FALSE.
+NPSMAX	= 15
 LJGNRSGP= .FALSE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
@@ -282,6 +285,9 @@ IF (LJB_NONLINEAR_BALANCE) &
 
 IF (LJB_NONLINEAR_CVHUM) &
  & WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')  
+
+IF (LJBBALBETA) &
+ & WRITE(NULOUT,'('' Mass-wind balance is beta-plane linear balance'')')  
 
 WRITE (NULOUT,'(/)')
 !      -----------------------------------------------------------------

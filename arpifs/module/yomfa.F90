@@ -43,8 +43,14 @@ TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
 TYPE(FAD) :: YFAQ    ! Specific humidity
 TYPE(FAD) :: YFAL    ! Liquid water
 TYPE(FAD) :: YFAI    ! Ice
+TYPE(FAD) :: YFAS    ! Snow
+TYPE(FAD) :: YFAR    ! Rain
+TYPE(FAD) :: YFAG    ! Graupels
+TYPE(FAD) :: YFATKE  ! Turbulent Kinetic Energy
 TYPE(FAD) :: YFAO3   ! Ozone mixing ratio
 TYPE(FAD) :: YFACLF  ! Cloud fraction
+TYPE(FAD) :: YFACPF  ! Convective precipitation flux
+TYPE(FAD) :: YFASPF  ! Stratiform precipitation flux
 
 !     ------------------------------------------------------------------
 END MODULE YOMFA

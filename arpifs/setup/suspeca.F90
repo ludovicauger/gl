@@ -366,7 +366,7 @@ IF (IFLDSPG > 0) THEN
           IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
 !           I fill my own buffer :
             ISPOFF=NPOSSP(MYSETW)-1
-          ELSEIF (JACTION == IRECV .AND. JROC /= MYPROC) THEN
+          ELSEIF (JACTION == IRECV .AND. JROC /= MYPROC .AND. INFD(JROC) > 0) THEN
 !           I receive from the others :
             ISPOFF=0
             ALLOCATE(ZSPBUF(NSPEC2,INFD(JROC)))
@@ -438,7 +438,10 @@ IF (IFLDSPG > 0) THEN
               ENDDO
             ENDIF
           ENDDO
-          DEALLOCATE(ZSPBUF)
+          IF( (INFD(MYPROC) > 0 .AND. JACTION == ISEND) .OR. &
+              & (JACTION == IRECV .AND. INFD(JROC) > 0) ) THEN
+            DEALLOCATE(ZSPBUF)
+          ENDIF
           IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
 !           My waves are filled by myself :
             EXIT

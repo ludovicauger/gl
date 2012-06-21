@@ -108,8 +108,12 @@ typedef enum { false = 0, true = 1 } Boolean;
 
 #define strequ(s1,s2)   (strcmp(s1,s2) == 0)
 
+#ifdef VPP5000
+
 #define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
+
+#endif
 
 /* E.W.Dijkstra's (1965) semaphore primitives with System V IPC */
 
@@ -146,13 +150,11 @@ semcall(int semid, int op)
   }
 }
 
-#ifdef __uxpvp__
 union semun {
   int val;
   struct semid_ds *buf;
   ushort *array;
 };
-#endif
 
 typedef struct shmpool {
   char *poolname;    /* poolname */
@@ -188,7 +190,11 @@ typedef struct shmpool {
 static SHMPool shmpool[MAXSHMPOOL] = { 0 };
 
 #define SHM_MODE (SHM_R | SHM_W)
+#ifdef LINUX
+#define SEM_MODE IPC_CREAT
+#else
 #define SEM_MODE (SEM_R | SEM_A)
+#endif
 
 #define DEFAULT_MAXRECLEN 131072
 #define DEFAULT_RECPERSEG      8

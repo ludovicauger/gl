@@ -57,7 +57,6 @@ IMPLICIT NONE
 LOGICAL :: LLPHYLIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "cnmitl.intfb.h"
 #include "cnt4tl.intfb.h"
 #include "csta.intfb.h"
@@ -73,9 +72,9 @@ IF (LHOOK) CALL DR_HOOK('CNT3TL',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
 CALL SU3YOM
 
-IF( YGFL%NUMGPFLDS>0 ) THEN
-  CALL ABOR1('ERROR CNT3TL - upper air GP fields not yet supported by TL model')
-ENDIF
+!IF( YGFL%NUMGPFLDS>0 ) THEN
+!  CALL ABOR1('ERROR CNT3TL - upper air GP fields not yet supported by TL model')
+!ENDIF
 CALL CSTA
 LLPHYLIN=LPHYLIN
 LPHYLIN=.TRUE.

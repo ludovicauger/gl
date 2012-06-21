@@ -146,7 +146,7 @@ else
 	cladcou='ECHEANCE'
 	call lfilec(irep,iulent,cladcou,zech,ilong)
 	call lfaecrr(iulsor,cladcou,zech,ilong)
-	print*,'ECHEANCE=',zech
+	print*,'ECHEANCE=',zech,' s, soit ',zech/86400.,' j.'
 	!
 	! Articles de renseignement sur les domaines.
 	!
@@ -393,8 +393,4 @@ endif
 ! Fermeture du lfa de sortie.
 !
 call lfafer(iulsor)
-end
-subroutine lockon
-print*,'lockon should not be called!...'
-stop 'call abort'
 end

@@ -38,7 +38,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
  & NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
  & NVCLIH   ,NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,&
  & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
- & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,&
+ & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,NVRMOON  ,&
  & NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
  & NLOA     ,NLOE     ,&
  & NPH0     ,NPH9     ,NPHS     ,NVCAN  
@@ -49,7 +49,7 @@ USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
  & LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
  & LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LVGSN    ,&
- & LRRGUST  ,LO3ABC  
+ & LRRGUST  ,LO3ABC   ,LRAYLU  
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
  & JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
  & JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
@@ -72,7 +72,8 @@ USE YOMGEM   , ONLY :        NSTTYP   ,NHTYP    ,&
 USE MODEL_ERROR, ONLY: NSERR, ALPHAQ, LERREVOL, LCTLEVOL, TAUERR, LQEQB
 USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD
 USE YOMAUX   , ONLY : LVDAUX
-USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNAMED_GFL
+USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
+&YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNAMED_GFL,YCPF_NL,YSPF_NL
 
 #ifdef DOC
 
@@ -138,23 +139,23 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNA
 !      Modified 93-03-19 by D. Giard : NTMAX,NTEFRE added
 !       (NTMAX=truncation for tendencies on the transformed sphere)
 !                                    : direct Legendre transf. modified
-!      Modified 93-??-?? by L. Labbe :Dim. for GT0    (add orography)
-!                                     Dim. for GT0BUF (add orography)
-!                                     Dim. for YOMGC5 (trajectory orogra
+!      Modified 93-??-?? by L. Labbe : Dim. for GT0    (add orography)
+!                                      Dim. for GT0BUF (add orography)
+!                                      Dim. for YOMGC5 (trajectory orogra
 !      Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by
-!      Modified by R. El Khatib  :93-05-06 Set-up through command line
-!      Modified by M. Hamrud     :93-07-05 Make use of above for ECMWF
-!      Modified by C. Temperton  :93-11-01 Specification of NXMAX
-!      Modified by R. Buizza     :93-12-01 Set up to run conf 601
-!      Modified by C. Temperton  :94-01-13 Fix for T21 diabatic NMI
-!      Modified by D. Giard      :94-02-08 corrections, set-up of NXTIDE
+!      Modified by R. El Khatib : 93-05-06 Set-up through command line
+!      Modified by M. Hamrud    : 93-07-05 Make use of above for ECMWF
+!      Modified by C. Temperton : 93-11-01 Specification of NXMAX
+!      Modified by R. Buizza    : 93-12-01 Set up to run conf 601
+!      Modified by C. Temperton : 94-01-13 Fix for T21 diabatic NMI
+!      Modified by D. Giard     : 94-02-08 corrections, set-up of NXTIDE
 !      Modified by R. EL Khatib : 94-03-03 Full-POS implementation
 !      Modified by M. Deque     : 94-09-05 Aerosols
-!      K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!      Modified by C. Temperton  :94-05-18 Spectral RT option
+!      K. YESSAD (APRIL 1994)   : Unified horizontal diffusion scheme.
+!      Modified by C. Temperton : 94-05-18 Spectral RT option
 !      Modified by M. Hamrud    : 94-04-09 Upper air gridpoint fields
 !      Modified by R. EL Khatib : 94-03-03 More Full-POS implementation
-!      Modified by C. Temperton  :94-05-18 Spectral RT option
+!      Modified by C. Temperton : 94-05-18 Spectral RT option
 !      Modified by M. Hamrud    : 94-04-09 Upper air gridpoint fields
 !      Modified by J. N Thepaut : 94-07-14 number of surf fields for TL
 !                                 incremental.
@@ -215,7 +216,7 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNA
 !                               : 99-02-21 specified variables for rad.coef.
 !      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length
 !                                 NVCLIS variables stored as 1d fields (NTOZ1D)
-!      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
+!      Modified by T. Bergot    : 98-08 dimensioning for conf 601 MF.
 !      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
 !        NG2D9 in a more readable way for 3D and 2D models, make this part of
 !        code consistent with the number of t-dt variables read/written in
@@ -271,6 +272,7 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNA
 !      Modified by F. Vana      : 03-08-20 LUVDER = .true. when SLHD
 !      Modified by M. Tudor     : 03-10-06 MF part of NVCLIN removed, NVCLIH modified
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified by M. Tudor     : 03-10-17 moved 3D variables from NVCLIH to GFL
 !     ------------------------------------------------------------------
 #endif
 
@@ -390,6 +392,10 @@ NVO3ABC=0
 IF (LO3ABC) THEN
   NVO3ABC=3
 ENDIF   
+NVRMOON=0
+IF (LMPHYS.AND.LRAYLU.AND.(LRAYFM.OR.LRAYFM15)) THEN
+  NVRMOON=1
+ENDIF   
 IF(LNUDG) THEN
   IF(LNUDST)NVCLIU=NVCLIU+1
   IF(LNUDSM)NVCLIU=NVCLIU+1
@@ -418,11 +424,19 @@ YL_NL%LSP = .FALSE.
 YI_NL%LSP = .FALSE.
 YA_NL%LSP = .FALSE.
 YO3_NL%LSP= .FALSE.
+YCPF_NL%LSP= .FALSE.
+YSPF_NL%LSP= .FALSE.
 YQ_NL%LGP = .FALSE.
 YL_NL%LGP = .FALSE.
 YI_NL%LGP = .FALSE.
+YS_NL%LGP = .FALSE.
+YR_NL%LGP = .FALSE.
+YG_NL%LGP = .FALSE.
+YTKE_NL%LGP = .FALSE.
 YA_NL%LGP = .FALSE.
 YO3_NL%LGP= .FALSE.
+YCPF_NL%LGP= .FALSE.
+YSPF_NL%LGP= .FALSE.
 IF(LELAM) THEN
   YQ_NL%LCOUPLING = .TRUE.
 ELSE
@@ -430,8 +444,18 @@ ELSE
 ENDIF
 YL_NL%LCOUPLING = .FALSE.
 YI_NL%LCOUPLING = .FALSE.
-YA_NL%LCOUPLING= .FALSE.
-YO3_NL%LCOUPLING= .FALSE.
+YA_NL%LCOUPLING = .FALSE.
+YO3_NL%LCOUPLING = .FALSE.
+YCPF_NL%LCOUPLING = .FALSE.
+YSPF_NL%LCOUPLING = .FALSE.
+YQ_NL%LPT = .TRUE.
+YL_NL%LPT = .FALSE.
+YI_NL%LPT = .FALSE.
+YA_NL%LPT = .FALSE.
+YO3_NL%LPT= .FALSE.
+YCPF_NL%LPT= .FALSE.
+YSPF_NL%LPT= .FALSE.
+
 DO JGFL=1,JPGFL-JPNAMED_GFL
   YEXT_NL(JGFL)%LGP = .FALSE.
   YEXT_NL(JGFL)%LSP = .FALSE.
@@ -442,6 +466,7 @@ DO JGFL=1,JPGFL-JPNAMED_GFL
   YEXT_NL(JGFL)%LT9 = .FALSE.
   YEXT_NL(JGFL)%LT1 = .FALSE.
   YEXT_NL(JGFL)%LT5 = .FALSE.
+  YEXT_NL(JGFL)%LPT = .FALSE.
   YEXT_NL(JGFL)%CNAME = 'XXXXXXXXXXXXXXX'
   YEXT_NL(JGFL)%IGRBCODE = 999
   YEXT_NL(JGFL)%LCOUPLING = .FALSE.
@@ -715,12 +740,18 @@ NMTCMAX=NTCMAX
 !     PSEUDO-HISTORIQUES VCLIH :
 !-----------------------------------------------------------------------
 
-IF (.NOT.LECMWF .AND. ((NCONF == 1).OR.(NCONF == 801)&
-   & .OR.(NCONF == 601).OR.(NCONF == 131)).AND.LMPHYS) THEN  
+IF (.NOT.LECMWF .AND. (NCONF == 1 .OR. NCONF == 801 .OR. NCONF == 701 &
+   & .OR. NCONF == 401 .OR. NCONF == 501 &
+   & .OR. NCONF == 601 .OR. NCONF == 131) .AND. LMPHYS) THEN  
   IF(LNEBCO.OR.LGWDC)                     NVCLIH=NVCLIH+3 ! PTCCH,PSCCH,PBCCH
   IF(LNEBR)                               NVCLIH=NVCLIH+1 ! PPBLH
-  IF(LRRGUST)                             NVCLIH=NVCLIH+(NFLEVG+1)*2
-  IF((LNEBN.OR.LNEBR).AND.(.NOT.LRRGUST)) NVCLIH=NVCLIH+(NFLEVG+1)
+
+  IF(LRRGUST) THEN
+    YCPF_NL%LGP=.TRUE.
+    YSPF_NL%LGP=.TRUE.
+  ELSEIF((LNEBN.OR.LNEBR).AND.(.NOT.LRRGUST)) THEN 
+    YCPF_NL%LGP=.TRUE.
+  ENDIF
 ENDIF
 IVCLIH=NVCLIH
 
@@ -1016,11 +1047,15 @@ ELSEIF(ANY(SPREAD(NCONF,1,6) ==&
   YL_NL%LSP = .FALSE.
   YI_NL%LSP = .FALSE.
   YA_NL%LSP = .FALSE.
+  YCPF_NL%LSP= .FALSE.
+  YSPF_NL%LSP= .FALSE.
   YQ_NL%LGP = .FALSE.
   YO3_NL%LGP= .FALSE.
   YL_NL%LGP = .FALSE.
   YI_NL%LGP = .FALSE.
   YA_NL%LGP = .FALSE.
+  YCPF_NL%LGP= .FALSE.
+  YSPF_NL%LGP= .FALSE.
   NFPASS=0
   NFC2D = 1
   NVPD=0
@@ -1042,11 +1077,15 @@ ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
   YL_NL%LSP = .FALSE.
   YI_NL%LSP = .FALSE.
   YA_NL%LSP = .FALSE.
+  YCPF_NL%LSP= .FALSE.
+  YSPF_NL%LSP= .FALSE.
   YQ_NL%LGP = .FALSE.
   YO3_NL%LGP= .FALSE.
   YL_NL%LGP = .FALSE.
   YI_NL%LGP = .FALSE.
   YA_NL%LGP = .FALSE.
+  YCPF_NL%LGP= .FALSE.
+  YSPF_NL%LGP= .FALSE.
   NFPASS=0
   NFC2D =0
   NVSO=0
@@ -1077,11 +1116,15 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   YL_NL%LSP = .FALSE.
   YI_NL%LSP = .FALSE.
   YA_NL%LSP = .FALSE.
+  YCPF_NL%LSP= .FALSE.
+  YSPF_NL%LSP= .FALSE.
   YQ_NL%LGP = .FALSE.
   YO3_NL%LGP= .FALSE.
   YL_NL%LGP = .FALSE.
   YI_NL%LGP = .FALSE.
   YA_NL%LGP = .FALSE.
+  YCPF_NL%LGP= .FALSE.
+  YSPF_NL%LGP= .FALSE.
   NFPASS=0
   NFC2D =0
   NTSSG=0
@@ -1127,7 +1170,7 @@ NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
  & NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN  
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIH+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
  & NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU  
-NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC
+NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC+NVRMOON
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 
@@ -1140,12 +1183,13 @@ IF (LOZONE) THEN
   ENDIF
 ENDIF
 IF (.NOT.LECMWF &
-   & .AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 601 &
-   & .OR.NCONF == 801)&
+   & .AND. (NCONF == 1 .OR. NCONF == 131 .OR. NCONF == 601 &
+   & .OR. NCONF == 701 .OR. NCONF == 801)&
    & .AND. (LMPHYS.AND.(LNEBN.OR.LRRGUST.OR.LNEBR.OR.LNEBCO.OR.LGWDC))&
    & .AND. (NVCLIH < IVCLIH)) THEN  
   WRITE(NULERR,FMT='('' NVCLIH INCONSISTENT WITH YOMDPHY '')')
-  WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LRRGUST=',LRRGUST,' LNEBR=',LNEBR,' LNEBCO=',LNEBCO,' LGWDC=',LGWDC
+  WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LRRGUST=',LRRGUST,' LNEBR=',LNEBR,&
+   & ' LNEBCO=',LNEBCO,' LGWDC=',LGWDC
   CALL ABOR1('SUDIM1: ABOR1 CALLED')
 ENDIF
 IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
@@ -1219,10 +1263,8 @@ WRITE(NULOUT,*)&
  & ,' NVTEND =',NVTEND  
 WRITE(NULOUT,*) ' NVDIAG = ',NVDIAG,' NCRADF = ',NCRADF &
  & ,' NCEXTR= ',NCEXTR,' NVCLIX = ',NVCLIX  
-WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTOZ2D = ',NTOZ2D &
- & ,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG  
-WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D
-WRITE(NULOUT,*) ' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
+WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTSSG = ',NTSSG, &
+ & 'NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D,' NTOZ3D = ',NTOZ3D
 WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9,' NPHS = ',NPHS
 
 !*       1.6  Verify values of NCMAX, NTMAX and NXMAX according to YOMNM
@@ -1341,7 +1383,7 @@ IF(NVCAN > JPCAN) THEN
   CALL ABOR1(' PROBLEM WITH NVCAN ')
 ENDIF
 
-!*       1.10 CHECK REPRESENTION FOR THERMO-DYNAMIC FIELDS
+!*       1.10 CHECK REPRESENTION FOR GFL FIELDS
 
 IF(YQ_NL%LGP.AND.YQ_NL%LSP) THEN
   WRITE(NULERR,'(''BOTH YQ_NL%LGP AND YQ_NL%LSP TRUE'')')
@@ -1363,12 +1405,31 @@ IF(YA_NL%LGP.AND.YA_NL%LSP) THEN
   WRITE(NULERR,'(''BOTH YA_NL%LGP AND YA_NL%LSP TRUE'')')
   CALL ABOR1(' SUDIM1 ')
 ENDIF
+IF(YCPF_NL%LGP.AND.YCPF_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YCPF_NL%LGP AND YCPF_NL%LSP TRUE'')')
+  CALL ABOR1(' SUDIM1 ')
+ENDIF
+IF(YSPF_NL%LGP.AND.YSPF_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YSPF_NL%LGP AND YSPF_NL%LSP TRUE'')')
+  CALL ABOR1(' SUDIM1 ')
+ENDIF
 IF(YQ_NL%LGP.AND..NOT.LSPRT) THEN
   WRITE(NULERR,'(''YQ_NL%LGP TRUE ONLY WORKS WITH LSPRT TRUE'')')
   CALL ABOR1(' SUDIM1 ')
 ENDIF
+IF(LMPHYS.AND.(LNEBN.OR.LNEBR.OR.LRRGUST).AND.(.NOT.YCPF_NL%LGP)) THEN
+  WRITE(NULERR,'(''WHEN MF PHYSICS IS ACTIVATED'')')
+  WRITE(NULERR,'(''LNEBN.OR.LNEBR.OR.LRRGUST REQUIRES YCPF_NL%LGP'')')
+  CALL ABOR1(' SUDIM1 ')
+ENDIF
+IF(LMPHYS.AND.LRRGUST.AND.(.NOT.YSPF_NL%LGP)) THEN
+  WRITE(NULERR,'(''WHEN MF PHYSICS IS ACTIVATED'')')
+  WRITE(NULERR,'(''LRRGUST REQUIRES YSPF_NL%LGP'')')
+  CALL ABOR1(' SUDIM1 ')
+ENDIF
 IF(LEPHYS.AND.LEPCLD) THEN
   IF(.NOT.(YL_NL%LGP.AND.YI_NL%LGP.AND.YA_NL%LGP)) THEN
+    WRITE(NULERR,'(''WHEN ECMWF PHYSICS IS ACTIVATED'')')
     WRITE(NULERR,'(''LEPCLD REQUIRES YL_NL%LGP.AND.YI_NL%LGP.AND.YA_NL%LGP'')')
     CALL ABOR1(' SUDIM1 ')
   ENDIF

@@ -15,6 +15,7 @@ SAVE
 !****                               et/ou d'humidite
 !****            D. Giard    06/97 Differents rappels clim.
 !****            F.Taillefer 02/98 Transfert RINCW et RBIAx dans GPPBUF
+!****       S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****--------------------------------------------------------------------------
 
 ! coefficients definissant la dependance des coefficients d'interpolation
@@ -47,7 +48,7 @@ SAVE
 
 ! seuils sur la force du vent a 10m , la duree du jour , les precipitations,
 ! ws/wfc, evaporation en (mm/jour), presence de glace
-!   V10MX , MINDJ , SPRECIP , SWFC  , SEVAP, SICE
+!   V10MX , MINDJ , SPRECIP , SWFC  , SEVAP , SICE , SMU0
 
 ! cles et coefficients de reglage
 !     LIMVEG : activation de la limitation a wp > veg*wwilt
@@ -75,6 +76,11 @@ SAVE
 !     RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
 !     RCLIMN  : impact de la fraction de neige
 !     RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
+
+! lissage spatial du SWI et modification de Wp a partir du SWI lisse
+!     L_SM_WP : lissage spatial du SWI (Soil Wetness Index) et modif Wp
+!     NR_SM_WP: nombre d'appel de la routine de lissage spatial du SWI
+!     RA_SM_WP: distance caracteristique du lissage spatial (en metres)
 
 !****--------------------------------------------------------------------------
 REAL(KIND=JPRB) :: VGAT1(24)
@@ -126,5 +132,9 @@ REAL(KIND=JPRB) :: RCLIMN
 REAL(KIND=JPRB) :: RCLIMV
 REAL(KIND=JPRB) :: SEVAP
 REAL(KIND=JPRB) :: SICE
+REAL(KIND=JPRB) :: SMU0
+LOGICAL :: L_SM_WP
+INTEGER(KIND=JPIM) :: NR_SM_WP
+REAL(KIND=JPRB) :: RA_SM_WP
 !****--------------------------------------------------------------------------
 END MODULE QACVEG

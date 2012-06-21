@@ -4,6 +4,7 @@
 !****  Auteur   : D. Giard  03/94 05/96
 !****       Mod : E. Bazile 01/97 Retrait du biais moyen
 !****             D. Giard  06/97 Differents rappels clim.
+!****      S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****--------------------------------------------------------------------
 #ifdef DOC
 !***
@@ -14,6 +15,7 @@
 !***  SPRECIP : seuil sur les precipitations (prevues) en mm
 !***  SEVAP   : seuil l'evaporation inst. en (mm/jour)
 !***  SICE    : seuil sur la quantite totale de glace (Kg/m2)
+!***  SMU0    : seuil utilisant l'angle zenithal solaire
 !***  SWFC    : seuil sur ws/wfc (pas d'analyse de ws si ws > SWFC*wfc)
 !*** ponderations
 !***  LHUMID  : humidification seulement si wp < veg*wwilt
@@ -39,6 +41,10 @@
 !***  RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
 !***  RCLIMN  : impact de la fraction de neige
 !***  RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
+!*** lissage spatial du SWI et modification de Wp a partir du SWI lisse
+!***  L_SM_WP : lissage spatial du SWI (Soil Wetness Index) et modif Wp
+!***  NR_SM_WP: nombre d'appel de la routine de lissage spatial du SWI
+!***  RA_SM_WP: distance caracteristique du lissage spatial (en metres)
 !***
 !***---------------------------------------------------------------------
 #endif
@@ -46,6 +52,5 @@ NAMELIST / NACVEG /&
   &LIMVEG, LHUMID, LISSEW,&
   &MINDJ, V10MX, SPRECIP, SWFC, SIGT2MO, SIGH2MO, ANEBUL, NNEBUL,&
   &SNEIGT, NNEIGT, SNEIGW, NNEIGW, SCOEFT, SCOEFH,&
-  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,SEVAP,SICE
-
-
+  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,SEVAP,SICE,SMU0,&
+  &L_SM_WP, NR_SM_WP, RA_SM_WP

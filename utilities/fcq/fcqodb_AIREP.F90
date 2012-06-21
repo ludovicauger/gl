@@ -11,8 +11,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
 implicit none
-#include "fcqodb_fonction.h"
-#include "openmp_obs.h"
 
 INTEGER(KIND=JPIM) :: icq(JPDIMCQ), ilela(JPDIMCQ)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, ictyp(3), jdata
@@ -21,6 +19,9 @@ INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu
 REAL(KIND=JPRB) :: zinfo, zlat, zlon
 character :: CL_CENTETE*54, clindic*8, cdata*20(3)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_AIREP',0,ZHOOK_HANDLE)
 cdata(1)='AIREP               ' ; ictyp(1)=141

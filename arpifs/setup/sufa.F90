@@ -9,7 +9,8 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
- & YFAO3    ,YFACLF  
+ & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
+ & YFACPF   ,YFASPF
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -64,6 +65,7 @@ USE TYPE_FADS, ONLY : YSUFAD
 !       R. El Khatib 01-01-25 Cleanings
 !       R. El Khatib 03-08-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!           M. Tudor 03-10-17 add YFACPF and YFASPF
 !     ------------------------------------------------------------------
 #endif
 
@@ -125,6 +127,8 @@ CASE DEFAULT
   YFAI    =YSUFAD('SOLID_WATER     ',.TRUE.)
   YFAO3   =YSUFAD('OZONE           ',.TRUE.)
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
+  YFACPF  =YSUFAD('CV_PREC_FLUX    ',.TRUE.)
+  YFASPF  =YSUFAD('ST_PREC_FLUX    ',.TRUE.)
 END SELECT
 
 !     ------------------------------------------------------------------
@@ -180,7 +184,7 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,L2,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
- & YFAO3, YFACLF  
+ & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF
 
 !     ------------------------------------------------------------------
 

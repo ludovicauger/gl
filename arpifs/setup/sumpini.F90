@@ -47,6 +47,7 @@ subroutine sumpini(kulnam)
 !        Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
 !        Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad Dec 2003: remove NOPGMR.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
  & NSTOP    ,N2DINI   ,NSPPR    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
  & NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
- & NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
+ & NFRDHP   ,NFRCO    ,NPROC    ,&
  & NOUTPUT  ,NPRINTLEV,NFRMASSCON,&
  & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
  & NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,&
@@ -71,7 +72,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
  & LTWOTL   ,LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   ,LOLDPP   ,&
  & LGUESS   ,LOBS     ,LOBSC1   ,&
  & LSIMOB   ,LELAM    ,LFULLIMP ,&
- & LRPLANE  ,LFBDAP   ,LSIDG    ,&
+ & LRPLANE  ,LFBDAP   ,&
  & LMPOFF   ,&
  & LBACKG   ,LSCREEN  ,&
  & LREFOUT  ,LRUBC    ,&
@@ -99,16 +100,23 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KULNAM 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
 INTEGER(KIND=JPIM) :: NPROCA,NPROCB,NTRACE_STATS
 INTEGER(KIND=JPIM) :: NSTATS_MEM
-LOGICAL   :: LSTATS_MEM,LSTATS_ALLOC
-
+LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
 LOGICAL :: LSTATS_OMP, LSTATS_COMMS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gstats_label_ifs.intfb.h"
@@ -124,6 +132,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUMPINI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
 OPEN(KULNAM,ACTION="READ")
@@ -269,5 +280,7 @@ call gstats_label_ifs
 call setup_distvec(nproc,myproc,mintet,mrealt,&
  & mt_distributed_vector,idv_chunk_size,nprcids)  
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUMPINI',1,ZHOOK_HANDLE)
-end
+end subroutine sumpini

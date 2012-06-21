@@ -2,6 +2,7 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
                         NSERIES1,NSATID1,NSUBTYPE1,&
                         KSERIES1,KSATID1,KSUBTYPE1,KPPF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMCT0B  , ONLY : LECMWF
 
 ! ROUTINE.
 ! --------
@@ -622,7 +623,8 @@ LLP = .TRUE.
         SERIES = KSERIES(ISERIES)
 
 !       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
-!       IF (SERIES == 6) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+        IF ((SERIES == 6) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+        IF (SERIES == 3) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
         IF (SERIES == 6) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)

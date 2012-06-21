@@ -1,10 +1,5 @@
 MODULE YOMVCGL
 
-!     ------------------------------------------------------------------
-
-!*     Global arrays for intermediate results of the forecast error
-!      calculation
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE CONTROL_VECTORS , ONLY : control_vector
@@ -12,12 +7,27 @@ USE CONTROL_VECTORS , ONLY : control_vector
 IMPLICIT NONE
 SAVE
 
-TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLPC, YVCGLEV
+!     ------------------------------------------------------------------
 
+!*     Global arrays for intermediate results of the forecast error calculation
+!      or used in the CONGRAD minimization (preconditioner).
+
+! YVCGLPC: eigenvectors (from an earlier minimization)
+!          that are used to construct the preconditioner.
+! RCGLPC : eigenvalues (from an earlier minimization)
+!          that are used to construct the preconditioner.
+! NVCGLPC: the number of eigenpairs used to form the preconditioner.
+! YVCGLEV: eigenvectors for the current minimization.
+! RCGLEV : eigenvalues for the current minimization.
+! NVCGLEV: the number of eigenpairs for the current minimization.
+
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLPC
 REAL(KIND=JPRB), ALLOCATABLE :: RCGLPC(:)
-REAL(KIND=JPRB), ALLOCATABLE :: RCGLEV(:)
-
 INTEGER(KIND=JPIM) :: NVCGLPC
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLEV
+REAL(KIND=JPRB), ALLOCATABLE :: RCGLEV(:)
 INTEGER(KIND=JPIM) :: NVCGLEV
+
+!     ------------------------------------------------------------------
 
 END MODULE YOMVCGL

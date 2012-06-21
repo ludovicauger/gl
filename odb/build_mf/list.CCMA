@@ -104,3 +104,13 @@ ddl/vertco_type.h
 include/alloc.h
 include/odb.h
 include/privpub.h
+ddl/extrtovs_robody.sql
+ddl/fcq_robhdr_0.sql
+ddl/fcq_robhdr_1.sql
+ddl/fcq_robhdr_2.sql
+ddl/fcq_robody_0.sql
+ddl/fcq_robody_1.sql
+ddl/fcq_robody_2.sql
+ddl/manda_gene_body.sql
+ddl/manda_gene_hdr.sql
+ddl/manda_laelalo.sql

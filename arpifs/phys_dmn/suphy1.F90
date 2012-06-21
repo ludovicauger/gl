@@ -56,7 +56,7 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by E. Bazile   : 97-12-08 Soil freezing.
 !        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
 !        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
-!        Modified by F. Bouyssel : 03-10-09 RZHZ0M,RZHZ0G replace RZHMER,RZHGLA.
+!        Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
@@ -82,12 +82,13 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
  & RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
  & RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
- & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,TMERGL   ,TOEXP    ,&
+ & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,RZHGLA   ,RZHMER   ,&
+ & TMERGL   ,TOEXP    ,&
  & TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
  & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
  & LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
  & GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
- & RLAIMX   ,RLAI  
+ & RLAIMX   ,RLAI     ,NCHSP  
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
  & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
@@ -99,7 +100,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM) :: IVEG, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -120,6 +120,7 @@ ALRCN2=2.5E-03_JPRB
 EMCRIN=0.98_JPRB
 WCRIN=10._JPRB
 TMERGL=271.23_JPRB
+NCHSP=0
 !  Characteristics of ice and sea
 NTVGLA=2
 NTVMER=1
@@ -317,14 +318,14 @@ WRITE(UNIT=KULOUT,FMT='(&
  & ALCRIN,ALRCN1,ALRCN2,EMCRIN,WCRIN,TMERGL  
 
 WRITE(UNIT=KULOUT,FMT='(&
+ & '' NCHSP ='',I3,&
  & '' NTVMER ='',I3,'' NTVGLA ='',I3 &
  & ,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
  & ,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
- & ,'' RZ0MER ='',E10.4,'' RZHZ0M='',E10.4 &
- & ,'' RZ0GLA ='',E10.4,'' RZHZ0G='',E10.4)')&
- & NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
- & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHZ0M,RZ0GLA,RZHZ0G  
-
+ & ,'' RZ0MER ='',E10.4,'' RZHMER='',E10.4 &
+ & ,'' RZ0GLA ='',E10.4,'' RZHGLA='',E10.4)')&
+ & NCHSP,NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
+ & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHMER,RZ0GLA,RZHGLA  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
  & ,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &

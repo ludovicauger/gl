@@ -3,18 +3,20 @@ SUBROUTINE CNT4AD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE,NTSLVSTST
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
- & NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,&
- & LFPOS    ,LOBS     ,LSIMOB   ,LSIDG    ,&
- & LSITRIC  ,NPRINTLEV,&
- & NSTART  
+ & NFRDHFD  ,NFRDHP   ,NFRMASSCON,LTWOTL   ,&
+ & LFPOS    ,LOBS     ,LSIMOB   ,LSITRIC  ,NPRINTLEV ,&
+ & NSTART   ,LELAM    ,LPC_OLD  ,LPC_FULL ,LPC_NOTR  
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      
+USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
+USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,HDTIME_STRHD, &
+ & NSITER   ,NCURRENT_ITER
 USE YOMVAR   , ONLY : NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTRREF   ,&
  & LTWGRA   ,LGRASCAL, LJCDFI, LMODERR ,LAVARC  
@@ -33,6 +35,7 @@ USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMSP    , ONLY : SPSP, SPA3, SP5A3    ,SP5A2  ,SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
+USE YEMCT0   , ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 USE CONTROL_VECTORS
 
 !  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
@@ -104,13 +107,23 @@ USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 !                               + read RFfile only if NJROPT=1
 !        G. Hello   : 97-08-05 Write gradient with implicit inner product
 !        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
+!        C. Soci    : 98-06-15 introduction of YOMCAIN/YEMECAIN
+!        M. Charron: November 98 (nonhydrostatic dynamics, incomplet)
 !        C. Temperton 98-11-05: adjoint of two-time-level scheme
+!        C. Fischer : 98-11-20 Nullify boundaries for aladin/AD if asked
 !        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. Gauthier :99-08-10: Jc-dfi (adjoint)
+!        C. Fischer : 99-12-27 Prepare for nsiter>0
+!        C. Soci    : 00-04-05 ZVANA&ZVAGR allocatable to include mean wind;
+!                           write LSG at intermediate timesteps
 !        C. Temperton 00-03-24: bugfixes for 2TL scheme: RSTATI=>ZSTATI
 !        Y. Tremolet  00-08-11: use module TRAJECTORY
+!        C. Fischer: 02-03-13: merge ecain* into cain*
+!        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer : 04-02-25 Merge Aladin into Arpege/IFS cnt4ad
+!        K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,6 +131,7 @@ IMPLICIT NONE
 
 CHARACTER (LEN = 9) ::  CLCONF
 CHARACTER (LEN = 9) ::  CLCON9
+CHARACTER (LEN = 120) ::  CLYFILE
 !   1 : configuration of WRTRA      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
 !   3 : configuration of FTINV      inverse Fourier transform
@@ -127,9 +141,7 @@ CHARACTER (LEN = 9) ::  CLCON9
 !   7 : configuration of FTDIR      direct Fourier transform
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
-CHARACTER (LEN = 120) ::  CLYFILE
 
-! * LOCAL TYPE "control_vector":
 !   ZVANA : working array containing the model state.
 !   ZVAGR : working array containing the gradient.
 TYPE(control_vector) :: YL_ZVANA, YL_ZVAGR
@@ -165,16 +177,20 @@ INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA)
 INTEGER(KIND=JPIM) :: IGRATS(0:NSIM4DL/NFRGRA)
 ! - IMASSCONS: ARRAY CONTAINING mass conservation fixup time steps
 INTEGER(KIND=JPIM) :: IMASSCONS(0:NSTOP/NFRMASSCON)
+! - ILSGTS : LBC GRADIENT WRITE-OUT EVENTS
+INTEGER(KIND=JPIM) :: ILSGTS(0:NSTOP/NFRLSG)
+! - IHECPS : AVARC WRITE-OUT EVENTS
 INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 
 INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, IOUTTYPE, ITIME, JSTEP, I
-INTEGER(KIND=JPIM) :: JTSLOT
+INTEGER(KIND=JPIM) :: JTSLOT, JSITER
 INTEGER(KIND=JPIM) :: IAVARE
 
 !   LLSLOT: logical switched on if a slot is available.
-LOGICAL :: LL3DVAR,  LLMLPP, LLNOPPFIL, LLSLOT, LLFIRST
+LOGICAL :: LL3DVAR,  LLMLPP, LLNOPPFIL, LLSLOT, LLFIRST, LLSLHD_AD
+LOGICAL :: LLWRELSG
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZSTATI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -195,7 +211,10 @@ END INTERFACE
 #include "copygom5t0.intfb.h"
 #include "costra.intfb.h"
 #include "edigfilad.intfb.h"
+#include "elsin0ta.intfb.h"
+#include "ewrlsgrad.intfb.h"
 #include "lcnorad.intfb.h"
+#include "moevar.intfb.h"
 #include "monio.intfb.h"
 #include "monvar.intfb.h"
 #include "obsprep.intfb.h"
@@ -206,6 +225,9 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
+#include "suehdf.intfb.h"
+#include "suehel.intfb.h"
+#include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sutric.intfb.h"
@@ -214,18 +236,27 @@ END INTERFACE
 
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CNT4AD',0,ZHOOK_HANDLE)
+
+!      -----------------------------------------------------------------
+
 !*       2.    Prepare occurences of I/O and 3D/4D var events.
 !              ----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CNT4AD',0,ZHOOK_HANDLE)
 CALL GSTATS(23,0)
 CALL GSTATS(1829,0)
 WRITE(NULOUT,'('' START CNT4AD '')')
+
+LLWRELSG=NCONF/100 == 8 .AND. LELAM .AND. N1LSG==1
+
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
  & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )  
 CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
 
 IAVARE = NHECP(0)
+IF (LELAM) THEN
+  CALL MOEVAR(ILSGTS)
+ENDIF
 
 !* events not implemented
 IDHFGTS(0:NSTOP/NFRDHFG) = 0
@@ -395,6 +426,7 @@ IF (LAVARC.AND.IHECPS(NSTEP) == 1) THEN
   CALL AVARCAD(IAVARE)
   IAVARE = IAVARE - 1
 ENDIF
+
 !      ----- adjoint of Jc-dfi for NSTOP ------------------------------
 
 IF(LJCDFI) THEN
@@ -477,12 +509,54 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 !*    3.4 Reset semi-implicit solver in the multilevel model, and the
 !         additional horizontal diffusion operator.
 
-  IF (LSIDG) THEN
-    CALL SUHEG
-  ENDIF
-  IF (NOPGMR == 2) CALL SUHDU
-  IF (LSITRIC.AND.(JSTEP == NSTOP-2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
-    CALL SUTRIC
+  IF (.NOT.LELAM) THEN
+
+    ! * SI scheme:
+    IF (LSIDG) THEN
+      CALL SUHEG
+    ENDIF
+    IF (LSITRIC.AND.(JSTEP == NSTOP-2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
+      CALL SUTRIC
+    ENDIF
+
+    ! * HD scheme:
+    LLSLHD_AD=.FALSE.
+    IF (LSLHD.AND.(JSTEP == NSTOP2-1)) THEN
+      ! * No SLHD diffusion in the AD code => the setup of the horizontal
+      !   diffusion must be done again because the setup of the horizontal
+      !   done in the direct code was a "SLHD" one.
+      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second call
+      !   to SUHDU does nothing for jstep=nstop2-1
+      CALL SUHDF(LLSLHD_AD)
+      IF (LSTRHD) THEN
+        HDTIME_STRHD=-1.0_JPRB
+        CALL SUHDU(LLSLHD_AD)
+      ENDIF
+      LRECALL_SUHDF_IN_CNT4=.TRUE.
+    ENDIF
+    IF (LSTRHD) THEN
+      ! * This call to SUHDU actually does something in a leap-frog scheme if
+      !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous one.
+      CALL SUHDU(LLSLHD_AD)
+    ENDIF
+
+  ELSE
+
+    ! * SI scheme:
+    IF (NFLEVG > 1) THEN
+      CALL SUEHEL(JSTEP)
+    ENDIF
+
+    ! * HD scheme:
+    LLSLHD_AD=.FALSE.
+    IF (LSLHD.AND.(JSTEP == NSTOP2-1)) THEN
+      ! * No SLHD diffusion in the AD code => the setup of the horizontal
+      !   diffusion must be done again because the setup of the horizontal
+      !   done in the direct code was a "SLHD" one.
+      CALL SUEHDF(LLSLHD_AD)
+      LRECALL_SUHDF_IN_CNT4=.TRUE.
+    ENDIF
+
   ENDIF
 
 !*    3.5 Reset YOMCT3 etc.
@@ -494,6 +568,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   IF(ISDITS(NSTEP/NFRSDI) == 1.AND.MOD(NSTEP,NFRSDI) == 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4AD '',I4)')NSTEP
     CALL SPNORM(0)
+  ENDIF
+
+!*    3.5.1 Nullify GT3
+
+  IF (LELAM.AND.(NECOAD < 0.OR.LE0COTA).AND.(NSTOP /= 0)) THEN
+    CALL ELSIN0TA
   ENDIF
 
 !*       3.6 Reset time dependent variables
@@ -545,9 +625,41 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     CLCONF(1:9)='0E0000000'
   ENDIF
 
+!*  3.8.6 Iteration of the S.-I. solver in non hydrostatic.
+
+! first call for (first-guess) trajectory
+! don't understand anymore why this is only for Aladin (CF) ...
+  IF(.NOT.LTRAJGP.AND.LELAM) THEN
+    CALL STEPO(CLCONF)
+  ENDIF
+
+  IF(LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL) THEN
+
+    DO JSITER = NSITER, 1, -1
+      NCURRENT_ITER=JSITER
+
+      IF (JSITER < NSITER) THEN
+        WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',&
+         & JSITER,' NSITER = ',NSITER  
+        CLCON9(1:9)='0AAS00AAS'
+        CALL STEPOAD(CLCON9)
+      ELSE
+        WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',&
+         & JSITER,' NSITER = ',NSITER  
+        CLCON9(1:9)='0AAS00AAA'
+        CALL STEPOAD(CLCON9)
+      ENDIF
+    ENDDO
+
+  ENDIF
+
 !     Initialize CLCON9 for call to STEPOAD
 
   CLCON9(1:9)='0AAA00AAA'
+  NCURRENT_ITER=0
+  IF((LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL).AND.NSITER > 0) THEN
+    CLCON9(9:9)='T'
+  ENDIF
 
   IF (LIDMODEL) THEN
     IF (JSTEP/=0) THEN
@@ -690,6 +802,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
         CALL PPFLUSH
         CALL PPCLOSE
         LTWGRA = .FALSE.
+      ENDIF
+    ENDIF
+    IF (LLWRELSG) THEN
+      IF (((ILSGTS(NSTEP/NFRLSG) == 1.AND.MOD(NSTEP,NFRLSG) == 0) &
+         & .OR.(NSTEP == 1)).AND.NSTEP /= 0) THEN  
+        CALL EWRLSGRAD
       ENDIF
     ENDIF
   ENDIF

@@ -193,6 +193,9 @@ SUBROUTINE ACDIFUS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 !        R. El Khatib : 01-08-07 Pruning options
 !        03-08, modification PGZ0HF - F. Bouyssel.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        04-02, Introduction d'une modulation du flux de chaleur dans le sol 
+!               en presence de neige (NCHSP) - E. Bazile.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -206,7 +209,8 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RALPD    ,RBETD    ,RGAMD  
 USE YOMMCC   , ONLY : LMCC02
 USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM
-USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,RZHZ0M
+USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,RZHZ0M   ,&
+ & NCHSP  
 USE YOMPHY2  , ONLY : TSPHY    ,LMULAF
 
 IMPLICIT NONE
@@ -367,7 +371,11 @@ IF (LSOLV) THEN
   DO JCSS=1,KCSS
     ZDIVIS=1.0_JPRB/(SODELX(0)*(SODELX(JCSS-1)+SODELX(JCSS)))
     DO JLON=KIDIA,KFDIA
-      ZDTPL(JLON,JCSS)=PITM(JLON)*TSPHY*ZPUL*ZDIVIS
+      IF (NCHSP == 0) THEN
+        ZDTPL(JLON,JCSS)=PITM(JLON)*TSPHY*ZPUL*ZDIVIS
+      ELSE
+        ZDTPL(JLON,JCSS)=PITM(JLON)*TSPHY*ZPUL*ZDIVIS*(1.0_JPRB-PNEIJ(JLON)**NCHSP)
+      ENDIF
     ENDDO
   ENDDO
 ELSE

@@ -24,6 +24,7 @@ SAVE
 !                 ecart-types d'erreur du guess
 !     NCAMNS   : Amplitude vers le bas du sus-dit lissage
 !     NCAPLS   : Amplitude vers le haut du sus-dit lissage
+!     LCORRF : New correlation function: ro12=exp(-r/2a), using switch
 
 REAL(KIND=JPRB),ALLOCATABLE:: QCAGUE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: QCAOBS(:,:), QCAOBSET(:,:)
@@ -32,6 +33,8 @@ REAL(KIND=JPRB) :: RCALPH
 REAL(KIND=JPRB) :: RCAPRP
 INTEGER(KIND=JPIM) :: NCAMNS
 INTEGER(KIND=JPIM) :: NCAPLS
+
+LOGICAL :: LCORRF
 
 !****-------------------------------------------------------------------
 END MODULE QALORI

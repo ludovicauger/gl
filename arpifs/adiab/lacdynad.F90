@@ -28,17 +28,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN
-USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,LSIDG   
+USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY :        RD       ,&
- & RKAPPA   ,RV  
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,&
+USE YOMCST   , ONLY : RD       ,RKAPPA   ,RV  
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,LSIDG    ,&
  & SILNPR   ,SIDELP   ,SIRDEL   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,BETADT   ,&
- & SITR     ,VESL     ,&
- & RCMSLP0  ,XIDT     ,&
- & LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
- & LELTRA  
+ & SITR     ,VESL     ,RCMSLP0  ,XIDT     ,&
+ & LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA  
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -214,7 +211,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -266,8 +262,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL9(KPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL9(KPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL9(KPROMA,NFLSA:NFLEN) 
@@ -296,19 +292,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL(KPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * dimensions.
-! * quantities linked with timestep
-! * t quantities.
-! * other t quantities.
-! * geographical quantities.
-! * Quantities for interpolations.
-! * t+dt final point provisional quantities.
-! * INPUT/OUTPUT.
-! * t-dt quantities.
-! * t quantities.
-! * other t-dt and t quantities.
-! * Quantities for extrapolations in 2TLSL scheme.
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 ! - computed in LASURE:
@@ -327,6 +311,8 @@ LOGICAL :: LL2TLFF1,LLSETTLS
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!  ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "lassiead.intfb.h"
@@ -420,6 +406,7 @@ CALL LAVENTAD(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
  & PSGRTL,PSGRTM,ZDTS2,PRCORI,&
  & VETAH,PRDELP,PEVEL,&
  & PUT0,PVT0,PUT9,PVT9,&
+ & PUL9,PVL9,&
  & PRDELP5,PEVEL5,&
  & PEDOTT9,&
  & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&

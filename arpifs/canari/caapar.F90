@@ -8,11 +8,11 @@ SUBROUTINE CAAPAR
 
 !  modifications :
 !  -------------
-!       V. Casse    08/93
-!       Ph. Caille  04/96
-!       D. Paradis  03/98  ajout du cas LMESSP=.T.
-!       F.Taillefer 12/00  CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       V. Casse       08/93
+!       Ph. Caille     04/96
+!       D. Paradis     03/98  ajout du cas LMESSP=.T.
+!       F.Taillefer    12/00  CMAFOC --> ODB
+!       M.Hamrud    01/10/03  CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -23,17 +23,17 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MUTILW
 USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
+USE YOMCT0   , ONLY : LELAM
 USE YOMDB
 USE QAKEKI   , ONLY : NCQFCO
-USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) ::   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
-INTEGER(KIND=JPIM) ::   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
-INTEGER(KIND=JPIM) ::   ITOTTT(10),     IACUTT(10),     IDISTT(10)
-REAL(KIND=JPRB) ::      ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
-REAL(KIND=JPRB) ::      ZPRESS(15)
+INTEGER(KIND=JPIM) :: ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
+INTEGER(KIND=JPIM) :: ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
+INTEGER(KIND=JPIM) :: ITOTTT(10),     IACUTT(10),     IDISTT(10)
+REAL(KIND=JPRB) ::    ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
+REAL(KIND=JPRB) ::    ZPRESS(15)
 CHARACTER :: CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
 
 INTEGER(KIND=JPIM) :: IACUTTT, IADW, ICQFCO, IDISTTT, IFLG, &
@@ -208,7 +208,10 @@ ENDDO
 !         ---------------------------
 
 WRITE (NULOUT,404)
-IF ( IDISTTT == 0 ) GOTO 500
+IF ( IDISTTT == 0 ) THEN
+  IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 ZMOYTTT = REAL(IACUTTT,JPRB)/REAL(IDISTTT,JPRB)
 ZVAR = ZVARTTTL/REAL(IDISTTT,JPRB) - ZMOYTTT**2
 WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVAR)
@@ -258,6 +261,5 @@ ENDDO
  & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)  
 
 !--------------------------------------------------------------------
-500 CONTINUE
 IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE CAAPAR

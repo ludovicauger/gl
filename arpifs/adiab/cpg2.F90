@@ -10,19 +10,17 @@ SUBROUTINE CPG2(CDCONF,KNUMB,KSTGLO,PB1,PB2,PGMV,PGMVS,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY :     &
- & NPROMA  
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LSIDG    ,LTWOTL
+USE YOMDIM   , ONLY : NPROMA  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LELTRA   ,LIMPF
-USE YOMGEM   , ONLY :    RSTRET
+USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LELTRA   ,LIMPF    ,LSIDG
+USE YOMGEM   , ONLY : RSTRET
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE PTRSLB1  , ONLY :   MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,&
  & MSLB1U0  ,MSLB1V0  ,MSLB1SP0 ,MSLB1UR0 ,MSLB1VR0 ,&
  & MSLBUF1  
-USE PTRSLB2  , ONLY : MSLB2USI ,&
- & MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLBUF2  
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLBUF2  
 USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 
 #ifdef DOC
@@ -169,7 +167,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -204,20 +201,18 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT9M(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
-! - geometry, orography:
-! - time 0.
-! - time 9:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPNLT9 (NPROMA)
-! - other:
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZDUM(NPROMA)
-
 INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JROF
-
 LOGICAL :: LLFSTEP, LLSHW, LLVEQ, LLFULLIMP
 REAL(KIND=JPRB) :: ZBT, ZDT, ZTE
-! - useless dummy arguments if "lvercor=.f.":
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gptf2.intfb.h"
@@ -226,10 +221,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG2',0,ZHOOK_HANDLE)
 LLFULLIMP=.FALSE.
 
 IF    (CDCONF == 'A')THEN

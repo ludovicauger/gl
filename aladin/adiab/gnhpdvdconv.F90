@@ -73,6 +73,7 @@ END INTERFACE
 !        Modified : 2003-01-31 P.Smolikova - cleaning, bf in GNHX calls
 !        Modified : 2003-09-19 G. Hello - cleaning and use of pointers
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 2004-03-23 G. Hello - Bug correction in file to model part
 !     ------------------------------------------------------------------
 #endif
 
@@ -436,9 +437,35 @@ ELSE
 
     ENDIF
 
-    !*   4.2.2 TRANSFORM PD
+    !*   4.2.2 TRANSFORM VD (first part without X-term (NVDVAR=4))
 
     DO JLEV = 1,NFLEVG
+
+      ! transform vertical divergence
+      IF ( NVDVAR == 0 ) THEN
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*SITR*SILNPR(JLEV) )  
+      ELSEIF ( NVDVAR == 1 ) THEN
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*ZT(IST:IEND,JLEV)*SILNPR(JLEV) )  
+      ELSEIF ( NVDVAR == 2 ) THEN
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )  
+      ELSEIF ( NVDVAR == 3 ) THEN
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
+         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
+      ELSEIF ( NVDVAR == 4 ) THEN
+        ZVDAUX(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
+         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
+        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
+         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
+         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )
+      ENDIF
+
+    !*   4.2.3 TRANSFORM PD
+
       IF ( NPDVAR == 0 ) THEN
         ZPD(IST:IEND,JLEV) = ZPD(IST:IEND,JLEV)/SITLAF(JLEV)
       ELSEIF ( NPDVAR == 1 ) THEN
@@ -447,11 +474,11 @@ ELSE
         ZPD(IST:IEND,JLEV) = &
          & LOG( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ENDIF
-    ENDDO
+    ENDDO ! JLEV
 
   ENDDO ! IST
 
-  !*   4.2.3 GET DERIVATIONS OF PD
+  !*   4.2.4 NVDVAR=4 case (derivative of P, X-term and final computation of d4)
 
   IF (NVDVAR == 4) THEN
 
@@ -477,80 +504,36 @@ ELSE
 
     ENDDO ! JLEV
 
-  ENDIF ! NVDVAR
-
   ! loop through sections of length NPROMA
-  DO IST = 1,NGPTOT,NPROMA
+        DO IST = 1,NGPTOT,NPROMA
 
-    IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
-    IPROMA = IEND-IST+1                ! actual number of elements
+           IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
+           IPROMA = IEND-IST+1                ! actual number of elements
  
-    !*  4.2.4 COMPUTE PRESSURES
 
-    IF ( NPDVAR > 0 .OR. NVDVAR > 1 ) THEN
+        !*  4.2.5 COMPUTE TERM X (IF NVDVAR=4)
 
-      ZSPI(1:IPROMA,NFLEVG)=EXP(ZPREH(IST:IEND))
+            CALL GNHX(IPROMA,1,IPROMA,ZOROGL(IST:IEND),ZOROGM(IST:IEND),&
+            & ZOROGLL(IST:IEND),ZOROGLM(IST:IEND),ZOROGMM(IST:IEND),&
+            & ZPREH(IST:IEND),ZPREL(IST:IEND),ZPREM(IST:IEND),&
+            & ZT(IST:IEND,:),ZTL(IST:IEND,:),ZTM(IST:IEND,:),&
+            & ZQ(IST:IEND,:),ZQL(IST:IEND,:),ZQM(IST:IEND,:),&
+            & ZL(IST:IEND,:),ZLL(IST:IEND,:),ZLM(IST:IEND,:),&
+            & ZI(IST:IEND,:),ZIL(IST:IEND,:),ZIM(IST:IEND,:),&
+            & ZU(IST:IEND,:),ZUL(IST:IEND,:),ZV(IST:IEND,:),&
+            & ZVL(IST:IEND,:),ZVOR(IST:IEND,:),ZDIV(IST:IEND,:),&
+            & ZPD(IST:IEND,:),ZPDL(IST:IEND,:),ZPDM(IST:IEND,:),&
+            & ZX(1:IPROMA,:) &
+            & )  
 
-      CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZSPI(1:IPROMA,:))
-      CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
-       & ZSPI(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
-       & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
-       & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
-      CALL GPPREF(IPROMA,1,IPROMA,NFLEVG,VAH,VBH, &
-       & ZALPH(1:IPROMA,:),ZSPI(1:IPROMA,:),ZPREF(1:IPROMA,:))  
+        !* 4.2.6 ADD X-term to D3 (IF NVDVAR=4)
+           DO JLEV = 1, NFLEVG
+              ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV) + &
+              & ZX(1:IPROMA,JLEV)  
+            ENDDO ! JLEV
 
-    ENDIF
-
-    !*   4.2.5 COMPUTE TERM X (IF NVDVAR=4)
-
-    IF ( NVDVAR == 4 ) THEN
-
-      CALL GNHX(IPROMA,1,IPROMA,ZOROGL(IST:IEND),ZOROGM(IST:IEND),&
-       & ZOROGLL(IST:IEND),ZOROGLM(IST:IEND),ZOROGMM(IST:IEND),&
-       & ZPREH(IST:IEND),ZPREL(IST:IEND),ZPREM(IST:IEND),&
-       & ZT(IST:IEND,:),ZTL(IST:IEND,:),ZTM(IST:IEND,:),&
-       & ZQ(IST:IEND,:),ZQL(IST:IEND,:),ZQM(IST:IEND,:),&
-       & ZL(IST:IEND,:),ZLL(IST:IEND,:),ZLM(IST:IEND,:),&
-       & ZI(IST:IEND,:),ZIL(IST:IEND,:),ZIM(IST:IEND,:),&
-       & ZU(IST:IEND,:),ZUL(IST:IEND,:),ZV(IST:IEND,:),&
-       & ZVL(IST:IEND,:),ZVOR(IST:IEND,:),ZDIV(IST:IEND,:),&
-       & ZPD(IST:IEND,:),ZPDL(IST:IEND,:),ZPDM(IST:IEND,:),&
-       & ZX(1:IPROMA,:) &
-       & )  
-
+        ENDDO  ! IST = 1,NGPTOT,NPROMA
     ENDIF ! NVDVAR
-
-    !*   4.2.6 TRANSFORM VD
-
-    DO JLEV = 1,NFLEVG
-
-      ! transform vertical divergence
-      IF ( NVDVAR == 0 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*SITR*SILNPR(JLEV) )  
-      ELSEIF ( NVDVAR == 1 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*SILNPR(JLEV) )  
-      ELSEIF ( NVDVAR == 2 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )  
-      ELSEIF ( NVDVAR == 3 ) THEN
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
-         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
-      ELSEIF ( NVDVAR == 4 ) THEN
-        ZVDAUX(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
-         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
-        ZVD(IST:IEND,JLEV) = ZVD(IST:IEND,JLEV)/ &
-         & ( RD*ZT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
-         & ( ZPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )+ &
-         & ZX(1:IPROMA,JLEV)  
-      ENDIF
-
-    ENDDO  ! JLEV = 1,NFLEVG
-
-  ENDDO  ! IST = 1,NGPTOT,NPROMA
 
 ENDIF  ! LDMODEL_TO_FILE
 

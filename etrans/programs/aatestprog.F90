@@ -3,6 +3,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE
 USE SET2PE_MOD
+USE ABORT_TRANS_MOD
 implicit none
 
 INTEGER(KIND=JPIM) :: I_NSMAX,I_NDGL,nproc,nprgpns,nprgpew,nprtrw,nprtrv
@@ -58,7 +59,7 @@ REAL(KIND=JPRB) :: ZN,ZM
 !REAL_B,ALLOCATABLE :: zbuf_data(:)
 !REAL_B,ALLOCATABLE :: zbufr_data(:)
 !REAL_B,ALLOCATABLE :: zbufr_data(:)
-INTEGER(KIND=JPIM) :: jproc,itag_data,itag_mean
+INTEGER(KIND=JPIM) :: jproc
 INTEGER(KIND=JPIM) ,allocatable :: I_NPRCIDS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*********************************************************************
@@ -107,8 +108,6 @@ write(I_NOUT,*) 'namelist finished'
 !**********************************
 I_NPROMA=8
 itag=1
-itag_data=2
-itag_mean=3
 CL_CFD='inputfile'
 I_NUFD=97
 CL_CNMCA='CADRE.STANDARD0 '
@@ -360,7 +359,7 @@ if (nprtrv>1) then
   endif
   if (I_MYPROC == 1) then
 !     plain copy
-    if (I_NFLEV /= iilev(1)) call abor1('lengths are not the same on 1')
+    if (I_NFLEV /= iilev(1)) call ABORT_TRANS('lengths are not the same on 1')
     do j=1,I_NFLEV
       zmeanu(j)=zzmeanuvg(1,2*(j-1)+1)
       zmeanv(j)=zzmeanuvg(1,2*j)   
@@ -374,7 +373,7 @@ if (nprtrv>1) then
   else
     itag=300000+I_NFLEVG*nproc+I_MYPROC
     call mpl_recv(zzmeanuv(1:2*I_NFLEV),ksource=1,ktag=itag,kount=ilen,cdstring='main:')
-    if (ilen /= 2*I_NFLEV) call abor1('main: RECV INVALID RECEIVE MESSAGE LENGTH')
+    if (ilen /= 2*I_NFLEV) call ABORT_TRANS('main: RECV INVALID RECEIVE MESSAGE LENGTH')
     do j=1,I_NFLEV
       zmeanu(j)=zzmeanuv(2*(j-1)+1)
       zmeanv(j)=zzmeanuv(2*j)
@@ -542,7 +541,7 @@ deallocate(Z_DATA)
 !!**************************************
 100 continue
 if(nproc > 1 ) then
-  call mpl_barrier(,CDSTRING='TEST:')
+  call mpl_barrier()
   call mpl_end
 endif
 call flush(I_NOUT)

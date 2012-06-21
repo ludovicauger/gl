@@ -3,10 +3,11 @@ SUBROUTINE SU0YOMB
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX ,&
- & NUNDEFLD  
+USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
+ & NCMAX    ,NTMAX    ,NUNDEFLD,&
+ & NDLSUR   ,NDGSAG   ,NDGENG  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,&
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
  & LRETCFOU ,LWRTCFOU  
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
@@ -60,7 +61,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUVERT - INITIALIZE VERTICAL GEOMETRY
 !      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
 !      SUTRANS- INITIALIZE TRANSFORM PACKAGE
-!      SUGEM -  INITIALIZE GEOMETRY
+!      SUETRANS -INITIALIZE ALADIN TRANSPACK
+!      SUGEM  - INITIALIZE GEOMETRY
 !      SUGEM2 - INITIALIZE GEOMETRY
 !      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
 !      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
@@ -88,6 +90,20 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUSCAL - INITIALIZE SCALAR PRODUCT
 !      SUCFU  - INITIALIZE Cumulated diagnostics switches
 !      SUXFU  - INITIALIZE Instantaneous diagnostics switches
+!      SUEIOS - INITIALIZE BUFFERS FOR ALADIN
+!      SUEGEO1 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( first part)
+!      SUEMP - INITIALIZE MESSAGE PASSING DISTRIBUTION (for Aladin)
+!      SUEGEO2 - INITIALIZE HORIZONTAL GEOMETRY FOR ALADIN( second part)
+!      SUELAP  -INITIALIZE LAPLACE SPACE CONSTANTS COMMONS FOR ALADIN
+!      SUEFFT - INITIALIZE FFT'S (MERIDIONAL -FOR ALADIN)
+!      SUEBIG - INITIALIZE BIPERIODOCIZATION AND SPECTRAL FIT
+!      SUECUV - INITIALIZE CURVATURE TERMS FOR ALADIN
+!      SUEBICU- INITIALIZE RELAXATION COEFFICIENTS
+!      SUEOPH - INITIALISE INPUT/OUTPUT HANDLING FOR ALADIN
+!      SUEDYN - INITIALIZE DYNAMICS FOR ALADIN
+!      SUESC2 - INITIALIZE MULTITASKING OF SCAN2MSM (ALADIN PART)
+!      SUELCZ - INITIALIZE LANCZOS PARAMETERS AND CHECK WITH ALADIN GRID
+!      SUELGES - ALLOCATE SPACE FOR JB COMPUTATIONS (ALADIN PART)
 
 !     REFERENCE.
 !     ----------
@@ -129,6 +145,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        F. Bouttier   : 96-02-02  New Jb setup, Improve readability
 !        M.Hamrud      : 96-03-10  Remove call to SUMNFCE
 !        P. Le Moigne  : 96-03-18  SUSCAL not called if conf 9*
+!        M. Siroka     : 98-05-12  call SUELGES for ALADIN
+!        C. Fischer    : 98-04-22 call SUELCZ for aladin conf e601
 !        M. Janiskova  : 99-02-21  call SUSIMPR for simp.radiation
 !        K. YESSAD     : 99-02-17  options LRETCFOU, LWRTCFOU.
 !        K. YESSAD     : 99-04-13  adequate initialisation of granul. factors 
@@ -141,13 +159,25 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by configuration 901
 !        R. El Khatib  : 01-08-07  Pruning options
+!        J. Masek      : 01-05-25 modified interface to SUEGEO2
 !        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
+!        C. Fischer    : 03-09-30 Remove call to suellr
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C. Fischer    : 04-02-27  Merge Aladin into Arpege/IFS su0yomb:
+!                                  - moved up call to susc2a (susc2 split for LAM)
+!                                  - all sue* routines now in the IFS setup
+!                                  - historical header of the file aladinized
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZGM   (0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
 
 CHARACTER (LEN = 35) ::  CLINE
 
@@ -158,6 +188,7 @@ LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 REAL(KIND=JPRB) :: ZLATI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "preppcm.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -174,7 +205,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudif.intfb.h"
 #include "sudil.intfb.h"
 #include "sudyn.intfb.h"
+#include "suebicu.intfb.h"
+#include "suebig.intfb.h"
 #include "suecges.intfb.h"
+#include "suecuv.intfb.h"
+#include "suedyn.intfb.h"
+#include "suegeo1.intfb.h"
+#include "suegeo2.intfb.h"
+#include "sueios.intfb.h"
+#include "suejbbal.intfb.h"
+#include "suejbcov.intfb.h"
+#include "suelap.intfb.h"
+#include "suelcz.intfb.h"
+#include "suelges.intfb.h"
+#include "suemp.intfb.h"
+#include "sueoph.intfb.h"
+#include "suesc2.intfb.h"
+#include "suescal.intfb.h"
+#include "suetrans.intfb.h"
+#include "suevargp.intfb.h"
 #include "sugem.intfb.h"
 #include "sugem1a.intfb.h"
 #include "sugem2.intfb.h"
@@ -234,20 +283,37 @@ CALL SUPP(' ')
 !*    Initialize I/O-scheme
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
+IF (LELAM) CALL SUEIOS
 
 CALL GSTATS(1902,1)
 !*    Initialize geometry (very first part)
-WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
-CALL SUGEM1A
+IF (.NOT.LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
+  CALL SUGEM1A
+ENDIF
+
+!*    Initialize Aladin geometry (very first part)
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up Aladin geometry, part 1 -',CLINE
+  CALL SUEGEO1(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+ENDIF
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
-CALL SUTRANS
+IF (LELAM) THEN
+  CALL SUETRANS
+ELSE
+  CALL SUTRANS
+ENDIF
 
 CALL GSTATS(1902,0)
 !     Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
-CALL SUMP
+IF (LELAM) THEN
+  CALL SUEMP
+ELSE
+  CALL SUMP
+ENDIF
 CALL GSTATS(1902,1)
 
 !     Allocate spectral arrays
@@ -257,7 +323,7 @@ IF(NCONF /= 901.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923) THEN
 ENDIF
 CALL SUALSPA1
 CALL GSTATS(1902,0)
-IF (ICONF == 1.OR.ICONF == 6.OR.ICONF == 8) THEN
+IF (ICONF == 1.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
   CALL SUALLR
 ENDIF
 CALL SUALCOS
@@ -280,21 +346,33 @@ IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
   CALL SUALFOUTC
 ENDIF
 
+!*    Initialize Aladin geometry (second part)
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up Aladin geometry, part 2 -',CLINE
+  CALL SUEGEO2
+  IF (ICONF == 1) CALL SUEVARGP
+ENDIF
+
 !     Initialize Laplace space constants commons
 WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
+IF (LELAM) CALL SUELAP
 
 !*    Initialize geometry (first part) and Legendre polynomials
-WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
+WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 CALL SUVERT
 CALL GSTATS(1902,1)
-WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
-CALL SUGEM
+WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
+IF (.NOT.LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+  CALL SUGEM
+ENDIF
 CALL GSTATS(1902,0)
 
 !*    Allocate background constraint arrays
 WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
 CALL SUALGES
+IF (LELAM) CALL SUELGES
 
 !*    Allocate OI CANARI grid points arrays
 IF(ICONF == 7) THEN
@@ -311,30 +389,61 @@ ELSE
 ENDIF
 
 !*    Initialize dilatation or rotation matrix
-IF (NCONF == 911) THEN
-  WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-  CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
-   & INIMES,IFACTD)  
-  STOP
-ENDIF
-IF (NCONF == 912) THEN
-  WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
-  ZLATI=ASIN(RMUCEN)
-  CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',LLIMST,INIMES,IFACTR)
-  STOP
+IF (.NOT.LELAM) THEN
+  IF (NCONF == 911) THEN
+    WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
+    CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
+     & INIMES,IFACTD)  
+    STOP
+  ENDIF
+  IF (NCONF == 912) THEN
+    WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
+    ZLATI=ASIN(RMUCEN)
+    CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',&
+     & LLIMST,INIMES,IFACTR)  
+    STOP
+  ENDIF
 ENDIF
 
 CALL GSTATS(1902,1)
 
 !*    Initialize geometry (second part)
-WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
-CALL SUGEM2
+IF (.NOT.LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
+  CALL SUGEM2
+ENDIF
 
 CALL GSTATS(1902,0)
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
 IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
+ENDIF
+
+!*    Initialize buffers for gridpoint scanning, part1
+IF (NCONF /= 951) THEN
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
+  CALL SUSC2A
+! no call to susc2b at this place because of Aladin mismatch
+! for LAM duplicatum the call to susc2b is moved down
+ENDIF
+
+!*    Initialize biper. and spectral fit of yomgc in Aladin
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up biper. and fit of gm ----',CLINE
+  CALL SUEBIG(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+ENDIF
+
+!*    Initialize curvature terms in Aladin
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '-- Set up curvature terms in Aladin -',CLINE
+  CALL SUECUV
+ENDIF
+
+!*    Initialize relaxation coefficients for coupling in Aladin
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '-- Set up relax. coeff. in Aladin ---',CLINE
+  CALL SUEBICU
 ENDIF
 
 !*    Initialize domains and masks for DDH
@@ -356,6 +465,7 @@ ENDIF
 !*    Initialize Dynamics
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
+IF (LELAM) CALL SUEDYN
 CALL GSTATS(1902,1)
 
 IF (.NOT.LL2D) THEN
@@ -381,7 +491,11 @@ WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
 CALL SUGRIB
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-CALL SUOPH
+IF (LELAM) THEN
+  CALL SUEOPH
+ELSE
+  CALL SUOPH
+ENDIF
 !*    Initialize FA (Arpege files) field names
 WRITE(NULOUT,*) '---- Set up files : FA field names --',CLINE
 CALL SUDIF
@@ -390,11 +504,11 @@ CALL SUDIF
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
-!*    Initialize buffers for gridpoint scanning
+!*    Initialize buffers for gridpoint scanning, part2
 IF (NCONF /= 951) THEN
-  WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
-  CALL SUSC2A
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
   IF (NCONF /= 901) CALL SUSC2B
+  IF (LELAM) CALL SUESC2
 ENDIF
 
 !*    Full Post-processing (2nd part)
@@ -406,7 +520,7 @@ WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
 CALL SUALTDH
 
 !*    Initialize normal modes if initialization code is actually used
-IF (.NOT.LNOINI) THEN
+IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN
   WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
   CALL SUMODE3(NVMODM)
 ENDIF
@@ -420,22 +534,38 @@ ENDIF
 !*    Initialize control of the Lanczos algorithm
 IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
   WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
-  CALL SULCZ
+  IF (LELAM) THEN
+    CALL SUELCZ
+  ELSE
+    CALL SULCZ
+  ENDIF
 ENDIF
 CALL GSTATS(1902,1)
 
-!*    Initialize the analysis background and the Jb error covariance model
+!*    Initialize Jb error covariance model
 IF (LBACKG) THEN
-  IF(.NOT.LJBENER) THEN
+  IF (.NOT.LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
-    CALL SUJBBAL('STABAL96  ',NJBVERB)
+    IF(LELAM) THEN
+      CALL SUEJBBAL('STABAL96  ',NJBVERB)
+    ELSE
+      CALL SUJBBAL('STABAL96  ',NJBVERB)
+    ENDIF
   ENDIF
 
   WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
-  IF (LJBWAVELET) THEN
-    CALL SUJBWAVELET
+  IF(LELAM) THEN
+    IF (LJBWAVELET) THEN
+      CALL ABOR1('SU0YOMB: No wavelet Jb in Aladin')
+    ELSE
+      CALL SUEJBCOV
+    ENDIF
   ELSE
-    CALL SUJBCOV
+    IF (LJBWAVELET) THEN
+      CALL SUJBWAVELET
+    ELSE
+      CALL SUJBCOV
+    ENDIF
   ENDIF
 
   IF(.NOT.(ICONF == 8) .AND..NOT.(ICONF == 6)) THEN
@@ -443,7 +573,7 @@ IF (LBACKG) THEN
     CALL SUECGES
 
     WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-    CALL SUINFCE
+    IF(.NOT.LELAM) CALL SUINFCE
   ENDIF
 
   IF (LMODERR) THEN
@@ -453,9 +583,13 @@ IF (LBACKG) THEN
 ENDIF
 
 !*    Initialize scalar product
-IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7)) THEN
+IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
-  CALL SUSCAL
+  IF (LELAM) THEN
+    CALL SUESCAL
+  ELSE
+    CALL SUSCAL
+  ENDIF
 ENDIF
 
 CALL GSTATS(1902,0)
