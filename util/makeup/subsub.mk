@@ -141,4 +141,5 @@ ekf_main.o:         FCFLAGS += $(AUTODBL)
 oi_main.o:          FCFLAGS += $(AUTODBL)
 ncpost.o:           FCFLAGS += $(AUTODBL)
 offline.o:          FCFLAGS += $(AUTODBL)
+soda.o:             FCFLAGS += $(AUTODBL)
 

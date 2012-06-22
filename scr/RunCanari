@@ -209,7 +209,7 @@ mv ICMSHANAL+0000 $ARCHIVE
 # Re-linking after CANARI
 # Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
 # CANARI is then only done to find increments
-if [ $ANASURF = CANARI_OI_MAIN ]; then
+if [ $ANASURF = CANARI_OI_MAIN -o $ANASURF = CANARI_EKF_SURFEX ]; then
   ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/CANARI
   ls -l $WRK/CANARI
 else

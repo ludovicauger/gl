@@ -50,15 +50,13 @@ END MODULE MODI_INI_ASSIM
 USE MODD_ASSIM
 USE MODD_CSTS,       ONLY : XRHOLW, XPI 
 !
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 INTEGER :: J
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',0,ZHOOK_HANDLE)
 !  
 !**-----------------------------------------------------------------------
 !**  - 1 - Initialisations, diagnostics.
@@ -68,7 +66,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
+ IF (LHOOK) CALL DR_HOOK('INI_ASSIM',0,ZHOOK_HANDLE)
  NECHGU = 6
+!
 !
 !LFGEL   : CLE D'APPEL DU GEL DE L'EAU DU SOL AVEC ISBA (LSOLV)
 !        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
@@ -109,9 +109,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  RZHZ0G = 1.0 
 !
 !nactex, canali
-!  LAESNM  : snow depth analysis
-!  LAESST  : sea surface temperature analysis
-!  LECSST  : use ECMWF SST
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  NSEAICE : utilsation limite glace SSM/I (et nb de jours de retard possible)
@@ -120,9 +117,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  RWPIA   : Coefficient pour l'analyse de l'eau gelee
 !  RWPIB   : Coefficient pour l'analyse de l'eau gelee
 !
- LAESNM  = .FALSE.
- LAESST  = .FALSE. 
- LECSST  = .FALSE.
 !RCLIMCA=0.045
  RCLIMCA = 0. ! no climatology relaxation
 !RCLISST=0.05 ! as in the original cacsts
@@ -305,9 +299,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  REPSM   = 0.409093                ! obliquity
  IDJ     = 12.0                    ! day duration
  RCDTR   = 24./360.
-! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
+ ! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
+IF (LHOOK) CALL DR_HOOK('INI_ASSIM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE INI_ASSIM 

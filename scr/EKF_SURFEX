@@ -46,6 +46,11 @@ case $FGHH in
     *) echo "Error in date $1 !!"; exit 1;;
 esac
 
+if [ "$SODA" == "yes" ]; then
+  log="LISTING_SODA.txt"
+else
+  log="LISTING_OUTPUT.txt"
+fi
 
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
@@ -57,6 +62,24 @@ for INCVAR in $INCVARS; do
   [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
 done
 
+# Fetch first_guess and result from CANARI
+ln -s $WRK/first_guess          FG_OI_MAIN
+ln -s $WRK/CANARI               CANARI
+
+# Climate file
+MM=$( mandtg -month $DTG )
+ln -s $CLIMDIR/m$MM clim_isba
+ln -s $CLIMDIR/PGD.lfi PGD.lfi
+
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.TRUE.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  LECSST=.FALSE.
+  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+fi
 
 #
 # Get BGROUND from the previous cycle
@@ -85,6 +108,16 @@ while [ "$pert" -le "$EKF_NPERT" ]; do
 done
 cp -f $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT 
 
+# Get namelist
+if [ $PHYSICS = "arome" ] ; then
+   LAROME=.TRUE.
+else
+   LAROME=.FALSE.
+fi
+
+# Snow analysis from CANARI updated in OI_MAIN 
+LAESNM=.TRUE.
+
 #
 # VARASSIM - evolve B - could be reset to BO periodically (test to be defined)
 #
@@ -100,11 +133,20 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.TRUE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
 $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
 
-$BINDIR/EKF_MAIN || exit
+if [ "$SODA" == "yes" ]; then
+  $MPPEXEC $BINDIR/SODA || exit
+else
+  $MPPEXEC $BINDIR/EKF_MAIN || exit
+fi
+
+Cat_logs $log
 
 cp -f BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
 mv -f BGROUNDout BGROUNDin
@@ -126,6 +168,9 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
 $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
@@ -140,7 +185,13 @@ cp -f $WRK/OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT OBSIMU_REFR_$YY2D$MM${DD}H${FC
 ln -sf $ARCHIVE/ICMSHANAL+0000 CANARI  
 
 echo 'Soil analysis ...'
-$BINDIR/EKF_MAIN || exit
+if [ "$SODA" == "yes" ]; then
+  $MPPEXEC $BINDIR/SODA || exit
+else
+  $MPPEXEC $BINDIR/EKF_MAIN || exit
+fi
+
+Cat_logs $log
 
 # Store data in $WRK directory 
 mv ANAL_INCR  $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat

@@ -58,6 +58,12 @@ case $FGHH in
     *) echo "Error in date $1 !!"; exit 1;;
 esac
 
+if [ "$SODA" == "yes" ]; then
+  log="LISTING_SODA.txt"
+else
+  log="LISTING_OUTPUT.txt"
+fi
+
 #
 # Get the SURFEX first initial values
 #
@@ -81,6 +87,25 @@ for forc_file in $offline_forc_files; do
   cp -f $WRK/$forc_file $forc_file
 done
 
+# Fetch first_guess and result from CANARI
+ln -s $WRK/first_guess          FG_OI_MAIN
+ln -s $WRK/CANARI               CANARI
+
+# Climate file
+MM=$( mandtg -month $DTG )
+ln -s $CLIMDIR/m$MM clim_isba
+ln -s $CLIMDIR/PGD.lfi PGD.lfi
+
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.TRUE.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  LECSST=.FALSE.
+  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+fi
+
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
 
@@ -89,6 +114,16 @@ export DR_HOOK_NOT_MPI=1
 #
 
 cp -f $WRK/PREP_REF.lfi PREP.lfi
+
+# Get namelist
+if [ $PHYSICS = "arome" ] ; then
+   LAROME=.TRUE.
+else
+   LAROME=.FALSE.
+fi
+
+# Snow analysis from CANARI updated in OI_MAIN 
+LAESNM=.TRUE.
 
 # Get and modify the namelist
 NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
@@ -101,11 +136,22 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
 $NAMELIST > OPTIONS.nam
 
+Cat_logs OPTIONS.nam
+
 echo 'define perturbation' $EKF_PERT
-$BINDIR/EKF_MAIN || exit
+if [ "$SODA" == "yes" ]; then
+  $MPPEXEC $BINDIR/SODA || exit
+else
+  $MPPEXEC $BINDIR/EKF_MAIN || exit
+fi
 rm -f fort.10   
+
+Cat_logs $log
 
 #
 #  SURFEX run with perturbed initial conditions
@@ -114,6 +160,8 @@ rm -f fort.10
 echo 'SURFEX run with perturbation' $EKF_PERT
 $BINDIR/SURFEX || exit
 mv SURFOUT.lfi PREP.lfi
+
+Cat_logs LISTING_OUTPUT
 
 #
 # VARASSIM - storage of perturbed simulated observations
@@ -128,10 +176,21 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
 $NAMELIST > OPTIONS.nam
 
+Cat_logs OPTIONS.nam
+
 echo 'store perturbed run' $EKF_PERT
-$BINDIR/EKF_MAIN || exit
+if [ "$SODA" == "yes" ]; then
+  $MPPEXEC $BINDIR/SODA || exit
+else
+  $MPPEXEC $BINDIR/EKF_MAIN || exit
+fi
+
+Cat_logs $log
 
 # mv results to separate PERT file for each var
 YY2D=`echo $FGYY | cut -c3-4`

@@ -380,6 +380,19 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
  $test_defs{'AROME_EKF'}{'OUTINT'}        = '1' ;
 
+ # AROME EKF SODA
+ $test_defs{'AROME_EKF_SODA'}{'config'}        = 'AROME' ;
+ $test_defs{'AROME_EKF_SODA'}{'ANAATMO'}       = 'blending' ;
+ $test_defs{'AROME_EKF_SODA'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF_SODA'}{'OUTINT'}        = '1' ;
+ $test_defs{'AROME_EKF_SODA'}{'SODA'}          = 'yes' ;
+
+ # AROME SODA
+ $test_defs{'AROME_SODA'}{'config'}        = 'AROME' ;
+ $test_defs{'AROME_SODA'}{'ANAATMO'}       = 'blending' ;
+ $test_defs{'AROME_SODA'}{'ANASURF'}       = 'CANARI_OI_MAIN' ;
+ $test_defs{'AROME_SODA'}{'OUTINT'}        = '1' ;
+ $test_defs{'AROME_SODA'}{'SODA'}          = 'yes' ;
 
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;

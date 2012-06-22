@@ -87,6 +87,9 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
+
+SODA="no"                               # Use Surfex Offline Data Asssimilation
+
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -265,7 +268,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
-export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
+export ANASURF_MODE SODA EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
 export FIELDMONITOR MAPBIN
 
 export DR_HOOK_NOT_MPI=""

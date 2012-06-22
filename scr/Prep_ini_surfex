@@ -201,9 +201,11 @@ else
 
 fi
 
-mv SURFXINI.lfi $OUTFILE
+
+mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
+ln -sf $ARCHIVE/SURFXINI.lfi $OUTFILE
 # Set the initial file for EKF to the initial SURFEX file
-ln -sf $OUTFILE $ARCHIVE/PREP_init.lfi
+ln -sf $ARCHIVE/SURFXINI.lfi $ARCHIVE/PREP_init.lfi
    
 #
 # normal exit

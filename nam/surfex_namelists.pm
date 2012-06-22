@@ -230,6 +230,9 @@
 ######################################################################################
 
 %oi_main=(
+ NAM_IO_OFFLINE=>{
+   CSURF_FILETYPE       => '"LFI   ",',
+ },
  NAM_NACVEG=>{
    NECHGU      => '3,',
    RCLIMCA     => '0.,',
@@ -238,15 +241,36 @@
    SIGT2MO     => '1.0,',
    LOBS2M      => '.TRUE.,',
    LOBSWG      => '.FALSE.,',
-   LAROME      => 'LAROME,',
-   LPRINT      => '.FALSE.,',
-   CISBA       => "\"$ENV{CISBA}\"",
-   LAESNM      => 'LAESNM,',
-   LECSST      => 'LECSST,',
+ },
+ NAM_ASSIM=>{
+   LREAD_SST_FROM_FILE => '.TRUE.,',
+   CASSIM_ISBA         => '"OI",',
+   LEXTRAP_WATER       => '.TRUE.,',
+   LEXTRAP_SEA         => '.TRUE.,',
+   LEXTRAP_NATURE      => '.TRUE.,',
+   LREAD_SST_FROM_FILE => '.TRUE.,',
+   LWATERTG2           => '.TRUE.,',
+   LAESNM              => 'LAESNM,',
+   LECSST              => 'LECSST,',
+   LAROME              => 'LAROME,',
+   LPRINT              => '.TRUE.,',
  },
 );
 
 %ekf_main=(
+ NAM_ASSIM=>{
+   LREAD_SST_FROM_FILE => '.TRUE.,',
+   CASSIM_ISBA         => '"EKF",',
+   LEXTRAP_WATER       => '.TRUE.,',
+   LEXTRAP_SEA         => '.TRUE.,',
+   LEXTRAP_NATURE      => '.TRUE.,',
+   LREAD_SST_FROM_FILE => '.TRUE.,',
+   LWATERTG2           => '.TRUE.,',
+   LAESNM              => 'LAESNM,',
+   LECSST              => 'LECSST,',
+   LAROME              => 'LAROME,',
+   LPRINT              => '.TRUE.,',
+ },
  NAM_IO_OFFLINE=>{
    CSURF_FILETYPE       => '"LFI   ",',
    CTIMESERIES_FILETYPE => '"LFI ",',
