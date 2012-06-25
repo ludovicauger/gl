@@ -27,7 +27,6 @@ SAVE
 !     LCORRF : New correlation function: ro12=exp(-r/2a), using switch
 !     LMESCAN  : usage of MESAN correlation function
 !     LVARSIGO : variable observation error
-!     LCORGRADT: correction with standard atmospheric lapse rate
 
 
 REAL(KIND=JPRB),ALLOCATABLE:: QCAGUE(:,:)
@@ -38,7 +37,7 @@ REAL(KIND=JPRB) :: RCAPRP
 INTEGER(KIND=JPIM) :: NCAMNS
 INTEGER(KIND=JPIM) :: NCAPLS
 
-LOGICAL :: LCORRF, LMESCAN, LVARSIGO, LCORGRADT
+LOGICAL :: LCORRF, LMESCAN, LVARSIGO
 
 !****-------------------------------------------------------------------
 END MODULE QALORI

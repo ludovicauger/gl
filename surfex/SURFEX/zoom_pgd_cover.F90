@@ -30,6 +30,9 @@
 !!    ------------
 !!
 !!    Original     13/10/03
+!     Modification 17/04/12 M.Tomasini All COVER physiographic fields are now 
+!!                                     interpolated for spawning => 
+!!                                     ABOR1_SFX if (.NOT.OECOCLIMAP) in comment
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -54,7 +57,6 @@ USE MODI_PREP_OUTPUT_GRID
 USE MODI_OLD_NAME
 USE MODI_SUM_ON_ALL_PROCS
 USE MODI_GET_LUOUT
-USE MODI_ABOR1_SFX
 USE MODI_CLEAN_PREP_OUTPUT_GRID
 USE MODI_GET_1D_MASK
 !
@@ -101,14 +103,6 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
 !
 CALL READ_SURF(HPROGRAM,'ECOCLIMAP',OECOCLIMAP,IRESP)
-IF (.NOT. OECOCLIMAP) THEN
-  WRITE(ILUOUT,*) 'ERROR :'
-  WRITE(ILUOUT,*) 'The zoom of PGD files without Ecoclimap is not implemented yet'
-  WRITE(ILUOUT,*) 'Routine zoom_pgd_cover.f90 must be updated'
-  WRITE(ILUOUT,*) 'to interpolate all COVER physiographic fields'
-  CALL ABOR1_SFX('ZOOM_PGD_COVER: ZOOM OF PGD FILES WITHOUT ECOCLIMAP NOT IMPLEMENTED YET')
-END IF
-!
 !
 !------------------------------------------------------------------------------
 !

@@ -65,7 +65,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & NFGFCLEN ,RDX      ,ALPHAG   ,ALPHAV, RXMIN ,EVBCGL   ,&
  & RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,R_MAX_CNUM_PC ,&
  & FILTERFACTOR, FILTEREXPO , FILTERRESOL ,&
- & LTEST    ,LTRREF   ,LZOWA    ,&
+ & LTEST    ,LTRREF   ,LZOWA    ,LTWLCZ   ,&
  & LJC      ,LJCNMI   ,LJCNMTL  ,&
  & LTWANA   ,LTWGRA   ,LAVCGL   ,&
  & LFCOBS   ,LFCOBSTEST , LREFINC, &
@@ -315,6 +315,8 @@ LJBZERO=.false.
 LJPZERO=.false.
 LJLZERO=.false.
 LJTZERO=.false.
+
+LTWLCZ=.FALSE.
 
 !     1.2 Modify default values according to LECMWF
 

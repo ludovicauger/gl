@@ -109,8 +109,8 @@ IF (LNAM_READ) THEN
  !*       0.1    defaults
  !               --------
  !
- CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP,LSURF_BUDGETC,&
-                           LRESET_BUDGETC)  
+ CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                         LSURF_BUDGETC,LRESET_BUDGETC,XDIAG_TSTEP           )  
 
 ENDIF
 !----------------------------------------------------------------------------------

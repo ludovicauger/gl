@@ -32,6 +32,8 @@ SUBROUTINE FP2SX1
 !   Jun 2007 A.Alias ajout de la variable NGPTOTG pour envoi a SURFEX
 !   Feb 2008 F.Bouyssel envoi de l'orographie "atmospherique" a SURFEX
 !    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!   P.Marguinaud: 12-01-01 Handle FA format (1 proc only)
+!   P.Marguinaud: 12-04-26 Disable call to SURFEX cache dump
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -137,7 +139,7 @@ IF (.NOT. LFMREAD) THEN
 
   CALL SURFEX_FIELD_BUF_READ (YSURFEX_CACHE_IN, INUMER)
   CALL FAIRME (IREP, INUMER, 'KEEP')
-  IF (.TRUE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL = .TRUE., KUNIT = 20)
+  IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL = .TRUE., KUNIT = 20)
 
   IF (.NOT. LPGDFWR) THEN
     CALL SURFEX_FIELD_BUF_GET2DF (YSURFEX_CACHE_IN, CDSUFFIX=CLSUFFIX)

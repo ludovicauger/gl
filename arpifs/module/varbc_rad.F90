@@ -361,8 +361,8 @@ yconfig(msensor_VISSR,    3)%npredcs(1:4) = (/0,1,2,4/)
 DO i = 1, SIZE(AIRSCHAN)
   ic = AIRSCHAN(i)
   SELECT case (ic)
-! case (325:914)
-  case (325:1286)
+  case (325:914)
+! case (325:1286)
     yconfig(msensor_AIRS, ic)%nparam = 4
     yconfig(msensor_AIRS, ic)%npredcs(1:4) = (/0,8,9,10/)
   case (1921:1928)
@@ -383,8 +383,8 @@ IF (M__NumIASICHANs > 0) THEN
 DO i = 1, SIZE(IASICHAN)
   ic = IASICHAN(i)
   SELECT case (ic)
-! case (380:1180,1820:2200)
-  case (380:2620)
+  case (380:1180,1820:2200)
+! case (380:2620)
     yconfig(msensor_IASI, ic)%nparam = 4
     yconfig(msensor_IASI, ic)%npredcs(1:4) = (/0,8,9,10/)
   case default

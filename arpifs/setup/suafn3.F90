@@ -136,7 +136,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('V-momentum of wind.......','TFP_V   ',TFP_V   )
   CALL PRINT_TFP('Specific humidity........','TFP_Q   ',TFP_Q   )
   CALL PRINT_TFP('Relative humidity........','TFP_HU  ',TFP_HU  )
-  CALL PRINT_TFP('Vertical velocity........','TFP_VV  ',TFP_VV  )
+  CALL PRINT_TFP('Ver velocity omega=DPi/Dt','TFP_VV  ',TFP_VV  )
   CALL PRINT_TFP('Etadot...................','TFP_ETAD',TFP_ETAD)
   CALL PRINT_TFP('Vorticity................','TFP_VOR ',TFP_VOR )
   CALL PRINT_TFP('Divergence...............','TFP_DIV ',TFP_DIV )
@@ -168,7 +168,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Pressure Departure.......','TFP_PD  ',TFP_PD  )
   CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
   CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
-  CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+  CALL PRINT_TFP('Vert velocity w=Dz/Dt....','TFP_VW  ',TFP_VW  )
   CALL PRINT_TFP('Pressure of iso-t........','TFP_PTB ',TFP_PTB )
   CALL PRINT_TFP('altitude of iso-t........','TFP_HTB ',TFP_HTB )
 ! Prognostic convection

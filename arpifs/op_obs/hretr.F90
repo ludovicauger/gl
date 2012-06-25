@@ -1297,6 +1297,12 @@ IF(LLRAD1C) THEN
         IF(ZOBSV /= RMDI) THEN
           ICOUNT(JOBS)=ICOUNT(JOBS)+1                   ! Count rad. data
           ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)
+          IF(((ISENSOR==MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR. &
+             &((ISENSOR==MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
+            ZOBS (JOBS,ICOUNT(JOBS)) = ZOBSV-ZBIAS
+          ELSE
+            ZOBS (JOBS,ICOUNT(JOBS)) = ZOBSV
+          ENDIF
           ZOBS (JOBS,ICOUNT(JOBS)) = ZOBSV
           !emissivity atlas is passed for Tskin retrievals to RADTR()
           !through ZEM5. It was filled in RAD1CEMIS() subroutine.
@@ -1712,23 +1718,23 @@ IF(LLRAD1C) THEN
          & ZCLDLEV(JOBS,:),ICLDFLG(JOBS,:),IMINLEV(1), IMAXLEV(1))  
       ENDDO
     ENDIF
-!    IF((ISENSOR == MSENSOR_AIRS) .AND. LCO2_DIAG_AIRS) THEN
-!        ICOUNT(1:ILEN) = 0
-!        DO IBODY=1,MLNKH2B(ILEN+1)-1
-!          JOBS = MBODYJOBS(IBODY)
-!          IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN
-!            ICHAN = NINT(ROBODY(IBODY,MDBPPP))                    ! Chan number from body
-!            ZOBSV=ROBODY(IBODY,MDBVAR)
-!            IF(ZOBSV /= RMDI) THEN
-!              ICOUNT(JOBS)=ICOUNT(JOBS)+1
-!                 IF ((ICHAN == 787) .AND. (ICLDFLG(JOBS,ICOUNT(JOBS)) == 0)) THEN
-!                    ZEFF_PTOP(JOBS,3) = 500._JPRB
-!                    ZEFF_NE(JOBS,3) = 0._JPRB
-!                 ENDIF
-!            ENDIF
-!          ENDIF
-!        ENDDO
-!     ENDIF
+    IF((ISENSOR == MSENSOR_AIRS) .AND. LCO2_DIAG_AIRS) THEN
+      ICOUNT(1:ILEN) = 0
+      DO IBODY=1,MLNKH2B(ILEN+1)-1
+        JOBS = MBODYJOBS(IBODY)
+        IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN
+          ICHAN = NINT(ROBODY(IBODY,MDBPPP))                    ! Chan number from body
+          ZOBSV=ROBODY(IBODY,MDBVAR)
+          IF(ZOBSV /= RMDI) THEN
+            ICOUNT(JOBS)=ICOUNT(JOBS)+1
+            IF ((ICHAN == 787) .AND. (ICLDFLG(JOBS,ICOUNT(JOBS)) == 0)) THEN
+              ZEFF_PTOP(JOBS,3) = 500._JPRB
+              ZEFF_NE(JOBS,3) = 0._JPRB
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
     IF((ISENSOR == MSENSOR_IASI) .AND. LCO2_DIAG_IASI) THEN
       ICOUNT(1:ILEN) = 0
       DO IBODY=1,MLNKH2B(ILEN+1)-1
@@ -1862,8 +1868,8 @@ IF(LLRAD1C) THEN
                   ENDIF
                 ENDIF
                 IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                  SATHDR(JOBS,MDB_CLDPTOP3_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
-                  SATHDR(JOBS,MDB_CLDNE3_AT_RADIANCE)=ZEFF_NE(JOBS,3)
+                  SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
+                  SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
                   IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR.&
                    & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
                     ! Nothing, we are in the case we do not want to modify anything
@@ -1872,6 +1878,34 @@ IF(LLRAD1C) THEN
                       ! White-list activation of cloud-affected radiance
                       ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(6)) 
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
+                    ENDIF
+                  ENDIF
+                ENDIF
+                IF ((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI) THEN
+                  IF (SATHDR(JOBS,MDB_CLDCOVER_AT_RADIANCE) < 100) THEN
+                    ZEFF_PTOP(JOBS,3) = 500._JPRB
+                    ZEFF_NE(JOBS,3) = 0._JPRB
+                    SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
+                    SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
+                  ELSE
+                    IF((ZEFF_NE(JOBS,3)<1._JPRB) .OR.&
+                     & (ZEFF_PTOP(JOBS,3)<650_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>900_JPRB).OR.&
+                     & (ZLS5(JOBS) >= 0.1_JPRB) .OR.&                            ! land
+                     & ((ZLS5(JOBS) < 0.1_JPRB).AND.(ZTS5(JOBS) < 275.))) THEN  ! sea ice
+                      SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)= 500._JPRB
+                      SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)= 0._JPRB
+                    ELSE
+                      SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
+                      SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
+                      IF (ICHAN >= 323) THEN
+                        ! Nothing, we are in the case we do not want to modify anything
+                      ELSE
+                        IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
+                          ! White-list activation of cloud-affected radiance
+                          ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(6))
+                          ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
+                        ENDIF
+                      ENDIF
                     ENDIF
                   ENDIF
                 ENDIF
@@ -1887,9 +1921,7 @@ IF(LLRAD1C) THEN
 
 ! 2: effective cloud parameters from the 2D-cost function (HIRS/AIRS/IASI)
 
-    IF((LTOVSCV .AND. LCLDSINK).OR.&
-     & ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
-     & ((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
+    IF(LTOVSCV .AND. LCLDSINK) THEN
       IF(ISENSOR == MSENSOR_AIRS .OR. ISENSOR == MSENSOR_IASI .OR. &
        &  ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_IRAS ) THEN
         DO JOBS = 1,ILEN
@@ -1903,6 +1935,17 @@ IF(LLRAD1C) THEN
           ENDIF
         ENDDO
       ENDIF
+    ENDIF
+    IF(((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
+     & ((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
+      DO JOBS = 1,ILEN
+        IF (ZEFF_PTOP(JOBS,2) /= RMDI .OR. ZEFF_PTOP(JOBS,3) /= RMDI) THEN
+          SATHDR(JOBS,MDB_CLDPTOP1_AT_RADIANCE) = ZEFF_PTOP(JOBS,1)
+          SATHDR(JOBS,MDB_CLDNE1_AT_RADIANCE) = ZEFF_NE(JOBS,1)
+          SATHDR(JOBS,MDB_CLDPTOP3_AT_RADIANCE) = ZEFF_PTOP(JOBS,3)
+          SATHDR(JOBS,MDB_CLDNE3_AT_RADIANCE) = ZEFF_NE(JOBS,3)
+        ENDIF
+      ENDDO
     ENDIF
 
     IF (ALLOCATED(ZEM5))    DEALLOCATE(ZEM5)

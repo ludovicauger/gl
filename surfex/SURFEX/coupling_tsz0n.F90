@@ -33,6 +33,7 @@ SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                 
 !!------------------------------------------------------------------
 !
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,   ONLY : XP00, XRD, XCPD
 USE MODD_ISBA_n, ONLY : XTG, XWG, XWGI, XWR, XRESA, TSNOW, NPATCH, NGROUND_LAYER, XWFC
 !
@@ -130,7 +131,6 @@ REAL, DIMENSION(SIZE(PTA))     :: ZPET_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF
-REAL, DIMENSION(SIZE(PTA))     :: ZEXNA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
@@ -161,14 +161,13 @@ END IF
 !*      3.     Explicit coupling only
 !              ----------------------
 !
-ZEXNA(:) = (PPA(:)/XP00)**(XRD/XCPD)
-ZPET_A_COEF =  0.
+ZPET_A_COEF =  XUNDEF
 !this modif changes results in MUSC
-ZPET_B_COEF =  PTA / ZEXNA
-ZPEQ_A_COEF =  0.
-ZPEQ_B_COEF =  PQA
-ZPEW_A_COEF =  0.
-ZPEW_B_COEF =  SQRT(PU**2+PV**2)
+ZPET_B_COEF =  XUNDEF
+ZPEQ_A_COEF =  XUNDEF
+ZPEQ_B_COEF =  XUNDEF
+ZPEW_A_COEF =  XUNDEF
+ZPEW_B_COEF =  XUNDEF
 !
 !
 !*      4.     Call to surface scheme

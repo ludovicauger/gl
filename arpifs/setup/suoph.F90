@@ -46,6 +46,7 @@ SUBROUTINE SUOPH
 !      K. Yessad (Jan 2010): remove useless variables.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !       R. El Khatib 10-Aug-2011 NIOLEVG management
+!      P.Marguinaud : 26-Apr-2012 : Handle new parameter NTIMEFMT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,7 +63,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNISH   ,CFNIGG   ,&
  & CFNINGG  ,CFNHWF   ,&
  & CFNGSH   ,CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
  & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,CFNSKFY  ,CFNSKFZ  ,&
- & LINC     ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
+ & LINC     ,NTIMEFMT ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
  & NCADFORM ,CEFLS    ,CEFNLSH  ,LBCINC   ,VALHIO   ,VBHIO    ,&
  & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR,&
  & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG,CFNBGHRSH,CFNBGHRGG

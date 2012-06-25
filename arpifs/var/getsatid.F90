@@ -287,6 +287,7 @@ DO JS = 1, MXSERIES
     CASE ('EOS')
        ISATIDS( 1,1:2) = (/783, 1 /)   ! Terra
        ISATIDS( 1,1:2) = (/784, 2 /)   ! Aqua
+       ISATIDS( 2,1:2) = (/222, 2 /)
 
        ISUBTS(1,1:2) = (/ NGTHRB,1 /)
        ISUBTS(2,1:2) = (/ NSSMI,1 /)

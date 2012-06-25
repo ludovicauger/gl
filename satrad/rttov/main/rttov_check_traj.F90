@@ -193,6 +193,8 @@ IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
       EndIf
       traj0 => traj2
       If (size(traj2%profiles_COEF) .gt. nprofiles) Then
+        Allocate( traj0 )
+        traj0 = traj2
         traj0%profiles_COEF => traj2%profiles_COEF(1:nprofiles)
       Endif
     Else
@@ -211,7 +213,11 @@ IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
     EndIf
   Else
     If( Present( traj2 ) ) Then
-      nullify(traj0)
+      If( Associated( traj0, traj2) ) Then
+        Nullify( traj0 )
+      Else
+        Deallocate( traj0 )
+      Endif
     Else
       Call rttov_alloc_traj( &
          & ERR,               &

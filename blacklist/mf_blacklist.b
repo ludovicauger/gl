@@ -238,9 +238,9 @@ external lon;          !  8) = 'LON'     ! longitude
 external stalt;        !  9) = 'STALT'   ! station altitude
 external line_sat;     ! 10) = 'LINE_SAT' ! line position atovs
 external retr_typ;     ! 11) = 'RETR_TYP' ! retrieval type
-external qi_1;         ! 12) = 'QI_1'    ! quality indicator 1
-external qi_2;         ! 13) = 'QI_2'    ! quality indicator 2
-external qi_3;         ! 14) = 'QI_3'    ! quality indicator 3
+external qi_fc;        ! 12) = 'QI_FC'   ! quality indicator 1
+external rff;          ! 13) = 'RFF'     ! quality indicator 2
+external qi_nofc;      ! 14) = 'QI_NOFC' ! quality indicator 3
 external modoro;       ! 15) = 'MODORO'  ! model orography
 external lsmask;       ! 16) = 'LSMASK'  ! land-sea mask
 external rlsmask;      ! 17) = 'RLSMASK' ! floating point lsmask
@@ -268,6 +268,10 @@ external ifs_cycle ;   ! 38) = 'IFS_CYCLE'! current IFS-cycle
 external retrsource;   ! 39) = 'RETRSOURCE' ! retrieval source
 external surftype  ;   ! 40) = 'SURFTYPE' ! surface type indicator
 external sza       ;   ! 41) = 'SZA'     ! solar zenith angle
+external reportype ;   ! 42) = 'REPORTYPE'
+external solar_hour;   ! 43) = 'SOLAR_HOUR
+external station_identifier;! 44) = 'STATION_IDENTIFIER'
+external satellite_identifier;! 45) = 'SATELLITE_IDENTIFIER'
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -285,6 +289,7 @@ external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at sa
 external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for radar
 external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
 external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
+external csr_pclear is SPECIAL;    !15) = 'CSR_PCLEAR'   !
 
 !===========================================================================
 !
@@ -758,11 +763,11 @@ if (OBSTYP = satob) then
         endif;
     else                                         !  geostationnary winds
         if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
-            if (QI_1<85 or QI_1>100) then fail(MONTHLY); endif;
+            if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
             if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
             if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
                 if (PRESS >  400.) then fail(MONTHLY); endif;
-                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_1 < 90) then
+                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
                     fail(MONTHLY); endif;
             endif;
             if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;

@@ -93,7 +93,7 @@ USE MODI_READ_FLAKE_DATE
 USE MODI_READ_NAM_PREP_FLAKE_n
 USE MODI_INIT_CHEMICAL_n
 USE MODI_PREP_CTRL_FLAKE
-USE MODI_UPDATE_RAD_FLAKE
+USE MODI_UPDATE_RAD_SEAWAT
 USE MODI_READ_FLAKE_SBL_n
 !
 USE MODI_SET_SURFEX_FILEIN
@@ -147,8 +147,6 @@ INTEGER           :: ILU    ! sizes of FLAKE arrays
 INTEGER           :: ILUOUT ! unit of output listing file
 INTEGER           :: IRESP  ! return code
 !
-INTEGER           :: ISWB   ! number of shortwave spectral bands
-INTEGER           :: JSWB   ! loop on shortwave spectral bands
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -181,8 +179,9 @@ IF (LNAM_READ) THEN
  !      
  CALL DEFAULT_FLAKE(XTSTEP,XOUT_TSTEP,LSEDIMENTS,CSNOW_FLK,CFLK_FLUX,CFLK_ALB)
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
- CALL DEFAULT_DIAG_FLAKE(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP,LWATER_PROFILE, &
-                           XZWAT_PROFILE,LSURF_BUDGETC,LRESET_BUDGETC               )  
+ CALL DEFAULT_DIAG_FLAKE(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS, &
+                         LWATER_PROFILE,LSURF_BUDGETC,LRESET_BUDGETC,XDIAG_TSTEP,  &
+                         XZWAT_PROFILE             )  
  !
 ENDIF
 !
@@ -300,7 +299,7 @@ XDIR_ALB = 0.0
 XSCA_ALB = 0.0
 XEMIS    = 0.0
 !
-CALL UPDATE_RAD_FLAKE(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
+CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
                       XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )
 !
 !-------------------------------------------------------------------------------
@@ -335,7 +334,7 @@ END IF
 !*       7.     diagnostics initialization
 !               --------------------------
 !
-CALL DIAG_FLAKE_INIT_n(ILU,ISWB)
+CALL DIAG_FLAKE_INIT_n(ILU,KSW)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------

@@ -66,12 +66,13 @@ SUBROUTINE DEFRUN
 !     11-02    C.Payan : 37t1 NSCAWSOLMAX defined now by scatt codetype
 !     11-02    C.Payan : 37t1 SIGMAO_COEF defined now by obstype
 !     01-11-10 N.Bormann: Reduced observation errors for AMSU-A ch 5-10
-!     10-11-16  W. Bell: Tune MWTS obs errors to be equivalent to AMSU-A
-!     06-08-10 P. Lopez : Added ground-based radar rain rates 
-!     22-03-11 N. Bormann: Add ATMS
+!     10-11-16 W.Bell: Tune MWTS obs errors to be equivalent to AMSU-A
+!     06-08-10 P.Lopez : Added ground-based radar rain rates 
+!     22-03-11 N.Bormann: Add ATMS
 !     22-09-11 S.Martinez: fix write formats
 !     06-03-12 C.Payan: base 37t1_op1/38_main LSCATT_UPWDFLAG introduced
-!     12-01    L.Berre : LPERT_SATOB_CORR introduced
+!        01-12 L.Berre : LPERT_SATOB_CORR introduced
+!     04-06-12 F.Taillefer : LCORGRADT introduced (with Cornel Soci)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,7 +98,7 @@ USE YOMOBS   , ONLY : NOBSHOR  ,LCAPACH  ,LCACHMT ,LMFSCRE  ,LSLREJ   ,&
  & LSYNOPPAOB_REDRP1_NO_SQ,LSHIP_NO_SQ,LAIREPS_NO_SQ,LAIREPS_DUP_NO_SQ,&
  & LDRIBUS_NO_SQ,LTEMPPILOT_NO_SQ,LTEMPSYNOP_NO_SQ,L_F_SCR_WORK_TS,&
  & LRSTBIAS_ODB,L_OBS_ERR_INCREASE_HRETR,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE, &
- & LMFSCREEN, LVDFTRAJ, LVDFMIN, LZ0FC, LRLOI, &
+ & LMFSCREEN, LVDFTRAJ, LVDFMIN, LZ0FC, LRLOI, LCORGRADT, &
  & LAIREP_DpDt, L_SMOOTH_DpDt, No_Passes, Land_Take_off_time_limit, &
  & Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
 USE YOMCOSJO , ONLY : NOTVAR   ,NITERQC  ,&
@@ -248,6 +249,9 @@ LCAPACH=.NOT. LECMWF .AND. (NCONF /= 131)
 
 !     LCACHMT  USE ACHMT in HOP 
 LCACHMT=.NOT. LECMWF
+
+!     LCORGRADT to change the T2m correction in the obs operator PPOBSAC
+LCORGRADT=.TRUE.
 
 !*         1.5   OBSERVATION INTERPOLATION TECHNIQUE
 
@@ -1526,6 +1530,7 @@ ELSE
 ENDIF
 
 !*         1.10 CORRELATION OF OBSERVATION ERRORS
+
 LOBSCOR=.FALSE.
 LOBSCORDIAG=.FALSE.
 LPRINT_OBSCOR_MATR=.FALSE.
@@ -1540,6 +1545,7 @@ OBSLATDIAG=0._JPRB
 OBSLONDIAG=0._JPRB
 OBSHSCALE=200000._JPRB
 NSMAX_OBSCOR=159
+
 !*          1.10.2 TIME CORRELATION
 
 LTC=.NOT.LSCREEN        ! Always, except screening
@@ -1678,7 +1684,6 @@ ROERR_OSCAT(1:36) = 1.5_JPRB*                             &
 &  0.92_JPRB, 0.91_JPRB, 0.92_JPRB, 0.93_JPRB, 0.99_JPRB, &
 &  1.01_JPRB, 1.09_JPRB                                  /)
 
-
 !*          1.11.6 METEO-FRANCE SCREENING ADITIONALS SWITCHES
 
 LMFSCREEN = .FALSE.
@@ -1694,7 +1699,6 @@ ELSE
   LMFSCRE = LSCREEN
   SIGMAO_COEF(:) = .9_JPRB ! normalization coefficient of sigmaos
 ENDIF
-
 
 !*          1.11.8 MAKECMA REPLACMENT
 
@@ -1916,7 +1920,6 @@ NMKCMVSE( 94, 12,IOBTYP) = 1     ! GHG1: CO2 recognized under reo3
 
 NMKCMVSE( 95, 12,IOBTYP) = 1     ! GHG2: CH4 recognized under reo3
 
-
 !*          1.12.8 PAOB
 
 IOBTYP = 8
@@ -2130,6 +2133,7 @@ LCD250  =.FALSE.
 LCD251  =.FALSE.
 
 LRADAR  =.TRUE.
+
 !*          1.16   TIMESLOT VS TIMESTEP
 
 NTSLVSTST(:) = -9999
@@ -2146,9 +2150,6 @@ ENDIF
 !*          1.17   RS T BIAS CORRECTION USING ODB
 
 LRSTBIAS_ODB = .TRUE.
-
-
-
 
 !     ------------------------------------------------------------------
 !*       2.       OVERRIDE DEFAULT VALUES
@@ -2236,7 +2237,6 @@ IF (LSCREEN) THEN
 
 ENDIF
 
-
 !*          2.4   Set obs errors for window channels (etc.) to something
 !                 sensible if obs are to be perturbed.
 
@@ -2259,6 +2259,7 @@ IF (LSCREEN) THEN
 ENDIF
 
 !*          2.6   Modification of sigmaos with coefficient SIGMAO_COEF
+
 WRITE(CLFMT,FMT="('('' SIGMAO_COEF(1:',I2,') ='',',I2,'F8.3)')")JPNOTP,JPNOTP
 WRITE(NULOUT,FMT=CLFMT) SIGMAO_COEF(:)
 IF(.NOT.LECMWF)THEN
@@ -2267,7 +2268,6 @@ IF(.NOT.LECMWF)THEN
   RBGQC_RAD1C(:,:,:)=RBGQC_RAD1C(:,:,:) / (SIGMAO_COEF(NSATEM)*SIGMAO_COEF(NSATEM))
   ROERR_QSCAT = ROERR_QSCAT * SIGMAO_COEF(NSCATT) 
 ENDIF
-
 
 !     ------------------------------------------------------------------
 !*       3.       CHECK VALUES FOR CONSISTENCY
@@ -2313,7 +2313,6 @@ IF(.NOT.LVDFTRAJ) LVDFMIN =.FALSE.
 
 !*        3.8 CHECK VAR-QC PARAMETERS
 !             IF GLOBAL SWITCH (LVARQCG) IS OFF, SET ALL LVARQC FALSE
-
 
 !*              LHUBERMINQC : HUBER-SWITCH, BY VARIABLE AND OBS. TYPES
 LVARQC(NVAR_U,NSYNOP) = .NOT. LHUBERMINQCG 
@@ -2527,7 +2526,6 @@ IF (LHUBERBGQCG) THEN
   ENDDO
 ENDIF
 
-
 IF (LAVCGL) THEN
   IF (ANY(NOTVAR(:,:)==-1 .AND. NGCVVAR(:,:) == 0)) THEN
     IF (LECMWF) THEN
@@ -2569,7 +2567,6 @@ IF (LTSCV) THEN
  READ (NULNAM,NAMTS)
  WRITE(NULOUT,*) "TSCVER",TSCVER
 ENDIF
-
 
 WRITE(NULOUT,&
  & '('' LQSCATT ='',L2,'' LSCATT_UPWDFLAG='',L2,'' WSCAT5_FAC ='',F5.2,'' WSCAT6_FAC ='',F5.2 &
@@ -2639,10 +2636,10 @@ WRITE(NULOUT,'('' L_RH_REF_SONDE_BIAS_ADJUST='',L1)') L_RH_REF_SONDE_BIAS_ADJUST
 WRITE(NULOUT,'('' C_RH_REF_SONDE_NAME='',A)') trim(C_RH_REF_SONDE_NAME)
 WRITE(NULOUT,'('' N_RH_REF_SONDE_CODE='',I5)') N_RH_REF_SONDE_CODE
 
-
 WRITE(NULOUT,'(1X,/,'' NAMELIST NAMOBS '')')
 WRITE(NULOUT,'('' LCAPACH='',L2)') LCAPACH
 WRITE(NULOUT,'('' LCACHMT='',L2)') LCACHMT
+WRITE(NULOUT,'('' LCORGRADT='',L2)') LCORGRADT
 WRITE(NULOUT,'('' NOBSHOR ='',I5)') NOBSHOR
 WRITE(NULOUT,'('' LMFSCRE = '',10L2)') LMFSCRE
 WRITE(NULOUT,'('' LMFSCREEN = '',L2)') LMFSCREEN

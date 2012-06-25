@@ -1,5 +1,12 @@
 SUBROUTINE IO_SERV_RECV_CLEANUP (YDIOS)
 
+!**** *IO_SERV_RECV_CLEANUP*  - Cleanup IO server resources (server side)
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV,                     &

@@ -132,6 +132,7 @@ ZCD    (:) = 0.
 ZUSTAR2(:) = 0.
 !
 !* sets a limit to roughness length
+WRITE(0,*)'sous sso_friction xfracz0=',XFRACZ0
 WHERE (GMASK(:))
 !
   ZZ0EFF(:) = MIN(ZZ0EFF(:),PUREF(:)/XFRACZ0)

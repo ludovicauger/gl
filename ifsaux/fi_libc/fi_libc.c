@@ -5,6 +5,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <sys/time.h>
+#include <string.h>
+
 
 void fi_gettimeofday_ (double * t)
 {
@@ -76,4 +78,20 @@ void fi_fstat_ (fi_integer4 *err, fi_integer4 *fd, fi_integer8 buf[13])
 void fi_ftruncate_ (fi_integer4* err, fi_integer4 *fd, fi_integer8 *length)
 {
   *err = ftruncate (*fd, *length);
+}
+
+void fi_mkdir_ (const char * path, int path_len)
+{
+  char p[path_len+1];
+  memcpy (p, path, path_len);
+  p[path_len] = '\0';
+  mkdir (p, 0755);
+}
+
+void fi_chdir_ (const char * path, int path_len)
+{
+  char p[path_len+1];
+  memcpy (p, path, path_len);
+  p[path_len] = '\0';
+  chdir (p);
 }

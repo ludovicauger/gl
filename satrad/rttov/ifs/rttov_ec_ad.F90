@@ -441,9 +441,16 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % co2_data) Then
-       profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = pav(:,7,j) * co2_mixratio_to_ppmv
-       Where( profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) < 2._JPRB*co2min) &
-        &     profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = 2._JPRB*co2min
+       If(ltracer(1)) Then
+         profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = pav(:,7,j) * co2_mixratio_to_ppmv
+         Where( profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) < 2._JPRB*co2min) &
+          &     profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = 2._JPRB*co2min
+       ElseIf( coef_pt % coef % nco2 > 0) Then
+         If(.not.linterp) Then
+           n = coef_pt % coef % fmv_gas_pos(gas_id_co2)
+           profiles(j) % co2  (:) = coef_pt % coef % ref_prfl_mr(:,n)
+         Endif
+       Endif
      Endif
 
      If( opts % n2o_data) Then
@@ -776,10 +783,14 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % co2_data) Then
-       Where( pav(:,7,j) * co2_mixratio_to_ppmv > 2._JPRB*co2min )
-         pav_ad(:,7,j) = pav_ad(:,7,j) &
-          &  + profiles_ad(j) % co2(ntoplevels+1:nlevels+ntoplevels) * co2_mixratio_to_ppmv
-       End Where
+       If(ltracer(1)) Then
+         Where( pav(:,7,j) * co2_mixratio_to_ppmv > 2._JPRB*co2min )
+           pav_ad(:,7,j) = pav_ad(:,7,j) &
+            &  + profiles_ad(j) % co2(ntoplevels+1:nlevels+ntoplevels) * co2_mixratio_to_ppmv
+         End Where
+       Else
+         ! do nothing
+       Endif
      Endif
 
      If( opts % n2o_data) Then

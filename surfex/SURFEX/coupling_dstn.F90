@@ -49,6 +49,8 @@ USE MODD_DST_SURF
 USE MODI_SURFACE_CD
 USE MODI_PARAM_CLS
 
+USE MODI_DUSTFLUX_GET     ! Dust mobilization routines
+USE MODI_DUSTFLUX_GET_MB  ! Dust mobilization routines (M. Mokhtari)  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -90,7 +92,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !Initialize output which is total flux of dust (kg/m2/sec) from this patch
 !This number will get weighted by fraction of patch later on (in coupling_isban)
 IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',0,ZHOOK_HANDLE)
-
 PSFDST(:,:)=0.d0
 
 !Initiate dust emissions for all points in patch
@@ -99,7 +100,7 @@ ZSFDST_TILE(:,:,:)=0.d0
 DO JVEG=1,NVEGNO_DST
 
   !Jump out of loop if no dust emitter points
-  IF (NSIZE_PATCH_DST(JVEG,KPATCH)<=1000) CYCLE
+  IF (NSIZE_PATCH_DST(JVEG,KPATCH)==0) CYCLE
 
    CALL TREAT_SURF(  &
       NSIZE_PATCH_DST(JVEG,KPATCH),  &!I[idx] number of dust emitter points in patch
@@ -120,9 +121,6 @@ IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',1,ZHOOK_HANDLE)
 CONTAINS
     
 SUBROUTINE TREAT_SURF(KSIZE,KMASK)
-
-USE MODI_DUSTFLUX_GET     ! Dust mobilization routines
-USE MODI_DUSTFLUX_GET_MB  ! Dust mobilization routines (M. Mokhtari)  
 
 IMPLICIT NONE
 
@@ -217,13 +215,13 @@ IF (CVERMOD/='CMDVER') THEN
 ENDIF
 !
 !Get total wind speed
-ZP_VMOD(:) = (ZP_U(:)**2 + ZP_V(:)**2)  
+ZP_VMOD(:) = SQRT(ZP_U(:)**2 + ZP_V(:)**2)  
 !
-ZP_USTAR(:) =  sqrt(ZP_CD(:))*ZP_VMOD
+ZP_USTAR(:) =  SQRT(ZP_CD_DST(:))*ZP_VMOD
 !Get zonal friction speed (m/s)
-ZP_SFZON(:) = - sqrt(ZP_CD(:))*ZP_U(:)
+ZP_SFZON(:) = - SQRT(ZP_CD_DST(:))*ZP_U(:)
 !Get meridional surface stress
-ZP_SFMER(:) = - sqrt(ZP_CD(:))*ZP_V(:)
+ZP_SFMER(:) = - SQRT(ZP_CD_DST(:))*ZP_V(:)
 !
 !Get the 10m wind speed (needed for one operation in dust model)
 !And get the density at 2m to feed into erosion model
@@ -291,14 +289,14 @@ ENDIF
     
 ZP_MSS_FRC_SRC(:,:) = 0.
 
-IF (CEMISPARAM_DST == 'EXPLI' .OR. CEMISPARAM_DST == 'AMMA') THEN
+IF (CEMISPARAM_DST == "EXPLI" .OR. CEMISPARAM_DST == "AMMA ") THEN
 
   ! For the repartition of mass fraction we uses the real USTAR
   ZP_USTAR(:) =  sqrt(ZP_CD_DST(:))*ZP_VMOD(:)
 
   ZSEUIL      = (/0., 0.35, 0.42, 0.50 ,0.66/)
 
-  IF (CEMISPARAM_DST == 'EXPLI') THEN
+  IF (CEMISPARAM_DST == "EXPLI") THEN
     ! Compute modes mass fraction of emitted dust upon Alfaro et al. 1998
     ZPCEN(:,1)  = (/0., 0., 0.01, 0.08, 0.15, 0.15/)
     ZPCEN(:,2)  = (/0., 0., 0.36, 0.43, 0.76, 0.76/)
@@ -323,7 +321,7 @@ IF (CEMISPARAM_DST == 'EXPLI' .OR. CEMISPARAM_DST == 'AMMA') THEN
     !   mode 1 = 15 %
     !   mode 2 = 76 %
     !   mode 3 = 9 %
-  ELSEIF (CEMISPARAM_DST == 'AMMA') THEN
+  ELSEIF (CEMISPARAM_DST == "AMMA ") THEN
     ! For the repartition of mass fraction we uses the real USTAR upon
     ! Alfaro/Gomes 2001, jgr, table 5, soil type Salty sand.
     ! Percentage of mass considered between the fin and accumulation modes
@@ -355,8 +353,8 @@ IF (CEMISPARAM_DST == 'EXPLI' .OR. CEMISPARAM_DST == 'AMMA') THEN
   DO JS = 1, SIZE(ZSEUIL) - 1
     WHERE (ZP_USTAR(:) >= ZSEUIL(JS) .AND. ZP_USTAR(:) < ZSEUIL(JS+1))
       ZP_INTER(:)         = (ZP_USTAR(:) - ZSEUIL(JS)) / (ZSEUIL(JS+1) - ZSEUIL(JS))
-      ZP_MSS_FRC_SRC(:,1) = (ZPCEN(JS+1,1) - ZPCEN(JS,1)) * ZP_INTER(:) + ZPCEN(JS,1)
-      ZP_MSS_FRC_SRC(:,2) = (ZPCEN(JS+1,2) - ZPCEN(JS,2)) * ZP_INTER(:) + ZPCEN(JS,2)
+      ZP_MSS_FRC_SRC(:,1) = ZPCEN(JS,1) + (ZPCEN(JS+1,1) - ZPCEN(JS,1)) * ZP_INTER(:)
+      ZP_MSS_FRC_SRC(:,2) = ZPCEN(JS,2) + (ZPCEN(JS+1,2) - ZPCEN(JS,2)) * ZP_INTER(:) 
     END WHERE
   ENDDO
 
@@ -428,7 +426,7 @@ DO JMODE=1,NDSTMDE
   ELSE
     JSV_IDX = (JMODE-1)*NMOMENT + 2  !Counter for scalar variable
   END IF
-         
+        
   !Start loop on number of dust emitter surfaces
   DO JJ=1,KTILE
     !Loop on points inside patch

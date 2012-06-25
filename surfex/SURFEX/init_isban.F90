@@ -175,10 +175,11 @@ IF (LNAM_READ) THEN
  !                  
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)                  
- CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,LSURF_EVAP_BUDGET,        &
-                          LSURF_MISC_BUDGET,LSURF_BUDGETC,LPGD,      &
-                          LRAD_BUDGET, LWOOD_SPIN, LSOILCARB_SPIN,   &
-                          XDIAG_TSTEP,LRESET_BUDGETC,LPATCH_BUDGET)  
+ CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,   &
+                        LCOEF,LSURF_VARS,LSURF_EVAP_BUDGET,        &
+                        LSURF_MISC_BUDGET,LSURF_BUDGETC,           &
+                        LPATCH_BUDGET,LWOOD_SPIN, LSOILCARB_SPIN,  &
+                        LPGD,LRESET_BUDGETC,XDIAG_TSTEP    )  
  !
 ENDIF
 !
@@ -289,7 +290,7 @@ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 ! END READ PGD FILE
 !-----------------------------------------------------------------------------------------------------
 !
-IF (OLAND_USE) THEN
+IF (OLAND_USE .OR. HINIT=='PGD') THEN
   IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)
   RETURN
 END IF

@@ -32,7 +32,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   INTEGER(KIND=JPIM), PARAMETER :: jpgoes =  5       ! Max no. of sats in coef file
   INTEGER(KIND=JPIM), PARAMETER :: jpgms  =  5       ! Max no. of sats in coef file
   INTEGER(KIND=JPIM), PARAMETER :: jpnsat = 60       ! Total max sats to be used
-  INTEGER(KIND=JPIM), PARAMETER :: jplev  = 43       ! No. of pressure levels
+  INTEGER(KIND=JPIM), PARAMETER :: jplev  = 44       ! No. of pressure levels
   INTEGER(KIND=JPIM), PARAMETER :: jpnav  =  4       ! No. of profile variables
   INTEGER(KIND=JPIM), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   INTEGER(KIND=JPIM), PARAMETER :: jpnssv =  6       ! No. of skin variables

@@ -230,10 +230,8 @@ ELSE
 ENDIF
 !
 ! Function to cause Etv to approach 0 as F2 goes to 0:
-! (to lessen the effect, one could use
-!  f5 = f2**a (where  0 < a < 1)
 !
-PF5(:) = PF2(:)
+PF5(:) = MERGE(PF2(:),0.0,PF2(:)>ZDENOM_MIN)
 !
 IF (LHOOK) CALL DR_HOOK('SOILSTRESS',1,ZHOOK_HANDLE)
 !

@@ -768,7 +768,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrphtrajm.intfb.h"
 #include "wrphtrsf.intfb.h"
 #include "wrradcoef.intfb.h"
-#include "open_output_lfa.intfb.h"
 #include "acajucv.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -778,8 +777,6 @@ IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
 !        1.    Preliminary calculations necessary
 !              for all types of physics.
 !              ------------------------------------
-
-IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
 
 IF (LSLAG) CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
 
@@ -2101,8 +2098,6 @@ IF(LGSCM.OR.LMUSCLFA) THEN
        & ZFPLCH, ZFPLSH, &
        & PSD_VH(1,YSD_VH%YTCCH%MP),  PSD_VH(1,YSD_VH%YSCCH%MP), PSD_VH(1,YSD_VH%YBCCH%MP), PSD_VH(1,YSD_VH%YPBLH%MP) )
 ENDIF
-
-IF (LMUSCLFA) CALL LFAFER(IMUSCLFA)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',1,ZHOOK_HANDLE)

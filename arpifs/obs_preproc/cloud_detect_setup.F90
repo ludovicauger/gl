@@ -252,8 +252,11 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       L__Do_CrossBand = .TRUE.
 
       N__BandToUse(:) = 0
-      N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,4,5 /)
-!     N__BandToUse(1:N__Num_Bands) = (/ 1,2,1,4,5 /)
+      IF (LECMWF) THEN
+        N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,4,5 /)
+      ELSE
+        N__BandToUse(1:N__Num_Bands) = (/ 1,2,1,4,5 /)
+      ENDIF
 
       ! This is aerosol:
 

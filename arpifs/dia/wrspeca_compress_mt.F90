@@ -1,6 +1,14 @@
 SUBROUTINE WRSPECA_COMPRESS_MT (YDFA, KUNIT, PSPBUF, PVALCO, CDSUFF, CDPREF, KLEVG, KNSEFRE, LDELAM, &
                               & KNSMAX, KNMSMAX, KNCPL4M, KNISMAX, LDGEOP, CDNOMA, KLNOMA, KLONGD)
 
+!**** *WRSPECA_COMPRESS_MT*  - Compress spectral fields on behalf of the model itself or the IO server
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
+
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE FA_MOD,   ONLY : FA_COM

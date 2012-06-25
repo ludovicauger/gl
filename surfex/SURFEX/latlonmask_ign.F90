@@ -100,8 +100,8 @@ OLATLONMASK(:,:) = .FALSE.
 !*    2.     Limits of grid meshes in x and y
 !            --------------------------------
 !
-     ZXMIN = MINVAL(ZX(:)+ZDX(:)/2.) - XEXPAND
-     ZXMAX = MAXVAL(ZX(:)+ZDY(:)/2.) + XEXPAND
+     ZXMIN = MINVAL(ZX(:)-ZDX(:)/2.) - XEXPAND
+     ZXMAX = MAXVAL(ZX(:)+ZDX(:)/2.) + XEXPAND
      ZYMIN = MINVAL(ZY(:)-ZDY(:)/2.) - XEXPAND
      ZYMAX = MAXVAL(ZY(:)+ZDY(:)/2.) + XEXPAND
      DEALLOCATE(ZX )

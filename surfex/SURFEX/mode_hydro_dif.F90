@@ -90,6 +90,7 @@ REAL, PARAMETER                     :: ZTORTY = 0.66         ! (-)
 REAL, PARAMETER                     :: ZNV    = 1.88         ! (-)
 REAL, PARAMETER                     :: ZCV    = 2.17e-5      ! (m2/s)
 REAL, PARAMETER                     :: ZWK    = 0.05         ! (m3 m-3)
+REAL, PARAMETER                     :: ZLIM   = TINY(1.0)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
@@ -131,7 +132,7 @@ DO JL=1,KNL
 !
 !        relative humidity of air in soil pores:
 !
-         ZHUM   = MAX(0.001,EXP(PPSIA(JJ,JL)*XG/(XRV*PTG(JJ,JL))))
+         ZHUM   = MAX(ZLIM,EXP(PPSIA(JJ,JL)*XG/(XRV*PTG(JJ,JL))))
 !
 !        fraction of frozen water:
 !
@@ -160,38 +161,47 @@ IF (LHOOK) CALL DR_HOOK('MODE_HYDRO_DIF:VAPCONDCF',1,ZHOOK_HANDLE)
 END FUNCTION VAPCONDCF
 !
 !-------------------------------------------------------------------------------
-!Green-Ampt approximation for maximum infiltration
+!Green-Ampt approximation (derived form) for maximum infiltration
 !-------------------------------------------------------------------------------
 !
-FUNCTION INFMAX_FUNC(PPSI,PFRZ,PCONDSAT,PMPOTSAT,PDZG,PDG,KLAYER_HORT)
+FUNCTION INFMAX_FUNC(PWG,PWSAT,PFRZ,PCONDSAT,PMPOTSAT,PBCOEF,PDZG,PDG,KLAYER_HORT)
 USE YOMHOOK      ,ONLY : LHOOK,   DR_HOOK
 USE MODD_SGH_PAR, ONLY : XHORT_DEPTH
 USE PARKIND1     ,ONLY : JPRB
 IMPLICIT NONE
-REAL, DIMENSION(:,:), INTENT(IN) :: PPSI,PFRZ,PDZG,PDG  !Always used
-REAL, DIMENSION(:,:), INTENT(IN) :: PCONDSAT            !Always used
-REAL, DIMENSION(:,:), INTENT(IN) :: PMPOTSAT            !BC parameters
-INTEGER,              INTENT(IN) :: KLAYER_HORT         !DIF optimization
+REAL, DIMENSION(:,:), INTENT(IN) :: PWG
+REAL, DIMENSION(:,:), INTENT(IN) :: PWSAT           
+REAL, DIMENSION(:,:), INTENT(IN) :: PFRZ
+REAL, DIMENSION(:,:), INTENT(IN) :: PCONDSAT            
+REAL, DIMENSION(:,:), INTENT(IN) :: PMPOTSAT    
+REAL, DIMENSION(:,:), INTENT(IN) :: PBCOEF 
+REAL, DIMENSION(:,:), INTENT(IN) :: PDZG
+REAL, DIMENSION(:,:), INTENT(IN) :: PDG
+INTEGER,              INTENT(IN) :: KLAYER_HORT   
 !
-REAL, DIMENSION(SIZE(PPSI,1)) :: ZGREEN_AMPT, ZDEPTH
-INTEGER                       :: II,JJ,INI
-REAL, DIMENSION(SIZE(PPSI,1)) :: INFMAX_FUNC
+REAL, DIMENSION(SIZE(PWG,1)) :: ZGREEN_AMPT, ZDEPTH
+REAL                         :: ZS, ZCOEF
+INTEGER                      :: JJ,JL,INI
+!
+REAL, DIMENSION(SIZE(PWG,1)) :: INFMAX_FUNC
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_HYDRO_DIF:INFMAX_FUNC',0,ZHOOK_HANDLE)
 !
-INI   =SIZE(PPSI,1)
+INI   =SIZE(PWG,1)
 !
 ZGREEN_AMPT(:) = 0.0
 ZDEPTH     (:) = 0.0
 !
-DO JJ=1,KLAYER_HORT
-   DO II=1,INI
-      IF(ZDEPTH(II)<XHORT_DEPTH)THEN
-         ZGREEN_AMPT(II)=ZGREEN_AMPT(II)+PDZG(II,JJ)*PFRZ(II,JJ)*PCONDSAT(II,JJ) &
-                                        *(1.0+(PMPOTSAT(II,JJ)-PPSI(II,JJ))/PDZG(II,JJ))
-         ZDEPTH(II)=PDG(II,JJ)
-      ENDIF
+DO JL=1,KLAYER_HORT
+   DO JJ=1,INI  
+      IF(ZDEPTH(JJ)<XHORT_DEPTH)THEN
+         ZS              = MIN(1.0,PWG(JJ,JL)/PWSAT(JJ,JL))
+         ZCOEF           = PBCOEF(JJ,JL)*PMPOTSAT(JJ,JL)*(ZS-1.0)/PDZG(JJ,JL)        
+         ZGREEN_AMPT(JJ) = ZGREEN_AMPT(JJ)+PDZG(JJ,JL)*PFRZ(JJ,JL)*PCONDSAT(JJ,JL)*(ZCOEF+1.0)
+         ZDEPTH     (JJ) = PDG(JJ,JL)
+      ENDIF      
    ENDDO
 ENDDO
 !

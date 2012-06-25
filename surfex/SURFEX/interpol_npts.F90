@@ -52,6 +52,7 @@ USE MODD_SURF_ATM_n,       ONLY : NSIZE_FULL, NDIM_FULL
 !
 USE MODI_GET_INTERP_HALO
 USE MODI_GET_NEAR_MESHES
+USE MODI_SUM_ON_ALL_PROCS
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -83,11 +84,13 @@ INTEGER                                     :: JD ! data point index
 INTEGER                                     :: JS ! loop counter on data points
 INTEGER                                     :: JL ! loop counter on points to initialize
 INTEGER                                     :: JP, JPP ! loops counter on KNPTS
+INTEGER, DIMENSION(SIZE(KCODE))             :: ISIZE
 REAL :: ZDIST ! square distance between two interpolating and interpolated points
 REAL, DIMENSION(0:KNPTS)                :: ZNDIST ! 3 nearest square distances
 REAL, DIMENSION(0:KNPTS,SIZE(PFIELD,2)) :: ZNVAL  ! 3 corresponding field values
 REAL, DIMENSION(SIZE(PFIELD,2))         :: ZSUM
 !
+INTEGER                          :: ISIZE0
 INTEGER                          :: INEAR_NBR      ! number of points to scan
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: INEAR      ! points to scan
 INTEGER                              :: ILIST      ! number of points to interpolate
@@ -105,6 +108,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',0,ZHOOK_HANDLE)
 IL = SIZE(PFIELD,1)
+!
+ISIZE(:) = 1.
+ISIZE0 = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,ISIZE(:)==1)
 !
 CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
 !
@@ -155,7 +161,7 @@ DO JL=1,IL
     ISCAN = ICOUNT
     INPTS = MIN(ICOUNT,KNPTS)
   ELSE
-    IF (NDIM_FULL/=NSIZE_FULL) THEN
+    IF (NDIM_FULL/=ISIZE0) THEN
       ! point can not be interpolated further than halo in multiprocessor run
       KCODE(JL) = -4
       CYCLE

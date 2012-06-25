@@ -116,13 +116,18 @@ CALL DSLTMOMENT2SIZE(ZSVT, PRHODREF, PEMISRADIUS, PEMISSIG, NM0, NM3, NM6, &
                      OVARSIG, ORGFIX, PSIG1D=ZSIG, PRG1D=ZRG               )
 !
 CALL DSLT_VELGRAV1D(ZSIG, ZRG, PTA, PRHODREF, PDENSITY, ZMU, ZVGK, ZDPK, ZVG, ZDG)
-
-ZVGK(:,:) = MAX(ZVGK(:,:),1.E-20)
+!
 ZNU (:)   = ZMU(:)/PRHODREF(:)
+!
+ZVGK(:,:) = MAX(ZVGK(:,:),1.E-20)
+ZDPK(:,:) = MAX(ZDPK(:,:),1.E-40)
+!
+ZVG (:,:) = MAX(ZVG (:,:),1.E-20)
+ZDG (:,:) = MAX(ZDG (:,:),1.E-40)
 !
 ZSTN(:,:) =0.
 !
-DO  JN = 1,KPMODE
+DO  JN = 1,KPMODE        
   !
   !         deposition velocity for each cover type
   !         ----------------------------------------
@@ -154,7 +159,7 @@ DO  JN = 1,KPMODE*3
   !
   !Get ra + rd + ra*rd*vg which is equal to 
   !getting nominator of equation 19.7 Seinfeld & Pandis 
-  ZVD(:,JN)= ZRESA(:) + ZRD(:,J0) + ZRESA(:)*ZRD(:,J0)*ZVGK(:,JN)  
+  ZVD(:,JN)= ZRESA(:) + ZRD(:,J0) + ZRESA(:)*ZRD(:,J0)*ZVGK(:,JN)
   !
   !Limit to reasonable values
   ZVD(:,JN)= MAX(ZVD(:,JN), 1.E-10)
@@ -168,8 +173,7 @@ DO  JN = 1,KPMODE*3
 !         + 1./ZVD(:,JN)     !turbulence and surface resistance term
       ! The gravitation term as been computed by MesoNH (see sedim_dust.f90)
     ZVD(:,JN) =  1./ZVD(:,JN) ! turbulence and surface resistance term
-  END IF    
-  !
+  END IF
   !
 END DO
 

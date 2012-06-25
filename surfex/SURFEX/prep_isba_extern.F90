@@ -70,7 +70,7 @@ REAL, DIMENSION(:,:),   POINTER     :: ZFIELD1        ! field read on initial MN
 REAL, DIMENSION(:,:,:), POINTER     :: ZD             ! depth of field in the soil
 REAL, DIMENSION(:,:), POINTER     :: ZD1            ! depth of field in the soil, one patch
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT         !
-INTEGER                             :: JPATCH         ! loop counter for patch
+INTEGER                             :: JPATCH, JVEGTYPE        ! loop counter for patch
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -125,12 +125,13 @@ SELECT CASE(HSURF)
      ALLOCATE(ZOUT(SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
      ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_SOIL),SIZE(ZFIELD,3)))
 !
-     DO JPATCH=1,SIZE(ZFIELD,3)
-        ZFIELD1(:,:)=ZFIELD(:,:,JPATCH)
-        ZD1(:,:)=ZD(:,:,JPATCH)
+     DO JVEGTYPE=1,SIZE(ZFIELD,3)
+        ZFIELD1(:,:)=ZFIELD(:,:,JVEGTYPE)
+        ZD1(:,:)=ZD(:,:,JVEGTYPE)
         CALL INTERP_GRID(ZD1,ZFIELD1,XGRID_SOIL,ZOUT)
-        PFIELD(:,:,JPATCH)=ZOUT(:,:)
+        PFIELD(:,:,JVEGTYPE)=ZOUT(:,:)
      END DO
+   
 !
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZOUT)

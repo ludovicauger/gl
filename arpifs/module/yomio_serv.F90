@@ -1,5 +1,12 @@
 MODULE YOMIO_SERV
 
+!**** *YOMIO_SERV*  - Defines io_serv main & ancillary derived types
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
 USE PARKIND1, ONLY : JPIM, JPIA, JPRB
 
 
@@ -22,66 +29,86 @@ USE YOMIO_SERV_CFIELD_FIFO, ONLY : IO_SERV_CFIELD_FIFO         => FIFO_HEAD,   &
                                  & IO_SERV_CFIELD_FIFO_COUNT   => FIFO_COUNT,  &
                                  & IO_SERV_CFIELD_FIFO_FLUSH   => FIFO_FLUSH,  &
                                  & IO_SERV_CFIELD_FIFO_DESTROY => FIFO_DESTROY
+
+USE PARFPOS, ONLY : JPOSLEN
+
 IMPLICIT NONE
-
-! MYPROC_WRIO     : Rank of current task in MPI_COMM_WORLD
-! MYPROC_IO       : Rank of current task in the IO group
-! MYPROC_WR       : Rank of current task in the working group (==YOMMP%MYPROC)
-! NCOMM_WRIO      : MPI_COMM_WORLD communicator
-! NPROC_WRIO      : Number of tasks in COMM WORLD
-
-! LIO_SERV        : TRUE if the current task is running an IO server
-! MYPROCS_WR      : Ranks of all working tasks (running the forecast) in MPI_COMM_WORLD
-! MYPROCS_IO      : Ranks of all tasks running an IO server in MPI_COMM_WORLD
-
-! NIO_SERV_TAG    : Tag number (incremented automatically)
-! NIO_SERV_METHOD : Blocking standard     = 1
-!                   Non-blocking standard = 2
-
-! NIO_SERV_BUF_MAXSIZE : max number of blocks that can be simultaneously allocated
-! NIO_SERV_BUF_CURSIZE : current number of allocated blocks
-! IO_SERV_BUF          : list of currently allocated blocks (1:NIO_SERV_BUF_CURSIZE)
-!                        size of IO_SERV_BUF is NIO_SERV_BUF_MAXSIZE
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_SEND_BLOCKING_STD     = 1, &
                                & NIO_SERV_SEND_NON_BLOCKING_STD = 2
 
 ! processing levels
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_PROCESS_FRST = 0, &
-                               & NIO_SERV_PROCESS_NONE = 0, &
-                               & NIO_SERV_PROCESS_RECV = 1, &
-                               & NIO_SERV_PROCESS_RECO = 2, &
-                               & NIO_SERV_PROCESS_COMP = 3, &
-                               & NIO_SERV_PROCESS_COWR = 4, &
-                               & NIO_SERV_PROCESS_WRIT = 5, &
+                               & NIO_SERV_PROCESS_NONE = 0, & ! IO server starts, but does nothing
+                               & NIO_SERV_PROCESS_RECV = 1, & ! IO server receives
+                               & NIO_SERV_PROCESS_RECO = 2, & ! IO server calls compress
+                               & NIO_SERV_PROCESS_COMP = 3, & ! IO server compresses data
+                               & NIO_SERV_PROCESS_COWR = 4, & ! IO server calls write
+                               & NIO_SERV_PROCESS_WRIT = 5, & ! IO server writes data
                                & NIO_SERV_PROCESS_LAST = 5
 
+! processing levels ids
 CHARACTER(LEN=10), PARAMETER :: CIO_SERV_PROCESS_LABL(NIO_SERV_PROCESS_FRST:NIO_SERV_PROCESS_LAST) &
                              & = (/ 'NONE      ', 'RECV      ', 'RECV--COMP', &
                              &      'COMP      ', 'COMP--WRIT', 'WRIT      ' /)
 
+! Fortran unit used 
 INTEGER (KIND=JPIM), PARAMETER :: NUNIT = 9_JPIM
 
+! Base MPI tag
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_TAG_ZERO = 0_JPIM
 
+! Buffer allocated & managed by io_serv
 TYPE IO_SERV_MEM_BLOCK
   REAL(KIND=JPRB), POINTER :: R(:,:) => NULL ()
+! MPI request id
   INTEGER(KIND=JPIM)       :: NREQID = -1
 END TYPE
 
-TYPE IO_SERV_MODELPAR
-  INTEGER(KIND=JPIM) :: NSMAX      ! YOMDIM
-  INTEGER(KIND=JPIM) :: NMSMAX     ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSEFRE     ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSPEC2G    ! YOMDIM
-  INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL ()
-  LOGICAL            :: LELAM
-! FA parameters
+! FA defaults (see arguments of FAVORI & FAGIOT)
+TYPE IO_SERV_FAGIOT_ARGS
+  INTEGER(KIND=JPIM) :: INGRIB                      !   4
+  INTEGER(KIND=JPIM) :: INBPDG                      !   8
+  INTEGER(KIND=JPIM) :: INBCSP                      !  12
+  INTEGER(KIND=JPIM) :: ISTRON                      !  16
+  INTEGER(KIND=JPIM) :: IPUILA                      !  20
+  INTEGER(KIND=JPIM) :: IDMOPL                      !  24
+END TYPE IO_SERV_FAGIOT_ARGS
+
+TYPE IO_SERV_FAFRAME
+! All parameters necessary for defining a FA frame
   INTEGER (KIND=JPIM) :: NTYPTR, NTRONC, NNLATI, NNXLON, NNIVER
-  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:), NNOZPA (:)
+  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:) => NULL (), NNOZPA (:) => NULL ()
   REAL (KIND=JPRB) :: RSLAPO, RCLOPO, RSLOPO, RCODIL, RREFER
-  REAL (KIND=JPRB), POINTER :: RSINLA (:), RAHYBR (:), RBHYBR (:)
+  REAL (KIND=JPRB), POINTER :: RSINLA (:) => NULL (), RAHYBR (:) => NULL (), RBHYBR (:) => NULL ()
+  CHARACTER(LEN=32) :: CNC = ""   ! frame name
+END TYPE
+
+TYPE IO_SERV_FPPARAM
+  INTEGER (KIND=JPIM) :: ISIZEG 
+  INTEGER (KIND=JPIM) :: ISIZPK
+  CHARACTER (LEN=JPOSLEN) :: CFPDOM ! YOMFPC
+END TYPE
+
+! Model parameters passed to io_serv (FA frames + a few module variables)
+TYPE IO_SERV_MODELPAR
+  INTEGER(KIND=JPIM) :: NSMAX                          ! YOMDIM
+  INTEGER(KIND=JPIM) :: NMSMAX                         ! YOMDIM
+  INTEGER(KIND=JPIM) :: NSEFRE                         ! YOMDIM
+  INTEGER(KIND=JPIM) :: NSPEC2G                        ! YOMDIM
+  INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
+  INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
+  LOGICAL            :: LELAM                          ! YOMCT0
+  CHARACTER(LEN=16)  :: CNMEXP                         ! YOMCT0
+  LOGICAL            :: LINC                           ! YOMOP
+! FA compression defaults
+  TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
+! FA parameters; model
+  TYPE (IO_SERV_FAFRAME) :: YFRAME
+! FA parameters; fullpos
+  INTEGER(KIND=JPIM) :: NFPDOM
+  TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
+  TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
 END TYPE
 
 TYPE IO_SERV
@@ -111,69 +138,98 @@ TYPE IO_SERV
 
   LOGICAL :: LCOMPRESS_FA = .FALSE.
 
-! misc
+! Misc
 
   LOGICAL :: LDUMPNORMS = .TRUE.
 
 ! processing level (see enumeration above NIO_SERV_PROCESS_NONE ...)
   INTEGER(KIND=JPIM) :: NPROCESS_LEVEL = 0
 
+! Model MPI #1 + IO tasks communicator
+  INTEGER(KIND=JPIM) :: NCOMM_W1IO  = -1
+! Model communicator
+  INTEGER(KIND=JPIM) :: NCOMM_WR    = -1
+! IO server communicator
+  INTEGER(KIND=JPIM) :: NCOMM_IO    = -1
+! MPI_COMM_WORLD communicator
   INTEGER(KIND=JPIM) :: NCOMM_WRIO  = -1
+! Rank of current task in MPI_COMM_WORLD
   INTEGER(KIND=JPIM) :: MYPROC_WRIO = -1
+! Rank of current task in the IO group
   INTEGER(KIND=JPIM) :: MYPROC_IO   = -1
+! Rank of current task in the working group (==YOMMP%MYPROC)
   INTEGER(KIND=JPIM) :: MYPROC_WR   = -1
+! Number of tasks in COMM WORLD
   INTEGER(KIND=JPIM) :: NPROC_WRIO  = -1
+! TRUE if the current task is running an IO server
   LOGICAL            :: LIO_SERV    = .FALSE.
   
   INTEGER(KIND=JPIM) :: NPROC_IO = 0
+! Ranks of all tasks running an IO server in MPI_COMM_WORLD
   INTEGER(KIND=JPIM), POINTER :: MYPROCS_IO(:) => NULL ()
   
   INTEGER(KIND=JPIM) :: NPROC_WR = 0
+! Ranks of all working tasks (running the forecast) in MPI_COMM_WORLD
   INTEGER(KIND=JPIM), POINTER :: MYPROCS_WR(:) => NULL ()
 
-! send specific
+! Send specific
 
+! Tag number (incremented automatically)
   INTEGER(KIND=JPIM) :: NIO_SERV_TAG         = NIO_SERV_TAG_ZERO
-  INTEGER(KIND=JPIM) :: NIO_SERV_FILE        = 0
+! NIO_SERV_METHOD : Blocking standard     = 1
+!                   Non-blocking standard = 2
   INTEGER(KIND=JPIM) :: NIO_SERV_METHOD      = 1
 
+! Max number of blocks that can be simultaneously allocated
   INTEGER(KIND=JPIM) :: NIO_SERV_BUF_MAXSIZE = 10 ! blocks
+! Current number of allocated blocks
   INTEGER(KIND=JPIM) :: NIO_SERV_BUF_CURSIZE = 0
 
+! List of currently allocated blocks (1:NIO_SERV_BUF_CURSIZE)
+! size of IO_SERV_BUF is NIO_SERV_BUF_MAXSIZE
   TYPE(IO_SERV_MEM_BLOCK), POINTER :: IO_SERV_BUF (:) => NULL ()
 
   LOGICAL :: LUSE_OLD_MPIOH = .FALSE.
   INTEGER(KIND=JPIM), POINTER :: NSEND_BY_PROC_WR(:) => NULL ()
   INTEGER(KIND=JPIM) :: NPROC_IO_CURRENT = 0
 
-! recv specific
+! Recv specific
 
+! Compress with several threads
   LOGICAL :: LUSE_MT_COMPRESS = .TRUE.
+! Write with several threads
   LOGICAL :: LUSE_MT_WRITE    = .TRUE.
+! Record binary data
   LOGICAL :: LRECORD_RECV     = .FALSE.
 
-! field fifo
+! Field fifo
   TYPE(IO_SERV_FFIELD_FIFO) :: IO_SERV_FFIFO 
 
-! compress threads
+! Compress threads
   INTEGER(KIND=JPIM) :: NTHREADS_COMPRESS = 1
   INTEGER(KIND=JPIA), POINTER :: NCOMPRETID (:) => NULL ()
 
-! compress field fifo
+! Compress field fifo
   TYPE(IO_SERV_CFIELD_FIFO) :: IO_SERV_CFIFO 
 
-! writer threads
+! Writer threads
   INTEGER(KIND=JPIM) :: NTHREADS_WRITE = 1
   INTEGER(KIND=JPIA), POINTER :: NWRITERTID (:) => NULL ()
-  LOGICAL :: L1FILE_PER_THREAD = .FALSE.
-
-
   INTEGER(KIND=JPIA) :: NWRITE_MUTEX = 0
+  INTEGER(KIND=JPIM) :: NOUTPUT_FMT  = 0 ! 0 = bin, 1 = fa
 
+! Model parameters
   TYPE (IO_SERV_MODELPAR) :: MODELPAR
+
+! Filename+date being processed
+
+  INTEGER(KIND=JPIM) :: IDATEF (11)
+  INTEGER(KIND=JPIM) :: ISTEP
 
 END TYPE
 
+
+! IO server used for forecast
 TYPE(IO_SERV) :: IO_SERV_C001
 
 SAVE

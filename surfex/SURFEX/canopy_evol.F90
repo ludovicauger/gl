@@ -40,10 +40,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CSTS,        ONLY : XKARMAN
 USE MODD_CSTS,        ONLY : XG, XRD, XCPD, XP00
 USE MODD_SURF_PAR,    ONLY : XUNDEF
-USE MODD_CANOPY_TURB, ONLY : XCMFS, XCSHF, XALPSBL, XCED
+USE MODD_CANOPY_TURB, ONLY : XCMFS, XCSHF
 !
 USE MODI_RMC01_SURF
 USE MODI_CANOPY_EVOL_WIND
@@ -90,7 +89,7 @@ REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PFORC_Q   ! tendency of Hum. due to c
 REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDFORC_QDQ! formal derivative of the tendency of
 !                                                    ! Hum. due to canopy drag               (1/s)
 !
-REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PZ        ! heights of canopy levels              (m)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZ        ! heights of canopy levels              (m)
 REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZF       ! heights of bottom of canopy levels    (m)
 REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! depth   of canopy levels              (m)
 REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! depth between canopy levels           (m)

@@ -94,7 +94,7 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
+ & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN
 USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
@@ -176,7 +176,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudfi.intfb.h"
 #include "sudyn.intfb.h"
 #include "suecges.intfb.h"
-#include "suedyn.intfb.h"
 #include "suegem1a.intfb.h"
 #include "suegem1b.intfb.h"
 #include "suegem2.intfb.h"
@@ -213,6 +212,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sulfi.intfb.h"
 #include "sulsforc.intfb.h"
 #include "sumcc.intfb.h"
+#include "sumcclag.intfb.h"
 #include "sumddh.intfb.h"
 #include "sumode3.intfb.h"
 #include "sumoderr.intfb.h"
@@ -405,7 +405,7 @@ IF (LELAM) CALL SUELAP
 
 !*    Initialize vertical geometry
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
-CALL SUVERT
+CALL SUVERT(.TRUE.)
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN
@@ -462,7 +462,6 @@ ENDIF
 !*    Initialize Dynamics
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
-IF (LELAM) CALL SUEDYN
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
@@ -480,21 +479,23 @@ WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
 IF (NEINI == 2 .OR. NEINI == 4 .OR. LJCDFI ) THEN
   CALL SUFW
 ENDIF
-
 !*    Initialize Large Scale Forcings
 WRITE(NULOUT,*) '---- Set up large scale forcings ----------',CLINE
-IF (LSFORC) CALL SULSFORC(NULOUT)
+CALL SULSFORC(NULOUT)
 
 IF(NPHYINT > 0)CALL SUCOAPHY
 
 
 IF (.NOT.LR2D) THEN
-!*    Initialize Physics
-  WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
-  CALL SUPHY(NULOUT)
 !*    Initialize special keys for the climate version
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
+!*    Initialize Physics
+  WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
+  CALL SUPHY(NULOUT)
+!*    Initialize special keys for the climate version 2nd part
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
+  CALL SUMCCLAG(NULOUT)
 ENDIF
 
 !*    Initialize cumulated fluxes requests

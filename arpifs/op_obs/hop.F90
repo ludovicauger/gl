@@ -1430,19 +1430,14 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     ENDIF
 
-    IF (((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS)) THEN
-!.OR. &
-!       &((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
+    IF (((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
+       &((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
       ZCTOP5(:)=500.0_JPRB
       ZCAMT5(:)=0.0_JPRB
       DO JOBS=1, ILEN
-        ZCTOP5(JOBS)=SATHDR(JOBS,MDB_CLDPTOP3_AT_RADIANCE)
-        ZCAMT5(JOBS)=SATHDR(JOBS,MDB_CLDNE3_AT_RADIANCE)
+        ZCTOP5(JOBS)=SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)
+        ZCAMT5(JOBS)=SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)
       ENDDO
-    ENDIF
-    IF (((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
-      ZCTOP5(:)=500.0_JPRB
-      ZCAMT5(:)=0.0_JPRB
     ENDIF
 
     !*          4.5.5d Call radiative transfer model, RTTOV
@@ -2299,7 +2294,9 @@ IF ( .NOT.LCANARI ) THEN
     IOBDATE= ROBHDR(JOBS,MDBDAT)
     IOBTIME= ROBHDR(JOBS,MDBETM)
     CALL TIMDIF(IOBDATE,IOBTIME,ZTIME)
-    IF (ZTIME<=ZLEFTTM .OR. ZTIME>ZRIGHTM) THEN
+    ! V Guidard: Warning, TIMDIF has been modified in cy38 and the new treatment
+    ! of the output caused aborts, so old treatment is re-introduced
+    IF (ZTIME<ZLEFTTM .OR. ZTIME>ZRIGHTM) THEN
       write(nulerr,*)'HOP: Observation time out of range'
       write(nulerr,*)'HOP: ztime,zleft,zright=',ZTIME,ZLEFTTM,ZRIGHTM
       write(nulerr,*)'HOP: IOBDATE,IOBTIME=',IOBDATE,IOBTIME
@@ -2310,16 +2307,17 @@ IF ( .NOT.LCANARI ) THEN
     ELSE
       ZTIME=(ZTIME-ZLEFTTM)/(ZRIGHTM-ZLEFTTM)
       ZTIME=ZTIME * REAL(NPRTBINS,JPRB)
-      itime=-1
-      do jt=1,NPRTBINS
-        if (REAL(jt-1,JPRB)<ztime .and. ztime<=REAL(jt,JPRB)) itime=jt
-      enddo
-      IF (ITIME<1 .OR. ITIME>NPRTBINS) THEN
+!      itime=-1
+!      do jt=1,NPRTBINS
+!        if (REAL(jt-1,JPRB)<ztime .and. ztime<=REAL(jt,JPRB)) itime=jt
+!      enddo
+      ITIME=INT(ZTIME)+1
+      IF (ITIME<1 .OR. ITIME>NPRTBINS+1) THEN
         write(nulerr,*)'HOP: Error itime=',ITIME,ZTIME,ZLEFTTM,ZRIGHTM
         write(nulerr,*)'HOP: IOBDATE,IOBTIME=',IOBDATE,IOBTIME
         CALL ABOR1('HOP: Error itime')
       ENDIF
-      INDXTIME(JOBS)=ITIME
+      INDXTIME(JOBS)=MIN(NPRTBINS,ITIME)
     ENDIF
   ENDDO
 ENDIF

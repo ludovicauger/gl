@@ -9,6 +9,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
 
 !== The main driver to shuffle observational data using ODB software
 !  R. El Khatib 21-Jan-2011 Env.variable force_all <=> force selection of all observations
+!  V. Guidard   12-Jun-2012 Properly initialize new variable LL_ecmwf
 
 USE PARKIND1  ,ONLY   : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
@@ -95,7 +96,7 @@ IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1773,0)
 
-LL_ecmwf = .TRUE.
+LL_ecmwf = LECMWF
 
 !===================================================================
 write (log_io,*) 'shuffle_odb called with kandat=',kandat, &

@@ -150,7 +150,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=*),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
 LOGICAL,                          INTENT(IN)  :: OLAND_USE ! 
 INTEGER,                          INTENT(IN)  :: KI        ! number of points
@@ -172,20 +172,18 @@ INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
 !
-CHARACTER(LEN=*),                 INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=*),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
 CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
-!
 !
 INTEGER           :: ISWB     ! number of shortwave bands
 INTEGER           :: JTILE    ! loop counter on tiles
 INTEGER           :: IRESP    ! error return code
 INTEGER           :: ILUOUT   ! unit of output listing file
 INTEGER           :: ICH      ! unit of input chemical file
-INTEGER           :: IVERSION       ! surface version
 !
 REAL, DIMENSION(:,:), ALLOCATABLE                       :: ZFRAC_TILE     ! fraction of each surface type
 REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZDIR_ALB_TILE  ! direct albedo
@@ -228,10 +226,10 @@ IF (LNAM_READ) THEN
  !      
  CALL DEFAULT_SSO(CROUGH,XFRACZ0,XCOEFBE)
  CALL DEFAULT_CH_SURF_ATM(CCHEM_SURF_FILE,LCH_SURF_EMIS)
- CALL DEFAULT_DIAG_SURF_ATM(N2M,L2M_MIN_ZS,LSURF_BUDGET,LRAD_BUDGET, &
-                              LCOEF, LSURF_VARS,LFRAC,XDIAG_TSTEP,     &
-                              LDIAG_GRID,LSURF_BUDGETC,LRESET_BUDGETC, &
-                              LPROVAR_TO_DIAG, LSELECT       )                       
+ CALL DEFAULT_DIAG_SURF_ATM(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET, &
+                            LCOEF,LSURF_VARS,LSURF_BUDGETC,          &
+                            LRESET_BUDGETC,LSELECT, LPROVAR_TO_DIAG, &
+                            LDIAG_GRID, LFRAC, XDIAG_TSTEP )                       
  !
 ENDIF
 !
@@ -375,8 +373,6 @@ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !         Initialisation for IO
 !
 CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
-!
-CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,IRESP)
 !
 !*       2.8 Allocations and Initialization of diagnostics
 !

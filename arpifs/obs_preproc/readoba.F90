@@ -24,6 +24,7 @@ SUBROUTINE READOBA
 !        D.Dent        00-09-01 : convert from MPE to MPL
 !        C. Payan      13/04/07 : LMKCMARPL becomes a 2D array
 !        R. El khatib  21/01/11 : LLFULL arg to merge (neutral)
+!        V Guidard     12/06/11 : Properly initialize new variable LL_ecmwf
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +90,7 @@ END INTERFACE
 !                 -------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
-LL_ecmwf = .TRUE.
+LL_ecmwf = LECMWF
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)

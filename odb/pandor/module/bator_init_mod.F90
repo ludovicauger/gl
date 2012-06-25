@@ -251,15 +251,15 @@ SUBROUTINE bator_initloc
   ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
 
 ! AIREP : variables initialisees 2, 3, 4
-  ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
-                          & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
-                          & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
-                          & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB /)  
-  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
-  ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep vent
-                          & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
-                          & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
-                          & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
+  ECTERO(NAIREP,1,2,1:19)=(/ 1.4_JPRB, 1.3_JPRB, 1.2_JPRB, 1.1_JPRB, &    ! airep tempe
+                           & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB,  &
+                           & 1.1_JPRB, 1.2_JPRB, 1.3_JPRB, 1.4_JPRB, 1.5_JPRB, 1.6_JPRB, &
+                           & 1.7_JPRB, 1.8_JPRB, 2.1_JPRB /)  
+ !  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
+  ECTERO(NAIREP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.2_JPRB, &  ! airep vent
+                           & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB, 2.5_JPRB, 2.7_JPRB, 3.0_JPRB, &
+                           & 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, &
+                           & 3.2_JPRB, 3.3_JPRB, 3.8_JPRB /)
   ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
 
 ! NSATOB : variables initialisees 3, 4
@@ -291,16 +291,16 @@ SUBROUTINE bator_initloc
                          & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
                          & 36.0_JPRB /)  
   ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
-  ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
-                         & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
-                         & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
-                         & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
-  ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
+  ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.95_JPRB, 0.9_JPRB, 0.85_JPRB, &    ! tempes
+                         & 0.8_JPRB, 0.7_JPRB, 0.6_JPRB, 0.6_JPRB, 0.7_JPRB, 0.8_JPRB, &
+                         & 0.8_JPRB, 0.9_JPRB, 0.9_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB, &
+                         & 1.1_JPRB, 1.2_JPRB, 1.5_JPRB /)  
+  ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) * 1.3_JPRB
   ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
-  ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
-                         & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
-                         & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
-                         & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
+  ECTERO(NTEMP,1,3,1:19)=(/ 2.1_JPRB, 2.1_JPRB, 2.1_JPRB, 2.2_JPRB, &  ! vents
+                         & 2.2_JPRB, 2.2_JPRB, 2.3_JPRB, 2.4_JPRB, 2.5_JPRB, 2.6_JPRB, &
+                         & 2.7_JPRB, 2.8_JPRB, 2.8_JPRB, 2.9_JPRB, 2.9_JPRB, 2.9_JPRB, &
+                         & 3.0_JPRB, 3.1_JPRB, 3.8_JPRB /)
   ECTERO(NTEMP,1,4,1:19) = ECTERO(NTEMP,1,3,1:19)
   ECTERO(NTEMP,1,41,1:19) = ECTERO(NTEMP,1,3,1:19)
   ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)

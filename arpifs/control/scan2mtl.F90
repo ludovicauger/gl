@@ -48,6 +48,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !      J.Hague Mar 2011: Replace part with COBSALLTL for Observation Interpolation
 !      J.Hague Jun 2011: Add Call to COBSALL for YGOM5
 !      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
+!      V.Guidard 12-06-2012:temporary fix for ozone pointer in sigma_b computation
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,6 +210,10 @@ ELSEIF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
   ZPERTTS(1:NGPTOT)=ZPERTTSG(YRGSGEOM_NB%NUNIQUEGP(1:NGPTOT))
   DEALLOCATE(ZPERTTSG)
   CALL GSTATS(1046,0)
+  ! V. Guidard Temporary fix, should solved a better way
+  YO3%MP=6
+  YO3%MP5=6
+  ! End VG 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JKGLO,ICEND,IBL,IOFF)
   DO JKGLO=1,NGPTOT,NPROMA

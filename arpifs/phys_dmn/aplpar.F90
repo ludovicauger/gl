@@ -758,6 +758,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     2011-11-29 K-I. Ivarsson, L. Bengtsson: RK-scheme modifications   
 !     26-Jan-2012: F. Vana + I. Bastak-Duran - TOUCANS update + bugfixes 
 !     2012-04-24 F. Bouyssel: Bug correction on surface water fluxes with surfex
+!     2012-06-09 M. Mile: Bug correction for undefined z0;z0h at 0th step CALL ARO_GROUND_DIAG_Z0
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -1607,6 +1608,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "achmtls.intfb.h"
 #include "aro_ground_param.h"
 #include "aro_ground_diag.h"
+#include "aro_ground_diag_z0.h"
 #include "accvud.intfb.h"
 #include "acpcmt.intfb.h"
 #include "acmodo.intfb.h"
@@ -2276,7 +2278,17 @@ IF(LMPHYS) THEN
       ENDIF
     ENDDO
   ENDIF
-
+!
+! Define z0;z0h if it's necessary
+!
+  IF (LMSE.AND.(.NOT.LCOEFKTKE).AND.(.NOT.LCOEFK_TOMS).AND.KSTEP == 0) THEN
+  CALL ARO_GROUND_DIAG_Z0( KBL, KGPCOMP, &
+          & KFDIA-KIDIA+1, KIDIA, KFDIA, &
+          & NDGUNG, NDGUXG, NDLUNG, NDLUXG, &
+          & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
+          & LSURFEX_KFROM, &
+          & PGZ0(KIDIA:KFDIA), PGZ0H(KIDIA:KFDIA))
+  ENDIF
 !*
 !     ------------------------------------------------------------------
 !     5.- STRUCTURE ET CHAMPS DANS LA COUCHE LIMITE DE SURFACE
@@ -2395,13 +2407,13 @@ IF(LMPHYS) THEN
       CALL ACCLPH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
        & ZTHETAV,PAPHI,PAPHIF,PU,PV,ZTHETAVS, &
        & KCLPH,PCLPH,ZUGST,ZVGST)  
-      ZBLH(:)=PCLPH(:)
+      ZBLH(KIDIA:KFDIA)=PCLPH(KIDIA:KFDIA)
       IF (.NOT.LRAFTUR) THEN
         PUGST(KIDIA:KFDIA)=ZUGST(KIDIA:KFDIA)
         PVGST(KIDIA:KFDIA)=ZVGST(KIDIA:KFDIA)
       ENDIF
     ELSE
-      ZBLH(:)=PPBLH(:)
+      ZBLH(KIDIA:KFDIA)=PPBLH(KIDIA:KFDIA)
     ENDIF
 
       IF (LRAFTKE) THEN
@@ -2417,25 +2429,25 @@ IF(LMPHYS) THEN
           ! "z dependent" mixing length.
           !-------------------------------------------------
 
-          ZBLH(:)=1.0_JPRB/UHDIFV
+          ZBLH(KIDIA:KFDIA)=1.0_JPRB/UHDIFV
           CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.FALSE.,&
            & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
         ELSEIF((TRIM(CGMIXLEN) == 'TMC').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
 
-          ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))
+          ZBLH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,ZBLH(KIDIA:KFDIA)))
 
           !     Cubique du climat
           CALL ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
            &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZLMU,ZLMT)
         ELSEIF(TRIM(CGMIXLEN) == 'TM') THEN
-          ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))*XKLM
+          ZBLH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,ZBLH(KIDIA:KFDIA)))*XKLM
 
           !     Ancienne formulation pour Lm
           CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.FALSE.,&
             & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
 
           !     Cubique du climat pour Lh
-          ZBLH(:)=ZBLH(:)/XKLM
+          ZBLH(KIDIA:KFDIA)=ZBLH(KIDIA:KFDIA)/XKLM
           CALL ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
            &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZZLMT,ZLMT)
         ELSEIF(TRIM(CGMIXLEN) == 'AY') THEN
@@ -2606,7 +2618,7 @@ IF(LMPHYS) THEN
      & PQICE, PQLI, PTKE, ZPRODTH_CVPP, ZNLAB, ZNLABCVP, &
      & ZKTROV, ZKUROV, ZXTROV, ZXUROV, &
      & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE, ZTKE1)
-    PCLPH(:)=MIN(XMAXLM,MAX(XMINLM,PCLPH(:)))
+    PCLPH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,PCLPH(KIDIA:KFDIA)))
   ENDIF
 
 
@@ -3576,7 +3588,7 @@ IF(LMPHYS) THEN
     ! ------------------------------------------------------
 
     IF((TRIM(CGMIXLEN) == 'TM').OR.(TRIM(CGMIXLEN) == 'TMC')) THEN
-      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
+      ZBLH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,PPBLH(KIDIA:KFDIA)))
       CALL ACPBLHTM ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,&
        & PAPHI, PAPHIF, PDELP, PCP,&
        & ZQV, PT, PU, PV,PAPRSF,PR,&
@@ -3584,8 +3596,8 @@ IF(LMPHYS) THEN
        & ZPCLS, PTCLS,PQCLS,&
        & PFCS,PFCLL,PFCLN,PLHS, PGZ0, &
        & KCLPH,ZBLH,ZUGST,ZVGST)
-      PPBLH(:)=ZBLH(:)
-      PCLPH(:)=ZBLH(:)
+      PPBLH(KIDIA:KFDIA)=ZBLH(KIDIA:KFDIA)
+      PCLPH(KIDIA:KFDIA)=ZBLH(KIDIA:KFDIA)
       IF (.NOT.LRAFTUR) THEN
         PUGST(KIDIA:KFDIA)=ZUGST(KIDIA:KFDIA)
         PVGST(KIDIA:KFDIA)=ZVGST(KIDIA:KFDIA)
@@ -3622,7 +3634,7 @@ IF(LMPHYS) THEN
        CALL AROCLDIA(KIDIA,KFDIA, KLON, KLEV,&
         & PUCLS, PVCLS, ZTKE1, PAPHIF, POROG,&
         & PUGST, PVGST, ZBLH, KCLPH)
-       PCLPH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))
+       PCLPH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,ZBLH(KIDIA:KFDIA)))
     ENDIF
 
   ENDIF ! LVDIF

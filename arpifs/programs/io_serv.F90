@@ -1,5 +1,12 @@
 PROGRAM IO_SERV
 
+!**** *IO_SERV*  - Standalone IO server
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV_C001

@@ -1,5 +1,13 @@
 SUBROUTINE IO_SERV_SEND (YDIOS, PBUF, KPRIOS)
 
+!**** *IO_SERV_SEND*  - Send data to the IO server (model side)
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,   ONLY : IO_SERV,                        &
@@ -16,8 +24,11 @@ USE MPL_DATA_MODULE, ONLY : &
 
 IMPLICIT NONE
 
+! IO server
 TYPE(IO_SERV),      INTENT (INOUT)        :: YDIOS
+! Buffer to be sent
 REAL(KIND=JPRB),    POINTER               :: PBUF(:,:)
+! IO server task rank
 INTEGER(KIND=JPIM), INTENT (IN), OPTIONAL :: KPRIOS
 
 #include "abor1.intfb.h"
@@ -37,7 +48,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_SEND',0,ZHOOK_HANDLE)
 
 LLSEND = YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV
-
 
 YDIOS%NIO_SERV_TAG=YDIOS%NIO_SERV_TAG+1
 ITAG=YDIOS%NIO_SERV_TAG
@@ -86,6 +96,7 @@ IF (YDIOS%NIO_SERV_METHOD == NIO_SERV_SEND_BLOCKING_STD) THEN
 ELSEIF (YDIOS%NIO_SERV_METHOD == NIO_SERV_SEND_NON_BLOCKING_STD) THEN
 
 
+! Check buffer was allocated by the IO server
   YLIOBL => NULL ()
   DO I = 1, YDIOS%NIO_SERV_BUF_CURSIZE
     IF (ASSOCIATED (PBUF, YDIOS%IO_SERV_BUF (I)%R)) THEN

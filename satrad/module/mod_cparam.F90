@@ -56,7 +56,7 @@ MODULE MOD_CPARAM
   Integer(Kind=jpim), PARAMETER :: jpnsat = 60       ! Max no sensors to be used 
   !----------------------------------------------------------------------
   !Global parameters normally not changed by users
-  Integer(Kind=jpim), PARAMETER :: jplev  = 43       ! No. of pressure levels
+  Integer(Kind=jpim), PARAMETER :: jplev  = 44       ! No. of pressure levels
   Integer(Kind=jpim), PARAMETER :: jpnav  =  8       ! No. of profile variables
   Integer(Kind=jpim), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   Integer(Kind=jpim), PARAMETER :: jpnssv =  6       ! No. of skin variables

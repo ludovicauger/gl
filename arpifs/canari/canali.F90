@@ -34,7 +34,7 @@ USE SURFACE_FIELDS_MIX  , ONLY : YSP_CID
 USE YEMGEO   , ONLY : ELON1    ,ELON2     ,ELAT1       ,ELAT2
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF   ,&
- & LMESCAN, LVARSIGO, LCORGRADT
+ & LMESCAN, LVARSIGO
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   , &
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,LECSST   ,&
@@ -90,7 +90,6 @@ NCAPLS=0
 LCORRF=.FALSE.
 LMESCAN=.FALSE.
 LVARSIGO=.FALSE.
-LCORGRADT=.TRUE.
 
 !  - 1.2 -  lecture de NALORI
 
@@ -99,7 +98,7 @@ READ (NULNAM,NALORI,ERR=701,END=713)
 
 !  - 1.3 -  impression de NALORI
 
-WRITE (NULOUT,811) RCALPH, LCORRF, LMESCAN, LVARSIGO, LCORGRADT
+WRITE (NULOUT,811) RCALPH, LCORRF, LMESCAN, LVARSIGO
 
 !--------------------------------------------------------------------
 !  - 2 -  Initialisation et impression de NACTEX.
@@ -608,8 +607,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  & ' RCALPH = alpha                                   : ',F6.2,/,&
  & ' LCORRF = nouvelle fonction correlation pour T2m/H2m : .',L1,'.',/,&
  & ' LMESCAN= MESAN fonction correlation dans CANARI pour T2m/H2m : .',L1,'.',/,&
- & ' LVARSIGO= Variable Sigma_o pour T2m : .',L1,'.',/,&
- & ' LCORGRADT= Correction avec le grad T standard   : .',L1,'.')
+ & ' LVARSIGO= Variable Sigma_o pour T2m : .',L1,'.')
 
 812 FORMAT(/,' Impression de QAMCOK ',/,&
  & ' -------------------- ',/,&

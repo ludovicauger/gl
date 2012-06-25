@@ -19,5 +19,5 @@ CREATE VIEW satbody_gpsro AS
     FROM timeslot_index, index, hdr, sat, gnssro, gnssro_body
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset
-     AND obstype = $satem AND codetype = $gpsro
+     AND obstype = $limb AND codetype = $gpsro
 ;

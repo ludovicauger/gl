@@ -149,6 +149,9 @@ WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
 CALL SUMSC(NULOUT)
 
+!*   (Start) Initialize Universal constants
+CALL SUCST_IFSAUX
+
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
 CALL SUARG
@@ -200,7 +203,6 @@ CALL SUNMI
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
 CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
-CALL SUCST_IFSAUX
 
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
@@ -299,7 +301,6 @@ CALL SUALLO
 IF(LELAM) CALL SUELLO
 
 CALL GSTATS(1934,1)
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',1,ZHOOK_HANDLE)

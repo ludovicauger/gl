@@ -1,27 +1,31 @@
-SUBROUTINE INIT_DST(HPROGRAM  &! Program calling unit
-       )  
+SUBROUTINE INIT_DST(HPROGRAM,  &    ! Program calling unit
+                  KSIZE_NATURE_P, & ! Number of nature points in a patch
+                  KR_NATURE_P, &    ! Mask from patch --> nature vectors
+                  KPATCH, &         ! Maximum number of patches
+                  PVEGTYPE_PATCH  ) ! fraction (in a nature point) of a vegtype for a patch
 
 USE MODD_DST_n
 USE MODD_DST_SURF
-USE MODD_ISBA_n, ONLY:          &
-        NSIZE_NATURE_P          & ! Number of nature points in a patch
-       ,NR_NATURE_P             & ! Mask from patch --> nature vectors
-       ,NPATCH                  & ! Maximum number of patches
-       ,XVEGTYPE_PATCH            ! fraction (in a nature point) of a vegtype for a patch  
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK
 USE MODD_SURF_ATM_n,     ONLY : NSIZE_NATURE   ! Number of nature points
 !
-USE MODI_GET_VEGTYPE_2_PATCH_MASK
 USE MODI_GET_LUOUT
+USE MODI_GET_VEGTYPE_2_PATCH_MASK
+USE MODI_ABOR1_SFX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
-
+!
 !PASSED VARIABLES
 CHARACTER(LEN=6)      :: HPROGRAM              !Passing unit
-
+!
+INTEGER, DIMENSION(:), INTENT(IN) :: KSIZE_NATURE_P
+INTEGER, DIMENSION(:,:), INTENT(IN) :: KR_NATURE_P
+INTEGER, INTENT(IN)  :: KPATCH
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PVEGTYPE_PATCH
+!
 !LOCAL VARIABLES
 CHARACTER(LEN=4)    :: CRGUNIT               ! type of log-normal geometric mean radius
 INTEGER             :: JVEG                  ! Counter for vegetation classes
@@ -68,23 +72,24 @@ ELSEIF (CEMISPARAM_DST.EQ."alf98".OR.CEMISPARAM_DST.eq."EXPLI") THEN  !  Alfaro 
   XEMISRADIUS_INI_DST(:) = 0.5*(/ 1.5, 6.7, 14.2 /)      ! [um] Mass median radius BSM96 p. 73 Table 2
   XEMISSIG_INI_DST   (:) = (/1.70, 1.60, 1.50/)          ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
   XMSS_FRC_SRC_INI   (:) = (/0.01, 0.19, 0.8 /)          ! [frc] Mass fraction BSM96 p. 73 Table 2  
-ELSEIF (CEMISPARAM_DST.EQ."AMMA") THEN ! Default: New distribution from AMMA
+ELSEIF (CEMISPARAM_DST.EQ."AMMA ") THEN ! Default: New distribution from AMMA
   XFLX_MSS_FDG_FCT = 60.e-4
   CRGUNIT   = 'NUMB' 
   XEMISRADIUS_INI_DST(:) = 0.5*(/ 0.078, 0.641, 5.00 /)  ! [um] Number median radius 
   XEMISSIG_INI_DST   (:) = (/ 1.75,  1.76, 1.70/)        ! [frc] Geometric standard deviation 
   XMSS_FRC_SRC_INI   (:) = (/0.008, 0.092, 0.99/)        ! [frc] Mass fraction  
-ELSEIF (CEMISPARAM_DST.EQ."CRUM") THEN ! Default: New distribution from AMMA
+ELSEIF (CEMISPARAM_DST.EQ."CRUM ") THEN ! Default: New distribution from AMMA
   XFLX_MSS_FDG_FCT = 10.e-4
   CRGUNIT   = 'NUMB' 
   XEMISRADIUS_INI_DST(:) = 0.5*(/ 0.078, 0.641, 5.00 /)  ! [um] Number median radius 
   XEMISSIG_INI_DST   (:) = (/  1.75,   1.76, 1.70   /)   ! [frc] Geometric standard deviation   
   XMSS_FRC_SRC_INI   (:) = (/0.0005, 0.0029, 0.9966/)    ! [frc] Mass fraction  
 ELSE
-  WRITE(*,*) " FATAL ERROR "
-  WRITE(*,*) " YOU MUST DECIDE THE EMISSIUON PARAMETERIZATION, YOU USES "
-  WRITE(*,*) " CEMISPARAM_DST = ",CEMISPARAM_DST," AND IT IS NOT DEFINED "
-  WRITE(*,*) " see init_dstn.f90 to see what dust parameterization is available. "
+  WRITE(ILUOUT,*) " FATAL ERROR "
+  WRITE(ILUOUT,*) " YOU MUST DECIDE THE EMISSIUON PARAMETERIZATION, YOU USES "
+  WRITE(ILUOUT,*) " CEMISPARAM_DST = ",CEMISPARAM_DST," AND IT IS NOT DEFINED "
+  WRITE(ILUOUT,*) " see init_dstn.f90 to see what dust parameterization is available. "
+  CALL ABOR1_SFX("INIT_DST: CEMISPARAM_DST not defined ")
 ENDIF
 !
 DO JMODE=1,NDSTMDE
@@ -125,42 +130,42 @@ Z0_EROD_DST(1) = 30.d-6    !m (30 um)
 Z0_EROD_DST(2) = 200.d-6   !m (200 um) 
 !
 !Allocate memory for dust emitter surface vectors in patch vectors
-IF (.NOT.ASSOCIATED(NSIZE_PATCH_DST)) ALLOCATE(NSIZE_PATCH_DST(NVEGNO_DST,NPATCH))
+IF (.NOT.ASSOCIATED(NSIZE_PATCH_DST)) ALLOCATE(NSIZE_PATCH_DST(NVEGNO_DST,KPATCH))
 !
-DO JPATCH = 1,NPATCH
+DO JPATCH = 1,KPATCH
   DO JVEG = 1,NVEGNO_DST
     !Count all the points in the patch where you have dust emitter vegetation
-    NSIZE_PATCH_DST(JVEG,JPATCH) = COUNT(XVEGTYPE_PATCH(:,NVT_DST(JVEG),JPATCH) > 0.) 
+    NSIZE_PATCH_DST(JVEG,JPATCH) = COUNT(PVEGTYPE_PATCH(:,NVT_DST(JVEG),JPATCH) > 0.) 
   ENDDO
 ENDDO
 !
 !Find the largest dust emitter vector in any patch
 !ALLOCATE (NSIZE_LARGEST_DST)
 ISIZE_LARGEST_DST = 0
-DO JPATCH=1,NPATCH
+DO JPATCH=1,KPATCH
   DO JVEG = 1,NVEGNO_DST
     ISIZE_LARGEST_DST = max(ISIZE_LARGEST_DST,NSIZE_PATCH_DST(JVEG,JPATCH))
   ENDDO
 ENDDO
 !
 !Allocate memory for NR_PATCH_DST mask translate from patch vector to dust vector
-ALLOCATE(NR_PATCH_DST(ISIZE_LARGEST_DST,NVEGNO_DST,NPATCH))
+ALLOCATE(NR_PATCH_DST(ISIZE_LARGEST_DST,NVEGNO_DST,KPATCH))
 !
 !Initialize the mask array
 NR_PATCH_DST(:,:,:)=0
 !
 !Get values from the dust emitter vegetation mask
-DO JPATCH=1,NPATCH
+DO JPATCH=1,KPATCH
   DO JVEG=1,NVEGNO_DST
     JVEG_IN = NVT_DST(JVEG)          ! Get the real vegtype index
     CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT,    &
              NSIZE_PATCH_DST(JVEG,JPATCH),             &!I Size of dust emitter vector
-             NSIZE_NATURE_P(JPATCH),                   &!I Size of patch vector
+             KSIZE_NATURE_P(JPATCH),                   &!I Size of patch vector
              NSIZE_NATURE,                             &!I Size of nature vector
-             NR_NATURE_P,                              &!I Mask from patch to nature
-             XVEGTYPE_PATCH,                           &!I Fraction of vegtype of nature point within jpatch 
+             KR_NATURE_P,                              &!I Mask from patch to nature
+             PVEGTYPE_PATCH,                           &!I Fraction of vegtype of nature point within jpatch 
              NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH),  &!O Part of mask array to fill with values
-             NPATCH,                                   &!I Number of possible patches
+             KPATCH,                                   &!I Number of possible patches
              JPATCH,                                   &!I Index of patch in question
              JVEG_IN                                  &!I Index of vegtype in question
              )  

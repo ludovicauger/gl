@@ -1,7 +1,7 @@
 
 !     ###################################################################
       SUBROUTINE OI_HOR_EXTRAPOL_SURF(NDIM,PLAT_IN,PLON_IN,PFIELD_IN, &
-                                         PLAT,PLON,PFIELD,PZS,OINTERP)  
+                                         PLAT,PLON,PFIELD,OINTERP,PZS)  
 !     ###################################################################
 !
 !!**** *OI_HOR_EXTRAPOL_SURF* extrapolate a surface field
@@ -40,10 +40,8 @@
 !*    0.     DECLARATION
 !            -----------
 !
-!
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XPI
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -60,8 +58,8 @@ REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
 REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
 REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
 REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PFIELD   ! field on grid mesh
-REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PZS      ! surface height
 LOGICAL,DIMENSION(NDIM),  INTENT(IN)     :: OINTERP  ! .true. where physical value is needed
+REAL,   DIMENSION(NDIM), OPTIONAL, INTENT(IN) :: PZS      ! surface height
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -114,7 +112,7 @@ DO JI=1,NDIM
   ZLON=PLON(JI)
   ZFIELD=PFIELD(JI)
   ZCOSLA=COS(ZLAT*ZCONV)
-  ZZS_OUT=PZS(JI)  
+  IF (PRESENT(PZS)) ZZS_OUT=PZS(JI) 
 !
 !*      4.2  extrapolation with nearest valid point
 !            --------------------------------------
@@ -134,7 +132,10 @@ DO JI=1,NDIM
       END IF
     END IF
   END DO
-  PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065  
+  IF (PRESENT(PZS)) THEN
+    PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065
+  ENDIF  
+
 
 END DO
 IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)

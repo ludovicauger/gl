@@ -1,7 +1,11 @@
 SUBROUTINE IO_SERV_RECLAIM_BUF_SPACE (YDIOS, LDWAIT, KPENDING)
 
-! LDWAIT==.TRUE. forces MPI to wait until a request has completed
-! KPENDING is the number of pending requests (on output)
+!**** *IO_SERV_RECLAIM_BUF_SPACE*  - Wait for a MPI request to complete
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
 
 ! The IO_SERV_BUF array is reordered; pending requests are at the
 ! beginning, then come requests which have completed, and eventually
@@ -23,7 +27,9 @@ USE MPL_TESTSOME_MOD,  ONLY : MPL_TESTSOME
 IMPLICIT NONE
 
 TYPE(IO_SERV),      INTENT (INOUT) :: YDIOS
+! LDWAIT==.TRUE. forces MPI to wait until a request has completed
 LOGICAL,            INTENT (IN)    :: LDWAIT
+! Number of pending requests (on output)
 INTEGER(KIND=JPIM), INTENT (OUT)   :: KPENDING
 
 #include "io_serv_log.intfb.h"
@@ -68,12 +74,15 @@ IF (LDWAIT .AND. YDIOS%LWARN) THEN
 ENDIF
 
 IF (LLSEND) THEN
+
   CALL MPL_TESTSOME (KARRAY_OF_REQUESTS=IARRAY_OF_REQUESTS,       &
                    & KARRAY_OF_INDICES=IARRAY_OF_INDICES,         &
                    & KARRAY_OF_INDICES1=IARRAY_OF_INDICES1,       &
                    & KOUTCOUNT=IOUTCOUNT, KOUTCOUNT1=IOUTCOUNT1,  &
                    & LDWAIT=LDWAIT, CDSTRING='IO_SERV_RECLAIM_BUF_SPACE')
+
 ELSE
+
   IF (LDWAIT) THEN
     IARRAY_OF_INDICES   = (/ (IREQ, IREQ = 1, YDIOS%NIO_SERV_BUF_CURSIZE) /)
     IOUTCOUNT           = YDIOS%NIO_SERV_BUF_CURSIZE
@@ -85,10 +94,10 @@ ELSE
     IARRAY_OF_INDICES1  = (/ (IREQ, IREQ = 1, YDIOS%NIO_SERV_BUF_CURSIZE) /)
     IOUTCOUNT1          = YDIOS%NIO_SERV_BUF_CURSIZE
   ENDIF
+
 ENDIF
 
 IF (YDIOS%LDBUG) THEN
-  
   WRITE (CLMESS, '("reclaimed count=""",I3.3,""" pending=""",I3.3,"""")') &
                   & IOUTCOUNT, IOUTCOUNT1
   CALL IO_SERV_LOG (YDIOS, CLMESS)
@@ -96,8 +105,8 @@ ENDIF
 
 IF (IOUTCOUNT > 0) THEN
 
-  ! repack buffer list : pending requests at the beginning, satisfied requests
-  ! at the end of the list
+! repack buffer list : pending requests at the beginning, satisfied requests
+! at the end of the list
   YLISMB = YDIOS%IO_SERV_BUF (1:YDIOS%NIO_SERV_BUF_CURSIZE) ! temp copy
   YDIOS%IO_SERV_BUF (1:IOUTCOUNT1)                      = YLISMB (IARRAY_OF_INDICES1 (1:IOUTCOUNT1))
   YDIOS%IO_SERV_BUF (IOUTCOUNT1+1:IOUTCOUNT1+IOUTCOUNT) = YLISMB (IARRAY_OF_INDICES  (1:IOUTCOUNT))

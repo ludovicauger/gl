@@ -1,5 +1,13 @@
 SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
 
+!**** *IO_SERV_LOG*  - Write IO serv log (XML format)
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV,              &
@@ -8,9 +16,13 @@ USE YOMLUN,     ONLY : NUIO_SERV_LOG
 
 IMPLICIT NONE
 
+! IO server
 TYPE (IO_SERV),      INTENT (INOUT)        :: YDIOS
+! String to be printed
 CHARACTER (LEN=*),   INTENT (IN), OPTIONAL :: CDMESS
+! XML tag : 1 = opening tag, 2 = closing tag, 3 = open/close
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KTYPE
+! Close IO serv log
 LOGICAL,             INTENT (IN), OPTIONAL :: LDCLOSE
 
 CHARACTER(LEN=32)   :: CLIO_SERV_LOG

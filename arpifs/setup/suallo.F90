@@ -53,6 +53,7 @@ SUBROUTINE SUALLO
 !      A. Fouilloux (sep 2009) : remove call to sualobs
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TVAB, TVETA, TVSLETA, TCSGLEG
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
+!      K. Yessad (Apr 2012): allocation of NVAUTF and NVAUTH moved in SUVERT.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +67,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NIOLEVG   ,&
  & NDGENG   ,NFLEVL   ,NFLEVG   ,&
  & NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
- & NXMAX    ,NXPECG   ,NTMAX    ,NRLEVX
+ & NXMAX    ,NXPECG   ,NTMAX
 USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
@@ -240,10 +241,8 @@ IF (LVERTFE) THEN
 ENDIF
 IF (LSLAG) THEN
   ALLOCATE(YRVSLETA%VCUICO(4,0:NFLEVG-1))
-  ALLOCATE(YRVSLETA%NVAUTF(0:NRLEVX))
   IF (LNHDYN.AND.LGWADV) THEN
     ALLOCATE(YRVSLETA%VCUICOH(4,0:NFLEVG))
-    ALLOCATE(YRVSLETA%NVAUTH(0:NRLEVX))
   ENDIF
 
   ! ky: for VSLD.. arrays it is recommended to allocate them

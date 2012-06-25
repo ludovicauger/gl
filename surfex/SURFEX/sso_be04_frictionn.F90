@@ -1,5 +1,5 @@
 !     ###############################################################################
-SUBROUTINE SSO_BE04_FRICTION_n(PTSTEP,PUREF,PRHOA,PU,PV,PPEW_A_COEF,PPEW_B_COEF,PSFU, PSFV)
+SUBROUTINE SSO_BE04_FRICTION_n(PTSTEP,PUREF,PRHOA,PU,PV,PSFU, PSFV)
 !     ###############################################################################
 !
 !!****  *SSO_BE04_FRICTION_n * - Computes subgrid-scale orography friction
@@ -51,8 +51,6 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF     ! Wind forcing height            
 REAL, DIMENSION(:), INTENT(IN)    :: PRHOA     ! air density                           (kg/m3)
 REAL, DIMENSION(:), INTENT(IN)    :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(:), INTENT(IN)    :: PV        ! meridian wind                         (m/s)
-REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF! implicit coefficients
-REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF! needed if HCOUPLING='I'
 REAL, DIMENSION(:), INTENT(INOUT) :: PSFU      ! zonal momentum flux                   (Pa)
 REAL, DIMENSION(:), INTENT(INOUT) :: PSFV      ! meridian momentum flux                (Pa)
 !
@@ -146,13 +144,26 @@ ZFORC_E(:,:) = 0.
 ZDFORC_EDE(:,:) = 0.
 !
 !* computes tendencies on wind and Tke due to subgridscale orography
-CALL SSO_BELJAARS04(II,NLVL,XZ,XZF,XDZ,XDZF,ZSSO_STDEV,XU,XTKE,    &
-                     ZFORC_U,ZDFORC_UDU                            )
+CALL SSO_BELJAARS04( II,NLVL,XZ,ZSSO_STDEV,XU,ZFORC_U,ZDFORC_UDU )
 !
 !-------------------------------------------------------------------------------------
 !
 !*      3.    Computes coefficients for implicitation
 !             ---------------------------------------
+!
+ZTA     (:) = XUNDEF
+ZQA     (:) = XUNDEF
+ZPA     (:) = XUNDEF
+ZSFLUX_T(:) = XUNDEF
+ZSFLUX_Q(:) = XUNDEF
+ZT        (:,:) = XUNDEF
+ZQ        (:,:) = XUNDEF
+ZLMO      (:,:) = XUNDEF
+ZP        (:,:) = XUNDEF
+ZFORC_T   (:,:) = XUNDEF
+ZDFORC_TDT(:,:) = XUNDEF 
+ZFORC_Q   (:,:) = XUNDEF
+ZDFORC_QDQ(:,:) = XUNDEF
 !
 CALL CANOPY_EVOL(II, NLVL, PTSTEP, 2, XZ, ZWIND, ZTA, ZQA, ZPA, PRHOA,    &
                  ZSFLUX_U, ZSFLUX_T, ZSFLUX_Q,                            &

@@ -1,5 +1,13 @@
 SUBROUTINE IO_SERV_TERMINATE (YDIOS)
 
+!**** *IO_SERV_TERMINATE*  - Send STOP messages to all IO server tasks
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,       ONLY : JPIM, JPRB
 USE YOMIO_SERV,     ONLY : IO_SERV,              &
                          & NIO_SERV_PROCESS_RECV

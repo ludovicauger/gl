@@ -204,13 +204,13 @@
          IC=IC+1
          
          IF (LINITP) CFILEIN = 'PREP.txt'
-         CALL INIT_IO_SURF_n('ASCII ','FULL  ','SURF  ','READ ')
+         CALL INIT_IO_SURF_n('ASCII ',CMASK,'SURF  ','READ ')
          CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
          IF (.NOT.GFOUND .AND. LINITP)THEN
            ! Search now in PGD file
            CALL END_IO_SURF_n('ASCII ')
            CFILEIN = 'PGD.txt'
-           CALL INIT_IO_SURF_n('ASCII ','FULL  ','SURF  ','READ ')
+           CALL INIT_IO_SURF_n('ASCII ',CMASK,'SURF  ','READ ')
            CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
          ENDIF
          IF (.NOT.GFOUND) CALL ERR_STOP(HREC,CFILEIN,NLUOUT)

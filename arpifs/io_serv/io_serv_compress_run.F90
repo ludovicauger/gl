@@ -1,5 +1,13 @@
 SUBROUTINE IO_SERV_COMPRESS_RUN (YDIOS)
 
+!**** *IO_SERV_COMPRESS_RUN*  - Run compress step + write if MT is off
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
+
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV

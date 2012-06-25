@@ -118,6 +118,7 @@ SUBROUTINE SUDIM1
 !      K. YESSAD (Nov 2011): move GFL set-up in SUGFL1.
 !      K. YESSAD (Nov 2011): move (NFLSUL,NFLSA,NFLEN) calc. from SUDIM2 to SUDIM1.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables + bounds checking issue
+!      K. Yessad (Apr 2012): optimise calculation of NRLEVX (final value comp. in SUVERT).
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -233,7 +234,9 @@ NDGUXG= NDGLG
 NDLUNG= 1
 NDLUXG= NDLON
 
-NRLEVX=480000
+! provisional value to avoid uninitialised value in configurations which do not call SUVERT;
+! recomputed in SUVERT when actually useful
+NRLEVX=1
 
 NFAUX =0
 NPPM=4
@@ -583,7 +586,6 @@ IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN
   ELSE
     LUVDER=.TRUE.
   ENDIF
-  IF (.NOT.LSLAG) NRLEVX=1
   IF(NCONF == 701)THEN
     LADER=.FALSE.
   ELSE
@@ -604,7 +606,6 @@ ELSEIF(LR2D) THEN
   NCOM=0
   NFLEVG=1
   NIOLEVG=1
-  NRLEVX=1
   LSPT = .FALSE.
   NFC2D = 1
   LVOR=.TRUE.
@@ -619,7 +620,6 @@ ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   NCOM=0
   NFLEVG=1
   NIOLEVG=1
-  NRLEVX=1
   LVOR=.FALSE.
   LADER=.FALSE.
   LUVDER=.FALSE.

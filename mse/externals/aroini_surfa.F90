@@ -13,7 +13,8 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
-!!****  *INI_SURF* - routine to initialize externalised surface things for AROME
+!!****  *INI_SURF* - routine to initialize externalised surface things for AROME;
+!!                   Parameters from the model are duplicated in this routine
 !!
 !!    PURPOSE
 !!    -------
@@ -54,6 +55,7 @@
 !!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
 !!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
 !!     P.Marguinaud 07/2001 - Use YSURFEX_CACHE_IN
+!!     P.Marguinaud 01/2012 - Create from aroini_surf.F90
 !!     R. El Khatib 29/2012 - Surfex output listing driven by the host model
 !-------------------------------------------------------------------------------
 !
@@ -147,6 +149,7 @@ INTEGER(KIND=JPIM), INTENT(IN)     :: KGPGLO    ! DIM of array excepted for Gaus
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+CHARACTER(LEN=32)  :: YDESFM         ! .des file name
 LOGICAL :: LLFA
 INTEGER :: IGPCOMP
 INTEGER :: IRESP
@@ -210,18 +213,11 @@ NPROMA=KPROMA
 
 CALL ALLOC_SURFEX(NBLOCKTOT)
 
-CALL READ_ALL_NAMELISTS('AROME ','ALL',.FALSE.)
+LLFA=(CFILETYPE == 'FA')
 
 CMODE='RUN   '
-!
 LGAUSS=.NOT.LDELAM
 NGPTOTG=KGPGLO
-!    Ouverture fichier FM-initial
-!
-LLFA=.FALSE.
-IF(CFILETYPE == 'FA') THEN
-  LLFA=.TRUE.
-ENDIF
 CFILE=CDSURFEX_FNAME
 ! warning : CFILE 28 char only (too short !!)  while CDSURFEX_FNAME 128
 ! REK
@@ -239,6 +235,13 @@ ELSE
   ENDIF
 ENDIF
 
+IF(.NOT.LLFA) THEN
+  YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
+  CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
+ENDIF
+
+CALL READ_ALL_NAMELISTS('AROME ','ALL',.FALSE.)
+
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFA',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE AROINI_SURFA

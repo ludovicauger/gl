@@ -1624,7 +1624,10 @@ ELSE ! Read on all processors
       ENDDO
 
     ELSE
-     
+      IF (.NOT.ALLOCATED(mpredxcnt)) ALLOCATE(mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+      IF (.NOT.ALLOCATED(apredmean)) ALLOCATE(apredmean(0:jpmxnpred,1:jpmxngroup))
+      IF (.NOT.ALLOCATED(apredxcov)) ALLOCATE(apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+ 
       DO jg = 1, nobgroup
       
         READ(iultmp,'(a)') cline
@@ -1933,7 +1936,7 @@ CASE (5) ! configuration options (traj)
   WRITE(nulout,'(/,a)') 'Bias group options (traj):'  
   DO jg = 1, nobgroup
     IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
-     & WRITE(nulout,'(2(a,i0),2(a,es6.1e1),2(a,i0),(a,l1))') &
+     & WRITE(nulout,'(2(a,i0),2(a,es6.1e1),(a,i0),(a,l1))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &

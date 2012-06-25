@@ -63,15 +63,21 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
+!      P.Marguinaud   : 26-Apr-2012 : Adapt for IO server (compression now performed
+!                                     in PREPACKA1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NSCRTCH
-USE YOMDIM   , ONLY : NSEFRE
+USE YOMDIM   , ONLY : NSEFRE, NSMAX, NMSMAX
 USE YOMFPD   , ONLY : NLAT, NLON, NCPLSIZE, NBITEXP, NBITMANT, &
                     & LWRITECOMPACT
+USE YEMDIM   , ONLY : NISMAX
+USE YEMLAP   , ONLY : NCPL4M
+USE YOMCT0   , ONLY : LELAM 
+
 
 IMPLICIT NONE
 
@@ -116,7 +122,7 @@ INTERFACE
 #include "compact.h"
 END INTERFACE
 
-#include "spreord.intfb.h"
+#include "prepacka1.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREPACKA',0,ZHOOK_HANDLE)
@@ -163,15 +169,9 @@ IF (KDOM > 1) THEN
 ENDIF
 
 DO JD=1,KDOM
+
   CALL FANOUV(IREP,IUNTIN,LLNOM,CLNAME,CLSTTU,LLERFA,LLIMST,INIMES,&
    & INBARP,INBARI,CDLEC(JD))  
-  CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-! data should be reordered only if packing type is not -1 and not 3
-  IF (KGRIB==-1 .OR. KGRIB==3) THEN
-    INGRIG=-1
-  ELSE
-    INGRIG=0
-  ENDIF  
 
 !*    2.    PACK FIELDS
 !           -----------
@@ -186,26 +186,11 @@ DO JD=1,KDOM
         ZFIELD(1,JI)=PREAL(KSTART(JD)-1+JI,JFLD)
       ENDDO 
       
-!*        2.2 Prepare for packing
+      CALL PREPACKA1 (KBITS (JFLD), IUNTIN, KGRIB, LDCOSP, KLEN (JD), KLENPACK (JD), CDPREF (JFLD), &
+                    & KLEV (JFLD), CDSUFF (JFLD), ZFIELD, NSEFRE, LELAM, NSMAX, NMSMAX, NCPL4M, &
+                    & NISMAX, KLONGA (JFLD,JD), KNOMA (JFLD,JD) , CDNOMA (JFLD,JD), ZVALCO)
 
-      IF (KBITS(JFLD) > JPMAXBIT) THEN
-        ICOD=INGRIG
-      ELSE
-        ICOD=KGRIB
-      ENDIF
-!     Prevent abort in FAGOTE :
-      IBIT=MIN(JPMAXBIT,KBITS(JFLD))
-      CALL FAGOTE(IREP,IUNTIN,ICOD,IBIT,IBIT,ISTRON,IPUILA,IDMOPL)
-
-!*        2.3 Pack
-
-      IF (LDCOSP .AND. INGRIG==0) THEN
-        CALL SPREORD(1,ZORDER,ZFIELD,LLFILE_TO_MODEL)
-        CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZORDER, &
-         & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))
-      ELSE
-        CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZFIELD, &
-         & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))  
+      IF (.NOT. (LDCOSP .AND. INGRIG==0)) THEN
          IF (LWRITECOMPACT) THEN
           IPACK=0
           ZGP_PACK(:)=0.

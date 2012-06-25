@@ -155,7 +155,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_Z0EFF, XP_Z0_WITH_SNOW, XP_Z0H_WITH_SNOW,   &
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
 USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,           &
-                                  NBEQ, NSV_CHSBEG, NSV_CHSEND, NBEQ,             &
+                                  NBEQ, NSV_CHSBEG, NSV_CHSEND,                 &
                                   NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
                                   NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK

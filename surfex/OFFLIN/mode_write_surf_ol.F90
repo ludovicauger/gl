@@ -101,7 +101,6 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT
 !
 INTEGER              :: IFILE_ID, IVAR_ID, JRET
 INTEGER,DIMENSION(2) :: IRET
-INTEGER              :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFN0_OL',0,ZHOOK_HANDLE)
@@ -157,7 +156,6 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT
 CHARACTER(LEN=100)   :: YFIELD
 INTEGER              :: IFILE_ID, IVAR_ID, JRET
 INTEGER,DIMENSION(2) :: IRET
-INTEGER              :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFC0_OL',0,ZHOOK_HANDLE)
@@ -216,7 +214,6 @@ CHARACTER(LEN=100),  INTENT(IN) :: HCOMMENT
 CHARACTER(LEN=1)     :: YFIELD   ! work array read in the file
 INTEGER              :: IFILE_ID, IVAR_ID, JRET
 INTEGER,DIMENSION(2) :: IRET
-INTEGER              :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFL0_OL',0,ZHOOK_HANDLE)
@@ -783,7 +780,6 @@ INTEGER :: IFILE_ID, IVAR_ID, JRET, JWRK
 INTEGER,DIMENSION(4) :: IRET
 CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
 INTEGER :: JLEN
-INTEGER              :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFT0_OL',0,ZHOOK_HANDLE)

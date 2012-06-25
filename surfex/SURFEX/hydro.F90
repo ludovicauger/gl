@@ -112,9 +112,9 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
 !                                             ! 'DT92'
 !                                             ! 'SGH ' Topmodel
 LOGICAL, INTENT(IN)                :: OGLACIER ! True = Over permanent snow and ice, 
-!                                                   initialise WGI=WSAT,
-!                                                   Hsnow>=10m and allow 0.8<SNOALB<0.85
-                                              ! False = No specific treatment
+!                                                initialise WGI=WSAT,
+!                                                Hsnow>=10m and allow 0.8<SNOALB<0.85
+!                                                False = No specific treatment
 !
 LOGICAL, INTENT(IN)                :: OFLOOD ! Flood scheme 
 !
@@ -296,7 +296,7 @@ REAL, DIMENSION(SIZE(PVEG))     :: ZPG, ZPG_MELT, ZDUNNE,                       
 REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZQSAT, ZQSATI, ZTI, ZPS
 !                                           For specific humidity at saturation computation (ISBA-DIF)
 !
-REAL, PARAMETER :: ZRICHARDSDTMAX = 600.  ! s  Maximum timescale for Richard's Eq. If the model
+REAL, PARAMETER :: ZRICHARDSDTMAX = 900.  ! s  Maximum timescale for Richard's Eq. If the model
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                           !    timestep exceeds this (rather large) value,
                                           !    then time split used for Richard's Eq. (DIF option only)
@@ -476,7 +476,9 @@ IF (HISBA=='DIF') THEN
 ! Soil water sink terms: convert from (W m-2) and (kg m-2 s-1) to (m s-1)
 ! ------------------------------------------------------------------
 !
-  ZLETR(:) = ZLETR(:)/(PF2(:)*XLVTT*XRHOLW)
+  ZPG  (:) =  ZPG  (:)        / XRHOLW
+  ZLEG (:) =  ZLEG (:)        /(XRHOLW*XLVTT)
+  ZLETR(:) = (ZLETR(:)/PF2(:))/(XRHOLW*XLVTT)
 !
 ! -----------------------------------------------------------------
 ! Time splitting for *very large time steps* since Richard's Eq is very
@@ -487,13 +489,12 @@ IF (HISBA=='DIF') THEN
 ! 15 minutes to an hour for example)
 ! ------------------------------------------------------------------
 !
-  IF((HKSAT=='SGH'.OR.HSOM=='SGH').AND.PTSTEP>=ZRICHARDSDTMAX)THEN
-     JNDT    = MAX(3,NINT(PTSTEP/ZRICHARDSDTMAX))
-  ELSE
-     JNDT    = MAX(1,NINT(PTSTEP/ZRICHARDSDTMAX))
+  JNDT = 1
+  IF(PTSTEP>=ZRICHARDSDTMAX)THEN
+    JNDT = MAX(2,NINT(PTSTEP/ZRICHARDSDTMAX))
   ENDIF
 !
-  ZTSTEP     = PTSTEP/REAL(JNDT)
+  ZTSTEP  = PTSTEP/REAL(JNDT)
 !
   DO JDT     = 1,JNDT
     CALL HYDRO_SOILDIF(ZTSTEP,                                      &

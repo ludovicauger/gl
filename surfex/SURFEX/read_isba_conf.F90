@@ -33,6 +33,7 @@
 !!      Modified by P. Le Moigne (06/2006): seeding and irrigation
 !!      Modified by P. Le Moigne (05/2008): deep soil characteristics
 !!      Modified by P. Aumond    (07/2011): tree drag replaced by grass
+!!      Modified by T. Aspelien  (04/2012): Separated assimilation
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -40,12 +41,10 @@
 !
 USE MODE_POS_SURF
 !
-USE MODI_TEST_NAM_VAR_SURF
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
-USE MODN_ASSIM
 USE MODN_AGRI
 USE MODN_DEEPSOIL
 USE MODN_TREEDRAG
@@ -85,16 +84,12 @@ CALL OPEN_NAMELIST(HPROGRAM,INAM)
 !* reading of namelist
 !  -------------------
 !
-CALL POSNAM(INAM,'NAM_ASSIM',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=INAM,NML=NAM_ASSIM)
 CALL POSNAM(INAM,'NAM_AGRI',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_AGRI)
 CALL POSNAM(INAM,'NAM_DEEPSOIL',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_DEEPSOIL)
 CALL POSNAM(INAM,'NAM_TREEDRAG',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_TREEDRAG)
-!
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CASSIM',CASSIM,'PLUS ','2DVAR','AVERA')
 !
 !* close namelist file
 !

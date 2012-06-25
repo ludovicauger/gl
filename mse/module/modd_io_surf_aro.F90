@@ -26,6 +26,7 @@
 !!      Y.Seity      1-02-2011 Add new variables for parallelisation
 !!      A.Alias      27-Jan-2011 Add NAM_IO_SURF_ARO            
 !!      P.Marguinaud 05-Jul-2011 Use a cache for writing SURFEX fields
+!!      
 !
 !
 !*       0.   DECLARATIONS
@@ -635,8 +636,6 @@ DO J = 1, YDSC%N
 
   WRITE (IUNIT, *) "'"//TRIM (YDSC%P(I)%NAME)//"',", &
              & "'"//TRIM (YDSC%P(I)%TYPE)//"',", " [ "
-
-  WRITE (IUNIT, *) "DUMP DESACTIVE" ; EXIT
 
   SELECT CASE (YDSC%P(I)%TYPE)
     CASE ('L0')

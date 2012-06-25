@@ -67,26 +67,23 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 !      P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !      R. El Khatib : 10-Aug-2011 NIOLEVG management
 !      R. El Khatib : 01-Feb-2012 Extend I/O processors up to NPRTRV*NSTRIN
+!      P.Marguinaud : 26-Apr-2012 Refactor using IOSPECA_MOD + fix bug in PSPGFL
+!                                 initialization
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMAFN   , ONLY : TFP_FIS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,NFLEVL   ,&
- & NSEFRE   ,NF3D    ,NIOLEVG 
-USE YOMDYNA  , ONLY : LNHX
-USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
-USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
- & NPRTRW     
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
- & NBSETSP  ,MYSETW  
-USE YOMMPG   , ONLY : NPOSSP
-USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
- & YFASP    ,YFAUGEO  ,YFAVGEO   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMMCUF  ,ONLY  : NCUFNR   ,LREACUF   ,RMCUFFP
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE YOMDIM,   ONLY : NFLEVG, NSPEC2G, NSPEC2, NFLEVL, NSEFRE, NIOLEVG 
+USE YOMCT0,   ONLY : N3DINI, NPRTRV, NPRTRW     
+USE YOMMP,    ONLY : MYPROC, MYSETV, NSTRIN, MYSETW  
+USE YOMMPG,   ONLY : NPOSSP
+USE YOM_YGFL, ONLY : YGFL, YGFLC
+USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,   &
+                      & NSPECACT_READ,   &
+                      & IOSPECA_START,   &
+                      & IOSPECA_FINISH,  &
+                      & IOSPECA_SELECTD, &
+                      & IOSPECA_SELECTF
 
 !     -------------------------------------------------------------------------
 
@@ -123,34 +120,31 @@ LOGICAL           ,INTENT(IN)    :: LDINOR
 !     IVSET  : vertical set each field belongs (for 2nd level of distribution)
 !     IFLDG  : field index in global arrays
 !     ZDATA  : a spectral field read from file
-!     ZSPBUF : a chunk of of spectral buffer fields to distribute ; 
-!              NB : while sending, ZSPBUF contains global spectra ; 
-!                   while receiving, it contain local spectra
+!     ZSPBUFG: a chunk of of spectral buffer fields (global)
+!     ZSPBUFL: a chunk of of spectral buffer fields (local)
 !     ISPOFF : offset of spectral coefficient
-!     JACTION: action : 0 to read and send ; 1 to receive.
 
-INTEGER(KIND=JPIM) :: JSETV, JGFL, JSP, JFLD, JACTION, JSETW, JLEV
-INTEGER(KIND=JPIM) :: IFLDSPG, IPT, ISPOFF, I3DINI, IPROC
-INTEGER(KIND=JPIM) :: IFLDG, ISEND, IRECV, IDEB, IFIN, IINDEX, ISTRIN, IOLEV
+INTEGER(KIND=JPIM) :: JSETV, JGFL, JSP, JFLD, JSETW, JLEV
+INTEGER(KIND=JPIM) :: IFLDSPG, ISPOFF, I3DINI, IPROC
+INTEGER(KIND=JPIM) :: IFLDG, IDEB, IFIN, IINDEX, ISTRIN, IOLEV
 INTEGER(KIND=JPIM) :: INFD(NPRTRW), IFLDOFF(NPRTRW), IREP, IUNTIN
+INTEGER(KIND=JPIM) :: INGRIB, INBITS, ISTRON, IPUILA
 INTEGER(KIND=JPIM) :: IDATEF(11)
-LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
+LOGICAL, PARAMETER :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVSETOFF(:) 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INGRIB(:), INBITS(:),ISTRON(:),IPUILA(:)
-LOGICAL,            ALLOCATABLE :: LLCOSP(:), LLEXIST(:), LLREORD(:)
-CHARACTER (LEN = 4), ALLOCATABLE :: CLPREF(:), CLPREF2(:)
-CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IFLDSCH(:)
+LOGICAL,            ALLOCATABLE :: LLREORD(:)
+LOGICAL :: LLEXIST, LLCOSP
+CHARACTER (LEN = 4), ALLOCATABLE :: CLPREF(:)
+CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPBUFG (:,:), ZSPBUFL (:,:), ZDATA(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:)
-LOGICAL :: LLISIO, LLISIO_JROC
+LOGICAL :: LLISIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
-
-#include "euvgeovd.intfb.h"
 
 #include "abor1.intfb.h"
 #include "disspec0.intfb.h"
@@ -166,408 +160,155 @@ IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
 
 !     -------------------------------------------------------------------------
 
-!*       0. PRELIMINAR INITIALISATIONS
-!           --------------------------
+! Preliminar initialisations
 
 ISTRIN=MIN(NSTRIN,NPRTRW)
 I3DINI=N3DINI
 LLINOR=LDINOR
 
-!     -------------------------------------------------------------------------
-
-!*       1. FIND NUMBER OF FIELDS TO READ FROM FILE
-!           ---------------------------------------
-
-!        1.1 Open file
+! Open file
 
 IF (KFILE == 4) THEN
   CALL ABOR1('SUSPECA : BLENDING REMOVED')
 ELSE
   LDATA = .TRUE.
-
   CALL SUMPIOH (NPRTRW, ISTRIN, LDISIO=LLISIO, KMYPROC=MYSETW)
   IF (LLISIO) THEN
     CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
   ENDIF
 ENDIF
 
+! Count fields
 
-!        1.2 Conditional allocations
-
-IF (LELAM) THEN
-  ALLOCATE(ZSPU(NFLSUR,NSPEC2))
-  ALLOCATE(ZSPV(NFLSUR,NSPEC2))
-ENDIF
-
-!        1.3 Count fields
-
-IFLDSPG=0
-! Orography :
-IF (LLINOR) THEN
-  IFLDSPG=IFLDSPG+1
-ENDIF
-
-! Ps and 3D fields :
-IF (I3DINI == 0)  THEN
-  IF (LREACUF) THEN
-    IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG + NCUFNR
-  ELSE
-    IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG 
-  ENDIF
-ENDIF
-! Remove "X" divergence term from reading when set
-IF (LNHX) THEN
-  IFLDSPG = IFLDSPG - NFLEVG
-ENDIF
-! Remore Spectral GFL not Required in input
-DO JGFL=1, YGFL%NUMFLDS
-  IF (YGFLC(JGFL)%LSP) THEN
-    IF (YGFLC(JGFL)%NREQIN/= 1 ) THEN
-      IFLDSPG=IFLDSPG-NFLEVG
-    ENDIF   
-  ENDIF
-ENDDO
-
-!     -------------------------------------------------------------------------
-
-!*       2. INITIALIZE FROM FILE
-!           --------------------
+CALL IOSPECA_COUNT (NSPECACT_READ, IFLDSPG, LDINOR=LLINOR, K3DINI=I3DINI)
 
 IF (IFLDSPG > 0) THEN
 
-!        2.1 Setup various local variables related to file
+  CALL IOSPECA_START (NSPECACT_READ)
 
-  ALLOCATE(LLCOSP(IFLDSPG))
-  ALLOCATE(LLEXIST(IFLDSPG))
-  ALLOCATE(LLREORD(IFLDSPG))
-  ALLOCATE(INBITS(IFLDSPG))
-  ALLOCATE(ISTRON(IFLDSPG))
-  ALLOCATE(IPUILA(IFLDSPG))
-  ALLOCATE(INGRIB(IFLDSPG))
-  ALLOCATE(CLPREF(IFLDSPG))
-  ALLOCATE(CLSUFF(IFLDSPG))
-  ALLOCATE(ILEVG (IFLDSPG))
-  ALLOCATE(ILEVL (IFLDSPG))
-  ALLOCATE(IVSET (IFLDSPG))
-  IPT=0
 
-  ! Orography :
-  IF (LLINOR) THEN
-    IPT=IPT+1
-    CLPREF(IPT)=TFP_FIS%CLNAME(1:4)
-    ILEVG (IPT)=0
-    ILEVL (IPT)=0
-    CLSUFF(IPT)=TFP_FIS%CLNAME(5:)
-    IVSET (IPT)=NBSETSP
-  ENDIF
+! Setup various local variables related to file
 
-  ! Ps and 3D fields :
-  IF (I3DINI == 0) THEN
-    IPT=IPT+1
-    CLPREF(IPT)=YFASP%CLNAME(1:4)
-    ILEVG (IPT)=0
-    ILEVL (IPT)=0
-    CLSUFF(IPT)=YFASP%CLNAME(5:)
-    IVSET (IPT)=NBSETSP
-    IF (LREACUF)   THEN
-      IF (NCUFNR>=1) THEN
-        IPT=IPT+1
-        CLPREF(IPT)=YFAFSP1%CLNAME(1:4)
-        ILEVG (IPT)=0
-        ILEVL (IPT)=0
-        CLSUFF(IPT)=YFAFSP1%CLNAME(5:)
-        IVSET (IPT)=NBSETSP
-      ENDIF
-      IF (NCUFNR>=2) THEN
-        IPT=IPT+1
-        CLPREF(IPT)=YFAFSP2%CLNAME(1:4)
-        ILEVG (IPT)=0
-        ILEVL (IPT)=0
-        CLSUFF(IPT)=YFAFSP2%CLNAME(5:)
-        IVSET (IPT)=NBSETSP
-      ENDIF
-      IF (NCUFNR>=3) THEN
-        IPT=IPT+1
-        CLPREF(IPT)=YFAFSP3%CLNAME(1:4)
-        ILEVG (IPT)=0
-        ILEVL (IPT)=0
-        CLSUFF(IPT)=YFAFSP3%CLNAME(5:)
-        IVSET (IPT)=NBSETSP
-      ENDIF
-      IF (NCUFNR>=4) THEN
-        IPT=IPT+1
-        CLPREF(IPT)=YFAFSP4%CLNAME(1:4)
-        ILEVG (IPT)=0
-        ILEVL (IPT)=0
-        CLSUFF(IPT)=YFAFSP4%CLNAME(5:)
-        IVSET (IPT)=NBSETSP
-      ENDIF
-      IF (NCUFNR>=5) THEN
-        IPT=IPT+1
-        CLPREF(IPT)=YFAFSP5%CLNAME(1:4)
-        ILEVG (IPT)=0
-        ILEVL (IPT)=0
-        CLSUFF(IPT)=YFAFSP5%CLNAME(5:)
-        IVSET (IPT)=NBSETSP
-      ENDIF
-    ENDIF
-    IF (NF3D > 0) THEN
-      CLPREF(IPT+1:)='S   '
-      DO JFLD=IPT+1, IFLDSPG
-        ILEVG (JFLD) = MOD(JFLD-(IPT+1),NFLEVG) + 1
-        IVSET (JFLD) = NBSETLEV(ILEVG(JFLD))
-        ILEVL (JFLD) = ILEVG(JFLD)-NPTRLL(IVSET(JFLD))+1 
-      ENDDO 
-      ! * Psi & Khi or U & V :
-      IF (LELAM) THEN
-        CLSUFF(IPT+1:IPT+NFLEVG)=YFAUGEO%CLNAME(1:12)
-        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVGEO%CLNAME(1:12)
-      ELSE
-        CLSUFF(IPT+1:IPT+NFLEVG)=YFAPSI%CLNAME(1:12)
-        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAKHI%CLNAME(1:12)
-      ENDIF
-      IPT=IPT+2*NFLEVG
-      ! * Temperature :
-      CLSUFF(IPT+1:IPT+NFLEVG)=YFAT%CLNAME(1:12)
-      IPT=IPT+NFLEVG
-      ! * Pressure departure & Vertical divergence:
-      IF (LNHDYN) THEN
-        CLSUFF(IPT+1:IPT+NFLEVG)=YFAPD%CLNAME(1:12)
-        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVD%CLNAME(1:12)
-        IPT=IPT+2*NFLEVG
-      ENDIF
-      ! * other prognostic variables :
-      DO JGFL=1, YGFL%NUMFLDS
-        IF (YGFLC(JGFL)%LSP) THEN
-          IF (YGFLC(JGFL)%NREQIN==1 ) THEN
-            CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
-            IPT=IPT+NFLEVG
-          ENDIF   
-        ENDIF
-      ENDDO
-    ENDIF
-  ENDIF
+  ALLOCATE (CLPREF (IFLDSPG), CLSUFF( IFLDSPG), ILEVG (IFLDSPG), &
+          & ILEVL (IFLDSPG), IVSET (IFLDSPG))
 
-  WRITE(NULOUT,'(1X,I5,1X,I5)') IPT,IFLDSPG
 
-  IF (IPT /= IFLDSPG) THEN
-    CALL ABOR1('SUSPECA : FIELDS DESCRIPTORS ARE UNCOMPLETE !')
-  ENDIF 
+  CALL IOSPECA_SELECTD (NSPECACT_READ, CLPREF, ILEVG, ILEVL, CLSUFF, IVSET, &
+                      & LDINOR=LLINOR, K3DINI=I3DINI)
 
-!        2.2 Setup chunks of fields
+! Setup chunks of fields
 
   ALLOCATE(IFLDSCH(NPRTRV))
   ALLOCATE(IVSETOFF(NPRTRV))
-  IF (NPRTRV > 1) THEN
-!   Reorder descriptors array per V-set (from 1 to NPRTRV) and count the offset of the V-set
-    ALLOCATE(CLPREF2(IFLDSPG)) ; CLPREF2(:)=CLPREF(:)
-    ALLOCATE(CLSUFF2(IFLDSPG)) ; CLSUFF2(:)=CLSUFF(:)
-    ALLOCATE(ILEVG2 (IFLDSPG)) ; ILEVG2 (:)=ILEVG (:)
-    ALLOCATE(ILEVL2 (IFLDSPG)) ; ILEVL2 (:)=ILEVL (:)
-    ALLOCATE(IVSET2 (IFLDSPG)) ; IVSET2 (:)=IVSET (:)
-    IFLDG=0
-    DO JSETV=1, NPRTRV
-      IFLDSCH(JSETV)=COUNT(IVSET2==JSETV)
-      IVSETOFF(JSETV)=IFLDG
-      DO JFLD=1, IFLDSPG
-        IF (IVSET2(JFLD) == JSETV) THEN
-          IFLDG=IFLDG+1
-          CLPREF(IFLDG)=CLPREF2(JFLD)
-          CLSUFF(IFLDG)=CLSUFF2(JFLD)
-          ILEVG (IFLDG)=ILEVG2 (JFLD)
-          ILEVL (IFLDG)=ILEVL2 (JFLD)
-          IVSET (IFLDG)=IVSET2 (JFLD)
-        ENDIF
-      ENDDO
-    ENDDO
-    DEALLOCATE(CLPREF2)
-    DEALLOCATE(CLSUFF2)
-    DEALLOCATE(ILEVG2 )
-    DEALLOCATE(ILEVL2 )
-    DEALLOCATE(IVSET2 )
-    ISEND=0
-  ELSEIF (NPROC > 1) THEN
-    IFLDSCH(:)=IFLDSPG
-    IVSETOFF(:)=0
-    ISEND=0
-  ELSE
-    IFLDSCH(:)=IFLDSPG
-    IVSETOFF(:)=0
-    ISEND=1
-  ENDIF
-  IRECV=1
 
-!        2.3 Read and distribute data
+  DO JSETV = 1, NPRTRV
+    IFLDSCH (JSETV)  = COUNT (IVSET == JSETV)
+  ENDDO
 
-  DO JACTION=ISEND,IRECV
+  IVSETOFF (1) = 0 
+  DO JSETV = 2, NPRTRV
+    IVSETOFF (JSETV) = IFLDSCH (JSETV-1) + IVSETOFF (JSETV-1)
+  ENDDO
 
-      !*   2.3.1 Setup distribution among I/O processors
+! Setup distribution among I/O processors
+  CALL SUMPIOH(NPRTRW,ISTRIN,IFLDSCH(MYSETV),INFD,IFLDOFF)
 
-      CALL SUMPIOH(NPRTRW,ISTRIN,IFLDSCH(MYSETV),INFD,IFLDOFF)
+! Read and distribute data
 
-      !*   2.3.2 I/O processors read and send fields to their own V-set processors
+! I/O processors read and send fields to their own V-set processors
 
-      IF (JACTION == ISEND .AND. INFD(MYSETW) > 0) THEN
+  IF (INFD(MYSETW) > 0) THEN
 
-        ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYSETW)))
-        ALLOCATE(ZDATA(NSEFRE,INFD(MYSETW)))
-        DO JFLD=1,INFD(MYSETW) 
-          IFLDG=IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
-          IOLEV = ILEVG(IFLDG)+ NIOLEVG - NFLEVG
-          CALL FANION(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
-           & LLEXIST(JFLD),LLCOSP(JFLD),INGRIB(JFLD),INBITS(JFLD),ISTRON(JFLD),IPUILA(JFLD))
-          LLREORD(JFLD)=(.NOT.(INGRIB(JFLD)==-1 .OR. INGRIB(JFLD)==3))         
-          IF (LLREORD(JFLD)) THEN
-            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
-             & ZDATA(1,JFLD),LLCOSP)
-          ELSE
-            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
-             & ZSPBUF(1,JFLD),LLCOSP) 
-          ENDIF
-        ENDDO
-        IF (ALL(LLREORD(1:INFD(MYSETW)))) THEN
-          CALL SPREORD(INFD(MYSETW),ZDATA,ZSPBUF,LLFILE_TO_MODEL)
-        ELSE
-          DO JFLD=1,INFD(MYSETW) 
-            IF (LLREORD(JFLD)) THEN
-              CALL SPREORD(1,ZDATA(1,JFLD),ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
-            ENDIF
-          ENDDO
-        ENDIF
-        DEALLOCATE(ZDATA)
-        IF (NPRTRW > 1) THEN
-          CALL DISSPEC0(MYPROC,MYSETV,1,ISEND,NSPEC2G,INFD(MYSETW),&
-           & NPOSSP,NPRTRW,ZSPBUF)  
-        ENDIF
+    ALLOCATE (ZSPBUFG (NSPEC2G,INFD(MYSETW)))
+    ALLOCATE (ZDATA (NSEFRE,INFD(MYSETW)))
+    ALLOCATE (LLREORD (INFD(MYSETW)))
 
+    DO JFLD = 1, INFD(MYSETW) 
+
+      IFLDG = IVSETOFF(MYSETV) + IFLDOFF(MYSETW) + JFLD
+      IOLEV = ILEVG(IFLDG) + NIOLEVG - NFLEVG
+
+      CALL FANION (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, CLSUFF(IFLDG), &
+       & LLEXIST, LLCOSP, INGRIB, INBITS, ISTRON, IPUILA)
+
+      LLREORD(JFLD) = (.NOT.(INGRIB==-1 .OR. INGRIB==3))         
+
+      IF (LLREORD(JFLD)) THEN
+
+        CALL FACILE (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, &
+                   & CLSUFF(IFLDG), ZDATA(1,JFLD), LLCOSP)
+
+      ELSE
+
+        CALL FACILE (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, &
+                   & CLSUFF(IFLDG), ZSPBUFG(1,JFLD), LLCOSP) 
 
       ENDIF
 
-      !*   2.3.3 set-V procs (possibly receive and) split the spectral buffer
+    ENDDO
 
-        DO JSETW=1,NPRTRW
+    IF (ALL (LLREORD)) THEN
 
-          IF (JACTION == ISEND .AND. JSETW == MYSETW) THEN
-            ! I fill my own buffer :
-            ISPOFF=NPOSSP(MYSETW)-1
-          ELSEIF(JACTION == IRECV .AND. JSETW /= MYSETW .AND. INFD(JSETW)>0) THEN
-            ! I receive from the others :
-            ISPOFF=0
-            ALLOCATE(ZSPBUF(NSPEC2,INFD(JSETW)))
-            CALL SET2PE(IPROC,0,0,JSETW,MYSETV)
-            CALL DISSPEC0(IPROC,MYSETV,1,IRECV,NSPEC2,INFD(JSETW),NPOSSP,&
-             & NPRTRW,ZSPBUF)  
-          ELSE
-            CYCLE
-          ENDIF
-          DO JFLD=1,INFD(JSETW)
-            IFLDG=IVSETOFF(MYSETV)+IFLDOFF(JSETW)+JFLD
-            IF (CLSUFF(IFLDG) == TFP_FIS%CLNAME(5:)) THEN
-              ! Orography :
-              DO JSP=1,NSPEC2
-                PSPOR(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFASP%CLNAME(5:)) THEN
-              ! Surface pressure :
-              DO JSP=1,NSPEC2
-                PSPSP(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAFSP1%CLNAME(5:) &
-               & .AND. NCUFNR >=1 .AND. LREACUF) THEN
-              ! Filtered ln Ps nr 1 for monitoring the coupling updates
-              DO JSP=1,NSPEC2
-                RMCUFFP(JSP,0,1)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAFSP2%CLNAME(5:) &
-               & .AND. NCUFNR >=2 .AND. LREACUF) THEN
-              ! Filtered ln Ps nr 2 for monitoring the coupling updates
-              DO JSP=1,NSPEC2
-                RMCUFFP(JSP,0,2)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAFSP3%CLNAME(5:) &
-               & .AND. NCUFNR >=3 .AND. LREACUF) THEN
-              ! Filtered ln Ps nr 3 for monitoring the coupling updates
-              DO JSP=1,NSPEC2
-                RMCUFFP(JSP,0,3)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAFSP4%CLNAME(5:) &
-               & .AND. NCUFNR >=4 .AND. LREACUF) THEN
-              ! Filtered ln Ps nr 4 for monitoring the coupling updates
-              DO JSP=1,NSPEC2
-                RMCUFFP(JSP,0,4)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAFSP5%CLNAME(5:) &
-               & .AND. NCUFNR >=5 .AND. LREACUF) THEN
-              ! Filtered ln Ps nr 5 for monitoring the coupling updates
-              DO JSP=1,NSPEC2
-                RMCUFFP(JSP,0,5)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
-              ! Wind/x momentum
-              DO JSP=1,NSPEC2
-                ZSPU(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAVGEO%CLNAME(1:12)) THEN
-              ! Wind/y momentum :
-              DO JSP=1,NSPEC2
-                ZSPV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAPSI%CLNAME(1:12)) THEN
-              ! Psi : 
-              DO JSP=1,NSPEC2
-                PSPDIV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
-                 & RLAPDI(NVALUE(JSP))  
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
-              ! Khi :
-              DO JSP=1,NSPEC2
-                PSPVOR(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
-                 & RLAPDI(NVALUE(JSP))  
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
-              ! Temperature :
-              DO JSP=1,NSPEC2
-                PSPT(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAPD%CLNAME(1:12)) THEN
-              ! NH Pressure departure :
-              DO JSP=1,NSPEC2
-                PSPSPD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == YFAVD%CLNAME(1:12)) THEN
-              ! NH vertical divergence :
-              DO JSP=1,NSPEC2
-                PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSE
-              ! Other prognostic variables :
-              DO JGFL=1, YGFL%NUMFLDS
-                IF (YGFLC(JGFL)%LSP) THEN
-                  IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12).AND.&
-                     & YGFLC(JGFL)%NREQIN==1) THEN
-                    DO JSP=1,NSPEC2
-                      PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = &
-                       & ZSPBUF(JSP+ISPOFF,JFLD)  
-                    ENDDO
-                  ENDIF  
-                ENDIF
-              ENDDO
-            ENDIF
-          ENDDO
-          
-          IF( (INFD(MYSETW) > 0 .AND. JACTION == ISEND) .OR. &
-             & (JACTION == IRECV .AND. JSETW /= MYSETW .AND. INFD(JSETW) > 0) ) THEN
-            DEALLOCATE(ZSPBUF)
-          ENDIF
-          IF (JACTION == ISEND .AND. JSETW == MYSETW) THEN
-            ! My waves are filled by myself :
-            EXIT
-          ENDIF
-        ENDDO
+      CALL SPREORD(INFD(MYSETW),ZDATA,ZSPBUFG,LLFILE_TO_MODEL)
 
-  ENDDO ! JACTION
+    ELSE
+
+      DO JFLD = 1, INFD(MYSETW) 
+        IF (LLREORD(JFLD)) THEN
+          CALL SPREORD(1,ZDATA(1,JFLD),ZSPBUFG(1,JFLD),LLFILE_TO_MODEL)
+        ENDIF
+      ENDDO
+
+    ENDIF
+
+    DEALLOCATE (ZDATA)
+    DEALLOCATE (LLREORD)
+
+    IF (NPRTRW > 1) THEN
+      CALL DISSPEC0(MYPROC,MYSETV,1,0,NSPEC2G,INFD(MYSETW),&
+       & NPOSSP,NPRTRW,ZSPBUFG)  
+    ENDIF
+
+! set-V procs (possibly receive and) split the spectral buffer
+
+    ISPOFF=NPOSSP(MYSETW)-1
+
+    CALL IOSPECA_SELECTF (NSPECACT_READ, INFD(MYSETW), IVSETOFF(MYSETV)+IFLDOFF(MYSETW), &
+                        & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFG,                 &
+                        & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,    &
+                        & PSPSP=PSPSP,   PSPOR=PSPOR,   PSPSPD=PSPSPD, PSPSVD=PSPSVD)
+
+    DEALLOCATE(ZSPBUFG)
+
+  ENDIF
+
+! set-V procs (possibly receive and) split the spectral buffer
+
+  DO JSETW = 1, NPRTRW
+
+    IF (JSETW /= MYSETW .AND. INFD(JSETW) > 0) THEN
+
+! I receive from the others :
+
+      ISPOFF=0
+      ALLOCATE(ZSPBUFL(NSPEC2,INFD(JSETW)))
+      CALL SET2PE(IPROC,0,0,JSETW,MYSETV)
+      CALL DISSPEC0(IPROC,MYSETV,1,1,NSPEC2,INFD(JSETW),NPOSSP,&
+       & NPRTRW,ZSPBUFL)  
+
+      CALL IOSPECA_SELECTF (NSPECACT_READ, INFD(JSETW), IVSETOFF(MYSETV)+IFLDOFF(JSETW), &
+                          & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFL,               &
+                          & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,  &
+                          & PSPSP=PSPSP,   PSPOR=PSPOR,   PSPSPD=PSPSPD, PSPSVD=PSPSVD)
+   
+      DEALLOCATE(ZSPBUFL)
+
+    ENDIF
+
+  ENDDO
   
-  !special treatment fof Spectral GFL not read in initial file
+! special treatment of Spectral GFL not read in initial file
+
   DO JGFL=1, YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LSP) THEN
       IF ( YGFLC(JGFL)%NREQIN== -1) THEN
@@ -575,11 +316,16 @@ IF (IFLDSPG > 0) THEN
           DO JSP=2,NSPEC2
             PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
           ENDDO  
-          PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=YGFLC(JGFL)%REFVALI
+          IF (MYSETW == 1) THEN
+            PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=YGFLC(JGFL)%REFVALI
+          ELSE
+            PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=0._JPRB
+          ENDIF
         ENDDO  
       ENDIF  
     ENDIF
   ENDDO
+
   DO JGFL=1, YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LSP) THEN
       IF ( YGFLC(JGFL)%NREQIN== 0) THEN
@@ -592,24 +338,12 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDDO
 
-!       2.4 Release descriptors
+! Release descriptors
 
-  DEALLOCATE(CLPREF)
-  DEALLOCATE(CLSUFF)
-  DEALLOCATE(ILEVG )
-  DEALLOCATE(ILEVL )
-  DEALLOCATE(IVSET )
-  DEALLOCATE(IFLDSCH)
-  DEALLOCATE(IVSETOFF)
-  DEALLOCATE(LLCOSP)
-  DEALLOCATE(LLEXIST)
-  DEALLOCATE(LLREORD)
-  DEALLOCATE(INBITS)
-  DEALLOCATE(ISTRON)
-  DEALLOCATE(IPUILA)
-  DEALLOCATE(INGRIB)
+  DEALLOCATE (CLPREF, CLSUFF, ILEVG, ILEVL, IVSET)
+  DEALLOCATE (IFLDSCH, IVSETOFF)
 
-!       2.5 Ensure the pronostic variable is Ln(Ps)
+! Ensure the pronostic variable is Ln(Ps)
 
   ! unless KFILE=3 (file contains increments)
   IF (KFILE /= 3) THEN
@@ -623,21 +357,13 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDIF
 
-!       2.6 Compute Vorticity, Divergence & mean wind from geographical wind
+! Compute Vorticity, Divergence & mean wind from geographical wind
 
-  IF (LELAM) THEN
-    WRITE (NULOUT,*)' SUSPECA : U.GEO,V.GEO --> VOR,DIV + MEAN U,V '
-    CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
-  ENDIF
+  CALL IOSPECA_FINISH (NSPECACT_READ, &
+                     & PSPVOR=PSPVOR, PSPDIV=PSPDIV, &
+                     & PSPUB=PSPUB, PSPVB=PSPVB)
 
 ENDIF ! (IFLDSPG > 0)
-
-!       2.7 Release conditionnally allocated arrays
-
-IF (LELAM) THEN
-  DEALLOCATE(ZSPU)
-  DEALLOCATE(ZSPV)
-ENDIF
 
 !       2.8 Close file and release descriptors
 
@@ -645,10 +371,7 @@ IF (LLISIO) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 ENDIF
 
-!     -------------------------------------------------------------------------
-
-!*       3. INITIALIZE WITH ARTIFICIAL DATA
-!           -------------------------------
+! Initialize with artificial data
 
 ! This can never happen, suspeca is only called if N3DINI == 0 /MH
 !!$IF (I3DINI /= 0) THEN
@@ -660,7 +383,6 @@ ENDIF
 !!$   & LLINOR,LLSPOR)  
 !!$ENDIF
 
-!     -------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUSPECA

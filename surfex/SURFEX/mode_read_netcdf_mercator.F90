@@ -78,6 +78,12 @@ if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimension ',NDIMS,' named ',NVARDIMNAM(NDIMS),&
 !     &'has a length of',NVARDIMLEN(NDIMS)
 !!
+HACTION='get attributs'
+status=nf_inq_varnatts(KCDF_ID,IDVAR,NGATTS)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!write(0,*) 'number of attributes = ',NGATTS
+allocate(hname(1:NGATTS))
+!
 ALLOCATE(ZVALU1D(1:NVARDIMLEN(NDIMS)))
 ZVALU1D=0.
 !
@@ -86,7 +92,9 @@ IF (KVARTYPE>=5) then
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU1D(:))
   if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 ENDIF
+!
 PVALU1D(:)=ZVALU1D(:)
+!
 IF (ALLOCATED(ZVALU1D  ))  DEALLOCATE(ZVALU1D)
 IF (LHOOK) CALL DR_HOOK('MODE_READ_NETCDF_MERCATOR:GET1DCDF',1,ZHOOK_HANDLE)
 !
@@ -118,7 +126,9 @@ integer :: JLOOP2, JLOOP, J1, J2
 integer :: NGATTS   
 character(len=80),DIMENSION(:),ALLOCATABLE :: HNAME
 real :: ZMISS1,ZMISS2
+real :: ZSCFA, ZOFFS
 REAL,DIMENSION(:,:),ALLOCATABLE :: ZVALU2D !value array
+INTEGER,DIMENSION(:,:),ALLOCATABLE :: IVALU2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
@@ -142,11 +152,13 @@ status=nf_inq_vardimid(KCDF_ID,IDVAR,NVARDIMID)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
 HACTION='get attributs'
-status=nf_inq_natts(KCDF_ID,NGATTS)
+status=nf_inq_varnatts(KCDF_ID,IDVAR,NGATTS)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'number of attributes = ',NGATTS
 allocate(hname(1:NGATTS))
 !
+ZSCFA=1.
+ZOFFS=0.
 DO JLOOP=1,NGATTS
   status=nf_inq_attname(KCDF_ID,IDVAR,JLOOP,hname(JLOOP))
   if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
@@ -157,7 +169,29 @@ DO JLOOP=1,NGATTS
     status=nf_get_att_double(KCDF_ID,IDVAR,"missing_value",PMISSVALUE)
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     !write(0,*) 'missing value = ',PMISSVALUE
+  else
+    if (TRIM(hname(JLOOP))=='_FillValue') then
+      !write(0,*) 'missing value found '
+      HACTION='get _FillValue'
+      status=nf_get_att_double(KCDF_ID,IDVAR,"_FillValue",PMISSVALUE)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+      !write(0,*) 'missing value = ',PMISSVALUE
+    endif    
   endif
+  if (TRIM(hname(JLOOP))=='scale_factor') then
+    !write(0,*) 'missing value found '
+    HACTION='get scale factor'
+    status=nf_get_att_double(KCDF_ID,IDVAR,"scale_factor",ZSCFA)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+    !write(0,*) 'missing value = ',PMISSVALUE
+  endif   
+  if (TRIM(hname(JLOOP))=='add_offset') then
+    !write(0,*) 'missing value found '
+    HACTION='get offset'
+    status=nf_get_att_double(KCDF_ID,IDVAR,"add_offset",ZOFFS)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+    !write(0,*) 'missing value = ',PMISSVALUE
+  endif    
 ENDDO
 !
 !
@@ -172,17 +206,27 @@ DO JLOOP2=1,NDIMS
   !     &'has a length of',NVARDIMLEN(JLOOP2)
 ENDDO
 ! 
-ALLOCATE(ZVALU2D(1:NVARDIMLEN(1),1:NVARDIMLEN(2)))
-ZVALU2D=0.
 IF (KVARTYPE>=5) then
+  ALLOCATE(ZVALU2D(1:NVARDIMLEN(1),1:NVARDIMLEN(2)))
+  ZVALU2D=0.        
   HACTION='get variable values (2D)'
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU2D(:,:))
   if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+ELSE
+  ALLOCATE(IVALU2D(1:NVARDIMLEN(1),1:NVARDIMLEN(2)))
+  IVALU2D=0.         
+  HACTION='get variable values (2D)'
+  status=nf_get_var_int(KCDF_ID,IDVAR,IVALU2D(:,:))
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)  
 ENDIF
 PVALU2D(:,:)=XUNDEF
 DO J1=1,NVARDIMLEN(1)
   DO J2=1,NVARDIMLEN(2)
-    IF (ZVALU2D(J1,J2)/=PMISSVALUE) PVALU2D(J1,J2)=ZVALU2D(J1,J2)
+    IF (KVARTYPE>=5) THEN
+      IF (ZVALU2D(J1,J2)/=PMISSVALUE) PVALU2D(J1,J2)=ZVALU2D(J1,J2)*ZSCFA+ZOFFS
+    ELSE
+      IF (ZVALU2D(J1,J2)/=PMISSVALUE) PVALU2D(J1,J2)=IVALU2D(J1,J2)*ZSCFA+ZOFFS
+    ENDIF
   ENDDO
 ENDDO
 !
@@ -222,7 +266,9 @@ integer :: J1,J2,J3
 integer :: NGATTS   
 character(len=80),DIMENSION(:),ALLOCATABLE :: HNAME
 real :: ZMISS1,ZMISS2,ZMISS3
+real :: ZSCFA, ZOFFS
 REAL,DIMENSION(:,:,:),ALLOCATABLE :: ZVALU3D !value array
+INTEGER,DIMENSION(:,:,:),ALLOCATABLE :: IVALU3D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 include 'netcdf.inc'
@@ -247,11 +293,13 @@ if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimension identifiant ',NVARDIMID
 !
 HACTION='get attributs'
-status=nf_inq_natts(KCDF_ID,NGATTS)
+status=nf_inq_varnatts(KCDF_ID,IDVAR,NGATTS)
 if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'number of attributes = ',NGATTS
 allocate(hname(1:NGATTS))
 !
+ZSCFA=1.
+ZOFFS=0.
 DO JLOOP=1,NGATTS
   status=nf_inq_attname(KCDF_ID,IDVAR,JLOOP,hname(JLOOP))
   if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
@@ -262,8 +310,29 @@ DO JLOOP=1,NGATTS
     status=nf_get_att_double(KCDF_ID,IDVAR,"missing_value",PMISSVALUE)
     if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
     !write(0,*) 'missing value = ',PMISSVALUE
-    exit
+  else
+    if (TRIM(hname(JLOOP))=='_FillValue') then
+      !write(0,*) 'missing value found '
+      HACTION='get _FillValue'
+      status=nf_get_att_double(KCDF_ID,IDVAR,"_FillValue",PMISSVALUE)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+      !write(0,*) 'missing value = ',PMISSVALUE
+    endif
   endif
+  if (TRIM(hname(JLOOP))=='scale_factor') then
+    !write(0,*) 'missing value found '
+    HACTION='get scale factor'
+    status=nf_get_att_double(KCDF_ID,IDVAR,"scale_factor",ZSCFA)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+    !write(0,*) 'missing value = ',PMISSVALUE
+  endif  
+  if (TRIM(hname(JLOOP))=='add_offset') then
+    !write(0,*) 'missing value found '
+    HACTION='get offset'
+    status=nf_get_att_double(KCDF_ID,IDVAR,"add_offset",ZOFFS)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+    !write(0,*) 'missing value = ',PMISSVALUE
+  endif 
 ENDDO
 !
 !
@@ -278,18 +347,29 @@ DO JLOOP2=1,NDIMS
   !     &'has a length of',NVARDIMLEN(JLOOP2)
 ENDDO
 ! 
-ALLOCATE(ZVALU3D(1:NVARDIMLEN(1),1:NVARDIMLEN(2),1:NVARDIMLEN(3)))
-ZVALU3D=0.
 IF (KVARTYPE>=5) then
-  HACTION='get variable values (2D)'
+  ALLOCATE(ZVALU3D(1:NVARDIMLEN(1),1:NVARDIMLEN(2),1:NVARDIMLEN(3)))
+  ZVALU3D=0.        
+  HACTION='get variable values (3D)'
   status=nf_get_var_double(KCDF_ID,IDVAR,ZVALU3D(:,:,:))
   if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+ELSE
+  ALLOCATE(IVALU3D(1:NVARDIMLEN(1),1:NVARDIMLEN(2),1:NVARDIMLEN(3)))
+  IVALU3D=0.         
+  HACTION='get variable values (3D)'
+  status=nf_get_var_int(KCDF_ID,IDVAR,IVALU3D(:,:,:))
+  if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 ENDIF
+!
 PVALU3D(:,:,:)=XUNDEF
 DO J1=1,NVARDIMLEN(1)
   DO J2=1,NVARDIMLEN(2)
     DO J3=1,NVARDIMLEN(3)
-      IF (ZVALU3D(J1,J2,J3)/=PMISSVALUE) PVALU3D(J1,J2,J3)=ZVALU3D(J1,J2,J3)
+      IF (KVARTYPE>=5) THEN
+        IF (ZVALU3D(J1,J2,J3)/=PMISSVALUE) PVALU3D(J1,J2,J3)=ZVALU3D(J1,J2,J3)*ZSCFA+ZOFFS
+      ELSE
+        IF (IVALU3D(J1,J2,J3)/=PMISSVALUE) PVALU3D(J1,j2,J3)=IVALU3D(J1,J2,J3)*ZSCFA+ZOFFS
+      ENDIF
     ENDDO
   ENDDO
 ENDDO
@@ -937,7 +1017,7 @@ SELECT CASE (NVARDIMS)
     ALLOCATE(ZDIM3(NLEN3D(3)))
     !write(0,*) 'call GET3DCDF'
     CALL GET3DCDF(kcdf_id,ID_VARTOGET,ZDIM1,YDIM1NAME,ZDIM2,YDIM2NAME,&
-           ZDIM3,YDIM3NAME,ZMISS,ZVALU3D)  
+           ZDIM3,YDIM3NAME,ZMISS,ZVALU3D) 
     !write(0,*) 'YDIM1NAME: ',YDIM1NAME
     !write(0,*) 'YDIM2NAME: ',YDIM2NAME
     !write(0,*) 'YDIM3NAME: ',YDIM3NAME
@@ -1109,7 +1189,8 @@ elseif (NINDEPTH<0) then
   CALL READ_LATLONVAL_CDF(HFILENAME,HNCVARNAME,ZLONG,ZLATI,ZVAL)
   ALLOCATE(PFIELD(NILENGTH))
   PFIELD(:)=XUNDEF
-  WHERE (ZVAL(:)/=ZUNDEF) PFIELD(:)=ZVAL(:)+XTT
+  PFIELD(:) = ZVAL(:)
+  WHERE (ZVAL(:)/=ZUNDEF .AND. ZVAL(:)<100.) PFIELD(:)=PFIELD(:)+XTT
   CINTERP_TYPE='HORIBL' !!interpolation from gaussian, legendre or regular grid
 !                       !!CINGRID_TYPE='GAUSS  ' ou ='AROME '
 !                       !!CINGRID_TYPE='LATLON '
@@ -1119,11 +1200,12 @@ else
   ALLOCATE(ZLONG(NILENGTH) )
   ALLOCATE(ZDEPTH(NINDEPTH))
 !
-  CALL READ_LATLONDEPVAL_CDF(HFILENAME,HNCVARNAME,ZLONG,ZLATI,ZDEPTH,ZVALUE)
+ CALL READ_LATLONDEPVAL_CDF(HFILENAME,HNCVARNAME,ZLONG,ZLATI,ZDEPTH,ZVALUE)
 !
   ALLOCATE(PFIELD(NILENGTH))
   PFIELD(:)=XUNDEF
-  WHERE (ZVALUE(:,1)/=ZUNDEF) PFIELD(:)=ZVALUE(:,1)+XTT
+  PFIELD(:)=ZVALUE(:,1)
+  WHERE (ZVALUE(:,1)/=ZUNDEF .AND. ZVALUE(:,1)<100.) PFIELD(:)=PFIELD(:)+XTT
   CINTERP_TYPE='HORIBL' !!interpolation from gaussian, legendre or regular grid
 !                       !!CINGRID_TYPE='GAUSS  ' ou ='AROME '
 !                       !!CINGRID_TYPE='LATLON '

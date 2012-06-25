@@ -193,16 +193,26 @@ IDECADE = 3 * ( TTIME%TDATE%MONTH - 1 ) + MIN(TTIME%TDATE%DAY-1,29) / 10 + 1
           PALBVIS_VEG(:,1)=0.30
           PALBUV_VEG(:,1)=0.06
           PEMIS(:,1)=0.94
-          PGMES(:,1)=0.020
-          PBSLAI(:,1)=0.36
-          PLAIMIN(:,1)=0.3
-          PSEFOLD(:,1)=90*86400.
-          PGC(:,1)=0.00025
-          PF2I(:,1)=0.3
-          PCE_NITRO(:,1)=7.68
-          PCF_NITRO(:,1)=-4.33
-          PCNA_NITRO(:,1)=1.3
         END WHERE
+        IF (HPHOTO/='NON') THEN
+          WHERE (XGARDEN(:)==0.)
+            PLAIMIN(:,1)=0.3                  
+            PBSLAI(:,1)=0.36
+            PSEFOLD(:,1)=90*86400.            
+            PGMES(:,1)=0.020
+            PGC(:,1)=0.00025
+          END WHERE
+          IF (HPHOTO/='AGS' .AND. HPHOTO/='LAI') THEN
+            WHERE (XGARDEN(:)==0.) PF2I(:,1)=0.3
+            IF (HPHOTO=='NIT' .OR. HPHOTO=='NCB') THEN
+              WHERE (XGARDEN(:)==0.)
+                PCE_NITRO(:,1)=7.68
+                PCF_NITRO(:,1)=-4.33
+                PCNA_NITRO(:,1)=1.3
+              END WHERE
+            ENDIF
+          ENDIF
+        ENDIF
       ENDIF
      
     ELSEIF (HSFTYPE=='GRD') THEN

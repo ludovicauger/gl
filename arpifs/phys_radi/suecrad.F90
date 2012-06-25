@@ -1250,6 +1250,9 @@ IF (LERADLW2) THEN
     NLOOPLWO = NLOOPLWO +1
   ENDIF
    
+ELSE
+  NLOOPLWO=0
+  NLASTLW=0
 ENDIF
 
 !      ----------------------------------------------------------------

@@ -176,7 +176,7 @@ REAL :: ZWSNOW_MIN = 0.1 ! minimum value of snow content (kg/m2) for prognostic
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZEI_SNOW  ! internal energy of snow
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZPEI_SNOW ! internal energy of snow at t+
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZWORK1
-REAL, DIMENSION(:), ALLOCATABLE :: ZDQSATI, ZQSATI
+REAL, DIMENSION(SIZE(PWSNOW)) :: ZDQSATI, ZQSATI
 !
 INTEGER                         :: JJ, JI, JCOMPT_SNOW1, JCOMPT_SNOW2, JCOMPT_SNOW3, JCOMPT_FLUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -349,7 +349,6 @@ ENDDO
 !*      3.5    dqsat/ dT (Tsnow)
 !              -----------------
 !
-ALLOCATE(ZDQSATI(SIZE(GSNOWMASK)))
 ZDQSATI = DQSATI(ZTS_SNOW(:),PPS(:),ZQSAT(:))
 WHERE (GSNOWMASK(:) .AND. ZWSNOW(:)>=ZWSNOW_MIN) ZDQSAT(:) = ZDQSATI(:)
 !
@@ -461,7 +460,6 @@ PMELT(:) = ZMELT(:) * ZSNOW_D(:)
 !*      5.3    qsat (Tsnow)
 !              ------------
 !
-ALLOCATE(ZQSATI(SIZE(GFLUXMASK)))
 ZQSATI = QSATI(PTSNOW(:),PPS(:))
 WHERE (GFLUXMASK(:)) ZQSAT(:) = ZQSATI(:)
 !
@@ -687,10 +685,8 @@ ELSEWHERE
 END WHERE
 PDQS_SNOW(:) = (ZPEI_SNOW(:)-ZEI_SNOW(:))/PTSTEP
 !
-IF (ALLOCATED(ZDQSATI)) DEALLOCATE(ZDQSATI)
-IF (ALLOCATED(ZQSATI)) DEALLOCATE(ZQSATI)
-!
 IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------- !
 END SUBROUTINE SNOW_COVER_1LAYER
+
