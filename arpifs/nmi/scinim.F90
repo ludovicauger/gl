@@ -1,7 +1,5 @@
 SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,PFP0,PFP1,PFP2)
 
-#ifdef DOC
-
 !**** *SCINIM* - Set up matrix describing evolution of lin. S.W.M.
 
 !     Purpose.   To compute the matrix decribing the evolution of
@@ -54,7 +52,6 @@ SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,PFP0,PFP1,PFP2)
 !        Original : 88-05-25
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

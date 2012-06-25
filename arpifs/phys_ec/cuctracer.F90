@@ -1,12 +1,14 @@
 SUBROUTINE CUCTRACER &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,  KTRAC,&
- & KTYPE,    KCTOP,    KCBOT,    KDPL,     KDTOP,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,  KTRAC,&
+ & KCTOP,    KDTOP,&
  & LDCUM,    LDDRAF,   PTSPHY,   PAPH,&
  & PMFU,     PMFD,     PUDRATE,  PDDRATE,&
- & PCEN,     PTENC  )  
+ & PDMFUP,   PDMFDP,&
+ & PCEN,     PTENC,    PSCAV  )  
 
 !**** *CUCTRACER* - COMPUTE CONVECTIVE TRANSPORT OF CHEM. TRACERS
 !                   IMPORTANT: ROUTINE IS FOR POSITIVE DEFINIT QUANTITIES
+!                              SCAVENGING IS DONE IF SCAVENGING COEFFICIENT>0
 
 !          P.BECHTOLD        E.C.M.W.F.              11/02/2004
 
@@ -22,14 +24,10 @@ SUBROUTINE CUCTRACER &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
 
-!    *KTYPE*        CONVECTION TYPE (DEEP SHALLOW MID-LEVEL)
 !    *KCTOP*        CLOUD TOP  LEVEL
-!    *KCBOT*        CLOUD BASE LEVEL
-!    *KDPL*         DEPARTURE LEVEL
 !    *KDTOP*        DOWNDRAFT TOP LEVEL
 
 !    INPUT PARAMETERS (LOGICAL):
@@ -44,8 +42,11 @@ SUBROUTINE CUCTRACER &
 !    *PCEN*         PROVISIONAL ENVIRONMENT TRACER CONCENTRATION
 !    *PMFU*         MASSFLUX UPDRAFTS                             KG/(M2*S)
 !    *PMFD*         MASSFLUX DOWNDRAFTS                           KG/(M2*S)
-!    *PUDRATE       UPDRAFT DETRAINMENT                           KG/(M2*S)
-!    *PDDRATE       DOWNDRAFT DETRAINMENT                         KG/(M2*S)
+!    *PUDRATE*      UPDRAFT DETRAINMENT                           KG/(M2*S)
+!    *PDDRATE*      DOWNDRAFT DETRAINMENT                         KG/(M2*S)
+!    *PDMFUP*       UPDRAUGT PRECIP (PRODUCTION) IN LAYER         KG/(M2*S)
+!    *PDMFDP*       DDRAUGHT PRECIP (PRODUCTION) IN LAYER         KG/(M2*S)
+!    *PSCAV*        WET SCAVENGING COEFFICIENTS                   UNITLESS 
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -67,7 +68,6 @@ SUBROUTINE CUCTRACER &
 !      ------------------------------------------------------------------
 !     KCTOP IS FIRST LEVEL FROM TOP WHERE PMFU>0      
 !     KDTOP IS FIRST LEVEL FROM TOP WHERE PMFD<0      
-!     KCBOT IS NOT NEEDED FOR EXPLICIT SOLUTION
 !     ATTENTION: ON ARCHIVE DETRAINMENT RATES HAVE UNITS KG/(M3*S), SO FOR USE
 !                IN CURRENT ROUTINE YOU HAVE TO MULTIPLY ARCHIVED VALUES BY DZ
 !     LDCUM  IS TRUE IF CONVECTION EXISTS, i.e. IF PMFU>0 IN COLUMN OR IF
@@ -86,6 +86,7 @@ SUBROUTINE CUCTRACER &
 !          MODIFICATIONS
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Bechtold    07-Oct-2009 add scavenging
 
 !----------------------------------------------------------------------
 
@@ -104,11 +105,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDPL(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDTOP(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
@@ -118,7 +115,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDRATE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDRATE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
 INTEGER(KIND=JPIM) :: IK, JK, JL, JN
 
@@ -200,7 +200,7 @@ DO JN=1,KTRAC
         ZMFA=1.0_JPRB/MAX(ZRMFCMIN,PMFU(JL,JK))
         IF (JK >=KCTOP(JL) )  THEN
           ZCU(JL,JK,JN)=( PMFU(JL,IK)*ZCU(JL,IK,JN)+ZERATE*PCEN(JL,JK,JN) &
-           & -PUDRATE(JL,JK)*ZCU(JL,IK,JN) )*ZMFA   
+           & -(PUDRATE(JL,JK)+PDMFUP(JL,JK)*PSCAV(JN))*ZCU(JL,IK,JN) )*ZMFA   
 ! if you have a source term dc/dt=dcdt write 
 !             ZCU(JL,JK,JN)=( PMFU(JL,IK)*ZCU(JL,IK,JN)+ZERATE*PCEN(JL,JK,JN) &
 !                           -PUDRATE(JL,JK)*ZCU(JL,IK,JN) )*ZMFA 
@@ -226,7 +226,7 @@ DO JN=1,KTRAC
              ZERATE=-PMFD(JL,JK)+PMFD(JL,IK)+PDDRATE(JL,JK)
              ZMFA=1._JPRB/MIN(-ZRMFCMIN,PMFD(JL,JK))
              ZCD(JL,JK,JN)=( PMFD(JL,IK)*ZCD(JL,IK,JN)-ZERATE*PCEN(JL,IK,JN) &
-                           &+PDDRATE(JL,JK)*ZCD(JL,IK,JN) )*ZMFA 
+                           &+(PDDRATE(JL,JK)+PDMFDP(JL,JK)*PSCAV(JN))*ZCD(JL,IK,JN) )*ZMFA 
 ! if you have a source term dc/dt=dcdt write 
 !             ZCD(JL,JK,JN)=( PMFD(JL,IK)*ZCD(JL,IK,JN)-ZERATE*PCEN(JL,IK,JN) &
 !                           &+PDDRATE(JL,JK)*ZCD(JL,IK,JN) &
@@ -278,6 +278,7 @@ ENDDO
       DO JL=KIDIA,KFDIA
         IF(LLCUMASK(JL,JK)) THEN
           ZTENC(JL,JK,JN)=ZDP(JL,JK)*(ZMFC(JL,IK,JN)-ZMFC(JL,JK,JN))
+         !ZTENC(JL,JK,JN)=ZTENC(JL,JK,JN)-ZDP(JL,JK)*PDMFUP(JL,JK)*PSCAV(JN)*ZCU(JL,JK,JN)
         ENDIF
       ENDDO
     ENDDO
@@ -286,6 +287,7 @@ ENDDO
        DO JL=KIDIA,KFDIA
          IF(LDCUM(JL)) THEN
             ZTENC(JL,JK,JN)=-ZDP(JL,JK)*ZMFC(JL,JK,JN)
+           !ZTENC(JL,JK,JN)=ZTENC(JL,JK,JN)-ZDP(JL,JK)*PDMFUP(JL,JK)*PSCAV(JN)*ZCU(JL,JK,JN)
          ENDIF
        ENDDO
 

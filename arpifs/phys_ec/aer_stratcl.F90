@@ -1,6 +1,6 @@
 SUBROUTINE AER_STRATCL &
  &( KIDIA , KFDIA, KLON  , KLEV , KWAVL, &
- &  PAPH  , PGEMU, PGELAM, PRHCL, PTH , &
+ &  PAPH  , PGEMU, PRHCL, PTH , &
  &  PAERCLIS  &
  &)  
 
@@ -77,7 +77,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)  :: KWAVL 
 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAPH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PGELAM(KLON), PGEMU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PGEMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PRHCL(KLON,KLEV), PTH(KLON,0:KLEV) 
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERCLIS(KLON,KLEV,2) 
@@ -182,6 +182,8 @@ IF (LHVOLCA) THEN
     IF (INLA == 0) THEN
       CALL ABOR1(' Problem with lat. interpolation in aer_stratcl!')
     ENDIF
+! RTAEVO is now total optical depth, so need to rescale for this routine
+    ZAERVO(JL)=ZAERVO(JL)/19330._JPRB
   ENDDO
 
 ELSE

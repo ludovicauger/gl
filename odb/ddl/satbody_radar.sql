@@ -16,7 +16,7 @@ CREATE VIEW satbody_radar AS
          q[2]           UPDATED, //
          q_1dv          UPDATED,//
     FROM timeslot_index, index, hdr, sat, radar, radar_body
-   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset
      AND obstype = $radar 
 ;

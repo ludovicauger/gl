@@ -14,7 +14,7 @@ MODULE QAPAVU
 !***  JPPY#  : numero du modele stat associe au predicteur #
 !****----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

@@ -1,7 +1,5 @@
 SUBROUTINE LCZTOALD(KTYPE,YD_PVIN,YD_PVOUT)
 
-#ifdef DOC
-
 !**** *LCZTOALD*
 
 !     Purpose.
@@ -49,7 +47,6 @@ SUBROUTINE LCZTOALD(KTYPE,YD_PVIN,YD_PVOUT)
 !        M.Leutbecher: 03-04-23 Bug fix
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

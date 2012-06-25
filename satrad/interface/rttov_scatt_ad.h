@@ -13,20 +13,22 @@ Subroutine rttov_scatt_ad( &
      & coef_rttov,         &! in
      & coef_scatt,         &! in
      & calcemiss,          &! in
-     & emissivity_in,      &! inout
+     & emissivity_in,      &! in
      & profiles_ad,        &! inout
      & cld_profiles_ad,    &! inout
      & emissivity_in_ad,   &! inout
      & radiance,           &! inout
      & radiance_ad,        &! inout 
-     & lnewcld)             ! in, optional
+     & lnewcld,            &! in, optional
+     & lusercfrac)          ! in, optional
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   Use rttov_const, Only :   &
        & sensor_id_mw,      &
        & errorstatus_success, &
        & errorstatus_fatal,   &  
        & adk_adjoint,         &
-       & adk_k
+       & adk_k,               &
+       & ccthres
   Use rttov_types, Only :    &
        & rttov_coef           ,&
        & rttov_scatt_coef     ,&
@@ -51,7 +53,7 @@ Subroutine rttov_scatt_ad( &
   Logical,             Intent (in)    :: calcemiss        (nchannels)          ! Switch for emmissivity calculation
   Real    (Kind=jprb), Intent (in)    :: emissivity_in    (nchannels)          ! Surface emmissivity 
   Real    (Kind=jprb), Intent (inout) :: emissivity_in_ad (nchannels)          ! Surface emmissivity 
-  Type (profile_Type),        Intent (in) :: profiles        (nprofiles)    ! Atmospheric profiles
+  Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)    ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad)    
   Type (rttov_coef),          Intent (in)    :: coef_rttov                     ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                     ! RTTOV_SCATT Coefficients
@@ -59,6 +61,7 @@ Subroutine rttov_scatt_ad( &
   Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_ad (nprofilesad)   
   Type (radiance_Type),       Intent (inout) :: radiance         ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_ad          
-  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
+  Logical, optional, Intent(in) :: lnewcld ! Switch on revised cloud/rain treatment
+  Logical, optional, Intent(in) :: lusercfrac ! Take av. cloud fraction from that supplied
 End Subroutine
 End Interface

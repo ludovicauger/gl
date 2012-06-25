@@ -40,6 +40,7 @@ SUBROUTINE CVAR3(YDSPEC,YDCV,PGP3,PGP2,KCOMP,LDJBBAL)
 !                                 Move Jb coordinate transform besides
 !                                 fc-error normalization in cvargptl.
 !        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere 
+!        David Tan     07-Dec-2009 Correct zu for balance in stratosphere 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -174,7 +175,7 @@ IF (LLJBBAL) THEN
         YDSPEC%SP3D(jl,:,:) = YLUNBAL%SP3D(jl,:,:)
       ELSEIF (il<NLEVBAL1) THEN
         zb=SQRT(REAL(il-NLEVBAL0)/REAL(NLEVBAL1-NLEVBAL0))
-        zu=1.0_JPRB-zb
+        zu=1.0_JPRB-zb*zb
         YDSPEC%SP3D(jl,:,:) = zb*YDSPEC%SP3D(jl,:,:) + zu*YLUNBAL%SP3D(jl,:,:)
       ENDIF
     ENDDO

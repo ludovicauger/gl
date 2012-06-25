@@ -28,22 +28,28 @@ SUBROUTINE AOD_OP &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2005-06-17 (adapted from aer_bdgmass.F90 by J.-J. Morcrette)
-!        
-!        A. Benedetti: 2009-02-25. Readaptation of code to allow for two sulphate variables with SO2 not
-!                                  contributing to the total aerosol optical depth
+!        A. Benedetti: 2009-02-25. Readaptation of code to allow for two sulphate variables
+!                                   with SO2 not contributing to the total aerosol optical depth
 
 !     PURPOSE.
 !     --------
 !     - derive aerosol optical thickness from profiles of mass mixing ratio 
 
 ! Optical properties in su_aerop.F90 avaliable at following wavelenghts
-!         WVAL=   1 (340),  2 (380),  3 (400),  4 (440),  5 (469),  6 (500), 7 (532), 8 (555), 
-!                 9 (645), 10 (670), 11 (800), 12 (858), 13 (865), 14 (1240), 15 (1640), 16 (2130)
+! (340)355(380)400 440 469 500 532 550 645 670 800 858 865(1020)1064 1240 1640 2130
+! corresponding IWAVL 
+!   1   2   3   4   5   6   7   8   9  10   11  12  13  14  15  16   17    18   19
+!                      ---         ---     ---         ---           ---- ---- ---- MODIS
+!              ***                             ***                                  SEVIRI
+!  ---     ---     xxx     ---             xxx         xxx xxxx                     AERONET
+!      000                     000                               000                EARLINET/CALIPSO
+! 
+
 !     'MODIS Channels' (channels from other instruments can be added) 
 !      -         470 nm, 550 nm, 660 nm, 870 nm, 1240 nm, 1630 nm, 2130 nm
 ! Corresponding IWAVL
-!      IWAVL = [ 5, 8, 10, 13, 14, 15, 16] 
-! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!!
+!      IWAVL = [ 6, 9, 11, 14, 17, 18, 19] 
+! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!! CHECK PERIODICALLY !!!
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +63,7 @@ USE YOMCST    ,ONLY : RG
 USE YOMLUN    ,ONLY : NULERR
 USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
 USE YOEAERSNK ,ONLY : RRHTAB
-USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, JKBIN, JKTYP 
+USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, NBIN, NTYP 
 
 USE TYPE_GEMS_PROFILES
 
@@ -84,8 +90,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FU
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
-INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
-INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/5, 8, 10, 13, 14, 15, 16/) ! Index for MODIS channels
+!INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
+! IWAVL: Index for MODIS channels - based on latest su_aerop.F90
+!INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/6, 9, 11, 14, 17, 18, 19/) 
 INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (NACTAERO-1, for now) 
 INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
@@ -187,14 +194,13 @@ DO JK=1,NFLEVG
   ENDDO
 ENDDO
   
-IF(KMXCOUNT ==1) IWAVLINDEX=8   ! 550nm
+IF(KMXCOUNT ==1) IWAVLINDEX=9   ! 550nm
 
 DO JJ=1,KMXCOUNT
 
 !   IWAVLINDEX is the wavelength index: for now the choice of channels is tailored to MODIS optical
-!         depth retrievals (Remer et al. 2005 and Benedetti, 2005, ECMWF Tech. Memo
-!                                                 "Requirements for AEROSOL-related observations").
-! *** to be activated, for now assume AOD is only defined at 550nm , i.e. IWAVLINDEX=8 always
+!         depth retrievals (Remer et al. 2005  and Benedetti et al, 2009, ECMWF Tech. Memo 571)
+! *** to be activated, for now assume AOD is only defined at 550nm , i.e. IWAVLINDEX=9 always
 !     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
@@ -206,8 +212,8 @@ DO JJ=1,KMXCOUNT
 !   Only one "bin" is used for sulphates (SO4) as SO2 does not contribute to the aerosol optical depth. 
 ! This indeces are defined in su_aerw.F90 
 
-         ITYP=JKTYP(JAER)
-         IBIN=JKBIN(JAER)
+         ITYP=NTYP(JAER)
+         IBIN=NBIN(JAER)
          IF(ITYP /= 0 .AND. IBIN == 0) THEN
           WRITE(NULERR,*)'AOD_OP:AT LEAST ONE BIN NEEDS TO BE ALLOCATED FOR TYPE ', ITYP
           WRITE(NULERR,*) 'PROGRAM WILL STOP'

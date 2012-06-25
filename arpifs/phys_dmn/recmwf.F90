@@ -285,13 +285,12 @@ ENDDO
 
 !*         4.1     CALL TO ACTUAL RADIATION SCHEME
 CALL RADLSW (&
-! & IBEG  , IEND   , KPROMA  , KTDIA , KLEV   , KMODE , NAER,&
  & IBEG  , IEND   , KPROMA  , KLEV  , KMODE , NAER,&
  & ZRII0,&
  & ZRAER , PALBD  , PALBP   , PAPRS , ZRPR,&
  & ZCCNL , ZCCNO,&
  & PCCO2 , ZRCLC  , PDP     , PEMIS , ZEMIW  ,PSLM   , ZRMU0 , ZPQO3,&
- & ZQ    , ZQIWP  , ZQLWP   , ZQS   , ZQRAIN ,ZQRAINT,&
+ & ZQ    , ZQIWP  , ZQLWP   , ZQS   ,&
  & PTH   , ZRTI   , PTS     , ZNBAS , ZNTOP,&
  ! FLUX OUTPUTS
  ! ------------

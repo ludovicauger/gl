@@ -1,5 +1,8 @@
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
+ calling: RuntimeCheck_PBIO_interface
  initialising L1B HDR datastructure ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
  copying items to the FH datastructure
@@ -116,7 +119,25 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  trying to read the binary US_MDS nr.             1
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             1
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -373.1446877163032     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
@@ -181,10 +202,25 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  trying to read the binary US_MDS nr.             2
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             2
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -2.6477525758342870E-140 possibly this value is already in dB? using missing indicator instead ! current element is: scattering_ratio
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
  ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -373.1695629651030     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
@@ -249,7 +285,81 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  trying to read the binary US_MDS nr.             3
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             3
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -4.4885419213770437E+055
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -329.0728114927607     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -367.1194955403343     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -367.1182010760946     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -424.7814680008752     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -329.0875258429249     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -445.3669740736406     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+   -389.5830314493072     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
@@ -314,6 +424,22 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  trying to read the binary US_MDS nr.             4
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             4
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.4848693860282074E+289
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
                    ECMWF 
  
@@ -325,583 +451,3 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  Your path for bufr tables is :
  ../../BUFR_tables/       
 BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
- BUENS4 :
- VALUE   -2080374785  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          422 ELEMENT =         17020  REFERENCE VALUE =     -67108863
- ELEMENT PACKED AS    -67108863
- BUENS4 :
- VALUE   -1495159043  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          422 ELEMENT =         17020  REFERENCE VALUE =     -67108863
- ELEMENT PACKED AS    -67108863
- BUENS4 :
- VALUE   -2080374785  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          422 ELEMENT =         17020  REFERENCE VALUE =     -67108863
- ELEMENT PACKED AS    -67108863
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          574 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- BUENS4 :
- VALUE          -140  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-         2876 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -3945  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-         9616 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -3945  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        10964 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -4550  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        12312 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -9711  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        12312 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE          -142  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        15008 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE        -11770  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        17704 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -6191  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        19052 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE         -4547  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        28488 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767

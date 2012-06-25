@@ -1,6 +1,6 @@
 MODULE YOEAERMAP
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -10,11 +10,8 @@ SAVE
 !*    ** *YOEAERMAP* - GEOGRAPHICALLY DEPENDENT PARAMETERS
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: NAERMAP
+REAL(KIND=JPRB)    :: RDDUAER(0:50)
 
-REAL(KIND=JPRB)    :: RDDUAER(0:35)
-
-REAL(KIND=JPRB),ALLOCATABLE :: RAERMAP(:,:,:)
 !     ------------------------------------------------------------------
 END MODULE YOEAERMAP
 

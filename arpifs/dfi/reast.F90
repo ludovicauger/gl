@@ -1,12 +1,5 @@
 SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RDAY
-USE YOMDYN   , ONLY : TSTEP
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
-
 !**** *REAST * - Routine to adjust astronomy before each dfi session
 
 !     Purpose.
@@ -54,6 +47,13 @@ USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Aug 2009): remove filters other than DOLFIL
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RDAY
+USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
 
 IMPLICIT NONE
 

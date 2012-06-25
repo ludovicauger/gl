@@ -21,7 +21,7 @@ CREATE VIEW fb_getreo3 AS // Assumes data gathering from one pool at a time
     FROM hdr
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
-     AND (satinst   = $satinst   OR $satinst   = -1)
+     AND (satellite_instrument   = $satinst   OR $satinst   = -1)
      AND (( $use_twindow = 0) OR
            ($use_twindow > 0 AND
              twindow(date,time,$refdate,$reftime,$refdt_l,$refdt_r)))

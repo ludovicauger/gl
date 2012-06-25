@@ -1,23 +1,5 @@
 SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
- & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARFPOS  , ONLY : JPOSDYN
-USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
- & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
- & TFP_HUX  ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
- & TFP_SMC  ,TFP_ASMC   
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
- & LFITV  
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMMP    , ONLY : MYSETV
-USE YOMFPF   , ONLY : LFPBED
-
-#ifdef DOC
+ & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
 
 !**** *SUVPOS*  - INITIALIZE COMMON YOMVPOS
 
@@ -27,7 +9,8 @@ USE YOMFPF   , ONLY : LFPBED
 !        for vertical/horizontal post-processing
 !        "B-level" parallelization is manage as follows :
 !        the attributed V-set to a given level of a given field is "the one that is the less used" ;
-!        Exceptions for vector fields : U/V corresponding to the same level are attributed the same V-set
+!        Exceptions for vector fields : U/V corresponding to the same level are attributed the same
+!        V-set
 
 !**   INTERFACE.
 !     ----------
@@ -38,9 +21,9 @@ USE YOMFPF   , ONLY : LFPBED
 !        CDCONF : configuration of work
 !        PPLEV  : values of post-processing levels
 !        KPPLEV : number of post-processing levels
-!        KI2FLD : 2D-field pointers
+!        KI2FLD : 2D-field pointers 
 !        KN2FLD : number of 2D-fields
-!        KI3FLD : 3D-field pointers
+!        KI3FLD : 3D-field pointers 
 !        KN3FLD : number of 3D-fields
 !        KINDLEV: post-processing level pointers for each field
 !        KLEVS  : number of post-processing levels for each field
@@ -88,26 +71,40 @@ USE YOMFPF   , ONLY : LFPBED
 !    R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE PARFPOS  , ONLY : JPOSDYN
+USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
+ & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
+ & TFP_HUX  ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
+ & TFP_SMC  ,TFP_ASMC ,TFP_T
+USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
+ & LFITV    ,LFITI
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMMP    , ONLY : MYSETV
+USE YOMFPF   , ONLY : LFPBED
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KN2FLD 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KN3FLD 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPLEV(KPPLEV) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KI2FLD(KN2FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KI3FLD(KN3FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KINDLEV(KPPLEV,KN3FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS(KN3FLD) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NFPXLEV) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO3(KPPLEV,KN3FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO2(KN2FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(NFPDOM,KPPLEV,KN3FLD) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(NFPDOM,KN2FLD) 
-LOGICAL           ,INTENT(IN)    :: LDSURF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN2FLD
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN3FLD
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPLEV(KPPLEV)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KI2FLD(KN2FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KI3FLD(KN3FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINDLEV(KPPLEV,KN3FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS(KN3FLD)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NFPXLEV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO3(KPPLEV,KN3FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO2(KN2FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(NFPDOM,KPPLEV,KN3FLD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(NFPDOM,KN2FLD)
+LOGICAL           ,INTENT(IN)    :: LDSURF
 INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
 
 INTEGER(KIND=JPIM) :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
@@ -164,7 +161,7 @@ IF (CDCONF /= 'M') THEN
           QFPTYPE%ISF(ICOD)=0
         CASE DEFAULT
           QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-        END SELECT 
+        END SELECT
       END SELECT
       QFPTYPE%ILEV(ICOD)=1
       QFPTYPE%ILVP(1,ICOD)=1
@@ -190,6 +187,9 @@ IF (CDCONF /= 'M') THEN
   CASE ('V')
     ISFPPLEV=TFP_PV%ISF
     LLFIT=LFITV
+  CASE ('K')
+    ISFPPLEV=TFP_T%ISF
+    LLFIT=LFITI
   CASE ('S')
     ISFPPLEV=1
     LLFIT=.TRUE.
@@ -212,7 +212,7 @@ IF (CDCONF /= 'M') THEN
         QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
       CASE DEFAULT
         QFPTYPE%ISF(ICOD)=0
-      END SELECT 
+      END SELECT
     END SELECT
     QFPTYPE%ILEV(ICOD)=KLEVS(J)
   ENDDO
@@ -305,7 +305,7 @@ IF (LLMODEL) THEN
     IF (ABS(TFP_DYNDS(J)%IORDR) == 1) THEN
       QFPTYPE%ILED(J)=QFPTYPE%ILED(J)*(1-MIN(QFPTYPE%ISF(J),1))
     ENDIF
-  ENDDO 
+  ENDDO
 ELSE
 ! Add missing components (for spectral fit or compass)
   DO J=1,JPOSDYN
@@ -326,10 +326,10 @@ ELSE
           I=IV
           LLSUPL=.TRUE.
         ENDIF
-      END SELECT 
+      END SELECT
       IF (LLSUPL) THEN
         QFPTYPE%LL(IB)=.TRUE.
-        QFPTYPE%LLXR(IB)=.TRUE. 
+        QFPTYPE%LLXR(IB)=.TRUE.
         QFPTYPE%ISF(IB)=QFPTYPE%ISF(I)
         QFPTYPE%ILEV(IB)=QFPTYPE%ILEV(I)
         DO JLEV=1,QFPTYPE%ILEV(I)
@@ -470,7 +470,7 @@ DO J=1,NFPOSDYN
       QFPTYPE%ILOC(JLEV,IJ)=IVPTR(IVSET)
     ENDDO
   ENDIF
-ENDDO 
+ENDDO
 
 MYSFSET=MYSETV
 

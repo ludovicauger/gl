@@ -38,6 +38,7 @@
 !                              with a very small weight.
 !     3           01/07/2006   Marco Matricardi. ECMWF.
 !                              Rewritten for RTTOV
+!     4           03/12/2009   Fixed bug (Marco Matricardi)
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -82,7 +83,7 @@ USE PARKIND1  ,ONLY : JPRB
 
 
 !       Local scalars:
-      INTEGER(Kind=jpim)  :: i,ii,j,il,istr,ijstr,ilay,ic
+      INTEGER(Kind=jpim)  :: i,j,istr,ijstr,ilay,ic
 
 
 !       Local tangent linear arrays:
@@ -137,7 +138,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_AD',0_jpim,ZHOOK_HANDLE)
 
               ircld_ad%xstr(ircld%icounstr(J)+1,J)=                           &
                        & ircld_ad%xstr(ircld%icounstr(J)+1,J)-ircld_ad%xstrclr(j) 
-              ircld_ad%xstr(1,J)=ircld_ad%xstr(1,J)         -ircld_ad%xstrclr(j) 
+              ircld_ad%xstr(1,J)=ircld_ad%xstr(1,J)         +ircld_ad%xstrclr(j) 
 
               ircld_ad%xstrclr(J)=0._jprb
 
@@ -177,7 +178,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_AD',0_jpim,ZHOOK_HANDLE)
                   endif
                 endif
               enddo
-
+            else
+              ircld_ad%XSTRCLR(J)=0.0_JPRB
             endif
           endif
 write(66,*) 'in cldstr_ad-5'
@@ -335,3 +337,4 @@ write(66,*) 'in cldstr_ad-11'
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_AD',1_jpim,ZHOOK_HANDLE)
       end subroutine rttov_cldstr_ad
+

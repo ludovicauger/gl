@@ -2,24 +2,7 @@ SUBROUTINE CABIYO
 !--------------------------------------------------------------------
 !   CABIYO : Initialisation des ecart-types d'erreurs 
 !   ------   d'observation
-
-!   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
-!   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
-!   Mofif  :      LG            03/00, rms error for snow initialized 
-!--------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE QAPASS   , ONLY : JPNVS
-USE QAREF    , ONLY : REF_STAT
-USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
-USE YOMLUN   , ONLY : NULNAM   ,NULOUT
-USE YOMCST   , ONLY : RG
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
- & NTEMP    ,NPILOT  
-
-#ifdef DOC
+!  ----------------------------------------------------------------
 !  But : initialisation des tableaux contenant les ecart-types
 !  ---   d'erreurs d'observation pour chaque type et sous-types
 !        de messages, cela pour le geopotentiel, la temperature,
@@ -97,7 +80,21 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !  COMMON utilises      : QAPASS - QAREF  - QAETEO  -
 !  ---------------        YOMLUN - YOMCST - PARDIMO - YOMOCTP
 !--------------------------------------------------------------------
-#endif
+!   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
+!   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
+!   Mofif  :      LG            03/00, rms error for snow initialized 
+!--------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE QAPASS   , ONLY : JPNVS
+USE QAREF    , ONLY : REF_STAT
+USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
+USE YOMLUN   , ONLY : NULNAM   ,NULOUT
+USE YOMCST   , ONLY : RG
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
+ & NTEMP    ,NPILOT 
 
 IMPLICIT NONE
 

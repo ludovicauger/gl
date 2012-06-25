@@ -1,5 +1,5 @@
 SUBROUTINE AER_SSALT_MS &
-  &( KIDIA, KFDIA, KLON, KBINSS, &
+  &( KIDIA, KFDIA, KLON, &
   &  PCI  , PLSM , PWIND, &
   &  PFLXSS & 
   &)
@@ -16,7 +16,6 @@ SUBROUTINE AER_SSALT_MS &
 !        JEAN-JACQUES MORCRETTE  *ECMWF*
 !        modified version:
 !        Michael Schulz, LSCE/Gif-sur-Yvette
-!          
 
 !     SOURCE.
 !     -------
@@ -29,8 +28,6 @@ SUBROUTINE AER_SSALT_MS &
 
 !     MODIFICATIONS.
 !     --------------
-
-
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,12 +45,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBINSS
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON), PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWIND(KLON) 
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXSS(KLON,10)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXSS(KLON,9)
 
 
 !--- precalculated mass flux per wind class of 0.5 m/s

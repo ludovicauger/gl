@@ -20,7 +20,9 @@ MODULE LunManager
   ! 22-May-2008 J. de Kloe   added a remark on the latest BUFR library
   ! 03-Oct-2008 J. de Kloe   removed testing for unit -1 since that one
   !                          gave inpredictable results for ifort
-  ! 
+  ! 27-Jul-2009 J. de Kloe   adapted inspect_luns to print a uniform message
+  !                          for the names of the stderr/stdin units
+  !
   !---------------------------------------------------
 
   !  #]
@@ -74,7 +76,7 @@ CONTAINS ! routines to handle the data in this module
 
     integer :: this_lun
     logical :: exists, is_open, nmd, do_hide_path
-    character(len=256) :: nam
+    character(len=256) :: nam, name_to_print
     character(len=256) :: path,filename
 
     ! init
@@ -96,20 +98,42 @@ CONTAINS ! routines to handle the data in this module
              print *," lun ",this_lun," is open"
              IF (nmd) THEN
                 call Split_path_and_filename(nam,path,filename)
-                IF (path(1:4) .eq. "/dev") THEN
-                   ! the old behaviour, to not break some tests with ifort
-                   print *," lun ",this_lun," has a name: ",trim(nam)
-                ELSE
+                
+                name_to_print = nam
+                select case(this_lun)
+                case(stderr)
+                   ! if this one has a name it usually is "stderr"
+                   ! However, ifort uses the name "/var/pts/xx"
+                   ! in which xx is a 2 or 3 digit number.
+                   ! NOTE that ifort ALSO uses "stderr" in case stderr
+                   ! is redirected to stdout, while performing the test!
+                   if ( (nam(1:9) .eq. "/dev/pts/") .or. &
+                        (trim(nam) .eq. "stderr")) then
+                      name_to_print = "[name is as expected]"
+                   end if
+                case(stdin)
+                   ! if this one has a name it usually is "stdin"
+                   ! However, ifort uses the name "/var/pts/xx"
+                   ! in which xx is a 2 or 3 digit number.
+                   if ( (nam(1:9) .eq. "/dev/pts/") .or. &
+                        (trim(nam) .eq. "stdin")) then
+                      name_to_print = "[name is as expected]"
+                   end if
+                case(stdout)
+                   if (trim(nam) .eq. "stdout") then
+                      name_to_print = "[name is as expected]"
+                   end if
+                case default
                    if (do_hide_path) then
                       ! discard the path, and only print the filename
                       ! This is needed for this test, because most compilers
                       ! give just the filename, but the ifort compiler 
                       ! prepends the full path name to the nam variable!
-                      print *," lun ",this_lun," has a name: ",trim(filename)
-                   else
-                      print *," lun ",this_lun," has a name: ",trim(nam)
+                      name_to_print = filename
                    end if
-                END IF
+                end select
+
+                print *," lun ",this_lun," has a name: ",trim(name_to_print)
              END IF
 !          ELSE
 !             print *," lun ",this_lun," is NOT open"

@@ -1,23 +1,5 @@
 SUBROUTINE SULUN(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
- & NTIDE    ,NTRJSH   ,NINMSH   ,NINISH   ,NINIGG   ,NFGISH   ,&
- & NPPPSH   ,NULTMP   ,NPODDH   ,NULCL1   ,NULCL2   ,&
- & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
- & NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
- & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
- & NEFLSS   ,NBIAS    ,NPDIRL   ,NULSTAT  ,&
- & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
- & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
- & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
- & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
- & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
- & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
-USE YOMCT0   , ONLY : LSCMEC
-
 !**** *SULUN * - Routine to initialize the common YOMLUN
 
 !     Purpose.
@@ -93,9 +75,27 @@ USE YOMCT0   , ONLY : LSCMEC
 !                   K. Yessad     13-Sep-2005 add NULTRAJHR.
 !                   K. Yessad     01-Mar-2006 add NULTRAJBG.
 !                   C. Larsson    08-May-2006 Added unit for xmlstats
-!                   M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC) 
+!                   M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
 !                   K. Yessad (Aug 2009): prune conf 912.
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
+ & NTIDE    ,NTRJSH   ,NINMSH   ,NINISH   ,NINIGG   ,NFGISH   ,&
+ & NPPPSH   ,NULTMP   ,NPODDH   ,NULCL1   ,NULCL2   ,&
+ & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
+ & NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
+ & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
+ & NEFLSS   ,NBIAS    ,NPDIRL   ,NULSTAT  ,&
+ & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
+ & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
+ & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
+ & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
+ & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
+ & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
+USE YOMCT0   , ONLY : LSCMEC
 
 IMPLICIT NONE
 
@@ -196,6 +196,7 @@ NSCASIG    = 37
 NSCASPE    = 38
 
 NEGASH     = 39
+
 
 NTCSR  = 15
 NUO3CH1    = 16

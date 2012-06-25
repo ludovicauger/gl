@@ -1,7 +1,5 @@
 SUBROUTINE GRNORMA (CDPREF,KLEV,CDSUFF,PREAL,KRD,KULOUT)
 
-#ifdef DOC
-
 !**** *GRNORMA*  - grid point norm on reduced grid for Arpege fields
 
 !     PURPOSE.
@@ -46,7 +44,6 @@ SUBROUTINE GRNORMA (CDPREF,KLEV,CDSUFF,PREAL,KRD,KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       10-Feb-2006 Output of ZMIN and ZMAX (P. Marquet)
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

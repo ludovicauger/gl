@@ -16,6 +16,7 @@ FC=pgf90 -mp -tp amd64 -g -byteswapio -fPIC
 FCFLAGS=\
 -O1 -Ktrap=fp \
 -DLINUX -DLITTLE -D$(ARCH) \
+$(NETCDF_INCLUDE) \
 -I$(ROOTDIR)/odb/scripts \
 -DNEW_MAGICS -D_ABI64
 
@@ -32,6 +33,7 @@ CCFLAGS=\
 -Werror \
 -DLINUX -DLITTLE -D$(ARCH) \
 -DHAS_XMOTIF -I/usr/X11/include \
+-DHAS_NETCDF \
 -DINTEGER_IS_INT -D_ABI64
 
 #-- C++
@@ -61,13 +63,8 @@ LDMAG=$(LDFC) $(LDFCFLAGS)
 #-L/usr/local/apps/Magics/current64++/lib -lMagPlus
 MAGLIB=\
 -L$(ROOTDIR) \
-/usr/local/apps/Magics/current64++/lib/libMagPlus.a \
--L/usr/local/apps/Magics/external/lib64 -lgd -lfontconfig -lfreetype \
--ljpeg -lpng -lz -lnetpbm -L/usr/local/lib64 \
--L/usr/local/lib64/metaps/lib/grib_api/current/lib -lgrib_api \
--lspot_database \
--L$(ROOTDIR) -lodbemos -lodb \
--ljasper -lnetcdf_c++ -lnetcdf -lstdc++ -lm
+$(MAGPLUSLIB_STATIC_DOUBLE) \
+-L$(ROOTDIR) -lodbemos -lodb 
 
 #-- Lex & Yacc
 YACC=bison --yacc -d

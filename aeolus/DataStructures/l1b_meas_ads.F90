@@ -53,8 +53,8 @@ module L1B_Meas_ADS
 
 ! not used ?
 !  TYPE Rangebin_Meas_type
-!     integer(i1_) :: Data_Quality_Flag ! 8 bits flag 
-!     real(r8_)    :: Useful_Signal
+!     integer(IntAc) :: Data_Quality_Flag ! 8 bits flag 
+!     real(FAdoxy)   :: Useful_Signal
 !  END TYPE Rangebin_Meas_type
 
 ! not used ?

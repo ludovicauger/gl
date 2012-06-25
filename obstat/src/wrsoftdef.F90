@@ -14,14 +14,13 @@ use bufrcodes
 
 implicit none
 
-integer ilen,jj,jk,ins
+integer ilen,jj,ik,jk,ins
 
 integer, intent(in) :: iout,idx
 logical, intent(in) :: lhuman
 
 character ctyp*50,cpar*50,citm*50,cins*50
 logical llbufr
-integer, allocatable :: ichannel(:)
 integer ii
 
 llbufr= (cobsformat=='BUFR')
@@ -39,11 +38,20 @@ if (lhuman) then
   if (sta(idx)%kind==5) write(iout,*) 'statkind= 5  (time profile)'
   if (sta(idx)%kind==6) write(iout,*) 'statkind= 6  (autocovariances)'
   if (sta(idx)%kind==7) write(iout,*) 'statkind= 7  (pagebreak)'
+  if (sta(idx)%kind==8) write(iout,*) 'statkind= 8  (grib production)'
 else
   write(iout,'(''statkind='',i2)') sta(idx)%kind
 endif
 
 if (sta(idx)%kind==7) return
+
+if (sta(idx)%kind==8) then
+    write(iout,'(''highresgrib= '',a)') sta(idx)%highresgrib
+    write(iout,'(''lowresgrib= '',a)') sta(idx)%lowresgrib
+    write(iout,'(''fovgrib= '',a)') sta(idx)%fovgrib
+    write(iout,'(''solartimegrib= '',a)') sta(idx)%solartimegrib
+    write(iout,'(''orbitstat= '',a)') sta(idx)%orbitstat
+endif
 
 ! Write area name if available, else bounds.
 ! Write layer only if non-default.
@@ -54,7 +62,7 @@ if (sta(idx)%areatag/='??? ') then
     write(iout,'(''areaNSEW= '',a,2(2x,f10.1))') &
       sta(idx)%areatag,sta(idx)%vmin,sta(idx)%vmax
   else
-    write(iout,'(''areaNSEW= '',a)') sta(idx)%areatag
+    write(iout,'(''areaNSEW= '',a)') trim(sta(idx)%areatag)
   endif
 else
   if ((sta(idx)%vmin/=-abs(rindef)).and. &
@@ -66,6 +74,12 @@ else
     write(iout,'(''areaNSEW= '',4(f10.1),a1)') &
      sta(idx)%north,sta(idx)%south,sta(idx)%east,sta(idx)%west
   endif
+endif
+
+if (sta(idx)%kind==8) then
+   write(iout,'(''grid= '',a,f4.1)') sta(idx)%gridtyp, sta(idx)%resol
+   write(iout,'(''surfaces= '', 4(I1,1X))') (sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
+   write(iout,'(''tslot= '',I2)') sta(idx)%tslot
 endif
 
 ! Humans do not need to know how long the typ,par,itm arrays are.
@@ -135,6 +149,10 @@ else
       (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
 endif
 
+if (sta(idx)%iswild) then
+  write(iout,'(''wildcard= '',a3)') 'yes'
+endif
+
 if (sta(idx)%nbstreams>0) then
   write(iout,'(''datastream='',25(i4))') &
     (sta(idx)%streams(jj),jj=1,sta(idx)%nbstreams)
@@ -155,21 +173,25 @@ if (lhuman) then
 endif
 
 if (lhuman) then
-  if (sta(idx)%flagsel==1) write(iout,*) 'flagfilter=1 (active data only)'
-  if (sta(idx)%flagsel==2) write(iout,*) 'flagfilter=2 (all data with fbk)'
-  if (sta(idx)%flagsel==3) write(iout,*) 'flagfilter=3 (not active data only)'
-  if (sta(idx)%flagsel==4) write(iout,*) 'flagfilter=4(best active data only)'
-  if (sta(idx)%flagsel==5) write(iout,*) 'flagfilter=5 (used data only)'
-  if (sta(idx)%flagsel==6) write(iout,*) 'flagfilter=6 (varqc-rejected data)'
-  if (sta(idx)%flagsel==7) write(iout,*) 'flagfilter=7 (blacklisted data)'
-  if (sta(idx)%flagsel==8) write(iout,*) 'flagfilter=8 (failed data only)'
-  if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (data passed fg check)'
-  if (sta(idx)%flagsel==10) write(iout,*) 'flagfilter=10 (not rejected data)'
-  if (sta(idx)%flagsel==11) write(iout,*) 'flagfilter=11 (active and passive)'
-  if (sta(idx)%flagsel==12) write(iout,*) 'flagfilter=12 (good reo3 data)'
-  if (sta(idx)%flagsel==12) write(iout,*) 'flagfilter=13 (fg rejected data)'
+  if (sta(idx)%flagsel(1)==1) write(iout,*) 'flagfilter=1 (active data only)'
+  if (sta(idx)%flagsel(1)==2) write(iout,*) 'flagfilter=2 (all data with fbk)'
+  if (sta(idx)%flagsel(1)==3) write(iout,*) 'flagfilter=3 (not active data only)'
+  if (sta(idx)%flagsel(1)==4) write(iout,*) 'flagfilter=4(best active data only)'
+  if (sta(idx)%flagsel(1)==5) write(iout,*) 'flagfilter=5 (used data only)'
+  if (sta(idx)%flagsel(1)==6) write(iout,*) 'flagfilter=6 (varqc-rejected data)'
+  if (sta(idx)%flagsel(1)==7) write(iout,*) 'flagfilter=7 (blacklisted data)'
+  if (sta(idx)%flagsel(1)==8) write(iout,*) 'flagfilter=8 (failed data only)'
+  if (sta(idx)%flagsel(1)==9) write(iout,*) 'flagfilter=9 (data passed fg check)'
+  if (sta(idx)%flagsel(1)==10) write(iout,*) 'flagfilter=10 (not rejected data)'
+  if (sta(idx)%flagsel(1)==11) write(iout,*) 'flagfilter=11 (active and passive)'
+  if (sta(idx)%flagsel(1)==12) write(iout,*) 'flagfilter=12 (good reo3 data)'
+  if (sta(idx)%flagsel(1)==12) write(iout,*) 'flagfilter=13 (fg rejected data)'
 else
-  write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel
+  if (sta(idx)%kind==8) then
+    write(iout,'(''flagfilter= '',10(I3,1X))') (sta(idx)%flagsel(jk),jk=1,sta(idx)%nbflag)
+  else
+    write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel(1)
+  endif
 endif
 
 if (sta(idx)%qi1limits(1)/=0. .or. sta(idx)%qi1limits(2)/=100.) then
@@ -187,17 +209,14 @@ if (sta(idx)%refval/=0) &
   write(iout,'(''refval='',g15.3)') sta(idx)%refval
 if (sta(idx)%nbbin/=0) &
   write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
+if (sta(idx)%kind==8) then
+  if (sta(idx)%llpress) then
+    write(iout,'(''pres_t= '', 25(F7.0,1X))') sta(idx)%pres_t(:)
+    write(iout,'(''pres_b= '', 25(F7.0,1X))') sta(idx)%pres_b(:)
+  endif
+endif
 if (sta(idx)%nbchannels/=0) then
-  allocate(ichannel(sta(idx)%nbchannels))
-  ii=0
-  do jk=1,sta(idx)%nbbin
-    if (sta(idx)%channel(jk)) then
-      ii=ii+1
-      ichannel(ii)=jk
-    endif
-  enddo
-  write(iout,'(''channels='',25(i3))')  (ichannel(jj),jj=1,sta(idx)%nbchannels)
-  deallocate(ichannel)
+  write(iout,'(''channels='',25(i5))')  (sta(idx)%channels(jj),jj=1,sta(idx)%nbchannels)
 endif
 if (sta(idx)%coorditem/=0) &
   write(iout,'(''coorditem='',i6)') sta(idx)%coorditem
@@ -235,6 +254,33 @@ if (lhuman) then
   if (sta(idx)%odswrite=='o') write(iout,*) 'odswrite=o (make obstatplot for ODS region, but do not create ODS input file)'
 else
   write(iout,'(''odswrite= '',a1)') sta(idx)%odswrite
+endif
+
+if (sta(idx)%kind==8) then
+  write(iout,'(''scatwrite= '',a1)') sta(idx)%scatwrite
+  if ( sta(idx)%scatwrite=='y' ) then
+     write(iout,'(''scatitems= '',18(I3.3,1X,I3.3,1X))') (sta(idx)%scatitemy(jk),sta(idx)%scatitemx(jk),jk=1,sta(idx)%nbscateritems)
+     if ( sta(idx)%nbscatareas > 0 ) then
+        write(iout,'(''scatareas= '',5A)') (sta(idx)%scatareas(jk),jk=1,sta(idx)%nbscatareas)
+     endif
+     write(iout, '(2A)')   'END STATDEF'
+     do ik=1, sta(idx)%nbscateritems
+       if (sta(idx)%scat_bin_x(1,1,ik) /= -99 ) then
+        write(iout, '(A,2X,I3.3)')   'BEGIN SCATITEM ', sta(idx)%scatitemx(ik)
+         do jk=1, sta(idx)%nbbin
+           write(iout,'(I3,1X,3(F10.3))') jk,sta(idx)%scat_bin_x(jk,1:3,ik)
+         enddo
+        write(iout, '(A,2X,I3.3)')   'END SCATITEM ', sta(idx)%scatitemx(ik)
+       endif
+       if (sta(idx)%scat_bin_y(1,1,ik) /= -99 ) then
+        write(iout, '(A,2X,I3.3)')   'BEGIN SCATITEM ', sta(idx)%scatitemy(ik)
+         do jk=1, sta(idx)%nbbin
+           write(iout,'(I3,1X,3(F10.3))') jk,sta(idx)%scat_bin_y(jk,1:3,ik)
+         enddo
+        write(iout, '(A,2X,I3.3)')   'END SCATITEM ', sta(idx)%scatitemy(ik)
+       endif
+     enddo
+  endif
 endif
 
 if (lhuman.and.sta(idx)%ispeed) &

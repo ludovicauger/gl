@@ -10,7 +10,6 @@
 
 !     INPUTS
 !     ------
-! 
 ! PRM_AUX(KLON,-KMU:KMU)       : GAUSSIAN ANGLES FOR THE ZENITH
 
 !     OUTPUTS
@@ -20,7 +19,6 @@
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------

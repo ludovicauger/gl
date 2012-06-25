@@ -3,28 +3,30 @@ PROGRAM LAMFLAG_ODB
 !=====================================================================
 !  Objet : Aladin frame ODB  
 
-!  Appels :
+!  Calls :
 
 !  Auteur : Sadiki W.  DMN/Maroc
 !  2007-Nov-04 O.Spaniel - removing of severe breaks of coding norms 
 !---------------------------------------------------------------------
-!  - 0 -  Declaration des variables
-!----------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!---------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: INFO(32)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "lamflag_odb_select.intfb.h"
- 
-IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB',0,ZHOOK_HANDLE)
-
 !---------------------------------------------------------------------
 
-!  - 1 -  Ouvertures
+#include "lamflag_odb_select.intfb.h"
+
+!---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB',0,ZHOOK_HANDLE)
+!---------------------------------------------------------------------
+
+!  - 1 - File opening
 
 CALL OPENDB('ECMA','OLD',INFO,0)
 
@@ -32,7 +34,7 @@ CALL OPENDB('ECMA','OLD',INFO,0)
  
 CALL LAMFLAG_ODB_SELECT
 
-!  - 3 -  Fin de programme
+!  - 3 - File closing
 
 CALL CLOSEDB(.TRUE.)
 

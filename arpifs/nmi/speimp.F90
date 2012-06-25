@@ -1,14 +1,5 @@
 SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YOMDYN   , ONLY : SIVP
-USE YOMDIM   , ONLY : NCMAX
-
-#ifdef DOC
-
 !**** *SPEIMP* - RE-ORDER SPECTRAL FIELDS FOR IMPLICIT NMI
 
 !     PURPOSE. - TO REORDER THE FIELDS FOR IMPLICIT NMI SO THAT THEY ARE
@@ -63,7 +54,13 @@ USE YOMDIM   , ONLY : NCMAX
 !        L. Isaksen 94-11-11 Macro tasking over wavenumbers and modes
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMDYN   , ONLY : SIVP
+USE YOMDIM   , ONLY : NCMAX
 
 IMPLICIT NONE
 

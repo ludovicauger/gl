@@ -1,7 +1,5 @@
 SUBROUTINE SUFPDOM(CDOM,KXDOM,KFPDOM,CDSTRIN,KDIM,KSTRIN,KNDOM,KDOM)
 
-#ifdef DOC
-
 !**** *SUFPDOM*  - INITIALIZE LIST OF POST-PROCESSING SUBDOMAINS
 
 !     PURPOSE.
@@ -9,7 +7,10 @@ SUBROUTINE SUFPDOM(CDOM,KXDOM,KFPDOM,CDSTRIN,KDIM,KSTRIN,KNDOM,KDOM)
 !        To read the list of subdomains as a character string and convert it
 !        into an integer array. In the string, the subdomain names are
 !        separated with a ":"
-!        In the string is blank, all the subdomains are required
+!        In the string is blank, no subdomains are required
+!
+!       WARNING: The default behaviour has been modified: if the string is blank
+!                no domains are required (2010-08-11)
 
 !**   INTERFACE.
 !     ----------
@@ -51,8 +52,9 @@ SUBROUTINE SUFPDOM(CDOM,KXDOM,KFPDOM,CDSTRIN,KDIM,KSTRIN,KNDOM,KDOM)
 !     --------------
 !        ORIGINAL : 94-04-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F.Voitus      11-Aug-2010 if the string is blank no domains are required
+!                                  (change of default behaviour)
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -82,9 +84,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUFPDOM',0,ZHOOK_HANDLE)
 DO JS=1,KSTRIN
   IF (CDSTRIN(JS) == ' ') THEN
-    KNDOM(JS)=KFPDOM
+    KNDOM(JS)=0
     DO JD=1,KFPDOM
-      KDOM(JD,JS)=JD
+      KDOM(JD,JS)=1
     ENDDO
   ELSE
     KNDOM(JS)=0

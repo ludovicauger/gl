@@ -11,5 +11,5 @@ SELECT
    seqno,
    abnob, mapomm,
    body.len,
-   event1 UPDATED, blacklist UPDATED
+   report_event1 UPDATED, report_blacklist UPDATED
 FROM index, hdr

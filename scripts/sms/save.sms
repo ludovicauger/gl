@@ -5,11 +5,15 @@
 
 %include <qsub.h>
 # QSUB -lT 2000 -lt 1990
-# QSUB -lM 100Mb
+
+%include <step1.h>
+
 #=========================================================================
 ##.AUTHOR  N WEDI
 ##.DATE    15/03/96
-## Run forecast experiment.
+## Save output of model/EPS in ECFS
+##
+## Modified: Roberto Buizza Feb 2010 Added PUT of file file_eda_list_ok
 #=========================================================================
 #  Define environment variables and export them.
 #==========================================================================
@@ -56,11 +60,48 @@ else
   if [ -f rpert ] ; then
     PUT rpert 
   fi
+  #
+  #
+  if [ $EPSSIMPL -ge 2 ]; then
+    pwd
+    ls *.dat
+    tar -cvf beta.tar beta*.dat
+    if [[ $OD_MODE = true ]] ; then
+      ecp -o beta.tar ec:$FSBASE/$DHSTIME/beta.tar
+    else
+      PUT beta.tar
+    fi
+    rm -f beta.tar
+  fi
+
+  if [ $EPSSIMPL -ge 3 ]; then
+    pwd
+    ls *.r8
+    
+    tar -cvf aevn.tar  aevn_l*.r8
+    tar -cvf alpha.tar alpha_*.r8
+
+    if [[ $OD_MODE = true ]] ; then
+      ecp -o aevn.tar  ec:$FSBASE/$DHSTIME/aevn.tar
+      ecp -o alpha.tar ec:$FSBASE/$DHSTIME/alpha.tar
+    else
+      PUT aevn.tar
+      PUT alpha.tar
+    fi
+
+    rm -f aevn.tar alpha.tar
+  fi
+
+
 fi
+
+if [[ ${INIENDA:=false} = "true" ]] && [[ ${EPS_TUNING:=false} = "false" ]] ; then
+  PUT file_eda_list_ok
+fi 
 
 #=======================================================================
 #  End task.
 #=======================================================================
 
 %include <endt.h>
- 
+%include <step2.h>

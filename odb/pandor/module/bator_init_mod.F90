@@ -750,7 +750,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kcoobs = 262144
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
-        kilsup =  11
+        kilsup =  12
       CASE ('aeolus') !TOCH
         knbw   = 1
         kilsup = 1

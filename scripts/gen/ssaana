@@ -1,5 +1,5 @@
 :
-#ssaana             version:  20040818
+#ssaana             version:  20100616
 set  -euxv
 
 #=======================================================================
@@ -18,6 +18,8 @@ set  -euxv
 #
 #=======================================================================
 set  +v
+
+%include <var_include>
 
 USAGE="$0  [-m mode]"
 
@@ -59,24 +61,31 @@ if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
   class=$REINICLASS
   stream=$REINISTREAM
-  fclength=$REINIOFFSET
 else
   expver=$EXPVER
   class=$CLASS
   stream=$STREAM
-  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
-    fclength=$PERIOD
-  else
-    fclength=$PERIOD_4D
-  fi
 fi
 
-if [[ $STREAM = SCDA ]] ; then
-  nstream=1026
-elif [[ $STREAM = DCDA ]] ; then
-  nstream=1028
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
 else
-  nstream=1025
+  grib_stream=$STREAM
+fi
+
+#=======================================================================
+#  Ensemble data assimilation
+#=======================================================================
+
+member=%MEMBER:0%
+endamembers=$(( ENDANENS + 1 ))
+if [[ $ENDANENS -gt 0 ]] ; then
+  numstr="number=$member,"
+  endaparm="perturbationNumber=$member,numberOfForecastsInEnsemble=$endamembers,"
+else
+  numstr=""
+  endaparm=""
 fi
 
 #=======================================================================
@@ -84,30 +93,18 @@ fi
 #   the looping over the static analysis times inside the 4d-var time window.
 #=======================================================================
 
-fcbase=$( newdate  $BASETIME -$fclength )
+fclength=$((WINDOW_OFFSET_4D+3))
+fcbase=$( newdate $BASETIME -$fclength )
 fcdate=$( echo $fcbase  |  cut -c1-8 )
 fchour=$( echo $fcbase  |  cut -c9-10 )
 
 ifstype=$( echo $IFSMODE  |  cut -c1-2 )
 if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  time_slots=0
-  first_step=$((fclength+PERIOD))
-  hh=0
-  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
-    time_slots=$((time_slots+1))
-    first_step=$((first_step-PERIOD))
-    hh=$((hh+PERIOD))
-  done
-
-  hh=$PERIOD
-  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
-    hh=$((hh+PERIOD))
-    time_slots=$((time_slots+1))
-  done
+  time_slots=$((PERIOD_4D/PERIOD))
 else
   time_slots=1
-  first_step=$PERIOD
 fi
+first_step=$PERIOD
 
 if [[ $REINITIALIZE = true ]] ; then
   first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
@@ -117,24 +114,33 @@ fi
 #   Speed up snow climate and setup ODB
 #=======================================================================
 
-if [[ $MKCMARPL = false ]] ; then
-  dbname=ECMASCR
-  dbdir=$WDIR/$dbname
-  L_feedback=.false.
+# Since rh2ana departures are also created in upperair analysis, we have
+# a conflict to be solved => for now only t2ana & snow okay for feedback
+if [[ %TASK% = @(t2ana|snow) ]] ; then
+  L_feedback=.true.
 else
-  # Since rh2ana departures are also created in upperair analysis, we have
-  # a conflict to be solved => for now only t2ana & snow okay for feedback
-  if [[ %TASK% = @(t2ana|snow) ]] ; then
-    L_feedback=.true.
-  else
-    L_feedback=.false.
-  fi
-  dbname=ECMA
-  dbdir=$WDIR/../an/$dbname.conv
-#... after all the trouble, feedback creation still blows up for t2ana|snow ;
-# so switch it off again ;-(
   L_feedback=.false.
 fi
+
+dbname=ECMA
+if [[ $NSUBWIN4D -gt 0 ]] ; then
+  back="/.."
+  sub="/subwindow_1"
+else
+  back=""
+  sub=""
+fi
+
+if [[ $ENDANENS -gt 0 ]] ; then
+  back="/.."${back}
+  sub=$SUBFSFAMILY
+fi
+dbdir=$WDIR${back}/../an${sub}/surf/$dbname
+
+#... after all the trouble, feedback creation still blows up for t2ana|snow ;
+# so switch it off again ;-(
+L_feedback=.false.
+L_db_update=.false.
 
 dbdir=$(cd $dbdir ; echo $(pwd))
 
@@ -169,8 +175,8 @@ mars  <<EOF
   retrieve,
     stream=$stream,class=$class,expver=$expver,type=an,
     date=$fcdate,time=$fchour,step=0,
-    levtype=sfc,repres=gg,level=off,
-    param=z/lsm,target="inv_zlsm".
+    levtype=sfc,repres=gg,level=off,$numstr
+    param=$z/$lsm,target="inv_zlsm".
 EOF
 
 #=======================================================================
@@ -192,6 +198,7 @@ while [[ $i -le $time_slots ]] ; do
 
   hinc=$(datediff -h $antime $BASETIME)
   wdir=$( NEWWDIR  $hinc )
+  [[ $ENDANENS -gt 0 ]] && wdir=$( dirname $wdir )
 
   obscycle=0
 
@@ -219,8 +226,8 @@ while [[ $i -le $time_slots ]] ; do
     retrieve,
       stream=$anstream,class=$anclass,expver=$anexpver,type=an,
       date=$persdate,time=$pershour,step=0,
-      levtype=sfc,repres=gg,level=off,
-      param=sd,
+      levtype=sfc,repres=gg,level=off,$numstr
+      param=$sd,
       target="pers_sd".
 EOF
 
@@ -245,10 +252,10 @@ EOF
 #=======================================================================
 
   if [[ $mode = snow ]] ; then
-    par="sd/rsn"
-    paran="2t"
+    par="$sd/$rsn/$u10/$v10"
+    paran="$t2"
   else
-    par="2t/2d/st"
+    par="$t2/$d2/$stl1"
   fi
 
   if [[ $mode = snow ]] ; then
@@ -256,13 +263,13 @@ EOF
       retrieve,
         stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
-        levtype=sfc,repres=gg,level=off,
+        levtype=sfc,repres=gg,level=off,$numstr
         param=$par,
         target="fg_fields".
       retrieve,
         stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
         date=$andate,time=$anhour,step=0,
-        levtype=sfc,repres=gg,level=off,
+        levtype=sfc,repres=gg,level=off,$numstr
         param=$paran,
         target="fg_fields".
 EOF
@@ -279,8 +286,8 @@ EOF
         retrieve,
           stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
           date=$persdate,time=$pershour,step=0,
-          levtype=sfc,repres=gg,level=off,
-          param=SD,
+          levtype=sfc,repres=gg,level=off,$numstr
+          param=$sd/$rsn,
           target="snow_anal_pers"
 EOF
       # retrieve forecast for the previous analysis
@@ -289,38 +296,59 @@ EOF
         retrieve,
           stream=$stream,class=$class,expver=$expver,type=fc,
           date=$fcdate,time=$fchour,step=$persstep,
-          levtype=sfc,repres=gg,level=off,
-          param=SD,
+          levtype=sfc,repres=gg,level=off,$numstr
+          param=$sd/$rsn,
           target="snow_ofc"
 EOF
       # calculate analysis increments for the previous step 
       # and up date the first guess
       mars  <<EOF
         read,
-          source="snow_anal_pers",param=sd,fieldset=anal1
+          source="snow_anal_pers",param=$sd,fieldset=anal_sd1
         read,
-          source="snow_ofc",param=sd,fieldset=fc1
+          source="snow_anal_pers",param=$rsn,fieldset=anal_rsn1
         read,
-          source="fg_fields",param=sd,fieldset=fc2
+          source="snow_ofc",param=$sd,fieldset=fc_sd1
         read,
-          source="fg_fields",param=rsn,fieldset=rsn
+          source="snow_ofc",param=$rsn,fieldset=fc_rsn1
         read,
-          source="fg_fields",param=2t,fieldset=2mt
+          source="fg_fields",param=$sd,fieldset=fc_sd2
+        read,
+          source="fg_fields",param=$rsn,fieldset=fc_rsn2
+        read,
+          source="fg_fields",param=$t2,fieldset=2mt
+        read,
+          source="fg_fields",param=$u10,fieldset=10mu
+        read,
+          source="fg_fields",param=$v10,fieldset=10mv
         compute,
-          fieldset=incr,
-          formula="anal1-fc1"
+          fieldset=sd_incr,
+          formula="anal_sd1-fc_sd1"
         compute,
-          fieldset=fg2,
-          formula="fc2+incr"
+          fieldset=fg_sd2,
+          formula="fc_sd2+sd_incr"
+        compute,
+          fieldset=rsn_incr,
+          formula="anal_rsn1-fc_rsn1"
+        compute,
+          fieldset=fg_rsn2,
+          formula="max(min((fc_rsn2+rsn_incr),450),100)"
         write,
-          fieldset=fg2,
+          fieldset=fg_sd2,
           target="fg_fields_new"
         write,
-          fieldset=rsn,
+          fieldset=fg_rsn2,
           target="fg_fields_new"
         write,
           fieldset=2mt,
           target="fg_fields_new"
+        write,
+          fieldset=10mu,
+          target="fg_fields_new"
+        write,
+          fieldset=10mv,
+          target="fg_fields_new"
+
 EOF
     fi
   else
@@ -328,39 +356,32 @@ EOF
       retrieve,
         stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
-        levtype=sfc,repres=gg,level=off,
+        levtype=sfc,repres=gg,level=off,$numstr
         param=$par,
         target="fg_fields".
 EOF
   fi
 
-  if [[ $mode = snow ]] ; then
-    if [[ $obscycle -eq 1 ]] ; then
-      cat >nam_chhea <<EOF
-        &USHEAD
-          IUSEC4(2)=16,
-        /
-EOF
-      modify_grib -i fg_fields_new -o fg_fields_new_mod -n nam_chhea
-      ln  -s fg_fields_new_mod  FG_FIELDS
-    else
-      ln  -s fg_fields  FG_FIELDS
-    fi
+  if [[ $mode = snow && $obscycle -eq 1 ]] ; then
+    ln  -s fg_fields_new  FG_FIELDS
   else
     ln  -s fg_fields  FG_FIELDS
   fi
 
 #=======================================================================
+#  Read Blacklist for SYNOP stations Quality Check (from 36r4) 
+#========================================================================
+
+ln -s   $XDATA/snow/blacklist_snow blacklist_snow
+
+# counts number of stations to blacklist
+nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
+
+#=======================================================================
 #  Generate namelist input
 #========================================================================
 
-  if [[ $CLASS = od ]] ; then
-    cltype=1
-  elif [[ $CLASS = e4 ]]; then
-    cltype=5
-  else
-    cltype=$GRIBCLASS
-  fi
+  cltype=$GRIBCLASS
 
   # This defines the time window from where the observations are selected
   # in the ODB, in minutes with respect to $antime.
@@ -376,15 +397,19 @@ EOF
   if [[ $mode = snow ]] ; then
     cpersistence="PERSISTENCE"
     corography="PERSISTENCE"
-    loi=""
-    nrejlim=""
-    noiset=""
-    scanrad=""
-    sigma=""
-    tol=""
-    lmakeice=""
+    nesdis_resol="NESDIS_RESOL=$NESDIS_RESOL,"
+    nesdis_thin_coef="NESDIS_THIN_COEF=36,"
+    nb_snw_blacklist="NB_SNW_BLACKLIST=$nb_snw_blacklist,"
+    snow_min_relax="SNOW_MIN_RELAX=10,"
+    loi="L_OI=.true.,"
+    nrejlim="NREJECT_LIMITS(3:4)=2*1,"
+    noiset="N_OISET=50,"
+    scanrad="SCAN_RAD_2M(1)=3000000,"
+    sigma="sigmaB=3.,sigmaO=4.,"
+    tol="Tol_SN=5.,RSCALE_X=55000.,RSCALE_Z=800.,RMXHDF=1000.,RMXHSG=300.,"
+    lmakeice="L_makeice=.false.,"
     lusesnowclimate="L_USE_SNOW_CLIMATE=.false."
-    lusescovernesdis="L_USE_SCOVER_NESDIS=.true."
+    lusescovernesdis="L_USE_SCOVER_NESDIS=.true.,L_USE_SNOWOBSDEP_AGREE=.true.,RSNOWOBSDEP_AGREE=0.5"
     lsnowdepthana="L_SNOW_DEPTH_ANA=.true."
   else
     cpersistence="FG_FIELDS"
@@ -396,13 +421,18 @@ EOF
     lmakeice="L_makeice = .true.,"
     if [[ $mode = t2m ]] ; then
       sigma="sigmaB=1.5,sigmaO=2.0,"
-      tol="Tol_T=3.,"
-    else
+      tol="Tol_T=3.,RMXHDF=10000.,RMXHSG=300.,"
+    fi
+    if [[ $mode = rh2m ]] ; then
       sigma="sigmaB=5,sigmaO=10,"
-      tol="Tol_RH=3.,"
+      tol="Tol_RH=3.,RMXHDF=10000.,RMXHSG=300.,"
     fi
     lusesnowclimate=""
     lusescovernesdis=""
+    nb_snw_blacklist=""
+    snow_min_relax=""
+    nesdis_resol=""
+    nesdis_thin_coef=""
     lsnowdepthana=""
   fi
 
@@ -416,6 +446,10 @@ EOF
      CNMEXP='$EXPVER',
      C_orography='$corography',
      C_persistence='$cpersistence',
+     $nesdis_resol
+     $nesdis_thin_coef
+     $nb_snw_blacklist
+     $snow_min_relax
      $par_ntb
      $par_ntf
      $loi
@@ -432,6 +466,7 @@ EOF
      RH2M_MIN=2D0,
      RH2M_MAX=100D0,
      L_feedback=${L_feedback},
+     L_db_update=${L_db_update},
  /
 EOF
 
@@ -440,7 +475,7 @@ EOF
 #========================================================================
 
   abort=no
-  run_parallel ${BINS}/snow/abssa \>stdo.lst 2\>stderr.lst || abort=yes
+  run_parallel ${BINS}/surf_anal/abssa \>stdo.lst 2\>stderr.lst || abort=yes
 
   set +e
   cat  logfile.1
@@ -473,8 +508,8 @@ EOF
       retrieve,
         stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
         date=$andate,time=$anhour,
-        levtyp=sfc,repres=gg,level=off,
-        param=2t,
+        levtyp=sfc,repres=gg,level=off,$numstr
+        param=$t2,
         fieldset=2t
       read,
         source="FDB_OUTPUT",
@@ -494,16 +529,10 @@ EOF
         target="grib_in"
 EOF
 
-    cat >nam_chhea <<EOF
-      &USHEAD
-        IUSEC4(2)=16,
-        IUSEC1(6)=168,
-        IUSEC1(38)=$cltype,
-        IUSEC1(40)=$nstream,
-      /
-EOF
-    modify_grib -i grib_in -o grib_out -n nam_chhea
-    makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+    grib_set  -s setBitsPerValue=16,short_name=2d,class=$CLASS,\
+                 setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
+                 stream=$grib_stream  grib_in  grib_out
+    grib2fdb  -f grib_out
     rm  -f grib_out
 
   elif [[ $mode = snow ]] ; then
@@ -514,12 +543,41 @@ EOF
     mars <<EOF
       read,
         source="FDB_OUTPUT",
-        param=sd,
+        param=$sd,
         fieldset=sd
       read,
         source="FDB_OUTPUT",
-        param=rsn,
+        param=$rsn,
         fieldset=rsn
+      read,
+        source="FG_FIELDS",
+        param=$sd,
+        fieldset=sd_old
+      read,
+        source="FG_FIELDS",
+        param=$rsn,
+        fieldset=rsn_old
+      read,
+        source="FG_FIELDS",
+        param=$t2,
+        fieldset=2mt
+      read,
+        source="FG_FIELDS",
+        param=$u10,
+        fieldset=10mu
+      read,
+        source="FG_FIELDS",
+        param=$v10,
+        fieldset=10mv
+      compute, 
+        fieldset=sd_incr, 
+        formula="sd-sd_old"
+      compute, 
+        fieldset=newsnow_mask, 
+        formula="(sd_incr>0.0001)*(sd_old<0.0001)*1.+(sd_incr<0.0001)*(sd_old>0.0001)*0."
+      compute, 
+        fieldset=rsn_incr,
+        formula="newsnow_mask*max(min(9+6.*(2mt-273.15)+26*(10mu**2+10mv**2)**(0.25),300.),0.)"
       read,
         source="cicecap",
         param=207,
@@ -528,40 +586,39 @@ EOF
         formula="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))",
         fieldset=newsd
       compute,
-        formula="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))",
+        formula="min(max(( (rsn+rsn_incr)*(cicecap <= 0.5)+300.*(cicecap > 0.5)),100)  ,450)",
         fieldset=newrsn
       write,
         fieldset=newsd,
-        target="grib_in"
+        target="grib_sd_in"
       write,
         fieldset=newrsn,
-        target="grib_in"
+        target="grib_rsn_in"
 EOF
-    cat >nam_chhea <<EOF
-      &USHEAD
-        IUSEC4(2)=16,
-        IUSEC1(38)=$cltype,
-        IUSEC1(40)=$nstream,
-      /
-EOF
-    modify_grib -i grib_in -o grib_out -n nam_chhea
-    makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+
+    grib_set  -s setBitsPerValue=16,class=$CLASS,\
+                 setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
+                 stream=$grib_stream \
+              grib_rsn_in  grib_out
+    grib2fdb  -f grib_out
+    rm  -f grib_out
+
+    grib_set  -s setBitsPerValue=24,class=$CLASS,\
+                 setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
+                 stream=$grib_stream \
+              grib_sd_in  grib_out
+    grib2fdb  -f grib_out
     rm  -f grib_out
   else
     if [[ $REINITIALIZE = true ]] ; then
-      cat >nam_chhea <<EOF
-        &USHEAD
-          IUSEC1(38)=$cltype,
-          IUSEC1(40)=$nstream,
-        /
-EOF
-    
-      modify_grib -i FDB_OUTPUT -o grib_out -n nam_chhea
-      gribfile=grib_out
+      grib_set  -s class=$CLASS,\
+                   setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
+                   stream=$grib_stream FDB_OUTPUT grib_out
     else
-      gribfile=FDB_OUTPUT
+      grib_set  -s setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
+                   class=$CLASS,stream=$grib_stream FDB_OUTPUT grib_out
     fi
-    makedb  -t an  -v $EXPVER  -c $CLASS  $gribfile
+    grib2fdb  -f grib_out
   fi
 
 #=======================================================================
@@ -574,7 +631,7 @@ EOF
   \rm -rf subdir
 done
 
-if [[ $MKCMARPL = true && %TASK% = snow ]] ; then
+if [[ %TASK% = snow ]] ; then
   smsevent ssa
 fi
 

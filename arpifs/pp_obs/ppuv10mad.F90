@@ -1,5 +1,5 @@
 SUBROUTINE PPUV10MAD(&
- & KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,PINTH,&
+ & KPROMA,KIDIA,KFDIA,LDNEUTRAL,PINTH,&
  & PUB5,PVB5,PAPHI5,&
  & PUB,PVB,PAPHI,&
  & PRI5,PBN5,PBM5,&
@@ -18,7 +18,7 @@ SUBROUTINE PPUV10MAD(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10MAD(
-!     C                 KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,PINTH,
+!     C                 KPROMA,KIDIA,KFDIA,LDNEUTRAL,PINTH,
 !     I                 PUB5,PVB5,PAPHI5,
 !     O                 PUB,PVB,PAPHI,
 !     I                 PRI5,PBN5,PBM5,
@@ -31,7 +31,6 @@ SUBROUTINE PPUV10MAD(&
 !        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
-!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
 !        LDNEUTRAL                 - CONTROL TYPE OF OUTPUT WINDS      (INPUT-C)
 !                                    FALSE: REAL WIND,                 (INPUT-C)
 !        PINTH                     - INTERPOLATION HEIGHT              (INPUT)
@@ -98,7 +97,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 LOGICAL,           INTENT(IN)    :: LDNEUTRAL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUB5(KPROMA) 

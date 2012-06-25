@@ -31,10 +31,8 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -43,6 +41,7 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Sean Healy      2010/03/26 : Limit the kval
 !     -------------------------------------------------------------------------
 
 
@@ -69,6 +68,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_ALPHA_HAT(K_NOBS) ! bending angle
 
 INTEGER(KIND=JPIM) :: i,I_N,ibot,jbot,I_KBOT  ! counters
 REAL(KIND=JPRB) :: Z_KVAL(K_NLEV-1)           ! refractivity decay rates
+REAL(KIND=JPRB) :: Z_KVAL_SAVE(K_NLEV-1)      ! refractivity decay rates 
 REAL(KIND=JPRB) :: Z_KVAL_HAT(K_NLEV-1)       ! Adjoint "
 REAL(KIND=JPRB) :: Z_ROOT_2PIA                ! sqrt(2*pi*a)
 REAL(KIND=JPRB) :: Z_REF_LOW                  ! lower refractivity
@@ -133,9 +133,18 @@ jbot = MAX(jbot,I_KBOT)
 DO i=jbot,K_NLEV-1
 
   Z_KVAL(i) = LOG(P_REFRAC(i)/P_REFRAC(i+1)) / &
-   & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))  
+   & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i))) 
+
+! store this value for "IF" statement in adjoint code 
+   
+  Z_KVAL_SAVE(i) = Z_KVAL(i) 
+       
   Z_KVAL(i) = MAX(1.0E-6_JPRB,Z_KVAL(i))
- 
+      
+! introduce maximum refractivity gradient SBH
+  
+  Z_KVAL(i) = MIN(Z_KVAL(i), (0.157_JPRB/P_REFRAC(i)))  
+   
 ENDDO
 
 ! now calculate the bending angle values
@@ -407,8 +416,22 @@ ENDDO
 ! Adjoint of K values
 
 DO i=K_NLEV-1,jbot,-1
-   
-  IF (Z_KVAL(i) > 1.0E-6_JPRB) THEN
+  
+
+! new maximum kval 
+  
+  IF (Z_KVAL_SAVE(i) > (0.157_JPRB/P_REFRAC(i))) THEN
+       
+! maximum size of kval
+     
+     P_REFRAC_HAT(i) = P_REFRAC_HAT(i) - 0.157_JPRB/P_REFRAC(i)**2*Z_KVAL_HAT(i)
+     
+     Z_KVAL_HAT(i) = 0.0_JPRB      
+          
+  ENDIF  
+ 
+    
+  IF (Z_KVAL_SAVE(i) > 1.0E-6_JPRB) THEN
    
     P_NR_HAT(i) = P_NR_HAT(i) + &
      & Z_KVAL(i)/MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))*Z_KVAL_HAT(i)   

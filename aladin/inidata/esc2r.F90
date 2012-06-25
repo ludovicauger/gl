@@ -12,11 +12,11 @@ SUBROUTINE ESC2R(KTIMLEV,PGT3GMV,PGT3GMVS,PGT3GFL,KLON)
  
 !     Explicit aguments : 
 !     ------------------- 
-!        PGT3GMV: 
-!           PGT3GMVS: 
-!           PGT3GFL: 
-!        KLON: 
-!           KTIMLEV: 0, 1 o 9 if called fom time t0, t1 ot t9 esp. 
+!        KTIMLEV : 0, 1 o 9 if called fom time t0, t1 ot t9 esp. 
+!        PGT3GMV : GMV
+!        PGT3GMVS: GMVS
+!        PGT3GFL : GFL
+!        KLON    : horizontal dimension of grid-point arrays.
 
 !     Implicit aguments :  A few ... 
 !     ------------------- 
@@ -69,6 +69,8 @@ USE YOMDYN    ,ONLY : TSTEP
 USE YOMINI    ,ONLY : LBIAS  
 USE YOMGMV    ,ONLY : YT0 
  
+!---------------------------------------------------------------------- 
+
 IMPLICIT NONE 
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -76,23 +78,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTIMLEV
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMV(KLON,NFLEVG,YT0%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMVS(KLON,YT0%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GFL(KLON,NFLEVG,NDIMCPL) 
+
+!---------------------------------------------------------------------- 
+
+!     ISWP0 : stat adess of 1st coupling data in  GMVCPL,GMVCPLS,GMVGFL
+!     ISWP1 : stat adess of 1st o 2nd GMVCPL,GMVCPLS,GMVGFL
+!     ISWP2 : stat adess of last coupling data in GMVCPL,GMVCPLS,GMVGFL
 INTEGER(KIND=JPIM) ::  ISWAP1, ISWAP2, ISWAP3, ISWP0, ISWP1, ISWP2
            
 REAL(KIND=JPRB) :: ZINC, ZWB0, ZWB1, ZWB2, ZWB3 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------- 
+
 #include "abor1.intfb.h"
  
-!     ISWP0 : stat adess of 1st coupling data in  GMVCPL,GMVCPLS,GMVGFL
-!     ISWP1 : stat adess of 1st o 2nd GMVCPL,GMVCPLS,GMVGFL
-!     ISWP2 : stat adess of last coupling data in GMVCPL,GMVCPLS,GMVGFL
-
+!---------------------------------------------------------------------- 
+IF (LHOOK) CALL DR_HOOK('ESC2R',0,ZHOOK_HANDLE)
 !---------------------------------------------------------------------- 
  
 !     1.     PREPARATIONS 
 !            ------------ 
 
-IF (LHOOK) CALL DR_HOOK('ESC2R',0,ZHOOK_HANDLE)
 IF (KTIMLEV == 9.AND.(.NOT.LTENC)) THEN 
   CALL ABOR1('ESC2R : ABOR1 CALLED: KTIMLEV == 9.AND.(.NOT.LTENC)') 
 ENDIF 
@@ -197,7 +204,7 @@ ENDIF
 !     2.     COMPUTE LARGE SCALE DATA 
 !            ------------------------ 
 
-!       2.1 Gidpoint data 
+!       2.1 Gridpoint data 
 !           -------------- 
  
 IF (NCONF == 701) THEN  
@@ -299,5 +306,6 @@ ELSE
   ENDIF 
 ENDIF 
 
+!---------------------------------------------------------------------- 
 IF (LHOOK) CALL DR_HOOK('ESC2R',1,ZHOOK_HANDLE)
 END SUBROUTINE ESC2R

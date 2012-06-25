@@ -1,7 +1,5 @@
 SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
 
-#ifdef DOC
-
 !**** *SUGMRE*   - Initialisation of coefficients allowing spectral
 !                  multiplication by a second-order polynomial of "mu"
 !                  (for example (map factor)**2).
@@ -61,7 +59,6 @@ SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

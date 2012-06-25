@@ -1,13 +1,5 @@
 SUBROUTINE SEKF_COSTF(KL,KBLOCK,KOBS,KVAR,POERR,POBS,PMOD)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
-
-USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
-
-#ifdef DOC
-
 !**** *SEKF_COSTF*  - Compute the cost function before and after the analysis
 
 !     Input parameters.
@@ -57,7 +49,12 @@ USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
 !     --------------
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
+
+USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
 
 IMPLICIT NONE
 

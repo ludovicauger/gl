@@ -42,13 +42,13 @@ SUBROUTINE SUCLOP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLOP  , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
  & REBCUD   ,REBCUE   ,REBCUF   ,REBCUG   ,REBCUH   ,&
- & REFFIA   ,REFFIB   ,RTIW     ,RRIW  
+ & REFFIA  
 
 IMPLICIT NONE
 
@@ -81,7 +81,6 @@ REBCUH= 0.00267_JPRB
 ! Ice particle Effective Radius as a function of LWC
 
 REFFIA= 40._JPRB
-REFFIB=  0._JPRB
 
 !* Water cloud properties - from Fouquart (1987)
 
@@ -102,8 +101,6 @@ RYFWCF(2)= 0.910_JPRB
 
 !* Liquid/Solid water transition
 
-RTIW= 263._JPRB
-RRIW= 20._JPRB
 IF (LHOOK) CALL DR_HOOK('SUCLOP',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

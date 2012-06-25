@@ -36,7 +36,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE YEMWAVELET, ONLY : NWAVITER  ,NGPX      ,NGPY      , &
                     &  NWAVDIMX  ,NWAVDIMY  ,NLEVDIST  ,  &
-                    &  WAV_CV_HOR,LWAV_SP, NWAV_SP
+                    &  WAV_CV_HOR, NWAV_SP
 USE WAV_LIFTING_MOD, ONLY : EJBWAV_INVTRANS
 USE YOMMP     ,ONLY : MYPROC     ,NFRSTLAT,NLSTLAT
 USE YOMDIM   , ONLY : NDLON,    NDGLG   ,NPROMA   ,NFLEVG, NDLUXG,NDGUXG
@@ -44,9 +44,13 @@ USE YOMGEM    ,ONLY : NGPTOT
 USE YOMCT0,    ONLY : NPROC
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
 
+! ----------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2  (:,:,:),PGP3(:,:,:)
+
+! ----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JP,JF,JL,JLEV,JROF,JBLK,IEND,II,ITAG,JSECLEN,JPOS
 INTEGER(KIND=JPIM) :: ILEVS(NPROC),ILATS(NPROC),IFIELDS(NPROC)
@@ -55,12 +59,16 @@ REAL (KIND=JPRB),ALLOCATABLE   :: ZGPBUFF(:,:),ZGPHOR(:,:,:),ZGPVERT(:,:,:)
 REAL (KIND=JPRB),ALLOCATABLE   :: ZSENDBUFF(:), ZRECVBUFF(:),ZLITBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------
+
 INTERFACE
 #include "etibihie.h"
 END INTERFACE
 
 ! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2GP',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------
+
 WRITE(NULOUT,*) 'EJBWAV_WAV2GP: transform to G.P.'
 DO JP=1,NPROC
   ILATS(JP)=NLSTLAT(JP)-NFRSTLAT(JP)+1
@@ -246,6 +254,6 @@ DO JLEV=1,4*NFLEVG+1
 ENDDO
 DEALLOCATE(ZLITBUF,ZGPVERT)
 
+! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2GP',1,ZHOOK_HANDLE)
-
 END SUBROUTINE EJBWAV_WAV2GP

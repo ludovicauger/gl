@@ -21,7 +21,6 @@ METAPS / RDX
 %end
 %include <qsub.h>
 # QSUB -lT 500
-# QSUB -lM 100Mb
 
 %include <step1.h>
 
@@ -76,13 +75,14 @@ fi
 #  clean the $FDBDIR directory, if it exists
 #=======================================================================
 if [[ -d $FDBDIR ]] ; then
-  timex /bin/rm -rf $FDBDIR || true
+  /bin/rm -rf $FDBDIR || true
 fi
 
 #=======================================================================
 # delete experiment data base :
 #=======================================================================
 if [ $exp_part != eps_sv ] && [ $exp_part != an ] && [ $exp_part != wam ] ; then
+  cd $LOGS
   wr=`dirname $WDIR`
   if [ "$wr" != "" ] ; then
     /bin/rm -rf $wr
@@ -99,18 +99,26 @@ CLASS=${CLASS:-rd}
 if [[ $FDB_ROOT != NULL ]] ; then
   if [ $ARCHIVE_ALL = yes ] ; then
 
-    if [[ $ARCH = ibm_power4 ]] ; then
+    refdate=""
+    if [[ $STREAM = EFHC ]] || [[ $STREAM = DAHC ]] ; then
+      refdate="-refdate $HC_REFDATE"
+    fi
+
+    if [[ $ARCH = ibm_power* ]] ; then
 
       if [ $FSFAMILY = "/gfc" ] ; then
-        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
+        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
+        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
+        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
       elif [ $FSFAMILY = "/sens" ] ; then
 	rmfdb -R $FDB_ROOT -c $CLASS -s sens -v ${EXPVER} -D ${inidate} -t sf -T ${inihour}00 -f 0
       elif [ $FSFAMILY = "/mc" ] ; then
-        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t icp -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
       fi
 
     else
@@ -154,13 +162,15 @@ if [[ $FDB_ROOT != NULL ]] ; then
 
     if [ $FSFAMILY = "/mc" ] ; then 
       str=enfo
-      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
-      do 
-        /bin/rm -f $name 
-      done
-      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
-      do 
-        /bin/rm -f $name 
+      for t in pf cf icp; do
+        for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/${t}${inihour}*
+        do 
+          /bin/rm -f $name 
+        done
+        for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/${t}${inihour}*.
+        do 
+          /bin/rm -f $name 
+        done
       done
 
       if [ "$WAVE" = "yes" ] ; then 

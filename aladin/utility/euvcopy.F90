@@ -37,7 +37,7 @@ SUBROUTINE EUVCOPY(LDREAD)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
@@ -46,17 +46,23 @@ USE YOMDIM   , ONLY : NFLEVL
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDREAD 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), SAVE :: ZMEANU(JPMXLE), ZMEANV(JPMXLE)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    COPY MEAN WIND
 !              --------------
 
-IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
 IF (LDREAD) THEN
   IF (.NOT.ALLOCATED(SPA1)) THEN
     ALLOCATE(SPA1(NFLEVL,2))
@@ -78,4 +84,3 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('EUVCOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE EUVCOPY
-

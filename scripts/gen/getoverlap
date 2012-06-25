@@ -1,0 +1,100 @@
+:
+#getoverlap              version:  20090407
+set  -euxv
+
+#=======================================================================
+#
+#     Script getoverlap
+#     -----------------
+#
+#     Purpose     : Get data for overlapping 4D-Var windows
+#     -------
+#
+#     Usage       : getoverlap
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+echo "WDIR is $WDIR"
+echo "NSUBWIN4D is $NSUBWIN4D"
+
+if [[ $NSUBWIN4D -gt 0 ]] ; then
+
+# Bring files from previous cycles for overlapping sub-windows
+  isubwin=1
+  while [[ $isubwin -lt $NSUBWIN4D ]] ; do
+
+    stepsub=$(( $WINDOW_LENGTH_4D*$isubwin ))
+    prevtim=$( newdate $BASETIME -$stepsub )
+    oldwdir=$( NEWWDIR -$stepsub )  # Go back to first cycle when obs where used
+    oldsdir=$oldwdir/subwindow_1    # and pick first sub-window there.
+
+    isubwin=$((isubwin + 1))
+    subdir=$WDIR/subwindow_$isubwin
+
+#   Clean-up first (for re-runs)
+    [[ -d $subdir ]] && rm -rf $subdir
+
+    CHECK_DIR $subdir
+    cd $subdir
+
+    if [[ $prevtim -lt $INITIME ]] ; then
+      touch $subdir/before_the_big_bang
+    else
+
+#     Get ODB from overlapping cycles (the following is copied
+#     from restartodb, in a perfect world there should be only
+#     one general script...)
+
+      ln -s $oldsdir/*.tar.do_not_use.just_for_restart .
+
+      for tarfile in *.tar.do_not_use.just_for_restart
+      do
+        echo "Processing tarfile $tarfile"
+        tar xf $tarfile
+      done
+
+#     Get initial conditions for the IFS
+      rm -f $subdir/reftraj*
+      typeset -RZ2 last
+      last=$MXUP_TRAJ
+      cp $oldsdir/traj4v_shml_${last}_00  $subdir/reftrajshml
+      cp $oldsdir/traj4v_ggsfc_${last}_00 $subdir/reftrajggsfc
+      cp $oldsdir/traj4v_ggml_${last}_00  $subdir/reftrajggml
+    fi
+
+  done
+
+# Other files for the IFS
+  isubwin=1
+  while [[ $isubwin -le $NSUBWIN4D ]] ; do
+    subdir=$WDIR/subwindow_$isubwin
+    cd $subdir
+
+    rm -f errgrib
+    ln -s $WDIR/errgrib errgrib
+
+    isubwin=$((isubwin + 1))
+  done
+
+# Files for surface analysis
+  surf_wdir=$( dirname $WDIR )/surf_anal
+  CHECK_DIR $surf_wdir
+  cd $surf_wdir
+  rm -f subwindow_1
+  ln -s $WDIR/surf_anal subwindow_1
+
+# Set background for lowres and minimisation
+  subdir=$WDIR/subwindow_$NSUBWIN4D
+  rm -f $WDIR/reftraj*
+  cp $subdir/reftraj* $WDIR
+
+fi
+
+exit

@@ -1,15 +1,19 @@
+CC        = $(MPCC)
+
 CCPATHIFS     := $(CCRD)/ifs
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHTRANS   := $(CCRD)/trans
 
 CCEXCLUDE     := arpege build mpe ddh export fa grib_mf ioassign lfi \
 memory_manager misc model_io mrfstools newbufrio not_used pcma svipc newcmaio minim/not_used
 
 CCEXCLUDE_FILES := ctcab.F ctonb.F expand21.s expand31.s expand41.s pack21.s \
-pack31.s pack41.s getcwd.c n_precision.c
+pack31.s pack41.s getcwd.c testfa.F tstlfi.F ddh_lfi2lfa.F90 ddhr.F90 ddht.F90
 
 VPATH         := $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
 $(CCPATHIFSAUX)/support $(CCPATHIFSAUX)/utilities $(CCPATHIFS)/common \
-$(CCPATHIFSAUX)/grib_io/include $(CCPATHIFSAUX)/utilities/include 
+$(CCPATHIFSAUX)/grib_io/include $(CCPATHIFSAUX)/utilities/include \
+$(CCPATHTRANS)/interface
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(GRIB_API_INCLUDE_DIR)
 

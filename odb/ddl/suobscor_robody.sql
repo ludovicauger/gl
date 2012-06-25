@@ -14,6 +14,6 @@ CREATE VIEW suobscor_robody AS
          aux[4:$NUMAUX],   
          final_obs_error READONLY,
          obsvalue READONLY,
-         press READONLY,
+         vertco_reference_1 READONLY,
   FROM   index, hdr, body, errstat
 ;

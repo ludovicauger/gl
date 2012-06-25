@@ -194,7 +194,7 @@ write(I_NOUT,*) I_MYPROC,'after setup_trans0'
 Z_EXWN=0.3926377e-05
 Z_EYWN=0.5453301e-05
 call esetup_trans(KMSMAX=I_NMSMAX,KSMAX=I_NSMAX,KDGL=I_NDGL,KDGUX=I_NDGUX, &
- & KLOEN=I_NLOEN,LDSPLIT=lsplit,KAPSETS=0,pexwn=Z_EXWN,peywn=Z_EYWN)
+ & KLOEN=I_NLOEN,LDSPLIT=lsplit,pexwn=Z_EXWN,peywn=Z_EYWN)
 write(0,*) I_MYPROC,'after esetup_trans'
 call etrans_inq(kspec2=I_NSPEC2,kgptot=I_NGPTOT,kgptotg=I_NGPTOTG)
 write(0,*) 'I_NGPTOTG=',I_NGPTOTG

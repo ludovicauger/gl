@@ -21,9 +21,9 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
@@ -76,6 +76,9 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !     07-Nov-2008 D. Tan     Replace Undo_dB with db2real, new placeholder for Obs-level Mie_SNR
 !     13-Feb-2009 J.de Kloe  a number of smaller fixes to suppress implicit conversion warnings
 !                            on platforms with 64-bit default integer/real kind, and on the sun.
+!     16-Apr-2009 J. de Kloe added workaround to ensure lat,lon,alt with L1B v1.11 and newer
+!                            are filled correctly
+!     26-Apr-2010 D. Tan     Index range 1-numACCDCols (=20) for Mie spectra pixel index
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -112,6 +115,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !  USE YOMDB
 
   IMPLICIT NONE
+  INTEGER(KIND=JPIM), parameter                 :: numACCDCols = 20
 
   INTEGER(KIND=JPIM),               intent(in)  :: JOBS, JMASTER
   INTEGER(KIND=JPIM),               intent(in)  :: NFLEVG
@@ -186,10 +190,10 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_altitude_at_aeolus_1b      
 INTEGER(KIND=JPIM), intent(in) :: mdb_aocs_los_veloc_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_scat_ratio_at_aeolus_1b    
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_refpulse_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_refpulse_at_aeolus_1b 
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_mie_usefulsig_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_usefulsig_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_usefulsig_at_aeolus_1b
@@ -334,7 +338,7 @@ INTEGER(KIND=JPIM) :: JL1B
                l1b%US_MDS%Meas_US(i_meas)%Mie(i_bin+1)%Useful_Signal = &
                  JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_MIE_USEFULSIG_AT_AEOLUS_1B), RMDI)
 
-               mie_meas_data_loop: do i_spec_index = 1, 18
+               mie_meas_data_loop: do i_spec_index = 1, numACCDCols
                   ! spectrometer counts are of type IntAus 
                   tmp_jprb_val = l1b_in_odb(JL1B, MDB_MIE_MEAS_DATA_AT_AEOLUS_1B(i_spec_index))
                   if (missing_real(tmp_jprb_val)) then
@@ -374,7 +378,7 @@ INTEGER(KIND=JPIM) :: JL1B
 
                else ! ODB row is reporting spectrometer readout for Mie Reference Pulse
 
-                 mie_ref_pulse_loop: do i_spec_index = 1, 18
+                 mie_ref_pulse_loop: do i_spec_index = 1, numACCDCols
                     ! spectrometer counts are of type IntAus 
                     tmp_jprb_val = l1b_in_odb(JL1B, MDB_MIE_REF_PULSE_AT_AEOLUS_1B(i_spec_index))
                     if (missing_real(tmp_jprb_val)) then
@@ -419,6 +423,16 @@ INTEGER(KIND=JPIM) :: JL1B
                    l1b%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_DEM_INT_ALT_AT_AEOLUS_HDR), RMDI) ! m
                      ! Placeholder was 12.34
+
+                   ! Compatibility workaround: these fields are used from L1B v1.11 and upwards,
+                   ! so make sure they are filled as well..
+                   ! TODO: merge with the above 3 statements when removing the compatibility workarounds
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection = &
+                        l1b%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection = &
+                        l1b%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection = &
+                        l1b%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection 
 
                    l1b%Geoloc_ADS%Obs_Geoloc%Geoid_Separation = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_GEOID_SEPRTN_AT_AEOLUS_HDR), RMDI) ! m

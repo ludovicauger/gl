@@ -13,9 +13,9 @@ CREATE VIEW screen_robhdr_1 AS
          abnob, mapomm,                // r/o
          body.len,                     // r/o
          obstype,                      // r/o
-         status,                       // r/o
-         event1,                       // r/o
+         report_status,                       // r/o
+         report_event1,                       // r/o
          lat, lon,                     // r/o
   FROM   timeslot_index, index, hdr
-  WHERE  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+  WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

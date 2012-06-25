@@ -30,6 +30,7 @@ SUBROUTINE SUREO3
 !     in the usual FORTRAN-90 namelist way. These parameters are:
 !     isat_id            : The (BUFR) satellite ID of the data affected.
 !     isensor            : The (BUFR) sensor ID of the data affected.
+!     ivarno             : The variable number of the data affected.
 !     ipreds:              Number of predictors used for these data.
 !                          Default: 0 (= bias correction is switched off)
 !                          Only other implemented option: 1 (with solar
@@ -69,6 +70,7 @@ SUBROUTINE SUREO3
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      06-Aug-2004 Introduce reo thinning
 !        R. Dragani    20 Feb 2009 Fill a SATREO3GRP_TABLE (defined in yomtvrad.F90)  
+!        A. Inness     19-Aug-2009 Add varno to SATREO3GRP_TABLE
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,6 +115,7 @@ LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_ch4_info
 ! Namelist variables
 INTEGER(KIND=JPIM)           :: IRET,INFO(1), J, ILEN
 INTEGER(KIND=JPIM)           :: isensor       ! SENSOR for which bcor is valid
+INTEGER(KIND=JPIM)           :: ivarno        ! variable number
 INTEGER(KIND=JPIM)           :: isat_id       ! SATID for which bcor is valid
 INTEGER(KIND=JPIM)           :: ipreds        ! Number of predictors
 CHARACTER(LEN=jpmax_nam_len),       &
@@ -122,7 +125,7 @@ REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len)  :: zpred_min     ! Min pred value to use  
 REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len)  :: zpred_max     ! Max pred value to use  
-INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
+!INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
 REAL(KIND=JPRB)              :: zmind         ! size of first thinning box in degrees    
 REAL(KIND=JPRB)              :: zfind         ! size of 2nd thinning box in degrees    
 REAL(KIND=JPRB)              :: ZINFO(1)
@@ -162,12 +165,12 @@ IRET = 0
 NSATREO3GRP=0
 
 !     1.1.1 ODB is asked to deliver a unique list of
-!           satid, codetype, sensor, and retrtype for obstype=satem.
+!           satid, codetype, sensor, varno, and retrtype for obstype=satem.
 
-CALL GSTATS(1784,0)
+CALL GSTATS(1796,0)
 CALL GETDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO,0,&
  & -1, -1, -1, -1, -1, -1)  
-CALL GSTATS(1784,1)
+CALL GSTATS(1796,1)
 
 
 !     1.1.2 The ROBSU-array may contain duplicates; one per PE
@@ -182,6 +185,7 @@ DO J=2,IRET
       ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
       ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)    =ROBSU(J,MDB_RETRTYPE_AT_HDR)
       ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
+      ROBSU(ILEN,MDBVNM)         =ROBSU(J,MDBVNM)
       ROBSU(ILEN,MDBRO3PT)        =ROBSU(J,MDBRO3PT) 
     ENDIF
 ENDDO
@@ -194,12 +198,13 @@ do j=1,NSATREO3GRP
    SATREO3GRP_TABLE(J)%prodtype = ROBSU(j,MDBRO3PT)
    SATREO3GRP_TABLE(J)%bufrid   = ROBSU(j,MDB_SATID_AT_SAT) 
    SATREO3GRP_TABLE(J)%sensor   = ROBSU(j,MDBSSIA)
+   SATREO3GRP_TABLE(J)%varno    = ROBSU(j,MDBVNM)
    SATREO3GRP_TABLE(J)%satgroup = j
 enddo
 
-CALL GSTATS(1784,0)
+CALL GSTATS(1796,0)
 CALL PUTDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO, 0)
-CALL GSTATS(1784,1)
+CALL GSTATS(1796,1)
 
 ! ===========================
 
@@ -222,7 +227,7 @@ ELSE
    & FILE=TRIM(clreo3_bcor))  
 ENDIF
 
-nbc_info = 10     ! Maximum number of satellite/sensor combinations 
+nbc_info = 100     ! Maximum number of satellite/sensor combinations 
       ! with bias correction
 ALLOCATE(YL_TMP_O3BC_INFO(nbc_info))
 ALLOCATE(llgood_reo3_info(nbc_info))
@@ -382,7 +387,7 @@ ELSE
    & FILE=TRIM(clreo3_thin))  
 ENDIF
 
-n_reo3_thin_info = 10   ! Maximum number of satellite/sensor combinations 
+n_reo3_thin_info = 100   ! Maximum number of satellite/sensor combinations 
                         ! for thinning 
 ALLOCATE(yl_tmp_o3thin_info(n_reo3_thin_info))
 ALLOCATE(llgood_o3thin_info(n_reo3_thin_info))

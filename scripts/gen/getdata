@@ -1,5 +1,5 @@
 :
-#getdata       version: 20010703
+#getdata       version: 20100309
 #=============================================
 #
 #    Script getdata                                                    
@@ -7,33 +7,33 @@
 #    setup initial data for specified experiment
 #    if start from restart or specific additional data needed
 #
-#    Usage  :  getdata [-r] [-m] [-s] [-e]
+#    Usage  :  getdata [-r] [-s] [-e] [-t]
 #    -----   
 #    Parameters:                                                  
 #    ----------                                                        
 #
 #    [-s] : get singular vector file(s)
-#    [-m] : get rpertfile     
 #    [-r] : start from restart files 
 #    [-e] : get only evolved sv
+#    [-t] : get targeted SVs for Europe
 #
 #    Author: Nils Wedi
 #=============================================
 set -ex
 
-USAGE1="$0 [-r] [-s svpath || -m rpertpath] [-e]"
+USAGE1="$0 [-r] [-s svpath ] [-t tepssvpath] [-e]"
 errflg=0
 ifrf=no
-rpertpath=none
 evo_only=no
-svpath=none
+svpath=default
+tepssvpath=none
 
-while getopts s:m:re option
+while getopts s:t:re option
 do
    case $option in
    r)  ifrf=yes;;
    s)  svpath=$OPTARG;;
-   m)  rpertpath=$OPTARG;;
+   t)  tepssvpath=$OPTARG;;
    e)  evo_only=yes;;
    \?) errflg=1;;
    esac
@@ -45,11 +45,18 @@ if [ $errflg -ne 0 ] ; then
 fi
 
 if [ "$svpath" = "default" ] ; then
-  svpath=$FSDIR
+  svpath=$FDBASE
+fi
+if [ "$tepssvpath" = "default" ] ; then
+  tepssvpath=$FDBASE
 fi
 
-if [ $CLASS = od ] ; then
-  svpath=`dirname $FSDIR`
+#=====================================================
+# set SHELL variables according to SMS-variable
+#=====================================================
+
+if [[ $CLASS = od  &&  $STREAM != @(MOFC|MMSF) ]] ; then
+  svpath=$FDBASE
 fi
 
 if [ "$ifrf" = "no" ] ; then
@@ -61,11 +68,11 @@ fi
 svadd=""
 lcheck=`echo $svpath | grep emos || echo none`
 if [ $CLASS = od ] || [ "$lcheck" != "none" ] ; then
-  evodate=$(substring $evodate 1 6)/$(substring $evodate 7 10)
   svadd=/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)
-  evopath=$svpath/$evodate
+  svaddevo=/$(substring $evodate 1 6)/$(substring $evodate 7 10)
 else
-  evopath=`dirname $svpath`/$evodate
+  svadd=/$BASETIME
+  svaddevo=/$evodate
 fi
 
 set -v
@@ -87,54 +94,73 @@ else
 #=============================================
 # EPS related 
 #=============================================
+  svpathini=$svpath$svadd
+  svpathevo=$svpath$svaddevo
 
-  if [ $rpertpath != none ] ; then
-    GETSV $rpertpath rpert
-  else
+  if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
 
-    if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
-
-      if [ $evo_only = no ] ; then
-        [ -f svifs ] || GETSV $svpath$svadd svifs
-      fi
-
-      if [ $EPSEVO -eq 1 ] ; then
-      #===============
-      # evolved NH SVs
-      #===============
-        [[ -f $evodir/svevo ]] || GETSV $evopath $evodir/svevo
-      fi
+    if [ $evo_only = no ] ; then
+      [ -f svifs ] || GETSV $svpathini svifs
     fi
 
-    if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
-
-      if [ $evo_only = no ] ; then
-        [ -f svifss ] || GETSV $svpath$svadd svifss 
-      fi
-
-      if [ $EPSEVO -eq 1 ] ; then
-      #===============
-      # evolved SH SVs
-      #===============
-        [[ -f $evodir/svevos ]] || GETSV $evopath $evodir/svevos
-      fi
+    if [ $EPSEVO -eq 1 ] ; then
+    #===============
+    # evolved NH SVs
+    #===============
+      [[ -f $evodir/svevo ]] || GETSV $svpathevo  $evodir/svevo
     fi
   fi
 
-# get tropical SVs
-  if [ $EPSTROP -eq 1 ] ; then
-    if [[ ! -f target_areas ]] ; then
-      ecp -o ec:$svpath$svadd/target_areas target_areas
+  if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
+
+    if [ $evo_only = no ] ; then
+      [ -f svifss ] || GETSV $svpathini svifss 
     fi
-    arealist=`cat target_areas`
-    jsv=0
-    for TARGET in $arealist
-    do
-      jsv=`expr ${jsv} + 1`
-      if [[ ! -f svifs${jsv} ]] ; then
-        ecp -o ec:$svpath$svadd/svifs${jsv} svifs${jsv}
+
+    if [ $EPSEVO -eq 1 ] ; then
+    #===============
+    # evolved SH SVs
+    #===============
+      [[ -f $evodir/svevos ]] || GETSV $svpathevo $evodir/svevos
+    fi
+  fi
+fi
+
+# get tropical SVs
+if [ $EPSTROP -eq 1 ] ; then
+  if [[ ! -f target_areas ]] ; then
+    if [[ $CLASS = od ]] ; then
+      ecrcp ${ODIR}/mc/target_areas target_areas || :
+      if [[ ! -s target_areas ]] ; then
+        BCK_DIR=`echo $ODIR | sed 's/$SCHOST/$SCHOST_BKUP/'`
+        ecrcp ${BCK_DIR}/mc/target_areas target_areas || \
+          ecp -o ec:$svpathini/target_areas target_areas
+      fi
+
+  # TBD to be changed as soon as od:/mc/.../svsase does not use ecp anymore
+  # 20040720
+    else
+      ecp -o ec:$svpathini/target_areas target_areas
+    fi
+  fi
+  arealist=`cat target_areas`
+  jsv=0
+  for TARGET in $arealist
+  do
+    jsv=`expr ${jsv} + 1`
+    if [[ ! -f svifs${jsv} ]] ; then
+      ecp -o ec:$svpathini/svifs${jsv} svifs${jsv} || exit 1
+    fi
+  done
+
+  # get targeted SVs for Europe
+  if [ $tepssvpath != none ] ; then
+    for jsv in 1 2 3; do
+      if [[ ! -s svifs_eu${jsv} ]] ; then
+        ecp -o ec:$tepssvpath$svadd/svifs_eu${jsv} svifs_eu${jsv} || exit 1
       fi
     done
   fi
+
 
 fi # not restart

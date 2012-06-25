@@ -158,7 +158,11 @@ Do j = 1, nchannels
 End Do
 
 ! level to space optical depths - local variable
-! od_layer_tl(:,:) = opdp_path_tl % atm_layer(:,:)
+! Do j = 1, nchannels
+!   Do lev = 1, nlevels
+!     od_layer_tl(lev,j) = opdp_path_tl % atm_layer(lev,j)
+!   End Do
+! End Do
 
 ! gamma correction of local variables
 Do j = 1, nchannels

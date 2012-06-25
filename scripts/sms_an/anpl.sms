@@ -5,10 +5,10 @@ Model levels
 %include <marsman.h>
 %end
 %include <qsub.h>
-# QSUB -lT 320
-# QSUB -lt 300
-# QSUB -lM 200Mb
+# QSUB -lT 520
+# QSUB -lt 500
 # @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
 
 %include <step1.h>
 
@@ -27,12 +27,19 @@ Model levels
 cat  >$TMPDIR/anpl  <<\_eof_anpl
 %include <anpl>
 _eof_anpl
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
 chmod u+x $TMPDIR/*
 
 set -a
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+LSKIPSFCAN=%SKIPSFCAN:false%
+FCDCDA=%FCDCDA:$PERIOD_4D%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then

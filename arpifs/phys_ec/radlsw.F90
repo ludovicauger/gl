@@ -1,10 +1,10 @@
 SUBROUTINE RADLSW &
- & ( KIDIA, KFDIA , KLON , KLEV  , KMODE, KAER,&
+ & ( KIDIA, KFDIA, KLON, KLEV, KMODE, KAER,&
  & PRII0,&
  & PAER , PALBD , PALBP, PAPH , PAP,&
  & PCCNL, PCCNO,&
  & PCCO2, PCLFR , PDP  , PEMIS, PEMIW , PLSM , PMU0, POZON,&
- & PQ   , PQIWP , PQLWP, PQS  , PQRAIN, PRAINT,&
+ & PQ   , PQIWP , PQLWP, PQS  ,&
  & PTH  , PT    , PTS  , PNBAS, PNTOP,&
  & PEMIT, PFCT  , PFLT , PFCS , PFLS,&
  & PFRSOD,PSUDU , PUVDF, PPARF, PPARCF, PTINCF,&
@@ -43,8 +43,6 @@ SUBROUTINE RADLSW &
 ! PQIWP  : (KLON,KLEV)       ; SOLID  WATER KG/KG
 ! PQLWP  : (KLON,KLEV)       ; LIQUID WATER KG/KG
 ! PQS    : (KLON,KLEV)       ; SATURATION WATER VAPOR  KG/KG
-! PQRAIN : (KLON,KLEV)       ; RAIN WATER KG/KG
-! PRAINT : (KLON,KLEV)       ; RAIN RATE (m/s)
 ! PTH    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 ! PT     : (KLON,KLEV)       ; FULL LEVEL TEMPERATURE
 ! PTS    : (KLON)            ; SURFACE TEMPERATURE
@@ -166,8 +164,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIWP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PQRAIN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRAINT(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
@@ -272,6 +268,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lw.intfb.h"
 #include "rrtm_rrtm_140gp.intfb.h"
 #include "sw.intfb.h"
+#include "abor1.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -1430,7 +1427,7 @@ ENDIF
 CALL SW &
  & ( KIDIA , KFDIA , KLON  , KLEV  , KAER,&
  & PRII0 , PCCO2 , ZPSOL , ZALBD , ZALBP , PQ   , PQS,&
- & ZMU0  , ZCG   , ZCLDSW, PDP   , ZOMEGA, ZOZ  , ZPMB,&
+ & ZMU0  , ZCG   , ZCLDSW, ZOMEGA, ZOZ  , ZPMB,&
  & ZTAU  , ZTAVE , PAER,&
  & ZFSDWN, ZFSUP , ZFCDWN, ZFCUP,&
  & ZFSDNN, ZFSDNV, ZFSUPN, ZFSUPV,&

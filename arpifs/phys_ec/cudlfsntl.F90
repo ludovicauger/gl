@@ -1,19 +1,13 @@
 SUBROUTINE CUDLFSNTL &
- & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KCBOT,    KCTOP,    LDLAND,   LDCUM,&
- & PTENH5,   PQENH5,   PUEN5,    PVEN5,&
+ & (KIDIA,    KFDIA,    KLON,    KLEV,&
+ & KCBOT,    KCTOP,    LDCUM,&
+ & PTENH5,   PQENH5,&
  & PTEN5,    PQSEN5,   PGEO5,&
- & PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5,&
- & PUU5,     PVU5,     PMFUB5,   PRFL5,&
+ & PGEOH5,   PAPH5,    PTU5,     PQU5,&
+ & PMFUB5,   PRFL5,&
  & PTD5,     PQD5,&
  & PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
- & KDTOP,    LDDRAF,&
- & PTENH,    PQENH,    PUEN,     PVEN,&
- & PTEN,     PQSEN,    PGEO,&
- & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
- & PUU,      PVU,      PMFUB,    PRFL,&
- & PTD,      PQD,&
- & PMFD,     PMFDS,    PMFDQ,    PDMFDP         )  
+ & KDTOP,    LDDRAF   )  
 
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
 !          CUMULUS DOWNDRAFTS AND SPECIFIES T,Q,U AND V VALUES
@@ -50,22 +44,18 @@ SUBROUTINE CUDLFSNTL &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KCBOT*        CLOUD BASE LEVEL
 !    *KCTOP*        CLOUD TOP LEVEL
 
 !    INPUT PARAMETERS (LOGICAL):
 
-!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 !    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS
 
 !    INPUT PARAMETERS (REAL):
 
 !    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS       (Trajectory)
 !    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS    (Trajectory)
-!    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)    (Trajectory)
-!    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)    (Trajectory)
 !    *PTEN5*        PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)   (Trajectory)
 !    *PQSEN5*       ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1) (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                                (Trajectory)
@@ -73,31 +63,11 @@ SUBROUTINE CUDLFSNTL &
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS         (Trajectory)
 !    *PTU5*         TEMPERATURE IN UPDRAFTS                     (Trajectory)
 !    *PQU5*         SPEC. HUMIDITY IN UPDRAFTS                  (Trajectory)
-!    *PLU5*         LIQUID WATER CONTENT IN UPDRAFTS            (Trajectory)
-!    *PUU5*         U-VELOCITY IN UPDRAFTS                      (Trajectory)
-!    *PVU5*         V-VELOCITY IN UPDRAFTS                      (Trajectory)
 !    *PMFUB5*       MASSFLUX IN UPDRAFTS AT CLOUD BASE          (Trajectory)
-
-!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS          K
-!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS     KG/KG
-!    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)      M/S
-!    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)      M/S
-!    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
-!    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)   KG/KG
-!    *PGEO*         GEOPOTENTIAL                                  M2/S2
-!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                  M2/S2
-!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
-!    *PTU*          TEMPERATURE IN UPDRAFTS                        K
-!    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                   KG/KG
-!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS             KG/KG
-!    *PUU*          U-VELOCITY IN UPDRAFTS                        M/S
-!    *PVU*          V-VELOCITY IN UPDRAFTS                        M/S
-!    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE           KG/(M2*S)
 
 !    UPDATED PARAMETERS (REAL):
 
 !    *PRFL5*        PRECIPITATION RATE                          (Trajectory)
-!    *PRFL*         PRECIPITATION RATE                           KG/(M2*S)
 
 !    OUTPUT PARAMETERS (REAL):
 
@@ -107,13 +77,6 @@ SUBROUTINE CUDLFSNTL &
 !    *PMFDS5*       FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS    (Trajectory) 
 !    *PMFDQ5*       FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS       (Trajectory) 
 !    *PDMFDP5*      FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS   (Trajectory) 
-
-!    *PTD*          TEMPERATURE IN DOWNDRAFTS                      K
-!    *PQD*          SPEC. HUMIDITY IN DOWNDRAFTS                 KG/KG
-!    *PMFD*         MASSFLUX IN DOWNDRAFTS                       KG/(M2*S)
-!    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
-!    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
-!    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     KG/(M2*S)
 
 !    OUTPUT PARAMETERS (INTEGER):
 
@@ -153,15 +116,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! Argument NOT used
-LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
-LOGICAL                          :: LDCUM(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON)
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
@@ -169,9 +128,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU5(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PLU5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUB5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTD5(KLON,KLEV) 
@@ -182,28 +138,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDP5(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDTOP(KLON) 
 LOGICAL           ,INTENT(OUT)   :: LDDRAF(KLON) 
-REAL(KIND=JPRB)                  :: PTENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRFL(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDS(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDMFDP(KLON,KLEV) ! Argument NOT used
+
 INTEGER(KIND=JPIM) ::            IKHSMIN(KLON)
 REAL(KIND=JPRB) ::     ZTENWB5(KLON,KLEV),     ZQENWB5(KLON,KLEV),&
  & ZCOND5(KLON),           ZPH5(KLON),&
@@ -305,9 +240,8 @@ DO JK=3,IKE
 !     *   , ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)
 
   CALL CUADJTQ &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & IK,&
-   & ZPH5,     ZTENWB5,  ZQENWB5,  LLO2,     ICALL)  
+   & ( KIDIA,    KFDIA,    KLON,     KLEV,     IK,&
+   &   ZPH5,     ZTENWB5,  ZQENWB5,  LLO2,     ICALL)  
 
 !     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
 !                  AND CHECK FOR NEGATIVE BUOYANCY.

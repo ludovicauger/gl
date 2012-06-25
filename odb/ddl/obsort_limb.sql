@@ -17,7 +17,7 @@ CREATE VIEW obsort_limb AS
     FROM index, hdr, sat, limb
    WHERE obstype = $limb
      AND (   ($all = 1)
-	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

@@ -498,6 +498,7 @@ C           if xmp is not available:
          Wind_Speed_Err_50km(:,:) = 0.
          Wind_Dir_Err_50km(:,:) = 0.
          Max_Likelihood_Est_50km(:,:) = 0.
+         Sat_Motion_50km = 0.  ! Was uninitialized, but should it set to 0. or Sat_motion ?  
 
 !     Store Sigma0 quantities
 

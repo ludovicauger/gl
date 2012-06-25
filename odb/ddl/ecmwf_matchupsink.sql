@@ -21,8 +21,8 @@ CREATE VIEW ecmwf_matchupsink AS
     FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max
-     AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
-     AND status.active
+     AND (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
+     AND report_status.active
      AND obstype = $satem
      AND codetype = $atovs
      AND (($sensor == -1) OR (sensor == $sensor))

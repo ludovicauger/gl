@@ -1,23 +1,5 @@
 SUBROUTINE INCLI1
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,&
- & NSMAX    ,NSEFRE   ,NSPEC2G
-USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
-USE YOMCST   , ONLY : RPI      ,RA       ,RG
-USE YOMLEG   , ONLY : RMU
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,VP00     ,NSTAGP
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
- & SZZ0N    ,SZZ0M    ,SMANQ
-USE YOMCLA   , ONLY : NLISSZ   ,FACZ0    ,FENVN    ,FENVS    ,&
- & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
-USE PTRSPOR  , ONLY : XRNM     ,XREV
-
-#ifdef DOC
 !**** *INCLI1*
 
 !     PURPOSE.
@@ -104,7 +86,22 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !                          raw or no spectral fit added
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,&
+ & NSMAX    ,NSEFRE   ,NSPEC2G
+USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
+USE YOMCST   , ONLY : RPI      ,RA       ,RG
+USE YOMLEG   , ONLY : RMU
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,VP00     ,NSTAGP
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
+ & SZZ0N    ,SZZ0M    ,SMANQ
+USE YOMCLA   , ONLY : NLISSZ   ,FACZ0    ,FENVN    ,FENVS    ,&
+ & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
+USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 IMPLICIT NONE
 

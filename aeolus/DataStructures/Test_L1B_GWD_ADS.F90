@@ -22,6 +22,7 @@ program Test_L1B_GWD_ADS
   integer, parameter :: N_meas = 67
   TYPE(L1B_GWD_ADS_type), pointer :: GroundWindConfData_ADS
   logical, parameter :: workaround_pre_5_00 = .false. !.true.
+  logical, parameter :: workaround_pre_5_04 = .false.
   !  #]
   !  #[ program code
   nullify(GroundWindConfData_ADS)
@@ -36,22 +37,24 @@ program Test_L1B_GWD_ADS
        call program_abort(error_flag,"Init_L1B_GWD_ADS")
 
   print *,"printing datastructure: "
-  call Print_L1B_GWD_ADS(GroundWindConfData_ADS,workaround_pre_5_00)
+  call Print_L1B_GWD_ADS(GroundWindConfData_ADS,workaround_pre_5_00,&
+                         workaround_pre_5_04)
 
   print *,"ByteSizes:"
   print *,"Ground_Bin_Properties = ",Get_ByteSize_Ground_Bin_Prop()
   if (.not. workaround_pre_5_00) then
      print *,"Common_Meas_GWD       = ",&
           Get_ByteSize_Common_Meas_GWD(GroundWindConfData_ADS%&
-                                          Meas_GWD(1)%Mie_Meas_GWD)
+                                          Meas_GWD(1)%Mie_Meas_GWD,&
+                                       workaround_pre_5_04)
   end if
   print *,"Meas_GWD              = ",&
        Get_ByteSize_Meas_GWD(GroundWindConfData_ADS%Meas_GWD(1),&
-                             workaround_pre_5_00)
+                             workaround_pre_5_00,workaround_pre_5_04)
   print *,"Validation_Criteria   = ",Get_ByteSize_Validation_Criter()
   print *,"GWD_ADS               = ",&
        Get_ByteSize_L1B_GWD_ADS(GroundWindConfData_ADS, &
-                                workaround_pre_5_00)
+                                workaround_pre_5_00,workaround_pre_5_04)
 
   print *,"deleting"
   call Delete_L1B_GWD_ADS(GroundWindConfData_ADS)

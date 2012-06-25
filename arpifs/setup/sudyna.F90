@@ -85,7 +85,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+INTEGER(KIND=JPIM), INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 

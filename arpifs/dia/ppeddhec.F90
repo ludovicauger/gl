@@ -140,6 +140,7 @@ REAL(KIND=JPRB) :: ZPHY1, ZPHY2, ZPHY3, ZPHY4, ZPHY5, ZPHY6, ZPHYT, ZTAUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PPEDDHEC',0,ZHOOK_HANDLE)
+CALL GSTATS(1913,0)
 WRITE (NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
@@ -569,9 +570,8 @@ IF ( LHDHKS ) THEN
   IF ( ZLFRAC >= 1.E-07_JPRB ) THEN
     ZSCALEL=1.0_JPRB/ZLFRAC
     IF ( ITYPE == 5 ) ZSCALEL=1.0_JPRB
-    WRITE (NULOUT,*) ' DDH --- Land fraction: ',&
-     & ZLFRAC,' Land fraction scaling factor used : ',&
-     & ZSCALEL  
+    WRITE (NULOUT,'("  DDH --- Land fraction: ",F12.10,&
+     &" Land fraction scaling factor used : ",F12.10)')ZLFRAC,ZSCALEL
     WRITE (NULOUT,*) ' '
   ENDIF
   IF ( ZIFRAC >= 1.E-07_JPRB ) THEN
@@ -2391,5 +2391,6 @@ ENDIF
 5208 FORMAT(T20,'LATITUDE : ',F9.4,' DEGREES'/T20,'LONGITUDE: ',F9.4/)
 5209 FORMAT(T10,'! ERROR !!!   THE ANGULAR MOMENTUM IS ZERO'/)
 5210 FORMAT(T20,'*** POSITION AT THE NORTH POLE ***'/)
+CALL GSTATS(1913,1)
 IF (LHOOK) CALL DR_HOOK('PPEDDHEC',1,ZHOOK_HANDLE)
 END SUBROUTINE PPEDDHEC

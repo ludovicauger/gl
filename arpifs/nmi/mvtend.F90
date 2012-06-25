@@ -1,15 +1,5 @@
 SUBROUTINE MVTEND(PVOR,PDIV,PT,PSP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NSMAX    ,NTMAX    ,NTPEC2
-USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
-USE YOMLAP   , ONLY : NATM0
-USE YOMMP    , ONLY : MYSETW   ,NPROCM
-
-#ifdef DOC
-
 !**** *MVTEND* - COPYING SPECTRAL TENDENCIES WHEN NTMAX > NSMAX .
 
 !     PURPOSE.   TO COPY SPECTRAL TENDENCIES IN CASE OF STRETCHING
@@ -43,9 +33,16 @@ USE YOMMP    , ONLY : MYSETW   ,NPROCM
 !      L. ISAKSEN : 93-05-13? Reordering of spectral arrays
 !        D. Giard : 95-08-30  corrections
 !      L. ISAKSEN : 96-02-20  NFLEV --> NFLEVL, cleaning
-!***************************************************************************
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!***************************************************************************
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NSMAX    ,NTMAX    ,NTPEC2
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+USE YOMLAP   , ONLY : NATM0
+USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 IMPLICIT NONE
 

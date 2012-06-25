@@ -230,6 +230,8 @@ INTEGER :: J
  LISSEW   = .FALSE.
  LOBSWG   = .TRUE.   ! assimilation of WG
  LOBS2M   = .FALSE.  ! assimilation of T2M + RH2M (with WG)
+ LAROME   = .TRUE.   ! if AROME model
+ LPRINT   = .TRUE.   ! for additional prints
  NLISSEW  = 0
  MINDJ    = 6
  NNEBUL   = 1

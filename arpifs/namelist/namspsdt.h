@@ -1,11 +1,17 @@
 !     ----------------------------------------------------------------
-NAMELIST /NAMSPSDT/ LSPSDT,& 
-                   &LEXTRAFIELDS_SDT, SDEV_SDT,TAU_SDT,&
-                   &CSPEC_SHAPE_SDT, XWC_KAPPA_T,XCLIP_RATIO_SDT,&
+NAMELIST /NAMSPSDT/ LSPSDT, SDEV_SDT,TAU_SDT,&
+                   &NSCALES_SDT, &
+                   &LRDPATINIT_SDT, LWRPATTRUN_SDT, &
+                   &CIPATINIT_SDT, COPATTRUN_SDT, &
+                   &COPATSP_SDT, COPATGP_SDT, &
+                   &CSPEC_SHAPE_SDT, XLCOR_SDT, &
+                   &XCLIP_RATIO_SDT,&
+                   &NWAV_TESTSPEC_SDT, NWN_TESTSPEC_SDT,&
                    &LCLIP_SPEC_SDT, LCLIP_GRID_SDT,&
-                   &LWRITE_ARP, LQPERTLIMIT2, &
+                   &LWRITE_ARP, &
+                   &LQPERTLIMIT2, NQSAT_SDT, XMEANRED_THICKNESS_SDT,&
                    &LTAPER_BL0, XSIGMATOP , XSIGMABOT, &
                    &LTAPER_ST0, XPRESSTOP_ST0 , XPRESSBOT_ST0,&
-                   &NSEED_SDT, LUSESETRAN_SDT
+                   &NSEED_SDT, LUSESETRAN_SDT, LRESETSEED_SDT
 !     ----------------------------------------------------------------
 

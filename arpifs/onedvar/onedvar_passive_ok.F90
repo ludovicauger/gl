@@ -8,7 +8,6 @@ logical function onedvar_passive_ok( kfail)
 ! (no other bits set).
 
 ! 19-Mar-2007  A Geer  First implementation
-!  
 
 use parkind1, only: jpim, jprb
 use yomhook, only: lhook, dr_hook

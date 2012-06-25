@@ -1,8 +1,6 @@
 SUBROUTINE AER_STRAERO &
   &( KIDIA  , KFDIA  , KLON  , KLAT, KLEV, &
-
   &  PH2SO4 , PQ     , PT    , PAP , &
-
   &  PRSTDEV, PRMODRA, PRNLOG, PR2SO4, PDENSO4, &
   &  PVSHS4A, PCONHS4 ) 
   
@@ -22,7 +20,6 @@ SUBROUTINE AER_STRAERO &
 !     MODIFICATIONS.
 !     -------------
 !         Original: JJ.Morcrette, ECMWF, 20080423  rewritten for IFS
-! 
 
 !**  ARGUMENTS:     
 !    ----------
@@ -30,7 +27,7 @@ SUBROUTINE AER_STRAERO &
 !   ------
 ! PH2SO4   (KLON,KLEV) : Total in volume mixing ratio (VMR)
 ! PQ       (KLON,KLEV) : Water vapour in mass mixing ratio (MMR)
-! 
+
 !-- Outputs
 !   -------
 ! PRNLOG   (KLON,KLEV) : Total number of particles (VMR)
@@ -79,7 +76,7 @@ REAL(KIND=JPRB) :: ZPMB(KLON,KLEV), ZH2O(KLON,KLEV)
 !INTEGER(KIND=JPIM) :: JI,JK,JL
 INTEGER(KIND=JPIM) :: JK,JL
 
-INTEGER(KIND=JPIM) :: IIDIA, IFDIA, ILON, ILAT, ILEV
+INTEGER(KIND=JPIM) :: ILAT, ILEV
 
 #include "aer_strcomp.intfb.h"
 #include "aer_straact.intfb.h"
@@ -110,45 +107,40 @@ ENDDO
 
 !-- watch out: everything below is 2D lat-height
 
-IIDIA=1
-IFDIA=1
-ILON=1
 ILAT=1
 ILEV=1
 
-
 !     H2O, P, T -> aerosol composition (R2SO4) 
 CALL AER_STRCOMP &
-  &( IIDIA, IFDIA, ILON, ILAT  , ILEV, &
+  &( ILAT  , ILEV, &
   &  ZH2O , PT   , ZPMB, &
   &  PR2SO4 )
 
 !     R2SO4 -> activity coeff (ACTSO4)
 CALL AER_STRAACT &
-  &( IIDIA , IFDIA, ILON, ILAT, ILEV, &
+  &( ILAT, ILEV, &
   &  PR2SO4, &
   &  ZACTSO4 )
 
 !     R2SO4, T -> aerosol density (R2SO4)
 CALL AER_STRDENS &
-  &( IIDIA  , IFDIA, ILON, ILAT, ILEV, &
+  &( ILAT, ILEV, &
   &  PR2SO4 , PT   , &
   &  PDENSO4 )
 
 !     H2SO4, Rm, Sigma -> No (total number of aerosol particles, RNLOG)
 CALL AER_STRCLOG &
-  &( IIDIA , IFDIA , ILON   , ILAT   , ILEV, &
-  &  PH2SO4, PR2SO4, PDENSO4, PRSTDEV, PRMODRA, PT, &
-  &  PRNLOG )
+  &( ILAT   , ILEV, &
+  &  PH2SO4, PR2SO4, PDENSO4, PRSTDEV, PRMODRA, PT, PRNLOG )
 
 !     H2SO4, ACTSO4, RNLOG, T -> fraction of condensed H2SO4,new RNLOG
 CALL AER_STRRLOG &
-  &( IIDIA  , IFDIA  , ILON  , ILAT  , ILEV, &
+  &( ILAT  , ILEV, &
   &  ZACTSO4, PH2SO4 , PT    , ZCONCM, &
   &  PCONHS4, PRNLOG )
     
 CALL AER_STRFREE &
-  &( IIDIA  , IFDIA , ILON   , ILAT, ILEV, &
+  &( ILAT, ILEV, &
   &  ZPMB   , PT    , PRMODRA, &
   &  ZFPATH )
 
@@ -158,7 +150,7 @@ CALL AER_STRFREE &
 !          VSHS4A (sedimentation velocity on H2SO4total) cm/sec
 
 CALL AER_STRVELO &
-  &( IIDIA , IFDIA  , ILON   , ILAT  , ILEV   , &
+  &( ILAT  , ILEV   , &
   &  PT    , ZFPATH , &
   &  PR2SO4, PDENSO4, PCONHS4, PRNLOG, PRSTDEV, PRMODRA, &
   &  PVSHS4A )

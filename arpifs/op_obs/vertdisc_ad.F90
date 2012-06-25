@@ -29,7 +29,6 @@ USE rt6svalues
 
 !     INPUTS
 !     ------
-
 ! PWL(KWL)                     : Wavelengths at which the calculations are done (m).
 ! PTRAY550_VERTIN(KLON,KLEV)   : Molecular optical thickness profile at 0.55e-6 m.
 ! PTAER_VERTIN(KLON,KLEV,KWL)  : Aerosol optical thickness profile.
@@ -38,7 +37,6 @@ USE rt6svalues
 
 !     OUTPUTS
 !     -------
-! 
 ! PTAER_VERT(KLON,KNT,KWL)     : Aerosol optical thickness profile.
 ! PTRAY_VERT(KLON,KNT,KWL)     : Molecular optical thickness profile
 ! PHASEL(KLON,KLEV,KWL,KMU)    : Aerosol phase function profile.
@@ -47,11 +45,9 @@ USE rt6svalues
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SWITCHES.
 !     --------

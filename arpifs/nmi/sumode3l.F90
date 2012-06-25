@@ -1,13 +1,5 @@
 SUBROUTINE SUMODE3L(KVIMOD)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NXMAX
-USE YOMNMIB  , ONLY : LTYPGR
-
-#ifdef DOC
-
 !**** *SUMODE3* - COMPUTE NORMAL MODES FOR MULTI-LEVEL MODEL
 
 !     PURPOSE. - TO COMPUTE THE NORMAL MODES FOR A STRETCHED CO-
@@ -54,7 +46,12 @@ USE YOMNMIB  , ONLY : LTYPGR
 !        M.Hamrud : 00-06-15 Remove lmessp (lots of dead code left in routine)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NXMAX
+USE YOMNMIB  , ONLY : LTYPGR
 
 IMPLICIT NONE
 

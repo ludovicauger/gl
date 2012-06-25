@@ -7,6 +7,8 @@ DESCRIPTION
             This runs immediately after the previous FC+6H
             is done. (does not need the observations)
 
+            Fetch cycle-dependent bias correction files
+
 DEPENDS ON
 
   Previous forecast step 6 (fdblinks)
@@ -19,7 +21,7 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_job.h>
+%include <qsub_parserial.h>
 
 %include <step1.h>
 
@@ -28,51 +30,22 @@ cd $TMPDIR
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
+%include <perforce.h>
 %include <setup.h>
+
+%include <grib_def.h>
 
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/blcomp  <<\_eof_blcomp
-%include <blcomp>
-_eof_blcomp
-
-cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
-%include <create_odbglue>
-_eof_create_odbglue
-
-cat  >$TMPDIR/get_ds_black  <<\_eof_get_ds_black
-%include <get_ds_black>
-_eof_get_ds_black
-
-cat  >$TMPDIR/get_mm_black  <<\_eof_get_mm_black
-%include <get_mm_black>
-_eof_get_mm_black
-
 cat  >$TMPDIR/getgrb  <<\_eof_getgrb
 %include <getgrb>
 _eof_getgrb
 
-cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
-%include <mkabs_an>
-_eof_mkabs_an
-
-cat  >$TMPDIR/mkabs_black    <<\_eof_mkabs_black
-%include <mkabs_black>
-_eof_mkabs_black
-
-cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
-%include <mkabs_ssa>
-_eof_mkabs_ssa
-
 cat  >$TMPDIR/vardata  <<\_eof_vardata
 %include <vardata>
 _eof_vardata
-
-cat  >$TMPDIR/wave_getalt  <<\_eof_wave_getalt
-%include <wave_getalt>
-_eof_wave_getalt
 
 cat  >$TMPDIR/wave_getgrb  <<\_eof_wave_getgrb
 %include <wave_getgrb>
@@ -82,9 +55,21 @@ cat  >$TMPDIR/wave_getrst  <<\_eof_wave_getrst
 %include <wave_getrst>
 _eof_wave_getrst
 
-cat  >$TMPDIR/fast_sgint  <<\_eof_fast_sgint
-%include <fast_sgint>
-_eof_fast_sgint
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
+%include <getghgsfc>
+_eof_getghgsfc
+
+cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
+%include <get_fire_emis>
+_eof_get_fire_emis
+
+cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+%include <get_gems_surface>
+_eof_get_gems_surface
 
 chmod u+x $TMPDIR/*
 

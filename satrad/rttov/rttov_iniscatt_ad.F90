@@ -18,6 +18,7 @@ Subroutine rttov_iniscatt_ad (&
       & transmission_ad,   &! inout
       & calcemiss,         &! in
       & usenewcld,         &! in
+      & usercfrac,         &! in
       & angles,            &! out
       & scatt_aux,         &! inout
       & scatt_aux_ad)       ! inout 
@@ -108,6 +109,7 @@ Subroutine rttov_iniscatt_ad (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
   Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad) ! Atmospheric profiles
@@ -414,6 +416,13 @@ Subroutine rttov_iniscatt_ad (&
 
     Do iprof = 1, nprofiles
 
+      if( usercfrac ) then
+
+        !* User-supplied cloud fraction
+        scatt_aux % cfrac (iprof) = cld_profiles (iprof) % cfrac
+
+      else
+
       !* Partial column of hydrometeors in g/m^2
       hydro_weights(iprof,:) = &
         & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
@@ -431,6 +440,8 @@ Subroutine rttov_iniscatt_ad (&
         if ( cfrac(iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
       else
         scatt_aux % cfrac (iprof) = 0.0_JPRB
+      endif
+
       endif
 
       !* Partition all cloud and rain into the cloudy column
@@ -652,6 +663,14 @@ Subroutine rttov_iniscatt_ad (&
         scatt_aux_ad % sp   (iprofad,:) = 0.0_JPRB
       Endif
 
+      if( usercfrac ) then
+
+        !* User-supplied cloud fraction
+        cld_profiles_ad (iprofad) % cfrac = scatt_aux_ad % cfrac (iprofad)  
+        scatt_aux_ad % cfrac (iprofad) = 0.0_JPRB
+
+      else
+
       !* Weighted mean cloud fraction
       if (hydro_column(iprof) > 1e-10_JPRB) then
 
@@ -696,6 +715,8 @@ Subroutine rttov_iniscatt_ad (&
         & + rain_precf (iprof,:) + sp_precf (iprof,:) + totalice_precf (iprof,:))
 
       hydro_weights_ad(:) = 0.0_JPRB
+
+      endif
 
     Enddo
 

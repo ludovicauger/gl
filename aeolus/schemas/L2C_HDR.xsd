@@ -10,8 +10,8 @@
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2chdr="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.40"
-           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.40"
+           xmlns:l2chdr="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.50"
+           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.50"
            elementFormDefault="qualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

@@ -1,11 +1,10 @@
-SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, &        
+SUBROUTINE PHYS_NL (KLEV, KLON, &        
                  &  PT                , &
                  &  PQ                , &
                  &  PP                , &
                  &  PPH               , &
                  &  PTENT             , &
                  &  PTENQ             , & 
-                 &  PS                , &
                  &  PDIFTS            , &
                  &  PDIFTQ            , &
                  &  PSTRTU            , &
@@ -31,11 +30,11 @@ USE YOMDYN  , ONLY: TSTEP
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), INTENT ( IN)                            :: KPRINT, KLEV, KLON
+INTEGER (KIND=JPIM), INTENT ( IN)                            :: KLEV, KLON
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV)   :: PP, PT, PQ
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ, PTENT
-REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON)        :: PS, PDIFTS, PDIFTQ, PSTRTU, PSTRTV
+REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON)        :: PDIFTS, PDIFTQ, PSTRTU, PSTRTV
 REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D 
 REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
 REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
@@ -44,6 +43,7 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH, ZFPLCL, ZFPLCN, ZFHPCL, ZFHPCN 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL, ZFHPSN, ZFPLSL, ZFPLSN
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ, ZDIFTS, ZDIFCQ, ZDIFCS
@@ -51,6 +51,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
 REAL (KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE :: ZCEN5, ZTENC5
+REAL (KIND=JPRB), DIMENSION (:),     ALLOCATABLE :: ZSCAV5
 
 REAL (KIND=JPRB) :: ZTSPHY
 
@@ -113,12 +114,12 @@ CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
 ITRAC=0
-CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
+CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN1D     , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
-            &  ZW     , ZDIFTQ, ZDIFTS, PSTRTU, PSTRTV        , &
-            &  PPH    , PP    , PPH   , ZGEOM1, ZGEOMH        , &
+            &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
+            &  PP     , PPH   , ZGEOM1, ZGEOMH                , &
             &  PTENT  , PTENQ , ZTENU , ZTENV , ZARPRC        , &
             &  ITOPC  , IBASC , JTYPE                         , &
             &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
@@ -126,7 +127,7 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
             &  ZDIFCQ , ZDIFCS, ZFHPCL, ZFHPCN                , &
             &  ZFPLCL , ZFPLCN, ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN, &
             &  ZMFUDE_RATE , ZMFDDE_RATE , ZCAPE              , &
-            &  ITRAC   , ZCEN5  , ZTENC5)
+            &  ITRAC   , ZCEN5  , ZTENC5 , ZSCAV5)
 
 !* Simplified clouds scheme
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
@@ -135,7 +136,8 @@ CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
             & ZLUDE  , ZLU                        , &
             & PTENT  , PTENQ                      , &
             & PDCC   , PDQI,   PDQL               , &
-            & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN)
+            & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN     , &
+            & ZCOVPTOT)
 
 !* 2D/3D and strat./conv. precipitation flux 
 DO JL = 1, KLON

@@ -158,6 +158,7 @@ else
   ztick=1.
 endif
 
+
 ! radar wind plots: if the quantity is Doppler wind, and
 ! the vertical coordinate is elevation, and the second
 ! coordinate is azimuth: average all azimuths before plotting
@@ -195,7 +196,10 @@ elseif (llgps) then
   zbinsize=2.
   inbinpop=int((ztop+1.)/zbinsize)-int(zbot/zbinsize)
 elseif (ldiasi) then
-  inbinpop=inumticks
+  ztop=maxval(iasifreq(:))
+  zbot=float(int(minval(iasifreq(:))))
+  zbinsize=1.
+  inbinpop=int((ztop+1.)/zbinsize)-int(zbot/zbinsize)+1
 else
   inbinpop=inbin
 endif
@@ -206,7 +210,7 @@ allocate(cpop2(inbinpop))
 
 if (ldairs.or.llgps) then
   call calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                   inbinpop,cpop,cpop2,ldairs)
+                   inbinpop,cpop,cpop2,ldairs,ldiasi)
 endif
 
 if (allocated(zvaly)) deallocate(zvaly)
@@ -382,7 +386,7 @@ else                         ! for arbitrary binning
           if (inumbdiff > 0) then
             write(cpop2(jp),'(A,sp,i10)') '!CLBLACK!',inumbdiff
           elseif (inumbdiff < 0) then
-            write(cpop2(jp),'(A,sp,i10)') '!CLRED!',inumbdiff 
+            write(cpop2(jp),'(A,sp,i10)') '!CLRED!',inumbdiff
           else
             cpop2(jp)='  '
           endif
@@ -719,17 +723,12 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmin=0.
     xmax=90.
     xint=10.  
-  elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
-          llbufr.and.sta(js)%par(1)==12001) then    ! T rms
-    xmin=0.
-    xmax=3.
-    xint=0.5
   elseif (ldairs) then  ! AIRS Tb rms
-    if (MOD(sta(js)%flagsel,20)==5.or.MOD(sta(js)%flagsel,20)==10.or.MOD(sta(js)%flagsel,20)==11) then
+    if (MOD(sta(js)%flagsel(1),20)==5.or.MOD(sta(js)%flagsel(1),20)==10.or.MOD(sta(js)%flagsel(1),20)==11) then
       xmin=0.                              ! Used or cloud cleared AIRS
       xmax=2.
       xint=0.5
-    elseif (MOD(sta(js)%flagsel,20)==9) then
+    elseif (MOD(sta(js)%flagsel(1),20)==9) then
       xmin=0.                              ! passed first guess check
       xmax=10.
       xint=2.
@@ -982,12 +981,13 @@ do jitm=1,sta(js)%nbitm
             ival=0
             DO jp2=1,sta2(js2)%nbbin2
               IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) THEN
-                zvalx(jp)=zvalx(jp)+sqrt( sta2(js2)%stat(jp,jp2,1,itm2loc,idxrms)/float(sta2(js2)%pop(jp,jp2,1,itm2loc)) )
+                zvalx(jp)=zvalx(jp)+sqrt(sta2(js2)%stat(jp,jp2,1,itm2loc,idxrms)/float(sta2(js2)%pop(jp,jp2,1,itm2loc)) )
                 ival=ival+1
               ENDIF
             ENDDO
             if (ival>=1) zvalx(jp)=zvalx(jp)/float(ival)/xunit
           endif
+
         endif
       endif
     enddo
@@ -1048,7 +1048,7 @@ do jitm=1,sta(js)%nbitm
       call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
     endif
     call pgraph
- 
+
     ! Plot symbols at isolated levels if any
     !              overlayed symbols if applicable
     itm2loc=sta(js)%itm2loc(jitm)
@@ -1153,7 +1153,7 @@ do jitm=1,sta(js)%nbitm
           ival=0
           DO jp2=1,sta(js)%nbbin2
             IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) THEN
-              zvalx(jp)=zvalx(jp)+sqrt( sta(js)%stat(jp,jp2,1,jitm,idxrms)/float(sta(js)%pop(jp,jp2,1,jitm)) )
+              zvalx(jp)=zvalx(jp)+sqrt( sta(js)%stat(jp,jp2,1,jitm,idxrms)/float(sta(js)%pop(jp,jp2,1,jitm)))
               ival=ival+1
             ENDIF
           ENDDO

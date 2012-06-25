@@ -4,14 +4,6 @@ SUBROUTINE CAMELO
 !    ------
 !    Auteur :    Ph. Caille   27/02/90
 !--------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
-#ifdef DOC
 !  Sequence d'appel : CALL CAMELO
 !  ----------------
 !  Sous-programme amont : CANARI
@@ -33,7 +25,12 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !                  F. Taillefer 08/00  passage du CMAFOC a ODB
 !                  M.Hamrud     10/03  CY28 Cleaning
 !------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIMO  , ONLY : NOBTOT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 

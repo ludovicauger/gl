@@ -3,7 +3,7 @@ SUBROUTINE SUMCC(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEPHY   , ONLY : LECURR   ,LE4ALB
+USE YOEPHY   , ONLY : LECURR   ,LE4ALB   ,LELAIV
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
@@ -71,10 +71,10 @@ USE YOM_YGFL , ONLY : NACTAERO
 !                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
 !        JJMorcrette, 20060605 MODIS albedo
 !        JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
+!        S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
 !        A.Alias    ,20091014 new keys LCURR and LGELAT added
 !                             MPI1 + ocean currents (J-F. Gueremy)
 !                             Print of NOACOMM added (E.Maisonnave)
-
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -151,11 +151,46 @@ IF(LMCC05.AND.NFRCPL <= NSTOP) THEN
 ENDIF
 ! To initialize the YOMCOM common used by the COM coupling.
 
-IF (LMCCEC) THEN
+IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
   NFRCPL=NFRCO
-  IF (LMCC04) THEN
-    IF(LE4ALB) THEN
-      IF(LECURR) THEN
+  IF (LMCC04) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
+    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
+        NCLIMTOT=3
+        NCLIMR=1
+        NCLIGC(1)=174
+        NCLIGC(2)=139
+        NCLIGC(3)=31
+     ENDIF
+    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
+        NCLIMTOT=5
+        NCLIMR=1
+        NCLIGC(1)=174
+        NCLIGC(2)=139
+        NCLIGC(3)=31
+        NCLIGC(4)=131
+        NCLIGC(5)=132
+     ENDIF
+    IF((LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
+        NCLIMTOT=7
+        NCLIMR=5
+        NCLIGC(1)=174
+        NCLIGC(2)=15
+        NCLIGC(3)=16
+        NCLIGC(4)=17
+        NCLIGC(5)=18
+        NCLIGC(6)=139
+        NCLIGC(7)=31
+    ENDIF
+    IF((.not.LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
+        NCLIMTOT=5
+        NCLIMR=3
+        NCLIGC(1)=174
+        NCLIGC(2)=139
+        NCLIGC(3)=31
+        NCLIGC(4)=66
+        NCLIGC(5)=67
+    ENDIF
+    IF((LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
         NCLIMTOT=9
         NCLIMR=5
         NCLIGC(1)=174
@@ -167,35 +202,46 @@ IF (LMCCEC) THEN
         NCLIGC(7)=31
         NCLIGC(8)=131
         NCLIGC(9)=132
-      ELSE
-        NCLIMTOT=7
-        NCLIMR=5
+    ENDIF
+    IF((LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
+        NCLIMTOT=9
+        NCLIMR=7
         NCLIGC(1)=174
         NCLIGC(2)=15
         NCLIGC(3)=16
         NCLIGC(4)=17
         NCLIGC(5)=18
-        NCLIGC(6)=139
-        NCLIGC(7)=31
-      ENDIF
-    ELSE
-      IF(LECURR) THEN
-        NCLIMTOT=5
-        NCLIMR=1
-        NCLIGC(1)=174
-        NCLIGC(2)=139
-        NCLIGC(3)=31
-        NCLIGC(4)=131
-        NCLIGC(5)=132
-      ELSE
-        NCLIMTOT=3
-        NCLIMR=1
-        NCLIGC(1)=174
-        NCLIGC(2)=139
-        NCLIGC(3)=31
-      ENDIF
+        NCLIGC(6)=66
+        NCLIGC(7)=67
+        NCLIGC(8)=139
+        NCLIGC(9)=31
     ENDIF
-
+    IF((.not.LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
+        NCLIMTOT=7
+        NCLIMR=3
+        NCLIGC(1)=174
+        NCLIGC(2)=66
+        NCLIGC(3)=67
+        NCLIGC(4)=139
+        NCLIGC(5)=31
+        NCLIGC(6)=131
+        NCLIGC(7)=132
+    ENDIF
+    IF((LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
+        NCLIMTOT=11
+        NCLIMR=7
+        NCLIGC(1)=174
+        NCLIGC(2)=15
+        NCLIGC(3)=16
+        NCLIGC(4)=17
+        NCLIGC(5)=18
+        NCLIGC(6)=66
+        NCLIGC(7)=67
+        NCLIGC(8)=139
+        NCLIGC(9)=31
+        NCLIGC(10)=131
+        NCLIGC(11)=132
+    ENDIF
     IF (NACTAERO > 0 ) THEN
       NCLIAER(1) =210052
       NCLIAER(2) =210053
@@ -214,34 +260,60 @@ IF (LMCCEC) THEN
       NCLIAER(15)=210042
     ENDIF
 
-  ELSE
-    IF(LE4ALB) THEN
-      NCLIMR=7
-      NCLIMTOT=NCLIMR
-      NCLIGC(1)=31
-      NCLIGC(2)=139
-      NCLIGC(3)=174
-      NCLIGC(4)=15
-      NCLIGC(5)=16
-      NCLIGC(6)=17 
-      NCLIGC(7)=18
-    ELSE
-      NCLIMR=3
-      NCLIMTOT=NCLIMR
-      NCLIGC(1)=31
-      NCLIGC(2)=139
-      NCLIGC(3)=174
+  ELSE  !OASIS COUPLER NOT ACTIVE IN ECMWF ROUTINES
+    IF((.not.LE4ALB) .and. (.not.LELAIV)) THEN !NO( MODIS albedo + variable LAI)
+        NCLIMR=3
+        NCLIMTOT=NCLIMR
+        NCLIGC(1)=31
+        NCLIGC(2)=139
+        NCLIGC(3)=174
+     ENDIF
+    IF((LE4ALB) .and. (.not.LELAIV)) THEN ! MODIS albedo + No(variable LAI)
+        NCLIMR=7
+        NCLIMTOT=NCLIMR
+        NCLIGC(1)=31
+        NCLIGC(2)=139
+        NCLIGC(3)=174
+        NCLIGC(4)=15
+        NCLIGC(5)=16
+        NCLIGC(6)=17
+        NCLIGC(7)=18
     ENDIF
-  ENDIF
-  IF (LMCCIEC) THEN
+    IF((.not.LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + No(MODIS albedo)
+        NCLIMR=5
+        NCLIMTOT=NCLIMR
+        NCLIGC(1)=31
+        NCLIGC(2)=139
+        NCLIGC(3)=174
+        NCLIGC(4)=66
+        NCLIGC(5)=67
+    ENDIF
+    IF((LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + MODIS albedo
+        NCLIMR=9
+        NCLIMTOT=NCLIMR
+        NCLIGC(1)=31
+        NCLIGC(2)=139
+        NCLIGC(3)=174
+        NCLIGC(4)=15
+        NCLIGC(5)=16
+        NCLIGC(6)=17
+        NCLIGC(7)=18
+        NCLIGC(8)=66
+        NCLIGC(9)=67
+    ENDIF
+
+  ENDIF  !END OASIS COUPLER ACTIVE IN ECMWF ROUTINES
+
+  IF (LMCCIEC) THEN !THE BOUNDARY CONDITIONS (SST) ARE INTERPOLATED IN TIME
     NP1=1
     NP2=2
     ITIM=2
-  ELSE
+  ELSE !THE BOUNDARY CONDITIONS (SST) ARE NOT INTERPOLATED IN TIME
     NP1=1
     NP2=NP1
     ITIM=1
-  ENDIF
+  ENDIF !END THE BOUNDARY CONDITIONS (SST) ARE INTERPOLATED IN TIME
+
   IF(NCLIMR == 0) THEN
     NDIFC=-999
     NJDCR=-999
@@ -253,7 +325,8 @@ IF (LMCCEC) THEN
   IF(NPRINTLEV >= 1.OR. LALLOPR)&
    & WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")&
    & 'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )  
-ENDIF
+
+ENDIF  !END BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
 
 CALL SUCOM (KULOUT)
 
@@ -285,10 +358,14 @@ IOPROC=1
 
 IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
   ISTEP=INT(TSTEP)
+  IF (NOACOMM == 5) THEN
+     WRITE(NULOUT,'(A)')'OASIS3 run in SUMCC'
+  ELSE
   IF (LMCC03) THEN
     IF (MYPROC == IOPROC) CALL INICOU(NSTOP,NFRCPL,ISTEP)
   ELSE
     CALL INICOU(NSTOP,NFRCPL,ISTEP)
+  ENDIF
   ENDIF
 ENDIF
 

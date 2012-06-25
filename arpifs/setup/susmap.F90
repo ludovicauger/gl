@@ -1,7 +1,5 @@
 SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 
-#ifdef DOC
-
 !**** *SUSMAP*   - Initialisation of coefficients allowing spectral
 !                  multiplication by GM**2 (GM is the map factor).
 
@@ -61,7 +59,6 @@ SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

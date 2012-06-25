@@ -15,11 +15,12 @@ CREATE VIEW redun_robhdr_7 AS
          date,                         // r/o
          time,                         // r/o
          obstype,                      // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
          statid,                       // r/o
          lat, lon,                     // r/o
          trlat, trlon,                 // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 obstype IN ($temp, $synop)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
 ;

@@ -41,7 +41,6 @@ SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
@@ -63,6 +62,7 @@ SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !                                  number of the model level where lies the obs
 !     Paul Poli       2007/03/09 : Added quality indicators based on background
 !     Paul Poli       2007/03/14 : Added temperature output
+!     Sean Healy      2009/03/03 : Introduced compressibility
 !     -------------------------------------------------------------------------
 
 
@@ -115,11 +115,19 @@ REAL(KIND=JPRB) :: Z_N(K_IMXCOUNT)    ! refractivity at obs level
 REAL(KIND=JPRB) :: Z_DNDZ(K_IMXCOUNT) ! refrac. vertical gradient at obs level
 REAL(KIND=JPRB) :: Z_D2NDZ2(K_IMXCOUNT) ! 2nd order derivative
 INTEGER(KIND=JPIM) :: I_LEVM(K_IMXCOUNT) ! model level number
-LOGICAL         :: LD_QC1(K_IMXCOUNT), LD_QC2(K_IMXCOUNT)
+LOGICAL         :: LLD_QC1(K_IMXCOUNT), LLD_QC2(K_IMXCOUNT)
 REAL(KIND=JPRB) :: Z_ZGT(K_IMXCOUNT)  ! obs geopotential height
 REAL(KIND=JPRB) :: Z_TEMPATOBSL(K_IMXCOUNT) ! temperature at obs geop. height
+
+! new compressibility factors
+
+REAL(KIND=JPRB) :: ZCOMP_MIX(nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(nflevg)        ! inverse of comp. of water vap.
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "gpscalc_compress.intfb.h"
 #include "gpscalc_nr.intfb.h"
 #include "gpscalc_refrac.intfb.h"
 #include "gpscalc_alpha.intfb.h"
@@ -190,12 +198,25 @@ DO i = 1, klen
       
   ENDDO        
  
+! calculate the compressibility factors 
+ 
+  CALL gpscalc_compress(nflevg, &
+   & Z_PRES, &
+   & Z_TEMP, &
+   & Z_Q,     &
+   & ZCOMP_MIX, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV)   
+         
+ 
 ! calculate the refractivity on model levels
 
   CALL gpscalc_refrac(nflevg, &
    & Z_PRES, &
    & Z_TEMP, &
-   & Z_Q,     &
+   & Z_Q, & 
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV, &     
    & Z_REFRAC)  ! output   
 
 ! calculate the nr product and geometric heights
@@ -205,6 +226,7 @@ DO i = 1, klen
    & Z_LAT,     &
    & zg,      &
    & Z_REFRAC,  &
+   & ZCOMP_MIX, &   
    & Z_NR,      &
    & P_Z=Z_Z)  
 
@@ -222,8 +244,8 @@ DO i = 1, klen
    & Z_DNDZ,     &
    & Z_D2NDZ2,   &
    & I_LEVM,     &
-   & LD_QC1,     &
-   & LD_QC2)
+   & LLD_QC1,     &
+   & LLD_QC2)
 
 ! Now store the bending angles
 
@@ -240,9 +262,9 @@ DO i = 1, klen
   IF (present(K_LEVM)) &
     & K_LEVM(i,1:K_IMXCOUNT) = I_LEVM(1:K_IMXCOUNT)
   IF (present(LD_QC_DNDZ)) &
-    & LD_QC_DNDZ(i,1:K_IMXCOUNT) = LD_QC1(1:K_IMXCOUNT)
+    & LD_QC_DNDZ(i,1:K_IMXCOUNT) = LLD_QC1(1:K_IMXCOUNT)
   IF (present(LD_QC_D2NDZ2)) &
-    & LD_QC_D2NDZ2(i,1:K_IMXCOUNT) = LD_QC2(1:K_IMXCOUNT)
+    & LD_QC_D2NDZ2(i,1:K_IMXCOUNT) = LLD_QC2(1:K_IMXCOUNT)
 
 ! Calculate temperature at obs geopotential height, if required
 
@@ -256,7 +278,7 @@ DO i = 1, klen
      DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
        IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
          ! copy the geopotential height value and QC check
-         Z_ZGT(j) = ROBODY(I_K,MDBTBVAD)
+         Z_ZGT(j) = ROBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
          IF (Z_ZGT(j) < -1.e3 .or. Z_ZGT(j) > 8.e4) Z_ZGT(j) = RMDI
          j=j+1
        ENDIF

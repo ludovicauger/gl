@@ -1,0 +1,272 @@
+:
+#mkabs_aeolus       version:   20100526
+#=======================================================================
+#
+#    Script mkabs_aeolus, based on mkabs_obstat
+#    ------------------------------------------
+#
+#                2002/06/01 Nils Wedi
+#=============================================
+set -eux
+
+create_odbglue CCMA ECMA
+odbglue=_odb_glue.o
+
+mploader=$LD
+map=""
+if [[ $ARCH = ibm_power* ]] ; then
+  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
+  MAGLIB=""
+  THEREST="-lemos $LIBHPM -lodbdummy"
+  lifsaux=""
+  loader="mpxlf90_r"
+  loader_nographics="mpxlf90_r"
+  loader_nographics_serial="xlf90_r"
+  lextra="-lessl"
+  loader_C="xlC_r"
+  Q2CLIENTROOT=${TROOT}/${EXPVER}/client_rdx_${EXPVER}_build
+elif [[ $ARCH = linux ]] ; then
+  LDRFLG="-tp k8-32"
+  MAGLIB=${MAGLIB:=""}
+  THEREST="-lemos32 -lodbdummy"
+  lifsaux="-lifsaux"
+  loader="pgf90"
+  loader_nographics="pgf90"
+  loader_nographics_serial=${loader_nographics}
+  lextra="-ldl -lmpi_serial"
+  loader_C="gcc"
+  Q2CLIENTROOT=${TROOT}/${EXPVER}/client_rdx_${EXPVER}_buildws
+else
+  LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"  
+  MAGLIB=${MAGLIB:=""}
+  THEREST="-lemos32 $LIBHPM -lodbdummy"
+  lifsaux=""
+  loader=xlC_r
+  loader_nographics="xlf90_r"
+  loader_nographics_serial=${loader_nographics}
+  lextra="-lessl"
+  loader_C=$loader # xlC_r
+  Q2CLIENTROOT=undefined
+fi
+
+#
+#-- We need to create some Aeolus executables
+
+#-- with message passing
+MPODBLIBS="-lodb -lECMA -lCCMA -lodb -lifsaux $lextra -lblas"
+#-- without message passing
+ODBLIBS="-lodb -lECMA -lCCMA -lodb -lifsaux $lextra -lblas -lmpi_serial"
+#-- ODB without database libs & without message passing
+NOODBLIBS="-lodb -lifsaux $lextra -lblas -lmpi_serial"
+
+ar xv $LIBS/libobstat.a obstat.o
+ar xv $LIBS//libodbdummy.a Dummies.o
+
+ar xv $LIBS/libaeolus.a L2B_processor.o WriteSomeNumbers.o
+
+# (1) : L2B_processor : with message passing & no graphics??
+
+#-- name=L2B_processor
+#-- ld=$mploader
+#-- maglib=""
+
+#-- $ld $LDRFLG ${name}.o $odbglue -o $BINS/${name}.x \
+#--     -bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name} \
+#--     -L$LIBS -laeolus -lmpi_serial $MPODBLIBS $maglib $THEREST || exit 1
+
+# (2a) : L2B_processor : without message passing & no graphics
+
+name=L2B_processor
+ld=$loader_nographics_serial
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG ${name}.o Dummies.o -o $BINS/${name} $map \
+    -L$LIBS -laeolus -lmpi_serial ${lifsaux} || exit 1
+
+# (2b) : WriteSomeNumbers : without message passing & no graphics
+
+name=WriteSomeNumbers
+
+${loader_C} ${name}.o -o $BINS/${name} \
+    -L$LIBS || exit 1
+
+#-- the rest
+
+if [[ $ARCH != linux ]] ; then
+  ld=$(echo $LD | cut -c3-)
+fi
+
+aeolus_bin_root=./aeolus_bins # sub-dirctory of $BINS
+mkdir -p $BINS/${aeolus_bin_root}
+
+exec_list="\
+AMD_file_handling/ConvertKnmiAscToAMD                 \
+AMD_file_handling/TestReadAMDdata                     \
+AMD_file_handling/TestWriteAMDdata                    \
+Application_Client_Example/application_client_example \
+AuxClim_file_handling/TestReadAuxClimData             \
+AuxClim_file_handling/TestWriteAuxClimData            \
+BUFR_file_handling/L1B_bufr2ee                        \
+BUFR_file_handling/L1B_ee2bufr                        \
+BUFR_file_handling/TestBufrWrapper                    \
+BUFR_file_handling/TestL1B_ee2bufr                    \
+Classification/TestClassification                     \
+DataStructures/Test_AMD_DataStructure                 \
+DataStructures/Test_AMD_Geoloc_ADS                    \
+DataStructures/Test_AMD_Met_MDS                       \
+DataStructures/Test_AuxClim_DataStructure             \
+DataStructures/Test_AuxClim_SPH                       \
+DataStructures/Test_DataSetDescriptor                 \
+DataStructures/Test_EE_CFI_Datatypes                  \
+DataStructures/Test_FixedHeader                       \
+DataStructures/Test_JobOrder_DataStructure            \
+DataStructures/Test_L1B_Cal_ADS                       \
+DataStructures/Test_L1B_DataStructure                 \
+DataStructures/Test_L1B_GWD_ADS                       \
+DataStructures/Test_L1B_Geoloc_ADS                    \
+DataStructures/Test_L1B_Meas_ADS                      \
+DataStructures/Test_L1B_PCD_ADS                       \
+DataStructures/Test_L1B_SPH                           \
+DataStructures/Test_L1B_US_MDS                        \
+DataStructures/Test_L1B_WV_MDS                        \
+DataStructures/Test_L2BC_DS_Settings                  \
+DataStructures/Test_L2BC_DataStructure                \
+DataStructures/Test_L2BC_SPH                          \
+DataStructures/Test_L2B_AMD_SPH                       \
+DataStructures/Test_L2B_AuxPar_DataStructure          \
+DataStructures/Test_L2B_AuxPar_SPH                    \
+DataStructures/Test_L2B_Geoloc_ADS                    \
+DataStructures/Test_L2B_Mie_MDS                       \
+DataStructures/Test_L2B_PCD_ADS                       \
+DataStructures/Test_L2B_Parameters                    \
+DataStructures/Test_L2B_Proc_Settings                 \
+DataStructures/Test_L2B_Rayleigh_MDS                  \
+DataStructures/Test_L2C_AssimPCD_ADS                  \
+DataStructures/Test_L2C_MieVec_MDS                    \
+DataStructures/Test_L2C_RayleighVec_MDS               \
+DataStructures/Test_MainProductHeader                 \
+DataStructures/Test_Meas_Map                          \
+DataStructures/Test_RBC_DataStructure                 \
+DataStructures/Test_RBC_SPH                           \
+DataStructures/Test_Working_Datastructure             \
+DirectBinaryIO/TestBuffering                          \
+DirectBinaryIO/TestDirectBinaryIO                     \
+DirectBinaryIO/TestMpiBuffering                       \
+DirectBinaryIO/TestUnformattedIO                      \
+HLOS_retrieval/Test_HLOS_Retrieval                    \
+InputScreening/Test_Screening_L1B_Data                \
+InputScreening/Test_Screening_RBC_Data                \
+KVT_module/TestKVT_module                             \
+L1B_file_handling/TestReadL1Bdata                     \
+L2BC_file_handling/TestReadL2BCdata                   \
+L2BC_file_handling/TestWriteL2BCdata                  \
+L2B_AuxPar_file_handling/Test_Read_L2B_AuxPar_file    \
+LiteTestData/TestLiteDataModule                       \
+Match_AMD/Test_Match_AMD_Module                       \
+Meas_Selection_Weighting/TestSelAndWeighMeasurements  \
+Meas_Selection_Weighting/TestWarmupPulses             \
+MieCoreProcessing/GenerateTestAccdCounts              \
+MieCoreProcessing/MieCoreScan                         \
+MieCoreProcessing/TestMieResponse                     \
+MolScat/TestMolScat                                   \
+OpticalProperties/TestOpticalProperties               \
+OpticalProperties/Test_LUT_RayCalib_handling          \
+RBC_FileHandling/TestReadRBCdata                      \
+RBC_FileHandling/TestWriteRBCdata                     \
+RayleighBrillouinProcessing/GenerateRBCdata           \
+RayleighBrillouinProcessing/TestRayl_Br_Proc          \
+ThinLayer/TestReadJobOrderData                        \
+Tools/TestLongLines                                   \
+Tools/Test_difftool                                   \
+Tools/difftool                                        \
+auxiliary/TestAuxiliaryModule                         \
+auxiliary/TestDummyAuxiliaryModule                    \
+external/odb2ascii_aeolus_auxmet                      \
+external/aeolus_auxmet_flag_gaps                      \
+external/aeolus_auxmet_update_hdrflag                 \
+main/Dummy_L2C_processor                              \
+simple_xml/TestSimpleXML                              \
+support/GetByteSizeDefaultInteger                     \
+support/TestAeolusConstants                           \
+support/TestArraytools                                \
+support/TestCompiler_Features                         \
+support/TestDateTimeMod                               \
+support/TestErrorHandler                              \
+support/TestInterp1                                   \
+support/TestLatLonHandling                            \
+support/TestLogging                                   \
+support/TestLunManager                                \
+support/TestNumerics                                  \
+support/TestProfileInterpolate                        \
+support/TestStringTools                               \
+support/TestVerbosityControl                          \
+support/test_c_support                                \
+"
+
+# Test_correction is obsolete, part of ccexlude_files
+##RayleighBrillouinProcessing/Test_correction  \
+#
+
+# ee_cfi_wrapper_module is excluded for IFS, hence for workstations too
+#simple_read_test               \
+#simple_write_test              \
+#test_ee_xml                    \
+
+mkdir -p ${aeolus_bin_root}
+
+for exec_dir_file in ${exec_list} ; do
+
+  exec_dir=`echo ${exec_dir_file} | awk -F/ '{print $1}'`
+  name=`echo ${exec_dir_file} | awk -F/ '{print $2}'`
+  if [[ $ARCH = ibm_power* ]] ; then
+    map="-bloadmap:${LOGS}/load.map.$name"
+  fi
+
+  aeolus_bin_dir=${aeolus_bin_root}/${exec_dir}
+  mkdir -p $BINS/${aeolus_bin_dir}
+
+  ar xv $LIBS/libaeolus.a ${name}.o
+  $ld $LDRFLG ${name}.o $odbglue -o $BINS/$name $map \
+      -L$LIBS -laeolus ${lifsaux} ${ODBLIBS} $THEREST || exit 1
+  # ODBLIBS needed for external/odb2ee_aeolus_auxmet
+
+  mv -f $BINS/$name ${BINS}/${aeolus_bin_dir}/.
+
+done
+
+# Add object file needed by standalone test suite
+  exec_dir_file=src_ecmwf/auxpreproc_ecmwf_module
+  exec_dir=`echo ${exec_dir_file} | awk -F/ '{print $1}'`
+  name=`echo ${exec_dir_file} | awk -F/ '{print $2}'`
+  ar xv $LIBS/libaeolus.a ${name}.o
+  aeolus_bin_dir=${aeolus_bin_root}/${exec_dir}
+  mkdir -p $BINS/${aeolus_bin_dir}
+  mv -f ${name}.o ${BINS}/${aeolus_bin_dir}/.
+
+# Rename/add some executables needed by standalone test suite
+
+aeolus_bin_dir=${aeolus_bin_root}/main
+mv -f ${BINS}/L2B_processor ${BINS}/${aeolus_bin_dir}/.
+
+aeolus_bin_dir=${aeolus_bin_root}/DirectBinaryIO
+mv -f $BINS/WriteSomeNumbers ${BINS}/${aeolus_bin_dir}/.
+
+aeolus_bin_dir=${aeolus_bin_root}/RayleighBrillouinProcessing
+mv -f ${BINS}/${aeolus_bin_dir}/TestRayl_Br_Proc ${BINS}/${aeolus_bin_dir}/TestRayl_Br_Proc.x
+
+aeolus_bin_dir=${aeolus_bin_root}/L2BC_file_handling
+cd ${BINS}/${aeolus_bin_dir}
+ln -fs TestReadL2BCdata ./Write_L2BC_Text_Product
+
+aeolus_bin_dir=${aeolus_bin_root}/Scripts
+mkdir -p $BINS/${aeolus_bin_dir}
+cp -f ${Q2CLIENTROOT}/aeolus/Scripts/L2B_ReportGenerator.py ${BINS}/${aeolus_bin_dir}/.
+chmod a+rx ${BINS}/${aeolus_bin_dir}/L2B_ReportGenerator.py
+
+cd ${BINS}/${aeolus_bin_dir}
+ln -fs L2B_ReportGenerator.py ./L2C_ReportGenerator.py
+
+exit

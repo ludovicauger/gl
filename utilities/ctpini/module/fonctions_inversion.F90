@@ -6,21 +6,21 @@ MODULE FONCTIONS_INVERSION
 
   ! <date>25/11/03</date>
   ! <author>F.Crepin</author>
-  ! ModifiÃ©e le 27/01/05 par K.Maynard
+  ! Modifiee le 27/01/05 par K.Maynard
   
   ! Compilation : utiliser GMKPACK
 
-  ! Objet : <subject> Contient les fonctions nécessaires à l'inversion du tourbillon potentiel selon la méthode
-  ! présentée dans l'article <<Ertel potential vorticity inversion under a general "implicit balance">>
+  ! Objet : <subject> Contient les fonctions necessaires a l'inversion du tourbillon potentiel selon la methode
+  ! presentee dans l'article <<Ertel potential vorticity inversion under a general "implicit balance">>
   ! Philippe Arbogast, QJRMS 2002,127.</subject>
 
-  ! La subroutine réalisant l'inversion en QG est qginv. Les variables utilisées dans cette routine
-  ! représente des anomalies. ZPVO représente notamment PVold-PVnew, d'où une multiplication des 
-  ! anomalies de conditions limites avant et après qginv pour garder une cohérence entre les anomalies.
-  ! Par ailleurs dans cette subroutine, par rapport à l'article, PPHI représente :
-  ! PPHII= -géopotentiel/(f0*Stabilité). Et un changement de variable sur le tourbillon potentiel
-  ! est appliqué avant l'appel à qginv qui transforme PV en PV/(g*f0**2). A ces changements de variables
-  ! près on retrouve les équations présentes dans l'article.
+  ! La subroutine realisant l'inversion en QG est qginv. Les variables utilisees dans cette routine
+  ! represente des anomalies. ZPVO represente notamment PVold-PVnew, d'ou une multiplication des 
+  ! anomalies de conditions limites avant et apres qginv pour garder une coherence entre les anomalies.
+  ! Par ailleurs dans cette subroutine, par rapport a l'article, PPHI represente :
+  ! PPHII= -geopotentiel/(f0*Stabilite). Et un changement de variable sur le tourbillon potentiel
+  ! est applique avant l'appel a qginv qui transforme PV en PV/(g*f0**2). A ces changements de variables
+  ! pres on retrouve les equations presentes dans l'article.
 
   ! ***********************************************************************************************
   !                                FIN DE DOCUMENTATION
@@ -37,7 +37,7 @@ MODULE FONCTIONS_INVERSION
 CONTAINS
 
   ! ***********************************************************************************************
-  !                      SUBROUTINE CALSTAB : calcul de la stabilité moyenne
+  !                      SUBROUTINE CALSTAB : calcul de la stabilite moyenne
   ! ***********************************************************************************************
 
   SUBROUTINE CALSTAB(NFLEVL,ZSTAM,ZT,ZTHETA,ZPRE,PLONG,PLATI,NLOEN,LVERBOSE)
@@ -55,14 +55,14 @@ CONTAINS
     ! variables locales
     INTEGER(KIND=JPIM) :: JLEV,JLON,JGL,INOMBR
     REAL(KIND=JPRB), DIMENSION(NFLEVL) :: ZTMO,ZPMO
-    ! coordonnées de calcul
+    ! coordonnees de calcul
     REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
     REAL(KIND=JPRB) :: latmin_calc,latmax_calc,lonmin_calc,lonmax_calc
-    ! lecture des coordonnées de calcul
+    ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv, &
      & lonmin_surv,lonmax_surv,latmin_calc,latmax_calc,lonmin_calc,lonmax_calc)
 
-    ! calcul de théta
+    ! calcul de theta
     DO JLEV=1,NFLEVL  
        DO JGL=1,SIZE(NLOEN)
           DO JLON=1,NLOEN(JGL)
@@ -70,7 +70,7 @@ CONTAINS
           ENDDO
        ENDDO
     ENDDO
-    ! calcul de théta moyenne et pression moyenne
+    ! calcul de theta moyenne et pression moyenne
     ZTMO(:)=0._JPRB
     ZPMO(:)=0._JPRB
     DO JLEV=1,NFLEVL
@@ -96,7 +96,7 @@ CONTAINS
        ZTMO(JLEV)=ZTMO(JLEV)/FLOAT(INOMBR)  
        ZPMO(JLEV)=ZPMO(JLEV)/FLOAT(INOMBR)
     ENDDO
-    ! calcul de la stabilité moyenne par niveau
+    ! calcul de la stabilite moyenne par niveau
     DO JLEV=2,NFLEVL - 1
        ZSTAM(JLEV)=( ZTMO(JLEV-1)-ZTMO(JLEV+1) )/&
             &(ZPMO(JLEV-1)-ZPMO(JLEV+1))
@@ -104,7 +104,7 @@ CONTAINS
     ! aux bord on reproduit les couches adjacentes
     ZSTAM(1)=ZSTAM(2)
     ZSTAM(NFLEVL)=ZSTAM(NFLEVL-1)
-    ! affichage pour contrôle
+    ! affichage pour controle
     IF (LVERBOSE) THEN
        WRITE(81,*) 'NOUVELLE STABILITE',ZSTAM
        WRITE(81,*) 'TEMPE MOYENNE     ',ZTMO
@@ -140,10 +140,10 @@ CONTAINS
 
   SUBROUTINE TLIMIT2(NFLEVL,ILIMIT,ZCOEF,ZPRE,ZPMER,RANCIEN,RANO,PLONG,PLATI,NLOEN,LVERBOSE)
     ! arguments de la subroutine
-    INTEGER(KIND=JPIM), INTENT(IN)  :: ILIMIT                      ! type de limite à lire
+    INTEGER(KIND=JPIM), INTENT(IN)  :: ILIMIT                      ! type de limite a lire
     INTEGER, INTENT(IN) :: NFLEVL
-    REAL(KIND=JPRB),  DIMENSION(:,:,:), INTENT(IN)  :: RANCIEN     ! valeurs anciennes grille modèle : fournies
-    REAL(KIND=JPRB),  DIMENSION(:,:),   INTENT(OUT) :: RANO        ! valeurs nouvelles à 850hPa : créées
+    REAL(KIND=JPRB),  DIMENSION(:,:,:), INTENT(IN)  :: RANCIEN     ! valeurs anciennes grille modele : fournies
+    REAL(KIND=JPRB),  DIMENSION(:,:),   INTENT(OUT) :: RANO        ! valeurs nouvelles a 850hPa : creees
     REAL(KIND=JPRB),  DIMENSION(:,:,:), INTENT(IN)  :: ZPRE
     REAL(KIND=JPRB),  DIMENSION(:,:),   INTENT(IN)  :: PLONG,PLATI
     INTEGER, DIMENSION(:),     INTENT(IN)  :: NLOEN
@@ -155,9 +155,9 @@ CONTAINS
     REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RNOUVO1
     REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RNOUVO2
     REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: ROLDO ! valeurs anciennes lues
-    REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RANCIEN850 ! valeurs interpolées à 850hPa
+    REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RANCIEN850 ! valeurs interpolees a 850hPa
     REAL(KIND=JPRB) :: RMAXVAL             ! anomalie maximale acceptable
-    CHARACTER(LEN=10) :: CFILE    ! fichier de géopoints APRES
+    CHARACTER(LEN=10) :: CFILE    ! fichier de geopoints APRES
     CHARACTER(LEN=10) :: CFILE1   ! fichier de g\351opoints AVANT
     ! compteurs de boucle
     INTEGER(KIND=JPIM) :: J,JLON,JGL,JLEV
@@ -165,10 +165,10 @@ CONTAINS
     REAL(KIND=JPRB) :: ral,rbl
     ! coefficients d'interpolation
     REAL(KIND=JPRB) :: ZALFA,ZBETA
-    ! coordonnées de calcul
+    ! coordonnees de calcul
     REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
 
-    ! lecture des coordonnées de calcul
+    ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
     ! initialisations
     RNOUVO(:,:) = 0._JPRB
@@ -177,8 +177,8 @@ CONTAINS
     ROLDO(:,:) = 0._JPRB
     RANCIEN850(:,:) = 0._JPRB
     RANO(:,:)=0._JPRB
-    ! on ramène le champ fourni à 850hPa
-    ! lecture de la condition limite pour la zone considérée
+    ! on ramene le champ fourni a 850hPa
+    ! lecture de la condition limite pour la zone consideree
     IF( ILIMIT == 1 ) THEN
     DO JGL=1,SIZE(NLOEN)
              DO JLON=1,NLOEN(JGL)
@@ -209,12 +209,6 @@ CONTAINS
 
                          ENDIF
 
-! Si on est sous le relief
-                         IF (RANCIEN850(JLON,JGL).LE.0.) THEN 
-                           IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
-                           RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
-                           ENDIF
-                         ENDIF 
                       ENDDO
                    ENDIF
                 ENDIF
@@ -240,15 +234,32 @@ CONTAINS
 
     ENDIF
 
+    DO JGL=1,SIZE(NLOEN)
+        DO JLON=1,NLOEN(JGL)
 
-    ! préparation selon la condition limite
+           IF (RANCIEN850(JLON,JGL).LE.0.) THEN
+              IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
+                 IF( ILIMIT == 1 ) THEN
+                   RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
+                 ELSE
+                   RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)-(-ZPRE(JLON,JGL,NFLEVL)+85000.)/1.3
+                 ENDIF
+              ENDIF
+           ENDIF
+
+        ENDDO
+    ENDDO
+
+
+
+    ! preparation selon la condition limite
     IF( ILIMIT == 1 ) THEN
-       ! on a une condition en bas en température
+       ! on a une condition en bas en temperature
        CFILE="TAPRES.geo"
        CFILE1="TAVANT.geo"
        RMAXVAL=10.0_JPRB
     ELSEIF (ILIMIT == 0 ) THEN
-       ! on a une condition en bas en géopotentiel
+       ! on a une condition en bas en geopotentiel
        CFILE="PAPRES.geo"
        CFILE1="PAVANT.geo"
        RMAXVAL=10000.0_JPRB
@@ -258,14 +269,14 @@ CONTAINS
     ! ouverture des fichiers
     OPEN(unit=58,file=CFILE,form="FORMATTED")
     OPEN(unit=59,file=CFILE1,form="FORMATTED")
-    ! lecture de l'entête
+    ! lecture de l'entete
     DO J=1,3
        READ(58,*)
        READ(59,*)
     ENDDO
-    ! lecture de la condition limite pour la zone considérée
+    ! lecture de la condition limite pour la zone consideree
     DO JGL=1,SIZE(NLOEN)
-       !WRITE(81,*) "LAT min, max et considérée :", latmin,latmax,PLATI(1,JGL)
+       !WRITE(81,*) "LAT min, max et consideree :", latmin,latmax,PLATI(1,JGL)
              DO JLON=1,NLOEN(JGL)
               IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
@@ -283,7 +294,7 @@ CONTAINS
                       RNOUVO1(JLON,JGL)=RANCIEN850(JLON,JGL)
                       RNOUVO2(JLON,JGL)=RNOUVO(JLON,JGL)-ROLDO(JLON,JGL)
                       ENDIF
-                      ! calcul de la différence des deux états
+                      ! calcul de la difference des deux etats
                       IF( ILIMIT == 1 ) THEN
                          RANO(JLON,JGL)=RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL)
                       ELSE
@@ -360,7 +371,7 @@ CONTAINS
        
 
 
-    ! correction des valeurs abérentes
+    ! correction des valeurs aberentes
     WHERE(ABS(RANO) > RMAXVAL) RANO=0._JPRB
 
     ! affichage des valeurs de tests
@@ -554,33 +565,33 @@ CONTAINS
 
 
   ! ***********************************************************************************************
-  !                      SUBROUTINE TROPOTOT : calcul des anomalies de PV sur la verticale : méthode "totale"
+  !                      SUBROUTINE TROPOTOT : calcul des anomalies de PV sur la verticale : methode "totale"
   ! ***********************************************************************************************
 
   SUBROUTINE TROPOTOT(NFLEVL,ZCOEF,ZTROPO_INIT,ZP,ZPVO,ZPVO0,PLONG,PLATI,NLOEN) 
     ! arguments de la subroutine
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO         ! PV modifié
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et après modif
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(IN)    :: ZP           ! hauteur de géopotentiel
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO         ! PV modifie
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et apres modif
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(IN)    :: ZP           ! hauteur de geopotentiel
     REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN)    :: ZTROPO_INIT       ! hauteur de la tropopause initiale
     REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN)    :: PLONG,PLATI
     INTEGER, DIMENSION(:),    INTENT(IN)    :: NLOEN
     INTEGER                 , INTENT(IN)    :: NFLEVL
     REAL(KIND=JPRB)                  , INTENT(IN)    :: ZCOEF
     ! variables locales
-    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entrée
-    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO ! hauteur de tropo avant et après modification
-    REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de géopotentiel lu en binaire
-    REAL(KIND=JPRB), DIMENSION(NFLEVL,NFLEVL)                      :: ZCOV          ! covariances d'erreur de prévision
+    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entree
+    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO ! hauteur de tropo avant et apres modification
+    REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de geopotentiel lu en binaire
+    REAL(KIND=JPRB), DIMENSION(NFLEVL,NFLEVL)                      :: ZCOV          ! covariances d'erreur de prevision
     INTEGER(KIND=JPIM), DIMENSION(NFLEVL,NFLEVL)                   :: ICOV
     INTEGER(KIND=JPIM) :: J,JLEV,JLON,JGL,JLEVOLD,JJLEV,JJJLEV,JLEVLAST,ILIT,IREPLIE,ICOMPT ! compteurs de boucles
     REAL(KIND=JPRB) ::  ZALFA,ZBETA,RTAMP,RLEV
     REAL(KIND=JPRB) :: ral,rbl   ! variables temporaires
-    REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv    ! coordonnées de travail
+    REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv    ! coordonnees de travail
 
     ! 0. INITIALISATIONS
     ! ------------------
-    ! lecture des coordonnées de travail
+    ! lecture des coordonnees de travail
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
     ! on initialise le ZPVO_LOC a ZPVO
     ZPVO_LOC(:,:,:)=ZPVO
@@ -629,11 +640,11 @@ CONTAINS
     !              --------------------------------------------------------
 
     WRITE(81,*) "On est au 1er passage"
-    ! on va lire les données fournies par l'utilisateur
+    ! on va lire les donnees fournies par l'utilisateur
     OPEN(unit=67,file="TROPOAVANT.geo",form="FORMATTED")
     OPEN(unit=68,file="TROPOAPRES.geo",form="FORMATTED")
 
-    ! lecture de l'entête
+    ! lecture de l'entete
     DO J=1,3
        READ(67,*)
        READ(68,*)
@@ -738,7 +749,7 @@ CONTAINS
                       ENDIF
                       ENDIF
                       ENDIF
-                      ! on trace quelques valeurs pour vérification du profil vertical
+                      ! on trace quelques valeurs pour verification du profil vertical
                       IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                          IF(PLATI(JLON,JGL) <= latmax_surv)THEN
                             IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
@@ -747,7 +758,7 @@ CONTAINS
                                   WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
                                   WRITE(81,*) '-------------------------------------------------------------------------'
                                   DO JLEV=8,NFLEVL - 4
-                                     WRITE(81,*) 'NIVEAU, anomalie calculée: ', JLEV ,"    |    ",ZPVO0(JLON,JGL,JLEV)
+                                     WRITE(81,*) 'NIVEAU, anomalie calculee: ', JLEV ,"    |    ",ZPVO0(JLON,JGL,JLEV)
                                   ENDDO
                                ENDIF
                             ENDIF
@@ -756,7 +767,7 @@ CONTAINS
     ENDDO BOUCLE_LON1
     ENDDO BOUCLE_LAT1
 
-    ! on remet ZPVO à ses valeurs initiales
+    ! on remet ZPVO a ses valeurs initiales
     ZPVO=ZPVO_LOC
 
     RETURN
@@ -778,7 +789,7 @@ CONTAINS
     REAL(KIND=JPRB)                  , INTENT(IN)    :: ZCOEF
     ! variables locales
     REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entr\351e
-    REAL(KIND=JPRB), DIMENSION(8)                                  :: INCR          ! Delta PV sur niveaux adjacents \303\240 la nouvelle tropo
+    REAL(KIND=JPRB), DIMENSION(8)                                  :: INCR          ! Delta PV sur niveaux adjacents a la nouvelle tropo
     REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO ! hauteur de tropo avant et apr\350s modification
     REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de g\351opotentiel lu en binaire
     REAL(KIND=JPRB), DIMENSION(8,8)                      :: ZCOV          ! covariances d'erreur de pr\351vision
@@ -1057,15 +1068,15 @@ CONTAINS
     REAL(KIND=JPRB)                  , INTENT(IN)    :: ZCOEF
     ! variables locales
     REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entr\351e
-    REAL(KIND=JPRB), DIMENSION(8)                                  :: INCR          ! Delta PV sur niveaux adjacents \303\240 la nouvelle tropo
+    REAL(KIND=JPRB), DIMENSION(12)                                  :: INCR          ! Delta PV sur niveaux adjacents a la nouvelle tropo
     REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO, ZTROPO_APRES ! hauteur de tropo avant et apr\350s modification
     REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de g\351opotentiel lu en binaire
-    REAL(KIND=JPRB), DIMENSION(8,8)                      :: ZCOV          ! covariances d'erreur de pr\351vision
+    REAL(KIND=JPRB), DIMENSION(12,12)                      :: ZCOV          ! covariances d'erreur de pr\351vision
     REAL(KIND=JPRB), DIMENSION(NFLEVL,NFLEVL)                      :: BB            ! covariances d'erreur de prevision (matrice symetrique
-    REAL(KIND=JPRB), DIMENSION(8,NFLEVL)                         :: H             ! matrice d'observation
-    REAL(KIND=JPRB), DIMENSION(NFLEVL,8)                         :: HT            ! matrice d'observation transpose
-    REAL(KIND=JPRB), DIMENSION(NFLEVL,8)                         :: PM1           ! Produit de matrice
-    REAL(KIND=JPRB), DIMENSION(NFLEVL,8)                         :: PM2           ! Produit de matrice
+    REAL(KIND=JPRB), DIMENSION(12,NFLEVL)                         :: H             ! matrice d'observation
+    REAL(KIND=JPRB), DIMENSION(NFLEVL,12)                         :: HT            ! matrice d'observation transpose
+    REAL(KIND=JPRB), DIMENSION(NFLEVL,12)                         :: PM1           ! Produit de matrice
+    REAL(KIND=JPRB), DIMENSION(NFLEVL,12)                         :: PM2           ! Produit de matrice
     REAL(KIND=JPRB), DIMENSION(NFLEVL)                           :: G             ! Matrice de Gain
 
     INTEGER(KIND=JPIM) :: J,JLEV,JLON,JGL,JLEVOLD,JJLEV,JJJLEV,JLEVLAST,ILIT,IREPLIE,ICOMPT,ITER,JL,JC,L,JJLEV1,JJLEV2,JLEV1 ! compteurs de boucles
@@ -1093,8 +1104,8 @@ CONTAINS
 
     ! lecture des covariances d'erreur
     OPEN(unit=66,file="covano.txt",form="FORMATTED")
-    DO JLEV=1,8
-       READ(66,'(8F6.3)')(ZCOV(JLEV,JJLEV),JJLEV=1,8)
+    DO JLEV=1,12
+       READ(66,'(12F6.3)')(ZCOV(JLEV,JJLEV),JJLEV=1,12)
     ENDDO
     CLOSE(66)
 
@@ -1302,7 +1313,7 @@ CONTAINS
                                JJLEV=JLEV1
                                ! On va calculer le nouveau profil de PV sur les 4 niveaux adjacents au niveau de la nouvelle tropopause
                                ITER=0
-                               DO JLEV=JJLEV-5,JJLEV+2
+                               DO JLEV=JJLEV-8,JJLEV+3
                                   ITER=ITER+1
                                     INCR(ITER)=ZPVO(JLON,JGL,JLEV)-ZPVO(JLON,JGL,JLEV-1)
                                ENDDO
@@ -1313,16 +1324,20 @@ CONTAINS
 
                                ! Initialisation
                                H(:,:)=0._JPRB
-                               H(1,JJLEV-5)=1._JPRB
-                               H(2,JJLEV-4)=1._JPRB
-                               H(3,JJLEV-3)=1._JPRB
-                               H(4,JJLEV-2)=1._JPRB
-                               H(5,JJLEV-1)=1._JPRB
-                               H(6,JJLEV)=1._JPRB
-                               H(7,JJLEV+1)=1._JPRB
-                               H(8,JJLEV+2)=1._JPRB
+                               H(1,JJLEV-8)=1._JPRB
+                               H(2,JJLEV-7)=1._JPRB
+                               H(3,JJLEV-6)=1._JPRB
+                               H(4,JJLEV-5)=1._JPRB
+                               H(5,JJLEV-4)=1._JPRB
+                               H(6,JJLEV-3)=1._JPRB
+                               H(7,JJLEV-2)=1._JPRB
+                               H(8,JJLEV-1)=1._JPRB
+                               H(9,JJLEV)=1._JPRB
+                               H(10,JJLEV+1)=1._JPRB
+                               H(11,JJLEV+2)=1._JPRB
+                               H(12,JJLEV+3)=1._JPRB
 
-                               DO JL=1,8
+                               DO JL=1,12
                                   DO JC=1,NFLEVL
                                      SAUVE=H(JL,JC)
                                      HT(JC,JL)=SAUVE
@@ -1334,7 +1349,7 @@ CONTAINS
                                ! ------------------------------------------------
 
                                DO JL=1,NFLEVL
-                                  DO JC=1,8
+                                  DO JC=1,12
                                      PM1(JL,JC)=0._JPRB
                                      DO L=1,NFLEVL
                                         PM1(JL,JC)=PM1(JL,JC)+BB(JL,L)*HT(L,JC)
@@ -1343,9 +1358,9 @@ CONTAINS
                                ENDDO
 
                                DO JL=1,NFLEVL
-                                  DO JC=1,8
+                                  DO JC=1,12
                                      PM2(JL,JC)=0._JPRB
-                                     DO L=1,8
+                                     DO L=1,12
                                         PM2(JL,JC)=PM2(JL,JC)+PM1(JL,L)*ZCOV(L,JC)
                                      ENDDO
                                   ENDDO
@@ -1353,7 +1368,7 @@ CONTAINS
 
                                DO JL=1,NFLEVL
                                   G(JL)=0._JPRB
-                                  DO L=1,8
+                                  DO L=1,12
                                      G(JL)=G(JL)+PM2(JL,L)*INCR(L)
                                   ENDDO
                                ENDDO
@@ -1417,7 +1432,7 @@ CONTAINS
                                JJLEV=JLEV1
                                ! On va calculer le nouveau profil de PV sur les 4 niveaux adjacents au niveau de la nouvelle tropopause
                                ITER=0
-                               DO JLEV=JJLEV-5,JJLEV+2
+                               DO JLEV=JJLEV-8,JJLEV+3
                                   ITER=ITER+1
 !                                  INCR(ITER)=ZPVO(JLON,JGL,JLEV)-ZPVO(JLON,JGL,JLEV-INT(RLEV_NEW-RLEV_OLD))
                                    INCR(ITER)=ZPVO(JLON,JGL,JLEV)-ZPVO(JLON,JGL,JLEV+1)
@@ -1429,16 +1444,21 @@ CONTAINS
 
                                ! Initialisation
                                H(:,:)=0._JPRB
-                               H(1,JJLEV-5)=1._JPRB
-                               H(2,JJLEV-4)=1._JPRB
-                               H(3,JJLEV-3)=1._JPRB
-                               H(4,JJLEV-2)=1._JPRB
-                               H(5,JJLEV-1)=1._JPRB
-                               H(6,JJLEV)=1._JPRB
-                               H(7,JJLEV+1)=1._JPRB
-                               H(8,JJLEV+2)=1._JPRB
+                               H(1,JJLEV-8)=1._JPRB
+                               H(2,JJLEV-7)=1._JPRB
+                               H(3,JJLEV-6)=1._JPRB
+                               H(4,JJLEV-5)=1._JPRB
+                               H(5,JJLEV-4)=1._JPRB
+                               H(6,JJLEV-3)=1._JPRB
+                               H(7,JJLEV-2)=1._JPRB
+                               H(8,JJLEV-1)=1._JPRB
+                               H(9,JJLEV)=1._JPRB
+                               H(10,JJLEV+1)=1._JPRB
+                               H(11,JJLEV+2)=1._JPRB
+                               H(12,JJLEV+3)=1._JPRB
 
-                               DO JL=1,8
+
+                               DO JL=1,12
                                   DO JC=1,NFLEVL
                                      SAUVE=H(JL,JC)
                                      HT(JC,JL)=SAUVE
@@ -1450,7 +1470,7 @@ CONTAINS
                                ! ------------------------------------------------
 
                                DO JL=1,NFLEVL
-                                  DO JC=1,8
+                                  DO JC=1,12
                                      PM1(JL,JC)=0._JPRB
                                      DO L=1,NFLEVL
                                         PM1(JL,JC)=PM1(JL,JC)+BB(JL,L)*HT(L,JC)
@@ -1460,9 +1480,9 @@ CONTAINS
                                ENDDO
 
                                DO JL=1,NFLEVL
-                                  DO JC=1,8
+                                  DO JC=1,12
                                      PM2(JL,JC)=0._JPRB
-                                     DO L=1,8
+                                     DO L=1,12
                                         PM2(JL,JC)=PM2(JL,JC)+PM1(JL,L)*ZCOV(L,JC)
                                      ENDDO
                                   ENDDO
@@ -1470,7 +1490,7 @@ CONTAINS
 
                                DO JL=1,NFLEVL
                                   G(JL)=0._JPRB
-                                  DO L=1,8
+                                  DO L=1,12
                                      G(JL)=G(JL)+PM2(JL,L)*INCR(L)
                                   ENDDO
                                ENDDO
@@ -1538,33 +1558,33 @@ CONTAINS
 
 
   ! ***********************************************************************************************
-  !                      SUBROUTINE TROPOSTEP : calcul des anomalies de PV sur la verticale : méthode niveau par niveau
+  !                      SUBROUTINE TROPOSTEP : calcul des anomalies de PV sur la verticale : methode niveau par niveau
   ! ***********************************************************************************************
 
   SUBROUTINE TROPOSTEP(NFLEVL,ZCOEF,ZTROPO_INIT,ZP,ZPVO,ZPVO0,PLONG,PLATI,NLOEN) 
     ! arguments de la subroutine
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO         ! PV modifié
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et après modif
-    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(IN)    :: ZP           ! hauteur de géopotentiel
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO         ! PV modifie
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et apres modif
+    REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(IN)    :: ZP           ! hauteur de geopotentiel
     REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN)    :: ZTROPO_INIT  ! hauteur de la tropopause initiale
     REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN)    :: PLONG,PLATI
     INTEGER, DIMENSION(:),    INTENT(IN)    :: NLOEN
     INTEGER                 , INTENT(IN)    :: NFLEVL
     REAL(KIND=JPRB)                  , INTENT(IN)    :: ZCOEF
     ! variables locales
-    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entrée
-    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO ! hauteur de tropo avant et après modification
-    REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de géopotentiel lu en binaire
-    REAL(KIND=JPRB), DIMENSION(NFLEVL,NFLEVL)                      :: ZCOV          ! covariances d'erreur de prévision
+    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2),NFLEVL) :: ZPVO_LOC      ! copie du PV en entree
+    REAL(KIND=JPRB), DIMENSION(SIZE(PLONG,1),SIZE(PLONG,2))        :: REDTRO,ZTROPO ! hauteur de tropo avant et apres modification
+    REAL,   DIMENSION(NMAX)                               :: ZCHAM         ! hauteur de geopotentiel lu en binaire
+    REAL(KIND=JPRB), DIMENSION(NFLEVL,NFLEVL)                      :: ZCOV          ! covariances d'erreur de prevision
     INTEGER(KIND=JPIM), DIMENSION(NFLEVL,NFLEVL)                   :: ICOV
     INTEGER(KIND=JPIM) :: J,JLEV,JLON,JGL,JLEVOLD,JJLEV,JJJLEV,JLEVLAST,ILIT,IREPLIE,ICOMPT ! compteurs de boucles
     REAL(KIND=JPRB) ::  ZALFA,ZBETA,RTAMP
     REAL(KIND=JPRB) :: ral,rbl   ! variables temporaires
-    REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv    ! coordonnées de travail
+    REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv    ! coordonnees de travail
 
     ! 0. INITIALISATIONS
     ! ------------------
-    ! lecture des coordonnées de travail
+    ! lecture des coordonnees de travail
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
     ! on initialise le ZPVO_LOC a ZPVO
     ZPVO_LOC(:,:,:)=ZPVO
@@ -1610,11 +1630,11 @@ CONTAINS
     !              --------------------------------------------------------
 
     WRITE(81,*) "On est au 1er passage"
-    ! on va lire les données fournies par l'utilisateur
+    ! on va lire les donnees fournies par l'utilisateur
     OPEN(unit=67,file="TROPOAVANT.geo",form="FORMATTED")
     OPEN(unit=68,file="TROPOAPRES.geo",form="FORMATTED")
 
-    ! lecture de l'entête
+    ! lecture de l'entete
     DO J=1,3
        READ(67,*)
        READ(68,*)
@@ -1721,7 +1741,7 @@ CONTAINS
                                ZALFA=(ZPVO(JLON,JGL,JLEV-1)-1.5E-6)/(ZPVO(JLON,JGL,JLEV-1)-ZPVO(JLON,JGL,JLEV))
                                JLEVOLD=JLEV
                                ZBETA=1.0-ZALFA
-                               ! affichage pour contrôle
+                               ! affichage pour controle
                                IF (LVERBOSE) THEN
                                   IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                                      IF(PLATI(JLON,JGL) <= latmax_surv)THEN
@@ -1734,7 +1754,7 @@ CONTAINS
                                      ENDIF
                                   ENDIF
                                ENDIF
-                               ! on réaffecte ZTROPO et REDTRO avec les valeurs calculées
+                               ! on reaffecte ZTROPO et REDTRO avec les valeurs calculees
                                ! ZTROPO(JLON,JGL)= ZALFA*ZP(JLON,JGL,JLEV)+ZBETA*ZP(JLON,JGL,JLEV-1)+ZTROPO(JLON,JGL)-REDTRO(JLON,JGL)
                                REDTRO(JLON,JGL)= ZALFA*ZP(JLON,JGL,JLEV)+ZBETA*ZP(JLON,JGL,JLEV-1)
                             ENDIF
@@ -1758,7 +1778,7 @@ CONTAINS
                 IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN  
                       ! on va chercher le niveau de l'ancienne tropopause
-                      ! obligatoirement ici car dépend des ZPVO à chaque itération
+                      ! obligatoirement ici car depend des ZPVO a chaque iteration
                       JLEVOLD=0
                       BOUCLE_RECHLEV1:DO JLEV=8,NFLEVL - 4
                          IF(ZPVO(JLON,JGL,JLEV-1).GE.1.5E-6.AND.ZPVO(JLON,JGL,JLEV).LE.1.5E-6.AND.JLEVOLD.EQ.0) THEN
@@ -1768,14 +1788,14 @@ CONTAINS
                             ZBETA=1.0-ZALFA
                          ENDIF
                       ENDDO BOUCLE_RECHLEV1
-                      ! initialisation de JLEVLAST à un flag
+                      ! initialisation de JLEVLAST a un flag
                       JLEVLAST=-999
                       TEST_PLUSBAS:IF (ZTROPO(JLON,JGL).LE.REDTRO(JLON,JGL)) THEN
                          ! on va descendre la tropo
                          BOUCLE_LEV1:DO JLEV=8,NFLEVL-4
-                            ! tant que l'on est au dessus de la nouvelle tropo, on descend par incrément
+                            ! tant que l'on est au dessus de la nouvelle tropo, on descend par increment
                             TEST_LEVMODIF1:IF(ZP(JLON,JGL,JLEV).GE.ZTROPO(JLON,JGL).AND.JLEV.GE.JLEVOLD) THEN
-                               ! on calcule l'anomalie de PV appliquée pour ce niveau
+                               ! on calcule l'anomalie de PV appliquee pour ce niveau
                                RTAMP=(1.5E-6)-ZPVO(JLON,JGL,JLEV)
                                ! on reporte l'anomalie sur la verticale selon un profil de covariance
                                DO JJJLEV=2,NFLEVL
@@ -1783,7 +1803,7 @@ CONTAINS
                                   ! on ajoute l'anomalie au champ initial, ce qui donne une tropo plus basse
                                   ZPVO(JLON,JGL,JJJLEV)=ZPVO(JLON,JGL,JJJLEV)+RTAMP*ZCOV(JLEV,JJJLEV)
                                ENDDO
-                               ! on trace quelques valeurs pour vérification
+                               ! on trace quelques valeurs pour verification
                                IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                                   IF(PLATI(JLON,JGL) <= latmax_surv)THEN
                                      IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
@@ -1799,7 +1819,7 @@ CONTAINS
                                   ENDIF
                                ENDIF
                                ! on enregistre le niveau de la nouvelle tropopause
-                               JLEVLAST=JLEV+1 ! on ajoute 1 pour utiliser la même formule au final que dans le cas où on remonte la tropo
+                               JLEVLAST=JLEV+1 ! on ajoute 1 pour utiliser la meme formule au final que dans le cas ou on remonte la tropo
                             ENDIF TEST_LEVMODIF1
                          ENDDO BOUCLE_LEV1
 !                       WRITE(81,*) 'On descend la tropopause: Niveau de la nouvelle tropopause,JGL,JLON=',JLEVLAST,JGL,JLON
@@ -1807,9 +1827,9 @@ CONTAINS
                       ELSE
                          ! sinon on va remonter la tropo
                          BOUCLE_LEV2:DO JLEV=NFLEVL-4,8,-1
-                            ! tant que l'on est en dessous de la nouvelle tropo, on remonte par incrément
+                            ! tant que l'on est en dessous de la nouvelle tropo, on remonte par increment
                             TEST_LEVMODIF2:IF(ZP(JLON,JGL,JLEV).LE.ZTROPO(JLON,JGL).AND.JLEV.LE.JLEVOLD) THEN
-                               ! on calcule l'anomalie de PV appliquée pour ce niveau
+                               ! on calcule l'anomalie de PV appliquee pour ce niveau
                                RTAMP=(1.5E-6)-ZPVO(JLON,JGL,JLEV)
                                ! on reporte l'anomalie sur la verticale selon un profil de covariance
                                DO JJJLEV=2,NFLEVL
@@ -1817,7 +1837,7 @@ CONTAINS
                                   ! on ajoute l'anomalie au champ initial, ce qui donne une tropo plus haute
                                   ZPVO(JLON,JGL,JJJLEV)=ZPVO(JLON,JGL,JJJLEV)+RTAMP*ZCOV(JLEV,JJJLEV)
                                ENDDO
-                               ! on trace quelques valeurs pour vérification
+                               ! on trace quelques valeurs pour verification
                                IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                                   IF(PLATI(JLON,JGL) <= latmax_surv)THEN
                                      IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
@@ -1844,8 +1864,8 @@ CONTAINS
 !                      IF (JLEVLAST.EQ.0) THEN
 !                      WRITE(81,*) 'JLEVLAST,PLONG(JLON,JGL),PLATI(JLON,JGL)=',JLEVLAST ,PLONG(JLON,JGL),PLATI(JLON,JGL)
 !                      ENDIF
-                      ! après dernier niveau, on doit monter d'une fraction de niveau seulement
-                      ! on vérifie que ZTROPO et PV voulu ne sont pas tous deux au sein de la même couche
+                      ! apres dernier niveau, on doit monter d'une fraction de niveau seulement
+                      ! on verifie que ZTROPO et PV voulu ne sont pas tous deux au sein de la meme couche
                       IF ( JLEVLAST == -999) JLEVLAST=JLEVOLD
 !                       WRITE(81,*) '1) Niveau de la nouvelle tropopause,JGL,JLON,PLATI,PLONG=',JLEVLAST,JGL,JLON,PLATI(JLON,JGL),PLONG(JLON,JGL)
 
@@ -1861,7 +1881,7 @@ CONTAINS
                               &(ZALFA*ZCOV(JLEVLAST,JJJLEV)&
                               &+ZBETA*ZCOV(JLEVLAST-1,JJJLEV))
                       ENDDO
-                      ! on trace quelques valeurs pour vérification
+                      ! on trace quelques valeurs pour verification
                       AFFICHE:IF (LVERBOSE) THEN
                          IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                             IF(PLATI(JLON,JGL) <= latmax_surv)THEN
@@ -1889,14 +1909,14 @@ CONTAINS
     ENDDO BOUCLE_LON1
     ENDDO BOUCLE_LAT1
 
-    ! on remet ZPVO à ses valeurs initiales
+    ! on remet ZPVO a ses valeurs initiales
     ZPVO(:,:,:)=ZPVO_LOC(:,:,:)
 
     RETURN
   END SUBROUTINE TROPOSTEP
 
   ! ***********************************************************************************************
-  !                      SUBROUTINE TROPO3D : calcul des anomalies de PV sur la verticale, méthode 3D
+  !                      SUBROUTINE TROPO3D : calcul des anomalies de PV sur la verticale, methode 3D
   ! ***********************************************************************************************
 
   SUBROUTINE TROPO3D(NFLEVL,ZCOEF,ZPVO0,PLONG,PLATI,NLOEN,ZPRE,ZPVO) 
@@ -1931,10 +1951,10 @@ CONTAINS
 
     PV3D(:,:,:)=0._JPRB
     PV3D_OLD(:,:,:)=0._JPRB
-    ! lecture des coordonnées de calcul
+    ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
 
-    ! lecture des niveaux utilisés
+    ! lecture des niveaux utilises
     OPEN(UNIT=80, file="levels_NM.txt",FORM='FORMATTED',ACCESS='SEQUENTIAL')
     READ(80, *) nb_lev
     READ(80, *) nb_lev_init
@@ -1974,7 +1994,7 @@ CONTAINS
        ENDDO
        CLOSE(uniti)
     ENDDO
-    ! lecture des PV après
+    ! lecture des PV apres
        DO i=nb_lev_init,nb_lev
        WRITE(cnum,'(i3.3)') i
        uniti=60+i
@@ -2048,7 +2068,7 @@ CONTAINS
              IF(PLATI(JLON,JGL) <= latmax)THEN
                 IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
-                      ! on parcourt les niveaux verticaux du modèle
+                      ! on parcourt les niveaux verticaux du modele
                       DO JLEV=8,NFLEVL - 4
                          ! on parcourt les niveaux fournis pour voir si le point se trouve dedans ou non
                           DO i=nb_lev_init,nb_lev
@@ -2058,7 +2078,7 @@ CONTAINS
                             ENDIF
                          ENDDO
                       ENDDO
-! on trace quelques valeurs pour vérification du profil vertical
+! on trace quelques valeurs pour verification du profil vertical
                       AFFIC:IF (LVERBOSE) THEN
                          IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                             IF(PLATI(JLON,JGL) <= latmax_surv)THEN
@@ -2114,7 +2134,7 @@ CONTAINS
   END SUBROUTINE TROPO3D
 
   ! ***********************************************************************************************
-  !                      SUBROUTINE TROPOIN : écriture du PV dans un fichier
+  !                      SUBROUTINE TROPOIN : ecriture du PV dans un fichier
   ! ***********************************************************************************************
 
   SUBROUTINE TROPOIN(INDIC,ZPVO,PLONG,PLATI,NLOEN) 
@@ -2128,7 +2148,7 @@ CONTAINS
     INTEGER(KIND=JPIM) :: JLON,JGL
     REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
 
-    ! lecture des coordonnées de calcul
+    ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
 
     !      
@@ -2211,7 +2231,7 @@ CONTAINS
    REAL(KIND=JPRB),  DIMENSION(0:NFLEVL)              :: ZPRNI ! grille verticale de pression
    REAL(KIND=JPRB),  DIMENSION(NFLEVL)                :: ZNN   ! brunt-vaisala
    INTEGER(KIND=JPIM)                                 :: ISO, ISE
-   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                :: ZA,ZC ! coef pour rÕsolution systÒme tridiag
+   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                :: ZA,ZC ! coef pour resolution systeme tridiag
    INTEGER(KIND=JPIM)                                 :: ISO2,ISPCOL,KSTA,KEND
 
   !  Coefficients pour la resolution systeme pentadiagonal
@@ -2269,7 +2289,7 @@ CONTAINS
       ZPR(JLEV)=0.5_JPRB*( ZPRNI(JLEV)+ZPRNI(JLEV-1) )
 !      ZSTAMB(JLEV)=0.5_JPRB*(ZSTAM(JLEV)+ZSTAM(JLEV-1) )
    ENDDO
-   ! calcul de l'incrÕment pour une nouvelle grille
+   ! calcul de l'increment pour une nouvelle grille
 
 
    !--------------------------------------------------------------------------------------------------
@@ -2397,7 +2417,7 @@ CONTAINS
 
 
 !!! ###########################################################
-   ! on passe de T Á thÕta
+   ! on passe de T a theta
    IF(ICLSURF == 1) THEN
    DO JNM=1,NSPEC2
         PSPT(NFLEVL-1,JNM)=PSPT(NFLEVL-1,JNM)*(ZPR(NFLEVT-1)*ZUSRATM)**(-RKAPPA)
@@ -2409,11 +2429,11 @@ CONTAINS
    ENDIF
 
 !--------------------------------------------------------------------------------------------------
-!      3.  Résolution de l'équation M2 f + d2/dP2 f = P(k), M2 étant une matrice pentadiagonale.
+!      3.  Resolution de l'equation M2 f + d2/dP2 f = P(k), M2 etant une matrice pentadiagonale.
 !--------------------------------------------------------------------------------------------------
-!   L'opérateur (M2+SIVP) est un opérateur matriciel symétrique pentadiagonal. 
-!La factorisation LU de cette matrice est calculée, ou L est une matrice triangulaire inférieure tridiagonale, U est une matrice triangulaire supérieure tridiagonale avec les coefficients égaux à 1 sur la diagonale principale.
-! Tous les coefficients utiles de L et U sont stockés dans le tableau SIHEG
+!   L'operateur (M2+SIVP) est un operateur matriciel symetrique pentadiagonal. 
+!La factorisation LU de cette matrice est calculee, ou L est une matrice triangulaire inferieure tridiagonale, U est une matrice triangulaire superieure tridiagonale avec les coefficients egaux a 1 sur la diagonale principale.
+! Tous les coefficients utiles de L et U sont stockes dans le tableau SIHEG
 !-------------------------------------------------------------------------------------------------------
 
 !   Initialisation
@@ -2561,8 +2581,8 @@ CONTAINS
 
 ! Current space ------> vertical eigenmodes space
 
-! Le membre de droite de l'équation (1) = PSPVO est recalculé en tenant compte des conditions aux limites puis multiplié par SIMI: SPVOP=SIMI*(PSPVO+cond limites). 
-!Ce résultat est alors multiplié par l'inverse de l'opérateur symétrique pentadiagonal (M2+SIVP) (résolution de 2 systèmes triangulaires tridiagonaux par le sous programme MXTURS).
+! Le membre de droite de l'equation (1) = PSPVO est recalcule en tenant compte des conditions aux limites puis multiplie par SIMI: SPVOP=SIMI*(PSPVO+cond limites). 
+!Ce resultat est alors multiplie par l'inverse de l'operateur symetrique pentadiagonal (M2+SIVP) (resolution de 2 systemes triangulaires tridiagonaux par le sous programme MXTURS).
 ! Cela donne SIMI*f. En multipliant par SIMO, on obtient f. 
 
 
@@ -2605,8 +2625,8 @@ CONTAINS
 !
 !
 
-! Une fois qu'on a calculé le f de l'équation (1), les équations 16 et 18 de l'article de Ph.Arbogast fournissent le nouveau tourbillon et la température. 
-!La multiplication spectrale par M2 est exécutée par le produit d'une matrice pentadiagonale par un vecteur contenant des coefficients spectraux
+! Une fois qu'on a calcule le f de l'equation (1), les equations 16 et 18 de l'article de Ph.Arbogast fournissent le nouveau tourbillon et la temperature. 
+!La multiplication spectrale par M2 est executee par le produit d'une matrice pentadiagonale par un vecteur contenant des coefficients spectraux
 
      DO JN=KSTA,KEND
 
@@ -2650,7 +2670,7 @@ CONTAINS
          DO JLEV=NFLEVT+1,NFLEVL
             PVORI1(JLEV,JNM)=FLOAT(NFLEVL-JLEV)*PVORI1(NFLEVT,JNM)/FLOAT(NFLEVL-NFLEVT+1)
          ENDDO
-         ! on modifie thÕta
+         ! on modifie theta
          DO JLEV=1,NFLEVT-1
             ZPOIDS= COZERO*ZNN(JLEV)/( ZPR(JLEV+1)-ZPR(JLEV))
             PTHEI_INT(JLEV)=ZPOIDS*(PPHIIM1(JLEV+1,JNM)-PPHIIM1(JLEV,JNM))
@@ -2673,7 +2693,7 @@ CONTAINS
          ENDIF
 
 
-         ! on repasse sur la grille modÒle
+         ! on repasse sur la grille modele
          DO JLEV=1,NFLEVL
             PSPT(JLEV,JNM)=PTHEI(JLEV)
             PSI(JLEV,JNM)=PVORI1(JLEV,JNM)
@@ -2684,13 +2704,13 @@ CONTAINS
       !      Fin boucle sur le nombre d'onde
       !--------------------------------------------------------------------------------------------------
 
-      ! on repasse Á la tempÕrature
+      ! on repasse a la temperature
       DO JLEV=1,NFLEVL
          DO JNM=1,NSPEC2
             PSPT(JLEV,JNM)=PSPT(JLEV,JNM)*(ZPR(JLEV)*ZUSRATM)**RKAPPA
          ENDDO
       ENDDO
-      ! affichage pour contr¶le
+      ! affichage pour controle
       IF (LVERBOSE) THEN
          WRITE(81,*)'solution dans qginv sur la grille finale'
          WRITE(81,*)"JLEV","PSPT(JLEV)", "PSPVOR(JLEV)", "PSPVO(JLEV)"
@@ -2706,10 +2726,10 @@ CONTAINS
   ! ***********************************************************************************************
 
   SUBROUTINE CALCUL_PRESSION(NFLEVL,ZPRE,ZT,ZT_ANO,ZPSI_ANO,ZPS,ZPS_ANO_M,ZPS_ANO_B,VALH,VBH,NLOEN,PLONG,PLATI,PREFER)
-    ! on calcule l'anomalie de pression de surface correspondante à l'anomalie
-    ! de température précédemment calculée, pour cela on intégre sur la verticale la linéarisation
-    ! de d(Phi)=d(RTln(P)) sous contrainte que Phi au somment de la couche ne soit pas modifié, i.e. 
-    ! que le membre de gauche vale 0 une fois intégré.
+    ! on calcule l'anomalie de pression de surface correspondante a l'anomalie
+    ! de temperature precedemment calculee, pour cela on integre sur la verticale la linearisation
+    ! de d(Phi)=d(RTln(P)) sous contrainte que Phi au somment de la couche ne soit pas modifie, i.e. 
+    ! que le membre de gauche vale 0 une fois integre.
     ! arguments de la subroutine
     REAL(KIND=JPRB),  DIMENSION(:,:),     INTENT(IN)    :: PLONG,PLATI
     INTEGER,                     INTENT(IN)    :: NFLEVL
@@ -2719,21 +2739,21 @@ CONTAINS
     REAL(KIND=JPRB), DIMENSION(:,:)     , INTENT(INOUT) :: ZPS_ANO_B
     REAL(KIND=JPRB), DIMENSION(:,:,:)   , INTENT(IN)    :: ZT, ZT_ANO, ZPSI_ANO
     REAL(KIND=JPRB), DIMENSION(0:NFLEVL), INTENT(IN)    :: VALH,VBH
-    REAL(KIND=JPRB),                      INTENT(IN)    :: PREFER        ! pression de référence coordonné hybride
+    REAL(KIND=JPRB),                      INTENT(IN)    :: PREFER        ! pression de reference coordonne hybride
     INTEGER, DIMENSION(:),       INTENT(IN)    :: NLOEN
     LOGICAL                                    :: L_ANO
     ! variables locales
     INTEGER                                    :: JLEV,JLON,JGL,JLEV_850  ! compteur de boucle
-    REAL(KIND=JPRB)                                     :: A,B,C          ! trois termes à calculer
+    REAL(KIND=JPRB)                                     :: A,B,C          ! trois termes a calculer
     REAL(KIND=JPRB)                                     :: PTOP,PBOTTOM   ! pression aux limites
     REAL(KIND=JPRB)                                     :: ZT_MID, ZT_ANO_MID, ZPRE_MID,VBH_MID
-    ! coordonnées de calcul
+    ! coordonnees de calcul
     REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
 
-    ! lecture des coordonnées de calcul
+    ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
 
-    ! on intégre verticalement => 3 termes à calculer
+    ! on integre verticalement => 3 termes a calculer
     DO JGL=1,SIZE(PLONG,2)
        DO JLON=1,NLOEN(JGL)
           A=0._JPRB
@@ -2759,11 +2779,11 @@ CONTAINS
               ZPRE_MID=EXP((PBOTTOM*LOG(PBOTTOM)-PTOP*LOG(PTOP))/(PBOTTOM-PTOP)-1) ! voir ROUTINE ARPEGE GPPREF
              ENDIF
              VBH_MID=(VBH(JLEV)+VBH(JLEV-1))/2
-             ! terme en béta*T/(P**2)*d(P)
+             ! terme en beta*T/(P**2)*d(P)
              A=A+VBH_MID*ZT_MID/(ZPRE_MID**2)*(PTOP-PBOTTOM)
              ! terme en delta T/P*d(P)
              B=B+ZT_ANO_MID/ZPRE_MID*(PTOP-PBOTTOM)
-             ! terme en T/P*d(béta)
+             ! terme en T/P*d(beta)
              C=C+ZT_MID/ZPRE_MID*(VBH(JLEV-1)-VBH(JLEV))
           END DO
           ZPS_ANO_M(JLON,JGL)=B/(A-C)
@@ -2775,7 +2795,7 @@ CONTAINS
                       IF (L_ANO) THEN
                          WRITE(81,*) "Lon,Lat,Valeur de la correction de pression de surface : ",PLONG(JLON,JGL),PLATI(JLON,JGL), &
                          & B/(A-C)
-                         WRITE(81,*) "ZT_ANO intégré sur la colonne : ",SUM(ZT_ANO(JLON,JGL,:))
+                         WRITE(81,*) "ZT_ANO integre sur la colonne : ",SUM(ZT_ANO(JLON,JGL,:))
                       ELSE
                          WRITE(81,*) "Pas de correction de pression de surface car anomalie de T nulle."
                       ENDIF
@@ -2787,12 +2807,12 @@ CONTAINS
     END DO
 
 !
-! Calcul de l'anomalie de pression \303\240 partir de l'\303\251quation
+! Calcul de l'anomalie de pression a partir de l'equation
 !  psi_ano(level=850hPa=ZCOEF*COZERO*p(850hPa)/(R*ZT(850hPa)*VBH(850hPa))
-! issue de l'\303\251quation de balance g\303\251ostrophique
+! issue de l'equation de balance geostrophique
       DO JGL=1,SIZE(PLONG,2)
        DO JLON=1,NLOEN(JGL)
-! Calcul du niveau modèle JLEV_850 équivalent aun niveau 850hPa
+! Calcul du niveau modele JLEV_850 equivalent aun niveau 850hPa
 !
           DO JLEV=NFLEVL-3,2,-1
             IF (ZPRE(JLON,JGL,JLEV).GE.85000.AND.ZPRE(JLON,JGL,JLEV-1).LE.85000) THEN       

@@ -10,7 +10,6 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 300Mb
 
 %include <step1.h>
 
@@ -20,7 +19,7 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <tmpdir.h>
+
 #========================================================================
 #  Define scripts
 #========================================================================
@@ -32,7 +31,12 @@ cat > libsgen <<\++end++
 cat  > mkgenlinks <<\++end++
 %include <mkgenlinks>
 ++end++
-chmod u+x mkgenlinks libsgen
+
+cat  > mklinksws <<\++end++
+%include <mklinksws>
+++end++
+
+chmod u+x libsgen mkgenlinks mklinksws
 
 #========================================================================
 #  Define links
@@ -42,6 +46,18 @@ libsgen
 
 mkgenlinks
 
+if [[ $TASK = linksws ]] ; then
+  mklinksws
+fi
+
+# allow for personal libraries as Release base (needs secondary branch)
+
+if [[ $Q2CREATE_NEWSTREAM = true ]] ; then
+  cd $LIBS
+  mkdir -p -m 775 $NEWSTREAMLIBROOT/$BRANCH || true
+  cp * $NEWSTREAMLIBROOT/$BRANCH
+  chmod 664 $NEWSTREAMLIBROOT/$BRANCH/*
+fi
 #=======================================================================
 #  End task.
 #=======================================================================

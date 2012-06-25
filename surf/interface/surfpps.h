@@ -8,7 +8,7 @@ SUBROUTINE SURFPPS( KIDIA,KFDIA,KLON,KTILES,LDPPCFLS &
  & , PAHFSTI, PEVAPTI, PTSKE1 &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI &
- & , PU10M, PV10M, PT2M, PD2M, PQ2M &
+ & , PU10M, PV10M, PT2M, PD2M, PQ2M, P10NU, P10NV &
  & )
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -78,6 +78,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PTSKTI    :  SKIN TEMPERATURE                                 K
 !      PU10M     :  U-COMPONENT WIND AT 10 M                         m/s
 !      PV10M     :  V-COMPONENT WIND AT 10 M                         m/s
+!      P10NU     :  U-COMPONENT NEUTRAL WIND AT 10 M                 m/s
+!      P10NV     :  V-COMPONENT NEUTRAL WIND AT 10 M                 m/s
 !      PT2M      :  TEMPERATURE AT 2M                                K
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
@@ -132,6 +134,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NU(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 

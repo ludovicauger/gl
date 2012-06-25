@@ -73,6 +73,8 @@ PROGRAM sat_monitor
 !            200905     Mohamed DAHOUI          Add new modes associated to scatterometer data
 !            200905     Mohamed DAHOUI          Add new mode for windsat data
 !            200907     Mohamed DAHOUI          Add new mode for slmoist data
+!            201001     Mohamed DAHOUI          Add new modes for iras, mwts, mwhs. As satmon is being replaced by OBSTAT, we decided to adapt existing 
+!                                               routines (hsris ones) instead of writing new ones specific to the new modes.
 !
 !===============================================================================
 !
@@ -241,6 +243,7 @@ IMPLICIT NONE
   TYPE(obs_data),    ALLOCATABLE :: obs(:)     ! One data set: Obs/fg departure etc
   TYPE(obs_geos_qi), ALLOCATABLE :: csr_qi(:)  ! QI info etc. for CSR (from data source)
   TYPE(info_amv),    ALLOCATABLE :: obs_amv(:) ! QI info etc. for AMVs
+  TYPE(info_slmoist),    ALLOCATABLE :: obs_slmoist(:) ! QI info etc. for AMVs
   TYPE(info_scatt),    ALLOCATABLE :: obs_scatt(:) ! QI info etc. for SCATs
 
   INTEGER ::   &
@@ -307,7 +310,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   READ(*,input,END=10)
 10 CONTINUE
-  WRITE(*,input)
+!  WRITE(*,input)
   
   IF(class_sat == 'E4' ) class_sat='e4'
   IF(class_sat == 'RD' .or. class_sat == 'Rd' .or. class_sat =='rD') class_sat='rd'
@@ -320,11 +323,11 @@ IMPLICIT NONE
     CALL EXIT(1)
   ENDIF
   isel_chan(nselect+1:maxchan)=0
-  WRITE(*,sel_lev)
+!  WRITE(*,sel_lev)
 
   READ(*,time_average,END=12)
 12 CONTINUE
-  WRITE(*,time_average)
+!  WRITE(*,time_average)
 
   SELECT CASE (tslot_h)
     CASE (1,2,3,6)
@@ -342,15 +345,15 @@ IMPLICIT NONE
 
   READ(*,output_type,END=13)
 13 CONTINUE
-  WRITE(*,output_type)
+!  WRITE(*,output_type)
 
   READ(*,history_type,END=14)
 14 CONTINUE
-  WRITE(*,history_type)
+!  WRITE(*,history_type)
 
   READ(*,history_area,END=15)
 15 CONTINUE
-  WRITE(*,history_area)
+!  WRITE(*,history_area)
   lon_west(narea+1:maxarea)=0
   lon_east(narea+1:maxarea)=0
   lat_north(narea+1:maxarea)=0
@@ -361,30 +364,30 @@ IMPLICIT NONE
   READ(*,surface_type,END=16)
 16 CONTINUE
   isel_surf(nsurf+1:maxsurf)=0
-  WRITE(*,surface_type)
+!  WRITE(*,surface_type)
 
   READ(*,sel_flaghist,END=17)
 17 CONTINUE
   isel_flaghist(nflaghist+1:maxflag)=0
-  WRITE(*,sel_flaghist)
+!  WRITE(*,sel_flaghist)
 
   READ(*,geo_means,END=18)
 18 CONTINUE
-  WRITE(*,geo_means)
+!  WRITE(*,geo_means)
   
   READ(*,sel_flaggeo,END=19)
 19 CONTINUE
   isel_flaggeo(nflaggeo+1:maxflag)=0
-  WRITE(*,sel_flaggeo)
+!  WRITE(*,sel_flaggeo)
 
   READ(*,hov_lat,END=20)
 20 CONTINUE
-  WRITE(*,hov_lat)
+!  WRITE(*,hov_lat)
 
   READ(*,sel_flaghov,END=21)
 21 CONTINUE
   isel_flaghov(nflaghov+1:maxflag)=0
-  WRITE(*,sel_flaghov)
+!  WRITE(*,sel_flaghov)
 
   PRINT *,'============================================================'
 
@@ -418,6 +421,30 @@ IMPLICIT NONE
     ALLOCATE(hsris_chan(hsris_chan_num))
     ALLOCATE(hsris_wavel(hsris_chan_num))
     CALL set_hsris_channels( sensor, hsris_chan, hsris_wavel, hsris_chan_num, unit_hsris )
+  ELSEIF (TRIM(mode) == 'iras') then
+    hsris_chan_num=20
+    ALLOCATE(hsris_chan(hsris_chan_num))
+    ALLOCATE(hsris_wavel(hsris_chan_num))
+    DO I=1, hsris_chan_num
+      hsris_chan(I)=I
+      hsris_wavel(I)=I
+    ENDDO 
+  ELSEIF (TRIM(mode) == 'mwts') then
+    hsris_chan_num=4
+    ALLOCATE(hsris_chan(hsris_chan_num))
+    ALLOCATE(hsris_wavel(hsris_chan_num))
+    DO I=1, hsris_chan_num
+      hsris_chan(I)=I
+      hsris_wavel(I)=I
+    ENDDO 
+  ELSEIF (TRIM(mode) == 'mwhs') then
+    hsris_chan_num=5
+    ALLOCATE(hsris_chan(hsris_chan_num))
+    ALLOCATE(hsris_wavel(hsris_chan_num))
+    DO I=1, hsris_chan_num
+      hsris_chan(I)=I
+      hsris_wavel(I)=I
+    ENDDO 
   END IF
   
 !-------------------------------------------------------------------------------
@@ -487,6 +514,7 @@ IMPLICIT NONE
   ALLOCATE ( obs_dmsprainy(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_gpsro(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_hsris(hsris_chan_num) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_slmoist(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   IF (TRIM(mode) == 'geos') THEN
      csr_qi%qitot=100.  ; csr_qi%qi1=100. ; csr_qi%qi2=100.  
      csr_qi%pclear= 100.; csr_qi%pcloud=0.
@@ -573,9 +601,9 @@ IMPLICIT NONE
        CALL EXIT(1)
      ENDIF
 
-  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy',&
-   & 'rainyamsre','rainytmi','rainyssmis','ssmis','ssmi','tmi','windsat',&
-   & 'amsre','gpsro','iasi','meris','slmoist')
+  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy', &
+      & 'rainyamsre','rainytmi','rainyssmis','ssmis','ssmi','tmi','windsat', &
+      & 'amsre','gpsro','iasi','meris','slmoist', 'iras','mwhs','mwts')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
@@ -684,7 +712,7 @@ IMPLICIT NONE
   
     CASE ('slmoist')
       CALL odb_datin_slmoist(unit_in,begintime,endtime,        & ! input
-                           rlat,rlon,surf_typ,obs, & ! output
+                           rlat,rlon,surf_typ,obs, obs_slmoist,& ! output
 			   ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
@@ -750,6 +778,11 @@ IMPLICIT NONE
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
     CASE ('airs','iasi')
+      CALL odb_datin_hsris(unit_in,hsris_chan,begintime,endtime,hsris_chan_num, & ! input
+                     rlat,rlon,surf_typ,obs,obs_hsris ,&! output       
+                     ierr,lend)
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+    CASE ('iras','mwts','mwhs')
       CALL odb_datin_hsris(unit_in,hsris_chan,begintime,endtime,hsris_chan_num, & ! input
                      rlat,rlon,surf_typ,obs,obs_hsris ,&! output       
                      ierr,lend)
@@ -872,8 +905,12 @@ IMPLICIT NONE
     CASE ('airs','iasi')                          
       CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
       CALL qc2_hsris( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
-      CALL satqc_hsris( obs )                 ! set flags in sat_qc 
+      CALL satqc_hsris( obs,obs_hsris )                 ! set flags in sat_qc 
 
+    CASE ('iras','mwts','mwhs')                          
+      CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
+      CALL qc2_hsris( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
+      CALL satqc_hsris( obs,obs_hsris )                 ! set flags in sat_qc 
      
     END SELECT
 
@@ -956,7 +993,7 @@ IMPLICIT NONE
     IF(l_scatter) CALL out_scatter(rlat,rlon,midtime,in_time,satellite,sensor,&
                                  isel_chan(1:nselect)                        ,&
                                  mode,obs,surf_typ,n_sat_qc           ,&
-                                 csr_qi,obs_amv                              ,&
+                                 csr_qi,obs_amv,obs_slmoist          ,&
                                  unit_scatter,ierr)
 
 ! End of loop for reading and treating each data item from input

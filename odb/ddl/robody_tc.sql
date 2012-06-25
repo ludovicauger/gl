@@ -5,13 +5,15 @@
 //
 
 CREATE VIEW robody_tc AS     // Time correlation; READONLYBODY-part
-  SELECT event1@body,        // possibly updated
-         status@body,        // possibly updated
-         anflag,             // possibly updated
+  SELECT datum_event1@body,        // possibly updated
+         datum_status@body,        // possibly updated
+         datum_anflag,             // possibly updated
          entryno  READONLY, varno  READONLY, // r/o
-         fg_check[1:2],      // possibly updated
+         qc_a,      // possibly updated
+         qc_l,      // possibly updated
+         qc_pge,      // possibly updated
          "/initial@update.*/" UPDATED, // possibly updated (needs to be revisited!!)
-         press  READONLY,   // r/o
+         vertco_reference_1  READONLY,   // r/o
          final_obs_error  READONLY,// r/o
          fg_error         READONLY,// r/o
     FROM index, hdr, body, update[1:$NMXUPD], errstat

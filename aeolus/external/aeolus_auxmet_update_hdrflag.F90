@@ -1,24 +1,23 @@
 program aeolus_auxmet_update_hdrflag
+  !  #[ Description:
+  ! to update aeolus_hdrflag, field omit_from_EE
+  !
+  ! Method
+  ! see: Aeolus L2BP software documentation (subroutine version)
   
-  !  #[
-
-! Description:
-! to update aeolus_hdrflag, field omit_from_EE
-!
-! Method
-! see: Aeolus L2BP software documentation (subroutine version)
-
-! Current Code Owner: ECMWF/Aeolus L2BP Project
-
-!  Written by:  Anne Fouilloux/David Tan
-!  Created:     31-Dec-2008
-
-!  Modifications:
-!     31-Dec-2008 Fouilloux Original "offline" code.
-!     28-Jan-2009 Tan       Renames for "online" IFS use
-
+  ! Current Code Owner: ECMWF/Aeolus L2BP Project
+  
+  !  Written by:  Anne Fouilloux/David Tan
+  !  Created:     31-Dec-2008
+  
+  !  Modifications:
+  !     31-Dec-2008 Fouilloux Original "offline" code.
+  !     28-Jan-2009 Tan       Renames for "online" IFS use
+  !  #]
+  !  #[ Modules used
   use odb_module
-  
+  !  #]
+  !  #[ Variables
   implicit none
   
   integer                              :: DELTA, FALLBACK_DELTA
@@ -32,12 +31,14 @@ program aeolus_auxmet_update_hdrflag
   
   character(len=20)                    :: chdbname
   character(len=64)                    :: chviewname
-  character(len=8)                     :: cstatid
+! not used
+!  character(len=8)                     :: cstatid
   logical                              :: write_result
   character(len=255)                   :: result_file, list_time  
   character(len=255)                   :: st, ft
   integer                              :: start_date, end_date, start_time, end_time
-
+  !  #]
+  !  #[ Program code
   NAMELIST/LISTE/        list_time, result_file, st, ft, DELTA, FALLBACK_DELTA ! starting time and finishing time
 
   open( unit=1,               &
@@ -48,6 +49,7 @@ program aeolus_auxmet_update_hdrflag
        action="read",         &
        position="rewind",     &
        iostat=ios )
+  if (ios .ne. 0) goto 999
   
   read ( unit=1, nml=LISTE )
   close(unit=1)
@@ -87,7 +89,12 @@ program aeolus_auxmet_update_hdrflag
 
   if (time_gap /= -1) then
      iretcode = ODB_init(myproc=myproc,nproc=nproc)
-  
+     ! should this kind of checks be added to all ODB calls?
+     if (iretcode .ne. 0) then
+        print *,"problem in call to ODB_init()"
+        stop 1
+     end if
+
      npools = 0
      chdbname = 'ECMA'
      ihandle = ODB_open(chdbname, 'UNKNOWN', npools)
@@ -161,7 +168,19 @@ print*, nvalid,nrows
      iretcode = ODB_end()
   end if
   close(unit=1)
+
+  !  #]
+  !  #[ Error handlers
+  goto 111
   
+999 print *,"could not open file: namelist.in"
+  ! some prints to prevent "set but never used" warnings for some compilers
+  print *,"result_file = "//trim(result_file)
+  print *,"DELTA = ",DELTA
+  print *,"FALLBACK_DELTA = ",FALLBACK_DELTA
+  print *,"T = ",T
+
+111 continue
+  !  #]
 end program aeolus_auxmet_update_hdrflag
    
-  !  #]

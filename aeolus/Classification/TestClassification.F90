@@ -49,12 +49,6 @@ program TestClassification
                                Copy_Backsc_Ratio_Rayl_to_Mie, &
                                PrintBackscatterRatio, &
                                Match_Mie_And_Rayleigh_Bins
-  USE L2B_Proc_Settings, only: Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
-                               Scat_Ratio_from_MieRayl,&
-                               PartExt_Method_Undefined, &
-                               PartExt_Method_Old, PartExt_Method_Iterative, &
-                               MolExt_Method_Undefined,&
-                               MolExt_Method_Parametrised, MolExt_Method_Proper
   USE Classification, only: InitClassification, &
                             Classify_Mie_Meas_No_Clouds, &
                             Classify_Rayl_Meas_No_Clouds, &
@@ -73,7 +67,13 @@ program TestClassification
                                 Delete_L2BC_BRC_DataStructure
   USE L2B_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
-                                      Init_L2B_AuxPar_Data
+                               Init_L2B_AuxPar_Data, &
+                               Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
+                               Scat_Ratio_from_MieRayl,&
+                               PartExt_Method_Undefined, &
+                               PartExt_Method_Old, PartExt_Method_Iterative, &
+                               MolExt_Method_Undefined,&
+                               MolExt_Method_Parametrised, MolExt_Method_Proper
   USE Meas_Map, only:  Print_Meas_Map
   USE Working_DataStructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData
@@ -259,7 +259,9 @@ program TestClassification
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Calc_BackscatterRatio")
 
-     call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData)
+     call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Copy_Backsc_Ratio_Rayl_to_Mie")
 
      IF (use_noclouds) THEN
         ! switch to no-clouds for all rangebins as test     

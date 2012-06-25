@@ -37,6 +37,9 @@
 !          -b spbiasfile
 !               file for bias corrections in wind speed
 !               if omitted, no bias file is used
+!          -u bufr_subtype
+!               output BUFR subtype
+!               if omitted, value of 137 is used
 !
 !          OUTPUT :
 !
@@ -101,7 +104,8 @@
 !          add switch for external wind-speed correction file
 !          F. Guillaume  *Meteo France*   November 2009
 !              check for memory allocation
-!
+!          H. Hersbach   *ECMWF*          December 2009
+!          fix neutral wind corrections
 !     -----------------------------------------------------------------
 
       USE QINVERT
@@ -160,7 +164,7 @@
 !    &              Sigma0_Variance_QC
 
       integer ::    Rev_Number, WVC_Row, Satellite_ID, Instrument_ID,
-     &              GMF_ID, Software_ID
+     &              GMF_ID, Software_ID, Ibufr_Subtype
 
       integer, dimension(nwvc) ::
      &              WVC_Quality_Flag, WVC_Selection,
@@ -315,6 +319,7 @@
       nr(:,:)=0
       noskip=0
       skip=0
+      Ibufr_Subtype=137
 
 !*    0.1  Read in AER Tb_rainflag and Tb_attenuation (if used)
 
@@ -374,6 +379,10 @@
             elseif(switch.eq.'-b' .and. j.lt.narg) then
                lspeed_biascor=.true.
                call getarg(j+1,spbiasfile)
+               j=j+2
+            elseif(switch.eq.'-u' .and. j.lt.narg) then
+               call getarg(j+1,carg)
+               read (carg,'(i6)') Ibufr_Subtype
                j=j+2
             else
                okargs=.false.
@@ -655,11 +664,13 @@ C
                   isp= max(0,min(isp,nspeed_biascor))
                   ws = ws+qscat_speed_biascor(isp)*xfr
 
-                  if(trim(windproduct)=="non-neutral")
-     +            ws = ws-0.2
+                  if(trim(windproduct)=="neutral")
+     +            ws = ws+0.2
                   wspd(isol,iwvc)=max(0.2,ws-bias(iwvc))
                else
                   ws=0.96*wspd(isol,iwvc)-bias(iwvc)
+                  if(trim(windproduct)=="neutral") 
+     +            ws = ws + 0.2
                   wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.2)
                endif
             enddo
@@ -885,6 +896,7 @@ c             if(iwvc.le.4.or.iwvc.ge.nwvcr-4) cycle
          call write_50kmbufr
      i     ( outfile, skip_wvc,
      i     Rev_Number, Satellite_ID, Instrument_ID, GMF_ID, Software_ID,
+     i     Ibufr_Subtype,
      i     WVC_Row_Time, WVC_Row_50km, WVC_Lat_50km, WVC_Lon_50km,
      i     WVC_Quality_Flag_50km, Model_Speed_50km, Model_Dir_50km,
      &     Num_Ambigs_50km,

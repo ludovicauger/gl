@@ -38,6 +38,7 @@ SUBROUTINE SP7TO3
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        A.Bogatchev:  22-Feb-2006 SP7 arrays in YOMSPJB
+!     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
@@ -46,16 +47,20 @@ USE YOMSP    , ONLY : SPA3,    SPA2,    SPA1
 USE YOMSPJB  , ONLY : SP7A3,   SP7A2,   SP7A1
 USE YOMCT0   , ONLY : LELAM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SP7TO3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPECTRAL ARRAYS
 !           --------------------
 
 !     3-D FIELDS
-IF (LHOOK) CALL DR_HOOK('SP7TO3',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SP7A3(:,:,:)
 
 !     2-D FIELDS
@@ -67,7 +72,5 @@ IF (LELAM) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SP7TO3',1,ZHOOK_HANDLE)
 END SUBROUTINE SP7TO3
-

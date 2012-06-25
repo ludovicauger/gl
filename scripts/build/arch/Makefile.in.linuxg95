@@ -1,0 +1,65 @@
+#
+#               configuration file for opteron server
+#
+FC        = g95
+CC        = cc
+
+LEX      := flex -l -v
+YACC=bison --yacc -d
+
+ifndef F90_DEBUG
+  F90_DEBUG=0
+endif
+
+F90FLAGS    = -c -fno-second-underscore -O0 -fmod=$(TMPMOD)
+ifeq ($(F90_DEBUG),1)
+  F90FLAGS  = -c -g -fmod=$(TMPMOD)
+endif
+ifeq ($(F90_DEBUG),2)
+  F90FLAGS    = -c -g -fmod=$(TMPMOD)
+endif
+
+
+F90AUTO  = -r8
+F90FIXED = 
+F90FREE  = 
+
+FF90SUFFIX = 
+FFSUFFIX   = 
+
+F90FFLAGS =  
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+
+FMODROOT = /vol/rdx_dir/linux/module/pgf90
+INCLROOT = /vol/rdx_dir/include
+MPIF_PATH = /vol/rdx_dir/mpi/`os_version`/mpich-1.2.6/src/fortran/include
+
+ADDVPATH =  /usr/local/apps/netcdf-3.4/include $(TMPMOD)
+
+CCFLAGS=-g\
+-Werror \
+-DLINUX -DLITTLE -D$(ARCH) \
+-DHAS_XMOTIF -I/usr/X11/include \
+-DINTEGER_IS_INT
+
+
+CPPFLAGS = -DBLAS -DLINUX
+
+ifndef YACCLEX
+  YACCLEX=no
+endif
+YACCLEX_LIBS=-lfl -lm
+
+ifeq ($(YACCLEX),no)
+CPPCLAGS = -DBLAS -DLINUX
+else
+CPPCLAGS = -DBLAS -DLINUX
+endif
+CPPDEFPROJ    := -DF90 -DPARAL -DNONCRAYF -D__COMPILED_ON__=\"dummy\"
+
+AR = ar
+
+

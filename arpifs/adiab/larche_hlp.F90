@@ -90,27 +90,3 @@ END SUBROUTINE JFH_VIF2
 
 ! ======================================================================
 
-!------------------------------------------------------------------
-! The following 2 subroutines are temporary for linking to libmassvp4.a
-
-#ifdef RS6K
-
-@process NOEXTNAME
-SUBROUTINE VEXP_(PA,PB,KN)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-INTEGER(KIND=JPIM),INTENT(IN) :: KN
-REAL(KIND=JPRB),INTENT(IN) :: PA(KN)
-REAL(KIND=JPRB),INTENT(OUT):: PB(KN)
-CALL VEXP(PA,PB,KN)
-END SUBROUTINE VEXP_
-
-@process NOEXTNAME
-SUBROUTINE VASIN_(PA,PB,KN)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-INTEGER(KIND=JPIM),INTENT(IN) :: KN
-REAL(KIND=JPRB),INTENT(IN) :: PA(KN)
-REAL(KIND=JPRB),INTENT(OUT):: PB(KN)
-CALL VASIN(PA,PB,KN)
-END SUBROUTINE VASIN_
-
-#endif

@@ -27,7 +27,7 @@ sta(idx)%vmax=+99999999.  ! layer
 sta(idx)%nbins=1                            ! number of instruments
   allocate( sta(idx)%instrum(sta(idx)%nbins) )   ! list of instruments
   sta(idx)%par(:)=(/999/)  ! any instrument
-sta(idx)%flagsel=1         ! active
+sta(idx)%flagsel(1)=1         ! active
 sta(idx)%nbtyp=3                            ! number of types
   allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types
   sta(idx)%typ(:)=(/142,144,145/)

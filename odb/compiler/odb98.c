@@ -8,10 +8,6 @@ PRIVATE const char time_str[] = __TIME__;
 
 PRIVATE char *main_prog = NULL;
 
-#if !defined(SERIOUS)
-#define SERIOUS 1
-#endif
-
 #ifdef SGI
 #define SYSTEM_NAME "(Silicon Graphics)"
 #endif
@@ -1473,13 +1469,8 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    vers, codb_versions_(NULL, NULL, NULL, NULL),
 	    date_str, time_str,
 	    system_name);
-#ifdef SERIOUS
     fprintf(stderr,"Copyright (c) 1998-2008 ECMWF. All Rights Reserved. ");
-    fprintf(stderr,"Contact author: sami.saarinen@inbox.com\n");
-#else
-    fprintf(stderr,"Copyleft (l) 1998-2008 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
-    fprintf(stderr,"Ghost author: Les Moore.\n");
-#endif
+    fprintf(stderr,"Contact your ODB representative\n");
   }
 
   if (print_help) {

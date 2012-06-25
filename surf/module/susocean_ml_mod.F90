@@ -46,7 +46,7 @@ USE YOS_OCEAN_ML ,ONLY : &
  & RAS_KPP  ,RCM_KPP  ,RCS_KPP  ,LINIT_WSCALE       ,RLAMBDA_KPP ,&
  & NITERMAX_KPP       ,RTOLFAC_KPP        ,RWMT     ,RWST        ,&
  & LEOCML   ,NDIFFO   ,NZTBLO   ,NUTBLO   ,RVC_KPP  ,RVD_KPP     ,&
- & RVE_KPP  ,RVDEL_KPP,LVL_NEW_KPP
+ & RVE_KPP  ,RVDEL_KPP,LVL_NEW_KPP        ,LGEO_KPP
 
 USE KPP_WSCALE_MOD
 
@@ -82,11 +82,13 @@ NUTBLO = 482
 REPS_KPP     = 1.0E-12_JPRB ! small number
 
 ! bldepth
-RICR_KPP     = 0.3_JPRB
+!RICR_KPP     = 0.3_JPRB
+RICR_KPP     = 0.4_JPRB ! ROMS,0.45 
 REPSILON_KPP = 0.1_JPRB
 RCEKMAN_KPP  = 0.7_JPRB
 RCMONOB_KPP  = 1.0_JPRB
-RCV_KPP      = 1.6_JPRB
+!RCV_KPP      = 1.6_JPRB
+RCV_KPP      = 1.8_JPRB  ! 1 < RCV_KPP < 2, see HYCOM manual.
 RVONK        = 0.4_JPRB
 RCS_KPP      = 98.96_JPRB
 RVTC =  RCV_KPP * SQRT( 0.2_JPRB / RCS_KPP / REPSILON_KPP ) &
@@ -105,12 +107,14 @@ RDSFMAX     = 1.0E-4_JPRB ! Changed from 1.0E-3 in LMD94
 RDMOL       = 1.5E-6_JPRB    
 
 ! ri_iwmix
-RRIINFTY   = 0.8_JPRB    ! Changed from 0.7 in LMD94
+RRIINFTY   = 0.8_JPRB     ! Changed from 0.7 in LMD94
 RDIFM_MAX  = 5.0E-3_JPRB
 RDIFS_MAX  = 5.0E-3_JPRB
-RDIFM_IW   = 1.0E-4_JPRB ! Changed from 1.0E-5 in LMD94  
+!RDIFM_IW   = 1.0E-4_JPRB ! Changed from 1.0E-5 in LMD94  
 !RDIFM_IW   = 1.0E-5_JPRB
-RDIFS_IW   = 1.0E-5_JPRB 
+RDIFM_IW   = 1.5E-4_JPRB 
+!RDIFS_IW   = 1.0E-5_JPRB 
+RDIFS_IW   = 1.5E-5_JPRB 
 
 !Jerlov water type :      I         Ia         Ib          II        III
 !      NJERLOV_KPP :      1          2          3           4          5
@@ -162,15 +166,21 @@ RDSCALE_KPP   = 10.0E0_JPRB ! scale parameter, = -lambda in LMD94 Appendix D.
 !RDSCALE_KPP    = -1.0E0_JPRB !constant grid interval
 
 LVL_NEW_KPP = .TRUE.       ! new vertical level definition
-RVC_KPP     = 15.0_JPRB    ! PDO = ZA*ZX1 + ZB*(ZX2**RVC_KPP) + RVD_KPP*(ZX2**RVE_KPP)
-RVD_KPP     = 35.0_JPRB
-RVE_KPP     = 2.0_JPRB                          
-RVDEL_KPP   = 0.6_JPRB     ! thickness of the top layer
+!RVC_KPP     = 15.0_JPRB    ! PDO = ZA*ZX1 + ZB*(ZX2**RVC_KPP) + RVD_KPP*(ZX2**RVE_KPP)
+!RVD_KPP     = 35.0_JPRB
+!RVE_KPP     = 2.0_JPRB                          
+!RVDEL_KPP   = 0.6_JPRB     ! thickness of the top layer
 
+LGEO_KPP     = .TRUE.     ! geostrophic flow decomposition
+
+RVC_KPP     = 8.0_JPRB    ! PDO = ZA*ZX1 + ZB*(ZX2**RVC_KPP) + RVD_KPP*(ZX2**RVE_KPP)
+RVD_KPP     = 20.0_JPRB
+RVE_KPP     = 2.0_JPRB                          
+RVDEL_KPP   = 1.0_JPRB     ! thickness of the top layer
 
 NOCNSTEP_KPP = 1           ! The number of the time step. A time step of AGCM 
                            ! is smaller than KPP needs, so usually set to 1.
-NJERLOV_KPP  = 3           ! Jerlov water type =0: read from file.
+NJERLOV_KPP  = 1           ! Jerlov water type
                            ! 1: I,  2: Ia,  3: Ib,  4: II,  5:III
 NMRI_KPP = 1               ! number of vertical smoothing in bulk Ri number
 NPD_KPP  = 1               ! no. of layers distributed surface fluxes

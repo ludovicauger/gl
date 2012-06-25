@@ -1,16 +1,5 @@
 SUBROUTINE SPMCUF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMCT3    ,ONLY : NSTEP
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM    ,ONLY : NSPEC2
-USE YOMSP     ,ONLY : SPSP
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-USE YOMMCUF   ,ONLY : NCUFNR   ,NCUFOR   ,RMCUFA   ,RMCUFB   ,RMCUFSP  ,&
-                     &RMCUFFP
-
-#ifdef DOC
-
 ! Purpose:
 ! --------
 !   *SPMCUF*  - Filters ln P_s with a recursive high-pass filter
@@ -43,8 +32,14 @@ USE YOMMCUF   ,ONLY : NCUFNR   ,NCUFOR   ,RMCUFA   ,RMCUFB   ,RMCUFSP  ,&
 ! End Modifications
 !------------------------------------------------------------------
 
-#endif
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMCT3    ,ONLY : NSTEP
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YOMDIM    ,ONLY : NSPEC2
+USE YOMSP     ,ONLY : SPSP
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMMCUF   ,ONLY : NCUFNR   ,NCUFOR   ,RMCUFA   ,RMCUFB   ,RMCUFSP  ,&
+                     &RMCUFFP
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JOR      ,JNR      ,JSP

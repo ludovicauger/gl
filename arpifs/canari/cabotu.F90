@@ -5,25 +5,6 @@ SUBROUTINE CABOTU (PLAT,PLON,KBOITE)
 !****   Auteur                : Ph. Caille                  31/07/89
 !****   Derniere modification : 16/07/90
 !****----------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMANCS  , ONLY : RDEGREES
-USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,NBODLA   ,NBODLO   ,&
- & NBONLO   ,NBONBT  
-
-IMPLICIT NONE
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KBOITE 
-INTEGER(KIND=JPIM) :: ILAT, ILON
-
-REAL(KIND=JPRB) :: ZLABPN, ZLABPS, ZLAT, ZLON
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#ifdef DOC
 !**
 !** But : calcul du numero de la boite d'observation contenant l'ob-
 !** ---   servation de latitude PLAT et de longitude PLON.
@@ -56,7 +37,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !** Modifications :
 !** -------------
 !****----------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMANCS  , ONLY : RDEGREES
+USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,NBODLA   ,NBODLO   ,&
+ & NBONLO   ,NBONBT  
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBOITE 
+INTEGER(KIND=JPIM) :: ILAT, ILON
+
+REAL(KIND=JPRB) :: ZLABPN, ZLABPS, ZLAT, ZLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**------------------------------------------------------------------
 !**  - 1 -  CALCUL DU NUMERO DE BOITE

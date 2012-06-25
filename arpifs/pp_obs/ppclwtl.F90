@@ -1,5 +1,5 @@
 SUBROUTINE PPCLWTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
- & PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,&
+ & PRPRES,LDBELO,LDBELS,LDBLOW,&
  & PRXP,PRXPD,PCLWF,&
  & PCLWPP,&
  & PRXP5,PRXPD5,PCLWF5)  
@@ -14,7 +14,7 @@ SUBROUTINE PPCLWTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !**   INTERFACE.
 !     ----------
 !        *CALL* *PPCLWTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                        PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
+!                        PRPRES,LDBELO,LDBELS,LDBLOW,
 !                        PRXP,PRXPD,PCLWF,
 !                        PCLWPP,
 !                        PRXP5,PRXPD5,PCLWF5)
@@ -36,8 +36,6 @@ SUBROUTINE PPCLWTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        LDBELS(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
 !                                     MODEL SURFACE                    (INPUT-C)
 !        LDBLOW                    - .TRUE. IF LDBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        LDBLES                    - .TRUE. IF LDBELS(J) IS CONTAINING
 !                                    AT LEAST ONE .TRUE.               (INPUT-C)
 !        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
 !                                    PRESSURES (SEE PPINIT)            (INPUT)
@@ -88,7 +86,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRES(KPROMA,KLEVP)
 LOGICAL           ,INTENT(IN)    :: LDBELO(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(IN)    :: LDBELS(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(IN)    :: LDBLOW(KLEVP) 
-LOGICAL                          :: LDBLES(KLEVP) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLWF(KPROMA,0:KFLEV) 

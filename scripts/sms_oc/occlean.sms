@@ -5,26 +5,29 @@ DESCRIPTION
 
   Cleans WDIR for all forecasts from a specific date and fsfamily.
   Cleans up remaining fdb files (lagged by one month in operations).
-  Also wipes FDBDIR (workspace for archiving) for class rd.
+  Wipes FDBDIR (workspace for archiving) for class rd.
 
-  Rely on task ocflush to set the indicator that particular forecast
-  sets are complete.
+  Also copies the ocean output listing into ecfs
 
   Failure to run this task will cause only a modest build up of
   unnecessary data on disk, and this should not be a problem for
   typical rd experimentation.
 
-
-DEPENDENT ON
-
-  ocflush
+  TNS: Magdalena to help review this task (inc use in rd)
+  Do we really need the outlist files in ecfs????
+  Can we move the cleaning outside of the group??
+  Do we need this task at all?, once we have the sc_clean in place.
 
 CONSOLE
+
+  If this task aborts because it cannot find an "outlst" file,
+  set complete and report to the seasonal group the next working
+  day.
 
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 10Mw
+
 %include <step1.h>
 %include <config.h>
 %include <rcp.h>
@@ -59,7 +62,7 @@ EOF
  integer n=0
  while (( n < $OCTOTAL )) ;do
    ocfcdir0=_an${n}_fc0
-   if [[ -s $OCDATA/info$ocfcdir.$BASETIME ]] ;then
+   if [[ -s $OCDATA/info${ocfcdir0}.$BASETIME ]] ;then
     echo "model $ocfcdir0 has run and data archived"
     lstinfo=$lstinfo" "info$ocfcdir0.$BASETIME
     integer m=0
@@ -120,6 +123,12 @@ EOF
     ls -laR $wclean
     rm -rf $wclean
    fi
+   wcleanx=${wclean}.fc
+   if [[ -d $wcleanx ]] ; then
+    echo $wcleanx
+    ls -laR $wcleanx
+    rm -rf $wcleanx
+   fi
    done
    for aclean in $aclean_list
    do
@@ -141,15 +150,16 @@ EOF
     ocfcdir=${ocfcdir#outlst}
     fsbase=`echo $FSBASE |sed -e "s/$OCFCDIR/$ocfcdir/g"`
 
-    ecp -o $OCDATA/$file ec:$fsbase/$file
-    [[ -f $OCDATA/$file ]] && rm -f  $OCDATA/$file
+    if [[ -f $OCDATA/$file ]] ; then
+      ecp -o $OCDATA/$file ec:$fsbase/$file
+      rm -f  $OCDATA/$file
+    else
+      els ec:$fsbase/$file
+    fi
    done
 
    for file in $lstinfo
    do
-    ocfcdir=${file%%.$BASETIME}
-    ocfcdir=${ocfcdir#outlst}
-    fsbase=`echo $FSBASE |sed -e "s/$OCFCDIR/$ocfcdir/g"`
     [[ -f $OCDATA/$file ]] && rm -f  $OCDATA/$file
    done
  fi   #end of tot=OCTOT
@@ -188,11 +198,11 @@ if (( $tot == $OCTOTAL )) ;then
 
   rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
          -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-         -method $OCMETHOD -system $fdb_system
+         -method $OCMETHOD -system $fdb_system -origin $FDB_ORIGIN
 
   rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
          -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-         -method $OCMETHOD -system $fdb_system
+         -method $OCMETHOD -system $fdb_system -origin $FDB_ORIGIN
 
 fi
 

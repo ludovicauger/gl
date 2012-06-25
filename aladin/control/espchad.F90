@@ -1,8 +1,5 @@
 SUBROUTINE ESPCHAD(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 !**** *ESPCHAD* - Caller for spectral space computations
 !                   in the aladin case - adjoint
 
@@ -43,6 +40,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Original : 95-07-27
 !        Modified : 96-02-15 Multitasking along M
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     -----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE

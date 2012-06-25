@@ -1,21 +1,5 @@
 SUBROUTINE SURIP(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMARG   , ONLY : NARGS    ,NUDATE   ,NUSSSS
-USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
- & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
- & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
- & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
- & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
- & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU  
-USE YOMCT0   , ONLY : LFPART2
-USE YOMCT0B  , ONLY : LECMWF
-
-#ifdef DOC
-
 !**** *SURIP * - Routine to initialize the common YOMRIP
 
 !     Purpose.
@@ -60,7 +44,20 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified : 99-04-19 J.M. Piriou (Moon radiation).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMARG   , ONLY : NARGS    ,NUDATE   ,NUSSSS
+USE YOMLUN   , ONLY : NULNAM
+USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
+ & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
+ & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
+ & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
+ & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
+ & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU  
+USE YOMCT0   , ONLY : LFPART2
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 

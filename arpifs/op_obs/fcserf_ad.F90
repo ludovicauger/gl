@@ -13,12 +13,10 @@ SUBROUTINE fcserf_ad(PX,PX_HAT,PERF_HAT)
 
 !    CALL gpsro_op(...)  
 
-!     
 !     fcserf_ad is called from gpscalc_alphaad
 
 !**   METHOD
 !     ------
-!    
 !     1) Abrmowitz and Stegun, Page 299, 7.1.25
 
 
@@ -31,7 +29,7 @@ SUBROUTINE fcserf_ad(PX,PX_HAT,PERF_HAT)
 !     -------------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 

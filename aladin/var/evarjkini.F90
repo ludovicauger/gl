@@ -45,13 +45,14 @@ USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
 USE YEMJK    , ONLY : SPJKINSP ,SPJKINVOR,SPJKINDIV,SPJKINT,SPJKINQ
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! arrays to read the gloabal analysis file in LAM geometry
+! arrays to read the global analysis file in LAM geometry
 REAL(KIND=JPRB) :: ZCPOR(NSPEC2)       , ZCSP (NSPEC2)
 REAL(KIND=JPRB) :: ZCVOR(NFLSUR,NSPEC2), ZCDIV(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCT  (NFLSUR,NSPEC2)
-!!!REAL(KIND=JPRB) :: ZCVDAUX(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCSPD(NFLSUR,NSPEC2), ZCSVD(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCUB (NFLSUR), ZCVB(NFLSUR)
 REAL(KIND=JPRB) :: ZCGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS)
@@ -60,11 +61,13 @@ LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLALLOC, LLDATA
 INTEGER(KIND=JPIM) ::    J, JK, ILEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "suspeca.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EVARJKINI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 CALL FLUSH(NULOUT)
 
@@ -112,8 +115,6 @@ SPJKINSP = 0.0_JPRB
 
 CALL FLUSH(NULOUT)
 
-
-
 !     ------------------------------------------------------------------
 
 !*       1.    READ the correction file
@@ -123,20 +124,8 @@ LLFIRST=.TRUE.
 LLSPOR=.FALSE.
 LLINOR=.FALSE.
 
-CALL SUSPECA(&
-& -11,&
-& LLDATA,&
-& ZCVOR,&
-& ZCDIV,&
-& ZCT,&
-& ZCGFL,&
-& ZCSP,&
-& ZCPOR,&
-& ZCSPD,&
-& ZCSVD,&
-& ZCUB,&
-& ZCVB,&
-& LDINOR=LLINOR)
+CALL SUSPECA(-11,LLDATA,&
+ & ZCVOR,ZCDIV,ZCT,ZCGFL,ZCSP,ZCPOR,ZCSPD,ZCSVD,ZCUB,ZCVB,LDINOR=LLINOR)
 
 IF (LLDATA) write(nulout,*) 'SUSPECA  LLDATA VRAI'
 !     ------------------------------------------------------------------
@@ -164,5 +153,6 @@ DO J=1,NSPEC2
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJKINI',1,ZHOOK_HANDLE)
 END SUBROUTINE EVARJKINI

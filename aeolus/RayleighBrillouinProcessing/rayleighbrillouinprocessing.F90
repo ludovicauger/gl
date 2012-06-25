@@ -24,6 +24,7 @@ module RayleighBrillouinProcessing
   !     18-Oct-2007 J. de Kloe added a nullify statement and fixed some intents
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  !     28-Sep-2009 D. Tan     Internal reference pulse inversion
   !  #]
   !  #[ modules used
 
@@ -64,7 +65,10 @@ module RayleighBrillouinProcessing
 contains
   !-----------------------------------
   subroutine Rayl_Brill_Proc_Single(standalone_version,&
-                                    RBC, Pmod_in,Tmod_in,RRmes_in,rho_in,&
+                                    RBC, &
+                                    RR_RefPulse_in,&
+                                    Pmod_in,Tmod_in,RRmes_in,rho_in,&
+                                    corr0_RefPulse_out,&
                                     corr0_out,corr0dR_out,corr0dT_out,&
                                     corr0dP_out,corr0drho_out,error_flag)
     !  #[
@@ -74,14 +78,18 @@ contains
     ! interface
     logical,            intent(in)    :: standalone_version
     TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
+    real(r8_), intent(in)  :: RR_RefPulse_in                      ! input
     real(r8_), intent(in)  :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
+    real(r8_), intent(out) :: corr0_RefPulse_out                  ! output
     real(r8_), intent(out) :: corr0_out, corr0dR_out, corr0dT_out ! output
     real(r8_), intent(out) :: corr0dP_out,corr0drho_out           ! output
     integer,   intent(out) :: error_flag 
 
     ! local variables
     integer :: AllocStatus
+    real(r8_), dimension(:), pointer :: RR_RefPulse             ! input
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
+    real(r8_), dimension(:), pointer :: corr0_RefPulse          ! output
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dP,corr0drho       ! output
 
@@ -93,13 +101,16 @@ contains
     ! which are produced by recent g95 versions on this code.
     ! JK. 18-10-2007
 
+    nullify(RR_RefPulse)
     nullify(Pmod,Tmod,RRmes,rho)
+    nullify(corr0_RefPulse)
     nullify(corr0, corr0dR, corr0dT)
     nullify(corr0dP,corr0drho)
 
     ! Setup the datastructures to be able to call the Rayl_Brill_Proc()
     ! subroutine defined below
     allocate(Pmod(1), Tmod(1), RRmes(1), rho(1), &
+             RR_RefPulse(1), corr0_RefPulse(1), &
              corr0(1), corr0dR(1), corr0dT(1), &
              corr0dP(1), corr0drho(1),STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -108,37 +119,50 @@ contains
     END IF
 
     ! copy the input data
-    Pmod(1)  = Pmod_in
-    Tmod(1)  = Tmod_in
-    RRmes(1) = RRmes_in
-    rho(1)   = rho_in
+    RR_RefPulse(1) = RR_RefPulse_in
+    Pmod(1)        = Pmod_in
+    Tmod(1)        = Tmod_in
+    RRmes(1)       = RRmes_in
+    rho(1)         = rho_in
 
     ! call the multiple measurement version
     call Rayl_Brill_Proc(standalone_version,&
-                         RBC, Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
+                         RBC, RR_RefPulse, &
+                         Pmod,Tmod,RRmes,rho, &
+                         corr0_RefPulse, &
+                         corr0,corr0dR,&
                          corr0dT,corr0dP,corr0drho,error_flag)
 
     ! copy the output data
-    corr0_out     = corr0(1)
-    corr0dR_out   = corr0dR(1)
-    corr0dT_out   = corr0dT(1)
-    corr0dP_out   = corr0dP(1)
-    corr0drho_out = corr0drho(1)
+    corr0_RefPulse_out = corr0_RefPulse(1)
+    corr0_out          = corr0(1)
+    corr0dR_out        = corr0dR(1)
+    corr0dT_out        = corr0dT(1)
+    corr0dP_out        = corr0dP(1)
+    corr0drho_out      = corr0drho(1)
 
     ! clean up the used memory
-    deallocate(Pmod, Tmod, RRmes, rho, corr0, corr0dR, &
+    deallocate(RR_RefPulse, &
+               Pmod, Tmod, RRmes, rho, &
+               corr0_RefPulse, &
+               corr0, corr0dR, &
                corr0dT, corr0dP, corr0drho)
 
   end subroutine Rayl_Brill_Proc_Single
   !  #]
   subroutine Rayl_Brill_Proc(standalone_version, &
-                             RBC,Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
+                             RBC,RR_RefPulse, &
+                             Pmod,Tmod,RRmes,rho, &
+                             corr0_RefPulse, &
+                             corr0,corr0dR,&
                              corr0dT,corr0dP,corr0drho,error_flag)
     !  #[
     ! interface
     logical,            intent(in)    :: standalone_version
     TYPE(RBC_DataType), intent(inout) :: RBC           ! input/output
+    real(r8_), dimension(:), pointer :: RR_RefPulse             ! input
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
+    real(r8_), dimension(:), pointer :: corr0_RefPulse          ! output
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dP,corr0drho       ! output
     integer, intent(out) :: error_flag 
@@ -152,8 +176,10 @@ contains
     error_flag = no_error
     n_RayleighBrillouin = size(Pmod)
     if (n_RayleighBrillouin .ne. size(Tmod)) error_flag = error_programming
+    if (n_RayleighBrillouin .ne. size(RR_RefPulse)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(RRmes)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(rho)) error_flag = error_programming
+    if (n_RayleighBrillouin .ne. size(corr0_RefPulse)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0dR)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0dT)) error_flag = error_programming
@@ -186,7 +212,11 @@ contains
 !                    corr0dR, corr0dT,&
 !                    corr0dP,corr0drho,error_flag)
     call correction(RBC, &
-                    n_RayleighBrillouin,Pmod,Tmod,RRmes,rho,corr0, &
+                    n_RayleighBrillouin,&
+                    RR_RefPulse, &
+                    Pmod,Tmod,RRmes,rho,&
+                    corr0_RefPulse, &
+                    corr0, &
                     corr0dR, corr0dT,&
                     corr0dP,corr0drho,error_flag)
 

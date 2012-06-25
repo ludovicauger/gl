@@ -1,6 +1,7 @@
-!      #################################################
-       SUBROUTINE TRIDIAG_MASSFLUX(PVARM,PF,PDFDT,PTSTEP,PIMPL,  &
+!     ######spl
+       SUBROUTINE TRIDIAG_MASSFLUX(KKB,KKE,KL,PVARM,PF,PDFDT,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,PVARP             )
+
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #################################################
@@ -59,16 +60,16 @@
 !!        Then, the classical TRIDIAGonal algorithm is used to invert the 
 !!     implicit operator. Its matrix is given by:
 !!
-!!     ( b(ikb)   c(ikb)      0        0        0         0        0        0  )
-!!     ( a(ikb+1) b(ikb+1) c(ikb+1)    0  ...    0        0        0        0  ) 
-!!     (   0      a(ikb+2) b(ikb+2) c(ikb+2).    0        0        0        0  ) 
+!!     ( b(KKB)   c(KKB)      0        0        0         0        0        0  )
+!!     ( a(KKB+1) b(KKB+1) c(KKB+1)    0  ...    0        0        0        0  ) 
+!!     (   0      a(KKB+2) b(KKB+2) c(KKB+2).    0        0        0        0  ) 
 !!      .......................................................................
 !!     (   0   ...   0     a(k)     b(k)     c(k)         0   ...  0        0  ) 
 !!      .......................................................................
-!!     (   0         0        0        0        0 ...a(ike-1) b(ike-1) c(ike-1))
-!!     (   0         0        0        0        0 ...     0   a(ike)   b(ike)  )
+!!     (   0         0        0        0        0 ...a(KKE-1) b(KKE-1) c(KKE-1))
+!!     (   0         0        0        0        0 ...     0   a(KKE)   b(KKE)  )
 !!
-!!     ikb and ike represent the first and the last inner mass levels of the
+!!     KKB and KKE represent the first and the last inner mass levels of the
 !!     model. The coefficients are:
 !!         
 !! a(k) = - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)  /PDZZ(k)
@@ -77,16 +78,16 @@
 !!        - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)  /PDZZ(k)
 !! c(k) = + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1)/PDZZ(k+1)
 !!
-!!          for all k /= ikb or ike
+!!          for all k /= KKB or KKE
 !!
 !!
-!! b(ikb) =  PRHODJ(ikb) / PTSTEP
-!!          +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*0.5*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
-!! c(ikb) = +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*0.5*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
+!! b(KKB) =  PRHODJ(KKB) / PTSTEP
+!!          +(PRHODJ(KKB+1)+PRHODJ(KKB))/2.*0.5*PIMPL*PDFDT(KKB+1)/PDZZ(KKB+1)
+!! c(KKB) = +(PRHODJ(KKB+1)+PRHODJ(KKB))/2.*0.5*PIMPL*PDFDT(KKB+1)/PDZZ(KKB+1)
 !!
-!! b(ike) =  PRHODJ(ike) / PTSTEP
-!!          -(PRHODJ(ike)+PRHODJ(ike-1))/2.*0.5*PIMPL*PDFDT(ike)/PDZZ(ike)
-!! a(ike) = -(PRHODJ(ike)+PRHODJ(ike-1))/2.*0.5*PIMPL*PDFDT(ike)/PDZZ(ike)
+!! b(KKE) =  PRHODJ(KKE) / PTSTEP
+!!          -(PRHODJ(KKE)+PRHODJ(KKE-1))/2.*0.5*PIMPL*PDFDT(KKE)/PDZZ(KKE)
+!! a(KKE) = -(PRHODJ(KKE)+PRHODJ(KKE-1))/2.*0.5*PIMPL*PDFDT(KKE)/PDZZ(KKE)
 !!
 !!
 !!     EXTERNAL
@@ -112,37 +113,37 @@
 !
 !*       0. DECLARATIONS
 !
-USE MODD_PARAMETERS, ONLY : JPVEXT
-!
-USE MODI_SHUMAN
+USE MODI_SHUMAN_MF
 !
 IMPLICIT NONE
 !
 !
 !*       0.1 declarations of arguments
 !
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PVARM   ! variable at t-1      at mass point
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PF      ! flux in dT/dt=-dF/dz at flux point
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PDFDT   ! dF/dT                at flux point
+INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
+INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
+INTEGER,                INTENT(IN)   :: KL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+REAL, DIMENSION(:,:), INTENT(IN) :: PVARM   ! variable at t-1      at mass point
+REAL, DIMENSION(:,:), INTENT(IN) :: PF      ! flux in dT/dt=-dF/dz at flux point
+REAL, DIMENSION(:,:), INTENT(IN) :: PDFDT   ! dF/dT                at flux point
 REAL,                   INTENT(IN) :: PTSTEP  ! Double time step
 REAL,                   INTENT(IN) :: PIMPL   ! implicit weight
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PDZZ    ! Dz                   at flux point
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PRHODJ  ! (dry rho)*J          at mass point
+REAL, DIMENSION(:,:), INTENT(IN) :: PDZZ    ! Dz                   at flux point
+REAL, DIMENSION(:,:), INTENT(IN) :: PRHODJ  ! (dry rho)*J          at mass point
 !
-REAL, DIMENSION(:,:,:), INTENT(OUT):: PVARP   ! variable at t+1      at mass point
+REAL, DIMENSION(:,:), INTENT(OUT):: PVARP   ! variable at t+1      at mass point
 !
 !
 !*       0.2 declarations of local variables
 !
-REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZRHODJ_DFDT_O_DZ
-REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZMZM_RHODJ
-REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZA, ZB, ZC
-REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZY ,ZGAM 
+REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))  :: ZRHODJ_DFDT_O_DZ
+REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))  :: ZMZM_RHODJ
+REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))  :: ZA, ZB, ZC
+REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))  :: ZY ,ZGAM 
                                          ! RHS of the equation, 3D work array
-REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))                :: ZBET
+REAL, DIMENSION(SIZE(PVARM,1))                :: ZBET
                                          ! 2D work array
 INTEGER                              :: JK            ! loop counter
-INTEGER                              :: IKB,IKE       ! inner vertical limits
 !
 ! ---------------------------------------------------------------------------
 !                                              
@@ -151,10 +152,7 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRIDIAG_MASSFLUX',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PVARM,3)-JPVEXT 
-!
-ZMZM_RHODJ  = MZM(PRHODJ)
+ZMZM_RHODJ  = MZM_MF(KL,PRHODJ)
 ZRHODJ_DFDT_O_DZ = ZMZM_RHODJ*PDFDT/PDZZ
 !
 ZA=0.
@@ -166,27 +164,27 @@ ZY=0.
 !*      2.  COMPUTE THE RIGHT HAND SIDE
 !           ---------------------------
 !
-ZY(:,:,IKB) = PRHODJ(:,:,IKB)*PVARM(:,:,IKB)/PTSTEP             &
-    - ZMZM_RHODJ(:,:,IKB+1) * PF(:,:,IKB+1)/PDZZ(:,:,IKB+1)     &
-    + ZMZM_RHODJ(:,:,IKB  ) * PF(:,:,IKB  )/PDZZ(:,:,IKB  )     &
-    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL * PVARM(:,:,IKB+1)    &
-    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL * PVARM(:,:,IKB  )
+ZY(:,KKB) = PRHODJ(:,KKB)*PVARM(:,KKB)/PTSTEP             &
+    - ZMZM_RHODJ(:,KKB+KL) * PF(:,KKB+KL)/PDZZ(:,KKB+KL)     &
+    + ZMZM_RHODJ(:,KKB  ) * PF(:,KKB  )/PDZZ(:,KKB  )     &
+    + ZRHODJ_DFDT_O_DZ(:,KKB+KL) * 0.5*PIMPL * PVARM(:,KKB+KL)    &
+    + ZRHODJ_DFDT_O_DZ(:,KKB+KL) * 0.5*PIMPL * PVARM(:,KKB  )
 !
-DO JK=IKB+1,IKE-1
-  ZY(:,:,JK) = PRHODJ(:,:,JK)*PVARM(:,:,JK)/PTSTEP          &
-    - ZMZM_RHODJ(:,:,JK+1) * PF(:,:,JK+1)/PDZZ(:,:,JK+1)    &
-    + ZMZM_RHODJ(:,:,JK  ) * PF(:,:,JK  )/PDZZ(:,:,JK  )    &
-    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL * PVARM(:,:,JK+1)  &
-    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL * PVARM(:,:,JK  )  &
-    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL * PVARM(:,:,JK  )  &
-    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL * PVARM(:,:,JK-1)
+DO JK=KKB+KL,KKE-KL,KL
+  ZY(:,JK) = PRHODJ(:,JK)*PVARM(:,JK)/PTSTEP          &
+    - ZMZM_RHODJ(:,JK+KL) * PF(:,JK+KL)/PDZZ(:,JK+KL)    &
+    + ZMZM_RHODJ(:,JK  ) * PF(:,JK  )/PDZZ(:,JK  )    &
+    + ZRHODJ_DFDT_O_DZ(:,JK+KL) * 0.5*PIMPL * PVARM(:,JK+KL)  &
+    + ZRHODJ_DFDT_O_DZ(:,JK+KL) * 0.5*PIMPL * PVARM(:,JK  )  &
+    - ZRHODJ_DFDT_O_DZ(:,JK  ) * 0.5*PIMPL * PVARM(:,JK  )  &
+    - ZRHODJ_DFDT_O_DZ(:,JK  ) * 0.5*PIMPL * PVARM(:,JK-KL)
 END DO
 ! 
-ZY(:,:,IKE) = PRHODJ(:,:,IKE)*PVARM(:,:,IKE)/PTSTEP         &
-    - ZMZM_RHODJ(:,:,IKE+1) * PF(:,:,IKE+1)/PDZZ(:,:,IKE+1) &
-    + ZMZM_RHODJ(:,:,IKE  ) * PF(:,:,IKE  )/PDZZ(:,:,IKE  ) &
-    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * 0.5*PIMPL * PVARM(:,:,IKE  ) &
-    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * 0.5*PIMPL * PVARM(:,:,IKE-1)
+ZY(:,KKE) = PRHODJ(:,KKE)*PVARM(:,KKE)/PTSTEP         &
+    - ZMZM_RHODJ(:,KKE+KL) * PF(:,KKE+KL)/PDZZ(:,KKE+KL) &
+    + ZMZM_RHODJ(:,KKE  ) * PF(:,KKE  )/PDZZ(:,KKE  ) &
+    - ZRHODJ_DFDT_O_DZ(:,KKE ) * 0.5*PIMPL * PVARM(:,KKE  ) &
+    - ZRHODJ_DFDT_O_DZ(:,KKE ) * 0.5*PIMPL * PVARM(:,KKE-KL)
 !
 !
 !*       3.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -197,57 +195,57 @@ IF ( PIMPL > 1.E-10 ) THEN
 !*       3.1 arrays A, B, C
 !            --------------
 !
-  ZB(:,:,IKB) =   PRHODJ(:,:,IKB)/PTSTEP                   &
-                + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL
-  ZC(:,:,IKB) =   ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL
+  ZB(:,KKB) =   PRHODJ(:,KKB)/PTSTEP                   &
+                + ZRHODJ_DFDT_O_DZ(:,KKB+KL) * 0.5*PIMPL
+  ZC(:,KKB) =   ZRHODJ_DFDT_O_DZ(:,KKB+KL) * 0.5*PIMPL
 
-  DO JK=IKB+1,IKE-1
-    ZA(:,:,JK) = - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL
-    ZB(:,:,JK) =   PRHODJ(:,:,JK)/PTSTEP                   &
-                 + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL &
-                 - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL
-    ZC(:,:,JK) =   ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL
+  DO JK=KKB+KL,KKE-KL,KL
+    ZA(:,JK) = - ZRHODJ_DFDT_O_DZ(:,JK  ) * 0.5*PIMPL
+    ZB(:,JK) =   PRHODJ(:,JK)/PTSTEP                   &
+                 + ZRHODJ_DFDT_O_DZ(:,JK+KL) * 0.5*PIMPL &
+                 - ZRHODJ_DFDT_O_DZ(:,JK  ) * 0.5*PIMPL
+    ZC(:,JK) =   ZRHODJ_DFDT_O_DZ(:,JK+KL) * 0.5*PIMPL
   END DO
 
-  ZA(:,:,IKE) = - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * 0.5*PIMPL
-  ZB(:,:,IKE) =   PRHODJ(:,:,IKE)/PTSTEP                   &
-                - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * 0.5*PIMPL
+  ZA(:,KKE) = - ZRHODJ_DFDT_O_DZ(:,KKE  ) * 0.5*PIMPL
+  ZB(:,KKE) =   PRHODJ(:,KKE)/PTSTEP                   &
+                - ZRHODJ_DFDT_O_DZ(:,KKE  ) * 0.5*PIMPL
 !
 !*       3.2 going up
 !            --------
 !
-  ZBET(:,:) = ZB(:,:,IKB)  ! bet = b(ikb)
-  PVARP(:,:,IKB) = ZY(:,:,IKB) / ZBET(:,:)
+  ZBET(:) = ZB(:,KKB)  ! bet = b(KKB)
+  PVARP(:,KKB) = ZY(:,KKB) / ZBET(:)
 
   !
-  DO JK = IKB+1,IKE-1
-    ZGAM(:,:,JK) = ZC(:,:,JK-1) / ZBET(:,:)  
+  DO JK = KKB+KL,KKE-KL,KL
+    ZGAM(:,JK) = ZC(:,JK-KL) / ZBET(:)  
                                                     ! gam(k) = c(k-1) / bet
-    ZBET(:,:)    = ZB(:,:,JK) - ZA(:,:,JK) * ZGAM(:,:,JK)
+    ZBET(:)    = ZB(:,JK) - ZA(:,JK) * ZGAM(:,JK)
                                                     ! bet = b(k) - a(k)* gam(k)  
-    PVARP(:,:,JK)= ( ZY(:,:,JK) - ZA(:,:,JK) * PVARP(:,:,JK-1) ) / ZBET(:,:)
+    PVARP(:,JK)= ( ZY(:,JK) - ZA(:,JK) * PVARP(:,JK-KL) ) / ZBET(:)
                                         ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   END DO 
   ! special treatment for the last level
-  ZGAM(:,:,IKE) = ZC(:,:,IKE-1) / ZBET(:,:) 
+  ZGAM(:,KKE) = ZC(:,KKE-KL) / ZBET(:) 
                                                     ! gam(k) = c(k-1) / bet
-  ZBET(:,:)     = ZB(:,:,IKE) - ZA(:,:,IKE) * ZGAM(:,:,IKE)
+  ZBET(:)     = ZB(:,KKE) - ZA(:,KKE) * ZGAM(:,KKE)
                                                     ! bet = b(k) - a(k)* gam(k)  
-  PVARP(:,:,IKE)= ( ZY(:,:,IKE) - ZA(:,:,IKE) * PVARP(:,:,IKE-1) ) / ZBET(:,:)
+  PVARP(:,KKE)= ( ZY(:,KKE) - ZA(:,KKE) * PVARP(:,KKE-KL) ) / ZBET(:)
                                        ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
 !
 !*       3.3 going down
 !            ----------
 !
-  DO JK = IKE-1,IKB,-1
-    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+1) * PVARP(:,:,JK+1)
+  DO JK = KKE-KL,KKB,-KL
+    PVARP(:,JK) = PVARP(:,JK) - ZGAM(:,JK+KL) * PVARP(:,JK+KL)
   END DO
 !
 !
 ELSE
 !!! EXPLICIT FORMULATION
 ! 
-  PVARP(:,:,IKB:IKE) = ZY(:,:,IKB:IKE) * PTSTEP / PRHODJ(:,:,IKB:IKE)
+  PVARP(:,KKB:KKE) = ZY(:,KKB:KKE) * PTSTEP / PRHODJ(:,KKB:KKE)
 !
 END IF 
 !
@@ -255,8 +253,8 @@ END IF
 !*       4.  FILL THE UPPER AND LOWER EXTERNAL VALUES
 !            ----------------------------------------
 !
-PVARP(:,:,IKB-1)=PVARP(:,:,IKB)
-PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
+IF(KL==1 .AND. KKB>1)             PVARP(:,KKB-KL)=PVARP(:,KKB)
+IF(KL==1 .AND. KKE<SIZE(PVARP,2)) PVARP(:,KKE+KL)=PVARP(:,KKE)
 !
 !-------------------------------------------------------------------------------
 !

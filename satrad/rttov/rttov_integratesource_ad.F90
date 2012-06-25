@@ -54,6 +54,7 @@ Subroutine rttov_integratesource_ad (&
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !  1.6       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.7       03/2010   Use mclayer rather than min_ssa (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -68,7 +69,7 @@ Subroutine rttov_integratesource_ad (&
        & profile_scatt_aux    ,&
        & geometry_Type 
 
-  Use rttov_const, Only: adk_adjoint, adk_k, min_ssa, ccthres
+  Use rttov_const, Only: adk_adjoint, adk_k, ccthres
       
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
@@ -127,8 +128,8 @@ Subroutine rttov_integratesource_ad (&
        iprofad = ichan  
      endif
 
-     if (scatt_aux % ssa   (ichan,ii) > min_ssa .and. &  ! limit depends on mie tables 
-       & scatt_aux % cfrac (iprof)    > ccthres ) then    
+     if (ii >= scatt_aux % mclayer(ichan) .and. & 
+       & scatt_aux % cfrac (iprof) > ccthres ) then 
 
 !* Reset      
      aa_ad  = 0.0_JPRB

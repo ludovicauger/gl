@@ -22,7 +22,6 @@ endif
 
         alias PARALLEL  edit QUEUE $QUEUE
         alias QDEFAULT  edit QUEUE $DEFQUEUE
-        alias IOPED     edit QUEUE $IOPE
 
         edit FSFAMILY wam
         edit HOUR     ""
@@ -33,12 +32,12 @@ endif
           edit MEM $MEM_WAM
           edit MRF $MRF_WAM
           edit NPES $NPES_WAM
+          edit THREADS $THREADS_WAM
           edit CPUTIME $CPUTIME_WAM
           edit STACK $STACK_WAM
         }
 
 	define joblimarch {
-          IOPED
 	  edit SMSTRIES 1
 	  edit MEM_ARCH $MEM_ARCH
 	  edit CPUTIME_ARCH $CPUTIME_ARCH
@@ -46,8 +45,7 @@ endif
 
    onsc $LOGROOT
 
-set fetch_priority 40
-set store_priority 45
+   set store_priority 45
 
    family make
       trigger ../make == complete
@@ -59,38 +57,74 @@ set store_priority 45
       endfamily
       family const
         task wconst ; trigger ../bins/wamabs==complete
+          edit MEM $MEM_BIG_SERIAL
       endfamily
-      task wavini ; QDEFAULT ; trigger const/wconst==complete ; QNORM
-        edit PRIORITY $fetch_priority
+      task wavini ; QDEFAULT ; trigger bins==complete and const/wconst==complete ; QNORM
+        edit MEM $MEM_BIG_SERIAL
         wavsc_ini
       task wcold ; PARALLEL
         if ( INIWAVE ) then defstatus complete; endif
         joblimfc
-        trigger wavini==complete and const/wconst==complete
+        trigger bins==complete and wavini==complete and const/wconst==complete 
       task logfiles
         onlog
         trigger bins == complete and const == complete and \
                 wavini==complete and wcold == complete and wkstlib == complete
    endfamily
 
+   family obs 
+       define rcmd { repeat string YMD \$DATES1 }
+       rcmd
+       trigger ( obs:YMD lt ( main:YMD + 3 ))
+       task wamobs
+         edit MEM $MEM_BIG_SERIAL
+         trigger ../make == complete
+       task logfiles
+         onlog
+         trigger_loop  wamobs
+   endfamily
+
+   family wind 
+       define rcmd { repeat string YMD \$DATES1 }
+       rcmd
+       trigger ( wind:YMD lt ( main:YMD + 3 ))
+       task wamwind
+         trigger ../make == complete
+       task logfiles
+         onlog
+         trigger_loop  wamwind
+   endfamily
+
+   family current 
+       define rcmd { repeat string YMD \$DATES1 }
+       rcmd
+       trigger ( current:YMD lt ( main:YMD + 3 ))
+       task wamcurrent
+         trigger ../make == complete
+       task logfiles
+         onlog
+         trigger_loop  wamcurrent
+   endfamily
+
    family main
        define rcmd { repeat string YMD \$DATES1 }
        rcmd
-       trigger ( main:YMD le ( lag:YMD + 1 ))
-       task wamdata
+       trigger ( ( (main:YMD le ( lag:YMD + 3 )) or (lag == complete) ) and \
+                 ( (obs:YMD gt main:YMD) or (obs == complete) )   and \
+                 ( (wind:YMD gt main:YMD) or (wind == complete) ) and \
+                 ( (current:YMD gt main:YMD) or (current == complete) )  )
+       task wamwave
          trigger ../make == complete
        task wamrun  ; PARALLEL
          joblimfc
-         trigger ../make == complete and wamdata == complete 
+         trigger ../make == complete and wamwave == complete 
        task wavesave
          edit SMSTRIES 2
+         edit PRIORITY $store_priority
          trigger ../make == complete and wamrun == complete 
-       task save
-         edit SMSTRIES 2
-         trigger wamrun == complete and wavesave == complete
        task logfiles
          onlog
-         trigger wamrun == complete and wavesave == complete and save == complete and wamdata == complete
+         trigger_loop  wamrun wavesave wamwave
    endfamily
 
    family lag
@@ -99,24 +133,23 @@ set store_priority 45
       trigger lag:YMD lt main:YMD or main == complete
       rcmd
 
-      family colloc
-        onws
-        task wambuoycol ; defstatus complete
-        task wamuracol ; defstatus complete
-      endfamily
-
       family archive ; ARCHOK
         edit ARCHTYPE wv
-        trigger colloc == complete
         joblimarch    
         task wamarchive ; event fdb
         task wamcleanfdb ; event fdb
           trigger  wamarchive == complete
       endfamily
 
+      family colloc ; ARCHOK
+        trigger  archive == complete
+        task wambuoycol
+        task wamuracol
+      endfamily
+
       family clean
          edit ARCHTYPE wv
-         trigger archive == complete 
+         trigger colloc == complete 
          task flush ; ARCHOK
            onws
          task clean

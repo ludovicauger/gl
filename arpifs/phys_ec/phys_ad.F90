@@ -1,11 +1,10 @@
-SUBROUTINE PHYS_AD (KPRINT, KLEV, KLON, &       
+SUBROUTINE PHYS_AD (KLEV, KLON, &       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
                  &  PPH5              , &
                  &  PTENT5            , &
                  &  PTENQ5            , & 
-                 &  PS5               , &
                  &  PDIFTS5           , &
                  &  PDIFTQ5           , &
                  &  PSTRTU5           , &
@@ -23,7 +22,6 @@ SUBROUTINE PHYS_AD (KPRINT, KLEV, KLON, &
                  &  PPH               , &
                  &  PTENT             , &
                  &  PTENQ             , &
-                 &  PS                , &
                  &  PDIFTS            , &
                  &  PDIFTQ            , &
                  &  PSTRTU            , &
@@ -48,17 +46,17 @@ USE YOMDYN  , ONLY: TSTEP
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KPRINT, KLEV, KLON
+INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
-REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON)        :: PS5, PDIFTS5, PDIFTQ5, PSTRTU5, PSTRTV5
+REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON)        :: PDIFTS5, PDIFTQ5, PSTRTU5, PSTRTV5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PRAIN3D5, PSNOW3D5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PDQL5, PDQI5, PDCC5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS5, PFLC5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PP, PT, PQ, PTENQ, PTENT
-REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PS, PDIFTS, PDIFTQ, PSTRTU, PSTRTV
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PDIFTS, PDIFTQ, PSTRTU, PSTRTV
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
@@ -71,6 +69,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH5, ZFPLCL5, ZFPLCN5, ZFHPCL5,
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL5, ZFHPSN5, ZFPLSL5, ZFPLSN5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ5, ZDIFTS5, ZDIFCQ5, ZDIFCS5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT5
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU , ZV , ZW , ZTENU , ZTENV , ZQSAT 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1
@@ -79,6 +78,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH , ZFPLCL , ZFPLCN , ZFHPCL ,
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL , ZFHPSN , ZFPLSL , ZFPLSN 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ , ZDIFTS , ZDIFCQ , ZDIFCS 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
@@ -90,6 +90,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV) :: ZTENT55E, ZTENQ55E
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV) :: ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F
 REAL (KIND=JPRB), DIMENSION (KLON)      :: ZFACT5, ZFACT25, ZDPH5, ZFACT35
 REAL (KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE :: ZCEN, ZTENC
+REAL (KIND=JPRB), DIMENSION (:),     ALLOCATABLE :: ZSCAV5
 
 INTEGER (KIND=JPIM), DIMENSION (KLON) :: IBASC, ITOPC, JTOPC, JBASEC, JBOTSC, JTYPE
 INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
@@ -158,12 +159,12 @@ ZTENV55D(:,:)=ZTENV5(:,:)
 
 !* Simplified convection scheme
 ITRAC=0
-CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , ITDIA , KLEV             , &
+CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  ISTEP   , ISTART , LLLAND , LLSLPHY, LLRAIN1D        , &
             &  ZTSPHY                                               , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
-            &  ZW5     , ZDIFTQ5, ZDIFTS5, PSTRTU5, PSTRTV5         , &
-            &  PPH5    , PP5    , PPH5   , ZGEOM15, ZGEOMH5         , &
+            &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
+            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  , &
             &  PTENT5  , PTENQ5 , ZTENU5 , ZTENV5 , ZARPRC5         , &
             &  ITOPC   , IBASC  , JTYPE                             , &
             &  JBASEC  , JTOPC  , JBOTSC , LLCUM  , LLSC            , & 
@@ -171,7 +172,7 @@ CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , ITDIA , KLEV             , &
             &  ZDIFCQ5 , ZDIFCS5, ZFHPCL5, ZFHPCN5                  , &
             &  ZFPLCL5 , ZFPLCN5, ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
             &  ZMFUDE_RATE5, ZMFDDE_RATE5, ZCAPE5                   , &
-            &  ITRAC   , ZCEN   , ZTENC)
+            &  ITRAC   , ZCEN   , ZTENC  , ZSCAV5)
 
 ZTENT55E(:,:)=PTENT5(:,:)
 ZTENQ55E(:,:)=PTENQ5(:,:)
@@ -188,7 +189,8 @@ CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
             & ZLUDE5 , ZLU5                          , &
             & PTENT5 , PTENQ5                        , &
             & PDCC5  , PDQI5  , PDQL5                , &
-            & ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5)
+            & ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5     , &
+            & ZCOVPTOT5)
     
 !* 2D/3D and strat./conv. precipitation flux 
 DO JL = 1, KLON
@@ -224,6 +226,8 @@ ZFHPSL (:,:) = 0.0_JPRB
 ZFHPSN (:,:) = 0.0_JPRB
 ZFHPCL (:,:) = 0.0_JPRB
 ZFHPCN (:,:) = 0.0_JPRB
+
+ZCOVPTOT(:,:) = 0.0_JPRB
 
 ZDIFTS (:,:) = 0.0_JPRB
 ZDIFTQ (:,:) = 0.0_JPRB
@@ -271,30 +275,31 @@ CALL CLOUDSTAD (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  ZTENT55E, ZTENQ55E                      , &
              &  PDCC5  , PDQI5  , PDQL5                 , &
              &  ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5      , & 
+             &  ZCOVPTOT5                               , &
              &  PPH    , PP     , PQ     , ZQSAT  , PT  , &
              &  ZLUDE  , ZLU                            , &
              &  PTENT  , PTENQ                          , &
              &  PDCC   , PDQI   , PDQL                  , &
-             &  ZFPLSL , ZFPLSN , ZFHPSL , ZFHPSN)
+             &  ZFPLSL , ZFPLSN , ZFHPSL , ZFHPSN       , &
+             &  ZCOVPTOT)
     
-CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , ITDIA  , KLEV            , &
+CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  ISTEP   , ISTART  , LLLAND , LLRAIN1D                 , &
               &  ZTSPHY                                                , &
               &  PT5     , PQ5     , ZU5,     ZV5                      , & 
-              &  ZW5     , ZDIFTQ5 , ZDIFTS5, PSTRTU5, PSTRTV5         , & 
-              &  PPH5    , PP5     , PPH5   , ZGEOM15, ZGEOMH5         , &
-              &  ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55D, ZARPRC5       , &
+              &  ZW5     , ZDIFTQ5 , ZDIFTS5, PPH5                     , & 
+              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5                  , &
+              &  ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55D                , &
               &  ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F                , &
-              &  ITOPC   , IBASC   , JTYPE                             , &
+              &  JTYPE                                                 , &
               &  JBASEC  , JTOPC   , JBOTSC , LLCUM  , LLSC            , &
               &  ZLU5    , ZLUDE5  , ZMFU5  , ZMFD5                    , &
-              &  ZDIFCQ5 , ZDIFCS5 , ZFHPCL5, ZFHPCN5                  , &
-              &  ZFPLCL5 , ZFPLCN5 , ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
-              &  ITRAC   , ZCEN    , ZTENC                             , &
+              &  ZFPLCL5 , ZFPLCN5                                     , &
+              &  ITRAC   , ZCEN    , ZTENC  , ZSCAV5                   , &
               &  PT      , PQ      , ZU ,     ZV                       , &
-              &  ZW      , ZDIFTQ  , ZDIFTS , PSTRTU , PSTRTV          , & 
-              &  PPH     , PP      , PPH    , ZGEOM1 , ZGEOMH          , &
-              &  PTENT   , PTENQ   , ZTENU  , ZTENV  , ZARPRC          , &
+              &  ZW      , ZDIFTQ  , ZDIFTS , PPH                      , &
+              &  PP      , PPH     , ZGEOM1 , ZGEOMH                   , &
+              &  PTENT   , PTENQ   , ZTENU  , ZTENV                    , &
               &  ZLU     , ZLUDE   , ZMFU   , ZMFD                     , &
               &  ZDIFCQ  , ZDIFCS  , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL  , ZFPLCN  , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &

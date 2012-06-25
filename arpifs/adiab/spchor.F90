@@ -18,10 +18,12 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
-USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_CASBS,  & 
+USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  & 
  &                    GPSTREAM,  GPTOTDISS, GPTOTDISS_SMOOTH, RSMOOTH, &
- &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, &
- &                    GPVORTGRAD
+ &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, NFRSTOPH_VC, &
+ &                    GPVORTGRAD, &
+ &                    LSTOPH_SPBS_T, SPTEMP, SPTEMP_FORC, GPTEMP, &
+ &                    SPNORMBS, LSPBSNORM
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
@@ -160,14 +162,11 @@ REAL(KIND=JPRB) :: ZCON1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     local variables for stochastic backscatter------------------------
-REAL(KIND=JPRB) :: ZSPDELVOR(NFLEVL,KSTA:KEND)
-REAL(KIND=JPRB) :: ZSPDELDIV(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPTOTDISS(NFLEVL,KSTA:KEND)  ! spectral coeffs of total dissipation
-REAL(KIND=JPRB) :: ZSPSTREAM(NFLEVL,KSTA:KEND)  ! spectral coeffs of streamfunction tendency
-
 REAL(KIND=JPRB) :: ZZP(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPVORPERT(NFLEVL,KSTA:KEND)   ! spectral vorticity  increment due to backscatter
 !REAL(KIND=JPRB) :: ZSPDIVPERT(NFLEVL,KSTA:KEND)   ! spectral divergence increment due to backscatter
+REAL(KIND=JPRB) :: ZSPVORT(NFLEVL,KSTA:KEND)      ! spectral representation of vorticity forcing pattern
 REAL(KIND=JPRB) :: ZSPDIVBALPERT(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPDIVOMEGAPERT(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPTPERT(NFLEVL,KSTA:KEND) 
@@ -512,7 +511,7 @@ IF (NCONF == 1 &
 !           2.2  Diffusion when no stretching.
 
         ZDT=ABS(TDT)
-        CALL GSTATS(1031,0)
+        CALL GSTATS(1037,0)
 !$OMP  PARALLEL&
 !$OMP& PRIVATE(JLEV,ILEVG,JSP,IN,JGFL)
 
@@ -594,7 +593,7 @@ IF (NCONF == 1 &
 !$OMP END DO
 
 !$OMP END PARALLEL
-        CALL GSTATS(1031,1)
+        CALL GSTATS(1037,1)
 
       ENDIF
       ! I.1 Memory transfert for spectral HD tendencies
@@ -620,6 +619,7 @@ IF (NCONF == 1 &
     IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
       CALL DIR_TRANS(PSPSCALAR=SPSTREAM_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
       ! CALL DIR_TRANS(PSPSCALAR=SPVELPOT_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
+      IF (LSTOPH_SPBS_T) CALL DIR_TRANS(PSPSCALAR=SPTEMP_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTEMP)
 
       IF (LSPBSBAL) THEN
         ZCON1= RA**(-2)
@@ -663,12 +663,33 @@ IF (NCONF == 1 &
         IN=NVALUE(JSP)
         DO JLEV=1,NFLEVL
           ! convert streamfunction and velocity potential forcing to vorticity and divergence forcing
-          ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+          IF (LSTOPH_SPBS_VORT) THEN
+            ZSPVORPERT(JLEV,JSP)   =  SPSTREAM_FORC(JLEV,JSP)*TDT  ! SPSTREAM holds vorticity forcing
+          ELSE
+            ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+          ENDIF
           ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
         ENDDO
       ENDDO
+      IF (LSPBSNORM) THEN
+          CALL SPNORMBS(PSPVOR,PSPDIV*0._JPRB,ZSPVORPERT,ZSPVORPERT*0._JPRB,.FALSE.)
+      ENDIF
+
       PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)   !  add spectral stochastic vorticity increment
       ! PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVPERT(:,:)   !  add spectral stochastic divergence increment
+!      IF (LSTOPH_SPBS_T) PSPT(:,:) = PSPT(:,:) + SPTEMP_FORC(:,:)*TDT    ! 2nd attempt scheme
+   
+
+      IF (LSTOPH_SPBS_T) THEN
+        ZCON1= RA**(-1)
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+          DO JLEV=1,NFLEVL
+            PSPT(JLEV,JSP)=  PSPT(JLEV,JSP) + SPTEMP_FORC(JLEV,JSP)*IN*ZCON1*TDT
+          ENDDO
+        ENDDO
+      ENDIF
+
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -868,7 +889,8 @@ ENDIF
 !       STEPO -> TRANSINVH -> (new) TRANSINV_STOPH in the future,
 !       SPCHOR is not the right place to put spectral transforms!
 
-IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+2,NFRSTOPH_SPBS) == 0)) THEN
+IF (CDCONF == 'A'.AND.( ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+2,NFRSTOPH_SPBS) == 0)) &
+  & .OR. (LVORTCON .AND. MOD(NSTEP,NFRSTOPH_VC) == 0))) THEN
   ! compute horizontal vorticity gradients for +ve definite numerical diffusion scheme
   CALL INV_TRANS(PSPSCALAR=PSPVOR,KPROMA=NPROMA,LDSCDERS=.TRUE.,&
    &KVSETSC=NBSETLEV,PGP=GPVORTGRAD)
@@ -877,8 +899,22 @@ ENDIF
 ! Transform spectral 'pattern' fields to gridpoint fields
 IF (CDCONF == 'A'.AND.LSTOPH_SPBS.AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
   ! WRITE(NULOUT,*) 'spchor: convert psi forcing pattern to gridpoint space  at NSTEP=',NSTEP
-  CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  IF (LSTOPH_SPBS_VORT) THEN
+  ! make spectral pattern a vorticity field
+    ZCON1= RA**(-2)   
+    DO JSP=KSTA,KEND
+      IN=NVALUE(JSP)
+      DO JLEV=1,NFLEVL
+        ZSPVORT(JLEV,JSP)   = -SPSTREAM(JLEV,JSP)*IN*(IN+1)*ZCON1
+      ENDDO
+    ENDDO
+
+    CALL INV_TRANS(PSPSCALAR=ZSPVORT,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  ELSE
+    CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  ENDIF
   ! CALL INV_TRANS(PSPSCALAR=SPVELPOT,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
+  IF (LSTOPH_SPBS_T) CALL INV_TRANS(PSPSCALAR=SPTEMP,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTEMP)
 ENDIF
 
 IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN

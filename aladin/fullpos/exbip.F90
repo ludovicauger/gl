@@ -1,16 +1,5 @@
 SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPEZO , ONLY : NFPEG    
-USE YOMDFPB  , ONLY : HEFPBUF  ,NESTAHFP ,NELENHFP
-USE YOMCT0   , ONLY : NPROC
-
-#ifdef DOC
-
 !**** *EXBIP*  - Extract biperiodicised data
 
 !     PURPOSE.
@@ -62,7 +51,17 @@ USE YOMCT0   , ONLY : NPROC
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX
+USE YOMFPEZO , ONLY : NFPEG
+USE YOMDFPB  , ONLY : HEFPBUF  ,NESTAHFP ,NELENHFP
+USE YOMCT0   , ONLY : NPROC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -74,6 +73,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KDIM,KNFL)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+
+!     ------------------------------------------------------------------
+
 !     ZEZONE : extracted and field-distributed global extension zone
 !     ZWORK  : working array
 REAL(KIND=JPRB) :: ZWORK(KDIM), ZEZONE(NFPEG,KNFL)
@@ -81,14 +83,17 @@ REAL(KIND=JPRB) :: ZWORK(KDIM), ZEZONE(NFPEG,KNFL)
 INTEGER(KIND=JPIM) :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "extfpezo.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EXBIP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1. EXTRACT EXTENSION ZONE FROM BUFFER AND DISTRIBUTE TO "I/O" PROCS
 !        ----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EXBIP',0,ZHOOK_HANDLE)
 CALL EXTFPEZO(KNFG,KNFL,KFIELDS,HEFPBUF,NELENHFP,NESTAHFP,KBF,ZEZONE,KNFD, &
  & KFLDOFF)  
 
@@ -116,6 +121,7 @@ DO JFLD=1,KNFL
   ENDDO
   PREAL(1:ISUM,JFLD)=ZWORK(1:ISUM)
 ENDDO
-IF (LHOOK) CALL DR_HOOK('EXBIP',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EXBIP',1,ZHOOK_HANDLE)
 END SUBROUTINE EXBIP

@@ -150,10 +150,12 @@ else
   tables="$tables atovs atovs_pred atovs_body body bufr bufr_tables bufr_tables_desc"
   tables="$tables ddrs desc errstat hdr index poolmask reo3"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
-  tables="$tables sat satem satob scatt scatt_body"
+  tables="$tables sat satem satob scatt scatt_body smos"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
   tables="$tables timeslot_index update limb reo3_body"
   tables="$tables radar radar_body radar_station"
+  tables="$tables modsurf radiance allsky co2_sink cloud_sink iasi surfemiss"
+  tables="$tables auxiliary auxiliary_body surfemiss_body allsky_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -166,6 +168,17 @@ else
     ((uptraj += 1))
     tables="$tables update_$uptraj"
   done
+
+  jpmxenkf=100 # from source code of IFS ; see ifs/module/parcma.F90
+
+  enkf_count=0
+  while [[ $enkf_count -lt $jpmxenkf ]]
+  do
+    ((enkf_count += 1))
+    tables="$tables enkf_$enkf_count"
+  done
+
+
 fi
 
 ioass_cmd="$ODB_FEBINPATH/ioassign"

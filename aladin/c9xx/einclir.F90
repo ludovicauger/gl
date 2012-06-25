@@ -1,18 +1,5 @@
 SUBROUTINE EINCLIR
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
- & NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
- & SVEG     ,SMASK      
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGC    , ONLY : GM
-
-#ifdef DOC
 !**** *EINCLIR*
 
 !     PURPOSE.
@@ -60,23 +47,33 @@ USE YOMGC    , ONLY : GM
 !     A. Trojakova : 30/05/2006 new argument for ELISLAP
 !                    due to Bf for map factor addressing on multiproc
 ! S. Ivatek-Sahdan: 06-07-10 map factor for ELISLAP just for (C+I)
+!     ------------------------------------------------------------------
 
-#endif
-                          
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
+ & NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
+ & SVEG     ,SMASK
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGC    , ONLY : GM
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+!     JPBY : Extra-latitudes
+!          2 when INTER2 or INTER3 are used (even NDATY)
+!          1 when INTER4 or INTER5 are used (odd  NDATY)
+!     JPNCH: Number of fields to be processed.
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
 INTEGER(KIND=JPIM) :: JPNCH
 
 PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
-
-#ifdef DOC
-!     JPBY : Extra-latitudes 
-!          2 when INTER2 or INTER3 are used (even NDATY)
-!          1 when INTER4 or INTER5 are used (odd  NDATY)
-!     JPNCH: Number of fields to be processed.
-#endif
 
 ! Output array (C+I+E)
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH),ZPORT(JPNCH)
@@ -100,6 +97,8 @@ LOGICAL :: LLIMST, LLDATA, LLOPEN
 REAL(KIND=JPRB) :: ZSCALE, ZURBN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
@@ -109,11 +108,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "elislap.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLIR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-IF (LHOOK) CALL DR_HOOK('EINCLIR',0,ZHOOK_HANDLE)
 ZSCALE=1._JPRB
 ZURBN=5.E-3_JPRB
 
@@ -170,7 +170,7 @@ ZPORT(2)=1.E+6_JPRB
 ZPORT(3)=1.E+6_JPRB
 ZPORT(4)=1.E+6_JPRB
 
-!     AADIN file identifiers
+!     ALADIN file identifiers
 
 INUM=3
 IREP=0

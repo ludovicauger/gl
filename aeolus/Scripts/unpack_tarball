@@ -1,6 +1,31 @@
 #!/bin/csh
 
-if (-e $1) then
+# Note: non-gnu versions of tar often have problems unpacking tar files
+# created by gnutar (the only one available on many linux machines, 
+# including my KNMI workstation). The reason is that we have to use 
+# very long filenames (prescribed by ESA). 
+#
+# The old unix tar command often has a restriction of 100 characters 
+# on the file name, and 256 characters on path+file name that can be stored. 
+# The gnu version of tar allows longer names, but unix tar commands 
+# sometimes truncate the filenames when unpacking. Some unix tar versions
+# also allow more characters but use a modified fileformat not completely
+# compatible to the gnu tar version.
+# This especially may cause trouble for some expected files with 
+# OS+COMPILER extension in our test suite, and may cause failures of 
+# the test suite.
+# Therefore please use a gnu version of tar whenever it is available.
+#
+# For more info on different tar formats see:
+# http://www.gnu.org/software/tar/manual/html_section/Formats.html
+
+# Modifications:
+# 14-Aug-2009 J. de Kloe  added irix/irix64 case
+# 15-Jan-2010 J. de Kloe  made ECMWF cases more generic
+# 29-Jan-2010 J. de Kloe  moved selection of the tar executable to be used
+#                         to the Set_Systemsettings script
+
+if (-e "$1") then
   echo "unpacking tarzipped archive: $1"
 else
   echo "could not find tarzipped archive: $1"
@@ -9,57 +34,47 @@ else
   exit 1
 endif
 
-# The tr command converts to uppercase (translate)
-set OSNAME = `uname | tr '[a-z]' '[A-Z]' | tr -d " "`
-echo "operating system seems to be: $OSNAME"
-
-set HOSTNAME = `hostname | tr '[a-z]' '[A-Z]'`
-echo "hostname seems to be: $HOSTNAME"
-
 # tar zxf is not portable to all versions of tar
 # so use the 2 step approach below.
-# Note however that none gnu versions of tar have serious
+# Note however that none gnu versions of tar may have serious
 # problems with some long filenames in our binary datapack,
 # so when available gnutar should always be used.
 
 echo "making temporary copy of tar.gz file"
 \cp $1 temp.tar.gz
 
+# note that the backslash serves to undo any alias that might be
+# in place for the cp command. (a common one being "cp -i" which 
+# interactively asks permission for overwriting files; something
+# we don't want in this script)
+
 echo "making sure permission to write is set"
 chmod u+w temp.tar.gz
 
+# on many machines "gzip -d" is equivalent to "gunzip" but 
+# "gzip -d" seems just a little bit more portable.
 echo "unzipping temporary copy of tar.gz file"
-gunzip temp.tar.gz
+gzip -d temp.tar.gz
+
+# include Systemsettings to have access to the TAR_EXE variable
+if (-e "Systemsettings") then
+  set TAR_EXE = `cat Systemsettings|grep TAR_EXE|cut -d'=' -f2`
+else
+  if (-e "../Systemsettings") then
+    set TAR_EXE = `cat ../Systemsettings|grep TAR_EXE|cut -d'=' -f2`
+  else
+    if (-e "../../Systemsettings") then
+      set TAR_EXE = `cat ../../Systemsettings|grep TAR_EXE|cut -d'=' -f2`
+    else
+      echo "Systemsettings not found"
+      exit 1
+    endif
+  endif
+endif
 
 echo "untarring temporary tar.gz file"
-switch ($OSNAME)
-case "AIX":
-  switch ($HOSTNAME)
-  case "ECGATE":
-    # on ecgate use gnutar to prevent problems with long filenames !
-    # it is located in: /usr/local/bin/gnutar
-    gnutar xf temp.tar
-    breaksw
-  case "HPCD0103":
-  case "HPCE0105":
-    # on hpcd/hpce gnutar is located in /usr/local/bin
-    /usr/local/bin/tar xf temp.tar
-    breaksw
-  endsw
-breaksw
-case "SUNOS":
-  # on sun systems use gnutar
-  gnutar xvf temp.tar
-  breaksw
-case "LINUX":
-  # on linux systems (and all other?) just use tar
-  tar xvf temp.tar
-  breaksw
-case default
-  # on all others also try to use tar
-  tar xf temp.tar
-  breaksw
-endsw
+${TAR_EXE} xvf temp.tar
+
 
 echo "removing temporary copy of tar file"
 \rm temp.tar

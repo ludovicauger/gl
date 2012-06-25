@@ -1,23 +1,5 @@
 SUBROUTINE NNMI2(KTYPE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
- & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-USE YOMLAP   , ONLY : NASM0    ,NSTREL
-USE YOMDYN   , ONLY : TSTEP    ,TDT
-USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,LRPIMP   ,&
- & LTRANS   ,LSPNDG   ,LRGENE  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NSTTYP
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL  
-USE YOMCT1   , ONLY : N1SDI
-USE YOMCT3   , ONLY : NSTEP
-USE YOMMUL   , ONLY : N
-USE YOMMP    , ONLY : MYPROC   ,NUMVMO
-
 !**** *NNMI2* - Linear or non-linear 2D normal mode initialization for S.W.M.
 
 !     Purpose.   To perform the linear or non-linear normal mode
@@ -82,6 +64,27 @@ USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 !        R. El Khatib : 01-08-07 Pruning options
 !        K. Yessad (Aug 2009): prune TRAGEO.
 !***************************************************************************
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
+ & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
+USE YOMLAP   , ONLY : NASM0    ,NSTREL
+
+
+USE YOMDYN   , ONLY : TSTEP    ,TDT
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,LRPIMP   ,&
+ & LTRANS   ,LSPNDG   ,LRGENE  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NSTTYP
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL  
+
+USE YOMCT1   , ONLY : N1SDI
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMUL   , ONLY : N
+USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 
 IMPLICIT NONE
 

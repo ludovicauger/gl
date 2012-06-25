@@ -14,6 +14,11 @@ program PlotMieCoreAtmDBScanResult
   !  09-Jan-2008 J. de Kloe added SNR
   !  09-Jan-2008 J. de Kloe added rejection logic
   !  02-Feb-2009 J. de Kloe replaced prof_nr by obs_nr
+  !  10-Apr-2009 J. de Kloe added -Stat option
+  !  15-Jun-2009 J. de Kloe added a missing initialisation
+  !  14-Jul-2009 J. de Kloe added innerloop statistics and
+  !                         forcing of x or y scale ranges
+  !  29-Sep-2009 J. de Kloe added lat/lon selection
   !
   !  #]
   !  #[ modules used
@@ -23,10 +28,10 @@ program PlotMieCoreAtmDBScanResult
                             gp_create_plot, gp_close_plot, &
                             DataStyle_Lines, DataStyle_LinesPoints, &
                             DataStyle_Points, &
-                            gp_color_blue, &
-                            gp_line_full, &
+                            gp_color_blue, gp_color_red, gp_color_black, &
+                            gp_line_full, gp_line_dashed, gp_line_dotted, &
                             output_type_ps, output_type_eps, output_type_png,&
-                            gp_palette_white_blue
+                            gp_palette_white_blue, gp_add_hor_line
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Numerics, only: r8_, missing_indicator_real, missing_real
   USE ErrorHandler, only: no_error, error_cmdline_options, program_abort
@@ -42,8 +47,8 @@ program PlotMieCoreAtmDBScanResult
   integer,          parameter :: output_type    = output_type_png
 
   ! binning settings (used when producing contour plots)
-  integer, parameter :: NrSteps_x = 101
-  integer, parameter :: NrSteps_y = 101
+  integer, parameter :: NrSteps_x_default = 101
+  integer, parameter :: NrSteps_y_default = 101
 
   !  #]
   !  #[ parameters, variables and types
@@ -56,6 +61,9 @@ program PlotMieCoreAtmDBScanResult
   integer :: count_accepted, count_rejected, count_displayed
   logical :: do_contour_plot
   logical :: ForceZeroSymm
+  logical :: CalcStats
+  logical :: DontPlot
+  logical :: success
 
   integer, parameter :: maxlen_dataline = 512
   character(len=maxlen_dataline) :: dummyline, line
@@ -67,10 +75,29 @@ program PlotMieCoreAtmDBScanResult
   real(r8_)          :: Min_Val_x, Max_Val_x
   real(r8_)          :: Min_Val_y, Max_Val_y
   real(r8_)          :: xstep, ystep
-  integer            :: i
+  real(r8_)          :: mean_x, mean_y, std_x, std_y
+  real(r8_)          :: forceXscale_min, forceXscale_max
+  real(r8_)          :: forceYscale_min, forceYscale_max
+  real(r8_)          :: abs_max_x, abs_max_y
+  character(len=10)  :: format_x, format_y
+
+  integer :: NrSteps_x, NrSteps_y, nbins
+  integer :: nstd_bins
+  logical :: calc_std_bins
+  real(r8_), dimension(:), pointer :: std_values
+  real(r8_), dimension(:), pointer :: avg_values
+  real(r8_), dimension(:), pointer :: startval_y
+  real(r8_), dimension(:), pointer :: endval_y
+  integer,   dimension(:), pointer :: npoints
+  real(r8_), dimension(:), pointer :: xs,ys
+  real(r8_) :: sum_x, sum_dxsq, y_range, ymid_value
+  real(r8_) :: dx,dy
+  character(len=50) :: dataset_name
+
+  integer   :: i, j
   type(binned_2D_data_type) :: bin
-  real(r8_), dimension(NrSteps_x) :: xbin_array 
-  real(r8_), dimension(NrSteps_y) :: ybin_array 
+  real(r8_), dimension(:), pointer :: xbin_array 
+  real(r8_), dimension(:), pointer :: ybin_array 
 
   integer, parameter :: maxlen_varname = 50
   character(len=maxlen_varname) :: varname
@@ -110,7 +137,15 @@ program PlotMieCoreAtmDBScanResult
      real(r8_) :: FoundWindSpeed       ! derived from Mie Core Output
      real(r8_) :: Windspeed_Error      ! derived from Mie Core Output
      real(r8_) :: SNR                  ! derived from ACCD counts
-     character(len=maxlen_dataline) :: line
+     real(r8_) :: InnerLoopIt_minval       ! Mie Core output
+     real(r8_) :: InnerLoopIt_maxval       ! Mie Core output
+     real(r8_) :: InnerLoopIt_avgval       ! Mie Core output
+     real(r8_) :: InnerLoopIt_num_min_vals ! Mie Core output
+     real(r8_) :: latitude   ! Meta Data
+     real(r8_) :: longitude  ! Meta Data
+     integer   :: date       ! Meta Data
+     integer   :: time       ! Meta Data
+     character(len=maxlen_dataline) :: line ! all data catted together
   end type collected_data_type
 
   type(collected_data_type) :: all_data
@@ -125,6 +160,7 @@ program PlotMieCoreAtmDBScanResult
      character(len=maxlen_varname) :: varname
      real(r8_) :: min_allowed_value
      real(r8_) :: max_allowed_value
+     logical   :: abs_range
      integer   :: action
      type(restriction_type), pointer :: next_restriction
   end type restriction_type
@@ -132,7 +168,8 @@ program PlotMieCoreAtmDBScanResult
   ! possible actions for the restriction type
   integer, parameter :: action_undefined    = -1
   integer, parameter :: action_dont_use     =  1
-  integer, parameter :: action_display_info =  2
+  integer, parameter :: action_abs_dont_use =  2
+  integer, parameter :: action_display_info =  3
 
   type(restriction_list_type), pointer :: restriction_list
 
@@ -183,6 +220,20 @@ program PlotMieCoreAtmDBScanResult
   commentline="[undefined]"
   do_contour_plot = .false.
   ForceZeroSymm   = .false.
+  CalcStats       = .false.
+  DontPlot        = .false.
+
+  nullify(xbin_array,ybin_array)
+  NrSteps_x = NrSteps_x_default
+  NrSteps_y = NrSteps_y_default
+
+  calc_std_bins = .false.
+  nstd_bins     = -1
+
+  forceXscale_min = missing_indicator_real
+  forceXscale_max = missing_indicator_real
+  forceYscale_min = missing_indicator_real
+  forceYscale_max = missing_indicator_real
 
   !  #]
   !  #[ commandline handling
@@ -321,6 +372,42 @@ program PlotMieCoreAtmDBScanResult
         call Restriction_List_AddRange(restriction_list,varname,&
                                        Min_Val,Max_Val,action_dont_use)
         !  #]
+     case("-ar")
+        !  #[ handle -ar option
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing varname after commandline option: -ar"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,varname)
+
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Min_Val after commandline option: -ar"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) Min_Val
+
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Max_Val after commandline option: -ar"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) Max_Val
+
+        print *,"Using absval restriction for varname: "//trim(varname)//&
+             " min. value = ",Min_Val," max. value = ",Max_Val
+        call Restriction_List_AddAbsRange(restriction_list,varname,&
+                                          Min_Val,Max_Val,action_dont_use)
+        !  #]
      case("-sgt")
         !  #[ handle -sgt option
         current_arg_nr = current_arg_nr + 1
@@ -407,15 +494,113 @@ program PlotMieCoreAtmDBScanResult
         call Restriction_List_AddRange(restriction_list,varname,&
                                        Min_Val,Max_Val,action_display_info)
         !  #]
+     case("-forceXscale")
+        !  #[ handle -forceXscale option
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Min_Val after commandline option: "//&
+                "-forceXscale"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) forceXscale_min
+
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Max_Val after commandline option: "//&
+                "-forceXscale"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) forceXscale_max
+
+        print *,"Forcing x-scale to have the range: "//&
+             " min. value = ",forceXscale_min," max. value = ",forceXscale_max
+        !  #]
+     case("-forceYscale")
+        !  #[ handle -forceYscale option
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Min_Val after commandline option: "//&
+                "-forceYscale"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) forceYscale_min
+
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing Max_Val after commandline option: "//&
+                "-forceYscale"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) forceYscale_max
+
+        print *,"Forcing y-scale to have the range: "//&
+             " min. value = ",forceYscale_min," max. value = ",forceYscale_max
+        !  #]
      case("-cp")
         !  #[ handle -cp option
         print *,"Switching to contour plot mode"
         do_contour_plot = .true.
         !  #]
      case("-ZeroSymm")
-        !  #[ handle -cp option
+        !  #[ handle -ZeroSymm option
         print *,"Forcing axis symmetry around zero"
         ForceZeroSymm = .true.
+        !  #]
+     case("-Stats")
+        !  #[ handle -Stats option
+        print *,"Calculating statistics switched on"
+        CalcStats = .true.
+        !  #]
+     case("-StatsOnly")
+        !  #[ handle -StatsOnly option
+        print *,"Calculating statistics switched on"
+        CalcStats = .true.
+        print *,"Creation of plots switched off"
+        DontPlot  = .true.
+        !  #]
+     case("-nbins")
+        !  #[ handle -nbins option
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing <nbins> after commandline option: -nbins"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) nbins
+
+        print *,"Using nr of x,y bins: ",nbins
+        NrSteps_x = nbins
+        NrSteps_y = nbins
+        !  #]
+     case("-nstdbins")
+        !  #[ handle -nstd option
+        current_arg_nr = current_arg_nr + 1
+        if (current_arg_nr .gt. nr_of_arguments) then
+           print *,"ERROR: missing <nstd_bins> after commandline option:"//&
+                " -nstdbins"
+           call PrintUsage
+           call program_abort(error_cmdline_options,&
+                              "PlotMieCoreAtmDBScanResult")
+        end if
+        call getarg_aeolus(current_arg_nr,txt_val)
+        read(txt_val,*,err=777) nstd_bins
+
+        print *,"Using nr of std bins: ",nstd_bins
+        calc_std_bins = .true.
         !  #]
      case default
         !  #[ handle unknown arguments
@@ -432,6 +617,11 @@ program PlotMieCoreAtmDBScanResult
   ! test print
   call Restriction_List_Print(restriction_list)
 
+  if (do_contour_plot) then
+     ! allocate bin arrays
+     allocate(xbin_array(NrSteps_x))
+     allocate(ybin_array(NrSteps_y))
+  end if
   !  #]
   !  #[ read the input file
   fileunit = get_lun()
@@ -450,7 +640,10 @@ program PlotMieCoreAtmDBScanResult
         cycle
      end if
      
-     call Convert_Line_to_Data(line,all_data)
+     call Convert_Line_to_Data(line,all_data,success)
+
+     ! silently skip badly formatted lines
+     if (.not. success) cycle
 
      line_count = line_count+1
 
@@ -509,10 +702,136 @@ program PlotMieCoreAtmDBScanResult
      Max_Val_y = max(abs(Min_Val_y),abs(Max_Val_y))
      Min_Val_y = -Max_Val_y
   end if
-  
+
+  if (CalcStats) then
+     print *,"Calculating statistics:"
+     if (count_accepted .gt. 0) then
+        mean_x = sum(x)/size(x)
+        print *,"mean "//trim(name_var1)//" = ",mean_x
+        mean_y = sum(y)/size(y)
+        print *,"mean "//trim(name_var2)//" = ",mean_y
+        std_x = sqrt(sum((x-mean_x)**2)/size(x))
+        print *,"std_x "//trim(name_var1)//" = ",std_x
+        std_y = sqrt(sum((y-mean_y)**2)/size(y))
+        print *,"std_y "//trim(name_var2)//" = ",std_y
+     else
+        print *,"Sorry, no data passed the selection criteria"
+     end if
+  end if
+
+  if (calc_std_bins) then
+     nullify(avg_values,std_values,startval_y,endval_y,npoints)
+     allocate(avg_values(nstd_bins),std_values(nstd_bins),&
+              startval_y(nstd_bins), endval_y(nstd_bins), &
+              npoints(nstd_bins))
+
+     ! override the scales if requested
+     if (.not. missing_real(forceXscale_min)) Min_Val_x = forceXscale_min
+     if (.not. missing_real(forceXscale_max)) Max_Val_x = forceXscale_max
+     if (.not. missing_real(forceYscale_min)) Min_Val_y = forceYscale_min
+     if (.not. missing_real(forceYscale_max)) Max_Val_y = forceYscale_max
+     print *,"Std binning: Applying x-range: ",Min_Val_x,Max_Val_x
+     print *,"Std binning: Applying y-range: ",Min_Val_y,Max_Val_y
+
+     do i=1,nstd_bins
+        !print *,"doing std bin: ",i
+
+        ! safety catch
+        if (missing_real(Min_Val_y) .or. missing_real(Max_Val_y)) then
+           y_range = missing_indicator_real
+           ! choose values such that no points will ever be collected in them
+           startval_y(i) =  0._r8_
+           endval_y(i)   = -1._r8_
+        else
+           ! define in what y-ranges the data must be divided
+           y_range = Max_Val_y - Min_Val_y
+           startval_y(i) = Min_Val_y + y_range*(i-1)/nstd_bins
+           endval_y(i)   = Min_Val_y + y_range*(i  )/nstd_bins
+        end if
+
+        ! calculate the mean of each range
+        sum_x      = 0._r8_
+        npoints(i) = 0
+        do j=1,n
+           if ( (y(j) .ge. startval_y(i)) .and. &
+                (y(j) .lt. endval_y(i)  )       ) then
+              ! add datapoint
+              sum_x      = sum_x + x(j)
+              npoints(i) = npoints(i) + 1
+           end if
+        end do
+        if (npoints(i) .gt. 0) then
+           avg_values(i) = sum_x/npoints(i)
+        else
+           avg_values(i) = missing_indicator_real
+        end if
+
+        ! calculate the std of each range
+        if (npoints(i) .gt. 0) then
+           sum_dxsq = 0._r8_
+           do j=1,n
+              if ( (y(j) .ge. startval_y(i)) .and. &
+                   (y(j) .lt. endval_y(i)  )       ) then
+                 ! add datapoint
+                 sum_dxsq = sum_dxsq + (x(j)-avg_values(i))**2
+              end if
+           end do
+           if (npoints(i) .gt. 0) then
+              std_values(i) = sqrt(sum_dxsq/npoints(i))
+           else
+              std_values(i) = missing_indicator_real
+           end if
+        else
+           std_values(i) = missing_indicator_real
+        end if
+
+        ! print the result to stdout
+        abs_max_x = max(abs(Min_Val_x),abs(Max_Val_x))
+        format_x = "f8.4"
+        if (abs_max_x .gt.   100._r8_) format_x = "f8.3"
+        if (abs_max_x .gt.  1000._r8_) format_x = "f8.2"
+        if (abs_max_x .gt. 10000._r8_) format_x = "f8.1"
+        
+        abs_max_y = max(abs(Min_Val_y),abs(Max_Val_y))
+        format_y = "f8.4"
+        if (abs_max_y .gt.   100._r8_) format_y = "f8.3"
+        if (abs_max_y .gt.  1000._r8_) format_y = "f8.2"
+        if (abs_max_y .gt. 10000._r8_) format_y = "f8.1"
+        
+        if (npoints(i) .gt. 0) then
+           print "(a,i2,a,i7,2(a,"//trim(format_y)//&
+                ",1x),2(a,"//trim(format_x)//",1x))",&
+                "i=",i," n=",npoints(i),&
+                " y1=",startval_y(i)," y2=",endval_y(i),&
+                " avg=",avg_values(i)," std=",std_values(i) 
+        else
+           print "(a,i2,a,i7,2(a,"//trim(format_y)//",1x),a)",&
+                "i=",i," n=",npoints(i),&
+                " y1=",startval_y(i)," y2=",endval_y(i),&
+                " avg= [missing]  std= [missing]"
+        end if
+     end do
+
+  end if
+
+  ! a little switch to allow writing only the statistics output
+  ! without doing the actual plotting. Usefull when calling this program
+  ! from another script.
+  if (DontPlot) goto 221 ! goto cleaning-up stage
+
   !  #]
   !  #[ apply binning to enable creating contour plots
   if (do_contour_plot) then
+     ! override the scales if requested
+     if (.not. missing_real(forceXscale_min)) Min_Val_x = forceXscale_min
+     if (.not. missing_real(forceXscale_max)) Max_Val_x = forceXscale_max
+     if (.not. missing_real(forceYscale_min)) Min_Val_y = forceYscale_min
+     if (.not. missing_real(forceYscale_max)) Max_Val_y = forceYscale_max
+
+     print *,"Applying x-range: ",Min_Val_x,Max_Val_x
+     print *,"Applying y-range: ",Min_Val_y,Max_Val_y
+
+
       call init_2D_bin(bin, &
                       NrSteps_x, Min_Val_x, Max_Val_x, &
                       NrSteps_y, Min_Val_y, Max_Val_y, &
@@ -529,6 +848,9 @@ program PlotMieCoreAtmDBScanResult
   call gp_init_plot(gp,error_flag,output_type=output_type)
   if (error_flag .ne. no_error) goto 888
 
+  !print *,"First few elements var1: ",x(1:10)
+  !print *,"First few elements var2: ",y(1:10)
+
   if (do_contour_plot) then
      ! define some properties for this plot
      call gp_set_plot_property(gp,error_flag,&
@@ -541,21 +863,20 @@ program PlotMieCoreAtmDBScanResult
      if (error_flag .ne. no_error) goto 888
   
      ! add the dataset to the plot
-!  real(r8_), dimension(NrSteps_x) :: xbin_array 
-!  real(r8_), dimension(NrSteps_y) :: ybin_array 
      DO i=1,NrSteps_x
         xbin_array(i) = bin%minval_x + bin%StepSize_x*(i-1)
      END DO
      DO i=1,NrSteps_y
         ybin_array(i) = bin%minval_y + bin%StepSize_y*(i-1)
      END DO
-!stop 1
+
      call gp_add_3d_dataset(gp,&
           xbin_array,ybin_array,real(bin%data,r8_),error_flag,&
           name="",&
           linecolor=gp_color_blue,&
           linestyle=gp_line_full)
      if (error_flag .ne. no_error) goto 888
+
   else
      ! enlarge the range a bit to prevent points from 
      ! ending up at the axis lines
@@ -566,6 +887,15 @@ program PlotMieCoreAtmDBScanResult
      Min_Val_y = Min_Val_y - ystep
      Max_Val_y = Max_Val_y + ystep
 
+     ! override the scales if requested
+     if (.not. missing_real(forceXscale_min)) Min_Val_x = forceXscale_min
+     if (.not. missing_real(forceXscale_max)) Max_Val_x = forceXscale_max
+     if (.not. missing_real(forceYscale_min)) Min_Val_y = forceYscale_min
+     if (.not. missing_real(forceYscale_max)) Max_Val_y = forceYscale_max
+
+     print *,"Applying x-range: ",Min_Val_x,Max_Val_x
+     print *,"Applying y-range: ",Min_Val_y,Max_Val_y
+
      ! define some properties for this plot
      call gp_set_plot_property(gp,error_flag,&
           title=trim(name_var1)//" plotted against "//trim(name_var2),&
@@ -574,13 +904,85 @@ program PlotMieCoreAtmDBScanResult
           yrange=(/Min_Val_y,Max_Val_y/))
      if (error_flag .ne. no_error) goto 888
   
-     ! add the dataset to the plot
      call gp_add_dataset(gp,x,y,error_flag,&
-          name="",&
+          name="individual rangebin results",&
           linecolor=gp_color_blue,&
           linestyle=gp_line_full,&
           datastyle=DataStyle_Points)
      if (error_flag .ne. no_error) goto 888
+
+     ! add a stdev lines to the plot
+     if (calc_std_bins) then
+        nullify(xs,ys)
+        allocate(xs(13),ys(13))
+        stdbinloop: do i=1,nstd_bins
+           ! define in what y-ranges the data must be divided
+           !y_range = Max_Val_y - Min_Val_y
+           !startval_y = Min_Val_y + y_range*(i-1)/nstd_bins
+           !endval_y   = Min_Val_y + y_range*(i  )/nstd_bins
+
+           ! dont do this for now, since dotted and dashed lines
+           ! seem not functional for png plots ...
+           !if (i.eq.1) then
+           !   call gp_add_hor_line(gp,startval_y,error_flag,&
+           !                        gp_color_black,gp_line_dotted)
+           !   if (error_flag .ne. no_error) goto 888
+           !end if
+           !call gp_add_hor_line(gp,endval_y,error_flag,&
+           !                     gp_color_black,gp_line_dotted)
+           !if (error_flag .ne. no_error) goto 888
+
+           if (npoints(i) .gt. 1) then
+              y_range     = endval_y(i) - startval_y(i)
+              ymid_value = (startval_y(i)+endval_y(i))/2._r8_
+
+              dy = y_range/3._r8_
+              dx = dy*(Max_Val_x-Min_Val_x)/(Max_Val_y-Min_Val_y)!*3._r8_/4._r8_
+
+              xs(1)  = avg_values(i) - std_values(i)
+              xs(2)  = avg_values(i) - std_values(i)
+              xs(3)  = avg_values(i) - std_values(i)
+
+              xs(4)  = avg_values(i) - dx/2
+              xs(5)  = avg_values(i)
+              xs(6)  = avg_values(i) + dx/2
+              xs(7)  = avg_values(i) 
+              xs(8)  = avg_values(i) - dx/2
+              xs(9)  = avg_values(i) 
+              xs(10) = avg_values(i) + dx/2
+              
+              xs(11) = avg_values(i) + std_values(i)
+              xs(12) = avg_values(i) + std_values(i)
+              xs(13) = avg_values(i) + std_values(i)
+              
+              ys(1)  = startval_y(i)
+              ys(2)  = endval_y(i)
+              ys(3)  = ymid_value
+
+              ys(4)  = ymid_value
+              ys(5)  = ymid_value + dy/2
+              ys(6)  = ymid_value
+              ys(7)  = ymid_value + dy/2
+              ys(8)  = ymid_value
+              ys(9)  = ymid_value - dy/2
+              ys(10) = ymid_value
+
+              ys(11) = ymid_value
+              ys(12) = endval_y(i)
+              ys(13) = startval_y(i)
+              
+              dataset_name(:) = ' '
+              if (i.eq.1) dataset_name = "std"
+              call gp_add_dataset(gp,xs,ys,error_flag,&
+                   name=trim(dataset_name),&
+                   linecolor=gp_color_red,&
+                   linestyle=gp_line_full,&
+                   datastyle=DataStyle_Lines)
+              if (error_flag .ne. no_error) goto 888
+           end if
+        end do stdbinloop
+        deallocate(xs,ys)
+     end if ! calc_std_bins
   end if
 
   ! create the plot and write it to a postscript file
@@ -592,6 +994,8 @@ program PlotMieCoreAtmDBScanResult
 
   !  #]
   !  #[ clean up
+221 continue
+
   call DynamicArray_Delete(dyn_arr)
   call Restriction_List_Delete(restriction_list)
   deallocate(dyn_arr)
@@ -599,6 +1003,12 @@ program PlotMieCoreAtmDBScanResult
   deallocate(restriction_list)
   if (do_contour_plot) then
      call close_2D_bin(bin)
+     deallocate(xbin_array)
+     deallocate(ybin_array)
+  end if
+  if (calc_std_bins) then
+     deallocate(std_values,avg_values,npoints,&
+                startval_y,endval_y)
   end if
   !  #]
   !  #[ error handlers
@@ -626,18 +1036,26 @@ contains
   subroutine PrintUsage
     !  #[
     implicit none
+
     print *,"Usage:"
     print *,"PlotMieCoreAtmDBScanResult -f <InputFilename>"
     print *,"      -var1 <variable for x axis>"
     print *,"      -var2 <variable for y axis>"
-    print *,"      -gt <varname> Min_Val"
-    print *,"      -lt <varname> Max_Val"
-    print *,"      -r  <varname> Min_Val Max_Val"
+    print *,"      -gt  <varname> Min_Val"
+    print *,"      -lt  <varname> Max_Val"
+    print *,"      -r   <varname> Min_Val Max_Val"
+    print *,"      -ar  <varname> Min_Val Max_Val"
     print *,"      -sgt <varname> Min_Val"
     print *,"      -slt <varname> Max_Val"
     print *,"      -sr  <varname> Min_Val Max_Val"
+    print *,"      -forceXscale Min_Val Max_Val"
+    print *,"      -forceYscale Min_Val Max_Val"
     print *,"      -cp"
     print *,"      -ZeroSymm"
+    print *,"      -Stats"
+    print *,"      -StatsOnly"
+    print *,"      -nbins <nbins>"
+    print *,"      -nstdbins <nstd_bins>"
     print *,""
     print *,"Possible variable names are:"
     print *,"    Windspeed_Error   [derived from input-output]"
@@ -656,33 +1074,54 @@ contains
     print *,"    PeakOverOffset    [derived from mie core fit result]"
     print *,"    Offset            [mie core fit result]"
     print *,"    PeakHeight        [mie core fit result]"
+    print *,"    InnerLoopIt_minval       [mie core fit result]"
+    print *,"    InnerLoopIt_maxval       [mie core fit result]"
+    print *,"    InnerLoopIt_avgval       [mie core fit result]"
+    print *,"    InnerLoopIt_num_min_vals [mie core fit result]"
+    print *,"    latitude  [meta data]"
+    print *,"    longitude [meta data]"
+    print *,"    date      [meta data]"
+    print *,"    time      [meta data]"
     print *,""
     print *,"Possible switches:"
-    print *,"-var1/-var2: select which variable to use for the x/y axis"
-    print *,"-gt:         discard all points that have a value of var"
-    print *,"             below this Min_Val"
-    print *,"-lt:         discard all points that have a value of var"
-    print *,"             above this Min_Val"
-    print *,"-r:          discard all points that are outside the"
-    print *,"             range Min_Val-Max_Val"
-    print *,"-sgt:        same as -gt but now don't select, but print"
-    print *,"             some information"
-    print *,"-slt:        same as -lt but now don't select, but print"
-    print *,"             some information"
-    print *,"-sr:         same as -r but now don't select, but print"
-    print *,"             some information"
-    print *,"-cp          do a contour plot"
-    print *,"-ZeroSymm    enforce symmetry of the x,y ranges around zero"
+    print *,"-var1/-var2:  select which variable to use for the x/y axis"
+    print *,"-gt:          discard all points that have a value of var"
+    print *,"              below this Min_Val"
+    print *,"-lt:          discard all points that have a value of var"
+    print *,"              above this Min_Val"
+    print *,"-r:           discard all points that are outside the"
+    print *,"              range Min_Val-Max_Val"
+    print *,"-ar:          discard all points that have abs() value outside"
+    print *,"              the range Min_Val-Max_Val"
+    print *,"              (this option is mainly intended to allow selection"
+    print *,"               on climate zones, like -40..-20 AND +20..+40)"
+    print *,"-sgt:         same as -gt but now don't select, but print"
+    print *,"              some information"
+    print *,"-slt:         same as -lt but now don't select, but print"
+    print *,"              some information"
+    print *,"-sr:          same as -r but now don't select, but print"
+    print *,"              some information"
+    print *,"-forceXscale: force x axis plot scaling "
+    print *,"-forceYscale: force y axis plot scaling "
+    print *,"-cp           do a contour plot"
+    print *,"-ZeroSymm     enforce symmetry of the x,y ranges around zero"
+    print *,"-Stats        calculate some statistics (mean, std)"
+    print *,"-StatsOnly:   calculate some statistics (mean, std)"
+    print *,"              AND switch off production of a plot."
+    print *,"-nbins        define binning array size for contour plots"
+    print *,"-nstdbins     define how much std bins must be used"
     print *,""
+
   end subroutine PrintUsage
     !  #]
   !------------------------------------------------------
   !----- routines to handle the collected_data_type -----
   !------------------------------------------------------
-  subroutine Convert_Line_to_Data(line,all_data)
+  subroutine Convert_Line_to_Data(line,all_data,success)
     !  #[
     character(len=*), intent(in) :: line
     type(collected_data_type), intent(out) :: all_data
+    logical, intent(out) :: success
 
     ! these are written as integer/logical to the ascii file
     ! and will be converted to reals before storing in the data structure
@@ -690,6 +1129,10 @@ contains
     integer   :: bin_nr
     logical   :: ValFlag
     integer   :: NumIt 
+
+    integer :: InnerLoopIt_minval
+    integer :: InnerLoopIt_maxval
+    integer :: InnerLoopIt_num_min_vals
 
     read(line,*,err=997,end=996) &
          obs_nr,              & ! observation number
@@ -718,11 +1161,24 @@ contains
          NumIt,               & ! Mie Core output
          all_data%FoundWindSpeed, &  ! derived from Mie Core Output
          all_data%Windspeed_Error, & ! derived from Mie Core Output
-         all_data%SNR
-    
+         all_data%SNR, &
+         InnerLoopIt_minval, &          ! Mie Core output
+         InnerLoopIt_maxval, &          ! Mie Core output
+         all_data%InnerLoopIt_avgval, & ! Mie Core output
+         InnerLoopIt_num_min_vals, &    ! Mie Core output    
+         all_data%latitude, &   ! meta-data
+         all_data%longitude, &  ! meta-data
+         all_data%date, &       ! meta-data
+         all_data%time          ! meta-data
+
     all_data%obs_nr = real(obs_nr,r8_)
     all_data%bin_nr = real(bin_nr,r8_)
     all_data%NumIt  = real(NumIt,r8_)
+
+    all_data%InnerLoopIt_minval       = real(InnerLoopIt_minval ,r8_)
+    all_data%InnerLoopIt_maxval       = real(InnerLoopIt_maxval,r8_)
+    all_data%InnerLoopIt_num_min_vals = real(InnerLoopIt_num_min_vals,r8_)
+
     all_data%line   = line
     
     ! NOTE that the ValFlag contains the result of a quality check
@@ -738,17 +1194,20 @@ contains
     all_data%ValFlag = 0._r8_ ! assume false [=0]
     if (ValFlag) all_data%ValFlag = 1._r8_
 
+    success = .true.
     return
     
 996 print *,"ERROR: could not decipher input line: "//&
             trim(line)
     print *,"It seems to have not enough numbers..."
-    stop 1
+    success = .false.
+    return
 
 997 print *,"ERROR: could not decipher input line: "//&
             trim(line)
     print *,"Maybe it has some stars in it due to wrong formatting ???"
-    stop 1
+    success = .false.
+    return
 
   end subroutine Convert_Line_to_Data
     !  #]
@@ -758,6 +1217,8 @@ contains
     type(collected_data_type), intent(in) :: all_data
     real(r8_)                             :: var ! result
     
+    var = missing_indicator_real
+
     select case(varname)
     case("Windspeed_Error")
        var = all_data%Windspeed_Error
@@ -796,6 +1257,22 @@ contains
        var = all_data%Offset
     case("PeakHeight")
        var = all_data%PeakHeight
+    case("InnerLoopIt_minval")
+       var = all_data%InnerLoopIt_minval
+    case("InnerLoopIt_maxval")
+       var = all_data%InnerLoopIt_maxval
+    case("InnerLoopIt_avgval")
+       var = all_data%InnerLoopIt_avgval
+    case("InnerLoopIt_num_min_vals")
+       var = all_data%InnerLoopIt_num_min_vals
+    case("latitude")
+       var = all_data%latitude
+    case("longitude")
+       var = all_data%longitude
+    case("date")
+       var = all_data%date
+    case("time")
+       var = all_data%time
     case default
        print *,"ERROR: invalid value for varname: "//trim(varname)
        call PrintUsage()
@@ -1057,6 +1534,7 @@ contains
     restriction%varname           = varname
     restriction%min_allowed_value = Min_Val
     restriction%max_allowed_value = missing_indicator_real
+    restriction%abs_range         = .false.
     restriction%action            = action
     nullify(restriction%next_restriction)
 
@@ -1083,6 +1561,7 @@ contains
     restriction%varname           = varname
     restriction%min_allowed_value = missing_indicator_real
     restriction%max_allowed_value = Max_Val
+    restriction%abs_range         = .false.
     restriction%action            = action
     nullify(restriction%next_restriction)
 
@@ -1110,6 +1589,7 @@ contains
     restriction%varname           = varname
     restriction%min_allowed_value = Min_Val
     restriction%max_allowed_value = Max_Val
+    restriction%abs_range         = .false.
     restriction%action            = action
     nullify(restriction%next_restriction)
 
@@ -1117,6 +1597,34 @@ contains
     call Restriction_List_Add(restriction_list,restriction)
 
   end subroutine Restriction_List_AddRange
+    !  #]
+  subroutine Restriction_List_AddAbsRange(restriction_list,varname,&
+                                          Min_Val,Max_Val,action)
+    !  #[
+    type(restriction_list_type),   pointer :: restriction_list ! modified
+    character(len=maxlen_varname), intent(in) :: varname ! input
+    real(r8_),                     intent(in) :: Min_Val  ! input
+    real(r8_),                     intent(in) :: Max_Val  ! input
+    integer,                       intent(in) :: action  ! input
+
+    ! local variables
+    type(restriction_type), pointer :: restriction
+
+    nullify(restriction)
+    allocate(restriction)
+
+    ! fill the new restriction
+    restriction%varname           = varname
+    restriction%min_allowed_value = Min_Val
+    restriction%max_allowed_value = Max_Val
+    restriction%abs_range         = .true.
+    restriction%action            = action
+    nullify(restriction%next_restriction)
+
+    ! add the next restriction to the linked list
+    call Restriction_List_Add(restriction_list,restriction)
+
+  end subroutine Restriction_List_AddAbsRange
     !  #]
   subroutine Restriction_List_Print(restriction_list)
     !  #[
@@ -1141,10 +1649,17 @@ contains
           action_txt = "undefined"
        end select
 
-       print *,"varname = ["//trim(this_restriction%varname)//"] "//&
-            " Min_Val=",this_restriction%min_allowed_value,&
-            " Max_Val=",this_restriction%max_allowed_value,&
-            " action = ",trim(action_txt)
+       if (this_restriction%abs_range) then
+          print *,"varname = abs(["//trim(this_restriction%varname)//"]) "//&
+               " Min_Val=",this_restriction%min_allowed_value,&
+               " Max_Val=",this_restriction%max_allowed_value,&
+               " action = ",trim(action_txt)
+       else
+          print *,"varname = ["//trim(this_restriction%varname)//"] "//&
+               " Min_Val=",this_restriction%min_allowed_value,&
+               " Max_Val=",this_restriction%max_allowed_value,&
+               " action = ",trim(action_txt)
+       end if
 
        ! move on to the next one
        this_restriction => this_restriction%next_restriction
@@ -1205,6 +1720,13 @@ contains
 
        ! get the variable value associated with this restriction
        var = GetVarByName(all_data,this_restriction%varname)
+
+       ! apply the selection on the abs() values of the data
+       ! (usefull for selecting climate zones on latitude
+       !  like -40..-20 AND +20..+40"
+       if (this_restriction%abs_range) &
+            var = abs(var)
+
        if (this_restriction%action .eq. action_display_info) &
             display_action_found = .true.
 

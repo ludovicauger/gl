@@ -24,6 +24,10 @@ NOTICE
 %include <setup.h>
 %include <tmpdir.h>
 
+cat  >$TMPDIR/get_exe <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
 cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
@@ -32,37 +36,48 @@ chmod u+x $TMPDIR/*
 
 export NPES=%NPES%
 
+set -a
+
+FSFAMILY=%FSFAMILY%
+
+set +a
+
 #=======================================================================
 # Prepare namelist for adjoint sensitivity run
 #=======================================================================
 
-fcstep=%SENSADJSTEP%    # time range in hours of the sensitivity fc
+fcstep=$SENSFCSTEP       # time range in hours of the sensitivity fc
 rftype=%RFTYPE%         # mars type and step of the verifying state
 rfstep=%RFSTEP%
 
-nref=$((SENSADJSTEP*3600/SENSADJTSTEP))       # total timesteps in fc
-half=$((SENSADJSTEP/2*3600/SENSADJTSTEP))     # post-processing frequency
+nref=$((SENSFCSTEP*3600/SENSADJTSTEP))       # total timesteps in fc
+half=$((3600/2*SENSFCSTEP/SENSADJTSTEP))     # post-processing frequency
 typeset -Z6 middle=$half
 typeset -Z6 final=$nref
 
-lmini=true
+lmini=false
 [[ $TASK = J3 ]] && { lmini=false ;}    #do not minimize J3 cost-function
 
-if [[ "$SENSADJADVEC" = "euler" ]] ; then
-  advflag="-a eul"
+######  advection scheme is semi-lagrangian
+advflag="-a sli"
+
+######    Diagnostic=1 for SGAN and Diagnostic=2 for SGBack
+if [[ $TASK = J1 ]] ; then
+   njdiag=1
 else
-  advflag="-a sli"
+   njdiag=2
 fi
+
 
 cat << EOF | cut -f1 -d'#' > namelist
  &NAMLCZ
-   LOCNORM=.TRUE.,        # limits of forecast cost-function mask:
+   LOCNORM=.FALSE.,        # limits of forecast cost-function mask:
    ALAT1=90.,             # N limit
-   ALAT3=30.,             # S limit
+   ALAT3=-90.,             # S limit
    ALON1=0.,              # W limit in [0,360]
    ALON3=360.,            # E limit in [0,360] (E<W will span Greenwich)
    NLEVMIN=1,             # topmost model level
-   NLEVMAX=${SENSADJLEV}, # bottommost model level
+   NLEVMAX=$LEVELS, # bottommost model level
    LFORCE=false,          
    COEQTERM=0.0,
  /
@@ -74,7 +89,7 @@ cat << EOF | cut -f1 -d'#' > namelist
  /
  &NAMGRIB
    NLOCGRB=7,
-   NJDIAG=`echo $TASK | cut -c2`,
+   NJDIAG=$njdiag,
    NJDOMAI=2,
  /
  &NAMCT0
@@ -97,18 +112,14 @@ cat << EOF | cut -f1 -d'#' > namelist
    NPPFILES=6,
  /
  &NAMDIM
-   LCLDPIN=.F.,
    NPROMA=-24,
  /
  &NAMGFL
-   YQ_NL%%LSP=true,
    YQ_NL%%LGP=false,
-   YI_NL%%LGP=true,
-   YL_NL%%LGP=true,
-   YA_NL%%LGP=true,
+   YQ_NL%%LSP=true,
  /
  &NAMVAR
-   LTEST=.F., LTOVSCV=.F., LGRASCAL=.T., LJC=.F.,
+   LTEST=.F., LREFINC=.T., LTOVSCV=.F., LGRASCAL=.F., LJC=.F.,
    NITER=$SENSITER, NSIMU=$(( SENSITER + 1 )), NINFRA=5,
    NREFTS(0)=1, NREFTS(1)=1, NFRREF=$nref,
    LTRAJGP=.F.,
@@ -126,13 +137,16 @@ cat << EOF | cut -f1 -d'#' > namelist
    NEINI=0,
  /
  &NAMTRAJP
-  LETRAJP=false,
+  LETRAJP=true,
   LEVDIF2=true,
   LECOND2=true,
   LEGWDG2=true,
   LERADI2=true,
   LERADS2=true,
   LECUMF2=true,
+ /
+ &NAMPPC
+  NO2DGG=0,
  /
 EOF
 
@@ -156,15 +170,21 @@ cat namelist
 ln -s ${WDIR}/shml${SENSADJRES}          ICMSH${EXPVER}IMIN
 ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}IMIN
 
-# Reference state to compute the forecast error
-ln -s ${WDIR}/adj${SENSADJRES}h${rfstep} ICMRF${EXPVER}0000
+# File containing the forecast error: fc - an (retrieved in m1)
+if [[ $TASK = J1 ]] ; then
+   ln -s ${WDIR}/adj${SENSADJRES}h${rfstep}  ICMRF${EXPVER}0000
+else
+   ln -s ${WDIR}/adj2${SENSADJRES}h${rfstep} ICMRF${EXPVER}0000
+fi
 
 # Actual forecast state
-ln -s ${WDIR}/adj${SENSADJRES}h${fcstep} ICMSH${EXPVER}INIT
+ln -s ${WDIR}/shml${SENSADJRES} ICMSH${EXPVER}INIT
 
-# I am not sure what these are for, but they do not hurt.
+#INIT grid point surface fields same (for now) as IMIN
+#INIUA contains prognostic upperair fields (Clouds, Liquid water path..)
 ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}INIT
 ln -s ${WDIR}/ggml${SENSADJRES}          ICMGG${EXPVER}INIUA
+ln -s ${WDIR}/ggml${SENSADJRES}          ICMGG${EXPVER}IMIUA
 
 rm  -f rtable*
 ln  -s $DATA/ifs/rtable* .
@@ -176,13 +196,14 @@ sensdate=$( substring $BASETIME 1 8)
 senshour=$( substring $BASETIME 9 10)
 
 rmfdb -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
-      -t scanf -diagnostic 1
+      -t scanf -diagnostic $njdiag
 
 #=======================================================================
 # Run the adjoint model
 #=======================================================================
 
-run_parallel $BINS/ifsMASTER -c 801 -f h$SENSADJSTEP -t $SENSADJTSTEP \
+get_exe -f ifsMASTER
+run_parallel ifsMASTER -c 801 -f h$SENSFCSTEP -t $SENSADJTSTEP \
           -v ecmwf -e $EXPVER $advflag >stdo.lst 2>stderr.lst || \
 {
     banner "FC failed"
@@ -209,20 +230,20 @@ set -e
 ls -l
 ls -l $WDIR
 
-cp MG${EXPVER}000-000000 ${WDIR}/MGh48${TASK}
-cp MG${EXPVER}000-$final ${WDIR}/MGh00${TASK}
+cp MG${EXPVER}000-000000 ${WDIR}/MG${sensdate}${senshour}${TASK}
+cp MG${EXPVER}000-$final ${WDIR}/MG${sensdate}${senshour}${nref}${TASK}
 
 for i in MG${EXPVER}000-000000  MG${EXPVER}000-$final
 do
-  makedb -v $EXPVER $i
+ grib2fdb  -f $i
 done
 
 if [[ $TASK != J3 ]] ; then
   count=0
   while [[ $(( count += 1 )) -le $SENSITER ]] ; do
     typeset -Z2 j=$count
-    cp MI${EXPVER}0$j+000000 ${WDIR}/MIs$j${TASK}
-    makedb -v $EXPVER MI${EXPVER}0$j+000000
+    cp MISH${EXPVER}0$j+000000 ${WDIR}/MIs$j${TASK}
+    grib2fdb -f MISH${EXPVER}0$j+000000
   done
 fi
 

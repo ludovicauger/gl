@@ -7,6 +7,7 @@ Output to stdout was:
  ===
  Testing type: Geolocation_Bin_type
  Print routine start
+REALABSACC(1.1)
 Test_Bin%Latitude_Start   = +0000000123 [10^-6 degN]
 Test_Bin%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Bin%Latitude_COG     = [missing] [10^-6 degN]
@@ -16,6 +17,7 @@ Test_Bin%Longitude_COG    = [missing] [10^-6 degE]
 Test_Bin%Altitude_Bottom  = -0000000789 [m]
 Test_Bin%Altitude_Top     = [missing] [m]
 Test_Bin%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Bin%LOS_Azimuth      = 123.0000000000000 [deg]
 Test_Bin%LOS_Elevation    = [missing] [deg]
@@ -25,6 +27,7 @@ ENDREALACC
  GetByteSize_Geoloc_Height_Bin() =            60
  1st reading result for: Geoloc_Height_Bin
  Print routine start
+REALABSACC(1.1)
 Test_Bin%Latitude_Start   = +0000000123 [10^-6 degN]
 Test_Bin%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Bin%Latitude_COG     = [missing] [10^-6 degN]
@@ -34,6 +37,7 @@ Test_Bin%Longitude_COG    = [missing] [10^-6 degE]
 Test_Bin%Altitude_Bottom  = -0000000789 [m]
 Test_Bin%Altitude_Top     = [missing] [m]
 Test_Bin%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Bin%LOS_Azimuth      = 123.0000000000000 [deg]
 Test_Bin%LOS_Elevation    = [missing] [deg]
@@ -44,6 +48,7 @@ ENDREALACC
  ===
  Testing type: Geolocation_type
  Print routine start
+REALABSACC(1.1)
 Test_Geolocation%Height_Bin(01)%Latitude_Start   = +0000000124 [10^-6 degN]
 Test_Geolocation%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Geolocation%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -53,11 +58,13 @@ Test_Geolocation%Height_Bin(01)%Longitude_COG    = [missing] [10^-6 degE]
 Test_Geolocation%Height_Bin(01)%Altitude_Bottom  = -0000000788 [m]
 Test_Geolocation%Height_Bin(01)%Altitude_Top     = [missing] [m]
 Test_Geolocation%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Geolocation%Height_Bin(01)%LOS_Azimuth      = 124.0000000000000 [deg]
 Test_Geolocation%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 Test_Geolocation%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 Test_Geolocation%Height_Bin(02)%Latitude_Start   = +0000000125 [10^-6 degN]
 Test_Geolocation%Height_Bin(02)%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Geolocation%Height_Bin(02)%Latitude_COG     = [missing] [10^-6 degN]
@@ -67,14 +74,17 @@ Test_Geolocation%Height_Bin(02)%Longitude_COG    = [missing] [10^-6 degE]
 Test_Geolocation%Height_Bin(02)%Altitude_Bottom  = -0000000787 [m]
 Test_Geolocation%Height_Bin(02)%Altitude_Top     = [missing] [m]
 Test_Geolocation%Height_Bin(02)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Geolocation%Height_Bin(02)%LOS_Azimuth      = 125.0000000000000 [deg]
 Test_Geolocation%Height_Bin(02)%LOS_Elevation    = [missing] [deg]
 Test_Geolocation%Height_Bin(02)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 Test_Geolocation%Lat_of_DEM_Intersection  = +0000000033 [10^-6 degN]
 Test_Geolocation%Lon_of_DEM_Intersection  = +0000000044 [10^-6 degE]
 Test_Geolocation%Alt_of_DEM_Intersection  = +0000000055 [m]
+ENDREALABSACC
  Print routine end
  GetByteSize_Geolocation() =           132
  Write_Geolocation: size(Geolocation%Height_Bin) =            2
@@ -82,6 +92,7 @@ Test_Geolocation%Alt_of_DEM_Intersection  = +0000000055 [m]
  Read_Geolocation: size(Geolocation%Height_Bin) =            2
  done with Read_Geolocation
  Print routine start
+REALABSACC(1.1)
 Test_Geolocation%Height_Bin(01)%Latitude_Start   = +0000000124 [10^-6 degN]
 Test_Geolocation%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Geolocation%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -91,11 +102,13 @@ Test_Geolocation%Height_Bin(01)%Longitude_COG    = [missing] [10^-6 degE]
 Test_Geolocation%Height_Bin(01)%Altitude_Bottom  = -0000000788 [m]
 Test_Geolocation%Height_Bin(01)%Altitude_Top     = [missing] [m]
 Test_Geolocation%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Geolocation%Height_Bin(01)%LOS_Azimuth      = 124.0000000000000 [deg]
 Test_Geolocation%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 Test_Geolocation%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 Test_Geolocation%Height_Bin(02)%Latitude_Start   = +0000000125 [10^-6 degN]
 Test_Geolocation%Height_Bin(02)%Latitude_Stop    = [missing] [10^-6 degN]
 Test_Geolocation%Height_Bin(02)%Latitude_COG     = [missing] [10^-6 degN]
@@ -105,14 +118,17 @@ Test_Geolocation%Height_Bin(02)%Longitude_COG    = [missing] [10^-6 degE]
 Test_Geolocation%Height_Bin(02)%Altitude_Bottom  = -0000000787 [m]
 Test_Geolocation%Height_Bin(02)%Altitude_Top     = [missing] [m]
 Test_Geolocation%Height_Bin(02)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 Test_Geolocation%Height_Bin(02)%LOS_Azimuth      = 125.0000000000000 [deg]
 Test_Geolocation%Height_Bin(02)%LOS_Elevation    = [missing] [deg]
 Test_Geolocation%Height_Bin(02)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 Test_Geolocation%Lat_of_DEM_Intersection  = +0000000033 [10^-6 degN]
 Test_Geolocation%Lon_of_DEM_Intersection  = +0000000044 [10^-6 degE]
 Test_Geolocation%Alt_of_DEM_Intersection  = +0000000055 [m]
+ENDREALABSACC
  Print routine end
  Done testing type: Geolocation_type
  ===
@@ -158,6 +174,7 @@ test_L2B_Geoloc_ADS [seems not associated]
 test_L2B_Geoloc_ADS%Start_of_Obs_DateTime = 31-DEC-2006 23:59:29.999000
 test_L2B_Geoloc_ADS%N_Obs_Mie_Actual      = +00002
 test_L2B_Geoloc_ADS%N_Obs_Rayleigh_Actual = +00003
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_Start   = +0000000124 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -167,11 +184,13 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_Bottom  = -0000000788 [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Azimuth      = 124.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_Start   = +0000000147 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -181,14 +200,18 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_Bottom  = -0000000765 [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Azimuth      = 147.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Lat_of_DEM_Intersection  = +0000000133 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Lon_of_DEM_Intersection  = +0000000144 [10^-6 degE]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Alt_of_DEM_Intersection  = +0000000155 [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -198,11 +221,13 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -212,15 +237,19 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Lat_of_DEM_Intersection  = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Lon_of_DEM_Intersection  = [missing] [10^-6 degE]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Alt_of_DEM_Intersection  = [missing] [m]
+ENDREALABSACC
  ==> N_Obs_Rayleigh_Actual =  5 [printing first and last one]
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_Start   = +0000000235 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -230,11 +259,13 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_Bottom  = -0000000653 [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Azimuth      = 138.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_Start   = +0000000258 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -244,14 +275,18 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_Bottom  = -0000000630 [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Azimuth      = 161.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Lat_of_DEM_Intersection  = +0000000166 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Lon_of_DEM_Intersection  = +0000000177 [10^-6 degE]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Alt_of_DEM_Intersection  = +0000000188 [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -261,11 +296,13 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -275,15 +312,20 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Lat_of_DEM_Intersection  = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Lon_of_DEM_Intersection  = [missing] [10^-6 degE]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Alt_of_DEM_Intersection  = [missing] [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%WGS84_to_Geoid_Altitude  = +0000001234
+ENDREALABSACC
  Print routine end
  Read_L2B_Geoloc_ADS: Start_of_Obs_DateTime is: 
  31-DEC-2006 23:59:29.999000
@@ -314,6 +356,7 @@ test_L2B_Geoloc_ADS%WGS84_to_Geoid_Altitude  = +0000001234
 test_L2B_Geoloc_ADS%Start_of_Obs_DateTime = 31-DEC-2006 23:59:29.999000
 test_L2B_Geoloc_ADS%N_Obs_Mie_Actual      = +00002
 test_L2B_Geoloc_ADS%N_Obs_Rayleigh_Actual = +00003
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_Start   = +0000000124 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -323,11 +366,13 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_Bottom  = -0000000788 [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Azimuth      = 124.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_Start   = +0000000147 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -337,14 +382,18 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_Bottom  = -0000000765 [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Azimuth      = 147.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Lat_of_DEM_Intersection  = +0000000133 [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Lon_of_DEM_Intersection  = +0000000144 [10^-6 degE]
 test_L2B_Geoloc_ADS%Mie_Geolocation(01)%Alt_of_DEM_Intersection  = +0000000155 [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -354,11 +403,13 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -368,15 +419,19 @@ test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Longitude_COG    = [missi
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Lat_of_DEM_Intersection  = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Lon_of_DEM_Intersection  = [missing] [10^-6 degE]
 test_L2B_Geoloc_ADS%Mie_Geolocation(05)%Alt_of_DEM_Intersection  = [missing] [m]
+ENDREALABSACC
  ==> N_Obs_Rayleigh_Actual =  5 [printing first and last one]
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_Start   = +0000000235 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -386,11 +441,13 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_Bottom  = -0000000653 [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Azimuth      = 138.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_Start   = +0000000258 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -400,14 +457,18 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_Bottom  = -0000000630 [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Azimuth      = 161.0000000000000 [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Lat_of_DEM_Intersection  = +0000000166 [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Lon_of_DEM_Intersection  = +0000000177 [10^-6 degE]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(01)%Alt_of_DEM_Intersection  = +0000000188 [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Latitude_COG     = [missing] [10^-6 degN]
@@ -417,11 +478,13 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(01)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_Start   = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_Stop    = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Latitude_COG     = [missing] [10^-6 degN]
@@ -431,15 +494,20 @@ test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Longitude_COG    = [
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_Bottom  = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_Top     = [missing] [m]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%Altitude_COG     = [missing] [m]
+ENDREALABSACC
 REALACC(12)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Azimuth      = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Elevation    = [missing] [deg]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Height_Bin(24)%LOS_Sat_Velocity = [missing] [m/s]
 ENDREALACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Lat_of_DEM_Intersection  = [missing] [10^-6 degN]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Lon_of_DEM_Intersection  = [missing] [10^-6 degE]
 test_L2B_Geoloc_ADS%Rayleigh_Geolocation(05)%Alt_of_DEM_Intersection  = [missing] [m]
+ENDREALABSACC
+REALABSACC(1.1)
 test_L2B_Geoloc_ADS%WGS84_to_Geoid_Altitude  = +0000001234
+ENDREALABSACC
  Print routine end
  Done testing type: L2B_Geoloc_ADS_type
  ===

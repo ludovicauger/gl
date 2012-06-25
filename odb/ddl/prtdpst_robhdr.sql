@@ -10,7 +10,7 @@ CREATE VIEW prtdpst_robhdr AS
   SELECT seqno, body.len,
 	 obstype, 
      codetype,
-     insttype,
+     instrument_type,
      retrtype,
      areatype,
   FROM   index, hdr

@@ -31,8 +31,6 @@ SUBROUTINE AER_UNIT_CONV &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN    ,ONLY : NULOUT
-
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------

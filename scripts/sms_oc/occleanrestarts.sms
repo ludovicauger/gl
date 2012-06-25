@@ -1,0 +1,43 @@
+%manual
+
+DESCRIPTION
+
+  clean - Clean restarts files
+
+DEPENDENT ON
+
+CONSOLE
+
+METAPPS
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <chunk.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat >$TMPDIR/cleanrestarts  <<\_eof
+%include <cleanrestarts>
+_eof
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Run scripts
+#========================================================================
+
+cleanrestarts
+
+%include <endt.h>
+%include <step2.h>

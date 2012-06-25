@@ -1,8 +1,6 @@
 SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
  & PLSM,PMIN,PMAX,PSCAL,PTT)  
 
-#ifdef DOC
-
 !**** *FPHOR12*  - FULL-POS corrector after horizontal interpolations,
 !                  in order to prevent from overshoots due to the
 !                  interpolations.
@@ -91,7 +89,6 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !        R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

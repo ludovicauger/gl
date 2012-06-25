@@ -1,5 +1,6 @@
       subroutine mlis0 (n,simul,prosca,xn,fn,fpn,t,tmin,tmax,d,g,
      1                  amd,amf,imp,io,logic,nap,napmax,x,niter,ztemp)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c ----

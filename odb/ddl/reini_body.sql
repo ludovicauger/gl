@@ -7,9 +7,9 @@
 UPDATED;
 
 CREATE VIEW reini_body AS
-  SELECT status@body,                       // updated
-	 event1@body,                       // updated
-	 blacklist@body,                    // updated
-	 anflag@body,                       // updated
+  SELECT datum_status@body,                       // updated
+	 datum_event1@body,                       // updated
+	 datum_blacklist@body,                    // updated
+	 datum_anflag@body,                       // updated
   FROM   hdr, body
 ;

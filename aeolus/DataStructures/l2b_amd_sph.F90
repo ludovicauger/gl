@@ -38,6 +38,9 @@ module L2B_AMD_SPH
   !  J. de Kloe 16-Jan-2008 phase out integer kind i_ 
   !  J. de Kloe 01-Oct-2008 make a number of string truncations 
   !                         explicit to avoid warnings with gfortran
+  !  D. Tan     02-Apr-2009 Shift Input_DSD filling from WriteAMDtoBinaryFile
+  !  D. Tan     13-May-2009 Update setting of L2B_AMD_SPH%Num_Input_Files and
+  !                         L2B_AMD_SPH%Num_Files_Predict_Orbit
   !
   !  #] 
   !  #[ Modules used
@@ -53,9 +56,11 @@ module L2B_AMD_SPH
   USE EE_CFI_Datatypes, only: maxlen_DateTime_KVT, &
                               maxlen_IntAs, maxlen_IntAus, &
                               maxlen_IntAl, &
+                              IntAd, &
                               IntAus, IntAs, IntAul, IntAl, &
                               SetIntAus, SetIntAs, SetIntAul, SetIntAl, &
-                              GetIntAus, &
+                              !GetIntAus, & ! No longer used
+                              SetIntAus_or_missing, &
                               Remove_Plus_Sign, DateTimeType, &
                               Construct_KVT_DateTime, &
                               Convert_XML_to_KVT_DateTime, &
@@ -65,6 +70,8 @@ module L2B_AMD_SPH
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                GetByteSize_DSD_KVT, &
+                               Fill_DSD_items, &
+                               maxlen_dsd_filename=>maxlen_filename, &
                                maxlen_DS_Name, maxlen_DS_Type
 
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
@@ -73,7 +80,7 @@ module L2B_AMD_SPH
  
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file
+                          error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
@@ -106,21 +113,9 @@ module L2B_AMD_SPH
   integer, parameter :: maxlen_SPH_Descriptor   = 28
   integer, parameter :: maxlen_Ref_NWP_Suite    = 20
   integer, parameter :: maxlen_Model_Grid_Type  = 2
-!  integer, parameter :: maxlen_DSD_Met_ADS      = 65 ! never used
 
   TYPE L2B_AMD_SPH_type
      !  #[ 
-!! currently in use, but should probably be renamed
-!     character(len=maxlen_Model_Name)           :: Model_Name
-!               ! to be renamed to: Ref_NWP_Suite ?
-!! currently in use, should these be added to TN2.1?
-!     character(len=maxlen_Model_Version_Number) :: Model_Version_Number
-!! to be replaced by a character string
-!     integer                :: Num_BRC
-
-! this one is not in the IODD, so removed it. JK, 24-Apr-2007
-! it has been used by the auxiliary module in previous versions
-!     character(len=max_str_len) :: DSD_Met_ADS
 
 ! names defined in TN2.1
      character(len=maxlen_SPH_Descriptor)   :: SPH_Descriptor
@@ -165,27 +160,33 @@ contains
 ! WARNING: this init routine sets num_input_files=10
 ! and uses this to allocate L2B_AMD_SPH%Input_DSD(:)
 ! TODO: Dont forget to remove this line when actual data is entered into these DSD's!
-  subroutine Init_L2B_AMD_SPH(L2B_AMD_SPH,error_flag)
+  subroutine Init_L2B_AMD_SPH(L2B_AMD_SPH,input_dsd_filenames,error_flag)
     !  #[
 
     TYPE(L2B_AMD_SPH_type), pointer :: L2B_AMD_SPH
+    character(maxlen_dsd_filename), dimension(:), intent(in) :: input_dsd_filenames
     integer, intent(out) :: error_flag
     
     ! local variable
+    character(maxlen_dsd_filename) :: Ds_filename
+    character(maxlen_ds_name)      :: Ds_name
+    integer(IntAl)                 :: Dsr_Size, Num_Dsr
     integer(IntAus)         :: Num_Input_DSDs
+    integer(IntAus)         :: val_Num_Input_DSDs, val_Num_Files_Predict_Orbit
     integer                 :: p, AllocStatus
     TYPE(DSD_Type), pointer :: dsd_ptr
 
+    ! Init
     error_flag = no_error
+    val_Num_Input_DSDs = 0
+    val_Num_Files_Predict_Orbit = 0
+
     IF (.not. associated(L2B_AMD_SPH)) THEN
        print *,"ERROR in Init_L2B_AMD_SPH():"
        print *,"The pointer to this L2B_AMD_SPH seems not associated !!"
        error_flag = error_programming
        return
     END IF
-
-! never used
-!    L2B_AMD_SPH%DSD_Met_ADS(:)          = ' '
 
     ! see the remark in MainProductHeader.F90 for the reason why I use
     ! the form x(:)=' ' to initialise the strings
@@ -204,9 +205,14 @@ contains
     L2B_AMD_SPH%Num_Avail_L1B_Obs(:)   = ' '
     L2B_AMD_SPH%Num_Missing_L1B_Obs(:) = ' '
     L2B_AMD_SPH%Num_Computed_Locations(:) = ' '
-     ! Spare_2
-    L2B_AMD_SPH%Num_Input_Files(:)         = '+00010'
-    L2B_AMD_SPH%Num_Files_Predict_Orbit(:) = '+00004'
+    ! Spare_2
+    !
+    ! L2B_AMD_SPH%Num_Input_Files(:)         = '+00010'
+    ! L2B_AMD_SPH%Num_Files_Predict_Orbit(:) = '+00004'
+    !
+    ! Num_Input_Files and Num_Files_Predict_Orbit are set after
+    ! the Input_DS filenames are examined.  
+    !
     ! Spare_3
     L2B_AMD_SPH%DSDs_are_available = .false.
     nullify(L2B_AMD_SPH%GeoADS1_DSD)
@@ -214,8 +220,19 @@ contains
     nullify(L2B_AMD_SPH%MDS1_DSD)
     nullify(L2B_AMD_SPH%MDS2_DSD)
 
-    call GetIntAus( L2B_AMD_SPH%Num_Input_Files, Num_Input_DSDs, error_flag )
-    IF (error_flag .ne. no_error) return
+    !Old: set L2B_AMD_SPH%Num_Input_Files(:)         = '+00010' and then
+    !     convert to IntAus to obtain Num_Input_DSDs:
+    !call GetIntAus( L2B_AMD_SPH%Num_Input_Files, Num_Input_DSDs, error_flag )
+    !IF (error_flag .ne. no_error) return
+
+    ! New: directly set Num_Input_DSDs to 10 for allocation purposes
+    Num_Input_DSDs = 10_IntAus
+
+    ! Num_Input_DSDs = int( size(input_dsd_filenames), IntAus )
+    ! TODO: investigate whether size(input_dsd_filenames) can be used.
+    !       Depends on whether the PDS can accept that the number of DSDs
+    !       would deviate from 10 and might differ between 
+    !       different AuxMet files.
 
     IF (Num_Input_DSDs .eq. 0) THEN
        ! init it to be empty
@@ -229,12 +246,52 @@ contains
           return
        END IF
 
+       !TODO: Check that input_dsd_filenames has enough filenames
+
        DO p=1,Num_Input_DSDs
           dsd_ptr => L2B_AMD_SPH%Input_DSD(p)
           call init_dsd(dsd_ptr, error_flag)
           IF (error_flag .ne. no_error) return
+
+          write(Ds_Name,"(a,i2.2)",err=996) "Input DS ",p
+          Num_Dsr     = 0_IntAl
+          Dsr_Size    = 0_IntAl
+          Ds_Filename = trim(input_dsd_filenames(p))
+          call Fill_DSD_items (dsd_ptr, DS_Name, AMD_DS_Type_Input, &
+                               0_IntAd, Num_Dsr, Dsr_Size, error_flag, &
+                               Ds_Filename)
+          IF (error_flag .ne. no_error) goto 999
+
+          IF (Ds_Filename(1:11).ne."[Undefined]") THEN
+             val_Num_Input_DSDs = val_Num_Input_DSDs + 1_IntAus
+          END IF
+          IF ( (Ds_Filename(1:3)  .eq. "AE_") .and. &
+               (Ds_Filename(8:19) .eq. "_MPL_ORBPRE_") ) THEN
+             val_Num_Files_Predict_Orbit = val_Num_Files_Predict_Orbit + &
+                                              1_IntAus
+          END IF
+
        END DO
    END IF
+
+   call SetIntAus_or_missing(val_Num_Input_DSDs,&
+                             L2B_AMD_SPH%Num_Input_Files,error_flag)
+   IF (error_flag .ne. no_error) return
+
+   call SetIntAus_or_missing(val_Num_Files_Predict_Orbit,&
+                             L2B_AMD_SPH%Num_Files_Predict_Orbit,error_flag)
+   IF (error_flag .ne. no_error) return
+
+   return
+
+996 call logmsg(log_error,"Error in Init_L2B_AMD_SPH: "//&
+                "Could not convert counter p to a 2 digit string")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"Error in Init_L2B_AMD_SPH: "//&
+                "Fill_DSD_items failed for "//trim(Ds_Name))
+    return
 
   end subroutine Init_L2B_AMD_SPH
     !  #]
@@ -396,10 +453,6 @@ contains
     ! local variables
     character(len=max_str_len)       :: path
     character(len=max_str_len)       :: text
-!    character(len=maxlen_Num_Layers) :: Num_Layers_String
-!    character(len=maxlen_Num_BRC)    :: Num_BRC_String
-!    character(len=maxlen_Num_DSD)    :: Num_DSD_String
-!    character(len=5)                 :: format_str
 
     ! init
     error_flag = no_error
@@ -666,9 +719,6 @@ contains
     integer,                intent(out):: error_flag ! output
 
     ! local variables
-!    character(len=maxlen_Num_Layers) :: Num_Layers_str
-!    character(len=maxlen_Num_BRC)    :: Num_BRC_str
-!    character(len=maxlen_Num_DSD)    :: Num_DSD_str
 
     character(len=max_str_len) :: path
     character(len=max_str_len) :: path_dsd

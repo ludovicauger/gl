@@ -2,7 +2,7 @@ MODULE YOMDB
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE PARCMA, ONLY : JPMXUP, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
+USE PARCMA, ONLY : JPMXUP, JPMXENKF, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
   & JPMX_RADAR_NIV, JPMX_AK, JP_NUMEV
 USE OML_MOD , ONLY : OML_MY_THREAD
 IMPLICIT NONE
@@ -21,6 +21,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 9 ! Must be the same as $NUMAUX i
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 16 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
                                                      ! and 2 * NMWAVE_DIAG in ifs/module/parmwave.F90
+INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_P     = 3 ! Must be the same as $NUMRAINTBP in odb/ddl/cma.h 
 
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.

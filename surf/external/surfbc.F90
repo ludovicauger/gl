@@ -1,10 +1,11 @@
 SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
+ & PLAILC  ,PLAIHC,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE,&
  & PGEMU  ,PSNM1M ,PWLM1M ,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH, LDOCN_KPP,&
  & KTVL   ,KTVH   ,KSOTY,&
- & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
+ & PCVL   ,PCVH, PLAIL, PLAIH,  PWLMX  ,PFRTI)  
 
 !     ------------------------------------------------------------------
 !**   *SURFBC* - CREATES BOUNDARY CONDITIONS CHARACTERIZING THE SURFACE
@@ -30,6 +31,8 @@ SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
 !     *PCVHC*        HIGH VEGETATION COVER (CLIMATE)                (0-1)
+!     *PLAILC*        LOW LAI (CLIMATE)                             m2/m2
+!     *PLAIHC*        HIGH LAI (CLIMATE)                            m2/m2
 !     *PLSM*         LAND-SEA MASK                                  (0-1)
 !     *PCI*          SEA-ICE FRACTION                               (0-1)
 !     *PCLAKE*       LAKE FRACTION                                  (0-1)
@@ -49,6 +52,8 @@ SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
 !     OUTPUT PARAMETERS (REAL):
 !     *PCVL*         LOW VEGETATION COVER  (CORRECTED)              (0-1)
 !     *PCVH*         HIGH VEGETATION COVER (CORRECTED)              (0-1)
+!     *PLAIL*        LOW LAI (REAL)                                 m2/m2
+!     *PLAIH*        HIGH LAI (REAL)                                m2/m2
 !     *PWLMX*        MAXIMUM SKIN RESERVOIR CAPACITY                kg/m**2
 !     *PFRTI*        TILE FRACTIONS                                 (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
@@ -72,7 +77,8 @@ SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
 !     P. Viterbo       24-05-2004       Change surface units         
 !     G. Balsamo       15-01-2007       Add soil type
 !     E. Dutra/G. Balsamo 01-05-2008    Add lake tile
-!     Y. Takaya        07-10-2008       Add flag for ocean mixed layer model 
+!     Y. Takaya        07-10-2008       Add flag for ocean mixed layer model
+!     S. Boussetta/G.Balsamo May 2009 Add lai
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,7 +104,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDOR(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVLC(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVHC(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVHC(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAILC(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIHC(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(:) 
@@ -116,7 +124,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTI(:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -146,6 +156,14 @@ ENDIF
 
 IF(UBOUND(PCVHC,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: PCVHC TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAILC,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: PLAILC TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIHC,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: PLAIHC TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PLSM,1) < KLON) THEN
@@ -220,6 +238,14 @@ IF(UBOUND(PCVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: PCVH TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PLAIL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: PLAIL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIH,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: PLAIH TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PWLMX,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: PWLMX TOO SHORT!')
 ENDIF
@@ -234,10 +260,11 @@ ENDIF
 
 CALL SURFBC_CTL   (KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
+ & PLAILC  ,PLAIHC,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE, PGEMU  ,PSNM1M ,PWLM1M,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH   ,LDOCN_KPP,&
  & KTVL   ,KTVH   ,KSOTY,&
- & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
+ & PCVL   ,PCVH   ,PLAIL, PLAIH,  PWLMX  ,PFRTI)  
 IF (LHOOK) CALL DR_HOOK('SURFBC',1,ZHOOK_HANDLE)
 
 !endif INTERFACE

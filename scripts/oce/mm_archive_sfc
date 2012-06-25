@@ -1,0 +1,281 @@
+:
+#mm_archive_sfc            version: 20091231
+set -euxv
+
+#=======================================================================
+#
+#     Script mm_archive_sfc
+#     ---------------------
+#
+#     Purpose     : archive forecast monthly means of surface fields,
+#     -------       including wave fields.
+#                   Acts on all forecasts in the local group.
+#
+#     Usage       : mm_archive_sfc
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+if [[ $OCEPS = "yes" ]] ; then
+  fccount=1
+else
+  fccount=0
+fi
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  if [[ $OCNEWPERTORDER == 'yes' ]]; then
+    ((odd=fccount%%2))
+    echo "fcount=$fccount, odd=$odd"
+    if [[ $odd == 1 ]]; then
+      fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+    else
+      fcpert=$(( fccount * OCTOTAL + ocnum ))
+    fi
+  else 
+    fcpert=$(( fccount * OCTOTAL + ocnum )) 
+  fi
+  if (( fcpert >= OCDONE)) ; then
+    fcpertlist="${fcpertlist} $fcpert"
+  fi
+  ((fccount = fccount+1))
+done
+echo $fcpertlist
+
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+#
+# Build monlist, based on FCSTART and FCSTOP
+# Exit quietly if no monthly mean files are required
+#
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+
+starttime=$(newdate $BASETIME $FCSTART)
+startyear=$(substring $starttime 1 4)
+startmonth=$(substring $starttime 5 6)
+startday=$(substring $starttime 7 8)
+endtime=$(newdate $BASETIME $FCSTOP)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+if (( day == 1 )) ; then
+ if (( endmonth == month )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+else
+ (( endyear > year )) && (( endmonth = endmonth+12 ))
+ if (( endmonth - month < 2 )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+fi
+
+typeset -Z2 mon1
+typeset -Z2 mon2
+monlist=""
+mcount=1
+mon1=$month
+yr1=$year
+
+while (( yr1 <= endyear )) ; do
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mon2 = mon1 + 1 ))
+  (( yr2 = yr1  ))
+  if (( mon2 > 12 )) ; then
+     (( mon2 = mon2-12 ))
+     (( yr2  = yr2 + 1 ))
+  fi
+  if [[ ${yr1}${mon1}0100 -ge $starttime ]] ; then
+    [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
+  fi
+  (( mon1 = mon1 + 1 ))
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+
+
+if [[ $monlist = "" ]] ; then
+  echo "Forecast appears to be too short to create monthly means"
+  echo "Could be right, but just to be on the safe side ...."
+  exit 1
+fi
+
+echo "monlist is " $monlist
+
+
+marspertlist=""
+for pert in $fcpertlist
+do
+  marspertlist=${marspertlist}/$pert
+done
+marspertlist=${marspertlist#/}
+
+
+if [[ $SFCFLDS24HI = @(*139*) ]] && [[ $SFCFLDS0H = @(*172*) ]] ; then
+  extrafields="/34"
+else
+  extrafields=""
+fi
+
+if [[ $FDB_STREAM = @(MMSF|mmsf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="msmm"
+   if [[ $SFCFLDS24HI = @(*201*) ]] && [[ $SFCFLDS24HI = @(*202*) ]] ; then
+     SFCFLDS24HI=`echo $SFCFLDS24HI|sed -e "s/201/51/" -e "s/202/52/"`
+   fi
+elif [[ $FDB_STREAM = @(MMAF|mmaf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="mmam"
+   if [[ $SFCFLDS24HI = @(*201*) ]] && [[ $SFCFLDS24HI = @(*202*) ]] ; then
+     SFCFLDS24HI=`echo $SFCFLDS24HI|sed -e "s/201/51/" -e "s/202/52/"`
+   fi
+else
+   origin=""
+   mmstream="sfmm"
+fi
+
+# build output list
+
+plistacc=`echo $SFCFLDS24HA | sed "s/\/142//"`
+plistacc=`echo $plistacc | sed "s/142\///"`
+plistacc=`echo $plistacc | sed "s/\/143//"`
+plistacc=`echo $plistacc | sed "s/143\///"`
+plistacc=`echo $plistacc | sed "s/\/144//"`
+plistacc=`echo $plistacc | sed "s/144\///"`
+plistprecip=""
+if [[ $SFCFLDS24HA = @(*142*) ]] ; then
+  plistprecip="${plistprecip}/142"
+fi
+if [[ $SFCFLDS24HA = @(*143*) ]] ; then
+  plistprecip="${plistprecip}/143"
+fi
+if [[ $SFCFLDS24HA = @(*142*) ]] && [[ $SFCFLDS24HA = @(*143*) ]] ; then
+  plistprecip="${plistprecip}/228"
+fi
+if [[ $SFCFLDS24HA = @(*144*) ]] ; then
+  plistprecip="${plistprecip}/144"
+fi
+
+plist12out=${SFCFLDS12H}/
+[[ "$plist12out" = "/" ]] && plist12out=""
+plist6out=`echo $SFCFLDS6H | sed "s/166/166\/207/"`
+if [[ "$plist12out$plist6out" = "" ]]; then
+  plistout=${SFCFLDS24HI}/$plistacc
+  plistmin=${SFCFLDS24HI}/$plistacc
+else
+  plistout=${SFCFLDS24HI}/$plist12out$plist6out$plistprecip/$plistacc
+  plistmin=${SFCFLDS24HI}/$plist12out$plist6out/$plistacc
+fi
+
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $mmstream,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $marspertlist,
+  class   = $CLASS,
+  type    = fcmean,
+  repres  = gg,
+  levtype = surface,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  fcmonth = $monlist,
+  PARAM   =${plistout}$extrafields,
+  pass      ="runda"
+verb,
+  type     = fcmax
+verb,
+  type     = fcstdev
+verb,
+  type     = fcmin,
+  PARAM   =${plistmin}$extrafields
+EOF
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+#
+#  4. Process monthly means for wave fields
+#  ----------------------------------------
+#
+
+if [[ "$WAVE" = "yes" ]] ; then
+
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = swmm,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $marspertlist,
+  class   = $CLASS,
+  type    = fcmean,
+  levtype = surface,
+  repres  = ll,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  fcmonth = $monlist,
+  PARAM   = 229/231/232/233/245/220/221/244,
+  pass      ="runda"
+verb,
+  type     = fcmax
+verb,
+  type     = fcmin
+verb,
+  type     = fcstdev
+EOF
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+fi
+
+
+pwd
+ls -la
+

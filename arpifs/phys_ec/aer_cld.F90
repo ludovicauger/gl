@@ -1,11 +1,9 @@
 SUBROUTINE AER_CLD ( & 
 !  input
- & KIDIA , KFDIA, KLON , KTDIA, KLEV, &
+ & KIDIA , KFDIA, KLON,  KLEV, &
  & KACTAERO, &
- & PTSPHY, &
- & PAERO , PT   , PQ   , PQSAT, &
- & PAPH  , PAP  , &
- & PGELAM, PGEMU, PCLON, PSLON, &
+ & PAERO , PT , &
+ & PAP  , &
  & PL    , PI   , PA   , &
 !  output
  & PLCRIT_AER, PICRIT_AER, &
@@ -38,15 +36,9 @@ SUBROUTINE AER_CLD ( &
 
 ! KIDIA    : START OF HORIZONTAL LOOP
 ! KFDIA    : END   OF HORIZONTAL LOOP
-! KTDIA    : START OF THE VERTICAL LOOP IN THE PHYSICS
-!            (IF SOME LEVELS ARE SKIPPED AT THE TOP OF THE MODEL).
 ! KLON     : HORIZONTAL DIMENSION
 ! KLEV     : END OF VERTICAL LOOP AND VERTICAL DIMENSION
 ! KACTAERO : NUMBER OF ACTIVE PROGNOSTIC AEROSOLS
-! PGELAM   : LONGITUDE
-! PCLON    : COSINE OF LONGITUDE
-! PSLON    : SINE   OF LONGITUDE
-! PGEMU    : SINE OF LATITUDE
 
 ! -   OUTPUT ARGUMENTS.
 !     -------------------
@@ -82,24 +74,15 @@ IMPLICIT NONE
 ! input variables
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KACTAERO
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(KLON,KLEV,KACTAERO)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSAT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
 
 ! output
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLCRIT_AER(KLON,KLEV)
@@ -351,10 +334,10 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 
 ! Demott et al. Ice SS=55% or Meyers et al. 1992 JAM, ISS=25%
 ! In a prognostic scheme this will be function of clear sky humidity
-! 
+
 ! By relating IN to Aerosol mass we are assuming that the mode of the 
-! Aerosol size distribution lies in the accumulation or coarse mode
-! 
+! aerosol size distribution lies in the accumulation or coarse mode
+
 ! The relationship will implicitly introduce the exponential height
 ! dependence that Sassen (1992) and K and Curry (1998) explicitly 
 ! introduced to their parametrizations.

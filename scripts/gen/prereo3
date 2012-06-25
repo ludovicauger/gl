@@ -1,5 +1,5 @@
 :
-#prereo3        version:  20040715
+#prereo3        version:  20091105
 set -euxv
 
 #=======================================================================
@@ -16,11 +16,19 @@ set -euxv
 #     Parameters  : none
 #     ---------- 
 #
-#     Externals   : reo3_prescreen : do basic screening and thinning of
-#     ---------                      ozone satellite data
+#     Externals   : reo3_prescreen : Do basic screening and thinning of
+#     ---------                      ozone satellite data.
+#                                    Possibility to modify observation 
+#                                    errors.
 #                                                                
 #=======================================================================
 set +v 
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
 
 #=======================================================================
 #   Remove any files left by a previous run
@@ -47,6 +55,15 @@ rm  -f  $WDIR/REO3IO*
 #   thinbox(1:nsat)      > 0.  : thinning box size in degrees
 #                        = -1. : no thinning, keep all valid data
 #                        = -9. : delete all data from this satellite
+#   err_o3(1:nsat)       > 0.  : set observation error for ozone to 
+#                                MAX(obserror,err_o3*obsval)
+#                        = -1. : keep original ozone observation error
+#   err_t(1:nsat)        > 0.  : set observation error for temperature 
+#                                to MAX(obserror,err_t*obsval)
+#                        = -1. : keep original temp. observation error
+#   err_pwc(1:nsat)      > 0.  : set observation error for water vapour 
+#                                to MAX(obserror,err_wv*obsval)
+
 #=======================================================================
 
 #=======================================================================
@@ -56,7 +73,10 @@ rm  -f  $WDIR/REO3IO*
 #Satellite IDs
 #-------------
 adeos=120
+aura=785
 ep=782
+meteosat8=055
+meteosat9=056
 envisat=060
 ers2=002
 meteor3=321
@@ -66,16 +86,30 @@ noaa11=203
 noaa14=205
 noaa16=207
 noaa17=208
+noaa18=209
+noaa19=223
+metopa=004
+terra=783
+aqua=784
+gosat=140
 
 #Sensor IDs
 #----------
 gome=170
+gome2=220
 gomos=172
+iasi=221
 mipas=161
+seviri=207
 mls=386
 sbuv=624
 scia=175
 toms=431
+modis=389
+mopitt=090 
+omi=394
+auramls=387
+tanso=516
 
 #=======================================================================
 # Preparations
@@ -83,19 +117,56 @@ toms=431
 
 #grids for thinning
 #-----------------
-thinscia=1.
+thinscia=-1.
 thinsbuv=-1.
 thinmipas=-1.
 thingomos=-1.
 thingome=-1.
+thingome2=0.5  # pre-screening for toz-gome2 data (0.5deg by 0.5deg)
+thiniasi=1.0 # pre-screening for IASI CO data (1deg by 1deg)
+thinomi=1. # pre-screening for toz-omi data (1deg by 1deg)
+thinmls=-1.
+thinsev=1. # pre-screening for toz-msg data (1deg by 1deg)
+thinmodis=0.5 # no thinning for modis data 
+thinterra=-1.
+thintanso=-1.
 
+#selection for modifying obs errors
+#-----------------------------------
+err_o3_scia=-1.   ; err_t_scia=-1.   ;err_pwc_scia=-1.
+err_o3_sev=0.05   ; err_t_sev=-1.    ;err_pwc_sev=-1. 
+err_o3_sbuv=-1.   ; err_t_sbuv=-1.   ;err_pwc_sbuv=-1.
+err_o3_mipas=0.05 ; err_t_mipas=-1.  ;err_pwc_mipas=-1.
+err_o3_gomos=-1.  ; err_t_gomos=-1.  ;err_pwc_gomos=-1.
+err_o3_gome=-1.   ; err_t_gome=-1.   ;err_pwc_gome=-1.
+err_o3_gome2=-1.  ; err_t_gome2=-1.  ;err_pwc_gome2=-1.
+err_o3_mls=-1.    ; err_t_mls=-1.    ;err_pwc_mls=-1.
+err_o3_iasi=-1.   ; err_t_iasi=-1.   ;err_pwc_iasi=-1.
+err_o3_modis=-1.  ; err_t_modis=-1.  ;err_pwc_modis=-1.
+err_o3_terra=-1.  ; err_t_terra=-1.  ;err_pwc_terra=-1.
+err_o3_omi=0.1    ; err_t_omi=-1.    ;err_pwc_omi=-1.
+err_o3_tanso=-1.  ; err_t_tanso=-1.  ;err_pwc_tanso=-1.
+
+if [[ $BASETIME -ge 2008012100 ]] ; then
+    err_o3_sbuv=0.1   
+fi
+
+if [[ $BASETIME -ge 2009091406 ]] ; then
+   err_o3_omi=-1.    
+fi
+
+#input list
+#----------
 cat  > reo3_prescreen_input  <<EOF
 bufr_reo3.full
 bufr_reo3.screened
-8
-$ers2     $envisat  $envisat   $envisat   $noaa11   $noaa14   $noaa16   $noaa17
-$gome     $scia     $mipas     $gomos     $sbuv     $sbuv     $sbuv     $sbuv
-$thingome $thinscia $thinmipas $thingomos $thinsbuv $thinsbuv $thinsbuv $thinsbuv
+20
+$ers2         $metopa        $envisat      $envisat       $envisat       $noaa11       $noaa14       $noaa16       $noaa17       $noaa18       $noaa19       $aura        $aura        $meteosat8    $meteosat9   $terra         $terra         $aqua          $metopa       $gosat
+$gome         $gome2         $scia         $mipas         $gomos         $sbuv         $sbuv         $sbuv         $sbuv         $sbuv         $sbuv         $auramls     $omi         $seviri       $seviri      $mopitt        $modis         $modis         $iasi         $tanso
+$thingome     $thingome2     $thinscia     $thinmipas     $thingomos     $thinsbuv     $thinsbuv     $thinsbuv     $thinsbuv     $thinsbuv     $thinsbuv     $thinmls     $thinomi     $thinsev      $thinsev     $thinterra     $thinmodis     $thinmodis     $thiniasi     $thintanso
+$err_o3_gome  $err_o3_gome2  $err_o3_scia  $err_o3_mipas  $err_o3_gomos  $err_o3_sbuv  $err_o3_sbuv  $err_o3_sbuv  $err_o3_sbuv  $err_o3_sbuv  $err_o3_sbuv  $err_o3_mls  $err_o3_omi  $err_o3_sev   $err_o3_sev  $err_o3_terra  $err_o3_modis  $err_o3_modis  $err_o3_iasi  $err_o3_tanso
+$err_t_gome   $err_t_gome2   $err_t_scia   $err_t_mipas   $err_t_gomos   $err_t_sbuv   $err_t_sbuv   $err_t_sbuv   $err_t_sbuv   $err_t_sbuv   $err_t_sbuv   $err_t_mls   $err_t_omi   $err_t_sev    $err_t_sev   $err_t_terra   $err_t_modis   $err_t_modis   $err_t_iasi   $err_t_tanso
+$err_pwc_gome $err_pwc_gome2 $err_pwc_scia $err_pwc_mipas $err_pwc_gomos $err_pwc_sbuv $err_pwc_sbuv $err_pwc_sbuv $err_pwc_sbuv $err_pwc_sbuv $err_pwc_sbuv $err_pwc_mls $err_pwc_omi $err_pwc_sev  $err_pwc_sev $err_pwc_terra $err_pwc_modis $err_pwc_modis $err_pwc_iasi $err_pwc_tanso
 EOF
 
 #=======================================================================
@@ -103,7 +174,7 @@ EOF
 #=======================================================================
 
 obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-PERIOD_4D ))
+obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
 
 half_period=$(( PERIOD / 2 ))
 slots_end=$half_period
@@ -134,10 +205,12 @@ do
   wdir=$( NEWWDIR  $hinc )
 
 #=======================================================================
-#  Ozone BUFR Data
+#  Operational ozone BUFR Data
 #=======================================================================
 
   if [[ -s $wdir/reo3 ]] ; then
+    echo  '***     thinning operational ozone data            ***'
+    
     if [[ $OBPATH = era40 ]] ; then         # No thinning for ERA-40 yet.
       cp  $wdir/reo3  $WDIR/REO3IO0${i}
     else
@@ -150,26 +223,55 @@ IDEN    1 60
 PRTP    1             11              1
 EOF
 
-#!!TEMPORARY  Take bufr_filter from $XBINS/filter instead of 
-#             ~emos/bin/${EMOS_CYCLE}/$ARCH
-#
-#     bufr_filter -r filter_knmi -i $wdir/reo3 -o reo3_scia11 -t reo3_rest
-      $XBINS/filter/bufr_filter -r filter_knmi -i $wdir/reo3  \
-                                -o reo3_scia11 -t reo3_rest
+      bufr_filter -r filter_knmi -i $wdir/reo3 -o reo3_scia11 -t reo3_rest
 
 # Thin KNMI SCIAMACHY data
       cp  reo3_scia11  bufr_reo3.full
       run_parallel reo3_prescreen < reo3_prescreen_input
       cp  bufr_reo3.screened bufr_reo3.screened_knmi 
 
+# filter out OMI data, so they can be thinned separately 
+
+      cat > filter_omi <<EOF
+IDEN    1 785
+INST    1            394
+EOF
+
+      bufr_filter -r filter_omi -i reo3_rest -o reo3_omi_data -t reo3_rest1
+
+# Thin OMI data
+      cp  reo3_omi_data  bufr_reo3.full
+
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_omi 
+
+# filter out GOME2 data, so they can be thinned separately 
+
+      cat > filter_gome2 <<EOF
+INST    1            220
+EOF
+
+      bufr_filter -r filter_gome2 -i reo3_rest1 -o reo3_gome2_data -t reo3_rest2
+
+# Thin OMI data
+      cp  reo3_gome2_data  bufr_reo3.full
+
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_gome2 
+
+
 # Thin all other ozone data
-      cp  reo3_rest  bufr_reo3.full
+      cp  reo3_rest2  bufr_reo3.full
       run_parallel reo3_prescreen < reo3_prescreen_input
       cp  bufr_reo3.screened bufr_reo3.screened_rest 
 
 # Cat screened ozone data together
-      cat bufr_reo3.screened_knmi bufr_reo3.screened_rest > $WDIR/REO3IO0${i}
-      rm -f bufr_reo3.* reo3_scia11 reo3_rest
+      rm -f bufr_reo3.screened_all
+      cat bufr_reo3.screened_knmi bufr_reo3.screened_omi bufr_reo3.screened_gome2 bufr_reo3.screened_rest > bufr_reo3.screened_all
+
+      cat bufr_reo3.screened_all > $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* reo3_scia11 reo3_rest* reo3_omi_data reo3_gome2_data
     fi
   else
     set +x
@@ -179,6 +281,146 @@ EOF
     echo  '***                                    ***'
     echo  '******************************************'
     set -x
+  fi
+
+#=======================================================================
+#  GEMS reo3 BUFR Data
+#=======================================================================
+
+  if [[  $LMACC = true ]] ; then
+    if [[ -s $wdir/reo3_go3 ]] ; then
+      echo  '***     thinning GEMS GO3 data            ***'
+ 
+# filter out KNMI SCIAMACHY data, so they can be thinned separately from 
+# ESA SCIAMACHY data
+
+      cat > filter_knmi <<EOF
+IDEN    1 60
+PRTP    1             11              1
+EOF
+
+      bufr_filter -r filter_knmi -i $wdir/reo3_go3 -o reo3_scia11 -t reo3_rest
+
+# Thin KNMI SCIAMACHY data
+      cp  reo3_scia11  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_knmi 
+
+# filter out OMI data, so they can be thinned separately 
+
+      cat > filter_omi <<EOF
+IDEN    1 785
+INST    1            394
+EOF
+
+      bufr_filter -r filter_omi -i reo3_rest -o reo3_omi_data -t reo3_rest1
+
+# Thin OMI data
+      cp  reo3_omi_data  bufr_reo3.full
+
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_omi 
+
+# filter out GOME2 data, so they can be thinned separately 
+
+      cat > filter_gome2 <<EOF
+INST    1            220
+EOF
+
+      bufr_filter -r filter_gome2 -i reo3_rest1 -o reo3_gome2_data -t reo3_rest2
+
+# Thin OMI data
+      cp  reo3_gome2_data  bufr_reo3.full
+
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_gome2 
+
+
+# Thin all other ozone data
+      cp  reo3_rest2  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_rest 
+
+# Cat screened ozone data together
+      rm -f bufr_reo3.screened_all
+      cat bufr_reo3.screened_knmi bufr_reo3.screened_omi bufr_reo3.screened_gome2 bufr_reo3.screened_rest > bufr_reo3.screened_all
+
+      cat bufr_reo3.screened_all >> $WDIR/REO3IO0${i}
+
+
+      rm -f bufr_reo3.* reo3_scia11 reo3_rest* reo3_omi_data reo3_gome2_data
+    fi
+    if [[ -s $wdir/reo3_co ]] ; then
+      echo  '***     thinning GEMS CO data            ***'
+# Thin all CO data
+      cp  $wdir/reo3_co  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_co 
+      cat bufr_reo3.screened_co >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
+    if [[ -s $wdir/reo3_no2 ]] ; then
+      echo  '***     thinning GEMS NO2 data            ***'
+# Thin all NO2 data
+      cp  $wdir/reo3_no2  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_no2 
+      cat bufr_reo3.screened_no2 >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
+    if [[ -s $wdir/reo3_hcho ]] ; then
+      echo  '***     thinning GEMS HCHO data            ***'
+# Thin all HCHO data
+      cp  $wdir/reo3_hcho  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_hcho 
+      cat bufr_reo3.screened_hcho >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+
+    fi
+    if [[ -s $wdir/reo3_so2 ]] ; then
+      echo  '***     thinning GEMS SO2 data            ***'
+# Thin all SO2 data
+      cp  $wdir/reo3_so2  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_so2 
+      cat bufr_reo3.screened_so2 >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
+    if [[ -s $wdir/reo3_co2 ]] ; then
+      echo  '***     thinning GEMS CO2 data            ***'
+# Thin all CO2 data
+      cp  $wdir/reo3_co2  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_co2 
+      cat bufr_reo3.screened_co2 >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
+    if [[ -s $wdir/reo3_ch4 ]] ; then
+      echo  '***     thinning GEMS CH4 data            ***'
+# Thin all CH4 data
+      cp  $wdir/reo3_ch4  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_ch4 
+      cat bufr_reo3.screened_ch4 >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
+    if [[ -s $wdir/reo3_aod ]] ; then
+      echo  '***     thinning GEMS AOD data            ***'
+# Thin all AOD data
+      cp  $wdir/reo3_aod  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_aod 
+      cat bufr_reo3.screened_aod >> $WDIR/REO3IO0${i}
+
+      rm -f bufr_reo3.* 
+    fi
   fi
 
 #=======================================================================

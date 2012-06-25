@@ -152,6 +152,13 @@ module L2BP_module
   !                                aeolus_l2bp_import_one_AMD_BRC
   !        13-Feb-2009 J. de Kloe  change standalone_version parameter in 
   !                                aeolus_l2bp_unsetup to be no longer optional
+  !        16-Apr-2009 J. de Kloe  fixed lat,lon,alt problem with L1B v1.11 and newer
+  !        06-May-2009 J. de Kloe  add new switch Allow_Old_L1B_FileFormats
+  !                                to ReadL1Bfile call
+  !        06-Jan-2010 J. de Kloe  phased out use_dummy_lat_lon option
+  !        08-Jan-2010 J. de Kloe  some cleaning up
+  !        31-Mar-2010 J. de Kloe  changed parameters in call to 
+  !                                Copy_L1B_fields2WorkingArrays()
   !
   !  #]
   !  #[ modules used
@@ -211,10 +218,7 @@ module L2BP_module
                                Delete_L1B_BRC_DataStructure, &
                                Empty_L1B_BinaryDatasets
 
-  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
-                            Init_L2B_AuxPar, Delete_L2B_AuxPar, &
-                            AMD_Matchup_Params_type, &
-                            Matchup_Dummy, Matchup_Nearest_Neighbour
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type
 
   ! a routine to define the globally used L2B data struct
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
@@ -227,14 +231,10 @@ module L2BP_module
                                 Fill_Remaining_L2BC_MPH_Items, &
                                 Fill_L2BC_SPH, &
                                 GetStatisticsL2BMieDS, &
-                                GetStatisticsL2BRayleighDS, &
-                                L2B_ObsRangeGateType, &
-                                L2B_MieRangeGateType, &
-                                L2B_RayleighRangeGateType
+                                GetStatisticsL2BRayleighDS
   USE L2B_Rayleigh_MDS, only: Print_L2B_Rayleigh_hlos_profile
   USE L2B_Mie_MDS, only: Print_L2B_Mie_hlos_profile
-  USE L2B_PCD_ADS, only: Init_L2B_PCD_ADS, L2B_AMD_Collocations_Type, &
-                         L2B_AMD_Coll_OK, L2B_AMD_Coll_Failed
+  USE L2B_PCD_ADS, only: L2B_AMD_Collocations_Type
   USE L2B_Geoloc_ADS, only: Geolocation_Bin_type
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
                                Init_L2B_Proc_Settings, &
@@ -247,19 +247,20 @@ module L2BP_module
                                Print_L2B_Proc_Settings, &
                                Copy_JobOrderData_Items, &
                                Extinction_Needed, &
-                               MolExt_Method, PartExt_Method, &
-                               use_dummy_lat_lon, use_lite_test_data
+                               use_lite_test_data, &
+                               Allow_Old_L1B_FileFormats
                                !BackscatterRatio_Needed
   USE Working_DataStructure, only: WorkingDataType, &
                       InitWorkingData, DeleteWorkingData, &
                       WD_MieObsRangeGateType  => MieObsRangeGateType, &
                       WD_RaylObsRangeGateType => RayleighObsRangeGateType, &
-                      Copy_L1B_fields2WorkingArrays
+                      Copy_L1B_fields2WorkingArrays!, PrintWorkingData
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, FAdoxy_to_IntAl, &
-                              GetIntAl, IntAul, &
+                              GetIntAl, IntAul, FAdoxy, &
                               SetFAdoFull_or_Missing, DateTime2String, &
                               get_averaged_datetime, get_time_difference, &
-                              DateTimeType
+                              DateTimeType, missing_indicator_IntAl, &
+                              missing_indicator_FAdoxy
   USE Meas_Map, only: Print_Meas_Map
   USE Match_AMD_Module, only: Find_Matching_AMD_Profile
   USE virtual_das, only: DAS_L1B_Headers, DAS_L1B_BRCs, &
@@ -439,10 +440,6 @@ contains
 
     !  #[ read the AuxPar file
 
-    ! not needed. It is already called from within Init_L2B_Proc_Settings()
-    !call Init_L2B_AuxPar(L2BP_Settings%L2B_AuxPar,error_flag)
-    !IF (error_flag .ne. no_error) return
-
     ! load the L2BAuxPar input file
     call InitRead_L2B_AuxPar_fileModule(error_flag)
     IF (error_flag .ne. no_error) return
@@ -521,8 +518,10 @@ contains
     END IF ! do_primary_processing
 
     ! GJM
-    call InitOpticalProperties(PartExt_Method, error_flag, &
-                               RBC=RBC)
+    call InitOpticalProperties(&
+             int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                      Optical_Properties_Params%PartExt_Method), &
+             error_flag, RBC=RBC)
     IF (error_flag .ne. no_error) return
 
   end subroutine aeolus_l2bp_setup
@@ -604,6 +603,7 @@ contains
     character(len=256) :: NWPmetadataFilename_hdr
     character(len=256) :: NWPmetadataFilename_body
     character(len=6)   :: iBRC_txt
+    real(FAdoxy)       :: lat,lon
 
     ! a struct to hold the necessary input data for the processor
     TYPE(L1B_BRC_DataType) :: L1B
@@ -625,7 +625,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call ReadL1Bfile(L1B_Headers, L1Bfilename, error_flag, L1B=L1B, &
-         ReadHeaders=.true.)
+         ReadHeaders=.true.,&
+         Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
     IF (error_flag .ne. no_error) return
 
     ! extra safety check
@@ -704,7 +705,8 @@ contains
 
        ! read only the binary Geolocation data for this BRC
        call ReadL1Bfile(L1B_Headers, L1Bfilename, error_flag, &
-                        L1B=L1B, Which_DSR=i, ReadGeoloc=.true.)
+                        L1B=L1B, Which_DSR=i, ReadGeoloc=.true., &
+                        Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
        IF (error_flag .ne. no_error) return
 
        ! write data to the NWP metadata file
@@ -713,15 +715,30 @@ contains
        !print *,"datetime: ",datetime_string
        !stop 1
 
-       !print *,&
-       !     "lat = ",&
-       !     1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection,&
-       !     " lon = ",&
-       !     1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
+       if (L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          lat = 1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection
+       else
+          if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+             lat = 1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection             
+          else
+             lat = missing_indicator_FAdoxy
+          end if
+       end if
+
+       if (L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          lon = 1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
+       else
+          if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+             lon = 1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection
+          else
+             lon = missing_indicator_FAdoxy
+          end if
+       end if
+
+       !print *,"lat = ",lat," lon = ",lon
        write(fileunit_hdr,'(a8,1x,a6,1x,2(f11.6,1x),i6,i6)',err=999) &
             datetime_string(1:8),datetime_string(10:15),&
-            1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection, &
-            1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection, &
+            lat,lon,&
             1,i
        write(fileunit_body,'(i6,1x,3(f10.1,1x),i6)',err=999) &
             187, 1._r8_, 90._r8_, real(i,r8_), i
@@ -799,7 +816,8 @@ contains
 
        ! read the headers of the L1B file.
        call ReadL1Bfile(L1B_Headers, L1B_filename, error_flag, &
-                        Which_DSR =  1, ReadHeaders=.true.)
+                        Which_DSR =  1, ReadHeaders=.true.,&
+                        Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
        IF (error_flag .ne. no_error) THEN
           call logmsg(log_error,"aborted ReadL1Bfile")
           return
@@ -916,7 +934,8 @@ contains
                  L1B = L1B, Which_DSR =  iBRC, &
                  ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
                  ReadGWD=.true., ReadMeas=.true., ReadUS=.true., &
-                 ReadWV=.true., ReadCal=.true.)
+                 ReadWV=.true., ReadCal=.true.,&
+                 Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
           ! TODO:
           !     ReadAll=.true., ReadHeaders=.false.) 
           ! this does not yet work because ReadAll overwrites the ReadHeaders
@@ -1492,16 +1511,9 @@ contains
             filename_LiteTestData, iBRC, nr_Lite_BRCs_available, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
-       call Copy_L1B_fields2WorkingArrays(L1B,WorkingData)
-    END IF
-
-    IF (use_dummy_lat_lon) THEN
-       ! overwrite in the working datastructs the lat-lon values 
-       ! (to generate lat-lon values, in case they are not yet 
-       !  available in the L1B-file, i.e. when using Lite data)
-       call AddDummyLatLonData(WorkingData)
-       ! remind that Copy_L1B_fields2WorkingArrays() also fills 
-       ! these lat-lon fields
+       call Copy_L1B_fields2WorkingArrays(L1B,L2B_AuxPar,WorkingData,&
+                                          error_flag)
+       IF (error_flag .ne. no_error) return
     END IF
 
     ! screen the L1B input data and write the results to the
@@ -1565,7 +1577,7 @@ contains
   subroutine L2BP_primary(L1B,L2B,WorkingData,RBC,L2B_Auxpar,&
                           error_flag,standalone_version)
     !  #[
-       
+
     TYPE(L1B_BRC_DataType),           intent(inout)  :: L1B
     TYPE(L2BC_BRC_DataType),          intent(inout)  :: L2B
     TYPE(WorkingDataType),            intent(inout)  :: WorkingData
@@ -1606,9 +1618,12 @@ contains
     ! to obtain an estimate of the extinction
     IF (Extinction_Needed) THEN
        call Calc_Extinction(L1B, WorkingData, &
-                            MolExt_Method, PartExt_Method,&
-                            error_flag, use_lite_test_data,&
-                            calibr_on_upper_bin = (.not.use_lite_test_data))
+              int(L2B_AuxPar%Data%WVM_Params%&
+                      Optical_Properties_Params%MolExt_Method),&
+              int(L2B_AuxPar%Data%WVM_Params%&
+                      Optical_Properties_Params%PartExt_Method),&
+              error_flag, use_lite_test_data,&
+              calibr_on_upper_bin = (.not.use_lite_test_data))
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -1634,6 +1649,10 @@ contains
                                 Optical_Properties_Params%ScatRatio_Method2  )
     IF (error_flag .ne. no_error) return
     !END IF
+
+    !print *,"Test jos:"
+    !call PrintWorkingData(WorkingData,"WD",PrintAll=.true.,&
+    !                      error_flag=error_flag)
 
     ! to add: Apply_Extinction_Correction() to Mie
 
@@ -1777,7 +1796,6 @@ contains
 
   end subroutine L2BP_primary
     !  #]
-
   subroutine aeolus_l2bp_export_one_L1B_BRC (L1B, error_flag)
     !  #[
     TYPE(L1B_BRC_DataType), intent(inout) :: L1B
@@ -1809,7 +1827,6 @@ contains
 
   end subroutine aeolus_l2bp_export_one_L1B_BRC
     !  #]
-
   subroutine aeolus_l2bp_fill_L2B_Headers (L1B_Headers, L2B, L2B_Headers, &
        L2BP_Settings, &
        Num_L2B_BRCs, DateTimeStart, DateTimeStop, &
@@ -1995,7 +2012,6 @@ contains
 
   end subroutine aeolus_l2bp_export_L1B_Headers
     !  #]
-
   subroutine aeolus_l2bp_export_L2B_Headers (L2B_Headers, error_flag)
     !  #[
     TYPE(L2BC_HDR_DataType), intent(inout) :: L2B_Headers
@@ -2011,7 +2027,6 @@ contains
 
   end subroutine aeolus_l2bp_export_L2B_Headers
     !  #]
-
   subroutine aeolus_l2bp_export_one_L2B_BRC (L2B, error_flag)
     !  #[
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B
@@ -2027,7 +2042,6 @@ contains
 
   end subroutine aeolus_l2bp_export_one_L2B_BRC
     !  #]
-
   subroutine aeolus_l2bp_export_AMD_Headers (AMD_Headers, error_flag)
     !  #[
     TYPE(AMD_HDR_DataType), intent(inout) :: AMD_Headers
@@ -2052,7 +2066,6 @@ contains
 
   end subroutine aeolus_l2bp_export_AMD_Headers
     !  #]
-
   subroutine aeolus_l2bp_export_one_AMD_BRC (AMD, error_flag)
     !  #[
     TYPE(AMD_BRC_DataType), intent(inout) :: AMD
@@ -2078,7 +2091,6 @@ contains
 
   end subroutine aeolus_l2bp_export_one_AMD_BRC
     !  #]
-
   subroutine Format_and_Copy_WD_to_L2B_Outp(WorkingData,L2B,error_flag)
     !  #[
     TYPE(WorkingDataType),  intent(in)    :: WorkingData ! input 

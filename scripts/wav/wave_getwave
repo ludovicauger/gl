@@ -1,0 +1,299 @@
+:
+#wave_getwave      version:  20090318
+set -euxv
+#======================================================================
+#                                                                   
+#     Script wave_getwave 
+#     -------------------
+#                                                                   
+#     Purpose     : produces all initial wave data files for a stand alone
+#     -------       wave model. The wave model data are retrieved
+#                   for the start of the run.
+#                                                                   
+#     Usage       : wave_getwave  [-c class] [-x expver] [-r stream]
+#     -----                       [-d datehour] [-a analen] [-i]
+#
+#     Parameters  : -c class    - default $CLASS - wave model class
+#     ----------    -x expver   - default $EXPVER - wave model expver
+#                   -r stream   - default wave - wave model stream
+#                   -d datehour - yyyymmddhh (default $BASETIME)
+#                   -a analen   - default 6 hrs - wave model analysis length
+#                   -i          - check if interpolation to model grid is still
+#                                 necessary and performs it.
+#
+#     Environment :
+#                                                                   
+#     Jean Bidlot    March 2006
+#======================================================================
+#wave_getwave
+set +v
+
+USAGE1="$0  [-c class]  [-x expver] [-r stream] [-d date] [-a analen] [-i]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+stream=wave
+datehour=$BASETIME
+analen=6
+interpol=F
+
+while getopts c:x:r:d:a:i option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    r) stream=$OPTARG;;
+    d) datehour=$OPTARG;;
+    a) analen=$OPTARG;; 
+    i) interpol=T;;
+   \?) errflg=1;;
+  esac
+done
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+#======================================================================
+# 1.  Define experiment number and begin and enddate of the run 
+#======================================================================
+
+analysis_length=$analen
+
+start_date=$(newdate $datehour -$analysis_length)
+
+#======================================================================
+#
+# 2. Define wave model resolution 
+#
+#======================================================================
+
+nang=$WAMNANG
+nfre=$WAMNFRE
+
+if [[ $WAMRESOL = global25 ]] ; then
+  grid='0.25/0.25'
+  area=' 81.0/ 0./ -78./359.75'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global36 ]] ; then
+  grid='0.36/0.36'
+  area=' 80.4/ 0./ -78./359.64'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global50 ]] ; then
+  grid='0.5/0.5'
+  area=' 81./ 0./ -81./359.5'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global100 ]] ; then
+  grid='1.0/1.0'
+  area=' 81./ 0./ -78./359.0'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global150 ]] ; then
+  grid='1.5/1.5'
+  area=' 81./ 0./ -81./358.5'
+  domain=G
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+elif [[ $WAMRESOL = global300 ]] ; then
+  grid='3.0/3.0'
+  area=' 81./ 0./ -78./357.0'
+  domain=G
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+elif [[ $WAMRESOL = global511 ]] ; then
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = medite25 ]] ; then
+  grid='0.25/0.25'
+  area=' 81./ -98.0/ 9.0/42.0'
+  domain=M
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = medite15 ]] ; then
+  grid='0.15/0.15'
+  area=' 81./ -98.0/ 9.0/42.0'
+  domain=M
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = medite10 ]] ; then
+  grid='0.10/0.10'
+  area=' 81./ -98.0/ 5.0/54.0'
+  domain=M
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = gm20 ]] ; then
+  grid='0.20/0.20'
+  area=' 31./ -98.0/ 18.0/-80.0'
+  domain=M
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = standrewbay ]] ; then
+  grid='0.001/0.001'
+  area=' 30.31/-85.85/30.02/-85.85'
+  domain=M
+  grid_par=""
+  ar_par=""
+else
+  print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+  print - "$0: ERROR -  EXIT"
+  exit 1
+fi
+
+laqua=${LAQUA:=false}
+if [[ $laqua = true ]] ; then
+  grid_par=""
+  ar_par=""
+fi
+
+
+  
+#======================================================================
+#
+#   3. Get initial data
+#
+#======================================================================
+#======================================================================
+#   b. get restart files for the wave model 
+#======================================================================
+
+wave_marsdate=$(substring $start_date 1 8)
+wave_marshour=$(substring $start_date 9 10)
+
+sfilename=wamrun_specwavein
+
+# get wave spectra
+#=================
+
+$MARS_CMD <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=${stream},
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=251,
+    DIRECTION=1/to/${nang},
+    FREQUENCY=1/to/${nfre},
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    TARGET="input_field"
+EOF
+
+#check that resolution is consistent in the input data
+if [[ $interpol = T ]] ; then
+  rm -f wam_grid_tables 
+  ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables 
+  intwaminput || {
+    ls -lsa
+    echo "\n\n\t\tintwaminput FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 1
+  }
+  mv output_field input_field 
+fi
+
+mv input_field $WDIR/${sfilename}
+
+#
+# Get drag coefficient with waves
+# ===============================
+
+cdfilename=wamrun_cdwavein
+
+$MARS_CMD <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=${stream},
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=233,
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    $ar_par
+    TARGET="input_field"
+EOF
+
+#check that resolution is consistent in the input data
+if [[ $interpol = T ]] ; then
+  rm -f wam_grid_tables 
+  ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables 
+  intwaminput || {
+    ls -lsa
+    echo "\n\n\t\tintwaminput FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 1
+  }
+  mv output_field input_field 
+fi
+
+mv input_field ${WDIR}/${cdfilename}
+ 
+
+#
+# initial wind speed as modified by the previous wave model analysis
+# ===================================================================
+#
+ufilename=wamrun_uwavein
+$MARS_CMD <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=${stream},
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=245,
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    $ar_par
+    TARGET="input_field"
+EOF
+
+#check that resolution is consistent in the input data
+if [[ $interpol = T ]] ; then
+  rm -f wam_grid_tables 
+  ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables 
+  intwaminput || {
+    ls -lsa
+    echo "\n\n\t\tintwaminput FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 1
+  }
+  mv output_field input_field 
+fi
+
+mv input_field ${WDIR}/${ufilename}
+ 
+ls -lsa
+
+#======================================================================
+#   END OF getwave 
+#======================================================================

@@ -4,7 +4,7 @@
 #                                                #
 #    Written by:  P Poli                         #
 #    from makefile in main, by J de Kloe & D Tan #
-#    created:     19-Dec-2007                    #
+#    created:     13-Jan-2010                    #
 #    last change:                                #
 #------------------------------------------------#
 
@@ -27,7 +27,8 @@ include ../MieCoreProcessing/Objects.txt
 include ../RayleighBrillouinProcessing/Objects.txt
 
 # Definition of the objects for PreProcessing
-include ../Preproc_module/Objects.txt
+# currently not used
+#include ../Preproc_module/Objects.txt
 
 # Definition of the objects for Classification
 include ../Classification/Objects.txt
@@ -93,7 +94,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_MIECOREPROCESSING) \
               $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
               $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP_PREPROC) \
               $(MODINCFLAG)$(DEP_CLASSIFICATION) \
               $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
@@ -111,6 +111,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
               $(MODINCFLAG)$(DEP_MAIN)
+#              $(MODINCFLAG)$(DEP_PREPROC)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -123,7 +124,6 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_MIECOREPROCESSING) \
               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
               $(OBJECTS_XML) \
-              $(OBJECTS_PREPROC) \
               $(OBJECTS_CLASSIFICATION) \
               $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
@@ -141,6 +141,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING) \
 	      $(OBJECTS_MAIN)
+#              $(OBJECTS_PREPROC)
 OBJECTS = $(DEP_OBJECTS)
 
 # make the main program when make is used without options
@@ -167,8 +168,9 @@ $(OBJECTS_SUPPORT):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_PREPROC):
-	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
+# currently not used
+#$(OBJECTS_PREPROC):
+#	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_OPTICALPROPERTIES):
 	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus
@@ -236,8 +238,8 @@ $(OBJECTS_MAIN):
 #--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing
 #--------------------------------------------------------------------
-../Preproc_module/Objects.txt:
-	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
+#../Preproc_module/Objects.txt:
+#	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

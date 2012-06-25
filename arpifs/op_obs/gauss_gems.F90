@@ -1,5 +1,4 @@
-SUBROUTINE GAUSS_GEMS(PX1, PX2, KN,      &
-&                                PX, PW)
+SUBROUTINE GAUSS_GEMS(PX1, PX2, KN, PX, PW)
 
 !****GAUSS*** CALCULATION OF ANGLES AND WEIGHTS FOR GAUSS INTEGRATION
 
@@ -21,7 +20,6 @@ SUBROUTINE GAUSS_GEMS(PX1, PX2, KN,      &
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------

@@ -166,6 +166,7 @@ LL_OPENMP_SCREEN = &
                       !       TIMESLOT_LOOP below in the OpenMP-mode 
 
 IF (LL_OPENMP_SCREEN) THEN
+  CALL GSTATS(1790,0)
   CALL GETDB('OBSCOUNT',1,IRET,INFO,0,ZINFO,0, &
        & -1, -1, -1, -1, -1, -1)
   IACTIM = IRET
@@ -174,12 +175,14 @@ IF (LL_OPENMP_SCREEN) THEN
   ENDDO
   IF (IACTIM <= 1) LL_OPENMP_SCREEN = .FALSE.
   CALL PUTDB('OBSCOUNT',1,IRET,INFO,0,ZINFO,0)
+  CALL GSTATS(1790,1)
 ENDIF
 
 !--Vow, what an OpenMP-loop; just the MPL-routines must be made
 !  thread-safe and then ... voila whatta speedup!! SS/17-Dec-2004
 !  Using largest timeslots first approach (SS/16-Oct-2007)
 !  ICHUNK removed & conditional OpenMP'ing introduced (SS/16-Oct-2007)
+CALL GSTATS(1082,0)
 !$OMP PARALLEL PRIVATE(JSLOT,IOBTOT,IOFFTOT,ITSLOT,ILEN,IRET,&
 !$OMP&                 INFO,ZINFO,ZHOOK_TS_LOOP) IF (LL_OPENMP_SCREEN)
 !$OMP DO SCHEDULE(STATIC,1)
@@ -297,6 +300,7 @@ TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
 ENDDO TIMESLOT_LOOP
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1082,1)
 
 deallocate(ITS)
 WRITE(NULOUT,'('' *** SCREEN; TIME SLOT LOOP FINISHED '')')

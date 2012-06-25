@@ -1,20 +1,5 @@
 SUBROUTINE SUGEM1B
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
-USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
- & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
- & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
- & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
-USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
- & NONL     ,MYLATS   ,NPTRFLOFF  
-USE YOMLEG   , ONLY : RMU      ,RSQM2
-
 !**** *SUGEM1B*  - Initialize geometry parameters - first part - b
 
 !     Purpose.
@@ -81,6 +66,23 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !        Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
 !        K. Yessad (Aug 2009): prune conf 912; externalise conf 911.
 !     ------------------------------------------------------------------
+
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
+USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
+ & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
+ & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
+ & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
+USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
+ & NONL     ,MYLATS   ,NPTRFLOFF  
+USE YOMLEG   , ONLY : RMU      ,RSQM2
 
 IMPLICIT NONE
 

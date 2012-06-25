@@ -6,14 +6,14 @@ SUBROUTINE SWAD &
  & PTAU5 , PTAVE5 , PAER5,&
  !- trajectory outputs
  & PFACT5 , PFDOWN5, PFUP5,&
- & PCDOWN5, PCUP5  ,&
+ ! & PCDOWN5, PCUP5  ,&
  !- perturbation inputs      
  & PSCT  , PCARDI , PPSOL  , PALBD , PALBP  , PWV , PQS,&
  & PRMU0 , PCG    , PCLDSW , POMEGA , POZ , PPMB,&
  & PTAU  , PTAVE  , PAER,&
  !- perturbation outputs
- & PFDOWN , PFUP,&
- & PCDOWN , PCUP &
+ & PFDOWN , PFUP &
+! & PCDOWN , PCUP &
  & )  
 
 !**** *SWAD* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -103,8 +103,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER5(KLON,6,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT5(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP5(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PCDOWN5(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCUP5(KLON,KLEV+1)   ! Argument NOT used
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN5(KLON,KLEV+1)
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCARDI 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPSOL(KLON) 
@@ -123,8 +123,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAVE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAER(KLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUP(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PCDOWN(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCUP(KLON,KLEV+1)   ! Argument NOT used
+!REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDOWN(KLON,KLEV+1)
+!REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUP(KLON,KLEV+1)
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -336,12 +336,14 @@ DO JNU=NSW,INUIR,-1
    & PCG5   , ZCLD5 , ZCLEAR5,&
    & ZDSIG5 ,POMEGA5, POZ5   , ZRMU5  , ZSEC5 , PTAU5, ZUD5,&
    & PWV5   , PQS5,&
-   & ZFDNIR5,ZFUNIR5, ZCDNIR5, ZCUNIR5,&
+   & ZFDNIR5,ZFUNIR5,&
+! ZCDNIR5, ZCUNIR5,&
    & PAER   , ZAKI  , PALBD  , PALBP,&
    & PCG    , ZCLD  , ZCLEAR,&
    & ZDSIG  , POMEGA, POZ    , ZRMU   , ZSEC  , PTAU , ZUD,&
    & PWV    , PQS,&
-   & ZFDNIR , ZFUNIR, ZCDNIR , ZCUNIR &
+   & ZFDNIR , ZFUNIR &
+!, ZCDNIR , ZCUNIR &
    & )  
 
 ! Trajectory computation from swniad, instead of swni

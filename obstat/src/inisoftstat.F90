@@ -1,4 +1,4 @@
-subroutine inisoftstat(idx,idxitm,lblkitm)
+subroutine inisoftstat(idx,idxitm,lblkitm,cscitm)
 
     ! Parse the STATITEM block in an already opened soft stat def file,
     ! in order to preinitialize the stats arrays using previously 
@@ -11,8 +11,7 @@ use globvar
 use obsdata
 use statsoft
 implicit none
-integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins
-integer iairschan,iairsarraysize
+integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins,iairschan,iairsarraysize
 real zmin,zmax,zavg,zrms,zlo,zhi,zbin,zbin2,zbin3,zbinairs,ilayer
 integer ipas,iblk,ifail,iused,ivarqc,itim,idist
 logical llairs
@@ -22,8 +21,13 @@ logical llairs
 
 integer, intent(in) :: idx        ! current index of statdef being defined.
 integer, intent(in) :: idxitm     ! index of statitem block found in stat-file.
+character (len=30), intent(in)  :: cscitm ! index of scat item binning (for scaterwite)
 logical, intent(out) :: lblkitm   ! logical to tell if we are inside/outside item box
 character (len=160) :: cline      ! buffer string for reading file
+
+integer :: ik, inb
+integer, allocatable :: cbins(:)
+real, allocatable :: scat_bin_local(:,:)
 
 iins=sta(idx)%instrum(1) ! instrument type
 if  (iins==78411) then
@@ -221,7 +225,7 @@ elseif (sta(idx)%kind==3) then
     sta(idx)%stat(jj,1,1,idxitm,idxrms)=(zrms**2)*(float(ipop)+ztiny)
   enddo
   
-elseif (sta(idx)%kind==4 .or. sta(idx)%kind==8) then
+elseif (sta(idx)%kind==4 ) then
   ! nothing to initialize or recycle for obs listing
 
   ! Stat initialization in case of time profile
@@ -271,17 +275,70 @@ elseif (sta(idx)%kind==6) then
     sta(idx)%stat(ibin,1,1,idxitm,idxrms)=(zrms**2)*(float(ipop)+ztiny)
     if (ibin==sta(idx)%nbbin) exit
   enddo
-endif
+elseif (sta(idx)%kind==8) then
+  if (sta(idx)%nbbin/=0) then
+    iexpect1=sta(idx)%nbbin
+  else
+    call abor1('inisoftstat:the number of bins needs to be specified')
+  endif
 
+  call countlist(cscitm,inb)
+  allocate (cbins(inb))
+  read(cscitm,err=992,end=992,fmt=*) (cbins(ik),ik=1,inb)
+
+  allocate (scat_bin_local(iexpect1,3))
+
+  if (.not.associated(sta(idx)%scat_bin_x)) then
+     allocate(sta(idx)%scat_bin_x(iexpect1,3,sta(idx)%nbscateritems))
+     sta(idx)%scat_bin_x(:,:,:)=-99.
+  endif
+  if (.not.associated(sta(idx)%scat_bin_y)) then
+     allocate(sta(idx)%scat_bin_y(iexpect1,3,sta(idx)%nbscateritems))
+     sta(idx)%scat_bin_y(:,:,:)=-99.
+  endif
+
+  ibin=0
+  scatiteml: do
+    ibin=ibin+1
+    do
+       read(iunit,fmt='(a160)',end=902,err=991) cline
+       if (cline(1:1)/='#') exit
+    enddo
+    if (iverb>2) print*,'inisoftstat: scatitem  cline=',trim(cline)
+    if (cline(1:12)=='END SCATITEM') then
+       lblkitm=.false.
+       do ik=1, sta(idx)%nbscateritems
+          if (ANY(cbins(:) == sta(idx)%scatitemx(ik))) then
+             sta(idx)%scat_bin_x(:,:,ik)=scat_bin_local(:,:) 
+          endif 
+          if (ANY(cbins(:) == sta(idx)%scatitemy(ik))) then
+             sta(idx)%scat_bin_y(:,:,ik)=scat_bin_local(:,:) 
+          endif 
+       enddo
+       deallocate (cbins)
+       deallocate (scat_bin_local)
+       return
+    endif
+    read(cline,err=994,fmt=*) ipop, zmin,zmax,zbin
+    if ( ipop == 9999 ) then
+      do ipop=1, iexpect1
+        scat_bin_local(ipop,1)=zmin
+        scat_bin_local(ipop,2)=zmax
+        scat_bin_local(ipop,3)=zbin
+      enddo
+    else
+        if (ibin>iexpect1)  cycle scatiteml
+        scat_bin_local(ibin,1)=zmin
+        scat_bin_local(ibin,2)=zmax
+        scat_bin_local(ibin,3)=zbin
+    endif
+  enddo scatiteml
+
+endif
 
 902 continue
 return
 991 call abor1('inisoftstat:abnormal i/o event when reading statdef file')
+992 call abor1('inisoftstat:problem when parsing the scatitem')
 994 call abor1('inisoftstat:problem when parsing the statitem block.')
 end
-
-
-
-
-
-

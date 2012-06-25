@@ -5,7 +5,7 @@ subroutine onedvar_read_sat_bias( ydone_id, &  ! inout
 ! This IFS subroutine will read in the biases for the 1dvar for a specific sensor.
 
 ! ONEDVAR_READ_SAT_BIAS is called by ONEDVAR_SETUP
-! 
+
 ! Original Code: 13/10/2006  Chris O'Dell
 
 ! Modifications:

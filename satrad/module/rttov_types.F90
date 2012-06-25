@@ -137,6 +137,7 @@ module rttov_types
      
   Integer(Kind=jpim) :: nlevels ! number of atmospheric levels (nlevels+1 for ph)
   logical :: use_totalice       ! False => separate ice and snow  True => total ice  
+  Real(Kind=jprb) :: cfrac      ! Average cloud fraction (only used if lusercfrac = .true.)
 
   Real(Kind=jprb), Pointer :: ph(:)        ! nlevels+1 of half-level model pressures (hPa)
   Real(Kind=jprb), Pointer :: cc(:)        ! nlevels of cloud cover
@@ -541,6 +542,13 @@ module rttov_types
   Real(Kind=jprb), pointer  :: up(:,:)        ! sum( B * dT ) above cloud upwelling radiance for each pressure level
   Real(Kind=jprb), pointer  :: down(:,:)      ! sum ( B / T**2 dT ) above cloud downwelling radiance for each pressure level
   Real(Kind=jprb), pointer  :: surf(:,:)      !radiance at surface emitted from a black cloud (levels,channels).
+! new entrees for emissivity calculation in the 4D-cloudy
+  Real(Kind=jprb), pointer  :: surfemiss(:)  ! input emissivity
+  Real(Kind=jprb), pointer  :: tbobs(:)      ! observed tb
+  Real(Kind=jprb), pointer  :: satemiss(:)  ! satellite emissivity
+  Real(Kind=jprb), pointer  :: modemiss(:)      ! model emissivity
+  Real(Kind=jprb), pointer  :: traemiss(:)      ! total atmospheric transmission
+
   end type radiance_type
 
   type radiance_aux

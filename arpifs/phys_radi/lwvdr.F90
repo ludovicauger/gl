@@ -127,6 +127,8 @@ INTEGER(KIND=JPIM) :: IJA1
 LOGICAL :: LL_DO(KLON)
 INTEGER(KIND=JPIM) :: IC, ILOOP, IJL
 
+INTEGER(KIND=JPIM) :: JJ, JN, JX(KLON)
+
 REAL(KIND=JPRB) :: ZTTP(KIDIA:KFDIA,KTRAER,KLEV+1)
 REAL(KIND=JPRB) :: ZWW1, ZWW2, ZWW3, ZWW4, ZWW5, ZWW6
 REAL(KIND=JPRB) :: ZWD1, ZWD2, ZWD3, ZWD4, ZWD5, ZWD6
@@ -259,14 +261,22 @@ DO JK = KLEV-1,1,-1
       ENDIF
     ENDDO
 
+    JJ=0
+    DO JL = KIDIA,KFDIA
+      IF (LL_DO(JL)) THEN
+        JJ=JJ+1
+        JX(JJ)=JL
+      ENDIF
+    ENDDO
+    JN=JJ
+
     IF (IC /= (KFDIA-KIDIA+1)) THEN
 
       DO JA = 1 , 8, 2
         IJA = (JA-1)*KLEV+JKJ
         IJA1= (JA  )*KLEV+JKJ
-        DO JL = KIDIA,KFDIA
-
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP
 
             PZZA(IJL,IJA,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2)+1.d-25)
@@ -285,12 +295,11 @@ DO JK = KLEV-1,1,-1
              & + PZZA(IJL,IJA1,JK)*PGA( JL,JA+1,2,JKJ)
             PXDIVA(IJL,IJA1,JK) = 1.0_JPRB/ZXD
             ZTTP(JL,JA+1,IKJ1+1) = PXNA(IJL,IJA1,JK)*PXDIVA(IJL,IJA1,JK)
-          ENDIF
         ENDDO
       ENDDO
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ=1,JN
+        JL=JX(JJ)
           IJL = JL - ILOOP
 
           PTTPA(IJL,IKJ1+1,JK) = ZTTP(JL,3,IKJ1+1) ! for adjoint computation
@@ -298,7 +307,6 @@ DO JK = KLEV-1,1,-1
             ZTTP(JL,3,IKJ1+1) = 0.0_JPRB ! for adjoint computation
           ENDIF
           ZTTP(JL,9,IKJ1+1) = ZTTP(JL,8,IKJ1+1) ! for adjoint computation
-        ENDIF
       ENDDO
 
 !      DO JA = 1, KTRAER
@@ -310,10 +318,10 @@ DO JK = KLEV-1,1,-1
 !          ENDIF
 !        ENDDO
 !      ENDDO
-
+        
       DO JA = 1, KTRAER-1,2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP
             IJA = (JA-1)*KLEV+JKJ
             IJA1= (JA  )*KLEV+JKJ
@@ -322,23 +330,21 @@ DO JK = KLEV-1,1,-1
              & + ZTTP(JL,JA  ,IKJ1+1))*0.5_JPRB
             PTTA(IJL,IJA1,JK) = (ZTTP(JL,JA+1,IKJ1) &
              & + ZTTP(JL,JA+1,IKJ1+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDDO
       IF (MOD(KTRAER,2) /= 0) THEN
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP
             IJA = (KTRAER-1)*KLEV+JKJ
 
             PTTA(IJL,IJA,JK) = (ZTTP(JL,KTRAER,IKJ1) &
              & + ZTTP(JL,KTRAER,IKJ1+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDIF
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ = 1,JN
+        JL=JX(JJ)
           IJL = JL - ILOOP
 
           ZWW1=PDBDT(JL,1,JKJ)*PTTA(IJL,I1,JK)
@@ -357,7 +363,6 @@ DO JK = KLEV-1,1,-1
             PDWFSU(JL,5)=PDWFSU(JL,5)+ZWW5
             PDWFSU(JL,6)=PDWFSU(JL,6)+ZWW6
           ENDIF
-        ENDIF
       ENDDO
     ENDIF
 
@@ -445,13 +450,22 @@ DO JK=3,KLEV+1
       ENDIF
     ENDDO
 
+    JJ=0
+    DO JL = KIDIA,KFDIA
+      IF (LL_DO(JL)) THEN
+        JJ=JJ+1
+        JX(JJ)=JL
+      ENDIF
+    ENDDO
+    JN=JJ
+
     IF (IC /= (KFDIA-KIDIA+1)) THEN
 
       DO JA = 1 , 8, 2
         IJA = (JA-1)*KLEV+JLK
         IJA1= (JA  )*KLEV+JLK
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ = 1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP
 
             PZZB(IJL,IJA,JK) = SQRT(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN)+1.d-25)
@@ -470,12 +484,11 @@ DO JK=3,KLEV+1
              & + PZZB(IJL,IJA1,JK)*PGA( JL,JA+1,2,IJKL)
             PXDIVB(IJL,IJA1,JK) = 1.0_JPRB/ZXD
             ZTTP(JL,JA+1,JLK+1) = PXNB(IJL,IJA1,JK)*PXDIVB(IJL,IJA1,JK)
-          ENDIF
         ENDDO
       ENDDO
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ = 1,JN
+        JL=JX(JJ)
           IJL = JL - ILOOP
 
           PTTPB(IJL,JLK+1,JK) = ZTTP(JL,3,JLK+1) ! for adjoint computation
@@ -483,7 +496,6 @@ DO JK=3,KLEV+1
             ZTTP(JL,3,JLK+1) = 0.0_JPRB ! for adjoint computation
           ENDIF
           ZTTP(JL,9,JLK+1) = ZTTP(JL,8,JLK+1) ! for adjoint computation
-        ENDIF
       ENDDO
 
 !      DO JA = 1, KTRAER
@@ -497,8 +509,8 @@ DO JK=3,KLEV+1
 !      ENDDO
 
       DO JA = 1, KTRAER-1,2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ = 1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP
             IJA = (JA-1)*KLEV+JLK
             IJA1= (JA  )*KLEV+JLK
@@ -507,22 +519,20 @@ DO JK=3,KLEV+1
              & (ZTTP(JL,JA  ,JLK)+ZTTP(JL,JA  ,JLK+1))*0.5_JPRB
             PTTB(IJL,IJA1,JK) = &
              & (ZTTP(JL,JA+1,JLK)+ZTTP(JL,JA+1,JLK+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDDO
       IF (MOD(KTRAER,2) /= 0) THEN
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ = 1,JN
+          JL=JX(JJ)
             IJL = JL - ILOOP 
             IJA = (KTRAER-1)*KLEV+JLK
             PTTB(IJL,IJA,JK) = (ZTTP(JL,KTRAER,JLK) &
              & + ZTTP(JL,KTRAER,JLK+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDIF
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ = 1,JN
+        JL=JX(JJ)
           IJL = JL - ILOOP
           ZWD1 = PDBDT(JL,1,IJKL)*PTTB(IJL,I1,JK)
           ZWD2 = PDBDT(JL,2,IJKL)*PTTB(IJL,I2,JK)*PTTB(IJL,I7,JK)
@@ -532,7 +542,6 @@ DO JK=3,KLEV+1
           ZWD6 = PDBDT(JL,6,IJKL)*PTTB(IJL,I6,JK)
           PCNTRB(JL,JK,IJKL) = ZWD1+ZWD2+ZWD3+ZWD4+ZWD5+ZWD6
           PDISU(JL,JK)=PDISU(JL,JK)+PCNTRB(JL,JK,IJKL)
-        ENDIF
       ENDDO
 
     ENDIF

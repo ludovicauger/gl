@@ -1,13 +1,11 @@
 SUBROUTINE CUDUDVAD &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KTOPM2,    KTYPE,    KCBOT,    KCTOP,   LDCUM,    PTSPHY,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,&
+ & KTOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
  & PAPH5,    PUEN5,    PVEN5,    PMFU5,    PMFD5,&
  & PUU5,     PUD5,     PVU5,     PVD5,&
  & PTENU5,   PTENV5,&
  & PDMFEN5,  PDMFDE5,&
- & PAPH,&
- & PUEN,     PVEN,     PMFU,     PMFD,&
- & PUU,      PUD,      PVU,      PVD,&
+ & PUEN,     PVEN,&
  & PTENU,    PTENV  )  
 
 !**** *CUDUDVAD* - UPDATES U AND V TENDENCIES,
@@ -33,7 +31,6 @@ SUBROUTINE CUDUDVAD &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTYPE*        TYPE OF CONVECTION
 !                       1 = PENETRATIVE CONVECTION
@@ -61,15 +58,8 @@ SUBROUTINE CUDUDVAD &
 !    *PDMFEN5*      VARIATION IN UPDRAFT MASS FLUX             (Trajectory)
 !    *PDMFDE5*      VARIATION IN DOWNRAFT MASS FLUX            (Trajectory)  
 
-!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS            PA
 !    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)       M/S
 !    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
-!    *PMFU*         MASSFLUX UPDRAFTS                             KG/(M2*S)
-!    *PMFD*         MASSFLUX DOWNDRAFTS                           KG/(M2*S)
-!    *PUU*          U-VELOCITY IN UPDRAFTS                         M/S
-!    *PUD*          U-VELOCITY IN DOWNDRAFTS                       M/S
-!    *PVU*          V-VELOCITY IN UPDRAFTS                         M/S
-!    *PVD*          V-VELOCITY IN DOWNDRAFTS                       M/S
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -111,7 +101,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON)
@@ -131,15 +120,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDE5(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVEN(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVD(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENV(KLON,KLEV) 
 

@@ -24,30 +24,31 @@ SUBROUTINE TASKOBAD
 !     MODIFICATIONS
 !     -------------
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrad instead if satemad
+!     M.Hamrud      :  01-Oct-2003 CY28 Cleaning
 !     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters  
-!     Sean Healy    :  14-03-2005 Changes for 2d operators
+!     Sean Healy    :  14-Mar-2005 Changes for 2d operators
 !     S. Saarinen   :  26-Sep-2007 Obs. group based Dr.Hook'ing in KSET-loop
-!     D. Dee        10-Oct-2008 generalise VarBC
+!     D. Dee        :  10-Oct-2008 generalise VarBC
 !     S. Saarinen   :  16-Nov-2007 Added ZTIMER to dynamically load balance the KSET-loop
-
-!      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
+!     E. Sevault    :  18-May-2009 SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to prevent
 !            unexpected numerical variations. Note that this workaround may
 !            be irrelevent when the source code of this subroutine is deeply 
 !            re-written.
+!    G. Mozdzynski  :  03-Jun-2009 VarBC reproducibility rework
+!    T. Wilhelmsson :  26-Feb-2010 More VarBC reproducibility rework
+
 !****-------------------------------------------------------------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB,    JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMO   ,ONLY : L_TASKOBAD_USE_SORTED_TIMES
+USE YOMDIMO   ,ONLY : L_TASKOBAD_USE_SORTED_TIMES,NOBTOT
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK, OML_MAX_THREADS
 USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP, JPMXNPARAM, &
-                    & APARAMS_COMP, IPARAMS_COMP
+                    & APARAMS_COMP, NPARAMS_COMP
 USE YOMVAR   , ONLY : LVARBC, LREPRO4DVAR
 USE YOMECTAB , ONLY : NOBSPROFS
-USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE YOMTVRAD , ONLY : SATGRP_TABLE  , CHSENSOR, MXSENSOR, &
                     & SATOBGRP_TABLE, CHMETHOD, MXMETHOD
 USE ECSORT_MIX   , ONLY : KEYSORT
@@ -57,9 +58,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP,IHORIZ
 INTEGER(KIND=JPIM) :: IGRP,ISENSOR,IMETHOD,ICODETYPE,ISATID
-INTEGER(KIND=JPIM) :: I,J,ITHRMAX,IRET
-INTEGER(KIND=JPIB) :: ITEMP
-REAL(KIND=JPRB) :: ZMAX
+INTEGER(KIND=JPIM) :: J,ITHRMAX,IRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHOOK_KSET_LOOP
 REAL(KIND=JPRB) :: ZHOOK_JSET
@@ -78,26 +77,22 @@ IF (LHOOK) CALL DR_HOOK('TASKOBAD',0,ZHOOK_HANDLE)
 ! reproducible manner after the JSET loop
 
 IF (LVARBC) THEN
-  IF (NSETOT > 0) THEN
-    IF(.NOT.LREPRO4DVAR)THEN
-      ALLOCATE(APARAMS_COMP(NOBGROUP,JPMXNPARAM,NSETOT))
+  IF (.NOT.LREPRO4DVAR) THEN
+    IF (NSETOT > 0) THEN
+      ALLOCATE(APARAMS_COMP(NSETOT,JPMXNPARAM,NOBGROUP))
       CALL GSTATS(1067,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
-      DO J=1,NSETOT
+      DO J=1,NOBGROUP
         APARAMS_COMP(:,:,J)=0.0_JPRB
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1067,1)
-    ELSE
-      ALLOCATE(IPARAMS_COMP(NOBGROUP,JPMXNPARAM,NSETOT))
-      CALL GSTATS(1067,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
-      DO J=1,NSETOT
-        IPARAMS_COMP(:,:,J)=0
-      ENDDO
-!$OMP END PARALLEL DO
-      CALL GSTATS(1067,1)
     ENDIF
+  ELSE
+    ALLOCATE(APARAMS_COMP(NOBTOT,JPMXNPARAM,NOBGROUP))
+    ALLOCATE(NPARAMS_COMP(JPMXNPARAM,NOBGROUP))
+
+    NPARAMS_COMP(:,:)=0
   ENDIF
 ENDIF
 
@@ -202,48 +197,20 @@ ENDDO
 CALL GSTATS(1062,1)
 CALL GSTATS_BARRIER(756)
 
-IF (LVARBC) THEN
+IF (LVARBC .AND. .NOT.LREPRO4DVAR) THEN
   
   ! Sum the components of the bias parameters
   DO JBGRP=1,NOBGROUP
     IF (YVARBC(JBGRP)%NPARAM > 0) THEN
-      IF(.NOT.LREPRO4DVAR)THEN
-        DO JSET=1,NSETOT
-          YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM)= &
-           & YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM) &
-           & +APARAMS_COMP(JBGRP,1:YVARBC(JBGRP)%NPARAM,JSET)
-        ENDDO
-      ELSE
-
-! For bit reproducible sum we do sum's in 64-bit integers - to guard
-! against integer overflow we check in reals first. The reals have
-! been scaled by 10**6 before summing.
-
-        ZMAX=2*(1024_JPIB**6-1)
-        DO I=1,YVARBC(JBGRP)%NPARAM
-          ITEMP=0
-          DO JSET=1,NSETOT
-            IF(REAL(ITEMP)+REAL(IPARAMS_COMP(JBGRP,I,JSET))  &
-                                & > ZMAX .OR. &
-             & REAL(ITEMP)+REAL(IPARAMS_COMP(JBGRP,I,JSET))  &
-                                & < -ZMAX ) THEN
-              CALL ABOR1('TASKOBAD:SUM MAY EXCEED 64bit INTEGER LIMIT')
-            ENDIF
-            ITEMP=ITEMP+IPARAMS_COMP(JBGRP,I,JSET)
-          ENDDO
-          CALL MPL_ALLREDUCE(ITEMP,'sum',ldreprod=.false.,CDSTRING='TASKOBAD:')
-          YVARBC(JBGRP)%APARAMS(I)= &
-             & YVARBC(JBGRP)%APARAMS(I) + 0.000001_JPRB*ITEMP
-        ENDDO
-      ENDIF
+      DO JSET=1,NSETOT
+        YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM)= &
+         & YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM) &
+         & +APARAMS_COMP(JSET,1:YVARBC(JBGRP)%NPARAM,JBGRP)
+      ENDDO
     ENDIF
   ENDDO
 
-  IF(.NOT.LREPRO4DVAR)THEN
-    IF (NSETOT > 0) DEALLOCATE(APARAMS_COMP)
-  ELSE
-    IF (NSETOT > 0) DEALLOCATE(IPARAMS_COMP)
-  ENDIF
+  IF (NSETOT > 0) DEALLOCATE(APARAMS_COMP)
 ENDIF
 
 !-----------------------------------------------------------------------

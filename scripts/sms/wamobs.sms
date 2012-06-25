@@ -1,0 +1,66 @@
+%manual
+NAME
+
+  get satellite wave data 
+
+DEPENDS ON
+
+  make 
+
+DESCRIPTION
+
+  retrieval of satellite data for wave model stand alone run. 
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1000
+# QSUB -lt 1000
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/wave_getalt  <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+
+cat  >$TMPDIR/wave_getobs  <<\_eof_wave_getobs
+%include <wave_getobs>
+_eof_wave_getobs
+
+cat  >$TMPDIR/wave_getsar  <<\_eof_wave_getsar
+%include <wave_getsar>
+_eof_wave_getsar
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Initialisation for wave model
+#========================================================================
+
+sat_sar=${SAT_SAR:=envisat}
+
+wave_getobs -d $BASETIME -a $WAMANLEN -f $WAMFCLEN -t $sat_sar
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

@@ -37,7 +37,8 @@ SUBROUTINE CSEKF2
 !     --------------
 !        Original : 17-01-07
 !         2007-11-28 - K. Scipal - Added call to SEKF_PREP_ASCAT
-!         2009-02-13 - P. de Rosnay - Offline Jacobians
+!         2009-02-13 - P. de Rosnay - Offline Jacobians - preliminary dvpt
+!         2009-12-15 - P. de Rosnay - Offline Jacobians completed
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -48,6 +49,7 @@ USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
  & VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
  & NOBS_SEKF_MAX, SEKF_G, SEKF_J, SEKF_B, SEKF_A, SEKF_F,&
  & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_JATM
+
 
 USE YOMLUN    ,ONLY : NULOUT
 
@@ -124,24 +126,27 @@ IF (LUSEKF_REF) THEN
 
   WRITE(NULOUT,*) ' CSEKF2: Perform fg and perturbation runs'
 
-  IF(LUSE_JATM) Then
+ IF(LUSE_JATM) Then
 
-     DO J1 = 1,N_SEKF_CV + 1
+    DO J1 = 1,N_SEKF_CV + 1
       N_SEKF_PT = J1-1
       LWFRSTIME=.TRUE.
       NADV_WAVE=0_JPIM
+      WRITE(NULOUT,*) 'Coupled Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
       CALL CNT3
       CALL DEALSEKF
-     ENDDO
+    ENDDO
 
-  ELSE ! Offline Jacobians
+ ELSE ! Offline Jacobians
+    J1 = 1             ! no pert in pertsekf_v2.F90
+     N_SEKF_PT = J1-1
      LWFRSTIME=.TRUE.
      NADV_WAVE=0_JPIM
-     N_SEKF_PT = 0_JPIM  ! no pertubation at high level in pertsekf_v2.F90
+     WRITE(NULOUT,*) 'Off line Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
      CALL CNT3
      CALL DEALSEKF
 
-  ENDIF
+ ENDIF
 
 
   IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)

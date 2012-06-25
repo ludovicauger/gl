@@ -1,26 +1,5 @@
 SUBROUTINE INCLI3
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
-USE YOMCT0   , ONLY : NQUAD
-USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMPHY1  , ONLY : SODELX   ,TMERGL
-USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
- & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
-
 !**** *INCLI3*
 
 !     PURPOSE.
@@ -113,6 +92,26 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       D. Giard  15/09/2004 : cosmetic changes after automatic ones 
 !       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY   , ONLY : LSOLV
+USE YOMCT0   , ONLY : NQUAD
+USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
+ & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMPHY1  , ONLY : SODELX   ,TMERGL
+USE YOMSTA   , ONLY : RDTDZ1
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
+ & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
 
 IMPLICIT NONE
 

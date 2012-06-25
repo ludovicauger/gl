@@ -79,7 +79,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
                                              PRRSN, PRRSL, PATMNEB, PITM, PALBF, PEMISF, PZ0F, PIVEG, PZ0H, PTSC,       &
                                              PTPC, PWSC, PWPC, PSNC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
                                              ZWSINC, ZWPINC,   ZTSINC, ZTPINC, ZTLINC, ZSNINC, ZSNS, ZPX, ZPY,            &
-                                             PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC 
+                                             PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC , &
+                                             PLST, PTRD3, ZSST, ZLST, PALT 
 !
  INTEGER                                  :: I,J
  CHARACTER(LEN=10)                        :: YVAR    ! Name of the prognostic variable (in LFI file)
@@ -88,22 +89,25 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  INTEGER                                  :: ILUNAM  ! namelist unit number
  INTEGER                                  :: INOBS   ! number of observations
  LOGICAL                                  :: GFOUND
- LOGICAL                                  :: LPRINT, LALADSURF
+ LOGICAL                                  :: LALADSURF
  REAL                                     :: TPRT
 !
  REAL                                     :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
 !
+ LOGICAL, DIMENSION(:), ALLOCATABLE       :: OINTERP_LST, OINTERP_SST
+!
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
-                     LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC
+                     LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
+                     LPRINT,LAROME
 ! ----------------------------------------------------------------------------------
 !
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
  IF (LHOOK) CALL DR_HOOK('OI_MAIN',0,ZHOOK_HANDLE)
- print *,'--------------------------------------------------------------------------'
- print *,'|                                                                        |'
- print *,'|                     ENTER OI_ASSIM  (SURFEX v4.8)                      |'
- print *,'|                                                                        |'
- print *,'--------------------------------------------------------------------------'
+ PRINT *,'--------------------------------------------------------------------------'
+ PRINT *,'|                                                                        |'
+ PRINT *,'|                             ENTER OI_ASSIM                             |'
+ PRINT *,'|                                                                        |'
+ PRINT *,'--------------------------------------------------------------------------'
 !
  CALL ALLOC_SURFEX(1)
 
@@ -111,7 +115,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !   Initializations
 !
- LPRINT = .TRUE.
  LALADSURF = .TRUE.
 !
  CALL INI_CSTS
@@ -211,6 +214,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  ALLOCATE (PUCLS(NDIM_FULL))
  ALLOCATE (PVCLS(NDIM_FULL))
  ALLOCATE (PEVAP(NDIM_FULL))
+ ALLOCATE (PLST(NDIM_FULL))
+ ALLOCATE (PTRD3(NDIM_FULL))
+!
+ ALLOCATE (OINTERP_LST(NDIM_FULL))
+ ALLOCATE (OINTERP_SST(NDIM_FULL))
+ ALLOCATE (ZLST(NDIM_FULL))
+ ALLOCATE (ZSST(NDIM_FULL))
+ ALLOCATE (PALT(NDIM_FULL))
 !
 !  Read prognostic variables
 !
@@ -221,44 +232,45 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CALL READ_SURF(YPROGRAM,'WGI2',      PTL,   IRESP)
  CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSNS,  IRESP)
  CALL READ_SURF(YPROGRAM,'SST',       PSST,  IRESP)
+ CALL READ_SURF(YPROGRAM,'TS_WATER',  PLST,  IRESP)
+ IF (NSIZE_TOWN > 0) THEN
+   CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
+ ELSE
+   PTRD3(:) = XUNDEF
+ ENDIF
 !
  CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'HU2M',      PHCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
-! CALL READ_SURF(YPROGRAM,'LE',        PEVAP, IRESP) 
 !
 ! Read constant surface fields
 !
- CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
- CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
+ CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
+ CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
  CALL READ_SURF(YPROGRAM,'SAND',      PSAB,  IRESP)
  CALL READ_SURF(YPROGRAM,'CLAY',      PARG,  IRESP)
+ CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
+ CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
+ CALL READ_SURF(YPROGRAM,'ZS',        PALT,  IRESP)
 !
-! Read time dependent surface fields
-!
- YVAR='D_LAI_T'//CMONTH
- CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
- YVAR='D_VEG_T'//CMONTH
- CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
-!
-! Print 
+! PRINT 
 !
  IF (LPRINT) THEN
-  J = NR_NATURE(1000)
-  print *,'valeur dans fichier PREP => WG1       ',PWS(j)
-  print *,'valeur dans fichier PREP => WG2       ',PWP(j)
-  print *,'valeur dans fichier PREP => TG1       ',PTS(j)
-  print *,'valeur dans fichier PREP => TG2       ',PTP(j)
-  print *,'valeur dans fichier PREP => WGI2      ',PTL(j)
-  print *,'valeur dans fichier PREP => WSNOW_VEG1',PSNS(j)
-  print *,'valeur dans fichier PREP => SST       ',PSST(j)
-  print *,'valeur dans fichier PREP => LAI       ',PLAI(j)
-  print *,'valeur dans fichier PREP => VEG       ',PVEG(j)
-  print *,'valeur dans fichier PREP => RSMIN     ',PRSMIN(j)
-  print *,'valeur dans fichier PREP => DATA_DG2  ',PD2(j)
-  print *,'valeur dans fichier PREP => SAND      ',PSAB(j)
-  print *,'valeur dans fichier PREP => CLAY      ',PARG(j)
+  J = NR_NATURE(1)
+  PRINT *,'value in PREP file => WG1       ',PWS(j)
+  PRINT *,'value in PREP file => WG2       ',PWP(j)
+  PRINT *,'value in PREP file => TG1       ',PTS(j)
+  PRINT *,'value in PREP file => TG2       ',PTP(j)
+  PRINT *,'value in PREP file => WGI2      ',PTL(j)
+  PRINT *,'value in PREP file => WSNOW_VEG1',PSNS(j)
+  PRINT *,'value in PREP file => SST       ',PSST(j)
+  PRINT *,'value in PREP file => LAI       ',PLAI(j)
+  PRINT *,'value in PREP file => VEG       ',PVEG(j)
+  PRINT *,'value in PREP file => RSMIN     ',PRSMIN(j)
+  PRINT *,'value in PREP file => DATA_DG2  ',PD2(j)
+  PRINT *,'value in PREP file => SAND      ',PSAB(j)
+  PRINT *,'value in PREP file => CLAY      ',PARG(j)
  ENDIF
 !
  CALL END_IO_SURF_n(YPROGRAM)
@@ -319,7 +331,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Read atmospheric forecast fields from FA files 
 !
- CFILEIN_FA = 'ICMSHALAD+0006'        ! input ALADIN forecast
+ CFILEIN_FA = 'FG_OI_MAIN'        ! input forecast
 !
 !  Open FA file (LAM version with extension zone)
 !
@@ -327,28 +339,34 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Read ALADIN forecast quantities
 !
- CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',PRRCL  ,IRESP)
- CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',PRRSL  ,IRESP)
- CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.CON',PRRCN  ,IRESP)
- CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',PRRSN  ,IRESP)
+ IF (LAROME) THEN
+   CALL READ_SURF(YPROGRAM2,'SURFACCPLUIE',    PRRSL  ,IRESP)
+   CALL READ_SURF(YPROGRAM2,'SURFACCNEIGE',    PRRSN  ,IRESP)
+   CALL READ_SURF(YPROGRAM2,'SURFACCGRAUPEL',  PRRCN  ,IRESP)
+   PRRCL(:) = 0.0
+!  CALL READ_SURF(YPROGRAM2,'SURFIND.VEG.DOMI',PIVEG  ,IRESP) 
+   PIVEG(:) = 0.0
+ ELSE
+   CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',PRRCL  ,IRESP)
+   CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',PRRSL  ,IRESP)
+   CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.CON',PRRCN  ,IRESP)
+   CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',PRRSN  ,IRESP)
+   PIVEG(:) = 0.0
+ ENDIF
  CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',PATMNEB,IRESP)
  CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',PITM   ,IRESP) 
-! CALL READ_SURF(YPROGRAM2,'CLSVENT.ZONAL   ',PUCLS2 ,IRESP) 
-! CALL READ_SURF(YPROGRAM2,'CLSVENT.MERIDIEN',PVCLS2 ,IRESP) 
  CALL READ_SURF(YPROGRAM2,'SURFFLU.LAT.MEVA',PEVAP  ,IRESP) ! accumulated fluxes (not available in LFI)
  IF (.NOT.LALADSURF) THEN
    CALL READ_SURF(YPROGRAM2,'SURFXEVAPOTRANSP',PEVAPTR,IRESP) ! not in ALADIN SURFEX
-   CALL READ_SURF(YPROGRAM2,'SURFIND.VEG.DOMI',PIVEG  ,IRESP) ! not in ALADIN SURFEX
  ELSE
    PEVAPTR(:) = 0.0
-   PIVEG(:) = 0.0
  ENDIF
 !
 !  Close FA file
 ! 
  CALL END_IO_SURF_n(YPROGRAM2)
  CALL IO_BUFF_CLEAN_n
- print *,'READ ICMSHALAD OK'
+ PRINT *,'READ FG_OI_MAIN OK'
 !
 !  Define FA file name for CANARI analysis
 !
@@ -368,7 +386,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
  CALL END_IO_SURF_n(YPROGRAM2)
  CALL IO_BUFF_CLEAN_n
- print *,'READ CANARI OK'
+ PRINT *,'READ CANARI OK'
 !
 !  Read ASCAT SM observations (in percent)
 !
@@ -397,7 +415,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Define FA file name for surface climatology
 !
- CFILEIN_FA = 'clim_france_isba'        ! input climatology
+ CFILEIN_FA = 'clim_isba'               ! input climatology
+!CFILEIN_FA = 'clim_france_isba'               ! input climatology
  CDNOMC     = 'climat'                  ! new frame name
 !
 !  Open FA file 
@@ -412,17 +431,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
  CALL END_IO_SURF_n(YPROGRAM2)
  CALL IO_BUFF_CLEAN_n
- print *,'READ CLIMATOLOGY OK'
-!
-!  Open ASCII file to read lat/lon values (to be improved)
-!
-! OPEN (UNIT=111,FILE='lonlat_aladin.dat',FORM='FORMATTED',STATUS='OLD')
-! DO I=1,NDIM_FULL
-!   READ (111,*) PLON(I),PLAT(I)
-! ENDDO
-! CLOSE (UNIT=111)
-!
-!  Get lat/lon from projection routine 
+ PRINT *,'READ CLIMATOLOGY OK'
 !
  PLAT0  = PELAT0 
  PLON0  = PELON0 
@@ -481,16 +490,22 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  ENDDO
  PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 !
- print *,'Mean T2m increments  ',SUM(ZT2INC)/SIZE(ZT2INC)
- print *,'Mean HU2m increments ',SUM(ZH2INC)/SIZE(ZH2INC)
+ PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/SIZE(ZT2INC)
+ PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/SIZE(ZH2INC)
 !
 ! Interface (define arrays and perform unit conversions)
 !
  PARG(:)     = PARG(:)*100.0
  PSAB(:)     = PSAB(:)*100.0
- ZWS(:)      = PWS(:)*RD1*XRHOLW     ! conversion of m3/m3 -> mm
- ZWP(:)      = PWP(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
- ZTL(:)      = PTL(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
+!
+ ZWS(:) = XUNDEF
+ ZWP(:) = XUNDEF
+ ZTL(:) = XUNDEF
+ WHERE (PWS(:)/=XUNDEF) 
+   ZWS(:)      = PWS(:)*RD1*XRHOLW     ! conversion of m3/m3 -> mm
+   ZWP(:)      = PWP(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
+   ZTL(:)      = PTL(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
+ END WHERE
  ZTCLS(:)    = PTCLS(:)
  ZHCLS(:)    = PHCLS(:)
  ZUCLS(:)    = PUCLS(:)
@@ -526,23 +541,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
  ZSNS(:)    =  PSNS(:)
 !
-! Split surface temperatures according for land and sea surfaces
-!
  DO I=1,NDIM_FULL
-   IF (PITM(I) < 0.5) THEN
-     ZTS(I) = PTS_O(I)   ! set SST analysis from CANARI
-     ZTP(I) = PTS_O(I)   ! set SST analysis from CANARI
-     PTL(I) = 0.0        ! no frozen soil water over sea
-     ZTL(I) = PTL(I)
-   ELSE
-     ZTS(I) = PTS(I)
-     ZTP(I) = PTP(I)
-   ENDIF
+   ZTS(I) = PTS(I)
+   ZTP(I) = PTP(I)
  ENDDO
 !
  IDAT = IYEAR*10000. + IMONTH*100. + IDAY
 !
-!  Call CANARI soil analysis 
+!  Soil analysis based on optimal interpolation
 !
  CALL OI_CACSTS(NDIM_FULL,ZT2INC,ZH2INC,ZWGINC,PWS_O,                  &
                 IDAT,NSSSSS,                                           &
@@ -555,57 +561,117 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
                 PTSC,PTPC,PWSC,PWPC,PSNC,                              &
                 PGELAT,PGELAM,PGEMU)
 !
- print *,'after OI_CACSTS'
+ PRINT *,'after OI_CACSTS'
 !
 !  Store increments
 !
- ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
- ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
- ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
- ZSNINC(:) = ZSNS(:) - PSNS(:)
+ ZWSINC(:) = 0.0
+ ZWPINC(:) = 0.0
+ ZTLINC(:) = 0.0
+ ZSNINC(:) = 0.0
 !
-!  Define analyses
+ WHERE (PWS(:)/=XUNDEF)
+   ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
+   ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
+   ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
+   ZSNINC(:) = ZSNS(:) - PSNS(:)
+ END WHERE
 !
- PWS(:)  = ZWS(:)/(RD1*XRHOLW)
- PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
- PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
- PSNS(:) = ZSNS(:)
+!  Define soil moiture analyses over NATURE points
 !
-!  Split analysis values according to sea and land surfaces
+ WHERE (PWS(:)/=XUNDEF)
+   PWS(:)  = ZWS(:)/(RD1*XRHOLW)
+   PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
+   PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
+   PSNS(:) = ZSNS(:)
+ END WHERE
+!
+!  Perform temperature analysis according to surface types
+!
+ OINTERP_LST(:) = .FALSE.
+ OINTERP_SST(:) = .FALSE.
+!
+ ZTSINC(:) = 0.0
+ ZTPINC(:) = 0.0
+!
+! a) Temperature analysis of NATURE points
+!
+ WHERE (PTS(:)/=XUNDEF)
+   ZTSINC(:) = ZTS(:) - PTS(:)
+   ZTPINC(:) = ZTP(:) - PTP(:)
+   PTS(:)    = ZTS(:)
+   PTP(:)    = ZTP(:)
+ END WHERE
+!
+! b) Temperature analysis of SEA and LAKE points
 !
  DO I=1,NDIM_FULL
    IF (PITM(I) < 0.5) THEN
-     ZTSINC(I) = ZTS(I) - PSST(I)
-     ZTPINC(I) = 0.0
-     PSST(I)   = ZTS(I)
+     IF (PSST(I)/=XUNDEF) THEN
+       ZTSINC(I) = PTS_O(I) - PSST(I)
+       PSST(I) = PTS_O(I)   ! canari
+     ELSEIF (PLST(I)/=XUNDEF) THEN
+       PLST(I) = PTS_O(I)   ! canari
+     ENDIF
    ELSE
-     ZTSINC(I) = ZTS(I) - PTS(I)
-     ZTPINC(I) = ZTP(I) - PTP(I)
-     PTS(I)    = ZTS(I)
-     PTP(I)    = ZTP(I)
+     IF (PSST(I)/=XUNDEF) THEN
+       PSST(I) = XUNDEF
+       OINTERP_SST(I) = .TRUE.
+     ELSEIF (PLST(I)/=XUNDEF) THEN
+       PLST(I) = XUNDEF
+       OINTERP_LST(I) = .TRUE.
+     ENDIF
    ENDIF
  ENDDO
 !
- print *,'---------------------------------------------------------------'
- print *,'Mean WS increments over NATURE ',SUM(ZWSINC,XNATURE > 0.)/NDIM_NATURE
- print *,'Mean WP increments over NATURE ',SUM(ZWPINC,XNATURE > 0.)/NDIM_NATURE
- print *,'Mean TS increments over NATURE ',SUM(ZTSINC,XNATURE > 0.)/NDIM_NATURE
- print *,'Mean TP increments over NATURE ',SUM(ZTPINC,XNATURE > 0.)/NDIM_NATURE
- print *,'Mean TL increments over NATURE ',SUM(ZTLINC,XNATURE > 0.)/NDIM_NATURE
- print *,'Mean SN increments over NATURE ',SUM(ZSNINC,XNATURE > 0.)/NDIM_NATURE
- print *,'---------------------------------------------------------------'
- print *,'Mean WS increments over SEA    ',SUM(ZWSINC,XSEA > 0.)/NDIM_SEA
- print *,'Mean WP increments over SEA    ',SUM(ZWPINC,XSEA > 0.)/NDIM_SEA
- print *,'Mean TS increments over SEA    ',SUM(ZTSINC,XSEA > 0.)/NDIM_SEA
- print *,'Mean TP increments over SEA    ',SUM(ZTPINC,XSEA > 0.)/NDIM_SEA
- print *,'Mean TL increments over SEA    ',SUM(ZTLINC,XSEA > 0.)/NDIM_SEA
- print *,'Mean SN increments over SEA    ',SUM(ZSNINC,XSEA > 0.)/NDIM_SEA
- print *,'---------------------------------------------------------------'
+! c) Temperature analysis of TOWN points
+!
+ WHERE (PTRD3(:)/=XUNDEF)
+  PTRD3(:) = PTRD3(:) + ZT2INC(:)/(2.0*XPI)
+ END WHERE
+!
+! Search for the nearest grid point values for lake and sea points
+! at locations where the water fraction is less than 50 % 
+! and therefore no useful information is given from the SST analysis
+! A standard temperature gradient is applied to account for the atitude differences
+!
+ ZLST(:) = PLST(:)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZLST,PLAT,PLON,PLST,PALT,OINTERP_LST)
+ ZSST(:) = PSST(:)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSST,PLAT,PLON,PSST,PALT,OINTERP_SST)
+!
+! PRINT values produced by OI_HO_EXTRAPOL_SURF
+!
+ IF (LPRINT) THEN
+   DO I=1,NDIM_FULL
+    IF (OINTERP_LST(I)) THEN
+      PRINT *,'Lake surface temperature set to ',PLST(I),'from nearest neighbour at I=',I
+    ENDIF
+    IF (OINTERP_SST(I)) THEN
+      PRINT *,'Sea surface temperature set to ',PSST(I),'from nearest neighbour at I=',I
+    ENDIF
+   ENDDO
+ ENDIF
+!
+! PRINT statistics of the soil analysis
+!
+ PRINT *,'---------------------------------------------------------------'
+ PRINT *,'Mean WS increments over NATURE ',SUM(ZWSINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'Mean WP increments over NATURE ',SUM(ZWPINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'Mean TS increments over NATURE ',SUM(ZTSINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'Mean TP increments over NATURE ',SUM(ZTPINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'Mean TL increments over NATURE ',SUM(ZTLINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'Mean SN increments over NATURE ',SUM(ZSNINC,XNATURE > 0.)/NDIM_NATURE
+ PRINT *,'---------------------------------------------------------------'
+ PRINT *,'Mean WS increments over SEA    ',SUM(ZWSINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'Mean WP increments over SEA    ',SUM(ZWPINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'Mean TS increments over SEA    ',SUM(ZTSINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'Mean TP increments over SEA    ',SUM(ZTPINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'Mean TL increments over SEA    ',SUM(ZTLINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'Mean SN increments over SEA    ',SUM(ZSNINC,XSEA > 0.)/NDIM_SEA
+ PRINT *,'---------------------------------------------------------------'
 !
 !   Write analysis in LFI file PREP
-!
-!   over sea - SST climatological relaxation 
-!   one should write the SEA-ICE parameters albedo, emissivity, roughness in this file
 !
  CFILEOUT_LFI='PREP'
  CALL INIT_IO_SURF_n(YPROGRAM,'FULL  ','SURF  ','WRITE')
@@ -628,13 +694,21 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  YVAR='SST'
  YPREFIX='X_Y_SST (K)                                       '
  CALL WRITE_SURF(YPROGRAM,YVAR,PSST,IRESP,HCOMMENT=YPREFIX)
+ YVAR='TS_WATER'
+ YPREFIX='X_Y_TS_WATER (K)                                  '
+ CALL WRITE_SURF(YPROGRAM,YVAR,PLST,IRESP,HCOMMENT=YPREFIX)
+ IF (NSIZE_TOWN > 0) THEN
+   YVAR='T_ROAD3'
+   YPREFIX='X_Y_T_ROAD3 (K)                                   '
+   CALL WRITE_SURF(YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
+ ENDIF
  YVAR='WSNOW_VEG1'
  YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
  CALL WRITE_SURF(YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
 !
  CALL END_IO_SURF_n(YPROGRAM)
  CALL IO_BUFF_CLEAN_n
- print *,'after write in PREP file'
+ PRINT *,'after write in PREP file'
 !
 IF (LHOOK) CALL DR_HOOK('OI_MAIN',1,ZHOOK_HANDLE)
 STOP

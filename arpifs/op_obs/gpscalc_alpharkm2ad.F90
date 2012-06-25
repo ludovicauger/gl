@@ -1,22 +1,22 @@
 !**************************************************************
 ! calculate the bending angle "alpha" for impact parameters a
 
-SUBROUTINE gpscalc_alphaRKm2ad(kobs,   & ! no.of observations
-                     &  klev,   & ! no. of vertical levels
-                     &  khoriz, & ! no. of horizontal layers  ODD
-                     &  ksplit, &
-                     &  pdsep,   & ! the angular spacing 
-                     &  pa,      & ! impact parameter values
-                     &  prefrac, & ! refractivity
-                     &  prefrac_hat, &
-                     &  pradius, & ! radius values
-                     &  pradius_hat, &
-                     &  pnr,     &
-                     &  pnr_hat, &
-                     &  proc, &
-                     &  pz_2d, &
-                     &  pa_path_hat, &
-                     &  palpha_hat)       ! partial path length along rays
+SUBROUTINE gpscalc_alphaRKm2ad(kobs,   &  ! no.of observations
+                             & klev,   &  ! no. of vertical levels
+                             & khoriz, &  ! no. of horizontal layers  ODD
+                             & ksplit, &
+                             & pdsep,  &  ! the angular spacing 
+                             & pa,     &  ! impact parameter values
+                             & prefrac,&  ! refractivity
+                             & prefrac_hat, &
+                             & pradius, & ! radius values
+                             & pradius_hat, &
+                             & pnr, &
+                             & pnr_hat, &
+                             & proc, &
+                             & pz_2d, &
+                             & pa_path_hat, &
+                             & palpha_hat) ! partial path length along rays
 
 
 !**** *gpscalc_alpha2dad* - part of the GPSRO observation operator.
@@ -52,16 +52,11 @@ SUBROUTINE gpscalc_alphaRKm2ad(kobs,   & ! no.of observations
 !     Sean Healy      2005/08/01 : Original
 !     -------------------------------------------------------------------------
 
-
-
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
-
 USE YOMCST   , ONLY : RPI
-
 
 IMPLICIT NONE
 
@@ -114,15 +109,15 @@ REAL(KIND=JPRB) :: zkval(klev-1,khoriz)
 REAL(KIND=JPRB) :: zkval_hat(klev-1,khoriz)
 REAL(KIND=JPRB) :: ztlow(klev),ztup(klev),zdalpha(klev),zRoot_halfPI
 REAL(KIND=JPRB) :: ztlow_hat,ztup_hat,zdalpha_hat
-REAL(KIND=JPRB) :: zerf_up(klev),zerf_low(klev),ztl(klev),ztu(klev),zdiff_erf(klev),&
-      &  znr_low(klev),zref_low(klev),zaval
+REAL(KIND=JPRB) :: zerf_up(klev),zerf_low(klev),ztl(klev),ztu(klev),zdiff_erf(klev)
+REAL(KIND=JPRB) :: znr_low(klev),zref_low(klev),zaval
 REAL(KIND=JPRB) :: zerf_up_hat,zerf_low_hat,zt_hat,zdiff_erf_hat,znr_low_hat,zref_low_hat,zaval_hat
 
 
 REAL(KIND=JPRB) :: zalpha(kobs),za_path(kobs,2)
 INTEGER(KIND=JPIM) :: in_2d
 INTEGER(KIND=JPIM) :: istep(klev)
-LOGICAL :: ll_lfirst_1d,LL_LEAVING,ll_lone_d_calc
+LOGICAL :: llfirst_1d,lleaving,llone_d_calc
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -260,26 +255,22 @@ OBLOOP: DO in=1,kobs
    ibot = jbot
 
    DO 
-
-      IF (pnr(ibot+1,ikcen) - pa(in) > 1.0_JPRB) EXIT   ! assuming "a" is on one of the pressure levels
-
-      ibot=ibot+1
-
+    IF (pnr(ibot+1,ikcen) - pa(in) > 1.0_JPRB) EXIT   ! assuming "a" is on one of the pressure levels
+    ibot=ibot+1
    ENDDO
 
-
 ! calculate the radius at tangent point   
-   
+
    zrad(1,1) = 0.5_JPRB*(pradius(ibot,ikcen)+pradius(ibot+1,ikcen))   
    
    zdndr = 1.0E-6_JPRB*(prefrac(ibot+1,ikcen)-prefrac(ibot,ikcen))/ &
-                & (pradius(ibot+1,ikcen)-pradius(ibot,ikcen)) 
+         & (pradius(ibot+1,ikcen)-pradius(ibot,ikcen)) 
   
                    
    IF ( zrad(1,1)*zdndr > -1.0_JPRB) THEN
   
        zrtan = pradius(ibot,ikcen) + &
-            & (pa(in)-pnr(ibot,ikcen))/(1.0_JPRB + zrad(1,1)*zdndr)
+             & (pa(in)-pnr(ibot,ikcen))/(1.0_JPRB + zrad(1,1)*zdndr)
 
    ELSE
    
@@ -299,8 +290,6 @@ OBLOOP: DO in=1,kobs
        
    ENDIF     
 
-
-
 !  set bending angle value  
    
 
@@ -312,14 +301,12 @@ OBLOOP: DO in=1,kobs
       istep(:) = 0
    
       za_path(in,iside) = pa(in)  ! adjoint = ??
-      ll_lfirst_1d = .TRUE.
-      ll_lone_d_calc = .FALSE.  
+      llfirst_1d = .TRUE.
+      llone_d_calc = .FALSE.  
       zamult = 1.0_JPRB
       IF (iside == 2) zamult  = -1.0_JPRB
-      
 
 ! initialise vector
-
 
       zy(1,ibot,1) = 0.0_JPRB           ! height above tangent point           
       zy(2,ibot,1) = 0.0_JPRB           ! theta
@@ -373,7 +360,7 @@ OBLOOP: DO in=1,kobs
 ! now calculate the path-length with a RUNGE-KUTTA
 
          
-            LL_LEAVING = .FALSE. 
+            LLEAVING = .FALSE. 
            
             DO j = 1,ksplit          
            
@@ -383,16 +370,16 @@ OBLOOP: DO in=1,kobs
             
 ! first calculation of derivs
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-                & zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
+               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+              &  zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
         
                zyt(:,2) = zy(:,i,j) + zdydht(:,1)*zh2            
             
                       
 ! second call at new yt
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-                & zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
+               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+              &  zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
 
             
                zyt(:,3) = zy(:,i,j) + zdydht(:,2)*zh2
@@ -400,21 +387,20 @@ OBLOOP: DO in=1,kobs
 ! third call at new yt
             
             
-              CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-               & zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
+              CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+             &  zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
 
                zyt(:,4) = zy(:,i,j) + zdydht(:,3)*zh(i,j)
                         
 ! fourth last call
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-                & zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
+               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+              &  zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
 
                zdydh(:,i,j) = (zdydht(:,1)+zdydht(:,4)+2.0_JPRB*(zdydht(:,2)+zdydht(:,3)))/6.0_JPRB
            
                zyt(:,5) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)            
             
-
 ! check the radius - have we exited the level
             
             
@@ -441,7 +427,6 @@ OBLOOP: DO in=1,kobs
                   zhwt2 = 1.0_JPRB
                
                ENDIF    
-
          
 ! horizontal weighting factor               
 ! radius of pressure level             
@@ -453,7 +438,7 @@ OBLOOP: DO in=1,kobs
             
                IF ( j == ksplit .OR.(zyt(1,5)+zrtan-zrad(i,j)) > 0.0_JPRB  ) THEN
             
-                  LL_LEAVING = .TRUE. 
+                  LLEAVING = .TRUE. 
             
                   zdr_dtheta(i) = 0.0_JPRB
             
@@ -463,8 +448,8 @@ OBLOOP: DO in=1,kobs
                
                  ENDIF                
                             
-                 zhuse(i,j) = &
-                  & zh(i,j) - (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))
+                 zhuse(i,j) = zh(i,j) - & 
+                &  (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))
 
                 
                  IF (zhuse(i,j) > zhmax) THEN
@@ -484,13 +469,11 @@ OBLOOP: DO in=1,kobs
                      
                ENDIF 
          
-
 !!!!               huse(i,j) = 20000.0 
 
-
 ! update the position vector
-                     
-              IF ( j == ksplit .OR. LL_LEAVING) THEN
+
+              IF ( j == ksplit .OR. LLEAVING) THEN
                         
                  zy(:,i+1,1) = zy(:,i,j) + zdydh(:,i,j)*zhuse(i,j)
             
@@ -501,7 +484,7 @@ OBLOOP: DO in=1,kobs
               ENDIF   
             
             
-              IF (LL_LEAVING) EXIT 
+              IF (LLEAVING) EXIT 
             
 ! try to maintain roughly the same radial increment by adjusting h
             
@@ -525,19 +508,19 @@ OBLOOP: DO in=1,kobs
 ! DO 1D calculation
 
 
-         IF (ll_lfirst_1d) THEN
+         IF (llfirst_1d) THEN
          
          
             ik = NINT((zy(2,i,1) + ztheta_tan)/pdsep)+1
             ik = MIN(MAX(1,ik),khoriz-1)
             
             za_path(in,iside) = &
-           &(1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*((zy(1,i,1)+zrtan)*SIN(zy(3,i,1)))
+           & (1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*((zy(1,i,1)+zrtan)*SIN(zy(3,i,1)))
                         
              zaval = za_path(in,iside)
             zalpha_half(iside) = zy(4,i,1)
             
-            ll_lfirst_1d = .FALSE.
+            llfirst_1d = .FALSE.
             
           ENDIF     
 
@@ -548,7 +531,7 @@ OBLOOP: DO in=1,kobs
  
  ! we are doing a 1d calc for entire ray path
             
-            ll_lone_d_calc = .TRUE.             
+            llone_d_calc = .TRUE.             
       
             zref_low(i) = prefrac(ibot,ik)*EXP(-zkval(ibot,ik)*(pa(in)-pnr(ibot,ik)))
             
@@ -595,7 +578,7 @@ OBLOOP: DO in=1,kobs
             ztu(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztup(i))
             
             zerf_up(i)= &
-             & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztu(i))*ztu(i))*ztu(i)*EXP(-(ztup(i)*ztup(i)))            
+          & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztu(i))*ztu(i))*ztu(i)*EXP(-(ztup(i)*ztup(i)))            
                         
          ELSE
          
@@ -604,7 +587,7 @@ OBLOOP: DO in=1,kobs
             ztl(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztlow(i)) 
             
             zerf_low(i) = &
-         & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztl(i))*ztl(i))*ztl(i)*EXP(-(ztlow(i)*ztlow(i))) 
+          & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztl(i))*ztl(i))*ztl(i)*EXP(-(ztlow(i)*ztlow(i))) 
             
          ENDIF     
           
@@ -630,8 +613,8 @@ OBLOOP: DO in=1,kobs
 
 
 ! now start the adjoint
-    
-      IF (ll_lone_d_calc) THEN
+
+      IF (llone_d_calc) THEN
       
          zalpha_half_hat(1) = zalpha_half_hat(1) + zalpha_half_hat(2)
          zalpha_half_hat(2) = 0.0_JPRB
@@ -845,14 +828,14 @@ OBLOOP: DO in=1,kobs
             pa_path_hat(in,iside) = pa_path_hat(in,iside) + zaval_hat
             zaval_hat = 0.0_JPRB  
             
-            prefrac_hat(i,ik)=prefrac_hat(i,ik)+&
-         &  1.0E-6_JPRB*za_path(in,iside)/(1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*pa_path_hat(in,iside)
+            prefrac_hat(i,ik) = prefrac_hat(i,ik) + &
+          &  1.0E-6_JPRB*za_path(in,iside)/(1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*pa_path_hat(in,iside)
             
             zy_hat(1) = zy_hat(1) + za_path(in,iside)/(zy(1,i,1)+zrtan)*pa_path_hat(in,iside)
             zrtan_hat = zrtan_hat + za_path(in,iside)/(zy(1,i,1)+zrtan)*pa_path_hat(in,iside)
             
             zy_hat(3) = zy_hat(3) + &
-             & za_path(in,iside)*COS(zy(3,i,1))/SIN(zy(3,i,1))*pa_path_hat(in,iside)
+          &  za_path(in,iside)*COS(zy(3,i,1))/SIN(zy(3,i,1))*pa_path_hat(in,iside)
             
             pa_path_hat(in,iside) = 0.0_JPRB
             
@@ -931,8 +914,8 @@ OBLOOP: DO in=1,kobs
             
 ! first calculation of derivs
 
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
+            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+           & zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
         
             zyt(:,2) = zy(:,i,j) + zdydht(:,1)*zh2            
             
@@ -940,8 +923,8 @@ OBLOOP: DO in=1,kobs
                       
 ! second call at new yt
 
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
+            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+           & zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
 
             
             zyt(:,3) = zy(:,i,j) + zdydht(:,2)*zh2
@@ -951,8 +934,8 @@ OBLOOP: DO in=1,kobs
 ! third call at new yt
             
             
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
+            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+           &  zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
 
             zyt(:,4) = zy(:,i,j) + zdydht(:,3)*zh(i,j)
 
@@ -960,8 +943,8 @@ OBLOOP: DO in=1,kobs
                         
 ! fourth last call
 
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
+            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+           & zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
 
             zyt(:,5) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)            
 
@@ -1017,7 +1000,7 @@ OBLOOP: DO in=1,kobs
                IF (zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
                                
 !                  dr_dtheta_prime = &
-!                  (radius_prime(i+1,kp1)-radius_prime(i+1,k))/pdsep
+!                &  (radius_prime(i+1,kp1)-radius_prime(i+1,k))/pdsep
         
                   pradius_hat(i+1,ikp1) = pradius_hat(i+1,ikp1) + zdr_dtheta_hat/pdsep
                   pradius_hat(i+1,ik) = pradius_hat(i+1,ik) - zdr_dtheta_hat/pdsep
@@ -1042,7 +1025,7 @@ OBLOOP: DO in=1,kobs
 
       
 !            rad_prime = hwt1*radius_prime(i+1,k)+hwt2*radius_prime(i+1,kp1) + &
-!            hwt1_prime*radius(i+1,k)+hwt2_prime*radius(i+1,kp1)
+!          &  hwt1_prime*radius(i+1,k)+hwt2_prime*radius(i+1,kp1)
             
             pradius_hat(i+1,ik) = pradius_hat(i+1,ik) + zhwt1*zrad_hat
             pradius_hat(i+1,ikp1) = pradius_hat(i+1,ikp1) + zhwt2*zrad_hat
@@ -1090,7 +1073,7 @@ OBLOOP: DO in=1,kobs
 ! gradient used on this step
 
 !            dydh_prime(:) = &
-!            (dydht_prime(:,1)+dydht_prime(:,4)+2.0*(dydht_prime(:,2)+dydht_prime(:,3)))/6.0
+!          &  (dydht_prime(:,1)+dydht_prime(:,4)+2.0*(dydht_prime(:,2)+dydht_prime(:,3)))/6.0
 
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!            
@@ -1106,7 +1089,7 @@ OBLOOP: DO in=1,kobs
         
 ! 4th call
             
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
+            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
          &  zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,4), &
          &  zyt_hat,zdydht_hat(:,4)) 
 
@@ -1125,7 +1108,7 @@ OBLOOP: DO in=1,kobs
 
 ! 3rd call
             
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
+            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
           & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,3), &
           & zyt_hat,zdydht_hat(:,3)) 
 
@@ -1143,9 +1126,9 @@ OBLOOP: DO in=1,kobs
  
 ! 2nd call
             
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-       &    zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,2), &
-       &    zyt_hat,zdydht_hat(:,2))
+            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+          & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,2), &
+          & zyt_hat,zdydht_hat(:,2))
 
 
 !            yt_prime(:) = y_prime(:) + dydht(:,1)*h2_prime + dydht_prime(:,1)*h2
@@ -1161,9 +1144,9 @@ OBLOOP: DO in=1,kobs
 
 ! 1st call
                 
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-        &   zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,1), &
-        &   zyt_hat,zdydht_hat(:,1))
+            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
+          & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,1), &
+          & zyt_hat,zdydht_hat(:,1))
 
                                       
             zy_hat(:) = zy_hat(:) + zyt_hat(:)
@@ -1255,8 +1238,8 @@ OBLOOP: DO in=1,kobs
 
 
 ! don't do iside = 2 if its a 1d calculation
-      
-      IF (ll_lone_d_calc) EXIT
+
+      IF (llone_d_calc) EXIT
 
    ENDDO ! iside
 
@@ -1283,9 +1266,9 @@ OBLOOP: DO in=1,kobs
     
   
 !       rtan_prime = radius_prime(ibot,kcen) - &
-!                    (nr_prime(ibot,kcen) + &
-!                    (a(n)-nr(ibot,kcen))/(1.0 + rad(1,1)*dndr)*(rad(1,1)*dndr_prime + dndr*rad_prime))/&  
-!                    (1.0 + rad(1,1)*dndr)   
+!                  &  (nr_prime(ibot,kcen) + &
+!                  &  (a(n)-nr(ibot,kcen))/(1.0 + rad(1,1)*dndr)*(rad(1,1)*dndr_prime + dndr*rad_prime))/&  
+!                  &  (1.0 + rad(1,1)*dndr)   
 
        pradius_hat(ibot,ikcen) = pradius_hat(ibot,ikcen) + zrtan_hat 
        pnr_hat(ibot,ikcen) = pnr_hat(ibot,ikcen) - zrtan_hat/(1.0_JPRB + zrad(1,1)*zdndr)
@@ -1308,8 +1291,8 @@ OBLOOP: DO in=1,kobs
 !!  dndr_hat = 0.0
   
 !   dndr_prime = (1.0E-6*(refrac_prime(ibot+1,kcen)-refrac_prime(ibot,kcen)) -  &
-!                 dndr*(radius_prime(ibot+1,kcen)-radius_prime(ibot,kcen))) &                 
-!                 /(radius(ibot+1,kcen)-radius(ibot,kcen))
+!               &  dndr*(radius_prime(ibot+1,kcen)-radius_prime(ibot,kcen))) &                 
+!               &  /(radius(ibot+1,kcen)-radius(ibot,kcen))
  
    prefrac_hat(ibot+1,ikcen) = prefrac_hat(ibot+1,ikcen) + &
  &  1.0E-6_JPRB*zdndr_hat/(pradius(ibot+1,ikcen)-pradius(ibot,ikcen))

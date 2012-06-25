@@ -27,7 +27,6 @@ SUBROUTINE AER_SCAVBC &
 ! PAERO   : aerosol amount             kg kg-1  
 ! PTAERI  : initial tendency accumulated from previous processes (kg kg-1)
 
-! 
 ! OUTPUTS:
 !---------
 ! PTAERO : instantaneous tendency       kg kg-1 s-1
@@ -73,11 +72,11 @@ ZALPHAR=RALPHAR(KAER)
 ZALPHAS=RALPHAS(KAER)
 
 LLPRINT=.FALSE.
-DO JL=1,NSTPDBG
-  IF (KSTEP == KSTPDBG(JL)) THEN
-    LLPRINT=.TRUE.
-  ENDIF
-ENDDO
+!DO JL=1,NSTPDBG
+!  IF (KSTEP == KSTPDBG(JL)) THEN
+!    LLPRINT=.TRUE.
+!  ENDIF
+!ENDDO
 IF (LLPRINT) THEN
   WRITE(NULOUT,'("AER_SCAVBC:",I3,6E12.5)') KAER,ZALPHAR,ZALPHAS,R_R,RHO_WAT,R_S,RHO_ICE
 ENDIF

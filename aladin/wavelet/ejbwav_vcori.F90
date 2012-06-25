@@ -33,28 +33,30 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMDIM    ,ONLY : NFLEVG
-USE YEMWAVELET,ONLY : WAV_CV_VER   , NWAVDIMY    , NWAVLATS, &
-                    & SCALESIZEX   , SCALESIZEY  , NBLOCKXY, &
+USE YEMWAVELET,ONLY : WAV_CV_VER   , NWAVDIMY    , NWAVLATS, NBLOCKXY, &
                     & WAV_B_EIGVAL , WAV_B_EIGVEC, &
-                    & WAV_CV_VER_3D, WAV_CV_VER_3Dsp, &
-                    & WAV_B_EIGVEC_3D, WAV_B_EIGVEC_3Dsp, &
-                    & WAV_B_EIGVAL_3D, WAV_B_EIGVAL_3Dsp
+                    & WAV_CV_VER_3D, WAV_CV_VER_3DSP, &
+                    & WAV_B_EIGVEC_3D, WAV_B_EIGVAL_3D
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-INTEGER(KIND=JPIM)              :: JX,JY,JB,JF,JK,JL
+INTEGER(KIND=JPIM)              :: JX,JY,JB,JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZCI(:),ZCR(:),ZMR(:,:),ZMI(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 !#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_VCORI: inverse vertical correlations'
 WRITE(NULOUT,*) '--------> PRETEST: MIN MAX= ',MINVAL(WAV_CV_VER_3D),MAXVAL(WAV_CV_VER_3D)
-WRITE(NULOUT,*) '--------> PRETEST: MIN MAX= ',MINVAL(WAV_CV_VER_3Dsp),MAXVAL(WAV_CV_VER_3Dsp)
+WRITE(NULOUT,*) '--------> PRETEST: MIN MAX= ',MINVAL(WAV_CV_VER_3DSP),MAXVAL(WAV_CV_VER_3DSP)
 
 ALLOCATE(ZCR(NFLEVG),ZCI(NFLEVG))
 ALLOCATE(ZMR(NFLEVG,NFLEVG),ZMI(NFLEVG,NFLEVG))
@@ -120,6 +122,6 @@ ENDDO
 
 DEALLOCATE(ZCR,ZCI,ZMR,ZMI)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',1,ZHOOK_HANDLE)
-
 END SUBROUTINE EJBWAV_VCORI

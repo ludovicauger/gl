@@ -1,6 +1,7 @@
       subroutine dd_1dv (prosca,ctonb_1dv,ctcab_1dv,n,sscale,nm,depl,
      &               aux,jmin,jmax,
      &               precos,diag,alpha,ybar,sbar)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----

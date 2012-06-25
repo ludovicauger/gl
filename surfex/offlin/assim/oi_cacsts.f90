@@ -1,3 +1,4 @@
+!option! -O nomove
 !****---------------------------------------------------------------------------
 !****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
 !****   ------
@@ -139,7 +140,7 @@ REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
  &         ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
  &         ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI,  &
  &         ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV, &
- &         ZK1,  ZK2, ZDACW2, ZPR_EVA
+ &         ZK1,  ZK2, ZDACW2, ZPR_EVA, ZSCALDW, ZWSMIN
 !
 REAL :: ZZVEG
 ! 
@@ -148,6 +149,8 @@ LOGICAL :: LSGOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
 ZECHGU = REAL(NECHGU) * 3600.
+ZSCALDW = REAL(NECHGU) / 6.0
+
 !
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
 !
@@ -173,7 +176,7 @@ DO JROF = 1 , KNBPT
 ENDDO
 !
  CALL OI_ACSOLW (1,KNBPT,                          &
-&                PARG,PD2,PITM,ZIVEG,PSAB,         &
+&                PARG,PD2,PWS,ZIVEG,PSAB,         &
 &                LLDHMT,                           &
 &                ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT)
 !
@@ -198,8 +201,10 @@ DO JROF = 1 , KNBPT
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 
-    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0)) THEN
-
+!    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0).AND.PWS(JROF)/=XUNDEF) THEN
+ 
+ IF (PWS(JROF)/=XUNDEF) THEN
+    
 ! analyse de surface
 
 
@@ -363,25 +368,22 @@ DO JROF = 1 , KNBPT
           ZT2D = ZTEFF
           ZH2D = ZHEFF
         ENDIF
-!
-! Kalman gain elements when assimilating WG
-!
-        CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
 
 ! increments bruts
 
         IF (LOBSWG) THEN
+          CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
           ZWSD = ZK1*ZDACW2*PWGINC(JROF)
           ZWPD = ZK2*ZDACW2*PWGINC(JROF)
           IF (LOBS2M) THEN
             IF (PWGINC(JROF) == 0.0) THEN
-              ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
-              ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+              ZWSD = ZSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+              ZWPD = ZSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
             ENDIF
           ENDIF 
         ELSEIF (LOBS2M) THEN
-          ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
-          ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+          ZWSD = ZSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+          ZWPD = ZSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
         ELSE
           ZWSD = 0.0
           ZWPD = 0.0
@@ -469,7 +471,8 @@ DO JROF = 1 , KNBPT
 
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        PWS(JROF) = MAX(0.0,MIN(ZWSMX(JROF),ZWSA))
+        ZWSMIN = REPS1*RD1*XRHOLW
+        PWS(JROF) = MAX(ZWSMIN,MIN(ZWSMX(JROF),ZWSA))
 
 ! contenu en eau total minimum
 
@@ -534,14 +537,15 @@ DO JROF = 1 , KNBPT
 
 !*   2.5  Rappel de SST, sur mer
 
-  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
-    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
-     & +        RCLISST *PSSTC(JROF)  
-    PTP(JROF) = PTS(JROF)
-    PWS(JROF) = XUNDEF
-    PWP(JROF) = XUNDEF
-    PTL(JROF) = 0.0
+!  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
+!    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
+!    & +        RCLISST *PSSTC(JROF)  
+!   PTP(JROF) = PTS(JROF)
+!   PWS(JROF) = XUNDEF
+!   PWP(JROF) = XUNDEF
+!   PTL(JROF) = 0.0
   ENDIF
+
 
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise

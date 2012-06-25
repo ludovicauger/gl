@@ -1,5 +1,5 @@
 :
-#ifsverify        version:  20040331
+#ifsverify        version:  20060217
 #================================================================
 #
 #    Script ifsverify
@@ -40,6 +40,7 @@
 #================================================================
 set -ex
 
+umask 002
 SCOROOT=${SCOROOT:-/scratch/mo/scoredb}
 CLASS=${CLASS:-rd}
 FSFAMILY=${FSFAMILY:-/gfc}
@@ -234,7 +235,7 @@ set -v
 #================================================================
 set +v
 
-if [ $FSFAMILY = /sens ] || [ $FSFAMILY = /an ] ; then
+if [[ $FSFAMILY = @(/sens|/an|/ifs_ctm) ]] ; then
   begin=${step}
 else
   begin=0

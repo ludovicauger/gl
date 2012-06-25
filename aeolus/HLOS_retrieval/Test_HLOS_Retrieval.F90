@@ -24,7 +24,8 @@ program Test_HLOS_Retrieval
   !     10-Oct-2008 J. de Kloe  add a missing deallocation
   !     23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
   !     27-Oct-2008 J. de Kloe  adapted interface of Init_L1B_BRC_DataStructure
-  !
+  !     31-Mar-2010 J. de Kloe  remove obsolete call to init subroutine
+  ! 
   !  #]
   !  #[ Modules used:
 
@@ -37,13 +38,14 @@ program Test_HLOS_Retrieval
                                Copy_Backsc_Ratio_Rayl_to_Mie, &
                                PrintBackscatterRatio, &
                                Match_Mie_And_Rayleigh_Bins
-  USE L2B_Proc_Settings, only: Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
+
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
+                               Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
                                Scat_Ratio_from_MieRayl,&
                                PartExt_Method_Undefined, &
                                PartExt_Method_Old, PartExt_Method_Iterative, &
                                MolExt_Method_Undefined,&
                                MolExt_Method_Parametrised, MolExt_Method_Proper
-  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type
   USE Classification, only: InitClassification, &
                             Classify_Mie_Meas_No_Clouds, &
                             Classify_Rayl_Meas_No_Clouds, &
@@ -76,9 +78,9 @@ program Test_HLOS_Retrieval
                           program_abort
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &
                                 interp_type_linear, extrap_type_linear
-  USE HLOS_retrieval, only: Init_HLOS_Retrieval, &
-                            Process_Mie_Observations, &
+  USE HLOS_retrieval, only: Process_Mie_Observations, &
                             Process_Rayleigh_Observations
+                            !Init_HLOS_Retrieval
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -179,9 +181,9 @@ program Test_HLOS_Retrieval
   !call InitClassification(ChoosenVerbosity=VerbosityError)
 
   ! initialise the hlos_retrieval module
-  call Init_HLOS_Retrieval(error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_HLOS_Retrieval")
+  !call Init_HLOS_Retrieval(error_flag)
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"Init_HLOS_Retrieval")
 
   filename = "backscatterdata.dat"
 
@@ -256,7 +258,9 @@ program Test_HLOS_Retrieval
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Calc_BackscatterRatio")
 
-     call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData)
+     call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Copy_Backsc_Ratio_Rayl_to_Mie")
 
      IF (use_noclouds) THEN
         ! switch to no-clouds for all rangebins as test     

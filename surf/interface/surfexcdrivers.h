@@ -3,6 +3,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
@@ -23,6 +24,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
+
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -38,13 +40,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !  AUTHOR:
 !    P. Viterbo       ECMWF May 2005   
-!  Modified:
-!    M. Janiskova     27/06/2005 removed option for MASS vector functions
-!                                not use in corresponding TL/AD
-!    G. Balsamo       03/07/2006 Add soil type
 
 !  REVISION HISTORY:
-
+!    M. Janiskova     27/06/2005 removed option for MASS vector functions
+!                                not use in corresponding TL/AD
+!    G. Balsamo       03/07/2005 Add soil type
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 !  INTERFACE: 
 
 !    Integers (In):
@@ -56,13 +57,15 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
 !      PCVH     :    High vegetation fraction
+!      PLAIL    :    Low vegetation LAI
+!      PLAIH    :    High vegetation LAI
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -160,7 +163,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -206,6 +211,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
 
+
 !------------------------------------------------------------------------
 
 END SUBROUTINE SURFEXCDRIVERS
+

@@ -31,18 +31,15 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !           P_GEOPF5_PRIME   = Perturbed Geopotential on full levels (INPUT)
 !           P_ZXPP_PRIME     = Perturbed bending angle values (OUTPUT)  
 
-!     
 !     gpsro_tl is called from HOPTL
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
 !     5) Evaluate the bending angles    
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -54,7 +51,6 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

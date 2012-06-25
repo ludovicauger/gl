@@ -32,12 +32,13 @@ has_mpi=0
 NPES=1
 ECYOD=""
 
-if [[ "$ARCH" = ibm_power4 ]] ; then
+if [[ "$ARCH" = ibm_power* ]] ; then
 #-- IBM Power4
   FC="xlf90_r -g -qsmp=omp -qextname -qsuffix=cpp=F90 -qfree=F90 -I."
   CC="xlc_r -g -qsmp=noauto -I."
 #-- The following assumes that drhook.c has been compiled with -DHPM
-  LIBS="-L. -ldrhook -lmpi_serial -L/usr/pmapi/lib -lpmapi -lessl"
+#-- Requires odbdummy because of ec_bind()
+  LIBS="-L. -ldrhook -lmpi_serial -L/usr/pmapi/lib -lpmapi -lessl -lodbdummy"
 #-- If not compiled with -DHPM, then supply pm_* dummies
 #  LIBS="-L. -ldrhook -lmpi_serial -lodbdummy -lessl"
 # Note: -lessl i.e. ESSL-library is needed due to jsort.F

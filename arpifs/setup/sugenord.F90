@@ -1,7 +1,7 @@
 SUBROUTINE SUGENORD(KSTTYP,KFPRGP,PSTRET,PMUCEN,PLOCEN,&
  & PSINLAT,PSINLAM,PCOSLAM,PFPNORX,PFPNORY)  
+
 !-----------------------------------------------------------------------
-#ifdef DOC
 !**** *SUGENORD*  - INITIALIZE DIRECTION OF GEOGRAPHICAL NORTH
 
 !     PURPOSE.
@@ -33,7 +33,6 @@ SUBROUTINE SUGENORD(KSTTYP,KFPRGP,PSTRET,PMUCEN,PLOCEN,&
 !     MODIFICATIONS.
 !     --------------
 !        970304 ORIGINAL from previous SUFPG
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 

@@ -8,7 +8,7 @@ SUBROUTINE COUPLO4_DEFINITIONS
 !     and transient definitions 
 !     and feeds this information to the coupler oasis4 by the calls 
 !     of routines from the psmile library
-!     
+
 !     IFS running in gaussian grid is treated as the reduced gaussian grid  
 
 !     A Multi level and a single levele grid point grid and spectral grid
@@ -40,8 +40,7 @@ SUBROUTINE COUPLO4_DEFINITIONS
 
 !              *GATH_GRID
 !              *POSNAM   
-!          
-!               
+
 !     REFERENCE.
 !     ----------
 !                   OASIS4 User guide
@@ -61,11 +60,9 @@ SUBROUTINE COUPLO4_DEFINITIONS
   &   ICOMP_ID, COMP_NAME, INDEX_RPREVACC, RPREVACC, TRANSIENT
 
   USE YOMCOUPLO4, ONLY : LCOUPLO4_CTM, NFRCOUPLO4, LOUT_SPC, &
-    &  LOUT_FLUX,LOUT_COOR, LIN_GRG, LIN_COOR, &
-    &  LGLOBALGP, LGLOBALSP,  MPROCGPG, MPROCSPG, &
+    &  LOUT_FLUX, LGLOBALGP, LGLOBALSP,  MPROCGPG, MPROCSPG, &
     &  CTM, LDIFF_GRG, LCONV_GRG, LDIA_GRG, &
-    &  LOUT_CO, LOUT_NOX, LOUT_GO3, &
-    &  LOUT_SO2, LOUT_HCHO, LNOX2NO2
+    &  LNOX2NO2
 
   USE YOMCST   , ONLY : RPI
 
@@ -199,12 +196,6 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
 
   LOUT_SPC=.FALSE.        ! output of spectral vor, div, sp
   LOUT_FLUX=.FALSE.       ! output of surface fluxes
-  LIN_GRG=.FALSE.         ! input of grgr tendencies
-  LOUT_CO=.FALSE.
-  LOUT_SO2=.FALSE.
-  LOUT_NOx=.FALSE.
-  LOUT_GO3=.FALSE.
-  LOUT_HCHO=.FALSE.
  
 
   LGLOBALGP=.FALSE.       ! GP exchange via one mpi tasks only
@@ -218,7 +209,7 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
 
   IF (LCOUPLO4 .NEQV. LCOUPLO4_ENV) THEN
      WRITE(NULERR,*) 'LCOUPLO4 /=  LCOUPLO4_ENV ', LCOUPLO4, LCOUPLO4_ENV  
-     CALL ABOR1(' LCOUPLO4 and LCOUPLO4_ENV MISMATCH')   
+!     CALL ABOR1(' LCOUPLO4 and LCOUPLO4_ENV MISMATCH')   
   ENDIF 
 
 ! action only in  prism run 
@@ -233,7 +224,7 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
   READ (NULNAM,NAMCOUPLO4)    
 
   WRITE(NULERR,*) 'AFTER READING NAMELIST ', LOUT_SPC, LOUT_FLUX, & 
-  &                LIN_GRG, LGLOBALSP, LGLOBALGP
+  &                 LGLOBALSP, LGLOBALGP
 
 
   WRITE(NULERR,*) 'IFS is coupled to ',CTM
@@ -241,11 +232,6 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
   WRITE(NULERR,*) 'IFS Diffusion  for GRG fields ',  LDIFF_GRG 
   WRITE(NULERR,*) 'IFS Convection for GRG fields ',  LCONV_GRG 
   WRITE(NULERR,*) 'GRG Diagnostics ',  LDIA_GRG 
-  WRITE(NULERR,*) 'GRG OUTPUT CO ',   LOUT_CO  
-  WRITE(NULERR,*) 'GRG OUTPUT SO2 ',  LOUT_SO2
-  WRITE(NULERR,*) 'GRG OUTPUT NOX ',  LOUT_NOX
-  WRITE(NULERR,*) 'GRG OUTPUT GO3 ',  LOUT_GO3
-  WRITE(NULERR,*) 'GRG OUTPUT HCHO ', LOUT_HCHO
   WRITE(NULERR,*) 'DIAGNOSTIC NO2 ',  LNOX2NO2
    
   LGLOBALEXCHANGEGP = LGLOBALGP
@@ -476,7 +462,7 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
 !        write(NULERR,*) 'LOC COORDS 2  last',NGPLAT(IK), ZCOORDS_2(IK-1),ZCORNERS_2(IK-1,1:2)
 
 !     ENDIF
-! 
+
 !     ILATOLD= NGPLAT(IK)
 !     ENDIF
 
@@ -1144,36 +1130,12 @@ ENDIF
  ENDIF
  ! >>> new transient containing lat/lon/lev/oro/lsm information
 
- IF (LOUT_COOR .OR. LIN_COOR) THEN 
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_slon' ! sin(longitude)
-  IF(LOUT_COOR)YFIELD_CPL(I)%L_OUT     = .TRUE.
-  IF(LIN_COOR)YFIELD_CPL(I)%L_IN     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  1  ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'COR'
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_lat' ! latitude 
-  IF(LOUT_COOR)YFIELD_CPL(I)%L_OUT     = .TRUE.
-  IF(LIN_COOR)YFIELD_CPL(I)%L_IN     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'COR'
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_lev' ! level
-  IF(LOUT_COOR) YFIELD_CPL(I)%L_OUT     = .TRUE.
-  IF(LIN_COOR)YFIELD_CPL(I)%L_IN     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GPP'
-
-ENDIF
 
    IORDERCTM=(/1,2,3,4,5/) 
    IF (CTM=='TM5') IORDERCTM=(/3,5,1,4,2/)
    IORDERMET=I
 
 ! Chemistry fields
-IF (LIN_GRG) THEN 
  DO JGFL = 1, NGRG 
 
   IF ( YGRG_NL(JGFL)%NCOUPLO4 >= 1 ) THEN
@@ -1185,6 +1147,7 @@ IF (LIN_GRG) THEN
 
      CLSPEZ_O4 ='XXXX'
 
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210121 ) CLSPEZ_O4 ='no2  '
      IF (YGRG_NL(JGFL)%IGRBCODE == 210123 ) CLSPEZ_O4 ='co  '
      IF (YGRG_NL(JGFL)%IGRBCODE == 210129 ) CLSPEZ_O4 ='nox '
      IF (YGRG_NL(JGFL)%IGRBCODE == 210122 ) CLSPEZ_O4 ='so2 '
@@ -1226,19 +1189,18 @@ IF (LIN_GRG) THEN
 
  ENDDO
 
- IF (LNOX2NO2) THEN
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_conc_no2'   ! ctm conc
-  YFIELD_CPL(I)%L_IN      = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
-  YFIELD_CPL(I)%IGRID     =  1           ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GRG'
-  YFIELD_CPL(I)%L_IC      =  .TRUE.  
-  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=YFIELD_CPL(I-1)%IORDER+1
- ENDIF
+! IF (LNOX2NO2) THEN
+!  I=I+1
+!  YFIELD_CPL(I)%CNAME = 'ifs_conc_no2'   ! ctm conc
+!  YFIELD_CPL(I)%L_IN      = .TRUE.
+!  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
+!  YFIELD_CPL(I)%IGRID     =  1           ! Multi level
+!  YFIELD_CPL(I)%CMEM      =  'GRG'
+!  YFIELD_CPL(I)%L_IC      =  .TRUE.  
+!  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=YFIELD_CPL(I-1)%IORDER+1
+! ENDIF
 
 
-ENDIF
 
 
 DO JGFL=1,NGRG   
@@ -1247,6 +1209,7 @@ DO JGFL=1,NGRG
  
    IF (YGRG_NL(JGFL)%IGRBCODE == 210123 ) CLSPEZ_O4 ='co  '
    IF (YGRG_NL(JGFL)%IGRBCODE == 210129 ) CLSPEZ_O4 ='nox '
+   IF (YGRG_NL(JGFL)%IGRBCODE == 210121 ) CLSPEZ_O4 ='no2 '
    IF (YGRG_NL(JGFL)%IGRBCODE == 210122 ) CLSPEZ_O4 ='so2 '
    IF (YGRG_NL(JGFL)%IGRBCODE == 210203 ) CLSPEZ_O4 ='o3  '
    IF (YGRG_NL(JGFL)%IGRBCODE == 210124 ) CLSPEZ_O4 ='ch2o'
@@ -1406,7 +1369,7 @@ ENDIF
 !                  6.   Appendix 2 Read file with infor for GRG photolysis calculations
 ! ----------------------------------------------------------------------
 
-IF (NGRG > 0 .AND. LNOX2NO2 .AND. LDIA_GRG) THEN
+IF (NGRG > 0 .AND. LNOX2NO2 ) THEN
 fint=999.99
   ALLOCATE (ZFINT(PRODUCT(SHAPE(FINT))))
 

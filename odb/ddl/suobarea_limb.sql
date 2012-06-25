@@ -8,10 +8,10 @@ SET $tslot = -1;
 
 CREATE VIEW suobarea_limb AS
   SELECT areatype,                    // updated
-	 codetype READONLY, 
-         satid@sat READONLY, 
+	     codetype READONLY, 
+         satellite_identifier@sat READONLY, 
          sensor READONLY  // r/o
     FROM index, hdr, sat
-   WHERE (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
          AND (obstype = $limb )
 ;

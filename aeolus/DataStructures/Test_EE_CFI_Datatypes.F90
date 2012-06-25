@@ -4,7 +4,8 @@ program TestEE_CFI_Datatypes
   !
   ! Modifications:
   !   13-Oct-2008 J. de Kloe  added some tests for SetIntAd
-  !
+  !   21-Apr-2009 J. de Kloe  added invalid input test for the routine
+  !                           Convert_XML_to_KVT_DateTime
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -98,6 +99,14 @@ program TestEE_CFI_Datatypes
   print *,"DateTime_XML = ",DateTime_XML
   DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML)
   print *,"converted back to KVT:"
+  print *,"DateTime_KVT = ",DateTime_KVT
+
+  ! check response of KVT <=> XML conversion on invalid input
+  print *,"---"
+  DateTime_XML="UTC=9999-99-99T99:99:99.999999"
+  print *,"DateTime_XML = ",DateTime_XML  
+  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML)
+  print *,"converted to KVT:"
   print *,"DateTime_KVT = ",DateTime_KVT
 
   ! check get_averaged_datetime()

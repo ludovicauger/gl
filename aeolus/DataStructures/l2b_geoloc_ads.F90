@@ -22,13 +22,16 @@ module L2B_Geoloc_ADS
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !      19-Aug-2008  J. de Kloe   adapted to allow N_Obs_Rayleigh_to_write=0
   !                                or N_Obs_Mie_to_write during the writing stage
+  !      22-Jul-2009  J. de Kloe   added REALABSACC commands the the AsciiWrite
+  !                                routines where needed, and many clean-ups
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: IntAuc, &
-       IntAs,  maxlen_IntAs,  SetIntAs, minval_IntAs, c_bytelen_IntAs,  &
-       IntAl,  maxlen_IntAl,  SetIntAl, minval_IntAl, c_bytelen_IntAl,  &
+       IntAs,  maxlen_IntAs,  SetIntAs_or_missing, minval_IntAs, c_bytelen_IntAs,  &
+       IntAl,  maxlen_IntAl,  SetIntAl_or_missing, minval_IntAl, c_bytelen_IntAl,  &
        FAdoxy, maxlen_FAdo32, SetFAdo32,              c_bytelen_FAdoxy, &
+       missing_indicator_IntAl, missing_indicator_FAdoxy, &
        write_IntAs_to_bin_file,  read_IntAs_from_bin_file,  &
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
        write_FAdoxy_to_bin_file, read_FAdoxy_from_bin_file, &
@@ -161,34 +164,21 @@ contains
     !  #[
     TYPE(Geolocation_Bin_type), intent(out) :: Geoloc_Height_Bin
 
-    ! I am using minval_IntAl as missing for the moment
-    Geoloc_Height_Bin%Latitude_Start   = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Latitude_Stop    = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Latitude_COG     = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
+    Geoloc_Height_Bin%Latitude_Start   = missing_indicator_IntAl
+    Geoloc_Height_Bin%Latitude_Stop    = missing_indicator_IntAl
+    Geoloc_Height_Bin%Latitude_COG     = missing_indicator_IntAl
 
-    Geoloc_Height_Bin%Longitude_Start  = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Longitude_Stop   = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Longitude_COG    = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
+    Geoloc_Height_Bin%Longitude_Start  = missing_indicator_IntAl
+    Geoloc_Height_Bin%Longitude_Stop   = missing_indicator_IntAl
+    Geoloc_Height_Bin%Longitude_COG    = missing_indicator_IntAl
 
-    Geoloc_Height_Bin%Altitude_Bottom  = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Altitude_Top     = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geoloc_Height_Bin%Altitude_COG     = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
+    Geoloc_Height_Bin%Altitude_Bottom  = missing_indicator_IntAl
+    Geoloc_Height_Bin%Altitude_Top     = missing_indicator_IntAl
+    Geoloc_Height_Bin%Altitude_COG     = missing_indicator_IntAl
 
-    Geoloc_Height_Bin%LOS_Azimuth      = missing_indicator_real
-              ! to be replaced by: missing_indicator_FAdoxy
-    Geoloc_Height_Bin%LOS_Elevation    = missing_indicator_real
-              ! to be replaced by: missing_indicator_FAdoxy
-    Geoloc_Height_Bin%LOS_Sat_Velocity = missing_indicator_real
-              ! to be replaced by: missing_indicator_FAdoxy
+    Geoloc_Height_Bin%LOS_Azimuth      = missing_indicator_FAdoxy
+    Geoloc_Height_Bin%LOS_Elevation    = missing_indicator_FAdoxy
+    Geoloc_Height_Bin%LOS_Sat_Velocity = missing_indicator_FAdoxy
 
   end subroutine Init_Geoloc_Height_Bin
     !  #]
@@ -217,98 +207,57 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
+
     ! latitude handling
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Latitude_Start .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_Start,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Latitude_Start,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Latitude_Start   = "//trim(str_IntAl)//" [10^-6 degN]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Latitude_Stop .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_Stop,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Latitude_Stop,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Latitude_Stop    = "//trim(str_IntAl)//" [10^-6 degN]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Latitude_COG .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Latitude_COG,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Latitude_COG     = "//trim(str_IntAl)//" [10^-6 degN]"
 
     ! longitude handling
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Longitude_Start .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_Start,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Longitude_Start,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Longitude_Start  = "//trim(str_IntAl)//" [10^-6 degE]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Longitude_Stop .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_Stop,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Longitude_Stop,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Longitude_Stop   = "//trim(str_IntAl)//" [10^-6 degE]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Longitude_COG .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Longitude_COG,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Longitude_COG    = "//trim(str_IntAl)//" [10^-6 degE]"
 
     ! altitude handling
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Altitude_Bottom .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Altitude_Bottom,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Altitude_Bottom,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Altitude_Bottom  = "//trim(str_IntAl)//" [m]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Altitude_Top .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Altitude_Top,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Altitude_Top,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Altitude_Top     = "//trim(str_IntAl)//" [m]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_Height_Bin%Altitude_COG .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Altitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geoloc_Height_Bin%Altitude_COG,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Altitude_COG     = "//trim(str_IntAl)//" [m]"
+
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
 
     ! LOS handling
     write(fileunit,"(a)",err=999) "REALACC(12)"
@@ -499,12 +448,10 @@ contains
     integer :: r, AllocStatus
 
     error_flag = no_error
-    Geolocation%Lat_of_DEM_Intersection = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geolocation%Lon_of_DEM_Intersection = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
-    Geolocation%Alt_of_DEM_Intersection = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
+
+    Geolocation%Lat_of_DEM_Intersection = missing_indicator_IntAl
+    Geolocation%Lon_of_DEM_Intersection = missing_indicator_IntAl
+    Geolocation%Alt_of_DEM_Intersection = missing_indicator_IntAl
 
     IF (N_Range_Gates0 .eq. 0) THEN
        ! init them to be empty
@@ -582,40 +529,29 @@ contains
             trim(prefix)//"%Height_Bin(:) [seems not associated]"
     END IF
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geolocation%Lat_of_DEM_Intersection .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geolocation%Lat_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
+
+    call SetIntAl_or_missing(Geolocation%Lat_of_DEM_Intersection,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Lat_of_DEM_Intersection  = "//&
          trim(str_IntAl)//" [10^-6 degN]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geolocation%Lon_of_DEM_Intersection .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geolocation%Lon_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geolocation%Lon_of_DEM_Intersection,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Lon_of_DEM_Intersection  = "//&
          trim(str_IntAl)//" [10^-6 degE]"
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geolocation%Alt_of_DEM_Intersection .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geolocation%Alt_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAl_or_missing(Geolocation%Alt_of_DEM_Intersection,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Alt_of_DEM_Intersection  = "//trim(str_IntAl)//" [m]"
+
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
 
     return
 
@@ -813,8 +749,7 @@ contains
        END DO
     END IF
 
-    Geoloc_ADS%WGS84_to_Geoid_Altitude = minval_IntAl
-              ! to be replaced by: missing_indicator_IntAl=maxval_IntAl
+    Geoloc_ADS%WGS84_to_Geoid_Altitude = missing_indicator_IntAl
 
   end subroutine Init_L2B_Geoloc_ADS
     !  #]
@@ -881,7 +816,7 @@ contains
     ! WARNING: my version of the portland pgf90 compiler has a bug here.
     ! if you give the Construct_KVT_DateTime() result directly to the 
     ! write statement the executable program crashes with a segmentation
-    ! fault or sometime a deallocation/not allocated error.....
+    ! fault or sometimes a deallocation/not allocated error.....
 
     if (DateTimeMissing(Geoloc_ADS%Start_of_Obs_DateTime)) then
        str_DateTime = "[missing]"
@@ -895,23 +830,15 @@ contains
 ! so don't use the next line with pgf90 !
 !         trim(Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime))
 
-    !TODO: replace this if then by a call to SetIntAS_or_missing()
-    IF (Geoloc_ADS%N_Obs_Mie_Actual .eq. minval_IntAs) THEN
-       str_IntAs = "[miss]"
-    ELSE
-       call SetIntAs(Geoloc_ADS%N_Obs_Mie_Actual,str_IntAs,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAs_or_missing(Geoloc_ADS%N_Obs_Mie_Actual,str_IntAs,error_flag)
+    if (error_flag .ne. no_error) return
+
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%N_Obs_Mie_Actual      = "//trim(str_IntAs)
 
-    !TODO: replace this if then by a call to SetIntAS_or_missing()
-    IF (Geoloc_ADS%N_Obs_Rayleigh_Actual .eq. minval_IntAs) THEN
-       str_IntAs = "[miss]"
-    ELSE
-       call SetIntAs(Geoloc_ADS%N_Obs_Rayleigh_Actual,str_IntAs,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    call SetIntAs_or_missing(Geoloc_ADS%N_Obs_Rayleigh_Actual,str_IntAs,error_flag)
+    if (error_flag .ne. no_error) return
+    
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%N_Obs_Rayleigh_Actual = "//trim(str_IntAs)
 
@@ -960,15 +887,15 @@ contains
             trim(prefix)//"%Rayleigh_Geolocation(:) [NOT ASSOCIATED]"
     END IF
 
-    !TODO: replace this if then by a call to SetIntAl_or_missing()
-    IF (Geoloc_ADS%WGS84_to_Geoid_Altitude .eq. minval_IntAl) THEN
-       str_IntAl = "[missing]"
-    ELSE
-       call SetIntAl(Geoloc_ADS%WGS84_to_Geoid_Altitude,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-    END IF
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
+
+    call SetIntAl_or_missing(Geoloc_ADS%WGS84_to_Geoid_Altitude,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%WGS84_to_Geoid_Altitude  = "//trim(str_IntAl)
+
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
 
     return
 

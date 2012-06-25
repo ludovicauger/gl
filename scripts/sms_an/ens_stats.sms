@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  ens_stats - Compute Statistics (AVG and StDev) for ensemble first guess errors   
+
+
+DEPENDS ON
+
+  vardata
+
+CONSOLE
+
+  
+     
+METAPS 
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+# @ resources = ConsumableMemory(2000Mb)
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/ens_stats  <<\_eof_ens_stats
+%include <ens_stats>
+_eof_ens_stats
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+
+chmod u+x $TMPDIR/*
+
+export NPES=%NPES%
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Compute EDA variances calibration coefficients
+#========================================================================
+
+set -a
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+set +a
+
+ens_stats
+
+%include <endt.h>
+%include <step2.h>

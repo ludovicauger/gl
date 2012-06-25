@@ -1,6 +1,5 @@
 SUBROUTINE INTER0(KLAT,KLON,KLAT0,KLON0,PSTRET,KPP)
 
-#ifdef DOC
 !     PURPOSE.
 !     --------
 !       Determination of the size of interpolation boxes.
@@ -27,8 +26,6 @@ SUBROUTINE INTER0(KLAT,KLON,KLAT0,KLON0,PSTRET,KPP)
 !     AUTHORS.
 !     --------
 !         D. Giard  MARCH 97 (from INCLI0)
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

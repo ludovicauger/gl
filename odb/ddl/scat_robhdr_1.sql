@@ -13,13 +13,13 @@ CREATE VIEW scat_robhdr_1 AS
          body.len,                     // r/o
          obstype,                      // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
-         rdbflag,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
-         event2,                       // possibly updated (in ECMA)
+         report_rdbflag,                      // r/o
+         report_status,                       // possibly updated (in ECMA)
+         report_event1,                       // possibly updated (in ECMA)
+         report_event2,                       // possibly updated (in ECMA)
          gen_centre,                   // r/o
          date,                         // r/o
          time,                         // r/o
@@ -30,5 +30,5 @@ CREATE VIEW scat_robhdr_1 AS
   WHERE         obstype = $scatt
     AND  (($codetype == -1) OR (codetype == $codetype))
     AND  (($sensor == -1) OR (sensor == $sensor))
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

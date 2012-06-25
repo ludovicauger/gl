@@ -1,4 +1,5 @@
 %manual
+
 DESCRIPTION
 
   clean - Clean directories
@@ -17,8 +18,8 @@ DEPENDENT ON
 CONSOLE
 
   Set the job complete, and report to metapps next working day.
-     
-METAPPS 
+
+METAPPS
 
   Delete the files manually, if necessary.
 
@@ -29,7 +30,6 @@ METAPPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 10Mw
 
 %include <step1.h>
 %include <config.h>
@@ -137,10 +137,10 @@ if [[ $FSFAMILY = @("/ocean"|"/assim"|"/control") ]] ; then
      date=$year$mon$day
   fi
 
-  if [[ $FDB_STREAM = mofc ]] ; then
+  if [[ $FDB_STREAM = mnfc ]] ||  [[ $FDB_STREAM = mnfh ]] ; then
     if [[ $OCFCPERT = 0 ]] ; then
       fdb_type=cf
-      fdb_number=off
+      fdb_number=""
     else
       fdb_type=fc
       fdb_number=$OCFCPERT
@@ -155,19 +155,53 @@ if [[ $FSFAMILY = @("/ocean"|"/assim"|"/control") ]] ; then
     fdb_system=$OCSYSTEM
   fi
 
-  rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
-         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-         -method $OCMETHOD -system $fdb_system
+  if [[ $FDB_STREAM = 'mnfh' ]] || [[ $FDB_STREAM = 'mnfc' ]] ; then
+    if [[ $OCSYSTEM = 0 ]] ; then
+      fdb_system=""
+    else
+      fdb_system=$OCSYSTEM
+    fi
+    fname=:${hour}00:${fdb_number}:${fdb_system}:${OCMETHOD}
+    if [[ $FDB_STREAM = 'mnfh' ]] ; then
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_STREAM}:g:${EXPVER}:${date}:${HC_REFDATE}:/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:mfhm:g:${EXPVER}:${date}:${HC_REFDATE}:/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}:${HC_REFDATE}:/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_STREAM}:g:${EXPVER}:${fdb_type}:${HC_REFDATE}:ecmf:/*:${fdb_number}:${fdb_system}:${OCMETHOD}:*${hour}:${date}* || true
+    else
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_STREAM}:g:${EXPVER}:${date}*/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:mnfm:g:${EXPVER}:${date}*/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}*/*:${fdb_type}${fname}*ecmf* || true
+       \rm -r $FDB_ROOT/:${CLASS}:${FDB_STREAM}:g:${EXPVER}:${fdb_type}:ecmf:/*:${fdb_number}:${fdb_system}:${OCMETHOD}:*${hour}:${date}* || true
+    fi
+#
+# Clean ensemble means
+#
+    fname=:${hour}00:${OCFCPERT}:${fdb_system}:${OCMETHOD}
+     for fdb_type in fcmean fcmin fcmax fcstdev ; do
+      if [[ $FDB_STREAM = 'mnfh' ]] ; then
+        \rm -r $FDB_ROOT/:${CLASS}:mfhm:g:${EXPVER}:${date}:${HC_REFDATE}:/*:${fdb_type}${fname}*ecmf* || true
+        \rm -r $FDB_ROOT/:${CLASS}:mhwm:g:${EXPVER}:${date}:${HC_REFDATE}:/*:${fdb_type}${fname}*ecmf* || true
+      else
+        \rm -r $FDB_ROOT/:${CLASS}:mnfm:g:${EXPVER}:${date}*/*:${fdb_type}${fname}*ecmf* || true
+        \rm -r $FDB_ROOT/:${CLASS}:mfwm:g:${EXPVER}:${date}*/*:${fdb_type}${fname}*ecmf* || true
+      fi
+    done
 
-  rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-         -method $OCMETHOD -system $fdb_system
+  else
+    rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+          -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+          -method $OCMETHOD -system $fdb_system
 
-  rmfdb -f 0 -db ocean -c $CLASS -s $FDB_STREAM -v $EXPVER  \
-         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-         -method $OCMETHOD -system $fdb_system
+    rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+          -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+          -method $OCMETHOD -system $fdb_system
 
+    rmfdb -f 0 -db ocean -c $CLASS -s $FDB_STREAM -v $EXPVER  \
+          -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+             -method $OCMETHOD -system $fdb_system
+  fi
 fi
 
 %include <endt.h>
 %include <step2.h>
+

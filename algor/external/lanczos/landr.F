@@ -1,5 +1,6 @@
       SUBROUTINE LANDR(N,LDOBSC,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA,
      *                 J,NEIG,RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
@@ -62,9 +63,7 @@ C     .. Scalars in Common ..
 C     .. Local Scalars ..
       REAL EPSNEG, XMAX, XMIN
       INTEGER          I, IBETA, IEXP, IRND, IT, L2, L3, L4, L5, LSQ6,
-     *                 MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD, 
-     *                 iomaster
-      LOGICAL          LLIOPROC
+     *                 MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD 
 C     .. Local Arrays ..
       INTEGER          NQ(4)
       CHARACTER*48     MSGRND(0:5)
@@ -153,11 +152,9 @@ C
 C        ....    W(NQ(4)) becomes working storage from this point on
 C
 C        CALL RITVEC(...,W(LSQ6),W(NQ(4)),W(N1),IERR,MSGLVL)
-         iomaster=1
-         LLIOPROC=(.NOT.LDOBSC .OR. KPROC==iomaster)
-         IF (LLIOPROC)
-     *   CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
-     *               W(NQ(4)),W(N1),IERR,MSGLVL)
+
+         CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
+     *               W(NQ(4)),W(N1),IERR,MSGLVL,KPROC,LDOBSC)
       END IF
       IF (LHOOK) CALL DR_HOOK('LANDR',1,ZHOOK_HANDLE)
       RETURN

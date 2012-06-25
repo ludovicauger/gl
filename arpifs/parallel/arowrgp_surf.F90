@@ -59,7 +59,7 @@ IMPLICIT NONE
  
 CHARACTER(LEN=6)                     ,INTENT(IN)    :: CDHMODE
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOT
-REAL(KIND=JPRB)                      ,INTENT(IN)    :: PBUF(KGPTOT) 
+REAL(KIND=JPRB)                      ,INTENT(INOUT) :: PBUF(KGPTOT) 
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOTG
 REAL(KIND=JPRB)                      ,INTENT(OUT)   :: PGPG(KGPTOTG)
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KCOUNTW 

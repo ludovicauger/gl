@@ -1,6 +1,6 @@
-SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
+SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,&
  & PALPH,PRESH,PRESF,&
- & PALPH5,PRESH5,PRESF5)  
+ & PALPH5,PRESH5)  
 
 !**** *GPPREFAD* - Computes half and full level pressure, adjoint
 
@@ -10,9 +10,9 @@ SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH
+!        *CALL* *GPPREFAD(KPROMA,KSTART,KPROF,KFLEV
 !                       ,PALPH,PRESH,PRESF
-!                       ,PALPH5,PRESH5,PRESF5)
+!                       ,PALPH5,PRESH5)
 
 !        Explicit arguments :
 !        --------------------
@@ -29,7 +29,6 @@ SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 
 !                              PALPH5(KPROMA,KFLEV)  - COEFF OF THE HYDROST
 !                              PRESH5(KPROMA,0:KFLEV)- HALF LEVEL PRESSURE
-!                              PRESF5(KPROMA,KFLEV)  - FULL LEVEL PRESSURE
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -88,14 +87,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)                  :: PVAH(0:KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)                  :: PRESF5(KPROMA,KFLEV) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 

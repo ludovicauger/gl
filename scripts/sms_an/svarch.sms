@@ -10,10 +10,10 @@ METAPS
   ?
 %end
 %include <qsub.h>
+%include <qsub_parserial.h>
 # QSUB -lT 520
 # QSUB -lt 500
-# QSUB -lM 150mb
-# QSUB -lP 1
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>

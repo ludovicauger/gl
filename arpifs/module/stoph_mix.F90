@@ -15,6 +15,8 @@ SAVE
 !                   each random number generation
 !      NFRSTOPH_SPBS   : time frequency (number of time steps) between
 !                        each call to spectral backscatter
+!      NFRSTOPH_SPBS_PAT   : time frequency (number of time steps) between
+!                        each call to spectral pattern update
 !      NFRSTOPH_VC     : time frequency (number of time steps) between
 !                        each call to vorticity confinement
 !      NSTOCHOPT  : =1 dissipation rate based on massflux-formulation;
@@ -39,7 +41,9 @@ SAVE
 !      RSMOOTH         : Spectral filter for dissipation rate field
 !      ALPHA_DEEP_CONV : Entrainment cloud fraction for deep convection
 !      ALPHA_SHAL_CONV : Entrainment cloud fraction for shallow and mid-level convection
-!      LEXTRAFIELDS    : .T. to print extrafields
+!      LEXTRAFIELDS    : .T. to write extrafields
+!      LSPBSNORM       ; .T. to calculate and print out energy input
+!      SPDP(:)         : average level thickness in Pa (used for energy input calculation)
 
 !      Variables for stochastic physics: option SPBS
 !      SPSTREAM        : Spectral field for streamfunction perturbations
@@ -48,24 +52,39 @@ SAVE
 !      SPVELPOT_FORC   : Spectral field for velocity potential forcing field
 !      SPG_AMP         : Noise amplitude of streamfunction forcing 
 !      ALPHA_STO       : Autoregressive parameter 
+!      ONEMINALPHA_NFRSPBS : (1-Autoregressive parameter) if pattern is only updated every NFRSTOPH_SPBS timestep
 !      RATIO_BACKSCAT  : Backscatter ratio
-!      TOT_BACKSCAT    : Total amount of backscattered energy
+!      RSPBS_TAU       : decorrelation time of pattern
 !      LSTOPH_SPBS     : .T. to add spectral backscatter streamfunction perturbations
+!      LSTOPH_SPBS_FAST: .T. pattern is only updated every NFRSTOPH_SPBS timesteps 
+!                        (bigger steps -> should be equivalent statistically)
+!      LSTOPH_SPBS_VORT: .T. use vorticity-based forcing  ansatz
 !      LSTOPH_TAPER    : .T. to suppress stream function forcing in the PBL
 !      LSTOPH_JBCOR    : .T. to make SPBS perturbations vertically correlated similar to Jb statistics for vorticity
 !      LSTOPH_UNCORR   : .T. to make SPBS perturbations vertically uncorrelated 
 !      LSTOPH_UNIFORM  : .T. to make SPBS perturbations uniformly distributed, instead 
 !                        of Gaussian distributed
 !      LSTOPH_RVP      : .T. to use random vertical profiles in SPBS
+!      LSTOPH_RVPOLD   : .T. to use old RVP (p-dependency only appropriate for 91 and 62 levels)
+!      LSTOPH_VARALPHA : .T. to use scale-dependent decorrelation time in SPBS
+!      LSTOPH_GAUSS    : .T. to use gaussian for dissipation smoothing
+!      RSMOOTHSCALE    : "decorrelation" scale for smoothing
 !      NIMRAN          : address in a spectral array of (m, n=m) for m in increasing order
 !                        ([m=0,n=0], [0,1], [0,2],...,[1,1], [1,2],...,[2,2], [2,3],..,[NSMAX,NSMAX])
+!      NSMAXSPBS       : maximum wavenumber forced by SPBS
 
 !      Variables for stochastic physics: option SPBS with random vertical profiles
-!      NRVP_GAMMA      : order of gamma-distribution
 !      RVP_MULMIN      : parameter for wavemode dependent vertical correlation
 !      RVP_MULMAX      : parameter for wavemode dependent vertical correlation
 !      RVP_MULEXP      : parameter for wavemode dependent vertical correlation
 !      RVP_MULNSMAX    : parameter for wavemode dependent vertical correlation
+!      RVP_MUL_A       : parameter for pressure dependent vertical correlation
+!      RVP_MUL_B       : parameter for pressure dependent vertical correlation
+!      RVP_MUL_C       : parameter for pressure dependent vertical correlation
+!      RVP_MUL_D       : parameter for pressure dependent vertical correlation
+!      RVP_MUL_1       : parameter for new pressure dependent vertical correlation
+!      RVP_MUL_2       : parameter for new pressure dependent vertical correlation
+!      RVP_MUL(:)      : Multiplicator for pressure dependent vertical correlation
      
 !      Variables for stochastic physics: option CASBS
 !      LSTOPH_CASBS    : .T. to add cellular automaton streamfunction perturbations
@@ -94,6 +113,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: SPSTREAM_FORC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SPVELPOT_FORC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SPG_AMP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: ALPHA_STO(:)
+REAL(KIND=JPRB),ALLOCATABLE:: ONEMINALPHA_NFRSPBS(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSMOOTH(:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: GPSTREAM(:,:,:)
@@ -107,6 +127,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RWGHT(:,:)
 
 INTEGER(KIND=JPIM) :: NFRSTOPH
 INTEGER(KIND=JPIM) :: NFRSTOPH_SPBS
+INTEGER(KIND=JPIM) :: NFRSTOPH_SPBS_PAT
 INTEGER(KIND=JPIM) :: NFRSTOPH_VC
 INTEGER(KIND=JPIM) :: NFORCESTART
 INTEGER(KIND=JPIM) :: NFORCEEND
@@ -120,12 +141,13 @@ REAL(KIND=JPRB) :: ALPHA_DEEP_CONV
 REAL(KIND=JPRB) :: ALPHA_SHAL_CONV
 REAL(KIND=JPRB) :: SLDISSFAC
 REAL(KIND=JPRB) :: RATIO_BACKSCAT
+REAL(KIND=JPRB) :: RSPBS_TAU
 REAL(KIND=JPRB) :: RATIO_BACKSCAT_CON2NUM
-REAL(KIND=JPRB) :: TOT_BACKSCAT
 REAL(KIND=JPRB) :: REXPONENT
 REAL(KIND=JPRB) :: VC_CON
 REAL(KIND=JPRB) :: RFLUX_DET_CLIP
 REAL(KIND=JPRB) :: BIHARM
+REAL(KIND=JPRB) :: RSMOOTHSCALE
 
 INTEGER(KIND=JPIM) :: INCUT
 
@@ -134,24 +156,55 @@ REAL(KIND=JPRB) :: ADLATSTOPH_CA
 REAL(KIND=JPRB) :: ADLONSTOPH_CA
 
 LOGICAL :: LSTOPH
-LOGICAL :: LSTOPH_SPBS,LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM
-LOGICAL :: LSTOPH_RVP
+LOGICAL :: LSTOPH_SPBS,LSTOPH_SPBS_FAST,LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM
+LOGICAL :: LSTOPH_SPBS_VORT
+LOGICAL :: LSTOPH_RVP,LSTOPH_RVPOLD
 LOGICAL :: LSTOPH_TAPER
 LOGICAL :: LSTOPH_INI
 LOGICAL :: LSTOPH_CASBS
 LOGICAL :: LVORTCON
 LOGICAL :: LFORCENL
+LOGICAL :: LSTOPH_VARALPHA
+LOGICAL :: LSTOPH_GAUSS
+LOGICAL :: LSPBSNORM
+REAL(KIND=JPRB),ALLOCATABLE::   SPDP(:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NIMRAN(:)
 
-INTEGER(KIND=JPIM) :: NRVP_GAMMA
+INTEGER(KIND=JPIM) :: NSMAXSPBS
+
 REAL(KIND=JPRB) ::    RVP_MULMIN
 REAL(KIND=JPRB) ::    RVP_MULMAX
 REAL(KIND=JPRB) ::    RVP_MULEXP
 REAL(KIND=JPRB) ::    RVP_MULNSMAX
+REAL(KIND=JPRB),ALLOCATABLE ::  RVP_MULFACT(:)
+REAL(KIND=JPRB) ::    RVP_MUL_A, RVP_MUL_B, RVP_MUL_C, RVP_MUL_D
+REAL(KIND=JPRB) ::    RVP_MUL_1, RVP_MUL_2
+REAL(KIND=JPRB),ALLOCATABLE::   RVP_MUL(:)
 REAL(KIND=JPRB) ::    TAPER_SIGMATOP, TAPER_SIGMABOT, TAPER0, TAPER1, &
                     & TAPER2, TAPER3
+REAL(KIND=JPRB),ALLOCATABLE::   TAPER_FACT(:)
 
+!variables for T-Backscatter
+
+LOGICAL :: LSTOPH_SPBS_T
+REAL(KIND=JPRB) :: REXPONENT_T
+REAL(KIND=JPRB) :: RATIO_APE2KE
+REAL(KIND=JPRB),ALLOCATABLE:: SPTEMP(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPTEMP_FORC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPG_AMP_T(:)
+REAL(KIND=JPRB),ALLOCATABLE:: ALPHA_STO_T(:)
+REAL(KIND=JPRB),ALLOCATABLE:: ONEMINALPHA_NFRSPBS_T(:)
+REAL(KIND=JPRB),ALLOCATABLE:: GPTEMP(:,:,:)
+
+REAL(KIND=JPRB) ::    RVP_MULMIN_T
+REAL(KIND=JPRB) ::    RVP_MULMAX_T
+REAL(KIND=JPRB) ::    RVP_MULEXP_T
+REAL(KIND=JPRB) ::    RVP_MULNSMAX_T
+REAL(KIND=JPRB),ALLOCATABLE ::    RVP_MULFACT_T(:)
+REAL(KIND=JPRB) ::    RVP_MUL_A_T, RVP_MUL_B_T, RVP_MUL_C_T, RVP_MUL_D_T
+REAL(KIND=JPRB) ::    RVP_MUL_1_T, RVP_MUL_2_T
+REAL(KIND=JPRB),ALLOCATABLE::   RVP_MUL_T(:)
 
 !     ------------------------------------------------------
 
@@ -397,71 +450,366 @@ FERTILE_NEIGHBOUR_COUNT= ICOUNT
 IF (LHOOK) CALL DR_HOOK('STOPH_MIX:FERTILE_NEIGHBOUR_COUNT',1,ZHOOK_HANDLE)
 END FUNCTION FERTILE_NEIGHBOUR_COUNT
 
-SUBROUTINE GAMMA_DISTRIBUTION(PX,KGAMMA,YD_STREAM)
+
+FUNCTION SIGTOFACT(PSIG)
+
+!**** *SIGTOFACT* - Compute parameter in Laplace distribution from desired standard deviation
+
+!     Purpose.
+!     --------
+!        Compute the parameter for a Laplace distribution from the 
+!        desired standard deviation of a phaseshift
+!        Since phaseshifts are periodic the standard deviation of
+!        the phaseshifts is different from the standard deviation
+!        of the distribution
+
+!**   Interface.
+!     ----------
+!        =SIGTOFACT(PSIG)
+
+!        Explicit arguments :
+!        --------------------
+
+!        PSIG     : Desired standard deviation of phaseshifts
+
+!        Implicit arguments :  none.
+!        --------------------
+
+!     Method.
+!     -------
+!        The standard deviation for a Laplace distribution, considering periodicity
+!        on multiples of 2*PI, is given by:
+!          SIG=SQRT(2*b*(b-PI/SINH(PI/b)))
+!        If the probabilty density function is given by:
+!          p=EXP(-ABS(x-mean)/b)/(2*b)
+!        There is no analytical expression for b as function of SIG.
+!        Hence, a least squares fit of the form b**2=VAR/ALOG(1+VARMAX-VAR)+a1*VAR
+!        is used. VARMAX is the maximum variance the phaseshifts can have, i.e. the
+!        variance of a uniform distribution between -PI and +PI = PI**2/3
+!     Externals.
+!     ----------
+!      none
+
+!     Reference.
+!     ----------
+!        none
+
+!     Author.
+!     -------
+!        Martin Steinheimer  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 31-03-2010
+!     ------------------------------------------------------------------
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK 
-USE RANDOM_NUMBERS_MIX, ONLY: UNIFORM_DISTRIBUTION, randomNumberStream
+USE YOMCST   , ONLY : RPI
 IMPLICIT NONE
-type(randomNumberStream), intent(inout) :: yd_stream
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGAMMA
-REAL(KIND=JPRB),   INTENT(  OUT) :: PX(:)
+REAL(KIND=JPRB),INTENT(IN) :: PSIG
+REAL(KIND=JPRB) :: SIGTOFACT
+REAL(KIND=JPRB) :: ZA1, ZVAR, ZOFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SIGTOFACT',0,ZHOOK_HANDLE)
 
- !------------------------------------------------------------------------------
- ! compute array of random numbers for a gamma distribution of order KGAMMA
- ! this routine maps unified distributed random numbers calculated by
- ! UNIFORM_DISTRIBUTION on a gamma distribution
- ! following chapter 7.3 in Numerical Recipies in Fortran Scd. Edition
- !------------------------------------------------------------------------------
+ZA1=-0.25_JPRB
+ZOFF=1+RPI**2/3._JPRB
+ZVAR=PSIG**2
+IF (ZVAR >= ZOFF-1.0001_JPRB) ZVAR=ZOFF-1.0001_JPRB  !avoid infinite LOG(ZOFF-ZVAR)
 
-INTEGER(KIND=JPIM)                :: IN
-INTEGER(KIND=JPIM)                :: J, JO
-REAL(KIND=JPRB)                   :: ZXS
-REAL(KIND=JPRB)                   :: ZN1, ZN2, ZYS, ZAS, ZSS,ZES
+SIGTOFACT=SQRT(ZA1*ZVAR+ZVAR/LOG(ZOFF-ZVAR))
 
-REAL(KIND=JPRB)                   :: ZUD(KGAMMA)
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SIGTOFACT',1,ZHOOK_HANDLE)
+END FUNCTION SIGTOFACT
+
+
+
+SUBROUTINE SPNORMBS(PVOR,PDIV,PVORFORC,PDIVFORC,LDETAIL)
+
+!**** *SPNORMBS* - Compute norms in spectral space for KE input
+
+!     Purpose.
+!     --------
+!        Compute the norm in spectral space, used for KE input
+!        Based on SPNORM and SPNORMBE
+
+!**   Interface.
+!     ----------
+!        *CALL* *SPNORMBS(PVOR,PDIV,PVORFORC,PDIVFORC)
+
+!        Explicit arguments :
+!        --------------------
+
+!        PVOR     : Input array vorticity
+!        PDIV     : Input array divergence
+!        PVORFORC : Input array vorticity forcing
+!        PDIVFORC : Input array divergence forcing
+!        LDETAIL  : .T. to get detailed output
+
+!        Implicit arguments :  none.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!      Calls SPNORMEI.
+!      Called by SPCHOR.
+
+!     Reference.
+!     ----------
+!        none
+
+!     Author.
+!     -------
+!        Martin Steinheimer  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 17-02-2010
+!     ------------------------------------------------------------------
+
+  USE PARKIND1  ,ONLY : JPIM, JPRB
+  USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+  USE YOMDIM   , ONLY : NFLEVL, NUMP, NFLEVG, NSMAX
+  USE YOMCT0   , ONLY : NPROC
+  USE YOMLUN   , ONLY : NULOUT
+  USE YOMCT3   , ONLY : NSTEP
+  USE YOMMP    , ONLY :   MYPROC   ,NUMPP    ,NPTRMS   ,&
+           & NALLMS   ,NUMLL    ,NPTRLL
+  USE YOMDYN   , ONLY : TDT
+  USE YOMCST   , ONLY : RG
+  USE MPL_MODULE
+  IMPLICIT NONE
+  REAL(KIND=JPRB),INTENT(IN)    :: PVOR(:,:)
+  REAL(KIND=JPRB),INTENT(IN)    :: PDIV(:,:)
+  REAL(KIND=JPRB),INTENT(IN)    :: PVORFORC(:,:)
+  REAL(KIND=JPRB),INTENT(IN)    :: PDIVFORC(:,:)
+  LOGICAL,INTENT(IN)            :: LDETAIL
+
+  REAL(KIND=JPRB) :: ZSMVOR(NFLEVL,NUMP), ZSMDIV(NFLEVL,NUMP)
+  REAL(KIND=JPRB) :: ZSMG(NFLEVG,0:NSMAX)
+  INTEGER(KIND=JPIM) :: JLEV, JML, JROC, JMLOC, JL
+
+  REAL(KIND=JPRB) :: ZSENDBUF(NFLEVL*NUMP)
+  REAL(KIND=JPRB),ALLOCATABLE :: ZRECVBUF(:)
+  INTEGER(KIND=JPIM) :: ISZSP, ISTOTAL, IBUFLENR
+  INTEGER(KIND=JPIM) :: IOMASTER
+  INTEGER(KIND=JPIM) :: IA,IB,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP, &
+                      & ISTLEV,ISZSPR,ITOTAL,IOFFB,IM,ILEV
+  INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
+
+  REAL(KIND=JPRB) :: ZTOTALLEV(NFLEVG),ZTOTAL
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "pe2set.intfb.h"
+
+  IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SPNORMBS',0,ZHOOK_HANDLE)
+
+  CALL SPNORMEI(PVOR,PVORFORC,ZSMVOR,NFLEVL)
+  CALL SPNORMEI(PDIV,PDIVFORC,ZSMDIV,NFLEVL)
+
+  DO JML=1,NUMP
+    DO JLEV=1,NFLEVL
+      ZSMVOR(JLEV,JML)=(ZSMVOR(JLEV,JML)+ZSMDIV(JLEV,JML))*0.5_JPRB
+    ENDDO
+  ENDDO
+
+
+! ------------------------------------------------------------------
+
+!     2.    Send local data to the KIOMASTER PE
+!           ----------------------------------
+  IOMASTER=1
+
+  ISZSP = SIZE(ZSMVOR)
+  ZSENDBUF(1:ISZSP) = RESHAPE(ZSMVOR,SHAPE(ZSENDBUF(1:ISZSP)))
+  ISTOTAL = ISZSP
+
+IF (NPROC > 1) THEN
+  IBUFLENR=0
+  DO JROC=1,NPROC
+    CALL PE2SET(JROC,IA,IB,IRECVSETA,IRECVSETB)
+    IRECVLEV=NUMLL(IRECVSETB)
+    IRECVNUMP=NUMPP(IRECVSETA)
+
+
+    ISTLEV=NPTRLL(IRECVSETB)
+    ISZSPR=IRECVLEV*IRECVNUMP
+
+    ITOTAL=ISZSPR
+
+    IRECVCOUNTS(JROC) = ITOTAL
+    IBUFLENR=IBUFLENR+ITOTAL
+  ENDDO
+  ALLOCATE(ZRECVBUF(IBUFLENR))
+
+  CALL MPL_GATHERV(ZSENDBUF(1:ISTOTAL),KROOT=IOMASTER,&
+   & PRECVBUF=ZRECVBUF,KRECVCOUNTS=IRECVCOUNTS, &
+   & CDSTRING='STOPH_MIX:SPNORMBS')  
+ELSE
+  IRECVCOUNTS(1) = ISTOTAL
+  IBUFLENR=ISTOTAL
+  ALLOCATE(ZRECVBUF(IBUFLENR))
+  ZRECVBUF(1:ISTOTAL)=ZSENDBUF(1:ISTOTAL)
+ENDIF
+
+! ------------------------------------------------------------------
+
+!     3.    Receive and store data in global version. Local data 
+!           is treated as if it was received from another PE
+!           ------------------------------------------------
+
+IF (MYPROC == IOMASTER) THEN
+  IOFFB=0
+  DO JROC=1,NPROC
+
+    CALL PE2SET(JROC,IA,IB,IRECVSETA,IRECVSETB)
+    IRECVLEV=NUMLL(IRECVSETB)
+    IRECVNUMP=NUMPP(IRECVSETA)
+
+    ISTLEV=NPTRLL(IRECVSETB)
+    ISZSPR=IRECVLEV*IRECVNUMP
+
+    DO JMLOC=1,IRECVNUMP
+      IM=NALLMS(NPTRMS(IRECVSETA)-1+JMLOC)
+      DO JL=1,IRECVLEV
+        ILEV=ISTLEV+JL-1
+        ZSMG(ILEV,IM)=ZRECVBUF(IOFFB+(JMLOC-1)*IRECVLEV+JL)
+      ENDDO
+    ENDDO
+    IOFFB=IOFFB+IRECVCOUNTS(JROC)
+  ENDDO
+ENDIF
+
+DEALLOCATE(ZRECVBUF)
+
+!     ------------------------------------------------------------------
+
+!*       4.    Print out spectral norms on PE1
+!              -------------------------------
+
+IF (MYPROC == IOMASTER) THEN
+  ZTOTALLEV(1:NFLEVG)=SUM(ZSMG(1:NFLEVG,:),DIM=2)
+  ZTOTAL=0
+  DO JL=1,NFLEVG
+    ZTOTAL=ZTOTAL+ZTOTALLEV(JL)*SPDP(JL)
+  ENDDO
+  WRITE(NULOUT,'('' SPBS total energy input '')')
+  WRITE(NULOUT,'('' SPBS: NSTEP= '',I6,'' Einput[W/m2]= '',E12.5)') NSTEP,ZTOTAL/TDT/RG
+  IF (LDETAIL) THEN
+    DO JL=1,NFLEVG
+      WRITE(NULOUT,'('' SPBSdetail: LEV= '',I4,'' Einput[W/kg]= '',E12.5)') JL,ZTOTALLEV(JL)/TDT
+    ENDDO
+  ENDIF
+ENDIF
+!     ------------------------------------------------------------------
+
+  IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SPNORMBS',1,ZHOOK_HANDLE)
+
+
+END SUBROUTINE SPNORMBS
+
+SUBROUTINE SPNORMEI(PX,PXFORC,PSM,KLEV)
+!**** *SPNORMEI* - Compute energy input norms in spectral space
+
+!     Purpose.
+!     --------
+!        Compute the norm in spectral of the energy input due to
+!        vorticity and/or divergence forcing at a given m
+!        (based on SPNORMBM)
+
+!**   Interface.
+!     ----------
+!        *CALL* *SPNORMEI(PX,PXFORC,PSM,KFLEV)
+
+!        Explicit arguments :
+!        --------------------
+!        PX      : Input array
+!        PXFORC  : Input array of forcing
+!        PSM     : spectrum at constant m
+!        KLEV    : number of levels of computation
+
+!        Implicit arguments :  none.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals. None
+!     ----------
+!      Called by SPNORMBS.
+
+!     Reference.
+!     ----------
+!        none
+
+!     Author.
+!     -------
+!        Martin Steinheimer  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 17-02-2010
+!     ------------------------------------------------------------------
+
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : RLAPIN, NASM0, MYMS
+USE YOMDIM   , ONLY : NSMAX    ,NUMP
+IMPLICIT NONE
+REAL(KIND=JPRB),INTENT(IN)    :: PX(:,:)
+REAL(KIND=JPRB),INTENT(IN)    :: PXFORC(:,:)
+REAL(KIND=JPRB),INTENT(OUT)    :: PSM(:,:)
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
+
+INTEGER(KIND=JPIM) :: INM, ISP, JN, JLEV, JNML
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('STOPH_MIX:GAMMA_DISTRIBUTION',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SPNORMEI',0,ZHOOK_HANDLE)
 
-IF (KGAMMA < 1_JPIM) CALL abor1 ('requested order of gamma distribution < 1')
+!$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JNML,JLEV,INM,ISP,JN)
+DO JNML=1,NUMP
+  INM=MYMS(JNML)
+  DO JLEV=1,KLEV
 
-IN=SIZE(PX)
+!*       1.    COMPUTE for a given n (=KNM). !not implemented yet 
+!                                             -> more or less useless anyway 
+!                                             because only working for single processor run
+!              -----------------------------
 
-DO JO=1,IN
-  IF (KGAMMA < 6_JPIM) THEN
-     ZXS=1
-     DO
-       ZXS=1
-       CALL uniform_distribution (ZUD, YD_STREAM)
-       DO J=1,KGAMMA
-          ZXS=ZXS*ZUD(J)
-       ENDDO
-       IF ( ZXS > 1.0E-250_JPRB ) EXIT   !to avoid infinit LOG(ZXS) -> there are for sure better ways to do that
-     ENDDO
-     ZXS=-LOG(ZXS)
-  ELSE
-     DO
-        CALL uniform_distribution (ZUD, YD_STREAM)
-        ZN1=2._JPRB*ZUD(1)-1._JPRB
-        ZN2=2._JPRB*ZUD(2)-1._JPRB
+!     ------------------------------------------------------------------
 
-        IF (ZN1**2_JPIM+ZN2**2_JPIM > 1._JPRB) CYCLE
+!*       2.    COMPUTE for a given m (=KNM).
+!              -----------------------------
 
-        ZYS=ZN2/ZN1
-        ZAS=KGAMMA-1_JPIM
-        ZSS=SQRT(2._JPRB*ZAS+1._JPRB)
-        ZXS=ZSS*ZYS+ZAS
+    PSM(JLEV,JNML)=0.0_JPRB
+    IF(INM == 0)THEN
+      DO JN=0,NSMAX
+        ISP=NASM0(0)+JN*2
+        PSM(JLEV,JNML)=PSM(JLEV,JNML)-RLAPIN(JN)*( &
+                    &  2.0_JPRB*PX(JLEV,ISP)*PXFORC(JLEV,ISP)+PXFORC(JLEV,ISP)**2)
+      ENDDO
+    ELSE
+      DO JN=INM,NSMAX
+        ISP=NASM0(INM)+(JN-INM)*2
+        PSM(JLEV,JNML)=PSM(JLEV,JNML)-2.0_JPRB*RLAPIN(JN)*&
+         & ( 2.0_JPRB*PX(JLEV,ISP)*PXFORC(JLEV,ISP)+2.0_JPRB*PX(JLEV,ISP+1)*PXFORC(JLEV,ISP+1)&
+         &  +PXFORC(JLEV,ISP)**2+PXFORC(JLEV,ISP+1)**2)  
+      ENDDO
+    ENDIF
 
-        IF (ZXS < 0._JPRB) CYCLE
-
-        ZES=(1._JPRB+ZYS**2_JPIM)*EXP(ZAS*LOG(ZXS/ZAS)-ZSS*ZYS)
-
-        IF (ZUD(3) <= ZES) EXIT
-     ENDDO
-  ENDIF
-  PX(JO)=ZXS
+  ENDDO
 ENDDO
+!$OMP END PARALLEL DO
 
-IF (LHOOK) CALL DR_HOOK('STOPH_MIX:GAMMA_DISTRIBUTION',1,ZHOOK_HANDLE)
-END SUBROUTINE GAMMA_DISTRIBUTION
+!     ------------------------------------------------------------------
+
+
+IF (LHOOK) CALL DR_HOOK('STOPH_MIX:SPNORMEI',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SPNORMEI
 
 END MODULE STOPH_MIX

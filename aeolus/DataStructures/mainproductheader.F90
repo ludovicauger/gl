@@ -83,6 +83,9 @@ module MainProductHeader
   !    27-Jan-2009 J. de Kloe adapted GetFileVersion to recognise the L1B
   !                           v5.02. Taken out the code to handle the preview
   !                           version 5.02.
+  !    13-Jul-2009 J. de Kloe added workaround to allow value 'X' for 
+  !                           Proc_Stage
+  !
   !  #] 
   !  #[ Modules used
 
@@ -1364,11 +1367,19 @@ contains
 
   !  #]
   !---------------------------------------------
+! TODO:
+! phase out this routine completely, since we should be looking
+! at the xmlns tag which defines the IODD version used, and not at 
+! the software version itself.
+! However, this is only possible in a reliable way starting from
+! IODD version 3.07 (so software version DLR_5.02), since earlier versions
+! sometimes has mistakes in the xmlns attribute, and before MDA v1.08
+! the xmlns tag was not present at all...
   subroutine GetFileVersion(filename_hdr, Software_Version_String, &
                             Software_Version_Major_Number, &
                             Software_Version_Minor_Number, &
                             error_flag)
-    !  #[ 
+    !  #[ retrieves the Software_Version from the MPH Software_Ver field
 
     ! retrieves the Software_Ver field for several definitions that exist
     ! for the header file (tested on L1B v.1.01, 1.04,1.05,1.06, 1.07 
@@ -1550,7 +1561,8 @@ contains
     !  #]
   !---------------------------------------------
   subroutine Read_MPH_from_KVT_gen(MPH, fileunit, error_flag, CompareOnly, &
-                                   Compare, workaround1, workaround2)
+                                   Compare, workaround1, workaround2, &
+                                   workaround3)
     !  #[ 
 
     ! read the main product header (KVT values)
@@ -1565,6 +1577,10 @@ contains
     ! in stead of 20 characters
     ! This is an IODD change occurred in L1B v1.08, but was a mistake
     ! and has been reverted in L1B v1.09
+    !
+    ! ==>workaround3
+    ! allow the use of 'X' in the Proc_Stage field
+    ! (this has been used by mistake in the L1B v5.04 installtest package)
 
     ! Note that I cannot number the workarounds 105/106/108 here because
     ! this is common MPH code for all files, and these numbers refer
@@ -1587,6 +1603,7 @@ contains
     logical, optional, intent(in)  :: Compare
     logical, optional, intent(in)  :: workaround1
     logical, optional, intent(in)  :: workaround2
+    logical, optional, intent(in)  :: workaround3
 
     ! local variables
     character(len=max_str_len) :: exp_name
@@ -1599,6 +1616,7 @@ contains
     character(len=256)         :: actual_filename
     logical                    :: use_workaround1
     logical                    :: use_workaround2
+    logical                    :: use_workaround3
     character(len=20)          :: actual_product_size_txt
     character(len=20)          :: total_product_size_txt
 
@@ -1614,6 +1632,9 @@ contains
 
     use_workaround2 = .false.
     IF (present(workaround2)) use_workaround2 = workaround2
+
+    use_workaround3 = .false.
+    IF (present(workaround3)) use_workaround3 = workaround3
 
     IF (.not. associated(MPH)) THEN
        call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
@@ -1657,7 +1678,14 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! check the result
-    pos = verify(trim(value),"NRBTS")
+    if (use_workaround3) then
+       ! ==>temporarily allow the value 'X' since it has used
+       !    in the L1bP_InstallTest_5.04.tar.gz package ...
+       pos = verify(trim(value),"NRBTSX")
+    else
+       pos = verify(trim(value),"NRBTS")
+    end if
+
     IF (pos .ne. 0) THEN
        call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
                    "item: PROC_STAGE is only allowed to have the values "//&
@@ -2201,7 +2229,8 @@ contains
   end subroutine Read_MPH_from_KVT_gen
     !  #]
   subroutine Read_MPH_from_KVT_unbuff(MPH, fileunit, error_flag, CompareOnly, &
-                                      Compare, workaround1, workaround2)
+                                      Compare, workaround1, workaround2, &
+                                      workaround3)
     !  #[ 
     TYPE(MPH_type),    pointer     :: MPH
     integer,           intent(in)  :: fileunit
@@ -2210,6 +2239,7 @@ contains
     logical, optional, intent(in)  :: Compare
     logical, optional, intent(in)  :: workaround1
     logical, optional, intent(in)  :: workaround2
+    logical, optional, intent(in)  :: workaround3
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2221,12 +2251,13 @@ contains
     local_fileunit%fileunit      = fileunit
 
     call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
-                               Compare, workaround1, workaround2)
+                               Compare, workaround1, workaround2, workaround3)
 
   end subroutine Read_MPH_from_KVT_unbuff
     !  #]
   subroutine Read_MPH_from_KVT_buff(MPH, fileunit, error_flag, CompareOnly, &
-                                    Compare, workaround1, workaround2)
+                                    Compare, workaround1, workaround2, &
+                                    workaround3)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(BufferedFile_type), pointer :: fileunit
@@ -2235,6 +2266,7 @@ contains
     logical, optional, intent(in)  :: Compare
     logical, optional, intent(in)  :: workaround1
     logical, optional, intent(in)  :: workaround2
+    logical, optional, intent(in)  :: workaround3
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2246,11 +2278,10 @@ contains
     local_fileunit%buffered_fileunit => fileunit
 
     call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
-                               Compare, workaround1, workaround2)
+                               Compare, workaround1, workaround2, workaround3)
      
   end subroutine Read_MPH_from_KVT_buff
     !  #]
-
   subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag, workaround)
     !  #[ 
 

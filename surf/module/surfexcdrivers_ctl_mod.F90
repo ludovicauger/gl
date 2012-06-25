@@ -5,6 +5,7 @@ SUBROUTINE SURFEXCDRIVERS_CTL( &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
@@ -62,7 +63,7 @@ USE VEVAPS_MOD
 !                                instead of full NL routines
 !    G. Balsamo       03/07/2006 Add soil type
 !    M. Janiskova     21/05/2007 clean-up of roughness length initialization
-
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 !  INTERFACE: 
 
 !    Integers (In):
@@ -91,6 +92,9 @@ USE VEVAPS_MOD
 !    Reals independent of tiles (In):
 !      PCVL     :    LOW VEGETATION COVER                             -  
 !      PCVH     :    HIGH VEGETATION COVER                            -  
+!      PLAIL    :    LOW VEGETATION LAI
+!      PLAIH    :    HIGH VEGETATION LAI
+
 !      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
 !      PVMLEV   :    Y-VELOCITY COMPONENT, lowest atmospheric level   m/s
 !      PTMLEV   :    TEMPERATURE,   lowest atmospheric level          K
@@ -179,7 +183,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -351,6 +357,7 @@ DO JTILE=1,KTILES
 
   CALL VSURFS(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
    & KTVL,KTVH,&
+   & PLAIL, PLAIH,&
    & PTMLEV  ,PQMLEV  ,PAPHMS,&
    & PTSKTI(:,JTILE),PWSAM1M,PTSAM1M,KSOTY,&
    & ZSRFD,ZRAQTI(:,JTILE),ZQSATI(:,JTILE),&

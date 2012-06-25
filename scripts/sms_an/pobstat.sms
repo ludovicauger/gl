@@ -42,6 +42,8 @@ Anticipated problems:
 %end
 %include <qsub.h>
 %include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+# @ ec_archive = yes
 
 %include <step1.h>
 %include <config.h>
@@ -56,6 +58,14 @@ cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
 
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
 cat >$TMPDIR/obstat <<\_eof_obstat
 %include <obstat>
 _eof_obstat
@@ -68,6 +78,10 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
 chmod u+x $TMPDIR/*
 
 #============================================================
@@ -77,13 +91,13 @@ chmod u+x $TMPDIR/*
 export NPES=%NPES%
 
 task=%TASK%
+test_obstat=$(echo $task | cut -c1-7)
 obstat_calc=false
 if [[ "$task" = "obstat_bufr" ]] ; then
   export OBSFORMAT=BUFR
 elif [[ "$task" = "obstat_merge" ]] ; then
   export OBSFORMAT=ODB
 else
-  test_obstat=$(echo $task | cut -c1-7)
   if [[ $test_obstat = obstat_ ]] ; then
     obstat_calc=true
   fi
@@ -127,7 +141,9 @@ fi
 # compute and plot observation statistics
 #============================================================
 
-obstat
+if [[ $test_obstat = obstat_ || $test_obstat = pobstat ]] ; then
+  obstat
+fi
 
 ls -lrt
 cd ..

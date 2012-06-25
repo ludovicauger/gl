@@ -1,6 +1,6 @@
 MODULE SUSVEG_MOD
 CONTAINS
-SUBROUTINE SUSVEG
+SUBROUTINE SUSVEG(LD_LELAIV)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -10,7 +10,7 @@ USE YOS_CST   , ONLY : RETV
 USE YOS_SOIL  , ONLY : RDAW
 USE YOS_VEG   , ONLY : NVTYPES, RVCOV, RVLAI, RVROOTSA, RVLAMSK &
  & , RVLAMSKS, RVTRSR, REPEVAP, RVINTER, RCEPSW, RVRSMIN, RVHSTR &
- & , RLHAERO, RLHAEROS, RCVC, RVLT, RVRAD, REPSR, RVZ0M, RVZ0H
+ & , RLHAERO, RLHAEROS, RCVC, RVLT, RVRAD, REPSR, RVZ0M, RVZ0H, LELAIV
 
 USE SRFROOTFR_MOD
 
@@ -47,11 +47,14 @@ USE SRFROOTFR_MOD
 !     P. Viterbo       ECMWF      09/06/2005  move in surf vob
 !     A. BELJAARS      ECMWF      03/12/05    roughness length tables for TOFD
 !     E. Dutra/G.Balsamo          01/05/08    add lake tile
+!     S. Boussetta/G.Balsamo May 2009 Add lai
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
+
+LOGICAL, INTENT(IN) :: LD_LELAIV
 
 INTEGER(KIND=JPIM) :: IVTYPES, JS
 REAL(KIND=JPRB)    :: ZLARGE, ZSNOW, ZCONV
@@ -121,7 +124,7 @@ RVLAI(19)=2.5_JPRB   ! Interrupted Forest
 RVLAI(20)=4._JPRB    ! Water and Land Mixtures
 RVLAI(0)=RVLAI(8)
 !print*,'SUSVEG_MOD:',IVTYPES,RVLAI(0:IVTYPES)
-
+LELAIV = LD_LELAIV
 ! Skin layer conductivity
 
 ZSNOW=7._JPRB
@@ -187,16 +190,21 @@ RCEPSW  =1.E-3_JPRB
 !                 light saturation.
 
 IF(.NOT.ALLOCATED(RVRSMIN)) ALLOCATE (RVRSMIN(0:IVTYPES))
-RVRSMIN(1)=180._JPRB    ! Crops, Mixed Farming
-RVRSMIN(2)=110._JPRB    ! Short Grass
-RVRSMIN(3)=500._JPRB    ! Evergreen Needleleaf Trees
-RVRSMIN(4)=500._JPRB    ! Deciduous Needleleaf Trees
+!RVRSMIN(1)=180._JPRB    ! Crops, Mixed Farming
+!RVRSMIN(2)=110._JPRB    ! Short Grass
+RVRSMIN(1)=100._JPRB    ! Crops, Mixed Farming
+RVRSMIN(2)=100._JPRB    ! Short Grass
+!RVRSMIN(3)=500._JPRB    ! Evergreen Needleleaf Trees
+!RVRSMIN(4)=500._JPRB    ! Deciduous Needleleaf Trees
+RVRSMIN(3)=250._JPRB    ! Evergreen Needleleaf Trees
+RVRSMIN(4)=250._JPRB    ! Deciduous Needleleaf Trees
 RVRSMIN(5)=175._JPRB    ! Deciduous Broadleaf Trees
 RVRSMIN(6)=240._JPRB    ! Evergreen Broadleaf Trees
 RVRSMIN(7)=100._JPRB    ! Tall Grass
 RVRSMIN(8)=250._JPRB    ! Desert
 RVRSMIN(9)=80._JPRB     ! Tundra
-RVRSMIN(10)=180._JPRB   ! Irrigated Crops
+!RVRSMIN(10)=180._JPRB   ! Irrigated Crops
+RVRSMIN(10)=100._JPRB   ! Irrigated Crops
 RVRSMIN(11)=150._JPRB   ! Semidesert
 RVRSMIN(12)=0.0_JPRB      ! Ice Caps and Glaciers
 RVRSMIN(13)=240._JPRB   ! Bogs and Marshes

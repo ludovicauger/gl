@@ -21,7 +21,6 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 200Mb 
 
 %include <step1.h>
 

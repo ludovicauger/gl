@@ -1,5 +1,4 @@
- SUBROUTINE KERNEL_PBP(KIS,PPSL,PBETAL,                  &
-&                                      PXPL,PBP)
+ SUBROUTINE KERNEL_PBP(KIS,PPSL,PBETAL,PXPL,PBP)
 
 !****KERNEL*** COMPUTES THE VALUES OF LEGENDRE POLYNOMIALS USED IN THE 
 !              SUCCESSIVE ORDER OF SCATTERING METHOD.
@@ -10,7 +9,7 @@
 
 !     INPUTS
 !     ------
-! 
+
 ! KIS                  : LEGENDRE COEFFICIENT
 ! PRM(-KMU:KMU)       : GAUSSIAN ANGLES FOR THE ZENITH
 ! PBETAL(KNT,KNANG+1) : COEFFICIENTS OF LEGENDRE POLYNOM
@@ -23,11 +22,9 @@
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SOURCE
 !     ------

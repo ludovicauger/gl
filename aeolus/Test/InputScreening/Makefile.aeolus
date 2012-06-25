@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     12-Jun-2006                          #
-#    last change: 31-Oct-2008                          #
+#    last change: 22-Jun-2009                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -57,13 +57,17 @@ $(TEST1): $(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
 	@-make -k -f ../Makefile.TestOneExecutable \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
               TESTNAME=$(TESTNAME1)    OPTIONSFILE=$(OPTIONSFILE1) \
-              COUNT=1 > /dev/null; touch $(TEST1);
+              COUNT=1 > /dev/null;
+	@-touch $(TEST1)
+	@-cat $(TEST1)
 
 $(TEST2): $(DATAFILE3) $(DATAFILE4)
 	@-make -k -f ../Makefile.TestOneExecutable \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE2) \
               TESTNAME=$(TESTNAME2)    OPTIONSFILE=$(OPTIONSFILE2) \
-              COUNT=2 > /dev/null; touch $(TEST2);
+              COUNT=2 > /dev/null;
+	@-touch $(TEST2)
+	@-cat $(TEST2)
 
 #--------------------------------------------------------------------
 # make a symlink to the datafiles

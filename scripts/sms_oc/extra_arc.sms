@@ -1,0 +1,175 @@
+%manual
+
+  extra_archive - Archive extrafields specific to monthly forecasting.
+
+  F. Vitart     21.08.07
+
+EXTERNALS
+
+  $OCUTILS/wmens
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+#include <setup_oc.h>
+
+%include <mars.h>
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+
+mars_refdate=""
+if [[ $OC_STREAM = 'enfh' ]] ; then
+mars_method=""
+mars_refdate="HDATE=$(substring $BASETIME 1 8),"
+DATE=${HC_REFDATE}
+year=$(substring $HC_REFDATE 1 4)
+month=$(substring $HC_REFDATE 5 6)
+day=$(substring $HC_REFDATE 7 8)
+fi
+
+pwd
+
+FCLENGTH=%FCLENGTH:768%
+EPSFCRES=%EPSFCRES:$OCFCRESOL%
+fcpert=%MEMBER:0%
+
+
+for EMOS_TYPE in cf pf ; do
+# SSTs
+#
+
+if [ $EMOS_TYPE ='cf' ] ; then
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    PARAM   = 34,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/24, 
+    pass    = "runda"
+EOF
+else
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    number  = 1/to/%ENSEMBLES:0%,
+    PARAM   = 34,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/24,
+    pass="runda"
+EOF
+fi
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+#
+# TOTAL PRECIP
+#
+
+if [[ $OD_MODE = false ]] ; then
+if [ $EMOS_TYPE ='cf' ] ; then
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    PARAM   = 228,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/12, 
+    pass    = "runda"
+EOF
+else
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    number  = 1/to/%ENSEMBLES:0%,
+    PARAM   = 228,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/12,
+    pass="runda"
+EOF
+fi
+fi
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+#
+# Velocity potential  and stream function at 200 hPa
+#
+
+if [ $EMOS_TYPE ='cf' ] ; then
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, LEVEL=200, REPRES=GG,TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    PARAM   = 001/002,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/12, 
+    pass    = "runda"
+EOF
+else
+cat > marsgen_input << EOF
+  verb,
+    archive@database=%MARS_DB%,
+    fdb_retrieve@database=$MARS_RETR_DB,
+    ibm_retrieve@database=%MARS_DB%,
+    ibm_retrieve@use=infrequent,
+    $mars_refdate
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, LEVEL=200, REPRES=GG,TYPE=$EMOS_TYPE,
+    stream  = $OC_STREAM,
+    number  = 1/to/%ENSEMBLES:0%,
+    PARAM   = 001/002,
+    DATE=${year}${month}${day}, TIME=00,
+    step=0/TO/$FCLENGTH/BY/12,
+    pass="runda"
+EOF
+fi
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+done # EMOS_TYPE
+
+%include <endt.h>
+%include <step2.h>

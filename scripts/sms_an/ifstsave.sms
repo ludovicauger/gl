@@ -1,0 +1,80 @@
+%manual
+DESCRIPTION
+
+  For rerunnability, save high-resolution trajectory
+  Speeds up any reruns.
+
+DEPENDS ON
+
+  ifstraj
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS 
+
+  Job is rerunnable. Runs in parallel with ifsmin.
+
+%end
+%include <qsub.h>
+# @ user_priority = %PRIORITY%
+# QSUB -lT 600
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/ifstsave  <<\_eof_ifstsave
+%include <ifstsave>
+_eof_ifstsave
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+%include <get_gems_surface>
+_eof_get_gems_surface
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MXUP_TRAJ=%MXUP_TRAJ%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+cd $TMPDIR
+
+#========================================================================
+#  Variational analysis
+#========================================================================
+
+uptraj=%uptraj%
+ifstsave -u $uptraj
+
+%include <endt.h>
+
+sleep %VAR_DELAY:0%
+%include <step2.h>

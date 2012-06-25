@@ -10,7 +10,7 @@ READONLY;
 
 CREATE VIEW update_body_3 AS
   SELECT seqno, // Must become first
-	 press,
+     vertco_reference_1,          
 	 obsvalue
     FROM hdr, body
 ;

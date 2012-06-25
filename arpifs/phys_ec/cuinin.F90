@@ -1,7 +1,7 @@
 SUBROUTINE CUININ &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
- & PVERVEL,  PGEO,     PAPH,     PAP,&
+ & PVERVEL,  PGEO,     PAPH,&
  & KLWMIN,   KLAB,&
  & PTENH,    PQENH,    PQSENH,   PGEOH,&
  & PTU,      PQU,      PTD,      PQD,&
@@ -33,7 +33,6 @@ SUBROUTINE CUININ &
 !    *KIDIA*        START POINT 
 !    *KFDIA*        END POINT 
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET 
-!    *KTDIA*        START OF THE VERTICAL LOOP 
 !    *KLEV*         NUMBER OF LEVELS 
 
 !    INPUT PARAMETERS (REAL): 
@@ -47,7 +46,6 @@ SUBROUTINE CUININ &
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
-!    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS             PA
 
 !    OUTPUT PARAMETERS (INTEGER):
 
@@ -96,7 +94,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
@@ -105,7 +102,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PAP(KLON,KLEV) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLWMIN(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLAB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENH(KLON,KLEV) 
@@ -159,15 +155,13 @@ DO JK=2,KLEV
   if(lphylin)then
     icall=0
     CALL CUADJTQS &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      PTENH,    PQSENH,  LLFLAG,   ICALL)  
   else
     ICALL=3
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      PTENH,    PQSENH,  LLFLAG,   ICALL)  
   ENDIF
 
   DO JL=KIDIA,KFDIA

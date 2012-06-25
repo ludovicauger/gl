@@ -10,3 +10,5 @@ FMODUP   = no
 FMODROOT =
 INCLROOT = /vol/rdx_dir/include
 ADDVPATH = /tmp/makebin/dummies /usr/local/apps/netcdf-3.4/include
+CPPCLAGS = -DBLAS -DLINUX -DECMWF
+CPPFLAGS = -DBLAS -DLINUX -DECMWF

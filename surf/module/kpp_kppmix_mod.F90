@@ -8,7 +8,8 @@ SUBROUTINE KPP_KPPMIX &
   &   PSFLUX   ,PUO      ,PXO      ,PHBL     ,KBL      ,&
   &   PF       ,PDIFM    ,PDIFS    ,PDIFT    ,PGHAT    ,&
   &   PRHO     ,PCP      ,PWU      ,PWX      ,PWXNT    ,&
-  &   PSWDK_SAVE, PTALPHA ,PSBETA  ,POCDEPTH ,PRHOH2O  )
+  &   PSWDK_SAVE, PTALPHA ,PSBETA  ,POCDEPTH ,PRHOH2O  ,&
+  &   PRHO_INV )
 
 ! Purpose :
 ! -------
@@ -85,6 +86,7 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PWU(KLON,0:KLEVO,NVELO)
 REAL(KIND=JPRB),INTENT(INOUT) :: PSWDK_SAVE(KLON,0:KLEVO)
 REAL(KIND=JPRB),INTENT(OUT)   :: PSFLUX(KLON,6)
 REAL(KIND=JPRB),INTENT(OUT)   :: PRHO(KLON,0:KLEVOP1)
+REAL(KIND=JPRB),INTENT(OUT)   :: PRHO_INV(KIDIA:KFDIA)
 REAL(KIND=JPRB),INTENT(OUT)   :: PCP(KLON,0:KLEVOP1)
 REAL(KIND=JPRB),INTENT(OUT)   :: PDIFM(KLON,0:KLEVO)
 REAL(KIND=JPRB),INTENT(OUT)   :: PDIFS(KLON,0:KLEVO)
@@ -150,7 +152,6 @@ REAL(KIND=JPRB) :: ZRG1000
 REAL(KIND=JPRB) :: ZRLMLT_INV
 REAL(KIND=JPRB) :: ZRLVTT_INV
 REAL(KIND=JPRB) :: ZRRAMSICE_INV
-REAL(KIND=JPRB) :: ZRHO_INV(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZCP_INV(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZREF_INV(KIDIA:KFDIA)
 
@@ -237,7 +238,7 @@ DO JL = KIDIA, KFDIA
     PCP(JL,0) = PCP(JL,1)
     PTALPHA(JL,0) = PTALPHA(JL,1)
     PSBETA(JL,0) = PSBETA(JL,1)  
-    ZRHO_INV(JL)= Z1 / PRHO(JL,0)
+    PRHO_INV(JL)= Z1 / PRHO(JL,0)
     ZCP_INV(JL)= Z1 / PCP(JL,0) 
 
 ! 3. Set fluxes
@@ -263,7 +264,7 @@ DO JL = KIDIA, KFDIA
 !      PSFLUX(JL,4) = ( RTICE - PXO(JL,1,1) ) * PRHO(JL,0) &
 !                   & * PCP(JL,0) * PDO(JL,0) / RRAMSICE
       PSFLUX(JL,4) = ( RTICE - PXO(JL,1,1) ) * PRHO(JL,0) &
-                   & * PCP(JL,0) * PDO(JL,0) * ZRRAMSICE_INV
+                   & * PCP(JL,0) * PDO(JL,1) * ZRRAMSICE_INV
 !      PSFLUX(JL,5) = - MIN( PSFLUX(JL,4), 0.0_JPRB ) / RLMLT
       PSFLUX(JL,5) = - MIN( PSFLUX(JL,4), 0.0_JPRB ) * ZRLMLT_INV
     ENDIF
@@ -288,7 +289,7 @@ DO JZ=0,KLEVO
 !      PWXNT(JL,JZ,1) = - PSFLUX(JL,3) * ZSWDK(JL) &
 !                     &   / ( PRHO(JL,0) * PCP(JL,0) )
       PWXNT(JL,JZ,1) = - PSFLUX(JL,3) * ZSWDK(JL) &
-                     &   *  ZRHO_INV(JL) * ZCP_INV(JL)
+                     &   *  PRHO_INV(JL) * ZCP_INV(JL)
     ENDIF
   ENDDO
 
@@ -299,17 +300,17 @@ DO JL = KIDIA, KFDIA
 
 !   calculate kinematic surface momentum fluxes
 !    PWU(JL,0,1) = - PSFLUX(JL,1) / PRHO(JL,0)
-    PWU(JL,0,1) = - PSFLUX(JL,1) * ZRHO_INV(JL)
+    PWU(JL,0,1) = - PSFLUX(JL,1) * PRHO_INV(JL)
 !    PWU(JL,0,2) = - PSFLUX(JL,2) / PRHO(JL,0)
-    PWU(JL,0,2) = - PSFLUX(JL,2) * ZRHO_INV(JL)
+    PWU(JL,0,2) = - PSFLUX(JL,2) * PRHO_INV(JL)
     ZTAU(JL)    = SQRT( PSFLUX(JL,1)*PSFLUX(JL,1) &
                       & + PSFLUX(JL,2)*PSFLUX(JL,2) )
 !    ZUSTAR(JL)   = SQRT( ZTAU(JL) / PRHO(JL,0) )
-    ZUSTAR(JL)   = SQRT( ZTAU(JL) * ZRHO_INV(JL) )
+    ZUSTAR(JL)   = SQRT( ZTAU(JL) * PRHO_INV(JL) )
 
 !   total turbulent kinematic temperature flux (c m/s)
 !    PWX(JL,0,1)  = - PSFLUX(JL,4) / PRHO(JL,0) / PCP(JL,0)
-    PWX(JL,0,1)  = - PSFLUX(JL,4) * ZRHO_INV(JL) * ZCP_INV(JL)
+    PWX(JL,0,1)  = - PSFLUX(JL,4) * PRHO_INV(JL) * ZCP_INV(JL)
 
 !   total turbulent kinematic salinity flux (o/oo m/s)
 !    PWX(JL,0,2) = PXO(JL,1,2) * PSFLUX(JL,6) / PRHOH2O(JL) &
@@ -325,7 +326,7 @@ DO JL = KIDIA, KFDIA
 !    ZB0SOL(JL) = RG * PTALPHA(JL,0) * PSFLUX(JL,3) &
 !               & / ( PRHO(JL,0) * PCP(JL,0) )
     ZB0SOL(JL) = RG * PTALPHA(JL,0) * PSFLUX(JL,3) &
-               & * ZRHO_INV(JL) * ZCP_INV(JL)
+               & * PRHO_INV(JL) * ZCP_INV(JL)
 
 !   calculate temperature and salt contributions of buoyancy gradients
 !   on interfaces for double diffusion

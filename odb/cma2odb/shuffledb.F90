@@ -18,28 +18,34 @@ INTERFACE
 #include "copie_radsta.h"
 END INTERFACE
 
-character(len=*), intent(in) :: cdname_in, cdname_out
-INTEGER(KIND=JPIM), intent(in) :: kall, kandat, kantim, knmxupd, kpes
+character(len=*), intent(in)    :: cdname_in, cdname_out
+INTEGER(KIND=JPIM), intent(in)  :: kall, kandat, kantim, knmxupd, kpes
 
-INTEGER(KIND=JPIM), parameter :: imult = 100
-INTEGER(KIND=JPIM) :: n, ntables, ntables_in, j, j2, jloop, j2loop, imyproc
-INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
-character(len=80) ::  target, body(2 + knmxupd)
-INTEGER(KIND=JPIM) :: nsatparent, nsatchild
-character(len=80) satparent(7), satchild(2)
-INTEGER(KIND=JPIM) :: nsatobt(size(satparent)), nsatcdt(size(satparent))
-character(len=80), allocatable :: ctables(:), ctables_in(:)
+INTEGER(KIND=JPIM), parameter   :: imult = 100
+INTEGER(KIND=JPIM)              :: n, ntables, ntables_in, j, j2, jloop, j2loop, imyproc
+INTEGER(KIND=JPIM)              :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
+character(len=80)               ::  target, body(3 + knmxupd)
+INTEGER(KIND=JPIM)              :: nsatparent, nsatchild
+character(len=80)               :: satparent(7), satchild(2)
+INTEGER(KIND=JPIM)              :: nsatobt(size(satparent)), nsatcdt(size(satparent))
+
+INTEGER(KIND=JPIM)              :: nradparent, nradchild
+character(len=80)               :: radparent(4), radchild(1)
+INTEGER(KIND=JPIM)              :: nradobt(size(radparent)), nradcdt(size(radparent))
+
+character(len=80), allocatable  :: ctables(:), ctables_in(:)
 INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
-INTEGER(KIND=JPIM) :: nidxin, nidxout, nmypools
-logical :: LLRET, LLeCMA, LLCCMA, LLfound
-logical, allocatable :: LLdone(:)
-INTEGER(KIND=JPIM), external :: isopendb
-CHARACTER (LEN = 9) ::  obsort_
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)              :: nidxin, nidxout, nmypools
+logical                         :: LLRET, LLeCMA, LLCCMA, LLfound
+logical, allocatable            :: LLdone(:)
+INTEGER(KIND=JPIM), external    :: isopendb
+CHARACTER (LEN = 9)             ::  obsort_
+REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 !== Initialize
 
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
+
 nsatparent = size(satparent)
 satparent(1) = 'atovs' ; nsatobt(1) = NSATEM ; nsatcdt(1) = NGTHRB
 satparent(2) = 'ssmi'  ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSSMI
@@ -52,6 +58,15 @@ satparent(7) = 'radar' ; nsatobt(7) = NRADAR ; nsatcdt(7) = NRADA1
 nsatchild = size(satchild)
 satchild(1) = 'body'
 satchild(2) = 'pred'
+
+nradparent = size(radparent)
+radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
+radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
+radparent(3) = 'co2_sink'   ; nradobt(3) = NSATEM ; nradcdt(3) =  -1  ! i.e. any
+radparent(4) = 'surfemiss'  ; nradobt(4) = NSATEM ; nradcdt(4) =  -1  ! i.e. any
+
+nradchild = size(radchild)
+radchild(1) = 'body'
 
 LLeCMA = (cdname_out == 'ECMA')
 LLCCMA = (cdname_out == 'CCMA')
@@ -107,9 +122,9 @@ do j=1,ntables
   enddo
   if (.not.LLfound) then
     LLdone(j) = .TRUE. ! pretend that this output table has already been processed
-    write(0,*) '***Warning: Table "'//trim(ctables(j))//&
-      &        '" not in input database "'//trim(cdname_in)//&
-      &        '" --> skipped'
+!   write(0,*) '***Warning: Table "'//trim(ctables(j))//&
+!     &        '" not in input database "'//trim(cdname_in)//&
+!     &        '" --> skipped'
   endif
 enddo
 
@@ -118,10 +133,6 @@ deallocate(ctables_in)
 !== Do not accidentally update these tables here at all
 
 target = 'desc'
-j = table_lookup(target, LLdone)
-if (j > 0) LLdone(j) = .true.
-
-target = 'ddrs'
 j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
 
@@ -164,8 +175,9 @@ endif
 n = size(body)
 body(1) = 'body'
 body(2) = 'errstat'
+body(3) = 'auxiliary'
 do j=1,knmxupd
-  jloop = 2 + j
+  jloop = 3 + j
   CALL append_num(body(jloop), 'update_', j)
 enddo
 
@@ -185,6 +197,20 @@ enddo
 
 if (L_canari) goto 100
 
+
+!== MODSURF-table
+
+target = 'modsurf'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = 0
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+endif
+
 !== SAT-table
 
 target = 'sat'
@@ -195,6 +221,18 @@ if (j > 0) then
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
    & kall, itype, nmypools, mypoolids, kpes) 
+  LLdone(j) = .true.
+endif
+
+!== RADIANCE-table
+target = 'radiance'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = 0
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
 endif
 
@@ -251,17 +289,61 @@ do jloop=1,nsatparent
   endif
 enddo
 
+!== radiance children
+do jloop=1,nradparent
+  target = radparent(jloop)
+  j = table_lookup(target, LLdone)
+  if (j > 0) then
+    iobt = nradobt(jloop)
+    icdt = nradcdt(jloop)
+    if (target /= 'allsky') then
+      itype=0
+    else
+      itype = max(0,icdt) * imult + iobt
+    endif
+
+    CALL xchangedatadb(target,              &! cdwhat
+     & '@'//target,          &! cdtable
+     & trim(obsort_)//target,    &! cdview
+     & cdname_in, cdname_out, &
+     & ihandle_in, ihandle_out, &
+     & kall, itype, nmypools, mypoolids, kpes) 
+    LLdone(j) = .true.
+
+    do j2loop=1,nradchild
+      target = trim(radparent(jloop))//'_'//radchild(j2loop)
+      j2 = table_lookup(target, LLdone)
+      if (j2 > 0) then
+        CALL xchangedatadb(target,    &! cdwhat
+         & '@'//target,                &! cdtable
+         & trim(obsort_)//target,          &! cdview
+         & cdname_in, cdname_out, &
+         & ihandle_in, ihandle_out, &
+         & kall, itype, nmypools, mypoolids, kpes) 
+        LLdone(j2) = .true.
+        if (L_swapout) then
+          iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
+        endif
+      endif
+    enddo
+
+    if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+    endif
+  endif
+enddo
+
 100 continue
 
 !== Still some tables not done ?
 
-if (ODBMP_myproc == 1) then
-  do j=1,ntables
-    if (.not.LLdone(j)) then
-      write(0,*) '***Warning: Table#',j,' "'//trim(ctables(j))//'" not done. Please check!'
-    endif
-  enddo
-endif
+!if (ODBMP_myproc == 1) then
+!  do j=1,ntables
+!    if (.not.LLdone(j)) then
+!      write(0,*) '***Warning: Table#',j,' "'//trim(ctables(j))//'" not done. Please check!'
+!    endif
+!  enddo
+!endif
 
 deallocate(ctables)
 deallocate(LLdone)

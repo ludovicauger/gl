@@ -1,6 +1,5 @@
 SUBROUTINE APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 
-#ifdef DOC
 !**** *APLM1G*
 
 !     PURPOSE.
@@ -47,8 +46,6 @@ SUBROUTINE APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 !       D. Giard     : 02-11-25 cleaning for minimization
 !       F. Taillefer : 05-03-25 back to an old minimization code (M1QN3 --> M1QN3R)
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

@@ -13,15 +13,15 @@ AuxClim%FH%Validity_Period%Validity_Stop  = UTC=2011-03-12T12:34:56
 AuxClim%FH%File_Version                   = 0001
 AuxClim%FH%Source%System                  = LOCAL
 AuxClim%FH%Source%Creator                 = AuxClimGen
-AuxClim%FH%Source%Creator_Version         = 01.40
-AuxClim%FH%Source%Creation_Date           = UTC=2008-06-12T12:26:04
+AuxClim%FH%Source%Creator_Version         = 01.50
+AuxClim%FH%Source%Creation_Date           = UTC=2010-04-12T13:17:03
 AuxClim%MPH%Product             = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
 AuxClim%MPH%Proc_Stage          = T
-AuxClim%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
+AuxClim%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.50
 AuxClim%MPH%Acquisition_Station = [empty]
 AuxClim%MPH%Proc_Center         = LOCAL
-AuxClim%MPH%Proc_Time           = 12-JUN-2008 12:26:04.965000
-AuxClim%MPH%Software_Ver        = 01.40
+AuxClim%MPH%Proc_Time           = 12-APR-2010 13:17:03.602000
+AuxClim%MPH%Software_Ver        = 01.50
 AuxClim%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
 AuxClim%MPH%Sensing_Stop        = 12-MAR-2011 12:34:55.999000
 AuxClim%MPH%Phase               = X

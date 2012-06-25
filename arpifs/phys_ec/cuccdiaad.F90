@@ -1,10 +1,8 @@
 SUBROUTINE CUCCDIAAD &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,    KLEV,&
  & KSTEP,    KCBOT,    KCTOP,&
  & LDCUM,    PQU5,     PLU5,     PMFU5,    PRAIN5,&
- & PARPRC5,  KTOPC,    KBASEC,&
- & PQU,      PLU,      PMFU,     PRAIN,&
- & PARPRC                                       )  
+ & PARPRC5,  KTOPC,    KBASEC  )  
 
 !**** *CUCCDIAAD* UPDATES PRECIPITAION, CLOUD BASE AND CLOUD TOP
 !                 FOR DIAGNOSTIC SCHEME FOR CONVECTIVE CLOUDS
@@ -28,7 +26,6 @@ SUBROUTINE CUCCDIAAD &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KSTEP*        CURRENT TIME STEP INDEX
 !    *KCBOT*        CLOUD BASE LEVEL
@@ -43,10 +40,6 @@ SUBROUTINE CUCCDIAAD &
 !    *PQU5*         SPEC. HUMIDITY IN UPDRAFTS                    (Trajectory)
 !    *PLU5*         LIQUID WATER CONTENT IN UPDRAFTS              (Trajectory)
 !    *PMFU5*        MASSFLUX UPDRAFTS                             (Trajectory)
-
-!    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                    KG/KG
-!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS              KG/KG
-!    *PMFU*         MASSFLUX UPDRAFTS                             KG/(M2*S)
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -72,7 +65,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
@@ -84,11 +76,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAIN5(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC5(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
-REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRAIN(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PARPRC(KLON) ! Argument NOT used
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IKB, IKT, JL

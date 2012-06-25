@@ -83,8 +83,9 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM, &
                     & SPJB_VARS_INFO, N_SPJB_VARS, NOFCEF
-USE YOMCVA  , ONLY  : NVA3D
 USE YOMFCEB  , ONLY : FCEBUF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -96,33 +97,34 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(NPROMA)
-!     DUMMY LOGICAL
+
+!     ------------------------------------------------------------------
+
 LOGICAL            :: LL_Q 
-!     REAL DUMMY ARRAYS
 REAL(KIND=JPRB) :: ZFCE(NPROMA,NOFCEF)
 INTEGER(KIND=JPIM) :: JL, JLEV, JROF, JFIELD
-INTEGER(KIND=JPIM) :: IPTJBVO, IPTJBD, IPTJB, IPTJB_T,&
+INTEGER(KIND=JPIM) :: IPTJBVO, IPTJBD, IPTJB, &
                     & IPTJBTU, IPTJBQ, IPTJBPSU,&
-                    & ISTC, IENDC, IPCT,&
+                    & ISTC, IENDC, &
                     & IOFFVO, IOFFD, IOFFTU, IOFFQ, IOFFPSU, &
-                    & ILEVM2, IST, IEND
-INTEGER(KIND=JPIM) :: ILTROP(NPROMA)
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE, ZSTAB
+                    & IST, IEND
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 
 #include "sc2rdg.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EJGNRGG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IST=1
 IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
-IPCT=1
-CALL SC2RDG (FCEBUF,IPCT,KSTGLO,ISTC,IENDC,ZFCE)
+CALL SC2RDG (FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
 !     Where are the fields I want in FCE arrays ?
 !     ------------------------------------------------------

@@ -88,17 +88,14 @@ END INTERFACE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EBALVERTAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IRANKQ=1 !rand of q among gfl
 ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:) !pseudo gfl field
 
-!     ------------------------------------------------------------------
-
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
-
-! ky: has to be changed by CALL ETRMTOS in the future!!
 
 IF (NPSP==1) ZSP=YDSPEC%SPR
 
@@ -122,8 +119,8 @@ DO JSP=1,NSPEC2V
   DO J=1,NFLEVG
     DO I=1,NFLEVG
       ZDIVMAT(I,J)=SDIV((I-1)*NFLEVG+J,1,IKSTAR)
-    END DO
-  END DO
+    ENDDO
+  ENDDO
   ZSZPG(1:NFLEVG,JSP)=MATMUL(ZDIVMAT,ZDIV(1:NFLEVG))
 
 !  2.2  Tps
@@ -133,8 +130,8 @@ DO JSP=1,NSPEC2V
   DO J=1,NFLEVG+1
     DO I=1,2*NFLEVG
       ZTPSMAT(I,J)=STPS((I-1)*(NFLEVG+1)+J,1,IKSTAR)
-    END DO
-  END DO
+    ENDDO
+  ENDDO
   ZIN(1:2*NFLEVG)=MATMUL(ZTPSMAT,ZTPS(1:NFLEVG+1))
   ZSZPG(1:NFLEVG,JSP)  = ZSZPG(1:NFLEVG,JSP)+ZIN(1:NFLEVG)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZIN(NFLEVG+1:2*NFLEVG)
@@ -145,8 +142,8 @@ DO JSP=1,NSPEC2V
   DO J=1,NFLEVG
     DO I=1,3*NFLEVG+1
       ZHUMMAT(I,J)=SHUM((I-1)*NFLEVG+J,1,IKSTAR)
-    END DO
-  END DO
+    ENDDO
+  ENDDO
   ZIH(1:3*NFLEVG+1)=MATMUL(ZHUMMAT,ZHUM(1:NFLEVG))
   ZSZPG(1:NFLEVG,JSP)  = ZSZPG(1:NFLEVG,JSP) + ZIH(1:NFLEVG)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP) +ZIH(NFLEVG+1:2*NFLEVG)
@@ -160,7 +157,6 @@ CALL GSTATS(1092,1)
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------
 
-! ky: has to be changed by CALL ETRSTOM in the future!!
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
  & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
@@ -169,6 +165,5 @@ YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
 IF (NPSP==1) YDSPEC%SPR=ZSP
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EBALVERTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALVERTAD

@@ -1,13 +1,5 @@
 SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCVA, ONLY: NGRBVAR
-USE YOMLAP, ONLY: NVALUE
-USE YEMLAP, ONLY: MVALUE
-USE SPECTRAL_FIELDS_MOD
-USE CONTROL_VECTORS
-
 !**** *ESPTRLCZ*
 
 !     Purpose.
@@ -50,6 +42,16 @@ USE CONTROL_VECTORS
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCVA, ONLY: NGRBVAR
+USE YOMLAP, ONLY: NVALUE
+USE YEMLAP, ONLY: MVALUE
+USE SPECTRAL_FIELDS_MOD
+USE CONTROL_VECTORS
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

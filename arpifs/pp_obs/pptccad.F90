@@ -1,8 +1,7 @@
-SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
- & PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,&
- & PRXP,PRXPD,PCCF,&
+SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,&
+ & PCCF,&
  & PTCCPP,&
- & PXP5,PXPD5,PCCF5)  
+ & PCCF5)  
 
 !**** *PPTCCAD* - POST-PROCESS TOTAL CLOUD COVER
 
@@ -13,11 +12,10 @@ SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                        PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
-!                        PRXP,PRXPD,PCCF,
+!        *CALL* *PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,
+!                        PCCF,
 !                        PTCCPP,
-!                        PXP5,PXPD5,PCCF5)
+!                        PCCF5)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -27,21 +25,6 @@ SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        KPROF                     - DEPTH OF WORK.                    (INPUT-C)
 !        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
 !        KLEVP                     - NUMBER OF OUTPUT PRESSURE LEVELS  (INPUT-C)
-!        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
-!        KLEVB(KPROMA,KLEVP,NPPM)  - INPUT LEVEL BELOW PRPRES          (INPUT-C)
-!                                    (SEE PPFLEV)
-!        PRPRES(KPROMA,KFLEV)       - POST-PROCESS   LEVEL PRESSURES.   (INPUT-C)
-!        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     LOWEST (FULL) MODEL LEVEL        (INPUT-C)
-!        LDBELS(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     MODEL SURFACE                    (INPUT-C)
-!        LDBLOW                    - .TRUE. IF LDBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        LDBLES                    - .TRUE. IF LDBELS(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
-!                                    PRESSURES (SEE PPINIT)            (INPUT)
-!        PRXPD(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
 !        PCCF(KPROMA,0:KFLEV)      - CLOUD COVER ON FULL INPUT LEVELS  (INPUT)
 
 !        PTCCPP(KPROMA,KLEVP)      - POST-PROCESSED CLOUD COVER       (OUTPUT)
@@ -75,7 +58,6 @@ SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPPM
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -83,19 +65,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KLOLEV ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KLEVB(KPROMA,KLEVP,NPPM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRPRES(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBELO(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBELS(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBLOW(KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBLES(KLEVP) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRXP(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRXPD(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTCCPP(KPROMA,KLEVP) 
-REAL(KIND=JPRB)                  :: PXP5 ! Argument NOT used
-REAL(KIND=JPRB)                  :: PXPD5 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCF5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB) :: ZTCCPP5(KPROMA,KLEVP)
 REAL(KIND=JPRB) :: ZMAXTCC(KPROMA)

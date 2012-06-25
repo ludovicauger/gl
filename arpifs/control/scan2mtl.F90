@@ -81,6 +81,8 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !        K. Yessad (Jan 2010): revised code (first draft)
 !	 H.Varella : 2010-04-20 Divergence included
+!        H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_tl).
+!        O. Riviere Oct 2010: reset_spert put under lephys key
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,8 +90,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,&
  & NGPBLKS  ,NDGLG    ,NDLON    ,NDGSAG   ,NDGENG   ,&
  & NDGENL   ,NDGSAL  
-USE YOMCT0   , ONLY :             LOBS     ,&
- & LELAM    ,LSPRT  
+USE YOMCT0   , ONLY :   LOBS   , LELAM    ,LSPRT  , NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMGEM   , ONLY :    &
@@ -117,7 +118,7 @@ USE YOMHCP,  ONLY : LAVALOC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, LFGMODERR, GPMODERR, GPFGMODERR
 USE MODULE_OBB1_MIX,ONLY : RPAROB1
-
+USE YOEPHY, ONLY: LEPHYS
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -132,6 +133,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF5(:,:)
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICSTA, IOFF, JKGLO, JLEV, JL, &
                     & IGPCOMP, JGFL
 LOGICAL :: LLMODEL
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -142,6 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cobstl.intfb.h"
 #include "ctvtottl.intfb.h"
 #include "gp_model_tl.intfb.h"
+#include "reset_spert.intfb.h"
 #include "lcnorggtl.intfb.h"
 #include "lcnoravar.intfb.h"
 #include "slextpol.intfb.h"
@@ -228,6 +231,12 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == 'P') THEN
 ENDIF
 
 CALL GSTATS(34,0)
+
+!     ------------------------------------------------------------------
+!*       4.0   INITIALIZE TANGENT-LINEAR SURFACE FIELDS 
+!     ------------------------------------------------------------------
+
+IF (NSTEP == 0 .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 
 !     ------------------------------------------------------------------
 !*       4.    COMPARISON WITH OBSERVATIONS
@@ -377,8 +386,7 @@ ELSEIF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
      & GFL(1,1,1,IBL),GMVS(1,YT0%MSP,IBL),&
      & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
      & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL),&
-     & GMV5(1,1,YT5%MDIV,IBL),GMV5(1,1,YT5%MVOR,IBL),GFL5(1,1,YO3%MP5,IBL),&
-     & GFL5(1,1,1,IBL),&
+     & GFL5(1,1,YO3%MP5,IBL),GFL5(1,1,1,IBL),&
      & GMV5S(1,YT5%MSP,IBL),OROG(IOFF),GELAT(IOFF),&
      & ZPERTTS(IOFF))  
   ENDDO
@@ -395,6 +403,12 @@ ENDIF
 IF (CDCONF(4:4) /= '0') THEN
   CALL GP_MODEL_TL(CDCONF)
 ENDIF
+
+!     ------------------------------------------------------------------
+!*       6.    RESET SURFACE-FIELD PERTURBATIONS
+!     ------------------------------------------------------------------
+
+IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 
 !    -------------------------------------------------------------------
 !*    7. NORM LOCALIZATION

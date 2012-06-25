@@ -1,0 +1,59 @@
+%manual
+DESCRIPTION
+
+  fc_sens_save - matchup fc_sens_obs ODB attribute
+
+DEPENDS ON
+
+  fc_sens_prepare
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS 
+
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign &
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen &
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/fc_sens_save  <<\_eof_fc_sens_save &
+%include <fc_sens_save>
+_eof_fc_sens_save
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune &
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel &
+%include <run_parallel>
+_eof_run_parallel
+
+wait
+
+chmod u+x $TMPDIR/*
+
+fc_sens_save
+
+%include <endt.h>
+%include <step2.h>

@@ -1,9 +1,9 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADACT &
- & ( KIDIA , KFDIA , KLON , KTDIA , KLEV,&
+ & ( KIDIA , KFDIA , KLON , KLEV,&
  & KRINT , KDLON , KDLONP2 , KSHIFT, KCF,&
  & PAPRS , PGELAM, PSIN  , PCLON, PSLON , PTH,&
- & PQ    , PQS   ,&
+ & PQ    , PQS   , PECPO3,&
  & PAER  , POZON &
  & )  
 
@@ -52,6 +52,7 @@ SUBROUTINE RADACT &
 !     JJMorcrette 98-12-21 GISS volcanic aerosol climatology
 !     JJMorcrette 99-09    monthly climatology of tropospheric aerosols
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
 !     JJMorcrette 20080325 RH effect on new SO4 aerosol
 !-----------------------------------------------------------------------
 
@@ -65,7 +66,8 @@ USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,&
  & RAELC    ,RAELS    ,RAEUC    ,RAEUS    ,RAEDC    ,&
  & RAEDS  
 USE YOEOZOC  , ONLY : COZQC    ,COZQS    ,COZHC    ,COZHS
-USE YOERAD   , ONLY : LHVOLCA  ,LNEWAER  ,LESO4HIS
+USE YOERAD   , ONLY : LHVOLCA  ,LNEWAER  ,LESO4HIS ,NVOLCVERT,&
+ & LVOLCSPEC,RVOLCSPEC
 USE YOEAERC  , ONLY :       REPAER   ,&
  & RTAEBC  ,RTAEOR   ,RTAESD   ,RTAESS   ,RTAESU   , &
  & RTAEVO  ,RTAESO4
@@ -80,7 +82,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLONP2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRINT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSHIFT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCF 
@@ -91,6 +92,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KDLONP2,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KDLONP2,KLEV), PQS(KDLONP2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PECPO3(KDLONP2,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KDLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KDLON,KLEV) 
 !     -----------------------------------------------------------------
@@ -124,7 +126,7 @@ REAL(KIND=JPRB) :: ZLON(KDLON)  , ZLONR(96)    , ZNLO1(KDLON) , ZNLO2(KDLON)
 
 REAL(KIND=JPRB) :: ZOZH (KDLON) , ZOZQ (KDLON)
 REAL(KIND=JPRB) :: ZQOFN(KDLON) , ZQOFO(KDLON)
-REAL(KIND=JPRB) :: ZSILAT(KDLON), ZSINR(73)
+REAL(KIND=JPRB) :: ZSILAT(KDLON), ZSINR(73), ZSTRDEP(KDLON)
 REAL(KIND=JPRB) :: ZAERSO4(KDLON),ZRH(KDLON)
 INTEGER(KIND=JPIM) :: IRH(KDLON)
 
@@ -132,7 +134,7 @@ INTEGER(KIND=JPIM) :: IL, IMM, IMNC, IMNS, INLA, INLA1, INLA2, INLO1, INLO2, &
  & ITOTPT, JAER, JK, JL, JLR, JMM, JNN, JTAB, &
  & INLATR, INLONR, ITOT  
 
-REAL(KIND=JPRB) :: ZAETR, ZCOS1, ZCOS10, ZCOS2, ZCOS3, ZCOS4,&
+REAL(KIND=JPRB) :: ZAETR, ZAETRV, ZCOS1, ZCOS10, ZCOS2, ZCOS3, ZCOS4,&
  & ZCOS5, ZCOS6, ZCOS7, ZCOS8, ZCOS9, ZCPHN3, &
  & ZCPHO3, ZDPNMO, ZGRIDR, ZLATR, ZSDPN3, ZSDPO3, &
  & ZSIN, ZSIN1, ZSIN10, ZSIN2, ZSIN3, ZSIN4, &
@@ -153,8 +155,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1    VOLCANIC AEROSOL DISTRIBUTION PARAMETERS
 !                 ----------------------------------------
 
-!                 GISS CLIMATOLOGY 
-!                 ----------------
+!                 GISS CLIMATOLOGY, APPLIED TO SULPHATE AEROSOLS
+!                 ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADACT',0,ZHOOK_HANDLE)
 IF (LHVOLCA) THEN
@@ -187,6 +189,95 @@ IF (LHVOLCA) THEN
     IF (INLA == 0) THEN
       CALL ABOR1(' Problem with lat. interpolation in radact!')
     ENDIF
+    IF(LVOLCSPEC) THEN
+      IF(ZSIN > 0.64_JPRB) THEN
+        ZAERVO(IL)=RVOLCSPEC(1)
+      ELSEIF(ZSIN > 0.34_JPRB) THEN
+        ZSILAT(IL)=(ZSIN-0.34_JPRB)/(0.3_JPRB)
+        ZAERVO(IL)=RVOLCSPEC(2)+ZSILAT(IL)*(RVOLCSPEC(1)-RVOLCSPEC(2))
+      ELSEIF(ZSIN > -0.34_JPRB) THEN
+        ZAERVO(IL)=RVOLCSPEC(2)
+      ELSEIF(ZSIN > -0.64_JPRB) THEN
+        ZSILAT(IL)=(-ZSIN-0.34_JPRB)/(0.3_JPRB)
+        ZAERVO(IL)=RVOLCSPEC(2)+ZSILAT(IL)*(RVOLCSPEC(3)-RVOLCSPEC(2))
+      ELSE
+        ZAERVO(IL)=RVOLCSPEC(3)
+      ENDIF
+    ENDIF
+    ZDPO(IL)=PAPRS(JL,1)
+    ZAETRO(IL)=1.0_JPRB
+    ZSTRDEP(IL)=0.0_JPRB
+  ENDDO
+
+
+!-- define how thick the stratosphere is in pressure units
+  DO JK=1,KLEV
+    IL=KSHIFT
+    IF (KCF == 0) THEN
+      DO JL=KIDIA,KFDIA,KRINT
+        IL=IL+1
+        ZGRTH(IL)= PTH(JL,JK)/PTH(JL,JK+1)
+      ENDDO
+    ELSEIF (KCF == 1) THEN
+      DO JL=KIDIA,KFDIA,KRINT
+        IL=IL+1
+        ZGRTH(IL)= PTH(IL,JK)/PTH(IL,JK+1)
+      ENDDO
+    ENDIF
+    IL=KSHIFT
+    DO JL=KIDIA,KFDIA,KRINT
+      IL=IL+1
+      ZDPN(IL)=PAPRS(JL,JK+1)
+      IF (0.5_JPRB*(PAPRS(JL,JK+1)+PAPRS(JL,JK)) < 999._JPRB) THEN
+        ZAETRN(IL)=1.0_JPRB
+      ELSE
+        ZAETRN(IL)=ZAETRO(IL)*(MIN(1.0_JPRB, ZGRTH(IL )))**RCTRPT
+      ENDIF
+      ZAETR=SQRT(ZAETRN(IL)*ZAETRO(IL))
+
+      IF(NVOLCVERT==0) THEN
+        ZAETRV=ZAETR
+      ELSEIF(NVOLCVERT==1) THEN
+! Use temperature profile, but no volcanic aerosol above 10hPa
+        IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
+          ZAETRV=0.0_JPRB
+        ELSE
+          ZAETRV=ZAETR
+        ENDIF
+      ELSEIF(NVOLCVERT==2) THEN
+! Use prognostic ozone to define lower edge of aerosol distribution
+        IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
+          ZAETRV=0.0_JPRB
+        ELSEIF(0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 7000._JPRB) THEN
+          ZAETRV=1.0_JPRB
+        ELSEIF(PAPRS(JL,JK) > 40000._JPRB) THEN
+          ZAETRV=0.0_JPRB
+        ELSE
+          IF(PECPO3(JL,JK) > 0.4E-6_JPRB) THEN
+            ZAETRV=1.0_JPRB
+          ELSEIF(PECPO3(JL,JK) > 0.2E-6_JPRB) THEN
+            ZAETRV=(PECPO3(JL,JK)-0.2E-6_JPRB)/0.2E-6_JPRB
+          ELSE
+            ZAETRV=0.0_JPRB
+          ENDIF
+        ENDIF
+      ENDIF
+
+      ZDPNMO=ZDPN(IL)-ZDPO(IL)
+      ZSTRDEP(IL)=ZSTRDEP(IL)+ZAETRV*ZDPNMO
+    ENDDO
+    IL=KSHIFT
+    DO JL=KIDIA,KFDIA,KRINT
+      IL = IL+1
+      ZDPO(IL)  =ZDPN(IL)
+      ZAETRO(IL)=ZAETRN(IL)
+    ENDDO
+  ENDDO
+!-- 
+  IL = KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT
+    IL = IL+1
+    ZAERVO(IL)=ZAERVO(IL)/ZSTRDEP(IL)
   ENDDO
 
 !                 TANRE ET AL. CLIMATOLOGY 
@@ -196,7 +287,7 @@ ELSE
   IL = KSHIFT
   DO JL=KIDIA,KFDIA,KRINT
     IL = IL+1
-    ZAERVO(IL)=RCVOBGA
+    ZAERVO(IL)=RCSTBGA
   ENDDO
 ENDIF
 ITOTPT=IL
@@ -688,7 +779,7 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA,KRINT
     IL=IL+1
     IF(LESO4HIS) THEN
-      ZAERSO4(IL)=ZAERSU(IL)*CVDAEL(JK+1)*1.E-03_JPRB*ALF_SU(IRH(IL),8)
+      ZAERSO4(IL)=ZAERSU(IL)*CVDAEL(JK+1)*1.E-03_JPRB*ALF_SU(IRH(IL),9)
     ELSE
       ZAERSO4(IL)=ZAERSU(IL)*CVDAEL(JK+1)
     ENDIF
@@ -713,26 +804,49 @@ DO JK=1,KLEV
     ENDIF  
 
     IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
-! for models with top above 10hPa
       ZAETRN(IL)=1.0_JPRB
-      ZAETRO(IL)=1.0_JPRB
     ELSE
       ZAETRN(IL)=ZAETRO(IL)*(MIN(1.0_JPRB,     ZGRTH(IL)         ))**RCTRPT
     ENDIF
-
     ZAETR=SQRT  (ZAETRN(IL)*ZAETRO(IL))
+    IF(NVOLCVERT==0) THEN
+      ZAETRV=ZAETR
+    ELSEIF(NVOLCVERT==1) THEN
+! Use temperature profile, but no volcanic aerosol above 10hPa
+      IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
+        ZAETRV=0.0_JPRB
+      ELSE
+        ZAETRV=ZAETR
+      ENDIF
+    ELSEIF(NVOLCVERT==2) THEN
+! Use prognostic ozone to define lower edge of aerosol distribution
+      IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
+        ZAETRV=0.0_JPRB
+      ELSEIF(0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 7000._JPRB) THEN
+        ZAETRV=1.0_JPRB
+      ELSEIF(PAPRS(JL,JK) > 40000._JPRB) THEN
+        ZAETRV=0.0_JPRB
+      ELSE
+        IF(PECPO3(JL,JK) > 0.4E-6_JPRB) THEN
+          ZAETRV=1.0_JPRB
+        ELSEIF(PECPO3(JL,JK) > 0.2E-6_JPRB) THEN
+          ZAETRV=(PECPO3(JL,JK)-0.2E-6_JPRB)/0.2E-6_JPRB
+        ELSE
+          ZAETRV=0.0_JPRB
+        ENDIF
+      ENDIF
+    ENDIF
+
     ZQOFN(IL)=ZOZQ(IL)*ZSDPN3/(ZSDPN3+ZOZH(IL))
     ZDPNMO    =ZDPN(IL)-ZDPO(IL)
     PAER(IL,1,JK)=(1.0_JPRB-ZAETR)*(RCTRBGA*ZDPNMO+ ZAEQLN(IL)-ZAEQLO(IL))
     PAER(IL,2,JK)=(1.0_JPRB-ZAETR)*(ZAEQSN(IL)-ZAEQSO(IL))
     PAER(IL,3,JK)=(1.0_JPRB-ZAETR)*(ZAEQDN(IL)-ZAEQDO(IL))
     PAER(IL,4,JK)=(1.0_JPRB-ZAETR)*(ZAEQUN(IL)-ZAEQUO(IL))
-!old volc  PAER(IL,JK,5)= ZAETR * RCVOBGA*ZDPNMO
-    PAER(IL,5,JK)=   ZAETR  * ZAERVO(IL) * ZDPNMO
-    PAER(IL,6,JK)=   ZAETR  * RCSTBGA*ZDPNMO
-!old RH dependence          
-!         AADS(IL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(IL,1,JK)
-!           + RCAEADK(2)*PAER(IL,2,JK)+RCAEADK(3)*PAER(IL,3,JK))/ZDPNMO)
+! volcanic ash at fixed (low) background value
+    PAER(IL,5,JK)=   ZAETRV  * RCVOBGA*ZDPNMO
+! volcanic sulphate aerosol either fixed or varying according to GISS 
+    PAER(IL,6,JK)=   ZAETRV  * ZAERVO(IL) * ZDPNMO
     POZON(IL,JK)=ZQOFN(IL)-ZQOFO(IL)
 !**** **************************************************
 !**** **************************************************
@@ -759,11 +873,12 @@ DO JK=1,KLEV
     ENDDO
     itot=il
   ENDDO   
-!  print 9101,JK,(PAER(KIDIA,JAER,JK),JAER=1,6)
-9101 format(1x,'radact ',I3,18E12.5)
 !--
    
 ENDDO
+
+!IL=KSHIFT+1
+!WRITE(NULOUT,*) ' RADACT volc:',PSIN(KIDIA),ZSTRDEP(IL),(PAER(IL,6,jk),jk=35,60,5)
 
 !IF (LNEWAER) THEN
 !  print 9100,kshift+1,itot,ZSIN,REPAER

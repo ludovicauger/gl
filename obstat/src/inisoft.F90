@@ -14,12 +14,14 @@ integer jj,js,idx,idxitm
 integer ichan,inum,imaxchan
 real zzz,zfrequency
 
+
 character (len=*), intent(in) :: cFname  ! input file that contains soft stats
 character (len=15) :: crsmaskfile        ! Radiosonde mask file name
 character (len=20) :: cverifysondefile   ! Radiosondes used by verify file name
+character (len=30)  :: cscitm
 logical lexist  ! check if soft file def exists
 logical ldummy  ! activates a dummy internal soft stat def (used for testing)
-logical lblkdef,lblkitm  ! signals if we are inside a statdef/itemstats block
+logical lblkdef,lblkitm,lblkscitm  ! signals if we are inside a statdef/itemstats block
 character (len=160) :: cline      ! buffer string for reading file
 character (len=40) :: ckey        ! string holding input keyword
 integer icount, jcount, itempid
@@ -27,6 +29,8 @@ integer icount, jcount, itempid
 !       Global soft stats properties
 
 ! classic rms plot pressures in hPa
+
+cscitm=''
 
 print*,' '
 inpress=size(rmsp)
@@ -95,6 +99,42 @@ do
   airsfreq(inum)=zfrequency
 enddo
 999 continue
+
+if (iverb>0) print*,' Read IASI channel selection file.'
+
+open(iunitiasi,file='iasi_channels',form='formatted',err=909)
+
+rewind(iunitiasi)
+imaxchan=0
+inum=0
+do
+  read(iunitiasi,*,end=910,err=911) ichan,zfrequency
+  inum=inum+1
+  imaxchan=max(imaxchan,ichan)
+enddo
+910 continue
+
+if (inum.gt.0 .and. iverb>0) print*,' IASI arrays allocated. miasiindex(',imaxchan,')', &
+       ' iasifreq(',inum,')' 
+if (.not.allocated(miasiindex)) allocate(miasiindex(imaxchan))
+if (.not.allocated(miasichannel)) allocate(miasichannel(inum))
+if (.not.allocated(iasifreq)) allocate(iasifreq(inum))
+
+
+miasiindex(:)=-99
+iasifreq(:)=-999.
+
+rewind(iunitiasi)
+
+inum=0
+do
+  read(iunitiasi,*,end=913,err=911) ichan,zfrequency
+  inum=inum+1
+  miasiindex(ichan)=inum
+  miasichannel(inum)=ichan
+  iasifreq(inum)=zfrequency
+enddo
+913 continue
 
 ! Load Radio-sonde mask - if available
 ! ---------------------
@@ -184,9 +224,14 @@ else
   901 continue   ! exit loop on EOF
   if (lblkdef) call abor1('inisoft error: statdef block still open at EOF.')
   print*,'inisoft: found ',insdef,' STATDEF blocks in input file.'
-  allocate(sta(insdef))
+  if (lalldata) then
+    allocate(sta(1000))
+  else
+    allocate(sta(insdef))
+  endif
   if (allocated(loffset)) deallocate(loffset)
   allocate(loffset(insdef))
+
 
   ! Then, parse the file for softstat defs and previous stats.
   ! (note that we do not care about the ordering of the blocks)
@@ -195,6 +240,7 @@ else
   idx=0
   lblkdef=.false.
   lblkitm=.false.
+  lblkscitm=.false.
 
   loopdefs : do
     read(iunit,fmt='(a160)',end=902,err=991) cline
@@ -257,9 +303,29 @@ else
       read(cline(15:),err=993,fmt=*) idxitm
       if (iverb>0) print*,'inisoft: loading statitem no.',idxitm
       if (idxitm>sta(idx)%nbitm) call abor1('inisoft error:item out of range')
-      call inisoftstat(idx,idxitm,lblkitm)  ! parse & load the statitem block
+      call inisoftstat(idx,idxitm,lblkitm,cscitm)  ! parse & load the statitem block
 
          ! ensure statdef and item blocks are properly closed.
+
+    elseif (cline(1:14)=='BEGIN SCATITEM') then
+
+      if ( sta(idx)%kind .ne. 8 ) then
+        call abor1('inisoft error:scatitem block is icompatible with the current statkind')
+      else
+        if (lblkscitm) call abor1('inisoft error: scatitem block not closed')
+        lblkscitm=.true.
+        if ((idx<1).or.(idx>insdef)) &
+          call abor1('error inisoft:statdef index for scatitem out of range')
+        read(cline(16:),err=993,fmt='(a30)') cscitm
+
+        if (iverb>0) print*,'inisoft: loading scatitem no.',cscitm
+        if (cscitm=='') then
+          call abor1('error inisoft: the scatitem axis name have to be defined')
+        endif
+        call inisoftstat(idx,idxitm,lblkscitm,cscitm)  ! parse & load the statitem block
+
+         ! ensure statdef and item blocks are properly closed.
+      endif
 
     elseif (cline(1:11)=='END STATDEF') then
 
@@ -269,17 +335,32 @@ else
 
       if (.not.lblkitm) call abor1('inisoft error: statitem block not opened')
       lblkitm=.false.
+    elseif (cline(1:12)=='END SCATITEM') then
+
+      if (.not.lblkscitm) call abor1('inisoft error: scatitem block not opened')
+      lblkscitm=.false.
     endif
   enddo loopdefs
   902 continue
 
   if (lblkdef) call abor1('inisoft error: statdef block still open at EOF.')
   if (lblkitm) call abor1('inisoft error: statitem block still open at EOF.')
+  if (lblkscitm) call abor1('inisoft error: scatitem block still open at EOF.')
   close(iunit)
 endif
 
+
 !         Expand meta-area specifications if any
 call inisoftarea
+
+!         Expand statdef with several instruments (for statkind = 8) 
+call inisoftinstr
+
+!         Expand statdef with several datastreams (for statkind = 8) 
+call inisoftstream
+
+!         Expand statdef with several flags (for statkind != 8) 
+call inisoftflag
 
 !         Print soft stat defs
 
@@ -302,6 +383,8 @@ return
 993 call abor1('inisoft:problem when parsing the statitem header.')
 992 call abor1('inisoft:abnormal i/o event when opening airs_channels file')
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
+909 call abor1('inisoft:abnormal i/o event when opening iasi_channels file')
+911 call abor1('inisoft:abnormal i/o event when reading iasi_channels file')
 995 call abor1('inisoft:abnormal i/o event when opening radiosonde mask file')
 996 call abor1('inisoft:abnormal i/o event when reading radiosonde mask file')
 

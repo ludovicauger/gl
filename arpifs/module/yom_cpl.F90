@@ -15,7 +15,6 @@ MODULE YOM_CPL
 ! -- cl_f_read: restart file name for  field to read
 
 !     -------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM
 
 USE PAR_COU   , ONLY : jpmaxfld
 

@@ -57,7 +57,6 @@ SUBROUTINE CF_DIGITAL( &
 !        A.Collard     16-Jan-2009 Gradient check on quick exit 
 !                                  Start channel for cold start moved to highest
 !                                  channel where BT threshold exceeded
-!                                  
  
 USE PARKIND1,  ONLY : JPIM     ,JPRB
 USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
@@ -157,6 +156,7 @@ I__Start_Channel = K__Chan_High+JMIN(1)-1
 
 ! Look for highest channel with DBT<-BT_Threshold and move I__Start_Channel
 ! there if higher than current I__Start_Channel:
+JCH = I__Start_Channel
 StartChanLoop : DO I=K__Chan_High,K__NumChans
    IF (Z__DBT_Smoothed(I) < -Z__BT_Threshold .OR. I == I__Start_Channel) THEN
       JCH = I
@@ -166,6 +166,7 @@ ENDDO StartChanLoop
 I__Start_Channel = JCH
 
 ! Do the same with I__Start_Channel_Surf 
+JCH = I__Start_Channel_Surf
 StartChanLoop_Surf : DO I=K__Chan_High,K__NumChans
    IF (Z__DBT_Smoothed(I) < -Z__BT_Threshold .OR. I == I__Start_Channel_Surf) THEN
       JCH = I

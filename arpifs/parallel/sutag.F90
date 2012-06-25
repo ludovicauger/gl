@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTAG   , ONLY : MTAGLM   ,&
  & MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,MTAGSPNO ,MTAGSLAG ,&
- & MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
+ & MTAGRAD  ,&
  & MTAGPART ,MTAGDISTSP,MTAGDISTGP,MTAGDISTGP_DEP,&
  & MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
  & MTAGOBSEQ,MTAGOBSEQAD,MTAGFCE  ,&
@@ -91,18 +91,6 @@ mtagslag = 2400
 ! Radiation initialisation (suecrad)
 
 mtagrad = 2800
-
-! Radiation course grid boundary exchange (radcbdy)
-
-mtagrcbdy = 2900
-
-! Radiation course grid load balancing (radclb)
-
-mtagrclb  = 3000
-
-! Radiation course grid load balancing initialisation (suecradl)
-
-mtagrclbi = 3200
 
 ! Exchange of partitioning info for global view
 

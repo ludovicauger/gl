@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 17-Apr-2007                          #
+#    last change: 18-Jan-2010                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -19,6 +19,12 @@ include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../auxiliary/
+
+# directory in which the testdata can be found
+DATADIR = ../../input_rpt/
+
+# original name of the testdata file
+DATAFILE = elwl_20050621_extended.rpt
 
 # executable to be used for testing
 EXECUTABLE1 = TestAuxiliaryModule
@@ -63,7 +69,7 @@ $(TEST2): $(TESTOUTPUT2)
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
-$(TESTOUTPUT1): $(EXECUTABLE1) 
+$(TESTOUTPUT1): $(EXECUTABLE1) $(DATAFILE1)
 	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
 $(TESTOUTPUT2): $(EXECUTABLE2)
 	@-./$(EXECUTABLE2) > $(TESTOUTPUT2)
@@ -71,15 +77,15 @@ $(TESTOUTPUT2): $(EXECUTABLE2)
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
 #--------------------------------------------------------------------
-$(EXECUTABLE1): $(DATAFILE1)
+$(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
 $(EXECUTABLE2):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
 $(DATAFILE1):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE1)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE1) $(DATAFILE1)
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE) $(DATAFILE1)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -89,7 +95,6 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2)
-	@$(RM) $(RMFLAGS) $(TEST3) $(TEST4)
 	@$(RM) $(RMFLAGS) $(DATAFILE1)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) *.tmp

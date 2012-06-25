@@ -48,7 +48,6 @@ USE rt6svalues
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SOURCE
 !     ------
@@ -158,7 +157,6 @@ USE rt6svalues
 
 ! COMPUTATION OF TRANSMISSION (CH), TOTAL OPTICAL THICKNESS (ZH) AND PROFILE OF SINGLE
 ! SCATTERING ALBEDO OF MOLECULES (YDEL) AND AEROSOLS (XDEL) FOR THREE CASES
-! 
 
 ! CASE 1: PURE RAYLEIGH
 ! -------
@@ -242,7 +240,7 @@ USE rt6svalues
   zron = (1.0_JPRB-zaaa)/(1.0_JPRB+2.0_JPRB*zaaa)
 
 ! RAYLEIGH PHASE FUNCTION
-! 
+
   zbeta0 = 1.0_JPRB
   zbeta2 = 0.5_JPRB*zron
   IF (zxmus - 1.0_JPRB  >=  0.) THEN
@@ -252,7 +250,7 @@ USE rt6svalues
   ENDIF
 
 ! FOURIER DECOMPOSITION
-! 
+
   IF (z_abs1  <   accu3) THEN
     ipleg = 0
   ELSE
@@ -363,7 +361,7 @@ USE rt6svalues
 
 ! ZINM2 IS INITIALIZED WITH SCATTERING COMPUTED AT N-2
 ! I3 IS INITIALIZED WITH PRIMARY SCATTERING
-! 
+
     DO jmu=-kmu,-1
       zinm1d(jmu) = zi1d(knt, jmu)
       zinm1(jmu) = zi1(knt, jmu)
@@ -390,7 +388,7 @@ USE rt6svalues
 ! SUCCESSIVE ORDERS
 
 ! MULTIPLE SCATTERING SOURCE FUNCTION AT EVERY LEVEL WITHIN THE LAYER
-! 
+
 ! IF JPLEG <= 2 KERNELS ARE MIXING OF AEROSOLS AND MOLECULES
 ! IF JPLEG >  2 AEROSOL KERNEL ONLY
 
@@ -743,7 +741,7 @@ USE rt6svalues
     ENDDO
 
 ! STOP OF THE FOURIER DECOMPOSITION
-! 
+
     jmum1 = kmu - 1
     DO jnp=1,knp
       zphi = prp(jnp)

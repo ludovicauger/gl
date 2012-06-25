@@ -1,4 +1,5 @@
       subroutine ecube(t,f,fp,ta,fa,fpa,tlower,tupper)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 

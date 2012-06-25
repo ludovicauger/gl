@@ -1,4 +1,4 @@
-SUBROUTINE SUCMAF(LDINCREM,LDCANARI,KMDI)
+SUBROUTINE SUCMAF(KMDI)
 
 !**** SUBROUTINE SUCMAF - CENTRAL MEMORY ARRAY/ODB FORMAT
 
@@ -12,10 +12,8 @@ SUBROUTINE SUCMAF(LDINCREM,LDCANARI,KMDI)
 !**   INTERFACE
 !     ---------
 
-!        CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
+!        CALL SUCMAF(KMDI)
 !     WHERE:
-!           LDINCREM = INCREMENTAL SWITCH
-!           LDCANARI = CANARI NFRENCH OI) SWITCH
 !           KMDI     = MISSING IND.
 
 !        SUCMAF IS CALLED BY
@@ -46,8 +44,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-LOGICAL                          :: LDINCREM ! Argument NOT used
-LOGICAL                          :: LDCANARI ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMDI 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -78,12 +74,10 @@ CALL SUCMAD2
 
 !*          2.1    FIXED PART
 
-!CALL SUCMAHF
 CALL SUCMAHFP
 
 !*          2.2    OPTIONAL (OBS./CODE TYPE DEPENDENT)
 
-!CALL SUCMAHO(LDINCREM,LDCANARI,KMDI)
 CALL SUCMAHOP(KMDI)
 !*
 !-----------------------------------------------------------------------
@@ -93,16 +87,12 @@ CALL SUCMAHOP(KMDI)
 
 !*          3.1    FIXED PART
 
-!CALL SUCMABDF
 CALL SUCMBDFP
 
 !*          3.2    OPTIONAL PART (RUN DEPENDENT)
 
-!CALL SUCMABRD(LDINCREM,LDCANARI)
-
 !*          3.3    OPTIONAL PART (OBS./CODE TYPE DEPENDENT)
 
-!CALL SUCMABTD
 CALL SUCMBDTP
 !*
 !-----------------------------------------------------------------------

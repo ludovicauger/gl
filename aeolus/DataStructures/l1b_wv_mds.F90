@@ -25,20 +25,22 @@ module L1B_WV_MDS
   !      07-Oct-2008 J. de Kloe force input parameters of the btest() function
   !                             to have identical integer type, to prevent 
   !                             44 ANSI warnings on SUNOS
-  !
+  !      20-Mar-2009 J. de Kloe change i1_ and r8_ to IntAc and FAdoxy to make
+  !                             the module more in line with the rest of our code
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i1_, i8_, real2txt
+  USE Numerics, only: real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime,InitDateTime,  &
                               read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
                               maxlen_IntAc, &
-                              read_IntAuc_from_bin_file, SetIntAc_or_missing, IntAuc, &
+                              read_IntAuc_from_bin_file, SetIntAc_or_missing, &
+                              IntAuc, IntAc, IntAd, &
                               read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
-                              int2txt
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, read_logical1_from_bin_file, &
-                            read_int1_from_bin_file
+                              int2txt, read_IntAc_from_bin_file
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
+                            
   USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
   !  #]
   !  #[ type definitions
@@ -61,7 +63,7 @@ module L1B_WV_MDS
 
   TYPE L1B_WV_MDS_type ! see sec. 6.3.5, table 6-26, of L1B_iodd 
      type(DateTimeType)  :: start_of_obs_datetime    ! UTC
-     integer(i1_)        :: Line_of_Sight_wind_flag
+     integer(IntAc)      :: Line_of_Sight_wind_flag
      TYPE(Wind_Profile_type)                        :: Obs_Wind_Profile
      TYPE(WInd_Profile_type), dimension(:), pointer :: Meas_Wind_Profile
      !                      1234567890123456789012345678901
@@ -160,9 +162,9 @@ contains
     END IF
 
 !    ! read the byte holding the 8 data wind reliability flags
-!    call read_int1_from_bin_file(fileunit,value_i1,error_flag)
+!    call read_int1_from_bin_file(fileunit,value_IntAc,error_flag)
 !    IF (error_flag .ne. no_error) return
-!    alt_bin_wind_info%bin_wind_reliability_flag = value_i1
+!    alt_bin_wind_info%bin_wind_reliability_flag = value_IntAc
 
    ! Check the bits (when suitably defined).
 
@@ -654,9 +656,9 @@ contains
     integer,               intent(out) :: error_flag   ! result    
 
     ! local variables
-    integer(i8_)      :: pos, endpos
+    integer(IntAd)    :: pos, endpos
     integer           :: currentpos
-    integer(i1_)      :: value_i1
+    integer(IntAc)    :: value_IntAc
     integer           :: m
 
     error_flag = no_error
@@ -689,9 +691,9 @@ contains
     call read_DateTime_from_bin_file(fileunit,&
          WV_MDS%start_of_obs_datetime,error_flag)
 
-    call read_int1_from_bin_file(fileunit,value_i1,error_flag)
+    call read_IntAc_from_bin_file(fileunit,value_IntAc,error_flag)
     IF (error_flag .ne. no_error) return
-    WV_MDS%Line_of_Sight_wind_flag = value_i1
+    WV_MDS%Line_of_Sight_wind_flag = value_IntAc
     
     call Read_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
                            N_range_gates, error_flag)

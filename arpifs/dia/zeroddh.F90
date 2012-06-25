@@ -103,7 +103,7 @@ IF (NTOTFIELD /=0) THEN
        ELSEWHERE
          !copying accumulated fluxes/tendencies
          HDCVB0(1:IPLFIL,JDHI,JTHREAD)=HDCVB1(1:IPLFIL,JDHI,JTHREAD)
-       END WHERE
+       ENDWHERE
      ENDDO
   ENDDO
 

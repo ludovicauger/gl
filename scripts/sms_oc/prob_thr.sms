@@ -1,0 +1,324 @@
+%manual
+
+  prob_thr - Computes probability to exceed a certain threshold and writes it
+into  FDB.
+
+  F. Vitart     25.05.05
+
+EXTERNALS
+  $OCUTILS/prob_thr.exe
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+%include <mars.h>
+OCUTILS=$BINS
+
+typeset -Z2 CC YY MM DD
+CC=`echo  $BASETIME | cut -c1-2`
+YY=`echo  $BASETIME | cut -c3-4`
+MM=`echo  $BASETIME | cut -c5-6`
+DD=`echo  $BASETIME | cut -c7-8`
+HH=`echo  $BASETIME | cut -c9-10`
+
+NUMBER=$EPSMEMBERS
+((NUMBERM1 = NUMBER-1))
+
+export MARS_FDB_SET_TABLE=1 
+
+#
+# 2-meter temperature
+#
+
+for week in 1 2 3 4 ; do
+
+if [[  $week -eq 1 ]] ; then
+ step=96-264
+fi
+if [[  $week -eq 2 ]] ; then
+ step=264-432
+fi
+if [[  $week -eq 3 ]] ; then
+ step=432-600
+fi
+if [[  $week -eq 4  ]] ; then
+ step=600-768
+fi
+
+rm -f getfore FORE OUT
+
+cat >> getfore << EOF
+retrieve,
+  param=167.171,
+  type=fcmean,
+  class=$CLASS,
+  levtype=sfc,
+  number=0/to/${NUMBERM1},
+  expver=$EXPVER,
+  stream=enfo,
+  date=${CC}${YY}${MM}${DD},
+  step=$step,
+  time=00,
+  target="FORE"
+EOF
+
+$MARS_CMD <getfore
+
+#
+# Probability 2MTM anomaly > 2
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=2,
+     ICODE=1,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.2MTM.1.${week}
+
+#
+# Probability 2MTM anomaly > 1
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=1,
+     ICODE=2,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.2MTM.2.${week}
+
+#
+# Probability 2MTM anomaly > 0
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=0,
+     ICODE=3,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.2MTM.3.${week}
+
+#
+# Probability 2MTM anomaly < 1
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=1,
+     ICODE=4,
+     ISIGN=2,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.2MTM.4.${week}
+
+
+#
+# Probability 2MTM anomaly < 2
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=2,
+     ICODE=5,
+     ISIGN=2,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.2MTM.5.${week}
+
+
+#
+#
+# Precipitation
+#
+
+rm -f getfore FORE OUT
+
+cat >> getfore << EOF
+retrieve,
+  param=228.173,
+  type=fcmean,
+  class=$CLASS,
+  levtype=sfc,
+  number=0/to/${NUMBERM1},
+  expver=$EXPVER,
+  stream=enfo,
+  date=${CC}${YY}${MM}${DD},
+  step=$step,
+  time=00,
+  fieldset=t1
+compute,
+  fieldset=t2,
+  formula="t1*3600*24*7*1000"
+write,
+  fieldset=t2,
+  target="FORE"
+EOF
+
+
+$MARS_CMD <getfore
+
+#
+# Probability Precipitation anomaly > 20
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=20,
+     ICODE=6,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT  PROB.RAIN.1.${week}
+
+#
+# Probability Precipitation anomaly > 10
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=10,
+     ICODE=7,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+
+mv OUT  PROB.RAIN.2.${week}
+
+
+#
+# Probability Precipitation anomaly > 0
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=0,
+     ICODE=8,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+
+mv OUT  PROB.RAIN.3.${week}
+
+
+#
+# Surface temperature 
+#
+
+rm -f getfore FORE OUT
+
+cat >> getfore << EOF
+retrieve,
+  param=139.171,
+  type=fcmean,
+  class=$CLASS,
+  levtype=sfc,
+  number=0/to/${NUMBERM1},
+  expver=$EXPVER,
+  stream=enfo,
+  date=${CC}${YY}${MM}${DD},
+  step=$step,
+  time=00,
+  target="FORE"
+EOF
+
+$MARS_CMD <getfore
+
+#
+# Probability Surface temperature anomaly > 0
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=0,
+     ICODE=9,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.TEMP.1.${week}
+
+#
+# Mean sea level pressure
+#
+
+rm -f getfore FORE OUT
+
+cat >> getfore << EOF
+retrieve,
+  param=151.171,
+  type=fcmean,
+  class=$CLASS,
+  levtype=sfc,
+  number=0/to/${NUMBERM1},
+  expver=$EXPVER,
+  stream=enfo,
+  date=${CC}${YY}${MM}${DD},
+  step=$step,
+  time=00,
+  target="FORE"
+EOF
+
+$MARS_CMD <getfore
+
+#
+# Probability Surface temperature anomaly > 0
+#
+
+$OCUTILS/prob_thr.exe  << EOF
+  &NAMTHR
+     ITHRES=0,
+     ICODE=10,
+     ISIGN=1,
+     NUMBER=$NUMBER,
+  /
+EOF
+
+mv OUT PROB.MSLP.1.${week}
+
+done
+
+#
+# Writing of probabilities on FDB
+#
+#
+
+cat PROB.RAIN* PROB.2MTM.* PROB.MSLP.* PROB.TEMP.* > out
+/home/ma/max/bin/grib2fdb -f out
+
+# rm -rf out PROB.RAIN.* PROB.2MTM.*
+
+%include <endt.h>
+%include <step2.h>
+

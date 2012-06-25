@@ -34,12 +34,10 @@ SUBROUTINE SUVDF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK,   DR_HOOK
 
-USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,&
- & REPDU2   ,RENTR    ,&
- & RPAR     ,RPAR1    ,RPARSRF 
+USE YOEVDF,   ONLY : RLAM, RKAP, RVDIFTS, REPDU2, RENTR, RPAR1
 
 IMPLICIT NONE
 
@@ -66,9 +64,7 @@ REPDU2 =(0.1_JPRB)**2
 !     ENTRAINMENT PARAMETRIZATION
 
 RENTR=0.20_JPRB
-RPAR=2._JPRB
 RPAR1=0.6_JPRB
-RPARSRF=0.1_JPRB
 
 !     ------------------------------------------------------------------
 

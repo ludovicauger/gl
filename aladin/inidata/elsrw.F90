@@ -49,21 +49,29 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
 USE YEMCT0   , ONLY : LQCPL
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDIFI 
+
+!----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IECLS, IFILE
 
 LOGICAL :: LLSWAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "erlbc.intfb.h"
 
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 !*    1. Fist time step
 !      ----------------
 
-IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
 IF (NSTEP == NSTAR2) THEN
   NETLS1=NSTEP
   NETLS2=NETLS1+NEFRCL
@@ -122,5 +130,6 @@ ELSE
     ENDIF
   ENDIF
 ENDIF
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW

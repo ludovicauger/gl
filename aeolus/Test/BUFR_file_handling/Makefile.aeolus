@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan/Michael Rohn   #
 #    created:     07-Dec-2005                          #
-#    last change: 13-Feb-2009                          #
+#    last change: 22-Jun-2009                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -28,6 +28,8 @@ include ../../Systemsettings
 #         work properly/as expected in a makefile!
 # set path for BUFR tables
 #export BUFR_TABLES=../$(BUFR_TABLE_DIR)/
+# note: NEC-SX sh needs export in 2 steps:
+# BUFR_TABLES=../$(BUFR_TABLE_DIR)/ ;export BUFR_TABLES
 #
 # In stead, this command needs to be issued again in each sub-shell 
 # that is invoked below.
@@ -44,6 +46,8 @@ BUFR_TABLE_FILES = ../$(BUFR_TABLE_DIR)/B0000000000098015001.TXT \
 # sh is the default used when no shell is specified, and should
 # do the trick for us.
 #SHELL = sh
+
+COMPATIBILITYFLAG = -AllowOldL1Bfiles
 
 #-------------------------------------------#
 
@@ -252,7 +256,8 @@ $(TEST61): $(TESTOUTPUT61)
 # test without datafile
 $(TESTOUTPUT01): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@echo "==>an error is expected at this position"
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing ./$(EXECUTABLE1)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE1) > $(TESTOUTPUT01).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT01).tmp $(TESTOUTPUT01) > /dev/null
 
@@ -270,8 +275,9 @@ $(TESTOUTPUT02) $(BUFRFILE_A): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE02)
 	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE01) $(DATAFILE01)
 	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE02) $(DATAFILE02)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_A) > $(TESTOUTPUT02).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_A) $(COMPATIBILITYFLAG) 
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_A) $(COMPATIBILITYFLAG) > $(TESTOUTPUT02).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT02).tmp $(TESTOUTPUT02) > /dev/null
 	@mv $(DATAFILE_A).BUFR $(BUFRFILE_A)
 	@$(RM) $(RMFLAGS) $(DATAFILE01) $(DATAFILE02)
@@ -283,8 +289,9 @@ $(TESTOUTPUT03) $(BUFRFILE_B): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE04)
 	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE03) $(DATAFILE03)
 	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE04) $(DATAFILE04)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_B) > $(TESTOUTPUT03).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_B) $(COMPATIBILITYFLAG) 
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_B) $(COMPATIBILITYFLAG) > $(TESTOUTPUT03).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT03).tmp $(TESTOUTPUT03) > /dev/null
 	@mv $(DATAFILE_B).BUFR $(BUFRFILE_B)
 	@$(RM) $(RMFLAGS) $(DATAFILE03) $(DATAFILE04)
@@ -293,7 +300,8 @@ $(TESTOUTPUT03) $(BUFRFILE_B): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 # test with L1B v1.04, N=67, NumBRC=2 datafile
 $(TESTOUTPUT04): $(EXECUTABLE2) $(BUFRFILE_A) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_A) $(DATAFILE_A).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_A) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_A) 1 1 > $(TESTOUTPUT04).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT04).tmp $(TESTOUTPUT04) > /dev/null
 
@@ -301,7 +309,8 @@ $(TESTOUTPUT04): $(EXECUTABLE2) $(BUFRFILE_A) $(BUFR_TABLE_FILES)
 # test with L1B v1.04, N=30, NumBRC=2 datafile
 $(TESTOUTPUT05): $(EXECUTABLE2) $(BUFRFILE_B) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_B) $(DATAFILE_B).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_B) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_B) 1 1 > $(TESTOUTPUT05).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT05).tmp $(TESTOUTPUT05) > /dev/null
 
@@ -312,8 +321,9 @@ $(TESTOUTPUT06) $(BUFRFILE_C): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE06)
 	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE05) $(DATAFILE05)
 	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE06) $(DATAFILE06)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_C) > $(TESTOUTPUT06).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_C) $(COMPATIBILITYFLAG)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_C) $(COMPATIBILITYFLAG) > $(TESTOUTPUT06).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT06).tmp $(TESTOUTPUT06) > /dev/null
 	@mv $(DATAFILE_C).BUFR $(BUFRFILE_C)
 	@$(RM) $(RMFLAGS) $(DATAFILE05) $(DATAFILE06)
@@ -325,8 +335,9 @@ $(TESTOUTPUT07) $(BUFRFILE_D): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE08)
 	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE07) $(DATAFILE07)
 	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE08) $(DATAFILE08)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 > $(TESTOUTPUT07).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 $(COMPATIBILITYFLAG)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 $(COMPATIBILITYFLAG) > $(TESTOUTPUT07).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT07).tmp $(TESTOUTPUT07) > /dev/null
 	@mv $(DATAFILE_D).BUFR $(BUFRFILE_D)
 	@$(RM) $(RMFLAGS) $(DATAFILE07) $(DATAFILE08)
@@ -335,7 +346,8 @@ $(TESTOUTPUT07) $(BUFRFILE_D): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 # test with L1BP V1.05, N=67, NumBRC=4 datafile
 $(TESTOUTPUT08): $(EXECUTABLE2) $(BUFRFILE_C) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_C) $(DATAFILE_C).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_C) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_C) 1 1 > $(TESTOUTPUT08).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT08).tmp $(TESTOUTPUT08) > /dev/null
 
@@ -343,7 +355,8 @@ $(TESTOUTPUT08): $(EXECUTABLE2) $(BUFRFILE_C) $(BUFR_TABLE_FILES)
 # test with L1BP V1.06, N=20, NumBRC=133 datafile
 $(TESTOUTPUT09): $(EXECUTABLE2) $(BUFRFILE_D) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_D) $(DATAFILE_D).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_D) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_D) 1 1 > $(TESTOUTPUT09).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT09).tmp $(TESTOUTPUT09) > /dev/null
 
@@ -354,8 +367,9 @@ $(TESTOUTPUT10) $(BUFRFILE_E): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE10)
 	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE09) $(DATAFILE09)
 	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE10) $(DATAFILE10)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 > $(TESTOUTPUT10).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 $(COMPATIBILITYFLAG)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 $(COMPATIBILITYFLAG) > $(TESTOUTPUT10).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10) > /dev/null
 	@mv $(DATAFILE_E).BUFR $(BUFRFILE_E)
 	@$(RM) $(RMFLAGS) $(DATAFILE09) $(DATAFILE10)
@@ -367,8 +381,9 @@ $(TESTOUTPUT11) $(BUFRFILE_F): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE12)
 	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE11) $(DATAFILE11)
 	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE12) $(DATAFILE12)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          ./$(EXECUTABLE1) $(DATAFILE_F) > $(TESTOUTPUT11).tmp
+	@echo executing command: ./$(EXECUTABLE1) $(DATAFILE_F) $(COMPATIBILITYFLAG)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
+          ./$(EXECUTABLE1) $(DATAFILE_F) $(COMPATIBILITYFLAG) > $(TESTOUTPUT11).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT11).tmp $(TESTOUTPUT11) > /dev/null
 	@mv $(DATAFILE_F).BUFR $(BUFRFILE_F)
 	@$(RM) $(RMFLAGS) $(DATAFILE11) $(DATAFILE12)
@@ -377,7 +392,8 @@ $(TESTOUTPUT11) $(BUFRFILE_F): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 # test with L1BP V1.07, N=20, NumBRC=133 datafile
 $(TESTOUTPUT12): $(EXECUTABLE2) $(BUFRFILE_E) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_E) $(DATAFILE_E).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_E) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_E) 1 1 > $(TESTOUTPUT12).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT12).tmp $(TESTOUTPUT12) > /dev/null
 
@@ -385,7 +401,8 @@ $(TESTOUTPUT12): $(EXECUTABLE2) $(BUFRFILE_E) $(BUFR_TABLE_FILES)
 # test with L1BP V1.08, N=20, NumBRC=133 datafile
 $(TESTOUTPUT13): $(EXECUTABLE2) $(BUFRFILE_F) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_F) $(DATAFILE_F).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE2) $(DATAFILE_F) 1 1
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE2) $(DATAFILE_F) 1 1 > $(TESTOUTPUT13).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT13).tmp $(TESTOUTPUT13) > /dev/null
 
@@ -393,14 +410,16 @@ $(TESTOUTPUT13): $(EXECUTABLE2) $(BUFRFILE_F) $(BUFR_TABLE_FILES)
 # test with L1BP V1.08, N=20, NumBRC=133 datafile
 $(TESTOUTPUT51): $(EXECUTABLE3) $(BUFRFILE_F) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_F) $(DATAFILE_F).BUFR
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE3) $(DATAFILE_F)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE3) $(DATAFILE_F) > $(TESTOUTPUT51).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT51).tmp $(TESTOUTPUT51) > /dev/null
 
 # --- test the bufr wrapper module
 # test with the file: Testfile.BUFR (this is a small scatterometer BUFR file)
 $(TESTOUTPUT61): $(EXECUTABLE4) $(BUFRFILE_61) $(BUFR_TABLE_FILES)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+	@echo executing command: ./$(EXECUTABLE4)
+	@-BUFR_TABLES=../$(BUFR_TABLE_DIR)/; export BUFR_TABLES;\
           ./$(EXECUTABLE4) > $(TESTOUTPUT61).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT61).tmp $(TESTOUTPUT61) > /dev/null
 
@@ -455,5 +474,8 @@ clean:
 	@$(RM) $(RMFLAGS) $(BUFRFILE_A) $(BUFRFILE_B)
 	@$(RM) $(RMFLAGS) $(BUFRFILE_C) $(BUFRFILE_D)
 	@$(RM) $(RMFLAGS) $(BUFRFILE_E) $(BUFRFILE_F)
+	@$(RM) $(RMFLAGS) $(DATAFILE_A).A.BUFR $(DATAFILE_B).B.BUFR
+	@$(RM) $(RMFLAGS) $(DATAFILE_C).C.BUFR $(DATAFILE_D).D.BUFR
+	@$(RM) $(RMFLAGS) $(DATAFILE_E).E.BUFR $(DATAFILE_F).F.BUFR
 	@$(RM) $(RMFLAGS) test*.tmp AE*.BUFR Testfile2.BUFR
 #--------------------------------------------------------------------

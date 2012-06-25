@@ -1,5 +1,5 @@
 :
-#mm_create_ua             version: 20020107
+#mm_create_ua             version: 20091231
 set -euxv
 
 #=======================================================================
@@ -8,12 +8,13 @@ set -euxv
 #     -------------------
 #
 #     Purpose     : create forecast monthly means of upper air
-#     -------       fields, and write them into MARS. Includes
+#     -------       fields, and write them into the fdb. Includes
 #                   pressure level and isentropic fields.
-#                   Acts on all forecasts in the local group.
+#                   Acts on a single forecast.
 #
 #     Usage       : mm_create_ua
 #     -----
+#                    - controlled by env variables PRESSURE etc
 #
 #     Parameters  : none
 #     ----------
@@ -29,95 +30,30 @@ set  +v
 #   ----------------------------------
 #
 
-[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
-[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
-
-
-fccount=0
-fcpertlist=""
-while (( fccount < FCTOTAL )) ; do
-  fcpert=$(( fccount * OCTOTAL + ocnum ))
-  fcpertlist="${fcpertlist} $fcpert"
-  ((fccount = fccount+1))
-done
-echo $fcpertlist
-
-
 hour=$(substring $BASETIME 9 10)
 if (( hour != 0 )) ; then
   echo "Monthly means only available for forecasts starting at 0z"
   exit 1
 fi
 
-
-#
-#  Set up start and end point of monthly mean processing
-#
-
-if (( FCCHUNKTOT > 1 )) ; then
-  if [[ "$OCSUITE" = "multiyear" ]] ; then
-    chkstart=$(substring $BASETIME 7 10 )
-    if [[ $chkstart != "0100" ]] ; then
-      echo "multiyear must start at beginning of month"
-      exit 1
-    fi
-    end_of_run=$(newdate $BASETIME +$FCLENGTH )
-    yrend=$(substring $end_of_run 1 4 )
-    mnend=$(substring $end_of_run 5 6 )
-    (( mnend = yrend * 12 + mnend ))
-    yrstart=$(substring $BASETIME 1 4 )
-    mnstart=$(substring $BASETIME 5 6 )
-    (( mnstart = yrstart * 12 + mnstart ))
-    (( nmonthtot = mnend - mnstart ))
-    (( nmonthchunk = nmonthtot / FCCHUNKTOT ))
-    (( nmonthrem = nmonthtot - nmonthchunk * FCCHUNKTOT ))
-    dstart=$(substring $BASETIME 1 8)
-    chunk=$((FCCHUNK - 1))
-    chunkstart=0
-    while ((chunk < FCCHUNK + 1)) ; do
-      (( nmonth = chunk * nmonthchunk ))
-      if [[ $nmonthrem -gt 0 ]] ; then
-         [[ $nmonthrem -gt $chunk ]] && (( nmonth = nmonth + chunk ))
-         [[ $nmonthrem -le $chunk ]] && (( nmonth = nmonth + nmonthrem ))
-      fi
-      stoppoint=$(rundays $dstart 999 $nmonth )
-      [[ $stoppoint -eq 1 ]] && stoppoint=0  # rundays gives 1 when answer is 0
-      (( stoppoint = stoppoint * 24 ))
-      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
-      (( prevchunk = FCCHUNK - 1 ))
-      [[ $chunk -eq $prevchunk ]] && chunkstart=$stoppoint
-      (( chunk = chunk + 1 ))
-    done
-    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
-      chunkstop=$FCLENGTH
-    fi
-  else
-    fcchunklen=$(( FCLENGTH / FCCHUNKTOT ))
-    chunkstop=$FCLENGTH
-    chunk=1
-    while ((chunk < FCCHUNKTOT)) ; do
-      stoppoint=$((chunk * fcchunklen))
-      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
-      chunk=`expr $chunk + 1`
-    done
-    laststop=$FCLENGTH
-    chunkstart=$(( chunkstop - fcchunklen ))
-    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
-      chunkstart=$(( (FCCHUNK-1) * fcchunklen ))
-      chunkstop=$laststop
-    fi
-  fi
+if [[ $FDB_STREAM = @(MMSF|mmsf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="msmm"
+elif [[ $FDB_STREAM = @(MMAF|mmaf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="mmam"
 else
-  chunkstart=0
-  chunkstop=$FCLENGTH
+   origin=""
+   mmstream="sfmm"
 fi
+#
 
-start24=$(( chunkstart + 24 ))
-start12=$(( chunkstart + 12 ))
-start6=$(( chunkstart +  6 ))
+start24=$(( FCSTART + 24 ))
+start12=$(( FCSTART + 12 ))
+start6=$(( FCSTART +  6 ))
 
 #
-# Build monlist, based on chunkstart and chunkstop
+# Build monlist, based on FCSTART and FCSTOP
 # Exit quietly if no monthly mean files are required
 #
 
@@ -125,16 +61,16 @@ year=$(substring $BASETIME 1 4)
 month=$(substring $BASETIME 5 6)
 day=$(substring $BASETIME 7 8)
 
-starttime=$(newdate $BASETIME $chunkstart)
+starttime=$(newdate $BASETIME $FCSTART)
 startyear=$(substring $starttime 1 4)
 startmonth=$(substring $starttime 5 6)
 startday=$(substring $starttime 7 8)
-endtime=$(newdate $BASETIME $chunkstop)
+endtime=$(newdate $BASETIME $FCSTOP)
 endmonth=$(substring $endtime 5 6)
 endyear=$(substring $endtime 1 4)
 
 if (( day == 1 )) ; then
- if (( endmonth == startmonth )) && (( chunkstop - chunkstart < 800 )) ; then
+ if (( endmonth == startmonth )) && (( FCSTOP - FCSTART < 744 )) ; then
    echo "Forecast is too short to create monthly means"
    echo "No data retrieved"
    echo "No monthly mean files created"
@@ -142,11 +78,11 @@ if (( day == 1 )) ; then
  fi
 else
  (( endyear > startyear )) && (( endmonth = endmonth+12 ))
- if (( endmonth - startmonth < 2 )) && (( chunkstop - chunkstart < 800 )) ; then
+ if (( endmonth - startmonth < 2 )) && (( FCSTOP - FCSTART < 800 )) ; then
    echo "Forecast is too short to create monthly means"
    echo "No data retrieved"
    echo "No monthly mean files created"
-%include <endt.h>
+   exit 0
  fi
 fi
 
@@ -194,10 +130,7 @@ echo "monlist is " $monlist
 fi
 
 
-if [[ $OCSUITE != "multiyear" ]] ; then
-
-for pert in $fcpertlist
-do
+pert=$OCFCPERT
 
 TYPE=FC
 if [[ "$OCEPS" = "yes" ]] ; then
@@ -212,19 +145,21 @@ fi
 
 mars << EOF
   RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
     CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
-    stream  = seas,
+    stream  = $FDB_STREAM,
+    $origin
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    level   = 1000/925/850/700/500/200,
-    PARAM   = 129/138/155,
+    level   = $PRESSURE,
+    PARAM   = $D3SHFIELDSP,
     DATE=${year}${month}${day}, TIME=00,
-    STEP=$start12/TO/$chunkstop/BY/12, GRID=AV,
+    STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
 EOF
 
-$OCUTILS/mmcalc.multiyear.exe  << EOF
+$OCUTILS/mmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
@@ -235,19 +170,21 @@ mv fcmmean fcmmean_sh
 
 mars << EOF
   RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
     CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
-    stream  = seas,
+    stream  = $FDB_STREAM,
+    $origin
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    level   = 1000/925/850/700/500/200,
-    PARAM   = 133,
+    level   = $PRESSURE,
+    PARAM   = $D3GGFIELDSP,
     DATE=${year}${month}${day}, TIME=00,
-    STEP=$start12/TO/$chunkstop/BY/12, GRID=AV,
+    STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
 EOF
 
-$OCUTILS/mmcalc.multiyear.exe  << EOF
+$OCUTILS/mmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
@@ -256,311 +193,92 @@ EOF
 
 mv fcmmean fcmmean_gg
 
-cat fcmmean_sh fcmmean_gg >> fcmmean_$pert
-
-\rm fcmmean_sh fcmmean_gg
-
-done
-
-
-marspertlist=""
-for pert in $fcpertlist
-do
-  cat fcmmean_$pert >> fcmmean
-  marspertlist=${marspertlist}/$pert
-done
-marspertlist=${marspertlist#/}
-
-mars << EOF
-  ARCHIVE,
-    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL,
-    stream  = sfmm,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $marspertlist,
-    level   = 1000/925/850/700/500/200,
-    PARAM=129/138/155/133,
-    DATE=${year}${month}${day}, TIME=00,
-    FCMONTH=$monlist,
-    SOURCE="fcmmean"
-EOF
-
-ls -l fcmmean
 
 #
-#     2.  Pressure level fields (extra levels for T)
-#     ----------------------------------------------
+#     2.  Isentropic level fields
+#     ---------------------------
 
-for pert in $fcpertlist
-do
-TYPE=FC
-if [[ "$OCEPS" = "yes" ]] ; then
-   if [[ $pert = 0 ]] ; then
-    TYPE=CF
-  fi
-fi
-
-
+if [[ "$THETA" != "" ]] ; then
 mars << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
-    stream  = seas,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    level   = 1000/925/850/700/500/400/300/200,
-    PARAM   = 130,
+    level   = $THETA,
+    PARAM   = 60,
     DATE=${year}${month}${day}, TIME=00,
-    STEP=$start12/TO/$chunkstop/BY/12, GRID=AV,
+    STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
 EOF
 
-$OCUTILS/mmcalc.multiyear.exe  << EOF
+$OCUTILS/mmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
  /
 EOF
-mv fcmmean fcmmean_$pert
 
-done
-
-for pert in $fcpertlist
-do
-  cat fcmmean_$pert >> fcmmean
-done
-
-mars << EOF
-  ARCHIVE,
-    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
-    stream  = sfmm,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $marspertlist,
-    level   = 1000/925/850/700/500/400/300/200,
-    PARAM=130,
-    DATE=${year}${month}${day}, TIME=00,
-    FCMONTH=$monlist,
-    SOURCE="fcmmean"
-EOF
-
-ls -l fcmmean
+mv fcmmean fcmmean_isen
 
 else
-#
-#   ( OCSUITE = multiyear )
-#
-#  Two retrievals only - spectral and gridpoint.  Monthly means are 
-#  calculated from 6h data at all levels for all fields
-#
-
-for pert in $fcpertlist
-do
-
-TYPE=FC
-if [[ "$OCEPS" = "yes" ]] ; then
-   if [[ $pert = 0 ]] ; then
-    TYPE=CF
-  fi
+ rm -f fcmmean_isen
+ touch fcmmean_isen
 fi
 
-mars << EOF
-  RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
-    stream  = seas,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $pert,
-    level   = 1000/925/850/700/500/400/300/200/100/50,
-    PARAM   = 129/130/138/155/157,
-    DATE=${year}${month}${day}, TIME=00,
-    STEP=$start6/TO/$chunkstop/BY/6, GRID=AV,
-    TARGET="fcdata"
-EOF
-
-$OCUTILS/mmcalc.multiyear.exe  << EOF
- &NAMCTL
-  NACCFLAG=0
-  NINTERVAL=6
- /
-EOF
-
-mv fcmmean fcmmean_sh
-
-mars << EOF
-  RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
-    stream  = seas,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $pert,
-    level   = 1000/925/850/700/500/400/300/200/100/50,
-    PARAM   = 133,
-    DATE=${year}${month}${day}, TIME=00,
-    STEP=$start6/TO/$chunkstop/BY/6, GRID=AV,
-    TARGET="fcdata"
-EOF
-
-$OCUTILS/mmcalc.multiyear.exe  << EOF
- &NAMCTL
-  NACCFLAG=0
-  NINTERVAL=6
- /
-EOF
-
-mv fcmmean fcmmean_gg
-cat fcmmean_sh fcmmean_gg >> fcmmean_$pert
-\rm fcmmean_sh fcmmean_gg
-
-done
-
-
-marspertlist=""
-for pert in $fcpertlist
-do
-  cat fcmmean_$pert >> fcmmean
-  marspertlist=${marspertlist}/$pert
-done
-marspertlist=${marspertlist#/}
-
-mars << EOF
-  ARCHIVE,
-    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL,
-    stream  = sfmm,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $marspertlist,
-    level   = 1000/925/850/700/500/400/300/200/100/50,
-    PARAM=129/130/138/155/157/133,
-    DATE=${year}${month}${day}, TIME=00,
-    FCMONTH=$monlist,
-    SOURCE="fcmmean"
-EOF
-ls -l fcmmean
-
-fi
 #
-#     3.  Isentropic level fields
+#     3.  Potential Vorticity level files
 #     ---------------------------
 
-for pert in $fcpertlist
-do
-TYPE=FC
-if [[ "$OCEPS" = "yes" ]] ; then
-   if [[ $pert = 0 ]] ; then
-    TYPE=CF
-  fi
-fi
-
-ninterval=12
-startstep=$start12
-if [[ $OCSUITE = "multiyear" ]] ; then
-  ninterval=6
-  startstep=$start6
-fi
-
+if [[ "$PV" != "" ]] ; then
 mars << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
-    stream  = seas,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PV, REPRES=SH,
+    stream  = $FDB_STREAM,
+    $origin
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    level   = 315/330,
-    PARAM   = 60,
+    level   = $PV,
+    PARAM   = 3,
     DATE=${year}${month}${day}, TIME=00,
-    STEP=$startstep/TO/$chunkstop/BY/$ninterval, GRID=AV,
+    STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
 EOF
 
-$OCUTILS/mmcalc.multiyear.exe  << EOF
- &NAMCTL
-  NACCFLAG=0
-  NINTERVAL=$ninterval
- /
-EOF
-mv fcmmean fcmmean_$pert
-
-done
-
-for pert in $fcpertlist
-do
-  cat fcmmean_$pert >> fcmmean
-done
-
-mars << EOF
-  ARCHIVE,
-    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
-    stream  = sfmm,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $marspertlist,
-    level   = 315/330,
-    PARAM   = 60,
-    DATE=${year}${month}${day}, TIME=00,
-    FCMONTH=$monlist,
-    SOURCE="fcmmean"
-EOF
-
-if [[ $OCSUITE = 'monthly' ]] ; then
-#
-#     4.  Potential Vorticity level files
-#     ---------------------------
-
-for pert in $fcpertlist
-do
-TYPE=FC
-if [[ "$OCEPS" = "yes" ]] ; then
-   if [[ $pert = 0 ]] ; then
-    TYPE=CF
-  fi
-fi
-
-
-mars << EOF
-  RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
-    stream  = seas,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $pert,
-    level   = 2000,
-    PARAM   = 03,
-    DATE=${year}${month}${day}, TIME=00,
-    STEP=$start12/TO/$chunkstop/BY/12, GRID=AV,
-    TARGET="fcdata"
-EOF
-
-$OCUTILS/mmcalc.multiyear.exe  << EOF
+$OCUTILS/mmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
  /
 EOF
-mv fcmmean fcmmean_$pert
 
-done
+mv fcmmean fcmmean_pv
 
-for pert in $fcpertlist
-do
-  cat fcmmean_$pert >> fcmmean
-done
-
-mars << EOF
-  ARCHIVE,
-    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
-    stream  = sfmm,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $marspertlist,
-    level   = 2000,
-    PARAM   = 03,
-    DATE=${year}${month}${day}, TIME=00,
-    FCMONTH=$monlist,
-    SOURCE="fcmmean"
-EOF
+else
+ rm -f fcmmean_pv
+ touch fcmmean_pv
 fi
+
+#
+#     4. Insert monthly means for pressure level fields into fdb
+#     ----------------------------------------------------------
+
+cat fcmmean_sh fcmmean_gg fcmmean_isen fcmmean_pv > fcmmean
+\rm fcmmean_sh fcmmean_gg fcmmean_isen fcmmean_pv
+
+
+# makedb -c ${CLASS} uses the grib headers to construct the fdb addressing
+# pre-clean of monthly mean fdb done in task mm_sfc
+
+grib2fdb -f fcmmean
 
 pwd
 ls -la
+
+rm -f fcdata fcmmax fcmmean fcmmin fcmsd
 

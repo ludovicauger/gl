@@ -1,10 +1,5 @@
 SUBROUTINE SULFI(KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLFI   , ONLY : NIMES    ,NFACTD
-
 !**** *SULFI* - Routine to initialize characteristics for LFI files
 !               (designed for contraction/dilatation matrixes)
 
@@ -51,6 +46,11 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLFI   , ONLY : NIMES    ,NFACTD
 
 IMPLICIT NONE
 

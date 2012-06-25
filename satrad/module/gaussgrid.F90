@@ -62,8 +62,36 @@ INTEGER(KIND=JPIM)           :: IGAUSS, IPTS((KTRUNC+1)*2), ISIZE, IRET
 INTEGER(KIND=JPIM)           :: ISTAGGER, I, J, ILATTHIN
 REAL(KIND=JPRB)              :: ZLATS((KTRUNC+1)*2)
 
+! AJGDB hack because 4D-Var and EMOSLIB/HSP2GG have differing ideas
+! on which grid to use with T255, and T95 don't exist. 
+! EMOSLIB 371 upwards _should_ have these things fixed....
+IF (KTRUNC == 255) THEN
+
+  ! Force T255 -> N128 like in 4D-Var
+  IGAUSS = 128
+  CALL JGETGG( IGAUSS, 'R', ZLATS, IPTS, IRET)
+  ISIZE = SUM(IPTS(1:IGAUSS*2))
+
+ELSE IF (KTRUNC == 95) THEN
+
+  ! T95 -> N48 
+  IGAUSS = 48
+  CALL JGETGG( IGAUSS, 'R', ZLATS, IPTS, IRET)
+  ISIZE = SUM(IPTS(1:IGAUSS*2))
+
+ELSE IF (KTRUNC == 42) THEN
+
+  ! T42 -> N32
+  IGAUSS = 32
+  CALL JGETGG( IGAUSS, 'R', ZLATS, IPTS, IRET)
+  ISIZE = SUM(IPTS(1:IGAUSS*2))
+
+ELSE
+
 ! Generate the appropriate gaussian grid
 IRET = HSP2GG( KTRUNC, IGAUSS, IPTS, ZLATS, ISIZE)
+
+ENDIF
 
 IF ( (IRET /= 0) .OR. (MINVAL(ZLATS(1:IGAUSS*2)) < -90.0_JPRB) .OR. &
   &  (MAXVAL(ZLATS(1:IGAUSS*2)) > 90.0_JPRB) ) THEN

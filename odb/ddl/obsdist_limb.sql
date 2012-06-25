@@ -1,0 +1,27 @@
+//
+//-- ODB/SQL file 'obsdist_limb.sql'
+//
+//   Created:  22-Jun-2009
+//
+
+READONLY;
+
+SET $pe = 0;
+SET $obstype = -1;
+SET $codetype = -1;
+SET $sensor = -1;
+
+// Make sure the SQL applies only to rows where sat.len@hdr & limb.len@sat are > 0 :
+SAFEGUARD;
+
+CREATE VIEW obsdist_limb AS
+  SELECT distribid, seqno, "*@limb"
+    FROM hdr, sat, limb
+    WHERE obstype = $limb
+      AND 1 <= distribid
+      AND distribtype = 1
+      AND (obstype = $obstype OR $obstype = -1 )
+      AND (codetype = $codetype OR $codetype = -1)
+      AND (sensor = $sensor OR $sensor = -1)
+      AND paral($pe, distribid)
+;

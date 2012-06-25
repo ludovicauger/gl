@@ -3,12 +3,17 @@ module globvar                        ! global variables
 
 ! ---- namelist variables ---
 character*80 ctitle         ! [untitled] Global plot title
+character*4 cexpver         ! [untitled] Experiment version 
+character*4 cstream         ! [untitled] Experiment stream 
+character*2 cclass          ! [untitled] Experiment class 
 character*100 cfbFname      ! [fbconv] File of input feedback data
+character*100 cuserFname    ! [] File of input with user defined format
 character*100 cstatoutFname ! [stat.out] output file for stats
 character*100 cstatinFname  ! [stat.in] primary stat input file
 character*100 cstat2Fname   ! [none] secondary stat input file
 character*100 cgenecfgFname ! [general.cfg] config file with general definitions
 character*100 ccodecfgFname ! [bufrcodes.cfg] config file defining fbk encoding
+character*100 cuserFbInterface ! [data_interface] interface between obstat and user input feedback 
 character*20 ctovsornot     ! [not_tovs] to cater for studid Graeme fix
 logical lrecycle            ! [.f.] .t.->recycle old stats from input file
 logical lmerge              ! [.f.] .t.->merge secondary stats into main stats
@@ -42,6 +47,9 @@ logical lrunningmean        ! [.f.] .t.->merge in new data values as a running m
 integer nstar               ! [60]  number of cycles used for estimating running mean
 logical lslimsql            ! [.f.] .t.->use interrim-era reduced size sql
 logical lera40              ! [.f.] .t.->use era40 ECMA sql
+logical lalldata            ! [.f.] .t.->produce statistics for all data in the feedback file
+logical lgenopt             ! [.t.] .t.->produce generic plotting option files for output statistics
+logical lalarm              ! [.t.] .t.->switch on the production of statistics to be checked by the alarm system
 real humminlev              ! [70.] limit TEMP humidity from Surface to humminlev hPa
 character*3 clayout         ! [A4] plot layout option in (A4,A3,EPS)
 integer ndatabase           ! [1] 1 -> bufr codes used, 2 ->odb codes used
@@ -66,6 +74,11 @@ logical lscatterwrite         ! write out scatterdata-file if requested
 logical lgeowrite             ! write out geodata-file if requested
 logical lhovwrite             ! write out hovdata-file if requested
 
+logical lcoverage             ! produce input ascii files for data coverage maps
+
+logical lgeogrib_norm         ! if .T. high resolution gribs are not normalized (to be done by obstat script at the
+                              ! end of the period)
+
 logical lwmobufr              ! Use WMO BUFR definitions and identify this as version 3
 logical laddglobal            ! If .T. also calculate global (called GLOBE) statistics when Nh.Tr.Sh is specified
 logical lplotglobal           ! If .T. also plot global statistics when GLOBE statistics is available
@@ -89,16 +102,25 @@ integer :: iodsstyle=63     ! fortran unit for iodsstyle file
 integer :: iscatterid=64    ! fortran unit for scatterplot file
 integer :: iundumpa=41      ! fortran unit for ascii dump
 integer :: iundumpb=42      ! fortran unit for binary dump
+integer :: iretable=340     ! fortran unit for reduced gaussian grid containing the nbre of longitudes
+integer :: iuscat=640       ! fortran unit for scatter data
+integer :: iualarm=642      ! fortran unit for alarm ascii stat file
+integer :: iunitparams=650  ! fortran unit for additional obstat parameters
+integer :: iunituserinterface=652  ! fortran unit for user fb data interface 
 integer, allocatable :: loffset(:)   ! offset wrt 1st channel/layer/level for the geoplots case 
 real    :: ztiny            ! smallest real allowed as denominator
 real    :: zhuge            ! big real used for min,max and plot boundaries
 
+
 ! ----- general-purpose data ----------
 character (len=160), allocatable :: cval(:)  ! generic character array for i/o
+character (len=10) :: user_fb_form        ! form (binary && ascii) of user feedback data
+character (len=160):: user_fb_format      ! format of user feedback data
 logical lendfile             ! signals end of input file
 real ztfirst,ztprev          ! first & previous timer value
 real timhard,timsoft,timread,timdeco  ! total time spent in updhard,updsoft,
                                    !buread less buxtract,buxtract
+real user_fb_missing
 ! ----- MAGICS mysterious system variables -------
 real mysegnr
 integer lastsegment

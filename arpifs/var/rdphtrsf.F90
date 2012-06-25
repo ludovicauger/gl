@@ -1,4 +1,4 @@
-SUBROUTINE RDPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS )
+SUBROUTINE RDPHTRSF (KSTEP,KSTA,KEND,KJUMP,KFIELDS,PQS,PTS,PSNS )
 
 !**** *RDPHTRSF* - Read out the trajectory for surface arrays 
 !                  from work file
@@ -11,8 +11,7 @@ SUBROUTINE RDPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS )
 !        *CALL* *RDPHTRSF(...)*
 
 !        Explicit arguments :  KSTEP - time step              (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KSTA    - start adress         (input)
+!        --------------------  KSTA    - start adress         (input)
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
@@ -61,7 +60,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS(NPROMA) 

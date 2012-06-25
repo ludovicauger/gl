@@ -14,13 +14,14 @@ SET $sensor = 0;    // NB: GETDB is called with group as the "sensor" argument
 CREATE VIEW pertobs_corr_robhdr AS
   SELECT seqno,               // r/o; MUST BE FIRST
          body.len,            // r/o
-         status,              // r/o
+         report_status,              // r/o
          obstype,             // r/o
          lat,                 // r/o
          lon,                 // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
     AND  (obstype = $satob)
     AND  (codetype = $codetype)
     AND  (areatype = $sensor)    // NB: areatype holds the group number

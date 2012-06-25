@@ -130,15 +130,15 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_AD',0_jpim,ZHOOK_HANDLE)
 
   opticaldepth_ad(:,:) = 0.0_JPRB
 
-     Do j = 1, nchannels
-  Do lev = nlevels, 2, -1
-    opdp_path_ad % atm_layer(lev-1,j) = opdp_path_ad % atm_layer(lev-1,j) &
-                                    & + opdp_path_ad % atm_layer(lev,j)
-    opticaldepth_ad(lev,j) = opticaldepth_ad(lev,j)  + opdp_path_ad % atm_layer(lev,j)
-    opdp_path_ad % atm_layer(lev,j) = 0.0_JPRB
-  End Do
-  opticaldepth_ad(1,j) = opticaldepth_ad(1,j) + opdp_path_ad % atm_layer(1,j)
+  Do j = 1, nchannels
+    Do lev = nlevels, 2, -1
+      opdp_path_ad % atm_layer(lev-1,j) = opdp_path_ad % atm_layer(lev-1,j) &
+                                      & + opdp_path_ad % atm_layer(lev,j)
+      opticaldepth_ad(lev,j) = opticaldepth_ad(lev,j)  + opdp_path_ad % atm_layer(lev,j)
+      opdp_path_ad % atm_layer(lev,j) = 0.0_JPRB
     End Do
+    opticaldepth_ad(1,j) = opticaldepth_ad(1,j) + opdp_path_ad % atm_layer(1,j)
+  End Do
 
   Where( opdp_ref(:,:) > 0.0_JPRB )
      opticaldepth_ad = 0.0_JPRB

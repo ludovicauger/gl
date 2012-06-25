@@ -1021,6 +1021,7 @@ contains
     TYPE(DateTimeType) :: datetime_profile
     character(len=150) :: astuff150
     character(len=150) :: test150
+    character(len=3)   :: atm_db_file_version
 
     ! to enable interpolation using the ProfileInterpolate module
     type(ProfileInterpolate_type), dimension(:), pointer :: Interp_P
@@ -1056,6 +1057,23 @@ contains
     !  #]
     ! read KNMI file first lines
     ! read the comment lines and verify that the file format is as expected
+    !  #[ check file version (should be on 1st line)
+    read( file_unit, '(A150)', iostat=ios ) astuff150
+    IF (ios .ne. 0) goto 997
+
+    ! note that the format changed 04-Aug-2009 to accomodate
+    ! use of u,v components below -100.0 m/s
+    atm_db_file_version = astuff150(31:33)
+    IF ( (atm_db_file_version .ne. '0.2') .and. &
+         (atm_db_file_version .ne. '0.3')       ) THEN
+       print *,"ERROR in GetAuxiliaryDataKnmi: "
+       print *,"Atm. db. file version: ",atm_db_file_version
+       print *,"has not yet been implemented."
+       print *,"Please adapt auxiliarymodule.F90 if you need this version."
+       error_flag = error_reading_file
+       return
+    ENDIF
+    !  #]
     !  #[ check format for line definition 1
     read( file_unit, '(A150)', iostat=ios ) astuff150
     IF (ios .ne. 0) goto 997
@@ -1102,9 +1120,23 @@ contains
        read( file_unit, '(A150)', iostat=ios ) astuff150
        IF (ios .ne. 0) goto 997
     END DO
-    test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f5.1,1x,f5.1,1x,"//&
-              "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
-              "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
+    
+    select case (atm_db_file_version)
+    case ("0.2")
+       test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f5.1,1x,f5.1,1x,"//&
+                 "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
+                 "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
+    case ("0.3")
+       test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f6.1,1x,f6.1,1x,"//&
+                 "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
+                 "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
+    case default
+       print *,"ERROR in GetAuxiliaryData:"
+       print *,"Undefined atm. db. file version number: ",atm_db_file_version
+       error_flag = error_reading_file
+       return
+    end select
+
     IF (astuff150(1:140) .ne. test150(1:140)) THEN
        print *,"ERROR in GetAuxiliaryData:"
        print *,"expected format: "//trim(test150)
@@ -1170,9 +1202,24 @@ contains
           astuff150(:) = ' '
           read(file_unit, '(A150)', iostat=ios ) astuff150
           IF (ios .ne. 0) goto 997
-          read(astuff150,'(2(i6,1x),f6.1,1x,4(f5.1,1x))',iostat=ios) &
-               hs,he,P,T,u,v,w
-          IF (ios .ne. 0) goto 997
+
+          select case (atm_db_file_version)
+          case ("0.2")
+             read(astuff150,'(2(i6,1x),f6.1,1x,4(f5.1,1x))',iostat=ios) &
+                  hs,he,P,T,u,v,w
+             IF (ios .ne. 0) goto 997
+          case ("0.3")
+             read(astuff150,'(2(i6,1x),f6.1,1x,f5.1,1x,2(f6.1,1x),f5.1)',&
+                  iostat=ios) &
+                  hs,he,P,T,u,v,w
+             IF (ios .ne. 0) goto 997
+          case default
+             print *,"ERROR in GetAuxiliaryData:"
+             print *,"Undefined atm. db. file version number: ",&
+                  atm_db_file_version
+             error_flag = error_reading_file
+             return
+          end select
 
           knmi_z_base(l) = hs
           knmi_z_top(l)  = he

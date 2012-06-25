@@ -38,6 +38,13 @@ module Working_DataStructure
   !                             type, to prevent a large number of 
   !                             ANSI warnings on SUNOS
   !     23-Oct-2008 J. de Kloe  added the nr_of_pulses field
+  !     01-Dec-2009 D. Tan      Add Frequency_to_Wind_Factor
+  !     06-Jan-2010 J. de Kloe  added %Applied_ScatRatio_Method fields to
+  !                             Mie and Rayl. rangegate structures
+  !     31-Mar-2010 J. de Kloe  add mie_meas_nonlin_correct_data and
+  !                             mie_intref_nonlin_correct_data needed by
+  !                             spectral_nonlinear_correction
+  !     07-Apr-2010 D. Tan      Fix logmsg typo, delete stray return statement
   !  #]
   !  #[ modules used
 
@@ -53,9 +60,17 @@ module Working_DataStructure
   USE L1B_DataStructure, only: L1B_BRC_DataType
   USE L1B_Geoloc_ADS, only: Rangebin_Meas_Geoloc_type, &
                             Rangebin_Obs_Geoloc_type
+  USE l2b_auxpar_datastructure, only: Scat_Ratio_Undefined, &
+                                      Get_Scat_Ratio_Method_Text, &
+                                      L2B_AuxPar_Type
 
   ! support modules
-  USE numerics, only: i1_, r8_, missing_indicator_real
+  USE Logging, only: logmsg, log_warn, log_error, log_info
+  USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &
+                                AsciiWriteProfile, &
+                                interp_type_linear, extrap_type_linear, &
+                                extrap_type_none
+  USE numerics, only: r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_allocate, error_writing_file
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only: N_range_gates, N_Meas_Max
@@ -101,6 +116,8 @@ module Working_DataStructure
      real(FAdoxy) :: extinction
      ! should we renamed the next item to rho?
      real(FAdoxy) :: backscatter_ratio 
+     ! save the method used to determine the backscatter_ratio
+     integer(IntAuc) :: Applied_ScatRatio_Method
      ! a flag to store the validity of the backscatter_ratio number
      ! given above
      logical      :: rho_ok
@@ -164,6 +181,8 @@ module Working_DataStructure
      real(FAdoxy) :: extinction
      ! should we renamed the next item to rho?
      real(FAdoxy) :: backscatter_ratio
+     ! save the method used to determine the backscatter_ratio
+     integer(IntAuc) :: Applied_ScatRatio_Method
      ! a flag to store the validity of the backscatter_ratio number
      ! (determined from the Mie spectrum) in the L1B input file. 
      ! Set in inputscreening. Default: .true.
@@ -284,12 +303,22 @@ module Working_DataStructure
      integer(IntAs) :: nr_of_observations_rayleigh_max
      integer(IntAs) :: nr_of_observations_rayl_actual
      !
+     ! these define working values to store intermediate results
+     real(FAdoxy)   :: Frequency_to_Wind_Factor
+     !
      ! these define working arrays to store intermediate results
      ! for which we have no place in the L1B or L2B structures
      TYPE(MieMeasurementType),      dimension(:), pointer :: MieMeas
      TYPE(RayleighMeasurementType), dimension(:), pointer :: RayleighMeas
      TYPE(MieObservationType),      dimension(:), pointer :: MieObs
      TYPE(RayleighObservationType), dimension(:), pointer :: RayleighObs
+     !
+     ! these define working data structures for calibration data
+     ! that only need to be initialised once for a L1B file
+     ! (and which remaind the same for all range bins, measurements 
+     !  and obseervations)
+     TYPE(profile_type), pointer :: mie_meas_nonlin_correct_data
+     TYPE(profile_type), pointer :: mie_intref_nonlin_correct_data
      !
   END TYPE WorkingDataType
      !  #]
@@ -326,6 +355,7 @@ contains
     MieRangegate%attenuation_this_bin = missing_indicator_FAdoxy
     MieRangegate%extinction           = missing_indicator_FAdoxy
     MieRangegate%backscatter_ratio    = missing_indicator_FAdoxy
+    MieRangegate%Applied_ScatRatio_Method = Scat_Ratio_Undefined
     MieRangeGate%rho_ok               = .true.
     MieRangeGate%rho_L1B_Mie_ok       = .true.
     MieRangegate%class                = not_yet_classified
@@ -355,6 +385,7 @@ contains
     character(len=maxlen_IntAs)       :: str_IntAs
     character(len=maxlen_FAdoxy_full) :: str_FAdoxy
     character(len=256)                :: class_str
+    character(len=256)                :: scat_ratio_meth_txt
     
     error_flag = no_error
 
@@ -460,6 +491,13 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%backscatter_ratio         = "//trim(str_FAdoxy)
+
+    call Get_Scat_Ratio_Method_Text(&
+         MieRangegate%Applied_ScatRatio_Method,scat_ratio_meth_txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Applied_ScatRatio_Method  = "//&
+         trim(scat_ratio_meth_txt)
 
     if (MieRangeGate%rho_ok) then
        write(fileunit,"(a)",err=999) &
@@ -644,6 +682,7 @@ contains
     RayleighRangegate%attenuation_this_bin = missing_indicator_FAdoxy
     RayleighRangegate%extinction           = missing_indicator_FAdoxy
     RayleighRangegate%backscatter_ratio    = missing_indicator_FAdoxy
+    RayleighRangegate%Applied_ScatRatio_Method    = Scat_Ratio_Undefined
     RayleighRangegate%extinction_iterative        = missing_indicator_FAdoxy
     RayleighRangegate%backscatter_ratio_iterative = missing_indicator_FAdoxy
     RayleighRangeGate%rho_ok                      = .true.
@@ -677,7 +716,8 @@ contains
     character(len=maxlen_IntAs)       :: str_IntAs
     character(len=maxlen_FAdoxy_full) :: str_FAdoxy
     character(len=256)                :: class_str
-    
+    character(len=256)                :: scat_ratio_meth_txt
+
     error_flag = no_error
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
@@ -811,6 +851,13 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%backscatter_ratio           = "//trim(str_FAdoxy)
+
+    call Get_Scat_Ratio_Method_Text(&
+         RayleighRangegate%Applied_ScatRatio_Method,&
+         scat_ratio_meth_txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Applied_ScatRatio_Method  = "//scat_ratio_meth_txt
 
     call SetFAdoFull_or_Missing(RayleighRangegate%backscatter_ratio_iterative,&
                                 str_FAdoxy,error_flag)
@@ -1491,6 +1538,8 @@ contains
     WorkingData%nr_of_observations_mie_actual   = 0
     WorkingData%nr_of_observations_rayl_actual  = 0
 
+    WorkingData%Frequency_to_Wind_Factor = missing_indicator_FAdoxy
+
     IF (N_Meas .ne. 0) THEN
        allocate(WorkingData%MieMeas(     N_Meas), &
                 WorkingData%RayleighMeas(N_Meas), STAT=AllocStatus)
@@ -1514,8 +1563,7 @@ contains
     END IF
 
     IF (N_Obs_Mie_max .ne. 0) THEN
-       allocate(WorkingData%MieObs(     N_Obs_Mie_max), &
-                WorkingData%RayleighObs(N_Obs_Mie_max), STAT=AllocStatus)
+       allocate(WorkingData%MieObs(N_Obs_Mie_max), STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine InitWorkingData"
           error_flag = error_allocate
@@ -1526,16 +1574,30 @@ contains
           call InitMieObservation(WorkingData%MieObs(m),&
                                   N_range_gates,error_flag)
           IF (error_flag .ne. no_error) return
+       END DO
+    ELSE
+       nullify(WorkingData%MieObs)
+    END IF
+
+    IF (N_Obs_Rayleigh_max .ne. 0) THEN
+       allocate(WorkingData%RayleighObs(N_Obs_Rayleigh_max), STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine InitWorkingData"
+          error_flag = error_allocate
+          return
+       END IF
+    
+       DO m=1,N_Obs_Rayleigh_max
           call InitRaylObservation(WorkingData%RayleighObs(m),&
                                    N_range_gates, error_flag)
           IF (error_flag .ne. no_error) return
        END DO
     ELSE
-       nullify(WorkingData%MieObs)
        nullify(WorkingData%RayleighObs)
     END IF
 
-    ! similar code for the RaylObs data
+    nullify(WorkingData%mie_meas_nonlin_correct_data)
+    nullify(WorkingData%mie_intref_nonlin_correct_data)
 
   END subroutine InitWorkingData
   !  #]
@@ -1555,6 +1617,8 @@ contains
 
     WorkingData%nr_of_observations_mie_actual   = 0
     WorkingData%nr_of_observations_rayl_actual  = 0
+
+    WorkingData%Frequency_to_Wind_Factor = missing_indicator_FAdoxy
 
     IF ( associated(WorkingData%MieMeas)) THEN
        DO m=1,size(WorkingData%MieMeas)
@@ -1588,6 +1652,16 @@ contains
        nullify(WorkingData%RayleighObs)
     END IF
 
+    if (associated(WorkingData%mie_meas_nonlin_correct_data)) then
+       call delete_profile(WorkingData%mie_meas_nonlin_correct_data)
+       deallocate(WorkingData%mie_meas_nonlin_correct_data)
+    end if
+
+    if (associated(WorkingData%mie_intref_nonlin_correct_data)) then
+       call delete_profile(WorkingData%mie_intref_nonlin_correct_data)
+       deallocate(WorkingData%mie_intref_nonlin_correct_data)
+    end if
+
   END subroutine DeleteWorkingData
   !  #]
   subroutine PrintWorkingData(WorkingData,prefix,PrintAll,error_flag)
@@ -1615,7 +1689,8 @@ contains
     integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
-    
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+
     error_flag = no_error
 
     call SetIntAs_or_Missing(WorkingData%nr_of_range_gates,str_IntAs,&
@@ -1659,6 +1734,13 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nr_of_observations_rayl_actual  = "//trim(str_IntAs)
+
+    call SetFAdoFull_or_Missing(WorkingData%Frequency_to_Wind_Factor,&
+                                str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Frequency_to_Wind_Factor        = "//trim(str_FAdoxy)
 
     IF (associated(WorkingData%MieMeas)) THEN
        s=size(WorkingData%MieMeas)
@@ -1746,6 +1828,30 @@ contains
             "%RayleighObs(:) [seems not associated]"
     END IF
 
+    if (associated(WorkingData%mie_meas_nonlin_correct_data)) then
+       call AsciiWriteProfile(WorkingData%mie_meas_nonlin_correct_data,&
+                              fileunit, &
+                              trim(prefix)//"%mie_meas_nonlin_correct_data",&
+                              PrintAll=.true.,&
+                              error_flag=error_flag)
+       if (error_flag .ne. no_error) return
+    else
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%mie_meas_nonlin_correct_data(:)   [seems not associated]"
+    end if
+
+    if (associated(WorkingData%mie_intref_nonlin_correct_data)) then
+       call AsciiWriteProfile(WorkingData%mie_intref_nonlin_correct_data,&
+                              fileunit, &
+                              trim(prefix)//"%mie_intref_nonlin_correct_data",&
+                              PrintAll=.true.,&
+                              error_flag=error_flag)
+       if (error_flag .ne. no_error) return
+    else
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%mie_intref_nonlin_correct_data(:) [seems not associated]"
+    end if
+
     return
 
 998 print *,"conversion error in AsciiWriteWorkingData:"
@@ -1761,12 +1867,13 @@ contains
   end subroutine AsciiWriteWorkingData
     !  #]
   !---------------------------------------------
-  subroutine Copy_L1B_fields2WorkingArrays(L1B,WorkingData)
+  subroutine Copy_L1B_fields2WorkingArrays(L1B,L2B_AuxPar,WorkingData, &
+                                           error_flag)
     !  #[
-
-    TYPE(L1B_BRC_DataType),    intent(inout) :: L1B         ! input
-    ! (for now als output, but this is to be moved into the workingdata)
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input, output
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
+    TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar  ! input
+    TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input, output
+    integer,                intent(out)   :: error_flag  ! output
 
     ! local variables
     TYPE(Rangebin_Meas_Geoloc_type), pointer :: MieGeolocation
@@ -1781,6 +1888,8 @@ contains
     TYPE(MieRangeGateType),          pointer :: WD_MieRangeGate 
     TYPE(RayleighRangeGateType),     pointer :: WD_RayleighRangeGate 
 
+    integer         :: interp_type, extrap_type
+    integer         :: status
     integer         :: m, r, r_next
     integer(IntAuc) :: flags
     !character(len=maxlen_DateTime_KVT)  :: txt_DateTime_KVT
@@ -1788,6 +1897,12 @@ contains
     ! this is no longer a parameter, but the actual value, 
     ! read from the L1B file
     integer      :: N_meas
+
+    WorkingData%Frequency_to_Wind_Factor =  (-0.5_r8_) * & !
+             355e-9_r8_ ! lambda from aeolusconstants, placeholder
+! TODO: replace when the following value is meaningful
+!            1.e-9_r8_*L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength
+!           Note conversion from [nm] to [m]
 
 ! Poli: comment out:
 !    N_meas = L1B%SPH%N_Meas_Max
@@ -1997,8 +2112,59 @@ contains
     END DO meas_loop
     print *,"ENDREALACC"
 
-  end subroutine Copy_L1B_fields2WorkingArrays
+    allocate(WorkingData%mie_meas_nonlin_correct_data,&
+             WorkingData%mie_intref_nonlin_correct_data,&
+             STAT=status)
+    if (status .ne. 0) then
+       call logmsg(log_error,"Allocation failure in subroutine "//&
+            "Copy_L1B_fields2WorkingArrays in module Working_DataStructure")
+       error_flag = error_allocate
+       return
+    end if
 
+    ! Note that the naming convention in the interpolate module still
+    ! uses the name "profile" but this routine is in fact more generic 
+    ! and can be used for any 2D function described by discrete points
+    ! We could rename it to something like interpolate_data or
+    ! something similar.
+
+    interp_type = interp_type_linear
+
+    if ( L2B_AuxPar%Data%WVM_Params%&
+         Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData) then
+       extrap_type = extrap_type_linear
+    else
+       extrap_type = extrap_type_none
+    end if
+
+    call init_profile(WorkingData%mie_meas_nonlin_correct_data, &
+                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Freq_Step_Res(:)%Meas_Resp, & ! raw_response
+                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Freq_Step_Res(:)%Meas_Err_Mie_Resp,& ! correction
+                      size=size(L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                                    Mie_Freq_Step_Res(:)%Meas_Resp), &
+                      name="meas_correction_data", &
+                      error_flag=error_flag,&
+                      interpolation_type      = interp_type,&
+                      extrapolation_type_up   = extrap_type, &
+                      extrapolation_type_down = extrap_type)
+
+    call init_profile(WorkingData%mie_intref_nonlin_correct_data, &
+                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Freq_Step_Res(:)%Ref_Pulse_Resp, & ! raw_response
+                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Freq_Step_Res(:)%Ref_Pulse_Err_Mie_Resp,& ! corr.
+                      size=size(L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                                    Mie_Freq_Step_Res(:)%Ref_Pulse_Resp), &
+                      name="intref_correction_data", &
+                      error_flag=error_flag,&
+                      interpolation_type      = interp_type,&
+                      extrapolation_type_up   = extrap_type, &
+                      extrapolation_type_down = extrap_type)
+
+
+  end subroutine Copy_L1B_fields2WorkingArrays
   !  #]
   !---------------------------------------------
 end module Working_DataStructure

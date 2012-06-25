@@ -21,10 +21,11 @@ source ./Scripts/use_pgf90
 or
 ./use_ee_cfi_software
 
-ln -s /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software
+ln -s /nobackup/users/kloedej/versiebeheer_cvs/adm/L2B_processor/ee_cfi_software .
 
-ln -s ../../`cat install_binary_datapack | grep set | cut -d' ' -f4`
+ln -s ../../`cat install_binary_datapack | grep "datapackname=" | cut -d'=' -f2` .
 
+./Scripts/Set_Systemsettings
 ./install_binary_datapack
 make
 make test

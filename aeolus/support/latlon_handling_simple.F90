@@ -11,7 +11,10 @@ module LatLon_Handling
   ! 25-Oct-2006 J. de Kloe   Initial version
   ! 01-Nov-2006 J. de Kloe   added proper missing handling
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
-  ! 
+  ! 11-Jun-2009 J. de Kloe   bugfix in get_angle_distance_grcircle
+  !                          (prevent reporting of neg. values)
+  ! 10-Aug-2009 J. de Kloe   added ensure_lon_range_180_180
+  !
   !---------------------------------------------------
 
   !  #]
@@ -180,6 +183,8 @@ contains ! routines to handle the data in this module
        return
     end if
 
+    ! since angle_distance will always yield a non-negative
+    ! number, distance will always be non-negative as well
     angle_distance = get_angle_distance_grcircle(lat1,lon1,lat2,lon2) 
     distance = 2._r8_*pi*R_earth_equatorial*angle_distance/360._r8_
 
@@ -203,10 +208,22 @@ contains ! routines to handle the data in this module
        return
     end if
 
+    ! since angle_distance will always yield a non-negative
+    ! number, distance will always be non-negative as well
     angle_distance = get_angle_distance_flat(lat1,lon1,lat2,lon2) 
     distance = 2._r8_*pi*R_earth_equatorial*angle_distance/360._r8_
     
   end function get_distance_flat
+    !  #]
+  !--------------------------------
+  function ensure_lon_range_180_180(lon) result(norm_lon)
+    !  #[
+    real(r8_), intent(in) :: lon      ! input  in [deg]
+    real(r8_)             :: norm_lon ! result in [deg]
+
+    norm_lon =  modulo(lon+180._r8_, 360._r8_)-180._r8_
+
+  end function ensure_lon_range_180_180
     !  #]
   !--------------------------------
   ! functions private to this module
@@ -252,8 +269,10 @@ contains ! routines to handle the data in this module
     ! however, due to rounding errors it might happen anyway
     if (abs(inner_prod) .lt. -1._r8_) inner_prod = -1._r8_
 
-    angle_dist = acos(inner_prod)*rad2deg
-
+    ! note that an inner product may be negative
+    ! so apply abs() to ensure the distance is always positive or zero
+    angle_dist = abs(acos(inner_prod)*rad2deg)
+    
   end function get_angle_distance_grcircle
   !  #] ----------------------------------------------------------
   function get_angle_distance_flat(lat1,lon1,lat2,lon2) result(angle_dist)

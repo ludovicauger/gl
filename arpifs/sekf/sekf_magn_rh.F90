@@ -1,10 +1,5 @@
 SUBROUTINE SEKF_MAGN_RH(PTD2M,PT2M)
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-
-#ifdef DOC
-
 !**** *SEKF_MAGN_RH*  - compute rH from the Magnus equation
 
 !     Input parameters.
@@ -47,7 +42,9 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 !      2009-02-10 - P. de Rosnay - ECMWF coding standard
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 

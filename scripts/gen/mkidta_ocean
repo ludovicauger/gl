@@ -1,5 +1,5 @@
 :
-#mkidta_ocean         version:  20030806
+#mkidta_ocean         version:  20091230
 set  -euxv
 
 #=======================================================================
@@ -18,7 +18,7 @@ set  -euxv
 #
 #     Externals   : getres   - determine resolution of GRIB data
 #     ---------     inter_fp - interpolate using FULL-POS
-#                   makedb   - write GRIB data to FDB
+#                   grib2fdb - write GRIB data to FDB
 #
 #=======================================================================
 set  +v
@@ -91,7 +91,7 @@ rm -f rtable*
 ln -s $DATA/ifs/rtable* .
 
 inter_fp -r $iniresol -l $inilevels -R $OCFCRESOL -L $OCFCLEVELS \
-         -t $inigtype -T $OCFCGTYPE -p $NPES $env_flag  $gpq_flag  $cloud_flag \
+         -t $inigtype -T $OCFCGTYPE $env_flag  $gpq_flag  $cloud_flag \
          -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
           -S _outshml_1 -G _outggsfc_1  -U _outggml_1  $force_flag  \
           $pe_flag $f_opt
@@ -124,33 +124,37 @@ fi
   resol=`expr $OCFCRESOL \+ 0`
   inidate=`echo $BASETIME | cut -c 1-8`
   sstlen=$FCLENGTH
-  intsst -D $inidate -S $sstlen \
-     -a $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alb \
+  sstlenex=${FCLENGTHEXTEND:-1}
+  if [[ $sstlenex -gt $sstlen ]] ; then
+    sstlen=$sstlenex
+  fi
+
+  cat $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alb \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_aluvp \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_aluvd \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alnip \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alnid \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_lail \
+      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_laih \
+      > albedo_lai.merge
+
+  ${BINS}/intsst -D $inidate -S $sstlen \
+     -a albedo_lai.merge \
      -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
 
 #=======================================================================
-#   Change the date in the GRIB headers of the invariant fields
+#   Change the stream and date in the GRIB headers of the invariant fields
 #=======================================================================
 
-year=`echo  $BASETIME  |  cut  -c3-4`
-cent=`echo  $BASETIME  |  cut  -c1-2`
-month=`echo  $BASETIME  |  cut  -c5-6`
-day=`echo  $BASETIME  |  cut  -c7-8`
-hour=`echo  $BASETIME  |  cut  -c9-10`
-
-if [[ $CLASS = od ]] ; then
-  cltype=1
-elif [[ $CLASS = e4 ]]; then
-  cltype=5
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
 else
-  cltype=$GRIBCLASS
+  grib_stream=$STREAM
 fi
 
-if [[ $year -eq 0 ]] ; then
-  year=100
-else
-  cent=$((cent+1))
-fi
+date=$( echo  $BASETIME  |  cut  -c1-8  )
+hour=$( echo  $BASETIME  |  cut  -c9-10 )
 
 #=======================================================================
 #   Analysis from other centre
@@ -160,34 +164,22 @@ if [ "$INIMA" != "ecmwf" ] ; then
   ma_init -c "$INIMA" -d $BASETIME
 fi
 
-cat  >nam_chhea  <<EOF
- &USHEAD
-   IUSEC1(10)=$year,
-   IUSEC1(11)=$month,
-   IUSEC1(12)=$day,
-   IUSEC1(13)=$hour,
-   IUSEC1(21)=$cent,
-   IUSEC1(38)=$cltype,
-   CNMEXP='$EXPVER',
- /
-EOF
-
-modify_grib -i _outggsfc_2 -o _outggsfc -n nam_chhea -d
+grib_set  -s date=$date,hour=$hour,step=0,setLocalDefinition=1,\
+             class=$CLASS,type=an,stream=$grib_stream,expver:s=$EXPVER \
+          _outggsfc_2  _outggsfc
 
 #=======================================================================
 #   Change class and EXPVER in the GRIB headers of the model level
 #   fields.
 #=======================================================================
 
-cat > nam_chhea <<EOF
- &USHEAD
-   IUSEC1(38)=$cltype,
-   CNMEXP="$EXPVER",
- /
-EOF
+grib_set  -s date=$date,hour=$hour,step=0,class=$CLASS,\
+             type=an,stream=$grib_stream,expver:s=$EXPVER    \
+          _outshml_1  _outshml
+grib_set  -s date=$date,hour=$hour,step=0,class=$CLASS,\
+             type=an,stream=$grib_stream,expver:s=$EXPVER    \
+          _outggml_1  _outggml
 
-modify_grib  -n nam_chhea  -i _outshml_1  -o _outshml
-modify_grib  -n nam_chhea  -i _outggml_1  -o _outggml
 
 #=======================================================================
 #   Create initial state for ozone from climatology.
@@ -197,7 +189,7 @@ if [[ $LOZONE = true && $INIOZONE = false ]] ; then
   ln -s _outshml file_sh_o3
   ln -s _outggsfc file_sfc_o3
   getino3
-  makedb  -t an  -v $EXPVER  -c $CLASS  initial_o3
+  grib2fdb  -f initial_o3
 fi
 
 #=======================================================================
@@ -209,17 +201,13 @@ if [ -f _outggml ] && [ "$INISPQ" = "yes" ] ; then
     gopt="-l"
   fi
   gptosp4=""
-  if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
     gptosp4="-P 4"
     export MPL_MBX_SIZE=200000000
     export MP_WAIT_MODE=poll
     export MP_LABELIO=yes
     export MP_SHARED_MEMORY=yes
     export MP_ADAPTER_USE=shared
-    export MP_PROCS=4
-    export MP_HOSTFILE=$XDATA/hosts.getgrb
-    export LOADLBATCH=no
-    export MP_EUILIB=ip
   fi
   gptosp -g _outggml -G ./upp_gg_unchanged \
          -S ./upp_spq -f 133 $gptosp4 $gopt

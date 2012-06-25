@@ -35,7 +35,8 @@ USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,       
                                 XPS,XRHOA,                                        &
                                 XAVG_Z0, XAVG_Z0H, XDIAG_UREF, XDIAG_ZREF,        &
                                 XAVG_SWD, XAVG_SWU, XAVG_LWD, XAVG_LWU,           &
-                                XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV
+                                XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV,         &
+                                XSSO_FMU, XSSO_FMV                             
 
 !
 !
@@ -135,6 +136,9 @@ ALLOCATE(XAVG_SWBD   (SIZE(XSEA),KSW))
 ALLOCATE(XAVG_SWBU   (SIZE(XSEA),KSW))
 ALLOCATE(XAVG_FMU    (SIZE(XSEA)))
 ALLOCATE(XAVG_FMV    (SIZE(XSEA)))
+ALLOCATE(XSSO_FMU    (SIZE(XSEA)))
+ALLOCATE(XSSO_FMV    (SIZE(XSEA)))
+
 !
 XAVG_RI      = XUNDEF
 XAVG_CD      = XUNDEF
@@ -166,6 +170,8 @@ XAVG_SWBD    = XUNDEF
 XAVG_SWBU    = XUNDEF
 XAVG_FMU     = XUNDEF
 XAVG_FMV     = XUNDEF
+XSSO_FMU     = XUNDEF
+XSSO_FMV     = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !

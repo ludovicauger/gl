@@ -18,7 +18,6 @@ METAPS / RDX
 %end
 %include <qsub.h>
 # QSUB -lT 500
-# QSUB -lM 10Mw
 
 %include <config.h>
 %include <rcp.h>
@@ -31,6 +30,10 @@ CLASS=${CLASS:-rd}
 date=$(substring $BASETIME 1 8)
 hour=$(substring $BASETIME 9 10)
 
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+
+
 if [[ $FSFAMILY = /an ]] ; then
   mars  <<EOF
     flush,
@@ -38,16 +41,33 @@ if [[ $FSFAMILY = /an ]] ; then
       end
 EOF
 
-elif [[ $CLASS != e4 ]] ; then
+elif [[ $CLASS != e4 && $CLASS != ei ]] ; then
   types=""
   stream=""
   if [ $FSFAMILY = /mc ] ; then 
-    stream=ef
-    types="pf cf"
+    if [[ $HC_REFDATE != 0 ]] ; then
+      stream=%STREAM:efhc%
+      types="cf"
+      refdate="refdate=$HC_REFDATE,"
+      if [[ $stream = ENFH ]] ; then
+         refdate=""
+         date=$HC_REFDATE
+         types="cf pf"
+      fi
+    else
+      stream=ef
+      types="pf cf"
+    fi
   fi
   if [ $FSFAMILY = /gfc ] ; then
-    stream=da
-    types="fc"
+    if [[ $HC_REFDATE != 0 ]] ; then
+      stream=dahc
+      types="fc"
+      refdate="refdate=$HC_REFDATE,"
+    else
+      stream=da
+      types="fc"
+    fi
   fi
   if [ $FSFAMILY = /sens ] ; then
     stream=sf
@@ -64,6 +84,7 @@ elif [[ $CLASS != e4 ]] ; then
         levtype = ml/pl/sfc,
         expver  = "${EXPVER}",
         time    = ${hour},
+        $refdate
         date    = ${date}
 eom
     set -e

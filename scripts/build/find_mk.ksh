@@ -1,4 +1,4 @@
-#! /bin/ksh
+#!/bin/ksh
 set -e
 CCRD=/cc/rd
 CCSHARE=/cc/share

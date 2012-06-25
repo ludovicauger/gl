@@ -59,7 +59,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2JB(NPROMA,NVA2D)
 
 REAL(KIND=JPRB) :: zfce   (NPROMA,NOFCEF)
 
-INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, ipct, jlev, jrof, &
+INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, jlev, jrof, &
                     & IPTJB, JFIELD, IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -75,9 +75,8 @@ ist   = 1
 iend  = knumb
 istc  = 1
 iendc = knumb
-ipct  = 1
 
-call SC2RDG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
+call SC2RDG (FCEBUF,kstglo,istc,iendc,zfce)
 
 !--- accumulate
 
@@ -104,7 +103,7 @@ ENDDO
 
 !--- write buffer
 
-call SC2WRG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
+call SC2WRG (FCEBUF,kstglo,istc,iendc,zfce)
 
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',1,ZHOOK_HANDLE)
 end subroutine vec2gpfe

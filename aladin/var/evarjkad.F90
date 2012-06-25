@@ -31,20 +31,25 @@ SUBROUTINE EVARJKAD
 !        Original :     01-Apr-2004
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPVOR   ,SPDIV   , SPT      ,SPQ      ,SPSP
 USE YOMMP    , ONLY : NPSP   
 USE YEMJK    , ONLY : VAJKGRASP,VAJKGRAVOR,VAJKGRADIV,VAJKGRAT,VAJKGRAQ
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EVARJKAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Add  the gradient
 !              ------------------
-IF (LHOOK) CALL DR_HOOK('EVARJKAD',0,ZHOOK_HANDLE)
+
 SPVOR(:,:) = SPVOR(:,:) + VAJKGRAVOR(:,:)
 SPDIV(:,:) = SPDIV(:,:) + VAJKGRADIV(:,:)
 SPT  (:,:) = SPT(:,:)   + VAJKGRAT(:,:)
@@ -54,5 +59,6 @@ IF(NPSP == 1) THEN
   SPSP(:) = SPSP(:) + VAJKGRASP(:)
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJKAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EVARJKAD

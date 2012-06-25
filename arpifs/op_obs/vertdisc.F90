@@ -26,7 +26,6 @@ SUBROUTINE VERTDISC (PWL, PTRAY550_VERTIN , PTAER_VERTIN , PHASEL_IN, PIZ_IN,   
 
 !     OUTPUTS
 !     -------
-! 
 ! PTAER_VERT(KLON,KNT,KWL)     : Aerosol optical thickness profile.
 ! PTRAY_VERT(KLON,KNT,KWL)     : Molecular optical thickness profile
 ! PHASEL(KLON,KLEV,KWL,KMU)    : Aerosol phase function profile.
@@ -35,11 +34,9 @@ SUBROUTINE VERTDISC (PWL, PTRAY550_VERTIN , PTAER_VERTIN , PHASEL_IN, PIZ_IN,   
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
-!          
 !      A.BENEDETTI - ECMWF 06.08.2008
 
 !     SWITCHES.

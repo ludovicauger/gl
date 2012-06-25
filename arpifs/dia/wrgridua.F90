@@ -1,12 +1,5 @@
 SUBROUTINE WRGRIDUA(KFILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMGFL   , ONLY : GFL
-
 !**** *WRGRIDUA*  - Write out grid-point fields (GFL) to FA file
 
 !     Purpose.
@@ -48,6 +41,13 @@ USE YOMGFL   , ONLY : GFL
 !        R. El Khatib 03-08-06 gfl.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOMGFL   , ONLY : GFL
 
 IMPLICIT NONE
 

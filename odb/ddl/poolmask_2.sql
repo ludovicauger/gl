@@ -17,5 +17,5 @@ CREATE VIEW poolmask_2 AS
    WHERE (obstype  = $obstype  OR $obstype  = -1)
      AND (codetype = $codetype OR $codetype = -1)
      AND (sensor   = $sensor   OR $sensor   = -1)
-     AND (tslot    = $tslot    OR $tslot    = -1)
+     AND (timeslot    = $tslot    OR $tslot    = -1)
 ;

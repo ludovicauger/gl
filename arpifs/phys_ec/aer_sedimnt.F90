@@ -30,7 +30,6 @@ SUBROUTINE AER_SEDIMNT &
 ! --------
 ! PTAERO (KLON,KLEV)   : TENDENCY                  (xx kg-1 s-1)
 ! PFLUXAER(KLON)        : SURFACE FLUX              (xx m-2 s-1)
-! 
 
 !     EXTERNALS.
 !     ----------

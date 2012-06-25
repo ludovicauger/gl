@@ -14,12 +14,16 @@
       &  phys_u10_fw , &  ! in: 10m-u windspeed
       &  phys_v10_fw , &  ! in: 10m-v windspeed
       &  phys_tsfc_fw, &  ! in: skin temperature   
+      &  pcfrac_fw   , &  ! in: cloud fraction 
       &  phys_lsm    , &  ! in: land fraction
       &  phys_lat    , &  ! in: latitude (degrees)
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen, &      ! in: satellite zenith angle
+      &  prad_azi, &      ! in: satellite azimuth angle
+      &  prad_ee_fw, &    ! inout: emissivity
       &  prad_tb_fw, &    ! out: TB's
-      &  pcfrac )         ! out: cloud fraction - diagnostic, forward only
+      &  prad_tb_clr)     ! out: clear sky TB's - diagnostic, forward only
+
 
 !**** Observation operator for interface with RTTOV-8
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -38,6 +42,9 @@
 !     A. Geer      21-Nov-2007   RTTOV9 version
 !     25-Apr-2008   Alan Geer   Extension to multiple sensors
 !     01-Oct-2008   Alan Geer   Final updates for operational version
+!     09-Mar-2009   W. Bell     Add azimuth angle for windsat-like sensors
+!     10-Jun-2009   Alan Geer   Output clear sky TBs for diagnostic purposes
+!     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -76,9 +83,10 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation       
-    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen   
-    real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw   
-    real    (kind=jprb), intent   (out), dimension (kproma)           :: pcfrac   
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi  
+    real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_clr   
+    real    (kind=jprb), intent   (inout), dimension (kproma,kchannels) :: prad_ee_fw 
+    real    (kind=jprb), intent   (in), dimension (kproma)             :: pcfrac_fw   
    
 !* RTTOV/RTTOVSCATT   
     type (profile_type)              :: profiles_fw     (kproma)
@@ -108,8 +116,7 @@
 !* OTHER    
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
     integer (kind=jpim) :: errorstatus (kproma), erroralloc
-    integer (kind=jpim) :: i_proma, i_chan, i_btout
-              
+    integer (kind=jpim) :: i_proma, i_chan, i_btout, jj
 !* Adjustment variables
     real (kind=jprb) :: zhook_handle
     
@@ -174,7 +181,7 @@
        profiles_fw (i_proma) % cld_data   = .false.
        profiles_fw (i_proma) % clw_data   = .false.
        profiles_fw (i_proma) % zenangle   = prad_zen(i_proma)
-       profiles_fw (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
+       profiles_fw (i_proma) % azangle    = prad_azi(i_proma)
 
        profiles_fw (i_proma) % latitude   = phys_lat(i_proma)
        profiles_fw (i_proma) % elevation  = phys_elevation(i_proma)/1000.0_JPRB ! km
@@ -189,6 +196,7 @@
        cld_profiles_fw (i_proma) % clw  (1:kflevg)   = phys_cwc_fw (i_proma,1:kflevg)
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
+       cld_profiles_fw (i_proma) % cfrac             = pcfrac_fw   (i_proma)
     
     end do    
 
@@ -201,8 +209,19 @@
     call rttov_scatt_setupindex (kproma, kchannels, coef_pointer , &
       & nchannels, channels, lprofiles, frequencies)       
 
-    emissivity_fw (1:nchannels) = 0.0_jprb
-    calcemiss (1:nchannels)    = emissivity_fw (1:nchannels) < 0.01_JPRB
+    do i_btout = 1, nchannels
+       i_proma = lprofiles (i_btout)
+       i_chan  = channels  (i_btout)   ! works only for RTTOV-7 coeff. files b/c nchannels=nfrequencies!!!
+
+       emissivity_fw(i_btout)= prad_ee_fw (i_proma,i_chan)
+
+    end do    
+
+   Do jj = 1,nchannels
+     calcemiss(jj) = .false.
+     If( emissivity_fw(jj)  > 1.5_JPRB ) calcemiss(jj) = .true.
+     If( emissivity_fw(jj)  < .01_JPRB ) calcemiss(jj) = .true.
+   End Do
 
 ! Allocate radiance results arrays
     call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, iallocate)
@@ -226,8 +245,8 @@
                     & calcemiss,            & ! in
                     & emissivity_fw,        & ! inout
                     & radiance_fw,          & ! inout 
-                    & pcfrac,               & ! out (forward model diagnostic only)
-                    & lnewcld = .true.)       ! in (use revised cloud partitioning)
+                    & lnewcld = .true.,     & ! in (use revised cloud partitioning)
+                    & lusercfrac = .true.)    ! in (we'll supply the cfrac via cld_profiles_fw)
 
     do i_btout = 1, nchannels
        i_proma = lprofiles (i_btout)
@@ -237,7 +256,8 @@
            write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error for BT', i_btout
        endif        
         
-       prad_tb_fw (i_proma,i_chan) = radiance_fw % bt (i_btout)    
+       prad_tb_fw  (i_proma,i_chan) = radiance_fw % bt (i_btout)    
+       prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  
 
     end do    
     

@@ -47,13 +47,17 @@ module L2B_PCD_ADS
   !                                bset() and bclr() functions
   !                                to have identical integer type, to prevent 
   !                                14 ANSI warnings on SUNOS
+  !     10-Dec-2009 D. Tan         Allow N_Obs_Rayleigh_to_write=0 in 
+  !                                routine write_rayl_classification_qc
+  !     08-Jan-2010 J. de Kloe     reorganised to have different 
+  !                                bin_classiffication structures for mie
+  !                                and rayleigh QC.
+  !     25-Mar-2010 J. de Kloe     implemented setting SNR_Threshold_failed bit
   !
   !  #]
   !  #[ Modules used
-!  USE DirectBinaryIO, only: write_zero_bytes_bin_file, &
-!                            read_zero_bytes_bin_file
-! replaced by the aliasses in EE_CFI_DataTypes:
-!       write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file
+  USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
+                                      Scat_Ratio_Undefined
   USE EE_CFI_Datatypes, only: &
        FAdoxy, c_bytelen_FAdoxy,   SetFAdoFull_or_Missing, &
        missing_indicator_FAdoxy, &
@@ -322,21 +326,27 @@ module L2B_PCD_ADS
   !---------------------------------------------------------------------
   !  #[ datastructures for Mie_Classification_QC
   !---------------------------------------------------------------------
-  TYPE L2B_Mie_Bin_Classific_Type
+  TYPE L2B_Mie_Meas_Bin_Classific_Type
      !  #[ see table 38 in section 4.3.2 of the iodd
-     ! remark:
-     ! maybe this should be split into 2 different bin types, 
-     ! one for Meas and one for Obs ? Currently this is common code
-     ! for both types of bins
+     integer(IntAuc) :: flag1
+     integer(IntAuc) :: flag2
+     real(FAdoxy)    :: L2B_Reliability
+     real(FAdoxy)    :: backscatter_ratio
+     integer(IntAuc) :: Applied_ScatRatio_Method
+     ! 1 spare byte
+  END TYPE L2B_Mie_Meas_Bin_Classific_Type
+     !  #]
+  TYPE L2B_Mie_Obs_Bin_Classific_Type
+     !  #[ see table 38 in section 4.3.2 of the iodd
      integer(IntAuc) :: flag1
      integer(IntAuc) :: flag2
      real(FAdoxy)    :: L2B_Reliability
      ! 1 spare byte
-  END TYPE L2B_Mie_Bin_Classific_Type
+  END TYPE L2B_Mie_Obs_Bin_Classific_Type
      !  #]
   TYPE L2B_Mie_Meas_Classific_Type
      !  #[ see table 36 in section 4.3.2 of the iodd
-     TYPE(L2B_Mie_Bin_Classific_Type), &
+     TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
           dimension(:), pointer :: L2B_Mie_Meas_Bin_Classific
      ! 1 spare byte
   END TYPE L2B_Mie_Meas_Classific_Type
@@ -344,7 +354,7 @@ module L2B_PCD_ADS
   TYPE L2B_Mie_Obs_Classific_Type
      !  #[ see table 37 in section 4.3.2 of the iodd
      integer(IntAuc) :: flag
-     TYPE(L2B_Mie_Bin_Classific_Type), &
+     TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
           dimension(:), pointer :: L2B_Mie_Obs_Bin_Classific
      ! 1 spare byte
   END TYPE L2B_Mie_Obs_Classific_Type
@@ -362,7 +372,21 @@ module L2B_PCD_ADS
   !---------------------------------------------------------------------
   !  #[ datastructures for Rayl_Classification_QC
   !---------------------------------------------------------------------
-  TYPE L2B_Rayl_Bin_Classific_Type
+  TYPE L2B_Rayl_Meas_Bin_Classif_Type
+     !  #[ see table 42 in section 4.3.2 of the iodd
+     ! remark:
+     ! maybe this should be split into 2 different bin types, 
+     ! one for Meas and one for Obs ? Currently this is common code
+     ! for both types of bins
+     integer(IntAuc) :: flag1
+     integer(IntAuc) :: flag2
+     real(FAdoxy)    :: L2B_Reliability
+     real(FAdoxy)    :: backscatter_ratio
+     integer(IntAuc) :: Applied_ScatRatio_Method
+     ! 1 spare byte
+  END TYPE L2B_Rayl_Meas_Bin_Classif_Type
+     !  #]
+  TYPE L2B_Rayl_Obs_Bin_Classif_Type
      !  #[ see table 42 in section 4.3.2 of the iodd
      ! remark:
      ! maybe this should be split into 2 different bin types, 
@@ -372,11 +396,11 @@ module L2B_PCD_ADS
      integer(IntAuc) :: flag2
      real(FAdoxy)    :: L2B_Reliability
      ! 1 spare byte
-  END TYPE L2B_Rayl_Bin_Classific_Type
+  END TYPE L2B_Rayl_Obs_Bin_Classif_Type
      !  #]
   TYPE L2B_Rayl_Meas_Classific_Type
      !  #[ see table 40 in section 4.3.2 of the iodd
-     TYPE(L2B_Rayl_Bin_Classific_Type), &
+     TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
           dimension(:), pointer :: L2B_Rayl_Meas_Bin_Classific
      ! 1 spare byte
   END TYPE L2B_Rayl_Meas_Classific_Type
@@ -384,7 +408,7 @@ module L2B_PCD_ADS
   TYPE L2B_Rayl_Obs_Classific_Type
      !  #[ see table 41 in section 4.3.2 of the iodd
      integer(IntAuc) :: flag
-     TYPE(L2B_Rayl_Bin_Classific_Type), &
+     TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
           dimension(:), pointer :: L2B_Rayl_Obs_Bin_Classific
      ! 1 spare byte
   END TYPE L2B_Rayl_Obs_Classific_Type
@@ -502,7 +526,7 @@ module L2B_PCD_ADS
 ! IntAuc type used in the l2bc_sph for M_Mie, M_Rayleigh and M_Meas
 ! Should we make this consistent during the clean-up ?
 ! (for the code it has almost no effect, apart from a few int(*,IntAuc)
-!  conversions that may be removed when we change te types)
+!  conversions that may be removed when we change these types)
 ! JK 9-mar-2007
      TYPE(L1B_Input_Screening_Type)    :: L1B_Input_Screening
      TYPE(L2B_AMD_Screening_Type)      :: L2B_AMD_Screening
@@ -2703,53 +2727,261 @@ contains
   ! subroutines for the Mie_Classification_QC sub-datastructure    
   !---------------------------------------------------------------------
   !  #[
-  subroutine Init_L2B_Mie_Bin_Classific(L2B_Mie_Bin_Classific)
+  subroutine Init_L2B_Mie_Meas_Bin_Classific(L2B_Mie_Meas_Bin_Classific)
     !  #[
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(out) :: L2B_Mie_Bin_Classific
+    TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
+         intent(out) :: L2B_Mie_Meas_Bin_Classific
     
-    L2B_Mie_Bin_Classific%flag1 = 0_IntAuc
-    L2B_Mie_Bin_Classific%flag2 = 0_IntAuc
-    L2B_Mie_Bin_Classific%L2B_Reliability = missing_indicator_FAdoxy
+    L2B_Mie_Meas_Bin_Classific%flag1 = 0_IntAuc
+    L2B_Mie_Meas_Bin_Classific%flag2 = 0_IntAuc
+    L2B_Mie_Meas_Bin_Classific%L2B_Reliability = missing_indicator_FAdoxy
+    L2B_Mie_Meas_Bin_Classific%backscatter_ratio = missing_indicator_FAdoxy
+    L2B_Mie_Meas_Bin_Classific%Applied_ScatRatio_Method = Scat_Ratio_Undefined
 
-  end subroutine Init_L2B_Mie_Bin_Classific
+  end subroutine Init_L2B_Mie_Meas_Bin_Classific
     !  #]
-  subroutine Print_L2B_Mie_Bin_Classific(L2B_Mie_Bin_Classific,&
-                                         prefix,error_flag)
+  subroutine Print_L2B_Mie_Meas_Bin_Class(L2B_Mie_Meas_Bin_Classific,&
+                                          prefix,error_flag)
     !  #[
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific !input
-    character(len=*),                 intent(in)  :: prefix     ! input
-    integer,                          intent(out) :: error_flag ! output
+    TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
+                      intent(in)  :: L2B_Mie_Meas_Bin_Classific !input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
 
-    call AsciiWrite_L2B_Mie_Bin_Classif(L2B_Mie_Bin_Classific,&
+    call AsciiWrite_L2B_Mie_Meas_Bin_Cl(L2B_Mie_Meas_Bin_Classific,&
                                         fileunit_stdout,prefix,error_flag)
 
-  end subroutine Print_L2B_Mie_Bin_Classific
+  end subroutine Print_L2B_Mie_Meas_Bin_Class
     !  #]
-  subroutine AsciiWrite_L2B_Mie_Bin_Classif(L2B_Mie_Bin_Classific,&
+  subroutine AsciiWrite_L2B_Mie_Meas_Bin_Cl(L2B_Mie_Meas_Bin_Classific,&
                                             fileunit,prefix,error_flag)
     !  #[
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific
-    integer,                          intent(in)  :: fileunit   ! input
-    character(len=*),                 intent(in)  :: prefix     ! input
-    integer,                          intent(out) :: error_flag ! output
+    TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
+                      intent(in)  :: L2B_Mie_Meas_Bin_Classific
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! local variables
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=25)                 :: str_FAdoxy
+    character(len=256)                :: Scat_Ratio_Method_Text
+
+    call SetIntAucFlags(L2B_Mie_Meas_Bin_Classific%flag1,&
+                        str_IntAucFlags,error_flag)
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%flag1                    = "//trim(str_IntAucFlags)
+
+    call SetIntAucFlags(L2B_Mie_Meas_Bin_Classific%flag2,&
+                        str_IntAucFlags,error_flag)
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%flag2                    = "//trim(str_IntAucFlags)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(L2B_Mie_Meas_Bin_Classific%L2B_Reliability,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%L2B_Reliability          = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L2B_Mie_Meas_Bin_Classific%backscatter_ratio,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%backscatter_ratio        = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call Get_Scat_Ratio_Method_Text( &
+            L2B_Mie_Meas_Bin_Classific%Applied_ScatRatio_Method,&
+            Scat_Ratio_Method_Text,error_flag)
+
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Applied_ScatRatio_Method = "//&
+         trim(Scat_Ratio_Method_Text)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Mie_Meas_Bin_Classif "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L2B_Mie_Meas_Bin_Cl
+    !  #]
+  function GetByteSize_L2B_Mie_Meas_Bin_Cl() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = 3*c_bytelen_IntAuc + &
+                 2*c_bytelen_FAdoxy + 1 ! spare_byte
+    ! 5 items in total
+
+    ! typical sizes
+    ! memory size = 3*2+2*8   = 22 bytes
+    ! file   size = 3*1+2*8+1 = 20 bytes
+  end function GetByteSize_L2B_Mie_Meas_Bin_Cl
+    !  #]
+  subroutine Write_L2B_Mie_Meas_Bin_Classif(fileunit, &
+             L2B_Mie_Meas_Bin_Classific, error_flag)
+    !  #[
+    !  Writes L2B_Mie_Meas_Bin_Classification in binary format
+    !  P. Poli     09-01-2006 Original Code
+    integer, intent(in)  :: fileunit
+    TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
+             intent(in)  :: L2B_Mie_Meas_Bin_Classific
+    integer, intent(out) :: error_flag 
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    !------------------------------------------------
+    ! writing the L2B_Mie_Meas_Bin_Classific elements
+    !------------------------------------------------
+
+    error_flag = no_error
+
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%flag1, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%flag2, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_FAdoxy_to_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%L2B_Reliability, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%backscatter_ratio, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%Applied_ScatRatio_Method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call write_SpareBytes_to_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
+998 call logmsg(log_error,&
+                "ABORTING subroutine Write_L2B_Mie_Meas_Bin_Classific")
+    return
+
+  end subroutine Write_L2B_Mie_Meas_Bin_Classif
+    !  #]
+  subroutine Read_L2B_Mie_Meas_Bin_Classific(fileunit, &
+             L2B_Mie_Meas_Bin_Classific, error_flag)
+    !  #[
+    !  P. Poli     10-01-2006 Original Code
+    integer, intent(in)    :: fileunit
+    TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
+             intent(inout) :: L2B_Mie_Meas_Bin_Classific
+    integer, intent(out)   :: error_flag 
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    !------------------------------------------------
+    ! reading the L2B_Mie_Meas_Bin_Classific elements
+    !------------------------------------------------
+
+    error_flag = no_error
+
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%flag1, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%flag2, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_FAdoxy_from_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%L2B_Reliability, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_FAdoxy_from_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%backscatter_ratio, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Mie_Meas_Bin_Classific%Applied_ScatRatio_Method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call read_SpareBytes_from_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
+998 call logmsg(log_error,&
+                "ABORTING subroutine Read_L2B_Mie_Meas_Bin_Classific")
+    return
+
+  end subroutine Read_L2B_Mie_Meas_Bin_Classific
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_L2B_Mie_Obs_Bin_Classific(L2B_Mie_Obs_Bin_Classific)
+    !  #[
+    TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
+         intent(out) :: L2B_Mie_Obs_Bin_Classific
+    
+    L2B_Mie_Obs_Bin_Classific%flag1 = 0_IntAuc
+    L2B_Mie_Obs_Bin_Classific%flag2 = 0_IntAuc
+    L2B_Mie_Obs_Bin_Classific%L2B_Reliability = missing_indicator_FAdoxy
+
+  end subroutine Init_L2B_Mie_Obs_Bin_Classific
+    !  #]
+  subroutine Print_L2B_Mie_Obs_Bin_Class(L2B_Mie_Obs_Bin_Classific,&
+                                         prefix,error_flag)
+    !  #[
+    TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
+                      intent(in)  :: L2B_Mie_Obs_Bin_Classific !input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    call AsciiWrite_L2B_Mie_Obs_Bin_Cl(L2B_Mie_Obs_Bin_Classific,&
+                                       fileunit_stdout,prefix,error_flag)
+
+  end subroutine Print_L2B_Mie_Obs_Bin_Class
+    !  #]
+  subroutine AsciiWrite_L2B_Mie_Obs_Bin_Cl(L2B_Mie_Obs_Bin_Classific,&
+                                           fileunit,prefix,error_flag)
+    !  #[
+    TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
+                      intent(in)  :: L2B_Mie_Obs_Bin_Classific
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
 
-    call SetIntAucFlags(L2B_Mie_Bin_Classific%flag1,str_IntAucFlags,error_flag)
+    call SetIntAucFlags(L2B_Mie_Obs_Bin_Classific%flag1,&
+                        str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag1 = "//trim(str_IntAucFlags)
 
-    call SetIntAucFlags(L2B_Mie_Bin_Classific%flag2,str_IntAucFlags,error_flag)
+    call SetIntAucFlags(L2B_Mie_Obs_Bin_Classific%flag2,&
+                        str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag2 = "//trim(str_IntAucFlags)
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
-    call SetFAdoFull_or_Missing(L2B_Mie_Bin_Classific%L2B_Reliability,&
+    call SetFAdoFull_or_Missing(L2B_Mie_Obs_Bin_Classific%L2B_Reliability,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -2759,14 +2991,14 @@ contains
 
     return
 
-999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Mie_Bin_Classif "//&
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Mie_Obs_Bin_Classif "//&
          "error while writing to outputfile: "//trim(get_filename(fileunit)))
     error_flag = error_writing_file
     return
 
-  end subroutine AsciiWrite_L2B_Mie_Bin_Classif
+  end subroutine AsciiWrite_L2B_Mie_Obs_Bin_Cl
     !  #]
-  function GetByteSize_L2B_Mie_Bin_Class() result(c_bytesize)
+  function GetByteSize_L2B_Mie_Obs_Bin_Cl() result(c_bytesize)
     !  #[
     integer(IntAl) :: c_bytesize ! result
 
@@ -2777,37 +3009,37 @@ contains
     ! typical sizes
     ! memory size = 2*2+8   = 12 bytes
     ! file   size = 2*1+8+1 = 11 bytes
-  end function GetByteSize_L2B_Mie_Bin_Class
+  end function GetByteSize_L2B_Mie_Obs_Bin_Cl
     !  #]
-  subroutine Write_L2B_Mie_Bin_Classific(fileunit, &
-             L2B_Mie_Bin_Classific, error_flag)
+  subroutine Write_L2B_Mie_Obs_Bin_Classif(fileunit, &
+             L2B_Mie_Obs_Bin_Classific, error_flag)
     !  #[
-    !  Writes L2B_Mie_Meas_Bin_Classification or
-    !         L2B_Mie_Obs_Bin_Classification in binary format
+    !  Writes L2B_Mie_Obs_Bin_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer,                          intent(in)  :: fileunit
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific
-    integer,                          intent(out) :: error_flag 
+    integer, intent(in)  :: fileunit
+    TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
+             intent(in)  :: L2B_Mie_Obs_Bin_Classific
+    integer, intent(out) :: error_flag 
 
     ! local variable
     integer :: nr_spare_bytes
 
-    !-------------------------------------------
-    ! writing the L2B_Mie_Bin_Classific elements
-    !-------------------------------------------
+    !-----------------------------------------------
+    ! writing the L2B_Mie_Obs_Bin_Classific elements
+    !-----------------------------------------------
 
     error_flag = no_error
 
     call write_IntAuc_to_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%flag1, error_flag)
+         L2B_Mie_Obs_Bin_Classific%flag1, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call write_IntAuc_to_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%flag2, error_flag)
+         L2B_Mie_Obs_Bin_Classific%flag2, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call write_FAdoxy_to_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%L2B_Reliability, error_flag)
+         L2B_Mie_Obs_Bin_Classific%L2B_Reliability, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     ! 1 spare byte
@@ -2817,38 +3049,40 @@ contains
 
     return
 
-998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Mie_Bin_Classific")
+998 call logmsg(log_error,&
+                "ABORTING subroutine Write_L2B_Mie_Obs_Bin_Classific")
     return
 
-  end subroutine Write_L2B_Mie_Bin_Classific
+  end subroutine Write_L2B_Mie_Obs_Bin_Classif
     !  #]
-  subroutine Read_L2B_Mie_Bin_Classific(fileunit, &
-             L2B_Mie_Bin_Classific, error_flag)
+  subroutine Read_L2B_Mie_Obs_Bin_Classific(fileunit, &
+             L2B_Mie_Obs_Bin_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer,                          intent(in)    :: fileunit
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(inout) :: L2B_Mie_Bin_Classific
-    integer,                          intent(out)   :: error_flag 
+    integer, intent(in)    :: fileunit
+    TYPE(L2B_Mie_Obs_Bin_Classific_Type), &
+             intent(inout) :: L2B_Mie_Obs_Bin_Classific
+    integer, intent(out)   :: error_flag 
 
     ! local variable
     integer :: nr_spare_bytes
 
-    !-------------------------------------------
-    ! reading the L2B_Mie_Bin_Classific elements
-    !-------------------------------------------
+    !------------------------------------------------
+    ! reading the L2B_Mie_Obs_Bin_Classific elements
+    !------------------------------------------------
 
     error_flag = no_error
 
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%flag1, error_flag)
+         L2B_Mie_Obs_Bin_Classific%flag1, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%flag2, error_flag)
+         L2B_Mie_Obs_Bin_Classific%flag2, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_FAdoxy_from_bin_file(fileunit, &
-         L2B_Mie_Bin_Classific%L2B_Reliability, error_flag)
+         L2B_Mie_Obs_Bin_Classific%L2B_Reliability, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     ! 1 spare byte
@@ -2858,10 +3092,11 @@ contains
 
     return
 
-998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Mie_Bin_Classific")
+998 call logmsg(log_error,&
+                "ABORTING subroutine Read_L2B_Mie_Obs_Bin_Classific")
     return
 
-  end subroutine Read_L2B_Mie_Bin_Classific
+  end subroutine Read_L2B_Mie_Obs_Bin_Classific
     !  #]
   !---------------------------------------------------------------------
   subroutine  Init_L2B_Mie_Meas_Classific(L2B_Mie_Meas_Classific,&
@@ -2889,7 +3124,7 @@ contains
           return
        END IF
        DO r=1,N_Range_Gates0
-          call Init_L2B_Mie_Bin_Classific(&
+          call Init_L2B_Mie_Meas_Bin_Classific(&
                   L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific(r))
        END DO
     END IF
@@ -2943,7 +3178,7 @@ contains
        END IF
        DO r=1,s,step
           write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_L2B_Mie_Bin_Classif(&
+          call AsciiWrite_L2B_Mie_Meas_Bin_Cl(&
                L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific(r),&
                fileunit,trim(prefix)//"%L2B_Mie_Meas_Bin_Classific("//&
                trim(str_cntr)//")",error_flag)
@@ -2979,12 +3214,12 @@ contains
     IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
             int(size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)*&
-                GetByteSize_L2B_Mie_Bin_Class(),IntAl)
+                GetByteSize_L2B_Mie_Meas_Bin_Cl(),IntAl)
     END IF
 
     ! typical sizes
-    ! memory size =   24*12 = 288 bytes
-    ! file   size = 1+24*11 = 265 bytes
+    ! memory size =   24*22 = 528 bytes
+    ! file   size = 1+24*20 = 481 bytes
   end function GetByteSize_L2B_Mie_Meas_Class
     !  #]
   subroutine Write_L2B_Mie_Meas_Classific(fileunit, &
@@ -3007,7 +3242,7 @@ contains
 
     s = size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)
     DO i=1,s
-       call Write_L2B_Mie_Bin_Classific(fileunit, &
+       call Write_L2B_Mie_Meas_Bin_Classif(fileunit, &
             L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -3044,7 +3279,7 @@ contains
 
     s = size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)
     DO i=1,s
-       call Read_L2B_Mie_Bin_Classific(fileunit, &
+       call Read_L2B_Mie_Meas_Bin_Classific(fileunit, &
             L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -3090,7 +3325,7 @@ contains
           return
        END IF
        DO r=1,N_Range_Gates0
-          call Init_L2B_Mie_Bin_Classific(&
+          call Init_L2B_Mie_Obs_Bin_Classific(&
                   L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific(r))
        END DO
     END IF
@@ -3148,7 +3383,7 @@ contains
        END IF
        DO r=1,s,step
           write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_L2B_Mie_Bin_Classif(&
+          call AsciiWrite_L2B_Mie_Obs_Bin_Cl(&
                L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific(r),&
                fileunit,trim(prefix)//"%L2B_Mie_Obs_Bin_Classific("//&
                trim(str_cntr)//")",error_flag)
@@ -3184,7 +3419,7 @@ contains
     IF (associated(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
             int(size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)*&
-                GetByteSize_L2B_Mie_Bin_Class(),IntAl)
+                GetByteSize_L2B_Mie_Obs_Bin_Cl(),IntAl)
     END IF
 
     ! typical sizes
@@ -3216,7 +3451,7 @@ contains
 
     s = size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)
     DO i=1,s
-       call Write_L2B_Mie_Bin_Classific(fileunit, &
+       call Write_L2B_Mie_Obs_Bin_Classif(fileunit, &
             L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -3257,7 +3492,7 @@ contains
 
     s = size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)
     DO i=1,s
-       call Read_L2B_Mie_Bin_Classific(fileunit, &
+       call Read_L2B_Mie_Obs_Bin_Classific(fileunit, &
             L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -3492,8 +3727,8 @@ contains
     END IF
 
     ! typical sizes
-    ! memory size =    67*288+5*290 = 20746 bytes
-    ! file   size = 20+67*265+5*266 = 19105 bytes
+    ! memory size =    67*528+5*290 = 36826 bytes
+    ! file   size = 20+67*481+5*266 = 33577 bytes
   end function GetByteSize_Mie_Classific_QC
     !  #]
   subroutine Write_Mie_Classification_QC(fileunit, &
@@ -3668,54 +3903,260 @@ contains
   ! subroutines for the Rayl_Classification_QC sub-datastructure    
   !---------------------------------------------------------------------
   !  #[
-  subroutine Init_L2B_Rayl_Bin_Classific(L2B_Rayl_Bin_Classific)
+  subroutine Init_L2B_Rayl_Meas_Bin_Classif(L2B_Rayl_Meas_Bin_Classific)
     !  #[
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(out) :: L2B_Rayl_Bin_Classific
+    TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
+         intent(out) :: L2B_Rayl_Meas_Bin_Classific
     
-    L2B_Rayl_Bin_Classific%flag1 = 0
-    L2B_Rayl_Bin_Classific%flag2 = 0
-    L2B_Rayl_Bin_Classific%L2B_Reliability = missing_indicator_FAdoxy
+    L2B_Rayl_Meas_Bin_Classific%flag1 = 0
+    L2B_Rayl_Meas_Bin_Classific%flag2 = 0
+    L2B_Rayl_Meas_Bin_Classific%L2B_Reliability   = missing_indicator_FAdoxy
+    L2B_Rayl_Meas_Bin_Classific%backscatter_ratio = missing_indicator_FAdoxy
+    L2B_Rayl_Meas_Bin_Classific%Applied_ScatRatio_Method = Scat_Ratio_Undefined
 
-  end subroutine Init_L2B_Rayl_Bin_Classific
+  end subroutine Init_L2B_Rayl_Meas_Bin_Classif
     !  #]
-  subroutine Print_L2B_Rayl_Bin_Classific(L2B_Rayl_Bin_Classific,&
-                                          prefix,error_flag)
+  subroutine Print_L2B_Rayl_Meas_Bin_Classif(L2B_Rayl_Meas_Bin_Classific,&
+                                             prefix,error_flag)
     !  #[
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific ! inp
-    character(len=*),                  intent(in)  :: prefix     ! input
-    integer,                           intent(out) :: error_flag ! output
+    TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
+                      intent(in)  :: L2B_Rayl_Meas_Bin_Classific ! inp
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
 
-    call AsciiWrite_L2B_Rayl_Bin_Classif(L2B_Rayl_Bin_Classific,&
+    call AsciiWrite_L2B_Rayl_Meas_Bin_Cl(L2B_Rayl_Meas_Bin_Classific,&
                                          fileunit_stdout,prefix,error_flag)
 
-  end subroutine Print_L2B_Rayl_Bin_Classific
+  end subroutine Print_L2B_Rayl_Meas_Bin_Classif
     !  #]
-  subroutine AsciiWrite_L2B_Rayl_Bin_Classif(L2B_Rayl_Bin_Classific,&
+  subroutine AsciiWrite_L2B_Rayl_Meas_Bin_Cl(L2B_Rayl_Meas_Bin_Classific,&
                                              fileunit,prefix,error_flag)
     !  #[
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific
-    integer,                           intent(in)  :: fileunit   ! input
-    character(len=*),                  intent(in)  :: prefix     ! input
-    integer,                           intent(out) :: error_flag ! output
+    TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
+                      intent(in)  :: L2B_Rayl_Meas_Bin_Classific
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
+    character(len=256)                :: Scat_Ratio_Method_Text
 
-    call SetIntAucFlags(L2B_Rayl_Bin_Classific%flag1,str_IntAucFlags,&
+    call SetIntAucFlags(L2B_Rayl_Meas_Bin_Classific%flag1,str_IntAucFlags,&
                         error_flag)
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag1 = "//trim(str_IntAucFlags)
 
-    call SetIntAucFlags(L2B_Rayl_Bin_Classific%flag2,str_IntAucFlags,&
+    call SetIntAucFlags(L2B_Rayl_Meas_Bin_Classific%flag2,str_IntAucFlags,&
                         error_flag)
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flag2 = "//trim(str_IntAucFlags)
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
-    call SetFAdoFull_or_Missing(L2B_Rayl_Bin_Classific%L2B_Reliability,&
+
+    call SetFAdoFull_or_Missing(L2B_Rayl_Meas_Bin_Classific%L2B_Reliability,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%L2B_Reliability = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L2B_Rayl_Meas_Bin_Classific%backscatter_ratio,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%backscatter_ratio = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call Get_Scat_Ratio_Method_Text( &
+            L2B_Rayl_Meas_Bin_Classific%Applied_ScatRatio_Method,&
+            Scat_Ratio_Method_Text,error_flag)
+
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Applied_ScatRatio_Method = "//&
+         trim(Scat_Ratio_Method_Text)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Rayl_Meas_Bin_Classif "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L2B_Rayl_Meas_Bin_Cl
+    !  #]
+  function GetByteSize_L2B_Rayl_MeasBin_Cl() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = 3*c_bytelen_IntAuc + &
+                 2*c_bytelen_FAdoxy + 1 ! spare_byte
+    ! 5 items in total
+
+    ! typical sizes
+    ! memory size = 3*2+2*8   = 22 bytes
+    ! file   size = 3*1+2*8+1 = 20 bytes
+  end function GetByteSize_L2B_Rayl_MeasBin_Cl
+    !  #]
+  subroutine Write_L2B_Rayl_Meas_Bin_Classif(fileunit, &
+             L2B_Rayl_Meas_Bin_Classific, error_flag)
+    !  #[
+    !  Writes L2B_Rayl_Obs_Bin_Classification in binary format
+    !  P. Poli     09-01-2006 Original Code
+    integer, intent(in)  :: fileunit
+    TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
+             intent(in)  :: L2B_Rayl_Meas_Bin_Classific
+    integer, intent(out) :: error_flag 
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    !-------------------------------------------------
+    ! writing the L2B_Rayl_Meas_Bin_Classific elements
+    !-------------------------------------------------
+
+    error_flag = no_error
+
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%flag1, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%flag2, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call write_FAdoxy_to_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%L2B_Reliability, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%backscatter_ratio, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call write_IntAuc_to_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%Applied_ScatRatio_Method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call write_SpareBytes_to_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
+998 call logmsg(log_error,&
+                "ABORTING subroutine Write_L2B_Rayl_Meas_Bin_Classif")
+    return
+
+  end subroutine Write_L2B_Rayl_Meas_Bin_Classif
+    !  #]
+  subroutine Read_L2B_Rayl_Meas_Bin_Classif(fileunit, &
+             L2B_Rayl_Meas_Bin_Classific, error_flag)
+    !  #[
+    !  P. Poli     10-01-2006 Original Code
+    integer, intent(in)    :: fileunit
+    TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
+             intent(inout) :: L2B_Rayl_Meas_Bin_Classific
+    integer, intent(out)   :: error_flag 
+
+    ! local variable
+    integer :: nr_spare_bytes
+
+    !-------------------------------------------
+    ! reading the L2B_Rayl_Meas_Bin_Classific elements
+    !-------------------------------------------
+
+    error_flag = no_error
+
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%flag1, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%flag2, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    call read_FAdoxy_from_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%L2B_Reliability, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_FAdoxy_from_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%backscatter_ratio, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    call read_IntAuc_from_bin_file(fileunit, &
+         L2B_Rayl_Meas_Bin_Classific%Applied_ScatRatio_Method, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+ 
+    ! 1 spare byte
+    nr_spare_bytes = 1
+    call read_SpareBytes_from_bin_file(fileunit,nr_spare_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    return
+
+998 call logmsg(log_error,&
+                "ABORTING subroutine Read_L2B_Rayl_Meas_Bin_Classif")
+    return
+
+  end subroutine Read_L2B_Rayl_Meas_Bin_Classif
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_L2B_Rayl_Obs_Bin_Classif(L2B_Rayl_Obs_Bin_Classific)
+    !  #[
+    TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
+         intent(out) :: L2B_Rayl_Obs_Bin_Classific
+    
+    L2B_Rayl_Obs_Bin_Classific%flag1 = 0
+    L2B_Rayl_Obs_Bin_Classific%flag2 = 0
+    L2B_Rayl_Obs_Bin_Classific%L2B_Reliability = missing_indicator_FAdoxy
+
+  end subroutine Init_L2B_Rayl_Obs_Bin_Classif
+    !  #]
+  subroutine Print_L2B_Rayl_Obs_Bin_Classif(L2B_Rayl_Obs_Bin_Classific,&
+                                            prefix,error_flag)
+    !  #[
+    TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
+                      intent(in)  :: L2B_Rayl_Obs_Bin_Classific ! inp
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    call AsciiWrite_L2B_Rayl_Obs_Bin_Cl(L2B_Rayl_Obs_Bin_Classific,&
+                                        fileunit_stdout,prefix,error_flag)
+
+  end subroutine Print_L2B_Rayl_Obs_Bin_Classif
+    !  #]
+  subroutine AsciiWrite_L2B_Rayl_Obs_Bin_Cl(L2B_Rayl_Obs_Bin_Classific,&
+                                            fileunit,prefix,error_flag)
+    !  #[
+    TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
+                      intent(in)  :: L2B_Rayl_Obs_Bin_Classific
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! local variables
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=25)                 :: str_FAdoxy
+
+    call SetIntAucFlags(L2B_Rayl_Obs_Bin_Classific%flag1,str_IntAucFlags,&
+                        error_flag)
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%flag1 = "//trim(str_IntAucFlags)
+
+    call SetIntAucFlags(L2B_Rayl_Obs_Bin_Classific%flag2,str_IntAucFlags,&
+                        error_flag)
+    IF (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%flag2 = "//trim(str_IntAucFlags)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+    call SetFAdoFull_or_Missing(L2B_Rayl_Obs_Bin_Classific%L2B_Reliability,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -3725,14 +4166,14 @@ contains
 
     return
 
-999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Rayl_Bin_Classif "//&
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Rayl_Obs_Bin_Classif "//&
          "error while writing to outputfile: "//trim(get_filename(fileunit)))
     error_flag = error_writing_file
     return
 
-  end subroutine AsciiWrite_L2B_Rayl_Bin_Classif
+  end subroutine AsciiWrite_L2B_Rayl_Obs_Bin_Cl
     !  #]
-  function GetByteSize_L2B_Rayl_Bin_Class() result(c_bytesize)
+  function GetByteSize_L2B_Rayl_Obs_Bin_Cl() result(c_bytesize)
     !  #[
     integer(IntAl) :: c_bytesize ! result
 
@@ -3743,36 +4184,37 @@ contains
     ! typical sizes
     ! memory size = 2*2+8   = 12 bytes
     ! file   size = 2*1+8+1 = 11 bytes
-  end function GetByteSize_L2B_Rayl_Bin_Class
+  end function GetByteSize_L2B_Rayl_Obs_Bin_Cl
     !  #]
-  subroutine Write_L2B_Rayl_Bin_Classific(fileunit, &
-             L2B_Rayl_Bin_Classific, error_flag)
+  subroutine Write_L2B_Rayl_Obs_Bin_Classif(fileunit, &
+             L2B_Rayl_Obs_Bin_Classific, error_flag)
     !  #[
     !  Writes L2B_Rayl_Obs_Bin_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer,                           intent(in)  :: fileunit
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific
-    integer,                           intent(out) :: error_flag 
+    integer, intent(in)  :: fileunit
+    TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
+             intent(in)  :: L2B_Rayl_Obs_Bin_Classific
+    integer, intent(out) :: error_flag 
 
     ! local variable
     integer :: nr_spare_bytes
 
-    !-------------------------------------------
-    ! writing the L2B_Rayl_Bin_Classific elements
-    !-------------------------------------------
+    !-------------------------------------------------
+    ! writing the L2B_Rayl_Obs_Bin_Classific elements
+    !-------------------------------------------------
 
     error_flag = no_error
 
     call write_IntAuc_to_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%flag1, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%flag1, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call write_IntAuc_to_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%flag2, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%flag2, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call write_FAdoxy_to_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%L2B_Reliability, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%L2B_Reliability, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! 1 spare byte
@@ -3782,38 +4224,40 @@ contains
 
     return
 
-998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Rayl_Bin_Classific")
+998 call logmsg(log_error,&
+                "ABORTING subroutine Write_L2B_Rayl_Obs_Bin_Classif")
     return
 
-  end subroutine Write_L2B_Rayl_Bin_Classific
+  end subroutine Write_L2B_Rayl_Obs_Bin_Classif
     !  #]
-  subroutine Read_L2B_Rayl_Bin_Classific(fileunit, &
-             L2B_Rayl_Bin_Classific, error_flag)
+  subroutine Read_L2B_Rayl_Obs_Bin_Classif(fileunit, &
+             L2B_Rayl_Obs_Bin_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer,                           intent(in)    :: fileunit
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(inout) :: L2B_Rayl_Bin_Classific
-    integer,                           intent(out)   :: error_flag 
+    integer, intent(in)    :: fileunit
+    TYPE(L2B_Rayl_Obs_Bin_Classif_Type), &
+             intent(inout) :: L2B_Rayl_Obs_Bin_Classific
+    integer, intent(out)   :: error_flag 
 
     ! local variable
     integer :: nr_spare_bytes
 
-    !-------------------------------------------
-    ! reading the L2B_Rayl_Bin_Classific elements
-    !-------------------------------------------
+    !------------------------------------------------
+    ! reading the L2B_Rayl_Obs_Bin_Classific elements
+    !------------------------------------------------
 
     error_flag = no_error
 
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%flag1, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%flag1, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%flag2, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%flag2, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     call read_FAdoxy_from_bin_file(fileunit, &
-         L2B_Rayl_Bin_Classific%L2B_Reliability, error_flag)
+         L2B_Rayl_Obs_Bin_Classific%L2B_Reliability, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! 1 spare byte
@@ -3823,10 +4267,11 @@ contains
 
     return
 
-998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Rayl_Bin_Classific")
+998 call logmsg(log_error,&
+                "ABORTING subroutine Read_L2B_Rayl_Obs_Bin_Classif")
     return
 
-  end subroutine Read_L2B_Rayl_Bin_Classific
+  end subroutine Read_L2B_Rayl_Obs_Bin_Classif
     !  #]
   !---------------------------------------------------------------------
   subroutine  Init_L2B_Rayl_Meas_Classific(L2B_Rayl_Meas_Classific,&
@@ -3854,7 +4299,7 @@ contains
           return
        END IF
        DO r=1,N_Range_Gates0
-          call Init_L2B_Rayl_Bin_Classific(&
+          call Init_L2B_Rayl_Meas_Bin_Classif(&
                   L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific(r))
        END DO
     END IF
@@ -3907,7 +4352,7 @@ contains
        END IF
        DO r=1,s,step
           write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_L2B_Rayl_Bin_Classif(&
+          call AsciiWrite_L2B_Rayl_Meas_Bin_Cl(&
                L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific(r),&
                fileunit,trim(prefix)//"%L2B_Rayl_Meas_Bin_Classific("//&
                trim(str_cntr)//")",error_flag)
@@ -3943,7 +4388,7 @@ contains
     IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
             int(size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)*&
-                GetByteSize_L2B_Rayl_Bin_Class(),IntAl)
+                GetByteSize_L2B_Rayl_MeasBin_Cl(),IntAl)
     END IF
 
     ! typical sizes
@@ -3971,7 +4416,7 @@ contains
 
     s = size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)
     DO i=1,s
-       call Write_L2B_Rayl_Bin_Classific(fileunit, &
+       call Write_L2B_Rayl_Meas_Bin_Classif(fileunit, &
             L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -4008,7 +4453,7 @@ contains
  
     s = size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)
     DO i=1,s
-       call Read_L2B_Rayl_Bin_Classific(fileunit, &
+       call Read_L2B_Rayl_Meas_Bin_Classif(fileunit, &
             L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -4054,7 +4499,7 @@ contains
           return
        END IF
        DO r=1,N_Range_Gates0
-          call Init_L2B_Rayl_Bin_Classific(&
+          call Init_L2B_Rayl_Obs_Bin_Classif(&
                   L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific(r))
        END DO
     END IF
@@ -4112,7 +4557,7 @@ contains
        END IF
        DO r=1,s,step
           write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_L2B_Rayl_Bin_Classif(&
+          call AsciiWrite_L2B_Rayl_Obs_Bin_Cl(&
                L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific(r),&
                fileunit,trim(prefix)//"%L2B_Rayl_Obs_Bin_Classific("//&
                trim(str_cntr)//")",error_flag)
@@ -4148,7 +4593,7 @@ contains
     IF (associated(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
             int(size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)*&
-                GetByteSize_L2B_Rayl_Bin_Class(),IntAl)
+                GetByteSize_L2B_Rayl_Obs_Bin_Cl(),IntAl)
     END IF
 
     ! typical sizes
@@ -4182,7 +4627,7 @@ contains
     
     s = size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)
     DO i=1,s
-       call Write_L2B_Rayl_Bin_Classific(fileunit, &
+       call Write_L2B_Rayl_Obs_Bin_Classif(fileunit, &
             L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -4223,7 +4668,7 @@ contains
 
     s = size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)
     DO i=1,s
-       call Read_L2B_Rayl_Bin_Classific(fileunit, &
+       call Read_L2B_Rayl_Obs_Bin_Classif(fileunit, &
             L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific(i), &
             error_flag)
        IF (error_flag .ne. no_error) goto 998
@@ -4458,8 +4903,8 @@ contains
     END IF
 
     ! typical sizes
-    ! memory size =    67*288+5*290 = 20746 bytes
-    ! file   size = 20+67*265+5*266 = 19105 bytes
+    ! memory size =    67*530+5*290 = 36960 bytes
+    ! file   size = 20+67*481+5*266 = 33577 bytes
   end function GetByteSize_Rayl_Classific_QC
     !  #]
   subroutine Write_Rayl_Classification_QC(fileunit, &
@@ -4494,13 +4939,6 @@ contains
        error_flag = error_programming
        return
     END IF
-    IF (.not. associated(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)) THEN
-       call logmsg(log_error,"ERROR in Write_Rayl_Classification_QC(): "//&
-            "The pointer to Rayl_Classification_QC%L2B_Rayl_Obs_Classific "//&
-            "seems not associated !!")
-       error_flag = error_programming
-       return
-    END IF
 
     s = size(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)
     IF (N_Meas_to_write .gt. s) THEN
@@ -4523,7 +4961,20 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END DO
 
-    s = size(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)
+    IF (.not. associated(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)) THEN
+       ! for N_Obs_Rayleigh_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Rayleigh_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_Rayl_Classification_QC(): "//&
+               "The pointer to Rayl_Classification_QC%L2B_Rayl_Obs_Classific "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE
+       s = size(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)
+    END IF
+
     IF (N_Obs_Rayleigh_to_write .gt. s) THEN
        call SetIntAuc(N_Obs_Rayleigh_to_write,str1_IntAuc,error_flag)
        IF (error_flag .ne. no_error) return
@@ -4685,12 +5136,22 @@ contains
     call SetIntAucFlags(Obs_Mie_Bin_QC%flags,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
     if (Obs_Mie_Bin_QC%flags .ne. 0) then
-       IF (btest(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))) &
-            flags_txt = trim(flags_txt)//&
-            "; bit 1 set: warmup pulses have been used for this obs"
-       !IF (btest(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))) &
-       !     flagtxt = trim(flagtxt)//"; bit 2 set: t.b.d."
-       !etc
+       if (GetFlag_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                  get_warmup_pulses_used=.true.)) then
+          flags_txt = trim(flags_txt)//&
+               "; bit 1 set: warmup_pulses_used"
+       end if
+       if (GetFlag_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                  get_SNR_Threshold_failed=.true.)) then
+          flags_txt = trim(flags_txt)//&
+               "; bit 2 set: SNR_Threshold_failed"
+       end if
+       if (GetFlag_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                  get_next_flag=.true.)) then
+          flags_txt = trim(flags_txt)//&
+               "; bit 3 set: t.b.d."
+       end if
+       ! etc.
     end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flags               = "//trim(str_IntAucFlags)//&
@@ -4759,12 +5220,14 @@ contains
   subroutine SetFlags_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
                                      error_flag,&
                                      warmup_pulses_used,&
+                                     SNR_Threshold_failed,&
                                      next_flag)
     !  #[
     TYPE(Obs_Mie_Bin_QC_Type), intent(inout) :: Obs_Mie_Bin_QC ! modified
     integer,                   intent(out)   :: error_flag     ! output
-    logical, optional,         intent(in)    :: warmup_pulses_used ! flag to set
-    logical, optional,         intent(in)    :: next_flag          ! flag to set
+    logical, optional, intent(in) :: warmup_pulses_used   ! flag to set
+    logical, optional, intent(in) :: SNR_Threshold_failed ! flag to set
+    logical, optional, intent(in) :: next_flag            ! flag to set
     
     error_flag = no_error
 
@@ -4778,13 +5241,23 @@ contains
        end if
     end if
     
-    if (present(next_flag)) then
-       if (next_flag) then
+    if (present(SNR_Threshold_failed)) then
+       if (SNR_Threshold_failed) then
           ! set bit 2 in the the flags field
           Obs_Mie_Bin_QC%flags = ibset(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
        else
           ! clear bit 2 in the the flags field
           Obs_Mie_Bin_QC%flags = ibclr(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
+       end if
+    end if
+    
+    if (present(next_flag)) then
+       if (next_flag) then
+          ! set bit 3 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibset(Obs_Mie_Bin_QC%flags,int(3 - 1,IntAuc))
+       else
+          ! clear bit 2 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibclr(Obs_Mie_Bin_QC%flags,int(3 - 1,IntAuc))
        end if
     end if
     
@@ -4794,25 +5267,56 @@ contains
     !  #]
   function GetFlag_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
                                   get_warmup_pulses_used,&
+                                  get_SNR_Threshold_failed,&
                                   get_next_flag) result(flag_value)
     !  #[
     TYPE(Obs_Mie_Bin_QC_Type), intent(in) :: Obs_Mie_Bin_QC ! input
     logical                               :: flag_value     ! result
-    logical, optional,         intent(in) :: get_warmup_pulses_used ! flag to get
-    logical, optional,         intent(in) :: get_next_flag          ! flag to get
+    logical, optional, intent(in) :: get_warmup_pulses_used   ! flag to get
+    logical, optional, intent(in) :: get_SNR_Threshold_failed ! flag to get
+    logical, optional, intent(in) :: get_next_flag            ! flag to get
 
+    ! local variables
+    logical :: flag_reported
+    character(len=256) :: error_txt
+
+    flag_reported = .false.
     flag_value = .false.
 
     if (present(get_warmup_pulses_used)) then
        ! get the status of bit 1 in the the flags field
        flag_value = btest(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))
-    elseif (get_next_flag) then
+       flag_reported = .true.
+    end if
+
+    if (present(get_SNR_Threshold_failed)) then
+       if (flag_reported) goto 999 ! report an error
        ! get the status of bit 2 in the the flags field
        flag_value = btest(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
+       flag_reported = .true.
+    end if
+    if (present(get_next_flag)) then
+       if (flag_reported) goto 999 ! report an error
+       ! get the status of bit 3 in the the flags field
+       flag_value = btest(Obs_Mie_Bin_QC%flags,int(3 - 1,IntAuc))
+       flag_reported = .true.
     end if
     
     ! etc.
 
+    return
+
+999 error_txt(:) = ' '
+    if (present(get_warmup_pulses_used)) &
+         error_txt = trim(error_txt)//"[get_warmup_pulses_used]"
+    if (present(get_SNR_Threshold_failed)) &
+         error_txt = trim(error_txt)//"[get_SNR_Threshold_failed]"
+    if (present(get_next_flag)) &
+         error_txt = trim(error_txt)//"[get_next_flag]"
+    call logmsg(log_error,"Wrong use of GetFlag_Obs_Mie_Bin_QC: "//&
+         "only one of the optional get* switches should be present, "//&
+         "but it seems at least two are passed to this routine..."//&
+         "Detected switches are: "//trim(error_txt))
     return
 
   end function GetFlag_Obs_Mie_Bin_QC
@@ -5508,12 +6012,16 @@ contains
     call SetIntAucFlags(Obs_Rayleigh_Bin_QC%flags1,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
     if (Obs_Rayleigh_Bin_QC%flags1 .ne. 0) then
-       IF (btest(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))) &
-            flags_txt = trim(flags_txt)//&
-            "; bit 1 set: warmup pulses have been used for this obs"
-       !IF (btest(Obs_Rayleigh_Bin_QC%flags,int(2 - 1,IntAuc))) &
-       !     flagtxt = trim(flagtxt)//"; bit 2 set: t.b.d."
-       !etc
+       IF (GetFlag_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,&
+                                       get_warmup_pulses_used=.true.)) then
+          flags_txt = trim(flags_txt)//&
+               "; bit 1 set: warmup_pulses_used"
+       end IF
+       IF (GetFlag_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,&
+                                       get_next_flag=.true.)) then
+          flags_txt = trim(flags_txt)//&
+               "; bit 2 set: t.b.d."
+       end IF
     end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flags1                  = "//trim(str_IntAucFlags)//&
@@ -5523,11 +6031,15 @@ contains
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flags2                  = "//trim(str_IntAucFlags)
+    ! no bits have been assigned a flag yet, so no additional 
+    ! printing needed
 
     call SetIntAucFlags(Obs_Rayleigh_Bin_QC%flags3,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%flags3                  = "//trim(str_IntAucFlags)
+    ! no bits have been assigned a flag yet, so no additional 
+    ! printing needed
 
     call SetFAdoFull_or_Missing(Obs_Rayleigh_Bin_QC%Extinction,&
                                 str_FAdoxy,error_flag)
@@ -5632,18 +6144,37 @@ contains
     logical, optional, intent(in) :: get_warmup_pulses_used ! flag to get
     logical, optional, intent(in) :: get_next_flag          ! flag to get
 
+    ! local variables
+    logical :: flag_reported
+    character(len=256) :: error_txt
+
+    flag_reported = .false.
     flag_value = .false.
 
     if (present(get_warmup_pulses_used)) then
        ! get the status of bit 1 in the the flags field
        flag_value = btest(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))
+       flag_reported = .true.
     elseif (get_next_flag) then
+       if (flag_reported) goto 999 ! report an error
        ! get the status of bit 2 in the the flags field
        flag_value = btest(Obs_Rayleigh_Bin_QC%flags1,int(2 - 1,IntAuc))
+       flag_reported = .true.
     end if
     
     ! etc.
 
+    return
+
+999 error_txt(:) = ' '
+    if (present(get_warmup_pulses_used)) &
+         error_txt = trim(error_txt)//"[get_warmup_pulses_used]"
+    if (present(get_next_flag)) &
+         error_txt = trim(error_txt)//"[get_next_flag]"
+    call logmsg(log_error,"Wrong use of GetFlag_Obs_Rayleigh_Bin_QC: "//&
+         "only one of the optional get* switches should be present, "//&
+         "but it seems at least two are passed to this routine..."//&
+         "Detected switches are: "//trim(error_txt))
     return
 
   end function GetFlag_Obs_Rayleigh_Bin_QC
@@ -6475,8 +7006,8 @@ contains
                                         N_Obs_Rayleigh_to_write)
 
     ! typical sizes
-    ! memory size =    3*2+13420+272+20746+20746+9842+5047 = 70079 bytes
-    ! file   size = 20+3*2+ 6884+223+19105+19105+9866+4586 = 59795 bytes
+    ! memory size =    3*2+13420+272+36826+36960+9842+5047 = 102373 bytes
+    ! file   size = 20+3*2+ 6884+223+33577+33577+9866+4586 =  88739 bytes
 
   end function GetByteSize_L2B_PCD_ADS
     !  #]
@@ -6658,7 +7189,7 @@ contains
 ! FH, MPH, SPH datastructures).
 ! This however is a lot of extra work, and maybe it does not add very much to the
 ! readability of the code.
-! David, Paul, what do you think we should do?
+! David, Christophe, what do you think we should do?
 ! JK, 12-mar-2007
     subroutine Update_L2B_PCD_N_Obs_Actual(PCD_ADS, &
          N_Obs_Mie_Actual0, N_Obs_Rayleigh_Actual0, error_flag)

@@ -25,8 +25,7 @@ SUBROUTINE EJBWAV_H2V
 ! Modifications :
 ! ---------------
 !    29-Sep-2008 ORIGINAL
-! ----------------------------------------------------------------
-
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -35,21 +34,25 @@ USE YOMMP     ,ONLY : MYPROC
 USE YOMCT0,    ONLY : NPROC
 USE YOMLUN    ,ONLY : NULOUT
 USE MPL_MODULE,ONLY : MPL_SEND   ,MPL_RECV
-
 USE YEMWAVELET, ONLY : NLEVDIST  ,NWAVXDIST ,NWAVDIMY, &
                      & WAV_CV_VER,WAV_CV_HOR,NWAV_SP 
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: JP,JL,ITAG,JSECLEN,JPOS,JB
+INTEGER(KIND=JPIM) :: JP,JL,ITAG,JSECLEN,JPOS
 INTEGER(KIND=JPIM) :: ILEVS(NPROC),ILATS(NPROC),IFIELDS(NPROC)
 INTEGER(KIND=JPIM) :: ISBUFLEN(NPROC),IRBUFLEN(NPROC),ISBUFPOS(NPROC),IRBUFPOS(NPROC)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSENDBUFF(:),ZRECVBUFF(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'EJBWAV_H2V: re-arranging the CV'
 DO JP=1,NPROC
   ILATS(JP)=NWAVXDIST(JP,2)-NWAVXDIST(JP,1)+1
@@ -159,6 +162,6 @@ DO JP=1,NPROC
 ENDDO
 DEALLOCATE(ZRECVBUFF)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',1,ZHOOK_HANDLE)
-
 END SUBROUTINE EJBWAV_H2V 

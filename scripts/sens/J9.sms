@@ -94,7 +94,6 @@ cat << EOF | cut -f1 -d'#' > namelist
    NPPFILES=6,
  /
  &NAMDIM
-   LCLDPIN=.F.,
    NPROMA=-24,
  /
  &NAMGFL
@@ -103,6 +102,9 @@ cat << EOF | cut -f1 -d'#' > namelist
    YI_NL%%LGP=true,
    YL_NL%%LGP=true,
    YA_NL%%LGP=true,
+   YI_NL%%NREQIN=-1,
+   YL_NL%%NREQIN=-1,
+   YA_NL%%NREQIN=-1,
  /
  &NAMVAR
    LTEST=.F., LTOVSCV=.F., LGRASCAL=.T., LJC=.F.,
@@ -220,8 +222,8 @@ j=1
 while [ $j -le $SENSITER ]
 do
  typeset -Z2 j=$j
- cp MI${EXPVER}0$j+000000 ${WDIR}/MIs$j${TASK}
- makedb -v $EXPVER MI${EXPVER}0$j+000000
+ cp MISH${EXPVER}0$j+000000 ${WDIR}/MIs$j${TASK}
+ makedb -v $EXPVER MISH${EXPVER}0$j+000000
  j=`expr $j + 1`
 done
 

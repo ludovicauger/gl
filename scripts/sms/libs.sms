@@ -6,28 +6,30 @@
 
 %include <qsub.h>
 
+
 %include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <tmpdir.h>
+
+#=============================================
+# perforce sync new client
+#=============================================
+%include <perforce.h>
+
 
 #========================================================================
 #  Define scripts
 #========================================================================
 
-
-cat  > mklib << \++end++
-%include <mklib>
+cat  > p4_mklib << \++end++
+%include <p4_mklib>
 ++end++
 
-cat  > makelib << \++end++
-%include <makelib>
-++end++
+chmod u+x ./p4_mklib
 
-chmod u+x ./makelib ./mklib
 
 view_ws=""
 buildarch=%SCHOST%
@@ -44,23 +46,6 @@ else
   project=$task
 fi
 
-loc=`echo ${TASK} | cut -c1-3`
-
-fslib=""
-if [ $NATIVE = false ] || [ $loc = loc ] ; then
-  [ $GETLIB = true ] && fslib="-a"
-fi
-
-extract=""
-if [ $NATIVE = true ] && [ $loc = lib ] ; then
-  extract="-e"
-fi
-
-native=""
-if [ $NATIVE = true ] && [ $loc = loc ] ; then
-  native="-l"
-fi
-
 use_opt=""
 if [ $USE != standard ] ; then
   use_opt="-u $USE"
@@ -73,30 +58,30 @@ fi
 
 if [[ $ws = true ]] ; then
   view_ws=ws
-  native=""
-  extract=""
   buildarch=%WSHOST%
   use_opt=""
-  if [ $WSUSE != standard ] ; then
+  export USE=$WSUSE
+  if [[ $WSUSE != standard ]] ; then
     use $WSUSE
     use_opt="-u $WSUSE"
+    #
+    # Allow workstation compilation to invoke mpif90 and hence accept "use mpi" statements
+    if [[ $project = aeolus ]] ; then
+       use mpich
+    fi
+    #
   fi
 fi
 
 if [ $NEWSTREAM != none ] ; then
   cycle=$NEWSTREAM
+elif [ $NEWSTREAMLIB != none ] ; then
+  cycle=$NEWSTREAMLIB
 else
   cycle=$IFS_CYCLE
 fi
 
-makelib -v ${USER}_BUILD_${EXPVER}$view_ws -p ${project} -r $cycle -t $task -h $buildarch $fslib -n %PARALLEL% $use_opt $native $extract $subdir_opt
-
-if [ $NATIVE = false ] || [ $loc = loc ] ; then
-  if [ $SAVLIB = true ] ; then
-    ln -s $LIBS/lib${task}.a lib${task}_${buildarch}.a
-    PUT lib${task}_${buildarch}.a
-  fi
-fi
+p4_mklib -p ${project} -r ${cycle} -h $buildarch -n %PARALLEL% -t $task $use_opt $subdir_opt
 
 cd $TROOT
 /bin/rm -rf $TMPDIR

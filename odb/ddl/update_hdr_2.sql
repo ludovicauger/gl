@@ -7,7 +7,7 @@
 UPDATED;
 
 CREATE VIEW update_hdr_2 AS
-  SELECT ident,     // Get numerical value for ident@hdr where applicable
+  SELECT 
          lat, lon,  // Updated (degrees -> radians)
 	 limb_azimuth, // Updated (degrees -> radians)
          statid,    // Updated (right shifted)

@@ -1,15 +1,11 @@
 SUBROUTINE CUDDRAFNTL &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & LDDRAF,&
- & PTENH5,   PQENH5,   PUEN5,    PVEN5,&
+ & PTENH5,   PQENH5,&
  & PGEO5,    PGEOH5,   PAPH5,    PRFL5,&
  & PTD5,     PQD5,     PMFU5,&
  & PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
- & PDMFDE5,  PMFDDE_RATE5,       PKINED5,&
- & PTENH,    PQENH,    PUEN,     PVEN,&
- & PGEO,     PGEOH,    PAPH,     PRFL,&
- & PTD,      PQD,      PMFU,&
- & PMFD,     PMFDS,    PMFDQ,    PDMFDP )  
+ & PDMFDE5,  PMFDDE_RATE5,       PKINED5 )
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 !          (Tangent linear)
@@ -46,7 +42,6 @@ SUBROUTINE CUDDRAFNTL &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 
 !    INPUT PARAMETERS (LOGICAL):
@@ -57,26 +52,14 @@ SUBROUTINE CUDDRAFNTL &
 
 !    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS      (Trajectory)
 !    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS   (Trajectory)
-!    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)   (Trajectory)
-!    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)   (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                               (Trajectory)
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                (Trajectory)
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS        (Trajectory)
 !    *PMFU5*        MASSFLUX UPDRAFTS                          (Trajectory)
 
-!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS          K
-!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS     KG/KG
-!    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)      M/S
-!    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)      M/S
-!    *PGEO*         GEOPOTENTIAL                                  M2/S2
-!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                  M2/S2
-!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
-!    *PMFU*         MASSFLUX UPDRAFTS                           KG/(M2*S)
-
 !    UPDATED PARAMETERS (REAL):
 
 !    *PRFL5*        PRECIPITATION RATE                         (Trajectory) 
-!    *PRFL*         PRECIPITATION RATE                           KG/(M2*S)
 
 !    OUTPUT PARAMETERS (REAL):
 
@@ -88,13 +71,6 @@ SUBROUTINE CUDDRAFNTL &
 !    *PDMFDP5*      FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS   (Trajectory)
 !    *PMFDDE_RATE5* DOWNDRAFT DETRAINMENT RATE                 (Trajectory)
 !    *PKINED5*      DOWNDRAFT KINETIC ENERGY                   (Trajectory)
-
-!    *PTD*          TEMPERATURE IN DOWNDRAFTS                      K
-!    *PQD*          SPEC. HUMIDITY IN DOWNDRAFTS                 KG/KG
-!    *PMFD*         MASSFLUX IN DOWNDRAFTS                       KG/(M2*S)
-!    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
-!    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
-!    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     KG/(M2*S)
 
 !          EXTERNALS
 !          ---------
@@ -124,12 +100,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
@@ -144,21 +117,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDP5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDE5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKINED5(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PTENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRFL(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDS(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDMFDP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB) ::     ZDMFEN5(KLON),          ZDMFDE5(KLON),&
  & ZCOND5(KLON),           ZOENTR5(KLON),&
  & ZBUOY5(KLON)  
@@ -304,9 +262,8 @@ DO JK=3,KLEV
 !     *   , ZPH,      PTD,      PQD,      LLO2,     ICALL )
 
   CALL CUADJTQ &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & IK,&
-   & ZPH5,     PTD5,     PQD5,     LLO2,     ICALL )  
+   & ( KIDIA,    KFDIA,    KLON,     KLEV,     IK, &
+   &   ZPH5,     PTD5,     PQD5,     LLO2,     ICALL )  
 
   DO JL=KIDIA,KFDIA
     IF(LLO2(JL)) THEN

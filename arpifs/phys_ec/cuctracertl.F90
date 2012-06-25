@@ -1,13 +1,15 @@
 SUBROUTINE CUCTRACERTL &
- & ( KIDIA,    KFDIA,    KLON,    KTDIA,    KLEV,  KTRAC,&
- & KTYPE,    KCTOP,    KCBOT,   KDPL,     KDTOP,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,  KTRAC,&
+ & KCTOP,    KDTOP,&
  & LDCUM,    LDDRAF,   PTSPHY,&
  & PAPH5,    PMFU5,    PMFD5,&
- & PUDRATE5, PDDRATE5, PCEN5,&
- & PTENC5,&
+ & PUDRATE5, PDDRATE5,&
+ & PDMFUP5,  PDMFDP5,&
+ & PCEN5,    PTENC5,   PSCAV5,&
  & PAPH,     PMFU,     PMFD,&
- & PUDRATE,  PDDRATE,  PCEN,&
- & PTENC  )  
+ & PUDRATE,  PDDRATE,&
+ & PDMFUP,   PDMFDP,&
+ & PCEN,     PTENC  )  
 
 !**** *CUCTRACERTL* - COMPUTE CONVECTIVE TRANSPORT OF CHEM. TRACERS
 !                     IMPORTANT: ROUTINE IS FOR POSITIVE DEFINIT QUANTITIES
@@ -27,14 +29,10 @@ SUBROUTINE CUCTRACERTL &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
 
-!    *KTYPE*        CONVECTION TYPE (DEEP SHALLOW MID-LEVEL)
 !    *KCTOP*        CLOUD TOP  LEVEL
-!    *KCBOT*        CLOUD BASE LEVEL
-!    *KDPL*         DEPARTURE LEVEL
 !    *KDTOP*        DOWNDRAFT TOP LEVEL
 
 !    INPUT PARAMETERS (LOGICAL):
@@ -52,8 +50,11 @@ SUBROUTINE CUCTRACERTL &
 !    *PCEN5*        PROVISIONAL ENVIRONMENT TRACER CONCENTRATION
 !    *PMFU5*        MASSFLUX UPDRAFTS                             KG/(M2*S)
 !    *PMFD5*        MASSFLUX DOWNDRAFTS                           KG/(M2*S)
-!    *PUDRATE5      UPDRAFT DETRAINMENT                           KG/(M2*S)
-!    *PDDRATE5      DOWNDRAFT DETRAINMENT                         KG/(M2*S)
+!    *PUDRATE5*     UPDRAFT DETRAINMENT                           KG/(M2*S)
+!    *PDDRATE5*     DOWNDRAFT DETRAINMENT                         KG/(M2*S)
+!    *PDMFUP5*      UPDRAUGT PRECIP PRODUCTION IN LAYER           KG/(M2*S)
+!    *PDMFDP5*      DDRAUGHT PRECIP PRODUCTION IN LAYER           KG/(M2*S)
+!    *PSCAV5*       SCAVENGING COEFFICIENT                        UNITLESS
 
 !    TL perturbation arrays
 
@@ -62,6 +63,8 @@ SUBROUTINE CUCTRACERTL &
 !    *PMFD*         MASSFLUX DOWNDRAFTS                           KG/(M2*S)
 !    *PUDRATE       UPDRAFT DETRAINMENT                           KG/(M2*S)
 !    *PDDRATE       DOWNDRAFT DETRAINMENT                         KG/(M2*S)
+!    *PDMFUP*       UPDRAUGT PRECIP PRODUCTION IN LAYER           KG/(M2*S)
+!    *PDMFDP*       DDRAUGHT PRECIP PRODUCTION IN LAYER           KG/(M2*S)
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -108,11 +111,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDPL(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDTOP(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
@@ -122,13 +121,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFD5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDRATE5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDRATE5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN5(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC5(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV5(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDRATE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDRATE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
 ! Trajectory arrays
@@ -243,14 +247,14 @@ DO JN=1,KTRAC
 
           IF ( JK>=KCTOP(JL) )  THEN
              ZCU5(JL,JK,JN)=( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN) &
-                   &       - PUDRATE5(JL,JK)*ZCU5(JL,IK,JN) )*ZMFA5
+                   &       - (PUDRATE5(JL,JK)+PDMFUP5(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) )*ZMFA5
 
              ZCU(JL,JK,JN)= ZMFA*( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN) &
-                   &      - PUDRATE5(JL,JK)*ZCU5(JL,IK,JN) ) & 
+                   &      - (PUDRATE5(JL,JK)+PDMFUP5(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) ) & 
                    &      + ( PMFU(JL,IK)*ZCU5(JL,IK,JN) &
                    &      +  (PMFU5(JL,IK)-PUDRATE5(JL,JK))*ZCU(JL,IK,JN) &
                    &      +  ZERATE*PCEN5(JL,JK,JN) + ZERATE5*PCEN(JL,JK,JN) &
-                   &      -  PUDRATE(JL,JK)*ZCU5(JL,IK,JN) )*ZMFA5
+                   &      -  (PUDRATE(JL,JK)+PDMFUP(JL,JK)*PSCAV5(JN))*ZCU5(JL,IK,JN) )*ZMFA5
           ENDIF
         ENDIF
        ENDDO
@@ -280,13 +284,13 @@ DO JN=1,KTRAC
              ZMFA=0._JPRB
            ENDIF
            ZCD5(JL,JK,JN)=( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
-                       & + PDDRATE5(JL,JK)*ZCD5(JL,IK,JN) )*ZMFA5 
+                       & + (PDDRATE5(JL,JK)+PDMFDP5(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) )*ZMFA5 
            ZCD (JL,JK,JN)= ZMFA*( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
-                  &      + PDDRATE5(JL,JK)*ZCD5(JL,IK,JN) ) & 
+                  &      + (PDDRATE5(JL,JK)+PDMFDP5(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) ) & 
                   &      + ( PMFD (JL,IK)*ZCD5(JL,IK,JN) &
                   &      +  (PMFD5(JL,IK)+PDDRATE5(JL,JK))*ZCD (JL,IK,JN) &
                   &      -  ZERATE *PCEN5(JL,IK,JN) - ZERATE5*PCEN (JL,IK,JN) &
-                  &      +  PDDRATE (JL,JK)*ZCD5(JL,IK,JN) )*ZMFA5
+                  &      +  (PDDRATE(JL,JK)+PDMFDP(JL,JK)*PSCAV5(JN))*ZCD5(JL,IK,JN) )*ZMFA5
          ENDIF
        ENDDO
     ENDDO
@@ -359,6 +363,11 @@ ZMFC5(:,:,:)=0._JPRB
             ZTENC5(JL,JK,JN)=ZDP5(JL,JK)*(ZMFC5(JL,IK,JN)-ZMFC5(JL,JK,JN))
             ZTENC (JL,JK,JN)=ZDP (JL,JK)*(ZMFC5(JL,IK,JN)-ZMFC5(JL,JK,JN)) &
                           & +ZDP5(JL,JK)*(ZMFC (JL,IK,JN)-ZMFC (JL,JK,JN))
+         !  ZTENC5(JL,JK,JN)=ZTENC5(JL,JK,JN)-PSCAV5(JN)*ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)
+         !  ZTENC (JL,JK,JN)=ZTENC (JL,JK,JN)-PSCAV5(JN)*(&
+         ! &                 ZDP (JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)+&
+         ! &                 ZDP5(JL,JK)*PDMFUP (JL,JK)*ZCU5(JL,JK,JN)+&
+         ! &                 ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU (JL,JK,JN) )
          ENDIF
        ENDDO
     ENDDO
@@ -369,6 +378,11 @@ ZMFC5(:,:,:)=0._JPRB
             ZTENC5(JL,JK,JN)=-ZDP5(JL,JK)*ZMFC5(JL,JK,JN)
             ZTENC (JL,JK,JN)=-ZDP5(JL,JK)*ZMFC (JL,JK,JN) &
                            & -ZDP (JL,JK)*ZMFC5(JL,JK,JN)
+         !  ZTENC5(JL,JK,JN)=ZTENC5(JL,JK,JN)-PSCAV5(JN)*ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)
+         !  ZTENC (JL,JK,JN)=ZTENC (JL,JK,JN)-PSCAV5(JN)*(&
+         ! &                 ZDP (JL,JK)*PDMFUP5(JL,JK)*ZCU5(JL,JK,JN)+&
+         ! &                 ZDP5(JL,JK)*PDMFUP (JL,JK)*ZCU5(JL,JK,JN)+&
+         ! &                 ZDP5(JL,JK)*PDMFUP5(JL,JK)*ZCU (JL,JK,JN) )
          ENDIF
        ENDDO
 

@@ -26,6 +26,7 @@ Subroutine rtlimb_readmws( &
   Use parkind1, Only : jpim,    jprb
 
   Use yomhook   ,Only : lhook,   dr_hook
+  USE MPL_MODULE, ONLY : MPL_BROADCAST
   Use yomancs, Only : nmdi
 
   Implicit None
@@ -401,7 +402,7 @@ Subroutine rtlimb_readmws( &
 
     itag=7600
     call gstats(1766,2)
-    Call broadcint(kmw,Size(kmw),ioproc,itag+1)
+    Call MPL_BROADCAST(kmw(1:Size(kmw)),KROOT=ioproc,KTAG=itag+1,CDSTRING='rtlimb_readmws:')
 
     If (kmyproc.ne.ioproc) Then
       mw%nchan   = kmw(1)
@@ -410,12 +411,12 @@ Subroutine rtlimb_readmws( &
 
     If( kmw(3) == 1 ) Then
       If( lallo ) Allocate(mw%wno(mw%nchan))
-      Call broadcreal(mw%wno,mw%nchan,ioproc,itag+3)
+      Call MPL_BROADCAST(mw%wno(1:mw%nchan),KROOT=ioproc,KTAG=itag+3,CDSTRING='rtlimb_readmws:')
     End If
 
     If( kmw(4) == 1 ) Then
       If( lallo ) Allocate(mw%msk_heights(mw%nheight))
-      Call broadcreal(mw%msk_heights,mw%nheight,ioproc,itag+4)
+      Call MPL_BROADCAST(mw%msk_heights(1:mw%nheight),KROOT=ioproc,KTAG=itag+4,CDSTRING='rtlimb_readmws:')
     End If
 
     If( kmw(5) == 1 ) Then
@@ -423,19 +424,19 @@ Subroutine rtlimb_readmws( &
         Allocate(mw%msk(mw%nchan, mw%nheight))
         Allocate(ilmsk(mw%nchan, mw%nheight))
       End If
-      Call broadcint(ilmsk,mw%nchan*mw%nheight,ioproc,itag+5)
+      Call MPL_BROADCAST(ilmsk(1:mw%nchan,1:mw%nheight),KROOT=ioproc,KTAG=itag+5,CDSTRING='rtlimb_readmws:')
       mw%msk = ilmsk == 1
       Deallocate(ilmsk)
     End If
 
     If( kmw(6) == 1 ) Then
       If( lallo ) Allocate(mw%height_low(mw%nchan))
-      Call broadcreal(mw%height_low,mw%nchan,ioproc,itag+6)
+      Call MPL_BROADCAST(mw%height_low(1:mw%nchan),KROOT=ioproc,KTAG=itag+6,CDSTRING='rtlimb_readmws:')
     End If
 
     If( kmw(7) == 1 ) Then
       If( lallo ) Allocate(mw%height_up(mw%nchan))
-      Call broadcreal(mw%height_up,mw%nchan,ioproc,itag+7)
+      Call MPL_BROADCAST(mw%height_up(1:mw%nchan),KROOT=ioproc,KTAG=itag+7,CDSTRING='rtlimb_readmws:')
     End If
     call gstats(1766,3)
 

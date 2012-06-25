@@ -1,0 +1,392 @@
+:
+#archive_sfc            version: 20091231
+set -euxv
+
+#=======================================================================
+#
+#     Script archive_sfc
+#     ---------------------
+#
+#     Purpose     : archive forecast surface fields,including wave fields.
+#     -------       Acts on all forecasts in the local group.
+#
+#     Usage       : archive_sfc
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+if [[ $OCEPS = "yes" ]] ; then
+  fccount=1
+else
+  fccount=0
+fi
+if [[ %INEXTENDED:0% -gt 0 ]] ; then
+   LPML=$LPMLEX
+   MLNOENS=MLNOENSEX
+fi
+MLNOENS=${MLNOENS:-"-1"}
+fcpertlist=""
+fcpertlistml=""
+mlcount=0
+while (( fccount < FCTOTAL )) ; do
+  if [[ $OCNEWPERTORDER == 'yes' ]]; then
+    ((odd=fccount%%2))
+    echo "fcount=$fccount, odd=$odd"
+    if [[ $odd == 1 ]]; then
+      fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+    else
+      fcpert=$(( fccount * OCTOTAL + ocnum ))
+    fi
+  else 
+    fcpert=$(( fccount * OCTOTAL + ocnum )) 
+  fi
+  if (( fcpert >= OCDONE)) ; then
+    fcpertlist="${fcpertlist}/$fcpert"
+    if (((fcpert <MLNOENS)||(MLNOENS == -1))); then
+      fcpertlistml="${fcpertlistml}/$fcpert"
+      ((mlcount = mlcount+1))
+    fi
+  fi
+  ((fccount = fccount+1))
+done
+fcpertlist=${fcpertlist#/}
+fcpertlistml=${fcpertlistml#/}
+echo $fcpertlist
+
+
+start24=$(( FCSTART + 24 ))
+start12=$(( FCSTART + 12 ))
+start6=$(( FCSTART +  6 ))
+
+
+if [[ $SFCFLDS24HI = @(*139*) ]] && [[ $SFCFLDS0H = @(*172*) ]] ; then
+  extrafields="/34"
+else
+  extrafields=""
+fi
+if [[ $OCEXTRAFIELDS = true ]] ; then
+  extrafields="$extrafields/55/228"
+fi
+
+
+# Change 201 and 202 to 51 and 52.
+sfcflds24hi=`echo $SFCFLDS24HI|sed -e "s/\/201/\/51/" -e "s/\/202/\/52/"`
+
+if [[ $FDB_STREAM = @(mmsf|mmaf) ]] ; then
+   origin="origin=ecmf,"
+else
+   origin=""
+fi
+
+if [[ $REDUCED_MARS = true ]] ; then
+
+# archive only daily values of Tmax, Tmin, OLR, Total precip
+# plus 12hourly mslp data
+  SFCFLDS6H=""
+  SFCFLDS12H="151"
+  extrafields="/34/228"
+  SFCFLDS24HA=179
+  sfcflds24hi=51/52
+fi
+
+# For optimal mars archiving, ensure the metadata hypercube is
+# constructed as soon as possible.
+
+export MARS_LABEL_DHS=files   # do we still need this ????
+
+if [[ "$SFCFLDS0H" != ""  ]] ; then
+  sfcflds0h=/$SFCFLDS0H
+else
+  sfcflds0h=""
+fi
+if [[ "$SFCFLDS6H" != ""  ]] ; then
+  sfcflds6h=/$SFCFLDS6H
+else
+  sfcflds6h=""
+fi
+if [[ "$SFCFLDS12H" != ""  ]] ; then
+  sfcflds12h=/$SFCFLDS12H
+else
+  sfcflds12h=""
+fi
+
+# If FCSTART = 0, save steps 0 (and 24 if needed) to set up full parameter list.
+# If FCSTART >= 24, this is not needed
+# Next save 6h data, to set up full timestep list
+# Then archive 12h and remaining 24h data to fill the gaps.
+
+plist0h=$SFCFLDS24HA/$sfcflds24hi$extrafields$sfcflds12h$sfcflds6h$sfcflds0h
+
+# Certain fields should be excluded from step 0 archive
+exlist=""
+for i in 49 51 52 55 ; do
+  [[ $plist0h = @(*/$i*) ]] && exlist=$exlist/$i
+  plist0h=`echo ${plist0h} | sed "s/\/$i//g"`
+done
+exlist=${exlist#/}
+
+# Add fields needed for model level output, if active
+if [[ $LPML = 1 ]] ; then
+  zzlist=`echo ${D2GGFIELDS} | sed "s/\// /g"`
+  n2dggml=`echo $zzlist | wc -w`
+  if ((n2dggml>0)) ; then
+    for i in $zzlist ; do
+      plist0h=`echo ${plist0h} | sed "s/$i\///g"`
+    done
+    plist0h=$plist0h/${D2GGFIELDS}
+  fi
+#  Note: will fail if 0h output of all integrations does not contain
+#  the sfc fields associated with ML output. Please generalize the
+#  code to split the ml/non-ml members if this becomes an issue.
+fi
+
+if [[ $FCSTART -eq 0 ]] ; then
+
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_STREAM,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = gg,
+  levtype = surface,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  pass    ="runda",
+  step    = 0,
+  PARAM   = $plist0h
+EOF
+
+if [[ $exlist != "" ]] && [[ $REDUCED_MARS != true ]] ; then
+cat >> marsgen_input << EOF
+verb,
+  step    = 24,
+  param   = $exlist
+EOF
+fi
+
+if [[ $OCSUITE = 'monthly' ]] ; then
+cat >> marsgen_input << EOF
+verb,
+  step    = 0/to/$FCLENGTH/by/3,
+  param   = 164
+EOF
+fi
+
+if [[ "$SFCFLDS6H" != "" ]] ; then
+  cat >> marsgen_input << EOF
+    verb,
+      step    = $start6/to/$FCSTOP/by/6,
+      param   = $SFCFLDS6H
+EOF
+fi
+
+if [[ "$SFCFLDS12H" != "" ]] ; then
+  cat >> marsgen_input << EOF
+    verb,
+      step    = $start12/to/$FCSTOP/by/12,
+      param   = $SFCFLDS12H
+EOF
+fi
+
+cat >> marsgen_input << EOF
+verb,
+  step    = $start24/to/$FCSTOP/by/24,
+  param   = $sfcflds24hi/$SFCFLDS24HA$extrafields
+EOF
+
+else
+
+rm -f marsgen_input
+if [[ "$SFCFLDS6H" != "" ]] ; then
+cat >> marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_STREAM,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = gg,
+  levtype = surface,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  pass    ="runda",
+  step    = $start6/to/$FCSTOP/by/6,
+  param   = $SFCFLDS6H
+EOF
+fi
+if [[ "$SFCFLDS12H" != "" ]] ; then
+cat >> marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_STREAM,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = gg,
+  levtype = surface,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  pass    ="runda",
+  step    = $start12/to/$FCSTOP/by/12,
+  param   = $SFCFLDS12H
+EOF
+fi
+cat >> marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_STREAM,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = gg,
+  levtype = surface,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  pass    ="runda",
+  step    = $start24/to/$FCSTOP/by/24,
+  param   = $sfcflds24hi/$SFCFLDS24HA$extrafields
+EOF
+
+fi
+
+#  Archive model-level associated fields
+#  If requested, and for selected ensemble members only
+#  For simplicity, do not worry about overwriting data
+
+if [[ $LPML = 1 ]] && [[ $D2GGFIELDS != "" ]] && [[ $mlcount -gt 0 ]] ; then
+   
+  [[ $MLFREQ -eq 6 ]] && startml=$start6
+  [[ $MLFREQ -eq 12 ]] && startml=$start12
+  [[ $MLFREQ -eq 24 ]] && startml=$start24
+  if (( MLRUNL < FCSTOP )) ; then
+    stopml=$MLRUNL
+  else
+    stopml=$FCSTOP
+  fi
+
+  cat >> marsgen_input << EOF
+    verb,
+      number  = $fcpertlistml,
+      step    = $startml/to/$stopml/by/$MLFREQ,
+      param   = $D2GGFIELDS
+EOF
+
+fi
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+
+if [[ $OCEPS = "yes" ]] ; then
+  sed "s/= forecast/= cf/" marsgen_input > marsgen_temp
+  sed "s/number.*/number  = 0,/" marsgen_temp > marsgen_input2
+  marsgen $mars_check < marsgen_input2 > marsshell
+  . marsshell
+  ls -l
+  /bin/rm -f marsubk.* || true
+  /bin/rm -f marsblk.* || true
+  /bin/rm -f marsret.* || true
+fi
+
+#
+#  4. Archiving of wave model fields
+#  ---------------------------------
+#
+
+if [[ "$WAVE" = "yes" && $REDUCED_MARS != true ]] ; then
+
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_WSTREAM,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step    = $start24/to/$FCSTOP/by/24,
+  class   = $CLASS,
+  type    = forecast,
+  levtype = surface,
+  repres  = ll,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = off,
+  PARAM   = 229/230/231/232/233/245/220/221/244,
+  pass      ="runda"
+EOF
+
+if [[ $FCSTART -eq 0 ]] ; then
+cat >> marsgen_input << EOF
+verb,
+  step    = 0,
+  PARAM   = 229/230/231/232/233/245/220/221/244
+EOF
+fi
+
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+if [[ $OCEPS = "yes" ]] ; then
+  sed "s/= forecast/= cf/" marsgen_input > marsgen_temp
+  sed "s/number.*/number  = 0,/" marsgen_temp > marsgen_input2
+  marsgen $mars_check < marsgen_input2 > marsshell
+  . marsshell
+  ls -l
+  /bin/rm -f marsubk.* || true
+  /bin/rm -f marsblk.* || true
+  /bin/rm -f marsret.* || true
+fi
+
+fi
+
+
+pwd
+ls -la
+

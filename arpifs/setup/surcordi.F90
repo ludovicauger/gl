@@ -1,8 +1,6 @@
 !OCL NOEVAL
 SUBROUTINE SURCORDI
 
-#ifdef DOC
-
 !**** *SURCORDI*   - Computation of RCORDIT, RCORDIH, RCORDIF
 
 !     Purpose.
@@ -38,8 +36,6 @@ SUBROUTINE SURCORDI
 !     --------------
 !        Original : August 2005
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

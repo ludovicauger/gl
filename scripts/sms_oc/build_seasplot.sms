@@ -1,0 +1,280 @@
+%manual
+DESCRIPTION
+
+  build_seasplot - Build the absolutes for seasonal forecast plots
+                   and associated utilities on w/s environment
+
+DEPENDS ON
+
+  setup
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  IMPORTANT: this builds the binaries used by ALL of the seasonal suites
+             (seas, seas_uk, seas_fr and seas_mm), so be careful with
+             modifications. 
+  The version of the plots is controlled by OCUTILS_CYC (eg V00100)
+
+%end
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <seasplot.h>
+
+
+seasplot=false
+seasplotmm=false
+ninoplot=false
+tcycplot=false
+climagram=false
+
+tcyccalc=false
+interpw=false
+ninoavg=false
+
+OUTDIR=$OCUTILS
+mkdir -p $OUTDIR
+
+#======================================================================
+#  Compile and link the absolute for seasonal plotting (old)
+#======================================================================
+
+if [[ $seasplot = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/seasplot
+
+fastcompile=f
+
+cd $TMPDIR
+cp $SOURCEDIR/*.f .
+cp $SOURCEDIR/*.mod .
+
+
+if [ $ARCH = rs6000 ] ; then
+  copt=""
+  if [ $fastcompile = f ] ; then
+    copt="-O3"
+  fi
+  xlf90 -c -qfixed $copt plot.f clean.f interp.f magics.f stats.f stats_test.f extreme.f read_files.f ret.f  
+  xlC -o $OUTDIR/seasplot.exe *.o $EMOSLIB $MAGLIB
+  /bin/rm *.o *.f *.h || true
+elif [ $ARCH = linux ] ; then
+  echo "not supported - use seasplotmm"
+  exit 1
+else
+  echo "\$ARCH not recognized: $ARCH"
+  exit 1
+fi
+
+/bin/rm *.o *.f *.h || true
+
+# These files are needed to run the binary, and are assumed
+# to be present together with the binary by the scripts.
+#
+# It would be better if they were included in the scripts instead,
+# to allow for different users requesting different fields.
+
+cp $SOURCEDIR/var.clim $OUTDIR
+cp $SOURCEDIR/var.out  $OUTDIR
+cp $SOURCEDIR/var.ret  $OUTDIR
+cp $SOURCEDIR/landseamaskt95 $OUTDIR
+cp $SOURCEDIR/landseamaskwave3 $OUTDIR
+
+fi
+
+#======================================================================
+#  Compile and link the absolute for seasonal plotting
+#======================================================================
+
+if [[ $seasplotmm = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/seasplotmm
+cp $SOURCEDIR/*.f .
+
+if [ $ARCH = rs6000 ] ; then
+  xlf90 -c -qfixed -O3 -qstrict plot.f getfield.f clean.f combine.f interp.f stats.f stats_test.f extreme.f magics.f
+  xlC -o $OUTDIR/seasplotmm.exe *.o $EMOSLIB $MAGLIB
+elif [ $ARCH = linux ] ; then
+  pgf90 -fast -o $OUTDIR/seasplotmm.exe plot.f getfield.f clean.f combine.f \
+    interp.f stats.f stats_test.f extreme.f magics.f flike2.f $EMOSLIB $MAGLIB $NAGLIB
+else
+  echo "\$ARCH not recognized: $ARCH"
+  exit 1  
+fi
+
+cp $SOURCEDIR/seasplot_parinfo.txt $OUTDIR
+
+/bin/rm *.o *.f *.h || true
+
+fi
+
+#======================================================================
+#  Compile and link the absolute for ninoplot
+#======================================================================
+
+if [[ $ninoplot = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/ninoplot
+
+cp $SOURCEDIR/*.h .
+cp $SOURCEDIR/*.f .
+
+if [ $ARCH = rs6000 ] ; then
+  f77 -c -qsuffix=cpp=f -O3 -qstrict *.f
+  xlC -o $OUTDIR/ninoplot.exe *.o $EMOSLIB $MAGLIB $ECLIB
+elif [ $ARCH = linux ] ; then
+  flist=`ls *.f`
+  for i in $flist ; do
+    mv $i ${i}.F
+  done
+  pgf90 -byteswapio -fast -o $OUTDIR/ninoplot.exe *.F $MAGLIB $EMOSLIB $ECLIB
+else
+  echo "\$ARCH not recognized: $ARCH"
+  exit 1  
+fi
+
+/bin/rm *.o *.f *.h || true
+
+fi
+
+#======================================================================
+#  Compile and link the absolutes for tropical storm plots
+#======================================================================
+
+if [[ $tcycplot = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/tcycplot
+
+cp $SOURCEDIR/tcyc_*.f .
+
+if [ $ARCH = rs6000 ] ; then
+  f77 -o $OUTDIR/tcyc_mean.exe tcyc_mean.f
+  f77 -o $OUTDIR/tcyc_mean.multi.exe tcyc_mean.multi.f
+  f77 -o $OUTDIR/tcyc_wmw.exe tcyc_wmw.f
+  f77 -o $OUTDIR/tcyc_wmw.multi.exe tcyc_wmw.multi.f
+  f77 -o $OUTDIR/tcyc_freq.exe tcyc_freq.f
+  f77 -o $OUTDIR/tcyc_loc.exe tcyc_loc.f
+  xlf90 -c -qfixed tcyc_plotfreq.f
+  xlC -o $OUTDIR/tcyc_plotfreq.exe tcyc_plotfreq.o $MAGLIB $EMOSLIB $ECLIB
+  xlf90 -c -qfixed tcyc_plotloc.f
+  xlC -o $OUTDIR/tcyc_plotloc.exe tcyc_plotloc.o $MAGLIB $EMOSLIB $ECLIB
+elif [ $ARCH = linux ] ; then
+  pgf90 -o $OUTDIR/tcyc_mean.exe tcyc_mean.f
+  pgf90 -o $OUTDIR/tcyc_mean.multi.exe tcyc_mean.multi.f
+  pgf90 -o $OUTDIR/tcyc_wmw.exe tcyc_wmw.f
+  pgf90 -o $OUTDIR/tcyc_wmw.multi.exe tcyc_wmw.multi.f
+  pgf90 -o $OUTDIR/tcyc_freq.exe tcyc_freq.f
+  pgf90 -o $OUTDIR/tcyc_freq_mean.exe tcyc_freq_mean.f
+  pgf90 -o $OUTDIR/tcyc_loc.exe tcyc_loc.f
+  pgf90 -byteswapio -o $OUTDIR/clim_ts.exe $SOURCEDIR/clim_ts.f
+  pgf90 -o $OUTDIR/stats_tcycfreq.exe $SOURCEDIR/stats_tcycfreq.f
+  pgf90 -o $OUTDIR/stats_ts_mm.exe $SOURCEDIR/stats_ts_mm.f
+  pgf90 -o $OUTDIR/median_ts_mm.exe $SOURCEDIR/median_ts_mm.f
+  pgf90 -byteswapio -o $OUTDIR/tcyc_plotfreq.exe tcyc_plotfreq.f $MAGLIB $EMOSLIB $ECLIB
+  pgf90 -byteswapio -o $OUTDIR/tcyc_plotloc.exe tcyc_plotloc.f $MAGLIB $EMOSLIB $ECLIB
+  pgf90 -o $OUTDIR/tcyc_tseries.exe tcyc_tseries.f $MAGLIB $EMOSLIB $ECLIB
+else
+  echo "ARCH = $ARCH not recognised"
+  exit 1  
+fi
+
+/bin/rm *.o *.f *.h || true
+
+fi
+
+#======================================================================
+#  Compile and link the absolutes for tropical storm tracking
+#======================================================================
+
+if [[ $tcyccalc = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/tstorm
+
+cp $SOURCEDIR/* .
+
+if [ $ARCH = rs6000 ] ; then
+  echo "ARCH = $ARCH not tested"
+  exit 1  
+elif [ $ARCH = linux ] ; then
+  for f in traj_atl traj_nin traj_npac traj_shem
+  do
+    pgf90 "$f".f -byteswapio  -o $OUTDIR/"$f".exe
+    pgf90 /home/ma/emos/src/SEAS/mm/"$f".fr.f -byteswapio -o $OUTDIR/"$f".fr.exe
+    pgf90 /home/ma/emos/src/SEAS/mm/"$f".ukmo.f -byteswapio -o $OUTDIR/"$f".ukmo.exe
+  done 
+  pgf90 storm.F -fast -o $OUTDIR/storm.exe $EMOSLIB
+else
+  echo "ARCH = $ARCH not recognised"
+  exit 1  
+fi
+
+/bin/rm *.o *.f || true
+
+fi
+
+#======================================================================
+#  Compile and link the absolute for interpw
+#======================================================================
+
+if [[ $interpw = true ]] ; then
+
+  SOURCEDIR=$OCUTILS_SRC/interpw
+
+  if [ $ARCH = linux ] ; then
+    pgf90 -g -fast -o $OUTDIR/interpw.exe $SOURCEDIR/*.f90 $EMOSLIB
+  else
+    echo "ARCH = $ARCH not recognised"
+    exit 1  
+  fi
+
+fi
+
+#======================================================================
+#  Compile and link the absolute for ninoavg
+#======================================================================
+
+if [[ $ninoavg = true ]] ; then
+
+  SOURCEDIR=$OCUTILS_SRC
+
+  if [ $ARCH = linux ] ; then
+    pgf90 -g -fast -byteswapio -o $OUTDIR/ninoavg.exe $SOURCEDIR/ninoavg.f90 $EMOSLIB
+  else
+    echo "ARCH = $ARCH not recognised"
+    exit 1  
+  fi
+
+fi
+
+#======================================================================
+#  Compile and link the absolutes for climagrams
+#======================================================================
+
+if [[ $climagram = true ]] ; then
+
+SOURCEDIR=$OCUTILS_SRC/climagramplot
+
+cp $SOURCEDIR/* .
+
+if [ $ARCH = rs6000 ] ; then
+  echo "ARCH = $ARCH not tested"
+  exit 1  
+elif [ $ARCH = linux ] ; then
+     use magicsemos++64
+     pgf90 -g -tp amd64 -r8 plot_climag.f90 stats_efi.f90 stats_test.f -o $OUTDIR/climagramplot.exe $MAGPLUSLIB_SHARED_DOUBLE $EMOSLIB
+fi
+
+/bin/rm *.o *.f || true
+
+fi
+
+echo "End of build_seasplot"
+
+%include <endt.h>

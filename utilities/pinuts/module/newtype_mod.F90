@@ -1,6 +1,6 @@
 MODULE NEW_TYPES
 
-! Version 2005.1118 by JD GRIL
+! Version 2010.1006 by JD GRIL
 
 #include "mykind.h"
 
@@ -8,6 +8,10 @@ USE PARKIND1, ONLY : JPIM, JPRB
 USE EGGANGLES, ONLY : LOLA
 USE CONSTANTES_STANDART, ONLY : LNSTR, LENCH, LENNF
 IMPLICIT NONE
+
+TYPE CST_FA
+  INTEGER(KIND=JPIM)                                      :: MXLEV, MXLAT, MXIND
+END TYPE CST_FA
 
 TYPE STRING
   CHARACTER(LEN=LNSTR)                                    :: C

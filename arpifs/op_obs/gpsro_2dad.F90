@@ -30,18 +30,15 @@ SUBROUTINE gpsro_2dAD(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !           P_GEOPF5_HAT     = Adjoint Geopotential on full levels (INOUT)
 !           P_ZXPP_HAT       = Adjoint bending angle values (INOUT)  
 
-!     
 !     gpsro_AD is called from HOPAD
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
 !     5) Evaluate the bending angles    
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -55,7 +52,6 @@ SUBROUTINE gpsro_2dAD(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

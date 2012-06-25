@@ -85,7 +85,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     character(len=10)                  :: copen
     character(len=256)                 :: file
     character(len=20)                  :: cdigit
-    character(len=3)                   :: feedback_input
+    character(len=4)                   :: feedback_input
    
     character(len=3)                   :: update_no
 
@@ -113,6 +113,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
     rc=ODB_init(myproc=myproc,nproc=nproc,pid=pid)
 
+!   
+    call obsproc_init(0)
 !----------------------------------------------------------------------------------
 !   Allocate arrays for Bufr
     call bufr_alloc
@@ -123,8 +125,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     read_channels=.true.
     feedback=.false.
 
-    call codb_getenv("FEEDBACK_INPUT",feedback_input)
-    if(feedback_input=="yes" .or. feedback_input=="YES") feedback=.true.
+!   call codb_getenv("FEEDBACK_INPUT",feedback_input)
+    call codb_getenv("ODB_FROM_FB",feedback_input)
+    if(feedback_input=="true" .or. feedback_input=="TRUE") feedback=.true.
     print*,'feedback_input=',feedback_input,feedback
 
     number_of_updates = 0
@@ -430,6 +433,25 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 153 )
+
+!     FY-3 radiances (MWRI)
+!     --------------
+          call bufr2odb_mwri_1d(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_ssmis_1d'
+             call bexit(2)
+          end if
+
+      case ( 154 )
+
+!     FY-3 radiances (VASS - IRAS, MWTS, MWTH)
+
+          call bufr2odb_fy3(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_fy3'
+             call bexit(2)
+          end if
 
       case (  95: 96 )
 
@@ -491,8 +513,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
       case ( 127 )
       
-!       Brightness Temp for 1DVAR
-!       ---------------------------------
+!       SSM/I Brightness Temp 
+!       ---------------------
 
           call bufr2odb_ssmi(h,n,thinning,imodlev,ierr)
           if(ierr /= 0) then
@@ -500,6 +522,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
              call bexit(2)
           end if
         
+       case( 156 )
+
+!       Brightness temperatures windsat
+!       ---------------------------------
+
+          call bufr2odb_windsat(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_windsat'
+             call bexit(2)
+          end if
+
        case ( 137 )
 
 !       QSCAT winds
@@ -508,6 +541,28 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
        call bufr2odb_qscat(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_qscat'
+           call bexit(2)
+        end if
+
+       case( 203 )
+
+!       SMOS data
+!       ---------
+
+       call bufr2odb_smos(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_smos'
+           call bexit(2)
+        end if
+
+       case ( 135 )
+
+!       OCEANSAT-2 winds
+!       ----------------
+
+       call bufr2odb_oscat(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_oscat'
            call bexit(2)
         end if
 
@@ -600,16 +655,16 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
-!      case ( 217 )
+      case ( 217 )
 
 !       GEMS integrated mass denisty with averaging kernels and a priori profile
 !       ------------------------------------------------------------------------
 
-!        call bufr2odb_gch5(h,n,thinning,ierr)
-!        if(ierr /= 0) then
-!           print*,'Error in bufr2odb_gch5'
-!           call bexit(2)
-!        end if
+        call bufr2odb_gch5(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_gch5'
+           call bexit(2)
+        end if
 
       case ( 57 )
 
@@ -624,56 +679,30 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
       case ( 49 )
 
 !       SSMIS brightnes temperatures for 24  channels
-        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
           call bufr2odb_ssmis_1d(h,n,thinning,ierr)
           if(ierr /= 0) then
              print*,'Error in bufr2odb_ssmis_1d'
              call bexit(2)
           end if
-        else ! Call clear-sky bufr2odb
-          call bufr2odb_ssmis(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_ssmis'
-             call bexit(2)
-          end if
-        endif
-
 
       case ( 59 )
 
 !       AMSRE brightness temperatures for 12 channels
 
-        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
           call bufr2odb_amsre_1d(h,n,thinning,ierr)
           if(ierr /= 0) then
              print*,'Error in bufr2odb_amsre_1d'
              call bexit(2)
           end if
-        else ! Call clear-sky bufr2odb
-          call bufr2odb_amsre(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_amsre'
-             call bexit(2)
-          end if
-        endif
 
       case ( 129 )
 
 !       TMI brightness temperatures for 9 channels
-
-        if (ksec1(6)==12) then ! CALL 1DVAR (Cloudy) bufr2odb
            call bufr2odb_tmi_1d(h,n,thinning,ierr)
            if(ierr /= 0) then
               print*,'Error in bufr2odb_tmi_1d'
               call bexit(2)
            end if
-        else ! Call clear-sky bufr2odb
-           call bufr2odb_tmi(h,n,thinning,ierr)
-           if(ierr /= 0) then
-              print*,'Error in bufr2odb_tmi'
-              call bexit(2)
-           end if
-        endif
 
       case ( 140 )
 

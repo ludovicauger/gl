@@ -6,14 +6,6 @@ SUBROUTINE TSL(KH,KDJ,PMU0,PGELAT,PGELAM,PGEMU)
 !****            F. Bouyssel 02/04 : Cosinus de l'angle zenithal local a T-3h
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RWSOVR   ,RCODEC   ,RSIDEC
-USE YOMDYNCORE, ONLY : LAQUA
-
-#ifdef DOC
 !*** BUT : CALCUL DU TEMPS SOLAIRE LOCAL MODIFIE, ARRONDI A L'HEURE LA PLUS
 !*** ---    PROCHE, POUR L'UTILISATION DES POLYNOMES DE F.BOUTTIER DANS
 !***        L'ANALYSE DE SURFACE ASSOCIEE A ISBA
@@ -37,7 +29,13 @@ USE YOMDYNCORE, ONLY : LAQUA
 !***              - MODIFICATION POUR SE RAMENER A UN RAPPORT JOUR/NUIT=1
 !***              - ARRONDI A L'HEURE LA PLUS PROCHE
 !***-----------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
+USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RWSOVR   ,RCODEC   ,RSIDEC
+USE YOMDYNCORE, ONLY : LAQUA
 
 IMPLICIT NONE
 

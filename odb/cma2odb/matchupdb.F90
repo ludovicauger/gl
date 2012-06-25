@@ -26,6 +26,9 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+INTEGER(KIND=JPIM), external :: isopendb
+integer(kind=jpim)           :: iopen
+
 INTEGER(KIND=JPIM), intent(in) :: num_time_slots, knmxupd
 logical,   intent(in) :: LDfintraj_ECMA, LD_internal_odb2ecma, LDsink
 
@@ -43,7 +46,7 @@ REAL(KIND=JPRB) :: ZMDI, ZINFO(0)
 character(len=64) ::  CLtblname,cdname
 character(len=11) :: CLmatchup_sat
 character(len=5) ::  CLmkcmarpl
-logical :: LLmkcmarpl, LL_setactivedb_omp_okay
+logical :: LLmkcmarpl, LL_setactivedb_omp_okay, opened_here
 INTEGER(KIND=JPIM) :: aDate, aTime, inumt, itsaved
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHTSL, ZHUPD
 
@@ -63,8 +66,16 @@ dbECMA = 'ECMA'
 
 imxupd = knmxupd
 
+iopen = isopendb(dbECMA)
+
 CALL OPENDB(dbCCMA, 'READONLY', info_ccma, 2)
-CALL OPENDB(dbECMA,      'OLD', info_ecma, 2)
+if ( iopen == 0) then  ! ECMA not open yet i.e. matchup done in traj for ECMWF
+  CALL OPENDB(dbECMA,      'OLD', info_ecma, 2)
+  opened_here = .TRUE.
+else
+  opened_here = .FALSE.
+  info_ecma(2) = knmxupd
+end if
 
 itsaved = it ! Macro "it" defined as "it_" in ifs/common/itdef.h included by ifs/common/openmp_obs.h
 inumt = OML_MAX_THREADS()
@@ -155,7 +166,8 @@ endif
 
 if (LDsink .and. itsl_sensor_len == 0) goto 9999 ! Nothing else to do
 
-if (.not.LDsink) then
+!*AF We do both matchup and matchup of sink variables
+!*AF if (.not.LDsink) then
  !== Header flags, statuses etc. non-floating point values (and thus ROBSU)
 
  HDR_LOOP: do jt=jt1,jt2
@@ -269,6 +281,65 @@ if (.not.LDsink) then
 
  enddo BODY_LOOP
 
+ !== ALLSKY_BODY contributions
+ALLSKY_BODY_LOOP: do jt=jt1,jt2
+  itslot = jt
+  if (ODBMP_myproc == 1) then
+    CALL cODB_datetime(aDate, aTime)
+    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
+    & aDate, aTime, ' : Processing MATCHUP_ALLSKY_BODY, timeslot#',jt,' of ',jt2
+  endif
+
+ !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
+
+  CALL setactivedb(dbCCMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
+
+  if (jt == jt2) then
+    cdname = '@allsky_body'
+    CALL swapoutdb(cdname, -1, .FALSE.)
+  endif
+
+  if (iret == 0 .and. associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+
+  if (iret == 0) cycle ALLSKY_BODY_LOOP
+
+ !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
+
+  CALL setactivedb(dbECMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_ALLSKY_BODY'
+    LACTIVERETR = .TRUE.
+  endif
+  CALL matchup_allsky_body()
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+  iret = 0
+  CALL PUTDB('MATCHUP_ALLSKY_BODY', 0, iret, info, 0, ZINFO, 0)
+
+ enddo ALLSKY_BODY_LOOP
+
+ 
  !== UPDATE-table(s) contributions
 
  iupd = imxupd
@@ -344,7 +415,7 @@ if (.not.LDsink) then
 
  it = itsaved
 
-endif ! if (.not.LDsink) then ...
+!*AF endif ! if (.not.LDsink) then ...
 
 !== The update-dependent skin temperatures
 
@@ -503,7 +574,9 @@ CALL setactivedb(dbCCMA)
 CALL CLOSEDB(.FALSE.)
 
 CALL setactivedb(dbECMA)
-CALL CLOSEDB(.TRUE.)
+if (opened_here) then
+  CALL CLOSEDB(.TRUE.)
+end if
 
 !== Restore non-translator (or whatever was previous) mode
 NUPTRA = iuptra
@@ -575,6 +648,75 @@ enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_HDR',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_hdr
 
+SUBROUTINE matchup_allsky_body()
+implicit none
+INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
+INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
+INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+
+IF (LHOOK) CALL DR_HOOK('MATCHUP_ALLSKY_BODY',0,ZHOOK_HANDLE)
+mkeys(1) = 1
+mkeys(2) = 2
+
+do jCcma=1,NROWS_ROBSU
+  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM)
+  seqno_Ccma(jCcma,2) = ROBSU(jCcma, MDBESQN)
+  seqno_Ccma(jCcma,3) = jCcma
+enddo
+
+CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
+ & multikey=mkeys(1:2)) 
+
+do jEcma=1,NROWS_ROBODY
+  seqno_Ecma(jEcma,1) = ROBODY(jEcma, MDBONM)
+  seqno_Ecma(jEcma,2) = ROBODY(jEcma, MDBESQN)
+  seqno_Ecma(jEcma,3) = jEcma
+  seqno_Ecma(jEcma,4) = 0
+enddo
+
+CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
+ & multikey=mkeys(1:2)) 
+
+jEcma = 0
+do jCcma=1,NROWS_ROBSU
+  INNER: do while (jEcma < NROWS_ROBODY)
+    jEcma = jEcma + 1
+    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1) .AND. &
+       & seqno_Ccma(jCcma,2) == seqno_Ecma(jEcma,2)) then 
+      seqno_Ecma(jEcma,4) = seqno_Ccma(jCcma,3)
+      exit INNER
+    endif
+  enddo INNER
+enddo
+
+icount = count(seqno_Ecma(:,4) > 0)
+!if (icount /= NROWS_ROBSU) then
+!  write(0,*) ODBMP_myproc,' : MATCHUP_BODY : jt, icount, NROWS_ROBSU, NROWS_ROBODY=',&
+!        &                                    jt, icount, NROWS_ROBSU, NROWS_ROBODY
+!  CALL abortdb('MATCHUPDB(matchup_body)', &
+!   & 'The CCMA-row cannot be matched up with ECMA-row', &
+!   & NROWS_ROBSU - icount) 
+!endif
+
+do jcol=1,NCOLS_ROBODY
+!*AF Change to allow matchup of any ODB columns except seqno and entryno
+!*AF Be careful to have only bitfield as we ior
+  if (jcol /= MDBONM .and. jcol /= MDBESQN) then
+!            seqno@hdr        entryno@body          
+!OCL NOVREC
+    do jrow=1,NROWS_ROBODY
+      jEcma = seqno_Ecma(jrow,3)
+      jCcma = seqno_Ecma(jrow,4)
+      if (jCcma > 0) then
+        ROBODY(jEcma,jcol) = IOR(int(ROBODY(jEcma,jcol)), int(ROBSU(jCcma,jcol)))
+      endif
+    enddo
+  endif
+enddo
+IF (LHOOK) CALL DR_HOOK('MATCHUP_ALLSKY_BODY',1,ZHOOK_HANDLE)
+END SUBROUTINE matchup_allsky_body
+
 SUBROUTINE matchup_body()
 implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
@@ -638,8 +780,10 @@ do jcol=1,NCOLS_ROBODY
         if (abs(z) /= ZMDI) ROBODY(jEcma,jcol) = z
       endif
     enddo
-  else if (jcol == MDBFLG .or. jcol == MDBDSTA .or. jcol == MDBDEV1) then
-!                  anflag@body        status@body           event1@body
+!*AF Change to allow matchup of any ODB columns except seqno and entryno
+!*AF Be careful to have only bitfield as we ior
+  else if (jcol /= MDBONM .and. jcol /= MDBESQN) then
+!                  seqno@hdr        entryno@body          
 !OCL NOVREC
     do jrow=1,NROWS_ROBODY
       jEcma = seqno_Ecma(jrow,3)

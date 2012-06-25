@@ -14,11 +14,14 @@ D. Tan             09-Mar-2007   L1B v1.05 input (4 brcs, cloud layers)
 J. de Kloe         06-Apr-2007   changed file_types
 D. Tan             18-May-2007   changed Report filetype to ALD_REP_2B
 P. Poli            19-Dec-2007   Copied to JobOrder.AeolusL2BP.xml Use Tenti RBC
+D. Tan             30-Apr-2009   Software_version 01.41
+D. Tan             12-Apr-2010   Software_version 01.50
+B. Krzeminski      19-Apr-2010   Level 1B version 5.04 input
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.40</Version>
+      <Version>01.50</Version>
       <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
@@ -28,29 +31,29 @@ P. Poli            19-Dec-2007   Copied to JobOrder.AeolusL2BP.xml Use Tenti RBC
       <Processing_Station>LOCAL</Processing_Station>
       <Config_Files></Config_Files>
       <Sensing_Time>
-         <Start>20071002_000000000000</Start>
-         <Stop>20071002_000441000000</Stop>
+         <Start>20101002_000000000000</Start>
+         <Stop>20101003_000000000000</Stop>
       </Sensing_Time>
    </Ipf_Conf>
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>01.40</Task_Version>
+         <Task_Version>01.50</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
-         <List_of_Inputs count="5">
+         <List_of_Inputs count="6">
             <Input> <!-- Level 1B Product -->
                <File_Type>ALD_U_N_1B</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001</File_Name>
+                  <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
-                     <Start>20080101_000000000000</Start>
-                     <Stop>20080101_235959000000</Stop>
-                     <File_Name>AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001</File_Name>
+                     <Start>20101002_000000000000</Start>
+                     <Stop>20101002_235959000000</Stop>
+                     <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -72,13 +75,13 @@ P. Poli            19-Dec-2007   Copied to JobOrder.AeolusL2BP.xml Use Tenti RBC
                <File_Type>AUX_MET_12</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001</File_Name>
+                  <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
-                     <Start>20060919_000000000000</Start>
-                     <Stop>20090919_003000000000</Stop>
-                     <File_Name>AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001</File_Name>
+                     <Start>20041201_000000000000</Start>
+                     <Stop>20110119_003000000000</Stop>
+                     <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -107,6 +110,20 @@ P. Poli            19-Dec-2007   Copied to JobOrder.AeolusL2BP.xml Use Tenti RBC
                      <Start>20040704_154927000000</Start>
                      <Stop>20040704_155100000000</Stop>
                      <File_Name>AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Auxiliary-Calibration Look-up_table Aux file -->
+               <File_Type>AUX_CAL_L2</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20071002_000000000000</Start>
+                     <Stop>20171002_000000000000</Stop>
+                     <File_Name>AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>

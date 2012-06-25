@@ -46,7 +46,7 @@ typedef struct _colinfo_t {
   int id;
   char *name;
   char *nickname;
-  char *typename;
+  char *type_name; /* 19/01/2009 AF typename cannot be used in C++ */
   uint dtnum;
 } colinfo_t;
 

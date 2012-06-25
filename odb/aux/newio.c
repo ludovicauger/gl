@@ -257,9 +257,11 @@ LocateTable(const char *table, IO_pool_t *ppool, int create_new_entry)
   int jtbl;
   DRHOOK_START(LocateTable);
 
+/*printf("LocateTable \n");*/
   coml_set_lockid_(&NEWIO_mylock);
   for (jtbl=0; jtbl<ntables; jtbl++) {
     IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+/*    printf("LocateTable %s \n" , table); */
     if (ptbl->tblname && strequ(ptbl->tblname,table)) {
       rc = jtbl;
       found = 1;
@@ -784,6 +786,7 @@ newio_Open32(int *fp_idx,
   if (writing) {
     /* Get data amount indicator ; triggers whether to open/write file at all */
     if (infolen >= 2) nrows = info[1];
+/*    printf("newioc.c nrows = %d\n", nrows); */
   }
 
   if (reading || (writing && (nrows > 0 || io_write_empty_files))) {
@@ -980,7 +983,18 @@ newio_Open32(int *fp_idx,
     if (io_lock) lock_IO(1); /* Acquire I/O-lock */
     if (io_profile) Profile_newio32_start(ioprof_rmfile, 0);
     if (this_io_method == 4) { /* horizontal concat */
-      int jtbl = *fp_idx;
+/* AF begin */
+      int open_new_table = (writing && (nrows >= 0 || io_write_empty_files)) ? 1 : 0;
+      int jtbl = LocateTable(table, ppool, open_new_table);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	*fp_idx = jtbl;
+      }
+      jtbl = *fp_idx;
+/* END AF */
+ /*     int jtbl = *fp_idx;
+*/
+/*printf("AF write & nrows = 0 %d\n", jtbl);*/
       if (jtbl >= 0) {
 	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
 	Alloc_INCORE(ptbl, 0, WORDLEN);
@@ -1060,6 +1074,7 @@ newio_Open32(int *fp_idx,
   }
   else if (writing && (nrows > 0 || io_write_empty_files)) {
     /* write to a non-empty file */
+/*printf("AF write to a non-empty file \n"); */
     Nbytes += newio_Write32(fp_idx, filename, desc, entry, handle, poolno, 
 			    info, sizeof(*info), infolen);
     if (infolen >= 2) nrows = info[1];

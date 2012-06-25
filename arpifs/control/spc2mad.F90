@@ -6,8 +6,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NUMP
 USE YOMLAP   , ONLY : MYMS
 
-#ifdef DOC
-
 !**** *SPC2MAD* - Multi tasking interface to SPC2AD
 
 !     Purpose.
@@ -45,7 +43,6 @@ USE YOMLAP   , ONLY : MYMS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

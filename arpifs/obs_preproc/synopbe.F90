@@ -1,5 +1,4 @@
-SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
- & KPOINT  ,&
+SUBROUTINE SYNOPBE(KPOINT  ,&
  & KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
  & PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,&
  & PVFGERR ,PVFGCC1 ,PVFGCC2 ,&
@@ -19,8 +18,7 @@ SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !**   INTERFACE
 !     ---------
 
-!        CALL SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,
-!                     KPOINT  ,
+!        CALL SYNOPBE(KPOINT  ,
 !                     KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,
 !                     PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,
 !                     PVFGERR ,PVFGCC1 ,PVFGCC2 ,
@@ -29,10 +27,6 @@ SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !                     KPRESCD                                      )
 
 !     WHERE:
-!            KOBTYP  = CMA OBS. TYPE
-!            KCDTYP  = CMA CODE TYPE
-!            KOBSQNO = CMA OBS. TYPE SQ. NO.
-!            KCDSQNO = CMA CODE TYPE SQ. NO.
 !            KPOINT  = REPORT'S BODY
 !            KVNM    = VARIABLE NO.
 !            KVERC   = VERTICAL COORDINATE IND.
@@ -65,9 +59,6 @@ SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !     EXTERNALS
 !     ---------
 
-!        CRECBODE - CREATE COMMON (FIXED, RUN DEP. PARTS) BODY ENTRY
-!        CRSYBODE - CREATE SYNOP DEP. PART BODY ENTRY
-
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -81,10 +72,6 @@ USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVERC 
@@ -106,10 +93,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVRDBFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVANFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRESCD 
-LOGICAL :: LLRETURN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "filfbde.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -123,17 +108,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*          1.1         GENERAL OBSERVATION BODY ENTRY UPDATE/CREATION
 
 IF (LHOOK) CALL DR_HOOK('SYNOPBE',0,ZHOOK_HANDLE)
-LLRETURN = .TRUE.
 CALL FILFBDE(KPOINT  ,&
  & KVNM   ,KVERC  ,PREFV1 ,PREFV2 ,PVAL  ,&
  & PVFERR ,PVOERR ,PVRERR ,PVPERR ,&
  & PVFGERR,PVFGCC1,PVFGCC2,&
  & PVANDEP,PVFGDEP,&
- & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL,&
- & LLRETURN                                )  
-IF( .NOT. LLRETURN ) THEN
-  CALL ABOR1(' SYNOPBE : ')
-ENDIF
+ & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL)  
 
 !*          1.2         SYNOP SPECIFIC BODY ENTRY UPDATE/CREATION
 

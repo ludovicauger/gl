@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDF(KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
+SUBROUTINE SUGRIDF(KFILE,PSPOR,LDSPOR,PBLH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -35,7 +35,6 @@ USE YOMDYNCORE, ONLY: LAQUA
 !               KFILE = 6 a climat. file is read
 !               KFILE = 8 the CFANS  file is read
 !        PSPOR
-!        LDINOR
 !        LDSPOR
 !        PBLH
 
@@ -104,7 +103,6 @@ IMPLICIT NONE
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
-LOGICAL                          :: LDINOR ! Argument NOT used
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(NGPTOT) 
 

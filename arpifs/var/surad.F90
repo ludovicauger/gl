@@ -81,12 +81,14 @@ SUBROUTINE SURAD
 !     N Bormann      : 081002 - Attempt to remove awful hardcoding of 
 !                               max channel numbers in rtsetup
 !     R. El Kathib   : 28-08-09 Optimization.
+!     A Fouilloux    :23/03/2010 Add a new codetype for meris (NTCWC)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIMO  , ONLY : JPXVAR, NMXTCH   ,NMXTCHU
+USE YOMDIMO  , ONLY : NMXTCH   ,NMXTCHU
 USE YOMCT0   , ONLY : LSCREEN  ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : LBGOBS   ,LVARBC
@@ -104,7 +106,7 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
 ! BEN do not use for now, MSENSOR_MODIS
 USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
-USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI
+USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI   , NTCWC
 USE YOMANCS, ONLY  : NMDI
 USE SATS_MIX , ONLY : LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN
 
@@ -261,11 +263,11 @@ do j=1,ISATGRP_DIM
   SATGRP_TABLE(J)%rtsubtype_ix = -9
   SATGRP_TABLE(J)%nrtchannels  = -9
 
-  IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI) THEN
+  IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI .AND. ICDTYP /= NTCWC) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required
     SATGRP_TABLE(J)%cld_rtcalc_screen=.FALSE.
     SATGRP_TABLE(J)%cld_rtcalc_assim=.FALSE.
-  ELSEIF (ICDTYP == NSSMI .AND. ISENSOR == NSENSOR_MERIS) THEN
+  ELSEIF (ICDTYP == NTCWC) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required for MERIS TCWV
     SATGRP_TABLE(J)%cld_rtcalc_screen=.FALSE.
     SATGRP_TABLE(J)%cld_rtcalc_assim=.FALSE.
@@ -305,9 +307,9 @@ do J=1,NSATGRP
 ! Ozone layer data
   IF(ICDTYP == NSTRO3) THEN
     IF(SATGRP_TABLE(J)%retrtype == 1) THEN
-      JOT(NSATEM)%jost(J)%sname(1:7)='GRG AK '
+      JOT(NSATEM)%jost(J)%sname(1:8)='GRG AK  '
     ELSE
-      JOT(NSATEM)%jost(J)%sname(1:7)='O3/GEMS'
+      JOT(NSATEM)%jost(J)%sname(1:8)='O3/MACC '
     ENDIF
     IX=ISRCHEQ(JPNWMO,ISATWMO(1,1),1,ISATID)
     IF(IX <= JPNWMO) THEN
@@ -316,7 +318,7 @@ do J=1,NSATGRP
       SATGRP_TABLE(J)%rtid=ISATID
     ENDIF
 
-    WRITE(JOT(NSATEM)%jost(J)%sname(8:11),'(I3)') SATGRP_TABLE(J)%rtid
+    WRITE(JOT(NSATEM)%jost(J)%sname(9:11),'(I3)') SATGRP_TABLE(J)%rtid
  
     JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
     WRITE(JOT(NSATEM)%jost(J)%sname(25:28),'(I4)') SATGRP_TABLE(J)%sensor
@@ -340,11 +342,11 @@ do J=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=OMI'
     ELSEIF(SATGRP_TABLE(J)%sensor == 220) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME2'
-!! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
-!    ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
-! stj - change sensor for MODIS AEROSOL OPTICAL DEPTH to 389
     ELSEIF(SATGRP_TABLE(J)%sensor == 389) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MODIS    '
+    ELSEIF(SATGRP_TABLE(J)%sensor == 516) THEN
+      JOT(NSATEM)%jost(J)%sname(1:8)='GOSAT   '
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=TANSO    '
     ELSEIF(SATGRP_TABLE(J)%sensor == 207) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SEVIRI'
     ELSEIF(SATGRP_TABLE(J)%sensor == 221) THEN
@@ -353,7 +355,7 @@ do J=1,NSATGRP
   ENDIF
 
 !* TCWV data other than MW 1D-Var
-  IF (ICDTYP == NSSMI .AND. SATGRP_TABLE(J)%sensor == NSENSOR_MERIS) THEN
+  IF (ICDTYP == NTCWC) THEN
     JOT(NSATEM)%jost(J)%sname(1:12)='ENVISAT'
         
     SATGRP_TABLE(J)%rtid=ISATID

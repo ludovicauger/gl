@@ -28,6 +28,8 @@ module XML_module
   !                               to suppres an uninitialized warning in g95
   !        26-Jan-2009 J. de Kloe adapted xml_check_node_exists to recognise
   !                               another c-error that might occur
+  !        17-Mar-2009 J. de Kloe adapted to prevent some warnings on 
+  !                               unused variables
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -589,6 +591,8 @@ contains
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_set_fixed_header_items()"
        call xml_print_error(c_error)
+       ! this next print is just to prevent "unused warnings" for this item
+       print *,"path_FH = "//trim(path_FH)
        error_flag = error_xml
        return
     END IF
@@ -663,6 +667,8 @@ contains
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_get_fixed_header_items()"
        call xml_print_error(c_error)
+       ! this next print is just to prevent "unused warnings" for this item
+       print *,"path_FH = "//trim(path_FH)
        error_flag = error_xml
        return
     END IF
@@ -1025,6 +1031,13 @@ contains
 ! the code seems not to work for now, with ee_cfi 3.4 or 3.7.1
 ! so use this workaround:
     error_flag = no_error
+
+    if (present(xml_scope_name)) then
+       print *,"Usage of scope is not yet implemented in subroutine "//&
+               "xml_tree_get_namespace() ..."
+       error_flag = error_reading_file
+       return
+    end if
 
     if (len_trim(xml_tree%xml_namespace_uri) .gt. 0) then
        xml_namespace_uri = xml_tree%xml_namespace_uri

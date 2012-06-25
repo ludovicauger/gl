@@ -73,6 +73,9 @@ module WriteL2BCdata
   !                           the product file is not written in the current
   !                           directory
   !    17-Jul-2008 J. de Kloe make some conversions to IntAl explicit
+  !    19-Jun-2009 J. de Kloe added some extra checks to let the binary write
+  !                           routine handle empty L2B files as well
+  !
   !  #]
   !  #[ Modules used:
 
@@ -203,7 +206,7 @@ contains
     integer(IntAuc), intent(in) :: N_Meas_to_write
     integer(IntAuc), intent(in) :: N_Obs_Mie_to_write
     integer(IntAuc), intent(in) :: N_Obs_Rayleigh_to_write
-    character(len=*), intent(in)              :: L2BCresultdir
+    character(len=*), intent(in)  :: L2BCresultdir
     character(len=*), intent(in)  :: L1Bfilename
     character(len=*), intent(in)  :: NWPfilename
     character(len=*), intent(in)  :: RBCfilename
@@ -626,12 +629,18 @@ contains
     call Init_DSD(L2BC_Headers%SPH%Geolocation_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999    
 
-    IF (associated(L2BC(1)%Geoloc_ADS)) THEN
-       Dsr_size = GetByteSize_L2B_Geoloc_ADS(L2BC(1)%Geoloc_ADS,&
-                                N_Obs_Mie_to_write,N_Obs_Rayleigh_to_write)
+    IF (size(L2BC) .gt. 0) THEN
+       IF (associated(L2BC(1)%Geoloc_ADS)) THEN
+          Dsr_size = GetByteSize_L2B_Geoloc_ADS(L2BC(1)%Geoloc_ADS,&
+                                 N_Obs_Mie_to_write,N_Obs_Rayleigh_to_write)
+       ELSE
+          ! an unassociated dataset may occur if no BRC's at all where
+          ! processed due to the <Time_Interval> setting of the JobOrder
+          Dsr_size = 0
+       END IF
     ELSE
-       ! an unassociated dataset may occur if no BRC's at all where
-       ! processed dye to the <Time_Interval> setting of the JobOrder
+       ! a zero length L2BC array occurs when an empty L2B file is read
+       ! again by the Dummy_L2C_processor.F90 for conversion to L2C
        Dsr_size = 0
     END IF
 
@@ -660,10 +669,16 @@ contains
     call Init_DSD(L2BC_Headers%SPH%PCD_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
-    IF (associated(L2BC(1)%PCD_ADS)) THEN
-       Dsr_size = GetByteSize_L2B_PCD_ADS(L2BC(1)%PCD_ADS,N_Meas_to_write,&
+    IF (size(L2BC) .gt. 0) THEN
+       IF (associated(L2BC(1)%PCD_ADS)) THEN
+          Dsr_size = GetByteSize_L2B_PCD_ADS(L2BC(1)%PCD_ADS,N_Meas_to_write,&
                                   N_Obs_Mie_to_write,N_Obs_Rayleigh_to_write)
+       ELSE
+          Dsr_size = 0
+       END IF
     ELSE
+       ! a zero length L2BC array occurs when an empty L2B file is read
+       ! again by the Dummy_L2C_processor.F90 for conversion to L2C
        Dsr_size = 0
     END IF
     ! Ds_offset has already been set above
@@ -690,12 +705,19 @@ contains
     call Init_DSD(L2BC_Headers%SPH%Mie_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
-    IF (associated(L2BC(1)%Mie_MDS)) THEN
-       Dsr_size = Get_ByteSize_L2B_Mie_MDS(L2BC(1)%Mie_MDS,N_Meas_to_write,&
+    IF (size(L2BC) .gt. 0) THEN
+       IF (associated(L2BC(1)%Mie_MDS)) THEN
+          Dsr_size = Get_ByteSize_L2B_Mie_MDS(L2BC(1)%Mie_MDS,N_Meas_to_write,&
                                             N_Obs_Mie_to_write)
+       ELSE
+          Dsr_size = 0
+       END IF
     ELSE
+       ! a zero length L2BC array occurs when an empty L2B file is read
+       ! again by the Dummy_L2C_processor.F90 for conversion to L2C
        Dsr_size = 0
     END IF
+
     ! Ds_offset has already been set above
 
     ! Mie is an attached annotation dataset, 
@@ -719,13 +741,22 @@ contains
     END IF
     call Init_DSD(L2BC_Headers%SPH%Rayleigh_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
-    IF (associated(L2BC(1)%Rayleigh_MDS)) THEN
-       Dsr_size = Get_ByteSize_L2B_Rayleigh_MDS(L2BC(1)%Rayleigh_MDS,&
+
+    IF (size(L2BC) .gt. 0) THEN
+       IF (associated(L2BC(1)%Rayleigh_MDS)) THEN
+          Dsr_size = Get_ByteSize_L2B_Rayleigh_MDS(L2BC(1)%Rayleigh_MDS,&
                                N_Meas_to_write,N_Obs_Rayleigh_to_write)
+       ELSE
+          Dsr_size = 0
+       END IF
     ELSE
+       ! a zero length L2BC array occurs when an empty L2B file is read
+       ! again by the Dummy_L2C_processor.F90 for conversion to L2C
        Dsr_size = 0
     END IF
+
     ! Ds_offset has already been set above
+
     ! Rayleigh is an attached annotation dataset, 
     ! so no need to set the filename.
     call Fill_DSD_items (L2BC_Headers%SPH%Rayleigh_DSD, &
@@ -749,12 +780,19 @@ contains
        call Init_DSD(L2BC_Headers%SPH%Assim_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       IF (associated(L2BC(1)%Assim_PCD_ADS)) THEN
-          Dsr_size = GetByteSize_L2C_AssimPCD_ADS(L2BC(1)%Assim_PCD_ADS,&
+       IF (size(L2BC) .gt. 0) THEN
+          IF (associated(L2BC(1)%Assim_PCD_ADS)) THEN
+             Dsr_size = GetByteSize_L2C_AssimPCD_ADS(L2BC(1)%Assim_PCD_ADS,&
                                   N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write)
+          ELSE
+             Dsr_size = 0
+          END IF
        ELSE
+          ! a zero length L2BC array occurs when an empty L2B file is read
+          ! again by the Dummy_L2C_processor.F90 for conversion to L2C
           Dsr_size = 0
        END IF
+
        ! Ds_offset has already been set above
        
        ! Mie is an attached annotation dataset, 
@@ -779,12 +817,19 @@ contains
        call Init_DSD(L2BC_Headers%SPH%Mie_VecWind_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       IF (associated(L2BC(1)%Mie_VecWind_MDS)) THEN
-          Dsr_size = Get_ByteSize_L2C_MieVec_MDS(L2BC(1)%Mie_VecWind_MDS,&
+       IF (size(L2BC) .gt. 0) THEN
+          IF (associated(L2BC(1)%Mie_VecWind_MDS)) THEN
+             Dsr_size = Get_ByteSize_L2C_MieVec_MDS(L2BC(1)%Mie_VecWind_MDS,&
                                                  N_Obs_Mie_to_write)
+          ELSE
+             Dsr_size = 0
+          END IF
        ELSE
+          ! a zero length L2BC array occurs when an empty L2B file is read
+          ! again by the Dummy_L2C_processor.F90 for conversion to L2C
           Dsr_size = 0
        END IF
+
        ! Ds_offset has already been set above
        
        ! Mie_VecWind is an attached annotation dataset, 
@@ -809,13 +854,20 @@ contains
        call Init_DSD(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       IF (associated(L2BC(1)%Rayleigh_VecWind_MDS)) THEN
-          Dsr_size = Get_ByteSize_L2C_RaylVec_MDS(&
+       IF (size(L2BC) .gt. 0) THEN
+          IF (associated(L2BC(1)%Rayleigh_VecWind_MDS)) THEN
+             Dsr_size = Get_ByteSize_L2C_RaylVec_MDS(&
                                 L2BC(1)%Rayleigh_VecWind_MDS,&
                                 N_Obs_Rayleigh_to_write)
+          ELSE
+             Dsr_size = 0
+          END IF
        ELSE
+          ! a zero length L2BC array occurs when an empty L2B file is read
+          ! again by the Dummy_L2C_processor.F90 for conversion to L2C
           Dsr_size = 0
        END IF
+
        ! Ds_offset has already been set above
        
        ! RayleighVec is an attached measurement dataset, 

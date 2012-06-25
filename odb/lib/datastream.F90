@@ -43,7 +43,7 @@ ELSEIF(       BUFRTYPE    == 5._JPRB            & ! SATOB/AMV
 
 
 
-  IF( ( GEN_CENTRE == 173._JPRB                    &
+  IF( ( GEN_CENTRE == 173._JPRB .OR. GEN_CENTRE == 176._JPRB  & ! CIMSS
    &    .OR.( GEN_CENTRE == 160._JPRB              & ! NESDIS
    &          .AND. GEN_SUBCENTRE > 0._JPRB )  )   &
    &  .AND. ( SATID == 783 .OR. SATID == 784) ) THEN

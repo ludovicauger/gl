@@ -1,24 +1,5 @@
 SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KNUMD,KFPRGPG)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,ELON0    ,ELAT0   ,ELON1   ,ELAT1   ,&
- & ELONC     ,ELATC   ,&
- & LMRT
-USE YOMFPC   , ONLY : NFPINCR
-USE YEMFPG   , ONLY : NFPLOC
-USE YOMCT0   , ONLY : LALLOPR  ,LRPLANE
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMFPG   , ONLY : NFPTTYP
-USE YOMPHY   , ONLY : LBLVAR
-USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
-                    & XY_TO_LATLON,ANGLE_DOMAIN,REF_DATAS,XY_NEW_TO_STD_ORIGIN
-
-#ifdef DOC
-
 !**** *SUEFPG3*  - INITIALIZE OUTPUT GEOMETRY (Full-POS) - special things for Aladin
 
 !     PURPOSE.
@@ -73,7 +54,24 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JD. Gril 24-Nov-2004 Modifs for Mercator Rotated Tilted
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,ELON0    ,ELAT0   ,ELON1   ,ELAT1   ,&
+ & ELONC     ,ELATC   ,LMRT
+USE YOMFPC   , ONLY : NFPINCR
+USE YEMFPG   , ONLY : NFPLOC
+USE YOMCT0   , ONLY : LALLOPR  ,LRPLANE
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMFPG   , ONLY : NFPTTYP
+USE YOMPHY   , ONLY : LBLVAR
+USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
+                    & XY_TO_LATLON,ANGLE_DOMAIN,REF_DATAS,XY_NEW_TO_STD_ORIGIN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -85,26 +83,31 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORX(KGP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORY(KGP) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNUMD(KGP) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPRGPG 
+
+!     ------------------------------------------------------------------
+
 LOGICAL :: LLFPIN(KGP)
 
 INTEGER(KIND=JPIM) :: IERR, IERRMAX, INUM, IP, IROW, IW, J, JI
 
 REAL(KIND=JPRB) :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI, ZEPS
 
-!     LOCAL TYPES
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
 TYPE (PARAM_PROJ)          :: YL_TLMODDOM
 TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:), YL_TLGRID_XY1(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEFPG3',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 Z180SPI=180._JPRB/RPI
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
-!-----------------------------------------------------------------------
 
 !     1. SELECT POINTS
 !        -------------

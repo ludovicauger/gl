@@ -15,7 +15,9 @@ USE YOS_THF   , ONLY : RHOH2O
 USE YOS_SOIL  , ONLY : RSIMP    ,RPSFR    ,RDAW     ,&
  & RTF1     ,RTF2     ,RTF3     ,RTF4     ,&
  & RWPWPM, RWCAPM, RDMAXM, RDMINM, RWRESTM, RWSATM, RLAMBDAM,&
- & RMFACM, RWCONSM, RMVGALPHA, LESSRO 
+ & RMFACM, RWCONSM, RMVGALPHA, LESSRO, & 
+ & RSRDEP, RSIGORMIN, RSIGORMAX
+
 USE YOS_VEG   , ONLY : RVROOTSA
 
 #ifdef DOC
@@ -119,6 +121,8 @@ USE YOS_VEG   , ONLY : RVROOTSA
 !     G. Balsamo    ECMWF    11-01-2006      Include sub-grid surface runoff
 !     G. Balsamo    ECMWF    03-07-2006      Add soil type
 !     E. Dutra               07-07-2008      clean number of tiles dependence 
+!     G. Balsamo    ECMWF    15-09-2009      protect surf-runoff for occasional overshooting
+!     G. Balsamo    ECMWF    12-05-2010      cleaning and unit fix in VIC
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,17 +169,17 @@ REAL(KIND=JPRB),    INTENT(OUT)  :: PSAWGFL(:,:)
 REAL(KIND=JPRB) :: ZSAWEXT(KLON,KLEVS)
 REAL(KIND=JPRB) :: ZROOTW(KLON,KLEVS,KTILES),ZEXT(KLON,KTILES)
 REAL(KIND=JPRB) :: ZLIQ(KLON,KLEVS),ZF(KLON,KLEVS),ZCONDS(KLON)
-LOGICAL :: LLFREEZ, LDEBUG
+LOGICAL :: LLFREEZ
 
 INTEGER(KIND=JPIM) :: ITYP(KLON), JK, JL, JTILE, JS
 
 REAL(KIND=JPRB) :: Z_RHOH20, ZD, ZEPEXT, &
  & ZEXTK, ZINFMAX, ZK, ZKM, ZPSFR, ZROC, ZROL, ZDSURF, ZKSURF, &
- & ZROT, ZTMST, ZW, ZWM, ZWSFL,ZEVAP, ZFF, ZFFM,ZHOH2O, ZWS, &
+ & ZROT, ZINVTMST, ZW, ZWM, ZWSFL,ZEVAP, ZFF, ZFFM,ZHOH2O, ZWS, &
  & ZDMAX, ZDMIN, ZDD, ZKD, ZALPHA, ZSE, ZWFAC, ZLAM, ZMFAC, ZRMFAC, &
  & ZWCONS, ZKMD, &
- & ZRSFL, ZSIGORMIN, ZSIGORMAX, ZROEFF, ZSIGOR, ZBWS, ZB1, ZBM, ZWMAX, &
- & ZCONW1, ZLYEPS, ZLYSIC, ZVOL, ZROS, ZDEP, ZSUM, ZLIMRS
+ & ZRSFL, ZROEFF, ZSIGOR, ZBWS, ZB1, ZBM, ZWMAX, &
+ & ZCONW1, ZLYEPS, ZLYSIC, ZVOL, ZROS, ZSUM, ZLIMRS
 
 REAL(KIND=JPRB) :: ZFRK(KLEVS),ZWK(KLEVS),ZWMK(KLEVS)
 
@@ -193,10 +197,9 @@ ZEPEXT=10._JPRB*TINY(Z_RHOH20)
 
 ZHOH2O=1.0_JPRB/RHOH2O
 ZPSFR=1.0_JPRB/RPSFR
-ZTMST=1.0_JPRB/PTMST
+ZINVTMST=1.0_JPRB/PTMST
 
 LLFREEZ=.TRUE.
-LDEBUG=.FALSE.
 
 !     ------------------------------------------------------------------
 !*          2. COMPUTATION OF THE MODIFIED DIFFUSIVITY COEFFICIENTS
@@ -315,51 +318,49 @@ DO JL=KIDIA,KFDIA
 !
     IF (LESSRO) THEN
 
-!          SURFACE RUNOFF DUE TO VARIABLE SATURATION.
+!          SURFACE RUNOFF DUE TO VARIABLE INFILTRATION CAPACITY (VIC)
+!          ----------------------------------------------------------
 
 !              Relative soil saturation is defined using 
-!              liquid water in upper ZDEP layer
-
-      ZDEP=0.5_JPRB
+!              liquid water in upper RSRDEP layer
       DO JK=1,KLEVS
         IF (JK > 1) THEN
           ZSUM=SUM(RDAW(1:JK-1))
         ELSE
           ZSUM=0.
         ENDIF
-        ZFRK(JK)=MAX(0.0_JPRB,(MIN(ZDEP,SUM(RDAW(1:JK)))-ZSUM)/RDAW(JK))
+        ZFRK(JK)=MAX(0.0_JPRB,(MIN(RSRDEP,SUM(RDAW(1:JK)))-ZSUM)/RDAW(JK))
       ENDDO
-      ZRSFL=PTSFL(JL)+PMSN(JL)+PTSFC(JL)
+      ZRSFL=PTSFL(JL)+PMSN(JL)+PTSFC(JL)                            !Units kg/m2/s
       IF (ZRSFL.GT.0.0_JPRB)THEN
 !          SUBGRID SATURATION COEFFICIENTS
-        ZSIGORMIN=100.0_JPRB
-        ZSIGORMAX=1000.0_JPRB
-!       ZSIGOR=100.0_JPRB
-        ZSIGOR=PSDOR(JL)
-        ZROEFF=MAX(0.0_JPRB,(ZSIGOR-ZSIGORMIN))/(ZSIGOR+ZSIGORMAX)
+        ZROEFF=MAX(0.0_JPRB,(PSDOR(JL)-RSIGORMIN))/(PSDOR(JL)+RSIGORMAX)
         ZBWS=MAX(MIN(ZROEFF,0.5_JPRB),0.01_JPRB)
         ZB1=1.0_JPRB+ZBWS
         ZBM=1.0_JPRB/ZB1
-        ZWK(:)=((PWSAM1M(JL,:)-RWPWPM(JS))*(1.0_JPRB-ZF(JL,:))+RWPWPM(JS))
-        ZW=SUM(ZFRK(:)*ZWK(:))
+        ZWK(:)=MAX(0.0_JPRB,(PWSAM1M(JL,:)-RWPWPM(JS)))*(1.0_JPRB-ZF(JL,:))+RWPWPM(JS)
+        ZW=SUM(ZFRK(:)*ZWK(:)*RDAW(:))                              !Units m
 
         ZWMK(:)=((RWSATM(JS)-RWPWPM(JS))*(1.-ZF(JL,:))+RWPWPM(JS))
-        ZWMAX=SUM(ZFRK(:)*ZWMK(:))
+        ZWMAX=SUM(ZFRK(:)*ZWMK(:)*RDAW(:))                          !Units m
 
         ZCONW1=ZWMAX*ZB1
-        ZLYEPS=MAX(0.0_JPRB,ZW-ZWMAX)
+        ZLYEPS=MAX(0.0_JPRB,ZW-ZWMAX)                               !Units m
         ZLIMRS=-1.0_JPRB*ZLYEPS
         IF (ZLYEPS.GT.0.1_JPRB*ZWMAX) THEN
            ZLIMRS=0.0_JPRB
         ENDIF
-        ZLYSIC=MIN(1.0_JPRB,(ZW-ZLYEPS)/ZWMAX)
-        ZVOL=MAX(0.0_JPRB,(1.0_JPRB-ZLYSIC)**ZBM-ZTMST*ZRSFL/(RHOH2O*ZCONW1))
-        ZROS=ZRSFL*ZTMST/RHOH2O-MAX(ZWMAX-ZW,ZLIMRS)
+!       VIC Saturated area calculation
+        ZLYSIC=MIN(1.0_JPRB,MAX(0.0_JPRB,(ZW-ZLYEPS)/ZWMAX))                     !Units -
+        ZVOL=MAX(0.0_JPRB,(1.0_JPRB-ZLYSIC)**ZBM-ZRSFL/(ZINVTMST*RHOH2O*ZCONW1)) !Units -
+!       Saturation excess runoff
+        ZROS=ZRSFL/(ZINVTMST*RHOH2O)-MAX(ZWMAX-ZW,ZLIMRS)           !Units m
         IF (ZVOL.GT.0.0_JPRB) THEN
-          ZROS=ZROS+ZWMAX*ZVOL**ZB1
+!       VIC runoff
+          ZROS=ZROS+ZWMAX*ZVOL**ZB1                                 !Units m
         END IF
-        ZROS=MAX(ZROS,0.0_JPRB)
-        ZROT=ZROS*RHOH2O/ZTMST
+        ZROS=MAX(ZROS,0.0_JPRB)                                     !Units m
+        ZROT=ZROS*RHOH2O*ZINVTMST                                   !Units kg/m2/s
       ELSE
         ZROT=0.
       ENDIF
@@ -367,6 +368,7 @@ DO JL=KIDIA,KFDIA
     ELSE
 
 !          SURFACE RUNOFF DUE TO INFILTRATION RATE LIMIT.
+!          ----------------------------------------------
 
       ZDSURF=ZDMAX
       ZKSURF=RWCONSM(JS)
@@ -383,19 +385,13 @@ DO JL=KIDIA,KFDIA
 !          CONVECTIVE PRECIPITATION
       ZROC=MAX(0.0_JPRB,RPSFR*PTSFC(JL)-ZINFMAX)*ZPSFR
       ZROT=ZROL+ZROC
-      IF (LDEBUG) THEN
-      PRINT *,"ZROL,ZROC",ZROL,ZROC
-      PRINT *,"ZDSURF,ZKSURF",ZDSURF,ZKSURF
-      PRINT *,"RDMAXM",RDMAXM
-      PRINT *,"ZFF,ZF(:)",ZFF,ZF
-      PRINT *,"RDMINM",RDMINM
-      PRINT *,"ZINFMAX",ZINFMAX
-      ENDIF
-
     ENDIF
+
 !  Contribution of throughfall, melting, and runoff to the r.h.s.
     ZWSFL=PTSFL(JL)+PMSN(JL)+PTSFC(JL)-ZROT
 
+!*             TILE CONTRIBUTIONS
+!              ------------------
 !  Tile by tile contribution of evaporation to the r.h.s.
 !  Tile 3
     ZWSFL=ZWSFL+PFRTI(JL,3)*PEVAPTI(JL,3)-PEINTTI(JL,3)
@@ -425,11 +421,10 @@ DO JL=KIDIA,KFDIA
 
 !           RIGHT-HAND SIDE
     PRHSW(JL,1)=PTMST*(-ZK+ZWSFL*ZHOH2O)/RDAW(1)
-    IF (LDEBUG) PRINT *,"RHS ELEMENTS ZK,ZWSFL",ZK,ZWSFL
 
 !          BUDGETS AND RUN-OFF PROPERLY SCALED.
     PSAWGFL(JL,1)=RHOH2O*ZK
-    PROS(JL)=PTMST*ZROT
+    PROS(JL)=PTMST*ZROT                                 !Units kg/m2
     PFWEL1(JL)=PFWEL1(JL)+&
      & (PFRTI(JL,3)*PEVAPTI(JL,3)-PEINTTI(JL,3)+ZSAWEXT(JL,1)+&
      & PFRTI(JL,8)*PEVAPTI(JL,8)-PEINTTI(JL,8))
@@ -456,9 +451,6 @@ DO JK=2,KLEVS
         JS=KSOTY(JL)
         ZW=MAX(MAX(PWSAM1M(JL,JK),PWSAM1M(JL,JK+1)),RWRESTM(JS))
       ELSE
-! Set bottom drainage to higher class to mimic compactness
-! and mitigate water loss in sandy forested areas.
-!       JS=MIN(MAX(2_JPIM,KSOTY(JL)+1_JPIM),6_JPIM)
         JS=KSOTY(JL)
         ZW=MAX(PWSAM1M(JL,JK),RWRESTM(JS))
       ENDIF
@@ -472,7 +464,7 @@ DO JK=2,KLEVS
       ZWCONS=RWCONSM(JS)
       ZALPHA=RMVGALPHA(JS)
       IF (ZW.LE.(1.001*RWRESTM(JS))) THEN
-	    ZD=ZDMIN
+      ZD=ZDMIN
         ZK=0.0_JPRB
       ELSEIF ((ZW.GT.(1.001_JPRB*RWRESTM(JS))).AND.(ZW.LE.(0.999_JPRB*RWSATM(JS)))) THEN
         ZKD=ZWCONS*ZSE**ZLAM* &
@@ -495,7 +487,7 @@ DO JK=2,KLEVS
       ELSEIF ((ZWM.GT.RWRESTM(JS)).AND.(ZWM.LT.(0.999_JPRB*RWSATM(JS)))) THEN
         ZKMD=ZWCONS*ZSE**ZLAM*(1.0_JPRB-((1.0_JPRB-(ZSE**ZRMFAC))**ZMFAC))**2.0_JPRB
         ZKM=ZKMD
-	  ELSE 
+      ELSE 
         ZKM=RWCONSM(JS)
       ENDIF
           
@@ -513,6 +505,8 @@ DO JK=2,KLEVS
         ZKM=ZFFM*0.0_JPRB+(1.0_JPRB-ZFFM)*ZKM
       ENDIF
 
+!*             TILE CONTRIBUTIONS
+!              ------------------
 !  Tile by tile contribution of root extraction to the r.h.s.
 !  Tile 4
       ZEXTK=(PFRTI(JL,4)*PEVAPTI(JL,4)-PEINTTI(JL,4))*&
@@ -539,7 +533,6 @@ DO JK=2,KLEVS
 
 !           RIGHT-HAND SIDE
       PRHSW(JL,JK)=PTMST*(ZKM-ZK+ZWSFL*ZHOH2O)/RDAW(JK)
-      IF (LDEBUG) PRINT *,"RHS ELEMENTS ZK,ZKM,ZWSFL",ZK,ZKM,ZWSFL
 
 !          BUDGETS AND RUN-OFF PROPERLY SCALED.
       PSAWGFL(JL,JK)=RHOH2O*ZK
@@ -555,7 +548,7 @@ DO JK=2,KLEVS
   ENDDO
 ENDDO
 
-!*          4. DDH diagnostics
+!*          3. DDH diagnostics
 !              ---------------
 ! Soil water ans soil ice water
 DO JK=1,KLEVS
@@ -590,7 +583,7 @@ DO JK=1,KLEVS
   ENDDO
 ENDDO
 DO JL=KIDIA,KFDIA
-  PDHWLS(JL,1,6)=PDHWLS(JL,1,6)-ZTMST*PROS(JL)  
+  PDHWLS(JL,1,6)=PDHWLS(JL,1,6)-ZINVTMST*PROS(JL)  
 ENDDO
 
 ! Root extraction (<0) without condensation on tile 4 6 7 8
@@ -616,27 +609,6 @@ DO JL=KIDIA,KFDIA
   PDHWLS(JL,1,10)=ZCONDS(JL)
 ENDDO
 IF (LHOOK) CALL DR_HOOK('SRFWEXC_VG_MOD:SRFWEXC_VG',1,ZHOOK_HANDLE)
-
-IF (LDEBUG) THEN
-PRINT *,"INPUT:"
-PRINT *," PEVAPTI(:,:)",PEVAPTI
-PRINT *," PWSAM1M(:,:)",PWSAM1M
-PRINT *," PTSAM1M(:,:)",PTSAM1M
-PRINT *," PTSFC(:)",PTSFC
-PRINT *," PTSFL(:)",PTSFL
-PRINT *," PMSN(:)",PMSN
-PRINT *," PEMSSN(:)",PEMSSN
-PRINT *," PEINTTI(:,:)",PEINTTI
-PRINT *," PEVAPSNW(:)",PEVAPSNW
-
-PRINT *,"OUTPUT:"
-PRINT *," PFWEL1(:) ",PFWEL1
-PRINT *," PFWE234(:) ",PFWE234
-PRINT *," PROS(:) ",PROS
-PRINT *," PCFW(:,:) ",PCFW
-PRINT *," PRHSW(:,:) ",PRHSW
-PRINT *," PSAWGFL(:,:) ",PSAWGFL
-ENDIF
 
 END SUBROUTINE SRFWEXC_VG
 END MODULE SRFWEXC_VG_MOD

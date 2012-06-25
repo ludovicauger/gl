@@ -30,12 +30,18 @@ module L1B_GWD_ADS
   !      27-Nov-2008 Ch Desportes REALACC for bin thickness
   !      28-Nov-2008 J. de Kloe added a few more pairs of REALACC commands
   !                             for consistency
-  !      06-Jan-2008 J. de Kloe make some default int (which may be 8 bytes)
+  !      06-Jan-2009 J. de Kloe make some default int (which may be 8 bytes)
   !                             to 4 byte int conversions explicit
+  !      19-Feb-2009 J. de Kloe make an integer constant IntAl type to prevent
+  !                             an implicit conversion warning with g95
+  !      13-Jul-2009 J. de Kloe updated to L1B v5.04
+  !      04-Dec-2009 J. de Kloe fix error message at line 379
+  !      23-Mar-2010 J. de Kloe added Surface_not_found parameter
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i8_, real2txt
+  USE Numerics, only: i8_, real2txt, missing_real
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType, Construct_KVT_DateTime, &
        InitDateTime,  read_DateTime_from_bin_file, &
@@ -43,10 +49,12 @@ module L1B_GWD_ADS
        read_IntAuc_from_bin_file, IntAuc, missing_indicator_IntAuc, &
        read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
        int2txt, maxlen_DateTime_KVT, c_bytelen_IntAuc, c_bytelen_FAdoxy, &
-       read_Boolean_from_bin_file, c_bytelen_Bool, c_bytelen_DateTime
+       read_Boolean_from_bin_file, c_bytelen_Bool, c_bytelen_DateTime, &
+       maxlen_IntAuc, SetIntAuc
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
   USE ErrorHandler, only: no_error, error_programming, &
                           error_allocate, error_reading_file
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   !  #]
   !  #[ type definitions
   implicit none
@@ -62,13 +70,28 @@ module L1B_GWD_ADS
 
   ! this type was introduced in file version 5.00
   TYPE Common_Meas_GWD_Type
-     logical           :: Water_Surface
+     ! changed in v5.04 from logical to enumerated 1-byte value
+     !logical           :: Water_Surface
+     integer(IntAuc)   :: Surface
      logical           :: Ground_Wind_Detected
      TYPE(Ground_Bin_Properties_Type), &
           dimension(5) :: Ground_Bin_Properties
      real(FAdoxy)      :: Ground_Bin_Thickness_Above_DEM
      !                    1234567890123456789012345678901
   END TYPE Common_Meas_GWD_Type
+
+  ! possible values to fill the Surface field
+  integer(IntAuc), parameter :: Surface_undefined = 255
+  integer(IntAuc), parameter :: Surface_ACE       = 0
+  integer(IntAuc), parameter :: Surface_MSS       = 1
+  integer(IntAuc), parameter :: Surface_EGM96     = 2
+  integer(IntAuc), parameter :: Surface_SRTM30    = 3
+  integer(IntAuc), parameter :: Surface_not_found = 4
+  ! Acronymes used in this list:
+  ! ACE    : Altimeter Corrected Elevation
+  ! MSS    : Mean Sea Surface
+  ! EGM96  : Earth Gravity Model 1996
+  ! SRTM30 : Shuttle Radar Topography Mission 30m resolution
 
   TYPE Meas_GWD_Type ! see sec.2.5.3, table 3-73/3-75, of L1B_iodd 5.0
      ! These first 6 items are the old definition,
@@ -237,7 +260,10 @@ contains
     ! local variable
     integer :: n
 
-    Common_Meas_GWD%Water_Surface        = .false.
+    ! changed in v5.04 from logical to enumerated 1-byte value
+    !Common_Meas_GWD%Water_Surface        = .false.
+    Common_Meas_GWD%Surface        = Surface_undefined
+
     Common_Meas_GWD%Ground_Wind_Detected = .false.
     do n=1,size(Common_Meas_GWD%Ground_Bin_Properties)
        call Init_Ground_Bin_Properties(&
@@ -247,15 +273,40 @@ contains
 
   end subroutine Init_Common_Meas_GWD
     !  #]
-  subroutine Print_Common_Meas_GWD(Common_Meas_GWD)
+  subroutine Print_Common_Meas_GWD(Common_Meas_GWD,workaround_pre_5_04)
     !  #[
     TYPE(Common_Meas_GWD_type), intent(in) :: Common_Meas_GWD
+    logical, intent(in) :: workaround_pre_5_04
 
     ! local variables
     integer :: n
-    
-    print *,"...%Water_Surface                   = ",&
-         Common_Meas_GWD%Water_Surface
+
+    ! changed in v5.04 from logical to enumerated 1-byte value
+    if (workaround_pre_5_04) then
+       if (Common_Meas_GWD%Surface .eq. Surface_MSS) then
+          print *,"...%Water_Surface                   = .true."
+       else
+          print *,"...%Water_Surface                   = .false."
+       end if
+    else
+       select case (Common_Meas_GWD%Surface)
+       case(Surface_undefined)
+          print *,"...%Surface                         = Surface_undefined"
+       case(Surface_ACE)
+          print *,"...%Surface                         = Surface_ACE"
+       case(Surface_MSS)
+          print *,"...%Surface                         = Surface_MSS"
+       case(Surface_EGM96)
+          print *,"...%Surface                         = Surface_EGM96"
+       case(Surface_SRTM30)
+          print *,"...%Surface                         = Surface_SRTM30"
+       case(Surface_not_found)
+          print *,"...%Surface                         = Surface_not_found"
+       case default
+          print *,"...%Surface                         = [unknown value]"
+       end select
+    end if
+
     print *,"...%Ground_Wind_Detected            = ",&
          Common_Meas_GWD%Ground_Wind_Detected
     
@@ -267,32 +318,79 @@ contains
 
     print *,"REALACC(12)"
     
-    print *,"...%Ground_Bin_Thickness_Above_DEM  = ",&
-         Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM
+    if (missing_real(Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM)) then
+       print *,"...%Ground_Bin_Thickness_Above_DEM  = [missing]"
+    else
+       print *,"...%Ground_Bin_Thickness_Above_DEM  = ",&
+            Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM
+    end if
 
     print *,"ENDREALACC"
     
   end subroutine Print_Common_Meas_GWD
   !  #]
-  subroutine Read_Common_Meas_GWD(fileunit,Common_Meas_GWD,error_flag)
+  subroutine Read_Common_Meas_GWD(fileunit,Common_Meas_GWD,&
+                                  workaround_pre_5_04,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit   ! input
+    integer, intent(in)  :: fileunit            ! input
     TYPE(Common_Meas_GWD_type), &
-             intent(out) :: Common_Meas_GWD   ! result
-    integer, intent(out) :: error_flag ! result
+             intent(out) :: Common_Meas_GWD     ! result
+    logical, intent(in)  :: workaround_pre_5_04 ! input
+    integer, intent(out) :: error_flag          ! output
 
     ! local parameters
     logical         :: value_l
     real(FAdoxy)    :: value_FAdoxy
+    integer(IntAuc) :: value_IntAuc
+    character(len=maxlen_IntAuc) :: txt_IntAuc
     integer         :: n
  
     error_flag = no_error
 
-    ! read Common_Meas_GWD%Water_Surface
-    call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
-    IF (error_flag .ne. no_error) return
-    Common_Meas_GWD%Water_Surface = value_l
-    
+    if (workaround_pre_5_04) then
+       ! read Common_Meas_GWD%Water_Surface
+       call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
+       IF (error_flag .ne. no_error) return
+       ! changed in v5.04 from logical to enumerated 1-byte value
+       !Common_Meas_GWD%Water_Surface = value_l
+
+       ! I am not sure how to translate the old logical to the 4 new
+       ! possible cases, so this is just a gamble fro my side ... JK.
+       ! Should not be a problem since we dont use this field yet,
+       ! and the old definition will be phased put soon
+       if (value_l) then
+          Common_Meas_GWD%Surface = Surface_MSS
+       else
+          Common_Meas_GWD%Surface = Surface_EGM96
+       end if
+    else
+       ! read Common_Meas_GWD%Surface
+       call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       select case (value_IntAuc)
+       case (Surface_ACE) ! = 0
+          Common_Meas_GWD%Surface = Surface_ACE
+       case (Surface_MSS) ! = 1
+          Common_Meas_GWD%Surface = Surface_MSS
+       case (Surface_EGM96) ! = 2
+          Common_Meas_GWD%Surface = Surface_EGM96
+       case (Surface_SRTM30) ! = 3
+          Common_Meas_GWD%Surface = Surface_SRTM30
+       case (Surface_not_found) ! = 4
+          Common_Meas_GWD%Surface = Surface_not_found
+       case default ! all other values are not permitted
+          Common_Meas_GWD%Surface = Surface_undefined
+          call SetIntAuc(value_IntAuc,txt_IntAuc,error_flag)
+          call logmsg(log_error,"ERROR in Read_Common_Meas_GWD: "//&
+               "Common_Meas_GWD%Surface has an invalid value. It should be "//&
+               "one of [0,1,2,3] but the current value seems to be "//&
+               trim(txt_IntAuc))
+          error_flag = error_reading_file
+          return
+       end select
+    end if
+
     ! read Common_Meas_GWD%Ground_Wind_Detected
     call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
     IF (error_flag .ne. no_error) return
@@ -311,17 +409,26 @@ contains
     
   end subroutine Read_Common_Meas_GWD
     !  #]
-  function Get_ByteSize_Common_Meas_GWD(Common_Meas_GWD) &
+  function Get_ByteSize_Common_Meas_GWD(Common_Meas_GWD,workaround_pre_5_04) &
                                  result(c_bytesize)
     !  #[
     TYPE(Common_Meas_GWD_type), &
-         intent(in) :: Common_Meas_GWD ! input
-    integer(IntAl)  :: c_bytesize ! result
+             intent(in) :: Common_Meas_GWD     ! input
+    logical, intent(in) :: workaround_pre_5_04 ! input
+    integer(IntAl)      :: c_bytesize          ! result
 
-    c_bytesize = c_bytelen_Bool*2 + &
+    c_bytesize = c_bytelen_Bool*2_IntAl + &
                  Get_ByteSize_Ground_Bin_Prop()*&
                  int(size(Common_Meas_GWD%Ground_Bin_Properties),IntAl)+ &
                  c_bytelen_FAdoxy   ! 3 items and 5 structs
+
+    if (.not. workaround_pre_5_04) then
+       ! the first item was changed from boolean to IntAuc 
+       ! in version 5.04. This does not change the size of this
+       ! datablock, but for consistency, do the math anyway
+       c_bytesize = c_bytesize - c_bytelen_Bool + c_bytelen_IntAuc
+    end if
+
     ! typical sizes
     ! memory size = 4*2+34*5+8 = 186 bytes
     ! file   size = 1*2+33*5+8 = 175
@@ -350,10 +457,11 @@ contains
 
   end subroutine Init_Meas_GWD
     !  #]
-  subroutine Print_Meas_GWD(Meas_GWD,workaround_pre_5_00)
+  subroutine Print_Meas_GWD(Meas_GWD,workaround_pre_5_00,workaround_pre_5_04)
     !  #[
     TYPE(Meas_GWD_type), intent(in) :: Meas_GWD
     logical,             intent(in) :: workaround_pre_5_00
+    logical,             intent(in) :: workaround_pre_5_04
 
     ! local variables
     character(len=13) :: txt
@@ -387,21 +495,25 @@ contains
        ! new items
 
        print *,"...%Mie_Meas_GWD"
-       call Print_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD)
+       call Print_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD,&
+                                  workaround_pre_5_04)
 
        print *,"...%Rayleigh_Meas_GWD"
-       call Print_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
+       call Print_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD,&
+                                  workaround_pre_5_04)
 
     end if
 
   end subroutine Print_Meas_GWD
     !  #]
   subroutine Read_Meas_GWD(fileunit,Meas_GWD,&
-                           workaround_pre_5_00,error_flag)
+                           workaround_pre_5_00,workaround_pre_5_04,&
+                           error_flag)
     !  #[
     integer,             intent(in)  :: fileunit   ! input
     TYPE(Meas_GWD_type), intent(out) :: Meas_GWD   ! result
     logical,             intent(in)  :: workaround_pre_5_00
+    logical,             intent(in)  :: workaround_pre_5_04
     integer,             intent(out) :: error_flag ! result
 
     ! local parameters
@@ -460,21 +572,23 @@ contains
        ! new items
 
        call Read_Common_Meas_GWD(fileunit,Meas_GWD%Mie_Meas_GWD,&
-                                 error_flag)
+                                 workaround_pre_5_04,error_flag)
        IF (error_flag .ne. no_error) return
 
        call Read_Common_Meas_GWD(fileunit,Meas_GWD%Rayleigh_Meas_GWD,&
-                                 error_flag)
+                                 workaround_pre_5_04,error_flag)
        IF (error_flag .ne. no_error) return
     end if
 
   end subroutine Read_Meas_GWD
     !  #]
-  function Get_ByteSize_Meas_GWD(Meas_GWD, workaround_pre_5_00) &
+  function Get_ByteSize_Meas_GWD(Meas_GWD, workaround_pre_5_00, &
+                                 workaround_pre_5_04) &
                                  result(c_bytesize)
     !  #[
     TYPE(Meas_GWD_type), intent(in) :: Meas_GWD ! input
     logical, intent(in)  :: workaround_pre_5_00 ! input
+    logical, intent(in)  :: workaround_pre_5_04 ! input
     integer(IntAl)       :: c_bytesize ! result
 
     if (workaround_pre_5_00) then
@@ -486,8 +600,10 @@ contains
        ! memory size = 4*2+2*2+8*2 = 28 bytes
        ! file   size = 1*2+1*2+8*2 = 20 bytes
     else
-        c_bytesize = Get_ByteSize_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD) + &
-                     Get_ByteSize_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
+        c_bytesize = Get_ByteSize_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD,&
+                                                  workaround_pre_5_04) + &
+                     Get_ByteSize_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD,&
+                                                  workaround_pre_5_04)
 
         ! typical sizes
         ! memory size = 186*2 = 372 bytes
@@ -668,10 +784,11 @@ contains
 
   end subroutine Delete_L1B_GWD_ADS
     !  #]
-  subroutine Print_L1B_GWD_ADS(GWD_ADS,workaround_pre_5_00)
+  subroutine Print_L1B_GWD_ADS(GWD_ADS,workaround_pre_5_00,workaround_pre_5_04)
     !  #[
     TYPE(L1B_GWD_ADS_type), pointer :: GWD_ADS
     logical, intent(in)             :: workaround_pre_5_00
+    logical, intent(in)             :: workaround_pre_5_04
 
     ! local variables
     integer           :: m, s
@@ -722,7 +839,8 @@ contains
             " [printing first and last one]"
        DO m=1,s,s-1
           print "(' GWD_ADS%Meas_GWD(',i2.2,')%...')",m
-          call Print_Meas_GWD(GWD_ADS%Meas_GWD(m),workaround_pre_5_00)
+          call Print_Meas_GWD(GWD_ADS%Meas_GWD(m),workaround_pre_5_00,&
+                              workaround_pre_5_04)
        END DO
     ELSE
        print *,"GWD_ADS%Meas_GWD(:) = [NOT ASSOCIATED]"
@@ -777,7 +895,8 @@ contains
     !  #]
   subroutine Read_L1B_GWD_ADS(GWD_DSD,fileunit,which_DS,N_Meas_Max,&
                               GWD_ADS,error_flag, &
-                              workaround_pre_1_08, workaround_pre_5_00)
+                              workaround_pre_1_08, workaround_pre_5_00,&
+                              workaround_pre_5_04)
     !  #[
     TYPE(DSD_type),         pointer     :: GWD_DSD      ! input
     integer,                intent(in)  :: fileunit     ! input
@@ -786,8 +905,9 @@ contains
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS      ! result
     integer,                intent(out) :: error_flag   ! result
-    logical,                intent(in)  :: workaround_pre_1_08   ! input
+    logical,                intent(in)  :: workaround_pre_1_08 ! input
     logical,                intent(in)  :: workaround_pre_5_00 ! input
+    logical,                intent(in)  :: workaround_pre_5_04 ! input
    
     ! local variables
     integer(i8_)      :: pos, endpos
@@ -900,7 +1020,8 @@ contains
     ! upto 67 structs of 20 bytes each, total: 1340 bytes
     DO m=1,N_Meas_Max ! 67
        call Read_Meas_GWD(fileunit,GWD_ADS%Meas_GWD(m),&
-                          workaround_pre_5_00, error_flag)
+                          workaround_pre_5_00, workaround_pre_5_04, &
+                          error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -1015,11 +1136,13 @@ contains
 
   end subroutine Read_L1B_GWD_ADS
     !  #]
-  function Get_ByteSize_L1B_GWD_ADS(GWD_ADS, workaround_pre_5_00) &
+  function Get_ByteSize_L1B_GWD_ADS(GWD_ADS, workaround_pre_5_00,&
+                                    workaround_pre_5_04) &
                                     result(c_bytesize)
     !  #[
     TYPE(L1B_GWD_ADS_type), pointer :: GWD_ADS  ! input
     logical, intent(in)  :: workaround_pre_5_00 ! input
+    logical, intent(in)  :: workaround_pre_5_04 ! input
     integer(IntAl)       :: c_bytesize          ! result
 
     c_bytesize = c_bytelen_DateTime + &
@@ -1029,7 +1152,8 @@ contains
                  Get_ByteSize_Validation_Criter() + &
                  int(size(GWD_ADS%Meas_GWD),IntAl)*&
                  Get_ByteSize_Meas_GWD(GWD_ADS%Meas_GWD(1), &
-                                       workaround_pre_5_00) + &
+                                       workaround_pre_5_00,&
+                                       workaround_pre_5_04) + &
                  c_bytelen_FAdoxy*2_IntAl
 
     if (.not. workaround_pre_5_00) then

@@ -1,23 +1,5 @@
 SUBROUTINE NNMI2AD(KTYPE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
- & NCPEC2   ,NTMAX    ,NTPEC2     
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP,SP5A3, SP5A2
-USE YOMLAP   , ONLY : NASM0    ,NSTREL
-USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,&
- & LRPIMP   ,LTRANS   ,LSPNDG  
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : NSTTYP   
-USE YOMCT0   , ONLY : NSTART
-USE YOMCT1   , ONLY : N1SDI
-USE YOMCT3   , ONLY : NSTEP
-USE YOMMUL   , ONLY : N
-USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
-
 !**** *NNMI2AD* - Adjoint of 2D NMI for S.W.M.
 
 !     Purpose.   To perform the adjoint of non-linear normal mode
@@ -44,6 +26,8 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 !     Externals.  STEPOAD  - compute the tendencies
 !     ----------  MOPRJMAD - project on gravity modes
+!                 TRAGEOAD - transformation between the two spheres
+!                          (real to transformed, or reverse path)
 !                 SPNORM   - compute norms in spectral space (one level)
 !                 MVTENDAD - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT  - ALLOCATE SPACE FOR SPECTRAL TENDENCIES
@@ -75,6 +59,24 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Aug 2009): prune TRAGEO.
 !***************************************************************************
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
+ & NCPEC2   ,NTMAX    ,NTPEC2     
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP,SP5A3, SP5A2
+USE YOMLAP   , ONLY : NASM0    ,NSTREL
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,&
+ & LRPIMP   ,LTRANS   ,LSPNDG  
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMGEM   , ONLY : NSTTYP   
+USE YOMCT0   , ONLY : NSTART
+USE YOMCT1   , ONLY : N1SDI
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMUL   , ONLY : N
+USE YOMVAR   , ONLY : LTRREF
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 IMPLICIT NONE
 

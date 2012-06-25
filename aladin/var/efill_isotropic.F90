@@ -71,6 +71,8 @@ USE YOMMP    , ONLY : MYSETB   ,NSTA     ,&
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -80,6 +82,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P1DG(KFLEV,KSTART:KEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P2DL(KFLEV,KSPEC) 
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDSPACE 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZTAB(:,:), ZTABISO(:,:)
 
 REAL(KIND=JPRB) :: ZKSTAR, ZR
@@ -88,13 +93,16 @@ INTEGER(KIND=JPIM) :: JM, JN, IK1, IK2, JSP, IN, IM, JLON, JGLG, IR1, IR2, IROF,
  & ISTLON, IENDLON, JGLL, INCR, JLEV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "fkstar.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EFILL_ISOTROPIC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 P2DL=0.0_JPRB
 
 IF (CDSPACE == 'SP' .OR. CDSPACE == 'SF') THEN
@@ -212,5 +220,6 @@ ELSE
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EFILL_ISOTROPIC',1,ZHOOK_HANDLE)
 END SUBROUTINE EFILL_ISOTROPIC

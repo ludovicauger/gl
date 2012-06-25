@@ -56,25 +56,36 @@ USE COMPENSATED_SUMMATION_MOD, ONLY : COMPENSATED_SUM, COMPENSATED_SUM_OMP, &
                                 & COMPENSATED_DOT_PRODUCT, &
                                 & COMPENSATED_DOT_PRODUCT_OMP
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE, MPL_ALLGATHERV, MPL_MYRANK, MPL_NPROC, &
-                     & MPL_MESSAGE
+                     & MPL_MESSAGE, MPL_SEND, MPL_RECV, MPL_WAIT, &
+                     & JP_NON_BLOCKING_STANDARD
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 SAVE
 PRIVATE
-PUBLIC ORDER_INDEP_GLOBAL_SUM, &
-     & ORDER_INDEP_LOCAL_SUM,  &
+PUBLIC ORDER_INDEP_LOCAL_SUM, &
+     & ORDER_INDEP_GLOBAL_SUM, &
+     & ORDER_INDEP_GLOBAL_SUM2, &
+     & ORDER_INDEP_ALLREDUCE, &
      & ORDER_INDEP_DOT_PRODUCT
+
+INTERFACE ORDER_INDEP_LOCAL_SUM
+  MODULE PROCEDURE ORDER_INDEP_LOCAL_SUM
+END INTERFACE
 
 INTERFACE ORDER_INDEP_GLOBAL_SUM
   MODULE PROCEDURE ORDER_INDEP_GLOBAL_SUM
 END INTERFACE
 
-INTERFACE ORDER_INDEP_DOT_PRODUCT
-  MODULE PROCEDURE ORDER_INDEP_DOT_PRODUCT
+INTERFACE ORDER_INDEP_GLOBAL_SUM2
+  MODULE PROCEDURE ORDER_INDEP_GLOBAL_SUM2
 END INTERFACE
 
-INTERFACE ORDER_INDEP_LOCAL_SUM
-  MODULE PROCEDURE ORDER_INDEP_LOCAL_SUM
+INTERFACE ORDER_INDEP_ALLREDUCE
+  MODULE PROCEDURE ORDER_INDEP_ALLREDUCE
+END INTERFACE
+
+INTERFACE ORDER_INDEP_DOT_PRODUCT
+  MODULE PROCEDURE ORDER_INDEP_DOT_PRODUCT
 END INTERFACE
 
 CONTAINS
@@ -252,9 +263,9 @@ FUNCTION ORDER_INDEP_GLOBAL_SUM (PIN,KNG,LD_ABORT_IFNOT_REPROD, LD_OPENMP)
 !
 !   KNG                  - INTENT(IN) - Global length of array.
 !                 
-!   LD_ABORT_IFNOT_REPRO - INTENT(IN) - Defines behaviour in case
-!                                       a reproducible result cannot
-!                                       be guaranteed.
+!   LD_ABORT_IFNOT_REPROD - INTENT(IN) - Defines behaviour in case
+!                                        a reproducible result cannot
+!                                        be guaranteed.
 !
 !   LD_OPENMP            - INTENT(IN) - Use OpenMP parallelization.
 !              
@@ -341,6 +352,7 @@ ALLOCATE (ZBUFFG(INPROC*SIZE(ZBUFFL)))
 ALLOCATE (ZPSUMS(INPROC))
 ALLOCATE (ZPERRS(INPROC))
 ALLOCATE (ZPCORS(INPROC))
+ALLOCATE (IRECVCOUNTS(INPROC))
 
 ZOLDERR = HUGE(ZERR)
 
@@ -379,13 +391,11 @@ K_LOOP: DO
 
   IF (INPROC>1) then
 !-- could use MPL_ALLGATHER here, if it existed!
-    ALLOCATE (IRECVCOUNTS(INPROC))
 
     IRECVCOUNTS(:) = SIZE(ZBUFFL)
 
     CALL MPL_ALLGATHERV (ZBUFFL,ZBUFFG,IRECVCOUNTS, &
                        & CDSTRING='ORDER_INDEP_GLOBAL_SUM')
-    DEALLOCATE (IRECVCOUNTS)
 
     DO J=1,INPROC
       ZPSUMS(J) = ZBUFFG(1+(J-1)*SIZE(ZBUFFL))
@@ -463,6 +473,7 @@ ENDDO K_LOOP
 
 ORDER_INDEP_GLOBAL_SUM = ROUND (ZRES)
 
+DEALLOCATE (IRECVCOUNTS)
 DEALLOCATE (ZPCORS)
 DEALLOCATE (ZPERRS)
 DEALLOCATE (ZPSUMS)
@@ -473,6 +484,437 @@ IF (LHOOK) CALL DR_HOOK ('ORDER_INDEPENDENT_SUMMATION_MOD:ORDER_INDEP_GLOBAL_SUM
                       &  1,ZHOOK_HANDLE)
 
 END FUNCTION ORDER_INDEP_GLOBAL_SUM
+
+SUBROUTINE ORDER_INDEP_GLOBAL_SUM2 (PIN,POUT,KNVEC,KDIM,KNL,LD_ABORT_IFNOT_REPROD,LD_OPENMP)
+
+!-----------------------------------------------------------------
+!
+!  This is a vector version of ORDER_INDEP_GLOBAL_SUM, which 
+!  returns a vector of accurate global sums of the elements of matrix
+!  PIN along dimension KDIM. The  sum is bit-reproducible for any
+!  distribution of PIN over  threads and tasks, and is independent of
+!  the ordering of the elements of PIN.
+!
+!  NB: PIN is unmodified on return
+!
+! Arguments:
+! ----------
+!
+! Required:
+!
+!   PIN                  - INTENT(IN)  - The array to be summed.
+!
+!   POUT                 - INTENT(OUT) - The vector with sums
+!
+!   KDIM                 - INTENT(IN)  - The dimension to sum along.
+!
+!   KNL                  - INTENT(IN)  - Local lengths of vectors.
+!                 
+!
+! Optional:
+!
+!   LD_ABORT_IFNOT_REPROD - INTENT(IN) - Defines behaviour in case
+!                                        a reproducible result cannot
+!                                        be guaranteed.
+!
+!   LD_OPENMP            - INTENT(IN)  - Use OpenMP parallelization.
+!              
+!
+! Algorithm:
+! ----------
+!
+!  The algorithm is based on Ogita et al. (2005) SIAM J. Sci. Computing,
+!  Vol.26, No.6, pp1955-1988. This is based in turn on an algorithm
+!  by Knuth (1969, seminumerical algorithms).
+!
+!  This version adds a second layer of parallelism on top of that
+!  provided by COMPENSATED_SUM_OMP. It iterates the compensated 
+!  summation until the result is guaranteed to be within 4*eps
+!  of the true sum. It then rounds the result to the nearest
+!  floating-point number whose last three bits are zero, thereby
+!  guaranteeing an order-independent result.
+!
+!  Author: Tomas Wilhelmsson ECMWF 2010/03/30
+!
+!-----------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB),              INTENT(IN)  :: PIN(:,:)
+REAL(KIND=JPRB),              INTENT(OUT) :: POUT(KNVEC)
+INTEGER(KIND=JPIM),           INTENT(IN)  :: KNVEC
+INTEGER(KIND=JPIM),           INTENT(IN)  :: KDIM
+INTEGER(KIND=JPIM),           INTENT(IN)  :: KNL(KNVEC)
+LOGICAL,            OPTIONAL, INTENT(IN)  :: LD_ABORT_IFNOT_REPROD, LD_OPENMP
+
+INTEGER(KIND=JPIM) :: J,JL,JP,IBUFLEN,INVEC,INPROC,ING(KNVEC)
+REAL(KIND=JPRB), DIMENSION(KNVEC) :: ZCORR,ZERR,ZOLDERR,ZBETA,ZRES
+REAL(KIND=JPRB), ALLOCATABLE :: ZPSUMS(:,:),ZPERRS(:,:),ZPCORS(:,:), &
+                              & ZBUFFL(:),ZBUFFG(:),ZP(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IRECVCOUNTS(:)
+LOGICAL :: LLABORT, LL_OPENMP, LLDONE(KNVEC)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM), SAVE :: INMSG=0
+
+INTEGER(KIND=JPIM), EXTERNAL :: N_PRECISION
+
+IF (LHOOK) CALL DR_HOOK ('ORDER_INDEPENDENT_SUMMATION_MOD:ORDER_INDEP_GLOBAL_SUM2', &
+                      &  0,ZHOOK_HANDLE)
+
+IF (KDIM<1 .OR. KDIM>2) THEN
+  CALL MPL_MESSAGE (CDMESSAGE='Invalid KDIM value', &
+                  & CDSTRING='ORDER_INDEP_GLOBAL_SUM2',LDABORT=.TRUE.)
+ENDIF
+
+INPROC = MPL_NPROC()
+
+IF (PRESENT(LD_ABORT_IFNOT_REPROD)) THEN
+  LLABORT = LD_ABORT_IFNOT_REPROD
+ELSE
+  LLABORT = .TRUE.
+ENDIF
+
+IF (PRESENT(LD_OPENMP)) THEN
+  LL_OPENMP = LD_OPENMP
+ELSE
+  LL_OPENMP = .TRUE.
+ENDIF
+
+!--- global lengths of vectors (needed for error bound calculation)
+
+ING(:) = KNL(:)
+IF (INPROC>1) THEN
+  CALL MPL_ALLREDUCE (ING,'SUM',CDSTRING='ORDER_INDEP_GLOBAL_SUM2')
+ENDIF
+
+IF (ANY(REAL(2*ING(:),JPRB)*EPSILON(ZRES) >= 1.0)) THEN
+  CALL MPL_MESSAGE (CDMESSAGE='n is too large to guarantee error bounds', &
+                  & CDSTRING='ORDER_INDEP_GLOBAL_SUM2',LDABORT=.TRUE.)
+ENDIF
+
+IBUFLEN=3
+
+ALLOCATE (ZP(MAX(MAXVAL(KNL),1_JPIM),KNVEC))
+ALLOCATE (ZBUFFL(IBUFLEN*KNVEC))
+ALLOCATE (ZBUFFG(INPROC*IBUFLEN*KNVEC))
+ALLOCATE (ZPSUMS(INPROC,KNVEC))
+ALLOCATE (ZPERRS(INPROC,KNVEC))
+ALLOCATE (ZPCORS(INPROC,KNVEC))
+ALLOCATE (IRECVCOUNTS(INPROC))
+
+ZOLDERR(:) = HUGE(ZERR)
+LLDONE(:)  = .FALSE. 
+
+!--- Copy the input array. This avoids some tricky indexing, at the
+!--- expense of some inefficency.
+
+
+DO J=1,KNVEC
+  IF (KNL(J)>0) THEN
+    IF (KDIM==1) ZP(1:KNL(J),J) = PIN(1:KNL(J),J) 
+    IF (KDIM==2) ZP(1:KNL(J),J) = PIN(J,1:KNL(J)) 
+  ELSE
+    ZP(1,J) = 0.0_JPRB
+  ENDIF
+ENDDO
+  
+K_LOOP: DO
+
+!--- transform local arrays
+
+  JL=0
+  DO J=1,KNVEC
+    IF (KNL(J)>0 .AND. .NOT. LLDONE(J)) THEN
+      IF (LL_OPENMP) THEN
+        CALL COMPENSATED_SUM_OMP (ZP(:,J),KNL(J),ZCORR(J),ZERR(J))
+      ELSE
+        CALL COMPENSATED_SUM     (ZP(:,J),KNL(J),ZCORR(J),ZERR(J))
+      ENDIF
+    ENDIF
+
+!--- gather partial sums and error bounds to all processors
+
+    ZBUFFL(JL+1) = ZP(MAX(KNL(J),1_JPIM),J)
+
+    IF (KNL(J)>0) THEN
+      ZBUFFL(JL+2) = ZERR(J)
+      ZBUFFL(JL+3) = ZCORR(J)
+    ELSE
+      ZBUFFL(JL+2) = 0.0_JPRB
+      ZBUFFL(JL+3) = 0.0_JPRB
+    ENDIF
+    JL = JL + IBUFLEN
+  ENDDO
+
+  IF (INPROC>1) THEN
+!-- could use MPL_ALLGATHER here, if it existed!
+
+    IRECVCOUNTS(:) = SIZE(ZBUFFL)
+
+    CALL MPL_ALLGATHERV (ZBUFFL,ZBUFFG,IRECVCOUNTS, &
+                       & CDSTRING='ORDER_INDEP_GLOBAL_SUM2')
+
+    DO JP=1,INPROC
+      JL = 0
+      DO J = 1,KNVEC
+        ZPSUMS(JP,J) = ZBUFFG(JL+1+(JP-1)*SIZE(ZBUFFL))
+        ZPERRS(JP,J) = ZBUFFG(JL+2+(JP-1)*SIZE(ZBUFFL))
+        ZPCORS(JP,J) = ZBUFFG(JL+3+(JP-1)*SIZE(ZBUFFL))
+        JL = JL + IBUFLEN
+      ENDDO
+    ENDDO
+  ELSE
+    JL = 0
+    DO J = 1,KNVEC
+      ZPSUMS(1,J) = ZBUFFL(JL+1)
+      ZPERRS(1,J) = ZBUFFL(JL+2)
+      ZPCORS(1,J) = ZBUFFL(JL+3)
+    ENDDO
+  ENDIF
+
+!--- transform partial sums
+
+  DO J = 1,KNVEC
+    IF (LLDONE(J)) CYCLE
+
+    CALL COMPENSATED_SUM (ZPSUMS(:,J),INPROC,ZCORR(J),ZERR(J))
+    ZERR(J)  = ZERR(J)  + SUM(ZPERRS(:,J))
+    ZCORR(J) = ZCORR(J) + SUM(ZPCORS(:,J))
+    
+!--- Calculate final result
+
+    ZRES(J) = ZPSUMS(INPROC,J) + ZCORR(J)
+
+!--- Calculate error bound. This is corollary 4.7 from Ogita et al. (2005)
+
+    ZBETA(J) = ZERR(J)*(REAL(2*ING(J),JPRB)*EPSILON(ZRES(J))) &
+       & /(1.0_JPRB - REAL(2*ING(J),JPRB)*EPSILON(ZRES(J)))
+
+    ZERR(J) = EPSILON(ZRES(J))*ABS(ZRES(J)) &
+     & +(ZBETA(J) + ( 2.0_JPRB*EPSILON(ZRES(J))*EPSILON(ZRES(J))*ABS(ZRES(J)) &
+     &            +3.0_JPRB*TINY(ZRES(J))))
+
+!--- update the last element of the local array
+
+    ZP(MAX(KNL(J),1_JPIM),J) = ZPSUMS(MPL_MYRANK(),J)
+  ENDDO
+
+!--- exit if the global error is small enough
+
+  LLDONE(:) = (ZERR(:)<4.0_JPRB*SPACING(ZRES(:))) .OR. LLDONE(:)
+
+  IF (ALL(LLDONE(:))) EXIT K_LOOP
+
+!--- Take appropriate action if ZRES cannot be sufficiently refined.
+
+  DO J = 1,KNVEC
+    IF (ZERR(J) >= ZOLDERR(J) .AND. .NOT. LLDONE(J)) THEN
+      INMSG=INMSG+1
+
+      IF (INMSG<=100) THEN
+        CALL MPL_MESSAGE ( &
+          & CDMESSAGE= 'ORDER_INDEP_GLOBAL_SUM2: FALIED TO REFINE SUM', &
+          & CDSTRING='ORDER_INDEP_GLOBAL_SUM2')
+        CALL MPL_MESSAGE ( &
+          & CDMESSAGE='WARNING: POSSIBLITY OF NON-REPRODUCIBLE RESULTS',&
+          & CDSTRING='ORDER_INDEP_GLOBAL_SUM2')
+      ENDIF
+      
+      IF (INMSG==100) THEN
+        CALL MPL_MESSAGE ( &
+          & CDMESSAGE='ORDER_INDEP_GLOBAL_SUM2: INMSG>100. OUTPUT SUPPRESSED',&
+          & CDSTRING='ORDER_INDEP_GLOBAL_SUM2')
+      ENDIF
+
+      IF (LLABORT) THEN
+        CALL MPL_MESSAGE (CDMESSAGE= &
+          & 'ABORT BECAUSE LD_ABORT_IFNOT_REPROD WAS SET', &
+          & CDSTRING='ORDER_INDEP_GLOBAL_SUM2',LDABORT=.TRUE.)
+      ENDIF
+    ENDIF
+
+    ZOLDERR(J) = ZERR(J)
+  ENDDO
+
+ENDDO K_LOOP
+
+!--- At this stage, we have guaranteed that ZRES less than 4*EPS
+!--- away from the exact sum. There are only four floating point
+!--- numbers in this range. So, if we find the nearest number that
+!--- has its last three bits zero, then we have a reproducible result.
+
+DO J=1,KNVEC
+  POUT(J) = ROUND (ZRES(J))
+ENDDO
+
+DEALLOCATE (IRECVCOUNTS)
+DEALLOCATE (ZPCORS)
+DEALLOCATE (ZPERRS)
+DEALLOCATE (ZPSUMS)
+DEALLOCATE (ZBUFFG)
+DEALLOCATE (ZBUFFL)
+DEALLOCATE (ZP)
+
+IF (LHOOK) CALL DR_HOOK ('ORDER_INDEPENDENT_SUMMATION_MOD:ORDER_INDEP_GLOBAL_SUM2', &
+                      &  1,ZHOOK_HANDLE)
+
+END SUBROUTINE ORDER_INDEP_GLOBAL_SUM2
+
+SUBROUTINE ORDER_INDEP_ALLREDUCE (PIN,POUT,LD_ABORT_IFNOT_REPROD,LD_OPENMP)
+
+!-----------------------------------------------------------------
+!
+!  Returns in POUT an accurate global sum of the elements of PIN across tasks. 
+!  This has a similar functionality to MPL_allreduce where an array is supplied
+!  and we want the individual elements of the array to be summed across tasks.
+!  This is different to ORDER_INDEP_GLOBAL_SUM where PIN is considered part of
+!  a global array.
+!
+! Arguments:
+! ----------
+!
+! Required:
+!
+!   PIN                  - INTENT(IN) - input array to be summed.
+!   POUT                 - INTENT(OUT) - output array of same size
+!
+!
+! Optional:
+!
+!   LD_ABORT_IFNOT_REPROD - INTENT(IN) - Defines behaviour in case
+!                                        a reproducible result cannot
+!                                        be guaranteed.
+!
+!   LD_OPENMP            - INTENT(IN) - Use OpenMP parallelization.
+!              
+!
+!  Author: George Mozdzynski ECMWF June 2009
+!
+!-----------------------------------------------------------------
+
+IMPLICIT NONE
+  
+REAL(KIND=JPRB) :: ORDER_INDEP_GLOBAL_SUM
+  
+REAL(KIND=JPRB),             INTENT(IN) :: PIN(:)
+REAL(KIND=JPRB),             INTENT(OUT):: POUT(:)
+LOGICAL,           OPTIONAL, INTENT(IN) :: LD_ABORT_IFNOT_REPROD, LD_OPENMP
+
+INTEGER(KIND=JPIM) :: INPROC,MYPROC,IN,ITAG,I,J,IR
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICOUNT(:),IND(:),IREQ(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUFF(:),ZIN(:),ZOUT(:)
+REAL(KIND=JPRB) :: ZDUM(2)
+
+LOGICAL :: LLABORT, LL_OPENMP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK ('ORDER_INDEPENDENT_SUMMATION_MOD:ORDER_INDEP_ALLREDUCE', &
+                      &  0,ZHOOK_HANDLE) 
+
+INPROC = MPL_NPROC()
+
+IF (PRESENT(LD_ABORT_IFNOT_REPROD)) THEN
+  LLABORT = LD_ABORT_IFNOT_REPROD
+ELSE
+  LLABORT = .TRUE.
+ENDIF
+
+IF (PRESENT(LD_OPENMP)) THEN
+  LL_OPENMP = LD_OPENMP
+ELSE
+  LL_OPENMP = .TRUE.
+ENDIF
+
+IF( SIZE(PIN) /= SIZE(POUT) )THEN
+  CALL MPL_MESSAGE (CDMESSAGE='SIZE(PIN) /= SIZE(POUT)', &
+                  & CDSTRING='ORDER_INDEP_ALLREDUCE',LDABORT=.TRUE.)
+ENDIF
+
+IN = SIZE(PIN)
+
+IF (INPROC==1) then
+  POUT(:)=PIN(:)
+ELSE
+  ITAG=1234
+  ALLOCATE(ICOUNT(INPROC))
+  ICOUNT(:) = 0
+
+! Determine distribution of input array over tasks
+
+  DO J=1,IN
+    I=MOD(J-1,INPROC)+1
+    ICOUNT(I)=ICOUNT(I)+1
+  ENDDO
+  ALLOCATE(IND(INPROC))
+  IND(:)=0
+  IND(1)=1
+  DO J=2,INPROC
+    IND(J)=IND(J-1)+ICOUNT(J-1)
+  ENDDO
+  MYPROC = MPL_MYRANK()
+  ALLOCATE(ZBUFF(ICOUNT(MYPROC)*INPROC))
+  ALLOCATE(IREQ(2*INPROC))
+  ALLOCATE(ZIN(INPROC))
+
+! Distribute input array over tasks
+
+  IR=0
+  IF(ICOUNT(MYPROC) /= 0)THEN
+    DO J=1,INPROC
+      IR=IR+1
+      CALL MPL_RECV (ZBUFF((J-1)*ICOUNT(MYPROC)+1:J*ICOUNT(MYPROC)),&
+                    &KSOURCE=J,&
+                    &KTAG=ITAG,&
+                    &KMP_TYPE=JP_NON_BLOCKING_STANDARD,&
+                    &KREQUEST=IREQ(IR),&
+                    &CDSTRING='ORDER_INDEP_ALLREDUCE')
+    ENDDO
+  ENDIF
+  DO J=1,INPROC
+    IF(ICOUNT(J) /= 0)THEN
+      IR=IR+1
+      CALL MPL_SEND(PIN(IND(J):IND(J)+ICOUNT(J)-1),&
+                   &KDEST=J,&
+                   &KTAG=ITAG,&
+                   &KMP_TYPE=JP_NON_BLOCKING_STANDARD,&
+                   &KREQUEST=IREQ(IR),&
+                   &CDSTRING='ORDER_INDEP_ALLREDUCE')
+    ENDIF
+  ENDDO
+  IF(IR > 0)THEN
+    CALL MPL_WAIT(ZDUM,KREQUEST=IREQ(1:IR),&
+                 &CDSTRING='ORDER_INDEP_ALLREDUCE')
+  ENDIF
+
+! Perform local order independent sums for myproc's part of input array
+
+  ALLOCATE(ZOUT(IN))
+  DO J=1,ICOUNT(MYPROC)
+    DO I=1,INPROC
+      ZIN(I)=ZBUFF((I-1)*ICOUNT(MYPROC)+J)
+    ENDDO
+    ZOUT(J)=ORDER_INDEP_LOCAL_SUM(ZIN,LLABORT,LL_OPENMP)
+  ENDDO
+
+! Gather results of order independent sums over tasks
+
+  CALL MPL_ALLGATHERV (ZOUT(1:ICOUNT(MYPROC)),POUT,ICOUNT, &
+                     & CDSTRING='ORDER_INDEP_ALLREDUCE')
+
+  DEALLOCATE (ICOUNT)
+  DEALLOCATE (IND)
+  DEALLOCATE (IREQ)
+  DEALLOCATE (ZBUFF)
+  DEALLOCATE (ZIN)
+  DEALLOCATE (ZOUT)
+
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK ('ORDER_INDEPENDENT_SUMMATION_MOD:ORDER_INDEP_ALLREDUCE', &
+                      &  1,ZHOOK_HANDLE)
+
+END SUBROUTINE ORDER_INDEP_ALLREDUCE
 
 FUNCTION ORDER_INDEP_DOT_PRODUCT (P1,P2,PW,KNG,LD_ABORT_IFNOT_REPROD, &
                                 & LD_OPENMP)
@@ -615,6 +1057,7 @@ ALLOCATE (ZBUFFG(INPROC*SIZE(ZBUFFL)))
 ALLOCATE (ZPSUMS(INPROC))
 ALLOCATE (ZPERRS(INPROC))
 ALLOCATE (ZPCORS(INPROC))
+ALLOCATE (IRECVCOUNTS(INPROC))
 
 ZOLDERR = HUGE(ZERR)
 
@@ -671,13 +1114,11 @@ K_LOOP: DO
 
   IF (INPROC>1) then
 !-- could use MPL_ALLGATHER here, if it existed!
-    ALLOCATE (IRECVCOUNTS(INPROC))
 
     IRECVCOUNTS(:) = SIZE(ZBUFFL)
 
     CALL MPL_ALLGATHERV (ZBUFFL,ZBUFFG,IRECVCOUNTS, &
                        & CDSTRING='ORDER_INDEP_DOT_PRODUCT')
-    DEALLOCATE (IRECVCOUNTS)
 
     DO J=1,INPROC
       ZPSUMS(J) = ZBUFFG(1+(J-1)*SIZE(ZBUFFL))
@@ -756,6 +1197,7 @@ ENDDO K_LOOP
 
 ORDER_INDEP_DOT_PRODUCT = ROUND (ZRES)
 
+DEALLOCATE (IRECVCOUNTS)
 DEALLOCATE (ZPCORS)
 DEALLOCATE (ZPERRS)
 DEALLOCATE (ZPSUMS)

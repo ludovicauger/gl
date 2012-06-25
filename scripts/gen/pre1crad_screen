@@ -1,20 +1,20 @@
 :
-#pre1crad_screen         version:  20040706
+#pre1crad_screen         version:  20100112
 set -euxv
 
 #=======================================================================
 #
-#     Script preobs
-#     -------------    
+#     Script pre1crad_screen
+#     ----------------------
 #                         
-#     Purpose     : Preprocess pre1crad observations in MKCMARPL-mode 
+#     Purpose     : Preprocess pre1crad observations
 #     -------              
 #                               
-#     Usage       : preobs
+#     Usage       : pre1crad_screen [-i instr] [-n task]
 #     -----                    
 #                                            
 #     Parameters  : -i instrument_name or 'prepare'
-#     ----------                      
+#     ----------    -n number of task                  
 #                                     
 
 #     Externals   : newdate   - calculate new date $2 hours
@@ -23,16 +23,18 @@ set -euxv
 #=======================================================================
 set +v 
 
-USAGE="$0  [-i instr]"
+USAGE="$0  [-i instr] [-n task] "
 
 errflg=0
 instr=
 mode=instrument
+task=1
 
-while getopts i:  option
+while getopts i:n:  option
 do
   case $option in
     i) instr=$OPTARG;;
+    n) task=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -47,10 +49,10 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
-if [[ "$instr" != @(airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2|prepare) ]]
+if [[ "$instr" != @(iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2|prepare) ]]
 then
   echo $USAGE >&2
-  echo "***Error: Instrument name has to be one of [airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2|prepare]"
+  echo "***Error: Instrument name has to be one of [iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2|prepare]"
   exit 2
 fi
 
@@ -79,8 +81,12 @@ else
   filter_hirs=$([[ $instr = hirs ]] && echo 1 || echo 0)
   filter_msu=$([[ $instr = msu ]] && echo 1 || echo 0)
   filter_ssu=$([[ $instr = ssu ]] && echo 1 || echo 0)
+  filter_iras=$([[ $instr = iras ]] && echo 1 || echo 0)
+  filter_mwts=$([[ $instr = mwts ]] && echo 1 || echo 0)
+  filter_mwhs=$([[ $instr = mwhs ]] && echo 1 || echo 0)
   filter_amsua=$([[ $instr = amsua ]] && echo 1 || echo 0)
   filter_amsub=$([[ $instr = amsub ]] && echo 1 || echo 0)
+  filter_mhs=$([[ $instr = mhs ]] && echo 1 || echo 0)
   filter_vtpr1=$([[ $instr = vtpr1 ]] && echo 1 || echo 0)
   filter_vtpr2=$([[ $instr = vtpr2 ]] && echo 1 || echo 0)
   filter_airs=$([[ $instr = airs ]] && echo 1 || echo 0)
@@ -91,13 +97,14 @@ fi
 #=======================================================================
 
 rm  -f  $WDIR/ATOVIO*.$instr
+rm  -f  $WDIR/IASIIO*.$instr
 
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
 obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-PERIOD_4D ))
+obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
 
 half_period=$(( PERIOD / 2 ))
 slots_end=$half_period
@@ -127,6 +134,8 @@ while [[ $i -le $no6htsl ]]
 do
   wdir=$( NEWWDIR  $hinc )
   bufrfull=$WDIR/bufr.full.${i}
+  bufriasi=$WDIR/bufr.iasi.${i}
+  bufrvass=$WDIR/bufr.vass.${i}
 
 #=======================================================================
 #   Geographical filter in 'prepare' mode
@@ -134,13 +143,10 @@ do
 
   if [[ $mode = prepare ]] ; then
     rm -f $bufrfull
-    if [[ -s $wdir/atovairs ]] ; then
-      if [[ $area = G ]] ; then
-        ln -s $wdir/atovairs $bufrfull
-      else
-        bufr_filter -i $wdir/atovairs -o $bufrfull -r filter_request
-      fi
-    else
+    rm -f $bufriasi
+    rm -f $bufrvass
+    if [[ ! -s $wdir/atovairs && ! -s $wdir/iasi ]] ; then
+
       set +x
       echo  '******************************************'
       echo  '***                                    ***'
@@ -148,26 +154,69 @@ do
       echo  '***                                    ***'
       echo  '******************************************'
       set -x
+
+    else
+
+      if [[ -s $wdir/atovairs ]] ; then
+        if [[ $area = G ]] ; then
+          ln -s $wdir/atovairs $bufrfull
+        else
+          bufr_filter -i $wdir/atovairs -o $bufrfull -r filter_request
+        fi
+      fi
+
+      if [[ -s $wdir/vass ]] ; then
+        if [[ $area = G ]] ; then
+          ln -s $wdir/vass $bufrvass
+        else
+          bufr_filter -i $wdir/vass -o $bufrvass -r filter_request
+        fi
+      fi
+
+      if [[ -s $wdir/iasi ]] ; then
+        if [[ $area = G ]] ; then
+          ln -s $wdir/iasi $bufriasi
+        else
+          bufr_filter -i $wdir/iasi -o $bufriasi -r filter_request
+        fi
+        # IASI is not pre-screened unless the full IASI dataset is used
+        # so just copy $bufriasi to the file expected by bufr2odb if
+        # $LFULL_IASI is false
+        if ! $LFULL_IASI ; then 
+          cp $bufriasi $WDIR/IASIIO00
+        fi
+      fi
+
     fi
 
 #=======================================================================
 #   In instrument mode, perform pre-screening to reduce data volume.
-#   Thin NOAA14 (206) HIRS after introduction of NOAA16, always thin 
-#   NOAA15 (205) HIRS. Stop thinning NOAA14 HIRS following NOAA16 problems.
+#   Thin NOAA15 (206) HIRS.
 #=======================================================================
 
   else
-    if [[ -s $bufrfull ]] ; then
+    if [[ ( -s $bufrfull && "$instr" != iasi ) ||  \
+           ( -s ${bufriasi}.${task} && "$instr" = iasi ) ]] ; then
       if [[ $LREDUCOB = true ]] ; then
         hirslthin=3
+        iraslthin=3
         amsuathin=3
+        airsthin=3
+        iasithin=3
       else
         hirslthin=1
+        iraslthin=1
         amsuathin=1
+        airsthin=1
+        iasithin=1
       fi
 
-      numpass=1
-      passlist="205"
+      iasichoosefov=1
+      iasiignorefovs=0
+      iasienforceqc=0
+
+      numpass=4
+      passlist="205 206 207 209"
 
 # pre-screening control parameters
 # --------------------------------
@@ -180,30 +229,62 @@ do
 #   4) window channel departure threshold (only currently applicable to HIRS)
 #
 
+      workpath=$WDIR/pre1crad_screen.$instr.$i.tmp$$
+      rm -rf $workpath
+      mkdir -p $workpath
+      thisdir=$(pwd)
+      cd $workpath
 
-      cat  > $WDIR/pre_screen_input.$instr  <<EOF
+      if [[ "$instr" = iasi ]] ; then
+        cat  > pre_screen_input.$instr  <<EOF
+$iasithin $iasichoosefov  $iasiignorefovs  $iasienforceqc ! parameters for IASI  instrument
+EOF
+      else
+        cat  > pre_screen_input.$instr  <<EOF
 $filter_hirs  $hirslthin $hirslthin 100 ! parameters for HIRS instrument
 $filter_msu   1 1 0                     ! parameters for MSU instrument
 $filter_ssu   1 1 0                     ! parameters for SSU instrument
 $filter_amsua $amsuathin $amsuathin 0   ! parameters for AMSU-A instrument
 $filter_amsub 6 3 0                     ! parameters for AMSU-B instrument
+$filter_mhs   6 3 0                     ! parameters for MHS instrument
 $filter_vtpr1 1 1 0                     ! parameters for vtpr1  instrument
 $filter_vtpr2 1 1 0                     ! parameters for vtpr2  instrument
-$filter_airs  1 1 0                     ! parameters for AIRS  instrument
+$filter_airs  $airsthin $airsthin 0     ! parameters for AIRS  instrument
+$filter_iras  $iraslthin $iraslthin 100 ! parameters for IRAS instrument
+$filter_mwts  1 1 0                     ! parameters for MWTS instrument
+$filter_mwhs  6 3 0                     ! parameters for MWHS instrument
 $numpass 1 5 $passlist      ! no. of pass sats/ extra thin AMSUA /
                             !   ex. thin HIRS / sat ids
 EOF
+      fi
 
-      workpath=$WDIR/pre1crad_screen.$instr.$i.tmp$$
-      rm -rf $workpath
-      mkdir -p $workpath
-        thisdir=$(pwd)
-        cd $workpath
+      rm -f antenna_cor.dat
+      ln -s $XDATA/sat/antenna_cor  antenna_cor.dat
+
+      # IASI is done separately 
+      if [[ "$instr" = iasi ]] ; then
+        echo Screening ${bufriasi}.${task}
+        ln -s ${bufriasi}.${task} bufr.full
+        ln -s -f $DATA/sat/iasichannels .
+        bufr_screen_iasi < pre_screen_input.$instr
+        cp  bufr.psc  $wdir/iasi_prescreen.${task}
+        cp  bufr.psc  $WDIR/IASIIO0${i}.${task}
+      elif [[ "$instr" = @(iras|mwts|mwhs) ]] ; then
+        if [[ -s $bufrvass ]] ; then
+          ln -s $bufrvass bufr.full
+          screen_1c  < pre_screen_input.$instr
+          cp  bufr.psc  $wdir/atov_prescreen.$instr
+          cp  bufr.psc  $WDIR/ATOVIO0${i}.$instr
+        fi
+      else
+        if [[ -s $bufrfull ]] ; then
         ln -s $bufrfull bufr.full
-        screen_1c  < $WDIR/pre_screen_input.$instr
+        screen_1c  < pre_screen_input.$instr
         cp  bufr.psc  $wdir/atov_prescreen.$instr
         cp  bufr.psc  $WDIR/ATOVIO0${i}.$instr
-        cd $thisdir
+      fi
+      fi
+      cd $thisdir
       rm -rf $workpath
     fi
   fi

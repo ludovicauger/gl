@@ -1,5 +1,6 @@
       SUBROUTINE GRIB_OPEN(kunit, cdfilnam, cdmode, 
      $                     kinfo, kinfo_len, kret)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 

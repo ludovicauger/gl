@@ -1,0 +1,189 @@
+%manual
+  archive model levels
+%include <marsman.h>
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    21/11/98
+#=========================================================================
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+%include <ocean.h>
+%include <tmpdir.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=%ARCHTYPE%
+ERF=%FCLENGTH:-"$ERF"%
+resol=$RESOL
+levels=$LEVELS
+
+EPSCHUNKS=%EPSCHUNKS:0%
+EPSARCHGRP=%EPSARCHGRP:0%
+
+stream=${STREAM:=da}
+number=""
+iter=""
+diag=""
+nsens=0
+origin=""
+method=""
+fdbdb=""
+system=""
+
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+
+number="number=1/TO/${EPSNENS},"
+stream=enfo
+if [[ $STREAM = @("MMSF"|"mmsf") ]]; then
+  stream=mmsf
+  origin="origin=ecmf,"
+  method="method=$OCMETHOD,"
+  fdbdb="seasonal"
+  refdate=""
+fi
+if [[ $STREAM = @("mnfc"|"MNFC"|"mnfh"|"MNFH") ]]; then
+  if [[ $STREAM = @("mnfc"|"MNFC") ]]; then
+    stream=mnfc
+  else
+    stream=mnfh
+  fi
+  method="method=$OCMETHOD,"
+  fdbdb="seasonal"
+  refdate="refdate=$HC_REFDATE,"
+fi
+if [[ $OCSYSTEM != 0 ]]; then
+  system="system=$OCSYSTEM,"
+fi
+if [[ $OCSUITE = 'monthly' ]] && \
+   [[ $RUNHINDCAST == 1 ]] ; then
+  stream=mnfh
+  method="method=$OCMETHOD,"
+  refdate="refdate=$HC_REFDATE,"
+  origin="origin=ecmf,"
+fi
+if [[ $OCSUITE = 'monthly' ]] && \
+   [[ $RUNHINDCAST == 0 ]] ; then
+  stream=mnfc
+  method="method=$OCMETHOD,"
+  refdate="refdate=off,"
+  origin="origin=ecmf,"
+fi
+
+resol=${EPSSVRES}
+levels=$EPSSVLEV
+
+#========================================================================= 
+# Do the archiving in MARS
+#========================================================================= 
+
+ggparam=''
+shparam='vo/d/t/lnsp/q'
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
+
+
+i=1
+begin=$((BRF/PPFRQ))
+end=$((ERF/PPFRQ))
+while [ $begin -le $end ]
+do
+  if [[ "$type" = icp ]]; then
+    steps='0'
+    begin=$((end+1))
+  else
+    if [ "$PPSTEPS" != "0" ] ; then
+      steps=`echo $PPSTEPS | sed -e 's/-//g' | cut -d"/" -f2-`
+      steps=`echo $steps | nawk -v fclen=%FCLENGTH% -F/ '{for( i=0;i<NF;i++ ) if ($(i+1)<=fclen) printf("%%d/",$(i+1));}'`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      end=`echo $steps | nawk -F/ '{printf("%%d",NF-1);}'`
+
+      ee=$((CHUNKS+begin+1))
+      steps=`echo $steps | nawk -F/ "{ for( i=$((begin+1));i<$ee;i++ ) { if( i > NF ) break; printf(\"%%d/\",\\$i); } }"`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      begin=$((begin+CHUNKS))
+    else
+      steps=`echo "$BRF $PPFRQ $CHUNKS $ERF" | nawk '{ for( i=1;i<=$3;i++ ) { if( ($1+(i-1)*$2) > $4 ) break; printf("%%d/",$1+(i-1)*$2); } }'`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      BRF=$((BRF + PPFRQ*CHUNKS ))
+      begin=$((begin+CHUNKS))
+    fi
+  fi
+
+  if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
+
+    marsgen << EOF > marsshell${i}
+
+verb,
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $origin
+        $method
+        $system
+        $number
+        repres  = sh,
+        levtype = ml,
+        step    = ${steps},
+        $refdate
+        $diag
+        $iter
+        expver  = "${EXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = 1/TO/${levels},
+        param   = ${shparam},
+        resol   = ${resol}
+EOF
+
+    . marsshell${i}
+  fi
+
+  if [[ "${ggparam}" != "" ]] && [[ "${ggparam}" != "0" ]] ; then
+
+    marsgen << EOF > marsshellgg${i}
+verb,
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $origin
+        $method
+        $system
+        $number
+        repres  = gg,
+        levtype = ml,
+        step    = ${steps},
+        $refdate
+        $diag
+        $iter
+        expver  = "${EXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = 1/TO/${levels},
+        param   = ${ggparam}
+EOF
+
+    . marsshellgg${i}
+
+  fi
+
+  i=$((i+1))
+
+done
+
+#========================================================================= 
+smsevent fdb
+
+%include <endt.h>
+%include <step2.h>

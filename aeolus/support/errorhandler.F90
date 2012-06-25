@@ -23,7 +23,9 @@ module ErrorHandler
   !     26-Sep-2008 J. de Kloe  added error_numerics_NaN_detected and
   !                             error_numerics_Inf_detected
   !     15-Jan-2009 J. de Kloe  added error_not_yet_implemented
-  !
+  !     19-Feb-2009 J. de Kloe  added error_bufr_interface
+  !     01-Apr-2009 J. de Kloe  add some BUFR specific error messages
+  !     03-Feb-2010 J. de Kloe  added error_out_of_valid_range
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -50,7 +52,9 @@ module ErrorHandler
   integer, parameter :: error_cmdline_options     = 8
   integer, parameter :: error_program_usage       = 9
   integer, parameter :: error_not_yet_implemented = 10
- 
+  integer, parameter :: error_phased_out          = 11
+  integer, parameter :: error_out_of_valid_range  = 12
+
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
   integer, parameter :: error_invalid_time  = 50002 ! datetime module
@@ -58,10 +62,13 @@ module ErrorHandler
   integer, parameter :: error_bufr_encode   = 50201 ! bufr module
   integer, parameter :: error_bufr_decode   = 50202 ! bufr module
   integer, parameter :: error_bufr_corr_msg = 50203 ! bufr module
+  integer, parameter :: error_bufr_interface= 50204 ! bufr module
   integer, parameter :: error_bufr_bufren   = 50210 ! bufr module
   integer, parameter :: error_bufr_bufrex   = 50211 ! bufr module
   integer, parameter :: error_bufr_busel    = 50212 ! bufr module
   integer, parameter :: error_bufr_bus012   = 50213 ! bufr module
+  integer, parameter :: error_bufr_buxdes   = 50214 ! bufr module
+  integer, parameter :: error_bufr_bupkey   = 50215 ! bufr module
   ! warning: these parameters should have the same value as the
   ! ones defined in the module numerics.F90.
   ! the numerics module can not USE this ErrorHandler module, however,
@@ -146,6 +153,12 @@ contains
        print *,"error incorrect use of this propgram (check your settings!)"
     case(error_not_yet_implemented)
        print *,"error; this feature is not yet implemented"
+    case(error_phased_out)
+       print *,"error; this feature has been phased out and is no longer available"
+    case(error_out_of_valid_range)
+       print *,"error; a number out of its expected range was detected"
+       print *,"usually this indicates an error in the input data screening"
+       print *,"and/or a programming error"
        !  #]
        !  #[ error codes used by the datetime module
     case(error_invalid_date)
@@ -163,7 +176,9 @@ contains
     case(error_bufr_decode)
        print *,"error while decoding a bufr message"
     case(error_bufr_corr_msg)
-       print *,"error bufr message seems corrupt"
+       print *,"error BUFR message seems corrupt"
+    case(error_bufr_interface)
+       print *,"error BUFR fortran and c interfaces do not match"
     case(error_bufr_bufren)
        print *,"error reported by BUFREN library subroutine"
     case(error_bufr_bufrex)
@@ -172,6 +187,10 @@ contains
        print *,"error reported by BUSEL library subroutine"
     case(error_bufr_bus012)
        print *,"error reported by BUS012 library subroutine"
+    case(error_bufr_buxdes)
+       print *,"error reported by BUXDES library subroutine"
+    case(error_bufr_bupkey)
+       print *,"error reported by BUPKEY library subroutine"
        !  #]
        !  #[ error codes used by the numerics module
     case(error_numerics_intsize)

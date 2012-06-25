@@ -88,18 +88,15 @@ END INTERFACE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EBALVERTIAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IRANKQ=1 ! rank of q among gfl fields of jb
 ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:)
 
-!     ------------------------------------------------------------------
-
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-! ky: has to be changed by CALL ETRMTOS in the future!!
 ! bc: q only gfl field in jb, mofify if this were to change. 
 IF (NPSP==1) ZSP=YDSPEC%SPR
 
@@ -150,14 +147,13 @@ ENDDO
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------
 
-! ky: has to be changed by CALL ETRSTOM in the future!!
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
  & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
 YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
 
 IF (NPSP==1) YDSPEC%SPR=ZSP
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERTIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALVERTIAD

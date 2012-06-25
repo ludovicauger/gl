@@ -1,5 +1,5 @@
 SUBROUTINE CUSTRAT &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,   KLEV,&
  & LDCUM,    PTSPHY,&
  & PAP,      PAPH,     PGEO,&
  & PTEN,     PQEN,     PQSAT,    PENTH,&
@@ -48,7 +48,6 @@ SUBROUTINE CUSTRAT &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 
 !    INPUT PARAMETERS (LOGICAL):
@@ -95,7 +94,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
@@ -202,9 +200,8 @@ DO JK=KLEV-1,ILEVH,-1
   IK=JK
   ICALL=1
   CALL CUADJTQ &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & IK,&
-   & ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)  
+   & ( KIDIA,    KFDIA,    KLON,     KLEV,     IK,&
+   &   ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)  
 
   DO JL=KIDIA,KFDIA
     IF(LLBL(JL)) THEN

@@ -56,6 +56,12 @@ VIEWS=\
 	a_ssmi_mlev \
 	a_ssmi_slev \
 	a_update \
+	bator_hdr_1 \
+	bator_hdr_2 \
+	bator_hdr_3 \
+	bator_hdr_4 \
+	bator_hdr_5 \
+	bator_hdr_6 \
 	black_atovs \
 	black_robhdr_1 \
 	black_robhdr_2 \

@@ -1,14 +1,5 @@
 SUBROUTINE RDPINMI(KMODES,PFP,PFQ,PB,PLOW,PUP,PC,PDIAG)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NCPEC    ,NCPEC2
-USE YOMNMIA  , ONLY : NVMODM
-USE YOMPINB  , ONLY : RPINBUF  ,NSTAPINB
-
-#ifdef DOC
-
 !**** *RDPINMI*  - read in help arrays for implicit NMI
 
 !     Purpose.
@@ -48,7 +39,13 @@ USE YOMPINB  , ONLY : RPINBUF  ,NSTAPINB
 !        Modified : 97-07-07 L.Isaksen   Arrays distributed
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NCPEC    ,NCPEC2
+USE YOMNMIA  , ONLY : NVMODM
+USE YOMPINB  , ONLY : RPINBUF  ,NSTAPINB
 
 IMPLICIT NONE
 

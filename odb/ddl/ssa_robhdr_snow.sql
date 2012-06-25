@@ -12,15 +12,15 @@ CREATE VIEW ssa_robhdr_snow AS // SSA-analysis (snow only); ROBHDR-part
          date, time,         // r/o
          obstype,            // r/o
          codetype,          // r/o
-         insttype,    // r/o
+         instrument_type,    // r/o
          retrtype,     // r/o
          areatype,          // r/o
-         rdbflag,            // r/o
-         status UPDATED,     // possibly updated
-         event1 UPDATED,     // possibly updated
-         event2 UPDATED,     // possibly updated
-         modoro UPDATED,     // possibly updated
+         report_rdbflag,            // r/o
+         report_status UPDATED,     // possibly updated
+         report_event1 UPDATED,     // possibly updated
+         report_event2 UPDATED,     // possibly updated
+         orography UPDATED,     // possibly updated
          lat, lon, statid, stalt  // r/o
-    FROM hdr
+    FROM hdr, modsurf
    WHERE obstype = $synop
 ;

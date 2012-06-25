@@ -291,6 +291,7 @@ IMPLICIT NONE
     INTEGER           :: scan_pos                   ! position across scan, "fov" in ODB
     REAL              :: solar_zenith  
     REAL              :: trip_level                 ! => where sensitive to cloud, "lores[1]" in ODB
+    REAL              :: ctoper                     ! => where the cloudy route treatment has been applied for used hsris data
   END TYPE info_hsris
 
 
@@ -307,7 +308,6 @@ IMPLICIT NONE
     INTEGER  :: retrtype                   ! Retrieval type
   END TYPE info_gpsro
 
-! 8. Structures for flag information on data usage (from IFS)
 !------------------------------------------------------------
   TYPE info_flag     
     INTEGER   :: active      ,&! active data          
@@ -351,6 +351,14 @@ IMPLICIT NONE
     INTEGER :: nflag_qc1     ,&! Number of data flagged by QC1 
                nflag_qc2       ! Number of data flagged by QC2
   END TYPE obs_data 
+
+! 10 Structure for additional input data for slmoist 
+!-------------------------------------------------------
+  TYPE info_slmoist
+    INTEGER  :: cellno                   ! Retrieval type
+  END TYPE info_slmoist
+
+! 8. Structures for flag information on data usage (from IFS)
 
 ! 11. File names for the input and different statistical output files
 !-------------------------------------------------------------------------------
@@ -862,7 +870,8 @@ IMPLICIT NONE
                 'GMS-5'        ,'GMS-5'     ,& ! 152     GMS
                 18*'-9'        , 18*'-9'    ,& ! 153-170
                 'MTSAT-1R'     ,'MTSAT-1R'  ,& ! 171     MTSAT
-                28*'-9'        , 28*'-9'    ,& ! 172-199     		
+                'MTSAT-2'      ,'MTSAT-2'   ,& ! 172     MTSAT-2
+                27*'-9'        , 27*'-9'    ,& ! 173-199     		
                 '-9'           ,'NOAA-8'    ,& ! 200     NOAA
                 'NOAA-11'      ,'NOAA-9'    ,& ! 201     NOAA
                 '-9'           ,'NOAA-10'   ,& ! 202     NOAA
@@ -897,18 +906,23 @@ IMPLICIT NONE
                 'GOES-14'      ,'GOES-14'   ,& ! 258     GOES
                 'GOES-15'      ,'GOES-15'   ,& ! 259     GOES
                 21*'-9'        ,21*'-9'     ,& ! 260-280
-                'QuikSCAT'    ,'QuikSCAT' ,& ! 281     QuikSCAT
+                'QuikSCAT'     ,'QuikSCAT'  ,& ! 281     QuikSCAT
                 'TRMM'         ,'TRMM'      ,& ! 282     TRMM
                 'CORIOLIS'     ,'CORIOLIS'  ,& ! 283     CORIOLIS
                 1*'-9'         ,1*'-9'      ,& ! 284
                 'DMSP-17'      ,'DMSP-17'   ,& ! 285
-                15*'-9'        ,15*'-9'     ,& ! 286-300
+                'DMSP-18'      ,'DMSP-18'   ,& ! 286
+                14*'-9'        ,14*'-9'     ,& ! 287-300
                 20*'-9'        ,20*'-9'     ,& ! 301-320
                 'METEOR-3'     ,'METEOR-3'  ,& ! 321
                 79*'-9'        ,79*'-9'     ,& ! 322-400
                 112*'-9'       ,112*'-9'    ,& ! 401-512
                 'FY-2C'        ,'FY-2C'     ,& ! 513
-                188*'-9'       ,188*'-9'    ,& ! 514-701
+                'FY-2D'        ,'FY-2D'     ,& ! 514
+                'FY-2E'        ,'FY-2E'     ,& ! 515
+                4*'-9'         ,4*'-9'      ,& ! 516-519
+                'FY-3A'        ,'FY-3A'     ,& ! 520
+                181*'-9'       ,181*'-9'    ,& ! 521-701
                 '-9'           ,'NOAA-2'    ,& ! 702    NOAA
                 '-9'           ,'NOAA-3'    ,& ! 703    NOAA
                 '-9'           ,'NOAA-4'    ,& ! 704    NOAA
@@ -1689,6 +1703,45 @@ IMPLICIT NONE
       CASE DEFAULT
         cname_sat = TRIM(csat_num(index,satellite))
       END SELECT
+  ELSEIF( TRIM(mode) == 'iras') THEN                                 
+      cname_sat=csat_num(index,satellite)
+      cname_instr='IRAS'
+      nchan=20
+      nobs=20
+      n_sat_qc=7                         ! currently defined QCs in subroutine satqc_hirs
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC'
+      c_sat_qc(6) = 'Obs passed FG Check'
+      c_sat_qc(7) = 'VarBC passie data'
+  ELSEIF( TRIM(mode) == 'mwhs') THEN                                 
+      cname_sat=csat_num(index,satellite)
+      cname_instr='MWHS'   
+      nchan=5
+      nobs=5
+      n_sat_qc=7                    ! currently defined QCs in subroutine satqc_amsu
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC'
+      c_sat_qc(6) = 'Obs passed FG Check'
+      c_sat_qc(7) = 'VarBC passie data'
+  ELSEIF( TRIM(mode) == 'mwts') THEN                                 
+      cname_sat=csat_num(index,satellite)
+      cname_instr='MWTS'
+      nchan=4
+      nobs=4
+      n_sat_qc=7                         ! currently defined QCs in subroutine satqc_amsu
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC'
+      c_sat_qc(6) = 'Obs passed FG Check'
+      c_sat_qc(7) = 'VarBC passie data'
   ELSE
     PRINT*, 'init_sat_info_files: Unimplemented mode '//TRIM(mode)
     CALL EXIT(1)
@@ -5161,7 +5214,7 @@ IMPLICIT NONE
    ENDIF
 
    ! MTSAT
-   IF (tovs%sat_no == 171) THEN        
+   IF (tovs%sat_no == 171 .or. tovs%sat_no == 172) THEN        
       csr_qi(3)%pclear=tovs%mod_hum(1)
       csr_qi(3)%pcloud=tovs%mod_hum(2)
       csr_qi(3)%stdv  =tovs%mod_hum(3)
@@ -5169,7 +5222,6 @@ IMPLICIT NONE
 
   CASE('noaa','ears','pacrars')
     data_tovs%iscan_pos=tovs%scan_pos
-!   data_tovs%iproc_flag=tovs%proc_flag
   CASE('dmsp')
     data_tovs%iscan_pos=tovs%scan_pos
   END SELECT
@@ -5966,7 +6018,8 @@ IMPLICIT NONE
     ifg_depar      = 10 - iscan_ang ,&    
     ian_depar      = 11 - iscan_ang ,&    
     icloud_trip    = 12 - iscan_ang ,&        
-    ibias          = 13 - iscan_ang ,&    
+    ictoper        = 13 - iscan_ang ,&        
+    ibias          = 14 - iscan_ang ,&    
     iactive        = 1              ,&  ! start of flag positions (per channel)    
     ipassive       = 2              ,&  !    (order defined in "view_flag")    
     irejected      = 3              ,&                                         
@@ -6055,13 +6108,14 @@ IMPLICIT NONE
       obs(slot)%an_dep   = ch_data( ian_depar ) + ch_data( ibias )                                        
       obs(slot)%bias_cor = ch_data( ibias     )
       obs_hsris(slot)%trip_level = ch_data( icloud_trip )          ! & for obs_hsris
+      obs_hsris(slot)%ctoper = ch_data(ictoper) 
       obs_hsris(slot)%solar_zenith = data_header( isolar_zen ) 
       obs_hsris(slot)%scan_pos = data_header( iscan_ang ) 
       obs(slot)%level    = chan_id                                 ! integer (already extracted)
       !flag data
       obs(slot)%flag%nodata = 0                     !this channel was found
       ! "clear" flag from NOT redundant datum in Event1 (set in ~ifs/pp_obs/hretr.F90)
-      IF (ch_data_flag(idat_redundant) == 0 ) THEN 
+      IF (ch_data_flag(idat_redundant) == 0) THEN 
         obs(slot)%flag%active = 1            
       ELSE 
         obs(slot)%flag%active = 0 
@@ -6216,19 +6270,17 @@ IMPLICIT NONE
     ifgdep         = 7 - isurface   ,&
     iandep         = 8 - isurface   ,&
     ibcor          = 9 - isurface   ,&
-    i1dvar         = 10 - isurface  ,&
-    iiterno        = 11 - isurface  ,&
-    iactive        = 12 - isurface  ,&
-    ipassive       = 13 - isurface  ,&
-    irejected      = 14 - isurface  ,&
-    iblacklisted   = 15 - isurface  ,&
-    irdb_rejected  = 16 - isurface  ,&
-    idat_redundant = 17 - isurface  ,&
-    ilev_redundant = 18 - isurface  ,&
-    iduplicate     = 19 - isurface  ,&
-    iredundant     = 20 - isurface  ,&
-    ivarqc         = 21 - isurface  ,&
-    ifg            = 22 - isurface  ,&
+    iactive        = 10 - isurface  ,&
+    ipassive       = 11 - isurface  ,&
+    irejected      = 12 - isurface  ,&
+    iblacklisted   = 13 - isurface  ,&
+    irdb_rejected  = 14 - isurface  ,&
+    idat_redundant = 15 - isurface  ,&
+    ilev_redundant = 16 - isurface  ,&
+    iduplicate     = 17 - isurface  ,&
+    iredundant     = 18 - isurface  ,&
+    ivarqc         = 19 - isurface  ,&
+    ifg            = 20 - isurface  ,&
     odb_sea        = 5              ,& ! value of sea in ODB
     odb_land       = 2              ,& !   "   "  land "  "
     odb_ice        = 4              ,& !   "   "  ice  "  " 
@@ -6311,7 +6363,7 @@ IMPLICIT NONE
       PRINT*, 'WARNING: rejecting TCWV with unrealistic channel number ',chanid,' ch_data: ',ch_data
       ierr=1
     ELSE
-      onedvar = NINT(ch_data( i1dvar ))
+      onedvar = 2
       
       !
       ! Store standard obs and departures info
@@ -6323,8 +6375,8 @@ IMPLICIT NONE
 
       ! Store TCWV specific info
       !-------------------------
-      obs_tcwv(chanid)%ifail_1dvar = NINT(ch_data( i1dvar ))
-      obs_tcwv(chanid)%iiter = NINT(ch_data( iiterno ))
+      obs_tcwv(chanid)%ifail_1dvar = 2           ! not used anymore
+      obs_tcwv(chanid)%iiter = 2                 ! not used anymore
       obs(chanid)%level    = chanid
       obs(chanid)%flag%nodata = 0                     !this channel was found 
       IF ( NINT(ch_data(iactive)) == 1 ) THEN 
@@ -6407,7 +6459,7 @@ END SUBROUTINE odb_datin_tcwv
 !-------------------------------------------------------------------------------
 
 SUBROUTINE odb_datin_slmoist( unit_in, begintime, endtime,              & ! input
-                           rlat, rlon, surf_typ, obs,      & ! output
+                           rlat, rlon, surf_typ, obs, obs_slmoist,      & ! output
                            ierr, lend)
 !-------------------------------------------------------------------------------
 !
@@ -6448,6 +6500,9 @@ IMPLICIT NONE
   TYPE(obs_data),  INTENT(OUT) ::  & 
     obs(:)             ! Data for all channels
 
+  TYPE(info_slmoist), INTENT(OUT) ::  & 
+    obs_slmoist(:)       ! Additional specific data for this fov
+
 
   INTEGER, INTENT(OUT) :: &
     ierr               ! error flag 0/1=ok/error
@@ -6461,22 +6516,23 @@ IMPLICIT NONE
   INTEGER, PARAMETER    ::        &     
     itime          = 1              ,&
     isatid         = 2              ,& 
-    ilat           = 3              ,&
-    ilon           = 4              ,&
-    iobsval        = 5 - ilon   ,&
-    ifgdep         = 6 - ilon   ,&
-    iandep         = 7 - ilon   ,&
-    iactive        = 8 - ilon  ,&
-    ipassive       = 9 - ilon  ,&
-    irejected      = 10 - ilon  ,&
-    iblacklisted   = 11 - ilon  ,&
-    irdb_rejected  = 12 - ilon  ,&
-    idat_redundant = 13 - ilon  ,&
-    ilev_redundant = 14 - ilon  ,&
-    iduplicate     = 15 - ilon  ,&
-    iredundant     = 16 - ilon  ,&
-    ivarqc         = 17 - ilon  ,&
-    ifg            = 18 - ilon  ,&
+    icellno        = 3              ,&
+    ilat           = 4              ,&
+    ilon           = 5              ,&
+    iobsval        = 6 - ilon   ,&
+    ifgdep         = 7 - ilon   ,&
+    iandep         = 8 - ilon   ,&
+    iactive        = 9 - ilon  ,&
+    ipassive       = 10 - ilon  ,&
+    irejected      = 11 - ilon  ,&
+    iblacklisted   = 12 - ilon  ,&
+    irdb_rejected  = 13 - ilon  ,&
+    idat_redundant = 14 - ilon  ,&
+    ilev_redundant = 15 - ilon  ,&
+    iduplicate     = 16 - ilon  ,&
+    iredundant     = 17 - ilon  ,&
+    ivarqc         = 18 - ilon  ,&
+    ifg            = 19 - ilon  ,&
     odb_sea        = 5              ,& ! value of sea in ODB
     odb_land       = 2              ,& !   "   "  land "  "
     odb_ice        = 4              ,& !   "   "  ice  "  " 
@@ -6566,6 +6622,7 @@ IMPLICIT NONE
       obs(chanid)%fg_dep   = ch_data( ifgdep )  
       obs(chanid)%an_dep   = ch_data( iandep )                                         
       obs(chanid)%bias_cor = 0.
+      obs_slmoist(chanid)%cellno = data_header (icellno)
       obs(chanid)%level    = chanid
       obs(chanid)%flag%nodata = 0                     !this channel was found 
       IF ( NINT(ch_data(iactive)) == 1 ) THEN 
@@ -9666,7 +9723,7 @@ IMPLICIT NONE
 END SUBROUTINE satqc_gpsro
 
 
-SUBROUTINE satqc_hsris( obs )
+SUBROUTINE satqc_hsris( obs, obs_hsris )
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -9701,6 +9758,9 @@ IMPLICIT NONE
   TYPE(obs_data), INTENT(IN)    ::   &
     obs(:)            ! obs data, fg_dep, bcor etc per channel
 
+  TYPE(info_hsris), INTENT(IN) ::  & 
+    obs_hsris(:)       ! Additional AIRS/IASI specific data for this fov
+
 
   INTEGER      :: ii, i, jj
 
@@ -9712,7 +9772,7 @@ IMPLICIT NONE
 ! Selection depending on channel passed as clear, equivalent to active flag
 !--------------------------------------------------------------------------
   do jj=1, size(obs)
-    IF ( obs(jj)%flag%active == 1 ) then
+    IF ( obs(jj)%flag%active == 1 .and. obs_hsris(jj)%ctoper <= 1. ) then
        sat_qc(jj)%l_qc(1) = .true.
        sat_qc(jj)%nflag_qc(1)=sat_qc(jj)%nflag_qc(1) + 1
     ENDIF
@@ -10347,6 +10407,8 @@ IMPLICIT NONE
   ilon = INT((xlon-rwest)/dlon) + 1
   ilat = INT((rlat-rnorth)/dlat) + 1
 
+  if ( ilat .gt. 180) ilat=180
+
   IF (ilat > nlat .or. ilon > nlon ) THEN
       PRINT *,'ADD_GEO: out of domain lat/lon :',rlat,xlon,ilat,ilon,dlat,dlon
       CALL EXIT(1) 
@@ -10477,6 +10539,8 @@ IMPLICIT NONE
   nlat_h=INT(180/dlat_h)  
   ilat = INT((rnorth-rlat)/dlat_h) + 1
 
+  if (ilat .gt. nlat_h) ilat=nlat_h
+
   IF (ilat > nlat_h ) THEN
       PRINT *,'ADD_HOV: out of domain lat :',rlat,ilat,dlat_h,nlat_h
       CALL EXIT(1) 
@@ -10556,7 +10620,7 @@ END SUBROUTINE add_hov
 
 SUBROUTINE  out_scatter(rlat,rlon,midtime,in_time,satellite,sensor  ,&
                         isel,mode,obs,surf_typ,n_sat_qc      ,&
-                        csr_qi,obs_amv                              ,&
+                        csr_qi,obs_amv, obs_slmoist          ,&
                         unit1,ierr)
 !-------------------------------------------------------------------------------
 !
@@ -10600,6 +10664,7 @@ IMPLICIT NONE
   TYPE(obs_data),    INTENT(IN) :: obs(:)
   TYPE(obs_geos_qi), INTENT(IN) :: csr_qi(:)
   TYPE(info_amv), INTENT(IN)    :: obs_amv(:)
+  TYPE(info_slmoist), INTENT(IN)    :: obs_slmoist(:)
 
   REAL, INTENT(IN)::  &
     rlat,rlon     ! lat/lon position of the current set of data
@@ -10741,6 +10806,13 @@ WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),
             obs_amv(ich)%mod_u,obs_amv(ich)%mod_v,    &
             obs_amv(ich)%mod_ff,obs_amv(ich)%mod_dd,    &
             obs_amv(ich)%tb
+        CASE('slmoist')
+          WRITE(unit,'(i8.8,1x,i2.2,1x,f6.2,1x,f7.2,1x,i2,(2(1x,f8.3)),6i2)') &
+               day,hh,rlat,rlon, obs_slmoist(ich)%cellno,  &
+               zdat,obs(ich)%fg_dep   ,&
+               obs(ich)%flag%active,obs(ich)%flag%fgrej,&
+               obs(ich)%flag%varqc,obs(ich)%flag%varqc_num      ,&
+               obs(ich)%flag%blacklisted,obs(ich)%flag%used       ! blackl, used
         END SELECT
 
    ENDDO obs_loop

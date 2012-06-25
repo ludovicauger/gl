@@ -27,7 +27,7 @@
  int2 =    32767
  int4 =    2147483647
  int8 =       9223372036854775807
- huge(int1) =           127
+ huge(int1) =         val_HUGE_int1
  huge(int2) =         32767
  huge(int4) =    2147483647
  huge(int8) =       9223372036854775807
@@ -37,8 +37,8 @@
  Variable sizes are as expected
  ===== detect and print variable sizes ======
 var_type nr_of_bytes range precision
-      di           4     9
-     i1_           1     2
+      di           val_NR_BYTES_di     val_RANGE_di
+     i1_           val_NR_BYTES_i1     val_RANGE_i1
      i2_           2     4
      i4_           4     9
      i8_           8    18
@@ -76,14 +76,4 @@ var_type nr_of_bytes range precision
  ENDREALACC
  ===== check hexadecimal numbers ======
  Hexadecimal values are as expected
- ===== check Inf real-to-int conversion ======
- test: convert Neg Inf to int r4 =             str_NegInf  int4 =   val_NegInf_Int4
- test: convert Pos Inf to int r4 =             str_PosInf  int4 =   val_PosInf_Int4
- test: convert Neg Inf to int r8 =             str_NegInf  int8 =   val_NegInf_Int8
- test: convert Pos Inf to int r8 =             str_PosInf  int8 =   val_PosInf_Int8
- ===== check NaN real-to-int conversion ======
- test: convert Neg NaN to int r4 =             str_NegNan  int4 =   val_NegNan_Int4
- test: convert Pos NaN to int r4 =             str_PosNan  int4 =   val_PosNan_Int4
- test: convert Neg NaN to int r8 =             str_NegNan  int8 =   val_NegNan_Int8
- test: convert Pos NaN to int r8 =             str_PosNan  int8 =   val_PosNan_Int8
  ===== done ======

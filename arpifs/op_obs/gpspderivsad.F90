@@ -1,20 +1,20 @@
 SUBROUTINE gpspderivsad(klev,   & ! no.of observations
-                  & khoriz, & ! no. of horizontal layers  ODD
-                  & kk, &
-                  & pdsep, &
-                  & ptheta_min, & 
-                  & ptheta_max, & 
-                  & ptheta_tan, & 
-                  & prtan, &
-                  & prtan_hat, &
-                  & pamult, &
-                  & prefrac, &
-                  & prefrac_hat, &
-                  & pradius, &
-                  & pradius_hat,&
-                  & py, &
-                  & py_hat, &
-                  & pdydh_hat)
+                      & khoriz, & ! no. of horizontal layers  ODD
+                      & kk, &
+                      & pdsep, &
+                      & ptheta_min, & 
+                      & ptheta_max, & 
+                      & ptheta_tan, & 
+                      & prtan, &
+                      & prtan_hat, &
+                      & pamult, &
+                      & prefrac, &
+                      & prefrac_hat, &
+                      & pradius, &
+                      & pradius_hat,&
+                      & py, &
+                      & py_hat, &
+                      & pdydh_hat)
                    
 !**** *gpspderivsad* - part of the GPSRO observation operator.
 
@@ -34,10 +34,10 @@ SUBROUTINE gpspderivsad(klev,   & ! no.of observations
 !           khoriz =  number of horizontal locations
 !           kk      = in the kkth box in the horizontal
 !           pdsep  =  angular spacing
-!            ptheta_min = minium theta 
+!           ptheta_min = minium theta 
 !           ptheta_max = maximum theta 
-!            ptheta_tan = theta at tangent point & 
-!            prtan = radius of tangent point
+!           ptheta_tan = theta at tangent point & 
+!           prtan = radius of tangent point
 !           pamult = 
 !           prefrac = refractivity
 !           prefrac_hat
@@ -296,8 +296,6 @@ ELSE
    pdydh_hat(1) = 0.0_JPRB
 
 ENDIF 
-
-
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVSAD',1,ZHOOK_HANDLE)
 

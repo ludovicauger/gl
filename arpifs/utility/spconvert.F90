@@ -1,14 +1,5 @@
 SUBROUTINE SPCONVERT(LDMODEL_TO_FILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMSP    , ONLY : SPVOR    ,SPDIV
-USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   
-
-#ifdef DOC
-
 !**** *SPCONVERT*  - Spectral array conversion
 
 !     Purpose.
@@ -48,9 +39,16 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL
 !        Original : 98-03-30
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMSP    , ONLY : SPVOR    ,SPDIV
+USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   
 
 IMPLICIT NONE
+
 LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
 INTEGER(KIND=JPIM) :: JJ, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

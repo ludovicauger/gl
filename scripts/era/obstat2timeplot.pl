@@ -9,8 +9,11 @@
  $usage .=" -a AREA[s] gives any obstat area e.g. Tropics etc \n" ;
  $usage .=" -l LEVEL[s] gives any obstat level e.g. 500.0 etc \n" ;
  $usage .=" -t TIME[s] is cycle time YYYYMMDDHH \n" ;
+ $usage .=" -tfirst is first cycle time YYYYMMDDHH \n" ;
+ $usage .=" -tlast  is last  cycle time YYYYMMDDHH \n" ;
  $usage .=" -e EXPVER has to be given or set and exported \n" ;
  $usage .=" -d PSDIR  (location of statfile) has to be given or set and exported \n" ;
+ $usage .=" -c TYPEDIR (location of timeseries files) has to be given or set and exported \n" ;
  $usage .=" -s STATKIND = 0|1|2|3 where 0 means any (default) \n" ;
  $usage .=" -u used|total|number , gives statistics for used or all data for statkind 3 \n" ;
  $usage .="                        number gives the number of observations \n" ;
@@ -34,21 +37,28 @@ $TIME    = "any"   ;
 $AREA    = "any"   ;
 $PARM    = "any"   ;
 $FLAG    = 5       ;
+$APPEND_FOUND_LIST= "no" ;
 
 $n = 0 ;
 while ( <@ARGV> ) {
 
    if ( /help/) { die $usage ; } ;
-   if ( /-d/) { $PSDIR  = $ARGV[($n + 1)] ; } ;
-   if ( /-e/) { $EXPVER = $ARGV[($n + 1)] ; } ;
-   if ( /-u/) { $USED   = $ARGV[($n + 1)] ; } ;
-   if ( /-p/) { $PARM   = $ARGV[($n + 1)] ; } ;
-   if ( /-l/) { $PLEV   = $ARGV[($n + 1)] ; } ;
-   if ( /-t/) { $TIME   = $ARGV[($n + 1)] ; } ;
-   if ( /-a/) { $AREA   = $ARGV[($n + 1)] ; } ;
-   if ( /-h/) { $HOUR   = $ARGV[($n + 1)] ; } ;
-   if ( /-s/) { $STAT   = $ARGV[($n + 1)] ; } ;
-   if ( /-f/) { $FLAG   = $ARGV[($n + 1)] ; } ;
+   if ( /-append\b/) { $APPEND_FOUND_LIST= "yes" ; } ;
+   if ( /-c/) { $TYPEDIR  = $ARGV[($n + 1)] ; } ;
+   if ( /-d/) { $PSDIR    = $ARGV[($n + 1)] ; } ;
+   if ( /-e/) { $EXPVER   = $ARGV[($n + 1)] ; } ;
+   if ( /-u/) { $USED     = $ARGV[($n + 1)] ; } ;
+   if ( /-p/) { $PARM     = $ARGV[($n + 1)] ; } ;
+   if ( /-l\b/) { $PLEV     = $ARGV[($n + 1)] ; } ;
+   if ( /-lmin/) { $PLEVMIN     = $ARGV[($n + 1)] ; } ;
+   if ( /-lmax/) { $PLEVMAX     = $ARGV[($n + 1)] ; } ;
+   if ( /-t\b/) { $TIME     = $ARGV[($n + 1)] ; } ;
+   if ( /-tfirst/) { $TFIRST    = $ARGV[($n + 1)] ; } ;
+   if ( /-tlast/) { $TLAST      = $ARGV[($n + 1)] ; } ;
+   if ( /-a\b/) { $AREA     = $ARGV[($n + 1)] ; } ;
+   if ( /-h/) { $HOUR     = $ARGV[($n + 1)] ; } ;
+   if ( /-s/) { $STAT     = $ARGV[($n + 1)] ; } ;
+   if ( /-f/) { $FLAG     = $ARGV[($n + 1)] ; } ;
 
    $n++ ;
 
@@ -58,10 +68,12 @@ while ( <@ARGV> ) {
 # Check ENVIRONMENT variables if not given as input
 #
 
-if ( ! $EXPVER ) { $EXPVER=$ENV{EXPVER} or die "\n EXPVER not defined \n $usage" ; } ;
-if ( ! $PSDIR  ) { $PSDIR=$ENV{PSDIR}   or die "\n PSDIR not defined \n $usage"  ; } ;
-if ( $TIME =~ /-99/  ) { die "\n No time given \n $usage"  ; } ;
+if ( ! $EXPVER  ) { $EXPVER=$ENV{EXPVER} or die "\n EXPVER not defined \n $usage" ; } ;
+if ( ! $PSDIR   ) { $PSDIR=$ENV{PSDIR}   or die "\n PSDIR not defined \n $usage"  ; } ;
+if ( ! $AIRSCH  ) { $AIRSCH=$ENV{AIRSCH}   or die "\n AIRSCH not defined \n $usage" ; } ;
+if ( ! $TYPEDIR ) { $TYPEDIR=$ENV{TYPEDIR} or $TYPEDIR="." ; } ;
 
+if ( $TIME =~ /-99/  ) { die "\n No time given \n $usage"  ; } ;
 
 #
 # Adjust and make arrays of input
@@ -70,17 +82,51 @@ if ( $TIME =~ /-99/  ) { die "\n No time given \n $usage"  ; } ;
 $PARM =~ s/\//_/g ;
 $AREA =~ s/\./_/g ;
 $PLEV =~ s/\./_/g ;
+$FLAG =~ s/\./_/g ;
 
 @PARMS=split (':',$PARM);
 @PLEVS=split (':',$PLEV);
 @AREAS=split (':',$AREA);
+
+
+if ( ($PLEVMIN && ! $PLEVMAX) || ( $PLEVMIN && ! $PLEVMAX) ) { 
+  die "\n Either none or both minimum and maximum pressure/channel/frequency range limiters (-lmin -lmax) must be specified \n";}
+
+if ( ! $PLEVMIN && ! $PLEVMAX ) { 
+  $PLEVMIN=0.;  
+  $PLEVMAX=0.; }
+
+if ( ! $TFIRST ) { $TFIRST=1801013100 ; }
+if ( ! $TLAST ) { $TLAST = 3001013100 ; }
+
+if ( $PARM =~/any/ || $PARM =~/AIRS/ && $HOUR ne 'hov' ) {
+
+  $airschan = "$AIRSCH/airs_channels" ;
+
+  if ( ! -e $airschan ) { die "\n Could not find $airschan \n" } ;
+
+  open AIRSCHAN, "< $airschan" ;
+  while ( <AIRSCHAN> ) {
+    chomp ;
+    @ITEMS = split(' ',$_) ;
+    $channel = $ITEMS[0] ;
+    $frequency = $ITEMS[1] ;
+    if ( $frequency < 10 ) {
+      $frequency = sprintf("%.3f",$ITEMS[1]);
+    }
+    $airsch{$frequency}=$channel;
+  } ;
+  $airsch{6.606}=1740;  # Dirty fix to handle rounding error problems
+  $airsch{4.189}=2108;  # Dirty fix to handle rounding error problems
+  close AIRSCHAN ;
+}
 
 if ( $TIME =~ /any/ ) {
 
  opendir MYDIR, "$PSDIR" ;
  @FILES = grep !/^\.\.?/, readdir MYDIR ;
  close MYDIR ;
- @FILES = grep /.txt/, @FILES ;
+ @FILES = grep /${EXPVER}[0-9]*.*txt$/, @FILES ;
  @FILES = sort @FILES  ;
 
 
@@ -95,9 +141,9 @@ if ( $TIME =~ /any/ ) {
 
    @TIMES=split (':',$TIME);
    foreach $TIME ( @TIMES ) {
-      $FILE = "$PSDIR/$EXPVER".$TIME."DAobstat.txt" ;
+      $FILE = "$PSDIR/stat".$EXPVER.$TIME ;
       @FILES =(@FILES,$FILE) ;
-      print "@FILES \n" ;
+#      print "@FILES \n" ;
    } ;
 
 } ;
@@ -112,22 +158,41 @@ TIME : foreach $FILE ( @FILES ) {
    $tinc++ ;
    $TIME =$TIMES[$tinc] ;
 
+   if ( $TIME < $TFIRST || $TIME > $TLAST ) { next TIME } ;
+
    if ( ! -e $FILE ) { print " Could not find $FILE \n" ; next TIME } ;
    open FILE, "< $FILE" ;
 
-   print " Scanning $FILE \n" ;
+  ##print "obstat2timeplot: Scanning $FILE \n" ;
 
    CLINE : while ( <FILE> ) {
       chomp ;
       if ( /STATDEF/ ) { 
          unless ( &STATDEF() ) { next CLINE ; } ;
 
-        #print " FOUND $par $are $sta $flagfilter \n" ;
+        unless (grep /\b$flagfilter\b/, @FLAGS) {next CLINE ;} 
+        ##print " FOUND param $par area $are kind $sta flag $flagfilter items $items \n" ;
 
-        if ( ( $STAT == 0 || $sta=~ /$STAT/ )
-               && $FLAG == $flagfilter        ) {
-           $typ = 'FG' ; &$sta() ;
-           $typ = 'AN' ; &$sta() ;
+        if ( $STAT == 0 || $sta=~ /$STAT/ ) {
+           ##print "STAT=$STAT sta=$sta FLAG=$flagfilter \n" ;
+           @ITEMS=split (' ',$items);
+           foreach $item ( @ITEMS ) {
+#            print " item=$item  \n" ;
+             if    ( $sta =~ /statkind_3/ ) {
+               if ( $item ==  9 ) { $typ = 'FG';  &$sta() ;} }
+             else {
+               if    ( $item ==  8 ) { $typ = 'OBS';  &$sta() ;} 
+               elsif ( $item ==  9 ) { $typ = 'FG';  &$sta() ;} 
+               elsif ( $item == 10 ) { $typ = 'AN';  &$sta() ;}
+               elsif ( $item == 18 ) { $typ = 'BCOR';  &$sta() ;}
+               elsif ( $item == 21 ) { $typ = 'VARBC';  &$sta() ;}
+               elsif ( $item == 32 ) { $typ = 'AN';  &$sta() ;}
+               elsif ( $item == 35 ) { $typ = 'FG';  &$sta() ;} 
+               else                  {  print " item $item not known \n";
+                                        $typ=$item ; }
+             }
+            
+           }
         } ;
 
       };
@@ -142,12 +207,30 @@ TIME : foreach $FILE ( @FILES ) {
 #
 
  if ( scalar(@FOUND_FILES) ) {
-    open OFILE, "> found_list"  ;
+      print "APPEND_FOUND_LIST  \n";
+    if ( $APPEND_FOUND_LIST eq "yes" ) {
+      open OFILE, ">> $TYPEDIR/found_list"  ;
+      print "APPEND_FOUND_LIST two $APPEND_FOUND_LIST \n";
+    } else {
+      open OFILE, "> $TYPEDIR/found_list"  ; 
+      print "APPEND_FOUND_LIST one $APPEND_FOUND_LIST \n"; }
     foreach ( @FOUND_FILES ) { 
-       if ( /FG/ ) { print OFILE " $_ \n" ; } ;
+       if ( /FG|number/ ) { print OFILE " $_ \n" ; } ;
     } ;
     close OFILE ;
  } ;
+
+
+ if ( scalar(@FOUND_FILES) ) {
+    foreach ( @FOUND_FILES ) { 
+      print "found_files  $_ \n";
+    } ;
+ } ;
+
+
+
+###############
+
 
 ###############
 ###############
@@ -172,24 +255,35 @@ sub STATDEF() {
        if ( $PARM =~/any/ ) {
 
             s/comment= //g ;
+            s/\s*\(Pa\)//g;
+            s/\s*\(kg\.m-2\)//g;
+            s/\s*\(kg\/m2\)//g;
+            s/\s*\(m\)//g;
             s/\(//g ;
             s/\)//g ;
             s/ /_/g ;
             s/\./_/g ;
             s/'//g ;
+            s/__/_/g ;
             $par = $_ ;
             next ITEM ;
 
        } else {
 
        foreach $PARM ( @PARMS ) {
-            if ( /$PARM/ ) {
+            if ( /\b$PARM\b/i ) {
                s/comment= //g ;
+               s/\s*\(Pa\)//g;
+               s/\s*\(kg\.m-2\)//g;
+               s/\s*\(kg\/m2\)//g;
+               s/\s*\(m\)//g;
+               s/\s*\(m2\.m-2\)//g;
                s/\(//g ;
                s/\)//g ;
                s/ /_/g ;
                s/\./_/g ;
                s/'//g ;
+               s/__/_/g ;
                $par = $_ ;
                next ITEM ;
              } ; 
@@ -199,8 +293,30 @@ sub STATDEF() {
     } ;
    
     if ( /flagfilter/ ) {
-      s/flagfilter=// ;
-      $flagfilter= $_ ;
+      @FLAGS=split (':',$FLAG);
+      ##print "FLAGS= @FLAGS \n" ;
+      foreach $FLAG ( @FLAGS ) {
+          ##print "FLAG= $FLAG \n" ;
+          s/flagfilter=// ;
+          s/ //g ; 
+          $flagfilter= $_ ;
+          ##print "flagfilter= $flagfilter \n" ;
+          next ITEM ;
+      } ;
+      return 0 ;
+    } ;
+
+    if ( /instrument/ ) {
+      s/instrument=// ;
+      s/ //g ; 
+      $instrument= $_ ;
+      $instrument=substr("0" x 9 . $instrument, -9) ;
+      next ITEM ;
+    } ;
+
+    if ( /items/ ) {
+      s/items=// ;
+      $items= $_ ;
       next ITEM ;
     } ;
 
@@ -208,8 +324,38 @@ sub STATDEF() {
        s/\./_/g ;
        if ( $AREA =~/any/ ) {
           s/areaNSEW=// ;
-          s/ //g ;
-          $are = $_ ;
+          s/(\b\w+\b)// ;
+          $are = $1 ;
+          if ( /(\d+)_(\d+)\s+(\d+)_(\d+)/ ) {
+            if ($2>=5) {
+              $minchannel=$1+1;
+            } else {
+              $minchannel=$1;
+            }
+            if ($4>=5) {
+              $maxchannel=$3+1;
+            } else {
+              $maxchannel=$3;
+            }
+#            print "VCB minchannel $minchannel maxchannel $maxchannel \n" ;
+            if ( $minchannel == $maxchannel ) {
+              $channelrange=$minchannel;
+              if ( ($par =~ /AMSU/i) || ($par =~ /AIRS/i) ) {    #VCB
+                    $channelrange=$minchannel."_".$maxchannel;   #VCB
+              }                                                  #VCB
+            } else {
+               if ( $par =~ /SCIAMACHY/i || $par =~ /GOMOS/i || $par =~ /MIPAS/i ) {
+             	    $channelrange=$minchannel."_".$maxchannel;
+               } else {
+             	  $channelrange=$minchannel."to".$maxchannel;
+               }
+                  print " FOUND param $par area $are kind $sta flag $flagfilter items $items \n" ;
+            } 
+          } else {
+              undef($minchannel);
+              undef($maxchannel);
+              undef($channelrange);
+          }
           next ITEM ;
        } else {
           foreach $AREA ( @AREAS ) {
@@ -240,22 +386,39 @@ sub STATDEF() {
 ###############
 sub OUT(){
 
+  if ( $channelrange ) {
+    $ple=$channelrange;
+  }
   # Create filename
-  if ( $HOUR =~ /all/ ) { @OFILE = ($par,$ple,$are,$typ) ;                   } ;
-  if ( $HOUR =~ /sep/ ) { @OFILE = ($par,$ple,$are,$typ,substr($TIME,8,8)) ; } ;
+  if ( $sta =~ /statkind_3/ && $USED =~/number/ ) {
+    if ( $HOUR =~ /all/ ) { @OFILE = ($EXPVER,$par,$ple,$are,'number') };
+    if ( $HOUR =~ /sep/ ) { @OFILE = ($EXPVER,$par,$ple,$are,substr($TIME,8,8),'number') };
+  } elsif ( $flagfilter == 5 ) {
+    if ( $HOUR =~ /all/ ) { @OFILE = ($EXPVER,$par,$ple,$are,$typ) };
+    if ( $HOUR =~ /sep/ ) { @OFILE = ($EXPVER,$par,$ple,$are,$typ,substr($TIME,8,8)) };
+  } else {
+    if ( $HOUR =~ /all/ ) { @OFILE = ($EXPVER,$par,$ple,$are,$typ,$flagfilter) };
+    if ( $HOUR =~ /sep/ ) { @OFILE = ($EXPVER,$par,$ple,$are,$typ,$flagfilter,substr($TIME,8,8)) };
+  }
 
-  if ( $sta =~ /statkind_3/ && $USED =~/number/ ) { @OFILE = (@OFILE,number) } ;
+  if ( $HOUR =~ /hov/ ) { @OFILE = ($EXPVER,$par,$instrument,$flagfilter,$ple,$are,$typ) };
+
 
   # Create List of found parameters
   $test = join(':',@OFILE) ;
   $test =~ s/::/:/g;
+  $test =~ s/U10m_V10m/10m_speed/;
+  $test =~ s/_m2_s-2//;
   $found = 0 ;
-  foreach ( @FOUND_FILES ) { if ( /$test/ ) { $found = 1 ; last } ; } ;
+  foreach ( @FOUND_FILES ) { if ( /$test$/ ) { $found = 1 ; last } ; } ;
   if ( ! $found ) { @FOUND_FILES = ( @FOUND_FILES,$test) ; };
 
   # Open file and write
   $OFILE = join('_',@OFILE) ;
   $OFILE =~ s/__/_/g;
+  $OFILE =~ s/U10m_V10m/10m_speed/;
+  $OFILE =~ s/_m2_s-2//;
+  $OFILE = "$TYPEDIR/$OFILE";
   open OFILE, ">> $OFILE"  ;
   print OFILE  $output ;
   close OFILE ;
@@ -283,18 +446,36 @@ sub statkind_1() {
     foreach $PLEV ( @PLEVS ) {
 
        if ( /$PLEV/ || $PLEV =~/any/ ) {
-          s/_0// ;
           $TLEV1 = $PLEV ;
-          $TLEV1 =~ s/_0//;
-          $TLEV2 = substr($_,0,5);
-          if  ( $PLEV =~ /any/ ) { $TLEV1 = $TLEV2 ; } ;
+          if ( ($PARM eq AIRS) && ($HOUR ne 'hov') ) {s/_/./;
+                                $TLEV1 =~ s/_/./; 
+                                $TLEV2 = substr($_,0,7);
+                                if ( $TLEV2 < 10 ) {
+                                  $TLEV2 = sprintf("%.3f",$TLEV2);
+                                  }
+                                $TLEV2=$airsch{$TLEV2} ;}
+          else { s/_0// ; 
+                 $TLEV1 =~ s/_0//;
+                 $TLEV2 = substr($_,0,5); }
 
-          if ( $TLEV2 == $TLEV1 ) {
+          if ( ! $PLEVMIN || ! $PLEVMAX ) { 
+            $PLEVMIN=0.;  
+            $PLEVMAX=0.;  
+            if  ( $PLEV =~ /any/ ) { $TLEV1 = $TLEV2 ; } }
+          else  
+            { $TLEV1 = -99. ;} 
+          
+
+          if ( $TLEV2 == $TLEV1 || ($TLEV2 >= $PLEVMIN && $TLEV2 <= $PLEVMAX )) {
              $ple = $TLEV2 ;
              $ple =~ s/ //g ; 
-             #$ple =~ s/_0//;
-             $output = "$TIME $_" ;
-             &OUT() ;
+             @TMP=split (' ',$_) ;
+             if ( $HOUR ne 'hov' ) {
+               $output = "$TIME $_" ;}
+             else {
+               $output = "$TIME $TMP[0] $TMP[1] $TMP[4] \n";
+             }
+             if ( $TMP[1] > 0 ) {&OUT()} ;
           } ;
 
        } ;
@@ -315,7 +496,11 @@ sub statkind_2() {
 
     if ( /rms/) {
        $line = <FILE> ;
-       $output = "$TIME $line";
+       if ( $minchannel ) {
+         $output = "$TIME $minchannel $line";
+       } else {
+         $output = "$TIME $line";
+       }
        &OUT() ;
        next ;
     } ;
@@ -327,10 +512,9 @@ sub statkind_2() {
 ###############
 sub statkind_3() {
 
- $ple = "";
-
  while ( <FILE> ) {
 
+    $ple = "";
     if ( /END STATITEM/ ) { last } ;
 
     if ( /total/ ) {
@@ -339,7 +523,7 @@ sub statkind_3() {
 
        if ( $USED =~ /number/ ) {
           $output = "$TIME $line \n";
-          &OUT() ;
+          unless ($line =~ /^\s*\b0\b/ ) { &OUT() } ;
           next ;
        } ;
 

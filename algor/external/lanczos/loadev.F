@@ -1,4 +1,6 @@
-      SUBROUTINE LOADEV(EV,N,J,NRITZ,RITZ,BND,RITZV,IERR)
+      SUBROUTINE LOADEV(EV,N,J,NRITZ,RITZ,BND,RITZV,IERR,KPROC,LDOBSC)
+
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
@@ -19,19 +21,32 @@ C     .... RITZ  accepted Ritz values
 C     .... BND   associated (refined) error bounds
 C     .... RITZV accepted Ritz vectors, NRITZ of them
 C     .... IERR  error condition as reported by READ
-C
+C          LDOBSC Lanczos algorithm for observatino error correlations
 C     .. Scalar Arguments ..
-      INTEGER           EV, IERR, J, N, NRITZ
+      INTEGER           EV, IERR, J, N, NRITZ, KPROC
 C     .. Array Arguments ..
       REAL BND(J), RITZ(J), RITZV(N,J)
 C     .. Local Scalars ..
       INTEGER           I, K
+      LOGICAL LDOBSC
+      character*2 cev
+      character*4 cproc
+
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 C     .. Executable Statements ..
 C
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
       IF (LHOOK) CALL DR_HOOK('LOADEV',0,ZHOOK_HANDLE)
+
+      write(cev,'(i2.2)') ev
+      write(cproc,'(i4.4)') kproc
       NRITZ = 0
-CMH      OPEN (EV,FORM='UNFORMATTED')
+      IF (LDOBSC) THEN 
+        OPEN (EV,FORM='UNFORMATTED',file='fort.'//cev//cproc)
+        write(0,*) 'LOADEV:'
+        write(0,*) 'fort.',cev,cproc,' has been opened for reading'
+      ENDIF
       REWIND (EV)
       READ (EV) N, J, KAPPA
       DO 20 K = 1, J
@@ -41,5 +56,6 @@ CMH      OPEN (EV,FORM='UNFORMATTED')
    40 IERR = 0
       NRITZ = K - 1
    60 CONTINUE
+      IF (LDOBSC) close(ev)
       IF (LHOOK) CALL DR_HOOK('LOADEV',1,ZHOOK_HANDLE)
       END

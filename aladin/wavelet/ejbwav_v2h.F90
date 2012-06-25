@@ -25,7 +25,7 @@ SUBROUTINE EJBWAV_V2H
 ! Modifications :
 ! ---------------
 !    29-Sep-2008 ORIGINAL
-! ----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,6 +40,7 @@ USE YEMWAVELET,ONLY : NLEVDIST  ,NWAVXDIST ,NWAVDIMY,NFLEVW, &
                     & WAV_CV_VER,WAV_CV_HOR,NWAV_SP  
 
 !     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JP,JL,ITAG,JSECLEN,JPOS
@@ -50,8 +51,9 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSENDBUFF(:),ZRECVBUFF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) 'EJBWAV_V2H: re-arranging the CV'
 
 DO JP=1,NPROC
@@ -161,6 +163,6 @@ ENDDO
 
 DEALLOCATE(ZSENDBUFF,ZRECVBUFF)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',1,ZHOOK_HANDLE)
-
 END SUBROUTINE EJBWAV_V2H

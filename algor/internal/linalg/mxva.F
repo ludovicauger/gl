@@ -1,4 +1,5 @@
       subroutine mxva(sa,iac,iar,sb,ib,sc,ic,nra,nca)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       dimension sa(1),sb(1),sc(1)

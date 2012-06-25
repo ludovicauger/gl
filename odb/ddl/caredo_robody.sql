@@ -9,6 +9,6 @@ UPDATED;
 CREATE VIEW caredo_robody AS
   SELECT seqno READONLY,
          varno READONLY,
-         anflag,
+         datum_anflag,
   FROM   index, hdr, body
 ;

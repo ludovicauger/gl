@@ -1,6 +1,7 @@
 MODULE SUEMPLATB_MOD
 CONTAINS
 SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
+ & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
  & KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)  
 
 !**** *SUMPLATB * - Routine to initialize parallel environment
@@ -23,13 +24,17 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !                          KDGUX      -last latitude for meaningful computations
 !                                      (suggested to pass NDGUX in gp-space, NDGL in Fourier space
 !                                       for having a good load-balance)
+!                          PWEIGHT    -weight per grid-point if weighted distribution
+!                          LDWEIGHTED_DISTR -true if weighted distribution`
 
 !     Explicit arguments - output:
 !     -------------------- 
 !                          KMEDIAP    -mean number of grid points per PE
+!                          KPROCAGP   -number of grid points per A set
 !                          KRESTM     -number of PEs with one extra point
 !                          KINDIC     -intermediate quantity for 'sumplat'
 !                          KLAST      -intermediate quantity for 'sumplat'
+!                          PMEDIAP    -mean weight per PE if weighted distribution
 
 !        Implicit arguments :
 !        --------------------
@@ -55,6 +60,7 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !         G. Radnoti: 03-03-03: Semi-merge with sumplatb, only difference:
 !                               NS-partitioning according to NDGUX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   21-Sep-2010 phasing CY37
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,12 +74,16 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KDGSA
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGL
 INTEGER(KIND=JPIM),INTENT(IN)  :: KPROCA
 INTEGER(KIND=JPIM),INTENT(IN)  :: KLOENG(KDGSA:KDGL)
+REAL(KIND=JPRB),INTENT(IN)     :: PWEIGHT(:)
 LOGICAL,INTENT(IN)  :: LDSPLIT
+LOGICAL,INTENT(INOUT)  :: LDWEIGHTED_DISTR
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGUX
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KRESTM
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KINDIC(KPROCA)
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KLAST(KPROCA)
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KPROCAGP(KPROCA)
+REAL(KIND=JPRB),INTENT(OUT)     :: PMEDIAP
 
 INTEGER(KIND=JPIM) :: IPP1(KPROCA),ILAST1(KPROCA)
 INTEGER(KIND=JPIM) :: IPP(KPROCA)
@@ -92,6 +102,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     * Computation of KMEDIAP and KRESTM.
 
 IF (LHOOK) CALL DR_HOOK('SUEMPLATB_MOD:SUEMPLATB',0,ZHOOK_HANDLE)
+IF (LDWEIGHTED_DISTR) THEN
+ CALL ABORT_TRANS ('SUMPLATBEQ: ALADIN CODE IS NOT PREPARED FOR WEIGHTED DISTRIBUTION')
+ENDIF
 IMEDIA = SUM(KLOENG(KDGSA:KDGUX))
 KMEDIAP = IMEDIA / KPROCA
 IF (KMEDIAP  <  KLOENG(KDGL/2)) THEN

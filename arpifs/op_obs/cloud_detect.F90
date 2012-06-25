@@ -167,6 +167,11 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
       IF (K__CHANID(I_K) == I__BANDS(J,JBAND)) THEN
         IF (P__OBSBTS(I_K) < 0. .OR. P__MODELBTS(I_K) < 0.) CYCLE
         I__NumFoundChans = I__NumFoundChans + 1
+        IF(I__NumFoundChans > I__Band_Size(JBAND)) THEN
+!DJS Temporary fix
+!         write(0,*)'I__NumFoundChans too big - so reset it',I__NumFoundChans,I__Band_Size(JBAND),JBAND,K__SENSOR
+          I__NumFoundChans=I__Band_Size(JBAND)
+        ENDIF
         Z__DBT(I__NumFoundChans)=P__OBSBTS(I_K)-P__MODELBTS(I_K)
         Z__LEVEL(I__NumFoundChans)=P__CHAN_LEVEL(I_K)
         INDEX(I__NumFoundChans)=I__NumFoundChans
@@ -205,6 +210,7 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
   ELSE
     I__CHAN_LOW = J 
   ENDIF
+  IF(I__CHAN_LOW <= 1)I__CHAN_LOW=1
 
 !1.1a Find I__CHAN_HIGH - first high channel considered cloud free a priori  
   J=1

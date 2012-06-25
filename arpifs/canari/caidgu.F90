@@ -5,20 +5,6 @@ SUBROUTINE CAIDGU
 !****   Auteur :    V.Casse   03/93
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NTASKS   ,NPROC
-USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGGSUM
-USE YOMANCS  , ONLY : RDEGREES
-USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
- & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
-USE MPL_MODULE
-
-#ifdef DOC
 !**  But : Calcul final et impression des moyennes, ecart-types et
 !**  ---   extrema avec leur localisation.
 
@@ -41,7 +27,19 @@ USE MPL_MODULE
 !**  -------------
 !**      F. Taillefer 10-03-98  add message passing case
 !****-------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NTASKS   ,NPROC
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGGSUM
+USE YOMANCS  , ONLY : RDEGREES
+USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
+ & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
+USE MPL_MODULE
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)

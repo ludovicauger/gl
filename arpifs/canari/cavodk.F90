@@ -5,14 +5,6 @@ SUBROUTINE CAVODK
 !****   auteur : Ph.Caille 02/92
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMDB
-USE YOMCOCTP , ONLY : NSATEM
-
-#ifdef DOC
 !*** But : controle de la qualite des observations
 !*** ---
 !*** Sequence d'appel     : CALL CAVODK
@@ -33,7 +25,13 @@ USE YOMCOCTP , ONLY : NSATEM
 !***              - CARNAK effectue les analyses par appel a CANEVA
 !***              - mise a jour des flags des obs controlees
 !****-------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIMO  , ONLY : NOBTOT
+USE YOMDB
+USE YOMCOCTP , ONLY : NSATEM
 
 IMPLICIT NONE
 
@@ -103,7 +101,7 @@ ZOBODY(:,4)=ROBODY(:,MDBRBOE)
 ZOBODY(:,5)=ROBODY(:,MDBOER)
 ZOBODY(:,6)=ROBODY(:,MDBRER)
 ZOBODY(:,7)=ROBODY(:,MDBOMF)
-ZOBODY(:,8)=ROBODY(:,MDBFGC2)
+ZOBODY(:,8)=ROBODY(:,MDB_QC_L)
 
 IPRE=0
 DO JOBS = 1 , NOBTOT
@@ -130,7 +128,7 @@ DEALLOCATE(ZOBHDR)
 
 CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
-ROBODY(:,MDBFGC2)=ZOBODY(:,8)
+ROBODY(:,MDB_QC_L)=ZOBODY(:,8)
 ROBODY(:,MDBFLG)=IOBODY(:,2)
 
 CALL PUTDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0)

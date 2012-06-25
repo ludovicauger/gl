@@ -17,6 +17,7 @@ INTEGER(KIND=JPIM) :: NFCHO_TRUNC_INI
 INTEGER(KIND=JPIM) :: NFCLENGTH_INI
 INTEGER(KIND=JPIM) :: NST_FCLENGTH_INI
 INTEGER(KIND=JPIM) :: NFCHO_TRUNC
+INTEGER(KIND=JPIM) :: NST_TRUNC_INI
 INTEGER(KIND=JPIM) :: NST_TRUNC
 INTEGER(KIND=JPIM) :: NFCHO_HDIF_TRANS
 INTEGER(KIND=JPIM) :: NST_HDIF_TRANS
@@ -41,7 +42,7 @@ LOGICAL :: L_INC_HDIF
 !      Original
 
 !      Author: Roberto Buizza - 10 March 2005
-!      
+
 !      LVAREPS          : .T. when running with variable resolution
 !      L_INC_HDIF       : .T. to increase horizontal diffusion linearly from the default values 
 !                         of NRES_MA resolution to the default values of NRES_MB resolution
@@ -49,6 +50,7 @@ LOGICAL :: L_INC_HDIF
 !      NFCLENGTH_INI    : length of the forecast of the previous VAREPS LEG
 !      NST_FCLENGTH_INI : NFCLENGTH_INI in number of time steps of current LEG
 !      NFCHO_TRUNC      : forecast hour when resolution is reduced from NRES_MA to NRES_MB
+!      NST_TRUNC_INI    : NFCHO_TRUNC_INI in number of time steps
 !      NST_TRUNC        : NFCHO_TRUNC in number of time steps of current LEG                     
 !      NFCHO_HDIF_TRANS : number of hours during which hor-diff is increased
 !      NST_HDIF_TRANS   : number of steps during which hor-diff is increased

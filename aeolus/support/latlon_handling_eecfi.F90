@@ -30,7 +30,8 @@ module LatLon_Handling
   ! 22-Nov-2006 J. de Kloe   properly interfaced to the ee_cfi code
   !                          including the necessary error handlers
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
-  !
+  ! 10-Aug-2009 J. de Kloe   added ensure_lon_range_180_180
+  ! 
   !---------------------------------------------------
 
   !  #]
@@ -405,6 +406,16 @@ contains ! routines to handle the data in this module
     distance = 2._r8_*pi*R_earth_equatorial*angle_distance/360._r8_
     
   end function get_distance_flat
+    !  #]
+  !--------------------------------
+  function ensure_lon_range_180_180(lon) result(norm_lon)
+    !  #[
+    real(r8_), intent(in) :: lon      ! input  in [deg]
+    real(r8_)             :: norm_lon ! result in [deg]
+
+    norm_lon =  modulo(lon+180._r8_, 360._r8_)-180._r8_
+
+  end function ensure_lon_range_180_180
     !  #]
   !--------------------------------
   ! functions private to this module

@@ -20,8 +20,10 @@ module L1B_Cal_ADS
   !                             AsciiWrite_Freq_Step_Data_Stat() to prevent
   !                             printing uninitialised characters in the 
   !                             AsciiWrite result
-  !      06-Jan-2008 J. de Kloe make some default int (which may be 8 bytes)
+  !      06-Jan-2009 J. de Kloe make some default int (which may be 8 bytes)
   !                             to 4 byte int conversions explicit
+  !      19-Feb-2009 J. de Kloe make 2 integer constants IntAl type to prevent
+  !                             implicit conversion warnings with g95
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -2030,13 +2032,13 @@ contains
          intent(in) :: Rayl_Resp_Calib_Data ! input
     integer(IntAl)  :: c_bytesize           ! result
 
-    c_bytesize = c_bytelen_Bool*1   + &                           !  1 (4) bytes
-                 int(size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res),IntAl)*&  ! 40*
-                     GetByteSize_Rayl_Freq_Step_Res()         + & ! 75 (84) bytes
-                 GetByteSize_Rayl_MeasResp_Calib()            + & ! 24 (24) bytes
-                 GetByteSize_RaylRefPulseRespCal()            + & ! 24 (24) bytes
-                 Get_ByteSize_Meas_Calib_Valid()              + & !  4 (16) bytes
-                 Get_ByteSize_RefPulseCalibValid()                !  4 (16) bytes
+    c_bytesize = c_bytelen_Bool*1_IntAl     + & !  1  (4) bytes
+         int(size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res),IntAl)*&  ! 40*
+         GetByteSize_Rayl_Freq_Step_Res()   + & ! 75 (84) bytes
+         GetByteSize_Rayl_MeasResp_Calib()  + & ! 24 (24) bytes
+         GetByteSize_RaylRefPulseRespCal()  + & ! 24 (24) bytes
+         Get_ByteSize_Meas_Calib_Valid()    + & !  4 (16) bytes
+         Get_ByteSize_RefPulseCalibValid()      !  4 (16) bytes
 
     ! typical sizes
     ! memory size = 4+40*84+24+24+16+16 = 3444 bytes
@@ -2255,7 +2257,7 @@ contains
          intent(in) :: Mie_Resp_Calib_Data ! input
     integer(IntAl)  :: c_bytesize          ! result
 
-    c_bytesize = c_bytelen_Bool*1   + &                        !  1 (4) bytes
+    c_bytesize = c_bytelen_Bool*1_IntAl                    + & !  1 (4) bytes
                  int(size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res),IntAl)*& ! 40*
                      GetByteSize_Mie_Freq_Step_Res()       + & ! 75 (84) bytes
                  GetByteSize_Mie_Meas_Resp_Calib()         + & ! 24 (24) bytes

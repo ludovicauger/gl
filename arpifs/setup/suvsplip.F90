@@ -1,16 +1,5 @@
 SUBROUTINE SUVSPLIP
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : VETAH    ,VETAF
-USE YOMCVER  , ONLY : RVSPTRI   ,RVSPC  , &
- & RFAA     ,RFBB      ,RFCC   ,RFDD  
-USE YOMMP    , ONLY : MYPROC
-#ifdef DOC
-
 !**** *SUVSPLIP*  - Setup for vertical cubic spline interpolation
 
 !     Purpose.
@@ -54,7 +43,16 @@ USE YOMMP    , ONLY : MYPROC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMGEM   , ONLY : VETAH    ,VETAF
+USE YOMCVER  , ONLY : RVSPTRI   ,RVSPC  , &
+ & RFAA     ,RFBB      ,RFCC   ,RFDD  
+USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
 
@@ -70,11 +68,7 @@ REAL(KIND=JPRB) :: ZWORK(2*(NFLEVG+2)), ZEPS, ZDET
 
 LOGICAL :: LLPRINT
 
-REAL(KIND=JPRB) :: FPOLY, FDERI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-FPOLY(XX,XA,XB,XC,XD)=XA+XX*(XB+XX*(XC+XD*XX))
-FDERI(XX,XA,XB,XC,XD)=XB+XX*(2._JPRB*XC+3._JPRB*XD*XX)
 
 !------------------------------------------------
 

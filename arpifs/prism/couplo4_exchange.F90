@@ -8,7 +8,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 !      structure, (gmv, gfl gppbut) and put & gets them to/from 
 !      the coupler oasis4  by the calls of routines from the psmile library.
 !      The fields and grid are defined in ouplo4_definitions.f90 
-!     
+
 !     The exchange is based on all local MPI_tasks
 !     Additionally an option is implemented for exchange on one processor only 
 !     The subroutine will be changed in order to permittransfer of 
@@ -48,7 +48,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
 !  USE COUPLO4_COM_MOD, ONLY : LGETCOMM_PRISM
 
-  USE YOMCOUPLO4, ONLY :  CTM, LDIA_GRG
+  USE YOMCOUPLO4, ONLY :  CTM!, LDIA_GRG
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -76,7 +76,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
   USE YOMDYN   , ONLY : TSTEP
 
-  USE YOMCT0   , ONLY : NPROC, LCOUPLO4_ENV
+  USE YOMCT0   , ONLY : NPROC, LCOUPLO4
 
   USE PRISM_DUMMY_MOD
 
@@ -133,14 +133,13 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
 #include "abor1.intfb.h"
 #include "couplo4_grg_input.intfb.h"
-#include "couplo4_grg_stats.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('COUPLO4_EXCHANGE',0,ZHOOK_HANDLE)
 
 !---------------------------------------
 ! ACTION only if prism run
 ! ---------------------------------------
-IF( .NOT. LCOUPLO4_ENV )  THEN
+IF( .NOT. LCOUPLO4 )  THEN
     IF (LHOOK) CALL DR_HOOK('COUPLO4_EXCHANGE',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
@@ -813,7 +812,7 @@ ENDDO ! loop over transient variables
 !                   3.   TOTAL INTEGRALS  
 ! ----------------------------------------------------------------------
 
- IF (LDIA_GRG .AND. KMODE == 1) CALL COUPLO4_GRG_STATS(LLFIRST)
+! IF (LDIA_GRG .AND. KMODE == 1) CALL COUPLO4_GRG_STATS(LLFIRST)
 
 !----------------------------------------------------------------------
 !                   4.   TIME UPDATE 

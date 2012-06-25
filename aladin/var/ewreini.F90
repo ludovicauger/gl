@@ -1,6 +1,5 @@
 SUBROUTINE EWREINI(SIMUL,YD_PX,YD_PG,PDX)
 
-#ifdef DOC
 !********  EWREINI
 
 !       Purpose
@@ -27,35 +26,40 @@ SUBROUTINE EWREINI(SIMUL,YD_PX,YD_PG,PDX)
 !          C. Fischer 03-04-07: implement control_vector type
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
 USE CONTROL_VECTORS
 
-!      IMPLICIT NONE
-
-!       Interface
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
 EXTERNAL SIMUL
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDX 
-!        Main local variables
+
+!     ------------------------------------------------------------------
+
 TYPE(control_vector) :: YL_ZX
 TYPE(control_vector) :: YL_ZG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "cain.intfb.h"
 #include "stepo.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EWREINI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !        1. Initialization
 
-IF (LHOOK) CALL DR_HOOK('EWREINI',0,ZHOOK_HANDLE)
 CALL ALLOCATE_CTLVEC(YL_ZX)
 CALL ALLOCATE_CTLVEC(YL_ZG)
 
@@ -78,5 +82,6 @@ CALL STEPO('A00000000')
 CALL DEALLOCATE_CTLVEC(YL_ZX)
 CALL DEALLOCATE_CTLVEC(YL_ZG)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWREINI',1,ZHOOK_HANDLE)
 END SUBROUTINE EWREINI

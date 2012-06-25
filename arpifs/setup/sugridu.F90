@@ -1,12 +1,5 @@
 SUBROUTINE SUGRIDU(KFILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
-
-#ifdef DOC
-
 !**** *SUGRIDU*  - Routine to initialize the upper air grid point
 !                  fields of the model.
 
@@ -47,7 +40,11 @@ USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 !        Modified 98-12-15 by R. El Khatib : Arguments to SUGRIDUA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 
 IMPLICIT NONE
 

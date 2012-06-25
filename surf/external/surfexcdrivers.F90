@@ -3,6 +3,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
@@ -52,7 +53,7 @@ USE SURFEXCDRIVERS_CTL_MOD
 !    M. Janiskova     27/06/2005 removed option for MASS vector functions
 !                                not use in corresponding TL/AD
 !    G. Balsamo       03/07/2005 Add soil type
-
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 !  INTERFACE: 
 
 !    Integers (In):
@@ -71,6 +72,8 @@ USE SURFEXCDRIVERS_CTL_MOD
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
 !      PCVH     :    High vegetation fraction
+!      PLAIL    :    Low vegetation LAI
+!      PLAIH    :    High vegetation LAI
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -168,7 +171,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -233,6 +238,14 @@ ENDIF
 
 IF(UBOUND(PCVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER: PCVH TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PLAIL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIH,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PLAIH TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PUMLEV,1) < KLON) THEN
@@ -487,6 +500,7 @@ CALL SURFEXCDRIVERS_CTL( &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &

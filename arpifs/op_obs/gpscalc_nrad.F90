@@ -1,4 +1,5 @@
-SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P_NR_HAT)  
+SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,&
+                       &PZ_COMP,PZ_COMP_HAT,P_NR_HAT)  
            
 
 !**** *gpscalc_nrAD* - part of the GPSRO observation operator.
@@ -31,10 +32,8 @@ SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -64,18 +63,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_ZG_HAT(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(K_NLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_COMP(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ_COMP_HAT(K_NLEV)  
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_NR_HAT(K_NLEV) 
 ! local variables
 
 INTEGER(KIND=JPIM) :: i
 REAL(KIND=JPRB) :: zed(K_NLEV)          ! geometric height
+REAL(KIND=JPRB) :: ZG(K_NLEV)           ! geopotential including compress
+REAL(KIND=JPRB) :: ZG_HAT(K_NLEV)       ! geopotential including compress
 REAL(KIND=JPRB) :: Z_RAD(K_NLEV)        ! radius 
 REAL(KIND=JPRB) :: zed_hat(K_NLEV)      ! Adjoint geometric height  
 REAL(KIND=JPRB) :: Z_RAD_HAT(K_NLEV)    ! Adjoint radius
 REAL(KIND=JPRB) :: Z_GRAT               ! Ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
-REAL(KIND=JPRB) :: fcseradi              ! function for calculating the effective radius
+REAL(KIND=JPRB) :: fcseradi             ! function for calculating the effective radius
 REAL(KIND=JPRB) :: fcsglat              ! function for g value at latitude
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NRAD',0,ZHOOK_HANDLE)
 Z_RAD_HAT(:) = 0.0_JPRB
 zed_hat(:) = 0.0_JPRB
+ZG_HAT(:) = 0.0_JPRB
 
 ! calculate the radius and g values used in the geopotential/geometric height
 ! conversion.
@@ -94,16 +98,50 @@ Z_RADIUS = fcseradi(P_LAT)
 ! calculate the geometric heights
 
 Z_RAD(:) = RMDI
+ZG(:) = RMDI
+
+DO i=1,K_NLEV
+
+  IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
+
+! include the compressibility
+    
+    IF (i == 1) THEN
+    
+       ZG(i) = PZ_COMP(i)*P_ZG(i)
+       
+    ELSE 
+    
+       IF (ZG(i-1) == RMDI) THEN 
+       
+          ZG(i) = PZ_COMP(i)*P_ZG(i)
+	   
+       ELSE   
+    
+          ZG(i) = ZG(i-1) + PZ_COMP(i)*(P_ZG(i)-P_ZG(i-1))   
+
+       ENDIF
+
+    ENDIF 
+
+    zed(i)=ZG(i)/(Z_GRAT - ZG(i)/Z_RADIUS)
+
+! calculate radius value
+
+    Z_RAD(i) = P_ROC + zed(i) 
+
+! calculate the radius times refractive index product.
+
+  ENDIF
+
+ENDDO
+
+! now adjoint bit
+
 
 DO i=K_NLEV,1,-1
 
   IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
-
-    zed(i)=P_ZG(i)/(Z_GRAT - P_ZG(i)/Z_RADIUS)
-      
-! calculate radius value
-
-    Z_RAD(i) = P_ROC + zed(i) 
 
 ! Adjoint code.
 
@@ -118,14 +156,45 @@ DO i=K_NLEV,1,-1
     zed_hat(i) = zed_hat(i)+Z_RAD_HAT(i)
     Z_RAD_HAT(i) = 0.0_JPRB
       
-    P_ZG_HAT(i) = &
-     & P_ZG_HAT(i) + Z_GRAT/(Z_GRAT-P_ZG(i)/Z_RADIUS)**2*zed_hat(i)  
+    ZG_HAT(i) = &
+    & ZG_HAT(i) + Z_GRAT/(Z_GRAT-ZG(i)/Z_RADIUS)**2*zed_hat(i)  
     zed_hat(i) = 0.0_JPRB
+    
+    
+    IF (i == 1) THEN
+           
+       P_ZG_HAT(i) = P_ZG_HAT(i) + PZ_COMP(i)*ZG_HAT(i)
+       PZ_COMP_HAT(i) = PZ_COMP_HAT(i) + P_ZG(i)*ZG_HAT(i)
+       ZG_HAT(i) = 0.0_JPRB
+              
+    ELSE 
+    
+       IF (ZG(i-1) == RMDI) THEN 
+      
+          P_ZG_HAT(i) = P_ZG_HAT(i) + PZ_COMP(i)*ZG_HAT(i)
+          PZ_COMP_HAT(i) = PZ_COMP_HAT(i) + P_ZG(i)*ZG_HAT(i)
+          ZG_HAT(i) = 0.0_JPRB
+       
+       ELSE
+           
+          ZG_HAT(i-1)    = ZG_HAT(i-1) + ZG_HAT(i)
+          P_ZG_HAT(i)    = P_ZG_HAT(i) + PZ_COMP(i)*ZG_HAT(i)
+          P_ZG_HAT(i-1)  = P_ZG_HAT(i-1) - PZ_COMP(i)*ZG_HAT(i)
+          PZ_COMP_HAT(i) = PZ_COMP_HAT(i) + (P_ZG(i)-P_ZG(i-1))*ZG_HAT(i)
+          ZG_HAT(i) = 0.0_JPRB
+
+       ENDIF
+
+    ENDIF 
+    
+    
       
   ENDIF
 
 ENDDO
 
+Z_RAD_HAT(:) = 0.0_JPRB
+ZG_HAT(:) = 0.0_JPRB
 P_NR_HAT(:) = 0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NRAD',1,ZHOOK_HANDLE)

@@ -113,14 +113,15 @@ SUBROUTINE SUEHOWLSM(KAFPB,PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,KBINL,&
 !        R. El Khatib 01-06-14 LFPLAKE => NFPLAKE
 !        A. Bogatchev 02-04-17 GATHERSUM => MPL_ALLREDUCE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!-----------------------------------------------------------------------
+!     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ---------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAFPB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMERGL 
@@ -138,6 +139,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL) 
+
+!     ---------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IMKIN1, IMKIN10, IMKIN11, IMKIN12, IMKIN2,&
  & IMKIN3, IMKIN4, IMKIN5, IMKIN6, IMKIN7, IMKIN8, &
  & IMKIN9, IMKOUT, JLEN  
@@ -153,11 +157,12 @@ REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO, ZDLO1,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEHOWLSM',0,ZHOOK_HANDLE)
+!     ---------------------------------------------------------------------
 
 !*       0. INITIAL SETTING.
 !           ----------------
 
-IF (LHOOK) CALL DR_HOOK('SUEHOWLSM',0,ZHOOK_HANDLE)
 ZEPSIL=1.E-5_JPRB
 
 !     ---------------------------------------------------------------------

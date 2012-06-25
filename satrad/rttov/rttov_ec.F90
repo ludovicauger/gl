@@ -171,10 +171,10 @@ SUBROUTINE RTTOV_EC( &
   Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
   Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
                                                 !   cloud top in mw/m2/sr/cm-1
-  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
+  REAL(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
     ! 100% cloudy radiance for each level
 
-  Real(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
+  REAL(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
                                                 !   standard pressure level
   Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
   Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB
@@ -270,8 +270,6 @@ SUBROUTINE RTTOV_EC( &
     Return
   End If
 
-
-  ! allocate model profiles atmospheric arrays with model levels dimension
 
   Do j = 1, nprofiles
      profiles(j) % p   => p__p  (:,j)
@@ -525,7 +523,6 @@ SUBROUTINE RTTOV_EC( &
       & transmission,    &! inout
       & radiance,        &! inout 
       & temp )            ! inout
-
 
   ! Prepare output
 

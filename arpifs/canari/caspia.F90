@@ -10,20 +10,6 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 !   Mod. O.Spaniel  : 03-04-15 cleaning-a same named entity from modules
 !--------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE QAPABL   , ONLY : JPKZMA
-USE QAPAVU   , ONLY : JPNVY    ,JPNINV   
-USE PARDIMO  , ONLY : JPNOTP
-USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMLUN   , ONLY : NULOUT
-USE QAVARA   , ONLY : NVXINV
-USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
-USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
-
-#ifdef DOC
 !  But : ut supra
 !  ---
 !    constitution  des tableaux  sus-mentionnes,  notamment  KASELS
@@ -97,7 +83,19 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 !                  FT         11/00  CMAFOC --> ODB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE QAPABL   , ONLY : JPKZMA
+USE QAPAVU   , ONLY : JPNVY    ,JPNINV   
+USE PARDIMO  , ONLY : JPNOTP
+USE YOMDB
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMLUN   , ONLY : NULOUT
+USE QAVARA   , ONLY : NVXINV
+USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
+USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 
 IMPLICIT NONE
 

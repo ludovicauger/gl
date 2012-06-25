@@ -47,6 +47,7 @@
 !     3           01/07/2006   Marco Matricardi. ECMWF.
 !                              Rewritten for RTTOV
 !     4           01/03/2007   Removed polarisation R Saunders
+!     5           03/12/2009   Fixed bug (Marco Matricardi)
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -91,7 +92,7 @@ USE PARKIND1  ,ONLY : JPRB
 
 !     End of subroutine arguments
 !       Local scalars:
-      INTEGER(Kind=jpim)  :: i,ii,j,il,istr,ijstr,ilay,ic,jpk,freq
+      INTEGER(Kind=jpim)  :: i,j,istr,ijstr,ilay,ic,jpk
 
 !       Local tangent linear arrays:
       real(Kind=jprb)     :: ntot    (profiles(1)%nlevels)
@@ -138,7 +139,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_K',0_jpim,ZHOOK_HANDLE)
 
               ircld_k%xstr(ircld%icounstr(Jpk)+1,J)=                           &
                        & ircld_k%xstr(ircld%icounstr(Jpk)+1,J)-ircld_k%xstrclr(j) 
-              ircld_k%xstr(1,J)=ircld_k%xstr(1,J)            -ircld_k%xstrclr(j) 
+              ircld_k%xstr(1,J)=ircld_k%xstr(1,J)            +ircld_k%xstrclr(j) 
 
               ircld_k%xstrclr(J)=0._jprb
 
@@ -178,7 +179,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_K',0_jpim,ZHOOK_HANDLE)
                   endif
                 endif
               enddo
-
+            else
+              ircld_k%XSTRCLR(J)=0.0_JPRB
             endif
           endif
 
@@ -315,3 +317,4 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_K',0_jpim,ZHOOK_HANDLE)
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_K',1_jpim,ZHOOK_HANDLE)
       end subroutine rttov_cldstr_k
+

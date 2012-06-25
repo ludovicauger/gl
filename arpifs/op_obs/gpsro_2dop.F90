@@ -25,18 +25,15 @@
 !           P_GEOPF5   = Geopotential on full levels (INPUT)
 !           P_ZXPP     = Bending angle values (OUTPUT)  
 
-!     
 !     gpsro_op is called from HOP
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
 !     5) Evaluate the bending angles    
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -48,8 +45,6 @@
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
-
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -71,25 +66,25 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG,KHORIZ) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:NFLEVG,KHORIZ) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:NFLEVG,KHORIZ) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG,KHORIZ)   ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:NFLEVG,KHORIZ)  ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:NFLEVG,KHORIZ)  ! spec.humid values "
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,NFLEVG,KHORIZ) ! geopotential heights "
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT) ! bending angles          
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT)      ! bending angles          
 
 ! local variables           
 
 
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit     ! 
+INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit 
 REAL(KIND=JPRB) :: Z_LAT                     ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
 REAL(KIND=JPRB) :: Z_PRES(nflevg,KHORIZ)     ! pressure values
 REAL(KIND=JPRB) :: Z_TEMP(nflevg,KHORIZ)     ! temperature values
 REAL(KIND=JPRB) :: Z_Q(nflevg,KHORIZ)        ! specific humidity values
 REAL(KIND=JPRB) :: zg(nflevg,KHORIZ)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)          ! refractivity values
-REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)              ! radius value
-REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)              ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)   ! refractivity values
+REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)      ! radius value
+REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)       ! radius - refractive index product  
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)           ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)       ! bending angles
 REAL(KIND=JPRB) :: Z_APATH(K_IMXCOUNT,2)     ! impact parameter calculated at ray endpoints

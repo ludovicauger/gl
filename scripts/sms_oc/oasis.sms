@@ -21,9 +21,8 @@ NOTE
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 200Mb 
-# QSUB -lV 50Mb
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -48,7 +47,6 @@ chmod u+x $TMPDIR/*
 #  Create the libraries and absolute for OASIS
 #========================================================================
 
-[[ $ARCH = FUJITSU ]]  &&  TMPDIR=$MRFSDIR
 cd $TMPDIR
 
 mklib_cp -c $OCCPVER
@@ -58,3 +56,4 @@ mkabs_cp
 ls -l 
 
 %include <endt.h>
+%include <step2.h>

@@ -30,6 +30,7 @@ SUBROUTINE VDFDIFH(&
 !     physics (now called separately)   
 !     Add lake tile                    G. Balsamo 18/04/2008
 !     Offline Jacobians EKF P.de Rosnay/G.Balsamo 07/03/2009
+!     Offline Jacobians EKF commented P.de Rosnay/G.Balsamo October 2009
 
 !     PURPOSE
 !     -------
@@ -222,7 +223,7 @@ IF (LHOOK) CALL DR_HOOK('VDFDIFH',0,ZHOOK_HANDLE)
 ZTPFAC2=1.0_JPRB/RVDIFTS
 ZTPFAC3=1-ZTPFAC2
 
-IF(.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF(.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 ! Coupled surface 
 !     ------------------------------------------------------------------
 
@@ -361,16 +362,16 @@ DO JL=KIDIA,KFDIA
   ZAQL(JL)=ZASL(JL)
 ENDDO
 
-ELSE
-! Offline Jacobian setup
-JK=KLEV
-DO JL=KIDIA,KFDIA
-  ZBSL(JL)=PSLM1(JL,JK) + PTMST*PSLGE(JL,JK)
-  ZBQL(JL)=PQTM1(JL,JK) + PTMST* PQTE(JL,JK)
-  ZASL(JL)=0.0_JPRB
-  ZAQL(JL)=0.0_JPRB
-ENDDO
-ENDIF
+!ELSE
+!! Offline Jacobian setup
+!JK=KLEV
+!DO JL=KIDIA,KFDIA
+!  ZBSL(JL)=PSLM1(JL,JK) + PTMST*PSLGE(JL,JK)
+!  ZBQL(JL)=PQTM1(JL,JK) + PTMST* PQTE(JL,JK)
+!  ZASL(JL)=0.0_JPRB
+!  ZAQL(JL)=0.0_JPRB
+!ENDDO
+!ENDIF
 
 !*         1.7    PREPARE ARRAY'S FOR CALL TO SURFACE ENERGY
 !                 BALANCE ROUTINE

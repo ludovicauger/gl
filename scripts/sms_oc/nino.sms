@@ -19,26 +19,15 @@ EXTERNALS:
 %include <setup.h>
 %include <ocean.h>
 %include <setup_oc.h>
+%include <chunk.h>
 %include <tmpdir.h>
-
-export FCCHUNK=%FCCHUNK%
 
 cat > ninosst << \EOF_ninosst
 %include <ninosst>
 EOF_ninosst
 
 chmod u+x ninosst
-
-process=true
-if [[ -n ${OCDUMMY:=""} ]] ;then
- [[ $OCDUMMY = but_fc0 && $FCGROUP != fc0 ]] && process=false
- [[ $OCDUMMY = but_an0 && $OCGROUP != an0 ]] && process=false
- [[ $OCDUMMY = all ]] && process=false
-fi
-
-if [[ $process = true ]] ; then
-  ninosst
-fi
+. ./ninosst
 
 cd ..
 \rm -r $TMPDIR

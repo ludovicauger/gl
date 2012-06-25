@@ -8,6 +8,8 @@
 #   09-Jan-2008 original version (not yet in working order)
 #   21-Jan-2008 produces correct dependencies for directories now
 #               but nice textual output is still to be implemented
+#   12-Jan-2010 reorganised and added checking of Makefiles
+#   13-Jan-2010 added circular dependency check in GetDirDependencies()
 #
 #  #]
 #  #[ known limitations
@@ -16,7 +18,7 @@
 # are not yet taken into account
 #  #]
 #  #[ imported modules
-import os, string
+import os, sys, string, time
 #  #]
 #  #[ some constants used by the code
 StartDir = "./"
@@ -25,14 +27,18 @@ FileType    = 1
 DirType     = 2
 NotFound    = 3
 SymLinkType = 4
+MaxRecursionDepth = 15 # out maximum currently is 10 !!
 CodeExtensions = [".F90",".c"]
-AllowedDoubles = ["compiler_features","latlon_handling"]
-IngoredModules = ["f90_unix_env"]
-ExcludedDirs   = ["simple_xml",
-                  "ee_cfi_wrapper_module",
+AllowedDoubles = ["compiler_features","latlon_handling","aeolus_mpi"]
+IgnoredModules = ["f90_unix_env","mpi","mpl_mpif"]
+ExcludedDirs   = ["xml_module",
+                  "simple_xml",
+#                  "ee_cfi_wrapper_module",
+                  "Preproc_module",
+#                  "src_ecmwf",
                   "ee_cfi_software_3.7.1",
-                  "ee_cfi_software",
-                  "src_ecmwf"]
+                  "ee_cfi_software"]
+
 # note: support/compiler_features_f95.F90 uses a use of the F90_UNIX_ENV
 # to implement iargc and getarg. This is a specific Fortran90 extension
 # by the f95 compiler and is not to be included in the dependency resolution
@@ -115,7 +121,7 @@ def FileGetProvidedModules(Dir,File):
         # if the first 7 non-space characters of the line are "module "
         # or "MODULE " then we found a new module definition
         if (string.lower(string.lstrip(Line)[0:7]) == "module "):
-            # do this is 2 steps because of multiple spaces are present
+            # do this is 2 steps because if multiple spaces are present
             # the split function will generate words from single spaces
             # (this is the reason I use maxsplit=1 here)
             parts1 = string.split(string.lstrip(Line),sep=' ',maxsplit=1)
@@ -141,8 +147,14 @@ def FileGetUsedModules(Dir,File):
     #  #[
     UsedModules = []
     FullName = os.path.join(Dir,File)
+    IsMainProgram = False
     # parse the file
     for Line in file(FullName):
+        # if the first 8 non-space characters of the line are "program "
+        # or "PROGRAM " then we found a main program block
+        if (string.lower(string.lstrip(Line)[0:8]) == "program "):
+            IsMainProgram = True
+            
         # if the first 3 non-space characters of the line are "use "
         # or "USE " then we found a USE statement
         if (string.lower(string.lstrip(Line)[0:4]) == "use "):
@@ -169,26 +181,46 @@ def FileGetUsedModules(Dir,File):
             used_name = used_name.replace("\n","")
             #print "used_name: ["+used_name+"]"
 
-            if (not used_name in IngoredModules):
+            if (not used_name in IgnoredModules):
                 UsedModules.append(used_name)
 
-    return UsedModules
+    return (UsedModules,IsMainProgram)
     #  #]
 def DirGetUsedModules(Dir):
     #  #[
     DirUsedModules = []
+    DirUsedModulesMainPrograms = []
     SourceFiles = GetSourceFiles(Dir)
     #print "SourceFiles to inspect:"
     for SFile in SourceFiles:
         #print "==>"+SFile
-        UsedModules     = FileGetUsedModules(Dir,SFile)
-        UsedModules     = RemoveDoubleModules(UsedModules)
+        (UsedModules,IsMainProgram) = FileGetUsedModules(Dir,SFile)
+        # not needed, since doubles are removed again below
+        #UsedModules     = RemoveDoubleModules(UsedModules)
+
+        #if (IsMainProgram):
+        #    print "file: ",SFile," is a main program"
+        #else:
+        #    print "file: ",SFile," is not a main program"
+
         for module in UsedModules:
-            DirUsedModules.append(module)
+            if (IsMainProgram):
+                DirUsedModulesMainPrograms.append(module)
+            else:
+                DirUsedModules.append(module)
+
     # note that doubles may occur, so remove them before
     # reporting the result
     DirUsedModules = RemoveDoubleModules(DirUsedModules)
-    return DirUsedModules
+    DirUsedModulesMainPrograms = \
+               RemoveDoubleModules(DirUsedModulesMainPrograms)
+
+    DirUsedModulesMainProgramsOnly = []
+    for d in DirUsedModulesMainPrograms:
+        if (not d in DirUsedModules):
+            DirUsedModulesMainProgramsOnly.append(d)
+            
+    return (DirUsedModules,DirUsedModulesMainProgramsOnly)
     #  #]
 def DirGetProvidedModules(Dir):
     #  #[
@@ -222,53 +254,23 @@ def GetExtModulesNeeded(DirUsedModules,DirProvidedModules):
     for module in DirUsedModules:
         if (not module in DirProvidedModules):
             ExternalModulesNeeded.append(module)
+    
     return ExternalModulesNeeded
     #  #]
-#-------------
-# main program
-#-------------
-# construct the list of directories to be inspected
-
-DirInfo = []
-#DirList=["./support","./simple_xml"]
-DirList = ConstructDirList(StartDir)
-
-print "Directories to inspect:"
-for Dir in DirList:
-    #print "==>"+Dir
-    DirUsedModules = DirGetUsedModules(Dir)
-    #print "DirUsedModules = ",DirUsedModules
-    DirProvidedModules = DirGetProvidedModules(Dir)
-    #print "DirProvidedModules = ",DirProvidedModules
-    ExternalModulesNeeded = GetExtModulesNeeded(DirUsedModules,
-                                                DirProvidedModules)
-    #print "ExternalModulesNeeded = ",ExternalModulesNeeded
-    # store the results for use in the next loop
-    if (len(DirUsedModules)        != 0 or
-        len(DirProvidedModules)    != 0 or
-        len(ExternalModulesNeeded) != 0   ):
-        DirInfo.append((Dir,
-                        DirUsedModules,
-                        DirProvidedModules,
-                        ExternalModulesNeeded))
-    else:
-        FileList = GetSourceFiles(Dir)
-        if (len(FileList) == 0):
-            print "skipping dir: "+Dir+\
-                  " [it seems not to contains any F90 code]"
-        else:
-            print "programming error during skipping of dirs ..."
-            os._exit(1)
-
-for DirStruct in DirInfo:
-    DirName               = DirStruct[0]
-    DirUsedModules        = DirStruct[1]
-    DirProvidedModules    = DirStruct[2]
-    ExternalModulesNeeded = DirStruct[3]
-    print "Dir: "+DirName
-    #print "==>provides: "
-    #print "".join("            [%s]\n" % (m) for m in DirProvidedModules)
-    #print "==>external uses: "
+def GetDirDependencies(DirInfo,ExternalModulesNeeded,RecursionDepth):
+    #  #[
+    #if (RecursionDepth > 9):
+    #    print "RecursionDepth = ",RecursionDepth
+    if (RecursionDepth>MaxRecursionDepth):
+        print "ERROR in GetDirDependencies: recursion depth = ",RecursionDepth
+        print "This exceeds the maximum allowed recursion depth of: ",\
+              MaxRecursionDepth
+        print "and is most likely caused by some circular dependency of"
+        print "the module definitions !!!!"
+        print "Any decent fortran compiler should detect this as well"
+        print "so please try to compile using another compiler to solve this."
+        sys.exit(1)
+    
     DirDependencies = []
     for UsedModule in ExternalModulesNeeded:
         #  #[ find the directory in which it is defined
@@ -290,28 +292,231 @@ for DirStruct in DirInfo:
         # print "            [%s] :defined in: [%s]" % (UsedModule,DefDir)
         if (not DefDir in DirDependencies):
             DirDependencies.append(DefDir)
+        if (DefDir == ""):
+            print "WARNING: No dir found that defined UsedModule: ",UsedModule
         #  #]
-    print "DirDependencies: ",DirDependencies
+
+    RecursiveDirDependencies = []
+    for d in DirDependencies:
+        #  #[ recursively get dependency dirs
+        # this could be implemented a bit more efficient by
+        # making DirInfo a dictionary with DirName as key
+        # but since runtime is no issue at all, this is for another time.
+        for DirStruct in DirInfo:
+            DirName = DirStruct[0]
+            if (d == DirName):
+                RecExtModulesNeeded = DirStruct[3]
+                (DirDeps,RecursiveDirDeps) = \
+                       GetDirDependencies(DirInfo,RecExtModulesNeeded,
+                                          RecursionDepth=RecursionDepth+1)
+                for dd in DirDeps:
+                    if ( (dd not in DirDependencies) and
+                         (dd not in RecursiveDirDependencies) ):
+                        RecursiveDirDependencies.append(dd)
+                for dd in RecursiveDirDeps:
+                    if ( (dd not in DirDependencies) and
+                         (dd not in RecursiveDirDependencies) ):
+                        RecursiveDirDependencies.append(dd)
+        #  #]
+
+    #print "RecursiveDirDependencies = ",RecursiveDirDependencies
+    return DirDependencies,RecursiveDirDependencies
+    #  #]
+def CheckMakefile(DirName,DirDependencies,RecursiveDirDependencies,
+                  DirDependenciesMainProgramsOnly,
+                  RecursiveDirDependenciesMainProgramsOnly):
+    #  #[
+    # parse the Makefile.aeolus for this directory and check:
+    # 1) that all needed dependencies are defined
+    # 2) that there are no unused dependencies
     
-#Dir      = "./support"
-#TestFile = "interp1.F90"
-#ProvidedModules = FileGetProvidedModules(Dir,TestFile)
-#print "ProvidedModules",ProvidedModules
+    AllDependencies = []
+    AllDependencies.extend(DirDependencies)
+    AllDependencies.extend(RecursiveDirDependencies)
+    AllDependencies.extend(DirDependenciesMainProgramsOnly)
+    AllDependencies.extend(RecursiveDirDependenciesMainProgramsOnly)
+    
+    makefile = os.path.join(DirName,"Makefile.aeolus")
+    included_dirs = []
+    IncludeExceptions = ["Makeoptions","Systemsettings",
+                         "BUFR_tables","library_definition"]
+    
+    lines = open(makefile).readlines()
+    for l in lines:
+        if (l[:7]=="include"):
+            parts = l.split('/')
+            dir = parts[1].replace('\n','')
+            if (dir not in IncludeExceptions):
+                included_dirs.append('./'+dir)
+    #print "included dirs: ",included_dirs
 
-os._exit(1)
+    for needed_dir in AllDependencies:
+        # special case
+        if ( (needed_dir == "./ee_cfi_wrapper_module") or
+             (needed_dir == "./simple_xml") ):
+            if (not "./xml_module" in included_dirs):
+                print "WARNING: missing dependency for: ./xml_module"
+        else:
+            if (not needed_dir in included_dirs):
+                print "WARNING: missing dependency for: ",needed_dir
 
-# write the output file
-fd = open(WhoCallsWhoFile,'a')
+    for incl_dir in included_dirs:
+        # special case
+        if (incl_dir == "./xml_module"):
+            if ( (not "./ee_cfi_wrapper_module" in AllDependencies) and
+                 (not "./simple_xml" in AllDependencies) ):
+                print "WARNING: unneeded dependency for: ",incl_dir
+        else:
+            if (not incl_dir in AllDependencies):
+                print "WARNING: unneeded dependency for: ",incl_dir
+
+    #if (DirName == "./InputScreening"):
+    #    print "DirDependencies = ",DirDependencies
+    #    print "RecursiveDirDependencies = ",RecursiveDirDependencies
+    #    print "AllDependencies = ",AllDependencies
+    #    sys.exit(1)
+    
+    #  #]
+    
+#-------------
+# main program
+#-------------
+#  #[ construct the list of directories to be inspected
+DirInfo = []
+#DirList=["./support","./simple_xml"]
+DirList = ConstructDirList(StartDir)
+#  #]
+#  #[ inspecting directories
+print "Inspecting directories ..."
+for Dir in DirList:
+    (DirUsedModules,DirUsedModulesMainProgramsOnly) = DirGetUsedModules(Dir)
+    #print "==>"+Dir
+    #print "DirUsedModules = ",DirUsedModules
+    #print "DirUsedModulesMainProgramsOnly = ",\
+    #      DirUsedModulesMainProgramsOnly
+        
+    DirProvidedModules = DirGetProvidedModules(Dir)
+
+    #print "DirProvidedModules = ",DirProvidedModules
+    
+    ExternalModulesNeeded = GetExtModulesNeeded(DirUsedModules,
+                                                DirProvidedModules)
+    ExternalModulesNeededMainProgramsOnly = \
+               GetExtModulesNeeded(DirUsedModulesMainProgramsOnly,
+                                   DirProvidedModules)
+    
+    #print "ExternalModulesNeeded = ",ExternalModulesNeeded
+    #print "ExternalModulesNeededMainProgramsOnly = ",\
+    #      ExternalModulesNeededMainProgramsOnly
+    #sys.exit(1)
+    
+    # store the results for use in the next loop
+    if (len(DirUsedModules)        != 0 or
+        len(DirProvidedModules)    != 0 or
+        len(ExternalModulesNeeded) != 0 or
+        len(ExternalModulesNeededMainProgramsOnly) != 0):
+        DirInfo.append((Dir,
+                        DirUsedModules,
+                        DirProvidedModules,
+                        ExternalModulesNeeded,
+                        ExternalModulesNeededMainProgramsOnly))
+    else:
+        FileList = GetSourceFiles(Dir)
+        if (len(FileList) == 0):
+            print "skipping dir: "+Dir+\
+                  " [it seems not to contain any F90 code]"
+        else:
+            print "programming error during skipping of dirs ..."
+            os._exit(1)
+#  #]
+#  #[ checking makefiles
+print "Checking makefiles ..."
+for (DirName,DirUsedModules,
+     DirProvidedModules,ExternalModulesNeeded,
+     ExternalModulesNeededMainProgramsOnly) in DirInfo:
+    print "Dir: "+DirName
+    #print "==>provides: "
+    #print "".join("            [%s]\n" % (m) for m in DirProvidedModules)
+    #print "==>external uses: "
+    (DirDependencies,RecursiveDirDependencies) = \
+                         GetDirDependencies(DirInfo,ExternalModulesNeeded,
+                                            RecursionDepth=1)
+    (DirDependenciesMainProgramsOnly,
+     RecursiveDirDependenciesMainProgramsOnly) = \
+             GetDirDependencies(DirInfo,ExternalModulesNeededMainProgramsOnly,
+                                RecursionDepth=1)
+
+    #print "DirDependencies: ",DirDependencies
+    CheckMakefile(DirName,
+                  DirDependencies,
+                  RecursiveDirDependencies,
+                  DirDependenciesMainProgramsOnly,
+                  RecursiveDirDependenciesMainProgramsOnly)
+#  #]
+#  #[ write the output file
+TimeTuple = time.localtime()
+# convert to a string 
+DateTimeFormat = "%d-%m-%Y %H:%M:%S"
+DateTime = time.strftime(DateTimeFormat,time.localtime())
+
+print "Writing dependency list to output file ..."
+fd = open(WhoCallsWhoFile,'wt')
 fd.write("---------------------------------------------------\n")
 fd.write("This file describes for the code in each directory,\n"+
          "on which other directory the code depends\n")
 fd.write("This file was auto-generated by the tool: \n")
 fd.write("==>./Scripts/GenerateWhoCallsWhoList.py\n")
+fd.write("Date/Time: "+DateTime+"\n")
 fd.write("---------------------------------------------------\n")
-fd.write("\n\n")
-fd.write("main\n")
+fd.write("Legend:\n")
+fd.write("\n")
+fd.write("+-->dir: this is a direct dependency for the modules "+\
+         "in this directory.\n")
+fd.write("+-R>dir: this is an indirect dependency for the modules "+\
+         "in this directory.\n")
+fd.write("+M->dir: this is a direct dependency for one of the Main programs\n")
+fd.write("         in this directory.\n")
+fd.write("         [and thus not used for the indirect dependency resolution]\n")
+fd.write("+MR>dir: this is an indirect dependency for one of the Main programs\n")
+fd.write("         in this directory.\n")
+fd.write("\n")
+fd.write("---------------------------------------------------\n")
+fd.write("\n")
+for (DirName,DirUsedModules,
+     DirProvidedModules,ExternalModulesNeeded,
+     ExternalModulesNeededMainProgramsOnly) in DirInfo:
+
+    (DirDependencies,
+     RecursiveDirDependencies) = \
+                GetDirDependencies(DirInfo,ExternalModulesNeeded,
+                                   RecursionDepth=1)
+    (DirDependenciesMainProgramsOnly,
+     RecursiveDirDependenciesMainProgramsOnly) = \
+             GetDirDependencies(DirInfo,ExternalModulesNeededMainProgramsOnly,
+                                RecursionDepth=1)
+        
+    if (len(DirDependencies)==0 and len(DirDependenciesMainProgramsOnly)==0):
+        fd.write("\n"+DirName+" [has no dir dependencies]\n")
+    else:
+        fd.write("\n"+DirName+"\n")
+        for d in DirDependencies:
+            fd.write("  |"+"\n")
+            fd.write("  +-->"+d+"\n")
+        for d in RecursiveDirDependencies:
+            fd.write("  |"+"\n")
+            fd.write("  +-R>"+d+"\n")
+        for d in DirDependenciesMainProgramsOnly:
+            if ( (d not in DirDependencies) and
+                 (d not in RecursiveDirDependencies) ):
+                fd.write("  |"+"\n")
+                fd.write("  +M->"+d+"\n")
+        for d in RecursiveDirDependenciesMainProgramsOnly:
+            if ( (d not in DirDependencies) and
+                 (d not in RecursiveDirDependencies) ):
+                fd.write("  |"+"\n")
+                fd.write("  +MR>"+d+"\n")
+            
+
 fd.close()
+#  #]
 print "done"
-
-
-

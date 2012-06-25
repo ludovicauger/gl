@@ -1,5 +1,6 @@
       SUBROUTINE RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,ALF,BET,S,WRK1,WRK2,
-     *                  IERR,MSGLVL)
+     *                  IERR,MSGLVL,KPROC,LDOBSC)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
@@ -15,14 +16,19 @@ C     .. Parameters ..
 C     .. Scalar Arguments ..
       REAL KAPPA, RNM
       INTEGER           EV, IERR, J, MSGLVL, N
+      LOGICAL           LDOBSC
 C     .. Array Arguments ..
       REAL ALF(J), BET(J), BND(J), RITZ(J), S(J,J),
      *                  WRK1(N), WRK2(N)
+      character*2 cev
+      character*4 cproc
 C     .. Scalars in Common ..
       REAL ANORM, DUMMY, EPS, EPS1, EPS34, EPSN, RCEPS1,
      *                  REPS, TOL
 C     .. Local Scalars ..
       INTEGER           I, K
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 C     .. External Subroutines ..
       EXTERNAL          DAXPY, DCOPY, DSCAL, STORE, TQL2
 C     .. Intrinsic Functions ..
@@ -32,8 +38,10 @@ C     .. Common blocks ..
      *                  EPSN, REPS, EPS34
 C     .. Executable Statements ..
 C
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('RITVEC',0,ZHOOK_HANDLE)
+
+      write(cev,'(i2.2)') ev
+      write(cproc,'(i4.4)') kproc 
       CALL DSCAL(J*J,0.0E0,S,1)
       DO 20 I = 1, J
          S(I,I) = 1.0E0
@@ -69,7 +77,8 @@ C     %bgn%
          CLOSE (9)
       END IF
 C     %end%
-CMH      OPEN (EV,FORM='UNFORMATTED')
+      IF (LDOBSC) 
+     * OPEN (EV,FORM='UNFORMATTED',file='fort.'//cev//cproc)
       REWIND (EV)
       WRITE (EV) N, J, KAPPA
       DO 100 K = 1, J
@@ -82,7 +91,7 @@ CMH      OPEN (EV,FORM='UNFORMATTED')
             WRITE (EV) RITZ(K), BND(K), (WRK1(I),I=1,N)
          END IF
   100 CONTINUE
-CMH      CLOSE (EV)
+      IF (LDOBSC) CLOSE (EV)
       IF (LHOOK) CALL DR_HOOK('RITVEC',1,ZHOOK_HANDLE)
       RETURN
 C

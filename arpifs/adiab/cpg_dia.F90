@@ -2,8 +2,8 @@ SUBROUTINE CPG_DIA( &
  !---------------------------------------------------------------------
  ! - INPUT .
  & CDCONF, &
- & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,KDDHI, &
- & LDLDIAB,LDLADNMI,LDLFSTEP,LDLRESET,KMEANSTEPS, &
+ & KST,KEND,KSTC,KENDC,KSTGLO,KDDHI, &
+ & LDLDIAB,LDLADNMI,LDLFSTEP,LDLRESET,KMEANSTEPS, KXGSTTS, &
  & PGM,PGEMU,PGSQM2,PGELAM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PRATATX,PRATATH, &
  & POROGL,POROGM, &
  & PUT0,PVT0,PTT0,PGFL, &
@@ -87,13 +87,14 @@ USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,RESET_DDHFLEX
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
-!        KPCT      : packet number.
 !        KSTGLO    : global offset.
 !        KDDHI     : internal domain to which each point belongs (DDH).
 !        LDLDIAB   : .T. if complete physics is activated.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        LDLFSTEP  : .T. if first step.
-!        LDLRESET  : ??? (used in CPXFU).
+!        LDLRESET  : .T. if we reset Tn, Tx, HUn, HUx calculation (cpxfu)
+!        KMEANSTEPS: number of time steps involved in mean cls wind calculation
+!        KXGSTTS   : number of time steps involved in max gust calculation
 !        PGM       : mapping factor.
 !        PGEMU     : sinus of the grid-point geographical latitude.
 !        PGSQM2    : cosine of the grid-point geographical latitude.
@@ -343,10 +344,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDDHI(NPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMEANSTEPS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXGSTTS
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
@@ -830,7 +831,7 @@ ENDIF
 !*    2.3   CUMUL OF FLUX DIAGNOSTICS
 
 IF(LLCALL_CPCFU)THEN  
-  CALL CPCFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLFSTEP,&
+  CALL CPCFU(KST,KEND,KSTC,KENDC,KSTGLO,LDLFSTEP,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS,&
    & PFCCQL, PFCCQN, PFCSQL, PFCSQN,&
    & PFPLCL, PFPLCN, PFPLCG, PFPLCH, PFPLSL, PFPLSN, PFPLSG, PFPLSH,&
@@ -864,7 +865,7 @@ ENDIF
 !*    2.5   INTERFACE FOR INSTANTANEOUS FLUXES
 
 IF (LLCALL_CPXFU) THEN
-  CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,KMEANSTEPS,&
+  CALL CPXFU(KST,KEND,KSTC,KENDC,KSTGLO,LDLRESET,KMEANSTEPS,KXGSTTS,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLCG, PFPLCH,&
    & PFPLSL, PFPLSN, PFPLSG, PFPLSH, PFRSO,&
    & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&

@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     24-Aug-2005                          #
-#    last change: 16-Feb-2009                          #
+#    last change: 22-Jul-2009                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -31,14 +31,23 @@ DATAFILE2   = testfile.difftool2.txt
 DATAFILE3   = testfile.difftool3.txt
 DATAFILE4   = testfile2.difftool1.txt
 DATAFILE5   = testfile2.difftool2.txt
+
 # DATAFILE6   = testfile_ifort_problem1.txt
 # DATAFILE7   = testfile_ifort_problem2.txt
+
 # NOTE: the formatting tested here is not restricted to NECSX1 only
 # but may occur in output of programs compiled on other platforms as well.
 # Therefore to not have too many changes in the system, let the name of 
 # this testfile unchanged for now.
 DATAFILE8   = testfile_necsx1.txt
 DATAFILE9   = testfile_regular.txt
+
+DATAFILE10a = testfile3.difftool1.txt
+DATAFILE10b = testfile3.difftool2.txt
+DATAFILE11a = testfile4.difftool1.txt
+DATAFILE11b = testfile4.difftool2.txt
+DATAFILE12a = testfile5.difftool1.txt
+DATAFILE12b = testfile5.difftool2.txt
 
 TESTOUTPUT0         = testoutput0.$(EXECUTABLE0)
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
@@ -50,6 +59,9 @@ TESTOUTPUT4         = testoutput4.$(EXECUTABLE1)
 TESTOUTPUT7         = testoutput7.$(EXECUTABLE2)
 TESTOUTPUT8         = testoutput8.$(EXECUTABLE1)
 TESTOUTPUT9         = testoutput9.$(EXECUTABLE3)
+TESTOUTPUT10        = testoutput10.$(EXECUTABLE1)
+TESTOUTPUT11        = testoutput11.$(EXECUTABLE1)
+TESTOUTPUT12        = testoutput12.$(EXECUTABLE1)
 
 EXPECTEDTESTOUTPUT0 = $(TESTOUTPUT0).expected
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
@@ -61,6 +73,9 @@ EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
 EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
 EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
 EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
+EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
+EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
+EXPECTEDTESTOUTPUT12 = $(TESTOUTPUT12).expected
 
 TEST0 = test0.done
 TEST1 = test1.done
@@ -72,9 +87,13 @@ TEST4 = test4.done
 TEST7 = test7.done
 TEST8 = test8.done
 TEST9 = test9.done
+TEST10 = test10.done
+TEST11 = test11.done
+TEST12 = test12.done
 
 all: $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4) \
-     $(TEST7) $(TEST8) $(TEST9)
+     $(TEST7) $(TEST8) $(TEST9) \
+     $(TEST10) $(TEST11) $(TEST12)
 # $(TEST5) $(TEST6)
 
 #--------------------------------------------------------------------
@@ -114,6 +133,20 @@ $(TEST8): $(TESTOUTPUT8) $(TEST0)
 $(TEST9): $(TESTOUTPUT9) $(TEST0)
 	@-../compare_result $(TESTOUTPUT9) $(EXPECTEDTESTOUTPUT9) 9; \
         touch $(TEST9)
+# NOTE: don't use compare_result_reals here, it will fail because the
+# expected error message has the string REALACC() in it (without number!)
+$(TEST10): $(TESTOUTPUT10) $(TEST0)
+	@-../compare_result $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
+        touch $(TEST10)
+# NOTE: don't use compare_result_reals here, it will fail because the
+# expected error message has the string ENDREALACC in it (without 
+# matching REALACC command)
+$(TEST11): $(TESTOUTPUT11) $(TEST0)
+	@-../compare_result $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
+        touch $(TEST11)
+$(TEST12): $(TESTOUTPUT12) $(TEST0)
+	@-../compare_result_reals $(TESTOUTPUT12) $(EXPECTEDTESTOUTPUT12) 12; \
+        touch $(TEST12)
 
 #--------------------------------------------------------------------
 # execute the executables to be tested
@@ -149,6 +182,7 @@ $(TESTOUTPUT3): $(EXECUTABLE1)
 $(TESTOUTPUT4): $(EXECUTABLE1) $(DATAFILE4) $(DATAFILE5)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT4)
 	@-./$(EXECUTABLE1) $(DATAFILE4) $(DATAFILE5)        >> $(TESTOUTPUT4)
+
 # no longer needed since --ifort1 option has been removed from the tool
 #$(TESTOUTPUT5): $(EXECUTABLE1) $(DATAFILE6) $(DATAFILE7)
 #	@-echo "------------------------------------------" >  $(TESTOUTPUT5)
@@ -167,6 +201,16 @@ $(TESTOUTPUT8): $(EXECUTABLE1) $(DATAFILE8) $(DATAFILE9)
 	@-./$(EXECUTABLE1) $(DATAFILE8) $(DATAFILE9) >> $(TESTOUTPUT8)
 $(TESTOUTPUT9): $(EXECUTABLE3)
 	@-./$(EXECUTABLE3) > $(TESTOUTPUT9)
+
+$(TESTOUTPUT10): $(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)
+	@-echo "------------------------------------------" >  $(TESTOUTPUT10)
+	@-./$(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)    >> $(TESTOUTPUT10)
+$(TESTOUTPUT11): $(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)
+	@-echo "------------------------------------------" >  $(TESTOUTPUT11)
+	@-./$(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)    >> $(TESTOUTPUT11)
+$(TESTOUTPUT12): $(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)
+	@-echo "------------------------------------------" >  $(TESTOUTPUT12)
+	@-./$(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)    >> $(TESTOUTPUT12)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -210,6 +254,24 @@ $(DATAFILE8):
 $(DATAFILE9):
 	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE9)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE9) $(DATAFILE9)
+$(DATAFILE10a):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE10a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE10a) $(DATAFILE10a)
+$(DATAFILE10b):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE10b)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE10b) $(DATAFILE10b)
+$(DATAFILE11a):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE11a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE11a) $(DATAFILE11a)
+$(DATAFILE11b):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE11b)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE11b) $(DATAFILE11b)
+$(DATAFILE12a):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE12a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE12a) $(DATAFILE12a)
+$(DATAFILE12b):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE12b)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE12b) $(DATAFILE12b)
 
 #--------------------------------------------------------------------
 # a rule to make ../TestMakeoptions in case it is missing
@@ -226,12 +288,17 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11) $(TESTOUTPUT12)
 	@$(RM) $(RMFLAGS) $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4)
 	@$(RM) $(RMFLAGS) $(TEST5) $(TEST6) $(TEST7) $(TEST8) $(TEST9)
+	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11) $(TEST12)
 	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
 	@$(RM) $(RMFLAGS) $(DATAFILE4) $(DATAFILE5)
 #	@$(RM) $(RMFLAGS) $(DATAFILE6) $(DATAFILE7)
 	@$(RM) $(RMFLAGS) $(DATAFILE8) $(DATAFILE9)
+	@$(RM) $(RMFLAGS) $(DATAFILE10a) $(DATAFILE10b)
+	@$(RM) $(RMFLAGS) $(DATAFILE11a) $(DATAFILE11b)
+	@$(RM) $(RMFLAGS) $(DATAFILE12a) $(DATAFILE12b)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE0) $(EXECUTABLE1)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE2) $(EXECUTABLE3)
 	@$(RM) $(RMFLAGS) linebreaking_properties.txt

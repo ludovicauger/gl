@@ -44,84 +44,157 @@ SUBROUTINE SUCLDP
 !        A.Tompkins                moist advection-diffusion PBL and
 !                                  7200s autoconversion timescale (RKCONV)
 !                                  instead of 10000s
-!        A.Tompkins/JJM 20080729   cloud-aerosol interactions
 !        R.Forbes      28-May-2008 Changed factor in RTAUMEL from 1.5 to 0.66 
+!        A.Tompkins/JJM 20080729   cloud-aerosol interactions
 !        P.Bechtold    19-Jan-2009 Changed RCLDIFF from 3.E-6 to 5.E-6
+!        A.Tompkins/RF  Jul 2009   Many new constants for multi-phase microphysics
+!                                  Addition of namcldp namelist
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RG
+USE PARKIND1  ,ONLY :  JPIM     ,JPRB
+USE YOMHOOK   ,ONLY :  LHOOK,   DR_HOOK
+USE YOMCST   , ONLY :  RG       ,RTT        
 USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
  & RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
- & RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
- & RBSMICE  ,RSATQ    ,RKOOPTAU ,NSSOPT   ,&
- & RLCRITSNOW         ,RSNOWLIN1,RSNOWLIN2,RVICE    ,&
- & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA    ,& 
+ & RAMIN    ,RLMIN    ,&
+ & RKOOPTAU ,NSSOPT   ,&
+ & NCLDDIAG ,LCLDBUDGET ,LCLDEXTRA,&
+ & RLCRITSNOW         ,RSNOWLIN1,RSNOWLIN2,&
+ & RVICE    ,RVRAIN   ,RVSNOW,&
+ & RICEHI1  ,RICEHI2  ,RICEINIT, RPRECRHMAX,&
+ & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA    ,&
+ & RTHOMO   ,RCOVPMIN, &   
  & RNICE    ,RCCN, &
  & NAERCLD  ,&
  & LAERLIQAUTOLSP, LAERLIQAUTOCP, LAERLIQAUTOCPB, &
  & LAERLIQCOLL, LAERICESED, LAERICEAUTO, &
- & RCCNOM   ,RCCNSS   ,RCCNSU
+ & RCCNOM   ,RCCNSS   ,RCCNSU   ,&
+ & RCLDTOPP ,NCLDTOP
 USE YOMLUN   , ONLY : NULNAM    ,NULOUT  
+USE YOMDIM   , ONLY : NFLEVG 
+USE YOMSTA   , ONLY : STPRE
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZX
-INTEGER(KIND=JPIM) :: IX
+INTEGER(KIND=JPIM) :: IX, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 #include "namcldp.h"
 
+!------------------------
 !*       1.    SET VALUES
-!              ----------
+!------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCLDP',0,ZHOOK_HANDLE)
+
+!----------------
+! Misc constants 
+!----------------
 RAMID=0.8_JPRB
-RCLDIFF=3.E-6_JPRB ! attention this is modified in cloudsc.F90 for KTYPE=2
-RCLDIFF=5.E-6_JPRB
-
-
-RCLCRIT=0.3E-3_JPRB
-RKCONV=1._JPRB/7200._JPRB   ! 1/autoconversion time scale
-RKCONV=1._JPRB/6000._JPRB   
 RPRC1=100._JPRB
 RPRC2=0.5_JPRB
+
+!------------------
+! safety thresholds
+!------------------
 RCLDMAX=5.E-3_JPRB
-
-! Snow auto conversion constants
-RLCRITSNOW=3.0E-5_JPRB
-RSNOWLIN1=1.0e-3_JPRB ! Lin et al. 83
-RSNOWLIN2=0.025_JPRB  ! Lin et al. 83
-
-! ice sedimentation base fall speed
-RVICE=0.15_JPRB
-
-! default ice number and liq ccn 
-RNICE=0.027_JPRB 
-RCCN=125.0_JPRB
-
-RPECONS=5.44E-4_JPRB/RG
-RTAUMEL=5._JPRB*3.6E3_JPRB*0.66_JPRB
-
-RENTRTU=0.5_JPRB
-RENTRRA=0.5_JPRB
-
 RAMIN=1.E-8_JPRB
 RLMIN=1.E-8_JPRB
 
-RASMICE=0.252_JPRB
-RBSMICE=0.837_JPRB
+!---------------------------------------------------------
+! Mixing coefficient for turbulence
+! Note: this is modified in cloudsc for convective points
+!---------------------------------------------------------
+!RCLDIFF=2.E-6_JPRB  !1e-6 pre 25r1 default 
+RCLDIFF=3.E-6_JPRB
 
-RSATQ=1.0E-7_JPRB
+!--------------------------------
+! Rain auto conversion constants
+! Note: this is modified in cloudsc and cuascn for land/sea
+!--------------------------------
+!RCLCRIT=0.3E-3_JPRB         ! was 0.3E-3 , critical autoconversion threshold
+!RKCONV=1._JPRB/7200._JPRB ! 1/autoconversion time scale
+RCLCRIT=0.4E-3_JPRB         ! critical autoconversion threshold
+RKCONV=1._JPRB/6000._JPRB   ! 1/autoconversion time scale (s)
+
+!--------------------------------
+! Snow auto conversion constants
+!--------------------------------
+! Changing RSNOWLIN1, RSNOWLIN2 makes a bigger difference at high levels 
+! where IWC values are low,
+RSNOWLIN1=1._JPRB/1000._JPRB ! 1000s = Lin et al. 83
+RSNOWLIN2=0.025_JPRB  ! 0.025 = Lin et al. 83
+RLCRITSNOW=5.0E-5_JPRB ! critical autoconversion threshold
+
+!-----------------------------------
+! Base hydrometeor fall speeds m/s
+!-----------------------------------
+RVICE=0.15_JPRB
+RVRAIN=4.0_JPRB
+RVSNOW=1.0_JPRB
+
+!---------------------------------------------------
+! Used in ice fall-speed modification by air density
+! Heymsfield and Iaquinta JAS 2000
+!--------------------------------------------------- 
+RICEHI1=1.0_JPRB/30000._JPRB
+RICEHI2=1.0_JPRB/233._JPRB
+
+!---------------------------------------------------
+! Default ice number and liq ccn 
+!---------------------------------------------------
+RNICE=0.027_JPRB 
+RCCN=125.0_JPRB
+
+!------------------------------
+! initial mass of ice particle
+!------------------------------
+RICEINIT=1.E-12_JPRB
+
+!---------------------------
+! ice microphysics constants
+!---------------------------
+RTHOMO=RTT-38.0_JPRB ! threshold for homogeneous freezing
+
+!--------------------------
+! precipitation evaporation
+!--------------------------
+RPRECRHMAX=0.7_JPRB  ! Max threshold RH for evaporation for
+                     ! a precip coverage of zero 
+                     ! RMFsens20081111  
+RPECONS=5.44E-4_JPRB/RG !evaporation rate coefficient
+RCOVPMIN=0.1_JPRB  
+
+!----------------------
+! timescale for melting
+!----------------------
+! RTAUMEL=5._JPRB*3600._JPRB in CY31R1
+RTAUMEL=0.005*3.6E3_JPRB
+
+!----------------------------------------------------
+! Timescale for supersaturation to cause overcast sky
+!----------------------------------------------------
 RKOOPTAU=10800._JPRB
 
-NSSOPT=1 ! Tompkins supersaturation scheme
+!--------------------------------
+! Tompkins supersaturation scheme
+!--------------------------------
+NSSOPT=1 
 
-! NAERCLD
-! aerosol-cloud indirect effects
-! 
+!----------------------------------------------------------
+! Control Cloudsc diagnostics
+! Add up these options to get the integer for NCLDDIAG
+! 0=no diagnostics
+! 1=place microphysics pathways into PEXTRA extra fields
+! 2=Perform diagnostics for total water and enthalpy
+!----------------------------------------------------------
+NCLDDIAG=0
+
+!-------------------------------
+! Aerosol-cloud indirect effects
+!-------------------------------
 NAERCLD=0 ! 0 = no aerosol interactions
 LAERLIQAUTOLSP = .FALSE.
 LAERLIQAUTOCP  = .FALSE.
@@ -135,7 +208,9 @@ RCCNOM = 0.13_JPRB
 RCCNSS = 0.05_JPRB
 RCCNSU = 0.50_JPRB 
 
+!---------------------
 ! variance definitions
+!---------------------
 NSHAPEP=1.0_JPRB+SQRT(2.0_JPRB)
 NSHAPEQ=1.0_JPRB+SQRT(2.0_JPRB)
 NBETA=100 ! must equal array size of RBETA
@@ -146,12 +221,52 @@ DO IX=0,NBETA
   RBETAP1(IX)=BETAI(NSHAPEP+1,NSHAPEQ,ZX)
 ENDDO
 
+! Calculate model level above which cloud scheme is not called
+! using a "standard atmosphere" profile
+NCLDTOP=2
+DO JLEV=NFLEVG,2,-1
+  IF (STPRE(JLEV) > RCLDTOPP) NCLDTOP=JLEV
+ENDDO
+
 !------------------------------------------------------------
 ! override the options for the cloud scheme from the namelist
 !------------------------------------------------------------
-
 CALL POSNAM(NULNAM,'NAMCLDP')
 READ (NULNAM,NAMCLDP)
+
+!--------------------------------------------
+! diagnostic switches based on NCLDDIAG
+! 1=Extra fields defined 
+! 2=Perforce Enthalpy and total water budgets
+!--------------------------------------------
+LCLDEXTRA  =BTEST(NCLDDIAG,0)
+LCLDBUDGET =BTEST(NCLDDIAG,1)
+
+!------------------------
+! output the final values
+!------------------------
+WRITE(NULOUT,'("SUCLDP: RCLDIFF =",E12.4)')    RCLDIFF
+WRITE(NULOUT,'("SUCLDP: RCLCRIT =",E12.4)')    RCLCRIT
+WRITE(NULOUT,'("SUCLDP: RKCONV =",E12.4)')     RKCONV
+WRITE(NULOUT,'("SUCLDP: RLCRITSNOW =",E12.4)') RLCRITSNOW
+WRITE(NULOUT,'("SUCLDP: RSNOWLIN1 =",E12.4)')  RSNOWLIN1
+WRITE(NULOUT,'("SUCLDP: RSNOWLIN2 =",E12.4)')  RSNOWLIN2
+WRITE(NULOUT,'("SUCLDP: RVICE =",E12.4)')      RVICE
+WRITE(NULOUT,'("SUCLDP: RVRAIN =",E12.4)')     RVRAIN
+WRITE(NULOUT,'("SUCLDP: RVSNOW =",E12.4)')     RVSNOW
+WRITE(NULOUT,'("SUCLDP: RICEHI1 =",E12.4)')    RICEHI1
+WRITE(NULOUT,'("SUCLDP: RICEHI2 =",E12.4)')    RICEHI2
+WRITE(NULOUT,'("SUCLDP: RICEINIT =",E12.4)')   RICEINIT
+WRITE(NULOUT,'("SUCLDP: RTHOMO =",E12.4)')     RTHOMO
+WRITE(NULOUT,'("SUCLDP: RCOVPMIN =",E12.4)')   RCOVPMIN
+WRITE(NULOUT,'("SUCLDP: RPECONS =",E12.4)')    RPECONS
+WRITE(NULOUT,'("SUCLDP: RTAUMEL =",E12.4)')    RTAUMEL
+WRITE(NULOUT,'("SUCLDP: RKOOPTAU =",E12.4)')   RKOOPTAU
+WRITE(NULOUT,'("SUCLDP: RPRECRHMAX =",E12.4)') RPRECRHMAX
+WRITE(NULOUT,'("SUCLDP: NSSOPT =",I6)')   NSSOPT
+WRITE(NULOUT,'("SUCLDP: NCLDDIAG =",I6)') NCLDDIAG
+IF (LCLDEXTRA) WRITE(NULOUT,'("SUCLDP: LCLDEXTRA IS TRUE")') 
+IF (LCLDBUDGET) WRITE(NULOUT,'("SUCLDP: LCLDBUDGET IS TRUE")') 
 
 LAERLIQAUTOLSP = BTEST(NAERCLD,0)
 LAERLIQAUTOCP  = BTEST(NAERCLD,1)

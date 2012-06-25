@@ -8,7 +8,14 @@ program TestArraytools
   ! 08-Jun-2006 J. de Kloe  added use of the write_complex_number() function
   ! 25-Jul-2006 J. de Kloe  removed bug in call to cmplx()
   ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
-
+  ! 14-Aug-2009 J. de Kloe  modified to prevent implicit looping in print
+  !                         statements. Some f90 compilers, (i.e. on sgi/irix
+  !                         and maybe others) will add commas in between the
+  !                         numbers which will cause our test suite to fail.
+  !                         Also multiples of the same values (like 3 zeros)
+  !                         are printed like 3*0.E+0, which obviously also
+  !                         causes failures in our test suite.
+  
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
   USE StringTools, only: write_complex_number
@@ -21,9 +28,11 @@ program TestArraytools
                              v2_r
   real(r8_)               :: angle=60._r8_/180._r8_*3.1416_r8_
   real(r8_), dimension(3,3) :: matA
+  real(r8_), dimension(3,3) :: tmp_mat
+  real(r8_), dimension(10)  :: temp_farray
   complex(r8_),dimension(8) :: v1_c, v1_c_cumprod
   complex(r8_),dimension(7) :: v1_c_fdiff
-  integer            :: size_v1_r=8, size_v1_c=8, i !,j ! not used
+  integer            :: size_v1_r=8, size_v1_c=8, i ,j
   character(len=100) :: teststr
   character(len=100), dimension(8) :: teststrarr_in
   character(len=100), dimension(8) :: teststrarr_out
@@ -64,14 +73,21 @@ program TestArraytools
        fcalcn(-1._r8_,.1_r8_,1.1_r8_+1.e-6_r8_)
   print *,'ENDREALACC'
 
+  ! Modified to ensure a space is printed in between the array numbers
+  ! If you don't do it like this, f90 on the sgi/irix platform will
+  ! insert commas in between the numbers and thus break our test suite (JK)
   print *,'TestArraytools: Testing farray1 ========================'
   print *,'REALACC(12)'  
-  print *,'farray1(-1.,.1,10) =',farray1(-1._r8_,.1_r8_,10)
+  temp_farray(1:10) =  farray1(-1._r8_,.1_r8_,10)
+  print *,'farray1(-1.,.1,10) = ',(temp_farray(i),' ',i=1,10)
   print *,'ENDREALACC'
 
+  ! modified to ensure the commas are not glued to the reals (JK)
   print *,'TestArraytools: Testing fcumprod_r ====================='
   print *,'REALACC(12)'
-  print *,'fcumprod_r(',size_v1_r,',',v1_r,') =',fcumprod_r(size_v1_r,v1_r)
+  temp_farray(1:size_v1_r) =  fcumprod_r(size_v1_r,v1_r)
+  print *,'fcumprod_r( ',size_v1_r,' , ',v1_r,' ) = ',&
+       (temp_farray(i),' ',i=1,size_v1_r)
   print *,'ENDREALACC'
 
   print *,'TestArraytools: Testing fcumprod_c ====================='
@@ -89,9 +105,13 @@ program TestArraytools
        
   print *,'ENDREALACC'
 
+  ! modified to ensure the commas are not glued to the reals (JK)
   print *,'TestArraytools: Testing fdiff_r ========================'
   print *,'REALACC(12)'
-  print *,'fdiff_r(',size_v1_r-1,',',v1_r,') =',fdiff_r(size_v1_r-1,v1_r)
+  temp_farray(1:size_v1_r-1) = fdiff_r(size_v1_r-1,v1_r)
+  print *,'fdiff_r( ',size_v1_r-1,' , ',&
+       (v1_r(i),' ',i=1,size_v1_r),&
+       ' ) = ',(temp_farray(i),' ',i=1,size_v1_r-1)
   print *,'ENDREALACC'
 
   print *,'TestArraytools: Testing fdiff_c ========================'
@@ -107,9 +127,14 @@ program TestArraytools
        (trim(teststrarr_out(i))//' ',i=1,size_v1_c-1)
   print *,'ENDREALACC'
 
+  ! modified to ensure the commas are not glued to the reals (JK)
   print *,'TestArraytools: Testing finvert ========================'
   print *,'REALACC(12)'
-  print *,'finvert(',matA,') =',finvert(matA)
+  tmp_mat = finvert(matA)
+  print *,'finvert( ',&
+       ((matA(i,j),' ',i=1,3),' ',j=1,3),&
+       ' ) = ',&
+       ((tmp_mat(i,j),' ',i=1,3),' ',j=1,3)
   print *,'ENDREALACC'
 
   print *,'TestArraytools: Testing fsign =========================='

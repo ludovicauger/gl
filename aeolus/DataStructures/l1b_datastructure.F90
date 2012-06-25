@@ -45,6 +45,7 @@ module L1B_DataStructure
   !                                    structure to be an exact copy of its file
   !        27-Oct-2008  J. de Kloe     adapted to the interface
   !                                    of Init_L1B_BRC_DataStructure
+  !        16-Apr-2009  J. de Kloe     fixed lat,lon,alt problem with L1B v1.11 and newer
   !
   !  #]
   !  #[ Modules used
@@ -207,14 +208,43 @@ contains
     N = size(L1B%Geoloc_ADS%Meas_AOCS)
 
     ! remember the lat-lon value of meas 1 of the first L1B BRC
-    IF (lat_start .eq. missing_indicator_IntAl) &
-         lat_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lat_of_DEM_intersection
-    IF (lon_start .eq. missing_indicator_IntAl) &
-         lon_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lon_of_DEM_intersection
+    IF (lat_start .eq. missing_indicator_IntAl) THEN
+       if (L1B%Geoloc_ADS%Meas_Geoloc(1)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          ! used for L1B v1.10 and before
+          lat_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lat_of_DEM_intersection
+       else
+          ! used for L1B v1.11 and later
+          lat_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection
+       end if
+    END IF
+    IF (lon_start .eq. missing_indicator_IntAl) THEN
+       if (L1B%Geoloc_ADS%Meas_Geoloc(1)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          ! used for L1B v1.10 and before
+          lon_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lon_of_DEM_intersection
+       else
+          ! used for L1B v1.11 and later
+          lon_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection
+       end if
+    END IF
 
     ! overwrite the lat-lon value of meas N of each BRC processed
-    lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection
-    lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
+    !lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection
+    !lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
+
+    if (L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection
+    else
+       ! used for L1B v1.11 and later
+       lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection
+    end if
+    if (L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
+    else
+       ! used for L1B v1.11 and later
+       lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection
+    end if
 
     ! start time of this BRC
     DateTime = L1B%Geoloc_ADS%Meas_AOCS(1)%meas_centroid_datetime

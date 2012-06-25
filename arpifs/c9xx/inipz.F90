@@ -1,6 +1,5 @@
 SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 
-#ifdef DOC
 !**** *INIPZ*
 
 !     PURPOSE.
@@ -51,8 +50,6 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 04-01-07 D. Giard  XPDS set to 0 by default
 ! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

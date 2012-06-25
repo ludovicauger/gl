@@ -34,5 +34,5 @@ REAL(KIND=JPRB) :: RVRAD                     ! FRACTION OF THE NET SW RADIATION
 REAL(KIND=JPRB) :: REPSR                     ! MINIMUM VALUE FOR SW RADIATION IN
                                              !  THE CANOPY RESISTANCE COMPUTATION
                                              !  (Simplified physics only)
-
+LOGICAL         :: LELAIV                    ! VARIABLE LAI
 END MODULE YOS_VEG

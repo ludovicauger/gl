@@ -22,6 +22,8 @@ module LiteDataModule
   !                              suppress warnings issued by g95
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !     17-Jul-2008 J. de Kloe   make some constants double precision (r8_)
+  !     06-Jan-2010 J. de Kloe   added some (commented out) code to enable
+  !                              phasing out this module
   !
   !  #]
   !  #[ Modules used:
@@ -35,7 +37,8 @@ module LiteDataModule
   USE numerics, only: r8_, missing_indicator_real
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE LunManager, only: get_lun, free_lun
-  USE ErrorHandler, only: no_error, error_opening_file, error_reading_file
+  USE ErrorHandler, only: no_error, error_opening_file, error_reading_file,&
+                          error_phased_out
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -72,6 +75,14 @@ contains
     integer            :: nr_of_range_gates_in_file
     character(len=10)  :: dummyline
     integer            :: ios, fileunit
+
+    ! TODO: activate this code before permanently removing this code
+
+    ! disabled
+    !print *,"Sorry, use of LITE data will be phased out."
+    !print *,"please adapt your code to use some other data in stead"
+    !error_flag = error_phased_out
+    !return
 
     ! init
     error_flag = no_error
@@ -143,6 +154,14 @@ contains
     TYPE(WD_MieRangeGateType),      pointer :: WD_MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate 
     integer                 :: fileunit
+
+    ! TODO: activate this code before permanently removing this code
+
+    ! disabled
+    !print *,"Sorry, use of LITE data will be phased out."
+    !print *,"please adapt your code to use some other data in stead"
+    !error_flag = error_phased_out
+    !return
 
     ! init
     error_flag = no_error

@@ -98,6 +98,7 @@ END INTERFACE
     REAL(KIND=JPRB), allocatable :: zbufr(:,:)
 
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+    LOGICAL                            :: LL_feedback
 
     INTEGER(KIND=JPIM), parameter :: hdrfix_len = 3
     INTEGER(KIND=JPIM) hdrfix(hdrfix_len), ii_lat, ii_lon, ii_statid
@@ -110,6 +111,7 @@ END INTERFACE
  
     RPI    =2.0_JPRB*ASIN(1.0_JPRB)
     RDEGREE=180.0_JPRB/RPI
+    LL_feedback=.false.
 
 !----------------------------------------------------------------------------------------
 
@@ -903,7 +905,8 @@ END INTERFACE
 !            -------
 
              print*,'SSBT processing ------> ',subtype
-
+             
+             if (LL_feedback) then
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -919,6 +922,7 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_127(iunit4,ierr)
              end if
+             endif
 
            case ( 206 )
 
@@ -996,6 +1000,7 @@ END INTERFACE
 
              print*,'SSMIS processing ------> ',subtype
 
+             if (LL_feedback) then
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -1011,6 +1016,7 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_049(iunit4,ierr)
              end if
+             endif
 
            case(  54:55 )
 
@@ -1065,6 +1071,7 @@ END INTERFACE
 
              print*,'AMSRE processing ------> ', subtype
 
+             if (LL_feedback) then
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -1080,14 +1087,16 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_059(iunit4,ierr)
              end if
+             endif
 
           case( 129 )
 
 !            TMI
 !            -----
 
-             print*,'AMSRE processing ------> ', subtype
+             print*,'TMI processing ------> ', subtype
 
+             if (LL_feedback) then
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -1103,6 +1112,7 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_129(iunit4,ierr)
              end if
+             endif
 
            case(  122 )
 
@@ -1173,6 +1183,31 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_139(iunit4,ierr)
              end if
+
+           case(  156 )
+
+!            Windsat
+!            -------
+
+             print*,'WINDSAT processing ------> ', subtype
+
+             if (LL_feedback) then
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_156(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_156(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_156(iunit4,ierr)
+             end if
+             endif
 
            case(  240 )
 

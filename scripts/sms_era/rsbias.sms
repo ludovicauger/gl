@@ -16,6 +16,10 @@ cd $TMPDIR
 #========================================================================
 #  Define scripts
 #========================================================================
+cat >$TMPDIR/plot_functions <<\_eof_plot_functions
+%include <plot_functions>
+_eof_plot_functions
+
 cat >$TMPDIR/fetch_feedback <<\_eof_fetch_feedback
 %include <fetch_feedback>
 _eof_fetch_feedback
@@ -32,13 +36,18 @@ cat  >$TMPDIR/biasTable  <<\_eof_biasTable
 %include <biasTable>
 _eof_biasTable
 
+cat  >$TMPDIR/rsbias.pl  <<\_eof_rsbias
+%include <rsbias.pl>
+_eof_rsbias
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Update radiosonde bias table
 #========================================================================
 
-TYPE=$(echo %FAMILY% | perl -ne '(m#/endofmonth/#) ? print "month" : print "day";')
+# Is this day or month ?
+TYPE=$(echo %FAMILY% | perl -ne '(m#/endofmonth#) ? print "month" : print "day";')
 
 if [ $TYPE = day ] ; then
    RASTA=$ERAPRODUCTS/$EXPVER/rasta ; export RASTA
@@ -46,18 +55,20 @@ else
    RASTA=$ERAPRODUCTS/$EXPVER/rsbias ; export RASTA
 fi
 
-# Only run at 18h
-if [ $( echo $BASETIME | cut -c 9-10 ) -eq 18 ] ; then
+# Only run once per day
+
+next_cycle=$( newdate  $BASETIME  $PERIOD_4D )
+next_day=$( substring  $next_cycle  7  8 )
+this_day=$( substring  $BASETIME    7  8 )
+
+if [[ $this_day -ne $next_day ]]  ; then
 
    CHECK_DIR $RASTA
 
-   fetch_feedback   $TYPE
-   XtractTimeSeries $TYPE
-   plotRSfeedback   $TYPE
-
+   [[ $TYPE = month ]] && fetch_feedback $TYPE
    [[ $TYPE = month ]] && biasTable 
 
-   rm -f $RASTA/fbconv_$TYPE.*
+    rm -f $RASTA/fbconv_$TYPE.*
 
 fi
 

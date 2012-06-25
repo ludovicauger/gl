@@ -91,7 +91,11 @@ deallocate(sta)
 
 ! reallocate sta and copy stax into it
 insdef=insdefx
-allocate(sta(insdef))
+if (lalldata) then
+  allocate(sta(500))
+else
+  allocate(sta(insdef))
+endif
 do jx=1,insdef
   sta(jx)=stax(jx)  ! this copies everything, but not pointer arrays (f90 bug?)
   ! Security

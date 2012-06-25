@@ -22,6 +22,13 @@ Output to stdout was:
  testcase for get_distance: twice the same location PASSED
  testcase for get_midpoint: invalid inputs PASSED
  testcase for get_distance: invalid inputs PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
+ testcase for normalise_lon PASSED
  ENDREALACC
 ---------------------
 Output to stderr was:

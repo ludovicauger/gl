@@ -1,4 +1,4 @@
-SUBROUTINE COMMSPNORM(LDPRTAL,LDOROG,LDNWAVE,KSMAX,&
+SUBROUTINE COMMSPNORM(LDPRTAL,LDOROG,KSMAX,&
  & KIOMASTER,KFTHER,KNUMSPFLDS,&
  & PNVOR  ,PNVORG  ,PMVOR  ,PMVORG,&
  & PNDIV  ,PNDIVG  ,PMDIV  ,PMDIVG,&
@@ -23,7 +23,6 @@ SUBROUTINE COMMSPNORM(LDPRTAL,LDOROG,LDNWAVE,KSMAX,&
 !        Explicit arguments : 
 !        -------------------- LDPRTAL - .T. if highest level output is required (input)
 !                             LDOROG  - .T. if orography has to be communicated (input)
-!                             LDNWAVE - .T. if communication of n wave data
 !                             KSMAX   - truncation
 !                             KFTHER  - Number of thermodynamic fields
 !                             KNUMSPFLDS  - Number of spectral gfl fields
@@ -79,7 +78,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 LOGICAL           ,INTENT(IN)    :: LDPRTAL 
 LOGICAL           ,INTENT(IN)    :: LDOROG 
-LOGICAL                          :: LDNWAVE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOMASTER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFTHER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMSPFLDS 

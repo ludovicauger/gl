@@ -1,20 +1,6 @@
 SUBROUTINE EINTER10(PZ0,KLAT0,KLON0,KNCH,PZI,PZS,KLAT,KLON,KNPT,&
  & PDELX,PDELY,KPP,KNCO,KULOUT,PSEA0,PSEA1,PSEA2,PSEA3,PSPCM)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
-USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   ,&
- & ELONC     ,ELATC   ,&
- & LMRT
-USE YOMCT0   , ONLY : LRPLANE
-USE EGGANGLES , ONLY : ANGLE_DOMAIN
-USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
- & XY_NEW_TO_STD_ORIGIN
-
 !     PURPOSE.
 !     --------
 
@@ -83,6 +69,21 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
 !     JD. Gril 19-Nov-2004 Modifs for Mercator Rotated Tilted
 !     --------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK 
+
+USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   ,&
+ & ELONC     ,ELATC   ,LMRT
+USE YOMCT0   , ONLY : LRPLANE
+USE EGGANGLES , ONLY : ANGLE_DOMAIN
+USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
+ & XY_NEW_TO_STD_ORIGIN
+
+!     --------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT0 
@@ -104,28 +105,35 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEA1(KNPT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEA2(KNPT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEA3(KNPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
+
+!     --------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZWGT4(KNCO,4),ZXCO(KNCO*KLAT*KLON),ZYCO(KNCO*KLAT*KLON),&
  & ZZQ(KNPT,KNCH)  
 INTEGER(KIND=JPIM) :: IXX(KNCO),IYY(KNCO)
 
 INTEGER(KIND=JPIM) :: ICO, IDIF, II1, IJ1, IM, INDICE, IPAUT, ISMAS,&
- & IXM, IYM, IZ, J, JCH, JFL, JI, JJ, JK, JL, &
- & JM, JX, JY  
+ & IXM, IYM, IZ, J, JCH, JFL, JI, JJ, JK, JL, JM, JX, JY  
 
 REAL(KIND=JPRB) :: ZCONO, ZCONO2, ZCX, ZCY, ZGX, ZGY, ZX, ZXX, ZY, ZYY, ZEPS
 
-!     LOCAL TYPES
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
 TYPE (LOLA) , ALLOCATABLE  :: YL_TLGRID_LOLA(:)
 TYPE (PARAM_PROJ)          :: YL_TLMODDOM
 TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     --------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
+!     --------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINTER10',0,ZHOOK_HANDLE)
+!     --------------------------------------------------------------------
+
 !     1. Setting initial values to zero and extending the initial grid.
 
-IF (LHOOK) CALL DR_HOOK('EINTER10',0,ZHOOK_HANDLE)
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 DO JCH=1,KNCH
   DO J=1,KNPT
@@ -422,5 +430,6 @@ ENDDO
 
 WRITE(6,'(''----- fin de EINTER10 - OK!'')')
 
+!     --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER10',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER10

@@ -1,0 +1,205 @@
+:
+#ninosst_atmgrid         version: 20070720
+set -euxv
+
+#=======================================================================
+#
+#     Script ninoatmos
+#     ----------------
+#
+#     Purpose     : calculate monthly mean and daily nino SST values,
+#     -------       and write them into the seasonal data base.
+#                   Process atmos data, retrieved on a 2 x 2 deg grid.
+#
+#
+#     Usage       : ninosst_atmgrid
+#     -----
+#
+#     Parameters  : 
+#     ----------    
+#
+#     Externals   : $OCUTILS/ninoavg.exe
+#     ---------
+#
+#=======================================================================
+
+
+
+#   0. Set up the housekeeping details
+#   ----------------------------------
+
+param=034
+fcpert=$OCFCPERT
+
+monthly=true
+daily=true
+
+#
+# Create monlist (all complete months between FCSTART and FCSTOP)
+#
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+starttime=$(newdate $BASETIME $FCSTART)
+endtime=$(newdate $BASETIME $FCSTOP)
+endyear=$(substring $endtime 1 4)
+
+if (( FCSTOP < 672 )) ; then
+  echo "Forecast is too short to create monthly means"
+  monthly=false
+fi
+
+typeset -Z2 mon1
+typeset -Z2 mon2
+monlist=""
+mcount=1
+mon1=$month
+yr1=$year
+
+while (( yr1 <= endyear )) ; do
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mon2 = mon1 + 1 ))
+  (( yr2 = yr1  ))
+  if (( mon2 > 12 )) ; then
+     (( mon2 = mon2-12 ))
+     (( yr2  = yr2 + 1 ))
+  fi
+  if [[ ${yr1}${mon1}0100 -ge $starttime ]] ; then
+    [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
+  fi
+  (( mon1 = mon1 + 1 ))
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+
+if [[ $monlist = "" ]] ; then
+  echo "Forecast appears to be too short to create monthly means"
+  monthly=false
+fi
+
+echo "monlist is " $monlist
+
+
+# Set daily output to a maximum of 92 days
+
+fcdailymax=$((92*24))
+[[ $FCSTOP -lt $fcdailymax ]] && fcdailymax=$FCSTOP
+fcdailystart=$FCSTART
+[[ $FCSTART -eq 0 ]] && fcdailystart=24
+
+if [[ $FCSTART -ge $fcdailymax ]] ; then
+  daily=false
+else
+  steplist="$fcdailystart/to/$fcdailymax/by/24"
+fi
+
+
+# Check and create directories in odb (new style)
+
+[ -d ${OCODBROOT}/nino ] || {
+  echo "Ocean ODB not found"
+  echo "Could be a file mounting problem, or I could be on the wrong machine"
+  echo "Aborting ..."
+  exit 1
+}
+
+mars_date=$(substring $BASETIME 1 8)
+
+typeset -Z2 system method
+typeset -Z3 number
+system=$OCSYSTEM
+number=$fcpert
+method=$OCMETHOD
+
+#-------------------------------------------------
+# Retrieve monthly mean sst data
+#-------------------------------------------------
+
+if [[ $monthly = true ]] ; then
+
+  mmstream=msmm
+
+mars << EOF
+   retrieve,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fcmean,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = $param,
+     fcmonth = ${monlist},
+     grid    = AV,
+     fieldset= sst_kelvin
+   compute,
+     fieldset=sst_degc,
+     formula="sst_kelvin-273.15"
+   write,
+     fieldset=sst_degc,
+     target="nino_indata"
+EOF
+
+  $OCUTILS/ninoavg.exe
+
+  outdir=$OCODBROOT/nino/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
+  [[ ! -d $outdir ]] && mkdir -p $outdir
+
+  mv nino_outdata $outdir/$EXPVER${mars_date}_${param}amona
+  rm -f nino_indata
+
+fi
+
+#-------------------------------------------------
+# Retrieve daily sst data
+#-------------------------------------------------
+
+if [[ $daily = true ]] ; then
+
+  mmstream=$FDB_STREAM
+
+mars << EOF
+   retrieve,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fc,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = $param,
+     step    = ${steplist},
+     grid    = AV,
+     fieldset= sst_kelvin
+   compute,
+     fieldset=sst_degc,
+     formula="sst_kelvin-273.15"
+   write,
+     fieldset=sst_degc,
+     target="nino_indata"
+EOF
+
+  $OCUTILS/ninoavg.exe
+
+  outdir=$OCODBROOT/nino/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
+  [[ ! -d $outdir ]] && mkdir -p $outdir
+
+  mv nino_outdata $outdir/$EXPVER${mars_date}_${param}adayi
+  rm -f nino_indata
+
+fi
+
+ls -l
+

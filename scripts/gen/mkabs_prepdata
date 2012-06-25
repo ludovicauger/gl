@@ -1,0 +1,131 @@
+:
+#mkabs_prepdata      version:  20100601
+set -euxv
+
+#=======================================================================
+#
+#    Script mkabs_prepdata
+#    ---------------------
+#                                                                      
+#    Purpose    :  make prepdata absolutes
+#    -------
+#                                                                
+#    Usage      :  mkabs_prepdata
+#    -----                                                             
+#                                                                      
+#    Parameters : None                                                 
+#    ----------                                                        
+#
+#=======================================================================
+set +v
+
+#=======================================================================
+# 1.  Unpack main program objects, and make executables
+#=======================================================================
+
+for object in gptosp sptogp spint timeint timeint_3d uvtovod forceinv \
+              soilinc cinterpol pertsst Ensemble_Stats GH_RH Fieldset_Diff \
+              Spread_Skill_Time_Avg Ens_Spread_Cal Spectral_Filter \
+              gptosp_api sptogp_api sqrt_api ; do
+
+
+  ar xv $LIBS/libprepdata.a $object.o
+
+  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power* ]] ; then
+      LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    fi
+    if [[ $object = @(spint|timeint|timeint_3d|forceinv|soilinc|cinterpol) ]] ; then
+      ld=`echo $LD | cut -c3-`
+      MPI_SERIAL="-lmpi_serial"
+    else
+      ld=$LD
+      MPI_SERIAL=""
+    fi
+    if [[ $object = gptosp ]] ; then
+      target=${BINS}/$object.exe
+    else
+      target=${BINS}/$object
+    fi
+
+    $ld $LDRFLG -o $target $object.o \
+        -L$LIBS -lprepdata $GRIB_API_LIB -lemos -lifsaux -lalgor -ltrans -lessl \
+        $LIBHPM -lodbdummy $MPI_SERIAL \
+        -bloadmap:${LOGS}/$object.loadmap \
+        -bmap:${LOGS}/$object.loadmap
+
+  else
+    echo "unknown architecture $ARCH"
+    exit 1
+  fi
+
+  cat  ${LOGS}/$object.loadmap
+
+  chmod 755 $target
+done
+
+for object in gptosp sptogp uvtovod cinterpol ; do
+
+  ar xv $LIBS/libprepdata.a $object.o
+
+  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power* ]] ; then
+      LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    fi
+
+    ld=`echo $LD | cut -c3-`
+    MPI_SERIAL="-lmpi_serial"
+
+
+    target=${BINS}/$object.ser
+
+    $ld $LDRFLG -o $target $object.o \
+        -L$LIBS -lprepdata -lemos -lifsaux -lalgor -ltrans -lessl \
+        $LIBHPM -lodbdummy $MPI_SERIAL \
+        -bloadmap:${LOGS}/$object.loadmap \
+        -bmap:${LOGS}/$object.loadmap
+
+  else
+    echo "unknown architecture $ARCH"
+    exit 1
+  fi
+
+  cat  ${LOGS}/$object.loadmap
+
+  chmod 755 $target
+done
+
+#
+# intsst 
+#
+ar xv $LIBS/libifsaux.a getopt.o
+ar xv $LIBS/libprepdata.a intsst.o
+lflags="-qsmp=omp"
+xlf90_r $lflags intsst.o getopt.o -o ${BINS}/intsst -L$LIBS -lifsaux -lmpi_serial -lemos $GRIB_API_LIB -lodbdummy 
+
+#
+#  mofctools - Build executables used in the monthly forecasting suite
+#
+
+for object in signi invlap wm wmem prob_thr prob_perc ensms_veps reord_veps ; do
+  ar xv $LIBS/libprepdata.a $object.o
+
+  if [[ $object = ensms_veps || $object = reord_veps ]] ; then
+    target=${BINS}/$object
+  else
+    target=${BINS}/$object.exe
+  fi
+
+  $ld $LDRFLG -o $target $object.o $GRIB_API_LIB \
+      -bloadmap:${LOGS}/$object.loadmap \
+      -bmap:${LOGS}/$object.loadmap
+done
+
+
+ls -lat
+
+exit

@@ -43,7 +43,7 @@ SUBROUTINE SUMETHOX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEMETH   , ONLY : RALPHA1 ,RALPHA2  ,RQLIM   ,&

@@ -15,12 +15,13 @@ module c_support
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !   08-Jan-2009 J. de Kloe added is_dir() function
   !   23-Jan-2009 J. de Kloe added system_cmd() subroutine
+  !   20-Mar-2009 J. de Kloe adapted to changed get_size_of_long function
   !
   !-------------------------------------------
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE numerics, only: i1_, i4_, i8_, nbytes_i4_, nbytes_i8_
+  USE numerics, only: i2_, i4_, i8_, nbytes_i4_, nbytes_i8_
   USE ErrorHandler, only: error_programming, error_c_interface, no_error
   !  #]
   !  #[ variables and parameters 
@@ -62,8 +63,8 @@ module c_support
      end function get_stat_result_c8
      ! a function to request sizeof(long)
      function get_size_of_long() result(size)
-       USE numerics, only: i1_
-       integer(i1_) :: size
+       USE numerics, only:i2_
+       integer(i2_) :: size
      end function get_size_of_long
      function gethostname_c4(hostname) result(err)
        USE numerics, only: i4_
@@ -168,7 +169,7 @@ contains
     integer                      :: size     ! result
 
     ! local variables
-    integer(i1_)                :: longsize
+    integer(i2_)                :: longsize
     integer(i4_)                :: err
     integer(i4_)                :: err4
     integer(i8_)                :: err8
@@ -232,7 +233,7 @@ contains
     character(len=25) :: hostname ! result
 
     ! local variables
-    integer(i1_)      :: longsize
+    integer(i2_)      :: longsize
     integer(i4_)      :: err
     integer(i4_)      :: err4
     integer(i8_)      :: err8
@@ -270,9 +271,9 @@ contains
     integer :: pid ! result
 
     ! local variables
-    integer(i1_)                :: longsize
-    integer(i4_)                :: pid4
-    integer(i8_)                :: pid8
+    integer(i2_)      :: longsize
+    integer(i4_)      :: pid4
+    integer(i8_)      :: pid8
 
     longsize = get_size_of_long()
     IF (longsize .eq. nbytes_i4_) THEN
@@ -300,10 +301,10 @@ contains
     integer,          intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i1_)                :: longsize
-    integer(i4_)                :: err4,err
-    integer(i8_)                :: err8
-    character(len=256)          :: filename256
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=256) :: filename256
 
     ! NOTE: an alternative way might be to use the fortran command
     !    close(unit=fileunit,status='delete',err=999)
@@ -385,11 +386,11 @@ contains
     logical                      :: flag    ! result
 
     ! local variables
-    integer(i1_)                :: longsize
-    integer(i4_)                :: isdir
-    integer(i4_)                :: isdir4
-    integer(i8_)                :: isdir8
-    character(len=256)          :: dirname256
+    integer(i2_)       :: longsize
+    integer(i4_)       :: isdir
+    integer(i4_)       :: isdir4
+    integer(i8_)       :: isdir8
+    character(len=256) :: dirname256
 
     ! init the string with spaces
     dirname256(:)=' '
@@ -442,10 +443,10 @@ contains
     integer,          intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i1_)                :: longsize
-    integer(i4_)                :: err4,err
-    integer(i8_)                :: err8
-    character(len=256)          :: command256
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=256) :: command256
 
     error_flag = no_error
 

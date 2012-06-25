@@ -16,10 +16,14 @@ logical, intent(in) :: lhuman
 
 integer iout,js,ji,jp,jp2,jp3,jc,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,iparbufr
 integer lastitm,lastipar,lastiins_nf,lastflagsel,lastityp,lastjc 
+integer ii,jj,jt,jq,jf,iss,nscans
 real zpop,zlo,zhi,zlast,zave,zrms,zchan
+
+integer nparams
 
 logical :: llbufr,llairs,lldata
 logical loddbin          ! true if the histogram has an odd number of bins
+
 
 character (len=40)   :: cfmt      ! format string for writing of data
 
@@ -27,6 +31,7 @@ if (myproc > 1) return
 if (insdef==0) return
 !!print*,'-----------------------------------------------------------------'
 !!print*,'--------- OBS SOFT STATISTICS SUMMARY ---------------------------'
+
 
 if (lhuman) then
   iout=6           ! Fortran unit of stdout
@@ -56,13 +61,21 @@ lastflagsel=huge(lastflagsel)
 lastityp=huge(lastityp)
 
 loopstat : do js=1,insdef
-  if (.not.lhuman .and. lwritestat) write(iout,'(''#####################################'')')
+
+  if (.not.lhuman .and. lwritestat .and. .not.(sta(js)%kind == 8)) write(iout,'(''#####################################'')')
 
       ! Dump the soft stat definition
 
+  if (.not.lhuman) write(iout,'(''################################################# '')') 
   if (.not.lhuman) write(iout,'(''BEGIN STATDEF '',i3)') js
   call wrsoftdef(iout,lhuman,js)      ! print the stat definition
-  if (.not.lhuman) write(iout,'(''END STATDEF'')')
+  if ( sta(js)%kind == 8 ) then
+     if (.not.lhuman .and. .not.(sta(js)%scatwrite=='y')) write(iout,'(''END STATDEF'')')
+     if (.not.lhuman) write(iout,'(''################################################# '')') 
+  else
+     if (.not.lhuman) write(iout,'(''END STATDEF'')')
+     if (.not.lhuman) write(iout,'(''################################################# '')') 
+  endif
 
   if (sta(js)%kind==7) cycle loopstat
 
@@ -225,15 +238,15 @@ loopstat : do js=1,insdef
                 if (lgeowrite) then  
                   if (sta(js)%itm(ji).ne.lastitm .or. ipar.ne.lastipar .or. &
                     &  iins_nf.ne.lastiins_nf .or. jc.ne.lastjc .or. &
-                    &  sta(js)%flagsel.ne.lastflagsel .or. ityp.ne.lastityp) then
+                    &  sta(js)%flagsel(1).ne.lastflagsel .or. ityp.ne.lastityp) then
                      write(igeoid,'(a,i5,1x,i5,1x,i10.10,1x,i10,1x,i2,1x,i3,2F6.2)') &
                        ' Data follows for ', &
-                       sta(js)%itm(ji),ipar,iins_nf,jc,sta(js)%flagsel,ityp, &
+                       sta(js)%itm(ji),ipar,iins_nf,jc,sta(js)%flagsel(1),ityp, &
                        sta(js)%sizebin,sta(js)%sizebin2
                      lastitm=sta(js)%itm(ji)
                      lastipar=ipar
                      lastiins_nf=iins_nf
-                     lastflagsel=sta(js)%flagsel
+                     lastflagsel=sta(js)%flagsel(1)
                      lastityp=ityp
                      lastjc=jc
                   endif
@@ -395,7 +408,63 @@ loopstat : do js=1,insdef
     if (lhuman) write(iout,'(1x)')
     enddo
 
+  elseif (sta(js)%kind==8) then
 
+    if (sta(js)%alarm=='y' .and. sta(js)%lres) then
+      call writealarm(js)
+    endif
+
+    if ( sta(js)%lowresgrib == 'y' .or. sta(js)%highresgrib == 'y' .or. &
+       & sta(js)%solartimegrib == 'y' .or. sta(js)%fovgrib == 'y' ) then
+      nparams=sta(js)%nbitm
+      nscans=max(1,sta(js)%nbbin2)
+      if (sta(js)%fovgrib == 'y') nscans=1
+      if (sta(js)%orbitstat == 'y') nscans=2
+      if (allocated(statgridH)) then
+        if (sta(js)%lhres .or. sta(js)%lres .or. sta(js)%lsol .or. sta(js)%lfov ) then
+          call writegribs(js)
+          do ii=1, sta(js)%nbr_tslot
+            do jj=1, sta(js)%nbbin
+             do jf=1, sta(js)%nbflag
+               do jt= 1, 3*nparams+1
+                 do jq=1, sta(js)%nbbin2
+                  if (sta(js)%lfov) deallocate(statgridFV(js)%StatFV(ii,jj,jt,jf,jq)%stat2D)
+                  if (sta(js)%lhres .and. jq .le. nscans) deallocate(statgridG(js)%StatG(ii,jj,jq,jt,jf)%stat2D)
+                  if (sta(js)%lsol .and. jq .le. nscans) deallocate(statgridSOL(js)%StatH(ii,jj,jq,jt,jf,1)%stat2D)
+                  do iss=1, sta(js)%nbsurf
+                    if (sta(js)%lres .and. jq .le. nscans) deallocate(statgridH(js)%StatH(ii,jj,jq,jt,jf,iss)%stat2D)
+                  enddo
+                 enddo
+               enddo
+             enddo
+            enddo
+          enddo
+          if (sta(js)%lhres) deallocate(statgridG(js)%StatG)
+          if (sta(js)%lsol) deallocate(statgridSOL(js)%StatH)
+          if (sta(js)%lfov) deallocate(statgridFV(js)%StatFV)
+          if (sta(js)%lres) deallocate(statgridH(js)%StatH)
+          if (associated(gaussgrid(js)%zlatedge)) deallocate(gaussgrid(js)%zlatedge)
+          if (associated(gaussgrid(js)%zlonedge)) deallocate(gaussgrid(js)%zlonedge)
+          if (associated(gaussgrid(js)%nlatpts)) deallocate(gaussgrid(js)%nlatpts)
+          if (associated(gaussgrid(js)%zgauslat)) deallocate(gaussgrid(js)%zgauslat)
+        else
+          WRITE(*,*)  "Warning: there is no data for the following data selection:" 
+          if (associated (sta(js)%streams) .and. sta(js)%nbstreams .gt. 0) then
+             WRITE(*,*)  "Instrument:", sta(js)%instrum(1), "datastream:", sta(js)%streams(1)
+          else
+             WRITE(*,*)  "Instrument:", sta(js)%instrum(1)
+          endif
+          WRITE(*,*)  "No grib file will be produced"
+        endif
+      else
+          WRITE(*,*)  "Warning: there is no data in all stat blocks:" 
+          WRITE(*,*)  "No gribs will be produced"
+      endif
+    endif
+    if ( sta(js)%scatwrite == 'y' .and. sta(js)%lscat ) then
+      call writescat(js)
+      deallocate(statscat(js)%ScatG)
+    endif
 
   endif
 

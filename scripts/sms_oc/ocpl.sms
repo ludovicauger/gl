@@ -8,7 +8,6 @@ Acts on all forecasts in the local group.
 %end
 %include <qsub.h>
 # QSUB -lT 6000
-# QSUB -lM 1000Mb
 
 %include <step1.h>
 
@@ -108,7 +107,11 @@ echo $fcpertlist
 
 stream=seas
 if [[ $OCSUITE = "monthly" ]] ; then
-  stream=mofc
+  if [[ $RUNHINDCAST = 0 ]] ; then
+     stream=mnfc
+  else
+     stream=mnfh
+  fi
 fi
 
 if [[ $OCEPS = "yes" ]] && [[ ${OCGROUP} = 'an0' ]] ; then
@@ -151,7 +154,6 @@ if [[ $OCSUITE = "multiyear" ]] ; then
   echo $steps6
   set -x
 fi
-
 hfdays=$((chunkstop / 12))
 hfday=$(( (chunkstart)/12 + 1 ))
 if [[ $OCSUITE = 'monthly' ]] ; then
@@ -180,7 +182,10 @@ if [[ $OCSUITE = 'monthly' ]] ; then
   set -x
 fi
 
-
+refdate=""
+if [[ $OC_STREAM = 'mnfh' ]] ; then
+  refdate="refdate = $HC_REFDATE,"
+fi
 
 
 if [[ $OCSUITE = 'monthly' ]] ; then
@@ -202,16 +207,20 @@ verb,
   expver  = $EXPVER,
   time    = 00,
   date    = $MARS_DATE,
-  level   = 1000/925/850/700/500/200,
+  $refdate
+  level   = 1000/925/850/700/500/200/100/50/10,
   param   = 129/138/155,
-  archive@resol   = $OCFCRESOL,
+  origin  = ecmf,
   pass    = "runda"
 verb,
-  level   = 1000/925/850/700/500/400/300/200,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
   param   = 130
 verb,
+  level   = 200,
+  param   = 001/002
+verb,
   repres  = gg,
-  level   = 1000/925/850/700/500/200,
+  level   = 1000/925/850/700/500/200/50/10,
   param   = 133
 verb,
   levtype = pt,
@@ -241,7 +250,6 @@ verb,
   stream  = $stream,
   system  = $OCSYSTEM,
   method  = $OCMETHOD,
-  number  = 0,
   step      = $steps,
   class     = $CLASS,
   type      = cf,
@@ -250,17 +258,21 @@ verb,
   expver  = $EXPVER,
   time    = 00,
   date    = $MARS_DATE,
-  level   = 1000/925/850/700/500/200,
+  $refdate
+  level   = 1000/925/850/700/500/200/100/50/10,
   param   = 129/138/155,
-  archive@resol   = $OCFCRESOL,
+  origin  = ecmf,
   pass    = "runda"
 verb,
-  level   = 1000/925/850/700/500/400/300/200,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
   param   = 130
 verb,
   repres  = gg,
-  level   = 1000/925/850/700/500/200,
+  level   = 1000/925/850/700/500/200/100/50/10,
   param   = 133
+verb,
+  level   = 200,
+  param   = 001/002
 verb,
   levtype = pt,
   level   = 315/330,
@@ -300,7 +312,6 @@ verb,
   date    = $MARS_DATE,
   level   = 1000/925/850/700/500/200,
   param   = 129/138/155,
-  archive@resol   = $OCFCRESOL,
   pass    = "runda"
 verb,
   level   = 1000/925/850/700/500/400/300/200,
@@ -342,7 +353,6 @@ verb,
   date    = $MARS_DATE,
   level   = 1000/925/850/700/500/200,
   param   = 129,
-  archive@resol   = $OCFCRESOL,
   pass    = "runda"
 verb,
   level   = 850/200,
@@ -378,3 +388,4 @@ fi
 
 %include <endt.h>
 %include <step2.h>
+

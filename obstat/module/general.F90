@@ -33,6 +33,11 @@ character (len=10), allocatable :: cplstyle_gps(:)   ! Magics curve style param
 character (len=15), allocatable :: cplcolour_gps(:)  ! Magics curve colour param
 integer, allocatable            :: iplthick_gps(:)   ! Magics curve thickness param
 
+! Satellite Orbits definition
+integer, allocatable             :: iorbitsatid(:)
+integer, allocatable             :: iorbittime(:)
+integer, allocatable             :: iorbitmode(:)
+integer                          :: norbits
 end module general
 
 !----------------------------------------------------------------

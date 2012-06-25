@@ -3,7 +3,7 @@ MODULE QAGPSF
 !****   QAGPSF : CONTIENT DES CHAMPS SPECIFIQUES A CANARI
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 

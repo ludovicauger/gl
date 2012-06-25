@@ -366,9 +366,6 @@ $(EXEDIR)/split_timeslot_bufr_data.x \
 $(EXEDIR)/fbnew2old.x \
 $(EXEDIR)/bufr2odb.x.gz \
 $(EXEDIR)/odb2bufr.x.gz \
-$(EXEDIR)/Fetchdupl.x \
-$(EXEDIR)/Excludebufr.x \
-$(EXEDIR)/Sourcelist.x \
 $(EXEDIR)/viewer.x \
 $(EXEDIR)/hex2bufr.x \
 $(EXEDIR)/plotobs.x \
@@ -1586,40 +1583,6 @@ $(EXEDIR)/mpi_scheduler.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDU
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f Mpi_scheduler.o
 	@$(TIMESTAMPER) "End" "mpi_scheduler.x" ""
-
-#-- ERA40: Duplicate checking
-$(EXEDIR)/Fetchdupl.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(LIBPREODB) $(LIBIFS)
-	@$(TIMESTAMPER) "Start" "Fetchdupl.x" ""
-	$(CREATE_ODBGLUE) PREODB
-	$(AR_EXTRACT) $(LIBODBMAIN) Fetchdupl.o
-	$(LDFC) -L$(ROOTDIR) $(LDFCFLAGS) Fetchdupl.o $(ODBGLUE_OBJ) \
-	  $(ODBPORT_LIB) $(IFS_LIB) $(ODB_LIB) $(PREODB_LIB) \
-	  $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) $(MPILIB) \
-	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
-	@\rm -f Fetchdupl.o $(ODBGLUE_ALL)
-	@$(TIMESTAMPER) "End" "Fetchdupl.x" ""
-
-#-- ERA40: BUFR-messages to be excluded
-$(EXEDIR)/Excludebufr.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
-	@$(TIMESTAMPER) "Start" "Excludebuft.x" ""
-	$(AR_EXTRACT) $(LIBODBMAIN) Excludebufr.o
-	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Excludebufr.o \
-	  $(ODBPORT_LIB) $(IFS_LIB) $(ODB_LIB) \
-	  $(IFSAUX_LIB) $(LDFCLIBS) $(IFSAUX_LIB) $(MPILIB_SERIAL) \
-	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
-	@\rm -f Excludebufr.o
-	@$(TIMESTAMPER) "End" "Excludebuft.x" ""
-
-#-- ERA40: Data sources from BUFR-messages
-$(EXEDIR)/Sourcelist.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
-	@$(TIMESTAMPER) "Start" "Sourcelist.x" ""
-	$(AR_EXTRACT) $(LIBODBMAIN) Sourcelist.o
-	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Sourcelist.o \
-	  $(ODBPORT_LIB) $(IFS_LIB) $(ODB_LIB) \
-	  $(IFSAUX_LIB) $(LDFCLIBS) $(IFSAUX_LIB) $(MPILIB_SERIAL) \
-	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
-	@\rm -f Sourcelist.o
-	@$(TIMESTAMPER) "End" "Sourcelist.x" ""
 
 #-- odbviewer executable 
 #   Note: When ODB_STATIC_LINKING=1, re-created as user_viewer.x by the odbviewer-script

@@ -805,7 +805,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LAEROSUL ,LAEROVOL ,LRSTAER  ,LRKCDEV  ,&
  &          L3MT     ,LCVPRO   ,LCDDPRO  ,LENTCH   ,&
  &          LCVPPKF  ,LNEBECT  ,LCVGQKF  ,LACDIFUS ,LFLUSO   ,&
- &          LO3FL    ,LECSHAL  ,LECDEEP  
+ &          LO3FL    ,LECSHAL  ,LECDEEP  ,LCVGQP
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
  &          NOZOCL
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
@@ -841,9 +841,8 @@ USE YOMPARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
  &         MALBDIR   ,MALBSCA  ,XSW_BANDS,NSWB_MNH ,&
  &         MSWDIR    ,MSWDIF
 USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSOVR    ,RCODEC   ,RSIDEC
-USE YOM_YGFL  , ONLY : NGFL_EXT
+USE YOM_YGFL  , ONLY : NGFL_EXT, YA, YIRAD, YLRAD
 USE YOMIOP   , ONLY : NG3DT95 ,NG3PR95 ,NG2DSF5
-USE YOMMTS   , ONLY : LMTS
 
 !     ------------------------------------------------------------------
 
@@ -1449,7 +1448,7 @@ REAL(KIND=JPRB)   :: ZDIFWS (KLON)
 
 !           TRAJECTORY (For diffusion !) local VARIABLES
 !           ----------------------------
-INTEGER(KIND=JPIM) :: IFIELDS,IPCT
+INTEGER(KIND=JPIM) :: IFIELDS
 REAL(KIND=JPRB) :: ZDUM1(KLON,0:KLEV),ZDUM2(KLON,KLEV),ZDUM3(KLON)
 REAL(KIND=JPRB) :: ZCDROV_SAVE(KLON),ZCHROV_SAVE(KLON)
 REAL(KIND=JPRB) :: ZKTROV_SAVE(KLON,0:KLEV),ZKUROV_SAVE(KLON,0:KLEV)
@@ -1593,7 +1592,7 @@ IF (LMPHYS) THEN
 
   ELSEIF ((LO3FL).AND.(NOZOCL == 1).AND.(LRAYFM)) THEN
     IF (MOD(KSTEP,NRADFR) == 0) THEN
-      CALL RADOZCMF(KIDIA,KFDIA,KLON,KTDIA,KLEV,PAPRS,PGEMU,ZROZ)
+      CALL RADOZCMF(KIDIA,KFDIA,KLON,KLEV,PAPRS,PGEMU,ZROZ)
       DO JLON=KIDIA,KFDIA
         ZQO3(JLON,0)=1.E-9_JPRB
       ENDDO
@@ -2233,8 +2232,7 @@ IF(LMPHYS) THEN
      & PCD, PCH, PGZ0, PTS, PQS, &
      & PQICE, PQLI, PTKE, ZPRODTH_CVPP, ZNLAB, ZNLABCVP, &
      & ZKTROV, ZKUROV, ZXTROV, ZXUROV, &
-     & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE, &
-     & PCLPH, KCLPH)
+     & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE )
     PCLPH(:)=MIN(XMAXLM,MAX(XMINLM,PCLPH(:)))
   ENDIF
 
@@ -2709,22 +2707,22 @@ IF(LMPHYS) THEN
 
     IF (LRAYFM) THEN
       CALL RADHEAT &
-       & (  KIDIA  , KFDIA  , KLON    , KTDIA  , KLEV,&
-       & PALB   , PAPRS  , PAPRSF  , PNEB,&
-       & PDELP  , PEMIS  , PEMTD   , PMU0,&
-       & PQICE  , PQLI   , ZQV,&
-       & ZTENT  , PT     , PTRSO   , ZTRSOD , PTS , TSPHY,&
+       & (  KIDIA  , KFDIA  , KLON    , KLEV,&
+       & PAPRS  ,&
+       & PEMIS  , PEMTD   , PMU0,&
+       & ZQV,&
+       & ZTENT  , PTRSO   , ZTRSOD , PTS , TSPHY,&
        & PFRSO  , PFRTH  , PFRSODS , PFRTHDS,&
        & ZCEMTR , ZCTRSO , PFRSOC  , PFRTHC,&
        & ZSUDU  , ZSDUR  , ZDSRP &
        & )  
     ELSEIF (LRAYFM15) THEN
       CALL RADHEAT15 &
-       & (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV  ,LLZERO,&
-       & PALB   , PAPRS  , PAPRSF , PNEB,&
-       & PDELP  , PEMIS  , PEMTD  , PEMTU  , PMU0,&
-       & PQICE  , PQLI   , ZQV,&
-       & ZTENT  , PT     , PTRSO  , ZTRSOD , PTS   , TSPHY,&
+       & (  KIDIA  , KFDIA  , KLON   , KLEV  ,LLZERO,&
+       & PAPRS  ,&
+       & PEMIS  , PEMTD  , PMU0,&
+       & ZQV,&
+       & ZTENT  , PTRSO  , ZTRSOD , PTS   , TSPHY,&
        & PFRSO  , PFRTH  , PFRSODS, PFRTHDS )  
     ENDIF
 
@@ -3132,7 +3130,6 @@ IF(LMPHYS) THEN
   
   
      IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5 
-     IPCT = 0_JPIM ! <== IPCT is not used in WRPHTRAJTM
      
 !  Shape of dummy arrays     
 !     ZDUM1 ==> (KLON,0:KLEV)
@@ -3152,7 +3149,7 @@ IF(LMPHYS) THEN
        ZTRAJGWD(:,:)=0.0_JPRB
      ENDIF
 
-     CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IPCT,IFIELDS,&
+     CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IFIELDS,&
                 & ZDUM2,&
                 & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
                 & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
@@ -3184,11 +3181,10 @@ IF(LMPHYS) THEN
   IF ( LCONDWT.AND.LPROCLD ) THEN
     CALL ACPLUIZ ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      &PT, ZQV, ZQL, ZQI, ZQR, ZQS,&
-     &PDELP, PAPRSF, PCP, PR, ZNEBS, ZQLIS,&
-     &PAPHI, PDIFTQ, PDIFTS,&
-     &PTS, PNEIJ, PLSM, PGM, ZVETAF, &
+     &PDELP, PAPRSF, PCP, PR, ZNEBS, ZQLIS, PAPHI,&
+     &PTS, PNEIJ, PLSM,&
      &PFCSQL, PFCSQN, PFPLSL, PFPLSN,&
-     &PFPEVPSL, PFPEVPSN, PFPFPSL, PFPFPSN )
+     &PFPEVPSL, PFPEVPSN, PFPFPSL, PFPFPSN, PDIFTQL, PDIFTQI )
   ENDIF
 
   IF (L3MT.OR.LSTRAPRO) THEN
@@ -3244,16 +3240,28 @@ IF(LMPHYS) THEN
 !           DU MODELE PUIS AUGMENTEE DE LA CONTRIBUTION
 !           DE L EVAPORATION DU SOL.
     IF(.NOT.LCVGQD) THEN
+      IF(.NOT.LCVGQP) THEN
 !cdir unroll=8
-      DO JLEV = KTDIA, KLEV
-        DO JLON = KIDIA, KFDIA
-          PCVGQ(JLON,JLEV) = PCVGQ(JLON,JLEV)&
-           & /(1.0_JPRB+PGM(JLON)*TEQK)**GCOMOD &
-           & -RG*PRDELP(JLON,JLEV)&
-           & *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1)&
-           & +ZFCQVNG(JLON,JLEV)-ZFCQVNG(JLON,JLEV-1))
+        DO JLEV = KTDIA, KLEV
+          DO JLON = KIDIA, KFDIA
+            PCVGQ(JLON,JLEV) = PCVGQ(JLON,JLEV)&
+             & /(1.0_JPRB+PGM(JLON)*TEQK)**GCOMOD &
+             & -RG*PRDELP(JLON,JLEV)&
+             & *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1)&
+             & +ZFCQVNG(JLON,JLEV)-ZFCQVNG(JLON,JLEV-1))
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE
+        DO JLEV = KTDIA, KLEV
+          DO JLON = KIDIA, KFDIA
+            PCVGQ(JLON,JLEV) = MAX(0.0_JPRB,PCVGQ(JLON,JLEV)&
+             & /(1.0_JPRB+PGM(JLON)*TEQK)**GCOMOD) &
+             & -RG*PRDELP(JLON,JLEV)&
+             & *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1)&
+             & +ZFCQVNG(JLON,JLEV)-ZFCQVNG(JLON,JLEV-1))
+          ENDDO
+        ENDDO
+      ENDIF
     ENDIF
     IF (LCAPE) THEN
       DO JLON = KIDIA, KFDIA
@@ -3659,12 +3667,10 @@ IF(LMPHYS) THEN
     ENDDO
   ENDIF !LPHSPSH
 
-  IF ( LMTS ) THEN
-! Store radiative cloudiness in GFL structure for ISP
-    PQICE1(:,:) = PQICE(:,:)
-    PQLI1 (:,:) = PQLI (:,:)
-    PCLF1 (:,:) = PNEB (:,:)    
-  ENDIF  
+! Store radiative cloudiness in GFL structure for ISP, Historical files or PostProcessing
+  IF (YIRAD%LGP) PQICE1(KIDIA:KFDIA,:) = PQICE(KIDIA:KFDIA,:)
+  IF (YLRAD%LGP) PQLI1 (KIDIA:KFDIA,:) = PQLI (KIDIA:KFDIA,:)
+  IF (YA%LGP)    PCLF1 (KIDIA:KFDIA,:) = PNEB (KIDIA:KFDIA,:)
 
 ENDIF
 

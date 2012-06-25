@@ -42,6 +42,7 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P Bauer, G Kelly, N Bormann    05-Feb-2006    Add AMSRE, SSMIS, TMI
 !        N Bormann     17 Feb 2006 Cleaning
+!        Q Lu          10 Mar 2009 add FY3A MWTS, MWHS, MWRI
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,6 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO   , ONLY : NMXTCH
 USE YOMTVRAD  , ONLY : MSENSOR_CHANOFFL,MSENSOR_CHANCOUNT,&
  & MSENSOR_MSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI,MSENSOR_SSMIS,&
+ & MSENSOR_MWTS,MSENSOR_MWHS,MSENSOR_MWRI, &
  & MSENSOR_AMSRE,MSENSOR_TMI,MSENSOR_MHS
 
 !-----------------------------------------------------------------------------
@@ -110,6 +112,8 @@ IF(PLS < 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
 
   IF (K_ISENSOR == MSENSOR_MSU   .OR. K_ISENSOR == MSENSOR_AMSUA .OR. &
    &  K_ISENSOR == MSENSOR_AMSUB .OR. K_ISENSOR == MSENSOR_MHS   .OR. &
+   &  K_ISENSOR == MSENSOR_MWTS  .OR. K_ISENSOR == MSENSOR_MWHS  .OR. &
+   &  K_ISENSOR == MSENSOR_MWRI  .OR. &
    &  K_ISENSOR == MSENSOR_SSMIS .OR. K_ISENSOR == MSENSOR_SSMI  .OR. &
    &  K_ISENSOR == MSENSOR_TMI   .OR. K_ISENSOR == MSENSOR_AMSRE ) THEN
 

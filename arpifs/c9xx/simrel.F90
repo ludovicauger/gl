@@ -1,6 +1,5 @@
 SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 
-#ifdef DOC
 !**** *SIMREL*
 
 !     PURPOSE.
@@ -73,8 +72,6 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !         Modified : 05-04-04 D. Giard, update, semi-envelope and old ARPEGE 
 !                             cost functions, adding a polynomial one
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

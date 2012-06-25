@@ -93,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SETQCCMA',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------
 
-!        1.       Set PQCW IN MDBFGC1 and POM1DEPQC in MDBIOM0
+!        1.       Set PQCW IN MDB_QC_PGE and POM1DEPQC in MDBIOM0
 
 IF(NCONF/100 /= 1.OR. LOBSREF .AND. LHOOK) CALL DR_HOOK('SETQCCMA',1,ZHOOK_HANDLE)
 IF(NCONF/100 /= 1.OR. LOBSREF) RETURN
@@ -123,10 +123,10 @@ IF(LLUPDVQC) THEN
 
 !        1.2.1    Probability of Gross Error
     IF(.NOT.LDVARQC) THEN
-      ROBODY(IBODY,MDBFGC1)=RMDI
+      ROBODY(IBODY,MDB_QC_PGE)=RMDI
     ELSE
       ZPGE=1.0_JPRB-PQCW(JBODY)
-      ROBODY(IBODY,MDBFGC1)=ZPGE
+      ROBODY(IBODY,MDB_QC_PGE)=ZPGE
 
 !        1.2.2    Set VARQC flag in CMA. Reject if > 75% wrong.
       IFL = INT(ZPGE/0.25_JPRB)

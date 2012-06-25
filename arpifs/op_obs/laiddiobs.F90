@@ -1,5 +1,5 @@
 SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,KFLDN,KFLDX,&
- & PCLA,PDLO,PCLO,KL0,LDTDLX,KDLX,PXSL,PXF)  
+ & PCLA,PDLO,PCLO,KL0,PXSL,PXF)  
 
 !**** *LAIDDIOBS-  Observation interpolator:
 !                  BI-dimensional 12 points interpolations (adjoint)
@@ -39,11 +39,6 @@ SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,KFLDN,KFLDX,&
 !                    (latitude rows 1, 2)
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          LDTDLX  - .T.: test of useless interpolation is made.
-!                    .F.: interpolation already made.
-!          KDLX    - for the package of latitudes considered, and level KLEV:
-!                     KDLX(KLEV)=0: all origin points O' verify level(O')=KLEV.
-!                     KDLX(KLEV)>0: level(O') may be different from KLEV.
 !          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
@@ -99,8 +94,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,3,2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,0:3,0:3) 
-LOGICAL                          :: LDTDLX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLX ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
 

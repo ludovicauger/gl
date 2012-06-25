@@ -1,7 +1,5 @@
 SUBROUTINE CUN3
 
-#ifdef DOC
-
 !**** *CUN3*  - Level 2 control for unstable mode computation
 
 !     Purpose.
@@ -60,7 +58,6 @@ SUBROUTINE CUN3
 !        M.Janiskova   04-Jan-2006 Set cloud related perturbations to zero
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -97,7 +94,7 @@ USE CONTROL_VECTORS
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI
+USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 
 IMPLICIT NONE
 
@@ -332,6 +329,8 @@ IF (LETRAJP) THEN
     GFL(:,:,YA%MP,:) = 0.0_JPRB
     GFL(:,:,YL%MP,:) = 0.0_JPRB
     GFL(:,:,YI%MP,:) = 0.0_JPRB
+    GFL(:,:,YR%MP,:) = 0.0_JPRB
+    GFL(:,:,YS%MP,:) = 0.0_JPRB
   ENDIF
 ENDIF
 

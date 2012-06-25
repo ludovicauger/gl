@@ -1,5 +1,5 @@
 :
-#ifssvtraj            version:  20040614
+#ifssvtraj            version:  20081017
 set  -euxv
 
 #=======================================================================
@@ -13,17 +13,45 @@ set  -euxv
 #     Usage       : ifssvtraj
 #     -----
 #
-#     Parameters  : none
+#     Parameters  : -u uptraj  - trajectory update number
 #     ----------
 #
 #=======================================================================
 set  +v
 
+USAGE="$0 -u uptraj -m mode"
+
+uptraj=
+errflg=0
+
+while getopts u:  option
+do
+  case $option in
+    u) uptraj=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$uptraj" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-u uptraj, trajectory update number, must be supplied"
+  exit 2
+fi
+
 #=======================================================================
 #   Link constant files
 #=======================================================================
 
-varconsts
+varconsts -u $uptraj
 
 #=======================================================================
 # Calculate NPROCA and NPROCB from NPROC
@@ -78,9 +106,9 @@ if [[ $LTESTINC = true && $uptraj -eq 0 ]] ; then
   mkdir TEST4DINC
 fi
 
-if [[ $uptraj -eq 0 && $MKCMARPL = true ]] ; then
+if [[ $uptraj -eq 0 ]] ; then
   mergeodb -l ECMA
-  if [[ -f $WDIR/mergeodb_done ]] ; then
+  if [[ -f $WDIR/mergeodb_done_ECMA ]] ; then
     ODB_MERGEODB_DIRECT=0
   fi
 fi
@@ -104,8 +132,8 @@ export LOZONECH=.false.
 ifstraj  -u 0
 
 if [[ $uptraj -eq 0 ]] ; then
-  if [[ $ODB_MERGEODB_DIRECT -eq 1 && $MKCMARPL = true ]] ; then
-    echo "MERGEODB via IFSTRAJ_0 finished at $(date)" > $WDIR/mergeodb_done
+  if [[ $ODB_MERGEODB_DIRECT -eq 1 ]] ; then
+    echo "MERGEODB via IFSTRAJ_0 finished at $(date)" > $WDIR/mergeodb_done_ECMA
   fi
   if [[ $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
     echo "CREATE/CCMA via IFSTRAJ_0 finished at $(date)" > $WDIR/create_ccma_done

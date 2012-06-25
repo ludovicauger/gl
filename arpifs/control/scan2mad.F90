@@ -79,6 +79,8 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !                           CDCONF(6)=W.
 !        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !        K. Yessad (Jan 2010): revised code (first draft)
+!        H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
+!        O.Riviere Oct 2010 : move reset_spert under key lephys
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +90,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
  & NGPBLKS  ,&
  & NDGENL   ,NDGSAL   ,NDGLG    ,&
  & NDGSAG   ,NDGENG
-USE YOMCT0   , ONLY :     LOBS     ,LELAM    ,LSPRT
+USE YOMCT0   , ONLY : LOBS     ,LELAM    ,LSPRT    , NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMGEM   , ONLY :    NGPTOT   ,&
@@ -107,7 +109,7 @@ USE TESTVAR_MIX, ONLY: LTESTADJM
 USE YOMVAR, ONLY: LMODERR
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 USE MODULE_OBB1_MIX,ONLY : RPAROB1
-
+USE YOEPHY, ONLY: LEPHYS 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -120,6 +122,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IGPCOMP,IST
 INTEGER(KIND=JPIM) :: JGFL, J
 LOGICAL :: LLMODEL
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -130,6 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ctvtot5.intfb.h"
 #include "ctvtotad.intfb.h"
 #include "gp_model_ad.intfb.h"
+#include "reset_spert.intfb.h"
 #include "lcnorggad.intfb.h"
 #include "slextpolad.intfb.h"
 #include "add_modbias_ad.intfb.h"
@@ -262,6 +266,12 @@ IF(CDCONF(5:5) == 'L')THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+!*       6.    INITIALIZE ADJOINT SURFACE FIELDS
+!     ------------------------------------------------------------------
+
+IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
+
+!     ------------------------------------------------------------------
 !*       5.    GRIDPOINT MODEL (ADJOINT).
 !     ------------------------------------------------------------------
 
@@ -342,6 +352,12 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
 
   ENDIF
 ENDIF
+
+!    -------------------------------------------------------------------
+!*       4.0 RESET ADJOINT SURFACE FIELDS 
+!    -------------------------------------------------------------------
+
+IF (NSTEP == 0 .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 
 !    -------------------------------------------------------------------
 !*       3.    INITIAL GRIDPOINT COMPUTATIONS

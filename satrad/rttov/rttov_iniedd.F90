@@ -45,6 +45,7 @@ Subroutine rttov_iniedd (&
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !  1.6       07/2008   Consistent mininimum SSA (A. Geer)
   !  1.7       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.8       03/2010   Optimisation + don't delta scale outside Eddington (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -88,7 +89,7 @@ Subroutine rttov_iniedd (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INIEDD',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD',0_jpim,zhook_handle)
 
   scatt_aux % delta   = 0.0_JPRB
   scatt_aux % lambda  = 0.0_JPRB
@@ -105,6 +106,19 @@ Subroutine rttov_iniedd (&
      scatt_aux % b1 (ii,ilayer) = (scatt_aux % bn (ii,ilayer) - scatt_aux % b0 (ii,ilayer)) / scatt_aux % dz (ii,ilayer)
    end do
   end do
+
+  do ichan = 1, nchannels
+!* Cloud top level index
+    scatt_aux % mclayer (ichan) = nlevels+1 
+    do ilayer = 1, nlevels 
+      if (scatt_aux % ssa (ichan,ilayer) > min_ssa ) then 
+        scatt_aux % mclayer (ichan) = ilayer
+        exit
+      endif
+    end do
+    if (scatt_aux % mclayer (ichan) > nlevels-2 .and. scatt_aux % mclayer (ichan) /= nlevels+1) &
+      & scatt_aux % mclayer (ichan) = nlevels-2 !* DGBF imposes minimum number of layers in Eddington
+  end do 
   
 !* Delta-scaling
   do ilayer = 1, nlevels
@@ -112,12 +126,22 @@ Subroutine rttov_iniedd (&
       iprof = lprofiles (ichan)
       if (scatt_aux % cfrac(iprof) > ccthres) then
 
-        scatt_aux % ext    (ichan,ilayer) = (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
-                                  & * scatt_aux % asm (ichan,ilayer)) * scatt_aux % ext (ichan,ilayer)
-        scatt_aux % ssa    (ichan,ilayer) = (1.0_JPRB - scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
-                                  & * scatt_aux % ssa (ichan,ilayer) / (1.0_JPRB - scatt_aux % asm (ichan,ilayer)  &
-                                  & * scatt_aux % asm (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer))
-        scatt_aux % asm    (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) / (1.0_JPRB + scatt_aux % asm (ichan,ilayer))
+        if (ilayer >= scatt_aux % mclayer (ichan)) then
+          scatt_aux % ext    (ichan,ilayer) = (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
+                                    & * scatt_aux % asm (ichan,ilayer)) * scatt_aux % ext (ichan,ilayer)
+          scatt_aux % ssa    (ichan,ilayer) = (1.0_JPRB - scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
+                                    & * scatt_aux % ssa (ichan,ilayer) / (1.0_JPRB - scatt_aux % asm (ichan,ilayer)  &
+                                    & * scatt_aux % asm (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer))
+          scatt_aux % asm    (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) / (1.0_JPRB + scatt_aux % asm (ichan,ilayer))
+
+          scatt_aux % lambda (ichan,ilayer) = sqrt (3.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) &
+                                    & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) &
+                                    & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))) 
+          scatt_aux % h      (ichan,ilayer) = 1.5_JPRB * scatt_aux % ext (ichan,ilayer) * &
+                                    & (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))
+          if (scatt_aux % h (ichan,ilayer) <= 0.00001_JPRB) scatt_aux % h  (ichan,ilayer) = 0.00001_JPRB    
+    
+        endif
 
         scatt_aux % delta  (ichan,ilayer) = (scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer)) &
                                   & / angles (iprof) % coszen
@@ -125,26 +149,11 @@ Subroutine rttov_iniedd (&
         if (scatt_aux % delta (ichan,ilayer) >= 30.0_JPRB) scatt_aux % delta (ichan,ilayer) = 30.0_JPRB
 
         scatt_aux % tau    (ichan,ilayer) = 1.0_JPRB / exp (scatt_aux % delta (ichan,ilayer))
-        scatt_aux % lambda (ichan,ilayer) = sqrt (3.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) &
-                                  & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) &
-                                  & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))) 
-        scatt_aux % h      (ichan,ilayer) = 1.5_JPRB * scatt_aux % ext (ichan,ilayer) * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) &
-                                  & * scatt_aux % asm (ichan,ilayer))
-        if (scatt_aux % h (ichan,ilayer) <= 0.00001_JPRB) scatt_aux % h  (ichan,ilayer) = 0.00001_JPRB                        
-
+                
       endif
     end do
   end do
-
-   do ichan = 1, nchannels
-!* Cloud top level index
-     scatt_aux % mclayer (ichan) = nlevels - 2
-     do ilayer = 1, nlevels - 2
-        if (scatt_aux % ssa (ichan,ilayer) > min_ssa .and. ilayer < scatt_aux % mclayer (ichan)) &
-          & scatt_aux % mclayer (ichan) = ilayer
-     end do
-  end do 
   
-  if (lhook) call dr_hook('RTTOV_INIEDD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD',1_jpim,zhook_handle)
   
 End subroutine rttov_iniedd

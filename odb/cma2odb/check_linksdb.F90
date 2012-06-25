@@ -62,56 +62,60 @@ endif
 CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0, &
  & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to ROBSU 
 
-sum_body_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2BODY(2)))
-sum_errstat_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2ERRSTAT(2)))
-do jup=1,kmxupd
-  sum_update_len(jup) = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2UPDATE(2,jup)))
-enddo
+if(rc >0)then
 
-LLokay = LLokay .and. (sum_body_len == irows_body)
-LLokay = LLokay .and. (sum_errstat_len == irows_errstat)
-LLokay = LLokay .and. (ALL(sum_update_len(:) == irows_update(:)))
-
-if (.not.LLokay) then
-  write(0,*)'***Error in CHECK_LINKSDB#2: Checksum error in sum(body_len,errstat_len,update_len(:)) vs.'//&
-   & 'irows_body, irows_errstat, irows_update(:)=',&
-   & sum_body_len, sum_errstat_len, sum_update_len(:), ' vs. ',&
-   & irows_body, irows_errstat, irows_update(:) 
-endif
-
-!-- Test#3: Check that the consecutive offsets to {body,errstat,update[*]} are 
-!           {body.len,errstat.len,update[*].len} apart from each other
-!          (** generally this is NOT a requirement, but when this routine is called
-!              they MUST be like this)
-
-ioff_col = MLNK_HDR2BODY(1)
-ilen_col = MLNK_HDR2BODY(2)
-jump = 0
-do j=2,NROWS_ROBSU
-  jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
-!!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
-enddo
-LLokay = LLokay .and. (jump == 0)
-
-ioff_col = MLNK_HDR2ERRSTAT(1)
-ilen_col = MLNK_HDR2ERRSTAT(2)
-jump = 0
-do j=2,NROWS_ROBSU
-  jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
-!!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
-enddo
-LLokay = LLokay .and. (jump == 0)
-
-do jup=1,kmxupd
-  ioff_col = MLNK_HDR2UPDATE(1,jup)
-  ilen_col = MLNK_HDR2UPDATE(2,jup)
+  sum_body_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2BODY(2)))
+  sum_errstat_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2ERRSTAT(2)))
+  do jup=1,kmxupd
+    sum_update_len(jup) = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2UPDATE(2,jup)))
+  enddo
+  
+  LLokay = LLokay .and. (sum_body_len == irows_body)
+  LLokay = LLokay .and. (sum_errstat_len == irows_errstat)
+  LLokay = LLokay .and. (ALL(sum_update_len(:) == irows_update(:)))
+  
+  if (.not.LLokay) then
+    write(0,*)'***Error in CHECK_LINKSDB#2: Checksum error in sum(body_len,errstat_len,update_len(:)) vs.'//&
+     & 'irows_body, irows_errstat, irows_update(:)=',&
+     & sum_body_len, sum_errstat_len, sum_update_len(:), ' vs. ',&
+     & irows_body, irows_errstat, irows_update(:) 
+  endif
+  
+  !-- Test#3: Check that the consecutive offsets to {body,errstat,update[*]} are 
+  !           {body.len,errstat.len,update[*].len} apart from each other
+  !          (** generally this is NOT a requirement, but when this routine is called
+  !              they MUST be like this)
+  
+  ioff_col = MLNK_HDR2BODY(1)
+  ilen_col = MLNK_HDR2BODY(2)
   jump = 0
   do j=2,NROWS_ROBSU
     jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
-!!    LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
+  !!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
   enddo
   LLokay = LLokay .and. (jump == 0)
-enddo
+  
+  ioff_col = MLNK_HDR2ERRSTAT(1)
+  ilen_col = MLNK_HDR2ERRSTAT(2)
+  jump = 0
+  do j=2,NROWS_ROBSU
+    jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
+  !!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
+  enddo
+  LLokay = LLokay .and. (jump == 0)
+  
+  do jup=1,kmxupd
+    ioff_col = MLNK_HDR2UPDATE(1,jup)
+    ilen_col = MLNK_HDR2UPDATE(2,jup)
+    jump = 0
+    do j=2,NROWS_ROBSU
+      jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
+  !!    LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
+    enddo
+    LLokay = LLokay .and. (jump == 0)
+  enddo
+
+endif
 
 CALL PUTDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0)
 

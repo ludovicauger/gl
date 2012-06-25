@@ -1,12 +1,6 @@
 SUBROUTINE VTRANMAD(KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
  & KVMOD,KSIGN,KMODE)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-
-#ifdef DOC
 !**** *VTRANMAD* - MACRO TASKING INTERFACE TO VERTICAL TRANSFORMS FOR NMI.
 
 !     PURPOSE.   MACRO TASKING INTERFACE TO VTRANAD
@@ -63,7 +57,10 @@ USE YOMDIM   , ONLY : NFLEVG
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
 
 IMPLICIT NONE
 

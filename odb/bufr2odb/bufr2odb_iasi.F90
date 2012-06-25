@@ -66,6 +66,8 @@ REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: atovs(:,:)
+REAL(KIND=JPRB), allocatable :: rad(:,:)
+REAL(KIND=JPRB), allocatable :: iasi(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
@@ -74,6 +76,8 @@ INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_atovs, ncols_atovs
+INTEGER(KIND=JPIM) :: nrows_iasi, ncols_iasi
+INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
@@ -138,6 +142,10 @@ INTEGER(KIND=JPIM)                 :: ijj
 INTEGER(KIND=JPIM)                 :: ij
 INTEGER(KIND=JPIM)                 :: ksec33
 INTEGER(KIND=JPIM)                 :: kdlen, kk
+integer(kind=JPIM)                 :: kout, igroupid, isatid, &
+                                    & ibufrtype,isubtype,iobstype,icodetype,&
+                                    & isensor,ireportype,isatinst
+
 REAL(KIND=JPRB), dimension(kvals)  :: values1
 
 
@@ -210,7 +218,7 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/005042, 014046 /)
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
-INTEGER(KIND=JPIM)                                :: sat_offset, atovs_offset, errstat_offset
+INTEGER(KIND=JPIM)                                :: sat_offset, atovs_offset, rad_offset, iasi_offset, errstat_offset
 
 INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
@@ -455,9 +463,13 @@ rc = ODB_getsize(h, '@atovs', nrows_atovs, ncols_atovs,poolno=pool_number)
 !   write(0,*) 'No. of columns in "atovs"-table: ',ncols_atovs
 !   write(0,*) 'No. of rows    in "atovs"-table: ',nrows_atovs
 
-!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
-!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
+rc = ODB_getsize(h, '@iasi', nrows_iasi, ncols_iasi,poolno=pool_number)
+!   write(0,*) 'No. of columns in "iasi"-table: ',ncols_iasi
+!   write(0,*) 'No. of rows    in "iasi"-table: ',nrows_iasi
+
+rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
+!   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
+!   write(0,*) 'No. of rows    in "radiance"-table: ',nrows_rad
 
 rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
@@ -490,6 +502,8 @@ bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 atovs_offset=nrows_atovs
+iasi_offset=nrows_iasi
+rad_offset=nrows_rad
 errstat_offset=nrows_errstat
     
 if(ksec1(7) == 240) then
@@ -565,6 +579,16 @@ sat=0
 nrows_atovs=number_of_subsets 
 if(.not. allocated(atovs))  allocate(atovs(nrows_atovs, 0:ncols_atovs))
 atovs=0
+
+nrows_rad=number_of_subsets
+if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
+rad=0
+
+nrows_iasi=number_of_subsets
+if(.not. allocated(iasi))  allocate(iasi(nrows_iasi, 0:ncols_iasi))
+iasi=0
+
+
 
 if(feedback) then
   do i=1,number_of_updates
@@ -846,7 +870,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
-    itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
+    if(vals(i_004006) > 59.0) then
+       itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+59
+    else
+       itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
+    end if
   else
     print*,'Time not complete'
     call bexit(2)
@@ -906,7 +934,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
 
   hdr(iobs,i_stalt) = vals(i_007001)    ! station height
-  hdr(iobs,i_varno_presence)=3072          ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -1189,15 +1216,16 @@ if(kboxr(iy) == 002019) then
 end if
 end do
 
-atovs(iobs,idx_atovs%l_avhrr_num_clusters) = rvind
-atovs(iobs,idx_atovs%l_avhrr_max_cluster) =  rvind
-atovs(iobs,idx_atovs%l_avhrr_mean_vis) =  rvind
-atovs(iobs,idx_atovs%l_avhrr_stddev_vis) =  rvind
-atovs(iobs,idx_atovs%l_avhrr_mean_ir) =  rvind
-atovs(iobs,idx_atovs%l_avhrr_stddev_ir) =  rvind
-atovs(iobs,idx_atovs%l_avhrr_warmest_cluster_ir) = rvind
-atovs(iobs,idx_atovs%l_avhrr_coldest_cluster_ir) = rvind
-atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_avhrr_num_clusters)       = rvind
+iasi(iobs,idx_iasi%l_avhrr_max_cluster)        = rvind
+iasi(iobs,idx_iasi%l_avhrr_mean_vis)           = rvind
+iasi(iobs,idx_iasi%l_avhrr_stddev_vis)         = rvind
+iasi(iobs,idx_iasi%l_avhrr_mean_ir)            = rvind
+iasi(iobs,idx_iasi%l_avhrr_stddev_ir)          = rvind
+iasi(iobs,idx_iasi%l_avhrr_warmest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_avhrr_coldest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_provider_qc)              = vals(i_033060)
 
 if (found_avhrr) then
 
@@ -1258,23 +1286,25 @@ if (found_avhrr) then
          endif
       end do
       
-      atovs(iobs,idx_atovs%l_avhrr_num_clusters) = num_clusters
-      atovs(iobs,idx_atovs%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
-      atovs(iobs,idx_atovs%l_avhrr_mean_vis) = total_avhrr_mean(1)
-      atovs(iobs,idx_atovs%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
-      atovs(iobs,idx_atovs%l_avhrr_mean_ir) = total_avhrr_mean(5)
-      atovs(iobs,idx_atovs%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
-      atovs(iobs,idx_atovs%l_avhrr_warmest_cluster_ir) = &
+      iasi(iobs,idx_iasi%l_avhrr_num_clusters) = num_clusters
+      iasi(iobs,idx_iasi%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
+      iasi(iobs,idx_iasi%l_avhrr_mean_vis) = total_avhrr_mean(1)
+      iasi(iobs,idx_iasi%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
+      iasi(iobs,idx_iasi%l_avhrr_mean_ir) = total_avhrr_mean(5)
+      iasi(iobs,idx_iasi%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
+      iasi(iobs,idx_iasi%l_avhrr_warmest_cluster_ir) = &
            & MAXVAL(avhrr_mean(5,:),MASK=(avhrr_mean(5,:) < 1.e10))
-      atovs(iobs,idx_atovs%l_avhrr_coldest_cluster_ir) = &
+      iasi(iobs,idx_iasi%l_avhrr_coldest_cluster_ir) = &
            & MINVAL(avhrr_mean(5,:),MASK=((avhrr_mean(5,:) < 1.e10) &
            & .AND. (avhrr_mean(5,:) > 0.0)))
       if (avhrr_mean(5,imax_cluster) > 1.e10) then
-         atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = rvind
+         iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = rvind
       else
-         atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = &
+         iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = &
               avhrr_mean(5,imax_cluster)
       end if
+
+
    END IF
 
 end if
@@ -1350,26 +1380,57 @@ end if
 
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_satinst         ) = my_nint(vals(i_002019))
+  sat(iobs,k_zenith)         =vals(i_007024)
+  sat(iobs,k_azimuth)=vals(i_005021)
+  sat(iobs,k_solar_zenith)   =vals(i_007025)
+  sat(iobs,k_solar_azimuth)  =vals(i_005022)
 
   if(i == 1 ) then
     atovs_offset=atovs_offset 
     sat(iobs,k_atovs           ) = atovs_offset
     sat(iobs,k_atovs+1         ) = 1
+    rad_offset=rad_offset
+    sat(iobs,k_rad             ) = rad_offset
+    sat(iobs,k_rad+1           ) = 1
+    rad(iobs,idx_rad%r_iasi    ) = iasi_offset
+    rad(iobs,idx_rad%r_iasi+1  ) = 1
   else
     atovs_offset=atovs_offset+1
     sat(iobs,k_atovs           ) = atovs_offset
     sat(iobs,k_atovs+1         ) = 1
+    rad_offset=rad_offset+1
+    sat(iobs,k_rad             ) = rad_offset
+    sat(iobs,k_rad+1           ) = 1
+    iasi_offset=iasi_offset+1
+    rad(iobs,idx_rad%r_iasi    ) = iasi_offset
+    rad(iobs,idx_rad%r_iasi+1  ) = 1
   ENDIF
 
-  atovs(iobs,idx_atovs%l_scanline)       =vals(i_005041)
-  atovs(iobs,idx_atovs%l_fov)            =vals(i_005043)
-  atovs(iobs,idx_atovs%l_station_height )=vals(i_007001)
-  atovs(iobs,idx_atovs%l_zenith)         =vals(i_007024)
-  atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
-  atovs(iobs,idx_atovs%l_solar_zenith)   =vals(i_007025)
-  atovs(iobs,idx_atovs%l_solar_azimuth)  =vals(i_005022)
-  atovs(iobs,idx_atovs%l_provider_qc)    =vals(i_033060)
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
+
   atovs(iobs,idx_atovs%l_cldcover)       =-nvind
+
+  rad(iobs, idx_rad%r_scanline)          =vals(i_005041)
+  rad(iobs, idx_rad%r_scanpos)           =vals(i_005043)
+  rad(iobs, idx_rad%r_orbit)             =nvind    !missing
+  rad(iobs, idx_rad%r_typesurf)          =nvind    !missing
 
 ENDDO   ! 1 to number of subsets
 
@@ -1433,6 +1494,20 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@atovs', atovs, nrows_atovs, poolno=pool_number)
   deallocate(atovs)
 
+  where( rad(1:nrows_rad,1:ncols_rad) == rvind)
+    rad(1:nrows_rad,1:ncols_rad)=-nvind
+  ENDWHERE
+
+  rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
+  deallocate(rad)
+
+  where( iasi(1:nrows_iasi,1:ncols_iasi) == rvind)
+    iasi(1:nrows_iasi,1:ncols_iasi)=-nvind
+  ENDWHERE
+
+  rc = ODB_put(h, '@iasi', iasi, nrows_iasi, poolno=pool_number)
+  deallocate(iasi)
+
   rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
   deallocate(bufr)
 
@@ -1460,6 +1535,8 @@ else
   deallocate(body)
   deallocate(sat)
   deallocate(atovs)
+  deallocate(iasi)
+  deallocate(rad)
   deallocate(bufr)
 !    deallocate(bufr_tables)
 ENDIF

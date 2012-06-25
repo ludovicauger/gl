@@ -37,15 +37,18 @@ USE YOM_YGFL , ONLY : YGFL,YGFLC
 USE SURFACE_FIELDS_MIX, ONLY : NSTRAJGRIB
 USE YOMGRB, ONLY:  NGRBLNSP  
 USE grib_header_mix
+USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST,  &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
+ & CLOSE_IOREQUEST
 
 USE YOMTRAJ, ONLY: LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST,&
  & LTRAJGP, LTRAJHR, LREADGPTRAJ, TSTEP_TRAJ, NSMAX_TRAJ,&
  & NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03, &
  & LTRAJHR_ALTI,LTRAJHR_SURF, &
- & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST, LTRAJALLOC, MSTART,&
+ & NGP5, NTRAJ_CST, LTRAJALLOC, MSTART,&
  & NSTEPTRAJ, MSTEPTRAJW, MSTEPTRAJR, LPRTTRAJ, LTRAJRESET, &
- & mtype_surf_traj, traj_grib, mtype_main3_traj, mtype_main2_traj, &
- & main_grib, backgr_grib
+ & mtype_surf_traj, mtraj_grib, mtype_main3_traj, mtype_main2_traj, &
+ & main_grib, mbackgr_grib
 USE TRAJ_MAIN_MOD
 USE TRAJ_SURFACE_MOD
 USE TRAJ_PHYSICS_MOD
@@ -64,7 +67,7 @@ PUBLIC LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST, &
  & STORE_TRAJ_SFC, STORE_TRAJ_CST, GET_TRAJ_SFC, FORCE_SFC_TRAJ,&
  & STORE_TRAJ_PHYS, GET_TRAJ_PHYS, &
  & STORE_TRAJ_SLAG, GET_TRAJ_SLAG, &
- & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST, LPRTTRAJ, LTRAJRESET
+ & NGP5, NTRAJ_CST, LPRTTRAJ, LTRAJRESET
 
 #include "abor1.intfb.h"
 
@@ -191,6 +194,8 @@ INTEGER(KIND=JPIM) :: JGFL, IFLDS3D
 CHARACTER(LEN=9) :: CL_CFILE
 CHARACTER(LEN=11) :: clupd_file
 CHARACTER(LEN=2) :: clupdate
+TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Initialize controls for the trajectory
@@ -228,13 +233,18 @@ IF (LTRAJHR) THEN
 
   IF (LTRAJHR_SURF.AND.(.NOT.LARPEGEF_TRAJHR)) THEN
 
-    CALL allocate_grib_header(traj_grib)
 
     !   Headers for grid point fields
     !   ----------------------------
     !   It would be better to use INQGRIB... YT
     CL_CFILE='lowres_gg'
-    CALL init_grib_header(CL_CFILE,.true.,traj_grib)
+    CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CL_CFILE),CDMODE='r',KIOPROCS=(/-1/))
+    CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+     & LDINTONLY=.TRUE.,KCHUNKSIZE=1,LDISTRIBUTE=.FALSE.)
+    CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=mtraj_grib)
+    CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+    CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+!    CALL init_grib_header(CL_CFILE,.true.,traj_grib)
 
     ALLOCATE(mtype_surf_traj(NGP5))
     mtype_surf_traj(:) = NSTRAJGRIB(1:NGP5)
@@ -244,9 +254,14 @@ IF (LTRAJHR) THEN
   IF (LTRAJHR_ALTI) THEN
 
     IF (.NOT.LARPEGEF_TRAJHR) THEN
-      CALL allocate_grib_header(main_grib)
       CL_CFILE='main_gg'
-      CALL init_grib_header(CL_CFILE,.true.,main_grib)
+      CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CL_CFILE),CDMODE='r',KIOPROCS=(/-1/))
+      CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+       & LDINTONLY=.TRUE.,KCHUNKSIZE=1,LDISTRIBUTE=.FALSE.)
+      CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=main_grib)
+      CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+      CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+!      CALL init_grib_header(CL_CFILE,.true.,main_grib)
     ENDIF
 
     !==================================================================
@@ -263,13 +278,17 @@ IF (LTRAJHR) THEN
         ifirst=nuptra
         ilast=nuptra
       ENDIF
-      if (allocated(backgr_grib)) deallocate(backgr_grib)
-      allocate (backgr_grib(ifirst:ilast))
+      ALLOCATE(mbackgr_grib(ifirst:ilast))
       do jupdate=ifirst,ilast
-        CALL allocate_grib_header(backgr_grib(jupdate))
         write(clupdate,'(I2.2)')jupdate
         clupd_file='backgr_gg'//clupdate
-        CALL init_grib_header(clupd_file,.true.,backgr_grib(jupdate))
+        CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(clupd_file),CDMODE='r',KIOPROCS=(/-1/))
+        CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+         & LDINTONLY=.TRUE.,KCHUNKSIZE=1,LDISTRIBUTE=.FALSE.)
+        CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=mbackgr_grib(jupdate))
+        CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+        CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+!        CALL init_grib_header(clupd_file,.true.,backgr_grib(jupdate))
       enddo
     ENDIF
     !==================================================================

@@ -1,5 +1,5 @@
 SUBROUTINE ROUSEATL(&
- & KPROMA,KIDIA,KFDIA,KFLEV,&
+ & KPROMA,KIDIA,KFDIA,&
  & PAPHI5,PUB5,PVB5,PSLM5,&
  & PAPHI,PUB,PVB,&
  & PAZO)  
@@ -16,7 +16,6 @@ SUBROUTINE ROUSEATL(&
 !        KPROMA             - HORIZONTAL DIMENSION.                    (INPUT-C)
 !        KIDIA              - INDEX OF START POINT                     (INPUT-C)
 !        KFDIA              - INDEX OF END   POINT                     (INPUT-C)
-!        KFLEV              - NUMBER OF INPUT PRESSURE LEVELS          (INPUT-C)
 !        PAPHI5(KPROMA)     - GEOPOTENTIAL MODEL LEVELS     M**2/S**2  (INPUT)
 !        PUB5(KPROMA)       - U-WIND COMPONENT                 M/S     (INPUT)
 !        PVB5(KPROMA)       - V-WIND COMPONENT                 M/S     (INPUT)
@@ -56,7 +55,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUB5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVB5(KPROMA) 

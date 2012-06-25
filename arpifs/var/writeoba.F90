@@ -38,33 +38,25 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
- & MOBDD2   ,COBDD1   ,COBDD2  
 USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMDB
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
-INTEGER(KIND=JPIM) :: INFO(0)
-INTEGER(KIND=JPIM) :: ILENDDRS
-INTEGER(KIND=JPIM) :: IRET
-INTEGER(KIND=JPIM) :: ICHUNKS,IPT
-INTEGER(KIND=JPIM) :: JCHUNK,J
+INTEGER(KIND=JPIM) :: J
 INTEGER(KIND=JPIM) :: imxupd
 INTEGER(KIND=JPIM) ::   ienv
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin, ignore_tsl
 character(len=20) ::  clenv
 CHARACTER(LEN=64) ::  CLNAME
+character(len=20) ::  CL_dbname
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT
-REAL(KIND=JPRB) :: ZINFO(0)
-character(len=1) ::  CL_print_ddrs
 INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
 logical :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,11 +67,10 @@ INTERFACE
 #include "abortdb.h"
 #include "closedb.h"
 #include "swapoutdb.h"
+#include "revmatchupdb.h"
 #include "shuffle_odb.h"
 #include "storedb.h"
 END INTERFACE
-
-#include "convddr.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -89,62 +80,12 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
 
-ILENDDRS = NLENCD1+NLENCD2
-
-CALL CONVDDR(-1,ZDDRS,&
- & MOBDD1(1),ROBDD1(1),COBDD1,&
- & MOBDD2(1),ROBDD2(1),COBDD2)  
-
-CALL ec_getenv('ODB_PRINT_DDRS', CL_print_ddrs)
-if (CL_print_ddrs == '1') then
-  write(nulout,*) '*** WRITEOBA: print of ddrs on pe#',myproc,' ***'
-  write(nulout,*) 'start of ddr#1:'
-  do j=1,NLENCD1
-    write(nulout,'(1x,i4,2x,g25.15)') j,zddrs(j)
-  enddo
-  write(nulout,*) 'start of ddr#2:'
-  do j=NLENCD1+1,NLENCD1+NLENCD2
-    write(nulout,'(1x,i4,2x,g25.15)') j-NLENCD1,zddrs(j)
-  enddo
-  write(nulout,*) '*** WRITEOBA: end of print of ddrs on pe#',myproc,' ***'
+CALL getenv('ODB_CMA', CL_dbname)
+if (CL_dbname == ' ') then
+  CALL ABOR1('WRITEOBA: Undefined ODB_CMA')
 endif
 
-!*          1.1   WRITE DDRS
-
-!--ODB
-IRET = 0
-CALL GSTATS(1792,0)
-CALL GETDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0, &
- & -1, -1, -1, -1, -1, -1)  
-CALL GSTATS(1792,1)
-IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
-   & IRET <  ILENDDRS) THEN  
-  WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS
-  CALL ABORTDB('WRITEOBA','PROBLEM READING DDRS FROM ODB',IRET)
-ENDIF
-
-ICHUNKS=IRET/ILENDDRS
-DO JCHUNK=1,ICHUNKS
-  IPT = ILENDDRS * (JCHUNK - 1)
-  ROBDDR(IPT + NCD1NUP, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1NUP)
-  ROBDDR(IPT + NCD1CON, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1CON)
-  ROBDDR(IPT + NCD1NST, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1NST)
-  ROBDDR(IPT + NCD1OD, MDB_BULKDATA_AT_DDRS)  = ZDDRS(NCD1OD)
-  ROBDDR(IPT + NCD1OT, MDB_BULKDATA_AT_DDRS)  = ZDDRS(NCD1OT)
-  ROBDDR(IPT + NCD1EN1:IPT + NCD1EN16, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1EN1:NCD1EN16)
-!   ROBDDR(IPT + , MDB_BULKDATA_AT_DDRS) = ZDDRS()
-ENDDO
-
-IRET = 0
-CALL GSTATS(1792,0)
-CALL PUTDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0)
-CALL GSTATS(1792,1)
-IF(IRET /= ICHUNKS * ILENDDRS) THEN
-  WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS,' ICHUNKS=',ICHUNKS
-  CALL ABORTDB('WRITEOBA','PROBLEM WRITING DDRS TO ODB',IRET)
-ENDIF
-
-!*          2.0   CLOSE OBS. FILE
+!*          1.0   CLOSE OBS. FILE
 
 !--ODB
 LLSAVE = .TRUE.
@@ -226,9 +167,22 @@ if (LSCREEN) then
      & ileft_margin, iright_margin, &
      & itslots, &
      & inproca, inprocb, &
-     & iWTMETHOD, LLWTINDEP, LLWTREMAP)
+     & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE.) !*AF last argument is true because run from IFS
 
   endif
+elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
+!*AF Add revmatchup in the last trajectory if ECMWF...
+   CALL getenv('ODB_REVMATCHUP_DIRECT', clenv)
+   ienv = 0
+   if (clenv /= ' ') read(clenv,*) ienv
+
+   if (ienv == 1) then ! perform incore revmatchup (update CCMA)
+     write(0,*) 'Last trajectory revmatchup' ! remove printouts after debug...
+     CALL GSTATS(1775,0)
+     CALL revmatchupdb(-1)
+     CALL GSTATS(1775,1)
+   endif
+
 endif! if (LSCREEN) then ...
 
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003

@@ -7,8 +7,8 @@ READONLY;
 
 CREATE VIEW varbc_tcwv_robody AS
   SELECT seqno,
-         press,
+         vertco_reference_1,
          varbc_ix@body UPDATED,
   FROM   index, hdr, body
-  WHERE  codetype = $ssmi AND obstype == 7 AND varno == 9 AND sensor == 174
+  WHERE  codetype = $tcwc AND obstype == 7 AND varno == 9 AND sensor == 174
 ;

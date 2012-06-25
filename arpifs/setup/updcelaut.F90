@@ -34,7 +34,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KCELL(KIIP*4,KJJP*4)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWGHT(KIIP,KJJP)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM)               :: IC,JC
-INTEGER(KIND=JPIM), PARAMETER    :: ILIVES=32
+INTEGER(KIND=JPIM), PARAMETER    :: ILIVES=10
 
 !     based on the `generations' rule class of CELLular automata
 
@@ -58,7 +58,7 @@ IC=KIIP*4
 JC=KJJP*4
 CALL UPDATE_CELLS(KCELL,ICELLS,KIIP,KJJP)      
 CALL WRAP_CELLS(ICELLS,KIIP,KJJP)
-!       
+
 DO I= 1,IC
   DO J= 1,JC
     LLKEEPALIVE=  .FALSE.
@@ -82,7 +82,7 @@ DO I= 1,IC
         ICOUNT=  ICOUNT +1 
       ENDDO
     ELSE                        ! dead KCELL
-!  
+
 !      check for birth condition  (only count `fertile' neighbours)  
 
 
@@ -105,6 +105,6 @@ ENDDO
 
 CALL UPDATE_CELLS(KCELL,ICELLS,KIIP,KJJP)
 CALL WEIGHTING_FIELD(KCELL,PWGHT,KIIP,KJJP) !  average blocks of cells to a coarser grid
-!      
+
 IF (LHOOK) CALL DR_HOOK('UPDCELAUT',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCELAUT

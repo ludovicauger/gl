@@ -1,5 +1,5 @@
 :
-#getgrbe       version:  20040512
+#getgrbe       version:  20090907
 set -euxv
 
 #=======================================================================
@@ -11,7 +11,7 @@ set -euxv
 #     -------
 #
 #     Usage       : getgrbe  [-c class]  [-x expver]  [-t type]
-#     -----                  [-d date]   [-h hour]    [-l ltype]
+#     -----                  [-d date]   [-h hour]
 #                            [-v lev]    [-s step]    [-p params]
 #                            [-m missing] [-o outfile] 
 #                            [-r stream]
@@ -21,7 +21,6 @@ set -euxv
 #                   -t type    - default 'ef', forecast errors
 #                   -d date    - yyyymmdd (default $BASETIME(1:8))
 #                   -h hour    - hh (default $BASETIME(9:10))
-#                   -l ltype   - default 'ml'
 #                   -v lev     - default $LEVELS
 #                   -s step    - default $PERIOD
 #                   -p params  - default "u/v/gh/t/vo/q/r/o3/lnsp"
@@ -33,7 +32,7 @@ set -euxv
 #=======================================================================
 set +v
 
-USAGE1="$0  [-c class] [-x expver] [-t type] [-d date] [-h hour] [-l ltype]"
+USAGE1="$0  [-c class] [-x expver] [-t type] [-d date] [-h hour]"
 USAGE2="    [-v lev] [-s step] [-p params] [-m missing] [-o outfile] [-r
 stream]"
 
@@ -43,19 +42,35 @@ expver=$EXPVER
 type=ef
 date=`echo $BASETIME | cut -c 1-8`
 hour=`echo $BASETIME | cut -c 9-10`
-ltype=ml
 lev=$LEVELS
 step=$PERIOD
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
 if [[ $LOZONE = true ]] ; then
-  params="u/v/gh/t/vo/q/r/o3/lnsp"
+  params="$u/$v/$gh/$t/$vo/$q/$r/$o3/$lnsp"
 else
-  params="u/v/gh/t/vo/q/r/lnsp"
+  params="$u/$v/$gh/$t/$vo/$q/$r/$lnsp"
 fi
+#Don't cycle forecast errors for GEMS fields
+#if [[ $LGHG = true ]] ; then
+#  params=$params$ghg_ml
+#fi
+#if [[ $LGRG = true ]] ; then
+#  params=$params$grg_ml
+#fi
+#if [[ $LAERO = true ]] ; then
+#  params=$params$aero_ml
+#fi
 missing=fail
 outfile=errgrib
 stream=$STREAM
  
-while getopts c:x:t:d:h:l:v:s:p:m:o:r: option
+while getopts c:x:t:d:h:v:s:p:m:o:r: option
 do
   case $option in
     c) class=$OPTARG;;
@@ -63,7 +78,6 @@ do
     t) type=$OPTARG;;
     d) date=$OPTARG;;
     h) hour=$OPTARG;;
-    l) ltype=$OPTARG;;
     v) lev=$OPTARG;;
     s) step=$OPTARG;;
     p) params=$OPTARG;;
@@ -114,28 +128,28 @@ fi
 #   Extract error fields from MARS
 #=======================================================================
 
-if [[ $ltype = ml ]] ; then
-  levels="1/to/$lev"
-  rep=gg
+if [[ $ENDANENS -gt 0 ]] ; then
+  # Only the control member (number=0) computes ea/ef fields
+  numstr="number=0,"
 else
-  levels="1000/500/300/200/100/50/10"
-  rep=ll
+  numstr=""
 fi
+
 prevdate=$( newdate  ${date}${hour}  -$step )
 date=`echo  $prevdate  |  cut  -c1-8`
 hour=`echo  $prevdate  |  cut  -c9-10`
 
-mars  <<EOF
+$MARS_CMD  <<EOF
   retrieve,
     stream=$stream,
     class=$class,expver=$expver,date=$date,time=$hour,step=$step,
-    levtype=$ltype,level=$levels,repres=$rep,type=$type,
+    levtype=ml,level=1/to/$lev,repres=gg,type=$type,$numstr
     param=$params,$expect
     target="out_ua".
 EOF
 
-if [[ $FAMILY = */make*  &&  $ltype = ml ]] ; then
-  mars  <<EOF
+if [[ ( $FAMILY = */make* || $FAMILY = */inicond/* ) ]] ; then
+  $MARS_CMD <<EOF
     read,
       source="out_ua",param=r,level=1,expect=any,target="_rh1".
 EOF
@@ -153,29 +167,29 @@ else
   slash=""
 fi
 
-if [[ $LSSMI = .true. ]] ; then
+if [[ $LSSMI = true ]] ; then
   channelssmi="48/49/50/51/52/53/54"
 else
   channelssmi=""
   slash=""
 fi
 
-if [[ $LATOVS = true  ||  $LSSMI = .true. ]] ; then
+if [[ $LATOVS = true  ||  $LSSMI = true ]] ; then
   channels=${channelt}${channelat}${slash}${channelssmi}
 
-  mars  <<EOF
+  $MARS_CMD  <<EOF
     retrieve,
       stream=$stream,
       class=$class,expver=$expver,date=$date,time=$hour,step=$step,
-      levtype=sfc,channel=$channels,level=off,repres=gg,type=$type,
+      levtype=sfc,channel=$channels,level=off,repres=gg,type=$type,$numstr
       param=194,expect=any,
       target="out_rad".
 EOF
  
   cat out_ua out_rad > $outfile
 
-  if [[ $FAMILY = */make* ]] ; then
-    mars  <<EOF
+  if [[ $FAMILY = */make* || $FAMILY = */inicond/* ]] ; then
+    $MARS_CMD  <<EOF
       read,
         source="out_rad",param=194,channel=9,expect=any,
         target="channel9".

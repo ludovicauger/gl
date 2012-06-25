@@ -1,31 +1,10 @@
 SUBROUTINE SPCM(CDCONF)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2   
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : LIMPF    ,LSIDG
-USE YOMLAP   , ONLY : MYMS
-USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
- &                    NSPEC2VF  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
- &                    SPNHX    ,SPSP     ,SPGFL  
-USE YOMMASS  , ONLY : LMASCOR 
-USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
- &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
- &                    SPTNDSI_T
-USE YOMLDDH  , ONLY : LRDDHDYN
-
-
 !------------------------------------------------------------------------------
-! SPCM* - Multi tasking interface to SPC
+! SPCM* - Interface to spectral calculations
 
 ! Purpose
 ! -------
-!   Multi tasking interface (also calls SPC single-tasked if
-!   multi-tasking not requested).
 
 ! Interface
 ! ---------
@@ -68,8 +47,28 @@ USE YOMLDDH  , ONLY : LRDDHDYN
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   08-Feb-2008 N.Wedi        call to SPCMASCOR changed
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-! End Modifications
+!   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP   
+USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
+USE YOMDYN   , ONLY : LIMPF    ,LSIDG
+USE YOMLAP   , ONLY : MYMS     ,NASM0
+USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
+ &                    NSPEC2VF  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
+ &                    SPNHX    ,SPSP     ,SPGFL  
+USE YOMMASS  , ONLY : LMASCOR 
+USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
+ &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
+ &                    SPTNDSI_T
+USE YOMLDDH  , ONLY : LRDDHDYN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,26 +76,29 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IEND, IM, IMLOC, ISTA, JMLOC
+
+LOGICAL :: LLONEM
+
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPVORG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPDIVG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTG  (:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPDG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSVDG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPG (:)
-REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_VORG(:,:)
-REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_DIVG(:,:)
-REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_TG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPAUX (:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPAUXG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTNDSI_VORG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTNDSI_DIVG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTNDSI_TG(:,:)
 
-REAL(KIND=JPRB) ::  Z
-
-LOGICAL :: LLONEM
-
-INTEGER(KIND=JPIM) :: IEND, IM, IMLOC, ISTA, JMLOCF
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) ::  Z, ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "spcimpfinit.intfb.h"
 #include "spcsi.intfb.h"
+#include "spcimpfpost.intfb.h"
 #include "spchor.intfb.h"
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
@@ -106,26 +108,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
-!*       0.    ALLOCATIONS SPECTRAL DDH ARRAYS
-!              -------------------------------
-
+! * Allocations of spectral DDH arrays.
 IF (LRDDHDYN) THEN
   ALLOCATE(ZSPTNDSI_VORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
   ALLOCATE(ZSPTNDSI_DIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
   ALLOCATE(ZSPTNDSI_TG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       1.    LOOP OVER ZONAL WAVENUMBER M.
-!              -----------------------------
-
-IF (LSIDG.OR.LIMPF) THEN
+IF (LSIDG.OR.(LNHDYN.AND.LIMPF)) THEN
   LLONEM=.TRUE.
 ELSE
   LLONEM=.FALSE.
@@ -136,18 +129,19 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
 
   IF (CDCONF == 'P') THEN
 
-!   * FILTERING OF FULL-POS SPECTRAL FIELDS.
+    ! * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
     CALL SPOS
 
   ELSE
 
+    ! * SPECTRAL MASS CORRECTOR.
+
     IF( LMASCOR ) THEN
       CALL SPCMASCOR(CDCONF)
     ENDIF
 
-!   * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
-
+    ! * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
 
     IF (CDCONF /= 'F') THEN
 
@@ -157,49 +151,77 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
       ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
       ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
       ALLOCATE(ZSPSPG (MAX(NSPEC2V,NSPEC2VF)))
-
-!     * Transpose spectral data to vertical columns
-!       Vorticity is only required if LIMPF=.T. OR LVERFLT=.T.
-
-      CALL GSTATS(54,0)
-      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,PSPSPD=SPSPD,&
-       & PSPSVD=SPSVD,PSPSP=SPSP,&
-       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,PSPSPDG=ZSPSPDG,&
-       & PSPSVDG=ZSPSVDG,PSPSPG=ZSPSPG,&
-       & LDFULLM=LLONEM)  
-      CALL GSTATS(54,2)
+      
+      IF (LIMPF.AND..NOT.LNHDYN) THEN
+        ALLOCATE(ZSPAUX(NFLSUR,NSPEC2))
+        ALLOCATE(ZSPAUXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ENDIF
 
       CALL GSTATS(9,0)
+      IF (LIMPF.AND..NOT.LNHDYN) THEN
+        CALL GSTATS(1022,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
+        DO JMLOC=1,NUMP
+          IM=MYMS(JMLOC)
+          ISTA=NASM0(IM)
+          IEND=ISTA+2*(NSMAX+1-IM)-1
+          CALL SPCIMPFINIT(CDCONF,IM,ISTA,IEND,SPVOR,ZSPAUX)  
+        ENDDO
+!$OMP END PARALLEL DO
+        CALL GSTATS(1022,1)
+      ENDIF
+
+      !     - Transpose spectral data to vertical columns
+
+      CALL GSTATS(9,2)
+      CALL GSTATS(54,0)
+      ! Could be optimized by transposing spvor only if (limpf and lnhdyn)
+      IF (LIMPF.AND..NOT.LNHDYN) THEN
+        CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,PSPSPD=SPSPD,&
+          & PSPSVD=SPSVD,PSPSP=SPSP,PSPAUX=ZSPAUX,&
+          & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,PSPSPDG=ZSPSPDG,&
+          & PSPSVDG=ZSPSVDG,PSPSPG=ZSPSPG,PSPAUXG=ZSPAUXG,&
+          & LDFULLM=LLONEM)  
+      ELSE
+        CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,PSPSPD=SPSPD,&
+          & PSPSVD=SPSVD,PSPSP=SPSP,&
+          & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,PSPSPDG=ZSPSPDG,&
+          & PSPSVDG=ZSPSVDG,PSPSPG=ZSPSPG,&
+          & LDFULLM=LLONEM)
+      ENDIF
+      CALL GSTATS(54,2)
+      CALL GSTATS(9,3)
+
       IF (LLONEM) THEN
 
-!       * Each zonal wave number has to be treated separately
+        !     - Each zonal wave number has to be treated separately
 
-        CALL GSTATS(1029,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
-        DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-          IM=MYMS(JMLOCF)
+        CALL GSTATS(1023,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
+        DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
+          IM=MYMS(JMLOC)
           ISTA=NSPSTAF(IM)
           IEND=ISTA+2*(NSMAX+1-IM)-1
           IF (LNHDYN) THEN
             IF (LNH_PDVD) THEN
-              CALL SPNHSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
+              CALL SPNHSI(CDCONF,IM,JMLOC,ISTA,IEND,LLONEM,&
                & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
             ELSEIF (LNH_GEOGW) THEN
-              CALL SPNHSI_GEOGW(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
+              CALL SPNHSI_GEOGW(CDCONF,IM,JMLOC,ISTA,IEND,LLONEM,&
                & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
             ENDIF
           ELSE
-            CALL SPCSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+            CALL SPCSI(CDCONF,IM,JMLOC,ISTA,IEND,LLONEM,&
+             & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
              & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
           ENDIF
         ENDDO
 !$OMP END PARALLEL DO
-        CALL GSTATS(1029,1)
+        CALL GSTATS(1023,1)
 
       ELSE
 
-!       * All spectral colunms can be done in one go
+        !     - All spectral colunms can be done in one go
 
         IF (NSPEC2V > 0) THEN
           IM=-999
@@ -214,33 +236,51 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
             ENDIF
           ELSE
             CALL SPCSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
-             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
+             & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)
           ENDIF
         ENDIF
 
       ENDIF
 
-!     * Transpose spectral data back to level structure
+      !     - Transpose spectral data back to level structure
 
       CALL GSTATS(9,2)
       CALL GSTATS(54,3)
+      ! Could be optimized by transposing zspvorg only if (limpf and lnhdyn)
       CALL TRSTOM(&
        & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,PSPSPDG=ZSPSPDG,&
        & PSPSVDG=ZSPSVDG,PSPSPG=ZSPSPG,&
        & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,PSPSPD=SPSPD,&
        & PSPSVD=SPSVD,PSPSP=SPSP,&
        & LDFULLM=LLONEM,LDNEEDPS=.TRUE.)  
-      
+
       IF (LRDDHDYN) THEN
         CALL TRSTOM(&
          & PSPVORG=ZSPTNDSI_VORG,PSPDIVG=ZSPTNDSI_DIVG,PSPTG=ZSPTNDSI_TG,&
          & PSPVOR=SPTNDSI_VOR,PSPDIV=SPTNDSI_DIV,PSPT=SPTNDSI_T,&
          & LDFULLM=LLONEM,LDNEEDPS=.FALSE.)
-      ENDIF     
+      ENDIF
 
       CALL GSTATS(54,1)
       CALL GSTATS(9,3)
+
+
+      IF (LIMPF.AND..NOT.LNHDYN) THEN
+        CALL GSTATS(1024,0)
+        IF (LRDDHDYN) SPTNDSI_VOR(:,:)=SPTNDSI_VOR(:,:)-SPVOR(:,:)
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
+        DO JMLOC=1,NUMP
+          IM=MYMS(JMLOC)
+          ISTA=NASM0(IM)
+          IEND=ISTA+2*(NSMAX+1-IM)-1
+          CALL SPCIMPFPOST(CDCONF,IM,ISTA,IEND,SPDIV,SPVOR)  
+        ENDDO
+!$OMP END PARALLEL DO
+        IF (LRDDHDYN) SPTNDSI_VOR(:,:)=SPTNDSI_VOR(:,:)+SPVOR(:,:)
+        CALL GSTATS(1024,1)
+      ENDIF
+
 
       DEALLOCATE(ZSPVORG)
       DEALLOCATE(ZSPDIVG)
@@ -249,18 +289,22 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
       DEALLOCATE(ZSPSVDG)
       DEALLOCATE(ZSPSPG)
 
+      IF (LIMPF.AND..NOT.LNHDYN) THEN
+        DEALLOCATE(ZSPAUX)
+        DEALLOCATE(ZSPAUXG)
+      ENDIF
     ELSE
       CALL GSTATS(9,0)
     ENDIF
 
-!   * HORIZONTAL DIFFUSION, FILTERING ECPOS FIELDS, NUDGING.
+    ! * HORIZONTAL DIFFUSION, FILTERING ECPOS FIELDS, NUDGING.
 
     IF (NSPEC2 > 0) THEN
 
       CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPNHX, &
        & SPGFL,SPSP,SPTNDHD_VOR,SPTNDHD_DIV,SPTNDHD_T,SPTNDHD_GFL)
     
-!     * To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
+      !     - To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
       IF (NPSP /= 1) SPSP(:)=HUGE(Z)
 
     ENDIF

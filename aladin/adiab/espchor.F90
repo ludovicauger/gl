@@ -209,7 +209,7 @@ IF (CDCONF == 'A') THEN
   ENDIF
 
   ZDT=ABS(TDT)
-  CALL GSTATS(1031,0)
+  CALL GSTATS(1037,0)
 
   DO JSP = KSTA, KEND
     IN=NVALUE(JSP+IOFF)
@@ -329,7 +329,7 @@ IF (CDCONF == 'A') THEN
 !$OMP END DO
 !$OMP END PARALLEL
 
-  CALL GSTATS(1031,1)
+  CALL GSTATS(1037,1)
   
   ! I.1 Memory transfert for spectral HD tendencies
   IF (LRDDHDYN) THEN

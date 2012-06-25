@@ -30,14 +30,56 @@
 # 18-Feb-2009 J. de Kloe  implemented the collection of settings and files
 #                         that may assist us in investigating the
 #                         error that occurred.
+# 17-Mar-2009 J. de Kloe  added /proc/cpuinfo to be copied, to get some
+#                         info on the cpu type used for the test run
+# 02-Apr-2009 J. de Kloe  added CommandExists function, and force it to
+#                         use the csh to be able to use its which function
+# 14-May-2009 J. de Kloe  added reporting targets of the symbolic links
+#                         present in the support directory
+# 22-Jun-2009 J. de Kloe  updated number of tests
+# 29-Jul-2009 J. de Kloe  added some diagostic info on the compiler
+#                         path and version (f90 and cc)
+# 04-Aug-2009 J. de Kloe  add a number of safety checks before opening files,
+#                         implement different options to retrieve the
+#                         Fortran90/c compiler version on the different
+#                         machines.
+# 07-Aug-2009 J. de Kloe  updated compiler version handling
+# 13-Aug-2009 J. de Kloe  updated compiler version handling to let it produce
+#                         some usefull results on the MF setup as well
+#
 #  #]
 #  #[ imported modules
 import os, time
+# if needed, symlink to the retrieve_compiler_versions.py file
+# to allow it to be imported
+
+Source      = "../Scripts/retrieve_compiler_versions.py"
+Destination = "retrieve_compiler_versions.py"
+if (not os.path.exists(Destination)):
+    os.symlink(Source,Destination)
+           
+from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
 accumulated_file = "testresults.accumulated"
-expected_nr_of_testresults = 244
+expected_nr_of_testresults = 254
 contact_info = "kloedej@knmi.nl, David.Tan@ecmwf.int"
+#  #]
+#  #[ functions
+def CommandExists(cmd):
+    #  #[
+    tmpfile = "tempfile_testresult_CommandExists."+cmd+".txt"
+    ExitStatus = os.system("csh -c 'which "+cmd+" >& "+tmpfile+"'")
+    if (ExitStatus == 0):
+        #print cmd+" command seems installed ...\n"
+        NotesFD.write(cmd+" command seems installed ...\n")
+        result = True
+    else:
+        #print cmd+" command seems not installed ...\n"
+        result = False
+    os.remove(tmpfile)
+    return result
+    #  #]
 #  #]
 #  #[ check if there are any fails
 # possible fails are:
@@ -57,6 +99,8 @@ if (os.path.exists(accumulated_file)):
         if (l.find("passed")>-1):  nr_passed_tests  = nr_passed_tests+1
         if (l.find("failed")>-1):  nr_failed_tests  = nr_failed_tests+1
         if (l.find("skipped")>-1): nr_skipped_tests = nr_skipped_tests+1
+else:
+    NotesFD.write("The file "+accumulated_file+" seems not present\n")
 
 nr_of_missing_testresults = expected_nr_of_testresults - \
                             nr_passed_tests - \
@@ -71,7 +115,10 @@ nr_of_missing_testresults = expected_nr_of_testresults - \
 # if it also contains the line
 # "TESTTARGETS_EE_CFI_SOFTWARE       = dummy"
 # then 3 tests in Test/ee_cfi_software/ are skipped
-lines = open("../library_definition").readlines()
+
+lines=[]
+if (os.path.exists("../library_definition")):
+    lines = open("../library_definition").readlines()
 expected_nr_skipped_tests = 0
 for line in lines:
     if (line.find("TESTTARGETS_EE_CFI_WRAPPER_MODULE = dummy") > -1):
@@ -144,13 +191,21 @@ if (problems_found):
     #  #]
     #  #[ open a textfile to collect notes on the feedback process
     FeedBackNotesFile = os.path.join(FeedbackDirName,"FeedbackNotes.txt")
-    NotesFD = open(FeedBackNotesFile,"w")
+    try:
+        NotesFD = open(FeedBackNotesFile,"w")
+    except:
+        print "ERROR: could not write the FeedBackNotesFile: "+\
+              FeedBackNotesFile
+        print "Please make sure permissions are correct to allow for"
+        print "writing files, before trying to run the L2BP software"
+        os._exit(1)
     #  #]
     #  #[ collect settings files:
     FilesToCollect = ["../Systemsettings",
                       "../Makeoptions",
                       "../build_L2BP.log",
-                      "../build_L2BP.testlog",]
+                      "../build_L2BP.testlog",
+                      "/proc/cpuinfo"] # present on linux only 
     for file in FilesToCollect:
         if (os.path.exists(file)):
             cmd = "cp "+file+" "+FeedbackDirName
@@ -168,6 +223,33 @@ if (problems_found):
             if (line.find("L2BP_VERSION") > -1):
                 L2BVERSION = line[13:].replace('\n','')
                 NotesFD.write("L2BVERSION = "+L2BVERSION+"\n")
+    #  #]
+    #  #[ retrieve the F90/c compiler name/version and python version number
+    NotesFD.write("--------\n")
+    NotesFD.write("Reporting RetrieveCompilerVersions results generated "+\
+                  "on compilation machine:\n")
+    ResultFile = "../Scripts/TmpFiles/RetrievedVersions.txt"
+    if (os.path.exists(ResultFile)):
+        fd = open(ResultFile,"r")
+        for r in fd.readlines():
+            NotesFD.write(r)
+        fd.close()
+
+    NotesFD.write("--------\n")
+    NotesFD.write("Executing RetrieveCompilerVersions on test machine:\n")
+    TmpfileDir = os.path.join(FeedbackDirName,
+                              "RetrievedVersionsDuringTesting")
+    result = RetrieveCompilerVersions(TmpfileDir)
+    for r in result:
+        NotesFD.write(r+"\n")
+    NotesFD.write("--------\n")        
+
+    # copy all previous version results (requested at the time
+    # Set_Systemsettings was run) to the feedback dir.
+    Cmd = "cp -R ../Scripts/TmpFiles "+\
+          os.path.join(FeedbackDirName,"RetrievedVersionsDuringCompilation")
+    os.system(Cmd)
+
     #  #]
     #  #[ collect test results for all failing tests
     List_of_Files_to_Copy = []
@@ -222,7 +304,10 @@ if (problems_found):
     SymLinksToCheck = ["../ee_cfi_software",
                        "../Preproc_module",
                        "../xml_module",
-                       "../library_definition"]
+                       "../library_definition",
+                       "../support/compiler_features.F90",
+                       "../support/latlon_handling.F90",
+                       "../support/parkind1.F90"]
     for symlink in SymLinksToCheck:
         if (os.path.exists(symlink)):
             if (os.path.islink(symlink)):
@@ -241,9 +326,11 @@ if (problems_found):
     #  #[ checking datapack size
     # first get the datapack name used by this L2BP release
     DataPackName = None
-    for line in open("../install_binary_datapack","r").readlines():
-        if (line.find("set datapackname") > -1):
-            DataPackName = line[19:].replace('\n','')
+    if (os.path.exists("../install_binary_datapack")):
+        for line in open("../install_binary_datapack","r").readlines():
+            if (line.find("set datapackname") > -1):
+                DataPackName = line[19:].replace('\n','')
+
     if (DataPackName == None):
         NotesFD.write("Retrieving the DataPackName failed ...\n")
     else:
@@ -255,17 +342,18 @@ if (problems_found):
     #  #]
     #  #[ create a tarfile of the result
     # check which tar command to use
+    # gnutar is often installed on machines that have a different native
+    # tar version. This often gives problems with the very long filenames
+    # in our software, so if it exists we prefer to use gnutar
     TarCommand = None
-    ExitStatus = os.system("which gnutar &> /dev/null ")
-    if (ExitStatus == 0):
-        NotesFD.write("gnutar command seems installed ...\n")
-        TarCommand = "gnutar"
+    cmd = "gnutar"
+    if (CommandExists(cmd)):
+        TarCommand = cmd
     else:
-        ExitStatus = os.system("which tar &> /dev/null")
-        if (ExitStatus == 0):
-            NotesFD.write("tar command seems installed ...\n")
-            TarCommand = "tar"
-
+        cmd = "tar"
+        if (CommandExists(cmd)):
+            TarCommand = cmd
+    
     # probe for the existence of the different zip commands
     # to see which to use. gzip seems to give the best compression
     # for now, so make that the first to be tested.

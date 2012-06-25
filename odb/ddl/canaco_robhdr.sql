@@ -11,7 +11,7 @@ CREATE VIEW canaco_robhdr AS
           body.len,
           obstype,
           sortbox,
-          insttype,
+          instrument_type,
           lon,
           lat,
           trlat

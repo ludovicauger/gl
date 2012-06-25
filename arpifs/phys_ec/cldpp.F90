@@ -1,4 +1,4 @@
-SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
+SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
  & PAPHM1 , PAPM1 , PA     , PL     , PI     , PT , &
  & PGELAT , PGELAM , &
  & LDCLDCOVER     , PCC    , PCH   , PCL    , PCM    , PCT,&
@@ -39,7 +39,6 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 
 !     INPUT PARAMETERS (REAL)
@@ -93,6 +92,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Forbes      15-Oct-2007 Add MCICA generalised overlap option
 !        G.Mozdzynski  30-Jun-2008 Compute cloud cover diagnostics only when needed
+!        R.Forbes      01-Apr-2010 Add latitude dependence of decorr scale
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
@@ -100,10 +100,10 @@ USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMDYN    ,ONLY : TSTEP
 USE YOMRIP    ,ONLY : NINDAT
-USE YOMCST    ,ONLY : RDAY    ,RPI
+USE YOMCST    ,ONLY : RPI
 USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
 USE YOERDI    ,ONLY : REPCLC
-USE YOERAD    ,ONLY : NMcICA
+USE YOERAD    ,ONLY : NMcICA, NDECOLAT
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
 IMPLICIT NONE
@@ -120,9 +120,7 @@ REAL(KIND=JPRB), PARAMETER :: &
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLON,KLEV) 
@@ -168,13 +166,15 @@ REAL(KIND=JPRB) :: ZZETA                 ! Eta level
 REAL(KIND=JPRB) :: ZZETAR                ! Reciprocal of eta level
 REAL(KIND=JPRB) :: ZTMP                  ! Temporary
 REAL(KIND=JPRB) :: ZROG                  ! R/G
-REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
 REAL(KIND=JPRB) :: ZM(KLON,KLEV)         ! Depth of layer
 REAL(KIND=JPRB) :: ZLC_CF(KLON,KLEV)     ! 3D array of decorrelation scale
 REAL(KIND=JPRB) :: ZALPHA(KLON,KLEV)     ! Calculated overlap randomness
+REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
 REAL(KIND=JPRB) :: ZGLAT(KLON)           ! Latitude in degrees
-REAL(KIND=JPRB) :: ZGLON(KLON)           ! Longitude in degrees
-  
+!REAL(KIND=JPRB) :: ZGLON(KLON)           ! Longitude in degrees
+REAL(KIND=JPRB) :: ZCLAT(KLON)           ! Cosine(latitude)
+REAL(KIND=JPRB) :: ZDECORR_CF(KLON)      ! Decorrelation length for cloud frac
+
 ! Random number vectors
 REAL(KIND=JPRB) :: ZX(KLON)
 REAL(KIND=JPRB) :: ZX1(KLON)
@@ -322,9 +322,24 @@ IF (LDCLDCOVER) THEN
     ! code in routine For consistency with the radiation scheme, should define ZLC_CF
     ! (PRLC_CF in MCICA_CLD_GEN) in only one place. Then calculate 
     ! ZALPHA just once and pass in to this routine.....
+    ZRPI=1.0_JPRB/RPI
+    DO JL=KIDIA,KFDIA
+      ! Latitude in degrees
+      ZGLAT(JL)= PGELAT(JL) * 180._JPRB*ZRPI
+      ! cosine(latitude in radians)
+      ZCLAT(JL)= COS(PGELAT(JL))
+      IF (NDECOLAT == 0) THEN
+        ZDECORR_CF(JL)=RDECORR_CF
+      ELSEIF (NDECOLAT == 1) THEN
+        ZDECORR_CF(JL)=2.899_JPRB-0.02759_JPRB*ABS(ZGLAT(JL))
+      ELSEIF (NDECOLAT == 2) THEN
+        ZDECORR_CF(JL)=0.75_JPRB + 2.149_JPRB*ZCLAT(JL)*ZCLAT(JL)
+      ENDIF 
+    ENDDO
+    
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
-        ZLC_CF(JL,JK) = RDECORR_CF
+        ZLC_CF(JL,JK) = ZDECORR_CF(JL)
       ENDDO
     ENDDO
 

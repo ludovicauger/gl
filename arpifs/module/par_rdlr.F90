@@ -4,7 +4,7 @@ MODULE PAR_RDLR
 ! Wood and Staniforth deep-layer formulation of NH equations.
 ! (Z,P)RDLR contains (r/a), (a/r), grad(r/a), at full and half levels.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

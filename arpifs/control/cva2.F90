@@ -1,7 +1,5 @@
 SUBROUTINE CVA2
 
-#ifdef DOC
-
 !     *CVA2*  - Controls variational assimilation job at level 2.
 
 !     Purpose.
@@ -41,7 +39,6 @@ SUBROUTINE CVA2
 !        Y.Tremolet    04-Nov-2004 Save eigenvectors and diags if bad conv.
 !        Y.Tremolet    17-Feb-2009 Added ADJOTEST
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -55,14 +52,13 @@ USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NITER_MIN ,NINFRA   ,NMIMP    ,&
  & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL   ,&
  & LVARBC, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS   ,&
  & LPROPTL, RTOL_CHECK_GRADIENT, L_ABS_CONVERGENCE  ,&
- & L_INFO_CONVERGENCE, LTSCV
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG, YSCALPSQRT ,YRSCALPSQRT
-USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
- & NSTOP ,LELAM  
+ & L_INFO_CONVERGENCE, LTSCV, LMODERR, LJBIMPACT, LJCIMPACT
+USE YOMCVA   , ONLY : YVAZX, YVAZG, YVAZ0, YSCALPSQRT, YRSCALPSQRT
+USE YOMCT0   , ONLY : NCONF    ,LOBS     ,NSTOP ,LELAM  
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD ,LWARM_WR
-USE YOMCOSJO , ONLY : LVARQC   ,NITERQC, LOBSIMPACT
+USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
@@ -74,7 +70,7 @@ USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
 USE TESTVAR_MIX, ONLY: NTESTVAR, LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST
-USE YOMJG    , ONLY : LSUBBG
+USE YOMJG    , ONLY : LSUBBG, LCTLFG
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS_MIX
 USE YOMTS    , ONLY : TSCVX    ,TSCVBG
@@ -89,7 +85,7 @@ EXTERNAL CTONB,CTCAB
 TYPE(control_vector) :: YL_ZYBAR0(NMUPD),YL_ZSBAR0(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR1(NMUPD),YL_ZSBAR1(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
-TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLX,YLVA0
+TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLX
 TYPE(control_vector) :: YLCGLWK(niter+1)
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
@@ -135,7 +131,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "tlprop.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
 #include "adjotest.intfb.h"
-#include "adjobsens.intfb.h"
+#include "djbdy.intfb.h"
+#include "djcdy.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
@@ -155,10 +152,6 @@ NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
-IF (LOBSIMPACT) THEN
-  CALL allocate_ctlvec(YLVA0)
-  YLVA0=YVAZX
-ENDIF
 IF (LPROPTL) THEN
   CALL ALLOCATE_CTLVEC(YLX)
   YLX=YVAZX
@@ -375,11 +368,6 @@ ELSEIF (LCONGRAD) THEN
    & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)
   CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
-  IF (LOBSIMPACT) THEN
-    CALL ADJOBSENS(iter,niter,YLCGLWK,zwork,YVAZX,YLVA0)
-    CALL deallocate_ctlvec(YLVA0)
-  ENDIF
-
   IF (L_INFO_CONTENT) THEN
     IF (N_INFO_CONTENT_METHOD==1) THEN
       WRITE (NULOUT,*) 'Entropy reduction (upper bound) =',ZGOLUBU_LOG
@@ -394,6 +382,9 @@ ELSEIF (LCONGRAD) THEN
       CALL DEALLOCATE_CTLVEC(YL_ZVAZGAN)
     ENDIF
   ENDIF
+
+  IF (LJBIMPACT) CALL DJBDY(iter,niter,YLCGLWK,zwork,YVAZX,YVAZ0)
+  IF (LJCIMPACT) CALL DJCDY(iter,niter,YLCGLWK,zwork,YVAZX,YVAZ0)
 
   DO jj=1,niter+1
     CALL deallocate_ctlvec(YLCGLWK(jj))
@@ -588,6 +579,11 @@ IF (NCONF==131) THEN
   IF(NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
     WRITE(NULOUT,*) '--- Variational job : write the control',&
      & ' vector ----------------------------'  
+    IF (LCTLFG) THEN
+      YVAZX%data(:)=YVAZX%data(:)+YVAZ0%data(:)
+    ELSEIF (LMODERR) THEN
+      YVAZX%moderr(:)=YVAZX%moderr(:)+YVAZ0%moderr(:)
+    ENDIF
     CALL SAVMINI (YVAZX)
   ENDIF
   IF (LVARBC) CALL SVVARBC(YVAZX%PARAMS,YVAZX%NPARA)

@@ -1,15 +1,5 @@
 SUBROUTINE PERTSEKF_V2
 
-USE PARKIND1 , ONLY      : JPIM, JPRB
-USE YOMHOOK  , ONLY      : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY      : NULOUT
-USE YOMDIM   , ONLY      : NPROMA
-USE YOMGEM   , ONLY      : NGPTOT
-USE SURFACE_FIELDS_MIX, ONLY : SP_SB, YSP_SB
-USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC, PERT_CHESS
-
-#ifdef DOC
-
 !**** *PERTSEKF*  - extracts soil moisture fields from working file
 
 !     Purpose.
@@ -50,7 +40,14 @@ USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC, PERT_CHESS
 !         2009-02-10 - P de Rosnay - coding standard
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1 , ONLY      : JPIM, JPRB
+USE YOMHOOK  , ONLY      : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY      : NULOUT
+USE YOMDIM   , ONLY      : NPROMA
+USE YOMGEM   , ONLY      : NGPTOT
+USE SURFACE_FIELDS_MIX, ONLY : SP_SB, YSP_SB
+USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC, PERT_CHESS
 
 IMPLICIT NONE
 

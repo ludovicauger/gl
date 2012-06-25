@@ -1,5 +1,4 @@
-SUBROUTINE DRIBUBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
- & KPOINT  ,&
+SUBROUTINE DRIBUBE(KPOINT  ,&
  & KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
  & PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,&
  & PVFGERR ,PVFGCC1 ,PVFGCC2 ,&
@@ -18,18 +17,13 @@ SUBROUTINE DRIBUBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !**   INTERFACE
 !     ---------
 
-!        CALL DRIBUBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,
-!                     KPOINT  ,
+!        CALL DRIBUBE(KPOINT  ,
 !                     KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,
 !                     PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,
 !                     PVFGERR ,PVFGCC1 ,PVFGCC2 ,
 !                     PVFGDEP ,PVANDEP ,
 !                     KVSTAT  ,KVEV1   ,KVEV2   ,KVRDBFL ,KVANFL   )
 !     WHERE:
-!            KOBTYP  = CMA OBS. TYPE
-!            KCDTYP  = CMA CODE TYPE
-!            KOBSQNO = CMA OBS. TYPE SQ. NO.
-!            KCDSQNO = CMA CODE TYPE SQ. NO.
 !            KPOINT  = REPORT'S BODY
 !            KVNM    = VARIABLE NO.
 !            KVERC   = VERTICAL COORDINATE IND.
@@ -74,10 +68,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVERC 
@@ -98,10 +88,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVRDBFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVANFL 
-LOGICAL :: LLRETURN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "filfbde.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -110,17 +98,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                       ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DRIBUBE',0,ZHOOK_HANDLE)
-LLRETURN = .TRUE.
 CALL FILFBDE(KPOINT  ,&
  & KVNM   ,KVERC  ,PREFV1 ,PREFV2 ,PVAL  ,&
  & PVFERR ,PVOERR ,PVRERR ,PVPERR ,&
  & PVFGERR,PVFGCC1,PVFGCC2,&
  & PVANDEP,PVFGDEP,&
- & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL,&
- & LLRETURN                                )  
-IF( .NOT. LLRETURN ) THEN
-  CALL ABOR1(' DRIBUBE : ')
-ENDIF
+ & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL)
 
 !-----------------------------------------------------------------------
 

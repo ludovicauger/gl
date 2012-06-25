@@ -27,8 +27,8 @@ subroutine odbread(kmaxread)
 ! ireo3qc is quality_retrieval@reo3  ! Only available in the reo3 sql
 ! ifov is fov@atovs             ! Only available in the tovs sql
 ! icldcover is cloudcover@atovs ! Only available in the tovs sql
-! iqi1@satob                    ! Only available in the satob sql
-! iqi3@satob                    ! Only available in the satob sql
+! iqi1 is qi_1@satob            ! Only available in the satob sql
+! iqi3 is qi_3@satob            ! Only available in the satob sql
 ! press_rl                      ! pclear only available in the geos sql
 ! isonde_type                   ! Only available in the default sql
 ! iansens is an_sens_obs 
@@ -49,16 +49,14 @@ subroutine odbread(kmaxread)
 
 !     Made in collaboration between CNRM and ECMWF 2002.
 
-  ! Modifications (starting with cycle 33t0)
-  ! 20080212 P. Poli            Add support for ASCAT
-  ! 20080416 D. Puech           Add support for radar wind
-
 !     Global variables
 use msgpass
 use globvar
 use bufrcodes
 use obsdata
 use stathard
+use statsoft
+use funcs
 
 implicit none
 
@@ -66,6 +64,7 @@ integer, intent(in)  :: kmaxread
 
 !     Local variables
 integer jrep,jdat,isatid,ista,iend
+integer i, ii
 integer rc,idim,ipool,nrows,ncols,jj,jlayer,ihandle,ifbkpart,nc
 save ihandle
 integer indata,inrep,iobscodetype
@@ -85,12 +84,18 @@ logical llodbtobufr
 real(kind=8), allocatable :: odbdata(:,:)
 character(len=64), allocatable :: colname(:)
 integer(kind=4), allocatable :: idtfix(:,:)
-integer :: fast_physproc, xfast, isqltype, isonde_type
+integer(kind=4), allocatable :: iinst_tempo(:)
+integer :: fast_physproc, xfast, isqltype, isonde_type, isatinstsql
 integer isondesql,iradcurvsql,iretrtypesql,iscanlinesql,icloudcoversql
-logical llsonde_type,llradcurv,llretrtype,llscanline,llcloudcover
+logical llsonde_type,llradcurv,llretrtype,llscanline,llcloudcover,lsatinst
 integer ireo3prodtypesql
 logical llreo3prodtype
 fast_physproc(xfast) = mod(xfast-1,nproc)+1
+integer jk,irows,icols,itovsident,itovssensor,js,istatdeftyp,ji,jsat
+integer jjj, imaxcodetype, imincodetype
+
+integer imon1,imon2,iyear1,iyear2,imindiff,iret,itime
+integer imin1,imin2,ihour1,ihour2,iday1,iday2
 
 ! Method: we fit as many whole reports as we can into rfbk,
 !         enlarging it if necessary to fit at least one report.
@@ -100,6 +105,12 @@ fast_physproc(xfast) = mod(xfast-1,nproc)+1
 iobscount=0
 
 ioccult=0
+
+iyear2 =idatecycle/1000000
+imon2  =mod(idatecycle/10000,100)
+iday2  =mod(idatecycle/100,100)
+ihour2 =mod(idatecycle,100)
+imin2  =0
 
 clodbview='obstat_'//trim(ctovsornot)
 if (trim(ctovsornot)=='not_tovs') then
@@ -134,9 +145,8 @@ if (lslimsql) then
 endif
 
 ihandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
-if (myproc==1) print*,'odbread: sql used=',clodbview, &
- & '   number of pools=',ntotchunk
-!!--call getmemstat(6,'After ODB_open()')
+print*,'odbread: sql used=',clodbview, '   number of pools=',ntotchunk
+
 rc=ODB_addview(ihandle, clodbview)
 
 !-- time window definition (if available)
@@ -173,7 +183,6 @@ if (CL_basedate /= ' ') then
 !   - call fix_date_and_time.sql to retrieve erroneous DATE & TIME
 !   - substract -1 from TIME and pass back to database (memory only; db=READONLY)
 
-!!  rc=ODB_addview(ihandle, 'fix_date_and_time')
 !
 !   New method available Jan'05 (for CY30): 
 !   - lets twindow()-function (used in SQL) to allow such errors
@@ -192,17 +201,16 @@ allocate(colname(nc))
 colname(:)=' '
 nc = ODB_getnames(ihandle,clodbview,'name',colname)
 
+write(6,*) ' '
+write(6,*) ' odb sql request for this run:'
 llsonde_type=.false.
 llradcurv=.false.
 llretrtype=.false.
 llscanline=.false.
 llcloudcover=.false.
 llreo3prodtype=.false.
-
-if (myproc==1) write(6,*) ' '
-if (myproc==1) write(6,*) ' odb sql request for this run:'
+lsatinst=.false.
 do jj=1,nc
-  if (myproc==1) write(6,*) jj,trim(colname(jj))
 
   select case(trim(colname(jj)))
     case('sonde_type@hdr')
@@ -223,13 +231,16 @@ do jj=1,nc
     case('product_type@reo3')
       llreo3prodtype=.true.
       ireo3prodtypesql=jj
+    case('satinst@hdr')
+      lsatinst=.true.
+      isatinstsql=jj
   end select
 enddo
 
 
 call util_igetenv('OBSTAT_BODY_CHUNK', -1, ibody_chunk) 
 if (ibody_chunk <= 0) ibody_chunk = -1 ! i.e. ALL in one go
-if (myproc==1) print *,'OBSTAT_BODY_CHUNK=',ibody_chunk
+print *,'OBSTAT_BODY_CHUNK=',ibody_chunk
 
 pool_loop: do jpool=1,ntotchunk
   ibody_max = 0
@@ -252,8 +263,8 @@ pool_loop: do jpool=1,ntotchunk
   endif
 
   rc = ODB_select(ihandle,clodbview, indata, ncols, nra=idim, poolno=jpool)
-  if (myproc==1) print *,'odbread: number of data/columns for chunk no. ',jpool,&
-    '  ',indata,ncols,idim
+  write(6,'(A,I4,I10,I3)') 'odbread: number of data/columns for chunk no.',jpool,&
+    indata,ncols
   if (indata == 0 .and. ibody_chunk == -1) goto 999
 
   ! Prepare mfbk/rfbk arrays, enlarging as required.
@@ -261,17 +272,20 @@ pool_loop: do jpool=1,ntotchunk
   if (.not.allocated(rfbk)) allocate (rfbk(nfbkdim,nbfbk_real))
   if (.not.allocated(mfbk)) allocate (mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
   if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
+  if (.not.allocated(iinst_tempo)) allocate (iinst_tempo(nfbkdim))
   if (indata>nfbkdim) then
     nfbkdim=indata*1.2
-    if (jpool>1 .and. myproc==1) print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
+    if (jpool>1) print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
     deallocate(rfbk)
     deallocate(mfbk)
     deallocate(chstid)
     deallocate(odbdata)
+    deallocate(iinst_tempo)
     allocate(rfbk(nfbkdim,nbfbk_real))
     allocate(mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
     allocate(chstid(nfbkdim))
     allocate(odbdata(nfbkdim,0:ncols))
+    allocate(iinst_tempo(nfbkdim))
   endif
   rfbk(:,:)=rindef
   mfbk(:,:)=nindef
@@ -327,7 +341,7 @@ pool_loop: do jpool=1,ntotchunk
 !   instrument type,  retrieval type, area type and scanline
 !   are new words in ODB and will be used here, and only here, as such
     ifbkpart=nbfbk_real+nbfbk_int
-    ! Only for tovs and optional: scanline@atovs
+    ! Only for tovs and CCMA. It is optional: scanline@atovs
     zscanline = 0.
     if (isqltype==1 .or. isqltype==6) then
       if (llscanline) zscanline= odbdata(jj,iscanlinesql)
@@ -335,7 +349,7 @@ pool_loop: do jpool=1,ntotchunk
         & odbdata(jj,icloudcoversql)=rindef
     endif
     ! Only for reo3
-    if (llreo3prodtype) then
+    if (llreo3prodtype .and. iobscodetype == 206) then
       iprod_type =nint(odbdata(jj,ireo3prodtypesql))
     else
       iprod_type = 0
@@ -350,7 +364,7 @@ pool_loop: do jpool=1,ntotchunk
     if (isqltype==3 .or. iobscodetype==250) then
       ! Subtract radius of earth from radio occultation observations
       ! The unit is converted to unit [km]
-      if (llradcurv) then
+      if (llradcurv .and. iobscodetype==250 ) then
         zradcurv=odbdata(jj,iradcurvsql)
       else
         zradcurv=rindef
@@ -387,12 +401,13 @@ pool_loop: do jpool=1,ntotchunk
   
     ! station ID string
     chstid(jj)=transfer(odbdata(jj,istid),chstid(jj)(1:8))  !string:statid@hdr
+
   
     ! convert satellite ID from string to integer
     isatid=-1        ! security, part I
     read(chstid(jj),fmt='(i8)',err=995) isatid
   995 continue
-  
+
     !generate the composite intrument code
   
     if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
@@ -407,7 +422,10 @@ pool_loop: do jpool=1,ntotchunk
   
     iinst=99999  ! means 'no instrument'
     isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
-    if (abs(isens) == nindef) isens=0
+!    if (abs(isens) == nindef) isens=0
+    if (abs(isens) == nindef) isens=99999
+
+    iinst_tempo(jj)=int(odbdata(jj,irins))
   
     jlayer=0
 
@@ -415,9 +433,7 @@ pool_loop: do jpool=1,ntotchunk
       zcloud=0.
       iinst=100*isatid
     elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-                                   !                and sensor (0=hirs 1=msu 2=ssu 3=amsu-a)
-  
-      if ( any(isatid==(/50,51,52,54,55,56,171,252,253,254,255,256,257/)) ) then 
+      if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257/)) ) then
         iinst=isatid
       else
         iinst=100*isatid+isens
@@ -427,9 +443,11 @@ pool_loop: do jpool=1,ntotchunk
           endif
         endif
       endif
-    elseif ( any(iobscodetype==(/122,139,300,301,215,200/)) ) then
+    elseif (iobscodetype==215) then   ! All sky microwave imagers
+      iinst=1000*isatid+isens
+    elseif ( any(iobscodetype==(/122,139,300,301,200/)) ) then
       iinst=isatid    ! for scat, ssm/i and satem.
-    elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then 
+    elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then
       if(isens.ge.100) then
         !for MSG the computational Method is expanded by indicating the  channel_number
         !(=100*channel_number + computational Method)
@@ -441,20 +459,27 @@ pool_loop: do jpool=1,ntotchunk
     elseif (iobscodetype==206) then   ! Ozone
       iinst= isatid * 1000000 + isens *1000 + iprod_type
     elseif (iobscodetype==187) then
-      iinst= 99 * 1000 + isens  ! for DWL
+!      iinst= 99 * 1000 + isens  ! for DWL
+      iinst= 99 * 1000 + isonde_type  ! for DWL
     elseif (iobscodetype==250) then
+      if (lsatinst) isens=nint(odbdata(jj,isatinstsql))
       iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
     elseif ( any(iobscodetype==(/35,36,37/)) ) then    ! for TEMP store sondetype
       iinst=isonde_type
       if (abs(iinst) == nindef) iinst=99999
+      if (abs(iinst) == 0) iinst=99999
     elseif (iobscodetype==2) then
       iinst=isens
+    elseif (iobscodetype==400) then
+      iinst=1000*isatid+isens
+    elseif (iobscodetype==214) then
+      iinst=1000*isatid+isens
     else
       iinst=99999  ! Default value means 'no instrument'.
     endif
   
     odbdata(jj,irins)=iinst
-  
+!    if (trim(chstid(jj)) == '   13515') write(*,*)  "TEST2=", trim(chstid(jj))
 
     if ( iobscodetype==211 .or. iobscodetype==86) then 
       ! Compute the current datum index (used for SATEM indexing) based on lat/lon
@@ -489,21 +514,53 @@ pool_loop: do jpool=1,ntotchunk
     ! To avoid problems with station ids that does not fit in 32 bit words
     ! Obstat only uses station ids in odbread and for print out diagnostics
 
+    odbdata(jj,istid)=0.
     if (odbdata(jj,istid).gt.huge(rfbk(1,1))) then
       odbdata(jj,istid)=rindef
     endif
-  
+
+    do js=1, insdef
+      if (sta(js)%orbitstat == 'y' .and. sta(js)%instrum(1)==iinst) then
+        if ( sta(js)%lstime == -99 ) then
+          if (allocated(iorbitsatid)) then
+            looporbit:do ii=1, norbits
+               if (iorbitsatid(ii) == sta(js)%satellite) then
+                 sta(js)%lstime=iorbittime(ii)
+                 sta(js)%orbitmode=iorbitmode(ii)
+                 exit looporbit
+               endif
+            enddo looporbit
+          endif
+          if (sta(js)%lstime == -99) then
+            if (abs(odbdata(jj,irlat)) .lt. 60. .and. sta(js)%lstime==99) then
+             call utc_to_solartime(int(odbdata(jj,idate)),int(odbdata(jj,irtim)),real(odbdata(jj,irlon)),sta(js)%lstime)
+            endif
+          endif
+        endif
+      endif
+    enddo
+
   enddo data_loop
+
 
   call odbscatamb(odbdata,nfbkdim,ncols,inbdata,rindef)
 
+
   call odbscaling(odbdata,nfbkdim,ncols,indata,rindef)
-  
+
   ! load mfbk and rfbk
 
   rfbk(1:indata,1:nbfbk_real)=odbdata(1:indata,1:nbfbk_real)
   mfbk(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
    & int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
+
+  do jj=1, indata
+
+    if ( lcoverage ) then
+!      call outcoverage(jj,iinst_tempo(jj),chstid(jj),odbdata(jj,isondesql))
+      call outcoverage(jj,iinst_tempo(jj),chstid(jj),isonde_type)
+    endif
+  enddo
 
   ! update counters
 
@@ -511,8 +568,7 @@ pool_loop: do jpool=1,ntotchunk
   ictrep=ictrep+0    ! number of decoded reports (unknown with ODB)
   ictdata=ictdata+inbdata ! total number of decoded data
   nbdata=inbdata
-  
-  call updhard
+  if (lprthard) call updhard
   call updsoft
 
   if (ibody_chunk > 0) goto 100
@@ -530,7 +586,7 @@ enddo pool_loop
 ! EOF condition: close ODB neatly.
 
 !!--call getmemstat(6,'Before ODB_close()')
-if (myproc==1) print *,'odbread: call ODB_close'
+print *,'odbread: call ODB_close'
 rc = ODB_close(ihandle)
 
 end subroutine odbread

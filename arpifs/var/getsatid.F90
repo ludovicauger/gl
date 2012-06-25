@@ -45,6 +45,9 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 ! Matt Szyndel (Mar 2005) Add MTSAT and FY-2
 ! Niels Bormann (Feb 2006)  Rewrite, add METOP
 ! Vincent GUidard (Feb 2009) Add LCO2_DIAG_AIRS
+! William Bell (Feb 2009) Add Coriolis-Windsat.
+! Qifeng Lu     (Mar 2009)  add FY3A
+! Qifeng Lu     (May 2010)  add FY3B
 ! ----------------------------------------------------------------------
 ! Modules
 ! -------
@@ -60,7 +63,7 @@ USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,&
  & MBSATID   ,MBSUBTYPE ,&
  & MSERIES_NOAA,MSERIES_DMSP,MSERIES_EOS,MSERIES_METOP,   &
  & MSERIES_METEOSAT,MSERIES_MTSAT, MSERIES_FY2,MSERIES_TRMM,&
- & MSERIES_GOES,MSERIES_GMS,&
+ & MSERIES_GOES,MSERIES_GMS, MSERIES_FY3, MSERIES_CORIOLIS, &
  & MXSERIES, CHSERIES
 USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
 USE SATS_MIX , ONLY : SATID_TABLE_T, SUBT_TABLE_T, JPMXSATIDS, JPMXSUBTS, &
@@ -207,6 +210,7 @@ DO JS = 1, MXSERIES
        ISATIDS( 9,1:2) = (/ 248,  15 /)
        ISATIDS(10,1:2) = (/ 249,  16 /)   
        ISATIDS(11,1:2) = (/ 285,  17 /)   
+       ISATIDS(12,1:2) = (/ 286,  18 /)  
 
        ISUBTS(1,1:2) = (/ NSSMI,1 /)
        ISUBTS(2,1:2) = (/ NGTHRB,1 /)
@@ -260,6 +264,15 @@ DO JS = 1, MXSERIES
 
        ISERIES = MSERIES_FY2
 
+    CASE ('FY-3')
+       ISATIDS( 1,1:2) = (/ 520, 1 /)
+       ISATIDS( 2,1:2) = (/ 521, 2 /)
+
+       ISUBTS(1,1:2) = (/ NSSMI,1 /)
+       ISUBTS(2,1:2) = (/ NGTHRB,1 /)
+
+       ISERIES = MSERIES_FY3
+
     CASE ('TRMM')
        ISATIDS( 1,1:2) = (/ 282, 1 /) 
 
@@ -270,10 +283,8 @@ DO JS = 1, MXSERIES
        
     CASE ('ERS')
     CASE ('EOS')
-       ISATIDS( 1,1:2) = (/784, 1 /)     ! Should be (/784, 2 /)
-                                         ! Requires change to bias files
-
-!       ISATIDS( 2,1:2) = (/785, 2 /)     ! Aura
+       ISATIDS( 1,1:2) = (/783, 1 /)   ! Terra
+       ISATIDS( 1,1:2) = (/784, 2 /)   ! Aqua
 
        ISUBTS(1,1:2) = (/ NGTHRB,1 /)
        ISUBTS(2,1:2) = (/ NSSMI,1 /)
@@ -297,12 +308,21 @@ DO JS = 1, MXSERIES
     CASE ('ADEOS')
     CASE ('MTSAT')
        ISATIDS( 1,1:2) = (/ 171, 1 /)
+       ISATIDS( 2,1:2) = (/ 172, 2 /)
 
        ISUBTS(1,1:2) = (/ NGTHRB,1 /)
 
        ISERIES = MSERIES_MTSAT
 
     CASE ('CORIOLIS')
+    
+       ISATIDS( 1,1:2) = (/ 283,   1 /)
+       
+       ISUBTS(1,1:2) = (/ NSSMI,1 /)
+       ISUBTS(2,1:2) = (/ NGTHRB,1 /)
+       
+       ISERIES = MSERIES_CORIOLIS
+    
     CASE ('NPOESS  ')
     CASE ('GIFTS   ')
     CASE ('AURA    ')

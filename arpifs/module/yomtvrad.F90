@@ -27,7 +27,11 @@ SAVE
 ! A Collard (Oct 2006) Add IASI
 ! N Bormann (Nov 2007) Adjust CHGEOSATN
 ! N Bormann (Dec 2007) Update for RTTOV-9
+! A Inness  (Aug 2009) Add varno to SATREO3GRP_TABLE
+! J Munoz Sabater (May 2009) Introduce SMOS
 ! V Guidard (Feb 2009) Add LCO2_DIAG_AIRS
+! W Bell (Feb 2009) Add Coriolis-Windsat
+! Q Lu      (Mar 2009) Add FY3A
 
 !   COMMENTS:
 !   --------
@@ -108,29 +112,31 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MBSATID(:,:), MBSUBTYPE(:,:)
 
 ! Define series numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =19
+INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =23
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NOAA     =1
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_DMSP     =2
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METEOSAT =3
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GOES     =4
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GMS      =5
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY2      =6
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_TRMM     =7
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_EOS      =9
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METOP    =10
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_TRMM     =7
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_CORIOLIS =16
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY3      =23
 ! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
 ! beyond series range of RTTOV at present.
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
  & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
  &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
  &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','NPOESS  ','GIFTS   ',&
- &   'AURA    '/)
+ &   'AURA    ','        ','        ','        ','FY-3    '/)
 ! Many of the series in string CHSERIES are not implemented; the values
 ! are set as a reminder that RTTOV uses these series numbers. 
 
 ! Define sensor numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         = JPMXSENSOR
+INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =43
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_HIRS     = 0
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
@@ -146,27 +152,36 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MODIS    =13
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MHS      =15
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IASI     =16
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSRE    =17
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SMOS     =18
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG      =21
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =29
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MTSATIMG =24
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VISSR    =25
-
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_WINDSAT  =30
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWTS     =40
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWHS     =41
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IRAS     =42
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWRI     =43
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
+INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MOPITT   =090
 
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
  & ,'AIRS    ','        ','MODIS   ','        ','MHS     '&
- & ,'IASI    ','AMSR-E  ','        ','        ','METEOSAT'&
+ & ,'IASI    ','AMSR-E  ','SMOS    ','        ','METEOSAT'&
  & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
- & ,'        ','        ','        ','MSG HR  ','        '&
- & ,'        '/)  
+ & ,'        ','        ','        ','MSG HR  ','WINDSAT '&
+ & ,'        ','        ','        ','        ','        '&
+ & ,'        ','        ','        ','        ','MWTS    '&
+ & ,'MWHS    ','IRAS    ','MWRI    '/)  
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
- & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
+ & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
+ &   0,0,0,0,0,0,0,0,0,0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
 INTEGER(KIND=JPIM), PARAMETER :: M__NumAIRSChans = 324
@@ -175,7 +190,8 @@ INTEGER(KIND=JPIM)  :: M__NumIASIChans = -999
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
  & (/20,4,3,15,5,0,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
- &   12,0,0,2,8,4,0,4,4,0,0,0,8,8,0/)  
+ &   12,18,0,2,8,4,0,4,4,0,0,0,8,16, &
+ &   0,0,0,0,0,0,0,0,0,4,5,20,10/)  
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
@@ -240,7 +256,7 @@ INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group nu
 INTEGER(KIND=JPIM)         :: ipcor                    ! Index of correction model
 LOGICAL                    :: asym_fgcheck             ! Asymmetric FG-check on/off
 CHARACTER(LEN=32)          :: obs_oper                 ! Obs operator method 
-REAL(KIND=JPRB)            :: sigma                    ! Sigma used for obs operator
+REAL(KIND=JPRB)            :: sigma                    ! Sigma used for obs operator [Pa]
 REAL(KIND=JPRB)            :: zrejmod_factor           ! Factor for fg check tuning
 REAL(KIND=JPRB)            :: oerr_factor              ! Factor for obs error tuning
 
@@ -256,6 +272,7 @@ INTEGER(KIND=JPIM) :: NSATOBGRP                        ! Size of SATGRP_TABLE
 TYPE satreo3grp_t
 INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifier
 INTEGER(KIND=JPIM)         :: sensor                   ! Sensor (as defined above)
+INTEGER(KIND=JPIM)         :: varno                    ! Variable number
 INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
 INTEGER(KIND=JPIM)         :: retrtype                 ! Retrieval type
 INTEGER(KIND=JPIM)         :: prodtype                 ! Product type

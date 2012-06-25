@@ -7,7 +7,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=26
+    INTEGER(KIND=JPIM), parameter :: hdrlen=25
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)  :: hdridx
@@ -15,11 +15,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: i_date, i_time, i_statid
     INTEGER(KIND=JPIM)                                :: i_rdbflag, i_lat, i_lon
     INTEGER(KIND=JPIM)                                :: i_numlev, i_bufr, i_body
-    INTEGER(KIND=JPIM)                                :: i_varno_presence, i_seqno, i_subsetno
+    INTEGER(KIND=JPIM)                                :: i_seqno, i_subsetno
     INTEGER(KIND=JPIM)                                :: i_stalt, i_anemoht, i_errstat
     INTEGER(KIND=JPIM)                                :: i_event1, i_event2, i_blacklist, i_status
-    INTEGER(KIND=JPIM)                                :: i_station_type, i_sensor, i_satinst, i_satname_1
-    INTEGER(KIND=JPIM)                                :: i_satname_2
+    INTEGER(KIND=JPIM)                                :: i_station_type
+    INTEGER(KIND=JPIM)                                :: i_sensor, i_satinst
+    INTEGER(KIND=JPIM)                                :: i_report_description_1
+    INTEGER(KIND=JPIM)                                :: i_report_description_2
 
 
 

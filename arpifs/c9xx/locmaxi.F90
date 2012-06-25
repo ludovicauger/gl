@@ -1,11 +1,5 @@
 SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCLI   , ONLY : LGLOBE
-
-#ifdef DOC
 !     PURPOSE.
 !     --------
 
@@ -37,7 +31,10 @@ USE YOMCLI   , ONLY : LGLOBE
 !     M. Deque      97-06-06 : epsilon smoothing to avoid staircase effect
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu locmaxila)
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCLI   , ONLY : LGLOBE
 
 IMPLICIT NONE
 

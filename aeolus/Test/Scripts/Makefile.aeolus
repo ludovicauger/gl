@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     12-Dec-2006                          #
-#    last change: 10-Dec-2008                          #
+#    last change: 31-Jul-2009                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -16,12 +16,18 @@
 # 7: run L2A_ReportGenerator.py JobOrder.07011.xml
 # 8: run L2C_ReportGenerator.py JobOrder.L2C_Test.xml
 # 9: run L2B_ReportGenerator.py JobOrder.IFS_Test.xml -IFS_Mode
+# 10: run skip_empty_lines.sc input_emptyline_test.txt
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
 
 # General settings and compiler options
 include  ../../Makeoptions
+
+# This file enables/disables the python tests
+include Make_Targets_Python
+
+RESULTFILE = ../testresults.accumulated
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../Scripts/
@@ -43,6 +49,7 @@ SCRIPT6  = CheckVersionNumbers.py
 SCRIPT7  = L2A_ReportGenerator.py
 SCRIPT8  = L2C_ReportGenerator.py
 SCRIPT9  = L2B_ReportGenerator.py
+SCRIPT10 = skip_empty_lines.sc
 
 TESTOUTPUT1         = testoutput1.$(SCRIPT1)
 TESTOUTPUT2         = testoutput2.$(SCRIPT2a)
@@ -53,15 +60,17 @@ TESTOUTPUT6         = testoutput6.$(SCRIPT6)
 TESTOUTPUT7         = testoutput7.$(SCRIPT7)
 TESTOUTPUT8         = testoutput8.$(SCRIPT8)
 TESTOUTPUT9         = testoutput9.$(SCRIPT9)
-EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
-EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
-EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
-EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
-EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
-EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
-EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
-EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
-EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
+TESTOUTPUT10        = testoutput10.$(SCRIPT10)
+EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
+EXPECTEDTESTOUTPUT3  = $(TESTOUTPUT3).expected
+EXPECTEDTESTOUTPUT4  = $(TESTOUTPUT4).expected
+EXPECTEDTESTOUTPUT5  = $(TESTOUTPUT5).expected
+EXPECTEDTESTOUTPUT6  = $(TESTOUTPUT6).expected
+EXPECTEDTESTOUTPUT7  = $(TESTOUTPUT7).expected
+EXPECTEDTESTOUTPUT8  = $(TESTOUTPUT8).expected
+EXPECTEDTESTOUTPUT9  = $(TESTOUTPUT9).expected
+EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
 TEST1               = test1.done
 TEST2               = test2.done
 TEST3a              = test3a.done
@@ -81,6 +90,7 @@ TEST8c              = test8c.done
 TEST9a              = test9a.done
 TEST9b              = test9b.done
 TEST9c              = test9c.done
+TEST10              = test10.done
 
 INPUTLOGFILE        = testlog.log
 INPUTJOBORDERFILE4  = JobOrder.TestReportGenerator.xml
@@ -103,6 +113,7 @@ OUTPUTLISTFILE8     = L2C_Test.LIST
 INPUTLISTFILE9      = IFS_Test.LIST.input
 OUTPUTREPORTFILE9   = AE_RPRO_ALD_REP_2B_20081002T000002_20081002T000040_0001.EEF
 OUTPUTLISTFILE9     = IFS_Test.LIST
+INPUTFILETEST10     = input_emptyline_test.txt
 
 EXPECTEDOUTPUTREPORTFILE3   = $(OUTPUTREPORTFILE3).expected
 EXPECTEDOUTPUTLISTFILE3     = $(OUTPUTLISTFILE3).expected
@@ -125,13 +136,13 @@ EXPECTEDOUTPUTLISTFILE9     = $(OUTPUTLISTFILE9).expected
 # with joborder JobOrder.07011.xml (and trimmed to only the first 44 lines
 # to prevent it from being very large)
 
-all: $(TEST1)  $(TEST2) \
-     $(TEST3a) $(TEST3b) $(TEST3c) \
-     $(TEST4a) $(TEST4b) $(TEST4c) \
-     $(TEST5)  $(TEST6) \
-     $(TEST7a) $(TEST7b) $(TEST7c) \
-     $(TEST8a) $(TEST8b) $(TEST8c) \
-     $(TEST9a) $(TEST9b) $(TEST9c) 
+# REMARK 3:
+# the variable $(PYTHON_TESTS) contains now references to 
+# tests 2, 3a/b/c, 4a/b/c, 6, 7a/b/c, 8a/b/c, 9a/b/c
+# in case python is installed, or a reference
+# to dummy if python is not installed.
+
+all: $(TEST1) $(TEST5) $(TEST10) $(PYTHON_TESTS)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -250,6 +261,10 @@ $(TEST9c): $(OUTPUTLISTFILE9)
 	@-../compare_result $(OUTPUTLISTFILE9) \
                   $(EXPECTEDOUTPUTLISTFILE9) 9c; touch $(TEST9c)
 
+$(TEST10): $(TESTOUTPUT10)
+	@-../compare_result $(TESTOUTPUT10) \
+                  $(EXPECTEDTESTOUTPUT10) 10; touch $(TEST10)
+
 #--------------------------------------------------------------------
 # execute the scripts to be tested 
 #--------------------------------------------------------------------
@@ -281,10 +296,13 @@ $(TESTOUTPUT4) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4): $(SCRIPT4)
 	@-chmod u+rw $(OUTPUTLISTFILE4)
 	@-./$(SCRIPT4) $(INPUTJOBORDERFILE4) > $(TESTOUTPUT4)
 
-$(TESTOUTPUT5): $(SCRIPT5)
+$(TESTOUTPUT5): $(SCRIPT5) $(SCRIPT10)
 	@-../check_datafile_exists long_filename_test.tar.gz
 	@-./$(SCRIPT5) long_filename_test.tar.gz > /dev/null
-	@-ls -R long_filename_test > $(TESTOUTPUT5)
+	@-ls -R long_filename_test | grep -v "long_filename_test:" > $(TESTOUTPUT5).tmp
+	@-./skip_empty_lines.sc $(TESTOUTPUT5).tmp > $(TESTOUTPUT5).tmp2
+	@-csplit $(TESTOUTPUT5).tmp2 "%a_subdir_with_an_unusually_long_name%" > /dev/null
+	@-mv xx00 $(TESTOUTPUT5)
 
 $(TESTOUTPUT6): $(SCRIPT6)
 	@-./$(SCRIPT6)  > $(TESTOUTPUT6)
@@ -303,6 +321,11 @@ $(TESTOUTPUT9) $(OUTPUTREPORTFILE9) $(OUTPUTLISTFILE9): $(SCRIPT9)
 	@-cp -f $(INPUTLISTFILE9) $(OUTPUTLISTFILE9)
 	@-chmod u+rw $(OUTPUTLISTFILE9)
 	@-./$(SCRIPT9) $(INPUTJOBORDERFILE9) -IFS_Mode > $(TESTOUTPUT9)
+
+$(TESTOUTPUT10): $(SCRIPT10)
+	@-./$(SCRIPT10) $(INPUTFILETEST10) > $(TESTOUTPUT10).tmp
+	@-csplit $(TESTOUTPUT10).tmp "%a little test file%" > /dev/null
+	@-mv xx00 $(TESTOUTPUT10)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -339,6 +362,49 @@ $(SCRIPT8): $(TESTINGDIR)/$(SCRIPT3)
 #$(SCRIPT9): $(TESTINGDIR)/$(SCRIPT3)
 #	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT9)
 
+$(SCRIPT10): $(TESTINGDIR)/$(SCRIPT10)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT10) $(SCRIPT10)
+
+#--------------------------------------------------------------------
+# dummy code, to enable skipping the tests
+#--------------------------------------------------------------------
+dummy:
+	@echo "TEST 2 SKIPPED in directory ${PWD}"
+	@echo "TEST 2 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 3a SKIPPED in directory ${PWD}"
+	@echo "TEST 3a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 3b SKIPPED in directory ${PWD}"
+	@echo "TEST 3b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 3c SKIPPED in directory ${PWD}"
+	@echo "TEST 3c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 4a SKIPPED in directory ${PWD}"
+	@echo "TEST 4a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 4b SKIPPED in directory ${PWD}"
+	@echo "TEST 4b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 4c SKIPPED in directory ${PWD}"
+	@echo "TEST 4c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 6 SKIPPED in directory ${PWD}"
+	@echo "TEST 6 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 7a SKIPPED in directory ${PWD}"
+	@echo "TEST 7a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 7b SKIPPED in directory ${PWD}"
+	@echo "TEST 7b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 7c SKIPPED in directory ${PWD}"
+	@echo "TEST 7c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 8a SKIPPED in directory ${PWD}"
+	@echo "TEST 8a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 8b SKIPPED in directory ${PWD}"
+	@echo "TEST 8b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 8c SKIPPED in directory ${PWD}"
+	@echo "TEST 8c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 9a SKIPPED in directory ${PWD}"
+	@echo "TEST 9a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 9b SKIPPED in directory ${PWD}"
+	@echo "TEST 9b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 9c SKIPPED in directory ${PWD}"
+	@echo "TEST 9c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@touch dummy
+
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
@@ -347,6 +413,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT10)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7)
@@ -359,13 +426,17 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST7a) $(TEST7b) $(TEST7c)
 	@$(RM) $(RMFLAGS) $(TEST8a) $(TEST8b) $(TEST8c)
 	@$(RM) $(RMFLAGS) $(TEST9a) $(TEST9b) $(TEST9c)
+	@$(RM) $(RMFLAGS) $(TEST10)
 	@$(RM) $(RMFLAGS) $(SCRIPT1) $(SCRIPT2a) $(SCRIPT2b)
 	@$(RM) $(RMFLAGS) $(SCRIPT3) $(SCRIPT5)  $(SCRIPT6)
 	@$(RM) $(RMFLAGS) $(SCRIPT7) $(SCRIPT8)  $(SCRIPT9)
+	@$(RM) $(RMFLAGS) $(SCRIPT9)
 	@$(RM) $(RMFLAGS) *.tmp xx* tmp* 
+	@$(RM) $(RMFLAGS) *.tmp2
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_RP_PRO_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2B_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2C_*.EEF
 	@$(RM) -rf long_filename_test
+	@$(RM) $(RMFLAGS) dummy
 #--------------------------------------------------------------------

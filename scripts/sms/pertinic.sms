@@ -1,11 +1,27 @@
 %manual
-  creates NENS initial conditions for current ensemble
+NAME
+
+  Creates initial conditions for member MEMBER of current ensemble
+
+DEPENDS ON
+
+ -
+
+DESCRIPTION
+
+ - This task creates the EPS ICs
+
+CONSOLE
+
+ This task is immediate call-out.
+
+METAPS
+
 %end
 
 %include <qsub.h>
 # QSUB -lT 1000
 # QSUB -lt 1000
-# QSUB -lM 800Mb
 
 %include <step1.h>
 
@@ -16,83 +32,144 @@
 
 cd $WDIR
 
-#=====================================================
 #
-# 1. Run comp_combslb 
-#    to expand perturbations from (NRESI,NLEVI) to (NRESO,NLEVI),
-#    and to add ln(ps) to perturbation ln(ps) for 
-#    vertical interpolation of perturbations:
-#    - output:- $NENS+1 files $W_PERT_HILO_ROOT$JENS 
-#      with perturbation and ln(ps_unperturbed)+ln(ps)
+# VAREPS definitions
 #
+
+EPSFCRES=${EPSFCRES:-0}
+EPSFCLEV=${EPSFCLEV:-0}
+export EPSFCRES=%EPSFCRES:$EPSFCRES%
+export EPSFCLEV=%EPSFCLEV:$EPSFCLEV%
+
 #=====================================================
-simpl_opt=""
-[ $EPSSIMPL -gt 0 ] && simpl_opt="-s"
-
-[ $EPSTROP -eq 1 ] && simpl_opt="-s"
-
-comp_combslb -i ICMSH${EXPVER}L${EPSSVLEV} -m rpert \
-        -o phl -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV \
-        -q $EPSFCRES $simpl_opt       
-
-ls -ltr
+# set SHELL variables according to SMS-variable
 #=====================================================
+EPSTROP=%EPSTROP:0%
+MEMBER=%MEMBER:0%
+
+if [[ $INIENDA = true ]] ; then
+
+# Modifications required to run EDA-EPS (Roberto Buizza - Oct 2008)
 #
-# 2. Vertical interpolation of the NENS+1 perturbation 
-#    spectral files from (NRESO,NLEVI) to (NRESO,NLEVO) 
+# The total number of ENDA-based perturbations is equal to 2*(nb-1), where nb is the number
+# of perturbed analyses retrieved (it can be less than the expected number N_PERT_AN if 
+# eg one file was corrupted or one EDA member failed) since the perturbations are simmetric (+/-) 
+# Task trans_an.sms has generated the 2*nb+1 perturbed analyses.
 #
-#=====================================================
-jens=0
-while [ ${jens} -le ${EPSNENS} ]
-do
-  if [ ${EPSSVLEV} -ne ${EPSFCLEV} ] ; then
+# Here we associate to each EPS member a perturbed analysis:
+# - control fc always uses pan_000 initial conditions whereas
+# -  pert. forecasts 1,...,NPF_PER_PERTAN                  use pan_001
+# -  pert. forecasts NPF_PER_PERTAN+1, ...2*NPF_PER_PERTAN use pan_002
+#        etc.
+#
 
-    iniua_opt=
-    [ -f ICMGG${EXPVER}INIUA ] && iniua_opt="-z ICMGG${EXPVER}INIUA"
-    inter_fp -i $EPSFCRES -n $EPSFCLEV -r $EPSFCRES -l $EPSSVLEV \
-       -x ./phl${jens} -y ICMGG${EXPVER}INIT \
-       ${iniua_opt} -g $GTYPE -o $GTYPE
+# Check existing EDA members by reading file file_eda_list_ok
 
-    mv ./SHPF${EXPVER}INIT ./phh${jens}
-  else 
-    mv ./phl${jens} ./phh${jens}
+  filename_list=$WDIR/file_eda_list_ok
+  list="`cat $filename_list`"
+  set -- $list
+  nb=$#
+
+  echo ">> List of retrieved EDA members = $list"
+  echo "   .. total number of EDA available = $nb "
+
+  N_PERT_PAN=$(((nb - 1) * 2))
+
+# Associate one EDA-pert to each member
+# Suppose that we have a 10-member EDA and a 50-member EPS
+# - From the 10 Aj we have generated 20 EDA-based perturbations
+# - Then we associate 2=NINT(50/20) EDA-based pert to each EPS member:
+#   EPS members E1, E2 use PA1
+#   EPS members E3, E4 use PA2 ..
+#   ...
+#
+# Thus:
+#
+# EPSNENS=50
+# N_PERT_AN=10
+# N_PERT_PAN=2*10=20
+#
+# ... and for example for MEMBERS 15, 16, ... we have
+#
+# MEMBER=15:
+#   MEMBER=15
+#   K1=(15-1)/20=14/20=0
+#   K2=0*20=0
+#   JAN=15-0=15
+# MEMBER=16:
+#   MEMBER=16
+#   K1=(16-1)/20=15/20=0
+#   K2=0*20=0
+#   JAN=16-0=16
+# MEMBER=41:
+#   MEMBER=41
+#   K1=(41-1)/20=40/20=2
+#   K2=2*20=40
+#   JAN=41-40=1
+# MEMBER=42:
+#   MEMBER=42
+#   K1=(42-1)/20=41/20=2
+#   K2=2*20=40
+#   JAN=42-40=2
+# MEMBER=43:
+#   MEMBER=43
+#   K1=(43-1)/20=42/20=2
+#   K2=2*20=40
+#   JAN=43-40=3
+# MEMBER=44:
+#   MEMBER=44
+#   K1=(44-1)/20=43/20=2
+#   K2=2*20=40
+#   JAN=44-40=4
+#
+
+  if [[ $N_PERT_PAN -gt 0 ]] && [[ $MEMBER -gt 0 ]]; then
+    K1=$(( ( MEMBER -1 ) / N_PERT_PAN ))
+    K2=$(( N_PERT_PAN * K1 ))
+    JAN=$(( MEMBER - K2 ))
+  else
+    JAN=0
   fi
-  jens=`expr ${jens} + 1`
-done
-
-#=====================================================
-#
-# 3. Run comp_add_p2c to add the perturbation 
-#    upper air fields with resolution (EPSFCRES,EPSFCLEV) to the 
-#    unperturbed upper air fields with resolution (EPSFCRES,EPSFCLEV)
-#    - output:- EPSMEMBERS files with perturbed upper air fields;
-#             - EPSMEMBERS files with perturbed surface fields;
-#
-#    delivers output files in directory specified with -o dir :
-#
-#    pua${EXPVER}${jens}
-#    psu${EXPVER}${jens}
-#
-#=====================================================
-
-comp_add_p2c -i ICMSH${EXPVER}INIT -g ICMGG${EXPVER}INIT \
-             -m rpert -e $EPSNENS -q $EPSFCRES -h $EPSFCLEV \
-             -r $EPSSVRES -l $EPSSVLEV -p ./phh \
-             -x $EXPVER -o $WDIR $simpl_opt
-
-df -k .
-ls -ltr $WDIR
-
-if [[ $CLASS = od ]] ; then
-  if [[ $EXPVER -eq 1 ]] ; then
-    smsevent 1
-    set +e
-    CHECK_DIR $WORK/ukmo
-    cp phh* $WORK/ukmo
-    set -e
-  fi
+  ICSUBDIR=pan_$( printf %%3.3i $JAN )/
+else
+  ICSUBDIR=""
 fi
-/bin/rm -f phh* || true
+
+#=====================================================
+#  Check input files are available
+#=====================================================
+
+[ -s ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} ] || \
+   ln -s ${ICSUBDIR}shml${EPSFCRES} ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV}
+[ -s ${ICSUBDIR}ICMSH${EXPVER}INIT ] || \
+   ln -s ${ICSUBDIR}shml${EPSFCRES} ${ICSUBDIR}ICMSH${EXPVER}INIT
+[ -s ${ICSUBDIR}ICMGG${EXPVER}INIT ] || \
+   ln -s ${ICSUBDIR}ggsfc${EPSFCRES} ${ICSUBDIR}ICMGG${EXPVER}INIT
+
+#=======================================================================
+#
+#   Add singular vector perturbation to (un)perturbed analysis
+#
+#=======================================================================
+
+
+if [[ $MEMBER -eq 0 ]]; then
+  fn=pua${EXPVER}$MEMBER
+  rm -f $fn
+  cp ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} $fn
+else
+  add_pert -p pert_${MEMBER} -s ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} \
+                             -S pua${EXPVER}$MEMBER
+fi
+
+#
+# modify grib header for surface data
+#
+grib_set  -s type=pa,stream=enfo,perturbationNumber=$MEMBER,\
+             numberOfForecastsInEnsemble=$EPSNENS  \
+          -w localUsePresent=1 \
+          ${ICSUBDIR}ICMGG${EXPVER}INIT  psu${EXPVER}${MEMBER}
+
 #=======================================================================
 #  End task.
 #=======================================================================

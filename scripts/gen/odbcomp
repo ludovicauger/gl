@@ -1,5 +1,5 @@
 :
-#odbcomp        version:  20040513
+#odbcomp        version:  20081022
 set  -euxv
 #
 # A script to compile DDL-file(s)
@@ -8,8 +8,9 @@ set  -euxv
 #        odbcomp [flags] -c              LAYOUT.ddl    # No shareable object creation
 #        odbcomp [flags] -w    -l LAYOUT viewfile.sql  # SQL of view(s)
 #        odbcomp [flags] -w -c -l LAYOUT viewfile.sql  # No shareable object creation
+#        odbcomp -q -l LAYOUT LAYOUT.sch               # Quickly create LAYOUT.ddl_ only
 #
-# Author: Sami Saarinen, ECMWF, 1998-2004
+# Author: Sami Saarinen, ECMWF, 1998-2005
 #
 
 set +v
@@ -24,39 +25,45 @@ fi
 export ODB_BINPATH=$BINS
 # odb98.x is currently a problem : 
 #   A proper executable may not exist, if odb-compilation wasn't requested from prepIFS ;-(
-export ODB_COMPILER=$ODB_BINPATH/odb98.x
+export ODB_COMPILER=$ODB_BINPATH/odb98.x 
 
 if [[ ! -x $ODB_COMPILER ]] ; then
   echo "***Error: ODB/SQL-executable file '$ODB_COMPILER' not available"
   exit 1
 fi
 
+ODB_COMPILER="$ODB_COMPILER -V -O3"
+
 export ODB_STATIC_LINKING=1
 export ODB_SYSPATH=.
 
-#export ODB_SYSPATH=$TROOT/$EXPVER/lib/odb/include  ???
+lib=$P4CLIENT
 
-#-- The C-header files; keep consistent with /ccvobs/scripts/build/perl/depend.pl
-hfiles="odb.h alloc.h privpub.h swapbytes.h magicwords.h"
+#-- The C-header files; keep consistent with ../build/perl/depend.pl
+hfiles="odb.h alloc.h privpub.h swapbytes.h magicwords.h dca.h"
+hfiles="$hfiles bits.h idx.h odb_macros.h cdrhook.h pcma_extern.h funcs.h"
+hfiles="$hfiles info.h ecstdlib.h"
 
-if [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
+if [[ "$ARCH" = @(rs6000|ibm_power*) ]] ; then
   for f in $hfiles
   do
     rm -f $f
-    if [[ -r $TROOT/$EXPVER/lib/odb/include/$f ]] ; then
-      ln -s $TROOT/$EXPVER/lib/odb/include/$f .
-    elif [[ -r ~rdx/module/xlf90/$IFS_CYCLE/odb/$f ]] ; then
-      ln -s ~rdx/module/xlf90/$IFS_CYCLE/odb/$f .
+    if [[ -r $TROOT/$EXPVER/$lib/odb/include/$f ]] ; then
+      ln -s $TROOT/$EXPVER/$lib/odb/include/$f .
+    elif [[ -r $WORK/$lib/odb/include/$f ]] ; then
+      ln -s $WORK/$lib/odb/include/$f .
+    elif [[ -r $XROOT/module/xlf90/$IFS_CYCLE/odb/$f ]] ; then
+      ln -s $XROOT/module/xlf90/$IFS_CYCLE/odb/$f .
     else
       echo "***Warning: Cannot find anywhere the header-file '$f'"
     fi
   done
-  if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
     export ODB_CC="xlc_r -g -q64 -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
   else
     export ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
   fi
-  paral=5
+  paral=1
 #elif [[ "$ARCH" = linux ]] ; then
 #  loop above is missing
 #  export ODB_CC="gcc -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
@@ -84,6 +91,9 @@ function cc_compile {
 
 set +u
 
+quick=$(echo "$*" | perl -pe 's/^.*\s*-q\b.*/1/')
+[[ "$quick" = "1" ]] || quick=0
+
 views=$(echo "$*" | perl -pe 's/^.*\s*-w\b.*/1/')
 #echo "**views=$views"
 
@@ -94,12 +104,15 @@ args=$*
 argsnew=""
 
 # for now ...
+rm -rf tmp*.sql
 nsql=0
 sqlfiles=""
 thefile=""
 for x in $args
 do
-  if [[ -f "$x" ]] ; then
+  if [[ "$x" = "-q" ]] ; then
+    :
+  elif [[ -f "$x" ]] ; then
     suffix=$(echo "$x"| perl -pe 's/\w+\.(\w+)/$1/')
     if [[ "$suffix" = sql ]] ; then
       ((nsql+=1))
@@ -130,8 +143,6 @@ fi
 pref=$(echo "$file"| perl -pe 's/(\w+)\.\w+/$1/')
 sufx=$(echo "$file"| perl -pe 's/\w+\.(\w+)/$1/')
 
-addargs=""
-
 setup_file="/dev/null"
 
 if [[ "$IOASSIGN" = "" ]] ; then
@@ -148,7 +159,13 @@ if [[ "$dbname" = "" ]] ; then
   dbname=$(basename $file | perl -pe 's/(\w+)\..*/uc($1)/e;')
 fi
 
-addargs="$addargs -l $dbname"
+addargs="-C -l $dbname"
+
+if [[ $quick -eq 1 ]] ; then
+  cmd="${ODB_COMPILER} -I $ODB_SYSPATH $addargs $args"
+  $cmd >$file.list 2>&1
+  exit 0
+fi
 
 #if [[ -f "$dbname.dd" ]] ; then
 #  nf=$(head -1 $dbname.dd | awk '{print NF}')
@@ -158,6 +175,8 @@ addargs="$addargs -l $dbname"
 #    \mv $dbname.dd.$$ $dbname.dd
 #  fi
 #fi
+
+addargs="$addargs -s -S"
 
 viewnames=""
 
@@ -187,14 +206,18 @@ if [[ $views -eq 0 ]] ; then
   create_ioassign -l $dbname -d $(pwd)
 fi
 
-if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
-  addargs="$addargs -s -S -C"
-fi
 cmd="${ODB_COMPILER} -I $ODB_SYSPATH $addargs $args"
+
+echo "odbcomp: ODB_COMPILER=$ODB_COMPILER"
 
 if [[ -r ${dbname}.flags ]] ; then
   export ODB_COMPILER_FLAGS=${dbname}.flags
+else
+  export ODB_COMPILER_FLAGS=/dev/null
 fi
+
+echo "odbcomp: ODB_COMPILER_FLAGS=$ODB_COMPILER_FLAGS"
+ls -l $ODB_COMPILER_FLAGS
 
 # These to avoid complaints from IOASSIGN ;-(
 export ODB_SRCPATH_$dbname=$(pwd)

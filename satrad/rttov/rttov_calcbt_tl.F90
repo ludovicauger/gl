@@ -51,6 +51,7 @@ Subroutine rttov_calcbt_tl( &
   ! 1.2    08/01/2004  Polarisation added (S English)
   ! 1.3    29/03/2005  Add end of header comment (J. Cameron)
   ! 1.4    05/02/2007  Remove polarisation (R Saunders)
+  ! 1.5    08/12/2008  Bug in 3rd/4th stokes code removed (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -121,10 +122,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',0_jpim,ZHOOK_HANDLE)
      pol_id = coeffs % fastem_polar(chan) + 1_jpim
 
      If (pol_id == 6_jpim)Then     ! 3rd stoke element
-       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-2) + rad%bt(i-1))
-       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-2)+rad%bt_clear(i-1))
-       radtotal = rad%total(i) + 0.5*(rad%total(i-2) + rad%total(i-1))
-       radclear = rad%clear(i) + 0.5*(rad%clear(i-2) + rad%clear(i-1))
+       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+       tstar1 = tstar1 + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-2) + rad%bt(i-1))
+       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+       tstar2 = tstar2 + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-2)+rad%bt_clear(i-1))
+       radtotal = rad%total(i) + 0.5_jprb*(rad%total(i-2) + rad%total(i-1))
+       radclear = rad%clear(i) + 0.5_jprb*(rad%clear(i-2) + rad%clear(i-1))
  
        tstar1_tl = coeffs%planck1(chan) * tstar1**2 /&
           & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
@@ -136,10 +139,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',0_jpim,ZHOOK_HANDLE)
        rad_tl%bt_clear(i) = tstar2_tl / coeffs%ff_bcs(chan)
 
      ElseIf(pol_id == 7_jpim)Then  ! 4th stoke element
-       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-3) + rad%bt(i-2))
-       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-3)+rad%bt_clear(i-2))
-       radtotal = rad%total(i) + 0.5*(rad%total(i-3) + rad%total(i-2))
-       radclear = rad%clear(i) + 0.5*(rad%clear(i-3) + rad%clear(i-2))
+       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+       tstar1 = tstar1 + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-3) + rad%bt(i-2))
+       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+       tstar2 = tstar2 + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-3)+rad%bt_clear(i-2))
+       radtotal = rad%total(i) + 0.5_jprb*(rad%total(i-3) + rad%total(i-2))
+       radclear = rad%clear(i) + 0.5_jprb*(rad%clear(i-3) + rad%clear(i-2))
+ 
  
        tstar1_tl = coeffs%planck1(chan) * tstar1**2 /&
           & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&

@@ -78,11 +78,14 @@ program L2B_processor
   !        16-Jan-2008  J. de Kloe phase out integer kind i_
   !        17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
   !        12-Mar-2008  J. de Kloe adapt to changed interface of DirectBinaryIO
-  !        11-Aug-2008  Tan/Poli   Optional args for aeolus_l2bp_import_one_[AMD/L1B]_BRC
-  !        27-Jan-2009  J. de Kloe moved the Close_Logging() routine to be at the 
-  !                                bottom of the main program in L2B_processor.F90
+  !        11-Aug-2008  Tan/Poli   Optional args for 
+  !                                aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  !        27-Jan-2009  J. de Kloe moved the Close_Logging() routine to be at 
+  !                                the bottom of the main program in
+  !                                L2B_processor.F90
   !                                (but only in standalone mode)
-  !
+  !        23-Mar-2010  J. de Kloe changed handling of AuxCal and AuxClm
+  !                                filenames
   !  #]
   !  #[ modules used
 
@@ -134,7 +137,7 @@ program L2B_processor
   USE Numerics, only: r8_
   USE LunManager, only: inspect_luns_at_program_end,&
                         fileunit_stdout ! for testing only
-
+  USE AeolusConstants, only:signal_unused_file
   !  #]
   !  #[ Variables
 
@@ -148,12 +151,16 @@ program L2B_processor
   integer :: Num_BRC_not_proc_this_AMD_file
   integer :: nr_Lite_BRCs_available, AllocStatus
   integer :: L2B_iBRC
-  logical     :: ProcessBRC,IsWithinTimeRange
-  integer(IntAus) :: Num_L2B_BRCs
-  integer(IntAl)  :: lat_start, lat_stop, lon_start, lon_stop
+  logical :: ProcessBRC,IsWithinTimeRange
+  integer(IntAus)    :: Num_L2B_BRCs
+  integer(IntAl)     :: lat_start, lat_stop, lon_start, lon_stop
   integer(IntAuc)    :: M_Meas0, N_Meas_to_write
   integer(IntAuc)    :: M_Mie0, N_Obs_Mie_to_write
   integer(IntAuc)    :: M_Rayleigh0, N_Obs_Rayleigh_to_write
+  character(len=256) :: filename_AuxClm
+  character(len=256) :: filename_AuxCal
+  logical            :: AuxClmFileUsed
+  logical            :: AuxCalFileUsed
 
   ! a structure to hold the JobOrder settings
   TYPE(JobOrderData_type) :: JobOrderData
@@ -539,14 +546,22 @@ program L2B_processor
         ! Write out file
         call logmsg(log_info,"L2BP_primary: Writing output")
      
+        AuxClmFileUsed = .false.
+        AuxCalFileUsed = .false.
+        filename_AuxClm = signal_unused_file
+        filename_AuxCal = signal_unused_file
+        
+        if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
+        if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
+
         call WriteL2BCfile(L2B_iBRC, L2B_Headers, L2B, N_Meas_to_write, &
-                        N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
-                        L2BCresultdir = L2BP_Settings%L2Bresultdir,&
+                      N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
+                      L2BCresultdir = L2BP_Settings%L2Bresultdir,&
                       L1Bfilename   = L2BP_Settings%L1Bfile%name, &
                       NWPfilename   = L2BP_Settings%NWPfile(AMD_file)%name, &
-                        RBCfilename   = L2BP_Settings%RBCfilename, &
-                      CLMfilename   = "[Undefined]", & ! TODO
-                      CALfilename   = "[Undefined]", & ! TODO
+                      RBCfilename   = L2BP_Settings%RBCfilename, &
+                      CLMfilename   = filename_AuxClm,&
+                      CALfilename   = filename_AuxCal,&
                       ParamFilename = L2BP_Settings%L2BAuxPar_filename, &
                       error_flag    = error_flag)
         IF (error_flag .ne. no_error) THEN

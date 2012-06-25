@@ -76,6 +76,10 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
+!     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET
+!                      OF OBSERVATIONS (BY WAVE NUMBER)
+!           IF (LZOWA)      ==> ZONAL WAVE NUMBER
+!           ELSE            ==> TOTAL WAVE NUMBER
 REAL(KIND=JPRB) :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
 REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
@@ -87,20 +91,18 @@ INTEGER(KIND=JPIM) :: IM, IMN, ISP, JLEV, JMLOC, JN, JVAR, ILEV
 REAL(KIND=JPRB) :: Z, ZDIV, ZQ, ZSP, ZSPB, ZT, ZVOR, ZZF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "stepotl.intfb.h"
 
-!     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET
-!                      OF OBSERVATIONS (BY WAVE NUMBER)
-!           IF (LZOWA)      ==> ZONAL WAVE NUMBER
-!           ELSE            ==> TOTAL WAVE NUMBER
-
-!      --------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ECOSJR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. Starts COSTRA.
 !           --------------
-IF (LHOOK) CALL DR_HOOK('ECOSJR',0,ZHOOK_HANDLE)
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 

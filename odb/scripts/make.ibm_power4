@@ -16,7 +16,7 @@ FCOPT=-O2 -qmaxmem=-1
 FCFLAGS=\
 -g -qextname -q64=largetype -qarch=pwr4 -NS32648 $(FCOPT) \
 -I /usr/lpp/ppe.poe/include/thread64 \
--I /usr/local/lib/netcdf-3.5.0/LP64/include \
+$(NETCDF_INCLUDE) \
 -WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH) -WF,-D_ABI64
 
 FCFREEFMT=-qsuffix=cpp=F90 -qfree=F90

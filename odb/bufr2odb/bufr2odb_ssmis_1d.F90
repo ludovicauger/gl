@@ -69,7 +69,7 @@ REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
-REAL(KIND=JPRB), allocatable :: ssmi(:,:)
+REAL(KIND=JPRB), allocatable :: rad(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
-INTEGER(KIND=JPIM) :: nrows_ssmi, ncols_ssmi
+INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
@@ -109,6 +109,8 @@ INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                 :: iqcv, iqc
 INTEGER(KIND=JPIM)                 :: izz, iz, last, f_start, f_inc
+integer(kind=jpim)                 :: kout, igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst
 CHARACTER(LEN=4)                   :: c_up_no
 
 INTEGER(KIND=JPIM)                 :: ikk
@@ -187,7 +189,7 @@ INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/005042, 025076, 03
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
-INTEGER(KIND=JPIM)                                :: sat_offset, ssmi_offset, errstat_offset
+INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, errstat_offset
 
 INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
@@ -398,13 +400,9 @@ rc = ODB_getsize(h, '@sat', nrows_sat, ncols_sat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "sat"-table: ',ncols_sat
 !   write(0,*) 'No. of rows    in "sat"-table: ',nrows_sat
 
-rc = ODB_getsize(h, '@ssmi', nrows_ssmi, ncols_ssmi,poolno=pool_number)
-!   write(0,*) 'No. of columns in "ssmi"-table: ',ncols_ssmi
-!   write(0,*) 'No. of rows    in "ssmi"-table: ',nrows_ssmi
-
-!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
-!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
+rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
+!   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
+!   write(0,*) 'No. of rows    in "radiance"-table: ',nrows_rad
 
 rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
@@ -435,7 +433,7 @@ body_offset=nrows_body
 bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
-ssmi_offset=nrows_ssmi
+rad_offset=nrows_rad
 errstat_offset=nrows_errstat
     
       
@@ -487,10 +485,9 @@ nrows_sat=number_of_subsets
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
-nrows_ssmi=number_of_subsets 
-if(.not. allocated(ssmi))  allocate(ssmi(nrows_ssmi, 0:ncols_ssmi))
-ssmi=0
-
+nrows_rad=number_of_subsets 
+if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
+rad=0
 
 nrows_bufr=iword
 if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
@@ -822,8 +819,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   call sbyte(irval,ival,skip,width)
 
 
-  hdr(iobs, i_subtype)= 127             ! subtype to send down the 1dvar path  
+  hdr(iobs,i_subtype) = ksec1(7)        ! subtype 
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
+  hdr(iobs,i_distribtype) = 1           ! distribtype@hdr set to 1 to distribute on model grid
   hdr(iobs,i_date)    = idate           ! date
   hdr(iobs,i_time)    = itime           ! time
   hdr(iobs,i_rdbflag) = irval           ! reports flags
@@ -841,7 +839,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     call bexit(2)
   ENDIF
   hdr(iobs,i_stalt) = -nvind !vals(i_007001)    ! station height
-  hdr(iobs,i_varno_presence)=1024          ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -1158,26 +1155,45 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_satinst         ) = 908   ! nvind
+  sat(iobs, k_zenith         ) = -nvind
+  sat(iobs, k_azimuth        ) = -nvind
+  sat(iobs, k_solar_zenith   ) = -nvind
+  sat(iobs, k_solar_azimuth  ) = -nvind
 
   if(i == 1 ) then
-    ssmi_offset=ssmi_offset 
-    sat(iobs,k_ssmi           ) = ssmi_offset
-    sat(iobs,k_ssmi+1         ) = 1
+    sat(iobs,k_rad           ) = rad_offset
+    sat(iobs,k_rad+1         ) = 1
+
   else
-    ssmi_offset=ssmi_offset+1
-    sat(iobs,k_ssmi           ) = ssmi_offset
-    sat(iobs,k_ssmi+1         ) = 1
+    rad_offset=rad_offset+1
+    sat(iobs,k_rad           ) = rad_offset
+    sat(iobs,k_rad+1         ) = 1
+
   ENDIF
 
-  ssmi(iobs,idx_ssmi%l_scanline)       =vals(i_005041)
-  ssmi(iobs,idx_ssmi%l_scanpos)        =vals(i_005043)        
-  ssmi(iobs,idx_ssmi%l_zenith)         =-nvind         
-  ssmi(iobs,idx_ssmi%l_orbit)          = vals(i_005040)
-  ssmi(iobs,idx_ssmi%l_typesurf)       = vals(i_013040)
-  ssmi(iobs,idx_ssmi%l_vertsign)       = -nvind
-  ssmi(iobs,idx_ssmi%l_azimuth)        = -nvind
-!  atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
+  rad(iobs,idx_rad%r_scanline)       = vals(i_005041)
+  rad(iobs,idx_rad%r_scanpos)        = vals(i_005043)        
+  rad(iobs,idx_rad%r_orbit)          = vals(i_005040)
+  rad(iobs,idx_rad%r_typesurf)       = vals(i_013040)
 
 
 ENDDO   ! 1 to number of subsets
@@ -1229,12 +1245,12 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
   deallocate(sat)
 
-  where(ssmi(1:nrows_ssmi,1:ncols_ssmi) == rvind) 
-    ssmi(1:nrows_ssmi,1:ncols_ssmi)=-nvind
+  where( rad(1:nrows_rad,1:ncols_rad) == rvind)
+    rad(1:nrows_rad,1:ncols_rad)=-nvind
   ENDWHERE
 
-  rc = ODB_put(h, '@ssmi', ssmi, nrows_ssmi, poolno=pool_number)
-  deallocate(ssmi)
+  rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
+  deallocate(rad)
 
   rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
   deallocate(bufr)
@@ -1263,7 +1279,7 @@ else
   deallocate(errstat)
   deallocate(body)
   deallocate(sat)
-  deallocate(ssmi)
+  deallocate(rad)
   deallocate(bufr)
 !    deallocate(bufr_tables)
 ENDIF

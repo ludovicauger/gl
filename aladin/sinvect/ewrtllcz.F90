@@ -1,21 +1,5 @@
 SUBROUTINE EWRTLLCZ (KUNIT,YD_PCV)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX   ,NSPEC2G  ,NS3D     ,NS2D
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,NVA1D
-USE YEMLAP   , ONLY : NESPZERO ,NESM0G
-USE YOMMP    , ONLY : MYPROC   
-USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
- & NSEC4    ,RSEC3    ,RSEC2  
-USE YOMMSC   , ONLY : NINTLEN
-USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM_MOD
-
-#ifdef DOC
-
 !**** *EWRTLLCZ*
 
 !     Purpose.
@@ -58,13 +42,30 @@ USE CONTROL_VECTORS_COMM_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   08-Oct-2004 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX   ,NSPEC2G  ,NS3D     ,NS2D
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,NVA1D
+USE YEMLAP   , ONLY : NESPZERO ,NESM0G
+USE YOMMP    , ONLY : MYPROC
+USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
+ & NSEC4    ,RSEC3    ,RSEC2
+USE YOMMSC   , ONLY : NINTLEN
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM_MOD
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PCV 
+
 !     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IGRIB(NSPEC2G)
 INTEGER(KIND=JPIM) :: IGRIBOUT(NSPEC2G*(NS3D*NFLEVG+NS2D))
 INTEGER(KIND=JPIM) :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2SPM))
@@ -84,15 +85,18 @@ INTEGER(KIND=JPIM) :: IDIME, IERR, IOFF, IOMASTER, IPARAM, IWORD,&
  & JFIE, JLEV, JN, JNM, JSP, JM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "pregrbenc.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EWRTLLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     1. Control
 !     ----------
 
-IF (LHOOK) CALL DR_HOOK('EWRTLLCZ',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' >> Sub EWRTLLCZ <<'')')
 WRITE(NULOUT,'('' - write to unit = '',I10)') KUNIT
 

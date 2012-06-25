@@ -1,0 +1,70 @@
+%manual
+DESCRIPTION
+
+  update_psbias - Run Ps BIAS update
+
+DEPENDS ON
+
+  ifsvar and snow
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This task can be rerun.
+
+METAPPS
+
+  Task gets data from previous cycle.  Data is also stored in ecfs.
+  If problems with PSBIAS data from last cycle, can use cycle before that and so
+  on for the last five days.
+
+  Can rerun whole of analysis family but not recommended (after restarting ODB)
+  - too time consuming.
+
+  if message "*** Error in routine "hdr_body_update>" (thread#  1)"
+    appears this is due to missing data from obs/get.sms tasks.
+
+%end
+%include <qsub.h>
+# QSUB -lT 600
+# QSUB -lt 600
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/odbclean  <<\_eof_odbclean
+%include <odbclean>
+_eof_odbclean
+
+cat  >$TMPDIR/update_psbias  <<\_eof_update_psbias
+%include <update_psbias>
+_eof_update_psbias
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+#========================================================================
+#  Run the script to execute Ps BIAS update
+#========================================================================
+
+update_psbias
+
+ls -l 
+
+%include <endt.h>
+%include <step2.h>

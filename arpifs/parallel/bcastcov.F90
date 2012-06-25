@@ -43,6 +43,7 @@ ALLOCATE(zbuf(ilen))
 
 ! Pack data
 ! ---------
+CALL GSTATS(1876,0)
 IF (MYPROC==kproc) THEN
   ioff=0
   ii=(klev+1)*(klev+1)*(ksmax+1)
@@ -63,14 +64,20 @@ IF (MYPROC==kproc) THEN
 
   IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error packing')
 ENDIF
+CALL GSTATS(1876,1)
 
 ! Broadcast data on all PEs
 ! -------------------------
 itag=MTAGFCE+1
+CALL GSTATS_BARRIER(921)
+CALL GSTATS(920,0)
 CALL MPL_BROADCAST(ZBUF,KROOT=kproc,KTAG=itag,CDSTRING='BCASTCOV:')
+CALL GSTATS(920,1)
+CALL GSTATS_BARRIER2(921)
 
 ! Unpack data
 ! -----------
+CALL GSTATS(1876,0)
 IF (MYPROC/=kproc) THEN
   ioff=0
   ii=(klev+1)*(klev+1)*(ksmax+1)
@@ -95,6 +102,7 @@ IF (MYPROC/=kproc) THEN
 
   IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error unpacking')
 ENDIF
+CALL GSTATS(1876,1)
 
 DEALLOCATE(zbuf)
 

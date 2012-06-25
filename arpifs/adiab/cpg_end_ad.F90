@@ -1,7 +1,7 @@
 SUBROUTINE CPG_END_AD( &
  !---------------------------------------------------------------------
  ! - INPUT in TL code.
- & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,PGM, &
+ & KST,KEND,KSTC,KENDC,KSTGLO,PGM, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT in TL code.
  & PGFL,PGMV,PGMVS)
@@ -34,7 +34,6 @@ USE YOMGMV
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
-!        KPCT      : packet number.
 !        KSTGLO    : global offset.
 !        PGM       : mapping factor.
 
@@ -81,7 +80,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)

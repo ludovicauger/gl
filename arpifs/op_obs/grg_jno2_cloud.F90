@@ -124,6 +124,7 @@ REAL(KIND=JPRB) :: ZSZA(KPROMA),ZSZA_H(KPROMA),ZSOl(KPROMA)
 IF (LHOOK) CALL DR_HOOK('GRG_JNO2_CLOUD',0,ZHOOK_HANDLE)
     
 
+ZSZA(:)=0._JPRB
 !*       1.   Convert solar elevation to SZA
 DO JL=KSTART,KPROF
   IF (ZSOL(JL) == RMDI) ZSOL(JL)=45.0_JPRB  !Set missing SOE values to 45 deg
@@ -134,6 +135,7 @@ ENDDO
 
 !*       2.   COMPUTE J(NO2)
 
+zv3_du(:,:)=0._JPRB
 DO JLEV=1,KFLEV
   DO JL=KSTART,KPROF
 

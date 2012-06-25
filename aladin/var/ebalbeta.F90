@@ -22,6 +22,7 @@ SUBROUTINE EBALBETA(PVOR,PZZP)
 !      ------
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !                                + cleanings
+!    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -32,10 +33,14 @@ USE YEMLAP   , ONLY : NCPL4M   ,NPME    ,RLEPINM  ,NESM0
 USE YOMJG    , ONLY : NPSMAX  ,SCORI_R ,SCORI_I
 USE YEMDIM   , ONLY : NISNAX
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZP(NFLSUR,NSPEC2) 
+
+!    -------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN, IN, IP, JLEV
 
@@ -53,10 +58,12 @@ REAL(KIND=JPRB) :: ZZZP_RI(NFLSUR,0:NSMAX,0:NMSMAX)
 REAL(KIND=JPRB) :: ZZZP_II(NFLSUR,0:NSMAX,0:NMSMAX)
 REAL(KIND=JPRB) :: ZZZP(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!REAL_B :: PZR(NGPTOT)
+
+!    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
+!    -------------------------------------------------------------------
 
 !  INITIALISATION
-IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
 ZPVOR_R  =0.0_JPRB
 ZPVOR_I  =0.0_JPRB
 ZPVOR_RR =0.0_JPRB
@@ -166,5 +173,6 @@ ENDDO
 
 !CALL ESPEREE(NFLSUR,1,PZZP,PZR)
 
+!    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALBETA',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALBETA

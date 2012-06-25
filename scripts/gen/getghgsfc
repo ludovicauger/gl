@@ -1,0 +1,160 @@
+:
+#getghgsfc        version:  20100630
+set -euxv
+ 
+#=======================================================================
+#
+#     Script getghgsfc
+#     -------------
+#
+#     Purpose     : Retrieve GHG Surface flux GRIB data from ECFS
+#     -------
+#
+#     Usage       : getghgsfc  
+#
+#     Parameters :  -r resol
+#
+#=======================================================================
+set +v
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
+
+resol=213
+gtype=_2
+errflg=0
+
+USAGE="Usage: getghgsfc -r resol "
+while getopts r: option
+do
+   case $option in
+   r)  resol=$OPTARG;;
+   \?)  errflg=1;;
+   esac
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 2
+fi
+
+if [ $resol -eq 95 -o $resol -eq 159 -o $resol -eq 255 -o $resol -eq 319 -o \
+     $resol -eq 511 -o $resol -eq 639 ] ; then
+  gtype='l_2'
+fi
+
+#=============================================================
+#
+# here we prepare all the grib we may need to describe the
+# diurnal cycle of the biosphere during the execution of the
+# model -
+# grib files for the diurnal cycle are given every 3 hours
+#
+# only two years (2002 and 2003 are available for the biosphere model)
+#=============================================================
+
+if [[ $FSFAMILY = /fc || $FSFAMILY = /gfc ]] ; then
+  FLUXLENGTH=$FCLENGTH
+else
+  FLUXLENGTH=$WINDOW_LENGTH_4D
+fi
+
+
+# a large margin of 6 hours before the initial date and after the end date
+# of the model is set for security
+
+init_date_YYYYMM=`newdate $BASETIME -6 | cut -c1-6`
+bio_daybeg=`newdate $BASETIME -6 | cut -c5-8`
+
+beg_year=`echo ${init_date_YYYYMM} | cut -c1-4`
+
+if [ $beg_year -lt $NCO2CLIMYY1 ] ; then
+  beg_year=$NCO2CLIMYY1
+elif [ $beg_year -gt $NCO2CLIMYY2 ] ; then
+  beg_year=$NCO2CLIMYY2
+fi
+
+bio_init_date=${beg_year}${bio_daybeg}
+
+beg_date_YYYYMM=`echo ${bio_init_date} | cut -c1-6`
+
+
+if [ ! -f $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype ] ; then
+ [ -f *CO2NBF_grib* ] && /bin/rm *CO2NBF_grib*
+  ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/${beg_date_YYYYMM}_cpio_CO2NBF_gribs $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+fi
+
+cpio -iv < $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+
+let LENGTHTOT=$FLUXLENGTH+6
+
+end_date_YYYYMM=`newdate $BASETIME +$LENGTHTOT | cut -c1-6`
+bio_dayend=`newdate $BASETIME +$LENGTHTOT | cut -c7-8`
+
+bio_end_date=${end_date_YYYYMM}${bio_dayend}
+
+year=`echo ${end_date_YYYYMM} | cut -c1-4`
+month=`echo ${end_date_YYYYMM} | cut -c5-6`
+
+if [ $year -lt $NCO2CLIMYY1 ] ; then
+  end_date_YYYYMM=${NCO2CLIMYY1}${month}
+elif [ $year -gt $NCO2CLIMYY2 ] ; then
+  end_date_YYYYMM=${NCO2CLIMYY2}${month}
+fi
+
+  if [ -f 20030315_5_CO2NBF_grib ] ; then
+    rm -f 20030315_5_CO2NBF_grib
+    grib_set -s hour=13 20030315_4_CO2NBF_grib 20030315_5_CO2NBF_grib
+  fi
+if [ ${end_date_YYYYMM} -ne ${init_date_YYYYMM} ] ; then
+
+  bio_end_date=${end_date_YYYYMM}${bio_dayend}
+
+  if [ ! -f $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype  ] ; then
+    ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/${end_date_YYYYMM}_cpio_CO2NBF_gribs $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype
+  fi
+
+  cpio -iv < $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+fi
+
+bio_end_date=${end_date_YYYYMM}${bio_dayend}
+
+bio_date=${bio_init_date}
+
+[ -f CO2NBF_GRIB ] && /bin/rm CO2NBF_GRIB 
+
+if [ ${bio_date} -gt ${bio_end_date} ] ; then
+  let bio_date_mod=${bio_date}-10000 
+else 
+  bio_date_mod=${bio_date}
+fi
+
+while [ ${bio_date_mod} -le ${bio_end_date} ] ; do
+ MMDD=`echo ${bio_date_mod} | cut -c5-8`
+ cat *${MMDD}_CO2NBF_*${resol} >> CO2NBF_GRIB
+ if [[ $((year %% 4)) -eq 0 && ${MMDD} -eq '0228' ]] ; then
+   cat *0229_CO2NBF_*${resol} >> CO2NBF_GRIB
+   bio_date_mod=`newdate -D ${bio_date_mod} +1`
+ elif [[ $((year %% 4)) -eq 0  && ${MMDD} -eq '0229' ]] ; then
+   bio_date_mod=${beg_year}0301
+ else
+   bio_date_mod=`newdate -D ${bio_date_mod} +1`
+ fi
+done
+
+#===================================
+#
+#  CO2 data to a climate file
+#
+#===================================
+
+cat CO2NBF_GRIB > $WDIR/CO2CLIM${EXPVER}INIT_${resol}
+
+[ -f CO2NBF_GRIB ] && /bin/rm CO2NBF_GRIB
+
+exit

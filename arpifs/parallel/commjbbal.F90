@@ -17,7 +17,7 @@ SUBROUTINE COMMJBBAL(KLEV,KSMAX,KSPEC2,PFACT1,PFACT2,PSDIV,PSTPS,PSO3)
 
 !     Externals:
 !     ---------
-!        MPL_BARRIER, MPL_BROADCAST -  communication interface
+!        MPL_BROADCAST -  communication interface
 !     Author.
 !     -------
 !        F. Bouttier and M. Hamrud  *ECMWF*
@@ -42,7 +42,7 @@ USE YOMMP    , ONLY :   MYPROC
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMJG    , ONLY : SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBO3
-USE MPL_MODULE, ONLY : MPL_BARRIER, MPL_BROADCAST
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 

@@ -1,7 +1,5 @@
 SUBROUTINE XUTRII(KS,PS,KND)
 
-#ifdef DOC
-
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 !  FONCTION REALISEE
@@ -40,8 +38,6 @@ SUBROUTINE XUTRII(KS,PS,KND)
 !    From XUTRII written by X.VILTART (SEPTEMBRE 85)
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

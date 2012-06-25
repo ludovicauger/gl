@@ -11,7 +11,7 @@ logical, save :: obsproc_init_done = .FALSE.
 INTEGER(KIND=JPIM) :: IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE
 INTEGER(KIND=JPIM) :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 INTEGER(KIND=JPIM) :: IREQ(2), IRQLEN, IRQ(0), RQV(0), iret, ion
-logical :: LL_canari, LL_increm, LL_opened
+logical :: LL_opened
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OBSPROC_INIT',0,ZHOOK_HANDLE)
 if (.not. obsproc_init_done) then
@@ -25,9 +25,6 @@ if (.not. obsproc_init_done) then
   if (ODBMP_myproc <= 1) then
     write(ion,*) '*** OBSPROC_INIT ***'
   endif
-
-  LL_canari = .FALSE.
-  LL_increm = .TRUE.
 
   call SUNUMC1(ion) 
 
@@ -66,7 +63,7 @@ if (.not. obsproc_init_done) then
   call SETCOMCM(ion)
   call SUVNMB(ion)
   call SUCMOCTP(ion)
-  call SUCMA(LL_increm, LL_canari, +abs(MDIDB))
+  call SUCMA(+abs(MDIDB))
 
   obsproc_init_done = .TRUE.
 endif

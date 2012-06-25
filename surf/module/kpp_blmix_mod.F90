@@ -315,9 +315,12 @@ DO JL = KIDIA, KFDIA
 !    ------------------------------
     DO JZ = 1, KLEVO
       IF( JZ < KBL(JL) ) THEN
-        PDIFM(JL,JZ) = ZBLMC(JL,JZ,1)
-        PDIFS(JL,JZ) = ZBLMC(JL,JZ,2)
-        PDIFT(JL,JZ) = ZBLMC(JL,JZ,3)
+!        PDIFM(JL,JZ) = ZBLMC(JL,JZ,1)
+!        PDIFS(JL,JZ) = ZBLMC(JL,JZ,2)
+!        PDIFT(JL,JZ) = ZBLMC(JL,JZ,3)
+         PDIFM(JL,JZ) = MAX(ZBLMC(JL,JZ,1),PDIFM(JL,JZ))  !Y.T. 05/04/2009
+         PDIFS(JL,JZ) = MAX(ZBLMC(JL,JZ,2),PDIFS(JL,JZ))
+         PDIFT(JL,JZ) = MAX(ZBLMC(JL,JZ,3),PDIFT(JL,JZ))
       ELSE
         PGHAT(JL,JZ) = 0.0_JPRB
       ENDIF

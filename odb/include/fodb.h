@@ -548,6 +548,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
         do j=1,icols-icols_aux
           if (iaggrfuncflag(j) > 0) then ! i.e. has aggregate functions
             jj = grpsta(i+1)-grpsta(i)
+! bug fixed 21/10/08 AF            dtmp(1:jj,1) = d(index_aggr(grpsta(i):grpsta(i+1)),j)
             dtmp(1:jj,1) = d(index_aggr(grpsta(i):grpsta(i+1) -1),j)
             if (iphase_id == 1 .or. colidx(j) == j) then
               i2nd = 1
@@ -1351,7 +1352,7 @@ if (nrows_in > 0) then
        & inumcols >= inumt .and. &
        & .not. OML_IN_PARALLEL()) ! Prevents nested OpenMP & too short loops/too few columns
 !$OMP PARALLEL PRIVATE(j,jj,zbuf,ZHOOK_HANDLE_OMP) IF (LLomp_okay)
-! IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,0,ZHOOK_HANDLE_OMP)
+  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,0,ZHOOK_HANDLE_OMP)
   allocate(zbuf(nrows_in))
 !$OMP DO SCHEDULE(DYNAMIC,1)
   do jj=1,inumcols
@@ -1361,7 +1362,7 @@ if (nrows_in > 0) then
   enddo
 !$OMP END DO
   deallocate(zbuf)
-! IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,1,ZHOOK_HANDLE_OMP)
+  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,1,ZHOOK_HANDLE_OMP)
 !$OMP END PARALLEL
   deallocate(ctrlw_index, icols)
 endif

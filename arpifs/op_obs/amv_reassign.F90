@@ -1,6 +1,4 @@
-SUBROUTINE AMV_REASSIGN(kdlen,klen,kobstype,kgrp,porog,presh5,presf5,   &
- & pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5,ptstar5,   &
- & pt05,plnpr5,palph5,plat,plon,pu,pv,pdp)  
+SUBROUTINE AMV_REASSIGN(kdlen,klen,kgrp,plat,plon,pdp)  
 
 !**** *AMV_REASSIGN - Performs the pressure reassignment for AMV/SATOBs
 
@@ -16,23 +14,7 @@ SUBROUTINE AMV_REASSIGN(kdlen,klen,kobstype,kgrp,porog,presh5,presf5,   &
 !     -------------------
 !     kdlen     = First dimension: Max number of observations, this set
 !     klen      = Actual number of obs, this set
-!     kobstype  = Observation type
 !     kgrp      = Number of satob group 
-!     porog     = Orography at obs points [m]
-!     presh5    = Model half level pressure at obs points [Pa]
-!     presf5    = Model full level pressure at obs points [Pa]
-!     pxp5, pxpd5 = Intermediate variables 
-!     puf5,pvf5 = Model u,v-wind component profiles at obs points [m/s]
-!     ptf5      = Model temperature profiles at obs points [m/s]
-!     pqf5      = Model moisture profiles at obs points [kg/kg]
-!     po3f5     = Model ozone profiles at obs points
-!     pclwf5    = Model cloud liquid water profiles at obs points [kg/kg]
-!     pciwf5    = Model cloud ice water profiles at obs points [kg/kg]
-!     pccf5     = Model cloud fraction profiles at obs points [1]
-!     ptstar5   = Surface temperature [K]
-!     pt05      = Surface temperature [K]
-!     plnpr5    = LOG. of the ratio of pressure 
-!     palph5    = Coefficients of the hydrostatics 
 !     plat,plon = Latitude/longitude of obs points [deg]
 !     pu,pv     = u, v wind component of AMV [m/s]
 !     pdp       = Originally assigned pressure of AMV [Pa]
@@ -41,16 +23,11 @@ SUBROUTINE AMV_REASSIGN(kdlen,klen,kobstype,kgrp,porog,presh5,presf5,   &
 
 !**   METHOD
 !     ------
-!     amv_reassign calls amv_get_preds to calculated the predictors.
-!     It then selects the requested predictors (given by their names 
+!     amc_reassign selects the requested predictors (given by their names 
 !     in tpc_info) and calculates the reassignment based on these.
 !     amv_reassign can deal with multiple observations, but it assumes that all
 !     AMVs provided use the same reassignment model given by 
 !     SATOBGRP_TABLE(KGRP)%ipcor.
-
-!**   EXTERNALS
-!     ---------
-!     amv_get_preds - calculate the predictors
 
 !**   MODIFICATIONS
 !     -------------
@@ -62,7 +39,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomtvrad, ONLY : satobgrp_table
 USE yom_amv_reassign, ONLY : tpc_info, npc_info
 USE yomlun   , ONLY : nulout
-USE yomdim   , ONLY : nflevg, nppm
 USE yomdb
 USE yomancs  , ONLY : rmdi
 
@@ -72,35 +48,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Number of obs in set
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP ! Correction model to be used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) ! Model half level pressure [Pa]
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) ! Model full level pressure [Pa]
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP5(KDLEN,0:NFLEVG,NPPM) ! Intermediate values
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD5(KDLEN,0:NFLEVG,NPPM) ! Intermediate values
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KDLEN,0:NFLEVG) ! Model U [m/s]
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KDLEN,0:NFLEVG) ! Model V [m/s]
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTF5(KDLEN,0:NFLEVG) ! Model temperature [K]
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQF5(KDLEN,0:NFLEVG) ! Model humidity [kg/kg]
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO3F5(KDLEN,0:NFLEVG) ! Model ozone
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLWF5(KDLEN,0:NFLEVG) ! Cloud liquid water
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCIWF5(KDLEN,0:NFLEVG) ! Cloud ice 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCF5(KDLEN,0:NFLEVG) ! Cloud cover
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAR5(KDLEN) ! T*
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT05(KDLEN) ! T0
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KDLEN,NFLEVG) ! Log of the ratio of pressure
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KDLEN,NFLEVG) ! Coefficients of the hydrostatics
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KDLEN) ! Latitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU(KDLEN) ! U of AMV/SATOB
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV(KDLEN) ! V of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDP(KDLEN) ! Assigned/reassigned pressure of obs [Pa]
 
 !----------------------------------------------------------------------
 
-REAL(KIND=JPRB), PARAMETER                     :: zsatalt = 35800000.0_JPRB  ! [m]
-REAL(KIND=JPRB), PARAMETER                     :: zsatlat = 0.0_JPRB
 
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpreds    ! Predictors needed
 REAL(KIND=JPRB), DIMENSION(kdlen)              :: zp        ! Original pressure
@@ -110,8 +64,6 @@ INTEGER(KIND=JPIM)                             :: jpred, jcor
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
-
-#include "amv_get_preds.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -145,14 +97,6 @@ ELSEWHERE
 ENDWHERE
 
 jcor = satobgrp_table(kgrp)%ipcor
-
-!*       2   Calculate predictors
-!            --------------------
-
-CALL amv_get_preds(kdlen,klen,kobstype,zsatlat,tpc_info(jcor)%sat_lon,&
- & zsatalt,porog, &
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5, &
- & ptstar5,pt05,plnpr5,palph5,plat,plon,pu,pv,zp)  
 
 !*       3   Select predictors needed
 !            ------------------------
@@ -194,7 +138,7 @@ IF(tpc_info(jcor)%npreds > 0)THEN
     CASE ('shear')
       zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_SHEAR_AT_SATOB)
     CASE ('zenith')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_ZENITH_AT_SATOB)
+      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_ZENITH_AT_SAT)
     CASE DEFAULT
       WRITE(nulout,*) 'ERROR amv_reassign: Unimplemented predictor name: '//&
        & TRIM(tpc_info(jcor)%pred_name(jpred))  

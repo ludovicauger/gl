@@ -1,4 +1,4 @@
-SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREAL)
+SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,PREAL)
 
 !**** *INCGPF*  - include 2-D fields into array/workfile
 
@@ -18,7 +18,6 @@ SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREAL)
 !        KFIELDS   - number of fields to include into wrk file
 !        PGPBUF    - memory buffer ( used in case of no real IO)
 !        KFLDPTP   - array of field pointers for inclusion
-!        KSTAF     - first field to be included
 !        PREAL     - included fields (output)
 
 !        Implicit arguments : 
@@ -62,11 +61,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 TYPE(GRIDPOINT_BUFFER),INTENT(INOUT) :: YD_PGPBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP(YD_PGPBUF%IFIELDS) 
-INTEGER(KIND=JPIM)               :: KSTAF ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(NGPTOT,KFIELDS) 
 REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 
-INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
+INTEGER(KIND=JPIM) :: IEND, IST, JF, JKGLO, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2rdg.intfb.h"
@@ -79,19 +77,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('INCGPF',0,ZHOOK_HANDLE)
 IST=1
-IPCT=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IF (KFIELDS /= YD_PGPBUF%IFIELDS) THEN
     !           Read the fields that will not be overwritten
-    CALL SC2RDG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+    CALL SC2RDG(YD_PGPBUF,JKGLO,IST,IEND,ZGPP)
   ENDIF
   DO JF=1,KFIELDS
     DO JROF=IST,IEND
       ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
     ENDDO
   ENDDO
-  CALL SC2WRG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  CALL SC2WRG(YD_PGPBUF,JKGLO,IST,IEND,ZGPP)
 ENDDO
 
 !     ------------------------------------------------------------------

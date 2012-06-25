@@ -20,24 +20,20 @@ IMPLICIT NONE
 
 !     INPUTS
 !     ------
-! 
 ! kIS                  : LEGENDRE COEFFICIENT
 ! PRM(-KMU:KMU)       : GAUSSIAN ANGLES FOR THE ZENITH
 ! PBETAL(KNT,KNANG+1) : COEFFICIENTS OF LEGENDRE POLYNOM
 
 !     OUTPUTS
 !     -------
-
 ! PXPL(-KMU:KMU)          :
 ! PBP(KNT,0:KMU,-KMU:KMU) :
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SOURCE
 !     ------

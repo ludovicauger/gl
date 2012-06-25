@@ -49,6 +49,8 @@ USE YEMMP    , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&
  & NEALLNS   ,NEPTRNS  
 USE YOMLUN   , ONLY : NULOUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IK, IL, IND, JA, JN, JNLOC, JJ
@@ -57,9 +59,11 @@ INTEGER(KIND=JPIM) :: IC(NPRTRW), IMYNS(NSMAX+1)
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!  Allocate pointer arrays used in this routine
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!  Allocate pointer arrays used in this routine
 ALLOCATE(NUEMPP(NPRTRW))
 ALLOCATE(NEPROCN(0:NSMAX))
 ALLOCATE(NEALLNS(NSMAX+1))
@@ -136,5 +140,6 @@ IF (LLP) THEN
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMPVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMPVAR

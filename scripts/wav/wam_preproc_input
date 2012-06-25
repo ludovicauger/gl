@@ -1,0 +1,24 @@
+ &NALINE
+ CLINE=" PREPROC INPUT "
+ ML= ${WAMNFRE},
+ KL= ${WAMNANG},
+ FR1= ${fr1},
+ IFRE1= ${ifre1},
+ IRGG= ${irgg},
+ XDELLA= ${xdella},
+ XDELLO= ${xdella},
+ AMOSOP= ${amosop},
+ AMONOP= ${amonop},
+ AMOWEP= ${amowep},
+ AMOEAP= ${amoeap},
+ DEPTHA= ${deptha},
+ LAQUA=${laqua},
+ LLOBSTRCT=${llobstrct},
+ IFORM=  1
+ ITEST=  2,
+ ITESTB= 4,
+ IBOUNC= 0,
+ IBOUNF= 0,AMOSOC= 0.0,AMONOC= 0.0 AMOWEC= 0.0,AMOEAC= 0.0
+ CLDOMAIN='${cldomain}'
+ /
+

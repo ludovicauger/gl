@@ -103,6 +103,9 @@ C
       RQV(I)=RVIND
       KRQ(I)=NVIND
  102  CONTINUE
+      DO I=1,JKEY
+        KEY(I)=0
+      END DO
 C
 C     INPUT FILE NAMES
 C

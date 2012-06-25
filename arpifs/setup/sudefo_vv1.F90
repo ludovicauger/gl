@@ -1,7 +1,5 @@
 SUBROUTINE SUDEFO_VV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
 
-#ifdef DOC
-
 !**** *SUDEFO_VV1*  - Routine to initialize default values of vertical coordinate
 
 !     Purpose.
@@ -46,7 +44,6 @@ SUBROUTINE SUDEFO_VV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
 !        L. Isaksen : 96-04-04  KFLEV=1 option added
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

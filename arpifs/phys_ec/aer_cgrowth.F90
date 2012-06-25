@@ -1,6 +1,6 @@
 SUBROUTINE AER_CGROWTH &
   &( KIDIA   , KFDIA   , KLON     , KLEV  , &
-  &  PAERPHI , PAERPHO , PITAERPHO, PTSPHY, &
+  &  PAERPHO , &
   &  PTAERPHI, PTAERPHO & 
   &)
 
@@ -17,14 +17,10 @@ SUBROUTINE AER_CGROWTH &
 
 !     SOURCE.
 !     -------
-!     
 
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2006-11-21
-
-!-----------------------------------------------------------------------
-
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,9 +40,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERPHI(KLON,KLEV), PAERPHO(KLON,KLEV), PITAERPHO(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERPHO(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAERPHI(KLON,KLEV), PTAERPHO(KLON,KLEV)
 
 

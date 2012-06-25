@@ -37,6 +37,7 @@ SUBROUTINE READOBA
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCOCTP
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LSCREEN  ,LCANARI
 USE YOMCT0B, ONLY : LECMWF
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
@@ -55,10 +56,8 @@ REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER(KIND=JPIM) :: INFO(2)
 LOGICAL :: LLP
 INTEGER(KIND=JPIM) :: IRET,ILENDDRS
-INTEGER(KIND=JPIM) :: IPT
 INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
-INTEGER(KIND=JPIM) :: ICHUNKS, JCHUNK
 character(len=20) ::  CL_dbname, CL_dbmode
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
@@ -66,11 +65,13 @@ REAL(KIND=JPRB) :: ZINFO(0)
 character(len=1) ::  CL_print_ddrs
 INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin
-INTEGER(KIND=JPIM) :: i_date, i_time, ioffset, iref0 , iref
+INTEGER(KIND=JPIM) :: i_date, i_time, iref0 , iref
 character(len=20) ::  clenv
 LOGICAL   :: LLSAVE, LLSWAPOUT
 INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
+INTEGER(KIND=JPIM) :: ii, iobstype, icodetype, inmxupd
 logical :: LLdummy
+logical :: LLfintraj_ECMA, LLsink
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -78,7 +79,12 @@ INTERFACE
 #include "putdb.h"
 #include "abortdb.h"
 #include "opendb.h"
+!*AF To be commented out for debugging purpose only closedb
+#include "closedb.h"
 #include "shuffle_odb.h"
+#include "matchupdb.h"
+#include "grid_nearest.h"
+#include "distribute_odb.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
@@ -111,7 +117,66 @@ if (CL_dbname /= ' ') then
      & ' LECFIO=',LECFIO  
   endif
 
-  if ((LSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
+  inmxupd = info(2)
+  if (LECMWF .and. .not. LSCREEN .and. CL_dbname == 'CCMA') then
+    !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
+    CALL GSTATS(1778,0)
+    call grid_nearest(.FALSE.) !LDtransform = .FALSE. 
+    CALL GSTATS(1778,1)
+    LLSAVE    = .TRUE.
+    LLSWAPOUT = .FALSE. ! to avoid I/O-burst
+    iret=0
+!*AF BEGIN CHANGES 13/04/2010
+    CALL GSTATS(1791,0)
+    CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GSTATS(1791,1)
+    if (iret > 0) then
+      inandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+      inantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
+      i_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+      i_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
+      CALL ref_time(inandat,inantim,iref0)
+      itslots= maxval(ROBHDR(1:IRET,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
+      CALL ref_time(i_date,i_time,iref)
+      ileft_margin = iref - iref0
+      i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
+! last row contains last timeslot because it is ordered in time_info.sql
+      i_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
+      CALL ref_time(i_date,i_time,iref)
+      iright_margin = iref - iref0
+      CALL GSTATS(1791,0)
+      CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+      CALL GSTATS(1791,1)
+    endif
+  
+   imxupd = -1
+    CALL GSTATS(1774,0)
+    call distribute_odb(NULOUT, CL_dbname, &
+       & LLSAVE, LLSWAPOUT, &
+       & inandat, inantim, imxupd, &
+       & ileft_margin, iright_margin, &
+       & itslots)
+    CALL GSTATS(1774,1)
+!*AF debug only    CALL CLOSEDB(.TRUE.)  
+  elseif (.not. LSCREEN .and. CL_dbname == 'ECMA') then
+!*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
+    CALL getenv('ODB_MATCHUP_DIRECT', clenv)
+    ienv = 0
+    if (clenv /= ' ') read(clenv,*) ienv
+
+    if (ienv == 1) then ! perform incore matchusink and keep database open
+      CALL getenv('MXUP_TRAJ', clenv)
+      if (clenv /= ' ') read(clenv,*) imxupd  !Max number of update
+      LLfintraj_ECMA = .TRUE. ! use ECMA for the last trajectory
+      LLsink = .TRUE. 
+      write(0,*) 'Last trajectory matchup'
+      CALL GSTATS(1777,0)
+      CALL matchupdb(-1, LLfintraj_ECMA, .FALSE., LLsink, imxupd)
+      CALL GSTATS(1777,1)
+    endif
+
+!*AF last trajectory 
+  elseif ((LSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
     CALL getenv('ODB_MERGEODB_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
@@ -156,25 +221,27 @@ if (CL_dbname /= ' ') then
       else  ! meteo-france lecture directe sur la base
         iret=0
         CALL GSTATS(1791,0)
-        CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         CALL GSTATS(1791,1)
-        inandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-        inantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
-        if (ileft_margin == 0) then
-          CALL ref_time(inandat,inantim,iref0)
-          itslots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-          i_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
-          i_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
-          CALL ref_time(i_date,i_time,iref)
-          ileft_margin = iref - iref0
-          ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
-          i_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
-          i_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
-          CALL ref_time(i_date,i_time,iref)
-          iright_margin = iref - iref0
+        if (iret > 0) then
+          inandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+          inantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
+          if (ileft_margin == 0) then
+            CALL ref_time(inandat,inantim,iref0)
+            itslots= maxval(ROBHDR(1:IRET,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
+            i_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+            i_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
+            CALL ref_time(i_date,i_time,iref)
+            ileft_margin = iref - iref0
+            i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
+! last row contains last timeslot because it is ordered in time_info.sql
+            i_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
+            CALL ref_time(i_date,i_time,iref)
+            iright_margin = iref - iref0
+          endif
         endif
         CALL GSTATS(1791,0)
-        CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
         CALL GSTATS(1791,1)
       endif
 
@@ -192,7 +259,8 @@ if (CL_dbname /= ' ') then
        & ileft_margin, iright_margin, &
        & itslots, &
        & inproca, inprocb, &
-       & idummy, LLdummy, LLdummy)  
+       & idummy, LLdummy, LLdummy, .TRUE.) !*AF last argument is true because run in IFS (to call grid_nearest) 
+
     endif ! if (ienv == 1) then ...
   endif  
 else
@@ -203,53 +271,69 @@ LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ILENDDRS = NLENCD1+NLENCD2
 
-!*          1.1   READ DDRS
+ZDDRS(1:ILENDDRS) = 0
+ZDDRS(NCD1NPU)  = inmxupd  ! We need to initialise NCD1NPU even if empty pool...
+IF (LSCREEN) THEN
+  ZDDRS(NCD1NUP) = -1
+ELSE
+  ZDDRS(NCD1NUP) = 0
+ENDIF
 
-!--ODB
-IRET = 0
-CALL GSTATS(1791,0)
-CALL GETDB('DDRS', 0, IRET, INFO, 0, ZINFO, 0, &
- & -1, -1, -1, -1, -1, -1)  
-CALL GSTATS(1791,1)
-IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
-   & IRET <  ILENDDRS) THEN  
-  WRITE(NULERR,*) 'READOBA: ',' IRET=',IRET ,' ILENDDRS=',ILENDDRS
-  CALL ABORTDB('READOBA','PROBLEM READING DDRS FROM ODB',IRET)
+CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0, &
+         & -1, -1, -1, -1, -1, -1)  
+
+IF (IRET > 0) THEN
+  ZDDRS(NCD1OD)   = ROBHDR(1, MDB_ANDATE_AT_DESC)
+  ZDDRS(NCD1OT)   = ROBHDR(1, MDB_ANTIME_AT_DESC)
+  ZDDRS(NCD1TSL_NUMSLOTS) = ROBHDR(1, MDB_NUMTSL_AT_DESC)  ! to get the total number of timeslots
+  if (CL_dbname == 'ECMA') then
+    ZDDRS(NCD1NPU)  = ROBHDR(1, MDB_MXUP_TRAJ_AT_DESC) ! to get the number of planned updates 
+  else
+    ZDDRS(NCD1NPU)  = inmxupd   ! for CCMA max number of update from ODB was used
+  endif
+  IRET=0
+  CALL PUTDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0)
 ENDIF
-ZDDRS(1:ILENDDRS) = ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS)
-ICHUNKS=IRET/ILENDDRS
-DO JCHUNK=2,ICHUNKS
-  IPT = ILENDDRS * (JCHUNK - 1)
-  ZDDRS(NCD1DR)   = ZDDRS(NCD1DR)   + ROBDDR(IPT + NCD1DR, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1MR)   = MAX(ZDDRS(NCD1MR), ROBDDR(IPT + NCD1MR, MDB_BULKDATA_AT_DDRS))
-  ZDDRS(NCD1RM)   = MAX(ZDDRS(NCD1RM), ROBDDR(IPT + NCD1RM, MDB_BULKDATA_AT_DDRS))
-  ZDDRS(NCD1MOT)  = MAX(ZDDRS(NCD1MOT), ROBDDR(IPT + NCD1MOT, MDB_BULKDATA_AT_DDRS))
-  ZDDRS(NCD1TO)   = ZDDRS(NCD1TO)   + ROBDDR(IPT + NCD1TO, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NSY)  = ZDDRS(NCD1NSY)  + ROBDDR(IPT + NCD1NSY, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NAI)  = ZDDRS(NCD1NAI)  + ROBDDR(IPT + NCD1NAI, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NSA)  = ZDDRS(NCD1NSA)  + ROBDDR(IPT + NCD1NSA, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NDB)  = ZDDRS(NCD1NDB)  + ROBDDR(IPT + NCD1NDB, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NTE)  = ZDDRS(NCD1NTE)  + ROBDDR(IPT + NCD1NTE, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NPI)  = ZDDRS(NCD1NPI)  + ROBDDR(IPT + NCD1NPI, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NSM)  = ZDDRS(NCD1NSM)  + ROBDDR(IPT + NCD1NSM, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NT)   = ZDDRS(NCD1NT)   + ROBDDR(IPT + NCD1NT, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NPA)  = ZDDRS(NCD1NPA)  + ROBDDR(IPT + NCD1NPA, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1SC)   = ZDDRS(NCD1SC)   + ROBDDR(IPT + NCD1SC, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NLM)  = ZDDRS(NCD1NLM)  + ROBDDR(IPT + NCD1NLM, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NSSM) = ZDDRS(NCD1NSSM) + ROBDDR(IPT + NCD1NSSM, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NAT)  = ZDDRS(NCD1NAT)  + ROBDDR(IPT + NCD1NAT, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NRO3) = ZDDRS(NCD1NRO3) + ROBDDR(IPT + NCD1NRO3, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1AL)   = ZDDRS(NCD1AL)   + ROBDDR(IPT + NCD1AL, MDB_BULKDATA_AT_DDRS)
-!   ZDDRS() = ZDDRS() + ROBDDR(IPT + , MDB_BULKDATA_AT_DDRS)
-ENDDO
-IRET = 0
-CALL GSTATS(1791,0)
-CALL PUTDB('DDRS', 0, IRET, INFO, 0, ZINFO, 0)
-CALL GSTATS(1791,1)
-IF(IRET /= ICHUNKS * ILENDDRS) THEN
-  WRITE(NULERR,*) 'READOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS,' ICHUNKS=',ICHUNKS
-  CALL ABORTDB('READOBA','PROBLEM WITH PUTDB',IRET)
+
+CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0, &
+         & -1, -1, -1, -1, -1, -1)  
+
+IF (IRET > 0) THEN
+  
+  ZDDRS(NCD1DR)   = IRET ! total number of reports for the pools of the PE
+  ZDDRS(NCD1MOT)  = maxval(ROBHDR(1:IRET,MDBOTP))            ! max(obstype)
+  ZDDRS(NCD1TO)   = ZDDRS(NCD1DR)
+  DO ii=1, IRET
+    iobstype = ROBHDR(ii, MDBOTP) 
+    IF (iobstype == NSYNOP)  ZDDRS(NCD1NSY)  =  ZDDRS(NCD1NSY) + 1
+    IF (iobstype == NAIREP)  ZDDRS(NCD1NAI)  =  ZDDRS(NCD1NAI) + 1
+    IF (iobstype == NSATOB)  ZDDRS(NCD1NSA)  =  ZDDRS(NCD1NSA) + 1
+    IF (iobstype == NDRIBU)  ZDDRS(NCD1NDB)  =  ZDDRS(NCD1NDB) + 1
+    IF (iobstype == NTEMP)   ZDDRS(NCD1NTE)  =  ZDDRS(NCD1NTE) + 1
+    IF (iobstype == NPILOT)  ZDDRS(NCD1NPI)  =  ZDDRS(NCD1NPI) + 1
+    IF (iobstype == NPAOB)   ZDDRS(NCD1NPA)  =  ZDDRS(NCD1NPA) + 1
+    IF (iobstype == NSCATT)  ZDDRS(NCD1SC)   =  ZDDRS(NCD1SC)  + 1
+    IF (iobstype == NLIMB)   ZDDRS(NCD1NLM)  =  ZDDRS(NCD1NLM) + 1
+! SATEM obstype
+    IF (iobstype == NSATEM) THEN
+      icodetype = ROBHDR(ii,MDB_CODETYPE_AT_HDR)
+      if (icodetype == NSTMCD .or. icodetype == NSTOVS) then
+        ZDDRS(NCD1NSM)  =  ZDDRS(NCD1NSM) + 1
+      ELSEIF (icodetype == NGTHR2.or. icodetype == NGTHR1) then
+        ZDDRS(NCD1NT)   =  ZDDRS(NCD1NT) + 1
+      ELSEIF (icodetype == NGTHRB)                     then
+        ZDDRS(NCD1NAT)  =  ZDDRS(NCD1NAT) + 1
+      ELSEIF (icodetype == NSSMI.or. icodetype == NSMOS .or. icodetype == NTCWC) then
+        ZDDRS(NCD1NSSM) =  ZDDRS(NCD1NSSM) + 1
+      ELSEIF (icodetype == NSTRO3 )                    then
+        ZDDRS(NCD1NRO3) =  ZDDRS(NCD1NRO3) + 1
+      ENDIF
+    ENDIF
+  ENDDO
 ENDIF
+
+IRET=0
+CALL PUTDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0)
 
 IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(MOBDD1(NLEND1I))

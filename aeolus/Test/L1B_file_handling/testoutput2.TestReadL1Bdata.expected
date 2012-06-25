@@ -1,6 +1,8 @@
  initialising L1B HDR datastructure ...
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002.HDR
  copying items to the FH datastructure
  copying items to the MPH datastructure
@@ -56,6 +58,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  all L1B headers have been read succesfully
  This L1B file contains:             2  BRC's
  Reading L1B file, BRC =             1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             1
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             1
@@ -206,9 +212,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            67
+ lat,lon:     -37468335    278763775
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Reading L1B file, BRC =             2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             2
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             2
@@ -359,6 +371,8 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            67
+ lat,lon:     -35682501    278222072
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Deleting L1B datastructure

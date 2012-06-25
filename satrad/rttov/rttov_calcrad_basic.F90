@@ -73,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCRAD_BASIC',0,ZHOOK_HANDLE)
   Do i = 1, nchannels
-     If ( tb(i) /= RMDI ) Then
+     If ( tb(i) /= RMDI .And. tb(i) > 2._JPRB .And. tb(i) < 700._JPRB) Then
        chan = channels(i)
        t_effective = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * tb(i)
        rad(i) = coeffs%planck1(chan) / &

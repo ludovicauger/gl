@@ -65,7 +65,7 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KSUB
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPA3(NFLSUR,NSPEC2,NS3D) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPD2D(NSPEC2,NFD2D) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPA1(NFLEVL,2)
-LOGICAL           ,INTENT(IN) :: LDIAB
+LOGICAL           ,INTENT(IN) :: LDIAB 
 
 !     ------------------------------------------------------------------
 
@@ -142,8 +142,7 @@ ENDDO
 
 ! ky: valid at least for non-scale dependent DFI (constant ZH; ZHAV=ZH).
 !     I don't know what to put there for scale dependent DFI.
-!     Is this statement useful when LJCDFI=F?
-DFICHECK=DFICHECK+ZHAV
+IF (LJCDFI) DFICHECK(ksub)=DFICHECK(ksub)+ZHAV
 
 CALL GSTATS(1094,1)
 

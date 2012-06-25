@@ -252,7 +252,7 @@ CREATE TABLE hdr AS (
   lat pk9real,                                 //  9 LATITUDE
   lon pk9real,                                 // 10 LONGITUDE
   stalt pk9real,                               // 11 ALTITUDE
-  modoro pk9real,                              // 12 MODEL'S OROGRAPHY
+  orography pk9real,                           // 12 MODEL'S OROGRAPHY
   anemoht pk9real,                             // 13 HEIGHT OF ANEMOMETER
   baroht pk9real,                              // 14 HEIGHT OF BAROMETRE
   numlev pk1int,		   	                   // 15 No. of levels

@@ -3,6 +3,10 @@ subroutine iniglob
   ! set program global runtime parameters (here, from the namelist)
   ! and define the obs data structure (used to interface data i/o codes
   ! with the statistics code)
+  ! Modifications:
+  ! 10/2006: P. Poli	:added Desroziers estimated obs,bkg, and analysis errors
+  ! 07/2008: M. Dahoui	:added  production of statistics grided GRIB fields
+
 
 use globvar
 use obsdata
@@ -16,9 +20,9 @@ character(len=10) CL_myproc
 character(len=80) CL_filename
 
 ! namelist variables must be declared in module globvar
-namelist/namobstat/ctitle, &
-         cfbFname,cstatoutFname,cstatinFname,cgenecfgFname, &
-         cbufrcfgFname,ccodecfgFname,cstat2Fname, &
+namelist/namobstat/ctitle,cexpver,cclass,cstream, &
+         cfbFname,cuserFname,cstatoutFname,cstatinFname,cgenecfgFname,&
+         cbufrcfgFname,ccodecfgFname,cstat2Fname,cuserFbInterface, &
          lrecycle,lupdstat,lprthard,lplot,lfixaxes,lfloatxaxis,lwarning, &
          lmerge,lwritestat,lgeowrite,lfrequencyaxis, &
          loldrms,loverlay,lstdev,lwhiskers,lasciidump,lbindump,lsavemem, &
@@ -27,7 +31,8 @@ namelist/namobstat/ctitle, &
 	 odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
          lplotbias,lplotobs,lplotairsbias,lodswrite,lscatterwrite,lhovwrite, &
          lwmobufr,laddglobal,lplotglobal,lrunningmean,nstar,lplothistbias, &
-         lslimsql,lplotiasibias, loghistogram,ldatastream
+         lslimsql,lplotiasibias, loghistogram,ldatastream,lcoverage,lalldata,&
+         lgeogrib_norm,lgenopt,lalarm
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -54,12 +59,14 @@ if (myproc==1) print*,'iniglob:Reading namelist file _namelist'
 ! set defaults
 ctitle='untitled'
 cfbFname='fbconv'
+cuserFname='user_conv'
 cstatoutFname='stat.out'
 cstatinFname='stat.in'
 cstat2Fname='none'
 cgenecfgFname='general.cfg'
 cbufrcfgFname='undef'
 ccodecfgFname='bufrcodes.cfg'
+cuserFbInterface='data_interface'
 ctovsornot='not_tovs'
 lrecycle=.false.
 lmerge=.false.
@@ -91,7 +98,7 @@ lplotairsbias=.false.
 lplotiasibias=.false.
 loghistogram=.false.
 ldatastream=.false.
-              ldatastream=.true.
+ldatastream=.true.
 lodswrite=.true.
 lscatterwrite=.false.
 lhovwrite=.false.
@@ -100,7 +107,12 @@ laddglobal=.false.
 lplotglobal=.false.
 lplothistbias=.false.
 lrunningmean=.false.
+lcoverage=.false.
+lgeogrib_norm=.true.
 lslimsql=.false.
+lalldata=.false.
+lgenopt=.true.
+lalarm=.false.
 nstar=60
 humminlev=70.
 clayout='A4'
@@ -119,6 +131,7 @@ odsflagfilter=-999
 iunit=67
 iunitairs=68
 igeoid=69
+iunitiasi=70
 
 ! read namelist
 open(iunit,file='_namelist')
@@ -132,13 +145,18 @@ if (myproc==1) then
   print*,'iniglob: Input namelist values :'
   print*,'    ctitle=',trim(ctitle)
   print*,'    cfbFname=',trim(cfbFname)
+  print*,'    cuserFname=',trim(cuserFname)
   print*,'    cstatoutFname=',trim(cstatoutFname)
   print*,'    cstatinFname =',trim(cstatinFname)
   print*,'    cstat2Fname =',trim(cstat2Fname)
   print*,'    cgenecfgFname=',trim(cgenecfgFname)
   print*,'    cbufrcfgFname=',trim(cbufrcfgFname)
   print*,'    ccodecfgFname=',trim(ccodecfgFname)
+  print*,'    cuserFbInterface=',trim(cuserFbInterface)
   print*,'    ctovsornot=',trim(ctovsornot)
+  print*,'    lalldata=',lalldata
+  print*,'    lgenopt=',lgenopt
+  print*,'    lalarm=',lalarm
   print*,'    lrecycle=',lrecycle,'     lmerge=',lmerge,'     lwritestat=',lwritestat,'  lgeowrite=',lgeowrite
   print*,'    lupdstat=',lupdstat,'     lprthard=',lprthard,'   lplot=',lplot,'       lfixaxes=',lfixaxes
   print*,'    lfloatxaxis=',lfloatxaxis,'   lwarning=',lwarning,'   loldrms=',loldrms,'     loverlay=',loverlay
@@ -189,10 +207,17 @@ select case (cobsformat)
   case('CMA')
     nindef=2147483647
     rindef=-real(nindef)
+  case('USER')
+    nindef=2147483647
+    rindef=-real(nindef)
   case default
     if(lupdstat) call abor1('obstat: unrecognized obs format')
 end select
 
+! All data option is currently not available for BUFR
+if (cobsformat/='ODB') then
+  lalldata=.false.
+endif
 
 call iniitemloc
 
@@ -227,6 +252,7 @@ if (iverb>=0 .and. .not.(lplot.or.lmerge)) then
   if (myproc==1) print*,'iniglob:      sql location    item      content '
   do jj=1,nbfbk_real+nbfbk_int
     isql=isqlloc(jj)
+    if (myproc==1) print*,'iniglob:',jj,isql 
     if (myproc==1) print*,'iniglob:',jj,isql, '    ',trim(cobit(isql))
   enddo
 endif

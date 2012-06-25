@@ -949,7 +949,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
           IF(isel == 6) write(ctitle2,'(a)')'Channel = IR10.8'
           IF(isel == 7) write(ctitle2,'(a)')'Channel = IR12.1'
           IF(isel == 8) write(ctitle2,'(a)')'Channel = IR13.4'
-        ELSEIF (satellite ==171) THEN ! MTSAT
+        ELSEIF (satellite >=171 .and. satellite <= 172) THEN ! MTSAT
           IF(isel == 1) write(ctitle2,'(a)')'Channel = 10.8'
           IF(isel == 2) write(ctitle2,'(a)')'Channel = 12.0'
           IF(isel == 3) write(ctitle2,'(a)')'Channel = 6.8'

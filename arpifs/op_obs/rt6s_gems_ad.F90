@@ -43,12 +43,10 @@ IMPLICIT NONE
 
 !     OUTPUTS
 !     -------
-! 
 ! REFLET(KLON,KWL) = APPARENT REFLECTANCE AT KWL WAVELENGTH
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
@@ -129,19 +127,15 @@ IMPLICIT NONE
 
 ! CALCULATION OF GAUSS WEIGHTS AND ANGLES
 ! ---------------------------------------
-! 
-!PRINT*, 'CALLING PRE_CALC'
+
   CALL PRE_CALC(pvieang, psolang, zrp, zgp, zrm_aux, zgb, zrmu, zga, zpl, &
 &          zpsl_aux)
-!PRINT*, 'END PRE_CALC'
 
 ! CONVERTING VERTICAL DISCRETIZATION INTO ONE WITH ISO-OD LAYERS
 ! --------------------------------------------------------------
 
-!PRINT*, 'CALLING VERTDISC'
   CALL VERTDISC(pwl, ptray550_vertin, ptaer_vertin, pphasel_in, piz_in, &
 &          ztaer_vert, ztray_vert, zphasel, zpiz)
-!PRINT*, 'END VERTDISC'
 
 ! TRUNCATION OF THE PHASE FUNCTION
 ! --------------------------------
@@ -178,27 +172,24 @@ IMPLICIT NONE
       CALL PUSHREAL8(zdtdir)
       CALL PUSHREAL8ARRAY(zphasef, 27*83)
       CALL PUSHREAL8ARRAY(zrm, 51)
-!****************************************************************************************************
-!                   COMPUTATION OF ATMOSPHERIC REFLECTANCE AND TRANSMITTANCE
-!                   --------------------------------------------------------
-!****************************************************************************************************
-!PRINT*, 'CALLING DISCOM_GEMS' 
+
+! COMPUTATION OF ATMOSPHERIC REFLECTANCE AND TRANSMITTANCE
+! --------------------------------------------------------
+
       CALL DISCOM_GEMS(zphirad, zxmus, zxmuv, zrm, zgb, zrp, zrmu, zga, &
 &                 ztaer, ztray, zomega, zphasef, zpl, zpsl, zroatm, &
 &                 zdtdir, zdtdif, zutdir, zutdif, zsphal)
-!PRINT*, 'END DISCOM_GEMS'
-!****************************************************************************************************
-!                           COMPUTATION OF THE SURFACE REFLECTANCE
-!                           --------------------------------------
-!****************************************************************************************************
+
+! COMPUTATION OF THE SURFACE REFLECTANCE
+! --------------------------------------
+
       zsurfref = proc(jlon, jwl)*(zdtdir+zdtdif)*(zutdir+zutdif)/(1.-&
 &        proc(jlon, jwl)*zsphal)
-!****************************************************************************************************
-!                               FINAL CALCULATION OF REFLECTANCE
-!                               --------------------------------
-!****************************************************************************************************
+
+! FINAL CALCULATION OF REFLECTANCE
+! --------------------------------
+
       preflet(jlon, jwl) = zroatm + zsurfref
-!      PRINT*, 'APPARENT REFLECTANCE = ', jlon, preflet(jlon, jwl)
     ENDDO
   ENDDO
   zzpizb(1:klon, 0:knt, 1:kwl) = 0._JPRB

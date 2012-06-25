@@ -1,16 +1,6 @@
 SUBROUTINE SUALFOUTC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NTCMAX   ,NFLEVG
-USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
-USE YOMMP    , ONLY : MY_REGION_NS ,NFRSTLAT ,NLSTLAT
-
 !**** *SUALFOUTC - Allocations of arrays used for transmission coefficients.
-!                  ky: this routine must be included in module yomfoutc_mix.F90 later.
 
 !     Purpose.
 !     --------
@@ -46,6 +36,15 @@ USE YOMMP    , ONLY : MY_REGION_NS ,NFRSTLAT ,NLSTLAT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Feb 2010): use array RFORADTC
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NTCMAX   ,NFLEVG
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
+USE YOMMP    , ONLY : MY_REGION_NS ,NFRSTLAT ,NLSTLAT
 
 IMPLICIT NONE
 

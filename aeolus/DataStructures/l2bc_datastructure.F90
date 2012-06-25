@@ -81,7 +81,7 @@ module L2BC_DataStructure
   !      02-Jun-2008 J. de Kloe added a forgotten initialisation
   !      01-Oct-2008 J. de Kloe make a string truncation explicit to prevent
   !                             a warning from the gfortran compiler
-  !
+  !      08-Jan-2010 J. de Kloe clean-up obsolete code
   !  #]
   !  #[ modules used
 
@@ -162,192 +162,15 @@ module L2BC_DataStructure
   !  #[ Parameter and data type definitions
   implicit none
 
-! these working arrays should be renamed: IntermediateWorkingArrays
-! or something like that, and placed in a separated module.
-! They should also be merged with the L1B working arrays
-! since these also are similar intermediate values.
-
-  TYPE L2B_MieRangeGateType
-     !  #[
-
-     ! temporarily added for the sensitivity study at KNMI:
-     real(r8_) :: p ! [Pa]  value in the centre of the range-bin
-     real(r8_) :: T ! [K]   value in the centre of the range-bin
-     real(r8_) :: u ! [m/s] value in the centre of the range-bin
-     real(r8_) :: v ! [m/s] value in the centre of the range-bin
-
-     ! this type packs all elements of data that are added by the L2B processor
-     ! to a single Mie range-gate for a measurement 
-     ! (i.e. a 3.5 km accumulation of laserpulses)
-     ! (reminder: Mie = the thin spectral line caused by aerosols)
-     !
-     real(r8_) :: alt_vcog   
-     ! altitude for the vertical center of gravity for this range gate
-     !
-     ! extinction: ...
-     ! 
-     ! The calculation of extinction, Rayleigh-A, Rayleigh-B, and Mie signals
-     ! depends on the L2A processing code to be written by DLR 
-     ! from Pierre's algorithm
-     !
-     ! for our own implementation we need the following fields:
-     ! but not for mie, just for rayleigh
-     real(r8_) :: attenuation_above
-     real(r8_) :: attenuation_this_bin
-     real(r8_) :: extinction
-     !
-     real(r8_) :: backscatter_ratio
-     !
-     ! the following are the classification outputs
-     !
-     ! can be: cloud, no_cloud (later also: dust? or others?)
-     integer :: class 
-     ! note, since at this point, it is not yet sure that the Mie and
-     ! Rayleigh range-bin definitions will be identical, both should
-     ! be classified separately.
-     ! 
-     ! more precise value then the one defined in the MeasMap
-     real(r8_) :: weight 
-  END TYPE L2B_MieRangeGateType
-
-     !  #]
-
-  TYPE L2B_MieMeasurementType
-     !  #[
-     ! this type packs all elements of data that describe a Mie measurement,
-     ! i.e. a vertical profile of MieRangeGateType elements
-     !
-     integer :: nr_of_range_gates
-     TYPE(L2B_MieRangeGateType), dimension(:), pointer :: RangeGate
-  END TYPE L2B_MieMeasurementType
-     !  #]
-
-  TYPE L2B_RayleighRangeGateType
-     !  #[
-     ! this type packs all elements of data that are added by the L2B processor
-     ! to a single Rayleigh range-gate for a measurement
-     ! (i.e. a 3.5 km accumulation of laserpulses)
-     ! (reminder: Rayleigh = the wide spectral line caused by molecules)
-     !
-     ! NWP data for this meas. range bin
-     ! P and T may be needed to calculate the rayleigh backscatter 
-     ! This cannot be established until the L2A code has been examined.
-     ! If required, these should be obtained by requesting a 
-     ! weighted average of the pre-processed auxiliary meteorological data
-     !
-! REMARK: these will be the horizontally interpolated
-!         values, to be added in a later version
-     ! real(r8_) :: P ! pressure in centre of the range-bin
-     ! real(r8_) :: T ! temperature in centre of the range-bin
-
-     ! temporarily added for the sensitivity study at KNMI:
-     real(r8_) :: p ! [Pa]  value in the centre of the range-bin
-     real(r8_) :: T ! [K]   value in the centre of the range-bin
-     real(r8_) :: u ! [m/s] value in the centre of the range-bin
-     real(r8_) :: v ! [m/s] value in the centre of the range-bin
-     !
-     real(r8_) :: alt_vcog   
-     ! altitude for the vertical center of gravity for this range gate
-     !
-     real(r8_) :: calc_mol_backscatter ! can be calculated from P and T
-     real(r8_) :: calc_mol_extinction  ! can be calculated from P and T
-     !
-     ! Remarks: following Ad's email of 08-04-2005 the following changes
-     !          will probably be needed in the future:
-     ! P and T: to be interpolated or copied from the auxiliary data 
-     !          needed to calculate mol_backscatter
-     ! Rayleigh-A, Rayleigh-B: from this we will have to calculate 
-     !          the obs_rayleigh_signal_level. Maybe a simple
-     !          summation or averaging will do?
-     !
-     ! extinction: ...
-     ! 
-     ! The calculation of extinction, Rayleigh-A, Rayleigh-B, and Mie signals
-     ! depends on the L2A processing code to be written by DLR 
-     ! from Pierre's algorithm
-     !
-     ! for our own implementation we need the following fields:
-     real(r8_) :: attenuation_above
-     real(r8_) :: attenuation_this_bin
-     real(r8_) :: extinction
-     !
-     real(r8_) :: backscatter_ratio
-     ! 
-     ! the following are the classification outputs
-     !
-     ! can be: cloud, no_cloud (later also: dust? or others?)
-     integer :: class 
-     ! note, since at this point, it is not yet sure that the Mie and
-     ! Rayleigh range-bin definitions will be identical, both should
-     ! be classified separately.
-     ! 
-     ! more precise value then the one defined in the MeasMap
-     real(r8_) :: weight 
-  END TYPE L2B_RayleighRangeGateType
-     !  #]
-
-  TYPE L2B_RayleighMeasurementType
-     !  #[
-     ! this type packs all elements of data that describe a Rayleigh 
-     ! measurement, i.e. a vertical profile of RayleighRangeGateType elements
-     !
-     integer :: nr_of_range_gates
-     TYPE(L2B_RayleighRangeGateType), dimension(:), pointer :: RangeGate
-  END TYPE L2B_RayleighMeasurementType
-     !  #]
-
-  TYPE L2B_ObsRangeGateType
-     !  #[
-     ! this type packs all elements of data that describe a single range-gate
-     !
-     real(r8_) :: alt_start ! bottom altitude of this range gate
-     real(r8_) :: alt_cog   ! altitude for the center of gravity 
-                            ! for this range gate
-     real(r8_) :: alt_end   ! top altitude fo this range gate
-     ! nr_of_measurements used to construct this observation
-     integer  :: nr_of_measurements
-     ! elements describing the start/stop geolocation, for which
-     ! the hlos for this observation is determined
-     real(r8_) :: lat_start
-     real(r8_) :: lat_stop
-     real(r8_) :: lon_start
-     real(r8_) :: lon_stop
-     ! elements describing the centre of gravity, for which
-     ! the hlos for this observation is determined
-     real(r8_) :: lat_cog   
-     real(r8_) :: lon_cog   
-!     real(r8_) :: date_cog
-!     real(r8_) :: time_cog
-     ! elements describing the reference temperature and pressure,
-     ! as used for Rayleigh-Brillouin correction of the hlos
-     real(r8_) :: T_ref
-     real(r8_) :: p_ref
-     ! the final result of the L2B processor: the hlos wind component
-     real(r8_) :: hlos_cog
-  END TYPE L2B_ObsRangeGateType
-     !  #]
-
-  TYPE L2B_ObservationType
-     !  #[
-     ! this type packs all elements of data that describe an observation,
-     ! i.e. a vertical profile of RangeGateType elements, constructuted
-     ! from the array of measurement profiles, for a single class
-     ! like no_cloud, or cloud-points
-     !
-     integer :: observation_type
-     integer :: nr_of_range_gates
-     TYPE(L2B_ObsRangeGateType), dimension(:), pointer :: RangeGate
-  END TYPE L2B_ObservationType
-     !  #]
-
-! end of working arrays definition
-
   TYPE L2BC_HDR_DataType
      !  #[
 
      ! datastructures used to construct the L2B output file
+     ! TODO: phase out this element
      logical :: FH_is_available 
+     ! TODO: phase out this element
      logical :: MPH_is_available 
+     ! TODO: phase out this element
      logical :: SPH_is_available 
      TYPE(FH_type),       pointer :: FH
      TYPE(MPH_type),      pointer :: MPH
@@ -361,12 +184,12 @@ module L2BC_DataStructure
      !  #[
 
      ! this defines the nr of measurements in the current BRC
+     ! TODO: phase out this element
      integer :: nr_of_measurements
      !
      ! this defines all observations in the current BRC
+     ! TODO: phase out this element
      integer :: nr_of_observations
-     TYPE(L2B_ObservationType), dimension(:), pointer :: Obs
-     !
      !
      ! the 4 attached L2B-datasets
      TYPE(L2B_Geoloc_ADS_type),   pointer :: Geoloc_ADS
@@ -400,62 +223,6 @@ module L2BC_DataStructure
   !     everything is public in this module
   !  #]
 contains
-  !---------------------------------------------
-  subroutine Init_L2B_ObsRangeGate(ObsRangegate)
-    !  #[
-    TYPE(L2B_ObsRangeGateType), intent(out) :: ObsRangegate
-    ObsRangegate%alt_start          = missing_indicator_real
-    ObsRangegate%alt_cog            = missing_indicator_real
-    ObsRangegate%alt_end            = missing_indicator_real
-    ObsRangegate%nr_of_measurements = 0
-    !
-    ObsRangegate%lat_start          = missing_indicator_real
-    ObsRangegate%lat_stop           = missing_indicator_real
-    ObsRangegate%lon_start          = missing_indicator_real
-    ObsRangegate%lon_stop           = missing_indicator_real
-    !
-    ObsRangegate%lat_cog            = missing_indicator_real
-    ObsRangegate%lon_cog            = missing_indicator_real
-!    ObsRangegate%date_cog           = missing_date
-!    ObsRangegate%time_cog           = missing_time
-    ObsRangegate%T_ref              = missing_indicator_real
-    ObsRangegate%p_ref              = missing_indicator_real
-    ObsRangegate%hlos_cog           = missing_indicator_real
-
-  end subroutine Init_L2B_ObsRangeGate
-    !  #]
-  subroutine Init_L2B_Observation(Obs,nr_of_range_gates,error_flag)
-    !  #[
-    TYPE(L2B_ObservationType), intent(out) :: Obs     ! output
-    integer, intent(in)  :: nr_of_range_gates ! input
-    integer, intent(out) :: error_flag        ! output
-
-    ! local variables
-    integer :: i, AllocStatus
-
-    error_flag = no_error
-    Obs%observation_type = Obs_Type_undefined
-
-    Obs%nr_of_range_gates = nr_of_range_gates
-    allocate(Obs%RangeGate(nr_of_range_gates),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine InitObservations"
-       error_flag = error_allocate
-       return
-    END IF
-
-    DO i=1,Obs%nr_of_range_gates
-       call Init_L2B_ObsRangeGate(Obs%RangeGate(i))
-    END DO
-  end subroutine Init_L2B_Observation
-    !  #]
-  subroutine Delete_L2B_Observation(Obs)
-    !  #[
-    TYPE(L2B_ObservationType), intent(inout) :: Obs
-    IF (associated(Obs%RangeGate)) deallocate(Obs%RangeGate)
-
-  end subroutine Delete_L2B_Observation
-    !  #]
   !---------------------------------------------
   subroutine Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
     !  #[
@@ -520,7 +287,7 @@ contains
     logical,optional,intent(in)  :: L2C_flag        ! optional input
 
     ! local variable
-    integer :: i, AllocStatus, N_Obs0
+    integer :: AllocStatus, N_Obs0
     logical :: L2C_flag_local
 
     ! USAGE of this init subroutine:
@@ -550,24 +317,6 @@ contains
     L2BC%nr_of_observations =  N_Obs0
 
     ! init the module datastructure
-
-    IF (N_Obs0 .gt. 0) THEN
-       allocate(L2BC%Obs(N_Obs0),STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L2BC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-    ELSE
-       nullify(L2BC%Obs)
-    END IF
-
-    IF (N_Obs0 .gt. 0) THEN
-       DO i=1,N_Obs0
-          call Init_L2B_Observation(L2BC%Obs(i),N_Range_Gates0,error_flag)
-          IF (error_flag .ne. no_error) return
-       END DO
-    END IF
 
     ! the 4 attached datasets
     NullifyDataSets: IF ( (N_Meas0         .eq. 0) .and. &
@@ -691,23 +440,11 @@ contains
     logical,     optional, intent(in)  :: L2C_flag
 
     ! local variables
-    integer :: i
     logical :: L2C_flag_local
 
     ! interpret optional arugment(s)
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-    ! Delete binary data sub-structures
-
-    IF (associated(L2BC%Obs)) THEN
-       IF (L2BC%nr_of_observations > 0) THEN
-          DO i=1,L2BC%nr_of_observations
-             call Delete_L2B_Observation(L2BC%Obs(i))
-          END DO
-          deallocate(L2BC%Obs)
-       ENDIF
-    END IF
 
     ! clean up the L2B-related datasets
     IF (associated(L2BC%Geoloc_ADS)) &

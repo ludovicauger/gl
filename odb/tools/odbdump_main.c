@@ -297,7 +297,7 @@ int main(int argc, char *argv[])
 	      colinfo_t *pci = &ci[i];
 	      fprintf(fp,"%s%s:%s",
 		      separ,
-		      pci->typename,
+		      pci->type_name,
 		      pci->nickname ? pci->nickname : pci->name);
 	      separ = delim;
 	    }

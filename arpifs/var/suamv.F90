@@ -73,6 +73,7 @@ SUBROUTINE SUAMV
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yom_amv_reassign, ONLY : tpc_info, npc_info, &
@@ -86,7 +87,6 @@ USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
 USE YOMDB
-USE YOMDIMO  , ONLY : JPXVAR
 
 IMPLICIT NONE
 
@@ -150,7 +150,9 @@ JOT(NSATOB)%size=0
 !     1.1.1 ODB is asked to deliver a unique list of
 !           satid, codetype and comp_method, for obstype=satob.
 
+CALL GSTATS(1785,0)
 CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1,-1,-1,-1,-1,-1)
+CALL GSTATS(1785,1)
 
 !     1.1.2 The ROBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
@@ -194,8 +196,11 @@ do J=1,NSATOBGRP
   SATOBGRP_TABLE(J)%method   = IMETHOD
   SATOBGRP_TABLE(J)%satgroup = J
   SATOBGRP_TABLE(J)%obs_oper = 'Single level'
+! Boxcar average implemeted, but remains passive
+!  SATOBGRP_TABLE(J)%obs_oper = 'Boxcar average'
   SATOBGRP_TABLE(J)%asym_fgcheck = .TRUE.
-  SATOBGRP_TABLE(J)%sigma    = 0.0_JPRB
+!  SATOBGRP_TABLE(J)%sigma    = 0.0_JPRB
+  SATOBGRP_TABLE(J)%sigma    = 5000.0_JPRB
   SATOBGRP_TABLE(J)%zrejmod_factor = 1.0_JPRB
   SATOBGRP_TABLE(J)%oerr_factor = 1.0_JPRB
   SATOBGRP_TABLE(J)%ipcor = 0
@@ -247,7 +252,9 @@ do J=1,NSATOBGRP
       ENDIF
   ENDIF
 enddo
+CALL GSTATS(1785,0)
 CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
+CALL GSTATS(1785,1)
 
 !     ------------------------------------------------------------------
 
@@ -260,6 +267,21 @@ IF(.NOT. lamv_reassign_passive) THEN
   WRITE(nulout,*) 'suamv: No additional info for AMV/SATOBs.'
   WRITE(nulout,*) '  No height reassignment.'
   npc_info = 0
+  WRITE(nulout,*) 'SATOBGRPs:'
+  WRITE(nulout,*) '=========='
+  DO j=1,nsatobgrp
+    WRITE(nulout,*) 'Satellite ID: ', satobgrp_table(j)%bufrid
+    WRITE(nulout,*) 'Computational method: '//     &
+     & TRIM(chmethod(MOD(satobgrp_table(j)%method,100)))
+    WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
+    WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
+    WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
+    IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average' .OR.&
+      & TRIM(satobgrp_table(j)%obs_oper) == 'Boxcar average')THEN
+      WRITE(nulout,*) '  Sigma: ',satobgrp_table(j)%sigma
+    ENDIF
+    WRITE(nulout,*) '-----------------------------------------------------'
+  ENDDO
   IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
@@ -433,7 +455,8 @@ DO j=1,nsatobgrp
   WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
   WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
   WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
-  IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average')THEN
+  IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average' .OR.&
+    & TRIM(satobgrp_table(j)%obs_oper) == 'Boxcar average')THEN
     WRITE(nulout,*) '  Sigma: ',satobgrp_table(j)%sigma
   ENDIF
   WRITE(nulout,*) 'zrejmod_factor: ',SATOBGRP_TABLE(j)%zrejmod_factor

@@ -358,12 +358,12 @@ ENDIF
 
 IF (L_JBVCOORD) THEN
   ALLOCATE (BLTOP(NGPTOT))
-  CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR,BLTOP)
+  CALL SUGRIDF(1,SPOR,LLSPOR,BLTOP)
   WRITE(NULOUT,'(/'' Initializing Jb Vertical Coordinate''/)')
   CALL STEPO('0IB00H000')
   DEALLOCATE (BLTOP)
 ELSE
-  CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR)
+  CALL SUGRIDF(1,SPOR,LLSPOR)
 ENDIF
 
 !     ------------------------------------------------------------------

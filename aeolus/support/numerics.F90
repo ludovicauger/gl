@@ -37,6 +37,11 @@ MODULE numerics
   !                           (never called as such)
   !    07-Oct-2008 J. de Kloe removed some unused constants that caused
   !                           ansi warnings on SUNOS.
+  !    17-Mar-2009 J. de Kloe allow i1_ to have 2 bytes to enable running
+  !                           the L2BP on the NECSX machine
+  !    22-Apr-2009 J. de Kloe added quartet_to_hex(), int1_to_hex() and
+  !                           int4_to_hex() functions
+  !    28-Apr-2009 D. Tan     Removed special case for integer*8 on NEC-SX
   !
   !---------------------------------------------------
   !  #]
@@ -45,15 +50,17 @@ MODULE numerics
   !  #]
   !  #[ global parameters
   IMPLICIT NONE
+
+  ! normal definition
   integer, parameter :: i1_ = Selected_Int_Kind( 2)  ! = integer*1 
+
+  ! replace the above definition by this one, to test the effect
+  ! of i1_ having 2 bytes (as is the case on the NECSX machine at MF)
+  !integer, parameter :: i1_ = Selected_Int_Kind( 4)  ! = integer*1 
+
   integer, parameter :: i2_ = Selected_Int_Kind( 4)  ! = integer*2
   integer, parameter :: i4_ = Selected_Int_Kind( 9)  ! = integer*4
-#ifndef __SX__
   integer, parameter :: i8_ = Selected_Int_Kind(18)  ! = integer*8
-#else
-  ! NEC SX definition
-  integer, parameter :: i8_ = Selected_Int_Kind(12)  ! = integer*8
-#endif
 ! gives compile errors on linux, 16 byte numbers are typically only
 ! available on high-end Unix machines, so not portable
 !  integer, parameter :: i16_ = Selected_Int_Kind(36) ! = integer*16
@@ -375,11 +382,20 @@ CONTAINS
     ! see how many bytes there are in the default integer i_ datatype
     inquire(iolength=nbytes) value_i1_
     IF (nbytes .ne. nbytes_i1_) THEN 
-       print *,"ERROR: size of integer kind i1_ is not the expected ",&
-            nbytes_i1_," byte"
-       print *,"but seems to be ",nbytes," bytes ..."
-       error_flag = error_numerics_intsize
+       IF (nbytes .ne. nbytes_i2_) THEN 
+          print *,"ERROR: size of integer kind i1_ is not the expected ",&
+               nbytes_i1_," byte"
+          print *,"but seems to be ",nbytes," bytes ..."
+          error_flag = error_numerics_intsize
+       !ELSE
+          ! this exception is needed to let the software run on the 
+          ! NECSX machine at MF
+          !print *,"WARNING: size of integer kind i1_ equals size of"
+          !print *,"WARNING: integer kind i2_."
+          !print *,"WARNING: NECSX workarounds will be activated ..."
+       END IF
     END IF
+
     inquire(iolength=nbytes) value_i2_
     IF (nbytes .ne. nbytes_i2_) THEN
        print *,"ERROR: size of integer kind i2_ is not the expected ",&
@@ -1179,5 +1195,87 @@ CONTAINS
   end function dB2real
   !  #]
   !---------------------------------------------------
+  function quartet_to_hex(val) result(txt)
+    !  #[
+    ! convert a 4-bit number into hexadecimal
+    integer, intent(in) :: val ! input
+    character(len=1)    :: txt ! result
 
+    txt = ' '
+    select case (val)
+    case ( 0) ; txt = '0'
+    case ( 1) ; txt = '1'
+    case ( 2) ; txt = '2'
+    case ( 3) ; txt = '3'
+    case ( 4) ; txt = '4'
+    case ( 5) ; txt = '5'
+    case ( 6) ; txt = '6'
+    case ( 7) ; txt = '7'
+    case ( 8) ; txt = '8'
+    case ( 9) ; txt = '9'
+    case (10) ; txt = 'A'
+    case (11) ; txt = 'B'
+    case (12) ; txt = 'C'
+    case (13) ; txt = 'D'
+    case (14) ; txt = 'E'
+    case (15) ; txt = 'F'
+    case default
+       print *,"ERROR convertion failed in quartet_to_hex"
+       print *,"input out of range: ",val
+       txt = 'Q'
+       ! return 'Q' as error indicator
+       ! note that returning 'E' is useless, since that is a valid
+       ! hexadecimal number
+    end select
+
+  end function quartet_to_hex
+    !  #]
+  function int1_to_hex(val) result(txt)
+    !  #[
+    integer(i1_), intent(in) :: val ! input
+    character(len=2)         :: txt ! result
+
+    ! local variables
+    integer :: unsigned_val, part1, part2
+
+    unsigned_val = val
+    if (val .lt. 0) unsigned_val = 256+val
+
+    part1 = unsigned_val/16
+    part2 = unsigned_val-16*part1
+    !print *,"val=",val," part1=",part1," part2=",part2
+
+    txt(1:1) = quartet_to_hex(part1)
+    txt(2:2) = quartet_to_hex(part2)
+
+  end function int1_to_hex
+    !  #]
+  function int4_to_hex(val,swap_bytes) result(txt)
+    !  #[
+    integer(i4_), intent(in) :: val        ! input
+    logical,      intent(in) :: swap_bytes ! input
+    character(len=8)         :: txt        ! result
+
+    ! local variables
+    character(len=4) :: bytes
+    character(len=1) :: tmp_byte
+
+    bytes(1:4) = transfer(val,bytes(1:4))
+    if (swap_bytes) then
+       tmp_byte   = bytes(4:4)
+       bytes(4:4) = bytes(1:1)
+       bytes(1:1) = tmp_byte
+       tmp_byte   = bytes(3:3)
+       bytes(3:3) = bytes(2:2)
+       bytes(2:2) = tmp_byte
+    end if
+
+    txt(1:2) = int1_to_hex(int(ichar(bytes(1:1)),i1_))
+    txt(3:4) = int1_to_hex(int(ichar(bytes(2:2)),i1_))
+    txt(5:6) = int1_to_hex(int(ichar(bytes(3:3)),i1_))
+    txt(7:8) = int1_to_hex(int(ichar(bytes(4:4)),i1_))
+
+  end function int4_to_hex
+    !  #]
+  !---------------------------------------------------
 END Module numerics

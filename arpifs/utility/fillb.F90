@@ -1,5 +1,4 @@
 SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
-#ifdef DOC
 
 !**** *FILLB  *  - Pack or just copy into buffer
 
@@ -47,7 +46,6 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 !        Modification : 93-06-01 M.Hamrud (comments added)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

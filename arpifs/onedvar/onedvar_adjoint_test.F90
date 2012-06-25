@@ -10,7 +10,6 @@ subroutine onedvar_adjoint_test ( ksat, k1d_x, k1d_y, k1d_z, &
 !     OENDVAR_ADJOINT_TEST is called from ONEDVAR_RAINTB (ifs/onedvar/)
 
 !     Modifications:
-!     
 
 !**** MODULES      
 

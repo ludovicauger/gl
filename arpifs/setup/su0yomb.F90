@@ -9,16 +9,19 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
  &NPROMA,  NFLEVG, NGPBLKS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
-USE YOMGEM   , ONLY : RSTRET
+ & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
+USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
-USE YOMVAR   , ONLY : LMODERR  ,LJCDFI
+USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER  ,LSPFCE
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
+USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
+USE VARBC_PRED, ONLY : VARBC_PRED_SETUP
+USE YOMCVA   , ONLY : NVAPARAM
 USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
  & READ_TRAJECTORY, GET_TRAJ_GRID, &
  & LREADGPTRAJ, LTRAJHR_ALTI
@@ -33,6 +36,7 @@ USE YOMINI   , ONLY : NEINI
 USE STOPH_MIX, ONLY : LSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
 USE YOMSPJB  , ONLY : SPJB
+USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE YOMARPHY  ,ONLY : LMSE
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : LRCOEF
@@ -233,12 +237,13 @@ REAL(KIND=JPRH) :: ZDLMU(NDGLG)
 REAL(KIND=JPRB) :: ZZW(NDGLG)
 
 CHARACTER (LEN = 35) ::  CLINE
+CHARACTER (LEN = 5)  ::  CLMODE
 
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 
 LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 
-INTEGER(KIND=JPIM) :: JGFL, ISTEP
+INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL
 LOGICAL :: LLASTRAJ
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
@@ -291,6 +296,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugem1a.intfb.h"
 #include "sugem2.intfb.h"
 #include "sugrib.intfb.h"
+#include "su_grib_api.intfb.h"
 #include "suinfce.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
@@ -331,6 +337,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_subspace.intfb.h"
 #include "sumcuf.intfb.h"
 #include "sucoaphy.intfb.h"
+#include "sudimo.intfb.h"
+#include "suoaf.intfb.h"
+#include "sualobs.intfb.h"
+#include "sulega.intfb.h"
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
 
@@ -340,7 +350,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
+CLMODE='SETUP'
 CALL GSTATS(39,0)
 CLINE='----------------------------------'
 
@@ -391,10 +401,10 @@ ENDIF
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
-  CALL SUETRANS
+  CALL SUETRANS(CLMODE)
 ELSE
   ! ky: could be moved just before the call to SUGEM1A.
-  CALL SUTRANS
+  CALL SUTRANS(CLMODE)
 ENDIF
 
 !     Initialize distributed memory partitioning parameters
@@ -403,6 +413,33 @@ IF (LELAM) THEN
   CALL SUEMP
 ELSE
   CALL SUMP
+ENDIF
+
+IF (.NOT.LELAM) THEN
+  !*    Initialize Legendre polynomials
+  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+  CALL SULEGA
+ENDIF
+
+!     Initialize dimensions for obs. processing, Jo and Jg related arrays
+CALL SUDIMO(NULOUT)
+
+!     Setup observation array format
+IF (LOBS) THEN
+  WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
+  CALL SUOAF
+  CALL SUALOBS ! was originally in ./ifs/setup/suallo.F90
+ENDIF
+
+!     Set up for variational bias correction. For now, do not allow
+!     any other parameters to be part of the control vector.
+NVAPARAM=0
+IF (LOBS .AND. LVARBC) THEN
+  CALL VARBC_PRED_SETUP
+  IF (IABS(NCONF/100)==1) THEN
+    CALL VARBC_SETUP_MIN (NVAPARAM)
+    IF (NVAPARAM==0) LVARBC = .false.
+  ENDIF
 ENDIF
 
 !     Allocate spectral arrays
@@ -461,12 +498,12 @@ WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
 IF (LELAM) CALL SUELAP
 
-!*    Initialize geometry (first part) and Legendre polynomials
+!*    Initialize geometry (first part)
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 CALL SUVERT
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
-  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+  ! ky: content of SUGEM could be in-lined there
   CALL SUGEM
 ENDIF
 
@@ -582,14 +619,6 @@ CALL SUVAREPS
 WRITE(NULOUT,*) '------ Set up monitoring coupling-updates',CLINE
 CALL SUMCUF
 
-!*    Initialize GRIB coding parameters
-WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
-CALL SUGRIB
-
-!*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-CALL SUOPH
-
 !*    Initialise restart mechanism
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
@@ -613,9 +642,21 @@ IF (.NOT.LSDDH.AND.LRAYSP) THEN
   CALL SUSIMPR
 ENDIF
 
+!*    Initialize GRIB coding parameters
+WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
+CALL SUGRIB
+
+!*    Initialize file handling
+WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
+CALL SUOPH
+
 !*    Full Post-processing (2nd part)
 WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
 CALL SUBFPOS
+
+!*    GRIB API
+WRITE(NULOUT,*) '- Set up GRIB API usage',CLINE
+CALL SU_GRIB_API
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
 WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
@@ -669,9 +710,7 @@ IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
 ENDIF
 
 IF (LTRAJHR .AND. LIFSTRAJ) THEN
-  CALL GSTATS(1973,0)
   CALL allocate_trajectory
-  CALL GSTATS(1973,1)
 ENDIF
 
 !*    Get trajectory values for NOX LOG variable
@@ -697,6 +736,12 @@ IF(NGRG > 0) THEN
       DO JGFL=1,YGFL%NDIM5
         IF (YGFLC(JGFL)%LTRAJIO) THEN
           GFL5(:,:,YGFLC(JGFL)%MP,:)=ZGFL5(:,:,YGFLC(JGFL)%MP,:)
+          DO JSTGLO=1,NGPTOT,NPROMA
+            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+            IBL=(JSTGLO-1)/NPROMA+1
+            GFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)=ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+            GFL5(ICEND+1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+          ENDDO
         ENDIF
       ENDDO
 
@@ -720,9 +765,9 @@ IF (LBACKG.OR.LSPBSBAL) THEN
   IF (LSPBSBAL.OR..NOT.LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
     IF(LELAM) THEN
-      CALL SUEJBBAL('STABAL96  ',NJBVERB)
+      CALL SUEJBBAL('STABAL96  ')
     ELSE
-      CALL SUJBBAL('STABAL96  ',NJBVERB)
+      CALL SUJBBAL('STABAL96  ')
     ENDIF
   ENDIF
 ENDIF
@@ -771,7 +816,7 @@ IF (LBACKG) THEN
   ENDIF
 
 ENDIF
-   
+
 !*    Initialize scalar product
 IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
@@ -810,12 +855,13 @@ ENDIF
 !     Set up Stochastic Physics
 IF (.NOT.LFPART2) THEN
   WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
+  CALL INI_CUCONVCA
   CALL SURAND1
 ENDIF
 !     Set up spectral stochastic diabatic tendencies
 IF (.NOT.LFPART2) THEN
-  WRITE(NULOUT,'(A72)') '--- Set up spectral stochastic diabatic tendencies '//CLINE
-  WRITE(NULOUT,*)       '      a.k.a. stochastic physics with spectral pattern'
+  WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
+  WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
   CALL SUSPSDT
 ENDIF
 IF (LSPSDT.AND.LSTOPH) THEN

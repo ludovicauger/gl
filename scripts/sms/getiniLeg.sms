@@ -1,0 +1,208 @@
+%manual
+NAME
+
+  getiniLeg - Rename EPS data files for model EPSLEG
+             Copy initial files to corresponding sub-directory
+             (Roberto Buizza - 21 Apr 2004)
+             Modified to run with EDA-EPS (Oct 2008)
+
+DEPENDS ON
+
+DESCRIPTION
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 500
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat   >$TMPDIR/wave_cpini  <<\_eof_cpini
+%include <wave_cpini>
+_eof_cpini
+
+chmod u+x $TMPDIR/*
+
+#VarEps
+MEMBER=%EPSMEMBER%
+resol=%EPSFCRES%
+levels=%EPSFCLEV%
+epstype=%EPSTYPE%
+epsnlegs=${EPSNLEGS:=0}
+
+EPSCOUPLE_A=%EPSCOUPLE_A:0%
+WAMRESOL=%EPSWAMRESOL:0%
+WAMNFRE=%EPSWAMNFRE:0%
+WAMNANG=%EPSWAMNANG:0%
+WAMNSTPW=%EPSWAMNSTPW:0%
+
+WDIRLOCAL=`dirname $WDIR`
+ADIRLOCAL=`dirname $ADIR`
+
+if [[ $INIENDA = true ]] ; then
+
+#
+# Here we associate to each EPS member a perturbed analysis:
+# - control fc always uses pan_000 initial conditions whereas
+# -  pert. forecasts 1,...,NPF_PER_PERTAN                  use pan_001
+# -  pert. forecasts NPF_PER_PERTAN+1, ...2*NPF_PER_PERTAN use pan_002
+#        etc
+#
+
+# Check existing EDA members by reading file file_eda_list_ok
+
+  cd $WDIR
+  filename_list=file_eda_list_ok
+  list="`cat ../$filename_list`"
+  set -- $list
+  nb=$#
+
+  echo ">> List of retrieved EDA members = $list"
+  echo "   .. total number of EDA available = $nb "
+
+  N_PERT_PAN=$(((nb - 1) * 2))
+
+# Associate one EDA-pert to each member
+# Suppose that we have a 10-member EDA and a 50-member EPS
+# - From the 10 Aj we have generated 20 EDA-based perturbations
+# - Then we associate 2=NINT(50/20) EDA-based pert to each EPS member:
+#   EPS members E1, E2 use PA1
+#   EPS members E3, E4 use PA2 ..
+#   ...
+# Thus:
+#
+# EPSNENS=50
+# N_PERT_AN=10
+# N_PERT_PAN=2*10=20
+#
+# ... and for example for MEMBERS 15, 16, ... we have
+#
+# MEMBER=15:
+#   MEMBER=15
+#   K1=(15-1)/20=14/20=0
+#   K2=0*20=0
+#   JAN=15-0=15
+# MEMBER=16:
+#   MEMBER=16
+#   K1=(16-1)/20=15/20=0
+#   K2=0*20=0
+#   JAN=16-0=16
+#
+
+  if [[ $N_PERT_PAN -gt 0 ]] && [[ $MEMBER -gt 0 ]]; then
+    K1=$(( ( MEMBER -1 ) / N_PERT_PAN ))
+    K2=$(( N_PERT_PAN * K1 ))
+    JAN=$(( MEMBER - K2 ))
+  else
+    JAN=0
+  fi
+  ICSUBDIR=pan_$( printf %%3.3i $JAN )/
+else
+  ICSUBDIR=""
+fi
+
+# VAREPS - Move/Copy files into correct sub-directory
+
+if [[ $FSFAMILY = /refc ]] ; then
+  WDIRLOCAL=$WDIR
+  cp $WDIRLOCAL/ICMSH${EXPVER}INIT $WDIR/pua${EXPVER}$MEMBER
+  cp $WDIRLOCAL/ICMGG${EXPVER}INIT $WDIR/psu${EXPVER}$MEMBER
+else
+  if [[ $epstype = @(cf|pf) ]] ; then
+    rm -f  $WDIR/pua${EXPVER}${resol}${levels}$MEMBER \
+           $WDIR/psu${EXPVER}${resol}${levels}$MEMBER \
+           $WDIR/ggml$resol
+    
+    ln -s $WDIRLOCAL/pua${EXPVER}$MEMBER   $WDIR/pua${EXPVER}${resol}${levels}$MEMBER
+    ln -s $WDIRLOCAL/psu${EXPVER}$MEMBER   $WDIR/psu${EXPVER}${resol}${levels}$MEMBER
+    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol $WDIR/ggml$resol
+  fi
+fi
+
+if [[ $INIENDA = true ]] ; then
+  if [[ $RECENTRE = false ]] ; then
+    icentrean=0
+  else
+    icentrean=$((N_PERT_AN+1))
+  fi
+  ICSUBDIR_CENTREAN=an_$( printf %%3.3i $icentrean )/
+else
+  ICSUBDIR_CENTREAN=""
+fi
+
+if [[ $epstype = cv ]] ; then
+  if [[ $INIENDA = true ]] ; then
+    ICSUBDIR=pan_000/
+  fi
+  if [[ $MEMBER = 1 ]] ; then
+    rm -f $WDIR/pua${EXPVER}${resol}${levels}$MEMBER \
+          $WDIR/psu${EXPVER}${resol}${levels}$MEMBER \
+          $WDIR/ggml$resol
+    ln -s $WDIRLOCAL/pua${EXPVER}0 $WDIR/pua${EXPVER}${resol}${levels}$MEMBER
+    ln -s $WDIRLOCAL/psu${EXPVER}0 $WDIR/psu${EXPVER}${resol}${levels}$MEMBER
+    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol          $WDIR/ggml$resol
+  else
+    # input for interpolation task
+    rm -f $WDIR/inishml $WDIR/iniggsfc  $ $WDIR/iniggml 
+    ln -s $WDIRLOCAL/pua${EXPVER}0 $WDIR/inishml
+    ln -s $WDIRLOCAL/psu${EXPVER}0 $WDIR/iniggsfc
+    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol    $WDIR/iniggml 
+  fi
+  if [[ $PERSST = true ]] ; then
+     rm -f  $WDIR/ICMCL${EXPVER}INIT.1
+     ln -s  $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.cv${MEMBER}  $WDIR/ICMCL${EXPVER}INIT.1
+  fi
+fi
+
+# get and interpolate wave data if necessary
+#
+# NB: so far waves perturbations have not yet been defined, thus even if INIWAVE=true the EDA wave initial condition
+# files are copied from the CENTRE analysis (an_$NTOTAN ie an_011 for an EDA with 10 members)
+#
+
+if [[ $WAVE = 'yes' ]] ; then
+  ICSUBDIRWAVE=$ICSUBDIR
+  if [[ $INIENDA = true ]] ; then
+    if [[ $WAVEENDA = true ]] ; then
+      ICSUBDIRWAVE=/an_$( printf %%3.3i $NTOTAN )
+    else
+      N_PERT_AN_P1=$(( N_PERT_AN + 1 ))
+      ICSUBDIRWAVE=/an_$( printf %%3.3i $N_PERT_AN_P1 )
+    fi
+  fi
+  wave_cpini -r $WAMRESOL -f $WAMNFRE -N $WAMNANG \
+             -a $WDIRLOCAL$ICSUBDIRWAVE -w $WDIRLOCAL$ICSUBDIRWAVE
+fi
+
+if [[ $PERSST = true && $epstype != cv ]] ; then
+  ileg=1
+  rm -f $WDIR/ICMCL${EXPVER}INIT.$ileg
+  ln -s $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.$ileg  $WDIR/ICMCL${EXPVER}INIT.$ileg
+
+elif [[ $EPSCOUPLE_A = yes ]] ; then
+  rm -f $WDIR/ICMCL${EXPVER}INIT
+  ln -s $WDIRLOCAL/ICMCL${EXPVER}INIT $WDIR/ICMCL${EXPVER}INIT
+fi
+
+ls -lrt $WDIR
+
+%include <endt.h>
+%include <step2.h>

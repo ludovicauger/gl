@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE RADACA ( KIDIA , KFDIA , KLON , KTDIA , KLEV,&
+SUBROUTINE RADACA ( KIDIA , KFDIA , KLON , KLEV,&
  & PAPRS , PGELAM, PSIN  , PCLON, PSLON , PTH,&
  & PAER  , POZON                         )  
 
@@ -56,6 +56,7 @@ SUBROUTINE RADACA ( KIDIA , KFDIA , KLON , KTDIA , KLEV,&
 !     JJMorcrette  03-05-01     Tegen et al's aerosols
 !     J.HAGUE      01/07/03     Modified for bit reproducibility
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +80,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIN(KLON) 
@@ -124,7 +124,7 @@ REAL(KIND=JPRB) :: ZAEQSN(KLON),ZAEQSO(KLON),ZAEQLN(KLON),ZAEQLO(KLON)
 REAL(KIND=JPRB) :: ZAEQUN(KLON),ZAEQUO(KLON),ZAEQDN(KLON),ZAEQDO(KLON)
 REAL(KIND=JPRB) :: ZAETRN(KLON),ZAETRO(KLON)
 REAL(KIND=JPRB) :: ZAES  (KLON),ZAEL  (KLON),ZAEU  (KLON),ZAED  (KLON)
-REAL(KIND=JPRB) :: ZSIN(KLON)
+REAL(KIND=JPRB) :: ZSIN(KLON)  ,ZSTRDEP(KLON)
 
 
 INTEGER(KIND=JPIM) :: IMM, IMNC, IMNS, JK, JL, JMM, JNN
@@ -148,8 +148,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1    VOLCANIC AEROSOL DISTRIBUTION PARAMETERS
 !                 ----------------------------------------
 
-!                 GISS CLIMATOLOGY 
-!                 ----------------
+!                 GISS CLIMATOLOGY, APPLIED TO SULPHATE AEROSOLS 
+!                 ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADACA',0,ZHOOK_HANDLE)
 IF (LHVOLCA) THEN
@@ -179,6 +179,34 @@ IF (LHVOLCA) THEN
     IF (INLA == 0) THEN
       CALL ABOR1(' Problem with lat. interpolation in radaca!')
     ENDIF
+    ZDPO(JL)=PAPRS(JL,0)
+    ZAETRO(JL)=1.0_JPRB
+    ZSTRDEP(JL)=0.0_JPRB
+  ENDDO
+
+!-- define how thick the stratosphere is in pressure units
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZDPN(JL)=PAPRS(JL,JK)
+      IF (0.5_JPRB*(PAPRS(JL,JK-1)+PAPRS(JL,JK)) < 999._JPRB) THEN
+! for models with top above 10hPa
+        ZAETRN(JL)=1.0_JPRB
+        ZAETRO(JL)=1.0_JPRB
+      ELSE
+        ZAETRN(JL)=ZAETRO(JL)*(MIN(1.0_JPRB,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
+      ENDIF
+      ZAETR=SQRT(ZAETRN(JL)*ZAETRO(JL))
+      ZDPNMO=ZDPN(JL)-ZDPO(JL)
+      ZSTRDEP(JL)=ZSTRDEP(JL)+ZAETR*ZDPNMO
+    ENDDO
+    DO JL=KIDIA,KFDIA
+      ZDPO(JL)  =ZDPN(JL)
+      ZAETRO(JL)=ZAETRN(JL)
+    ENDDO
+  ENDDO
+!-- 
+  DO JL=KIDIA,KFDIA
+    ZAERVO(JL)=ZAERVO(JL)/ZSTRDEP(JL)
   ENDDO
 
 !                 TANRE ET AL. CLIMATOLOGY 
@@ -186,7 +214,7 @@ IF (LHVOLCA) THEN
 
 ELSE
   DO JL=KIDIA,KFDIA
-    ZAERVO(JL)=RCVOBGA
+    ZAERVO(JL)=RCSTBGA
   ENDDO
 ENDIF
 
@@ -551,9 +579,9 @@ DO JK=1,KLEV
     PAER(JL,2,JK)=(1.0_JPRB-ZAETR)*(ZAEQSN(JL)-ZAEQSO(JL))
     PAER(JL,3,JK)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
     PAER(JL,4,JK)=(1.0_JPRB-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
-!old volc  PAER(JL,JK,5)= ZAETR * RCVOBGA*ZDPNMO
-    PAER(JL,5,JK)= ZAETR * ZAERVO(JL)*ZDPNMO
-    PAER(JL,6,JK)= ZAETR * RCSTBGA*ZDPNMO
+! time variation applied to volcanic sulphate aerosols only - ash is background value
+    PAER(JL,5,JK)= ZAETR * RCVOBGA*ZDPNMO
+    PAER(JL,6,JK)= ZAETR * ZAERVO(JL)*ZDPNMO
 !old RH dependence     
 !         AADS(JL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(JL,1,JK)
 !           + RCAEADK(2)*PAER(JL,2,JK)+RCAEADK(3)*PAER(JL,3,JK))/ZDPNMO)

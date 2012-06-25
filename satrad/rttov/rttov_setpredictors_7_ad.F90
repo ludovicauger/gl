@@ -174,33 +174,37 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     Enddo
   Endif
 
+ If (coef % nozone > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+    If ( prof(i) % ozone_Data ) Then
       o(i,1) = prof(i) % o3(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+      If ( prof(i) % ozone_Data ) Then
         o(i,level ) = ( prof(i) % o3(level-1) + prof(i) % o3(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
+ If (coef % nco2 > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+    If ( prof(i) % co2_Data ) Then
       co2(i,1) = prof(i) % co2(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+      If ( prof(i) % co2_Data ) Then
         co2(i,level ) = ( prof(i) % co2(level-1) + prof(i) % co2(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
   ! 2 calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)
@@ -705,14 +709,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
   End Do
 
 
+ If(coef % nozone > 0)Then
 !CDIR NOLOOPCHG
   Do level=1,prof(1)%nlevels
-
 #ifdef NECSX
 !cdir NOVECTOR
 #endif
     Do i=1,nprofiles
-      If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+      If ( prof(i) % ozone_Data ) Then
         If (ABS(coef % ostar(level)) <0.000001) Then
           WRITE(0,*) '           coef % ostar(level)',coef % ostar(level)
         ENDIF
@@ -720,6 +724,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
       Endif
     EndDo
   EndDo
+ Endif
 
 #ifdef NECSX
 !those two loops were changed because of a compiler bug on NEC
@@ -779,33 +784,37 @@ if (coef % nco2 > 0 ) Then
   Enddo
 
 
+ If(coef % nco2 > 0)Then
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-     If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+     If ( prof(i) % co2_Data ) Then
        prof_ad(i) % co2(level-1) = prof_ad(i) % co2(level-1) + 0.5_JPRB *co2_ad(i,level ) 
        prof_ad(i) % co2(level)   = prof_ad(i) % co2(level) + 0.5_JPRB *co2_ad(i,level ) 
      Endif
     Enddo
   Enddo
   Do i=1,nprofiles
-    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+    If ( prof(i) % co2_Data ) Then
      prof_ad(i) % co2(1) = prof_ad(i) % co2(1) + co2_ad(i,1)
     End If
   Enddo
+ Endif
 
+ If(coef % nozone > 0)Then
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-     If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+     If ( prof(i) % ozone_Data ) Then
        prof_ad(i) % o3(level-1) = prof_ad(i) % o3(level-1) + 0.5_JPRB *o_ad(i,level ) 
        prof_ad(i) % o3(level)   = prof_ad(i) % o3(level) + 0.5_JPRB *o_ad(i,level ) 
      Endif
     Enddo
   Enddo
   Do i=1,nprofiles
-    If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+    If ( prof(i) % ozone_Data ) Then
      prof_ad(i) % o3(1) = prof_ad(i) % o3(1) + o_ad(i,1)
     End If
   Enddo
+ Endif
   !
   ! include adjoint surface humidity
   !

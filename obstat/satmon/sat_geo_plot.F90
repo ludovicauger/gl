@@ -533,7 +533,7 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 6) write(cdummy,'(a)')' ,  Channel = IR10.8'
              IF(ichan == 7) write(cdummy,'(a)')' ,  Channel = IR12.0'
              IF(ichan == 8) write(cdummy,'(a)')' ,  Channel = IR13.4'
-	   ELSEIF (satellite == 171) THEN ! MTSAT
+	   ELSEIF (satellite >= 171 .and. satellite <= 172) THEN ! MTSAT
              IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = 10.8'
              IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = 12.0'
              IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = 6.8'

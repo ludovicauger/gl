@@ -39,6 +39,8 @@ program TestWriteL2BCdata
   !     25-Feb-2008 J. de Kloe    corrected filling of mph%ref_doc field
   !     26-Feb-2008 D. Tan        modified  filling of mph%ref_doc, more comments
   !     12-Mar-2008 J. de Kloe    adapted to changed interface of DirectBinaryIO
+  !     15-Jun-2009 J. de Kloe    added an initialisation to prevent a warning
+  !                               for the gfortran compiler
   !
   !  #]
   !  #[ Modules used
@@ -131,6 +133,9 @@ program TestWriteL2BCdata
   !  #[ program code
 
   print *,"starting TestWriteL2BCdata"
+
+  ! init
+  nullify(L2BC_Headers)
 
   !*** command line settings ***
   call Set_Default_L2BCds_Settings(L2C_flag, ZeroObs_flag, Empty_flag, &

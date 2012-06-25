@@ -1,7 +1,5 @@
 SUBROUTINE SUNMEN(KSMAX,KHTYP,KDGL,KLOEN,PSQM2,KDGSA,KDGEN,KMEN,PNLGINC)
 
-#ifdef DOC
-
 !**** *SUNMEN*  - Initialize maximum zonal wave number for each latitude
 
 !     Purpose.
@@ -56,7 +54,6 @@ SUBROUTINE SUNMEN(KSMAX,KHTYP,KDGL,KLOEN,PSQM2,KDGSA,KDGEN,KMEN,PNLGINC)
 !         - removal of dummy argument LDPOLE and code under LDPOLE.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

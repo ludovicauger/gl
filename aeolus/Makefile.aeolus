@@ -1,14 +1,16 @@
-#------------------------------------------------------#
-#    Makefile for the ADM L2B processor                #
-#                                                      #
-#    written by:  Jos de Kloe/David Tan                #
-#    created:     17-Feb-2005                          #
-#                                                      #
-#    Modifications:                                    #
-#    04-Jul-2008 added printing of software version    #
-#                                                      #
-#                                                      #
-#------------------------------------------------------#
+#------------------------------------------------------------#
+#    Makefile for the ADM L2B processor                      #
+#                                                            #
+#    written by:  Jos de Kloe/David Tan                      #
+#    created:     17-Feb-2005                                #
+#                                                            #
+#    Modifications:                                          #
+#    04-Jul-2008 added printing of software version          #
+#    29-Apr-2009 added Set_Permissions2 script               #
+#    14-Sep-2009 added call to retrieve_compiler_versions.sc #
+#    04-Dec-2009 added Scripts/build_echo.sc script          #
+#                                                            #
+#------------------------------------------------------------#
 
 TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
 SHELL   = /bin/sh
@@ -41,30 +43,29 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 # no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 #
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | grep -v Python_Tools | cut -d/ -f1`
 
 
 SUBDIRS2 = support $(SUBDIRS1) main Application_Client_Example
 
-all: Makeoptions Systemsettings xml_module Preproc_module
+all: Makeoptions Systemsettings xml_module Preproc_module \
+     Scripts/TmpFiles/osname.tmpfile
 	@chmod a+x ./Scripts/Set_Permissions
 	@./Scripts/Set_Permissions
 	@./Scripts/RemoveObsoleteDirs
-	@-echo "===================================="
-	@-echo "Compiling L2BP software, version: "$(L2BP_VERSION)
-	@-echo "===================================="
+	@-Scripts/build_echo.sc "Compiling L2BP software, version: "$(L2BP_VERSION)
 	@for name in $(SUBDIRS2); do\
-        ( echo "*************************"; \
-          echo "*** Make in $$name ";       \
-          echo "*************************"; \
+        ( Scripts/build_echo.sc "Make in $$name "; \
         cd $$name ; make -f $(MAKEFILE_NAME) ; ); \
         done
+	@./Scripts/Set_Permissions
 
 ee2bufr: Makeoptions Systemsettings xml_module
 	@chmod a+x ./Scripts/Set_Permissions
 	@./Scripts/Set_Permissions
 	@cd Tools; make -f $(MAKEFILE_NAME)
 	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME)
+	@./Scripts/Set_Permissions
 
 help: Set_Makeoptions
 	@chmod a+x ./Set_Makeoptions
@@ -75,12 +76,11 @@ help: Set_Makeoptions
 #--------------------------------------------------------------------
 clean: Preproc_module xml_module Makeoptions
 	@-for name in $(SUBDIRS2); do\
-        ( echo "*************************"; \
-          echo "*** Clean in $$name ";      \
-          echo "*************************"; \
+        ( Scripts/build_echo.sc "Clean in $$name"; \
         cd $$name ; make -f $(MAKEFILE_NAME) clean ; ); \
         done 
 	@-\rm -f Preproc_module
+	@-\rm -f Scripts/running_build_script
 
 cleanmakeoptions:
 	@-\rm -f Makeoptions
@@ -97,17 +97,19 @@ cleanall: clean cleanmakeoptions cleansystemsettings
 #--------------------------------------------------------------------
 test:
 	cd Test; make -f $(MAKEFILE_NAME)
+	@./Scripts/Set_Permissions
 
 #--------------------------------------------------------------------
 # execute the tests related to the ee2bufr tool
 #--------------------------------------------------------------------
 ee2bufrtest:
 	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME) test
+	@./Scripts/Set_Permissions
 
 #--------------------------------------------------------------------
 # clean all available test directories
 #--------------------------------------------------------------------
-cleantest: Makeoptions
+cleantest:
 	cd Test; make -f $(MAKEFILE_NAME) clean
 
 #--------------------------------------------------------------------
@@ -116,10 +118,18 @@ cleantest: Makeoptions
 #--------------------------------------------------------------------
 
 # autmatically create a Makeoptions file to enhance portability of 
-# the code 
+# the code. 
 Makeoptions: Set_Makeoptions
 	@chmod a+x ./Set_Makeoptions
 	./Set_Makeoptions
+
+# Run the ./Scripts/retrieve_compiler_versions.py script
+# to gather some information on the available compiler versions
+# but only after Makeoptions has been created
+Scripts/TmpFiles/osname.tmpfile: Makeoptions
+	@chmod a+x Scripts/retrieve_compiler_versions.sc
+	@chmod a+x Scripts/retrieve_compiler_versions.py
+	Scripts/retrieve_compiler_versions.sc
 
 # run a script to ask the user to enter some pathnames that
 # may be different for each system

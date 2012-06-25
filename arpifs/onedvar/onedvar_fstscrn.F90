@@ -5,7 +5,7 @@ subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
 
 ! PURPOSE.   INITIAL ONEDVAR SCREENING
 ! --------
-!          
+
 ! Called by ONEDVAR_SCREEN and ONEDVAR_RAINTB_SET
 
 ! AUTHOR.

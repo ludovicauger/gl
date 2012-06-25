@@ -14,6 +14,14 @@ D. Tan             13-Jul-2006   Raise some thresholds
 D. Tan             24-Jul-2006   L1B_Meas_Reference_Pulse_FWHM_Min/Max+Matchup
 J. de Kloe         08-Aug-2006   Adapted to settings needed for test 3 in main
 J. de Kloe         27-Oct-2006   added 2 extra Matchup switches
+
+note about this file:
+==>this is a copy of L2B_AUX_PAR.xml, but with units in the FH, MPH and SPH
+==>it is kept for now as reference, for the case when we have to move to
+   using units in the header sections as well.
+==>another todo is that we probably need to remove the MPH/SPH sections
+   from this file some day, since they have no use here.
+
 =========================================================================-->
 <Earth_Explorer_File>
   <Earth_Explorer_Header>

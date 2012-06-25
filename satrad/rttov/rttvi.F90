@@ -3,7 +3,7 @@
 Subroutine RTTVI(                                                             &
      & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,               &
      & kpnav, kpnsav, kpnssv, kpncv,                                          &
-     & nrttovid, nlev, nmxchan,                                               &
+     & nrttovid, linterp, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument, numchans, &
      & ivch,                                                                  &
      & preslev, niu1,laerosol,lcloud) 
@@ -64,6 +64,7 @@ Subroutine RTTVI(                                                             &
   !        20/09/2001  A. Collard   - Allow coeffs file to be opened externally
   !        01/12/2002  P. Brunel    - Keep compatibility with RTTOV8 
   !        08/08/2007  N. Bormann   - RTTOV9
+  !        08/10/2009  N. Bormann   - Allow mixed number of RT-levels if the RTTOV-interpolation is used
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -104,6 +105,7 @@ Subroutine RTTVI(                                                             &
 
 
   Use rttov_const, Only :        &
+       & errorstatus_info        ,&
        & gas_id_watervapour  ,   &
        & gas_id_ozone    ,       & 
        & gas_id_co2  ,           &
@@ -119,7 +121,8 @@ Subroutine RTTVI(                                                             &
   !
   Use parkind1, Only : jpim     ,jprb
   USE YOMLUN, ONLY : NULERR
-
+  USE YOMANCS   ,ONLY : RMDI
+ 
   Implicit None
   !
 #include "rttov_errorhandling.h"
@@ -129,6 +132,7 @@ Subroutine RTTVI(                                                             &
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
+  Logical, Intent(in) :: linterp  ! T - RTTOV-internal interpolation used
   Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
   Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:
@@ -181,6 +185,10 @@ Subroutine RTTVI(                                                             &
   Integer(Kind=jpim) :: ich
   Integer(Kind=jpim) :: iofld               ! counter on reading files
   Integer(Kind=jpim) :: ioproc              ! io proc dedicated to the reading
+
+  Character (len=80) :: errMessage
+  Character (len=16) :: NameOfRoutine = 'rttvi'
+
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -228,12 +236,18 @@ Subroutine RTTVI(                                                             &
   !
 
   If (nrttovid > jpnsat) Then
+     WRITE(NULERR, *) 'ERROR in RTTVI: Too many satellites'
+     WRITE(NULERR, *) '  nrttovid = ',nrttovid
+     WRITE(NULERR, *) '  jpnsat = ',jpnsat
      kerr=-1
      IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
      Return
   End If
 
-  If (nlev /= jplev) Then
+  If (.Not. linterp .And. nlev /= jplev) Then
+     WRITE(NULERR, *) 'ERROR in RTTVI: IFS expects wrong number of RT-levels'
+     WRITE(NULERR, *) '  nlev = ',nlev
+     WRITE(NULERR, *) '  jplev = ',jplev
      kerr=-4
      IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
      Return
@@ -250,19 +264,6 @@ Subroutine RTTVI(                                                             &
      in_inst(1)  = platform(msat)
      in_inst(2)  = satellite(msat)
      in_inst(3)  = instrument(msat)
-
-
-!  amsr-e aqua
-     if(instrument(msat) == 17)then
-        in_inst(2)  = 2
-        in_inst(1)  = 9
-     endif
-
-!  airs aqua
-     if(instrument(msat) == 11)then
-        in_inst(2)  = 2
-        in_inst(1)  = 9
-     endif
 
 ! amsua aqua
      if(instrument(msat) == 3 .and. satellite(msat) == 20) then
@@ -408,24 +409,36 @@ Subroutine RTTVI(                                                             &
         If (ref_ind == 0) ref_ind = msat
      Endif
 
-     If( jplev /= coef(msat) % nlevels ) Then
-        WRITE(NULERR, *) 'RTTVI JPLEV =',jplev
-        WRITE(NULERR, *) 'RTTVI coef(msat) % nlevels =',coef(msat) % nlevels
-        WRITE(NULERR, *) 'coef % id_platform',coef % id_platform
-        WRITE(NULERR, *) 'coef % id_sat',coef % id_sat
-        WRITE(NULERR, *) 'coef % id_inst',coef % id_inst
-        WRITE(NULERR, *) 'coef % id_sensor',coef % id_sensor
+     If( .Not. linterp .And. jplev /= coef(msat) % nlevels ) Then
+        WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
+        WRITE(NULERR, *) ' with a level number other than ',jplev
+        WRITE(NULERR, *) ' if the IFS-interpolation is used.'
+        WRITE(NULERR, *) ' JPLEV =',jplev
+        WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % nlevels
+        WRITE(NULERR, *) ' coef % id_platform',coef(msat) % id_platform
+        WRITE(NULERR, *) ' coef % id_sat',coef(msat) % id_sat
+        WRITE(NULERR, *) ' coef % id_inst',coef(msat) % id_inst
         kerr(msat) = -3
         IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
         Return
      Endif
+
+     If( kmyproc == ioproc)Then
+       Write( errMessage, '( "Number of RTTOV levels: ",I3 )' )&
+              & coef(msat) % nlevels
+       Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+     End If
+
    Endif
   End Do
 
   iofld=0
+
+  preslev = RMDI
+
   Do msat = 1, nrttovid
 !
-   if (satcoef(msat) .ne. -9 )then
+   if (satcoef(msat) .ne. -9 .And. coef(msat) % nlevels == jplev)then
   !
   !     -----------------------------------------------------------------
   !

@@ -49,6 +49,7 @@ MODULE mod_sat_create_netcdf
 !            200905     Mohamed DAHOUI          Added new modes for scatterometer data
 !            200905     MOhamed DAHOUI	 		Added new mode for windsat
 !            200907     MOhamed DAHOUI	 		Added new mode for slmoist
+!            201001     MOhamed DAHOUI	 		Added new modes for IRAS, MWTS and MWHS
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -234,7 +235,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','ssmi','airs','amsre','tmi','ssmis','iasi','windsat')
+  CASE ('noaa','dmsp','geos','ssmi','airs','amsre','tmi','ssmis','iasi','windsat','iras','mwhs','mwts')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -500,7 +501,8 @@ IMPLICIT NONE
     cunit_dep = 'm3/m3'
     cname2 = ''
   CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis', &
-       &'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
+      & 'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat', &
+      & 'iras','mwhs','mwts')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -855,7 +857,7 @@ IMPLICIT NONE
   ierr = 0
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat','iras','mwhs','mwts')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
@@ -1168,8 +1170,9 @@ IMPLICIT NONE
     cunit = 'm3/m3'
     cunit_dep = 'm3/m3'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis',&
-       &'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis', &
+      & 'airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat', &
+      & 'iras','mwhs','mwts')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1580,7 +1583,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat','iras','mwhs','mwts')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
@@ -1914,8 +1917,9 @@ IMPLICIT NONE
     cunit = 'm3/m3'
     cunit_dep = 'm3/m3'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis',&
-       &'airs','ears','pacrars','amsre','tmi','ssmis','ssmi','iasi','windsat')
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis', &
+      & 'airs','ears','pacrars','amsre','tmi','ssmis','ssmi','iasi','windsat', &
+      & 'iras','mwhs','mwts')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''

@@ -1,25 +1,10 @@
-SUBROUTINE SUFPDYN(KTFPP,KTFPH,KTFPTH,KTFPPV,KTFPS,K2FPB,&
- & KOFPP,KOFPH,KOFPTH,KOFPPV,KOFPS,&
- & KAFPP,KAFPH,KAFPT,KAFPV,KAFPS,KA2FP,&
- & KCPFP,KCHFP,KCTFP,KCVFP,KCSFP,KC2FP,&
- & KPFP,KHFP,KTFP,KVFP,KSFP,&
- & KIPFP,KIHFP,KITFP,KIVFP,KISFP,KI2FP,&
- & LDNOFIL,CDYFILE)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULNAM   ,NULERR
-USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSLE   ,JPOSDYN  ,JPOS2DF  ,JPOS3DF
-USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
- & CFP3DFS  ,CFP3DFP  ,CFP3DFH  ,CFP3DFT  ,CFP3DFV  ,&
- & C1FP2DF  ,MFP2DF   ,NFPDOM   ,&
- & MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,&
- & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,&
- & NFP2DF   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,&
- & NFP3S  
-USE YOMCT0B  , ONLY : LECMWF
+SUBROUTINE SUFPDYN(KTFPP,KTFPH,KTFPTH,KTFPPV,KTFPS,KTFPI,K2FPB,&
+ & KOFPP,KOFPH,KOFPTH,KOFPPV,KOFPS,KOFPI,&
+ & KAFPP,KAFPH,KAFPT,KAFPV,KAFPS,KAFPI,KA2FP,&
+ & KCPFP,KCHFP,KCTFP,KCVFP,KCSFP,KCIFP,KC2FP,&
+ & KPFP,KHFP,KTFP,KVFP,KSFP,KIFP,&
+ & KIPFP,KIHFP,KITFP,KIVFP,KISFP,KIIFP,KI2FP,&
+ & LDNOFIL,CDYFILE)
 
 !**** *SUFPDYN*  - INITIALIZE REQUESTS ON DYNAMICS
 
@@ -28,6 +13,10 @@ USE YOMCT0B  , ONLY : LECMWF
 !        INITIALIZE DYNAMIC REQUESTS OF POST-PROCESSING AT A GIVEN TIME STEP.
 !        IN THIS ROUTINE, WE CONSIDER THAT FOR A GIVEN LEVEL TYPE, ALL THE
 !        FIELDS ARE POST-PROCESSED AT ALL LEVELS AND FOR ALL SUBDOMAINS.
+!
+!        NB: THIS DEFAULT BEHAVIOUR HAS NOW CHANGED IN THE CASE OF USE OF A
+!            CONTROL FILE. IF A BLOCK NAMFPDY* IS EMPTY IN CONTROL FILE, NOTHING
+!            WILL BE PRODUCED.
 
 !**   INTERFACE.
 !     ----------
@@ -40,6 +29,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !           KTFPTH : total number of fields in THETA levels
 !           KTFPPV : total number of fields in PV levels
 !           KTFPS  : total number of fields in eta levels
+!           KTFPI  : total number of fields in T levels
 
 !           K2FPB : total number of 2D fields (dynamics)
 
@@ -48,12 +38,14 @@ USE YOMCT0B  , ONLY : LECMWF
 !           KOFPTH : total number of THETA levels for each field
 !           KOFPPV : total number of PV levels for each field
 !           KOFPS  : total number of eta levels for each field
+!           KOFPI  : total number of T levels for each field
 
 !           KAFPP  : total number of subdomains for each P level of each field
 !           KAFPH  : total number of subdomains for each H level of each field
 !           KAFPT  : total number of subdomains for each TH level of each field
 !           KAFPV  : total number of subdomains for each PV level of each field
-!           KAFPS  : total number of subdomains for each eta level of each field
+!           KAFPS  : total number of subdomains for each eta level of each field!
+!           KAFPI  : total number of subdomains for each T level of each field
 
 !           KA2FP : total number of subdomains for each 2D field
 
@@ -62,6 +54,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !           KCTFP : field pointers in THETA levels
 !           KCVFP : field pointers in PV levels
 !           KCSFP : field pointers in eta levels
+!           KCIFP : field pointers in T levels
 
 !           KC2FP : 2-D field pointers
 
@@ -70,12 +63,14 @@ USE YOMCT0B  , ONLY : LECMWF
 !           KTFP : THETA levels per field
 !           KVFP : PV levels per field
 !           KSFP : eta levels per field
+!           KIFP : T levels per field
 
 !           KIPFP : subdomain index for each P level of each field
 !           KIHFP : subdomain index for each H level of each field
 !           KITFP : subdomain index for each THETA level of each field
 !           KIVFP : subdomain index for each PV level of each field
 !           KISFP : subdomain index for each eta level of each field
+!           KIIFP : subdomain index for each T level of each field
 
 !           KI2FP : subdomain index for each 2D field
 
@@ -107,56 +102,76 @@ USE YOMCT0B  , ONLY : LECMWF
 !        K. YESSAD (97-09-03): cleaning for cy18. Removal of variables
 !          M1NAM3 and M1NAM2 (which disappear), replace them by TFP_DYNDS%IGRIB
 !          and TFP_DYNDS%IGRIB. Consequence of the removal of the instructions
-!          'EQUIVALENCE' in YOMAFN. 
+!          'EQUIVALENCE' in YOMAFN.
 !        D.Dent    (99-05-06): allow different field code lists
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
-!        K. Yessad (Jan 2010): remove useless variables.
+!        S.Martinez  : 11-Aug-2010 do not produce anything if block NAMFP* is empty
+!                                  in "select" namelist
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULNAM   ,NULERR
+USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSLE   ,JPOSDYN  ,JPOS2DF  ,JPOS3DF
+USE YOMAFN   , ONLY : TFP_DYNDS
+USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
+ & CFP3DFS  ,CFP3DFP  ,CFP3DFH  ,CFP3DFT  ,CFP3DFV  ,CFP3DFI  ,&
+ & C1FP2DF  ,MFP2DF   ,NFPDOM   ,&
+ & MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,MFP3DFI  ,&
+ & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI  ,&
+ & NFP2DF   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,&
+ & NFP3S    ,NFP3I 
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPP 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPH 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPTH 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPPV 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPS 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: K2FPB 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPP(NFP3DFP) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPH(NFP3DFH) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPTH(NFP3DFT) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPPV(NFP3DFV) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPS(NFP3DFS) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPP(NFP3P,NFP3DFP) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPH(NFP3H,NFP3DFH) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPT(NFP3TH,NFP3DFT) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPV(NFP3PV,NFP3DFV) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPS(NFP3S,NFP3DFS) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KA2FP(NFP2DF) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCPFP(NFP3DFP) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCHFP(NFP3DFH) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTFP(NFP3DFT) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCVFP(NFP3DFV) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCSFP(NFP3DFS) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KC2FP(NFP2DF) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KPFP(NFP3P,NFP3DFP) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KHFP(NFP3H,NFP3DFH) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFP(NFP3TH,NFP3DFT) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KVFP(NFP3PV,NFP3DFV) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KSFP(NFP3S,NFP3DFS) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KIPFP(NFPDOM,NFP3P,NFP3DFP) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KIHFP(NFPDOM,NFP3H,NFP3DFH) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KITFP(NFPDOM,NFP3TH,NFP3DFT) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KIVFP(NFPDOM,NFP3PV,NFP3DFV) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KISFP(NFPDOM,NFP3S,NFP3DFS) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KI2FP(NFPDOM,NFP2DF) 
-LOGICAL           ,INTENT(IN)    :: LDNOFIL 
-CHARACTER(LEN=120),INTENT(IN)    :: CDYFILE 
-
-!     ------------------------------------------------------------------
-
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPP
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPH
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPTH
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPPV
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPS
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPI
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K2FPB
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPP(NFP3DFP)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPH(NFP3DFH)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPTH(NFP3DFT)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPPV(NFP3DFV)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPS(NFP3DFS)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOFPI(NFP3DFI)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPP(NFP3P,NFP3DFP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPH(NFP3H,NFP3DFH)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPT(NFP3TH,NFP3DFT)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPV(NFP3PV,NFP3DFV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPS(NFP3S,NFP3DFS)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KAFPI(NFP3I,NFP3DFI)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KA2FP(NFP2DF)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCPFP(NFP3DFP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCHFP(NFP3DFH)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTFP(NFP3DFT)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCVFP(NFP3DFV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCSFP(NFP3DFS)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCIFP(NFP3DFI)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KC2FP(NFP2DF)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPFP(NFP3P,NFP3DFP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KHFP(NFP3H,NFP3DFH)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFP(NFP3TH,NFP3DFT)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVFP(NFP3PV,NFP3DFV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSFP(NFP3S,NFP3DFS)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIFP(NFP3I,NFP3DFI)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIPFP(NFPDOM,NFP3P,NFP3DFP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIHFP(NFPDOM,NFP3H,NFP3DFH)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KITFP(NFPDOM,NFP3TH,NFP3DFT)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIVFP(NFPDOM,NFP3PV,NFP3DFV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KISFP(NFPDOM,NFP3S,NFP3DFS)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIIFP(NFPDOM,NFP3I,NFP3DFI)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KI2FP(NFPDOM,NFP2DF)
+LOGICAL           ,INTENT(IN)    :: LDNOFIL
+CHARACTER(LEN=120),INTENT(IN)    :: CDYFILE
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 39) ::  CLNOTE
@@ -167,37 +182,143 @@ CHARACTER (LEN = 12) ::  CL3DF(JPOS3DF)
 INTEGER(KIND=JPIM) :: IL3DF(JPOSLE,JPOS3DF), ILEV3(JPOS3DF)
 CHARACTER (LEN=(JPOSDOM*(JPOSLEN+1))-1) :: CLD3DF(JPOSLE,JPOS3DF)
 
-INTEGER(KIND=JPIM) :: I, I2DF, I3DF, IDIM, IERR, IXD, J, JDOM,&
- & JF, JFLD, JL, JLEV, JSCAN  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+! local arrays CL3DF[PHTVSI]/CLD3DF[PHTVSI]/IL3DF[PHTVSI]: initialized with content
+! of given post-processing "select" namelist
+CHARACTER (LEN = 12) :: CL3DFP(JPOS3DF), CL3DFH(JPOS3DF), &
+ & CL3DFT(JPOS3DF), CL3DFV(JPOS3DF), CL3DFS(JPOS3DF), CL3DFI(JPOS3DF)
+INTEGER(KIND=JPIM) :: IL3DFP(JPOSLE,JPOS3DF), IL3DFH(JPOSLE,JPOS3DF), &
+ & IL3DFT(JPOSLE,JPOS3DF), IL3DFV(JPOSLE,JPOS3DF), &
+ & IL3DFS(JPOSLE,JPOS3DF), IL3DFI(JPOSLE,JPOS3DF)
+CHARACTER (LEN=(JPOSDOM*(JPOSLEN+1))-1) :: CLD3DFP(JPOSLE,JPOS3DF), &
+ & CLD3DFH(JPOSLE,JPOS3DF), CLD3DFT(JPOSLE,JPOS3DF), &
+ & CLD3DFV(JPOSLE,JPOS3DF), CLD3DFS(JPOSLE,JPOS3DF), &
+ & CLD3DFI(JPOSLE,JPOS3DF)
 
-!     ------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: I, I2DF, I3DF(6), II3DF, IDIM, IERR, IXD, J, JDOM,&
+ & JF, JFLD, JL, JLEV, JSCAN
+
+! LL2DF = .TRUE. if block NAMFPDY2 is not empty
+! LL3DF(1/2/3/4/5/6) = .TRUE. if block NAMFPDYP/H/T/V/S/I is not empty
+LOGICAL :: LL2DF, LL3DF(6)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
-
-!     ------------------------------------------------------------------
 
 #include "namfpdyp.h"
 #include "namfpdyh.h"
 #include "namfpdyt.h"
 #include "namfpdyv.h"
 #include "namfpdys.h"
+#include "namfpdyi.h"
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-!*       1. INITIALIZE REQUESTS IF NO POST-PROCESSING CONTROL FILE
-!           ------------------------------------------------------
-
 IXD=JPOSDOM
 
 IF (LECMWF) THEN
-! Prepare internal codes list from grib numbers : 
-  
+! Prepare internal codes list from grib numbers :
+
 ENDIF
+
+!*       1. READ REQUESTS IF CONTROL FILE EXISTS
+!           ------------------------------------
+
+! initialize LL2DF/LL3DF to .FALSE.
+LL2DF=.FALSE.
+LL3DF(:)=.FALSE.
+
+IF (.NOT.LDNOFIL) THEN
+
+  CLOSE(NULNAM)
+  OPEN(NULNAM,FILE=CDYFILE)
+
+!        Post-processing on 2D fields :
+
+  DO J=1,JPOS2DF
+    CL2DF(J)=' '
+    CLD2DF(J)=' '
+  ENDDO
+
+  CALL POSNAM(NULNAM,'NAMFPDY2')
+  READ(NULNAM,NAMFPDY2)
+
+  DO J=1, JPOS2DF
+    IF (CL2DF(J) == ' ') GO TO 213
+  ENDDO
+  213 CONTINUE
+  I2DF=J-1
+  LL2DF=( I2DF > 0 )
+
+!        Post-processing on 3D fields :
+
+  DO JSCAN=1,6
+
+    DO J=1,JPOS3DF
+      CL3DF(J)=' '
+    ENDDO
+    DO JF=1,JPOS3DF
+      DO JL=1,JPOSLE
+        IL3DF(JL,JF)=0
+        CLD3DF(JL,JF)=' '
+      ENDDO
+    ENDDO
+
+    IF (JSCAN == 1) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYP')
+      READ(NULNAM,NAMFPDYP)
+      CL3DFP=CL3DF
+      IL3DFP=IL3DF
+      CLD3DFP=CLD3DF
+    ELSEIF (JSCAN == 2) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYH')
+      READ(NULNAM,NAMFPDYH)
+      CL3DFH=CL3DF
+      IL3DFH=IL3DF
+      CLD3DFH=CLD3DF
+    ELSEIF (JSCAN == 3) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYT')
+      READ(NULNAM,NAMFPDYT)
+      CL3DFT=CL3DF
+      IL3DFT=IL3DF
+      CLD3DFT=CLD3DF
+    ELSEIF (JSCAN == 4) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYV')
+      READ(NULNAM,NAMFPDYV)
+      CL3DFV=CL3DF
+      IL3DFV=IL3DF
+      CLD3DFV=CLD3DF
+    ELSEIF (JSCAN == 5) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYS')
+      READ(NULNAM,NAMFPDYS)
+      CL3DFS=CL3DF
+      IL3DFS=IL3DF
+      CLD3DFS=CLD3DF
+    ELSEIF (JSCAN == 6) THEN
+      CALL POSNAM(NULNAM,'NAMFPDYI')
+      READ(NULNAM,NAMFPDYI)
+      CL3DFI=CL3DF
+      IL3DFI=IL3DF
+      CLD3DFI=CLD3DF
+    ENDIF
+
+    DO J=1, JPOS3DF
+      IF (CL3DF(J) == ' ') GO TO 2232
+    ENDDO
+    2232 CONTINUE
+    II3DF=J-1
+    LL3DF(JSCAN)=( II3DF > 0 )
+    I3DF(JSCAN)=II3DF
+
+  ENDDO
+
+  CLOSE(NULNAM)
+
+ENDIF
+
+!*       2. INITIALIZE REQUESTS IF NO POST-PROCESSING CONTROL FILE
+!           ------------------------------------------------------
 
 !        Post-processing on P levels :
 KTFPP=NFP3DFP
@@ -354,6 +475,37 @@ DO JFLD=1,KTFPS
   ENDDO
 ENDDO
 
+!        Post-processing on T levels :
+KTFPI=NFP3DFI
+DO JFLD=1,KTFPI
+  IF (LECMWF) THEN
+    KCIFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFI(JFLD))
+  ELSE
+    DO J=1,JPOSDYN
+      IF (CFP3DFI(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
+    ENDDO
+    IF (J > JPOSDYN) THEN
+      CALL ABOR1('SUFPDYN : UNKNOWN FIELD ')
+    ELSE
+      KCIFP(JFLD)=J
+    ENDIF
+  ENDIF
+  KOFPI(JFLD)=NFP3I
+ENDDO
+DO JFLD=1,KTFPI
+  DO JLEV=1,KOFPI(JFLD)
+    KIFP(JLEV,JFLD)=JLEV
+    KAFPI(JLEV,JFLD)=NFPDOM
+  ENDDO
+ENDDO
+DO JFLD=1,KTFPI
+  DO JLEV=1,KOFPI(JFLD)
+    DO JDOM=1,KAFPI(JLEV,JFLD)
+      KIIFP(JDOM,JLEV,JFLD)=JDOM
+    ENDDO
+  ENDDO
+ENDDO
+
 !        Post-processing on 2D fields :
 K2FPB=NFP2DF
 DO JFLD=1,K2FPB
@@ -384,29 +536,12 @@ DO JFLD=1,K2FPB
   ENDDO
 ENDDO
 
-!*       2. MODIFY REQUESTS IF CONTROL FILE EXISTS
-!           --------------------------------------
+!*       3. MODIFIY REQUESTS IF CONTROL FILE EXISTS
+!           ---------------------------------------
 
 IF (.NOT.LDNOFIL) THEN
 
-  CLOSE(NULNAM)
-  OPEN(NULNAM,FILE=CDYFILE)
-
 !        Post-processing on 2D fields :
-
-  DO J=1,JPOS2DF
-    CL2DF(J)=' '
-    CLD2DF(J)=' '
-  ENDDO
-
-  CALL POSNAM(NULNAM,'NAMFPDY2')
-  READ(NULNAM,NAMFPDY2)
-
-  DO J=1, JPOS2DF
-    IF (CL2DF(J) == ' ') GO TO 213
-  ENDDO
-  213 CONTINUE
-  I2DF=J-1
 
   IERR=0
   DO J=1, I2DF
@@ -419,7 +554,7 @@ IF (.NOT.LDNOFIL) THEN
   ENDDO
   IF (IERR > 0) CALL ABOR1('SUFPDYN: ABOR1 CALLED')
 
-  IF(I2DF /= 0) K2FPB=I2DF
+  K2FPB=I2DF
   DO JFLD=1,I2DF
     DO J=1,JPOSDYN
       IF (CL2DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:16)) EXIT
@@ -430,48 +565,45 @@ IF (.NOT.LDNOFIL) THEN
       KC2FP(JFLD)=J
     ENDIF
   ENDDO
-  IF (I2DF > 0) THEN
-    IDIM=JPOSDYN
-    CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD2DF,IDIM,I2DF,KA2FP,KI2FP)
-  ENDIF
+  IDIM=JPOSDYN
+
+  IF (.NOT.LL2DF) CLD2DF(:)=' '
+  CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD2DF,IDIM,I2DF,KA2FP,KI2FP)
 
 !        Post-processing on 3D fields :
-  DO JSCAN=1,5
+  DO JSCAN=1,6
 
-    DO J=1,JPOS3DF
-      CL3DF(J)=' '
-    ENDDO
-    DO JF=1,JPOS3DF
-      DO JL=1,JPOSLE
-        IL3DF(JL,JF)=0
-        CLD3DF(JL,JF)=' '
-      ENDDO
-    ENDDO
+    II3DF=I3DF(JSCAN)
 
     IF (JSCAN == 1) THEN
-      CALL POSNAM(NULNAM,'NAMFPDYP')
-      READ(NULNAM,NAMFPDYP)
+      CL3DF=CL3DFP
+      IL3DF=IL3DFP
+      CLD3DF=CLD3DFP
     ELSEIF (JSCAN == 2) THEN
-      CALL POSNAM(NULNAM,'NAMFPDYH')
-      READ(NULNAM,NAMFPDYH)
+      CL3DF=CL3DFH
+      IL3DF=IL3DFH
+      CLD3DF=CLD3DFH
     ELSEIF (JSCAN == 3) THEN
-      CALL POSNAM(NULNAM,'NAMFPDYT')
-      READ(NULNAM,NAMFPDYT)
+      CL3DF=CL3DFT
+      IL3DF=IL3DFT
+      CLD3DF=CLD3DFT
     ELSEIF (JSCAN == 4) THEN
-      CALL POSNAM(NULNAM,'NAMFPDYV')
-      READ(NULNAM,NAMFPDYV)
+      CL3DF=CL3DFV
+      IL3DF=IL3DFV
+      CLD3DF=CLD3DFV
     ELSEIF (JSCAN == 5) THEN
-      CALL POSNAM(NULNAM,'NAMFPDYS')
-      READ(NULNAM,NAMFPDYS)
+      CL3DF=CL3DFS
+      IL3DF=IL3DFS
+      CLD3DF=CLD3DFS
+    ELSEIF (JSCAN == 6) THEN
+      CL3DF=CL3DFI
+      IL3DF=IL3DFI
+      CLD3DF=CLD3DFI
     ENDIF
 
-    DO J=1, JPOS3DF
-      IF (CL3DF(J) == ' ') GO TO 2232
-    ENDDO
-    2232 CONTINUE
-    I3DF=J-1
+    IF (.NOT.LL3DF(JSCAN)) CLD3DF(:,:)=' '
 
-    DO JF=1, I3DF
+    DO JF=1, II3DF
       DO JL=1, JPOSLE
         IF (IL3DF(JL,JF) <= 0) GO TO 2243
       ENDDO
@@ -480,7 +612,7 @@ IF (.NOT.LDNOFIL) THEN
     ENDDO
 
     IERR=0
-    DO J=1, I3DF
+    DO J=1, II3DF
 
       I=INDEX(C1FP3DF,CL3DF(J))
       IF (I == 0) THEN
@@ -527,7 +659,7 @@ IF (.NOT.LDNOFIL) THEN
             IERR=IERR+1
           ENDIF
         ENDDO
-      ELSEIF (JSCAN == 4) THEN
+ ELSEIF (JSCAN == 4) THEN
         IF (ILEV3(J) > NFP3PV) THEN
           WRITE(UNIT=CLNOTE,FMT='('' TOO MUCH PV LEVELS '')')
           WRITE(NULERR,*) CLNOTE
@@ -553,6 +685,19 @@ IF (.NOT.LDNOFIL) THEN
             IERR=IERR+1
           ENDIF
         ENDDO
+      ELSEIF (JSCAN == 6) THEN
+        IF (ILEV3(J) > NFP3I) THEN
+          WRITE(UNIT=CLNOTE,FMT='('' TOO MUCH TEMPERATURE LEVELS '')')
+          WRITE(NULERR,*) CLNOTE
+          IERR=IERR+1
+        ENDIF
+        DO JL=1,ILEV3(J)
+          IF (IL3DF(JL,J) > NFP3I) THEN
+            WRITE(UNIT=CLNOTE,FMT='('' TEMPERATURE INDEX RANGE ERROR '')')
+            WRITE(NULERR,*) CLNOTE
+            IERR=IERR+1
+          ENDIF
+        ENDDO
       ENDIF
 
     ENDDO
@@ -560,8 +705,8 @@ IF (.NOT.LDNOFIL) THEN
 
     IDIM=JPOSLE
     IF (JSCAN == 1) THEN
-      IF(I3DF /= 0) KTFPP=I3DF
-      DO JFLD=1,I3DF
+      KTFPP=II3DF
+      DO JFLD=1,II3DF
         DO J=1,JPOSDYN
           IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
         ENDDO
@@ -573,15 +718,15 @@ IF (.NOT.LDNOFIL) THEN
         KOFPP(JFLD)=ILEV3(JFLD)
         IF (KOFPP(JFLD) > 0) THEN
           CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
-           & KOFPP(JFLD),KAFPP(1,JFLD),KIPFP(1,1,JFLD))  
+           & KOFPP(JFLD),KAFPP(1,JFLD),KIPFP(1,1,JFLD))
         ENDIF
-        DO JLEV=1,KOFPP(JFLD)
+       DO JLEV=1,KOFPP(JFLD)
           KPFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
         ENDDO
       ENDDO
     ELSEIF (JSCAN == 2) THEN
-      IF(I3DF /= 0) KTFPH=I3DF
-      DO JFLD=1,I3DF
+      KTFPH=II3DF
+      DO JFLD=1,II3DF
         DO J=1,JPOSDYN
           IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
         ENDDO
@@ -593,15 +738,15 @@ IF (.NOT.LDNOFIL) THEN
         KOFPH(JFLD)=ILEV3(JFLD)
         IF (KOFPH(JFLD) > 0) THEN
           CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
-           & KOFPH(JFLD),KAFPH(1,JFLD),KIHFP(1,1,JFLD))  
+           & KOFPH(JFLD),KAFPH(1,JFLD),KIHFP(1,1,JFLD))
         ENDIF
         DO JLEV=1,KOFPH(JFLD)
           KHFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
         ENDDO
       ENDDO
     ELSEIF (JSCAN == 3) THEN
-      IF(I3DF /= 0) KTFPTH=I3DF
-      DO JFLD=1,I3DF
+      KTFPTH=II3DF
+      DO JFLD=1,II3DF
         DO J=1,JPOSDYN
           IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
         ENDDO
@@ -613,15 +758,15 @@ IF (.NOT.LDNOFIL) THEN
         KOFPTH(JFLD)=ILEV3(JFLD)
         IF (KOFPTH(JFLD) > 0) THEN
           CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
-           & KOFPTH(JFLD),KAFPT(1,JFLD),KITFP(1,1,JFLD))  
+           & KOFPTH(JFLD),KAFPT(1,JFLD),KITFP(1,1,JFLD))
         ENDIF
         DO JLEV=1,KOFPTH(JFLD)
           KTFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
         ENDDO
       ENDDO
     ELSEIF (JSCAN == 4) THEN
-      IF(I3DF /= 0) KTFPPV=I3DF
-      DO JFLD=1,I3DF
+      KTFPPV=II3DF
+      DO JFLD=1,II3DF
         DO J=1,JPOSDYN
           IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
         ENDDO
@@ -633,15 +778,15 @@ IF (.NOT.LDNOFIL) THEN
         KOFPPV(JFLD)=ILEV3(JFLD)
         IF (KOFPPV(JFLD) > 0) THEN
           CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
-           & KOFPPV(JFLD),KAFPV(1,JFLD),KIVFP(1,1,JFLD))  
+           & KOFPPV(JFLD),KAFPV(1,JFLD),KIVFP(1,1,JFLD))
         ENDIF
         DO JLEV=1,KOFPPV(JFLD)
           KVFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
         ENDDO
       ENDDO
     ELSEIF (JSCAN == 5) THEN
-      IF(I3DF /= 0) KTFPS=I3DF
-      DO JFLD=1,I3DF
+      KTFPS=II3DF
+      DO JFLD=1,II3DF
         DO J=1,JPOSDYN
           IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
         ENDDO
@@ -653,10 +798,30 @@ IF (.NOT.LDNOFIL) THEN
         KOFPS(JFLD)=ILEV3(JFLD)
         IF (KOFPS(JFLD) > 0) THEN
           CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
-           & KOFPS(JFLD),KAFPS(1,JFLD),KISFP(1,1,JFLD))  
+           & KOFPS(JFLD),KAFPS(1,JFLD),KISFP(1,1,JFLD))
         ENDIF
         DO JLEV=1,KOFPS(JFLD)
           KSFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
+        ENDDO
+      ENDDO
+    ELSEIF (JSCAN == 6) THEN
+      KTFPI=II3DF
+      DO JFLD=1,II3DF
+        DO J=1,JPOSDYN
+          IF (CL3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
+        ENDDO
+        IF (J > JPOSDYN) THEN
+          CALL ABOR1('SUFPDYN : UNKNOWN FIELD ')
+        ELSE
+          KCIFP(JFLD)=J
+        ENDIF
+        KOFPI(JFLD)=ILEV3(JFLD)
+        IF (KOFPI(JFLD) > 0) THEN
+          CALL SUFPDOM(CFPDOM,IXD,NFPDOM,CLD3DF(1,JFLD),IDIM,&
+           & KOFPI(JFLD),KAFPI(1,JFLD),KIIFP(1,1,JFLD))
+        ENDIF
+        DO JLEV=1,KOFPI(JFLD)
+          KIFP(JLEV,JFLD)=IL3DF(JLEV,JFLD)
         ENDDO
       ENDDO
     ENDIF
@@ -665,6 +830,6 @@ IF (.NOT.LDNOFIL) THEN
 
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPDYN
+

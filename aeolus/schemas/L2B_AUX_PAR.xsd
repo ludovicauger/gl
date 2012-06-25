@@ -12,11 +12,13 @@
                               FixedHeader.xsd
                               added mph: to all items imported from
                               MainProductHeader.xsd
+      J. de Kloe  26-Jan-2010 adapted to recent AuxPar modifications
+      J. de Kloe  24-Mar-2010 adapted to recent AuxPar modifications
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.40"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.40"
+           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -146,6 +148,7 @@
       <xs:element ref="l2bauxpar:Optical_Properties_Params"/>
       <xs:element ref="l2bauxpar:Error_Quantifier_Params"/>
       <xs:element ref="l2bauxpar:Common_Processing_Params"/>
+      <xs:element ref="l2bauxpar:Mie_Algorithm_Params"/>
       <xs:element ref="l2bauxpar:RBC_Algorithm_Params"/>
       <xs:element ref="l2bauxpar:AMD_Matchup_Params"/>
       <xs:element ref="l2bauxpar:CLM_Matchup_Params"/>
@@ -205,13 +208,29 @@
     <xs:sequence>
       <xs:element name="ScatRatio_Method"  type="l2bauxpar:ScatRatio_type"  />  
       <xs:element name="ScatRatio_Method2" type="l2bauxpar:ScatRatio_type"  />  
+      <xs:element name="PartExt_Method"    type="l2bauxpar:PartExt_type"  />  
+      <xs:element name="MolExt_Method"     type="l2bauxpar:MolExt_type"  />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="ScatRatio_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Scat_Ratio_from_MieRayl|Scat_Ratio_Dont_Use|Scat_Ratio_from_RaylOnly|Scat_Ratio_from_L1B"/>
+    <xs:pattern value="Scat_Ratio_from_L1B|Scat_Ratio_from_L1B_refined|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="PartExt_type">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="PartExt_Method_Old|PartExt_Method_Iterative"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="MolExt_type">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="MolExt_Method_Parametrised|MolExt_Method_Proper"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
@@ -286,13 +305,67 @@
   </xs:complexType>
 </xs:element>
 
-<xs:element name="RBC_Algorithm_Params">
+<xs:element name="Mie_Algorithm_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Do_Mie_Decontamination"   type="l2bauxpar:Boolean"/>
+      <xs:element name="Mie_Height_Assignment_Method"      type="l2bauxpar:mieheightassignment_type"/>
+      <xs:element name="Mie_Height_Weight_Upper"           type="l2bauxpar:FAdoxy"/>
+      <xs:element name="Skip_Mie_Non_Linearity_Correction" type="l2bauxpar:Boolean"/>
+      <xs:element name="Extrapolate_Mie_Calibration_Data"  type="l2bauxpar:Boolean"/>
+      <xs:element name="Use_Ref_Pulse_Zero_Freq"           type="l2bauxpar:Boolean"/>
+      <xs:element name="Use_Meas_Zero_Freq"                type="l2bauxpar:Boolean"/>
+      <xs:element name="Offset_Subtraction_Col20_Weight"   type="l2bauxpar:FAdoxy"/>
+      <xs:element name="List_of_SNR_Thresholds"            type="l2bauxpar:SNR_ThresholdListType"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
+
+<xs:simpleType name="mieheightassignment_type">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="use_fixed_weight"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:complexType name="SNR_ThresholdListType">
+  <xs:sequence>
+    <xs:element name="SNR_Threshold" minOccurs="1" maxOccurs="999">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="Threshold_Value"    type="l2bauxpar:FAdoxy"   />
+          <xs:element name="Altitude_Low"       type="l2bauxpar:FAdoxy_km" />
+          <xs:element name="Altitude_High"      type="l2bauxpar:FAdoxy_km" />
+          <xs:element name="Altitude_Reference" type="l2bauxpar:AltitudeReferenceType" />
+        </xs:sequence>
+      </xs:complexType>
+    </xs:element>
+  </xs:sequence>
+  <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
+</xs:complexType>
+
+<xs:simpleType name="AltitudeReferenceType">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="DEM|Geoid"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:element name="RBC_Algorithm_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Rayleigh_Height_Assignment_Method" type="l2bauxpar:rayleighheightassignment_type"/>
+      <xs:element name="Rayleigh_Height_Weight_Upper"      type="l2bauxpar:FAdoxy"/>
+      <xs:element name="Do_Mie_Decontamination"            type="l2bauxpar:Boolean"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:simpleType name="rayleighheightassignment_type">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="use_fixed_weight|calculate_from_pressure_and_temperature"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
 
 <xs:element name="AMD_Matchup_Params">
   <xs:complexType>
@@ -354,9 +427,35 @@
 <xs:element name="L1B_Screening_Params">
   <xs:complexType>
     <xs:sequence>
+      <xs:element ref="l2bauxpar:L1B_Geolocation_Screening_Params"/>  
       <xs:element ref="l2bauxpar:L1B_Obs_Screening_Params"/>  
       <xs:element ref="l2bauxpar:L1B_Mie_Meas_Screening_Params"/>  
       <xs:element ref="l2bauxpar:L1B_Rayleigh_Meas_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L1B_Cal_Char_Data_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L1B_GWD_ADS_Screening_Params"/>  
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="L1B_Geolocation_Screening_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Latitude_Min"              type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Latitude_Max"              type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Longitude_Min"             type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Longitude_Max"             type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Altitude_Min"              type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Altitude_Max"              type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Altitude_DEM_Min"          type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Altitude_DEM_Max"          type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Geoid_Separation_Min"      type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Geoid_Separation_Max"      type="l2bauxpar:FAdoxy_km"/>
+      <xs:element name="Topocentric_Elevation_Min" type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Topocentric_Elevation_Max" type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Topocentric_Azimuth_Min"   type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Topocentric_Azimuth_Max"   type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="AOCS_LOS_Velocity_Min"     type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="AOCS_LOS_Velocity_Max"     type="l2bauxpar:FAdoxy_m_s"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -364,18 +463,18 @@
 <xs:element name="L1B_Obs_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L1B_Laser_Freq_Unlocked_Threshold"      type="l2bauxpar:IntAl"           />
-      <xs:element name="L1B_Ref_Pulses_Unlocked_Threshold"      type="l2bauxpar:IntAl"           />
-      <xs:element name="L1B_Laser_Freq_Offset_Threshold"        type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Laser_UV_Energy_Threshold"          type="l2bauxpar:FAdoxy_mJ"       />
-      <xs:element name="L1B_Laser_Freq_Offs_Stdev_Threshold"    type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Laser_UV_Energy_Stdev_Threshold"    type="l2bauxpar:FAdoxy_mJ"       />
-      <xs:element name="L1B_Mie_Mean_Emit_Freq_Min"             type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Mie_Mean_Emit_Freq_Max"             type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Mie_Emit_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Min"        type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Max"        type="l2bauxpar:FAdoxy_GigaHertz"/>
-      <xs:element name="L1B_Rayleigh_Emit_Freq_Stdev_Threshold" type="l2bauxpar:FAdoxy_GigaHertz"/>
+      <xs:element name="L1B_Laser_Freq_Unlocked_Threshold"      type="l2bauxpar:IntAl"     />
+      <xs:element name="L1B_Ref_Pulses_Unlocked_Threshold"      type="l2bauxpar:IntAl"     />
+      <xs:element name="L1B_Laser_Freq_Offset_Threshold"        type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Laser_UV_Energy_Threshold"          type="l2bauxpar:FAdoxy_mJ" />
+      <xs:element name="L1B_Laser_Freq_Offs_Stdev_Threshold"    type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Laser_UV_Energy_Stdev_Threshold"    type="l2bauxpar:FAdoxy_mJ" />
+      <xs:element name="L1B_Mie_Mean_Emit_Freq_Min"             type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Mie_Mean_Emit_Freq_Max"             type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Mie_Emit_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Min"        type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Max"        type="l2bauxpar:FAdoxy_GHz"/>
+      <xs:element name="L1B_Rayleigh_Emit_Freq_Stdev_Threshold" type="l2bauxpar:FAdoxy_GHz"/>
       <xs:element name="L1B_Sat_Not_on_Target_Threshold"        type="l2bauxpar:IntAl"/>  
       <xs:element name="L1B_Mie_Corrupt_Threshold"              type="l2bauxpar:IntAl"/>  
       <xs:element name="L1B_Rayleigh_Corrupt_Threshold"         type="l2bauxpar:IntAl"/>  
@@ -392,18 +491,18 @@
 <xs:element name="L1B_Mie_Meas_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold" type="l2bauxpar:IntAl"             />  
-      <xs:element name="L1B_Avg_Laser_Freq_Offset_Min"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Avg_Laser_Freq_Offset_Max"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Avg_UV_Energy_Min"                     type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Avg_UV_Energy_Max"                     type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold"     type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_UV_Energy_Stdev_Threshold"             type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min"      type="l2bauxpar:FAdoxy_m_s"        />
-      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max"      type="l2bauxpar:FAdoxy_m_s"        />
-      <xs:element name="L1B_Mie_Mean_Emitted_Freq_Min"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Mie_Mean_Emitted_Freq_Max"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Mie_Emitted_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GigaHertz"  />
+      <xs:element name="L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold" type="l2bauxpar:IntAl"       />  
+      <xs:element name="L1B_Avg_Laser_Freq_Offset_Min"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Avg_Laser_Freq_Offset_Max"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Avg_UV_Energy_Min"                     type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Avg_UV_Energy_Max"                     type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold"     type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_UV_Energy_Stdev_Threshold"             type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min"      type="l2bauxpar:FAdoxy_m_s"  />
+      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max"      type="l2bauxpar:FAdoxy_m_s"  />
+      <xs:element name="L1B_Mie_Mean_Emitted_Freq_Min"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Mie_Mean_Emitted_Freq_Max"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Mie_Emitted_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GHz"  />
       <xs:element name="L1B_Meas_Reference_Pulse_FWHM_Min"         type="l2bauxpar:FAdoxy_PixelIndex" />
       <xs:element name="L1B_Meas_Reference_Pulse_FWHM_Max"         type="l2bauxpar:FAdoxy_PixelIndex" />
       <xs:element name="L1B_Scattering_Ratio_Min"                  type="l2bauxpar:FAdoxy"            />
@@ -412,6 +511,7 @@
       <xs:element name="Mie_Ground_Bin_Thickness_Threshold"        type="l2bauxpar:FAdoxy_m"          />
       <xs:element name="Max_Signal_Derivative"                     type="l2bauxpar:IntAs_PixelLevel"  />
       <xs:element name="Pixel_Saturation_Threshold"                type="l2bauxpar:IntAs_PixelLevel"  />
+      <xs:element name="Ignore_Mie_Meas_Invalid_Switch"            type="l2bauxpar:Boolean"           />
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -420,21 +520,76 @@
   <xs:complexType>
     <xs:sequence>
       <xs:element name="L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold" type="l2bauxpar:IntAl"/>  
-      <xs:element name="L1B_Avg_Laser_Freq_Offset_Min"                  type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Avg_Laser_Freq_Offset_Max"                  type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Avg_UV_Energy_Min"                          type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Avg_UV_Energy_Max"                          type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold"          type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_UV_Energy_Stdev_Threshold"                  type="l2bauxpar:FAdoxy_mJ"         />
-      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min"           type="l2bauxpar:FAdoxy_m_s"        />
-      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max"           type="l2bauxpar:FAdoxy_m_s"        />
-      <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Min"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Max"             type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Rayleigh_Emitted_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GigaHertz"  />
-      <xs:element name="L1B_Rayleigh_SNR_Min"                           type="l2bauxpar:FAdoxy"            />
-      <xs:element name="L1B_Rayleigh_SNR_Max"                           type="l2bauxpar:FAdoxy"            />
-      <xs:element name="Rayleigh_Ground_Bin_Thickness_Threshold"        type="l2bauxpar:FAdoxy_m"          />
+      <xs:element name="L1B_Avg_Laser_Freq_Offset_Min"                  type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Avg_Laser_Freq_Offset_Max"                  type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Avg_UV_Energy_Min"                          type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Avg_UV_Energy_Max"                          type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold"          type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_UV_Energy_Stdev_Threshold"                  type="l2bauxpar:FAdoxy_mJ"   />
+      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min"           type="l2bauxpar:FAdoxy_m_s"  />
+      <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max"           type="l2bauxpar:FAdoxy_m_s"  />
+      <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Min"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Max"             type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Rayleigh_Emitted_Freq_Stdev_Threshold"      type="l2bauxpar:FAdoxy_GHz"  />
+      <xs:element name="L1B_Rayleigh_SNR_Min"                           type="l2bauxpar:FAdoxy"      />
+      <xs:element name="L1B_Rayleigh_SNR_Max"                           type="l2bauxpar:FAdoxy"      />
+      <xs:element name="Rayleigh_Ground_Bin_Thickness_Threshold"        type="l2bauxpar:FAdoxy_m"    />
       <xs:element name="Pixel_Saturation_Threshold"                     type="l2bauxpar:IntAs_PixelLevel"  />
+      <xs:element name="Ignore_Rayleigh_Meas_Invalid_Switch"            type="l2bauxpar:Boolean"           />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="L1B_Cal_Char_Data_Screening_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element ref="l2bauxpar:Sat_Char_Data_Screening_Params"/>
+      <xs:element ref="l2bauxpar:Mie_Resp_Calib_Data_Screening_Params"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="Sat_Char_Data_Screening_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Tripod_Obscur_Corr_Min" type="l2bauxpar:FAdoxy" />
+      <xs:element name="Tripod_Obscur_Corr_Max" type="l2bauxpar:FAdoxy" />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="Mie_Resp_Calib_Data_Screening_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Meas_Resp_Min" type="l2bauxpar:FAdoxy_PixelIndex"                  />
+      <xs:element name="Meas_Resp_Max" type="l2bauxpar:FAdoxy_PixelIndex"                  />
+      <xs:element name="Meas_Err_Mie_Resp_Min" type="l2bauxpar:FAdoxy_PixelIndex"          />
+      <xs:element name="Meas_Err_Mie_Resp_Max" type="l2bauxpar:FAdoxy_PixelIndex"          />
+      <xs:element name="Ref_Pulse_Resp_Min" type="l2bauxpar:FAdoxy_PixelIndex"             />
+      <xs:element name="Ref_Pulse_Resp_Max" type="l2bauxpar:FAdoxy_PixelIndex"             />
+      <xs:element name="Ref_Pulse_Err_Mie_Resp_Min" type="l2bauxpar:FAdoxy_PixelIndex"     />
+      <xs:element name="Ref_Pulse_Err_Mie_Resp_Max" type="l2bauxpar:FAdoxy_PixelIndex"     />
+      <xs:element name="Ref_Pulse_Zero_Freq_Min" type="l2bauxpar:FAdoxy_PixelIndex"        />
+      <xs:element name="Ref_Pulse_Zero_Freq_Max" type="l2bauxpar:FAdoxy_PixelIndex"         />
+      <xs:element name="Ref_Pulse_Mean_Sensitivity_Min" type="l2bauxpar:FAdoxy_PixelIndex_GHz" />
+      <xs:element name="Ref_Pulse_Mean_Sensitivity_Max" type="l2bauxpar:FAdoxy_PixelIndex_GHz" />
+      <xs:element name="Meas_Zero_Freq_Min" type="l2bauxpar:FAdoxy_PixelIndex"              />
+      <xs:element name="Meas_Zero_Freq_Max" type="l2bauxpar:FAdoxy_PixelIndex"              />
+      <xs:element name="Meas_Mean_Sensitivity_Min" type="l2bauxpar:FAdoxy_PixelIndex_GHz"   />
+      <xs:element name="Meas_Mean_Sensitivity_Max" type="l2bauxpar:FAdoxy_PixelIndex_GHz"   />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="L1B_GWD_ADS_Screening_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Zero_Wind_Corr_Min" type="l2bauxpar:FAdoxy_m_s"         />
+      <xs:element name="Zero_Wind_Corr_Max" type="l2bauxpar:FAdoxy_m_s"         />
+      <xs:element name="Zero_Wind_Corr_Weight_Factor_Min" type="l2bauxpar:FAdoxy"/>
+      <xs:element name="Zero_Wind_Corr_Weight_Factor_Max" type="l2bauxpar:FAdoxy"/>
+      <xs:element name="Mie_Rayl_Correction_Offset_Min" type="l2bauxpar:FAdoxy_m_s" />
+      <xs:element name="Mie_Rayl_Correction_Offset_Max" type="l2bauxpar:FAdoxy_m_s" />
     </xs:sequence>
   </xs:complexType>
 </xs:element>

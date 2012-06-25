@@ -1,5 +1,5 @@
-SUBROUTINE RDNHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
- & PSPD95,PSVD95,PVORT95,PDIVT95,PUT95L,PVT95L,&
+SUBROUTINE RDNHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
+ & PSPD95,PSVD95,PDIVT95,&
  & PUT95,PVT95,PTT95,PSP95)  
 
 !**** *RDNHTRAJM* - Read out the trajectory at t-dt from work file
@@ -16,15 +16,11 @@ SUBROUTINE RDNHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !   KSTA    - start adress          (input)
 !   KEND    - end adress            (input)
 !   KJUMP   - offset into gp array  (input)
-!   KPCT    - packet number         (input)
 !   KFIELDS - number of fields      (input)
 ! Trajectory to be read from buffer (output):
 !   PSPD95
 !   PSVD95
-!   PVORT95
 !   PDIVT95
-!   PUT95L
-!   PVT95L
 !   PUT95
 !   PVT95
 !   PTT95
@@ -67,14 +63,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPD95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVD95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PVORT95(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PUT95L(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT95L(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT95(NPROMA,NFLEVG) 

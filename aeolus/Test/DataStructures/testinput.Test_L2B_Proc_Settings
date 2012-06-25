@@ -1,1 +1,1 @@
-JobOrder.xml -NWPmetaDataFile nwp2 -MolExt Proper -PartExt Old -dontuselite -dontusedummylatlon -h
+JobOrder.xml -NWPmetaDataFile nwp2 -dontuselite -h

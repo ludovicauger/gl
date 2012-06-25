@@ -45,7 +45,10 @@
 #                               03-Apr-2008 : vpath_ifs, vpath_ifsaux, etc. for $vpath definition
 #                               24-Sep-2008 : cmpl_binding.F90 & coml_binding.F90 to parallel directory
 #                               25-Sep-2008 : changed directory name grib_io --> programs
+#                               13-Jan-2009 : Add Dummies_bindproc.c
+#                               14-Oct-2009 : Add ifs/function in vpath for libodbport
 #
+
 
 set -eu
 
@@ -473,7 +476,7 @@ else # for libdrhook tarball distribution
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
   typeset vpath=""
-  typeset files="lib/Dummies.c"
+  typeset files="lib/Dummies.c lib/Dummies_bindproc.c"
   typeset dirs="lib"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
  }
@@ -486,7 +489,7 @@ function libodbport {
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
   typeset vpath="$vpath_AUTO/AUTO_INTFB"
           vpath="$vpath $vpath_ifsaux/include $vpath_ifsaux/module"
-          vpath="$vpath $vpath_ifs/common $vpath_ifs/module"
+          vpath="$vpath $vpath_ifs/common $vpath_ifs/module $vpath_ifs/function"
           vpath="$vpath $vpath_odb/include $vpath_odb/module $vpath_odb/interface"
           vpath="$vpath $vpath_odb/pandor/module $vpath_odb/pandor/include $vpath_odb/pandor/namelist"
   typeset files="cma2odb/*.F90 bufr2odb/*.F90 preodb/[a-z]*.F90"

@@ -18,6 +18,7 @@ SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !           KDCOUNT = Second dimension (Data per observations)
 !           KLEV  = Number of levels data is given on
 !           PUV   = U and V on given levels
+!           PW    = Weights for levels
 !           PXPP  = Result of laywer averaging (output)
 
 !     MEANUV_AVERAGE is called from HOP, HOPTL
@@ -41,14 +42,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !-----------------------------------------------------------------------------
 
-IMPLICIT none
+IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! First dimension: Max number of members in set
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUV(KDLEN,KLEV,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KDLEN,KLEV)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of levels data is given on
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUV(KDLEN,KLEV,2) ! U and V on given levels
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KDLEN,KLEV)  ! Weights for levels
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,2) ! Averaged values
 
 !-----------------------------------------------------------------------------

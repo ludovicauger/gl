@@ -19,10 +19,13 @@ D. Tan          05-Jun-2007   Use L2B Processor Version 1.31
 D. Tan          14-Dec-2007   Use L2B Processor Version 1.32
 D. Tan          26-Feb-2008   Use L2B Processor Version 1.33
 D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
+D. Tan          30-Apr-2009   Use L2B Processor Version 1.41
+J. de Kloe      25-Mar-2010   added AuxCal file as 6th input
+D. Tan          12-Apr-2010   Use L2B Processor Version 1.50
 ==========================================================================-->
 <Task_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaskTable.xsd">
  <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
- <Version>01.40</Version>
+ <Version>01.50</Version>
  <Test>No</Test>
  <Min_Disk_Space units="MB">1024</Min_Disk_Space>
  <Max_Time units="sec">0</Max_Time> <!-- No time limit for execution -->
@@ -44,11 +47,11 @@ D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
    <List_of_Tasks count="1">
     <Task>
      <Name>IPF2B_L1B_L2B</Name>
-     <Version>01.40</Version>
+     <Version>01.50</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
-     <File_Name>/usr/acs/processors/Test_L2BP_V1.3/bin/run_L2BP.sc</File_Name>
-     <List_of_Inputs count="5">
+     <File_Name>/usr/acs/processors/Test_L2BP_V1.50/bin/run_L2BP.sc</File_Name>
+     <List_of_Inputs count="6">
       <Input> <!-- Level 1B Product -->
        <Mode>ALWAYS</Mode>
        <Mandatory>Yes</Mandatory>
@@ -79,7 +82,7 @@ D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
         </Alternative>
        </List_of_Alternatives>
       </Input>
-      <Input> <!-- Aux Metorological Product -->
+      <Input> <!-- Aux Meteorological Product -->
        <Mode>ALWAYS</Mode>
        <Mandatory>Yes</Mandatory>
        <List_of_Alternatives count="1">
@@ -124,6 +127,21 @@ D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
         </Alternative>
        </List_of_Alternatives>
       </Input>
+      <Input> <!-- Auxiliary-Calibration Look-up_table Aux file -->
+       <Mode>ALWAYS</Mode>
+       <Mandatory>Yes</Mandatory>
+       <List_of_Alternatives count="1">
+        <Alternative>
+         <Order>0</Order>
+         <Origin>DB</Origin>
+         <Retrieval_Mode>ValCover</Retrieval_Mode>
+         <T0 units="sec">0</T0>
+         <T1 units="sec">0</T1>
+         <File_Type>AUX_CAL_L2</File_Type>
+         <File_Name_Type>Physical</File_Name_Type>
+        </Alternative>
+       </List_of_Alternatives>
+      </Input>
      </List_of_Inputs>
      <List_of_Outputs count="1">
       <Output> <!-- Level 2B Product -->
@@ -146,7 +164,7 @@ D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
      <Version>00.35</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
-     <File_Name>/usr/acs/processors/Test_L2BP_V1.3/bin/L2B_ReportGenerator.py</File_Name>
+     <File_Name>/usr/acs/processors/Test_L2BP_V1.50/bin/L2B_ReportGenerator.py</File_Name>
      <List_of_Inputs count="1">
       <Input>
        <Mode>ALWAYS</Mode>

@@ -27,6 +27,8 @@ real ztime,ztot
 character (len=8)  :: cdate
 character (len=10) :: ctime
 
+integer :: ij, ik
+
 
 !    Initializations
 
@@ -39,11 +41,11 @@ if (myproc == 1) then
   print*,' '
 endif
 
+
 call iniglob              ! set program global parameters & obs data structure
 call inigene              ! setup general preferences
 call inibufr              ! setup bufr/odb/cma codes
 call inihard              ! preset hard stats
-
 
 ! If a second set (overlay) statistics is requested, read in soft stats
 
@@ -57,6 +59,7 @@ if (cstat2Fname/='none') then
 else
   loverlay=.false.             ! security
 endif
+
 
 call inisoft(cstatinFname)            ! define and preset soft stats
 
@@ -73,12 +76,16 @@ if (loverlay) call mergesoft(.false.)
 ! Open BUFR or CMA files if obstat is going to update statistics. 
 ! ODB database is opened in odbread.F90
 
+WRITE(*,*)   "OBSFORMAT=",cobsformat
+
 if (lupdstat) then
   select case (cobsformat)
     case('BUFR')
       call buopen(cfbFname,ifbHandle) ! open BUFR file
     case('ODB')
       ! setup ODB access is done in odbread.F90
+    case('USER')
+      ! setup USER access is done in user_data_read.F90
     case('CMA')
       call inicma(cfbFname,ifbHandle) ! open and read CMA file
     case default
@@ -90,6 +97,8 @@ if (lupdstat) then
 
   if (cobsformat=='ODB') then
     call odbread(imaxread)
+  elseif (cobsformat=='USER') then
+    call user_data_read(imaxread)
   else
     ictread=0
     do
@@ -103,7 +112,7 @@ if (lupdstat) then
       end select
       if (lendfile) exit
 
-      call updhard
+      if (lprthard) call updhard
       call updsoft
 
       if ((iverb>3).and.(iverb/=7)) &

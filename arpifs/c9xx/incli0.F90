@@ -1,28 +1,5 @@
 SUBROUTINE INCLI0
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
- & NDLUNG   ,NDLUXG   ,NMSMAX
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : LELAM    ,NPROC
-USE YOMPHY   , ONLY : LSOLV    ,LVGSN
-USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
-USE YOMGEM   , ONLY : NSTAGP   ,NTSTAGP  ,RSTRET
-USE YOMGC    , ONLY : GELAM    ,GELAT
-USE YOMCST   , ONLY : RPI
-USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
- & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
- & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
- & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
- & LIPGD    ,NLISSP   ,FLISA    ,FLISB    ,LSPSMORO
-USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
- & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
- & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
- & LZ0THER  ,SFCZ0    ,RSTR     ,RSWR     ,NSLICE
-
-#ifdef DOC
 !**** *INCLI0*
 
 !     PURPOSE.
@@ -66,6 +43,8 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !      M. Deque     : 92-10-01 Inclusion of all climatic routines
 !      R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !      R. EL Khatib : 93-05-13 Defaults values for NPNPP or when stretching
@@ -103,7 +82,6 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
 !      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
-!      M.Hamrud    01-Oct-2003 CY28 Cleaning
 !      D. Giard     : 04-09-15 update (parts 2-10)
 !      D. Giard     : 02-11-25 new formulation for extension zone
 !      D. Giard     : 02-12-16 LNEWORO3 -> LNEWENV
@@ -117,7 +95,27 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      K. Essaouini : 10-01-25 add LIPGD in namelist
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
+ & NDLUNG   ,NDLUXG   ,NMSMAX
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY : LELAM    ,NPROC
+USE YOMPHY   , ONLY : LSOLV    ,LVGSN
+USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
+USE YOMGEM   , ONLY : NSTAGP   ,NTSTAGP  ,RSTRET
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMCST   , ONLY : RPI
+USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
+ & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
+ & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
+ & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
+ & LIPGD    ,NLISSP   ,FLISA    ,FLISB    ,LSPSMORO
+USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
+ & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
+ & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
+ & LZ0THER  ,SFCZ0    ,RSTR     ,RSWR     ,NSLICE  
 
 IMPLICIT NONE
 

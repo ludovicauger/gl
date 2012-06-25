@@ -7,7 +7,6 @@ archive height levels
 
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
-# QSUB -lM %MEM_ARCH%Mb
 # @ user_priority = %PRIORITY%
 #=========================================================================
 ##.AUTHOR  N. Wedi 
@@ -28,12 +27,25 @@ stream=${STREAM:=da}
 ensemble=""
 diag=""
 iter=""
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+if [[ $HC_REFDATE != 0 ]] ; then
+  stream=dahc
+  refdate="refdate=$HC_REFDATE,"
+fi
+
 if [ $type = cf ] ; then
   ensemble="ensemble=0,"
   stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=efhc
+  fi
 elif [ $type = pf ] ; then 
   ensemble="ensemble=1/TO/${EPSNENS},"
   stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=efhc
+  fi
 elif [ $type = sf ] ; then
   stream=sf
   iter="iter=$SENSITER,"
@@ -108,6 +120,7 @@ do
   marsgen << EOF > marsshell${i}
 
 verb,
+        $MARS_DIRECTIVES
         class   = ${CLASS},
         type    = ${type},
         stream  = ${stream},
@@ -115,32 +128,17 @@ verb,
         repres  = sh,
         levtype = zl,
         step    = ${steps},
-        expver  = "${EXPVER}",
+        expver  = ${EXPVER},
+	$refdate
+        $iter
+        $diag
         time    = ${inihour},
         date    = ${inidate},
         level   = ${HEIGHT},
         param   = ${shparam},
-        resol   = ${RESOL},
         fdb_retrieve@database=$fdbprefix fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
-verb,
-        class   = ${CLASS},
-        type    = ${type},
-        stream  = ${stream},
-        $ensemble
-        repres  = gg,
-        levtype = zl,
-        step    = ${steps},
-        expver  = "${EXPVER}",
-        time    = ${inihour},
-        date    = ${inidate},
-        level   = ${HEIGHT},
-        param   = ${ggparam},
-        fdb_retrieve@database=$fdbprefix fdb,
-        archive@disp    = old,
-        pass    = "${USER}xxx"
-
 EOF
 
   . marsshell${i}

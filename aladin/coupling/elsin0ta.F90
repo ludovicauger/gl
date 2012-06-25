@@ -38,7 +38,7 @@ SUBROUTINE ELSIN0TA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF   ,NSTOP
@@ -52,17 +52,24 @@ USE YOMLUN   , ONLY : NULOUT
 USE YEMGT3B  , ONLY : GMVCPL  ,GMVSCPL ,GFLCPL 
 USE YEMCT0   , ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL :: LLCONF, LLSWAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELSIN0TA',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 
 !*   1. Test logical switches to prevent unforeseen use
 !       -----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ELSIN0TA',0,ZHOOK_HANDLE)
 IF (LE0COTA.AND.(.NOT.ALLOCATED(GMVCPL))) THEN
   WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GMVCPL and the ',&
    & 'other 2 cpl buffers but GMVCPL IS NOT YET ALLOCATED'  
@@ -133,5 +140,6 @@ IF (LE0COTA) THEN
   WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GMVCPL and its brothers  SET TO ZERO'
 ENDIF
 
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIN0TA

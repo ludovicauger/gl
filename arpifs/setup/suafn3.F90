@@ -74,9 +74,17 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
 !      G. Balsamo  20070115 Soil type
 !        Y. Seity    : 07-03-06 Add Graupel and Hail
+!      P. Lopez      : 26-06-2009 Added 100m wind components
 !      P. Lopez      : 22-10-2008 Added ducting diagnostic fields
-!      K. Yessad (Aug 2009): name TFP_EXT for extra-GFL.
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
+!      S. Boussetta/G.Balsamo      May 2009   Added variable LAI field
+!      G. Balsamo  20090807 Add  surface/subsurface runoff
+!      K. Yessad (Aug 2009): name TFP_EXT for extra-GFL.
+!      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!      H. Hersbach 04-Dec-2009 10-m neutral wind and friction velocity
+!      JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
+!      R. Forbes   01-Mar-10 Added TCRW, TCSW diagnostics
+!      T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -167,6 +175,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
   CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
   CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+  CALL PRINT_TFP('Pressure of iso-t........','TFP_PTB ',TFP_PTB )
+  CALL PRINT_TFP('altitude of iso-t........','TFP_HTB ',TFP_HTB )
 ! Prognostic convection
   CALL PRINT_TFP('DD Mesh Fraction.........','TFP_DAL ',TFP_DAL )
   CALL PRINT_TFP('DD Vertical Velocity.....','TFP_DOM ',TFP_DOM )
@@ -264,10 +274,6 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('ICAO jet pressure........','TFP_PJET',TFP_PJET)
   CALL PRINT_TFP('ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO)
   CALL PRINT_TFP('ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO)
-  CALL PRINT_TFP('Pressure of iso-t=0 deg C','TFP_PT0B',TFP_PT0B)
-  CALL PRINT_TFP('altitude of iso-t=0 deg C','TFP_HT0B',TFP_HT0B)
-  CALL PRINT_TFP('Pressure of iso-t=-10 C..','TFP_PT1B',TFP_PT1B)
-  CALL PRINT_TFP('altitude of iso-t=-10 C..','TFP_HT1B',TFP_HT1B)
   CALL PRINT_TFP('altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW)
   CALL PRINT_TFP('Surface Vertical Velocity','TFP_WWS ',TFP_WWS )
   CALL PRINT_TFP('Log. of Surface pressure.','TFP_LNSP',TFP_LNSP)
@@ -426,8 +432,14 @@ IF (NPRINTLEV >=1) THEN
   ENDDO
 
   CALL PRINT_GFP('WIND GUST 10 M  ..................','GFP_10FG ',GFP_10FG )
+  CALL PRINT_GFP('WIND GUST 10 M SINCE LAST 6 HOURS.','GFP_10FG6',GFP_10FG6)
   CALL PRINT_GFP('10M.UWIND       ..................','GFP_10U  ',GFP_10U  )
   CALL PRINT_GFP('10M.VWIND       ..................','GFP_10V  ',GFP_10V  )
+  CALL PRINT_GFP('100M.UWIND      ..................','GFP_100U ',GFP_100U )
+  CALL PRINT_GFP('100M.VWIND      ..................','GFP_100V ',GFP_100V )
+  CALL PRINT_GFP('FRICTION VELOCITY      ...........','GFP_ZUST ',GFP_ZUST )
+  CALL PRINT_GFP('10M.NEUTRAL UWIND      ...........','GFP_10NU ',GFP_10NU )
+  CALL PRINT_GFP('10M.NEUTRAL VWIND      ...........','GFP_10NV ',GFP_10NV )
   CALL PRINT_GFP('2M.DEWPOINT     ..................','GFP_2D   ',GFP_2D   )
   CALL PRINT_GFP('2M.TEMPERATURE  ..................','GFP_2T   ',GFP_2T   )
   CALL PRINT_GFP('ALBEDO          ..................','GFP_ALB  ',GFP_ALB  )
@@ -466,6 +478,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('PBL.DISSIP.     ..................','GFP_BLD  ',GFP_BLD  )
   CALL PRINT_GFP('BOUND.LAY.HEIGHT..................','GFP_BLH  ',GFP_BLH  )
   CALL PRINT_GFP('BUDGET VALUES   ..................','GFP_BV   ',GFP_BV   )
+  CALL PRINT_GFP('CLOUD BASE LEVEL..................','GFP_CBASE',GFP_CBASE)
   CALL PRINT_GFP('CONV.CC         ..................','GFP_CCC  ',GFP_CCC  )
   CALL PRINT_GFP('CHARNOCK.PARAM  ..................','GFP_CHAR ',GFP_CHAR )
   CALL PRINT_GFP('SEA ICE COVER   ..................','GFP_CI   ',GFP_CI   )
@@ -473,6 +486,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('CONV.SNOWFALL   ..................','GFP_CSF  ',GFP_CSF  )
   CALL PRINT_GFP('HIGH VEG. COVER ..................','GFP_CVH  ',GFP_CVH  )
   CALL PRINT_GFP('LOW VEG. COVER  ..................','GFP_CVL  ',GFP_CVL  )
+  CALL PRINT_GFP('LOW VEG. LAI    ..................','GFP_LAIL ',GFP_LAIL ) 
+  CALL PRINT_GFP('HIGH VEG. LAI   ..................','GFP_LAIH ',GFP_LAIH ) 
   CALL PRINT_GFP('EVAPORATION     ..................','GFP_E    ',GFP_E    )
   CALL PRINT_GFP('EVA. SNOW       ..................','GFP_ES   ',GFP_ES   )
   CALL PRINT_GFP('U-STRESS        ..................','GFP_EWSS ',GFP_EWSS )
@@ -501,10 +516,15 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('MEDIUM.CC       ..................','GFP_MCC  ',GFP_MCC  )
   CALL PRINT_GFP('MER.GRAV.WAVE.ST..................','GFP_MGWS ',GFP_MGWS )
   CALL PRINT_GFP('MIN.TEMP.       ..................','GFP_MN2T ',GFP_MN2T )
+  CALL PRINT_GFP('MIN.TEMP. SINCE LAST 6 HOURS......','GFP_MN2T6',GFP_MN2T6)
   CALL PRINT_GFP('MSL             ..................','GFP_MSLD ',GFP_MSLD )
+  CALL PRINT_GFP('SURFACE PRESSURE..................','GFP_SP   ',GFP_SP   )
   CALL PRINT_GFP('MAX.TEMP.       ..................','GFP_MX2T ',GFP_MX2T )
+  CALL PRINT_GFP('MAX.TEMP. SINCE LAST 6 HOURS......','GFP_MX2T6',GFP_MX2T6)
   CALL PRINT_GFP('V-STRESS        ..................','GFP_NSSS ',GFP_NSSS )
   CALL PRINT_GFP('RUNOFF          ..................','GFP_RO   ',GFP_RO   )
+  CALL PRINT_GFP('SURFACE RUNOFF  ..................','GFP_SRO  ',GFP_SRO  )
+  CALL PRINT_GFP('SUB-SURFACE RUNOFF................','GFP_SSRO ',GFP_SSRO )
   CALL PRINT_GFP('SNOW DENSITY    ..................','GFP_RSN  ',GFP_RSN  )
   CALL PRINT_GFP('SNOWFALL        ..................','GFP_SF   ',GFP_SF   )
   CALL PRINT_GFP('SKINTEMPERATURE ..................','GFP_SKT  ',GFP_SKT  )
@@ -549,6 +569,9 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
   CALL PRINT_GFP('TOT.COL.LIQ.WAT ..................','GFP_TCLW ',GFP_TCLW )
   CALL PRINT_GFP('TOT.COL.ICE.WAT ..................','GFP_TCIW ',GFP_TCIW )
+  CALL PRINT_GFP('TOT.COL.RAIN.WAT .................','GFP_TCRW ',GFP_TCRW )
+  CALL PRINT_GFP('TOT.COL.SNOW.WAT .................','GFP_TCSW ',GFP_TCSW )
+  CALL PRINT_GFP('TOTAL.PRECIP.   ..................','GFP_TP   ',GFP_TP   )
   CALL PRINT_GFP('TEMP.SNOWLAYER  ..................','GFP_TSN  ',GFP_TSN  )
   CALL PRINT_GFP('T.SOLAR.RAD.    ..................','GFP_TSR  ',GFP_TSR  )
   CALL PRINT_GFP('TOP SOLAR  CLEAR..................','GFP_TSRC ',GFP_TSRC )
@@ -556,6 +579,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('TOP THERMALCLEAR..................','GFP_TTRC ',GFP_TTRC )
   CALL PRINT_GFP('HIG VEG. TYPE   ..................','GFP_TVH  ',GFP_TVH  )
   CALL PRINT_GFP('LOW VEG. TYPE   ..................','GFP_TVL  ',GFP_TVL  )
+  CALL PRINT_GFP('HORIZ.VISIBILITY..................','GFP_VISIH',GFP_VISIH)
+  CALL PRINT_GFP('ZERO DEG.LEVEL  ..................','GFP_0DEGL',GFP_0DEGL)
   CALL PRINT_GFP('SURF.ROUGHNESS  ..................','GFP_Z0F  ',GFP_Z0F  )
   CALL PRINT_GFP('Conv.avail.potential energy.......','GFP_CAPE ',GFP_CAPE )
 
@@ -625,6 +650,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Surface UV-B radiation............','GFP_SUVB ',GFP_SUVB )
   CALL PRINT_GFP('Surface clear-sky PARadiation.....','GFP_SPARC',GFP_SPARC)
   CALL PRINT_GFP('TOA incident solar radiation......','GFP_STINC',GFP_STINC)
+  CALL PRINT_GFP('Surf.total sky direct SW radiation','GFP_SFDIR',GFP_SFDIR)
+  CALL PRINT_GFP('Surf.clear-sky direct SW radiation','GFP_SCDIR',GFP_SCDIR)
 
   WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
 

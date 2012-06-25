@@ -6,13 +6,13 @@
  ITEST    =      0,
  ITESTB   =      4,
  IDELWI   =     6,
- ALFA     =      1.800000E-02,
- FM       =      0.2000000,
+ ALFA     =      0.0001,
+ FM       =  ${fmax},
  GAMMA    =      3.000000,
  SA       =      7.000000E-02,
  SB       =      9.000000E-02,
  THETA    =      0.0,
- FETCH    = 150000.0,
+ FETCH    = ${fetch},
  LGRIBIN  = ${lgribin},
  LFDBIOOUT = ${lfdbioout},
  MARSTYPE  = 'an',
@@ -20,4 +20,5 @@
  YEXPVER   = "${EXPVER}",
  CFDB2DSP  = "${FDB_ROOT}",
  NWAM_BLKS = ${nwam_blks}
+ SWAMPWIND = ${swampwind}
  /

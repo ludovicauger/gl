@@ -15,5 +15,5 @@ CREATE VIEW poolmask_3 AS
     FROM poolmask
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
-     AND (satinst  = $satinst  OR $satinst  = -1)
+     AND (satellite_instrument  = $satinst  OR $satinst  = -1)
 ;

@@ -40,6 +40,14 @@ typedef struct {
 PRIVATE FILE *f_stderr = NULL; /* not thread safe */
 
 
+/*!
+  Get rid of unnecessary stderr-output by redirecting "stderr" to 
+  the filename (or /dev/null if cannot open). Do only once.
+  
+  @param fp           File pointer to write outputs
+  @param filename     Filename where stderr will be redirected
+  @param mode         Opening mode ("w" by default)
+ */
 PUBLIC void
 odbdump_reset_stderr(FILE *fp, const char *filename, const char *mode)
 {
@@ -95,6 +103,16 @@ SlurpMe(const char *path) /* Nearly as in odb/compiler/odb98.c */
 }
 
 
+/*!
+  Open and initialise an existing ODB database.
+  @param database  path of an existing ODB database (default .) 
+  @param sql_query ODB-SQL auery. Precedence on this over the queryfile, if both present
+  @param queryfile Filename where an ODB-SQL query is stored
+  @param poolmask  List of pools (i.e. "1,2" for pool 1 and 2)
+  @param varvalue  string containing "SET" variables
+  @param ncols     number of columns associated with the given SQL request.
+  @return ODB-dump handle (odbdump_t)
+ */
 PUBLIC void *
 odbdump_open(const char *database,
 	     const char *sql_query, /* Precedence on this over the queryfile, if both present */
@@ -122,7 +140,7 @@ odbdump_open(const char *database,
     env1 = STRDUP("GNUDEBUGGER=0");
     putenv(env1); /* "env1" remains allocated ; cannot be free'd due to putenv() */
     env2 = STRDUP("DBXDEBUGGER=0");
-    putenv(env2); /* "env1" remains allocated ; cannot be free'd due to putenv() */
+    putenv(env2); /* "env2" remains allocated ; cannot be free'd due to putenv() */
     do_once = false;
   }
 
@@ -194,7 +212,13 @@ odbdump_open(const char *database,
   return h;
 }
 
-
+/*!
+  @param Handle ODB-dump handle
+  @param v variable where a new packed row will be returned
+  @param npk
+  @param new_dataset
+  @return the number of bytes 
+ */
 PUBLIC int
 odbdump_nextrow_packed(void *Handle, 
 		       void *v, /* at least npk elements of sizeof(char) */
@@ -233,6 +257,13 @@ odbdump_nextrow_packed(void *Handle,
 }
 
 
+/*!
+ @param Handle ODB-dump handle
+ @param v variable where a new row will be returned
+ @param nd
+ @param new_dataset
+ @return an error code
+ */
 PUBLIC int
 odbdump_nextrow(void *Handle, 
 		void *v, /* at least nd elements of sizeof(double) */
@@ -360,7 +391,11 @@ odbdump_nextrow(void *Handle,
   return rc;
 }
 
-
+/*!
+ @param Handle ODB-dump handle
+ @param ncols  Number of element of the returned colinfo_t array
+ @return fill an array of colinfo_t structure and return it 
+ */
 PUBLIC colinfo_t *
 odbdump_create_colinfo(void *Handle,
 		       int *ncols)
@@ -387,7 +422,7 @@ odbdump_create_colinfo(void *Handle,
 	  pci->id = ++k;
 	  pci->name = STRDUP(colthis->name);
 	  pci->nickname = colthis->nickname ? STRDUP(colthis->nickname) : NULL;
-	  pci->typename = STRDUP(colthis->dtype);
+	  pci->type_name = STRDUP(colthis->dtype);
 	  pci->dtnum = colthis->dtnum;
 	  ++pci;
 	}
@@ -398,7 +433,11 @@ odbdump_create_colinfo(void *Handle,
   return ci;
 }
 
-
+/*!
+  Free colinfo_t array
+  @param ci     colinfo_t array to free
+  @param ncols  number of elements of ci
+ */
 PUBLIC colinfo_t *
 odbdump_destroy_colinfo(colinfo_t *ci, 
 			int ncols)
@@ -409,7 +448,7 @@ odbdump_destroy_colinfo(colinfo_t *ci,
     for (j=0; j<ncols; j++) {
       FREE(pci->name);
       FREE(pci->nickname);
-      FREE(pci->typename);
+      FREE(pci->type_name);
       ++pci;
     }
     FREE(ci);
@@ -417,7 +456,10 @@ odbdump_destroy_colinfo(colinfo_t *ci,
   return NULL;
 }
 
-
+/*!
+  Close ODB database and free ODB-dump handle
+  @param Handle  ODB-dump handle
+ */
 PUBLIC int
 odbdump_close(void *Handle)
 {

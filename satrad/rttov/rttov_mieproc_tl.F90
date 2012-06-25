@@ -52,6 +52,7 @@ Subroutine rttov_mieproc_tl (&
   !  1.6       06/2008   Fix minor bug in small LWC interpolation (A. Geer)
   !  1.7       07/2008   Clear sky speed-ups (A. Geer)
   !  1.8       03/2009   Prevent extrapolation beyond table bounds (A. Geer)
+  !  1.9       03/2010   Optimisation (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -94,18 +95,18 @@ Subroutine rttov_mieproc_tl (&
 !INTF
 
 !* Local variables:
-  Integer (Kind=jpim) :: iwc, itemp, itype, ichan, ifreq, iprof, ilayer
+  Integer (Kind=jpim) :: iwc(coef_scatt % nhydro), itemp(coef_scatt % nhydro), itype, ichan, ifreq, iprof, ilayer
   Integer (Kind=jpim) :: ifreq_last, iprof_last
-  Real    (Kind=jprb) :: wc   , temp   ,  kp   , ap   , gp   , s_k   , s_a   , s_g   , zln10     
+  Real    (Kind=jprb) :: wc(coef_scatt % nhydro)   , temp   ,  kp   , ap   , gp   , s_k   , s_a   , s_g   , zln10     
   Real    (Kind=jprb) :: kpp,app,gpp,kpp_tl,app_tl,gpp_tl
-  Real    (Kind=jprb) :: wc_tl, temp_tl,  kp_tl, ap_tl, gp_tl, s_k_tl, s_a_tl, s_g_tl  
-  Real    (Kind=jprb) :: cont(5), cont_tl(5), cont_min, offset_t(5)        
+  Real    (Kind=jprb) :: wc_tl(coef_scatt % nhydro), kp_tl, ap_tl, gp_tl
+  Real    (Kind=jprb) :: cont(coef_scatt % nhydro), cont_tl(coef_scatt % nhydro), cont_min, offset_t(coef_scatt % nhydro)
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
   
-  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',0_jpim,zhook_handle)
 
   zln10 = log (10.0_JPRB)
   cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
@@ -129,14 +130,8 @@ Subroutine rttov_mieproc_tl (&
 
       if( scatt_aux % cfrac(iprof) > ccthres ) then   
 
-        if(ifreq /= ifreq_last .or. iprof /= iprof_last ) then
+        if(iprof /= iprof_last ) then
 
-          kpp=0.0_JPRB
-          app=0.0_JPRB
-          gpp=0.0_JPRB
-          kpp_tl=0.0_JPRB
-          app_tl=0.0_JPRB
-          gpp_tl=0.0_JPRB
           cont(1)     = scatt_aux % rain (iprof,ilayer)
           cont_tl(1)  = scatt_aux_tl % rain (iprof,ilayer)
           cont(2)     = scatt_aux % sp  (iprof,ilayer) 
@@ -148,76 +143,91 @@ Subroutine rttov_mieproc_tl (&
           cont(5)     = scatt_aux % totalice (iprof,ilayer)
           cont_tl(5)  = scatt_aux_tl % totalice (iprof,ilayer)
 
-          ntype_loop: do itype = 1, coef_scatt % nhydro - 1
-
-            wc_tl = 0.0_JPRB
-            wc    = 0.0_JPRB
+          ntype_loop1: do itype = 1, coef_scatt % nhydro
 
             !* nearest index for Mie-table: LWC/IWC
             if (cont(itype) >= cont_min) then 
-              wc    = coef_scatt % scale_water * log10 (cont(itype)) - coef_scatt % offset_water
-              wc_tl = coef_scatt % scale_water * cont_tl(itype) / (zln10 * cont(itype))   
+              wc(itype)    = coef_scatt % scale_water * log10 (cont(itype)) - coef_scatt % offset_water
+              wc_tl(itype) = coef_scatt % scale_water * cont_tl(itype) / (zln10 * cont(itype))   
             else if (cont(itype) < cont_min .and. cont(itype) > 0.0_JPRB) then
-              wc    = cont(itype) / cont_min
-              wc_tl = cont_tl(itype) / cont_min
+              wc(itype)    = cont(itype) / cont_min
+              wc_tl(itype) = cont_tl(itype) / cont_min
             else
-              wc    = 0.0_JPRB
-              wc_tl = 0.0_JPRB
+              wc(itype)    = 0.0_JPRB
+              wc_tl(itype) = 0.0_JPRB
             endif
 
-            iwc = floor (wc)
-            if (iwc > coef_scatt % mwc - 1) then
+            iwc(itype) = floor (wc(itype))
+            if (iwc(itype) > coef_scatt % mwc - 1) then
               ! Prevent extrapolation 
-              iwc = coef_scatt % mwc - 1
-              wc  = coef_scatt % mwc
+              iwc(itype) = coef_scatt % mwc - 1
+              wc(itype)  = coef_scatt % mwc
             endif
 
             !* nearest index for Mie-table: T (w/o melting layer)
             temp = profiles (iprof) % t (ilayer) - offset_t(itype)
 
-            itemp = anint (temp)
-            if (itemp <                      1) itemp = 1
-            if (itemp > coef_scatt % mtemp - 1) itemp = coef_scatt % mtemp - 1
+            itemp(itype) = anint (temp)
+            if (itemp(itype) <                      1) itemp(itype) = 1
+            if (itemp(itype) > coef_scatt % mtemp - 1) itemp(itype) = coef_scatt % mtemp - 1
 
-            if (iwc >= 1) then
+          enddo ntype_loop1
 
-              s_k   = coef_scatt % ext (ifreq,itype,itemp,iwc+1) - coef_scatt % ext (ifreq,itype,itemp,iwc)
-              s_a   = coef_scatt % ssa (ifreq,itype,itemp,iwc+1) - coef_scatt % ssa (ifreq,itype,itemp,iwc)
-              s_g   = coef_scatt % asp (ifreq,itype,itemp,iwc+1) - coef_scatt % asp (ifreq,itype,itemp,iwc)
+        endif
 
-              kp    = coef_scatt % ext (ifreq,itype,itemp,iwc) + s_k * (wc - iwc)
-              kp_tl = s_k * wc_tl
+        if(ifreq /= ifreq_last .or. iprof /= iprof_last ) then
 
-              ap    = coef_scatt % ssa (ifreq,itype,itemp,iwc) + s_a * (wc - iwc)
-              ap_tl = s_a * wc_tl
+          kpp=0.0_JPRB
+          app=0.0_JPRB
+          gpp=0.0_JPRB
+          kpp_tl=0.0_JPRB
+          app_tl=0.0_JPRB
+          gpp_tl=0.0_JPRB
 
-              gp    = coef_scatt % asp (ifreq,itype,itemp,iwc) + s_g * (wc - iwc)
-              gp_tl = s_g * wc_tl       
+          ntype_loop: do itype = 1, coef_scatt % nhydro 
+
+            if (iwc(itype) >= 1) then
+
+              s_k   = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                  & - coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype))
+              s_a   = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                  & - coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype))
+              s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                  & - coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype))
+
+              kp    = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)) + s_k * (wc(itype) - iwc(itype))
+              kp_tl = s_k * wc_tl(itype)
+
+              ap    = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)) + s_a * (wc(itype) - iwc(itype))
+              ap_tl = s_a * wc_tl(itype)
+
+              gp    = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)) + s_g * (wc(itype) - iwc(itype))
+              gp_tl = s_g * wc_tl(itype)       
                                    
             else
 
               ! For small water contents, interpolate linearly to zero 
-	      s_k   = coef_scatt % ext (ifreq,itype,itemp,1) 
-	      s_a   = coef_scatt % ssa (ifreq,itype,itemp,1) 
-	      s_g   = coef_scatt % asp (ifreq,itype,itemp,1) 	
+              s_k   = coef_scatt % ext (ifreq,itype,itemp(itype),1) 
+              s_a   = coef_scatt % ssa (ifreq,itype,itemp(itype),1) 
+              s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),1) 	
 
-              kp  = max( s_k * wc, 1E-10_JPRB )              
+              kp  = max( s_k * wc(itype), 1E-10_JPRB )              
               if (kp > 1E-10_JPRB) then
-                kp_tl = s_k * wc_tl 
+                kp_tl = s_k * wc_tl(itype) 
               else 
                 kp_tl = 0.0_JPRB  
               endif
 
-              if (wc > 1E-10_JPRB) then
-                ap    = s_a * wc 
-                ap_tl = s_a * wc_tl	
-                gp    = s_g * wc 
-                gp_tl = s_g * wc_tl   
+              if (wc(itype) > 1E-10_JPRB) then
+                ap    = s_a * wc(itype)
+                ap_tl = s_a * wc_tl(itype)
+                gp    = s_g * wc(itype) 
+                gp_tl = s_g * wc_tl(itype)   
               else
                 ap    = 0.0_JPRB 
                 ap_tl = 0.0_JPRB
                 gp    = 0.0_JPRB 
-                gp_tl = 0.0_JPRB	
+                gp_tl = 0.0_JPRB
               endif
 
             endif
@@ -267,6 +277,6 @@ Subroutine rttov_mieproc_tl (&
   enddo
   enddo
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_TL',1_jpim,zhook_handle)
 
 End subroutine rttov_mieproc_tl

@@ -1,5 +1,4 @@
 SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
-#ifdef DOC
 
 !**** *EMPTB  *  - Unpack ot just copy from buffer
 
@@ -49,7 +48,6 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 !        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

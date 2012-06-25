@@ -1,50 +1,70 @@
 %manual
-  save SV results to ecfs
-%end
+DESCRIPTION
 
+  svsave - Save the singular vectors and the evolution files
+           into CFS.
+
+DEPENDS
+
+  svnh, svsh, svnhevo & svshevo
+
+OPERATORS
+
+  Can be left till next morning
+
+METAPPS
+
+  ?
+%end
 %include <qsub.h>
-# QSUB -lt 200
-# QSUB -lM 100Mb
-#=========================================================================
-##.AUTHOR  metaps, Nils Wedi
-##.DATE    971001
-#=========================================================================
+# QSUB -lT 200
 
 %include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+%include <sv_def.h>
 
-cd $WDIR
 
-if [ -s svifs ] ; then 
-  PUT svifs
-fi
-if [ -s svevo ] ; then
-  PUT svevo
-fi
-if [ -s svifss ] ; then 
-  PUT svifss
-fi
-if [ -s svevos ] ; then
-  PUT svevos
+
+wdirp=$(dirname $WDIR)
+cd $wdirp
+
+#==========================================================================
+#  OD version
+#==========================================================================
+
+if [[ $OD_MODE = true ]] ; then
+
+  for suff in $sv_suffix0 $sv_suffix1 ; do
+    ecp -o sv$suff ec:$FSBASE/$DHSTIME/sv$suff   || exit 1
+  done
+
+#==========================================================================
+#  RD version
+#==========================================================================
+else
+
+  for suff in $sv_suffix0 $sv_suffix1; do
+    [[ -s sv$suff ]]  &&  PUT sv$suff
+  done
 fi
 
-icc=1
-
-while [[ $icc -le 6 ]]; do
-  if [ -s svifs$icc ] ; then
-    PUT svifs$icc
+# this is moved from targets task so that dependency on ecfs is in "lag" only
+if [[ $OD_MODE = true ]] ; then
+  if [[ "%SAVE_ECFS:true%" = "true" ]] ; then
+    if [[ -s BUFRFILE ]] ; then
+      ecp -o $WDIR/BUFRFILE  ec:$FSBASE/$DHSTIME/sv_storm.bufr
+      ecp -o $WDIR/ts_list   ec:$FSBASE/$DHSTIME/ts_list
+    fi
+    if [[ -f $WDIR/target_areas ]] ; then
+      ecp -o $WDIR/target_areas ec:$FSBASE/$DHSTIME/target_areas
+    fi
+    if [[ -f $WDIR/tc_bb ]] ; then
+      ecp -o $WDIR/tc_bb ec:$FSBASE/$DHSTIME/tc_bb
+    fi
   fi
-  icc=$(( icc + 1 ))
-done
-
-if [ -s target_areas ] ; then
-  PUT target_areas
-fi
-if [ -s scalw ] ; then
-  PUT scalw
 fi
 
 %include <endt.h>

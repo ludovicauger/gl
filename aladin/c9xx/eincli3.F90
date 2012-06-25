@@ -1,25 +1,5 @@
 SUBROUTINE EINCLI3
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
- & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
-USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON  
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
-USE YOMPHY1  , ONLY : SODELX   ,TMERGL
-USE YOMSTA   , ONLY : RDTDZ1
-
-#ifdef DOC
 !**** *EINCLI3*
 
 !     PURPOSE.
@@ -111,21 +91,36 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     D. Giard 04-09-15 : cosmetic changes after automatic ones 
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS_MIX, YSP_SBD 
+!------------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
+ & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M
+USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
+ & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON  
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY1  , ONLY : SODELX   ,TMERGL
+USE YOMSTA   , ONLY : RDTDZ1
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!------------------------------------------------------------------------
-! Additional Parameters:
-!------------------------------------------------------------------------
-#ifdef DOC
 ! JPNFIX : number of fixed fields in dataset
 ! JPNVAR : number of monthly fields in dataset
 ! JPNFLD : number of fields in dataset
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -171,11 +166,9 @@ CHARACTER :: CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 LOGICAL :: LLBIP(0:YSP_SBD%NLEVS+JPNC),LLWRI(0:YSP_SBD%NLEVS+JPNC),LLPAC(0:YSP_SBD%NLEVS+JPNC)
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
 
+!------------------------------------------------------------------------
 
 #include "fcttrm.h"
-!------------------------------------------------------------------------
-! Additional statement functions:
-!------------------------------------------------------------------------
 
 ! Relative humidity function (from Td and T).
 FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
@@ -187,6 +180,8 @@ FOWR(PHUARG)=ACOS(1.0_JPRB-2.0_JPRB*PHUARG)/RPI
 FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
  & +ZNEI4*(1.0_JPRB-COS(RPI*PYARG))/2.0_JPRB)  
 
+!------------------------------------------------------------------------
+
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
 #include "egeo923.intfb.h"
@@ -196,11 +191,11 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 #include "inclag.intfb.h"
 
 !------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
 
 !     1.1 Number and position of fields
 
@@ -657,5 +652,6 @@ ENDDO
 
 DEALLOCATE ( ZRES )
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINCLI3',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI3

@@ -188,7 +188,7 @@ USE rt6svalues
   zron = (1.0_JPRB-zaaa)/(1.0_JPRB+2.0_JPRB*zaaa)
 
 ! RAYLEIGH PHASE FUNCTION
-! 
+
   zbeta0 = 1.0_JPRB
   zbeta2 = 0.5_JPRB*zron
 

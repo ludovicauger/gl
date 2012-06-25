@@ -1,15 +1,5 @@
 SUBROUTINE ASCATSM_CDFMATCH(KSCATP)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMANCS   ,ONLY : RADIANS, RDEGREES, RMDI, &
-    &                 EPSMAC,RTICE,RTWAT,R2ES,R3LES,R3IES,R4LES,R4IES,RTT
-USE YOMLUN    ,ONLY : NULOUT
-USE YOMCST    ,ONLY : RPI
-USE YOMDB
-USE YOMASCATSM
-
-#ifdef DOC
 
 !**** ROUTINE SCATT_TRAFO ****
 
@@ -22,25 +12,30 @@ USE YOMASCATSM
 !      the parameters for the linear transform are generated offline and are raed in
 !      in routine scatsm_cdfpar called by scat_ob
 
-!      In this step ASCAT data is also screened, i.e. data over mountains, wetlands are set to missing
-!      missing is also set if the noise is too high or if the ASCAT processing flag indicates problems
-!      during the soil moisture retrieval.
-
+!      In this step ASCAT data is also screened, i.e. data over mountains, wetlands are
+!      set to missing. Missing is also set if the noise is too high or if the ASCAT
+!      processing flag indicates problems during the soil moisture retrieval.
 
 !*    INTERFACE
 !     ---------
 
-
 !*    EXTERNALS
 !     ---------
 
-
 !*   MODIFICATIONS
 !     -------------
+!    P de Rosnay Oct 2009 Not use ASCATSM for high incidence angles 
 
 !     ------------------------------------------------------------------
-#endif
 
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMANCS   ,ONLY : RADIANS, RDEGREES, RMDI, &
+    &                 EPSMAC,RTICE,RTWAT,R2ES,R3LES,R3IES,R4LES,R4IES,RTT
+USE YOMLUN    ,ONLY : NULOUT
+USE YOMCST    ,ONLY : RPI
+USE YOMDB
+USE YOMASCATSM
 
 IMPLICIT NONE
 
@@ -93,11 +88,13 @@ ROBODY(ISM,MDBOMN)=RMDI
 !*            - noise value should be below 7
 !*            - water fraction should be below 15% and topo index below 20%
 !*            - trafo parameters must exist (checked under #2.1)
+!*            - cellno must be between 10 and 25 (cf rd memo 0953, de Rosnay 2009) 
 
 IF ((ROBODY(ISM,MDBVAR)<=100.).AND.(ROBODY(ISM,MDBVAR)>= 0.).AND. &
    & (SATBODY(ISM,MDBSCSMP)==0).AND.(SATBODY(ISM,MDBSCSMW)<=15).AND. &
    & (SATBODY(ISM,MDBSCSMS)>0.1).AND.(SATBODY(ISM,MDBSCSMS)<=7.).AND. &
-   & (SATBODY(ISM,MDBSCSMT)<=20)) THEN
+   & (SATBODY(ISM,MDBSCSMT)<=20).AND.(SATHDR(KSCATP,MDBSCCNO)>10).AND. &
+   & (SATHDR(KSCATP,MDBSCCNO)<27)) THEN
 
 !*      2.1 get nearest neighbour transformation parameters
 

@@ -1,7 +1,5 @@
 SUBROUTINE SPOS
 
-#ifdef DOC
-
 !**** *SPOS*  - SPECTRAL POST-PROCESSING - FULL POS
 
 !     PURPOSE.
@@ -52,7 +50,6 @@ SUBROUTINE SPOS
 !       M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !       F. Taillefer : 06-04-01 called by ALADIN too (instead of ESPOS)
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

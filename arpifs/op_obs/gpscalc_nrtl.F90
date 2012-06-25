@@ -1,5 +1,5 @@
 SUBROUTINE gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRIME, &
-                      & P_NR,P_NR_PRIME)  
+                      & PZ_COMP,PZ_COMP_PRIME,P_NR,P_NR_PRIME)  
 
 !**** *gpscalc_nrTL* - part of the GPSRO observation operator.
 
@@ -32,10 +32,8 @@ SUBROUTINE gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRI
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -65,19 +63,23 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG_PRIME(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC_PRIME(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC_PRIME(K_NLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_COMP(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_COMP_PRIME(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR_PRIME(K_NLEV) 
 ! local variables
 
 INTEGER(KIND=JPIM) :: i
 REAL(KIND=JPRB) :: zed(K_NLEV)            ! geometric height
+REAL(KIND=JPRB) :: ZG(K_NLEV)             ! geopotential including compress
+REAL(KIND=JPRB) :: ZG_PRIME(K_NLEV)       ! geopotential including compress
 REAL(KIND=JPRB) :: Z_RAD(K_NLEV)          ! radius
 REAL(KIND=JPRB) :: zed_prime(K_NLEV)      ! perturbed geometric height 
 REAL(KIND=JPRB) :: Z_RAD_PRIME(K_NLEV)    ! perturbed radius
 REAL(KIND=JPRB) :: Z_GRAT                 ! ratio of glat/g0
 REAL(KIND=JPRB) :: Z_RADIUS               ! effective radius used by List
-REAL(KIND=JPRB) :: fcseradi                ! function to calculate effective radius 
+REAL(KIND=JPRB) :: fcseradi               ! function to calculate effective radius 
 REAL(KIND=JPRB) :: fcsglat                ! g varying with latitude
 REAL(KIND=JPRB) :: ZHOOK_HANDLE 
 
@@ -92,17 +94,48 @@ Z_RADIUS = fcseradi(P_LAT)
 
 Z_RAD(:) = RMDI
 P_NR(:)  = RMDI 
+ZG(:) = RMDI
 
 Z_RAD_PRIME(:) = 0.0_JPRB
 P_NR_PRIME(:) = 0.0_JPRB
+ZG_PRIME(:) = 0.0_JPRB
 
 DO i=1,K_NLEV
 
   IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
 
-    zed(i)=P_ZG(i)/(Z_GRAT - P_ZG(i)/Z_RADIUS)
+! include the compressibility
+    
+    IF (i == 1) THEN
+    
+       ZG(i) = PZ_COMP(i)*P_ZG(i)
+       
+       ZG_PRIME(i) = PZ_COMP(i)*P_ZG_PRIME(i) + &
+                   & P_ZG(i)*PZ_COMP_PRIME(i)        
+              
+    ELSE 
+    
+       IF (ZG(i-1) == RMDI) THEN 
+       
+          ZG(i) = PZ_COMP(i)*P_ZG(i)
+
+          ZG_PRIME(i) = PZ_COMP(i)*P_ZG_PRIME(i) + &
+                   & P_ZG(i)*PZ_COMP_PRIME(i)        
+       ELSE   
+     
+          ZG(i) = ZG(i-1) + PZ_COMP(i)*(P_ZG(i)-P_ZG(i-1))   
+
+          ZG_PRIME(i) = ZG_PRIME(i-1) + &
+                   & PZ_COMP(i)*(P_ZG_PRIME(i)-P_ZG_PRIME(i-1)) + &
+                   & (P_ZG(i)-P_ZG(i-1))*PZ_COMP_PRIME(i)            
+
+       ENDIF 
+
+    ENDIF 
+
+    zed(i)=ZG(i)/(Z_GRAT - ZG(i)/Z_RADIUS)
       
-    zed_prime(i) = Z_GRAT/(Z_GRAT-P_ZG(i)/Z_RADIUS)**2 * P_ZG_PRIME(i)    
+    zed_prime(i) = Z_GRAT/(Z_GRAT-ZG(i)/Z_RADIUS)**2 * ZG_PRIME(i)    
 
 ! calculate radius value
 

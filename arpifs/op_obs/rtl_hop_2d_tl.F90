@@ -235,9 +235,8 @@ SUBROUTINE RTL_HOP_2D_TL(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
     & PTSTAR5(:,JHORIZ),PT05(:,JHORIZ),                              &
     & PLNPR5(:,:,JHORIZ),PALPH5(:,:,JHORIZ),                         &
     & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ)) 
-   CALL PPOBSATL(KDLEN,KLEN,ILSAT,'RTL',KOBSTYPE,ICOUNTX,ZPRES,      &
-    & POROG5(:,JHORIZ),PPRESH(:,:,JHORIZ),PPRESF(:,:,JHORIZ),        &
-    & PPXP(:,:,:,JHORIZ),PPXPD(:,:,:,JHORIZ),                        &
+   CALL PPOBSATL(KDLEN,KLEN,ILSAT,'RTL',ICOUNTX,ZPRES,               &
+    & POROG5(:,JHORIZ),PPXP(:,:,:,JHORIZ),PPXPD(:,:,:,JHORIZ),       &
     & PUF(:,:,JHORIZ),PVF(:,:,JHORIZ),PTF(:,:,JHORIZ),               &
     & PQF(:,:,JHORIZ),PO3F(:,:,JHORIZ),                              &
     & PCLWF(:,:,JHORIZ),PCIWF(:,:,JHORIZ),PCCF(:,:,JHORIZ),          &

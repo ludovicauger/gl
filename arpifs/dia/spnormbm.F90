@@ -1,12 +1,5 @@
 SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NUMP
-USE YOMCT0   , ONLY : LELAM
-
-#ifdef DOC
-
 !**** *SPNORMBM* - Compute norms in spectral space, arpifs/aladin interface
 
 !     Purpose.
@@ -56,7 +49,11 @@ USE YOMCT0   , ONLY : LELAM
 !      R. El Khatib 99-02-09 :Reduce overhead of call by moving loops insidei
 !                             inner the inner routines
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NUMP
+USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 

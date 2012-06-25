@@ -1,15 +1,5 @@
 SUBROUTINE REORDO3AD(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YOMDYN   , ONLY : SIVP
-USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
-USE YOMDIM   , ONLY : NCMAX    ,NXMAX
-USE YOMNMIA  , ONLY : LRPIMP   ,LTRANS
-
-#ifdef DOC
 !**** *REORDO3AD* - Re-order fields for NMI.ADJOINT
 
 !     Purpose.   To reorder the fields for NMI so that they are
@@ -59,7 +49,14 @@ USE YOMNMIA  , ONLY : LRPIMP   ,LTRANS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMDYN   , ONLY : SIVP
+USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
+USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+USE YOMNMIA  , ONLY : LRPIMP   ,LTRANS
 
 IMPLICIT NONE
 

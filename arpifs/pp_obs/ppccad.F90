@@ -1,8 +1,7 @@
 SUBROUTINE PPCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
- & PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,&
- & PRXP,PRXPD,PCCF,&
+ & PCCF,&
  & PCCPP,&
- & PRXP5,PRXPD5,PCCF5)  
+ & PCCF5)  
 
 !**** *PPCCAD * - POST-PROCESS CLOUD COVER (AD)
 
@@ -14,10 +13,9 @@ SUBROUTINE PPCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !**   INTERFACE.
 !     ----------
 !        *CALL* *PPCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                       PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
-!                       PRXP,PRXPD,PCCF,
+!                       PCCF,
 !                       PCCPP,
-!                       PRXP5,PRXPD5,PCCF5)
+!                       PCCF5)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -30,24 +28,9 @@ SUBROUTINE PPCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
 !        KLEVB(KPROMA,KLEVP,NPPM)  - INPUT LEVEL BELOW PRPRES          (INPUT-C)
 !                                    (SEE PPFLEV)
-!        PRPRES(KPROMA,KFLEV)       - POST-PROCESS   LEVEL PRESSURES.   (INPUT-C)
-!        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     LOWEST (FULL) MODEL LEVEL        (INPUT-C)
-!        LDBELS(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     MODEL SURFACE                    (INPUT-C)
-!        LDBLOW                    - .TRUE. IF LDBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        LDBLES                    - .TRUE. IF LDBELS(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
-!                                    PRESSURES (SEE PPINIT)            (INPUT)
-!        PRXPD(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
 !        PCCF(KPROMA,0:KFLEV)      - CLOUD COVER ON FULL INPUT LEVELS  (INPUT)
 
 !        PCCPP(KPROMA,KLEVP)       - POST-PROCESSED CLOUD COVER        (OUTPUT)
-!        PRXP5(KPROMA,0:KFLEV,NPPM)- HALF,FULL AND LN HALF,FULL LEVEL
-!                                    PRESSURES (SEE PPINIT)            (INPUT-T)
-!        PRXPD5(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))          (INPUT-T)
 !        PCCF5(KPROMA,0:KFLEV)      - CLOUD COVER ON FULL INPUT LEVELS.(INPUT-T)
 
 !        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMCST AND YOMSTA.
@@ -87,17 +70,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVB(KPROMA,KLEVP,NPPM) 
-REAL(KIND=JPRB)                  :: PRPRES(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBELO(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBELS(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBLOW(KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBLES(KLEVP) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRXP(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRXPD(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCPP(KPROMA,KLEVP) 
-REAL(KIND=JPRB)                  :: PRXP5(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRXPD5(KPROMA,0:KFLEV,NPPM) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCF5(KPROMA,0:KFLEV) 
 INTEGER(KIND=JPIM) :: IPNT, JL, JLEVP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -112,26 +86,6 @@ DO JL=KSTART,KPROF
   PCCF5(JL,0)=PCCF5(JL,1)
 ENDDO
 
-!*       1.3   INTERPOLATE BETWEEN LOWEST LEVEL AND SURFACE.
-
-!     DO 133 JLEVP=KLOLEV,KLEVP
-!     IF (LDBLOW(JLEVP)) THEN
-!        DO 132 JL=KSTART,KPROF
-!        IF(LDBELO(JL,JLEVP).AND..NOT.LDBELS(JL,JLEVP) ) THEN
-!           PCCF(JL,KFLEV) = PCCF(JL,KFLEV) + PCCPP(JL,JLEVP)
-!        ENDIF
-!132     CONTINUE
-!     ENDIF
-!133  CONTINUE
-
-!*       1.2   INTERPOLATE CLOUD COVER
-
-!     ISLCT=2
-!     CALL PPINTPAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-!    1              KLEVB,ISLCT,
-!    2              LDBELO,LDBLOW,PRPRES,PRXP,PRXPD,
-!    3              PCCF,PCCPP,
-!    4              PRXP5,PRXPD5,PCCF5)
 DO JLEVP=KLOLEV,KLEVP
   DO JL   =KSTART,KPROF
     IPNT =MIN(MAX(KLEVB(JL,JLEVP,1),0),KFLEV)

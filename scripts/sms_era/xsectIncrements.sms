@@ -25,6 +25,7 @@ cat  >$TMPDIR/xsectIncrements  <<\_eof_xsectIncrements
 %include <xsectIncrements>
 _eof_xsectIncrements
 
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
@@ -32,5 +33,22 @@ chmod u+x $TMPDIR/*
 #========================================================================
 
 xsectIncrements
+
+#======================================================================
+# Create VMR files that define the web pages for these plots
+#=======================================================================
+
+WEBPACKAGE=$EXPVER
+eomdate=$( newdate  $BASETIME  -24 )
+MONPERIOD=$( substring  $eomdate  1  4 )
+VMRDIR=${WROOT}/${EXPVER}/web
+FOLDER=monthly_zmn_inc_${MONPERIOD}.vmr
+PIXDIR=${WROOT}/${EXPVER}/pix/xsex
+
+export WEBPACKAGE
+export MONPERIOD
+export PIXDIR
+
+create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
 
 %include <endt.h>

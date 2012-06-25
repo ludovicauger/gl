@@ -24,15 +24,12 @@ SUBROUTINE gpscalc_nr2dtl(KLEV,KHORIZ,&
 !           P_REFRAC =  refractivity on full model levels
 !           P_NR     =  refractive index - radius product 
 
-
 !     gpscalc_nr is called from gpsro_op and gpsro_ad
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -55,7 +52,7 @@ IMPLICIT NONE
 
 ! subroutine args. 
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! no. of p levels in state vec. 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV   ! no. of p levels in state vec. 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ROC 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT 
@@ -70,13 +67,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR_PRIME(KLEV,KHORIZ)
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i,j,jval,ibot
+INTEGER(KIND=JPIM) :: i,j,ibot
 REAL(KIND=JPRB) :: zed(KLEV)          ! geometric height
-REAL(KIND=JPRB) :: zed_prime(KLEV)          ! geometric height
-REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
-REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
-REAL(KIND=JPRB) :: fcseradi              ! function to calculate effective radius
-REAL(KIND=JPRB) :: fcsglat              ! g varying with latitude
+REAL(KIND=JPRB) :: zed_prime(KLEV)    ! geometric height
+REAL(KIND=JPRB) :: Z_GRAT             ! ratio of g(lat)/g0
+REAL(KIND=JPRB) :: Z_RADIUS           ! effective radius used by List
+REAL(KIND=JPRB) :: fcseradi           ! function to calculate effective radius
+REAL(KIND=JPRB) :: fcsglat            ! g varying with latitude
 REAL(KIND=JPRB) :: ZHOOK_HANDLE   
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2DTL',0,ZHOOK_HANDLE)

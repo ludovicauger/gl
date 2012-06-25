@@ -191,43 +191,52 @@ PROGRAM testnumerics ! main program
   call check_hex_values(error_flag)
   IF (error_flag .eq. no_error) print *,"Hexadecimal values are as expected"
   !  #]
+
+  ! The following testcases are now disabled, since they have
+  ! proven to be a portability problem, and we can nicely catch
+  ! any occurrence of NaN and/or Infinite in our software anyway,
+  ! by applying the is_NaN and is_PosInf/is_NegInf functions on 
+  ! any inputs that we are not absolutely sure about.
+  !
+  ! JK, 13-Aug-2009.
+
   !  #[ Inf real->int conversion tests
-  print *,'===== check Inf real-to-int conversion ======'
-
-  r4 = transfer(bit_pattern_NegInf_i4,r4)
-  int4 = int(r4,r4_)
-  print *,"test: convert Neg Inf to int r4 = ",r4," int4 = ",int4
-
-  r4 = transfer(bit_pattern_PosInf_i4,r4)
-  int4 = int(r4,r4_)
-  print *,"test: convert Pos Inf to int r4 = ",r4," int4 = ",int4
-
-  r8 = transfer(bit_pattern_NegInf_i8,r8)
-  int8 = int(r8,r8_)
-  print *,"test: convert Neg Inf to int r8 = ",r8," int8 = ",int8
-
-  r8 = transfer(bit_pattern_PosInf_i8,r8)
-  int8 = int(r8,r8_)
-  print *,"test: convert Pos Inf to int r8 = ",r8," int8 = ",int8
+  !print *,'===== check Inf real-to-int conversion ======'
+  !
+  !r4 = transfer(bit_pattern_NegInf_i4,r4)
+  !int4 = int(r4,i4_)
+  !print *,"test: convert Neg Inf to int r4 = ",r4," int4 = ",int4
+  !
+  !r4 = transfer(bit_pattern_PosInf_i4,r4)
+  !int4 = int(r4,i4_)
+  !print *,"test: convert Pos Inf to int r4 = ",r4," int4 = ",int4
+  !
+  !r8 = transfer(bit_pattern_NegInf_i8,r8)
+  !int8 = int(r8,i8_)
+  !print *,"test: convert Neg Inf to int r8 = ",r8," int8 = ",int8
+  !
+  !r8 = transfer(bit_pattern_PosInf_i8,r8)
+  !int8 = int(r8,i8_)
+  !print *,"test: convert Pos Inf to int r8 = ",r8," int8 = ",int8
   !  #]
   !  #[ NaN real->int conversion tests  
-  print *,'===== check NaN real-to-int conversion ======'
-
-  r4 = transfer(neg_nan_upper_i4,r4)
-  int4 = int(r4,r4_)
-  print *,"test: convert Neg NaN to int r4 = ",r4," int4 = ",int4
-
-  r4 = transfer(pos_nan_upper_i4,r4)
-  int4 = int(r4,r4_)
-  print *,"test: convert Pos NaN to int r4 = ",r4," int4 = ",int4
-
-  r8 = transfer(neg_nan_upper_i8,r8) 
-  int8 = int(r8,r8_)
-  print *,"test: convert Neg NaN to int r8 = ",r8," int8 = ",int8
-
-  r8 = transfer(pos_nan_upper_i8,r8) 
-  int8 = int(r8,r8_)
-  print *,"test: convert Pos NaN to int r8 = ",r8," int8 = ",int8
+  !print *,'===== check NaN real-to-int conversion ======'
+  !
+  !r4 = transfer(neg_nan_upper_i4,r4)
+  !int4 = int(r4,i4_)
+  !print *,"test: convert Neg NaN to int r4 = ",r4," int4 = ",int4
+  !
+  !r4 = transfer(pos_nan_upper_i4,r4)
+  !int4 = int(r4,i4_)
+  !print *,"test: convert Pos NaN to int r4 = ",r4," int4 = ",int4
+  !
+  !r8 = transfer(neg_nan_upper_i8,r8) 
+  !int8 = int(r8,i8_)
+  !print *,"test: convert Neg NaN to int r8 = ",r8," int8 = ",int8
+  !
+  !r8 = transfer(pos_nan_upper_i8,r8) 
+  !int8 = int(r8,i8_)
+  !print *,"test: convert Pos NaN to int r8 = ",r8," int8 = ",int8
   !  #]
   print *,'===== done ======'
   !---------------------------------------------------

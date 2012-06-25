@@ -49,6 +49,17 @@ loopblocks : do
           if (iverb>1) print*,'inigene:',jj,'#',rmsp(jj)
         enddo
 
+      case ('ORBITS')
+        call loadcfg(nbitem)
+        allocate(iorbitsatid(nbitem))
+        allocate(iorbittime(nbitem))
+        allocate(iorbitmode(nbitem))
+        norbits=nbitem
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) iorbitsatid(jj), iorbittime(jj), iorbitmode(jj)
+          if (iverb>1) print*,'inigene:',jj,'#',iorbitsatid(jj), iorbittime(jj), iorbitmode(jj)
+        enddo
+
       case ('AREANAMES')
         call loadcfg(nbitem)
         allocate(careaname(nbitem),zlimareaN(nbitem),zlimareaS(nbitem), &

@@ -78,6 +78,13 @@ TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
 TYPE(FULLPOS_TYPE) :: TFP_LRCH4 ! CH4 loss rate
 TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
 
+!----------------------
+
+TYPE(FULLPOS_TYPE) :: TFP_PTB   ! Pressure of iso-T Kelvin
+TYPE(FULLPOS_TYPE) :: TFP_HTB   ! altitude of iso-T Kelvin
+!----------------------
+
+
 ! Individual 2D dynamic :
 
 TYPE(FULLPOS_TYPE) :: TFP_SP    ! Surface pressure
@@ -113,14 +120,10 @@ TYPE(FULLPOS_TYPE) :: TFP_VJET  ! ICAO jet V
 TYPE(FULLPOS_TYPE) :: TFP_PJET  ! ICAO jet pressure
 TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
 TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
-TYPE(FULLPOS_TYPE) :: TFP_PT0B  ! Pressure of iso-T=0 Kelvin, from bottom
-TYPE(FULLPOS_TYPE) :: TFP_HT0B  ! altitude of iso-T=0 Kelvin, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_IET   ! Isobaric equivalent temperature (for ALARO)
-TYPE(FULLPOS_TYPE) :: TFP_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
-TYPE(FULLPOS_TYPE) :: TFP_HT1B  ! Altitude of iso-T=-10 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_FSU(JPOSFSU) ! Free surface field
@@ -239,11 +242,13 @@ TYPE(FPDSPHY) :: GFP_SRC   !Skin wetness (ECMWF)
 TYPE(FPDSPHY) :: GFP_SKT   !Skin temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_LSP   !Large scale precipitation (ECMWF)
 TYPE(FPDSPHY) :: GFP_CP    !Convective precipitation (ECMWF)
+TYPE(FPDSPHY) :: GFP_TP    !Total precipitation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SF    !Snowfall (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLD   !Boundary layer dissipation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSHF  !Surface sensible heat flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_SLHF  !Surface latent heat flux (ECMWF)
-TYPE(FPDSPHY) :: GFP_MSLD  !Mean sea level ??? (ECMWF)
+TYPE(FPDSPHY) :: GFP_MSLD  !Mean sea level pressure (ECMWF)
+TYPE(FPDSPHY) :: GFP_SP    !Surface pressure (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCC   !Total cloud cover (ECMWF)
 TYPE(FPDSPHY) :: GFP_10U   !U-wind at 10 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_10V   !V-wind at 10 m (ECMWF)
@@ -263,14 +268,14 @@ TYPE(FPDSPHY) :: GFP_HCC   !High cloud cover (ECMWF)
 TYPE(FPDSPHY) :: GFP_LGWS  !Zonal gravity wave stress (ECMWF)
 TYPE(FPDSPHY) :: GFP_MGWS  !Meridian gravity wave stress (ECMWF)
 TYPE(FPDSPHY) :: GFP_GWD   !Gravity wave dissipation (ECMWF)
-TYPE(FPDSPHY) :: GFP_MX2T  !Maximum temperature at 2 m (ECMWF)
-TYPE(FPDSPHY) :: GFP_MN2T  !Minimum temperature at 2 m (ECMWF)
-TYPE(FPDSPHY) :: GFP_RO    !Runoff (ECMWF)
+TYPE(FPDSPHY) :: GFP_MX2T  !Maximum temperature at 2 m since last p.p. (ECMWF)
+TYPE(FPDSPHY) :: GFP_MN2T  !Minimum temperature at 2 m since last p.p. (ECMWF)
+TYPE(FPDSPHY) :: GFP_MX2T6 !Maximum temperature at 2 m since last 6 hours (ECMWF)
+TYPE(FPDSPHY) :: GFP_MN2T6 !Minimum temperature at 2 m since last 6 hours (ECMWF)
+TYPE(FPDSPHY) :: GFP_RO    !Runoff (total) (ECMWF)
+TYPE(FPDSPHY) :: GFP_SRO   !Surface Runoff (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSRO  !Sub-Surface Runoff (ECMWF)
 TYPE(FPDSPHY) :: GFP_ALB   !Albedo (ECMWF)
-!TYPE(FPDSPHY) :: GFP_ALUPD !MODIS albedo UVis parallel in FC
-!TYPE(FPDSPHY) :: GFP_ALUDD !MODIS albedo UVis diffuse in FC
-!TYPE(FPDSPHY) :: GFP_ALNPD !MODIS albedo n-IR parallel in FC
-!TYPE(FPDSPHY) :: GFP_ALNDD !MODIS albedo n-IR diffuse in FC
 TYPE(FPDSPHY) :: GFP_IEWSS !Instantaneous surface zonal component of stress
 TYPE(FPDSPHY) :: GFP_INSSS !Instantaneous surface meridian component of stress
 TYPE(FPDSPHY) :: GFP_ISSHF !Instantaneous surface heat flux
@@ -291,14 +296,18 @@ TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
 TYPE(FPDSPHY) :: GFP_BV    !Budget values
-TYPE(FPDSPHY) :: GFP_TCLW  !?
-TYPE(FPDSPHY) :: GFP_TCIW  !?
+TYPE(FPDSPHY) :: GFP_TCLW  !Total column liquid water
+TYPE(FPDSPHY) :: GFP_TCIW  !Total column ice water
+TYPE(FPDSPHY) :: GFP_TCRW  !Total column rain water
+TYPE(FPDSPHY) :: GFP_TCSW  !Total column snow water
 TYPE(FPDSPHY) :: GFP_VX2(JPOSVX2) ! Extra surface fields
 TYPE(FPDSPHY) :: GFP_FSU(JPOSFSU) ! Free surface fields
 TYPE(FPDSPHY) :: GFP_CVL   !Low vegetation cover
 TYPE(FPDSPHY) :: GFP_CVH   !High vegetation cover
 TYPE(FPDSPHY) :: GFP_TVL   !Low vegetation type
 TYPE(FPDSPHY) :: GFP_TVH   !High vegetation type
+TYPE(FPDSPHY) :: GFP_LAIL   !Low vegetation LAI
+TYPE(FPDSPHY) :: GFP_LAIH   !High vegetation LAI
 TYPE(FPDSPHY) :: GFP_CI    !Sea ice cover
 TYPE(FPDSPHY) :: GFP_ASN   !Snow albedo
 TYPE(FPDSPHY) :: GFP_RSN   !Snow density
@@ -314,7 +323,8 @@ TYPE(FPDSPHY) :: GFP_STRC  !Surface thermal radiation clear sky
 TYPE(FPDSPHY) :: GFP_ES    !Evaporation of snow
 TYPE(FPDSPHY) :: GFP_SMLT  !Snow melt
 TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
-TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous pp)
+TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous p.p.)
+TYPE(FPDSPHY) :: GFP_10FG6 !Wind gust at 10 m (max since last 6 hours)
 TYPE(FPDSPHY) :: GFP_ASEA  !Marine aerosols
 TYPE(FPDSPHY) :: GFP_ALAN  !Continental aerosols
 TYPE(FPDSPHY) :: GFP_ASOO  !Carbone aerosols
@@ -328,8 +338,13 @@ TYPE(FPDSPHY) :: GFP_SPAR  !Surface PARadiation
 TYPE(FPDSPHY) :: GFP_SUVB  !Surface UV-B radiation
 TYPE(FPDSPHY) :: GFP_CAPE  !Conv.avail.potential energy
 TYPE(FPDSPHY) :: GFP_SPARC !Surface clear-sky PARadiation
-TYPE(FPDSPHY) :: GFP_STINC !TOA incident solar radiation 
-TYPE(FPDSPHY) :: GFP_VIMD  ! vertically integrated mass divergence
+TYPE(FPDSPHY) :: GFP_STINC !TOA incident solar radiation
+TYPE(FPDSPHY) :: GFP_SFDIR !Surface total sky direct SW 
+TYPE(FPDSPHY) :: GFP_SCDIR !Surface clear sky direct SW 
+TYPE(FPDSPHY) :: GFP_VIMD  !Vertically integrated mass divergence
+TYPE(FPDSPHY) :: GFP_CBASE !Cloud base level
+TYPE(FPDSPHY) :: GFP_0DEGL !Zero deg. level
+TYPE(FPDSPHY) :: GFP_VISIH !Horizontal visibility
 
 TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCFF  ! Black carbon fossil fuel flux     (ECMWF)
@@ -350,6 +365,11 @@ TYPE(FPDSPHY) :: GFP_AERLTS! Lifting threshold speed           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERSCC! Soil clay content                 (ECMWF)
 TYPE(FPDSPHY) :: GFP_UCUR  ! Ocean current u component         (ECMWF)
 TYPE(FPDSPHY) :: GFP_VCUR  ! Ocean current v component         (ECMWF)
+TYPE(FPDSPHY) :: GFP_100U  ! U-wind at 100 m                   (ECMWF)
+TYPE(FPDSPHY) :: GFP_100V  ! V-wind at 100 m                   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ZUST  ! Friction velocity                 (ECMWF)
+TYPE(FPDSPHY) :: GFP_10NU  ! Neutral u-wind at 10 m            (ECMWF)
+TYPE(FPDSPHY) :: GFP_10NV  ! Neutral v-wind at 10 m            (ECMWF)
 TYPE(FPDSPHY) :: GFP_DNDZN ! Minimum vertical refractivity gradient 
 !                            inside trapping layer             (ECMWF)
 TYPE(FPDSPHY) :: GFP_DNDZA ! Mean vertical refractivity gradient 
@@ -434,8 +454,8 @@ TYPE(FPDSPHY) :: GFP_XCCC  !Convective Cloud Cover
 TYPE(FPDSPHY) :: GFP_XHCC  !High Cloud Cover
 TYPE(FPDSPHY) :: GFP_XMCC  !Medium Cloud ;over
 TYPE(FPDSPHY) :: GFP_XLCC  !Low Cloud Cover
-TYPE(FPDSPHY) :: GFP_XX2T  !Maximum Temperature at 2 meters since previous post-processing
-TYPE(FPDSPHY) :: GFP_XN2T  !Minimum Temperature at 2 meters since previous post-processing
+TYPE(FPDSPHY) :: GFP_XX2T  !Maximum Temperature at 2 meters since previous p.p
+TYPE(FPDSPHY) :: GFP_XN2T  !Minimum Temperature at 2 meters since previous p.p.
 TYPE(FPDSPHY) :: GFP_XCVU  !Contribution of Convection to U
 TYPE(FPDSPHY) :: GFP_XCVV  !Contribution of Convection to V
 TYPE(FPDSPHY) :: GFP_XCVQ  !Contribution of Convection to Q

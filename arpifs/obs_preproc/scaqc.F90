@@ -40,8 +40,9 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !                        (not only Qscat data) 
 !     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
 !                        KNMI added
-!     2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
-
+!     2009-09 H.Hersbach : Add Oceansat-2
+!
+!     2010-05 H.Hersbach : Add QC for celno out of range
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,14 +52,13 @@ USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     ,RADIANS
 USE YOMTHLIM , ONLY :   NSCAMIN  ,NSCATWVC  ,NASCAWVC,  NNSCAWVC  ,NQSCAWVC,&
- & RSCAFAC  ,RSCATDIS  ,RASCADIS ,RNSCADIS  ,RQSCADIS   
+ & NOSCAWVC, RSCAFAC  ,RSCATDIS  ,RASCADIS ,RNSCADIS  ,RQSCADIS   ,ROSCADIS 
 USE YOMDB
-USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5,  NSCAT6
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
-USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,NSCAWSOLMAX
+USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,LOSCATAZI,NSCAWSOLMAX
 USE YOMVNMB  , ONLY : NVNUMB
-USE GOMS_MIX     , ONLY : YGOMEC ,YGOMS
-USE YOMCOSJO , ONLY : LQSCATT
+USE GOMS_MIX , ONLY : YGOMEC ,YGOMS
 USE MPL_MODULE
 USE LOCAL_TRAFOS
 
@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: J,JOBS,JBODY,IDBREV2
 INTEGER(KIND=JPIM) :: ICELLN,INSTA,IPOSM,ICDTYPE(KLEN),INBINS,ISUM,ISUM_TOTAL,&
  & ICDSQNO,IOTSQNO,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES,IUV,IPRODCD,&
  & IAMBMAX,ISCATQC,IWVC_QC,IPROD_KNMI  
-LOGICAL :: LLREJ,LL_TYPE(KLEN)
+LOGICAL :: LLREJ,LL_TYPE(KLEN),LLQSCAT,LLOSCAT
 REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2) ,ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
@@ -98,14 +98,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SCAQC',0,ZHOOK_HANDLE)
 CALL SURF_INQ(PRTMELTSICE=ZRTMELTSICE,PRCIMIN=ZRCIMIN)
+LLQSCAT=.FALSE.
+LLOSCAT=.FALSE.
 IF(CD_MODE == 'ERS' )THEN
   INBINS=NSCATWVC
 ELSEIF(CD_MODE == 'NSCAT' )THEN
   INBINS=NNSCAWVC
 ELSEIF(CD_MODE == 'QSCAT' )THEN
   INBINS=NQSCAWVC
+  LLQSCAT=.TRUE.
 ELSEIF(CD_MODE == 'ASCAT' )THEN
   INBINS=NASCAWVC
+ELSEIF(CD_MODE == 'OSCAT' )THEN
+  INBINS=NOSCAWVC
+  LLOSCAT=.TRUE.
 ELSE
   WRITE(NULERR,'(''BAD CD_MODE IN SCAQC '',A5)') CD_MODE
   CALL ABOR1('SCAQC: BAD CD_MODE')
@@ -121,6 +127,7 @@ IF(CD_MODE == 'ERS')   ZLIMIT(:)=RSCAFAC*RSCATDIS(:)
 IF(CD_MODE == 'ASCAT') ZLIMIT(:)=RSCAFAC*RASCADIS(:)
 IF(CD_MODE == 'NSCAT') ZLIMIT(:)=RSCAFAC*RNSCADIS(:)
 IF(CD_MODE == 'QSCAT') ZLIMIT(:)=RSCAFAC*RQSCADIS(:)
+IF(CD_MODE == 'OSCAT') ZLIMIT(:)=RSCAFAC*ROSCADIS(:)
 
 IF (KLEN == 0) GOTO 210
 
@@ -138,6 +145,9 @@ ELSEIF(CD_MODE == 'NSCAT' )THEN
 ELSEIF(CD_MODE == 'QSCAT' )THEN
   LL_TYPE(1:KLEN) = ICDTYPE(1:KLEN) == NSCAT5
   CALL CMOCTMAP('CODETOSQ',NULOUT,NSCATT,NSCAT5,IOTSQNO,ICDSQNO)
+ELSEIF(CD_MODE == 'OSCAT' )THEN
+  LL_TYPE(1:KLEN) = ICDTYPE(1:KLEN) == NSCAT6
+  CALL CMOCTMAP('CODETOSQ',NULOUT,NSCATT,NSCAT6,IOTSQNO,ICDSQNO)
 ENDIF
 WRITE(NULOUT,'('' *** PERFORM GLOBAL '',A5,'' QUALITY CONTROL '')') CD_MODE
 WRITE(NULOUT,*) ' Total and type-restricted # of DATA: ',KLEN,COUNT(LL_TYPE)
@@ -163,6 +173,13 @@ OBS_LOOP1: DO JOBS = 1, KLEN
   IWVC_QC= ABS(NINT(ROBHDR(JOBS,MDB_WVC_QF)))
 
 !*          1.1   Some generic QC
+
+!*          1.1.0 Reject report if cellno is out of range
+  IF (ICELLN<1 .OR. ICELLN>INBINS) THEN
+     ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
+     CYCLE OBS_LOOP1
+  ENDIF
 
 !*          1.1.1 Assimilate up to first NSCAWSOLMAX solutions
 !                 Note that lower limits may have been hard coded
@@ -193,29 +210,34 @@ OBS_LOOP1: DO JOBS = 1, KLEN
      CYCLE OBS_LOOP1
   ENDIF
 
-!*          1.2   QuikScat section
-  IF(CD_MODE == 'QSCAT') THEN
+
+!*          1.2   QuikScat/Oceansat-2 section
+  IF(LLQSCAT.OR.LLOSCAT) THEN
 
 !*          1.2.1 Reject QuickScat data at the swath edges
 !                 This could be taken care of by the BLACKLIST
 
-! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738
+! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738 <-- QuikSCAT
 ! x x x x                                                             x x x x
+! 1 2 3 4 5 6 7 8 9101112131415161718192021222324252627282930313233343536     <-- Oceansat-2
+! x x x X                                                        X x x x
 
-    IF( ICELLN <= 4 .OR.  ICELLN >= 35 ) THEN
+    IF( (LLQSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 35)) .OR. &
+      & (LLOSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 33)) ) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
       IDBREV2 = ROBHDR(JOBS,MDBREV2)
       CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(3,IOTSQNO),1)
       ROBHDR(JOBS,MDBREV2) = IDBREV2
     ENDIF
 
-!*          1.2.2 Reject QuikSCAT winds if the directions of the wind
+!*          1.2.2 Reject QuikSCAT/Oceansat-2 winds if the directions of the wind
 !*                solutions are not sufficiently diverse.
 !*                This algorithm assumes that the first two wind solutions are 
 !*                the most likely one, and its most ant-parallel one.
-!*                Is taken care of in subroutine QSCATIN.
+!*                Is taken care of in subroutines QSCATIN/OSCATIN.
 
-    IF (LQSCATAZI) THEN
+    IF( (LLQSCAT.AND.LQSCATAZI) .OR.&
+       &(LLOSCAT.AND.LOSCATAZI) ) THEN
       BODY_LOOP1: DO JBODY = 1, 4, 2
         IBODY = MLNKH2B(JOBS)+(JBODY-1)
         ZU   = ROBODY(IBODY  ,MDBVAR)
@@ -224,10 +246,10 @@ OBS_LOOP1: DO JOBS = 1, KLEN
         IF(ZU /= RMDI .AND. ZV /= RMDI) THEN
           ZDIR(IAMB) = UV2DD(ZU, ZV)*RADIANS
         ELSE
-          WRITE(NULERR,'(''  QSCATQC:: ERROR CONDITION...'')')
+          WRITE(NULERR,'(''  SCAQC:: ERROR CONDITION...'')')
           WRITE(NULERR,'(''         JBODY IAMB ZU ZV ='',&
            & 2I4,2I6,2E16.4)') JBODY,IAMB,ZU,ZV  
-          CALL ABOR1('ERROR IN SCATQC.  CANNOT COMPUTE QSCAT WIND DIRECTIONS.')
+          CALL ABOR1('ERROR IN SCAQC.  CANNOT COMPUTE QSCAT/OSCAT WIND DIRECTIONS.')
         ENDIF
       ENDDO BODY_LOOP1
 
@@ -243,7 +265,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ENDIF
     ENDIF
 
-!*          1.2.4 Reject QuikSCAT data
+!*          1.2.4 Reject QuikSCAT/OCEANSAT data
 !*                when more than one 25km box is rain contaminated
 !*                do not discriminate on number of 25-cells that
 !*                were removed due to rain contamination
@@ -258,7 +280,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     ELSEIF(NSCAT5_RQC == 2) THEN
       IF (IBITS(ISCATQC,3,3)/=0_JPIM) LLREJ=.TRUE.
     ELSE
-      WRITE(NULOUT,'(''0WRONG NSCAT5_RQC specified''),I2')NSCAT5_RQC      
+      WRITE(NULOUT,'(''0WRONG NSCAT5_RQC specified'',I2)')NSCAT5_RQC      
       CALL ABOR1('ERROR IN SCATQC')      
     ENDIF
     IF(LLREJ) THEN
@@ -268,7 +290,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
          ROBHDR(JOBS,MDBREV2) = IDBREV2
     ENDIF
 
-!*          1.2.6 Reject QuikSCAT data
+!*          1.2.6 Reject QuikSCAT/Oceansat-2 data
 !*                when global instrument-performance flag is set
 
     IF (IBITS(ISCATQC,6,1)==1_JPIM) THEN

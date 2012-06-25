@@ -11,7 +11,6 @@
 !     The table and associated parameters
 
       REAL :: table(nWsStep,nWdStep,nThetaStep,2)
-!!    REAL :: xtable(nWsStep,nWdStep,nThetaStep*10,2)
       REAL :: WsStep, WdStep, ThetaStep
       REAL :: WsMin, WsMax, WdMin, WdMax, ThetaMin, ThetaMax
 	

@@ -29,6 +29,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE YOMOP , ONLY : NCADFORM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVERS 
@@ -57,6 +59,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PELAT2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPPPSH 
 
+!     ------------------------------------------------------------------
+
 ! The next two declarations in simple precision is justified 
 ! to write out the file in simple precision
 REAL(KIND=JPRM) :: ZRPK,ZLONC,ZLATC,ZLON0,ZLAT0,ZDELX,ZDELY,ZLON1
@@ -64,7 +68,9 @@ REAL(KIND=JPRM) :: ZLAT1,ZLON2,ZLAT2,ZRA,ZERO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWRIMOVA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 ! Convert to simple precision
 ZRPK=PERPK
@@ -91,5 +97,6 @@ ELSE
    & ZLON0,ZLAT0,ZLONC,ZLATC,LD_LMRT,ZDELX,ZDELY,ZLON1,ZLAT1,ZLON2,ZLAT2,ZRA
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWRIMOVA',1,ZHOOK_HANDLE)
 END SUBROUTINE EWRIMOVA

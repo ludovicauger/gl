@@ -37,6 +37,7 @@ SUBROUTINE EGPNORM_TRANS(PGP,KFIELDS,KPROMA,PAVE,PMIN,PMAX,LDAVE_ONLY,KRESOL)
 !     --------------
 !        Original : 12th Jun 2009
 !        R. El Khatib 07-08-2009 Optimisation directive for NEC
+!        A.Bogatchev  16-09-2010 Intruducing of LGPNORM
 
 !     ------------------------------------------------------------------
 
@@ -151,7 +152,9 @@ DO J=1,KFIELDS
 ENDDO
 
 ALLOCATE(ZGTF(IF_FS,D%NLENGTF))
+LGPNORM=.TRUE.
 CALL TRGTOL(ZGTF,IF_FS,IF_GP,IF_SCALARS_G,IVSET,PGP=PGP)
+LGPNORM=.FALSE.
 
 IBEG=1
 IEND=D%NDGL_FS

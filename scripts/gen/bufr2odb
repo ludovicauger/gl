@@ -1,5 +1,5 @@
 :
-#bufr2odb       version:  20040608
+#bufr2odb       version:  20100629
 set -euxv
 
 #=======================================================================
@@ -29,7 +29,7 @@ set -euxv
 #=======================================================================
 set +v 
 
-rm -f $WDIR/mergeodb_done
+rm -f $WDIR/mergeodb_done*
 
 export PBIO_BUFSIZE=4000000
 
@@ -77,14 +77,19 @@ if [ $errflg -ne 0 ] ; then
 fi
 
 #=======================================================================
+# Silence Dr.Hook
+#=======================================================================
+
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+#=======================================================================
 # Prepare for concurrent split_bufr_data executions
 #=======================================================================
 
-#PARALLEL=${PARALLEL:=%PARALLEL%}
-PARALLEL=1
-subproc="&"
+PARALLEL=%NPES%
 if [[ $PARALLEL -le 1 ]] ; then
-  subproc=""
+  PARALLEL=1
 fi
 
 set +x
@@ -130,6 +135,8 @@ function print_output {
   fi
 }
 
+request_file=$TMPDIR/request.$$
+
 function filter_latlon_area {
   [[ "$area" = G ]] && return
   printf "AREA    4 %%14s %%14s %%14s %%14s\n" $area >> $request_file
@@ -141,174 +148,36 @@ function filter_sensor {
   fi
 }
 
-function do_filter {
-  if [[ -s $request_file ]] ; then
-    typeset file=$1
-    typeset newfile=$file.new
-    echo "do_filter: Request file = $request_file"
-    cat $request_file
-    bufr_filter -r $request_file -i $file -o $newfile
-    ls -ltr $file $newfile
-    mv $newfile $file
-  fi
-}
+remove_zerolen_files=$TMPDIR/remove_zerolen_files.$$
+cat > $remove_zerolen_files <<EOF
+#!/bin/ksh
+set -eu
+if [[ \$# -ge 1 ]] ; then
+  ls -1d \$* 2>/dev/null | perl -ne 'chomp; unlink \$_ if ( -z \$_ )'
+fi
+EOF
+chmod u+rx $remove_zerolen_files
 
-function split_bufr_data {
-  [[ $# -lt 1 ]] && return
-  typeset file
-  typeset tslinp=$WDIR/timeslot.input  # see cleanodb-script
-  for file in $*
-  do
-    if [[ -s $file ]] ; then
-      mkdir tmp.$file
-      cd tmp.$file
-      mv ../$file .
-      do_filter $file
-    fi
+do_filter=$TMPDIR/do_filter.$$
+cat > $do_filter <<EOF
+#!/bin/ksh
+set -eu
+if [[ -s $request_file ]] ; then
+  typeset file=\$1
+  typeset newfile=\$file.new
+  echo "do_filter: Request file = $request_file"
+  cat $request_file
+  bufr_filter -r $request_file -i \$file -o \$newfile
+  ls -ltr \$file \$newfile
+  mv \$newfile \$file
+fi
+EOF
+chmod u+rx $do_filter
 
-    if [[ -s $file ]] ; then
 
-#      bufr_nt1 -i $file -o nt1.$file
-#      ls -ltr $file nt1.$file
-#      mv nt1.$file $file
 
-      typeset outfile=OUT$file
-      typeset remfile=REM$file
-      rc=0
-      ${BINS}/split_timeslot_bufr_data.x -i $file -f $tslinp -o $outfile -t $remfile || rc=$?
-      remove_zerolen_files ${outfile}.*
-      pwd; ls -ltr $remfile ${outfile}.* || :
-      if [[ -s $remfile ]] ; then
-        echo "***Warning: Remainder file '$remfile' is NOT empty"
-      fi
-      if [[ $rc -ne 0 ]] ; then
-        echo "***Error: split_timeslot_bufr_data.x -i $file -f $tslinp"
-        touch ../split_bufr_data_in_error
-        exit 1
-      fi
-      rm -f ../$file.*
-      typeset commfile=COM$file
-      cat /dev/null > $commfile
-      typeset f
-      for f in ${outfile}.? ${outfile}.?? ${outfile}.??? ${outfile}.???? $remfile
-      do
-        if [[ -s $f ]] ; then
-          echo "${BINS}/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile"
-          ls -ltr $commfile $f || :
-                ${BINS}/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile || {
-            rc=$?
-            echo "***Error: split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile"
-            touch ../split_bufr_data_in_error
-            exit $rc
-          }
-          ls -l $commfile
-          cat $commfile
-        fi
-      done
-      cd ..
-      rm -rf tmp.$file
-      echo "*** split_bufr_data of '$file' into $npools chunks done."
-    fi
-  done
-}
 
-function remove_stxxx {
-  typeset file
-  for file in st???* ; do rm -f $file ; done
-}
 
-function remove_zerolen_stxxx {
-  ls -1d st??? 2>/dev/null | perl -ne 'chomp; unlink $_ if ( -z $_ )'
-}
-
-function remove_zerolen_files {
-  [[ $# -lt 1 ]] && return
-  ls -1d $* 2>/dev/null | perl -ne 'chomp; unlink $_ if ( -z $_ )'
-}
-
-function concat2stxxx {
-  [[ $# -lt 1 ]] && return
-  set -A st $*
-  typeset st_count=${#st[*]}
-  typeset f=$(echo ${st[*]} | perl -pe 's/\s*(\S+)\s+/$1.\$np /g')
-  unset st
-  if [[ $st_count -gt 1 ]] ; then
-    echo "concat2stxxx: cat $f > stxxx.\$np"
-  else
-    echo "concat2stxxx: mv  $f   stxxx.\$np"
-  fi
-  typeset file
-  typeset np=0
-  while [[ $np -lt $npools ]]
-  do
-    ((np+=1))
-    file=$(eval echo $f)
-    if [[ $st_count -gt 1 ]] ; then
-      eval "cat $file > stxxx.$np $subproc" || :
-      [[ $((np%%$PARALLEL)) -eq 0 ]] && wait
-    else
-      mv  $file   stxxx.$np || :
-    fi
-  done
-  wait
-}
-
-function keep_stxxx {
-  [[ $# -lt 1 ]] && return
-  typeset incl=$(echo $1 | \
-    perl -pe 's/(\d+)\s*:(\d+)\s*/\1:\2 /g; s/\s*(\S+)\s*/\1\n/g;' | \
-    perl -ne 'if (/(\d+):(\d+)/) {for ($j=$1;$j<=$2;$j++) {print "$j\n";}} else {print;}' | \
-    perl -pe 's/\s*\b(\d{1})[\s+,]/00\1 /g; s/\b(\d{2})[\s+,]/0\1 /g; s/\b(\d+)[\s+,]/st\1\n/g;' | sort -u)
-  shift
-  [[ $# -gt 1 ]] && shift
-  typeset excl=$(echo $* | \
-    perl -pe 's/(\d+)\s*:(\d+)\s*/\1:\2 /g; s/\s*(\S+)\s*/\1\n/g;' | \
-    perl -ne 'if (/(\d+):(\d+)/) {for ($j=$1;$j<=$2;$j++) {print "$j\n";}} else {print;}' | \
-    perl -pe 's/\s*\b(\d{1})[\s+,]/00\1 /g; s/\b(\d{2})[\s+,]/0\1 /g; s/\b(\d+)[\s+,]/st\1\n/g;' | sort -u)
-
-  remove_zerolen_stxxx
-
-  if [[ "$excl" != "" ]] ; then
-    # remove those st??? files which are mentioned in the exclusion ($excl) list
-    rm -f $excl
-  fi
-
-  if [[ "$incl" = "" ]] || [[ "$incl" = "st000" ]] ; then
-    # setup new inclusion ($incl) list for the remaining files
-    incl=$(ls -1d st??? 2>/dev/null | perl -pe 's/\s*(\S+)\s+/\1 /g;')
-  else
-    incl=$(ls -1d $incl 2>/dev/null | perl -pe 's/\s*(\S+)\s+/\1 /g;')
-  fi
-
-  echo "***The following st-files will be processed:"
-  pwd
-  ls -l $incl || :
-
-  typeset file  
-  n=0
-  rm -f split_bufr_data_in_error
-  for file in $incl
-  do
-    eval "(set -x ; split_bufr_data $file) $subproc"
-    ((n+=1))
-    [[ $((n%%$PARALLEL)) -eq 0 ]] && wait
-  done
-  wait
-
-  for file in st[0-9]?? ; do rm -f $file ; done
-
-  [[ -f split_bufr_data_in_error ]] && {
-    echo "***Error: split_bufr_data has failed"
-    remove_stxxx
-    exit 1
-  }
-
-  set -x
-  concat2stxxx $incl
-
-  set +x
-  for file in st[0-9]* ; do rm -f $file ; done
-}
 
 #=======================================================================
 # bufr2odb : create (partial) database from a given data source (task)
@@ -316,7 +185,6 @@ function keep_stxxx {
 
 leeway=4
 newdb=1             # for now ...
-add_pool=1          # for now ...
 
 [[ $thinning -lt 1 ]] && thinning=1
 
@@ -336,11 +204,7 @@ fi
 
 cd $dbname.$task || exit 1
 
-#-- Create stxxx files from the supplied input file or determine it from the "$task"
 
-remove_stxxx
-
-request_file=$(pwd)/request
 rm -f $request_file
 
 #-- filter (again?) if necessary
@@ -349,50 +213,63 @@ filter_latlon_area
 #-- the following does not work (for atovs) as expected ==> use screen_1c approach
 #filter_sensor
 
-if [[ -f "$input" ]] ; then
-  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input || echo 0)
-  run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
-  echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
-
-  if [[ $run_nt1 -eq 1 ]] ; then
-    echo "Running bufr_nt1 first"
-    timex bufr_nt1 -i $input -o $input.split
-    ls -ltrL $input $input.split
-    timex bufr_split -i $input.split
-    rm -f $input.split
-  else
-    timex bufr_split -i $input
-  fi
-
-  remove_zerolen_stxxx
-else
   # Automatic recognition of BUFR-files based on $task name
   # Make sure the following are always up-to-date with file=../def/an.def's $obsgrp defs.
 
   files=""
   atovs_files=""
-  if [[ $task = conv ]] ; then
+  if [[ $task = @(conv|surf_conv) ]] ; then
     files=$(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)
   elif [[ $task = scatt ]] ; then
     files=$(ls -1d $WDIR/SCATIO0? 2>/dev/null || true)
   elif [[ $task = ssmi ]] ; then # new SSM/I via tovs1c route
     files=$(ls -1d $WDIR/SSMIIO0? 2>/dev/null || true)
+  elif [[ $task = ssmis ]] ; then # new SSM/IS via tovs1c route
+    files=$(ls -1d $WDIR/SMISIO0? 2>/dev/null || true)
+  elif [[ $task = amsre ]] ; then # new AMSR-E via tovs1c route
+    files=$(ls -1d $WDIR/AMSRIO0? 2>/dev/null || true)
+  elif [[ $task = mwri  ]] ; then # new MWRI
+    files=$(ls -1d $WDIR/MWRIIO0? 2>/dev/null || true)
+  elif [[ $task = iasi  ]] ; then # new IASI  via tovs1c route
+    files=$(ls -1d $WDIR/IASIIO0* 2>/dev/null || true)
+  elif [[ $task = tmi ]] ; then # new TMI via tovs1c route
+    files=$(ls -1d $WDIR/TMIIIO0? 2>/dev/null || true)
+  elif [[ $task = windsat ]] ; then # windsat data 
+    files=$(ls -1d $WDIR/WINDIO0? 2>/dev/null || true)  
   elif [[ $task = satob ]] ; then
     files=$(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)
-  elif [[ $task = @(airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2) ]] ; then
+  elif [[ $task = @(airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2) ]] ; then
     files=$(ls -1d $WDIR/ATOVIO0?.$task 2>/dev/null || true)
   elif [[ $task = reo3 ]] ; then
     files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
+  elif [[ $task = reo3ak ]] ; then
+    files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
+  elif [[ $task = aeolus ]] ; then
+    files=$(ls -1d $WDIR/AEOLIO0? 2>/dev/null || true)
   elif [[ $task = geos ]] ; then
     files=$(ls -1d $WDIR/GEOSIO0? 2>/dev/null || true)
+  elif [[ $task = gpsro ]] ; then
+    files=$(ls -1d $WDIR/GPSRIO0? 2>/dev/null || true)    
+  elif [[ $task = meris ]] ; then # MERIS TCWV
+    files=$(ls -1d $WDIR/MERISIO0? 2>/dev/null || true)
+  elif [[ $task = smos ]] ; then # SMOS TB
+    files=$(ls -1d $WDIR/SMOSIO0? 2>/dev/null || true)
   elif [[ $task = all ]] ; then
     files=""
     files="$files $(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/SCATIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/SSMIIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/SMISIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/AMSRIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/TMIIIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/WINDIO0? 2>/dev/null || true)"
     atovs_files="$(ls -1d $WDIR/ATOVIO0?.* 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/AEOLIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/GEOSIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/GPSRIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/MERISIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/SMOSIO0? 2>/dev/null || true)"
   else
     echo "***Error: Unrecognized task '$task' ; Unable to figure out input BUFR-files"
     exit 1
@@ -418,28 +295,7 @@ else
     ln -s $files $input
   fi
 
-  echo "The default bufr_split is run from the executable '$(whence bufr_split)'"
-
-  nprod=$($BINS/numproducts -p BUFR -d $leeway -i $input || echo 0)
-  run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
-  echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
-
-  if [[ $run_nt1 -eq 1 ]] ; then
-    echo "Running bufr_nt1 first"
-    timex bufr_nt1 -i $input -o $input.split
-    ls -ltrL $input $input.split
-    timex bufr_split -i $input.split
-    rm -f $input.split
-  else
-    timex bufr_split -i $input
-  fi
-  rm -f $input
-
-  keep_stxxx "$subtypes" -- "$except"
-
-  # Now we are supposed to have only one file, called "stxxx" per pool
-
-  [[ -s stxxx.1 ]] || {
+  if [[ $(get_filesize $input) -eq 0 ]] ; then
     set +x
     echo "***********************************************************************"
     echo "***Warning: Ignoring task='$task' ; data for desired subtypes not found"
@@ -448,22 +304,173 @@ else
     cd $WDIR
     rm -rf $dbname.$task
     exit 0
-  }
+  fi
 
-fi
+#=======================================================================
+# Need (re)doing Ps BIAS
+#=======================================================================
+
+#
+#   Ps BIAS Correction (not real-time observations, see preobs for the
+#   real-time version)
+#
+  set -x
+  if [[ $LOBREALTIME = false  &&  $LCALC_PSBIAS = true  &&  \
+        $task = conv ]] ; then
+    thisdir_psbias=$(pwd)
+    cd $WDIR
+    psbias_root=$WDIR/PSBIAS
+    rm -rf $psbias_root
+    add_bias_via_list=true
+#
+#   Fetch PSBIAS db from delayed cut-off stream of previous cycle
+#
+    if [[ $LEDFAMILY = true ]] ; then
+      hinc=$REINIPERIOD_4D
+    else
+      hinc=$PERIOD_4D
+    fi
+    oldwdcdir=$(NEWWDIR -$hinc)
+    oldfsbdir=$(NEWFSBDIR -$hinc)
+
+    if [[ $LEDFAMILY = true ]] ; then
+      if [[ $OD_MODE = true ]] ; then
+        oldwdcdir=$(echo $oldwdcdir | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+      else
+        oldwdcdir=$(echo $oldwdcdir | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+        oldfsbdir=$(echo $oldfsbdir | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+      fi
+    fi
+
+    if [[ -d $oldwdcdir/PSBIAS ]] ; then
+      cp -r $oldwdcdir/PSBIAS PSBIAS
+    else
+      ecp -o ec:$oldfsbdir/Ps_BIAS_db.tar Ps_BIAS_db.tar || {
+        echo "***Error: Unable to find PSBIAS-database"
+        exit 1
+      }
+      tar xvf Ps_BIAS_db.tar
+      rm -f Ps_BIAS_db.tar
+    fi
+#
+#     Add (dummy) Ps BIAS; Prepare BUFR files for adding real Ps BIAS
+#
+    if [[ $add_bias_via_list = true ]] ; then
+      set +x
+      echo  "******************************************"
+      echo  "***                                    ***"
+      echo  "***     Prepare for adding real BIAS   ***"
+      echo  "***     via list                       ***"
+      echo  "***                                    ***"
+      echo  "******************************************"
+      set -x
+      rm -f bias_list BIASLIST
+      ln -s bias_list BIASLIST
+      string_1=BIAS_LIST
+      string_2=NO_MATCH_PUT
+    else
+      set +x
+      echo  "******************************************"
+      echo  "***                                    ***"
+      echo  "***     Prepare for adding BIAS        ***"
+      echo  "***     via running Ps_bias            ***"
+      echo  "***                                    ***"
+      echo  "***     Filter out LandSurface data    ***"
+      echo  "***     keep the rest                  ***"
+      echo  "***                                    ***"
+      echo  "******************************************"
+      set -x
+      printf "TYPE    2              0             1\n" > request_Land_Sea_surface
+      bufr_filter -r request_Land_Sea_surface -i $thisdir_psbias/$input \
+                  -o Land_Sea_bufr -t all_m_Land_Sea
+      rm -f request_Land_Sea_surface
+      rm -f Land_Sea_bufr_dummy_BIAS
+      bufr_add_bias -i Land_Sea_bufr -o Land_Sea_bufr_dummy_BIAS
+      rm -f Land_Sea_bufr
+      rm -f Land_Sea_bufr_BIAS BUFRFILE BUFRFILO
+      ln -s Land_Sea_bufr_dummy_BIAS BUFRFILE
+      ln -s Land_Sea_bufr_BIAS BUFRFILO
+      string_1=NO_BIAS_LIST
+      string_2=MATCH_PUT
+    fi
+
+#
+#---- Prepare PSBIAS-database variables
+#
+
+    export ODB_SRCPATH_PSBIAS=$psbias_root
+    export ODB_DATAPATH_PSBIAS=$psbias_root
+    export IOASSIGN=$psbias_root/PSBIAS.IOASSIGN
+#
+#---- Run Ps_BIAS_CORRECTION system in maintenance mode
+#
+ 
+    valid_date=`substring $BASETIME 1 8`
+    env OMP_NUM_THREADS=1 \
+      ps_bias_correction.x -a MAINTENANCE -b STORE_BIAS_IN_BUFR \
+                           -D $valid_date -dl 5 -bl $string_1 -BV 100.00 \
+                           -Ab ANTI_BUDDY_CHECK -At STATISTICAL_ANALYSIS \
+                           -MP $string_2 -O BUFR_OBS_CODE_TYPES || {
+        echo "*** Error in ps_bias_correction MAINTENANCE (STORE_BIAS_IN_BUFR) mode"
+        exit 1
+      }
+
+    if [[ $add_bias_via_list = true ]] ; then
+      set +x
+      echo  "******************************************"
+      echo  "***                                    ***"
+      echo  "***     Add BIAS via list              ***"
+      echo  "***                                    ***"
+      echo  "******************************************"
+      set -x
+      bufr_add_bias -i $thisdir_psbias/$input -o added_BIAS -l bias_list
+      rm -f bias_list BIASLIST
+    fi
+
+#
+#---- Replace input bufr file
+#
+
+    set +x
+    echo  "******************************************"
+    echo  "***                                    ***"
+    echo  "***     Replace input bufr files       ***"
+    echo  "***                                    ***"
+    echo  "******************************************"
+    set -x
+    if [[ $add_bias_via_list = true ]] ; then
+      cat added_BIAS > $thisdir_psbias/$input
+    else
+      cat Land_Sea_bufr_BIAS > $thisdir_psbias/$input
+      cat all_m_Land_Sea >> $thisdir_psbias/$input
+    fi
+#
+#---- Remove files
+#
+    if [[ $add_bias_via_list = true ]] ; then
+      rm -f added_BIAS
+    else
+      rm -f BUFRFILE
+      rm -f BUFRFILO
+      rm -f Land_Sea_bufr_dummy_BIAS
+      rm -f Land_Sea_bufr_BIAS
+      rm -f all_m_Land_Sea
+    fi
+    \rm -r $WDIR/PSBIAS
+    cd $thisdir_psbias
+  fi
+
+
 
 rc=0
-for stxxx in st???
-do
-  if [[ -s $stxxx ]] ; then
-    split_bufr_data $stxxx
-  fi
-done
 
 export PG=${PG:=""}
 #export NUM_MESS=-1
 #export NUM_MESS=1000000000
 if [[ $task = airs ]] ; then
+  export ODB_MIN_ALLOC=100000
+  export ODB_INC_ALLOC=20000
+elif [[ $task = iasi ]] ; then
   export ODB_MIN_ALLOC=100000
   export ODB_INC_ALLOC=20000
 else
@@ -476,6 +483,7 @@ export ODB_CATCH_SIGNALS=0
 export ODB_ERRTRA=0
 
 dir=$(pwd)
+
 
 create_ioassign -l $dbname -d $dir -n $npools
 
@@ -491,7 +499,6 @@ export IOASSIGN=$dir/$dbname.IOASSIGN
 
 new=""
 [[ $newdb -eq 1 ]] && new="-n"
-add="-p $add_pool"
 
 #-- Make sure all poolwise-subdirectories exist ==> no need to check in mergeodb anymore
 nchunk=$NPES
@@ -508,65 +515,153 @@ done
 # Enable/Disable heap allocation profiling
 #=======================================================================
 
-export EC_PROFILE_HEAP=1  # Enabled
-#export EC_PROFILE_HEAP=0  # Disabled
+#export EC_PROFILE_HEAP=1  # Enabled
+export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
+
+if [[ $task = iasi ]] ; then
+  ln -s -f $DATA/sat/iasichannels .
+fi
 
 stdout=$WDIR/bufr2odb.out.$task
 cat /dev/null > $stdout
 
-export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$npools}
+export ODB_IO_GRPSIZE=$(grpsize $dbname $npools)
 
-for stxxx in $(ls -1d st???.1 | perl -pe 's/\s*(\w+)\.\d+\s+/\1\n/g' | sort -u)
-do
-  ls -l $stxxx.*
 #  export ODB_MEMORY_ALLOC_STANDARD=0
 #  export ODB_MEMORY_CUSHION=0
 #  export ODB_MEMORY_TRACE=100000
-  set -x
-  banner Bufr2odb
-  set +x
-  pwd 
-  export ODB_TRACE_PROC=0
-#  export ODB_TRACE_PROC=1
-#  export ODB_TRACE_PROC=-1
-#  export ODB_TRACE_FILE=$WDIR/trace.bufr2odb.$task.%%d
-#  export ODB_TRACE_FLUSH_FREQ=1
-  export DR_HOOK_PROFILE=$WDIR/drhook.bufr2odb.$task
-  set -x
-  run_parallel ${BINS}/bufr2odb.x$PG -i $stxxx -s $npools -d $thinning -l $dbname $add $new \
-     >>$stdout 2>&1 || {
+rc=0
+set -x
+banner Load Balancing || :
+set +x
+
+set -x
+
+if [[ $task = conv ]] ; then
+
+#  exclude satob data from conventional file
+#  when operation=0 no action -list of subtypes will be ignored
+#  when operation=1 exclude   -list of subtypes will be excluded
+#  when operation=2 include   -list of subtypes will be included
+   echo '&INC operation=1 number_of_subtypes=20 subtypes_list=%SUBTYPES_EXCLUDE% /' > $WDIR/subtype_action.$task
+elif [[ $task = satob ]] ; then
+#  include satob data from conventional file
+   echo '&INC operation=2 number_of_subtypes=20 subtypes_list=%SUBTYPES_INCLUDE% /' > $WDIR/subtype_action.$task
+elif [[ $task = surf_conv ]] ; then
+#  exclude satellite data
+   echo '&INC operation=1 number_of_subtypes=20 subtypes_list=%SUBTYPES_EXCLUDE% /' > $WDIR/subtype_action.$task
+else
+   echo '&INC operation=0 number_of_subtypes=20 subtypes_list=%SUBTYPES_EXCLUDE% /' > $WDIR/subtype_action.$task
+fi
+
+load_balancing.x -i $input -o $input -p $npools -t $WDIR/timeslot.input -c $npools -e $WDIR/subtype_action.$task
+set +x
+
+rm -f $WDIR/subtype_action.$task
+
+
+set -x
+banner Bufr2odb || :
+set +x
+pwd 
+export ODB_TRACE_PROC=0
+export DR_HOOK_PROFILE=$WDIR/drhook.bufr2odb.$task
+
+
+set -x
+
+[[ "$task" = ssmi ]] && export LEVELS=0
+run_parallel ${BINS}/bufr2odb.x$PG -i $input -s $npools -d $thinning -l $dbname $new \
+    >>$stdout 2>&1 || {
      rc=$?
      set +x
-     echo "***Error: bufr2odb.x$PG -i $stxxx -s $npools -d $thinning -l $dbname $add $new"
+     echo "***Error: bufr2odb.x$PG -i $input -s $npools -d $thinning -l $dbname $new"
      print_output $stdout
-     #---remove_stxxx
      set -x
      exit $rc
   }
-  set +x
-  new=""
-  add=""
-  for file in ${stxxx}* ; do rm -f $file ; done
-done
 
-remove_stxxx
+set +x
+new=""
+#  for file in ${input}* ; do rm -f $file ; done
+
 
 rm -f $request_file
 
 print_output $stdout
 
+#--- Warning !!
+# - Analysis will currently fail if no. of pools is less than $NPES_AN -- a very rare situation ;
+# - Until we fix readoba.F90 & writeoba.F90 in IFS-vob, we need a workaround ;
+# - Lets extend no. of pools present in the LAST taskdir to fill the gap between $NPES_AN minus $npools ;
+# - This technique works ONLY if ODB_WRITE_EMPTY_FILES is set to 0 -- the default ;
+
+export ODB_WRITE_EMPTY_FILES=${ODB_WRITE_EMPTY_FILES:=0}
+
+if [[ $npools -lt $NPES_AN ]] ; then
+  if [[ $ODB_WRITE_EMPTY_FILES -eq 0 ]] ; then
+    ddfile=$dbname.dd
+    old_count=$(head -5 $ddfile | tail -1)
+    ((addmore = $NPES_AN - $npools))
+    ((new_count = old_count + addmore))
+    echo "***WARNING: Adding $addmore (empty) pools to $dbname.$task ; had=$old_count, has now=$new_count"
+    npools=$new_count
+
+    cp $ddfile $ddfile.old
+    # On line 5, replace the number with $new_count
+    sed -e "5s/[0-9][0-9]*/$new_count/" $ddfile.old > $ddfile
+
+    iomapfile=$dbname.iomap
+    cp $iomapfile $iomapfile.old
+    # On line 3, replace 2nd and 3rd number with $new_count
+    sed -e "3s/[0-9][0-9]*/$new_count/2" -e "3s/[0-9][0-9]*/$new_count/3" $iomapfile.old > $iomapfile
+
+  else
+    set +x
+    echo "***Error: No. of pools is less than NPES_AN=$NPES_AN and ODB_WRITE_EMPTY_FILES is not 0"
+    echo "          Subsequent analysis will fail, until fixes to readoba.F90 & writeoba.F90 are provided"
+    echo "          Either set ODB_WRITE_EMPTY_FILES=0 and/or make sure you have at least NPES_AN pools"
+    echo " "
+    echo "==== The majority of this type of failure are either that"
+    echo "  (1) You have suspended your job for too long (say: a week) and the WDIR-disk ($WDIR)"
+    echo "      cleaning job could have wiped out your ODB-databases, or"
+    echo "  (2) Your preprocessing/obs -family is running behind (or suspended), thus"
+    echo "      you didn't have any BUFR-files available when BUFR2ODB task was run"
+    echo " "
+    exit 1
+  fi
+fi
+
 #--------------- Create restart tarfile out for this ECMA ---------------
 
-if [[ $dbname = ECMA ]] ; then
+if [[ $dbname = ECMA  &&  $task != surf_conv ]] ; then
   set -xv
   cd $WDIR
   dir=$dbname.$task
-  tarfile=$dir.tar
+  if [[ $DOFDBK != true ]] ; then
+    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
+    find $dir -name $task.[0-9]* -type f -print | xargs rm -f
+    if [[ $OD_MODE =  true && $task = iasi && $LFULL_IASI = true ]] ;then
+      ln -s $ADIR/ECMA.iasi/iasi $ADIR/iasi_screened || :
+    else 
+       rm -f $WDIR/$dbname.$task/$task 
+    fi
+  fi
+  tarfile=$dir.tar.do_not_use.just_for_restart
   tar cf $tarfile $dir
   pwd
   ls -ld $tarfile $dir
+fi
+if [[ $dbname = ECMA  &&  $task = surf_conv ]] ; then
+  set -xv
+  cd $WDIR
+  dir=$dbname.$task
+  if [[ $DOFDBK != true ]] ; then
+    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
+    find $dir -name $task.[0-9]* -type f -print | xargs rm -f
+  fi
 fi
 
 #--------------------------------------------------------------------

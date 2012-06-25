@@ -30,10 +30,19 @@ METAPS
 %include <setup.h>
 
 #======================================================================
-#  For a moment we'll clean one day old stuff
+#  We'll clean previous cycle files; for ENDA control one day old stuff
 #======================================================================
 
-oldwdir=$(NEWWDIR -$PERIOD_4D)
+keepcycles=1
+if [[ $ENDANENS -gt 0 && %MEMBER:0% -eq 0 ]] ; then
+  keepcycles=2
+fi
+back=$(( WINDOW_LENGTH_4D*keepcycles ))
+if [[ $NSPLIT4DWIN -gt 0 ]] ; then
+  back=$(( back + WINDOW_LENGTH_4D*keepcycles*NSPLIT4DWIN ))
+fi
+
+oldwdir=$(NEWWDIR -$back)
 
 if [[ -d $oldwdir ]] ; then
   cd $oldwdir
@@ -42,24 +51,27 @@ if [[ -d $oldwdir ]] ; then
         background* bl* fb* obs* reftraj*
   rm -f ATOVIO* GEOSIO* REO3IO* span* spfg*
   rm -f ESF IOASS* NAMOB* OBSMAP RFL* RRE* SGS* SSMIIO* errgrib is_v*
-  rm -f WAMINPUT_* BNV* INV* SAR* SMC*
+  rm -f wam_namelist* 
+  rm -f BNV* INV* SAR* SMC*
+  rm -f BNA* INA* ASA* AMC* ESF* RF2* RFJ*
   rm -rf ECMA CCMA ecma_cat.fb
   rm -rf Blacklist ECMA*
+  rm -rf vardir
   cd ..
   rm -rf snow sst
 fi
 
-olddir=$(NEWADIR -$PERIOD_4D)
+olddir=$(NEWADIR -$back)
 if [[ -d $olddir ]] ; then
   cd $olddir
   ls -la
-  rm -f CD* SSTDATA* UWAVE* WAM_INPUT* WIND*
+  rm -f wam_* WAM_INPUT*
   cd ..
 fi
 
 i=$PERIOD
 while [[ $i -le $PERIOD_4D ]] ; do
-  hour=$(( 18 + i ))
+  hour=$(( 6 + back + i ))
   olddir=$( NEWADIR -$hour )
   oldabase=`dirname $olddir`
   rm -rf $oldabase

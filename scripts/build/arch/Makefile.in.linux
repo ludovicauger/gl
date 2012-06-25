@@ -1,0 +1,72 @@
+#
+#               configuration file for opteron server
+#
+FC        = pgf90
+MPFC      = mpif90
+CC        = cc
+MPCC      = cc
+LDCC      = cc -m32
+
+LEX      := flex -l -v
+YACC=bison --yacc -d
+
+ifndef F90_DEBUG
+  F90_DEBUG=0
+endif
+
+F90FLAGS    = -tp k8-32 -c -g -byteswapio -Mscalarsse -module=$(TMPMOD)
+ifeq ($(F90_DEBUG),1)
+  F90FLAGS  = -tp k8-32 -c -g -byteswapio -Mscalarsse -module=$(TMPMOD)
+endif
+ifeq ($(F90_DEBUG),2)
+  F90FLAGS  = -tp k8-32 -c -g -byteswapio -Mscalarsse -module=$(TMPMOD)
+endif
+# -C -Ktrap=divz,inv,ovf,unf,align,denorm,inexact 
+
+F90AUTO  = -r8
+F90FIXED = 
+F90FREE  = 
+
+FF90SUFFIX = 
+FFSUFFIX   = 
+
+F90FFLAGS =  
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+
+FMODROOT = /vol/rdx_dir/linux/module/pgf90
+INCLROOT = /vol/rdx_dir/include
+MPIF_PATH = /home/rd/ne1/lam/include
+
+PSMILE = /home/rd/ne1/oasis3/prism_2-5/prism/Linux_lam
+CHAN = MPI1
+ADDVPATHOASIS3 = $(PSMILE)/build/lib/psmile.$(CHAN) $(PSMILE)/build/lib/clim.$(CHAN) $(PSMILE)/build/lib/mpp_io
+ADDVPATH = /usr/local/apps/netCDF/3.6.0-p1/ILP32/include $(ADDVPATHOASIS3) $(TMPMOD)
+
+CCFLAGS=-m32 -g\
+-Werror \
+-DLINUX -DLITTLE -D$(ARCH) \
+-DHAS_XMOTIF -I/usr/X11/include \
+-DINTEGER_IS_INT -D_ABI64
+
+
+CPPFLAGS = -DBLAS -DLINUX
+
+ifndef YACCLEX
+  YACCLEX=no
+endif
+
+YACCLEX_LIBS := -lfl -lm
+
+ifeq ($(YACCLEX),no)
+CPPCLAGS = -DBLAS -DLINUX -DECMWF
+else
+CPPCLAGS = -DBLAS -DLINUX -DECMWF
+endif
+CPPDEFPROJ    := -DF90 -DPARAL -DNONCRAYF -D__COMPILED_ON__=\"dummy\"
+
+AR = ar
+
+

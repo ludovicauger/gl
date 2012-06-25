@@ -1,7 +1,6 @@
 !  Differentiation of os_gems in reverse (adjoint) mode:
 !   gradient, with respect to input variables: pizmoy pbetal ptamoy
-!   of linear combination of output variables: pizmoy pbetal pxl
-!                ptamoy
+!   of linear combination of output variables: pizmoy pbetal pxl ptamoy
 
 SUBROUTINE OS_GEMS_AD(ptamoy, ptamoyb, ptray, pizmoy, pizmoyb, phirad, &
 &  pbetal, pbetalb, prm, pgb, prp, ppsl, ptodaer, ptodray, pxl, pxlb)
@@ -50,7 +49,6 @@ IMPLICIT NONE
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SOURCE
 !     ------
@@ -91,8 +89,7 @@ IMPLICIT NONE
 !INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20
   INTEGER(KIND=JPIM) :: jlev, jpleg, jmu, jmu2, jmum1, ig, jnp, j
   REAL(KIND=JPRB) :: zh(0:knt), zch(0:knt), zydel(0:knt), zxdel(0:knt)
-  REAL(KIND=JPRB) :: zhb(0:knt), zchb(0:knt), zydelb(0:knt), zxdelb(0:&
-&  knt)
+  REAL(KIND=JPRB) :: zhb(0:knt), zchb(0:knt), zydelb(0:knt), zxdelb(0:knt)
   REAL(KIND=JPRB) :: zxmus, zaaa, zron, zbeta0, zbeta2
 ! AEROSOL PHASE FUNCTION
   REAL(KIND=JPRB) :: zsa2(0:knt)
@@ -109,11 +106,9 @@ IMPLICIT NONE
   REAL(KIND=JPRB) :: zii1b, zii2b, zbpjkb, zbpjmkb, zxi1b, zxi2b, zxdbb
   REAL(KIND=JPRB) :: zspl, z, zx, zxx, zsa1, zxpk, zy, zyy
   REAL(KIND=JPRB) :: zxb, zxxb, zyb
-  REAL(KIND=JPRB) :: za1, zd1, zg1, zy1, z_delta0s, za, zb, zc, zd, zf, &
-&  zzi1
+  REAL(KIND=JPRB) :: za1, zd1, zg1, zy1, z_delta0s, za, zb, zc, zd, zf, zzi1
   REAL(KIND=JPRB) :: zd1b, zg1b, zy1b, zab, zbb, zcb, zdb, zfb, zzi1b
-  REAL(KIND=JPRB) :: zypk, zxpj, zphi, zro, zro0, zro1, zro2, zaux&
-&  , zaux2
+  REAL(KIND=JPRB) :: zypk, zxpj, zphi, zro, zro0, zro1, zro2, zaux, zaux2
   REAL(KIND=JPRB) :: zauxb
 ! OUTPUT OF KERNEL
   REAL(KIND=JPRB) :: z_pxpl(-kmu:kmu)
@@ -179,7 +174,6 @@ IMPLICIT NONE
 
 ! COMPUTATION OF TRANSMISSION (CH), TOTAL OPTICAL THICKNESS (ZH) AND PROFILE OF SINGLE
 ! SCATTERING ALBEDO OF MOLECULES (YDEL) AND AEROSOLS (XDEL) FOR THREE CASES
-! 
 
 ! CASE 1: PURE RAYLEIGH
 ! -------
@@ -237,7 +231,7 @@ IMPLICIT NONE
   zron = (1.0_JPRB-zaaa)/(1.0_JPRB+2.0_JPRB*zaaa)
 
 ! RAYLEIGH PHASE FUNCTION
-! 
+
   zbeta0 = 1.0_JPRB
   zbeta2 = 0.5_JPRB*zron
 ! LOOP ON S, TERM IN THE FOURIER SERIES
@@ -275,8 +269,7 @@ IMPLICIT NONE
         CALL PUSHREAL8(zsa2(jlev))
         zsa2(jlev) = z_pbp(jlev, 0, jmu)
         CALL PUSHREAL8(zi2(jlev, jmu))
-        zi2(jlev, jmu) = zch(jlev)*(zsa2(jlev)*zxdel(jlev)+zsa1*zydel(&
-&          jlev))
+        zi2(jlev, jmu) = zch(jlev)*(zsa2(jlev)*zxdel(jlev)+zsa1*zydel(jlev))
       ENDDO
     ENDDO
 
@@ -334,7 +327,7 @@ IMPLICIT NONE
 
 ! ZINM2 IS INITIALIZED WITH SCATTERING COMPUTED AT N-2
 ! I3 IS INITIALIZED WITH PRIMARY SCATTERING
-! 
+
     DO jmu=-kmu,-1
       zinm1(jmu) = zi1(knt, jmu)
       zinm2(jmu) = zi1(knt, jmu)
@@ -356,7 +349,7 @@ IMPLICIT NONE
 ! SUCCESSIVE ORDERS
 
 ! MULTIPLE SCATTERING SOURCE FUNCTION AT EVERY LEVEL WITHIN THE LAYER
-! 
+
 ! IF JPLEG <= 2 KERNELS ARE MIXING OF AEROSOLS AND MOLECULES
 ! IF JPLEG >  2 AEROSOL KERNEL ONLY
 
@@ -383,11 +376,9 @@ IMPLICIT NONE
               CALL PUSHREAL8(zxi2)
               zxi2 = zi1(jlev, -jmu2)
               CALL PUSHREAL8(zbpjk)
-              zbpjk = z_pbp(jlev, jmu2, jmu)*zx + zy*(zbeta0+zbeta2*zxpj*&
-&                zxpk)
+              zbpjk = z_pbp(jlev,jmu2,jmu)*zx + zy*(zbeta0+zbeta2*zxpj*zxpk)
               CALL PUSHREAL8(zbpjmk)
-              zbpjmk = z_pbp(jlev, jmu2, -jmu)*zx + zy*(zbeta0+zbeta2*zxpj&
-&                *zypk)
+              zbpjmk = z_pbp(jlev,jmu2,-jmu)*zx + zy*(zbeta0+zbeta2*zxpj*zypk)
               zxdb = zaux2*(zxi1*zbpjk+zxi2*zbpjmk)
               zii2 = zii2 + zxdb
               zxdb = zaux2*(zxi1*zbpjmk+zxi2*zbpjk)
@@ -555,8 +546,7 @@ IMPLICIT NONE
           za1 = zinm2(jmu)
           zd1 = zinm1(jmu)
           zg1 = zin(jmu)
-          IF (za1   >  accu .AND. zd1   >  accu .AND. zi3(jmu)   >  accu&
-&          ) THEN
+          IF (za1 > accu .AND. zd1 > accu .AND. zi3(jmu) > accu) THEN
             CALL PUSHREAL8(zy)
             zy = (zg1/zd1-zd1/za1)/(1.0_JPRB-zg1/zd1)**2*(zg1/zi3(jmu))
             IF (zy  >=  0.) THEN
@@ -579,8 +569,7 @@ IMPLICIT NONE
           za1 = zinm2(jmu)
           zd1 = zinm1(jmu)
           zg1 = zin(jmu)
-          IF (za1   >  accu .AND. zd1   >  accu .AND. zi3(jmu)   >  accu&
-&          ) THEN
+          IF (za1 > accu .AND. zd1 > accu .AND. zi3(jmu) > accu) THEN
             CALL PUSHREAL8(zy)
             zy = (zg1/zd1-zd1/za1)/(1.0_JPRB-zg1/zd1)**2*(zg1/zi3(jmu))
             IF (zy  >=  0.) THEN

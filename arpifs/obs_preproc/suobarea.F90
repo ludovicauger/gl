@@ -43,6 +43,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !                             (contains averaging kernel info) to sort data
 !                             into sets with and without AK information
 !        D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
+!        A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
 
 !     ------------------------------------------------------------------
 
@@ -107,8 +108,10 @@ ENDIF
 !*       2. GET NON-SATELLITE DATA
 !*          ----------------------
 IRET = 0
+CALL GSTATS(1799,0)
 CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
  & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA: KTSLOTNO, IRET=', KTSLOTNO, IRET
 
 !*          2.1   Fix group id to 1 (to be used by ecset.F90 for instance)
@@ -128,9 +131,10 @@ ENDDO
 
 DO JOBS = 1,IRET
   ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-  DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+  DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
     CLtmp = CCMOCTP(ICDTYP)((JJ-1)*8+1:JJ*8)
-    ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+    ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
+   & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
   ENDDO
 ENDDO
 
@@ -157,7 +161,8 @@ DO JGRP=1,NSATGRP
   DO JOBS = 1,IRET_SAT
 
 !-- Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
-    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+!*AF    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
     IF (ISATID  /= SATGRP_TABLE(JGRP)%bufrid)   CYCLE
     ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP  /= SATGRP_TABLE(JGRP)%codetype) CYCLE
@@ -172,10 +177,11 @@ DO JGRP=1,NSATGRP
 !-- Assign group id (to be used by ecset.F90 for instance)
     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
 
-!-- Assign also "SATellite NAMEs" (satname[1:4]@hdr) ; see also surad.F90
-    DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+!-- Assign also "SATellite NAMEs" (report_description[1:4]@hdr) ; see also surad.F90
+    DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
       CLtmp = JOT(NSATEM)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
-      ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+      ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
+       & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
     ENDDO
 
 !-- This many found so far
@@ -207,7 +213,8 @@ DO JGRP=1,NSATOBGRP
   DO JOBS = 1,IRET_SATOB
 
 !-- SATOB data groups are defined by their (bufrid,codetype,method)-triplet.
-    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+!*AF    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
     IF (ISATID  /= SATOBGRP_TABLE(JGRP)%bufrid)   CYCLE
     ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP  /= SATOBGRP_TABLE(JGRP)%codetype) CYCLE
@@ -217,10 +224,11 @@ DO JGRP=1,NSATOBGRP
 !-- Assign group id (to be used by ecset.F90 for instance)
     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
 
-!-- Assign also "SATellite NAMEs" (satname[1:4]@hdr) ; see also suamv.F90
-    DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+!-- Assign also "SATellite NAMEs" (report_description[1:4]@hdr) ; see also suamv.F90
+    DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
       CLtmp = JOT(NSATOB)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
-      ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+      ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
+       & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
     ENDDO
 
 !-- This many found so far
@@ -231,15 +239,19 @@ IF(ICOUNT /= IRET_SATOB) CALL ABOR1('SUOBAREA_SATOB, SOME NOT SET to GRP-No')
 
 !*          4.2   Put back in ODB
 
+CALL GSTATS(1799,0)
 CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
+CALL GSTATS(1799,1)
 
 !     -------------------------------------------------------------
 !*       7. GET SATELLITE DATA - All are NLIMB (limb observations)
 !*          -------------------------------------------------------
 
 IRET_LIMB = 0
+CALL GSTATS(1799,0)
 CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0,&
  & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_LIMB: ',IRET_LIMB
 
 IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB /= IOBTOT) THEN
@@ -286,7 +298,9 @@ ENDIF
 
 !*          8.4   Put back in ODB
 
+CALL GSTATS(1799,0)
 CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0)
+CALL GSTATS(1799,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)

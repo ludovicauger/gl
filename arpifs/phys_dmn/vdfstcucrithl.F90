@@ -3,6 +3,7 @@ SUBROUTINE VDFSTCUCRITHL (KIDIA   , KFDIA   , KLON    , KLEV    , KDRAFT  , &
                    &    PTM1    , PSLGM1  , PQTM1   , PAPM1   , &
                    &    PSTABTHRESH, PCLDDEPTH, PBIRTHRESH, PDZCLOUD, &
                    &    KPTOP   , KPBLTYPE , LDNODECP)  
+
 !     ------------------------------------------------------------------
 
 !**   *VDFSTCUCRITHL* - CRITERIA FOR STRATOCUMULUS OCCURRENCE

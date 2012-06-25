@@ -26,6 +26,7 @@ LOGICAL :: LOCDEPTH_KPP         ! .TRUE. : ocean topo.,  .FALSE. : fixed depth
 LOGICAL :: LINIT_WSCALE         ! initialize universal function table
 LOGICAL :: LCDIAG_KPP           ! .TRUE. : compute diagnostic variables
 LOGICAL :: LVL_NEW_KPP          ! new vertical level definition
+LOGICAL :: LGEO_KPP             ! geostrophic flow decomposition 
 
 REAL(KIND=JPRB) :: RDEPTH_KPP   ! used for fixed ocean depth (>0) [m]
 REAL(KIND=JPRB) :: RDSCALE_KPP  ! scale parameter, = -lambda in LMD94 Appendix D.

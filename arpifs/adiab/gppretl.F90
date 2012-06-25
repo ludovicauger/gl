@@ -1,6 +1,6 @@
-SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
+SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVBH,&
  & PRESH,PRESF,&
- & PRESH5,PRESF5)  
+ & PRESH5)  
 
 !**** *GPPRETL* - Computes half and full level pressure, tangent linear
 
@@ -22,12 +22,11 @@ SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 !                              KFLEV     : VERT. DIMENSIONING
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
-!                              PVAH(KFLEV),PVBH(KFLEV)- VERTICAL COORDINATE
+!                              PVBH(KFLEV)- VERTICAL COORDINATE
 !                              PRESH(KPROF,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROF,KFLEV)   - FULL LEVEL PRESSURE
 
 !                              PRESH5(KPROMA,0:KFLEV)- HALF LEVEL PRESSURE
-!                              PRESF5(KPROMA,KFLEV)  - FULL LEVEL PRESSURE
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -73,12 +72,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)                  :: PVAH(0:KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)                  :: PRESF5(KPROMA,KFLEV) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 

@@ -7,6 +7,7 @@
 READONLY;
 
 SET $all = 1;
+SET $hdr_min = 0; // here $hdr_min corresponds to distribtype 1 if on the model grid
 
 CREATE VIEW mobhdr_obsort AS
   SELECT seqno,              //  r/o
@@ -14,9 +15,11 @@ CREATE VIEW mobhdr_obsort AS
          date, time,         //  r/o
          body.len,           //  r/o
          numactiveb,         //  r/o
+         distribid,          // r/o
          target  UPDATED,          //  this is the "dest_proc" and will be updated
     FROM index, hdr
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )
+      AND distribtype = $hdr_min
 ;

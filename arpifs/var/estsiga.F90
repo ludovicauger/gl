@@ -64,7 +64,7 @@ REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 
 INTEGER(KIND=JPIM) :: ioff_l(JPVARS)
 
-INTEGER(KIND=JPIM) :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev, &
+INTEGER(KIND=JPIM) :: istc,iendc,ioff,jkglo,jk,jvar,jlev, &
                     & JFIELD,IPTJBVO
 
 REAL(KIND=JPRB) :: zgrow,zdt,zreduc
@@ -102,14 +102,13 @@ endif
 
 !--- calculate standard deviations of analysis error
 
-ipct=1
 MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  call SC2RDG (FCEBUF,jkglo,istc,iendc,zfce)
 
   do jvar=1,JPVARS
     ioff=ioff_l(jvar)
@@ -168,7 +167,7 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
       enddo
     endif
   enddo
-  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP
 
 IF (LHOOK) CALL DR_HOOK('ESTSIGA',1,ZHOOK_HANDLE)

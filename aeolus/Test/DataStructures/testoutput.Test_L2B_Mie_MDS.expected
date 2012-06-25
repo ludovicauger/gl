@@ -5,10 +5,10 @@ Output to stdout was:
  (this should trigger an error...)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in Init_L2B_Mie_MDS: pointer Mie_MDS seems not associated !!!
  error reported by Init_L2B_Mie_MDS():
- error_flag =             7
+ error_flag =  7
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Error in AsciiWrite_L2B_Mie_MDS(): Mie_MDS [seems not associated]
  error reported by Print_L2B_Mie_MDS():
- error_flag =             7
+ error_flag =  7
  next try, after allocating this MDS
 test_L2B_Mie_MDS%start_of_obs_datetime = [missing]
 test_L2B_Mie_MDS%N_Meas                = +00067
@@ -25,20 +25,16 @@ test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%Weight        = +0
 test_L2B_Mie_MDS%Mie_Profile(01)%Obs_Type = undefined_obs_type
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(05)%Obs_Type = undefined_obs_type
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
  Setting N-Obs_Actual to 1:
 test_L2B_Mie_MDS%start_of_obs_datetime = [missing]
@@ -56,25 +52,21 @@ test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%Weight        = +0
 test_L2B_Mie_MDS%Mie_Profile(01)%Obs_Type = undefined_obs_type
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(05)%Obs_Type = undefined_obs_type
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Validity_Flag              = Not Valid
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
-test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
 test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
  reporting size:
- c_bytesize for Mie_Height_Bin =             9
- c_bytesize for Mie_Profile =           253
- c_bytesize for Mie_MDS =          6107
+ c_bytesize for Mie_Height_Bin =  9
+ c_bytesize for Mie_Profile =  253
+ c_bytesize for Mie_MDS =  6107
  done
 ---------------------
 Output to stderr was:

@@ -1,5 +1,5 @@
 :
-#odb2bufr       version:  20040608
+#odb2bufr       version:  20100603
 set -euxv
 
 #=======================================================================
@@ -67,6 +67,17 @@ fi
 if [[ "$except" = "" ]] ; then
   except=0
 fi
+
+#=======================================================================
+# Silence Dr.Hook
+#=======================================================================
+
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+#-- Sometimes we have to enforce odb2bufr through floating point exceptions
+#   If that is the case, then remove the comment below
+# export DR_HOOK_IGNORE_SIGNALS=8
 
 #=======================================================================
 # Some utility functions
@@ -144,12 +155,8 @@ export DEP=true
 
 #... just temporary ...
 #if [[ $ARCH = rs6000 ]] ; then
-#  export ODB_CATCH_SIGNALS=1
-  export ODB_CATCH_SIGNALS=0
-#  export ODB_ERRTRA=1
   export ODB_ERRTRA=0
 #fi
-
 
 export ODB_SRCPATH_$dbname=$dir
 export ODB_DATAPATH_$dbname=$dir
@@ -182,12 +189,6 @@ if [[ $dbname = ECMA && -f $WDIR/CCMA/CCMA.audit ]] ; then
   cat $WDIR/CCMA/CCMA.audit >> $dir/$dbname.audit
 fi
 
-#-- Create Direct Column Access for this database (I/O-bound)
-dcagen -l $dbname.$task
-
-#-- Create $dir/$dbname.flist -file (while other things are being done)
-create_flist -l $dbname -d $dir &
-
 #export ODB_TRACE_FILE=$(pwd)/trace.%%d
 #export ODB_TRACE_FLUSH_FREQ=1
 #export ODB_TRACE_PROC=-1
@@ -198,13 +199,15 @@ create_flist -l $dbname -d $dir &
 # They are based on fb-related SQL: odb/ddl/fb*.sql
 #=======================================================================
 
-tables="/desc/hdr/body/errstat/bufr/"
+tables="/desc/hdr/body/errstat/bufr/modsurf/"
 if [[ $task = satob ]] ; then
   tables="${tables}sat/satob/"
 elif [[ $task = scatt ]] ; then
   tables="${tables}sat/scatt/scatt_body/"
+elif [[ $task = @(ssmi|ssmis|mhs|amsre|windsat|tmi) ]] ; then
+  exit 0
 elif [[ $task != conv ]] ; then
-  tables="${tables}sat/atovs/atovs_pred/"
+  tables="${tables}sat/atovs/atovs_pred/radiance/"
 fi
 
 uptraj=0
@@ -216,12 +219,15 @@ done
 
 export ODB_CONSIDER_TABLES="$tables"
 
+# Enable "super-cheap" R/O access to ODB
+[[ ! -d $dir/dca ]] || export ODB_IO_METHOD=5
+
 #=======================================================================
 # Enable/Disable heap allocation profiling
 #=======================================================================
 
-export EC_PROFILE_HEAP=1  # Enabled
-#export EC_PROFILE_HEAP=0  # Disabled
+#export EC_PROFILE_HEAP=1  # Enabled
+export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
 #  Loop over 6-hour time slots
@@ -268,14 +274,14 @@ do
   hh=$(echo $yyyymmddhh | cut -c9-10)
 
   set -x
-  banner $yyyymmddhh
+  banner $yyyymmddhh || :
   set +x
 
   stdout=$WDIR/odb2bufr.out.$task.utc=$hh
   cat /dev/null > $stdout
   rc=0
   set -x
-  banner odb2bufr
+  banner odb2bufr || :
   set +x
   pwd 
   export DR_HOOK_PROFILE=$WDIR/drhook.odb2bufr.$task.utc=$hh
@@ -308,7 +314,7 @@ do
 
   if [[ $new2old -eq 1 ]] ; then
     set -x
-    banner FBnew2old
+    banner FBnew2old || :
     set +x
     echo "***Warning: Creating oldstyle FEEDBACK BUFR from newstyle"
     echo "        === This practice may become obsolete ==="

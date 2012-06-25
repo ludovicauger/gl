@@ -105,6 +105,8 @@ REAL(KIND=JPRB) :: ZAERBC(KLON), ZAEROR(KLON), ZAERSD(KLON)
 REAL(KIND=JPRB) :: ZAERSS(KLON), ZAERSU(KLON), ZAERVO(KLON)
 
 REAL(KIND=JPRB) :: ZAETRN(KLON),ZAETRO(KLON)
+REAL(KIND=JPRB) :: ZSTRDEP(KLON)
+
 REAL(KIND=JPRB) :: ZAER1(KLON,KLEV), ZAER2(KLON,KLEV), ZAER3(KLON,KLEV), &
   & ZAER4(KLON,KLEV), ZAER5(KLON,KLEV), ZAER6(KLON,KLEV), ZAER7(KLON,KLEV)   
 
@@ -177,8 +179,8 @@ ENDDO
 !*         1.1    VOLCANIC AEROSOL DISTRIBUTION PARAMETERS
 !                 ----------------------------------------
 
-!                 GISS CLIMATOLOGY 
-!                 ----------------
+!                 GISS CLIMATOLOGY, APPLIED TO SULPHATE AEROSOLS
+!                 ----------------------------------------------
 
 IRINT=1
 ISHIFT=0
@@ -212,6 +214,34 @@ IF (LHVOLCA) THEN
     IF (INLA == 0) THEN
       CALL ABOR1(' Problem with lat. interpolation in radact!')
     ENDIF
+    ZDPO(JL)=PAPRS(JL,1)
+    ZAETRO(JL)=1.0_JPRB
+    ZSTRDEP(JL)=0.0_JPRB
+  ENDDO
+
+!-- define how thick the stratosphere is in pressure units
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZDPN(JL)=PAPRS(JL,JK+1)
+      IF (0.5_JPRB*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
+! for models with top above 10hPa
+        ZAETRN(JL)=1.0_JPRB
+        ZAETRO(JL)=1.0_JPRB
+      ELSE
+        ZAETRN(JL)=ZAETRO(JL)*(MIN(1.0_JPRB,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
+      ENDIF
+      ZAETR=SQRT(ZAETRN(JL)*ZAETRO(JL))
+      ZDPNMO=ZDPN(JL)-ZDPO(JL)
+      ZSTRDEP(JL)=ZSTRDEP(JL)+ZAETR*ZDPNMO
+    ENDDO
+    DO JL=KIDIA,KFDIA
+      ZDPO(JL)  =ZDPN(JL)
+      ZAETRO(JL)=ZAETRN(JL)
+    ENDDO
+  ENDDO
+!--
+  DO JL=KIDIA,KFDIA
+    ZAERVO(JL)=ZAERVO(JL)/ZSTRDEP(JL)
   ENDDO
 
 !                 TANRE ET AL. CLIMATOLOGY 
@@ -219,7 +249,7 @@ IF (LHVOLCA) THEN
 
 ELSE
   DO JL=KIDIA,KFDIA
-    ZAERVO(JL)=RCVOBGA
+    ZAERVO(JL)=ZCSTBGA
   ENDDO
 ENDIF
 
@@ -532,12 +562,12 @@ DO JK=1,KLEV
     ZAER3(JL,JK)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
 ! urban % black carbon
     ZAER4(JL,JK)=(1.0_JPRB-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
-!old volc  PAERCLIM(JL,JK,5)= ZAETR * RCVOBGA*ZDPNMO
-    ZAER7(JL,JK)=   ZAETR * ZAERVO(JL) * ZDPNMO
+! time variation applied to volcanic sulphate aerosols only - ash is background value
+    ZAER7(JL,JK)=   ZAETR * RCVOBGA * ZDPNMO
 !-- NB: instead of volcanic aerosols, tropospheric background not included in ZAER1
     ZAER5(JL,JK)=(1.0_JPRB-ZAETR)*ZCTRBGA*ZDPNMO
-! stratospheric background
-    ZAER6(JL,JK)=   ZAETR * ZCSTBGA*ZDPNMO
+! stratospheric sulphate aerosols
+    ZAER6(JL,JK)=   ZAETR * ZAERVO(JL)*ZDPNMO
 !old RH dependence          
 !         AADS(JL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAERCLIM(JL,1,JK)
 !           + RCAEADK(2)*PAERCLIM(JL,2,JK)+RCAEADK(3)*PAERCLIM(JL,3,JK))/ZDPNMO)

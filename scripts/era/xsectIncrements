@@ -1,17 +1,16 @@
 :
-#xsectIncrements                version:  20040820
+#xsectIncrements                version:  20060920
 set  -euxv
 
 #=======================================================================
 #
-#     Script xsectIncrements  
+#     Script xsectIncrements 
 #     ---------------------- 
 #                         
-#     Purpose     : Maps of zonal mean monthly analysis increments as
-#                   cross sections. 
+#     Purpose     : Cross-sections of zonal mean monthly analysis increments in EXPVER 
 #     -------              
 #                               
-#     Usage       : xsectIncrements 
+#     Usage       : xsect
 #     -----                    
 #                                            
 #     Parameters  : none
@@ -19,236 +18,442 @@ set  -euxv
 #                                                                
 #=======================================================================
 
-export CONFIG_INTERP=FILEIO
-export PPPDIR=/var/tmp/mars/ppdir/sgimips6
 
+PRNT=.true.
+PRNT=.false.
+
+ 
+PPDIR=/var/tmp/mars/ppdir/linux2;       export PPDIR
 # Suite Environment Exp, Year, Month
 
+eomdate=$( newdate  $BASETIME  -24 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+    DD=01
+    HH=00
+    LL=00
 
-YYYY=$( substring  $BASETIME  1  4 )
-  MM=$( substring  $BASETIME  5  6 )
+BINDIR=/era/work/monthly/bin
+GRBDIR1=$ERAPRODUCTS/$EXPVER/endmonth
+EXP1=$EXPVER
+EXP2=$EXPVER
+GRBDIR2=/$ERAPRODUCTS/$EXPVER/endmonth
 
-SKIP=yes
-if [ $SKIP = 'yes' ]
-then
-  echo 'this task is skipped.'
-  exit
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix
+CHECK_DIR $PIXDIR
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix/xsex
+CHECK_DIR $PIXDIR
+
+#  clean up:
+if [[ $MM -eq "01" ]] ; then
+  rm -f $PIXDIR/*incr*gz || true
+else
+  rm -f $PIXDIR/*incr*$YYYY$MM*gz || true
 fi
 
-MoS=/era/data/bin/MonthlySuite
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+#=======================================================================
+#  Mean cross sections
+#=======================================================================
 
-PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/an_incr_xsect/${YYYY}/${MM} 
-CHECK_DIR $PnD
+MLEVFIL1=${EXPVER}_anml_1125_$YYYY$MM
+MLEVFIL2=${EXPVER}_fcml_1125_$YYYY$MM
 
-ANFIL=${DaD}/${EXPVER}_anml_mm71_${YYYY}${MM}+00
-FCFIL=${DaD}/${EXPVER}_fcml_mm71_${YYYY}${MM}+06
+if [ -s $GRBDIR1/$MLEVFIL1 ]
+then
+  echo $GRBDIR1/$MLEVFIL1 ' exists already.'
+else
+# make a 1.125 degree lat/long version
 
-PMIN=000009.
-PMIT=004900.
-PMAX=103000.
-PMAS=020000.
+INFILE=${EXPVER}_anml_moda_$YYYY$MM
 
-cat > namsec << *EOINFILE
+VDFILE=vdiv_file 
+UVFILE=wind_file
+SCFILE=scal_file
+
+cat > marsvin1 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = an, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = vo/d,
+     step       = 00,
+     domain     = g,
+     source     = "$GRBDIR1/$INFILE",
+     fieldset   = x
+
+
+write,
+     fieldset   = x,
+     target     = "$GRBDIR1/$VDFILE"
+@@
+
+cat > marsvin2 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = an, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = 131/132,
+     step       = 00,
+     domain     = g,
+     resol      = auto,
+     grid       = 1.125/1.125,
+     source     = "$GRBDIR1/$VDFILE",
+     target     = "$GRBDIR1/$UVFILE"
+@@
+
+cat > marsvin3 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = an, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = 129/130/133/135/152/203,
+     step       = 00,
+     domain     = g,
+     source     = "$GRBDIR1/$INFILE",
+     target     = "$GRBDIR1/$SCFILE",
+     resol      = auto,
+     grid       = 1.125/1.125
+@@
+
+cat marsvin1
+mars < marsvin1
+
+cat marsvin2
+mars < marsvin2
+
+cat marsvin3
+mars < marsvin3
+cat $GRBDIR1/$SCFILE $GRBDIR1/$UVFILE > $GRBDIR1/$MLEVFIL1
+
+rm -f marsvin? $GRBDIR1/$VDFILE $GRBDIR1/$SCFILE $GRBDIR1/$UVFILE
+echo $GRBDIR1/$MLEVFIL1 'made'
+fi
+
+
+
+if [ -s $GRBDIR2/$MLEVFIL2 ]
+then
+  echo $GRBDIR2/$MLEVFIL2 ' exists already.'
+else
+# make a 1.125 degree lat/long version
+
+INFILE=${EXPVER}_fcml_moda_$YYYY$MM
+
+VDFILE=vdiv_file 
+UVFILE=wind_file
+SCFILE=scal_file
+
+cat > marsvin1 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = fc, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = vo/d,
+     step       = 12,
+     domain     = g,
+     source     = "$GRBDIR2/$INFILE",
+     fieldset   = x
+
+
+write,
+     fieldset   = x,
+     target     = "$GRBDIR2/$VDFILE"
+@@
+
+cat > marsvin2 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = fc, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = 131/132,
+     step       = 12,
+     domain     = g,
+     resol      = auto,
+     grid       = 1.125/1.125,
+     source     = "$GRBDIR2/$VDFILE",
+     target     = "$GRBDIR2/$UVFILE"
+@@
+
+cat > marsvin3 <<@@
+retrieve,
+     class      = $CLASS,
+     type       = fc, 
+     expver     = $EXPVER,
+     stream     = moda,
+     date       = $YYYY${MM}00,
+     time       = 0000,
+     levtype    = ml,
+     levelist   = 1/to/$LEVELS,
+     param      = 129/130/133/135/152/203,
+     step       = 12,
+     domain     = g,
+     source     = "$GRBDIR2/$INFILE",
+     target     = "$GRBDIR2/$SCFILE",
+     resol      = auto,
+     grid       = 1.125/1.125
+@@
+
+cat marsvin1
+mars < marsvin1
+
+cat marsvin2
+mars < marsvin2
+
+cat marsvin3
+mars < marsvin3
+cat $GRBDIR2/$SCFILE $GRBDIR2/$UVFILE > $GRBDIR2/$MLEVFIL2
+
+rm -f marsvin? $GRBDIR2/$VDFILE $GRBDIR2/$SCFILE $GRBDIR2/$UVFILE
+echo $GRBDIR2/$MLEVFIL2 'made'
+fi
+
+MNTNS=.true.
+
+POLA=P
+DXPL=17.5
+DYPL=25.5
+
+
+LANO=+90
+LASO=-90
+LONO=000
+LOSO=360
+
+
+for PAR in T QS QT U V O3
+do
+
+
+SKAL=1.
+PMAX=105000.0
+PMIN=000000.9
+
+if   [ $PAR = 'QT' ] ; then  
+  UNT='dg/kg'
+elif [ $PAR = 'QS' ] ;then
+  UNT='0.1 mg/kg'
+elif [ $PAR = 'O3' ] ;then
+  UNT='mg/kg'
+elif [ $PAR = 'T' ] ;then
+  UNT='Celsius'
+elif [ $PAR = 'U' ] ;then
+  UNT='m/s'
+elif [ $PAR = 'V' ] ;then
+  UNT='m/s'
+fi
+
+LAB1="mean Analysis increment $EXPVER $YYYY$MM"
+LAB2="zonal mean - units: $UNT "
+
+cat > nam_sec << @@
  &namsec
-      label1      ="Analysis Increments.  exp:$EXPVER"
-      label2      ="${YYYY} ${MM} daily_mean analysis increment.",
-      lulog       = 6,
-      logfile     ='xsect.log',
-      print       =.false.,
-      printio     =.false.,
-      mlevfile_1  ='${ANFIL}'
+      label1      ='$LAB1',
+      label2      ='$LAB2',
+      lulog       =6,
+      logfile     ='log',
+      print       =$PRNT,
+      printio     =$PRNT,
+      valid_1     =.false.,
+      valid_2     =.false.,
+      mlevfile_1  ='$GRBDIR1/$MLEVFIL1',
       stream_1    =1071,
-      typ_1       =02,
+      type_1      =02,
       year_1      =$YYYY,
       month_1     =$MM,
-      day_1       =01,
-      hour_1      =00,
+      day_1       =$DD,
+      hour_1      =$HH,
       fclen_1     =00,
-      mlevfile_2  ='${FCFIL}'
+      mlevfile_2  ='$GRBDIR2/$MLEVFIL2',
       stream_2    =1071,
-      typ_2       =09,
+      type_2      =09,
       year_2      =$YYYY,
       month_2     =$MM,
-      day_2       =01,
-      hour_2      =06,
-      fclen_2     =06,
-      rlono       =000.,
-      rlano       =090.,
-      rloso       =360.,
-      rlaso       =-90.,
+      day_2       =$DD,
+      hour_2      =$HH,
+      fclen_2     =12,
+      rlono       =$LONO.,
+      rlano       =$LANO.,
+      rloso       =$LOSO.,
+      rlaso       =$LASO.,
       zonav       =.true.,
-      dxplot      =17.5,
-      dyplot      =26.5,
+      dxplot      =$DXPL,
+      dyplot      =$DYPL,
+      plorient    ='P',
       mountains   =.t.,
       modlev      =.t.,
       mrkdec      =  1,
-      sha1_pat    =   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,  
-*EOINFILE
+@@
 
-cat > nampar_q_tropo << *EOINFILE
-      pmin        =$PMIT,
-      pmax        =$PMAX,
-      par         = 133,      130,     
-      diff        ='d',       'n',
-      scale       =1.e06,      1.,
-      paradd      =' *1.e06','${EXPVER}',
-      subtract    =    0., 273.16,
-      contours    =   .t.,    .t.,
-      con_int     =    2.,     5.,
-      con_col     =     1,      2,
-      con_thi     =     1,      1, 
-      con_lin     =     5,      2, 
-      shading     =.true.,.false.,
-      sha1_num    =17,
-      sha1_lis    =-1.e03,-64.,-32.,-16.,-8.0,-4.0,-2.0,-1.0,-0.5, 0.5, 1.0, 2.0, 4.0, 8.0, 16., 32., 64.,1.e03,
-      sha1_col    =   189, 187, 185, 183, 181, 179, 177, 175, 000, 150, 152, 154, 156, 158, 160, 162, 164, 
+cat > nam_QT << @@
+      pmin        =006900.,
+      pmax        = $PMAX,
+      par         =   133,  
+      diff        =.true., 
+      scale       =10000.,
+      subtract    =    0.,
+      contours    =   .t.,
+      concol      =     1,
+      conthi      =     1,
+      conlin      =     1, 
+      shading     =.true.,
+      shanum      =33,
+      shalis      =-100.,-70.,-40.,-20.,-10.,-07.,-04.,-02.,-01.,-0.7,-0.4,-0.2,-0.1,-0.07,-0.04,-0.02,-0.01,
+                    0.01,0.02,0.04,0.07,0.10,0.20,0.40,0.70,1.00, 2.0, 4.0, 7.0, 10.,  20.,  40.,  70., 100.,
+      shacol      = 185, 184, 183, 182, 181, 180, 179, 178, 177,  176, 175, 174, 173,  172,  171,  170,  000,
+                    144, 145, 146, 147, 148, 149, 150, 151, 152,  153, 154, 155, 156,  157,  158,  159,
+      mrkdec      =  2,
  &end
-*EOINFILE
+@@
 
-cat > nampar_q_strat << *EOINFILE
-      pmin        =$PMIN,
-      pmax        =$PMAS,
-      mountains   =.f.,
-      par         = 133,      130,     
-      diff        ='d',       'n',
-      scale       =1.e10,      1.,
-      paradd      =' *1.e10','${EXPVER}',
-      subtract    =    0., 273.16,
-      contours    =   .t.,    .t.,
-      con_int     =    2.,     5.,
-      con_col     =     1,      2,
-      con_thi     =     1,      1, 
-      con_lin     =     5,      2, 
-      shading     =.true.,.false.,
-      sha1_num    =17,
-      sha1_lis    =-1.e06,-64.,-32.,-16.,-8.0,-4.0,-2.0,-1.0,-0.5, 0.5, 1.0, 2.0, 4.0, 8.0, 16., 32., 64.,1.e06,
-      sha1_col    =   189, 187, 185, 183, 181, 179, 177, 175, 000, 150, 152, 154, 156, 158, 160, 162, 164, 
+cat > nam_QS << @@
+      pmin        =000000.9,
+      pmax        =010000.,
+      par         =   133,  
+      diff        =.true., 
+      scale       =10000000.,
+      subtract    =    0.,
+      contours    =   .t.,
+      concol      =     1,
+      conthi      =     1,
+      conlin      =     1, 
+      shading     =.true.,
+      shanum      =33,
+      shalis      =-100.,-70.,-40.,-20.,-10.,-07.,-04.,-02.,-01.,-0.7,-0.4,-0.2,-0.1,-0.07,-0.04,-0.02,-0.01,
+                    0.01,0.02,0.04,0.07,0.10,0.20,0.40,0.70,1.00, 2.0, 4.0, 7.0, 10.,  20.,  40.,  70., 100.,
+      shacol      = 185, 184, 183, 182, 181, 180, 179, 178, 177,  176, 175, 174, 173,  172,  171,  170,  000,
+                    144, 145, 146, 147, 148, 149, 150, 151, 152,  153, 154, 155, 156,  157,  158,  159,
+      mrkdec      =  2,
  &end
-*EOINFILE
+@@
 
-
-cat > nampar_ozone << *EOINFILE
-      pmin        =$PMIN,
-      pmax        =$PMAX,
-      par         = 203,      130,    
-      diff        ='d',       'n',
-      scale       =1.e09,      1.,
-      paradd      =' *1.e09','${EXPVER}',
-      subtract    =    0., 273.16,
-      contours    =   .t.,    .t.,
-      con_int     =    2.,     5.,
-      con_col     =     1,      2,
-      con_thi     =     1,      1, 
-      con_lin     =     5,      2, 
-      shading     =.true.,.false.,
-      sha1_num    =13,
-      sha1_lis    =-128.,-64.,-32.,-16., -8., -4., -2.,  2.,  4.,  8., 16., 32., 64.,128.,
-      sha1_col    = 189, 185, 181, 177, 173  169, 000,144, 148, 152, 156, 160, 164,
- &end
-*EOINFILE
-
-
-cat > nampar_temp << *EOINFILE
+cat > nam_T << @@
       pmin        =$PMIN,
       pmax        =$PMAX,
-      par         = 130,      130,    
-      diff        ='d',       'n',
-      scale       =  1.,      1.,
-      paradd      =' ','${EXPVER}',
-      subtract    =    0., 273.16,
-      contours    =   .t.,    .t.,
-      con_int     =   0.1,     5.,
-      con_col     =     1,      2,
-      con_thi     =     1,      1, 
-      con_lin     =     5,      2, 
-      shading     =.true.,.false.,
-      sha1_num    =19,
-      sha1_lis    =-10.,-5.0,-3.0,-2.0,-1.0,-0.7,-0.5,-0.2,-0.1,-.05, .05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 2.0, 5.0,10.,
-      sha1_col    = 143, 140, 137, 134, 131, 128, 125, 123, 121, 000, 098, 101, 104, 107, 110, 113, 116, 118, 120, 
+      par         = 130,    
+      diff        = .t.,  
+      scale       =   1.,  
+      subtract    =   0.,
+      contours    =  .t.,   
+      conint      =  0.1,    
+      concol      =    1,     
+      conthi      =    1,      
+      conlin      =    1,      
+      shading     =.true.,
+      shanum      =27,
+      shalis      =-30.,-20.,-15.,-10.,-7.0,-5.0,-3.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1,
+                    0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0, 10., 15., 20., 30.,
+      shacol      = 133, 132, 131, 130, 129, 128, 127, 126, 125, 124, 123, 122, 121, 000,
+                    098, 099, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 
  &end
-*EOINFILE
+@@
 
 
-cat > nampar_zon_wind << *EOINFILE
+cat > nam_U << @@
       pmin        =$PMIN,
       pmax        =$PMAX,
-      par         =31, 32,
-      diff        ='d','d',
-      scale       = 1., 1.,
-      subtract    = 0., 0., 
-      contours    =.t.,.f.,
-      con_int     = 5
-      con_col     =001,000,
-      con_thi     =  1,  1, 
-      con_lin     =  1,  1, 
-      shading     =.t.,.f.,
-      sha1_num    =17,
-      sha1_lis    =-30.,-10.,-7.0,-4.0,-2.0,-1.0,-0.5,-0.2,-0.1, 0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 7.0, 10., 30., 
-      sha1_col    = 143, 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 120, 
-      sha1_num    =15,
-      sha1_lis    =-5.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 5.0,
-      sha1_col    = 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 
+      par         =  131,
+      diff        =  .t.,
+      scale       =   1.,
+      subtract    =  0., 
+      contours    = .t.,
+      conint      =  1.,
+      concol      =   1,
+      conthi      =   1,
+      conlin      =   1,
+      shading     = .t.,
+      shanum      =27,
+      shalis      =-50.,-30.,-20.,-15.,-10.,-7.0,-4.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1,
+                   0.10,0.20,0.40,0.70, 1.0, 1.5, 2.0, 4.0, 7.0, 10., 15., 20., 30.,  50.,
+      shacol      = 133, 132, 131, 130, 129, 128, 127, 126, 125, 124, 123, 122, 121,  000, 
+                    098, 099, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
  &end
-*EOINFILE
+@@
 
-cat > nampar_mer_wind << *EOINFILE
+
+cat > nam_V << @@
+      pmin        = $PMIN,
+      pmax        = $PMAX,
+      par         =   132,
+      diff        =.true.,
+      scale       =    1.,
+      subtract    =    0.,
+      contours    =.true., 
+      concol     =      1,
+      conthi     =      1, 
+      conlin     =      1, 
+      shading     =.true.,
+      shanum      =27,
+      shalis      =-50.,-30.,-20.,-15.,-10.,-7.0,-4.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1,
+                   0.10,0.20,0.40,0.70, 1.0, 1.5, 2.0, 4.0, 7.0, 10., 15., 20., 30.,  50.,
+      shacol      = 133, 132, 131, 130, 129, 128, 127, 126, 125, 124, 123, 122, 121,  000, 
+                    098, 099, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
+ &end
+@@
+
+cat > nam_O3 << @@
       pmin        =$PMIN,
       pmax        =$PMAX,
-      par         =31, 32,
-      diff        ='d','d',
-      scale       = 1., 1.,
-      subtract    = 0., 0., 
-      contours    =.f.,.t.,
-      con_col     =000,001,
-      con_thi     =  1,  1, 
-      con_lin     =  1,  1, 
-      shading     =.f.,.t.,
-      sha1_num    =15,
-      sha1_lis    =-5.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 5.0,
-      sha1_col    = 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 
+      par         =  203,   
+      diff        =.true.,  
+      scale       =1000000.,
+      subtract    =   0.,
+      contours    =  .t.,  
+      conint      =   0.,   
+      concol      =  001,  
+      conthi      =    1,
+      conlin      =    1, 
+      shading     =  .t., 
+      shanum      =33,
+      shalis      =-100.,-70.,-40.,-20.,-10.,-07.,-04.,-02.,-01.,-0.7,-0.4,-0.2,-0.1,-0.07,-0.04,-0.02,-0.01,
+                    0.01,0.02,0.04,0.07,0.10,0.20,0.40,0.70,1.00, 2.0, 4.0, 7.0, 10.,  20.,  40.,  70., 100.,
+      shacol      = 185, 184, 183, 182, 181, 180, 179, 178, 177,  176, 175, 174, 173,  172,  171,  170,  000,
+                    144, 145, 146, 147, 148, 149, 150, 151, 152,  153, 154, 155, 156,  157,  158,  159,
  &end
-*EOINFILE
+@@
 
-cat > nampar_omega << *EOINFILE
-      pmin        =$PMIN,
-      pmax        =$PMAX,
-      par         = 135, 
-      diff        ='d',    
-      scale       = 100.,
-      subtract    = 0., 
-      contours    =.t.,
-      con_int     = 5., 
-      con_col     =  1,
-      con_thi     =  1, 
-      con_lin     =  4, 
-      shading     =.t.,
-      sha1_num    = 17,
-      sha1_lis    =-5.0,-4.0,-3.0,-2.0,-1.5,-1.0,-0.5,-0.2,-0.1, 0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0,
-      sha1_col    = 166, 163, 160, 157, 154, 151, 148, 145, 000, 168, 171, 174, 177, 180, 183, 186, 189,
- &end
-*EOINFILE
 
-for PAR in temp q_tropo q_strat zon_wind mer_wind ozone
-do
 
-# make x-sections
-  cat namsec nampar_${PAR} > namsecpar
-  PIXNAME=${PAR}_${YYYY}${MM}
-  $MoS/cross.x namsecpar ${PnD}/${PIXNAME}.ps P a4
+FILNAME=${PAR}_incr_${EXPVER}_$YYYY$MM
 
-  /home/er/erp/ps_to_gif ${PnD}/${PIXNAME}  
-  chmod 755 ${PnD}/${PIXNAME}.gif 
+cat nam_sec nam_$PAR > namelist
+#cat namelist
 
-  rm namsecpar ${PnD}/${PIXNAME}.ps
+$BINDIR/xf_1125 < namelist
+gzip xf_1125.ps
+mv xf_1125.ps.gz $PIXDIR/$FILNAME.ps.gz
+echo $PIXDIR/$FILNAME.ps.gz "has been produced."
+
+rm nam* 
+
 done
-rm nam*
 
-# tar all x-sections and write to ecfs
-chmod 666 ${PnD}/*.gif
-tar cvf xsectIncrements_${YYYY}${MM}.gif.tar ${PnD}/*.gif
-gzip    xsectIncrements_${YYYY}${MM}.gif.tar
-emv -o  xsectIncrements_${YYYY}${MM}.gif.tar.gz ec:$FDBASE/monitor/${YYYY}/.
-echmod 644 ec:$FDBASE/monitor/${YYYY}/xsectIncrements_${YYYY}${MM}.gif.tar.gz
+tar cvf zzz $PIXDIR/*$YYYY$MM*.ps.gz
+emv -o zzz ec:$FSROOT/$EXPVER/ps/maps/xsex/incr_$YYYY$MM.ps.gz.tar
+echo ec:$FSROOT/$EXPVER/ps/maps/xsex/incr_$YYYY$MM.ps.gz.tar  'written to ECFS'
 
 exit

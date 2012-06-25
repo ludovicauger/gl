@@ -2,11 +2,6 @@
  setting input file to: knmi_file.asc
  setting num_profiles to:  12
  setting num_profiles_to_skip to:  2
- -------------------------------------
- using input file:  knmi_file.asc
- trying to convert:  12  profiles
- skipping:           2  before starting the conversion
- -------------------------------------
  GetAuxiliaryDataKnmi: n_knmi_profiles = 5
  GetAuxiliaryDataKnmi: n_knmi_levels   = 208
  GetAuxiliaryDataKnmi: reading KNMI profile:  1
@@ -15,8 +10,13 @@
  GetAuxiliaryDataKnmi: reading KNMI profile:  4
  GetAuxiliaryDataKnmi: reading KNMI profile:  5
  input file contained:  5  profiles
+ -------------------------------------
+ using input file:  knmi_file.asc
+ trying to convert:  12  profiles
+ skipping:           2  before starting the conversion
  Converting  3  profiles
  numbered  3  upto  5
+ -------------------------------------
  ConvertKnmiAscToAmd: copying KNMI profile  3  to AMD profile  1
  ConvertKnmiAscToAmd: copying KNMI profile  4  to AMD profile  2
  ConvertKnmiAscToAmd: copying KNMI profile  5  to AMD profile  3

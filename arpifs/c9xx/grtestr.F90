@@ -60,7 +60,7 @@ SUBROUTINE GRTESTR(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX)
 !  02-08-06 Y.Tremolet : Use control_vectors.
 !  03-10-01 M.Hamrud   : CY28 Cleaning
 !  05-03-24 F. Taillefer : GRTEST --> GRTESTR (old version of GRTEST (cy15))
-!  
+
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB

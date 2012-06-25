@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     12-Jan-2006               #
-#    last change: 01-Aug-2007               #
+#    last change: 13-Jan-2010               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -16,9 +16,6 @@ include ../support/Objects.txt
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
 
-# include a file defining which RayleighBrillouinProcessing objects to use
-include ../RayleighBrillouinProcessing/Objects.txt
-
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
@@ -27,14 +24,8 @@ include ../xml_module/Objects.txt
 # Definition of the objects for DirectBinaryIO module
 include ../DirectBinaryIO/Objects.txt
 
-# Definition of the objects for auxiliary module
-include ../auxiliary/Objects.txt
-
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
-
-# Definition of the objects for ThinLayer module
-include ../ThinLayer/Objects.txt
 
 # Definition of the objects for MolScat module
 include ../MolScat/Objects.txt
@@ -43,12 +34,9 @@ include ../MolScat/Objects.txt
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
-              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
               $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP_AUXILIARY) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE)
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -61,19 +49,12 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO) \
-               $(OBJECTS_THINLAYER) \
                $(OBJECTS_MOLSCAT_MODULE)
 
 OBJECTS1    = litedatamodule.o $(DEP_OBJECTS1)
 
-DATAFILE    = backscatterdata.dat
-#DATAFILE_SC = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
-DATAFILE_SC = backscatterdata_scene_C_convective_clouds.dat
-DATADIR     = ../input_rpt/
-
-
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(DATAFILE)
+all: $(EXECUTABLE1)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -119,12 +100,6 @@ $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
-# make a symlink to a datafile, needed for testing
-#--------------------------------------------------------------------
-$(DATAFILE): $(DATADIR)$(DATAFILE_SC)
-	$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_SC) $(DATAFILE)
-
-#--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
@@ -145,6 +120,5 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS) $(DATAFILE)
 	$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

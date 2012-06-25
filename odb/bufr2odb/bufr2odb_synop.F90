@@ -99,6 +99,8 @@ INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                 :: iqcv, iqc
 INTEGER(KIND=JPIM)                 :: izz, iz, last
+integer(kind=jpim)                 :: kout, igroupid, isatid, &
+                                   &  ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst
 CHARACTER(LEN=4)                   :: c_up_no
 
 INTEGER(KIND=JPIM)                                :: i_001012, i_001013, i_002001
@@ -952,7 +954,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
-  hdr(iobs,i_varno_presence)=950          ! presence of variables
   hdr(iobs,i_numlev)  = 1               ! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -985,6 +986,37 @@ do i=1,ksec3(3)   !  1 to number of subsets
      end if
      hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
   end if
+
+! synop data to distinguish different time periods for precipitation. 
+! This was done in IFS before
+  if (hdr(iobs,i_bufrtype) == 0) then
+    if (hdr(iobs,i_subtype)  == 5 .or. hdr(iobs,i_subtype)  == 7 .or. &
+        hdr(iobs,i_subtype)  == 8 .or. hdr(iobs,i_subtype)  ==  16 .or. &
+        hdr(iobs,i_subtype)  == 17 .or. hdr(iobs,i_subtype)  == 18) then
+      if (hdr(iobs,i_station_type) == 0) then
+         hdr(iobs,i_subtype) = 3
+      elseif (hdr(iobs,i_station_type) ==1) then
+         hdr(iobs,i_subtype) = 1
+      endif
+    endif
+  endif
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout, ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = nvind
+     isatid = nvind
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
   ippcode=0
 

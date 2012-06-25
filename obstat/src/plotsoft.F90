@@ -117,6 +117,7 @@ call psetc('PAGE_ID_LINE','OFF')
 
 llfirstplot=.true.
 
+
 loopstat : do js=1,insdef
 
   ipoptot=sum(sta(js)%pop(:,:,:,:))
@@ -281,7 +282,7 @@ loopstat : do js=1,insdef
   endif
      
   ! WARNING : these tests must be kept consistent with updsoft
-  select case(sta(js)%flagsel)
+  select case(sta(js)%flagsel(1))
     case(1,21)
       cflagsel='active'
     case(2,22)
@@ -311,7 +312,7 @@ loopstat : do js=1,insdef
     case default
       cflagsel='(unknown flag filter)'
   end select
-  if (sta(js)%flagsel >= 21 .and. sta(js)%flagsel <= 33) then
+  if (sta(js)%flagsel(1) >= 21 .and. sta(js)%flagsel(1) <= 33) then
     cflagsel=trim(cflagsel)//' +/-1h30'
   endif
 

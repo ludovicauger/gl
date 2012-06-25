@@ -105,6 +105,11 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
 alias MAOK echo \> /dev/null
 if( !LMA ) then alias MAOK defstatus complete ; endif
 
+set lhindcast `[ $HC_REFDATE -gt 0 ] && echo 1 || echo 0`
+if( lhindcast ) then
+  edit STREAM DAHC
+endif
+
         extern /$OWNER/$EXPVER/an/lag:YMD
         extern /$OWNER/$EXPVER/an/lag
         extern /$OWNER/$EXPVER/an/lag/$hour
@@ -112,7 +117,8 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
 
         alias PARALLEL  edit QUEUE $QUEUE
         alias QDEFAULT  edit QUEUE $DEFQUEUE
-        alias IOPED     edit QUEUE $IOPE
+
+        limit SC 10
 
         edit FSFAMILY gfc
         edit HOUR     ""
@@ -130,7 +136,6 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
         }
 
 	define joblimarch {
-          IOPED
 	  edit SMSTRIES 1
 	  edit MEM_ARCH $MEM_ARCH
 	  edit CPUTIME_ARCH $CPUTIME_ARCH
@@ -147,6 +152,7 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
       family bins
         trigger ../../make/links==complete and ./setup==complete
         task ifs ; ASSIMOK
+        task prepdata
         task wamabs  ; QDEFAULT ; ASSIMOK ; WAVEOK
         task ma_tools ; MAOK
       endfamily
@@ -154,6 +160,7 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
       family const
         task datalinks ; trigger ../setup == complete
         task wconst ; trigger ../bins/wamabs==complete ; ASSIMOK ; WAVEOK
+          edit MEM $MEM_BIG_SERIAL
         task stagesst ; trigger ../setup == complete and ../../inigroup1/getini == complete ; onws ; SSTOK
         task getsst ; trigger stagesst == complete ; QNORM ; SSTOK
       endfamily
@@ -168,19 +175,20 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
     family inigroup$set
             define rcmd { repeat string YMD \$DATES$set }
             rcmd
-            trigger (inigroup$set:YMD lt ( fcgroup$set:YMD + 3 )) and \
+            trigger (inigroup$set:YMD lt ( fcgroup$set:YMD + 1 )) and \
                     ( (inigroup$set:YMD eq (/$OWNER/$EXPVER/an/lag:YMD + $SHIFTTRIGGER) and \
                         (/$OWNER/$EXPVER/an/lag/$hour == complete) ) or \
                       (inigroup$set:YMD lt (/$OWNER/$EXPVER/an/lag:YMD + $SHIFTTRIGGER)) or \
                       /$OWNER/$EXPVER/an/lag == unknown or \
                       /$OWNER/$EXPVER/an/lag == complete )
 
-            task getini ; trigger ../make/setup==complete ; DATAOK ; QNORM
+            task getini ; trigger ../make/bins/prepdata==complete ; DATAOK ; QNORM
               edit PRIORITY $fetch_priority
             task inidata ; trigger ../make/bins/ifs==complete and getini==complete and \
                            ../make/const/getsst == complete; DATAOK ; IFRFOK
               interpol
-            task wavini ; trigger ../make/const/wconst==complete ; DATAOK ; QNORM
+            task wavini ; trigger ../make/const/wconst==complete ; DATAOK ; QNORM ; IFRFOK
+              edit MEM $MEM_BIG_SERIAL
 	      if ( !WAVE ) then defstatus complete; endif
               edit PRIORITY $fetch_priority
               wavsc_ini
@@ -190,6 +198,14 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
               trigger inidata==complete and wavini==complete
             task getfcdata ; trigger inidata == complete and getini == complete and \
                                      wavini == complete and wcold == complete ; DATAOK ; QNORM ; IFRFOK
+              edit MEM $MEM_LARGE_SERIAL
+          if (PERSST eq 1 ) then
+              task getpersSST ; trigger getfcdata==complete
+              edit THREADS 2
+              edit NPES 4
+              edit MEM $MEM_INI
+              edit CPUTIME $CPUTIME_INI
+          endif
             task logfiles
               onlog
               trigger wcold == complete and \
@@ -222,45 +238,102 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
     family lag$set
       define rcmd { repeat string YMD \$DATES$set }
       rcmd
-      trigger lag$set:YMD lt fcgroup$set:YMD or \
-              ( fcgroup$set/model == complete and fcgroup$set:YMD eq lag$set:YMD )
+      if( IFRF ) then
+        trigger lag$set:YMD lt fcgroup$set:YMD
+      else
+        trigger lag$set:YMD lt fcgroup$set:YMD or \
+         ( fcgroup$set/model == complete and fcgroup$set:YMD eq lag$set:YMD )
+      endif
       edit FCLENGTH $FCLENGTH
-      family mmeans
+      task check_periods ; MEANOK
         onws
-        task mmeans_sfc ; MEANOK
-        task mmeans_pl ; MEANOK
-          trigger mmeans_sfc == complete
-        task mmeans_ml ; MEANOK
-        task climplot ; MEANOK
-          trigger_loop mmeans_sfc mmeans_pl mmeans_ml
+      family mmeans
+        trigger check_periods == complete
+        inlimit SC
+        onws
+        set PLOTPERIODS 20
+        family climmeans ; MEANOK
+          define rcmd { repeat integer PLOTPERIOD 1 \$PLOTPERIODS }
+          rcmd
+          complete ( climmeans:PLOTPERIOD \> $PLOTPERIODS )
+          task mmeans_sfc
+            complete ( ../climmeans:PLOTPERIOD \> $PLOTPERIODS)
+          task mmeans_pl
+            complete ( ../climmeans:PLOTPERIOD \> $PLOTPERIODS )
+          task mmeans_ml
+            complete ( ../climmeans:PLOTPERIOD \> $PLOTPERIODS )
+        endfamily
+        family climplot ; MEANOK
+          define rcmd { repeat integer PLOTPERIOD 1 \$PLOTPERIODS }
+          rcmd
+          trigger ( climmeans == complete ) or \
+                  ( climplot:PLOTPERIOD lt climmeans:PLOTPERIOD ) or \
+                  ( climplot:PLOTPERIOD eq climmeans:PLOTPERIOD and \
+                    climmeans/mmeans_sfc == complete and \
+                    climmeans/mmeans_pl  == complete and \
+                    climmeans/mmeans_ml  == complete )
+          complete ( climplot:PLOTPERIOD \> $PLOTPERIODS )
+          task getmeans
+          task plot_2d
+            trigger getmeans==complete
+          task plot_wind
+            trigger getmeans==complete
+          task plot_z500
+            trigger getmeans==complete
+          task plot_zon
+            trigger getmeans==complete
+          family plot_obs
+            trigger getmeans==complete
+              task plot_obs_1
+              task plot_obs_2
+              task plot_obs_3
+              task plot_obs_4
+              task plot_obs_5
+              task plot_obs_6
+              task plot_obs_7
+              task plot_obs_8
+              task plot_obs_9
+              task plot_obs_10
+          endfamily
+          task plot_clean
+            trigger getmeans==complete  and plot_2d==complete  and plot_wind==complete and \
+                    plot_z500==complete and plot_zon==complete and plot_obs==complete
+        endfamily
         task climplot_save ; MEANOK
           trigger climplot == complete
+      endfamily
+
+      family verify
+        onws
         task verify
           if( !SCOR ) then defstatus complete; endif
         task wamverify ; WAVEOK
-          if( !SCOR ) then defstatus complete; endif           
-      endfamily
+          if( !SCOR ) then defstatus complete; endif
+      endfamily        
 
       family archive ; ARCHOK
         joblimarch 
         edit ARCHTYPE fc
         edit PRIORITY $store_priority
 	 task ml ; event fdb ; MLOK
+          edit MEM $MEM_BIG_SERIAL
      	 task pl ; event fdb ; PLOK
+           edit MEM $MEM_BIG_SERIAL
 	   trigger ./ml == complete
          task sfc ; event fdb ; SFCOK
-           trigger ./pl == complete
+           edit MEM $MEM_BIG_SERIAL
+           trigger ./ml==complete and ./pl == complete
          task pt ; event fdb ; PTOK
-           trigger ./sfc == complete
+           trigger ./pl==complete and ./sfc == complete
          task pv ; event fdb ; PVOK
-           trigger ./pt == complete
+           trigger ./pl==complete and ./pt == complete and sfc:fdb
          task hl ; HLOK
-           trigger ./pv == complete 
+           trigger ./pl==complete and ./pv == complete 
        endfamily
 
        family clean
          edit ARCHTYPE fc
-         trigger ./archive == complete and ./mmeans == complete
+         trigger ./archive == complete and ./mmeans == complete and ./verify == complete
          task flush ; ARCHOK
            onws
          task clean

@@ -12,11 +12,13 @@ CREATE VIEW suobscor_robhdr AS
          date, time,         // r/o
          obstype,            // r/o
          codetype,          // r/o
-         insttype,    // r/o
+         instrument_type,    // r/o
          retrtype,     // r/o
          areatype,          // r/o
+         sensor,          // r/o
+         satellite_identifier@sat,          // r/o
          abnob, mapomm,      // r/o
          lat, lon, statid,   // r/o
          timeslot@timeslot_index,   // r/o
-  FROM   index, hdr, timeslot_index
+  FROM   index, hdr, sat,  timeslot_index
 ;

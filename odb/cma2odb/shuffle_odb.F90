@@ -1,28 +1,27 @@
-SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
- & force_writable, force_swapout, &
- & kandat, kantim, knmxupd, &
- & ktbmar, ktfmar, &
- & num_time_slots, &
- & kprocA, kprocB, &
- & KWTMETHOD, LdWTINDEP, LdWTREMAP) 
+SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
+                     & force_writable, force_swapout, &
+                     & kandat, kantim, knmxupd,       &
+                     & ktbmar, ktfmar,                &
+                     & num_time_slots,                &
+                     & kprocA, kprocB,                &
+                     & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS) 
 
 !== The main driver to shuffle observational data using ODB software
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY   : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
 
-USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
+USE yomwt, only       : NWTMETHOD, LWTINDEP, LWTREMAP
 USE yomdb
-USE yomstdin, only : MIN_YEAR, WRITE_MAP
-USE YOMSTDIN , ONLY : CLUSTER_CHECK, CLUSTER_TOL
+USE yomstdin, only    : MIN_YEAR, WRITE_MAP
+USE YOMSTDIN , ONLY   : CLUSTER_CHECK, CLUSTER_TOL
 USE yomparallel, only : COLLECT_NODE, MYPROC
-USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
-USE YOMSTDIN , ONLY : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
-USE yomvar, only : NUPTRA
-USE MPL_MODULE, ONLY : MPL_MYRANK
-USE yomct0b, only : LECMWF
-USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS, NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME, &
-  & NCD1TSL_END_DATE,NCD1TSL_END_TIME, NCD1TSL_WORDS   !XXX to read on DDRS
+USE yomvirt  , ONLY   : vnproc, vnprocA, vnprocB
+USE YOMSTDIN , ONLY   : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
+USE yomvar, only      : NUPTRA
+USE MPL_MODULE, ONLY  : MPL_MYRANK, MPL_NPROC
+USE yomct0b, only     : LECMWF
+
 USE odb_module
 
 implicit none
@@ -60,14 +59,14 @@ INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
 INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots  !XXX num_time_slots (out)
 INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, knmxupd
 INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
-logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP
+logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP, LIFS
 character(len=*), intent(in) :: dbase_in, dbase_out
 INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd
 INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec, npoolmask_len
 INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
 INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER(KIND=JPIM) :: ihandle, imxupd_db, inumtsl
+INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, ioffset, i_end_time, i_end_date, iend_ref_time  !XXXX
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
 logical :: LLfeedback
@@ -125,7 +124,7 @@ endif
 MYPROC = mpl_myrank()
 if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
 
-!== Open input database (if not already open)   !XXXX before getdb(DDRS)
+!== Open input database (if not already open)  
 
 iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
@@ -149,8 +148,9 @@ if (j == 0) then
 else
   ihandle = getactivedb()
   imxupd_db = ODB_getval(ihandle, '$nmxupd')
+  imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
   if (imxupd == -1) imxupd = imxupd_db        ! Got it right now ... uh ?
-  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db) ! Need *TRUE* $NMXUPD here ?!
+  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db) ! Need *TRUE* $NMXUPD here ?!
   npools = NPOOLSDB(j)
   opened_here = .FALSE.
 endif
@@ -177,7 +177,11 @@ else
   COLLECT_NODE = 1
 endif
 
-ipes = vnproc
+if (trim(dbase_out) == 'CCMA') then
+  ipes = MPL_NPROC()
+else
+  ipes = vnproc
+endif
 
 if (MYPROC == 1) then
   write(0,'(1x,a,5i12)')'SHUFFLE_ODB: vnprocA,vnprocB,vnproc,ipes,COLLECT_NODE=',&
@@ -191,25 +195,51 @@ WRITE_MAP = .false.
 !==   Calculate start time & date to be supplied for OBSORT
 
 i_time_delta=0
-if (LECMWF) then   !  internal read on DDRS if parameter not present
-!-- this will fail, if DDRs are not yet present, as just after ECMWF/bufr2odb
+if (LECMWF) then   
+!-- this will fail just after ECMWF/bufr2odb
 !   therefore under LECMWF = true  (see shuffle.F90) kandat & num_time_slots must be defined
 !   otherwise we abort already in shuffle.F90
   if ((kandat == 0).or.(num_time_slots <= 0)) then
     iret=0
-    CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-    if (kandat == 0) then
-      kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-      kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+!*AF BEGIN CHANGES 13/04/2010
+    CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    if (iret > 0) then
+      if (kandat == 0) then
+        kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+        kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
+      endif
+      if (num_time_slots <= 0) then
+         num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX)))
+         i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+         i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
+         CALL ref_time(i_start_date,i_start_time,init_ref_time)
+         i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
+         i_end_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
+         CALL ref_time(i_end_date,i_end_time,iend_ref_time)
+         if (num_time_slots > 1) then
+            i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
+         else
+            i_time_delta = iend_ref_time - init_ref_time
+         endif
+      endif
+
+    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
     endif
+  endif
+else ! .not.LECMWF
+  iret=0
+!*AF BEGIN CHANGES 13/04/2010
+  CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  if (iret > 0) then
+    kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+    kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
     if (num_time_slots <= 0) then
-      num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-      i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
-      i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+      num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX)))
+      i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+      i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
-      ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
-      i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
-      i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+      i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
+      i_end_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
       CALL ref_time(i_end_date,i_end_time,iend_ref_time)
       if (num_time_slots > 1) then
         i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
@@ -217,29 +247,9 @@ if (LECMWF) then   !  internal read on DDRS if parameter not present
         i_time_delta = iend_ref_time - init_ref_time
       endif
     endif
-    CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
+
+    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
   endif
-else ! .not.LECMWF
-  iret=0
-  CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-  kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-  kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
-  if (num_time_slots <= 0) then
-    num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-    i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
-    i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
-    CALL ref_time(i_start_date,i_start_time,init_ref_time)
-    ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
-    i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
-    i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
-    CALL ref_time(i_end_date,i_end_time,iend_ref_time)
-    if (num_time_slots > 1) then
-      i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
-    else
-      i_time_delta = iend_ref_time - init_ref_time
-    endif
-  endif
-  CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
   info(1)=-1
   CALL GETATDB('@DESC', -1, INFO, 1)
   env=TRANSFER(ROBHDR(1,MDB_EXPVER_AT_DESC),env)
@@ -354,8 +364,9 @@ LLtransform = .FALSE.
 if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
    & (dbase_out == dbase_in)) then 
   CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
-   & kandat, kantim, imxupd, npools, abs(num_time_slots), LLfeedback) 
+   & force_writable, force_swapout, kandat, kantim, imxupd, abs(num_time_slots), LLfeedback, LIFS) 
 endif
+
 
 !== Perform OBS_SORT if applicable
 
@@ -370,6 +381,17 @@ info(6) = iall
 info(7) = ipes
 
 iret = 0
+info(4) = 1
+CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+         & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
+
+if (iret > 0) then
+  ROBSU(:, MDB_TARGET_AT_INDEX) = ROBSU(:, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+endif
+
+iret = 0
+info(4) = 0
 CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
  & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
@@ -390,8 +412,12 @@ endif
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
 !!write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
-info(1) = vnproc 
-CALL OPENDB(dbase_out, 'NEW', info, 1)
+if (LECMWF) then
+  info(1) = 0  ! The actual no. of pools upon return
+  CALL OPENDB(dbase_out, 'OLD', info, 1)
+else
+  CALL OPENDB(dbase_out, 'NEW', info, 1)
+end if
 !!write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)
 
 !== Do the actual shuffle
@@ -400,6 +426,7 @@ CALL OPENDB(dbase_out, 'NEW', info, 1)
 
 ihandle = getactivedb()
 imxupd_db = ODB_getval(ihandle, '$nmxupd')
+imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
 CALL GSTATS(1773,2)
 CALL GSTATS(535,0)
 CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db, ipes)

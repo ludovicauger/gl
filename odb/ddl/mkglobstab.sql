@@ -7,14 +7,14 @@
 READONLY;
 
 CREATE VIEW mkglobstab AS
-  SELECT seqno,tslot, 
+  SELECT seqno,timeslot, 
          obstype,
          codetype,
-         insttype,
+         instrument_type,
          retrtype,
          areatype,
 	     abnob, mapomm,
          lat, lon, trlat, trlon, limb_azimuth,
     FROM index, hdr
- ORDERBY tslot, seqno
+ ORDERBY timeslot, seqno
 ;

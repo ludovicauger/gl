@@ -37,6 +37,7 @@ module L2B_Rayleigh_MDS
   !     16-Jan-2008 J. de Kloe phase out integer kind i_  
   !     19-Aug-2008 J. de Kloe adapted to allow N_Obs_Rayleigh_to_write=0
   !                            or N_Obs_Mie_to_write during the writing stage
+  !     23-Feb-2010 J. de Kloe phase out Rayleigh_Error_Quantifier
   !
   !  #]
   !  #[ Modules used
@@ -88,8 +89,9 @@ module L2B_Rayleigh_MDS
      integer(IntAul) :: Reference_Pressure              ! [Pa]
      integer(IntAus) :: Reference_Temperature           ! [10^-2 K]
      integer(IntAul) :: Reference_Backscatter_Ratio     ! [10^-6]
-     integer(IntAus) :: Rayleigh_Error_Quantifier       ! [cm/s]
+     !integer(IntAus) :: Rayleigh_Error_Quantifier       ! [cm/s]
      integer(IntAul) :: Integration_Length              ! [m]
+     ! 2 spare bytes
 !                       1234567890123456789012345678901
   END TYPE Rayleigh_Height_Bin_type
      !  #]
@@ -175,73 +177,19 @@ contains
     Rayleigh_Height_Bin%Reference_Pressure              = 0
     Rayleigh_Height_Bin%Reference_Temperature           = 0
     Rayleigh_Height_Bin%Reference_Backscatter_Ratio     = 0
-    Rayleigh_Height_Bin%Rayleigh_Error_Quantifier       = 0
+    !Rayleigh_Height_Bin%Rayleigh_Error_Quantifier       = 0
     Rayleigh_Height_Bin%Integration_Length              = 0
 
   end subroutine Init_Rayleigh_Height_Bin
     !  #]
-  subroutine Print_Rayleigh_Height_Bin(Rayleigh_Height_Bin, error_flag)
+  subroutine Print_Rayleigh_Height_Bin(Rayleigh_Height_Bin, prefix, error_flag)
     !  #[
-    TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin
+    TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin ! input
+    character(len=*),               intent(in)  :: prefix        ! input
     integer,                        intent(out) :: error_flag    ! output
 
-    ! local variables
-    character(len=maxlen_IntAs)  :: str_IntAs
-    character(len=maxlen_IntAus) :: str_IntAus
-    character(len=maxlen_IntAul) :: str_IntAul
-
-    error_flag = no_error
-
-    if (Rayleigh_Height_Bin%Validity_Flag) then
-       print *,"    ...%Validity_Flag                   = Valid"
-    else
-       print *,"    ...%Validity_Flag                   = Not Valid"
-    endif
-
-    call SetIntAs(Rayleigh_Height_Bin%Rayleigh_Wind_Velocity,&
-                  str_IntAS,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Rayleigh_Wind_Velocity          = ",str_IntAs
-
-    call SetIntAs(Rayleigh_Height_Bin%Rayleigh_Wind_to_Pressure,&
-                  str_IntAS,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Rayleigh_Wind_to_Pressure       = ",str_IntAs
-
-    call SetIntAs(Rayleigh_Height_Bin%Rayleigh_Wind_to_Temperature,&
-                  str_IntAS,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Rayleigh_Wind_to_Temperature    = ",str_IntAs
-
-    call SetIntAs(Rayleigh_Height_Bin%Rayleigh_Wind_to_Backscat_Ratio,&
-                  str_IntAS,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Rayleigh_Wind_to_Backscat_Ratio = ",str_IntAs
-
-    call SetIntAul(Rayleigh_Height_Bin%Reference_Pressure,&
-                  str_IntAul,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Reference_Pressure              = ",str_IntAul
-
-    call SetIntAus(Rayleigh_Height_Bin%Reference_Temperature,&
-                  str_IntAus,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Reference_Temperature           = ",str_IntAus
-
-    call SetIntAul(Rayleigh_Height_Bin%Reference_Backscatter_Ratio,&
-                  str_IntAul,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Reference_Backscatter_Ratio     = ",str_IntAul
-
-    call SetIntAus(Rayleigh_Height_Bin%Rayleigh_Error_Quantifier,&
-                  str_IntAus,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Rayleigh_Error_Quantifier       = ",str_IntAus
-
-    call SetIntAul(Rayleigh_Height_Bin%Integration_Length,&
-                  str_IntAul,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Integration_Length              = ",str_IntAul
+    call AsciiWrite_Rayleigh_Height_Bin(Rayleigh_Height_Bin, fileunit_stdout, &
+                                        prefix, error_flag)
 
   end subroutine Print_Rayleigh_Height_Bin
     !  #]
@@ -318,12 +266,12 @@ contains
          trim(prefix)//"%Reference_Backscatter_Ratio     = "//&
          trim(str_IntAul)//" [10-6]"
 
-    call SetIntAus(Rayleigh_Height_Bin%Rayleigh_Error_Quantifier,&
-                   str_IntAus,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_Error_Quantifier       = "//&
-         trim(str_IntAus)//" [cm/s]"
+    !call SetIntAus(Rayleigh_Height_Bin%Rayleigh_Error_Quantifier,&
+    !               str_IntAus,error_flag)
+    !if (error_flag .ne. no_error) return
+    !write(fileunit,"(a)",err=999) &
+    !     trim(prefix)//"%Rayleigh_Error_Quantifier       = "//&
+    !     trim(str_IntAus)//" [cm/s]"
 
     call SetIntAul(Rayleigh_Height_Bin%Integration_Length,&
                    str_IntAul,error_flag)
@@ -350,7 +298,7 @@ contains
     c_bytesize = 1*c_bytelen_Bool   + &
                  4*c_bytelen_IntAs  + &
                  3*c_bytelen_IntAul + &
-                 2*c_bytelen_IntAus     ! 10 items in total
+                 1*c_bytelen_IntAus + 2 ! 9 items in total and 2 spare bytes
 
     ! fortran size = 44 bytes
     ! c       size = 25 bytes
@@ -364,6 +312,9 @@ contains
     integer,                        intent(in)  :: fileunit
     TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin
     integer,                        intent(out) :: error_flag
+
+    ! local variables
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -391,11 +342,16 @@ contains
     call write_IntAul_to_bin_file(fileunit, &
          Rayleigh_Height_Bin%Reference_Backscatter_Ratio, error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call write_IntAus_to_bin_file(fileunit, &
-         Rayleigh_Height_Bin%Rayleigh_Error_Quantifier, error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    !call write_IntAus_to_bin_file(fileunit, &
+    !     Rayleigh_Height_Bin%Rayleigh_Error_Quantifier, error_flag)
+    !IF (error_flag .ne. no_error) goto 998
     call write_IntAul_to_bin_file(fileunit, &
          Rayleigh_Height_Bin%Integration_Length, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 2 spare bytes
+    nr_of_zero_bytes = 2
+    call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !------------------------------
@@ -415,6 +371,9 @@ contains
     integer,                        intent(in)  :: fileunit
     TYPE(Rayleigh_Height_Bin_type), intent(inout):: Rayleigh_Height_Bin
     integer,                        intent(out) :: error_flag
+
+    ! local variables
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -442,11 +401,16 @@ contains
     call read_IntAul_from_bin_file(fileunit, &
          Rayleigh_Height_Bin%Reference_Backscatter_Ratio, error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call read_IntAus_from_bin_file(fileunit, &
-         Rayleigh_Height_Bin%Rayleigh_Error_Quantifier, error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    !call read_IntAus_from_bin_file(fileunit, &
+    !     Rayleigh_Height_Bin%Rayleigh_Error_Quantifier, error_flag)
+    !IF (error_flag .ne. no_error) goto 998
     call read_IntAul_from_bin_file(fileunit, &
          Rayleigh_Height_Bin%Integration_Length, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 2 spare bytes
+    nr_of_zero_bytes = 2
+    call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !------------------------------
@@ -460,7 +424,7 @@ contains
     end subroutine Read_L2B_Rayleigh_Height_Bin
     !  #]
   !---------------------------------------------------------------------
-  subroutine Init_Rayleigh_Profile(Rayleigh_Profile, N_Range_Gates0, error_flag)
+  subroutine Init_Rayleigh_Profile(Rayleigh_Profile, N_Range_Gates0,error_flag)
     !  #[
     TYPE(Rayleigh_Profile_type), intent(out) :: Rayleigh_Profile ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
@@ -500,33 +464,16 @@ contains
 
   end subroutine Delete_Rayleigh_Profile
     !  #]
-  subroutine Print_Rayleigh_Profile(Rayleigh_Profile, error_flag)
+  subroutine Print_Rayleigh_Profile(Rayleigh_Profile, prefix, PrintAll,&
+                                    error_flag)
     !  #[
     TYPE(Rayleigh_Profile_type), intent(in)  :: Rayleigh_Profile ! input
+    character(len=*),            intent(in)  :: prefix           ! input
+    logical,                     intent(in)  :: PrintAll         ! input
     integer,                     intent(out) :: error_flag       ! output
 
-    ! local variables
-    integer :: r, s
-
-    error_flag = no_error
-
-    print *,"Rayleigh_Profile%Obs_Type = ",&
-         trim(GetObsTypeText(Rayleigh_Profile%Obs_Type))
-
-    IF (associated(Rayleigh_Profile%Height_Bin)) THEN
-       ! get the sizes of the array
-       s = size(Rayleigh_Profile%Height_Bin)
-       print "(a,i2,a)","    ==> size(Rayleigh_Profile%Height_Bin) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('    Rayleigh_Profile%Height_Bin(',i2.2,')%...')",r
-          call Print_Rayleigh_Height_Bin(&
-               Rayleigh_Profile%Height_Bin(r),error_flag)
-          if (error_flag .ne. no_error) return
-       END DO
-    ELSE
-       print *,"    Rayleigh_Profile%Height_Bin(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Rayleigh_Profile(Rayleigh_Profile, fileunit_stdout, &
+                                     prefix, PrintAll, error_flag)
 
   end subroutine Print_Rayleigh_Profile
     !  #]
@@ -880,73 +827,16 @@ contains
   end function get_Rayl_nr_of_clear_points
     !  #]
   !---------------------------------------------------------------------
-  subroutine Print_L2B_Rayleigh_MDS(Rayleigh_MDS,error_flag,PrintAll)
+  subroutine Print_L2B_Rayleigh_MDS(Rayleigh_MDS,prefix,PrintAll,error_flag)
     !  #[
 
-    TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
-    integer,                     intent(out) :: error_flag       ! output
-    logical, optional,           intent(in)  :: PrintAll
+    TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS ! input
+    character(len=*),            intent(in)  :: prefix       ! input
+    logical,                     intent(in)  :: PrintAll     ! input
+    integer,                     intent(out) :: error_flag   ! output
 
-    ! local variables
-    integer           :: p, s, step
-    logical           :: do_PrintAll
-    character(len=maxlen_DateTime_KVT) :: DateTimeString
-
-    error_flag = no_error
-
-    do_PrintAll = .false.
-    IF (present(PrintAll)) do_PrintAll = PrintAll
-
-    IF (associated(Rayleigh_MDS)) THEN
-       print *,"Rayleigh_MDS%..."
-    ELSE
-       print *,"Rayleigh_MDS [seems not associated]"
-       return
-    END IF
-
-    ! print the date and time
-    if (DateTimeMissing(Rayleigh_MDS%Start_of_Obs_DateTime)) then
-       DateTimeString = "[missing]"
-    else
-       DateTimeString = &
-            Construct_KVT_DateTime(Rayleigh_MDS%Start_of_Obs_DateTime)
-    end if
-    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
-    print *,"...%N_Meas       = ",Rayleigh_MDS%N_Meas
-    ! Poli: keeping the following line otherwise all expected output have to be
-    ! changed....
-!    print *,"...%N_Obs_Max    = ",Rayleigh_MDS%N_Obs_Max
-    print *,"...%N_Obs_Max    = ",size(Rayleigh_MDS%Rayleigh_Profile)
-    print *,"...%N_Obs_Actual = ",Rayleigh_MDS%N_Obs_Rayleigh_Actual
-    print *,"...%P            = ",Rayleigh_MDS%P
-
-    IF (associated(Rayleigh_MDS%Map_of_L1B_Measurements_Used)) THEN
-       call Print_Meas_Map(Rayleigh_MDS%Map_of_L1B_Measurements_Used)
-! printing of the weights is not yet implemented
-    ELSE
-       print *,"...%Map_of_L1B_Measurements_Used [seems not associated]"
-    END IF
-
-    IF (associated(Rayleigh_MDS%Rayleigh_Profile)) THEN
-       s = Rayleigh_MDS%N_Obs_Rayleigh_Actual
-
-       IF (do_PrintAll .or. (s .le. 1) ) THEN
-          step=1
-          print "(a,i2)"," ==> N_Obs_Actual = ",s
-       ELSE
-          step = s-1
-          print "(a,i2,a)",&
-               " ==> N_Obs_Actual = ",s," [printing first and last one]"
-       END IF
-
-       DO p=1,s,step
-          print "(' ...%Rayleigh_Profile(',i2.2,')%...')",p
-          call Print_Rayleigh_Profile(&
-                   Rayleigh_MDS%Rayleigh_Profile(p), error_flag)
-       END DO
-    ELSE
-       print *,"...%Rayleigh_Profile(:) = [NOT ASSOCIATED]"
-    END IF
+    call AsciiWrite_L2B_Rayleigh_MDS(Rayleigh_MDS,fileunit_stdout,&
+                                         prefix,PrintAll,error_flag)
 
   end subroutine Print_L2B_Rayleigh_MDS
     !  #]

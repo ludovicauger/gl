@@ -1,6 +1,6 @@
 MODULE YOMRADF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -23,6 +23,10 @@ SAVE
 ! SRSWUVB - downward UV-B radiation at the surface
 ! SRSWPARC- downward clear-sky SW PAR radiation at the surface
 ! SRSWTINC- TOA incident solar radiation 
+! RMOON   - M-F military application
+! SRSWTINC- TOA incident solar radiation
+! SRFDIR  - total sky direct downward SW radiation
+! SRCDIR  - clear-sky direct downward SW radiation
 
 REAL(KIND=JPRB),ALLOCATABLE :: EMTD(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: TRSW(:,:,:)
@@ -43,6 +47,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: SRSWPAR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWUVB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWPARC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWTINC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRFDIR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRCDIR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RMOON(:,:)
 
 END MODULE YOMRADF

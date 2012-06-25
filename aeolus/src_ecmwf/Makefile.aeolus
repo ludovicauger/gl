@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     17-Feb-2005              #
-#    last change: 11-May-2006              #
+#    last change: 13-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -15,25 +15,34 @@ include  ../Makeoptions
 include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
-include ../DataStructures/Objects.txt
+# currently not used
+#include ../DataStructures/Objects.txt
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
-include ../xml_module/Objects.txt
+# currently not used
+#include ../xml_module/Objects.txt
 
-# define dependency on the support modules
-DEP1 = ../auxiliary/
-DEP2 = ../DirectBinaryIO/
-DEP3 = ../KVT_module/
+# Definition of the objects for auxiliary module
+# currently not used
+#include ../auxiliary/Objects.txt
+
+# Definition of the objects for DirectBinaryIO module
+# currently not used
+#include ../DirectBinaryIO/Objects.txt
+
+# Definition of the objects for KVT_module
+# currently not used
+#include ../KVT_module/Objects.txt
 
 # include the dependency to the support modules in the compiler options
-MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
-              $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
-              $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP1) \
-              $(MODINCFLAG)$(DEP2) \
-              $(MODINCFLAG)$(DEP3)
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
+#              $(MODINCFLAG)$(DEP_DATASTRUCTURES)
+#              $(MODINCFLAG)$(DEP_XML)
+#              $(MODINCFLAG)$(DEP_AUXILIARY)
+#              $(MODINCFLAG)$(DEP_DIRECTBINARYIO)
+#              $(MODINCFLAG)$(DEP_KVT_MODULE)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # no test program is yet available for this module,
@@ -46,12 +55,12 @@ MYLINKFLAGS = $(MYF90FLAGS)
 
 # objects needed by the executable
 
-DEP_OBJECTS1 = $(DEP1)auxiliarymodule.o \
-               $(OBJECTS_SUPPORT) \
-               $(OBJECTS_DATASTRUCTURES) \
-               $(OBJECTS_XML) \
-               $(DEP2)directbinaryio.o \
-               $(DEP3)kvt_module.o
+DEP_OBJECTS1 = $(OBJECTS_SUPPORT)        \
+#               $(OBJECTS_AUXILIARY)
+#               $(OBJECTS_DATASTRUCTURES)
+#               $(OBJECTS_XML)
+#               $(OBJECTS_DIRECTBINARYIO)
+#               $(OBJECTS_KVT_MODULE)
 
 OBJECTS1     = auxpreproc_ecmwf_module.o $(DEP_OBJECTS1)
 
@@ -84,14 +93,14 @@ $(OBJECTS_DATASTRUCTURES):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(DEP1)auxiliarymodule.o: $(DEP1)auxiliarymodule.F90
-	cd $(DEP1); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_AUXILIARY):
+	cd $(DEP_AUXILIARY); $(MAKE) -f Makefile.aeolus
 
-$(DEP2)directbinaryio.o: $(DEP2)directbinaryio.F90
-	cd $(DEP2); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_DIRECTBINARYIO):
+	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
 
-$(DEP3)kvt_module.o: $(DEP3)kvt_module.F90
-	cd $(DEP3); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

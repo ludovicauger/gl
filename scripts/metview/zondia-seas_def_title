@@ -19,7 +19,7 @@ end if
 
 if exid[1] <> exid[2] then
   if exp_mode[1] = "ERA40" then
-    title_txt_2 = title_txt_2&" - ERA40" 
+    title_txt_2 = title_txt_2&" - "&ERATEXT
   else
 #xmktitle_txt_2 = title_txt_2&" - Analysis"
     title_txt_2 = title_txt_2&" - ("&exid[1]&")" 
@@ -38,5 +38,6 @@ title = ptext(
         legend_text_maximum_height      : 0.8,
         legend_text_quality             : "HIGH",
         text_reference_character_height : 0.8,
+        legend_text_colour	:	"black",
         TEXT_LINE_COUNT          :  3
         )

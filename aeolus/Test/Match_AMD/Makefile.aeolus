@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     10-Nov-2006                          #
-#    last change: 25-Jan-2008                          #
+#    last change: 19-Jun-2009                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -23,44 +23,16 @@ TESTINGDIR  = ../../Match_AMD/
 # executable to be used for testing
 EXECUTABLE1 = Test_Match_AMD_Module
 
-# flags needed to test the primary processing using Lite data
-FLAGS_TEST_01 = JobOrder.test01.xml
-FLAGS_TEST_02 = JobOrder.test02.xml
-FLAGS_TEST_03 = JobOrder.test03.xml
-
-# L1B testfile with 67 measurements, v1.04, N=67, NumBRC=2
-DATADIR1_67     = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
-DATAFILE_67     = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
-DATAFILE_67_DBL = $(DATAFILE_67).DBL
-DATAFILE_67_HDR = $(DATAFILE_67).HDR
-
-# AuxClim data
-DATADIR_AUXCLIM = ../AuxClim_file_handling/
-# the files are currently available with these names
-DATAFILE_AUXCLIM_EXP_HDR = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR.expected
-DATAFILE_AUXCLIM_EXP_DBL = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL.expected.LINUX_pgf90
-# the files should be used with these names
-DATAFILE_AUXCLIM_HDR = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000.HDR
-DATAFILE_AUXCLIM_DBL = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000.DBL
-
-# RBC data
-DATADIR4        = ../../RayleighBrillouinProcessing/
-# this file uses the Tenti model
-# (used for tests 1-14 at the moment)
-DATAFILERBC     = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
-DATAFILERBCDBL  = $(DATAFILERBC).DBL
-DATAFILERBCHDR  = $(DATAFILERBC).HDR
-# this file uses the Gaus model
-# (used for tests 15-16 at the moment)
-DATAFILERBC2    = AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
-DATAFILERBCDBL2 = $(DATAFILERBC2).DBL
-DATAFILERBCHDR2 = $(DATAFILERBC2).HDR
-
-# NWP aux data in AUX_MET EE format
-DATADIRG       = ../AMD_file_handling/
-DATAFILEG      = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
-DATAFILEG_HDR  = $(DATAFILEG).HDR
-DATAFILEG_DBL  = $(DATAFILEG).DBL
+# NOTE: this test re-uses the joborder files used for tests
+# 101, 102 and 103 in Test/main
+# This means that this makefile can be made much simpler, 
+# but it also means the main tests need to be done first
+# since these joborder files are generated from a template file
+# All datafiles are used now by pointing to their original places,
+# and only the AUX_PAR file needs to be defined locally here.
+JOBORDER1 = ../main/JobOrder.test101.xml
+JOBORDER2 = ../main/JobOrder.test102.xml
+JOBORDER3 = ../main/JobOrder.test103.xml
 
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
 TESTOUTPUT2         = testoutput2.$(EXECUTABLE1)
@@ -90,59 +62,35 @@ $(TEST3): $(TESTOUTPUT3)
 #--------------------------------------------------------------------
 # execute the executable to be tested 
 #--------------------------------------------------------------------
-$(TESTOUTPUT1): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) $(FLAGS_TEST_01) > $(TESTOUTPUT1).tmp
+$(TESTOUTPUT1): $(EXECUTABLE1) $(JOBORDER1)
+	@-./$(EXECUTABLE1) $(JOBORDER1) > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT1).tmp
-$(TESTOUTPUT2): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) $(FLAGS_TEST_02) > $(TESTOUTPUT2).tmp
+$(TESTOUTPUT2): $(EXECUTABLE1) $(JOBORDER2)
+	@-./$(EXECUTABLE1) $(JOBORDER2) > $(TESTOUTPUT2).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT2).tmp
-$(TESTOUTPUT3): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) $(FLAGS_TEST_03) > $(TESTOUTPUT3).tmp
+$(TESTOUTPUT3): $(EXECUTABLE1) $(JOBORDER3)
+	@-./$(EXECUTABLE1) $(JOBORDER3) > $(TESTOUTPUT3).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT3).tmp $(TESTOUTPUT3) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT3).tmp
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
 #--------------------------------------------------------------------
-$(EXECUTABLE1): $(DATAFILE_67_DBL) $(DATAFILE_67_HDR) \
-                $(DATAFILEG_HDR) $(DATAFILEG_DBL) \
-                $(DATAFILERBCDBL)  $(DATAFILERBCHDR) \
-                $(DATAFILERBCDBL2) $(DATAFILERBCHDR2) \
-                $(DATAFILE_AUXCLIM_HDR) $(DATAFILE_AUXCLIM_DBL)
+$(JOBORDER1):
+	cd ../main; make test101.done
+$(JOBORDER2):
+	cd ../main; make test102.done
+$(JOBORDER3):
+	cd ../main; make test103.done
+
+#--------------------------------------------------------------------
+# make symlinks to the executables and datafiles
+#--------------------------------------------------------------------
+$(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
-$(DATAFILE_67_DBL):
-	@-../check_datafile_exists $(DATADIR1_67)$(DATAFILE_67_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_DBL) .
-$(DATAFILE_67_HDR):
-	@-../check_datafile_exists $(DATADIR1_67)$(DATAFILE_67_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_HDR) .
-$(DATAFILEG_HDR): $(DATADIRG)$(DATAFILEG_HDR).test1
-	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_HDR).test1 $(DATAFILEG_HDR)
-$(DATAFILEG_DBL): $(DATADIRG)$(DATAFILEG_DBL).test1
-	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_DBL).test1 $(DATAFILEG_DBL)
-$(DATADIRG)$(DATAFILEG_HDR).test1 $(DATADIRG)$(DATAFILEG_DBL).test1:
-	cd $(DATADIRG); $(MAKE) -f Makefile.aeolus
-$(DATAFILERBCDBL):
-	@-../check_datafile_exists $(DATADIR4)$(DATAFILERBCDBL)
-	@$(LN) $(LNFLAGS) $(DATADIR4)$(DATAFILERBCDBL) $(DATAFILERBCDBL)
-$(DATAFILERBCHDR):
-	@-../check_datafile_exists $(DATADIR4)$(DATAFILERBCHDR)
-	@$(LN) $(LNFLAGS) $(DATADIR4)$(DATAFILERBCHDR) $(DATAFILERBCHDR)
-$(DATAFILERBCDBL2):
-	@-../check_datafile_exists $(DATADIR4)$(DATAFILERBCDBL2)
-	@$(LN) $(LNFLAGS) $(DATADIR4)$(DATAFILERBCDBL2) $(DATAFILERBCDBL2)
-$(DATAFILERBCHDR2):
-	@-../check_datafile_exists $(DATADIR4)$(DATAFILERBCHDR2)
-	@$(LN) $(LNFLAGS) $(DATADIR4)$(DATAFILERBCHDR2) $(DATAFILERBCHDR2)
-$(DATAFILE_AUXCLIM_HDR):
-	@-../check_datafile_exists $(DATADIR_AUXCLIM)/$(DATAFILE_AUXCLIM_EXP_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_AUXCLIM)/$(DATAFILE_AUXCLIM_EXP_HDR) $(DATAFILE_AUXCLIM_HDR)
-$(DATAFILE_AUXCLIM_DBL):
-	@-../check_datafile_exists $(DATADIR_AUXCLIM)/$(DATAFILE_AUXCLIM_EXP_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_AUXCLIM)/$(DATAFILE_AUXCLIM_EXP_DBL) $(DATAFILE_AUXCLIM_DBL)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -152,9 +100,4 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
-	@$(RM) $(RMFLAGS) $(DATAFILE_67_DBL) $(DATAFILE_67_HDR)
-	@$(RM) $(RMFLAGS) $(DATAFILEG_DBL) $(DATAFILEG_HDR)
-	@$(RM) $(RMFLAGS) $(DATAFILERBCHDR) $(DATAFILERBCDBL)
-	@$(RM) $(RMFLAGS) $(DATAFILERBCHDR2) $(DATAFILERBCDBL2)
-	@$(RM) $(RMFLAGS) $(DATAFILE_AUXCLIM_HDR) $(DATAFILE_AUXCLIM_DBL)
 #--------------------------------------------------------------------

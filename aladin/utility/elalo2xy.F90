@@ -2,15 +2,6 @@ SUBROUTINE ELALO2XY(KGP,PLON0,PLAT0,PLON1,PLAT1,PLONC,PLATC,LDMRT,&
   & PGELAM,PGELAT,PX,PY,PGNORX,PGNORY)  
 !------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMLUN   , ONLY : NULOUT
-USE EGGPACK  , ONLY : LOLA     ,PGN        ,PARAM_PROJ , &
- & XY     ,XY_STD_TO_NEW_ORIGIN ,REF_DATAS  ,GN         ,LATLON_TO_XY
-USE EGGANGLES, ONLY : ANGLE_DOMAIN
-
-#ifdef DOC
 !**** *ELALO2XY*  - CALCULATE XY COORDINATES FROM LATLON
 
 !     PURPOSE.
@@ -57,11 +48,18 @@ USE EGGANGLES, ONLY : ANGLE_DOMAIN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JD. Gril 23-Nov-2004 Modifs for Mercator Rotated Tilted
 !     --------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMLUN   , ONLY : NULOUT
+USE EGGPACK  , ONLY : LOLA     ,PGN        ,PARAM_PROJ , &
+ & XY     ,XY_STD_TO_NEW_ORIGIN ,REF_DATAS  ,GN         ,LATLON_TO_XY
+USE EGGANGLES, ONLY : ANGLE_DOMAIN
+
+!     --------------------------------------------------------------------
 
 IMPLICIT NONE
-
-!     DUMMY: 
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON0 
@@ -77,7 +75,9 @@ REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(OUT)   :: PX
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(OUT)   :: PY 
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(OUT)   :: PGNORX 
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(OUT)   :: PGNORY 
-!     LOCAL STRUCTURES
+
+!     --------------------------------------------------------------------
+
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
 TYPE (LOLA) , ALLOCATABLE  :: YL_TLGRID_LOLA(:)
 TYPE (PGN)  , ALLOCATABLE  :: YL_TLGRID_PGN(:)
@@ -86,11 +86,14 @@ TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:)
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     --------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-!-----------------------------------------------------------------------
-
+!     --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELALO2XY',0,ZHOOK_HANDLE)
+!     --------------------------------------------------------------------
+
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 WRITE(NULOUT,*) '********* INFO of Input data in ELALO2XY ***********'
 WRITE(NULOUT,*) 'PLON0 (rd) = ',PLON0*RPI/180.0_JPRB,'PLON0 (dg) = ',PLON0

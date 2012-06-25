@@ -35,7 +35,6 @@ SUBROUTINE GRG_FPARAMTL(PO3COL,PO3TCOL,PCC_COL5,ptaui5,ptaus5,PPRES,PSURF,PALB,P
 !        PPRES5  : pressure and full levels trajectory         (INPUT)
 !        PSURF5  : surface pressure trajectory                 (INPUT)
 
-
 !        Implicit arguments :    None.
 !        --------------------
 
@@ -49,7 +48,6 @@ SUBROUTINE GRG_FPARAMTL(PO3COL,PO3TCOL,PCC_COL5,ptaui5,ptaus5,PPRES,PSURF,PALB,P
 !     Modifications.
 !     --------------
 !        Original : 21-May-2007
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -344,12 +342,9 @@ DO ik=1,5   ! over wavelength intervals
    &            + zdth5 *fint(ip5+1,ith5+1,j)) )
 
 ! Calculate actinic flux, weighted with the cloud fraction
-! 
 
   pfact(j) = (PCC_COL5*(zfdc+zfuc)+(1.-PCC_COL5)*(zfu+zfd))*zcref5 + &
    &        (PCC_COL5*(zfdc5+ zfuc5)+(1.-PCC_COL5)*(zfu5+zfd5))*zcref
-
-
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GRG_FPARAMTL',1,ZHOOK_HANDLE)

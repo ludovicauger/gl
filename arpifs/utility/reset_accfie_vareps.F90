@@ -13,13 +13,11 @@ USE YOMCST   , ONLY : RDAY     ,REA      ,REPSM    ,&
 USE SURFACE_FIELDS_MIX , ONLY : SD_VD, YSD_VD, YSD_VDD
 USE YOMVAREPS, ONLY : NST_FCLENGTH_INI, NAFVAREPS, NAFVAREPSGC
 USE YOMGRB   , ONLY : NLEG,       &
- & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,&
- & NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWL2 ,NGRBSR   ,&
- & NGRBE    ,NGRBSWL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWL4 ,&
+ & NGRBSWVL1 ,NGRBSD   ,NGRBLSP  ,&
+ & NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWVL2 ,NGRBSR   ,&
+ & NGRBE    ,NGRBSWVL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWVL4 ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFSR
 USE YOMGEM   , ONLY : NGPTOT
-
-#ifdef DOC
 
 !**** *RESET_ACCFIE_VAREPS*  - UPDATE TIME OF THE MODEL
 
@@ -60,7 +58,6 @@ USE YOMGEM   , ONLY : NGPTOT
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -92,10 +89,9 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NLEG=',NLEG
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NAFVAREPS=',NAFVAREPS
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NGPTOT=',NGPTOT
-  WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms BEFORE update'
-  CALL FLUSH(NULOUT)
-
-!!$  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
+  !debug WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms BEFORE update'
+  !debug CALL FLUSH(NULOUT)
+  !debug  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
 
   IFILE=9
   IFIELDS=NAFVAREPS
@@ -117,12 +113,12 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
       IGRBCODE = YSD_VD%YVD(JV)%IGRBCODE
       IF(IGRBCODE /= -999) THEN
         IFLDP=ISRCHEQ(IFIELDS,NAFVAREPSGC,1,IGRBCODE)
-        WRITE(NULOUT,'(">> RESET_ACCFIE_VAREPS: JV,IFLDP=",2(I10,1X))') JV,IFLDP
+        !debug WRITE(NULOUT,'(">> RESET_ACCFIE_VAREPS: JV,IFLDP=",2(I10,1X))') JV,IFLDP
         IF(IFLDP <= IFIELDS) THEN
 
 ! Define re-scaling factor for fields read from MARS (as in wrmlpplg.F90)
 
-          IF (IGRBCODE == NGRBSWL1 ) THEN
+          IF (IGRBCODE == NGRBSWVL1 ) THEN
             ZSCALE = 1.0E-3_JPRB
           ELSEIF(IGRBCODE == NGRBSD  ) THEN
             ZSCALE = 1.0E-3_JPRB
@@ -132,19 +128,19 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
             ZSCALE = 1.0E-3_JPRB
           ELSEIF(IGRBCODE == NGRBSF  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(IGRBCODE == NGRBSWL2) THEN
+          ELSEIF(IGRBCODE == NGRBSWVL2) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
           ELSEIF(IGRBCODE == NGRBSR  ) THEN
             ZSCALE = 1.0_JPRB/RG
           ELSEIF(IGRBCODE == NGRBE   ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(IGRBCODE == NGRBSWL3) THEN
+          ELSEIF(IGRBCODE == NGRBSWVL3) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD3
           ELSEIF(IGRBCODE == NGRBSRC ) THEN
             ZSCALE = 1.0E-3_JPRB
           ELSEIF(IGRBCODE == NGRBRO  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(IGRBCODE == NGRBSWL4) THEN
+          ELSEIF(IGRBCODE == NGRBSWVL4) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD4
           ELSEIF(IGRBCODE == NGRBCSF ) THEN
             ZSCALE = 1.0E-3_JPRB
@@ -167,9 +163,9 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
     ENDDO
 
   ENDDO 
-  WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms AFTER update'
-  CALL FLUSH(NULOUT)
-!!$  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
+  !debug WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms AFTER update'
+  !debug CALL FLUSH(NULOUT)
+  !deubg CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('RESET_ACCFIE_VAREPS',1,ZHOOK_HANDLE)

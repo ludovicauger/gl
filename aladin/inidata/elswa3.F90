@@ -79,8 +79,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMLUN   , ONLY : NULOUT 
-USE YOMDIM   , ONLY : NFLEVG , &
- & NPROMA   ,NGPBLKS,     &
+USE YOMDIM   , ONLY : NFLEVG ,NPROMA   ,NGPBLKS,     &
  & NDLUXG, NDGUXG  ,NSPEC2, NS3D  ,NFD2D  ,NFLEVL    
 USE YEMDIM   , ONLY : NBZONL, NBZONG 
 USE YOMCT0   , ONLY : NCONF    
@@ -99,8 +98,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ::  IFLD, JF, JLEV, JS
  
-!     ------------------------------------------------------------------ 
- 
 INTEGER(KIND=JPIM) ::  ICPL, IND, JPROMA, JGPBLKS, ILONG, ILATG,JFL  
 
 REAL(KIND=JPRB), ALLOCATABLE ::   ZGT3GMV(:,:,:),ZGT3GMVS(:,:),ZGT3GFL(:,:,:) 
@@ -109,20 +106,21 @@ REAL(KIND=JPRB), ALLOCATABLE ::   ZSP3(:,:)
 CHARACTER (LEN = 9) ::  CLCONF 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------ 
+
 #include "abor1.intfb.h"
 #include "epak3w.intfb.h"
 #include "erdlsgrad.intfb.h"
 #include "etransinvh.intfb.h"
 #include "epak3wsp.intfb.h"
  
-!INTEGER_M, ALLOCATABLE :: ITABLE0(:,:,:) 
- 
-!--------------------------------------------------------------------- 
+!     ------------------------------------------------------------------ 
+IF (LHOOK) CALL DR_HOOK('ELSWA3',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------ 
  
 !     0.     GREETINGS PRINTS OUT 
 !            -------------------- 
  
-IF (LHOOK) CALL DR_HOOK('ELSWA3',0,ZHOOK_HANDLE)
 WRITE (NULOUT,*) ' ' 
 WRITE (NULOUT,*) ' == ELSWA3 == ARPEGE ALADIN COUPLING SET-UP' 
 WRITE (NULOUT,*) ' ' 
@@ -135,8 +133,7 @@ CLCONF='0AA000000'
 CALL ETRANSINVH(CLCONF) 
  
 IF (NRUBC > 0) THEN 
-  CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
-
+  CALL ABOR1('ELSWA3: NRUBC >0  not implemented ')  
 ENDIF 
     
 ALLOCATE(ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM)) 
@@ -211,7 +208,7 @@ ENDIF
 !            --------------------------------------------------------- 
  
 IF (NRUBC == 2) THEN  
-  CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
+  CALL ABOR1('ELSWA3: NRUBC=2  not implemented ')  
 ENDIF 
  
 !--------------------------------------------------------------------- 

@@ -1,9 +1,9 @@
 SUBROUTINE CUDLFSN &
- & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KCBOT,    KCTOP,    LDLAND,   LDCUM,&
+ & (KIDIA,    KFDIA,    KLON,    KLEV,&
+ & KCBOT,    KCTOP,    LDCUM,&
  & PTENH,    PQENH,    PUEN,     PVEN,&
  & PTEN,     PQSEN,    PGEO,&
- & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
+ & PGEOH,    PAPH,     PTU,      PQU,&
  & PUU,      PVU,      PMFUB,    PRFL,&
  & PTD,      PQD,&
  & PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
@@ -39,14 +39,12 @@ SUBROUTINE CUDLFSN &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KCBOT*        CLOUD BASE LEVEL
 !    *KCTOP*        CLOUD TOP LEVEL
 
 !    INPUT PARAMETERS (LOGICAL):
 
-!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 !    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS
 
 !    INPUT PARAMETERS (REAL):
@@ -62,7 +60,6 @@ SUBROUTINE CUDLFSN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PTU*          TEMPERATURE IN UPDRAFTS                        K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                   KG/KG
-!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS             KG/KG
 !    *PUU*          U-VELOCITY IN UPDRAFTS                        M/S
 !    *PVU*          V-VELOCITY IN UPDRAFTS                        M/S
 !    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE           KG/(M2*S)
@@ -119,11 +116,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! Argument NOT used
-LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
-LOGICAL                          :: LDCUM(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON)
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
@@ -135,7 +130,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUB(KLON) 
@@ -254,9 +248,8 @@ IF(LMFDD) THEN
     IK=JK
     ICALL=2
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,     KLEV,     IK,&
+     &   ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)  
 
 !     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
 !                  AND CHECK FOR NEGATIVE BUOYANCY.

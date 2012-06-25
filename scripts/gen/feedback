@@ -1,5 +1,5 @@
 :
-#feedback            version:  20030411
+#feedback            version:  20070322
 set  -euxv
 
 #=======================================================================
@@ -278,7 +278,7 @@ EOF
 #========================================================================
 
 export PARALLEL_LOGFILE=-
-if [[ ${SMSTRYNO:-0} -gt 1  &&  $CLASS = @(od|e4) ]] ; then
+if [[ ${SMSTRYNO:-0} -gt 1  &&  ($CLASS = od || $ERA_MODE = true) ]] ; then
   export PARALLEL_LOGFILE=logfile.%%p
 fi
 # Uncomment the following line to get logfiles from every PE
@@ -512,6 +512,21 @@ while [[ $i -le $no6htsl ]] ; do
       mv   REO3IO0$i.1  $wdir/fbreo3
     fi
   fi
+
+#=======================================================================
+#  Output AEOLUS feedback file
+#========================================================================
+
+  if [[ -f AEOLIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i AEOLIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbaeolus
+    else
+      mv   AEOLIO0$i.1  $wdir/fbaeolus
+    fi
+  fi
+
+
 
   i=$(( i + 1 ))
   hinc=$(( hinc + PERIOD ))

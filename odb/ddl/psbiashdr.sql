@@ -4,7 +4,7 @@ SELECT seqno,
 //       1
   obstype, code_type, instrument_type, date, time, source, statid,
 //  2          3          4              5     6      7       8   
-  lat, lon, stalt, modoro, anemoht, baroht, numlev, subtype, bufrtype, station_type,
+  lat, lon, stalt, orography, anemoht, baroht, numlev, subtype, bufrtype, station_type,
 //  9   10    11     12       13      14      15      16        17         18
 // bias_correction_on, bc_info,
    reserved_0, bc_info,
@@ -32,6 +32,6 @@ SELECT seqno,
 //      62      63           64           65         66         67   
   body.offset, body.len
 //   68          69
-FROM hdr
+FROM hdr, modsurf
 //WHERE
 ;

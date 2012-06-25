@@ -548,7 +548,7 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 6) ctitle3='Channel = IR10.8'
              IF(ichan == 7) ctitle3='Channel = IR12.0'
              IF(ichan == 8) ctitle3='Channel = IR13.4'
-          ELSEIF (satellite == 171) THEN ! MTSAT
+          ELSEIF (satellite >= 171 .and. satellite <= 172) THEN ! MTSAT
              IF(ichan == 1) ctitle3='Channel = 10.8'
              IF(ichan == 2) ctitle3='Channel = 12.0'
              IF(ichan == 3) ctitle3='Channel = 6.8'

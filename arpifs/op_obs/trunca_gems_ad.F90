@@ -40,7 +40,6 @@ IMPLICIT NONE
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------

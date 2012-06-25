@@ -1,23 +1,5 @@
 SUBROUTINE EINCLI2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPDES   ,&
- & NTPLAC   ,SMASK    ,SMANQ    ,SVEG     ,SFCZ0    ,&
- & SALBN    ,SALBX    ,SALBM    ,SALBG    ,SALBB    ,&
- & SALBD    ,SEMIN    ,SEMIX    ,SEMIM    ,SEMIG    ,&
- & SEMIB    ,SEMID    ,SDEPN    ,SDEPX    ,SDEPD    ,&
- & SARGN    ,SARGX    ,SARGD    ,SSABN    ,SSABX    ,&
- & SSABD    ,SZZ0M    ,SZZ0B    ,SZZ0U    ,SZZ0D
-USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
-
-#ifdef DOC
 !**** *EINCLI2*
 
 !     PURPOSE
@@ -118,18 +100,33 @@ USE YOMPHY   , ONLY : LSOLV
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPDES   ,&
+ & NTPLAC   ,SMASK    ,SMANQ    ,SVEG     ,SFCZ0    ,&
+ & SALBN    ,SALBX    ,SALBM    ,SALBG    ,SALBB    ,&
+ & SALBD    ,SEMIN    ,SEMIX    ,SEMIM    ,SEMIG    ,&
+ & SEMIB    ,SEMID    ,SDEPN    ,SDEPX    ,SDEPD    ,&
+ & SARGN    ,SARGX    ,SARGD    ,SSABN    ,SSABX    ,&
+ & SSABD    ,SZZ0M    ,SZZ0B    ,SZZ0U    ,SZZ0D
+USE YOMCST   , ONLY : RG
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY   , ONLY : LSOLV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation (lakes are 1 or 5)
 ! JPNFIX : number of fixed fields to be derived
 ! JPNF   : maximum number of fields to be interpolated together
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -163,6 +160,8 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IC, ICO, IDATX, IDATY, IFLD, IINF,&
 
 LOGICAL :: LLCOSP, LLIMST
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
@@ -172,11 +171,11 @@ LOGICAL :: LLCOSP, LLIMST
 #include "eleci.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI2',0,ZHOOK_HANDLE)
 
 !     1.1 Dimensions for data and interpolation.
 
@@ -393,8 +392,6 @@ DO J=1,ITFING
     IY=J+1
     IK=MAX(1,MIN(ITFING,IY))
     IVN=NINT(ZIVD(IK))
-! Correction manuelle
-! 262 IF ((IVN /= NTPMER).AND.(IVN /= NTPLAC).AND.(IVN /= 0)) GO TO 263
 262 CONTINUE 
     IF ((IVN /= NTPMER).AND.(IVN /= NTPLAC).AND.(IVN /= 0)) GO TO 263
     IC=IC+1

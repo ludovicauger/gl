@@ -1,15 +1,5 @@
 SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GM
-USE YOMMP    , ONLY : NBSETLEV
-
-#ifdef DOC
-
 !**** *EVDUVGEO*  - Compute spectral geographical wind
 !                   from spectral (VOR,DIV) + mean wind
 
@@ -55,7 +45,16 @@ USE YOMMP    , ONLY : NBSETLEV
 !        03-05-13 R. El Khatib B-level distribution + cleanings
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -65,24 +64,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPV(:,:) 
-! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGP(NPROMA,2*NFLEVG,NGPBLKS)
 
 INTEGER(KIND=JPIM) :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM (VOR,DIV) + MEAN WIND TO REDUCED WIND
 !              -----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
 CALL EINV_TRANS(PSPVOR=PVOR,PSPDIV=PDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV, &
  & PGP=ZGP,PMEANU=PMU,PMEANV=PMV)  
 

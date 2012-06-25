@@ -19,7 +19,6 @@ SUBROUTINE AEROD_AD(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_HAT)
 !           PTF              = Temperature perturbation (INOUT)
 !           PAEROD_HAT       = Aerosol optical depth perturbation (INOUT)  
 
-!     
 !     AEROD_AD is called from HOPAD
 
 !**   METHOD

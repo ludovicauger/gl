@@ -1,7 +1,5 @@
 SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 
-#ifdef DOC
-
 !**** *PPLTEMP* Compute the geopotential for a given temperature in a vertical profile
 
 !      PURPOSE.
@@ -54,7 +52,6 @@ SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 !    R. El Khatib : 03-04-17 Extrapolation below surface.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      -----------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

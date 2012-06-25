@@ -1,25 +1,26 @@
-!    ##############################
+!     ######spl
      MODULE MODI_COMPUTE_ENTR_DETR
 !    ##############################
 !
 INTERFACE
 !
-      SUBROUTINE COMPUTE_ENTR_DETR(OTEST,OTESTLCL,HFRAC_ICE, &
-                          PFRAC_ICE,KK,PPABSM,PZZ,PDZZ,&
+      SUBROUTINE COMPUTE_ENTR_DETR(KK,KKL,OTEST,OTESTLCL,HFRAC_ICE, &
+                          PFRAC_ICE,PPABSM,PZZ,PDZZ,&
                           PTHVM,PTHLM,PRTM,PW_UP2,&
                           PTHL_UP,PRT_UP,PLUP,&
+                          PRC_UP,PRC_MIX,      &
                           PENTR,PDETR,PBUO_INTEG)
 
 !
 !
 !
+INTEGER,                INTENT(IN)   :: KK          ! near ground physical index
+INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 LOGICAL,DIMENSION(:),INTENT(INOUT)  :: OTEST
 LOGICAL,DIMENSION(:),INTENT(INOUT)  :: OTESTLCL !test of condensation 
 CHARACTER*1                         :: HFRAC_ICE 
 REAL, DIMENSION(:)  ,INTENT(INOUT)  :: PFRAC_ICE  
  
-INTEGER,      INTENT(IN)      ::  KK  ! level where E and D are computed
-
 !
 !    prognostic variables at t- deltat
 REAL, DIMENSION(:,:), INTENT(IN) ::  PPABSM    ! Pressure
@@ -34,11 +35,12 @@ REAL, DIMENSION(:),   INTENT(IN)     ::  PTHLM        ! Thetal
 REAL, DIMENSION(:),   INTENT(IN)     ::  PRTM         ! total mixing ratio
 REAL, DIMENSION(:,:), INTENT(INOUT)  ::  PW_UP2       ! Vertical velocity^2
 REAL, DIMENSION(:),   INTENT(IN)     ::  PTHL_UP,PRT_UP  ! updraft properties
-REAL, DIMENSION(:),   INTENT(IN)     ::  PLUP         ! LUP compute from the ground
+REAL, DIMENSION(:),   INTENT(INOUT)  ::  PLUP         ! LUP compute from the ground
+REAL, DIMENSION(:),   INTENT(INOUT)  ::  PRC_UP       ! Updraft cloud content 
+REAL, DIMENSION(:),   INTENT(INOUT)  ::  PRC_MIX      ! Mixture cloud content 
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PENTR        ! Mass flux entrainment of the updraft
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PDETR        ! Mass flux detrainment of the updraft
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PBUO_INTEG   ! Integrated Buoyancy
-
 !
 !
 END SUBROUTINE COMPUTE_ENTR_DETR
@@ -46,4 +48,3 @@ END SUBROUTINE COMPUTE_ENTR_DETR
 END INTERFACE
 !
 END MODULE MODI_COMPUTE_ENTR_DETR
-

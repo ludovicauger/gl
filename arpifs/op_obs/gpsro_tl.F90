@@ -31,18 +31,15 @@ SUBROUTINE gpsro_TL(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !           P_GEOPF5_PRIME   = Perturbed Geopotential on full levels (INPUT)
 !           P_ZXPP_PRIME     = Perturbed bending angle values (OUTPUT)  
 
-!     
 !     gpsro_tl is called from HOPTL
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
 !     5) Evaluate the bending angles    
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -103,6 +100,17 @@ REAL(KIND=JPRB) :: Z_NR(nflevg)           ! refractive index radius product
 REAL(KIND=JPRB) :: Z_NR_PRIME(nflevg)     ! " perturbed
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)        ! impact parameter values
 
+! new compressibility factors
+
+REAL(KIND=JPRB) :: ZCOMP_MIX(nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_MIX_PRIME(nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV_PRIME(nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(nflevg)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_WET_INV_PRIME(nflevg)        ! inverse of comp. of water vap.
+
+
+#include "gpscalc_compresstl.intfb.h"
 #include "gpscalc_refractl.intfb.h"
 #include "gpscalc_nrtl.intfb.h"
 #include "gpscalc_alphatl.intfb.h"
@@ -168,6 +176,22 @@ DO i = 1, klen
     I_K = I_K-1
         
   ENDDO        
+
+! calculate the compressibility factors 
+ 
+  CALL gpscalc_compresstl(nflevg, &
+   & Z_PRES, &
+   & Z_PRES_PRIME, &
+   & Z_TEMP, &
+   & Z_TEMP_PRIME, &
+   & Z_Q,     &
+   & Z_Q_PRIME,     &
+   & ZCOMP_MIX, &
+   & ZCOMP_MIX_PRIME, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_DRY_INV_PRIME, &
+   & ZCOMP_WET_INV, &
+   & ZCOMP_WET_INV_PRIME)   
                
 ! calculate the refractivity on model levels
 
@@ -178,6 +202,10 @@ DO i = 1, klen
    & Z_TEMP_PRIME, &
    & Z_Q,       &
    & Z_Q_PRIME, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_DRY_INV_PRIME, &
+   & ZCOMP_WET_INV, &     
+   & ZCOMP_WET_INV_PRIME, &     
    & Z_REFRAC,       &! output
    & Z_REFRAC_PRIME)  ! output   
    
@@ -190,6 +218,8 @@ DO i = 1, klen
    & zg_prime, &
    & Z_REFRAC,  &
    & Z_REFRAC_PRIME, &
+   & ZCOMP_MIX, &   
+   & ZCOMP_MIX_PRIME, &      
    & Z_NR,      &
    & Z_NR_PRIME)  
 

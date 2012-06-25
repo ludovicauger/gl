@@ -1,5 +1,5 @@
 SUBROUTINE EXCHCOAD(&
- & KPROMA,KIDIA,KFDIA,KFLEV,&
+ & KPROMA,KIDIA,KFDIA,&
  & PQ5,PT5,PAPHI5,PAPHIH5,PR5,PTS5,&
  & PQ,PT,PAPHI,PAPHIH,PR,PTS,&
  & PUB5,PVB5,PAZO5,&
@@ -26,7 +26,6 @@ SUBROUTINE EXCHCOAD(&
 !        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
 !        KIDIA                     - INITIAL POINT
 !        KFDIA                     - FINAL POINT
-!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
 !        PQ(KPROMA)                - SPECIFIC HUMIDITY ON THE LOWER
 !                                    LEVEL.                            (INPUT)
 !        PT(KPROMA)                - TEMPERATURE ON THE LOWER LEVEL    (INPUT)
@@ -87,7 +86,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KPROMA) 

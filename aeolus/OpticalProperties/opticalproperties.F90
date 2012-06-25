@@ -70,21 +70,29 @@ module OpticalProperties
   !                          This is needed to run the test 14 in main, 
   !                          since that one has 67 measurements.
   !   16-Dec-2008 D. Tan     Reduce to REALACC(9) in PrintBackscatterRatio
+  !   06-Jan-2010 J. de Kloe implement filling of Applied_ScatRatio_Method
+  !   08-Jan-2010 J. de Kloe bugfix: correct two wrong indices used while
+  !                          copying scattering_ratio from Mie to Rayl channel
+  !                          and vice-versa and add a safety check.
+  !   11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_BRC_DataType
-  USE L2B_Proc_Settings, only: PartExt_Method_Undefined, &
+  USE L2B_Proc_Settings, only: use_lite_test_data
+  USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
+                               Scat_Ratio_from_L1B, &
+                               Scat_Ratio_from_L1B_refined, &
+                               Scat_Ratio_from_MieRayl,&
+                               Scat_Ratio_from_RaylOnly, &
+                               Scat_Ratio_Dont_Use, &
+                               Scat_Ratio_One_If_No_Mie,&
+                               PartExt_Method_Undefined, &
                                PartExt_Method_Old, PartExt_Method_Iterative, &
                                MolExt_Method_Undefined,&
                                MolExt_Method_Parametrised, &
-                               MolExt_Method_Proper,&
-                               use_lite_test_data
-  USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
-                               Scat_Ratio_from_L1B, Scat_Ratio_from_MieRayl,&
-                               Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use, &
-                               Scat_Ratio_One_If_No_Mie
+                               MolExt_Method_Proper, Get_Scat_Ratio_Method_Text
   USE Working_DataStructure, only: WorkingDataType,&
                            WD_MieRangeGateType      => MieRangeGateType,&
                            WD_RayleighRangeGateType => RayleighRangeGateType
@@ -930,6 +938,8 @@ contains
          IF (r.eq.1) then
             scatratio_L1B = missing_indicator_real
          ELSE
+            ! TODO: switch to using the element from working_data
+            ! rather than directly using the L1B element here
             scatratio_L1B = L1B%PCD_ADS%Measurement_PCD(m)%&
                                 Meas_Alt_Bin_PCD(r-1)%scattering_ratio
          END IF
@@ -4936,9 +4946,9 @@ contains
        print *,"WARNING: this probably points to a programming error !!!"
        error_flag = error_programming
        return
-    case(Scat_Ratio_from_L1B)
+    case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
        ! get the value from the L1B file
-       call Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, error_flag)
+       call Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, Method, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_MieRayl)
        ! calc. the value by comparing Mie and Rayleigh Usefull Signal
@@ -4989,10 +4999,10 @@ contains
        print *,"WARNING: this probably points to a programming error !!!"
        error_flag = error_programming
        return
-    case(Scat_Ratio_from_L1B)
+    case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
        ! get the value from the L1B file
-       call Copy_Mie_BackscRatio_from_L1B(L1B,WorkingData,&
-                                          error_flag,fallback=.true.)
+       call Copy_Mie_BackscRatio_from_L1B(L1B,WorkingData, FallbackMethod, &
+                                          error_flag, fallback=.true.)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_MieRayl)
        ! calc. the value by comparing Mie and Rayleigh Usefull Signal
@@ -5136,6 +5146,8 @@ contains
                         1 + (Cal_Factor_Rayleigh*Mie_obs_signal_level     )/&
                             (Cal_Factor_Mie     *FP_obs_signal_level)
                    WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .TRUE.
+                   WorkingData%RayleighMeas(m)%RangeGate(r)%&
+                        Applied_ScatRatio_Method = Scat_Ratio_from_MieRayl
                 END IF
              END IF
           END IF OnlyRayleigh
@@ -5145,15 +5157,17 @@ contains
     
     ! the above method writes its results to the Rayleigh rangebins
     ! so we still need to fill the corresponding Mie rangebins
-    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData)
+    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+    if (error_flag .ne. no_error) return
 
   end subroutine Calc_BackscRatio_Comp_US
     !  #]
-  subroutine Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, &
+  subroutine Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, method, &
                                            error_flag, fallback)
     !  #[ copy the Mie backscatter from the L1B result
     TYPE(L1B_BRC_DataType),    intent(in):: L1B         ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer(IntAuc),       intent(in)    :: method      ! input
     integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
@@ -5176,26 +5190,54 @@ contains
              IF (missing_real(WorkingData%MieMeas(m)%RangeGate(r)%&
                                              backscatter_ratio)) THEN
                 ! print *,"TESTJOS: fallback used for m=",m," r=",r
+                continue
              ELSE
                 cycle Rangegateloop
              END IF
           END IF
 
-          WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-               L1B%PCD_ADS%Measurement_PCD(m)%&
-                   Meas_Alt_Bin_PCD(r)%scattering_ratio
+          if (method .eq. Scat_Ratio_from_L1B_refined) then
+             if (.not. missing_real( L1B%PCD_ADS%Measurement_PCD(m)%&
+                       Meas_Alt_Bin_PCD(r)%refined_scattering_ratio)) then
+                WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
+                     L1B%PCD_ADS%Measurement_PCD(m)%&
+                     Meas_Alt_Bin_PCD(r)%refined_scattering_ratio
+                WorkingData%MieMeas(m)%RangeGate(r)%&
+                     Applied_ScatRatio_Method = Scat_Ratio_from_L1B_refined
+             end if
+          end if
+
+          ! extra if-then to check whether the refined_scattering_ratio
+          ! has been filled above. If not, try to use the ordinary
+          ! backscatter_ratio value in stead
+          IF (missing_real( WorkingData%MieMeas(m)%RangeGate(r)%&
+                            backscatter_ratio)) THEN
+             IF (.not. missing_real( L1B%PCD_ADS%Measurement_PCD(m)%&
+                                  Meas_Alt_Bin_PCD(r)%scattering_ratio)) THEN
+                WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
+                     L1B%PCD_ADS%Measurement_PCD(m)%&
+                     Meas_Alt_Bin_PCD(r)%scattering_ratio
+                WorkingData%MieMeas(m)%RangeGate(r)%&
+                     Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+             END IF
+          END IF
+
           ! TO DO: activate this when the rho_L1B_Mie_ok has been
           !        added to the working datastructure
           !        For the moment this item is set in screening_l1b_data.F90
-          !WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
-          !     WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok
+          !IF (.not. missing_real( WorkingData%MieMeas(m)%RangeGate(r)%&
+          !                        backscatter_ratio)) THEN
+          !   WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
+          !        WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok
+          !END IF
           !  #]
        END DO Rangegateloop
     END DO measloop
     
     ! the above method writes its results to the Mie rangebins
     ! so we still need to fill the corresponding Rayleigh rangebins
-    call Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData)
+    call Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, error_flag)
+    if (error_flag .ne. no_error) return
 
   end subroutine Copy_Mie_BackscRatio_from_L1B
     !  #]
@@ -5227,6 +5269,8 @@ contains
              ! Rayleigh rangebin, so assume a backscatter ratio of one:
              WorkingData%RayleighMeas(m)%RangeGate(r)%&
                   backscatter_ratio = 1._r8_
+             WorkingData%RayleighMeas(m)%RangeGate(r)%&
+                  Applied_ScatRatio_Method = Scat_Ratio_One_If_No_Mie
           END IF
           !  #]
        END DO Rangegateloop
@@ -5237,7 +5281,6 @@ contains
 
   end subroutine SetScatRatio_to_1_if_no_Mie
     !  #]
-
   subroutine Copy_BS_From_Iterative_Method(WorkingData, error_flag, fallback)
     !  #[ copy the Rayleigh-only backscatter ratio 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
@@ -5269,7 +5312,10 @@ contains
           END IF
 
           WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
-              WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio_iterative
+               WorkingData%RayleighMeas(m)%&
+                          RangeGate(r)%backscatter_ratio_iterative
+          WorkingData%RayleighMeas(m)%RangeGate(r)%&
+               Applied_ScatRatio_Method = Scat_Ratio_from_RaylOnly
               
           WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .true.
           !  #]
@@ -5278,7 +5324,8 @@ contains
     
     ! the above method writes its results to the Rayleigh rangebins
     ! so we still need to fill the corresponding Mie rangebins
-    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData)
+    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+    if (error_flag .ne. no_error) return
 
   end subroutine Copy_BS_From_Iterative_Method
     !  #]
@@ -5301,7 +5348,7 @@ contains
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
        Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ copy backscatter ratio for the Rayleigh rangebins
+          !  #[ copy extinction for the Rayleigh rangebins
 
           IF (fill_missing_only) THEN
              IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
@@ -5325,17 +5372,20 @@ contains
 
   end subroutine Copy_Ext_From_Iterative_Method
     !  #]
-  subroutine Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData)
+  subroutine Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
     !  #[
     ! copy the backscatter ratio from Rayleigh to Mie rangebins
     ! but only if missing, to not overwrite any results
     ! if we are using a fallback method
-    TYPE(WorkingDataType), intent(inout)    :: WorkingData ! input/output
+    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(out)   :: error_flag  ! output
 
     ! local variables
     integer   :: nr_of_measurements, m, r, r2
     integer   :: rrb1, rrb2, count
     real(r8_) :: sum
+    integer(IntAuc) :: method
+    character(len=256) :: method1_txt, method2_txt
 
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
@@ -5373,9 +5423,13 @@ contains
 
                 ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
                 WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%backscatter_ratio
+                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%&
+                                 backscatter_ratio
+                WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = &
+                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%&
+                                 Applied_ScatRatio_Method
                 WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
-                     WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok
+                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%rho_ok
              ELSE
                 ! we have several Rayleigh rangegates for this Mie Rangegate
                 ! this situation is not present in the rangebin definitions 
@@ -5384,12 +5438,38 @@ contains
                 ! (only makes sense for slowly varying profiles)
                 sum   = 0._r8_
                 count = 0
+                method = Scat_Ratio_Undefined
                 DO r2 = rrb1,rrb2
                    IF (.not. missing_real(WorkingData%RayleighMeas(m)%RangeGate(r2)%&
                                               backscatter_ratio)) THEN
                       count = count + 1
                       sum = sum + &
                            WorkingData%RayleighMeas(m)%RangeGate(r2)%backscatter_ratio
+                      if (method .eq. Scat_Ratio_Undefined) then
+                         ! store the first method encountered
+                         method = WorkingData%RayleighMeas(m)%RangeGate(r2)%&
+                                              Applied_ScatRatio_Method
+                      else
+                         call Get_Scat_Ratio_Method_Text(method,method1_txt,error_flag)
+                         if (error_flag .ne. no_error) return
+                         call Get_Scat_Ratio_Method_Text(&
+                                 WorkingData%RayleighMeas(m)%RangeGate(r2)%&
+                                             Applied_ScatRatio_Method,&
+                                 method2_txt,error_flag)
+                         if (error_flag .ne. no_error) return
+
+                         call logmsg(log_warn,&
+                                     "Warning from Copy_Backsc_Ratio_Rayl_to_Mie: "//&
+                                     "it seems backscatter_ratio values determined by "//&
+                                     "different methods are being averaged here. "//&
+                                     "1st Rayl scat_ratio method in this Mie bin: ["//&
+                                     trim(method1_txt)//&
+                                     "] current Rayl scat_ratio method in this "//&
+                                     "Mie bin: ["//&
+                                     trim(method2_txt)//&
+                                     "]. Please be carefull when interpreting "//&
+                                     "the result...")
+                      end if
                    END IF
                 END DO
                 
@@ -5397,6 +5477,7 @@ contains
                    WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
                         sum/count
                    WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .true.
+                   WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = method
                 ELSE
                    ! no valid results, so don't update the Mie value
                    ! (it stays missing)
@@ -5419,17 +5500,20 @@ contains
 
   end subroutine Copy_Backsc_Ratio_Rayl_to_Mie
     !  #]
-  subroutine Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData)
+  subroutine Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, error_flag)
     !  #[
     ! copy the backscatter ratio from Mie to Rayleigh rangebins
     ! but only if missing, to not overwrite any results
     ! if we are using a fallback method
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(out)   :: error_flag  ! output
 
     ! local variables
     integer   :: nr_of_measurements, m, m2, r
     integer   :: mrb1, mrb2, count
     real(r8_) :: sum
+    integer(IntAuc) :: method, this_method
+    character(len=256) :: method1_txt, method2_txt
 
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
@@ -5467,9 +5551,10 @@ contains
                 ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
                  WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
                       WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio
-
+                 WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = &
+                      WorkingData%MieMeas(m)%RangeGate(mrb1)%Applied_ScatRatio_Method
                  WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = &
-                      WorkingData%MieMeas(m)%RangeGate(r)%rho_ok
+                      WorkingData%MieMeas(m)%RangeGate(mrb1)%rho_ok
                  !print *,"m,r = ",m,r," mrb1,mrb2= ",mrb1,mrb2
                  !print *,"copied backscatter ratio: ",&
                  !     WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio
@@ -5498,12 +5583,38 @@ contains
                 ! value of the backscatter ratio.
                 sum   = 0._r8_
                 count = 0
+                method = Scat_Ratio_Undefined
                 DO m2 = mrb1,mrb2
                    IF (.not. missing_real(WorkingData%MieMeas(m)%RangeGate(m2)%&
                                               backscatter_ratio)) THEN
+                      this_method = WorkingData%MieMeas(m)%RangeGate(m2)%&
+                                                Applied_ScatRatio_Method
                       count = count + 1
                       sum = sum + &
                            WorkingData%MieMeas(m)%RangeGate(m2)%backscatter_ratio
+                      if (method .eq. Scat_Ratio_Undefined) then
+                         ! store the first method encountered
+                         method = this_method
+                      else
+                         if (method .ne. this_method) then
+                            call Get_Scat_Ratio_Method_Text(method,method1_txt,error_flag)
+                            if (error_flag .ne. no_error) return
+                            call Get_Scat_Ratio_Method_Text(this_method,method2_txt,error_flag)
+                            if (error_flag .ne. no_error) return
+
+                            call logmsg(log_warn,&
+                                 "Warning from Copy_Backsc_Ratio_Mie_to_Rayl: "//&
+                                 "it seems backscatter_ratio values determined by "//&
+                                 "different methods are being averaged here. "//&
+                                 "1st Mie scat_ratio method in this Rayl bin: ["//&
+                                 trim(method1_txt)//&
+                                 "] current Mie scat_ratio method in this "//&
+                                 "Rayl bin: ["//&
+                                 trim(method2_txt)//&
+                                 "] Please be carefull when interpreting "//&
+                                 "the result...")
+                         end if
+                      end if
                    END IF
                 END DO
                 
@@ -5511,6 +5622,8 @@ contains
                    WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
                         sum/count
                    WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .true.
+                   WorkingData%RayleighMeas(m)%RangeGate(r)%&
+                               Applied_ScatRatio_Method = method
                 ELSE
                    ! no valid results, so don't update the Rayleigh value
                    ! (it stays missing)

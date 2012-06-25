@@ -1,19 +1,5 @@
 SUBROUTINE SUEHEG
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
-USE YEMDIM   , ONLY : NISNAX
-USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
-USE YOMDYNA  , ONLY : LNH_GEOGW
-USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
- & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
-USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
-USE YOMLAP   , ONLY : NSE0L    ,MYMS
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
-USE YOMLUN   , ONLY : NULOUT
-
 !**** *SUEHEG*   - Initialize the solver of the Helmholz equation
 
 !     Purpose.    Initialize the solver of the Helmholz equation
@@ -51,6 +37,22 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Modifications.
 !     --------------
+
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
+USE YEMDIM   , ONLY : NISNAX
+USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
+USE YOMDYNA  , ONLY : LNH_GEOGW
+USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
+ & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
+USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YOMLAP   , ONLY : NSE0L    ,MYMS
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
+USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 

@@ -54,6 +54,7 @@ SUBROUTINE OBINSSP(PLAT   ,PLON,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        N.Bormann     23-Dec-2004 RARAD becomes LIMB
+!        A.Fouilloux   31-Mar-2010 Add NTCWC
 
 !-----------------------------------------------------------------------
 
@@ -78,7 +79,7 @@ USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
  & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
  & NSTMCD   ,NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,&
- & NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NLIMB  
+ & NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NLIMB    , NTCWC
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -636,7 +637,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     II2I2 = NMDI
     II1   = NMDI
     IIS   = NMDI
-    CALL SATEMIS(I_KBCDTYP,KINS,KDPT,KSTID,II3,II4,II2I2,II1,IIS   )
+    CALL SATEMIS(KINS,KDPT,KSTID,II3,II4,II2I2,II1,IIS   )
 
 !*          7.1.1       INST. TYPE
 
@@ -807,7 +808,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = NMDI
     IY = NMDI
     IZ = NMDI
-    CALL TOVSLRIS(I_KBCDTYP,KINS,KDPT,KSTID,IA,IB,IC,IV,IW,IX,IY,IZ )
+    CALL TOVSLRIS(I_KBCDTYP,KINS,KDPT,IA,IB,IC,IV,IW,IX,IY,IZ )
 
 !*          7.2.1       INST. TYPE
 
@@ -1099,7 +1100,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = 0
     IY = 0
     IZ = 0
-    CALL TOVSHRIS(I_KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
+    CALL TOVSHRIS(KCHAN,KDPT,&
      & IA,IB,IC,IV,IW,IX,IY,IZ       )  
 
 !*          7.3.1       INST. TYPE
@@ -1392,7 +1393,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = 0
     IY = 0
     IZ = 0
-    CALL TOVSHRIS(I_KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
+    CALL TOVSHRIS(KCHAN,KDPT,&
      & IA,IB,IC,IV,IW,IX,IY,IZ       )  
 
 !*          7.4.1       INST. TYPE
@@ -1714,7 +1715,11 @@ ELSEIF(KOBTYP == NSATEM)     THEN
       KINSPEC  = INSERT(KINSPEC,KINSTP,IBPINTP)
     ENDIF
 
-!*          7.7         NOT EXPECTED CODE TYPE
+!*          7.7         MERIS REPORT 
+  ELSEIF(KCDTYP == NTCWC )     THEN
+    KINSPEC = NMDI
+
+!*          7.8         NOT EXPECTED CODE TYPE
 
   ELSE
     WRITE(NULOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')

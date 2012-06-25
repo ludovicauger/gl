@@ -6,8 +6,8 @@
 
 CREATE VIEW reini_hdr AS
   SELECT body.len  READONLY,           // r/o
-	 status,                       // updated
-	 event1,                       // updated
-	 blacklist,                    // updated
+	 report_status,                       // updated
+	 report_event1,                       // updated
+	 report_blacklist,                    // updated
   FROM   hdr
 ;

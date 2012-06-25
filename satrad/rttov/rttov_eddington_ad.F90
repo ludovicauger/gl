@@ -53,6 +53,8 @@ Subroutine rttov_eddington_ad ( &
   !  1.6       11/2007   RTTOV9 version      (A. Geer)
   !  1.7       07/2008   Speed up and make consistent minimum SSA (A. Geer)
   !  1.8       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.9       06/2009   Bug fixed in index (T. Wilhelmsson)
+  !  1.10      03/2010   Use mclayer rather than min_ssa (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -72,7 +74,7 @@ Subroutine rttov_eddington_ad ( &
        & profile_scatt_aux    
 
   Use rttov_const, Only:             &
-       & tcosmic , min_ssa, ccthres, &
+       & tcosmic, ccthres, &
        & adk_adjoint, adk_k
 
   Use parkind1, Only : jpim     ,jprb
@@ -161,7 +163,7 @@ Subroutine rttov_eddington_ad ( &
       !* Clear-sky source terms (but only actually used if SSA is neglible)
       !* Linear in tau for consistency with RTTOV9
       do ilayer = 1, nlevels
-       if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+        if (ilayer < scatt_aux % mclayer(ichan)) then
          if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
            j_part (ichan,ilayer) = &
@@ -369,7 +371,7 @@ Subroutine rttov_eddington_ad ( &
 
       j_part_ad(ichan,:) = 0.0_JPRB
       do ilayer = 1, nlevels
-        if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+        if (ilayer < scatt_aux % mclayer(ichan)) then
           if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
             scatt_aux_ad % b0 (iprofad,ilayer)  = scatt_aux_ad % b0 (iprofad,ilayer) &
@@ -431,6 +433,6 @@ Subroutine rttov_eddington_ad ( &
 
   End do
 
-  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1_jpim,zhook_handle)
 
 End Subroutine rttov_eddington_ad

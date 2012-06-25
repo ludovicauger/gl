@@ -1,5 +1,5 @@
 SUBROUTINE PPRH2MTL(&
- & KPROMA,KIDIA,KFDIA,KFLEV,PINTH,PRHMAX,PRHMIN,&
+ & KPROMA,KIDIA,KFDIA,PRHMAX,PRHMIN,&
  & PAPF5,PQ5,PT5,&
  & PAPF,PQ,PT,&
  & PRH25,PES5,&
@@ -25,7 +25,6 @@ SUBROUTINE PPRH2MTL(&
 !        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
-!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
 !        PRHMAX               - MAXIMUM RELATIVE HUMIDITY              (INPUT-C)
 !        PRHMIN               - MINIMUM RELATIVE HUMIDITY              (INPUT-C)
 !        PAPF5(KPROMA)             - FULL PRESSURE  ON THE LOWER
@@ -71,8 +70,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
-REAL(KIND=JPRB)                  :: PINTH(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHMAX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHMIN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPF5(KPROMA) 

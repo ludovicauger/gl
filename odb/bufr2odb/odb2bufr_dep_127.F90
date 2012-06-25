@@ -556,6 +556,7 @@ do jhdr=1,nrows_hdr
 
           dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+iptsub)=dep_val
+          i_225255=i_225255+1
 
         case default
 

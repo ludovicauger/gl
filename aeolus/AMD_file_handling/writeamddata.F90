@@ -36,6 +36,7 @@ module WriteAMDdata
   !                          caused by a misunderstanding on L1B side
   !   12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   !   23-Jul-2008 D. Tan     Write different number of DSRs to nadir/off-nadir
+  !   02-Apr-2009 D. Tan     Shift Input_DSD filling to Init_L2B_AMD_SPH
   !
   !  #]
   !  #[ Modules used:
@@ -52,15 +53,13 @@ module WriteAMDdata
                          AMD_DS_Name_GeoADS1, AMD_DS_Type_GeoADS1, &
                          AMD_DS_Name_GeoADS2, AMD_DS_Type_GeoADS2, &
                          AMD_DS_Name_MDS1,    AMD_DS_Type_MDS1, &
-                         AMD_DS_Name_MDS2,    AMD_DS_Type_MDS2, &
-                         AMD_DS_Type_Input
+                         AMD_DS_Name_MDS2,    AMD_DS_Type_MDS2
   USE AMD_Geoloc_ADS, only: Write_AMD_Geoloc_ADS, &
                             GetByteSize_AMD_Geoloc_ADS
   USE AMD_Met_MDS, only: Write_AMD_Met_MDS, &
                          GetByteSize_AMD_Met_MDS
-  USE DataSetDescriptor, only: Init_DSD, Fill_DSD_items, DSD_type, &
-                               GetByteSize_DSD_KVT, maxlen_ds_name, &
-                               maxlen_dsd_filename=>maxlen_filename
+  USE DataSetDescriptor, only: Init_DSD, Fill_DSD_items, & !DSD_type, &
+                               GetByteSize_DSD_KVT
   USE KVT_module, only: max_str_len, Init_KVT_module
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , BigEndian, &
                             SetFilePointer
@@ -253,16 +252,12 @@ contains
     ! remark: variables used in the inquire() call must be default integers
     ! so don't force them to be 4 or 8 bytes 
     integer            :: filepos_before, filepos_after, endpos, begpos
-    integer            :: loc_size, size_of_ds_calc, Num_Input_DSDs, i
-    integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS, Num_Dsr
+    integer            :: loc_size, size_of_ds_calc!, Num_Input_DSDs ! not used
+    integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS
     integer(IntAl)     :: Num_Records_in_DS1, Num_Records_in_DS2
     integer(IntAd)     :: Ds_Offset, Tot_Product_Size
     character(len=6)   :: str_cntr
-!    character(len=256) :: NWPfilename_local,Paramfilename_local
     character(maxlen_IntAd) :: str_value_i1,str_value_i2
-    character(maxlen_dsd_filename) :: Ds_filename
-    character(maxlen_ds_name)      :: Ds_name
-    type(DSD_type), pointer :: pointer_to_dsd
 
     call logmsg(log_info,"WriteAMDtoBinaryFile: writing AMD data "//&
                          "to binary file: "//trim(filename_dbl))
@@ -381,26 +376,9 @@ contains
     !  #]
 
     !  #[ fill Input_DSD's
-    IF (associated(AMD_Headers%SPH%Input_DSD)) THEN
-       ! NOTE: Num_Input_DSDs is hardcoded to be 10 in l2b_amd_sph.F90
-       !       (line 202). Don't forget to change this when this DSD
-       !       is to be filled with real data.
-       Num_Input_DSDs = size(AMD_Headers%SPH%Input_DSD)
-       do i=1,Num_Input_DSDs
-          pointer_to_dsd => AMD_Headers%SPH%Input_DSD(i)
-          call Init_DSD(pointer_to_dsd,error_flag)
-          IF (error_flag .ne. no_error) goto 998
 
-          write(Ds_Name,"(a,i2.2)",err=996) "Input DS ",i
-          Num_Dsr     = 0_IntAl
-          Dsr_Size    = 0_IntAl
-          Ds_Filename = "[Undefined]"
-          call Fill_DSD_items (pointer_to_dsd, DS_Name, AMD_DS_Type_Input, &
-                               0_IntAd, Num_Dsr, Dsr_Size, error_flag, &
-                               Ds_Filename)
-          IF (error_flag .ne. no_error) goto 999
-       end do
-    END IF
+          ! Now done in Init_L2B_AMD_SPH
+
     !  #]
 
     !  #[ fill L2B MPH sizes
@@ -617,11 +595,6 @@ contains
     !------------------------------
     close(unit=fileunit)
 
-    return
-
-996 call logmsg(log_error,"Error in WriteAMDtoBinaryFile: "//&
-                "Could not convert counter i to a 2 digit string")
-    error_flag = error_writing_file
     return
 
 997 call logmsg(log_error,"Error in WriteAMDtoBinaryFile: "//&

@@ -45,7 +45,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !        ALADIN phasers & B. Chapnik: Spring 2006 phase to CY31 (adapt to Mike
 !                    Fisher's modified B-matrix F90 structures)
 !        C. Fischer: 07-01-24 Some further corrections for rectangular domains
-!     ------------------------------------------------------------------
+!     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,9 +56,10 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYSETV  ,MYSETW
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : VCORS, SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,&
- & NEPTRNS  
+USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,NEPTRNS  
 USE MPL_MODULE
+
+!     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,7 +71,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNQ(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNQ(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNU(:,:,:) 
-! === END OF INTERFACE BLOCK ===
+
+!     ----------------------------------------------------------------------
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZSENDBUF(:), ZRECVBUF(:)
 
 INTEGER(KIND=JPIM) :: IA, IB,  ICOMSIZE, IDIMD, IDIMQ,&
@@ -82,20 +85,22 @@ INTEGER(KIND=JPIM) :: IA, IB,  ICOMSIZE, IDIMD, IDIMQ,&
  & J2, JNLOC, JROCA, IRECVSETA, ISENDSETA ,IOFF, JFIELD, &
  & JFIELD_VO, JFIELD_D, JFIELD_TU, JFIELD_Q 
 
-!     INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
 #include "set2pe.intfb.h"
 
 !     ----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EGATHEREIGMD',0,ZHOOK_HANDLE)
+!     ----------------------------------------------------------------------
 
 !     1.    Store local Eigenmodes in global arrays
 !           ----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EGATHEREIGMD',0,ZHOOK_HANDLE)
 JFIELD_VO = HUGE(JFIELD_VO)
 JFIELD_D  = HUGE(JFIELD_D )
 JFIELD_TU = HUGE(JFIELD_TU)
@@ -140,8 +145,6 @@ IF (JFIELD_VO==HUGE(JFIELD_VO) .OR. JFIELD_D==HUGE(JFIELD_D) .OR. &
   & JFIELD_TU==HUGE(JFIELD_TU) .OR. JFIELD_Q==HUGE(JFIELD_Q)) THEN
   CALL ABOR1 ('SOME EXPECTED VARS MISSING - EGATHEREIGMD NOT YET GENERALIZED')
 ENDIF
-
-
 
 !     ------------------------------------------------------------------
 

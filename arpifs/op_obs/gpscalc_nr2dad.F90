@@ -30,7 +30,7 @@ SUBROUTINE gpscalc_nr2dad(KLEV,KHORIZ,&
 
 !**   METHOD
 !     ------
-!    
+
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
 !    

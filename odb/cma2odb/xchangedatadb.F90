@@ -41,7 +41,7 @@ logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
 INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
-INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, iexecv
+INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, iexecv
 INTEGER(KIND=JPIM) :: iobstype, icodetype
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=9) ::  obsort_
@@ -60,11 +60,12 @@ ime = ODBMP_myproc
 
 LLtmp = LUNMAPDB_DO
 
-LLrobhdr  = (clwhat == 'HDR')
+LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY')
 LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
-LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_')
-LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT')
-LLsatbody = (clwhat == 'SATBODY')
+LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_' .or. clwhat == 'AUXILIARY_BODY')
+LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT' .or. clwhat == 'MODSURF'  .or. &
+             clwhat == 'ALLSKY' .or. clwhat == 'CO2_SINK' .or. clwhat == 'CLOUD_SINK' .or. clwhat == 'SURFEMISS')
+LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'SURFEMISS_BODY' .or. clwhat == 'ALLSKY_BODY')
 LLsatpred = (clwhat == 'SATPRED')
 
 !== Grab my PE's contribution (all pools that belong to me)
@@ -97,7 +98,8 @@ ifailmsg = 0
 CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 if (iret < 0) then
   imxupd = ODB_getval(khandle_in, '$nmxupd')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd)
+  imxenkf = ODB_getval(khandle_in, '$nmxenkf')
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd, imxenkf)
   CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 endif
 
@@ -148,6 +150,7 @@ LUNMAPDB_DO = .false. ! Disable UNMAPDB() temporarely
 itgtidx = MDB_TARGET_AT_INDEX
 clACTIVERETR = CACTIVERETR
 if (clACTIVERETR(1:8) == '@UPDATE_') clACTIVERETR = '@UPDATE'
+if (clACTIVERETR(1:6) == '@ENKF_') clACTIVERETR = '@ENKF'
 
 !== Prepare for the pool-loop
 
@@ -265,6 +268,9 @@ do jpool=1,kpools
   if (cltable(1:8) == '@UPDATE_') then
     read(cltable(9:),*) jup
     CALL PUTATDB('@UPDATE', jup, info, 4)
+  else if (cltable(1:6) == '@ENKF_') then
+    read(cltable(9:),*) jup
+    CALL PUTATDB('@ENKF', jup, info, 4)
   else
     CALL PUTATDB(trim(cltable), -1, info, 4)
   endif

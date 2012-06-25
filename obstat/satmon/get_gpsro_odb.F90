@@ -39,38 +39,37 @@ program get_gpsro_odb
   CHARACTER(LEN=30), PARAMETER   ::  view = 'gpsro_2'           , &! ODB view
                                      view_info = 'odb_info'      ! view for date only 
                                          
-! Self-explanatory index pointers for ODB retrieval:
-! iexp_ver : experiment version id  (read just once)  \
-! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
-! ian_time :    "     time          (  "    "    " )  /
-! then : defined in view gpsro_2.sql
-  INTEGER, PARAMETER    ::        &
-    iexp_ver       = 1              ,&
-    ian_date       = 2              ,&
-    ian_time       = 3              ,&
-    idate          = 1              ,&
-    itime          = 2              ,&
-    isatid         = 3              ,&
-    ilat           = 4              ,&
-    ilon           = 5              ,&
-    iretrtype      = 6              ,&
-    iradcurv       = 7              ,&
-    iheight        = 8              ,&
-    iobsval        = 9              ,&
-    ifgdep         = 10             ,&
-    iandep         = 11             ,&
-    iobs_err       = 12             ,&
-    ibcor          = 13             ,&
-    iactive        = 14             ,&
-    ipassive       = 15             ,&
-    irdb_rejected  = 18             ,&
-    idat_redundant = 19             ,&
-    ilev_redundant = 20             ,&
-    iduplicate     = 21             ,&
-    iredundant     = 22             ,&
-    ivarqc         = 23             ,&
-    ifg            = 24             ,&
-    iseqno         = 25
+  ! Self-explanatory index pointers for ODB retrieval
+  !   Order defined by view_info (read just once)
+  INTEGER, PARAMETER    ::    iexp_ver       = 1 ! experiment version id
+  INTEGER, PARAMETER    ::    ian_date       = 2 ! analysis date
+  INTEGER, PARAMETER    ::    ian_time       = 3 !    "     time
+   !  Defined in view gpsro_2.sql
+  INTEGER, PARAMETER    ::    idate          = 1
+  INTEGER, PARAMETER    ::    itime          = 2
+  INTEGER, PARAMETER    ::    isatid         = 3
+  INTEGER, PARAMETER    ::    ilat           = 4
+  INTEGER, PARAMETER    ::    ilon           = 5
+  INTEGER, PARAMETER    ::    iretrtype      = 6
+  INTEGER, PARAMETER    ::    iradcurv       = 7
+  INTEGER, PARAMETER    ::    iheight        = 8
+  INTEGER, PARAMETER    ::    iobsval        = 9
+  INTEGER, PARAMETER    ::    ifgdep         = 10
+  INTEGER, PARAMETER    ::    iandep         = 11
+  INTEGER, PARAMETER    ::    iobs_err       = 12
+  INTEGER, PARAMETER    ::    ibcor          = 13
+  INTEGER, PARAMETER    ::    iactive        = 14
+  INTEGER, PARAMETER    ::    ipassive       = 15
+  INTEGER, PARAMETER    ::    irejected      = 16
+  INTEGER, PARAMETER    ::    iblacklisted   = 17
+  INTEGER, PARAMETER    ::    irdb_rejected  = 18
+  INTEGER, PARAMETER    ::    idat_redundant = 19
+  INTEGER, PARAMETER    ::    ilev_redundant = 20
+  INTEGER, PARAMETER    ::    iduplicate     = 21
+  INTEGER, PARAMETER    ::    iredundant     = 22
+  INTEGER, PARAMETER    ::    ivarqc         = 23
+  INTEGER, PARAMETER    ::    ifg            = 24
+  INTEGER, PARAMETER    ::    iseqno         = 25
     
   INTEGER, PARAMETER :: &
     iunit=60           ,&

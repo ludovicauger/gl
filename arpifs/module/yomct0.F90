@@ -171,6 +171,7 @@ SAVE
 ! NFRHIS    : frequency of history write_ups (time-steps)
 ! NFRSFXHIS   : frequency of history write_ups (time-steps) for surface
 ! NFRMASSCON: frequency of mass conservation fixup (time-steps)
+! N6BINS    : maximum frequency of 6 hour min/max post processing events (hours)  
 ! NFRGDI    : frequency of grid-point space diagnostics
 ! NFRSDI    : frequency of spectral space diagnostics
 ! NFRDHFG   : write-up frequency of global DDH
@@ -356,7 +357,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=135
+INTEGER(KIND=JPIM) :: NCYCLE=139
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -394,6 +395,7 @@ INTEGER(KIND=JPIM) :: NFRDHFG
 INTEGER(KIND=JPIM) :: NFRDHFZ
 INTEGER(KIND=JPIM) :: NFRDHFD
 INTEGER(KIND=JPIM) :: NFRDHP
+INTEGER(KIND=JPIM) :: N6BINS
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)

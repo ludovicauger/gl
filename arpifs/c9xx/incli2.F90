@@ -1,23 +1,5 @@
 SUBROUTINE INCLI2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NQUAD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
-USE YOMCST   , ONLY : RG
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SMANQ    ,&
- & SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,&
- & SALBG    ,SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,&
- & SEMIG    ,SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,&
- & SARGX    ,SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U  
-
 !**** *INCLI2*
 
 !     PURPOSE
@@ -107,11 +89,28 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
 !     D. Giard 01-11-14 use of global variables for DM
 !                       more allocatable arrays to save memory
-!     R. El Khatib 03-08-18 Roughness lengths not packed
+! R. El Khatib 03-08-18 Roughness lengths not packed
 !     M.Hamrud 01-10-03 CY28 Cleaning
 !     D. Giard 04-09-15 cosmetic changes after automatic ones 
 !     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY   , ONLY : LSOLV
+USE YOMCST   , ONLY : RG
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SMANQ    ,&
+ & SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,&
+ & SALBG    ,SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,&
+ & SEMIG    ,SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,&
+ & SARGX    ,SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U  
 
 IMPLICIT NONE
 

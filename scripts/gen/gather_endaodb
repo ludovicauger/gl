@@ -1,0 +1,53 @@
+:
+#gather_endaodb              version:  20060217
+set  -euxv
+
+#=======================================================================
+#
+#     Script gather_endaodb
+#     --------------
+#
+#     Purpose     : Gather member odb table contribution into control ODB for
+#                   one of the ENDA members
+#     -------
+#
+#     Usage       : gather_endaodb
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+#=========================================================================
+#   gather_endaodb gathers one members odb table contribution into control ODB 
+#=========================================================================
+
+set +x
+
+family1=%FAMILY1%
+enda_member=$(echo $family1 | cut -c5-6)
+
+controldir=$WDIR/../control/
+cd $controldir
+pwd
+ls -ltrd ECMA.*
+
+subproc="&"
+for dir in ECMA.*
+do
+  cd $WDIR
+  if [[ -d $dir ]] ; then
+    echo "Processing directory $controldir/$dir for ENDA member $enda_member"
+  fi
+done
+wait
+
+pwd
+ls -ltrd ECMA.*
+
+exit
+

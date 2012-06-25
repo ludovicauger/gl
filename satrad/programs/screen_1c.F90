@@ -31,6 +31,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !     -------
 !          TONY MCNALLY     *ECMWF*       April 98  
 !          erik and graeme  *ECMWF*       march 2001
+!          Qifeng Lu        *ECMWF*       Feb   2009 add FY3A (IRAS, MWTS, MWHS )
+!          Qifeng Lu        *ECMWF*       May   2010 add FY3B (IRAS, MWTS, MWHS )
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
@@ -38,7 +40,6 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 			    JSEC2=  4096, &
 			    JSEC3=     4, &
                             JSEC4=     2, &
-			    JELEM= 40000, &
 			    JSUBS=   400, &
 			    JCVAL=   150, &
 			    JBUFL=  8192, &
@@ -47,13 +48,11 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 			    JCTAB=   120, &
 			    JCTST=  1800, &
 			    JCTEXT= 1200, &
-                            JWORK= 160000, &
 			    JKEY=     46, &
 			    JBYTE= 160000
 !
-!     INTEGER_M, PARAMETER :: KELEM=   153
       INTEGER(KIND=JPIM), PARAMETER :: KELEM= 40000
-      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 160000
+      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 1024000
       INTEGER(KIND=JPIM), PARAMETER :: KDLEN=     3
 ! 
       INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
@@ -64,8 +63,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !
       REAL(KIND=JPRB) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
       
-      INTEGER(KIND=JPIM) :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
-      INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(JELEM*4)
+      INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
+      INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KVALS)
       INTEGER(KIND=JPIM) :: IPOS(20),ICHAN,EX_SATS(10)
       REAL(KIND=JPRB) :: ZDATE,XZEN,XALT
       
@@ -74,6 +73,9 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
                    HIRS_LINE_THIN_U,HIRS_FOV_THIN_U,&
                    MSU,MSU_LINE_THIN,MSU_FOV_THIN,MSU_DTLIM,&
                    SSU,SSU_LINE_THIN,SSU_FOV_THIN,SSU_DTLIM,&
+                   IRAS,IRAS_LINE_THIN,IRAS_FOV_THIN,IRAS_DTLIM, &
+                   MWTS,MWTS_LINE_THIN,MWTS_FOV_THIN,MWTS_DTLIM, &
+                   MWHS,MWHS_LINE_THIN,MWHS_FOV_THIN,MWHS_DTLIM, &
                    AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM,&
                    AMSUA_LINE_THIN_U,AMSUA_FOV_THIN_U,&
                    AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM,&
@@ -93,13 +95,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
 !
-	INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
-	INTEGER(KIND=JPIM) :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
-	REAL(KIND=JPRB)    :: LAST_XLON
-  LOGICAL            :: LHAS_ANTCOR
+      INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
+      INTEGER(KIND=JPIM) :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
+      REAL(KIND=JPRB)    :: LAST_XLON
+      LOGICAL            :: LHAS_ANTCOR
 !
-      CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
-      CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
+      CHARACTER*64 CNAMES(KELEM),CBOXN(KELEM)
+      CHARACTER*24 CUNITS(KELEM),CBOXU(KELEM)
       CHARACTER*80 CVALS(KVALS)
       CHARACTER*80 CVAL(KVALS)
 !                                                                       
@@ -115,6 +117,10 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       READ(5,*)VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM
       READ(5,*)VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM
       READ(5,*)AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM
+      READ(5,*)IRAS, IRAS_LINE_THIN,IRAS_FOV_THIN,IRAS_DTLIM
+      READ(5,*)MWTS, MWTS_LINE_THIN,MWTS_FOV_THIN,MWTS_DTLIM
+      READ(5,*)MWHS, MWHS_LINE_THIN,MWHS_FOV_THIN,MWHS_DTLIM
+
       
       print*,&
      'Pre-screening parameters: (on/off, ln_thin, fov_thin, delta_T)'
@@ -127,6 +133,9 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       print*,'VTPR1 ',VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM
       print*,'VTPR2 ',VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM
       print*,'AIRS  ',AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM
+      print*,'IRAS  ',IRAS, IRAS_LINE_THIN,IRAS_FOV_THIN,IRAS_DTLIM
+      print*,'MWTS  ',MWTS, MWTS_LINE_THIN,MWTS_FOV_THIN,MWTS_DTLIM
+      print*,'MWHS  ',MWHS, MWHS_LINE_THIN,MWHS_FOV_THIN,MWHS_DTLIM
 
       READ(5,*)NO_SATS,EX_THIN_AMSUA,EX_THIN_HIRS,(EX_SATS(I),I=1,NO_SATS)
 !
@@ -138,6 +147,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       IUNIT=1
       OUNIT=2
 
+      IF( AMSUA == 1 .OR. AMSUB == 1 .OR. MHS == 1 ) THEN
+
 ! Read antenna pattern correction coefficients
 
       CALL ANTENNA_READ(IRET)
@@ -145,7 +156,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
         PRINT *, 'error reading antenna correction coeffs'
         STOP 1
       ENDIF
-
+      ENDIF
 
 !* INITIALIZE CONSTANTS AND VARIABLES.
       RVIND=1.7E+38
@@ -189,20 +200,23 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
          PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
          KERR=0
          GO TO 300
-
       END IF
 !
-      IF(KSUP(6).GT.1) THEN
-         KEL=JWORK/KSUP(6)
-         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
+      KEL = KELEM
+      IF(KSUP(6)>1)THEN
+        KEL=KVALS/KSUP(6)
+        IF(KEL > KELEM) KEL=KELEM
+      ENDIF
 
-                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
-      ELSE 
-         KEL=KELEM
-         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
-                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
-      END IF
-!
+      IERR = 0
+      CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
+               KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+
+      IF(IERR /= 0)THEN
+        PRINT*, 'BUFREX error'
+        CALL EXIT(2)
+      ENDIF
+
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
       IF(KERR.NE.0) CALL EXIT(2)
 !
@@ -261,6 +275,27 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       ELSE
       LINE=999
       ENDIF
+     !ELSE IF(VALUES((IK-1)*KEL+1).EQ.38 .and. VALUES((IK-1)*KEL+3).eq.520) THEN ! FY3A DATA
+     ELSE IF(VALUES((IK-1)*KEL+1).EQ.38 .and. (VALUES((IK-1)*KEL+3).eq.520 &
+             .or. VALUES((IK-1)*KEL+3).eq.521)) THEN ! FY3A DATA
+
+      ISAT=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+3)) )
+      ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+3)) )
+      ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+4)) )
+      ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+4)) )
+      IGENC=NINT( VALUES((IK-1)*KEL+1))
+
+      IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+11)) )
+      IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+11)) )
+      XLAT=VALUES((IK-1)*KEL+14)
+      XLON=VALUES((IK-1)*KEL+15)
+      IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
+      IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+7)) )
+      XZEN= min(1000._JPRB,VALUES((IK-1)*KEL+18))
+      XZEN= max(  -1._JPRB,VALUES((IK-1)*KEL+18))
+      XALT= VALUES((IK-1)*KEL+16)
+      LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+6)) )
+      LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+6)) )
 
      ELSE  !Atovs
 
@@ -299,8 +334,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       
       IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
          XLON.GT.180. .OR. XLON.LT.-180. .OR.&
-         IFOV.GT. 90  .OR. IFOV.LT. -90  .OR.&
-         XZEN.GT. 65  .OR. XZEN.LT.   0  .OR.&
+         IFOV.GT. 98  .OR. IFOV.LT. -98  .OR.&
+         XZEN.GT. 68  .OR. XZEN.LT.   0  .OR.&
          LINE.GT.100000 .OR. LINE.LT.0) THEN
          PRINT*,'REJECTING:',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
  
@@ -452,6 +487,81 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
              ENDIF
           IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
           ! IF(IOK == 1)print * ,'ssu   rej ',isat
+          ENDDO
+
+         ENDIF
+
+      ELSE IF(IRAS.EQ.1.AND.ISSI.EQ.963)THEN  !FY3A IRAS
+
+        IOK=1
+
+        IFOV=NINT( VALUES((IK-1)*KEL+7) )
+        LINE=NINT( VALUES((IK-1)*KEL+6) )
+
+        IF(MOD(LINE,IRAS_LINE_THIN).EQ.0 .AND.&
+           MOD(IFOV,IRAS_FOV_THIN ).EQ.0) IOK=0
+
+! set out-of-range channels to missing
+
+         ICHAN=20
+         DO I=1,20
+           IX=(IK-1)*KEL+22 +(I-1)*4 + 4
+           IF(VALUES(IX) .LT.XMISS)THEN
+             IF(VALUES(IX) .GT.350. ) print * ,' bad iras rad sensor chan ',ISSI,I,VALUES(IX)
+             IF(VALUES(IX) .LT.100. ) print * ,' bad iras rad sensor chan ',ISSI,I,VALUES(IX)
+             IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+             IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
+           ENDIF
+
+           IF(VALUES(IX) .GE. XMISS .AND.   I == 10)IOK=1
+           IF(VALUES(IX) .GE. XMISS)ICHAN=ICHAN-1
+         ENDDO
+         ! Check that the expected number of channels are there
+         IF(ICHAN .NE. 20)IOK=1
+       !  IF(ICHAN .NE. 19)print * ,' all rej hirs',isat,ichan
+
+      ELSE IF (MWTS.EQ.1.AND.ISSI.EQ.964)THEN !FY3A MWTS DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+7) )
+
+         LINE=NINT( VALUES((IK-1)*KEL+6) )
+         IF(MOD(LINE,MSU_LINE_THIN).EQ.0.AND.&
+           MOD(IFOV,MSU_FOV_THIN).EQ.0)THEN
+           IOK=0
+
+           DO I=1,4
+             IX=(IK-1)*KEL+22 +(I-1)*4+4
+             IF(VALUES(IX) .LT.XMISS)THEN
+               IF(VALUES(IX) .GT.350. ) print * ,' bad mwts rad sensor chan ',ISSI,I,VALUES(IX)
+               IF(VALUES(IX) .LT.100. ) print * ,' bad mwts rad sensor chan ',ISSI,I,VALUES(IX)
+               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+               IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
+             ENDIF
+             IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+           ENDDO
+         ENDIF
+
+      ELSE IF (MWHS.EQ.1.AND.ISSI.EQ.965)THEN !FY3A MWHS DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+7) )
+         LINE=NINT( VALUES((IK-1)*KEL+6) )
+
+         IF(MOD(LINE,MWHS_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,MWHS_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=1,5
+              IX=(IK-1)*KEL+22 +(I-1)*4+4
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad mwhs rad sensor chan ',ISSI,I,VALUES(IX)
+              IF(VALUES(IX) .LT. 85. ) print * ,' bad mwhs rad sensor chan ',ISSI,I,VALUES(IX)
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
+!          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
           ENDDO
 
          ENDIF

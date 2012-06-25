@@ -1,6 +1,8 @@
 subroutine bufr2odb_aircraft(h,message_number,kerr)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCOCTP , ONLY : 
+USE YOMBOCTP , ONLY : 
 
 
 !**** *bufr2odb_aircraft*
@@ -112,10 +114,7 @@ INTEGER(KIND=JPIM)                 :: i_004004, i_004005, i_001006, i_001008
 INTEGER(KIND=JPIM)                 :: i_005001, i_006001, i_005002, i_006002
 INTEGER(KIND=JPIM)                 :: i_011001, i_011002, i_012001
 INTEGER(KIND=JPIM)                 :: i_007002, i_007003, i_007004, i_010004
-
-#ifdef BOM
-INTEGER(KIND=JPIM)                 :: i_008004 ! phase of aircraft flight
-#endif
+INTEGER(KIND=JPIM)                 :: i_008004
 
 ! used for analysis variables
 
@@ -160,19 +159,12 @@ INTEGER(KIND=JPIM)                 :: f_001032h
 
 !-------------------------------------------------------------------------------------------------
 INTEGER(KIND=JPIM)                                :: val
-#ifdef BOM
-INTEGER(KIND=JPIM), parameter                     :: number_of_variables = 6
+INTEGER(KIND=JPIM), parameter                     :: number_of_variables = 5
 
 INTEGER(KIND=JPIM), dimension( 8)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 8)                 :: B_list=(/010003, 010004, 012001, 012003, &
  & 013003, 011001, 011002, 008004 /)
-#else
-INTEGER(KIND=JPIM), parameter                     :: number_of_variables=5
 
-INTEGER(KIND=JPIM), dimension( 7)                 :: B_index
-INTEGER(KIND=JPIM), dimension( 7)                 :: B_list=(/010003, 010004, 012001, 012003, &
- & 013003, 011001, 011002/)
-#endif
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
@@ -186,6 +178,9 @@ INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: total_bufr_size
 INTEGER(KIND=JPIM)                                :: offset,start
+integer(kind=JPIM)                                :: kout, igroupid, isatid, &
+                                                   & ibufrtype,isubtype,iobstype,&
+                                                   & icodetype,isensor,ireportype,isatinst
 
 character(len=256), dimension(:), allocatable :: csgn
 
@@ -444,10 +439,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_007003=0
     i_007004=0
     i_010004=0
-
-#ifdef BOM
-    i_008004 = 0
-#endif
+    i_008004=0
 
     f_001032=0
     f_012001=0
@@ -514,6 +506,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(kboxr(ix) == 006001) i_006001=ix
       if(kboxr(ix) == 005002) i_005002=ix
       if(kboxr(ix) == 006002) i_006002=ix
+      if(kboxr(ix) == 008004) i_008004=ix
 
 
 !       verical coordinates
@@ -654,10 +647,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(ksec1(7) == 145) then
     if(i_001008 /= 0) then
-      ibst=my_nint(vals(i_001008))/1000
+      ibst=my_nint(vals(i_001008))/1000    ! registration number
       csgn(i)=cvals(2)
     ENDIF
   else
+!   in amdar - registartion number
+!   in airep - flight number
     if(i_001006 /= 0) then
       ibst=my_nint(vals(i_001006))/1000
       csgn(i)=cvals(1)
@@ -738,9 +733,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
-  hdr(iobs,i_varno_presence)=12         ! presence of variables
   hdr(iobs,i_numlev)  = 1               ! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
+  hdr(iobs,i_flight_phase)=my_nint(vals(i_008004))
   if(ksec3(3) > 1 ) then
     hdr(iobs,i_subsetno)= i
   else
@@ -755,6 +750,23 @@ do i=1,ksec3(3)   !  1 to number of subsets
   end if
 
 
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = nvind
+     isatid = nvind
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
   entry_number=0
 
@@ -1304,81 +1316,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       end if
 
-#ifdef BOM
-    case ( 008004 )
-
-!     Phase of aircraft flight
-!     ------------------------
-
-      jobs = jobs + 1
-      entry_number = entry_number + 1
-
-      val = g_flgt_phase
-
-      body(jobs,j_varno)  = val
-      if (i_007002 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br = i_007002
-      elseif (i_007004  /= 0) then
-        body(jobs,j_vertco_type) = g_pressure
-        br = i_007004
-      elseif (i_010004 /= 0) then
-        body(jobs,j_vertco_type) = g_pressure
-        br = i_010004
-      ENDIF
-      if (feedback) then
-         body(jobs,j_vertco_type) = g_pressure
-      end if
-
-      irval=0
-      ival=0
-      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
-      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
-      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
-      if(vals(br+klen) <= 23) ival= 3
-      skip=27
-      width=2
-      call sbyte(irval,ival,skip,width)
-      br = i_008004
-      ival=0
-      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
-      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
-      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
-      if(vals(br+klen) <= 23) ival= 3
-
-
-      skip=12
-      width=2
-      call sbyte(irval,ival,skip,width)
-
-      body(jobs,j_rdbflag)=irval
-      body(jobs,j_entryno)=entry_number
-      if(i_007002 /= 0) then
-        body(jobs,j_press)=vals(i_007002)
-      elseif(i_007004 /= 0) then
-        body(jobs,j_press)=vals(i_007004)
-      elseif(i_010004 /= 0) then
-        body(jobs,j_press)=vals(i_010004)
-      ENDIF
-      if(feedback) then
-         body(jobs,j_press)=vals(f_007004)
-      end if
-
-      body(jobs,j_press_rl)=-nvind
-      body(jobs,j_obsvalue)=vals(i_008004)
-
-      body(jobs,j_an_depar)= -nvind
-      body(jobs,j_fg_depar)= -nvind
-      body(jobs,j_fg_check_1)=-nvind
-      body(jobs,j_fg_check_2)=-nvind
-
-      errstat(jobs, m_final_obs_error) = -nvind
-      errstat(jobs, m_obs_error      ) = -nvind
-      errstat(jobs, m_repres_error   ) = -nvind
-      errstat(jobs, m_pers_error     ) = -nvind
-      errstat(jobs, m_fg_error       ) = -nvind
-#endif
-  
     case default
 
 

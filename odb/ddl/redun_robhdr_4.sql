@@ -15,16 +15,17 @@ CREATE VIEW redun_robhdr_4 AS
 	     date,                     // r/o
 	     time,                     // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
          obstype,                      // r/o
-         event1  UPDATED,              // possibly updated (in ECMA)
-         status  UPDATED,              // possibly updated (in ECMA)
+         report_event1  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
          trlat, trlon,                 // r/o
          lat, lon,                     // r/o
          statid,                       // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (obstype = $airep)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
 ;

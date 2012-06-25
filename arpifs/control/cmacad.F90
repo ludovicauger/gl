@@ -1,14 +1,5 @@
 SUBROUTINE CMACAD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NCONF
-USE YOMNMIA  , ONLY : LNMI     ,LNLNMI
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT1   , ONLY : N1SDI
-#ifdef DOC
-
 !**** *CMACAD*  - ADJOINT OF NORMAL MODE INITIALIZATION
 
 !     Purpose.
@@ -49,7 +40,14 @@ USE YOMCT1   , ONLY : N1SDI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   M. Drusch                : 07-17-01 : nconf 302 added
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NCONF
+USE YOMNMIA  , ONLY : LNMI     ,LNLNMI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT1   , ONLY : N1SDI
 
 IMPLICIT NONE
 

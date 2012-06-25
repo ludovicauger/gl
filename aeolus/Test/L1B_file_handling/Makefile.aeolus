@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 29-Jan-2008                          #
+#    last change: 22-Jun-2009                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -30,6 +30,8 @@ TESTINGDIR  = ../../L1B_file_handling/
 
 # executable to be used for testing
 EXECUTABLE1 = TestReadL1Bdata
+
+COMPATIBILITY_FLAG = -AllowOldL1Bfiles
 
 # data files to be used for testing
 
@@ -144,7 +146,7 @@ $(TESTOUTPUT2): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE02)
 	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE01) $(DATAFILE01)
 	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE02) $(DATAFILE02)
-	@-./$(EXECUTABLE1) $(DATAFILE_A) > $(TESTOUTPUT2).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_A) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT2).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE01) $(DATAFILE02)
 
@@ -154,7 +156,7 @@ $(TESTOUTPUT3): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE04)
 	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE03) $(DATAFILE03)
 	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE04) $(DATAFILE04)
-	@-./$(EXECUTABLE1) $(DATAFILE_B) > $(TESTOUTPUT3).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_B) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT3).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT3).tmp $(TESTOUTPUT3) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE03) $(DATAFILE04)
 
@@ -164,7 +166,7 @@ $(TESTOUTPUT4): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE06)
 	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE05) $(DATAFILE05)
 	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE06) $(DATAFILE06)
-	@-./$(EXECUTABLE1) $(DATAFILE_C) > $(TESTOUTPUT4).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_C) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT4).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT4).tmp $(TESTOUTPUT4) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE05) $(DATAFILE06)
 
@@ -174,7 +176,7 @@ $(TESTOUTPUT5): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE08)
 	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE07) $(DATAFILE07)
 	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE08) $(DATAFILE08)
-	@-./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 > $(TESTOUTPUT5).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 $(COMPATIBILITY_FLAG) > $(TESTOUTPUT5).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT5).tmp $(TESTOUTPUT5) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE07) $(DATAFILE08)
 
@@ -184,7 +186,7 @@ $(TESTOUTPUT6): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE10)
 	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE09) $(DATAFILE09)
 	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE10) $(DATAFILE10)
-	@-./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 > $(TESTOUTPUT6).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 $(COMPATIBILITY_FLAG) > $(TESTOUTPUT6).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT6).tmp $(TESTOUTPUT6) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE09) $(DATAFILE10)
 
@@ -194,7 +196,7 @@ $(TESTOUTPUT7): $(EXECUTABLE1)
 	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE12)
 	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE11) $(DATAFILE11)
 	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE12) $(DATAFILE12)
-	@-./$(EXECUTABLE1) $(DATAFILE_F) > $(TESTOUTPUT7).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE_F) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT7).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT7).tmp $(TESTOUTPUT7) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE11) $(DATAFILE12)
 

@@ -36,8 +36,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE YEMWAVELET, ONLY : NWAVITER  ,NGPX      ,NGPY      , &
                     &  NWAVDIMX  ,NWAVDIMY  ,NLEVDIST  ,NFLEVW    , &
-                    &  WAV_CV_HOR,LWAV_SP, NWAV_SP, &
-                    &  WAV_CV_HOR_3D, WAV_CV_HOR_2D
+                    &  WAV_CV_HOR,LWAV_SP, NWAV_SP
 USE WAV_LIFTING_MOD, ONLY : EJBWAV_DIRTRANS
 USE YOMMP     ,ONLY : MYPROC     ,NFRSTLAT,NLSTLAT
 USE YOMDIM    ,ONLY : NDLON,    NDGLG   ,NPROMA   ,NFLEVG   
@@ -45,9 +44,12 @@ USE YOMGEM    ,ONLY : NGPTOT
 USE YOMCT0    ,ONLY : NPROC
 USE MPL_MODULE,ONLY : MPL_SEND   ,MPL_RECV
 
-IMPLICIT NONE
+! ----------------------------------------------------------------
 
+IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2(:,:,:),PGP3(:,:,:)
+
+! ----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JP,JF,JL,JLEV,JROF,JBLK,IEND,II,ITAG,JSECLEN,JPOS
 INTEGER(KIND=JPIM) :: ILEVS(NPROC),ILATS(NPROC),IFIELDS(NPROC)
@@ -55,11 +57,14 @@ INTEGER(KIND=JPIM) :: ISBUFLEN(NPROC),IRBUFLEN(NPROC),ISBUFPOS(NPROC),IRBUFPOS(N
 REAL (KIND=JPRB),ALLOCATABLE   :: ZGPBUFF(:,:),ZGPHOR(:,:,:),ZGPVERT(:,:,:)
 REAL (KIND=JPRB),ALLOCATABLE   :: ZSENDBUFF(:), ZRECVBUFF(:),ZLITBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 ! ----------------------------------------------------------------
+
 !#include "abor1.intfb.h"
 
 ! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_GP2WAV',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_GP2WAV: GP to wavelet transform'
 DO JP=1,NPROC
@@ -232,7 +237,6 @@ DEALLOCATE(ZGPHOR)
 DEALLOCATE(ZRECVBUFF,ZSENDBUFF)
 DEALLOCATE(ZGPBUFF)
 
+! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_GP2WAV',1,ZHOOK_HANDLE)
-
 END SUBROUTINE EJBWAV_GP2WAV
-

@@ -5,13 +5,13 @@ CONTAINS
 SUBROUTINE OCEAN_ML_DRIVER &
  & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KSTART   ,&
  &   KSTEP    ,LDOCN_KPP,LDSICE   ,PSSRFLTI ,PSLRFL   ,&
- &   PAHFSTI  ,PEVAPTI  ,PUSTRTI  ,PVSTRTI  ,PRSFC    ,&
- &   PRSFL    ,PSSFC    ,PSSFL    ,PGEMU    ,PZO      ,&
- &   PHO      ,PHO_INV  ,PDO      ,POCDEPTH ,PUO0     ,&
- &   PVO0     ,PTO0     ,PSO0     ,PUOE1    ,PVOE1    ,&
- &   PTOE1    ,PSOE1    ,PADVT    ,PADVS    ,PTSTP    ,&
- &   PDIFM    ,PDIFT    ,PDIFS    ,PTRI0    ,PTRI1    ,&
- &   PSWDK_SAVE )
+ &   PAHFSTI  ,PEVAPTI  ,PUSTRTI  ,PVSTRTI  ,PUSTRC   ,&
+ &   PVSTRC   ,PRSFC    ,PRSFL    ,PSSFC    ,PSSFL    ,&
+ &   PGEMU    ,PZO      ,PHO      ,PHO_INV  ,PDO      ,&
+ &   POCDEPTH ,PUO0     ,PVO0     ,PUOC     ,PVOC     ,&
+ &   PTO0     ,PSO0     ,PUOE1    ,PVOE1    ,PTOE1    ,&
+ &   PSOE1    ,PADVT    ,PADVS    ,PTSTP    ,PDIFM    ,&
+ &   PDIFT    ,PDIFS    ,PTRI0    ,PTRI1    ,PSWDK_SAVE )
 
 
 ! -------
@@ -45,7 +45,7 @@ USE YOS_CST  ,ONLY : ROMEGA   ,RPI      ,RG       ,RLVTT
 USE YOS_OCEAN_ML , ONLY : LCDIAG_KPP  , &
  & LDD_KPP, NOCNSTEP_KPP, NITERMAX_KPP, RLAMBDA_KPP, RTOLFAC_KPP, &
  & RDSCALE_KPP, NVELO, NSCLRO, RVC_KPP, RVD_KPP, RVE_KPP, RVDEL_KPP, &
- & LVL_NEW_KPP
+ & LVL_NEW_KPP, LGEO_KPP
 USE KPP_SWFRAC_MOD
 USE KPP_KPPMIX_MOD
 USE KPP_OCNINT_MOD
@@ -71,6 +71,8 @@ REAL(KIND = JPRB), INTENT(IN)  :: PAHFSTI(KLON)  ! SH flux downwards [W m^-2]
 REAL(KIND = JPRB), INTENT(IN)  :: PEVAPTI(KLON)  ! surf. moisture flux
 REAL(KIND = JPRB), INTENT(IN)  :: PUSTRTI(KLON)  ! X-momentum flux [N m^-2]
 REAL(KIND = JPRB), INTENT(IN)  :: PVSTRTI(KLON)  ! Y-momentum flux [N m^-2]
+REAL(KIND = JPRB), INTENT(IN)  :: PUSTRC(KLON)   ! taux climatology 
+REAL(KIND = JPRB), INTENT(IN)  :: PVSTRC(KLON)   ! tauy climatology
 REAL(KIND = JPRB), INTENT(IN)  :: POCDEPTH(KLON) ! Depth of ML model [m]
 REAL(KIND = JPRB), INTENT(IN)  :: PRSFC(KLON)    ! convective rain
 REAL(KIND = JPRB), INTENT(IN)  :: PRSFL(KLON)    ! large scale rain
@@ -85,6 +87,8 @@ REAL(KIND = JPRB), INTENT(OUT)   :: PDIFS(KLON,0:KLEVO)  ! diff. of sal.
 REAL(KIND = JPRB), INTENT(OUT)   :: PDIFT(KLON,0:KLEVO)  ! diff. of temp.
 REAL(KIND = JPRB), INTENT(INOUT) :: PUO0(KLON,KLEVO+1)   ! velocity
 REAL(KIND = JPRB), INTENT(INOUT) :: PVO0(KLON,KLEVO+1)   ! velocity
+REAL(KIND = JPRB), INTENT(INOUT) :: PUOC(KLON,KLEVO+1)   ! velocity climatology
+REAL(KIND = JPRB), INTENT(INOUT) :: PVOC(KLON,KLEVO+1)   ! velocity climatology
 REAL(KIND = JPRB), INTENT(INOUT) :: PTO0(KLON,KLEVO+1)   ! scalars
 REAL(KIND = JPRB), INTENT(INOUT) :: PSO0(KLON,KLEVO+1)   ! scalars
 REAL(KIND = JPRB), INTENT(INOUT) :: PUOE1(KLON,KLEVO+1)  ! tendency of velocity
@@ -130,7 +134,8 @@ REAL(KIND = JPRB) :: ZDTO                ! Time step of KPP
 REAL(KIND = JPRB) :: ZDIV
 REAL(KIND = JPRB) :: ZFRAC    
 REAL(KIND = JPRB) :: ZHBLEPS(KIDIA:KFDIA)              
-REAL(KIND = JPRB) :: ZRHOH2O(KLON)              
+REAL(KIND = JPRB) :: ZRHOH2O(KLON)
+REAL(KIND = JPRB) :: ZRHO_INV(KIDIA:KFDIA)              
 REAL(KIND = JPRB) :: ZSINMIN
 REAL(KIND = JPRB) :: ZDELTAZ(KIDIA:KFDIA)
 
@@ -168,11 +173,6 @@ LOGICAL :: LLINIT_KPP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!KPP DEBUG
-!INTEGER,SAVE :: IREC=0
-!REAL(4) :: ZFLUX(7)
-!KPP DEBUG
-
 !--------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OCEAN_ML_DRIVER_MOD:OCEAN_ML_DRIVER',0,ZHOOK_HANDLE)
@@ -195,14 +195,26 @@ ZDTO = PTSTP / REAL ( NOCNSTEP_KPP )
 
 ZFRAC = 1.0_JPRB - RLAMBDA_KPP
 
-DO JZ = 1, KLEVO+1
-  DO JL = KIDIA, KFDIA
-    ZUO0(JL,JZ,1) = PUO0(JL,JZ)
-    ZUO0(JL,JZ,2) = PVO0(JL,JZ)
-    ZXO0(JL,JZ,1) = PTO0(JL,JZ)
-    ZXO0(JL,JZ,2) = PSO0(JL,JZ)
+IF(LGEO_KPP) THEN
+  DO JZ = 1, KLEVO+1
+    DO JL = KIDIA, KFDIA
+      ZUO0(JL,JZ,1) = PUO0(JL,JZ) + PUOC(JL,JZ)
+      ZUO0(JL,JZ,2) = PVO0(JL,JZ) + PVOC(JL,JZ)
+      ZXO0(JL,JZ,1) = PTO0(JL,JZ)
+      ZXO0(JL,JZ,2) = PSO0(JL,JZ)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JZ = 1, KLEVO+1
+    DO JL = KIDIA, KFDIA
+      ZUO0(JL,JZ,1) = PUO0(JL,JZ)
+      ZUO0(JL,JZ,2) = PVO0(JL,JZ)
+      ZXO0(JL,JZ,1) = PTO0(JL,JZ)
+      ZXO0(JL,JZ,2) = PSO0(JL,JZ)
+    ENDDO
+  ENDDO
+ENDIF
+
 DO JZ = 1, KLEVO
   DO JL = KIDIA, KFDIA
     ZADV(JL,JZ,1) = PADVT(JL,JZ)
@@ -345,20 +357,7 @@ ENDDO
     ENDIF
   ENDDO
 
-! 1.5. Compute initial state
-!      ---------------------
-!
-!  CALL KPP_KPPMIX &
-!   & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,ILEVOP1  ,&
-!   &   LLINIT_KPP, LDOCN_KPP, LDSICE ,ZTAUX   ,ZTAUY    ,&
-!   &   ZSWF     ,ZLWF     ,ZLHF     ,ZSHF     ,ZRAIN    ,&
-!   &   ZSNOW    ,PZO      ,PHO      ,PHO_INV  ,PDO      ,&
-!   &   ZSFLUX   ,ZUO0     ,ZXO0     ,ZHBLS(1,INEW),IBLS(1,INEW) ,&
-!   &   ZF       ,PDIFM    ,PDIFS    ,PDIFT    ,ZGHAT    ,&
-!   &   ZRHO     ,ZCP      ,ZWU      ,ZWX      ,ZWXNT    ,&
-!   &   PSWDK_SAVE, ZTALPHA, ZSBETA  ,POCDEPTH ,ZRHOH2O  )
-
-   LLINIT_KPP=.FALSE.
+  LLINIT_KPP=.FALSE.
 
 ENDIF ! LLINIT_KPP
 
@@ -378,9 +377,9 @@ DO JT = 1, NOCNSTEP_KPP
     DO JZ = 1, ILEVOP1 
       DO JL = KIDIA, KFDIA
         IF( LDOCN_KPP(JL) ) THEN
-          ZUOS(JL,JZ,1,INEW) = ZUO0(JL,JZ,1) !+ PUOE1(JL,JZ)*ZDTO  
+          ZUOS(JL,JZ,1,INEW) = ZUO0(JL,JZ,1) 
           ZUOS(JL,JZ,1,IOLD) = ZUOS(JL,JZ,1,INEW)
-          ZUOS(JL,JZ,2,INEW) = ZUO0(JL,JZ,2) !+ PVOE1(JL,JZ)*ZDTO  
+          ZUOS(JL,JZ,2,INEW) = ZUO0(JL,JZ,2) 
           ZUOS(JL,JZ,2,IOLD) = ZUOS(JL,JZ,2,INEW)
           ZXOS(JL,JZ,1,INEW) = ZXO0(JL,JZ,1) !+ PTOE1(JL,JZ)*ZDTO
           ZXOS(JL,JZ,1,IOLD) = ZXOS(JL,JZ,1,INEW) 
@@ -391,7 +390,7 @@ DO JT = 1, NOCNSTEP_KPP
     ENDDO
 
     DO JL = KIDIA, KFDIA
-      IF( LLKPPCAL(JL) ) THEN
+      IF( LDOCN_KPP(JL) ) THEN !Bug fix
         ZHBLS(JL,INEW) = 100000.0_JPRB  !initial setting
         IBLS(JL,INEW) = 1               !not used 
       ENDIF
@@ -447,7 +446,23 @@ DO JT = 1, NOCNSTEP_KPP
      &   ZSFLUX   ,ZUOS(KIDIA,1,1,INEW),ZXOS(KIDIA,1,1,INEW),ZHBLS(1,INEW),IBLS(1,INEW),&
      &   ZF       ,PDIFM    ,PDIFS    ,PDIFT    ,ZGHAT    ,&
      &   ZRHO     ,ZCP      ,ZWU      ,ZWX      ,ZWXNT    ,&
-     &   PSWDK_SAVE ,ZTALPHA ,ZSBETA  ,POCDEPTH ,ZRHOH2O  )
+     &   PSWDK_SAVE ,ZTALPHA ,ZSBETA  ,POCDEPTH ,ZRHOH2O  ,&
+     &   ZRHO_INV )
+
+    IF(LGEO_KPP) THEN 
+      DO JL = KIDIA, KFDIA
+        IF( LLKPPCAL(JL) ) THEN
+          DO JZ = 1, ILEVOP1
+            ZUOS(JL,JZ,1,INEW) = ZUOS(JL,JZ,1,INEW) - PUOC(JL,JZ)
+            ZUOS(JL,JZ,2,INEW) = ZUOS(JL,JZ,2,INEW) - PVOC(JL,JZ)
+            ZUO0(JL,JZ,1) = ZUO0(JL,JZ,1) - PUOC(JL,JZ)
+            ZUO0(JL,JZ,2) = ZUO0(JL,JZ,2) - PVOC(JL,JZ)
+          ENDDO
+          ZWU(JL,0,1) = ZWU(JL,0,1) + PUSTRC(JL)*ZRHO_INV(JL) !caution for sign, ZWU = -TAUX
+          ZWU(JL,0,2) = ZWU(JL,0,2) + PVSTRC(JL)*ZRHO_INV(JL) !                  ZWU = -TAUY
+        ENDIF
+      ENDDO
+    ENDIF
 
     CALL KPP_OCNINT &
      & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,ILEVOP1  ,&
@@ -456,6 +471,22 @@ DO JT = 1, NOCNSTEP_KPP
      &   ZF       ,ZCP      ,ZRHO     ,PDIFM    ,PDIFT    ,&
      &   PDIFS    ,ZGHAT    ,ZADV     ,ZUOS(KIDIA,1,1,INEW),ZXOS(KIDIA,1,1,INEW),&
      &   ZWX      ,ZWXNT    ,ZWU      ,ZDTO     )
+
+
+    IF(LGEO_KPP) THEN
+      DO JL = KIDIA, KFDIA
+        IF( LLKPPCAL(JL) ) THEN
+          DO JZ = 1, ILEVOP1
+            ZUOS(JL,JZ,1,INEW) = ZUOS(JL,JZ,1,INEW) + PUOC(JL,JZ)
+            ZUOS(JL,JZ,2,INEW) = ZUOS(JL,JZ,2,INEW) + PVOC(JL,JZ)
+            ZUO0(JL,JZ,1) = ZUO0(JL,JZ,1) + PUOC(JL,JZ)
+            ZUO0(JL,JZ,2) = ZUO0(JL,JZ,2) + PVOC(JL,JZ)
+          ENDDO
+          ZWU(JL,0,1) = ZWU(JL,0,1) - PUSTRC(JL)*ZRHO_INV(JL)
+          ZWU(JL,0,2) = ZWU(JL,0,2) - PVSTRC(JL)*ZRHO_INV(JL)
+        ENDIF
+      ENDDO
+    ENDIF
 
 
 !  2.3. Check convergence

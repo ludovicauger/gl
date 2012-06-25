@@ -69,7 +69,7 @@
 
 !* open file containing original bufr data.
       IRET = 0 
-      CALL PBOPEN (IOUNIT,'tmi_bufr_1d.psc', 'W',IRET)
+      CALL PBOPEN (IOUNIT,'tmi_bufr.psc', 'W',IRET)
       CALL PBOPEN (IUNIT ,'tmi_bufr.full','R',IRET)
 
       IF(IRET == -1) STOP 'OPEN FAILED'
@@ -100,6 +100,7 @@
                      
                  CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                             & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+                 IF(IERR.NE.0) CALL EXIT(2)
 
                  CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
                  IF (JERR /= 0) CALL EXIT (2)
@@ -156,10 +157,10 @@
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
-		   KSEC1 (6) = 12  ! for 1d-var path
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                               &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
 		ELSE
 		   J_SUBSET = J_SUBSET + 1

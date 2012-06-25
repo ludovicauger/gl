@@ -1,23 +1,5 @@
 SUBROUTINE ERDTLLCZ (KUNIT,YD_PCV)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NS3D     ,NS2D
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC
-USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,NVA1D
-USE YOMMP    , ONLY : MYPROC
-USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
- & NSEC4    ,RSEC3    ,RSEC2  
-USE YOMMSC   , ONLY : NINTLEN
-USE YOMTAG   , ONLY : MTAGLCZ
-USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM_MOD
-USE MPL_MODULE
-
-#ifdef DOC
-
 !**** *ERDTLLCZ*
 
 !     Purpose.
@@ -62,13 +44,32 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   08-Oct-2004 Cleaning of call GSTATS(1761,0)
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NS3D     ,NS2D
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC
+USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,NVA1D
+USE YOMMP    , ONLY : MYPROC
+USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
+ & NSEC4    ,RSEC3    ,RSEC2
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMTAG   , ONLY : MTAGLCZ
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM_MOD
+USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
+
 !     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IGRIB(NSPEC2G)
 
 REAL(KIND=JPRB) :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
@@ -84,14 +85,17 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 INTEGER(KIND=JPIM) :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG, IWORD, JFIE, JLEV, JNM, JSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ERDTLLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     1. Read from file KUNIT written by NALAN1
 !     -------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ERDTLLCZ',0,ZHOOK_HANDLE)
 IOMASTER=1
 
 !     1.1 Read record with informations

@@ -1,4 +1,4 @@
-#-- IBM Power4 --
+#-- IBM Power6 --
 
 ARCH=ibm_power6
 
@@ -11,12 +11,13 @@ SYSLIB=-lessl
 FC=$(ROOTDIR)/xlf_omp
 
 #FCOPT=-O3 -qstrict 
-FCOPT=-O2 -qmaxmem=-1
+#FCOPT=-O2 -qmaxmem=-1
+FCOPT=-qmaxmem=-1 -O3 -qstrict -qarch=auto -qtune=auto -qsaveopt
 #FCOPT=-qnoopt # no optimization; fastest compilation turnaround
 FCFLAGS=\
--g -qextname -q64=largetype -qstrict -qarch=pwr6 -qtune=auto -qsaveopt -NS32648 $(FCOPT) \
+-g -qextname -q64=largetype -qarch=pwr6 $(FCOPT) \
 -I /usr/lpp/ppe.poe/include/thread64 \
--I /usr/local/apps/netcdf/3.6.3/LP64/include \
+$(NETCDF_INCLUDE) \
 -WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH) -WF,-D_ABI64
 
 FCFREEFMT=-qsuffix=cpp=F90 -qfree=F90
@@ -30,9 +31,9 @@ CCFLAGS_COMMON=\
 -DRS6K -DBLAS -D$(ARCH) \
 -DXPRIVATE=PRIVATE \
 -DINTEGER_IS_INT \
--DFOPEN64 -D_ABI64
+-DFOPEN64 -D_ABI64 -DPMAPI_POST_P4
 
-CCFLAGS=$(CCFLAGS_COMMON) -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM
+CCFLAGS=$(CCFLAGS_COMMON) -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM -DPMAPI_POST_P4
 
 FE_CCFLAGS=$(CCFLAGS_COMMON) -UINTERCEPT_ALLOC -DUSE_ALLOCA_H=0
 

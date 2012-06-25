@@ -7,6 +7,7 @@ program TestL2B_PCD_ADS
   !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   !     29-May-2008 J. de Kloe update call to print_L2B_PCD_ADS to 
   !                            changed parameter list
+  !     08-Jan-2010 J. de Kloe adapt to changes in l2b_pcd_ads.F90
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -276,8 +277,10 @@ program TestL2B_PCD_ADS
        call program_abort(error_opening_file,"AsciiWrite_Mie_Classific_QC")
   ! size test
   print *,"=== test size"
-  s = GetByteSize_L2B_Mie_Bin_Class()
-  print *,"GetByteSize_L2B_Mie_Bin_Class() = ",s
+  s = GetByteSize_L2B_Mie_Meas_Bin_Cl()
+  print *,"GetByteSize_L2B_Mie_Meas_Bin_Cl() = ",s
+  s = GetByteSize_L2B_Mie_Obs_Bin_Cl()
+  print *,"GetByteSize_L2B_Mie_Obs_Bin_Cl() = ",s
   s = GetByteSize_L2B_Mie_Meas_Class(&
        test_Mie_Classification_QC%L2B_Mie_Meas_Classific(1))
   print *,"GetByteSize_L2B_Mie_Meas_Class() = ",s
@@ -361,8 +364,10 @@ program TestL2B_PCD_ADS
        call program_abort(error_opening_file,"AsciiWrite_Rayl_Classific_QC")
   ! size test
   print *,"=== test size"
-  s = GetByteSize_L2B_Rayl_Bin_Class()
-  print *,"GetByteSize_L2B_Rayl_Bin_Class() = ",s
+  s = GetByteSize_L2B_Rayl_MeasBin_Cl()
+  print *,"GetByteSize_L2B_Rayl_MeasBin_Cl() = ",s
+  s = GetByteSize_L2B_Rayl_Obs_Bin_Cl()
+  print *,"GetByteSize_L2B_Rayl_Obs_Bin_Cl() = ",s
   s = GetByteSize_L2B_Rayl_Meas_Class(&
        test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(1))
   print *,"GetByteSize_L2B_Rayl_Meas_Class() = ",s

@@ -62,15 +62,25 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LTENC   ,LALLTC 
 USE YEMGT3B  , ONLY : NEDLST  ,GMVCPL,  GMVSCPL, GFLCPL  
 USE YEMDYN   , ONLY : NEFRCL  ,NDIMCPL
-USE YEMCT0   , ONLY :  LQCPL  ,NDD01 
+USE YEMCT0   , ONLY : LQCPL  ,NDD01 
 USE YEMCT3   , ONLY : LESWLS 
-USE YOMGMV   , ONLY: YT0 
+USE YOMGMV   , ONLY : YT0 
  
+!      -------------------------------------------------------------------- 
+
 IMPLICIT NONE 
   
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GMV(NEDLST,NFLEVG,YT0%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GMVS(NEDLST,YT0%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GFL(NEDLST,NFLEVG,NDIMCPL) 
+
+!      -------------------------------------------------------------------- 
+
+!     ISWP1 : start adress of 1st coupling data in GMVCPL,GMVSCPL,GFLCPL
+!     ISWP2 : start adress of 2nd coupling data in GMVCPL,GMVSCPL,GFLCPL
+!     ISWP3 : start adress of 3rd coupling data in GMVCPL,GMVSCPL,GFLCPL
+!     ISWAP: offset due to coupling data swap
+!             (start adress to write data on GMVCPL,GMVSCPL,GFLCPL)
 INTEGER(KIND=JPIM) ::  ISWAP,ISWAP1, ISWP1, ISWP2, ISWP3
  
 REAL(KIND=JPRB) ::  ZFRCL, ZRVFRCL, ZRVSQFRCL, ZSQFRCL 
@@ -78,15 +88,13 @@ REAL(KIND=JPRB) ::  ZFRCL, ZRVFRCL, ZRVSQFRCL, ZSQFRCL
 REAL(KIND=JPRB), ALLOCATABLE :: Z00GMV(:,:,:),Z00GMVS(:,:),Z00GFL(:,:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      -------------------------------------------------------------------- 
+
 #include "abor1.intfb.h"
  
-!     ISWP1 : start adress of 1st coupling data in GMVCPL,GMVSCPL,GFLCPL
-!     ISWP2 : start adress of 2nd coupling data in GMVCPL,GMVSCPL,GFLCPL
-!     ISWP3 : start adress of 3rd coupling data in GMVCPL,GMVSCPL,GFLCPL 
-!     ISWAP: offset due to coupling data swap 
-!             (start adress to write data on GMVCPL,GMVSCPL,GFLCPL) 
- 
-!-------------------------------------------------------------------------------- 
+!      -------------------------------------------------------------------- 
+IF (LHOOK) CALL DR_HOOK('EPAK3W',0,ZHOOK_HANDLE)
+!      -------------------------------------------------------------------- 
 
 !     1.     PREPARATIONS 
 !            ------------ 
@@ -97,7 +105,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.2 Adresses of the coupling datasets + intermediate variables 
 !         ---------------------------------------------------------- 
  
-IF (LHOOK) CALL DR_HOOK('EPAK3W',0,ZHOOK_HANDLE)
 IF (LQCPL) THEN
   ISWP1=1
   ISWP2=2
@@ -246,5 +253,6 @@ ELSE
           
 ENDIF 
  
+!      -------------------------------------------------------------------- 
 IF (LHOOK) CALL DR_HOOK('EPAK3W',1,ZHOOK_HANDLE)
 END SUBROUTINE EPAK3W 

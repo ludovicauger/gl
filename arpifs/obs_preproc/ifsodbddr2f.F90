@@ -55,7 +55,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMICTH
 
 !-----------------------------------------------------------------------
 
-CHARACTER (LEN = 4) :: CL_4H = '    '
+! CHARACTER (LEN = 4) :: CL_4H = '    '
 
 INTEGER(KIND=JPIM) :: IBE, IBS, IST, JRES, JPR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

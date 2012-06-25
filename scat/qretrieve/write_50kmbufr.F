@@ -1,6 +1,7 @@
       subroutine write_50kmbufr
      i     ( outfile, skip_wvc,
      i     Rev_Number, Satellite_ID, Instrument_ID, GMF_ID, Software_ID,
+     i     Ibufr_Subtype,
      i     WVC_Row_Time_50km, WVC_Row_50km, WVC_Lat_50km, WVC_Lon_50km,
      i     WVC_Quality_Flag_50km, Model_Speed_50km, Model_Dir_50km,
      &     Num_Ambigs_50km,
@@ -85,7 +86,7 @@
 !  QSCAT 50 km Data Storage Arrays
 
       integer, intent(in) :: Rev_Number, Satellite_ID, Instrument_ID, 
-     & GMF_ID, Software_ID
+     & GMF_ID, Software_ID, Ibufr_Subtype
 
       character*24, intent(in) :: WVC_Row_Time_50km
 
@@ -410,7 +411,7 @@ c     set section 1
       ksec1( 4)=0               ! Originating sub-centre (none)
       ksec1( 5)=0               ! Update sequence number (none)
       ksec1( 6)=12              ! Bufr message type (12 = Surface data (satellite))
-      ksec1( 7)=137             ! Bufr message subtype (137 = local ECMWF value for QuikSCAT data)
+      ksec1( 7)=Ibufr_Subtype   ! Bufr message subtype (137/135 = local ECMWF value for QuikSCAT/Oceansat-2 data)
       ksec1( 8)=1               ! Version number of local table
       ksec1( 9)=mod(year-1,100)+1 ! |
       ksec1(10)=month           ! |

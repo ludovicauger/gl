@@ -52,8 +52,9 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
             &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,&
-            &NSCAT4   ,NSCAT5   ,NEWPPCD  ,NMETAR   ,NPGPS    ,&
-            &NLIMB    ,NGPSRO   ,NDWLPCD
+            &NSCAT4   ,NSCAT5   ,NSCAT6   ,NEWPPCD  ,NMETAR   ,&
+            &NPGPS    ,NLIMB    ,NGPSRO   ,NDWLPCD  ,NSMOS    ,&
+            &NTCWC
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,&
             &NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,&
@@ -66,13 +67,15 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSOSTTW ,NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,&
             &NBSOST87 ,NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,&
             &NBSOST89 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
-            &NBERST05 ,NBERST06 ,NBOTPAOB ,NBPAST01 ,&
+            &NBERST05 ,NBERST06 ,NBERST07 ,NBOTPAOB ,NBPAST01 ,&
 	    &NBSSSTTR ,NBSSSTTI ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,NBSOST212,&
             &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE,&
-            &NBGRG,NBGRGAK,NBGO3,&
-            &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG, NBGHGAK
+            &NBSSST_IRAS,NBSSST_MWTS,NBSSST_MWHS,NBSSST_MWRI, &
+            &NBGRG,NBGRGAK,NBGRGAKAP,NBGO3,NBSSST_WINDSAT, &
+            &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG, NBGHGAK,&
+            &NBOTSMOS ,NBSMOS01
 
 IMPLICIT NONE
 
@@ -372,6 +375,13 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KOBTYP = NSATEM
     KCDTYP = NGTHRB
 
+!*          3.2.3a1      (3,154)   - LEVEL-1C RADIANCE DATA FY3A:
+  ELSEIF(KBSUBT == NBSSST_IRAS .OR. KBSUBT == NBSSST_MWTS &
+         .OR. KBSUBT == NBSSST_MWHS ) THEN
+    KOBTYP = NSATEM
+    KCDTYP = NGTHRB
+
+
 !*          3.2.3a      (3,57)   - LEVEL-1C RADIANCE DATA:
 !                                  IASI:
 
@@ -393,12 +403,15 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KCDTYP = NGTHRB
 
 
-!*          3.2.4       (3,129),(3,59),(3,49)  - TRMM, AMSRE, SSMIS
+!*          3.2.4    (3,129),(3,59),(3,49),(3,156)            
+!*                   SSMIS,  TRMM,  AMSRE, WINDSAT
+!*                   NB SSM/I is (12,127) - see later
 
   ELSEIF(     KBSUBT == NBSSSTTR .OR. KBSUBT == NBSSST_SSMIS &
-   &     .OR. KBSUBT == NBSSST_AMSRE)        THEN
+   &     .OR. KBSUBT == NBSSST_MWRI &
+   &     .OR. KBSUBT == NBSSST_AMSRE .OR. KBSUBT == NBSSST_WINDSAT ) THEN
+    KCDTYP = NSSMI
     KOBTYP = NSATEM
-    KCDTYP = NGTHRB
 
 !*          3.2.5       (3,130)  - TMI
 
@@ -489,9 +502,15 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
-!*          3.16        (3,209)  - RETRIEVED GRG LAYERS with averaging kernels
+!*          3.16a        (3,209)  - RETRIEVED GRG LAYERS with averaging kernels
 !                                  go through as ozone layers
   ELSEIF(KBSUBT == NBGRGAK)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.16b        (3,217)  - RETRIEVED GRG LAYERS with averaging kernels
+!                                  with apriori go through as ozone layers
+  ELSEIF(KBSUBT == NBGRGAKAP)       THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
@@ -523,7 +542,8 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
 
   ELSEIF(KBSUBT == NBSOST212)      THEN
     KOBTYP = NSATEM
-    KCDTYP = NSSMI
+!*AF 31032010    KCDTYP = NSSMI don't want to see MERIS as SSMI RAIN data
+    KCDTYP = NTCWC
     
 !*          3.21                 - NOT KNOWN BUFR SUBTYPE
 
@@ -635,14 +655,8 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        6.             ERS-1/SSMI/MERIS
-!                       ---------------
-
 ELSEIF(KBTYP == NBOTERS1)            THEN
   KOBTYP = NSCATT
-  IF(KBSUBT == NBERST03)               THEN
-    KOBTYP = NSATEM
-  ENDIF
 
 !*          6.1         (12,8)   - ERS-1
 !                       (12,122)
@@ -675,7 +689,12 @@ ELSEIF(KBTYP == NBOTERS1)            THEN
   ELSEIF(KBSUBT == NBERST06)        THEN
     KCDTYP = NSCAT3
 
-!*          6.7                  - NOT KNOWN BUFR SUBTYPE
+!*          6.7         (12,135) - OCEANSAT-2
+
+  ELSEIF(KBSUBT == NBERST07)        THEN
+    KCDTYP = NSCAT6
+
+!*          6.8                  - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
@@ -709,6 +728,32 @@ ELSEIF(KBTYP == NBOTPAOB)            THEN
   ENDIF
 !*
 !-----------------------------------------------------------------------
+
+
+!*       8.             SMOS
+!                       ----
+
+ELSEIF(KBTYP == NBOTSMOS)            THEN
+  KOBTYP = NSATEM
+
+!*          8.1         (30,203) - SMOS
+
+  IF(KBSUBT == NBSMOS01)             THEN
+    KCDTYP = NSMOS
+
+!*          8.2                  - NOT KNOWN BUFR SUBTYPE
+
+  ELSE
+    WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
+    WRITE(KOUT,'('' UNKNOWN BUFR SUBTYPE'')')
+    WRITE(KOUT,'('' BUFR TYPE    = '',I10)') KBTYP
+    WRITE(KOUT,'('' BUFR SUBTYPE = '',I10)') KBSUBT
+    CALL ABOR1('SUBROUTINE BUF2CMAT_NEW')
+  ENDIF
+!*
+!-----------------------------------------------------------------------
+
+
 
 !        9.             ERROR HANDLING
 !                       --------------

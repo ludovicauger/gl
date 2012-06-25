@@ -2,7 +2,7 @@
 //-- ODB/SQL file 'sathdr_screen_aeolus_1b.sql'
 //
 //   Created:  2-Feb-2005
-//   Last modified: 06-Nov-2008
+//   Last modified: 27-Apr-2010
 //
 
 READONLY;
@@ -10,7 +10,7 @@ SET $kset = 0;
 CREATE VIEW sathdr_screen_aeolus_1b AS
   SELECT seqno,                  // r/o; MUST BE FIRST
          sonde_type,             // r/o; MUST BE SECOND
-         azimuth       READONLY,
+         azimuth@aeolus_1b       READONLY,
          channel       READONLY,
          aeolus_bin1b  READONLY,
          aeolus_meas   READONLY,
@@ -19,10 +19,10 @@ CREATE VIEW sathdr_screen_aeolus_1b AS
          altitude      READONLY,
          aocs_los_veloc       READONLY,
          scat_ratio           READONLY,
-         mie_ref_pulse[1:18]  READONLY,
+         mie_ref_pulse[1:$NUMAEOLUSSPECTROM]  READONLY,
          raya_refpulse        READONLY,
          rayb_refpulse        READONLY,
-         mie_meas_data[1:18]  READONLY,
+         mie_meas_data[1:$NUMAEOLUSSPECTROM]  READONLY,
          mie_usefulsig        READONLY,
          raya_usefulsig       READONLY,
          rayb_usefulsig       READONLY,

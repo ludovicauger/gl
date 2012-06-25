@@ -48,6 +48,7 @@ Subroutine rttov_boundaryconditions (&
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 compatible   (A. Geer)
   !  1.6       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.7       03/2010   Optimisation        (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -96,10 +97,10 @@ Subroutine rttov_boundaryconditions (&
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p, lh_m, bh
 
-  Real    (Kind=jprb) , allocatable :: a(:,:), b(:), dx(:)
+  Real    (Kind=jprb) , allocatable :: b(:), dx(:)
 
   Real    (Kind=jprb) :: ztmp
-  Integer (Kind=jpim) :: ilayer, jlayer, klayer, ilin, icol
+  Integer (Kind=jpim) :: ilayer, jlayer, klayer, ilin, icol, iband, uband
   Integer (Kind=jpim) :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
   
 !* Lapack/ESSL
@@ -112,15 +113,17 @@ Subroutine rttov_boundaryconditions (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',0,zhook_handle)  
+  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',0_jpim,zhook_handle)  
 
-!* Init Math related variables  
+  !* Indices for band matrix representation for lapack/essl
   kl = 2
   ku = 2
+  iband = kl + ku 
+  uband = 2 * kl + ku + 1
 #ifdef _RTTOV_ECMWF 
-  ldab = 2 * kl + ku + 16    
+  ldab = uband + 15    
 #else
-  ldab = 2 * kl + ku + 1 
+  ldab = uband 
 #endif          
   trans = 'N'
   nrhs  = 1
@@ -128,7 +131,7 @@ Subroutine rttov_boundaryconditions (&
 
   nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
 
-  allocate ( a(nmaxdim,nmaxdim), b(nmaxdim), dx(nmaxdim))
+  allocate ( b(nmaxdim), dx(nmaxdim))
   allocate ( ab(ldab, nmaxdim), ipiv(nmaxdim) )
      
 !* Reset      
@@ -139,7 +142,7 @@ Subroutine rttov_boundaryconditions (&
  do ilayer=1,nlevels
   do ichan = 1, nchannels
     iprof = lprofiles (ichan)
-    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+      if( scatt_aux % cfrac (iprof) > ccthres .and. ilayer >= scatt_aux % mclayer(ichan)) then 
       bh   (ichan,ilayer) = scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
       lh_p (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
       lh_m (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
@@ -149,16 +152,11 @@ Subroutine rttov_boundaryconditions (&
 
   do ichan = 1, nchannels
     iprof = lprofiles (ichan)
-    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+    if( scatt_aux % cfrac (iprof) > ccthres .and. scatt_aux % mclayer (ichan) <= nlevels ) then 
 
       mcly = scatt_aux % mclayer (ichan)
 
       ndim = 2 * (nlevels - mcly + 1)
-
-      a    (:,:) = 0.0_JPRB
-      b    (:  ) = 0.0_JPRB
-      ab   (:,:) = 0.0_JPRB
-      ipiv (:)   = 0
 
       do ilayer = 2, ndim - 2, 2
         jlayer = nlevels - ilayer / 2 + 1
@@ -170,18 +168,21 @@ Subroutine rttov_boundaryconditions (&
         ztmp = exp (scatt_aux % lambda (ichan,jlayer) * scatt_aux % dz (iprof,jlayer))
 
 !* From downward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
-        a (ilin  ,icol  ) =             lh_p (ichan,jlayer) * ztmp
-        a (ilin  ,icol+1) =             lh_m (ichan,jlayer) / ztmp
-        a (ilin  ,icol+2) = -1.0_JPRB * lh_p (ichan,klayer) 
-        a (ilin  ,icol+3) = -1.0_JPRB * lh_m (ichan,klayer) 
+!* The initialisations to zero are much faster than setting all "ab" to zero first 
+        if(icol > 1) ab (iband+3,icol-1) = 0.0_JPRB 
+        ab (iband+2 ,icol  ) =             lh_p (ichan,jlayer) * ztmp
+        ab (iband+1 ,icol+1) =             lh_m (ichan,jlayer) / ztmp
+        ab (iband   ,icol+2) = -1.0_JPRB * lh_p (ichan,klayer) 
+        ab (iband-1 ,icol+3) = -1.0_JPRB * lh_m (ichan,klayer) 
         
         b (ilin  ) = bh (ichan,klayer) - bh (ichan,jlayer)
 
 !* From upward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
-        a (ilin+1,icol  ) =             lh_m (ichan,jlayer) * ztmp
-        a (ilin+1,icol+1) =             lh_p (ichan,jlayer) / ztmp
-        a (ilin+1,icol+2) = -1.0_JPRB * lh_m (ichan,klayer) 
-        a (ilin+1,icol+3) = -1.0_JPRB * lh_p (ichan,klayer) 
+        ab (iband+3,icol  ) =             lh_m (ichan,jlayer) * ztmp
+        ab (iband+2,icol+1) =             lh_p (ichan,jlayer) / ztmp
+        ab (iband+1,icol+2) = -1.0_JPRB * lh_m (ichan,klayer) 
+        ab (iband  ,icol+3) = -1.0_JPRB * lh_p (ichan,klayer) 
+        if(icol < ndim-3) ab (iband-1,icol+4) = 0.0_JPRB        
 
         b (ilin+1) = bh (ichan,jlayer) - bh (ichan,klayer)
       end do
@@ -190,8 +191,9 @@ Subroutine rttov_boundaryconditions (&
       ztmp = (2.0_JPRB - scatt_aux % ems_bnd (ichan)) &
        & * scatt_aux % lambda (ichan,nlevels) / scatt_aux % h (ichan,nlevels)
 
-      a (1,1) = scatt_aux % ems_bnd (ichan) - ztmp
-      a (1,2) = scatt_aux % ems_bnd (ichan) + ztmp
+      ab (iband+1,1) = scatt_aux % ems_bnd (ichan) - ztmp
+      ab (iband  ,2) = scatt_aux % ems_bnd (ichan) + ztmp
+      ab (iband-1,3) = 0.0_JPRB
 
       b (1)   = scatt_aux % ems_bnd (ichan) * (profiles (iprof) % skin % t &
            & - scatt_aux % b0 (iprof,nlevels)) &
@@ -200,30 +202,24 @@ Subroutine rttov_boundaryconditions (&
 !* From boundary conditions at top of the atmosphere 
       ztmp = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
      
-      a (ndim,ndim-1) = lh_p (ichan,mcly) * ztmp
-      a (ndim,ndim  ) = lh_m (ichan,mcly) / ztmp
+      ab (iband+3,ndim-2) = 0.0_JPRB     
+      ab (iband+2,ndim-1) = lh_p (ichan,mcly) * ztmp
+      ab (iband+1,ndim  ) = lh_m (ichan,mcly) / ztmp
      
       b (ndim) = ftop (ichan) - scatt_aux % bn (iprof,mcly) - bh (ichan,mcly)
 
 !* Solve equations A * DX = B          
-      do jj = 1, ndim
-        do ii = max(1,jj-ku), min(ndim,jj+kl)
-           ab (kl+ku+ii-jj+1,jj) = a (ii,jj)
-        end do
-      end do
  
 #ifdef _RTTOV_ECMWF 
       call dgbf   (ab, ldab, ndim, kl, ku, ipiv)
-      if (info /= 0) write (NULERR,*) ' DGBF boundary_conditions: ', info
 #else
       call dgbtrf (ndim, ndim, kl, ku, ab, ldab, ipiv, info)
 #endif
       
-      dx (:) = b (:)
+      dx (1:ndim) = b (1:ndim)
      
 #ifdef _RTTOV_ECMWF 
       call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)
-      if (info /= 0) write (NULERR,*) ' DGBS boundary_conditions: ', info
 #else
       call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
 #endif
@@ -238,8 +234,8 @@ Subroutine rttov_boundaryconditions (&
     endif
   end do
 
-  deallocate (a,b,dx,ab,ipiv)
+  deallocate (b,dx,ab,ipiv)
        
-  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',1_jpim,zhook_handle)
 
 End subroutine rttov_boundaryconditions

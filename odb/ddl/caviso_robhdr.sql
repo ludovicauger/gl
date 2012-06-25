@@ -10,7 +10,7 @@ CREATE VIEW caviso_robhdr AS
   SELECT seqno,
          body.len,
          codetype,
-         insttype,
+         instrument_type,
          retrtype,
          obstype,
          sortbox,

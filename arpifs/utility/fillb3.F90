@@ -1,5 +1,4 @@
 SUBROUTINE FILLB3(KLEVG,KWRDS,PIN,PBUF,KSTA,KPACK,KEXPB)
-#ifdef DOC
 
 !**** *FILLB3  *  - Copy into buffer
 
@@ -42,7 +41,6 @@ SUBROUTINE FILLB3(KLEVG,KWRDS,PIN,PBUF,KSTA,KPACK,KEXPB)
 !     --------------
 !        Original : 09-01-01
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

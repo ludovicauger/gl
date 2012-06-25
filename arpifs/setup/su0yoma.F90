@@ -5,8 +5,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC&
-                    &,NCONF
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV, LMINIM   ,LELAM    ,NPROC&
+                    &,NCONF    ,LOBS
+USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
 USE MPL_MODULE,ONLY : MPL_BARRIER
@@ -115,6 +116,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !        R. El Khatib  : 04-08-05 suedim moved inside sudim2
 !        15-Mar-2005 R. El Khatib SUJFH
 !        C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
+!        A. Fouilloux  : do not set up arrays for observations
 !        R. El Khatib  24-Jul-2009 Setup satellite sensors if .not.LOBS
 !        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !        R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
@@ -155,7 +157,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunddh.intfb.h"
 #include "sunmi.intfb.h"
 #include "sunud.intfb.h"
-#include "suoaf.intfb.h"
 #include "surip.intfb.h"
 #include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
@@ -203,6 +204,12 @@ CALL GSTATS(1934,0)
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 IF (LELAM)  CALL SUECT0(NULOUT)
+
+!*    Initialize Ensemble Kalman Filter options
+
+WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
+CALL SETUP_ENKF
+
 
 !     Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
@@ -299,12 +306,6 @@ CALL GSTATS(1934,0)
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
-
-!*    Setup observation array format
-IF (LOBS) THEN
-  WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
-  CALL SUOAF
-ENDIF
 
 !*    Initialize DDH (Horizontal domains diagnostics)
 WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE

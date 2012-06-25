@@ -1,0 +1,144 @@
+%manual
+DESCRIPTION
+
+  odb_mondb - Create a small MONDB database from CCMA (only meaningful if revmatchup is performed)
+
+DEPENDS ON
+
+  ifstraj:finaltraj
+  last trajectory must be finished with
+  ODB_REVMATCHUP_DIRECT=1
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+#=============================================
+# perforce sync new client
+#=============================================
+%include <perforce.h>
+
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
+
+cat  >$TMPDIR/MONDB.ddl  <<\_eof_MONDB
+%include <MONDB.ddl>
+_eof_MONDB
+
+cat  >$TMPDIR/odbclean  <<\_eof_odbclean
+%include <odbclean>
+_eof_odbclean
+
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+cat  >$TMPDIR/odbf90  <<\_eof_odbf90
+%include <odbf90>
+_eof_odbf90
+ 
+cat  >$TMPDIR/odbgzip  <<\_eof_odbgzip
+%include <odbgzip>
+_eof_odbgzip
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/odb_compress  <<\_eof_odb_compress
+%include <odb_compress>
+_eof_odb_compress
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+save_TMPDIR=$TMPDIR
+
+#========================================================================
+#  Run ODB-compress for this task
+#========================================================================
+
+CHECK_DIR $DATA/an
+
+%include <tmpdir.h>
+
+export NPES=%NPES%
+
+task=$(echo %TASK% | perl -pe 's/^mondb_//;')
+
+cd $save_TMPDIR
+
+#*AF To make sure we only save a small subset from CCMA ...
+export ODB_CONSIDER_TABLES="/desc/timeslot_index/index/hdr/sat/errstat/update_1/update_2/body/"
+
+if [[ "$task" = "prepare" ]] ; then
+  #-- compile & link only (thus lowercase "c" -c option)
+ 
+  #-- Create "fake database"
+  mkdir CCMA.$task
+  cd CCMA.$task
+  if [[ -d $WDIR/CCMA ]] ; then
+    \cp $WDIR/CCMA/CCMA.dd . || :
+    \cp $WDIR/CCMA/CCMA.flags . || :
+  fi
+  cd $save_TMPDIR
+
+  $save_TMPDIR/odb_compress -c \
+                            -C $WDIR/odb_compress.x \
+                            -i $save_TMPDIR/CCMA.$task \
+                            -o $save_TMPDIR/MONDB.$task \
+                            -l $save_TMPDIR/MONDB.ddl \
+                            -f $save_TMPDIR/CCMA.$task/CCMA.flags
+else
+  #-- use the pre-built executable
+  $save_TMPDIR/odb_compress -G -u -k \
+                            -C $WDIR/odb_compress.x \
+                            -i $WDIR/CCMA \
+                            -o $WDIR/MONDB \
+                            -l $save_TMPDIR/MONDB.ddl \
+                            -f $WDIR/CCMA/CCMA.flags
+fi
+
+%include <endt.h>
+%include <step2.h>

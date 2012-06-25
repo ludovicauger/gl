@@ -52,6 +52,7 @@ Subroutine rttov_boundaryconditions_tl (&
   !  1.3       11/2004   Clean-up             (P. Bauer)
   !  1.4       11/2007   RTTOV9 version       (A. Geer)
   !  1.5       07/2008   Clear sky speed-ups  (A. Geer)
+  !  1.6       03/2010   Optimisation         (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -98,14 +99,14 @@ Subroutine rttov_boundaryconditions_tl (&
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p   , lh_m   , bh
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p_tl, lh_m_tl, bh_tl
-  Real    (Kind=jprb), allocatable :: a    (:,:), b    (:), dx    (:)
-  Real    (Kind=jprb), allocatable :: a_tl (:,:), b_tl (:), dx_tl (:)
+  Real    (Kind=jprb), allocatable :: b    (:), dx    (:)
+  Real    (Kind=jprb), allocatable :: b_tl (:), dx_tl (:)
   Real    (Kind=jprb)              :: ztmp, ztmp_tl
-  Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol
+  Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol, iband, lband, uband
   Integer (Kind=jpim)              :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
   
 !* Lapack/ESSL
-  Real      (Kind=jprb), allocatable :: ab   (:,:)         
+  Real      (Kind=jprb), allocatable :: ab   (:,:),  ab_tl  (:,:)         
   Integer   (Kind=jpim), allocatable :: ipiv (:)          
   Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs                   
   Character (len=1)                  :: trans                                                 
@@ -114,30 +115,32 @@ Subroutine rttov_boundaryconditions_tl (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS_TL',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS_TL',0_jpim,zhook_handle)
 
-!* Init Math related variables 
+  !* Indices for band matrix representation for lapack/essl
   kl = 2
   ku = 2
-#ifdef _RTTOV_ECMWF     
-  ldab = 2 * kl + ku + 16     
+  iband = kl + ku 
+  lband = kl + 1
+  uband = 2 * kl + ku + 1
+#ifdef _RTTOV_ECMWF 
+  ldab = uband + 15    
 #else
-  ldab = 2 * kl + ku + 1   
-#endif   
+  ldab = uband 
+#endif          
   trans = 'N'
   nrhs  = 1
   info  = 0
 
   nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
 
-  allocate (a_tl  (nmaxdim,nmaxdim))
-  allocate (b_tl  (nmaxdim     ))
-  allocate (dx_tl (nmaxdim     ))
-  allocate (a     (nmaxdim,nmaxdim))
   allocate (b     (nmaxdim     ))
-  allocate (ab    (ldab,nmaxdim))
-  allocate (ipiv  (nmaxdim     ))
+  allocate (b_tl  (nmaxdim     ))
   allocate (dx    (nmaxdim     ))
+  allocate (dx_tl (nmaxdim     ))
+  allocate (ab    (ldab,nmaxdim))
+  allocate (ab_tl (ldab,nmaxdim))
+  allocate (ipiv  (nmaxdim     ))
 
 !* Reset      
   dp_tl (:,:) = 0.0_JPRB
@@ -145,52 +148,45 @@ Subroutine rttov_boundaryconditions_tl (&
   dp    (:,:) = 0.0_JPRB
   dm    (:,:) = 0.0_JPRB
 
-!* Channels * Profiles      
-do ilayer=1,nlevels
-  do ichan = 1, nchannels
-    iprof = lprofiles (ichan)
-    if( scatt_aux % cfrac (iprof) > ccthres ) then 
-     
-      bh    (ichan,ilayer) = scatt_aux    % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer)
+  !* Channels * Profiles      
+  do ilayer=1,nlevels
+    do ichan = 1, nchannels
+      iprof = lprofiles (ichan)
+      if( scatt_aux % cfrac (iprof) > ccthres .and. ilayer >= scatt_aux % mclayer(ichan)) then 
 
-      lh_p    (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
+        bh    (ichan,ilayer) = scatt_aux    % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer)
 
-      lh_m    (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+        lh_p    (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
 
-    endif
+        lh_m    (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+
+      endif
+    enddo
   enddo
-enddo
-do ilayer=1,nlevels
-  do ichan = 1, nchannels
-    iprof = lprofiles (ichan)
-    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+  do ilayer=1,nlevels
+    do ichan = 1, nchannels
+      iprof = lprofiles (ichan)
+      if( scatt_aux % cfrac (iprof) > ccthres .and. ilayer >= scatt_aux % mclayer(ichan)) then 
 
-      bh_tl (ichan,ilayer) = scatt_aux_tl % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer) &
-                   & - scatt_aux    % b1 (iprof,ilayer) * scatt_aux_tl % h (ichan,ilayer) &
-                   & /( scatt_aux    % h  (ichan,ilayer) * scatt_aux    % h (ichan,ilayer) )
-       lh_p_tl (ichan,ilayer) = scatt_aux_tl % lambda (ichan,ilayer) / scatt_aux    % h (ichan,ilayer) &
+        bh_tl (ichan,ilayer) = scatt_aux_tl % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer) &
+                     & - scatt_aux    % b1 (iprof,ilayer) * scatt_aux_tl % h (ichan,ilayer) &
+                     & /( scatt_aux    % h  (ichan,ilayer) * scatt_aux    % h (ichan,ilayer) )
+        lh_p_tl (ichan,ilayer) = scatt_aux_tl % lambda (ichan,ilayer) / scatt_aux    % h (ichan,ilayer) &
                      & - scatt_aux    % lambda (ichan,ilayer) * scatt_aux_tl % h (ichan,ilayer) &
                      & /( scatt_aux    % h      (ichan,ilayer) * scatt_aux    % h (ichan,ilayer) )
-       lh_m_tl (ichan,ilayer) = - 1.0_JPRB * lh_p_tl (ichan,ilayer)
-    endif
+        lh_m_tl (ichan,ilayer) = - 1.0_JPRB * lh_p_tl (ichan,ilayer)
+      endif
+    enddo
   enddo
-enddo
 
   do ichan = 1, nchannels
     iprof = lprofiles (ichan)
-    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+    if( scatt_aux % cfrac (iprof) > ccthres .and. scatt_aux % mclayer (ichan) <= nlevels ) then 
 
-     mcly = scatt_aux % mclayer (ichan)
-     ndim = 2 * (nlevels - mcly + 1)
+      mcly = scatt_aux % mclayer (ichan)
+      ndim = 2 * (nlevels - mcly + 1)
 
-     a_tl (:,:) = 0.0_JPRB
-     b_tl (:  ) = 0.0_JPRB
-     a    (:,:) = 0.0_JPRB
-     b    (:  ) = 0.0_JPRB
-     ab   (:,:) = 0.0_JPRB
-     ipiv (:)   = 0
-
-     do ilayer = 2, ndim - 2, 2
+      do ilayer = 2, ndim - 2, 2
         jlayer = nlevels - ilayer / 2 + 1
         klayer = jlayer - 1
 
@@ -201,125 +197,142 @@ enddo
         ztmp_tl =     (scatt_aux_tl % lambda (ichan,jlayer) * scatt_aux    % dz (iprof,jlayer) + &
                      & scatt_aux    % lambda (ichan,jlayer) * scatt_aux_tl % dz (iprof,jlayer)) * ztmp 
 
-!* From downward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
-        a_tl (ilin  ,icol  ) = lh_p_tl (ichan,jlayer) * ztmp + lh_p (ichan,jlayer) * ztmp_tl
-        a    (ilin  ,icol  ) = lh_p    (ichan,jlayer) * ztmp
+        !* From downward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
+        if(icol > 1) then
+          ab_tl (iband+3,icol-1) = 0.0_JPRB
+          ab    (iband+3,icol-1) = 0.0_JPRB
+        endif
 
-        a_tl (ilin  ,icol+1) = lh_m_tl (ichan,jlayer) / ztmp - lh_m (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
-        a    (ilin  ,icol+1) = lh_m    (ichan,jlayer) / ztmp
+        ab_tl (iband+2 ,icol  ) = lh_p_tl (ichan,jlayer) * ztmp + lh_p (ichan,jlayer) * ztmp_tl
+        ab    (iband+2 ,icol  ) = lh_p    (ichan,jlayer) * ztmp
 
-        a_tl (ilin  ,icol+2) = -1.0_JPRB * lh_p_tl (ichan,klayer) 
-        a    (ilin  ,icol+2) = -1.0_JPRB * lh_p    (ichan,klayer) 
+        ab_tl (iband+1 ,icol+1) = lh_m_tl (ichan,jlayer) / ztmp - lh_m (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
+        ab    (iband+1 ,icol+1) = lh_m    (ichan,jlayer) / ztmp
 
-        a_tl (ilin  ,icol+3) = -1.0_JPRB * lh_m_tl (ichan,klayer) 
-        a    (ilin  ,icol+3) = -1.0_JPRB * lh_m    (ichan,klayer) 
+        ab_tl (iband   ,icol+2) = -1.0_JPRB * lh_p_tl (ichan,klayer) 
+        ab    (iband   ,icol+2) = -1.0_JPRB * lh_p    (ichan,klayer) 
+
+        ab_tl (iband-1 ,icol+3) = -1.0_JPRB * lh_m_tl (ichan,klayer) 
+        ab    (iband-1 ,icol+3) = -1.0_JPRB * lh_m    (ichan,klayer) 
 
         b_tl (ilin  ) = bh_tl (ichan,klayer) - bh_tl (ichan,jlayer)
         b    (ilin  ) = bh    (ichan,klayer) - bh    (ichan,jlayer)
 
-!* From upward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
-        a_tl (ilin+1,icol  ) = lh_m_tl (ichan,jlayer) * ztmp + lh_m (ichan,jlayer) * ztmp_tl
-        a    (ilin+1,icol  ) = lh_m    (ichan,jlayer) * ztmp
+        !* From upward fluxes at i-th interface (@ level=dz for jlayer == level=0 for klayer)
+        ab_tl (iband+3 ,icol  ) = lh_m_tl (ichan,jlayer) * ztmp + lh_m (ichan,jlayer) * ztmp_tl
+        ab    (iband+3 ,icol  ) = lh_m    (ichan,jlayer) * ztmp
 
-        a_tl (ilin+1,icol+1) = lh_p_tl (ichan,jlayer) / ztmp - lh_p (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
-        a    (ilin+1,icol+1) = lh_p    (ichan,jlayer) / ztmp
+        ab_tl (iband+2 ,icol+1) = lh_p_tl (ichan,jlayer) / ztmp - lh_p (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
+        ab    (iband+2 ,icol+1) = lh_p    (ichan,jlayer) / ztmp
 
-        a_tl (ilin+1,icol+2) = -1.0_JPRB * lh_m_tl (ichan,klayer) 
-        a    (ilin+1,icol+2) = -1.0_JPRB * lh_m    (ichan,klayer) 
+        ab_tl (iband+1 ,icol+2) = -1.0_JPRB * lh_m_tl (ichan,klayer) 
+        ab    (iband+1 ,icol+2) = -1.0_JPRB * lh_m    (ichan,klayer) 
 
-        a_tl (ilin+1,icol+3) = -1.0_JPRB * lh_p_tl (ichan,klayer) 
-        a    (ilin+1,icol+3) = -1.0_JPRB * lh_p    (ichan,klayer) 
+        ab_tl (iband   ,icol+3) = -1.0_JPRB * lh_p_tl (ichan,klayer) 
+        ab    (iband   ,icol+3) = -1.0_JPRB * lh_p    (ichan,klayer) 
+
+        if(icol < ndim-3) then
+          ab_tl (iband-1,icol+4) = 0.0_JPRB 
+          ab    (iband-1,icol+4) = 0.0_JPRB 
+        endif
 
         b_tl (ilin+1) = bh_tl (ichan,jlayer) - bh_tl (ichan,klayer)
         b    (ilin+1) = bh    (ichan,jlayer) - bh    (ichan,klayer)
-     end do
+      end do
 
-!* From boundary conditions at bottom of the atmosphere with r_sfc=1-e_sfc
-     ztmp    = (2.0_JPRB - scatt_aux % ems_bnd (ichan)) * scatt_aux % lambda (ichan,nlevels) / &
-      & scatt_aux % h (ichan,nlevels)
-     ztmp_tl =   -1.0_JPRB * scatt_aux_tl % ems_bnd (ichan)  * scatt_aux    % lambda (ichan,nlevels) / &
-      & scatt_aux    % h (ichan,nlevels) &
+      !* From boundary conditions at bottom of the atmosphere with r_sfc=1-e_sfc
+      ztmp    = (2.0_JPRB - scatt_aux % ems_bnd (ichan)) * scatt_aux % lambda (ichan,nlevels) / &
+        & scatt_aux % h (ichan,nlevels)
+      ztmp_tl =   -1.0_JPRB * scatt_aux_tl % ems_bnd (ichan)  * scatt_aux    % lambda (ichan,nlevels) / &
+        & scatt_aux    % h (ichan,nlevels) &
              & + (2.0_JPRB - scatt_aux    % ems_bnd (ichan)) * scatt_aux_tl % lambda (ichan,nlevels) / &
              &scatt_aux    % h (ichan,nlevels) &
              & - (2.0_JPRB - scatt_aux    % ems_bnd (ichan)) * scatt_aux    % lambda (ichan,nlevels) * &
              & scatt_aux_tl % h (ichan,nlevels) &
              & /( scatt_aux % h (ichan,nlevels) * scatt_aux % h (ichan,nlevels) )
 
-     a_tl (1,1) = scatt_aux_tl % ems_bnd (ichan) - ztmp_tl
-     a    (1,1) = scatt_aux    % ems_bnd (ichan) - ztmp
+      ab_tl (iband+1,1) = scatt_aux_tl % ems_bnd (ichan) - ztmp_tl
+      ab    (iband+1,1) = scatt_aux    % ems_bnd (ichan) - ztmp
 
-     a_tl (1,2) = scatt_aux_tl % ems_bnd (ichan) + ztmp_tl
-     a    (1,2) = scatt_aux    % ems_bnd (ichan) + ztmp
+      ab_tl (iband,2) = scatt_aux_tl % ems_bnd (ichan) + ztmp_tl
+      ab    (iband,2) = scatt_aux    % ems_bnd (ichan) + ztmp
 
-     b_tl (1) = scatt_aux_tl % ems_bnd (ichan) * (profiles    (iprof) % skin % t - scatt_aux    % b0 (iprof,nlevels)) &
+      ab_tl (iband-1,3) = 0.0_JPRB
+      ab    (iband-1,3) = 0.0_JPRB
+
+      b_tl (1) = scatt_aux_tl % ems_bnd (ichan) * (profiles    (iprof) % skin % t - scatt_aux    % b0 (iprof,nlevels)) &
             & + scatt_aux    % ems_bnd (ichan) * (profiles_tl (iprof) % skin % t - scatt_aux_tl % b0 (iprof,nlevels)) &
             & - scatt_aux_tl % ems_bnd (ichan) * bh (ichan,nlevels) &
             & + (2.0_JPRB - scatt_aux % ems_bnd (ichan)) * bh_tl (ichan,nlevels) 
-     b (1)    = scatt_aux % ems_bnd (ichan) * (profiles (iprof) % skin % t - scatt_aux % b0 (iprof,nlevels)) &
+      b (1)    = scatt_aux % ems_bnd (ichan) * (profiles (iprof) % skin % t - scatt_aux % b0 (iprof,nlevels)) &
             & + (2.0_JPRB - scatt_aux % ems_bnd (ichan)) * bh    (ichan,nlevels)  
 
-!* From boundary conditions at top of the atmosphere 
-     ztmp    = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
-     ztmp_tl = (scatt_aux_tl % lambda (ichan,mcly) * scatt_aux    % dz (iprof,mcly) &
+      !* From boundary conditions at top of the atmosphere 
+      ztmp    = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
+      ztmp_tl = (scatt_aux_tl % lambda (ichan,mcly) * scatt_aux    % dz (iprof,mcly) &
             & + scatt_aux    % lambda (ichan,mcly) * scatt_aux_tl % dz (iprof,mcly)) * ztmp 
 
-     a_tl (ndim,ndim-1) = lh_p_tl (ichan,mcly) * ztmp + lh_p (ichan,mcly) * ztmp_tl
-     a    (ndim,ndim-1) = lh_p    (ichan,mcly) * ztmp
+      ab_tl (iband+3,ndim-2) = 0.0_JPRB  
+      ab    (iband+3,ndim-2) = 0.0_JPRB  
 
-     a_tl (ndim,ndim  ) = lh_m_tl (ichan,mcly) / ztmp - lh_m (ichan,mcly) * ztmp_tl /( ztmp * ztmp)
-     a    (ndim,ndim  ) = lh_m    (ichan,mcly) / ztmp
+      ab_tl (iband+2,ndim-1) = lh_p_tl (ichan,mcly) * ztmp + lh_p (ichan,mcly) * ztmp_tl
+      ab    (iband+2,ndim-1) = lh_p    (ichan,mcly) * ztmp
 
-     b_tl (ndim) = ftop_tl (ichan) - scatt_aux_tl % bn (iprof,mcly) - bh_tl (ichan,mcly)
-     b    (ndim) = ftop    (ichan) - scatt_aux    % bn (iprof,mcly) - bh    (ichan,mcly)
+      ab_tl (iband+1,ndim  ) = lh_m_tl (ichan,mcly) / ztmp - lh_m (ichan,mcly) * ztmp_tl /( ztmp * ztmp)
+      ab    (iband+1,ndim  ) = lh_m    (ichan,mcly) / ztmp
 
-!* Solve equations A * DX = B, forward          
-     do jj = 1, ndim
-        do ii = max(1,jj-ku), min(ndim,jj+kl)
-           ab (kl+ku+ii-jj+1,jj) = a (ii,jj)
+      b_tl (ndim) = ftop_tl (ichan) - scatt_aux_tl % bn (iprof,mcly) - bh_tl (ichan,mcly)
+      b    (ndim) = ftop    (ichan) - scatt_aux    % bn (iprof,mcly) - bh    (ichan,mcly)
+
+      !* Solve equations A * DX = B, forward          
+#ifdef _RTTOV_ECMWF     
+      call dgbf   (ab, ldab, ndim, kl, ku, ipiv)                     
+#else
+      call dgbtrf (ndim, ndim, kl, ku, ab, ldab, ipiv, info)                  
+#endif
+
+      dx (1:ndim) = b (1:ndim)
+     
+#ifdef _RTTOV_ECMWF     
+      call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)     
+#else
+      call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
+#endif
+
+      !* Solve equations A * DX = B, tangent-linear     
+
+      ! Following code replaces this:     
+      !  dx_tl (:) = b_tl (:) - matmul (a_tl, dx)
+      ! since we are now working with "general band matrix representation" (see ESSL manuals) 
+      ! and sparse a_tl has been replaced with packed ab_tl
+      dx_tl(1:ndim) = b_tl(1:ndim)
+      do jj = 1, ndim
+        do ii = max(1_jpim,jj-ku), min(ndim,jj+kl)
+          dx_tl(jj) = dx_tl(jj) - ab_tl(kl+ku+jj-ii+1,ii) * dx(ii)
         end do
-     end do
+      end do
 
 #ifdef _RTTOV_ECMWF     
-     call dgbf   (ab, ldab, ndim, kl, ku, ipiv)         
-     if (info /= 0) write (NULERR,*) ' DGBF boundary_conditions: ', info                   
+      call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx_tl)                       
 #else
-     call dgbtrf (ndim, ndim, kl, ku, ab, ldab, ipiv, info)                  
-#endif
-
-     dx (:) = b (:)
-     
-#ifdef _RTTOV_ECMWF     
-     call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)     
-     if (info /= 0) write (NULERR,*) ' DGBS boundary_conditions: ', info
-#else
-     call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
-#endif
-
-!* Solve equations A * DX = B, tangent-linear          
-     dx_tl (:) = b_tl (:) - matmul (a_tl, dx)
-
-#ifdef _RTTOV_ECMWF     
-     call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx_tl)    
-     if (info /= 0) write (NULERR,*) ' DGBTRS boundary_conditions: ', info                     
-#else
-     call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx_tl, ndim, info)
+      call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx_tl, ndim, info)
 #endif
      
-!* Decompose D+ and D-
-     do ilayer = 2, ndim, 2
+      !* Decompose D+ and D-
+      do ilayer = 2, ndim, 2
         jlayer = nlevels - ilayer / 2 + 1
         
         dp_tl (ichan,jlayer) = dx_tl (ilayer-1)
         dp    (ichan,jlayer) = dx    (ilayer-1)
         dm_tl (ichan,jlayer) = dx_tl (ilayer  )
         dm    (ichan,jlayer) = dx    (ilayer  )
-     end do
+      end do
 
     endif
   end do
 
-  deallocate (a, b, dx, a_tl, b_tl, dx_tl, ab, ipiv)
+  deallocate (b, dx, b_tl, dx_tl, ab, ab_tl, ipiv)
  
-  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS_TL',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS_TL',1_jpim,zhook_handle)
 
 End subroutine rttov_boundaryconditions_tl

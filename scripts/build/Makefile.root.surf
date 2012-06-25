@@ -1,0 +1,10 @@
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHSURF    := $(CCRD)/surf
+
+VPATH         := $(CCPATHSURF)/function $(CCPATHSURF)/interface \
+$(CCPATHSURF)/module $(CCPATHIFSAUX)/module \
+$(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include
+
+CCEXCLUDE     := build offline
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/surf

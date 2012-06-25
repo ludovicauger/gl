@@ -20,7 +20,7 @@ pitem=uitm   ! default=no processing
 
   ! for observed value or biascor, return speed or direction.
 
-if ((iitmloc==idval).or.(iitmloc==ibcor)) then
+if ((iitmloc==idval).or.(iitmloc==ibcor) .or. (itm==80) .or. (itm==90)) then
   if ((uitm==rindef).or.(vitm==rindef)) then
     pitem=rindef
     return

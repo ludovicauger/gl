@@ -1,6 +1,4 @@
 MODULE SPECTRAL_ARP_MOD
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Author.
 !   -------
@@ -13,19 +11,34 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE SPECTRAL_FIELDS_MOD
 USE SPECTRAL_FIELDS_DATA,ONLY: MYMS, LELAM, MYLEVS
 USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
 PRIVATE
-PUBLIC SPECTRAL_ARP, ALLOCATE_ARP, DEALLOCATE_ARP, SET_ARP, SET_ARP2D, EVOLVE_ARP
+PUBLIC SPECTRAL_ARP, ALLOCATE_ARP, DEALLOCATE_ARP, SET_ARP, SET_ARP2D, EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
 
 TYPE SPECTRAL_ARP
   !
   !   spectral field sf containing the current state of the auto-regressive process
   !
   TYPE(SPECTRAL_FIELD) :: SF
+  !
+  !   spectral field sf containing the current state of sum of the 
+  !   auto-regressive processes and switch if this should be activated
+  !
+  LOGICAL              :: LSUM
+  TYPE(SPECTRAL_FIELD) :: SFSUM
+  !
+  !   master seed that generates all other seeds
+  !
+  INTEGER(KIND=JPIM)   :: ISEED0
+  !
+  !   initial master seed that generates all other seeds (set by allocate_arp only)
+  !
+  INTEGER(KIND=JPIM)   :: ISEED0T0
   !
   !   seeds (global variable) for local randomNumberStreams
   !     (depending on [level] spherical harmonics index and field
@@ -44,11 +57,13 @@ TYPE SPECTRAL_ARP
   REAL(KIND=JPRB),          DIMENSION(:,:,:), POINTER :: sdev3d
   !   
   !   switch for clipping and
-  !   amplitude for clipping the noise/AR1 as function of [level,] total wavenumber and field
+  !   amplitude for clipping the noise (aclip) and for clipping the AR1 (aclipar) as function of [level,] total wavenumber and field
   !
   LOGICAL :: LCLIP
   REAL(KIND=JPRB),          DIMENSION(:,:),   POINTER :: aclip2d
   REAL(KIND=JPRB),          DIMENSION(:,:,:), POINTER :: aclip3d
+  REAL(KIND=JPRB),          DIMENSION(:,:),   POINTER :: aclipar2d
+  REAL(KIND=JPRB),          DIMENSION(:,:,:), POINTER :: aclipar3d
   !
   !   correlation between successive steps as function of [level,] total wavenumber and field
   !
@@ -61,25 +76,24 @@ END TYPE SPECTRAL_ARP
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE ALLOCATE_ARP(ydarp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib,kseed,ldclip)
+SUBROUTINE ALLOCATE_ARP(ydarp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib,kseed,ldclip,ldsum)
 
 TYPE (SPECTRAL_ARP), INTENT(OUT) :: ydarp
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, ks1d, kgrib(ks3d+ks2d), kseed
-LOGICAL, OPTIONAL :: ldclip
+LOGICAL, OPTIONAL :: ldclip, ldsum
 
 INTEGER(KIND=JPIM) :: inflevg,inflevl,ispec2,ispec2g
 INTEGER(KIND=JPIM) :: js, jfld, jl, il
 INTEGER(KIND=JPIM) :: jm, im, ijsg, ijs, jnx, ilenx
 INTEGER(KIND=JPIM) :: jjj
-LOGICAL            :: llclip
+LOGICAL            :: llclip, llsum
 
-TYPE(randomNumberStream) :: yl_seeds
-REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: zseed
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:ALLOCATE_ARP',0,ZHOOK_HANDLE)
+
 !
 !    initial checks
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:ALLOCATE_ARP',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   CALL ABOR1('LAM version of allocate_arp not implemented yet.')
 ENDIF
@@ -89,12 +103,26 @@ ELSE
   LLCLIP=.FALSE.
 ENDIF
 YDARP%LCLIP=LLCLIP
+
+IF (PRESENT(LDSUM)) THEN
+  LLSUM=LDSUM
+ELSE
+  LLSUM=.FALSE.
+ENDIF
+YDARP%LSUM=LLSUM
+
+YDARP%ISEED0=kseed
+YDARP%ISEED0T0=kseed ! first seed, not changed by set_seed_arp
 !
 !   allocate the spectral field component and
 !        initialize AR(1) with 0.
 !
 CALL ALLOCATE_SPEC(ydarp%sf,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib)
 ydarp%sf = 0.0_JPRB
+IF (LLSUM) THEN
+  CALL ALLOCATE_SPEC(ydarp%sfsum,ksmax,kmsmax,min(1,ks3d),min(1,ks2d),min(1,ks1d),kgrib)
+  ydarp%sfsum = 0.0_JPRB
+ENDIF
 !
 !   some shortcuts
 !
@@ -107,32 +135,95 @@ ispec2g=ydarp%sf%nspec2g
 !
 ALLOCATE(ydarp%ISEED2D(          0:ksmax, ks2d))
 ALLOCATE(ydarp%ISEED3D( inflevg, 0:ksmax, ks3d))
-!
-!   generate seeds (global)
-!
-CALL INITIALIZE_RANDOM_NUMBERS( KSEED, YL_SEEDS )
-if (ks2d>0) then
-  ALLOCATE(ZSEED( (ksmax+1)*KS2D ))
-  CALL UNIFORM_DISTRIBUTION (ZSEED, YL_SEEDS)
-  YDARP%ISEED2D= FLOOR(RESHAPE(ZSEED, (/(ksmax+1), KS2D /) ) * (HUGE(1_JPIM)-1))
-  DEALLOCATE(ZSEED)
-endif
-if (ks3d>0) then
-  ALLOCATE(ZSEED( INFLEVG*(ksmax+1)*KS3D ))
-  CALL UNIFORM_DISTRIBUTION (ZSEED, YL_SEEDS)
-  YDARP%ISEED3D= FLOOR(RESHAPE(ZSEED, (/INFLEVG, ksmax+1, KS3D /) ) * (HUGE(1_JPIM)-1))
-  DEALLOCATE(ZSEED)
-endif
 !   allocate the random streams
 !     (local to each task)
 !
 if (ks2d>0) ALLOCATE(YDARP%RS2D(         ydarp%sf%nump, KS2D) )
 if (ks3d>0) ALLOCATE(YDARP%RS3D(INFLEVL, ydarp%sf%nump, KS3D) )
 !
-!   initialise the random streams for 2D fields
+!   initialize random streams with master seed
+!
+call set_seed_arp( ydarp, kseed)
+!
+!   allocate arrays for standard deviation and correlation time scale
 !
 IF (ks2d>0) THEN
-  DO JFLD=1, KS2D
+  ALLOCATE( ydarp%sdev2d( 0:ksmax, ks2d ))
+  ALLOCATE( ydarp%phi2d(  0:ksmax, ks2d ))
+  IF (llclip) THEN
+    ALLOCATE(ydarp%aclip2d(0:ksmax, ks2d ))
+    ALLOCATE(ydarp%aclipar2d(0:ksmax, ks2d ))
+  ENDIF
+ENDIF
+IF (ks3d>0) THEN
+  ALLOCATE( ydarp%sdev3d(inflevg,0:ksmax, ks3d ))
+  ALLOCATE( ydarp%phi3d( inflevg,0:ksmax, ks3d ))
+  IF (llclip) THEN 
+    ALLOCATE( ydarp%aclip3d(inflevg,0:ksmax, ks3d ))
+    ALLOCATE( ydarp%aclipar3d(inflevg,0:ksmax, ks3d ))
+  ENDIF
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:ALLOCATE_ARP',1,ZHOOK_HANDLE)
+END SUBROUTINE allocate_arp
+!
+!
+!
+SUBROUTINE SET_SEED_ARP(ydarp,kseed)
+
+TYPE (SPECTRAL_ARP), INTENT(OUT) :: ydarp
+INTEGER(KIND=JPIM), INTENT(IN) ::  kseed
+
+INTEGER(KIND=JPIM) :: inflevg,inflevl,ispec2,ispec2g
+INTEGER(KIND=JPIM) :: js, jfld, jl, il, ISMAX,is2d,is3d
+INTEGER(KIND=JPIM) :: jm, im, ijsg, ijs, jnx, ilenx
+INTEGER(KIND=JPIM) :: jjj
+LOGICAL            :: llclip
+
+TYPE(randomNumberStream) :: yl_seeds
+REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: zseed
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_SEED_ARP',0,ZHOOK_HANDLE)
+
+!
+!    initial checks
+!
+IF (LELAM) THEN
+  CALL ABOR1('LAM version of allocate_arp not implemented yet.')
+ENDIF
+YDARP%ISEED0=kseed
+!
+!   some shortcuts
+!
+inflevg=ydarp%sf%nflevg
+inflevl=ydarp%sf%nflevl
+ispec2 =ydarp%sf%nspec2
+ispec2g=ydarp%sf%nspec2g
+ismax  =ydarp%sf%nsmax
+is2d   =ydarp%sf%ns2d
+is3d   =ydarp%sf%ns3d
+!
+!   generate seeds (global)
+!
+CALL INITIALIZE_RANDOM_NUMBERS( KSEED, YL_SEEDS )
+if (is2d>0) then
+  ALLOCATE(ZSEED( (ismax+1)*IS2D ))
+  CALL UNIFORM_DISTRIBUTION (ZSEED, YL_SEEDS)
+  YDARP%ISEED2D= FLOOR(RESHAPE(ZSEED, (/(ismax+1), IS2D /) ) * (HUGE(1_JPIM)-1))
+  DEALLOCATE(ZSEED)
+endif
+if (is3d>0) then
+  ALLOCATE(ZSEED( INFLEVG*(ismax+1)*IS3D ))
+  CALL UNIFORM_DISTRIBUTION (ZSEED, YL_SEEDS)
+  YDARP%ISEED3D= FLOOR(RESHAPE(ZSEED, (/INFLEVG, ismax+1, IS3D /) ) * (HUGE(1_JPIM)-1))
+  DEALLOCATE(ZSEED)
+endif
+!
+!   (re-)initialise the random streams for 2D fields
+!
+IF (is2d>0) THEN
+  DO JFLD=1, IS2D
     DO jm=1,ydarp%sf%nump
       im=myms(jm)
       CALL INITIALIZE_RANDOM_NUMBERS( ydarp%iseed2d(im,jfld), ydarp%rs2d(jm, jfld))
@@ -142,8 +233,8 @@ ENDIF
 !
 !   initialise the random streams for 3D fields
 !
-IF (ks3d>0) THEN
-  DO jfld=1, ks3d
+IF (is3d>0) THEN
+  DO jfld=1, is3d
     DO jm=1,ydarp%sf%nump
       im=myms(jm)
       DO jl=1,ydarp%sf%nflevl
@@ -153,22 +244,11 @@ IF (ks3d>0) THEN
     ENDDO
   ENDDO
 ENDIF
-!
-!   allocate arrays for standard deviation and correlation time scale
-!
-IF (ks2d>0) THEN
-  ALLOCATE( ydarp%sdev2d( 0:ksmax, ks2d ))
-  ALLOCATE( ydarp%phi2d(  0:ksmax, ks2d ))
-  IF (llclip) ALLOCATE(ydarp%aclip2d(0:ksmax, ks2d ))
-ENDIF
-IF (ks3d>0) THEN
-  ALLOCATE( ydarp%sdev3d(inflevg,0:ksmax, ks2d ))
-  ALLOCATE( ydarp%phi3d( inflevg,0:ksmax, ks2d ))
-  IF (llclip) ALLOCATE( ydarp%aclip3d(inflevg,0:ksmax, ks2d ))
-ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:ALLOCATE_ARP',1,ZHOOK_HANDLE)
-END SUBROUTINE allocate_arp
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_SEED_ARP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SET_SEED_ARP
+  
 !
 !
 !
@@ -180,7 +260,10 @@ TYPE (SPECTRAL_ARP), INTENT(INOUT) :: ydarp
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:DEALLOCATE_ARP',0,ZHOOK_HANDLE)
-call deallocate_spec( ydarp%sf )
+CALL deallocate_spec( ydarp%sf )
+IF (ydarp%lsum) THEN
+  CALL deallocate_spec( ydarp%sfsum )
+ENDIF
 
 IF (ASSOCIATED( YDARP%ISEED2D )) DEALLOCATE(YDARP%ISEED2D)
 IF (ASSOCIATED( YDARP%ISEED3D )) DEALLOCATE(YDARP%ISEED3D)
@@ -193,6 +276,9 @@ IF (ASSOCIATED( YDARP%SDEV3D  )) DEALLOCATE(YDARP%SDEV3D)
 
 IF (ASSOCIATED( YDARP%ACLIP2D  )) DEALLOCATE(YDARP%ACLIP2D)
 IF (ASSOCIATED( YDARP%ACLIP3D  )) DEALLOCATE(YDARP%ACLIP3D)
+
+IF (ASSOCIATED( YDARP%ACLIPAR2D  )) DEALLOCATE(YDARP%ACLIPAR2D)
+IF (ASSOCIATED( YDARP%ACLIPAR3D  )) DEALLOCATE(YDARP%ACLIPAR3D)
 
 IF (ASSOCIATED( YDARP%PHI2D   )) DEALLOCATE(YDARP%PHI2D)
 IF (ASSOCIATED( YDARP%PHI3D   )) DEALLOCATE(YDARP%PHI3D)
@@ -211,8 +297,12 @@ TYPE (SPECTRAL_ARP), INTENT(INOUT) :: ydarp
 REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN) :: sdev2d, phi2d
 REAL(KIND=JPRB), DIMENSION(:,:),   OPTIONAL, INTENT(IN) :: aclip2d
 
+INTEGER(KIND=JPIM) :: jn , js
+REAL(KIND=JPRB)    :: zphi_fac0, zphi
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP2D',0,ZHOOK_HANDLE)
+
 ydarp%sdev2d=sdev2d
 ydarp%phi2d =phi2d
 if (present(aclip2d)) then
@@ -223,7 +313,19 @@ else
   endif
 endif
 
+
+if (ydarp%lclip) then
+  do js=lbound(ydarp%sdev2d,dim=2), ubound(ydarp%sdev2d,dim=2)
+    do jn=lbound(ydarp%sdev2d,dim=1), ubound(ydarp%sdev2d,dim=1)
+      zphi=ydarp%phi2d( jn, js)
+      zphi_fac0 = 1._JPRB / SQRT( 1._JPRB - zphi*zphi)
+      ydarp%aclipar2d(jn,js) = zphi_fac0 * ydarp%aclip2d(jn,js)
+    enddo
+  enddo
+endif
+
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP2D',1,ZHOOK_HANDLE)
+
 END SUBROUTINE set_arp2d
 !
 !
@@ -239,8 +341,12 @@ REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(IN) :: sdev3d, phi3d
 REAL(KIND=JPRB), DIMENSION(:,:),    OPTIONAL,INTENT(IN) :: aclip2d
 REAL(KIND=JPRB), DIMENSION(:,:,:),  OPTIONAL,INTENT(IN) :: aclip3d
 
+INTEGER(KIND=JPIM) :: jn , js, jlev
+REAL(KIND=JPRB)    :: zphi_fac0, zphi
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP',0,ZHOOK_HANDLE)
+
 ydarp%sdev2d=sdev2d; ydarp%sdev3d=sdev3d
 ydarp%phi2d =phi2d;  ydarp%phi3d =phi3d
 if (present(aclip2d)) then
@@ -250,6 +356,17 @@ else
     ydarp%aclip2d=10._JPRB * ydarp%sdev2d
   endif
 endif
+
+if (ydarp%lclip) then
+  do js=lbound(ydarp%sdev2d,dim=2), ubound(ydarp%sdev2d,dim=2)
+    do jn=lbound(ydarp%sdev2d,dim=1), ubound(ydarp%sdev2d,dim=1)
+      zphi=ydarp%phi2d( jn, js)
+      zphi_fac0 = 1._JPRB / SQRT( 1._JPRB - zphi*zphi)
+      ydarp%aclipar2d(jn,js) = zphi_fac0 * ydarp%aclip2d(jn,js)
+    enddo
+  enddo
+endif
+
 if (present(aclip3d)) then
   ydarp%aclip3d=aclip3d
 else
@@ -258,9 +375,21 @@ else
   endif
 endif
 
-IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP',1,ZHOOK_HANDLE)
-END SUBROUTINE set_arp
+if (ydarp%lclip) then
+  do js=lbound(ydarp%sdev3d,dim=3), ubound(ydarp%sdev3d,dim=3)
+    do jn=lbound(ydarp%sdev3d,dim=2), ubound(ydarp%sdev3d,dim=2)
+      do jlev=lbound(ydarp%sdev3d,dim=1), ubound(ydarp%sdev3d,dim=1)
+        zphi=ydarp%phi3d(jlev, jn, js)
+        zphi_fac0 = 1._JPRB / SQRT( 1._JPRB - zphi*zphi)
+        ydarp%aclipar3d(jlev,jn,js) = zphi_fac0 * ydarp%aclip3d(jlev,jn,js)
+      enddo
+    enddo
+  enddo
+endif
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE set_arp
 !
 !
 !
@@ -348,7 +477,7 @@ DO jstep=1, isteps
           !   clipping of AR(1)
           !
           IF (ydarp%lclip) THEN
-            zlimit=ydarp%aclip2d( jn, jfld )
+            zlimit=ydarp%aclipar2d( jn, jfld )
             ydarp%sf%sp2d( inm, jfld ) = MAX(-zlimit, MIN(zlimit,ydarp%sf%sp2d( inm, jfld )))
           ENDIF
         ENDDO
@@ -377,7 +506,7 @@ DO jstep=1, isteps
             !   clipping of AR(1)
             !
             IF (ydarp%lclip) THEN
-              zlimit=ydarp%aclip3d( ilev, jn, jfld )
+              zlimit=ydarp%aclipar3d( ilev, jn, jfld )
               ydarp%sf%sp3d( jlev, inm, jfld ) = MAX(-zlimit, MIN(zlimit,ydarp%sf%sp3d( jlev, inm, jfld )))
             ENDIF
           ENDDO ! JLEV
@@ -392,7 +521,58 @@ DEALLOCATE(ZNAR3D)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP',1,ZHOOK_HANDLE)
 end SUBROUTINE evolve_arp
+!
+!
+!
+SUBROUTINE sum_arps(ydarp)
+! ----------------------------------------------------------------------
+! sum autoregressive processes
+! ----------------------------------------------------------------------
+TYPE (SPECTRAL_ARP),          INTENT(INOUT) :: ydarp
+!
+!   local variables
+!
+INTEGER(KIND=JPIM) :: jmloc, im,jir,jn, inm
+INTEGER(KIND=JPIM) :: js,jl,jf,ispec2,iflevl
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SUM_ARPS',0,ZHOOK_HANDLE)
+
+IF (.NOT.ydarp%lsum) THEN
+  CALL abor1('ydarp%lsum has to be true in order to use sum_arps.')
+ENDIF
+
+ispec2=ydarp%sf%nspec2
+iflevl=ydarp%sf%NFLEVL
+
+if (ydarp%sf%ns2d > 0) then
+  ydarp%sfsum%sp2d(1:ispec2,1)=ydarp%sf%sp2d(1:ispec2,1)
+endif
+
+!yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
+DO jf=2,ydarp%sf%NS2D
+  DO js=1,ispec2
+    ydarp%sfsum%sp2d(js,1) = ydarp%sfsum%sp2d(js,1) + ydarp%sf%sp2d(js,jf)
+  ENDDO
+ENDDO
+!yt!$OMP END PARALLEL DO
+
+if (ydarp%sf%ns3d > 0) then
+  ydarp%sfsum%sp3d(1:iflevl,1:ispec2,1)=ydarp%sf%sp3d(1:iflevl,1:ispec2,1)
+endif
+!yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js,jl)
+DO jf=2,ydarp%sf%ns3d
+  DO js=1,ispec2
+    DO jl=1,iflevl
+      ydarp%sfsum%sp3d(jl,js,1) = ydarp%sfsum%sp3d(jl,js,1) + ydarp%sf%sp3d(jl,js,jf)
+    ENDDO
+  ENDDO
+ENDDO
+!yt!$OMP END PARALLEL DO
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SUM_ARPS',1,ZHOOK_HANDLE)
+
+end SUBROUTINE sum_arps
 
 ! ------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
-#!/bin/ksh
-#compile_setup              version:  20030317
+:
+#compile_setup              version:  20051031
 set  -exv
 #=======================================================================
 #
@@ -148,9 +148,7 @@ if [[ "\$tasklist" = "" ]] ; then
 fi
 
 if [[ "\$proj" = odb ]] ; then
-  if [[ "\$MKCMARPL" = true ]] ; then
-    tasklist=\`echo \$tasklist | perl -pe 's/\bECMASCR\b//'\`
-  fi
+  tasklist=\`echo \$tasklist | perl -pe 's/\bECMASCR\b//'\`
   if [[ "\$ERAFS" = false ]] ; then
     tasklist=\`echo \$tasklist | perl -pe 's/\bPREODB\b//'\`
   fi

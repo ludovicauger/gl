@@ -1,5 +1,5 @@
 SUBROUTINE SUPAVARC(KULOUT)
-#ifdef DOC
+
 !     Purpose.
 !     --------
 !**   Interface.
@@ -20,7 +20,7 @@ SUBROUTINE SUPAVARC(KULOUT)
 !        Original : 01-05-10
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

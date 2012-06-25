@@ -1,15 +1,5 @@
 SUBROUTINE EINCLI9
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON  
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !**** *EINCLI9*
 
 !     PURPOSE.
@@ -56,24 +46,29 @@ USE YOMLUN   , ONLY : NULOUT
 !                        phased EINCLIR kept for older versions
 !        Modified 04-11-30 Cleaning pre29
 !        Modified 05-04-07 by D. Giard : new call to EBICLI
-!        
+!     ------------------------------------------------------------------
 
-#endif
-                          
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON
+USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: JPBX
-INTEGER(KIND=JPIM) :: JPBY
-INTEGER(KIND=JPIM) :: JPNCH
-
-PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
-
-#ifdef DOC
-!     JPBY : Extra-latitudes 
+!     JPBY : Extra-latitudes
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
 !     JPNCH: Number of fields to be processed.
-#endif
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+INTEGER(KIND=JPIM) :: JPNCH
+PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
@@ -91,6 +86,7 @@ CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
 LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH),LLPAC(JPNCH)
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
@@ -99,11 +95,11 @@ LOGICAL :: LLIMST, LLDATA, LLOPEN
 #include "einter2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
 
 !     Constants
 

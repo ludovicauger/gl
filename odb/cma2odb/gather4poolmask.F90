@@ -281,8 +281,8 @@ do jpool=1,nmypools
     new%next => g4p
     g4p => new
   else
-    write(0,*)'***Warning in GATHER4POOLMASK: Pool#',ipoolno,&
-     & ' on PE#',ODBMP_myproc,' is empty: iret=',iret 
+!   write(0,*)'***Warning in GATHER4POOLMASK: Pool#',ipoolno,&
+!    & ' on PE#',ODBMP_myproc,' is empty: iret=',iret 
   endif
 
   CALL putdb('GATHER4POOLMASK', iversion, iret, &

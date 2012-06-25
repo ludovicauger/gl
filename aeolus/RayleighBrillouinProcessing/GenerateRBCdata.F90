@@ -21,6 +21,7 @@ program GenerateRBCdata
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !     25-Feb-2008  D. Tan       New FixedHeader.System and MPH.Proc_Center
   !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
+  !     04-Sep-2009  D. Tan       added r8_ precision to some constants
   !
   !  #]
   !  #[ Modules used
@@ -239,10 +240,10 @@ program GenerateRBCdata
        if (error_flag .ne. no_error) &
             call program_abort(error_flag,"read_TentiSpectrum")
        DO iP=1,nP
-         RBC%RBC_DS%P_Grid(iP)=INT(Pgrid(iP)*1.e2,IntAul)
+         RBC%RBC_DS%P_Grid(iP)=INT(Pgrid(iP)*1.e2_r8_,IntAul)
        ENDDO
        DO iT=1,nT
-         RBC%RBC_DS%T_Grid(iT)=INT(Tgrid(iT)*1.e2,IntAus)
+         RBC%RBC_DS%T_Grid(iT)=INT(Tgrid(iT)*1.e2_r8_,IntAus)
        ENDDO
        DO ifr=1,nfr
          RBC%RBC_DS%F_Gridtmp(ifr)=INT(freqtmp(ifr),IntAd)
@@ -408,8 +409,8 @@ program GenerateRBCdata
   T_min          = minval(REAL(RBC%RBC_DS%T_Grid)*1.e-2_r8_) ! in [K]
   T_max          = maxval(REAL(RBC%RBC_DS%T_Grid)*1.e-2_r8_) ! in [K]
   !
-  Laser_Freq_Offset_Start       = minval(REAL(RBC%RBC_DS%F_FP,FAdoxy))*1.e-6 ! in [Mhz]
-  Laser_Freq_Offset_Stop        = maxval(REAL(RBC%RBC_DS%F_FP,FAdoxy))*1.e-6 ! in [Mhz]
+  Laser_Freq_Offset_Start       = minval(REAL(RBC%RBC_DS%F_FP,FAdoxy))*1.e-6_r8_ ! in [Mhz]
+  Laser_Freq_Offset_Stop        = maxval(REAL(RBC%RBC_DS%F_FP,FAdoxy))*1.e-6_r8_ ! in [Mhz]
   Total_Num_of_Observations     = 0
   Total_Num_of_Measurements     = 0
   Total_Num_of_Reference_Pulses = 0

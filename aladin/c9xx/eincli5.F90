@@ -1,23 +1,5 @@
 SUBROUTINE EINCLI5
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : NTSTAGP
-USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
- & NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,&
- & EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,SVEG     ,&
- & SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBG    ,&
- & SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,SDEPX    ,&
- & SARGN    ,SARGX    ,SSABN    ,SSABX    ,SRSMN    ,&
- & SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N    ,LZ0THER
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON
-USE YOMGC    , ONLY : GELAM    ,GELAT
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
-#ifdef DOC
 !**** *EINCLI5*
 
 !     PURPOSE
@@ -123,8 +105,26 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !     D. Giard 04-09-15 cleaning
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     F. Taillefer 09-06-02 add LZ0THER
+!------------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMGEM   , ONLY : NTSTAGP
+USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
+ & NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,&
+ & EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,SVEG     ,&
+ & SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBG    ,&
+ & SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,SDEPX    ,&
+ & SARGN    ,SARGX    ,SSABN    ,SSABX    ,SRSMN    ,&
+ & SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N    ,LZ0THER
+USE YOMCST   , ONLY : RPI      ,RG
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -188,6 +188,8 @@ LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
  & LLEMI, LLIMST, LLITP, LLLAI, LLMSK, LLOPEN, &
  & LLRSM, LLSAB, LLVEG, LLVEGC, LLVGX, LLZ0V  
 
+!------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
@@ -195,11 +197,11 @@ LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
 #include "eleci.intfb.h"
 
 !------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
 
 !     1.1 Miscellaneous
 

@@ -4,8 +4,8 @@
 
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
-# QSUB -lM %MEM_ARCH%Mb
 # @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -17,20 +17,81 @@
 %include <setup.h>
 %include <mars.h>
 
+epsnens=${EPSNENS:=0}
+ERF=%FCLENGTH:"$ERF"%
+EPSCHUNKS=%EPSCHUNKS:$EPSNENS%
+EPSARCHGRP=%EPSARCHGRP:1%
+epsoverlap=%EPSOVERLAP:0%
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+chmod u+x $TMPDIR/*
+
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 
 stream=${STREAM:=da}
-ensemble=""
+number=""
 diag=""
 iter=""
+
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+INIDATE=$inidate
+if [[ $HC_REFDATE != 0 ]] ; then
+  stream=dahc
+  refdate="REFDATE=$HC_REFDATE,"
+  if [ %STREAM:EFHC% = "ENFH" ] ; then
+     refdate="hdate=$inidate,"
+     INIDATE=$HC_REFDATE
+  fi
+fi
+epsnlegs=${EPSNLEGS:=0}
+
 if [ $type = cf ] ; then
-  ensemble="ensemble=0,"
+  number="number=0,"
   stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=%STREAM:EFHC%
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efho
+    fi
+  else
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efov
+    fi
+  fi
 elif [ $type = pf ] ; then 
-  ensemble="ensemble=1/TO/${EPSNENS},"
+  begin=$((EPSARCHGRP*EPSCHUNKS-EPSCHUNKS+1))
+  end=$((EPSARCHGRP*EPSCHUNKS))
+  if [[ $end -gt $EPSNENS ]]; then
+    end=$EPSNENS
+  fi
+  number="number=${begin}/TO/${end},"
   stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=%STREAM:EFHC%
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efho
+    fi
+  else
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efov
+    fi
+  fi
+elif [ $type = cv ] ; then
+  number="number=1/TO/2,"
+  stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=enfh
+  fi
 elif [ $type = sf ] ; then
   stream=sf
   iter="iter=$SENSITER,"
@@ -66,9 +127,32 @@ cd $FDBDIR/$TASK
 
 #========================================================================= 
 
+. gems_setup
+
+if [[ $LGHG = true ]] ; then
+  ghgt=${ghg_pl}
+else
+  ghgt=""
+fi
+if [[ $LGRG = true ]] ; then
+  grgt=${grg_pl}
+else
+  grgt=""
+fi
+if [[ $LAERO = true ]] ; then
+  aerot=${aero_pl}
+else
+  aerot=""
+fi
+if [[ $LTRAC = true ]] ; then
+  tract=${trac_pl}
+else
+  tract=""
+fi
+
 extr1=""
 [ "$D3GGEXTRAPPT" != "0" ] &&  extr1="/$D3GGEXTRAPPT"
-ggparam="${D3GGFIELDST}$extr1"
+ggparam="${D3GGFIELDST}$extr1$ghgt$grgt$aerot$tract"
 extr2=""
 [ "$D3SHEXTRAPPT" != "0" ] &&  extr2="/$D3SHEXTRAPPT"
 shparam="$D3SHFIELDST$extr2"
@@ -98,11 +182,23 @@ do
     steps=`echo $steps | nawk -F/ "{ for( i=$((begin+1));i<$ee;i++ ) { if( i > NF ) break; printf(\"%%d/\",\\$i); } }"`
     steps=`echo $steps | sed -e 's/\/$//'`
     begin=$((begin+CHUNKS))
+  elif [[ $epsoverlap != 0 ]] ; then
+    EPSBRF_B=%EPSBRF_B:0%
+    EPSERF_B=%EPSERF_B:0%
+    EPSBRF_C=%EPSBRF_C:0%
+    EPSERF_C=%EPSERF_C:0%
+    steps=`echo "$EPSBRF_B $PPFRQ $EPSERF_B" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
+    if [[ $EPSNLEGS = 3 ]] ; then
+      steps2=`echo "$EPSBRF_C $PPFRQ $EPSERF_C" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
+      steps="$steps$steps2"
+    fi
+    steps=`echo $steps | sed -e 's/\/$//'`
+    begin=$((end+1))
   else
     steps=`echo "$BRF $PPFRQ $CHUNKS $ERF" | nawk '{ for( i=0;i<=$3;i++ ) { if( ($1+i*$2) > $4 ) break; printf("%%d/",$1+i*$2); } }'`
     steps=`echo $steps | sed -e 's/\/$//'`
-    BRF=$((BRF + PPFRQ*(CHUNKS+1) ))
-    begin=$((begin+CHUNKS+1))
+    BRF=$((BRF + PPFRQ*CHUNKS ))
+    begin=$((begin+CHUNKS))
     end=$((ERF/PPFRQ))
   fi
 
@@ -110,21 +206,22 @@ do
 
     marsgen << EOF > marsshell${i}
 verb,
+        $MARS_DIRECTIVES
         class   = ${CLASS},
         type    = ${type},
         stream  = ${stream},
-        $ensemble
+        $number
         repres  = sh,
         levtype = pt,
         step    = ${steps},
+        $refdate
         $iter
         $diag
-        expver  = "${EXPVER}",
+        expver  = ${EXPVER},
         time    = ${inihour},
-        date    = ${inidate},
+        date    = ${INIDATE},
         level   = ${THETA},
         param   = ${shparam},
-        resol   = ${RESOL},
         fdb_retrieve@database=fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
@@ -138,18 +235,20 @@ EOF
 
     marsgen << EOF > marsshellgg${i}
 verb,
+        $MARS_DIRECTIVES
         class   = ${CLASS},
         type    = ${type},
         stream  = ${stream},
-        $ensemble
+        $number
         repres  = gg,
         levtype = pt,
         step    = ${steps},
+        $refdate
         $iter
         $diag
-        expver  = "${EXPVER}",
+        expver  = ${EXPVER},
         time    = ${inihour},
-        date    = ${inidate},
+        date    = ${INIDATE},
         level   = ${THETA},
         param   = ${ggparam},
         fdb_retrieve@database=$fdbprefix fdb,

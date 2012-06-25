@@ -1,5 +1,5 @@
 :           
-#satmon_monitor     version:  20040827
+#satmon_monitor     version:  20100120
 set -eux
 set -v
 #===============================================================================
@@ -51,6 +51,17 @@ set -v
 #  20030408  sts-Jonathan Smith   Add in data file name for AIRS mode
 #  20040723  Gerald van der Grijn   Add in data file name for EARS mode
 #  20040729  Antje Dethof:   Add data file name for mode o3knmi
+#  20050421  Gerald van der Grijn: Added data file names for modes 'tcwv' and
+#                                  'dmsprainy' for rain affected microwave data
+#  20050822  Vanda Costa Bechtold:   Add data file name for mode o3msg
+#  20060427  Gerald van der Grijn: Added data file name for mode gpsro
+#  20070200  Gerald van der Grijn: Added mode 'iasi'
+#  20080429  Mohamed DAHOUI: Added TCWV and RAINY data from AMSRE, TMI and SSMIS
+#  20080704  Mohamed DAHOUI: Added MERIS TCWV
+#  20090511  Mohamed DAHOUI: Added scatterometer data
+#  20090518  Mohamed DAHOUI: Added windsat data
+#  20090708  Mohamed DAHOUI: Added soil moisture data
+#  20100111  Mohamed DAHOUI: Added iras, mwhs, mwts data
 #
 #===============================================================================
 set +v
@@ -84,7 +95,9 @@ set +v
 
 # More preparations
 ISELCH=`echo $ISEL_CHAN | sed "s/,/ /g"`  # Some editing 
+CODETYPE=${CODETYPE:=-9999}
 L_BCOR_EXT=${L_BCOR_EXT:=false}
+L_ALLSKY=${L_ALLSKY:=false}
 
 [[ ${LGEO_MONTHLY} = false && ${LGEO_WEEKLY} = false ]] && L_GEO=false
 if [[ ${L_GEO} = false ]] ; then
@@ -113,6 +126,7 @@ fi
 
 TSLOT_H=${TSLOT_H:-6}                           # Length of monitoring interval
 ENDTIME_C=$( newdate $CALLTIME +$(($PERIOD /2)) )
+#ENDTIME_C=$( newdate $CALLTIME +$(($PERIOD-WINDOW_OFFSET_4D)) )
 ENDTIME_C=$( newdate $ENDTIME_C -$((${TSLOT_H} /2)) )
 STARTTIME_C=$( newdate $ENDTIME_C -$(($PERIOD - ${TSLOT_H})) )
 
@@ -131,15 +145,16 @@ cd $WORKDIR
 if [[ ${DATA_SOURCE} = @(ECMA|CCMA) ]] ; then
   dbname=$(ksh_get_dbname ${DATA_SOURCE})
   cd $dbname
-  export ODB_STATIC_LINKING=1
   export ODB_SRCPATH_${DATA_SOURCE}=$(pwd)
   export ODB_DATAPATH_${DATA_SOURCE}=$(pwd)
   export IOASSIGN=$(ksh_get_ioassign $(pwd) ${DATA_SOURCE})
+  # Enable "super-cheap" R/O access to ODB
+  [[ ! -d dca ]] || export ODB_IO_METHOD=5
 fi
 
-if [[ $MODE = airs ]] ; then
-  rm -f airs_ch
-  ln -s $XDATA/sat/airs_ch  airs_ch
+if [[ $MODE = @(airs|iasi) ]] ; then
+  rm -f ${MODE}_ch
+  ln -s $XDATA/sat/${MODE}_ch  ${MODE}_ch
 fi
 
 #----------------------------------------------------------------------------
@@ -169,20 +184,37 @@ while (( $COUNT < ${#SATIDS[*]} )) ; do
     # Data file name
     #----------------
     case "$MODE" in
-      geos|noaa|dmsp|ears)   if [[ ${TSLOT_H} = 1 ]] ; then
+      geos|noaa|ears|pacrars)
+                        if [[ ${TSLOT_H} = 1 ]] ; then
                           FILE_INPUT=biasprep_${MODE}_${ID}.$MIDTIME.d
                         else
                           FILE_INPUT=biasprep_${MODE}_${ID}.${CALLTIME}_all.d
                         fi;;
+      dmsp)
+                        if [[ ${DATA_SOURCE} = cracked_fb ]] ; then
+                          if [[ ${TSLOT_H} = 1 ]] ; then
+                            FILE_INPUT=biasprep_${MODE}_${ID}.$MIDTIME.d
+                          else
+                            FILE_INPUT=biasprep_${MODE}_${ID}.${CALLTIME}_all.d
+                          fi
+			else
+                          FILE_INPUT=${WORKDIR}/dmsp_data_${ID}_${EXPVER}_${BASETIME}.dat
+			fi;;
+      tcwv|tcwvtmi|tcwvamsre|tcwvssmis|meris) FILE_INPUT=${WORKDIR}/tcwv_data_${SATID}_${EXPVER}_${BASETIME}.dat;;
+      dmsprainy|rainyamsre|rainytmi|rainyssmis) FILE_INPUT=${WORKDIR}/dmsprainy_data_${SATID}_${EXPVER}_${BASETIME}.dat;;     
+      gpsro)            FILE_INPUT=${WORKDIR}/gpsro_data_${SATID}_${EXPVER}_${BASETIME}.dat;;
       o3|pwc|temp)      FILE_INPUT=fbreo3${CALLTIME}_o3_temp_pwc;;
       o3knmi)           FILE_INPUT=fbreo3${CALLTIME}_o3knmi;;
+      o3msg)            FILE_INPUT=fbreo3${CALLTIME}_o3msg;;
       amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
-                        if [[ ${DATA_SOURCE} = cracked_fb ]] ; then
-                          FILE_INPUT=${WORKDIR}/PVfbstats_bin_${SATIDS[$COUNT]}
-                        else
-                          FILE_INPUT=${WORKDIR}/amv_data_${SATID}_${EXPVER}_${BASETIME}.dat
-                        fi;;  
-      airs) 	        FILE_INPUT=${WORKDIR}/airs_data_${EXPVER}_${BASETIME}.dat;;
+                        FILE_INPUT=${WORKDIR}/amv_data_0_${SATID}_${EXPVER}_${BASETIME}.dat;;  
+      dbamv_speed|dbamv_vd|dbamv_u|dbamv_v|dbamv_dir) 
+                        FILE_INPUT=${WORKDIR}/amv_data_1_${SATID}_${EXPVER}_${BASETIME}.dat;;  
+      scatt_speed|scatt_vd|scatt_u|scatt_v|scatt_dir) 
+                        FILE_INPUT=${WORKDIR}/scatt_data_0_${SATID}_${EXPVER}_${BASETIME}.dat;;  
+      airs|iasi|iras|mwts|mwhs)        FILE_INPUT=${WORKDIR}/${MODE}_data_${SATID}_${EXPVER}_${BASETIME}.dat;;
+      amsre|tmi|ssmi|ssmis|windsat)  FILE_INPUT=${WORKDIR}/${MODE}_data_${ID}_${EXPVER}_${BASETIME}.dat;;
+      slmoist) FILE_INPUT=${WORKDIR}/slmoist_data_${SATID}_${EXPVER}_${BASETIME}.dat;;
     esac
 
     # Prepare namelist entry for pressure levels (if required)
@@ -202,11 +234,13 @@ while (( $COUNT < ${#SATIDS[*]} )) ; do
 &input
  satellite=${SATID}
  sensor=${SENSOR}
+ codetype=${CODETYPE}
  file_in='${FILE_INPUT}'
  expver='${EXPVER}'
  class_sat='${CLASS_SATNAMES}'
  mode='${MODE}'
  l_bcor_ext=.${L_BCOR_EXT}.
+ l_allsky=.${L_ALLSKY}.
  l_odb=.${L_ODB:-false}.
 /
 &sel_lev
@@ -244,12 +278,9 @@ while (( $COUNT < ${#SATIDS[*]} )) ; do
  nsurf=${NSURF:-3}
  isel_surf=${ISEL_SURF:-1,2,3}
 /
-&sel_flag
- nflag=${NFLAG:-8}
- isel_flag=${ISEL_FLAG:-1,2,3,4,5,6,7,8}
-/
-&sel_satqc
- isel_satqc=${ISEL_SATQC:-0}
+&sel_flaghist
+ nflaghist=${NFLAGHIST:-8}
+ isel_flaghist=${ISEL_FLAGHIST:-1,2,3,4,5,6,7,8}
 /
 &geo_means
  lgeo_obs=.${LGEO_OBS:-true}.
@@ -261,11 +292,23 @@ while (( $COUNT < ${#SATIDS[*]} )) ; do
  lgeo_an_rms=.${LGEO_AN_RMS:-true}.
  lgeo_bcor_rms=.${LGEO_BCOR_RMS:-false}.
 /
+&sel_flaggeo
+ nflaggeo=${NFLAGGEO:-8}
+ isel_flaggeo=${ISEL_FLAGGEO:-1,2,3,4,5,6,7,8}
+/
 &hov_lat
  lhov_obs=.${LHOV_OBS:-true}.
  lhov_fg_dep=.${LHOV_FG_DEP:-true}.
  lhov_an_dep=.${LHOV_AN_DEP:-true}.
  lhov_bcor=.${LHOV_BCOR:-false}.
+ lhov_obs_rms=.${LHOV_OBS_RMS:-true}.
+ lhov_fg_rms=.${LHOV_FG_RMS:-true}.
+ lhov_an_rms=.${LHOV_AN_RMS:-true}.
+ lhov_bcor_rms=.${LHOV_BCOR_RMS:-false}.
+/
+&sel_flaghov
+ nflaghov=${NFLAGHOV:-8}
+ isel_flaghov=${ISEL_FLAGHOV:-1,2,3,4,5,6,7,8}
 /
 END_INPUT
 
@@ -501,7 +544,7 @@ END_INPUT
       fi
 
       # rm *.nc files which are not needed anymore
-      rm -f *${IDTMP}.nc
+      rm -f *_${IDTMP}.nc
    
     done
   fi
@@ -515,7 +558,7 @@ END_INPUT
 
   # Check if input file is there. Exit if it isn't.
   #------------------------------------------------
-  filethere=`ls -t -1 ${FILE_INPUT}/` || filethere=no
+  filethere=`ls -t -1 ${FILE_INPUT}` || filethere=no
   if [[ $filethere = no ]] ; then
      print "WARNING: No input file for MODE=$MODE, SATID=${SATID}, BASETIME=${BASETIME}!!!"
      exit 0
@@ -552,7 +595,6 @@ END_INPUT
         cp ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.${HH}.nc  geo_week_${IDTMP}.nc
       else
         cp ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.nc        geo_week_${IDTMP}.nc
-        ls -la 
       fi
     fi
 
@@ -562,7 +604,7 @@ END_INPUT
     # Do the MONITORING 
     IERR=0
     sat_monitor < sat_monitor.$MODE.$MIDTIME.inp  || \
-      { echo "ERROR - sat_monitor failed " ; IERR=$(($IERR+1)) ; }
+     { echo "ERROR - sat_monitor failed " ; IERR=$(($IERR+1)) ; }
 
     # send mail and abort in case of error  
     if [[ $IERR -ne 0 ]] ; then
@@ -576,7 +618,6 @@ END_INPUT
         HH=$(echo $MIDTIME | cut -c9-10)
         mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.${HH}.nc
       else
-        ls -la 
         mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.nc
       fi
     fi
@@ -609,4 +650,4 @@ done
 
 rm -f sat_monitor.$MODE.*.inp
 
-exit
+#exit

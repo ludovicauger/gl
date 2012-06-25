@@ -41,6 +41,10 @@ cat  >$TMPDIR/bufr2odb  <<\_eof_bufr2odb
 %include <bufr2odb>
 _eof_bufr2odb
 
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
 cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
@@ -51,18 +55,17 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-CHECK_DIR $DATA/an
-
 %include <tmpdir.h>
 
 ln -s $WDIR/* .
 
 export NPES=%NPES%
+export NPES_AN=%NPES_ECMA%
 
 dbname=ECMA
 task=$(echo %TASK% | perl -pe 's/^b2o_//;')
 
-bufr2odb -l $dbname -t $task -s %NPOOLS% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
+bufr2odb -l $dbname -t $task -s %NPOOLS_ECMA% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
 
 ls -l 
 cd ..

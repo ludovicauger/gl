@@ -1,16 +1,5 @@
 SUBROUTINE EINCLI8
 
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,&
- & NDLON    , NDGLG
-USE YOMLUN   , ONLY : NULOUT
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
-
-#ifdef DOC
 !**** *EINCLI8*
 
 !     PURPOSE.
@@ -44,22 +33,27 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !        D. Giard 04-09-15 cleaning
 !S.Ivatek-Sahdan : 04-11-30 pre29 dbg IFLD not initialised
 !        D. Giard 05-04-07 new call to EBICLI
+!     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,&
+ & NDLON    , NDGLG
+USE YOMLUN   , ONLY : NULOUT
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER(KIND=JPIM) :: JPBX
-INTEGER(KIND=JPIM) :: JPBY
-
-PARAMETER (JPBX=2,JPBY=2)
-
-#ifdef DOC
-!     JPBY : Extra-latitudes 
+!     JPBY : Extra-latitudes
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
-#endif
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+PARAMETER (JPBX=2,JPBY=2)
 
 !  Initial and interpolated datasets
 REAL(KIND=JPRB),ALLOCATABLE :: ZA(:,:), ZB(:,:), ZC(:,:), ZRES(:)
@@ -78,6 +72,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES,&
 LOGICAL :: LLBIP(3),LLWRI(3),LLPAC(3)
 LOGICAL :: LLIMST, LLOP, LLOZ
 
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
@@ -86,11 +81,11 @@ LOGICAL :: LLIMST, LLOP, LLOZ
 #include "einter2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI8',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI8',0,ZHOOK_HANDLE)
 
 !     1.1 ARPEGE and data files
 

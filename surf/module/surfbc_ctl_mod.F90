@@ -2,17 +2,18 @@ MODULE SURFBC_CTL_MOD
 CONTAINS
 SUBROUTINE SURFBC_CTL(KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
+ & PLAILC  ,PLAIHC  ,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE,&
  & PGEMU  ,PSNM1M ,PWLM1M ,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH, LDOCN_KPP,&      
  & KTVL   ,KTVH   ,KSOTY,&
- & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
+ & PCVL   ,PCVH ,PLAIL, PLAIH ,PWLMX  ,PFRTI)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOS_SOIL  , ONLY : RQSNCR   ,RWLMAX   ,RCIMIN ,RTHRFRTI, LESNCF
-USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
+USE YOS_SOIL  , ONLY : RQSNCR   ,RWLMAX   ,RCIMIN ,RTHRFRTI, LESN09
+USE YOS_VEG   , ONLY : RVCOV    ,RVLAI  ,LELAIV
 USE YOS_FLAKE , ONLY : LEFLAKE, RH_ICE_MIN_FLK
 USE YOS_OCEAN_ML , ONLY : LEOCML
 USE ABORT_SURF_MOD  
@@ -42,6 +43,8 @@ USE ABORT_SURF_MOD
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
 !     *PCVHC*        HIGH VEGETATION COVER (CLIMATE)                (0-1)
+!     *PLAILC*        LOW LAI (FROM CLIMATE FILE)                   m2/m2
+!     *PLAIHC*        HIGH LAI (FROM CLIMATE FILE)                  m2/m2
 !     *PLSM*         LAND-SEA MASK                                  (0-1)
 !     *PCI*          SEA-ICE FRACTION                               (0-1)
 !     *PCLAKE*       LAKE FRACTION                                  (0-1)
@@ -61,6 +64,8 @@ USE ABORT_SURF_MOD
 !     OUTPUT PARAMETERS (REAL):
 !     *PCVL*         LOW VEGETATION COVER  (CORRECTED)              (0-1)
 !     *PCVH*         HIGH VEGETATION COVER (CORRECTED)              (0-1)
+!     *PLAIL*         LOW LAI  (CORRECTED)                         (m2/m2)
+!     *PLAIH*         HIGH LAI (CORRECTED)                         (m2/m2)
 !     *PWLMX*        MAXIMUM SKIN RESERVOIR CAPACITY                kg/m**2
 !     *PFRTI*        TILE FRACTIONS                                 (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
@@ -88,6 +93,9 @@ USE ABORT_SURF_MOD
 !     E. Dutra/G. Balsamo  01-05-2008  Add lake tile / Allow sub-grid lake tile 
 !     Y. Takaya    ECMWF   07-10-2008  Add ocean mixed layer grids
 !     E. Dutra             21/11/2008  Couple snow deck with lake ice (recalculation of tile fractions )
+!     S. Boussetta/G.Balsamo May 2009 Add lai
+!     S. Boussetta/G.Balsamo 04-06-2009 2009 Added exp function for crops RCOV
+!     E. Dutta             16-11-2009  snow 2009 cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -106,6 +114,8 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PSOTY(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PSDOR(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVLC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVHC(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAILC(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAIHC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLSM(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCI(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PGEMU(:)
@@ -127,6 +137,8 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KSOTY(:)
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVL(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PCVH(:)
+REAL(KIND=JPRB),    INTENT(OUT) :: PLAIL(:)
+REAL(KIND=JPRB),    INTENT(OUT) :: PLAIH(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PWLMX(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PFRTI(:,:)
 
@@ -151,10 +163,29 @@ DO JL=KIDIA,KFDIA
   ZLICE(JL)=0.0_JPRB !*--> DECOUPLE SNOW DECK FROM LAKE ICE   
 ENDDO
  
+!         Overwrite LAI fields with look-up table values if LELAIV = .F.
+
+IF(LELAIV)THEN
+  DO JL=KIDIA,KFDIA
+    PLAIL(JL)=PLAILC(JL)
+    PLAIH(JL)=PLAIHC(JL)
+  ENDDO
+ELSE
+  DO JL=KIDIA,KFDIA
+    PLAIL(JL)=RVLAI(KTVL(JL))
+    PLAIH(JL)=RVLAI(KTVH(JL))
+  ENDDO
+ENDIF
+
 !         Correct fractions dependent on type
 
 DO JL=KIDIA,KFDIA
   PCVL(JL)=PCVLC(JL)*RVCOV(KTVL(JL))
+!  IF ((KTVL(JL)==1_JPIM).OR.(KTVL(JL)==10_JPIM)) THEN
+!    PCVL(JL)=PCVLC(JL)*(1.0_JPRB-EXP(-0.6_JPRB*PLAIL(JL)))
+!  ELSE
+!    PCVL(JL)=PCVLC(JL)*RVCOV(KTVL(JL))
+!  ENDIF
   PCVH(JL)=PCVHC(JL)*RVCOV(KTVH(JL))
 ENDDO
 
@@ -164,15 +195,15 @@ DO JL=KIDIA,KFDIA
   LDLAKE(JL)= LEFLAKE .AND. PCLAKE(JL) > 0.5_JPRB*(1.0_JPRB - PLSM(JL) ) 
   LDSICE(JL)=( .NOT.LDLAND(JL) .AND. .NOT.LDLAKE(JL) ) .AND.PCI(JL) > RCIMIN   
   LDNH(JL)=PGEMU(JL) > 0.0_JPRB
-  IF (.NOT.LESNCF) THEN 
+  IF (.NOT.LESN09) THEN 
     ZCVS(JL)=MAX(0._JPRB,MIN(1.0_JPRB,PSNM1M(JL)*RQSNCR))
   ELSE
     ZCVS(JL)=MAX(0._JPRB,MIN(1.0_JPRB,(100.0_JPRB*(PSNM1M(JL)/PRSNM1M(JL))*RQSNCR)))
   ENDIF
   PWLMX(JL)=RWLMAX*(1.0_JPRB-PCVL(JL)-PCVH(JL)&
-   & +PCVL(JL)*RVLAI(KTVL(JL))&
-   & +PCVH(JL)*RVLAI(KTVH(JL)))  
-  ZCVW(JL)=MIN(1.0_JPRB,PWLM1M(JL)/PWLMX(JL))
+   & +PCVL(JL)*PLAIL(JL)&
+   & +PCVH(JL)*PLAIH(JL))
+  ZCVW(JL)=MAX(0._JPRB,MIN(1.0_JPRB,PWLM1M(JL)/PWLMX(JL)))
   LDOCN_KPP(JL) = LEOCML .AND. ( .NOT. LDLAND(JL) .AND. .NOT. LDLAKE(JL) ) 
 ENDDO
 

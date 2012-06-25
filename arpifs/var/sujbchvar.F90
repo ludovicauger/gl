@@ -1,6 +1,5 @@
 SUBROUTINE SUJBCHVAR
 
-#ifdef DOC
 !**** *SUJBCHVAR* - Prepare coefficients of the change of
 !                   variable for the background constraint Jb
 
@@ -38,7 +37,6 @@ SUBROUTINE SUJBCHVAR
 !                         account for tropopause transition and introduce
 !                         RQS for tropopause transition of humidity sigmas.`
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1   ,ONLY  : JPIM     ,JPRB
 USE YOMHOOK    ,ONLY  : LHOOK,   DR_HOOK

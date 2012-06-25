@@ -1,19 +1,6 @@
 SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
  & PSPSP,PSPOR,LDINOR,LDSPOR)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,&
- & NSPEC2   ,NUMP       
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YOMSTA   , ONLY : STTEM
-USE YOMMP    , ONLY : MYLEVS   ,NPSP
-USE YOM_YGFL , ONLY : YQ       ,YGFL
-#ifdef DOC
-
 !**** *SUSPECG1*  - Initialize the spectral fields using artificial data
 
 !     Purpose.
@@ -52,7 +39,18 @@ USE YOM_YGFL , ONLY : YQ       ,YGFL
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,&
+ & NSPEC2   ,NUMP       
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMSTA   , ONLY : STTEM
+USE YOMMP    , ONLY : MYLEVS   ,NPSP
+USE YOM_YGFL , ONLY : YQ       ,YGFL
 
 IMPLICIT NONE
 

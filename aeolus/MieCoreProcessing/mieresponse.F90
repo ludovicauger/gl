@@ -25,7 +25,18 @@ module MieResponse
   !       14-Feb-2007 P. Poli     Remove tobs correction (now done in L1bP)
   !       03-Dec-2007 P. Poli     Re-introduce tobs correction (not done in L1bP)
   !       17-Jan-2008 J. de Kloe  changed all real constants to FAdoxy type
-  !       
+  !       09-Feb-2009 J. de Kloe  Change handling of detection chain offset.
+  !       18-Mar-2009 J. de Kloe  removed the ChoosenVerbosity parameter from some 
+  !                               functions in which it was not used to prevent 
+  !                               warnings issued by some g95 versions
+  !       15-Jul-2009 J. de Kloe  added optional InnerLoopIterations parameter
+  !                               to allow studying the inner loop properties
+  !       17-Jul-2009 J. de Kloe  fixed IterativeOptSearch to do the correct number
+  !                               of loops (to fix the issue reported in AE-IPF-60)
+  !       15-Jan-2010 D. Tan,     Weight_col20 in OffsetSubtraction
+  !       07-May-2010 J. de Kloe  added Weight_col20 to the interface of the
+  !                               ComputeMieResponse subroutine
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
@@ -66,28 +77,32 @@ contains
                                 NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
                                 Offset, OffsetSub, &
                                 PeakHeight, ValFlag, ResErr, &
-                                isMeas, NumIt, error_flag)
+                                isMeas, weight_col20, NumIt, error_flag, &
+                                InnerLoopIterations)
     !  #[
 
     ! A routine to process a single accd line in 8 steps as described
     ! in AE.TN.DLR.ACS-L1B.100306. 
     
     ! interface
-    integer,        intent(in) :: ChoosenVerbosity                       ! input
-    real(FAdoxy),   intent(in) :: StartFWHM,ResErrThresh,FWHMUpThresh    ! input
-    real(FAdoxy),   intent(in) :: FWHMLoThresh, PeakHeightUpThresh       ! input
-    real(FAdoxy),   intent(in) :: PeakHeightLoThresh,PeakLocThresh       ! input
-    real(FAdoxy),   intent(in) :: NonLinOptThresh                        ! input
-    integer(IntAs), intent(in) :: MaxItLorFit                            ! input
-    integer(IntAs), intent(in) :: MaxItNonLinOpt,NumSpecSubSamp          ! input
-    real(FAdoxy), intent(in), dimension(1:numUsefulACCDCols) :: tobs     ! input
-    real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd           ! input
-    logical,        intent(in) :: isMeas                                 ! input
+    integer,        intent(in) :: ChoosenVerbosity                    ! input
+    real(FAdoxy),   intent(in) :: StartFWHM,ResErrThresh,FWHMUpThresh ! input
+    real(FAdoxy),   intent(in) :: FWHMLoThresh, PeakHeightUpThresh    ! input
+    real(FAdoxy),   intent(in) :: PeakHeightLoThresh,PeakLocThresh    ! input
+    real(FAdoxy),   intent(in) :: NonLinOptThresh                     ! input
+    integer(IntAs), intent(in) :: MaxItLorFit                         ! input
+    integer(IntAs), intent(in) :: MaxItNonLinOpt,NumSpecSubSamp       ! input
+    real(FAdoxy), intent(in), dimension(1:numUsefulACCDCols) :: tobs  ! input
+    real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd        ! input
+    logical,        intent(in) :: isMeas                              ! input
+    real(FAdoxy),   intent(in) :: weight_col20                        ! input
     real(FAdoxy),   intent(out) :: PeakLoc,FWHM,Offset,OffsetSub, &
-                                   PeakHeight,ResErr                     ! output
-    logical,        intent(out) :: ValFlag                               ! output
-    integer(IntAs), intent(out) :: NumIt                                 ! output
-    integer(IntAs), intent(out) :: error_flag                            ! output
+                                   PeakHeight,ResErr                  ! output
+    logical,        intent(out) :: ValFlag                            ! output
+    integer(IntAs), intent(out) :: NumIt                              ! output
+    integer(IntAs), intent(out) :: error_flag                         ! output
+    ! optional output
+    integer, dimension(:), optional, intent(out) :: InnerLoopIterations 
 
     ! local variables
     real(FAdoxy)  :: PeakDiff
@@ -109,8 +124,10 @@ contains
     
     ValFlag = .false.
 
+    if (present(InnerLoopIterations)) InnerLoopIterations(:) = -1
+
     ! step 1
-    call OffsetSubtraction(accd,OffsetSub)
+    call OffsetSubtraction(accd,weight_col20,OffsetSub)
     ! Check step 1
     IF (ChoosenVerbosity .ge. VerbosityReport) THEN
        print *, "step 1"
@@ -180,7 +197,8 @@ contains
     END IF
     call IterativeOptSearch(StartFWHM, ResErrThresh, MaxItNonLinOpt, & 
                             NumSpecSubSamp, MaxItLorFit, NonLinOptThresh, &
-                            NumIt, FWHM, ResErr, ChoosenVerbosity)
+                            NumIt, FWHM, ResErr, ChoosenVerbosity,&
+                            InnerLoopIterations)
 
     ! Again compatibility with C++ Mie Core we should only add 2.0 here. 
     ! But as the L2B team needs this algorithm, we add 3.0 add correct for -1.0
@@ -237,19 +255,32 @@ contains
   end function isNearZero
     !  #] 
 
-  subroutine OffsetSubtraction(accd,offsetSub)
+  subroutine OffsetSubtraction(accd,weight_col20,offsetSub)
     !  #[
     ! A routine to subtract the offset as described 
-    ! in DPM, ADM-MA-52-1800.
+    ! in DPM, ADM-MA-52-1800, section 13.2.
     
     ! interface 
-    real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd      ! input
-    real(FAdoxy), intent(out)                          :: offsetSub ! output
+    real(FAdoxy), intent(in), &
+         dimension(1:numACCDCols) :: accd         ! input
+    real(FAdoxy), intent(in)      :: weight_col20 ! input
+    real(FAdoxy), intent(out)     :: offsetSub    ! output
 
     ! no local variables
 
     ! Calculate offset using pixels 19, 20 
-    offsetSub = (accd(19) + accd(20)) / 2.0_FAdoxy
+    !offsetSub = (accd(19) + accd(20)) / 2.0_FAdoxy
+    
+    ! NOTE: this has changed for L1B v1.11/v5.00 files. 
+    ! Only column 20 does contain this offset now, 
+    ! so averaging should no longer be done
+    
+    ! see L1B v1.11 SRN: document 523330_v1_11.pdf
+    ! page 3-2, table item: CCN6 item 7; issue 449.
+    ! offsetSub = accd(20)
+
+    offsetSub = accd(20) * weight_col20 + &
+                accd(19) * ( 1._FAdoxy - weight_col20 )
 
     ! Subtract offset and fill local accd
     accdLocal = accd - offsetSub
@@ -337,8 +368,9 @@ contains
   end subroutine FindStartPeakLoc
     !  #] 
 
-  function SubSamplesf_j(x_i, peakHeight, FWHM, offset, y_j, NumSpecSubSamp, j , &
-                         ChoosenVerbosity) result (f_j)
+  function SubSamplesf_j(x_i, peakHeight, FWHM, offset, y_j, NumSpecSubSamp, j) &
+                        result (f_j)
+!                         ChoosenVerbosity) result (f_j)
     !  #[
     ! Function to calculate a single f_j as described in step 6
     ! of AE.TN.DLR.ACS-L1B.100306.
@@ -348,7 +380,7 @@ contains
     real(FAdoxy),    intent(in) :: x_i, peakHeight, FWHM, offset, y_j ! input
     integer(IntAs),  intent(in) :: NumSpecSubSamp                     ! input
     integer(IntAuc), intent(in) :: j                                  ! input 
-    integer,         intent(in) :: ChoosenVerbosity                   ! input  
+!    integer,         intent(in) :: ChoosenVerbosity                   ! input  ! not used
     real(FAdoxy)                :: f_j                                ! result  
 
     ! local variables 
@@ -405,7 +437,8 @@ contains
     !loop over array position j in accdLocal
     DO j = 3,18
        squares(j) = SubSamplesf_j(x_i_local, peakHeightLocal, StartFWHM, offsetLocal, &
-                                  accdLocal(j), NumSpecSubSamp, j,ChoosenVerbosity )
+                                  accdLocal(j), NumSpecSubSamp, j )
+!                                  accdLocal(j), NumSpecSubSamp, j,ChoosenVerbosity )
     END DO
     ! do square of addends
     squares(3:18) = squares(3:18) * squares(3:18) 
@@ -417,7 +450,8 @@ contains
 
   subroutine IterativeOptSearch(StartFWHM, ResErrThresh, MaxItNonLinOpt, & 
                                 NumSpecSubSamp, MaxItLorFit, NonLinOptThresh, &
-                                NumIt, FWHM, ResErr, ChoosenVerbosity)
+                                NumIt, FWHM, ResErr, ChoosenVerbosity,&
+                                InnerLoopIterations)
     !  #[
     ! Iterative optimization search as described in step 6
     ! of AE.TN.DLR.ACS-L1B.100306.
@@ -429,6 +463,8 @@ contains
     integer,        intent(in)  :: ChoosenVerbosity                        ! input
     real(FAdoxy),   intent(out) :: FWHM,ResErr                             ! output
     integer(IntAs), intent(out) :: NumIt                                   ! output
+    ! optional output
+    integer, dimension(:), optional, intent(out) :: InnerLoopIterations 
 
     ! local variables
     real(FAdoxy), dimension(1:numACCDCols)    :: fieldf_j, fieldf_jsquare, f_jy_j
@@ -445,7 +481,8 @@ contains
     dummy0 = 0.0_FAdoxy
     DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(SUM(com), dummy1, StartFWHM, dummy0, dummy0, &
-                                   NumSpecSubSamp, j, ChoosenVerbosity)
+                                   NumSpecSubSamp, j )
+!                                   NumSpecSubSamp, j, ChoosenVerbosity)
     END DO
 
     ! Loop over alternating linear/non-linear approach
@@ -460,14 +497,15 @@ contains
     com = com - 3.0_FAdoxy
 
     DO WHILE ((tmpResError .GT. ResErrThresh) .AND. &
-              (NumIt .LE. MaxItLorFit))
+              (NumIt .LT. MaxItLorFit))
 
       ! calculate f_j for every pixel; f_j is coded to
       ! work on original com position, so (locally) add 3.0  
       tmpcom = SUM(com)  + 3.0_FAdoxy
       DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(tmpcom, dummy1, tmpFWHM, dummy0, dummy0, &
-                                   NumSpecSubSamp, j, ChoosenVerbosity)
+                                   NumSpecSubSamp, j )
+!                                   NumSpecSubSamp, j, ChoosenVerbosity)
       END DO
       ! prepare linear equation system
       fieldf_jsquare(3:18) = fieldf_j(3:18) * fieldf_j(3:18)
@@ -514,8 +552,13 @@ contains
 
       ! Call simplex routine
 
-      call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                   MaxItNonLinOpt, ChoosenVerbosity) 
+      if (present(InnerLoopIterations)) then
+         call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
+                      MaxItNonLinOpt, ChoosenVerbosity,InnerLoopIterations(NumIt+1)) 
+      else
+         call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
+                      MaxItNonLinOpt, ChoosenVerbosity)
+      end if
 
       ! Find best new vertice in array of vertices
       call findGoodWorst(funcvalues, good, worse, worst)
@@ -538,7 +581,8 @@ contains
     !  #] 
 
   subroutine simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                     MaxItNonLinOpt, ChoosenVerbosity) 
+                     MaxItNonLinOpt, ChoosenVerbosity,&
+                     InnerLoopIterations) 
     !  #[
     ! Nelder/Mead algorithm
     
@@ -548,6 +592,7 @@ contains
     integer,        intent(in) :: ChoosenVerbosity                ! input 
     real(FAdoxy), dimension(1:3,1:2), intent(inout) :: vertices   ! input/output
     real(FAdoxy), dimension(1:3),     intent(inout) :: funcvalues ! input/output
+    integer, optional, intent(out) :: InnerLoopIterations ! optional output
 
     ! local variables 
     integer(IntAuc)               :: good, worse, worst, conv, it 
@@ -622,6 +667,8 @@ contains
       END IF
     END DO 
            
+    if (present(InnerLoopIterations)) InnerLoopIterations = it
+
   end subroutine simplex
     !  #]
 

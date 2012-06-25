@@ -1,15 +1,5 @@
 SUBROUTINE SUGRIDUA(KFILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMGFL   , ONLY : GFL 
-
-#ifdef DOC
-
 !**** *SUGRIDUA*  - Initialize grid-point fields (GFL) from FA file
 
 !     Purpose.
@@ -60,7 +50,14 @@ USE YOMGFL   , ONLY : GFL
 !        Y. Seity 04-11-16 Initialisation of TKE for AROME
 !        Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
 !------------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOMGFL   , ONLY : GFL 
 
 IMPLICIT NONE
 

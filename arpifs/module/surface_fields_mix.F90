@@ -44,7 +44,14 @@ MODULE SURFACE_FIELDS_MIX
 !        S. Serrar (17 Jul 2007) methane surface fields pointers
 !        Y. Takaya (?? Nov 2008): add ocean mixed layer model fields
 !        A. Alias  (07 Aug 2009) move field Nudging mask from group VCLIA to VARSF
-
+!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!        H. Hersbach (04-Dec-2009): 10m-neutral wind and friction velocity,
+!                                   introduce YDUPD, SETPERTOVAL in GPOPEN
+!        S. Boussetta/G.Balsamo (May 2009): add high/low vegetation LAI pointer (LAIH/LAIL)
+!        Y. Takaya/P. de Rosnay May 2010: SSS for SMOS
+!        R. Forbes (01-Mar-2010): Added TCRW,TCSW diagnostics
+!        JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
+!        T. Wilhelmsson (25 Mar 2010) add 6 hourly min/max fields
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +66,7 @@ SAVE
 #include "abor1.intfb.h"
 !     -------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMAXSFLDS=500 ! Max number of fields in individual group  !KPP
+INTEGER(KIND=JPIM), PARAMETER :: JPMAXSFLDS=600 ! Max number of fields in individual group  !KPP
 INTEGER(KIND=JPIM), PARAMETER :: JPMAXSTRAJ=100 ! Dimension of NSTRAJGRIB
 INTEGER(KIND=JPIM) :: NSURF=0              ! Number of surf var.
 INTEGER(KIND=JPIM) :: NSURFL=0             ! Number of surf flds (fields*levels)
@@ -138,6 +145,9 @@ INTEGER(KIND=JPIM) :: ICODES(JPMAXSFLDS)
 INTEGER(KIND=JPIM) :: ICOUNT
 END TYPE TYPE_SFL_COMM
 
+! Information on status of tl perturbations
+TYPE(TYPE_SFL_COMM) :: YDUPD
+
 ! Group specific type definitions
 
 ! * Group SB=SOILB: soil prognostic quantities for the different reservoirs
@@ -195,6 +205,8 @@ END TYPE TYPE_SFL_CLS
 TYPE TYPE_SFL_WAVES
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YWS(:)
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHAR      ! Charnock parameter as modified by the wave model.
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YUSTOKES   ! U-component of the surface Stokes drift.
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YVSTOKES   ! V-component of the surface Stokes drift.
 END TYPE TYPE_SFL_WAVES
 
 ! * Group WW=WAM: surface prognostic quantities over sea (used by WAM):
@@ -248,11 +260,14 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YSIG    ! characteristic orographic slope
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALBSF  ! soil shortwave albedo
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YLAN    ! fraction of land
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSST    ! (open) sea surface temperature
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSS    ! sea surface salinity
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YLZ0H   ! logarithm of roughness length for heat
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCVL    ! low vegetation cover
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCVH    ! high vegetation cover
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTVL    ! low vegetation type
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTVH    ! high vegetation type
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YLAIL   ! low vegetation LAI
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YLAIH   ! high vegetation LAI
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSOTY   ! soil type
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCI     ! sea ice fraction
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YUCUR   ! U-component of the ocean current
@@ -366,6 +381,8 @@ END TYPE TYPE_SFL_VO3ABC
 ! * Group V2=VDIAGO2: 2-D climatological/diagnostic fields for an ocean mixed layer model (KPP):
 TYPE TYPE_SFL_VDIAGO2
 TYPE (TYPE_SURF_MTL_2D), POINTER :: YOCDEP  ! bottom layer depth
+TYPE (TYPE_SURF_MTL_2D), POINTER :: YUSTRC  ! taux clim.
+TYPE (TYPE_SURF_MTL_2D), POINTER :: YVSTRC  ! tauy clim.
 TYPE (TYPE_SURF_MTL_2D), POINTER :: YV2(:)  ! all
 END TYPE TYPE_SFL_VDIAGO2 
 
@@ -383,6 +400,8 @@ TYPE (TYPE_SURF_MTL_3D), POINTER :: YZO     ! depth of layer
 TYPE (TYPE_SURF_MTL_3D), POINTER :: YHO     ! depth of interface layer
 TYPE (TYPE_SURF_MTL_3D), POINTER :: YDO     ! layer thickness
 TYPE (TYPE_SURF_MTL_3D), POINTER :: YHO_INV ! 1 / YHO
+TYPE (TYPE_SURF_MTL_3D), POINTER :: YUOC    ! U velocity clim.
+TYPE (TYPE_SURF_MTL_3D), POINTER :: YVOC    ! V velocity clim.
 TYPE (TYPE_SURF_MTL_3D), POINTER :: YV3(:)  ! all
 END TYPE TYPE_SFL_VDIAGO3 
 
@@ -395,6 +414,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YBLD   !Boundary layer dissipation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSHF  !Surface sensible heat flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSLHF  !Surface latent heat flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YMSL   !Mean sea level pressure
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSP    !Surface pressure
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCC   !Total cloud cover
 TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10U   !U-wind at 10 m
 TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10V   !V-wind at 10 m
@@ -416,7 +436,11 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YMGWS  !Meridian gravity wave stress
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YGWD   !Gravity wave dissipation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YMX2T  !Maximum temperature at 2 m
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YMN2T  !Minimum temperature at 2 m
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YRO    !Runoff
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YMX2T6(:)  !Bins for maximum temperature at 2 m since last 6 hours
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YMN2T6(:)  !Bins for minimum temperature at 2 m since last 6 hours
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YRO    !Runoff (total)
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSRO   !Runoff surface
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSRO  !Runoff sub-surface
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALB   !(surface shortwave) albedo
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YIEWSS !Instantaneous surface zonal component of stress
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YINSSS !Instantaneous surface meridian component of stress
@@ -430,12 +454,16 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCW   !Total water content in a vertical colu
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCWV  !Total water vapor content in a vertical column
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCLW  !Total liquid water content in a vertical column
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCIW  !Total ice water content in a vertical column
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCRW  !Total rain water content in a vertical column
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCSW  !Total snow water content in a vertical column
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSRD  !Downward surface solar radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTRD  !Downward surface thermic radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YBLH   !Height of boundary layer
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSUND  !Sunshine duration
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPAR  !Surface downward PARadiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSUVB  !Surface downward UV-B radiation
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSFDIR !Surface total sky direct downward SW radiation
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSCDIR !Surface clear-sky direct downward SW radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCAPE  !Conv.avail.potential energy (CAPE)
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTSRC  !Top solar radiation clear sky
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTTRC  !Top thermal radiation clear sky
@@ -444,19 +472,28 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTRC  !Surface thermal radiation clear sky
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YES    !Evaporation of snow
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSMLT  !Snow melt
 TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10FG  !Wind gust at 10 m (max since previous pp)
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10FG6(:)  !Bins for wind gust at 10 m (max since last 6 hours)
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YLSPF  !Large scale precipitation fraction
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCO3  !Total ozone content in a vertical column
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVIMD  !Vertically integrated mass divergence
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPARC !Surface clear-sky parallel radiation
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTINC !TOA (top of atmosph?) incident solar radiation
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTINC !Top of atmosphere incident solar radiation
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCBASE !Cloud base level
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y0DEGL !Zero deg. level
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YVISIH !Horizontal visibility
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCGHG(:)  !Total column greenhouse gases
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCGRG(:)  !Total column reactive gases
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCTRAC(:) !Total column tracers
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YDNDZN !Minimum vertical refractivity gradient
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YDNDZA !Mean vertical refractivity gradient
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YDCTB  !Duct base height
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLB  !Trapping layer base height
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLT  !Trapping layer top height
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y100U      !100m zonal wind
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y100V      !100m meridional wind
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YZUST      !Friction velocity
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10NU      !10m zonal neutral wind
+TYPE(TYPE_SURF_MTL_2D),POINTER :: Y10NV      !10m meridional neutral wind
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YDNDZN     !Minimum vertical refractivity gradient
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YDNDZA     !Mean vertical refractivity gradient
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YDCTB      !Duct base height
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLB      !Trapping layer base height
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLT      !Trapping layer top height
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVD(:)
 END TYPE TYPE_SFL_VDIAG
 
@@ -724,7 +761,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SETUP_SFLP3',0,ZHOOK_HANDLE)
 IPTR = YDSC%IPTR
 IF(IPTR > YDSC%NUMFLDS) THEN
-  WRITE(NULERR,*) 'SURFACE FIELDS UNDER-DIMENSINED - GROUP ',&
+  WRITE(NULERR,*) 'SURFACE FIELDS UNDER-DIMENSIONED - GROUP ',&
    & YDSC%CGRPNAME,YDSC%NUMFLDS,KGRIB(1),CDNAME(1)
   CALL ABOR1('IPTR > YDSC%NUMFLDS')
 ENDIF
@@ -967,7 +1004,8 @@ END SUBROUTINE GPPOPER
 
 !=========================================================================
 
-SUBROUTINE GPOPER(CDACT,KBL,PSP_SB,PSP_SG,PSP_RR,PSP_CL,PSD_VF,PSD_VV,PSD_WS,YDCOM,PFIELD,PFIELD2)
+SUBROUTINE GPOPER(CDACT,KBL,PSP_SB,PSP_SG,PSP_RR,PSP_CL,PSP_OM,PSD_VF,PSD_VD,PSD_VV,PSD_WS,PSD_V2,PSD_V3,YDCOM,PFIELD,PFIELD2)
+
 !Operations on ALL surface groups
 CHARACTER(LEN=*),INTENT(IN)            :: CDACT
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KBL
@@ -975,9 +1013,13 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_SB(:,:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_SG(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_RR(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_CL(:,:)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_OM(:,:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_VF(:,:)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_VD(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_VV(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_WS(:,:)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_V2(:,:)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_V3(:,:,:)
 TYPE(TYPE_SFL_COMM),OPTIONAL,INTENT(INOUT)   :: YDCOM
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PFIELD(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PFIELD2(:,:)
@@ -1090,9 +1132,17 @@ ELSE
     IF(PRESENT(PSP_CL)) &
      & CALL GPOPER_2(CDACT,PSP_CL,YSP_CLD,YSP_CL%YCL,YDCOM,PFIELD,PFIELD2)
   ENDIF
+  IF(YSP_OMD%NDIM > 0) THEN
+    IF(PRESENT(PSP_OM)) &
+    & CALL GPOPER_3(CDACT,SP_OM(:,:,:,KBL),YSP_OMD,YSP_OM%YOM,YDCOM,PFIELD,PFIELD2)
+  ENDIF
   IF(YSD_VFD%NDIM > 0) THEN
     IF(PRESENT(PSD_VF)) &
      & CALL GPOPER_2(CDACT,PSD_VF,YSD_VFD,YSD_VF%YVF,YDCOM,PFIELD,PFIELD2)
+  ENDIF
+  IF(YSD_VDD%NDIM > 0) THEN
+    IF(PRESENT(PSD_VD)) &
+     & CALL GPOPER_2(CDACT,PSD_VD,YSD_VDD,YSD_VD%YVD,YDCOM,PFIELD,PFIELD2)
   ENDIF
   IF(YSD_VVD%NDIM > 0) THEN
     IF(PRESENT(PSD_VV)) &
@@ -1197,6 +1247,10 @@ ELSEIF(CDACT == 'SET1TOVAL') THEN
 ELSEIF(CDACT == 'SETALLTOVAL') THEN
   DO J=1,YDSC%NDIM
     PFLD(:,J) = YDCOM%VALUE
+  ENDDO
+ELSEIF(CDACT == 'SETPERTOVAL') THEN
+  DO J=1,YDSC%NUMFLDS
+    PFLD(:,YD(J)%MP) = YDCOM%VALUE
   ENDDO
 ELSEIF(CDACT == 'SETDEFAULT') THEN
   DO J=1,YDSC%NUMFLDS
@@ -1380,6 +1434,10 @@ ELSEIF(CDACT == 'SET1TOVAL') THEN
 ELSEIF(CDACT == 'SETALLTOVAL') THEN
   DO J=1,YDSC%NDIM
     PFLD(:,:,J) = YDCOM%VALUE
+  ENDDO
+ELSEIF(CDACT == 'SETPERTOVAL') THEN
+  DO J=1,YDSC%NUMFLDS
+    PFLD(:,:,YD(J)%MP) = YDCOM%VALUE
   ENDDO
 ELSEIF(CDACT == 'SETDEFAULT') THEN
   DO J=1,YDSC%NUMFLDS

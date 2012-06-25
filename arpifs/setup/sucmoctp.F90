@@ -35,6 +35,8 @@ SUBROUTINE SUCMOCTP(KOUT)
 !     02-11-2000 : E Andersson: Descriptive char. strings for Jo-table.
 !     14-Mar-05  : D. Tan: Introduce Aeolus information
 !     23-12-2004 : RARAD becomes LIMB; new codetypes for LIMB
+!     27-04-2009 : J Muñoz Sabater: new obs and code types for SMOS data
+!     31-03-2010 : A Fouilloux: new codetype for MERIS
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,12 +74,13 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NSCATTSQ ,NSCACT   ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,&
  & NSCAT2SQ ,NSCAT3   ,NSCAT3SQ ,NLIMB    ,NLIMBSQ  ,&
  & NLIMBCT  ,NSCAT4   ,NSCAT4SQ ,&
- & NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ,          &
- & NJWPPCD  ,NJWPPCDSQ,&
+ & NSCAT5   ,NSCAT5SQ ,NSCAT6   ,NSCAT6SQ ,NEWPPCD  ,&
+ & NEWPPCDSQ,NJWPPCD  ,NJWPPCDSQ,&
  & CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,&
  & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ ,          &
  & NGPSRO   ,NGPSROSQ ,NLRAD    ,NLRADSQ            ,&
- & NRADAR   ,NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ
+ & NRADAR   ,NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ ,&
+ & NSMOS    ,NSMOSSQ, NTCWC, NTCWCSQ
 
 !*
 
@@ -440,7 +443,7 @@ CCMOCTP(NDWLPCD)='Doppler Wind Lidar              '
 
 NSATEM   =   7
 NSATEMSQ =   7
-NSAMCT   =  12
+NSAMCT   =  13
 MNOCTP(NSATEM)=NSAMCT
 CCMOOTP(NSATEM)='SATEM, Satellite sounding data  '
 
@@ -532,6 +535,20 @@ NSTRO3SQ =  12
 MSQBYCTP(NSTRO3)=NSTRO3SQ
 CCMOCTP(NSTRO3)='Retrieved ozone layers report  '
 
+!*          1.7.13 SMOS L-band radiances 
+
+NSMOS   = 400
+NSMOSSQ =  13
+MSQBYCTP(NSMOS)=NSMOSSQ
+CCMOCTP(NSMOS)='SMOS level 1C L-band radiances  '
+
+!*          1.7.14 MERIS REPORT
+
+NTCWC = 214
+NTCWCSQ = 14
+MSQBYCTP(NTCWC)= NTCWCSQ
+CCMOCTP(NTCWC)='TCWC (MERIS) Report                   '
+
 !*          1.8    PAOB
 
 NPAOB    =   8
@@ -558,7 +575,7 @@ CCMOCTP(NTYPHO)='TYPHO Report                     '
 
 NSCATT   =   9
 NSCATTSQ =   9
-NSCACT   =   5
+NSCACT   =   6
 MNOCTP(NSCATT)=NSCACT
 CCMOOTP(NSCATT)='SCATT, Scatterometer            '
 
@@ -596,6 +613,13 @@ NSCAT5   = 301
 NSCAT5SQ =   5
 MSQBYCTP(NSCAT5)=NSCAT5SQ
 CCMOCTP(NSCAT5)='QuikSCAT                        '
+
+!*          1.9.6  SCATTEROMETER 6
+
+NSCAT6   = 302
+NSCAT6SQ =   6
+MSQBYCTP(NSCAT6)=NSCAT6SQ
+CCMOCTP(NSCAT6)='OCEANSAT-2 Scatterometer        '
 
 !*          1.10   Limb observations
 

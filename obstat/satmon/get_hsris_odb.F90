@@ -65,7 +65,8 @@ program get_hsris_odb
     ifgdep         = 13             ,&
     iandep         = 14             ,&
     icloud_trip    = 15             ,&
-    ibias          = 16             ,&
+    ictoper        = 16             ,&
+    ibias          = 17             ,&
     iactive        = 1              ,&  ! start of flag positions (per fov)
     ipassive       = 2              ,&  !    (order defined in "view_flag")
     irejected      = 3              ,&

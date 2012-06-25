@@ -1,17 +1,5 @@
 SUBROUTINE INCLI9
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
- & NFLEVG   ,NSMAX
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NQUAD
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
-
 !**** *INCLI9*
 
 !     PURPOSE.
@@ -59,6 +47,17 @@ USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 !                                        INCLIR kept for older versions
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
+ & NFLEVG   ,NSMAX
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 
 IMPLICIT NONE
 

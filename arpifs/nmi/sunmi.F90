@@ -1,25 +1,5 @@
 SUBROUTINE SUNMI
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMARG   , ONLY : NARGS    ,NUFLEV   ,NUSMAX
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMNMIA  , ONLY : FILTR    ,NLEX     ,NITNMI   ,&
- & NVMODF   ,NVMODF1  ,NVMODF2  ,NVMODM   ,NVMOD    ,&
- & LNMIRQ   ,LNMI     ,LNLNMI   ,LSTDNMI  ,&
- & LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ   ,&
- & LFLTBAL  ,LTRANS   ,LSPNDG   ,LRGENE   ,&
- & LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,&
- & LNOINI   ,LICONV   ,LNMIPR   ,&
- & LNMIFF   ,LASSI    ,NFILTM  
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
-USE YOMINI   , ONLY : NEINI
-
-#ifdef DOC
-
 !**** *SUNMI * - Routine to initialize the control common for NMI
 
 !     Purpose.
@@ -98,7 +78,24 @@ USE YOMINI   , ONLY : NEINI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M. Drusch   : 07-02-01 introduce nconf 302
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMARG   , ONLY : NARGS    ,NUFLEV   ,NUSMAX
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMNMIA  , ONLY : FILTR    ,NLEX     ,NITNMI   ,&
+ & NVMODF   ,NVMODF1  ,NVMODF2  ,NVMODM   ,NVMOD    ,&
+ & LNMIRQ   ,LNMI     ,LNLNMI   ,LSTDNMI  ,&
+ & LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ   ,&
+ & LFLTBAL  ,LTRANS   ,LSPNDG   ,LRGENE   ,&
+ & LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,&
+ & LNOINI   ,LICONV   ,LNMIPR   ,&
+ & LNMIFF   ,LASSI    ,NFILTM  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
+USE YOMINI   , ONLY : NEINI
 
 IMPLICIT NONE
 

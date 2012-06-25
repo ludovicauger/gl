@@ -1,21 +1,26 @@
 !OPTIONS XOPT(HSFUN)
+#ifdef RS6K
+@PROCESS NOSTRICT
+#endif
 SUBROUTINE VDFMAIN    ( CDCONF, &
  & KIDIA  , KFDIA  , KLON   , KLEV   , KLEVS  , KSTEP  , KTILES , &
  & KTRAC  , KLEVSN , KLEVI  , KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS, &
  & KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, &
- & PTSPHY , KTVL   , KTVH   , KCNT   , PCVL   , PCVH   , PSIGFLT, &
+ & PTSPHY , KTVL   , KTVH   , KCNT   , PCVL   , PCVH, &
+ & PLAIL  , PLAIH  , PSIGFLT, &
  & PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , PAM1   , PCM1   , &
  & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PTSKM1M, PTSAM1M, PWSAM1M, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
  & PHLICE , PTLICE , PTLWML , &  
  & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
- & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
+ & PCHAR  , PUCURR , PVCURR ,PUSTOKES,PVSTOKES, PTSKRAD, PCFLX  , &
  & PSOTEU , PSOTEV , PSOBETA, &
  ! OUTPUT
  & PZ0M   , PZ0H   , &
  & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , KHPBLN , &
+ & P10NU  , P10NV  , PUST, &
  & PSSRFLTI,PEVAPSNW,PGUST  , PWUAVG , LDNODECP,KPBLTYPE,&
  ! OUTPUT TENDENCIES
  & PTE    , PQE    , PLE    , PIE    , PAE    , PVOM   , PVOL   , &
@@ -54,6 +59,10 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !     M. Janiskova/G. Balsamo 21/10/2008 Move VDFDIFH5 in VDFDIFH
 !     M. Ko"hler/G. Modzinski     Bug correction in optimised qsat computation
 !     P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF 
+!     H. Hersbach   04-Dec-2009 10-m neutral wind and friction velocity
+!     P.de Rosnay/G.Balsamo   October 2009 commented EKF (offline in callpar) 
+!     S. Boussetta/G.Balsamo  May 2009 (Add variable LAI)
+!     R. Forbes        15/03/2010 Changed fn(T) ice/liq split to prognostic
  
 !     PURPOSE.
 !     --------
@@ -122,6 +131,8 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 
 !    *PCVL*         LOW VEGETATION COVER                          -  
 !    *PCVH*         HIGH VEGETATION COVER                         -  
+!    *PLAIL*        LOW VEGETATION LAI                           m2/m2
+!    *PLAIH*        HIGH VEGETATION LAI                          m2/m2
 !    *PSIGFLT*      STANDARD DEVIATION OF FILTERED OROGRAPHY      M
 !    *PUM1*         X-VELOCITY COMPONENT                          M/S
 !    *PVM1*         Y-VELOCITY COMPONENT                          M/S
@@ -159,6 +170,8 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER
 !    *PUCURR*       OCEAN CURRENT X_COMPONENT      
 !    *PVCURR*       OCEAN CURRENT Y_COMPONENT      
+!    *PUSTOKES*     SURFACE STOKES VELOCITY X_COMPONENT
+!    *PVSTOKES*     SURFACE STOKES VELOCITY Y_COMPONENT
 !    *PTSKRAD*      SKIN TEMPERATURE OF LATEST FULL RADIATION
 !                      TIMESTEP                                   K
 !    *PCFLX*        TRACER SURFACE FLUX                           kg/(m2 s)
@@ -202,6 +215,9 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PFWSB*        EVAPORATION OF SNOW                           KG/(M**2*S)
 !    *PU10M*        U-COMPONENT WIND AT 10 M                      M/S
 !    *PV10M*        V-COMPONENT WIND AT 10 M                      M/S
+!    *P10NU*        U-COMPONENT NEUTRAL WIND AT 10 M              M/S
+!    *P10NV*        V-COMPONENT NEUTRAL WIND AT 10 M              M/S
+!    *PUST*         FRICTION VELOCITY                             M/S
 !    *PT2M*         TEMPERATURE AT 2M                             K
 !    *PD2M*         DEW POINT TEMPERATURE AT 2M                   K
 !    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
@@ -305,7 +321,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMJFH   , ONLY : N_VMASS
 USE YOEPHY   , ONLY : LVDFTRAC 
-USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
+!USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
+USE YOECLDP  , ONLY : NCLDTOP, RLMIN
 
 IMPLICIT NONE
 
@@ -337,7 +354,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCNT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGFLT(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV)
@@ -371,6 +390,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFLX(KLON,KTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTEU(KLON,KLEV) 
@@ -388,6 +409,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIR(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVAR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(KLON) 
@@ -451,7 +475,7 @@ REAL(KIND=JPRB) ::    ZZCPTS(KLON)      , ZZQSA(KLON)       , ZZBUOM(KLON)      
                     & ZZZDL(KLON)
 REAL(KIND=JPRB) ::    ZTUPD(KLON,KLEV)  , ZQUPD(KLON,KLEV)  , ZLUPD(KLON,KLEV)  ,&
                     & ZIUPD(KLON,KLEV)  , ZQTUPD(KLON,KLEV) , ZLIUPD(KLON,KLEV) ,&
-                    & ZSLGUPD(KLON,KLEV)
+                    & ZSLGUPD(KLON,KLEV), ZLFRAC(KLON,KLEV)  
 REAL(KIND=JPRB) ::    ZTINI(KLON,KLEV)  , ZQINI(KLON,KLEV)  , ZLINI(KLON,KLEV)  ,&
                     & ZIINI(KLON,KLEV)  , ZAINI(KLON,KLEV)  
 REAL(KIND=JPRB) ::    ZVARGEN           , ZTAU(KLON)        ,&
@@ -459,7 +483,7 @@ REAL(KIND=JPRB) ::    ZVARGEN           , ZTAU(KLON)        ,&
 REAL(KIND=JPRB) ::    ZSVFLUXCLD(KLON,0:KLEV)               , ZSVFLUXSUB(KLON,0:KLEV),&
                     & ZSVFLUX(KLON,0:KLEV),ZBUOYPOS(KLON)   , ZBUOYNEG(KLON)    ,&
                     & ZDZH(KLON,0:KLEV)
-REAL(KIND=JPRB) ::    ZALFA1            , ZALFA2            , ZDELQ             ,&
+REAL(KIND=JPRB) ::    ZALFA1            , ZALFA2            , ZDELQ(KLON,KLEV)  ,&
                     & ZCORQS(KLON,KLEV) , ZDQSDTEMP(KLON,KLEV)
 REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV,IDRAFT)             , ZQTUH(KLON,0:KLEV,IDRAFT),&
                     & ZSLGUH(KLON,0:KLEV,IDRAFT)            , ZCLDBASE(KLON)
@@ -519,13 +543,13 @@ LLRUNDRY(:) = .FALSE.  ! option to run dry updrafts with no condensation
 ! IF ( .NOT. LDNODECP(JL) )  PBIR(JL) = 1.0        ! always decouple for real vdfmain's
 !ENDDO
 
-IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 !Coupled surface
   ILEV=1 
-ELSEIF (N_SEKF_PT>0) THEN
-! Offline surface for EKF surface analysis
-  ILEV=KLEV !loop calculation only on lowest model level 
-ENDIF
+!ELSEIF (N_SEKF_PT>0) THEN
+!! Offline surface for EKF surface analysis
+!  ILEV=KLEV !loop calculation only on lowest model level 
+!ENDIF
 
 
 !*         1.0  SCM: Fixed fluxes for flux boundary condition ([W/m^2] downward)
@@ -581,6 +605,7 @@ CALL SURFEXCDRIVER(CDCONF=CDCONF, &
  & PTSTEP=PTSPHY, PRVDIFTS=RVDIFTS, &
 ! input data, non-tiled
  & KTVL=KTVL, KTVH=KTVH, PCVL=PCVL, PCVH=PCVH, &
+ & PLAIL=PLAIL, PLAIH=PLAIH, &
  & PUMLEV=PUM1(:,KLEV), PVMLEV=PVM1(:,KLEV), PTMLEV=PTM1(:,KLEV), &
  & PQMLEV=PQM1(:,KLEV), PAPHMS=PAPHM1(:,KLEV), PGEOMLEV=PGEOM1(:,KLEV), &
  & PCPTGZLEV=ZCPTGZ(:,KLEV), PSST=PSST, PTSKM1M=PTSKM1M, PCHAR=PCHAR, &
@@ -646,10 +671,20 @@ DO JK=ILEV,KLEV
   DO JL=KIDIA,KFDIA
     ZLUPD(JL,JK)  = PLM1(JL,JK) + PLE(JL,JK) * ZTMST
     ZIUPD(JL,JK)  = PIM1(JL,JK) + PIE(JL,JK) * ZTMST
-    ZQUPD(JL,JK)  = PQM1(JL,JK) + PQE(JL,JK) * ZTMST
-    ZTUPD(JL,JK)  = PTM1(JL,JK) + PTE(JL,JK) * ZTMST
 !          total condensate 
     ZLIUPD(JL,JK) = ZLUPD(JL,JK) + ZIUPD(JL,JK)
+  ENDDO
+ENDDO
+DO JK=ILEV,KLEV
+  DO JL=KIDIA,KFDIA
+    ZQUPD(JL,JK)  = PQM1(JL,JK) + PQE(JL,JK) * ZTMST
+    ZTUPD(JL,JK)  = PTM1(JL,JK) + PTE(JL,JK) * ZTMST
+    ! Store fraction of condensate that is liquid
+    IF (ZLIUPD(JL,JK) > RLMIN) THEN
+      ZLFRAC(JL,JK) = MAX(MIN(ZLUPD(JL,JK)/ZLIUPD(JL,JK),1.0_JPRB),0.0_JPRB)
+    ELSE
+      ZLFRAC(JL,JK) = 1.0_JPRB
+    ENDIF
   ENDDO
 ENDDO
 
@@ -670,11 +705,11 @@ DO JK=1,KLEV
     ZFAC=ZALFAW(JL,JK)*ZFACW+(1.0_JPRB-ZALFAW(JL,JK))*ZFACI
     ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
     ZDQSDTEMP(JL,JK)=ZFAC*ZCOR*ZQSVAR(JL,JK)  !dqsat/dT
-    ZCORQS(JL,JK)=MAX(1.0_JPRB,1.0_JPRB+FOELDCPM(ZTUPD(JL,JK))*ZDQSDTEMP(JL,JK))
+    ZCORQS(JL,JK)=1.0_JPRB/MAX(1.0_JPRB,1.0_JPRB+FOELDCPM(ZTUPD(JL,JK))*ZDQSDTEMP(JL,JK))
   ENDDO
 ENDDO
 
-IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 ! Coupled surface
 
 !*         4.2  diagnose total water variance
@@ -684,7 +719,7 @@ IF ( KCNT == 1 ) THEN  ! prognostic qt variance within vdf interations
   CALL CLOUDVAR &
 !---input
  & ( KIDIA, KFDIA, KLON  , KLEV  , 1    , KLEV, &
- &   ZTUPD, ZQUPD, ZQSVAR, ZLIUPD, PAPM1, &
+ &   ZQUPD, ZQSVAR, ZLIUPD, &
 !---output
  &   PVAR , ZANEW, ZLNEW ) !last two are dummy args  
 ENDIF
@@ -699,26 +734,41 @@ ENDIF
 
 CALL COVER &
 !---input
- & ( KIDIA, KFDIA , KLON  , KLEV , 1   , KLEV, &
- &   ZQUPD, ZQSVAR, ZLIUPD, PAPM1, PVAR, &
+ & ( KIDIA, KFDIA , KLON  , KLEV , NCLDTOP, KLEV, &
+ &   ZQUPD, ZQSVAR, ZLIUPD, PVAR   , &
 !---output
- &   ZLNEW, ZANEW )  
+ &   ZLNEW, ZANEW )
 
 !          Add modifications to estimate of initial state.
 
+DO JK=1,NCLDTOP-1
+  DO JL=KIDIA,KFDIA
+    ZDELQ(JL,JK)  = 0.00_JPRB
+    ZANEW(JL,JK)  = 0.00_JPRB
+  ENDDO
+ENDDO
+DO JK=NCLDTOP,KLEV
+  DO JL=KIDIA,KFDIA
+    ZDELQ(JL,JK)  = ( ZLNEW(JL,JK) - ZLIUPD(JL,JK) ) * ZCORQS(JL,JK)
+  ENDDO
+ENDDO
+
 DO JK=ILEV,KLEV
   DO JL=KIDIA,KFDIA
-    ZDELQ        = ( ZLNEW(JL,JK) - ZLIUPD(JL,JK) ) / ZCORQS(JL,JK)
-    ZQINI(JL,JK) = ZQUPD(JL,JK) -                            ZDELQ
-    ZLINI(JL,JK) = ZLUPD(JL,JK) +       ZALFAW(JL,JK)      * ZDELQ
-    ZIINI(JL,JK) = ZIUPD(JL,JK) + ( 1.0_JPRB - ZALFAW(JL,JK)) * ZDELQ
-!   ZTINI(JL,JK) = ZTUPD(JL,JK) + FOELDCPM(ZTUPD(JL,JK))   * ZDELQ
-    ! FOELDCPM ( PTARE ) = FOEALFA(PTARE)*RALVDCP+&
-    ! &(1.0_JPRB-FOEALFA(PTARE))*RALSDCP
+    ZQINI(JL,JK) = ZQUPD(JL,JK) -                            ZDELQ(JL,JK)
+    ! In new scheme, prognostic fraction of liquid/ice retained
+    ! fn(T) form no longer used
+    ZLINI(JL,JK) = ZLUPD(JL,JK) +       ZLFRAC(JL,JK)      * ZDELQ(JL,JK)
+    ZIINI(JL,JK) = ZIUPD(JL,JK) + ( 1.0_JPRB - ZLFRAC(JL,JK)) * ZDELQ(JL,JK)
     ZTINI(JL,JK) = ZTUPD(JL,JK) + &
-      & ( ZALFAW(JL,JK)*RALVDCP+(1.0_JPRB-ZALFAW(JL,JK))*RALSDCP ) &
-      & * ZDELQ
+      & ( ZLFRAC(JL,JK)*RALVDCP+(1.0_JPRB-ZLFRAC(JL,JK))*RALSDCP ) &
+      &                                                       * ZDELQ(JL,JK)
     ZAINI(JL,JK) = ZANEW(JL,JK)
+!    ZLINI(JL,JK) = ZLUPD(JL,JK) +       ZALFAW(JL,JK)      * ZDELQ(JL,JK)
+!    ZIINI(JL,JK) = ZIUPD(JL,JK) + ( 1.0_JPRB - ZALFAW(JL,JK)) * ZDELQ(JL,JK)
+!    ZTINI(JL,JK) = ZTUPD(JL,JK) + &
+!      & ( ZALFAW(JL,JK)*RALVDCP+(1.0_JPRB-ZALFAW(JL,JK))*RALSDCP ) &
+!      & * ZDELQ(JL,JK)
   ENDDO
 ENDDO
 
@@ -801,7 +851,7 @@ CALL VDFTOFDC(KIDIA,KFDIA,KLON,KLEV,ZTMST,&
  & PUM1,PVM1,PGEOM1,PSIGFLT,&
  & ZTOFDC)  
 
-ENDIF !Offline Jacobians
+!ENDIF !Offline Jacobians
 
 !     ------------------------------------------------------------------
 
@@ -879,14 +929,14 @@ CALL SURFPP( KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES, &
  & PAPHMS=PAPHM1(:,KLEV), PZ0MW=ZZ0MW, PZ0HW=ZZ0HW, PZ0QW=ZZ0QW, &
  & PZDL=ZZZDL, PQSAPP=ZZQSA, PBLEND=ZBLEND, PFBLEND=ZFBLEND, PBUOM=ZZBUOM, &
  & PZ0M=PZ0M, PEVAPSNW=PEVAPSNW,PSSRFLTI=PSSRFLTI, PSLRFL=PSLRFL, PSST=PSST, &
- & PUCURR=PUCURR, PVCURR=PVCURR, &
+ & PUCURR=PUCURR, PVCURR=PVCURR, PUSTOKES=PUSTOKES, PVSTOKES=PVSTOKES, &
 ! updated
  & PAHFSTI=PAHFSTI, PEVAPTI=PEVAPTI, PTSKE1=PTSKE1,PTSKTIP1=ZTSKTIP1, &
 ! output
  & PDIFTSLEV=PDIFTS(:,KLEV), PDIFTQLEV=PDIFTQ(:,KLEV), PUSTRTI=PUSTRTI, &
  & PVSTRTI=PVSTRTI,  PTSKTI=PTSKTI, PAHFLEV=PAHFLEV, PAHFLSB=PAHFLSB, &
  & PFWSB=PFWSB, PU10M=PU10M, PV10M=PV10M, PT2M=PT2M, PD2M=PD2M, PQ2M=PQ2M, &
- & PGUST=PGUST, &
+ & PGUST=PGUST, P10NU=P10NU, P10NV=P10NV, PUST=PUST, &
 ! output DDH
  & PDHTLS=PDHTLS &
  & )
@@ -1001,31 +1051,50 @@ ENDDO
 
 CALL COVER &
 !---input
- & ( KIDIA, KFDIA , KLON  , KLEV , 1   , KLEV, &
- &   ZQUPD, ZQSVAR, ZLIUPD, PAPM1, PVAR, &
+ & ( KIDIA, KFDIA , KLON  , KLEV , NCLDTOP, KLEV, &
+ &   ZQUPD, ZQSVAR, ZLIUPD, PVAR , &
 !---output
  &   ZLNEW, ZANEW )
+
+DO JK=1,NCLDTOP-1
+  DO JL=KIDIA,KFDIA
+    ZDELQ(JL,JK)  = 0.00_JPRB
+    ZANEW(JL,JK)  = ZAINI(JL,JK)
+  ENDDO
+ENDDO
+DO JK=NCLDTOP,KLEV
+  DO JL=KIDIA,KFDIA
+    ZDELQ(JL,JK)  = ( ZLNEW(JL,JK) - ZLIUPD(JL,JK) ) * ZCORQS(JL,JK)
+  ENDDO
+ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     
-!          add modifications to estimate of final state
-  
-    ZDELQ        = ( ZLNEW(JL,JK) - ZLIUPD(JL,JK) ) / ZCORQS(JL,JK)
-    ZZQUPD = ZQUPD(JL,JK) -                            ZDELQ
-    ZZLUPD = ZLUPD(JL,JK) +       ZALFAW(JL,JK)      * ZDELQ
-    ZZIUPD = ZIUPD(JL,JK) + ( 1.0_JPRB - ZALFAW(JL,JK)) * ZDELQ
-    ZZTUPD = ZTUPD(JL,JK) + FOELDCPM(ZTUPD(JL,JK))   * ZDELQ
+    ! Add modifications to estimate of final state
+    ZZQUPD = ZQUPD(JL,JK) -                            ZDELQ(JL,JK)
+    ! Actual fraction of liquid/ice used (no longer use fn(T) split)
+    ZZLUPD = ZLUPD(JL,JK) +          ZLFRAC(JL,JK)      * ZDELQ(JL,JK)
+    ZZIUPD = ZIUPD(JL,JK) + ( 1.0_JPRB - ZLFRAC(JL,JK)) * ZDELQ(JL,JK)
+    ZZTUPD = ZTUPD(JL,JK) + &
+      & ( ZLFRAC(JL,JK)*RALVDCP+(1.0_JPRB-ZLFRAC(JL,JK))*RALSDCP ) &
+      & * ZDELQ(JL,JK)
     ZZAUPD = ZANEW(JL,JK)
+!    ZZLUPD = ZLUPD(JL,JK) +       ZALFAW(JL,JK)      * ZDELQ(JL,JK)
+!    ZZIUPD = ZIUPD(JL,JK) + ( 1.0_JPRB - ZALFAW(JL,JK)) * ZDELQ(JL,JK)
+!    ZZTUPD = ZTUPD(JL,JK) + FOELDCPM(ZTUPD(JL,JK))   * ZDELQ(JL,JK)
 
 !          vdf tendencies from final and initial state, where the
 !          initial state is taken consistent with the beta distribution
 
+    PTE(JL,JK) = ( ZZTUPD - ZTINI(JL,JK) ) * ZRTMST + PTE(JL,JK)
     PQE(JL,JK) = ( ZZQUPD - ZQINI(JL,JK) ) * ZRTMST + PQE(JL,JK)
     PLE(JL,JK) = ( ZZLUPD - ZLINI(JL,JK) ) * ZRTMST + PLE(JL,JK)
+  ! PLE(JL,JK) = MAX(-PLM1(JL,JK)*ZRTMST,PLE(JL,JK))
     PIE(JL,JK) = ( ZZIUPD - ZIINI(JL,JK) ) * ZRTMST + PIE(JL,JK)
-    PTE(JL,JK) = ( ZZTUPD - ZTINI(JL,JK) ) * ZRTMST + PTE(JL,JK)
+  ! PIE(JL,JK) = MAX(-PIM1(JL,JK)*ZRTMST,PIE(JL,JK))
     PAE(JL,JK) = ( ZZAUPD - ZAINI(JL,JK) ) * ZRTMST + PAE(JL,JK)
+    PAE(JL,JK) = MIN((1.0_JPRB-PAM1(JL,JK))*ZRTMST,MAX(-PAM1(JL,JK)*ZRTMST,PAE(JL,JK)))
 
   ENDDO
 ENDDO
@@ -1049,7 +1118,7 @@ DO JK=KLEV-1,1,-1
 ENDDO
 
 
-IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 ! Coupled surface not execute in the offline EKF surface analysis
 !     ------------------------------------------------------------------
 
@@ -1125,7 +1194,7 @@ IF ( .FALSE. ) THEN
 
 ENDIF
 
-ENDIF ! End Jacobian If
+!ENDIF ! End Jacobian If
 
 IF (LHOOK) CALL DR_HOOK('VDFMAIN',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFMAIN

@@ -1,14 +1,5 @@
 SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMAFN   , ONLY : TFP_DYNDS,GFP_PHYDS
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
-USE PTRFP4   , ONLY : YRQGFP
-
-#ifdef DOC
-
 !**** *FPGEO*  - Full- POS geometry of output
 
 !     PURPOSE.
@@ -63,7 +54,13 @@ USE PTRFP4   , ONLY : YRQGFP
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMAFN   , ONLY : TFP_DYNDS,GFP_PHYDS
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
+USE PTRFP4   , ONLY : YRQGFP
 
 IMPLICIT NONE
 

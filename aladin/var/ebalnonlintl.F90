@@ -43,16 +43,21 @@ USE YEMGEO   , ONLY : ELY
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GEMU, GSQM2, RCORI
-USE YOMCST   , ONLY : RA,RPI
+USE YOMGC    , ONLY : RCORI
+USE YOMCST   , ONLY : RPI
 USE YOMLAP   , ONLY : MYMS
 USE YOMJG    , ONLY : ELC, LJB_NONLINEAR_BALANCE_RELAX
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR7(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZP(NFLEVL,NSPEC2) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGP (NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGP7(NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGPNSU (NPROMA,NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
@@ -72,6 +77,8 @@ REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL)
 
 REAL(KIND=JPRB) :: ZRELAX
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
@@ -80,10 +87,10 @@ END INTERFACE
 #include "fkstar.h" 
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !      1. Transform to grid space
-
-IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',0,ZHOOK_HANDLE)
 
 DO JN=1,NSPEC2
   DO JLEV=1,NFLEVL
@@ -224,5 +231,6 @@ ENDDO
 
 ENDIF 
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALNONLINTL

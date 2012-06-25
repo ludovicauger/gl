@@ -1,3 +1,5 @@
+!*AF I broke it... Anne Fouilloux when moving platform@hdr to platform@sat 
+! and remove platform@hdr...
 !-----------------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-----------------------------------------------------------------------
@@ -445,12 +447,13 @@ itpo(:,:)=0
 
 ! table DDRS
 !--------------------------
-call getdb('DDRS',0,iret,info,0,zinfo,0,-1,-1,-1,-1,-1,-1)
-write(ch1,'(i8)') int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-write(ch2,'(i2)') int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))/10000
-write(10,101) ch1(7:8),ch1(5:6),ch1(1:4),ch2,CD_DBNAME
-nbslot=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-call putdb('DDRS',0,iret,info,0,zinfo,0)
+!*AF table ddrs removed
+!*AF 12/04/2010 call getdb('DDRS',0,iret,info,0,zinfo,0,-1,-1,-1,-1,-1,-1)
+!*AF 12/04/2010 write(ch1,'(i8)') int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+!*AF 12/04/2010 write(ch2,'(i2)') int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))/10000
+!*AF 12/04/2010 write(10,101) ch1(7:8),ch1(5:6),ch1(1:4),ch2,CD_DBNAME
+!*AF 12/04/2010 nbslot=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+!*AF 12/04/2010 call putdb('DDRS',0,iret,info,0,zinfo,0)
 
 do islot=1,nbslot ! boucle sur le nombre de timeslot
   ipos=22+(islot-1)*7
@@ -477,13 +480,17 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
     itpo(2,iproc)=itpo(2,iproc)+1
     if (iobstype == NSATOB) then
       inbsatob=inbsatob+1
-      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF won't work any more... need to see with Dominique...
+!*AF      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+      ident=int(ROBHDR(jobs,MDB_SATID_AT_SAT))
       itnbsatob(ident,icodmes-87)=itnbsatob(ident,icodmes-87)+1
     endif
     if ((iobstype == NSATEM).and. &
        & ((icodmes == NGTHR1).or.(icodmes == NGTHR2).or.(icodmes == NGTHRB)) ) then  
       inbtovs=inbtovs+1
-      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF won't work any more... need to see with Dominique...
+      ident=int(ROBHDR(jobs,MDB_SATID_AT_SAT))
       isensor=int(ROBHDR(jobs,MDBSSIA))
       itnbtovs(ident,isensor)=itnbtovs(ident,isensor)+1
     endif

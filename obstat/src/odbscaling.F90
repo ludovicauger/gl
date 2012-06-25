@@ -28,6 +28,7 @@ do jj=1,kindata
 
   itype=podb(jj,idtyp)
 
+
   if (podb(jj,irtyp)==250) then
 
     if (podb(jj,ifgdp)>= -zindef) podb(jj,ifgdp)=-podb(jj,ifgdp)  ! Temporary fix for GPS
@@ -74,7 +75,7 @@ do jj=1,kindata
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
     if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*zmult
     if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*zmult
-    if (.not.(lslimsql.or.lera40)) then
+    if (.not.(lslimsql.or.lera40 .or. il1dp==nindef .or. ih1dp==nindef .or. il2dp==nindef)) then
       if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
       if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
       if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult

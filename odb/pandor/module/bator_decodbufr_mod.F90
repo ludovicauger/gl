@@ -70,7 +70,7 @@ INTERFACE PrintSelect
   MODULE PROCEDURE Print_Satsurf
 END INTERFACE PrintSelect
 
-#include "sortscatidx.intfb.h"
+!#include "sortscatidx.intfb.h"
 
 CONTAINS
 
@@ -1395,7 +1395,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs, 9) = values(j*kel+tconfig%iindice(002028))             ! segment_size_x@satob
     zentsup(kobs,10) = values(j*kel+tconfig%iindice(002029))             ! segment_size_y@satob
     zentsup(kobs,11) = values(j*kel+tconfig%iindice(002152))             ! instdata@satob
-    zentsup(kobs,12) = values(j*kel+tconfig%iindice(002163))             ! ht_assgn_mthd@satob
+    zentsup(kobs,12) = values(j*kel+tconfig%iindice(002163))             ! height_assignment_method@satob
     zentsup(kobs,13) = values(j*kel+tconfig%iindice(002164))             ! tracer_correlation_method@satob a/c cy36r3
     zentsup(kobs,14) = values(j*kel+tconfig%iindice(008012))             ! land_sea@satob a/c cy36r3
 
@@ -3070,12 +3070,13 @@ END SUBROUTINE bator_lbufr_radar
 ! Description :  
 !--------------------------------------------------------------------------------------------------
 ! History : 
-!           26/02/2008 V. GUIDARD : fix out of range data
-!           04/03/2008 V. GUIDARD : fix sensor Id
+!           26/02/2008 V. GUIDARD   : fix out of range data
+!           04/03/2008 V. GUIDARD   : fix sensor Id
 !           17/07/2009 F. Guillaume : new obs selection methods
 !           20/08/2009 F. Guillaume : remise en forme de la subroutine
-!           30/03/2010 V. GUIDARD : correctif sur le code qualite utilise
+!           30/03/2010 V. GUIDARD   : correctif sur le code qualite utilise
 !           05/05/2010 F. Guillaume : adaptation pour traiter le nouveau template (code qualite)
+!           30/08/2010 V. Guidard   : nouvelle utilisation des flags
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3088,6 +3089,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim) ::  num_sat, inddate
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) :: ifov, iscl, iflag 
+  INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
   REAL(KIND=jprb) :: cover, vlat, vlon
   REAL(KIND=jprb) :: zhook_handle
 ! PLANCK
@@ -3148,14 +3150,22 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle flag qualite
-    IF (tconfig%iindice(040020) /= -1) THEN
-      IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
+    iflag_new(:)  = -999
+    iflag_chan(:) = 10000
+    IF (tconfig%iindice(040020) /= -1) THEN                            ! apply to the new dataflow (iasi2)
+      iflag_chan(1) = NINT(values(j*kel+tconfig%iindice(025140)+tconfig%ioffset(1)))
+      iflag_new(1)  = NINT(values(j*kel+tconfig%iindice(033060)))
+      iflag_chan(2) = NINT(values(j*kel+tconfig%iindice(025140)+tconfig%ioffset(1)+tconfig%ioffset(2)))
+      iflag_new(2)  = NINT(values(j*kel+tconfig%iindice(033060)+tconfig%ioffset(2)))
+      iflag_chan(3) = NINT(values(j*kel+tconfig%iindice(025140)+tconfig%ioffset(1)+tconfig%ioffset(2)*2))
+      iflag_new(3)  = NINT(values(j*kel+tconfig%iindice(033060)+tconfig%ioffset(2)*2))
+      IF ((iflag_new(1)==1).OR.(iflag_new(2)==1)) THEN                 ! We only take care of quality flags for bands 1 & 2
         iterr(11) = iterr(11) + 1
         CYCLE subset
       ELSE
-        iflag = 0
+        iflag = iflag_new(1)
       ENDIF
-    ELSE
+    ELSE                                                               ! apply to the first dataflow (iasi)
       IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
         iterr(11) = iterr(11) + 1
         CYCLE subset
@@ -3180,8 +3190,14 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
       CYCLE subset
     ENDIF
 
-! - rejet si  5% < nebulosite < 100%
-!   cover=values(j*kel+1367) ! cloud cover (total)
+! - recuperation cloud cover from AVHRR
+    IF (tconfig%iindice(040020) /= -1) THEN
+      ! case of iasi2
+      cover=values(j*kel+tconfig%iindice(020081))
+    ELSE
+      ! case of iasi
+      cover=RABSO
+    ENDIF
 
     kobs = kobs + 1
 
@@ -3207,6 +3223,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007024))   ! satellite zenith angle
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov
+    zentsup(kobs,12)  = cover                   ! cloud cover from AVHRR
     
     DO Itruc=1,10
       Channel_Scale_Factor(1,Itruc) = values(j*kel+tconfig%iindice(025140)+(Itruc-1)*3)
@@ -3221,38 +3238,52 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
         kw           = kw + 1
         zwagon(kw,1) = 119
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
-        ScaleFactor  = -9
-        DO Itruc=1,10
-          IF ((zwagon(kw,2) >= Channel_Scale_Factor(1,Itruc)).AND. &
-            & (zwagon(kw,2) <= Channel_Scale_Factor(2,Itruc))) THEN
-            ScaleFactor = Channel_Scale_Factor(3,Itruc)
-            EXIT
-          ENDIF
-        ENDDO
-        USRadiance = values(j*kel+tconfig%iindice(014046)+((jc-1)*2))
-        IF (ScaleFactor > 0 .AND. USRadiance > 0) THEN
-          Radiance     = USRadiance/(10**ScaleFactor)
-          Denominateur = LOG(Planck_Coeffs_1(FLOOR(zwagon(kw,2)+0.5))/Radiance + 1._jprb)
-          IF (Denominateur > -0.00001 .AND. Denominateur < 0.00001) THEN
-            ! Avoid floating point exception
-            kobs     = kobs - 1
-            kw       = iw0
-            iterr(12) = iterr(12) + 1
-            CYCLE subset
-          ENDIF
-          zwagon(kw,4) = Planck_Coeffs_2(FLOOR(zwagon(kw,2)+0.5_jprb)) / &
-                       & (LOG(Planck_Coeffs_1(FLOOR(zwagon(kw,2)+0.5_jprb))/Radiance + 1._jprb))
-          IF (zwagon(kw,4) < 150. .OR. zwagon(kw,4) > 350.) THEN
-            iterr(13) = iterr(13) + 1
-            kobs     = kobs-1
-            kw       = iw0
-            CYCLE subset
-          ENDIF
+        IF ((zwagon(kw,2)>=iflag_chan(3)).AND.(iflag_new(3)==1)) THEN
+          ! case iasi : never happens as channel number is never greater than 10000
+          ! case iasi2: if channel in band 3 and bad quality flag for band 3
+          zwagon(kw,4)=rabso
         ELSE
-          kw       = iw0
-          kobs     = kobs - 1
-          iterr(14) = iterr(14) + 1
-          CYCLE subset
+          ScaleFactor  = -9
+          DO Itruc=1,10
+            IF ((zwagon(kw,2) >= Channel_Scale_Factor(1,Itruc)).AND. &
+              & (zwagon(kw,2) <= Channel_Scale_Factor(2,Itruc))) THEN
+              ScaleFactor = Channel_Scale_Factor(3,Itruc)
+              EXIT
+            ENDIF
+          ENDDO
+          USRadiance = values(j*kel+tconfig%iindice(014046)+((jc-1)*2))
+          IF (ScaleFactor > 0 .AND. USRadiance > 0) THEN
+            Radiance     = USRadiance/(10**ScaleFactor)
+            Denominateur = LOG(Planck_Coeffs_1(FLOOR(zwagon(kw,2)+0.5))/Radiance + 1._jprb)
+            IF (Denominateur > -0.00001 .AND. Denominateur < 0.00001) THEN
+              ! Avoid floating point exception
+              kobs      = kobs - 1
+              kw        = iw0
+              iterr(12) = iterr(12) + 1
+              CYCLE subset
+            ENDIF
+            zwagon(kw,4) = Planck_Coeffs_2(FLOOR(zwagon(kw,2)+0.5_jprb)) / &
+                         & (LOG(Planck_Coeffs_1(FLOOR(zwagon(kw,2)+0.5_jprb))/Radiance + 1._jprb))
+            IF (zwagon(kw,4) < 150. .OR. zwagon(kw,4) > 350.) THEN
+              iterr(13) = iterr(13) + 1
+              kobs      = kobs-1
+              kw        = iw0
+              CYCLE subset
+            ENDIF
+          ELSE
+            ! There is a problem either with ScaleFactor of USRadiance
+            IF (zwagon(kw,2)>=iflag_chan(3)) THEN
+              ! case iasi : never happens as channel number is never greater than 10000
+              ! case iasi2: we are in band 3, so take it easy and discard only this channel
+              zwagon(kw,4)=rabso
+            ELSE
+              print*,vlat,zwagon(kw,2),ScaleFactor,USRadiance
+              kw       = iw0
+              kobs     = kobs - 1
+              iterr(14) = iterr(14) + 1
+              CYCLE subset
+            ENDIF
+          ENDIF
         ENDIF
       ENDIF
     ENDDO wagons

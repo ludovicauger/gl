@@ -18,14 +18,14 @@
     <_missionSet>false</_missionSet>
     <_startTime label="Start Time">
       <DateTime>
-        <time>2007-10-02T00:00:00.000000</time>
+        <time>2010-10-02T00:00:00.000000</time>
         <_filled>true</_filled>
       </DateTime>
     </_startTime>
     <_startTimeSet>true</_startTimeSet>
     <_stopTime label="Stop Time">
       <DateTime>
-        <time>2007-10-02T00:00:01.000000</time>
+        <time>2010-10-02T23:59:59.000000</time>
         <_filled>true</_filled>
       </DateTime>
     </_stopTime>
@@ -57,7 +57,7 @@
     <_creationDateSet>true</_creationDateSet>
     <_priority label="Priority">0</_priority>
     <_prioritySet>true</_prioritySet>
-    <_processorVersion label="Processor Version">01.40</_processorVersion>
+    <_processorVersion label="Processor Version">01.50</_processorVersion>
     <_processorVersionSet>true</_processorVersionSet>
     <_processorConfiguration label="Processor Configuration">&lt;null&gt;</_processorConfiguration>
     <_processorConfigurationSet>false</_processorConfigurationSet>
@@ -69,15 +69,15 @@
     <_processorIdSet>true</_processorIdSet>
     <_parameters>false</_parameters>
   </dbOrder>
-  <FT_Map count="5">
+  <FT_Map count="6">
     <Map>
       <File_Type>ALD_U_N_1B</File_Type>
       <List_Of_Files count="1">
         <File>
-          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.DBL</File_Name>
+          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001.DBL</File_Name>
           <Time_Interval>
-            <Start>2007-10-02T00:00:00.000000</Start>
-            <Stop>2007-10-02T23:59:59.000000</Stop>
+            <Start>2010-10-02T00:00:00.000000</Start>
+            <Stop>2010-10-02T23:59:59.000000</Stop>
           </Time_Interval>
         </File>
       </List_Of_Files>
@@ -98,10 +98,10 @@
       <File_Type>AUX_MET_12</File_Type>
       <List_Of_Files count="1">
         <File>
-          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001.DBL</File_Name>
+          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_MET_12_20041201T000000_20101231T003000_0001.DBL</File_Name>
           <Time_Interval>
-            <Start>2006-09-19T00:00:00.000000</Start>
-            <Stop>2006-09-19T00:30:00.000000</Stop>
+            <Start>2004-12-01T00:00:00.000000</Start>
+            <Stop>2010-12-31T00:30:00.000000</Stop>
           </Time_Interval>
         </File>
       </List_Of_Files>
@@ -112,8 +112,8 @@
         <File>
           <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL</File_Name>
           <Time_Interval>
-            <Start>2007-10-03T12:34:56.000000</Start>
-            <Stop>2008-10-02T12:34:56.000000</Stop>
+            <Start>2004-12-01T00:00:00.000000</Start>
+            <Stop>2010-12-31T23:59:59.000000</Stop>
           </Time_Interval>
         </File>
       </List_Of_Files>
@@ -124,8 +124,20 @@
         <File>
           <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL</File_Name>
           <Time_Interval>
-             <Start>2001-03-12T12:34:56.000000</Start>
-             <Stop>2011-03-12T12:34:56.000000</Stop>
+             <Start>2004-12-01T00:00:00.000000</Start>
+             <Stop>2010-12-31T23:59:59.000000</Stop>
+          </Time_Interval>
+        </File>
+      </List_Of_Files>
+    </Map>
+    <Map>
+      <File_Type>AUX_CAL_L2</File_Type>
+      <List_Of_Files count="1">
+        <File>
+          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL</File_Name>
+          <Time_Interval>
+             <Start>2007-10-02T00:00:00.000000</Start>
+             <Stop>2017-10-02T00:00:00.000000</Stop>
           </Time_Interval>
         </File>
       </List_Of_Files>

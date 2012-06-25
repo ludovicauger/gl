@@ -3,7 +3,7 @@ SUBROUTINE DEALCAN
 !**** *DEALCAN* - Deallocate space for specific CANARI arrays
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBA   , ONLY : MUTILW

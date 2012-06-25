@@ -1,16 +1,11 @@
 SUBROUTINE CUBASMCNTL &
- & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (KIDIA,    KFDIA,    KLON,     KLEV,&
  & KK,&
- & PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
+ & PTEN5,    PQEN5,    PQSEN5,&
  & PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
  & KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,&
  & PTU5,     PQU5,     PLU5,&
- & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,&
- & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
- & PVERVEL,  PGEO,     PGEOH,  &
- & PMFU,     PMFUB,    PENTR,    PLRAIN,&
- & PTU,      PQU,      PLU,&
- & PMFUS,    PMFUQ,    PMFUL,    PDMFUP )  
+ & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5 )  
 
 !          J.F. MAHFOUF      E.C.M.W.F.    05/12/96
 
@@ -42,7 +37,6 @@ SUBROUTINE CUBASMCNTL &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KK*           ACTUAL LEVEL
 
@@ -51,22 +45,10 @@ SUBROUTINE CUBASMCNTL &
 !    *PTEN5*        PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)    (Trajectory) 
 !    *PQEN5*        PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1) (Trajectory)
 !    *PQSEN5*       ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)  (Trajectory)
-!    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)     (Trajectory)
-!    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)     (Trajectory)
 !    *PVERVEL5*     VERTICAL VELOCITY                            (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                                 (Trajectory)
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                  (Trajectory)
 !    *PLRAIN5*      RAIN WATER CONTENT IN UPDRAFTS               (Trajectory)
-
-!    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
-!    *PQEN*         PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)  KG/KG
-!    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)   KG/KG
-!    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)       M/S
-!    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
-!    *PVERVEL*      VERTICAL VELOCITY                             PA/S
-!    *PGEO*         GEOPOTENTIAL                                  M2/S2
-!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PLRAIN*       RAIN WATER CONTENT IN UPDRAFTS                KG/KG
 
 !    INPUT PARAMETERS (LOGICAL):
 
@@ -95,17 +77,6 @@ SUBROUTINE CUBASMCNTL &
 !    *PMFUL5*       FLUX OF LIQUID WATER IN UPDRAFTS        (Trajectory)
 !    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS  (Trajectory)
 
-!    *PMFU*         MASSFLUX IN UPDRAFTS                          KG/(M2*S)
-!    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE            KG/(M2*S)
-!    *PENTR*        FRACTIONAL MASS ENTRAINMENT RATE               1/M
-!    *PTU*          TEMPERATURE IN UPDRAFTS                         K
-!    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                    KG/KG
-!    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS              KG/KG
-!    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS          J/(M2*S)
-!    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS            KG/(M2*S)
-!    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS              KG/(M2*S)
-!    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS        KG/(M2*S)
-
 !          EXTERNALS
 !          ---------
 !          NONE
@@ -124,13 +95,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KK 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
@@ -149,25 +117,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUS5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUQ5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFUP5(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVERVEL(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PENTR(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLRAIN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUS(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUQ(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
 INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB) :: ZZZMB5

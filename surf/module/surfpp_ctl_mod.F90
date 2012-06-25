@@ -7,13 +7,13 @@ SUBROUTINE SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PUMLEV, PVMLEV, PQMLEV, PGEOMLEV, PCPTSPP ,PCPTGZLEV &
  & , PAPHMS, PZ0MW, PZ0HW, PZ0QW, PZDL, PQSAPP, PBLEND, PFBLEND, PBUOM &
  & , PZ0M, PEVAPSNW, PSSRFLTI, PSLRFL, PSST &
- & , PUCURR, PVCURR &
+ & , PUCURR, PVCURR, PUSTOKES, PVSTOKES &
 ! updated
  & , PAHFSTI, PEVAPTI, PTSKE1, PTSKTIP1 &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PGUST &
+ & , PGUST, P10NU, P10NV, PUST &
 ! output DDH
  & , PDHTLS &
  & )
@@ -96,6 +96,8 @@ USE VOSKIN_MOD
 !      PSST      :  Sea surface temperatute                          K
 !      PUCURR    :  U component of ocean surface current             m/s
 !      PVCURR    :  V component of ocean surface current             m/s
+!      PUSTOKES  :  U component of surface Stokes velocity           m/s
+!      PVSTOKES  :  V component of surface Stokes velocity           m/s
 
 !    Reals (Updated):
 !      PAHFSTI   :  SURFACE SENSIBLE HEAT FLUX                       W/m2
@@ -114,6 +116,9 @@ USE VOSKIN_MOD
 !      PFWSB     :  EVAPORATION OF SNOW                              kg/(m**2*s)
 !      PU10M     :  U-COMPONENT WIND AT 10 M                         m/s
 !      PV10M     :  V-COMPONENT WIND AT 10 M                         m/s
+!      P10NU     :  U-COMPONENT NEUTRAL WIND AT 10 M                 m/s
+!      P10NV     :  V-COMPONENT NEUTRAL WIND AT 10 M                 m/s
+!      PUST      :  FRICTION VELOCITY                                m/s
 !      PT2M      :  TEMPERATURE AT 2M                                K
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
@@ -174,6 +179,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKE1(:)
@@ -188,6 +195,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLSB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NU(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NV(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
@@ -270,7 +280,7 @@ CALL SPPCFL(KIDIA,KFDIA,KLON &
  & , PUMLEV, PVMLEV, PQMLEV, PGEOMLEV, PCPTSPP, PCPTGZLEV &
  & , PAPHMS, PZ0MW, PZ0HW, PZ0QW, PZDL, PQSAPP &
  & , PBLEND, PFBLEND, PUCURR, PVCURR &
- & , PU10M, PV10M, PT2M, PD2M, PQ2M )
+ & , PU10M, PV10M, P10NU, P10NV, PUST, PT2M, PD2M, PQ2M )
 
 !      3. Post-processing of wind gusts
 !         -----------------------------
@@ -289,7 +299,7 @@ IF (LEOCWA .OR. LEOCCO) THEN
    & PTSTEP,&
    & PSSRFLTI(:,1) ,PSLRFL ,PAHFSTI(:,1),PAHFLTI(:,1),&
    & PUSTRTI(:,1),PVSTRTI(:,1),&
-   & PU10M,PV10M,PTSKTI(:,1),PSST,&
+   & PU10M,PV10M,PTSKTI(:,1),PSST,PUSTOKES,PVSTOKES,&
    & PTSKTIP1(:,1) )  
 ENDIF
 

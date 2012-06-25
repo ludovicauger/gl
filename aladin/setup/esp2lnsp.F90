@@ -45,6 +45,8 @@ USE YOMDIM   , ONLY : NSPEC2
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(NSPEC2) 
@@ -54,12 +56,17 @@ INTEGER(KIND=JPIM) :: IVSETSC(1)
 REAL(KIND=JPRB) :: ZREEL(NGPTOT,1,1), ZSPEC(1,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IVSETSC(1) = NBSETSP
 
 IF(NBSETSP == MYSETV) THEN
@@ -86,5 +93,6 @@ IF(NBSETSP == MYSETV) THEN
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',1,ZHOOK_HANDLE)
 END SUBROUTINE ESP2LNSP

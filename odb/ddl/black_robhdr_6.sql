@@ -15,21 +15,21 @@ CREATE VIEW black_robhdr_6 AS
          body.len,                     // r/o
 	     obstype,                  // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
 	     date,                     // r/o
 	     time,                     // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
-     	 blacklist  UPDATED,           // possibly updated (in ECMA)
-	 sensor,                       // r/o
+         report_status  UPDATED,              // possibly updated (in ECMA)
+     	 report_blacklist  UPDATED,           // possibly updated (in ECMA)
+	     sensor,                       // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
-         modoro,                       // r/o
+         orography,                       // r/o
          statid,                       // r/o
-  FROM   timeslot_index, index, hdr
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (obstype = $satem)
-    AND  (codetype = $ssmi)
+    AND  (codetype = $ssmi OR codetype=$tcwc)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

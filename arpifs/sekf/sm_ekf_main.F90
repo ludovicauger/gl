@@ -2,19 +2,6 @@ SUBROUTINE SM_EKF_MAIN(KL,KBLOCK,KSEKFCV,KSTART,KSTOP,&
                     &  KSEKFQ,p_ZINC,p_ZDEBUG, &
                     &  p_ZKGAIN,p_ZBACK,p_ZCANER,p_ZOCGR,p_ZMOD_ANA)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
-USE YOMSEKF   ,ONLY : NOBS_SCREEN, NANAL, NANATIME, &
- & NOBS_SEKF_MAX, T2M_OBS, TD2M_OBS, VOL_SM_FG, NSLAY, &
- & T2M_FG, TD2M_FG, &
- & LUSE_T2M, LUSE_RH2M, LUSE_ASCAT,&
- & NREF_BLOCK, NREF_GP, &
- & YLASCATOBS, NOBS_ASCAT, NOBS_ASCAT_TOT, NOBS_TSTEP, NANA_TSTEP, &
- & MOD_ERR,BACK_ERR,ANA_ERR,T2M_ERR,RH2M_ERR,ASCAT_ERR
-
-#ifdef DOC
-
 !**** *SM_EKF_MAIN*  - controls simplified extended KF analysis for soil moisture
 
 
@@ -74,10 +61,19 @@ USE YOMSEKF   ,ONLY : NOBS_SCREEN, NANAL, NANATIME, &
 !       2008-06-24 - K. Scipal - Simplified and Cleaned code
 !       2008-08-03 - K. Scipal - changed calculation of Jacobians (changed step 3.0 and 7.0)
 !       2009-02-10 - P. de Rosnay - Code cleaned and coding standard SEKF controle loop (remove GOTO) 
-!                                     LLDEBUGPRINT  
-
+!       2009-12-15 - P. de Rosnay - Exit LoopSEKF 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
+USE YOMSEKF   ,ONLY : NOBS_SCREEN, NANAL, NANATIME, &
+ & NOBS_SEKF_MAX, T2M_OBS, TD2M_OBS, VOL_SM_FG, NSLAY, &
+ & T2M_FG, TD2M_FG, &
+ & LUSE_T2M, LUSE_RH2M, LUSE_ASCAT,&
+ & NREF_BLOCK, NREF_GP, &
+ & YLASCATOBS, NOBS_ASCAT, NOBS_ASCAT_TOT, NOBS_TSTEP, NANA_TSTEP, &
+ & MOD_ERR,BACK_ERR,ANA_ERR,T2M_ERR,RH2M_ERR,ASCAT_ERR
 
 IMPLICIT NONE
 
@@ -133,7 +129,9 @@ IF (LHOOK) CALL DR_HOOK('SM_EKF_MAIN',0,ZHOOK_HANDLE)
 !*    0.0 Initialize variables
 !*    -----------------------------------------------------------------------------------
 
-LLDEBUGPRINT = .True.
+LLDEBUGPRINT = .False.
+!WRITE(NULOUT,*) 'START SM_SEKF_MAIN - LLDEBUGPRINT=',LLDEBUGPRINT
+
 
 KSEKFQ = 0._JPRB
 p_ZDEBUG(:) = 0._JPRB
@@ -760,6 +758,7 @@ LoopSEKF: DO
 
 
 ! END OF THE SEKF CONTROL LOOP
+    exit LoopSEKF
   ENDDO LoopSEKF
 
 !*    -----------------------------------------------------------------------------------
@@ -803,6 +802,7 @@ IF(ALLOCATED(ZBERR)) DEALLOCATE(ZBERR)
 IF(ALLOCATED(ZOERR)) DEALLOCATE(ZOERR)
 IF(ALLOCATED(ZOERR)) DEALLOCATE(ZOCGR_I)
 IF(ALLOCATED(ZOERR)) DEALLOCATE(ZKGAIN_I)
+IF(ALLOCATED(IOBSA_TSTEP)) DEALLOCATE(IOBSA_TSTEP)
 
 IF (LHOOK) CALL DR_HOOK('SM_EKF_MAIN',1,ZHOOK_HANDLE)
 

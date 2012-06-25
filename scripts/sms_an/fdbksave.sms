@@ -13,14 +13,14 @@ CONSOLE
   Check if the IBM is ok, if no clue, leave until next morning,
   Then call the analyst.
  
-METAPS 
+METAPPS 
 
   ?
 %end
 %include <qsub.h>
 # QSUB -lT 1500
-# QSUB -lM 200Mb 
 # @ user_priority = %PRIORITY%
+# @ ec_archive = yes
 
 cd $TMPDIR
 
@@ -38,10 +38,6 @@ cat  >$TMPDIR/create_audit  <<\_eof_create_audit
 %include <create_audit>
 _eof_create_audit
 
-cat  >$TMPDIR/create_flist  <<\_eof_create_flist
-%include <create_flist>
-_eof_create_flist
-
 cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
@@ -49,10 +45,6 @@ _eof_create_ioassign
 cat  >$TMPDIR/fdbksave  <<\_eof_fdbksave
 %include <fdbksave>
 _eof_fdbksave
-
-cat  >$TMPDIR/packodb  <<\_eof_packodb
-%include <packodb>
-_eof_packodb
 
 chmod u+x $TMPDIR/*
 

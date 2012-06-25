@@ -51,9 +51,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBODY 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ICMFLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

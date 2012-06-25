@@ -40,7 +40,12 @@ loopdata : do jj=1,nbdata
 
   ! some data do not have a status !!!
   ! perhaps we should abort then ??? but we do not.
-  if (mfbk(jj,idsta)/=nindef) then
+  if (cobsformat=='USER') then
+    lactive=(mfbk(jj,idflag_act)==1)
+    lpassive=(mfbk(jj,idflag_pas)==1)
+    lrejected=(mfbk(jj,idflag_rej)==1)
+    lbklisted=(mfbk(jj,idflag_blk)==1)
+  elseif (mfbk(jj,idsta)/=nindef) then
     lactive=  btest(mfbk(jj,idsta),31-30)
     lpassive= btest(mfbk(jj,idsta),31-29)
     lrejected=btest(mfbk(jj,idsta),31-28)
@@ -57,7 +62,7 @@ loopdata : do jj=1,nbdata
   iins=mfbk(jj,irins)
   zomb=rfbk(jj,ifgdp)
   zoma=rfbk(jj,iandp)
-  if (.not.(lslimsql.or.lera40)) then
+  if (.not.(lslimsql.or.lera40 .or. il1dp==nindef .or. ih1dp==nindef .or. il2dp==nindef)) then
     zl1=rfbk(jj,il1dp)
     zh1=rfbk(jj,ih1dp)
     zl2=rfbk(jj,il2dp)
@@ -74,9 +79,13 @@ loopdata : do jj=1,nbdata
   if (llbufr.and.(ityp==122.or.ityp==139.or.ityp==136.or.ityp==137).or. &
       .not.llbufr.and.(ityp==122.or.ityp==139.or.ityp==300.or.ityp==301)) then 
 
-    if (mfbk(jj,idevt)/=nindef) then
+    if (cobsformat=='USER') then
+      lbestwind=(mfbk(jj,idflag_datredu)==1)
+      lactive=lactive.and.lbestwind
+      lrejected=lrejected.or..not.lbestwind
+    elseif (mfbk(jj,idevt)/=nindef) then
       idatumevent=mfbk(jj,idevt)
-      lbestwind=btest(idatumevent,31-10)
+      lbestwind=.not.btest(idatumevent,31-20)
 
       lactive=lactive.and.lbestwind
       lrejected=lrejected.or..not.lbestwind

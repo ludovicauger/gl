@@ -95,14 +95,6 @@ else if (CLNAME == 'STDIN') then
   CLUSTER_CHECK = .TRUE.
   TIMECLUSTER_CHECK = .FALSE.
 
-!--   Proper defaults to be passed to the SUCMA in the very first go
-!**   Note: These two lines have been made obsolete on 3/8/98 by Sami Saarinen
-!     because of apparent problems in ARPEGE/CANARI/OBSORT section
-!     Instead, the "factory defaults" in yomstdin.F have been introduced.
-!         INCREMENTAL_RUN = .TRUE.
-!         CANARI_RUN = .FALSE.
-!------------------------------------
-
   SHUFFLE_CMA = .TRUE.
   SHUFFLE_BUFR = .TRUE.
 
@@ -326,7 +318,7 @@ else if (CLNAME == 'OBSPROC') then
 
   call SUCMOCTP(log_io)                 ! From OBSPROC
 
-  call SUCMA(INCREMENTAL_RUN, CANARI_RUN, NMDI) ! From OBSPROC
+  call SUCMA(NMDI) ! From OBSPROC
 
 else if (CLNAME == 'CMASORT_RUN') then
 

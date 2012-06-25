@@ -40,8 +40,7 @@ SUBROUTINE ETRANSINVH(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
- & SPHV     ,SP5HV    ,&
- & SPSP     ,SP5SP    ,&
+ & SPHV     ,SP5HV    ,SPSP     ,SP5SP    ,&
  & SPGFL,SP5GFL,SPUB,SPVB,SP5UB,SP5VB  
 USE YOMDIM     ,ONLY : LADER  ,NPROMA   ,NGPBLKS
 USE YOMOMPDIST ,ONLY :  GPP 
@@ -52,7 +51,6 @@ USE YOMSPDDH  , ONLY : SPTNDSI_VOR     ,SPTNDSI_DIV     ,SPTNDSI_T      ,&
  & SPTNDHD_VOR     ,SPTNDHD_DIV     ,SPTNDHD_T      ,SPTNDHD_GFL
 USE YOMGPDDH  , ONLY : GMV_TNDSI_DDH     ,GFL_TNDHD_DDH     ,GMV_TNDHD_DDH
 USE YOMLDDH  , ONLY : LRDDHDYN
-
 
 !     ------------------------------------------------------------------
 
@@ -74,10 +72,8 @@ IMPLICIT NONE
 !    e           |       |       |       |
 !    r           |-----------------------|
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP
@@ -85,13 +81,16 @@ LOGICAL :: LLHFP
 INTEGER(KIND=JPIM) :: IMAXFLDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "etransinv_mdl.intfb.h"
 #include "etransinv_fp.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSINVH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
  & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  
@@ -145,7 +144,7 @@ ELSEIF(LLP) THEN
 ELSE
   CALL ABOR1(' ETRANSINVH - CONFIGURATION NOT SUPPORTED 4')
 ENDIF
-IF (LHOOK) CALL DR_HOOK('ETRANSINVH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRANSINVH',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSINVH

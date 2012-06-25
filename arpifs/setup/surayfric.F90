@@ -1,7 +1,6 @@
 !OCL NOEVAL
 SUBROUTINE SURAYFRIC
 
-#ifdef DOC
 !     ------------------------------------------------------------------
 !**** *SURAYFRIC*   - Initialize Rayleigh friction
 
@@ -41,7 +40,6 @@ SUBROUTINE SURAYFRIC
 !     --------------
 !        Original : August 2005.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -50,7 +48,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRFRIC
-USE YOMDYN   , ONLY : RKRF, NMAXLEVRF
+USE YOMDYN   , ONLY : RKRF, NMAXLEVRF, RRFPLM, RRFZ1
 
 !     ------------------------------------------------------------------
 
@@ -80,12 +78,13 @@ NMAXLEVRF=0
 IF(LRFRIC) THEN
   ZRFHH=7._JPRB
   ZRFP0=1.E+5_JPRB
-  ZRFZ1=61._JPRB
+! Reference height for profile now set by namelist input
+  ZRFZ1=RRFZ1
   ZRFH =7.7_JPRB
   ZRFTAU=3._JPRB*86400._JPRB
 
-  ! Rayleigh friction only for p < 9.9hPa!
-  ZRFPLM=990._JPRB
+! Rayleigh friction only for p < RRFPLM, set by namelist
+  ZRFPLM=RRFPLM
 
   RKRF(:)=0.0_JPRB
   IF(0.5_JPRB*VAH(1) < ZRFPLM) THEN

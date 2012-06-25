@@ -17,19 +17,19 @@ CREATE VIEW black_robhdr_8 AS
 	 obstype,                      // r/o
          codetype,                     // r/o
 //	 obschar,                      // r/o
-         insttype@hdr,                 // r/o
+         instrument_type@hdr,                 // r/o
 	 date,                         // r/o
 	 time,                         // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
-         blacklist  UPDATED,           // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
+         report_blacklist  UPDATED,           // possibly updated (in ECMA)
          stalt,                        // r/o
          lat, lon,                     // r/o
-         modoro,                       // r/o
+         orography,                       // r/o
          statid,                       // r/o
 	 retrtype,                     // r/o
 	 radcurv,                      // r/o
-  FROM   timeslot_index, index, hdr
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (obstype = $limb)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

@@ -239,9 +239,9 @@ ydcv%lalloc = .true.
 IF (ydcv%linitcv  ) ydcv%initcv => ydcv%data(ibgn_ic:iend_ic)
 IF (ydcv%nmoderr>0) ydcv%moderr => ydcv%data(ibgn_me:iend_me)
 IF (ydcv%ltovscv  ) ydcv%tovscv => ydcv%data(ibgn_tv:iend_tv)
+IF (ydcv%ltscv    ) ydcv%tscv   => ydcv%data(ibgn_ts:iend_ts)
 IF (ydcv%lam1d    ) ydcv%lamcv  => ydcv%data(ibgn_la:iend_la)
 IF (ydcv%npara>0  ) ydcv%params => ydcv%data(ibgn_pa:iend_pa)
-IF (ydcv%ltscv) ydcv%tscv => ydcv%data(ibgn_ts:iend_ts)
 
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV',1,ZHOOK_HANDLE)

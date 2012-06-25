@@ -1,10 +1,5 @@
 SUBROUTINE ESPCH(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NCONF
-
 !**** *ESPCH* - Caller for spectral space computations
 
 !     Purpose.
@@ -55,6 +50,13 @@ USE YOMCT0   , ONLY : NCONF
 !      R. El Khatib : 98-01-13 - New merge with Aladin aspects.
 !      A. Bogatchev : 02-03-25 - Cleaning of unused configurations
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NCONF
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

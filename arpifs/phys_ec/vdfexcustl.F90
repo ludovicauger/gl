@@ -23,6 +23,7 @@ SUBROUTINE VDFEXCUSTL (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !                                reduce K towards MO higher up (as in NL code)
 !     M. Janiskova     19/12/07  modified wind shear for Ri computation
 !     M. Janiskova     08/08/08  bug correction
+!     M. Janiskova      15/09/09  perturbation of K not used above 0.1 hPa
 
 !     PURPOSE
 !     -------
@@ -148,6 +149,7 @@ REAL(KIND=JPRB) :: Z1S5, Z2S5, Z3S5, Z4S5, Z5S5, Z6S5, &
  &                 ZZ5, ZDH5, ZDL5, ZPHIKH5, ZPHIKM5, ZPHIKHI5, ZPHIKMI5,&
  &                 ZDHZZ5, ZWTVENTR5, ZKH5, ZCFHNEW5, ZCFNC15
 REAL(KIND=JPRB) :: ZSQRT15, ZSQRT25, ZSQRT35, ZSQRT45, ZSQRT55, ZSQRT65
+REAL(KIND=JPRB) :: ZPAP5
 
 REAL(KIND=JPRB) :: Z1S, Z2S, Z3S, Z4S, Z5S, Z6S, &
  &                 ZDRORO, ZETA, ZA, ZB, ZIFMOM, ZIFMOH, &
@@ -652,6 +654,16 @@ DO JK = KLEV-1, 1, -1
 
         ENDIF
       ENDIF
+
+! perturbation of exchange coefficients not used above 0.1 hPa
+! (to avoid negative temperature increments when T in trajectory
+! is already too low)
+      ZPAP5 = 0.5_JPRB*(PAPHM15(JL,JK) + PAPHM15(JL,JK-1))
+      IF (ZPAP5 < 10.0_JPRB) THEN
+        PCFM(JL,JK) = 0.0_JPRB
+        PCFH(JL,JK) = 0.0_JPRB
+      ENDIF
+
     ENDIF
 
   ENDDO

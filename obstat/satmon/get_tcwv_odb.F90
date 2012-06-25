@@ -36,36 +36,34 @@ program get_tcwv_odb
   CHARACTER(LEN=30), PARAMETER   ::  view = 'tcwv'            , &! ODB view
                                      view_info = 'odb_info'      ! view for date only 
                                          
-! Self-explanatory index pointers for ODB retrieval:
-! iexp_ver : experiment version id  (read just once)  \
-! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
-! ian_time :    "     time          (  "    "    " )  /
-! then : defined in view tcwv.sql
-  INTEGER, PARAMETER    ::        &
-    iexp_ver       = 1              ,&
-    ian_date       = 2              ,&
-    ian_time       = 3              ,&
-    idate          = 1              ,&
-    itime          = 2              ,&
-    isatid         = 3              ,&
-    ilat           = 4              ,&
-    ilon           = 5              ,&
-    isurface       = 6              ,&
-    iobsval        = 7              ,&
-    ifgdep         = 8              ,&
-    i1dvar         = 11             ,&
-    iiterno        = 12             ,&
-    iactive        = 13             ,&
-    ipassive       = 14             ,&
-    irejected      = 15             ,&
-    iblacklisted   = 16             ,&
-    irdb_rejected  = 17             ,&
-    idat_redundant = 18             ,&
-    ilev_redundant = 19             ,&
-    iduplicate     = 20             ,&
-    iredundant     = 21             ,&
-    ivarqc         = 22             ,&
-    ifg            = 23
+  ! Self-explanatory index pointers for ODB retrieval
+  !  Order defined by view_info (read just once)
+  INTEGER, PARAMETER    ::     iexp_ver       = 1 ! experiment version id
+  INTEGER, PARAMETER    ::     ian_date       = 2 ! analysis date
+  INTEGER, PARAMETER    ::     ian_time       = 3 !    "     time
+
+  INTEGER, PARAMETER    ::     idate          = 1
+  INTEGER, PARAMETER    ::     itime          = 2
+  INTEGER, PARAMETER    ::     isatid         = 3
+  INTEGER, PARAMETER    ::     ilat           = 4
+  INTEGER, PARAMETER    ::     ilon           = 5
+  INTEGER, PARAMETER    ::     isurface       = 6
+  INTEGER, PARAMETER    ::     iobsval        = 7
+  INTEGER, PARAMETER    ::     ifgdep         = 8
+  INTEGER, PARAMETER    ::     iandep         = 9
+  INTEGER, PARAMETER    ::     ibcor          = 10
+  INTEGER, PARAMETER    ::     iactive        = 11
+  INTEGER, PARAMETER    ::     ipassive       = 12
+  INTEGER, PARAMETER    ::     irejected      = 13
+  INTEGER, PARAMETER    ::     iblacklisted   = 14
+  INTEGER, PARAMETER    ::     irdb_rejected  = 15
+  INTEGER, PARAMETER    ::     idat_redundant = 16
+  INTEGER, PARAMETER    ::     ilev_redundant = 17
+  INTEGER, PARAMETER    ::     iduplicate     = 18
+  INTEGER, PARAMETER    ::     iredundant     = 19
+  INTEGER, PARAMETER    ::     ivarqc         = 20
+  INTEGER, PARAMETER    ::     ifg            = 21
+
   INTEGER, PARAMETER :: &
     nchans=1           ,& ! Number of channels per FOV is hardcoded to 1 for this routine
     iunit=60           ,&

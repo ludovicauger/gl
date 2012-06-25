@@ -12,7 +12,6 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
                    & PFPLVL  , PFPLVN  , &
                    & PBIR    , LDNODECP, LDRUNDRY, KPBLTYPE, PWQT, PWQT2,&
                    & KGFL_EZDIAG, PEZDIAG )
-                   
                      
 !     ------------------------------------------------------------------
 

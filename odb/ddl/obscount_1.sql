@@ -8,7 +8,7 @@
 READONLY;
 
 CREATE VIEW obscount_1 AS
-SELECT timeslot,sum(hdr.len),sum(body.len) 
+SELECT timeslot@timeslot_index,sum(hdr.len),sum(body.len) 
   FROM timeslot_index,index,hdr 
 ORDERBY -2,-3,1;
 

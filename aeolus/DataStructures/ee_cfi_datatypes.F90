@@ -70,7 +70,12 @@ module EE_CFI_Datatypes
   !     11-Dec-2008 J. de Kloe fix bug in handling missing dates in
   !                            function DateTime2String
   !     12-Dec-2008 J. de Kloe workaround for gfortran bug in SetIntAd
-  !
+  !     21-Apr-2009 J. de Kloe added some extra date-time validity checks
+  !     05-Jan-2010 J. de Kloe added GetBoolXML, GetBoolKVT and
+  !                            moved the Get*from_xml_tree subroutines here 
+  !                            from the l2b_auxpar_datastructure module
+  !     19-Jan-2010 J. de Kloe added GetIntAuc_from_xml_tree
+  !                            and added some additional safety checks
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -106,6 +111,10 @@ module EE_CFI_Datatypes
        read_IntAul_from_buffbin_file => read_uns_int4_from_buffbin_file, &
        read_IntAd_from_buffbin_file  => read_int8_from_buffbin_file,     &
        read_FAdoxy_from_buffbin_file => read_real8_from_buffbin_file
+
+  USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string,&
+                        check_length_xml_item, xml_tree_read_string_attribute
+
   USE numerics, only: i8_, i4_, i2_, i1_, r8_, r4_, missing_real,&
                       missing_indicator_integer_i2_, &
                       missing_indicator_integer_i4_, &
@@ -385,6 +394,55 @@ module EE_CFI_Datatypes
   !  #]
 contains
   !---------------------------------------
+  subroutine GetBoolXML(str_value,value,error_flag)
+    !  #[
+    character(len=maxlen_BoolXML), intent(in)  :: str_value
+    logical,                       intent(out) :: value
+    integer,                       intent(out) :: error_flag
+
+    error_flag = no_error
+
+    select case(str_value)
+    case("False")
+       value = .false.
+    case("True")
+       value = .true.
+    case default
+       call logmsg(log_error,"ERROR in GetBoolXML: "//&
+            "Conversion from string to type Boolean failed "//&
+            "for string: ["//trim(str_value)//&
+            "]; allowed values are: [False|True]",&
+             SignalFatalError = .true.,FatalError=error_reading_file)
+       value = .false.
+       return
+    end select
+
+  end subroutine GetBoolXML
+    !  #]
+  subroutine GetBoolKVT(str_value,value,error_flag)
+    !  #[
+    character(len=maxlen_BoolKVT), intent(in)  :: str_value
+    logical,                       intent(out) :: value
+    integer,                       intent(out) :: error_flag
+
+    error_flag = no_error
+
+    select case(str_value)
+    case("0")
+       value = .false.
+    case("1") 
+       value = .true.
+    case default
+       call logmsg(log_error,"ERROR in GetBoolKVT: "//&
+            "Conversion from string to type Boolean failed"//&
+            "for string: ["//trim(str_value)//"]; allowed values are: [0|1]",&
+             SignalFatalError = .true.,FatalError=error_reading_file)
+       value = .false.
+       return
+    end select
+
+  end subroutine GetBoolKVT
+    !  #]
   subroutine GetIntAuc(str_value,value,error_flag)
     !  #[
 
@@ -428,7 +486,6 @@ contains
     return
 
   end subroutine GetIntAuc
-
     !  #]
   subroutine GetIntAc(str_value,value,error_flag)
     !  #[
@@ -2370,7 +2427,8 @@ contains
     logical, save :: first_call = .true.
     ! the DateTimeMod defines the a daycount since 19000101,
     ! the EE_CFI daycount is defined since 20000101, so correct for this
-    integer   :: intdate ! has format YYYY*100*100+MM*100+DD
+    integer :: intdate ! has format YYYY*100*100+MM*100+DD
+    integer(IntAd) :: sum_daycount
 
     if (DateTimeMissing(DateTime)) then
        call set_date_to_missing(date)
@@ -2382,7 +2440,17 @@ contains
        first_call = .false.
     END IF
 
-    intdate = conv_daycount_to_date(daycount_20000101+DateTime%daycount)
+    sum_daycount = int(daycount_20000101,IntAd)+int(DateTime%daycount,IntAd)
+
+    if (sum_daycount .ge. missing_indicator_integer_i4_) then
+       print *,"ERROR in Get_Date_from_DateTime: "//&
+            "sum_daycount out of range."
+       print *,"daycount_20000101 = ",daycount_20000101
+       print *,"DateTime%daycount = ",DateTime%daycount
+       call set_date_to_missing(date)
+       return
+    end if
+    intdate = conv_daycount_to_date(int(sum_daycount))
     date = convert_int_to_date(intdate)
 
     !print *,"daycount_20000101 = ",daycount_20000101
@@ -3010,6 +3078,47 @@ contains
 
 111 continue
 
+    ! Verify numerical values
+    if ( (date%day .lt. 1 ) .or. &
+         (date%day .gt. 31)    ) then
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Invalid day number detected: ",date%day
+       CorrectFormat = .false.
+    end if
+    if ( (date%month .lt. 1 ) .or. &
+         (date%month .gt. 12)    ) then
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Invalid month number detected: ",date%month
+       CorrectFormat = .false.
+    end if
+    if ( (date%year .lt. 1900 ) .or. &
+         (date%year .gt. 2100)    ) then
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Unsupported year number detected: ",date%year
+       CorrectFormat = .false.
+    end if
+
+    if ( (time%hour .lt. 0 ) .or. &
+         (time%hour .gt. 23)    ) then
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Invalid hour value detected: ",time%hour
+       CorrectFormat = .false.
+    end if
+    if ( (time%minute .lt. 0 ) .or. &
+         (time%minute .gt. 59)    ) then
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Invalid minute value detected: ",time%minute
+       CorrectFormat = .false.
+    end if
+    ! allow the second count to reach 61 to allow for leap seconds
+    if ( (time%second .lt. 0._r8_ ) .or. &
+         (time%second .gt. 61._r8_)    ) then
+       print *,"REALACC(12)"
+       print *,"Error in Convert_XML_to_Num_DateTime:"
+       print *,"Invalid second value detected: ",time%second
+       print *,"ENDREALACC"
+       CorrectFormat = .false.
+    end if
 
     IF (.not. CorrectFormat) THEN
        print *,"ERROR in Convert_XML_to_Num_DateTime()"
@@ -3168,6 +3277,311 @@ contains
     enddo
   end subroutine Fillblanks
     !  #]
+  !---------------------------------------
+  ! some helper routines for conversion and checking
+  !-----------------------------------------------------
+  subroutine GetBoolean_from_xml_tree(xml_tree,xml_path,b,error_flag)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    logical,                    intent(out) :: b
+    integer,                    intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    b = .false.
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAs,"GetBoolean_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetBoolean_from_xml_tree():"//&
+            "trying to convert an empty string to a boolean value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the boolean value from the string
+    call GetBoolXml(text,b,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine GetBoolean_from_xml_tree
+    !  #]
+  subroutine GetIntAuc_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    integer(IntAuc),            intent(out) :: i
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    i = missing_indicator_IntAuc
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAuc,"GetIntAuc_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetIntAuc_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the integer value from the string
+    call GetIntAuc(text,i,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetIntAuc_from_xml_tree
+    !  #]
+  subroutine GetIntAs_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    integer(IntAs),             intent(out) :: i
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    i = missing_indicator_IntAs
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAs,"GetIntAs_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetIntAs_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the integer value from the string
+    call GetIntAs(text,i,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetIntAs_from_xml_tree
+    !  #]
+  subroutine GetIntAus_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    integer(IntAus),            intent(out) :: i
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    i = missing_indicator_IntAus
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAus,"GetIntAus_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetIntAus_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the integer value from the string
+    call GetIntAus(text,i,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetIntAus_from_xml_tree
+    !  #]
+  subroutine GetIntAl_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    integer(IntAl),             intent(out) :: i
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    i = missing_indicator_IntAl
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAl,"GetIntAl_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetIntAl_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the integer value from the string
+    call GetIntAl(text,i,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetIntAl_from_xml_tree
+    !  #]
+  subroutine GetIntAul_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    integer(IntAul),            intent(out) :: i
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    i = missing_indicator_IntAul
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_IntAul,"GetIntAul_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetIntAul_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the integer value from the string
+    call GetIntAul(text,i,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetIntAul_from_xml_tree
+    !  #]
+  subroutine GetFAdoxy_from_xml_tree(xml_tree,xml_path,x,error_flag,unit)
+    !  #[
+    TYPE(xml_node_type),        pointer     :: xml_tree
+    character(len=*),           intent(in)  :: xml_path
+    real(FAdoxy),               intent(out) :: x
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: unit
+
+    ! local variables
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+    x = missing_indicator_FAdoxy
+
+    ! get the string value from the xml_tree
+    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,xml_path,&
+                                 maxlen_FAdoxy,"GetFAdoxy_from_xml_tree")
+
+    if (len_trim(text) .eq. 0) then
+       call logmsg(log_warn,"WARNING in GetFAdoxy_from_xml_tree():"//&
+            "trying to convert an empty string to a numerical value !!! "//&
+            "Are you sure your xml-path setting is valid? "//&
+            "The current setting is: ["//trim(xml_path)//"]")
+    end if
+
+    ! get the real value from the string
+    call GetFAdoxy(text,x,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (present(unit)) THEN
+       ! check if we have the expected physical "unit" 
+       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine GetFAdoxy_from_xml_tree
+    !  #]
+  subroutine Check_Unit_from_xml_tree(xml_tree,xml_path,&
+                                      expected_unit, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    character(len=*),    intent(in)  :: expected_unit
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: attr_value
+
+    ! check if we have the expected physical "unit" 
+    call xml_tree_read_string_attribute(xml_tree,xml_path,"unit",&
+                                        attr_value,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    IF (trim(attr_value) .ne. trim(expected_unit)) THEN
+       call logmsg(log_error,"ERROR in Check_Unit_from_xml_tree():"//&
+            "expected unit ["//trim(expected_unit)//&
+            "] differs from actual unit ["//trim(attr_value)//&
+            "] for item ["//trim(xml_path)//"]")
+       error_flag = error_reading_file
+       return
+    END IF
+    
+  end subroutine Check_Unit_from_xml_tree
+    !  #]
+  !---------------------------------------
+  ! some old print routines (to be phased out?)
   !---------------------------------------
   function int1_2txt(r,int_type) result(txt)
     !  #[

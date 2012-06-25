@@ -1,13 +1,5 @@
 SUBROUTINE SUMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSMAX
-USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
-
-#ifdef DOC
-
 !**** *SUMETRIC* - Compute metric for spectral norms computation.
 
 !     Purpose.
@@ -49,7 +41,12 @@ USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 !        Original : 99-02-08 from SPNORM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSMAX
+USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 

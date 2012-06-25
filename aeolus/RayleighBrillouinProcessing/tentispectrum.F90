@@ -15,7 +15,10 @@ module TentiSpectrum
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
   !     23-Oct-2008  J. de Kloe   fix for 64 bit machines
-  !
+  !     28-Apr-2009  D. Tan       a**2._r8_ -> a*a, add one _r8_.
+  !     04-Jun-2009  Ch Desportes complex numbers processing in fplasma
+  !     22-Jul-2009  J. de kloe   make all real() conversions explicit r8_
+  !     28-Sep-2009  D. Tan       Reference pulse processing
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -30,7 +33,7 @@ module TentiSpectrum
   USE UnformattedIO,   only: read_unf_int4arr, read_unf_real8arr, &
                              read_unf_real8arr3D, read_unf_int4
   USE RBC_DataStructure, only: RBC_DataType
-  USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs
+  USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs, FAdoxy
 
   USE Numerics,        only: i4_
   USE AeolusConstants,      only: ! elements used are specified below
@@ -51,7 +54,11 @@ contains
   SUBROUTINE CORRECTION &
        (RBC, &
        !nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
-       n,Pmod,Tmod,RRmes,rho,wind,alpha_R,alpha_T,alpha_P,alpha_rho,error_flag)
+       n,&
+       RR_RefPulse,&
+       Pmod,Tmod,RRmes,rho,&
+       wind_RefPulse,&
+       wind,alpha_R,alpha_T,alpha_P,alpha_rho,error_flag)
     !  #[
     !
     ! Compute the wind velocity given Pressure Pmod, Temperature Tmod,
@@ -75,6 +82,7 @@ contains
     !                                   Introduce logical flag_display_error
     !                                   (the error is displayed if this flag is
     !                                   true)
+    !        28-Sep-2009 David Tan      Reference pulse processing
     ! Units:
     !     All pressures    in hPa
     !     All temperatures in K
@@ -103,21 +111,26 @@ contains
     TYPE(RBC_DataType),      intent(in) :: RBC
     
     integer,                 intent(in) :: n
+    real(r8_), dimension(n), intent(in) :: RR_RefPulse
     real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho
+    real(r8_), dimension(n), intent(out):: wind_RefPulse
     real(r8_), dimension(n), intent(out):: wind,alpha_R,alpha_T,alpha_P,alpha_rho
     integer,                 intent(out):: error_flag
     
     ! local variables
     
     integer :: tpr,iT,iP,iR,iTlo,iPlo,iRlo,iThi,iPhi,iRhi,i,j
+    integer :: iR_RefPulse,iRlo_RefPulse,iRhi_RefPulse
     integer :: AllocStatus
+    real(r8_)                            :: dfdR_RefPulse
     real(r8_)                            :: fwhmm,ctemie,dfdT,dfdP,dfdR, &
                                             fRAY1,TAtemp1,TBtemp1, &
                                             dRdrho2,dRdf2, &
                                             fRAY2,natemp2,nbtemp2
     real(r8_), dimension(:), allocatable :: Mie,NaRAY1,NbRAY1,RRRAY1,&
                                             tab1,NaRAY2,NbRAY2,RRRAY2,&
-                                            tab2,fmod,dfdrho2,fmodele
+                                            tab2,fmod,dfdrho2,fmodele,&
+                                            f_RefPulse
     real(r8_), dimension(:,:), allocatable :: K,inctab,K1,onetab, &
                                               SPECtmp1,SPECtmp2
     integer,    dimension(:),  allocatable :: invmask
@@ -170,7 +183,7 @@ contains
     !allocate(v0(n),stat=AllocStatus)
     !v0=sqrt(2._r8_*kb*Tmod/M)
     
-    fwhmm=c*0.020e-12_r8_/lambda**2._r8_
+    fwhmm=c*0.020e-12_r8_/(lambda*lambda)
     ctemie=fwhmm/(2._r8_*sqrt(log(2._r8_)))
 
     ! process entry
@@ -179,6 +192,7 @@ contains
              SPECtmp1(nfd,nfreq),NaRAY1(nfd),NbRAY1(nfd),RRRAY1(nfd),&
              invmask(nfd),tab1(1),SPECtmp2(nfd,nfreq),&
              NaRAY2(nfd),NbRAY2(nfd),RRRAY2(nfd),tab2(2),&
+             f_RefPulse(n),&
              fmod(n),dfdrho2(n),&
              Pgrid(nP),Tgrid(nT),RR0(nRR), &
              TA(nfreq),TB(nfreq),freq(nfreq),fd(nfd), &
@@ -203,14 +217,14 @@ contains
     ! these intermediate arrays are required because arguments which are
     ! of type RBC%RBC_DS%array cannot be passed directly to subroutines
     ! expecting arrays.
-    Tgrid  =REAL(RBC%RBC_DS%T_Grid/100)  ! need Temperatures in K
-    Pgrid  =REAL(RBC%RBC_DS%P_Grid/100)  ! need Pressures in hPa
+    Tgrid  =REAL(RBC%RBC_DS%T_Grid/100,r8_)  ! need Temperatures in K
+    Pgrid  =REAL(RBC%RBC_DS%P_Grid/100,r8_)  ! need Pressures in hPa
     RR0    =RBC%RBC_DS%RR                ! between -0.5 and +0.5 (approx.)
     TA     =RBC%RBC_DS%TA_FP
     TB     =RBC%RBC_DS%TB_FP
-    freq   =REAL(RBC%RBC_DS%F_FP)        ! in Hz
-    fd     =REAL(RBC%RBC_DS%Fd)          ! in Hz
-    freqtmp=REAL(RBC%RBC_DS%F_Gridtmp)   ! in Hz
+    freq   =REAL(RBC%RBC_DS%F_FP,r8_)        ! in Hz
+    fd     =REAL(RBC%RBC_DS%Fd,r8_)          ! in Hz
+    freqtmp=REAL(RBC%RBC_DS%F_Gridtmp,r8_)   ! in Hz
     ! print intermediate arrays -- TODO according to VerbosityLevel
     !print '(A,2G20.12)','Pgrid  :',minval(Pgrid),maxval(Pgrid) 
     !print '(A,2G20.12)','Tgrid  :',minval(Tgrid),maxval(Tgrid) 
@@ -235,6 +249,7 @@ contains
     iT=0
     iP=0
     iR=0
+    iR_RefPulse=0
    
     do tpr=1,n
        
@@ -247,6 +262,8 @@ contains
        call hunt_nearest(nT,Tgrid,Tmod(tpr),iT,iTlo,iThi)
        call hunt_nearest(nP,Pgrid,Pmod(tpr),iP,iPlo,iPhi)
        call hunt_nearest(nRR,RR0,RRmes(tpr),iR,iRlo,iRhi)
+       call hunt_nearest(nRR,RR0,RR_refPulse(tpr),iR_refPulse,&
+                             iRlo_RefPulse,iRhi_refPulse)
        
        ! exception handling for values out of range
        if (iT .eq. -1) then
@@ -288,12 +305,28 @@ contains
              iRhi = nRR
           end if
        end if
+       if (iR_RefPulse .eq. -1) then
+          if (RR_RefPulse(tpr) .lt. min(RR0(1),RR0(nRR))) then
+             ! extrapolate at the low end
+             iR_RefPulse   = 1
+             iRlo_RefPulse = 1
+             iRhi_RefPulse = 2
+          else
+             ! extrapolate at the high end
+             iR_RefPulse   = nRR
+             iRlo_RefPulse = nRR-1
+             iRhi_RefPulse = nRR
+          end if
+       end if
 
-       !print *,'found iTlo,iPlo,iRlo',iTlo,iPlo,iRlo
-       !print *,'found iT,iP,iR      ',iT,iP,iR
-       !print *,'found iThi,iPhi,iRhi',iThi,iPhi,iRhi
+       !print *,'found iTlo,iPlo,iRlo,iRlo_RefPulse',iTlo,iPlo,iRlo,iRlo_RefPulse
+       !print *,'found iT,iP,iR,iR_RefPulse        ',iT,iP,iR,iR_RefPulse
+       !print *,'found iThi,iPhi,iRhi,iRhi_RefPulse',iThi,iPhi,iRhi,iRhi_RefPulse
+       !print *,'REALACC(9)'
        !print *,'RRmes(tpr)',RRmes(tpr)
+       !print *,'RR_RefPulse(tpr)',RR_RefPulse(tpr)
        !print *,'RR0',RR0
+       !print *,'ENDREALACC'
        
        !    
        !    % Second step : Compute the derivative of the reference 
@@ -309,6 +342,9 @@ contains
        dfdR=(RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iRhi)- &
           &  RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iRlo))/ &
           & (RR0(iRhi)-RR0(iRlo))
+       dfdR_RefPulse=(real(RBC%RBC_DS%Fint_R(iRhi_RefPulse)- &
+          &  RBC%RBC_DS%Fint_R(iRlo_RefPulse),FAdoxy))/ &
+          & (RR0(iRhi_RefPulse)-RR0(iRlo_RefPulse))
        
        !
        !    % Third step : computation of the pressure and temperature
@@ -322,6 +358,10 @@ contains
             &minval((/Pmod(tpr),Pgrid(iP)/)))*fsign(Pmod(tpr)-Pgrid(iP)) + &
             & dfdR*(maxval((/RRmes(tpr),RR0(iR)/))- &
             &minval((/RRmes(tpr),RR0(iR)/)))*fsign(RRmes(tpr)-RR0(iR))
+
+       f_RefPulse(tpr)=real(RBC%RBC_DS%Fint_R(iR_RefPulse),FAdoxy) + &
+            & dfdR_RefPulse*(maxval((/RR_RefPulse(tpr),RR0(iR_RefPulse)/))- &
+            &minval((/RR_RefPulse(tpr),RR0(iR_RefPulse)/)))*fsign(RR_RefPulse(tpr)-RR0(iR_RefPulse))
        
        alpha_T(tpr)=dfdT
        alpha_P(tpr)=dfdP
@@ -418,6 +458,7 @@ contains
     
     !% Computation of wind velocity. 
     
+    wind_RefPulse=-f_RefPulse*lambda/2._r8_
     wind=-fmodele*lambda/2._r8_
     alpha_R=-alpha_R*lambda/2._r8_
     alpha_T=-alpha_T*lambda/2._r8_
@@ -466,6 +507,7 @@ contains
     ! History
     !  xx/xx/2005  Marie-Laure Denneulin   Original code, in Matlab
     !  13/06/2005  Paul Poli               Code translated to F90
+    !  May 2009 Charles Desportes: modif complex calcultation for NEC
     !
     ! SUBROUTINES USED: 3
     ! function farray1
@@ -495,6 +537,11 @@ contains
     
     complex(r8_), allocatable, dimension(:) :: n,N0,term
     complex(r8_) :: zsq
+    complex(r8_) :: zterm,zfactor
+    real(r8_) :: zterm_mag,zterm_arg      ! magnitude and argument
+    real(r8_) :: zfactor_mag,zfactor_arg
+    integer :: N0factor,j
+    complex(r8_) :: N0tmp
     logical, allocatable, dimension(:) :: mask1,mask2
     
     error_flag = no_error
@@ -502,7 +549,7 @@ contains
     !     even when the routine returns after an error
     w0 = cmplx(missing_indicator_real_r8,missing_indicator_real_r8)
 
-    x=REAL(z)
+    x=REAL(z,r8_)
     y=AIMAG(z)
         
     !print *,'x,y,z',x,y,z
@@ -527,15 +574,29 @@ contains
        n=cmplx(farray1(0._r8_,1._r8_,n101))
        N0=fcumprod_c(n101,cmplx(2._r8_)*n+cmplx(1._r8_))
        do i=1,n101
-          term(i)=-cmplx(2._r8_)*z*(zsq**n(i))/N0(i)
+          ! compute term(i) = -cmplx(2._r8_)*z*(zsq**n(i))/N0(i)
+          ! NEC-SX (MF) cannot compute 1/a when real or imag of a is >1.E+150
+          N0factor = 0
+          N0tmp = N0(i)
+          do while (abs(real(N0tmp,r8_)) .gt. 1.E150_r8_ .or.&
+                    abs(aimag(N0tmp)) .gt. 1.E150_r8_    )
+             N0tmp=N0tmp*1.E-150_r8_
+             N0factor=N0factor+1
+          enddo
+          term(i)=-cmplx(2._r8_)*z*(zsq**n(i))/N0tmp
+          if (N0factor .gt. 0) then
+             do j=1,N0factor
+                term(i)=term(i)*1.E-150_r8_
+             enddo
+          endif
        enddo
-       xy(:)=abs(real(term(:)))+abs(aimag(term(:)))
+       xy(:)=abs(real(term(:),r8_))+abs(aimag(term(:)))
        
        mask1(1:n101) = xy(1:n101) .lt. 1.E-15_r8_
        
        nidf1=count(mask1)
        if (nidf1 .gt. 0) then
-          idf=minval((/ minloc(real(n),mask1), n101 /))
+          idf=minval((/ minloc(real(n,r8_),mask1), n101 /))
        else
           idf=n101
        endif
@@ -558,17 +619,30 @@ contains
           return
        END IF
 
+       ! farray1() returns a real(r8_) array of numbers
+       ! so using real(n(i),r8_) inside the next do-loop
+       ! should be safe
        n=cmplx(farray1(1._r8_,1._r8_,n100))
        !print *,'n',n
        N0=fcumprod_c(n100,cmplx(2._r8_)*n-cmplx(1._r8_))
        !print *,'N0',N0
        term(1)=-cmplx(1._r8_)
        do i=1,n100
-          term(i+1)=-N0(i)/((cmplx(2._r8_)*zsq)**n(i))
+          ! compute term(i+1) = -N0(i)/((cmplx(2._r8_)*zsq)**n(i))
+          !                   = -N0(i)*zfactor
+          !                   = -N0(i)*zterm**n(i)
+          zterm=cmplx(1._r8_)/(cmplx(2._r8_)*zsq)
+          zterm_mag=sqrt(real(zterm,r8_)*real(zterm,r8_)+&
+                         aimag(zterm)*aimag(zterm))
+          zterm_arg=atan(aimag(zterm)/real(zterm))
+          zfactor_mag=zterm_mag**real(n(i),r8_)
+          zfactor_arg=zterm_arg*real(n(i),r8_)
+          zfactor=cmplx(zfactor_mag*cos(zfactor_arg),zfactor_mag*sin(zfactor_arg),r8_)
+          term(i+1)=-N0(i)*zfactor
        enddo
        term(:)=term(:)/z
        !print *,'term',term
-       xy(:)=abs(real(term(:)))+abs(aimag(term(:)))
+       xy(:)=abs(real(term(:),r8_))+abs(aimag(term(:)))
        !print *,'xy',xy
        mask1(1:n101)=xy(1:n101) .lt. 1.E-15_r8_
        mask2(1:n100)=fdiff_r(n100,xy) .gt. 0.
@@ -577,13 +651,14 @@ contains
        !print *,'nidf1,nidf2',nidf1,nidf2
        if (nidf1 .gt. 0) then
           if (nidf2 .gt. 0) then
-             idf=minval((/ minloc(real(n),mask1), minloc(real(n),mask2), n100 /))
+             idf=minval((/ minloc(real(n,r8_),mask1), &
+                           minloc(real(n,r8_),mask2), n100 /))
           else
-             idf=minval((/ minloc(real(n),mask1), n100 /))
+             idf=minval((/ minloc(real(n,r8_),mask1), n100 /))
           endif
        else
           if (nidf2 .gt. 0) then
-             idf=minval((/ minloc(real(n),mask2), n100 /))
+             idf=minval((/ minloc(real(n,r8_),mask2), n100 /))
           else
              idf=n100
           endif
@@ -648,6 +723,7 @@ contains
     
     real(r8_) :: etalam,cv,C0,J011,DEN,J100,J110,J1,J2,J001, &
          y,A0(6,6),A1(6,6),A3(12,12),BB(12),XX(12)
+    real(r8_) :: etazet_iP_squared, cv_squared_term
     ! never used
     !  real(r8_) :: fu
     real(r8_), allocatable, dimension(:)   :: Patm,etazet,Rint,v0,deltanu
@@ -710,13 +786,17 @@ contains
        !Computation of the part of the matrix A dependant of the pressure only
        !J_{rln}^{r'l'n'} are linearized collision operators
        C0=(cv/(1.5_r8_+cv))*(cv/(1.5_r8_+cv))
+       etazet_iP_squared=etazet(iP)
+       etazet_iP_squared=etazet_iP_squared*etazet_iP_squared
        J011=0.4_r8_*(1.5_r8_+cv)*(1.5_r8_+cv)+cv*(1._r8_+cv/3._r8_)* &
-            & etazet(iP)+C0*etazet(iP)**2._r8_/(6._r8_*etalam)
+            & etazet(iP)+C0*etazet_iP_squared/(6._r8_*etalam)
        DEN=4._r8_/15._r8_-etalam+(2._r8_/9._r8_)*etazet(iP)*C0
        J011=J011/DEN
-       J011=J011*2._r8_*cv*etalam/(3._r8_*(1.5_r8_+cv)**2._r8_)
+       cv_squared_term=(1.5_r8_+cv)
+       cv_squared_term=cv_squared_term*cv_squared_term
+       J011=J011*2._r8_*cv*etalam/(3._r8_*cv_squared_term)
        J100=cv/(Rint(iP)*(1.5_r8_+cv))
-       J110=2._r8_/3._r8_+5._r8_/6._r8_*cv/(Rint(iP)*(1.5+cv))
+       J110=2._r8_/3._r8_+5._r8_/6._r8_*cv/(Rint(iP)*(1.5_r8_+cv))
        J1=J100*sqrt(3._r8_/2._r8_/cv)   !J_{100}^{001}
        J2=sqrt(5._r8_/8._r8_/cv)*cv/(Rint(iP)*(1.5_r8_+cv))    !J_{011}^{110}
        J001=3._r8_*J100/2._r8_/cv
@@ -835,17 +915,17 @@ contains
              B=(/gam(1,1), gam(2,1), gam(3,1), gam(4,1), c_null, c_null /)
              !the resolution of the equation : A*X=B
              !leads to : X=A^(-1)*B
-             A3( 1:6, 1:6)= real(AA)
+             A3( 1:6, 1:6)= real(AA,r8_)
              A3( 1:6,7:12)=-aimag(AA)
              A3(7:12, 1:6)= aimag(AA)
-             A3(7:12,7:12)= real(AA)
+             A3(7:12,7:12)= real(AA,r8_)
              
              !            do i=1,12
              !              print 1000,A3(i,1:12)
              !            enddo
              !  1000    format(12G10.3)
              
-             BB( 1:6)= real(B)
+             BB( 1:6)= real(B,r8_)
              BB(7:12)= aimag(B)
              
              !            print *,'inv',finvert(A3)

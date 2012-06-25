@@ -1,13 +1,5 @@
 SUBROUTINE ESPCONVERT(LDMODEL_TO_FILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPUB     ,SPVB
-USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
-
-#ifdef DOC
-
 !**** *ESPCONVERT*  - Spectral array conversion
 
 !     Purpose.
@@ -51,21 +43,35 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   07-Oct-2004  Cleaning interfaces
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPUB     ,SPVB
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPUGEO(:,:), ZSPVGEO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
 
 INTEGER(KIND=JPIM) :: JJ, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "evduvgeo.intfb.h"
 #include "euvgeovd.intfb.h"
-!      -----------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF (LDMODEL_TO_FILE) THEN
 
 !*       1.    FROM MODEL FIELDS TO FILE

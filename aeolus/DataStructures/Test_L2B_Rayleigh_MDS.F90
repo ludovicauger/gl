@@ -5,7 +5,8 @@ program TestL2B_Rayleigh_MDS
   !
   !     Modifications: 
   !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !
+  !       23-Feb-2010 J. de Kloe adapted to changed parameter lists
+  !                              of the print routine
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -38,7 +39,10 @@ program TestL2B_Rayleigh_MDS
      print *,"error_flag = ",error_flag
   endif
 
-  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, error_flag)
+  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, &
+                              prefix="...",&
+                              PrintAll=.false.,&
+                              error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Rayleigh_MDS():"
      print *,"error_flag = ",error_flag
@@ -57,8 +61,10 @@ program TestL2B_Rayleigh_MDS
      print *,"error_flag = ",error_flag
   endif
 
-  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, error_flag, &
-                              PrintAll=.true.)
+  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS,&
+                              prefix="...",&
+                              PrintAll=.true.,&
+                              error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Rayleigh_MDS():"
      print *,"error_flag = ",error_flag
@@ -67,8 +73,10 @@ program TestL2B_Rayleigh_MDS
   print *,"Setting N-Obs_Actual to 1:"
   test_L2B_Rayleigh_MDS%N_Obs_Rayleigh_Actual=1_IntAs
   
-  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, error_flag, &
-                              PrintAll=.true.)
+  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS,&
+                              prefix="...",&
+                              PrintAll=.true.,&
+                              error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Rayleigh_MDS():"
      print *,"error_flag = ",error_flag

@@ -1,14 +1,5 @@
 SUBROUTINE WRTSV(YD_PVEIG,KEIG)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
-USE CONTROL_VECTORS
-
-#ifdef DOC
-
 !**** *WRTSV*
 
 !     Purpose.
@@ -44,7 +35,13 @@ USE CONTROL_VECTORS
 !        Original   : 98-02    
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 

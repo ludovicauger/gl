@@ -98,6 +98,10 @@ INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                 :: iqcv, iqc
 INTEGER(KIND=JPIM)                 :: izz, iz, ios
+integer(kind=jpim)                 :: kout, igroupid, isatid, &
+                                    & ibufrtype,isubtype,iobstype,icodetype,&
+                                    & isensor,ireportype,isatinst
+
 CHARACTER(LEN=4)                   :: c_up_no
 
 ! used for analysis variables
@@ -713,7 +717,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
-  hdr(iobs,i_varno_presence)=10         ! presence of variables
   hdr(iobs,i_numlev)  = 1               ! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -729,6 +732,24 @@ do i=1,ksec3(3)   !  1 to number of subsets
      hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
   end if
 
+
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = nvind
+     isatid = nvind
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
   entry_number=0
 

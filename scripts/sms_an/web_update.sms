@@ -1,0 +1,34 @@
+%manual
+DESCRIPTION
+
+  Web_update - Update the web plots for the an family
+
+DEPENDS ON
+
+  lag family
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+%end
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+cat  >$TMPDIR/web_update  <<\_eof_web_update
+%include <web_update>
+_eof_web_update
+
+chmod u+x $TMPDIR/*
+
+web_update
+
+%include <endt.h>

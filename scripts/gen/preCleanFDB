@@ -1,0 +1,58 @@
+:
+#preCleanFDB              version:  20090908
+set  -euxv
+
+#=======================================================================
+#
+#     Script preCleanFDB
+#     ------------------
+#
+#     Purpose     : Pre-clean type=an fields from the FDB 
+#     -------
+#
+#     Usage       : preCleanFDB
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#  Ensemble data assimilation
+#=======================================================================
+
+member=%MEMBER:0%
+if [[ $ENDANENS -gt 0 ]] ; then
+  fdbnumber="-N $member"
+else
+  fdbnumber=""
+fi
+
+#=======================================================================
+#  Remove fields from fields data base
+#=======================================================================
+
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hour_inc=0
+while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hour_inc=$((hour_inc-PERIOD))
+done
+
+while [[ $hour_inc -lt $window_end_4d ]] ; do
+  an_cycle=$(newdate $BASETIME $hour_inc)
+  an_date=$(substring $an_cycle 1 8)
+  an_hour=$(substring $an_cycle 9 10)
+
+  rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+            -D $an_date  -T ${an_hour}00 $fdbnumber -t an
+
+  if [[ $WAVE = yes ]] ; then
+    rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+              -D $an_date  -T ${an_hour}00 $fdbnumber -t an
+  fi
+  hour_inc=$(( hour_inc + PERIOD ))
+done
+
+exit

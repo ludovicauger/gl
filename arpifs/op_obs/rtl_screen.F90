@@ -16,7 +16,7 @@ SUBROUTINE rtl_screen(klen,ksensor,kmw)
 !     WHERE KLEN      = Number of observations.
 !           KSENSOR   = Sensor ID
 !           KMW       = RT or MW index number
-!     
+
 !     rtl_screen is called from HRETR
 
 !**   METHOD
@@ -25,7 +25,7 @@ SUBROUTINE rtl_screen(klen,ksensor,kmw)
 !     Y_LIMB_CHAN_SEL which is read under rtl_setup.
 !     Cloud screening is based on the Remedios and Spang cloud index,
 !     and an absolute threshold on the clearest MIPAS channel.
-!    
+
 
 !**   EXTERNALS
 !     ---------
@@ -200,7 +200,7 @@ IF(KSENSOR == MSENSOR_MIPAS)THEN
 
     ENDDO
 
-    WRITE(NULOUT,'(A,I8))')                                        &
+    WRITE(NULOUT,'(A,I8)')                                        &
       &       'RTL_SCREEN: Number of radiances rejected:', IRAD
 
   ENDDO

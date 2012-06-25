@@ -1,7 +1,6 @@
 SUBROUTINE INTER6 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNCO,&
  & KNJQ,KNIQ,KNIP,KLEN,PZI,PZ0,PSLAC,PSLOC,PCLOC,PSEA0,PSEA,PSPCM)  
 
-#ifdef DOC
 !     PURPOSE.
 !     --------
 
@@ -66,8 +65,6 @@ SUBROUTINE INTER6 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNCO,&
 !                         but recalculation (safer)
 !     D. GIARD 22 OCT.97  PSEA1 no longer as argument
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

@@ -40,39 +40,38 @@ program get_mwimg_odb
   CHARACTER(LEN=30), PARAMETER   ::  view_info = 'odb_info'      ! view for date only
   CHARACTER(LEN=30)              ::  view ! ODB view
                                          
-! Self-explanatory index pointers for ODB retrieval:
-! iexp_ver : experiment version id  (read just once)  \
-! ian_date : analysis date          (  "    "    " )   > Order defined by view_info
-! ian_time :    "     time          (  "    "    " )  /
-! then : defined in view smon_mwimg.sql (or smon_mwimg_allsky.sql)
-  INTEGER, PARAMETER    ::        &
-    iexp_ver       = 1              ,&
-    ian_date       = 2              ,&
-    ian_time       = 3              ,&
-    isatid         = 1              ,&
-    isensor        = 2              ,&
-    idate          = 3              ,&
-    itime          = 4              ,&
-    ilat           = 5              ,&
-    ilon           = 6              ,&
-    isurface       = 7              ,&
-    ibodylen       = 8              ,&
-    ichanid        = 9              ,&
-    iobsval        = 10             ,&
-    ifgdep         = 11             ,&
-    iandep         = 12             ,&
-    ibcor          = 13             ,&
-    iactive        = 14             ,&
-    ipassive       = 15             ,&
-    irejected      = 16             ,&
-    iblacklisted   = 17             ,&
-    irdb_rejected  = 18             ,&
-    iduplicate     = 21             ,&
-    iredundant     = 22             ,&
-    ivarqc         = 23             ,&
-    ifg            = 24             ,&
-    iseqno         = 25             ,&
-    icldflag       = 26
+  ! Self-explanatory index pointers for ODB retrieval
+  !   Order defined by view_info (read just once)
+  INTEGER, PARAMETER    ::     iexp_ver       = 1 ! experiment version id
+  INTEGER, PARAMETER    ::     ian_date       = 2 ! analysis date
+  INTEGER, PARAMETER    ::     ian_time       = 3 !    "     time
+  !   Defined in view smon_mwimg.sql (or smon_mwimg_allsky.sql)
+  INTEGER, PARAMETER    ::     isatid         = 1
+  INTEGER, PARAMETER    ::     isensor        = 2
+  INTEGER, PARAMETER    ::     idate          = 3
+  INTEGER, PARAMETER    ::     itime          = 4
+  INTEGER, PARAMETER    ::     ilat           = 5
+  INTEGER, PARAMETER    ::     ilon           = 6
+  INTEGER, PARAMETER    ::     isurface       = 7
+  INTEGER, PARAMETER    ::     ibodylen       = 8
+  INTEGER, PARAMETER    ::     ichanid        = 9
+  INTEGER, PARAMETER    ::     iobsval        = 10
+  INTEGER, PARAMETER    ::     ifgdep         = 11
+  INTEGER, PARAMETER    ::     iandep         = 12
+  INTEGER, PARAMETER    ::     ibcor          = 13
+  INTEGER, PARAMETER    ::     iactive        = 14
+  INTEGER, PARAMETER    ::     ipassive       = 15
+  INTEGER, PARAMETER    ::     irejected      = 16
+  INTEGER, PARAMETER    ::     iblacklisted   = 17
+  INTEGER, PARAMETER    ::     irdb_rejected  = 18
+  INTEGER, PARAMETER    ::     idat_redundant = 19
+  INTEGER, PARAMETER    ::     ilev_redundant = 20
+  INTEGER, PARAMETER    ::     iduplicate     = 21
+  INTEGER, PARAMETER    ::     iredundant     = 22
+  INTEGER, PARAMETER    ::     ivarqc         = 23
+  INTEGER, PARAMETER    ::     ifg            = 24
+  INTEGER, PARAMETER    ::     iseqno         = 25
+  INTEGER, PARAMETER    ::     icldflag       = 26
     
   INTEGER, PARAMETER :: &
 

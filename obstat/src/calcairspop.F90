@@ -1,5 +1,5 @@
 subroutine calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                       inbinpop,cpop,cpop2,ldairs)
+                       inbinpop,cpop,cpop2,ldairs,ldiasi)
 
 ! Accumulate airs or GPS populaion statistics according to wavenumber bands or channel number band
 
@@ -12,7 +12,7 @@ real, intent(in) :: zbot,ztop,zbinsize
 logical, intent(in) :: loverlay
 integer, intent(in) :: inbin,inbinpop  
 character (len=20), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
-logical, intent(in) :: ldairs
+logical, intent(in) :: ldairs,ldiasi
 
 ! Local variables
 
@@ -26,6 +26,9 @@ ipopbin2(:)=0
 do jp=1,inbin
   if (ldairs) then
     zval=airsfreq(jp)
+    ibin=nint((zval-zbot)/zbinsize+1.000001)
+  elseif (ldiasi) then
+    zval=iasifreq(jp)
     ibin=nint((zval-zbot)/zbinsize+1.000001)
   else
     zval=jp

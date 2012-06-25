@@ -46,27 +46,139 @@ module L1B_BufrUtil
   !                                 Geoid_Separation
   !   08-Dec-2008 J. de Kloe        added optional FakeYear in the
   !                                 L1B_bufr_encode routine
-  !
+  !   05-Feb-2009 J. de Kloe        added new adm_bufr_descr_codes module to
+  !                                 have a central place to define the descriptors
+  !   05-Feb-2009 J. de Kloe        pass the descriptor to the routine fill_one_element
+  !                                 to allow range checking before starting the
+  !                                 BUFR encoding process (usefull for debugging!)
+  !   19-Mar-2009 J. de Kloe        Added extra checks and fixes to prevent any warnings
+  !                                 to be printed from within the BUFR library
+  !   01-Apr-2009 J. de Kloe        change RVIND definition to have 8-byte precision
+  !   16-Apr-2009 J. de Kloe        fixed lat,lon,alt problem with L1B v1.11 and newer
+  !   23-Apr-2009 D. Tan            Type fix for HP-UX
+  !   23-Apr-2009 J. de Kloe        fixed problem on 64-bit linux
+  !   15-Jun-2009 J. de Kloe/Charles Desportes change default integer constant
+  !                                 at line 3029 to an explicit 8-byte integer
+  !                                 constant to prevent overflow problems at
+  !                                 the NEC machine at MF
+  !   15-Jun-2009 J. de Kloe        fix bug in fill_one_element call on line
+  !                                 2290, as suggested bu David.
+  !   17-Jun-2009 J. de Kloe        fix for Stefano by using the subroutine
+  !                                 get_descriptor_properties from the
+  !                                 bufrwrapper module
+  !   27-Jul-2009 J. de Kloe        fix memory problems on ecgate by limiting
+  !                                 the size of the cvals array to 
+  !                                 NMAX_OBS_SUBSET=10
+  !   07-May-2010 D.Tan             More interfacing to BufrWrapper module
+  !                                 
   !  #] ---------------------------------
   !  #[ Modules Used
+  ! generic entries
+  USE adm_bufr_descr_codes, only: &
+       DD_satellite_identifier,        & ! = 001007
+       DD_id_of_originating_center,    & ! = 001033
+       DD_id_of_originating_subcenter, & ! = 001034
+       DD_satellite_instruments,       & ! = 002019
+       DD_seconds_within_a_minute,     & ! = 004007
+       DD_latitude_high_accuracy,      & ! = 005001
+       DD_bearing_or_azimuth,          & ! = 005021
+       DD_longitude_high_accuracy,     & ! = 006001
+       DD_elevation,                   & ! = 007021
+       DD_time_significance,           & ! = 008021
+       DD_first_order_statistics,      & ! = 008023
+       DD_sun_glint_indicator,         & ! = 008065
+       Delayed_Descr_Repl_Factor,      & ! = 031001
+       get_replication_code              ! calc. the replication factor
+
+  ! ADM specific entries
+  USE adm_bufr_descr_codes, only: &
+       ADM_receiver_channel,           & ! = 017001
+       ADM_data_section,               & ! = 017002
+       ADM_height_bin_index,           & ! = 017003
+       ADM_measurement_index,          & ! = 017004
+       ADM_instrum_target_pos_signific,& ! = 017005
+       ADM_geod_separation,            & ! = 017006
+       ADM_height_bin_altitude,        & ! = 017010
+       ADM_backscatter_high_accuracy,  & ! = 017020
+       ADM_SNR_high_accuracy,          & ! = 017021
+       ADM_LOS_ground_corr_velocity,   & ! = 017030
+       ADM_LOS_ground_corr_wght_factor,& ! = 017031
+       ADM_bin_integration_time,       & ! = 017040
+       ADM_background_integration_time,& ! = 017041
+       ADM_useful_signal_quality_flag, & ! = 017050
+       ADM_useful_signal,              & ! = 017051
+       ADM_los_velocity,               & ! = 017062
+       ADM_product_name                  ! = 017100
+  
+  ! ADM CAL and CHAR specific entries
+  USE adm_bufr_descr_codes, only: &
+       ADM_laser_wavelength,           & ! = 017200
+       ADM_error_quantifier,           & ! = 017201
+       ADM_tripod_correction,          & ! = 017202
+       ADM_calibration_validity_code,  & ! = 017203
+       ADM_frequency_validity_code,    & ! = 017204
+       ADM_sat_channel_freq_offset,    & ! = 017205
+       ADM_meas_response,              & ! = 017206
+       ADM_meas_response_error,        & ! = 017207
+       ADM_ref_pulse_response,         & ! = 017208
+       ADM_ref_pulse_response_error,   & ! = 017209
+       ADM_meas_response_slope,        & ! = 017218
+       ADM_meas_response_intercept,    & ! = 017219
+       ADM_meas_response_stddev,       & ! = 017220
+       ADM_ref_pulse_response_slope,   & ! = 017221
+       ADM_ref_pulse_response_intercpt,& ! = 017222
+       ADM_ref_pulse_response_stddev,  & ! = 017223
+       ADM_meas_calibration_flag,      & ! = 017224
+       ADM_ref_pulse_calibration_flag, & ! = 017225
+       ADM_reference_pulses,           & ! = 017226
+       ADM_spectrometer_counts           ! = 017227
+
+  ! D-table entries
+  USE adm_bufr_descr_codes, only: &
+       DD_D_date_YYYYMMDD,             & ! = 301011
+       DD_D_time_HHMM,                 & ! = 301012
+       ADM_D_geolocation,              & ! = 331001
+       ADM_D_wind_result,              & ! = 331002
+       ADM_D_geolocation_latlon,       & ! = 331004
+       ADM_D_laser_freq_properties,    & ! = 331005
+       ADM_D_ref_pulse_properties        ! = 331006
+
+  ! NOTE: these are the only code table entries currently in use in this
+  ! module. The remaining ones seem to have been intended for the L2B template
+  ! anyway, which is another good reason to move them to their own module.
+  USE bufr_ee_code_tables, only: &
+       BCODE_SATID, BCODE_INSTRUMENT,  & ! header items
+       BCODE_CENTRE, BCODE_SUBCENTRE,  & ! header items
+       BCODE_POS_LOS_GEOID,            & ! significance position
+       BCODE_DATA_HEA, BCODE_DATA_GEO, & ! significance data section
+       BCODE_DATA_PCD, BCODE_DATA_GWD, & ! significance data section
+       BCODE_DATA_MEA, BCODE_DATA_WV,  & ! significance data section
+       BCODE_DATA_CC,  BCODE_DATA_US,  & ! significance data section
+       BCODE_TIME_SENSE_START,         & ! significance time
+       BCODE_CHANNEL_MIE, BCODE_CHANNEL_RAY, &     ! receiver channel
+       BCODE_CHANNEL_RAY_A, BCODE_CHANNEL_RAY_B, & ! receiver channel
+       BCODE_STATISTIC_STDEV             ! significance statistics
+
   USE L1B_DataStructure, only: L1B_BRC_DataType, L1B_HDR_DataType
   USE L1B_Geoloc_Ads,    only: Obs_Geolocation_type
   USE L1B_Cal_ADS,       only: Meas_Calib_Valid_type, Ref_Pulse_Calib_Valid_type
   USE EE_CFI_Datatypes,  only: DateTimeType, Get_Date_from_DateTime, &
                                Get_Time_from_DateTime, &
                                IntAs, IntAuc, FAdoxy_to_IntAl, &
-                               missing_indicator_IntAs
-
+                               missing_indicator_IntAs, &
+                               missing_indicator_IntAl
+  USE BufrWrapper, only: get_descriptor_properties, BufrMessageType
 
   ! support modules
   USE DateTimeMod,  only: date_type, time_type, string2date 
   USE ErrorHandler, only: no_error, error_writing_file, error_reading_file
   USE Logging,      only: logmsg, log_debug,log_info,log_progress,&
                           log_warn,log_error
-  USE LunManager,   only: fileunit_stderr
-  USE numerics,     only: is_NaN, is_PosInf, is_NegInf, &
+  USE LunManager,   only: get_lun, free_lun
+  USE c_support,    only: get_filesize, is_dir
+  USE numerics,     only: i4_,i8_, is_NaN, is_PosInf, is_NegInf, &
                           missing_real, missing_int,&
-                          real2txt_extra_checks, i1_, r8_, &
+                          real2txt_extra_checks, r8_, &
                           missing_indicator_integer_i4_, &
                           missing_indicator_real_r8
   !                   real2dB this one is only available for 4 byte reals
@@ -76,12 +188,10 @@ module L1B_BufrUtil
 
   implicit none
 
-
   ! 0.1 make all module contents public
   public
 
   ! 0.2 define precisions 
-!  integer, parameter :: i1_  = Selected_Int_Kind( 2)       ! = integer*1
 !  integer, parameter :: r8_  = Selected_Real_Kind(15,307)  ! = real*8
 
   ! 0.3 constants
@@ -120,69 +230,21 @@ module L1B_BufrUtil
   integer, parameter :: BSUBTYPE_L2B     =  253 ! l2b
 
   ! 0.32 code tables
-  integer, parameter :: BCODE_SATID      =  600 ! ADM
-  integer, parameter :: BCODE_INSTRUMENT =  130 ! ALADIN
-  integer, parameter :: BCODE_CENTRE     =   98 ! ECMWF
-  integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility = ? 
-
-  ! significance data section
-  ! this code table defines what data section the following descroptors
-  ! are describing.
-  integer, parameter :: BCODE_DATA_HEA =    0 ! header
-  integer, parameter :: BCODE_DATA_GEO =    1 ! geolocation
-  integer, parameter :: BCODE_DATA_PCD =    2 ! product confidence
-  integer, parameter :: BCODE_DATA_GWD =    3 ! ground wind detection
-  integer, parameter :: BCODE_DATA_MEA =    4 ! measurement
-  integer, parameter :: BCODE_DATA_US  =    5 ! useful signal
-  integer, parameter :: BCODE_DATA_WV  =    6 ! wind velocity
-  integer, parameter :: BCODE_DATA_CC  =    7 ! calibration and characterization
-  integer, parameter :: BCODE_DATA_AMD =    8 ! auxiliary meteorological data
-
-  ! significance position
-  integer, parameter :: BCODE_POS_START_BIN    =    0 ! start point height bin
-  integer, parameter :: BCODE_POS_END_BIN      =    1 ! end point height bin
-  integer, parameter :: BCODE_POS_BOTTOM_BIN   =    2 ! bottom height bin
-  integer, parameter :: BCODE_POS_BOTTOM_TOP   =    3 ! top height bin
-  integer, parameter :: BCODE_POS_CENTROID_BIN =    4 ! centroid height bin
-  integer, parameter :: BCODE_POS_LOS_GEOID    =    5 ! intersection LOS Geoid
-
-  ! significance time
-  integer, parameter :: BCODE_TIME_VALID_START  =   0 ! start validity
-  integer, parameter :: BCODE_TIME_VALID_END    =   1 ! end validity
-  integer, parameter :: BCODE_TIME_LEAP_SECOND  =   2 ! occurence leap second
-  integer, parameter :: BCODE_TIME_STATE_VECTOR =   3 ! state vector
-  integer, parameter :: BCODE_TIME_SENSE_START  =  19 ! sensing start
-  integer, parameter :: BCODE_TIME_SENSE_STOP   =  20 ! sensing stop
-
-  integer, parameter :: BCODE_TIME_SCAN_START   =  28 ! sensing start
-  integer, parameter :: BCODE_TIME_SCAN_STOP    =  29 ! sensing stop
-
-  integer, parameter :: BCODE_TIME_DIFFERENCE   =   2 ! UTC-SAT_CLOCK
-
-  ! receiver channel
-  integer, parameter :: BCODE_CHANNEL_MIE       =   0 ! mie
-  integer, parameter :: BCODE_CHANNEL_RAY       =   1 ! rayleigh
-  integer, parameter :: BCODE_CHANNEL_RAY_A     =   2 ! rayleigh A
-  integer, parameter :: BCODE_CHANNEL_RAY_B     =   3 ! rayleigh B
-
-  ! significance statistics
-  integer, parameter :: BCODE_STATISTIC_STDEV   =  10 ! stdev
-
+  
+  ! these have been moved into the helper module bufr_ee_code_tables
+  ! to allow them to be reused by the L2BC_ee2bufr converter as well
 
   ! 0.33 bufr scaling
   ! these are identical to the missing_indicators used elsewhere
   ! in the L2BP software
-  real(r8_), parameter :: RVIND = 1.7E38 !_r8_
-  !TODO: change RVIND to the 8 byte missing parameter below. This will fix 
-  ! the detection of the missing case in the BUFR library (which are now printed
-  ! as 0.1700000000E+39)
-  !real(r8_), parameter :: RVIND = missing_indicator_real_r8
+  !real(r8_), parameter :: RVIND = 1.7E38_r8_
+  real(r8_), parameter :: RVIND = missing_indicator_real_r8
 
   !integer, parameter   :: NVIND = 2147483647
   !replaced by:
   integer, parameter   :: NVIND = missing_indicator_integer_i4_
 
-  integer, parameter :: jsec0  =       3, &
+  integer(i4_), parameter :: jsec0  =       3, &
                         jsec1  =      40, &
                         jsec2  =    4096, &
                         jsec3  =       4, &
@@ -195,24 +257,16 @@ module L1B_BufrUtil
                         jbufl  = 1600000    ! max length bufr message  
 
   ! 0.4 variables
-  integer::             ksec0(jsec0), &
+  integer(i4_) ::       ksec0(jsec0), &
                         ksec1(jsec1), &
                         ksec2(jsec2), &
                         ksec3(jsec3), &
                         ksec4(jsec4), &
                         key(jkey), &      ! packed RDB key
                         ktdlst(ktdlen), & ! unxepanded descriptor list
-                        kdata(krdlen)     ! delayed replication values : not used
-  integer, allocatable:: kbufr(:)
+                        kdata(krdlen)     ! delayed replication values
 
-  character(len=80), allocatable ::   cvals(:)
-
-  character(len=64), allocatable ::   cnames(:)
-  character(len=24), allocatable ::   cunits(:)
-
-  real(r8_), allocatable:: values(:)
-
-  integer::             ktdlst_size, ktdexp_size
+  integer(i4_)::        ktdlst_size, ktdexp_size
 
   real(r8_)::           key_lat_min, key_lat_max, &
                         key_lon_min, key_lon_max
@@ -224,6 +278,24 @@ module L1B_BufrUtil
                   key_minute, &
                   key_second
 
+  ! The following items are hardcoded in the BUFR library, so we need to hardcode
+  ! them here as well. However, as a double check, the code tries to do a 
+  ! run-time check to see if the values have not changed (which might happen
+  ! when upgrading the BUFR library)
+  integer, parameter :: BUFR_table_B_name_string_size = 64
+  ! see file: ../BUFR_install/bufr_000360/bufrdc/get_tables.F; line 68
+  integer, parameter :: BUFR_table_B_unit_string_size = 24
+  ! see file: ../BUFR_install/bufr_000360/bufrdc/get_tables.F; line 69
+  integer, parameter :: JTAB =3000
+  ! see file ../BUFR_install/bufr_000360/bufrdc/parameter.F; lines 12 and 14
+  ! note that an #include command is not easily possible since this parameter.F
+  ! file is fixed format Fortran77 style fortran, which cannot be mixed
+  ! with our Fortran90 free-format style.
+
+  ! allowed numerical deviation when checking SNR values to be zero
+  ! (which is a missing indicator in older L1B files)
+  real(r8_), parameter :: delta     =  1.e-10_r8_
+
   !  #]
   !---------------------------------
 contains
@@ -233,45 +305,54 @@ contains
     ! define Geolocation data descriptors, see:
     ! AE-TN-ECMWF-L2P-0072, BUFR Template definition, sec. 3.2, table 3.3
     
-    integer, dimension(ktdlen),intent(inout) :: ktdlst ! unxepanded descr. list
-    integer,                   intent(in)    :: NrHeightBins
-    integer,                   intent(inout) :: last_used_index
+    integer(i4_), dimension(ktdlen),&
+             intent(inout) :: ktdlst ! unxepanded descr. list
+    integer, intent(in)    :: NrHeightBins
+    integer, intent(inout) :: last_used_index
     
     ! local variable
     integer :: i
     
     i = last_used_index
     
-    i=i+1;   ktdlst( i )=017002 ! ADM data section (code)
-    i=i+1;   ktdlst( i )=017006 ! Geoid separation
+    i=i+1;   ktdlst( i )=ADM_data_section    ! (code)
+    i=i+1;   ktdlst( i )=ADM_geod_separation
     ! mie obs. geolocation
-    i=i+1;   ktdlst( i )=017001 ! ADM reciever channel (code)
-    i=i+1;   ktdlst( i )=102000+(NrHeightBins+1) ! replication factor (25x)
-    i=i+1;   ktdlst( i )=017003 ! height bin index
-    i=i+1;   ktdlst( i )=331001 ! geolocation of each mie height bin
-    ! rayleigh
-    i=i+1;   ktdlst( i )=017001 ! ADM reciever channel (code)
-    i=i+1;   ktdlst( i )=102000+(NrHeightBins+1) ! replication factor (25x)
-    i=i+1;   ktdlst( i )=017003 ! height bin index
-    i=i+1;   ktdlst( i )=331001 ! geolocation of each rayleigh height bin 
+    i=i+1;   ktdlst( i )=ADM_receiver_channel ! (code)
+    ! repeat the next 2 descriptors (NrHeightBins+1) times
+    i=i+1;   ktdlst( i )=get_replication_code(2,NrHeightBins+1) ! replication factor (25x)
+    i=i+1;   ktdlst( i )=ADM_height_bin_index
+    i=i+1;   ktdlst( i )=ADM_D_geolocation ! geolocation of each mie height bin
+    ! will be expanded as: ! 207001 = ! increase scale, ref. value and data width
+                           ! 005001 = latitude, high acc. [deg]
+                           ! 006001 = longitude, high acc. [deg]
+                           ! 207000 = end of modifier
+                           ! 017010 = altitude [m]
+                           ! 005021 = azimuth [deg]
+                           ! 007021 = elevation [deg]
+                           ! 008065 = sun_visibility_code/sun-glint indicator
     
-    ! note that 331001 will be unpacked as:
-    ! 331004 ! will be unpacked as:
-    !     207001 increase scale, ref. value and data width
-    !     005001 latitude, high accuracy
-    !     006001 longitude, high accuracy
-    !     207000 undo scale change
-    ! 017010 ! ADM height bin altitude
-    ! 005021 ! bearing or azimuth
-    ! 007021 ! elevation
-    ! 008065 ! Sun-glint indicator
+    ! rayleigh
+    i=i+1;   ktdlst( i )=ADM_receiver_channel ! (code)
+    ! repeat the next 2 descriptors (NrHeightBins+1) times
+    i=i+1;   ktdlst( i )=get_replication_code(2,NrHeightBins+1) ! replication factor (25x)
+    i=i+1;   ktdlst( i )=ADM_height_bin_index
+    i=i+1;   ktdlst( i )=ADM_D_geolocation ! geolocation of each rayleigh height bin 
+    ! will be expanded as: ! 207001 = ! increase scale, ref. value and data width
+                           ! 005001 = latitude, high acc. [deg]
+                           ! 006001 = longitude, high acc. [deg]
+                           ! 207000 = end of modifier
+                           ! 017010 = altitude [m]
+                           ! 005021 = azimuth [deg]
+                           ! 007021 = elevation [deg]
+                           ! 008065 = sun_visibility_code/sun-glint indicator
     
     last_used_index = i
     
   end subroutine DefDescrListGeolocation
   !  #]
   subroutine FillValuesObsGeolocation(values,NrHeightBins,last_used_index,&
-                                      Obs_Geoloc,error_flag)
+                                      Obs_Geoloc,error_flag,workaround)
     !  #[ 
     ! fill Geolocation data in the values array, see:
     ! AE-TN-ECMWF-L2P-0072, BUFR Template definition, sec. 3.2, table 3.3
@@ -280,6 +361,7 @@ contains
     integer,                     intent(inout) :: last_used_index
     TYPE(Obs_Geolocation_type),  intent(in)    :: Obs_Geoloc
     integer,                     intent(out)   :: error_flag
+    logical,           optional, intent(in)    :: workaround
     
     ! local variable
     integer   :: i, s, r
@@ -293,7 +375,13 @@ contains
 
     i = last_used_index
     i=i+1; values(i) = BCODE_DATA_GEO
-    i=i+1; values(i) = Obs_Geoloc%Geoid_Separation
+
+    !i=i+1; values(i) = Obs_Geoloc%Geoid_Separation
+    ! replaced by:
+    call fill_one_element(values, i,Obs_Geoloc%Geoid_Separation,&
+                          ADM_geod_separation,&
+                          "Geoid_Separation",workaround=workaround)
+
     i=i+1; values(i) = BCODE_CHANNEL_MIE
 
     s = size(Obs_Geoloc%Mie_Rangebin_Geoloc)
@@ -307,17 +395,50 @@ contains
     ! set top upper bin in the field with index=0
     do r=1,NrHeightBins+1
       i=i+1; values(i) = r-1 ! store the counter
-      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+      !i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Mie_Rangebin_Geoloc(r)%&
+                            lat_of_height_bin / DEGREE_SCALE ,&
+                            DD_latitude_high_accuracy,&
+                            "lat_of_height_bin",workaround=workaround)
 
       ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
       tmp_lon =  Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lon_of_height_bin / DEGREE_SCALE
       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1; values(i) = tmp_lon
 
-      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%alt_of_height_bin
-      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
-      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
-      i=i+1; values(i) = code_sun_visibility(Obs_Geoloc%Mie_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag)
+      !i=i+1; values(i) = tmp_lon
+      ! replaced by:
+      call fill_one_element(values, i,tmp_lon,&
+                            DD_longitude_high_accuracy,&
+                            "lon_of_height_bin",workaround=workaround)
+
+      !i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%alt_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Mie_Rangebin_Geoloc(r)%alt_of_height_bin,&
+                            ADM_height_bin_altitude,&
+                            "alt_of_height_bin",workaround=workaround)
+
+      !i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Mie_Rangebin_Geoloc(r)%&
+                            topoc_azim_of_height_bin,&
+                            DD_bearing_or_azimuth,&
+                            "topoc_azim_of_height_bin",workaround=workaround)      
+
+      !i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Mie_Rangebin_Geoloc(r)%&
+                            topoc_elev_of_height_bin,&
+                            DD_elevation,&
+                            "topoc_elev_of_height_bin",workaround=workaround)   
+
+      !i=i+1; values(i) = code_sun_visibility(Obs_Geoloc%Mie_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag)
+      ! replaced by:
+      call fill_one_element(values, i,code_sun_visibility(Obs_Geoloc%Mie_Rangebin_Geoloc(r)%&
+                                                  Target_to_Sun_Visib_Flag),&
+                            DD_sun_glint_indicator,&
+                            "target_to_sun_visibility_flag",workaround=workaround)   
+
     end do
 
     i=i+1; values(i) = BCODE_CHANNEL_RAY
@@ -333,17 +454,50 @@ contains
     ! set top upper bin in the field with index=0
     do r=1,NrHeightBins+1
       i=i+1; values(i) = r-1
-      i=i+1; values(i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+
+      !i=i+1; values(i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%&
+                            lat_of_height_bin / DEGREE_SCALE ,&
+                            DD_latitude_high_accuracy,&
+                            "lat_of_height_bin",workaround=workaround)
 
       ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
       tmp_lon =  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lon_of_height_bin / DEGREE_SCALE
       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1;  values( i) = tmp_lon
 
-      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%alt_of_height_bin
-      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
-      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
-      i=i+1;  values( i) = code_sun_visibility( Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag )
+      !i=i+1;  values( i) = tmp_lon
+      ! replaced by:
+      call fill_one_element(values, i,tmp_lon,&
+                            DD_longitude_high_accuracy,&
+                            "lon_of_height_bin",workaround=workaround)
+
+      !i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%alt_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%alt_of_height_bin,&
+                            ADM_height_bin_altitude,&
+                            "alt_of_height_bin",workaround=workaround)
+
+      !i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%&
+                            topoc_azim_of_height_bin,&
+                            DD_bearing_or_azimuth,&
+                            "topoc_azim_of_height_bin",workaround=workaround)
+
+      !i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i,Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%&
+                            topoc_elev_of_height_bin,&
+                            DD_elevation,&
+                            "topoc_elev_of_height_bin",workaround=workaround) 
+
+      !i=i+1;  values( i) = code_sun_visibility( Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag )
+      ! replaced by:
+      call fill_one_element(values, i,code_sun_visibility(Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%&
+                                                  Target_to_Sun_Visib_Flag),&
+                            DD_sun_glint_indicator,&
+                            "target_to_sun_visibility_flag",workaround=workaround)   
     end do
 
     last_used_index = i
@@ -534,11 +688,11 @@ contains
    ksec1( 6)= BOBSTYPE       ! message type 
    ksec1( 7)= BSUBTYPE_L1B   ! subtype
    ksec1( 8)= BTABLE_LOCAL_VERSION ! version of local table
-   ksec1( 9)= year           ! Without offset year - 2000
-   ksec1(10)= month
-   ksec1(11)= day
-   ksec1(12)= hour
-   ksec1(13)= minute
+   ksec1( 9)= int(year,i4_)  ! Without offset year - 2000
+   ksec1(10)= int(month,i4_)
+   ksec1(11)= int(day,i4_)
+   ksec1(12)= int(hour,i4_)
+   ksec1(13)= int(minute,i4_)
    ksec1(14)= BTABLE_MASTER         ! master table
    ksec1(15)= BTABLE_MASTER_VERSION ! version of master table
    ksec1(16)= BCODE_SUBCENTRE ! originating subcentre: new entry for L2B processing facility?
@@ -562,7 +716,8 @@ contains
     integer,   intent(in)  :: nsubset
 
     ! local variables
-    integer    i, error_flag
+    integer    i
+    integer(i4_) :: bufr_error_flag
 
     ! modify unpacked RDB keys (ECMWF only)
     !---------------------------------
@@ -584,12 +739,12 @@ contains
     key( 8)= ksec1(13)
     key( 9)= 0          ! second
 
-    key(10)= nint( key_lon_min* 100000.) + 18000000      ! Lon 1
-    key(11)= nint( key_lat_min* 100000.) +  9000000      ! Lat 1
-    key(12)= nint( key_lon_max* 100000.) + 18000000      ! Lon 2
-    key(13)= nint( key_lat_max* 100000.) +  9000000      ! Lat 2
+    key(10)= int(nint( key_lon_min* 100000.) + 18000000,i4_) ! Lon 1
+    key(11)= int(nint( key_lat_min* 100000.) +  9000000,i4_) ! Lat 1
+    key(12)= int(nint( key_lon_max* 100000.) + 18000000,i4_) ! Lon 2
+    key(13)= int(nint( key_lat_max* 100000.) +  9000000,i4_) ! Lat 2
 
-    key(14)= nsubset                ! no subsets
+    key(14)= int(nsubset,i4_)     ! no subsets
 
     key(15)= BCODE_SATID          ! satellite ID
     ! CCITTIA5 idents
@@ -616,7 +771,8 @@ contains
 
     ksec2( 1)= 52               ! length sec2 
 
-    call bupkey(key,ksec1,ksec2,error_flag)
+    bufr_error_flag = 0
+    call bupkey(key,ksec1,ksec2,bufr_error_flag)
 
     if(bufr_test) then
         write(*, '(a)'    ) ' ------ set_L1B_bufr_sec2 --------'
@@ -638,7 +794,7 @@ contains
 
    ksec3( 1)= 0
    ksec3( 2)= 0
-   ksec3( 3)= nsubset            ! no of data subsets
+   ksec3( 3)= int(nsubset,i4_)   ! no of data subsets
    ksec3( 4)= BCOMPRESSION_FLAG  ! 64 FOR COMPRESSION/ 0 MANY SUBSETS
 
    if(bufr_test) then
@@ -665,37 +821,37 @@ contains
 
     ! 5.1 set descriptors
     !   origin satellite, centre
-    i=i+1;   ktdlst( i )=001007 ! satellite identifier
-    i=i+1;   ktdlst( i )=002019 ! satellite instruments
-    i=i+1;   ktdlst( i )=001033 ! id of originating/generating center
-    i=i+1;   ktdlst( i )=001034 ! id of originating/generating sub-center
+    i=i+1; ktdlst(i) = DD_satellite_identifier        ! (code)
+    i=i+1; ktdlst(i) = DD_satellite_instruments       ! (code)
+    i=i+1; ktdlst(i) = DD_id_of_originating_center    ! (code)
+    i=i+1; ktdlst(i) = DD_id_of_originating_subcenter ! (code)
 
     ! start obs time
-    i=i+1;   ktdlst( i )=008021 ! time significance
-    i=i+1;   ktdlst( i )=301011 ! will be unpacked as:
+    i=i+1; ktdlst(i) = DD_time_significance ! (code)
+    i=i+1; ktdlst(i) = DD_D_date_YYYYMMDD ! will be unpacked as:
                        ! 004001 ! year
                        ! 004002 ! month
                        ! 004003 ! day
-    i=i+1;   ktdlst( i )=301012 ! will be unpacked as:
+    i=i+1; ktdlst(i) = DD_D_time_HHMM ! will be unpacked as:
                        ! 004004 ! hour
                        ! 004005 ! minute
-    i=i+1;   ktdlst( i )=004007 ! second
+    i=i+1; ktdlst(i) = DD_seconds_within_a_minute ! [s]
 
     ! obs position DEM
-    i=i+1;   ktdlst( i )=017005 ! ADM target pos. significance
-    i=i+1;   ktdlst( i )=331004 ! will be unpacked as:
+    i=i+1; ktdlst(i) = ADM_instrum_target_pos_signific ! (code)
+    i=i+1; ktdlst(i) = ADM_D_geolocation_latlon ! will be unpacked as:
                        ! 207001 ! increase scale, ref. value and data width
-                       ! 005001 ! latitude, high acc.
-                       ! 006001 ! longitude, high acc.
+                          ! 005001 ! latitude, high acc. [deg]
+                          ! 006001 ! longitude, high acc. [deg]
                        ! 207000 ! undo the scale change 
-    i=i+1;   ktdlst( i )=017010 ! ADM height bin altitude
+    i=i+1; ktdlst(i) = ADM_height_bin_altitude ! [m]
 
     ! L1B header info
-    i=i+1;   ktdlst( i )=017002 ! ADM data section type which follows
+    i=i+1; ktdlst(i) = ADM_data_section ! ADM data section type which follows (code)
 
     ! file version
-    i=i+1;   ktdlst( i )=017100 ! product name
-!    i=i+1;   ktdlst( i )=017101 ! ???
+    i=i+1; ktdlst(i)=ADM_product_name ! product name (string)
+!    i=i+1; ktdlst(i)=017101 ! ??? yet undefined
 
 
     ! 5.2 final size 
@@ -709,6 +865,7 @@ contains
     endif
 
     return
+
   end subroutine set_LxB_bufr_header_dd
   !  #]
   !---------------------------------
@@ -734,54 +891,59 @@ contains
     ! -----------------------------------
     ! PCD
     ! -----------------------------------
-    i=i+1;   ktdlst( i )=017002
+    i=i+1; ktdlst(i) = ADM_data_section ! ADM data section type which follows (code)
 
-    i=i+1;   ktdlst( i )=102000+(NPROFILE+1)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=017020
+    ! repeat the next 2 descriptors (NPROFILE+1) times
+    i=i+1; ktdlst(i) = get_replication_code(2,NPROFILE+1)
+    i=i+1; ktdlst(i) = ADM_height_bin_index          ! (numeric)
+    i=i+1; ktdlst(i) = ADM_backscatter_high_accuracy ! [dB]
     ! Mie 
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=103000+(NPROFILE+1)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=008023
-    i=i+1;   ktdlst( i )=017062
+    i=i+1; ktdlst(i) = ADM_receiver_channel          ! (code)
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; ktdlst(i) = get_replication_code(3,NPROFILE+1)
+    i=i+1; ktdlst(i) = ADM_height_bin_index          ! (numeric)
+    i=i+1; ktdlst(i) = DD_first_order_statistics     ! (code)
+    i=i+1; ktdlst(i) = ADM_los_velocity              ! [m/s]
     ! Rayleigh 
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=103000+(NPROFILE+1)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=008023
-    i=i+1;   ktdlst( i )=017062
+    i=i+1; ktdlst(i) = ADM_receiver_channel          ! (code)
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; ktdlst(i) = get_replication_code(3,NPROFILE+1)
+    i=i+1; ktdlst(i) = ADM_height_bin_index          ! (numeric)
+    i=i+1; ktdlst(i) = DD_first_order_statistics     ! (code)
+    i=i+1; ktdlst(i) = ADM_los_velocity              ! [m/s]
 
  
     ! -----------------------------------
     ! GWD
     ! -----------------------------------
-    i=i+1;   ktdlst( i )=017002
+    i=i+1; ktdlst(i) = ADM_data_section                ! (code)
     ! mie
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=017030
-    i=i+1;   ktdlst( i )=017031
+    i=i+1; ktdlst(i) = ADM_receiver_channel            ! (code)
+    i=i+1; ktdlst(i) = ADM_LOS_ground_corr_velocity    ! [m/s]
+    i=i+1; ktdlst(i) = ADM_LOS_ground_corr_wght_factor ! (numeric)
     ! rayleigh
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=017030
-    i=i+1;   ktdlst( i )=017031
+    i=i+1; ktdlst(i) = ADM_receiver_channel            ! (code)
+    i=i+1; ktdlst(i) = ADM_LOS_ground_corr_velocity    ! [m/s]
+    i=i+1; ktdlst(i) = ADM_LOS_ground_corr_wght_factor ! (numeric)
 
     ! -----------------------------------
     ! MEAS
     ! -----------------------------------
-    i=i+1;   ktdlst( i )=017002
+    i=i+1; ktdlst(i) = ADM_data_section                ! (code)
     ! mie
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=017041
-    i=i+1;   ktdlst( i )=102000+(NPROFILE)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=017040
+    i=i+1; ktdlst(i) = ADM_receiver_channel            ! (code)
+    i=i+1; ktdlst(i) = ADM_background_integration_time ! (numeric)
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; ktdlst(i) = get_replication_code(2,NPROFILE)
+    i=i+1; ktdlst(i) = ADM_height_bin_index            ! (numeric)
+    i=i+1; ktdlst(i) = ADM_bin_integration_time        ! (numeric)
     ! rayleigh
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=017041
-    i=i+1;   ktdlst( i )=102000+(NPROFILE)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=017040
+    i=i+1; ktdlst(i) = ADM_receiver_channel            ! (code)
+    i=i+1; ktdlst(i) = ADM_background_integration_time ! (numeric)
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; ktdlst(i) = get_replication_code(2,NPROFILE)
+    i=i+1; ktdlst(i) = ADM_height_bin_index            ! (numeric)
+    i=i+1; ktdlst(i) = ADM_bin_integration_time        ! (numeric)
 
     ! -----------------------------------
     ! US 
@@ -791,89 +953,98 @@ contains
     ! -----------------------------------
     ! WV
     ! -----------------------------------
-    i=i+1;   ktdlst( i )=017002
+    i=i+1; ktdlst(i) = ADM_data_section     ! (code)
     ! mie
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=102000+(NPROFILE)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=331002
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; ktdlst(i) = get_replication_code(2,NPROFILE)
+    i=i+1; ktdlst(i) = ADM_height_bin_index ! (numeric)
+    i=i+1; ktdlst(i) = ADM_D_wind_result ! will be unpacked as:
+                          ! 017060 ! ADM_bin_quality_flag
+                          ! 017062 ! ADM_los_velocity
+
     ! rayleigh
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=102000+(NPROFILE)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=331002
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; ktdlst(i) = get_replication_code(2,NPROFILE)
+    i=i+1; ktdlst(i) = ADM_height_bin_index ! (numeric)
+    i=i+1; ktdlst(i) = ADM_D_wind_result ! will be unpacked as:
+                          ! 017060 ! ADM_bin_quality_flag
+                          ! 017062 ! ADM_los_velocity
 
     ! -----------------------------------
     !  CC calibration and characterization
     ! -----------------------------------
-    i=i+1;   ktdlst( i )=017002
+    i=i+1; ktdlst(i) = ADM_data_section     ! (code)
 
     ! --- L1B characterisation 
-    i=i+1;   ktdlst( i )=017200
+    i=i+1; ktdlst(i) = ADM_laser_wavelength ! [nm]
 
     ! mie
-    i=i+1;   ktdlst( i )=017001
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
 
-    i=i+1;   ktdlst( i )=017201
-    i=i+1;   ktdlst( i )=017201
-    i=i+1;   ktdlst( i )=017201
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
 
     ! rayleigh
-    i=i+1;   ktdlst( i )=017001
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
 
-    i=i+1;   ktdlst( i )=017201
-    i=i+1;   ktdlst( i )=017201
-    i=i+1;   ktdlst( i )=017201
-    i=i+1;   ktdlst( i )=017201
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
+    i=i+1; ktdlst(i) = ADM_error_quantifier ! (numeric)
 
     ! tripod corr.
-    i=i+1;   ktdlst( i )=101000+(NTRIPOD_CORR)
-    i=i+1;   ktdlst( i )=017202
+    ! repeat the next descriptor (NTRIPOD_CORR) times
+    i=i+1; ktdlst(i) = get_replication_code(1,NTRIPOD_CORR)
+    i=i+1; ktdlst(i) = ADM_tripod_correction ! (numeric)
 
     ! Mie response calibration 
-    i=i+1;   ktdlst( i )=017001
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
 
-    i=i+1;   ktdlst( i )=017203
+    i=i+1; ktdlst(i) = ADM_calibration_validity_code ! (code)
     ! -----------------------
-    i=i+1;   ktdlst( i )=106000+(NFREQUENCY_STEP)
-    i=i+1;   ktdlst( i )=017205
-    i=i+1;   ktdlst( i )=017204
-    i=i+1;   ktdlst( i )=017206
-    i=i+1;   ktdlst( i )=017207
-    i=i+1;   ktdlst( i )=017208
-    i=i+1;   ktdlst( i )=017209
+    ! repeat the next 6 descriptors (NFREQUENCY_STEP) times
+    i=i+1; ktdlst(i) = get_replication_code(6,NFREQUENCY_STEP)
+    i=i+1; ktdlst(i) = ADM_sat_channel_freq_offset  ! [GHz]
+    i=i+1; ktdlst(i) = ADM_frequency_validity_code  ! (code)
+    i=i+1; ktdlst(i) = ADM_meas_response            ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_error      ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response       ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_error ! (numeric)
     ! -----------------------
-    i=i+1;   ktdlst( i )=017218
-    i=i+1;   ktdlst( i )=017219
-    i=i+1;   ktdlst( i )=017220
-    i=i+1;   ktdlst( i )=017221
-    i=i+1;   ktdlst( i )=017222
-    i=i+1;   ktdlst( i )=017223
-    i=i+1;   ktdlst( i )=017224
-    i=i+1;   ktdlst( i )=017225
+    i=i+1; ktdlst(i) = ADM_meas_response_slope         ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_intercept     ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_stddev        ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_slope    ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_intercpt ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_stddev   ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_calibration_flag       ! (flag table)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_calibration_flag  ! (flag table)
 
     ! Rayleigh response calibration 
-    i=i+1;   ktdlst( i )=017001
+    i=i+1; ktdlst(i) = ADM_receiver_channel ! (code)
 
-    i=i+1;   ktdlst( i )=017203
+    i=i+1; ktdlst(i) = ADM_calibration_validity_code ! (code)
     ! -----------------------
-    i=i+1;   ktdlst( i )=106000+(NFREQUENCY_STEP)
-    i=i+1;   ktdlst( i )=017205
-    i=i+1;   ktdlst( i )=017204
-    i=i+1;   ktdlst( i )=017206
-    i=i+1;   ktdlst( i )=017207
-    i=i+1;   ktdlst( i )=017208
-    i=i+1;   ktdlst( i )=017209
+    ! repeat the next 6 descriptors (NFREQUENCY_STEP) times
+    i=i+1; ktdlst(i) = get_replication_code(6,NFREQUENCY_STEP)
+    i=i+1; ktdlst(i) = ADM_sat_channel_freq_offset  ! [GHz]
+    i=i+1; ktdlst(i) = ADM_frequency_validity_code  ! (code)
+    i=i+1; ktdlst(i) = ADM_meas_response            ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_error      ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response       ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_error ! (numeric)
     ! -----------------------
-    i=i+1;   ktdlst( i )=017218
-    i=i+1;   ktdlst( i )=017219
-    i=i+1;   ktdlst( i )=017220
-    i=i+1;   ktdlst( i )=017221
-    i=i+1;   ktdlst( i )=017222
-    i=i+1;   ktdlst( i )=017223
-    i=i+1;   ktdlst( i )=017224
-    i=i+1;   ktdlst( i )=017225
-
+    i=i+1; ktdlst(i) = ADM_meas_response_slope         ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_intercept     ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_response_stddev        ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_slope    ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_intercpt ! (numeric)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_response_stddev   ! (numeric)
+    i=i+1; ktdlst(i) = ADM_meas_calibration_flag       ! (flag table)
+    i=i+1; ktdlst(i) = ADM_ref_pulse_calibration_flag  ! (flag table)
 
     !----------------------------------
 
@@ -907,123 +1078,166 @@ contains
     ! 7.1 set descriptors
 
     ! delayed replication
-    i=i+1;   ktdlst( i )=163000 ! ???
-    i=i+1;   ktdlst( i )=031001 ! delayed descriptor replication factor
-
+    ! replicate the next 63 descriptors, num_times is not yet defined
+    i=i+1; ktdlst(i) = get_replication_code(63,0)
+    i=i+1; ktdlst(i) = Delayed_Descr_Repl_Factor
 
     ! -----------------------------------
     ! measurement granularity
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017004 ! imeas ! ADM measurement index
+    i=i+1; KTDLST(i) = ADM_measurement_index ! imeas
 
     ! -----------------------------------
     ! GEO 
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017002 ! BCODE_DATA_GEO ! adm data section type which follows
+    i=i+1; KTDLST(i) = ADM_data_section ! BCODE_DATA_GEO ! adm data section type which follows
 
-    i=i+1;   KTDLST( i )=017005 ! BCODE_POS_LOS_GEOID ! adm instr. target pos. significance
-    i=i+1;   KTDLST( i )=017062 ! L1B%Geoloc_ADS%Meas_Geoloc(imeas)%AOCS_LOS_Velocity
-    i=i+1;   KTDLST( i )=331004 ! combination of: 207001, 005001, 006001, 207000 (lat,lon high accuracy)
-    i=i+1;   KTDLST( i )=017010 !  L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection (height bin alt)
+    i=i+1; KTDLST(i) = ADM_instrum_target_pos_signific ! adm instr. target pos. significance
+    i=i+1; KTDLST(i) = ADM_los_velocity        ! L1B%Geoloc_ADS%Meas_Geoloc(imeas)%AOCS_LOS_Velocity
+    i=i+1; KTDLST(i) = ADM_D_geolocation_latlon ! will be unpacked as: 
+                                ! 207001 modifier
+                                ! 005001 LATITUDE (HIGH ACCURACY)  [DEGREE]
+                                ! 006001 LONGITUDE (HIGH ACCURACY) [DEGREE]
+                                ! 207000 end of modifier
+    i=i+1; KTDLST(i) = ADM_height_bin_altitude !  L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection (height bin alt)
     ! mie
-    i=i+1;   KTDLST( i )=017001 ! adm receiver channel (Mie or Rayleigh)
-    i=i+1;   KTDLST( i )=103000+(NPROFILE+1) ! ???? ! BCODE_CHANNEL_MIE
-    i=i+1;   KTDLST( i )=017003 ! iprof-1 !adm height bin index
-    i=i+1;   KTDLST( i )=331004 ! combination of: 207001, 005001, 006001, 207000 (lat,lon high accuracy)
-    i=i+1;   KTDLST( i )=017010 ! altitude
+    i=i+1; KTDLST(i) = ADM_receiver_channel    ! (Mie or Rayleigh)
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(3,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index    ! iprof-1
+    i=i+1; KTDLST(i) = ADM_D_geolocation_latlon ! will be unpacked as:
+                                ! 207001 modifier
+                                ! 005001 LATITUDE (HIGH ACCURACY)  [DEGREE]
+                                ! 006001 LONGITUDE (HIGH ACCURACY) [DEGREE]
+                                ! 207000 end of modifier
+    i=i+1; KTDLST(i) = ADM_height_bin_altitude ! altitude
+
     ! rayleigh
-    i=i+1;   KTDLST( i )=017001 ! adm reciever channel (Mie or Rayleigh)
-    i=i+1;   KTDLST( i )=103000+(NPROFILE+1) ! ???? ! BCODE_CHANNEL_MIE
-    i=i+1;   KTDLST( i )=017003 ! iprof-1 !adm height bin index
-    i=i+1;   KTDLST( i )=331004 ! combination of: 207001, 005001, 006001, 207000 (lat,lon high accuracy)
-    i=i+1;   KTDLST( i )=017010 ! altitude
+    i=i+1; KTDLST(i) = ADM_receiver_channel    ! adm reciever channel (Mie or Rayleigh)
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(3,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index    ! iprof-1
+    i=i+1; KTDLST(i) = ADM_D_geolocation_latlon ! will be unpacked as:
+                                ! 207001 modifier
+                                ! 005001 LATITUDE (HIGH ACCURACY)  [DEGREE]
+                                ! 006001 LONGITUDE (HIGH ACCURACY) [DEGREE]
+                                ! 207000 end of modifier
+    i=i+1; KTDLST(i) = ADM_height_bin_altitude ! altitude
 
     ! -----------------------------------
     ! PCD 
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017002 ! BCODE_DATA_PCD ! adm data section type which follows
+    i=i+1; KTDLST(i) = ADM_data_section ! BCODE_DATA_PCD ! adm data section type which follows
 
     ! frequency sequence
-    i=i+1;   KTDLST( i )=331005 ! combination of twice (017001, 017205, 008023, 017205) = 
-                                ! (adm reciever channel, sat. channel freq. offset, first order stats, sat. freq. offset)
+    i=i+1; KTDLST(i) = ADM_D_laser_freq_properties ! will be unpacked as:
+                                ! 017001 ADM RECEIVER CHANNEL               [CODE TABLE 017001]
+                                ! 017205 SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
+                                ! 008023 FIRST ORDER STATISTICS             [CODE TABLE 008023]
+                                ! 017205 SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
+                                ! 017001 ADM RECEIVER CHANNEL               [CODE TABLE 017001]
+                                ! 017205 SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
+                                ! 008023 FIRST ORDER STATISTICS             [CODE TABLE 008023]
+                                ! 017205 SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
     ! scattering ratio
-    i=i+1;   KTDLST( i )=102000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003 ! adm height bin index
-    i=i+1;   KTDLST( i )=017020 ! backscatter [dB]
+    ! repeat the next 2 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(2,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index ! adm height bin index
+    i=i+1; KTDLST(i) = ADM_backscatter_high_accuracy ! backscatter [dB]
 
     ! signal to noise ratio
     ! mie
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=102000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=017021
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 2 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(2,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_SNR_high_accuracy ! SNR
     ! rayleigh A
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=102000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=017021
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 2 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(2,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_SNR_high_accuracy ! SNR
     ! rayleigh B
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=102000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=017021
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 2 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(2,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_SNR_high_accuracy ! SNR
 
     ! -----------------------------------
     ! MEAS
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017002
+    i=i+1; KTDLST(i) = ADM_data_section
 
     ! spectrometer sequence contains dimension = NSPECTROMETER:
-    i=i+1;   KTDLST( i )=331006
+    i=i+1; KTDLST(i) = ADM_D_ref_pulse_properties ! will be unpacked as:
+                                 ! 017001 = ADM RECEIVER CHANNEL [CODE TABLE 017001]
+                                 ! 101020 = replicate the next descriptor 20 times
+                                 ! 017226 = ADM_reference_pulses [NUMERIC]
+                                 ! 017001 = ADM RECEIVER CHANNEL [CODE TABLE 017001]
+                                 ! 017226 = ADM_reference_pulses [NUMERIC]
+                                 ! 017001 = ADM RECEIVER CHANNEL [CODE TABLE 017001] 
+                                 ! 017226 = ADM_reference_pulses [NUMERIC]
 
     ! measurement data: 25 x NSPECTROMETER
-    i=i+1;   KTDLST( i )=017001
+    i=i+1; KTDLST(i) = ADM_receiver_channel
 
-    i=i+1;   KTDLST( i )=103000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(3,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
 
-    i=i+1;   KTDLST( i )=101000+(NSPECTROMETER)
-    i=i+1;   KTDLST( i )=017227
+    ! repeat the next descriptor (NSPECTROMETER) times
+    i=i+1; KTDLST(i) = get_replication_code(1,NSPECTROMETER)
+    i=i+1; KTDLST(i) = ADM_spectrometer_counts
 
     ! -----------------------------------
     ! US 
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017002
+    i=i+1; KTDLST(i) = ADM_data_section
 
     ! mie
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=103000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=017050
-    i=i+1;   KTDLST( i )=017051
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 3 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(3,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_useful_signal_quality_flag
+    i=i+1; KTDLST(i) = ADM_useful_signal
     ! rayleigh
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=106000+(NPROFILE+1)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=017050
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 6 descriptors (NPROFILE+1) times
+    i=i+1; KTDLST(i) = get_replication_code(6,(NPROFILE+1))
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_useful_signal_quality_flag
     ! - B
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=017051
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    i=i+1; KTDLST(i) = ADM_useful_signal
     ! - A
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=017051
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    i=i+1; KTDLST(i) = ADM_useful_signal
 
     ! -----------------------------------
     ! WV 
     ! -----------------------------------
-    i=i+1;   KTDLST( i )=017002
+    i=i+1; KTDLST(i) = ADM_data_section
 
     ! mie
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=102000+(NPROFILE)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=331002
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; KTDLST(i) = get_replication_code(2,NPROFILE)
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_D_wind_result ! will be expanded as:
+                               ! 017060 = ADM_bin_quality_flag [FLAG TABLE 017060]
+                               ! 017062 = ADM_los_velocity     [M/S]
+    
     ! rayleigh
-    i=i+1;   KTDLST( i )=017001
-    i=i+1;   KTDLST( i )=102000+(NPROFILE)
-    i=i+1;   KTDLST( i )=017003
-    i=i+1;   KTDLST( i )=331002
-
+    i=i+1; KTDLST(i) = ADM_receiver_channel
+    ! repeat the next 2 descriptors (NPROFILE) times
+    i=i+1; KTDLST(i) = get_replication_code(2,NPROFILE)
+    i=i+1; KTDLST(i) = ADM_height_bin_index
+    i=i+1; KTDLST(i) = ADM_D_wind_result ! will be expanded as:
+                               ! 017060 = ADM_bin_quality_flag [FLAG TABLE 017060]
+                               ! 017062 = ADM_los_velocity     [M/S]
 
     !----------------------------------
     ! 7.2 final size 
@@ -1037,18 +1251,21 @@ contains
     endif
 
     return
-  end subroutine set_L1B_bufr_data_meas_dd
 
+  end subroutine set_L1B_bufr_data_meas_dd
   !  #]
   !---------------------------------
   ! 10.0 L1B_bufr_encode
-  subroutine L1B_bufr_encode(L1B_Headers, L1B, isubset, error_flag, &
+  subroutine L1B_bufr_encode(L1B_Headers, L1B, isubset, &
+                             BufrMsg, &
+                             error_flag, &
                              workaround, FakeDateTime, FakeDate, FakeYear)
     !  #[
     ! arguments
     TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers
     TYPE(L1B_BRC_DataType), intent(in)  :: L1B
     integer,                intent(in)  :: isubset
+    TYPE(BufrMessageType),  intent(out) :: BufrMsg
     integer,                intent(out) :: error_flag
     logical,            optional, intent(in) :: workaround
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
@@ -1078,18 +1295,18 @@ contains
 
     ! init
     error_flag = no_error
-    if (.not. allocated(values)) allocate(values(kvals))
 
     !---------------------------------
     ! 1.0 build L1B observation array (single subset)
 
     ! 1.1 header elements
     call fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
+                               BufrMsg, &
                                year,month,day,hour,minute, & 
                                lat, lon, FakeDateTime, FakeDate, FakeYear)
 
     ! 1.2 observation scale
-    call fill_L1B_bufr_data_obs(L1B,isubset,error_flag,workaround=workaround)
+    call fill_L1B_bufr_data_obs(L1B,isubset,BufrMsg,error_flag,workaround=workaround)
     if (error_flag .ne. no_error) return
 
     ! 1.3 measurement scale
@@ -1103,7 +1320,7 @@ contains
 !    nmeasurement =  L1B%nr_of_measurements
     nmeasurement = kdata(1)
 
-    values(no_element_offset+1) = nmeasurement
+    BufrMsg%values(no_element_offset+1) = nmeasurement
 
  
     ! 1.3.2 fetch measurements 
@@ -1112,6 +1329,7 @@ contains
       do imeasurement = 1, nmeasurement
 
         call fill_L1B_bufr_data_meas( L1B, imeasurement, isubset,&
+                                      BufrMsg, &
                                       workaround=workaround)
 
       end do
@@ -1149,9 +1367,10 @@ contains
   !  #]
   !---------------------------------
   ! 11.0 L1B_bufr_encode_init
-  subroutine L1B_bufr_encode_init( nmeasurement )
+  subroutine L1B_bufr_encode_init( nmeasurement, BufrMsg )
     !  #[
-    integer,            intent( in) :: nmeasurement
+    integer,               intent( in) :: nmeasurement
+    TYPE(BufrMessageType), intent(out) :: BufrMsg
 
     ! 0.0 local variables
     integer    :: no_dd_start, &
@@ -1160,18 +1379,15 @@ contains
 
 
     ! 1.0 initialise 
-    kdata(1)    = nmeasurement ! max nr of L1B measurements in this file
+    kdata(1)    = int(nmeasurement,i4_) ! max nr of L1B measurements in this file
     ktdlst(:)   = 0
     ktdlst_size = 0
     ktdexp_size = 0
-    if (.not. allocated(values)) allocate(values(kvals))
-    if (.not. allocated(cvals)) allocate(cvals(kvals))
-    if (.not. allocated(kbufr)) allocate(kbufr(jbufl))
 
     ! values arrays
-    values(:)   = RVIND
-    cvals(:)    = ''
-    kbufr(:)    = NVIND
+    BufrMsg%values(:)   = RVIND
+    BufrMsg%cvals(:)    = ''
+    BufrMsg%Buffer(:)   = NVIND
 
     ! key for sec2 
     key_lat_min =   90
@@ -1201,12 +1417,12 @@ contains
     call set_L1B_bufr_data_meas_dd( no_dd_start, no_dd_stop )
 
     ! 2.3 set dimensions
-    ktdlst_size = no_dd_stop 
+    ktdlst_size = int(no_dd_stop ,i4_)
 
-    ktdexp_size   = NELEMENTS_L1B_HEAD &
-                  + NELEMENTS_L1B_OBS &
-                  + 1 &
-                  + kdata(1) * NELEMENTS_L1B_MEAS
+    ktdexp_size = int(NELEMENTS_L1B_HEAD &
+                      + NELEMENTS_L1B_OBS &
+                      + 1 &
+                      + kdata(1) * NELEMENTS_L1B_MEAS,i4_)
     
 
     return
@@ -1214,25 +1430,18 @@ contains
   !  #]
   !---------------------------------
   ! 12.0 L1B_bufr_encode_finish
-  subroutine L1B_bufr_encode_finish( nsubset, kbufr, kbufr_size )
+  subroutine L1B_bufr_encode_finish( nsubset, BufrMsg )
     !  #[
-    integer,            intent( in) :: nsubset
-    integer,            intent(out) :: kbufr(jbufl)
-    integer,            intent(out) :: kbufr_size
-
+    integer,               intent( in) :: nsubset
+    TYPE(BufrMessageType), intent(out) :: BufrMsg
 
     ! 0.0 local variables
     integer     :: i, &
                    iprint, &
-                   nelements_l1b, &
-                   error_flag
+                   nelements_l1b
 
-    integer    :: ktdexp(kelem)
-
-
-    if (.not. allocated(cvals)) allocate(cvals(kvals))
-    if (.not. allocated(cnames)) allocate(cnames(kelem))
-    if (.not. allocated(cunits)) allocate(cunits(kelem))
+    integer(i4_) :: ktdexp(kelem)
+    integer(i4_) :: bufr_error_flag
 
     ! 1.0 build sections
     call buprq(1,0,0)
@@ -1254,10 +1463,11 @@ contains
       iprint = 1
       write(*, '(a)'     ) ' L1B EE2BUFR: PRINT template '
     endif
+    bufr_error_flag = 0
     call buxdes(iprint,ksec1,ktdlst_size,ktdlst,krdlen,kdata,kelem, &
-             ktdexp_size,ktdexp,cnames,cunits,error_flag)
-    if(error_flag.gt.0) then
-      print*,' ERROR buxdes  ------- ', error_flag
+             ktdexp_size,ktdexp,BufrMsg%cnames,BufrMsg%cunits,bufr_error_flag)
+    if(bufr_error_flag.gt.0) then
+      print*,' ERROR buxdes  ------- ', bufr_error_flag
       stop 2
     endif
 
@@ -1274,26 +1484,31 @@ contains
 
 
     ! 3.0 encode message
+    bufr_error_flag = 0
     call bufren( &
              ksec0, ksec1, ksec2, ksec3, ksec4, &
              ktdlst_size, ktdlst, krdlen, kdata, &
-             ktdexp_size, kvals, values, cvals, kbufr_size, kbufr, & 
-             error_flag )
+             ktdexp_size, kvals, BufrMsg%values, &
+             BufrMsg%cvals, BufrMsg%SizeWords, BufrMsg%Buffer, & 
+             bufr_error_flag )
 
 ! WARNING: the length of the encoded message is returned in words
-! in the kbufr_size variable (not in bytes!!!!)
+! in the BufrMsg%SizeWords variable (not in bytes!!!!)
 
-    if(error_flag.gt.0) then
-      print*,' ERROR bufren  ------- ', error_flag
+    if(bufr_error_flag.gt.0) then
+      print*,' ERROR bufren  ------- ', bufr_error_flag
       stop 2
     endif
 
     if(bufr_test) then
       write(*, '(a)'     ) ' -------------- L1B_bufr_encode_finish -------'
-      write(*, '(a,i15)' ) ' kbufr_size   ', kbufr_size
-      write(*, '(a)'     ) ' ------ kbufr '
-      write(*, '(i15)' ) (kbufr(i),i=1,kbufr_size)
+      write(*, '(a,i15)' ) ' BufrMsg%SizeWords   ', BufrMsg%SizeWords
+      write(*, '(a)'     ) ' ------ BufrMsg%Buffer '
+      write(*, '(i15)' ) (BufrMsg%Buffer(i),i=1,BufrMsg%SizeWords)
     endif
+
+    ! Moved from L1B_ee2bufr
+    BufrMsg%SizeBytes = BufrMsg%SizeWords*4_i4_
 
     return
   end subroutine L1B_bufr_encode_finish
@@ -1301,13 +1516,15 @@ contains
   !---------------------------------
   ! 20.0 fill_L1B_bufr_header
   subroutine fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
+                                   BufrMsg, &
                                    year,month,day,hour,minute, &
                                    lat, lon, FakeDateTime, FakeDate, FakeYear)
     !  #[
     ! arguments
     TYPE(L1B_HDR_DataType),  intent(in)  :: L1B_Headers
     TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
-    integer,             intent(in)  :: isubset
+    integer,                 intent(in)  :: isubset
+    TYPE(BufrMessageType),   intent(out) :: BufrMsg
     integer,             intent(out) :: year,month,day,hour,minute
     real(r8_),           intent(out) :: lat, lon
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
@@ -1323,10 +1540,13 @@ contains
 
     real(r8_)              :: tmp_lon
 
+    real(r8_), dimension(:), pointer :: values ! numerical data
+
+    ! Use local variable to point to BufrMsg%values
+    values => BufrMsg%values
+
     ! initialise
     no_start = (isubset-1) * ktdexp_size + 1
-    if (.not. allocated(values)) allocate(values(kvals))
-    if (.not. allocated(cvals)) allocate(cvals(kvals))
 
     ! map elements
     i = no_start-1
@@ -1363,18 +1583,59 @@ contains
     i=i+1;  values( i) = time%second
 
     i=i+1;  values( i) = BCODE_POS_LOS_GEOID
-    i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection / DEGREE_SCALE
 
-    tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection / DEGREE_SCALE
-    if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+    if (L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection / DEGREE_SCALE
+    else
+       if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then 
+          ! used for L1B v1.11 and later
+          i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection / DEGREE_SCALE
+       else
+          i=i+1;  values( i) = RVIND
+       end if
+    end if
+    ! TODO: consider use of tmp_lat and fill_one_element as per fill_L1B_bufr_data_meas?
+
+    if (L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection / DEGREE_SCALE
+    else
+       if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          ! used for L1B v1.11 and later
+          tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection / DEGREE_SCALE
+       else
+          tmp_lon = RVIND
+       end if
+    end if
+
+    if (.not. missing_real(tmp_lon)) then
+       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+    end if
     i=i+1;  values( i) = tmp_lon
+    ! TODO: consider use of fill_one_element as per fill_L1B_bufr_data_meas?
 
-    i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection
+    if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection)) then
+       ! used for L1B v1.10 and before
+       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection
+    else
+       if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+          ! used for L1B v1.11 and later
+          i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
+       else
+          i=i+1;  values( i) = RVIND
+       end if
+    end if
+    ! TODO: consider use of tmp_alt and fill_one_element as per fill_L1B_bufr_data_meas?
 
     i=i+1;  values( i) = BCODE_DATA_HEA
 
     ! product name
-    i=i+1;  values( i) = isubset * 1000 + 64;  cvals( isubset ) = trim( L1B_Headers%MPH%product( 1:62) )
+    i=i+1;  values( i) = isubset * 1000 + 64;
+    BufrMsg%cvals( isubset ) = trim( L1B_Headers%MPH%product( 1:62) )
+
+    !print *,"TESTJOS: BufrMsg%cvals(i) item used for i=",isubset," values(",i,") = ",values(i) 
+    !print *,"TESTJOS: BufrMsg%cvals(i) = ["//trim(BufrMsg%cvals( isubset ))//"]"
 
     ! return time / position
     no_stop = i
@@ -1402,14 +1663,17 @@ contains
   !  #]
   !---------------------------------
   ! 21.0 fill_L1B_bufr_data_obs
-  subroutine fill_L1B_bufr_data_obs( L1B, isubset, error_flag, workaround)
+  subroutine fill_L1B_bufr_data_obs( L1B, isubset, &
+                                     BufrMsg, &
+                                     error_flag, workaround)
     !  #[
 
     ! arguments
     TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
-    integer,             intent(in)  :: isubset
-    integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: workaround
+    integer,                 intent(in)  :: isubset
+    TYPE(BufrMessageType),   intent(out) :: BufrMsg
+    integer,                 intent(out) :: error_flag
+    logical, optional,       intent(in)  :: workaround
 
 
     ! local variables
@@ -1417,10 +1681,14 @@ contains
     integer                :: i, iprof, nprof, itrip, ntrip, ifreq, nfreq
     integer                :: iwarn, last_used_index, NrHeightBins
 
+    real(r8_), dimension(:), pointer :: values ! numerical data
+
+    ! Use local variable to point to BufrMsg%values
+    values => BufrMsg%values
+
     ! initialise
     error_flag = no_error
     no_start = (isubset-1) * ktdexp_size + NELEMENTS_L1B_HEAD + 1
-    if (.not. allocated(values)) allocate(values(kvals))
 
     ! map elements
     i = no_start-1
@@ -1429,7 +1697,8 @@ contains
     last_used_index = i
     NrHeightBins    = 24
     call FillValuesObsGeolocation(values,NrHeightBins,last_used_index, &
-                                  L1B%Geoloc_ADS%Obs_Geoloc,error_flag)
+                                  L1B%Geoloc_ADS%Obs_Geoloc,error_flag,&
+                                  workaround=workaround)
     if (error_flag .ne. no_error) return
     i = last_used_index
 
@@ -1447,14 +1716,16 @@ contains
     do iprof=1,nprof
       i=i+1;  values( i) = iprof-1
 
-      if ( L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(iprof)%scattering_ratio == 0.0 ) then
+      if ( abs(L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(iprof)%scattering_ratio - 0.0) .lt. delta ) then
+         ! 0.0 signals missing here. This may occur in old L1B files. Do we still need this?
         iwarn=iwarn+1
         i=i+1
       else
 !        i=i+1;  values( i) = 10.0 * log10( L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(iprof)%scattering_ratio )
          ! replaced by
-         call fill_one_element(i,L1B%PCD_ADS%Observation_PCD%&
+         call fill_one_element(values, i,L1B%PCD_ADS%Observation_PCD%&
                                Obs_Alt_Bin_PCD(iprof)%scattering_ratio,&
+                               ADM_backscatter_high_accuracy,&
                                "scattering_ratio",dB_encode=.true.,&
                                workaround=workaround)
       endif
@@ -1472,8 +1743,9 @@ contains
       i=i+1;  values( i) = BCODE_STATISTIC_STDEV
 !      i=i+1;  values( i) = L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(iprof)%Mie_wind_velocity_std_dev
       ! replaced by:
-      call fill_one_element(i,L1B%PCD_ADS%Observation_PCD%&
+      call fill_one_element(values, i,L1B%PCD_ADS%Observation_PCD%&
                             Obs_Alt_Bin_PCD(iprof)%Mie_wind_velocity_std_dev,&
+                            ADM_los_velocity,&
                             "Mie_wind_velocity_std_dev",workaround=workaround)
     end do
 
@@ -1485,8 +1757,9 @@ contains
       i=i+1;  values( i) = BCODE_STATISTIC_STDEV
 !      i=i+1;  values( i) = L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(iprof)%Rayleigh_wind_velocity_std_dev
       ! replaced by:
-      call fill_one_element(i,L1B%PCD_ADS%Observation_PCD%&
+      call fill_one_element(values, i,L1B%PCD_ADS%Observation_PCD%&
                      Obs_Alt_Bin_PCD(iprof)%Rayleigh_wind_velocity_std_dev,&
+                     ADM_los_velocity,&
                      "Rayleigh_wind_velocity_std_dev",workaround=workaround)
     end do
 
@@ -1495,19 +1768,43 @@ contains
     i=i+1;  values( i) = BCODE_DATA_GWD
 
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
-    i=i+1;  values( i) = L1B%GWD_ADS%Mie_ground_corr_velocity
-    i=i+1;  values( i) = L1B%GWD_ADS%Mie_grnd_corr_wght_factor
+    !i=i+1;  values( i) = L1B%GWD_ADS%Mie_ground_corr_velocity
+    ! replaced by:
+    call fill_one_element(values, i,L1B%GWD_ADS%Mie_ground_corr_velocity,&
+                          ADM_LOS_ground_corr_velocity,&
+                          "Mie_ground_corr_velocity",workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%GWD_ADS%Mie_grnd_corr_wght_factor
+    ! replaced by:
+    call fill_one_element(values, i,L1B%GWD_ADS%Mie_grnd_corr_wght_factor,&
+                          ADM_LOS_ground_corr_wght_factor,&
+                          "Mie_grnd_corr_wght_factor",workaround=workaround)
+
 
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
-    i=i+1;  values( i) = L1B%GWD_ADS%Rayleigh_ground_corr_velocity
-    i=i+1;  values( i) = L1B%GWD_ADS%Rayleigh_grnd_corr_wght_factor
+    !i=i+1;  values( i) = L1B%GWD_ADS%Rayleigh_ground_corr_velocity
+    ! replaced by:
+    call fill_one_element(values, i,L1B%GWD_ADS%Rayleigh_ground_corr_velocity,&
+                          ADM_LOS_ground_corr_velocity,&
+                          "Rayleigh_ground_corr_velocity",workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%GWD_ADS%Rayleigh_grnd_corr_wght_factor
+    ! replaced by:
+    call fill_one_element(values, i,L1B%GWD_ADS%Rayleigh_grnd_corr_wght_factor,&
+                          ADM_LOS_ground_corr_wght_factor,&
+                          "Rayleigh_grnd_corr_wght_factor",workaround=workaround)
 
     ! MEAS
     i=i+1;  values( i) = BCODE_DATA_MEA
 
     ! - Mie
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
-    i=i+1;  values( i) = L1B%Meas_ADS%Mie_time_delays%background_integration_time
+    !i=i+1;  values( i) = L1B%Meas_ADS%Mie_time_delays%background_integration_time
+    ! replaced by:
+    call fill_one_element(values, i,real(L1B%Meas_ADS%Mie_time_delays%background_integration_time,r8_),&
+                          ADM_background_integration_time,&
+                          "background_integration_time",workaround=workaround,&
+                          int_encode=.true.)
 
     nprof = size( L1B%Meas_ADS%Mie_time_delays%bin_layer_integration_time ) 
     if ( nprof /= NPROFILE ) then
@@ -1517,12 +1814,22 @@ contains
 
     do iprof=1,nprof
       i=i+1;  values( i) = iprof
-      i=i+1;  values( i) = L1B%Meas_ADS%Mie_time_delays%bin_layer_integration_time(iprof)
+      !i=i+1;  values( i) = L1B%Meas_ADS%Mie_time_delays%bin_layer_integration_time(iprof)
+      ! replaced by:
+      call fill_one_element(values, i,real(L1B%Meas_ADS%Mie_time_delays%bin_layer_integration_time(iprof),r8_),&
+                            ADM_bin_integration_time,&
+                            "bin_integration_time",workaround=workaround,&
+                            int_encode=.true.)
     end do
 
     ! - Rayleigh
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
-    i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_time_delays%background_integration_time
+    !i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_time_delays%background_integration_time
+    ! replaced by:
+    call fill_one_element(values, i,real(L1B%Meas_ADS%Rayleigh_time_delays%background_integration_time,r8_),&
+                          ADM_background_integration_time,&
+                          "background_integration_time",workaround=workaround,&
+                          int_encode=.true.)
 
     nprof = size( L1B%Meas_ADS%Rayleigh_time_delays%bin_layer_integration_time ) 
     if ( nprof /= NPROFILE ) then
@@ -1532,7 +1839,12 @@ contains
 
     do iprof=1,nprof
       i=i+1;  values( i) = iprof
-      i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_time_delays%bin_layer_integration_time(iprof)
+      !i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_time_delays%bin_layer_integration_time(iprof)
+       ! replaced by:
+      call fill_one_element(values, i,real(L1B%Meas_ADS%Rayleigh_time_delays%bin_layer_integration_time(iprof),r8_),&
+                            ADM_bin_integration_time,&
+                            "bin_integration_time",workaround=workaround,&
+                            int_encode=.true.)
     end do
 
     ! WV
@@ -1541,6 +1853,9 @@ contains
     ! - Mie
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
 
+    ! NOTE: this name is misleading. The loop iterates over the nr of bins
+    !       for a given progile, and not over a collection of profiles !!!
+    ! TODO: rename the variables nprof and iprof below to reflect this.
     nprof = size( L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Mie WV unexpected No profiles ", nprof
@@ -1551,12 +1866,20 @@ contains
       i=i+1;  values( i) = iprof
 
       i=i+1;  values( i) = code_wind_bin_quality_flag( L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(iprof)%bin_quality_flag )
-      i=i+1;  values( i) = L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(iprof)%wind_velocity
+      !i=i+1;  values( i) = L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(iprof)%wind_velocity
+      ! replaced by:
+      call fill_one_element(values, i,L1B%WV_MDS%Obs_Wind_Profile%&
+                            Mie_alt_bin_wind_info(iprof)%wind_velocity,&
+                            ADM_los_velocity, "WV MDS, Mie: ADM_los_velocity",&
+                            workaround=workaround)
     end do
 
     ! - Rayleigh
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
 
+    ! NOTE: this name is misleading. The loop iterates over the nr of bins
+    !       for a given progile, and not over a collection of profiles !!!
+    ! TODO: rename the variables nprof and iprof below to reflect this.
     nprof = size( L1B%WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh WV unexpected No profiles ", nprof
@@ -1568,29 +1891,78 @@ contains
 
       i=i+1;  values( i) = code_wind_bin_quality_flag( L1B%WV_MDS%Obs_Wind_Profile%&
                                                            Rayleigh_alt_bin_wind_info(iprof)%bin_quality_flag )
-      i=i+1;  values( i) = L1B%WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(iprof)%wind_velocity
+      !i=i+1;  values( i) = L1B%WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(iprof)%wind_velocity
+      ! replaced by:
+      call fill_one_element(values, i,L1B%WV_MDS%Obs_Wind_Profile%&
+                            Rayleigh_alt_bin_wind_info(iprof)%wind_velocity,&
+                            ADM_los_velocity,"WV MDS, Rayleigh: ADM_los_velocity",&
+                            workaround=workaround)
     end do
 
 
     ! CC - calibration and characterization
     i=i+1;  values( i) = BCODE_DATA_CC
 
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength,&
+                          ADM_laser_wavelength,"laser_wavelength",&
+                          workaround=workaround)
 
     ! - Mie
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
 
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K2
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K3
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Mie_Err_Quant_K1,&
+                          ADM_error_quantifier,"Mie_Err_Quant_K1",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K2
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Mie_Err_Quant_K2,&
+                          ADM_error_quantifier,"Mie_Err_Quant_K2",&
+                          workaround=workaround)
+    
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K3
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Mie_Err_Quant_K3,&
+                          ADM_error_quantifier,"Mie_Err_Quant_K3",&
+                          workaround=workaround)
 
     ! - Rayleigh
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
 
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka2
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka3
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb2
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb3
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka2
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Rayl_Err_Quant_Ka2,&
+                          ADM_error_quantifier,"Rayl_Err_Quant_Ka2",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka3
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Rayl_Err_Quant_Ka3,&
+                          ADM_error_quantifier,"Rayl_Err_Quant_Ka3",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb2
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Rayl_Err_Quant_Kb2,&
+                          ADM_error_quantifier,"Rayl_Err_Quant_Kb2",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb3
+    ! replaced by:
+    call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                          Err_Quant%Rayl_Err_Quant_Kb3,&
+                          ADM_error_quantifier,"Rayl_Err_Quant_Kb3",&
+                          workaround=workaround)
 
     ! Tripod
     ntrip = size( L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr ) 
@@ -1601,7 +1973,12 @@ contains
     endif
 
     do itrip=1,ntrip
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr(itrip)
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr(itrip)
+       ! replaced by:
+       call fill_one_element(values, i,L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+                             Tripod_Obscur_Corr(itrip),&
+                             ADM_tripod_correction,"Tripod_Obscur_Corr",&
+                             workaround=workaround)
     enddo
 
     ! Response Calibration
@@ -1624,27 +2001,61 @@ contains
     endif
 
     do ifreq=1,nfreq
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(ifreq)%Freq_Offset
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(ifreq)%Freq_Offset
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                             Mie_Freq_Step_Res(ifreq)%Freq_Offset, &
+                             ADM_sat_channel_freq_offset,"MRC: Freq_Offset",&
+                             workaround=workaround)
+
       i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(ifreq)%Freq_Valid ) then
                 values( i)=0
               else
                 values( i)=1
               endif
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               Mie_Freq_Step_Res(ifreq)%Meas_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               Mie_Freq_Step_Res(ifreq)%Meas_Err_Mie_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Mie_Resp
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+       !                        Mie_Freq_Step_Res(ifreq)%Meas_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                             Mie_Freq_Step_Res(ifreq)%Meas_Resp,&
+                             ADM_meas_response,"MRC: Meas_Resp",&
+                             workaround=workaround)
+
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+       !                         Mie_Freq_Step_Res(ifreq)%Meas_Err_Mie_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                             Mie_Freq_Step_Res(ifreq)%Meas_Err_Mie_Resp,&
+                             ADM_meas_response_error,"MRC: Meas_Resp_error",&
+                             workaround=workaround)
+
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+       !                         Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                             Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Resp,&
+                             ADM_ref_pulse_response,"MRC: Ref_Pulse_Resp",&
+                             workaround=workaround)
+
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+       !                         Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Mie_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                             Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Mie_Resp,&
+                             ADM_ref_pulse_response_error,"MRC: Ref_Pulse_Err_Mie_Resp",&
+                             workaround=workaround)
 
     enddo
+
+    ! This next do loop is not needed. The values array is already initialised
+    ! at RVIND before we start filling it, so incrementing i would be
+    ! sufficient here. JK
 
     ! -- Mie frequency step padding
     do ifreq=1+nfreq,NFREQUENCY_STEP
       i=i+1;  values( i) = RVIND
-      i=i+1;  values( i) = NVIND ! check if NVIND really is the missing value to use here
+      ! check if NVIND really is the missing value to use here. NO it is not. JK
+      i=i+1;  values( i) = RVIND !NVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
@@ -1652,15 +2063,50 @@ contains
     enddo
 
     ! -- response calib
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
+                          ADM_meas_response_slope,"MRC: Meas_Mean_Sensitivity",&
+                          workaround=workaround)    
 
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Meas_Resp_Calib%Meas_Zero_Freq,&
+                          ADM_meas_response_intercept,"MRC: Meas_Zero_Freq",&
+                          workaround=workaround)    
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev,&
+                          ADM_meas_response_stddev,"MRC: Meas_Err_Mie_Resp_Stdev",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
+                          ADM_ref_pulse_response_slope,"MRC: Ref_Pulse_Mean_Sensitivity",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq,&
+                          ADM_ref_pulse_response_intercpt,"MRC: Ref_Pulse_Zero_Freq",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                          Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev,&
+                          ADM_ref_pulse_response_stddev,"MRC: Ref_Pulse_Err_Mie_Resp_Stdev",&
+                          workaround=workaround)
 
     i=i+1;  values( i) = code_meas_calibration_flag( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Meas_Calib_Valid )
+
     i=i+1;  values( i) = code_refp_calibration_flag( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid )
 
     ! - Rayleigh
@@ -1681,28 +2127,58 @@ contains
     endif
 
     do ifreq=1,nfreq
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               Rayl_Freq_Step_Res(ifreq)%Freq_Offset
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+       !                        Rayl_Freq_Step_Res(ifreq)%Freq_Offset
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                             Rayl_Freq_Step_Res(ifreq)%Freq_Offset,&
+                             ADM_sat_channel_freq_offset,"RRC: Freq_Offset",&
+                             workaround=workaround)
+
       i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(ifreq)%Freq_Valid ) then
                 values( i)=0
               else
                 values( i)=1
               endif
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               Rayl_Freq_Step_Res(ifreq)%Meas_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               Rayl_Freq_Step_Res(ifreq)%Meas_Err_Rayl_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Rayl_Resp
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+       !                     Rayl_Freq_Step_Res(ifreq)%Meas_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                             Rayl_Freq_Step_Res(ifreq)%Meas_Resp,&
+                             ADM_meas_response,"RRC: Meas_Resp",&
+                             workaround=workaround)
+
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+       !                         Rayl_Freq_Step_Res(ifreq)%Meas_Err_Rayl_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                             Rayl_Freq_Step_Res(ifreq)%Meas_Err_Rayl_Resp,&
+                             ADM_meas_response_error,"RRC: Meas_Resp_Error",&
+                             workaround=workaround)
+       
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+       !                         Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                             Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Resp,&
+                             ADM_ref_pulse_response,"RRC: Ref_Pulse_Resp",&
+                             workaround=workaround)
+
+       !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+       !                         Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Rayl_Resp
+       ! replaced by:
+       call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                             Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Rayl_Resp,&
+                             ADM_ref_pulse_response_error,"RRC: Ref_Pulse_Resp_Error",&
+                             workaround=workaround)
 
     enddo
 
     ! -- Rayleigh frequency step padding
     do ifreq=1+nfreq,NFREQUENCY_STEP
       i=i+1;  values( i) = RVIND
-      i=i+1;  values( i) = NVIND ! check if NVIND really is the missing value to use here
+      ! check if NVIND really is the missing value to use here. NO it is not. JK
+      i=i+1;  values( i) = RVIND ! NVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
@@ -1710,19 +2186,51 @@ contains
     enddo
 
     ! -- response calib
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Zero_Freq
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
+                          ADM_meas_response_slope,"RRC: Meas_Mean_Sensitivity",&
+                          workaround=workaround)
+    
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Zero_Freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Meas_Resp_Calib%Meas_Zero_Freq,&
+                          ADM_meas_response_intercept,"RRC: Meas_Zero_Freq",&
+                          workaround=workaround)    
 
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
-    i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev,&
+                          ADM_meas_response_stddev,"RRC: Meas_Err_Resp_Stdev",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
+                          ADM_ref_pulse_response_slope,"RRC: Ref_Pulse_Mean_Sensitivity",&
+                          workaround=workaround)    
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq,&
+                          ADM_ref_pulse_response_intercpt,"RRC: Ref_Pulse_Zero_Freq",&
+                          workaround=workaround)
+
+    !i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev
+    ! replaced by:
+    call fill_one_element(values, i, L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
+                          Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev,&
+                          ADM_ref_pulse_response_stddev,"RRC: Ref_Pulse_Err_Resp_Stdev",&
+                          workaround=workaround)
 
     i=i+1;  values( i) = code_meas_calibration_flag( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Meas_Calib_Valid )
+
     i=i+1;  values( i) = code_refp_calibration_flag( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid )
-
-
-
 
     ! return position
     no_stop = i
@@ -1735,31 +2243,35 @@ contains
 
     return
   end subroutine fill_L1B_bufr_data_obs
-
   !  #]
   !---------------------------------
   ! 22.0 fill_L1B_bufr_data_meas
-  subroutine fill_L1B_bufr_data_meas( L1B, imeas, isubset, workaround)
+  subroutine fill_L1B_bufr_data_meas( L1B, imeas, isubset, BufrMsg, workaround)
     !  #[
+
     ! arguments
     TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
-    integer,             intent(in)  :: imeas
-    integer,             intent(in)  :: isubset
-    logical, optional,   intent(in)  :: workaround
+    integer,                 intent(in)  :: imeas
+    integer,                 intent(in)  :: isubset
+    TYPE(BufrMessageType),   intent(out) :: BufrMsg
+    logical, optional,       intent(in)  :: workaround
 
     ! local variables
-!    Type(date_type)        :: date ! never used
-!    Type(time_type)        :: time ! never used
-
     integer                :: no_start, no_stop
     integer                :: i, iprof, nprof, ispec, nspec!, k ! not used
 
     integer                :: iwarn
 
+    real(r8_)              :: tmp_lat
     real(r8_)              :: tmp_lon
+    real(r8_)              :: tmp_alt
+
+    real(r8_), dimension(:), pointer :: values ! numerical data
+
+    ! Use local variable to point to BufrMsg%values
+    values => BufrMsg%values
 
     ! initialise
-    if (.not. allocated(values)) allocate(values(kvals))
     no_start = (isubset-1) * ktdexp_size &
              + NELEMENTS_L1B_HEAD &
              + NELEMENTS_L1B_OBS &
@@ -1780,17 +2292,69 @@ contains
 
 !    i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%AOCS_LOS_Velocity
     ! replaced by:
-    call fill_one_element(i,L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
-                       AOCS_LOS_Velocity,"AOCS_LOS_Velocity",&
+    call fill_one_element(values, i,L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+                       AOCS_LOS_Velocity,ADM_Los_Velocity,"AOCS_LOS_Velocity",&
                        workaround=workaround)
 
-    i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection / DEGREE_SCALE
+    ! note that this also works if both fields are missing, since then it does not
+    ! matter which one you copy
+    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       tmp_lat = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection / DEGREE_SCALE
+    else
+       if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          ! used for L1B v1.11 and later
+          tmp_lat = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection / DEGREE_SCALE
+       else
+          tmp_lat = RVIND
+       end if
+    end if
+    !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection / DEGREE_SCALE
+    !i=i+1;  values( i) = tmp_lat
+    ! replaced by:
+    call fill_one_element(values, i, tmp_lat,&
+                          DD_latitude_high_accuracy,"Latitude_of_DEM_intersection",&
+                          workaround=workaround)
 
-    tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lon_of_DEM_intersection / DEGREE_SCALE
-    if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-    i=i+1;  values( i) = tmp_lon
+    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       ! used for L1B v1.10 and before
+       tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lon_of_DEM_intersection / DEGREE_SCALE
+    else
+       if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+          ! used for L1B v1.11 and later
+          tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection / DEGREE_SCALE
+       else
+          tmp_lon = RVIND
+       end if
+    end if
 
-    i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection
+    if (.not. missing_real(tmp_lon)) then
+       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+    end if
+
+    !i=i+1;  values( i) = tmp_lon
+    ! replaced by:
+    call fill_one_element(values, i, tmp_lon, &
+                          DD_longitude_high_accuracy,"Longitude_of_DEM_intersection",&
+                          workaround=workaround)
+
+    if (.not. missing_real(L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection)) then
+       ! used for L1B v1.10 and before
+       tmp_alt = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection
+    else
+       if (.not. missing_real(L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+          ! used for L1B v1.11 and later
+          tmp_alt = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
+       else
+          tmp_alt = RVIND
+       end if
+    end if
+    !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection
+    !i=i+1;  values( i) = tmp_alt
+    ! replaced by:
+    call fill_one_element(values, i, tmp_alt, &
+                          ADM_height_bin_altitude,"Altitude_of_DEM_intersection",&
+                          workaround=workaround)
 
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
 
@@ -1803,13 +2367,27 @@ contains
     ! set top upper bin index=0
     do iprof=1,nprof
       i=i+1;  values( i) = iprof-1
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%lat_of_height_bin / DEGREE_SCALE 
+      !i=i+1; values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%lat_of_height_bin/DEGREE_SCALE 
+      ! replaced by:
+      call fill_one_element(values, i,  L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%&
+                            lat_of_height_bin / DEGREE_SCALE, &
+                            DD_latitude_high_accuracy,"Latitude_of_height_bin",&
+                            workaround=workaround)
 
       tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%lon_of_height_bin / DEGREE_SCALE
       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1;  values( i) = tmp_lon
 
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%alt_of_height_bin
+      !i=i+1;  values( i) = tmp_lon
+      ! replaced by:
+      call fill_one_element(values, i,  tmp_lon, &
+                            DD_longitude_high_accuracy,"Longitude_of_height_bin",&
+                            workaround=workaround)
+
+      !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%alt_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i, L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc(iprof)%alt_of_height_bin, &
+                            ADM_height_bin_altitude,"Altitude_of_height_bin",&
+                            workaround=workaround)
     end do
 
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
@@ -1823,35 +2401,64 @@ contains
     ! set top upper bin index=0
     do iprof=1,nprof
       i=i+1;  values( i) = iprof-1
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%lat_of_height_bin / DEGREE_SCALE 
+      !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%lat_of_height_bin / DEGREE_SCALE 
+      ! replaced by:
+      call fill_one_element(values, i,  L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%&
+                            lat_of_height_bin / DEGREE_SCALE, &
+                            DD_latitude_high_accuracy,"Latitude_of_height_bin",&
+                            workaround=workaround)
 
       tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%lon_of_height_bin / DEGREE_SCALE
       if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1;  values( i) = tmp_lon
 
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%alt_of_height_bin
+      !i=i+1;  values( i) = tmp_lon
+      ! replaced by:
+      call fill_one_element(values, i,  tmp_lon, &
+                            DD_longitude_high_accuracy,"Longitude_of_height_bin",&
+                            workaround=workaround)
+
+      !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%alt_of_height_bin
+      ! replaced by:
+      call fill_one_element(values, i, L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc(iprof)%alt_of_height_bin, &
+                            ADM_height_bin_altitude,"Altitude_of_height_bin",&
+                            workaround=workaround)
     end do
 
     ! PCD
     i=i+1;  values( i) = BCODE_DATA_PCD
 
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
-    i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%mie_mean_emitted_freq
+    !i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%mie_mean_emitted_freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%PCD_ADS%Measurement_PCD(imeas)%mie_mean_emitted_freq, &
+                          ADM_sat_channel_freq_offset,"Mie_mean_emitted_freq",&
+                          workaround=workaround)
+
     i=i+1;  values( i) = BCODE_STATISTIC_STDEV
        
     !parameter no longer present in 1B input
     ! i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%mie_emitted_freq_std_dev
 
 !????? this one seems not present in the descriptor list definition ????
+! its a stub to replace the mie_emitted_freq_std_de defined above
     i=i+1;  values( i) = RVIND
 
     ! TODO November 2006
     ! i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%reference_pulse_FWHM
 
     i=i+1;  values( i) = BCODE_CHANNEL_RAY
-    i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_mean_emitted_freq
+    !i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_mean_emitted_freq
+    ! replaced by:
+    call fill_one_element(values, i, L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_mean_emitted_freq, &
+                          ADM_sat_channel_freq_offset,"Rayleigh_mean_emitted_freq",&
+                          workaround=workaround)
+
     i=i+1;  values( i) = BCODE_STATISTIC_STDEV
-    i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_emitted_freq_std_dev
+    !i=i+1;  values( i) = L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_emitted_freq_std_dev
+    ! replaced by:
+    call fill_one_element(values, i, L1B%PCD_ADS%Measurement_PCD(imeas)%rayleigh_emitted_freq_std_dev, &
+                          ADM_sat_channel_freq_offset,"Rayleigh_emitted_freq_std_dev",&
+                          workaround=workaround)
 
     nprof = size( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD ) 
     if ( nprof /= NPROFILE+1 ) then
@@ -1863,16 +2470,22 @@ contains
     iwarn = 0
     do iprof=1,nprof
       i=i+1;  values( i) = iprof-1
-      if ( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%scattering_ratio == 0.0 ) then
+      if ( abs(L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%scattering_ratio - 0.0) .lt. delta ) then
+         ! 0.0 signals missing here. This may occur in old L1B files. Do we still need this?
         iwarn=iwarn+1
         i=i+1
+         ! note that the values array is initialised to RVIND=missing_indicator_real before we start to
+         ! fill it, so there is no need to fill the value in this case.
       else
+         ! note that the proper missing indicator of -1 used in current L1B files
+         ! is already converted to RVIND=missing_indicator_real in our reading routine
+         ! so there is no need to check for that condition here
 
 !        i=i+1;  values( i) = 10.0 * log10( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%scattering_ratio )
 !replaced by:
-         call fill_one_element(i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
+         call fill_one_element(values, i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
                                      Meas_Alt_Bin_PCD(iprof)%scattering_ratio,&
-                               "scattering_ratio",dB_encode=.true.,&
+                               ADM_backscatter_high_accuracy,"scattering_ratio",dB_encode=.true.,&
                                workaround=workaround)
 
       endif
@@ -1892,9 +2505,9 @@ contains
 !      else
 !        i=i+1;  values( i) = 10.0 * log10( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%Mie_snr )
          ! replaced by
-         call fill_one_element(i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
+         call fill_one_element(values, i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
                                Meas_Alt_Bin_PCD(iprof)%Mie_snr, &
-                               "Mie_snr",dB_encode=.true.,&
+                               ADM_SNR_high_accuracy,"Mie_snr",dB_encode=.true.,&
                                workaround=workaround)
 !      endif
     end do
@@ -1913,9 +2526,9 @@ contains
 !      else
 !        i=i+1;  values( i) = 10.0 * log10( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%Rayleigh_snr_channel_A )
          ! replaced by
-         call fill_one_element(i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
+         call fill_one_element(values, i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
                                Meas_Alt_Bin_PCD(iprof)%Rayleigh_snr_channel_A,&
-                               "Rayleigh_snr_channel_A",dB_encode=.true.,&
+                               ADM_SNR_high_accuracy,"Rayleigh_snr_channel_A",dB_encode=.true.,&
                                workaround=workaround)
 !      endif
     end do
@@ -1934,9 +2547,9 @@ contains
 !      else
 !        i=i+1;  values( i) = 10.0 * log10( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD(iprof)%Rayleigh_snr_channel_B )
          ! replaced by
-         call fill_one_element(i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
+         call fill_one_element(values, i,L1B%PCD_ADS%Measurement_PCD(imeas)%&
                                Meas_Alt_Bin_PCD(iprof)%Rayleigh_snr_channel_B,&
-                               "Rayleigh_snr_channel_B",dB_encode=.true.,&
+                               ADM_SNR_high_accuracy,"Rayleigh_snr_channel_B",dB_encode=.true.,&
                                workaround=workaround)
 !      endif
     end do
@@ -1958,16 +2571,38 @@ contains
     endif
 
     do ispec=1,nspec
-      i=i+1;  values( i) = L1B%Meas_ADS%Mie_reference_pulses(imeas)%spectrometer_count(ispec)
+       !i=i+1;  values( i) = L1B%Meas_ADS%Mie_reference_pulses(imeas)%spectrometer_count(ispec)
+       ! replaced by
+       ! NOTE: should this not be the descriptor ADM_spectrometer_counts
+       ! in stead of ADM_reference_pulses ??????????????
+       ! Looks like a mistake in table D, definition 
+       ! of 331006=ADM_D_ref_pulse_properties to me. JK.
+       call fill_one_element(values, i,real(L1B%Meas_ADS%Mie_reference_pulses(imeas)%&
+                                    spectrometer_count(ispec),r8_),&
+                             ADM_reference_pulses,"Mie : ref_pulse_spectr_counts",&
+                             int_encode=.true.,&
+                             workaround=workaround)
     end do
 
     ! - Rayleigh A
     i=i+1;  values( i) = BCODE_CHANNEL_RAY_A
-    i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_reference_pulses_A(imeas)%spectrometer_count
+    !i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_reference_pulses_A(imeas)%spectrometer_count
+    ! replaced by:
+    call fill_one_element(values, i,real(L1B%Meas_ADS%Rayleigh_reference_pulses_A(imeas)%&
+                                 spectrometer_count,r8_),&
+                          ADM_reference_pulses,"Rayl_A : ref_pulse_spectr_counts",&
+                          int_encode=.true.,&
+                          workaround=workaround)
 
     ! - Rayleigh B
     i=i+1;  values( i) = BCODE_CHANNEL_RAY_B
-    i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_reference_pulses_B(imeas)%spectrometer_count
+    !i=i+1;  values( i) = L1B%Meas_ADS%Rayleigh_reference_pulses_B(imeas)%spectrometer_count
+    ! replaced by:
+    call fill_one_element(values, i,real(L1B%Meas_ADS%Rayleigh_reference_pulses_B(imeas)%&
+                                 spectrometer_count,r8_),&
+                          ADM_reference_pulses,"Rayl_B : ref_pulse_spectr_counts",&
+                          int_encode=.true.,&
+                          workaround=workaround)
 
     ! - Mie
     i=i+1;  values( i) = BCODE_CHANNEL_MIE
@@ -1989,7 +2624,14 @@ contains
       i=i+1;  values( i) = iprof-1
 
       do ispec=1,nspec
-        i=i+1;  values( i) = L1B%Meas_ADS%Mie_measurement_data(imeas)%Mie_spectra_alt_bin(iprof)%spectrometer_count(ispec)
+         !i=i+1;  values( i) = L1B%Meas_ADS%Mie_measurement_data(imeas)%Mie_spectra_alt_bin(iprof)%spectrometer_count(ispec)
+         ! replaced by:
+         call fill_one_element(values, i,real(L1B%Meas_ADS%Mie_measurement_data(imeas)%&
+                                      Mie_spectra_alt_bin(iprof)%&
+                                      spectrometer_count(ispec),r8_),&
+                               ADM_spectrometer_counts,"Mie_bin_spectr_counts",&
+                               int_encode=.true.,&
+                               workaround=workaround)
       end do
 
     end do
@@ -2011,7 +2653,11 @@ contains
       i=i+1;  values( i) = iprof-1
 
       i=i+1;  values( i) = code_data_quality_flag( L1B%US_MDS%Meas_US(imeas)%Mie(iprof)%Data_Quality_Flag )
-      i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Mie(iprof)%Useful_Signal
+      !i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Mie(iprof)%Useful_Signal
+      ! replaced by
+      call fill_one_element(values, i,L1B%US_MDS%Meas_US(imeas)%Mie(iprof)%Useful_Signal,&
+                            ADM_useful_signal,"Mie%Usefull_Signal",&
+                            workaround=workaround)
     end do
 
     ! - Rayleigh
@@ -2030,9 +2676,18 @@ contains
       i=i+1;  values( i) = code_data_quality_flag( L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Data_Quality_Flag )
 
       i=i+1;  values( i) = BCODE_CHANNEL_RAY_A
-      i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_A
+      !i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_A
+      ! replaced by
+      call fill_one_element(values, i,L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_A,&
+                            ADM_useful_signal,"Rayleigh%Usefull_Signal_Channel_A",&
+                            workaround=workaround)
+
       i=i+1;  values( i) = BCODE_CHANNEL_RAY_B
-      i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_B
+      !i=i+1;  values( i) = L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_B
+      ! replaced by
+      call fill_one_element(values, i,L1B%US_MDS%Meas_US(imeas)%Rayleigh(iprof)%Useful_Signal_Channel_B,&
+                            ADM_useful_signal,"Rayleigh%Usefull_Signal_Channel_B",&
+                            workaround=workaround)
     end do
 
 
@@ -2053,7 +2708,12 @@ contains
 
       i=i+1;  values( i) = code_wind_bin_quality_flag( L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(iprof)%bin_quality_flag )
 
-      i=i+1;  values( i) = L1B%WV_MDS%Meas_Wind_Profile(imeas)%Mie_alt_bin_wind_info(iprof)%wind_velocity
+      !i=i+1;  values( i) = L1B%WV_MDS%Meas_Wind_Profile(imeas)%Mie_alt_bin_wind_info(iprof)%wind_velocity
+      ! replaced by
+      call fill_one_element(values, i,L1B%WV_MDS%Meas_Wind_Profile(imeas)%Mie_alt_bin_wind_info(iprof)%wind_velocity,&
+                            ADM_los_velocity,"Mie%wind_velocity",&
+                            workaround=workaround)
+
     end do
 
     ! - Rayleigh
@@ -2070,7 +2730,11 @@ contains
 
       i=i+1;  values( i) = code_wind_bin_quality_flag( L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(iprof)%bin_quality_flag )
 
-      i=i+1;  values( i) = L1B%WV_MDS%Meas_Wind_Profile(imeas)%Rayleigh_alt_bin_wind_info(iprof)%wind_velocity
+      !i=i+1;  values( i) = L1B%WV_MDS%Meas_Wind_Profile(imeas)%Rayleigh_alt_bin_wind_info(iprof)%wind_velocity
+      ! replaced by
+      call fill_one_element(values, i,L1B%WV_MDS%Meas_Wind_Profile(imeas)%Rayleigh_alt_bin_wind_info(iprof)%wind_velocity,&
+                            ADM_los_velocity,"Rayleigh%wind_velocity",&
+                            workaround=workaround)
     end do
 
 
@@ -2087,15 +2751,21 @@ contains
   end subroutine fill_L1B_bufr_data_meas
   !  #]
   !---------------------------------
-  subroutine fill_one_element(index, value, description, dB_encode, &
-                              int_encode, workaround)
+  subroutine fill_one_element(values, &
+                              index, value, descriptor_code, description, &
+                              dB_encode, int_encode, workaround)
     !  #[
     ! this routine does some extra checks when filling the values()
     ! array of the bufr message, and enables to trap some more problems
     ! and report them in a more clear way (compared to the bare BUFR library)
 
+! TODO: check consistency of supplied descriptor_code with
+!       the current descriptor list definition !
+
+    real(r8_), dimension(kvals), intent(inout) :: values
     integer,           intent(inout) :: index
     real(r8_),         intent(in)    :: value
+    integer,           intent(in)    :: descriptor_code
     character(len=*),  intent(in)    :: description
     logical, optional, intent(in)    :: dB_encode
     logical, optional, intent(in)    :: int_encode
@@ -2117,16 +2787,28 @@ contains
     logical   :: use_int_encode
     logical   :: use_workaround
     character(len=50) :: str_value
+    character(len=BUFR_table_B_name_string_size) :: name_string
+    character(len=BUFR_table_B_unit_string_size) :: unit_string
+
+    integer :: B_Table_reference_value
+    integer :: B_Table_data_width
+    integer :: B_Table_scale
+    real(r8_) :: min_allowed_value, max_allowed_value
 
     ! init
-    error_flag = 0
+    error_flag = no_error
     use_dB_encode = .false.
     if (present(dB_encode)) use_dB_encode = dB_encode
     use_int_encode = .false.
     if (present(int_encode)) use_int_encode = int_encode
-    if (.not. allocated(values)) allocate(values(kvals))
+
+    ! if this workaround flag is set, the code will only warn when
+    ! the data value is NaN of Inf. Otherwise the code will generate
+    ! an error.
     use_workaround = .false.
     if (present(workaround)) use_workaround = workaround
+
+    temp_value = value
 
     ! increment the index and check its sanity
     index = index+1
@@ -2137,8 +2819,6 @@ contains
        print *,"while max. allowed value is: size(values) = ",size(values)
        print *,"current element is: ",trim(description)
     end if
-
-    temp_value = value
 
     ! do some sanity checks on value
     if (is_NaN(value)) then
@@ -2168,6 +2848,26 @@ contains
        end if
        temp_value = RVIND
     end if
+
+    ! NOTE: the L2BP checking for missing_real is much less strict then the
+    ! checking done in the BUFR library. The L2BP considers every number
+    ! above 0.99*RVIND as missing, while the BUFR library only considers
+    ! numbers within a relative range EPS around RVIDN to be missing.
+    ! (EPS=10.D-7, is hardcoded in about 6 different places, and also 
+    !  one occurrence of EPS=10.D-8 is present in the current code.
+    !  It is not obvious at all which definition is used for RVIND checking)
+    ! THEREFORE we need to make all numbers regarded as missing by the L2BP
+    ! exactly RVIND to allow the bufr library to recognize them.
+    ! Thus these next 3 lines are essential for the proper functioning
+    ! of the BUFR code in case of missing data.
+    if (missing_real(temp_value)) then
+       temp_value = RVIND
+    end if
+    ! For example we had values of 4.836744353113744E+39 for uninitialised
+    ! los_velocity fields in older L1B files, which were not recognised as
+    ! missing by the bufr library (even though the L2BP reading code did 
+    ! regard them as missing) and this caused many packing warnings
+    ! from within the BUFR library.
 
     if (use_dB_encode) then
        ! convert this value to dB
@@ -2216,6 +2916,38 @@ contains
        end if
     end if
 
+    ! get properties for the current descriptor to allow range checking
+    call get_descriptor_properties(descriptor_code,&
+                                   min_allowed_value,max_allowed_value,&
+                                   name_string, unit_string,&
+                                   B_Table_scale,B_Table_reference_value,&
+                                   B_Table_data_width)
+
+    if (.not. missing_real(temp_value)) then
+       ! the next test should be done on temp_value because we need to
+       ! take the optional conversion to dB into account
+       if ( (temp_value .lt. min_allowed_value) .or. &
+            (temp_value .gt. max_allowed_value)      ) then
+          print *,"REALACC(12)"
+          print *,"WARNING: value seems out of valid range for "//&
+                  "this descriptor !!!! value=",temp_value
+          print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
+          print *,"scale = ",B_Table_scale,&
+                  " ref_value = ",B_Table_reference_value,&
+                  " nbits = ",B_Table_data_width
+          print *,"allowed range: min.value = ",min_allowed_value,&
+                  " max.value = ",max_allowed_value
+          print *,"ENDREALACC"
+          ! pack missing in stead
+          temp_value = RVIND
+       end if
+    end if
+
+    ! debug print
+    !if ((index .gt. 0) .and. (index .lt. 1600)) then
+    !   print *,"filling: values(",index,")=",temp_value," item: ",description
+    !end if
+
     values(index) = temp_value
 
     if (error_flag .ne. 0) then
@@ -2244,9 +2976,9 @@ contains
     ! remark: intent statements are not allowed for function results. JK.
 
     select case (ee_code)
-      case(-1)
+      case(-1_IntAs)
          bufr_code = 0._r8_
-      case(+1)
+      case(+1_IntAs)
          bufr_code = 1._r8_
       case default
          write(*,*) "Warning: code_sun_visibility UNEXPECTED or missing: ",&
@@ -2432,3 +3164,4 @@ contains
   !  #]
   ! ----------------------------
 end module L1B_BufrUtil
+

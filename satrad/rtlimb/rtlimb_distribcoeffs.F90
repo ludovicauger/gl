@@ -33,6 +33,7 @@ Subroutine rtlimb_distribcoeffs  (&
   ! Modules used:
   ! Imported Parameters:
   Use rtlimb_const, Only :  gas_id_mixed, ngases_max
+  USE MPL_MODULE, ONLY : MPL_BROADCAST
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
@@ -162,9 +163,9 @@ Subroutine rtlimb_distribcoeffs  (&
 
   itag=7500
   call gstats(1766,2)
-  Call broadcint(kcoef,71,kioproc,ITAG+1)
-  Call broadcreal(zcoef,5,kioproc,ITAG+2)
-  Call broadcchar(ccoef,144,kioproc,ITAG+3)
+  Call MPL_BROADCAST(kcoef(1:71),KROOT=kioproc,KTAG=ITAG+1,CDSTRING='rtlimb_distribcoeffs:')
+  Call MPL_BROADCAST(zcoef(1:5),KROOT=kioproc,KTAG=ITAG+2,CDSTRING='rtlimb_distribcoeffs:')
+  Call MPL_BROADCAST(ccoef(1:144),KROOT=kioproc,KTAG=ITAG+3,CDSTRING='rtlimb_distribcoeffs:')
   call gstats(1766,3)
 
   If (kmyproc.ne.kioproc) Then
@@ -210,262 +211,290 @@ Subroutine rtlimb_distribcoeffs  (&
   call gstats(1766,2)
   If( kcoef(28) == 1 ) Then
     if (lallo) Allocate(coef % fmv_gas_id ( coef % fmv_gas ))
-    Call broadcint(coef % fmv_gas_id,coef % fmv_gas,kioproc,ITAG+28)
+    Call MPL_BROADCAST(coef % fmv_gas_id(1:coef % fmv_gas), &
+                      & KROOT=kioproc,KTAG=ITAG+28,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(29) == 1 ) Then
     if (lallo) Allocate(coef % fmv_gas_pos (  ngases_max ))
-    Call broadcint(coef % fmv_gas_pos, ngases_max,kioproc,ITAG+29)
+    Call MPL_BROADCAST(coef % fmv_gas_pos(1: ngases_max), &
+                     & KROOT=kioproc,KTAG=ITAG+29,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(30) == 1 ) Then
     if (lallo) Allocate(coef % fmv_var ( coef % fmv_gas ))
-    Call broadcint(coef % fmv_var,coef % fmv_gas,kioproc,ITAG+30)
+    Call MPL_BROADCAST(coef % fmv_var(1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+30,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(31) == 1 ) Then
     if (lallo) Allocate(coef % fmv_lvl ( coef % fmv_gas ))
-    Call broadcint(coef % fmv_lvl,coef % fmv_gas,kioproc,ITAG+31)
+    Call MPL_BROADCAST(coef % fmv_lvl(1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+31,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(32) == 1 ) Then
     if (lallo) Allocate(coef % ff_ori_chn ( coef % fmv_chn ))
-    Call broadcint(coef % ff_ori_chn,coef % fmv_chn,kioproc,ITAG+32)
+    Call MPL_BROADCAST(coef % ff_ori_chn(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+32,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(33) == 1 ) Then
     if (lallo) Allocate(coef % ff_val_chn ( coef % fmv_chn ))
-    Call broadcint(coef % ff_val_chn,coef % fmv_chn,kioproc,ITAG+33)
-  End If
-
+    Call MPL_BROADCAST(coef % ff_val_chn(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+33,CDSTRING='rtlimb_distribcoeffs:')
+  End If 
   If( kcoef(34) == 1 ) Then
     if (lallo) Allocate(coef % ff_cwn ( coef % fmv_chn ))
-    Call broadcreal(coef % ff_cwn,coef % fmv_chn,kioproc,ITAG+34)
+    Call MPL_BROADCAST(coef % ff_cwn(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+34,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(35) == 1 ) Then
     if (lallo) Allocate(coef % ff_bco ( coef % fmv_chn ))
-    Call broadcreal(coef % ff_bco,coef % fmv_chn,kioproc,ITAG+35)
+    Call MPL_BROADCAST(coef % ff_bco(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+35,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(36) == 1 ) Then
     if (lallo) Allocate(coef % ff_bcs ( coef % fmv_chn ))
-    Call broadcreal(coef % ff_bcs,coef % fmv_chn,kioproc,ITAG+36)
+    Call MPL_BROADCAST(coef % ff_bcs(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+36,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(37) == 1 ) Then
     if (lallo) Allocate(coef % ff_gam ( coef % fmv_chn ))
-    Call broadcreal(coef % ff_gam,coef % fmv_chn,kioproc,ITAG+37)
+    Call MPL_BROADCAST(coef % ff_gam(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+37,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(38) == 1 ) Then
     if (lallo) Allocate(coef % ff_nsc ( coef % fmv_nobs ))
-    Call broadcint(coef % ff_nsc,coef % fmv_nobs,kioproc,ITAG+38)
+    Call MPL_BROADCAST(coef % ff_nsc(1:coef % fmv_nobs), &
+                     & KROOT=kioproc,KTAG=ITAG+38,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(39) == 1 ) Then
     if (lallo) Allocate(coef % ff_isc ( coef % fmv_max_nsc, coef % fmv_nobs ))
     Kdim= coef%fmv_max_nsc * coef%fmv_nobs
-    Call broadcint(coef % ff_isc,Kdim,kioproc,ITAG+39)
+    Call MPL_BROADCAST(coef % ff_isc(1:coef%fmv_max_nsc,1:coef%fmv_nobs), &
+                     & KROOT=kioproc,KTAG=ITAG+39,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(40) == 1 ) Then
     if (lallo) Allocate(coef % ff_wsc (coef % fmv_max_nsc, coef % fmv_nobs ))
     Kdim= coef%fmv_max_nsc * coef%fmv_nobs
-    Call broadcreal(coef % ff_wsc,kdim,kioproc,ITAG+40)
+    Call MPL_BROADCAST(coef % ff_wsc(1:coef%fmv_max_nsc,1:coef%fmv_nobs), &
+                     & KROOT=kioproc,KTAG=ITAG+40,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(41) == 1 ) Then
     if (lallo) Allocate(coef % fastem_polar ( coef % fmv_chn ))
-    Call broadcint(coef % fastem_polar,coef % fmv_chn,kioproc,ITAG+41)
+    Call MPL_BROADCAST(coef % fastem_polar(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+41,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(42) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_chn ( coef % fmv_chn ))
-    Call broadcint(coef % ssirem_chn,coef % fmv_chn,kioproc,ITAG+42)
+    Call MPL_BROADCAST(coef % ssirem_chn(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+42,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(43) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_a0 ( coef % fmv_chn ))
-    Call broadcreal(coef % ssirem_a0,coef % fmv_chn,kioproc,ITAG+43)
+    Call MPL_BROADCAST(coef % ssirem_a0(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+43,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(44) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_a1 ( coef % fmv_chn ))
-    Call broadcreal(coef % ssirem_a1,coef % fmv_chn,kioproc,ITAG+44)
+    Call MPL_BROADCAST(coef % ssirem_a1(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+44,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(45) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_a2 ( coef % fmv_chn ))
-    Call broadcreal(coef % ssirem_a2,coef % fmv_chn,kioproc,ITAG+45)
+    Call MPL_BROADCAST(coef % ssirem_a2(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+45,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(46) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_xzn1 ( coef % fmv_chn ))
-    Call broadcreal(coef % ssirem_xzn1,coef % fmv_chn,kioproc,ITAG+46)
+    Call MPL_BROADCAST(coef % ssirem_xzn1(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+46,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(47) == 1 ) Then
     if (lallo) Allocate(coef % ssirem_xzn2 ( coef % fmv_chn ))
-    Call broadcreal(coef % ssirem_xzn2,coef % fmv_chn,kioproc,ITAG+47)
+    Call MPL_BROADCAST(coef % ssirem_xzn2(1:coef % fmv_chn), &
+                     & KROOT=kioproc,KTAG=ITAG+47,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(48) == 1 ) Then
     if (lallo) Allocate(coef % fastem_coef ( coef % fastem_coef_nb ))
-    Call broadcreal(coef % fastem_coef,coef % fastem_coef_nb,kioproc,ITAG+48)
+    Call MPL_BROADCAST(coef % fastem_coef(1:coef % fastem_coef_nb), &
+                     & KROOT=kioproc,KTAG=ITAG+48,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(49) == 1 ) Then
     if (lallo) Allocate(coef % gaz_units ( coef % fmv_gas ))
-    Call broadcint(coef % gaz_units,coef % fmv_gas,kioproc,ITAG+49)
+    Call MPL_BROADCAST(coef % gaz_units(1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+49,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(50) == 1 ) Then
     Kdim= coef % fmv_lvl(gas_id_mixed)
     if (lallo) Allocate(coef % ref_prfl_p ( kdim ))
-    Call broadcreal(coef % ref_prfl_p,kdim,kioproc,ITAG+50)
+    Call MPL_BROADCAST(coef % ref_prfl_p(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+50,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(51) == 1 ) Then
     Kdim= coef % fmv_lvl(gas_id_mixed)
     if (lallo) Allocate(coef % ref_prfl_z ( kdim ))
-    Call broadcreal(coef % ref_prfl_z,kdim,kioproc,ITAG+51)
+    Call MPL_BROADCAST(coef % ref_prfl_z(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+51,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(52) == 1 ) Then
-    if (lallo) Allocate(coef % ref_prfl_t ( &
-                     & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    if (lallo) Allocate(coef % ref_prfl_t (coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
-    Call broadcreal(coef % ref_prfl_t,kdim,kioproc,ITAG+52)
+    Call MPL_BROADCAST(coef % ref_prfl_t(1:coef % fmv_lvl(gas_id_mixed),1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+52,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(53) == 1 ) Then
-    if (lallo) Allocate(coef % ref_prfl_mr ( &
-                     & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    if (lallo) Allocate(coef % ref_prfl_mr (coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
-    Call broadcreal(coef % ref_prfl_mr,kdim,kioproc,ITAG+53)
+    Call MPL_BROADCAST(coef % ref_prfl_mr(1:coef % fmv_lvl(gas_id_mixed),1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+53,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(54) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_p ( &
-                     & coef % fmv_lvl(gas_id_mixed)))
+    if (lallo) Allocate(coef % lim_prfl_p (coef % fmv_lvl(gas_id_mixed)))
     Kdim= coef % fmv_lvl(gas_id_mixed)
-    Call broadcreal(coef % lim_prfl_p,kdim,kioproc,ITAG+54)
+    Call MPL_BROADCAST(coef % lim_prfl_p(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+54,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(55) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_tmax ( &
-                     & coef % fmv_lvl(gas_id_mixed)))
+    if (lallo) Allocate(coef % lim_prfl_tmax (coef % fmv_lvl(gas_id_mixed)))
     Kdim= coef % fmv_lvl(gas_id_mixed)
-    Call broadcreal(coef % lim_prfl_tmax,kdim,kioproc,ITAG+55)
+    Call MPL_BROADCAST(coef % lim_prfl_tmax(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+55,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(56) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_tmin ( &
-                     & coef % fmv_lvl(gas_id_mixed)))
+    if (lallo) Allocate(coef % lim_prfl_tmin (coef % fmv_lvl(gas_id_mixed)))
     Kdim= coef % fmv_lvl(gas_id_mixed)
-    Call broadcreal(coef % lim_prfl_tmin,kdim,kioproc,ITAG+56)
+    Call MPL_BROADCAST(coef % lim_prfl_tmin(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+56,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(57) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_gmax ( &
-                     & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    if (lallo) Allocate(coef % lim_prfl_gmax (coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
-    Call broadcreal(coef % lim_prfl_gmax,kdim,kioproc,ITAG+57)
+    Call MPL_BROADCAST(coef % lim_prfl_gmax(1:coef % fmv_lvl(gas_id_mixed),1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+57,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(58) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_gmin ( &
-                     & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    if (lallo) Allocate(coef % lim_prfl_gmin (coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
-    Call broadcreal(coef % lim_prfl_gmin,kdim,kioproc,ITAG+58)
+    Call MPL_BROADCAST(coef % lim_prfl_gmin(1:coef % fmv_lvl(gas_id_mixed),1:coef % fmv_gas), &
+                     & KROOT=kioproc,KTAG=ITAG+58,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(59) == 1 ) Then
-    if (lallo) Allocate(coef % mixedgas ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nmixed)) 
+    if (lallo) Allocate(coef % mixedgas ( coef % nlevels,coef % fmv_chn, coef % nmixed)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nmixed
-    Call broadcreal(coef % mixedgas,kdim,kioproc,ITAG+59)
+    Call MPL_BROADCAST(coef % mixedgas(1:coef % nlevels,1:coef % fmv_chn,1:coef % nmixed), &
+                     & KROOT=kioproc,KTAG=ITAG+59,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(60) == 1 ) Then
-    if (lallo) Allocate(coef % watervapour ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nwater)) 
+    if (lallo) Allocate(coef % watervapour ( coef % nlevels, coef % fmv_chn, coef % nwater)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nwater
-    Call broadcreal(coef % watervapour,kdim,kioproc,ITAG+60)
+    Call MPL_BROADCAST(coef % watervapour(1:coef % nlevels,1: coef % fmv_chn,1:coef % nwater), &
+                     & KROOT=kioproc,KTAG=ITAG+60,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(61) == 1 ) Then
-    if (lallo) Allocate(coef % ozone ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nozone)) 
+    if (lallo) Allocate(coef % ozone ( coef % nlevels, coef % fmv_chn, coef % nozone)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nozone
-    Call broadcreal(coef % ozone,kdim,kioproc,ITAG+61)
+    Call MPL_BROADCAST(coef % ozone(1: coef % nlevels,1:coef % fmv_chn,1:coef % nozone), &
+                     & KROOT=kioproc,KTAG=ITAG+61,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(62) == 1 ) Then
-    if (lallo) Allocate(coef % wvcont ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nwvcont)) 
+    if (lallo) Allocate(coef % wvcont ( coef % nlevels, coef % fmv_chn, coef % nwvcont)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nwvcont
-    Call broadcreal(coef % wvcont,kdim,kioproc,ITAG+62)
+    Call MPL_BROADCAST(coef % wvcont(1:coef % nlevels,1:coef % fmv_chn,1:coef % nwvcont), &
+                     & KROOT=kioproc,KTAG=ITAG+62,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(63) == 1 ) Then
-    if (lallo) Allocate(coef % co2 ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nco2)) 
+    if (lallo) Allocate(coef % co2 ( coef % nlevels, coef % fmv_chn, coef % nco2)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nco2
-    Call broadcreal(coef % co2,kdim,kioproc,ITAG+63)
+    Call MPL_BROADCAST(coef % co2(1:coef % nlevels,1:coef % fmv_chn,1:coef % nco2), &
+                     & KROOT=kioproc,KTAG=ITAG+63,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(64) == 1 ) Then
-    if (lallo) Allocate(coef % n2o ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nn2o)) 
+    if (lallo) Allocate(coef % n2o ( coef % nlevels, coef % fmv_chn, coef % nn2o)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nn2o
-    Call broadcreal(coef % n2o,kdim,kioproc,ITAG+64)
+    Call MPL_BROADCAST(coef % n2o(1:coef % nlevels,1:coef % fmv_chn,1:coef % nn2o), &
+                     & KROOT=kioproc,KTAG=ITAG+64,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(65) == 1 ) Then
-    if (lallo) Allocate(coef % co ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nco)) 
+    if (lallo) Allocate(coef % co ( coef % nlevels, coef % fmv_chn, coef % nco)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nco
-    Call broadcreal(coef % co,kdim,kioproc,ITAG+65)
+    Call MPL_BROADCAST(coef % co(1: coef % nlevels,1:coef % fmv_chn,1:coef % nco), &
+                     & KROOT=kioproc,KTAG=ITAG+65,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(66) == 1 ) Then
-    if (lallo) Allocate(coef % ch4 ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nch4)) 
+    if (lallo) Allocate(coef % ch4 ( coef % nlevels, coef % fmv_chn, coef % nch4)) 
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nch4
-    Call broadcreal(coef % ch4,kdim,kioproc,ITAG+66)
+    Call MPL_BROADCAST(coef % ch4(1: coef % nlevels,1:coef % fmv_chn,1:coef % nch4), &
+                     & KROOT=kioproc,KTAG=ITAG+66,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(67) == 1 ) Then
     Kdim= coef % fmv_lvl(gas_id_mixed)
     if (lallo) Allocate(coef % spthstar ( kdim ))
-    Call broadcreal(coef % spthstar,kdim,kioproc,ITAG+67)
+    Call MPL_BROADCAST(coef % spthstar(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+67,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
 
   If( kcoef(68) == 1 ) Then
     Kdim= coef % nfov
     if (lallo) Allocate(coef % fov_z ( kdim ))
-    Call broadcreal(coef % fov_z,kdim,kioproc,ITAG+68)
+    Call MPL_BROADCAST(coef % fov_z(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+68,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(69) == 1 ) Then
     Kdim= coef % nfov
     if (lallo) Allocate(coef % fov_y ( kdim ))
-    Call broadcreal(coef % fov_y,kdim,kioproc,ITAG+69)
+    Call MPL_BROADCAST(coef % fov_y(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+69,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(70) == 1 ) Then
     Kdim= coef % nfov - 1
     if (lallo) Allocate(coef % fov_a ( kdim ))
-    Call broadcreal(coef % fov_a,kdim,kioproc,ITAG+70)
+    Call MPL_BROADCAST(coef % fov_a(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+70,CDSTRING='rtlimb_distribcoeffs:')
   End If
 
   If( kcoef(71) == 1 ) Then
     Kdim= coef % nftan
     if (lallo) Allocate(coef % iftan ( kdim) )
-    Call broadcint(coef % iftan,kdim,kioproc,ITAG+71)
+    Call MPL_BROADCAST(coef % iftan(1:kdim), &
+                     & KROOT=kioproc,KTAG=ITAG+71,CDSTRING='rtlimb_distribcoeffs:')
   End If
   call gstats(1766,3)
 

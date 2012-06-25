@@ -12,8 +12,6 @@ DEPENDS ON
 %include <qsub.h>
 
 # QSUB -lT 8000
-# QSUB -lM 200Mb
-# @ resources = ConsumableCpus(1) ConsumableMemory(3600Mb)
 
 %include <step1.h>
 

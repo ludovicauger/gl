@@ -20,7 +20,7 @@ SUBROUTINE SUELGES
 !     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
@@ -28,14 +28,19 @@ USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2
 USE YOMJG    , ONLY : SHUM     ,BFACT    ,SCORI_R    ,SCORI_I,    LJBBALBETA
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !     1. Allocate arrays for variational background constraint Jb
 !        --------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
 IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6&
    & .OR.NCONF/100 == 8 )  THEN  
 

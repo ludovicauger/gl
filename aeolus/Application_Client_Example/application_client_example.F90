@@ -21,6 +21,8 @@ program application_client_example
   !        13-Feb-2009 J. de Kloe  add a print at the end to catch problems with crashing
   !                                executable after the last print in the future (this
   !                                should make our testsuite sensitive to this)
+  !        22-Jun-2009 J. de Kloe  added workaround to allow reading old format L1B files
+  !        23-Mar-2010 J. de Kloe  changed handling of AuxCal and AuxClm filenames
   !  #]
   !  #[ modules used
 
@@ -46,7 +48,7 @@ program application_client_example
                                    aeolus_l2bp_load_data_to_vdas, &
                                    aeolus_l2bp_clear_vdas
 
-  USE L2B_Proc_Settings,      only:L2BP_Settings_type
+  USE L2B_Proc_Settings,      only:L2BP_Settings_type, Allow_Old_L1B_FileFormats
   USE ReadAMDdata,            only:Load_All_AMD_Profiles
   USE JobOrder_DataStructure, only:JobOrderData_type
   USE ReadL1Bdata,            only:ReadL1Bfile
@@ -67,6 +69,8 @@ program application_client_example
   USE ErrorHandler,           only:catch_error, &
                                    no_error, error_allocate, &
                                    error_deallocate
+  USE AeolusConstants,        only:signal_unused_file
+
   !  #]
   !  #[ Variables
 
@@ -83,6 +87,10 @@ program application_client_example
   integer(IntAuc)          :: M_Mie0, N_Obs_Mie_to_write
   integer(IntAuc)          :: M_Rayleigh0, N_Obs_Rayleigh_to_write
   character(len=256)       :: filename_JobOrder
+  character(len=256)       :: filename_AuxClm
+  character(len=256)       :: filename_AuxCal
+  logical                  :: AuxClmFileUsed
+  logical                  :: AuxCalFileUsed
   type(DateTimeType)       :: DateTimeStart, DateTimeStop
   logical                  :: do_standalone_processing
 
@@ -117,6 +125,11 @@ program application_client_example
   call aeolus_l2bp_setup (filename_JobOrder, JobOrderData, L2BP_Settings, RBC, error_flag, &
           standalone_version=do_standalone_processing)
   call catch_error(error_flag,"aeolus_l2bp_setup")
+
+  ! temporary hack to allow reading old format L1B files
+  ! TODO: remove these 2 lines a.s.a.p.
+  print *,"Temporary hack: allowing old L1B format files for now ...."
+  Allow_Old_L1B_FileFormats = .true.
 
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   ! 1.2 Read all the L1B data and all the AMD data ; store them inside a virtual
@@ -229,6 +242,14 @@ program application_client_example
           N_Obs_Mie_to_write = M_Mie0
           N_Obs_Rayleigh_to_write = M_Rayleigh0
 
+          AuxClmFileUsed = .false.
+          AuxCalFileUsed = .false.
+          filename_AuxClm = signal_unused_file
+          filename_AuxCal = signal_unused_file
+
+          if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
+          if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
+
           ! 2.4 write the L2B data to file
           call WriteL2BCfile (L2B_iBRC, L2B_Headers, L2B, N_Meas_to_write, &
                   N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
@@ -236,7 +257,8 @@ program application_client_example
                   L1Bfilename=L2BP_Settings%L1Bfile%name, &
                   NWPfilename=L2BP_Settings%NWPfile(AMD_file)%name, &
                   RBCfilename=L2BP_Settings%RBCfilename, &
-                  CLMfilename="[undefined]", CALfilename="[undefined]", &
+                  CLMfilename=filename_AuxClm,&
+                  CALfilename=filename_AuxCal, &
                   ParamFilename=L2BP_Settings%L2BAuxPar_filename, &
                   error_flag=error_flag)
           call catch_error(error_flag,"WriteL2BCfile")

@@ -8,7 +8,7 @@ SET $tslot = -1;
 
 CREATE VIEW sathdr_satob AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
-         satid,                   // r/o
+         satellite_identifier@sat,                   // r/o
          comp_method,             // r/o
          instdata,                // r/o
          dataproc,                // r/o
@@ -16,5 +16,5 @@ CREATE VIEW sathdr_satob AS
          datastream,              // r/o
   FROM   timeslot_index, index, hdr, sat, satob
   WHERE	 obstype = $satob
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

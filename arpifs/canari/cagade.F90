@@ -5,17 +5,6 @@ SUBROUTINE CAGADE (KGUESS)
 !****  Auteurs   : JH 05/90, PB 10/90,11/90, FT 01/92, VC 04/93
 !****---------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RDAY
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMST
-USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-USE YOMLUN   , ONLY : NULOUT
-USE QAPASS   , ONLY : JPNBGU
-
-#ifdef DOC
-
 !  BUT : ON VERIFIE SI LE GUESS MIS A DISPOSITION  CORRESPOND A LA DATE
 !  ---   EXIGEE, PUIS ON INITIALISE LA VALEUR DE KGUESS :
 !                       1 --> PREVI 6H,
@@ -41,7 +30,15 @@ USE QAPASS   , ONLY : JPNBGU
 !     Explicite : KGUESS - numero du guess
 !     Implicite : aucun
 !****---------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RDAY
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMST
+USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+USE YOMLUN   , ONLY : NULOUT
+USE QAPASS   , ONLY : JPNBGU
 
 !  Parameter local reliant le numero du guess a une heure d'echeance
 

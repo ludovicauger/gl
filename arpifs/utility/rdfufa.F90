@@ -1,15 +1,6 @@
 SUBROUTINE RDFUFA(KUNTIN,CDPREF,CDFIELD,KDEB,KFIN,KINDEX,&
  & PFIELDBUF,KLEV,KLVX,KLVBOT,LDABORT,LDALL)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
-
 !**** *RDFUFA*  - Read a gridpoint flux from *FA*
 
 !     Purpose.
@@ -58,9 +49,16 @@ USE YOMLUN   , ONLY : NULOUT
 !        Original : 97-12-02 (From SUGRIDA/SUGRCFU)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUNTIN 
 CHARACTER         ,INTENT(IN)    :: CDPREF*(*) 
 CHARACTER         ,INTENT(IN)    :: CDFIELD*(*) 

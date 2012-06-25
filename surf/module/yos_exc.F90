@@ -14,6 +14,7 @@ LOGICAL :: LELWDD           ! TRUE when longwave downward derivative is used for
 LOGICAL :: LEOCWA           ! TRUE if WARM OCEAN LAYER PARAMETRIZATION active
 LOGICAL :: LEOCCO           ! TRUE if COOL OCEAN SKIN PARAMETRIZATION active
 LOGICAL :: LEOCSA           ! TRUE if SALINTY EFFECT ON SATURATION AT OCEAN SURFACE active
+LOGICAL :: LEOCLA           ! TRUE if LANGMUIR CIRCULATION EFFIECT active
 LOGICAL :: LSCMEC           ! TRUE if ECMWF Single Column Model
 LOGICAL :: LROUGH           ! TRUE if externally specified roughness lengths
 REAL(KIND=JPRB) :: REXTZ0M  ! roughness length for momentum (if LROUGH)

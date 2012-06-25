@@ -1,11 +1,5 @@
 SUBROUTINE CNMI
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMINI   , ONLY : LINITER
-USE YOMNMIA  , ONLY :     LSTDNMI
-#ifdef DOC
-
 !**** *CNMI*  - CONTROL NORMAL MODE INITIALIZATION
 
 !     Purpose.
@@ -57,7 +51,11 @@ USE YOMNMIA  , ONLY :     LSTDNMI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY :     LSTDNMI
 
 IMPLICIT NONE
 

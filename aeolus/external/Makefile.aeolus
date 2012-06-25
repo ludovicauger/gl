@@ -10,7 +10,7 @@
 # Modifications                                                            #
 # 13-Feb-2009 J. de Kloe  move the .PHONY target below the all: target to  #
 #                         trouble at ecgate.                               #
-#                                                                          #
+# 13-Jan-2010 J. de Kloe  remove unneeded dependency on Preproc_module     #
 #--------------------------------------------------------------------------#
 
 #--------------------------------------------------------------------------#
@@ -41,7 +41,8 @@ include ../MieCoreProcessing/Objects.txt
 include ../RayleighBrillouinProcessing/Objects.txt
 
 # Definition of the objects for PreProcessing
-include ../Preproc_module/Objects.txt
+# currently not used
+#include ../Preproc_module/Objects.txt
 
 # Definition of the objects for Classification
 include ../Classification/Objects.txt
@@ -107,7 +108,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_MIECOREPROCESSING) \
               $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
               $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP_PREPROC) \
               $(MODINCFLAG)$(DEP_CLASSIFICATION) \
               $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
@@ -125,6 +125,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
               $(MODINCFLAG)$(DEP_MAIN)
+#              $(MODINCFLAG)$(DEP_PREPROC)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # objects to be imported from the standalone L2BP
@@ -134,7 +135,6 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_MIECOREPROCESSING) \
               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
               $(OBJECTS_XML) \
-              $(OBJECTS_PREPROC) \
               $(OBJECTS_CLASSIFICATION) \
               $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
@@ -153,6 +153,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_INPUT_SCREENING) \
               $(OBJECTS_MAIN) \
               yomlun_ifsaux.o
+#              $(OBJECTS_PREPROC)
 
 # objects to be made by this script
 OBJECTS     = aeolus_l2bp_odb_transfers.o \
@@ -160,6 +161,10 @@ OBJECTS     = aeolus_l2bp_odb_transfers.o \
               aeolus_l2bp_primary_ec_h.o  \
               aeolus_l2bp_setup_ec.o      \
               aeolus_l2bp_unsetup_ec.o    \
+              aeolus_auxmet_flag_gaps.o      \
+              aeolus_auxmet_update_hdrflag.o \
+              odb2ascii_aeolus_auxmet.o      \
+              odb_module.o                   \
               $(DEP_OBJECTS)
 
 # make all objects when make is used without options
@@ -186,6 +191,18 @@ yomlun_ifsaux.o: yomlun_ifsaux.F90
 yomlun_ifsaux.F90: yomlun_ifsaux_dummy.F90
 	$(LN) $(LNFLAGS) yomlun_ifsaux_dummy.F90 yomlun_ifsaux.F90
 
+aeolus_auxmet_flag_gaps.o: aeolus_auxmet_flag_gaps.F90 \
+                           odb_module.o $(OBJECTS_SUPPORT)
+aeolus_auxmet_update_hdrflag.o: aeolus_auxmet_update_hdrflag.F90 \
+                                odb_module.o $(OBJECTS_SUPPORT)
+odb2ascii_aeolus_auxmet.o: odb2ascii_aeolus_auxmet.F90 \
+                           odb_module.o $(OBJECTS_SUPPORT)
+
+odb_module.o: odb_module.F90 $(OBJECTS_SUPPORT)
+
+odb_module.F90: dummy_odb_module.F90
+	$(LN) $(LNFLAGS) dummy_odb_module.F90 odb_module.F90
+
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
 	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
@@ -197,8 +214,8 @@ $(OBJECTS_SUPPORT):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_PREPROC):
-	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
+#$(OBJECTS_PREPROC):
+#	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_OPTICALPROPERTIES):
 	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus
@@ -262,8 +279,8 @@ $(OBJECTS_MAIN):
 #--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing
 #--------------------------------------------------------------------
-../Preproc_module/Objects.txt:
-	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
+#../Preproc_module/Objects.txt:
+#	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
@@ -288,4 +305,5 @@ clean:
 	$(RM) $(RMFLAGS) *~
 	$(RM) $(RMFLAGS) core.*
 	$(RM) $(RMFLAGS) aeolus_l2bp_primary_ec_h.F90 yomlun_ifsaux.F90
+	$(RM) $(RMFLAGS) odb_module.F90
 #--------------------------------------------------------------------

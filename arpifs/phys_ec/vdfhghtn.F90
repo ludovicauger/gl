@@ -86,7 +86,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
-                     &RLSTT    ,RTT
+                     &RLSTT    ,RTT      ,RV      
 USE YOEVDF   , ONLY : RKAP     ,RVDIFTS
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
@@ -152,16 +152,16 @@ REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   
 !          Model parameters
 
 REAL(KIND=JPRB) ::    ZCE     , ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  , &
-                    & ZW2THRESH         , ZSTABTHRESH       , ZBIRTHRESH  
+                    & ZW2THRESH         , ZSTABTHRESH       , ZEISTHRESH        , &
+                    & ZBIRTHRESH  
 
 !          VARIABLES FOR CLOUD BASE ESTIMATION
 
 REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    , &
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZSTABILITY(KLON)  , &
-                    & ZDZCLOUD(KLON)    , ZBETA   , ZDSL(KLEV)        , ZDQT(KLEV), &
-                    & ZDCTEI(KLON)      , ZREPUST 
+                    & ZDZCLOUD(KLON)    , ZREPUST , ZEIS(KLON), ZT850 , ZGAMMA850
 
-INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON)
+INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON), I850(KLON)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 INTERFACE
@@ -190,6 +190,7 @@ ZTAUEPS     = 500._JPRB    ! time scale for parcel entrainment [s]
 ZW2THRESH   = 0._JPRB      ! threshold parcel vertical velocity squared [m2/s2]
 ZCLDDEPTH   = 2000._JPRB   ! threshold cloud thickness for stcu/cu transition [m]
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
+ZEISTHRESH  = 7.0_JPRB     ! threshold stability (Wood & Bretherton) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 ZTVLIM      = 0.1_JPRB     ! cloud fraction limit in Tv,env calculation
 
@@ -393,8 +394,7 @@ ENDDO
     ENDDO
 
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     0,       KLEV,&
-     &   JK,&
+     & ( KIDIA,    KFDIA,    KLON,     KLEV,    JK,&
      &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
 
     DO JL=KIDIA,KFDIA
@@ -576,9 +576,7 @@ ENDDO
     DO JL=KIDIA,KFDIA
       IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN
         ZMFMAX = (PAPM1(JL,JK+1)-PAPM1(JL,JK)) * ZCONS10
-!test!
-      ! ZMFMAX = 4.0_JPRB * ZMFMAX
-        zmfmax = 2.0_jprb * zmfmax
+        ZMFMAX = 2.0_JPRB * ZMFMAX
 
         IF ( PMFLX(JL,JK) > ZMFMAX ) THEN
           ZMFS(JL) = MIN(ZMFS(JL),ZMFMAX/PMFLX(JL,JK))
@@ -622,6 +620,7 @@ ENDDO
 
   DO JL=KIDIA,KFDIA
     I700(JL) = 0
+    I850(JL) = 0
   ENDDO
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -629,14 +628,24 @@ ENDDO
         I700(JL) = JK
       ENDIF
     ENDDO
+    DO JL=KIDIA,KFDIA
+      IF ( I850(JL) == 0  .AND.  PAPM1(JL,JK) > 85000.0_JPRB ) THEN
+        I850(JL) = JK
+      ENDIF
+    ENDDO
   ENDDO
   DO JL=KIDIA,KFDIA
-    IF ( I700(JL) > 1 ) THEN
-      IF ( ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB)  <  &
-         & ABS(PAPM1(JL,I700(JL))  -70000.0_JPRB)    ) THEN  
-        I700(JL) = I700(JL)-1
-      ENDIF
-
+    IF ( I700(JL) > 1  .AND. &
+       & ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <  &
+       & ABS(PAPM1(JL,I700(JL))  -70000.0_JPRB)   ) THEN  
+      I700(JL) = I700(JL)-1
+    ENDIF
+    IF ( I850(JL) > 1  .AND. &
+       & ABS(PAPM1(JL,I850(JL)-1)-85000.0_JPRB) <  &
+       & ABS(PAPM1(JL,I850(JL))  -85000.0_JPRB)   ) THEN  
+      I850(JL) = I850(JL)-1
+    ENDIF
+    IF ( I700(JL) > 0 ) THEN
       ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0e5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
                    & - PTM1(JL,KLEV)     * ( 1.0e5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
     ELSE
@@ -645,59 +654,42 @@ ENDDO
   ENDDO
 
 
-!*         7.2  cloud top entrainment instability (CTEI) criteria
+!*         7.2  Estimated Inversion Strength (EIS) criteria from Wood & Bretherton (2006)
+
+!          find index I700 of pressure closest to 700hPa
+
+  DO JL=KIDIA,KFDIA
+    IF ( I700(JL) > 0  .AND.  I850(JL) > 0  .AND.  KPBLTYPE(JL) == 2 ) THEN
+      ZT850      = ( PTM1(JL,KLEV) + PTM1(JL,I700(JL)) ) / 2 
+      JK         = I850(JL)
+!          qsat (full level)
+      ZQS(JL,JK) = FOEEWM(ZT850)/PAPM1(JL,JK)
+      ZQS(JL,JK) = MIN(0.5_JPRB,ZQS(JL,JK))
+      ZQS(JL,JK) = ZQS(JL,JK)/(1.0_JPRB-RETV*ZQS(JL,JK))
+
+      ZGAMMA850  = RG/RCPD* (1 - ( 1 + RLVTT   *ZQS(JL,JK) / (     RD*ZT850   ) ) &
+                             & / ( 1 + RLVTT**2*ZQS(JL,JK) / (RCPD*RV*ZT850**2) ) )
+      ZEIS(JL)   = ZSTABILITY(JL) - ZGAMMA850 * ( PGEOM1(JL,I700(JL))/RG - PZINV(JL) )
+    ELSE
+      ZEIS(JL)   = 0.0_JPRB
+    ENDIF
+  ENDDO
+
 
   DO JL=KIDIA,KFDIA
 
-   IF ( .FALSE. ) THEN
-    IF ( KPBLTYPE(JL) == 2) THEN
-
-      JK            = KHPBL(JL)  ! PBL top full level taken as K+1
-                                 ! full level above PBL taken as K-1
-
-!          qsat (full level)
-      ZQS(JL,JK+1)  = FOEEWM(PTM1(JL,JK+1))/PAPM1(JL,JK+1)
-      ZQS(JL,JK+1)  = MIN(0.5_JPRB,ZQS(JL,JK+1))
-      ZQS(JL,JK+1)  = ZQS(JL,JK+1)/(1.0_JPRB-RETV*ZQS(JL,JK+1))
-
-!          calculate dqs/dT correction factor (full level)
-      ZALFAW        = FOEALFA(PTM1(JL,JK+1))
-      ZFACW         = R5LES/((PTM1(JL,JK+1)-R4LES)**2)
-      ZFACI         = R5IES/((PTM1(JL,JK+1)-R4IES)**2)
-      ZFAC          = ZALFAW*ZFACW+(1.0_JPRB-ZALFAW)*ZFACI
-      ZESDP         = FOEEWM(PTM1(JL,JK+1))/PAPM1(JL,JK+1)
-      ZCOR          = 1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
-      ZDQSDTEMP(JL) = ZFAC*ZCOR*ZQS(JL,JK+1)
-
-!          CTEI
-      ZBETA = ( 1.0_JPRB + (1.0_JPRB+RETV) * PTM1(JL,JK+1) * ZDQSDTEMP(JL) ) &
-          & / ( 1.0_JPRB + RLVTT/RCPD * ZDQSDTEMP(JL) )  
-      ZDSL(JL)  = ZSLGM1(JL,JK-1) - ZSLGM1(JL,JK+1)
-      ZDQT(JL)  = ZQTM1 (JL,JK-1) - ZQTM1 (JL,JK+1)
-
-      ZDCTEI(JL) = ZBETA * ZDSL(JL) &
-               & + ( ZBETA - RCPD/RLVTT * PTM1(JL,JK+1) ) * RLVTT * ZDQT(JL)  
-
-    ELSE
-
-      ZDCTEI(JL) = 1.0
-
-    ENDIF
-   ENDIF
-
-
-!*         7.4  decoupling criteria (options)
+!*         7.3  decoupling criteria (options)
 
     IF ( .NOT. LDNODECP(JL)  .AND.  KPBLTYPE(JL) == 2 ) THEN
 
 !..........stability criteria (Klein & Hartmann 1993)
-      IF ( ZSTABILITY(JL) < ZSTABTHRESH ) THEN 
+!     IF ( ZSTABILITY(JL) < ZSTABTHRESH ) THEN 
+
+!..........stability criteria (Wood & Bretherton 2006)
+      IF ( ZEIS(JL) < ZEISTHRESH ) THEN 
 
 !..........cloud thickness criteria
 !     IF ( ZDZCLOUD(JL) > ZCLDDEPTH ) THEN
-
-!..........CTEI...
-!     IF ( ZDCTEI(JL) < 0 ) THEN
 
 !..........TKE decoupling (or cloud thickness criteria for safety)
 !     IF ( PBIR(JL) > ZBIRTHRESH .OR. ZDZCLOUD(JL) > ZCLDDEPTH ) THEN

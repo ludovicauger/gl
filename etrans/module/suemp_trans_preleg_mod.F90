@@ -138,13 +138,6 @@ IMPLICIT NONE
         D%MYMS(:) = IMYMS(1:D%NUMP)
         D%NUMTP = D%NUMP 
 
-        IF (D%NUMP == 0) THEN
-          WRITE(NERR,'("SUMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
-           & "NOTE MAX VALUE FOR Tnnn CASE IS nnn+1",/,&
-           & "MORE PROCESSORS CAN BE USED BY INCREASING NPRTRV")')  
-          CALL ABORT_TRANS('NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION')
-        ENDIF
-
         ! pointer to the first wave number of a given wave-set in NALLMS array
         ALLOCATE(D%NPTRMS(NPRTRW))
         IF(LLP2)WRITE(NOUT,9) 'D%NPTRMS   ',SIZE(D%NPTRMS   ),SHAPE(D%NPTRMS   )

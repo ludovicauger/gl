@@ -20,8 +20,7 @@ EXTERNALS:
 %include <ocean.h>
 %include <setup_oc.h>
 %include <tmpdir.h>
-
-export FCCHUNK=%FCCHUNK%
+%include <chunk.h>
 
 cat > ninosst << \EOF_ninosst
 %include <ninosst>
@@ -29,16 +28,9 @@ EOF_ninosst
 
 chmod u+x ninosst
 
-process=true
-if [[ -n ${OCDUMMY:=""} ]] ;then
- [[ $OCDUMMY = but_fc0 && $FCGROUP != fc0 ]] && process=false
- [[ $OCDUMMY = but_an0 && $OCGROUP != an0 ]] && process=false
- [[ $OCDUMMY = all ]] && process=false
-fi
-
-
 FREQOUT=daily
-[[ $process = true ]] && ninosst -f $FREQOUT
+
+. ./ninosst -f $FREQOUT
 
 cd ..
 \rm -r $TMPDIR

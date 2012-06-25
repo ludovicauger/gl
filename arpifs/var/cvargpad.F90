@@ -23,7 +23,7 @@ SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 !                             in cvar3*. Move transformation to/from Jb
 !                             vertical coordinate here from cvar3*
 !                             and perform together with fcerror mult/div.
-!  
+
 !       26-05-209 A.Bogatchev: Activated calls to modified ejgnrggad ejgnrggiad
 !     ------------------------------------------------------------------
 
@@ -34,7 +34,6 @@ USE YOMGEM, ONLY: NGPTOT
 USE YOMCVA, ONLY: NVA3D, NVA2D, NVA1D
 USE YOMJG , ONLY: L_JBVCOORD
 USE YEMVARGP , ONLY : GVARGP
-USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM
 USE YOMWAVELET,ONLY : LJBWAVELET, GRID_DEFINITION

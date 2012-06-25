@@ -57,6 +57,7 @@ SUBROUTINE EXARP(PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KLENPACK,LDOPEN,LDCLOSE)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Zaaboul     12-Dec-2003 CY28 phasing call to SUPPDATE
 !    R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,15 +65,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPC   , ONLY : NFPDOM   ,L_READ_MODEL_DATE
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPCT0 , ONLY : FPINCR
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMFPG   , ONLY : NFPRGPG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENPACK 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KLENPACK,KFLDS) 
@@ -82,42 +84,50 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFLDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG(NFPDOM) 
 LOGICAL           ,INTENT(IN)    :: LDOPEN 
 LOGICAL           ,INTENT(IN)    :: LDCLOSE 
+
+!     ------------------------------------------------------------------
+
 ! CLFPFN : complete filename
+CHARACTER (LEN = (JPOSDIR+4+JPOSLEN+5)) :: CLFPFN(NFPDOM)
+
+CHARACTER (LEN = 7)  :: CLSTTU
+CHARACTER (LEN = 16) :: CLLEC(NFPDOM)
+
 ! IULFP  : logical unit number of files
 ! IFPCT0 : Kind of file to setup : "Background" file <=> Abs(IFPCT0)=2
 ! IDTIME : time indicator to build the date
 ! IFILE  : kind of file to open
-
-CHARACTER (LEN = (JPOSDIR+4+JPOSLEN+5)) :: CLFPFN(NFPDOM)
-CHARACTER (LEN = 7)  :: CLSTTU
-CHARACTER (LEN = 16) :: CLLEC(NFPDOM)
-
-INTEGER(KIND=JPIM) :: IULFP(NFPDOM), IDATEF(11)
-INTEGER(KIND=JPIM) :: IFILE
+INTEGER(KIND=JPIM) :: IULFP(NFPDOM), IDATEF(11), IFILE, IFPCT0
 
 REAL(KIND=JPRB) :: ZFIELD(KLENPACK,KFLDS)
 
 LOGICAL :: LLCOSP, LLFICP
 
 INTEGER(KIND=JPIM) :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME
-INTEGER(KIND=JPIM) :: IFPCT0
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "ini3wrfp.intfb.h"
 #include "openfpfa.intfb.h"
 #include "suppdate.intfb.h"
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EXARP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS
 !           ------------
 
-IF (LHOOK) CALL DR_HOOK('EXARP',0,ZHOOK_HANDLE)
 IFPCT0=2
 CALL INI3WRFP(CLFPFN,CLLEC,IULFP,INBARP,IFPCT0)
-IDTIME=1
+IF (L_READ_MODEL_DATE) THEN
+   IDTIME=0
+ELSE
+   IDTIME=1
+ENDIF
 CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
 LLCOSP=.FALSE.
 IFILE=0
@@ -173,6 +183,5 @@ IF (LDCLOSE) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EXARP',1,ZHOOK_HANDLE)
 END SUBROUTINE EXARP

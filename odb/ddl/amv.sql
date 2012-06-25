@@ -6,11 +6,11 @@ SET $zatid  =-1;
 SET $zenzor =-1;
 
 CREATE VIEW amv AS
-SELECT  date, time, lat, lon, satid, comp_method, qi_1, press,
+SELECT  date, time, lat, lon, satellite_identifier@sat, comp_method, qi_1, vertco_reference_1,
         obsvalue, fg_depar, an_depar, u_old, v_old, seqno
 FROM    hdr, body, sat, satob
 WHERE   obstype=$satob 
-  AND   satid = $zatid 
+  AND   satellite_identifier@sat = $zatid 
   AND   comp_method = $zenzor
   AND   twindow(date,time,$refdate,$reftime,$refdt_l,$refdt_r)
   AND   varno IN ($u, $v)

@@ -1,12 +1,5 @@
 SUBROUTINE SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NSMAX    ,NUMP
-USE YOMLAP   , ONLY : NASM0    ,NASRN    ,MYMS
-
-#ifdef DOC
-
 !**** *SPNORMB* - Compute norms in spectral space
 
 !     Purpose.
@@ -56,7 +49,11 @@ USE YOMLAP   , ONLY : NASM0    ,NASRN    ,MYMS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 04-08-09 Loops on levels and local wave numbers
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NSMAX    ,NUMP
+USE YOMLAP   , ONLY : NASM0    ,NASRN    ,MYMS
 
 IMPLICIT NONE
 

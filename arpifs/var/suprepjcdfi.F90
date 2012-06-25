@@ -1,5 +1,5 @@
 SUBROUTINE SUPREPJCDFI(KULOUT)
-#ifdef DOC
+
 !     Purpose.
 !     --------
 !**   Interface.
@@ -20,13 +20,11 @@ SUBROUTINE SUPREPJCDFI(KULOUT)
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL, NS3D, NSMAX,&
- & NVARMAX  
-USE YOMJCDFI  , ONLY: QNORM1, QNORM2, QNORM3 ,RSUMJCDFI
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMDIM    ,ONLY : NFD2D, NFLSUR, NFLEVL, NS3D, NSMAX, NVARMAX  
+USE YOMJCDFI  ,ONLY : QNORM1, QNORM2, QNORM3 ,RSUMJCDFI
 
 IMPLICIT NONE
 

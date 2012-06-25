@@ -16,7 +16,6 @@ integer, intent(in) :: idx             ! index in structure sta (see statsoft)
 
 integer iseconddim, ithirddim
 
-
 if (trim(cselect)=='sta') then
 
   iseconddim=max(1,sta(idx)%nbbin2)
@@ -24,7 +23,7 @@ if (trim(cselect)=='sta') then
 
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
-  if (sta(idx)%kind==1) then
+  if (sta(idx)%kind==1 .or. sta(idx)%kind==8) then
     if (sta(idx)%nbbin==0) then
       allocate(sta(idx)%stat(inpress,iseconddim,ithirddim,sta(idx)%nbitm,nbstat))
       allocate(sta(idx)%pop(inpress,iseconddim,ithirddim,sta(idx)%nbitm))
@@ -68,7 +67,7 @@ elseif (cselect=='sta2') then
 
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
-  if (sta2(idx)%kind==1) then
+  if (sta2(idx)%kind==1 .or. sta2(idx)%kind==8) then
     if (sta2(idx)%nbbin==0) then
       allocate(sta2(idx)%stat(inpress,iseconddim,ithirddim,sta2(idx)%nbitm,nbstat))
       allocate(sta2(idx)%pop(inpress,iseconddim,ithirddim,sta2(idx)%nbitm))
@@ -111,7 +110,7 @@ elseif (cselect=='stax') then
 
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
-  if (stax(idx)%kind==1) then
+  if (stax(idx)%kind==1 .or. stax(idx)%kind==8) then
     if (stax(idx)%nbbin==0) then
       allocate(stax(idx)%stat(inpress,iseconddim,ithirddim,stax(idx)%nbitm,nbstat))
       allocate(stax(idx)%pop(inpress,iseconddim,ithirddim,stax(idx)%nbitm))

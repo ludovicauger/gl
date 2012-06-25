@@ -10,14 +10,14 @@ READONLY;
 
 CREATE VIEW ecset AS
   SELECT seqno, // seqno for debugging purposes only
-         tslot,
-	 obstype, codetype, insttype, retrtype, areatype,
+         timeslot@index,
+	 obstype, codetype, instrument_type, retrtype, areatype,
          trlat,
 // get abnob & mapomm for debugging purposes only
 	 abnob, mapomm,
 	 body.len,
          kset UPDATED,       // updated
     FROM timeslot_index, index, hdr
-   WHERE ($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot)
-  ORDERBY tslot, seqno
+   WHERE ($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot)
+  ORDERBY timeslot@index, seqno
 ;

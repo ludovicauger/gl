@@ -1,13 +1,5 @@
 SUBROUTINE ECHK923(KNUM)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCLI   , ONLY : SVEG
-
-#ifdef DOC
 !**** *ECHK923*
 
 !     PURPOSE
@@ -26,11 +18,6 @@ USE YOMCLI   , ONLY : SVEG
 !     EXTERNALS
 !     ---------
 
-!     FA-LFI package (FAITOU,FAIRME)
-!     ELECI
-!     CCHIEN
-!     ABOR1
-
 !     AUTHORS
 !     -------
 
@@ -45,19 +32,29 @@ USE YOMCLI   , ONLY : SVEG
 !     M.Hamrud       03-10-01 CY28 Cleaning
 !     K. Stadlbacher 03-01-07 bug correction
 !     D. Giard       04-09-15 phasing and translating
-#endif
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCLI   , ONLY : SVEG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNUM
-#ifdef DOC
+
+!     ------------------------------------------------------------------
+
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
 !    (forests are 4, lakes are 1 or 5)
 ! JPNFIX : number of fixed climatological fields to check
 ! JPNCLI : number of monthly climatological fields (relaxation values)
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
-#endif
 
 INTEGER(KIND=JPIM) :: JPNCLI
 INTEGER(KIND=JPIM) :: JPNFIX
@@ -77,18 +74,19 @@ INTEGER(KIND=JPIM) :: IPTS(JPTYVE)
 INTEGER(KIND=JPIM) :: INIV, IPT, IREP, IV, IVG, IVX, J, JF, JS, JT
 
 CHARACTER :: CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
-
-#include "abor1.intfb.h"
-#include "eleci.intfb.h"
-
 !     CHARACTER :: CLNOMC*16,CLNOMF*10
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "eleci.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ECHK923',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('ECHK923',0,ZHOOK_HANDLE)
 
 DO JT=1,JPTYVE
   IPTS(JT)=0

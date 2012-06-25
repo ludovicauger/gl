@@ -1,19 +1,19 @@
 !**************************************************************
 ! calculate the bending angle "alpha" for impact parameters a
 
-SUBROUTINE gpscalc_alphaRKm2(kobs,   & ! no.of observations
-                     &  klev,   & ! no. of vertical levels
-                     &  khoriz, & ! no. of horizontal layers  ODD
-                     &  ksplit, &  
-                     &  pdsep,  & ! the angular spacing 
-                     &  pa,     & ! impact parameter values
-                     &  prefrac,& ! refractivity
-                     &  pradius,& ! radius values
-                     &  pnr,    &
-                     &  proc,   &
-                     &  pz_2d,  &
-                     &  pa_path,&
-                     &  palpha)       ! partial path length along rays
+SUBROUTINE gpscalc_alphaRKm2(kobs,    & ! no.of observations
+                           & klev,    & ! no. of vertical levels
+                           & khoriz,  & ! no. of horizontal layers  ODD
+                           & ksplit,  &  
+                           & pdsep,   & ! the angular spacing 
+                           & pa,      & ! impact parameter values
+                           & prefrac, & ! refractivity
+                           & pradius, & ! radius values
+                           & pnr,     &
+                           & proc,    &
+                           & pz_2d,   &
+                           & pa_path, &
+                           & palpha)    ! partial path length along rays
 
 
 !**** *gpscalc_alpharkm2* - part of the GPSRO observation operator.
@@ -42,7 +42,6 @@ SUBROUTINE gpscalc_alphaRKm2(kobs,   & ! no.of observations
 !           pa_path= impact parameter at end points of ray path
 !           palpha  = bending angle values 
 
-
 !     gpscalc_alphark is called from gpsro_op2d
 
 !**   METHOD
@@ -66,7 +65,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
-
 USE YOMCST   , ONLY : RPI
 
 
@@ -75,27 +73,24 @@ IMPLICIT NONE
 
 ! subroutine args. 
 
-
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobs           ! size of ob. vector
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz         ! no. of horizontal locations
-INTEGER(KIND=JPIM), INTENT(IN)  :: ksplit         ! 
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep           ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)        ! impact parameter 
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz)   ! radius values
+INTEGER(KIND=JPIM), INTENT(IN)  :: kobs                 ! size of ob. vector
+INTEGER(KIND=JPIM), INTENT(IN)  :: klev                 ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz               ! no. of horizontal locations
+INTEGER(KIND=JPIM), INTENT(IN)  :: ksplit
+REAL(KIND=JPRB),    INTENT(IN)  :: pdsep                ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)             ! impact parameter 
+REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz) ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz) ! radius values
 REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)
-REAL(KIND=JPRB),    INTENT(IN)  :: proc                   ! radius of curvature
+REAL(KIND=JPRB),    INTENT(IN)  :: proc                 ! radius of curvature
 REAL(KIND=JPRB),    INTENT(IN)  :: pz_2d
 REAL(KIND=JPRB),    INTENT(OUT) :: pa_path(kobs,2)        
-REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs)   ! path length
+REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs)         ! path length
                        
 
 ! local variables
 
-
-INTEGER(KIND=JPIM) :: i,j,in,ibot,jbot,ikbot,iside,ik,ikp1,in_2d
-INTEGER(KIND=JPIM) :: ikcen
+INTEGER(KIND=JPIM) :: i,j,in,ibot,jbot,ikbot,iside,ik,ikp1,in_2d,ikcen
 REAL(KIND=JPRB), PARAMETER :: zhmax = 3.0E4_JPRB
 REAL(KIND=JPRB), PARAMETER :: zhmin = 1.0E2_JPRB
 REAL(KIND=JPRB) :: zrad,zdndr
@@ -110,7 +105,7 @@ REAL(KIND=JPRB) :: zalpha_half(2)
 REAL(KIND=JPRB) :: zkval(klev-1,khoriz)
 REAL(KIND=JPRB) :: ztlow,ztup,zdalpha,zRoot_halfPI
 REAL(KIND=JPRB) :: zerf_up,zerf_low,zt,zdiff_erf,znr_low,zref_low,zaval
-LOGICAL :: ll_lfirst_1d,LL_LEAVING,ll_lone_d_calc
+LOGICAL :: llfirst_1d,lleaving,llone_d_calc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpspderivs.intfb.h"
@@ -207,15 +202,15 @@ OBLOOP: DO in=1,kobs
 
 
 ! calculate the radius at tangent point   
-   
+
    zrad = 0.5_JPRB*(pradius(ibot,ikcen)+pradius(ibot+1,ikcen))
    zdndr = 1.0E-6_JPRB*(prefrac(ibot+1,ikcen)-prefrac(ibot,ikcen))/ &
-                & (pradius(ibot+1,ikcen)-pradius(ibot,ikcen)) 
+               &  (pradius(ibot+1,ikcen)-pradius(ibot,ikcen)) 
   
    IF ( zrad*zdndr > -1.0_JPRB) THEN
   
        zrtan = pradius(ibot,ikcen) + &
-            & (pa(in)-pnr(ibot,ikcen))/(1.0_JPRB + zrad*zdndr)
+             & (pa(in)-pnr(ibot,ikcen))/(1.0_JPRB + zrad*zdndr)
 
    ELSE
    
@@ -236,7 +231,6 @@ OBLOOP: DO in=1,kobs
                     
 
 !  set bending angle value  
-   
 
    zalpha_half(:) = 0.0_JPRB
    
@@ -244,8 +238,8 @@ OBLOOP: DO in=1,kobs
    DO iside = 1,2 
       
       pa_path(in,iside) = pa(in)
-      ll_lfirst_1d = .TRUE.
-      ll_lone_d_calc = .FALSE.
+      llfirst_1d = .TRUE.
+      llone_d_calc = .FALSE.
       zamult = 1.0_JPRB
       IF (iside == 2) zamult  = -1.0_JPRB
       
@@ -301,7 +295,7 @@ OBLOOP: DO in=1,kobs
 
 ! now calculate the path with a RUNGE-KUTTA
 
-            LL_LEAVING = .FALSE. 
+            LLEAVING = .FALSE. 
          
             DO  j = 1,ksplit 
                                             
@@ -310,14 +304,14 @@ OBLOOP: DO in=1,kobs
 ! first calculation of derivs
 
                CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-                & zrtan,zamult,prefrac,pradius,zyt,zdydht(:,1)) 
+               zrtan,zamult,prefrac,pradius,zyt,zdydht(:,1)) 
          
                zyt(:) = zy(:) + zdydht(:,1)*zh2
 
 ! second call at new yt
             
                CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-                & zrtan,zamult,prefrac,pradius,zyt,zdydht(:,2)) 
+               zrtan,zamult,prefrac,pradius,zyt,zdydht(:,2)) 
  
                zyt(:) = zy(:) + zdydht(:,2)*zh2
             
@@ -374,12 +368,12 @@ OBLOOP: DO in=1,kobs
             
                IF ( j == ksplit .OR. (zy(1)+zrtan - zrad) > 0.0_JPRB ) THEN
             
-                  LL_LEAVING = .TRUE.
+                  LLEAVING = .TRUE.
             
                   zdr_dtheta = 0.0_JPRB
             
                   IF (zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) &            
-                   & zdr_dtheta = (pradius(i+1,ikp1)-pradius(i+1,ik))/pdsep
+                 & zdr_dtheta = (pradius(i+1,ikp1)-pradius(i+1,ik))/pdsep
         
                   zhuse = zh - (zyt(1)+zrtan-zrad)/(zdydh(1) - zdr_dtheta*zdydh(2))
 
@@ -394,10 +388,10 @@ OBLOOP: DO in=1,kobs
                        
 
 ! update the position vector
-                     
+
                zy(:) = zy(:) + zdydh(:)*zhuse             
             
-               IF (LL_LEAVING) EXIT  
+               IF (LLEAVING) EXIT  
 
 ! try to maintain roughly the same radial increment by adjusting h
 
@@ -421,7 +415,7 @@ OBLOOP: DO in=1,kobs
 ! DO 1D calculation
 
 
-         IF (ll_lfirst_1d) THEN
+         IF (llfirst_1d) THEN
          
             ik = NINT((zy(2) + ztheta_tan)/pdsep)+1
             ik = MIN(MAX(1,ik),khoriz-1)
@@ -429,7 +423,7 @@ OBLOOP: DO in=1,kobs
            &(1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*((zy(1)+zrtan)*SIN(zy(3)))
              zaval = pa_path(in,iside)
             zalpha_half(iside) = zy(4)
-            ll_lfirst_1d = .FALSE.
+            llfirst_1d = .FALSE.
             
           ENDIF     
 
@@ -439,7 +433,7 @@ OBLOOP: DO in=1,kobs
 
 ! we are doing a 1d calc for entire ray path
       
-            ll_lone_d_calc = .TRUE. 
+            llone_d_calc = .TRUE. 
             zref_low = prefrac(ibot,ik)*EXP(-zkval(ibot,ik)*(pa(in)-pnr(ibot,ik)))
             zaval = pa(in)
             pa_path(in,iside) = pa(in)  
@@ -520,7 +514,7 @@ OBLOOP: DO in=1,kobs
 ! if we performed a 1d calculation don't evaluate iside = 2
 
      
-      IF (ll_lone_d_calc) THEN
+      IF (llone_d_calc) THEN
       
          zalpha_half(2) = zalpha_half(1)
           

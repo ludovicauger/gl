@@ -44,7 +44,6 @@ SUBROUTINE SBSFGS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        G. Radnoti :  03-Dec-2004 Backward propagation in 3DFGAT
-!        Y.Tremolet    24-Jul-2004 Model Error
 !        A.Trojakova   2-Jul-2006  Phasing CY31T1 (fix for ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
@@ -65,16 +64,11 @@ USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SPEC, GET_TRAJ_GRID
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGMV   , ONLY : YT5
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, SPMODERR, GPMODERR, &
-                        & LFGMODERR, SPFGMODERR, GPFGMODERR
-USE YOMJQ    , ONLY : LJQZERO
-USE GRIDPOINT_FIELDS_MIX
-USE SPECTRAL_FIELDS_MOD
 USE YOMTS , ONLY : TSCVX  ,TSCVX5
 USE YOMTRAJ, ONLY: LTRAJGP
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: JJ, JGFL, ISTEP0, IBL, ICEND, JKGLO
+INTEGER(KIND=JPIM) :: JGFL, ISTEP0, IBL, ICEND, JKGLO
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
@@ -82,7 +76,6 @@ LOGICAL :: LLPRINT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpnorm_gfl.intfb.h"
-#include "add_moderr_tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -161,23 +154,6 @@ ELSE
 
 ENDIF
 
-!     Model error
-
-! At this stage, because model error first guess is included
-! in the trajectory, it has been substracted from the initial
-! state. Start by adding it back to fix this. YT
-IF (LMODERR.AND.LFGMODERR.AND.NTYPE_MODERR==4) THEN
-  CALL ABOR1('SBSFGS: check NTYPE_MODERR=4')
-  CALL ADD_MODERR_TL(SPFGMODERR,GPFGMODERR,0)
-ENDIF
-!GR: NTYPE_MODERR=1==>SPMODERR is fg-departure already==> no need of subtraction 
-IF (LMODERR.AND.LFGMODERR.AND. NTYPE_MODERR /= 1 .AND. .NOT.(NTYPE_MODERR == 5 .AND. LJQZERO)) THEN
-  DO jj=1,NDIM_MODERR
-    CALL SELF_SUB(SPMODERR(jj),SPFGMODERR(jj))
-    CALL SELF_SUB(GPMODERR(jj),GPFGMODERR(jj))
-  ENDDO
-ENDIF
-
 !     1-D FIELDS (MEAN WIND)
 
 IF (LELAM) THEN
@@ -194,7 +170,7 @@ IF(LTOVSCV) THEN
 ENDIF
 !     TS CONTROL VARIABLE
 IF (LTSCV) THEN
-   WHERE(TSCVX5(:) /= RMDI) TSCVX(:)=TSCVX(:)-TSCVX5(:)
+  WHERE(TSCVX5(:) /= RMDI) TSCVX(:)=TSCVX(:)-TSCVX5(:)
 ENDIF
 
 CALL GSTATS(1863,1)

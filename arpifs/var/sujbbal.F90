@@ -1,20 +1,5 @@
-SUBROUTINE SUJBBAL(CDJBTYPE,KPRT)
+SUBROUTINE SUJBBAL(CDJBTYPE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP
-USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3      ,BFACT1   ,BFACT2, &
-                    & SPJB_VARS_INFO
-USE YOMGRB   , ONLY : NGRBO3
-USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGFCE
-USE MPL_MODULE
-
-#ifdef DOC
 !**** *SUJBBAL* - Prepare balance specifications for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -24,7 +9,7 @@ USE MPL_MODULE
 !     ----------
 
 !     Explicit arguments : In : CDJBTYPE = config string for Jb
-!     -------------------- In : KPRT = print level
+!     -------------------- 
 
 !     Implicit arguments : common YOMJG and related files.
 !     --------------------
@@ -49,13 +34,25 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     09-02-10 E.Holm     : zero ozone balance on input
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP
+USE YOMCT0   , ONLY : NPROC
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3      ,BFACT1   ,BFACT2, &
+                    & SPJB_VARS_INFO
+USE YOMGRB   , ONLY : NGRBO3
+USE YOMLUN   , ONLY : NULOUT   ,NULTMP
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGFCE
+USE MPL_MODULE
 
 IMPLICIT NONE
 
 ! * INPUT:
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
-INTEGER(KIND=JPIM)               :: KPRT ! Argument NOT used
 INTEGER(KIND=JPIM),ALLOCATABLE :: IASM0(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSO3(:,:,:)

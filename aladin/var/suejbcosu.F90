@@ -1,27 +1,6 @@
 SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
  & KLEV,KNUMB)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUXG   ,&
- & NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NPROMA  ,&
- & NGPBLKS  
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCST   , ONLY : RPI      
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YEMLAP   , ONLY : RLEPINN  ,RLEPDIN  ,NPNE
-USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
- & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
- & MYSETV  
-USE YOMTAG   , ONLY : MTAGFCE
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
-USE YOMGRB   , ONLY : NGRBO3
-USE MPL_MODULE
-
 !**** *SUEJBCOSU* - Enforce compactly supported correlations
 
 !     Purpose. Smooth out ghost increments and spectral sampling noise.
@@ -88,6 +67,29 @@ USE MPL_MODULE
 !        G. Boloni 04-03-05 : correct nproma loop for masking
 !     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
 !       definite.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUXG   ,&
+ & NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NPROMA  ,&
+ & NGPBLKS  
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCST   , ONLY : RPI      
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMLAP   , ONLY : RLEPINN  ,RLEPDIN  ,NPNE
+USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
+ & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
+ & MYSETV  
+USE YOMTAG   , ONLY : MTAGFCE
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
+USE YOMGRB   , ONLY : NGRBO3
+USE MPL_MODULE
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

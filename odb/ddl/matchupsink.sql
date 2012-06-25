@@ -1,11 +1,7 @@
 //
 //-- ODB/SQL file 'matchupsink.sql'
 //
-//   updated     :  23-Nov-2007
-//   Last updated:  22-Apr-2009
-//   changed to
-//   paral($pe, procid - $hdr_min + 1)
-//   and NOT paral($pe, target - $hdr_min + 1)
+//   Last updated:  23-Nov-2007
 //
 
 SET $tslot = -1;
@@ -21,10 +17,10 @@ CREATE VIEW matchupsink AS
     FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max
-     AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
-     AND status.active
+     AND (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
+     AND report_status.active@hdr
      AND obstype = $satem
      AND codetype = $atovs
      AND (($sensor == -1) OR (sensor == $sensor))
-     AND paral($pe, procid - $hdr_min + 1)
+     AND paral($pe, target - $hdr_min + 1)
 ;

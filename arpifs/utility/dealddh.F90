@@ -1,14 +1,5 @@
 SUBROUTINE DEALDDH
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMMDDH  , ONLY :  NDDHLA   ,NDDHPU   ,NDDHI    ,NLRDDH   ,NURDDH   ,&
- & NLXDDH   ,NUXDDH   ,HDSFLA   ,HDSFDU   ,HDSF  
-USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
-USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
-
-#ifdef DOC
-
 !**** *DEALDDH * - Routine to deallocate space used by DDH
 
 !     Purpose.
@@ -49,7 +40,12 @@ USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMMDDH  , ONLY :  NDDHLA   ,NDDHPU   ,NDDHI    ,NLRDDH   ,NURDDH   ,&
+ & NLXDDH   ,NUXDDH   ,HDSFLA   ,HDSFDU   ,HDSF  
+USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
+USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 
 IMPLICIT NONE
 

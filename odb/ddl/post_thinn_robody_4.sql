@@ -11,14 +11,14 @@ SET $tslot = -1;
 CREATE VIEW post_thinn_robody_4 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
-         status@body UPDATED,          // possibly updated (in ECMA)
-         event1@body UPDATED,          // possibly updated (in ECMA)
-         press,                        // r/o
+         datum_status@body UPDATED,    // possibly updated (in ECMA)
+         datum_event1@body UPDATED,    // possibly updated (in ECMA)
+         vertco_reference_1,           // r/o
   FROM   timeslot_index, index, hdr, body
-  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+  WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
    AND   (obstype = $satob)
     AND  ((codetype =  88)
-    OR    (codetype =  89)
-    OR    (codetype =  90))
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    OR    (codetype =  89))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
 ;

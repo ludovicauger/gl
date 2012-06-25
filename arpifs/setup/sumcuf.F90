@@ -29,6 +29,7 @@ SUBROUTINE SUMCUF
 ! --------------
 !  Rachida El Ouaraini & Ryad El Khatib: 05-07-27 Add LREACUF to read CUF fields. 
 !  Ryad El Khatib 27-Feb-2008 Bugfix
+!  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -99,7 +100,7 @@ IF (LMCUF .AND. NCUFNR <= 0) CALL ABOR1('SUMCUF:LMCUF=T BUT NO FILTERS !')
 ! 2. Compute coefficients:
 ! ------------------------
 
-ALLOCATE(ZPOLER(1:NCUFOR),ZPOLEI(1:NCUFOR),ZPOLEN(1:NCUFOR))
+ALLOCATE(ZPOLER(1:2*NCUFOR),ZPOLEI(1:2*NCUFOR),ZPOLEN(1:2*NCUFOR))
 ALLOCATE(ZFAC(0:NCUFOR),ICFC(1:NCUFOR),IBI(0:NCUFOR))
 ALLOCATE(ZBR(1:NCUFOR),ZBI(1:NCUFOR))
 ZFAC(0)=1.0_JPRB

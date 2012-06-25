@@ -1,5 +1,6 @@
       subroutine mlis0r (n,simulr,proscar,xn,fn,fpn,t,tmin,tmax,d,g,
      1                   amd,amf,imp,io,logic,nap,napmax,x,niter)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c ----

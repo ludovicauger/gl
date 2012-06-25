@@ -20,6 +20,7 @@
       J. de Kloe  23-Jan-2008 allow DateTime to be empty (i.e. missing)
       C. Caspar   29-Aug-2008 allow Spare to be empty
                               added FAdoxy-, IntAul-, IntAuc-, IntAd-, IntAl- WithUnit types
+      J. de Kloe  27-Jan-2010 added type FAdoxy_deg
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -138,6 +139,17 @@
     </xs:restriction>
   </xs:simpleType>
   
+  <!-- 
+    WARNING: the minixsv python module that we use for schema checking seems to 
+             have a bug regarding checking of doubles (in version 0.9.0).
+             Numbers with trailing dot are not recognised as a valid number
+             and generate an error like this:
+                minixsv.xsvalErrorHandler.XsvalError: 
+                ERROR: test_double.xml: line 8: Value of u'z' (u'1.') is not a double value!
+             I have emailed a bug-report to the minixsv developer on 27-Jan-2010
+             on this issue.
+    -->
+
   <xs:simpleType name="FAdoxy">
     <xs:restriction base="xs:double">
       <!-- xs:restriction base="xs:float" -->
@@ -151,7 +163,7 @@
       <!-- xs:maxInclusive value="1.8e+308"/ -->
       <!-- 8 byte floating numbers usually have about 15 significant
            digits behind the decimal point. However, the fractionDigits property
-           seems not allowd for double or float types??? 
+           seems not allowed for double or float types??? 
            I dont have a clue why .... -->
       <!-- xs:fractionDigits value="16"/ -->
       <xs:whiteSpace value="collapse"/>
@@ -275,14 +287,14 @@
     </xs:simpleContent>
   </xs:complexType>
 
-  <!-- FAdoxy simple type with GigaHertz unit attribute -->
-  <xs:complexType name="FAdoxy_GigaHertz">
+  <!-- FAdoxy simple type with GHz unit attribute -->
+  <xs:complexType name="FAdoxy_GHz">
     <xs:simpleContent>
       <xs:extension base="FAdoxy">
         <xs:attribute name="unit" use="required">
           <xs:simpleType>
             <xs:restriction base="xs:string">
-              <xs:pattern value="GigaHertz"/>
+              <xs:pattern value="GHz"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
@@ -395,6 +407,21 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- FAdoxy simple type with PixelIndex/GHz unit attribute -->
+  <xs:complexType name="FAdoxy_PixelIndex_GHz">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="PixelIndex/GHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
   <!-- FAdoxy simple type with ACCD pixel unit attribute -->
   <xs:complexType name="FAdoxy_ACCD_Pixel">
     <xs:simpleContent>
@@ -463,6 +490,21 @@
           <xs:simpleType>
             <xs:restriction base="xs:string">
               <xs:pattern value="A.U."/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- FAdoxy simple type with deg unit attribute -->
+  <xs:complexType name="FAdoxy_deg">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="degrees"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>

@@ -1,10 +1,9 @@
 SUBROUTINE CUCALLN &
- & (  KIDIA,    KFDIA,    KLON,     KSMAX,    KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND, LDSLPHY,&
+ & (  KIDIA,    KFDIA,    KLON,     KSMAX,   KLEV,&
+ & KSTEP,   LDLAND, LDSLPHY,&
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,    PLITOT,&
- & PVERVEL,  PQHFL,    PAHFS,    psstru,&
- & psstrv,   PAPHM1,&
+ & PVERVEL,  PQHFL,    PAHFS,   PAPHM1,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC,&
  & KTOPC,    KBASEC,   KTYPE,&
@@ -14,7 +13,7 @@ SUBROUTINE CUCALLN &
  & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
  & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
  & PMFUDE_RATE ,       PMFDDE_RATE ,      PCAPE  ,PWMEAN,&
- & KTRAC,    PCM1,     PTENC )  
+ & KTRAC,    PCM1,     PTENC,    PSCAV )  
 
 !          *CUCALL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                     *CUMASTR* (CUMULUS PARAMETERIZATION)
@@ -44,11 +43,9 @@ SUBROUTINE CUCALLN &
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KSMAX*        HORIZONTAL SPECTRAL TRUNCATION
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
 !    *KSTEP*        CURRENT TIME STEP INDEX
-!    *KSTART*       FIRST STEP OF MODEL 
 
 !     INPUT PARAMETERS (LOGICAL)
 
@@ -71,8 +68,6 @@ SUBROUTINE CUCALLN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PSSTRU*       surface momentum flux u               
-!    *PSSTRV*       surface momentum flux v              
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -169,9 +164,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
@@ -184,13 +177,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLITOT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
@@ -345,11 +337,10 @@ ENDDO
 !*           ----------------------------------------------------------- 
 
 CALL CUMASTRN &
- & (  KIDIA,    KFDIA,    KLON,     KSMAX,   KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & (  KIDIA,    KFDIA,    KLON,    KLEV,&
+ & LDLAND,   PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -359,7 +350,7 @@ CALL CUMASTRN &
  & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
  & PMFU,     PMFD,&
  & PMFUDE_RATE,        PMFDDE_RATE,    PCAPE,  PWMEAN,&
- & KTRAC,    ZCP1,     PTENC )  
+ & KTRAC,    ZCP1,     PTENC,    PSCAV)  
 
 !----------------------------------------------------------------------
 
@@ -367,7 +358,7 @@ CALL CUMASTRN &
 !               -------------------------------------------------------
 
 CALL CUCCDIA &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,   KLEV,&
  & KSTEP,    KCBOT,    KCTOP,&
  & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
@@ -385,7 +376,7 @@ if (LLTEST) then
 !                  -------------------------------------------------
 
   CALL CUSTRAT &
-   & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+   & (  KIDIA,    KFDIA,    KLON,   KLEV,&
    & Ldcum,    PTSPHY,&
    & PAP,      PAPH,     PGEO,&
    & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&

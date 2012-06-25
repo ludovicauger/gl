@@ -198,7 +198,7 @@ int BL_compile(char *blfile)
   printf("\nECMWF Blacklist Compiler, Revision %s, %s, %s   %s\n",
 	 vers, date_str, time_str,
 	 system_name);
-  printf("Copyright (c) 1995-1998, 2002-2004 ECMWF. All Rights Reserved. Author: Sami Saarinen.\n\n");
+  printf("Copyright (c) 1995-1998, 2002-2004 ECMWF. All Rights Reserved. \n\n");
 
   BL_aux_yyin = fopen(blfile,"r");
   AUX_GETS;

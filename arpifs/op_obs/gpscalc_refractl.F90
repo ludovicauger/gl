@@ -5,6 +5,10 @@ SUBROUTINE gpscalc_refracTL(K_NLEV,        &
  & P_TEMP_PRIME,  &
  & P_Q,          &
  & P_Q_PRIME,    &
+ & PZ_DRY,    &
+ & PZ_DRY_PRIME,    &
+ & PZ_WET,   &  
+ & PZ_WET_PRIME,   &  
  & P_REFRAC,     &
  & P_REFRAC_PRIME)  
 
@@ -37,9 +41,7 @@ SUBROUTINE gpscalc_refracTL(K_NLEV,        &
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the dry and wey refractivity terms and add them. 
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -53,9 +55,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS, ONLY : RMDI
-
-USE YOMCST, ONLY : rmv, &
- & rmd   
+USE YOMCST, ONLY  : rmv, rmd   
 
 IMPLICIT NONE
 
@@ -66,16 +66,27 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(K_NLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP_PRIME(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q_PRIME(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_DRY(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_DRY_PRIME(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_WET(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_WET_PRIME(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_PRIME(K_NLEV) 
 
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: z_aval = 0.776_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_bval = 3.73E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
+
+
 INTEGER(KIND=JPIM) :: i                          ! counter
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET              ! wet and dry refractivity
 REAL(KIND=JPRB)    :: Z_NDRY_PRIME,Z_NWET_PRIME  ! " perturbed
+REAL(KIND=JPRB)    :: Z_PW                       ! water vapour pressure  
+REAL(KIND=JPRB)    :: Z_PW_PRIME                 ! water vapour pressure  
+REAL(KIND=JPRB)    :: Z_PD 
+REAL(KIND=JPRB)    :: Z_PD_PRIME 
 REAL(KIND=JPRB)    :: Z_EPS                      ! ratio of vapour/dry molecular weights
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -91,22 +102,37 @@ P_REFRAC_PRIME(:) = 0.0_JPRB
 
 DO i = 1, K_NLEV
 
-  Z_NDRY = z_aval*pres(i)/P_TEMP(i)
-   
-  Z_NDRY_PRIME = Z_NDRY/pres(i)*pres_prime(i) - &
+! vapour pressure
+
+  Z_PW = pres(i)*P_Q(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))
+  
+  Z_PW_PRIME = Z_PW/pres(i)*pres_prime(i) + &
+  &         Z_EPS*pres(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))**2*P_Q_PRIME(i)        
+
+! dry pressure
+
+  Z_PD = pres(i) - Z_PW
+  Z_PD_PRIME = pres_prime(i) - Z_PW_PRIME
+  
+
+! dry refrac
+
+  Z_NDRY = z_aval*Z_PD/P_TEMP(i)   
+
+  Z_NDRY_PRIME = Z_NDRY/Z_PD*Z_PD_PRIME - &
    & Z_NDRY/P_TEMP(i)*P_TEMP_PRIME(i)  
+
                     
-  Z_NWET = z_bval*pres(i)*P_Q(i)/ &
-   & (P_TEMP(i)*P_TEMP(i)*(Z_EPS+(1.0_JPRB - Z_EPS)*P_Q(i)))  
+  Z_NWET = Z_PW/P_TEMP(i)*(z_bval/P_TEMP(i)+ z_cval)  
    
-  Z_NWET_PRIME = Z_NWET/pres(i) * pres_prime(i) - &
-   & 2.0_JPRB*Z_NWET/P_TEMP(i)* P_TEMP_PRIME(i) + &
-   & z_bval*pres(i)*Z_EPS/ &
-   & (P_TEMP(i)*(Z_EPS+(1.0_JPRB - Z_EPS)*P_Q(i)))**2 *P_Q_PRIME(i)    
-      
-  P_REFRAC(i) = Z_NDRY + Z_NWET
-   
-  P_REFRAC_PRIME(i) = Z_NDRY_PRIME + Z_NWET_PRIME
+  Z_NWET_PRIME = (z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)*Z_PW_PRIME - &
+  &               Z_PW*(2.0_JPRB*z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)**2*P_TEMP_PRIME(i)
+       
+         
+  P_REFRAC(i) = Z_NDRY*PZ_DRY(i) + Z_NWET*PZ_WET(i)
+  
+  P_REFRAC_PRIME(i) = Z_NDRY_PRIME*PZ_DRY(i) + Z_NWET_PRIME*PZ_WET(i) + &
+ &                    Z_NDRY*PZ_DRY_PRIME(i) + Z_NWET*PZ_WET_PRIME(i)   
    
 ENDDO
 

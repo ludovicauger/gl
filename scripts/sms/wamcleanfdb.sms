@@ -4,7 +4,7 @@
 
 %include <qsub.h>
 # QSUB -lt 200
-# QSUB -lM 50Mb
+
 #=========================================================================
 #=========================================================================
 
@@ -47,7 +47,7 @@ cd $FDB_ROOT
   yyyymmdd=$(substring $start_date 1 8)
   hh=$(substring $start_date 9 10)
 
-  if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
     rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
           -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
     rmfdb -f 0 -c $CLASS -s oper -v $EXPVER -d g \
@@ -80,7 +80,7 @@ cd $FDB_ROOT
     yyyymmdd=$(substring $yyyymmddhh 1 8)
     hh=$(substring $yyyymmddhh 9 10)
     type=an
-    if [[ $ARCH = ibm_power4 ]] ; then
+    if [[ $ARCH = ibm_power* ]] ; then
       rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
             -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
     else
@@ -105,7 +105,7 @@ cd $FDB_ROOT
       hh=$(substring $yyyymmddhh 9 10)
       type=fg
 
-      if [[ $ARCH = ibm_power4 ]] ; then
+      if [[ $ARCH = ibm_power* ]] ; then
         rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
               -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
       else
@@ -129,7 +129,7 @@ cd $FDB_ROOT
     hh=$(substring $end_an_date 9 10)
     type=fc
 
-    if [[ $ARCH = ibm_power4 ]] ; then
+    if [[ $ARCH = ibm_power* ]] ; then
       rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
             -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
     else

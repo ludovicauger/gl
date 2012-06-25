@@ -1,5 +1,6 @@
       SUBROUTINE MACHAR(IBETA,IT,IRND,NGRD,MACHEP,NEGEP,IEXP,MINEXP,
      *                  MAXEXP,EPS,EPSNEG,XMIN,XMAX)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C-----------------------------------------------------------------------

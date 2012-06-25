@@ -13,7 +13,7 @@ if [[ $kproc -eq 1 ]] ; then
   ka=1
   kb=1
 else
-  isqr=$( echo "scale=0 \n  sqrt($kproc)" | bc)
+  isqr=$( echo "scale=0 ; sqrt($kproc)" | bc)
   ja=$isqr
   while [[ $ja -le $kproc ]] ; do
     jb=$(( kproc / ja ))

@@ -7,17 +7,23 @@ implicit none
 real(8), allocatable :: data(:,:)
 real(8) zlat,zlon
 real(8) zlat_auxmet,zlon_auxmet
-real(8) zradtolat
+!currently not used
+!real(8) zradtolat
 integer myproc, nproc
 integer iretcode, npools, ihandle
 integer j, nrows, ncols, ipoolno
 
 character(len=20) chdbname
 character(len=64) chviewname
-character(len=8) :: cstatid
+!currently not used
+!character(len=8) :: cstatid
 
 iretcode = ODB_init(myproc=myproc,nproc=nproc)
-
+! should this kind of checks be added to all ODB calls?
+if (iretcode .ne. 0) then
+   print *,"problem in call to ODB_init()"
+   stop 1
+end if
 
 npools = 0
 chdbname = 'ECMA'
@@ -39,7 +45,8 @@ allocate(data(nrows, 0:ncols))
 
 iretcode = ODB_get(ihandle, chviewname, data, nrows, ncols, poolno=ipoolno)
 
-zradtolat= 180./3.14159265
+!currently not used
+!zradtolat= 180./3.14159265
 
 write(6,*) ' nrows ',nrows
 
@@ -70,7 +77,7 @@ data_loop: do j=1,nrows
 !   &    int(data(j,1)),int(data(j,2)),zlat,zlon,int(data(j,5)), &
 !   &    cstatid,data(j,7),int(data(j,8)),int(data(j,9))
 
-  write(6,'(4X,I10,2F22.13,2F22.6,I22,4F22.13,8F22.8,I16,I13,I9,I7,I9,I7,3F22.8,X,B32,7X,I6)') & 
+  write(6,'(4X,I10,2F22.13,2F22.6,I22,4F22.13,8F22.8,I16,I13,I9,I7,I9,I7,3F22.8,1X,B32,7X,I6)') & 
    &    int(data(j,1)),zlat,zlon,zlat_auxmet,zlon_auxmet,int(data(j,6)), &
    &    data(j,7),data(j,8),data(j,9),data(j,10),&
    &    data(j,11),data(j,12),data(j,13),data(j,14),&

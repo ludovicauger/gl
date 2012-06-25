@@ -1,0 +1,49 @@
+%manual
+NAME
+
+  extrafields - create extra daily fields for catalogue
+
+DESCRIPTION
+
+CONSOLE
+
+  Do NOT set the task complete
+
+EXTERNALS
+
+  None
+
+%end
+%include <qsub.h>
+# QSUB -lT 300
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+%include <chunk.h>
+%include <grib_def.h>
+%include <tmpdir.h>
+
+%include <mars.h>
+
+if [[ $OCSUITE = "vareps" ]] ; then
+cat > extrafields_create <<\EOF_extrafields_create
+%include <extrafields_veps_create>
+EOF_extrafields_create
+else
+cat > extrafields_create <<\EOF_extrafields_create
+%include <extrafields_create>
+EOF_extrafields_create
+fi
+
+chmod u+x extrafields_create
+extrafields_create
+
+
+%include <endt.h>
+%include <step2.h>
+

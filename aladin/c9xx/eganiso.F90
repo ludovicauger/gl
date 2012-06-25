@@ -46,7 +46,7 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 !     D. Giard 00-09-15: message passing
 !     M. Szczech 01-03-14: Phasing ->AL15 (no more lmessp)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
-!     ---------------------------------------------------------
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,6 +56,8 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
 USE YOMGEM   , ONLY : NTSTAGP
 USE YOMGC    , ONLY : GNORDL   ,GNORDM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
@@ -64,6 +66,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P2(KPDG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P3(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGAMA(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KPDG) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
 
 INTEGER(KIND=JPIM) :: IADR, IPT, J, JI, JJ
@@ -72,8 +77,9 @@ REAL(KIND=JPRB) :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EGANISO',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
 ZSECUR=1.E-15_JPRB
@@ -117,5 +123,6 @@ DO JJ=NDGUNG,NDGUXG
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGANISO',1,ZHOOK_HANDLE)
 END SUBROUTINE EGANISO

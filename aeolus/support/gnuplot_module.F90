@@ -19,6 +19,10 @@ module gnuplot_module
   !   26-Jan-2009 workarounds to make it compatible with the pgf90 compiler
   !   27-Jan-2009 bugfix in gp_fill_chararray, make more portable by 
   !               using bs in stead of "\\"
+  !   17-Mar-2009 rearranged some pointers to prevent warnings with g95 v0.91
+  !               at ESA's testing machine.
+  !   29-Apr-2009 changed to use getenv_aeolus in stead of getenv
+  !               (which is an extension of the Fortran90 standard)
   !
   ! WARNING: on the KNMI bgaxhpc mainframe machine an ancient gnuplot v3.7
   !          is available. This module has not yet been tested with this
@@ -35,7 +39,7 @@ module gnuplot_module
   use lunmanager, only: get_lun, free_lun, fileunit_stdout
   use stringtools, only: chararray2string, string2chararray, to_lowercase
   use c_support, only: get_filesize, system_cmd
-  use compiler_features, only: newline, bs ! bs=backslash
+  use compiler_features, only: getenv_aeolus, newline, bs ! bs=backslash
 
   !  #]
   !  #[ variables, types and parameters
@@ -316,7 +320,7 @@ contains
     end if
 
     ! is an environment setting is present, use it:
-    CALL getenv("GM_GNUPLOT_COMMAND",env_txt)
+    CALL getenv_aeolus("GM_GNUPLOT_COMMAND",env_txt)
     IF (trim(env_txt) .ne. "") THEN
 !       print *,"replacing default gnuplot command:      "//trim(gnuplot_command)
 !       print *,"by the env setting for gnuplot command: "//trim(env_txt)
@@ -324,7 +328,7 @@ contains
        if (error_flag .ne. no_error) return
     endif
  
-    CALL getenv("GM_DISPLAY_COMMAND",env_txt)
+    CALL getenv_aeolus("GM_DISPLAY_COMMAND",env_txt)
     IF (trim(env_txt) .ne. "") THEN
 !       print *,"replacing default display command:      "//trim(display_command)
 !       print *,"by the env setting for display command: "//trim(env_txt)
@@ -527,7 +531,7 @@ contains
     this_label => gp%first_label
     do while (associated(this_label))
        label_to_delete => this_label
-       this_label => this_label%next_label
+       this_label => label_to_delete%next_label
        deallocate(label_to_delete)
     end do
 
@@ -536,7 +540,7 @@ contains
     this_line_bar => gp%first_line_bar
     do while (associated(this_line_bar))
        line_bar_to_delete => this_line_bar
-       this_line_bar => this_line_bar%next_line_bar
+       this_line_bar => line_bar_to_delete%next_line_bar
        deallocate(line_bar_to_delete)
     end do
 
@@ -2230,31 +2234,31 @@ contains
     contour_loop4: do while (associated(this_contour))
        ! save this pointer to delete the struct below
        contour_to_delete => this_contour
-       deallocate(this_contour%heading_line)
+       deallocate(contour_to_delete%heading_line)
 
-       this_section => this_contour%first_section
+       this_section => contour_to_delete%first_section
        section_loop4: do while (associated(this_section)) 
           ! save this pointer to delete the struct below
           section_to_delete => this_section
 
-          this_dataline => this_section%first_dataline
+          this_dataline => section_to_delete%first_dataline
           datalineloop4: do while (associated(this_dataline))
              ! save this pointer to delete the struct below
              dataline_to_delete => this_dataline
-             deallocate(this_dataline%line)
+             deallocate(dataline_to_delete%line)
 
              ! step to next dataline and delete the current one
-             this_dataline => this_dataline%next_dataline
+             this_dataline => dataline_to_delete%next_dataline
              deallocate(dataline_to_delete)
           end do datalineloop4
 
           ! step to next section and delete the current one
-          this_section => this_section%next_section
+          this_section => section_to_delete%next_section
           deallocate(section_to_delete)
        end do section_loop4
 
        ! step to the next contour and delete the current one
-       this_contour => this_contour%next_contour
+       this_contour => contour_to_delete%next_contour
        deallocate(contour_to_delete)
     end do contour_loop4
     !  #]

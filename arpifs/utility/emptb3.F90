@@ -1,5 +1,4 @@
 SUBROUTINE EMPTB3(KLEVG,KWRDS,POUT,PBUF,KSTA,KEXPAND,KEXPB)
-#ifdef DOC
 
 !**** *EMPTB3  *  - Copy from buffer
 
@@ -42,7 +41,6 @@ SUBROUTINE EMPTB3(KLEVG,KWRDS,POUT,PBUF,KSTA,KEXPAND,KEXPB)
 !     --------------
 !        Original : 08-01-30
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

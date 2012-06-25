@@ -17,6 +17,7 @@ Subroutine rttov_iniscatt_tl (&
       & transmission_tl,   &! in
       & calcemiss,         &! in
       & usenewcld,         &! in
+      & usercfrac,         &! in
       & angles,            &! out
       & scatt_aux,         &! inout
       & scatt_aux_tl)       ! inout 
@@ -50,6 +51,7 @@ Subroutine rttov_iniscatt_tl (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
   Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (in)    :: profiles_tl     (nprofiles)   ! Atmospheric profiles
   Type (rttov_coef),          Intent (in)    :: coef_rttov                    ! RTTOV Coefficients

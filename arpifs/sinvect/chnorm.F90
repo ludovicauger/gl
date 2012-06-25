@@ -1,22 +1,5 @@
 SUBROUTINE CHNORM(YD_PVIN,YD_PVOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP
-USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RCPD     ,RLVTT
-USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
- & SPT      ,SPQ      ,SPSP  
-USE YOMCVA   , ONLY : YSCALP
-USE YOMLCZ   , ONLY : NEWNORMT0,COENEWQTERM
-USE YOMMP    , ONLY : MYLEVS
-USE CONTROL_VECTORS
-
-#ifdef DOC
-
 !**** *CHNORM*  - CHange-NORM Tangent (linear operator) for conf 601 (SVs)
 
 !     Purpose.
@@ -55,7 +38,21 @@ USE CONTROL_VECTORS
 !        Y.Tremolet 02-08-09  Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RCPD     ,RLVTT
+USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
+ & SPT      ,SPQ      ,SPSP  
+USE YOMCVA   , ONLY : YSCALP
+USE YOMLCZ   , ONLY : NEWNORMT0,COENEWQTERM
+USE YOMMP    , ONLY : MYLEVS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 

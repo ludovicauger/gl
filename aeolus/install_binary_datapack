@@ -1,18 +1,24 @@
-#!/bin/csh
+#!/bin/sh
 
-set datapackname = L2BP_Release1.40_datapack_20081214.tar.gz
-# old              L2BP_Release1.33_datapack_20080930.tar.gz
-# old              L2BP_Release1.33_datapack_20080626.tar.gz
-# old              L2BP_Release1.33_datapack_20080522.tar.gz
-# old              L2BP_Release1.33_datapack_20080226.tar.gz
-# old              L2BP_Release1.32_datapack_20080225.tar.gz
-# old              L2BP_Release1.32_datapack_20080220.tar.gz
-# old              L2BP_Release1.32_datapack_20080118.tar.gz
-# old              L2BP_Release1.32_datapack_20071219.tar.gz
-# old              L2BP_Release1.32_datapack_20071213.tar.gz
-# old              L2BP_Release1.31_datapack_20071207.tar.gz
-# old              L2BP_Release1.31_datapack_20071203.tar.gz
+datapackname=L2BP_Release1.50_datapack_20100412.tar.gz
+#            L2BP_Release1.41_datapack_20100331.tar.gz
+#            L2BP_Release1.41_datapack_20100125.tar.gz
+# old        L2BP_Release1.41_datapack_20090902.tar.gz
+# old        L2BP_Release1.41_datapack_20090603.tar.gz
+# old        L2BP_Release1.41_datapack_20090430.tar.gz
 
-./Scripts/unpack_tarball $datapackname
+# include Systemsettings that have access to the PYTHON_AVAILABLE variable
+. ./Systemsettings
+
+if [ "${PYTHON_AVAILABLE}" = "1" ] ; then
+  # in this case python will call tar and install the datapack for us
+  ./Scripts/DatapackHandler.py $datapackname
+else
+  echo "python is NOT available;"
+  echo "could not check and correct long filenames from datapack ..."
+
+  # run the shell script to unpack the datapack
+  ./Scripts/unpack_tarball $datapackname
+fi
 
 echo "done installing binary datapack"

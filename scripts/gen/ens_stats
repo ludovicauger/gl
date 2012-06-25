@@ -1,0 +1,144 @@
+:
+#ens_stats          version:  20100611
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_stats
+#     ----------------
+#
+#     Purpose     : Compute Statistics (AVG and StDev) 
+#     -------       for ensemble first guess errors
+#
+#     Usage       : ens_stats
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+# START OF COMPUTATION OF ENSEMBLE CALIBRATION  COEFF.
+#=======================================================================
+
+edir=$WORK/eda_err
+CHECK_DIR $edir
+
+step=$(( PERIOD / 2 ))
+fc_offset=$(( PERIOD_4D - WINDOW_OFFSET_4D - step ))
+fc_start=$( newdate $BASETIME $fc_offset )
+date_ens=$( echo $fc_start | cut -c1-8 )
+time_ens=$( echo $fc_start | cut -c9-10 )
+
+ver_date=$( newdate $fc_start $step)
+ver_time=$( echo $ver_date | cut -c9-10 )
+
+andate=$( echo $BASETIME | cut -c1-8 )
+anhour=$( echo $BASETIME | cut -c9-10 )
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+#=======================================================================
+## Retrieve Ensemble forecast fields and compute derived fields ##
+#=======================================================================
+
+for par in LNSP T U V VO Q O3 ; do
+  mars<<eor11
+    retrieve,
+      date=${date_ens},time=${time_ens},step=${step},
+      stream=${STREAM},type=fc,class=$CLASS,expver=${EXPVER},
+      levtype=ml,levelist=1/to/${LEVELS},
+      repres=gg,grid=${ngrid},gaussian=$gausstype,
+      param=${par},
+      resol=${RESOL_ENS_ERRORS},
+      number=1/to/${ENDANENS},
+      target="${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}"
+eor11
+
+done  # end do on parameters
+
+# Retrieve Geopotential at ml1 -> Orography for GH and RH Calculations #
+if [[ ! -f ${edir}/GH1_0001 ]] ; then
+  mars<<eor01
+    retrieve,
+      date=${andate},time=${anhour},step=0,
+      stream=oper,type=an,class=od,expver=0001,
+      levtype=ml,levelist=1,
+      grid=${ngrid},gaussian=$gausstype,
+      param=$z,number=0,
+      resol=${RESOL_ENS_ERRORS},
+      target="${edir}/GH1_0001"
+eor01
+fi
+
+# COMPUTE DERIVED FIELDS: GH,RH #
+rm -f ${edir}/ENS_${EXPVER}_R_${date_ens}_${ver_time}
+rm -f ${edir}/ENS_${EXPVER}_GH_${date_ens}_${ver_time}
+
+pert=0
+while [[ $pert -lt $ENDANENS ]] ; do 
+  pert=$((pert + 1))
+  rm -f  $WDIR/input
+  cp $edir/GH1_0001 $edir/input # Orography
+  for par in LNSP T Q ; do
+    mars<<eor10
+      read,
+        source="$edir/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}",
+        param=${par},number=${pert},
+        target="$edir/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time}"
+eor10
+    cat $edir/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time} >> $edir/input
+    rm -f $edir/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time}
+  done # par
+
+  $BINS/GH_RH $edir/input $edir/ENS_${pert}_${EXPVER}_R_${date_ens}_${ver_time} RH
+  cat ${edir}/ENS_${pert}_${EXPVER}_R_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_${EXPVER}_R_${date_ens}_${ver_time}
+  rm -f ${edir}/ENS_${pert}_${EXPVER}_R_${date_ens}_${ver_time}
+
+  $BINS/GH_RH $edir/input $edir/ENS_${pert}_${EXPVER}_GH_${date_ens}_${ver_time} GH
+  cat ${edir}/ENS_${pert}_${EXPVER}_GH_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_${EXPVER}_GH_${date_ens}_${ver_time}
+  rm -f ${edir}/ENS_${pert}_${EXPVER}_GH_${date_ens}_${ver_time}
+  rm -f  $edir/input
+done # pert
+
+#=======================================================================
+## Compute Statistics of ENDA forecast fields ##
+## ENS_EM => Ensemble Average; ENS_ES => Ensemble StdDev ##
+#=======================================================================
+
+rm -f ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+rm -f ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+for par in LNSP T U V VO Q O3 GH R ; do
+     
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} AVG
+
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} STD
+
+  cat ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+
+  cat ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+done # par
+
+#=======================================================================
+#   Save ENDA STATISTICS to MARS
+#=======================================================================
+
+grib2fdb -f ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+grib2fdb -f ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+exit

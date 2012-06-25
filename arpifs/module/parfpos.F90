@@ -29,12 +29,13 @@ SAVE
 !     JPOS3TH : Maximum number of pp. potential temperature levels
 !     JPOS3PV : Maximum number of pp. potential vorticity levels
 !     JPOS3S  : Maximum number of pp. eta levels
+!     JPOS3I  : Maximum number of pp. temperature levels
 !     JPOSSCVA: Maximum number of passive scalars
 !     JPOSVX2 : Maximum number of free gp/sp upper air fields or extra surface fields
-!     JPOSFSU : Maximum number of free gp/sp surface fields 
+!     JPOSFSU : Maximum number of free gp/sp surface fields
 !     JPOS3DF : Maximum number of 3D dynamic fields
 !     JPOS2DF : Maximum number of 2D dynamic fields
-!     JPOSDYN : Maximum number of dynamic fields 
+!     JPOSDYN : Maximum number of dynamic fields
 !     JPOSGHGFLX : Maximum number of post-processable greenhouse gases
 !     JPOSTRACFLX : Maximum number of post-processable tracers (used for diagnostics only)
 !     JPOSGRGFLX : Maximum number of post-processable reactive gases
@@ -62,6 +63,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOS3P=75
 INTEGER(KIND=JPIM), PARAMETER :: JPOS3H=127
 INTEGER(KIND=JPIM), PARAMETER :: JPOS3TH=75
 INTEGER(KIND=JPIM), PARAMETER :: JPOS3PV=75
+INTEGER(KIND=JPIM), PARAMETER :: JPOS3I=75
 INTEGER(KIND=JPIM), PARAMETER :: JPOS3S=JPOSLE
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSCVA=5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSGHG=3
@@ -75,9 +77,12 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO2=2*JPOSAERO
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAEROUT=8
 INTEGER(KIND=JPIM), PARAMETER :: JPOSUVP=2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSVX2=70
-! 15 + 1 (Soiltype) + 2 (Non-Hydro) + 4 (Modis-Albedo) + 3 (ocean T)
-INTEGER(KIND=JPIM), PARAMETER :: JPOSFSU=25
-INTEGER(KIND=JPIM), PARAMETER :: JPOSSGP=172+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSGRGFLX+5
+! 15 + 1 (Soiltype) +2 (lai) +2(runoff)
+! + 2 (Non-Hydro) + 4 (Modis-Albedo) + 3 (ocean T)
+! 14 = 5 + 2 Anton + 5 Philippe + 2 (direct SW)
+! + 5 for Tomas
+INTEGER(KIND=JPIM), PARAMETER :: JPOSFSU=28
+INTEGER(KIND=JPIM), PARAMETER :: JPOSSGP=172+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSGRGFLX+10+5+2+2+3+2+5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU
 INTEGER(KIND=JPIM), PARAMETER :: &
  & JPOS3DF=63+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSGRG+JPOSTRAC+JPOSERA40+JPOSNOGW &
@@ -87,3 +92,4 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF
 
 !     ------------------------------------------------------------------
 END MODULE PARFPOS
+

@@ -1,8 +1,7 @@
 MODULE YOMCMBDY
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE PARCMA
+USE PARKIND1 , ONLY : JPIM
+USE PARCMA   , ONLY : JPMXOCT, JPMXOTP
 
 IMPLICIT NONE
 
@@ -26,6 +25,7 @@ SAVE
 !         8     NCMESQN      I     ENTRY SQ. NO. 
 !         9     NCMPPP       R     VERTICAL COORDINATE REFERENCE 1
 !        11     NCMVAR       R     OBSERVED VARIABLE
+
 
 INTEGER(KIND=JPIM) :: NCMFBL            ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMVNM            ! ROBODY pk5int:varno@body
@@ -182,8 +182,7 @@ INTEGER(KIND=JPIM) :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
 !     --------  --------   ----                  -------
 !               NCMTORB      R     RADIANCE BIAS CORRECTION
 
-INTEGER(KIND=JPIM) :: NCMDEV2            &! ROBODY DATUM_EVENT2_t:event2@body     
- & (JPMXOCT,JPMXOTP)  
+INTEGER(KIND=JPIM) :: NCMDEV2(JPMXOCT,JPMXOTP) ! ROBODY DATUM_EVENT2_t:event2@body
 INTEGER(KIND=JPIM) :: NCMSYPC           ! ROBODY pk9int:ppcode@body
 INTEGER(KIND=JPIM) :: NCMTETII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
 INTEGER(KIND=JPIM) :: NCMTELTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body

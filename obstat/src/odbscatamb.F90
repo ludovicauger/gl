@@ -48,7 +48,7 @@ do jj=1,kindata
       if ((zu1.eq.pindef).or.(zv1.eq.pindef)) cycle
       zlat=podb(jj,irlat)
       zlon=podb(jj,irlon)
-      if ((zlat.eq.zlatprev .and. zlon.eq.zlonprev).or.llnew) then
+      if ((zlat.eq.zlatprev .and. zlon.eq.zlonprev .and. inum.lt.jpmaxnumwinds).or.llnew ) then
         llnew=.false.
         zlatprev=zlat
         zlonprev=zlon

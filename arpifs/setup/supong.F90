@@ -297,8 +297,8 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
   ! compute full level pressure
   CALL GPPREF( &
-   & 1        ,1        ,1        ,NFLEVG   ,VAH      , &
-   & VBH      ,ZALPH    ,ZPIH     ,ZPIF                 &
+   & 1        ,1        ,1        ,NFLEVG   , &
+   & ZALPH    ,ZPIH     ,ZPIF                 &
    & )  
 
   ! compute R, cp, kappa

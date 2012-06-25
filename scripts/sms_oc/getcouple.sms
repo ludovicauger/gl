@@ -24,11 +24,12 @@ SMSSUBDIR make
 %end
 %include <qsub.h>
 # QSUB -lT 200
-# QSUB -lM 200Mb 
-# QSUB -lV 50Mb
 
-[[ $ARCH = FUJITSU ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+[[ $ARCH = @(FUJITSU|fujitsu) ]] && TMPDIR=$MRFSDIR
 cd $TMPDIR
+
+
 
 %include <config.h>
 %include <rcp.h>
@@ -94,5 +95,5 @@ getoce -o $OCRES $temrel $salrel $icerel $polrel $levitus $grib $binary \
 
 %include <endt.h>
 
-
+%include <step2.h>
 

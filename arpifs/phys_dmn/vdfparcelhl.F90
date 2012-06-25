@@ -8,6 +8,7 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & KD      , PUPGENL , PUPGENN , &
                     & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE, &
                     & KSTEP, KFIRSTTIME, PFRACB)  
+
 !     ------------------------------------------------------------------
 
 !**   *VDFPARCELHL* - VERTICAL INTEGRATION FOR PARCEL ASCENT
@@ -430,7 +431,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
 
 
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     0,       KLEV,&
+     & ( KIDIA,    KFDIA,    KLON,     KLEV,&
      &   JK,&
      &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
 

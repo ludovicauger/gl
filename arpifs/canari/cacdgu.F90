@@ -5,15 +5,7 @@ SUBROUTINE CACDGU(KTASK,CDVAR,KNUM,PCHAMP,KPROMA,KLEN,KZD,KZF,PGELAM,PGELAT)
 !****
 !****   Auteur :      V.Casse   03/93
 !****-------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
- & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
-
-#ifdef DOC
+!***
 !*** But : Calcul des elements pour les moyennes, ecart-types et extrema
 !*** ---
 !*** Arguments d'entree   :
@@ -30,7 +22,13 @@ USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
 !*** ----------   la moyenne et le calcul de l'ecart-type ainsi que la
 !***              determination des extrema
 !****-------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
+ & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 

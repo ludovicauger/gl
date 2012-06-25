@@ -3,20 +3,6 @@ SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,&
  & PIX   ,PJY   ,PQX   ,PQY   ,&
  & POMVRL,POMVRM )  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LVERCOR
-USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
-USE YOMDYNA  , ONLY : LRWSDLW
-USE YOMDYN   , ONLY : LADVF    ,LADVFW
-USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
-USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
- & RLON0R   ,RHSUD    ,RMERCAT  ,&
- & RELONC   ,RELATC 
-USE YOMJFH   , ONLY : N_VMASS
-
 !**** *ELARCHE  -  semi-Lagrangian scheme:
 !                  research of (lat,lon) coordinates of the
 !                  origin point
@@ -118,6 +104,22 @@ USE YOMJFH   , ONLY : N_VMASS
 !                          (From P. Benard formulae)
 !    F. Vana   28-Apr-2009 small fix in Lambert/Stereo case
 !    K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!     -----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LVERCOR
+USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
+USE YOMDYNA  , ONLY : LRWSDLW
+USE YOMDYN   , ONLY : LADVF    ,LADVFW
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
+USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
+ & RLON0R   ,RHSUD    ,RMERCAT  ,&
+ & RELONC   ,RELATC 
+USE YOMJFH   , ONLY : N_VMASS
+
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE

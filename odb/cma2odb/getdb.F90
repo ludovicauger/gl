@@ -12,14 +12,14 @@ USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
- & NSTRO3, NLRAD, NRADAR, NPILOT, NDWLPCD
+ & NSTRO3, NLRAD, NRADAR, NPILOT, NDWLPCD, NSMOS, NTCWC
 USE yomct0 , only : LSCREEN, NCONF
-USE yomdimo, only : NACTIM
 USE yomobset_thsafe
 USE odbutil, only : ODB_getval
 USE odbmp, only : ODBMP_myproc
 USE odbshared, ONLY : UNDEFDB_actual
 USE context, only : mctx_debug_proc
+USE odbsort  , ONLY : keysort
 
 implicit none
 INTERFACE
@@ -43,18 +43,19 @@ INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 
 
 logical :: LLexecv(JPMAXSIMVIEWS)
-logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
+logical :: LLobsort, LLobsdist, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
-logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
-logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLSSMI, LLRADAR
+logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx, LLSUFGER
+logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLSSMI, LLRADAR, LLSMOS
+logical :: LLTCWV
 logical :: LLaeolusL2Bp, LLSCATT
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 character(len=len(cdretr)+20) clhook
 INTEGER(KIND=JPIM) :: ilen_clhook
-INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
+INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd, imxenkf
 INTEGER(KIND=JPIM) :: infotrace(10), iobstype, icodetype, isensor
-INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall, ipes
+INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall, ipes, ilink
 INTEGER(KIND=JPIM) :: iset, itslot, ifailmsg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -135,7 +136,8 @@ CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
 !-- Bail out from the first failure and try delayed initialization
 if (rc < 0) then
   imxupd = ODB_getval(ihandle, '$nmxupd')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion, imxupd)
+  imxenkf = ODB_getval(ihandle, '$nmxenkf')
+  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion, imxupd, imxenkf)
   ifailmsg = 1
   CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
 endif
@@ -196,24 +198,34 @@ if (kinfolen >= 2 .and. lenretr >= 11) then
   endif
 endif
 
+iall = MDIDB
 if (kinfolen >= 2 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'MWAVE_') then
     ihdr_min = kinfo(1)
     ihdr_max = kinfo(2)
+    if(kinfolen > 2)then
+      iall     = kinfo(3)
+    endif
   endif
 endif
 
-
 LLtarget_is_ECMA = .FALSE.
 LLobsort = .FALSE.
-iall = MDIDB
 if (kinfolen >= 3 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'OBSORT') then
     LLobsort = .TRUE.
+    ihdr_min = kinfo(1)
     iall = kinfo(3)
     LLtarget_is_ECMA = (iall > 1)
   endif
 endif
+
+LLobsdist = .FALSE.
+if (kinfolen >=2 .and. lenretr >= 7) then
+  if (cdretr(1:7) == 'OBSDIST') then
+    LLobsdist = .TRUE.
+  end if
+end if
 
 ipes = 0
 if (LLobsort .and. kinfolen >= 4 .and. lenretr >= 6) then
@@ -222,6 +234,15 @@ if (LLobsort .and. kinfolen >= 4 .and. lenretr >= 6) then
   endif
 endif
 
+ilink = 0
+if (LLobsdist .and. kinfolen >= 2 .and. lenretr >= 7) then
+  if (cdretr(1:7) == 'OBSDIST') then
+    ilink = kinfo(1)
+    ipes  = kinfo(2)
+  endif
+endif
+
+LLSUFGER     = cdretr == 'SUFGER'
 LLhop        = (lenretr == 3 .AND. cdretr == 'HOP')
 LLhoptl      = (lenretr == 5 .AND. cdretr == 'HOPTL')
 LLhopad      = (lenretr == 5 .AND. cdretr == 'HOPAD')
@@ -246,10 +267,14 @@ if (LLSATEM) then
   LLRAD1C = (icodetype == NGTHRB)
   LLREO3  = (icodetype == NSTRO3)
   LLSSMI  = (icodetype == NSSMI)
+  LLSMOS  = (icodetype == NSMOS)
+  LLTCWV  = (icodetype == NTCWC)
 else
   LLRAD1C = .FALSE.
   LLREO3  = .FALSE.
   LLSSMI  = .FALSE.
+  LLSMOS  = .FALSE.
+  LLTCWV  = .FALSE.
 endif
 LLaeolusL2Bp = ( LLhretr .AND. iobstype == NPILOT .AND. icodetype == NDWLPCD )
 LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
@@ -257,17 +282,25 @@ LLRADAR = (iobstype == NRADAR)
 
 LLskipthis = .FALSE.
 
+if (LLSUFGER) CALL preproc_SUFGER
+
 if (LLhopxx) then
   CALL preproc_hopxx()
 ELSEIF (LLhretr) then
   CALL preproc_hretr()
 ELSEIF (LLmkglobstab) then
-  if (kinfolen >= 1) LLexecv(2) = (kinfo(1) == 1)
+  if (kinfolen >= 1) then
+     LLexecv(2) = (kinfo(1) == 1)
+     LLexecv(3) = (kinfo(1) == 1)
+     LLexecv(4) = (kinfo(1) == 1)
+  endif
 ELSEIF (LLblack) then
   CALL preproc_black()
 endif
 
+!*AFwrite(0,*) 'getdb cdretr = ', cdretr, 'LLskipthis = ', LLskipthis, ' idctx = ', idctx
 if (.not. LLskipthis) then
+  
   CALL ctxgetdb(ihandle, idctx, 'CTX'//CLHOOK(1:ilen_clhook), &
    & LLexecv,  iexecv, &
    & kset, ktslot, kpoolno, iobstype, icodetype, isensor, &
@@ -279,10 +312,27 @@ if (.not. LLskipthis) then
 
   if (kinfolen > 0) kinfo(:) = 0
 
+!*AF  write(0,*) 'getdb cdretr =', cdretr, ' kret = ', kret
   if (kret > 0) then
+!*AF    write(0,*) 'LLhopxx = ', LLhopxx, ' LLhretr = ', LLhretr, ' LLobsort = ', LLobsort, &
+!*AF              ' LLobsdist ', LLobsdist, ' LLobs_boxes =', LLobs_boxes, ' LLmkglobstab = ', LLmkglobstab, &
+!*AF              'LLblack = ', LLblack
     CACTIVERETR = cdretr
     LACTIVERETR = .TRUE.
-    if (LLhopxx) then
+    IF (LLobsdist .and. ilink==1) then ! ilink = 1 for CCMA in minimization not for ECMA in 1st traj.
+!*AF    write(0,*) 'Call to postproc_obsdist to compute new links'
+!-- Special cases: CCMA ==> CCMA or
+!                  ECMA ==> ECMA (redistribute)
+      CALL postproc_obsdist()
+!*AF dont know if this is necessary ; dne in xchangedatadist
+!*AF      if ((cdretr /= 'OBSDIST').or.(L_canari.and.(cdretr /= 'OBSDIST'))) then
+!*AF        itmp = index(cdretr,'_')
+!*AF        if (itmp > 0) THEN
+!*AF          CACTIVERETR = '@'//cdretr(itmp+1:)
+!*AF          LACTIVERETR = .TRUE.
+!*AF        endif
+!*AF      endif
+    elseif (LLhopxx) then
 !-- HOP, HOPTL and HOPAD
       CALL postproc_hopxx()
     ELSEIF (LLhretr) then
@@ -369,33 +419,54 @@ SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HOPXX',0,ZHOOK_HANDLE)
-LLexecv(3:10) = .FALSE.
+LLexecv(3:) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sat_atovs'
+  LLexecv(12) = .TRUE.   ! for 'sathdr_cloud_sink'
+  LLexecv(13) = .TRUE.   ! for 'sathdr_co2_sink'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sat_satob'
 else if (LLLRAD) then
   LLexecv(5) = .TRUE.   ! for 'sat_lrad'
 else if (LLSSMI) then
   LLexecv(6) = .TRUE.   ! for 'sat_ssmi'
+  LLexecv(11) = .TRUE.  ! for 'satbody_ssmi'
 else if (LLRADAR) then
   LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
 else if (LLREO3) then
   LLexecv(9) = .TRUE.   ! for 'ak_reo3_body'
   LLexecv(10) = .TRUE.   ! for 'get_soe_reo3'
+else if (LLSMOS) then
+  LLexecv(11) = .TRUE.  ! for 'sat_smos'
 endif
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
+
+SUBROUTINE preproc_SUFGER()
+implicit none
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_SUFGER',0,ZHOOK_HANDLE)
+LLexecv(3:) = .FALSE.
+if (LLSSMI) then
+  LLexecv(3) = .TRUE.   ! for 'sufger_allsky'
+else if(LLRAD1C .OR. LLTCWV) THEN
+  LLexecv(4) = .TRUE.   ! for 'sufger_sat'
+endif
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_SUFGER',1,ZHOOK_HANDLE)
+END SUBROUTINE preproc_SUFGER
+
 
 SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:14) = .FALSE.
+LLexecv(3:) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
   LLexecv(13) = .TRUE.   ! for 'satbody_screen_atovs'
+  LLexecv(15) = .TRUE.   ! for 'sathdr_screen_co2_sink'
+  LLexecv(16) = .TRUE.   ! for 'sathdr_screen_cloud_sink'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLREO3) then
@@ -484,6 +555,81 @@ IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_BLACK',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_black
 
 
+SUBROUTINE postproc_obsdist()
+implicit none
+REAL(KIND=JPRB)              :: ZHOOK_HANDLE
+real(kind=JPRB), allocatable :: hdr_linkoffset(:), index_seqnos(:,:)
+integer(kind=JPIM)           :: i, distribid, nb_distribid
+integer(kind=JPIM)           :: ikey, iret
+
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBSDIST',0,ZHOOK_HANDLE)
+
+IF (cdretr == 'OBSDIST_INDEX') then
+!*AF  write(0,*) 'In postproc_obsdist for OBSDIST_INDEX computation of hdr links'
+! Note: SATHDR now contains the result of the query 'obsort_hdr2body'
+  if (NROWS_SATHDR /= NROWS_ROBSU) then
+    write(0,*)'Warning *** POSTPROC_OBSDIST NROWS_SATHDR /= NROWS_ROBSU', NROWS_SATHDR, NROWS_ROBSU
+  else if (NROWS_SATHDR /= 0) then ! if null then empty for this set of pools
+!*AF   write(0,*) 'NROWS_SATHDR = ', NROWS_SATHDR, 'NROWS_ROBSU = ', NROWS_ROBSU 
+!*AF   write(0,*) 'SATHDR(', i, 'MDB_DISTRIBID_AT_HDR = ', SATHDR(:, MDB_DISTRIBID_AT_HDR)
+   nb_distribid = MAXVAL(SATHDR(1:NROWS_SATHDR, MDB_DISTRIBID_AT_HDR))
+!*AF   write(0,*) 'There are ', nb_distribid, ' seqnos values in hdr table'
+!*AF-15/12/09   allocate(hdr_linkoffset(nb_distribid))
+!*AF-15/12/09   hdr_linkoffset(:) = 0
+   call alloc_hdr2body(nb_distribid, 0)
+   do i=1, nb_distribid
+     MLNKH2B(i) = 0
+   end do
+! compute hdr.offset
+   do i=1, NROWS_SATHDR
+    distribid = SATHDR(i, MDB_DISTRIBID_AT_HDR)
+    SATHDR(i, NCOLS_SATHDR+1) = MLNKH2B(distribid) 
+!*AF    write(0,*) ' distribid = ', distribid, 'SATHDR(',i,'NCOLS_SATHDR+1', NCOLS_SATHDR+1, ' = ',  MLNKH2B(distribid)
+    MLNKH2B(distribid) = MLNKH2B(distribid) + 1
+!*AF-15/12/09    SATHDR(i, NCOLS_SATHDR+1) = hdr_linkoffset(distribid)   ! NCOLS_SATHDR+1 i.e. we have one ghost column for SATHDR 
+!*AF-15/12/09     write(0,*) ' distribid = ', distribid, 'SATHDR(',i,'NCOLS_SATHDR+1', NCOLS_SATHDR+1, ' = ', hdr_linkoffset(distribid)
+!*AF-15/12/09     hdr_linkoffset(distribid) = hdr_linkoffset(distribid) + 1
+   end do
+!*AF-15/12/09    deallocate(hdr_linkoffset)
+   ikey = MDBONM + 1 ! because SATHDR starts from 0 
+   CALL keysort(iret, SATHDR, NROWS_SATHDR, key=ikey) ! sort SATHDR by seqno
+   allocate(index_seqnos(NROWS_ROBSU,2))  ! first column is seqno and 2nd column is idx
+   do i=1, NROWS_ROBSU
+      index_seqnos(i, 1) = ROBSU(i, MDBONM)
+   enddo
+!  write(0,*) 'index_seqnos = ', MDBONM, NROWS_ROBSU
+   index_seqnos(:, 2) = (/ (i, i=1, NROWS_ROBSU) /)
+   ikey =  1
+   CALL  keysort(iret, index_seqnos, NROWS_ROBSU, key=ikey)
+   do i=1, NROWS_ROBSU
+!*AF     write(0,*) i, 'ROBSU(index_seqnos(i,2), MLNK_INDEX2HDR(1)) = ', index_seqnos(i,2), &
+!*AF     MLNK_INDEX2HDR(1), SATHDR(i, NCOLS_SATHDR+1), 'tslot = ', &
+!*AF     ROBSU(index_seqnos(i,2), MDB_TSLOT_AT_INDEX),  'seqno = ',&
+!*AF     ROBSU(index_seqnos(i,2), MDBONM), SATHDR(i, MDBONM)
+     ROBSU(index_seqnos(i,2), MLNK_INDEX2HDR(1)) = SATHDR(i, NCOLS_SATHDR+1) ! set offset (changed due to redistribution)
+     
+!    ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
+   end do 
+!*AF   write(0,*) 'END of GETDB:POSTPROC_OBSDIST'
+   deallocate(index_seqnos)
+!*AF-15/12/09   call dealloc_hdr2body()
+if (associated(MLNKH2B)) then
+  deallocate(MLNKH2B)
+  nullify(MLNKH2B)
+endif
+   
+! ROBSU will be sorted by timeslot and MLNK_INDEX2HDR in putatdb
+  end if
+!*AFwrite(0,*) 'End of GETDB:POSTPROC_OBSDIST if OBSDIST_INDEX'
+END IF
+!*AF Free SATHDR 
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBSDIST',1,ZHOOK_HANDLE)
+END SUBROUTINE postproc_obsdist
+
 SUBROUTINE postproc_obsort()
 USE yomdb, ONLY : L_canari
 implicit none
@@ -555,6 +701,16 @@ if (cdretr == trim(maxobsort)//'HDR') then
     ENDDO
   ENDDO
 
+!*AF  imxenkf = ODB_getval(ihandle, '$nmxenkf')
+!*AF  DO jup=1,imxenkf
+!*AF    DO JLOOP=1,NROWS_ROBSU
+!*AF      ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+!*AF      ROBSU(jloop, MLNK_HDR2ENKF(1,jup)) = 0
+!*AF      ROBSU(jloop, MLNK_HDR2ENKF(2,jup)) = ILEN
+!*AF    ENDDO
+!*AF  ENDDO
+
+
   CALL dealloc_hdr2body()
 
 ELSEIF (cdretr == trim(maxobsort)//'INDEX') then
@@ -562,6 +718,49 @@ ELSEIF (cdretr == trim(maxobsort)//'INDEX') then
     ROBSU(JLOOP, MLNK_INDEX2HDR(1)) = 0
 !   ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
   ENDDO
+
+ELSEIF (cdretr == 'OBSORT_RADIANCE') then
+  LLsafe = (MLNK_RADIANCE2ALLSKY(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_RADIANCE2ALLSKY(1)) = 0
+!     ROBSU(JLOOP, MLNK_RADIANCE2ALLSKY(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+
+  LLsafe = (MLNK_RADIANCE2SURFEMISS(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_RADIANCE2SURFEMISS(1)) = 0
+!     ROBSU(JLOOP, MLNK_RADIANCE2SURFEMISS(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+
+  LLsafe = (MLNK_RADIANCE2CO2_SINK(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_RADIANCE2CO2_SINK(1)) = 0
+!     ROBSU(JLOOP, MLNK_RADIANCE2CO2_SINK(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+
+  LLsafe = (MLNK_RADIANCE2CLOUD_SINK(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_RADIANCE2CLOUD_SINK(1)) = 0
+!     ROBSU(JLOOP, MLNK_RADIANCE2CLOUD_SINK(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+
+  if (LLtarget_is_ECMA) then
+  LLsafe = (MLNK_RADIANCE2IASI(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_RADIANCE2IASI(1)) = 0
+!     ROBSU(JLOOP, MLNK_RADIANCE2IASI(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+  endif
 
 ELSEIF (cdretr == 'OBSORT_SAT') then
   LLsafe = (MLNK_SAT2ATOVS(1) /= UNDEFDB_actual)
@@ -609,6 +808,13 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
 !       ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
       ENDDO
     ENDIF
+    LLsafe = (MLNK_SAT2SMOS(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2SMOS(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2SMOS(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
     LLsafe = (MLNK_SAT2SSMI(1) /= UNDEFDB_actual)
     IF (LLsafe) THEN
       DO JLOOP=1,NROWS_ROBSU
@@ -623,6 +829,57 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
 !       ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
       ENDDO
     ENDIF
+  endif
+
+ELSEIF (cdretr == 'OBSORT_ALLSKY') then
+  if (.not. LLtarget_is_ECMA) then
+!== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
+      LLsafe = (MLNK_ALLSKY2ALLSKY_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_ALLSKY2ALLSKY_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_ALLSKY2ALLSKY_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
+      ! Note: SATHDR now contains the result of the query 'obsort_hdr2allsky_body'
+      ! Also: Safeguard against the possibility that obsort_hdr2allsky_body.sql will NEVER be executed
+      LLsafe = associated(SATHDR) 
+      LLsafe = LLsafe .and. (MLNK_ALLSKY2ALLSKY_BODY(1) /= UNDEFDB_actual)
+      LLsafe = LLsafe .and. (MLNK_ALLSKY2ALLSKY_BODY(2) /= UNDEFDB_actual)
+      if (LLsafe) then
+         CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+         DO JLOOP=1,NROWS_ROBSU
+            ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+            ROBSU(JLOOP, MLNK_ALLSKY2ALLSKY_BODY(1)) = 0
+            ROBSU(JLOOP, MLNK_ALLSKY2ALLSKY_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+         ENDDO
+         CALL dealloc_hdr2body()
+      endif
+  endif
+ELSEIF (cdretr == 'OBSORT_SURFEMISS') then
+  if (.not. LLtarget_is_ECMA) then
+!== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
+      LLsafe = (MLNK_SURFEMISS2SURFEMISS_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_SURFEMISS2SURFEMISS_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_SURFEMISS2SURFEMISS_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
+! Note: SATHDR now contains the result of the query 'obsort_hdr2surfemiss_body'
+! Also: Safeguard against the possibility that obsort_hdr2surfemiss_body.sql will NEVER be executed
+      LLsafe = associated(SATHDR)
+      LLsafe = LLsafe .and. (MLNK_SURFEMISS2SURFEMISS_BODY(1) /= UNDEFDB_actual)
+      LLsafe = LLsafe .and. (MLNK_SURFEMISS2SURFEMISS_BODY(2) /= UNDEFDB_actual)
+      if (LLsafe) then
+         CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+         DO JLOOP=1,NROWS_ROBSU
+            ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+            ROBSU(JLOOP, MLNK_SURFEMISS2SURFEMISS_BODY(1)) = 0
+            ROBSU(JLOOP, MLNK_SURFEMISS2SURFEMISS_BODY(2)) = ILEN ! Note: Here we do NOT have unchanged
+         ENDDO
+         CALL dealloc_hdr2body()
+      endif
   endif
 
 ELSEIF (cdretr == 'OBSORT_SATHDR') then
@@ -847,8 +1104,6 @@ i = 0
 icount = 0
 do j=1,krows
   iobstype = ROBSU(j,MDBOTP)
-! icodetype = ROBSU(j,MDBOCH)
-! icodetype = IBITS(icodetype, NCDTBP, NCDTOC)
   icodetype = ROBSU(j,MDB_CODETYPE_AT_HDR)
   if (iobstype == NSATEM .and. icodetype == NGTHRB) THEN
     iseqno_robsu = ROBSU(j,MDBONM)

@@ -5,10 +5,9 @@ MODULE QAMCOK
 !     RCOEFK : coefficients de rejet pour les differents controles
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE PARDIMO
-USE QAPAVU
+USE PARKIND1, ONLY : JPRB
+USE PARDIMO,  ONLY : JPNOTP
+USE QAPAVU,   ONLY : JPNVX
 
 IMPLICIT NONE
 

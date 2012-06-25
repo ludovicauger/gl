@@ -1,0 +1,75 @@
+:
+#rebuild_ifs              version:  20100716
+set  -euxv
+
+#=======================================================================
+#
+#     Script rebuild_ifs
+#     ------------------
+#
+#     Purpose     : Rebuild the IFS executable if the blacklist has changed
+#     -------       or if a rebuild is forced by XCDP
+#
+#     Usage       : rebuild_ifs
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+#=======================================================================
+#   Force a rebuild if SMS variable FORCE_REBUILD is set to true
+#=======================================================================
+
+lforce_rebuild=%FORCE_REBUILD:false%
+
+#=======================================================================
+#   If the blacklist has changed since the previous cycle, the IFS
+#   absolute binary must be remade
+#=======================================================================
+
+bl_changed=false
+back=$PERIOD_4D
+if [[ $IFSMODE = early_delivery  &&  $STREAM = DA ]] ; then
+  back=$ED_PERIOD
+fi
+prevtime=$(newdate  $BASETIME  -$back)
+oldwdir=$(NEWWDIR -$back)
+CHECK_DIR $oldwdir
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  [[ -f $oldwdir/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $oldwdir/bl_data_sel
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+
+  diff  $WDIR/bl_data_sel  $oldwdir/bl_data_sel  ||  bl_changed=true
+fi
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  [[ -f $oldwdir/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $oldwdir/monthly_bl_mon_monit.b
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $oldwdir/monthly_bl_mon_monit.b  || \
+        bl_changed=true
+fi
+
+#=======================================================================
+#   Rebuild the IFS executable
+#=======================================================================
+
+
+if [[ $bl_changed = true || $lforce_rebuild = true || ! -f $oldwdir/Blacklist ]] ; then
+    mkabs_black
+    mkabs_an
+  else
+    cp $oldwdir/Blacklist $WDIR/Blacklist
+  fi
+
+exit

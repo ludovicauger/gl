@@ -5,6 +5,7 @@ SUBROUTINE SURFEXCDRIVERSAD_CTL( &
  & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV5, PVMLEV5 , PTMLEV5, PQMLEV5, PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
@@ -82,6 +83,7 @@ USE VEVAPSAD_MOD
 !    M. Janiskova  10/04/2006 Calls for AD surface routines
 !    G. Balsamo    10/07/2006 Add soil type
 !    M. Janiskova  21/05/2007 clean-up of roughness length initialization
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 
 !  INTERFACE: 
 
@@ -100,7 +102,9 @@ USE VEVAPSAD_MOD
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    LOW VEGETATION COVER                          -  
-!      PCVH     :    HIGH VEGETATION COVER                         -  
+!      PCVH     :    HIGH VEGETATION COVER
+!      PLAIL    :    LAI of low vegetation
+!      PLAIH    :    LAI of High vegetation                       -  
 
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
@@ -213,7 +217,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:)
@@ -442,6 +448,7 @@ DO JTILE=1,KTILES
   
   CALL VSURFS(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
    & KTVL,KTVH,&
+   & PLAIL, PLAIH,&
    & PTMLEV5  ,PQMLEV5 ,PAPHMS5 ,&
    & PTSKTI5(:,JTILE)  ,PWSAM1M5,PTSAM1M5,KSOTY,&
    & ZSRFD5, ZRAQTI5(:,JTILE) , ZQSATI5(:,JTILE),&
@@ -748,6 +755,7 @@ DO JTILE=KTILES,1,-1
   ELSE
     CALL VSURFSAD(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
      & KTVL,KTVH,&
+     & PLAIL, PLAIH,&
      & PTMLEV5  ,PQMLEV5 ,PAPHMS5 ,&
      & PTSKTI5(:,JTILE)  ,PWSAM1M5,PTSAM1M5 , KSOTY,&
      & ZZSRFD5(:,JTILE),  ZRAQTI5(:,JTILE)  , ZQSATI5(:,JTILE),&

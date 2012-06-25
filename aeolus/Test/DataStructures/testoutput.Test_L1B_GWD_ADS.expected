@@ -26,7 +26,7 @@ Output to stdout was:
 ==> size(GWD_ADS%Meas_GWD) = 67 [printing first and last one]
  GWD_ADS%Meas_GWD(01)%...
  ...%Mie_Meas_GWD
- ...%Water_Surface                   =  F
+ ...%Surface                         = Surface_undefined
  ...%Ground_Wind_Detected            =  F
  ...%Ground_Bin_Properties( 1 )%...
  ...%Ground_Bin_Num  = [missing]    
@@ -69,10 +69,10 @@ Output to stdout was:
  ...%FWHM_Weight     = [missing]    
  ENDREALACC
  REALACC(12)
- ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ...%Ground_Bin_Thickness_Above_DEM  = [missing]
  ENDREALACC
  ...%Rayleigh_Meas_GWD
- ...%Water_Surface                   =  F
+ ...%Surface                         = Surface_undefined
  ...%Ground_Wind_Detected            =  F
  ...%Ground_Bin_Properties( 1 )%...
  ...%Ground_Bin_Num  = [missing]    
@@ -115,11 +115,11 @@ Output to stdout was:
  ...%FWHM_Weight     = [missing]    
  ENDREALACC
  REALACC(12)
- ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ...%Ground_Bin_Thickness_Above_DEM  = [missing]
  ENDREALACC
  GWD_ADS%Meas_GWD(67)%...
  ...%Mie_Meas_GWD
- ...%Water_Surface                   =  F
+ ...%Surface                         = Surface_undefined
  ...%Ground_Wind_Detected            =  F
  ...%Ground_Bin_Properties( 1 )%...
  ...%Ground_Bin_Num  = [missing]    
@@ -162,10 +162,10 @@ Output to stdout was:
  ...%FWHM_Weight     = [missing]    
  ENDREALACC
  REALACC(12)
- ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ...%Ground_Bin_Thickness_Above_DEM  = [missing]
  ENDREALACC
  ...%Rayleigh_Meas_GWD
- ...%Water_Surface                   =  F
+ ...%Surface                         = Surface_undefined
  ...%Ground_Wind_Detected            =  F
  ...%Ground_Bin_Properties( 1 )%...
  ...%Ground_Bin_Num  = [missing]    
@@ -208,7 +208,7 @@ Output to stdout was:
  ...%FWHM_Weight     = [missing]    
  ENDREALACC
  REALACC(12)
- ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ...%Ground_Bin_Thickness_Above_DEM  = [missing]
  ENDREALACC
  GWD_ADS%... (continued)
  REALACC(12)

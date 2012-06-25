@@ -1,13 +1,5 @@
 SUBROUTINE SUAFN
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULNAM
-USE YOMAFN
-
-#ifdef DOC
-
 !**** *SUAFN*  - INITIALIZE ARPEGE FIELD DESCRIPTORS
 
 !     PURPOSE.
@@ -55,7 +47,12 @@ USE YOMAFN
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULNAM
+USE YOMAFN
 
 IMPLICIT NONE
 

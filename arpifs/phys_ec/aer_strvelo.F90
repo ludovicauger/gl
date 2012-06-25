@@ -1,11 +1,11 @@
 SUBROUTINE AER_STRVELO &
-  &( KIDIA , KFDIA  , KLON   , KLAT   , KLEV  , &
+  &( KLAT   , KLEV  , &
   &  PT    , PFPATH , PR2SO4 , PDENSO4, PCONHS4, &
   &  PRNLOG, PRSTDEV, PRMODRA, &
   &  PVSHS4A )
 
 !*** *AER_STRVELO* - MASS-WEIGHTED SEDIMENTATION VELOCITY
-!   
+
 !**   INTERFACE.
 !     ----------
 !          *AER_STRVELO* IS CALLED FROM *AER_STRAERO*.
@@ -34,7 +34,6 @@ SUBROUTINE AER_STRVELO &
 ! OUTPUT
 ! ------
 !   PVSHS4A: mass weighted sedimentation velocity (cm/sec) 
-!    
 !------------------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPRB , JPIM
@@ -47,7 +46,6 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA,KFDIA, KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KLAT,KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PT(KLAT,KLEV)     , PFPATH(KLAT,KLEV)

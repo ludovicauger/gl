@@ -103,7 +103,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCMALEN
 
 !-----------------------------------------------------------------------
 
-CHARACTER (LEN = 1) :: CL_1H = ' '
+!CHARACTER (LEN = 1) :: CL_1H = ' '
 
 INTEGER(KIND=JPIM) :: itime(8)
 

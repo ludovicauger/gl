@@ -1,0 +1,57 @@
+%manual
+DESCRIPTION
+
+  pre1crad_iasi - Preprocess IASI level 1C radiances
+
+DEPENDS ON
+
+  family obs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT %CPUTIME%
+# QSUB -lt %CPUTIME%
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/pre1crad_screen  <<\_eof_pre1crad_screen
+%include <pre1crad_screen>
+_eof_pre1crad_screen
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Single processor part of observation preparation, level 1c
+#========================================================================
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
+pre1crad_screen -i iasi -n %TASKNO% 
+
+%include <endt.h>
+%include <step2.h>

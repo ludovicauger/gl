@@ -1,5 +1,5 @@
 :
-#ma_get_ana     version:  19981113   
+#ma_get_ana     version:  20100716   
 set  -euxv
 
 #================================================================
@@ -113,7 +113,7 @@ do
     ret,
      stream=amap,origin=lfpw,date=$IYYYYMMDD,time=$IHH,
      levtype=ml,grid=av,resol=av,
-     levelist=1/to/40,param=130/138/133/152/155,
+     levelist=1/to/$LEVELS,param=130/138/133/152/155,
      target="${OUTDIR}/${ANA_CENTRE}_ana_${IYYYYMMDDHH}"
 EOF
   else
@@ -151,7 +151,7 @@ if [ "$ANA_CENTRES" != "mfr" ] ; then
   RETRIEVE,PARAM=$PARSH,LEVTYPE=PL,LEVELIST=$LEV,REPRES=SH,RES=$RES,
    DATE=$IYYYYMMDD,TIME=$IHH,STEP=0,
    GRID=$GRID,GAUSSIAN=REDUCED,
-   CLASS=OD,TYPE=$ANTYPE,STREAM=DA,EXPVER=1,
+   CLASS=OD,TYPE=$ANTYPE,STREAM=DA,EXPVER=$INIEXPVER,
    TARGET="ecplsh_ana_temp"
 EOF1
 
@@ -161,7 +161,7 @@ EOF1
   cat >> dirs_ecpl << EOF2
   RETRIEVE,PARAM=$PARGG,LEVTYPE=PL,LEVELIST=$LEV,REPRES=GG,RES=OFF,
    DATE=$IYYYYMMDD,TIME=$IHH,STEP=0,
-   CLASS=OD,TYPE=$ANTYPE,STREAM=DA,EXPVER=1,
+   CLASS=OD,TYPE=$ANTYPE,STREAM=DA,EXPVER=$INIEXPVER,
    TARGET="ecplgg_ana_temp"
 EOF2
 

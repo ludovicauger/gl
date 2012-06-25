@@ -1,4 +1,3 @@
-
 /* odbi_direct_main.c */
 
 /* Note: This is a common code with odbi_client_main.c 
@@ -497,9 +496,9 @@ main(int argc, char *argv[])
 	    errflg = -3;
 	    goto finish;
 	  }
-	
-	  while ((rc = ODBI_fetchrow_array(q, &nrows, &ncols, 
-					   &data[is_binary], bufsize)) > 0) {
+	  nrows=-1;
+	  rc = ODBI_fetchonerow_array(q, &nrows, &ncols,&data[is_binary], bufsize);
+	  while ( rc > 0) {
 	    total_rows += nrows;
 	    if (is_binary) {
 	      data[0] = rc; /* Note: the actual data length information at the beginning */
@@ -523,7 +522,9 @@ main(int argc, char *argv[])
 	      } /* for (jrow=0; jrow<nrows; jrow++) */
 	    } /* if (is_binary) ... else ... */
 	    fflush(fp_data);
-	  } /*  while ((rc = ODBI_fetchrow_array(...))) */
+	    nrows=-1;
+	    rc = ODBI_fetchonerow_array(q, &nrows, &ncols,&data[is_binary], bufsize);
+	  } /*  while ((rc = ODBI_fetchonerow_array(...))) */
 
 	  ntot = total_rows;
 	  if (is_binary) {
@@ -536,7 +537,7 @@ main(int argc, char *argv[])
 
 	  if (rc < 0) {
 	    fprintf(stderr,
-		    "***Error: Unable to fetchrow_array: rc=%d, bufsize=%d, nrows=%d, ncols=%d, total_rows=%d\n",
+		    "***Error: Unable to fetchonerow_array: rc=%d, bufsize=%d, nrows=%d, ncols=%d, total_rows=%d\n",
 		    rc, bufsize, nrows, ncols, total_rows);
 	    errflg = -4;
 	    goto finish;

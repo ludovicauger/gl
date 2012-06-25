@@ -49,11 +49,14 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !      07-Oct-2008 J. de Kloe make integer conversion explicit to prevent
   !                             warnings with gfortran
   !      07-Nov-2008 J. de Kloe updated to Dorits L1B product version 5.00
-  !
+  !      15-Jun-2009 J. de Kloe added Nan/Inf checks in Read_Obs_Alt_Bin_PCD
+  !                             to prevent these conditions to enter a numerical
+  !                             calculation (which causes reporting of errors 
+  !                             at the NEC machine at MF)
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i8_, real2txt
+  USE Numerics, only: i8_, real2txt, is_NaN, is_NegInf, is_PosInf
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime, &
                               read_DateTime_from_bin_file, &
@@ -481,8 +484,16 @@ contains
     Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A         = value_FAdoxy
 
     ! exception: define -1 to be missing for this item
-    if ( abs(value_FAdoxy-missing_snr_ratio) .lt. delta) &
-         Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A = missing_indicator_FAdoxy
+    if ( is_NaN(value_FAdoxy)    .or. &
+         is_PosInf(value_FAdoxy) .or. &
+         is_NegInf(value_FAdoxy)      ) then
+       ! fill as missing
+       Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A = missing_indicator_FAdoxy
+    else
+       if ( abs(value_FAdoxy-missing_snr_ratio) .lt. delta) &
+            ! fill as missing
+            Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A = missing_indicator_FAdoxy
+    end if
 
     ! read Rayleigh_Signal_to_Noise_Ratio_Channel_B
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -490,8 +501,16 @@ contains
     Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B         = value_FAdoxy
 
     ! exception: define -1 to be missing for this item
-    if ( abs(value_FAdoxy-missing_snr_ratio) .lt. delta) &
-         Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B = missing_indicator_FAdoxy
+    if ( is_NaN(value_FAdoxy)    .or. &
+         is_PosInf(value_FAdoxy) .or. &
+         is_NegInf(value_FAdoxy)      ) then
+       ! fill as missing
+       Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B = missing_indicator_FAdoxy
+    else
+       if ( abs(value_FAdoxy-missing_snr_ratio) .lt. delta) &
+            ! fill as missing
+            Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B = missing_indicator_FAdoxy
+    end if
 
   end subroutine Read_Obs_Alt_Bin_PCD
     !  #]

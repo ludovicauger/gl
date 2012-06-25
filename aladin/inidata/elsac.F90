@@ -42,7 +42,7 @@ SUBROUTINE ELSAC
 !                   98-12-02 C.Fischer read initial data only if desired
 !       R. El Khatib 99-04-07 ELSRWBUF => ELSWA3
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!----------------------------------------------------------------------
+!     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -54,6 +54,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
 
+!     ----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC
@@ -61,18 +63,22 @@ INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC
 LOGICAL :: LLCOPY_3_TO_7, LLEDF, LLENMI, LLFIRST, LLINIT, LLREAD_INITIAL_DATA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ----------------------------------------------------------------------
+
 #include "elsin.intfb.h"
 #include "elsirf.intfb.h"
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
 #include "sp7to3.intfb.h"
 #include "upspec.intfb.h"
-!----------------------------------------------------------------------
+
+!     ----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
+!     ----------------------------------------------------------------------
 
 !*    1. Save coupling values needed for classical temporal loop
 !    -------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 IF (LECOBI) THEN
   IEFLS=NEFLSS
   NEFLSS=NEFLS
@@ -185,5 +191,6 @@ IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
   CALL SP7TO3
 ENDIF
 
+!     ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSAC

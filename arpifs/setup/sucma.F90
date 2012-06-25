@@ -1,4 +1,4 @@
-SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
+SUBROUTINE SUCMA(KMDI)
 
 !**** SUBROUTINE SUCMA - SETUP CMA FORMAT
 
@@ -12,10 +12,8 @@ SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
 !**   INTERFACE
 !     ---------
 
-!        CALL SUCMA(LDINCREM,LDCANARI,KMDI)
+!        CALL SUCMA(KMDI)
 !     WHERE:
-!           LDINCREM = INCREMENTAL SWITCH
-!           LDCANARI = CANARI (FRENCH OI) SWITCH
 !           KMDI     = MISSING IND.
 
 !        SUCMA IS CALLED BY
@@ -47,15 +45,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-LOGICAL                          :: LDINCREM ! Argument NOT used
-LOGICAL                          :: LDCANARI ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMDI 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sucmaf.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUCMA',0,ZHOOK_HANDLE)
-CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
+CALL SUCMAF(KMDI)
 !*
 !-----------------------------------------------------------------------
 

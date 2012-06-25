@@ -55,18 +55,19 @@ USE YOMGEM   , ONLY : NGPTOT_CAP
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LOUTPUT  ,LMPDIAG
 USE YOMLEG   , ONLY : RMU
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IGL, IGL1, IGL2, IGLOFF, IPROCB, JA, JB, JGL, I_K
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     Declarations
-
-!      -----------------------------------------------------------------
-!     Extension  to the E ZONE
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEZONE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!     Extension  to the E ZONE
 DO JB=1,NPRGPEW
   DO JGL=NDGSAG,NDGLG+NPRGPNS-1
     NDLUNL(JGL,JB)   = 0
@@ -132,5 +133,6 @@ IF (LOUTPUT.AND.LMPDIAG) THEN
   WRITE(UNIT=NULOUT,FMT='('' '')')
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEZONE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEZONE

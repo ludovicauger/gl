@@ -157,6 +157,7 @@ IF (LECMWF) THEN
   ELSEIF (NCONF/100==0 .AND. LJCDFI) THEN  ! 12h span by default
     NSTDFI = NINT( 6.0_JPRB * 3600.0_JPRB / RTDFI )
     IF (NSTDFI>NSTOP/2) NSTDFI=NSTOP/2     ! for outer loop in 6h 4D-Var
+    NSUBDFI=NSTOP/(2*NSTDFI)
   ELSE
     NSTDFI = NSTOP/2
   ENDIF
@@ -301,8 +302,8 @@ ELSE
 ENDIF
 
 WRITE(NULOUT,'('' '')')
-
 WRITE(NULOUT,'('' RDFIS = '',/,(10E11.3E2))') RDFIS
+WRITE(NULOUT,*)'SUDFI: NSTOP,NSTDFI,NSUBDFI=',NSTOP,NSTDFI,NSUBDFI
 
 !     ------------------------------------------------------------------
 

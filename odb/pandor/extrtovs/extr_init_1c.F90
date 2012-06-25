@@ -146,7 +146,8 @@ implicit none
 !-------------------------------------------------------
   inbo = 0; iseq = 0
   do jobs=1, INBOBS
-    isatid=ROBHDR(jobs,MDB_IDENT_AT_HDR)
+!*AF    isatid=ROBHDR(jobs,MDB_IDENT_AT_HDR)
+    isatid=ROBHDR(jobs,MDB_SATID_AT_SAT)
     do jsa = 1, NBSAT
       if ( isatid == NTSAT(jsa) ) NTNBOBSAT(jsa) = NTNBOBSAT(jsa) + 1
     enddo

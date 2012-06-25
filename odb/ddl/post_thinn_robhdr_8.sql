@@ -16,19 +16,20 @@ CREATE VIEW post_thinn_robhdr_8 AS
          time,                         // r/o
 //       obschar,                      // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type@hdr,          // r/o
          obstype,                      // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
-         event1  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
+         report_event1  UPDATED,              // possibly updated (in ECMA)
          sensor,                       // r/o
          statid,                       // r/o
          trlat, trlon,                 // r/o
      	 lat, lon,                     // r/o
   FROM   timeslot_index, index, hdr, sat, reo3
-  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+  WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  (codetype = $reo3)
 //  AND  (obschar.codetype = $reo3)
     AND  ($sensor == -1 OR sensor == $sensor)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
 ;

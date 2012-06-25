@@ -1,18 +1,5 @@
 SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
-USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
-USE YEMGEO   , ONLY : EDELX
-USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
-USE YOMGEM   , ONLY :    NGPTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULTMP   ,NULERR
-USE YOMMP    , ONLY : MYPROC   ,MYSETW
-USE YEMMP    , ONLY : NUEMP    ,NEPROCN
-USE YOMCST   , ONLY : RPI 
-
 !**** *SUEJBCOR* - Prepare spectral correlations for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -55,6 +42,21 @@ USE YOMCST   , ONLY : RPI
 !      A.Trojakova  22-Jun-2006 phasing CY31T1
 !     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
 !       definite.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, SPJB_VARS_INFO, N_SPJB_VARS
+USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
+USE YEMGEO   , ONLY : EDELX
+USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
+USE YOMGEM   , ONLY :    NGPTOT
+USE YOMLUN   , ONLY : NULOUT   ,NULTMP   ,NULERR
+USE YOMMP    , ONLY : MYPROC   ,MYSETW
+USE YEMMP    , ONLY : NUEMP    ,NEPROCN
+USE YOMCST   , ONLY : RPI 
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

@@ -61,7 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NPROMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LELAM    ,NSTOP
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LELAM    ,NSTOP    ,LARPEGEF
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
 USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
@@ -80,15 +80,21 @@ USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
  & LRENORMALIZE         , LSMSSIG_SVINI
 USE YOMCVA   , ONLY : YVAZX
-USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMDYN   , ONLY : TSTEP
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 USE CONTROL_VECTORS
+USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
+USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
+ & NGRIB_HANDLE_GG_ML
+
+!     ------------------------------------------------------------------
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) ::   J
+INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
 
 LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
 
@@ -96,11 +102,16 @@ REAL(KIND=JPRB) :: ZZALAT1, ZZALAT3, ZZALON1, ZZALON3, ZZELAT1,&
  & ZZELAT2, ZZELON1, ZZELON2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suforce.intfb.h"
 
 #include "namlcz.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUELCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1. Set default values.
@@ -108,7 +119,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUELCZ',0,ZHOOK_HANDLE)
 LANCZOS=.TRUE.
 LJACDAV=.FALSE.
 LFORCE=.FALSE.
@@ -435,7 +445,7 @@ IF(LFORCE) THEN
 ENDIF
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in
-!        GRIB format
+!        GRIB format (former NSEC)
 
 !        NSEC1(42) = singular vector number (to be set later in NALAN1
 !                    when writing the SVs)
@@ -463,22 +473,29 @@ ENDIF
 !                       NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                       Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-IF (NCONF == 601) THEN
-  NSEC1(42)=0
-  NSEC1(43)=NITERL
-  NSEC1(44)=0
-  NSEC1(45)=NEWNORMT0
-  NSEC1(46)=NLANNORM
-  NSEC1(47)=10000
-  NSEC1(48)=INT(NSEC1(47)*ALAT1*180._JPRB/RPI)
-  NSEC1(49)=INT(NSEC1(47)*ALON1*180._JPRB/RPI)
-  NSEC1(50)=INT(NSEC1(47)*ALAT3*180._JPRB/RPI)
-  NSEC1(51)=INT(NSEC1(47)*ALON3*180._JPRB/RPI)
-  NSEC1(52)=INT(NSEC1(47)*XKAPA)
-  NSEC1(53)=NEIGEVO
-  NSEC1(54)=0
-  NSEC1(55)=0
+IF (NCONF == 601 .AND. .NOT.LARPEGEF) THEN
+  IGRIB_HANDLES=(/NGRIB_HANDLE_GG,NGRIB_HANDLE_GG_ML,NGRIB_HANDLE_SH_ML,&
+   & NGRIB_HANDLE_SH/)
+  DO JTEMP=1,4
+    IGRIB_HANDLE=IGRIB_HANDLES(JTEMP)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfIterations',NITERL)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'normAtInitialTime',NEWNORMT0)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'normAtFinalTime',NLANNORM)
+    IMULF=10000
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'multiplicationFactorForLatLong',IMULF)
+    IMDEG=INT(IMULF*ALAT1*180._JPRB/RPI)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'northWestLatitudeOfLPOArea',IMDEG)
+    IMDEG=INT(IMULF*ALON1*180._JPRB/RPI)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'northWestLongitudeOfLPOArea',IMDEG)
+    IMDEG=INT(IMULF*ALAT3*180._JPRB/RPI)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'southEastLatitudeOfLPOArea',IMDEG)
+    IMDEG=INT(IMULF*ALON3*180._JPRB/RPI)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'southEastLongitudeOfLPOArea',IMDEG)
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'accuracyMultipliedByFactor',INT(IMULF*XKAPA))
+    CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfSingularVectorsEvolved',NEIGEVO)
+  ENDDO
 ENDIF
+
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('SUELCZ',1,ZHOOK_HANDLE)

@@ -1,20 +1,5 @@
 SUBROUTINE ESPCMAD(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
- & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP  
-USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
-USE YOMDYN   , ONLY : LIMPF
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
-USE YOM_YGFL , ONLY : YGFL
-
-#ifdef DOC
-
 !**** *ESPCMAD* - Multi-tasking interface to ESPCSIAD/ESPNHSIAD/ESPCHORAD.
 
 !     Purpose.
@@ -63,7 +48,21 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
+ & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP
+USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
+USE YOMDYN   , ONLY : LIMPF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 

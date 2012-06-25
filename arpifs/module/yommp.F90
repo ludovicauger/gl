@@ -190,7 +190,6 @@ INTEGER(KIND=JPIM) :: NWRTOUT
 !             structure.
 !             belong to it in fourier space. Available for all n_regions_ew
 !             processors within this processors a-set.
-!  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
 !               : used for debugging
 !  nglobalproc  : global data structure containing proc distribution
@@ -248,6 +247,8 @@ INTEGER(KIND=JPIM) :: NWRTOUT
 !            within the semi-Lagrangian buffer
 !  nslcomm(nslprocs)  : semi-Lagrangian communication : list of the
 !             processors this proceesor has to communicate with.
+!  lslcomm(nslprocs)  : semi-Lagrangian communication : flag indicating
+!             whether this processor needs to communicate with a specific processor
 
 !  -- SUFPCSET and SUFPRSET variables (based on NFPWIDE).
 !  nafpb1      : FULL-POS version of naslb1
@@ -358,6 +359,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NSENDPTR(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NRECVPTR(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSLCORE(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSLCOMM(:)
+LOGICAL           ,ALLOCATABLE:: LSLCOMM(:,:)
 
 !     -- SUFPCSET and SUFPRSET variables (based on NFPWIDE).
 
@@ -414,7 +416,6 @@ INTEGER(KIND=JPIM) :: NBSETSP
 INTEGER(KIND=JPIM) :: NFRSTLOFF
 INTEGER(KIND=JPIM) :: MYFRSTACTLAT
 INTEGER(KIND=JPIM) :: MYLSTACTLAT
-INTEGER(KIND=JPIM) :: NAPSETS
 INTEGER(KIND=JPIM) :: NPTRFLOFF
 INTEGER(KIND=JPIM) :: NCOMBFLEN
 

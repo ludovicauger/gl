@@ -1,0 +1,162 @@
+%manual
+  Compute the mean of the EDA perturbed analyses (or first guesses)   
+%end
+
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lt 1000
+
+%include <step1.h>
+
+%include <config.h>
+
+%include <trap.h>
+%include <setup.h>
+
+cd $WDIR
+
+#
+#     Script to compute the mean of the EDA analyses (or first guesses)
+#     Author: Roberto Buizza
+#     Original: Feb 2010 
+#
+#     Version : Jul 2010 (M Leutbecher)
+#               
+
+#     Definitions
+
+EPSFCRES=${EPSFCRES:-0}
+export EPSFCRES=%EPSFCRES:$EPSFCRES%
+
+transMethod=${N_AN_TRANS_METHOD:-0}
+
+# The EDA control analysis A0 is not used only to compute the mean of the analyses
+
+NTOTAN=N_PERT_AN
+N_PERT_PAN=`expr ${N_PERT_AN} \* 2`
+
+#===============================================================
+# Compute mean if required depending on N_AN_TRANS_METHOD
+#===============================================================
+echo "Script eda_mean.sms control parameters:"
+echo "...  N_AN_TRANS_METHOD = $transMethod"
+echo "... LPERTICMSH        = $LPERTICMSH"
+echo "... LPERTICMGG        = $LPERTICMGG"
+echo "... LPERTGGML         = $LPERTGGML"
+echo "... N_PERT_AN         = $N_PERT_AN"
+echo "... NTOTAN(nominal)   = $NTOTAN"
+echo "... N_PERT_PAN        = $N_PERT_PAN"
+
+filename_list=$WDIR/file_eda_list_ok
+
+#
+#  exclude control from list of members
+#
+list="`cat $filename_list | tr ' ' '\n' | grep -v '^0' | tr '\n' ' ' `"
+set -- $list
+nb=$#
+NTOTAN=$nb
+echo "... NTOTAN(actual)    = $NTOTAN"
+
+echo ">> List of retrieved EDA members = $list"
+echo "   .. total number of EDA available = $nb "
+
+if [[ $nb -le 0 ]] ; then
+  # fail if there is only EDA member 0 in the list
+  echo "no perturbed analysis available!"
+  exit 1
+fi
+
+
+#===============================================================
+# Compute mean if required depending on N_AN_TRANS_METHOD
+#===============================================================
+if [[ ${transMethod} -eq 0 ]] || [[ ${transMethod} -eq 2 ]]; then
+
+  echo "Option N_AN_TRANS_METHOD=$transMethod: Do nothing."
+  ICOMP=0
+
+elif [[ ${transMethod} -eq 1 ]] || [[ ${transMethod} -eq 3 ]]; then
+
+  echo "Option N_AN_TRANS_METHOD=$transMethod: Compute mean analysis."
+  ICOMP=1
+
+else
+  echo "transMethod=${transMethod} unknown here"
+  exit 1
+fi
+
+if [[ $ICOMP -eq 1 ]] ; then
+  wdirMean=$WDIR/an_mean
+  if [[ ! -d  $wdirMean ]]; then
+    mkdir     $wdirMean
+  fi
+
+  # 
+  #   Build list of file names that will be processed
+  #  
+  fnList=""
+
+  if [[ $LPERTICMSH -eq 1 ]] ; then
+    fnList="$fnList ICMSH${EXPVER}INIT"
+  fi  
+  if [[ $LPERTICMGG -eq 1 ]] ; then
+    fnList="$fnList ICMGG${EXPVER}INIT"
+  fi
+  if [[ $LPERTGGML -eq 1 ]] ; then
+    fnList="$fnList ggml${EPSFCRES}"
+  fi
+  #  Compute sum of available perturbed analyses
+  #
+  jIdx=0
+  for ian in $list ; do
+    ICSUBDIR=an_$( printf %%3.3i $ian )/
+    echo "... add analysis member $ian to sum"
+
+    for fn in $fnList; do
+
+      if [[ $jIdx -eq 0 ]] ; then
+        cp $WDIR/${ICSUBDIR}$fn  $WDIR/${fn}_sum
+      else
+        mars <<EOF1
+          read,source="$WDIR/${fn}_sum",fieldset=sum 
+          read,source="$WDIR/${ICSUBDIR}${fn}",fieldset=Xan 
+          compute,fieldset=y,formula="sum+Xan"
+          write,fieldset=y,target="_sum_"
+EOF1
+        mv _sum_  $WDIR/${fn}_sum
+      fi
+    done
+
+    jIdx=$(( jIdx + 1 ))
+  done
+  # 
+  #   Divide sum by number of available perturbed analyses NTOTAN
+  #
+  echo "... divide MEANAN by NTOTAN ($NTOTAN)"
+
+  for fn in $fnList; do
+
+    mars <<EOF2
+      read,source="$WDIR/${fn}_sum",fieldset=sum
+      compute,fieldset=y,formula="sum/${NTOTAN}"
+      write,fieldset=y,target="meanan"
+EOF2
+    mv meanan  $wdirMean/$fn
+    rm -f $WDIR/${fn}_sum
+  done
+
+  #=====================================================
+  #  Check input files are available
+  #=====================================================
+  df -k .
+  ls -ltr $wdirMean
+
+fi
+
+
+#=======================================================================
+#  End task.
+#=======================================================================
+%include <step2.h>
+%include <endt.h>

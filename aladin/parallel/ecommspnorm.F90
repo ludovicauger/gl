@@ -1,10 +1,5 @@
 SUBROUTINE ECOMMSPNORM(KIOMASTER,PMEAN)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
-
 !**** *ECOMMSPNORM* - Communicates mean wind data for spectral norms - Aladin
 
 !     Purpose.
@@ -44,28 +39,39 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          G. Radnoti: 2003-07-21: Fix for nprtrv>1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRTRV   ,NPROC, NPRTRW
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMSP    , ONLY : SPUB     ,SPVB
-USE YOMMP    , ONLY :    NUMLL  ,MYPROC
+USE YOMMP    , ONLY : NUMLL    ,MYPROC
 USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOMASTER 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(NFLEVG) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, IPRGPNS, IPRGPEW, IPRTRW, IPRTRV, JPROC
 
 REAL(KIND=JPRB) :: ZMEAN(NFLEVL),ZBUF(NFLEVG*NPRTRW)
 INTEGER(KIND=JPIM) :: INUMLL(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "pe2set.intfb.h"
 !     ------------------------------------------------------------------
 
+#include "pe2set.intfb.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMSPNORM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 DO JPROC=1,NPROC
   CALL PE2SET(JPROC,IPRGPNS,IPRGPEW,IPRTRW,IPRTRV)
   INUMLL(JPROC)=NUMLL(IPRTRV)

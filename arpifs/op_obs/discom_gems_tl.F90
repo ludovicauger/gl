@@ -104,12 +104,10 @@ IMPLICIT NONE
 
 ! THE AEROSOL PHASE FUNCTION IS DECOMPOSED IN THE BETAL
 
-!PRINT*, 'CALLING TRUNCA_GEMS'
   CALL TRUNCA_GEMS_TL(phasef, phasefd, prmu, pga, ppl, z_pbetal, z_pbetald, &
 &               z_pcoeff, z_pcoeffd)
   z_pizmoyd(0:knt) = 0._JPRB
   z_ptamoyd(0:knt) = 0._JPRB
-!PRINT*, 'END TRUNCA_GEMS'
 
 ! TRUNCATION OF THE MOLECULAR AND AEROSOL PHASE FUNCTION
 
@@ -138,24 +136,21 @@ IMPLICIT NONE
 ! MOLECULAR OPTICAL THICKNESS
     z_ptodray = z_ptodray + ptray(jlev)
   ENDDO
-! 
+
 ! COMPUTATION OF AEROSOL, RAYLEIGH AND MIXTURE REFLECTANCE
 
-!PRINT*, 'CALLING ATMREF_GEMS'
   CALL ATMREF_GEMS_TL(z_ptamoy, z_ptamoyd, ptray, z_pizmoy, z_pizmoyd, phirad, &
 &               pxmus, pxmuv, prm, pgb, prp, z_pbetal, z_pbetald, ppsl, &
 &               z_ptodaer, z_ptodray, z_promix, z_promixd)
-!PRINT*, 'END ATMREF_GEMS'
 
 ! COMPUTATION OF THE TRANSMISSION FUNCTION
 
-!PRINT*, 'CALLING SCATRA_GEMS'
   CALL SCATRA_GEMS_TL(z_ptamoy, z_ptamoyd, ptray, z_ptodaer, z_ptodaerd, z_ptodray, &
 &               z_pizmoy, z_pizmoyd, prm, pgb, pxmus, pxmuv, z_pbetal, &
 &               z_pbetald, ppsl, z_pddirtt, z_pddirttd, z_pddiftt, z_pddifttd, &
 &               z_pudirtt, z_pudirttd, z_pudiftt, z_pudifttd, z_psphalbt, &
 &               z_psphalbtd)
-!PRINT*, 'END SCATRA_GEMS'
+
   proatmd = z_promixd
   proatm = z_promix
   pdtdird = z_pddirttd

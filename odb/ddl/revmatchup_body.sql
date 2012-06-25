@@ -10,16 +10,17 @@ SET $pe = 0;
 CREATE VIEW revmatchup_body AS
   SELECT seqno  READONLY,            // r/o
          entryno  READONLY,          // r/o
-         anflag@body UPDATED,
-         status@body UPDATED,
-         event1@body UPDATED,
-         fg_check_1@body UPDATED,
-         fg_check_2@body UPDATED,
+         datum_anflag@body UPDATED,
+         datum_status@body UPDATED,
+         datum_event1@body UPDATED,
+         qc_a@body UPDATED,
+         qc_l@body UPDATED,
+         qc_pge@body UPDATED,
          an_depar@body UPDATED,
     FROM timeslot_index, index, hdr, body
-   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
-     AND status.active@hdr
-     AND status.active@body
+   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
+     AND report_status.active@hdr
+     AND datum_status.active@body
      AND paral($pe, target)
 ;
 

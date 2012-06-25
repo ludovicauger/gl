@@ -26,7 +26,7 @@ NAMELIST/NAMJG/&
              &LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC,&
              &NSMAXT, NFLEVTR,&
              &LSBLATLONG, LBALSTRATO, NLEVBAL0, NLEVBAL1, LJB_TLBALSTAT, &
-             &NLEV_REDINC
+             &NLEV_REDINC, LCTLFG
 
 !     ------------------------------------------------------------------
 

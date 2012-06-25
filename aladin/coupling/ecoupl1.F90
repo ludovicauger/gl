@@ -1,14 +1,19 @@
 SUBROUTINE ECOUPL1 
+
 !**** *ECOUPL1* - Control routine for t1 coupling (caller of elscot1) 
+
 !     Purpose.   Calls t1 coupling  
 !     -------- 
+
 !**   Interface. 
 !     ---------- 
 !        *CALL* *ECOUPL1 () 
+
 !     Author. 
 !     ------- 
 !       G. Radnoti 
 !       Original : 01-03-12 
+
 !     Modifications. 
 !      G. Radnoti 19-11-01: bug correction: mandatory argument kptrgp 
 !      P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH 
@@ -22,19 +27,22 @@ SUBROUTINE ECOUPL1
 !      Y. Seity    06-09-25: merge NEC optimisations
 !      F. Vana     08-09-08: merge NEC optimisations
 !      K. Yessad   May 2009: big cleaning.
+!      K. Yessad   May 2010: Reorganise code to allow future externalisation.
 ! ----------------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
+USE YEMCT0   , ONLY : NECOTL
+USE YOMCT0   , ONLY : NCONF
 USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NPROMA   ,NDLUXG   ,NDGUXG   ,&
  & NUNDEFLD
-USE YEMDIM   , ONLY : NBZONL,NBZONG 
+USE YEMDIM   , ONLY : NGALEF   ,NBZONL   ,NBZONG 
 USE YEMDYN   , ONLY : NDIMCPL
-USE YEMGT3B  , ONLY : GMGT3, EALFAGT3,NEDLST,NLATGPP,NLONGPP 
+USE YEMGT3B  , ONLY : NEDLST   ,GMGT3    ,EALFAGT3 ,NLATGPP  ,NLONGPP 
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
-USE YOMGFL   , ONLY : GFL, GFLT1 
-USE YOMGMV   , ONLY : GMVT1,GMVT1S, YT1 , YT0 
+USE YOMGFL   , ONLY : GFL      ,GFLT1 
+USE YOMGMV   , ONLY : GMVT1    ,GMVT1S   ,YT1      ,YT0 
  
 ! ----------------------------------------------------------------------------
 
@@ -42,20 +50,52 @@ IMPLICIT NONE
  
 INTEGER(KIND=JPIM) :: JGPBLKS,IPROMA,JROMA,ILATG,ILONG,IND,ICPL,JFL,JLEV,JIND
 INTEGER(KIND=JPIM) :: index_list(NPROMA,NGPBLKS), index_len(0:NGPBLKS) ! NEC jh
-             
+INTEGER(KIND=JPIM) :: ITIMLEV
+
 ! Use automatic arrays instead - NEC jh
 REAL(KIND=JPRB)  :: ZGT1GMV(NEDLST,NFLEVG,YT0%NDIM), ZGT1GMVS(NEDLST,YT0%NDIMS)
 REAL(KIND=JPRB)  :: ZGT1GFL(NEDLST,NFLEVG,NDIMCPL)
+REAL(KIND=JPRB)  :: ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM), ZGT3GMVS(NEDLST,YT0%NDIMS)
+REAL(KIND=JPRB)  :: ZGT3GFL(NEDLST,NFLEVG,NDIMCPL)
+
+LOGICAL ::   LLNO_TIME_INTER
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
-#include "elscot1.intfb.h"
+#include "eseimpls.intfb.h"
+#include "esc2r.intfb.h"
+#include "esrlxt1.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------------
+
+!*     1. INITIALIZE GT3 
+!         --------------
+ 
+ITIMLEV=1
+LLNO_TIME_INTER=(NECOTL /= -1).AND.(NCONF == 401.OR. &
+ & NCONF == 501.OR.NCONF == 601)
+ 
+IF (.NOT.LLNO_TIME_INTER) THEN
+  ! ky: externalisable part of coupling.
+  CALL ESC2R(ITIMLEV,ZGT3GMV,ZGT3GMVS,ZGT3GFL,NEDLST)
+ENDIF
+
+!------------------------------------------------------------------------------
+
+!*     2. COMPUTE LINEAR TERMS, ADD THEM TO (ZGT3GMV,ZGT3GMVS,ZGT3GFL).
+!         -------------------------------------------------------------
+
+! ky: non-externalisable part of coupling.
+CALL ESEIMPLS(GMGT3,ZGT3GMV,ZGT3GMVS)
+
+!------------------------------------------------------------------------------
+
+!*     3. FILL (ZGT1GMV,ZGT1GMVS,ZGT1GFL) from (GMVT1,GMVT1S,GFLT1).
+!         ----------------------------------------------------------
 
 CALL GSTATS(1847,0)
  
@@ -182,7 +222,19 @@ DO JGPBLKS=1,NGPBLKS
 ENDDO ! JGPBLKS
 !$OMP end parallel
 
-CALL ELSCOT1(GMGT3,EALFAGT3,ZGT1GMV,ZGT1GMVS,ZGT1GFL) 
+!------------------------------------------------------------------------------
+
+!*     4. RELAXATION AND DOUBLY PERIODICISATION
+!         -------------------------------------
+ 
+! ky: externalisable part of coupling.
+CALL ESRLXT1(NGALEF,EALFAGT3,ZGT3GMV,ZGT3GMVS,ZGT3GFL,ZGT1GMV, &
+ & ZGT1GMVS,ZGT1GFL)
+
+! ----------------------------------------------------------------------------
+
+!*     5. UPDATE (GMVT1,GMVT1S,GFLT1) from (ZGT1GMV,ZGT1GMVS,ZGT1GFL).
+!         ------------------------------------------------------------
  
 ! Orography was passed but never used, so pruned here 
 ! inner loop restructured to use index_list - NEC jh

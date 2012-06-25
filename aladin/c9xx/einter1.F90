@@ -1,20 +1,6 @@
 SUBROUTINE EINTER1(PZ0,KLAT0,KLON0,KNPT0,KNCH,PZI,KLAT,KLON,KNPT,&
  & PDELX,PDELY,KPP,KNCO,KULOUT)  
 
-USE PARKIND1   ,ONLY : JPIM     ,JPRB
-USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMCLI    , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1
-USE YOMCLI    , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY   ,NSLICE
-USE YOMCST    , ONLY : RPI      ,RA
-USE YEMGEO    , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   , &
- & ELONC     ,ELATC   ,&
- & LMRT
-USE YOMCT0    , ONLY : LRPLANE
-USE EGGANGLES , ONLY : ANGLE_DOMAIN
-USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
- & XY_NEW_TO_STD_ORIGIN
-
 !     PURPOSE.
 !     --------
 
@@ -72,7 +58,22 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 18-Nov-2004 Modifs for Mercator Rotated Tilted
 !     F. Taillefer May 2009 : correction in the longitude calculation for local data grid
-!      --------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1   ,ONLY : JPIM     ,JPRB
+USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMCLI    , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1
+USE YOMCLI    , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY   ,NSLICE
+USE YOMCST    , ONLY : RPI      ,RA
+USE YEMGEO    , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   , &
+ & ELONC     ,ELATC   ,LMRT
+USE YOMCT0    , ONLY : LRPLANE
+USE EGGANGLES , ONLY : ANGLE_DOMAIN
+USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
+ & XY_NEW_TO_STD_ORIGIN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,6 +91,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) , ALLOCATABLE :: ZXCO(:), ZYCO(:)
 INTEGER(KIND=JPIM) , ALLOCATABLE ::  INBLAT(:), IICO(:)
 INTEGER(KIND=JPIM) :: IXY(KNCO)
@@ -99,18 +103,21 @@ INTEGER(KIND=JPIM) :: II1, II2, IJ1, ILONG, IM, INDEX, INDICE,&
 
 REAL(KIND=JPRB) :: ZCONO, ZCONO1, ZGX, ZGY, ZX, ZY, ZEPS
 
-!     LOCAL TYPES
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
 TYPE (LOLA) , ALLOCATABLE  :: YL_TLGRID_LOLA(:)
 TYPE (PARAM_PROJ)          :: YL_TLMODDOM
 TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EINTER1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 ILONG=INT(KLAT/NSLICE)
 ALLOCATE (INBLAT(0:NSLICE))
@@ -296,5 +303,6 @@ ENDDO
 DEALLOCATE(IICO)
 DEALLOCATE(INBLAT)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER1',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER1

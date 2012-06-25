@@ -1,19 +1,5 @@
 SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    
-USE YOMCT0   , ONLY : NPROC    ,NCONF    ,LBACKG
-USE YOMJG    , ONLY : REDNMC   ,FCEMN3D, FCEMN2D, FCEMN_DERIVED, &
-                    & SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YEMLAP   , ONLY :     NPME     ,RLEPINN
-USE YOMGEM   , ONLY : VP00
-USE YOMLUN   , ONLY : NULOUT
-USE MPL_MODULE
-
-#ifdef DOC
 !**** *SUEJBSTD* - Prepare gdpt standard errors for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -58,7 +44,21 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci        07-Oct-2004 CY29 cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK 
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : NPROC    ,NCONF    ,LBACKG
+USE YOMJG    , ONLY : REDNMC   ,FCEMN3D, FCEMN2D, FCEMN_DERIVED, &
+                    & SPJB_VARS_INFO, N_SPJB_VARS
+USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
+USE YEMLAP   , ONLY : NPME     ,RLEPINN
+USE YOMGEM   , ONLY : VP00
+USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,27 +70,31 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),&
  & ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU  
 REAL(KIND=JPRB) :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
 REAL(KIND=JPRB) :: ZFCEMN_VO, ZFCEMN_D, ZFCEMN_TU,  ZFCEMN_Q
 INTEGER(KIND=JPIM) ::  J1, JJ, JN, IPTJBVO, IPTJBD, &
-                    & IPTJBTU, IPTJBQ, IPTJBPSU, &
-                    & JFIELD
+                    & IPTJBTU, IPTJBQ, IPTJBPSU, JFIELD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "suecges.intfb.h"
 
-!     -----------------------------------------------------------------
-
 #include "fkstar.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        0. Preliminary checks
 
-IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUEJBSTD: Jb std errors, config=',CDJBTYPE
 IF (CDJBTYPE=='STABAL96') THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
@@ -284,5 +288,6 @@ IF (NPROC>1) THEN
 ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBSTD

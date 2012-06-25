@@ -38,6 +38,7 @@ USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY :      NTSLOTNO
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -101,10 +102,10 @@ ENDIF
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.NPRINTLEV/=0.AND. &
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
    & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN  
   WRITE(NULOUT,*)' - OBSVTL CALLING PRTGOM,NSIM4D=',NSIM4D
-  CALL PRTGOM(1,NSETOT)
+  IF(LECMWF.OR.NPRINTLEV/= 0)CALL PRTGOM(1,NSETOT)
 ENDIF
 
 !     ------------------------------------------------------------------

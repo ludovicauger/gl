@@ -1,13 +1,5 @@
 SUBROUTINE SUEJBCOV
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : NJBVERB   ,LJBTEST 
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !**** *SUEJBCOV* - Setup of the background error constraint Jb for ALADIN
 
 !     Purpose. Set up the error covariance model.
@@ -44,7 +36,15 @@ USE YOMLUN   , ONLY : NULOUT
 !     02-03-26 : M. Jerczynski : removal of LNONSEP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMJG    , ONLY : NJBVERB   ,LJBTEST
+USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -58,13 +58,17 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "suejbcor.intfb.h"
 #include "suejbdat96.intfb.h"
 #include "suejbstd.intfb.h"
 #include "suejbtest.intfb.h"
 
-!     -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        1. Set up parameters and data
 
@@ -72,7 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
 CALL GSTATS(1887,0)
 CLJBTYPE='STABAL96'
 WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
@@ -140,5 +143,6 @@ WRITE(NULOUT,*) ' '
 !     Test the correctness of Jb code (activate by hand)
 IF (LJBTEST) CALL SUEJBTEST(NJBVERB)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOV

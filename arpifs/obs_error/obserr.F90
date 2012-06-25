@@ -1,5 +1,5 @@
 SUBROUTINE OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
- & PRES1,PRES2, &
+ & PRES1, &
  & POBSERR                                        )  
 
 !****  SUBROUTINE OBSERR - RETRIEVE OBSERVATION ERROR
@@ -15,7 +15,7 @@ SUBROUTINE OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
 !     ---------
 
 !        CALL OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,
-!                    PRES1,PRES2, 
+!                    PRES1, 
 !                    POBSERR                                        )
 !     WHERE:
 !           KVAR     = OBS. VARIABLE NUMBER
@@ -26,7 +26,6 @@ SUBROUTINE OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
 !           PLAT     = LATITUDE
 !           PLON     = LONGITUDE
 !           PRES1    = PRESSURE (VERTICAL REF. 1)
-!           PRES2    = PRESSURE (VERTICAL REF. 2)
 !           POBSERR  = OBS. ERROR
 
 !         OBSERR IS CALLED BY SUBROUTINES
@@ -68,7 +67,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSQCDTYP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES1 
-REAL(KIND=JPRB)                  :: PRES2 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSERR 
 INTEGER(KIND=JPIM) :: IAREA
 
@@ -131,7 +129,7 @@ IF(KVAR == NVNUMB( 1).OR.&
 
 !*          1.1   INTERPOLATE WIND ERRORS
 
-  CALL FIXERR(OEWIND,IAREA,KSQOBTYP,KSQCDTYP,PRES1,PRES2,ZERROR)
+  CALL FIXERR(OEWIND,IAREA,KSQOBTYP,KSQCDTYP,PRES1,ZERROR)
 !*
 !-----------------------------------------------------------------------
 
@@ -201,7 +199,7 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 
 !*          2.2   INTERPOLATE HEIGHT ERRORS
 
-  CALL FIXERR(OEHEIG,IAREA,KSQOBTYP,KSQCDTYP,PRES1,PRES2,ZERROR)
+  CALL FIXERR(OEHEIG,IAREA,KSQOBTYP,KSQCDTYP,PRES1,ZERROR)
 !*
 !-----------------------------------------------------------------------
 
@@ -212,7 +210,7 @@ ELSEIF(KVAR == NVNUMB( 8).OR.KVAR == NVNUMB(10)    )                    THEN
 
 !*          3.2   INTERPOLATE TEMPERATURE ERRORS
 
-  CALL FIXERR(OETEMP,IAREA,KSQOBTYP,KSQCDTYP,PRES1,PRES2,ZERROR)
+  CALL FIXERR(OETEMP,IAREA,KSQOBTYP,KSQCDTYP,PRES1,ZERROR)
 !*
 !-----------------------------------------------------------------------
 

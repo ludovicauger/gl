@@ -28,7 +28,6 @@ SUBROUTINE SUEJBWAVELET
 ! End Modifications
 !------------------------------------------------------------------
 
-
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULNAM, NULOUT
@@ -36,9 +35,13 @@ USE YEMWAVELET,ONLY : NWAVITER,NWAVSCALES,NGPX,NGPY,&
                     & NWAVDIMX,NWAVDIMY  ,NWAVLATS
 USE WAV_LIFTING_MOD, ONLY : NPERIODIC
 
+!------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!------------------------------------------------------------------
 
 #include "nemwavelet.h"
 
@@ -47,6 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVELET',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------
 
 WRITE (NULOUT,*) 'SUEJBWAVELET: basic setup and allocations'
 ! Some default values:
@@ -64,5 +68,6 @@ CALL SUEJBWAVALLOC
 
 WRITE (NULOUT,*) 'NWAVLATS, NWAVDIMX, NWAVDIMY',NWAVLATS,NWAVDIMX,NWAVDIMY
 
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVELET',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBWAVELET

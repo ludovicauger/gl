@@ -1,0 +1,61 @@
+%manual
+DESCRIPTION
+
+  forceinv - Reset invariant fields to climatology at end of analysis
+
+DEPENDS ON
+
+  Upper air and surface analysis
+
+CONSOLE
+
+METAPPS
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/forceinv2clim  <<\_eof_forceinv2clim
+%include <forceinv2clim>
+_eof_forceinv2clim
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Force invariant fields to climatology
+#========================================================================
+
+forceinv2clim
+
+ls -l 
+
+%include <endt.h>
+%include <step2.h>

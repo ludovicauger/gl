@@ -1,5 +1,5 @@
 SUBROUTINE CUDDRAFN2 &
- & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (KIDIA,    KFDIA,    KLON,    KLEV,&
  & KCBOT,    KCTOP,    LDCUM,   LDRAIN1D,&
  & PTENH,    PQENH,&
  & PTEN,     PQSEN,    PGEO,&
@@ -40,7 +40,6 @@ SUBROUTINE CUDDRAFN2 &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KCBOT*        CLOUD BASE LEVEL
 !    *KCTOP*        CLOUD TOP LEVEL
@@ -118,7 +117,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON)
@@ -161,7 +159,7 @@ REAL(KIND=JPRB) :: ZBUO, ZHSK, ZMFTOP, ZOEALFA,&
                  & ZOELHM, ZQTEST, ZTARG, ZTTEST,&
                  & ZEPS, ZDEL, ZENT, ZCD, ZRAIN,&
                  & ZRG, ZRCPD, ZCOND1, ZDMFEN, ZDMFDE,&
-                 & ZDZ, ZRFLMIN, ZFACT1, ZFACT10
+                 & ZDZ, ZRFLMIN, ZFACT1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -276,15 +274,13 @@ DO JK=3,IKE
   IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=2
     CALL CUADJTQS &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      ZTENWB,   ZQENWB,  LLO2,     ICALL)  
   ELSE
     ICALL=2
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      ZTENWB,   ZQENWB,  LLO2,     ICALL)  
   ENDIF
 
 !     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
@@ -375,15 +371,13 @@ DO JK=3,KLEV
   IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=2
     CALL CUADJTQS &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      PTD,      PQD,      LLO2,     ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      PTD,      PQD,     LLO2,     ICALL)  
   ELSE
     ICALL=2
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      PTD,      PQD,      LLO2,     ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
+     &   ZPH,      PTD,      PQD,     LLO2,     ICALL)  
   ENDIF
 
   DO JL=KIDIA,KFDIA

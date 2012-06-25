@@ -158,6 +158,7 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 !        K. Yessad (Jun 2009): unified version of SLRSET.
 !     ------------------------------------------------------------------
 
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -168,8 +169,6 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI
 USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -568,7 +567,7 @@ IF(MOD(KASLB1,1024) == 0) THEN
 ELSE
   KASLB1=((KASLB1-1)/1024 +1 ) * 1024 +29
 ENDIF
-IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
+WRITE(NULOUT,'(" NA",A2,"NASLB1 = ",I7)') CDSL,KASLB1
 
 !     Allocate NSLMAP and RSASIGN (required for SL adjoint)
 
@@ -580,7 +579,7 @@ IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
 !       RSASIGN(:,2)= 1.0  (for non mirror latitudes)
 !                   =-1.0  (for mirror latitudes)
 
-IF ( CDSL == 'AD'.AND.LSLAG.AND.(NCONF == 131.OR.NCONF == 401.OR.NCONF == 801 ) ) THEN
+IF ( CDSL == 'AD'.AND.LSLAG.AND.(NCONF == 131.OR.NCONF == 401.OR.NCONF == 801.OR.NCONF==601 ) ) THEN
   ALLOCATE(NSLMAP(KASLB1*(NFLEVG+2)))
   IF (LLP) WRITE(NULOUT,9) 'NSLMAP ',SIZE(NSLMAP),SHAPE(NSLMAP)
   ALLOCATE(RSASIGN(KASLB1,2))

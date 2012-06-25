@@ -41,7 +41,6 @@ USE rt6svalues
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------

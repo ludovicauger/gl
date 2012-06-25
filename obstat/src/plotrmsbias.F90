@@ -217,11 +217,11 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmax=90.
     xint=10.
   elseif (ldairs) then  ! AIRS Tb bias
-    if (MOD(sta(js)%flagsel,20)==5.or.MOD(sta(js)%flagsel,20)==10.or.MOD(sta(js)%flagsel,20)==11) then 
+    if (MOD(sta(js)%flagsel(1),20)==5.or.MOD(sta(js)%flagsel(1),20)==10.or.MOD(sta(js)%flagsel(1),20)==11) then 
       xmin=-1.                            ! AIRS used or cloud cleared
       xmax=1.
       xint=0.2
-    elseif (MOD(sta(js)%flagsel,20)==9) then
+    elseif (MOD(sta(js)%flagsel(1),20)==9) then
       xmin=-4.                           ! limits for data passing fg check
       xmax=4.
       xint=1.0

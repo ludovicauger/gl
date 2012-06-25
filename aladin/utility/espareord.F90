@@ -1,14 +1,5 @@
 SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
-USE YEMDIM   , ONLY : NISMAX
-USE YEMLAP   , ONLY : NCPL4M
-
-
-
 !**** *ESPAREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
 
@@ -62,24 +53,34 @@ USE YEMLAP   , ONLY : NCPL4M
 !        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !       -----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
+USE YEMDIM   , ONLY : NISMAX
+USE YEMLAP   , ONLY : NCPL4M
+
+!       -----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(NSEFRE,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(NSPEC2G,KFLEV) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
+!       -----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM)               :: IDIM0GG(0:NMSMAX)
 INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!       -----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
+!       -----------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure
 !             ---------------------------------
-
-IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
 
 IPOS=1
 DO JM=0,NMSMAX
@@ -110,8 +111,6 @@ ELSE
   ENDDO
 ENDIF
 
-
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPAREORD

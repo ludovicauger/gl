@@ -23,10 +23,17 @@
 %include <tmpdir.h>
 %include <mars.h>
 
+#  *** Temporary fix ****
+if [[ $EMOS_CYCLE -ge 000351 ]] ; then
+  EMOS_CYCLE=000320
+fi
+#  *** Temporary fix ****
+
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 fclength=%FCLENGTH%
 #==========================================================================
+
 
 cat > ./ifsverify << \++end++
 %include <ifsverify>
@@ -38,7 +45,14 @@ cat > ./scoplot << \++end++
 
 chmod u+x ifsverify scoplot
 
-if [ $fclength -ge 360 ] ; then
+
+NOW_DATE=$( date "+%%Y%%m%%d" )
+datediff=$( datediff $NOW_DATE $inidate )
+(( days_required = (fclength/24) + 1 ))
+
+if [[ $datediff -lt $days_required ]]; then
+  echo "Skipping scores plotting .... not enough operational data to verify against yet"
+elif [ $fclength -ge 360 ] ; then
   echo "Skipping scores plotting ....fclen >= 360 "
 elif [ $RESOL -lt 159 ] ; then
   echo "Skipping scores plotting ....resolution < 159"

@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
+SUBROUTINE SUEJBBAL(CDJBTYPE)
 
 !**** *SUEJBBAL* - Prepare balance specifications for background constraint Jb
 
@@ -9,7 +9,7 @@ SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 !     ----------
 
 !     Explicit arguments : In : CDJBTYPE = config string for Jb
-!     -------------------- In : KPRT = print level
+!     -------------------- 
 
 !     Implicit arguments : common YOMJG and related files.
 !     --------------------
@@ -37,6 +37,7 @@ SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 !        B.Chapnik     20-aug-2008 truncate statistics for minim 
 !                                  in reduced space.
 !        K. Yessad (Aug 2009): cleaning
+!        A. Bogatchev (Sep 2010) : cleaning KPRT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +57,6 @@ USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 IMPLICIT NONE
 
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT
 
 !     ------------------------------------------------------------------
 
@@ -336,10 +336,8 @@ ICONT2=1
 DO III=0,NMSMAX
 ISTOP1=4*(ISIDOR1(III)+1)
 ISTOP2=4*(ISIDOR2(III)+1)
-IF (KPRT>1)THEN
 write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
  &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
-ENDIF
 ZIBFACT(ICONT1:ICONT1+ISTOP1-1)=ZBFACT(ICONT2:ICONT2+ISTOP1-1)
 ICONT1=ICONT1+ISTOP1
 ICONT2=ICONT2+ISTOP2

@@ -1,13 +1,5 @@
 SUBROUTINE CPVPOSPR(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMVPOS  , ONLY : QFPTYPE ,NFPOSDYN ,NFPTRDYN
-USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
-
-#ifdef DOC
-
 !**** *CPVPOSPR*  - COMPUTE FIELD POINTERS FOR VERTICAL POST-PROCESSING
 
 !     PURPOSE.
@@ -66,7 +58,12 @@ USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMVPOS  , ONLY : QFPTYPE ,NFPOSDYN ,NFPTRDYN
+USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
 
 IMPLICIT NONE
 
@@ -92,7 +89,7 @@ IPTRGPX=1
 IPTRGFP=1
 
 IF (CDCONF == 'B' .OR. CDCONF == 'V' .OR. CDCONF == 'T' .OR.&
-   & CDCONF == 'H' .OR. CDCONF == 'S') THEN  
+   & CDCONF == 'H' .OR. CDCONF == 'S' .OR. CDCONF == 'K') THEN  
 
 ! Compute pointers for GT1/GT0 & GAUX ; reset pointers for DYNFP
   IVOR=1

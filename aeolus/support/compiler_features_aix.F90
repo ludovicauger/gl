@@ -12,6 +12,7 @@ MODULE Compiler_Features
   !
   ! Modifications:
   !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !     29-Apr-2009  J. de Kloe added getenv_aeolus
   ! 
   !---------------------------------------------------
 
@@ -86,6 +87,26 @@ CONTAINS
     call flush(fileunit)
 
   end subroutine flush_aeolus
+    !  #]
+  !--------------------------------
+  subroutine getenv_aeolus(name,value)
+    !  #[
+    ! Returns the value of the environment variable
+    character(len=*), intent(in)  :: name
+    character(len=*), intent(out) :: value
+    !  #[ Interfaces
+    ! specify explicit interface for the fortran extension getenv()
+    interface
+      subroutine getenv(name, value) !  system fortran routine
+        character(len=*), intent(in)  :: name
+        character(len=*), intent(out) :: value
+      end subroutine getenv
+    end interface
+    !  #]
+
+    call getenv(name,value)
+
+  end subroutine getenv_aeolus
     !  #]
   !--------------------------------
 END MODULE Compiler_Features

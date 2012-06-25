@@ -1,15 +1,16 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADHEATN &
- & (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV,&
- & PALB   , PAPHM1 , PAPM1  , PCLC,&
- & PDP    , PEMIS  , PEMTED , PMU0,&
- & PQIWP  , PQLWP  , PQM1,&
- & PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M ,PTSPHY,&
+ & (  KIDIA  , KFDIA  , KLON   , KLEV,&
+ & PAPHM1 ,&
+ & PEMIS  , PEMTED , PMU0,&
+ & PQM1,&
+ & PTE    , PTRSOL , PTRSOD , PTSM1M ,PTSPHY,&
  & PHRSW  , PHRLW  , PHRSC  , PHRLC,&
  & PFRSO  , PFRTH  , PFRSOD , PFRTHD,&
  & PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR,&
  & PSUDU  , PSDUR  , PDSRP,&
- & PUVDFI , PPARFI , PPARCFI, PTINCFI, PUVDF  , PPARF , PPARCF, PTINCF &
+ & PUVDFI , PPARFI , PPARCFI, PTINCFI, PFDIRI, PCDIRI,& 
+ & PUVDF  , PPARF  , PPARCF , PTINCF , PFDIR , PCDIR  &
  & )  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
@@ -71,6 +72,7 @@ SUBROUTINE RADHEATN &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     JJMorcrette      20060721   PP clear-sky PAR and TOA incident solar radiation
 !     JJMorcrette      20090408   bug-fix to solar zenith angle
+!     JJMorcrette      20091201   Total and clear-sky direct SW radiation flux at surface 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,20 +90,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-REAL(KIND=JPRB)                  :: PALB(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PAPM1(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCLC(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTED(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
-REAL(KIND=JPRB)                  :: PQIWP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQLWP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PTM1(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
@@ -128,6 +122,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARCFI(KLON), PTINCFI(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIRI(KLON), PCDIRI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) 
 
 !-----------------------------------------------------------------------
 
@@ -276,6 +272,8 @@ DO JL=KIDIA,KFDIA
   PPARF (JL)=ZI0(JL)*PPARFI(JL)
   PPARCF(JL)=ZI0(JL)*PPARCFI(JL)
   PTINCF(JL)=ZI0(JL)*PTINCFI(JL)
+  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)
+  PCDIR (JL)=ZI0(JL)*PCDIRI(JL)
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
   IF (PDSRP(JL) >= RSUNDUR) THEN

@@ -1,8 +1,9 @@
 %manual
 DESCRIPTION
 
-  testday - Set event 'eom' if this is the last day of the month.
-            Set event 'startmon' if this is the first day of the month.
+  testday - Set event 'time_eom' if this is the last day of a completed month.
+            Set event 'time_bom' if this is the first day of the month after a
+                                                               completed month.
 
 DEPENDS ON
 
@@ -25,23 +26,52 @@ METAPS
 cd $TMPDIR
 
 #========================================================================
-#  Is this the last cycle of the current month?
+#  Is this the last cycle of the current month and did this experiment
+#  include the entire month, as well as the last day of the previous month?
 #========================================================================
 
 next_cycle=$( newdate  $BASETIME  $PERIOD_4D )
 next_month=$( substring  $next_cycle  5  6 )
 this_month=$( substring  $BASETIME    5  6 )
 
-[[ $this_month -ne $next_month ]]  &&  smsevent eom
+if [[ $this_month -ne $next_month ]] ; then
+
+  this_yyyymm=$( substring  $BASETIME  1  6 )
+  iniplus=$( newdate  $INITIME  24 )
+  yyyymm=$( substring  $iniplus  1  6 )
+  ddhh=$( substring  $iniplus  7  10 )
+
+  if [[ $this_yyyymm -gt $yyyymm ]] ; then
+
+    smsevent time_eom
+
+  elif [[ $this_yyyymm -eq $yyyymm ]] && [[ $ddhh -eq 0100 ]] ; then
+
+    smsevent time_eom
+
+  fi
+fi
 
 #========================================================================
-#  Is this the first cycle of the current month or the first cycle of
-#  the experiment?
+#  Is this the first cycle of the current month and did this experiment
+#  include the entire previous month, as well as the last day of the month
+#  before that?
 #========================================================================
 
-[[ $BASETIME -eq $INITIME ]]  &&  smsevent startmon
+this_dd=$( substring  $BASETIME  7  8 )
 
-this_day=$( substring  $BASETIME  7  8 )
-[[ $this_day -eq 1 ]]  &&  smsevent startmon
+if [[ $this_dd -eq "01" ]] ; then 
+
+  this_month=$( substring  $BASETIME    5  6 )
+  prev_cycle=$( newdate  $BASETIME  -24 )
+  prev_month=$( substring  $prev_cycle   1  6 )
+  init_month=$( substring  $INITIME   1  6 )
+
+  if [[ $prev_month -gt $init_month ]] ; then
+
+    smsevent time_bom
+
+  fi
+fi
 
 %include <endt.h>

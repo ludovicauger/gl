@@ -1,5 +1,6 @@
 #!/bin/csh
 
+echo "dummy line for csplit on Meteo-France NEC platform"
 echo "checking python installation"
 
 # first test for presence of the /usr/bin/env utility

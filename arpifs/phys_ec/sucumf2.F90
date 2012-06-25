@@ -22,7 +22,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOECUMF2 , ONLY : ENTRPEN2  ,ENTRSCV2 ,ENTRORG2 ,ENTRDD2 ,&
  & RMFDEPS2  ,RDEPTHS2  ,&
  & RPRCON2   ,RTAU2     ,RCUCOV2   ,RCPECONS2 ,RTAUMEL2 ,&
- & LMFPEN2   ,LMFMID2   ,LMFDD2    ,LMFDUDV2  ,&
+ & LMFMID2   ,LMFDD2    ,LMFDUDV2  ,LMFUVDIS2,&
  & NJKT12    ,NJKT22    ,NJKT32    ,RUVPER2   ,&
  & RMFSOLCT2 ,RMFSOLTQ2 ,RMFSOLUV2 ,&
  & RMFCMIN2  ,RMFCFL2   ,RMFLIC2   ,RMFLIA2
@@ -122,10 +122,10 @@ RTAU2=MIN(3.0_JPRB,RTAU2)
 !     LOGICAL SWITCHES
 !     ----------------
 
-LMFPEN2  =.TRUE.   ! deep convection
 LMFMID2  =.TRUE.   ! mid-level convection
 LMFDD2   =.TRUE.   ! use downdrafts
 LMFDUDV2 =.TRUE.   ! use convective momentum transport
+LMFUVDIS2=.FALSE.  ! use kinetic energy dissipation (addit T-tendency)
 
 !     UPDRAUGHT VELOCITY PERTURBATION FOR IMPLICIT (M/S)
 !     --------------------------------------------------

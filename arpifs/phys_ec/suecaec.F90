@@ -58,15 +58,13 @@ SUBROUTINE SUECAEC ( KINDAT, KMINUT )
 !     990525: JJMorcrette, Monthly Climatology of Tropospheric Aerosols
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
+!     JJ.Morcrette 20080206 revision handling GISS volcanic aerosols
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI   , RDAY
-USE YOEAERC  , ONLY : RAERBC, RAEROR, RAERSD, RAERSS, RAERSU,&
- & REPAER, RSINCT,&
- & RTAEBC, RTAEOR, RTAESD, RTAESS, RTAESU, RTAEVO  
+USE YOEAERC   ,ONLY : RAERBC, RAEROR, RAERSD, RAERSS, RAERSU,&
+ & REPAER, RTAEBC, RTAEOR, RTAESD, RTAESS, RTAESU, RTAEVO  
 
 IMPLICIT NONE
 
@@ -84,13 +82,16 @@ REAL(KIND=JPRB),SAVE :: ZLATV(24) , ZAERV(24,1957:2010,12)
 REAL(KIND=JPRB),SAVE :: ZYTIME(12), ZMDAY(12) 
 
 INTEGER(KIND=JPIM) :: IDY, IM, IM1, IM2, IMN, IYR, IYR1, IYR2, JI, JL
+INTEGER(KIND=JPIM) :: IDYADD, IDAYMIN, IT1, IT2, INYR, INMN, INDY, IMV1, IMV2
+INTEGER(KIND=JPIM) :: ILMO(12)
 
-REAL(KIND=JPRB) :: Z_GRID, ZINT, ZLAT, ZRES, ZRESM, ZRESP, ZTIMI, ZXTIME, ZLATT
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: Z_GRID, ZINT, ZLAT, ZRES, ZRESM, ZRESP, ZTIMI, ZXTIME
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZW1, ZW2
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
 #include "abor1.intfb.h"
+#include "updcal.intfb.h"
 
 #include "fcttim.h"      
 !     ------------------------------------------------------------------
@@ -160,16 +161,46 @@ ENDIF
 IYR=NCCAA(KINDAT)
 IMN=NMM(KINDAT)
 IDY=NDD(KINDAT)
-IF (IMN == 1.AND.IDY <= 15) THEN
-  IYR1=IYR-1
-  IYR2=IYR
-ELSEIF (IMN == 12.AND.IDY > 15) THEN
-  IYR1=IYR
-  IYR2=IYR+1
+
+IDYADD=KMINUT/1440
+IDAYMIN=KMINUT-1440*IDYADD
+
+CALL UPDCAL(IDY,IMN,IYR,IDYADD,INDY,INMN,INYR,ILMO,-1)
+
+! Assume monthly means valid at 0Z on the 16th of each month and interpolate linearly
+
+IF(INDY >= 16) THEN
+  IMV1=INMN
+  IMV2=1+MOD(INMN,12)
+  IYR1=INYR
+  IF(IMV1 /= 12) THEN
+    IYR2=INYR
+  ELSE
+    IYR2=INYR+1
+  ENDIF
+  IT1=16
+  IT2=16+ILMO(IMV1)
 ELSE
-  IYR1=IYR
-  IYR2=IYR
+  IMV1=1+MOD(INMN+10,12)
+  IMV2=INMN
+  IF(IMV1 /= 12) THEN
+    IYR1=INYR
+  ELSE
+    IYR1=INYR-1
+  ENDIF
+  IYR2=INYR
+  IT1=16-ILMO(IMV1)
+  IT2=16
 ENDIF
+! Ensure date within 1957-2010 range
+IYR1=MAX(IYR1,1957)
+IYR2=MAX(IYR2,1957)
+IYR1=MIN(IYR1,2010)
+IYR2=MIN(IYR2,2010)
+
+ZW1=REAL(IT2*1440-(INDY*1440+IDAYMIN),JPRB)/REAL((IT2-IT1)*1440,JPRB)
+ZW2=1.0_JPRB-ZW1
+
 
 !*         2.0    TOTAL OPTICAL THICKNESS
 !                 -----------------------
@@ -178,11 +209,6 @@ ENDIF
 !                 ----------------------------------------
 
 !-- VECTOR OF LATITUDES FOR TEGEN ET AL. AEROSOL CLIMATOLOGY:
-
-DO JI=1,46
-  ZLATT=90._JPRB-(JI-1)*4._JPRB
-  RSINCT(JI)=SIN(ZLATT*RPI/180._JPRB)
-ENDDO
 
 DO JI=1,46
   DO JL=1,72
@@ -202,25 +228,23 @@ ENDDO
 !*         2.2    VOLCANIC AEROSOL CLIMATOLOGY
 !                 ----------------------------
 
+! print *, 'suecaec: iyr1,imv1,zw1,iyr2,imv2,zw2',iyr1,imv1,zw1,iyr2,imv2,zw2
+
 Z_GRID=4._JPRB
 DO JI=1,46
   ZLAT=90._JPRB-(JI-1)*Z_GRID
   DO JL=1,23
     IF (ZLAT == ZLATV(JL)) THEN
-      ZRES=ZAERV(JL,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
+      ZRES=ZW1*ZAERV(JL,IYR1,IMV1)+ZW2*ZAERV(JL,IYR2,IMV2)
     ELSEIF (ZLAT < ZLATV(JL).AND.ZLAT >= ZLATV(JL+1))THEN
       ZINT=(ZLAT-ZLATV(JL+1))/(ZLATV(JL)-ZLATV(JL+1))
-      ZRESM=ZAERV(JL,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
-      ZRESP=ZAERV(JL+1,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL+1,IYR1,IM1)-ZAERV(JL+1,IYR2,IM2))       
+      ZRESM=ZW1*ZAERV(JL  ,IYR1,IMV1)+ZW2*ZAERV(JL  ,IYR2,IMV2)
+      ZRESP=ZW1*ZAERV(JL+1,IYR1,IMV1)+ZW2*ZAERV(JL+1,IYR2,IMV2)
       ZRES=ZRESP-ZINT*(ZRESP-ZRESM)
     ENDIF
   ENDDO
-!-- 19330. is the reference thickness of the stratosphere as in the
-! old aerosol climatology        
-  RTAEVO(JI)=ZRES*1.E-04_JPRB/19330._JPRB
+!  RTAEVO(JI) is now total optical thickness
+  RTAEVO(JI)=ZRES*1.E-04_JPRB
 ENDDO
 
 !-- security for aerosol optical thickness

@@ -432,7 +432,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
       opdp_path_k % sun_layer(lev,j)   = opdp_path_k % sun_layer(lev,j)   - od_singlelayer_k(lev,j)
     End Do
     opdp_path_k % sun_layer(1,j) = opdp_path_k % sun_layer(1,j) - od_singlelayer_k(1,j)
-  End Do
+  End Do  
 
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_K',1_jpim,ZHOOK_HANDLE)

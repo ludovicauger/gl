@@ -1,11 +1,5 @@
 SUBROUTINE WVRG2XF(P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE SURFACE_FIELDS_MIX   ,ONLY : SD_WS, YSD_WS
-
-#ifdef DOC
-
 !**** *WVRG2XF*  - stores charnock parameter into work array 
 
 !     Purpose.
@@ -50,7 +44,10 @@ USE SURFACE_FIELDS_MIX   ,ONLY : SD_WS, YSD_WS
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SURFACE_FIELDS_MIX   ,ONLY : SD_WS, YSD_WS
 
 IMPLICIT NONE
 

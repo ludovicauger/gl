@@ -20,7 +20,8 @@ program Test_Match_AMD
   !                                Init_L1B_BRC_DataStructure
   !        08-Dec-2008 J. de Kloe  added standalone_version switch
   !                                to Copy_JobOrderData_Items
-  !
+  !        31-Mar-2010 J. de Kloe  changed parameters in call 
+  !                                to Copy_L1B_fields2WorkingArrays()
   !  #]
   !  #[ modules used
 
@@ -277,7 +278,10 @@ program Test_Match_AMD
           call program_abort(error_flag,"InitWorkingData")
      print *,"done initialising Working arrays"
    
-     call Copy_L1B_fields2WorkingArrays(L1B,WorkingData)
+     call Copy_L1B_fields2WorkingArrays(L1B,L2BP_Settings%L2B_AuxPar,&
+                                        WorkingData,error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Copy_L1B_fields2WorkingArrays")
      
      !call Screen_L1B_Data(L1B,WorkingData,L2B%PCD_ADS%L1B_Input_Screening,&
      !     L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params,error_flag)

@@ -48,9 +48,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       CDSUFF(3) = 'RAIN        '
       CDSUFF(4) = 'SNOW        '
       CDSUFF(5) = 'TKE         '
+      CDSUFF(6) = 'CLOUD_FRACTI'
 
       ichamp=0
-      DO JPAR=1,5
+      DO JPAR=1,6
       ICOMPT=0
       DO JLEV=1,INIVER
         CALL   FANION(IREP,IFIC,'S',JLEV,CDSUFF(JPAR),LLEXIS,.FALSE.,&

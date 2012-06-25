@@ -8,6 +8,7 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING,                             
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
@@ -36,10 +37,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_CSTS,           ONLY : XP00, XCPD, XRD
 USE MODD_SURF_ATM_n,     ONLY : NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 TTIME
+USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
                                 NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
@@ -54,6 +57,8 @@ USE MODI_AVERAGE_FLUX
 USE MODI_AVERAGE_RAD
 USE MODI_DIAG_INLINE_SURF_ATM_n
 USE MODI_CH_EMISSION_FLUX_n
+USE MODI_SSO_Z0_FRICTION_n
+
 !
 !
 IMPLICIT NONE
@@ -128,6 +133,14 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 INTEGER :: JTILE                        ! loop on type of surface
 LOGICAL :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is represented
 INTEGER :: ISWB                         ! number of shortwave spectral bands
+REAL, DIMENSION(SIZE(PTA))    :: ZPEW_A_COEF ! implicit coefficients
+REAL, DIMENSION(SIZE(PTA))    :: ZPEW_B_COEF ! needed if HCOUPLING='I'
+REAL, DIMENSION(SIZE(PTA))    :: ZPET_A_COEF
+REAL, DIMENSION(SIZE(PTA))    :: ZPEQ_A_COEF
+REAL, DIMENSION(SIZE(PTA))    :: ZPET_B_COEF
+REAL, DIMENSION(SIZE(PTA))    :: ZPEQ_B_COEF
+REAL, DIMENSION(SIZE(PPS))    :: ZEXNA
+
 !
 ! Tile outputs:
 !
@@ -242,6 +255,23 @@ ZSFV_TILE(:,:)        = XUNDEF
 ! Fractions for each tile:
 !
 ZFRAC_TILE(:,:)    = 0.0
+IF (HCOUPLING=='I') THEN
+  ZPEW_A_COEF = PPEW_A_COEF
+  ZPEW_B_COEF = PPEW_B_COEF
+  ZPET_A_COEF = PPET_A_COEF
+  ZPEQ_A_COEF = PPEQ_A_COEF
+  ZPET_B_COEF = PPET_B_COEF
+  ZPEQ_B_COEF = PPEQ_B_COEF
+ELSE
+  ZEXNA(:) = (PPA(:)/XP00)**(XRD/XCPD)
+  ZPET_A_COEF =  0.
+  ZPET_B_COEF =  PTA / ZEXNA
+  ZPEQ_A_COEF =  0.
+  ZPEQ_B_COEF =  PQA
+  ZPEW_A_COEF =  0.
+  ZPEW_B_COEF =  SQRT(PU**2+PV**2)
+END IF
+
 !
 !--------------------------------------------------------------------------------------
 ! Call ALMA interfaces for sea, water, nature and town here...
@@ -363,12 +393,6 @@ IF(GTOWN)THEN
 ENDIF 
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-! Inline diagnostics for full surface
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-!
-CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA)
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Grid box average fluxes/properties:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
@@ -394,6 +418,23 @@ CALL AVERAGE_RAD(ZFRAC_TILE,                                           &
                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       )
 !
 !
+! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Orographic friction
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+!* adds friction due to subscale orography to momentum fluxes
+!
+IF (CROUGH=="Z01D" .OR. CROUGH=="Z04D") THEN
+  CALL SSO_Z0_FRICTION_n(PUREF, PRHOA, PU, PV, ZPEW_A_COEF, ZPEW_B_COEF, PSFU, PSFV)
+END IF
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Inline diagnostics for full surface
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PSFU, PSFV)
+!
+
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !=======================================================================================
@@ -403,7 +444,7 @@ INTEGER, INTENT(IN)               :: KSIZE
 !
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 !
-INTEGER JJ
+INTEGER :: JJ, JI, JK
 !
 ! input arguments:
 !
@@ -449,39 +490,61 @@ ALLOCATE(ZP_DIR_ALB    (KSIZE,ISWB))
 ALLOCATE(ZP_SCA_ALB    (KSIZE,ISWB))
 ALLOCATE(ZP_EMIS       (KSIZE))
 !
+!cdir nodep
+!cdir unroll=8
 DO JJ=1,KSIZE
-  ZP_TSUN(JJ)       = PTSUN       (KMASK(JJ))
-  ZP_ZENITH(JJ)     = PZENITH     (KMASK(JJ))
-  ZP_AZIM  (JJ)     = PAZIM       (KMASK(JJ))
-  ZP_ZREF(JJ)       = PZREF       (KMASK(JJ))
-  ZP_UREF(JJ)       = PUREF       (KMASK(JJ))
-  ZP_U(JJ)          = PU          (KMASK(JJ))
-  ZP_V(JJ)          = PV          (KMASK(JJ))
-  ZP_QA(JJ)         = PQA         (KMASK(JJ))
-  ZP_TA(JJ)         = PTA         (KMASK(JJ))
-  ZP_RHOA(JJ)       = PRHOA       (KMASK(JJ))
-  ZP_CO2(JJ)        = PCO2        (KMASK(JJ))
-  ZP_SV(JJ,:)       = PSV         (KMASK(JJ),:)
-  ZP_RAIN(JJ)       = PRAIN       (KMASK(JJ))
-  ZP_SNOW(JJ)       = PSNOW       (KMASK(JJ))
-  ZP_LW(JJ)         = PLW         (KMASK(JJ))
-  ZP_DIR_SW(JJ,:)   = PDIR_SW     (KMASK(JJ),:)
-  ZP_SCA_SW(JJ,:)   = PSCA_SW     (KMASK(JJ),:)
-  ZP_PS(JJ)         = PPS         (KMASK(JJ))
-  ZP_PA(JJ)         = PPA         (KMASK(JJ))
-  ZP_ZS(JJ)         = PZS         (KMASK(JJ))
-
+  JI = KMASK(JJ)
+  ZP_TSUN(JJ)       = PTSUN       (JI)
+  ZP_ZENITH(JJ)     = PZENITH     (JI)
+  ZP_AZIM  (JJ)     = PAZIM       (JI)
+  ZP_ZREF(JJ)       = PZREF       (JI)
+  ZP_UREF(JJ)       = PUREF       (JI)
+  ZP_U(JJ)          = PU          (JI)
+  ZP_V(JJ)          = PV          (JI)
+  ZP_QA(JJ)         = PQA         (JI)
+  ZP_TA(JJ)         = PTA         (JI)
+  ZP_RHOA(JJ)       = PRHOA       (JI)
+  ZP_CO2(JJ)        = PCO2        (JI)
+  ZP_RAIN(JJ)       = PRAIN       (JI)
+  ZP_SNOW(JJ)       = PSNOW       (JI)
+  ZP_LW(JJ)         = PLW         (JI)
+  ZP_PS(JJ)         = PPS         (JI)
+  ZP_PA(JJ)         = PPA         (JI)
+  ZP_ZS(JJ)         = PZS         (JI)
 ENDDO
 !
-IF (HCOUPLING=='I') THEN
+DO JK=1,SIZE(PSV,2)
+!cdir nodep
+!cdir unroll=8
   DO JJ=1,KSIZE
-    ZP_PEW_A_COEF(JJ) = PPEW_A_COEF (KMASK(JJ))
-    ZP_PEW_B_COEF(JJ) = PPEW_B_COEF (KMASK(JJ))
-    ZP_PET_A_COEF(JJ) = PPET_A_COEF (KMASK(JJ))
-    ZP_PET_B_COEF(JJ) = PPET_B_COEF (KMASK(JJ))
-    ZP_PEQ_A_COEF(JJ) = PPEQ_A_COEF (KMASK(JJ))
-    ZP_PEQ_B_COEF(JJ) = PPEQ_B_COEF (KMASK(JJ))
-  END DO
+    JI = KMASK(JJ) 
+    ZP_SV(JJ,JK)       = PSV         (JI,JK)
+  ENDDO
+ENDDO
+!
+DO JK=1,ISWB
+!cdir nodep
+!cdir unroll=8
+  DO JJ=1,KSIZE    
+    JI = KMASK(JJ)
+    ZP_DIR_SW(JJ,JK)   = PDIR_SW     (JI,JK)
+    ZP_SCA_SW(JJ,JK)   = PSCA_SW     (JI,JK)
+  ENDDO
+ENDDO  
+!
+
+IF (HCOUPLING=='I') THEN
+!cdir nodep
+!cdir unroll=8
+  DO JJ=1,KSIZE
+    JI = KMASK(JJ)
+    ZP_PEW_A_COEF(JJ) = ZPEW_A_COEF (JI)
+    ZP_PEW_B_COEF(JJ) = ZPEW_B_COEF (JI)
+    ZP_PET_A_COEF(JJ) = ZPET_A_COEF (JI)
+    ZP_PET_B_COEF(JJ) = ZPET_B_COEF (JI)
+    ZP_PEQ_A_COEF(JJ) = ZPEQ_A_COEF (JI)
+    ZP_PEQ_B_COEF(JJ) = ZPEQ_B_COEF (JI)
+  ENDDO
 ELSE
   ZP_PEW_A_COEF(:) = XUNDEF
   ZP_PEW_B_COEF(:) = XUNDEF
@@ -501,22 +564,39 @@ INTEGER, INTENT(IN) :: KTILE, KSIZE
 !
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 !
-INTEGER :: JJ   ! loop counter
+INTEGER :: JJ, JI   ! loop counter
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',0,ZHOOK_HANDLE)
+!cdir nodep
+!cdir unroll=8
 DO JJ=1,KSIZE
-   ZSFTQ_TILE      (KMASK(JJ),KTILE)  = ZP_SFTQ      (JJ)
-   ZSFTH_TILE      (KMASK(JJ),KTILE)  = ZP_SFTH      (JJ)
-   ZSFTS_TILE      (KMASK(JJ),:,KTILE)= ZP_SFTS      (JJ,:)
-   ZSFCO2_TILE     (KMASK(JJ),KTILE)  = ZP_SFCO2     (JJ)
-   ZSFU_TILE       (KMASK(JJ),KTILE)  = ZP_SFU       (JJ)
-   ZSFV_TILE       (KMASK(JJ),KTILE)  = ZP_SFV       (JJ)
-   ZTRAD_TILE      (KMASK(JJ),KTILE)  = ZP_TRAD      (JJ)
-   ZDIR_ALB_TILE   (KMASK(JJ),:,KTILE)= ZP_DIR_ALB   (JJ,:)
-   ZSCA_ALB_TILE   (KMASK(JJ),:,KTILE)= ZP_SCA_ALB   (JJ,:)
-   ZEMIS_TILE      (KMASK(JJ),KTILE)  = ZP_EMIS      (JJ)
+   JI=KMASK(JJ) 
+   ZSFTQ_TILE      (JI,KTILE)  = ZP_SFTQ      (JJ)
+   ZSFTH_TILE      (JI,KTILE)  = ZP_SFTH      (JJ)
+   ZSFCO2_TILE     (JI,KTILE)  = ZP_SFCO2     (JJ)
+   ZSFU_TILE       (JI,KTILE)  = ZP_SFU       (JJ)
+   ZSFV_TILE       (JI,KTILE)  = ZP_SFV       (JJ)
+   ZTRAD_TILE      (JI,KTILE)  = ZP_TRAD      (JJ)
+   ZEMIS_TILE      (JI,KTILE)  = ZP_EMIS      (JJ)
+ENDDO
+!
+DO JI=1,SIZE(ZP_SFTS,2)
+!cdir nodep
+!cdir unroll=8
+  DO JJ=1,KSIZE    
+    ZSFTS_TILE      (KMASK(JJ),JI,KTILE)= ZP_SFTS      (JJ,JI)
+  ENDDO
+ENDDO
+!
+DO JI=1,SIZE(ZP_DIR_ALB,2)
+!cdir nodep
+!cdir unroll=8
+  DO JJ=1,KSIZE   
+    ZDIR_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_DIR_ALB   (JJ,JI)
+    ZSCA_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_SCA_ALB   (JJ,JI)
+  ENDDO
 ENDDO
 !
 !
@@ -562,6 +642,7 @@ DEALLOCATE(ZP_SCA_ALB    )
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SURF_ARG
 !=======================================================================================
+
 !
 !
 !

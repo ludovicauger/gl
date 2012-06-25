@@ -7,6 +7,6 @@
 READONLY;
 
 CREATE VIEW tslot AS
-  SELECT tslot
+  SELECT timeslot
     FROM index
 ;

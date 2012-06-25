@@ -1,21 +1,21 @@
 CCPATHODB     := $(CCRD)/odb
 CCPATHIFS     := $(CCRD)/ifs
-CCPATHOBSORT  := $(CCRD)/obsort
 CCPATHIFSAUX  := $(CCRD)/ifsaux
-CCPATHOBSPROC := $(CCRD)/obsproc
 
-CCINCLUDE     := include module lib aux
+CCINCLUDE     := include interface module lib aux \
+pandor/module pandor/include pandor/namelist
 
-CCEXCLUDE_FILES := $(wildcard [A-Z]*.F* [A-Z]*.c *.f90)
+CCEXCLUDE_FILES := $(wildcard [A-Z]*.F* [A-Z]*.c *.f90 *.c.*)
 
 VPATH         := $(CCPATHIFSAUX)/include $(CCPATHIFS)/common $(CCPATHODB)/include \
 $(CCPATHODB)/interface \
+$(CCPATHODB)/pandor/include \
+$(CCPATHODB)/pandor/namelist \
 $(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
-$(CCPATHOBSPROC)/module $(CCPATHOBSORT)/module \
-$(CCPATHODB)/module
+$(CCPATHODB)/module $(CCPATHODB)/compiler \
+$(CCPATHODB)/pandor/module
 
 PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/obsproc $(FMODROOT)/$(CYCLE)/obsort \
 $(FMODROOT)/$(CYCLE)/odb
 
 ODBLIST      := CCMA ECMA ECMASCR PREODB

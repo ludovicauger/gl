@@ -17,6 +17,9 @@
 #    08-Oct-2008 J. de Kloe  add a rule for creating the file          #
 #                            ../Tools/testfile_longlines2.txt          #
 #    30-Jan-2009 J. de Kloe  introduced run_feedback_agent.py script   #
+#    17-Mar-2009 J. de Kloe  Exclude any Feedback dirs that might be   #
+#                            present from a previous test run          #
+#    04-Dec-2009 J.de Kloe   added Scripts/build_echo.sc script        #
 #                                                                      #
 #----------------------------------------------------------------------#
 SHELL   = /bin/sh
@@ -35,34 +38,35 @@ include ../Systemsettings
 # the KNMI cvs system.
 # Also exclude the BUFR_file_handling_expected directory.
 # Also exclude the BUFR_tables directory for Bufr_000351 and later versions.
+#
+# Then reorder the list to make sure the main tests are run before the
+# Match_AMD tests, since the JobOrder files created in main are re-used
+# by the tests in Match_AMD
 
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v Scripts | grep -v support | grep -v Tools | grep -v BUFR_file_handling_expected | grep -v BUFR_tables | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v Scripts | grep -v support | grep -v Tools | grep -v BUFR_file_handling_expected | grep -v BUFR_tables | grep -v FeedbackDir | grep -v main | grep -v Match_AMD | cut -d/ -f1`
 
-SUBDIRS2 = Scripts support Tools $(SUBDIRS1)
+SUBDIRS2 = Scripts support Tools $(SUBDIRS1) main Match_AMD
 
 all:    TestMakeoptions ../Tools/testfile_longlines2.txt
-	@-echo "===================================="
-	@-echo "Testing L2BP software, version: "$(L2BP_VERSION)
-	@-echo "===================================="
+	@-../Scripts/build_echo.sc "Testing L2BP software, version: "$(L2BP_VERSION)
 	@-for name in $(SUBDIRS2); do\
-        ( echo "*************************"; \
-          echo "*** Testing in $$name ";       \
-          echo "*************************"; \
-        cd $$name ; make -k -f $(MAKEFILE_NAME) ; ); \
+        ( ../Scripts/build_echo.sc "Testing in $$name ";\
+	  cd $$name ; make -k -f $(MAKEFILE_NAME);         ); \
         done
-	@-echo "===================================="
-	@-echo "testing finished for L2BP software, version: "$(L2BP_VERSION)
-	@-./run_feedback_agent.py
-
-# these lines are replaced by the call to the script run_feedback_agent.py above
-#	@-echo "===================================="
-#	@-echo "summary of all tests:"
-#	@-echo "nr of passed  tests: "`grep -i passed  testresults.accumulated | wc -l`
-#	@-echo "nr of failed  tests: "`grep -i failed  testresults.accumulated | wc -l`
-#	@-echo "nr of skipped tests: "`grep -i skipped testresults.accumulated | wc -l`
-#	@-echo "===================================="
+	@-../Scripts/build_echo.sc "testing finished for L2BP software, version: "$(L2BP_VERSION)
+	@-if [ "$(PYTHON_AVAILABLE)" = "1" ] ; then \
+            ./run_feedback_agent.py; \
+          else \
+            echo "skipping run_feedback_agent.py since python seems not available...";\
+            echo "====================================";\
+            echo "summary of all tests:";\
+            echo "nr of passed  tests: "`grep -i passed  testresults.accumulated | wc -l`;\
+            echo "nr of failed  tests: "`grep -i failed  testresults.accumulated | wc -l`;\
+            echo "nr of skipped tests: "`grep -i skipped testresults.accumulated | wc -l`;\
+            echo "====================================";\
+          fi;
 
 TestMakeoptions:
 	./Set_TestMakeoptions
@@ -78,10 +82,8 @@ TestMakeoptions:
 #--------------------------------------------------------------------
 clean: TestMakeoptions
 	@-for name in $(SUBDIRS2); do\
-        ( echo "*************************"; \
-          echo "*** Clean in $$name ";      \
-          echo "*************************"; \
-        cd $$name ; make -k -f $(MAKEFILE_NAME) clean ; ); \
+        ( ../Scripts/build_echo.sc "Clean in $$name "; \
+          cd $$name ; make -k -f $(MAKEFILE_NAME) clean ; ); \
         done
 	$(RM) $(RMFLAGS) testresults.accumulated
 	$(RM) $(RMFLAGS) TestMakeoptions

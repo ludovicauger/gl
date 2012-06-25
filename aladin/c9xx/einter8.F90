@@ -1,20 +1,6 @@
 SUBROUTINE EINTER8(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
  & PDELX,PDELY,KPP,KNCO,KULOUT)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
-USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   ,&
- & ELONC     ,ELATC   ,&
- & LMRT
-USE YOMCT0   , ONLY : LRPLANE
-USE EGGANGLES , ONLY : ANGLE_DOMAIN
-USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
- & XY_NEW_TO_STD_ORIGIN
-
 !     PURPOSE.
 !     --------
 
@@ -68,6 +54,20 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
 !     JD. Gril 19-Nov-2004 Modifs for Mercator Rotated Tilted
 !         ---------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   ,&
+ & ELONC     ,ELATC   ,LMRT
+USE YOMCT0   , ONLY : LRPLANE
+USE EGGANGLES , ONLY : ANGLE_DOMAIN
+USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
+ & XY_NEW_TO_STD_ORIGIN
+
+!         ---------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,6 +84,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!         ---------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZWGT4(KNCO,4),ZXCO(KNCO*KLAT*KLON),ZYCO(KNCO*KLAT*KLON)
 INTEGER(KIND=JPIM) :: IXX(KNCO),IYY(KNCO)
 
@@ -92,24 +95,23 @@ INTEGER(KIND=JPIM) :: ICO, II1, IJ1, IM, INDICE, IPAUT, IXM, IYM,&
 
 REAL(KIND=JPRB) :: ZCONO, ZCONO2, ZCX, ZCY, ZGX, ZGY, ZX, ZXX, ZY, ZYY, ZEPS
 
-!     LOCAL TYPES
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
 TYPE (LOLA) , ALLOCATABLE  :: YL_TLGRID_LOLA(:)
 TYPE (PARAM_PROJ)          :: YL_TLMODDOM
 TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!         ---------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
-!c
-!c Initial grid: PZ0(KLON0,KLAT0): grille en coord geographiques.
-!c Final grid:   PZI(KLON,KLAT) ou PZI(KNPT): coord geog ou projetee !
-!c
-!c
+!         ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
+!         ---------------------------------------------------------------------
 
 !     1. Setting initial values to zero and extending the initial grid
 
-IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 DO JCH=1,KNCH
   DO J=1,KNPT
@@ -185,17 +187,13 @@ ALLOCATE(YL_TLGRID_XY(ICO))
 ALLOCATE(YL_TLGRID_LOLA(ICO))
 INDICE=0
 ZCONO=1.0_JPRB/REAL(KPP,JPRB)
-!c
-!c DEPART DES BOUCLES PRINCIPALES sur la grille de sortie
-!c
+
 DO JJ=1,KLAT
   DO JI=1,KLON
 
 ! Calculation of the coordinates of the points in the box
     DO JL=1,KPP
       DO JK=1,KPP
-!c le point x=jk ds la boite d'abscisse JI a comme abscisse
-!c jk/kpp * PDELX + l'abscisse de JI
         IZ=(JL-1)*KPP + JK + ((JI-1+(JJ-1)*KLON))*KPP*KPP
         YL_TLGRID_XY(IZ)%X=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
          & +(REAL(JK,JPRB)-0.5_JPRB)*PDELX*ZCONO  
@@ -301,5 +299,6 @@ ENDDO
 
 WRITE(6,'(''----- fin de EINTER8  - OK!'')')
 
+!         ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER8',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER8

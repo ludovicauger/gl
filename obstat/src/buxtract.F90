@@ -294,7 +294,7 @@ do jj=1,nbmess
   ! gpsro: redefine vertical coordinate to kilometre above ground
   if (ireptyp==250 .and. zverco(jj) /= rindef) zverco(jj)=nint((zverco(jj)-zradcurv)*0.001)
   rfbmess(jj,idpre)=zverco(jj)
-  rfbmess(jj,isoe)=zrepsoe
+  if (isoe/=nindef) rfbmess(jj,isoe)=zrepsoe
   rfbmess(jj,ifov)=zfov
   if (rfbmess(jj,idval)==rindef) then
     iret=iret+1
@@ -378,7 +378,8 @@ loopappli : do jk=2,iapp
       do jj=1,nbmess
         ico=icode(idxdat(jj),jk)
         zva=zval(idxdat(jj),jk)
-        if ((ico==224255).and.(zva/=rindef)) then
+!        if ((ico==224255).and.(zva/=rindef)) then
+        if ((zva/=rindef)) then
           if     (ztyperr==35.) then
             rfbmess(jj,iober)=zva
           elseif (ztyperr==32.) then
@@ -413,7 +414,8 @@ loopappli : do jk=2,iapp
         do jj=1,nbmess
           ico=icode(idxdat(jj),jk)
           zva=zval(idxdat(jj),jk)
-          if ((ico==225255).and.(zva/=rindef)) rfbmess(jj,idxdep)=zva
+!          if ((ico==225255).and.(zva/=rindef)) rfbmess(jj,idxdep)=zva
+          if ((zva/=rindef)) rfbmess(jj,idxdep)=zva
         enddo
       endif
 
@@ -423,9 +425,11 @@ loopappli : do jk=2,iapp
       do jj=1,nbmess
         ico=icode(idxdat(jj),jk)
         zva=zval(idxdat(jj),jk)
-        if     ((zva/=rindef).and.(ico==33250)) then
+!        if     ((zva/=rindef).and.(ico==33250)) then
+        if     ((zva/=rindef)) then
           rfbmess(jj,ipbgr)=zva
-        elseif ((zva/=rindef).and.(ico==33251)) then
+!        elseif ((zva/=rindef).and.(ico==33251)) then
+        elseif ((zva/=rindef)) then
           rfbmess(jj,ipval)=zva
         endif
       enddo

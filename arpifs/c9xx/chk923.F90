@@ -1,14 +1,5 @@
 SUBROUTINE CHK923(KNUM)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NLOENG
-USE YOMCLI   , ONLY : SVEG
-
-#ifdef DOC
 !**** *CHK923*
 
 !     PURPOSE
@@ -49,19 +40,26 @@ USE YOMCLI   , ONLY : SVEG
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     K. Stadlbacher 03-01-07 bug correction
 !     D. Giard 04-09-15 phasing and translating
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NLOENG
+USE YOMCLI   , ONLY : SVEG
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KNUM
-#ifdef DOC
+
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
 !    (forests are 4, lakes are 1 or 5)
 ! JPNFIX : number of fixed climatological fields to check
 ! JPNCLI : number of monthly climatological fields (relaxation values)
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
-#endif
+
 
 INTEGER(KIND=JPIM) :: JPNCLI
 INTEGER(KIND=JPIM) :: JPNFIX

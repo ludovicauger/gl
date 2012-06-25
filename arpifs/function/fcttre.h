@@ -15,7 +15,8 @@
 !       also a mix of both for the temperature range RTICE < T < RTWAT.
 !       This set contains FOEALFA,FOEEWM,FOEDEM,FOELDCPM and FOELHM.
 !       FKOOP modifies the ice saturation mixing ratio for homogeneous 
-!       nucleation
+!       nucleation. FOE_DEWM_DT provides an approximate first derivative
+!       of FOEEWM.
 
 !       Depending on the consideration of mixed phases either the first 
 !       set (e.g. surface, post-processing) or the second set 
@@ -84,10 +85,16 @@ FOEALFA (PTARE) = MIN(1.0_JPRB,((MAX(RTICE,MIN(RTWAT,PTARE))-RTICE)&
 !     Pressure of water vapour at saturation
 !        INPUT : PTARE = TEMPERATURE
 #endif
-REAL(KIND=JPRB) :: FOEEWM,FOEDEM,FOELDCPM,FOELHM
+REAL(KIND=JPRB) :: FOEEWM,FOEDEM,FOELDCPM,FOELHM,FOE_DEWM_DT
 FOEEWM ( PTARE ) = R2ES *&
      &(FOEALFA(PTARE)*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))+&
   &(1.0_JPRB-FOEALFA(PTARE))*EXP(R3IES*(PTARE-RTT)/(PTARE-R4IES)))
+
+FOE_DEWM_DT( PTARE ) = R2ES * ( &
+     & R3LES*FOEALFA(PTARE)*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES)) &
+     &    *(RTT-R4LES)/(PTARE-R4LES)**2 + &
+     & R3IES*(1.0-FOEALFA(PTARE))*EXP(R3IES*(PTARE-RTT)/(PTARE-R4IES)) &
+     &    *(RTT-R4IES)/(PTARE-R4IES)**2)
 
 FOEDEM ( PTARE ) = FOEALFA(PTARE)*R5ALVCP*(1.0_JPRB/(PTARE-R4LES)**2)+&
              &(1.0_JPRB-FOEALFA(PTARE))*R5ALSCP*(1.0_JPRB/(PTARE-R4IES)**2)

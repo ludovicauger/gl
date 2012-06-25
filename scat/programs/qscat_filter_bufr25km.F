@@ -441,6 +441,10 @@
       write(*,*) 'Finding duplicate/incomplete 25 km QuikSCAT BUFR ',
      & 'data...'
 
+      NONE = 0
+      NTWO = 0
+      NINCOMPLETE = 0
+
       nout = NONE+NTWO+NINCOMPLETE
 
 !     -----------------------------------------------------------------

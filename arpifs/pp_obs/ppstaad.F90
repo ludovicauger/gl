@@ -1,6 +1,6 @@
 SUBROUTINE PPSTAAD(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
  & PRPRES,PLNPRES,PSTT,PSTFI,&
- & PRPRES5,PLNPRES5)  
+ & PRPRES5)  
 
 !**** *PPSTAAD*  - Integrate the STANDARD ATMOSPHERE - ADJOINT
 
@@ -12,7 +12,7 @@ SUBROUTINE PPSTAAD(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !     ----------
 !        *CALL* *PPSTAAD(KPROMA,KSTART,KPROF,KLEVP,KLOLEV
 !                       ,PRPRES,PLNPRES,PSTT,PSTFI
-!                       ,PRPRES5,PLNPRES5)
+!                       ,PRPRES5)
 
 !        Explicit arguments :
 !        --------------------
@@ -27,7 +27,6 @@ SUBROUTINE PPSTAAD(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !        PSTFI(KPROMA,KLEVP)       - ICAO GEOPOTENTIAL                 (OUTPUT)
 
 !        PRPRES5(KPROMA,KLEVP)     - LIST OF PRESSURES                 (INPUT-T)
-!        PLNPRES5(KPROMA,KLEVP)    - LOG(PRPRES)                      (INPUT-T)
 
 !        Implicit arguments :
 !        --------------------
@@ -89,7 +88,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPRES(KPROMA,KLEVP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTT(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTFI(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRES5(KPROMA,KLEVP) 
-REAL(KIND=JPRB)                  :: PLNPRES5(KPROMA,KLEVP) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 

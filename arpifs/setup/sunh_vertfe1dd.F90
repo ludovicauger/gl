@@ -75,7 +75,7 @@ REAL(KIND=JPRB)    :: ZSD(NFLEVG+2,NFLEVG+2)
 REAL(KIND=JPRB)    :: ZEPS, ZHH(2,2)
 REAL(KIND=JPRB)    :: ZBMAX, ZD2, ZD3
 REAL(KIND=JPRB)    :: ZDET
-REAL(KIND=JPRB)    :: FHH, FDD, FPOLY, FDERI
+REAL(KIND=JPRB)    :: FHH, FDD, FPOLY
 REAL(KIND=JPRB)    :: ZW2, ZW1, ZSUM
 REAL(KIND=JPRB)    :: XA,XB,YA,YB,XX
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -92,7 +92,7 @@ FHH(XX,XA,XB,YA,YB)= &
 FDD(XX,XA,XB,YA,YB)= XX*( XB*YB )
 
 FPOLY(XX,XA,XB)=XA+XX*XB
-FDERI(XX,XA,XB)=XB
+!FDERI(XX,XA,XB)=XB
 
 !     ------------------------------------------------------------------
 

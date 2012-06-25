@@ -10,6 +10,8 @@ module screening_rbc_data
   !                         statements, that cause warnings on SUNOS
   ! 20-Oct-2008 J. de Kloe  fix a typo in the error msg in Screen_Fcalib_PTR
   !                         and added some gsov workarounds
+  ! 21-Apr-2009 J. de Kloe  fix 2 typos in Screen_Fd
+  ! 29-Apr-2009 D. Tan      fix some other typos in logmsgs
   !
   !  #]
   !  #[ Modules used:
@@ -334,7 +336,7 @@ contains
                "actual content of data array F_Grid! "//&
                "F_min= "//trim(adjustl(txtval_F_min))//" [Hz] "//&
                "F_max= "//trim(adjustl(txtval_F_max))//" [Hz] "//&
-               "but F_grid(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+               "but F_Gridtmp(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
           error_flag = error_reading_file
           return
        end if
@@ -350,7 +352,7 @@ contains
        call logmsg(log_warn,"F_min inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_min= "//trim(adjustl(txtval_F_min))//&
-            " [Hz] but F_grid(1)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
     end if
 
     ! check last element with max value given in SPH 
@@ -362,8 +364,8 @@ contains
 
        call logmsg(log_warn,"F_max inconsistent with actual "//&
             "content of data array F_Grid!"//&
-            " T_max= "//trim(adjustl(txtval_F_max))//&
-            " [Hz] but F_grid(num_F)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " F_max= "//trim(adjustl(txtval_F_max))//&
+            " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -625,7 +627,7 @@ contains
 
        call logmsg(log_warn,"F_FP_max inconsistent with actual "//&
             "content of data array F_FP!"//&
-            " T_max= "//trim(adjustl(txtval_F_FP_max))//&
+            " F_FP_max= "//trim(adjustl(txtval_F_FP_max))//&
             " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]")
     end if
 
@@ -731,6 +733,7 @@ contains
           ! small negative numbers do occur, also in the valid RBC
           ! files that we are currently using......
           ! (typical range I get is -2.8e-16 upto 3.2e-10)
+          ! For consistency, do the same in routine Screen_TB_FP
           
           !call logmsg(log_error,"negative spectral response value "//&
           call logmsg(log_warn,"negative spectral response value "//&
@@ -796,13 +799,18 @@ contains
           call SetFAdoFull_or_Missing(TB_FP(i),txt_val,error_flag)
           if (error_flag .ne. no_error) goto 999
           
-          call logmsg(log_error,"negative spectral response value "//&
+          ! reduce the severity of this error to warn, consistent with
+          ! routine Screen_TA_FP
+          
+          !call logmsg(log_error,"negative spectral response value "//&
+          call logmsg(log_warn,"negative spectral response value "//&
                       "found in array TB_FP(i) ... "//&
                       " for i= "//trim(adjustl(txt_i))//&
-                      " val="//trim(adjustl(txt_val)),&
+                      " val= "//trim(adjustl(txt_val)),&
                       realacc_precision=12)
-          error_flag = error_programming
-          return
+          !error_flag = error_programming
+          !return
+
        end if
     end do
 
@@ -901,7 +909,7 @@ contains
 
        call logmsg(log_warn,"Fd_max inconsistent with actual "//&
             "content of data array Fd!"//&
-            " T_max= "//trim(adjustl(txtval_Fd_max))//&
+            " Fd_max= "//trim(adjustl(txtval_Fd_max))//&
             " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]")
     end if
 
@@ -931,10 +939,11 @@ contains
           if (error_flag .ne. no_error) return
           call SetIntAd(prev_step,txtval_prev_step,error_flag)
           if (error_flag .ne. no_error) return
-          call logmsg(log_error,"stepping in array F_FP is inconsistent! "//&
+          call logmsg(log_error,"stepping in array F_Fd is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
                " prev_Step= "//trim(adjustl(txtval_prev_step)))
+          !print *,"TESTJOS: Fd(:) = ",1.e-6_r8_*Fd(:)
           error_flag = error_reading_file
           return
        end if
@@ -1308,7 +1317,7 @@ contains
     
     ! screen the data itself
     ! actually no usefull screening can be implemented, since 
-    ! the datetype is IntAul (no check for negative possible)
+    ! the datatype is IntAul (no check for negative possible)
     ! and all values from 0-maxint seem possible here...
 
     !do i=1,size_p
@@ -1334,6 +1343,8 @@ contains
     integer        :: i
     integer(IntAs) :: value_Num_RR
     integer(IntAd) :: step, prev_step
+!    integer(IntAd) :: value_Fint_R_min, value_Fint_R_max
+!    character(maxlen_IntAd) :: txtval_Fint_R_min, txtval_Fint_R_max
 !    character(maxlen_IntAd) :: txtval_Fint_R
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
     logical :: positive_stepping, negative_stepping, error_found
@@ -1361,20 +1372,20 @@ contains
     ! check with allowed range
 !    do i=1,value_Num_RR
 !       print *,"testjos: i=",i," Fint_R=",Fint_R(i)
-!       if ( (Fint_R(i) .lt. value_F_min-eps) .or. &
-!            (Fint_R(i) .gt. value_F_max+eps)       )then
-!          call SetIntAd(F_grid(i),txtval_F_grid,error_flag)
+!       if ( (Fint_R(i) .lt. value_Fint_R_min-eps) .or. &
+!            (Fint_R(i) .gt. value_Fint_R_max+eps)       )then
+!          call SetIntAd(Fint_R(i),txtval_Fint_R,error_flag)
 !          if (error_flag .ne. no_error) return
-!          call SetIntAd(value_F_min,txtval_F_min,error_flag)
+!          call SetIntAd(value_Fint_R_min,txtval_Fint_R_min,error_flag)
 !          if (error_flag .ne. no_error) return
-!          call SetIntAd(value_F_max,txtval_F_max,error_flag)
+!          call SetIntAd(value_Fint_R_max,txtval_Fint_R_max,error_flag)
 !          if (error_flag .ne. no_error) return
 !
-!          call logmsg(log_error,"range F_min/max inconsistent with "//&
-!               "actual content of data array F_Grid! "//&
-!               "F_min= "//trim(adjustl(txtval_F_min))//" [Hz] "//&
-!               "F_max= "//trim(adjustl(txtval_F_max))//" [Hz] "//&
-!               "but F_grid(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+!          call logmsg(log_error,"range Fint_R_min/max inconsistent with "//&
+!               "actual content of data array Fint_R! "//&
+!               "Fint_R_min= "//trim(adjustl(txtval_Fint_R_min))//" [Hz] "//&
+!               "Fint_R_max= "//trim(adjustl(txtval_Fint_R_max))//" [Hz] "//&
+!               "but Fint_R(i)= "//trim(adjustl(txtval_Fint_R))//" [Hz]")
 !          error_flag = error_reading_file
 !          return
 !       end if

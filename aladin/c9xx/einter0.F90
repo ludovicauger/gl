@@ -1,17 +1,5 @@
 SUBROUTINE EINTER0(KPX,KPY,KPINT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
-USE YOMCT0   , ONLY : LRPLANE
-USE YOMGEM   , ONLY : NTSTAGP
-USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
-USE YOMGC    , ONLY : GM
-USE YOMCST   , ONLY : RPI      ,RA
-
-#ifdef DOC
-
 !     PURPOSE.
 !     --------
 !       Determination of the size of interpolation boxes.
@@ -38,8 +26,19 @@ USE YOMCST   , ONLY : RPI      ,RA
 !         Modified 00/09/15 by D. Giard (message passing)
 !         Modified 01/03/15 by M. Szczech phasing->al15 (lmessp cleaning)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    ---------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
+USE YOMCT0   , ONLY : LRPLANE
+USE YOMGEM   , ONLY : NTSTAGP
+USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
+USE YOMGC    , ONLY : GM
+USE YOMCST   , ONLY : RPI      ,RA
+
+!    ---------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -47,13 +46,18 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPY 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPINT 
 
+!    ---------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
 INTEGER(KIND=JPIM) :: IP, JI, JJ
 
 REAL(KIND=JPRB) :: ZD, ZEPS, ZM, ZP, ZR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER0',0,ZHOOK_HANDLE)
+!    ---------------------------------------------------------------------
+
 ZEPS=1.E-12_JPRB
 
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
@@ -83,5 +87,6 @@ ELSE
   KPINT= ((IP+1)/2)*2+1
 ENDIF
 
+!    ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER0',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER0

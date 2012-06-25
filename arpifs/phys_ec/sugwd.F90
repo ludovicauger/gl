@@ -43,17 +43,20 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !        ORIGINAL : 90-01-01       ALSO : 95-01-20
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Bechtold    14-Jan-2009 precompute levels for RF
+!        P.Bechtold    04-Oct-2010 simplify precomp of NGWDLIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,GVCRIT   ,&
- & GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR  ,&
+USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,&
+ & GKDRAG   ,GKWAKE   ,&
  & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM ,&
  & NGWDTOP  ,GRFPLM
+USE YOMSTA  , ONLY   : STPRE
 USE YOMDYNCORE, ONLY : LDYNCORE
+USE YOMLUN, ONLY: NULNAM
 
 IMPLICIT NONE
 
@@ -69,12 +72,13 @@ REAL(KIND=JPRB) :: ZPM1R(KLEV), ZPR, ZSIGT, ZPLIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "namgwd.h"
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGWD',0,ZHOOK_HANDLE)
-GHMAX=10000._JPRB
 
 ZSIGT=0.94_JPRB
 ZPR  =80000._JPRB
@@ -99,16 +103,14 @@ DO JK=1,KLEV
   ENDIF
 ENDDO
 
-GSIGCR=0.80_JPRB
-
 GKDRAG =0.3_JPRB
 GKWAKE =1._JPRB
+!  Revised gwd parameter values
+GKDRAG =0.15_JPRB
+GKWAKE =1.3_JPRB
 
 GRCRIT =0.25_JPRB
 GFRCRIT=0.5_JPRB
-
-GRAHILO=1._JPRB
-GVCRIT =0._JPRB
 
 !      ----------------------------------------------------------------
 
@@ -129,16 +131,16 @@ GTSEC=1.E-07_JPRB
 IF(KLEV > 19)THEN
   ZPLIM=5000._JPRB
 ELSE
-  ZPLIM=3000._JPRB
+  ZPLIM=1000._JPRB
 ENDIF
 
 NGWDLIM=0
-DO JK=1,KLEV
-  IF(0.5_JPRB*(PVAH(JK)+PVAH(JK+1)) >= ZPLIM) THEN
+DO JK=KLEV,1,-1
+  IF(STPRE(JK) >= ZPLIM) THEN
     NGWDLIM=JK
-    EXIT
   ENDIF
 ENDDO
+
 
 ! * Reset NGWDLIM in order to have NGWDLIM+1 < 1 if ECMWF physics is not called,
 !   because the following test on PVBH(NGWDLIM+1) must NEVER generate an
@@ -156,7 +158,12 @@ IF(PVBH(NGWDLIM+1) > 1.E-12_JPRB ) THEN
 ENDIF
 
 ! WIND TENDENCIES LIMITED TO LESS OR EQUAL TO 20.m/s per hour
+!  Recommend a value of at least 80.m/s per hour
 GTENLIM=20.0_JPRB/3600.0_JPRB
+
+CALL POSNAM(NULNAM,'NAMGWD')
+READ (NULNAM,NAMGWD)
+
 WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM
 
 IF (LHOOK) CALL DR_HOOK('SUGWD',1,ZHOOK_HANDLE)

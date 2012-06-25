@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
  & PTMST,&
  & PSSRFL ,PSLRFL ,PAHFS, PAHFL, PUSTR, PVSTR, &
- & PU10,PV10,PTSKM1M,PSST,&
+ & PU10,PV10,PTSKM1M,PSST,PUSTOKES, PVSTOKES,  &
  & PTSK )  
 !     ------------------------------------------------------------------
 
@@ -40,6 +40,8 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 !     *PV10*         10 M WIND Y-COMPONENT
 !     *PTSKM1M*      SKIN TEMPERATURE AT PREVIOUS TIME LEVEL
 !     *PSST*         SST
+!     *PUSTOKES*     SURFACE STOKES VELOCITY X-DIRECTION
+!     *PVSTOKES*     SURFACE STOKES VELOCITY Y-DIRECTION
 
 !     OUTPUT PARAMETERS (REAL):
 
@@ -63,12 +65,16 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 !     Both formulations can be activated independently by 
 !     switches. 
 
+!     Takaya et al. (2009)
+!     Modification of the stability function for stable condition and 
+!     Langmuir circulation effect 
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOS_EXC  , ONLY : RKAP   ,LEOCWA   ,LEOCCO
+USE YOS_EXC  , ONLY : RKAP   ,LEOCWA   ,LEOCCO  ,LEOCLA
 USE YOS_CST  , ONLY : RG     ,RCPD     ,RETV    ,RLVTT
 
 IMPLICIT NONE
@@ -87,6 +93,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PU10(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV10(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSK(:) 
 
 INTEGER(KIND=JPIM) :: JL
@@ -95,9 +103,9 @@ CHARACTER*1 CHVER
 REAL(KIND=JPRB) :: ZNUW,ZROW,ZROA,ZCPW,ZKW,ZG,ZROC,ZCONM13,ZCON23,ZCON34,&
  & ZCON1,ZCON2,ZCON3,ZCON4,ZCON5,ZUSW2,ZQ,ZQ2,ZLAMB,ZDELTA,ZFC,&
  & ZSRD,ZGU,ZDSST,ZZ,ZPARZI,ZEPDU2,&
- & ZEPUST,ZUST2,ZDZC,ZFI,ZDU2,ZDL,&
+ & ZEPUST,ZUST2,ZDZC,ZFI,ZDU2,ZDL,ZDL2,&
  & ZENHAN,ZA1,ZA2,ZD1,ZD2,ZROWT,ZROWQ,ZUSTW2,&
- & ZWST2,ZDZ,ZPHI,ZROADRW,ZAN
+ & ZWST2,ZDZ,ZPHI,ZROADRW,ZAN,ZLA,ZSCALE,ZEPS,ZM23
 
 REAL(KIND=JPRB) :: ZBUO(KLON),ZU(KLON),ZALPHA(KLON),ZDCOOL(KLON),&
                  & ZDWARM(KLON),ZUST(KLON)
@@ -147,10 +155,16 @@ ZCON3=ZDZC*RKAP*RG/(ZROA/ZROW)**1.5_JPRB
 ZAN=0.3_JPRB       !    Nu (exponent of temperature profile)
 ZCON4=(ZAN+1.0_JPRB)*RKAP*SQRT(ZROA/ZROW)/ZDZC
 ZCON5=(ZAN+1.0_JPRB)/(ZAN*ZDZC)
+
 !     1.3 Cool skin parametrization constants
 
 ZCON1=ZNUW/SQRT(ZROA/ZROW)
 ZCON2=16._JPRB*ZG*ZROC*ZNUW**3/(ZKW**2)
+
+!     1.4 Langmuir cirucuation constants
+
+ZEPS=1.0E-8_JPRB
+ZM23=-2.0_JPRB/3.0_JPRB
 
 !     2. General 
 
@@ -237,13 +251,25 @@ IF (LEOCWA) then
          ENDIF
         ZDL=ZCON3*ZALPHA(JL)*ZDL/ZUST(JL)**3
 
-        IF (ZDL > 0.0_JPRB) THEN 
-          ZPHI=1._JPRB+5._JPRB*ZDL
+        IF (ZDL > 0.0_JPRB) THEN
+          ZDL2=ZDL*ZDL 
+!         ZPHI=1._JPRB+5._JPRB*ZDL                           ! Large et al. 1994
+!         ZPHI=1._JPRB+5.0*(ZDL+ZDL**2)/(1.0+3.0*ZDL+ZDL**2) ! SHEBA, Grachev et al. 2007
+          ZPHI=1._JPRB+(5._JPRB*ZDL+4._JPRB*ZDL2)/(1._JPRB+3._JPRB*ZDL+0.25_JPRB*ZDL2) ! Takaya et al.
+
+          IF(LEOCLA) THEN
+!           Langmuir number
+            ZLA=( (ZROADRW*(ZUST(JL)**2)) / MAX(PUSTOKES(JL)**2+PVSTOKES(JL)**2,ZEPS) )**0.25_JPRB
+            ZSCALE=MIN(MAX(ZLA**ZM23,1.0_JPRB),10.0_JPRB)   ! Grant and Belcher(2009) 
+          ELSE
+            ZSCALE=1.0_JPRB
+          ENDIF
         ELSE
           ZPHI=1._JPRB/SQRT(1._JPRB-16._JPRB*ZDL)
+          ZSCALE=1.0_JPRB
         ENDIF 
 	
-        ZZ=1.0_JPRB+ZCON4*PTMST*ZUST(JL)/ZPHI
+        ZZ=1.0_JPRB+ZCON4*PTMST*ZUST(JL)*ZSCALE/ZPHI
         ZDWARM(JL)=MAX(0.0_JPRB,(ZDSST+ZCON5*ZSRD*PTMST)/ZZ)
 	
     ENDDO

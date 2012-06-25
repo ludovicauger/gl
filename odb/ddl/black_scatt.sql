@@ -17,5 +17,5 @@ CREATE VIEW black_scatt AS
   FROM   timeslot_index, index, hdr, sat
   WHERE  (obstype = $scatt)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

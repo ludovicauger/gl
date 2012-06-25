@@ -16,17 +16,17 @@ CREATE VIEW black_robhdr_7 AS
          body.len,                     // r/o
 	     obstype,                      // r/o
          codetype,                     // r/o
-         insttype@hdr,                 // r/o
+         instrument_type@hdr,                 // r/o
          retrsource,                   // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
-         blacklist  UPDATED,           // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
+         report_blacklist  UPDATED,           // possibly updated (in ECMA)
          instrument_type@reo3,         // r/o
          product_type,                 // r/o
-         fov,                          // r/o
+         scanpos@reo3,                 // r/o
          quality_retrieval,            // r/o
          solar_elevation,              // r/o
          cloud_cover,                  // r/o
@@ -34,11 +34,11 @@ CREATE VIEW black_robhdr_7 AS
          surface_type_indicator,       // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
-         modoro,                       // r/o
+         orography,                       // r/o
          statid,                       // r/o
-  FROM   timeslot_index, index, hdr, sat, reo3
+  FROM   timeslot_index, index, hdr, sat, reo3, modsurf
   WHERE	 (obstype = $satem)
     AND  (codetype = $reo3)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

@@ -11,11 +11,11 @@ SET $kset = 0;
 
 CREATE VIEW sathdr_screen_satob AS
   SELECT seqno READONLY,                   // r/o; MUST BECOME FIRST
-         satid@sat READONLY,               // r/o
+         satellite_identifier@sat READONLY,               // r/o
          comp_method READONLY,             // r/o
          tb@satob READONLY,                // r/o
          t@satob,                 // possibly updated
-         zenith@satob,            // possibly updated
+         zenith,            // possibly updated
          shear@satob,             // possibly updated
          t200@satob,              // possibly updated
          t500@satob,              // possibly updated

@@ -300,7 +300,7 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
             # I have tried to do this as test, but could not get all
             # dependant xsd files properly included.
             #
-            # As a workaround, [ass the xsdFile explicitely to the validator 
+            # As a workaround, pass the xsdFile explicitely to the validator 
             # for now.....
             # Note that this is a workaround, and probably
             # violates the xml/schema standards !

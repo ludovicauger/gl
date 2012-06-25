@@ -15,11 +15,11 @@
  unit:           32  is used?:  T
  start of inspect_luns
   lun            0  is open
-  lun            0  has a name: /dev/pts/xx
+  lun            0  has a name: [name is as expected]
   lun            5  is open
-  lun            5  has a name: /dev/pts/xx
+  lun            5  has a name: [name is as expected]
   lun            6  is open
-  lun            6  has a name: stdout
+  lun            6  has a name: [name is as expected]
   lun           32  is open
   lun           32  has a name: TestLunManager.F90
  end of inspect_luns

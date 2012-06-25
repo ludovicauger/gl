@@ -272,11 +272,11 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & RDAMPDIV ,RDAMPVOR ,RDAMPT   ,RDAMPQ   ,RDAMPSP  ,RDAMPVD  ,RDAMPPD  ,&
  & RDAMPO3  ,BETADT   ,REFGEO   ,SIPR     ,SITR     ,SITRA    ,SITIME   ,&
  & SIRPRG   ,SIRPRN   ,FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,VNORM    ,&
- & VMAX1    ,VMAX2    ,VESL     ,REPSM1   ,REPSM2   ,&
+ & VMAX1    ,VMAX2    ,VESL     ,REPSM1   ,REPSM2   ,RRFZ1    ,RRFPLM   ,&
  & RCMSLP0  ,XIDT     ,VETAON   ,VETAOX   ,LADVF    ,LIMPF    ,&
  & LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,&
  & LQMHPD   ,LQMVD    ,LQMHVD   ,L2TLFF   ,NRUBC    ,LSETTLS  ,&
- & LELTRA   ,RTEMRB   ,RHYDR0   ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF   ,&
+ & LELTRA   ,RTEMRB   ,RHYDR0   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
  & SLHDB    ,SLHDD0   ,SLHDDIV  ,SLHDRATDDIV        ,SLHDHOR  ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
@@ -800,7 +800,7 @@ LRHDI_LASTITERPC=.FALSE.
 
 !*       1.10  Control the length of the SL trajectory.
 
-IF(NFLEVG == 91) THEN
+IF(NFLEVG >= 91) THEN
   VMAX1=250._JPRB
   VMAX2=400._JPRB
 ELSE
@@ -873,27 +873,13 @@ IF (LMOVPH) THEN
   FTHSOR=0._JPRB
 ENDIF
 
-!*       1.14  Vertical filter (option LVERFLT=T).
-
-IF (LECMWF) THEN
-  LVERFLT=.FALSE.
-  REPSVFVO=0.0_JPRB
-  REPSVFDI=0.0_JPRB
-  NLEVVF=1
-ELSE
-  LVERFLT=.FALSE.
-  REPSVFVO=0.0_JPRB
-  REPSVFDI=0.0_JPRB
-  NLEVVF=1
-ENDIF
-
-!*       1.15  Initial values for safe vertical separation for updates
+!*       1.14  Initial values for safe vertical separation for updates
 !              (vectorization of adjoint semi-Lagrangian scheme).
 
 NVSEPC=4
 NVSEPL=2
 
-!*       1.16  Computation of moisture convergence CVGQ.
+!*       1.15  Computation of moisture convergence CVGQ.
 
 ! Initialisation of NCOMP_CVGQ : switch for computation of Moisture Convergence 
 ! for french deep convection scheme
@@ -902,7 +888,7 @@ NVSEPL=2
 !   2 ==> YQ unspecified and YCVGQ grid point, SL computation are performed
 NCOMP_CVGQ=0
 
-!*       1.17  Miscellaneous quantities.
+!*       1.16  Miscellaneous quantities.
 
 LMASCOR = .FALSE.
 LMASDRY = .FALSE.
@@ -918,6 +904,14 @@ ENDIF
 IF (LELAM) THEN
   LJBENER=.FALSE.
 ENDIF
+
+!*       1.18  Rayleigh friction (if active)
+
+!  Defaults still same as 36r1, to be revised later.
+!  Suggested values: RRFZ1=68, RRFPLM=100
+
+RRFZ1=61._JPRB
+RRFPLM=990._JPRB
 
 !     ------------------------------------------------------------------
 
@@ -1722,9 +1716,6 @@ IF (LRUBC) THEN
   WRITE(UNIT=KULOUT,FMT='('' SIPRUB= '',E10.4)') SIPRUB
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NRUBC = '',I1)') NRUBC
-WRITE(UNIT=KULOUT,FMT='('' LVERFLT = '',L2,'' REPSVFVO = '',E10.4 &
- & ,'' REPSVFDI = '',E10.4,'' NLEVVF = '',I4)')&
- & LVERFLT,REPSVFVO,REPSVFDI,NLEVVF  
 WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
 WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
 WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
