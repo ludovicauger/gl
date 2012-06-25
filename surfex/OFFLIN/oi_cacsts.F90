@@ -1,3 +1,4 @@
+!option! -O nomove
 !****---------------------------------------------------------------------------
 !****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
 !****   ------
@@ -60,10 +61,6 @@ USE MODD_CSTS,       ONLY : XPI, XG, XTT, XRHOLW, XDAY
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ASSIM
 !
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
 USE MODI_OI_ACSOLW
 USE MODI_OI_CAVEGI
 USE MODI_OI_FCTVEG
@@ -71,13 +68,16 @@ USE MODI_OI_JACOBIANS
 USE MODI_OI_KALMAN_GAIN
 USE MODI_OI_TSL
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 INTEGER,INTENT(IN)    :: KNBPT, IDAT, NSSSSS
 INTEGER :: IH, JROF
 !
-REAL   ,INTENT(IN)    :: PT2INC(KNBPT) 
-REAL   ,INTENT(IN)    :: PH2INC(KNBPT) 
+REAL   ,INTENT(IN)    :: PT2INC(KNBPT)
+REAL   ,INTENT(IN)    :: PH2INC(KNBPT)
 REAL   ,INTENT(IN)    :: PWGINC(KNBPT)
 REAL   ,INTENT(IN)    :: PWS_O(KNBPT)
 REAL   ,INTENT(INOUT) :: PTP(KNBPT)
@@ -86,8 +86,8 @@ REAL   ,INTENT(INOUT) :: PTL(KNBPT)
 REAL   ,INTENT(INOUT) :: PSNS(KNBPT)
 REAL   ,INTENT(INOUT) :: PTS(KNBPT)
 REAL   ,INTENT(INOUT) :: PWS(KNBPT)
-REAL   ,INTENT(INOUT) :: PTCLS(KNBPT) 
-REAL   ,INTENT(INOUT) :: PHCLS(KNBPT) 
+REAL   ,INTENT(INOUT) :: PTCLS(KNBPT)
+REAL   ,INTENT(INOUT) :: PHCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PUCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PVCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PSSTC(KNBPT)
@@ -103,15 +103,15 @@ REAL   ,INTENT(IN)    :: PRRSN(KNBPT)
 REAL   ,INTENT(IN)    :: PATMNEB(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAP(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAPTR(KNBPT)
-REAL   ,INTENT(INOUT) :: PITM(KNBPT) 
-REAL   ,INTENT(INOUT) :: PVEG(KNBPT) 
+REAL   ,INTENT(INOUT) :: PITM(KNBPT)
+REAL   ,INTENT(INOUT) :: PVEG(KNBPT)
 REAL   ,INTENT(INOUT) :: PALBF(KNBPT)
 REAL   ,INTENT(INOUT) :: PEMISF(KNBPT)
 REAL   ,INTENT(INOUT) :: PZ0F(KNBPT)
 REAL   ,INTENT(INOUT) :: PIVEG(KNBPT)
 REAL   ,INTENT(INOUT) :: PARG(KNBPT)
 REAL   ,INTENT(INOUT) :: PD2(KNBPT)
-REAL   ,INTENT(INOUT) :: PSAB(KNBPT) 
+REAL   ,INTENT(INOUT) :: PSAB(KNBPT)
 REAL   ,INTENT(INOUT) :: PLAI(KNBPT)
 REAL   ,INTENT(INOUT) :: PRSMIN(KNBPT)
 REAL   ,INTENT(INOUT) :: PZ0H(KNBPT)
@@ -119,9 +119,9 @@ REAL   ,INTENT(IN)    :: PTSC(KNBPT)
 REAL   ,INTENT(IN)    :: PTPC(KNBPT)
 REAL   ,INTENT(IN)    :: PWSC(KNBPT)
 REAL   ,INTENT(IN)    :: PWPC(KNBPT)
-REAL   ,INTENT(IN)    :: PSNC(KNBPT) 
-REAL   ,INTENT(IN)    :: PGELAT(KNBPT) 
-REAL   ,INTENT(IN)    :: PGELAM(KNBPT) 
+REAL   ,INTENT(IN)    :: PSNC(KNBPT)
+REAL   ,INTENT(IN)    :: PGELAT(KNBPT)
+REAL   ,INTENT(IN)    :: PGELAM(KNBPT)
 REAL   ,INTENT(IN)    :: PGEMU(KNBPT)
 !
 REAL  :: VGAT1(24),VGAT2(24),VGAT3(24)
@@ -155,6 +155,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
+!
 ZECHGU = REAL(NECHGU) * 3600.
 !
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
@@ -163,14 +164,12 @@ ZECHGU = REAL(NECHGU) * 3600.
                  VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,      &
                  SIGT2MP,SIGHP2,LSGOBS)  
 !
-!
 !*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
 
 ZEVAP  = -SEVAP / XDAY
 
 !*   1.2  Initialisation des variables intermediaires
 !
-
 DO JROF = 1 , KNBPT
   ZIVEG(JROF) = ANINT(PIVEG(JROF))
   IF (LFGEL) THEN
@@ -273,7 +272,6 @@ DO JROF = 1 , KNBPT
 !
 ! report de l'increment de temperature a 2m sur Ts et Tp avec amortissement
 !
-!
         ZTINER = SODELX(1)/SODELX(0)
         IF (NNEIGT <= 0.OR. ZNEIG < REPS2) THEN
           ZPDT= 1.0
@@ -287,7 +285,6 @@ DO JROF = 1 , KNBPT
         PTP(JROF) =  PTP(JROF)  + ZT2D*ZPDT/ZTINER
 
 !*   2.2  Analyse d'humidite par interpolation optimale pour ISBA
-
 
 ! coefficients : dependance principale par rapport a la vegetation
 !
@@ -480,7 +477,6 @@ DO JROF = 1 , KNBPT
 
 !*   2.4  Rappel vers la climatologie
 
-
 ! mise a jour des champs climatologiques
 
         IF ( .NOT. LCLIM ) THEN
@@ -544,7 +540,6 @@ DO JROF = 1 , KNBPT
 !   PTL(JROF) = 0.0
   ENDIF
 
-
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise
 
@@ -561,6 +556,7 @@ DO JROF = 1 , KNBPT
   ENDIF
 
 ENDDO
+!
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',1,ZHOOK_HANDLE)
 !
 !**---------------------------------------------------------------------

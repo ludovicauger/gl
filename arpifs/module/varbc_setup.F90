@@ -23,6 +23,7 @@ MODULE VARBC_setup
 !   P. Lopez     27-Sep-2010 Added case of ground-based precipitation obs.
 !   Poli        2011/03/03  Added class for surface observations, and, for all classes: 
 !                           option to coldstart and specification of QC parameters
+!   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
 !--------------------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : LHOOK, DR_HOOK
@@ -239,6 +240,10 @@ IF (lhook) CALL dr_hook('VarBC_setup:setup_traj',0,zhook_handle)
 CALL GSTATS(1978,0)
 
 WRITE(nulout,'(/,a)') myname//': Setting up variational bias correction (VarBC)'
+
+ALLOCATE(mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+ALLOCATE(apredmean(0:jpmxnpred,1:jpmxngroup))
+ALLOCATE(apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
 
 IF (PRESENT(cdfilename)) THEN
   CALL load_table(cdfilename)

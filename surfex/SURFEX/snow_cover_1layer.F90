@@ -176,6 +176,7 @@ REAL :: ZWSNOW_MIN = 0.1 ! minimum value of snow content (kg/m2) for prognostic
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZEI_SNOW  ! internal energy of snow
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZPEI_SNOW ! internal energy of snow at t+
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZWORK1
+REAL, DIMENSION(:), ALLOCATABLE :: ZDQSATI, ZQSATI
 !
 INTEGER                         :: JJ, JI, JCOMPT_SNOW1, JCOMPT_SNOW2, JCOMPT_SNOW3, JCOMPT_FLUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -348,7 +349,9 @@ ENDDO
 !*      3.5    dqsat/ dT (Tsnow)
 !              -----------------
 !
-WHERE (GSNOWMASK(:) .AND. ZWSNOW(:)>=ZWSNOW_MIN)  ZDQSAT(:) = DQSATI(ZTS_SNOW(:), PPS(:), ZQSAT(:) )
+ALLOCATE(ZDQSATI(SIZE(GSNOWMASK)))
+ZDQSATI = DQSATI(ZTS_SNOW(:),PPS(:),ZQSAT(:))
+WHERE (GSNOWMASK(:) .AND. ZWSNOW(:)>=ZWSNOW_MIN) ZDQSAT(:) = ZDQSATI(:)
 !
 !*      3.1    coefficients from Temperature tendency
 !              --------------------------------------
@@ -458,7 +461,9 @@ PMELT(:) = ZMELT(:) * ZSNOW_D(:)
 !*      5.3    qsat (Tsnow)
 !              ------------
 !
-WHERE (GFLUXMASK(:))  ZQSAT(:) = QSATI(PTSNOW(:) , PPS(:) )
+ALLOCATE(ZQSATI(SIZE(GFLUXMASK)))
+ZQSATI = QSATI(PTSNOW(:),PPS(:))
+WHERE (GFLUXMASK(:)) ZQSAT(:) = ZQSATI(:)
 !
 !*      5.1    net radiation (with Ts lin. extrapolation)
 !              -------------
@@ -681,6 +686,10 @@ ELSEWHERE
   ZPEI_SNOW(:) = 0.
 END WHERE
 PDQS_SNOW(:) = (ZPEI_SNOW(:)-ZEI_SNOW(:))/PTSTEP
+!
+IF (ALLOCATED(ZDQSATI)) DEALLOCATE(ZDQSATI)
+IF (ALLOCATED(ZQSATI)) DEALLOCATE(ZQSATI)
+!
 IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------- !

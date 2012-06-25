@@ -80,6 +80,7 @@ SUBROUTINE SU0YOMB
 !        G. Kerdraon   : Feb 2011 Call SU_GRIB_API if NOT LELAM
 !        K. Yessad (jul 2011): reorder calculations in order to use new structures in LAM models.
 !        K. Yessad (dec 2011): various contributions.
+!        R. El Khatib 09-Mar-2012 : Unconditional call to sualdyn_ddh
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,7 +95,7 @@ USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
  & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
 USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
-USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
+USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI   ,LMONITOR_OBSTATFC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
@@ -558,10 +559,8 @@ WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
 CALL SUALTDH
 
 !*    Memory allocation for dynamical DDH tendencies arrays
-IF (LRDDHDYN) THEN
-  WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
-  CALL SUALDYN_DDH
-ENDIF
+WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
+CALL SUALDYN_DDH
 
 !*    Initialize normal modes if initialization code is actually used
 IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN

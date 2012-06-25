@@ -20,6 +20,8 @@
 !    07/06/2010  N.Saint-Ramond : modify selection of rh2m : remove ship and coastal stations.
 !    20/07/2010  N.Saint-Ramond : extand GPS-RO assimilation upper limit from 25 km to 36 km
 !    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
+!    29/09/2011  C.Payan : scattsst revision
+!    03/11/2011  C.Payan : GOES-15 in GOES-W position added
 !
 
 ! FAILCODE :
@@ -40,7 +42,6 @@ const paob = 8;
 const scatt = 9;
 const limb = 10;
 const radar = 13;
-const iasi = 16;
 
 ! CODTYP :
 const avion = 141;
@@ -75,6 +76,8 @@ const ssmis_sensor = 10;
 const vtpr1 = 7;
 const vtpr2 = 8;
 const airs = 11;
+const iasi = 16;
+const atms = 19;
 const meteosat = 20;
 const goesimg  = 22;
 const envisat  = 60;
@@ -189,7 +192,7 @@ const satobland = 0.0;
 const scattland = 0.1;
 
 !ICEMASK
-const scattsst = 278.0;
+const scattsst = 272.15;
 
 !RETR_TYP for TOVS
 const cloudy = 8;
@@ -642,6 +645,14 @@ if (OBSTYP = satem) then
 
     endif;   ! SENSOR = AMSUA
 
+!      ATMS selection -----------------------------------------------------------
+ 
+    if (SENSOR = atms) then
+ 
+         if PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22) then fail(EXPERIMENTAL); endif;
+ 
+    endif;  ! SENSOR = ATMS
+
 !      METEOSAT selection -------------------------------------------------------
 
     if (SENSOR = meteosat) then
@@ -689,7 +700,7 @@ if (OBSTYP = satob) then
 !  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
 !  171 - MTSAT 1R    172 - MTSAT 2
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
-!  258 - GOES 14,    259 - GOES 15 (currently in testing, ignored for now)
+!  258 - GOES 14,    259 - GOES 15
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
@@ -699,8 +710,7 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
-    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     255","     256","     257","     258","     783","     784") then  
-                fail(CONSTANT); 
+    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     255","     256","     257","     258","     259","     783","     784") then                fail(CONSTANT); 
     endif;
 
 !  Blacklist channels by satellites
@@ -716,6 +726,7 @@ if (OBSTYP = satob) then
     if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     258") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     259") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     206") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
@@ -735,6 +746,7 @@ if (OBSTYP = satob) then
     if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
     if (STATID) in ("     257") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
     if (STATID) in ("     258") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
+    if (STATID) in ("     259") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
 
 ! Others
     if STATID  in ("     004","     003","     206","     207","     208","     209","     223","     783", "     784") then  !  polar winds
@@ -815,16 +827,16 @@ endif;  ! GPSRO
 
        if (PRESS >= 0) then
           if (RLSMASK >= 0.1) then ! land
-             if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
+             if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
                 fail(CONSTANT);
              endif;
           else ! sea
              if (MODTS < 271.45) then ! seaice
-                if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 212, 214, 219, 226, 239, 246, 260, 265, 269, 275, 294, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
+                if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 212, 214, 219, 226, 239, 246, 260, 265, 269, 275, 294, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
                    fail(CONSTANT);
                 endif;
              else ! open sea
-                if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 335, 347, 354, 360, 366, 373, 379, 381, 386, 389, 414, 426, 515, 1191, 1194,1271,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
+                if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 242, 254, 260, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 347, 354, 360, 366, 373, 386, 414, 426, 515, 1191, 1194,1271,2701,2819,2910,2991,2993,3002,3008,3014,3027, 457,445,439,434,432,428,410,407,404,401,398,383,375,356,350,345,327) then ! not assimilated
                    fail(EXPERIMENTAL);
                 endif;
              endif;

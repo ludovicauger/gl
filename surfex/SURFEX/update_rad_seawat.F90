@@ -58,17 +58,22 @@ REAL, DIMENSION(:),     INTENT(OUT)  :: PTRAD          ! radiative temp at t+1 f
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: JSWB
+INTEGER :: I, ISIZE, JSWB
+REAL, DIMENSION(:), ALLOCATABLE :: ZALBEDO_TA96, ZALBEDO_MK10
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',0,ZHOOK_HANDLE)
+!
+ISIZE = SIZE(PSST)
+!
 IF(LCPL_ESM)THEN !Earth System Model
 !
 !Sea and/or ice albedo already given by oceanic model
 !Except for Taylor et al (1996) formulation
 !
+  !
   WHERE (PSST(:)>=PTT  )
     !* open water
     PEMIS   (:) = XEMISWAT
@@ -80,8 +85,12 @@ IF(LCPL_ESM)THEN !Earth System Model
   IF (HALB=='TA96' .OR. HALB=='MK10') THEN
     !* Taylor et al 1996
     !* open water
-    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
-    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_MK10(PZENITH(:))
+    ALLOCATE(ZALBEDO_TA96(ISIZE))
+    ALLOCATE(ZALBEDO_MK10(ISIZE))
+    ZALBEDO_TA96 = ALBEDO_TA96(PZENITH(:))
+    ZALBEDO_MK10 = ALBEDO_MK10(PZENITH(:))
+    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_TA96(:)
+    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_MK10(:)
     WHERE (PSST(:)>=PTT ) PSCA_ALB  (:) = XALBSCA_WAT
   ENDIF
   !
@@ -103,8 +112,12 @@ ELSE
   !
   ELSE IF (HALB=='TA96' .OR. HALB=='MK10') THEN
     !* Taylor et al 1996
-    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
-    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB  (:) = ALBEDO_MK10(PZENITH(:))
+    ALLOCATE(ZALBEDO_TA96(ISIZE))
+    ALLOCATE(ZALBEDO_MK10(ISIZE))
+    ZALBEDO_TA96 = ALBEDO_TA96(PZENITH(:))
+    ZALBEDO_MK10 = ALBEDO_MK10(PZENITH(:))
+    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_TA96(:)
+    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_MK10(:)
     !
     WHERE (PSST(:)>=PTT)
     !* open water
@@ -130,6 +143,10 @@ END DO
 !
 PEMIS_ATMOS(:) = PEMIS(:)
 PTRAD      (:) = PSST (:)
+!
+IF (ALLOCATED(ZALBEDO_TA96)) DEALLOCATE(ZALBEDO_TA96)
+IF (ALLOCATED(ZALBEDO_MK10)) DEALLOCATE(ZALBEDO_MK10)
+!
 IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

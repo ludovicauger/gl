@@ -43,6 +43,7 @@ SUBROUTINE PKSURFA (KN,P2,KL,P3,CDNAME,CDNAME3)
 !        R. El Khatib 30-Jul-2009 Support for GRIB 1 needs names
 !    R. El Khatib : 01-Apr-2010 Overhead reduction
 !    P.Marguinaud : 28-05-2010 Change SUMPIOH interface
+!    R. El Khatib : 14-Mar-2012 Allow blank-named fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -183,6 +184,8 @@ IF (IFIELDS > 0) THEN
           CLPREFIX=CDNAME(IG)(1:4)
           CLSUFFIX=CDNAME(IG)(5:MIN(16,LEN(TRIM(CDNAME(IG)))))
         ENDIF
+        IF (CLPREFIX == ' ') CLPREFIX='SURF'
+        IF (CLSUFFIX == ' ') CLSUFFIX='FIELD       '
       ELSE
         CLPREFIX='SURF'
         CLSUFFIX='FIELD       '
@@ -207,6 +210,8 @@ IF (IFIELDS > 0) THEN
           CLPREFIX='S   '
           CLSUFFIX=CDNAME3(ILOC,ILEV)(1:MIN(12,LEN(TRIM(CDNAME3(ILOC,ILEV)))))
         ENDIF
+        IF (CLPREFIX == ' ') CLPREFIX='SURF'
+        IF (CLSUFFIX == ' ') CLSUFFIX='FIELD       '
       ELSE
         CLPREFIX='S   '
         CLSUFFIX='FIELD       '

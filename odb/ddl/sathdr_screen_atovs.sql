@@ -17,6 +17,7 @@ CREATE VIEW sathdr_screen_atovs AS
          skintemp[1:$NMXUPD]@radiance,     // possibly updated
          cldptop[1:3],                     // possibly updated
          cldne[1:3],                       // possibly updated
+         cldcover,
          solar_zenith@sat   READONLY,      // r/o
          solar_azimuth@sat  READONLY,      // r/o
     FROM index, hdr, sat, radiance, modsurf

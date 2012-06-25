@@ -50,6 +50,8 @@ SUBROUTINE EWINDOWE(KDLUN,KDLUX,KDLW,KDGUN,KDGUX,KDGW,&
 !      
 !      modification :
 !         Daan Degrauwe    02/2012    Cleaned and generalized
+!         S. Martinez      03/2012    Calls to ERF under CPP key __PGI
+!                                     (ERF function is not intrinsic with PGI)
 !
 !      -----------------------------------------------
 
@@ -77,6 +79,12 @@ LOGICAL           ,INTENT(IN)    :: LDBIY
 LOGICAL :: LLWIX
 LOGICAL :: LLWIY
 
+!      FERF function
+!      -------------
+
+#ifdef __PGI
+REAL(KIND=JPRB), EXTERNAL :: ERF
+#endif
 
 !      scalars
 !     --------
@@ -91,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB)  :: ZBELX(KDLW)
 REAL(KIND=JPRB)  :: ZBELY(KDGW)
-
 
 !*         1. Boyd Bi-periodic Extension Method.
 !             ---------------------------------
@@ -112,7 +119,11 @@ IF (LDBIX) THEN
     ! variable between -1 and 1
     ZJ=REAL(-KDLW-1+2*JLON,JPRB)/(KDLW+1)
     ZL=ZJ/SQRT(1.0_JPRB-(ZJ*ZJ))
+#ifdef __PGI
+    ZBELX(JLON)=(1.0_JPRB+ERF(REAL(PSCAL*ZL)))/2.0_JPRB
+#else
     ZBELX(JLON)=(1.0_JPRB+ERF(PSCAL*ZL))/2.0_JPRB
+#endif
   ENDDO
 ELSE
   ZBELX=1._JPRB
@@ -123,7 +134,11 @@ IF (LDBIY) THEN
     ! variable between -1 and 1
     ZJ=REAL(-KDGW-1+2*JLAT,JPRB)/(KDGW+1)
     ZL=ZJ/SQRT(1.0_JPRB-(ZJ*ZJ))
+#ifdef __PGI
+    ZBELY(JLAT)=(1.0_JPRB+ERF(REAL(PSCAL*ZL)))/2.0_JPRB
+#else
     ZBELY(JLAT)=(1.0_JPRB+ERF(PSCAL*ZL))/2.0_JPRB
+#endif
   ENDDO
 ELSE
   ZBELY=1._JPRB

@@ -57,6 +57,7 @@ SUBROUTINE ESPCPL(KDLON,KDGLG,KFLEVG,KSTA,KEND,KOFF,&
 
 !     Modifications.
 !     --------------
+!     F.Voitus   feb-2012 : modify lon-lat dependancy to allow academic run 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +105,7 @@ INTEGER(KIND=JPIM) :: IM, IN, JLEV, JSP
 REAL(KIND=JPRB) :: ZD(KSTA:KEND), ZD2(KSTA:KEND)
 REAL(KIND=JPRB) :: ZALN, ZALVOR, ZALDIV, ZALT, ZALQ, ZALSP
 REAL(KIND=JPRB) :: ZALNLEV(KFLEVG)
-REAL(KIND=JPRB) :: ZINVNDGLG, ZINVNEK
+REAL(KIND=JPRB) :: ZINVNDLON, ZINVNEK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -116,11 +117,11 @@ IF (LHOOK) CALL DR_HOOK('ESPCPL',0,ZHOOK_HANDLE)
 !              ------------------------
 
 ! ky: could be done in SUELAP (ZD can become a new YEMLAP variable).
-ZINVNDGLG=1._JPRB/REAL(KDGLG,JPRB)
+ZINVNDLON=1._JPRB/REAL(KDLON,JPRB)
 DO JSP=KSTA,KEND
   IM=KMVALUE(JSP+KOFF)
   IN=KNVALUE(JSP+KOFF)
-  ZD(JSP)=REAL(IM**2,JPRB)+(REAL(IN*KDLON,JPRB)*ZINVNDGLG)**2
+  ZD(JSP)=(REAL(IM*KDGLG,JPRB)*ZINVNDLON)**2+REAL(IN**2,JPRB)
 ENDDO
 
 ! ky: could be done under ELBC0B_MOD (ZALNLEV and ZD2 become two new variables of ELBC0B_MOD)

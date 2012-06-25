@@ -24,7 +24,7 @@ IMPLICIT NONE
 
 #include "suphmse_surface.intfb.h"
 #include "wrmlppa.intfb.h"
-#include "aro_oi_main.h"
+#include "oi_control.h"
 
 REAL(KIND=JPRB), DIMENSION (NGPTOT) :: Z__SURFTEMPERATURE   ! SURFTEMPERATURE     
 REAL(KIND=JPRB), DIMENSION (NGPTOT) :: Z__SURFPREC_EAU_CON  ! SURFPREC.EAU.CON    
@@ -101,8 +101,8 @@ ENDWHERE
 
 ! Call OI_MAIN
 
-CALL ARO_OI_MAIN (           &
- & .TRUE.,                   &
+CALL OI_CONTROL (                                   &
+ & .TRUE.,                                          &
  & P__SURFTEMPERATURE   = Z__SURFTEMPERATURE,       &
  & P__SURFPREC_EAU_CON  = Z__SURFPREC_EAU_CON,      &
  & P__SURFPREC_EAU_GEC  = Z__SURFPREC_EAU_GEC,      &
