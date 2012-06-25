@@ -1,1 +1,0 @@
-../ddl/obstat_reo3.sql

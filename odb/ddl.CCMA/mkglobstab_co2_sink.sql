@@ -1,1 +1,0 @@
-../ddl/mkglobstab_co2_sink.sql
