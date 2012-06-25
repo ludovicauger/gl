@@ -1,2 +1,0 @@
-SUBROUTINE open_file_lfi
-END SUBROUTINE open_file_lfi

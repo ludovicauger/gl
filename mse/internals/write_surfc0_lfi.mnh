@@ -1,2 +1,0 @@
-SUBROUTINE write_surfc0_lfi
-END SUBROUTINE write_surfc0_lfi

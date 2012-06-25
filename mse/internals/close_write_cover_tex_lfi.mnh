@@ -1,2 +1,0 @@
-SUBROUTINE close_write_cover_tex_lfi
-END SUBROUTINE close_write_cover_tex_lfi

@@ -1,2 +1,0 @@
-SUBROUTINE write_surfn1_bin
-END SUBROUTINE write_surfn1_bin
