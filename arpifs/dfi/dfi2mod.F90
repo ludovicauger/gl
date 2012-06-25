@@ -11,8 +11,6 @@ USE YOMSP    , ONLY : SPA3     ,SPD2D    ,SPOR
 USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
 USE YOEPHY   , ONLY : LEPHYS
 
-#ifdef DOC
-
 !**** *DFI2MOD*  - Controls integration for digital filter initialization
 
 !     Purpose.
@@ -69,8 +67,8 @@ USE YOEPHY   , ONLY : LEPHYS
 !        D. Giard : 98-01-29 LDIFH as argument
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -79,9 +77,9 @@ REAL(KIND=JPRB)                  :: PSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTDFIA ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSTEPA ! UNDETERMINED INTENT
 LOGICAL                          :: LDIFH ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM) :: IDEC, IDFI, ININDAT, INSSSSS, ISTAR2, ISTOP, ISTOP2
+INTEGER(KIND=JPIM) :: IDEC, IDFI, ININDAT, INSSSSS, ISTAR2, ISTOP, ISTOP2, IFILE
 
-LOGICAL :: LLDIAB, LLEPHYS, LLFIRST, LLINOR, LLMPHYS, LLSPOR
+LOGICAL :: LLDIAB, LLEPHYS, LLINOR, LLMPHYS, LLSPOR
 
 REAL(KIND=JPRB) :: ZTSTEP
 
@@ -228,12 +226,8 @@ CALL REAST(IDFI,KSTDFI,ININDAT,INSSSSS,IDEC)
 IF (LREASUR) THEN
   LLINOR =.FALSE.
   LLSPOR =.FALSE.
-  IF (LELAM) THEN
-    LLFIRST=.TRUE.
-  ELSE
-    LLFIRST=.FALSE.
-  ENDIF
-  CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
+  IFILE=0
+  CALL SUGRIDF(IFILE,SPOR,LLINOR,LLSPOR)
 ENDIF
 
 !     ------------------------------------------------------------------

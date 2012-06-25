@@ -109,11 +109,11 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-XUNIF_WATER_DEPTH  = XUNDEF
-XUNIF_WATER_FETCH  = XUNDEF
-XUNIF_T_BS         = XUNDEF
-XUNIF_DEPTH_BS     = XUNDEF
-XUNIF_EXTCOEF_WATER= XUNDEF
+XUNIF_WATER_DEPTH  = 20.
+XUNIF_WATER_FETCH  = 1000.
+XUNIF_T_BS         = 286.
+XUNIF_DEPTH_BS     = 1.
+XUNIF_EXTCOEF_WATER= 3.
 !
 YWATER_DEPTH   = '                          '
 YWATER_FETCH   = '                          '

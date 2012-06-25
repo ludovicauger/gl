@@ -28,12 +28,13 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/2003 
+!!     A.Alias 12/2008  - Call to END_IO_SURF_FA added for FA files
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_ARO, ONLY : CACTION
+USE MODD_IO_SURF_ARO, ONLY : CACTION, CFILETYPE
 !
 IMPLICIT NONE
 !
@@ -49,6 +50,10 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 !-------------------------------------------------------------------------------
 !
 CACTION='     '
+
+IF (CFILETYPE == 'FA' ) THEN
+   CALL END_IO_SURF_FA_N(CFILETYPE)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

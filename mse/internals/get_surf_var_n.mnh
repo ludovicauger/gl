@@ -1,8 +1,10 @@
 !     ######spl
-      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN, &
-                                PT2M, PQ2M, PZ0, PZ0H, PZ0EFF,              &
-                                PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,   &
-                                PPSNG, PPSNV, PZS                           )
+      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN,  &
+                                PT2M, PQ2M, PZ0, PZ0H, PZ0EFF,               &
+                                PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,    &
+                                PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN,&
+                                PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,    &
+                                PPSNG, PPSNV, PZS                            )
 !     #######################################################################
 !
 !!****  *GET_SURF_VAR_n* - gets some surface fields on atmospheric grid
@@ -65,6 +67,16 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0        ! surface roughness leng
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H       ! surface roughness length for heat   (m)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0EFF     ! effective roughness length for heat (m)
 !
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_SEA    ! surface roughness length over sea   (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_WATER  ! surface roughness length over water (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_NATURE ! surface roughness length over nature(m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0_TOWN   ! surface roughness length over town  (m)
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_SEA    ! surface roughness length for heat over sea   (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_WATER  ! surface roughness length for heat over water (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_NATURE ! surface roughness length for heat over nature(m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H_TOWN   ! surface roughness length for heat over town  (m)
+!
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_SEA    ! surface humidity over sea           (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_WATER  ! surface humidity over water         (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_NATURE ! surface humidity over nature        (kg/kg)
@@ -117,6 +129,16 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_SEA    ! sea mask
 INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_WATER  ! water mask
 INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_NATURE ! nature mask
 INTEGER, DIMENSION(:), ALLOCATABLE :: KMASK_TOWN   ! town mask
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_SEA    ! surface roughness length over sea   (m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_WATER  ! surface roughness length over water (m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_NATURE ! surface roughness length over nature(m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0_TOWN   ! surface roughness length over town  (m)
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_SEA    ! surface roughness length for heat over sea   (m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_WATER  ! surface roughness length for heat over water (m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_NATURE ! surface roughness length for heat over nature(m)
+REAL, DIMENSION(:), ALLOCATABLE :: ZZ0H_TOWN   ! surface roughness length for heat over town  (m)
 !
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_SEA      ! surface humidity over sea
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_WATER    ! surface humidity over water
@@ -213,11 +235,13 @@ END IF
 !
 !*   4. Surface humidity for each tile (qs is not aggregated)
 !
-IF ( PRESENT(PQS_SEA) ) THEN
+IF ( PRESENT(PQS_SEA) .AND. PRESENT(PZ0_SEA) .AND. PRESENT(PZ0H_SEA) ) THEN
    !
    ! Get parameters over sea tile
    !
    PQS_SEA    (:) = XUNDEF
+   PZ0_SEA    (:) = XUNDEF
+   PZ0H_SEA   (:) = XUNDEF
    !
    IF ( .NOT.PRESENT(PSEA) ) THEN
       !
@@ -229,27 +253,35 @@ IF ( PRESENT(PQS_SEA) ) THEN
    !
    ALLOCATE( KMASK_SEA  ( KI_SEA    ))
    ALLOCATE( ZQS_SEA    ( KI_SEA    ))
+   ALLOCATE( ZZ0_SEA    ( KI_SEA    ))
+   ALLOCATE( ZZ0H_SEA   ( KI_SEA    ))
    !
    CALL GET_1D_MASK(KI_SEA,   KI, PSEA,    KMASK_SEA   )
    !
-   CALL GET_VAR_SEA_n('ASCII ', KI_SEA, ZQS_SEA)
+   CALL GET_VAR_SEA_n('ASCII ', KI_SEA, ZQS_SEA, ZZ0_SEA, ZZ0H_SEA)
    !
    DO JI = 1, KI_SEA
-      PQS_SEA(KMASK_SEA(JI)) = ZQS_SEA(JI)
+      PQS_SEA(KMASK_SEA(JI))  = ZQS_SEA(JI)
+      PZ0_SEA(KMASK_SEA(JI))  = ZZ0_SEA(JI)
+      PZ0H_SEA(KMASK_SEA(JI)) = ZZ0H_SEA(JI)
    END DO
    !
    DEALLOCATE( ZQS_SEA      )
+   DEALLOCATE( ZZ0_SEA      )
+   DEALLOCATE( ZZ0H_SEA     )
    DEALLOCATE( KMASK_SEA    )
    !
 ENDIF
    !
    !-------------------------------------------------------------------------------
    !
-IF ( PRESENT(PQS_WATER) ) THEN
+IF ( PRESENT(PQS_WATER) .AND. PRESENT(PZ0_WATER) .AND. PRESENT(PZ0H_WATER) ) THEN
    !
    ! Get parameters over water tile
    !
    PQS_WATER  (:) = XUNDEF
+   PZ0_WATER  (:) = XUNDEF
+   PZ0H_WATER (:) = XUNDEF
    !
    IF ( .NOT.PRESENT(PWATER) ) THEN
       CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PWATER MISSING')
@@ -259,16 +291,22 @@ IF ( PRESENT(PQS_WATER) ) THEN
    !
    ALLOCATE( KMASK_WATER ( KI_WATER  ))
    ALLOCATE( ZQS_WATER   ( KI_WATER  ))
+   ALLOCATE( ZZ0_WATER   ( KI_WATER  ))
+   ALLOCATE( ZZ0H_WATER  ( KI_WATER  ))
    !
    CALL GET_1D_MASK(KI_WATER, KI, PWATER,  KMASK_WATER )
    !
-   CALL GET_VAR_WATER_n('ASCII ', KI_WATER, ZQS_WATER,CWATER)
+   CALL GET_VAR_WATER_n('ASCII ', KI_WATER, CWATER, ZQS_WATER, ZZ0_WATER, ZZ0H_WATER)
    !
    DO JI = 1, KI_WATER
-      PQS_WATER(KMASK_WATER(JI)) = ZQS_WATER(JI)
+      PQS_WATER(KMASK_WATER(JI))  = ZQS_WATER(JI)
+      PZ0_WATER(KMASK_WATER(JI))  = ZZ0_WATER(JI)
+      PZ0H_WATER(KMASK_WATER(JI)) = ZZ0H_WATER(JI)
    END DO
    !
    DEALLOCATE( ZQS_WATER   )
+   DEALLOCATE( ZZ0_WATER   )
+   DEALLOCATE( ZZ0H_WATER  )
    DEALLOCATE( KMASK_WATER )
    !
 ENDIF
@@ -290,24 +328,32 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(P
    !
    ALLOCATE( KMASK_NATURE( KI_NATURE ))
    ALLOCATE( ZQS_NATURE  ( KI_NATURE ))
+   ALLOCATE( ZZ0_NATURE  ( KI_NATURE ))
+   ALLOCATE( ZZ0H_NATURE ( KI_NATURE ))
    ALLOCATE( ZPSNG       ( KI_NATURE ))
    ALLOCATE( ZPSNV       ( KI_NATURE ))
    ALLOCATE( ZZ0EFF      ( KI_NATURE ))
    !
    CALL GET_1D_MASK(KI_NATURE,KI, PNATURE, KMASK_NATURE)
    !
-   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, ZZ0EFF)
+   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, ZZ0EFF, ZZ0_NATURE, ZZ0H_NATURE)
    !
-   IF ( PRESENT(PQS_NATURE) ) THEN
+   IF ( PRESENT(PQS_NATURE) .AND. PRESENT(PZ0_NATURE) .AND. PRESENT(PZ0H_NATURE) ) THEN
    !
-      PQS_NATURE (:) = XUNDEF
+      PQS_NATURE (:)  = XUNDEF
+      PZ0_NATURE (:)  = XUNDEF
+      PZ0H_NATURE (:) = XUNDEF
       DO JI = 1, KI_NATURE
-         PQS_NATURE(KMASK_NATURE(JI)) = ZQS_NATURE(JI)
+         PQS_NATURE(KMASK_NATURE(JI))  = ZQS_NATURE(JI)
+         PZ0_NATURE(KMASK_NATURE(JI))  = ZZ0_NATURE(JI)
+         PZ0H_NATURE(KMASK_NATURE(JI)) = ZZ0H_NATURE(JI)
       END DO
    !
    ENDIF
    !
    DEALLOCATE( ZQS_NATURE    )
+   DEALLOCATE( ZZ0_NATURE    )
+   DEALLOCATE( ZZ0H_NATURE   )
    !
    IF ( PRESENT(PPSNG) ) THEN
    !
@@ -346,11 +392,13 @@ ENDIF
    !
    !-------------------------------------------------------------------------------
    !
-IF ( PRESENT(PQS_TOWN) ) THEN
+IF ( PRESENT(PQS_TOWN) .AND. PRESENT(PZ0_TOWN) .AND. PRESENT(PZ0H_TOWN) ) THEN
    !
    ! Get parameters over town tile
    !
    PQS_TOWN   (:) = XUNDEF
+   PZ0_TOWN   (:) = XUNDEF
+   PZ0H_TOWN  (:) = XUNDEF
    !
    IF ( .NOT.PRESENT(PTOWN) ) THEN
       !
@@ -362,16 +410,22 @@ IF ( PRESENT(PQS_TOWN) ) THEN
    !
    ALLOCATE( KMASK_TOWN ( KI_TOWN   ))
    ALLOCATE( ZQS_TOWN   ( KI_TOWN   ))
+   ALLOCATE( ZZ0_TOWN   ( KI_TOWN   ))
+   ALLOCATE( ZZ0H_TOWN  ( KI_TOWN   ))
    !
    CALL GET_1D_MASK(KI_TOWN,  KI, PTOWN,   KMASK_TOWN  )
    !
-   CALL GET_VAR_TOWN_n('ASCII ', KI_TOWN, ZQS_TOWN)
+   CALL GET_VAR_TOWN_n('ASCII ', KI_TOWN, ZQS_TOWN, ZZ0_TOWN, ZZ0H_TOWN)
    !
    DO JI = 1, KI_TOWN
-      PQS_TOWN(KMASK_TOWN(JI)) = ZQS_TOWN(JI)
+      PQS_TOWN(KMASK_TOWN(JI))  = ZQS_TOWN(JI)
+      PZ0_TOWN(KMASK_TOWN(JI))  = ZZ0_TOWN(JI)
+      PZ0H_TOWN(KMASK_TOWN(JI)) = ZZ0H_TOWN(JI)
    END DO
    !
    DEALLOCATE( ZQS_TOWN   )
+   DEALLOCATE( ZZ0_TOWN   )
+   DEALLOCATE( ZZ0H_TOWN  )
    DEALLOCATE( KMASK_TOWN )
    !
 END IF

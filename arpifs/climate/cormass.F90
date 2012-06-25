@@ -5,18 +5,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NINISH
 USE YOMCT0   , ONLY : CNMEXP   ,NSTOP
-USE YOMOP    , ONLY : CFNSH    ,LINC     ,NLPATH
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSEFRE   ,&
  & NSPEC2   ,NS3D     ,NS2D  
 USE YOMLAP   , ONLY : NASM0
-USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,NGPTOT
 USE YOMLEG   , ONLY : RW
 USE YOMGC    , ONLY : GM
-
-#ifdef DOC
 
 !**** *CORMASS*  - COMPUTE THE MASS CORRECTION FOR LONG CLIMATIC RUNS 
 
@@ -81,8 +77,8 @@ USE YOMGC    , ONLY : GM
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!        R. El Khatib : 23-Oct-2008 use suofname
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -101,7 +97,7 @@ REAL(KIND=JPRB) :: ZPVI  (NGPTOT), ZPVF  (NGPTOT)
 REAL(KIND=JPRB) :: ZDPI  (NGPTOT), ZDPF  (NGPTOT)
 REAL(KIND=JPRB) :: ZPDRYI(NGPTOT), ZPDRYF(NGPTOT)
 
-INTEGER(KIND=JPIM) :: IINC, INBARI, INBARP, INIMES, INIVER,&
+INTEGER(KIND=JPIM) :: INBARI, INBARP, INIMES, INIVER,&
  & INLATI, INXLON, IOS, IREP, &
  & ITRONC, ITYPTR, JGL, JLEV, JLON
 INTEGER(KIND=JPIM) :: INGRIB, INBITS, ISTRON, IPUILA,IDMOPL, INBCSP, INBPDG
@@ -119,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "spreord.intfb.h"
+#include "suofname.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -182,20 +179,11 @@ ELSE
   CALL ABOR1('ERROR IN INQUIRING NINISH FILE (IN CORMASS)')
 ENDIF
 
-!*       1.3   OPEN FINAL TRAJECTORY FILE.  (see WRMLPPA*)
-!               - - - - - - - - - - - - - - - - - - - - - - - 
-CLFNSH(1:NLPATH+4)=CFNSH(1:NLPATH+4)
-IINC=0
-IF (NSTEP < 0) THEN
-  WRITE(CLFNSH(NLPATH+5:),'(I5.4)') NSTEP
-ELSE
-  IF (LINC) THEN
-    IINC=NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
-  ELSE
-    IINC=NSTEP
-  ENDIF
-  WRITE(CLFNSH(NLPATH+5:),'(''+'',I4.4)') IINC
-ENDIF
+!*       1.3   OPEN FINAL TRAJECTORY FILE
+!              -------------------------- 
+
+CALL SUOFNAME(KSTEP=NSTEP,CDLABEL='ICMSH',CDOFNAME=CLFNSH)
+
 INQUIRE(FILE=CLFNSH, IOSTAT=IOS, EXIST=LLEXIST, OPENED=LLOPNED)
 IF (IOS == 0) THEN
   IF (LLEXIST) THEN

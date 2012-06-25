@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE PREP_ISBA_CANOPY(PT)
+SUBROUTINE PREP_ISBA_CANOPY(PT,PPATCH)
 !     #################################################################################
 !
 !!****  *PREP_ISBA_CANOPY* - prepares ISBA canopy fields
@@ -26,20 +26,23 @@ SUBROUTINE PREP_ISBA_CANOPY(PT)
 !
 USE MODD_ISBA_GRID_n,     ONLY : NDIM
 USE MODD_ISBA_CANOPY_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
-USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SURF_PAR,        ONLY : XUNDEF
 !
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
+REAL, DIMENSION(:,:,:),  INTENT(IN)  :: PT     ! initial temperature
+REAL, DIMENSION(:,:),    INTENT(IN)  :: PPATCH ! patch fraction
 !
 !*      0.2    declarations of local variables
 !
 INTEGER :: JLAYER
+INTEGER :: JPATCH
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZZF ! altitudes at half levels
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZZF    ! altitudes at half levels
+REAL, DIMENSION(:),   ALLOCATABLE :: ZT_AVG ! patch averaged surface temperature
 !
 !-------------------------------------------------------------------------------------
 !
@@ -101,10 +104,18 @@ XU(:,:) = 0.
 !*      4.    temperature in canopy (K)
 !             ---------------------
 !
+ALLOCATE(ZT_AVG(NDIM))
+ZT_AVG = 0.
+DO JPATCH=1,SIZE(PPATCH,2)
+  ZT_AVG = ZT_AVG + PPATCH(:,JPATCH) * PT(:,1,JPATCH)
+END DO
+!
 ALLOCATE(XT(NDIM,NLVL))
 DO JLAYER=1,NLVL
-  XT(:,JLAYER) = PT(:)
+  XT(:,JLAYER) = ZT_AVG(:)
 END DO
+!
+DEALLOCATE(ZT_AVG)
 !
 !*      5.    humidity in canopy (kg/m3)
 !             ------------------

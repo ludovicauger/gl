@@ -3,8 +3,7 @@ SUBROUTINE GPMKTEND(KST,KEND,PTSPHY,&
  & PGFLT1,&
  & PUT9,PVT9 ,PTT9,&
  & PGFL,&
- & PLISUM,&
- & CDLOCK)  
+ & PLISUM)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,6 +55,7 @@ USE YOMSLPHY , ONLY : LSLPHY
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad and D. Salmond (Feb 2006): adapt to LPC_FULL.
 !      N. Wedi and D. Salmond 06-05-01 : liquid water and ice split moved from callpar
+!      K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -72,7 +72,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLISUM(NPROMA,NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +81,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "fcttre.h"
 
 !     ------------------------------------------------------------------
@@ -90,9 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GPMKTEND',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-IF(CDLOCK /= 'GPMKTEND') CALL ABOR1('GPMKTEND WRONG NUMBER OF ARGUMENTS')
-
 
 ZTS_R=1.0_JPRB/PTSPHY
 DO JLEV=1,NFLEVG

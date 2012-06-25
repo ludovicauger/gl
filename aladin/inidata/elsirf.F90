@@ -54,12 +54,13 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
 !        A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
 !        Modified : A. Alias  07-03 Mass correction in ALADIN
+!        R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMOP    , ONLY : CEFNLSH
+USE YOMOP    , ONLY : CETSTAMP, LBCINC
 USE YOMSP    , ONLY : SPOR ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
@@ -69,6 +70,7 @@ USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
 USE YOM_YGFL , ONLY : YGFL
+USE YEMDYN   , ONLY : TEFRCL
 
 !----------------------------------------------------------------------
 
@@ -79,11 +81,9 @@ LOGICAL                          :: LDFIRST ! UNDETERMINED INTENT
 
 !----------------------------------------------------------------------
 
-!     PROVISIONAL SPECTRAL STATE VARIABLE
-CHARACTER (LEN = 3) ::  CLE
 LOGICAL :: LLEXIST
 
-INTEGER(KIND=JPIM) :: IEFLS, IFILE
+INTEGER(KIND=JPIM) :: IEFLS, IFILE, IHH
 
 LOGICAL :: LL_LDINOR, LL_LDSPOR, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -118,18 +118,19 @@ ENDIF
 IF (LDFIRST) THEN
   IFILE=0
 ELSE
-  IFILE=9
-ENDIF
-
-IF (.NOT.(LDFIRST)) THEN
-  IEFLS=KFIC-1
-!ms
-!ms  special LBC file for incremental DFI (-6h)
-!ms
-  IF ( IEFLS == -1 ) IEFLS=999
-!ms
-  WRITE(CLE,'(I3.3)') IEFLS
-  CEFNLSH=CEFNLSH(1:13)//CLE
+  IF (KFIC == 0) THEN
+!   ms: special LBC file for incremental DFI (-6h)
+    IFILE=12
+  ELSE
+    IFILE=9
+    IEFLS=KFIC-1
+    IF (LBCINC) THEN
+      IHH=NINT((REAL(IEFLS,KIND=JPRB)*TEFRCL)/3600._JPRB)
+      WRITE(CETSTAMP,'(''+'',I4.4)') IHH
+    ELSE
+      WRITE(CETSTAMP,'(I3.3,''  '')') IEFLS
+    ENDIF
+  ENDIF
 ENDIF
 
 IF (KFIC /= 8.OR.NCONF /= 701) THEN
@@ -149,7 +150,7 @@ ENDIF
 !        ---------------------
 
 IF (LREASUR.AND.LDFIRST.AND.NSURFL>0) THEN
-  CALL SUGRIDF(LDFIRST,KFIC,SPOR,LL_LDINOR,LL_LDSPOR)
+  CALL SUGRIDF(IFILE,SPOR,LL_LDINOR,LL_LDSPOR)
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
   IF(LFBDAP) THEN

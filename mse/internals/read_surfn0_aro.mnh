@@ -35,6 +35,7 @@
 !!
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007  add reading dimensions for a Gaussian Grid (ARPEGE)
+!!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -70,7 +71,11 @@ IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
      .AND. NMASDEV<=46                                                  )  THEN
 
   IF (LGAUSS) THEN
-    CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+    IF (CFILETYPE=='FA') THEN
+      CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
+    ELSE
+      CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+    ENDIF
   ELSE
     CALL OLD_NDIM(HREC,KFIELD,KRESP)
   ENDIF
@@ -80,9 +85,8 @@ END IF
 
 IF (CFILETYPE=='LFI') THEN
   CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='LFA') THEN
-  print*, 'ajouter la routine pour lire un entier dans un LFA'
-  STOP
+ELSEIF (CFILETYPE=='FA') THEN
+  CALL READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
 END IF
 
 IF (KRESP/=0) THEN

@@ -4,11 +4,12 @@
 !
 INTERFACE
 !
-SUBROUTINE PREP_ISBA_CANOPY(PT)
+SUBROUTINE PREP_ISBA_CANOPY(PT,PPATCH)
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
+REAL, DIMENSION(:,:,:),  INTENT(IN)  :: PT ! initial temperature
+REAL, DIMENSION(:,:),    INTENT(IN)  :: PPATCH ! patch fraction
 !
 END SUBROUTINE PREP_ISBA_CANOPY
 !

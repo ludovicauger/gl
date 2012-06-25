@@ -1,27 +1,12 @@
-SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
- & KFLEV,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & LDVERCOR,LDFINDVSEP,LDSLHD,LDSLHDQUAD,&
- & KULOUT,KSTABUF,&
- & KITER,PVMAX1,PVMAX2,&
- & LDPLANE,LDSETTLS,LDELTRA,PINDX,PINDY,&
- & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
- & PVETAF,PVETAH,PVETAON,PVETAOX,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
- & PDTSA,PDTS62,PDTS22,PDT,&
- & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PNORDL,PNORDM,&
+SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
+ & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
  & KVSEPC,KVSEPL,&
- & PLON,PLAT,&
- & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PR,PS,&
- & PUF,PVF,&
- & KL0,KLH0,PDLO,PCLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
- & CDLOCK)  
+ & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,PUF,PVF,&
+ & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 !**** *LARMES - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
+!                (and also the origin point).
 
 !     Purpose.
 !     --------
@@ -40,75 +25,16 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        --------------------
 
 !        INPUT:
-!          KASLB1  - horizontal dimension of SLBUF1.
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where computations are performed.
+!          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
-!          KFLEV   - vertical dimension.
-!          KGLN    - lower dimension for latitude.
-!          KGLX    - upper dimension for latitude.
-!          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
-!          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
-!          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
-!          LDSLHD  - key activating SLHD weights precomputation
-!          LDSLHDQUAD - key activating quadratic weights precomputation
-!          KULOUT  - output logical unit.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=1,IGL) in the KPROMA arrays.
-!          KITER   - Number of iterations for computing the medium point.
-!          PVMAX1  - For "(a/rs)*wind" above this value, print of a warning.
-!          PVMAX2  - For "(a/rs)*wind" above this value, CALL ABOR1.
-!          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
+!                    (ILON=1,IGL) in the NPROMA arrays.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
-!          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
-!                    research in the 2TLSL scheme.
-!          PINDX   - x coordinate on the plane.
-!          PINDY   - y coordinate on the plane.
-!          PURL0   - U-component of "(a/rs)*wind", to be interpolated.
-!          PVRL0   - V-component of "(a/rs)*wind", to be interpolated.
-!          PWRL0   - "etadot", to be interpolated.
-!          PWRLA   - "etadot", to be smoothly interpolated to the arrival point.
-!          PURL    - U-component of "(a/rs)*wind".
-!          PVRL    - V-component of "(a/rs)*wind".
-!          PWRL    - "etadot".
-!          PVETAF  - Values of ETA at full-levels.
-!          PVETAH  - Values of ETA at half levels.
-!          PVETAON - PVETAON*PVETAF(1)+(1.-PVETAON)*PVETAH(0) is the lower
-!                    value allowed for ETA of the origin/anterior point.
-!          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
-!                    upper value allowed for ETA of the origin/anterior point.
-!          KRLEVX  - Dimension of KVAUTF
-!          KVAUTF  - Help table for vertical box search: gives the number
-!                    of the layer immediately above eta.
-!          PVCUICO - Contains denominators of the weights of cubic
-!                    vertical interpolations.
-!          PVRLEVX - REAL(KRLEVX).
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          P4JP    - Approximative inverse of the differences of latitudes.
-!          PDTSA   - (0.5 PDT /a)
-!          PDTS62  - (0.5 PDT /a)*(0.5 PDT /a)/6 
-!          PDTS22  - (0.5 PDT /a)*(0.5 PDT /a)/2
-!          PDT     - For leap-frog scheme (EU or 3TLSL):
-!                      Delta t at the first time-step.
-!                      2 * Delta t otherwise.
-!                    For a 2TLSL scheme, PDT is always the timestep Delta t.
-!          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical latitude of the stretching pole.
+!          PB1     - SLBUF1-buffer for interpolations.
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the computational sphere.
-!          PIPI0   - coefficients for the bicubic interpolations.
-!          PIPI1   -      "
-!          PIPI2   -      "
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -164,10 +90,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !          PDVER   - distance for vertical linear interpolation
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -287,114 +209,72 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        F. Vana  28-Aug-2007: One less dummy array to LARCINA
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-USE YOMDPHY   , ONLY : NVEXTRDYN
-USE YOMGEM    , ONLY : VBH
-USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT
-USE YOMCVER   , ONLY : LSVTSM
-USE YOMDYNA   , ONLY : LRWSDLR
-USE YOMDYN    , ONLY : NCURRENT_ITER
-USE YOMLUN    , ONLY : NULERR
+
 USE YOMCST    , ONLY : RPI
+USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR
+USE YOMCVER   , ONLY : LSVTSM
+USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
+ & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
+USE YOMDYNA   , ONLY : LRWSDLR
+USE YOMDYN    , ONLY : NITMP    ,VMAX1    ,VMAX2    ,LELTRA   ,NCURRENT_ITER,&
+ & VETAON   ,VETAOX
+USE YOMGEM    , ONLY : VBH      ,VETAH    ,VETAF
+USE YOMLUN    , ONLY : NULERR
+USE YOMMP     , ONLY : NASLB1
+USE YOMRIP    , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
+USE YOMSC2    , ONLY : NFLDSLB1 ,NFLDSLB2
+USE YOMSEP    , ONLY : LFINDVSEP
+USE PTRSLB1   , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA
+USE PTRSLB2   , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
-LOGICAL           ,INTENT(IN)    :: LDVERCOR 
-LOGICAL           ,INTENT(IN)    :: LDFINDVSEP 
-LOGICAL           ,INTENT(IN)    :: LDSLHD
-LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMAX1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMAX2 
-LOGICAL           ,INTENT(IN)    :: LDPLANE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
 LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-LOGICAL           ,INTENT(IN)    :: LDELTRA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRLA(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAON 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAOX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(NPROMA) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(KPROMA,KFLEV) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,3)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,KFLEV,NVEXTRDYN)
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(NPROMA,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(NPROMA,NFLEVG,0:3) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(NPROMA,NFLEVG,3)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(NPROMA,NFLEVG,1:4) 
 
 !     ------------------------------------------------------------------
 
@@ -402,18 +282,19 @@ INTEGER(KIND=JPIM) :: IHVI
 INTEGER(KIND=JPIM) :: ILEVEXP
 INTEGER(KIND=JPIM) :: IROFEXP
 INTEGER(KIND=JPIM) :: IROT
-INTEGER(KIND=JPIM) :: ISTESB(KPROMA)
-INTEGER(KIND=JPIM) :: ISTEST(KPROMA)
-INTEGER(KIND=JPIM) :: ISTEST0(KPROMA)
+INTEGER(KIND=JPIM) :: ISTESB(NPROMA)
+INTEGER(KIND=JPIM) :: ISTEST(NPROMA)
+INTEGER(KIND=JPIM) :: ISTEST0(NPROMA)
 INTEGER(KIND=JPIM) :: ITIP
 INTEGER(KIND=JPIM) :: JITER
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JROF
-INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
-INTEGER(KIND=JPIM) :: IDEP (KPROMA,KFLEV)
+INTEGER(KIND=JPIM) :: IL0A (NPROMA,NFLEVG,0:3)
+INTEGER(KIND=JPIM) :: IDEP (NPROMA,NFLEVG)
 
 LOGICAL :: LLINTV
 LOGICAL :: LLO
+LOGICAL :: LLSLHD, LLSLHDQUAD
 
 REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA
 REAL(KIND=JPRB) :: ZEW, ZEWX
@@ -427,33 +308,27 @@ REAL(KIND=JPRB) :: ZVMAX1, ZVMAX2
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
-REAL(KIND=JPRB) :: ZWF(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZWFSM(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZWFASM(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZSINLA(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZCOSCO(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZSINCO(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZCOPHI(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZPLEV(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZWF(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZWFSM(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZWFASM(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSINLA(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZCOSCO(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSINCO(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZCOPHI(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZPLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! unused arguments in call to LARCINA:
 ! a) input arrays - will not be used since LSLHD was set to .FALSE.
 !    in LAPINEA before call to LARMES/ELARMES => dimensions can be
 !    contracted
-REAL(KIND=JPRB) :: ZUN_SLD1(1)
-REAL(KIND=JPRB) :: ZUN_SLD2(1)
-REAL(KIND=JPRB) :: ZUN_SLD3(1)
-REAL(KIND=JPRB) :: ZUN_SLDW(1)
-REAL(KIND=JPRB) :: ZUN_VSLD(1)
-REAL(KIND=JPRB) :: ZUN_VSLDW(1)
 REAL(KIND=JPRB) :: ZUN_KAPPA(1)
 ! b) output arrays - dimensions kept for safety
-REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,KFLEV,3)
-REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,KFLEV,3)
-REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,KFLEV,0,0)  ! case KHVI=0
-REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,KFLEV,0)      ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_CLOSLD(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB) :: ZUN_CLASLD(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB) :: ZUN_VINTWSLD(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB) :: ZUN_VDERW(NPROMA,NFLEVG,0,0)  ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_HVW(NPROMA,NFLEVG,0)      ! case KHVI=0
 
 !     ------------------------------------------------------------------
 
@@ -467,30 +342,26 @@ IF (LHOOK) CALL DR_HOOK('LARMES',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARMES') CALL ABOR1('LARMES: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
 
+!*       1.1   Test that wind is not too strong.
+
 ZNOR=0.0_JPRB
 ZEW=0.0_JPRB
-ZVMAX1=PVMAX1*PVMAX1
-ZVMAX2=PVMAX2*PVMAX2
+ZVMAX1=VMAX1*VMAX1
+ZVMAX2=VMAX2*VMAX2
 ZEPS=1.E-6_JPRB
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    ZNOR=MAX(PVRL(JROF,JLEV)*PVRL(JROF,JLEV),ZNOR)
-    ZEW =MAX(PURL(JROF,JLEV)*PURL(JROF,JLEV),ZEW )
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    ZNOR=MAX(PB2(JROF,MSLB2VRL+JLEV-1)*PB2(JROF,MSLB2VRL+JLEV-1),ZNOR)
+    ZEW =MAX(PB2(JROF,MSLB2URL+JLEV-1)*PB2(JROF,MSLB2URL+JLEV-1),ZEW )
   ENDDO
 ENDDO
 
 IF (ZNOR > ZVMAX1) THEN
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     WRITE(NULERR,*) ' MAX (a/rs)*V WIND=',SQRT(ZNOR)
   ELSEIF (LRWSDLR) THEN
     WRITE(NULERR,*) ' MAX (a/r)*V WIND=',SQRT(ZNOR)
@@ -499,7 +370,7 @@ IF (ZNOR > ZVMAX1) THEN
   ENDIF
 ENDIF
 IF (ZEW > ZVMAX1) THEN
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     WRITE(NULERR,*) ' MAX (a/rs)*U WIND=',SQRT(ZEW)
   ELSEIF (LRWSDLR) THEN
     WRITE(NULERR,*) ' MAX (a/r)*U WIND=',SQRT(ZEW)
@@ -509,9 +380,9 @@ IF (ZEW > ZVMAX1) THEN
 ENDIF
 IF (ZNOR > ZVMAX2) THEN
   ZNOR=0.0_JPRB
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZNORX=PVRL(JROF,JLEV)*PVRL(JROF,JLEV)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZNORX=PB2(JROF,MSLB2VRL+JLEV-1)*PB2(JROF,MSLB2VRL+JLEV-1)
       ZNOR=MAX(ZNORX,ZNOR)
       IF(ZNOR == ZNORX) THEN
         ILEVEXP=JLEV
@@ -519,7 +390,7 @@ IF (ZNOR > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     WRITE(NULERR,*) ' (a/rs)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   ELSEIF (LRWSDLR) THEN
     WRITE(NULERR,*) ' (a/r)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
@@ -529,7 +400,7 @@ IF (ZNOR > ZVMAX2) THEN
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(PCOLON(IROFEXP))*180._JPRB/RPI
   WRITE(NULERR,*) ' LAT  = ',ASIN(PGEMU(IROFEXP))*180._JPRB/RPI
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
     CALL ABOR1(' !(a/r)*V WIND TOO STRONG, EXPLOSION!!!')
@@ -539,9 +410,9 @@ IF (ZNOR > ZVMAX2) THEN
 ENDIF
 IF (ZEW > ZVMAX2) THEN
   ZEW=0.0_JPRB
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZEWX=PURL(JROF,JLEV)*PURL(JROF,JLEV)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZEWX=PB2(JROF,MSLB2URL+JLEV-1)*PB2(JROF,MSLB2URL+JLEV-1)
       ZEW=MAX(ZEWX,ZEW)
       IF(ZEW == ZEWX) THEN
         ILEVEXP=JLEV
@@ -549,7 +420,7 @@ IF (ZEW > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     WRITE(NULERR,*) ' (a/rs)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   ELSEIF (LRWSDLR) THEN
     WRITE(NULERR,*) ' (a/r)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
@@ -559,7 +430,7 @@ IF (ZEW > ZVMAX2) THEN
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(NULERR,*) ' LON  = ',ACOS(PCOLON(IROFEXP))*180._JPRB/RPI
   WRITE(NULERR,*) ' LAT  = ',ASIN(PGEMU(IROFEXP))*180._JPRB/RPI
-  IF (LDVERCOR) THEN
+  IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
     CALL ABOR1(' !(a/r)*U WIND TOO STRONG, EXPLOSION!!!')
@@ -568,116 +439,116 @@ IF (ZEW > ZVMAX2) THEN
   ENDIF
 ENDIF
 
+!*       1.2   Miscellaneous preliminary initialisations.
+
 LLO=LDSETTLS.OR.LPC_NESCT.OR.(NCURRENT_ITER>0)
 
-IF(LLO.OR.LDELTRA) THEN
-  ZDTS22=PDTS22*4._JPRB
-  ZDTSA=PDTSA*2._JPRB
-  ZDTS62=PDTS62*4._JPRB
+IF(LLO.OR.LELTRA) THEN
+  ZDTS22=RDTS22*4._JPRB
+  ZDTSA=RDTSA*2._JPRB
+  ZDTS62=RDTS62*4._JPRB
 ELSE
-  ZDTS22=PDTS22
-  ZDTSA=PDTSA
-  ZDTS62=PDTS62
+  ZDTS22=RDTS22
+  ZDTSA=RDTSA
+  ZDTS62=RDTS62
 ENDIF
 
-!     ------------------------------------------------------------------
-!*     COMPUTATION OF WEIGHTS FOR SMOOTH INTERPOLATION AT ARRIVAL POINT
+! deactivate computation of SLHD weights
+LLSLHD     =.FALSE.
+LLSLHDQUAD =.FALSE.
+
+!*       1.3   Computation of weights for smooth interpolation at arrival point.
 
 IF(LSVTSM) THEN
-!*     SMOOTH INTERPOLATION AT ARRIVAL POINT
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+  !*     SMOOTH INTERPOLATION AT ARRIVAL POINT
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
       ZSINLA(JROF,JLEV)= PGEMU(JROF)-ZEPS
       ZCOSCO(JROF,JLEV)= PGSQM2(JROF)
       ZSINCO(JROF,JLEV)=ZEPS
       ZCOPHI(JROF,JLEV)=1.0_JPRB-ZEPS
-      ZPLEV(JROF,JLEV)=PVETAF(JLEV)
+      ZPLEV(JROF,JLEV)=VETAF(JLEV)
     ENDDO
   ENDDO
   IHVI=0
   IROT=0
   ITIP=1
   LLINTV=.FALSE.
-  CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
-   & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-   & IHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LLINTV,&
-   & ITIP,IROT,LDPLANE,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
-   & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
-   & ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
+  CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
+   & ITIP,IROT,.FALSE.,PLSDEPI,&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
-   & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,ZUN_VSLD,ZUN_VSLDW,&
-   & PVRLEVX,ZUN_KAPPA,PURL0,PVRL0,PWRLA,&
+   & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
    & KVSEPC,KVSEPL,&
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
-   & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,&
-   & PDLAT,PCLA,ZUN_CLASLD,&
+   & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
    & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
-   & ZUN_VDERW,ZUN_HVW,IDEP,&
-   & 'LARCINA')  
-  CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLO,IL0A,PDVER,PWRLA,ZWFASM)  
+   & ZUN_VDERW,ZUN_HVW,IDEP)  
+  CALL LAISMOA(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
+   & NFLEN,PDLO,IL0A,PDVER,PB1(1,MSLB1WRA),ZWFASM)  
 ENDIF
+
+!     ------------------------------------------------------------------
 
 !*       2.    ITERATIONS.
 !              -----------
 
 ISTEST0(:)=0
-DO JITER=1,KITER
+DO JITER=1,NITMP
 
-!*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
+  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M" OR THE ORIGIN POINT "O".
 
-! Computation of the norm of the real "(a/rs)*wind" vector.
-! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-! then computation of the coordinates of the medium point "M".
-! If (LLO=T or LDELTRA=T) the origin point "O" is computed
-! instead of the medium point "M".
+  ! Computation of the norm of the real "(a/rs)*wind" vector.
+  ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+  ! then computation of the coordinates of the medium point "M".
+  ! If (LLO=T or LELTRA=T) the origin point "O" is computed
+  ! instead of the medium point "M".
 
-  ZLEVT=PVETAF(0)
-  ZLEVB=PVETAF(KFLEV+1)
-  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
-  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
-  ZFAC=REAL(KRLEVX,JPRB)/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZLEVT=VETAF(0)
+  ZLEVB=VETAF(NFLEVG+1)
+  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
+  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
+  ZFAC=REAL(NRLEVX,JPRB)/(VETAF(NFLEVG+1)-VETAF(0))
   ISTEST(:)=0
   ISTESB(:)=0
 
   IF (JITER == 1) THEN
 
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
 
-!       * computations on horizontal plans.
+        ! * computations on horizontal plans.
 
-        PUF(JROF,JLEV)=PURL(JROF,JLEV)
-        PVF(JROF,JLEV)=PVRL(JROF,JLEV)
-        ZNOR2=( PURL(JROF,JLEV)*PURL(JROF,JLEV)&
-         & +PVRL(JROF,JLEV)*PVRL(JROF,JLEV) )  
+        PUF(JROF,JLEV)=PB2(JROF,MSLB2URL+JLEV-1)
+        PVF(JROF,JLEV)=PB2(JROF,MSLB2VRL+JLEV-1)
+        ZNOR2=( PB2(JROF,MSLB2URL+JLEV-1)*PB2(JROF,MSLB2URL+JLEV-1)&
+         & +PB2(JROF,MSLB2VRL+JLEV-1)*PB2(JROF,MSLB2VRL+JLEV-1) )  
         PCOPHI(JROF,JLEV)=1.0_JPRB-ZDTS22*ZNOR2
         ZSPHSV=ZDTSA*(1.0_JPRB-ZDTS62*ZNOR2)
-        ZINT=( PURL(JROF,JLEV)*PNORDL(JROF)&
-         & +PVRL(JROF,JLEV)*PNORDM(JROF))*ZSPHSV  
+        ZINT=( PB2(JROF,MSLB2URL+JLEV-1)*PNORDL(JROF)&
+         & +PB2(JROF,MSLB2VRL+JLEV-1)*PNORDM(JROF))*ZSPHSV  
         PSINLA(JROF,JLEV)= PGEMU(JROF)*PCOPHI(JROF,JLEV)-ZINT*PGSQM2(JROF)
         PCOSCO(JROF,JLEV)= PGSQM2(JROF)*PCOPHI(JROF,JLEV)+ZINT* PGEMU(JROF)
-        PSINCO(JROF,JLEV)=-( PURL(JROF,JLEV)*PNORDM(JROF)&
-         & -PVRL(JROF,JLEV)*PNORDL(JROF) )*ZSPHSV  
+        PSINCO(JROF,JLEV)=-( PB2(JROF,MSLB2URL+JLEV-1)*PNORDM(JROF)&
+         & -PB2(JROF,MSLB2VRL+JLEV-1)*PNORDL(JROF) )*ZSPHSV  
 
-!       * computations on a vertical.
+        ! * computations on a vertical.
 
-        IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
-          ZWF(JROF,JLEV)=PWRL(JROF,JLEV)
+        IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) &
+         & .OR..NOT.LSVTSM) THEN
+          ZWF(JROF,JLEV)=PB2(JROF,MSLB2WRL+JLEV-1)
         ELSE
           ZWF(JROF,JLEV)=ZWFASM(JROF,JLEV)
         ENDIF
-        ZLEVO=PVETAF(JLEV)-PDT*ZWF(JROF,JLEV)
+        ZLEVO=VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
         ISTEST(JROF)=ISTEST(JROF)-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB(JROF)=ISTESB(JROF)-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
-        IF(LLO.OR.LDELTRA) THEN
+        IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
+          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -685,23 +556,24 @@ DO JITER=1,KITER
 
   ELSE
 
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
 
-!       * ZPU,ZPV are the coordinates of VM in the local repere
-!         related to F.
+        ! * ZPU,ZPV are the coordinates of VM in the local repere
+        !   related to F.
 
         IF(LLO) THEN
           ZPU= 0.5_JPRB*(PR(JROF,JLEV)*PUF(JROF,JLEV)&
            & +PS(JROF,JLEV)*PVF(JROF,JLEV)&
-           & +PURL(JROF,JLEV)*PNORDM(JROF)&
-           & -PVRL(JROF,JLEV)*PNORDL(JROF))  
+           & +PB2(JROF,MSLB2URL+JLEV-1)*PNORDM(JROF)&
+           & -PB2(JROF,MSLB2VRL+JLEV-1)*PNORDL(JROF))  
           ZPV=0.5_JPRB*(-PS(JROF,JLEV)*PUF(JROF,JLEV)&
            & +PR(JROF,JLEV)*PVF(JROF,JLEV)&
-           & +PURL(JROF,JLEV)*PNORDL(JROF)&
-           & +PVRL(JROF,JLEV)*PNORDM(JROF))  
-          IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) .OR..NOT.LSVTSM) THEN
-            ZWF(JROF,JLEV)=0.5_JPRB*(ZWF(JROF,JLEV)+PWRL(JROF,JLEV))
+           & +PB2(JROF,MSLB2URL+JLEV-1)*PNORDL(JROF)&
+           & +PB2(JROF,MSLB2VRL+JLEV-1)*PNORDM(JROF))  
+          IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) &
+           & .OR..NOT.LSVTSM) THEN
+            ZWF(JROF,JLEV)=0.5_JPRB*(ZWF(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1))
           ELSE
             ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))
           ENDIF
@@ -710,8 +582,8 @@ DO JITER=1,KITER
           ZPV=-PS(JROF,JLEV)*PUF(JROF,JLEV)+PR(JROF,JLEV)*PVF(JROF,JLEV)
         ENDIF
         ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
-        IF(JITER == KITER) THEN
-!         * save (zpu,zpv) in (puf,pvf) with a rotation.
+        IF(JITER == NITMP) THEN
+          ! * save (zpu,zpv) in (puf,pvf) with a rotation.
           PUF(JROF,JLEV)= ZPU*PNORDM(JROF)+ZPV*PNORDL(JROF)
           PVF(JROF,JLEV)=-ZPU*PNORDL(JROF)+ZPV*PNORDM(JROF)
         ENDIF
@@ -722,16 +594,16 @@ DO JITER=1,KITER
         PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)+ZINT* PGEMU(JROF)
         PSINCO(JROF,JLEV) =-ZPU*ZSPHSV
 
-!       * computations on a vertical.
+        ! * computations on a vertical.
 
-        ZLEVO=PVETAF(JLEV)-PDT*ZWF(JROF,JLEV)
+        ZLEVO=VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)
         ISTEST(JROF)=ISTEST(JROF)-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB(JROF)=ISTESB(JROF)-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
-        IF(LLO.OR.LDELTRA) THEN
+        IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
+          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -739,11 +611,11 @@ DO JITER=1,KITER
 
   ENDIF
 
-  IF( ANY( ISTEST /= ISTEST0 ) .AND. JITER == KITER) THEN
+  IF( ANY( ISTEST /= ISTEST0 ) .AND. JITER == NITMP) THEN
     WRITE(NULERR,'(A,I6,A)') ' MAX SMILAG TRAJECTORY OUT OF ATM ',&
      & MAXVAL(ISTEST),' TIMES.'
     ! print statistics
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       IF( ISTEST(JROF) /= 0 ) THEN
         WRITE(NULERR,*) ' POINT= ',JROF,' MAX VERTICAL VEL.= ',&
          & MAXVAL(ZWF(JROF,:))
@@ -752,11 +624,11 @@ DO JITER=1,KITER
       ENDIF
     ENDDO
   ENDIF
-  IF( ANY( ISTESB /= ISTEST0 ) .AND. JITER == KITER) THEN
+  IF( ANY( ISTESB /= ISTEST0 ) .AND. JITER == NITMP) THEN
     WRITE(NULERR,'(A,I6,A)') ' MAX SMILAG TRAJECTORY UNDERGROUND ',&
      & MAXVAL(ISTESB),' TIMES.'
     ! print statistics
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       IF(ISTESB(JROF) /= 0 ) THEN
         WRITE(NULERR,*) ' POINT= ',JROF,' MAX VERTICAL VEL.= ', & 
          & MAXVAL(ZWF(JROF,:))
@@ -766,46 +638,31 @@ DO JITER=1,KITER
     ENDDO
   ENDIF
 
-!*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT THE MEDIUM POINT "M".
+  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
 
-  IF(JITER /= KITER) THEN
+  IF(JITER /= NITMP) THEN
 
-!   If (LLO=T or LDELTRA=T) "(a/rs)*wind" is interpolated at
-!   the origin point "O" instead of at the medium point "M".
-!   In the other cases the wind is interpolated at "M".
+    ! If (LLO=T or LELTRA=T)
+    ! and JITER < NITMP "(a/rs)*wind" is interpolated at
+    ! the origin point "O" instead of at the medium point "M".
+    ! In the other cases the wind is interpolated at "M".
 
     IHVI=0
     IROT=1
     ITIP=1
     LLINTV=.TRUE.
 
-    CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-     & KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & IHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LLINTV,&
-     & ITIP,IROT,LDPLANE,&
-     & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
-     & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
-     & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,&
-     & ZUN_SLDW,&
+    CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
+     & ITIP,IROT,.FALSE.,PLSDEPI,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
-     & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,ZUN_VSLD,ZUN_VSLDW,&
-     & PVRLEVX,ZUN_KAPPA,PURL0,PVRL0,PWRL0,&
+     & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & KVSEPC,KVSEPL,&
-     & PLON,PLAT,&
-     & PR,PS,&
+     & PLON,PLAT,PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
-     & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,&
-     & PDLAT,PCLA,ZUN_CLASLD,&
+     & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
      & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
-     & ZUN_VDERW,ZUN_HVW,IDEP,&
-     & 'LARCINA')  
-
-  ELSE
-
-!!! There used to be an optional call here to LARCIN to interpolate
-!!! quantities at the medium point for NxLAG=1 options 
-!!! - no longer supported (it was broken anyway!).
+     & ZUN_VDERW,ZUN_HVW,IDEP)  
 
   ENDIF
 
@@ -815,35 +672,34 @@ ENDDO
 
 !*       3.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
-! (Transferred from the start of LAIDEP)
 
-IF (.NOT.(LLO.OR.LDELTRA)) THEN
+IF (.NOT.(LLO.OR.LELTRA)) THEN
 
-  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
-  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
+  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
+  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
 
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
 
-        ! computations on horizontal plans.
+      ! computations on horizontal plans.
 
-        PSINLA(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)&
-         & -PGEMU (JROF)
-        PSINCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
-        PCOSCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)&
-         & -PGSQM2(JROF)
+      PSINLA(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)&
+       & -PGEMU (JROF)
+      PSINCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
+      PCOSCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)&
+       & -PGSQM2(JROF)
 
-        ! computations on a vertical.
+      ! computations on a vertical.
 
-        PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-PVETAF(JLEV)
-        PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
+      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-VETAF(JLEV)
+      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
-        ! Computation of the angle <0,G> before calling LARCIN:
+      ! Computation of the angle <0,G>.
 
-        PCOPHI(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.0_JPRB
+      PCOPHI(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.0_JPRB
 
-      ENDDO
     ENDDO
+  ENDDO
 
 ENDIF
 

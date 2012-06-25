@@ -1,6 +1,5 @@
-SUBROUTINE VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PX)
+SUBROUTINE VSPLTRANS(KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
 
-#ifdef DOC
 !**** *VSPLTRANS* Transforms a field to B-spline space in the vertical
 
 !     Purpose.
@@ -17,7 +16,7 @@ SUBROUTINE VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PX)
 
 !        INPUT:
 !          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
 !          KFLEV   - number of layers.
 !          KFLSA   - lower number of layer for arrays with extra-layers.
@@ -25,8 +24,8 @@ SUBROUTINE VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PX)
 
 !        INPUT/OUTPUT:
 
-!          PX    - on input: field to be transformed
-!                  on output: result of transform
+!          PX      - on input: field to be transformed
+!                    on output: result of transform
 
 !        Implicit arguments :
 !        --------------------
@@ -37,7 +36,7 @@ SUBROUTINE VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PX)
 
 !     Externals.
 !     ----------
-!           TRIDIAVSPL
+!           TRIDIA
 
 !           Called by LATTEX.
 
@@ -49,61 +48,67 @@ SUBROUTINE VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PX)
 !     --------------
 !        Original : AUGUST 2001.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Nov 2008): replace TRIDIAVSPL by TRIDIA + cleanings
 !     ------------------------------------------------------------------
-#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : RVSPTRI   ,RVSPC
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KPROMA,KFLSA:KFLEN) 
-REAL(KIND=JPRB) :: ZSOL(KSTART:KPROF,KFLEV)
-REAL(KIND=JPRB) :: ZRHS(KSTART:KPROF,KFLEV)
-REAL(KIND=JPRB) :: ZDERI_T(KSTART:KPROF)
-REAL(KIND=JPRB) :: ZDERI_B(KSTART:KPROF)
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZSOL(KST:KPROF,KFLEV)
+REAL(KIND=JPRB) :: ZRHS(KST:KPROF,KFLEV)
+REAL(KIND=JPRB) :: ZDERI_T(KST:KPROF)
+REAL(KIND=JPRB) :: ZDERI_B(KST:KPROF)
 
 INTEGER(KIND=JPIM) :: JLEV, IDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "tridiavspl.intfb.h"
-
 !     ------------------------------------------------------------------
 
+#include "tridia.intfb.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',0,ZHOOK_HANDLE)
-IDIM=KPROF-KSTART+1
+!     ------------------------------------------------------------------
+
+IDIM=KPROF-KST+1
 
 ! estimate first derivatives of PX at top and bottom
-!!ZDERI_T(KSTART:KPROF)=(PX(KSTART:KPROF,2)-PX(KSTART:KPROF,1))&
-!!                     &*RVSPC(9)
-ZDERI_T(KSTART:KPROF)=0.0_JPRB
-!!ZDERI_B(KSTART:KPROF)=(PX(KSTART:KPROF,KFLEV)-PX(KSTART:KPROF,KFLEV-1))&
-!!                     &*RVSPC(10)
-ZDERI_B(KSTART:KPROF)=0.0_JPRB
+!!ZDERI_T(KST:KPROF)=(PX(KST:KPROF,2)-PX(KST:KPROF,1))*RVSPC(9)
+ZDERI_T(KST:KPROF)=0.0_JPRB
+!!ZDERI_B(KST:KPROF)=(PX(KST:KPROF,KFLEV)-PX(KST:KPROF,KFLEV-1))*RVSPC(10)
+ZDERI_B(KST:KPROF)=0.0_JPRB
 
-ZRHS(KSTART:KPROF,1)=PX(KSTART:KPROF,1)+RVSPC(4)*ZDERI_T(KSTART:KPROF)
+ZRHS(KST:KPROF,1)=PX(KST:KPROF,1)+RVSPC(4)*ZDERI_T(KST:KPROF)
 DO JLEV=2,KFLEV-1
-  ZRHS(KSTART:KPROF,JLEV)=PX(KSTART:KPROF,JLEV)
+  ZRHS(KST:KPROF,JLEV)=PX(KST:KPROF,JLEV)
 ENDDO
-ZRHS(KSTART:KPROF,KFLEV)=PX(KSTART:KPROF,KFLEV)+RVSPC(8)*ZDERI_B(KSTART:KPROF)
+ZRHS(KST:KPROF,KFLEV)=PX(KST:KPROF,KFLEV)+RVSPC(8)*ZDERI_B(KST:KPROF)
 
-CALL TRIDIAVSPL(RVSPTRI,ZRHS,ZSOL,KFLEV,IDIM,KSTART,KPROF)
+CALL TRIDIA(KFLEV,IDIM,KST,KPROF,1,RVSPTRI,ZRHS,ZSOL)
 
 DO JLEV=1,KFLEV
-  PX(KSTART:KPROF,JLEV)=ZSOL(KSTART:KPROF,JLEV)
+  PX(KST:KPROF,JLEV)=ZSOL(KST:KPROF,JLEV)
 ENDDO
-PX(KSTART:KPROF,      0)=RVSPC(1)*ZDERI_T(KSTART:KPROF)&
- & +RVSPC(2)*PX(KSTART:KPROF,1)+RVSPC(3)*PX(KSTART:KPROF,2)  
-PX(KSTART:KPROF,KFLEV+1)=RVSPC(5)*ZDERI_B(KSTART:KPROF)&
- & +RVSPC(6)*PX(KSTART:KPROF,KFLEV-1)+RVSPC(7)*PX(KSTART:KPROF,KFLEV)  
+PX(KST:KPROF,      0)=RVSPC(1)*ZDERI_T(KST:KPROF)&
+ & +RVSPC(2)*PX(KST:KPROF,1)+RVSPC(3)*PX(KST:KPROF,2)  
+PX(KST:KPROF,KFLEV+1)=RVSPC(5)*ZDERI_B(KST:KPROF)&
+ & +RVSPC(6)*PX(KST:KPROF,KFLEV-1)+RVSPC(7)*PX(KST:KPROF,KFLEV)  
 
 !     ------------------------------------------------------------------
 

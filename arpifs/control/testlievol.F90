@@ -52,7 +52,7 @@ SUBROUTINE TESTLIEVOL
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
-
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +82,7 @@ TYPE(control_vector) :: YL_ZVATRA(8)
 INTEGER(KIND=JPIM) ::  JJ, JLAMDA
 INTEGER(KIND=JPIM) ::  ISW
 
-LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLPCLD, LLSWR2
+LOGICAL :: LLINOR, LLSPOR, LLPCLD, LLSWR2
 
 REAL(KIND=JPRB) :: ZVALU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -254,7 +254,7 @@ N1HIS=0
 NSIM4D=20+JLAMDA
 WRITE (NULOUT,*) 'NORM BEFORE CNT3 FOR JLAMDA=',JLAMDA
 CALL SPNORM(0)
-CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
+CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR)
 CALL CNT3
 N1HIS=1
 CALL CAININ(YL_ZVATRA(6))

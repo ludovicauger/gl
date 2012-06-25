@@ -48,6 +48,7 @@ SUBROUTINE SUDFI
 !     B. Chapnik   : 02-May-2007 in case NCONF==131, LJCDFI==true added,
 !                            otherwise possible pb in trajectory computation for FGAT.
 !     K. Yessad    : 21 Feb 2007 Make variables appear in the printings.
+!     P. Termonia  " 15 Dec 2008 modifs for SSDFI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,10 +58,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM, LTENC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
-USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
+USE YOMDFI   , ONLY : HWREC    ,NTPDFI   ,&
  & NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
  & TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,&
- & LADIFH  
+ & LADIFH   ,RDFIS
 USE YOMJCDFI , ONLY : LDIVONLY
 USE YOMARG   , ONLY : NARGS    ,UTSTEP
 USE YOMVAR   , ONLY : LJCDFI
@@ -82,7 +83,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "sufw.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -113,6 +113,7 @@ RTDFI   = 900._JPRB
 RTDFIA  = RTDFI
 NSTDFI  = 12
 NSTDFIA = NSTDFI
+RDFIS   = 0._JPRB
 
 ! Modifications if command line is used
 
@@ -233,12 +234,7 @@ IF (NEINI == 2.AND.NEDFI == 6.AND.LTENC) THEN
   CALL ABOR1(' SUDFI: bad DFI options with LTENC')
 ENDIF
 
-!       4. COMPUTE FILTERING WEIGHTS
-!          -------------------------
-
-CALL SUFW
-
-!       5. PRINT
+!       4. PRINT
 !          -----
 
 WRITE(NULOUT,'(/,'' ****COMMON /YOMDFI/****'',/)')
@@ -352,13 +348,7 @@ ELSE
 ENDIF
 WRITE(NULOUT,'('' '')')
 
-IF (NEDFI == 0)&
- & WRITE(NULOUT,'('' DFI WEIGHTS (HWOPF):'',/,(10E11.3E2))')&
- & (HWOPF(J),J=1,2*NSTDFI+1)  
-IF (NEDFI == 0.AND. NSTDFIA /= NSTDFI)&
- & WRITE(NULOUT,'('' ADIAB. WEIGHTS (HWOPFA):'',/,(10E11.3E2))')&
- & (HWOPFA(J),J=1,2*NSTDFIA+1)  
-WRITE(NULOUT,'('' '')')
+WRITE(NULOUT,'('' RDFIS = '',/,(10E11.3E2))') RDFIS
 
 !     ------------------------------------------------------------------
 

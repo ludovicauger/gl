@@ -1,5 +1,5 @@
 !option! -O nomove
-SUBROUTINE SUEHDF(LDSLHD)
+SUBROUTINE SUEHDF
 
 !**** *SUEHDF*   - Initialize horizontal diffusion for the dynamics
 !                  in the Aladin geometry.
@@ -13,7 +13,6 @@ SUBROUTINE SUEHDF(LDSLHD)
 
 !        Explicit arguments :
 !        --------------------
-!          LDSLHD:  - semi-Lagrangian diffusion activated (I)
 
 !        Implicit arguments :
 !        --------------------
@@ -58,13 +57,15 @@ SUBROUTINE SUEHDF(LDSLHD)
 !         consistency with suhdf.F90.
 !        F. Vana      : 29-Oct-2004 cleaning + new setup of HD
 !        F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
+!        F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD  ,&
+ & LSLHD_STATIC ,LSLHD
 USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
  & HRDIRQ    ,HRDIRO3   ,HRDIRPD   ,HRDIRVD   ,HRDIRSP   ,&
  & FRANDH   ,SLEVDH   ,SLEVDH3  ,&
@@ -83,7 +84,6 @@ USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
 
 IMPLICIT NONE
 
-LOGICAL,INTENT(IN) :: LDSLHD
 
 !     ------------------------------------------------------------------
 
@@ -119,12 +119,12 @@ IF(ALLOCATED(RDIGFLE)) RDIGFLE(:,:,:) = 0.0_JPRB
 
 ! * 1.0: Initialization of SLHD keys
 
-LLSLHD_W  = LDSLHD .AND. LSLHD_W
-LLSLHD_T  = LDSLHD .AND. LSLHD_T
-LLSLHD_Q  = LDSLHD .AND. YQ_NL%LSLHD
-LLSLHD_O3 = LDSLHD .AND. YO3_NL%LSLHD
-LLSLHD_SVD= LDSLHD .AND. LSLHD_SVD
-LLSLHD_SPD= LDSLHD .AND. LSLHD_SPD
+LLSLHD_W  = (.NOT.LSLHD_STATIC) .AND. LSLHD_W
+LLSLHD_T  = (.NOT.LSLHD_STATIC) .AND. LSLHD_T
+LLSLHD_Q  = (.NOT.LSLHD_STATIC) .AND. YQ_NL%LSLHD
+LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
+LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
+LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
 
 ! * 1.1: 3D variables.
 
@@ -217,7 +217,7 @@ ELSE
 
         ZPKDH_REF=ZPKDH*Z_PDILEV
         ! * Diffusion reduction in case of SLHD:
-        IF (LDSLHD) THEN
+        IF (LSLHD.AND.(.NOT.LSLHD_STATIC)) THEN
           ZPKDH_SLHD=ZPKDH*(Z_PDILEV - SDRED)
         ELSE
           ZPKDH_SLHD=ZPKDH_REF

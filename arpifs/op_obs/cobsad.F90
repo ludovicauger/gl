@@ -1,6 +1,5 @@
 SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
- & PGMV,PGMVS,PGFL,&
- & PB1,CDLOCK)  
+ & PGMV,PGMVS,PGFL,PB1)  
 
 !**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -33,6 +32,7 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
 !     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !     M.Hamrud    03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +48,6 @@ USE GOMS_MIX     , ONLY : NGOMGFL,YGOMGFL
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -58,9 +57,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDOBB1) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
-! * LOCAL ARRAYS:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, &
@@ -71,14 +70,9 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'COBSAD') CALL ABOR1('COBSAD: BAD NUMBER OF ARGUMENTS!')
 
 !    -------------------------------------------------------------------
 !*       1.    SET-UP.
@@ -169,8 +163,6 @@ DO JROF = IST , IEND
   PGMVS(JROF,YT0%MSP) = PGMVS(JROF,YT0%MSP) + PB1(IROF,IOBB1SP)
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
-
 !    -------------------------------------------------------------------
 !*       5.    READ SURFACE FIELDS.
 !              -------------------
@@ -186,4 +178,5 @@ IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE COBSAD

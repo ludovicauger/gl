@@ -1,6 +1,6 @@
 SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
- & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+ & KFLDN,KFLDX,&
+ & KSTABUF,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
@@ -20,8 +20,7 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & PO5,PQ5,&
  & PUF05,PVF05,&
  & PUF5,PVF5,PCF5,&
- & PUFZ,PVFZ,PUFZ5,PVFZ5,&
- & CDLOCK)  
+ & PUFZ,PVFZ,PUFZ5,PVFZ5)  
 
 !**** *LARCIN2TL -semi-LAgrangian scheme:   (tangent-linear version)
 !                 Research of the Coordinates (of the medium or origin
@@ -59,14 +58,9 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - switch :
 !                    KWISA=1: medium point interpolations for wind
 !                                to find trajectory.
@@ -185,10 +179,6 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                    in the SL2TL scheme for case L2TLFF=.T.
 ! -------------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -221,6 +211,7 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 30-Jun-2008 by F. Vana: new interpolation data-flow
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -238,12 +229,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM)               :: KBUFP(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG(6) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
@@ -251,15 +237,15 @@ LOGICAL           ,INTENT(IN)    :: LDPLANE
 LOGICAL           ,INTENT(IN)    :: LDQMHW 
 LOGICAL           ,INTENT(IN)    :: LDQMHP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
-REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
@@ -269,8 +255,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA) 
@@ -317,7 +303,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ5(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -350,7 +335,6 @@ REAL(KIND=JPRB) :: ZUN_SLD3(1)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
-REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
@@ -383,12 +367,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCIN2TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARCIN2TL') CALL ABOR1('LARCIN2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -431,22 +409,7 @@ ENDIF
 
 IF (LDPLANE) THEN                  !! TL not done yet !!
 
-! IF (KROT == 1) THEN
-!   CALL ELARCHE(KPROMA,KSTART,KPROF,1,&
-!    &PGEMU,PGSQM2,PGECLO,PGESLO,&
-!    &PCOSCO,PSINCO,PO,PQ,PLON,PLAT)
-! ENDIF
-
-! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX &
-!  &,KDLUN,KDLUX,KDGUN,KDGUX &
-!  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0 &
-!  &,PCOSCO,PSINCO,ZLEVUSELESS &
-!  &,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS &
-!  &,ZVCUICOUSELESS,1,_ONE_ &
-!  &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-!  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
-!  &,ZHVWUSELESS &
-!  &,'ELASCAW')
+  ! Not coded
 
 ELSE
 
@@ -460,12 +423,12 @@ ELSE
    & PLON5,PLAT5,PO5,PQ5)  
 
   CALL LASCAWTL(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,&
+   & KFLDN,KSTABUF,IWIS,IHOR,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
    & PLON,PLAT,ZUN_LEV,PLON5,PLAT5,ZUN_LEV,&
-   & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
+   & ZUN_VETAF,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,ZUN_KAPPA,&
    & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,IL0(1,1,0),ILH0(1,1,0),IUN_LEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,&

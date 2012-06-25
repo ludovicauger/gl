@@ -30,6 +30,7 @@
 !!    -------------
 !!      Original    09/2003 
 !!      Modified    04/2004 by P. LeMoigne: add HACTION if ASCII mode selected
+!!      Modified    12/2008 by B. Decharme: call to INIT_IO_SURF_FA_n modified
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -76,7 +77,7 @@ IF (HPROGRAM=='AROME ' ) THEN
 ENDIF
 !
 IF (HPROGRAM=='FA    ' ) THEN
-  CALL INIT_IO_SURF_FA_n(HMASK,HACTION)
+  CALL INIT_IO_SURF_FA_n(HPROGRAM,HMASK,HACTION)
 ENDIF
 !
 IF (HPROGRAM=='LFI   ' ) THEN

@@ -20,7 +20,7 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
  & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
  & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
- & SFCZ0    ,STR      ,SWR      ,NSLICE  
+ & SFCZ0    ,RSTR     ,RSWR     ,NSLICE  
 
 #ifdef DOC
 !**** *INCLI0*
@@ -250,9 +250,9 @@ FACZ0  = 1.0_JPRB
 !  NGLOBX, NGLOBY : corresponding numbers of points on the globe - local
 !  SVEG   : threshold for significant vegetation cover 
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
-!  STR    : threshold for temperature-RTT in presence of snow ((E)INCLI6)
+!  RSTR   : threshold for temperature-RTT in presence of snow ((E)INCLI6)
 !           fixed value of SST-RTT for aqua-planet ((E)INCLI10)
-!  SWR    : threshold for mean moisture   in presence of snow ((E)INCLI6)
+!  RSWR   : threshold for mean moisture   in presence of snow ((E)INCLI6)
 !  NSLICE : number of packet used to slice the domain (aladin only)
 !  Variables in YOMCLI but not in NAMCLI are set in VAL923
 LIEEE  = .TRUE.
@@ -270,8 +270,8 @@ NGLOBX= 1
 NGLOBY= 1
 SVEG = 0.02_JPRB
 SFCZ0= 1._JPRB
-STR=5.00_JPRB
-SWR=0.02_JPRB
+RSTR=5.00_JPRB
+RSWR=0.02_JPRB
 NSLICE=1
 IF (.NOT.LSOLV) SVEG = 0._JPRB
 
@@ -351,8 +351,8 @@ CALL POSNAM(NULNAM,'NAMCLI')
 READ(NULNAM,NAMCLI)
 
 !*** Miscellaneous
-STR=MAX(0.0_JPRB,STR)
-SWR=MAX(0.0_JPRB,MIN(1.0_JPRB,SWR))
+RSTR=MAX(0.0_JPRB,RSTR)
+RSWR=MAX(0.0_JPRB,MIN(1.0_JPRB,RSWR))
 
 !*** Resolution
 NDATX= MAX(NDATX,1)
@@ -489,9 +489,9 @@ WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
  & '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
  & '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,/,&
  & '' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,&
- & '' STR ='',F3.0,''K  SWR ='',F3.2,'' NSLICE ='',I4)') &
+ & '' RSTR ='',F3.0,''K  RSWR ='',F3.2,'' NSLICE ='',I4)') &
  & LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,&
- & SVEG,SFCZ0,STR,SWR,NSLICE  
+ & SVEG,SFCZ0,RSTR,RSWR,NSLICE  
 IF (.NOT.LGLOBE) THEN
   WRITE(UNIT=NULOUT,FMT='(&
    & '' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,&

@@ -29,6 +29,7 @@
 !!    ------------
 !!
 !!    Original    10/12/97
+!!    12/2008 E. Martin : add case 'MAX' for choice of orography
 !!
 !----------------------------------------------------------------------------
 !
@@ -366,7 +367,9 @@ SELECT CASE (COROGTYPE)
     XZS(:) = XAVG_ZS(:)
     WHERE (PSEA(:)<1.) XZS(:) = XAVG_ZS(:) + XENV * XSSO_STDEV
   CASE ('SIL')
-    XZS(:) = XSIL_ZS
+    XZS(:) = XSIL_ZS(:)
+  CASE ('MAX')
+    XZS(:) = XMAX_ZS(:)
   CASE DEFAULT
     CALL ABOR1_SFX('PGD_OROGRAPHY: OROGRAPHY TYPE NOT SUPPORTED '//COROGTYPE)
 END SELECT

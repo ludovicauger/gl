@@ -23,9 +23,7 @@ SUBROUTINE GPGRPAD( &
  & PALPH5,PALPHPL5L,PALPHPL5M, &
  !NYC-NH & PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M, &
  !NYC-NH & PRNHPPI5,PQCHA5L,PQCHA5M, &
- & PHIF5L,PHIF5M, &
- ! --- INPUT-TEST ------------------------------------------------------------
- & CDLOCK &
+ & PHIF5L,PHIF5M &
  & )  
 
 !**** *GPGRPAD* - Computation of the pressure gradient force term used in the
@@ -100,10 +98,6 @@ SUBROUTINE GPGRPAD( &
 !           PRNHPPI5,PQCHA5L,PQCHA5M: cf. PRNHPPI,PQCHAL,PQCHAM (NYC-NH)
 !           PHIF5L,PHIF5M: cf. PHIFL,PHIFM.
 
-!         * INPUT-TEST:
-!           CDLOCK      : contains the name of the current subroutine;
-!                         is used to check the number of dummy arguments.
-
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -132,7 +126,8 @@ SUBROUTINE GPGRPAD( &
 !        Modified : 2000-11  by A. Untch: vertical finite elements
 !        Modified : 02-07-09 by C. Fischer: remove PSGRT5L, PSGRT5M.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad         Mar-2006 Complete rewriting according to the new GPGRP.
+!        K.Yessad   Mar-2006 Complete rewriting according to the new GPGRP.
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -200,7 +195,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPL5M(KPROMA,KFLEV)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(KPROMNH,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF5L(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF5M(KPROMA,KFLEV)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -218,17 +212,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPGRPAD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRPAD') CALL ABOR1('GPGRPAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

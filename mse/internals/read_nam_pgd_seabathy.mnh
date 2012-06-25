@@ -82,7 +82,7 @@ NAMELIST/NAM_SEABATHY/ YSEABATHY, YSEABATHYFILETYPE, YNCVARNAME, XUNIF_SEABATHY
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-XUNIF_SEABATHY     = XUNDEF
+XUNIF_SEABATHY     = 300.
 YSEABATHY          = '                          '
 YSEABATHYFILETYPE  = '      '
 YNCVARNAME='rose                      '

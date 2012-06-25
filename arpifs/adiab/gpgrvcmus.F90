@@ -2,8 +2,7 @@ SUBROUTINE GPGRVCMUS(KPROMA,KD,KF,KFLEV,&
  & PRCORIC,PGNORDL,PGNORDM,PGNORDLCL,PGNORDMCL,PGNORDMCM,PRATATH,PRATATX,&
  & PUF,PVF,PUFL,PVFL,PDIVF,PVORF,&
  & PVCASRSF,PVCRSSAFL,PVCRSSAFM,&
- & PVCMUSFL,PVCMUSFM,&
- & CDLOCK)  
+ & PVCMUSFL,PVCMUSFM)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -116,10 +115,6 @@ USE YOMCT0   , ONLY : LRPLANE
 !           PVCMUSFL  - zonal component of "rssavnabla mu_s", on layers.
 !           PVCMUSFM  - meridian component of "rssavnabla mu_s", on layers.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -142,6 +137,7 @@ USE YOMCT0   , ONLY : LRPLANE
 !     --------------
 !        Original: AUGUST 2000.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -169,7 +165,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAFL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAFM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSFM(KPROMA,KFLEV) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -188,19 +183,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPGRVCMUS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRVCMUS') CALL ABOR1('GPGRVCMUS: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Computation of "rssavnabla mu_s":
 

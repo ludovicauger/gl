@@ -1,13 +1,11 @@
 !OCL  NOEVAL
 SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
  !  Variables 2D Input
- & PVCASRSH, PFP, PRDELP0, &
+ & PVCASRSH, PFP, &
  !  Variables 1D Input
  & PRES, PFEVL, PFEVN,&
  !  Variables 2D In/Out
- & PEVEL, PSDVBC, PSDFI, PSPT1,&
- !  Input-test
- & CDLOCK)  
+ & PEVEL, PSDVBC, PSDFI, PSPT1)
 
 !     ------------------------------------------------------------------
 !     MODIFICATION DE LA VITESSE VERTICALE ET DE LA PRESSION DE SURFACE
@@ -36,7 +34,6 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 !       PVCASRSH: "a/rs" sur les intercouches.
 !                 "a/rs" on interlayers.
 !       PFP : FLUX TOTAL DE PRECIPITATIONS LIQUIDES ET NEIGEUSES.
-!       PRDELP0 (KPROMA,KFLEV) : 1/EPAISSEUR DES COUCHES POUR CALCUL DE W.
 
 ! --- INPUT 1D.
 !     --------.
@@ -63,11 +60,6 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 !                       "delta m=1" physics.
 !       PSPT1 (KPROMA) : surface pressure or log of pressure buffer.
 
-!     INPUT-TEST
-!     ----------
-!       CDLOCK         : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
 !     AUTEUR : E.BAZILE  JUIN 93.
 !     ------
 
@@ -82,6 +74,7 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad and Y. Seity : Apr 2005 : reformulation of delta m=1 for 
 !                                          barycentric system.
+!      K. Yessad (Dec 2008): remove dummy CDLOCK and useless dummy arg
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,7 +96,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVN(KPROMA) 
@@ -111,7 +103,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDFI(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -123,17 +114,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CPMVVPS',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPMVVPS') CALL ABOR1('CPMVVPS: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

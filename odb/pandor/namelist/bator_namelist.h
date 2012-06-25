@@ -6,6 +6,7 @@
 ! Modifications
 !   21/01/2000 : Puech D. : regroupement nadirs et nanbob
 !   10/04/2007 : Trojakova A. : adding NLON_GRIB,NLAT_GRIB
+!   11/12/2008 : Payan C. : adding LAMVMAP_SATBYCH
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV,&
@@ -21,5 +22,7 @@
                      & HIRS_SCL_BEGI, HIRS_FOV_END, HIRS_SCL_END,&
                      & SSMI_FOV_SAUT, SSMI_SCL_SAUT, SSMI_FOV_BEGI,&
                      & SSMI_SCL_BEGI, SSMI_FOV_END, SSMI_SCL_END,&
-                     & LMKCMARPL,NLON_GRIB,NLAT_GRIB,ASCAT_RESOL
+                     & LMKCMARPL,NLON_GRIB,NLAT_GRIB,ASCAT_RESOL,&
+		     & LAMVMAP_SATBYCH
+
 

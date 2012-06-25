@@ -149,7 +149,7 @@ SAVE
 !                 1 => land-sea mask
 !                 2 => land mask, sea mask
 !     LMOCONVAR  : if true mocon is computed from N-1 level parameters (for varpack use)
-!     RENTR      : entrainement coefficient, if 0, (default) no entrainement is performed,
+!     RENTRA     : entrainement coefficient, if 0, (default) no entrainement is performed,
 !                  allows to have an even more complicated choice of options for cape computation
 
 
@@ -227,7 +227,7 @@ REAL(KIND=JPRB) :: RFPCORR
 REAL(KIND=JPRB) :: RFPCSAB
 REAL(KIND=JPRB) :: RFPCD2
 REAL(KIND=JPRB) :: RFPVCAP
-REAL(KIND=JPRB) :: RENTR
+REAL(KIND=JPRB) :: RENTRA
 LOGICAL :: LFPSPEC
 LOGICAL :: LFITP
 LOGICAL :: LFITT

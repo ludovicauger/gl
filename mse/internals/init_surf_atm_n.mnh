@@ -47,10 +47,10 @@ SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,       &
                                 LDRAG_COEF_ARP, LALDZ0H, LNOSOF,    &
-                                LNOSOF,                             &
                                 XEDB, XEDC, XEDD, XEDK,             &
                                 XUSURIC, XUSURID, XUSURICL,         &
-                                XVCHRNK, XVZ0CM, XDELTA_MAX, XRIMAX
+                                XVCHRNK, XVZ0CM, XDELTA_MAX, XRIMAX,&
+                                XWINDMIN
 USE MODD_SURF_ATM_n,     ONLY : CSEA,      CWATER,      CTOWN,      CNATURE,      &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
@@ -194,7 +194,8 @@ CALL DEFAULT_SURF_ATM(XOUT_TSTEP,XCISMIN,XVMODMIN,LALDTHRES,   &
                       LDRAG_COEF_ARP, LALDZ0H, LNOSOF,         &
                       XEDB, XEDC, XEDD, XEDK,                  &
                       XUSURIC, XUSURID, XUSURICL,              &
-                      XVCHRNK, XVZ0CM, XRIMAX, XDELTA_MAX      )
+                      XVCHRNK, XVZ0CM, XRIMAX, XDELTA_MAX,     &
+                      XWINDMIN                                 )
 CALL DEFAULT_CH_SURF_ATM(CCHEM_SURF_FILE,LCH_SURF_EMIS)
 CALL DEFAULT_DIAG_SURF_ATM(N2M,L2M_MIN_ZS,LSURF_BUDGET,LRAD_BUDGET, &
                          LCOEF, LSURF_VARS,LFRAC,XDIAG_TSTEP,LDIAG_GRID)

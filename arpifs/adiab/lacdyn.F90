@@ -258,6 +258,7 @@ SUBROUTINE LACDYN( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -483,8 +484,7 @@ IF (LNHDYN.AND.LPC_OLD) THEN
   CALL LATTEY(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IYLAG,&
    & ZBT,NSTEP,LTWOTL,LSETTLS,XIDT,&
    & ZESGP,ZESGM,&
-   & PD3Y0,PD3Y9,PGMV(1,1,YT9%MYNL),PB1(1,MSLB1Y9),PB2(1,MSLB2Y1),&
-   & 'LATTEY')  
+   & PD3Y0,PD3Y9,PGMV(1,1,YT9%MYNL),PB1(1,MSLB1Y9),PB2(1,MSLB2Y1))  
 
 ENDIF
 

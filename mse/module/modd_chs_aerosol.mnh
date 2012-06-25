@@ -165,13 +165,13 @@ REAL, PARAMETER :: XUR19=1.70000E+02
 
 
 !
-REAL         :: XEMISRADIUSI  = 0.05   ! mean radius of primary aerosol
+REAL         :: XEMISRADIUSI  = 0.036   ! mean radius of primary aerosol
                                        ! emission for I mode
-REAL         :: XEMISRADIUSJ  = 0.2    ! mean radius of primary aerosol
+REAL         :: XEMISRADIUSJ  = 0.385    ! mean radius of primary aerosol
                                        ! emission for J mode
-REAL         :: XEMISSIGI     = 1.80   ! dispersion of primary aerosol
+REAL         :: XEMISSIGI     = 1.86   ! dispersion of primary aerosol
                                        ! emission for I mode
-REAL         :: XEMISSIGJ     = 2.00   ! dispersion of primary aerosol
+REAL         :: XEMISSIGJ     = 1.29   ! dispersion of primary aerosol
                                        ! emission for J mode
 CHARACTER*4  :: CRGUNIT   = 'NUMB'    ! type of log-normal geometric mean radius given
 !                                     ! in nameliste (mass on number)

@@ -7,8 +7,7 @@ SUBROUTINE LACDYNSHWTL(CDCONF,KPROMA,KSTART,KPROF,PDT,&
  & PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PSPT1,&
  & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL,&
  & PUL95,PVL95,PSPL95,PUL05,PVL05,PSPL05,&
- & PUT15,PVT15,PURL05,PVRL05,PUSI5,PVSI5,PURL5,PVRL5,&
- & CDLOCK)  
+ & PUT15,PVT15,PURL05,PVRL05,PUSI5,PVSI5,PURL5,PVRL5)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -126,10 +125,6 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !          PVRL5   - as PVRL but for trajectory.
 !     -------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -161,6 +156,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -224,7 +220,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSI5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL5(KPROMA) 
-CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -249,10 +244,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('LACDYNSHWTL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'LACDYNSHWTL') CALL ABOR1('LACDYNSHWTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

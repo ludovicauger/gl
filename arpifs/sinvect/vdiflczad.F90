@@ -16,48 +16,6 @@ SUBROUTINE VDIFLCZAD (KIDIA, KFDIA, KLON, KLEV,&
  & PUT1,PVT1,PTT1)  
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOEVDF   , ONLY : RLAM     ,RKAP
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD
-USE YOPHLC   , ONLY : AH0      ,USTARL   ,USTARS   ,ALANDZ0  ,&
- & ASEAZ0   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP    ,&
- & LVDFDS   ,LSDRDS  
-USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
-
-IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KLON,0:KLEV) 
-REAL(KIND=JPRB)                  :: PAPHIF5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCP5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PR5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRDELP5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PU5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PV5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PT5(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPH5(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHI(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHIF(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PCP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PR(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRDELP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PU0(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PV0(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PT0(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPH0(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(KLON,KLEV) 
 !**** *VDIFLCZAD* - SURFACE DRAG AND VERTICAL DIFFUSION SCHEME
 !                   TANGENT LINEAR VERSION
 
@@ -153,10 +111,55 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(KLON,KLEV)
 !                                     - Additional switch for drag on dse
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        K.Yessad (Nov 2008): replace TRIDIALCZ by TRIDIA + cleanings
 !     -----------------------------------------------------------------
 
-!*    0. LOCAL VARIABLES.
-!     -------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOEVDF   , ONLY : RLAM     ,RKAP
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD
+USE YOPHLC   , ONLY : AH0      ,USTARL   ,USTARS   ,ALANDZ0  ,&
+ & ASEAZ0   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP    ,&
+ & LVDFDS   ,LSDRDS  
+USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
+
+!     -----------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KLON,0:KLEV) 
+REAL(KIND=JPRB)                  :: PAPHIF5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCP5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PR5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRDELP5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PU5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PV5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PT5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PAPH5(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHI(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHIF(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PCP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PR(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRDELP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PU0(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PV0(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PT0(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PAPH0(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(KLON,KLEV) 
+
+!     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JPDIMZM
 
@@ -182,9 +185,13 @@ REAL(KIND=JPRB) :: ZCON1, ZCON2, ZDELTA, ZDT, ZFC, ZFLU, ZGAMMAD,&
  & ZUSTAR, ZZ0  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "tridialcz.intfb.h"
+!     -----------------------------------------------------------------
+
+#include "tridia.intfb.h"
 #include "abor1.intfb.h"
 
+!     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('VDIFLCZAD',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !*    1. INITIALIZE CONSTANTS.
@@ -194,7 +201,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ASYMPTOTYC MIXING LENGHT
 
-IF (LHOOK) CALL DR_HOOK('VDIFLCZAD',0,ZHOOK_HANDLE)
 ZLAM=RLAM/2.0_JPRB
 ZRGLAM=1.0_JPRB/(RG*ZLAM)
 
@@ -595,7 +601,7 @@ ENDDO
 !     TL:      ZSOL = (ZM5**(-1)) * ZRHS
 !     ADJOINT: ZRHS = (ZM5TRAS**(-1)) * ZSOL
 
-CALL TRIDIALCZ(ZM5TRAS,ZSOL,ZRHS,KLEV,IDIM,IFIRST,IEND)
+CALL TRIDIA(KLEV,IDIM,IFIRST,IEND,2,ZM5TRAS,ZSOL,ZRHS)
 
 !     NOW ZSOL ARE THE UPDATED TIME-9 VARIABLES AFTER VERT DIFF
 

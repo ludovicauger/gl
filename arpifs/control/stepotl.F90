@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
-USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
@@ -73,6 +73,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   01-Jul-2008 :B. Chapnik LL_CPL consistent between stepotl and ad
+!   F. Vana     : 13-Jan-2009 Remove useless LSPC_FROM_DI key
 !  EndModifications
 !------------------------------------------------------------------------------
 
@@ -208,8 +209,6 @@ ENDIF
 !              ----------------------
 
 IF(CDCONF(9:9) /= '0')THEN
-
-  LSPC_FROM_DI=.FALSE.
 
   IF(.NOT.LELAM) THEN
     CALL SPCH(CDCONF(9:9))

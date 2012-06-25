@@ -1,5 +1,5 @@
 SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
- & PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM,CDLOCK)  
+ & PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM)  
 
 !*    *GPRT* 
 
@@ -37,6 +37,7 @@ SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
 !           Original: 97/06/06
 !        C. Fischer 02-06-27 : cdlock
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Dec 2008): remove dummy CDLOCK
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,7 +63,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTL(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTM(KPROMA,KLEV) 
-CHARACTER(LEN=4)  ,INTENT(IN)    :: CDLOCK 
 
 !----------------------------------------------------------
 
@@ -70,17 +70,8 @@ INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRT',0,ZHOOK_HANDLE)
 !----------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPRT') CALL ABOR1('GPRT: BAD NUMBER OF ARGUMENTS!')
-
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives
 

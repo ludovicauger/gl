@@ -13,7 +13,7 @@ USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LMODERR
+USE YOMVAR   , ONLY : LMODERR  ,LJCDFI
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER  ,LSPFCE
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
@@ -21,7 +21,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
 USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory
 USE YEMJK    , ONLY : LEJK
-USE YOMCOAPHY  , ONLY  : NPHYINT
+USE YOMCOAPHY, ONLY : NPHYINT
+USE YOMINI   , ONLY : NEINI
 
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
@@ -197,9 +198,11 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        R. El Khatib  : 31-Aug-2007 Initialise uninitialised variable
 !        B. Strajnar   : 06-02-08 Allow call to SUINFCE for LSPFCE=.F.
 !        B. Chapnik    : 15-06-08 Add setup of Jk modulation wrt/ level and parameter
+!        R. El Khatib  : 24-Oct-2008 Merge sueoph and suoph
 !        K. Yessad     : 09-09-08 No recalc of Gaussian lat and weights in SUDIL
 !        K. Yessad     : 15-09-08 Prune conf 951.
 !        A. Deckmyn    : 01-10-08 LAM wavelets
+!        P. Termonia   : 22-12-08 move the call to SUDFI here (from SUINI)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -209,8 +212,8 @@ REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRH) :: Z_DLMU(NDGLG)
-REAL(KIND=JPRB) :: ZW(NDGLG)
+REAL(KIND=JPRH) :: ZDLMU(NDGLG)
+REAL(KIND=JPRB) :: ZZW(NDGLG)
 
 CHARACTER (LEN = 35) ::  CLINE
 
@@ -238,6 +241,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualtdh.intfb.h"
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
+#include "sudfi.intfb.h"
 #include "sudil.intfb.h"
 #include "sudyn.intfb.h"
 #include "suebicu.intfb.h"
@@ -257,7 +261,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suelljk.intfb.h"
 #include "suemodjk.intfb.h"
 #include "suemp.intfb.h"
-#include "sueoph.intfb.h"
 #include "suesc2.intfb.h"
 #include "suescal.intfb.h"
 #include "suetrans.intfb.h"
@@ -267,6 +270,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugem2.intfb.h"
 #include "sugrib.intfb.h"
 #include "suinfce.intfb.h"
+#include "sufw.intfb.h"
 #include "suios.intfb.h"
 #include "sujbbal.intfb.h"
 #include "sujbcov.intfb.h"
@@ -332,7 +336,7 @@ CALL SUIOS
 !*    Initialize geometry (very first part)
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
-  CALL SUGEM1A(Z_DLMU,ZW)
+  CALL SUGEM1A(ZDLMU,ZZW)
 ENDIF
 
 !*    Initialize LFI files parameters
@@ -348,7 +352,7 @@ IF (.NOT.LELAM) THEN
   IF (NCONF == 911) THEN
     WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
     CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
-     & INIMES,IFACTD,Z_DLMU,ZW)  
+     & INIMES,IFACTD,ZDLMU,ZZW)  
     STOP
   ENDIF
   IF (NCONF == 912) THEN
@@ -447,6 +451,16 @@ IF (.NOT.LELAM) THEN
   CALL SUGEM
 ENDIF
 
+!*    Set up DFI (we need geometry for SSDFI)
+IF (LELAM) THEN
+  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
+!       IF (NEINI.EQ.1.OR.NEINI.EQ.3.OR.NEINI.EQ.4) CALL SUENMI
+  IF (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4)&
+   & CALL ABOR1(' SUINI : NMI NOT CODED IN ALADIN !')  
+ELSE
+  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
+ENDIF
+
 !*    Allocate background constraint arrays
 WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
 CALL SUALGES
@@ -503,6 +517,12 @@ WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
 
+!*    Initialize control of DFI: SUFW
+WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
+IF (NEINI == 2 .OR. NEINI == 4 .OR. (LJCDFI .AND. (NCONF==131))) THEN
+  CALL SUFW
+ENDIF
+
 !*    Initialize Large Scale Forcings
 WRITE(NULOUT,*) '---- Set up large scale forcings ----------',CLINE
 IF (LSFORC) CALL SULSFORC(NULOUT)
@@ -538,13 +558,10 @@ CALL SUMCUF
 !*    Initialize GRIB coding parameters
 WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
 CALL SUGRIB
+
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-IF (LELAM) THEN
-  CALL SUEOPH
-ELSE
-  CALL SUOPH
-ENDIF
+CALL SUOPH
 
 !*    Initialise restart mechanism
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE

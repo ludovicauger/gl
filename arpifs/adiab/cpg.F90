@@ -11,10 +11,7 @@ SUBROUTINE CPG(&
  & PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
- & PB1, PB2, PGMVT1,PGMVT1S,PGFLT1,PEXTRA, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PB1, PB2, PGMVT1,PGMVT1S,PGFLT1)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -45,7 +42,7 @@ USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSIMPHL, ONLY : LSIMPH   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
-USE YOMDPHY  , ONLY : NVEXTRDYN,NVCLIS   ,NTSSG
+USE YOMDPHY  , ONLY : NVCLIS   ,NTSSG
 USE YOMLDDH  , ONLY : LSDDH
 
 USE YOMMDDH  , ONLY : NDHCVSUN 
@@ -107,11 +104,6 @@ USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
 !        PGMVT1       : upper air GMV variables buffer.
 !        PGMVT1S      : surface GMV variables buffer.
 !        PGFLT1       : GFL variables buffer.
-
-!     INPUT-TEST
-!     ----------
-!        CDLOCK       : contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -340,6 +332,7 @@ USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
 !                            (replaced by Fullpos Calculations)
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !   18-Nov-2008 R.Brozkova: OpenMP bugfix 
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -358,8 +351,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
-CHARACTER(LEN=3)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -585,7 +576,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZALPH9_PHY(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPAR (:,:,:)         ! cf. PGPAR in CPG_GP.
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPPC(:,:,:)          ! cf. PGPPC in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:,:)      ! local version of SLBUF1
-REAL(KIND=JPRB),ALLOCATABLE :: ZSTOBUF(:)            ! aux buf to store prehyds
 
 REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
 REAL(KIND=JPRB) :: ZDUMARR(1)
@@ -622,10 +612,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('CPG',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'CPG') CALL ABOR1('CPG: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -765,9 +752,6 @@ IF (.NOT.ALLOCATED(ZGPPC)) ALLOCATE(ZGPPC(NPROMA,NFGPPC+1,KBLKS))
 IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPPC    ',SIZE(ZGPPC),SHAPE(ZGPPC)
 ZGPPC(:,:,:)=0.0_JPRB
 
-IF (.NOT.ALLOCATED(ZSTOBUF)) ALLOCATE(ZSTOBUF(NGPTOTMX))
-IF (LALLOPR) WRITE(NULOUT,9990) 'ZSTOBUF  ',SIZE(ZSTOBUF),SHAPE(ZSTOBUF)
-
 IF(ALLOCATED(ZSLBUF1AU))DEALLOCATE(ZSLBUF1AU)
 IF (.NOT.ALLOCATED(ZSLBUF1AU)) ALLOCATE(ZSLBUF1AU(NPROMA,NFLDSLB1,KBLKS))
 IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1AU',SIZE(ZSLBUF1AU),SHAPE(ZSLBUF1AU)
@@ -890,7 +874,7 @@ DO JSPLIT=1,ILP
        & ZGWFT9(1,1,ILL), &
        & ZVCRSSA9F(1,1,ILL), &
        & ZGPAR(1,1,ILL), &
-       & ZSTOBUF(IOFF),ZGPPC(1,1,ILL),&
+       & ZGPPC(1,1,ILL),&
        & PB2(1,1,IBL),&
        & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
        & ZKOZO(1,1,ILL), &
@@ -899,8 +883,7 @@ DO JSPLIT=1,ILP
        & ZD3Y0(1,1,ILL),ZD3Y9(1,1,ILL), &
        & ZDBBC(1,ILL),ZRDPHI(1,1,ILL),ZGWT0(1,1,ILL),ZGWT9(1,1,ILL),&
        & ZGWS(1,ILL),ZNHX0(1,1,ILL),ZNHX9(1,1,ILL),&
-       & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL),&
-       & 'CPG_GP')  
+       & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL))
 
     ENDIF
     
@@ -955,8 +938,7 @@ DO JSPLIT=1,ILP
          & IST,IEND,LLFSTEP,ZDTPHY, &
          & ZSLBUF1AU(1,MSLB1UP9,ILL),ZSLBUF1AU(1,MSLB1VP9,ILL), &
          & ZSLBUF1AU(1,MSLB1TP9,ILL),ZSLBUF1AU(1,MSLB1GFLP9,ILL), &
-         & SAVTEND(1,1,1,IBL),GFLSLP(1,1,1,IBL), &
-         & 'EC_PHYS_LSLPHY')  
+         & SAVTEND(1,1,1,IBL),GFLSLP(1,1,1,IBL))
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -989,7 +971,7 @@ DO JSPLIT=1,ILP
         CALL MF_PHYS &
          & (CDCONF,IBL,IGPCOMP,IST,IEND,IPCT,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
          & LDRETCFOU,LDWRTCFOU0,LLADNMI,YI%LADV,YL%LADV,YS%LADV,YR%LADV, &
-         & YG%LADV,YH%LADV,YTKE%LADV,YSDSAT%LADV,YCVV%LADV,YEXT(1)%LADV, &
+         & YG%LADV,YH%LADV,YTKE%LADV,YEXT(1)%LADV, &
          & ZDTPHY, &
          & GAW(IOFF),&
          & GECLO(IOFF),GESLO(IOFF),GELAM(IOFF),GEMU(IOFF), &
@@ -1018,7 +1000,7 @@ DO JSPLIT=1,ILP
          & PGMV(1,1,YT9%MT,IBL),GFL(1,1,YQ%MP9,IBL),GFL(1,1,YL%MP9,IBL), &
          & GFL(1,1,YI%MP9,IBL),GFL(1,1,YS%MP9,IBL),GFL(1,1,YR%MP9,IBL), &
          & GFL(1,1,YG%MP9,IBL),GFL(1,1,YH%MP9,IBL),GFL(1,1,YTKE%MP9,IBL),&
-         & GFL(1,1,YA%MP9,IBL),GFL(1,1,YSRC%MP9,IBL),&
+         & GFL(1,1,YSRC%MP9,IBL),&
          & GFL(1,1,YSDSAT%MP9,IBL),GFL(1,1,YCVV%MP9,IBL),&
          & ZDUMARR,GFL(1,1,YEXT(1)%MP9,IBL),PGMVS(1,YT9%MSP,IBL),&
          & ZCP9(1,1,ILL),ZR9(1,1,ILL),ZDELP9_PHY(1,0,ILL), &
@@ -1032,11 +1014,11 @@ DO JSPLIT=1,ILP
          & ZOROGL(1,ILL), ZOROGM(1,ILL),RATATH(IOFF),RATATX(IOFF), &
          & PGMVS(1,YT0%MSP,IBL),PGMVS(1,YT0%MSPL,IBL),PGMVS(1,YT0%MSPM,IBL), &
          & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL) , &
-         & PGMV(1,1,YT9%MVL,IBL),PGMV(1,1,YT9%MVOR,IBL),PGMV(1,1,YT9%MUL,IBL),&
+         & PGMV(1,1,YT9%MVOR,IBL),&
          ! --------------------------------------------------------------------
          & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
          & ZSDFI0(1,0,ILL),ZSDVBC0(1,0,ILL), &
-         & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
+         & ZSLBUF1AU(1,1,ILL),&
          & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
          & SP_SB(1,1,1,IBL),SP_SG(1,1,IBL),SP_RR(1,1,IBL),&
          & SD_VF(1,1,IBL),SD_VP(1,1,IBL),SD_VV(1,1,IBL),SD_VH(1,1,IBL), &
@@ -1063,8 +1045,7 @@ DO JSPLIT=1,ILP
          & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
          & ZFPEVPCL,ZFPEVPCN,ZDRNSHF, &
          & ZFCQRNG, ZFCQSNG, &
-         & GFL(1,1,YEZDIAG(1)%MP,IBL), &
-         & 'MF_')  
+         & GFL(1,1,YEZDIAG(1)%MP,IBL))
 
       ENDIF
 
@@ -1102,57 +1083,56 @@ DO JSPLIT=1,ILP
 !*              - for physics, uses outputs of MF_PHYS (MF only).
 
       IF (NCURRENT_ITER == 0 .AND. NPHYINT == 0) THEN
-          CALL CPG_DIA( &
-           & CDCONF, &
-           & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,IDDHI, &
-           & LLDIAB,LLADNMI,LLFSTEP,LLRESET, &
-           & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF), &
-           & GNORDL(IOFF),GNORDM(IOFF), &
-           & RCORI(IOFF),RCORIC(IOFF),RATATX(IOFF),RATATH(IOFF), &
-           & ZOROGL(1,ILL),ZOROGM(1,ILL), &
-           & PGMV(1,1,YT0%MU,IBL),PGMV(1,1,YT0%MV,IBL),PGMV(1,1,YT0%MT,IBL), &
-           & GFL(1,1,1,IBL), &
-           & PGMV(1,1,YT0%MDIV,IBL),PGMV(1,1,YT0%MVOR,IBL), &
-           & PGMV(1,1,YT0%MUL,IBL),PGMV(1,1,YT0%MVL,IBL), &
-           & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL), &
-           & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZDELP0(1,0,ILL),ZRDELP0(1,1,ILL), &
-           & ZLNPR0(1,1,ILL),ZRTGR0(1,1,ILL), &
-           & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZPHI0FL(1,1,ILL),ZPHI0FM(1,1,ILL), &
-           & ZCP0(1,1,ILL),ZR0(1,1,ILL), &
-           & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
-           & PB2(1,MSLB2VVEL,IBL),ZKENE0(1,1,ILL), &
-           & ZSDIV0(1,0,ILL),ZDIVP0(1,1,ILL), &
-           & ZRT0L(1,1,ILL),ZRT0M(1,1,ILL),ZPRE0L(1,ILL),ZPRE0M(1,ILL), &
-           & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
-           & Z3DIVG(1,1,ILL),ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL), &
-           & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL), &
-           & ZVCRSSA0F(1,1,ILL),ZVCRSSA0FL(1,1,ILL),ZVCRSSA0FM(1,1,ILL), &
-           & ZVCRSSA0H(1,0,ILL), ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
-           & ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
-           & ZRDLR0(1,0,1,ILL), &
-           & SD_VF(1,YSD_VF%YITM%MP,IBL),SP_SG(1,YSP_SG%YF%MP0,IBL),&
-           & SP_SB(1,1,YSP_SB%YT%MP0,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),&
-           & SP_SB(1,1,YSP_SB%YQ%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL),&
-           & ZDHSF, &
-           & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
-           & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
-           & ZFCCQL,ZFCCQN,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG,ZFCS, &
-           & ZFCSQL,ZFCSQN,ZFEVL,ZFEVN,ZFEVV,ZFGEL,ZFGELS,ZFLWSP,ZFONTE, &
-           & ZFPLCL,ZFPLCN,ZFPLCG,ZFPLCH,ZFPLSL,ZFPLSN,ZFPLSG,ZFPLSH,&
-           & ZFRMH,ZFRSO,ZFRSOC,ZFRSODS,ZFRSOLU, &
-           & ZFRSOPS,ZFRSOPT,ZFRTH,ZFRTHC,ZFRTHDS,ZFTR,ZGZ0,ZGZ0H,ZNEB, &
-           & ZQICE(1,1,ILL),ZQLI(1,1,ILL),ZQS(1,ILL), &
-           & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
-           & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRTU,ZSTRTV, &
-           & ZUCLS,ZVCLS,ZTCLS,ZQCLS,ZUGST,ZVGST, &
-           & ZMOCON,ZFDIS, &
-           & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
-           & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, &
-           & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
-           & ZFPEVPCL,ZFPEVPCN,ZGPAR(1,1,ILL), &
-           & ZFCQRNG, ZFCQSNG, &
-           & ZDHCV, ZDRNSHF, &
-           & 'CPG_DIA')  
+        CALL CPG_DIA( &
+         & CDCONF, &
+         & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,IDDHI, &
+         & LLDIAB,LLADNMI,LLFSTEP,LLRESET, &
+         & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF), &
+         & GNORDL(IOFF),GNORDM(IOFF), &
+         & RCORI(IOFF),RCORIC(IOFF),RATATX(IOFF),RATATH(IOFF), &
+         & ZOROGL(1,ILL),ZOROGM(1,ILL), &
+         & PGMV(1,1,YT0%MU,IBL),PGMV(1,1,YT0%MV,IBL),PGMV(1,1,YT0%MT,IBL), &
+         & GFL(1,1,1,IBL), &
+         & PGMV(1,1,YT0%MDIV,IBL),PGMV(1,1,YT0%MVOR,IBL), &
+         & PGMV(1,1,YT0%MUL,IBL),PGMV(1,1,YT0%MVL,IBL), &
+         & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL), &
+         & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZDELP0(1,0,ILL),ZRDELP0(1,1,ILL), &
+         & ZLNPR0(1,1,ILL),ZRTGR0(1,1,ILL), &
+         & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZPHI0FL(1,1,ILL),ZPHI0FM(1,1,ILL), &
+         & ZCP0(1,1,ILL),ZR0(1,1,ILL), &
+         & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
+         & PB2(1,MSLB2VVEL,IBL),ZKENE0(1,1,ILL), &
+         & ZSDIV0(1,0,ILL),ZDIVP0(1,1,ILL), &
+         & ZRT0L(1,1,ILL),ZRT0M(1,1,ILL),ZPRE0L(1,ILL),ZPRE0M(1,ILL), &
+         & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
+         & Z3DIVG(1,1,ILL),ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL), &
+         & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL), &
+         & ZVCRSSA0F(1,1,ILL),ZVCRSSA0FL(1,1,ILL),ZVCRSSA0FM(1,1,ILL), &
+         & ZVCRSSA0H(1,0,ILL), ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
+         & ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
+         & ZRDLR0(1,0,1,ILL), &
+         & SD_VF(1,YSD_VF%YITM%MP,IBL),SP_SG(1,YSP_SG%YF%MP0,IBL),&
+         & SP_SB(1,1,YSP_SB%YT%MP0,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),&
+         & SP_SB(1,1,YSP_SB%YQ%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL),&
+         & ZDHSF, &
+         & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
+         & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
+         & ZFCCQL,ZFCCQN,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG,ZFCS, &
+         & ZFCSQL,ZFCSQN,ZFEVL,ZFEVN,ZFEVV,ZFGEL,ZFGELS,ZFLWSP,ZFONTE, &
+         & ZFPLCL,ZFPLCN,ZFPLCG,ZFPLCH,ZFPLSL,ZFPLSN,ZFPLSG,ZFPLSH,&
+         & ZFRMH,ZFRSO,ZFRSOC,ZFRSODS,ZFRSOLU, &
+         & ZFRSOPS,ZFRSOPT,ZFRTH,ZFRTHC,ZFRTHDS,ZFTR,ZGZ0,ZGZ0H,ZNEB, &
+         & ZQICE(1,1,ILL),ZQLI(1,1,ILL),ZQS(1,ILL), &
+         & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
+         & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRTU,ZSTRTV, &
+         & ZUCLS,ZVCLS,ZTCLS,ZQCLS,ZUGST,ZVGST, &
+         & ZMOCON,ZFDIS, &
+         & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
+         & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, &
+         & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
+         & ZFPEVPCL,ZFPEVPCN,ZGPAR(1,1,ILL), &
+         & ZFCQRNG, ZFCQSNG, &
+         & ZDHCV, ZDRNSHF)
       ENDIF
       
     ENDIF
@@ -1178,7 +1158,7 @@ DO JSPLIT=1,ILP
        & GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF), &
        & OROG(IOFF), &
        & ZOROGL(1,ILL),ZOROGM(1,ILL), &
-       & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL), &
+       & ZPRE0(1,0,ILL), &
        & ZRDELP0(1,1,ILL),ZLNPR0(1,1,ILL), &
        & ZLHU0(1,0,ILL),ZLHV0(1,0,ILL), &
        & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZCP0(1,1,ILL),ZR0(1,1,ILL), &
@@ -1203,11 +1183,7 @@ DO JSPLIT=1,ILP
        & ZGPPC(1,1,ILL),ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL), &
        & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
        & PGFLT1(1,1,1,IBL), &
-       & ZD3Y0(1,1,ILL), &
-       !---------------------------------------------------------------------
-       ! - OUTPUT .
-       & PEXTRA(1,1,1,IBL), &
-       & 'CPG_DYN')  
+       & ZD3Y0(1,1,ILL))
     
 !*       5.2   Update PB1.
 
@@ -1239,8 +1215,7 @@ DO JSPLIT=1,ILP
        ! - INPUT/OUTPUT .
        & GFL(1,1,1,IBL), &
        & ZGPAR(1,1,ILL),ZGPPC(1,1,ILL), &
-       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
-       & 'CPG_END')  
+       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -1379,10 +1354,6 @@ ENDIF
 IF (ALLOCATED(ZGPPC)) THEN
   DEALLOCATE(ZGPPC)
   IF (LALLOPR) WRITE(NULOUT,9991) 'ZGPPC    '
-ENDIF
-IF (ALLOCATED(ZSTOBUF)) THEN
-  DEALLOCATE(ZSTOBUF)
-  IF (LALLOPR) WRITE(NULOUT,9991) 'ZSTOBUF  '
 ENDIF
 IF (ALLOCATED(ZSLBUF1AU)) THEN
   DEALLOCATE(ZSLBUF1AU)

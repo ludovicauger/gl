@@ -1,8 +1,7 @@
 SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
  & PBT,KSTEP,LDTWOTL,LDSETTLS,PXI,&
  & PESGP,PESGM,&
- & PD3Y0,PD3Y9,PYNLT9,PYL9,PYT1,&
- & CDLOCK)  
+ & PD3Y0,PD3Y9,PYNLT9,PYL9,PYT1)  
 
 !**** *LATTEY*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
@@ -81,10 +80,6 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
 !          PYT1    - t+dt term and other final point terms
 !                    for the Y equation.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -126,6 +121,7 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -154,7 +150,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYT1(KPROMA,KFLEV) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -169,17 +164,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('LATTEY',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LATTEY') CALL ABOR1('LATTEY: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

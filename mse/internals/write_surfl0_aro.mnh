@@ -33,6 +33,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  12/2008 add writing FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -75,9 +76,8 @@ END IF
 IF (MYPROC==1) THEN
   IF (CFILETYPE=='LFI') THEN
     CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,OFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour ecrire un logique dans un LFA'
-    STOP
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL WRITE_SURFL0_FA(HREC,OFIELD,KRESP,HCOMMENT)
   END IF
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 ENDIF

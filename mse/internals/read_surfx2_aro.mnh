@@ -44,7 +44,7 @@ USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
                              CMODE,                         &
-                             LGAUSS, NGPTOTG,               &
+                             NGPTOTG,                       &
                              NI, NJ,                        &
                              NEXTI, NEXTJ, NGPTOT, NOFFSET, &
                              CFILETYPE,                     &
@@ -102,25 +102,19 @@ IF (HDIR=='H') THEN
   IF (LREAD) THEN
 !----------------------------------------------------------------------------
 
-   IF(LGAUSS) THEN
+    IF (CFILETYPE=='FA') THEN
 !
 !
 !*      1.1.1   Reading of the physical part of the field in the file
 !               -----------------------------------------------------
 !* Reading of a field in GAUSSian GRID
 !
-!  tableau contenant tout le domaine ARPEGE
-    IGPTOT=NGPTOTG
-    ALLOCATE(ZWORKALD_FULL(IGPTOT,KL2))
-    ZWORKALD_FULL=0.
-    IF (CFILETYPE=='LFI') THEN
-      CALL READ_IN_LFI_X2(HREC,IGPTOT,KL2,ZWORKALD_FULL,KRESP,HCOMMENT)
-    ELSEIF (CFILETYPE=='LFA') THEN
-      print*, 'ajouter la routine pour lire un champ 2D dans un LFA'
-      STOP
-    END IF
+      IGPTOT=NGPTOTG
+      ALLOCATE(ZWORKALD_FULL(IGPTOT,KL2))
+      ZWORKALD_FULL=0.
+      CALL READ_SURFX2_FA(HREC,IGPTOT,KL2,ZWORKALD_FULL,KRESP,HCOMMENT,HDIR)
 
-   ELSE
+    ELSE
 !
 !*      1.1.2   Reading of the physical part of the field in the file
 !               -----------------------------------------------------
@@ -128,35 +122,28 @@ IF (HDIR=='H') THEN
 !! Reading of a 3D field, masked (2 first dimensions) and with
 !! 2 first dimensions packed into only 1 (results in a 2D array instead of 3D)
 !
-    ALLOCATE(ZWORK(NI,NJ,SIZE(PFIELD,2)))
+      ALLOCATE(ZWORK(NI,NJ,SIZE(PFIELD,2)))
 !
-    IF (CFILETYPE=='LFI') THEN
       CALL READ_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
-    ELSEIF (CFILETYPE=='LFA') THEN
-      print*, 'ajouter la routine pour lire un champ 3D dans un LFA'
-      STOP
-    END IF
 !
-
+!*   Adds E Aladin zone
+!    ------------------
 !
-!*Adds E Aladin zone
-! ------------------
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZWORKALD_FULL(IGPTOT,KL2))
-    ZWORKALD_FULL=0.
-!transvasement de la partie physique des champs MNH (partie hors points de
-!garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJ
-      DO JI=1,NI
-        ZWORKALD_FULL((JJ-1)*(NI+NEXTI)+JI,:) = ZWORK(JI,JJ,:)
+!   dimension du tableau 1D Aladin total (C+I+E)
+      IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
+!   tableau contenant tout le domaine Aladin
+      ALLOCATE(ZWORKALD_FULL(IGPTOT,KL2))
+      ZWORKALD_FULL=0.
+!   transvasement de la partie physique des champs MNH (partie hors points de
+!   garde) dans la zone C+I du grand tableau Aladin
+      DO JJ=1,NJ
+        DO JI=1,NI
+          ZWORKALD_FULL((JJ-1)*(NI+NEXTI)+JI,:) = ZWORK(JI,JJ,:)
+        END DO
       END DO
-    END DO
-    DEALLOCATE(ZWORK)
+      DEALLOCATE(ZWORK)
 
-  ENDIF
+    ENDIF
 !
 !*      1.2   Distribution of each processor of its part of field
 !             ---------------------------------------------------
@@ -172,8 +159,8 @@ IF (HDIR=='H') THEN
     END DO
     DEALLOCATE(ZWORKALD_FULL)
 !
-!*      1.4   Stores field in buffer in order to avoid further reading
-!             --------------------------------------------------------
+!*    1.4   Stores field in buffer in order to avoid further reading
+!           --------------------------------------------------------
 !
 ! This is done when counting is finished, so that buffer is allocated.
 !
@@ -221,8 +208,8 @@ IF (HDIR=='H') THEN
 !
   END DO
 !
- DEALLOCATE(ZGPTOT)
- DEALLOCATE(ZGPTOTMX)
+  DEALLOCATE(ZGPTOT)
+  DEALLOCATE(ZGPTOTMX)
 !
 !-------------------------------------------------------------------------------
 ELSEIF (HDIR=='A') THEN
@@ -242,8 +229,8 @@ ELSEIF (HDIR=='A') THEN
   ALLOCATE(ZWORK(NI,NJ,SIZE(PFIELD,2)))
   IF (CFILETYPE=='LFI') THEN
     CALL READ_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour lire un champ 3D dans un LFA'
+  ELSEIF (CFILETYPE=='FA') THEN
+    print*, 'read_surfx2_aro : ajouter la routine pour lire un champ 3D dans un FA HDIR=A HREC=',HREC
     STOP
   END IF
   !
@@ -265,8 +252,8 @@ ELSE
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,SIZE(PFIELD),PFIELD(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
     CALL ERROR_READ(NLUOUT,HREC,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour lire un champ 2D dans un LFA'
+  ELSEIF (CFILETYPE=='FA') THEN
+    print*, '    read_surfx2_aro -  HDIR=autre ajouter la routine pour lire champ 2D dans un FA ','HREC=',HREC
     STOP
   END IF
 

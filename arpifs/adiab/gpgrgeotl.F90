@@ -10,11 +10,8 @@ SUBROUTINE GPGRGEOTL(&
  & PHIFL,PHIFM,PHIHL,PHIHM,&
  ! --- INPUT-TRAJECTORY -------------------------------
  & PREHYDSPRE5,PT5,PR5,PRT5L,PRT5M,&
- & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M,&
- !NYC-NH & PQCHA5L,PQCHA5M,&
- !NYC-NH & PNH15L,PNH15M, &
- ! --- INPUT-TEST -------------------------------------
- & CDLOCK &
+ & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M &
+ !NYC-NH & PQCHA5L,PQCHA5M,PNH15L,PNH15M &
  & )  
 
 !**** *GPGRGEOTL* - Computes half and full level gradient of geopotential
@@ -74,10 +71,6 @@ SUBROUTINE GPGRGEOTL(&
 !           PQCHAL,PQCHAM,&
 !           ZNH1L,ZNH1M in GPGRGEO.
 
-!         * INPUT-TEST:
-!           CDLOCK       : contains the name of the current subroutine;
-!                          is used to check the number of dummy arguments.
-
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -99,6 +92,7 @@ SUBROUTINE GPGRGEOTL(&
 !     Modifications.
 !     --------------
 !        Original : Dec 2005
+!     K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,7 +142,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5M(KPROMA,KFLEV)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(KPROMA,KFLEV) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PNH15L(KPROMA,KFLEV) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PNH15M(KPROMA,KFLEV) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -161,18 +154,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPGRGEOTL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRGEOTL') CALL ABOR1('GPGRGEOTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

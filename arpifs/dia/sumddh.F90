@@ -106,6 +106,7 @@ SUBROUTINE SUMDDH
 !      R. El Khatib : 01-08-07 Pruning options
 !     2005-07-13, M. Jerczynski: ddh for Aladin restored; improvements expected
 !      D.Salmond      22-Nov-2005 Mods for coarser/finer physics
+!     2008-12-15, J.M. Piriou: rm bug when defining a DDH domain from integer indices (ITYPE=1).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -160,7 +161,7 @@ INTEGER(KIND=JPIM) :: IA, IADD, IB, ICOUNT, IDBM, IDHNOM, &
  & JKD, JLON, JMASK, JNUM, I_KPE, I_NHLAMAX, &
  & I_NHLAMIN , IDGENL, IPTRFLOFF , JIPRB
 
-LOGICAL :: LL_LFLAG, LLDEJS, LLFIRST
+LOGICAL :: LLDEJS, LLFIRST
 
 REAL(KIND=JPRB) :: PX, PY, Z2PI, ZA1, ZA2, ZCONRD, ZDIST, ZDISTN,&
  & ZL1, ZL2, ZL3, ZL4, ZLG, ZLP2, ZLP4, ZM1, &
@@ -297,6 +298,7 @@ IF ( LHDDOP ) THEN
 !     CALCUL (JLON,JGL)
 !     ------------------------------------------------------------------
     IF ( ITYPE == 1 ) THEN
+      LLFLAG(JBOX)=.TRUE.
       ILONG = NINT ( BDEDDH(3,JBOX) )
       ILATG = NINT ( BDEDDH(4,JBOX) )
 !fw
@@ -863,11 +865,6 @@ IF ( LHDDOP ) THEN
   ENDIF
 
   DO JBOX = 1, NDHNOM
-!fw
-!fw       flags domains with no points in it
-!fw        on a particular grid
-!fw
-    LL_LFLAG=.FALSE.
 
 !     LE TYPE DOMAINE LIMITE EST ISOLE
     ITYPE = NINT( FNODDH(11,JBOX) )
@@ -932,22 +929,9 @@ IF ( LHDDOP ) THEN
 
 !     LE POINT EST DANS L INTERSECTION DES DEMI-PLANS
         NDDHPU(JLON+ISTAGP(JGL)-1,JMASK) = INDB(JMASK)
-!fw
-!fw        setup tables (nhpulist) of domaines on this 
-!fw        processor
-!fw
-        LL_LFLAG=.FALSE.
-!fw
-!fw
         412 continue
       ENDDO
     ENDDO
-
-    IF(LL_LFLAG) THEN
-      WRITE (NULERR,*)'  ERROR: NO GRID POINTS IN DOMAIN '
-      WRITE (NULERR,*) ' EXPERIMENT TERMINATED '
-      CALL ABOR1('SUMDDH:ERROR: NO GRID POINTS IN DOMAIN ')
-    ENDIF
 
     410 continue
   ENDDO
@@ -999,15 +983,6 @@ IF ( LHDDOP ) THEN
          & NDDHPU(ILON+ISTAGP(ILAT)-1,JMASK)  
       ENDIF
     ENDIF
-!fw
-!fw
-!fw        setup tables (nhpulist) of domaines on this 
-!fw        processor
-!fw
-    LL_LFLAG=.FALSE.
-!fw
-!fw
-!fw
     500 continue
   ENDDO
 !fw

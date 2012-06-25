@@ -38,11 +38,9 @@ SUBROUTINE CPG_GP_TL( &
  !NYC-NH & PNH15L,PNH15M, &
  !NYC-NH & PUT95,PVT95, &
  & PTT95,PRE95,PRE95F,PDELP95,PRDELP95,PLNPR95,PALPH95,PR95, &
- & PRPRE95,PRPP95, &
- !NYC-NH & PRRED95, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)
+ & PRPRE95,PRPP95 &
+ !NYC-NH & PRRED95 &
+ & )
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -216,11 +214,6 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !        PRPP95    : 1/(PRE95(lbar-1)*PRE95(lbar)).
 !        PRRED95   : reduced gas constant by (1.+Prond) in NH at t-dt. (NYC-NH)
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -248,6 +241,7 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !   S. Ivatek-S   17-Apr-2007 Over dimensioning of PGPNH and PGPNH5 to
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -365,7 +359,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PR95(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE95(NPROMT,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP95(NPROMT,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED95(NPROMNH,NFLEVG) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -415,7 +408,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gpctytl.intfb.h"
 #include "gpgeotl.intfb.h"
 #include "gpgrgeotl.intfb.h"
@@ -439,12 +431,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_GP_TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_GP_TL') CALL ABOR1('CPG_GP_TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -479,9 +465,7 @@ IF(NCURRENT_ITER == 0) THEN
    ! --- INPUT ---------------------------------------------------------
    & KST,KEND,LDLFSTEP,&
    ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
-   & PGMV,PGMVS,PGFL,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPTF2')  
+   & PGMV,PGMVS,PGFL)
 ENDIF
 
 !*       1.5  MAP FACTOR AND SURFACE PRESSURE VARIABLES.
@@ -508,26 +492,21 @@ IF(LLSTR) THEN
    & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
    & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),&
    & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL),PGMV(1,1,YT9%MVOR),&
-   & PGFL,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC')  
+   & PGFL)
 
   CALL GPMPFC_GMVS(&
    ! --- INPUT ---------------------------------------------------------
    & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC_GMVS')
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))
 
 ENDIF
 
 CALL GP_SPVTL(LDLADNMI,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMVS(1,YT9%MSP),&
  & PRE0,PRE0L,PRE0M,PRE9,&
- & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),PRE5,PRE95,&
- & 'GP_SPVTL')  
+ & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),PRE5,PRE95)
 
 !*       1.6  GET SURFACE VARIABLES.
 
@@ -594,8 +573,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PRE0L,PRE0M,PRDELP0,ZRPRE0,ZRPP0,PLNPR0,PALPH0,PRTGR0,&
    & ZLNPR0L,ZLNPR0M,ZALPH0L,ZALPH0M,ZALPHPL0L,ZALPHPL0M,&
    & PCOEFD5,PCOEFAPL5,PCOEFA5, &
-   & PRE5L,PRE5M,PRDELP5,PRPP5,PLNPR5,PALPH5,PRTGR5,&
-   & 'GPGRXYBTL')
+   & PRE5L,PRE5M,PRDELP5,PRPP5,PLNPR5,PALPH5,PRTGR5)
 
 !*       3.1.3 COMPUTE "R", "cp" AND "kappa".
 
@@ -608,7 +586,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PR5,PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
    & PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
    & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,PRT0L,PRT0M,'GPRTTL')
+   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,PRT0L,PRT0M)
 
 !*       3.1.5 COMPUTE QUANTITIES NECESSARY FOR DEEP LAYER EQUATIONS.
 
@@ -672,10 +650,9 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    !NYC-NH & Z_PQCHA0L,Z_PQCHA0M,&
    & Z_PHI0FL,Z_PHI0FM,PGPHL,PGPHM,&
    & PRNHPPI5,PGMV5(1,1,YT5%MT),PR5,PRT5L,PRT5M,&
-   & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M,&
-   !NYC-NH & PQCHA5L,PQCHA5M,&
-   !NYC-NH & PNH15L,PNH15M, &
-   & 'GPGRGEOTL')
+   & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M &
+   !NYC-NH & PQCHA5L,PQCHA5M,PNH15L,PNH15M &
+   & )
 
 !*       3.1.9 COMPUTES KINETIC ENERGY.
 
@@ -702,12 +679,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !NYC-NH !    only the surface winds must be computed.
 
     !NYC-NH CALL GPHLWITL(NPROMA,KST,KEND,PLNPR5,PALPH5,&
-    !NYC-NH  & PLNPR0,PALPH0,PWW0,'GPHLWITL')  
+    !NYC-NH  & PLNPR0,PALPH0,PWW0)  
 
     !NYC-NH CALL GPHLUVTL(NPROMA,KST,KEND,&
     !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PWW5,&
-    !NYC-NH  & PWW0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0,&
-    !NYC-NH  & 'GPHLUVTL')
+    !NYC-NH  & PWW0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0)
 
     !NYC-NH LLDER=LNHDYN
     !NYC-NH CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
@@ -749,9 +725,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PALPH5,PALPHPL5L,PALPHPL5M, &
    !NYC-NH & PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M, &
    !NYC-NH & PRNHPPI5,PQCHA5L,PQCHA5M, &
-   & PHI5FL,PHI5FM, &
-   ! --- INPUT-TEST -----------------------------------------------------------
-   & 'GPGRPTL' &
+   & PHI5FL,PHI5FM &
    & )
 
 ENDIF
@@ -830,8 +804,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
     !NYC-NH CALL GPHLUVTL(NPROMA,KST,KEND,&
     !NYC-NH  & PUT95,PVT95,PWW5,&
-    !NYC-NH  & PWW0,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZLHU9,ZLHV9,&
-    !NYC-NH  & 'GPHLUVTL')
+    !NYC-NH  & PWW0,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZLHU9,ZLHV9)
 
     !NYC-NH LLDER=.FALSE.
     !NYC-NH CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
@@ -852,8 +825,7 @@ IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
   ! To be restored when coding the TL of NH.
   !NYC-NH CALL GPHLUVTL(NPROMA,KST,KEND,&
   !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGPPC5(1,MGPPCO_WW5),&
-  !NYC-NH  & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0,&
-  !NYC-NH  & 'GPHLUVTL')
+  !NYC-NH  & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0)
 
 ENDIF
 

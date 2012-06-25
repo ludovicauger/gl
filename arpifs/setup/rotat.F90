@@ -1,7 +1,5 @@
 SUBROUTINE ROTAT(KNSMIN,KNSMAX,KULROT,KULOUT,KN,&
- & P_DDPNM,P_DDA,P_DDI,P_DDUCOST,P_DDSINTA)  
-
-#ifdef DOC
+ & PDDPNM,PDDA,PDDI,PDDUCOST,PDDSINTA)  
 
 !**** *ROTAT* - Rotation matrice computation for the total wave number KN.
 
@@ -15,16 +13,16 @@ SUBROUTINE ROTAT(KNSMIN,KNSMAX,KULROT,KULOUT,KN,&
 
 !      Explicit arguments:
 !      -------------------
-!            KNSMIN  - Lower wave number.                          (input)
-!            KNSMAX  - Upper wave number.                          (input)
-!            KULROT  - Logical unit for rotation matrices.         (input)
-!            KULOUT  - Output logical unit.                        (input)
-!            KN      - Total wave number.                          (input)
-!            DDPNM   - Contains PNM (for troncature KNSMAX).       (input)
-!            DDA     - DDA(n)=SQRT(2n+1).                          (input)
-!            DDI     - DDI(n)=n.                                   (input)
-!            DDUCOST - 1./cos(stretching pole latitude).           (input)
-!            DDSINTA - sin(stretching pole latitude).              (input)
+!            KNSMIN   - Lower wave number.                          (input)
+!            KNSMAX   - Upper wave number.                          (input)
+!            KULROT   - Logical unit for rotation matrices.         (input)
+!            KULOUT   - Output logical unit.                        (input)
+!            KN       - Total wave number.                          (input)
+!            PDDPNM   - Contains PNM (for truncation KNSMAX).       (input)
+!            PDDA     - DDA(n)=SQRT(2n+1).                          (input)
+!            PDDI     - DDI(n)=n.                                   (input)
+!            PDDUCOST - 1./cos(high resolution pole latitude).      (input)
+!            PDDSINTA - sin(high resolution pole latitude).         (input)
 
 !      Implicit arguments:
 !      -------------------
@@ -39,7 +37,6 @@ SUBROUTINE ROTAT(KNSMIN,KNSMAX,KULROT,KULOUT,KN,&
 
 !      External.
 !      ---------
-!         Calls MXMAOP,LFIECR.
 !         Called by SUROT.
 
 !      Author.
@@ -48,28 +45,33 @@ SUBROUTINE ROTAT(KNSMIN,KNSMAX,KULROT,KULOUT,KN,&
 
 !      Modifications.
 !      --------------
-!         Original : 91-02-18.
-!         K. YESSAD: 93-05-11. Cleaning, comments put into English.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       Original : 91-02-18.
+!       K. YESSAD: 93-05-11. Cleaning, comments put into English.
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       K.Yessad (Nov 2008): cleanings
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMIN 
-INTEGER(KIND=JPIM)               :: KULROT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULROT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: P_DDPNM(0:KNSMAX,0:KNSMAX) 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: P_DDA(0:KNSMAX) 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: P_DDI(0:KNSMAX) 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: P_DDUCOST 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: P_DDSINTA 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDPNM(0:KNSMAX,0:KNSMAX) 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDA(0:KNSMAX) 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDI(0:KNSMAX) 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDUCOST 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDSINTA 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRH) :: Z_DLC(0:KNSMAX,0:KNSMAX)
 REAL(KIND=JPRH) :: Z_DLD(0:KNSMAX,0:KNSMAX)
 REAL(KIND=JPRH) :: Z_DLTEMP1,Z_DLTEMP2,Z_DLFACT1,Z_DLFACT2
@@ -87,17 +89,24 @@ INTEGER(KIND=JPIM) :: INDR, INDRI, INVALI, INVALR, IREP, JM, JN1, JN2, JS
 REAL(KIND=JPRB) :: ZMAXI, ZMAXR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "mxmaop.h"
 END INTERFACE
 
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ROTAT',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. Zonal wave number m=0.
 !           ----------------------
 
-IF (LHOOK) CALL DR_HOOK('ROTAT',0,ZHOOK_HANDLE)
 IREP=0
 DO JS=0,KN
-  Z_DLTEMP1=P_DDPNM(JS,KN)/P_DDA(KN)
+  Z_DLTEMP1=PDDPNM(JS,KN)/PDDA(KN)
   Z_DLC(JS,0)=Z_DLTEMP1
   Z_DLD(JS,0)=Z_DLTEMP1
 ENDDO
@@ -106,10 +115,12 @@ ENDDO
 !           -------------------
 
 DO JM=1,KN
-  Z_DLTEMP1=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD))*P_DDUCOST*(1.0_JPRB+P_DDSINTA)
-  Z_DLTEMP2=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD))*P_DDUCOST*(1.0_JPRB-P_DDSINTA)
-  Z_DLFACT1=(P_DDI(JM)-P_DDSINTA*P_DDI(KN))*P_DDUCOST*SQRT(2.0_JPRB/P_DDI(KN))
-  Z_DLFACT2=(P_DDI(JM)+P_DDSINTA*P_DDI(KN))*P_DDUCOST*SQRT(2.0_JPRB/P_DDI(KN))
+  Z_DLTEMP1=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD)) &
+   & *PDDUCOST*(1.0_JPRB+PDDSINTA)
+  Z_DLTEMP2=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD)) &
+   & *PDDUCOST*(1.0_JPRB-PDDSINTA)
+  Z_DLFACT1=(PDDI(JM)-PDDSINTA*PDDI(KN))*PDDUCOST*SQRT(2.0_JPRB/PDDI(KN))
+  Z_DLFACT2=(PDDI(JM)+PDDSINTA*PDDI(KN))*PDDUCOST*SQRT(2.0_JPRB/PDDI(KN))
   Z_DLC(KN,JM)=  -Z_DLTEMP1*Z_DLC(KN,JM-1)
   Z_DLD(KN,JM)=   Z_DLTEMP2*Z_DLD(KN,JM-1)
   Z_DLC(KN-1,JM)=-Z_DLFACT1*Z_DLC(KN,JM)
@@ -124,10 +135,10 @@ IF (KN > 2) THEN
   DO JS=KN-1,2,-1
     DO JM=1,JS-1
       Z_DLTEMP1=SQRT(REAL((KN-JS)*(KN+JS+1),JPKD)/REAL((KN+JS)*(KN-JS+1),JPKD))
-      Z_DLFACT1=2.0_JPRB*(P_DDI(JS)*P_DDSINTA-P_DDI(JM))*&
-       & P_DDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))  
-      Z_DLFACT2= 2.0_JPRB*(P_DDI(JS)*P_DDSINTA+P_DDI(JM))*&
-       & P_DDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))  
+      Z_DLFACT1=2.0_JPRB*(PDDI(JS)*PDDSINTA-PDDI(JM))*&
+       & PDDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))  
+      Z_DLFACT2= 2.0_JPRB*(PDDI(JS)*PDDSINTA+PDDI(JM))*&
+       & PDDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))  
       Z_DLC(JS-1,JM)=Z_DLFACT1*Z_DLC(JS,JM)-Z_DLTEMP1*Z_DLC(JS+1,JM)
       Z_DLD(JS-1,JM)=Z_DLFACT2*Z_DLD(JS,JM)-Z_DLTEMP1*Z_DLD(JS+1,JM)
     ENDDO
@@ -173,9 +184,7 @@ IF (KN == KNSMAX) THEN
   ENDDO
 
   CALL MXMAOP(ZRIC(-KN,-KN),1,KNSMAX,&
-   & ZRIC(-KN,-KN),1,KNSMAX,&
-   & ZRIR(-KN,-KN),1,KNSMAX,&
-   & KN,KN,KN)  
+   & ZRIC(-KN,-KN),1,KNSMAX,ZRIR(-KN,-KN),1,KNSMAX,KN,KN,KN)  
   ZMAXI=0.0_JPRB
   DO JN1=-KN,-1
     ZRIR(JN1,JN1)=ZRIR(JN1,JN1)-1.0_JPRB
@@ -213,6 +222,8 @@ INVALR=(KN+1)*(KN+2)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
 INVALI= KN   *(KN+1)/2-MAX(0,KN-KNSMIN)*MAX(0,KN-KNSMIN+1)/2
 CALL LFIECR(IREP,KULROT,CLC,ZRCLU(1),INVALR)
 CALL LFIECR(IREP,KULROT,CLIC,ZRICLU(1),INVALI)
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ROTAT',1,ZHOOK_HANDLE)
 END SUBROUTINE ROTAT

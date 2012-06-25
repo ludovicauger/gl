@@ -73,6 +73,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        J.Haseler     02-Mar-2007 Trajectory fields may not be available
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        R. El Khatib : 09-99-2008 : fix use of LNHDYN+LSPRT
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,7 +101,7 @@ LOGICAL,OPTIONAL,INTENT(IN)      :: LDRDGRIDSP
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFILE
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLINOR, LLSPOR
 LOGICAL :: LLRDGRIDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -151,7 +152,6 @@ ENDIF
 
 LLINOR=(NCONF /= 131.OR. LFPART2 .OR. .NOT.LECMWF) .AND. &
  & (KFILE /= 6.AND. KFILE /= 7)
-LLFIRST=.TRUE.
 CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=KFILE,&
  & LDRDGRIDSP=LLRDGRIDSP,LDINOR=LLINOR,LDSPOR=LLSPOR)  
 IF (NPRINTLEV >=2) THEN
@@ -166,7 +166,7 @@ ENDIF
 
 !*       2.1   SURFACE
 IF(LREASUR) THEN
-  CALL SUGRIDF(LLFIRST,KFILE,SPOR,LLINOR,LLSPOR)
+  CALL SUGRIDF(KFILE,SPOR,LLINOR,LLSPOR)
 ENDIF
 
 !*       2.2   UPPER AIR

@@ -26,7 +26,7 @@
 !*       0.   DECLARATIONS
 !
 IMPLICIT NONE
-CHARACTER(LEN=3),SAVE :: CFILETYPE    ! type of input or output file
+CHARACTER(LEN=3),SAVE :: CFILETYPE='LFI' ! type of input or output file
 CHARACTER(LEN=28),SAVE :: CFILE       ! Name of the input FM-file
 CHARACTER(LEN=28),SAVE :: COUTFILE    ! Name of the output FM-file
 CHARACTER(LEN=28),SAVE :: COUT        ! Name of output_listing file

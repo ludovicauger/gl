@@ -5,16 +5,15 @@
 !ocl list_copy(32,PIPI1)
 !ocl list_copy(32,PIPI2)
 !ocl list_copy(32,PVETAF)
-!ocl list_copy(32,PVETAH)
 !ocl list_copy(32,PVCUICO)
 !!!ocl list_copy(32,NSLEXT)
 SUBROUTINE LASCAWTL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX,&
- & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,&
+ & KFLDN,KSTABUF,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,PLON,PLAT,PLEV,&
  & PLON5,PLAT5,PLEV5,&
- & PVETAF,PVETAH,KVAUTF,&
+ & PVETAF,KVAUTF,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,PKAPPA5,&
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,KL0,KLH0,KLEV,&
  & PDVER,PVINTW,PVINTWSLD,&
@@ -65,7 +64,6 @@ USE YOMLASCAW,ONLY  : KPDUP
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMB arrays.
@@ -96,7 +94,6 @@ USE YOMLASCAW,ONLY  : KPDUP
 !          PLEV5   - vertical coordinate of the interpolation point.
 ! --------------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation
@@ -187,6 +184,7 @@ USE YOMLASCAW,ONLY  : KPDUP
 !        Modified 26-May-2008 : F. Vana - weights driven interpolation fully
 !                                projected to TL (still excluding P/C and half
 !                                level interpolation) + vectorization support
+!        K. Yessad (Dec 2008): remove useless dummy arguments
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -200,7 +198,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM)               :: KFLDX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
@@ -224,7 +221,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)                  :: PVETAH(0:KFLEV) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)

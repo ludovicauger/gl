@@ -35,9 +35,9 @@ SAVE
 !  SVEG   : threshold for significant vegetation cover 
 !           (below, vegetation characteristics are not considered)
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
-!  STR    : thresholds on T-RTT used to control snow cover in Part 6
+!  RSTR   : thresholds on T-RTT used to control snow cover in Part 6
 !           SST-RTT, constant, in Part 10 when no input dataset is available
-!  SWR    : thresholds on T-RTT and Wr used to control snow cover in Part 6
+!  RSWR   : thresholds on T-RTT and Wr used to control snow cover in Part 6
 !  - local, set by VAL923 according to LSOLV -
 !  STHER  : ration of thermal to kinetic roughness length (over land)
 !  SALBN,SALBX,SALBM,SALBG,SALBB,SALBD : albedo
@@ -73,8 +73,8 @@ REAL(KIND=JPRB) :: SMASK
 REAL(KIND=JPRB) :: SMANQ
 REAL(KIND=JPRB) :: SVEG
 REAL(KIND=JPRB) :: SFCZ0
-REAL(KIND=JPRB) :: STR
-REAL(KIND=JPRB) :: SWR
+REAL(KIND=JPRB) :: RSTR
+REAL(KIND=JPRB) :: RSWR
 REAL(KIND=JPRB) :: STHER
 REAL(KIND=JPRB) :: SALBN
 REAL(KIND=JPRB) :: SALBX

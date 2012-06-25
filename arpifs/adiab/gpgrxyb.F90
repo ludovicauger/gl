@@ -1,7 +1,6 @@
 SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH,&
  & PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR,&
  & PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM,&
- & CDLOCK, &
  & PCOEFD,PCOEFA,PCOEFAPL &
  & )  
 
@@ -110,10 +109,6 @@ USE YOMGEM   , ONLY : VDELB
 !           PALPHPLM     : meridian component "rssavnabla (alpha + log prehyd)"
 !                          on layers
 
-!         * INPUT-TEST:
-!           CDLOCK       : contains the name of the current subroutine;
-!                          is used to check the number of mandatory dummy arguments.
-
 !         * OUTPUT OPTIONAL:
 !           PCOEFD       : coefficient to compute (PLNPRL,PLNPRM)
 !           PCOEFA       : coefficient to compute (PALPHL,PALPHM)
@@ -143,6 +138,7 @@ USE YOMGEM   , ONLY : VDELB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. YESSAD: Dec 2004: bug correction for NDLNPR=1 + cleanings.
 !        K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -167,7 +163,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLM(KPROMA,KFLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFD(KPROMA,KFLEV)
 REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFA(KPROMA,KFLEV)
 REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFAPL(KPROMA,KFLEV)
@@ -181,17 +176,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPGRXYB',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF MANDATORY ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

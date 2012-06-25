@@ -1,6 +1,6 @@
-SUBROUTINE CPG2LAG(CDCONF,KNUMB,KSTGLO,KASLB1,&
+SUBROUTINE CPG2LAG(KNUMB,KASLB1,&
  & PB1,PB2,PGMV,PGMVS,&
- & PGM,PGEMU,PGSQM2,PGECLO,PGESLO,POROG,&
+ & PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PCOLON,PSILON,PRINDX,PRINDY,&
  & PUT1,PVT1,PSPT1)  
 
@@ -30,13 +30,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !        Explicit arguments :
 !        --------------------
 
-!        Remark: KSTGLO, CDCONF and POROG are currently useless.
-
 !        INPUT and INPUT-OUTPUT:
-!         CDCONF    : configuration of work (currently useless).
 !         KNUMB     : number of elements of arrays for which computations
 !                     are performed (used in message passing version)
-!         KSTGLO    : global offset (used in message passing version)
 !         KASLB1    : horizontal dimension for semi-Lagrangian buffer.
 !         PB1       : buffer for semi-Lagrangian quantities to be interpolated.
 !         PB2       : buffer for quantities at the arrival grid-point.
@@ -47,7 +43,6 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !         PGSQM2    : cosinus of the grid-point geographical latitude.
 !         PGECLO    : cosinus of the grid-point geographical longitude.
 !         PGESLO    : sinus of the grid-point geographical longitude.
-!         POROG     : orography (currently useless).
 !         PGNORDL   : zonal component of the normalized vector directed
 !                     towards the geographical north pole.
 !         PGNORDM   : meridian component of the normalized vector directed
@@ -113,9 +108,7 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(KASLB1,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
@@ -125,7 +118,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
-REAL(KIND=JPRB)                  :: POROG(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
@@ -189,9 +181,7 @@ IF(LSLAG) THEN
 
 ENDIF
 
-CALL GPTF1(IST,IEND,LLLSTEP,&
- & PGMV,PGMVS,ZDUMARR,&
- & 'GPTF1')  
+CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,ZDUMARR)
  
 !*       2.4  DIVIDE BY MAP FACTOR
 

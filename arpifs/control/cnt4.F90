@@ -14,10 +14,9 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & LSITRIC  ,LPC_FULL ,&
  & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LIFSTRAJ, LCOUPLO4_ENV
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
+USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA 
-USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,HDTIME_STRHD  ,LRHDI_LASTITERPC
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
@@ -189,6 +188,7 @@ USE GMV_SUBS_MOD
 !   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   Y. Seity     : 11-Jan-2008 add CDCONF(1:1)='S' for surfex output files 
+!   F. Vana   13-Jan-2009 removed special set up of specHD when SLHD
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -310,8 +310,6 @@ END INTERFACE
 #include "suallavt.intfb.h"
 #include "sualspa.intfb.h"
 #include "sucpl0.intfb.h"
-#include "suehdf.intfb.h"
-#include "suhdf.intfb.h"
 #include "suhdfvareps.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
@@ -577,24 +575,11 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
 
       ! * HD scheme:
-      IF ((JSTEP == NSTAR2).AND.LRECALL_SUHDF_IN_CNT4.AND.LSLHD) THEN
-        ! * If lslhd=f, this code is not called.
-        !   If lslhd=t, this code is called only if CNT4TL or CNT4AD has been
-        !   previously called.
-        !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second
-        !   call to SUHDU does nothing for jstep=nstart2.
-        CALL SUHDF(LSLHD)
-        IF (LSTRHD) THEN
-          HDTIME_STRHD=-1.0_JPRB
-          CALL SUHDU(LSLHD)
-        ENDIF
-        LRECALL_SUHDF_IN_CNT4=.FALSE.
-      ENDIF
       IF (LSTRHD) THEN
         ! * This call to SUHDU actually does something in a leap-frog scheme if
         !   TDT=2*TSTEP for the current jstep, and TDT=TSTEP for the previous
         !   one
-        CALL SUHDU(LSLHD)
+        CALL SUHDU
       ENDIF
 
     ELSE
@@ -602,15 +587,6 @@ DO JSTEP=NSTAR2,ISTOP
       ! * SI scheme:
       IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
         CALL SUNHSI(NULOUT,.FALSE.)
-      ENDIF
-
-      ! * HD scheme:
-      IF ((JSTEP == NSTAR2).AND.LRECALL_SUHDF_IN_CNT4.AND.LSLHD) THEN
-        ! * If lslhd=f, this code is not called.
-        !   If lslhd=t, this code is called only if CNT4TL or CNT4AD has been
-        !   previously called.
-        CALL SUEHDF(LSLHD)
-        LRECALL_SUHDF_IN_CNT4=.FALSE.
       ENDIF
 
     ENDIF

@@ -2,9 +2,7 @@ SUBROUTINE GPHLUVTL(&
  ! --- INPUT -----------------------------------------------------------------
  & KPROMA,KSTART,KPROF,PUT5,PVT5,PWW5,PWW0,PUT0,PVT0,&
  ! --- OUTPUT ----------------------------------------------------------------
- & PLHU0,PLHV0,&
- ! --- INPUT-TEST ------------------------------------------------------------
- & CDLOCK )
+ & PLHU0,PLHV0)
 
 !**** *GPHLUVTL* - wind components calculation in half-levels (tangent linear)
 
@@ -50,6 +48,7 @@ SUBROUTINE GPHLUVTL(&
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   21-Mar-2006 K. Yessad  debugging, rewrite according to the direct code.
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -73,7 +72,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -87,12 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLUVTL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLUVTL') CALL ABOR1('GPHLUVTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

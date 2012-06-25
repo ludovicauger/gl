@@ -13,7 +13,7 @@ USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
+ & NTPGLA   ,SMASK    ,SMANQ    ,RSTR     ,RSWR     ,&
  & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
@@ -156,7 +156,7 @@ ZNEI5=10000._JPRB
 !  Vertical temperature gradient
 ZGST=RDTDZ1/RG
 !  Threshold for temperature in presence of snow
-ZTR=RTT+STR
+ZTR=RTT+RSTR
 
 !     1.2 Interpolation
 
@@ -293,7 +293,7 @@ IF (LLWS.AND..NOT.LLWP)&
 IF (LLWP.AND..NOT.LLWS)&
  & WRITE(NULOUT,'('' CAUTION : ONLY wp IS AVAILABLE -> ws=wp'')')  
 
-WRITE(NULOUT,'(A,F6.2,A,F3.2)')' CONTROL FOR SNOW IF Ts,Tp > ',ZTR,' CONTROL FOR SNOW IF Ts,Tp > ',SWR  
+WRITE(NULOUT,'(A,F6.2,A,F3.2)')' CONTROL FOR SNOW IF Ts,Tp > ',ZTR,' CONTROL FOR SNOW IF Ts,Tp > ',RSWR  
 WRITE(NULOUT,'(A)')' 12/4 POINTS INTERPOLATION FOR SST , WITH LAND-SEA MASK'  
 WRITE(NULOUT,'(A)')' 4 POINTS INTERPOLATION FOR LAND VARIABLES' 
 
@@ -860,7 +860,7 @@ IF (LLSOL) THEN
 !  Control of snow according to temperature and moisture
       IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=0.0_JPRB
       IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=0.0_JPRB
-      IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=0.0_JPRB
+      IF ((ZWP(J) < RSWR).AND.LLWP) ZSN(J)=0.0_JPRB
 !  Control of soil moisture
       ZWS(J)=MIN(ZWS(J),ZWFC(J)/ZWSA(J))
       ZWP(J)=MIN(ZWP(J),ZWFC(J)/ZWSA(J))

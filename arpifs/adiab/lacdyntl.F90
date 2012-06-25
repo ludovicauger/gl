@@ -1,4 +1,5 @@
 SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
+ & PSLHDA,PSLHDD0,&
  & PUT95 ,PVT95,&
  & PGFL,&
  & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
@@ -42,6 +43,9 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !          PDT     - For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
+!          PSLHDA  - Scaling factor of the deformation in f(d) function
+!                    (including the model resolution correction)
+!          PSLHDD0 - Treshold for deformation tensor enhancement
 !          PGFL    - GFL variables at full levels.
 !          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
 !          PKAP0   - "R/cp" at full levels at t.
@@ -100,11 +104,13 @@ SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
 !   K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   F. Vana  13-Jan-2009: Computation of KAPPA for SLHD
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDYNA  , ONLY : LSLHD
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1 ,NFLDSLB15
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT5      ,YT1
@@ -118,6 +124,8 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -183,6 +191,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lassietl.intfb.h"
 #include "lasure.intfb.h"
 #include "lattestl.intfb.h"
+#include "latte_kappatl.intfb.h"
 #include "lattextl.intfb.h"
 #include "lavabotl.intfb.h"
 #include "laventtl.intfb.h"
@@ -240,6 +249,15 @@ CALL LATTESTL(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
  & POROG,POROGL,POROGM,ZSDIV0,PEVEL0,PDELP0,PRE0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2, &
  & ZSDIV5,PEVEL5,PDELP5,PRE5,PGMV5,PGMV5S,PSPNLT95,PB15)
+
+!     ------------------------------------------------------------------
+
+!*       6.    COMPUTATION OF "KAPPA" 
+!              -----------------------------------------------------------
+
+IF (LSLHD) THEN
+  CALL LATTE_KAPPATL(KST,KPROF,ZDTS2,PSLHDA,PSLHDD0,PGMV,PGMV5,PB2)
+ENDIF
 
 !     ------------------------------------------------------------------
 

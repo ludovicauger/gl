@@ -158,6 +158,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   Modified 04-01-22 by C.Temperton: Bugfixes (use of LUVDER,LVOR,PSPNLT9)
 !   09-Jun-2004 J. Masek   NH cleaning (LLFULLIMP)
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -262,9 +263,7 @@ CALL GPTF2(&
  & IST,IEND,LLFSTEP,&
  ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. ----------------------- 
  ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
- & PGMV,PGMVS,ZDUM,&
- ! --- INPUT-TEST ----------------------------------------------------
- & 'GPTF2')  
+ & PGMV,PGMVS,ZDUM)
 
 !*       2.3   MAP FACTOR
 
@@ -385,8 +384,7 @@ IF(LLSHW)THEN
      & PUT1,PVT1,PSPT1,&
      & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),&
      & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),&
-     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),&
-     & 'LACDYNSHW')  
+     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL))  
 
 !*          3.2.2   WRITE SL BUFFERS (saving trajectory)
 

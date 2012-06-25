@@ -27,6 +27,7 @@ SUBROUTINE bator_saisieloco
 !-------------------------------------------------------------
 ! Modifications  ODB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Payan       12-Dec-2008 CY35T2 SubCenter added for Scatt
 !-------------------------------------------------------------
 
 USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
@@ -70,6 +71,7 @@ boucle_obs : do jobs=1,INBOBS
     ZDATALOC(jobs,3) = itypspe     ! code producteur
   elseif (iotp == NSCATT ) then
     ZDATALOC(jobs,3) = itypspe            ! code producteur
+    ZDATALOC(jobs,4) = mod(idivers,10)    ! code sous-producteur (EARS Ascat=1 sinon =0)
   elseif ( iotp == NLIMB .and. icodmes == NGPSRO) then ! (gpsro)
     ZDATALOC(jobs,4) = ZENTSUP(jobs,4) ! gpsro QC flag
   endif

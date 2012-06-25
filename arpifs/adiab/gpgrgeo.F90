@@ -6,7 +6,6 @@ SUBROUTINE GPGRGEO(LDNHDYN,&
  & PQCHAL,PQCHAM,&
  & POROGL,POROGM,&
  & PHIFL,PHIFM,PHIHL,PHIHM,&
- & CDLOCK, &
  & PNH1L,PNH1M &
  & )  
 
@@ -119,10 +118,6 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 !           PHIHL        : zonal component of "rssavnabla (gz)" on interlayers
 !           PHIHM        : merid component of "rssavnabla (gz)" on interlayers
 
-!         * INPUT-TEST:
-!           CDLOCK       : contains the name of the current subroutine;
-!                          is used to check the number of mandatory dummy arguments.
-
 !         * OUTPUT OPTIONAL:
 !           PNH1L        : zonal comp of RT grad(log(prehyd/pre)) at full layers
 !           PNH1M        : merid comp of RT grad(log(prehyd/pre)) at full layers
@@ -150,6 +145,7 @@ USE YOMGEM   , ONLY : VFE_RDETAH
 !        Original : 00-08-11
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -178,7 +174,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHM(KPROMA,0:KFLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PNH1L(KPROMA,KFLEV)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PNH1M(KPROMA,KFLEV)
 
@@ -193,18 +188,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPGRGEO',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRGEO') CALL ABOR1('GPGRGEO: BAD NUMBER OF MANDATORY ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

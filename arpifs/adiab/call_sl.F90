@@ -1,14 +1,10 @@
 SUBROUTINE CALL_SL( &
  ! --- INPUT ------------------------------------------------------------------
  & CDCONF,&
- & KFLDSLB2,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
- & KVSEPC,KVSEPL,&
- & PB1,PB2,PGFLT1,&
+ & KVSEPC,KVSEPL,PB1,PB2,PGFLT1,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PUP9,PVP9,PTP9,PGFLP9,PEXTRA,&
- ! --- INPUT-TEST -------------------------------------------------------------
- & CDLOCK)  
+ & PUP9,PVP9,PTP9,PGFLP9)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -18,19 +14,18 @@ USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMGC    , ONLY : GEMU     ,GECLO    ,GESLO  ,GM       ,&
  & OROG     ,OROGL    ,OROGM    ,&
  & GNORDL   ,GNORDM   ,GSQM2    ,GOMVRL   ,GOMVRM  
-USE YOMSC2   , ONLY :   NSLWIDE   ,NFLDSLB1
+USE YOMSC2   , ONLY : NSLWIDE   ,NFLDSLB1 ,NFLDSLB2
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
  & NGPTOT   ,NLOENG  
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,&
- & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL    ,NFLSA    ,NFLEN
+ & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,NFLSUL
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYN   , ONLY : NCURRENT_ITER 
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMGFL   , ONLY : GFL      ,GFLPC
-USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA ,RPARSL1
-USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2KAPPA
-USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
+USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1WR0 ,RPARSL1
+USE YOMMP    , ONLY : NASLB1   ,NSLPROCS ,&
  & NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
  & NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
@@ -39,7 +34,6 @@ USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE,&
  & MASK_SL1,MASK_SL2,MASK_SL2A,MASK_SL3,MFIELD_TYPE1,LNEW_MASK_SL  
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMGMV   , ONLY : GMVT1,GMVT1S
 
 !**** *CALL_SL* - Semi-Lagrangian Interpolation
@@ -56,13 +50,12 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !        --------------------
 !        INPUT:
 !          CDCONF      - conf. of work (will be needed for impl. physics)
-!          KFLDSLB2    - second dimension of PB2 (must be >= NFLDSLB2)
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp)
 !          KVSEPL      - vertical separation (used in SL adjoint, linear intrp)
-!          PB1         - SL-buffer for interpolations.
-!          PB2         - SL-buf to communicate info from non lag. to lag. dyn.
+!          PB1         - SLBUF1-buffer for interpolations.
+!          PB2         - SLBUF2-buf to communicate info from non lag to lag dyn.
 !          PGFLT1      - SL-buf to communicate info on unified_treatment
 !                        grid-point fields
 
@@ -75,11 +68,6 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !                        for split physics (if LSLPHY=.T. only).
 !          PGFLP9      - Interpolated quantity at O in unified_treatment
 !                        grid-point fields
-!          PEXTRA      -
-
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -90,7 +78,7 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 
 !     Externals.
 !     ----------
-!        Called by SCAN2M.
+!        Called by GP_MODEL.
 
 !     Author.
 !     -------
@@ -133,24 +121,24 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !   Modified 28-Aug-2007 F. Vana: removing 4 points splines arrays
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   26-Aug-2008 J. Masek and F. Vana   New dataflow for SLHD interpolators.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB2 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC(NGPBLKS) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL(NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,KFLDSLB2,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -180,7 +168,6 @@ REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)                 ! cf. PR in LAPINEB.
 REAL(KIND=JPRB) :: ZS(NPROMA,NFLEVG)                 ! cf. PS in LAPINEB.
 REAL(KIND=JPRB) :: ZVDERW(NPROMA,NFLEVG,2,2,NGPBLKS) ! cf. PVDERW in LAPINEB.
 REAL(KIND=JPRB) :: ZHVW(NPROMA,NFLEVG,4,NGPBLKS)     ! cf. PHVW in LAPINEB.
-REAL(KIND=JPRB) :: ZOUT(NPROMA,NFLEVG)               ! cf. POUT in LAPINEB.
 
 ! * Interpolation weights and indices for interpolation of layer quantities
 REAL(KIND=JPRB), ALLOCATABLE :: ZDLO(:,:,:,:)       ! cf. PDLO in LAPINEB
@@ -213,28 +200,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "eslextpol.intfb.h"
-#include "eslextpol1a.intfb.h"
-#include "eslextpol2.intfb.h"
 #include "lapinea.intfb.h"
 #include "lapineb.intfb.h"
 #include "slcomm.intfb.h"
-#include "slcomm1.intfb.h"
 #include "slcomm2a.intfb.h"
 #include "slextpol.intfb.h"
-#include "slextpol1a.intfb.h"
-#include "slextpol2.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CALL_SL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CALL_SL') CALL ABOR1('CALL_SL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -314,19 +289,17 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
       LNEW_MASK_SL=.TRUE.
       LSLONDEM_ACTIVE=.TRUE.
       NFIXSFLD(1)=MSLB1UR0
-      NFIXSFLD(2)=MSLB1WR0+NFLEVG+1
+      NFIXSFLD(2)=MSLB1WR0+NFLEVG+NFLSUL
     ENDIF
 
     IF (LSLONDEM_ACTIVE) THEN
-      CALL SLCOMM1(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
+      CALL SLCOMM(NASLB1,NSLPROCS,NSLRPT,&
        & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-       & NFIXSFLD,IDUMARR,IDUMARR,&
-       & NFLDSLB1,LLINC,PB1)  
+       & NFIXSFLD,NFLDSLB1,LLINC,1,PB1)  
     ELSE
-      CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
+      CALL SLCOMM(NASLB1,NSLPROCS,NSLRPT,&
        & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-       & IDUMARR,IDUMARR,IDUMARR,&
-       & NFLDSLB1,LLINC,PB1)  
+       & IDUMARR,NFLDSLB1,LLINC,0,PB1)  
     ENDIF
 
   ENDIF
@@ -342,31 +315,27 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
     MASK_SL2A=0 
     MASK_SL3=0
     IF (.NOT.LRPLANE) THEN
-      CALL SLEXTPOL1A(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUMARR,IDUMARR,IDUMARR,MASK_SL3,&
-       & NFLDSLB1,PB1,RPARSL1)  
+      CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+       & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & RPARSL1,PB1,KMASK3=MASK_SL3)  
     ELSE
-      CALL ESLEXTPOL1A(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUMARR,IDUMARR,IDUMARR,MASK_SL3,&
-       & NFLDSLB1,PB1,RPARSL1)  
+      CALL ESLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+       & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & PB1,KMASK3=MASK_SL3)  
     ENDIF
   ELSE
     IF (.NOT.LRPLANE) THEN
-      CALL SLEXTPOL(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & IDUMARR,IDUMARR,IDUMARR,&
-       & NFLDSLB1,PB1,RPARSL1)  
+      CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+       & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+       & RPARSL1,PB1)  
     ELSE
-      CALL ESLEXTPOL(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & IDUMARR,IDUMARR,IDUMARR,&
-       & NFLDSLB1,PB1,RPARSL1)  
+      CALL ESLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+       & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+       & PB1)  
     ENDIF
   ENDIF
 
@@ -397,14 +366,11 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
 
     CALL LAPINEA( &
      ! --- INPUT --------------------------------------------------------------
-     & IST,IEND,NASLB1,NPROMA,&
-     & NFLSA,NFLEN,&
+     & IST,IEND,&
      & RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF),GSQM2(IOFF),&
      & GECLO(IOFF),GESLO(IOFF),GNORDL(IOFF),GNORDM(IOFF),&
      & RINDX(IOFF),RINDY(IOFF),&
-     & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),PB1(1,MSLB1WRA),&
-     & PB2(1,MSLB2URL,IBL),PB2(1,MSLB2VRL,IBL) ,PB2(1,MSLB2WRL,IBL),&
-     & PB2(1,MSLB2KAPPA,IBL),&
+     & PB1(1,1),PB2(1,1,IBL),&
      ! --- INPUT/OUTPUT -------------------------------------------------------
      & KVSEPC(IBL),KVSEPL(IBL),&
      ! --- OUTPUT -------------------------------------------------------------
@@ -421,9 +387,7 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
      & ZDLATH(1,0,IBL),ZCLAH(1,0,1,IBL),ZCLAHSLD(1,0,1,IBL),&
      & ZDVERH(1,0,IBL),ZVINTWH(1,0,1,IBL),ZVINTWHSLD(1,0,1,IBL),&
      & ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZCOPHI(1,1,IBL),ZSINLA(1,1,IBL),&
-     & ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL),ZOUT,PEXTRA(1,1,1,IBL),&
-     ! --- INPUT-TEST ---------------------------------------------------------
-     & 'LAPINEA')  
+     & ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL))
 
   ENDDO
 
@@ -453,17 +417,15 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) .AND. &
   CALL GSTATS(37,3)
 
   IF (.NOT.LRPLANE) THEN
-    CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     & NFIXSFLD,IDUMARR,IDUMARR,&
-     & NFLDSLB1,PB1,RPARSL1)  
+    CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+     & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+     & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,2,&
+     & RPARSL1,PB1)  
   ELSE
-    CALL ESLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     & NFIXSFLD,IDUMARR,IDUMARR,&
-     & NFLDSLB1,PB1,RPARSL1)  
+    CALL ESLEXTPOL(NSLWIDE,NSLWIDE,&
+     & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+     & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,2,&
+     & PB1)  
   ENDIF
 
 ENDIF
@@ -487,7 +449,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
 
   CALL LAPINEB( &
    ! --- INPUT -------------------------------------------------------------
-   & KFLDSLB2,IST,IEND,IOFF,LLSLPHY,&
+   & NFLDSLB2,IST,IEND,IOFF,LLSLPHY,&
    & RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF),&
    & GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF),&
    & GNORDL(IOFF),GNORDM(IOFF),GOMVRL(IOFF),GOMVRM(IOFF),&
@@ -503,7 +465,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & ZDLOH(1,0,0,IBL),ZCLOH(1,0,1,1,IBL),ZCLOHSLD(1,0,1,1,IBL),&
    & ZDLATH(1,0,IBL),ZCLAH(1,0,1,IBL),ZCLAHSLD(1,0,1,IBL),&
    & ZDVERH(1,0,IBL),ZVINTWH(1,0,1,IBL),ZVINTWHSLD(1,0,1,IBL),&
-   & ZUF(1,1,IBL),ZVF(1,1,IBL),ZOUT,&
+   & ZUF(1,1,IBL),ZVF(1,1,IBL),&
    & PB1(1,1),GFL(1,1,YQ%MP,IBL),&
    ! --- INPUT/OUTPUT ------------------------------------------------------
    & KVSEPC(IBL),KVSEPL(IBL),&
@@ -512,10 +474,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB2(1,1,IBL),GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL),&
    & GFLPC(1,1,1,IBL), &
    ! --- OUTPUT ------------------------------------------------------------
-   & PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),&
-   & PGFLP9(1,1,1,IBL),PEXTRA(1,1,1,IBL),&
-   ! --- INPUT-TEST --------------------------------------------------------
-   & 'LAPINEB')  
+   & PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PGFLP9(1,1,1,IBL))
 
 ENDDO
 

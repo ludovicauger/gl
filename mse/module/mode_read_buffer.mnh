@@ -585,36 +585,36 @@ END IF
 ! 5.  Read layer 2 depth (ISBA only)
 !     ------------------
 !
-ALLOCATE(PD(NNI,2))
+ALLOCATE(PD(NNI,3))
 !
 IF (GISBA) THEN
-   ALLOCATE (ZFIELD(NNI))
-   CALL READ_BUFFER('D2    ',ZFIELD,IRET)
+  ALLOCATE (ZFIELD(NNI))
+  CALL READ_BUFFER('D2    ',ZFIELD,IRET)
   IF (IRET /= 0) THEN
     CALL ABOR1_SFX('MODE_READ_BUFFER: LEVEL 2 DEPTH FOR ICE MISSING')
   END IF
   PD(:,1) = 0.
-  PD(:,2) = ZFIELD(:)
+  PD(:,2) = 0.20
+  PD(:,3) = ZFIELD(:)
+  !
+  !* updates Wgi in m3/m3
+  !
+  ZWGI(:,1) = ZWGI(:,1) / 10.
+  ZWGI(:,2) = ZWGI(:,2) /(1000. * ZFIELD(:))
   DEALLOCATE(ZFIELD)
 ELSE
   PD(:,1) = 0.
-  PD(:,2) = 2.
+  PD(:,2) = 0.20
+  PD(:,3) = 2.
 END IF
 !
-!
-!* updates Wgi in m3/m3
-!
-IF (GISBA) THEN
-  ZWGI(:,1) = ZWGI(:,1) / 10.
-  ZWGI(:,2) = ZWGI(:,2) /(1000. * PD(:,2))
-END IF
 !
 !-------------------------------------------------------------------------------
 !
 ! 6.  Compute relative humidity from units kg/m^2
 !     -------------------------------------------
 !
-ALLOCATE(PFIELD(NNI,2))
+ALLOCATE(PFIELD(NNI,3))
 !
 ! Compute ISBA model constants (if needed)
 !
@@ -630,8 +630,12 @@ IF (GISBA) THEN
   DEALLOCATE (ZSAND)
   DEALLOCATE (ZCLAY)
 
+  ZWGI(:,1) = MAX(MIN(ZWGI(:,1),ZWSAT),0.)
+  ZWGI(:,2) = MAX(MIN(ZWGI(:,2),ZWSAT),0.)
+  !
   PFIELD(:,1) = ZWGI(:,1) / ZWSAT
   PFIELD(:,2) = ZWGI(:,2) / ZWSAT
+  PFIELD(:,3) = PFIELD(:,2)
   DEALLOCATE (ZWSAT)
   DEALLOCATE (ZWWILT)
   DEALLOCATE (ZWFC)
@@ -639,6 +643,7 @@ IF (GISBA) THEN
 ELSE ! Non ISBA
   PFIELD(:,1) = 0.
   PFIELD(:,2) = 0.
+  PFIELD(:,3) = 0.
 END IF
 !
 DEALLOCATE(ZWGI)

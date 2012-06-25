@@ -1,43 +1,8 @@
 SUBROUTINE SUOPH
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
- & NSTOP    ,LFDBOP   ,LARPEGEF,NPROC  
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCST   , ONLY : RDAY
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
- & CFNIGG   ,CFNPL    , CFNVAREPS, CNMCA    ,CFNRF    ,CFNAN    ,&
- & CFNGR    ,CFNINSH  ,CFNINGG  ,CFNFUN   ,CFNSNC   ,CFNIT0   ,&
- & CFNPT0   ,CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,&
- & CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
- & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
- & CFNSKFY  ,CFNSKFZ  ,CFNTC    ,LINC     ,&
- & NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM  ,&
- & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR,&
- & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
- & VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMLEG   , ONLY : RMU
-USE YOMLUN   , ONLY : NULNAM   ,NULERR   ,NULOUT
-USE YOMGRB   , ONLY : NENSFNB ,NLOCGRB ,&
- & NSTREAM, NSYSTEM ,NMETHOD ,NREFERENCE ,NSEC1   ,&
- & NCONSENSUS ,NDWD ,NMFR ,NNCEP ,NUKM, NLEG
-USE YOMDYN   , ONLY : TSTEP
-USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
-USE YOMVAR   , ONLY : LFDBERR
-USE YOMMP    , ONLY : NWRTOUT
-USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, Y_IOSTREAM_FDB
-USE FDBSUBS_MOD  , ONLY : IINITFDBSUBS, ISETVALFDBSUBS
-
-#ifdef DOC
-
 !**** *SUOPH* - Routine to prepare input/output handling
 
-!     Purpose.   To set uo common block YOMOP which contains file-
+!     Purpose.   To set up common block YOMOP which contains file-
 !     --------   handling parameters.
 
 !**   Interface.
@@ -47,13 +12,13 @@ USE FDBSUBS_MOD  , ONLY : IINITFDBSUBS, ISETVALFDBSUBS
 !        Explicit arguments :  None.
 !        --------------------
 
-!        Implicit arguments : COMMONS YOMOP and YOMOPC
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
 
-!     Externals :   FAGIOT, SUFRAME
+!     Externals :
 !     ----------
 
 !     Reference.
@@ -95,34 +60,73 @@ USE FDBSUBS_MOD  , ONLY : IINITFDBSUBS, ISETVALFDBSUBS
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        JD Gril : 03-feb-2006 : default NCADFORM=1
+!        R. El Khatib : 23-Oct-2008 : CFPATH now a directory ending with a '/'
+!          and used also for CFNHWF + merge with sueoph + cleanings + CEFNLSH in namelist
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,NSMAX    ,&
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
+ & NSTOP    ,LFDBOP   ,LARPEGEF ,NPROC    ,LELAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCST   , ONLY : RDAY
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,CFNIGG   ,&
+ & CFNPL    ,CFNVAREPS,CNMCA    ,CFNRF    ,CFNAN    ,CFNGR    ,CFNINSH  ,&
+ & CFNINGG  ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,CFNHWF   ,CFNOPA   ,&
+ & CFNDEP   ,CFNGSH   ,CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
+ & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,CFNSKFY  ,CFNSKFZ  ,&
+ & CFNTC    ,LINC     ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
+ & NCADFORM ,CEFLS    ,CEFNLSH  ,LBCINC,&
+ & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR,&
+ & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
+ & VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMLEG   , ONLY : RMU
+USE YOMLUN   , ONLY : NULNAM   ,NULERR   ,NULOUT
+USE YOMGRB   , ONLY : NENSFNB ,NLOCGRB ,&
+ & NSTREAM, NSYSTEM ,NMETHOD ,NREFERENCE ,NSEC1   ,&
+ & NCONSENSUS ,NDWD ,NMFR ,NNCEP ,NUKM, NLEG
+USE YOMDYN   , ONLY : TSTEP
+USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
+USE YOMVAR   , ONLY : LFDBERR
+USE YOMMP    , ONLY : NWRTOUT
+USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, Y_IOSTREAM_FDB
+USE FDBSUBS_MOD  , ONLY : IINITFDBSUBS, ISETVALFDBSUBS
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
+USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
+ & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&
+ & ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
 
 IMPLICIT NONE
 
-CHARACTER :: CLDATE*8,CLTIME*2,CLFDB*4
-CHARACTER :: CLSYSTEM*5, CLMETHOD*5, CLENSNUM*5
-CHARACTER :: CLENSFNB*3, CLEG*1
-CHARACTER :: CLREFERENCE*8
+CHARACTER(LEN=1) :: CLEG
+CHARACTER(LEN=2) :: CLTIME
+CHARACTER(LEN=3) :: CLENSFNB
+CHARACTER(LEN=4) :: CLFDB
+CHARACTER(LEN=5) :: CLSYSTEM, CLMETHOD, CLENSNUM
+CHARACTER(LEN=8) :: CLREFERENCE, CLDATE
 INTEGER(KIND=JPIM) :: ILMO(12),IOPROCS(NPROC)
 
 INTEGER(KIND=JPIM) :: ID1, IDAYINC, IDD, IDMOPL, IINDAT, &
  & IM1, IMM, INBCSP, INBPDG, INGRIB, IPUILA, IOP,JROC,&
- & ISECRUN, ISSSSS, ISTAT, ISTRON, IYYYY, IYYYY1  
+ & ISECRUN, ISSSSS, ISTAT, ISTRON, IYYYY, IYYYY1,ILEN 
 
-LOGICAL :: LLGARD
+LOGICAL :: LLGARD=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "namoph.h"
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suarpio.intfb.h"
 #include "suframe.intfb.h"
+#include "sueframe.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
@@ -131,19 +135,51 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUOPH',0,ZHOOK_HANDLE)
 
+!*       0.    READ NAMELIST
+!              -------------
+
+NLPATH=INDEX(CFPATH,' ')-1
+
+!        0.1 Set implicit default values
+
+LINC=.FALSE.
+LBCINC=.FALSE.
+IF (NLPATH >=1) THEN
+  CFNHWF=CFPATH(1:NLPATH)//'hiwif'
+ELSE
+  CFNHWF='hiwif'
+ENDIF
+LTIMEP0 = (NCONF == 1.OR.NCONF == 302)
+NCADFORM=1
+CEFNLSH='ELSCF'//CNMEXP(1:4)//'ALBC'
+
+!        0.2 Modify default values according to LECMWF
+
+IF (LECMWF) THEN
+ELSE
+ENDIF
+
+CALL POSNAM(NULNAM,'NAMOPH')
+READ(NULNAM,NAMOPH)
+
+WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2,&
+ & '' LBCINC = '',L2)') LINC, CFNHWF, LTIMEP0, LBCINC
+WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
+ILEN=INDEX(CEFNLSH,' ')-1
+WRITE(NULOUT,'('' CEFNLSH = '',A)') CEFNLSH(1:ILEN)
+
 !     ------------------------------------------------------------------
 
 !*       1.    SET FILE NAME FORMATS
 !              ---------------------
 
-IF(LARPEGEF) THEN
-  MAXFIELD=MAX(NSURFL,1)
-  CALL SUARPIO(1)
-ENDIF
-
 !*       1.1  WORK FILES AND DIAGNOSTIC OUTPUT
-NLPATH=INDEX(CFPATH,' ')-1
-CFNSH  =CFPATH(1:NLPATH)//CNMEXP(1:4)//'0000'//'   '
+
+IF (NLPATH >=1) THEN
+  CFNSH=CFPATH(1:NLPATH)//'ICMSH'//CNMEXP(1:4)//'0000'//'   '
+ELSE
+  CFNSH ='ICMSH'//CNMEXP(1:4)//'0000'//'   '
+ENDIF
 CFNTLSH='ICMTL'//CNMEXP(1:4)//'0000'//'   '
 CFNGG  ='ICMGG'//CNMEXP(1:4)//'0000'//'   '
 CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
@@ -207,6 +243,7 @@ CFNTRAJBG=CFNRF
 
 !*       2.    PREPARE INITIAL DATA UNITS.
 !              ----------------------------
+
 CFNISH='ICMSH'//CNMEXP(1:4)//'INIT'//'   '
 CFNIGG='ICMGG'//CNMEXP(1:4)//'INIT'//'   '
 CFNGSH='ICMSH'//CNMEXP(1:4)//'IMIN'//'   '
@@ -223,56 +260,54 @@ CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   '
 CFNFGIG='ICMGG'//CNMEXP(1:4)//'FGIN'//'   '
 CFNANIG='ICMGG'//CNMEXP(1:4)//'ANIN'//'   '
 
+! Lateral Boundary coupling data units
+
+CEFLS='ELSCF'//CNMEXP(1:4)//'COMP'//'    '
+
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALISE STANDARD FRAME OF *FA*
 !              ---------------------------------
+
 IF(LARPEGEF) THEN
-!*       3.1  MODIFICATION OF IMPLICITS OPTIONS
-  IF (NSMAX <= 11) THEN
-    INGRIB=2
-    INBPDG=24
-    INBCSP=24
-    ISTRON=NSMAX-1
-    IPUILA=0
-    IDMOPL=10
-    CALL FAGIOT(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-  ENDIF
+
+! Old-style distibuted I/O setup still partly used
+  MAXFIELD=MAX(NSURFL,1)
+  CALL SUARPIO(1)
+
+  IF (LELAM) THEN
+
+    CNMCA='CADRE.STANDARD.E'
+    ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
+
+    CALL SUEFRAME(CNMCA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,LLGARD,LMRT,ELON0,ELAT0,&
+     & ELONC,ELATC,EDELX,EDELY,ELON1,ELAT1,ELON2,ELAT2,ERPK,ELX,ELY,EXWN,EYWN,&
+     & NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,NFLEVG,VP00,VALH,VBH,NEDOM,&
+     & ISTRON)
+
+  ELSE
+
+!*         3.1  MODIFICATION OF IMPLICITS OPTIONS
+
+    IF (NSMAX <= 11) THEN
+      INGRIB=2
+      INBPDG=24
+      INBCSP=24
+      ISTRON=NSMAX-1
+      IPUILA=0
+      IDMOPL=10
+      CALL FAGIOT(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+    ENDIF
 
 !*       3.2  DEFINE STANDARD FRAME
 
-  CNMCA = 'CADRE.STANDARD  '
-  LLGARD = .TRUE.
-  CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,&
-   & NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,&
-   & VP00,VALH,VBH)  
+    CNMCA = 'CADRE.STANDARD  '
+    CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,NDGLG,NDLON,&
+     & NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,VP00,VALH,VBH)  
+
+  ENDIF
 
 ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    INITIALISE INCREMENTAL SWITCH AND WITNESS FILE NAME
-!              ---------------------------------------------------
-
-!        4.1 Set implicit default values
-
-LINC=.FALSE.
-CFNHWF='hiwif'
-LTIMEP0 = (NCONF == 1.OR.NCONF == 302)
-NCADFORM=1
-
-!        4.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-ELSE
-ENDIF
-
-CALL POSNAM(NULNAM,'NAMOPH')
-READ(NULNAM,NAMOPH)
-
-WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
- & LINC, CFNHWF, LTIMEP0  
-WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
 
 ! -------------------------------------------------------------------
 

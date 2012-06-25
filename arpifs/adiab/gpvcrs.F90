@@ -1,6 +1,5 @@
 SUBROUTINE GPVCRS(KPROMA,KD,KF,KFLEV,&
- & PREHYDF,PREHYDH,PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH,&
- & CDLOCK)  
+ & PREHYDF,PREHYDH,PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -82,10 +81,6 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !           PVCASRSF  - "a/rs" on layers.
 !           PVCASRSH  - "a/rs" on interlayers 0 to kflev.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -122,7 +117,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRSF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRSH(KPROMA,0:KFLEV) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -132,18 +126,8 @@ REAL(KIND=JPRB) :: ZEPS, ZVCPOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCRS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPVCRS') CALL ABOR1('GPVCRS: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
 

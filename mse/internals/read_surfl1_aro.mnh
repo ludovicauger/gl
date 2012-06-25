@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!     05/2008 A.Alias  Adding read for a FA file
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -42,6 +43,7 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, CFILETYPE
+USE MODD_DATA_COVER_PAR,     ONLY : JPCOVER
 !
 !
 IMPLICIT NONE
@@ -68,9 +70,8 @@ INTEGER           :: ILEN
 IF (HDIR=='-') THEN
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, "ajouter la routine pour lire un tableau de logiques date dans un LFA"
-    STOP
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL READ_SURFL1_FA(HREC,JPCOVER,OFIELD(:),KRESP,HCOMMENT,HDIR)
   END IF
 
   CALL ERROR_READ(NLUOUT,HREC,KRESP)

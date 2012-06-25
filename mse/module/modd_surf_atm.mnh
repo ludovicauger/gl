@@ -51,6 +51,8 @@ REAL       :: XVCHRNK
 REAL       :: XVZ0CM
 REAL       :: XRIMAX
 REAL       :: XDELTA_MAX ! Maximum fraction of the foliage covered by intercepted water for high vegetation
+!
+REAL       :: XWINDMIN ! minimum wind speed (canopy)
 !-----------------------------------------------------------------------------------------------------
 !
 END MODULE MODD_SURF_ATM

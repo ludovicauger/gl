@@ -67,13 +67,14 @@ ELSEIF(CEMISPARAM.eq."Dal87") THEN
    XEMISRADIUS_INI(:)=0.5d6*(/ 0.832e-6 ,  4.82e-6 , 19.38e-6 /)     ! [um] Mass median radius BSM96 p. 73 Table 2
    XEMISSIG_INI(:)=(/ 2.10     ,  1.90    ,  1.60    /)            ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
 ELSEIF ((CEMISPARAM.eq."alf98").OR.(CEMISPARAM.eq."EXPLI")) THEN  !  Alfaro et al 1998 as default
-  XFLX_MSS_FDG_FCT = 8.0e-4
+  IF (CEMISPARAM.eq."alf98") XFLX_MSS_FDG_FCT = 6e-4
+  IF (CEMISPARAM.eq."EXPLI") XFLX_MSS_FDG_FCT = 3.5e-4
   CRGUNITD   = 'MASS'
   XMSS_FRC_SRC_INI(:)=(/0.01,0.19,0.8/)  ! [frc] Mass fraction BSM96 p. 73 Table 2
   XEMISRADIUS_INI(:)=0.5*(/ 1.5, 6.7, 14.2 /)     ! [um] Mass median radius BSM96 p. 73 Table 2
   XEMISSIG_INI(:)=(/ 1.70, 1.60, 1.50 /)       ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
 ELSEIF (CEMISPARAM.eq."AMMA") THEN ! Default: New distribution from AMMA
-  XFLX_MSS_FDG_FCT = 4.0e-4
+  XFLX_MSS_FDG_FCT = 8.0e-4
   CRGUNITD   = 'NUMB'
   XMSS_FRC_SRC_INI(:)=(/0.023,0.077,0.99/)         ! [frc] Mass fraction 
   XEMISRADIUS_INI(:)=0.5*(/ 0.088, 0.643, 3.75 /)  ! [um] Number median radius 

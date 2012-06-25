@@ -9,7 +9,7 @@
 !
 !     USAGE:
 !
-!        % qscat25to50km -i infile -o outfile [ -n nmess -s nskip -r rainflag ]
+!        % qscat25to50km -i infile -o outfile [ -n nmess -s nskip -r rainflag -w windproduct ]
 !
 !          INPUT :
 !
@@ -30,6 +30,10 @@
 !             jpl_flag   : based on jpl flag
 !             jpl_strict : based on jpl plus xmp
 !             <any other>: make implicit choice from QuikSCAT stream
+!          -w windproduct
+!               select nature of output wind product
+!               <default> : non-neutral wind
+!               neutral   : equivalent neutral
 !
 !          OUTPUT :
 !
@@ -88,6 +92,8 @@
 !             Adaptation rainflag for new QuikSCAT product
 !          C. Payan      *Meteo France*   November 2007
 !             rainflag choice by argument in command line (crainflag)
+!          H. Hersbach   *ECMWF*          April 2008
+!          add switch for delivered wind product
 !
 !     -----------------------------------------------------------------
 
@@ -101,7 +107,7 @@
 
       character *2 :: switch
       character *6 :: carg
-      character *256 :: infile, outfile, crainflag
+      character *256 :: infile, outfile, crainflag, windproduct
       integer :: j, iargc, narg, nmess, nskip
       logical :: okargs
 
@@ -258,6 +264,7 @@
       nmess=20000
       nskip=0
       crainflag="implicit" ! must be no-empty for NEC, else some troubles with running
+      windproduct="implicit" ! must be no-empty for NEC, else some troubles with running
       ivisit=0
       inclination=98.6
       Cross_Track_Res_50km=50000.
@@ -337,6 +344,9 @@
                call getarg(j+1,carg)
                read (carg,'(i6)') nskip
                j=j+2
+            elseif(switch.eq.'-w' .and. j.lt.narg) then
+               call getarg(j+1,windproduct)
+               j=j+2
             elseif(switch.eq.'-r' .and. j.lt.narg) then
                call getarg(j+1,crainflag)
                j=j+2
@@ -348,9 +358,11 @@
          endif
       endif
 
+      if(trim(windproduct).ne."neutral")windproduct="non-neutral"
+
       if (.not.okargs) then
-         write (*,*) 'Usage -- qscat25to50km -i infile ',
-     &        '-o outfile [ -n nmess -s nskip -r rainflag ]'
+         write (*,*) 'Usage -- qscat25to50km -i infile -o outfile ',
+     &        ' [ -n nmess -s nskip -r rainflag -w windproduct ]'
          stop 'Improper command line usage.'
       end if
 
@@ -565,7 +577,11 @@ C
      +                        minval(s0_mp_bias(:,:,iwvc))
 
             do isol=1,nWsolval(iwvc)
-               ws=0.96*wspd(isol,iwvc)-bias(iwvc)
+               if(trim(windproduct)=="neutral") then
+                  ws=     wspd(isol,iwvc)-bias(iwvc)
+               else
+                  ws=0.96*wspd(isol,iwvc)-bias(iwvc)
+               endif
                wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.2)
             enddo
          enddo
@@ -846,6 +862,7 @@ c             if(iwvc.le.4.or.iwvc.ge.nwvcr-4) cycle
 
       write(*,*)
       write(*,*)'Used rainflag: ',IRAIN_FLAG,TRIM(CRAINFLAG)
+      write(*,*)'Delivered wind product:',trim(windproduct)
       write(*,'(A2,2A29)')' ','Rain flag','dist2cone 1st wind'
       do n=0,4
         if(noskip+skip.eq.0) cycle 

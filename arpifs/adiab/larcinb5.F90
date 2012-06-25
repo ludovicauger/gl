@@ -1,16 +1,9 @@
 SUBROUTINE LARCINB5(&
  ! --- INPUT ---------------------------------------------------
- & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,PLOCEN,PMUCEN,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
- & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
- & PUSL,PVSL,PUSL2,PVSL2,&
+ & KST,KPROF,KL0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB15,&
  ! --- OUTPUT --------------------------------------------------
- & PLON,PLAT,&
- & PUF,PVF,PUFZ,PVFZ,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PUF,PVF,PUFZ,PVFZ)
 
 !**** *LARCINB5    -  semi-LAgrangian scheme:(Interpolation)
 !      (Stripped-down version of LARCINB, used by SL adjoint)
@@ -27,32 +20,10 @@ SUBROUTINE LARCINB5(&
 !        --------------------
 
 !        INPUT:
-!          KASLB1  - horizontal dimension of SLBUF1.
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
-!          KFLEV   - vertical dimension.
-!          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical lat. of the stretching pole.
-!          PCOLON  - cosine of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
-!          KLH0    - second value of index of the four western points
-!                    of the 16 points interpolation grid if needed.
 !          PDLO    - distances for horizontal linear interpolations
 !                    in longitude (latitude rows 0, 1, 2, 3)
 !          PCLO    - weights for horizontal cubic interpolations in longitude
@@ -61,27 +32,16 @@ SUBROUTINE LARCINB5(&
 !          PDLAT   - distance for horizontal linear interpolations in latitude
 !          PCLA    - weights for horizontal cubic interpolations in latitude
 !          PCLASLD - idem for SLHD case
-!          PDVER     - distance for vertical linear interpolation
+!          PDVER   - distance for vertical linear interpolation
 !          PVINTW  - weights for cubic vertical interpolation
 !          PVINTWSLD - idem for SLHD case
-!          PUSL    - Quantity to interpolate at O in U-wind eqn.
-!          PVSL    - Quantity to interpolate at O in V-wind eqn.
-!          PUSL2   - Second quantity to interpolate at O
-!                    (if NWLAG=3) in the U-wind equation.
-!          PVSL2   - Second quantity to interpolate at O
-!                    (if NWLAG=3) in the V-wind equation.
-!          PLON    - computational sphere longitude of interpolation point.
-!          PLAT    - computational sphere latitude of interpolation point.
+!          PB15    - "SLBUF1" buffer for interpolations (trajectory).
 
 !        OUTPUT:
 !          PUF     - Interpolated quantity at O in the U-wind eqn.
 !          PVF     - Interpolated quantity at O in the V-wind eqn.
 !          PUFZ    - Interpolated U-wind at O for L2TLFF=.T. option.
 !          PVFZ    - Interpolated V-wind at O for L2TLFF=.T. option.
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -109,63 +69,45 @@ SUBROUTINE LARCINB5(&
 !     11-Jan-2005 C. Temperton  Streamlining.
 !     30-Jun-2008 J. Masek      New dataflow for modified LAITRI.
 !     14-Aug-2008 F. Vana       Weights driven interpolation
+!     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!     K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN
 USE YOMDYNA   ,ONLY : LSLHD_W
+USE YOMMP    , ONLY : NASLB1
+USE YOMSC2   , ONLY : NFLDSLB15
+USE PTRSLB15 , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1U05 ,MSLB1V05
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(KPROMA,KFLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZUF     (KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZVF     (KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZUF(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZVF(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
@@ -173,19 +115,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "laitli.intfb.h"
 #include "laitri.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCINB5',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARCINB5') CALL ABOR1('LARCINB5: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -196,36 +131,32 @@ IF(CDLOCK /= 'LARCINB5') CALL ABOR1('LARCINB5: BAD NUMBER OF ARGUMENTS!')
 !  weights driven cubic and linear interpolations)
 
 IF (LSLHD_W) THEN
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
    & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
-   & PUSL,PUF)
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+   & PB15(1,MSLB1U95),PUF)
+  CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
    & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
-   & PVSL,PVF)
+   & PB15(1,MSLB1V95),PVF)
 ELSE
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
-   & PUSL,PUF)
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+   & PB15(1,MSLB1U95),PUF)
+  CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
-   & PVSL,PVF)
+   & PB15(1,MSLB1V95),PVF)
 ENDIF
 ! * Save PUF,PVF in case of refined treatment of
 !   Coriolis term and lagged physics in 2TL scheme:
-PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
-CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
- & PUSL2,ZUF)  
-CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
- & PVSL2,ZVF)  
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
+PUFZ(KST:KPROF,1:NFLEVG)=PUF(KST:KPROF,1:NFLEVG)
+PVFZ(KST:KPROF,1:NFLEVG)=PVF(KST:KPROF,1:NFLEVG)
+CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+ & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+ & PB15(1,MSLB1U05),ZUF)  
+CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+ & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+ & PB15(1,MSLB1V05),ZVF)  
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
     PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
     PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
   ENDDO

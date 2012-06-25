@@ -14,7 +14,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & EDLAT    ,EDLON    ,NTPGLA   ,SMASK    ,SMANQ    ,&
- & STR      ,SWR      ,SALBM    ,SALBB    ,SEMIM    ,&
+ & RSTR     ,RSWR     ,SALBM    ,SALBB    ,SEMIM    ,&
  & SEMIB    ,SZZ0M    ,SZZ0B
 
 #ifdef DOC
@@ -174,7 +174,7 @@ ZNEI5=10000._JPRB
 !  Vertical temperature gradient
 ZGST=RDTDZ1/RG
 !  Threshold for temperature in presence of snow
-ZTR=RTT+STR
+ZTR=RTT+RSTR
 
 !     1.2 Interpolation
 
@@ -336,7 +336,7 @@ IF (LLWS.AND..NOT.LLWP)&
 IF (LLWP.AND..NOT.LLWS)&
  & WRITE(NULOUT,'('' CAUTION : ONLY wp IS AVAILABLE -> ws=wp'')')  
 
-WRITE(NULOUT,'(A,F6.2,A,F3.2)')' CONTROL FOR SNOW IF Ts,Tp > ',ZTR,' K OR wp <',SWR  
+WRITE(NULOUT,'(A,F6.2,A,F3.2)')' CONTROL FOR SNOW IF Ts,Tp > ',ZTR,' K OR wp <',RSWR  
 WRITE(NULOUT,'(A)') '12/4 POINTS INTERPOLATION FOR SST , WITH LAND-SEA MASK' 
 WRITE(NULOUT,'(A)') ' 4 POINTS INTERPOLATION FOR LAND VARIABLES WITH THE MASK OF MISSING DATA ' 
 
@@ -994,7 +994,7 @@ IF (LLSOL) THEN
 !  Control of snow against temperature and moisture
       IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=0.0_JPRB
       IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=0.0_JPRB
-      IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=0.0_JPRB
+      IF ((ZWP(J) < RSWR).AND.LLWP) ZSN(J)=0.0_JPRB
 !  Control of soil moisture
       ZWS(J)=MIN(ZWS(J),ZWFC(J)/ZWSA(J))
       ZWP(J)=MIN(ZWP(J),ZWFC(J)/ZWSA(J))

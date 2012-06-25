@@ -40,8 +40,7 @@
 !
 USE MODI_ERROR_WRITE_SURF_FA
 !
-USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NMASK, CMASK, LWRITE, N1, N2, N3, NARRAY1, NARRAY2, XARRAY1, NTYPE
-!
+USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NMASK, CMASK
 !
 !
 IMPLICIT NONE
@@ -59,50 +58,6 @@ LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
-!
-IF (.NOT. LWRITE) THEN
-  CALL IO_BUFF_n(HREC,'W',GKNOWN)
-  IF (GKNOWN) RETURN
-  IF (HREC(1:5)=="NLATI") THEN
-     N2=KFIELD
-     N1=KFIELD-1
-  END IF
-  IF (NTYPE<0) THEN
-    IF (HREC(1:4)=="NLAT")  THEN
-      NARRAY1(5)=1
-      NARRAY1(6)=FLOAT(KFIELD)
-      XARRAY1(8)=1
-      N2=FLOAT(KFIELD)
-      ALLOCATE(NARRAY2(KFIELD/2+1))
-      NARRAY2=0
-      ! Troncature maximale possible avec NLAT=N2
-      N1=(N2-2)/2
-    END IF
-    IF (HREC(1:4)=="NLON")  THEN
-       NARRAY1(3)=1
-       NARRAY1(4)=FLOAT(KFIELD)
-       XARRAY1(7)=1
-       N3=FLOAT(KFIELD)
-       ! Troncature maximale possible avec NLON=N3
-       NTYPE=-1*(N3-2)/2
-    END IF
-    IF (HREC(1:4)=="IMAX")  THEN
-       N3=FLOAT(KFIELD)
-       NARRAY1(3)=1
-       NARRAY1(4)=FLOAT(KFIELD)
-       NARRAY1(7)=1
-       NTYPE=-1*(N3-2)/2
-    END IF
-    IF (HREC(1:4)=="JMAX")  THEN
-       NARRAY1(5)=1
-       NARRAY1(6)=FLOAT(KFIELD)
-       NARRAY1(8)=1
-       N2=FLOAT(KFIELD)
-       N1=(N2-2)/2
-    END IF
-  END IF
-  RETURN
-END IF
 !
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
 IF (GKNOWN) RETURN

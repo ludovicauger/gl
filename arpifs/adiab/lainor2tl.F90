@@ -1,6 +1,5 @@
-SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
- & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+ & KSTABUF,&
  & KVLAG,KWLAG,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
@@ -17,8 +16,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PLON5,PLAT5,&
  & PO5,PQ5,&
  & PU95,PV95,PC95,&
- & PZUZ9,PZVZ9,PZUZ95,PZVZ95,&
- & CDLOCK)  
+ & PZUZ9,PZVZ9,PZUZ95,PZVZ95)  
 
 !**** *LAINOR2TL- semi-LAgrangian scheme:   (tangent-linear version)
 !                 INterpolations corresponding to the ORigin.
@@ -49,14 +47,9 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
@@ -153,10 +146,6 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !          PZVZ95  - cf. PZVZ9.
 ! -------------------------- trajectory variables ---------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -185,6 +174,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -202,12 +192,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM)               :: KBUFP(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
@@ -228,15 +213,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL05(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
-REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
@@ -246,8 +231,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA) 
@@ -274,7 +259,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZUZ9(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZUZ95(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ95(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -289,18 +273,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcin2tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAINOR2TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAINOR2TL') CALL ABOR1('LAINOR2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -361,8 +338,7 @@ IROT=1
 !              used in this call to LARCINTL.
 
 CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
- & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,IWISA(1),IXLAG,IROT,&
+ & KSTABUF,IWISA(1),IXLAG,IROT,&
  & LDPLANE,LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
@@ -381,8 +357,7 @@ CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & PO5,PQ5,&
  & ZUF05,ZVF05,&
  & PU95,PV95,PC95,&
- & PZUZ9,PZVZ9,PZUZ95,PZVZ95,&
- & 'LARCIN2TL')  
+ & PZUZ9,PZVZ9,PZUZ95,PZVZ95)  
 
 !     ------------------------------------------------------------------
 

@@ -5,10 +5,7 @@ SUBROUTINE EC_PHYS_LSLPHY(&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PULP9,PVLP9,PTLP9,PGFLLP9, &
- & PSAVTEND,PGFLSLP, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PSAVTEND,PGFLSLP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -52,10 +49,6 @@ USE YOM_YGFL , ONLY : YGFL
 !                    interpolated at the origin point 
 !        PGFLLP9   : unified_treatment grid-point fields to be
 !                    interpolated at the origin point for split physics
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -80,6 +73,7 @@ USE YOM_YGFL , ONLY : YGFL
 !   Original : 01-08-13
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,7 +88,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(NPROMA,NFLSA:NFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSAVTEND(NPROMA,NFLEVG,NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSLP(NPROMA,NFLEVG,YGFL%NDIMSLP) 
-CHARACTER(LEN=14) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -102,19 +95,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gpaddslphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'EC_PHYS_LSLPHY')&
- & CALL ABOR1('EC_PHYS_LSLPHY: BAD NUMBER OF ARGUMENTS!')  
 
 !     ------------------------------------------------------------------
 

@@ -15,11 +15,11 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,&
  & LMRT
 USE YOMOP    , ONLY : NCADFORM
-USE YOMCST   , ONLY : RDAY     ,RG       ,RTT
+USE YOMCST   , ONLY : RG       ,RTT
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMRIP   , ONLY : NINDAT
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,STR      ,SARGN    ,SSABN    ,SDEPX    ,&
+ & NTPMER   ,RSTR     ,SARGN    ,SSABN    ,SDEPX    ,&
  & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
  & SZZ0B    ,SZZ0M    ,SZZ0N
 
@@ -47,7 +47,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 
 !     The input dataset is read on unit 11 (file sst_GL).
 !     If not available, the FA file Newsst is read or 
-!     a constant value is imposed from namelist (RTT+STR, STR in NAMCLI).
+!     a constant value is imposed from namelist (RTT+RSTR, RSTR in NAMCLI).
 !     The current month is read in NAMRIP.
 !     The case of several deep layers (NCSS > 1) is not handled.
 !     The values on the subgrid is obtained by a 12-point 
@@ -138,7 +138,7 @@ IF (LHOOK) CALL DR_HOOK('EINCLI10',0,ZHOOK_HANDLE)
 
 !     1.1 Reference values
 
-ZTR=RTT+STR
+ZTR=RTT+RSTR
 ZOZA=0.066_JPRB
 ZOZB=3166._JPRB
 ZOZC=3.0_JPRB

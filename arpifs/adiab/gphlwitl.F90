@@ -1,6 +1,5 @@
 SUBROUTINE GPHLWITL(KPROMA,KSTART,KPROF,&
- & PLNPR5,PALPH5,PLNPR0,PALPH0,PWW0,&
- & CDLOCK)  
+ & PLNPR5,PALPH5,PLNPR0,PALPH0,PWW0)
 
 !**** *GPHLWITL* - to half-levels interpolation weights for
 !                  tangent linear model
@@ -43,6 +42,7 @@ SUBROUTINE GPHLWITL(KPROMA,KSTART,KPROF,&
 !        Original : September 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      20-Mar-2006 Cleaning + optimisation
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,7 +62,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(KPROMA,NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -71,17 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPHLWITL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLWITL') CALL ABOR1('GPHLWITL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

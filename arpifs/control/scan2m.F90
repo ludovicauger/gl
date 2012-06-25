@@ -22,13 +22,8 @@ SUBROUTINE SCAN2M(CDCONF)
 !     Method.
 !     -------
 
-!     Externals.   SC2CGAP - compute pointers for gridpoint array
+!     Externals.   See includes below.
 !     ----------
-!                  POS     - post-processing
-!                  COBS    - non-lagged part of obs. computations
-!                  COBSLAG - lagged part of obs. computations
-!                  CAPOTX  - IO analysis CANARI
-!                  QNEGHYP - confine humidity to physical quantity
 
 !     Reference.
 !     ----------
@@ -134,6 +129,8 @@ SUBROUTINE SCAN2M(CDCONF)
 !   Y. Seity  11-01-2008: bf for non-coupled GFL not initialized in E zone
 !   R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
 !                             of C+I+E (RDISTR_E=1.)
+!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -194,7 +191,7 @@ USE YOMFPG , ONLY : LFPOSBUF
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+CHARACTER(LEN=9),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -255,7 +252,7 @@ END INTERFACE
 #include "deallocuf.intfb.h"
 #include "ebipos.intfb.h"
 #include "endvpos.intfb.h"
-#include "eslextpol1.intfb.h"
+#include "eslextpol.intfb.h"
 #include "fpinvtrcuf.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "gp_model.intfb.h"
@@ -266,7 +263,6 @@ END INTERFACE
 #include "save_test4dinc.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
-#include "slextpol1.intfb.h"
 #include "spnorm.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sujbvcoord.intfb.h"
@@ -495,8 +491,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
        & GNORDL(IOFF),GNORDM(IOFF),&
        & ESIG(1,IOFF),GM(IOFF),&
        & OROG(IOFF),RCORI(IOFF),&
-       & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-       & ZOBBUF1,'COBS')  
+       & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),ZOBBUF1)  
 
       IF (LMODERR.AND.NTYPE_MODERR==3) THEN
         CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
@@ -526,17 +521,15 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
       ALLOCATE(MASK_SL2(NASLB1+4))
     ENDIF
     IF (.NOT.LELAM) THEN
-      CALL SLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUMARR,MASK_SL2,&
-       & NFLDOBB1,ZOBBUF1,ZPARITY)  
+      CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+       & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & ZPARITY,ZOBBUF1,KMASK2=MASK_SL2)  
     ELSE
-      CALL ESLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUMARR,MASK_SL2,&
-       & NFLDOBB1,ZOBBUF1,ZPARITY)  
+      CALL ESLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+       & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & ZOBBUF1,KMASK2=MASK_SL2)  
     ENDIF
   ENDIF
 ENDIF
@@ -785,18 +778,16 @@ IF (CDCONF(5:5) /= '0') THEN
 
       IF (NFPBFIN > 0) THEN
         IF (NPROC > 1) THEN
-          CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,&
+          CALL SLCOMM(NAFPB1,NFPPROCS,&
            & NFPRPT,NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,&
            & NFPRECVPTR,NFPCOMM,&
-           & IDUMARR,IDUMARR,IDUMARR,&
-           & NFPBFIN,LLINC,ZFPBUF1)  
+           & IDUMARR,NFPBFIN,LLINC,0,ZFPBUF1)  
         ENDIF
 
-        CALL SLEXTPOL(NFPWIDE,NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
-         & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-         & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-         & IDUMARR,IDUMARR,IDUMARR,&
-         & NFPBFIN,ZFPBUF1,ZPARFP1)  
+        CALL SLEXTPOL(NFPWIDE,NFPWIDE,&
+         & NAFPB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFPBFIN,NFPSTA,NFPONL,NFPOFF,&
+         & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+         & ZPARFP1,ZFPBUF1)  
       ENDIF
 
     ENDIF
@@ -1020,17 +1011,13 @@ IF (CDCONF(7:7) /= '0') THEN
     CALL GSTATS(1032,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JGFL,JLEV,JL)
     DO JKGLO=1,IGPCOMP,NPROMA
-     IBL=(JKGLO-1)/NPROMA+1
-     ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
       DO JGFL=1,YGFL%NUMFLDS
         IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
           IF (YGFLC(JGFL)%NCOUPLING==0) THEN
-            DO JLEV=1,NFLEVG
-              DO JL=1,ICEND
-                GFL(JL,JLEV,YGFLC(JGFL)%MP,IBL) = &
-                 & GFLT1(JL,JLEV,YGFLC(JGFL)%MP1,IBL)
-              ENDDO
-          ENDDO
+            GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+             & GFLT1(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP1,IBL)
           ENDIF
         ENDIF
       ENDDO
@@ -1041,6 +1028,7 @@ IF (CDCONF(7:7) /= '0') THEN
 ENDIF
 IF (.NOT. LFPART2) CALL DEALLOCUF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2M',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2M
 

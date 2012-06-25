@@ -6,9 +6,7 @@ SUBROUTINE LAITRE_GMV( &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PXSL, &
  ! --- OUTPUT --------------------------------------------------------
- & POUT, &
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)
+ & POUT)
 
 ! Purpose :
 ! -------
@@ -46,15 +44,9 @@ SUBROUTINE LAITRE_GMV( &
 !     PXSL       - quantity to interpolate at O
 !   OUTPUT:
 !     POUT       - interpolated quantity at O
-!   INPUT-TEST:
-!     CDLOCK     - contains the name of the current subroutine, it is
-!                  used to check the number of dummy arguments
 
 ! Externals :
 ! ---------
-!   ABOR1
-!   LAITQM
-!   LAITQMH
 !   LAITRI
 
 ! Method :
@@ -72,6 +64,8 @@ SUBROUTINE LAITRE_GMV( &
 ! -------------
 !    28-Aug-2007  F. Vana  cleaning out the 4-points splines
 !    30-06-2008 J. Masek   Dataflow for new SLHD interpolators.
+!    K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!    K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 ! End Modifications
 !    ----------------------------------------------------------------------
 
@@ -103,15 +97,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    ----------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "laitqm.intfb.h"
-#include "laitqmh.intfb.h"
 #include "laitri.intfb.h"
 
 !-------------------------------------------------------------------------------
@@ -120,45 +110,34 @@ IF (LHOOK) CALL DR_HOOK('LAITRE_GMV',0,ZHOOK_HANDLE)
 
 !    ----------------------------------------------------------------------
 
-! check reliability of input arguments
-IF (CDLOCK /= 'LAITRE_GMV') CALL ABOR1('LAITRE_GMV: BAD NUMBER OF ARGUMENTS!')
-
-!    ----------------------------------------------------------------------
-
 ! 1. Origin point interpolations for GMV and some miscellaneous variables
 !    --------------------------------------------------------------------
 
 IF (LDSLHD) THEN
   IF (LDQM) THEN
-    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
      & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
      & PXSL,POUT)
   ELSEIF (LDQMH) THEN
-    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
      & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
      & PXSL,POUT)
   ELSE
-    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
      & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
      & PXSL,POUT)  
   ENDIF
 ELSE
   IF (LDQM) THEN
-    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
      & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
      & PXSL,POUT)
   ELSEIF (LDQMH) THEN
-    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
      & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
      & PXSL,POUT)
   ELSE
-    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-     & KFLDN,KFLDX, &
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
      & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
      & PXSL,POUT)
   ENDIF

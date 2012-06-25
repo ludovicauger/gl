@@ -1,4 +1,4 @@
-SUBROUTINE GPVCW(KPROMA,KD,KF,KFLEV,PVCTSF,PVVELF,PVCWF,CDLOCK)
+SUBROUTINE GPVCW(KPROMA,KD,KF,KFLEV,PVCTSF,PVVELF,PVCWF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,10 +56,6 @@ USE YOMCST   , ONLY : RD       ,RG
 !        OUTPUT :
 !           PVCWF     - "W" on layers.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -93,7 +89,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVELF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCWF(KPROMA,KFLEV) 
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -103,18 +98,8 @@ REAL(KIND=JPRB) :: ZRDSG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCW',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPVCW') CALL ABOR1('GPVCW: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Computation of "W" on layers:
 

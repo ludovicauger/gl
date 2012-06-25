@@ -1,4 +1,4 @@
-SUBROUTINE SUHDU(LDSLHD)
+SUBROUTINE SUHDU
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER   ,&
  & NUMP
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX     ,LSLHD_STATIC
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    , &
  & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
@@ -34,7 +34,6 @@ USE YOM_YGFL , ONLY : YGFL
 
 !        Explicit arguments :
 !        --------------------
-!          LDSLHD:  - semi-Lagrangian diffusion activated (I)
 
 
 !        Implicit arguments :
@@ -72,11 +71,10 @@ USE YOM_YGFL , ONLY : YGFL
 !        F. Vana     Feb 2005: Split of the global LSLHD key.
 !        K.YESSAD (Dec 2005): Diffusion for NH variables.
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!        F. Vana  13-Jan-2009 : Removed argument + case LSLHD_STATIC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-LOGICAL,INTENT(IN) :: LDSLHD
 
 !      ----------------------------------------------------------------
 
@@ -293,7 +291,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
   !     1.2   VORTICITY, DIVERGENCE, VERTICAL DIVERGENCE FOR "HDS".
 
-  IF (LDSLHD.AND.(LSLHD_W.OR.LSLHD_SVD)) THEN
+  IF ((.NOT.LSLHD_STATIC).AND.(LSLHD_W.OR.LSLHD_SVD)) THEN
 
     ! * First compute the number of prognostic variables on which the HDS
     !   diffusion is applied (currently IVTHS=(IL/NFLEVL) is between 0 and 4).

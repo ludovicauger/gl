@@ -1,4 +1,4 @@
-SUBROUTINE CPG2TL(CDCONF,KNUMB,KSTGLO,KSLB1,KSLB2,&
+SUBROUTINE CPG2TL(CDCONF,KNUMB,KSTGLO,&
  & PB1,PB2,PGMV,PGMVS,&
  & PRCORI,PGM,PRATATH,PRATATX,PGOMVRL,PGOMVRM,&
  & POROG,POROGL,POROGM,&
@@ -48,8 +48,6 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        KNUMB     : number of elements of arrays for which
 !                    computations are performed (MP version)     (I)
 !        KSTGLO    : global offset (MP version)                  (I)
-!        KSLB1     : third dimension (number of buffers) for PB1 (I)
-!        KSLB2     : third dimension (number of buffers) for PB2 (I)
 !        PB1       : Buffer for interpolations                   (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
 !        PRCORI    : Coriolis parameter                          (I)
@@ -141,6 +139,7 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        Modified 02-09-30 by P. Smolikova: iterface to SC2...9 for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 04-01-22 by C.Temperton: Bugfix (use of LUVDER,LVOR)
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -148,8 +147,6 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM)               :: KSLB1 ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
@@ -265,9 +262,7 @@ ENDIF
 
 !*       2.2   TIME FILTER (PART 2).
 
-CALL GPTF2(IST,IEND,LLFSTEP,&
- & PGMV,PGMVS,ZDUM,&
- & 'GPTF2')  
+CALL GPTF2(IST,IEND,LLFSTEP,PGMV,PGMVS,ZDUM)
 
 !        2.3   BOUNDARY CONDITIONS AND MAP FACTOR
 
@@ -410,8 +405,7 @@ IF(LLSHW)THEN
      & PB2(1,MSLB2U15),PB2(1,MSLB2V15),&
      & PB1(1,MSLB1UR05),PB1(1,MSLB1VR05),&
      & PB2(1,MSLB2USI5),PB2(1,MSLB2VSI5),&
-     & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),&
-     & 'LACDYNSHWTL')  
+     & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5))  
 
     IF (NTRSLTYPE == 2) THEN
       CALL RDSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&

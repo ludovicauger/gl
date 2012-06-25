@@ -43,7 +43,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 
 !     Externals.
 !     ----------
-!                   SUGAW  -  calculate Gaussian latitudes
+!                   SUGAWA -  calculate Gaussian latitudes
 !                   SURGRI -  read NLOEN on namelist
 !                   SUNMEN -  initialize NMENG
 !                   Is called by SU0YOMB
@@ -95,6 +95,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        F. Bouyssel 05-03-01 REFLRHC
 !        K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
 !        K. Yessad (Sept 2008): Prune conf 951.
+!        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -124,7 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "sugaw.intfb.h"
+#include "sugawa.intfb.h"
 #include "sunmen.intfb.h"
 #include "surgri.intfb.h"
 
@@ -264,7 +265,7 @@ ENDIF
 
 !*    3.1   Preparations
 
-CALL SUGAW(-999,NDGLG,ZSQM2(1),Z_DLMU,ZW)
+CALL SUGAWA(NDGLG,ZSQM2(1),Z_DLMU,ZW)
 P_DLMU(1:NDGLG)=Z_DLMU(1:NDGLG)
 PW(1:NDGLG)=ZW(1:NDGLG)
 

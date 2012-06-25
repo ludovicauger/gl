@@ -1,8 +1,8 @@
 ! Library:phys $Id: hlavcbr.F90 6272 2008-10-21 13:51:02Z towil $
-!
+
 !options xopt(noeval)
 subroutine hlavcbr(  koption ,                       &
-     &               ksvar   ,  kstep   ,  llstat  , &
+     &               ksvar   ,  kstep   ,  ldstat  , &
      &               khor    ,  klev   ,   kstart  , &
      &               kstop   ,  pdtime ,   pt      , &
      &               pq      ,  pu     ,   pv      , &
@@ -14,17 +14,16 @@ subroutine hlavcbr(  koption ,                       &
      &               ptendu  ,  ptendv ,   ptendt  , &
      &               ptendq  ,  ptendql,   ptendsv , &
      &               pstddif ,  pstdif               )
-! 
+
 !     -------------------------------------------------------------------
-! 
 !     PURPOSE: (*)  Interface routine between the physics calling
 !     --------      routine PHYS and the HIRLAM turbulence scheme 
 !                   HLVCBR. 
-!
+
 !     -------------------------------------------------------------------
 !     INTERFACE  :  subroutine 'HLAVCBR' is called 
 !     ------------  from subroutine 'PHYS' 
-!
+
 !     INPUT/OUTPUT  arguments  (arguments d'entree/sortie)
 !     -----------------------------------------------------  
 !     koption: differnt options for physic 
@@ -56,7 +55,7 @@ subroutine hlavcbr(  koption ,                       &
 !     pblh   : boundary layer height (m) 
 !     pcld2  : model level total cloud cover  
 !     --------------------------------------------------------------------
-! 
+
 !     Parameters needed to transform HIRLAM input SVAR() to 'turbulent
 !     kinetic energy', and 'prognostic cloud water' and 'prognostic ice'.
 !     --------------------------------------------------------------------
@@ -65,7 +64,7 @@ subroutine hlavcbr(  koption ,                       &
 !     ztke   : current time level model level turb.kin. energy.(m**2/s**2)
 
 !     Parameters coming from ALADIN implementation, not needed in HIRLAM
-!
+
 !     zdifts   : flux profile of enthalpy due to turbulence  
 !     zdiftq   : flux profile of specific humidity due to turbulence
 !     zdiftql  : flux profile of cloud water due to turbulence
@@ -77,7 +76,7 @@ subroutine hlavcbr(  koption ,                       &
 !     Tendencies which are in ALADIN accumulated process tendencies 
 !     but in HIRLAM true turbulence tendencies (se below in present 
 !     subroutine).
-!
+
 !     ptendu   : u-momentum physics tendency     
 !     ptendv   : v-momentum physics tendency
 !     ptendt   : temperature physics tendency 
@@ -85,26 +84,23 @@ subroutine hlavcbr(  koption ,                       &
 !     ptendql  : specific cloud water or condensate physics tendency
 !     ptendsv  : tendencies of extra scalar variables (TKE, cloud ice)
 !     ------------------------------------------------------------------
-!     zfice     : fraction of ice (work variable) 
-!
+
 !     EXTERNAL SUBROUTINES:   VCBR
 !     ----------------------     
-!
+
 !     AUTHOR:         Bent H. Sass,   20 July 2006 
 !     -------      
-!
+
 !     ==================================================================
 !     1. Declarations. 
 !     ==================================================================
 
 !     1.1 MODULES USED  
 
-!
-use parkind1  ,only : jpim     ,jprb
-use yhlconst  ,only : cpair    ,ccpq,   latvap,   latice,   tmelt,  rair
-use yhloption ,only : lhltend  ,lhlorig
-use yhlcond   ,only : hdl,  ht273,  prbice,  dttabl
-use yomhook   ,only : lhook,   dr_hook
+use parkind1  ,only : jpim, jprb
+use yhlconst  ,only : cpair, ccpq
+use yhloption ,only : lhlorig
+use yomhook   ,only : lhook, dr_hook
 
 !     1.2 ARGUMENT DECLARATIONS
 
@@ -120,7 +116,7 @@ integer(kind=jpim),  intent(in)           ::   kstart
 integer(kind=jpim),  intent(in)           ::   kstop
 real(kind=jprb)   ,  intent(in)           ::   pdtime
 
-logical           ,  intent(in)           ::   llstat
+logical           ,  intent(in)           ::   ldstat
 
 real(kind=jprb)   ,  intent(in)           ::   pps(khor)
 real(kind=jprb)   ,  intent(inout)        ::   pstdif(klev)
@@ -184,8 +180,7 @@ real(kind=jprb)     ::   zdtkedt(khor,klev)
 real(kind=jprb)     ::   zdpf(khor,klev)
 real(kind=jprb)     ::   zhook_handle
 
-real(kind=jprb)     ::   zfice 
-integer(kind=jpim)  ::   jk, jl, jintt
+integer(kind=jpim)  ::   jk, jl
 
 !     1.5  Special include files (interface files):
 !     ---------------------------------------------
@@ -203,15 +198,15 @@ integer(kind=jpim)  ::   jk, jl, jintt
 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk) = max(pcw(jl,jk),0.)
-            ztke(jl,jk) = max(psv(jl,jk,1),0.)
-            zcice(jl,jk)= max(psv(jl,jk,2),0.)
+            zclq(jl,jk) = max(pcw(jl,jk),0._JPRB)
+            ztke(jl,jk) = max(psv(jl,jk,1),0._JPRB)
+            zcice(jl,jk)= max(psv(jl,jk,2),0._JPRB)
          enddo
       enddo
       if ( ksvar == 1 ) then 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0.)
+            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0._JPRB)
          enddo
       enddo
       endif
@@ -242,7 +237,7 @@ integer(kind=jpim)  ::   jk, jl, jintt
 !     ---------------------------------------------------------
 
       call hlvcbr( khor    ,  klev   ,    kstart ,    &
-     &             kstop   ,  pdtime ,    llstat ,    &
+     &             kstop   ,  pdtime ,    ldstat ,    &
      &             pt      ,  pq     ,    pu     ,    &
      &             pv      ,  zclq   ,    zcice  ,    &
      &             2       ,                          &
@@ -360,5 +355,5 @@ integer(kind=jpim)  ::   jk, jl, jintt
 
   endif 
 ! ************************************************************
-!     if (lhook) call dr_hook('hlavcbr',1,zhook_handle)
+  if (lhook) call dr_hook('hlavcbr',1,zhook_handle)
 end subroutine hlavcbr

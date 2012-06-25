@@ -12,8 +12,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,&
  & PUF,PVF,PCF,&
- & PUFZ,PVFZ,&
- & CDLOCK)  
+ & PUFZ,PVFZ)  
 
 !**** *LARCIN2 -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
@@ -131,10 +130,6 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          PVFZ    - Interpolated quantity at O in the V-wind equation
 !                    in the SL2TL scheme for case L2TLFF=.T.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -147,7 +142,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 
 !        Called by LARMES2, ELARMES2 and LAINOR2.
 !        Calls LARCHE, LASCAW, ELARCHE, ELASCAW,
-!              LAIDDI, LAIDLI, LAIDQM.
+!              LAIDDI, LAIDLI.
 
 !     Reference.
 !     ----------
@@ -173,6 +168,8 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
 !        Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
 !   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -246,7 +243,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(KPROMA) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -300,19 +296,12 @@ LOGICAL         :: LLSLHD,LLSLHDQUAD
 #include "elascaw.intfb.h"
 #include "laiddi.intfb.h"
 #include "laidli.intfb.h"
-#include "laidqm.intfb.h"
 #include "larche.intfb.h"
 #include "lascaw.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCIN2',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARCIN2') CALL ABOR1('LARCIN2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -375,9 +364,7 @@ IF (LDPLANE) THEN
    & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
    & IL0,ILH0,IUN_LEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
-   & ZUN_VDERW,ZUN_HVW,IDEP,&
-   ! --- INPUT-TEST -----------------------------------------------------------
-   & 'ELASCAW')  
+   & ZUN_VDERW,ZUN_HVW,IDEP)
 
 ELSE
 
@@ -391,7 +378,7 @@ ELSE
   CALL LASCAW( &
    ! --- INPUT ----------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,0,&
+   & KFLDN,KSTABUF,IWIS,IHOR,0,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
@@ -432,26 +419,26 @@ IF (KWISA == 3) THEN
 
   IF(.NOT.LDQMHW) THEN
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+     & KFLDX,0,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PUSL,PUF)  
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+     & KFLDX,0,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PVSL,PVF)  
   ELSE
-    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+     & KFLDX,1,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PUSL,PUF)  
-    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+     & KFLDX,1,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PVSL,PVF)  
   ENDIF
   IF(.NOT.LDQMHP) THEN
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+     & KFLDX,0,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PCSL,PCF)  
   ELSE
-    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+     & KFLDX,1,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PCSL,PCF)  
   ENDIF
 

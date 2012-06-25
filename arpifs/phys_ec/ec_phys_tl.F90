@@ -42,7 +42,6 @@ USE YOMMWAVE , ONLY : N_SATSENS, LEMWAVE_ACTIVE, MWAVE_RAD_TYPE, &
                     & MWAVE_ID, MWAVE_NO_OBS
 USE PARMWAVE , ONLY : NMAX_CHAN
 
-#ifdef DOC
 !**** *EC_PHYS_TL* - ECMWF Physics (Tangent linear)
 
 !     Purpose.
@@ -92,7 +91,6 @@ USE PARMWAVE , ONLY : NMAX_CHAN
 !        A. Geer       15-Apr-2008  Multiple sensors for rainy 4D-Var
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -137,6 +135,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMWAVE_ZEN_BUF(NGPTOT,N_SATSENS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMWAVE_TB_BUF_TL(NGPTOT,NMAX_CHAN,N_SATSENS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMWAVE_OERR_BUF(NGPTOT,NMAX_CHAN,N_SATSENS)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMWAVE_BUF(NGPTOT,N_SATSENS)
+!     ------------------------------------------------------------------
 
 !     POINTER BLOCKS
 
@@ -271,6 +270,8 @@ TYPE (MWAVE_RAD_TYPE) :: YL_MWAVE_RAD (NPROMA,N_SATSENS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
+!     ------------------------------------------------------------------
+
 #include "callpartl.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gpgeotl.intfb.h"
@@ -287,13 +288,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxybtl.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EC_PHYS_TL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Interface to global arrays.
 !              ---------------------------
 
 !*       1.1   INITIAL COMPUTATIONS
 
-IF (LHOOK) CALL DR_HOOK('EC_PHYS_TL',0,ZHOOK_HANDLE)
 IPCT = 1
 IST   = 1
 IEND  = KNUMB
@@ -444,8 +446,7 @@ IF (.NOT.LLADNMI) THEN
    & PGFLT1,&
    & PGMV(1,1,YPH9%MU),PGMV(1,1,YPH9%MV),PGMV(1,1,YPH9%MT),&
    & PGFL,&
-   & ZDUM,&
-   & 'GPMKTEND')  
+   & ZDUM)
 
   DO JROF=IST,IEND
     ZPRS1 (JROF,NFLEVG) = PGMVT1S(JROF,YT1%MSP)*EXP(ZSPT15(JROF))

@@ -10,10 +10,7 @@ SUBROUTINE CPGTL(&
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  !---------------------------------------------------------------------
  ! - TRAJECTORY .
- & PB15,PGMV5,PGMV5S,&
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PB15,PGMV5,PGMV5S)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -24,7 +21,7 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN   ,LALLOPR  ,LRETCFOU , &
  &                    LPC_FULL
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER  
+USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER      ,SLHDA    ,SLHDD0
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,&
  & GM       ,GOMVRL   ,GOMVRM   ,&
  & OROG     ,OROGL    ,OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,&
@@ -79,11 +76,6 @@ USE OML_MOD
 !       PB15           : "SLBUF15" buffer.
 !       PGMV5          : upper air GMV variables at t and t-dt.
 !       PGMV5S         : surface GMV variables at t and t-dt.
-
-!      INPUT-TEST:
-!      -----------
-!       CDLOCK         : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -174,6 +166,8 @@ USE OML_MOD
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of ZGPNH and ZGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!   F. Vana  13-Jan-2009: SLHDA and SLHDD0 for SLHD KAPPA
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -191,7 +185,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS,NGPBLKS)
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -366,7 +359,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "cpg5_gp.intfb.h"
 #include "cpg_dyn_tl.intfb.h"
 #include "cpg_end_tl.intfb.h"
@@ -378,12 +370,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPGTL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPGTL') CALL ABOR1('CPGTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -632,10 +618,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZALPH5L,ZALPH5M,ZALPHPL5L,ZALPHPL5M,ZLNPR5L,ZLNPR5M, &
    & ZRNHPPI5,ZPHI5FL,ZPHI5FM, &
    & ZCOEFD5,ZCOEFA5,ZCOEFAPL5, &
-   & ZNH15L,ZNH15M, &
-   !---------------------------------------------------------------------
-   ! - INPUT-TEST .
-   & 'CPG5_GP')  
+   & ZNH15L,ZNH15M)
 
 !     ------------------------------------------------------------------
 
@@ -680,11 +663,9 @@ DO JKGLO=1,IGPCOMP,NPROMA
    !NYC-NH & ZNH15L,ZNH15M, &
    !NYC-NH & ZUT95,ZVT95, &
    & ZTT95,ZPRE95,ZPRE95F,ZDELP95,ZRDELP95,ZLNPR95,ZALPH95,ZR95, &
-   & ZRPRE95,ZRPP95, &
-   !NYC-NH & ZRRED95, &
-   !---------------------------------------------------------------------
-   ! - INPUT-TEST .
-   & 'CPG_GP_TL')
+   & ZRPRE95,ZRPP95 &
+   !NYC-NH & ZRRED95 &
+   & )
 
 !     ------------------------------------------------------------------
 
@@ -736,13 +717,9 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GFL5(1,1,YQ%MP5,IBL),GFL5(1,1,YQ%MP5L,IBL),GFL5(1,1,YQ%MP5M,IBL), &
      & ZCP5,ZDELP5,ZRDELP5,ZPHI5,ZPHIF5,ZPRE5,ZPRE5F,ZEVEL5, &
      & ZUT95,ZVT95,ZTT95,ZQT95, &
-     & ZCP95,ZDELP95,ZRDELP95,ZPHI95,ZPHIF95,ZPRE95,ZPRE95F, &
-     & ZSD_VF5,'MF_PHYSTL')  
+     & ZCP95,ZDELP95,ZRDELP95,ZPHI95,ZPHIF95,ZPRE95,ZPRE95F,ZSD_VF5)  
 
   ENDIF
-
-
-
 
 !     ------------------------------------------------------------------
 
@@ -755,32 +732,29 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & IST,IEND,ISTGLO, &
    & LLADNMI, &
    & ZDT, &
+   & SLHDA(IOFF),SLHDD0(IOFF), &
    & GM(IOFF),RCORI(IOFF),GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF),&
    & OROG(IOFF),ZOROGL,ZOROGM, &
-   & ZPRE0,ZDELP0,ZRDELP0,ZLNPR0, &
-   & ZLHU0,ZLHV0, &
+   & ZPRE0,ZDELP0,ZRDELP0, &
    & ZPHI0,ZPHIF0,ZCP0,ZR0, &
    & ZKAP0,ZEVEL0,ZVVEL0,ZSDVBC0,ZKENE0, &
    & ZSGRTL,ZSGRTM, &
    & GFL(1,1,1,IBL),&
    ! --- INPUT/OUTPUT ---------------------------------------------------
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),&
-   & ZGPPC,ZSLBUF1AU,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
+   & ZSLBUF1AU,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
    & PGFLT1(1,1,1,IBL), &
    ! --- TRAJECTORY-INPUT -----------------------------------------------
-   & ZPRE5,ZDELP5,ZRDELP5,ZLNPR5, &
-   & ZLHU5,ZLHV5, &
+   & ZPRE5,ZDELP5,ZRDELP5, &
    & ZPHI5,ZPHIF5, &
    & ZCP5,ZR5,ZKAP5, &
    & ZEVEL5,ZVVEL5,ZSDVBC5, &
    & ZSGRT5L,ZSGRT5M, &
-   & ZSD_VF5,ZGPPC5,&
+   & ZSD_VF5,&
    & ZUT95,ZVT95, &
    ! --- TRAJECTORY-INOUT -----------------------------------------------
    & ZEDOTT95,ZUNLT95,ZVNLT95,ZTNLT95,ZSPNLT95, &
-   & ZSLBUF1AU5,PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL), &
-   ! --- INPUT-TEST -----------------------------------------------------
-   & 'CPG_DYN_TL')
+   & ZSLBUF1AU5,PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL))
 
   ! * Update PB1 and PB15.
   IF (LLUSEPB1) THEN
@@ -810,10 +784,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZD3Y,ZRRED0,ZGPHL,ZGPHM,ZWW0, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT .
-   & GFL(1,1,1,IBL),ZGPPC,PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
-   !---------------------------------------------------------------------
-   ! - INPUT-TEST .
-   & 'CPG_END_TL')
+   & GFL(1,1,1,IBL),ZGPPC,PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -836,18 +807,14 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
      & PGMV5(1,1,YT5%MUL,IBL),PGMV5(1,1,YT5%MVL,IBL),PGMV5(1,1,YT5%MVOR,IBL),&
      & ZDUM,ZDUM,ZDUM,&
-     & GFL5(1,1,1,IBL),&
-     ! --- INPUT-TEST ----------------------------------------------------
-     & 'GPMPFC')  
+     & GFL5(1,1,1,IBL))
 
     CALL GPMPFC_GMVS(&
      ! --- INPUT ---------------------------------------------------------
      & IST,IEND,IFLAG,GM(IOFF),&
      ! --- INPUT/OUTPUT --------------------------------------------------
      & PGMV5S(1,YT5%MSPL,IBL),PGMV5S(1,YT5%MSPM,IBL),&
-     & ZDUMSPT,ZDUMSPT,&
-     ! --- INPUT-TEST ----------------------------------------------------
-     & 'GPMPFC_GMVS')
+     & ZDUMSPT,ZDUMSPT)
 
   ENDIF
 

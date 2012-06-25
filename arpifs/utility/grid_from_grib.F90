@@ -26,12 +26,15 @@ SUBROUTINE GRID_FROM_GRIB(YD_GRIB_HEAD,KLATS,KLONS,PLATS,KGP,KMAXLAT)
 !      Original: 18/01/01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    27-Apr-2005 Fix latitudes
+!        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE PARKIND2, ONLY: JPRH
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE GRIB_HEADER_MIX
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -41,19 +44,26 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLATS
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLONS(KMAXLAT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLATS(KMAXLAT) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGP 
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: jlat
 REAL(KIND=JPRB), ALLOCATABLE :: zpl(:),zwe(:)
 REAL(KIND=JPRH), ALLOCATABLE :: zdd(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sugaw.intfb.h"
+!-----------------------------------------------------------------------
+
+#include "sugawa.intfb.h"
 #include "abor1.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GRID_FROM_GRIB',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 ! Number of latitudes
 ! -------------------
-IF (LHOOK) CALL DR_HOOK('GRID_FROM_GRIB',0,ZHOOK_HANDLE)
+
 IF ( (YD_GRIB_HEAD%nsec2gg(1)==0) .OR. (YD_GRIB_HEAD%nsec2gg(1)==4) ) THEN
   klats  = YD_GRIB_HEAD%nsec2gg(3)
   IF (klats > kmaxlat) CALL ABOR1('GRID_FROM_GRIB: kmaxlat TOO SMALL')
@@ -92,7 +102,7 @@ ALLOCATE(zpl(klats))
 ALLOCATE(zdd(klats))
 ALLOCATE(zwe(klats))
 
-CALL SUGAW(-999,klats,zpl,zdd,zwe)
+CALL SUGAWA(klats,zpl,zdd,zwe)
 DO jlat=1,klats
   plats(jlat)=ASIN( REAL(zdd(jlat),JPRB) )
 ENDDO
@@ -101,5 +111,6 @@ DEALLOCATE(zpl)
 DEALLOCATE(zdd)
 DEALLOCATE(zwe)
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRID_FROM_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_FROM_GRIB

@@ -1,10 +1,41 @@
 SUBROUTINE SPECIMZERO
 
-!     Modifications.
+!**** *SPECIMZERO*  - 
+
+!     PURPOSE.
+!     --------
+!     Set/check imaginary coef M=0 to 0 in SPA3 and SPA2.
+!     (note that there is also a routine named SPEC_IMZERO which does the
+!     same thing on some other classes of arrays).
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SPECIMZERO*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!         none
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     AUTHOR.
+!     -------
+!        ???
+
+!     MODIFICATIONS.
 !     --------------
-!      Original : ?
-!      C.Soci   07-Oct-2004 set Im coef for n=0 to 0 added (LAM case)
-!     ------------------------------------------------------------------
+!     Original : ?
+!     C.Soci   07-Oct-2004 set Im coef for n=0 to 0 added (LAM case)
+!     K. Yessad (Dec 2008): add comments + cleanings
+!-----------------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
@@ -15,14 +46,16 @@ USE YOMCT0  , ONLY: LELAM
 USE YOMLAP  , ONLY: NSPZERO, MYMS
 USE YEMLAP  , ONLY: NESPZERO, NESM0
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: jn, im
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! ------------------------------------------------------------------
-
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
@@ -62,5 +95,6 @@ IF (LELAM) THEN
   ENDDO
 ENDIF
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECIMZERO

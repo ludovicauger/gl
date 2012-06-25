@@ -197,6 +197,8 @@ SAVE
 ! LAEOLUSL2BP : .F. = include Aeolus L2B processing
 ! LAEROD     : .F. = include Aerosol optical depth processing
 ! LBACKGE    : .T. = compute background error variance from an ensemble
+! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
+! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -314,6 +316,8 @@ LOGICAL :: LAEOLUSAMD
 LOGICAL :: LAEOLUSL2BP
 LOGICAL :: LAEROD
 LOGICAL :: LBACKGE
+LOGICAL :: LFEMARSF
+LOGICAL :: LFEMARSD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED
 INTEGER(KIND=JPIM) :: N1IMP

@@ -54,13 +54,14 @@ SUBROUTINE SUHDIR
 !        F. Vana (September 2005): more freedom to SLHD sup. diff.
 !        K. Yessad (07-Mar-2007): remove LREPHD.
 !        O.Spaniel, F.Vana (04-Nov-2007): bug fixed in SLHD.
+!        F. Vana 13-Jan-2009 : No supp. diffusion when LSLHD_STATIC
 !     ------------------------------------------------------------------
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LSLHD_STATIC
 USE YOMDYN   , ONLY : LNEWHD   ,&
  & RRDXTAU  ,RDAMPDIVS,&
  & RDAMPVORS,RDAMPVDS ,RDAMPHDS ,&
@@ -287,7 +288,8 @@ ENDIF
 !        This diffusion is available just in the modern
 !        spectral diffusion set-up form
 
-IF ((LSLHD_W .OR. LSLHD_SVD).AND.(RRDXTAU /= 0.0_JPRB)) THEN
+IF ((LSLHD_W .OR. LSLHD_SVD).AND.(RRDXTAU /= 0.0_JPRB) &
+ &  .AND.(.NOT.LSLHD_STATIC)) THEN
   ZRHDSR = RDAMPHDS * ZRHDIR
   ZHDSR = 1._JPRB/ZRHDSR
 

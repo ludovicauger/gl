@@ -40,7 +40,7 @@
 !
 USE MODI_ERROR_WRITE_SURF_FA
 !
-USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, CMASK, NTYPE, XARRAY1, LWRITE, NARRAY1
+USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, CMASK
 !
 IMPLICIT NONE
 !
@@ -57,27 +57,6 @@ LOGICAL          :: GKNOWN
 !----------------------------------------------------------------------------
 !
 KRESP=0
-
-IF (.NOT. LWRITE) THEN
-  CALL IO_BUFF_n(HREC,'W',GKNOWN)
-  IF (GKNOWN) RETURN
-  IF (HREC(1:9)=="GRID_TYPE") THEN
-    IF (HFIELD(1:5)=="GAUSS") THEN
-      NTYPE=1
-    ELSE
-! il faut surtout que NTYPE soit <0 
-      NTYPE=-1
-      ALLOCATE(XARRAY1(18))
-      ALLOCATE(NARRAY1(8))
-      XARRAY1=0.
-      NARRAY1(2)=1
-      NARRAY1(7)=0
-      NARRAY1(8)=0
-      IF (HREC(1:10)=="LONLAT REG") XARRAY1(2)=-1.
-    END IF
-  END IF
-  RETURN
-END IF
 !
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
 IF (GKNOWN) RETURN

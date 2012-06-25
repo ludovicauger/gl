@@ -86,7 +86,10 @@ IF(  CMASK /= 'FULL  ' .AND. (                          &
 !
 !
 IF (HREC=='DX' .OR. HREC=='DY') RETURN
-IF (HREC=='XX' .OR. HREC=='YY') CALL WRITE_IN_LFI_XYCOOR
+IF (HREC=='XX' .OR. HREC=='YY') THEN
+  CALL WRITE_IN_LFI_XYCOOR
+  RETURN
+ENDIF
 !
 !----------------------------------------------------------------------------
 !

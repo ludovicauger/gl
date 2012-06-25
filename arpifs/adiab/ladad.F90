@@ -1,4 +1,4 @@
-SUBROUTINE LADAD(KNUMB,KSTGLO,&
+SUBROUTINE LADAD(KNUMB,&
  & KASLB1,PB1,PB2,PGMVT1,PGMVT1S,&
  & PGEMU,PGESLO,PGECLO,PGNORDL,&
  & PGNORDM,PGSQM2,PCOLON,PSILON,&
@@ -7,7 +7,7 @@ SUBROUTINE LADAD(KNUMB,KSTGLO,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NPROMA   ,NFLEVG
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB2  , ONLY : &
  & MSLB2URL ,MSLB2VRL ,MSLB2URL5,MSLB2VRL5,&
@@ -36,7 +36,6 @@ USE YOMGMV    , ONLY : YT1
 !        ASSOCIATED WITH INPUT IN LADAD:
 !         KNUMB     : number of elements of arrays for which computations (I)
 !                     are performed (used in message passing version).
-!         KSTGLO    : global offset (used in message passing version).    (I)
 !         KASLB1    : horizontal dimension for semi-Lagrangian buffer.    (I)
 !         PB1       : buffer for quantities to be interpolated.
 !         PB2       : buffer for quantities at the arrival grid-point.    (O)
@@ -77,13 +76,13 @@ USE YOMGMV    , ONLY : YT1
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
@@ -100,8 +99,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDY(NPROMA) 
 
 !     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
 
 INTEGER(KIND=JPIM) :: IST, IEND, IFLDX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -121,7 +118,7 @@ IEND  = KNUMB
 
 IFLDX=NFLDSLB1
 
-CALL LADINEAD(IST,IEND,KASLB1,NPROMA,1,IFLDX,IBUFP1,&
+CALL LADINEAD(IST,IEND,KASLB1,NPROMA,1,IFLDX,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PRINDX,PRINDY,PB1,&
  & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),&

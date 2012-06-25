@@ -1,6 +1,6 @@
 SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
- & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+ & KFLDN,KFLDX,&
+ & KSTABUF,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & KDIM,KFLDSLB1,PSLBUF1,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
@@ -20,8 +20,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & PO5,PQ5,&
  & PUF05,PVF05,&
  & PUF5,PVF5,PCF5,&
- & PUFZ,PVFZ,&
- & CDLOCK)  
+ & PUFZ,PVFZ)  
 
 !**** *LARCIN2AD -semi-LAgrangian scheme:   (adjoint version)
 !                 Research of the Coordinates (of the medium or origin
@@ -59,14 +58,9 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - switch :
 !                    KWISA=1: medium point interpolations for wind
 !                                to find trajectory.
@@ -184,10 +178,6 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          PVFZ    - Interpolated quantity at 0 in the V-wind equation
 !                    in the SL2TL scheme for case L2TLFF=.T.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -222,6 +212,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !   01-Oct-2003 M. Hamrud    CY28 Cleaning
 !        Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !   30-Jun-2008 J. Masek     Updated arguments of LASCAW.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -244,12 +235,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM)               :: KBUFP(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG(6) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
@@ -321,7 +307,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCF5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUFZ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFZ(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -402,12 +387,6 @@ IF (LHOOK) CALL DR_HOOK('LARCIN2AD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARCIN2AD') CALL ABOR1('LARCIN2AD: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
@@ -466,22 +445,7 @@ ZCLO(1:KPROMA,1,1:3,1:2)=0.0_JPRB
 
 IF (LDPLANE) THEN    !! AD not yet coded !!
 
-! IF (KROT == 1) THEN
-!   CALL ELARCHE(KPROMA,KSTART,KPROF,1,&
-!    &PGEMU,PGSQM2,PGECLO,PGESLO,&
-!    &PCOSCO5,PSINCO5,PO5,PQ5,PLON5,PLAT5)
-! ENDIF
-
-! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX &
-!  &,KDLUN,KDLUX,KDGUN,KDGUX &
-!  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0 &
-!  &,PCOSCO5,PSINCO5,ZLEVUSELESS &
-!  &,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS &
-!  &,ZVCUICOUSELESS,1,_ONE_ &
-!  &,ZDLAT5,ZCLA5(1,1,1),ZDLO5(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-!  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
-!  &,ZHVWUSELESS &
-!  &,ELASCAW')
+  ! Not coded
 
 ELSE
 
@@ -493,7 +457,7 @@ ELSE
    & KROT,PLON5,PLAT5,PO5,PQ5)  
 
   CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,0,&
+   & KFLDN,KSTABUF,IWIS,IHOR,0,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
@@ -662,32 +626,17 @@ ENDDO
 
 IF (LDPLANE) THEN                  !! AD not done yet !!
 
-! IF (KROT == 1) THEN
-!   CALL ELARCHE(KPROMA,KSTART,KPROF,1,&
-!    &PGEMU,PGSQM2,PGECLO,PGESLO,&
-!    &PCOSCO,PSINCO,PO,PQ,PLON,PLAT)
-! ENDIF
-
-! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX &
-!  &,KDLUN,KDLUX,KDGUN,KDGUX &
-!  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR &
-!  &,PCOSCO,PSINCO,ZLEVUSELESS,ZVETAFUSELESS &
-!  &,ZVETAHUSELESS,IVAUTFUSELESS &
-!  &,ZVCUICOUSELESS,1,_ONE_ &
-!  &,ZDLAT,ZCLA(1,1,1),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-!  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
-!  &,ZHVWUSELESS &
-!  &,'ELASCAW')
+  ! Not coded
 
 ELSE
 
-  CALL LASCAWAD(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,&
+  CALL LASCAWAD(KPROMA,KSTART,KPROF,1,KGLN,KGLX,&
+   & KFLDN,IWIS,IHOR,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
    & PLON,PLAT,ZLEV,ZUN_KAPPA,PLON5,PLAT5,&
-   & ZUN_LEV5,ZUN_KAPPA5,ZUN_VETAF,ZUN_VETAH,&
+   & ZUN_LEV5,ZUN_KAPPA5,ZUN_VETAF,&
    & IUN_VAUTF,ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
    & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD)

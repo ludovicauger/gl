@@ -1,14 +1,7 @@
 SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
- & PSTRDU,PSTRTU,PSTRDV,PSTRTV,&
- & PFRTH ,PFRSO ,&
- & PFCLL ,PFCLN ,PFCS,&
- & PFEVL ,PFEVN ,&
+ & PSTRTU,PSTRTV,PFRTH,PFRSO,PFCLL,PFCLN,PFCS,PFEVL,PFEVN,&
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,&
- & PRUISS,PRUISP,PFRTHDS,PWPRO,PTCLS,PSNOWH,PTSUR,&
- & PDELP,PU,PV,PQ,&
- & PDNSHF, PALB,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PRUISS,PRUISP,PTSUR,PDNSHF,PALB)
 
 !**** *CUMCPL* - CUMUL OF COUPLED FIELDS.
 
@@ -23,12 +16,14 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !        Explicit arguments :
 !        --------------------
 
+!       KLEVCO                 - dimension for PFRTH,PFRSO.
+!       KSTA                   - first element of work.
+!       KEND                   - last element of work.
+!       KSTGLO                 - global offset.
 !       KTS                    - NUMBER OF SURFACE TEMPERATURES (INPUT)
 !       FLUXES COMING FROM THE PHYSICAL PARAMETERIZATIONS:
 
-!       PSTRDU(NPROMM)              - FLUX "GRAVITY WAVE DRAG" "U"     (INPUT)
 !       PSTRTU(NPROMM)              - FLUX TURBULENT DE QTE DE MVT "U" (INPUT)
-!       PSTRDV(NPROMM)              - FLUX "GRAVITY WAVE DRAG" "V"     (INPUT)
 !       PSTRTV(NPROMM)              - FLUX TURBULENT DE QTE DE MVT "V" (INPUT)
 !       PFRTH (NPROMM,0:KLEVCO,KTS+1) - FLUX DE RAYONNEMENT THERMIQUE    (INPUT)
 !       PFRSO (NPROMM,0:KLEVCO,KTS+1) - FLUX DE RAYONNEMENT SOLAIRE.     (INPUT)
@@ -43,15 +38,7 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !       PFPLSN(NPROMM)              - PRECIP. STRATIFORMES NEIGEUSES.  (INPUT)
 !       PRUISS(NPROMM)              - RUISSELLEMENT SURFACE            (INPUT)
 !       PRUISP(NPROMM)              - RUISSELLEMENT PROFONDEUR         (INPUT)
-!       PFRTHDS(NPROMM)             - FLUX IR SURFACE DESCENDANT       (INPUT)
-!       PWPRO(NPROMM)               - RESERVOIR PROFOND                (INPUT)
-!       PTCLS(NPROMM)               - TEMPERATURE CLS                  (INPUT)
-!       PSNOWH(NPROMM,3)            - RESER/ALBEDO/DENSITE             (INPUT)
 !       PTSUR(NPROMM)               - TEMPERATURE SURFACE              (INPUT)
-!       PDELP(NPROMM,NFLEVG)        - PRESSURE DIFFERENCE ACROSS LAYERS(INPUT)
-!       PU(NPROMM,NFLEVG)           - COMPOSANTE EN X DU VENT.         (INPUT)
-!       PV(NPROMM,NFLEVG)           - COMPOSANTE EN Y DU VENT.         (INPUT)
-!       PQ(NPROMM,NFLEVG) - HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.    (INPUT)
 !       PDNSHF(NPROMM)              - DERIVATIVE OF NONSOLAR FLUX      (INPUT)
 !       PALB(NPROMM)                - SURFACE ALBEDO                   (INPUT)
 !        --------------------
@@ -76,21 +63,21 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !     --------------
 !        Original : 00-11-29 from CUMCODM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMM   ,NFLEVG
+USE YOMDIM   , ONLY : NPROMM
 USE YOMCST   , ONLY : RTT      
 USE YOMDYN   , ONLY : TSTEP
-
 USE YOMCPL   , ONLY : FCSTSU   ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS   ,FCRUIS    ,FCCHSS    ,&
- & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,&
- & FCTSFL  
+ & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,FCTSFL  
+USE YOMPHY   , ONLY : LSOLV
 
-USE YOMPHY   , ONLY :      LSOLV
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -99,9 +86,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)                  :: PSTRDU(NPROMM) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTU(NPROMM) 
-REAL(KIND=JPRB)                  :: PSTRDV(NPROMM) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTV(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTH(NPROMM,0:KLEVCO,KTS+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSO(NPROMM,0:KLEVCO,KTS+1) 
@@ -116,31 +101,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSN(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISP(NPROMM) 
-REAL(KIND=JPRB)                  :: PFRTHDS(NPROMM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PWPRO(NPROMM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTCLS(NPROMM) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSNOWH(NPROMM,3) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSUR(NPROMM) 
-REAL(KIND=JPRB)                  :: PDELP(NPROMM,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PU(NPROMM,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PV(NPROMM,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQ(NPROMM,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDNSHF(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(NPROMM) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBEG, IEND, ISTA, JROF, JTS
 
 LOGICAL :: LL_LMCCIC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUMCPL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'CUMCPL') THEN
-  CALL ABOR1('BAD NUMBER OF ARGUMENTS IN CUMCPL!')
-ENDIF
+!     ------------------------------------------------------------------
+
 LL_LMCCIC=.TRUE.
 
 !     CUMUL
@@ -193,5 +168,6 @@ DO JTS=1,KTS+1
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUMCPL',1,ZHOOK_HANDLE)
 END SUBROUTINE CUMCPL

@@ -1,4 +1,7 @@
-!     ######spl
+! File %M% from Library %Q%
+! Version %I% from %G% extracted: %H%
+!------------------------------------------------------------------------------
+
 MODULE SfcFlx
 
 !------------------------------------------------------------------------------
@@ -448,7 +451,7 @@ END FUNCTION SfcFlx_lwradwsfc
 SUBROUTINE SfcFlx_momsenlat ( height_u, height_tq, fetch,                &
                               U_a, T_a, q_a, T_s, P_a, h_ice,            &
                               Q_momentum, Q_sensible, Q_latent, Q_watvap,&
-                              Ri) 
+                              Ri, z0u_ini, z0t_ini) 
 
 !------------------------------------------------------------------------------
 !
@@ -514,7 +517,12 @@ REAL (KIND = ireals), INTENT(IN) ::   &
   q_a                               , & ! Air specific humidity [-]
   T_s                               , & ! Surface temperature (water, ice or snow) [K]
   P_a                               , & ! Surface air pressure [N m^{-2} = kg m^{-1} s^{-2}]
-  h_ice                                 ! Ice thickness [m]
+  h_ice                             , & ! Ice thickness [m]
+  !
+  !plm add z0u_ini and z0t_ini as input to fill z0u_sf and z0t_sf used in 
+  !    flake interface for roughness length
+  z0u_ini                           , & ! Initial roughness for momentum
+  z0t_ini                               ! Initial roughness for heat
 
 !  Output (procedure arguments)
 
@@ -638,6 +646,8 @@ u_star_st = 0._ireals                       ! Set turbulent fluxes to zero
 Q_mom_tur = 0._ireals                       
 Q_sen_tur = 0._ireals   
 Q_lat_tur = 0._ireals  
+z0u_sf    = z0u_ini
+z0t_sf    = z0t_ini
 
 ELSE Turb_Fluxes                            ! Compute turbulent fluxes using MO similarity
 
@@ -1329,3 +1339,4 @@ END FUNCTION SfcFlx_wvpreswetbulb
 
 
 END MODULE SfcFlx
+

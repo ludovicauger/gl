@@ -10,7 +10,6 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG, NFD2D    ,NFLSUR   ,NSPEC2   , &
  &                    NS3D  
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
  &                    NCURRENT_ITER
-USE YOMDYNA  , ONLY : LSLHD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMINI   , ONLY : LSCRINI
@@ -85,6 +84,7 @@ USE YOM_YGFL , ONLY : YGFL
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   Y. Bouteloup 1-April-2006 : Store and restore middle time value of GFLGP (not filtered)
+!   F. Vana  13-Jan-2009 : Dummy update for SUHDU
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -338,7 +338,7 @@ DO JSTEP=ISTART,ISTOP
     ENDIF
     ! * Horizontal diffusion scheme
     IF (CL9 == 'A') THEN
-      IF (LSTRHD) CALL SUHDU(LSLHD)
+      IF (LSTRHD) CALL SUHDU
     ENDIF
   ENDIF
 

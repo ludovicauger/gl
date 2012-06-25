@@ -2,9 +2,7 @@ SUBROUTINE GPHLUVAD(&
  ! --- INPUT IN TL -----------------------------------------------------------
  & KPROMA,KSTART,KPROF,PUT5,PVT5,PWW5,PWW0,PUT0,PVT0,&
  ! --- OUTPUT IN TL ----------------------------------------------------------
- & PLHU0,PLHV0,&
- ! --- INPUT-TEST ------------------------------------------------------------
- & CDLOCK )
+ & PLHU0,PLHV0)
 
 !**** *GPHLUVAD* - wind components calculation in half-levels (adjoint)
 
@@ -49,6 +47,7 @@ SUBROUTINE GPHLUVAD(&
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   21-Mar-2006 K. Yessad  debugging, rewrite according to the TL code.
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -72,7 +71,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLHU0(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLHV0(KPROMA,0:NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -87,12 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLUVAD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLUVAD') CALL ABOR1('GPHLUVAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 MODULE EDITFIELD_MOD
   !
-  ! Version 2008.0820 by JD GRIL
+  ! Version 2008.1127 by JD GRIL
   !
 #include "mykind.h"
   !
@@ -25,7 +25,7 @@ CONTAINS
 
     INTEGER(KIND=JPIM), INTENT(IN)                                          :: NARG
 
-    TYPE(FACAD)                                                  :: OCAD, ICAD
+    TYPE(FACAD)                                                  :: ICAD
     TYPE(VALOUTEGGX)                                             :: OUTEGG
     TYPE(LOLA)                                                   :: CSW, CNE, NCSW, NCNE
     TYPE(XY_COORD)                                               :: PSW, PNE
@@ -33,6 +33,8 @@ CONTAINS
     INTEGER(KIND=JPIM)                                           :: IR, IU, OU, IN, J, I, NBCHP, WIDF
     INTEGER(KIND=JPIM), DIMENSION(1_JPIM)                        :: RLOC       
     INTEGER(KIND=JPIM), DIMENSION(1_JPIM:50_JPIM,1_JPIM:50_JPIM) :: L=-1_JPIM 
+    INTEGER(KIND=JPIM)                                           :: ITMPLUN, ITMPGUN, ITMPLUX, ITMPGUX, ITMPLON, ITMPDGL, &
+                                                                    IXTRAZG, IXTRAZD, IXTRAZ, IXTRAMB, IXTRAMH, IXTRAM, IG, IB
     REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE                   :: LON, LAT
     REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE                 :: NEWCH, TMPCH, MX, MN
     CHARACTER(LEN=LENNF)                                         :: CI, CN, CO, CNBCHP, A, B, C, D, E, E1, F, G, H, A1
@@ -73,40 +75,56 @@ CONTAINS
        PRINT *,'NAMELIST FILE ',TRIM(CN),' OPENED'
        READ(IN,NAML)
        CLOSE(IN)
-
+       !
        DO J=2_JPIM,NARG
           CALL GETARG(J,CI)
           CALL DATA_FA_CAD(IR, IU, CI, ICAD, FLGF)
           CALL PRINT_DATA_FA(ICAD,CDEGR,'INFO.' // NAME_FILE(CI))
           CO = 'ASCII.' // TRIM(NAME_FILE(CI)) 
-          ! In/Outputs are in 0+R
+          ! In/Outputs are in 0+R       
+          IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+             !LMAP=.TRUE. : non academique - voir suegeo1
+             ! Creation d'un "surdomaine"  (1,NDLON+ZE;1,NDGL+ZE) de meme proj/grille et de meme centre
+             ITMPLUN = ICAD%VAREGG%INDICES%NDLUN
+             ITMPGUN = ICAD%VAREGG%INDICES%NDGUN
+             ITMPLUX = ICAD%VAREGG%INDICES%NDLUX
+             ITMPGUX = ICAD%VAREGG%INDICES%NDGUX
+             ITMPLON = ICAD%VAREGG%INDICES%NDLON
+             ITMPDGL = ICAD%VAREGG%INDICES%NDGL
+             !
+             IXTRAZG = ITMPLUN-1_JPIM
+             IXTRAZD = ITMPLON-ITMPLUX
+             IXTRAZ  = max(IXTRAZG,IXTRAZD)
+             IXTRAMB = ITMPGUN-1_JPIM
+             IXTRAMH = ITMPDGL-ITMPGUX
+             IXTRAM  = max(IXTRAMB,IXTRAMH)
+             ! creation d'un nouveau domaine centre sur l'initial 
+             ICAD%VAREGG%INDICES%NDLUN = 1_JPIM
+             ICAD%VAREGG%INDICES%NDGUN = 1_JPIM
+             ICAD%VAREGG%INDICES%NDLUX = ITMPLUX-ITMPLUN+1_JPIM+2_JPIM*IXTRAZ
+             ICAD%VAREGG%INDICES%NDGUX = ITMPGUX-ITMPGUN+1_JPIM+2_JPIM*IXTRAM
+             ICAD%VAREGG%INDICES%NDLON = ICAD%VAREGG%INDICES%NDLUX
+             ICAD%VAREGG%INDICES%NDGL  = ICAD%VAREGG%INDICES%NDGUX
+          ENDIF
           OUTEGG = OUTEGGX(ICAD)
           IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
              !LMAP=.TRUE. : non academique - voir suegeo1
-             OCAD   = ICAD
-             ! Creation d'un "surdomaine" OCAD (1,NDLON;1,NDGL) de meme proj/grille que ICAD mais de nouveau centre
-             OCAD%VAREGG%INDICES%NDLUN = 1_JPIM
-             OCAD%VAREGG%INDICES%NDGUN = 1_JPIM
-             OCAD%VAREGG%INDICES%NDLUX = ICAD%VAREGG%INDICES%NDLON
-             OCAD%VAREGG%INDICES%NDGUX = ICAD%VAREGG%INDICES%NDGL 
-             CXY%X = (REAL(ICAD%VAREGG%INDICES%NDLON+1_JPIM-ICAD%VAREGG%INDICES%NDLUN-ICAD%VAREGG%INDICES%NDLUX,KIND=JPRB)/ &
-                  2.0_JPRB)*OUTEGG%VAREGG%PARAG%EDEL%ONX
-             CXY%Y = (REAL(ICAD%VAREGG%INDICES%NDGL+1_JPIM-ICAD%VAREGG%INDICES%NDGUN-ICAD%VAREGG%INDICES%NDGUX,KIND=JPRB)/ &
-                  2.0_JPRB)*OUTEGG%VAREGG%PARAG%EDEL%ONY
-             OUTEGG%VAREGG%PARAG%CEN     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%CEN,FPI(),"-+","R")
-             OUTEGG%VAREGG%PARAG%REF     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%REF,FPI(),"-+","R")
-             OUTEGG%VAREGG%PARAG%REF%LON = OUTEGG%VAREGG%PARAG%REF%LON*RTD
-             OUTEGG%VAREGG%PARAG%REF%LAT = OUTEGG%VAREGG%PARAG%REF%LAT*RTD
-             OUTEGG%VAREGG%PARAG%CEN%LON = OUTEGG%VAREGG%PARAG%CEN%LON*RTD
-             OUTEGG%VAREGG%PARAG%CEN%LAT = OUTEGG%VAREGG%PARAG%CEN%LAT*RTD 
-             ! Input Coords in -+Degrees in XY_NEW_TO_STD_ORIGIN, Output in Radians -+REF_DATAS       
-             PXY = XY_NEW_TO_STD_ORIGIN(OUTEGG%VAREGG%PARAG%CEN,CXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF),FPI())
-             ! Call new eggx if OCAD%VAREGG%PARAP%ERPK >=0 else mode without projection)
-             IF (OCAD%VAREGG%PARAP%ERPK >= 0) OCAD%VAREGG%PARAP%NROTEQ = -1_JPIM
-             ! Output in -+Radians in XY_TO_LATLON
-             OCAD%VAREGG%PARAG%CEN = ANGLE_DOMAIN(XY_TO_LATLON(PXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF)),FPI(),"0+","R")
-             ! In/Outputs are in 0+Radians in OUTEGGX
-             OUTEGG = OUTEGGX(OCAD)
+             ! extraction des donnees de (ZE,NDLON+ZE;ZE,NDGL+ZE) dans (1,NDLON;1,NDGL)
+             IG = IXTRAZ-IXTRAZG+1_JPIM
+             IB = IXTRAM-IXTRAMB+1_JPIM
+             ! rearrangement des tableaux a partir de ZE+1,ZE+1
+             OUTEGG%PGE(1:ITMPLON,1:ITMPDGL)%LON = OUTEGG%PGE(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LON
+             OUTEGG%PGE(1:ITMPLON,1:ITMPDGL)%LAT = OUTEGG%PGE(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LAT
+             OUTEGG%PGM(1:ITMPLON,1:ITMPDGL)     = OUTEGG%PGM(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)
+             OUTEGG%PGN(1:ITMPLON,1:ITMPDGL)%LON = OUTEGG%PGN(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LON
+             OUTEGG%PGN(1:ITMPLON,1:ITMPDGL)%LAT = OUTEGG%PGN(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LAT
+             ! recup des valeurs initiales
+             ICAD%VAREGG%INDICES%NDLUN = ITMPLUN
+             ICAD%VAREGG%INDICES%NDGUN = ITMPGUN   
+             ICAD%VAREGG%INDICES%NDLUX = ITMPLUX
+             ICAD%VAREGG%INDICES%NDGUX = ITMPGUX
+             ICAD%VAREGG%INDICES%NDLON = ITMPLON
+             ICAD%VAREGG%INDICES%NDGL  = ITMPDGL
           ENDIF
           SELECT CASE (VIEW)
           CASE ('C')
@@ -127,8 +145,8 @@ CONTAINS
           CASE ('Z')
              IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
                 !LMAP=.TRUE. : non academique - voir suegeo1
-                CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CSW, NCSW, PSW)
-                CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CNE, NCNE, PNE)
+                CALL NEAREST_POINTS(IR, ICAD%VAREGG, OUTEGG, CSW, NCSW, PSW)
+                CALL NEAREST_POINTS(IR, ICAD%VAREGG, OUTEGG, CNE, NCNE, PNE)
              ELSE
                 !LMAP=.FALSE. : academique - voir suegeo1
                 WRITE (*,*)
@@ -306,4 +324,3 @@ CONTAINS
     END SELECT
   END FUNCTION EDITFIELD
 END MODULE EDITFIELD_MOD
-

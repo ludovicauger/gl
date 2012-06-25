@@ -2,9 +2,7 @@ SUBROUTINE GPHLUV(&
  ! --- INPUT -----------------------------------------------------------------
  & KPROMA,KSTART,KPROF,PWW0,PUT0,PVT0,&
  ! --- OUTPUT ----------------------------------------------------------------
- & PLHU0,PLHV0,&
- ! --- INPUT-TEST ------------------------------------------------------------
- & CDLOCK )  
+ & PLHU0,PLHV0)
 
 !**** *GPHLUV* - wind components calculation in half-levels
 
@@ -29,9 +27,6 @@ SUBROUTINE GPHLUV(&
 !        * OUTPUT:
 !          PLHU0   - U-wind at half levels
 !          PLHV0   - V-wind at half levels
-
-!        * INPUT-TEST:
-!          CDLOCK  - control character
 
 !        Implicit arguments : none.
 !        --------------------
@@ -68,6 +63,7 @@ SUBROUTINE GPHLUV(&
 !   21-Jan-2005 K. Yessad  Remove useless dummy arguments.
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -87,7 +83,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -97,17 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLUV') CALL ABOR1('GPHLUV: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

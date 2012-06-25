@@ -135,7 +135,7 @@ USE YOMDB
 USE YOMNNE   , ONLY : LNNBC 
 USE TYPE_GEMS_PROFILES
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, &
- & RLSTH, MEMIS_CHAN, MTSKIN_CHAN
+ & RLSTH, MEMIS_CHAN, MTSKIN_CHAN, LDYN_ICE
 USE AEOLUS_PROCESSING_MOD, only: aeolus_getamd, aeolus_l2bp_wrapper
 
 IMPLICIT NONE
@@ -1358,6 +1358,20 @@ IF((LLRAD1C)) THEN
                 IF( ZATLAS_EMIS > 0.01_JPRB .AND.ZATLAS_EMIS <= 1.0_JPRB )THEN 
                   ROBODY(IBODY,MDBPER) = ZATLAS_EMIS
                 ENDIF
+              ENDIF
+            ENDIF
+          ENDIF
+
+          ! Dynamic emissivity option for sea ice
+
+          IF ( (ZLS5(JOBS) < 0.1_JPRB) .AND. (LDYN_EMIS(ISENSOR)) .AND. (LDYN_ICE(ISENSOR)) .AND. (ZTS5(JOBS) < 271.45_JPRB) ) THEN
+
+            IEMIS_CHAN = MEMIS_CHAN(ISENSOR,ICHAN)
+            IF(IEMIS_CHAN >= 1 .OR. IEMIS_CHAN <= IMXBDY)THEN
+              ZEMIS_NEW = ZVAROUT(JOBS,IEMIS_CHAN,2)
+              IF( ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB ) THEN
+                ! take dynamic emissivities 
+                    ROBODY(IBODY,MDBPER) = ZEMIS_NEW
               ENDIF
             ENDIF
           ENDIF

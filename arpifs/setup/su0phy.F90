@@ -203,6 +203,8 @@ USE YOMFPC   , ONLY : LFPSPEC
 !     F. Bouyssel : June 2008 add LO3FL
 !     Y. Bouteloup : Juil 2008 add LECSHAL and LECDEEP
 !     F. Bouyssel : Sept 2008 remove LFLCHCE, LFLWEG
+!     F. Bouyssel : Oct 2008 removal of abort linked with ozone
+!     D. Banciu   : Oct 2008 Additional checking for LENTCH
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -891,6 +893,10 @@ IF (LCVPRO) THEN
     LCDDPRO=.FALSE.
   ENDIF
 ENDIF
+IF (LENTCH.AND.((.NOT.LCVPRO).OR.(.NOT.LCDDPRO))) THEN
+  LENTCH=.FALSE.
+  WRITE(KULOUT,'(1X, A)') 'WARNING: LENTCH requires BOTH LCVPRO AND LCDDPRO TRUE'
+ENDIF
 
 ! * Use simplified physics with LMPA=T?
 IF(LMPA.AND.LSIMPH) THEN
@@ -1048,12 +1054,6 @@ ENDIF
 IF(LSMGCDEV.AND.LXRCDEV)THEN
   WRITE(NULOUT,FMT='('' WARNING - 2 CONDENSATION SCHEMES ...''&
    & ,'' Choose Smith-Gerard OR Xu-Randall-type! '')')  
-  CALL ABOR1('SU0PHY: ABOR1 CALLED')
-ENDIF
-
-IF(LO3ABC.AND.LO3FL)THEN
-  WRITE(NULOUT,FMT='('' WARNING - 2 OZONE CLIMS ...''&
-   & ,'' Choose between LO3ABC OR LO3FL! '')')  
   CALL ABOR1('SU0PHY: ABOR1 CALLED')
 ENDIF
 

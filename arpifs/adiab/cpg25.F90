@@ -1,5 +1,5 @@
 SUBROUTINE CPG25(CDCONF,KNUMB,KSTGLO,PB15,PB2,&
- & PRCORI,PGM,PRATATH,PRATATX,PGOMVRL,PGOMVRM,&
+ & PRCORI,PGM,PGOMVRL,PGOMVRM,&
  & POROG,POROGL,POROGM,&
  & PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
  & PSPT0,PSPT0L,PSPT0M)  
@@ -42,8 +42,6 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !        PB2       : Buffer for t+dt quantities                  (O)
 !        PRCORI    : Coriolis parameter                          (I)
 !        PGM       : Mapping factor                              (I)
-!        PRATATH   : First curvature term                        (I)
-!        PRATATX   : Second curvature term                       (I)
 !        PGOMVRL   : Zonal component of 2*Omega vectorial r      (I)
 !        PGOMVRM   : Meridian component of 2*Omega vectorial r   (I)
 !        POROG     : Orography                                   (I)
@@ -92,6 +90,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !        Modified 99-11-19 by C.Temperton: bugfix, NSLB2 -> KSLB2
 !        Modified 02-11-14 by K. YESSAD  : cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -103,8 +102,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(NPROMA,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)                  :: PRATATH(NPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PRATATX(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
@@ -235,8 +232,7 @@ IF (NTRSLTYPE <= 1) THEN
    & PB2(1,MSLB2U15),PB2(1,MSLB2V15), ZDUM,&
    & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),&
    & PB2(1,MSLB2USI5),PB2(1,MSLB2VSI5),&
-   & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),&
-   & 'LACDYNSHW')  
+   & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5))  
 
 ELSEIF (NTRSLTYPE == 2) THEN
 

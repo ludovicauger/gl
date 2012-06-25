@@ -2,11 +2,13 @@
       MODULE MODI_GET_VAR_TOWN_n
 !     ###########################
 INTERFACE
-      SUBROUTINE GET_VAR_TOWN_n(HPROGRAM,KI,PQS)
+      SUBROUTINE GET_VAR_TOWN_n(HPROGRAM,KI,PQS,PZ0,PZ0H)
 !
 CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
 INTEGER,              INTENT(IN)     :: KI      ! number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
 !
 END SUBROUTINE GET_VAR_TOWN_n
 !

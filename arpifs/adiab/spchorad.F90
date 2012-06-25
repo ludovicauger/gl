@@ -8,8 +8,9 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,LSPT     ,&
  & NSMAX    ,NUMP    ,NS3D  
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV
+USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
- & RDISP    ,RCORDIT  ,RDHI     ,LSTRHD   ,TDT
+ & RDISP    ,RDSVOR  ,RDSDIV  ,RDHS     ,RCORDIT  ,RDHI     ,LSTRHD   ,TDT
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,&
  & RLAPDI   ,RLAPIN  
 USE YOMNUD   , ONLY : LNUDG
@@ -66,6 +67,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!        F. Vana 13-Jan_2009 : supported diffusion when LSLHD (not yet for NH)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -85,9 +87,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPTALLG(:,:)
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPXTG(:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
 
 INTEGER(KIND=JPIM) :: IJSE, ILEV0, ILL, IM, IN, IS0, INUM_GFL0, INUM_THE0,&
- & JLEV, JLEVG, JMLOC, JN, JSP, JGFL  
+ & JLEV, JLEVG, JMLOC, JN, JSP, JGFL, IVTHS
 
 REAL(KIND=JPRB) :: ZLAPDI, ZLAPIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -139,6 +143,78 @@ IF (NCONF == 1&
       IF (LSTRHD) THEN
 
 !           2.1  Diffusion when stretching.
+
+        IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+
+          ! * Additional diffusion
+          !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
+          !   the following one: VOR,DIV
+
+          ! * First compute the number of prognostic variables on which the HDS
+          !   diffusion is applied (currently IVTHS=(ILL/NFLEVL) is between 0 and 2).
+          !   This piece of code must remain consistent with the equivalent one done
+          !   in SUHDU and SUALDYNB.
+          IVTHS=0
+          IF (LSLHD_W) IVTHS=IVTHS+2
+          ILL=IVTHS*NFLEVL
+
+          ! * Allocate ZSPX_HDS,ZSPY_HDS, then fill them with zeros.
+          ALLOCATE(ZSPX_HDS(ILL,0:NSMAX,2))
+          ALLOCATE(ZSPY_HDS(ILL,0:NSMAX,2))
+          ZSPX_HDS(:,:,:)=0.0_JPRB
+          ZSPY_HDS(:,:,:)=0.0_JPRB
+
+          DO JMLOC=1,NUMP
+
+            IM=MYMS(JMLOC)
+
+            DO JN=IM,NSMAX
+              IJSE=NASM0(IM)+2*(JN-IM)
+              ! * Vor,Div.
+              ZLAPDI=RLAPDI(JN)
+              DO JLEV=1,NFLEVL
+                ZSPY_HDS(JLEV       ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPDI
+                ZSPY_HDS(JLEV       ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPDI
+                ZSPY_HDS(JLEV+NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPDI
+                ZSPY_HDS(JLEV+NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPDI
+              ENDDO
+            ENDDO
+
+            IS0=NSE0L(JMLOC)
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+             & ZSPY_HDS(1,IM,1),ZSPX_HDS(1,IM,1))  
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&
+             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+             & ZSPY_HDS(1,IM,1),ZSPX_HDS(1,IM,1))  
+
+            IF (IM > 0) THEN
+              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+               & ZSPY_HDS(1,IM,2),ZSPX_HDS(1,IM,2))  
+              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&
+               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+               & ZSPY_HDS(1,IM,2),ZSPX_HDS(1,IM,2))  
+            ENDIF
+
+            DO JN=IM,NSMAX
+              IJSE=NASM0(IM)+2*(JN-IM)
+              ! * Vor,Div.
+              ZLAPIN=RLAPIN(JN)
+              DO JLEV=1,NFLEVL
+                PSPVOR(JLEV,IJSE  )=ZSPX_HDS(JLEV         ,JN,1)*ZLAPIN
+                PSPVOR(JLEV,IJSE+1)=ZSPX_HDS(JLEV         ,JN,2)*ZLAPIN
+                PSPDIV(JLEV,IJSE  )=ZSPX_HDS(JLEV+  NFLEVL,JN,1)*ZLAPIN
+                PSPDIV(JLEV,IJSE+1)=ZSPX_HDS(JLEV+  NFLEVL,JN,2)*ZLAPIN
+              ENDDO
+            ENDDO
+            
+          ENDDO
+
+          DEALLOCATE(ZSPX_HDS)
+          DEALLOCATE(ZSPY_HDS)
+
+        ENDIF
 
 !       * The order in ZSPX, ZSPY and also in RHDI is assumed to be the
 !         following one for hydrostatic model:
@@ -325,6 +401,14 @@ IF (NCONF == 1&
                  & RDITG(JLEVG,IN)/(1.0_JPRB+TDT*RDITG(JLEVG,IN))  
               ENDDO
             ENDIF
+          ENDIF
+          IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+            ! * Additional diffusion 
+!CDIR NODEP
+            DO JLEV=1,NFLEVL
+              PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+TDT*RDSVOR(JLEV,IN))
+              PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+TDT*RDSDIV(JLEV,IN))
+            ENDDO
           ENDIF
           DO JLEV=1,NFLEVL
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+TDT*RDIVOR(JLEV,IN))

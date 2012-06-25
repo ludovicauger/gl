@@ -1,7 +1,6 @@
 SUBROUTINE GPVCMUS(KPROMA,KD,KF,KFLEV,&
  & PRCORIC,PGNORDL,PGNORDM,PVCASRSF,PUF,PVF,&
- & PVCMUSF,&
- & CDLOCK)  
+ & PVCMUSF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -66,10 +65,6 @@ USE YOMCST   , ONLY : RA       ,RG
 !        OUTPUT :
 !           PVCMUSF   - "mu_s" on layers.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -92,6 +87,7 @@ USE YOMCST   , ONLY : RA       ,RG
 !     --------------
 !        Original: AUGUST 2000.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -107,7 +103,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSF(KPROMA,KFLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -119,18 +114,8 @@ REAL(KIND=JPRB) :: ZKENE(KPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPVCMUS') CALL ABOR1('GPVCMUS: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Computation of "mu_s" on layers:
 

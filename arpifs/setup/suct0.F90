@@ -164,6 +164,7 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
 !   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   23-Oct-2008 R. El Khatib CFPATH now a directory ending with a '/'
 !   K. Yessad (Sep 2008): prune conf 951.
 !   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
 ! End Modifications
@@ -374,7 +375,7 @@ IF (LECMWF) THEN
   LSMSSIG =.FALSE.
   LFBDAP=.FALSE.
   LNF   =.TRUE.
-  CFPATH='ICMSH'
+  CFPATH='./ '
   CFCLASS='rd'
   IF (ABS(NCONF)/100 == 8) THEN
     CTYPE='sg'
@@ -585,7 +586,7 @@ ELSE
   LGRBOP=.FALSE.
   LNF   =.TRUE.
   NCYCLE=0
-  CFPATH='ICMSH'
+  CFPATH='./ '
   CFCLASS='rd'
   IF (ABS(NCONF)/100 == 8) THEN
     CTYPE='sg'

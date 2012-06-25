@@ -38,23 +38,20 @@ SUBROUTINE CPG_DIA( &
  & PFCQRNG, PFCQSNG,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PDHCV, PDRNSHF, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PDHCV, PDRNSHF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCT0   , ONLY : LVERCOR, LAROME, NSTOP
+USE YOMCT0   , ONLY : LVERCOR  ,LAROME   ,NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  ,NPROMDLW ,&
  & NPROMDLR ,NPROMNH
-USE YOMLDDH  , ONLY : LSDDH, LONLYVAR, LFLEXDIA
+USE YOMLDDH  , ONLY : LSDDH    ,LFLEXDIA
 USE YOMINI   , ONLY : LINITER
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUN
-USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LPROCLD, L3MT, LSTRAPRO
+USE YOMPHY   , ONLY : LMPHYS
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMCFU   , ONLY : LCUMFU
 USE YOM_YGFL , ONLY : YGFL,YQ, YL, YI, YA, YO3
@@ -62,13 +59,12 @@ USE YOMPPC   , ONLY : LMOVPH
 USE YOMDPHY  , ONLY : NTSSG
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMXFU   , ONLY : LXFU
-USE YOMARAR  , ONLY : NGPAR, MVQS, MVTS
-USE YOMARPHY , ONLY : LMPA, LMICRO, LKFBCONV  
+USE YOMARAR  , ONLY : NGPAR    ,MVQS     ,MVTS
+USE YOMARPHY , ONLY : LMPA
 USE YOMMCC   , ONLY : NFRCPL
 USE YOMLUN   , ONLY : NULOUT
-USE OML_MOD   , ONLY : OML_MY_THREAD
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
-USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX,RESET_DDHFLEX
+USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,RESET_DDHFLEX
 
 !**** *CPG_DIA* - Grid point calculations: diagnostics.
 
@@ -281,11 +277,6 @@ USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX,RESET_DDHFLEX
 !                    pre-initialised with zeros.
 !        PDRNSHF   : Derivative of non solar surface fluxes
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -334,6 +325,7 @@ USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX,RESET_DDHFLEX
 !                           3D radiative clouds in XFU and CFU diagnostics
 !   04-Mar-2008 Y. Seity  Cleaning MTS pictures (IR and WV) replaced by Fullpos
 !   01-Oct-2008 O.riviere Introduction of new data flow for DDH
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -344,7 +336,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDDHI(NPROMA) 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
@@ -523,12 +515,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCQRNG(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCQSNG(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDRNSHF(NPROMM)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILEVCO, JLEV,  JROF, JCV
-INTEGER(KIND=JPIM) :: ITHREAD
+INTEGER (KIND=JPIM) :: IPOS
 
 LOGICAL :: LLDYN, LLPHY
 LOGICAL :: LLCALL_CUMCPLDM,LLCALL_CPCFU,LLCALL_CPXFU,LLCALL_WMCUM
@@ -562,9 +553,8 @@ REAL(KIND=JPRB) :: ZQS(NPROMA)
 REAL(KIND=JPRB) :: ZTSOL(NPROMA) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
 !     ------------------------------------------------------------------
-INTEGER (KIND=JPIM) :: IPOS
+
 !#include "posinsub.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -579,16 +569,9 @@ INTEGER (KIND=JPIM) :: IPOS
 #include "gprh.intfb.h"
 #include "wmcum.intfb.h"
 
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DIA',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_DIA') CALL ABOR1('CPG_DIA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 IPOS=1
@@ -645,8 +628,6 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
      & PVORT0, PUT0L, PVT0L,&
      & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-    ! & PTT0L, PTT0M,ZERO ,ZERO,&
-    ! & PTT0L, PTT0M,ZQMPL, ZQMPM, & 
      & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
      & PRE0L, PRE0M, PRE0F, PRE0,&
      & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
@@ -656,8 +637,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & ZQLI,ZQICE,PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
      & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
      & PGFL, &
-     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
-     & 'CPDYDDH')  
+     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV)
 
   ELSE
 
@@ -674,13 +654,6 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
       ENDIF
       LLPHY=.TRUE.
     ENDIF
-    !IF ((LCONDWT.AND.LPROCLD).OR.(L3MT.OR.LSTRAPRO) ) THEN
-    !  PQLI (KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YL%MP)
-    !  PQICE(KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YI%MP)
-    !  ! ZQLI and ZQICE are adjustet for AROME to GFL values before.
-    !  ZQLI(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YL%MP)
-    !  ZQICE(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YI%MP)
-    !ENDIF
 
     IF (LMPA) THEN
       ZQS(1:NPROMA) =  PGPAR(1:NPROMA,MVQS)
@@ -704,7 +677,6 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & PDIVT0, PDIVP0, PUT0, PVT0, PTT0, PGFL(1,1,YQ%MP), PKENE0,&
      & PVORT0, PUT0L, PVT0L,&
      & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-    ! & PTT0L, PTT0M,ZQMPL, ZQMPM, & 
      & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
      & PRE0L, PRE0M, PRE0F, PRE0,&
      & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
@@ -716,8 +688,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & PGFL(1,1,YL%MPL),PGFL(1,1,YL%MPM),&
      & PGFL(1,1,YI%MPL),PGFL(1,1,YI%MPM),&
      & PGFL, &
-     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV,&
-     & 'CPDYDDH')  
+     & ZUZGEO, ZVMGEO, PDHCV, ZENTRA, ZENTRV)
   
 !CALL POSINSUB('CPG_DIA',IPOS)
     ! * COMP. OF PHYS. FIELDS AND SURFACE FLUXES
@@ -731,7 +702,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PWP,PWS,PTT0,PITM,&
        & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
        & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
-       & PFRSODS,PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
+       & PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&
        & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV,&
        & PCT,&
        & PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, PFLWSP,&
@@ -744,8 +715,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PFPEVPSL,PFPEVPSN,PFPEVPCL,PFPEVPCN,&
        & PFCQRNG, PFCQSNG,&
        & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
-       & PDHCV,ZDHCS,&
-       & 'CPPHDDH')  
+       & PDHCV,ZDHCS)
     ENDIF
 
     IF(LMPHYS.AND.LMPA) THEN
@@ -759,8 +729,6 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
           ENDDO
         ENDDO
       ENDIF
-
-
 
     ENDIF
 
@@ -872,18 +840,12 @@ ENDIF
 
 IF(LLCALL_CUMCPLDM) THEN  
   ILEVCO=NFLEVG
-  CALL CUMCPL (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
-   & ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),&
-   & ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),&
-   & PFRTH,PFRSO,&
-   & PFCLL,PFCLN,PFCS,&
-   & PFEVL,PFEVN,&
+  CALL CUMCPL(ILEVCO,KST,KEND,KSTGLO,NTSSG,&
+   & ZSTRTU(1,NFLEVG),ZSTRTV(1,NFLEVG),&
+   & PFRTH,PFRSO,PFCLL,PFCLN,PFCS,PFEVL,PFEVN,&
    & PFPLCL(1,NFLEVG),PFPLCN(1,NFLEVG),&
    & PFPLSL(1,NFLEVG),PFPLSN(1,NFLEVG),&
-   & PRUISS,PRUISP,PFRTHDS,&
-   & PWP,PTCLS,PSNS,PTSOL,&
-   & PDELP0(1,1),PUT0,PVT0, PGFL(1,1,YQ%MP),&
-   & PDRNSHF, PALB, 'CUMCPL')
+   & PRUISS,PRUISP,PTSOL,PDRNSHF,PALB)
 ENDIF
 
 !*    2.5   INTERFACE FOR INSTANTANEOUS FLUXES
@@ -899,12 +861,15 @@ IF (LLCALL_CPXFU) THEN
    & PCLPH,  ZUGST,  ZVGST,  PFEVV,    PFTR,PRUISL)
 ENDIF
 
-!------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+!*       3.    RESETS DDH FLEXIBLE STRUCTURES:
+!              -------------------------------
+
 ! resets ddh flexible structures if call only to phys
 
 IF( (CDCONF=='X') .AND. LFLEXDIA) CALL RESET_DDHFLEX
 
-
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG_DIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_DIA

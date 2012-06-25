@@ -93,33 +93,15 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
-!*    3.      Uniform field is prescribed
-!             ---------------------------
+!*    3.      Read from file
+!             --------------
 !
 !
-IF (PUNIF/=XUNDEF) THEN
-!
-!*    3.1     Use of the presribed field
-!             --------------------------
-!
-  ZFIELD(:) = PUNIF
-!
-!*    3.2     No data
-!             -------
-!
-ELSEIF (LEN_TRIM(HFILE)==0) THEN
-  WRITE(ILUOUT,*) ' '
-  WRITE(ILUOUT,*) '***********************************************************'
-  WRITE(ILUOUT,*) '* Error in PGD field preparation of field : ', HFIELD
-  WRITE(ILUOUT,*) '* There is no prescribed value and no input file          *'
-  WRITE(ILUOUT,*) '***********************************************************'
-  WRITE(ILUOUT,*) ' '
-  CALL ABOR1_SFX('PGD_FIELD: NO PRESCRIBED VALUE NOR INPUT FILE FOR '//HFIELD)
-!
+IF (LEN_TRIM(HFILE)/=0) THEN
+!        
 !-------------------------------------------------------------------------------
-ELSE
 !
-!*    3.      Averages the field
+!*    4.      Averages the field
 !             ------------------
 !
   ALLOCATE(NSIZE     (NL))
@@ -158,10 +140,29 @@ ELSE
 !*    5.      Interpolation if some points are not initialized (no data for these points)
 !             ------------------------------------------------
 !
-  CALL INTERPOL_FIELD(ILUOUT,NSIZE,ZFIELD(:),HFIELD)
+  CALL INTERPOL_FIELD(ILUOUT,NSIZE,ZFIELD(:),HFIELD,PDEF=PUNIF)
 !
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
+!
+!-------------------------------------------------------------------------------
+!
+ELSEIF (PUNIF/=XUNDEF) THEN
+!
+!*    3.1     Use of the presribed field
+!             --------------------------
+!
+  ZFIELD(:) = PUNIF
+!
+ELSE
+!
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) '* Error in PGD field preparation of field : ', HFIELD
+  WRITE(ILUOUT,*) '* There is no prescribed value and no input file          *'
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) ' '
+  CALL ABOR1_SFX('PGD_FIELD: NO PRESCRIBED VALUE NOR INPUT FILE FOR '//HFIELD)
 !
 END IF
 !-------------------------------------------------------------------------------

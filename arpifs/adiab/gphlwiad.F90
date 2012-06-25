@@ -1,5 +1,5 @@
 SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
- & PLNPR5,PALPH5,PLNPR0,PALPH0,PWW0,CDLOCK)  
+ & PLNPR5,PALPH5,PLNPR0,PALPH0,PWW0)  
 
 !**** *GPHLWIAD* - to half-levels interpolation weights for
 !                  adjoint model
@@ -43,6 +43,7 @@ SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
 !        Modified 02-07-02 by C. Fischer : remove pww5 computation + intents
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      20-Mar-2006 Cleaning + optimisation
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +66,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWW0(KPROMA,NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ----------------------------------------------------------------------
 
@@ -74,19 +74,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPHLWIAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLWIAD') CALL ABOR1('GPHLWIAD: BAD NUMBER OF ARGUMENTS!')
-
-!     ----------------------------------------------------------------------
 
 DO JROF=KPROF,KSTART,-1
   !* Bottom half level:

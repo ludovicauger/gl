@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF)
-!     ######################################################
+      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
+!     ######################################################################
 !
 !!****  *GET_VAR_NATURE_n* - routine to get variables defined only over nature
 !!
@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2006
+!       M. Jidane   08/2008 Z0 and Z0H recovery from nature tiles
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -36,7 +37,7 @@
 USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,    ONLY   : XUNDEF
 !
-USE MODD_DIAG_ISBA_n,      ONLY   : XAVG_QS, LSURF_VARS, XAVG_Z0EFF, LCOEF
+USE MODD_DIAG_ISBA_n,      ONLY   : XAVG_QS, LSURF_VARS, XAVG_Z0EFF, LCOEF, XAVG_Z0, XAVG_Z0H
 USE MODD_DIAG_MISC_ISBA_n, ONLY   : XAVG_PSNG, XAVG_PSNV, LSURF_MISC_BUDGET
 !
 IMPLICIT NONE
@@ -50,6 +51,8 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNG    ! snow fraction over ground
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNV    ! snow fraction over vegetation
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0EFF  ! effective roughness length (z0v+z0rel)
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
 !
 !
 !*       0.2   Declarations of local variables
@@ -77,8 +80,12 @@ ENDIF
 !
 IF (LCOEF) THEN
    PZ0EFF   = XAVG_Z0EFF
+   PZ0      = XAVG_Z0      
+   PZ0H     = XAVG_Z0H
 ELSE
    PZ0EFF   = XUNDEF
+   PZ0      = XUNDEF      
+   PZ0H     = XUNDEF
 ENDIF
 !
 !==============================================================================

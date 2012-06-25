@@ -5,9 +5,7 @@ SUBROUTINE GP_SPVAD( &
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
  & PRE0,PRE0L,PRE0M,PRE9,&
  ! - INPUT-TRAJECTORY ---------------------------------------------------
- & PSPT5L,PSPT5M,PRE5,PRE95,&
- ! - INPUT-TEST ---------------------------------------------------------
- & CDLOCK)  
+ & PSPT5L,PSPT5M,PRE5,PRE95)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
@@ -45,11 +43,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   PRE5               : cf. PRE0.
 !   PRE95              : cf. PRE9.
 
-!   INPUT-TEST:
-!   -----------
-!   CDLOCK             : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
 ! Externals
 ! ---------
 
@@ -69,6 +62,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !      Dec-2003 K. Yessad  mult/div by GM has moved in GPMPFC_GMVS.
 !   09-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -89,7 +83,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMA,0:NFLEVG) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -98,17 +91,7 @@ LOGICAL :: LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_SPVAD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GP_SPVAD') CALL ABOR1('GP_SPVAD: BAD NUMBER OF ARGUMENTS!')
-
 !     ------------------------------------------------------------------
 
 IF (.NOT.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)) THEN

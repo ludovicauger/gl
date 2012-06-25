@@ -5,8 +5,7 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
  & PRES0,PRDELP,PKAP,&
  & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
  & PB2,&
- & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5,&
- & CDLOCK)  
+ & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5)
 
 !**** *CPEULDYNTL* - tangent linear dynamic grid point calculations
 !                    for Eulerian model.
@@ -115,6 +114,7 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 !    routine CPEULDYN and rename it into CPEULDYNTL. 
 !   M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -168,7 +168,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -200,11 +199,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPEULDYNTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF (LHOOK) CALL DR_HOOK('CPEULDYNTL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'CPEULDYNTL') CALL ABOR1('CPEULDYNTL: BAD NUMBER OF ARGUMENTS!')
 
 IF (NDPSFI == 1) THEN
   CALL ABOR1(' CPEULDYNTL: NDPSFI=1 not yet coded in EUL TL model')

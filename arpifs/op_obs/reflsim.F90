@@ -13,7 +13,7 @@ USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN  ,ONLY : NULOUT
 USE YOMANCS ,ONLY : RMDI, RDEGREES ! 180/PI
 USE YOMDB   
-USE YOMINTGT,   ONLY : INTGTRAP 
+!USE YOMINTGT,   ONLY : INTGTRAP 
 USE YOMCLMICST, ONLY : MOMG
 IMPLICIT NONE
 
@@ -33,7 +33,7 @@ REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),DIMENSION(KDLEN,0:NFLEVG) :: ZREFL,ZLBDA,ZREFL_MELT_CONV
 REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
-REAL(KIND=JPRB) :: ZDTHETA ! beamwidth
+REAL(KIND=JPRB) :: ZDTHETA, fcintgtrap ! beamwidth
 REAL(KIND=JPRB) :: ZINTEXP ! intermediate variable
 REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level 
 !(could have more dimensions for parallelization purposes) can be suppressed 
@@ -321,7 +321,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !**********
 ! use new function from module YOMINTGT
 !*
-       PXPP(JLEN,JCOUNT,1) = INTGTRAP(ZWKGEOPF5(:)/RG,ZWKREFL(:)* &
+       PXPP(JLEN,JCOUNT,1) = fcintgtrap(ZWKGEOPF5(:)/RG,ZWKREFL(:)* &
           &  EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
           &  IMAX-IMIN+1)
 !*
@@ -343,7 +343,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !************
 ! use new function from module YOMINTGT
 !*
-            ZINTEXP = INTGTRAP(ZWKGEOPF5(:)/RG,                       &
+            ZINTEXP = fcintgtrap(ZWKGEOPF5(:)/RG,                       &
                &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
                &   IMAX-IMIN+1)
 !*

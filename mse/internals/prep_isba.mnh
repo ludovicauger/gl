@@ -42,14 +42,16 @@ USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,   &
                             XBIOMASS_LAST,XBIOMASSTR_LAST, &
                             XBSL_INIT_NITRO,NPATCH, XWSAT, &
                             XWG, XWGI, CISBA, XTG, LCANOPY,&
-                            LFLOOD, XZ0_FLOOD
+                            LFLOOD, XZ0_FLOOD, XPATCH
 !
+USE MODD_CSTS,        ONLY : XTT
 USE MODD_SNOW_PAR,    ONLY : XZ0SN
+USE MODD_ISBA_PAR,    ONLY : XWGMIN
 !
 USE MODD_ISBA_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
-USE MODD_CO2V_PAR,   ONLY : XANFMINIT
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_PREP,       ONLY : XZS_LS
+USE MODD_CO2V_PAR,    ONLY : XANFMINIT
+USE MODD_SURF_PAR,    ONLY : XUNDEF
+USE MODD_PREP,        ONLY : XZS_LS
 !
 USE MODN_PREP_ISBA
 USE MODE_POS_SURF
@@ -121,6 +123,18 @@ CALL CLEAN_PREP_OUTPUT_GRID
 !
 !*      3.    Physical limitation: 
 !
+! If whole ice reservoir is empty (grib from ecmwf case) and surface temperature is
+! lower than -10°C, then ice content is maximum and water content minimum
+!
+DO JP=1,NPATCH
+   IF (ALL(XWGI(:,:,JP)==0.)) THEN
+      WHERE(XTG(:,:,JP) < XTT-10.)
+         XWGI(:,:,JP) = XWSAT(:,:)
+         XWG (:,:,JP) = 0.
+      END WHERE
+   ENDIF
+ENDDO
+!
 ! No ice for force restore third layer:
 IF (CISBA == '3-L') THEN
    DO JP=1,NPATCH
@@ -137,6 +151,7 @@ DO JP=1,NPATCH
       XWGI(:,:,JP) = XWSAT(:,:) - XWG(:,:,JP)
    END WHERE
 ENDDO
+!
 !-------------------------------------------------------------------------------------
 !
 !*      3.     Vertical interpolations of all variables
@@ -214,7 +229,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LCANOPY = LISBA_CANOPY
-IF (LCANOPY) CALL PREP_ISBA_CANOPY(XTG(:,1,1))
+IF (LCANOPY) CALL PREP_ISBA_CANOPY(XTG,XPATCH)
 !
 !-------------------------------------------------------------------------------------
 !

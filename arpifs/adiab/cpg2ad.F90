@@ -1,6 +1,6 @@
-SUBROUTINE CPG2AD(CDCONF,KNUMB,KSTGLO,KSLB1,KSLB2,&
+SUBROUTINE CPG2AD(CDCONF,KNUMB,&
  & PB1,PB2,PGMV,PGMVS,&
- & PRCORI,PGM,PRATATH,PRATATX,PGOMVRL,PGOMVRM,&
+ & PRCORI,PGM,PRATATH,PRATATX,&
  & POROG,POROGL,POROGM,&
  & PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
  & PSPT0,PSPT0L,PSPT0M,&
@@ -22,11 +22,7 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,MSLB1U0  ,&
  & MSLB1V0  ,MSLB1SP0 ,MSLB1UR0 ,MSLB1VR0  
-USE PTRSLB15  , ONLY : MSLB1U95 ,&
- & MSLB1V95 ,MSLB1SP95,MSLB1U05 ,MSLB1V05 ,MSLB1SP05,&
- & MSLB1UR05,MSLB1VR05  
-USE PTRSLB2  , ONLY : MSLB2USI ,&
- & MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLB2URL5,MSLB2VRL5  
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2URL ,MSLB2VRL
 USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 
 !**** *CPG2AD* - Grid point calculations, 2-D model - adjoint.
@@ -45,17 +41,12 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        CDCONF    : configuration of work                       (I)
 !        KNUMB     : number of elements of arrays for which
 !                    computations are performed (MP version)     (I)
-!        KSTGLO    : global offset (MP version)                  (I)
-!        KSLB1     : third dimension (number of buffers) for PB1 (I)
-!        KSLB2     : third dimension (number of buffers) for PB2 (I)
 !        PB1       : Buffer for interpolations                   (I)
 !        PB2       : Buffer for t+dt quantities                  (I)
 !        PRCORI    : Coriolis parameter                          (I)
 !        PGM       : Mapping factor                              (I)
 !        PRATATH   : First curvature term                        (I)
 !        PRATATX   : Second curvature term                       (I)
-!        PGOMVRL   : Zonal component of 2*Omega*vec*r            (I)
-!        PGOMVRM   : Meridional component of 2*Omega*vec*r       (I)
 !        POROG     : Orography                                   (I/O)
 !        POROGL    : Zonal component of orography derivative     (I/O)
 !        POROGM    : Meridian component of orography derivative  (I/O)
@@ -138,15 +129,13 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        Modified 03-2002  J.Vivoda  interface to SC2...9 routines
 !        Modified 02-09-30 by P. Smolikova (iterface to SC2...9 for d4 in NH)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSLB1 ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
@@ -155,8 +144,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
-REAL(KIND=JPRB)                  :: PGOMVRL(NPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGOMVRM(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
@@ -382,23 +369,16 @@ IF(LLSHW)THEN
 !*        3.2  SEMI-LAGRANGIAN SCHEME.
 
     CALL LACDYNSHWAD(CDCONF,NPROMA,IST,IEND,ZDT,&
-     & PUT9,PVT9,PSPT9L,PSPT9M,&
-     & PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M,&
-     & PUT5,PVT5,PSPT5,PDIVT5,PSPT5L,PSPT5M,&
-     & PGM,PRCORI,PGOMVRL,PGOMVRM,POROG,POROGL,POROGM,&
+     & PUT9,PVT9,PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M,&
+     & PSPT5,PDIVT5,&
+     & PGM,PRCORI,POROG,POROGL,POROGM,&
      & ZSPNLT9,&
      & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1SP9),&
      & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1SP0),&
      & PSPT1,&
      & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),&
      & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),&
-     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),&
-     & PB1(1,MSLB1U95),PB1(1,MSLB1V95),&
-     & PB1(1,MSLB1SP95),PB1(1,MSLB1U05),&
-     & PB1(1,MSLB1V05),PB1(1,MSLB1SP05),&
-     & PB1(1,MSLB1UR05),PB1(1,MSLB1VR05),&
-     & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),&
-     & 'LACDYNSHWAD')  
+     & PB2(1,MSLB2URL),PB2(1,MSLB2VRL))
 
   ENDIF
 
@@ -478,9 +458,7 @@ ENDDO
 !*       2.2   TIME FILTER (PART 2).
 
 IF (.NOT.LTWOTL) THEN
-  CALL GPTF2AD(IST,IEND,LLRSTEP,&
-   & PGMV,PGMVS,ZDUM,&
-   & 'GPTF2AD')  
+  CALL GPTF2AD(IST,IEND,LLRSTEP,PGMV,PGMVS,ZDUM)
 ENDIF
 
 !     ------------------------------------------------------------------

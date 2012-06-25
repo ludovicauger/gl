@@ -47,6 +47,7 @@ SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
 !        Modified : 07-10-03 R. Radu optional spectral nudging 
 !        Modified : 07-12-18 M. Deque isotropic spectral nudging
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!        F. Vana  13-Jan-2009: better treatment for LSLHD_STATIC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,13 +58,13 @@ USE YOMDIM   , ONLY : NFLEVG   ,LSPT     ,NS3D     ,NFD2D    ,NFLEVL   ,&
  & NDGLG    ,NDLON
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
+USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : NPME     ,MVALUE
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YQ_NL
-USE YOMCT3   , ONLY : LSPC_FROM_DI ,NSTEP
+USE YOMCT3   , ONLY : NSTEP
 USE YEMCT0   , ONLY : LESPCPL
 USE YEMCT3   , ONLY : LESWLS   ,EWB1     ,EWB2
 USE YEMSPCPL , ONLY : NEDLSTSP ,GT3SPBUF ,NEFRSPCPL ,NEK0 ,NEK1,&
@@ -284,8 +285,8 @@ IF (CDCONF == 'A') THEN
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
       PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
     ENDDO
-    IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
-      ! * Additional diffusion done in the direct integration only.
+    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+      ! * Additional diffusion
       DO JLEV=1,NFLEVG
 !cdir nodep
         PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP))
@@ -317,14 +318,14 @@ IF (CDCONF == 'A') THEN
            & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
         ENDDO
       ENDIF
-      IF (LSLHD_SVD.AND.LSPC_FROM_DI) THEN
+      IF (LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
       ! * Additional diffusion of VD done in the direct integration only.
         DO JLEV=1,NFLEVG
 !cdir nodep
           PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
-      IF (LNHX.AND.LSLHD_SVD.AND.LSPC_FROM_DI) THEN
+      IF (LNHX.AND.LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
         ! * Additional diffusion of aux VD done in the direct integration only.
         DO JLEV=1,NFLEVG
 !cdir nodep

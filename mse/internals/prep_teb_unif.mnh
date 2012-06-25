@@ -24,7 +24,6 @@ SUBROUTINE PREP_TEB_UNIF(KLUOUT,HSURF,PFIELD)
 !!------------------------------------------------------------------
 !
 !
-USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF,               &
                             XWS_ROOF, XWS_ROAD, XTS_ROAD, XTS_ROOF, XTS_WALL, &

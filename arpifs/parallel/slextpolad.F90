@@ -1,15 +1,12 @@
-SUBROUTINE SLEXTPOLAD(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1,&
- & KDGLG,KDGSAG,KDGENG,KDGSAL,KDGENL,KLOENG,&
- & KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
- & KFIXFLD,KMASK1,KMASK2,&
- & KFLDSLB,PB1A,PARSLB)  
+SUBROUTINE SLEXTPOLAD(KSLWIDE,&
+ & KASLB1,KDGSAG,KDGENG,KDGSAL,KDGENL,KFLDSLB,KSLSTA,KSLONL,KSLOFF,&
+ & KDGLG,KLOENG,KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
+ & PARSLB,PB1A,KMASK1)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMASK  , ONLY : LSLONDEM
-
-#ifdef DOC
 
 !****-------------------------------------------------------------------
 !**** *SLEXTPOLAD* - Communication for horizontal interpolations: 
@@ -29,21 +26,19 @@ USE YOMMASK  , ONLY : LSLONDEM
 
 !        Explicit arguments :
 !        --------------------
-!        INPUT:
 !        - KSLWIDE    : number of rows the model lagged part runs behind.
+!        - KASLB1     : local inner dimension of interpolation buffer.
+!        - KDGSAG     : Global version of KDGSA
+!        - KDGENG     : Global version of KDGEN
+!        - KDGSAL     : Local version of KDGSA , always 1
+!        - KDGENL     : No. of latitude rows for which this process has grid points
+!        - KFLDSLB    : number of fields.
 !        - KSLSTA     : interpolation buffer start position of grid columns
 !                       on latitudes.
 !        - KSLONL     : interpolation buffer number of grid column on latitudes.
 !        - KSLOFF     : interpolation buffer offset to start of each row in
 !                       the interpolation buffer.
-!        - KASLB1     : local inner dimension of interpolation buffer.
-!        - KFLDSLB    : number of fields.
-!        - PARSLB     : parity for extra-polar calculations.
 !        - KDGLG      : number of latitude rows
-!        - KDGSAG     : Global version of KDGSA
-!        - KDGENG     : Global version of KDGEN
-!        - KDGSAL     : Local version of KDGSA , always 1
-!        - KDGENL     : No. of latitude rows for which this process has grid points
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
 !                        i.e. kfrstloff=kfrstlat(my_region_ns)-1
@@ -51,12 +46,9 @@ USE YOMMASK  , ONLY : LSLONDEM
 !                        it is kfrstlat(my_region_ns)
 !        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
 !                        it is klstlat(my_region_ns)
-!        - KFIXFLD    : description of 'fixed' fields (not used)
-!        - KMASK2     : Mask2 for on demand-comms (not used)
-
-!        INPUT/OUTPUT:
-!        - KMASK1     : Mask1 for on demand-comms (updated)
+!        - PARSLB     : parity for extra-polar calculations.
 !        - PB1A       : fields to be computed at the extra-polar latitudes.
+!        - KMASK1     : Mask1 for on demand-comms (updated)
 
 !        Implicit arguments :
 !        --------------------
@@ -64,7 +56,7 @@ USE YOMMASK  , ONLY : LSLONDEM
 !     Externals.
 !     ----------
 !      None.
-!      Is called by SCAN2MAD.
+!      Is called by SCAN2MAD and CALL_SL_AD.
 
 !     Method.
 !     -------
@@ -85,14 +77,12 @@ USE YOMMASK  , ONLY : LSLONDEM
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !       99-06-21  Remove !OCL SCALAR  D.SALMOND
 !       02-10-01  G.Mozdzynski     support for radiation on-demand comms
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       K.Yessad (Dec 2008) Cleanings
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAG 
@@ -108,23 +98,25 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLOENG(KDGSAG:KDGENG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KYFRSTACTLAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KYLSTACTLAT 
-INTEGER(KIND=JPIM)               :: KFIXFLD(2) ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK1(KASLB1+4) 
-INTEGER(KIND=JPIM)               :: KMASK2(KASLB1+4) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
-!     INPUT/OUTPUT:
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK1(KASLB1+4) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IEND, IGLGLO, IGLLOC, IGLSGLO, IGLSLOC, ILFB,&
- & ILPT, ILSB, IPT, IPTF, IST, JFLD, JGLLOC, &
- & JLP  
+ & ILPT, ILSB, IPT, IPTF, IST, JFLD, JGLLOC, JLP  
 
 LOGICAL :: LLNOR, LLSUD
-INTEGER(KIND=JPIM) :: JLEN, JOFF
+INTEGER(KIND=JPIM) :: ILEN, JOFF
 INTEGER(KIND=JPIM),ALLOCATABLE :: IPTA(:), IPTFA(:), I_LPTA(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',0,ZHOOK_HANDLE)
-JLEN=1
+!     ------------------------------------------------------------------
+
+ILEN=1
 
 !     ** Search through all latitudes within halo region.
 
@@ -155,14 +147,14 @@ DO JGLLOC=ILSB,ILFB
   LLSUD=(IGLGLO >= KDGLG+1).AND.(IGLGLO <= KDGENG)
   IF (LLNOR.OR.LLSUD) THEN
     IGLLOC=IGLGLO-KFRSTLOFF
-    JLEN=MAX(JLEN,KSLONL(IGLLOC))
+    ILEN=MAX(ILEN,KSLONL(IGLLOC))
   ENDIF
 ENDDO
 CALL GSTATS(1815,1)
 
-ALLOCATE(IPTA(JLEN))
-ALLOCATE(I_LPTA(JLEN))
-ALLOCATE(IPTFA(JLEN))
+ALLOCATE(IPTA(ILEN))
+ALLOCATE(I_LPTA(ILEN))
+ALLOCATE(IPTFA(ILEN))
 
 !     ** Fix extra data required that has not been communicated:
 !        1) pole mimics from core data.

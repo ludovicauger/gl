@@ -95,7 +95,7 @@ REAL                     :: XRM_COAST   ! limit of coast coverage under which
 LOGICAL                  :: GEUNEW   ! flag to use new version of map on
                                         !Europe                                        
 
-NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, LRM_TOWN
+NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, LRM_TOWN, XRM_COAST
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations

@@ -33,6 +33,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -72,9 +73,8 @@ END IF
 
 IF (CFILETYPE=='LFI') THEN
   CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='LFA') THEN
-  print*, 'ajouter la routine pour lire un logique dans un LFA'
-  STOP
+ELSEIF (CFILETYPE=='FA') THEN
+  CALL READ_SURFL0_FA(HREC,OFIELD,KRESP,HCOMMENT)
 END IF
 !
 CALL ERROR_READ(NLUOUT,HREC,KRESP)

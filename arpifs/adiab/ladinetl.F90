@@ -1,5 +1,5 @@
 SUBROUTINE LADINETL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,&
- & KBUFP,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,&
  & PGESLO,PGNORDL,PGNORDM,PINDX,PINDY,&
  & PURL0,PVRL0,PURL,PVRL,&
  & PUL0,PVL0,PCL0,PUL9,PVL9,PCL9,&
@@ -11,17 +11,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
- & NDGUNG   ,NDGUXG   ,NDLUNG    ,NDLUXG    ,NDGSAH   ,&
- & NDGENH  
-USE YOMLUN   , ONLY : NULOUT
+ & NDGSAH   ,NDGENH  
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
  & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
- & RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
- & RC2M1  
+ & RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1  
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
@@ -54,12 +51,10 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
 !          KFLDX   - number of the last field for semi-lag variables.
-!          KBUFP   - position of the latitudes in the buffer.
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGM     - mapping factor.
 !          PGEMU   - sine of the grid-point geographical latitude.
 !          PGSQM2  - cosine of the grid-point geographical latitude.
 !          PGECLO  - cosine of the grid-point geographical longitude.
@@ -143,6 +138,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !   R. El Khatib : 01-08-07 Pruning options
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -153,14 +149,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KBUFP(NDGSAG:NDGENG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)                  :: PGM(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
@@ -281,15 +275,14 @@ ENDDO
 !              ------------------------------------
 
 LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
-CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
- & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & NULOUT,ISTALAT,KBUFP,&
+CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX,&
+ & ISTALAT,&
  & NVLAG,NWLAG,NITMP,&
  & LRPLANE,LLSETTLST,LELTRA,&
  & PURL0,PVRL0,PURL,PVRL,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
- & RDTSA,RDTS62,RDTS22,RTDT,&
+ & RDTSA,RDTS62,RDTS22,&
  & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
  & RIPI1(NDGSAH),RIPI2(NDGSAH),&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
@@ -299,8 +292,7 @@ CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & ZR,ZS,&
  & ZLON5,ZLAT5,&
  & ZCOSCO5,ZSINCO5,ZSINLA5,ZCOPHI5,&
- & ZR5,ZS5,&
- & 'LARMES2TL')  
+ & ZR5,ZS5)  
 
 !     ------------------------------------------------------------------
 
@@ -308,9 +300,8 @@ CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-CALL LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,&
- & KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & ISTALAT,KBUFP,&
+CALL LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX,&
+ & ISTALAT,&
  & NVLAG,NWLAG,&
  & LRPLANE,LQMHW,LQMHP,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
@@ -328,8 +319,7 @@ CALL LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,&
  & ZLON5,ZLAT5,&
  & ZP5,ZQ5,&
  & ZU95,ZV95,ZC95,&
- & ZZUZ9,ZZVZ9,ZZUZ95,ZZVZ95,&
- & 'LAINOR2TL')  
+ & ZZUZ9,ZZVZ9,ZZUZ95,ZZVZ95)  
 
 !     ------------------------------------------------------------------
 

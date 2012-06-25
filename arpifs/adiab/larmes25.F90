@@ -1,17 +1,16 @@
 SUBROUTINE LARMES25(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
  & KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KULOUT,KSTABUF,KBUFP,&
+ & KSTABUF,&
  & KVLAG,KWLAG,&
  & KITER,LDPLANE,LDSETTLS,LDELTRA,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
- & PDTSA,PDTS62,PDTS22,PDT,&
+ & PDTSA,PDTS62,PDTS22,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PNORDL,PNORDM,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
- & PR5,PS5,PUF5,PVF5,&
- & CDLOCK)  
+ & PR5,PS5,PUF5,PVF5)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -51,11 +50,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KULOUT  - Output logical unity.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - Switch for discretization of continuity equation.
 !          KWLAG   - Switch for discretization of momentum equation.
 !          KITER   - Number of iterations for computing the medium point.
@@ -79,9 +76,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PDTSA   - (Delta t/a)
 !          PDTS62  - (Delta t/a)*(Delta t/a)/6
 !          PDTS22  - (Delta t/a)*(Delta t/a)/2
-!          PDT     - For leap-frog scheme (three-time level scheme):
-!                      Delta t at the first time-step.
-!                      2 * Delta t otherwise.
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -119,10 +113,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PVF5    - interpolated V-component of the wind
 !-----------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -146,8 +136,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     --------------
 !     Original : 99/01/15
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     R. El Khatib : 01-08-07 Pruning options
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -165,9 +156,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
-INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFP(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
@@ -188,7 +177,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
-REAL(KIND=JPRB)                  :: PDT ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -212,7 +200,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(KPROMA,KITER)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,KITER) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -233,18 +220,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcin2.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMES25',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARMES25') CALL ABOR1('LARMES25: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -371,8 +351,7 @@ DO JITER=1,KITER
      & PR5(1,JITER),PS5(1,JITER),&
      & PUF5(1,JITER),PVF5(1,JITER),&
      & ZU0,ZV0,ZC0,&
-     & ZZUZ0,ZZVZ0,&
-     & 'LARCIN2')  
+     & ZZUZ0,ZZVZ0)  
   ENDIF
 
 ENDDO

@@ -1,7 +1,6 @@
 SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,&
  & PGNORDL,PGNORDM,PGM,POROG,PRCORI,&
- & PGMV,PGMVS,PGFL,&
- & PB1,CDLOCK)  
+ & PGMV,PGMVS,PGFL,PB1)  
 
 !**** *COBSTL* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -34,6 +33,7 @@ SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,&
 !      M.Hamrud     03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    18-Mar-2004 Option for model bias
+!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,6 +46,8 @@ USE YOMMP    , ONLY : NSLCORE   ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
 USE YOM_YGFL , ONLY : YGFL
 USE GOMS_MIX     , ONLY : NGOMGFL,YGOMGFL
+
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,8 +64,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NASLB1,NFLDOBB1) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
+
+!    -------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, &
@@ -79,14 +82,9 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, &
  & ISTF,JFLD, JGFL,IOBB1GFL,ILEVGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COBSTL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'COBSTL') CALL ABOR1('COBSTL: BAD NUMBER OF ARGUMENTS!')
 
 !    -------------------------------------------------------------------
 !*       1.    SET-UP.

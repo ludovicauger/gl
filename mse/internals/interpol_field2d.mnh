@@ -31,6 +31,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODI_GET_GRID_COORD
 USE MODI_INTERPOL_SPLINES
 USE MODI_INTERPOL_3PTS
@@ -58,6 +59,7 @@ REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough 
 REAL, DIMENSION(SIZE(PFIELD,2)):: ZFIELD         ! uniform value for field
 REAL, DIMENSION(SIZE(KCODE))   :: ZX             ! coordinate used for
 REAL, DIMENSION(SIZE(KCODE))   :: ZY             ! splines interpolation
+REAL                           :: ZDEF           ! default value for field
 !
 LOGICAL                        :: GSPLINES       ! flag to use splines
 INTEGER                        :: IREP           ! error flag from splines
@@ -68,6 +70,8 @@ INTEGER                        :: IS             ! parameter to choose condition
 LOGICAL                        :: G3PTS          ! flag to use 3points interpolation
 !-------------------------------------------------------------------------------
 !
+ZDEF = XUNDEF
+IF (PRESENT(PDEF)) ZDEF = PDEF
 !
 !*    1.     Data check
 !            ----------
@@ -84,14 +88,19 @@ ELSEIF ( COUNT(KCODE(:)>0)==1 ) THEN
     IF (KCODE(JL)>0) ZFIELD(:) = PFIELD(JL,:)
   END DO 
 ELSEIF ( COUNT(KCODE(:)>0)==0 ) THEN
-  IF (PRESENT(PDEF)) THEN
-    ZFIELD(:) = PDEF
+  IF (ZDEF/=XUNDEF) THEN
+    ZFIELD(:) = ZDEF
   ELSE
     WRITE(KLUOUT,*) ' '
     WRITE(KLUOUT,'(A51)') '***************************************************'
     WRITE(KLUOUT,'(A51)') '* PGD does not find enough data for field: ',HFIELD
-    WRITE(KLUOUT,'(A2,I1,A48)') '* ',COUNT(KCODE(:)>0),' point(s) is (are) defined             *'
-    WRITE(KLUOUT,'(A51)') '* Check the domain of your input data file   *'
+    WRITE(KLUOUT,'(A2,I1,A48)') '* ',COUNT(KCODE(:)>0),' point(s) is (are) defined                     *'
+    WRITE(KLUOUT,'(A51)') '* 1. Check the domain of your input data file     *'
+    WRITE(KLUOUT,'(A51)') '* 2. Check the resolution of your input data file *'
+    IF (TRIM(ADJUSTL(HFIELD))=='SAND' .OR. TRIM(ADJUSTL(HFIELD))=='CLAY') THEN
+       WRITE(KLUOUT,'(A51)') '* Error when trying to interpolate SAND or CLAY   *'
+       WRITE(KLUOUT,'(A51)') '* Try with a uniform value in namelist NAM_ISBA   *'
+    ENDIF
     WRITE(KLUOUT,'(A51)') '***************************************************'
     WRITE(KLUOUT,*) ' '
     CALL ABOR1_SFX('INTERPOL_FIELD: PGD DOES NOT FIND ENOUGH DATA FOR '//HFIELD)

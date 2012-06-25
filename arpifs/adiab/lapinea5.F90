@@ -1,17 +1,12 @@
-SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
- & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PGNORDL,PGNORDM,PINDX,PINDY,&
- & PURL05,PVRL05,PWRL05,&
- & PURL5,PVRL5,PWRL5,&
- & PKAPPA5,&
+SUBROUTINE LAPINEA5(KST,KPROF,LD_AD,&
+ & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,PINDX,PINDY,&
+ & PB15,PB2,&
  & PLON5,PLAT5,PR5,PS5,&
- & PUF5,PVF5,PWF5,&
+ & PUF5,PVF5,&
  & KL0,KLH0,PDLO5,PCLO5,PCLOSLD5,&
  & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
- & PLEV5,POUT5,KDEP,&
- & LD_AD,&
- & CDLOCK)  
+ & PLEV5,POUT5,KDEP)
 
 !**** *LAPINEA5* - semi-LAgrangian scheme:(Trajectory)
 !                Interface subroutine for interpolations and lagrangian
@@ -19,7 +14,7 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 
 !     Purpose.
 !     --------
-!           Computes the medium point then the origin point.
+!           Computes the semi-Lagrangian trajectory.
 !           Computes the weights ready for interpolations at origin point.
 !           Trajectory version of LAPINEA.
 
@@ -30,14 +25,10 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
-!          KASLB1  - horizontal dimension for semi-Lagrangian buffer.
-!          KPROMA  - horizontal dimension.
-!          KFLDN   - number of the first field for semi-lag variables.
-!          KFLDX   - number of the last field for semi-lag variables.
+!          LD_AD   - T: LAPINEA5 is called in the adjoint model.
+!                    F: LAPINEA5 is called in the linear tangent model.
 !          PCOLON  - cos(computational sphere longitude).
 !          PSILON  - sin(computational sphere longitude).
 !          PGM     - mapping factor.
@@ -51,30 +42,30 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !                    true North pole.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
-! ----------------------- trajectory variables --------------------------
-!          PURL05  - U-component of the wind, to be interpolated.
-!          PVRL05  - V-component of the wind, to be interpolated.
-!          PWRL05  - "etadot", to be interpolated.
-!          PURL5   - U-component of the wind for research of medium point.
-!          PVRL5   - V-component of the wind for research of medium point.
-!          PWRL5   - "etadot" for research of medium point.
-!          PKAPPA5 - kappa function ("coefficient of SLHD") based on the
-!                    rescaled horizontal deformation of the flow evaluated
-!                    at instant "t" for the final point F
-! -----------------------------------------------------------------------
+!          PB15    - SLBUF1-buf traj for interpolations
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 
-!        INPUT AND OUTPUT:
+!        OUTPUT:
+!          PLON5   - computational sphere longitude of interpolation point.
+!          PLAT5   - computational sphere latitude of interpolation point.
+!          PR5     - first element of the wind displacement matrix for M.
+!          PS5     - second element of the wind displacement matrix for M.
+!          PUF5    - U-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
+!          PVF5    - V-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-! ----------------------- trajectory variables --------------------------
-!          PDLO5   - distances for horizontal interpolation in longitude
-!                    (latitude rows 0, 1, 2, 3)
-!          PCLO5   - weights for horizontal interpolation in longitude
-!                    (latitude rows 1, 2)
+!          PDLO5   - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO5   - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
 !          PCLOSLD5  - idem for SLHD
-!          PDLAT5  - distance for horizontal interpolation in latitude
+!          PDLAT5  - distance for horizontal linear interpolation in latitude
 !          PCLA5   - weights for horizontal cubic interpolation
 !                    in latitude
 !          PCLASLD5  - idem for SLHD
@@ -89,24 +80,15 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sine of the interpolation point geographical latitude.
 !          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
+!          PSINLA5 - sine of the interpolation point geographical latitude.
 !          PLEV5   - vertical coordinate of the interpolation point.
 !          POUT5   - equal to 0 if O lays inside the computational area,
 !                    otherwise contains sum of increments for each
 !                    direction for which it is out of domain.
 !          KDEP    - indication of the interpolation stencil latitudial
 !                    dependences (used for LVECADIN=.T. option in adjoint)
-! -----------------------------------------------------------------------
-
-!        INPUT:
-!          LD_AD   - T: LAPINEA5 is called in the adjoint model.
-!                    F: LAPINEA5 is called in the linear tangent model.
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -153,118 +135,101 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        30-Jun-2008 J. Masek New arg PCLO5, updated arguments of LARCINA.
 !        F. Vana       14-Aug-2008 Weights driven interpolation + KDEP optim.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        F. Vana       13-Jan-2009: TL/AD of SLHD
+! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
- & NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,&
- & NRLEVX  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY :    LRPLANE
-USE YOMCST   , ONLY : RPI
-USE YOMDYN   , ONLY : NITMP    ,VETAON   ,&
- & VETAOX   ,LSETTLST ,LELTRA   ,LADVF 
+USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,NDGUNG   ,&
+ &                    NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NDGSAH   ,&
+ &                    NDGENH   ,NRLEVX   ,NPROMA   ,NFLSA    ,NFLEN
+USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2   ,&
- & RSLD1   ,RSLD2   ,RSLD3   ,RSLDW
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
- & VCUICO   ,NVAUTF   ,VSLD     ,VSLDW    ,&
- & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
- & RC2P1    ,RC2M1    ,VRLEVX  
-USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
-USE YOMSC2   , ONLY : NSLWIDE  
-USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
+USE YOMDYN   , ONLY : NITMP    ,VETAON   ,VETAOX   ,LSETTLST ,LELTRA   ,LADVF
+USE YOMCST   , ONLY : RPI
+USE YOMGEM   , ONLY : NLOENG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMRIP   , ONLY : RTDT
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB15,NFLDSLB2
+USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF,NASLB1
+USE PTRSLB2  , ONLY : MSLB2KAPPA5
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)                  :: PGM(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(KPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(KPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF5(KPROMA,NFLEVG,NITMP-1) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMA,NFLEVG,0:3,NITMP) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO5(KPROMA,NFLEVG,0:3,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO5(KPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD5(KPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA5(KPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD5(KPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW5(KPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD5(KPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(KPROMA,NFLEVG,NITMP)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,NFLEVG)
 LOGICAL           ,INTENT(IN)    :: LD_AD
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(NPROMA,NFLEVG,NITMP-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(NPROMA,NFLEVG,NITMP-1) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO5(NPROMA,NFLEVG,0:3,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO5(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD5(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD5(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(NPROMA,NFLEVG,NITMP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZGMDTX(KPROMA)
-REAL(KIND=JPRB) :: ZGMDTY(KPROMA)
+REAL(KIND=JPRB) :: ZGMDTX(NPROMA)
+REAL(KIND=JPRB) :: ZGMDTY(NPROMA)
 REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
-INTEGER(KIND=JPIM) :: ILEV(KPROMA,NFLEVG)
+INTEGER(KIND=JPIM) :: ILEV(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 
-INTEGER(KIND=JPIM) :: IGLGLO, IHVIO, IVSEPC, IVSEPL, JGL
+INTEGER(KIND=JPIM) :: IGLGLO, IHVI, IVSEPC, IVSEPL, JGL
 INTEGER(KIND=JPIM) :: IROT
 INTEGER(KIND=JPIM) :: ITIP
 LOGICAL :: LLSETTLST, LLVSEP
-LOGICAL :: LLINTV, LLSLHD, LLSLHDQUAD
+LOGICAL :: LLINTV
 
 REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 
-REAL(KIND=JPRB) :: ZDEPI, ZDSTRET
+REAL(KIND=JPRB) :: ZDEPI
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZUN_VDERW(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZUN_HVW(:,:,:)
-REAL(KIND=JPRB) :: ZVINTWS5(KPROMA,NFLEVG,1:4)
+REAL(KIND=JPRB) :: ZVINTWS5(NPROMA,NFLEVG,1:4)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcina.intfb.h"
 #include "elarmes5.intfb.h"
 #include "larmes5.intfb.h"
@@ -275,16 +240,9 @@ IF (LHOOK) CALL DR_HOOK('LAPINEA5',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAPINEA5') CALL ABOR1('LAPINEA5: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*       1.    PRELIMINARY INITIALISATIONS:
 
 ZDEPI=2.0_JPRB*RPI
-ZDSTRET=2.0_JPRB*RSTRET
 DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
    & MIN(NDGENG,NDGENL+NFRSTLOFF+NSLWIDE)-NFRSTLOFF  
   IGLGLO=JGL+NFRSTLOFF
@@ -292,8 +250,8 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
 ENDDO
 
 IF(LRPLANE) THEN
-  ZGMDTX (KSTART:KPROF)=0.5_JPRB*PGM(KSTART:KPROF)*RTDT/EDELX
-  ZGMDTY (KSTART:KPROF)=0.5_JPRB*PGM(KSTART:KPROF)*RTDT/EDELY
+  ZGMDTX (KST:KPROF)=0.5_JPRB*PGM(KST:KPROF)*RTDT/EDELX
+  ZGMDTY (KST:KPROF)=0.5_JPRB*PGM(KST:KPROF)*RTDT/EDELY
 ENDIF
 
 DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
@@ -302,73 +260,48 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!              FIRST RERUN TRAJECTORY CALCULATIONS
-!              -----------------------------------
-
-! deactivate computation of SLHD weights
-LLSLHD     =.FALSE.
-LLSLHDQUAD =.FALSE.
+!*       2.    COMPUTATION OF THE SL TRAJECTORY.
+!              ---------------------------------
 
 LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
+POUT5(KST:KPROF,1:NFLEVG,1:NITMP)=0.0_JPRB
 
 IF(LRPLANE) THEN
-  CALL ELARMES5(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
-   & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & NULOUT,ISTALAT,NITMP,&
-   & LLSLHD,LLSLHDQUAD,&
-   & LRPLANE,LLSETTLST,LELTRA,&
-   & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
-   & PINDX,PINDY,ZGMDTX,ZGMDTY,&
-   & VETAF,VETAH,VETAON,VETAOX,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
-   & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
-   & RTDT,&
-   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
-   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
-   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PLON5,PLAT5,&
-   & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
-   & PR5,PS5,&
-   & PUF5,PVF5,&
-   & KL0,KLH0,PDLO5,&
-   & PDLAT5,ILEV,PDVER5,POUT5,&
-   & 'ELARMES5')  
+
+  CALL ELARMES5(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,PB15,PB2,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
+   & KL0,KLH0,PDLO5,PDLAT5,ILEV,PDVER5,POUT5)  
 
 ELSE
 
-  CALL LARMES5(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
-   & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & NULOUT,ISTALAT,NITMP,&
-   & LLSLHD,LLSLHDQUAD,&
-   & LRPLANE,LLSETTLST,LELTRA,&
-   & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
-   & VETAF,VETAH,VETAON,VETAOX,NVAUTF,VCUICO,NRLEVX,VRLEVX,&
-   & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
-   & RDTSA,RDTS62,RDTS22,RTDT,&
-   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
-   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
-   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PGNORDL,PGNORDM,&
-   & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
-   & PLON5,PLAT5,PR5,PS5,PUF5,PVF5,PWF5,&
-   & KL0,KLH0,PDLO5,PDLAT5,ILEV,PDVER5,&
-   & 'LARMES5')  
+  CALL LARMES5(KST,KPROF,ISTALAT,LLSETTLST,PB15,PB2,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
+   & KL0,KLH0,PDLO5,PDLAT5,ILEV,PDVER5)  
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IHVIO=0
+!*       3.    COMPUTATION OF WEIGHTS AND INDICES ARRAYS FOR INTERPOLATIONS.
+!              -------------------------------------------------------------
+
+!*       3.1   Full-level Quantities.
+!              ---------------------
+
+IHVI=0
 LLVSEP=.FALSE.
 
 IF(LD_AD)THEN
-  ALLOCATE(ZUN_VDERW(KPROMA,NFLEVG,2*IHVIO,2*IHVIO))
-  ALLOCATE(ZUN_HVW(KPROMA,NFLEVG,4*IHVIO))
+  ALLOCATE(ZUN_VDERW(NPROMA,NFLEVG,2*IHVI,2*IHVI))
+  ALLOCATE(ZUN_HVW(NPROMA,NFLEVG,4*IHVI))
 
   IF (LRPLANE.AND.LADVF) THEN
   !*Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEAAD
   ! before they are recalculated by "2 Omega vectorial a k" recalculation.
-    PSINLA5(KSTART:KPROF,1:NFLEVG,NITMP)=PLON5(KSTART:KPROF,1:NFLEVG,NITMP)
-    PCOPHI5(KSTART:KPROF,1:NFLEVG,NITMP)=PLAT5(KSTART:KPROF,1:NFLEVG,NITMP)
+    PSINLA5(KST:KPROF,1:NFLEVG,NITMP)=PLON5(KST:KPROF,1:NFLEVG,NITMP)
+    PCOPHI5(KST:KPROF,1:NFLEVG,NITMP)=PLAT5(KST:KPROF,1:NFLEVG,NITMP)
   ENDIF
 
   IROT=1
@@ -379,29 +312,19 @@ IF(LD_AD)THEN
   !  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0,ZWFSM are not
   !           used in this call to LARCINA.
 
-  CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
-   & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & IHVIO,ISTALAT,LLVSEP,LSLHD,LSLHDQUAD,LLINTV,&
-   & ITIP,IROT,LRPLANE,&
-   & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
-   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
-   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
-   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),&
-   & RSLDW(1,1,NDGSAH),&
+  CALL LARCINA(KST,KPROF,IHVI,ISTALAT,LLVSEP,LSLHD,LSLHDQUAD,LLINTV,&
+   & ITIP,IROT,LRPLANE,ZLSDEPI,&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO5(1,1,NITMP),PSINCO5(1,1,NITMP),&
    & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
-   & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VSLD,VSLDW,&
-   & VRLEVX,PKAPPA5,ZURL0,ZVRL0,ZWRL0,&
+   & PB2(1,MSLB2KAPPA5),ZURL0,ZVRL0,ZWRL0,&
    & IVSEPC,IVSEPL,&
    & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PR5(1,1,NITMP),PS5(1,1,NITMP),&
    & ZUF0,ZVF0,ZWF0,ZWFSM,&
-   & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),&
-   & PCLO5,PCLOSLD5,&
+   & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),PCLO5,PCLOSLD5,&
    & PDLAT5(1,1,NITMP),PCLA5,PCLASLD5,ILEV,&
    & PDVER5(1,1,NITMP),PVINTW5,PVINTWSLD5,ZVINTWS5,&
-   & ZUN_VDERW,ZUN_HVW,KDEP,&
-   & 'LARCINA')
+   & ZUN_VDERW,ZUN_HVW,KDEP)
 
   DEALLOCATE(ZUN_VDERW)
   DEALLOCATE(ZUN_HVW)
@@ -410,4 +333,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAPINEA5',1,ZHOOK_HANDLE)
+
 END SUBROUTINE LAPINEA5

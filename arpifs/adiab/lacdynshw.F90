@@ -4,8 +4,7 @@ SUBROUTINE LACDYNSHW(CDCONF,KPROMA,KSTART,KPROF,PDT,&
  & PGM,PRCORI,POMVRL,POMVRM,POROG,POROGL,POROGM,&
  & PSPNLT9,&
  & PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PUT1,PVT1,PSPT1,&
- & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL,&
- & CDLOCK)  
+ & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -98,10 +97,6 @@ USE YOMGEM   , ONLY : RSTRET
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point)
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -134,6 +129,7 @@ USE YOMGEM   , ONLY : RSTRET
 !   Modified 04-02-03 by C.Temperton (bugfix: set T1 fields to zero)
 !   Modified 06-02-06 by C.Temperton (bugfixes for 2TL and orography)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -178,7 +174,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -206,12 +201,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LACDYNSHW',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LACDYNSHW') CALL ABOR1('LACDYNSHW: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

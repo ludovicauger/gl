@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     18/08/97
+!!      05/2008 A.Alias   Add read date and time for a FA initsurfex file
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -71,25 +72,21 @@ INTEGER, DIMENSION(3)  :: ITDATE
 YRECFM=TRIM(HREC)//'%TDATE'
 IF (CFILETYPE=='LFI') THEN
   CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='LFA') THEN
-  print*, 'ajouter la routine pour lire une date dans un LFA'
-  STOP
-END IF
 !
-KYEAR  = ITDATE(1)
-KMONTH = ITDATE(2)
-KDAY   = ITDATE(3)
+  KYEAR  = ITDATE(1)
+  KMONTH = ITDATE(2)
+  KDAY   = ITDATE(3)
 
-CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !
-YRECFM=TRIM(HREC)//'%TIME'
-IF (CFILETYPE=='LFI') THEN
+  YRECFM=TRIM(HREC)//'%TIME'
   CALL FMREAD(CFILE,YRECFM,COUT,ILEN,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='LFA') THEN
-  print*, 'ajouter la routine pour lire une date dans un LFA'
-  STOP
-END IF
 !
-CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+
+ELSEIF (CFILETYPE=='FA') THEN
+  CALL READ_SURFT0_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+END IF
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFT0_ARO

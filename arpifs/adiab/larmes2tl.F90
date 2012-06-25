@@ -1,21 +1,20 @@
 SUBROUTINE LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
- & KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KULOUT,KSTABUF,KBUFP,&
+ & KGLX,KFLDN,KFLDX,&
+ & KSTABUF,&
  & KVLAG,KWLAG,&
  & KITER,LDPLANE,LDSETTLS,&
  & LDELTRA,&
  & PURL0,PVRL0,PURL,PVRL,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
- & PDTSA,PDTS62,PDTS22,PDT,&
+ & PDTSA,PDTS62,PDTS22,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PNORDL,PNORDM,&
  & PLON,PLAT,PCOSCO,PSINCO,&
  & PSINLA,PCOPHI,PR,PS,&
  & PLON5,PLAT5,PCOSCO5,PSINCO5,&
- & PSINLA5,PCOPHI5,PR5,PS5,&
- & CDLOCK)  
+ & PSINLA5,PCOPHI5,PR5,PS5)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -49,15 +48,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
-!          KULOUT  - Output logical unity.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - Switch for different discretizations of continuity
 !                    equation.
 !          KWLAG   - Switch for different discretizations of momentum
@@ -88,9 +81,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PDTSA   - (Delta t/a)
 !          PDTS62  - (Delta t/a)*(Delta t/a)/6
 !          PDTS22  - (Delta t/a)*(Delta t/a)/2
-!          PDT     - For leap-frog scheme (three-time level scheme):
-!                      Delta t at the first time-step.
-!                      2 * Delta t otherwise.
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the
 !                    pole.
@@ -141,10 +131,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PS5     - second element of the wind displacement matrix.
 !-----------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -174,6 +160,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     R. El Khatib : 01-08-07 Pruning options
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Sep 2008): update comments + cleanings.
+!     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -186,13 +173,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM)               :: KBUFP(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
@@ -208,9 +189,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
@@ -218,9 +199,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
-REAL(KIND=JPRB)                  :: PDT ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
@@ -230,8 +210,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA) 
@@ -250,7 +230,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -273,18 +252,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcin2tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMES2TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARMES2TL') CALL ABOR1('LARMES2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -426,9 +398,8 @@ DO JITER=1,KITER
 !                   ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
-    CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
-     & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & KSTABUF,KBUFP,&
+    CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+     & KSTABUF,&
      & IWISA,IXLAG,IROT,LDPLANE,&
      & LLQMHW,LLQMHP,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
@@ -448,8 +419,7 @@ DO JITER=1,KITER
      & PR5,PS5,&
      & ZUF5,ZVF5,&
      & ZU05,ZV05,ZC05,&
-     & ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,&
-     & 'LARCIN2TL')  
+     & ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05)  
 
   ENDIF
 

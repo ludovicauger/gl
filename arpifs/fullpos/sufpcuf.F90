@@ -4,7 +4,9 @@ SUBROUTINE SUFPCUF
 
 !     PURPOSE.
 !     --------
-      
+!     CUF diagnostics (for monitoring of update frequency of the ALADIN
+!     coupling files): update TFP_CUF... and TFP_DYNDS(TFP_CUF...).
+
 
 !**   INTERFACE.
 !     ----------
@@ -30,6 +32,7 @@ SUBROUTINE SUFPCUF
 
 !     MODIFICATIONS.
 !     --------------
+!     K. Yessad (Dec 2008): add comments + cleanings
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -38,12 +41,15 @@ USE YOMAFN   , ONLY : TFP_DYNDS  ,TFP_CUF1  ,TFP_CUF2  ,TFP_CUF3  ,TFP_CUF4  ,&
  & TFP_CUF5
 USE YOMMCUF  , ONLY : LREACUF    ,NCUFNR
 
-IMPLICIT NONE
+!-----------------------------------------------------------------------------
 
+IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPCUF',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 
 IF (LREACUF) THEN
   IF (NCUFNR >=1) THEN
@@ -68,6 +74,6 @@ IF (LREACUF) THEN
   ENDIF
 ENDIF
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPCUF',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUFPCUF

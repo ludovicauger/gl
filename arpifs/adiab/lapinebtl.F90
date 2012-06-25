@@ -12,8 +12,7 @@ SUBROUTINE LAPINEBTL(KST,KPROF,&
  & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  ! -----------------------------------------------------------------------
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
- & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
- & CDLOCK)  
+ & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5)
 
 ! -----------------------------------------------------------------------
 
@@ -23,7 +22,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NPROMA   ,&
  & NFLEVG   ,NFLSA    ,NFLEN
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,LADVF    ,L2TLFF  
+USE YOMDYN   , ONLY : NVLAG    ,LADVF    ,L2TLFF  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMGEM   , ONLY : VDELB    ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
  & RC2P1    ,RC2M1    ,VFE_RDETAH  
@@ -36,10 +35,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
 USE YOMGMV   , ONLY : YT1
 USE YOMMP    , ONLY : NASLB1 
-USE PTRSLB1  , ONLY : MSLB1UR9 ,MSLB1VR9 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
- & MSLB1T9  ,MSLB1GFL9,MSLB1C9  ,MSLB1U0  ,MSLB1V0  ,MSLB1T0
-USE PTRSLB15 , ONLY : MSLB1UR95,MSLB1VR95,MSLB1SP95,MSLB1U95 ,MSLB1V95 ,&
- & MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,MSLB1U05 ,MSLB1V05 ,MSLB1T05
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 
 ! -----------------------------------------------------------------------
@@ -165,10 +160,6 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !                    interpolation point and the grid-point.
 ! -----------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -204,6 +195,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
 !   F.Vana        01-Jun-2006 LRPLANE=.T.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana       30-Jun-2008 Weights driven interpolation
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -265,7 +257,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(NPROMA,NFLEVG) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -289,8 +280,6 @@ REAL(KIND=JPRB) :: ZGMDTY(NPROMA)
 REAL(KIND=JPRB) :: ZINEZV(NPROMA)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF,JGFL
-INTEGER(KIND=JPIM) :: IXLAG(6)
-INTEGER(KIND=JPIM) :: IWISA, IROT
 
 LOGICAL :: LL2TLFFO
 LOGICAL :: LLCOMPUTE_OMVAK_O, LLVERCOR, LLADVFW
@@ -306,7 +295,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "laconetl.intfb.h"
 #include "larcinbtl.intfb.h"
 #include "elarchetl.intfb.h"
@@ -316,12 +304,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAPINEBTL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAPINEBTL') CALL ABOR1('LAPINEBTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -359,33 +341,12 @@ ENDIF
 
 !*       2.    INTERPOLATIONS AT THE ORIGIN POINT
 !              ----------------------------------
-IWISA=3
 
-IXLAG(1)=NVLAG
-IXLAG(2)=NTLAG
-IXLAG(4)=NWLAG
-
-IROT=1
-
-CALL LARCINBTL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & IWISA,IXLAG,IROT,LRPLANE,LL2TLFFO,&
- & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),PB1(1,MSLB1SP9),&
- & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1U0),PB1(1,MSLB1V0),&
- & PB1(1,MSLB1T9),PB1(1,MSLB1T0),PB1(1,MSLB1GFL9),PB1(1,MSLB1C9),&
- & PB15(1,MSLB1UR95),PB15(1,MSLB1VR95),PB15(1,MSLB1SP95),&
- & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1U05),PB15(1,MSLB1V05),&
- & PB15(1,MSLB1T95),PB15(1,MSLB1T05),PB15(1,MSLB1GFL95),PB15(1,MSLB1C95),&
- & PLON,PLAT,PQX,PQY,&
- & ZDP9,&
- & ZU9,ZV9,ZT9,ZGFL9,ZC9,&
- & ZUZ9,ZVZ9,&
- & PLON5,PLAT5,PQX5,PQY5,&
+CALL LARCINBTL(KST,KPROF,LL2TLFFO,KL0,KLH0,&
+ & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB1,PB15,&
+ & ZDP9,ZU9,ZV9,ZT9,ZGFL9,ZC9,ZUZ9,ZVZ9,&
  & ZU95,ZV95,ZUZ95,ZVZ95,&
- & KL0,KLH0,&
- & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
- & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
- & 'LARCINBTL')  
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5)
 
 !     ------------------------------------------------------------------
 

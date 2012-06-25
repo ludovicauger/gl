@@ -1,12 +1,12 @@
-SUBROUTINE CPG2LAGTL(CDCONF,KNUMB,KSTGLO,KSLB2,KASLB1,&
- & PB1,PB2,PGMV,PGMVS,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,POROG,&
+SUBROUTINE CPG2LAGTL(KNUMB,KASLB1,&
+ & PB1,PB2,PGMV,PGMVS,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PCOLON,PSILON,PRINDX,PRINDY,&
  & PUT1,PVT1,PSPT1)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMCT0   , ONLY : LSLAG
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
@@ -35,14 +35,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !        Explicit arguments :
 !        --------------------
 
-!        Remark: KSLB2, KSTGLO, CDCONF and POROG are currently useless.
-
 !        INPUT and INPUT-OUTPUT:
-!         CDCONF    : configuration of work (currently useless).
 !         KNUMB     : number of elements of arrays for which computations
 !                     are performed (used in message passing version).
-!         KSTGLO    : global offset (used in message passing version).
-!         KSLB2     : third dimension (number of buffers) for PB2 (I)
 !         KASLB1    : horizontal dimension for semi-Lagrangian buffer.
 !         PB1       : buffer for quantities to be interpolated.
 !         PB2       : buffer for quantities at the arrival grid-point.
@@ -53,7 +48,6 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !         PGSQM2    : cosinus of the grid-point geographical latitude.
 !         PGECLO    : cosinus of the grid-point geographical longitude.
 !         PGESLO    : sinus of the grid-point geographical longitude.
-!         POROG     : orography.
 !         PGNORDL   : zonal component of the normalized vector directed
 !                     towards the geographical north pole.
 !         PGNORDM   : meridian component of the normalized vector directed
@@ -99,16 +93,14 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !      Modified 98-06-16 by C.Temperton (TL of semi-Lagrangian)
 !      Modified 99-03-10 by C.Temperton (bugfix for LMESSP=.T.)
 !      Modified 99-06-16 by C.Temperton (L2TLFF option added)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(KASLB1,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
@@ -116,9 +108,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(NPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(NPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: POROG(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
@@ -131,7 +122,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
 INTEGER(KIND=JPIM) :: IEND, IFLDX, IST, JROF
 REAL(KIND=JPRB)    :: ZDUMARR(1,1,1)
 LOGICAL   :: LLLSTEP
@@ -169,8 +159,8 @@ ENDIF
 IF(LSLAG) THEN
 
   IFLDX=NFLDSLB1
-  CALL LADINETL(IST,IEND,KASLB1,NPROMA,1,IFLDX,IBUFP1,&
-   & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
+  CALL LADINETL(IST,IEND,KASLB1,NPROMA,1,IFLDX,&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PGNORDL,PGNORDM,PRINDX,PRINDY,&
    & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),&
    & PB2(1,MSLB2URL)  ,PB2(1,MSLB2VRL),&
@@ -187,9 +177,7 @@ IF(LSLAG) THEN
 
 ENDIF
 
-CALL GPTF1(IST,IEND,LLLSTEP,&
- & PGMV,PGMVS,ZDUMARR,&
- & 'GPTF1')  
+CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,ZDUMARR)
  
 !*       2.2  COMMON PART FOR LAGGED EUL AND SL CALCULATIONS.
 

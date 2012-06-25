@@ -63,7 +63,7 @@ IF (IRET /=0) THEN
   WRITE(ILUOUT,*) ' '
   WRITE(ILUOUT,*) 'error when burrering article', HNAME,' IRET=',IRET
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('error when burrering article')
 ENDIF
 !
 END SUBROUTINE ATM2SX_FIELD

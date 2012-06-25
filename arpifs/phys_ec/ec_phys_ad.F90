@@ -36,7 +36,6 @@ USE YOMMWAVE   , ONLY : N_SATSENS, LEMWAVE_ACTIVE, MWAVE_RAD_TYPE, &
                       & MWAVE_ID, MWAVE_NO_OBS
 USE PARMWAVE   , ONLY : NMAX_CHAN
 
-#ifdef DOC
 !**** *EC_PHYS_AD* - ECMWF Physics (adjoint)
 
 !     Purpose.
@@ -88,7 +87,6 @@ USE PARMWAVE   , ONLY : NMAX_CHAN
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A. Geer       15-Apr-2008  Multiple sensors for rainy 4D-Var
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -122,6 +120,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMWAVE_TB_BUF(NGPTOT,NMAX_CHAN,N_SATSENS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMWAVE_ZEN_BUF(NGPTOT,N_SATSENS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMWAVE_OERR_BUF(NGPTOT,NMAX_CHAN,N_SATSENS)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMWAVE_BUF(NGPTOT,N_SATSENS)
+
+!     ------------------------------------------------------------------
 
 !     POINTER BLOCKS
 
@@ -256,6 +256,8 @@ INTEGER(KIND=JPIM) :: ICH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "callparad.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gpgeoad.intfb.h"
@@ -272,13 +274,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxybad.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EC_PHYS_AD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Interface to global arrays.
 !              ---------------------------
 
 !*       1.1   INITIAL COMPUTATIONS
 
-IF (LHOOK) CALL DR_HOOK('EC_PHYS_AD',0,ZHOOK_HANDLE)
 IPCT  = 1
 IST   = 1
 IEND  = KNUMB
@@ -601,8 +604,7 @@ ENDIF ! LEMWAVE_ACTIVE
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV) ,PGMVT1(1,1,YT1%MT),&
    & PGFLT1,&
    & PGMV(1,1,YPH9%MU),PGMV(1,1,YPH9%MV),PGMV(1,1,YPH9%MT),&
-   & PGFL,&
-   & 'GPMKTENDAD')  
+   & PGFL)
 
 !*       3.4   Integrate Hydrostatics
 
@@ -665,5 +667,6 @@ ENDIF ! LEMWAVE_ACTIVE
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE EC_PHYS_AD

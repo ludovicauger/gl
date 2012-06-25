@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,PQS,HWATER)
-!     ###########################################
+      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,HWATER,PQS,PZ0,PZ0H)
+!     ###########################################################
 !
 !!****  *GET_VAR_WATER_n* - routine to get variables defined only over water
 !!
@@ -45,6 +45,8 @@ CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
 CHARACTER(LEN=6),     INTENT(IN)     :: HWATER
 INTEGER,              INTENT(IN)     :: KI      ! Number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0     ! surface roughness length
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for heat
 !
 !
 !*       0.2   Declarations of local variables
@@ -65,7 +67,7 @@ CONTAINS
 !
 SUBROUTINE GET_VAR_WATFLX_n
 !
-USE MODD_DIAG_WATFLUX_n, ONLY   : XQS, LSURF_VARS
+USE MODD_DIAG_WATFLUX_n, ONLY   : XZ0, XZ0H, XQS, LSURF_VARS, LCOEF
 !
 !-------------------------------------------------------------------------------
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -73,8 +75,15 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (LSURF_VARS) THEN 
         PQS      = XQS      
-   ELSE 
+ELSE 
         PQS      = XUNDEF      
+ENDIF           
+IF (LCOEF) THEN 
+        PZ0      = XZ0
+        PZ0H     = XZ0H
+ELSE 
+        PZ0      = XUNDEF
+        PZ0H     = XUNDEF
 ENDIF           
 !
 END SUBROUTINE GET_VAR_WATFLX_n
@@ -83,7 +92,7 @@ END SUBROUTINE GET_VAR_WATFLX_n
 !
 SUBROUTINE GET_VAR_FLAKE_n
 !
-USE MODD_DIAG_FLAKE_n, ONLY   : XQS, LSURF_VARS
+USE MODD_DIAG_FLAKE_n, ONLY   : XZ0, XZ0H, XQS, LSURF_VARS, LCOEF
 !
 !-------------------------------------------------------------------------------
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -91,8 +100,15 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (LSURF_VARS) THEN 
         PQS      = XQS      
-   ELSE 
+ELSE 
         PQS      = XUNDEF      
+ENDIF           
+IF (LCOEF) THEN 
+        PZ0      = XZ0
+        PZ0H     = XZ0H
+ELSE 
+        PZ0      = XUNDEF
+        PZ0H     = XUNDEF
 ENDIF           
 !
 END SUBROUTINE GET_VAR_FLAKE_n
