@@ -213,7 +213,7 @@ MODULE namelist_control
 
   mlevlist = -1
 
- user_trans = trans('#','#','#',0,-1,-1,-1,-1,-1,'#')
+ user_trans = trans('#','#','#',0,-1,-1,-1,-1,-1,'#','#')
 
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
