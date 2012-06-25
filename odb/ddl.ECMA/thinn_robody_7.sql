@@ -1,1 +1,0 @@
-../ddl/thinn_robody_7.sql
