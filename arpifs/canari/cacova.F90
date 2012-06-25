@@ -59,6 +59,8 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 !  -------------   FT 11/00  CMAFOC --> ODB
 !                  LG 11/00  vertical part of the corr. for snow added
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Sevault 18-May-2009 : optimisation of a short loop with a specific
+!                          compiler directive on NEC
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -535,6 +537,7 @@ DO JV = 2 , KNBPV
 ENDDO
 
 ! Boucle sur les differents niveaux
+!CDIR SHORTLOOP
 DO JIP = 1 , KNBPV
 
   ZKZ = QPOVZ(JIP,KTASK)

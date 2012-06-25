@@ -25,11 +25,28 @@ MODULE ParKind1
   !    changes:
   !    12-May-2006, D. Tan,     ECMWF: Original version
   !    13-Feb-2007, J. de Kloe  added a dummy integer variable
+  !    31-Oct-2008, J. de Kloe  added dummy definitions for JPIM and JPRB
+  !                             to allow compilation inside the external dir
+  !    06-Nov-2008, D. Tan,     Make JPRB consistent with IFS
+  !
   !---------------------------------------------------
   !  #]
   !  #[ a dummy piece of code
   ! this dummy integer is required because some platforms refuse
   ! to use empty modules (especially SUN solaris)
   integer :: dummy
+
+  integer, parameter :: i4_ = Selected_Int_Kind( 9)       ! = integer*4
+  integer, parameter :: r8_ = Selected_Real_Kind(13,300)  ! = real*8
+
+  ! to allow compiling the files in the external directory
+  ! the following values have been added
+  ! (NOTE that the provided value may differ from what is used inside
+  !  the ECMWF IFS build system, so these numbers should never
+  !  actually be used !!!)
+
+  integer, parameter :: JPIM = i4_
+  integer, parameter :: JPRB = r8_
+
   !  #]
 END Module ParKind1

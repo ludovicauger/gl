@@ -6,14 +6,18 @@ Output to stdout was:
  printing datastructure: 
  GWD_ADS%...
  ...%start_of_obs_datetime: 
+ REALACC(12)
  ...%Mie_ground_corr_velocity        = [missing]    
  ...%Rayleigh_ground_corr_velocity   = [missing]    
- ...%updated_Mie_ground_corr_vel     =   F
- ...%updated_Rayleigh_grnd_corr_vel  =   F
+ ENDREALACC
+ ...%updated_Mie_ground_corr_vel     =  F
+ ...%updated_Rayleigh_grnd_corr_vel  =  F
+ REALACC(12)
  ...%Mie_avg_grnd_wind_bin_alt       = [missing]    
  ...%Rayleigh_avg_grnd_wind_bin_alt  = [missing]    
  ...%Mie_avg_grnd_wind_bin_thick     = [missing]    
  ...%Rayleigh_avg_grnd_wnd_bin_thick = [missing]    
+ ENDREALACC
  GWD_ADS%Validation_Criteria%...
  ...%min_n_Mie_grnd_echo_meas_bins   = [missing]    
  ...%min_n_Rayl_grnd_echo_meas_bins  = [missing]    
@@ -21,26 +25,211 @@ Output to stdout was:
  ...%nr_of_Rayleigh_ground_bins      = [missing]    
 ==> size(GWD_ADS%Meas_GWD) = 67 [printing first and last one]
  GWD_ADS%Meas_GWD(01)%...
- ...%Mie_grnd_wind_detected          =   F
- ...%Mie_grnd_bin_number             = [missing]    
- ...%Mie_grnd_bin_thick_ab_DEM       = [missing]    
- ...%Rayleigh_grnd_wind_detected     =   F
- ...%Rayleigh_grnd_bin_number        = [missing]    
- ...%Rayleigh_grnd_bin_thick_ab_DEM  = [missing]    
+ ...%Mie_Meas_GWD
+ ...%Water_Surface                   =  F
+ ...%Ground_Wind_Detected            =  F
+ ...%Ground_Bin_Properties( 1 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 2 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 3 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 4 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 5 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ REALACC(12)
+ ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ENDREALACC
+ ...%Rayleigh_Meas_GWD
+ ...%Water_Surface                   =  F
+ ...%Ground_Wind_Detected            =  F
+ ...%Ground_Bin_Properties( 1 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 2 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 3 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 4 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 5 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ REALACC(12)
+ ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ENDREALACC
  GWD_ADS%Meas_GWD(67)%...
- ...%Mie_grnd_wind_detected          =   F
- ...%Mie_grnd_bin_number             = [missing]    
- ...%Mie_grnd_bin_thick_ab_DEM       = [missing]    
- ...%Rayleigh_grnd_wind_detected     =   F
- ...%Rayleigh_grnd_bin_number        = [missing]    
- ...%Rayleigh_grnd_bin_thick_ab_DEM  = [missing]    
+ ...%Mie_Meas_GWD
+ ...%Water_Surface                   =  F
+ ...%Ground_Wind_Detected            =  F
+ ...%Ground_Bin_Properties( 1 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 2 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 3 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 4 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 5 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ REALACC(12)
+ ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ENDREALACC
+ ...%Rayleigh_Meas_GWD
+ ...%Water_Surface                   =  F
+ ...%Ground_Wind_Detected            =  F
+ ...%Ground_Bin_Properties( 1 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 2 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 3 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 4 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ ...%Ground_Bin_Properties( 5 )%...
+ ...%Ground_Bin_Num  = [missing]    
+ REALACC(12)
+ ...%Offset_DEM_Bin  = [missing]    
+ ...%DEM_Weight      = [missing]    
+ ...%SNR_Weight      = [missing]    
+ ...%FWHM_Weight     = [missing]    
+ ENDREALACC
+ REALACC(12)
+ ...%Ground_Bin_Thickness_Above_DEM  =  1.7E+38
+ ENDREALACC
  GWD_ADS%... (continued)
+ REALACC(12)
  ...%Mie_grnd_corr_wght_factor       = [missing]    
  ...%Rayleigh_grnd_corr_wght_factor  = [missing]    
- ...%Mie_ch_tot_zero_wind_corr       = [missing]    
- ...%Rayl_ch_tot_zero_wind_corr      = [missing]    
+ ...%Rayl_Corr_With_Mie_Wght_Factor  = [missing]    
+ ...%Mie_Harmonic_Corr_Factor        = [missing]    
+ ...%Rayl_Harmonic_Corr_Factor       = [missing]    
+ ...%Rayl_Corr_With_MH_Wght_Factor   = [missing]    
+ ...%Mie_Rayl_Correction_Offset      = [missing]    
  ...%HBE_Mie_grnd_corr_vel           = [missing]    
  ...%HBE_Rayl_grnd_corr_vel          = [missing]    
+ ...%Mie_ch_tot_zero_wind_corr       = [missing]    
+ ...%Rayl_ch_tot_zero_wind_corr      = [missing]    
+ ENDREALACC
+ ByteSizes:
+ Ground_Bin_Properties =  33
+ Common_Meas_GWD       =  175
+ Meas_GWD              =  350
+ Validation_Criteria   =  12
+ GWD_ADS               =  23628
  deleting
  test ended succesfull
 ---------------------

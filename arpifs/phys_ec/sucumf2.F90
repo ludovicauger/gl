@@ -4,6 +4,7 @@ SUBROUTINE SUCUMF2(KSMAX)
 !     THE LINEARIZED MASSFLUX SCHEME
 
 !     P. Lopez, ECMWF (Aug 2006) Separate routine for new linearized convection.
+!     R. Forbes, May 2008        Changed factor in RTAUMEL2 from 1.5 to 0.66
 
 !          INTERFACE
 !          ---------
@@ -101,7 +102,7 @@ RPRCON2 =1.7E-3_JPRB
 
 RCUCOV2=0.05_JPRB
 RCPECONS2=5.44E-4_JPRB/RG
-RTAUMEL2=5._JPRB*3.6E3_JPRB*1.5_JPRB
+RTAUMEL2=5._JPRB*3.6E3_JPRB*0.66_JPRB
 
 !     SET ADJUSTMENT TIME SCALE FOR CAPE CLOSURE AS A FUNCTION
 !     OF MODEL RESOLUTION

@@ -57,6 +57,8 @@ while (*c) { \
   if (cnt != 1) break; \
   cnt = sscanf(tmpstr, "%d-%d", &lo, &hi); \
   if (cnt == 2) { \
+    lo = MIN(lo, npools); \
+    hi = MIN(hi, npools); \
     if (lo <= hi) { \
       int j; \
       for (j=lo; j<=hi; j++) makro(j); \
@@ -65,7 +67,7 @@ while (*c) { \
   } \
   else { \
     cnt = sscanf(tmpstr, "%d", &val); \
-    if (cnt == 1) makro(val); \
+    if (cnt == 1) { val = MIN(val, npools); makro(val); } \
   } \
   if (cnt != 1) break; \
   c += strlen(tmpstr); \
@@ -106,7 +108,7 @@ permanent_poolmask(const int *handle,
   perm_pm = getenv(envname);
   if (!perm_pm) perm_pm = getenv(prefix);
 
-  if (perm_pm) {
+  if (perm_pm && !strequ(perm_pm,"-1")) {
     SET_PDB(*handle);
     int n = 0;
     char *ca = STRDUP(perm_pm);
@@ -131,6 +133,8 @@ permanent_poolmask(const int *handle,
     }
 
     pdb->nperm = MIN(maxval, npools);
+    pdb->nperm = MAX(pdb->nperm, 0);
+
     FREE(pdb->perm_list);
     CALLOC(pdb->perm_list, pdb->nperm+1);
 

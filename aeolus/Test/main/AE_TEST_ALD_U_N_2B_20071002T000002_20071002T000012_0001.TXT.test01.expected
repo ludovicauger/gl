@@ -1,6 +1,6 @@
 L2BC%FH%File_Name                      = AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000012_0001
 L2BC%FH%File_Description               = Level 2B Product
-L2BC%FH%Notes                          = L2B_processor, version: 01.33
+L2BC%FH%Notes                          = L2B_processor, version: 01.40
 L2BC%FH%Mission                        = Aeolus
 L2BC%FH%File_Class                     = TEST
 L2BC%FH%File_Type                      = ALD_U_N_2B
@@ -9,15 +9,15 @@ L2BC%FH%Validity_Period%Validity_Stop  = UTC=2007-10-02T00:00:12
 L2BC%FH%File_Version                   = 0001
 L2BC%FH%Source%System                  = LOCAL
 L2BC%FH%Source%Creator                 = AE_L1B_L2B_WIND/IPF2B_L1B_L2B
-L2BC%FH%Source%Creator_Version         = 01.33
-L2BC%FH%Source%Creation_Date           = UTC=2008-01-21T08:23:20
+L2BC%FH%Source%Creator_Version         = 01.40
+L2BC%FH%Source%Creation_Date           = UTC=2008-12-17T16:11:36
 L2BC%MPH%Product             = AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000012_0001
 L2BC%MPH%Proc_Stage          = T
-L2BC%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+L2BC%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 L2BC%MPH%Acquisition_Station = Kiruna
 L2BC%MPH%Proc_Center         = LOCAL
-L2BC%MPH%Proc_Time           = 21-JAN-2008 08:23:20.984000
-L2BC%MPH%Software_Ver        = 01.33
+L2BC%MPH%Proc_Time           = 17-DEC-2008 16:11:36.900000
+L2BC%MPH%Software_Ver        = 01.40
 L2BC%MPH%Sensing_Start       = 02-OCT-2007 00:00:02.061785
 L2BC%MPH%Sensing_Stop        = 02-OCT-2007 00:00:11.961786
 L2BC%MPH%Phase               = 1
@@ -61,8 +61,8 @@ L2BC%SPH%Num_Clear_Mie_Profiles        = +00001
 L2BC%SPH%Num_Clear_Rayleigh_Profiles   = +00001
 L2BC%SPH%Num_Cloud_Mie_Profiles        = +00000
 L2BC%SPH%Num_Cloud_Rayleigh_Profiles   = +00000
-L2BC%SPH%Num_Mie_Prof_Warm_Pulses      = +00000
-L2BC%SPH%Num_Rayleigh_Prof_Warm_Pulses = +00000
+L2BC%SPH%Num_Mie_Prof_Warm_Pulses      = +00001
+L2BC%SPH%Num_Rayleigh_Prof_Warm_Pulses = +00001
 L2BC%SPH%Num_Profiles_Surface_Mie      = +00000
 L2BC%SPH%Num_Profiles_Surface_Ray      = +00000
 L2BC%SPH%Num_Valid_Obs_Prof_L1B_Mie    = +00000
@@ -82,7 +82,7 @@ L2BC%SPH%Num_Invalid_Meas_Bins_L1B_Ray = +00000
 L2BC%SPH%Num_Invalid_Meas_Bins_L2B_Mie = +00000
 L2BC%SPH%Num_Invalid_Meas_Bins_L2B_Ray = +00000
 L2BC%SPH%Num_Valid_Obs_L2B_Mie         = +00013
-L2BC%SPH%Num_Valid_Obs_L2B_Ray         = +00000
+L2BC%SPH%Num_Valid_Obs_L2B_Ray         = +00016
 L2BC%SPH%Geolocation_DSD%DS_NAME                = Geolocation_ADS
 L2BC%SPH%Geolocation_DSD%DS_TYPE                = A
 L2BC%SPH%Geolocation_DSD%FILENAME               = <THIS DSD HAS NO FILE>
@@ -24070,7 +24070,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Offset      = [missing]
@@ -24081,9 +24081,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Hlos_Error_Estimate = 11.64245169650218 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Hlos_Error_Estimate = 11.64245169650219 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(02)%Fitting_Offset      = [missing]
@@ -24096,7 +24096,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Hlos_Error_Estimate = 18.71975835671586 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Fitting_Offset      = [missing]
@@ -24107,9 +24107,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(03)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Hlos_Error_Estimate = 11.21273068531826 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Hlos_Error_Estimate = 11.21273068531827 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Fitting_Offset      = [missing]
@@ -24120,9 +24120,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(04)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Hlos_Error_Estimate = 11.23822469277704 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Hlos_Error_Estimate = 11.23822469277703 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(05)%Fitting_Offset      = [missing]
@@ -24135,7 +24135,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Fitting_Offset      = [missing]
@@ -24146,9 +24146,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(06)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Hlos_Error_Estimate = 8.641363684614518 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Hlos_Error_Estimate = 8.641363684614515 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Fitting_Offset      = [missing]
@@ -24159,9 +24159,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(07)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Hlos_Error_Estimate = 13.84851429740817 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Hlos_Error_Estimate = 13.84851429740818 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Fitting_Offset      = [missing]
@@ -24172,9 +24172,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(08)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Hlos_Error_Estimate = 0.2280213407948380 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Hlos_Error_Estimate = 0.2280213407948384 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Fitting_Offset      = [missing]
@@ -24185,9 +24185,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(09)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Hlos_Error_Estimate = 0.1008302151781125 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Hlos_Error_Estimate = 0.1008302151781126 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(10)%Fitting_Offset      = [missing]
@@ -24200,7 +24200,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%Hlos_Error_Estimate = 15.88473667687915 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(11)%Fitting_Offset      = [missing]
@@ -24213,7 +24213,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%Hlos_Error_Estimate = 12.96399572960560 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(12)%Fitting_Offset      = [missing]
@@ -24226,7 +24226,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Hlos_Error_Estimate = 14.86645092207578 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Fitting_Offset      = [missing]
@@ -24237,9 +24237,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(13)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Hlos_Error_Estimate = 10.38589658288812 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Hlos_Error_Estimate = 10.38589658288813 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Fitting_Offset      = [missing]
@@ -24250,9 +24250,9 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Scatterin
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(14)%Variability_Measure = [missing]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Hlos_Error_Estimate = 9.165964750360921 [m/s]
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Hlos_Error_Estimate = 9.165964750360919 [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(15)%Fitting_Offset      = [missing]
@@ -24265,7 +24265,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(16)%Fitting_Offset      = [missing]
@@ -24278,7 +24278,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(17)%Fitting_Offset      = [missing]
@@ -24291,7 +24291,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(18)%Fitting_Offset      = [missing]
@@ -24304,7 +24304,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(19)%Fitting_Offset      = [missing]
@@ -24317,7 +24317,7 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%Hlos_Error_Estimate = [missing] [m/s]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%Reliability_Number  = [missing]
-L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%flags               = FFFFFFFF
+L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%flags               = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%Fitting_Amplitude   = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%Fitting_Residual    = [missing]
 L2BC(0001)%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(20)%Fitting_Offset      = [missing]
@@ -24384,7 +24384,7 @@ L2BC(0001)%PCD_ADS%Mie_Processing_QC%Mie_Background_High = +000
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Hlos_Error_Estimate     = 1.272438615120058 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Extinction              = [missing] [1/m]
@@ -24395,7 +24395,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%Hlos_Error_Estimate     = 1.139882662445677 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%Extinction              = [missing] [1/m]
@@ -24405,8 +24405,8 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(02)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%Hlos_Error_Estimate     = 1.469080869584025 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%Hlos_Error_Estimate     = 1.469080869584024 [m/s]
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%Extinction              = [missing] [1/m]
@@ -24416,8 +24416,8 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(03)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%Hlos_Error_Estimate     = 1.371246955118885 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%Hlos_Error_Estimate     = 1.371246955118884 [m/s]
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(04)%Extinction              = [missing] [1/m]
@@ -24428,7 +24428,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%Hlos_Error_Estimate     = 1.291227872625656 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(05)%Extinction              = [missing] [1/m]
@@ -24439,7 +24439,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%Hlos_Error_Estimate     = 1.254242353485443 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%Extinction              = [missing] [1/m]
@@ -24449,8 +24449,8 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(06)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%Hlos_Error_Estimate     = 1.211080310969656 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%Hlos_Error_Estimate     = 1.211080310969657 [m/s]
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(07)%Extinction              = [missing] [1/m]
@@ -24461,7 +24461,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%Hlos_Error_Estimate     = 1.183178028340996 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%Extinction              = [missing] [1/m]
@@ -24471,8 +24471,8 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(08)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%Hlos_Error_Estimate     = 1.152776063569483 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%Hlos_Error_Estimate     = 1.152776063569482 [m/s]
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%Extinction              = [missing] [1/m]
@@ -24482,8 +24482,8 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(09)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%Hlos_Error_Estimate     = 0.6626809736193673 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%Hlos_Error_Estimate     = 0.6626809736193672 [m/s]
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(10)%Extinction              = [missing] [1/m]
@@ -24494,7 +24494,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%Hlos_Error_Estimate     = 1.263614116987217 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(11)%Extinction              = [missing] [1/m]
@@ -24505,7 +24505,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%Hlos_Error_Estimate     = 1.398975400216315 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(12)%Extinction              = [missing] [1/m]
@@ -24516,7 +24516,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%Hlos_Error_Estimate     = 1.377778090678785 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(13)%Extinction              = [missing] [1/m]
@@ -24527,7 +24527,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%Hlos_Error_Estimate     = 1.365306569888830 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(14)%Extinction              = [missing] [1/m]
@@ -24538,7 +24538,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%Hlos_Error_Estimate     = 1.360350932310214 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(15)%Extinction              = [missing] [1/m]
@@ -24549,7 +24549,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%Hlos_Error_Estimate     = 1.204702301360533 [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(16)%Extinction              = [missing] [1/m]
@@ -24560,7 +24560,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%Hlos_Error_Estimate     = [missing] [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(17)%Extinction              = [missing] [1/m]
@@ -24571,7 +24571,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%Hlos_Error_Estimate     = [missing] [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(18)%Extinction              = [missing] [1/m]
@@ -24582,7 +24582,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%Hlos_Error_Estimate     = [missing] [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(19)%Extinction              = [missing] [1/m]
@@ -24593,7 +24593,7 @@ L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_Q
 ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%Hlos_Error_Estimate     = [missing] [m/s]
-L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%flags1                  = FFFFFFFF
+L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%flags1                  = FFFFFFFT; bit 1 set: warmup pulses have been used for this obs
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%flags2                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%flags3                  = FFFFFFFF
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(20)%Extinction              = [missing] [1/m]
@@ -24649,10 +24649,10 @@ ENDREALACC
 REALACC(12)
 L2BC(0001)%PCD_ADS%Rayleigh_Processing_QC%Rayleigh_Background_High = +000
 ENDREALACC
-L2BC(0001)%Mie_MDS%start_of_obs_datetime = [missing]
+L2BC(0001)%Mie_MDS%start_of_obs_datetime = 02-OCT-2007 00:00:01.986785
 L2BC(0001)%Mie_MDS%N_Meas                = +00067
 L2BC(0001)%Mie_MDS%N_Obs_Mie_Actual      = +00001
-L2BC(0001)%Mie_MDS%P                     = +00000
+L2BC(0001)%Mie_MDS%P                     = +00015
 L2BC(0001)%Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%which_L2B_Obs = +001
 L2BC(0001)%Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%Weight        = +01000
 L2BC(0001)%Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(02)%which_L2B_Obs = +001
@@ -27966,10 +27966,10 @@ L2BC(0001)%Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Validity_Flag              = N
 L2BC(0001)%Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
 L2BC(0001)%Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
 L2BC(0001)%Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
-L2BC(0001)%Rayleigh_MDS%start_of_obs_datetime = [missing]
+L2BC(0001)%Rayleigh_MDS%start_of_obs_datetime = 02-OCT-2007 00:00:01.986785
 L2BC(0001)%Rayleigh_MDS%N_Meas                = +00067
 L2BC(0001)%Rayleigh_MDS%N_Obs_Rayleigh_Actual = +00001
-L2BC(0001)%Rayleigh_MDS%P                     = +00000
+L2BC(0001)%Rayleigh_MDS%P                     = +00015
 L2BC(0001)%Rayleigh_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%which_L2B_Obs = +001
 L2BC(0001)%Rayleigh_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%Weight        = +01000
 L2BC(0001)%Rayleigh_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(02)%which_L2B_Obs = +001

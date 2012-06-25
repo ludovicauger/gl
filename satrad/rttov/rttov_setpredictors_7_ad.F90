@@ -94,11 +94,13 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb) :: t(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: w(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: o(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2(nprofiles,prof(1) % nlevels)
 
   ! reference profile
   Real(Kind=jprb) :: tr(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: wr(nprofiles,prof(1) % nlevels)
   Real(Kind=Jprb) :: or(nprofiles,prof(1) % nlevels)
+  Real(Kind=Jprb) :: co2r(nprofiles,prof(1) % nlevels)
 
   ! user - reference
   Real(Kind=jprb) :: dt(nprofiles,prof(1) % nlevels)
@@ -107,21 +109,28 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb) :: tw(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ww(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ow(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: twr(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2w(nprofiles,prof(1) % nlevels)
 
   Real(Kind=jprb) :: sum1(nprofiles),sum2(nprofiles)
   Real(Kind=jprb) :: deltac(prof(1)%nlevels)
   Real(Kind=jprb) :: sec_wr(prof(1)%nlevels)
   Real(Kind=jprb) :: sum2_ww(nprofiles,prof(1)%nlevels)
   Real(Kind=jprb) :: sum2_ow(nprofiles,prof(1)%nlevels)
+  Real(Kind=jprb) :: sum2_twr(nprofiles,prof(1)%nlevels)
+  Real(Kind=jprb) :: sum2_co2w(nprofiles,prof(1)%nlevels)
 
   ! TL variables
   Real(Kind=jprb) :: t_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: w_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: o_ad(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2_ad(nprofiles,prof(1) % nlevels)
 
   Real(Kind=jprb) :: tr_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: wr_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: or_ad(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2r_ad(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: twr_ad(nprofiles,prof(1) % nlevels)
 
   Real(Kind=jprb) :: dt_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: dto_ad(nprofiles,prof(1) % nlevels)
@@ -129,6 +138,7 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb) :: tw_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ww_ad(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ow_ad(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2w_ad(nprofiles,prof(1) % nlevels)
 
 
   Real(Kind=jprb) :: sec_or_ad(prof(1)%nlevels)
@@ -178,6 +188,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     EndDo
   EndDo
 
+  Do i=1,nprofiles
+    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+      co2(i,1) = prof(i) % co2(1)
+    Endif
+  EndDo
+!CDIR NOLOOPCHG
+  Do level=2,prof(1)%nlevels
+    Do i=1,nprofiles
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        co2(i,level ) = ( prof(i) % co2(level-1) + prof(i) % co2(level  ) ) *0.5_JPRB
+      Endif
+    EndDo
+  EndDo
+
   ! 2 calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)
 !CDIR NOLOOPCHG
@@ -203,6 +227,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
       Else
         or(i,level) = 1._JPRB
       Endif
+  ! if no input CO2 profile, set to reference value (co2r =1)
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        co2r(i,level) = co2(i,level) / coef % co2star(level)
+      Else
+        co2r(i,level) = 1._JPRB
+      Endif
     EndDo
   EndDo
 
@@ -213,6 +243,23 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
   Do level = 2 , prof(1) % nlevels
     Do i=1,nprofiles
       tw(i, level ) = tw(i, level-1 ) + coef % dpp( level ) * tr (i, level -1 )
+    End Do
+  End Do
+
+  ! if no input CO2 profile, set to reference value (twr =1)
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(1) % nlevels
+    Do i=1,nprofiles
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + coef % dpp( level ) *      t       (i, level )
+        sum2(i) = sum2(i) + coef % dpp( level ) * coef % tstar ( level )
+        sum2_twr (i, level ) = sum2(i)
+        twr (i, level ) = sum1(i) / sum2(i)
+     Else
+       sum2_twr (i,level) =  0._JPRB
+       twr(i,level) = 1._JPRB
+      End If
     End Do
   End Do
 
@@ -248,6 +295,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
       End If
     End Do
   End Do
+  ! if no input CO2 profile, set to reference value (co2w =1)
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(1) % nlevels
+    Do i=1,nprofiles
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + coef % dpp( level ) *      co2       (i, level )
+        sum2(i) = sum2(i) + coef % dpp( level ) * coef % co2star ( level )
+        sum2_co2w( i,level ) = sum2(i)
+        co2w (i, level ) = sum1(i) / sum2(i)
+     Else
+       sum2_co2w(i,level) =  0._JPRB
+       co2w(i,level) = 1._JPRB
+      End If
+    End Do
+  End Do
 
 
   ! Ajoint code
@@ -267,6 +330,59 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     ow_ad(:,:)     = 0._JPRB
     dto_ad(:,:)    = 0._JPRB
   End If
+
+  If ( coef % nco2 > 0 ) Then
+    co2_ad(:,:)      = 0._JPRB
+    co2r_ad(:,:)     = 0._JPRB
+    co2w_ad(:,:)     = 0._JPRB
+    twr_ad(:,:)    = 0._JPRB
+  End If
+
+  !5.5 carbon dioxide
+  !---------
+  If ( coef % nco2 > 0 ) Then
+    Do level = 1,prof_ad(1) % nlevels
+      Do i=1,nprofiles
+        twr_ad(i,level)   = twr_ad(i,level)   + predictors_ad % co2(10,level,i)                    * &
+                  & raytracing%pathsat(level,i)*SQRT(predictors % co2(5,level,i)) 
+        tr_ad(i,level)   = tr_ad(i,level)   + predictors_ad % co2(10,level,i)*0.5                  * &
+                  & predictors % co2(7,level,i)/SQRT(predictors % co2(5,level,i)) 
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                  & predictors_ad % co2(10,level,i)*twr(i,level)*tr(i,level)**0.5 
+
+
+        twr_ad(i,level)   = twr_ad(i,level)   + predictors_ad % co2(9,level,i)*3*twr(i,level)**2
+
+	co2w_ad(i,level)  = co2w_ad(i,level) + predictors_ad % co2(8,level,i)*2 		   * &
+		  & raytracing%pathsat(level,i)*SQRT(predictors % co2(8,level,i)) 
+	raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)		     + &
+		  & predictors_ad % co2(8,level,i)*2*co2w(i,level)*SQRT(predictors % co2(8,level,i)) 
+
+        twr_ad(i,level)   = twr_ad(i,level)   + predictors_ad % co2(7,level,i)*raytracing%pathsat(level,i)
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                  & predictors_ad % co2(7,level,i)*twr(i,level) 
+
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                  & predictors_ad % co2(6,level,i) 
+
+        tr_ad(i,level)   = tr_ad(i,level)   + predictors_ad % co2(5,level,i) 
+
+        tr_ad(i,level)   = tr_ad(i,level)   + predictors_ad % co2(4,level,i)*2* predictors % co2(3,level,i) 
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                  & predictors_ad % co2(4,level,i)*tr(i,level)**2 
+
+        tr_ad(i,level)   = tr_ad(i,level)   + predictors_ad % co2(3,level,i)*raytracing%pathsat(level,i)
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                  & predictors_ad % co2(3,level,i)*tr(i,level) 
+
+        tr_ad(i,level)   = tr_ad(i,level)   + predictors_ad % co2(2,level,i)*2*predictors % co2(5,level,i)
+
+        co2r_ad(i,level) = co2r_ad(i,level) + predictors_ad % co2(1,level,i)*raytracing%pathsat(level,i)
+        raytracing_ad%pathsat(level,i)     = raytracing_ad%pathsat(level,i)                  + &
+                 & predictors_ad % co2(1,level,i)*co2r(i,level) 
+      End Do
+    End Do
+  Endif
 
   !5.4 cloud
   !---------
@@ -534,6 +650,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
   sum1 = 0._JPRB
   Do level = prof_ad(1) % nlevels, 1, -1
     Do i=1,nprofiles
+     If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + co2w_ad (i,level ) / sum2_co2w(i,level)
+        co2_ad(i,level ) = co2_ad(i,level ) + sum1(i) * coef % dpp( level )
+     Else
+        co2_ad(i,level) = 0._JPRB
+     End If
+    End Do
+  End Do
+
+  sum1 = 0._JPRB
+  Do level = prof_ad(1) % nlevels, 1, -1
+    Do i=1,nprofiles
      If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
         sum1(i) = sum1(i) + ow_ad (i,level ) / sum2_ow(i,level)
         o_ad(i,level ) = o_ad(i,level ) + sum1(i) * coef % dpp( level )
@@ -548,6 +676,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     Do i=1,nprofiles
      sum1(i) = sum1(i) + ww_ad ( i,level ) / sum2_ww(i,level)
      w_ad(i,level ) = w_ad( i,level ) + sum1(i) * coef % dpp( level )
+    End Do
+  End Do
+
+  sum1 = 0._JPRB
+  Do level = prof_ad(1) % nlevels, 1, -1
+    Do i=1,nprofiles
+     If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + twr_ad (i,level ) / sum2_twr(i,level)
+        t_ad(i,level ) = t_ad(i,level ) + sum1(i) * coef % dpp( level )
+     Else
+        twr_ad(i,level) = 0._JPRB
+     End If
     End Do
   End Do
 
@@ -579,6 +719,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
 
 !CDIR NOLOOPCHG
   Do level=1,prof(1)%nlevels
+    Do i=1,nprofiles
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        co2_ad(i,level ) = co2_ad(i,level) + co2r_ad(i,level) / coef % co2star(level)
+      Endif
+    EndDo
+  EndDo
+
+
+!CDIR NOLOOPCHG
+  Do level=1,prof(1)%nlevels
 
 #ifdef NECSX
 !cdir NOVECTOR
@@ -603,6 +753,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     Enddo
   Enddo
 
+
+  Do level=2,prof(1)%nlevels
+    Do i=1,nprofiles
+     If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+       prof_ad(i) % co2(level-1) = prof_ad(i) % co2(level-1) + 0.5_JPRB *co2_ad(i,level ) 
+       prof_ad(i) % co2(level)   = prof_ad(i) % co2(level) + 0.5_JPRB *co2_ad(i,level ) 
+     Endif
+    Enddo
+  Enddo
+  Do i=1,nprofiles
+    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+     prof_ad(i) % co2(1) = prof_ad(i) % co2(1) + co2_ad(i,1)
+    End If
+  Enddo
 
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles

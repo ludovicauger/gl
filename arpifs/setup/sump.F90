@@ -104,7 +104,7 @@ USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV, &
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
-USE OML_MOD   , ONLY : OML_MAX_THREADS
+USE OML_MOD, ONLY : OML_MAX_THREADS
 USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
@@ -460,49 +460,45 @@ NSPEC2VF=NPTRSVF(MYSETV+1)-NPTRSVF(MYSETV)
 !  Only do this if LOPTPROMA is true
 
 IF (LOPTPROMA) THEN
-  IF (NGPTOTMX < NPROMA) THEN
-    NPROMA=NGPTOTMX
-  ELSE
 !   Allow nproma to drift upwards by up to 5 percent if this results
 !   in a reduction of the number of grid point blocks
-    ITHRMAX=OML_MAX_THREADS()
-    IF( ITHRMAX > 1 )THEN
-!    Optimise NPROMA for maximum number of threads
-      IPROMA=NPROMA*1.05
-      NPROMA=(NGPTOTMX-1)/ITHRMAX+1
-      I=1
-      DO WHILE( NPROMA > IPROMA )
-        I=I+1
-        NPROMA=(NGPTOTMX-1)/(ITHRMAX*I)+1
-      ENDDO
-!   Check if we have enough blocks to switch to a more optimal nproma
-!   i.e. more than 10 blocks per thread (for scalar only)
-      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-      IF( LOPT_SCALAR )THEN
-        IF( IGPBLKSMX/ITHRMAX > 10 )THEN
-          IF( NFLEVG <= 62 )THEN
-            NPROMA=56
-          ELSEIF( NFLEVG <= 91 )THEN
-            NPROMA=32
-          ELSE
-            NPROMA=24
-          ENDIF
+  ITHRMAX=OML_MAX_THREADS()
+  IF( ITHRMAX > 1 )THEN
+!  Optimise NPROMA for maximum number of threads
+    IPROMA=NPROMA*1.05
+    NPROMA=(NGPTOTMX-1)/ITHRMAX+1
+    I=1
+    DO WHILE( NPROMA > IPROMA )
+      I=I+1
+      NPROMA=(NGPTOTMX-1)/(ITHRMAX*I)+1
+    ENDDO
+! Check if we have enough blocks to switch to a more optimal nproma
+! i.e. more than 10 blocks per thread (for scalar only)
+    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+    IF( LOPT_SCALAR )THEN
+      IF( IGPBLKSMX/ITHRMAX > 10 )THEN
+        IF( NFLEVG <= 62 )THEN
+          NPROMA=56
+        ELSEIF( NFLEVG <= 91 )THEN
+          NPROMA=32
+        ELSE
+          NPROMA=24
         ENDIF
       ENDIF
-    ELSE
-      IPROMABEG=NPROMA+1
-      IPROMAEND=IPROMABEG+NPROMA*5/100
-      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-      NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
-      DO JJ=IPROMABEG,IPROMAEND
-        IMX=(NGPTOTMX-1)/JJ+1
-        IPR=(NGPTOTMX-1)/IMX+1
-        IF (IMX < IGPBLKSMX) THEN
-          IGPBLKSMX=IMX
-          NPROMA=IPR
-        ENDIF
-      ENDDO
     ENDIF
+  ELSE
+    IPROMABEG=NPROMA+1
+    IPROMAEND=IPROMABEG+NPROMA*5/100
+    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+    NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
+    DO JJ=IPROMABEG,IPROMAEND
+      IMX=(NGPTOTMX-1)/JJ+1
+      IPR=(NGPTOTMX-1)/IMX+1
+      IF (IMX < IGPBLKSMX) THEN
+        IGPBLKSMX=IMX
+        NPROMA=IPR
+      ENDIF
+    ENDDO
   ENDIF
 
   IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMA OPTIMISED =",I6)') NPROMA
@@ -616,7 +612,7 @@ ENDDO
 ! Initialise NGLOBALPROC, NLOCALINDEX
 
 NGLOBALPROC(:)=0
-!$OMP PARALLEL DO PRIVATE(JA,JB,IPROC,I,JGL,IGL,JL,IND)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JA,JB,IPROC,I,JGL,IGL,JL,IND)
 DO JA=1,N_REGIONS_NS
   DO JB=1,N_REGIONS(JA)
     IPROC=NGPSET2PE(JA,JB)
@@ -721,7 +717,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
 ENDIF
 IF (LOUTPUT) THEN
   WRITE(UNIT=NULOUT,FMT='('' NGPTOT NGPTOTMX NGPTOTG NGPTOT_CAP '')')
-  WRITE(UNIT=NULOUT,FMT='(4(1X,I6))') NGPTOT, NGPTOTMX, NGPTOTG, NGPTOT_CAP
+  WRITE(UNIT=NULOUT,FMT='(4(1X,I7))') NGPTOT, NGPTOTMX, NGPTOTG, NGPTOT_CAP
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

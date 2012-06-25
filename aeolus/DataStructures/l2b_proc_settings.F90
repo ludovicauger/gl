@@ -57,6 +57,16 @@ module L2B_Proc_Settings
   !                           to fill some FH/MPH fields (see SPR 28)
   !    17-Dec-2007 J. de Kloe added L2C_flag to Init_L2B_Proc_Settings
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !    08-Dec-2008 J. de Kloe added standalone_version switch to 
+  !                           Copy_JobOrderData_Items
+  !    10-Dec-2008 J. de Kloe excluded RBC, AuxPar, AuxClm and AuxCal
+  !                           from the standalone_version exception
+  !    01-Oct-2008 J. de Kloe make a few string truncations 
+  !                           explicit to avoid warnings with gfortran
+  !    09-Dec-2008 J. de Kloe added a few lines to allow use of the 
+  !                           experimental optical properties by Gert-Jan 
+  !                           also in combination with classification type 
+  !                           Class_Backscat_Ratio
   !
   !  #] 
   !  #[ Modules used
@@ -625,31 +635,63 @@ contains
 
     ! a bit of extra logic to:
     ! -switch on the extinction calculation when Gert-Jan uses the "-ExpExtAlgo" flag
+    !  in case Class_Ext_Threshold or Class_Backscat_Ratio is used
     ! -disable the use of this algorithm for ordinary users switching on Class_Ext_Threshold
 
+    ! NOTE that this routine defines the following workingdata variables:
+    !   WorkingData%RayleighMeas(m)%RangeGate(r)%extinction_iterative
+    !   WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio_iterative
+    !   WorkingData%RayleighMeas(m)%RangeGate(r)%Xtalk_detected
+
+    ! NOTE also that ScatRatio_Method=Scat_Ratio_from_RaylOnly must be used to tell the 
+    ! code to use backscatter_ratio_iterative rather than the L1B scattering_ratio
+
     IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-            Classification_Params%Classification_Type_Rayleigh .eq. Class_Ext_Threshold) THEN
+         Classification_Params%Classification_Type_Rayleigh .eq. Class_Ext_Threshold) THEN
        IF (UseExperimentalExtAlgorithm) THEN
           Extinction_Needed = .true.
        ELSE
           error_flag = error_programming
           call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Rayleigh="//&
                                 "Class_Ext_Threshold is not yet fully implemented and validated"//&
-                                " and cannot yet be used")
+                                " and cannot yet be used, unless you specify the additional "//&
+                                "commandline option -ExpExtAlgo")
           return
        END IF
     END IF
 
     IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-            Classification_Params%Classification_Type_Mie .eq. Class_Ext_Threshold) THEN
+         Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
+       IF (UseExperimentalExtAlgorithm) THEN
+          Extinction_Needed = .true.
+       END IF
+    END IF
+
+    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+             Classification_Params%Classification_Type_Mie .eq. Class_Ext_Threshold) THEN
        IF (UseExperimentalExtAlgorithm) THEN
           Extinction_Needed = .true.
        ELSE
           error_flag = error_programming
           call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Mie="//&
                                 "Class_Ext_Threshold is not yet fully implemented and validated"//&
-                                " and cannot yet be used")
+                                " and cannot yet be used, unless you specify the additional "//&
+                                "commandline option -ExpExtAlgo")
           return
+       END IF
+    END IF
+
+    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+         Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
+       IF (UseExperimentalExtAlgorithm) THEN
+          Extinction_Needed = .true.
+       END IF
+    END IF
+
+    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+         Classification_Params%Classification_Type_Mie .eq. Class_Backscat_Ratio) THEN
+       IF (UseExperimentalExtAlgorithm) THEN
+          Extinction_Needed = .true.
        END IF
     END IF
 
@@ -919,13 +961,15 @@ contains
 
   end subroutine SetFileTimeInterval
     !  #]
-  subroutine Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,error_flag)
+  subroutine Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,&
+                                     standalone_version,error_flag)
     !  #[
 
     ! copy items from the JobOrderData to the variables in the
     ! L2B_Proc_Settings module, so the processor will use them
     TYPE(JobOrderData_type),  intent(in)    :: JobOrderData
     TYPE(L2BP_Settings_type), intent(inout) :: L2BP_Settings
+    logical,                  intent(in)    :: standalone_version
     integer,                  intent(out)   :: error_flag
 
     ! local variables
@@ -999,9 +1043,13 @@ contains
                call InitFileProperties(L2BP_Settings%L1Bfile)
                L2BP_Settings%L1Bfile%name = &
                     JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
-               ! check if the file is present
-               call check_ee_file_presence(L2BP_Settings%L1Bfile%name,&
-                                           file_missing)
+
+               if (standalone_version) then
+                  ! check if the file is present
+                  call check_ee_file_presence(L2BP_Settings%L1Bfile%name,&
+                                              file_missing)
+               end if
+
                call SetFileTimeInterval(L2BP_Settings%L1Bfile,&
                               JobOrderData%Proc_Instructions%Input(i),&
                               error_flag)
@@ -1031,9 +1079,12 @@ contains
                L2BP_Settings%L2BAuxPar_filename = &
                     JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
 
-               ! check if the file is present
-               call check_ee_file_presence(L2BP_Settings%L2BAuxPar_filename,&
-                                           file_missing)
+               !if (standalone_version) then
+                  ! check if the file is present
+                  call check_ee_file_presence(&
+                              L2BP_Settings%L2BAuxPar_filename,&
+                              file_missing)
+               !end if
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AUX_PAR_2B file can be used at a time, but "//&
@@ -1060,9 +1111,13 @@ contains
                 call InitFileProperties(L2BP_Settings%NWPfile(j))
                 L2BP_Settings%NWPfile(j)%name = &
                      JobOrderData%Proc_Instructions%Input(i)%File_Name(j)
-                ! check if the file is present
-                call check_ee_file_presence(L2BP_Settings%NWPfile(j)%name,&
-                                            file_missing)
+
+                if (standalone_version) then
+                   ! check if the file is present
+                   call check_ee_file_presence(L2BP_Settings%NWPfile(j)%name,&
+                                               file_missing)
+                end if
+
                 call SetFileTimeInterval(L2BP_Settings%NWPfile(j),&
                               JobOrderData%Proc_Instructions%Input(i),&
                               error_flag)
@@ -1088,9 +1143,12 @@ contains
                RBCfilename_set = .true.
                L2BP_Settings%RBCfilename = JobOrderData%Proc_Instructions%&
                                               Input(i)%File_Name(1)
-               ! check if the file is present
-               call check_ee_file_presence(L2BP_Settings%RBCfilename,&
-                                           file_missing)
+
+               !if (standalone_version) then
+                  ! check if the file is present
+                  call check_ee_file_presence(L2BP_Settings%RBCfilename,&
+                                              file_missing)
+               !end if
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 RBC file can be used, but the "//&
@@ -1114,9 +1172,11 @@ contains
                AuxClm_filename_set = .true.
                L2BP_Settings%AuxClm_filename = JobOrderData%Proc_Instructions%&
                                                     Input(i)%File_Name(1)
-               ! check if the file is present
-               call check_ee_file_presence(L2BP_Settings%AuxClm_filename,&
-                                           file_missing)
+               !if (standalone_version) then
+                  ! check if the file is present
+                  call check_ee_file_presence(L2BP_Settings%AuxClm_filename,&
+                                              file_missing)
+               !end if
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxClm file can be used, but the "//&
@@ -1140,11 +1200,13 @@ contains
                AuxCal_filename_set = .true.
                L2BP_Settings%AuxCal_filename = JobOrderData%Proc_Instructions%&
                                                     Input(i)%File_Name(1)
-               ! check if the file is present
+!               !if (standalone_version) then
+                  ! check if the file is present
 ! skipping this test for now, since we have no example file yet
 ! todo: activate this test once we have this file
-!               call check_ee_file_presence(L2BP_Settings%AuxCal_filename,&
-!                                           file_missing)
+!                  call check_ee_file_presence(L2BP_Settings%AuxCal_filename,&
+!                                              file_missing)
+!               !endif
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxCal file can be used, but the "//&
@@ -1245,7 +1307,7 @@ contains
 
     ! the System name to be used in the FH (as requested in SPR 28)
     L2BP_Settings%System = &
-         JobOrderData%Global_Configuration%Processing_Station
+         JobOrderData%Global_Configuration%Processing_Station(1:maxlen_system)
     ! sanity check 1:
     ! the length of Processing_Station in the JobOrder may be up to 20 chars
     ! but we can only store 19 in the system field, so check for this
@@ -1290,7 +1352,7 @@ contains
                    trim(TempCreatorString))
     end if
 
-    L2BP_Settings%Creator = TempCreatorString
+    L2BP_Settings%Creator = TempCreatorString(1:maxlen_creator)
 
     ! this one should always fit
     ! format "XX.XX" with X an integer between 0-9

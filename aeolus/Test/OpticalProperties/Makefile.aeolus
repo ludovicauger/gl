@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe                          #
 #    created:     17-01-2006                           #
-#    last change: 17-01-2006                           #
+#    last change: 28-11-2008                           #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -52,22 +52,22 @@ all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) $(TEST6)
 # and compare the generated outputfile with the expected outputfile
 #--------------------------------------------------------------------
 $(TEST1): $(TESTOUTPUT1)
-	@-../compare_result $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
+	@-../compare_result_reals $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
         touch $(TEST1)
 $(TEST2): $(TESTOUTPUT2)
-	@-../compare_result $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
+	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
         touch $(TEST2)
 $(TEST3): $(TESTOUTPUT3)
-	@-../compare_result $(TESTOUTPUT3) $(EXPECTEDTESTOUTPUT3) 3; \
+	@-../compare_result_reals $(TESTOUTPUT3) $(EXPECTEDTESTOUTPUT3) 3; \
         touch $(TEST3)
 $(TEST4): $(TESTOUTPUT4)
-	@-../compare_result $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4) 4; \
+	@-../compare_result_reals $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4) 4; \
         touch $(TEST4)
 $(TEST5): $(TESTOUTPUT5)
-	@-../compare_result $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; \
+	@-../compare_result_reals $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; \
         touch $(TEST5)
 $(TEST6): $(TESTOUTPUT6)
-	@-../compare_result $(TESTOUTPUT6) $(EXPECTEDTESTOUTPUT6) 6; \
+	@-../compare_result_reals $(TESTOUTPUT6) $(EXPECTEDTESTOUTPUT6) 6; \
         touch $(TEST6)
 
 #--------------------------------------------------------------------

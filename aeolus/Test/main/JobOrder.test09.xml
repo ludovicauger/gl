@@ -19,9 +19,9 @@ D. Tan             18-May-2007   changed Report filetype to ALD_REP_2B
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.33</Version>
+      <Version>01.40</Version>
       <Order_Type>RPRO</Order_Type>
-      <Stdout_Log_Level>INFO</Stdout_Log_Level>
+      <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
       <Test>true</Test>
       <Breakpoint_Enable>false</Breakpoint_Enable>
@@ -36,7 +36,7 @@ D. Tan             18-May-2007   changed Report filetype to ALD_REP_2B
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>01.33</Task_Version>
+         <Task_Version>01.40</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
@@ -121,8 +121,8 @@ D. Tan             18-May-2007   changed Report filetype to ALD_REP_2B
          </List_of_Outputs>
       </Ipf_Proc>
       <Ipf_Proc> <!-- Report Generation Task -->
-         <Task_Name>IPF2B_REP_GEN</Task_Name>
-         <Task_Version>00.34</Task_Version>
+         <Task_Name>IPF2_REP_GEN</Task_Name>
+         <Task_Version>00.35</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>

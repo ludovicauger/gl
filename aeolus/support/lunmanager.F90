@@ -17,6 +17,10 @@ MODULE LunManager
   ! 09-Mar-2007 J. de Kloe   added function get_filename()
   ! 21-Mar-2007 J. de Kloe   added inspect_luns_at_program_end()
   ! 18-Apr-2007 J. de Kloe   changed allowed range of unit numbers
+  ! 22-May-2008 J. de Kloe   added a remark on the latest BUFR library
+  ! 03-Oct-2008 J. de Kloe   removed testing for unit -1 since that one
+  !                          gave inpredictable results for ifort
+  ! 
   !---------------------------------------------------
 
   !  #]
@@ -52,6 +56,12 @@ MODULE LunManager
   !               (this was not yet the case in bufr_000310)
   !        these should not be used for normal files, 
   !        therefore I choose the range 30-49
+  !update: the newer BUFR library versions (at least from 000351 upwards)
+  !        do not use fixed unit numbers anymore, but search at runtime 
+  !        for an unused unit number between 10 and 300 using the 
+  !        subroutine bufrdc/get_free_unit.F
+  !        Therefore no clashes are expected with the L2BP software
+  !        and our range 30-49 can just remain what it was.
   !  #]
 CONTAINS ! routines to handle the data in this module
   !--------------------------------
@@ -72,7 +82,13 @@ CONTAINS ! routines to handle the data in this module
     if (present(hide_path)) do_hide_path = hide_path
 
     print *,"start of inspect_luns"
-    DO this_lun = -1,99
+    ! WARNING: don't use negative unit numbers anymore (we used to test unit 
+    ! -1 here as well) because the results are inpredictable for some
+    ! compilers (i.e. newer ifort versions report file units -4 upto -1
+    ! as being open and writable. No idea why. Maybe this is an undocumented
+    ! new feature, but I found nothing about this in the documentation. 
+    ! JK, 03-Oct-2008)
+    DO this_lun = 0,99
        inquire(unit=this_lun,exist=exists,opened=is_open,named=nmd,name=nam)
 
        IF (exists) THEN
@@ -131,7 +147,13 @@ CONTAINS ! routines to handle the data in this module
     message(:) = ' '
     properties(:) = ' '
 
-    lun_loop: DO this_lun = -1,99
+    ! WARNING: don't use negative unit numbers anymore (we used to test unit 
+    ! -1 here as well) because the results are inpredictable for some
+    ! compilers (i.e. newer ifort versions report file units -4 upto -1
+    ! as being open and writable. No idea why. Maybe this is an undocumented
+    ! new feature, but I found nothing about this in the documentation. 
+    ! JK, 03-Oct-2008)
+    lun_loop: DO this_lun = 0,99
        inquire(unit=this_lun,exist=exists,opened=is_open,named=nmd,&
                name=nam,access=acc, formatted=fmt, action=act)
        IF (exists) THEN

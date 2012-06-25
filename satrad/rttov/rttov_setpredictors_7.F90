@@ -1,4 +1,3 @@
-
 !
 Subroutine rttov_setpredictors_7(&
       & nprofiles,  &!
@@ -72,11 +71,11 @@ USE PARKIND1  ,ONLY : JPRB
 
   !subroutine arguments:
   Integer(Kind=jpim),    Intent(in)    :: nprofiles
-  Type(profile_Type),    Intent(in)    :: prof(:)       ! profile
+  Type(profile_Type),    Intent(in)    :: prof(nprofiles)       ! profile
   Type(rttov_coef),      Intent(in)    :: coef       ! coefficients
-  Type(geometry_Type),   Intent(in)    :: geom(:)       ! geometry
+  Type(geometry_Type),   Intent(in)    :: geom(nprofiles)       ! geometry
   Type(predictors_Type), Intent(inout) :: predictors ! predictors
-  Type(profile_aux) ,    Intent(in)    :: aux(:)        ! auxillary profiles info.
+  Type(profile_aux) ,    Intent(in)    :: aux(nprofiles)        ! auxillary profiles info.
   Type(raytracing_type), Intent(inout) :: raytracing
 
 !INTF
@@ -89,11 +88,15 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb) :: t(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: w(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: o(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2(nprofiles,prof(1) % nlevels)
 
   ! reference profile
   Real(Kind=jprb) :: tr(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: wr(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: or(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2r(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: twr(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: tr_sq(nprofiles,prof(1) % nlevels)
 
   ! user - reference
   Real(Kind=jprb) :: dt(nprofiles,prof(1) % nlevels)
@@ -103,6 +106,7 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb) :: tw(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ww(nprofiles,prof(1) % nlevels)
   Real(Kind=jprb) :: ow(nprofiles,prof(1) % nlevels)
+  Real(Kind=jprb) :: co2w(nprofiles,prof(1) % nlevels)
 
   ! intermediate variables
   Real(Kind=jprb) :: sum1(nprofiles),sum2(nprofiles),ztemp
@@ -150,6 +154,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7',0_jpim,ZHOOK_HANDLE)
     EndDo
   EndDo
 
+  Do i=1,nprofiles
+    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+      co2(i,1) = prof(i) % co2(1)
+    Endif
+  EndDo
+    Do i=1,nprofiles
+  Do level=2,prof(1)%nlevels
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        co2(i,level ) = ( prof(i) % co2(level-1) + prof(i) % co2(level  ) ) *0.5_JPRB
+      Endif
+    EndDo
+  EndDo
+
   ! 2 calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)
     Do i=1,nprofiles
@@ -161,25 +178,47 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7',0_jpim,ZHOOK_HANDLE)
        dto(i,level) = 0._JPRB
       Endif
 
-  ! 3 calculate (profile / reference profile) ratios; tr wr or
+  ! 3 calculate (profile / reference profile) ratios; tr wr or co2r
       tr(i,level) = t(i,level) / coef % tstar(level)
       wr(i,level) = w(i,level) / coef % wstar(level)
+      tr_sq(i,level) = tr(i,level) * tr(i,level)
   ! if no input O3 profile, set to reference value (or =1)
       If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
         or(i,level) = o(i,level) / coef % ostar(level)
       Else
         or(i,level) = 1._JPRB
       Endif
+  ! if no input CO2 profile, set to reference value (co2r =1)
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        co2r(i,level) = co2(i,level) / coef % co2star(level)
+      Else
+        co2r(i,level) = 1._JPRB
+      Endif
     EndDo
   EndDo
 
-  ! 4 calculate profile / reference profile sums: tw ww ow
+  ! 4 calculate profile / reference profile sums: tw ww ow co2w twr
   Do i=1,nprofiles
     tw(i,1) = 0._JPRB
   Enddo
     Do i=1,nprofiles
   Do level = 2 , prof(1) % nlevels
       tw(i, level ) = tw(i, level-1 ) + coef % dpp( level ) * tr (i, level -1 )
+    End Do
+  End Do
+
+  ! if no input CO2 profile, set to reference value (twr =1)
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do i=1,nprofiles
+  Do level = 1, prof(1) % nlevels
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + coef % dpp( level ) *      t       (i, level )
+        sum2(i) = sum2(i) + coef % dpp( level ) * coef % tstar ( level )
+        twr (i, level ) = sum1(i) / sum2(i)
+      Else
+        twr(i,level) = 1._JPRB
+      Endif
     End Do
   End Do
 
@@ -204,6 +243,21 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7',0_jpim,ZHOOK_HANDLE)
         ow (i, level ) = sum1(i) / sum2(i)
       Else
         ow(i,level) = 1._JPRB
+      Endif
+    End Do
+  End Do
+
+  ! if no input CO2 profile, set to reference value (co2w =1)
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do i=1,nprofiles
+  Do level = 1, prof(1) % nlevels
+      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        sum1(i) = sum1(i) + coef % dpp( level ) *      co2       (i, level )
+        sum2(i) = sum2(i) + coef % dpp( level ) * coef % co2star ( level )
+        co2w (i, level ) = sum1(i) / sum2(i)
+      Else
+        co2w(i,level) = 1._JPRB
       Endif
     End Do
   End Do
@@ -321,6 +375,27 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7',0_jpim,ZHOOK_HANDLE)
          predictors% ncloud   = 1
        Endif
      Enddo
+
+  !5.5 carbon diooxide transmittance based on RTIASI
+  !-------------------------------------------------
+  !
+  If ( coef % nco2 > 0 ) Then
+     Do i=1,nprofiles
+     Do level = 1, prof(1) % nlevels
+       predictors % co2(1,level,i)    = raytracing%pathsat(level,i) * co2r(i,level)
+       predictors % co2(2,level,i)    = tr_sq(i,level)
+       predictors % co2(3,level,i)    = raytracing%pathsat(level,i) * tr(i,level)
+       predictors % co2(4,level,i)    = raytracing%pathsat(level,i) * tr_sq(i,level)
+       predictors % co2(5,level,i)    = tr(i,level)
+       predictors % co2(6,level,i)    = raytracing%pathsat(level,i) 
+       predictors % co2(7,level,i)    = raytracing%pathsat(level,i) * twr(i,level)
+       predictors % co2(8,level,i)    = (raytracing%pathsat(level,i) * co2w(i,level))**2
+       predictors % co2(9,level,i)    = twr(i,level) * twr(i,level) * twr(i,level)
+       predictors % co2(10,level,i)   = raytracing%pathsat(level,i) * twr(i,level) * Sqrt(tr(i,level))
+     End Do
+     End Do
+  Endif
+
 IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_setpredictors_7

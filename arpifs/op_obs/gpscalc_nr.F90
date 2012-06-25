@@ -41,6 +41,8 @@ SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR,P_Z)
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     Paul Poli       2006/09/12 : Added optional calculation of geometric heights
+!     E. Sevault 06-May-2009 reorganise calculations to avoid hazardous
+!                   optimisations on NEC SX9. To be re-written anyhow (REK)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,6 +67,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: P_Z(K_NLEV)
 ! local variables
 
 INTEGER(KIND=JPIM) :: i
+
 REAL(KIND=JPRB) :: zed(K_NLEV)          ! geometric height
 REAL(KIND=JPRB) :: Z_RAD(K_NLEV)        ! radius
 REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
@@ -84,17 +87,13 @@ Z_RADIUS = fcseradi(P_LAT)
 
 Z_RAD(:) = RMDI
 P_NR(:)  = RMDI 
-IF (present(P_Z)) P_Z(:)   = RMDI
+zed(:)   = RMDI
 
 DO i=1,K_NLEV
 
   IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
 
     zed(i)=P_ZG(i)/(Z_GRAT - P_ZG(i)/Z_RADIUS)
-
-! save geometric height
-
-    IF (present(P_Z)) P_Z(i)=zed(i)
 
 ! calculate radius value
 
@@ -107,6 +106,9 @@ DO i=1,K_NLEV
   ENDIF
 
 ENDDO
+
+! save geometric height
+IF (present(P_Z)) P_Z(:) = zed(:)
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR',1,ZHOOK_HANDLE)
 

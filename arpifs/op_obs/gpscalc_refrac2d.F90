@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_refrac2d(K_NLEV,  &
+SUBROUTINE gpscalc_refrac2d(KLEV,  &
  & KHORIZ, &
  & pres, &
  & P_TEMP, &
@@ -17,8 +17,8 @@ SUBROUTINE gpscalc_refrac2d(K_NLEV,  &
 !**   INTERFACE
 !     ---------
 
-!     CALL gpscalc_refrac(K_NLEV,pres,P_TEMP,P_Q,P_REFRAC)  
-!     WHERE K_NLEV   =  number of full model levels
+!     CALL gpscalc_refrac(KLEV,pres,P_TEMP,P_Q,P_REFRAC)  
+!     WHERE KLEV   =  number of full model levels
 !           pres     =  pressure on the full model levels
 !           P_TEMP   =  temperature on the full model levels
 !           P_Q      =  specific humidity on full model levels
@@ -52,12 +52,12 @@ USE YOMCST, ONLY : rmv, &
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(K_NLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(KLEV,KHORIZ) 
 ! local variables
 
 REAL(KIND=JPRB), PARAMETER :: aval = 0.776_JPRB
@@ -79,7 +79,7 @@ P_REFRAC(:,:)  = RMDI
 
 DO j = 1, KHORIZ
 
-   DO i = 1, K_NLEV
+   DO i = 1, KLEV
 
       Z_NDRY = aval*pres(i,j)/P_TEMP(i,j)
    

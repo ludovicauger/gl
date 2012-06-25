@@ -136,10 +136,11 @@ cmdb_name_(const char *colname,
                  int colname_len,
            const int mdbname_len)
 {
+  Bool is_formula = false;
   int rc = 0;
 
   if (mdbname_len > 0) {
-    int it = 1; /* In this case getting it from the master thread#1 is ok for any thread */
+    int it = 1; /* In this case getting the "it" from the master thread#1 is ok for any thread */
     uint index;
     MDB_Hash_Table *p;
     DECL_FTN_CHAR(colname);
@@ -160,27 +161,37 @@ cmdb_name_(const char *colname,
         if (p->collision) 
           p = p->collision;
         else {
-          fprintf(stderr,
-                  "cmdb_name_:  Unrecognized column name '%s' for it#%d\n",
-                  p_colname, it);
+	  int myproc = 0;
+	  codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+	  is_formula = strstr(p_colname,"@Formula") ? true : false; /* bailout if a formula */
           rc = -2;
-          RAISE(SIGABRT);
+	  if (!is_formula || (is_formula && myproc == 1)) {
+	    fprintf(stderr,
+		    "cmdb_name_:  Unrecognized column name '%s' for it#%d [rc=-2]\n",
+		    p_colname, it);
+	  }
           goto finish; /* Unrecognized column name */
         }
       } /* while (p && p->colname) */  
     }
     else {
+      int myproc = 0;
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+      is_formula = strstr(p_colname,"@Formula") ? true : false; /* bailout if a formula */
       rc = -1;
-      fprintf(stderr,
-              "cmdb_name_:  Column '%s' is not registered for it#%d\n",
-              p_colname, it);
-      RAISE(SIGABRT);
+      if (!is_formula || (is_formula && myproc == 1)) {
+	fprintf(stderr,
+		"cmdb_name_:  Column '%s' is not registered for it#%d [rc=-1]\n",
+		p_colname, it);
+      }
       goto finish; /* Column not registered */
     } /* if (p && p->colname) ... else ... */ 
 
   finish:
     COPY_2_FTN_CHAR(mdbname);
     FREE_FTN_CHAR(colname);
+
+    if (rc < 0 && !is_formula) RAISE(SIGABRT);
   } /* if (mdbname_len > 0) */
 
   *retcode = rc;
@@ -398,7 +409,7 @@ cmdb_vecset_(const double zaddr[],
   MDB_Union u;
   for (j=0; j<ncols; j++) {
     u.d = zaddr[j];
-    *u.mdbptr = j+1; /* "+1" due to Fortran indexing */
+    if (u.mdbptr) *u.mdbptr = j+1; /* "+1" due to Fortran indexing */
   }
   *retcode = ncols;
 }
@@ -430,7 +441,7 @@ cmdb_set_(const char *colname,
 
   while (p && p->colname) {
     if (strnequ(p->colname, colname, colname_len)) {
-      *p->mdbkey = *actual_column_index;
+      if (p->mdbkey) *p->mdbkey = *actual_column_index;
       p->active_cnt++;
       count++;
     }
@@ -542,7 +553,7 @@ cmdb_get_(const char *colname,
     goto finish; /* Unrecognized column name */
   }
   
-  *get_value = *p->mdbkey;
+  *get_value = p->mdbkey ? *p->mdbkey : 0;
 
  finish:
   FREE_FTN_CHAR(colname);
@@ -655,7 +666,7 @@ cmdb_debug_(const int *enforce,
                   j,k,it,
                   p->colname ? p->colname : NIL, 
                   p->mdbname ? p->mdbname : NIL,
-                  *p->mdbkey, *p->mdbkey,
+                  p->mdbkey ? *p->mdbkey : 0, p->mdbkey ? *p->mdbkey : 0,
                   p->mdbkey, p->active_cnt);
           p = p->collision;
           k++;
@@ -714,7 +725,7 @@ cmdb_print_(const int *unit,
                   p_msg, it,
                   p->colname ? p->colname : NIL, 
                   p->mdbname ? p->mdbname : NIL,
-                  *p->mdbkey, *p->mdbkey,
+                  p->mdbkey? *p->mdbkey : 0, p->mdbkey ? *p->mdbkey : 0,
                   p->mdbkey, p->active_cnt);
           fflush(fp);
           nlp++;

@@ -47,6 +47,7 @@ Subroutine rttov_integratesource (&
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTVOV9 version     (A. Geer)
+  !  1.6       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -60,6 +61,8 @@ Subroutine rttov_integratesource (&
   Use rttov_types, Only :    &
        & profile_scatt_aux    ,&
        & geometry_Type 
+
+  Use rttov_const, Only: min_ssa, ccthres
  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
@@ -86,8 +89,8 @@ Subroutine rttov_integratesource (&
 !INTF
 
 !* Local variables
-  Real    (Kind=jprb), dimension (nlevels) :: ja, jb, jc, jd, aa, bb, cp, cm, ztmp
-  Integer (Kind=jpim) :: iprof, ichan
+  Real    (Kind=jprb) :: ja, jb, jc, jd, aa, bb, cp, cm, ztmp
+  Integer (Kind=jpim) :: iprof, ichan, ilayer
  
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -96,67 +99,71 @@ Subroutine rttov_integratesource (&
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0_jpim,ZHOOK_HANDLE)
   
 !* Channels * Profiles      
+do ilayer=1,nlevels
   do ichan = 1, nchannels
      iprof = lprofiles (ichan)
 
 !* Reset      
-     ja (:) = 0.0_JPRB
-     jb (:) = 0.0_JPRB
-     jc (:) = 0.0_JPRB
-     jd (:) = 0.0_JPRB
+     if (scatt_aux % ssa   (ichan,ilayer) > min_ssa .and. & ! limit depends on mie tables
+       & scatt_aux % cfrac (iprof)        > ccthres ) then 
+
+     ja  = 0.0_JPRB
+     jb  = 0.0_JPRB
+     jc  = 0.0_JPRB
+     jd  = 0.0_JPRB
 
 !* Coefficients
-     aa (:) = scatt_aux % b0 (iprof,:) - 1.5_JPRB * scatt_aux % asm (ichan,:) &
-          & * scatt_aux % ssa (ichan,:) * angles (iprof) % coszen &
-          & * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:)
-     bb (:) = scatt_aux % b1 (iprof,:)
-     cp (:) = dp (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB &
-          & - 1.5_JPRB * scatt_aux % asm (ichan,:) * angles (iprof) % coszen &
-          & * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
-     cm (:) = dm (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB &
-          & + 1.5_JPRB * scatt_aux % asm (ichan,:) * angles (iprof) % coszen &
-          & * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+     aa  = scatt_aux % b0 (iprof,ilayer) - 1.5_JPRB * scatt_aux % asm (ichan,ilayer) &
+          & * scatt_aux % ssa (ichan,ilayer) * angles (iprof) % coszen &
+          & * scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
+     bb  = scatt_aux % b1 (iprof,ilayer)
+     cp  = dp (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer) * (1.0_JPRB &
+          & - 1.5_JPRB * scatt_aux % asm (ichan,ilayer) * angles (iprof) % coszen &
+          & * scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
+     cm  = dm (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer) * (1.0_JPRB &
+          & + 1.5_JPRB * scatt_aux % asm (ichan,ilayer) * angles (iprof) % coszen &
+          & * scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
 
 !* Downward radiance source terms    
-     where (scatt_aux % ssa (ichan,:) > 1.0E-08_JPRB)! limit depends on mie tables 
-        ja (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
-        jb (:) = angles (iprof) % coszen / scatt_aux % ext (ichan,:) &
-             & * (1.0_JPRB - scatt_aux % tau (ichan,:)) &
-             & - scatt_aux % tau (ichan,:) * scatt_aux % dz (iprof,:) 
+        ja  = 1.0_JPRB - scatt_aux % tau (ichan,ilayer)
+        jb  = angles (iprof) % coszen / scatt_aux % ext (ichan,ilayer) &
+             & * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) &
+             & - scatt_aux % tau (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) &
-             &   - scatt_aux % ext (ichan,:) / angles (iprof) % coszen))
-        jc (:)   = scatt_aux % ext (ichan,:) / (scatt_aux % lambda (ichan,:) &
-             &   * angles (iprof) % coszen - scatt_aux % ext (ichan,:)) &
-             &   * (ztmp(:) - 1.0_JPRB) 
+        ztmp  = exp (scatt_aux % dz (iprof,ilayer) * (scatt_aux % lambda (ichan,ilayer) &
+             &   - scatt_aux % ext (ichan,ilayer) / angles (iprof) % coszen))
+        jc    = scatt_aux % ext (ichan,ilayer) / (scatt_aux % lambda (ichan,ilayer) &
+             &   * angles (iprof) % coszen - scatt_aux % ext (ichan,ilayer)) &
+             &   * (ztmp - 1.0_JPRB) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) &
-             &   + scatt_aux % ext (ichan,:) / angles (iprof) % coszen))
-        jd (:)   = scatt_aux % ext (ichan,:) / (scatt_aux % lambda (ichan,:) &
-             &   * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) &
-             &   * (1.0_JPRB - 1.0_JPRB / ztmp(:)) 
+        ztmp  = exp (scatt_aux % dz (iprof,ilayer) * (scatt_aux % lambda (ichan,ilayer) &
+             &   + scatt_aux % ext (ichan,ilayer) / angles (iprof) % coszen))
+        jd    = scatt_aux % ext (ichan,ilayer) / (scatt_aux % lambda (ichan,ilayer) &
+             &   * angles (iprof) % coszen + scatt_aux % ext (ichan,ilayer)) &
+             &   * (1.0_JPRB - 1.0_JPRB / ztmp) 
 
-        j_do (ichan,:) = ja (:) * aa (:) + jb (:) * bb (:) &
-                    &  + jc (:) * cp (:) + jd (:) * cm (:)
+        j_do (ichan,ilayer) = ja  * aa  + jb  * bb  &
+                    &  + jc  * cp  + jd  * cm 
 
 !* Upward radiance source terms    
-        ja (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
-        jb (:) = scatt_aux % dz (iprof,:) &
-             & - angles (iprof) % coszen / scatt_aux % ext (ichan,:) &
-             & * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+        ja  = 1.0_JPRB - scatt_aux % tau (ichan,ilayer)
+        jb  = scatt_aux % dz (iprof,ilayer) &
+             & - angles (iprof) % coszen / scatt_aux % ext (ichan,ilayer) &
+             & * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * scatt_aux % lambda (ichan,:))
-        jc (:) = scatt_aux % ext (ichan,:) &
-             & / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) &
-             & * angles (iprof) % coszen) * (ztmp (:) - scatt_aux % tau (ichan,:)) 
-        jd (:) = scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) &
-             & - scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & * (1.0_JPRB / ztmp (:) - scatt_aux % tau (ichan,:)) 
+        ztmp  = exp (scatt_aux % dz (iprof,ilayer) * scatt_aux % lambda (ichan,ilayer))
+        jc  = scatt_aux % ext (ichan,ilayer) &
+             & / (scatt_aux % ext (ichan,ilayer) + scatt_aux % lambda (ichan,ilayer) &
+             & * angles (iprof) % coszen) * (ztmp  - scatt_aux % tau (ichan,ilayer)) 
+        jd  = scatt_aux % ext (ichan,ilayer) / (scatt_aux % ext (ichan,ilayer) &
+             & - scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen) &
+             & * (1.0_JPRB / ztmp  - scatt_aux % tau (ichan,ilayer)) 
 
-        j_up (ichan,:) = ja (:) * aa (:) + jb (:) * bb (:) &
-             &         + jc (:) * cp (:) + jd (:) * cm (:)    
-     end where
+        j_up (ichan,ilayer) = ja  * aa  + jb  * bb  &
+             &         + jc  * cp  + jd  * cm     
+     end if
   end do 
+ end do 
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1_jpim,ZHOOK_HANDLE)
 

@@ -1,12 +1,15 @@
 !
-   SUBROUTINE RTTOV_SUBLAYER_TL(z1,z1_tl,z2,z2_tl,z3,z3_tl,x1,x1_tl,x2,x2_tl, &
-                       w1,w1_tl,w2,w2_tl,errorstatus)
+   SUBROUTINE RTTOV_SUBLAYER_TL( &
+        &   z1,z1_tl,z2,z2_tl,x1,x1_tl,x2,x2_tl, &  ! in
+        &   w1,w1_tl,w2,w2_tl, &                             ! out
+        &   errorstatus &                                    ! inout
+        &   )
 !
 !-----------------------------------------------------------------------
 !     
 !     Description:
 !
-!     Tangent linear code (by A. Niels Bormann) for the segment of the
+!     Tangent linear code (by Niels Bormann) for the segment of the
 !     piecewise weighted averaging interpolator described in the next
 !     paragraph.
 !
@@ -19,7 +22,7 @@
 !
 !         integral of f(x)=w(x)*t(x) from y1 to y2
 !
-!                                      = (f(y1)+f(y2))/2*abs(y2-y1)
+!                                      = (f(y1)+f(y2))/2*(y2-y1)
 !                                      = w(y1)*t(y1)+w(y2)*t(y2)
 !                                      = w1*t(x1)+w2*t(x2)
 !                                      = w1*t1+w2*t2
@@ -36,16 +39,17 @@
 !     History:
 !
 !     The original version of this routine (sublayer.f90) was developed
-!     and tested by Y.J. Rochon with contributions from L. Garand,
+!     and tested by Yves J. Rochon with contributions from L. Garand,
 !     D.S. Turner, and S. Polavarapu of the Atmospheric Science and
 !     Technology Directorate, Environment Canada (EC).
 !
 !     Copyright 2006, Environment Canada, All Rights Reserved.
 !
-!     Please send any improvements to any one of the above authors
-!     at firstname.lastname@ec.gc.ca (e.g yves.rochon@ec.gc.ca) and provide
-!     appropriate aknowledgement through referencing to the authors or
-!     the corresponding journal article (see above).
+!     Please provide appropriate acknowledgement through referencing 
+!     of the corresponding journal article (see above), and of the 
+!     RTTOV-9 Science and Validation Report (in preparation), available 
+!     from the NWP SAF website at
+!     http://www.metoffice.gov.uk/research/interproj/nwpsaf/rtm/rtm_rttov9.html
 !
 !     Version   Date        Comment
 !     -------   ----        -------
@@ -62,6 +66,9 @@
 !                           levels (lgradp option), Niels Bormann 
 !     5         02/2008     Updating of header and comments segments.
 !                           (Y.J. Rochon, EC)
+!     6         04/2008     Commenting out of tests for zero values
+!                           done for speed optimisation (lines preceeded
+!                           by !!$). (D. Salmond and M. Hamrud, ECMWF)
 !
 !     Arguments: (reflects changes under item 4 above)
 !
@@ -71,11 +78,11 @@
 !                              (above or below z2)
 !     z2.......................Inner boundary of output domain half-layer
 !                              (position of reference output domain level)
-!     z3.......................Additional boundary completing the
-!                              the definition of output domain full layer
+!     z3.......................Calling routine only - here use z2
+!
 !     x1.......................Upper boundary of input domain layer (x1<x2)
 !     x2.......................Lower boundary from input domain layer
-!     z1_tl, z2_tl, z3_tl, x1_tl, x2_tl ....... Tangent linear of above
+!     z1_tl, z2_tl, x1_tl, x2_tl ....... Tangent linear of above
 !
 !     Output
 !
@@ -91,7 +98,7 @@
 !                              
 !     External functions and subroutines: None
 !
-!     Related calling routine: RTTOV_LAYERAVG
+!     Related calling routine: RTTOV_LAYERAVG_TL
 !     
 !     Assumptions:
 !     
@@ -110,7 +117,7 @@
 !
 !     3) The factor of 1/2 in
 !
-!                          (f(y1)+f(y2))/2*abs(y2-y1)
+!                          (f(y1)+f(y2))/2*(y2-y1)
 !                           = w(y1)*t(y1)+w(y2)*t(y2)
 !
 !     is omitted as normalization is performed in the calling routine
@@ -130,9 +137,9 @@
 
       IMPLICIT NONE
 !     
-! --- Subroutine arguments
+!     --- Subroutine arguments ---------------------
 !                              
-      REAL(Kind=jprb), INTENT(in)    :: z1,z2,z3,z1_tl,z2_tl,z3_tl
+      REAL(Kind=jprb), INTENT(in)    :: z1,z2,z1_tl,z2_tl
       REAL(Kind=jprb), INTENT(in)    :: x1,x1_tl,x2,x2_tl
       REAL(Kind=jprb), INTENT(out)   :: w1,w2
       REAL(Kind=jprb), INTENT(out)   :: w1_tl,w2_tl
@@ -140,9 +147,8 @@
 
 !INTF
 
-#include "rttov_errorreport.h"
 !     
-! --- Local scalars and arrays
+!     --- Local scalars and arrays -----------------
 !               
       REAL(Kind=jprb)    :: y1,y2,d,w10,w20,dz,dz_tl,dx,dy,dzd,dzd_tl
       REAL(Kind=jprb)    :: y1_tl,y2_tl, dx_tl, d_tl, dy_tl,dxd, dxd_tl
@@ -152,13 +158,16 @@
       Character (len=17) :: NameOfRoutine = 'rttov_sublayer_tl'
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-! --- Identify and set upper and lower boundaries of
-!     integration/averaging layers (y1 and y2)
+!     -------------------------------------------------
+!     1. Identify and set upper and lower boundaries of
+!        integration/averaging layers (y1 and y2) and 
+!        related perturbations.
+!     -------------------------------------------------
 !
 !     IF (LHOOK) CALL DR_HOOK('RTTOV_SUBLAYER_TL',0_jpim,ZHOOK_HANDLE)
       itop=0
       ibot=0
-      if (z1.lt.z3) then
+      if (z1.lt.z2) then
          y1=z1
          y1_tl=z1_tl
          if (x1.gt.z1) then
@@ -190,26 +199,19 @@
          endif
       endif
 !
-! --- Set weights for forward interpolator
+!     ----------------------
+!     2. Set weights for TLM
+!     ----------------------
 !
-
       dy=y2-y1
       dy_tl=y2_tl-y1_tl
       dz=z1-z2
       dz_tl=z1_tl-z2_tl
 
-      if (dz == 0.0_JPRB) then
-!          write(6,*) 'RTTOV_SUBLAYER_TL: ERROR: dz is <=0. dz = ',dz
-!          write(6,*) 'z1,z2,z3 = ',z1,z2,z3
-!          write(6,*) 'x1,x2    = ',x1,x2
-        errorstatus = errorstatus_fatal
-        Write( errMessage, '( "Sublayer_tl error: dz is zero" )' )
-        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        Return
-      else
-         dzd=1.0_JPRB/dz
-         dzd_tl=-1.*dzd**2 *dz_tl
-      endif
+! Thickness of output layers all non-zero - divisor dz is positive 
+      dzd=1.0_JPRB/dz
+      dzd_tl=-1.*dzd**2 *dz_tl
+
       w10=(z1-y1)*dzd*dy
       w10_tl=(z1_tl-y1_tl)*dzd*dy + (z1-y1)*dzd_tl*dy + (z1-y1)*dzd*dy_tl
       w20=(z1-y2)*dzd*dy
@@ -217,27 +219,19 @@
 
       dx=(x2-x1)
       dx_tl=(x2_tl-x1_tl)
-      if (dx == 0.0_JPRB) then
-!          write(6,*) 'RTTOV_SUBLAYER_TL: ERROR: dx is <=0. dx = ',dx
-!          write(6,*) 'z1,z2,z3 = ',z1,z2,z3
-!          write(6,*) 'x1,x2    = ',x1,x2
-        errorstatus = errorstatus_fatal
-        Write( errMessage, '( "Sublayer_tl error: dx is zero" )' )
-        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        Return
-      else
-         dxd=1.0_JPRB/dx
-         dxd_tl= -dxd**2 * dx_tl
-      endif
-!
+
+! Thickness of input layers all non-zero - divisor dx is positive 
+      dxd=1.0_JPRB/dx
+      dxd_tl= -dxd**2 * dx_tl
       d=(x2-z2)*dxd
       d_tl=(x2_tl-z2_tl)*dxd + (x2-z2)*dxd_tl
-      if (z1.lt.z3.and.ibot.eq.0) then
+
+      if (z1.lt.z2.and.ibot.eq.0) then
          w1=w10+w20*d
          w1_tl=w10_tl+w20_tl*d+w20*d_tl
          w2=w20*(1.0_JPRB-d)
          w2_tl=w20_tl*(1.0_JPRB-d)-w20*d_tl
-      else if (z1.gt.z3.and.itop.eq.0) then
+      else if (z1.gt.z2.and.itop.eq.0) then
          w2=w20+w10*(1.0_JPRB-d)
          w2_tl=w20_tl+w10_tl*(1.0_JPRB-d)-w10*d_tl
          w1=w10*d

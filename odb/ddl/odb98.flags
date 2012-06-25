@@ -60,7 +60,7 @@
 # -Amaster_table=(slave_1,slave_2,...,slave_N)
 #
 #-Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body)
--Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body,radar_body,reo3_body,update_1,update_2,update_3,update_4)
+-Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body,radar_body,reo3_body,atovs_body,update_1,update_2,update_3,update_4)
 -Artovs=(rtovs_slev,rtovs_pred)
 -Aatovs=atovs_pred
 -Assmi=ssmi_slev

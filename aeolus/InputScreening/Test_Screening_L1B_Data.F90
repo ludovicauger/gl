@@ -11,8 +11,16 @@ program Test_Screening_L1B_Data
   !                                 L1B_DataType to L1B_BRC_DataType and
   !                                 L1B_HDR_DataType
   !        16-Jan-2008  J. de Kloe  phase out integer kind i_
+  !        12-Mar-2008  J. de Kloe  adapted to changed interface of 
+  !                                 DirectBinaryIO
+  !        26-Sep-2008  J. de Kloe  phase out use of Verbosity module
+  !        23-Oct-2008  J. de Kloe  adapted to changed InitWorkingdata call
+  !        27-Oct-2008  J. de Kloe  adapted to new interface 
+  !                                 of Init_L1B_BRC_DataStructure
+  !
   !  #]
   !  #[ Modules used
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, &
                                L1B_BRC_DataType, &
@@ -32,12 +40,10 @@ program Test_Screening_L1B_Data
 
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE screening_l1b_data, only: screen_l1b_data
-  USE EE_CFI_DataTypes, only: IntAs
-
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport
+  USE EE_CFI_DataTypes, only: IntAs, IntAul
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
+
   !  #]
   !  #[ variables
   implicit none
@@ -50,7 +56,7 @@ program Test_Screening_L1B_Data
   TYPE(L1B_Input_Screening_type) :: L1B_Screening
   TYPE(L2B_AuxPar_Type)          :: L2B_AuxPar
   TYPE(WorkingDataType)          :: WorkingData
-  integer :: N_meas
+  integer :: N_meas, P
   integer :: N_range_gates
   integer :: N_Obs_Mie_Max, N_Obs_Rayleigh_Max
   !  #]
@@ -59,9 +65,9 @@ program Test_Screening_L1B_Data
   ! read the filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
   IF (nr_of_arguments .ne. 2) THEN
-     print *,"Usage: TestReadL1Bdata <L1B_Filename[without extension]> "
-     print *,"                       <L2B_AuxPar_Filename[with extension]>"
-     call program_abort(error_cmdline_options,"TestReadL1Bdata")
+     print *,"Usage: Test_Screening_L1B_Data <L1B_Filename[without extension]>"
+     print *,"                               <L2B_AuxPar_Filename[with extension]>"
+     call program_abort(error_cmdline_options,"Test_Screening_L1B_Data")
   END IF
 
   ! get the L1B filename given on the commandline (without extension)
@@ -74,11 +80,12 @@ program Test_Screening_L1B_Data
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_HDR_DataStructure")  
 
-  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_BRC_DataStructure")  
 
-  call InitReadL1BfileModule(error_flag)
+  call InitReadL1BfileModule(standalone_version=.true.,error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
@@ -88,6 +95,7 @@ program Test_Screening_L1B_Data
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
   N_meas             = L1B_Headers%SPH%N_Meas_Max
+  P                  = L1B%PCD_ADS%npulses
   N_range_gates      = 24
   N_Obs_Mie_Max      = 4
   N_Obs_Rayleigh_Max = 4
@@ -95,6 +103,7 @@ program Test_Screening_L1B_Data
 !  print *,"initialising working arrays..."
   call InitWorkingData(WorkingData, &
                  int(N_range_gates,IntAs), int(N_Meas,IntAs), &
+                 int(P,IntAs), &
                  int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
                  error_flag)
   IF (error_flag .ne. no_error) &
@@ -106,7 +115,6 @@ program Test_Screening_L1B_Data
 
   ! init L2B_AuxPars module and datastruct
   call InitRead_L2B_AuxPar_fileModule(error_flag)
-!                ,ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitRead_L2B_AuxPar_fileModule")
 
@@ -119,6 +127,7 @@ program Test_Screening_L1B_Data
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Read_L2B_AuxPar_file")
 
+  ! init the L2B PCD substructure
   call Init_L1B_Input_Screening(L1B_Screening, int(N_Meas,IntAs),&
                                 int(N_range_gates,IntAs),error_flag)
   IF (error_flag .ne. no_error) &

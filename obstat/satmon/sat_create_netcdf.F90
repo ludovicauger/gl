@@ -27,6 +27,8 @@ PROGRAM sat_create_netcdf
 ! 8 May 2003	Jonathan Smith:		moved maxchan declaration to mod_sat_common
 ! 22 July 2004	Gerald van der Grijn	mode, expver, class_sat, file_in, c_sat_qcLEN=80 --> LEN=120
 ! Jan. 2005	Gerald van der Grijn	added flag dimension to hov and geo netCDF
+! Nov. 2008 Mohamed DAHOUI : The declaration of sat_qc moved to mod_sat_common with use of pointers 
+!                            Use of L_ALLSKY key to distinguish between All sky and Clear Sky MWimg
 !===============================================================================
 !
 ! Declarations:
@@ -108,6 +110,7 @@ IMPLICIT NONE
     lgeo_tslot   ,&! switch for creation of weekly/monthly file of geo means for each
                    !        hour of the day separately
     l_bcor_ext   ,&! switch to use external bias correction in monitoring
+    l_allsky     ,&! switch to monitor all sky microwave observations
     lh_fg_dep    ,&! history file: output of first guess departues
     lh_an_dep    ,&! history file: output of analysis departues
     lgeo_obs     ,&! geo means file: output of mean observations
@@ -146,12 +149,12 @@ IMPLICIT NONE
     expver          ,&! Experiment ID
     class_sat           ,&! experiment class_sat (e4,od,rd)
     file_in         ,&! fb input file or ECMA
-    c_sat_qc(max_satqc)  ! comment string for QC done in sat-monitor
+    c_sat_qc(maxflag)  ! comment string for QC done in sat-monitor
 
 ! Namelists:
 !-----------
   NAMELIST /input/satellite,sensor,codetype,file_in,expver   ,&
-    class_sat,mode,l_odb,l_bcor_ext
+    class_sat,mode,l_odb,l_bcor_ext,l_allsky
   NAMELIST /time_average/lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h
   NAMELIST /surface_type/nsurf,isel_surf
   NAMELIST /output_type/l_history,l_hov,l_geomean,l_histo,l_scatter
@@ -186,7 +189,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   WRITE(0,*) "Call: init_var"
   CALL init_var(satellite,sensor,codetype,mode,file_in,l_odb  ,&
-       expver,class_sat,l_bcor_ext                                              ,&!NAMELIST input
+       expver,class_sat,l_bcor_ext,l_allsky                             ,&!NAMELIST input
        maxsurf,maxchan,maxarea,maxflag                            		,&
        nsurf,isel_surf                                            		,&!NAMELIST surface_type
        l_history,l_hov,l_geomean,l_histo,l_scatter                		,&!NAMELIST output_type
@@ -208,7 +211,7 @@ IMPLICIT NONE
   WRITE(0,*) "Reading input....."
   READ(*,input,END=10)
 10 CONTINUE
-  WRITE(*,input)
+!  WRITE(*,input)
 
   IF(class_sat == 'E4' ) class_sat='e4'
   IF(class_sat == 'RD' .or. class_sat == 'Rd' .or. class_sat =='rD') class_sat='rd'
@@ -221,19 +224,19 @@ IMPLICIT NONE
     CALL EXIT(1)
   ENDIF
   isel_chan(nselect+1:maxchan)=0
-  WRITE(*,sel_lev)
+!  WRITE(*,sel_lev)
 
   READ(*,time_average,END=12)
 12 CONTINUE
-  WRITE(*,time_average)
+!  WRITE(*,time_average)
 
   READ(*,output_type,END=13)
 13 CONTINUE
-  WRITE(*,output_type)
+!  WRITE(*,output_type)
 
   READ(*,history_type,END=14)
 14 CONTINUE
-  WRITE(*,history_type)
+!  WRITE(*,history_type)
 
   READ(*,history_area,END=15)
 15 CONTINUE
@@ -241,35 +244,35 @@ IMPLICIT NONE
   lon_east(narea+1:maxarea)=0
   lat_north(narea+1:maxarea)=0
   lat_south(narea+1:maxarea)=0
-  WRITE(*,history_area)
+!  WRITE(*,history_area)
 
   READ(*,surface_type,END=16)
 16 CONTINUE
   isel_surf(nsurf+1:maxsurf)=0
-  WRITE(*,surface_type)
+!  WRITE(*,surface_type)
 
   READ(*,sel_flaghist,END=17)
 17 CONTINUE
   isel_flaghist(nflaghist+1:maxflag)=0
-  WRITE(*,sel_flaghist)
+!  WRITE(*,sel_flaghist)
   
   READ(*,geo_means,END=18)
 18 CONTINUE
-  WRITE(*,geo_means)
+!  WRITE(*,geo_means)
   
   READ(*,sel_flaggeo,END=19)
 19 CONTINUE
   isel_flaggeo(nflaggeo+1:maxflag)=0
-  WRITE(*,sel_flaggeo)
+!  WRITE(*,sel_flaggeo)
 
   READ(*,hov_lat,END=20)
 20 CONTINUE
-  WRITE(*,hov_lat)
+!  WRITE(*,hov_lat)
 
   READ(*,sel_flaghov,END=21)
 21 CONTINUE
   isel_flaghov(nflaghov+1:maxflag)=0
-  WRITE(*,sel_flaghov)
+!  WRITE(*,sel_flaghov)
 
 PRINT *,"Finished reading input"
 !-------------------------------------------------------------------------------
@@ -277,9 +280,10 @@ PRINT *,"Finished reading input"
 !-------------------------------------------------------------------------------
 ! Define midtime here.
 !  midtime = date_hourly
-  n_sat_qc=max_satqc
-  CALL init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,pres_t,pres_b, &
+  n_sat_qc=maxflag
+  CALL init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,pres_t,pres_b,l_allsky, &
                            n_sat_qc,c_sat_qc)
+  max_satqc=n_sat_qc
 
   ALLOCATE (lev_t(nselect), STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE (lev_b(nselect), STAT=iallo ) ; ierr = ierr + iallo

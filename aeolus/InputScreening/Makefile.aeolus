@@ -4,7 +4,7 @@
 #                                             #
 #    Written by:  Jos de Kloe/David Tan       #
 #    created:     09-Jun-2006                 #
-#    last change: 05-Apr-2007                 #
+#    last change: 26-Sep-2008                 #
 #---------------------------------------------#
 
 # General settings and compiler options
@@ -30,8 +30,14 @@ include ../KVT_module/Objects.txt
 # Definition of the objects for L1B_file_handling module
 include ../L1B_file_handling/Objects.txt
 
+# Definition of the objects for RBC_file_handling module
+include ../RBC_FileHandling/Objects.txt
+
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
+
+# definition of objects related to RBC processing
+include ../RayleighBrillouinProcessing/Objects.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options
@@ -41,36 +47,37 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING)
+              $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = Test_Screening_L1B_Data
-
-# TO BE REMOVED
-# (data is only needed in the test directories, not in the source directory)
-#DATADIR_L1B = ../input_data/l1bv104_postfat_example01_20061121_N=67/
-#DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
-#DATAFILE1   = $(DATAFILEA).HDR
-#DATAFILE2   = $(DATAFILEA).DBL
-#
-#DATAFILE_AUXPAR = AE_TEST_AUX_PAR_2B_20060707T000000_20111231T000000_0000.EEF
+EXECUTABLE2 = Test_Screening_RBC_Data
 
 # objects needed by the executables
-DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
-               $(OBJECTS_DATASTRUCTURES) \
-               $(OBJECTS_XML) \
-               $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO) \
+DEP_OBJECTS = $(OBJECTS_SUPPORT) \
+              $(OBJECTS_DATASTRUCTURES) \
+              $(OBJECTS_XML) \
+              $(OBJECTS_KVT_MODULE) \
+              $(OBJECTS_DIRECTBINARYIO)
+
+OBJECTS1     = screening_l1b_data.o \
+               screening_checks.o \
+               $(DEP_OBJECTS) \
                $(OBJECTS_L1B_FILE_HANDLING) \
                $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
-OBJECTS1     = screening_l1b_data.o $(DEP_OBJECTS1)
+OBJECTS2     = screening_rbc_data.o \
+               screening_checks.o \
+               $(DEP_OBJECTS) \
+               $(OBJECTS_RBC_FILE_HANDLING) \
+               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING)
+#               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
 
 # make all test programs and symlinks to datafiles 
 # when make is used without options
-all: $(EXECUTABLE1) 
-# TO BE REMOVED
-#$(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
+all: $(EXECUTABLE1) $(EXECUTABLE2)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -79,11 +86,27 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(XML_LIBS_DIR) $(XML_LIBS)
 
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
-# make the screening module
-screening_l1b_data.o: screening_l1b_data.F90 $(DEP_OBJECTS1)
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+
+# make the l1b screening module
+screening_l1b_data.o: screening_l1b_data.F90 screening_checks.o $(DEP_OBJECTS)
+
+# make the rbc screening module
+screening_rbc_data.o: screening_rbc_data.F90 screening_checks.o \
+                      $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
+                      $(DEP_OBJECTS)
+
+screening_checks.o: screening_checks.F90 $(DEP_OBJECTS)
 
 # make the classification module, if needed
 $(OBJECTS_L1B_FILE_HANDLING):
@@ -108,6 +131,12 @@ $(OBJECTS_DIRECTBINARYIO):
 
 $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 	cd $(DEP_L2B_AUXPAR_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_RBC_FILE_HANDLING):
+	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
+	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # make symlinks to some test datafiles
@@ -143,8 +172,6 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-#	$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
-#	$(RM) $(RMFLAGS) $(DATAFILE_AUXPAR)
-	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	$(RM) $(RMFLAGS)  $(EXECUTABLE1) $(EXECUTABLE2)
 #--------------------------------------------------------------------
 

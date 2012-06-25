@@ -19,6 +19,11 @@ module ErrorHandler
   !     24-Nov-2006 J. de Kloe  added error_numerics_charsize
   !     13-Dec-2006 J. de Kloe  added error_numerics_hexval
   !     19-Dec-2007 P. Poli     added routine catch_error
+  !     05-Jun-2008 J. de Kloe  imported changes from branch nl8_CY32R1_Jun04
+  !     26-Sep-2008 J. de Kloe  added error_numerics_NaN_detected and
+  !                             error_numerics_Inf_detected
+  !     15-Jan-2009 J. de Kloe  added error_not_yet_implemented
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -26,18 +31,25 @@ module ErrorHandler
   !  #[ parameters
   implicit none
 
-  ! general error codes
+  ! these are not really errors, but conditions that
+  ! may be signalled using the error_flag as well
+  integer, parameter :: end_of_file_reached     = -2
   integer, parameter :: request_program_to_stop = -1
+
+  ! all seems ok
   integer, parameter :: no_error                = 0
-  integer, parameter :: error_opening_file      = 1
-  integer, parameter :: error_closing_file      = 2
-  integer, parameter :: error_reading_file      = 3
-  integer, parameter :: error_writing_file      = 4
-  integer, parameter :: error_allocate          = 5
-  integer, parameter :: error_deallocate        = 6
-  integer, parameter :: error_programming       = 7
-  integer, parameter :: error_cmdline_options   = 8
-  integer, parameter :: error_program_usage     = 9
+
+  ! general error codes
+  integer, parameter :: error_opening_file        = 1
+  integer, parameter :: error_closing_file        = 2
+  integer, parameter :: error_reading_file        = 3
+  integer, parameter :: error_writing_file        = 4
+  integer, parameter :: error_allocate            = 5
+  integer, parameter :: error_deallocate          = 6
+  integer, parameter :: error_programming         = 7
+  integer, parameter :: error_cmdline_options     = 8
+  integer, parameter :: error_program_usage       = 9
+  integer, parameter :: error_not_yet_implemented = 10
  
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
@@ -57,14 +69,19 @@ module ErrorHandler
   ! (and a huge number of changes in other programs/modules, since
   ! almost every program/module that I make uses the numerics module
   ! as a standalone module without further dependencies)
-  integer, parameter :: error_numerics_intsize  = 50301 ! numerics module
-  integer, parameter :: error_numerics_realsize = 50311 ! numerics module
-  integer, parameter :: error_numerics_charsize = 50321 ! numerics module
-  integer, parameter :: error_numerics_hexval   = 50331 ! numerics module
+  integer, parameter :: error_numerics_intsize      = 50301 ! numerics module
+  integer, parameter :: error_numerics_realsize     = 50311 ! numerics module
+  integer, parameter :: error_numerics_charsize     = 50321 ! numerics module
+  integer, parameter :: error_numerics_hexval       = 50331 ! numerics module
+  integer, parameter :: error_numerics_NaN_detected = 50341 ! numerics module
+  integer, parameter :: error_numerics_Inf_detected = 50351 ! numerics module
   integer, parameter :: error_c_interface       = 50401 ! c_support
 
   ! error code used by the difftool
   integer, parameter :: error_diff_tool_syntax_error = 60001
+
+  ! error code used by the mpi wrapper
+  integer, parameter :: error_mpi = 70001
 
   ! save settings to be used throughout the program
   logical, save :: do_abort_on_error = .true.
@@ -102,11 +119,13 @@ contains
          print *,"an error was reported from within subroutine: ",&
          trim(subroutine_name)
     select case(error_flag)
-       !  #[ general error codes
+    case(end_of_file_reached)
+       print *,"End-of-file reached"
     case(request_program_to_stop)
        !print *,"the program will be stopped"
     case(no_error)
        print *,"there was no error ..."
+       !  #[ general error codes
     case(error_opening_file)
        print *,"error while opening a file"
     case(error_closing_file)
@@ -125,6 +144,8 @@ contains
        print *,"error while parsing commandline options"
     case(error_program_usage)
        print *,"error incorrect use of this propgram (check your settings!)"
+    case(error_not_yet_implemented)
+       print *,"error; this feature is not yet implemented"
        !  #]
        !  #[ error codes used by the datetime module
     case(error_invalid_date)
@@ -166,6 +187,14 @@ contains
        print *,"an error was reported by the numerics module:"
        print *,"hexadecimal to integer conversion differs"
        print *,"from what is expected"
+    case(error_numerics_NaN_detected)
+       print *,"an error was reported by the numerics module:"
+       print *,"a real variable was found to contain the NaN value."
+       print *,"Usually this points at a programming error..."
+    case(error_numerics_Inf_detected)
+       print *,"an error was reported by the numerics module:"
+       print *,"a real variable was found to contain the Inf value."
+       print *,"Usually this points at a programming error..."
        !  #]
        !  #[ error codes used by the c_support module
     case(error_c_interface)
@@ -177,6 +206,10 @@ contains
        !  #[ error codes used by the difftool
     case(error_diff_tool_syntax_error)
        print *,"a syntax error was reported by the difftool"
+       !  #]
+       !  #[ error codes used by the mpi wrapper
+    case(error_mpi)
+       print *,"an error was reported from within the MPI library"
        !  #]
     case default
        print *,"this error code was not yet defined: ",error_flag

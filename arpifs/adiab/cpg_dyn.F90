@@ -17,7 +17,7 @@ SUBROUTINE CPG_DYN( &
  & PSGRTL,PSGRTM, &
  & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F, &
  & PVCRSSA9F,PRDLR0,PRDLR9, &
- & PITM,PTSOL,PQSOL, &
+ & PLSM,PTSOL,PQSOL, &
  & PGFL,&
  & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
  & PNHXT0,PNHXT9,&
@@ -104,7 +104,7 @@ SUBROUTINE CPG_DYN( &
 !        PVCRSSA9F : "rs/a" at full levels at t-dt.
 !        PRDLR0    : array containing "r/a", "a/r", "grad(r/a)" at t.
 !        PRDLR9    : array containing "r/a", "a/r" at t-dt.
-!        PITM      : land-sea mask.
+!        PLSM      : land-sea mask.
 !        PTSOL     : surface temperature.
 !        PQSOL     : surface specific humidity.
 !        PGFL      : unified_treatment grid-point fields at t.
@@ -263,7 +263,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLW0F(NPROMDLW,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA9F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR9(NPROMDLR,0:NFLEVG,JP_DIMR9)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -366,7 +366,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
     IF (LTWOTL) THEN
       CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,&
        & PDT,&
-       & PITM,&
+       & PLSM,&
        & PHI0,PHIF0,PCP0,PR0,PRDELP0,&
        & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0,&
        & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
@@ -374,7 +374,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
     ELSE
       CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,&
        & PDT,&
-       & PITM,&
+       & PLSM,&
        & PHI0,PHIF0,PCP0,PR0,PRDELP0,&
        & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0,&
        & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&
@@ -425,7 +425,7 @@ IF ( &
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,&
      & PDT,&
-     & PITM,&
+     & PLSM,&
      & PHI0,PHIF0,PCP0,PR0,PRDELP0,&
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0,&
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&

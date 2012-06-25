@@ -204,7 +204,7 @@ odbcalc_(int *iret)
 	FREE(cmd);
       }
     }
-    if (!unix_cmds) delallsym();
+    if (!unix_cmds) delallsym(NULL);
   }
  end_of_main:
   DRHOOK_END(0);

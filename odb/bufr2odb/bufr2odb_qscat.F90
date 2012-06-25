@@ -127,6 +127,11 @@ INTEGER(KIND=JPIM)                                :: i_004001, i_004002, i_00400
 INTEGER(KIND=JPIM)                                :: i_004004, i_004005, i_004006
 INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_005002, i_006002
 INTEGER(KIND=JPIM)                                :: i_006034, i_021109, i_021101, i_011012, i_011011,i_021104
+
+#ifdef BOM
+!                     sel_wnd_indx prcp_prob
+Integer(Kind=JPIM) :: i_021102,    i_021120
+#endif
     
 !------------------------------------------------------------------------------------------------
 ! used for analysis variables
@@ -570,6 +575,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     i_011011=0  ! wind dir
     i_011012=0  ! wind speed
     i_021104=0  ! likelihood computed for wind solution
+#ifdef BOM
+    i_021102 = 0  ! index of selected wind vector
+    i_021120 = 0  ! probability of rain
+#endif
 
     f_001032=0
     f_011192=0
@@ -638,6 +647,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
       if(kboxr(ix) == 006034) i_006034=ix
       if(kboxr(ix) == 021109) i_021109=ix
       if(kboxr(ix) == 021101) i_021101=ix
+#ifdef BOM
+      If (kboxr(ix) == 021102) i_021102 = ix
+      If (kboxr(ix) == 021120) i_021120 = ix
+#endif
 
 !       verical coordinates
 
@@ -852,7 +865,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   else
     hdr(iobs,i_subsetno)= 0
   ENDIF
-  hdr(iobs,i_sensor)= nvind
+  hdr(iobs,i_sensor)=  313
   hdr(iobs,i_satinst)= 313  ! SeaWinds ( 002019)
       
   if(feedback) then
@@ -870,7 +883,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 !     ------------------------
 
 
+#ifdef BOM
+  start = 20
+#else
   start=26
+#endif
   number_of_levels_1=4
   inc=4
   if(feedback) then
@@ -952,6 +969,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+#ifdef BOM
+        scatt_body(jobs,idx_scatt_body%m_sel_wnd_indx) = vals(i_021102)
+        scatt_body(jobs,idx_scatt_body%m_prcp_prob) = vals(i_021120)
+#endif
 
 
       case( 011012 )
@@ -987,6 +1008,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+#ifdef BOM
+        scatt_body(jobs,idx_scatt_body%m_sel_wnd_indx) = vals(i_021102)
+        scatt_body(jobs,idx_scatt_body%m_prcp_prob) = vals(i_021120)
+#endif
 
 
 
@@ -1024,6 +1049,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+#ifdef BOM
+        scatt_body(jobs,idx_scatt_body%m_sel_wnd_indx) = vals(i_021102)
+        scatt_body(jobs,idx_scatt_body%m_prcp_prob) = vals(i_021120)
+#endif
 
         if(feedback) then
 
@@ -1134,6 +1163,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+#ifdef BOM
+        scatt_body(jobs,idx_scatt_body%m_sel_wnd_indx) = vals(i_021102)
+        scatt_body(jobs,idx_scatt_body%m_prcp_prob) = vals(i_021120)
+#endif
 
         if(feedback) then
 

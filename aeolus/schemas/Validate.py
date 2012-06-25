@@ -225,6 +225,8 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
         print "Validating file: "+InputFile
     inputTreeWrapper = validator.parse(InputFile)
 
+    attrName  = None
+    attrValue = None
     if (XmlInput):
         #  #[
         root = inputTreeWrapper.getRootNode()
@@ -266,7 +268,7 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
 
             # disable this option for now
             validator.errorHandler.raiseError(\
-                    "No xsd file found for namespace: "+attrValue+\
+                    "No xsd file found for namespace: "+str(attrValue)+\
                     " or no xsd file specified")
 
             #Result = ValidateXmlNode(inputTreeWrapper.getRootNode(),verbosity)

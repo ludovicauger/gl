@@ -46,6 +46,7 @@ Module rttov_const
   !  1.21  16/01/2008  Facility to apply regression limits  (N. Bormann)
   !  1.22  04/03/2008  Made min hard limit > zero (R Saunders)
   !  1.23  14/04/2008  Added SSM/T2 (R Saunders)
+  !  1.24  02/06/2008  Changed mixing ratio for CO (R Saunders)
   !
   !1.1 general
   !-----------
@@ -53,7 +54,7 @@ Module rttov_const
   Use parkind1, Only : jpim     ,jprb
   Implicit None
   Integer(Kind=jpim), Parameter :: version = 9
-  Integer(Kind=jpim), Parameter :: release = 0
+  Integer(Kind=jpim), Parameter :: release = 2
   Integer(Kind=jpim), Parameter :: minor_version = 0
 
   Integer(Kind=jpim), Parameter :: version_compatible_min = 7 ! minimum version number
@@ -68,10 +69,10 @@ Module rttov_const
   Integer(Kind=jpim), Parameter :: default_err_unit = 0  ! standard error unit number
                               ! standard error unit number is 7 for HPUX
   Logical , Parameter :: use_q2m = .false.    ! set to true to activate use of surface humidity
-  Logical , Parameter :: rt8_mode = .true. ! set true to make RTTOV_9 compute RTTOV-8 (non-linear tau etc) way
+  Logical , Parameter :: rt8_mode = .false. ! set true to make RTTOV_9 compute RTTOV-8 (non-linear tau etc) way
   Logical , Parameter :: apply_reg_limits = .true. ! set to true makes rttov_checkinput reset the profiles
                                                    ! variables to the regression limits if outside
-  Logical , Parameter :: lgradp = .false.  ! Allow TL/AD of user pressure levels
+  Logical , Parameter :: lgradp = .true.  ! Allow TL/AD of user pressure levels
                                            ! if the internal interpolation is used
 
   !1.2 physical constants
@@ -125,7 +126,7 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: q_mixratio_to_ppmv  = 1.60771704e+6_JPRB
   Real(Kind=jprb), Parameter :: o3_mixratio_to_ppmv = 6.03504e+5_JPRB
   Real(Kind=jprb), Parameter :: co2_mixratio_to_ppmv= 6.58114e+5_JPRB 
-  Real(Kind=jprb), Parameter :: co_mixratio_to_ppmv = 9.67053e+5_JPRB
+  Real(Kind=jprb), Parameter :: co_mixratio_to_ppmv = 1.0340699e+6_JPRB
   Real(Kind=jprb), Parameter :: n2o_mixratio_to_ppmv= 6.58090e+5_JPRB 
   Real(Kind=jprb), Parameter :: ch4_mixratio_to_ppmv= 1.80548e+6_JPRB
 
@@ -348,7 +349,7 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: clwmax = 1.0_JPRB         ! kg/kg
   Real(Kind=jprb), Parameter :: clwmin = 0.0_JPRB         ! kg/kg
   ! Surface Pressure
-  Real(Kind=jprb), Parameter :: pmax   = 1100.0_JPRB      ! surface pressure hPa
+  Real(Kind=jprb), Parameter :: pmax   = 1150.0_JPRB      ! surface pressure hPa
   Real(Kind=jprb), Parameter :: pmin   = 400.0_JPRB       ! hPa
   ! Surface Wind
   Real(Kind=jprb), Parameter :: wmax   =  100.0_JPRB      ! surface wind speed (m/s)
@@ -405,10 +406,12 @@ Module rttov_const
   !3 RTTOVSCATT aux parameters
   !---------------------------
   ! Minimum cloud cover processed by rttov_scatt
-  Real(Kind=jprb),    Parameter  :: ccthres = 0.05_JPRB
-  ! Rain density (g.cm-1)
+  Real(Kind=jprb), Parameter :: ccthres = 0.05_JPRB 
+  ! Minimum single scattering albedo processed by rttov_scatt
+  Real(Kind=jprb), Parameter :: min_ssa = 1.0E-08_JPRB
+  ! Rain density (g.m-3)
   Real(Kind=jprb), Parameter :: rho_rain = 1.0_JPRB
-  ! Snow density (g.cm-1)
+  ! Snow density (g.m-3)
   Real(Kind=jprb), Parameter :: rho_snow = 0.1_JPRB
 
   ! Flags to identify function in shared K/Adjoint routines
@@ -496,5 +499,7 @@ Module rttov_const
 
   Real(Kind=jprb), Parameter :: min_tau = 1.0e-8_JPRB
   Real(Kind=jprb), Parameter :: min_od  = 1.0e-5_JPRB
+
+  Real(Kind=jprb), Parameter :: lbltop  = 0.005_JPRB ! hPa
 
 End Module rttov_const

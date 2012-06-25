@@ -18,10 +18,11 @@ D. Tan          18-May-2007   changed Report filetype to ALD_REP_2B
 D. Tan          05-Jun-2007   Use L2B Processor Version 1.31
 D. Tan          14-Dec-2007   Use L2B Processor Version 1.32
 D. Tan          26-Feb-2008   Use L2B Processor Version 1.33
+D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
 ==========================================================================-->
 <Task_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaskTable.xsd">
  <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
- <Version>01.33</Version>
+ <Version>01.40</Version>
  <Test>No</Test>
  <Min_Disk_Space units="MB">1024</Min_Disk_Space>
  <Max_Time units="sec">0</Max_Time> <!-- No time limit for execution -->
@@ -43,7 +44,7 @@ D. Tan          26-Feb-2008   Use L2B Processor Version 1.33
    <List_of_Tasks count="1">
     <Task>
      <Name>IPF2B_L1B_L2B</Name>
-     <Version>01.33</Version>
+     <Version>01.40</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
      <File_Name>/usr/acs/processors/Test_L2BP_V1.3/bin/run_L2BP.sc</File_Name>
@@ -141,8 +142,8 @@ D. Tan          26-Feb-2008   Use L2B Processor Version 1.33
    <Killing_Signal>15</Killing_Signal> <!-- SIGTERM -->
    <List_of_Tasks count="1">
     <Task>
-     <Name>IPF2B_REP_GEN</Name>
-     <Version>00.34</Version>
+     <Name>IPF2_REP_GEN</Name>
+     <Version>00.35</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
      <File_Name>/usr/acs/processors/Test_L2BP_V1.3/bin/L2B_ReportGenerator.py</File_Name>

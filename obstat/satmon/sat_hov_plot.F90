@@ -34,6 +34,10 @@ PROGRAM sat_hov_plot
 !            20060926   Rossana Dragani: added new mode o3msg
 !            20071114   Niels Bormann: added PACRARS, DBAMV
 !            20080429   Mohamed DAHOUI: added TCWV and RAINY data from AMSRE, TMI and SSMIS
+!            20080704   Mohamed DAHOUI: added MERIS TCWV
+!            20090511   Mohamed DAHOUI: added scatterometer data
+!            20090518   Mohamed DAHOUI: added windsat data
+!            20090708   Mohamed DAHOUI: added soil moisture data
 !===============================================================================
 !
 ! Declarations:
@@ -42,7 +46,7 @@ PROGRAM sat_hov_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan,maxflag ! maximal number of channels/levels for one single measurement
+USE  mod_sat_common
 USE  mod_sat_plot                           ! for autoranging plots 
 
 ! Local parameters, scalars, arrays:
@@ -74,6 +78,8 @@ USE  mod_sat_plot                           ! for autoranging plots
     date_end             ,&! last date to plot
     delt                   ! time increment in hours
 
+  INTEGER, ALLOCATABLE  :: nlat_area_start(:), nlat_area_end(:)
+
   CHARACTER (LEN=240):: &
     class        ,&! experiment class (e4,od,rd)
     file_nc1=""  ,&! fb input file or ECMA file
@@ -85,7 +91,7 @@ USE  mod_sat_plot                           ! for autoranging plots
     cfieldname_num(maxfields)=" "   ,&! selected fields
     cfieldname_mean(maxfields)=" "    ! selected fields
 
-  CHARACTER (LEN=10):: ctem,mode
+  CHARACTER (LEN=20):: ctem,mode
   CHARACTER (LEN=2):: clev  
   CHARACTER (LEN=7):: ctop,cbot
   CHARACTER (LEN=19):: cstart, cend
@@ -111,7 +117,7 @@ USE  mod_sat_plot                           ! for autoranging plots
     dtime,ndates,i,j,ierr
 
   INTEGER, ALLOCATABLE :: &
-    nsum(:)             ,&
+    nsum(:,:)             ,&
     array_numtot(:,:)     ! array for global means (channels,time)
 
   REAL, ALLOCATABLE ::  &    
@@ -122,6 +128,15 @@ USE  mod_sat_plot                           ! for autoranging plots
     array_glob2(:,:)    ,&! array for global means (channels,time)
     array_glob_mean(:,:),&! array for global means (channels,time)
     array_meantot(:,:)    ! array for global means (channels,time)
+
+  REAL, ALLOCATABLE :: &
+    array_area(:,:,:)   ,&   ! array for latitude bands means (band, channels,time)
+    array_area2(:,:,:)  ,&   ! array for latitude bands means (band, channels,time)
+    array_area_mean(:,:,:) ,&! array for latitude bands means (band, channels,time)
+    array_area_meantot(:,:,:)! array for latitude bands means (band, channels,time)
+
+  INTEGER, ALLOCATABLE :: &
+    array_area_numtot(:,:,:) ! array for latitude bands means (band, channels,time)
 
 
   REAL :: &
@@ -199,9 +214,14 @@ USE  mod_sat_plot                           ! for autoranging plots
     contour_13(maxlev)=0.    !countour levels for plotting (field 13)
 
   CHARACTER (LEN=20):: &
-    cunit=" ",cunit_h=" ",colours1(22),colours2(21)
+    cunit=" ",cunit_h=" ",colours1(22),colours2(21), &
+    colours_n1(24),colours_n2(23)
 
-  REAL, DIMENSION(23) :: levels
+  REAL, DIMENSION(27) :: levels
+
+  INTEGER :: narea, iarea
+
+  CHARACTER(LEN=80), ALLOCATABLE:: ctitle_area(:)
 
   NAMELIST /input/mode,file_nc1,file_nc2,dlat_h
   NAMELIST /selection/nselect,isel_chan,nflag,isel_flag,nfields,cfieldname
@@ -229,6 +249,23 @@ USE  mod_sat_plot                           ! for autoranging plots
 		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
                  "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
 		 "RGB(0.6,0.08,0.03)"/
+
+  DATA colours_n1 /"RGB(0.,0.,0.5)","RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)","RGB(0.184,0.,0.)"/
+  DATA colours_n2 /"RGB(0.,0.,0.5)","RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.54,1.,0.74)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)","RGB(0.184,0.,0.)"/
 
 !-------------------------------------------------------------------------------
 ! Begin program sat_hov_plot
@@ -276,21 +313,21 @@ USE  mod_sat_plot                           ! for autoranging plots
 	 nfields=nfields+2
 	 cfieldname(nfields-1)='number'
 	 cfieldname(nfields)='obs'
-         ind_stdv=jf
+     ind_stdv=jf
 	 ind_number=nfields-1
 	 ind_mean=nfields
      ELSEIF (cfieldname(jf) == 'fg_stdv' .and. .not.l_hov_lat) THEN
 	 nfields=nfields+2
 	 cfieldname(nfields-1)='number'
 	 cfieldname(nfields)='fg_dep'
-         ind_stdv=jf
+     ind_stdv=jf
 	 ind_number=nfields-1
 	 ind_mean=nfields
      ELSEIF (cfieldname(jf) == 'an_stdv' .and. .not.l_hov_lat) THEN
 	 nfields=nfields+2
 	 cfieldname(nfields-1)='number'
 	 cfieldname(nfields)='an_dep'
-         ind_stdv=jf
+     ind_stdv=jf
 	 ind_number=nfields-1
 	 ind_mean=nfields 	 
      ENDIF
@@ -530,7 +567,7 @@ USE  mod_sat_plot                           ! for autoranging plots
           IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
 	CASE('noaa','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears',&
-          & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','iasi')
+          & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','iasi','meris','windsat','slmoist')
           ctitle1=TRIM(ctitle)
           ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
           ctitle2=TRIM(ctitle2)//'  '//TRIM(cflag(f))
@@ -566,7 +603,7 @@ USE  mod_sat_plot                           ! for autoranging plots
           ctitle2='Impact height = '//clev//' km'
           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
-        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
           cdummy2=""
           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
           pres_tt=pres_t(i)/100.
@@ -604,7 +641,7 @@ USE  mod_sat_plot                           ! for autoranging plots
 !-------------------
         CALL mag_hov(mode,array(:,i,f,:,jf),lat_plot,l_hov_lat,l_contour_list  ,&
                      cmin,cint,default,ndates,nlat_h,ncontours,contour ,&
-                     cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
+                     cstart,cend,ctitle,ctitle2,ctitle3,ctitle4,cfieldname_in(jf))
 
         ENDDO
       ENDDO
@@ -618,30 +655,76 @@ USE  mod_sat_plot                           ! for autoranging plots
 ! Section 3.2: Plot a channel/level -time hovmoeller diagram
 !-------------------------------------------------------------------------------
   IF (.not.l_hov_lat) THEN
-    ALLOCATE(nsum(ndates))
 
     CALL POPEN
 
     ALLOCATE(chan_plot(nselect+1))
-    ALLOCATE(array_glob(nselect,ndates))
-    ALLOCATE(array_glob2(nselect,ndates))
     ALLOCATE(mask_chan(nselect))
-    ALLOCATE(array_glob_mean(nselect,ndates))
-    ALLOCATE(array_numtot(nselect,ndates))
-    ALLOCATE(array_meantot(nselect,ndates))
+
+    IF (TRIM(mode) == 'iasi' .OR. TRIM(mode) == 'airs') THEN
+       narea=6
+       ALLOCATE(nlat_area_start(narea))
+       ALLOCATE(nlat_area_end(narea))
+       ALLOCATE(ctitle_area(narea))
+
+       nlat_area_start(1)=1
+       nlat_area_start(2)=1
+       nlat_area_start(3)=9
+       nlat_area_start(4)=29
+       nlat_area_start(5)=45
+       nlat_area_start(6)=65
+
+       nlat_area_end(1)=72
+       nlat_area_end(2)=8
+       nlat_area_end(3)=28
+       nlat_area_end(4)=44
+       nlat_area_end(5)=64
+       nlat_area_end(6)=72
+
+
+       ctitle_area(1)='Area: Global'
+       ctitle_area(2)='Area: 70-90 N'
+       ctitle_area(3)='Area: 20-70 N'
+       ctitle_area(4)='Area: Tropics (20S - 20N)'
+       ctitle_area(5)='Area: 20-70 S'
+       ctitle_area(6)='Area: 70-90 S'
+    ELSE
+       narea=1
+       ALLOCATE(nlat_area_start(narea))
+       ALLOCATE(nlat_area_end(narea))
+
+       nlat_area_start(1)=1
+       nlat_area_end(1)=72
+    ENDIF
+    ALLOCATE(array_area(narea, nselect,ndates))
+    ALLOCATE(array_area2(narea,nselect,ndates))
+    ALLOCATE(array_area_mean(narea,nselect,ndates))
+    ALLOCATE(array_area_meantot(narea,nselect,ndates))
+    ALLOCATE(array_area_numtot(narea,nselect,ndates))
+    ALLOCATE(nsum(narea,ndates))
+
+    array_area(:,:,:)=0.
+    array_area2(:,:,:)=0.
+    array_area_mean(:,:,:)=0.
+    array_area_meantot(:,:,:)=0.
+    array_area_numtot(:,:,:)=0
 
     chan_plot(:)=0.
-    array_glob(:,:)=0.
-    array_glob2(:,:)=0.
-    array_numtot(:,:)=0
-    array_meantot(:,:)=0.
 
 ! set up y-axis values
 !---------------------
-    DO i=1,nselect
-      chan_plot(i)=isel_chan(i)
-    ENDDO
-    chan_plot(nselect+1)=isel_chan(nselect)+1
+
+    IF ( TRIM(MODE) == 'iasi' .OR. TRIM(MODE) == 'airs' ) THEN
+       DO i=1,nselect
+         chan_plot(i)=i
+       ENDDO
+       chan_plot(nselect+1)=nselect+1
+    ELSE
+       DO i=1,nselect
+         chan_plot(i)=isel_chan(i)
+       ENDDO
+       chan_plot(nselect+1)=isel_chan(nselect)+1
+    ENDIF
 
     pres_tt=pres_t(1)/100.
     pres_bb=pres_b(nselect)/100.
@@ -658,30 +741,33 @@ USE  mod_sat_plot                           ! for autoranging plots
 ! calculate global mean field from zonal means
 !------------------------------------------------
         DO ichan=1,nselect
-          nsum(:)=nlat_h
+          DO iarea=1, narea
+            nsum(iarea,:)=nlat_area_end(iarea)-nlat_area_start(iarea)+1
+          ENDDO
           mask_chan(ichan)=.true.
 
           DO j=1,ndates
-	    
-       	    DO i=1,nlat_h
-	      IF (cfieldname(jf)(1:4) /= 'STDV') THEN
-                IF(array(i,ichan,f,j,jf) /= default) array_glob(ichan,j) = array_glob(ichan,j) + &
+
+            DO iarea=1, narea
+       	      DO i=nlat_area_start(iarea), nlat_area_end(iarea)
+	            IF (cfieldname(jf)(1:4) /= 'STDV') THEN
+                  IF(array(i,ichan,f,j,jf) /= default) array_area(iarea,ichan,j) = array_area(iarea,ichan,j) + &
                            array(i,ichan,f,j,jf)
 ! if a latitude band has only missing data values or if there are no obs 
 ! reduce number of sum of latitude bands by 1
-                IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,f,j,jf) == 0) .or. &
-                  array(i,ichan,f,j,jf) == default) THEN
-                  nsum(j) = nsum(j) - 1
-                ENDIF
+                  IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,f,j,jf) == 0) .or. &
+                    array(i,ichan,f,j,jf) == default) THEN
+                    nsum(iarea,j) = nsum(iarea,j) - 1
+                  ENDIF
 		
-              ELSE
-		IF(array(i,ichan,f,j,jf) /= default) THEN
-                  array_glob(ichan,j) = array_glob(ichan,j) + array(i,ichan,f,j,ind_number)*(array(i,ichan,f,j,ind_stdv)**2 + array(i,ichan,f,j,ind_mean)**2)
-                  array_numtot(ichan,j)     = array_numtot(ichan,j)   + array(i,ichan,f,j,ind_number)
-                  array_meantot(ichan,j)    = array_meantot(ichan,j)  + array(i,ichan,f,j,jf)*array(i,ichan,f,j,ind_mean)
-		ENDIF
-              ENDIF
-          
+                ELSE
+		          IF(array(i,ichan,f,j,jf) /= default) THEN
+                    array_area(iarea,ichan,j) = array_area(iarea,ichan,j) + array(i,ichan,f,j,ind_number)*(array(i,ichan,f,j,ind_stdv)**2 + array(i,ichan,f,j,ind_mean)**2)
+                    array_area_numtot(iarea,ichan,j)  = array_area_numtot(iarea,ichan,j)  + array(i,ichan,f,j,ind_number)
+                    array_area_meantot(iarea,ichan,j) = array_area_meantot(iarea,ichan,j) + array(i,ichan,f,j,ind_number)*array(i,ichan,f,j,ind_mean)
+		          ENDIF
+                ENDIF
+              ENDDO
             ENDDO
           
           ENDDO
@@ -689,37 +775,41 @@ USE  mod_sat_plot                           ! for autoranging plots
 
 !normalize fields
 !-----------------
-          IF (cfieldname(jf)(1:6) /= 'Number') THEN
-	    IF (cfieldname(jf)(1:4) /= 'STDV') THEN
-              WHERE(nsum > 0)
-                array_glob(ichan,:) = array_glob(ichan,:)/REAL(nsum(:))
+      DO iarea=1, narea
+        IF (cfieldname(jf)(1:6) /= 'Number') THEN
+	      IF (cfieldname(jf)(1:4) /= 'STDV') THEN
+              WHERE(nsum(iarea,:) > 0)
+                array_area(iarea,ichan,:) = array_area(iarea,ichan,:)/REAL(nsum(iarea,:))
               ELSEWHERE
-                array_glob(ichan,:) = default
+                array_area(iarea,ichan,:) = default
               ENDWHERE
-	    ELSE
-	      WHERE(array_numtot(ichan,:) > 0)
-	        array_glob_mean(ichan,:) = array_meantot(ichan,:)/REAL(array_numtot(ichan,:))
-		array_glob(ichan,:)      = array_glob(ichan,:)/REAL(array_numtot(ichan,:))
-	        array_glob(ichan,:)      = sqrt(array_glob(ichan,:)-array_glob_mean(ichan,:)**2)
-	      ELSEWHERE
-	        array_glob_mean(ichan,:) = default
-                array_glob(ichan,:) = default
-              ENDWHERE
-	    ENDIF
-          ENDIF
-        ENDDO
+	      ELSE
+	       WHERE(array_area_numtot(iarea,ichan,:) > 0)
+	        array_area_mean(iarea,ichan,:) = array_area_meantot(iarea,ichan,:)/REAL(array_area_numtot(iarea,ichan,:))
+		    array_area(iarea,ichan,:)      = array_area(iarea,ichan,:)/REAL(array_area_numtot(iarea,ichan,:))
+	        array_area(iarea,ichan,:)      = sqrt(array_area(iarea,ichan,:)-array_area_mean(iarea,ichan,:)**2)
+	       ELSEWHERE
+	        array_area_mean(iarea,ichan,:) = default
+            array_area(iarea,ichan,:) = default
+           ENDWHERE
+	      ENDIF
+        ENDIF
+       ENDDO
+      ENDDO
 
 !set levels that have not been selected to default
 !-----------------------------------------------------
         DO i=1,nselect  
-          IF(.not.mask_chan(i)) array_glob(i,:)=default
+          DO iarea=1, narea
+            IF(.not.mask_chan(i)) array_area(iarea,i,:)=default
+          ENDDO
 
 ! When levels are in Km (instead of hPa) we need to swap the y values
 !--------------------------------------------------------------------	  
           IF (TRIM(mode) == 'gpsro') THEN
-	    array_glob2(i,:)=array_glob(nselect+1-i,:)
-	  ElSE
-	    array_glob2=array_glob
+	         array_area2(:,i,:)=array_area(:,nselect+1-i,:)
+          ELSE
+	         array_area2=array_area
           ENDIF
         ENDDO
 
@@ -734,6 +824,7 @@ USE  mod_sat_plot                           ! for autoranging plots
           cmin = cmin_2(1)
           cint = cint_2(1)
           contour(:)=contour_2(1:ncontours)
+
         ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
           cmin = cmin_3(1)
           cint = cint_3(1)
@@ -782,41 +873,51 @@ USE  mod_sat_plot                           ! for autoranging plots
 
 ! make up plot titles
 !---------------------
-      cunit_h=cunit
-      if (cfieldname(jf)(1:6) == 'Number') cunit_h=" "
-      if (cfieldname(jf)(1:4) == 'Mean') cunit_h="[%]"
-      if (cfieldname(jf)(1:5) == 'Zonal') &
-        cfieldname(jf)='Global'//cfieldname(jf)(6:LEN_TRIM(cfieldname(jf)))
 
-      cdummy2=""
-      SELECT CASE(mode)
-      CASE('geos')
-        ctitle1=TRIM(ctitle)
-        ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
-        IF(ichan == 1) ctitle3='Channel = WV'
-        IF(ichan == 2) ctitle3='Channel = IR'
-	CASE('noaa','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears',&
-          & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','iasi')
-        write(cdummy,'(I5)') ichan
-        ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
-        ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
-        ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
-      CASE('gpsro')
-        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
-        ctitle2='Level = All'
-        ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
-      CASE('o3','o3knmi','o3msg','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
-        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
-        ctitle2='Level = All, '//TRIM(chpres)
-        ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
-      END SELECT
-      ctitle4=TRIM(ctext)
+      DO iarea=1, narea
+
+        cunit_h=cunit
+        if (cfieldname(jf)(1:6) == 'Number') cunit_h=" "
+        if (cfieldname(jf)(1:4) == 'Mean') cunit_h="[%]"
+        if (cfieldname(jf)(1:5) == 'Zonal') &
+          cfieldname(jf)=cfieldname(jf)(6:LEN_TRIM(cfieldname(jf)))
+
+        cdummy2=""
+        SELECT CASE(mode)
+        CASE('geos')
+          ctitle1=TRIM(ctitle)
+          ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
+          IF(ichan == 1) ctitle3='Channel = WV'
+          IF(ichan == 2) ctitle3='Channel = IR'
+    	CASE('noaa','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','ears',&
+            & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','meris','windsat','slmoist')
+          write(cdummy,'(I5)') ichan
+          ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
+          ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
+          ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
+       CASE('iasi','airs')
+            IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' '//TRIM(cflag(1))//''
+            ctitle2='Channels set'       
+            ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)//'. '//TRIM(ctitle_area(iarea))
+        CASE('gpsro')
+          IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
+          ctitle2='Level = All'
+          ctitle3='Global '//TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
+        CASE('o3','o3knmi','o3msg','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
+          IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
+          ctitle2='Level = All, '//TRIM(chpres)
+          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
+        END SELECT
+        ctitle4=TRIM(ctext)
 
 !call plotting prog 
 !-------------------
-      CALL mag_hov(mode,array_glob2,chan_plot,l_hov_lat,l_contour_list       ,&
+
+           CALL mag_hov(mode,array_area2(iarea,:,:),chan_plot,l_hov_lat,l_contour_list       ,&
                     cmin,cint,default,ndates,nselect,ncontours,contour ,&
-                    cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
+                    cstart,cend,ctitle,ctitle2,ctitle3,ctitle4,cfieldname_in(jf))
+      ENDDO
+
 
     ENDDO
   ENDDO
@@ -1542,7 +1643,7 @@ END SUBROUTINE check_err
 
 SUBROUTINE mag_hov(mode,array,yval_plot,l_hov_lat,l_contour_list          ,&
                    cmin,cint,defo,ndates,nyvals,ncontours,contour ,&
-                   cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
+                   cstart,cend,ctitle,ctitle2,ctitle3,ctitle4, cfield_name)
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -1567,7 +1668,9 @@ SUBROUTINE mag_hov(mode,array,yval_plot,l_hov_lat,l_contour_list          ,&
 !===============================================================================
 
 
-IMPLICIT NONE
+USE  mod_sat_common
+
+  IMPLICIT NONE
 
   INTEGER, INTENT(IN) :: &
     ndates         ,&!
@@ -1585,7 +1688,12 @@ IMPLICIT NONE
     l_hov_lat   ,&
     l_contour_list
 
+   CHARACTER (LEN=240), INTENT(IN) :: &
+     cfield_name
+
   CHARACTER(LEN=*),INTENT(IN) :: mode,ctitle,ctitle2,ctitle3,ctitle4
+  CHARACTER(LEN=12)   :: ctitle2_hsris_set(4)
+  CHARACTER(LEN=80)   :: ctitle2_hsris
 
   CHARACTER(LEN=19) :: &
     cdate(ndates)  ,&
@@ -1602,7 +1710,7 @@ IMPLICIT NONE
     cyaxis=" "
 
   INTEGER :: &
-    i,j,nlev1,num_valid
+    i,j,k,nlev1,num_valid, ij,ik
 
   INTEGER, ALLOCATABLE :: &
     lev_neg(:) ,&
@@ -1610,6 +1718,9 @@ IMPLICIT NONE
 
   REAL :: &
     array_h(ndates,nyvals),data(ndates,nyvals)
+
+  REAL :: ZCINT, ZCMIN
+
 
   LOGICAL :: &
     mask_h(ndates,nyvals)
@@ -1622,16 +1733,66 @@ IMPLICIT NONE
 ! page size and offset
     REAL, PARAMETER :: px = 29.7
     REAL, PARAMETER :: py = 21.0
-!   REAL, PARAMETER :: px = 21.0
-!   REAL, PARAMETER :: py = 29.7
+    REAL, PARAMETER :: pxlev = 21.0
+    REAL, PARAMETER :: pylev = 29.7
     REAL, PARAMETER :: xoffy = 0.0          ! Offset of each plot
     REAL, PARAMETER :: yoffx = 0.0
     REAL :: psubx, psuby, xpos, ypos
 
     INTEGER         :: IMAR(30)
 
+    INTEGER, ALLOCATABLE         :: hsris_channels(:)              ! channel numbers
+    INTEGER         :: hsris_chan_num
+    REAL, ALLOCATABLE           :: hsris_wavelengths(:)           !  "    wavelengths (microns)
+    REAL            :: wave_sel                       ! chosen wavelength (microns)
+
+    INTEGER         :: nyval_hsris(4), nyval_hsris_off(4), chan_offset 
+    INTEGER         :: jplot, nb_plots
+
     DATA IMAR/30*18/
+
     CHARACTER (LEN=80):: clist(21)
+
+    CHARACTER*4, ALLOCATABLE :: yval_plot_chan(:), yval_plot_chan_Idx(:)
+
+    LOGICAL              :: LAutoScale, LCALC_NEW_LIMITS, LAutoScale_Soft
+    REAL                 :: SCF, ZRMEAN, ZRSDEV, TICK, YMAX, YMIN, ZMIN1, ZMAX1, ZMIN2, ZMAX2
+    INTEGER              :: nval
+
+
+    ZCINT=CINT
+    ZCMIN=CMIN
+
+
+    IF ( .not.l_hov_lat .and. (TRIM(MODE) == 'iasi' .or. TRIM(MODE) == 'airs')) then
+
+      if ( TRIM(mode) == 'airs' ) then
+         hsris_chan_num=airs_chan_num
+         ALLOCATE(hsris_wavelengths(hsris_chan_num))
+         ALLOCATE(hsris_channels(hsris_chan_num))
+         call set_hsris_channels( 7, hsris_channels, hsris_wavelengths, hsris_chan_num, 122 )
+         nyval_hsris(:)=81
+         nyval_hsris_off(:)=0
+         ctitle2_hsris_set(1)='001 - 081' 
+         ctitle2_hsris_set(2)='082 - 163' 
+         ctitle2_hsris_set(3)='185 - 243' 
+         ctitle2_hsris_set(4)='244 - 324' 
+      else if ( TRIM(mode) == 'iasi' ) then
+         hsris_chan_num=iasi_chan_num
+         ALLOCATE(hsris_wavelengths(hsris_chan_num))
+         ALLOCATE(hsris_channels(hsris_chan_num))
+         call set_hsris_channels( 16, hsris_channels, hsris_wavelengths, hsris_chan_num, 122 )
+         nyval_hsris(1:3)=92
+         nyval_hsris_off(:)=0
+         nyval_hsris(4)=90
+         nyval_hsris_off(4)=6
+         ctitle2_hsris_set(1)='001 - 092' 
+         ctitle2_hsris_set(2)='093 - 184' 
+         ctitle2_hsris_set(3)='185 - 276' 
+         ctitle2_hsris_set(4)='277 - 366' 
+      end if
+
+    ENDIF
 
     SELECT CASE(mode)
     CASE('o3','o3knmi','o3msg','temp','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
@@ -1650,7 +1811,7 @@ IMPLICIT NONE
       clist(13)='RED_ORANGE'
       clist(14)='RED'
       clist(15)='BRICK'
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
       clist(1)='NAVY'
       clist(2)='BLUE'
       clist(3)='GREENISH_BLUE'
@@ -1699,14 +1860,40 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Begin Subroutine mag_hov  
 !-------------------------------------------------------------------------------
+  IF (.not.l_hov_lat .and. (TRIM(MODE) == 'iasi' .OR. TRIM(MODE) == 'airs')) THEN
+     nb_plots=4
+  ELSE
+     nb_plots=1
+  ENDIF
+  nplot=nplot+1
+  PRINT *,'MAGPLT call ',nplot
+
+  DO jplot=1, nb_plots
 
     cyaxis='Level'
     IF(l_hov_lat) cyaxis='Latitude'
-    DO i=1,ndates
-    DO j=1,nyvals
-      array_h(i,j)=array(j,i)
-    ENDDO
-    ENDDO
+    IF (.not.l_hov_lat .AND. (TRIM(MODE) == 'iasi' .OR. TRIM(MODE) == 'airs')) THEN
+       ALLOCATE (yval_plot_chan(nyval_hsris(jplot)))
+       ALLOCATE (yval_plot_chan_Idx(nyval_hsris(jplot)))
+       chan_offset=nyval_hsris_off(jplot)+nyval_hsris(jplot)*(jplot-1)
+       DO I=1, nyval_hsris(jplot)
+         write(yval_plot_chan_Idx(i),'(I4)') hsris_channels(i+chan_offset)
+         write(yval_plot_chan(i),'(I4)') I+chan_offset
+       ENDDO
+       DO i=1,ndates
+         DO j=1,nyval_hsris(jplot)
+           array_h(i,j)=array(j+chan_offset,i)
+         ENDDO
+       ENDDO
+       nval=nyval_hsris(jplot)
+    ELSE
+       DO i=1,ndates
+         DO j=1,nyvals
+           array_h(i,j)=array(j,i)
+         ENDDO
+       ENDDO
+       nval=nyvals
+    ENDIF
 
     PRINT *,'mag_hov field to plot   : ',TRIM(ctitle)
     PRINT *,'mag_hov field to plot   : ',TRIM(ctitle2)
@@ -1717,11 +1904,11 @@ IMPLICIT NONE
        PRINT *,'field not plotted cint < 0.  , cint=',cint
        RETURN
     ENDIF
-    nplot=nplot+1
-    PRINT *,'MAGPLT call ',nplot
+
 
 ! get minmax of field
-    mask_h(:,:)=.true.
+    mask_h(:,:)=.false.
+    mask_h(:,1:nval)=.true.
     WHERE (array_h == defo) mask_h=.false.
     zmin=MINVAL(array_h,MASK=mask_h)
     zmax=MAXVAL(array_h,MASK=mask_h)
@@ -1729,21 +1916,203 @@ IMPLICIT NONE
     zmean=SUM(array_h,MASK=mask_h)
     num_valid=SUM(data,MASK=mask_h)
     zmean=zmean/num_valid
-    PRINT *,'MAGPLT min/max of field: ',zmin,zmax,zmean
+    ZMAX1=ZMAX
+    ZMIN1=ZMIN
+    ZMAX2=NINT(ZMAX)
+    ZMIN2=NINT(ZMIN)
+    ZMAX2=CEILING(ZMAX)
+    ZMIN2=FLOOR(ZMIN)
+    PRINT *,'MAGPLT min/max of field: ',zmin,zmax,zmean,ZMAX1,ZMIN1,ZMAX2,ZMIN2
+
+    LAutoScale=.true.            ! switch on/off the autoscaling
+    LAutoScale_Soft=.true.       ! Soft autoscaling (Not Fully dynamic)
+    LCALC_NEW_LIMITS=.true.      ! Key to calculate new upper and lower limits
+
+    IF ( TRIM(mode) == 'gpsro' .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'noaa'        &
+             .OR. TRIM(mode) == 'dmsp'  .OR. TRIM(mode) == 'o3knmi' .OR. TRIM(mode) == 'o3msg' &
+             .OR. TRIM(mode) == 'o3' .OR. TRIM(mode) == 'scatt_speed' ) THEN
+        LAutoScale_Soft=.true.
+    ENDIF
+
+
+    IF ( LAutoScale ) THEN
+
+     IF (.NOT.LAutoScale_Soft) THEN
+
+!     Procedure to filter unusual values (determination of mean and Std and establishment of
+!     new max and min values
+!     -------------------------------------------------------------------------------------
+
+        ZRMEAN=0.
+        K=0
+        DO J=1, nval
+          DO I=1, ndates
+             IF ( array_h(I,J) .NE. ZMAX .AND. array_h(I,J) .NE. ZMIN .AND. array_h(I,J) .NE. default  ) THEN
+                ZRMEAN=ZRMEAN+array_h(I,J)
+             ELSE
+                K=K+1
+             ENDIF
+          ENDDO
+        ENDDO
+        ZRMEAN=ZRMEAN/((ndates*nval)-K)
+
+        ZRSDEV=0.
+        DO J=1, nval
+          DO I=1, ndates
+             IF ( array_h(I,J) .NE. ZMAX .AND. array_h(I,J) .NE. ZMIN .AND. array_h(I,J) .NE. default  ) THEN
+                ZRSDEV=ZRSDEV+(array_h(I,J)-ZRMEAN)**2
+             ENDIF
+          ENDDO
+        ENDDO
+        ZRSDEV=ZRSDEV/((ndates*nval)-K)
+        ZRSDEV=SQRT(ZRSDEV)
+
+        IJ=INT(ABS(ZMAX/(ZRMEAN+ZRSDEV)))
+        IK=INT(ABS(ZMIN/(ZRMEAN+ZRSDEV)))
+
+        IF ( IJ .GE. 5 ) THEN
+            ZMAX1=ZRMEAN+ZRSDEV   ! the factor 2 can be adjusted
+        ENDIF
+        IF ( IK .GE. 5 ) THEN
+            ZMIN1=ZRMEAN-ZRSDEV   ! the factor 2 can be adjusted
+        ENDIF
+      ENDIF
+
+!     When statistics are Missed : keep the default values
+!     ----------------------------------------------------
+
+      IF ( LCALC_NEW_LIMITS ) THEN
+        IF ( ABS(ZMAX) .GT. 3.E+38 .AND. ABS(ZMIN) .GT. 3.E+10 ) THEN
+            PRINT *, "No statistics found"
+        ELSEIF ( cfield_name .ne. 'number' ) THEN
+
+!         Factor for the definition of upper and lower limits
+!         ---------------------------------------------------
+
+            SCF=1
+
+            IF ( ZMAX1 .LT. 0. ) THEN
+               YMAX=0.
+            ELSEIF ( ZMAX1 .LT. 02 ) THEN
+               YMAX=0.5
+            ELSEIF ( ZMAX1 .GE. 0.2 .AND. ZMAX1 .LE. 1. ) THEN
+               YMAX=1.
+            ELSE
+               YMAX=NINT(SCF*ZMAX1)+1
+            ENDIF
+
+            IF ( ZMIN1 .LE. 0. ) THEN
+               IF ( ZMIN1 .GT. -0.5 ) then
+                   YMIN=-0.5
+               ELSEIF ( ZMIN1 .LE. -0.5 .AND. ZMIN1 .GT. -1. ) THEN
+                   YMIN=-1.
+               ELSE
+                   YMIN=NINT(SCF*ZMIN1)
+               ENDIF
+            ELSEIF ( ZMIN1 .LT. 1. ) THEN
+               YMIN=0
+            ELSE
+               YMIN=NINT(ZMIN1/SCF)-1
+            ENDIF
+     
+!         Definition of Y-Axis resolution
+!         -------------------------------
+
+            TICK=(YMAX-YMIN)/24
+            IF ( TICK .LE. 0.1 ) THEN
+                 TICK=0.1
+            ELSEIF ( TICK .GT. 0.1 .AND. TICK .LE. 0.25 ) THEN
+                 TICK=0.25
+            ELSEIF ( TICK .GT. 0.25 .AND. TICK .LE. 0.5 ) THEN
+                 TICK=0.5
+            ELSEIF ( TICK .GT. 0.5 .AND. TICK .LE. 0.75 ) THEN
+                 TICK=0.75
+            ELSEIF ( TICK .GT. 0.75 .AND. TICK .LE. 1. ) THEN
+                 TICK=1
+            ELSEIF ( TICK .GE. 1. .AND. TICK .LT. 2. ) THEN
+               TICK=1.5
+            ELSEIF ( TICK .GE. 2. .AND. TICK .LT. 4. ) THEN
+               TICK=3.
+            ELSEIF ( TICK .GE. 4. .AND. TICK .LT. 6. ) THEN
+               TICK=5
+            ELSEIF ( TICK .GE. 6. .AND. TICK .LT. 10. ) THEN
+               TICK=8
+            ELSEIF ( TICK .GE. 10. .AND. TICK .LT. 20. ) THEN
+               TICK=15
+            ELSEIF ( TICK .GE. 20.) THEN
+               TICK=20
+            ENDIF
+
+!         Additional adjustments of upper and lower limits
+!         ------------------------------------------------
+
+            IF ( YMAX .GT. 1. ) THEN
+               YMAX=YMAX+TICK-MOD(YMAX,TICK)
+               YMAX=YMAX+TICK*MOD(YMAX/TICK,2.)
+            ENDIF
+
+            IF ( YMIN .LE. -1.) THEN
+              YMIN=YMIN-TICK+MOD(YMIN,TICK)
+              YMIN=YMIN+TICK*MOD(YMIN/TICK,2.)
+            ENDIF
+
+!     Appropriate scaling for observations counts
+!     -------------------------------------------
+
+        ELSE
+            SCF=1.05
+            YMAX=10**(INT(LOG10(SCF*ZMAX1)))
+            YMAX=(1+INT(ABS(ZMAX1)/YMAX))*YMAX
+
+            IF ( YMAX/ZMAX1 .GT. 4. ) THEN
+                  YMAX=YMAX/4
+            ELSEIF ( YMAX/ZMAX1 .GT. 2. ) THEN
+                  YMAX=YMAX/2
+            ENDIF
+
+            YMIN=1.
+
+            TICK=YMAX/24
+        ENDIF
+     ENDIF
+     
+   ENDIF
+
+!  End Autoscaling
+!-------------------------------
 
 
 !Initialise the MAGICS plot package
 !-----------------------------------
 
-    IF (nplot == 1) THEN
-      CALL PSETR('SUPER_PAGE_X_LENGTH',px)
-      CALL PSETR('SUPER_PAGE_Y_LENGTH',py)
+
+      IF ( .not.l_hov_lat  .and. (TRIM(MODE) == 'iasi' .or. TRIM(MODE) == 'airs') ) THEN
+        CALL PSETR('SUPER_PAGE_X_LENGTH',pxlev)
+        CALL PSETR('SUPER_PAGE_Y_LENGTH',pylev)
+        CALL PSETR('PAGE_X_LENGTH',pxlev/nplotx)
+        CALL PSETR('PAGE_Y_LENGTH',pylev/nploty)
+        CALL PSETR('SUBPAGE_X_POSITION',2.0)
+        CALL PSETR('SUBPAGE_Y_POSITION',2.0)
+        CALL PSETR('SUBPAGE_Y_LENGTH',22.5)   
+        CALL PSETR('SUBPAGE_X_LENGTH',17.3)  
+        ctitle2_hsris=(TRIM(ctitle2))//' '//(TRIM(ctitle2_hsris_set(jplot)))
+        CALL PSETC('LAYOUT','AUTOMATIC')
+        CALL PSETC('SUBPAGE_MAP_PROJECTION','NONE')
+      ELSE
+        CALL PSETR('SUPER_PAGE_X_LENGTH',px)
+        CALL PSETR('SUPER_PAGE_Y_LENGTH',py)
+        CALL PSETC('PAGE_FRAME_COLOUR','BLACK')
+        CALL PSETR('PAGE_X_LENGTH',px/nplotx)
+        CALL PSETR('PAGE_Y_LENGTH',py/nploty)
+        CALL PSETR('SUBPAGE_Y_LENGTH',16.5)
+
+        CALL PSETR('LEGEND_BOX_X_POSITION',18)
+      ENDIF
+
 
       CALL PSETC('PAGE_ID_LINE','OFF')
       CALL PSETC('PAGE_FRAME','OFF')
       CALL PSETC('PAGE_FRAME_COLOUR','BLACK')
-      CALL PSETR('PAGE_X_LENGTH',px/nplotx)
-      CALL PSETR('PAGE_Y_LENGTH',py/nploty)
       CALL PSETR('PAGE_X_POSITION',0.0)
 
 
@@ -1751,14 +2120,12 @@ IMPLICIT NONE
       CALL PSETR('SUBPAGE_Y_POSITION',2.0)
 
       CALL PSETC('SUBPAGE_FRAME_COLOUR','BLACK')
-      CALL PSETR('SUBPAGE_Y_LENGTH',16.5)
 
       CALL PSETC('LEGEND','ON')
       CALL PSETI('LEGEND_COLUMN_COUNT',10)
       CALL PSETR('LEGEND_TEXT_MAXIMUM_HEIGHT',0.5)
       CALL PSETR('LEGEND_BOX_Y_LENGTH',4.5)
       CALL PSETC('LEGEND_DISPLAY_TYPE','DISJOINT')
-   ENDIF
 
 ! Create the title text lines
 !-----------------------------
@@ -1767,7 +2134,11 @@ IMPLICIT NONE
       CALL PSETR('TEXT_REAL_2',zmax)
       CALL PSETR('TEXT_REAL_3',zmean)
       CALL PSETC('TEXT_CHARACTER_1',TRIM(ctitle))
-      CALL PSETC('TEXT_CHARACTER_2',TRIM(ctitle2))
+      IF ( .not.l_hov_lat  .and. (TRIM(MODE) == 'iasi' .or. TRIM(MODE) == 'airs') ) THEN
+        CALL PSETC('TEXT_CHARACTER_2',TRIM(ctitle2_hsris))
+      ELSE
+        CALL PSETC('TEXT_CHARACTER_2',TRIM(ctitle2))
+      ENDIF
       CALL PSETC('TEXT_CHARACTER_3',TRIM(ctitle3))
       CALL PSETC('TEXT_CHARACTER_4',TRIM(ctitle4))
  
@@ -1799,10 +2170,11 @@ IMPLICIT NONE
   CALL PSETC('AXIS_POSITION','BOTTOM')
   CALL PSETC('AXIS_DATE_MIN_VALUE',cstart)
   CALL PSETC('AXIS_DATE_MAX_VALUE',cend)
-  CALL PSETC('AXIS_TICK','OFF')
+  CALL PSETC('AXIS_TICK','ON')
   CALL PSETR('AXIS_TICK_INTERVAL',1.0)
   CALL PSETC('AXIS_TICK_LABEL_FIRST','ON')
   CALL PSETC('AXIS_TITLE','ON')
+  CALL PSETI ('AXIS_LINE_THICKNESS',1)
 
   CALL PSETC('AXIS_LINE','ON')
   CALL PSETI('AXIS_LINE_THICKNESS',4)
@@ -1822,18 +2194,34 @@ IMPLICIT NONE
 
 ! Levels are in Km (not hPa)
 !-------------------------------------------------------
-      IF (TRIM(mode) == 'gpsro') THEN
+      IF ( .not.l_hov_lat .and. TRIM(mode) == 'gpsro') THEN
         CALL PSETR('AXIS_MAX_VALUE',yval_plot(nyvals+1))
         CALL PSETR('AXIS_MIN_VALUE',yval_plot(1))
-	CALL PSETC('AXIS_TITLE_TEXT','Impact height')
+    	CALL PSETC('AXIS_TITLE_TEXT','Impact height')
+      ELSEIF ( .not.l_hov_lat .and. (TRIM(mode) == 'iasi' .OR. TRIM(mode) == 'airs') ) THEN
+        CALL PSETR('AXIS_MAX_VALUE',REAL(nyval_hsris(jplot)))
+        CALL PSETR('AXIS_MIN_VALUE',1)
+        CALL PSETR('AXIS_TITLE_HEIGHT',0.25)
+        CALL PSETC('AXIS_TITLE_TEXT','Channels')
       ELSE
         CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
         CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
         CALL PSETC('AXIS_TITLE_TEXT',TRIM(cyaxis))
       ENDIF
-      
-      CALL PSETC('AXIS_TYPE','REGULAR')
 
+      CALL PSETC('AXIS_TYPE','REGULAR')
+      IF ( .not.l_hov_lat .and. (TRIM(mode) == 'iasi' .OR. TRIM(mode) == 'airs') ) THEN
+        CALL PSETC ('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+        CALL PSET1C('AXIS_TICK_LABEL_LIST',yval_plot_chan, nyval_hsris)
+        CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.20)
+        CALL PSETC('AXIS_TICK_LABEL_FIRST','ON')
+        CALL PSETC('AXIS_TICK_LABEL_POSITION','INTER_TICK')
+      ELSE
+        CALL PSETC('AXIS_TICK_LABEL_FIRST','ON')
+        CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.30)
+        CALL PSETC('AXIS_TICK_LABEL_FIRST','OFF')
+      ENDIF
+      
       IF(l_hov_lat) THEN
         CALL PSETR('AXIS_TICK_INTERVAL',dlat_h)
         CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',4)
@@ -1841,11 +2229,9 @@ IMPLICIT NONE
 
       IF(.not.l_hov_lat) THEN
         CALL PSETR('AXIS_TICK_INTERVAL',1.)
-        CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',1)
+        CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',2)
       ENDIF
 
-      CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.30)
-      CALL PSETC('AXIS_TICK_LABEL_FIRST','OFF')
       CALL PSETC('AXIS_TITLE','ON')
 !     CALL PSETC('AXIS_GRID','ON')
 !     CALL PSETC('AXIS_GRID_COLOUR','BLACK')
@@ -1857,7 +2243,11 @@ IMPLICIT NONE
 
 ! plot field
 !-----------
-      call pset2r('INPUT_FIELD',array_h,ndates,nyvals)
+      IF ( .not.l_hov_lat  .and. (TRIM(MODE) == 'iasi' .or. TRIM(MODE) == 'airs') ) THEN
+        call pset2r('INPUT_FIELD',array_h,ndates,nyval_hsris(jplot))
+      ELSE
+        call pset2r('INPUT_FIELD',array_h,ndates,nyvals)
+      ENDIF
       call psetc('INPUT_FIELD_ORGANIZATION','FITTED')
       CALL PSETC('CONTOUR_SHADE','ON')           
       CALL PSETC('CONTOUR','OFF')           
@@ -1865,27 +2255,104 @@ IMPLICIT NONE
       CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
       CALL PSETR('CONTOUR_REFERENCE_LEVEL',0.)
       CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','LEVEL_LIST')          
+
   IF (.not.l_contour_list) THEN
 
       IF (cmin == -99.) THEN
-         levels(1)=-1000.
-         DO level=2,22
-	    levels(level)=(-cint*10.0)+((level-2)*cint)
-	 ENDDO
-	 levels(23)=1000.
-	 CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
-	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
-         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,22)
-         CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
+         IF (LAutoScale) THEN
+            IF (LAutoScale_Soft) THEN
+               DO level=1,25
+                  levels(level)=(-zcint*10.0)+((level-1)*zcint)
+               ENDDO
+               IF (levels(24) .lt. ZMAX2)  THEN
+                  levels(24)=ZMAX2
+                  levels(25)=ZMAX2+zcint
+               ENDIF
+               IF ( cfield_name .ne. 'number' ) THEN
+                   IF ( levels(2) .gt. zmin2 ) THEN
+                       levels(1)=zmin2-zcint
+                       levels(2)=zmin2
+                   ENDIF
+               ELSE
+                   levels(1)=1
+               ENDIF
+            ELSE
+               ZCMIN=YMIN
+               ZCINT=TICK
+               DO level=1,25
+             	   levels(level)=zcmin+zcint*(level-1)
+               ENDDO
+               if ( levels(2) .gt. zmin2 .and. cfield_name .ne. 'number') THEN
+                   levels(1)=zmin2-zcint
+                   levels(2)=zmin2
+               ENDIF
+               if ( levels(24) .lt. zmax2) THEN
+                   levels(24)=zmax2
+                   levels(25)=zmax2+zcint
+               endif
+            ENDIF
+	        CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 25)
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours_n1,24)
+            CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
+            CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+         ELSE
+            levels(1)=-1000.
+            DO level=2,22
+                levels(level)=(-zcint*10.0)+((level-2)*zcint)
+            ENDDO
+            levels(23)=1000.
+	        CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,22)
+            CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
+            CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+         ENDIF
          CALL PCONT
       ELSE
-         DO level=1,21
-	    levels(level)=cmin+cint*(level-1)
-	 ENDDO
-         levels(22)=1000.
-	 CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
-         CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
-         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)    
+         IF ( LAutoSCale) THEN
+            IF (LAutoScale_Soft) THEN
+               DO level=1,25
+                  levels(level)=zcmin+zcint*(level-1)
+               ENDDO
+               IF ( levels(24) .lt. ZMAX2 ) THEN
+                  levels(24)=ZMAX2
+                  levels(25)=ZMAX2+zcint
+               ENDIF
+               IF ( cfield_name .ne. 'number' ) THEN
+                 if ( levels(2) .gt. zmin2 ) THEN
+                   levels(1)=zmin2-zcint
+                   levels(2)=zmin2
+                 ENDIF
+               ELSE
+                 levels(1)=1
+               ENDIF
+            ELSE
+               ZCMIN=YMIN
+               ZCINT=TICK
+               DO level=1,25
+                  levels(level)=zcmin+zcint*(level-1)
+               ENDDO
+               if ( levels(2) .gt. zmin2 .and. cfield_name .ne. 'number') then
+                  levels(1)=zmin2-zcint
+                  levels(2)=zmin2
+               endif
+               if ( levels(24) .lt. zmax2) then
+                  levels(24)=zmax2
+                  levels(25)=zmax2+tick
+               endif
+            ENDIF
+    	    CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 25)
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours_n1, 24)    
+            CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+            CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+         ELSE
+            DO level=1,22
+               levels(level)=zcmin+zcint*(level-1)
+            ENDDO
+    	    CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
+            CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)    
+            CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+            CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+         ENDIF
          CALL PCONT
       ENDIF
   ENDIF
@@ -1915,9 +2382,16 @@ IMPLICIT NONE
 
 ! Levels are in Km (not hPa)
 !-------------------------------------------------------      
-      IF (TRIM(mode) == 'gpsro') THEN
+      IF (.not.l_hov_lat .and. TRIM(mode) == 'gpsro') THEN
         CALL PSETR('AXIS_MAX_VALUE',yval_plot(nyvals+1))
         CALL PSETR('AXIS_MIN_VALUE',yval_plot(1))
+      ELSEIF (.not.l_hov_lat .and. (TRIM(MODE) == 'iasi' .OR. TRIM(MODE) == 'airs') ) THEN
+        CALL PSETR('AXIS_MAX_VALUE',REAL(nyval_hsris(jplot)))
+        CALL PSETR('AXIS_MIN_VALUE',1)
+        CALL PSETC ('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+        CALL PSET1C('AXIS_TICK_LABEL_LIST',yval_plot_chan_Idx, nyval_hsris)
+        CALL PSETR('AXIS_TITLE_HEIGHT',0.25)
+        CALL PSETC('AXIS_TITLE_TEXT','Channels index')
       ELSE
         CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
         CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
@@ -1930,21 +2404,30 @@ IMPLICIT NONE
 
       IF(.not.l_hov_lat) THEN
         CALL PSETR('AXIS_TICK_INTERVAL',1.)
-        CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',1)
+        CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',2)
       ENDIF
 
-      CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.30)
-      CALL PSETC('AXIS_TICK_LABEL_FIRST','OFF')
+      IF ( .not.l_hov_lat .and. (TRIM(MODE) == 'iasi' .OR. TRIM(MODE) == 'airs') ) THEN
+        CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.20)
+        CALL PSETC('AXIS_TICK_LABEL_FIRST','ON')
+        CALL PSETC('AXIS_TITLE','ON')
+      ELSE
+        CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.30)
+        CALL PSETC('AXIS_TICK_LABEL_FIRST','OFF')
+        CALL PSETC('AXIS_TITLE','OFF')
+      ENDIF
       CALL PSETC('AXIS_GRID','ON')
       CALL PSETC('AXIS_GRID_COLOUR','BLACK')
       CALL PSETI('AXIS_GRID_THICKNESS',1)
-      CALL PSETC('AXIS_GRID_LINE_STYLE','DASH')
+      CALL PSETC('AXIS_GRID_LINE_STYLE','SOLID')
       CALL PSETC('AXIS_POSITION','RIGHT')
-      CALL PSETC('AXIS_TITLE','OFF')
       CALL PAXIS
 
 ! set new page
       CALL PNEW('PAGE')
+
+ ENDDO
+
 
       RETURN
       END SUBROUTINE mag_hov

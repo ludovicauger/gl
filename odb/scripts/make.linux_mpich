@@ -57,7 +57,6 @@ MAGLIB=\
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
-LEX=flex -lv
 YACCLEX_LIBS=-lfl -lm
 
 #-- MPI : choose MPICH

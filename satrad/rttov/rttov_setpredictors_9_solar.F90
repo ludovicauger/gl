@@ -136,6 +136,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR',0_jpim,ZHOOK_HANDLE)
 
+
+
 Do iprof = 1, nprofiles
 
   If( .not. prof(iprof)%addsolar ) cycle
@@ -504,7 +506,7 @@ Do iprof = 1, nprofiles
   !5.5 carbon diooxide transmittance based on RTIASI
   !-------------------------------------------------
   !
-  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+  If ( coef % nco2 > 0 ) Then
      predictors % co2_sun(1,:,iprof)    = raytracing%patheff(:,iprof) * co2r(:)
      predictors % co2_sun(2,:,iprof)    = tr_sq(:)
      predictors % co2_sun(3,:,iprof)    = raytracing%patheff(:,iprof) * tr(:)
@@ -527,7 +529,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+  If ( coef % nn2o > 0 ) Then
 
      predictors % n2o_sun(1,:,iprof) =raytracing%patheff(:,iprof)   *n2or(:)
      predictors % n2o_sun(2,:,iprof) =(raytracing%patheff(:,iprof)  *n2or(:))**0.5_JPRB
@@ -548,7 +550,7 @@ Do iprof = 1, nprofiles
   !5.7 co              transmittance based on RTIASI
   !-------------------------------------------------
 
-  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+  If ( coef % nco > 0 ) Then
      predictors % co_sun(1,:,iprof) =raytracing%patheff(:,iprof) *cor(:)
      predictors % co_sun(2,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**0.5
      predictors % co_sun(3,:,iprof) =raytracing%patheff(:,iprof) *cor(:)*dt(:)
@@ -569,7 +571,7 @@ Do iprof = 1, nprofiles
   !5.8 ch4             transmittance based on RTIASI
   !-------------------------------------------------
   !
-  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+  If ( coef % nch4 > 0 ) Then
       predictors % ch4_sun(1,:,iprof) =raytracing%patheff(:,iprof)    *ch4r(:)
       predictors % ch4_sun(2,:,iprof) =(raytracing%patheff(:,iprof)   *ch4r(:))**0.5
       predictors % ch4_sun(3,:,iprof) =raytracing%patheff(:,iprof)    *ch4r(:)*dt(:)

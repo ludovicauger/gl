@@ -68,7 +68,6 @@ USE YOMLUN   , ONLY : NULERR
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -76,18 +75,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIN(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POUT(KPROMA,KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
-! * Matches with INPUT data in the direct code.
-! * Matches with OUTPUT data in the direct code:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) ::  JLEV, JROF, IDB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('VERINTAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERINTAD !!!')
 IF(KTYPE /= 0.AND.KTYPE /= 1) THEN
   WRITE(NULERR,*) ' INVALID KTYPE IN VERINTAD =',KTYPE
@@ -115,8 +116,10 @@ ENDIF
 !ENDDO
 
 IDB=SIZE(RINTE,DIM=1)
-CALL DGEMM('N','N',KPROF-KSTART+1,KFLEV,KFLEV+1, &
- & 1.0_JPRB,POUT,KPROMA,RINTE,IDB,0.0_JPRB,PIN,KPROMA)  
+IF (KPROF >= KSTART) THEN 
+  CALL DGEMM('N','N',KPROF-KSTART+1,KFLEV,KFLEV+1, &
+   & 1.0_JPRB,POUT,KPROMA,RINTE,IDB,0.0_JPRB,PIN,KPROMA)  
+ENDIF
 
 POUT(:,:)=0.0_JPRB
 

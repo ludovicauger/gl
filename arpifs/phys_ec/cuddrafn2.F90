@@ -1,6 +1,6 @@
 SUBROUTINE CUDDRAFN2 &
  & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KCBOT,    KCTOP,    LDCUM,   LDRAIN,&
+ & KCBOT,    KCTOP,    LDCUM,   LDRAIN1D,&
  & PTENH,    PQENH,&
  & PTEN,     PQSEN,    PGEO,&
  & PGEOH,    PAPH,     PTU,      PQU,&
@@ -97,6 +97,7 @@ SUBROUTINE CUDDRAFN2 &
 !      P. Lopez    11-01-2007  Added switch LDRAIN (1D-Var rain)
 !      P. Lopez    20-06-2007  Bug correction in latent heat ZOELHM
 !      P. Lopez    04-09-2007  Revision to improve match to Tiedtke scheme
+!      A. Geer     01-10-2008  LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -121,7 +122,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON)
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
@@ -224,7 +225,7 @@ ENDDO
 
 DO JK=3,KLEV-2
 
-  IF (LPHYLIN .OR. LDRAIN) THEN
+  IF (LPHYLIN .OR. LDRAIN1D) THEN
 
     DO JL=KIDIA,KFDIA
       ZTARG=PTEN(JL,JK)
@@ -272,7 +273,7 @@ DO JK=3,IKE
   IF(IS == 0) CYCLE
 
   IK=JK
-  IF (LPHYLIN .OR. LDRAIN) THEN
+  IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=2
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
@@ -371,7 +372,7 @@ DO JK=3,KLEV
   ENDDO
 
   IK=JK
-  IF (LPHYLIN .OR. LDRAIN) THEN
+  IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=2
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&

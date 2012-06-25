@@ -57,6 +57,7 @@ SUBROUTINE SWTT1AD &
 !        ORIGINAL : 96-10-17
 !        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova   18-Mar-2008 code optimization
 
 !-----------------------------------------------------------------------
 
@@ -139,22 +140,22 @@ DO JA = 1,KABS
 
 !*         1.      HORNER'S ALGORITHM TO COMPUTE TRANSMISSION FUNCTION
 
-    ZU(JL) = ZU(JL) + ZR2(JL)           *( 1*BPAD(KNU,IA,2) +&
+    ZU(JL) = ZU(JL) + ZR2(JL)           *( BPAD(KNU,IA,2) +&
      & ZU5(JL)&
      & * ( 2*BPAD(KNU,IA,3) + ZU5(JL)*( 3*BPAD(KNU,IA,4) + ZU5(JL)&
      & * ( 4*BPAD(KNU,IA,5) + ZU5(JL)*( 5*BPAD(KNU,IA,6) + ZU5(JL)&
      & * ( 6*BPAD(KNU,IA,7) ))))))  
-    ZR2(JL) = 0.0_JPRB
+!    ZR2(JL) = 0.0_JPRB
 
-    ZU(JL) = ZU(JL) + ZR1(JL)           *( 1*APAD(KNU,IA,2) +&
+    ZU(JL) = ZU(JL) + ZR1(JL)           *( APAD(KNU,IA,2) +&
      & ZU5(JL)&
      & * ( 2*APAD(KNU,IA,3) + ZU5(JL)*( 3*APAD(KNU,IA,4) + ZU5(JL)&
      & * ( 4*APAD(KNU,IA,5) + ZU5(JL)*( 5*APAD(KNU,IA,6) + ZU5(JL)&
      & * ( 6*APAD(KNU,IA,7) ))))))  
-    ZR1(JL) = 0.0_JPRB
+!    ZR1(JL) = 0.0_JPRB
 
     PU(JL,JA) = PU(JL,JA) + ZU(JL)
-    ZU(JL) = 0.0_JPRB
+!    ZU(JL) = 0.0_JPRB
 
   ENDDO
 

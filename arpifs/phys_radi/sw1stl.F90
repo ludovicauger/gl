@@ -59,6 +59,7 @@ SUBROUTINE SW1STL &
 !                                          as in sw1s
 !                 2002-05-07 M.Janiskova - adopted for 6 spectral intervals
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                 2008-03-18 M.Janiskova - code optimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -135,6 +136,7 @@ REAL(KIND=JPRB) :: ZCGAZ5(KLON,KLEV)&
  & ,  ZTRA15(KLON,KLEV+1)  , ZTRA015(KLON,KLEV+1)&
  & ,  ZTRA25(KLON,KLEV+1)  , ZTRA025(KLON,KLEV+1)&
  & ,  ZW5(KLON,6), ZO5(KLON,2), ZT5(KLON,2)  
+REAL(KIND=JPRB) :: ZRE5, ZR05
 
 REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
  & ,  ZDIFF(KLON)          , ZDIRF(KLON)        &
@@ -151,6 +153,7 @@ REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
  & ,  ZTRA1(KLON,KLEV+1)   , ZTRA01(KLON,KLEV+1)&
  & ,  ZTRA2(KLON,KLEV+1)   , ZTRA02(KLON,KLEV+1)&
  & ,  ZW(KLON,6), ZO(KLON,2), ZT(KLON,2)  
+REAL(KIND=JPRB) :: ZRE, ZR0
 
 INTEGER(KIND=JPIM) :: IKL, IKM1, JAJ, JK, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -272,30 +275,24 @@ IF (NSW <= 4) THEN
   DO JK = 1 , KLEV
     IKL = KLEV+1-JK
     DO JL = KIDIA,KFDIA
-      ZW (JL,1)= ZW (JL,1)&
-       & + PUD (JL,1,IKL)/ZRMUE5(JL,IKL)&
-       & - PUD5(JL,1,IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZW (JL,2)= ZW (JL,2)&
-       & + PUD (JL,2,IKL)/ZRMUE5(JL,IKL)&
-       & - PUD5(JL,2,IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZW (JL,3)= ZW (JL,3)&
-       & + POZ (JL,  IKL)/ZRMUE5(JL,IKL)&
-       & - POZ5(JL,  IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZW (JL,4)= ZW (JL,4)&
-       & + PUD (JL,1,IKL)/ZRMU05(JL,IKL)&
-       & - PUD5(JL,1,IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
-      ZW (JL,5)= ZW (JL,5)&
-       & + PUD (JL,2,IKL)/ZRMU05(JL,IKL)&
-       & - PUD5(JL,2,IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
-      ZW (JL,6)= ZW (JL,6)&
-       & + POZ (JL,  IKL)/ZRMU05(JL,IKL)&
-       & - POZ5(JL,  IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
-      ZW5(JL,1)=ZW5(JL,1)+PUD5(JL,1,IKL)/ZRMUE5(JL,IKL)
-      ZW5(JL,2)=ZW5(JL,2)+PUD5(JL,2,IKL)/ZRMUE5(JL,IKL)
-      ZW5(JL,3)=ZW5(JL,3)+POZ5(JL,  IKL)/ZRMUE5(JL,IKL)
-      ZW5(JL,4)=ZW5(JL,4)+PUD5(JL,1,IKL)/ZRMU05(JL,IKL)
-      ZW5(JL,5)=ZW5(JL,5)+PUD5(JL,2,IKL)/ZRMU05(JL,IKL)
-      ZW5(JL,6)=ZW5(JL,6)+POZ5(JL,  IKL)/ZRMU05(JL,IKL)
+      ZRE5 = 1.0_JPRB/ZRMUE5(JL,IKL)
+      ZRE  = -ZRMUE(JL,IKL)*ZRE5**2
+      ZR05 = 1.0_JPRB/ZRMU05(JL,IKL)
+      ZR0  = -ZRMU0(JL,IKL)*ZR05**2
+
+      ZW (JL,1)= ZW (JL,1) + PUD(JL,1,IKL)*ZRE5 + PUD5(JL,1,IKL)*ZRE
+      ZW (JL,2)= ZW (JL,2) + PUD(JL,2,IKL)*ZRE5 + PUD5(JL,2,IKL)*ZRE 
+      ZW (JL,3)= ZW (JL,3) + POZ(JL,  IKL)*ZRE5 + POZ5(JL,  IKL)*ZRE
+      ZW (JL,4)= ZW (JL,4) + PUD(JL,1,IKL)*ZR05 + PUD5(JL,1,IKL)*ZR0 
+      ZW (JL,5)= ZW (JL,5) + PUD(JL,2,IKL)*ZR05 + PUD5(JL,2,IKL)*ZR0
+      ZW (JL,6)= ZW (JL,6) + POZ(JL,  IKL)*ZR05 + POZ5(JL,  IKL)*ZR0 
+
+      ZW5(JL,1)=ZW5(JL,1)+PUD5(JL,1,IKL)*ZRE5
+      ZW5(JL,2)=ZW5(JL,2)+PUD5(JL,2,IKL)*ZRE5
+      ZW5(JL,3)=ZW5(JL,3)+POZ5(JL,  IKL)*ZRE5
+      ZW5(JL,4)=ZW5(JL,4)+PUD5(JL,1,IKL)*ZR05
+      ZW5(JL,5)=ZW5(JL,5)+PUD5(JL,2,IKL)*ZR05
+      ZW5(JL,6)=ZW5(JL,6)+POZ5(JL,  IKL)*ZR05
     ENDDO
 
     CALL SWTT1TL ( KIDIA, KFDIA, KLON, KNU, 6, IIND , ZW5  , ZR5 , ZW  , ZR )
@@ -427,33 +424,26 @@ ELSEIF (NSW == 6) THEN
   DO JK = 1 , KLEV
     IKL = KLEV+1-JK
     DO JL = KIDIA,KFDIA
-      ZW (JL,1)= ZW (JL,1)&
-       & + PUD (JL,1,IKL)/ZRMUE5(JL,IKL)&
-       & - PUD5(JL,1,IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZW (JL,2)= ZW (JL,2)&
-       & + PUD (JL,2,IKL)/ZRMUE5(JL,IKL)&
-       & - PUD5(JL,2,IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZW (JL,3)= ZW (JL,3)&
-       & + PUD (JL,1,IKL)/ZRMU05(JL,IKL)&
-       & - PUD5(JL,1,IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
-      ZW (JL,4)= ZW (JL,4)&
-       & + PUD (JL,2,IKL)/ZRMU05(JL,IKL)&
-       & - PUD5(JL,2,IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
+      ZRE5 = 1.0_JPRB/ZRMUE5(JL,IKL)
+      ZRE  = -ZRMUE(JL,IKL)*ZRE5**2
+      ZR05 = 1.0_JPRB/ZRMU05(JL,IKL)
+      ZR0  = -ZRMU0(JL,IKL)*ZR05**2
+
+      ZW (JL,1)= ZW (JL,1) + PUD(JL,1,IKL)*ZRE5 + PUD5(JL,1,IKL)*ZRE 
+      ZW (JL,2)= ZW (JL,2) + PUD(JL,2,IKL)*ZRE5 + PUD5(JL,2,IKL)*ZRE 
+      ZW (JL,3)= ZW (JL,3) + PUD(JL,1,IKL)*ZR05 + PUD5(JL,1,IKL)*ZR0 
+      ZW (JL,4)= ZW (JL,4) + PUD(JL,2,IKL)*ZR05 + PUD5(JL,2,IKL)*ZR0 
        
-      ZO (JL,1)= ZO (JL,1)&
-       & + POZ (JL,  IKL)/ZRMUE5(JL,IKL)&
-       & - POZ5(JL,  IKL)*ZRMUE (JL,IKL)/(ZRMUE5(JL,IKL)**2)  
-      ZO (JL,2)= ZO (JL,2)&
-       & + POZ (JL,  IKL)/ZRMU05(JL,IKL)&
-       & - POZ5(JL,  IKL)*ZRMU0 (JL,IKL)/(ZRMU05(JL,IKL)**2)  
+      ZO (JL,1)= ZO (JL,1) + POZ(JL,  IKL)*ZRE5 + POZ5(JL,  IKL)*ZRE 
+      ZO (JL,2)= ZO (JL,2) + POZ(JL,  IKL)*ZR05 + POZ5(JL,  IKL)*ZR0
        
-      ZW5(JL,1)=ZW5(JL,1)+PUD5(JL,1,IKL)/ZRMUE5(JL,IKL)
-      ZW5(JL,2)=ZW5(JL,2)+PUD5(JL,2,IKL)/ZRMUE5(JL,IKL)
-      ZW5(JL,3)=ZW5(JL,3)+PUD5(JL,1,IKL)/ZRMU05(JL,IKL)
-      ZW5(JL,4)=ZW5(JL,4)+PUD5(JL,2,IKL)/ZRMU05(JL,IKL)
+      ZW5(JL,1)=ZW5(JL,1)+PUD5(JL,1,IKL)*ZRE5
+      ZW5(JL,2)=ZW5(JL,2)+PUD5(JL,2,IKL)*ZRE5
+      ZW5(JL,3)=ZW5(JL,3)+PUD5(JL,1,IKL)*ZR05
+      ZW5(JL,4)=ZW5(JL,4)+PUD5(JL,2,IKL)*ZR05
       
-      ZO5(JL,1)=ZO5(JL,1)+POZ5(JL,  IKL)/ZRMUE5(JL,IKL)
-      ZO5(JL,2)=ZO5(JL,2)+POZ5(JL,  IKL)/ZRMU05(JL,IKL)
+      ZO5(JL,1)=ZO5(JL,1)+POZ5(JL,  IKL)*ZRE5
+      ZO5(JL,2)=ZO5(JL,2)+POZ5(JL,  IKL)*ZR05
     ENDDO
 
     CALL SWTT1TL ( KIDIA, KFDIA, KLON, KNU, 4, IIND, ZW5, ZR5, ZW, ZR )

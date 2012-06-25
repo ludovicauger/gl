@@ -1,15 +1,17 @@
 !     ######spl
-      SUBROUTINE  ARO_SHALLOW_MF( KLON,KLEV, KRR, KRRL, KRRI,         &
-                HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                   &
+      SUBROUTINE  ARO_SHALLOW_MF( KLON,KLEV, KRR, KRRL, KRRI,KSV,     &
+                HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                       &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF,                                            &
-                PRHODJ,                                               &
+                PRHODJ, PRHODREF,                                     &
                 PPABSM, PEXNM,                                        &
                 PSFTH,PSFRV,                                          &
                 PTHM,PRM,                                             &
-                PUM,PVM,PTKEM,                                        &
+                PUM,PVM,PTKEM,PSVM,                                   &
+                PMF_UP,PTHETAL_UP,PTHETAV_UP,PRT_UP,                  &
+                PRC_UP,PRI_UP,PU_UP,PV_UP,                            &
                 PRTHS,PRRS,                                           &
-                PRUS,PRVS,                                            &
+                PRUS,PRVS,PRSVS,                                      &
                 PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF                      &
                  )
 !     ##########################################################################
@@ -49,6 +51,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
+!!      Y. Seity : new arguments for EDMF scheme 04/2009
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -70,6 +73,7 @@ INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
 INTEGER,                  INTENT(IN)   :: KRRL     ! Number of liquide water variables 
 INTEGER,                  INTENT(IN)   :: KRRI     ! Number of ice variables 
+INTEGER,                  INTENT(IN)   :: KSV      ! Number of passive scalar variables
 !
 CHARACTER (LEN=4), INTENT(IN)   :: HMF_UPDRAFT  ! Type of Mass Flux Scheme
 CHARACTER (LEN=4), INTENT(IN)   :: HMF_CLOUD    ! Type of statistical cloud scheme
@@ -82,6 +86,7 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boun
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
 
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODREF  ! Dry density
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNM   ! Exner function
@@ -95,6 +100,10 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PTHM       ! pot. temp.
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PUM,PVM       ! momentum
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PTKEM
+REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
+! variables for EDMF scheme
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN) :: PMF_UP,PTHETAL_UP,PRT_UP,PRC_UP,PRI_UP
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN) :: PU_UP,PV_UP,PTHETAV_UP 
 !
 !
 ! sources of potential temperature
@@ -103,6 +112,8 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PRTHS
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) ::  PRRS
 ! sources of momentum
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PRUS,PRVS
+! Source of passive scalars
+REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(INOUT) ::  PRSVS
  
 ! Sigma_s at time t+1 : square root of the variance of the deviation to the 
 ! saturation 
@@ -177,10 +188,14 @@ PRTHS(:,:,:) = PRTHS(:,:,:)*PRHODJ(:,:,:)
 PRUS(:,:,:) = PRUS(:,:,:)*PRHODJ(:,:,:)
 PRVS(:,:,:) = PRVS(:,:,:)*PRHODJ(:,:,:)
 
+
 DO JRR=1,KRR
   PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)*PRHODJ(:,:,:)
 END DO
 
+DO JRR=1,KSV
+  PRSVS(:,:,:,JRR) = PRSVS(:,:,:,JRR)*PRHODJ(:,:,:)
+END DO
 !
 !  
 !------------------------------------------------------------------------------
@@ -191,14 +206,17 @@ END DO
 !  	      ---------------------------------
    
   CALL SHALLOW_MF(KRR, KRRL, KRRI,                         &
-      HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                   &
+      HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                      &
+      .FALSE.,.FALSE.,' ','TOTO',                          &
       PIMPL, KTCOUNT, PTSTEP,                              &
       PDZZ, PZZ,                                           &
-      PRHODJ,                                              &
+      PRHODJ,PRHODREF,                                     &
       PPABSM,PEXNM,                                        &
       PSFTH,PSFRV,                                         &
-      PTHM,PRM,PUM,PVM,PTKEM,                              &
-      PRTHS,PRRS,PRUS,PRVS,                                &
+      PTHM,PRM,PUM,PVM,PTKEM,PSVM,                         &
+      PMF_UP,PTHETAL_UP,PRT_UP,PTHETAV_UP,                 &
+      PRC_UP,PRI_UP,PU_UP, PV_UP,                          &
+      PRTHS,PRRS,PRUS,PRVS,PRSVS,                          &
       PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF )
  
 !

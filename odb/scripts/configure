@@ -70,7 +70,7 @@ ln -s odb/scripts/$makearch .
 rm -f makefile make.dep.none make.extra make_depend make_install make_fclibs 
 rm -f make_lib make_shlib mygrep create_odbglue test_arch make.all
 rm -f timestamp.c notimestamp.x parse_log.pl create_static_stubb
-rm -f xlf_omp sxcc_wrapper sxmpicc_wrapper get_cycle
+rm -f xlf_omp sxcc_wrapper sxmpicc_wrapper get_cycle flexfix
 
 ln -s odb/scripts/makefile .
 ln -s odb/scripts/make.dep.none .
@@ -92,6 +92,7 @@ ln -s odb/scripts/xlf_omp .
 ln -s odb/scripts/sxcc_wrapper .
 ln -s odb/scripts/sxmpicc_wrapper .
 ln -s odb/scripts/get_cycle .
+ln -s odb/scripts/flexfix .
 
 chmod a+rx odb/scripts/make_depend
 chmod a+rx odb/scripts/make_install
@@ -108,6 +109,7 @@ chmod a+rx odb/scripts/xlf_omp
 chmod a+rx odb/scripts/sxcc_wrapper
 chmod a+rx odb/scripts/sxmpicc_wrapper
 chmod a+rx odb/scripts/get_cycle
+chmod a+rx odb/scripts/flexfix
 
 rm -f $makerootdir
 echo "ROOTDIR=."       >  $makerootdir
@@ -196,6 +198,9 @@ fi
 if [[ $has_gmake -eq 1 && $ntasks -ge 1 ]] ; then
   echo "PARALLEL_GMAKE=-j $ntasks" >> $makerootdir
 fi
+
+echo "#-- Set the SKIP below to 1 if you want to skip lengthy database re-compilations" >> $makerootdir
+echo "SKIP=0" >> $makerootdir
 
 #-- Prepare to change CCINC
 

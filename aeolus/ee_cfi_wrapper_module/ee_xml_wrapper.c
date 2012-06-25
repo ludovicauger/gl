@@ -15,6 +15,7 @@
                             XF_CHANGE_SCHEMA_AND_VERSION
                             to allow compilation with ee_cfi v3.4A again
     05-Nov-2007 J. de Kloe  added xf_tree_get_curr_element_name_
+    26-Jan-2009 J. de Kloe  added get_xf_cfi_no_element_found_
 
   ***************************************************************************/
 
@@ -147,6 +148,9 @@ long get_xf_cfi_empty_element_(void)
 
 long get_xf_cfi_bad_input_argument_(void)
 { return XF_CFI_BAD_INPUT_ARGUMENT; }
+
+long get_xf_cfi_no_element_found_(void)
+{ return XF_CFI_NO_ELEMENT_FOUND; }
 
 long get_xf_change_schema_and_vers_(void)
 { return 0; }

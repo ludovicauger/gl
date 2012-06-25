@@ -25,3 +25,6 @@ ls -al compiler_features.F90
 
 ln -s latlon_handling_simple.F90 latlon_handling.F90
 ls -al latlon_handling.F90
+
+cd ../DirectBinaryIO
+ln -s aeolus_mpi_ecmwf.F90 aeolus_mpi.F90

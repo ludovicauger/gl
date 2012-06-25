@@ -34,6 +34,7 @@ SUBROUTINE EBIPOS
 !          M. Hamrud    : 01-Oct-2003 CY28 Cleaning
 !          F. Taillefer : 21-Oct-2004 Add LDZON
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,6 +49,8 @@ USE YOMAFN   , ONLY : TFP_ASMC
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMOMPDIST,ONLY : GPP
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: INFG  ! Global number of fields to biperiodicize
@@ -60,18 +63,22 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGPL(:,:) ! Local fields to biperiodicize
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPG(:,:) ! Global fields to biperiodicize
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "fpbipere.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "disgrid_c.intfb.h"
+#include "disgrid.intfb.h"
 #include "diwrgrid.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !       1. Select and count fields which need biperiodicization
 
-IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
 IF (NFPGT1 > 0) THEN
   LLBI(:)=.FALSE.
   IP=0
@@ -138,7 +145,7 @@ IF (INFG > 0) THEN
       IKIND=1
       DO JF=1,INFG
         IP=JF
-        CALL DISGRID_C(IPROC,IP,IKIND,NGPTOT,ZGPL(1,IP))
+        CALL DISGRID(IP,IKIND,NGPTOT,ZGPL(1,IP),LDC=.TRUE.,KIOPROC=IPROC)
       ENDDO
     ELSE
 !       Processor IPROC receives fields 
@@ -163,7 +170,7 @@ IF (INFG > 0) THEN
           ZGPL(J,IP)=ZGPG(J,IP)
         ENDDO
 !         The other's
-        CALL DISGRID_C(IPROC,IP,IKIND,NGPTOTG,ZGPG(1,IP))
+        CALL DISGRID(IP,IKIND,NGPTOTG,ZGPG(1,IP),LDC=.TRUE.,KIOPROC=IPROC)
       ENDDO
       DEALLOCATE(ZGPG)
     ENDIF

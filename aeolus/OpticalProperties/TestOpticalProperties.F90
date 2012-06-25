@@ -14,6 +14,9 @@ program TestOpticalProperties
   !     03-Sep-2007 P. Poli      Modified calls to Init_L1B_ and Delete_L1B_
   !     04-Sep-2007 P. Poli      change L1B_DataType to L1B_BRC_DataType
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !     23-Oct-2008 J. de Kloe   adapted to changed InitWorkingdata call
+  !     27-Oct-2008 J. de Kloe   adapted to use new interface of 
+  !                              Init_L1B_BRC_DataStructure
   !
   !  #]
   !  #[ Modules used:
@@ -39,7 +42,7 @@ program TestOpticalProperties
   USE L1B_PCD_ADS, only: Init_L1B_PCD_ADS, Delete_L1B_PCD_ADS
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData !, PrintWorkingData
-  USE EE_CFI_Datatypes, only: IntAuc, IntAs
+  USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
   USE MolScat,  only: InitMolScatModule, get_ref_mol_scat
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
@@ -73,6 +76,7 @@ program TestOpticalProperties
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
   integer,         parameter :: N_meas_max    = 67 ! max used nr of meas.
+  integer,         parameter :: P             = 15
   integer,         parameter :: N_range_gates = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Mie_Max      = 4
   integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4
@@ -219,7 +223,8 @@ program TestOpticalProperties
   END DO
 
   ! initialise the modules used by the program
-  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
 
@@ -239,7 +244,7 @@ program TestOpticalProperties
   DO m=1,N_meas
      DO r=1,N_range_gates
         L1B%PCD_ADS%Measurement_PCD(m)%&
-             Meas_Alt_Bin_PCD(r)%scattering_ratio = 0.01*m + 0.0001*r
+             Meas_Alt_Bin_PCD(r)%scattering_ratio = 0.01_r8_*m + 0.0001_r8_*r
      END DO
   END DO
 
@@ -253,6 +258,7 @@ program TestOpticalProperties
      ! working values from a previous BRC are not retained 
      call InitWorkingData(WorkingData, &
                  int(N_range_gates,IntAs), int(N_Meas,IntAs), &
+                 int(P,IntAs), &
                  int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
                  error_flag)
      IF (error_flag .ne. no_error) &

@@ -1,6 +1,6 @@
 MODULE YEMGEO
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY :   JPIM,  JPRB
 
 IMPLICIT NONE
 
@@ -84,7 +84,6 @@ REAL(KIND=JPRB) :: RCORI_ACAD
 REAL(KIND=JPRB) :: RLAT_ACAD
 REAL(KIND=JPRB) :: RLON_ACAD
 LOGICAL :: LMAP
-LOGICAL :: LEGGNEWC
 LOGICAL :: LMRT
 
 !     ------------------------------------------------------------------

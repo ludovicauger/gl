@@ -2,6 +2,7 @@ Interface
 Subroutine rttov_intavg_chan(  &
       & nchannels,    &! in 
       & sun,          &! in
+      & inctop,       &! in
       & kni,          &! in
       & kno,          &! in 
       & nprofiles,    &! in
@@ -21,6 +22,7 @@ Subroutine rttov_intavg_chan(  &
       Implicit None
       Integer(Kind=jpim),    Intent(in)    :: nchannels        ! number of variables
       Logical,               Intent(in)    :: sun(nchannels)   ! switch for solar beam
+      Logical,               Intent(in)    :: inctop
       Integer(Kind=jpim),    Intent(in)    :: kni, kno    ! number of levels
       Integer(Kind=jpim),    Intent(in)    :: nprofiles
       Integer(Kind=jpim),    Intent(in)    :: lprofiles(nchannels)

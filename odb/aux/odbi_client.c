@@ -23,14 +23,17 @@
 #ifdef ODBCS
 
 #include "odb.h"
+
 #define ODBI_DIRECT 0
 #define ODBI_CLIENT 1
 #include "odbi.h"
+
 #include "pcma_extern.h"
 #include "magicwords.h"
 #include "cdrhook.h"
 
 #include "odbi_struct.h"
+#include "odbcsdefs.h"
 
 #define DBCLI db->cli
 #define QDB   q->db
@@ -301,6 +304,7 @@ Vparam(void *v,
 	    else if (strcaseequ(lhs,"clean"))      DBCLI->clean      = rhs.ii;
 	    else if (strcaseequ(lhs,"keep"))       DBCLI->keep       = rhs.ii;
 	    else if (strcaseequ(lhs,"bufsize"))    DBCLI->bufsize    = rhs.ii;
+	    else if (strcaseequ(lhs,"odbsql"))     DBCLI->odbsql     = rhs.ii;
 	  }
 	  if (strcaseequ(lhs,"io_method"))       db->io_method     = rhs.ii;
 	  else if (strcaseequ(lhs,"iomethod"))   db->io_method     = rhs.ii;
@@ -315,11 +319,13 @@ Vparam(void *v,
 	    else if (strcaseequ(lhs,"metadata"))   DBCLI->metadata = 1;
 	    else if (strcaseequ(lhs,"clean"))      DBCLI->clean    = 1;
 	    else if (strcaseequ(lhs,"keep"))       DBCLI->keep     = 1;
+	    else if (strcaseequ(lhs,"odbsql"))     DBCLI->odbsql   = 1;
 	    if (strcaseequ(lhs,"nosilent"))        DBCLI->silent   = 0;
 	    else if (strcaseequ(lhs,"noverbose"))  DBCLI->verbose  = 0;
 	    else if (strcaseequ(lhs,"nometadata")) DBCLI->metadata = 0;
 	    else if (strcaseequ(lhs,"noclean"))    DBCLI->clean    = 0;
 	    else if (strcaseequ(lhs,"nokeep"))     DBCLI->keep     = 0;
+	    else if (strcaseequ(lhs,"noodbsql"))   DBCLI->odbsql   = 0;
 	  }
 	}
       }
@@ -467,11 +473,18 @@ void *ODBI_connect(const char *dbname,
     while (*dbname && isspace(*dbname)) dbname++;
   }
 
-  if (dbname) {
+  if (STRLEN(dbname) > 0) {
+    int db_is_devnull = strequ(dbname,"/dev/null");
     char                *pdbname = STRDUP(dbname);
-    int                  serv_port = 11998;
-    int                  timeout = 600;
+    /* int                  serv_port = 11998; */
+    int                  serv_port = PORT_DEFAULT;
+    /* int                  timeout = 600; */
+    int                  timeout = TIMEOUT_DEFAULT;
+    int                  timeout_env = 0;
+    int                  timeout_changed = 0;
     int                  verbose = 0;
+    int                  verbose_env = 0;
+    int                  verbose_changed = 0;
     struct sockaddr_in   servaddr;
     const char          *IP_addr = "127.0.0.1"; /* i.e. localhost */
     int n;
@@ -479,13 +492,48 @@ void *ODBI_connect(const char *dbname,
     unsigned int magic_word;
     int info[ODBCS_INFO];
     int datapath_found = 0;
+    int server_version = 0;
+    const int ref1_server_version = 323515; /* The version on which the new ODBCS_TAGs verbose & timeout became available */
 
     CALLOC(db,1);
     CALLOC(DBCLI,1);
 
     DBCLI->silent = 1;
-    DBCLI->timeout = timeout;
-    DBCLI->verbose = verbose;
+
+    {
+      char *env = getenv("ODBCS_TIMEOUT");
+      if (env) {
+	timeout_env = atoi(env);
+	timeout_changed = 1;
+      }
+      else {
+	timeout_env = TIMEOUT_DEFAULT;
+	timeout_changed = 0;
+      }
+      if (timeout_env <= 0) {
+	timeout_env = TIMEOUT_DEFAULT;
+	timeout_changed = 0;
+      }
+    }
+    DBCLI->timeout = timeout = timeout_env;
+
+    {
+      char *env = getenv("ODBCS_VERBOSE");
+      if (env) {
+	verbose_env = atoi(env);
+	verbose_changed = 1;
+      }
+      else {
+	verbose_env = 0;
+	verbose_changed = 0;
+      }
+      if (verbose_env != 0 && verbose_env != 1) {
+	verbose_env = 0;
+	verbose_changed = 0;
+      }
+    }
+    DBCLI->verbose = verbose = verbose_env;
+
     (void) codb_versions_(NULL, NULL, &DBCLI->version, NULL);
     DBCLI->odbsql = 1; /* By default *do use* fast odbsql -approach (no compilations) */
 
@@ -611,13 +659,14 @@ void *ODBI_connect(const char *dbname,
 
     if (STRLEN(DBCLI->datapath) == 0) {
       err_msg("client: datapath not given");
-      DRHOOK_END(0);
-      return NULL;
+      db = NULL;
+      goto finish;
     }
 
     db->name = pdbname;
     db->mode = STRDUP("READONLY"); /* for now */
 
+    DBCLI->hostname = STRDUP(DBCLI->host); /* Usually the non-IP-address hostname */
     if (STRLEN(DBCLI->host) > 0 && !is_ipv4_addr(DBCLI->host)) { /* get server's IP-address */
       int errflg = 0;
       char *host = STRDUP(DBCLI->host);
@@ -642,15 +691,15 @@ void *ODBI_connect(const char *dbname,
 	errflg++;
       if (errflg) {
 	err_msg("client: unable to determine the server-host's (%s) IP-address", host);
-	DRHOOK_END(0);
-	return NULL;
+	db = NULL;
+	goto finish;
       }
       FREE(host);
     }
     else if (STRLEN(DBCLI->host) == 0) { /* assume server is a localhost */
       DBCLI->host = STRDUP(IP_addr);
     }
-    if (DBCLI->port <= 10000) DBCLI->port = serv_port;
+    if (DBCLI->port <= MIN_PORT) DBCLI->port = serv_port;
 
     DBCLI->sockfd = Socket(AF_INET, SOCK_STREAM, 0);
 
@@ -659,7 +708,9 @@ void *ODBI_connect(const char *dbname,
     servaddr.sin_port = htons(DBCLI->port);
     Inet_pton(AF_INET, DBCLI->host, &servaddr.sin_addr);
 
-    Connect(DBCLI->sockfd, (SA *) &servaddr, sizeof(servaddr), DBCLI->host, DBCLI->port);
+    Connect(DBCLI->sockfd, (SA *) &servaddr, sizeof(servaddr), 
+	    DBCLI->host, DBCLI->port, DBCLI->timeout, DBCLI->hostname,
+	    DBCLI->verbose);
 
     /* Initial handshake : determine whether client/server have the same endianity */
     
@@ -668,8 +719,8 @@ void *ODBI_connect(const char *dbname,
     n = Readn_timeo(DBCLI->sockfd, info, sizeof(info), 10); /* Give 10 seconds max to get this info */
     if (n != sizeof(info)) {
       err_msg("client: initial handshake failed");
-      DRHOOK_END(0);
-      return NULL;
+      db = NULL;
+      goto finish;
     }
 
     magic_word = info[0];
@@ -688,13 +739,21 @@ void *ODBI_connect(const char *dbname,
     verbose = info[2];
     DBCLI->verbose |= verbose;
 
+    server_version = info[3];
+
     if (DBCLI->verbose) {
-      fprintf(stderr,"client: swapbytes = %d (expected=%u, got=%u); timeout=%d/verbose=%d\n", 
+      fprintf(stderr,"client: swapbytes = %d (expected=%u, got=%u); timeout=%d/verbose=%d/server_version=%d\n", 
 	      db->swapbytes, expected_magic_word, magic_word,
-	      DBCLI->timeout, DBCLI->verbose);
+	      DBCLI->timeout, DBCLI->verbose, server_version);
     }
 
-    setup_sig("client",DBCLI->timeout,DBCLI->verbose);
+    if (db_is_devnull) {
+      /* This was for starting server@remote_host purposes only */
+      (void) ODBI_disconnect(db);
+      exit(0);
+    }
+
+    setup_sig("client",&DBCLI->timeout,&DBCLI->verbose,NULL);
 
     { /* for now */
       int n;
@@ -751,8 +810,8 @@ void *ODBI_connect(const char *dbname,
 	  errflg++;
 	if (errflg) {
 	  err_msg("client: unable to determine client-host's (%s) IP-address", host);
-	  DRHOOK_END(0);
-	  return NULL;
+	  db = NULL;
+	  goto finish;
 	}
       }
       if (STRLEN(DBCLI->clihost) > 0) n += STRLEN("clihost=") + STRLEN(DBCLI->clihost) + 1;
@@ -765,7 +824,7 @@ void *ODBI_connect(const char *dbname,
       if (db->io_method > 0) n += STRLEN("io_method=") + 20;
       if (DBCLI->timeout > 0) n += STRLEN("timeout=") + 20;
       n += STRLEN("version=") + 20;
-      n += (DBCLI->odbsql == 0) ? STRLEN("noodbsql") + 1 : STRLEN("odbsql") + 1;
+      n += ((DBCLI->odbsql == 0) ? STRLEN("noodbsql") : STRLEN("odbsql")) + 1;
 
       ALLOC(params,n);
       *params = '\0';
@@ -840,27 +899,55 @@ void *ODBI_connect(const char *dbname,
 	       odbcs_tagname[tag],
 	       DBCLI->sockfd, -1, 
 	       DBCLI->timeout, DBCLI->verbose, db->swapbytes, &outlen);
-	if (retcode != 0) { /* Failure */
-	  DRHOOK_END(0);
-	  return NULL;
+	if (retcode != 0 || !out) { /* Failure */
+	  db = NULL;
+	  goto finish;
 	}
 	/* Writen(fileno(db->fp), out, outlen); */
-	if (out) { /* Get some (partial) DB metadata */
+	{ /* Get some (partial) DB metadata */
 	  int found = 0;
 	  db->npools = find_int(out,"\nnumber_of_pools=",&found);
 	  if (DBCLI->verbose) fprintf(stderr,"client: number_of_pools=%d, found=%d\n",
-				    db->npools, found);
+				      db->npools, found);
 	  db->io_method = find_int(out,"\nio_method=",&found);
 	  if (DBCLI->verbose) fprintf(stderr,"client: io_method=%d, found=%d\n",
-				    db->npools, found);
+				      db->npools, found);
 	}
 	FREE(out);
       }
+
+      if (verbose_changed || timeout_changed) {
+	setup_sig("client",&DBCLI->timeout,&DBCLI->verbose,NULL);
+      }
+
+      if (server_version >= ref1_server_version) {
+	/* Send the current values of timeout & verbose (i.e. possibly different values 
+	   than the server is having right now), but only if they have changed from their defaults */
+
+	if (verbose_changed) {
+	  tag = ODBCS_TAG_VERBOSE;
+	  Writen(DBCLI->sockfd, &tag, sizeof(tag));
+	  if (DBCLI->verbose || verbose_env) fprintf(stderr,"client: written tag = %d (%s)\n",tag,odbcs_tagname[tag]);
+	  Writen(DBCLI->sockfd, &verbose_env, sizeof(verbose_env));
+	  if (DBCLI->verbose || verbose_env) fprintf(stderr,"client: new verbose value = %d\n",verbose_env);
+	  DBCLI->verbose = verbose_env;
+	}
+
+	if (timeout_changed) {
+	  tag = ODBCS_TAG_TIMEOUT;
+	  Writen(DBCLI->sockfd, &tag, sizeof(tag));
+	  if (DBCLI->verbose) fprintf(stderr,"client: written tag = %d (%s)\n",tag,odbcs_tagname[tag]);
+	  Writen(DBCLI->sockfd, &timeout_env, sizeof(timeout_env));
+	  if (DBCLI->verbose) fprintf(stderr,"client: new timeout value = %d secs\n",timeout_env);
+	  DBCLI->timeout = timeout_env;
+	}
+      } /* if (server_version >= ref1_server_version) */
     }
 
   } /* if (dbname) */
 
   add_db_chain(db);
+ finish:
   DRHOOK_END(0);
   return db;
 }
@@ -870,6 +957,7 @@ void *ODBI_prepare(void *vdb,
 		   const char *viewname,
 		   const char *query_string)
 {
+  char *out = NULL;
   ODBI_db_t *db = vdb;
   ODBI_query_t *q = NULL;
   DRHOOK_START(ODBI_prepare);
@@ -928,30 +1016,25 @@ void *ODBI_prepare(void *vdb,
       if (DBCLI->verbose) fprintf(stderr,"client: written query_string = %d bytes\n", n);
 
       /* now reading from socket */
-      /*
-      echo(odbcs_tagname[tag],
-	   DBCLI->sockfd, fileno(db->fp), 
-	   DBCLI->timeout, DBCLI->verbose, db->swapbytes, NULL);
-      */
 
       {
 	int retcode = 0;
 	int outlen = 0;
-	char *out = /* a null-terminated string with actual length of outlen */
+	out = /* a null-terminated string with actual length of outlen */
 	  echo(&retcode, 
 	       odbcs_tagname[tag],
 	       DBCLI->sockfd, -1,
 	       DBCLI->timeout, DBCLI->verbose, db->swapbytes, &outlen);
-	if (retcode != 0) { /* Failure */
-	  DRHOOK_END(0);
-	  return NULL;
+	if (retcode != 0 || !out || outlen <= 0) { /* Failure */
+	  q = NULL;
+	  goto finish;
 	}
 	Writen(fileno(db->fp), out, outlen);
 	if (out) {
 	  int found = 0;
 	  q->ncols_all = q->ncols_fixed = find_int(out,"\nnumber_of_columns=",&found);
 	  if (DBCLI->verbose) fprintf(stderr,"client: number_of_columns=%d, found=%d\n",
-				    q->ncols_fixed, found);
+				      q->ncols_fixed, found);
 	  if (found) {
 	    int jcol;
 	    int min_bufsize = MIN(10000,100*q->ncols_fixed);
@@ -959,7 +1042,7 @@ void *ODBI_prepare(void *vdb,
 	    q->string_count = 0;
 	    CALLOC(q->cols, q->ncols_all);
 	    for (jcol=0; jcol<q->ncols_all; jcol++) {
-	      char *s = find_strnum(out,"\ncolumn_",jcol+1,&found); /* don't be fooled with extra_column_ */
+	      char *s = find_strnum(out,"\ncolumn_",jcol+1,&found); /* don't be fooled by extra_column_ */
 	      if (DBCLI->verbose) fprintf(stderr,"client: jcol=%d, s='%s'\n",jcol,s);
 	      if (found && s) {
 		char *p;
@@ -984,12 +1067,17 @@ void *ODBI_prepare(void *vdb,
 	      FREE(s);
 	    }
 	  }
-	  /* do error processing later on */
+	  else {
+	    /* Failure */
+	    q = NULL;
+	    goto finish;
+	  }
 	}
-	FREE(out);
       }
     }
   }
+ finish:
+  FREE(out);
   DRHOOK_END(0);
   return q;
 }
@@ -1104,7 +1192,7 @@ int ODBI_execute(void *vq)
 	if (DBCLI->verbose) fprintf(stderr,"client: obtained EOF-length = %d, nbytes = %d\n",len,nbytes);
 	if (len < 0) { /* popen() has failed or pclose() detected an error */
 	  int istat = len;
-	  err_msg("client: Server has detected a problem while in ODBI_execute() : status code = %d",
+	  err_msg("client: Server has detected a problem while in ODBI_execute()/EOF-processing : status code = %d",
 		  istat);
 	  rc = istat;
 	  goto finish;
@@ -1203,6 +1291,7 @@ int ODBI_disconnect(void *vdb)
       if (DBCLI->verbose) fprintf(stderr,"client: written tag = %d (%s)\n",tag,odbcs_tagname[tag]);
       Shutdown(DBCLI->sockfd,SHUT_WR); /* used to be: Close(DBCLI->sockfd); */
       FREE(DBCLI->host);
+      FREE(DBCLI->hostname);
       FREE(DBCLI->datapath);
       FREE(DBCLI->poolmask);
       FREE(DBCLI->user);
@@ -1293,6 +1382,172 @@ void ODBI_limits(void *vq,
   }
   DRHOOK_END(0);
 }
+
+
+int ODBI_fetchfile(void *vq,
+		   const char *filename,
+		   const char *fileformat)
+{
+#if 0
+  const char dbgfile[] = "/tmp/fetchfile.client";
+#else
+  const char dbgfile[] = "/dev/null";
+#endif
+  FILE *dbgfp = fopen(dbgfile, "w");
+  int rc = 0;
+  ODBI_query_t *q = vq;
+  DRHOOK_START(ODBI_fetchfile);
+  setvbuf(dbgfp, (char *)NULL, _IONBF, 0);
+  if (q && filename && fileformat) {
+    int len;
+    const int tag = ODBCS_TAG_FETCHFILE;
+    const int one = 1;
+    const int three = 3;
+    int limits[3];
+    ODBI_db_t *db = QDB;
+    int bufsize = DBCLI->bufsize;
+    int start_row = q->start_row;
+    int maxrows = q->maxrows;
+    int nbytes;
+
+    /* tag */
+    Writen(DBCLI->sockfd, &tag, sizeof(tag));
+    if (DBCLI->verbose) fprintf(stderr,"client: written tag = %d (%s)\n",tag,odbcs_tagname[tag]);
+      
+    /* limits */
+    limits[0] = start_row;
+    limits[1] = maxrows;
+    limits[2] = bufsize;
+
+    Writen(DBCLI->sockfd, &limits, sizeof(limits));
+
+    if (DBCLI->verbose) fprintf(stderr,
+				"client written limits[ODBI_fetchfile] : %d, %d, %d\n",
+				limits[0],limits[1],limits[2]);
+
+    /* filename */
+    len = STRLEN(filename);
+    Writen(DBCLI->sockfd, &len, sizeof(len));
+    if (DBCLI->verbose) fprintf(stderr,"client: written filename length = %d\n",len);
+    Writen(DBCLI->sockfd, filename, len);
+    if (DBCLI->verbose) fprintf(stderr,"client: written filename = '%s'\n",filename);
+
+    /* fileformat */
+    len = STRLEN(fileformat);
+    Writen(DBCLI->sockfd, &len, sizeof(len));
+    if (DBCLI->verbose) fprintf(stderr,"client: written fileformat length = %d\n",len);
+    Writen(DBCLI->sockfd, fileformat, len);
+    if (DBCLI->verbose) fprintf(stderr,"client: written fileformat = '%s'\n",fileformat);
+
+    /* recv from server */
+
+    nbytes = Readn_timeo(DBCLI->sockfd, &len, sizeof(len), DBCLI->timeout);
+    if (nbytes != sizeof(len)) {
+      int istat = -1;
+      err_msg("client: Server has detected a problem while in ODBI_fetchfile()/INITIAL : status code = %d",
+	      istat);
+      rc = istat;
+      goto finish;
+    }
+    if (db->swapbytes) swap4bytes_(&len,&one);
+    if (DBCLI->verbose) fprintf(stderr,"client: obtained INITIAL len = %d, nbytes = %d\n",len,nbytes);
+
+    /* receive contents of the file */
+
+    if (len > 0) {
+      int timeout = MIN(10,DBCLI->timeout); /* No more that 10 sec wait accepted here; even that's too much */
+      int filesize = 0;
+      FILE *fp = NULL;
+
+      /* get the file size (even zero length) */
+      nbytes = Readn_timeo(DBCLI->sockfd, &filesize, sizeof(filesize), timeout);
+      if (nbytes != sizeof(filesize)) {
+	int istat = -2;
+	err_msg("client: Server has detected a problem while in ODBI_fetchfile(), "
+		"total file length: status code = %d",
+		istat);
+	rc = istat;
+	goto finish;
+      }
+      if (db->swapbytes) swap4bytes_(&filesize,&one);
+      if (DBCLI->verbose) fprintf(stderr,"client: obtained total file length = %d (nbytes = %d)\n",filesize,nbytes);
+
+      if (filesize > 0) {
+	nbytes = 0;
+	fp = Fopen(filename, "w");
+	fprintf(dbgfp, "filename = '%s' opened fp=0x%x,%d, filesize = %d\n",filename,fp,fileno(fp),filesize);
+	if (fp) {
+	  int nread = 0;
+	  char buf[IO_BUFSIZE_DEFAULT];
+	  while (nread < filesize) {
+	    int nlen = MIN(sizeof(buf), filesize - nread);
+	    nbytes = Readn_timeo(DBCLI->sockfd, buf, sizeof(*buf) * nlen, timeout);
+	    fprintf(dbgfp, "\tnbytes = %d, nlen = %d [IO_BUFSIZE_DEFAULT = %d]\n",
+		    nbytes, nlen, IO_BUFSIZE_DEFAULT);
+	    if (nbytes > 0) {
+	      int nwritten = fwrite(buf, sizeof(*buf), nbytes, fp);
+	      fprintf(dbgfp, "\t\tnwritten = %d bytes [incr]\n",nwritten);
+	      if (nwritten != nbytes) {
+		err_msg("client: Cannot write desired no. of bytes (%d) to file '%s' [format='%s']. "
+			"Written only %d bytes of %d. Is client's disk full or is there a permission problem ?",
+			nbytes, filename, fileformat, nwritten, nbytes);
+		rc = -4;
+		goto finish;
+	      }
+	      nread += nwritten;
+	      fprintf(dbgfp, "\t\tnread = %d bytes so far; filesize = %d bytes\n",nread,filesize);
+	    }
+	    else {
+	      break;
+	    }
+	  } /* while (nread < filesize) */
+	  Fclose(fp);
+	  if (nread != filesize) {
+	    err_msg("client: Couldn't write all data to file '%s' [format='%s']. "
+		    "Expected filesize %d, but written %d bytes",
+		    filename, fileformat, filesize, nread);
+	    rc = -5;
+	    goto finish;
+	  }
+	  rc = filesize;
+	}
+	else {
+	  err_msg("client: Unable to open file '%s' [format='%s'] for writing", filename, fileformat);
+	  rc = -3;
+	  goto finish;
+	}
+      } /* if (filesize > 0) */
+      else {
+	err_msg("client: Unable to create file '%s' [format='%s'] : filesize = %d\n",
+		filename, fileformat, filesize);
+	rc = -6;
+	goto finish;
+      }
+
+      /* Read the final EOF-length away from the socket */
+      nbytes = Readn_timeo(DBCLI->sockfd, &len, sizeof(len), timeout);
+      if (db->swapbytes) swap4bytes_(&len,&one);
+      if (DBCLI->verbose) fprintf(stderr,"client: obtained EOF-length = %d, nbytes = %d\n",len,nbytes);
+      if (len < 0) { /* popen() has failed or pclose() detected an error */
+	int istat = len;
+	err_msg("client: Server has detected a problem while in ODBI_fetchfile()/EOF-processing : status code = %d",
+		istat);
+	rc = istat;
+	goto finish;
+      }
+
+    } /* if (len > 0) */
+
+  finish:
+    ODBI_finish(q);
+
+  }
+  DRHOOK_END(rc >= 0 ? rc : 0);
+  fprintf(dbgfp,"rc = %d\n",rc);
+  fclose(dbgfp);
+  return rc;
+}
+
 
 #include "odbi_shared.c"
 

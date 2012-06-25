@@ -34,6 +34,8 @@ module WriteAMDdata
   !                          to not change the fileformat for now.
   !   21-Feb-2008 J. de Kloe removed the workaround again, because it was
   !                          caused by a misunderstanding on L1B side
+  !   12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  !   23-Jul-2008 D. Tan     Write different number of DSRs to nadir/off-nadir
   !
   !  #]
   !  #[ Modules used:
@@ -68,7 +70,7 @@ module WriteAMDdata
        xml_tree_set_namespace, uri_ns_header
 
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, maxlen_IntAd, &
-                              SetIntAd
+                              SetIntAd, GetIntAl
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_
@@ -101,9 +103,10 @@ module WriteAMDdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAMDfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitWriteAMDfileModule(standalone_version, error_flag, &
+                                    ChoosenVerbosity)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -116,7 +119,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityReport)
@@ -250,6 +255,7 @@ contains
     integer            :: filepos_before, filepos_after, endpos, begpos
     integer            :: loc_size, size_of_ds_calc, Num_Input_DSDs, i
     integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS, Num_Dsr
+    integer(IntAl)     :: Num_Records_in_DS1, Num_Records_in_DS2
     integer(IntAd)     :: Ds_Offset, Tot_Product_Size
     character(len=6)   :: str_cntr
 !    character(len=256) :: NWPfilename_local,Paramfilename_local
@@ -266,6 +272,11 @@ contains
 ! WARNING, remark for myself: SPH%Input_DSD must have been allocated
 !          at this point, otherwise GetByteSize_L2B_AMD_SPH_KVT
 !          will return a wrong result
+
+    call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS1,Num_Records_in_DS1,error_flag)
+    IF (error_flag .ne. no_error) return
+    call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS2,Num_Records_in_DS2,error_flag)
+    IF (error_flag .ne. no_error) return
 
     !  #[ fill GeoADS1_DSD
     IF (.not. associated(AMD_Headers%SPH%GeoADS1_DSD)) THEN
@@ -287,11 +298,11 @@ contains
     ! so no need to set the filename.
     call Fill_DSD_items (AMD_Headers%SPH%GeoADS1_DSD, &
              AMD_DS_Name_GeoADS1, AMD_DS_Type_GeoADS1, &
-             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
+             Ds_Offset, Num_Records_in_DS1, Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
         ! remember this, for use in the next DSD
-    Ds_offset = Ds_offset + Dsr_size*Num_BRC
+    Ds_offset = Ds_offset + Dsr_size*Num_Records_in_DS1
     !  #]
     !  #[ fill GeoADS2_DSD
     IF (.not. associated(AMD_Headers%SPH%GeoADS2_DSD)) THEN
@@ -312,11 +323,11 @@ contains
     ! so no need to set the filename.
     call Fill_DSD_items (AMD_Headers%SPH%GeoADS2_DSD, &
              AMD_DS_Name_GeoADS2, AMD_DS_Type_GeoADS2, &
-             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
+             Ds_Offset, Num_Records_in_DS2, Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
-    Ds_offset = Ds_offset + Dsr_size*Num_BRC
+    Ds_offset = Ds_offset + Dsr_size*Num_Records_in_DS2
     !  #]
     !  #[ fill MDS1_DSD
     IF (.not. associated(AMD_Headers%SPH%MDS1_DSD)) THEN
@@ -337,11 +348,11 @@ contains
     ! so no need to set the filename.
     call Fill_DSD_items (AMD_Headers%SPH%MDS1_DSD, &
              AMD_DS_Name_MDS1, AMD_DS_Type_MDS1, &
-             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
+             Ds_Offset, Num_Records_in_DS1, Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
-    Ds_offset = Ds_offset + Dsr_size*Num_BRC
+    Ds_offset = Ds_offset + Dsr_size*Num_Records_in_DS1
     !  #]
     !  #[ fill MDS2_DSD
     IF (.not. associated(AMD_Headers%SPH%MDS2_DSD)) THEN
@@ -362,11 +373,11 @@ contains
     ! so no need to set the filename.
     call Fill_DSD_items (AMD_Headers%SPH%MDS2_DSD, &
              AMD_DS_Name_MDS2, AMD_DS_Type_MDS2, &
-             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
+             Ds_Offset, Num_Records_in_DS2, Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
-    Ds_offset = Ds_offset + Dsr_size*Num_BRC
+    Ds_offset = Ds_offset + Dsr_size*Num_Records_in_DS2
     !  #]
 
     !  #[ fill Input_DSD's
@@ -440,7 +451,7 @@ contains
     inquire(unit=fileunit,nextrec=filepos_before)
     ! 4.3 writing GeoADS1, get size of one DS and check sizes are
     ! constant
-    do iBRC=1,Num_BRC
+    do iBRC=1,Num_Records_in_DS1
        write(str_cntr,"(i6)",err=997) iBRC
        call logmsg(log_info,'WriteAMDtoBinaryFile: '//&
                             'writing Geoloc_ADS_off_nadir (GeoADS1) for '//&
@@ -482,7 +493,7 @@ contains
 
     ! 5.3 writing GeoADS2, get size of one DS and check sizes are
     ! constant
-    do iBRC=1,Num_BRC
+    do iBRC=1,Num_Records_in_DS2
        write(str_cntr,"(i6)",err=997) iBRC
        call logmsg(log_info,'WriteAMDtoBinaryFile: '//&
                             'writing Geoloc_ADS_nadir (GeoADS2) for '//&
@@ -524,7 +535,7 @@ contains
 
     ! 6.3 writing MDS1, get size of one DS and check sizes are
     ! constant
-    do iBRC=1,Num_BRC
+    do iBRC=1,Num_Records_in_DS1
        write(str_cntr,"(i6)",err=997) iBRC
        call logmsg(log_info,'WriteAMDtoBinaryFile: '//&
                             'writing Met_MDS_off_nadir (MDS1) '//&
@@ -566,7 +577,7 @@ contains
 
     ! 7.3 writing MDS2, get size of one DS and check sizes are
     ! constant
-    do iBRC=1,Num_BRC
+    do iBRC=1,Num_Records_in_DS2
        write(str_cntr,"(i6)",err=997) iBRC
        call logmsg(log_info,'WriteAMDtoBinaryFile: '//&
                             'writing Met_MDS_nadir (MDS2) '//&

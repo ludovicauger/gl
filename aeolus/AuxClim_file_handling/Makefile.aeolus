@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe               #
 #    created:     26-Jul-2006               #
-#    last change: 26-Jul-2006               #
+#    last change: 12-Jun-2008               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -41,6 +41,7 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1 = TestWriteAuxClimData
 EXECUTABLE2 = TestReadAuxClimData
+EXECUTABLE3 = Write_AuxClim_Text_Product
 
 # objects needed by the executables
 DEP_OBJECTS  = $(OBJECTS_SUPPORT) \
@@ -53,9 +54,7 @@ OBJECTS1    = writeauxclimdata.o $(DEP_OBJECTS)
 OBJECTS2    = readauxclimdata.o  $(DEP_OBJECTS)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1)
-# only build the TestWrite program for now
-#all: $(EXECUTABLE1) $(EXECUTABLE2)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -68,6 +67,10 @@ $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
                 $(EXECUTABLE2).o $(OBJECTS2) $(XML_LIBS_DIR) $(XML_LIBS)
+
+# the 3rd executable is just a symbolic link
+$(EXECUTABLE3): $(EXECUTABLE2)
+	@$(LN) $(LNFLAGS) $(EXECUTABLE2) $(EXECUTABLE3)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -115,7 +118,7 @@ again:
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	$(RM) $(RMFLAGS) AE_TEST_AUX_CLI*
+	$(RM) $(RMFLAGS) AE_TEST_AUX_CL*
 	$(RM) $(RMFLAGS) *.mod
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~

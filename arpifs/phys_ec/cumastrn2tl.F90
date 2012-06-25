@@ -1,6 +1,6 @@
 SUBROUTINE CUMASTRN2TL &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN,   PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D,   PTSPHY,&
  & PTEN5,    PQEN5,    PUEN5,    PVEN5,&
  & PVERVEL5, PQSEN5,   PQHFL5,   PAHFS5,&
  & psstru5,  psstrv5,&
@@ -211,6 +211,7 @@ SUBROUTINE CUMASTRN2TL &
 !     P.Lopez      01-Oct-2005 New version of linearized convection
 !     P.Lopez      14-02-2006  Added transport of tracers        
 !     P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!     A.Geer       01-Oct-2008 LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -261,7 +262,7 @@ REAL(KIND=JPRB)                  :: PTENQ5(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTENU5(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTENV5(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC5(KLON,KLEV,KTRAC)
-LOGICAL           ,INTENT (IN)   :: LDRAIN
+LOGICAL           ,INTENT (IN)   :: LDRAIN1D
 LOGICAL                          :: LDCUM(KLON) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KTYPE(KLON) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! UNDETERMINED INTENT
@@ -925,7 +926,7 @@ ENDIF
 CALL CUDTDQN2TL &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & ITOPM2,   KCTOP,    IDTOP,&
- & LDRAIN,   LDCUM,    LLDDRAF,  PTSPHY,&
+ & LDRAIN1D, LDCUM,    LLDDRAF,  PTSPHY,&
  & PAPH5,    PGEOH5,   PGEO5,&
  & PTEN5,    ZTENH5,   PQEN5,    ZQENH5,   PQSEN5,&
  & ZLGLAC5,  PLUDE5,   PMFU5,    PMFD5,&

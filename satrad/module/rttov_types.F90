@@ -45,6 +45,7 @@ module rttov_types
   ! 1.14   22/11/2007  RTTOV-SCATT version 9 - remove cld_radiance_type; slim
   !                    down profile_cloud_type ( A Geer )
   ! 1.15   12/12/2007  add IncTop (R Saunders)
+  ! 1.16   03/10/2008  RTTOV-SCATT revised cloud partitioning (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -447,7 +448,7 @@ module rttov_types
   ! Auxillary profile variables for RTTOV_SCATT
   ! variables calculated by the model from profile
   Type profile_scatt_aux
-  Real(Kind=jprb), pointer :: ccmax(:)        ! horizontal cloud fraction (one value used for all layers)
+  Real(Kind=jprb), pointer :: cfrac(:)        ! horizontal cloud fraction (one value used for all layers)
   Real(Kind=jprb), pointer :: ems_bnd(:)      ! surface emissivity for boundary conditions
   Real(Kind=jprb), pointer :: ref_bnd(:)      ! surface emissivity for boundary conditions
   Real(Kind=jprb), pointer :: ems_cld(:)      ! surface emissivity taking into account cloud/rain impact on od

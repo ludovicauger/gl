@@ -32,33 +32,27 @@ subroutine bgevecs
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR,  NFLEVL
-USE YOMCT0   , ONLY : LFDBOP   ,LOBS,  NSPPR
-USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,&
+ & NSPEC2   ,NFLEVL
+USE YOMCT0   , ONLY : LOBS,  NSPPR
 USE YOMCVA   , ONLY : YRSCALPSQRT
-USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
+USE YOMVAR   , ONLY : NBGVECS  ,NOANEF    ,&
  & LBGTRUNC   ,LBGM     ,NSSBGV_COUNT, LANOBS
-USE YOMJG    , ONLY : LSUBBG    ,NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO
-USE YOMSPJB  , ONLY : SPJB
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMFCEB  , ONLY : FCEBUF
-USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
-USE YOMMP    , ONLY : NOUTTYPE ,NPSP
-USE YOMIO    , ONLY : LPPTSF
-USE YOMVRTL  , ONLY : L131TL   ,LTLINT
+USE YOMANEB  , ONLY : ANEBUF
+USE YOMVRTL  , ONLY : L131TL
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRB   , ONLY : NGRBVO, NGRBQ
 USE YOMWAVELET, ONLY : CINBGSTATES  ,N_BGMEMBERS, N_BGDATES
 USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!    DUMMY REAL
 REAL(KIND=JPRB) :: ZDUM(1,1)
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
@@ -73,6 +67,8 @@ LOGICAL :: LL131TL,  LLOBS
 REAL(KIND=JPRB) :: zrnbg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "fltbgerr.intfb.h"
 #include "random_ctlvec.intfb.h"
 #include "scaleae.intfb.h"
@@ -83,14 +79,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "readvec.intfb.h"
 #include "spnorm.intfb.h"
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !              1. Randomization Estimate
 !              -------------------------
 
 ! Preset anebuf to 0
-
-IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 
 ! Allocate memory to store the vectors
 
@@ -193,5 +189,6 @@ call scaleae (zrnbg)
 
 if (LBGTRUNC) call FLTBGERR
 
-IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('BGEVECS',1,ZHOOK_HANDLE)
 end subroutine bgevecs

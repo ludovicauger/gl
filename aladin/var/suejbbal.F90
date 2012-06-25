@@ -1,18 +1,5 @@
 SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
-USE YOMCT0   ,ONLY : NPROC
-USE YOMJG    ,ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,&
-                     & LJBBALBETA, NSMAX_JB, NMSMAX_JB
-USE YOMLUN   ,ONLY : NULOUT   ,NULTMP
-USE YOMLAP   ,ONLY : MYMS
-USE YOMMP    ,ONLY : MYPROC
-USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
-
-#ifdef DOC
 !**** *SUEJBBAL* - Prepare balance specifications for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -50,7 +37,18 @@ USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 !        B.Chapnik     20-aug-2008 truncate statistics for minim 
 !                                  in reduced space.
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
+USE YOMCT0   ,ONLY : NPROC
+USE YOMJG    ,ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,&
+                     & LJBBALBETA, NSMAX_JB, NMSMAX_JB
+USE YOMLUN   ,ONLY : NULOUT   ,NULTMP
+USE YOMLAP   ,ONLY : MYMS
+USE YOMMP    ,ONLY : MYPROC
+USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 
 IMPLICIT NONE
 
@@ -147,6 +145,7 @@ WRITE(NULOUT,*) 'Read data for statistical balance operator'
   CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
    & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,.FALSE.)  
    
+
 !! lets us initialize some variables and allocate a few arrays
 NSMAX_JB=IISMAX
 NMSMAX_JB=IMSMAX   
@@ -163,16 +162,16 @@ ISOREL1(:)=0
 ISOREL2(:)=0
 ISIDOR1(:)=0
 ISIDOR2(:)=0
-CALL ELLIPS(NSMAX,NMSMAX,ISOREL1,ISIDOR1) !!petite trunc
-CALL ELLIPS(NSMAX_JB,NMSMAX_JB,ISOREL2,ISIDOR2) !!grosse trunc
+CALL ELLIPS(NSMAX,NMSMAX,ISIDOR1,ISOREL1) !!petite trunc
+CALL ELLIPS(NSMAX_JB,NMSMAX_JB,ISIDOR2,ISOREL2) !!grosse trunc
 ISPEC2=0
 DO III=0,NMSMAX_JB
-ISPEC2=ISPEC2+4*(ISOREL2(III)+1)
+ISPEC2=ISPEC2+4*(ISIDOR2(III)+1)
 ENDDO 
 
 
-WRITE(NULOUT,*) 'file geometry : ',&
- & ' nsmax(file)=',ITRUNC,' nflev(file)=',iflev,' NSPECG2(file)=',ISPEC2 
+!WRITE(NULOUT,*) 'file geometry : ',&
+! & ' nsmax(file)=',ITRUNC,' nflev(file)=',iflev,' NSPECG2(file)=',ISPEC2 
 
 ALLOCATE(ZSDIV(IFLEV,IFLEV,0:ITRUNC),&
  & ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
@@ -328,12 +327,12 @@ ICONT2=1
 !!now copying components of ZBFACT vector (with dim NSPEC2 corresponding to the large trunc NSMAX_JB) into
 !!ZIBFACT (smaller array with dim nspec2 correspondin to nsmax<=nsmax_jb) 
 DO III=0,NMSMAX
-ISTOP1=4*(ISOREL1(III)+1)
-ISTOP2=4*(ISOREL2(III)+1)
+ISTOP1=4*(ISIDOR1(III)+1)
+ISTOP2=4*(ISIDOR2(III)+1)
 IF (KPRT>1)THEN
 write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
  &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
-END IF
+ENDIF
 ZIBFACT(ICONT1:ICONT1+ISTOP1-1)=ZBFACT(ICONT2:ICONT2+ISTOP1-1)
 ICONT1=ICONT1+ISTOP1
 ICONT2=ICONT2+ISTOP2

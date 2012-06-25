@@ -36,7 +36,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 
 ! EXTERNALS.
 ! ----------
-!    EMIS_IR,EMIS_MW
+!    EMIS_IR,EMIS_MW, EMISKF_ESTIMATE_EMISSIVITY
 
 ! AUTHOR.
 ! -------
@@ -58,6 +58,8 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 ! A Collard      07/11/06 : Add IASI
 ! A Geer         17/09/07 : Move MW imager LWP regressions to shared function
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies        
+! A Geer          9/01/09 : Minor change to MW imager LWP regression function interface      
+! B Krzeminski   29-Jan-2009 : added mw land emissivity estimations from Kalman Filter atlas
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -72,6 +74,7 @@ USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
  & MSENSOR_MTSATIMG, MSENSOR_VISSR, MSENSOR_AMSRE, MSENSOR_TMI, &
  & MSENSOR_MSG,MSENSOR_CHANCOUNT,MSENSOR_MSG_HR, MSENSOR_IASI
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, RLSTH
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -100,7 +103,7 @@ REAL(KIND=JPRB)                  :: ZTB_MWIMAGER(IMWCHANS)
 LOGICAL                          :: LL_D37, LL_LWP
 
 REAL(KIND=JPRB) :: Z23R,Z31R,Z50R,Z89R,ZLWP
-
+REAL(KIND=JPRB) :: ZEKF
 REAL(KIND=JPRB) :: ZEMIS(NMXTCH)
 REAL(KIND=JPRB) :: ZZEMIS(NMXTCH)
 INTEGER(KIND=JPIM)   :: IPFOV
@@ -130,19 +133,38 @@ IPFOV=K_IFOV
 IF ( P_ZLS5 > RLSTH &
    &    .AND. (LDYN_EMIS(K_ISENSOR) .OR. LDYN_TSKIN(K_ISENSOR) &
    &           .OR. LATLAS_EMIS(K_ISENSOR )) ) THEN 
-  ! get emissivity from an atlas
-  CALL EMIS_ATLAS (K_ISENSOR,P_ZLAT,P_ZLON,P_ZANGL,&
-   & IPFOV,ZZEMIS,PBATS_VEG) 
-  DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   
-    ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-    IF(LDRADPP) ICHAN=ICHAN-MSENSOR_CHANOFFL(K_ISENSOR)
-    DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
-      IF(INN == ICHAN) THEN !chan # eq chan # from body
-        SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
-         &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
-      ENDIF
+
+  IF (LECMWF) THEN
+
+    ! Estimate emissivities from Kalman Filter atlas and store them
+    ! in mwemis_atlas_1@atovs_body (can return ZEKF = RMDI in some cases!).
+
+    DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
+      ICHAN = NINT(ROBODY(JBODY,MDBPPP))
+      CALL EMISKF_ESTIMATE_EMISSIVITY ( K_ISENSOR, P_ZLON, P_ZLAT, ICHAN, ZEKF, IPFOV )
+      SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = ZEKF
     ENDDO
-  ENDDO
+
+  ELSE
+
+    ! get emissivity from an atlas
+
+    CALL EMIS_ATLAS (K_ISENSOR,P_ZLAT,P_ZLON,P_ZANGL,&
+     & IPFOV,ZZEMIS,PBATS_VEG) 
+
+    DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   
+      ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+      IF(LDRADPP) ICHAN=ICHAN-MSENSOR_CHANOFFL(K_ISENSOR)
+      DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
+        IF(INN == ICHAN) THEN !chan # eq chan # from body
+          SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
+           &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
+        ENDIF
+      ENDDO
+    ENDDO
+
+  ENDIF
+
 ENDIF
 
 ! Microwave emissivities and cloud/rain detection
@@ -190,7 +212,7 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
 
       IF ( P_ZLS5 < 0.01_JPRB ) THEN 
         IF ( MWIMAGER_CLOUD( IMWCHANS, ZTB_MWIMAGER, K_ISENSOR, &
-          & ZLWP, LL_D37, LL_LWP) ) THEN
+          & ZLWP, LL_D37, LL_LWP, .FALSE.) ) THEN
           IF (LL_LWP) K_ISUR_M = 10 ! ~ cloudy observation
           IF (K_ISENSOR == MSENSOR_SSMIS .AND. ZLWP > 0.3_JPRB) THEN
             K_ISUR_M = 13 ! SSMIS - some sounding channels have a higher threshold

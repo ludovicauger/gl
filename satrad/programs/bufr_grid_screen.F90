@@ -26,11 +26,20 @@
 !        XXXXX                OOOOOO               OXOXOX
 !        XXXXX                XOXOXO               XOXOXO
 
+!   5) (Optional) Superobbing. All BUFR subsets matching the above
+!      criteria at one grid point will be meaned together. This will
+!      only be done if the specified maximum number of observations 
+!      is found. The superob will be given the latitude and longitude 
+!      of the grid point, and the time of the final observation used 
+!      in the mean. Any missing data will be preserved, i.e. no mean
+!      value will be generated for that parameter.
+
 ! The program outputs a new BUFR file corresponding to each input BUFR
-! file, but containing only the screened observations.
+! file, but containing only the screened/superobbed observations.
 
 ! 20-Jul-2007  Alan Geer and Peter Bauer  Initial version   
 ! 14-May-2008  Alan Geer                  Remove YOMCST dependency for pi
+! 11-Jul-2008  Alan Geer                  Superobbing version
 
 !--------------------------------------------------------------------------
 
@@ -49,6 +58,7 @@ CHARACTER (LEN=IINSTLEN), ALLOCATABLE :: CINST (:)
 
 INTEGER (KIND=JPIM) :: ISDATETIME, IHOURINC, ITIMESLOT_MINS, INTIMESLOT, &
      & ILIMIT, NINST, ITRUNC, ILONTHIN, ILATTHIN
+LOGICAL             :: LSUPEROB
 REAL (KIND=JPRB)    :: ZDMINUTE, ZRADIUS
 TYPE(YGEO)          :: YL_WSTART
 TYPE(YGRID)         :: YL_GRID
@@ -71,6 +81,8 @@ READ (IOUNIT,*) CINST (1:NINST) ! Names of bufr files
 READ (IOUNIT,*) ILATTHIN     ! 1=no thinnning; N=subsample every Nth lat point
 READ (IOUNIT,*) ILONTHIN     ! 1=no thinnning; M=subsample every Mth lon point
 
+READ (IOUNIT,*) LSUPEROB     ! false = off;true = superobbing
+
 ! Extract components of the assimilation window start date and hour       
 YL_WSTART%IYEAR  =  ISDATETIME / IYEARMOD
 YL_WSTART%IMONTH = (ISDATETIME - YL_WSTART%IYEAR * IYEARMOD) / IMONTHMOD
@@ -85,20 +97,20 @@ ZDMINUTE  = IHOURINC * 60.0_JPRB
 INTIMESLOT = ANINT (ZDMINUTE / ITIMESLOT_MINS)
 
 ! Determine the parameters of the appropriate reduced Gaussian grid lats/lons   
-CALL GETGRID( ITRUNC, YL_GRID)
+CALL GETGRID( ITRUNC, YL_GRID, ILATTHIN, ILONTHIN)
 
 ! Set up a list of observations we want to keep
 CALL BEGINKEEP( YL_GRID%INPTS, INTIMESLOT, ILIMIT)
 
 ! Search for wanted observations
 CALL SCANBUFR( ISEARCH, &
-     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-     & YL_GRID, ZRADIUS, ILATTHIN, ILONTHIN )
+    & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
+    & YL_GRID, ZRADIUS, LSUPEROB )
 
-! Copy wanted observations to a new BUFR file
+! Copy (and maybe mean) observations 
 CALL SCANBUFR( ICOPY,   & 
-     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-     & YL_GRID, ZRADIUS, ILATTHIN, ILONTHIN )
+    & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
+    & YL_GRID, ZRADIUS, LSUPEROB )
 
 ! Deallocate storage
 CALL ENDGRID (YL_GRID)
@@ -111,8 +123,8 @@ CONTAINS
 
 ! Scan a set of BUFR files. Designed to be called in two different modes:
 
-!   (1) ISEARCH - Search BUFR files to determine the best observations 
-!   (2) ICOPY   - Copy the wanted data from one BUFR file to the next
+!   (1) ISEARCH  - Search BUFR files to determine the best observations 
+!   (2) ICOPY    - Copy the wanted data from one BUFR file to the next
 
 ! Inputs:
 !   KMODE          - mode as given above
@@ -123,37 +135,38 @@ CONTAINS
 !   KNINST         - number of BUFR filenames
 !   YD_GRID        - Gaussian grid description
 !   ZRADIUS        - maximum distance from grid point to keep (km)
-!   KLATTHIN       - keep only every Nth latitude pt on the gaussian grid
-!   KLONTHIN       - keep only every Mth longitude pt on the gaussian grid
+!   LSUPEROB       - turn on superobbing (a simple mean of the BUFR values)
   
 !---------------------------------------------------------------------------
 SUBROUTINE SCANBUFR( KMODE, &
      & YD_WSTART, KTIMESLOT_MINS, KNTIMESLOT, CDINST, KNINST, &
-     & YD_GRID, ZRADIUS, KLATTHIN, KLONTHIN)
+     & YD_GRID, ZRADIUS, LSUPEROB)
 
 USE PARKIND1,         ONLY: JPIM, JPRB
 USE MOD_GRID_SCREEN,  ONLY: BUFR_EOF, ISEARCH, ICOPY, IINSTLEN, YLOC_INFO, YGEO
 USE BUFR_MODULE,      ONLY: VALUES, KVALS
 USE GAUSSGRID,        ONLY: YGRID, GAUSSLON, GAUSSINDEX, CLOSEST_GRIDPOINT
-USE BUFR_GRID_SCREEN_KEEP, ONLY: YKEEP, FIND_BEST, KEEP_OBS 
+USE BUFR_GRID_SCREEN_KEEP, ONLY: YKEEP, STORE_BEST, KEEP_OBS, MEAN_OBS 
 USE YOMLUN_IFSAUX,    ONLY: NULERR 
 
 IMPLICIT NONE
 
 INTEGER (KIND=JPIM), INTENT(IN)      :: KMODE, KNINST, KTIMESLOT_MINS, KNTIMESLOT
-INTEGER (KIND=JPIM), INTENT(IN)      :: KLATTHIN, KLONTHIN
 REAL (KIND=JPRB), INTENT(IN)         :: ZRADIUS
 CHARACTER (LEN=IINSTLEN), INTENT(IN) :: CDINST (KNINST)
 TYPE(YGRID), INTENT(IN)              :: YD_GRID
 TYPE(YGEO), INTENT(IN)               :: YD_WSTART
+LOGICAL, INTENT(IN)                  :: LSUPEROB
 
 INTEGER (KIND=JPIM) :: IINST, IK, IRET, I_MESSAGE, I_USEDLEN, I_IN, I_OUT
-INTEGER (KIND=JPIM) :: NOBS, IEL, ITIMESLOT, IGRIB_LAT, IGRIB_LON, ISTAGGER 
+INTEGER (KIND=JPIM) :: NOBS, IEL, ITIMESLOT, IGRIB_LAT, IGRIB_LON
 INTEGER (KIND=JPIM) :: IKEPT, ITOTAL, I_SUBSET, IGGRID
 INTEGER (KIND=JPIM) :: IRPTR, IWPTR
 REAL (KIND=JPRB)    :: ZLON, ZDTOR, ZPI 
+LOGICAL             :: LDONE
 
 REAL (KIND=JPRB) :: ZVALUES (KVALS)         
+REAL (KIND=JPRB), POINTER :: ZPVALUES (:)         
 
 TYPE (YLOC_INFO) :: YLLOC
 TYPE (YGEO)      :: YLGEO_OBS
@@ -165,19 +178,13 @@ REAL(KIND=JPRB),    EXTERNAL :: DISTANCE_BETWEEN
 ZPI   = 2.0_JPRB*ASIN(1.0_JPRB)
 ZDTOR = ZPI/180.0_JPRB  ! degrees to radians   
 
-IF ( KLONTHIN < 0 ) THEN
-  ISTAGGER = 1 
-ELSE 
-  ISTAGGER = 0
-ENDIF
-
 ! Loop over instruments
 DO IINST = 1, KNINST
 
   ! Open file containing original BUFR data, and if copying, an output file too
   IRET = 0 
   CALL PBOPEN (IRPTR, TRIM(CDINST (IINST)), 'R',IRET)
-  IF (KMODE == ICOPY .AND. IRET >= 0) THEN
+  IF ( KMODE == ICOPY .AND. IRET >= 0) THEN
     CALL PBOPEN (IWPTR, TRIM(CDINST (IINST)) // '.thinned','W',IRET)
   ENDIF
   IF(IRET == -1) STOP 'OPEN FAILED'
@@ -210,20 +217,16 @@ DO IINST = 1, KNINST
     I_SUBSET = 0
     DO IK = 1, NOBS
 
+      I_IN  = (IK-1)*IEL + 1
+      I_OUT = I_SUBSET*I_USEDLEN + 1  
+
       ! Find lon (0-360), lat and time of the observation
-      CALL GEOLOCATION(YLLOC, VALUES( (IK-1)*IEL+1 : (IK-1)*IEL+I_USEDLEN ), &
-                  &      I_USEDLEN, YLGEO_OBS)
+      CALL GEOLOCATION_GET(YLLOC, VALUES( I_IN : I_IN+I_USEDLEN-1 ), YLGEO_OBS)
 
       ! Identify the closest grid point
       CALL CLOSEST_GRIDPOINT( YD_GRID, YLGEO_OBS%ZLAT, YLGEO_OBS%ZLON, &
                   &      IGRIB_LAT, IGRIB_LON)
       IGGRID = GAUSSINDEX( YD_GRID, IGRIB_LAT, IGRIB_LON)
-
-      ! Use only every Nth lat and Mth lon point on the gaussian grid
-      IF ( MOD( IGRIB_LAT, ABS(KLATTHIN) ) /= 0 .OR. &
-       &   MOD( IGRIB_LON + IGRIB_LAT * ISTAGGER, ABS(KLONTHIN)) /= 0 ) THEN
-        CYCLE
-      ENDIF
 
       ! Bin to a particular timeslot
       CALL BIN_TIME( YLGEO_OBS, YD_WSTART, KTIMESLOT_MINS, ITIMESLOT) 
@@ -236,6 +239,7 @@ DO IINST = 1, KNINST
       YL_NEW%IINSTRUMENT = IINST
       YL_NEW%IMESSAGE    = I_MESSAGE
       YL_NEW%ISUBSET     = IK
+      YL_NEW%ZDISTANCE   = 1E20
 
       IF (KMODE == ISEARCH) THEN          
 
@@ -250,32 +254,49 @@ DO IINST = 1, KNINST
         ENDIF
 
         ! Update the keep list if this is a better observation than before
-        CALL FIND_BEST( IGGRID, ITIMESLOT, YL_NEW)
+        CALL STORE_BEST( IGGRID, ITIMESLOT, YL_NEW)
 
       ELSE ! (KMODE == ICOPY) 
+        IF (LSUPEROB) THEN
 
-        ! See if it's on the list of best observations
-        IF ( KEEP_OBS( IGGRID, ITIMESLOT, YL_NEW) ) THEN
+          ! Add this message to the running mean if it's on the list of best observations
+          IF (MEAN_OBS( IGGRID, ITIMESLOT, YL_NEW, VALUES (I_IN : I_IN+I_USEDLEN-1), &
+           &   ZVALUES (I_OUT : I_OUT+I_USEDLEN-1) )) THEN
 
-          ! Copy this observation into the output message. Testing showed 
-          ! that the copying of the full VALUES array is by far the slowest 
-          ! part of this code. For speed we copy only the part actually 
-          ! containing data elements from the full array section. 
-          I_IN      = (IK-1)*IEL + 1
-          I_OUT     = I_SUBSET*I_USEDLEN + 1  
-          ZVALUES (I_OUT : I_OUT+I_USEDLEN-1) = VALUES (I_IN : I_IN+I_USEDLEN-1) 
+            ! Final mean is available to write to file
 
-          I_SUBSET = I_SUBSET + 1                    
+            ! Impose this grid point's latitude and longitude and use time of this obs
+            CALL GEOLOCATION_GET(YLLOC, VALUES (I_IN : I_IN+I_USEDLEN-1), YLGEO_OBS)
+            YLGEO_OBS%ZLAT = YD_GRID%ZLAT(IGRIB_LAT)
+            YLGEO_OBS%ZLON = GAUSSLON( YD_GRID, IGRIB_LAT, IGRIB_LON)
+            CALL GEOLOCATION_SET(YLLOC, ZVALUES (I_OUT : I_OUT+I_USEDLEN-1), YLGEO_OBS)
+
+            I_SUBSET = I_SUBSET + 1  
+          ENDIF
+
+        ELSE
+
+          ! See if it's on the list of best observations
+          IF ( KEEP_OBS( IGGRID, ITIMESLOT, YL_NEW) ) THEN
+
+            ! Copy this observation into the output message. Testing showed 
+            ! that the copying of the full VALUES array is by far the slowest 
+            ! part of this code. For speed we copy only the part actually 
+            ! containing data elements from the full array section. 
+            ZVALUES (I_OUT : I_OUT+I_USEDLEN-1) = VALUES (I_IN : I_IN+I_USEDLEN-1) 
+            I_SUBSET = I_SUBSET + 1                    
+
+          ENDIF 
 
         ENDIF 
-
       ENDIF
     ENDDO
 
-    IF (KMODE == ICOPY .AND. I_SUBSET > 0) THEN
+    IF ( KMODE == ICOPY  .AND. I_SUBSET > 0) THEN
 
       CALL WRITE_MESSAGE (IWPTR, I_SUBSET, I_USEDLEN, &
         &       ZVALUES(1:I_SUBSET*I_USEDLEN) )
+
       IKEPT = IKEPT + I_SUBSET
 
     ENDIF
@@ -483,14 +504,13 @@ END SUBROUTINE
 !   YDLOC   - the array locations of the information
 !   PSUBSET - part of the expanded array of BUFR output starting at the beginning 
 !             of the observation
-!   KSUBSET - length of the above
 
 ! Output: 
 !   YDGEO   - structure containing the geolocation
   
 !--------------------------------------------------------------------------------
 
-SUBROUTINE GEOLOCATION(YDLOC, PSUBSET, KSUBSET, YDGEO)
+SUBROUTINE GEOLOCATION_GET(YDLOC, PSUBSET,YDGEO)
 
 USE PARKIND1,        ONLY: JPIM, JPRB
 USE MOD_GRID_SCREEN, ONLY: YLOC_INFO, YGEO
@@ -498,8 +518,7 @@ USE MOD_GRID_SCREEN, ONLY: YLOC_INFO, YGEO
 IMPLICIT NONE
 
 TYPE(YLOC_INFO),    INTENT(IN)  :: YDLOC
-REAL(KIND=JPRB),    INTENT(IN)  :: PSUBSET(KSUBSET)        
-INTEGER(KIND=JPIM), INTENT(IN)  :: KSUBSET  
+REAL(KIND=JPRB),    INTENT(IN)  :: PSUBSET(:)        
 TYPE(YGEO),         INTENT(OUT) :: YDGEO
 
 ! Determine latitude (-90 to 90), longitude (forced to 0-360), time of obs
@@ -510,8 +529,45 @@ YDGEO%IMONTH  = PSUBSET (YDLOC%MON)
 YDGEO%IDAY    = PSUBSET (YDLOC%DAY)
 YDGEO%IHOUR   = PSUBSET (YDLOC%HR)
 YDGEO%IMINUTE = PSUBSET (YDLOC%MIN)
+YDGEO%ISECOND = PSUBSET (YDLOC%SEC)
 
-END SUBROUTINE GEOLOCATION
+END SUBROUTINE GEOLOCATION_GET
+
+!--------------------------------------------------------------------------------
+
+! Set the geolocation information within the expanded BUFR message 
+
+! Input:
+!   YDLOC   - the array locations of the information
+!   YDGEO   - structure containing the geolocation
+! Modified:
+!   PSUBSET - part of the expanded array of BUFR output starting at the beginning 
+!             of the observation
+  
+!--------------------------------------------------------------------------------
+
+SUBROUTINE GEOLOCATION_SET(YDLOC, PSUBSET, YDGEO)
+
+USE PARKIND1,        ONLY: JPIM, JPRB
+USE MOD_GRID_SCREEN, ONLY: YLOC_INFO, YGEO
+
+IMPLICIT NONE
+
+TYPE(YLOC_INFO),    INTENT(IN)    :: YDLOC
+REAL(KIND=JPRB),    INTENT(INOUT) :: PSUBSET(:)        
+TYPE(YGEO),         INTENT(IN)    :: YDGEO
+
+! Set latitude (-90 to 90), longitude (forced to -180 to +180), time of obs
+PSUBSET (YDLOC%LAT) = YDGEO%ZLAT    
+PSUBSET (YDLOC%LON) = MOD( YDGEO%ZLON + 180.0_JPRB, 360.0_JPRB) - 180.0_JPRB
+PSUBSET (YDLOC%YR)  = YDGEO%IYEAR   
+PSUBSET (YDLOC%MON) = YDGEO%IMONTH  
+PSUBSET (YDLOC%DAY) = YDGEO%IDAY    
+PSUBSET (YDLOC%HR)  = YDGEO%IHOUR   
+PSUBSET (YDLOC%MIN) = YDGEO%IMINUTE 
+PSUBSET (YDLOC%SEC) = YDGEO%ISECOND 
+
+END SUBROUTINE GEOLOCATION_SET
 
 !---------------------------------------------------------------------------
 
@@ -540,6 +596,7 @@ YDLOC%MON = FIND_DESCRIPTOR ('MONTH')
 YDLOC%DAY = FIND_DESCRIPTOR ('DAY')
 YDLOC%HR  = FIND_DESCRIPTOR ('HOUR')
 YDLOC%MIN = FIND_DESCRIPTOR ('MINUTE')
+YDLOC%SEC = FIND_DESCRIPTOR ('SECOND')
 
 END SUBROUTINE FIND_LOCATION
 

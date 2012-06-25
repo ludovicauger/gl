@@ -1,0 +1,227 @@
+SUBROUTINE LASCAW_CLO_AD(KPROM,KST,KPROF,LDT_SLHD,PDLO,PKAPPA,&
+ & PDLO5,PKAPPA5,PCLO,PCLOSLD)
+
+!     ------------------------------------------------------------------
+
+!**** *LASCAW_CLO_AD  -  Weights for semi-LAgrangian interpolator:
+!                        Computes PCLO and PCLOSLD for one layer
+!                        (high-order meridian weights)
+!                        AD + trajectory code
+
+!      Can be also called for zonal high-order weights if plane geometry
+!       (no need to code a specific ELASCAW_CLA_AD).
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *LASCAW_CLO_AD( ... )
+
+!        Explicit arguments :
+!        --------------------
+
+!        KPROM    - horizontal dimension.
+!        KST      - first element of arrays where computations are performed.
+!        KPROF    - depth of work.
+!        LDT_SLHD - keys for SLHD.
+!        PDLO     - distances for horizontal linear interpolations in longitude.
+!        PKAPPA   - kappa function ("coefficient of SLHD").
+!        PDLO5    - cf. PDLO (trajectory).
+!        PKAPPA5  - cf. PKAPPA (trajectory).
+
+!        PCLO     - weights for horizontal cubic interpolations in longitude.
+!        PCLOSLD  - cf. PCLO, SLHD case.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation about semi-Lagrangian scheme.
+
+!     Externals.
+!     ----------
+
+!        No external.
+!        Called by some (E)LASCAWAD routines.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        K. YESSAD and F. VANA, after former LASCAWAD code (JAN 2009).
+!        METEO-FRANCE, CNRM/GMAP.
+
+!     Modifications.
+!     --------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK 
+USE YOMDYNA  , ONLY : SLHDKMIN ,SLHDKMAX ,SLHDEPSH
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN)    :: KPROM
+INTEGER(KIND=JPIM), INTENT(IN)    :: KST
+INTEGER(KIND=JPIM), INTENT(IN)    :: KPROF
+LOGICAL           , INTENT(IN)    :: LDT_SLHD(3)
+REAL(KIND=JPRB)   , INTENT(INOUT) :: PDLO(KPROM)
+REAL(KIND=JPRB)   , INTENT(INOUT) :: PKAPPA(KPROM)
+REAL(KIND=JPRB)   , INTENT(IN)    :: PDLO5(KPROM)
+REAL(KIND=JPRB)   , INTENT(IN)    :: PKAPPA5(KPROM)
+REAL(KIND=JPRB)   , INTENT(IN)    :: PCLO(KPROM,3)
+REAL(KIND=JPRB)   , INTENT(IN)    :: PCLOSLD(KPROM,3)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: JROF
+REAL(KIND=JPRB) :: ZWA1,ZWA2,ZWA3,ZWD1,ZWD2,ZWD3,ZWH1,ZWH2,ZWH3
+REAL(KIND=JPRB) :: ZWDS1,ZWDS2,ZWDS3,ZWL1,ZWL2,ZWL3
+REAL(KIND=JPRB) :: ZWA15,ZWA25,ZWA35,ZWD15,ZWD25,ZWD35,ZWH15,ZWH25,ZWH35
+REAL(KIND=JPRB) :: ZWDS15,ZWDS25,ZWDS35,ZWL15,ZWL25,ZWL35
+REAL(KIND=JPRB) :: Z1M2EPSH
+LOGICAL :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB),PARAMETER :: PP6_R=1.0_JPRB/6.0_JPRB
+REAL(KIND=JPRB) :: PD
+REAL(KIND=JPRB) :: FLAG1, FLAG2, FLAG3, FDLAG1, FDLAG2, FDLAG3
+REAL(KIND=JPRB) :: FQUAD1, FQUAD2, FQUAD3, FDQUAD1, FDQUAD2, FDQUAD3
+
+! weights for cubic Lagrange interpolation (regular nodes)
+FLAG1(PD)= 0.5_JPRB*(PD+1.0_JPRB)   *(PD-1.0_JPRB)*(PD-2.0_JPRB)
+FLAG2(PD)=-0.5_JPRB*(PD+1.0_JPRB)*PD              *(PD-2.0_JPRB)
+FLAG3(PD)= PP6_R   *(PD+1.0_JPRB)*PD*(PD-1.0_JPRB)
+FDLAG1(PD)= 0.5_JPRB*(3.0_JPRB*PD*PD-4.0_JPRB*PD-1.0_JPRB)
+FDLAG2(PD)=-0.5_JPRB*(3.0_JPRB*PD*PD-2.0_JPRB*PD-2.0_JPRB)
+FDLAG3(PD)= PP6_R   *(3.0_JPRB*PD*PD-1.0_JPRB)
+
+! weights for quadratic SLHD interpolation (regular nodes)
+FQUAD1(PD)=(1.0_JPRB-PD)*(1.0_JPRB+0.25_JPRB*PD)
+FQUAD2(PD)=PD*(1.25_JPRB-0.25_JPRB*PD)
+FQUAD3(PD)=0.25_JPRB*PD*(PD-1.0_JPRB)
+FDQUAD1(PD)=-0.5_JPRB*PD - 0.75_JPRB
+FDQUAD2(PD)=-0.5_JPRB*PD + 1.25_JPRB
+FDQUAD3(PD)= 0.5_JPRB*PD - 0.25_JPRB
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LASCAW_CLO_AD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+LLSLHD=LDT_SLHD(1)
+LLSLHDQUAD=LDT_SLHD(2)
+LLSLHD_OLD=LDT_SLHD(3)
+
+! * Auxiliary quantity for Laplacian smoother:
+Z1M2EPSH=1.0_JPRB-2.0_JPRB*SLHDEPSH
+
+! * Calculation of PCLO and PCLOSLD:
+
+IF (LLSLHD) THEN ! LLSLHD
+
+!CDIR NODEP
+  DO JROF=KST,KPROF
+
+    ! a/ Trajectory code:
+
+    ! trajectory
+    ZWH15=FLAG1(PDLO5(JROF))
+    ZWH25=FLAG2(PDLO5(JROF))
+    ZWH35=FLAG3(PDLO5(JROF))
+    IF (LLSLHDQUAD) THEN
+      ZWL15=FQUAD1(PDLO5(JROF))
+      ZWL25=FQUAD2(PDLO5(JROF))
+      ZWL35=FQUAD3(PDLO5(JROF))
+    ELSEIF (LLSLHD_OLD) THEN
+      ZWL25=PDLO5(JROF)
+      ZWL15=1.0_JPRB-ZWL25
+      ZWL35=0.0_JPRB
+    ENDIF
+
+    ZWA15=ZWH15+SLHDKMIN*(ZWL15-ZWH15)
+    ZWA25=ZWH25+SLHDKMIN*(ZWL25-ZWH25)
+    ZWA35=ZWH35+SLHDKMIN*(ZWL35-ZWH35)
+    ZWD15=ZWH15+SLHDKMAX*(ZWL15-ZWH15)
+    ZWD25=ZWH25+SLHDKMAX*(ZWL25-ZWH25)
+    ZWD35=ZWH35+SLHDKMAX*(ZWL35-ZWH35)
+    ZWDS15=Z1M2EPSH*ZWD15+SLHDEPSH*ZWD25
+    ZWDS25=SLHDEPSH*ZWD15+Z1M2EPSH*ZWD25
+    ZWDS35=SLHDEPSH*ZWD25+ZWD35
+
+    ! b/ AD code:
+
+    PKAPPA(JROF)=PKAPPA(JROF) &
+     & +(ZWDS15-ZWA15)*PCLOSLD(JROF,1) &
+     & +(ZWDS25-ZWA25)*PCLOSLD(JROF,2) &
+     & +(ZWDS35-ZWA35)*PCLOSLD(JROF,3)
+    ZWDS1=PKAPPA5(JROF)*PCLOSLD(JROF,1)
+    ZWDS2=PKAPPA5(JROF)*PCLOSLD(JROF,2)
+    ZWDS3=PKAPPA5(JROF)*PCLOSLD(JROF,3)
+    ZWA1=(1._JPRB-PKAPPA5(JROF))*PCLOSLD(JROF,1)+PCLO(JROF,1)
+    ZWA2=(1._JPRB-PKAPPA5(JROF))*PCLOSLD(JROF,2)+PCLO(JROF,2)
+    ZWA3=(1._JPRB-PKAPPA5(JROF))*PCLOSLD(JROF,3)+PCLO(JROF,3)
+    ZWD1=Z1M2EPSH*ZWDS1+SLHDEPSH*ZWDS2
+    ZWD2=SLHDEPSH*(ZWDS1+ZWDS3)+Z1M2EPSH*ZWDS2
+    ZWD3=ZWDS3
+    ZWH1=(1._JPRB-SLHDKMIN)*ZWA1+(1._JPRB-SLHDKMAX)*ZWD1
+    ZWH2=(1._JPRB-SLHDKMIN)*ZWA2+(1._JPRB-SLHDKMAX)*ZWD2
+    ZWH3=(1._JPRB-SLHDKMIN)*ZWA3+(1._JPRB-SLHDKMAX)*ZWD3
+    ZWL1=SLHDKMIN*ZWA1+SLHDKMAX*ZWD1
+    ZWL2=SLHDKMIN*ZWA2+SLHDKMAX*ZWD2
+    ZWL3=SLHDKMIN*ZWA3+SLHDKMAX*ZWD3
+
+    IF (LLSLHDQUAD) THEN
+      PDLO(JROF)=PDLO(JROF)+FDQUAD1(PDLO5(JROF))*ZWL1 &
+       & +FDQUAD2(PDLO5(JROF))*ZWL2+FDQUAD3(PDLO5(JROF))*ZWL3
+    ELSEIF (LLSLHD_OLD) THEN
+      PDLO(JROF)=PDLO(JROF)-ZWL1+ZWL2
+    ENDIF
+    PDLO(JROF)=PDLO(JROF)+FDLAG1(PDLO5(JROF))*ZWH1 &
+     & +FDLAG2(PDLO5(JROF))*ZWH2+FDLAG3(PDLO5(JROF))*ZWH3
+
+  ENDDO
+
+ELSE ! .NOT.LLSLHD
+
+!CDIR NODEP
+  DO JROF=KST,KPROF
+
+    ! b/ AD code:
+
+    IF (LLSLHDQUAD) THEN
+      ZWA1=PCLO(JROF,1)
+      ZWA2=PCLO(JROF,2)
+      ZWA3=PCLO(JROF,3)
+      ZWH1=(1._JPRB-SLHDKMIN)*ZWA1
+      ZWH2=(1._JPRB-SLHDKMIN)*ZWA2
+      ZWH3=(1._JPRB-SLHDKMIN)*ZWA3
+      ZWL1=SLHDKMIN*ZWA1
+      ZWL2=SLHDKMIN*ZWA2
+      ZWL3=SLHDKMIN*ZWA3
+    ELSE
+      ZWH1=PCLO(JROF,1)
+      ZWH2=PCLO(JROF,2)
+      ZWH3=PCLO(JROF,3)
+    ENDIF
+
+    IF (LLSLHDQUAD) THEN
+      PDLO(JROF)=PDLO(JROF)+FDQUAD1(PDLO5(JROF))*ZWL1 &
+       & +FDQUAD2(PDLO5(JROF))*ZWL2+FDQUAD3(PDLO5(JROF))*ZWL3
+    ENDIF
+    PDLO(JROF)=PDLO(JROF)+FDLAG1(PDLO5(JROF))*ZWH1 &
+     & +FDLAG2(PDLO5(JROF))*ZWH2+FDLAG3(PDLO5(JROF))*ZWH3
+
+  ENDDO
+
+ENDIF ! Test on LLSLHD
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LASCAW_CLO_AD',1,ZHOOK_HANDLE)
+END SUBROUTINE LASCAW_CLO_AD

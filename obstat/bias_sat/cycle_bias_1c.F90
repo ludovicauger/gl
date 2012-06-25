@@ -367,7 +367,7 @@ loop1:&
                          !METEO_QC(zangle,zoro,n_info,csr_info_wv,csr_info_ir,l_qc)
            IF (l_qc) CALL METEO_QC(tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
                                    tovs%mod_hum,tovs%mod_dry,l_qc)
-         ELSEIF (ISAT >= 250 .and. ISAT <= 256 ) THEN
+         ELSEIF (ISAT >= 250 .and. ISAT <= 257 ) THEN
            l_sea= (tovs%header(20) == 1)
                !GOES_QC(zangle,zoro,n_info,csr_info_wv,l_sea,nchan,fgdep_win,l_qc)
            CALL GOES_QC(isat,tovs%hour,tovs%min, &
@@ -659,7 +659,7 @@ loop2:&
                          !METEO_QC(zangle,zoro,n_info,csr_info_wv,csr_info_ir,l_qc)
            IF (l_qc) CALL METEO_QC(tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
                                    tovs%mod_hum,tovs%mod_dry,l_qc)
-         ELSEIF (ISAT >= 250 .and. ISAT <= 256 ) THEN
+         ELSEIF (ISAT >= 250 .and. ISAT <= 257 ) THEN
            l_sea= (tovs%header(20) == 1)
                !GOES_QC(zangle,zoro,n_info,csr_info_wv,l_sea,nchan,fgdep_win,l_qc)
            CALL GOES_QC(isat,tovs%hour,tovs%min, &

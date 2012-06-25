@@ -30,6 +30,12 @@ USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 USE YOMCOAPHY   , ONLY : NPHYINT
+USE YOMSPSDT ,            ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
+     & XCLIP_RATIO_SDT, SDEV_SDT, LCLIP_GRID_SDT
+USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP
+USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_NORM
+USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
+     & CLIP_GRID, ASSIGNMENT(=)
 
 #ifdef DOC
 
@@ -169,12 +175,13 @@ LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
-
+REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 INTEGER(KIND=JPIB), EXTERNAL :: GETHWM
 
 CHARACTER(LEN=1) :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+CHARACTER(LEN=32)  :: CLFILE
+CHARACTER(LEN=1)   :: CLCONF9
 !      -----------------------------------------------------------
 
 INTERFACE
@@ -190,6 +197,7 @@ END INTERFACE
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
 #include "fpezo2h.intfb.h"
+#include "gridpoint_norm.intfb.h"
 #include "iopack.intfb.h"
 #include "obsv.intfb.h"
 #include "obsvad.intfb.h"
@@ -199,11 +207,14 @@ END INTERFACE
 #include "scan2h.intfb.h"
 #include "spawr.intfb.h"
 #include "spay.intfb.h"
+#include "spec2grid.intfb.h"
 #include "spch.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 #include "updobs.intfb.h"
+#include "write_grid_grib.intfb.h"
+#include "write_spec_grib.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -224,8 +235,8 @@ RTIMEF=RTIMEF+ZWT
 ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
 IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.(NCONF == 1.OR.NCONF == 302))THEN
-  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3,I15)')&
-   & NSTEP,CDCONF,ZVT,ZCT,ZWT,GETHWM()  
+  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9)')&
+   & NSTEP,CDCONF
 ENDIF
 
 IF (LOPDIS) THEN
@@ -289,6 +300,26 @@ IF(CDCONF(2:2) /= '0') THEN
     CALL ETRANSINVH(CDCONF)
   ELSE
     CALL TRANSINVH(CDCONF)
+  ENDIF
+  IF (LSPSDT.AND.(CDCONF(2:2)=='A')) THEN
+    CALL SPEC2GRID( YSPSDT_AR1%SF, YGPSDT )
+    CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT  , ')
+    !
+    !    clip if required
+    !
+    IF (LCLIP_GRID_SDT) THEN
+      ZMIN2D(:)= -XCLIP_RATIO_SDT * SDEV_SDT 
+      ZMAX2D(:)=  XCLIP_RATIO_SDT * SDEV_SDT 
+      CALL CLIP_GRID(YGPSDT, PMIN2D=ZMIN2D, PMAX2D=ZMAX2D)
+    ENDIF
+    CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT  , ')
+    !
+    !    write multiplicative noise
+    !
+    IF (LWRITE_ARP) THEN
+      WRITE(CLFILE,'(''gpsdt_ar1'')') 
+      CALL WRITE_GRID_GRIB( CLFILE ,YGPSDT,CDMODE='a')
+    ENDIF
   ENDIF
 ENDIF
 
@@ -436,6 +467,16 @@ IF (CDCONF(9:9) /= '0') THEN
     CALL SPCH(CDCONF(9:9))
   ENDIF
 
+  CLCONF9=CDCONF(9:9)
+  IF (LSPSDT.AND.CLCONF9 == 'A') THEN
+
+    CALL EVOLVE_ARP(YSPSDT_AR1)
+    IF (LWRITE_ARP) THEN
+      WRITE(CLFILE,'(''spsdt_ar1'')') 
+      CALL WRITE_SPEC_GRIB(CLFILE, YSPSDT_AR1%SF,CDMODE='a')
+    ENDIF
+    CALL SPECTRAL_NORM(YSPSDT_AR1%SF, '  STEPO, YSPSDT_AR1, ')
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -238,6 +238,9 @@ pools: DO poolno=1, npools
                    jobs = jobs + 1
                 END DO lat_check
 
+                if ( satellite(j) == 60 ) THEN
+                   if (abs(data4(iobs,ifgdep)) == 2147483647.) good_data=.false.
+                endif
                 !----------------------------------------------
                 ! Write out data if latitude check passed
                 !----------------------------------------------
@@ -256,6 +259,8 @@ pools: DO poolno=1, npools
 
                 if ( satellite(j) == 249 .OR. satellite(j) == 784 .OR. satellite(j) == 282 ) then
                     data4(iobs,isurface)=5      ! This is a temporary solution (for cy33r1). The odb typesurf variable will
+                elseif ( satellite(j) == 60 ) then
+                    data4(iobs,isurface)=1
                 endif                           ! be initialised proporly in the forthcoming cycles
                 write(iunit+j) obs_date, data4(iobs, 2:isurface)
 	    

@@ -23,7 +23,7 @@ SUBROUTINE RADTRK(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !           PSOLZENANG: Solar zenith angle
 !           PSOLAZIANG: Solar azimuth angle
 !           PLAT:    Latitude [deg]
-!           POROG:   Orography [m]
+!           POROG:   Orography [m^2 s^-2]
 !           KSAT   : NOAA-sateliite id
 !           KSENSOR: Sensor id
 !           KMXCH  : Maximum number of channels
@@ -55,6 +55,7 @@ SUBROUTINE RADTRK(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Roger Saunders : 980821 - Changes for RTTOV5 interface
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Niels Bormann  : 071023 - Changes for RTTOV-9 interface (routine never tested)
+!     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
 !        V.Guidard     23-Feb-2007 Add arg KSENSOR & add IASI
 !*    ------------------------------------------------------------------
 
@@ -62,12 +63,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVAR, ONLY : LCO2
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPNSAV   ,NPNSSV   ,NPNCV        
 USE YOMTVRAD , ONLY : NJPPF ,RADPRE,&
  & CO2BGE_T , MSENSOR_AIRS, MSENSOR_IASI, AIRSCHAN_BACK, IASICHAN_BACK 
 USE YOMANCS  , ONLY : NMDI
 USE YOM_YGFL , ONLY : NGHG
+USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 USE YOMDB
 IMPLICIT NONE
@@ -219,7 +222,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZSOLZENANG(JJPF)=PSOLZENANG(JJPF+IDONE)
     ZSOLAZIANG(JJPF)=PSOLAZIANG(JJPF+IDONE)
     ZLAT(JJPF)  =PLAT(JJPF+IDONE)
-    ZOROG(JJPF) =POROG(JJPF+IDONE)
+    ZOROG(JJPF) =POROG(JJPF+IDONE)/RG ! convert to m
     IF(PLSSAT5(JJPF+IDONE)  <=  0.5_JPRB) THEN
       ISURF(JJPF)=1
     ELSE
@@ -243,12 +246,14 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
-!  SELECT CASE (KSENSOR)
-     !CASE (MSENSOR_AIRS)
-     !  ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
-     !CASE (MSENSOR_IASI)
-     !  ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
-!  END SELECT
+  IF(LECMWF)THEN
+    SELECT CASE (KSENSOR)
+      CASE (MSENSOR_AIRS)
+        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+      CASE (MSENSOR_IASI)
+        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+    END SELECT
+  ENDIF
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')
 

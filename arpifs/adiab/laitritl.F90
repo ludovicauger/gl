@@ -92,10 +92,13 @@ SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        E.Holm   07/06/27  Field advected without wind increments (LDADV55)
 !        F. Vana  2008-May-06: - weights driven interpolation 
 !                              - vectorization support
+!        E.Holm   09/06/03  Top six levels taper off to advection without
+!                           wind increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMJBCHVAR,ONLY : RQT
 
 !     ------------------------------------------------------------------
 
@@ -140,7 +143,8 @@ REAL(KIND=JPRB) :: ZCLA1, ZCLA2, ZCLA3, ZDLAT, ZDLO0, ZDLO1,&
  & ZDLO35, ZCLO115, ZCLO215, ZCLO315, ZCLO125, ZCLO225, ZCLO325, &
  & ZF1115, ZF1125, ZF1215, ZF1225, ZF2115, ZF2125, ZF2215, ZF2225, &
  & Z105, Z205, Z015, Z115, Z215, Z315, Z025, Z125, Z225, Z325, Z135, Z235, &
- & Z05, Z15, Z25, Z35
+ & Z05, Z15, Z25, Z35, &
+ & ZREDUC
  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -186,47 +190,28 @@ ZCLO32=0._JPRB
 
 !CDIR OUTERUNROLL=4
 DO JLEV=1,KFLEV
+  ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+  IF (LDADV55) ZREDUC = 0.0_JPRB
   DO JROF=KSTART,KPROF
 
-    IF (.NOT. LDADV55) THEN
-      ! interpolation distances in longitude
-      ZDLO0=PDLO(JROF,JLEV,0)
-      ZDLO1=PDLO(JROF,JLEV,1)
-      ZDLO2=PDLO(JROF,JLEV,2)
-      ZDLO3=PDLO(JROF,JLEV,3)
-      ! interpolation distance in latitude
-      ZDLAT=PDLAT(JROF,JLEV)
-      ! interpolation weights in latitude
-      ZCLA1=PCLA(JROF,JLEV,1)
-      ZCLA2=PCLA(JROF,JLEV,2)
-      ZCLA3=PCLA(JROF,JLEV,3)
-      ! interpolation weights in longitude (latitude rows 1, 2)
-      ZCLO11=PCLO(JROF,JLEV,1,1)
-      ZCLO21=PCLO(JROF,JLEV,2,1)
-      ZCLO31=PCLO(JROF,JLEV,3,1)
-      ZCLO12=PCLO(JROF,JLEV,1,2)
-      ZCLO22=PCLO(JROF,JLEV,2,2)
-      ZCLO32=PCLO(JROF,JLEV,3,2)
-#if defined(NECSX)
-    ELSE
-      ! This part must not be moved outside the loop.
-      ! Othervise the loop vectorization is uncertain.
-      ZDLAT =0._JPRB
-      ZCLA1 =0._JPRB
-      ZCLA2 =0._JPRB
-      ZCLA3 =0._JPRB
-      ZDLO0 =0._JPRB
-      ZDLO1 =0._JPRB
-      ZDLO2 =0._JPRB
-      ZDLO3 =0._JPRB
-      ZCLO11=0._JPRB
-      ZCLO21=0._JPRB
-      ZCLO31=0._JPRB
-      ZCLO12=0._JPRB
-      ZCLO22=0._JPRB
-      ZCLO32=0._JPRB
-#endif
-    ENDIF
+    ! interpolation distances in longitude
+    ZDLO0=PDLO(JROF,JLEV,0)*ZREDUC
+    ZDLO1=PDLO(JROF,JLEV,1)*ZREDUC
+    ZDLO2=PDLO(JROF,JLEV,2)*ZREDUC
+    ZDLO3=PDLO(JROF,JLEV,3)*ZREDUC
+    ! interpolation distance in latitude
+    ZDLAT=PDLAT(JROF,JLEV)*ZREDUC
+    ! interpolation weights in latitude
+    ZCLA1=PCLA(JROF,JLEV,1)*ZREDUC
+    ZCLA2=PCLA(JROF,JLEV,2)*ZREDUC
+    ZCLA3=PCLA(JROF,JLEV,3)*ZREDUC
+    ! interpolation weights in longitude (latitude rows 1, 2)
+    ZCLO11=PCLO(JROF,JLEV,1,1)*ZREDUC
+    ZCLO21=PCLO(JROF,JLEV,2,1)*ZREDUC
+    ZCLO31=PCLO(JROF,JLEV,3,1)*ZREDUC
+    ZCLO12=PCLO(JROF,JLEV,1,2)*ZREDUC
+    ZCLO22=PCLO(JROF,JLEV,2,2)*ZREDUC
+    ZCLO32=PCLO(JROF,JLEV,3,2)*ZREDUC
 
     ZF111=PXSL(KL0(JROF,JLEV,1)+IV1L1)
     ZF211=PXSL(KL0(JROF,JLEV,1)+IV1L2)
@@ -401,20 +386,13 @@ DO JLEV=1,KFLEV
      & +PVINTW5(JROF,JLEV,2)*(Z25-Z05) &
      & +PVINTW5(JROF,JLEV,3)*(Z35-Z05)  
 
-    IF (.NOT. LDADV55) THEN
-      PXF(JROF,JLEV)=Z0 &
-       & +PVINTW5(JROF,JLEV,1)*(Z1-Z0) &
-       & +PVINTW5(JROF,JLEV,2)*(Z2-Z0) &
-       & +PVINTW5(JROF,JLEV,3)*(Z3-Z0) &
-       & +PVINTW(JROF,JLEV,1)*(Z15-Z05)&
-       & +PVINTW(JROF,JLEV,2)*(Z25-Z05)&
-       & +PVINTW(JROF,JLEV,3)*(Z35-Z05)  
-    ELSE
-      PXF(JROF,JLEV)=Z0 &
-       & +PVINTW5(JROF,JLEV,1)*(Z1-Z0) &
-       & +PVINTW5(JROF,JLEV,2)*(Z2-Z0) &
-       & +PVINTW5(JROF,JLEV,3)*(Z3-Z0)  
-    ENDIF
+    PXF(JROF,JLEV)=Z0 &
+     & +PVINTW5(JROF,JLEV,1)*(Z1-Z0) &
+     & +PVINTW5(JROF,JLEV,2)*(Z2-Z0) &
+     & +PVINTW5(JROF,JLEV,3)*(Z3-Z0) &
+     & +( PVINTW(JROF,JLEV,1)*(Z15-Z05)&
+     &   +PVINTW(JROF,JLEV,2)*(Z25-Z05)&
+     &   +PVINTW(JROF,JLEV,3)*(Z35-Z05))*ZREDUC
 
   ENDDO
 ENDDO

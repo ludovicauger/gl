@@ -1,12 +1,25 @@
 !
-   SUBROUTINE RTTOV_SUBLAYER_AD(z1,z1_ad,z2,z2_ad,z3,z3_ad,x1,x1_ad,x2,x2_ad, &
-                       w1,w1_ad,w2,w2_ad,errorstatus)
+   SUBROUTINE RTTOV_SUBLAYER_AD( &
+        &   z1, &          ! in
+        &   z1_ad, &       ! inout
+        &   z2, &          ! in
+        &   z2_ad, &       ! inout
+        &   x1, &          ! in
+        &   x1_ad, &       ! inout
+        &   x2, &          ! in
+        &   x2_ad, &       ! inout
+        &   w1, &          ! out
+        &   w1_ad, &       ! inout
+        &   w2, &          ! out
+        &   w2_ad, &       ! inout
+        &   errorstatus &  ! inout
+        &   )
 !
 !-----------------------------------------------------------------------
 !     
 !     Description:
 !
-!     Adjoint of TL code (by A. Niels Bormann) for the segment of the 
+!     Adjoint of TL code (by Niels Bormann) for the segment of the 
 !     piecewise weighted averaging interpolator described in the next 
 !     paragraph.
 !
@@ -19,7 +32,7 @@
 !
 !         integral of f(x)=w(x)*t(x) from y1 to y2
 !
-!                                      = (f(y1)+f(y2))/2*abs(y2-y1)
+!                                      = (f(y1)+f(y2))/2*(y2-y1)
 !                                      = w(y1)*t(y1)+w(y2)*t(y2)
 !                                      = w1*t(x1)+w2*t(x2)
 !                                      = w1*t1+w2*t2
@@ -36,16 +49,17 @@
 !     History:
 !
 !     The original version of this routine (sublayer.f90) was developed
-!     and tested by Y.J. Rochon with contributions from L. Garand,
+!     and tested by Yves J. Rochon with contributions from L. Garand,
 !     D.S. Turner, and S. Polavarapu of the Atmospheric Science and
 !     Technology Directorate, Environment Canada (EC).
 !
 !     Copyright 2006, Environment Canada, All Rights Reserved.
 !
-!     Please send any improvements to any one of the above authors
-!     at firstname.lastname@ec.gc.ca (e.g yves.rochon@ec.gc.ca) and provide
-!     appropriate aknowledgement through referencing to the authors or
-!     the corresponding journal article (see above).
+!     Please provide appropriate acknowledgement through referencing 
+!     of the corresponding journal article (see above), and of the 
+!     RTTOV-9 Science and Validation Report (in preparation), available 
+!     from the NWP SAF website at
+!     http://www.metoffice.gov.uk/research/interproj/nwpsaf/rtm/rtm_rttov9.html
 !
 !     Version   Date        Comment
 !     -------   ----        -------
@@ -62,6 +76,9 @@
 !                           levels (lgradp option), Niels Bormann
 !     5         02/2008     Updating of header and comments segments.
 !                           (Y.J. Rochon, EC)
+!     6         04/2008     Commenting out of tests for zero values
+!                           done for speed optimisation (lines preceeded
+!                           by !!$). (D. Salmond and M. Hamrud, ECMWF)
 !
 !     Arguments: (reflects changes under item 4 above)
 !
@@ -72,8 +89,8 @@
 !                              (above or below z2)
 !     z2.......................Inner boundary of output domain half-layer
 !                              (position of reference output domain level)
-!     z3.......................Additional boundary completing the
-!                              the definition of output domain full layer
+!     z3.......................Calling routine only - here use z2
+!
 !     x1.......................Upper boundary of input domain layer (x1<x2)
 !     x2.......................Lower boundary from input domain layer
 !     w1_ad....................AD of weight assigned to variable at upper input level
@@ -83,7 +100,6 @@
 !     Output
 !     z1_ad....................AD of z1
 !     z2_ad................... AD of z1
-!     z3_ad....................AD of z3
 !     x1_ad....................AD of x1
 !     x2_ad....................AD of x2
 !     w1.......................Weight assigned to variable at upper input level
@@ -97,7 +113,7 @@
 !                              
 !     External functions and subroutines: None
 !
-!     Related calling routine: RTTOV_LAYERAVG
+!     Related calling routine: RTTOV_LAYERAVG_AD
 !     
 !     Assumptions:
 !     
@@ -116,7 +132,7 @@
 !
 !     3) The factor of 1/2 in
 !
-!                          (f(y1)+f(y2))/2*abs(y2-y1)
+!                          (f(y1)+f(y2))/2*(y2-y1)
 !                           = w(y1)*t(y1)+w(y2)*t(y2)
 !
 !     is omitted as normalization is performed in the calling routine
@@ -135,10 +151,10 @@
 
       IMPLICIT NONE
 !     
-! --- Subroutine arguments
+!     --- Subroutine arguments ---------------------
 !                              
-      REAL(Kind=jprb), INTENT(in)    :: z1,z2,z3
-      REAL(Kind=jprb), INTENT(inout) :: z1_ad,z2_ad,z3_ad
+      REAL(Kind=jprb), INTENT(in)    :: z1,z2
+      REAL(Kind=jprb), INTENT(inout) :: z1_ad,z2_ad
       REAL(Kind=jprb), INTENT(in)    :: x1,x2
       REAL(Kind=jprb), INTENT(inout) :: x1_ad,x2_ad
       REAL(Kind=jprb), INTENT(out)   :: w1,w2
@@ -147,9 +163,8 @@
 
 !INTF
 
-#include "rttov_errorreport.h"
 !     
-! --- Local scalars and arrays
+!     --- Local scalars and arrays -----------------
 !               
       REAL(Kind=jprb)    :: y1,y2,d,w10,w20,dz,dz_ad,dx,dy,dzd,dzd_ad
       REAL(Kind=jprb)    :: y1_ad,y2_ad, dx_ad, d_ad, dy_ad,dxd , dxd_ad
@@ -159,14 +174,15 @@
       Character (len=17) :: NameOfRoutine = 'rttov_sublayer_ad'
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-! --- Identify and set upper and lower boundaries of
-!     integration/averaging layers (y1 and y2)
+!     -------------------------------------------------
+!     1. Identify and set upper and lower boundaries of
+!        integration/averaging layers (y1 and y2)
+!     -------------------------------------------------
 !
 !     IF (LHOOK) CALL DR_HOOK('RTTOV_SUBLAYER_AD',0_jpim,ZHOOK_HANDLE)
       itop=0
       ibot=0
-
-      if (z1.lt.z3) then
+      if (z1.lt.z2) then
          y1=z1
          if (x1.gt.z1) then
             y1=x1
@@ -190,65 +206,52 @@
          endif
       endif
 !
-! --- Set weights for forward interpolator and linear model contribution to TLM
+!     ----------------------------------------------------------
+!     2. Set weights for linear interpolator contribution to TLM
+!     ----------------------------------------------------------
 !
-
       dy=y2-y1
       dz=z1-z2
 
       w1=y1
       w2=dy
 
-      if (dz == 0.0_JPRB) then
-!         write(6,*) 'RTTOV_SUBLAYER: ERROR: dz is <=0. dz = ',dz
-!         write(6,*) 'z1,z2,z3 = ',z1,z2,z3
-!         write(6,*) 'x1,x2    = ',x1,x2
-        errorstatus = errorstatus_fatal
-        Write( errMessage, '( "Sublayer error: dz is zero" )' )
-        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        Return
-      else
-         dzd=1.0_JPRB/dz
-      endif
+! Thickness of output layers all non-zero - divisor dz is positive 
+      dzd=1.0_JPRB/dz
 
       w10=(z1-y1)*dzd*dy
       w20=(z1-y2)*dzd*dy
 
       dx=(x2-x1)
-      if (dx == 0.0_JPRB) then
-!         write(6,*) 'RTTOV_SUBLAYER: ERROR: dx is <=0. dx = ',dx
-!         write(6,*) 'z1,z2,z3 = ',z1,z2,z3
-!         write(6,*) 'x1,x2    = ',x1,x2
-        errorstatus = errorstatus_fatal
-        Write( errMessage, '( "Sublayer error: dz is zero" )' )
-        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        Return
-      else
-         dxd=1.0_JPRB/dx
-      endif
-!
+
+! Thickness of input layers all non-zero - divisor dx is positive 
+      dxd=1.0_JPRB/dx
       d=(x2-z2)*dxd
-      if (z1.lt.z3.and.ibot.eq.0) then
+
+      if (z1.lt.z2.and.ibot.eq.0) then
          w1=w10+w20*d
          w2=w20*(1.0_JPRB-d)
-      else if (z1.gt.z3.and.itop.eq.0) then
+      else if (z1.gt.z2.and.itop.eq.0) then
          w2=w20+w10*(1.0_JPRB-d)
          w1=w10*d
       else
          w1=w10
          w2=w20
       end if
-
-! AD part
-
-      if (z1.lt.z3.and.ibot.eq.0) then
+!
+!     ------------------------------------------------------
+!     3. AD Part (for linearized contribution to non-linear 
+!                 interpolator component)
+!     ------------------------------------------------------
+!
+      if (z1.lt.z2.and.ibot.eq.0) then
          w20_ad = (1.0_JPRB-d) * w2_ad
          d_ad   = -w20         * w2_ad
 
          w10_ad =              w1_ad
          w20_ad = w20_ad + d * w1_ad
          d_ad   = d_ad + w20 * w1_ad
-      else if (z1.gt.z3.and.itop.eq.0) then
+      else if (z1.gt.z2.and.itop.eq.0) then
          w10_ad = d   * w1_ad
          d_ad   = w10 * w1_ad
 
@@ -296,7 +299,7 @@
       y1_ad = y1_ad - dy_ad
       dy_ad = 0.0_JPRB
 
-      if (z1.lt.z3) then
+      if (z1.lt.z2) then
          if (x2.lt.z2) then
             x2_ad = x2_ad + y2_ad
          else

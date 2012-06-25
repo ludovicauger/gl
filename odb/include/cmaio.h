@@ -251,6 +251,9 @@ FORTRAN_CALL void
 cma_set_perror_(const integer4 *onoff, integer4 *retcode);
 
 FORTRAN_CALL void
+cma_get_perror_(integer4 *retcode);
+
+FORTRAN_CALL void
 cma_is_externally_compressed_(const char *filename,
 			      const char *mode,
 			      integer4 *retcode,

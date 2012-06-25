@@ -2,7 +2,7 @@
 #include "magicwords.h"
 #include "cdrhook.h"
 
-PRIVATE const char vers[] = "v1.20-Sep-2007";
+PRIVATE const char vers[] = "v1.11-Jul-2008";
 PRIVATE const char date_str[] = __DATE__;
 PRIVATE const char time_str[] = __TIME__;
 
@@ -198,7 +198,7 @@ PRIVATE void
 fixenv(const char *name, const char *value)
 {
   char *env;
-  int len = strlen(name) + 1 + strlen(value) + 1;
+  int len = STRLEN(name) + 1 + STRLEN(value) + 1;
   ALLOC(env, len);
   sprintf(env,"%s=%s",name,value);
   /* fprintf(stderr,"fixenv: %s\n",env); */
@@ -436,7 +436,7 @@ ODB_fopen(const char *file, const char *mode, const char *srcfile, int srcline)
     int unit;
     int rc;
     
-    cma_open_(&unit, file, mode, &rc, strlen(file), strlen(mode));
+    cma_open_(&unit, file, mode, &rc, STRLEN(file), STRLEN(mode));
     if (rc == 1) fp = CMA_get_fp(&unit);
     
     if (!fp) {
@@ -473,7 +473,7 @@ write_symbol_map()
   if (!ddl_piped) {
     FILE *fpmap;
     char *map;
-    ALLOC(map, strlen(odb_outpath) + strlen(original_name) + 20);
+    ALLOC(map, STRLEN(odb_outpath) + STRLEN(original_name) + 20);
     sprintf(map,"%s/%s.lst",odb_outpath,original_name);
     if (verbose) fprintf(stderr,"Symbol output goes to file '%s'\n",map);
     fpmap = FOPEN(map, "w");
@@ -575,6 +575,9 @@ ODB_getenv()
 {
   char *p;
 
+  p = getenv("ODB98_DEBUG");
+  if (p && strequ(p,"1")) debug = 1;
+
   p = getenv("ODB_SYSPATH");
   if (p) {
     odb_syspath = STRDUP(p);
@@ -651,7 +654,7 @@ odb_warn(char *errormsg, int rc)
   extern int ODB_ncmds;
   extern char yytext[];
 
-  if (ODB_ncmds > 0 || strlen(yytext) > 0) {
+  if (ODB_ncmds > 0 || STRLEN(yytext) > 0) {
     extern int ODB_lineno;
     fprintf(stderr,"*** %s in \"%s\":%d near or before token '%s'\n",
 	    (rc == 0) ? "Warning" : "Error", 
@@ -727,7 +730,7 @@ Check_Env(int fixtoo, const char *prefix, const char *dbname, const char *idx)
     const char *short_name = prefix;
     int len;
 
-    len = strlen(prefix) + 1 + strlen(dbname) + 1;
+    len = STRLEN(prefix) + 1 + STRLEN(dbname) + 1;
     ALLOC(long_name, len);
     sprintf(long_name,"%s_%s", prefix, dbname);
     long_env = getenv(long_name);
@@ -767,7 +770,7 @@ Check_Empty_Tables(const char *dbname)
   delim_table_list = 0;
   if (dbname && empty_tables) {
     char *ddfile = NULL;
-    int len = strlen(dbname) + strlen(".dd") + 1;
+    int len = STRLEN(dbname) + STRLEN(".dd") + 1;
     ALLOC(ddfile,len);
     snprintf(ddfile,len,"%s.dd",dbname);
     if (!is_regular_file_(ddfile)) {
@@ -833,7 +836,7 @@ is_dummy_table(const char *name)
 }
 
 
-#define FLAGS "1:A:bB:cCdD:f:F:GhHiI:l:mO:o:q:rRsSU:uvVwz"
+#define FLAGS "1:A:bB:cCdD:f:F:GhHiI:l:mO:o:q:Q:rRsSU:uvVwz"
 #define USAGE \
   "Usage: %s\n" \
   "       [-c (compile_only)]\n" \
@@ -858,6 +861,7 @@ is_dummy_table(const char *name)
   "       [-z (dummy code for empty tables)]\n" \
   "       [-F[-]{0|1|2|3}]\n" \
   "       [-q 'sql_query']\n" \
+  "       [-Q sql_query_file]\n" \
   "       [-b (to bailout from column/table name spelling mistakes in SQLs)]\n" \
   "       [-B bailout_level_bitmap]\n" \
   "       [-u (do not use CREATE INDEX-indices)]\n" \
@@ -867,7 +871,7 @@ is_dummy_table(const char *name)
 
    -c               ! Compile only i.e. do not create shared objects (.so)
    -C               ! Check syntax of ddl/sql only, but don't create .o nor .so
-   -d               ! Debug mode
+   -d               ! Debug mode  (also activated via export ODB98_DEBUG=1)
    -h               ! Help me! Prints usage and exits
    -H               ! Insert Dr.Hook -calls
    -l odb_label     ! Change the default label otherwise determined from 
@@ -910,6 +914,8 @@ is_dummy_table(const char *name)
    -q 'sql_query'   ! Supply SQL-query via command line string; only one query possible
                     ! View name by default "myview", but an attempt to search 'create view' is also made
                     ! Implies -w. Useful when "piping" the .ddl_ i.e. with -F2 option
+   -Q sql_query_file! The same as -q 'sql_query', but the "sql_query" is read from the file "sql_query_file"
+                    ! This option was made available for long queries (Unix shell cmd line limit problems)
    -b               ! See discussion above ; search backwards for "bailout_level"
    -B bailout_level ! To supply specific OR'red bitmap as bailout_level
    -u               ! Opt out from using CREATE INDEX-indices (same as export ODB_USE_INDICES=0)
@@ -937,10 +943,13 @@ get_default_args(int *numargs, int *errflg)
   char *env = getenv("ODB_COMPILER_FLAGS");
 
   if (!env) {
+    if (debug) fprintf(stderr,"get_default_args: ODB_COMPILER_FLAGS not set; assuming '/dev/null'\n");
     /* To prevent further hanging */
     fixenv("ODB_COMPILER_FLAGS", "/dev/null");
     env = getenv("ODB_COMPILER_FLAGS");
   }
+
+  if (debug) fprintf(stderr,"get_default_args: ODB_COMPILER_FLAGS=%s\n",env?env:NIL);
 
   if (env) {
     FILE *fp = fopen(env,"r");
@@ -953,7 +962,7 @@ get_default_args(int *numargs, int *errflg)
 	if (*p == '-') nargs++;
       }
 
-      /* fprintf(stderr,"get_default_args: no. of args = %d\n",nargs); */
+      if (debug) fprintf(stderr,"get_default_args: no. of args = %d\n",nargs);
 
       if (nargs > 0) {
 	int j = 0;
@@ -971,17 +980,15 @@ get_default_args(int *numargs, int *errflg)
 
       fclose(fp);
 
-      /*
-      {
+      if (debug) {
 	int j;
 	for (j=0; j<nargs; j++) {
 	  fprintf(stderr,"get_default_args: args[%d] = '%s'\n",j,args[j]);
 	}
       }
-      */
     }
     else {
-      fprintf(stderr,"***Error: Unable to open file behind ODB_COMPILER_FLAGS=%s\n",env);
+      fprintf(stderr,"***Error: Unable to open file behind the ODB_COMPILER_FLAGS=%s\n",env);
       (*errflg)++;
     } /* if (fp) ... else ... */
   }
@@ -1004,7 +1011,7 @@ scan_include(FILE *fp, const char *target)
 	strnequ(p,"#include ",9) ||
 	strnequ(p,"#include\t",9)) {
       char *s;
-      int slen = strlen(target) + 5;
+      int slen = STRLEN(target) + 5;
       ALLOC(s,slen);
       sprintf(s,"%s.ddl",target);
       has_include = (strstr(s,p+8) != NULL);
@@ -1074,7 +1081,7 @@ ODB_addrel(const char *p, char separ)
 	/* if (j >= 0) master = STRDUP(slaves[j]); */
 	for (k=j+1; k<nslaves; k++) {
 	  char *x;
-	  int xlen = strlen(master) + 1 + strlen(slaves[k]) + 1;
+	  int xlen = STRLEN(master) + 1 + STRLEN(slaves[k]) + 1;
 	  ALLOC(x,xlen);
 	  sprintf(x,"%s%c%s",master,separ,slaves[k]);
 	  add_list(x);
@@ -1118,15 +1125,48 @@ PRIVATE void Compile(const char *cmd, int retry)
 PRIVATE void WriteQuery(FILE *fp, const char *s)
 {
   if (fp && s) {
+    char quote = 0;
     while (*s) {
       char ch = *s++;
-      if (isprint(ch)) {
+      if (isspace(ch) || isprint(ch)) {
 	ODB_fprintf(fp, "%c", ch);
-	if (ch == ';') ODB_fprintf(fp,"\n");
+	if (quote && quote == ch) quote = 0;
+	else if (!quote) {
+	  if (ch == ';') ODB_fprintf(fp,"\n");
+	  else if (ch == '\'' || ch == '"') quote = ch;
+	}
       }
     }
     ODB_fprintf(fp, " ;\n");
   }
+}
+
+PRIVATE char *Slurp(const char *path)
+{
+  extern int IOgetsize(const char *path, int *filesize, int *blksize);
+  int filesize = 0;
+  int rc = IOgetsize(path, &filesize, NULL);
+  char *s = NULL;
+  if (rc == 0 && filesize > 0) {
+    FILE *fp = fopen(path,"r");
+    if (fp) {
+      ALLOC(s, filesize+20);
+      rc = fread(s, sizeof(*s), filesize, fp); /* slurp!! */
+      if (rc == filesize) { /* Success */
+	s[filesize] = '\0'; 
+	strcat(s," ;\n");
+      }
+      else FREE(s); /* Failure */
+      fclose(fp);
+    }
+  }
+  if (!s) {
+    fprintf(stderr,"***Error: Unable to inline non-existent (or empty) ODB/SQL-file '%s'\n",
+	    path ? path : NIL);
+    RAISE(SIGABRT);
+    _exit(1);
+  }
+  return s;
 }
 
 int
@@ -1361,6 +1401,14 @@ main(int cmdline_argc, char *cmdline_argv[])
       strcat(ARGH,sql_query);
       strcat(ARGH,"'");
       break;
+    case 'Q':
+      views_only = 1;
+      strcat(ARGH,"\n\t -w");
+      FREE(sql_query);
+      sql_query = Slurp(optarg);
+      strcat(ARGH,"\n\t -Q");
+      strcat(ARGH,optarg);
+      break;
     case 'r':
       readonly_mode = 1;
       strcat(ARGH,"\n\t -r");
@@ -1426,10 +1474,10 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    date_str, time_str,
 	    system_name);
 #ifdef SERIOUS
-    fprintf(stderr,"Copyright (c) 1998-2007 ECMWF. All Rights Reserved. ");
-    fprintf(stderr,"Contact author: sami.saarinen@ecmwf.int\n");
+    fprintf(stderr,"Copyright (c) 1998-2008 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Contact author: sami.saarinen@inbox.com\n");
 #else
-    fprintf(stderr,"Copyleft (l) 1998-2007 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
+    fprintf(stderr,"Copyleft (l) 1998-2008 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
     fprintf(stderr,"Ghost author: Les Moore.\n");
 #endif
   }
@@ -1464,12 +1512,22 @@ main(int cmdline_argc, char *cmdline_argv[])
       FILE *fp_in = NULL;
       FILE *fp_out = NULL;
       char *env = getenv("TMPDIR");
-      char *ODBSQL_tmp_file = 
-	env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
-      int len = strlen(ODBSQL_tmp_file) + 20;
-      int pid = (int)getpid();
-      ALLOC(tmp_file,len);
-      snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+      char *viewname = getenv("ODB98_VIEWNAME");
+      if (viewname) {
+	char *ODBSQL_tmp_file = 
+	  env ? "$TMPDIR/%s.sql" : "./%s.sql";
+	int len = STRLEN(ODBSQL_tmp_file) + STRLEN(viewname) + 1;
+	ALLOC(tmp_file,len);
+	snprintf(tmp_file,len,ODBSQL_tmp_file,viewname);
+      }
+      else {
+	char *ODBSQL_tmp_file = 
+	  env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
+	int len = STRLEN(ODBSQL_tmp_file) + 20;
+	int pid = (int)getpid();
+	ALLOC(tmp_file,len);
+	snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+      }
       fp_out = FOPEN(tmp_file,"w");
       WriteQuery(fp_out, sql_query);
       FCLOSE(fp_out);
@@ -1496,15 +1554,25 @@ main(int cmdline_argc, char *cmdline_argv[])
     FREE(arg);
   }
   else if (argc > optind || sql_query) {
-    /* More than one file supplied or -q -option to supply the query was given */
+    /* More than one file supplied or -q -option (or -Q) to supply the query was given */
     FILE *fp_out = NULL;
     char *env = getenv("TMPDIR");
-    char *ODBSQL_tmp_file = 
-      env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
-    int len = strlen(ODBSQL_tmp_file) + 20;
-    int pid = (int)getpid();
-    ALLOC(tmp_file,len);
-    snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+    char *viewname = getenv("ODB98_VIEWNAME");
+    if (viewname) {
+      char *ODBSQL_tmp_file = 
+	env ? "$TMPDIR/%s.sql" : "./%s.sql";
+      int len = STRLEN(ODBSQL_tmp_file) + STRLEN(viewname) + 1;
+      ALLOC(tmp_file,len);
+      snprintf(tmp_file,len,ODBSQL_tmp_file,viewname);
+    }
+    else {
+      char *ODBSQL_tmp_file = 
+	env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
+      int len = STRLEN(ODBSQL_tmp_file) + 20;
+      int pid = (int)getpid();
+      ALLOC(tmp_file,len);
+      snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+    }
     fp_out = FOPEN(tmp_file,"w");
     if (sql_query) {
       WriteQuery(fp_out, sql_query);
@@ -1513,7 +1581,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       for ( ; optind < argc; optind++) {
 	char *sqlfile = argv[optind];
 	/* fprintf(fp_out,"#include \"%s\"\n",sqlfile); */
-	if (ODB_copyfile(fp_out, sqlfile, NULL, NULL, 0) <= 0) {
+	if (ODB_copyfile(fp_out, sqlfile, NULL, NULL, 0, 1) <= 0) {
 	  fprintf(stderr,
 		  "***Error: Problems including SQL-file='%s' into tmp_file='%s'\n", 
 		  sqlfile, tmp_file);
@@ -1531,9 +1599,9 @@ main(int cmdline_argc, char *cmdline_argv[])
        Reason: Enable more relaxed input of KEYWORDs (say, in lowercase) */
     char *cmd;
     char *newfile;
-    ALLOC(newfile,strlen(odb_source) + 100);
+    ALLOC(newfile,STRLEN(odb_source) + 100);
     sprintf(newfile,"%s__%d",odb_source,getpid());
-    ALLOC(cmd,strlen(filter_cmd) + strlen(odb_source) + strlen(newfile) + 10);
+    ALLOC(cmd,STRLEN(filter_cmd) + STRLEN(odb_source) + STRLEN(newfile) + 10);
     sprintf(cmd,"%s < %s > %s", filter_cmd, odb_source, newfile);
     system(cmd);
     if (tmp_file) remove_file_(tmp_file);
@@ -1568,7 +1636,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     }
 
     /* check for "ddl_" suffix ; do not allow such file for input */
-    len = strlen(odb_source);
+    len = STRLEN(odb_source);
     if (len >= 5) {
       if (strequ(&odb_source[len-5], ".ddl_")) {
 	fprintf(stderr, 
@@ -1591,7 +1659,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   p = strchr(odb_label,'.');
   if (p) *p = '\0';
-  ALLOC(p, strlen(odb_label) + 3);
+  ALLOC(p, STRLEN(odb_label) + 3);
   sprintf(p, "%s.c", odb_label);
 
   /* Make sure env-variable ODB_SRCPATH_<dbname>/ODB_SRCPATH is available */
@@ -1615,7 +1683,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     fpsrc_file = views_only ? STRDUP("stdin") : STRDUP("stdout");
   }
   else {
-    int len = strlen(odb_outpath) + strlen(odb_label) + 7 + 1;
+    int len = STRLEN(odb_outpath) + STRLEN(odb_label) + 7 + 1;
     ALLOC(fpsrc_file, len);
     snprintf(fpsrc_file, len, "%s/%s.ddl_", odb_outpath, odb_label);
   }
@@ -1630,7 +1698,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       if (!ddl_piped) {
 	if (!is_regular_file_(fpsrc_file)) {
 	  /* Trying "odb_syspath" instead of "odb_outpath" */
-	  int len = strlen(odb_syspath) + strlen(odb_label) + 7 + 1;
+	  int len = STRLEN(odb_syspath) + STRLEN(odb_label) + 7 + 1;
 	  FREE(fpsrc_file);
 	  ALLOC(fpsrc_file, len);
 	  snprintf(fpsrc_file, len, "%s/%s.ddl_", odb_syspath, odb_label);
@@ -1745,7 +1813,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     if (views_only) {
       char *dso_file = NULL;
       Boolean found = 0;
-      ALLOC(dbase_object, strlen(odb_label) + 4);
+      ALLOC(dbase_object, STRLEN(odb_label) + 4);
       sprintf(dbase_object,"%s.so",odb_label);
       found = is_regular_file_(dbase_object);
       if (!found) {
@@ -1761,7 +1829,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    char *t = STRDUP(token);
 	    char *tcolon = strchr(t,':');
 	    if (tcolon) *tcolon = '\0';
-	    ALLOC(dso_file, strlen(t) + strlen(odb_label) + 5);
+	    ALLOC(dso_file, STRLEN(t) + STRLEN(odb_label) + 5);
 	    sprintf(dso_file,"%s/%s.so",t,odb_label);
 	    FREE(t);
 	    found = is_regular_file_(dso_file);
@@ -1804,20 +1872,20 @@ main(int cmdline_argc, char *cmdline_argv[])
       char *file = flist->filename;
       char *c_file, *o_file, *so_file;
 
-      ALLOC(c_file, strlen(file) + 3);
+      ALLOC(c_file, STRLEN(file) + 3);
       sprintf(c_file, "%s.c", file);
 
-      ALLOC(o_file, strlen(file) + 3);
+      ALLOC(o_file, STRLEN(file) + 3);
       sprintf(o_file, "%s.o", file);
 
-      ALLOC(so_file, strlen(file) + 4);
+      ALLOC(so_file, STRLEN(file) + 4);
       sprintf(so_file, "%s.so", file);
 
       /* if (verbose) */ fprintf(stderr,"Compiling '%s' ...\n",c_file);
 
       ALLOC(cmd, 
-	    strlen(Pwd) + strlen(o_file) + 
-	    strlen(odb_cc) + strlen(odb_syspath) + strlen(c_file) + 
+	    STRLEN(Pwd) + STRLEN(o_file) + 
+	    STRLEN(odb_cc) + STRLEN(odb_syspath) + STRLEN(c_file) + 
 	    500);
 
       sprintf(cmd,
@@ -1862,9 +1930,9 @@ main(int cmdline_argc, char *cmdline_argv[])
       if (!errflg && create_so && flist->create_so) {
 	char *dobj = NULL;
 
-	if (strlen(dbase_object) == 0) {
+	if (STRLEN(dbase_object) == 0) {
 	  FREE(dbase_object);
-	  ALLOC(dbase_object, strlen(odb_label) + 4);
+	  ALLOC(dbase_object, STRLEN(odb_label) + 4);
 	  sprintf(dbase_object,"%s.so",odb_label);
 	}
 
@@ -1876,10 +1944,10 @@ main(int cmdline_argc, char *cmdline_argv[])
 	}
 
 	ALLOC(cmd, 
-	      strlen(so_file) + 
-	      strlen(odb_ld) + strlen(o_file) + 
-	      strlen(so_file) + strlen(odb_libs) +
-	      strlen(dobj) +
+	      STRLEN(so_file) + 
+	      STRLEN(odb_ld) + STRLEN(o_file) + 
+	      STRLEN(so_file) + STRLEN(odb_libs) +
+	      STRLEN(dobj) +
 	      50);
 
 	sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;\n\t%s %s %s -o %s %s",
@@ -1903,8 +1971,8 @@ main(int cmdline_argc, char *cmdline_argv[])
 
       if (!errflg && create_so && !flist->create_so && o_file) {
 	char *s = NULL;
-	int slen = strlen(o_file) + 1;
-	if (table_obj_stack) slen += strlen(table_obj_stack) + 1;
+	int slen = STRLEN(o_file) + 1;
+	if (table_obj_stack) slen += STRLEN(table_obj_stack) + 1;
 	ALLOC(s,slen);
 	if (table_obj_stack) {
 	  sprintf(s,"%s %s",table_obj_stack,o_file);

@@ -547,6 +547,46 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_AD',0_jpim,ZHOOK_HANDLE)
                      & coef%co2(lev,chan,1:5) * opticaldepth_ad(lev,j) 
           enddo
 
+        else if(chanx>=690.5.and.chanx<=1100)then
+
+          Do lev=nlevels, 1, -1
+            predictors_ad % co2(9,lev,prof)=predictors_ad % co2(9,lev,prof)               +   &
+                                   coef%co2(lev,chan,9)*opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(8,lev,prof)=predictors_ad % co2(8,lev,prof)               +   &
+                                   coef%co2(lev,chan,8)*opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(7,lev,prof)=predictors_ad % co2(7,lev,prof)               +   &
+                                   coef%co2(lev,chan,7)*2 * predictors % co2(7,lev,prof)  *   &
+                                   opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(6,lev,prof)=predictors_ad % co2(6,lev,prof)               +   &
+                                   coef%co2(lev,chan,6)*2 * predictors % co2(6,lev,prof)  *   &
+                                   opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(5,lev,prof)=predictors_ad % co2(5,lev,prof)               +   &
+                                   coef%co2(lev,chan,5)*opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(3,lev,prof)=predictors_ad % co2(3,lev,prof)               +   &
+                                   coef%co2(lev,chan,4)*2 *predictors % co2(3,lev,prof)   *   &
+                                   opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(5,lev,prof)=predictors_ad % co2(5,lev,prof)               +   &
+                                   coef%co2(lev,chan,3)*predictors % co2(6,lev,prof)**2   *   &
+                                   opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(6,lev,prof)=predictors_ad % co2(6,lev,prof)               +   &
+                                   coef%co2(lev,chan,3) *2*predictors % co2(6,lev,prof)   *   &
+                                   predictors % co2(5,lev,prof)*opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(2,lev,prof)=predictors_ad % co2(2,lev,prof)               +   &
+                                   coef%co2(lev,chan,2)*opticaldepth_ad(lev,j)
+
+            predictors_ad % co2(1,lev,prof)=predictors_ad % co2(1,lev,prof)               +   &
+                                   coef%co2(lev,chan,1)*opticaldepth_ad(lev,j)
+
+          enddo
+
         
         else
          Do lev=nlevels, 1, -1

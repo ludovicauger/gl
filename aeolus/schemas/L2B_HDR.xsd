@@ -19,45 +19,34 @@
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:fh="http://www.esa.int/schemas/ae/FixedHeader"
-           xmlns:mph="http://www.esa.int/schemas/ae/MainProductHeader"
-           xmlns:l2bsph="http://www.esa.int/schemas/ae/L2B_SPH"
-           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.32"
+           xmlns:l2bhdr="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.40"
+           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.40"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
-<!-- note that this namespace is only indirectly used here, but it seems
-     required to import it anyway -->
-<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
-           schemaLocation="EE_DataTypes.xsd"/>
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
 
 <!-- include the schema definition for the DataSetDescriptor -->
-<!-- note that this namespace is only indirectly used here, but it seems
-     required to import it anyway -->
-<xs:import namespace="http://www.esa.int/schemas/ae/DataSetDescriptor"
-           schemaLocation="DataSetDescriptor.xsd"/>
+<xs:include schemaLocation="DataSetDescriptor.xsd"/>
 
 <!-- include the schema definition for the FixedProductHeader -->
-<xs:import namespace="http://www.esa.int/schemas/ae/FixedHeader"
-           schemaLocation="FixedHeader.xsd"/>
+<xs:include schemaLocation="FixedHeader.xsd"/>
 
 <!-- include the schema definition for the MainProductHeader -->
-<xs:import namespace="http://www.esa.int/schemas/ae/MainProductHeader"
-           schemaLocation="MainProductHeader.xsd"/>
+<xs:include schemaLocation="MainProductHeader.xsd"/>
 
 <!-- include the schema definition for the SpecificProductHeader -->
-<xs:import namespace="http://www.esa.int/schemas/ae/L2B_SPH"
-           schemaLocation="L2B_SpecificProductHeader.xsd"/>
+<xs:include schemaLocation="L2B_SpecificProductHeader.xsd"/>
 
 <xs:element name="Earth_Explorer_Header">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="fh:Fixed_Header"/>
+      <xs:element ref="l2bhdr:Fixed_Header"/>
       <xs:element name="Variable_Header">
         <xs:complexType>
           <xs:sequence>
-            <xs:element ref="mph:Main_Product_Header"/>
-            <xs:element ref="l2bsph:Specific_Product_Header"/>
+            <xs:element ref="l2bhdr:Main_Product_Header"/>
+            <xs:element ref="l2bhdr:Specific_Product_Header"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element> <!-- "Variable_Header" -->

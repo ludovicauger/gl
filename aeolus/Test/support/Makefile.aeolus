@@ -4,8 +4,16 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 23-Mar-2007                          #
 #------------------------------------------------------#
+
+#---------------------------------------------------------------------#
+#    Modifications:                                                   #
+#    07-Nov-2008 J. de Kloe added use of template for creation of the #
+#                           file  testoutput.TestNumerics.expected    #
+#    06-Jan-2009 J. de Kloe little bug fix in sed regular expression  #
+#    27-Jan-2009 J. de Kloe added some remarks on not tested modules  #
+#                                                                     #
+#---------------------------------------------------------------------#
 
 # implemented tests:
 # run the test executables in this directory
@@ -38,6 +46,22 @@ EXECUTABLE12= TestLogging
 EXECUTABLE13= TestProfileInterpolate
 EXECUTABLE14= TestLatLonHandling
 
+# these 2 modules are only used by the gnuplotmodule for now
+# so they are not yet being tested in the automatic test suite.
+# If we find wider use for them tests will be added.
+#test_binning_1D
+#TestTempFileHandling
+
+# these 2 modules should NOT BE TESTED in the automatic test suite
+# because they depend on the presence of the gnuplot program
+# (preferably version 4.0 or above, it might work with older versions
+#  but I did not test that).
+# If you have gnuplot installed (i.e. if you get a proper version number
+# when you execute the command "gnuplot -V") then you might try to execute
+# the next two test programs manually:
+#../../support/TestGnuPlotModule
+#../../support/TestGnuPlotModule2
+
 TESTNAME12 = $(EXECUTABLE12)
 TESTNAME13 = $(EXECUTABLE13)
 TESTNAME14 = $(EXECUTABLE14)
@@ -69,6 +93,9 @@ TESTOUTPUT11        = testoutput.$(EXECUTABLE11)
 
 TESTINPUT10         = testinput.$(EXECUTABLE10)
 
+OUTPUTFILE6         = testoutput.system_cmd
+EXPECTEDOUTPUTFILE6 = $(OUTPUTFILE6).expected
+
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
@@ -89,7 +116,8 @@ TEST2 = test2.done
 TEST3 = test3.done
 TEST4 = test4.done
 TEST5 = test5.done
-TEST6 = test6.done
+TEST6a = test6a.done
+TEST6b = test6b.done
 TEST7 = test7.done
 TEST8 = test8.done
 TEST9 = test9.done
@@ -99,7 +127,7 @@ TEST12= test12.done
 TEST13= test13.done
 TEST14= test14.done
 
-all: $(TEST1) $(TEST2) $(TEST3) $(TEST4)  $(TEST5)  $(TEST6) \
+all: $(TEST1) $(TEST2) $(TEST3) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b) \
      $(TEST7)  $(TEST8)  $(TEST9) $(TEST10) $(TEST11) $(TEST12) \
      $(TEST13) $(TEST14)
 
@@ -114,32 +142,35 @@ $(TEST2): $(TESTOUTPUT2)
               touch $(TEST2)
 # a special trick with sed is needed for ifort, since the device
 # numbers seem to change after every compilation, which makes
-# comparing a bit awkward. (also sometimes this numbers seems to have
+# comparing a bit awkward. (also sometimes this number seems to have
 # 2 digits, and sometimes 3 digits.
 $(TEST3): $(TESTOUTPUT3)
-	@-cat $(TESTOUTPUT3) | sed "s/dev\/pts\/.../dev\/pts\/xx/g" \
-                             | sed "s/dev\/pts\/../dev\/pts\/xx/g"  \
-                             | sed "s/dev\/pts\/./dev\/pts\/xx/g" > \
+	@-cat $(TESTOUTPUT3) | sed "s/dev\/pts\/[0-9]\{1,3\}/dev\/pts\/xx/g">\
             $(TESTOUTPUT3).tmp
 	@-../compare_result $(TESTOUTPUT3).tmp \
                $(EXPECTEDTESTOUTPUT3).$(OSNAME)_$(F90) 3; touch $(TEST3)
-$(TEST4): $(TESTOUTPUT4)
-	@-../compare_result_reals $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4) 4; \
+$(TEST4): $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4)
+	@-../compare_result_reals $(TESTOUTPUT4) \
+              $(EXPECTEDTESTOUTPUT4) 4; \
               touch $(TEST4)
 # I use our own difftool in test5 because the ifort compiler introduces
 # unexpected linebreak, which the normal diff command cannot handle
 $(TEST5): $(TESTOUTPUT5)
 	@-../compare_result_reals $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; \
               touch $(TEST5)
-$(TEST6): $(TESTOUTPUT6)
+$(TEST6a): $(TESTOUTPUT6)
 	@cat $(TESTOUTPUT6)         | \
              grep -v pid | grep -v hostname > $(TESTOUTPUT6).tmp
 	@../check_datafile_exists $(EXPECTEDTESTOUTPUT6)
 	@cat $(EXPECTEDTESTOUTPUT6) | \
              grep -v pid | grep -v hostname > $(EXPECTEDTESTOUTPUT6).tmp
 
-	@-../compare_result $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp 6; \
-              touch $(TEST6)
+	@-../compare_result $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp 6a; \
+              touch $(TEST6a)
+$(TEST6b): $(OUTPUTFILE6)
+	@../check_datafile_exists $(OUTPUTFILE6)
+	@-../compare_result $(OUTPUTFILE6) $(EXPECTEDOUTPUTFILE6) 6b; \
+              touch $(TEST6b)
 $(TEST7): $(TESTOUTPUT7)
 	@-../compare_result_reals $(TESTOUTPUT7) $(EXPECTEDTESTOUTPUT7) 7; \
               touch $(TEST7)
@@ -153,7 +184,7 @@ $(TEST10): $(TESTOUTPUT10)
 	@-../compare_result $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
               touch $(TEST10)
 $(TEST11): $(TESTOUTPUT11)
-	@-../compare_result $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
+	@-../compare_result_reals $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
               touch $(TEST11)
 
 # for test 12 I switched to using the Makefile.TestOneExecutable script
@@ -201,7 +232,7 @@ $(TESTOUTPUT4): $(EXECUTABLE4)
 	@-./$(EXECUTABLE4) > $(TESTOUTPUT4)
 $(TESTOUTPUT5): $(EXECUTABLE5)
 	@-./$(EXECUTABLE5) > $(TESTOUTPUT5)
-$(TESTOUTPUT6): $(EXECUTABLE6)
+$(TESTOUTPUT6) $(OUTPUTFILE6): $(EXECUTABLE6)
 	@-./$(EXECUTABLE6) > $(TESTOUTPUT6)
 $(TESTOUTPUT7): $(EXECUTABLE7)
 	@-./$(EXECUTABLE7) > $(TESTOUTPUT7)
@@ -266,6 +297,15 @@ $(DATAFILE6b):
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6b) $(DATAFILE6b)
 
 #--------------------------------------------------------------------
+# create the expected output for test 4 by modifying the template
+# and filling in some markers, depending on which compiler/machine
+# we are currently on
+#--------------------------------------------------------------------
+$(EXPECTEDTESTOUTPUT4): testoutput.TestNumerics.expected.template
+	chmod u+x ./CreateTestNumericsExpected.sc
+	./CreateTestNumericsExpected.sc
+
+#--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
@@ -280,7 +320,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp
 	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)  $(TEST3)
-	@$(RM) $(RMFLAGS) $(TEST4)  $(TEST5)  $(TEST6)
+	@$(RM) $(RMFLAGS) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b)
 	@$(RM) $(RMFLAGS) $(TEST7)  $(TEST8)  $(TEST9)
 	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)
@@ -292,7 +332,12 @@ clean:
 	@$(RM) $(RMFLAGS) $(DATAFILE6a)
 	@$(RM) $(RMFLAGS) $(DATAFILE6b)
 	@$(RM) $(RMFLAGS) $(DATAFILE3a)
-	@$(RM) $(RMFLAGS) *.tmp
+	@$(RM) $(RMFLAGS) $(EXPECTEDTESTOUTPUT4)
+	@$(RM) $(RMFLAGS) $(OUTPUTFILE6)
+	@$(RM) $(RMFLAGS) *.tmp 
+	@$(RM) $(RMFLAGS) testprofile.dat testprofile2.dat
+	@$(RM) $(RMFLAGS) TestLogFile.txt dummy.txt
+
 # for test 12-14 I switched to using the Makefile.TestOneExecutable script
 	@-make -k -f ../Makefile.TestOneExecutable clean \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE12) \

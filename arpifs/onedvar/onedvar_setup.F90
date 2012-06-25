@@ -20,6 +20,7 @@ subroutine onedvar_setup (knproc, kmyproc, kerror, kfile_id, &
 !     C. O'Dell   13-Oct-2006  Clean-up of all-sensor extension
 !     C. O'Dell   15-Jan-2007  Finalize changes for multiple sensors
 !     A. Geer     12-Nov-2007  Relax FG departure limits; make channel dependent
+!     A. Geer      7-May-2009  Hack for SSMIS mie table missing channels 21-24
 
 !**** Modules
 use yomlun    , only: nulout, nulnam, nulerr
@@ -29,7 +30,7 @@ use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook,   dr_hook
 
 use yomonedvar, only: rlimit_rr, rlimit_sf, rlimit_err, &
-  & rlimit_inc, rlimit_ls, rlimit_lat, rlimit_sd, &
+  & rlimit_inc, rlimit_ls, rlimit_lat_1dv, rlimit_sd_1dv, &
   & ran_err, lerain_anerr, lerain_lintest, &
   & onedvar_id, n_satsens, stream1d_num, stream1d_mode, &
   & stream1d_active, stream1d_passive, lerain_lb, lerain_clearsky, rsig_uv10, &
@@ -86,8 +87,8 @@ rlimit_sf         = 0.3_jprb
 rlimit_an_dep     = 1.0_JPRB
 rlimit_inc        = 0.2_JPRB
 rlimit_ls         = 0.01_JPRB
-rlimit_lat        = 0.85_JPRB
-rlimit_sd         = 1.0e+05
+rlimit_lat_1dv    = 0.85_JPRB
+rlimit_sd_1dv     = 1.0e+05
 rlimit_err        = 50.0_JPRB
 rconvergence      = 0.01_JPRB
 repsg_max         = 0.1_JPRB
@@ -117,8 +118,8 @@ write (nulout,*) ' Snow fraction limit:        ', rlimit_sf
 write (nulout,*) ' AN scaled dep. growth limit:', rlimit_an_dep                                   
 write (nulout,*) ' Rel. TCWV increment limit:  ', rlimit_inc                   
 write (nulout,*) ' L/S fraction limit:         ', rlimit_ls                    
-write (nulout,*) ' Latitude limit:             ', rlimit_lat
-write (nulout,*) ' OBS/Grid max. distance:     ', rlimit_sd  
+write (nulout,*) ' Latitude limit:             ', rlimit_lat_1dv
+write (nulout,*) ' OBS/Grid max. distance:     ', rlimit_sd_1dv
 write (nulout,*) ' Convergence target:         ', rconvergence 
 write (nulout,*) ' Convergence limit:          ', repsg_max
 write (nulout,*) ' Maximum observation error   ', rlimit_err
@@ -185,6 +186,14 @@ do isatsens = 1, n_satsens
         
       endif
      
+      if (ksensor(jsatsens) == 10) then
+      
+        ! The last 4 channels on SSMIS, at 60.792GHz, are not included in 
+        ! the RTTOV-9 Mie tables, so we must avoid using them.
+        onedvar_id (insens) % nchannels = 20 
+        
+      endif
+
     endif 
       
     if (llsensfound) exit

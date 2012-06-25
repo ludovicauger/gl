@@ -18,12 +18,12 @@ INTEGER (KIND=JPIM), PARAMETER :: ISEARCH  = 1 ! modes of SCANBUFR operation
 INTEGER (KIND=JPIM), PARAMETER :: ICOPY    = 2 ! modes of SCANBUFR operation
 
 TYPE YLOC_INFO   ! Where to find geolocation info for an observation in the BUFR file 
-  INTEGER (KIND=JPIM) :: LAT, LON, YR, MON, DAY, HR, MIN      
+  INTEGER (KIND=JPIM) :: LAT, LON, YR, MON, DAY, HR, MIN, SEC      
 END TYPE 
 
 TYPE YGEO   ! Geolocation info 
   REAL    (KIND=JPRB) :: ZLAT, ZLON
-  INTEGER (KIND=JPIM) :: IYEAR, IMONTH, IDAY, IHOUR, IMINUTE      
+  INTEGER (KIND=JPIM) :: IYEAR, IMONTH, IDAY, IHOUR, IMINUTE, ISECOND      
 END TYPE 
 
 END MODULE 

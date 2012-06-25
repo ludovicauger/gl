@@ -87,8 +87,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       INTEGER(KIND=JPIM) :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
       INTEGER(KIND=JPIM) :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX ,EXT
 
-      INTEGER(KIND=JPIM) :: IGENC
-
+      INTEGER(KIND=JPIM) :: IGENC, NGENC_REJ
+      INTEGER(KIND=JPIM) :: IGENC_REJ(50)
       
       REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
@@ -154,6 +154,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       eps=10.E-10
       n=0
       ict=0
+      NGENC_REJ = 0
 !
 
 !* OPEN FILE CONTAINING ORIGINAL BUFR DATA.
@@ -274,6 +275,12 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
         VALUES((IK-1)*KEL+8) = 4
         ISSI = 4
       ENDIF
+ 
+      ! Make sure NOAA-19 MHS is coded as MHS not AMSU-B
+      IF(ISSI == 4 .AND. ISAT == 223)THEN    
+        VALUES((IK-1)*KEL+8) = 11            
+        ISSI = 11
+      ENDIF
 
       IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+19)) )
       IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+19)) )
@@ -282,8 +289,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+12)) )
       IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+12)) )
       XZEN= VALUES((IK-1)*KEL+25)
-      XZEN= min(1000._JPRB,VALUES((IK-1)*KEL+25)) 
-      XZEN= max(  -1._JPRB,VALUES((IK-1)*KEL+25)) 
+      XZEN= min(1000._JPRB,XZEN) 
+      XZEN= max(-1000._JPRB,XZEN) 
       XALT= VALUES((IK-1)*KEL+24)
       LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+11)) )
       LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+11)) )
@@ -293,7 +300,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
          XLON.GT.180. .OR. XLON.LT.-180. .OR.&
          IFOV.GT. 90  .OR. IFOV.LT. -90  .OR.&
-         XZEN.GT. 65  .OR. XZEN.LT. -65  .OR.&
+         XZEN.GT. 65  .OR. XZEN.LT.   0  .OR.&
          LINE.GT.100000 .OR. LINE.LT.0) THEN
          PRINT*,'REJECTING:',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
  
@@ -304,6 +311,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       IF(ALL(IGENC /= (/ 2,    & ! Melbourne
                         34,    & ! Tokio
                      38,39,    & ! Beijing
+                        40,    & ! Seoul
                         69,    & ! Wellington
                         74,    & ! Met.Office
                         98,    & ! ECMWF
@@ -311,7 +319,21 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
                        160,    & ! NESDIS
                        254  /) & ! EUMETSAT
          ))THEN
-         PRINT*,'REJECTING centre:',IGENC
+         IF(NGENC_REJ > 0)THEN
+           IF(ALL( IGENC /= IGENC_REJ(1:NGENC_REJ) )) THEN
+             NGENC_REJ = NGENC_REJ + 1
+             IF( NGENC_REJ <= SIZE(IGENC_REJ) ) THEN
+               IGENC_REJ(NGENC_REJ) = IGENC
+             ELSE
+               NGENC_REJ = NGENC_REJ - 1
+             ENDIF
+             PRINT*,'REJECTING centre:',IGENC
+           ENDIF
+         ELSE
+           NGENC_REJ = 1
+           IGENC_REJ(NGENC_REJ) = IGENC
+           PRINT*,'REJECTING centre:',IGENC
+         ENDIF
          ISSI=999
       ENDIF
 
@@ -331,8 +353,6 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
              + VALUES((IK-1)*KEL+18)* 100. + VALUES((IK-1)*KEL+19)
 
 !  fix of bad bufr data chan position
-
-
 
       IF(VALUES((IK-1)*KEL+7) == 784 .and. VALUES((IK-1)*KEL+8).eq.3) THEN
 

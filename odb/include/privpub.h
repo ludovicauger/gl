@@ -83,19 +83,22 @@ extern int ODB_fprintf(FILE *fp, const char *format, ...);
 #define STRLEN(x)  (((const char *)(x)) ? strlen(x) : 0)
 
 #define _POOLNO  "$pool#"
+#define _NPOOLS  "$npools#"
+#define _NTABLES "$ntables#"
 #define _UNIQNUM "$uniq#"
 #define _ROWNUM  "$row#"
 #define _COLNUM  "$col#"
 #define _NROWS   "$nrows#"
 #define _NCOLS   "$ncols#"
 
+#define IS_BSNUM(s)  ((s) && *(s) == '\\' && STRLEN(s) >= 2 && isdigit((s)[1]))
 #define IS_HASH(s)   ((s) && *(s) == '#')
 #define IS_DOLLAR(s) ((s) && *(s) == '$')
 #define IS_TABLE(s) ((s) && (s)[0] == '@')
 
 #define IS_POOLNO(s) ((s) && (((s)[0] == '$' && (s)[1] == '#')|| strequ(s,_POOLNO)))
 #define IS_(sym,s) strequ(s,_##sym)
-#define IS_USDHASH(s) (STRLEN(s) > 0 && (s)[0] == '$' && (s)[STRLEN(s)-1] == '#')
+#define IS_USDHASH(s) ((s) && (s)[0] == '$' && (s)[STRLEN(s)-1] == '#')
 #define IS_USDDOTHASH(s) (IS_USDHASH(s) && strchr(s,'.') && (strchr(s,'.') == strrchr(s,'.')))
 
 static const char ODB_OFFSET_CHAR[] = "#";
@@ -179,6 +182,10 @@ get_thread_id_(); /* From "ifsaux/utilities/get_thread_id.F90" */
 /* Static number of threads allocated i.e. $OMP_NUM_THREADS */
 extern int
 get_max_threads_(); /* From "ifsaux/utilities/get_max_threads.F90" */
+
+/* The current number of threads allocated <= $OMP_NUM_THREADS */
+extern int
+get_num_threads_(); /* From "ifsaux/utilities/get_num_threads.F90" */
 
 #define DEF_IT    int it = get_thread_id_()
 #define IT        (it-1)

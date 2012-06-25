@@ -23,7 +23,7 @@ or
 
 ln -s /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software
 
-ln -s `locate binarydatapack.tar.gz`
+ln -s ../../`cat install_binary_datapack | grep set | cut -d' ' -f4`
 
 ./install_binary_datapack
 make

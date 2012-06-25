@@ -32,6 +32,7 @@ SUBROUTINE SUCOS
 !        Modified by L. Isaksen    : 96-04-04 - SUCOSJG --> SUCOSJB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        V. Guidard and C. Fischer 05-11-03: introduction of LEJK
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +44,6 @@ USE YOMCMA   , ONLY : NMXOTP
 USE YOMJQ    , ONLY : FJQCOST
 USE YOMVAR   , ONLY : LAVARC
 USE YEMJK   , ONLY : LEJK
-
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JOTP,JCTP
@@ -67,10 +67,11 @@ IF(.NOT.LSIMOB) THEN
 
   DO JOTP=1,NMXOTP
     DO JCTP=1,JOT(JOTP)%size
-      JOT(JOTP)%jost(JCTP)%cost(:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%count(:)=0
+      JOT(JOTP)%jost(JCTP)%cost(:,:)=0.0_JPRB
+      JOT(JOTP)%jost(JCTP)%count(:,:)=0
       JOT(JOTP)%jost(JCTP)%obserr(:)=0.0_JPRB
       JOT(JOTP)%jost(JCTP)%bgerr(:)=0.0_JPRB
+      JOT(JOTP)%jost(JCTP)%obimpact(:,:)=0.0_JPRB
     ENDDO
   ENDDO
 

@@ -18,6 +18,20 @@ const char *ODBI_colname(const void *vq,
 }
 
 
+const char *ODBI_colnickname(const void *vq, 
+			 int jcol)
+{
+  const ODBI_query_t *q = vq;
+  const char *colnickname = NULL;
+  DRHOOK_START(ODBI_colnickname);
+  if (q && q->cols && jcol >= 1 && jcol <= q->ncols_all) {
+    colnickname = q->cols[--jcol].nickname;
+  }
+  DRHOOK_END(0);
+  return colnickname;
+}
+
+
 const char *ODBI_coltype(const void *vq, 
 			 int jcol)
 {
@@ -74,6 +88,7 @@ int ODBI_is_null(double d)
   DRHOOK_END(0);
   return is_null;
 }
+
 
 int ODBI_io_method(void *vdb)
 {
@@ -204,6 +219,20 @@ double ODBI_timer(const double *reftime)
   DRHOOK_END(0);
   return delta;
 }
+
+/* The following will check [when implemented] the value of ODBI_errno */
+
+void ODBI_perror(const char *s)
+{
+  /* To be implemented */
+}
+
+
+const char *ODBI_strerror(int errnum)
+{
+  return (const char *)NULL; /* To be implemented */
+}
+
 
 #else
 

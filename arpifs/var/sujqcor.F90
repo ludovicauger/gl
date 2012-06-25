@@ -48,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "eigenmd.intfb.h"
-#include "multvdv.intfb.h"
+#include "multvdv.h"
 
 ! ------------------------------------------------------------------
 

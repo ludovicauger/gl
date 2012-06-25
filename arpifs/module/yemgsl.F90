@@ -13,11 +13,11 @@ REAL(KIND=JPRB) :: RJPORE
 REAL(KIND=JPRB) :: REGPK
 REAL(KIND=JPRB) :: RNOBILE
 REAL(KIND=JPRB) :: RLON0R
-REAL(KIND=JPRB) :: REBETA
 REAL(KIND=JPRB) :: RHSUD
 REAL(KIND=JPRB) :: RMERCAT
-REAL(KIND=JPRB) :: RESBETA
-REAL(KIND=JPRB) :: RECBETA
+REAL(KIND=JPRB) :: RLONC    
+REAL(KIND=JPRB) :: RLATC 
+
 
 !      FOR EFFICIENT REVERSE PROJECTION    
 !     ---------------------------------------
@@ -30,10 +30,7 @@ REAL(KIND=JPRB) :: RECBETA
 !     REGPK  : COPY OF XGGPK , effective projection parameter
 !     RNOBILE: QUANTITY TO SCALE THE DISTANCE TO THE POLE
 !              r**2 * RNOBILE = [(1-sin(phi))/(1+sin(phi))]**REGPK  
-!     RLON0R : ROTATED PROJECTION REFERENCE LONGITUDE (COPY OF XLON0R)
-!     REBETA : COPY OF XBETA                                     
-!     RESBETA: sinus of beta                                     
-!     RECBETA: cosinus of beta                                     
+!     RLON0R : ROTATED PROJECTION REFERENCE LONGITUDE (COPY OF XLON0R)                                   
 !     RHSUD  : COPY OF HSUD                                      
 !     RMERCAT: QUANTITY TO SCALE THE DISTANCE IN MERCATOR PROJECTION
 !              x * RMERCAT = lon - lon0

@@ -357,7 +357,6 @@ newio_Error32(const char *what,
     TableDump(stderr, ppool, NULL);
   }
   RAISE(SIGABRT);
-  exit(1);
   DRHOOK_END(0);
 }
 
@@ -1941,7 +1940,7 @@ newio_release_pool32_(const int *handle,
     ppool->mydb = NULL;
   }
     
-  finish:
+ finish:
   DRHOOK_END(0);
   *rc = retcode;
 }

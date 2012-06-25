@@ -14,10 +14,13 @@ SAVE
 ! LVERTINI=.T.    allows to provide different set of A,Bs in namelist
 !                 (!only works with idealized initial data!)
 
+! LPPSTEPS=.T.    specify postprocessing/fdb output in steps (emulating hours)
+
 LOGICAL         :: LDYNCORE
 LOGICAL         :: LAQUA
 LOGICAL         :: LHELDSUAREZ
 LOGICAL         :: LVERTINI
+LOGICAL         :: LPPSTEPS
 
 ! small planet factor
 REAL(KIND=JPRB)     :: RPLRADI
@@ -161,5 +164,13 @@ REAL(KIND=JPRB), PARAMETER :: RSAMPLING_INTERVAL=12._JPRB*3600._JPRB
 REAL(KIND=JPRB), ALLOCATABLE :: DRAGX(:)
 REAL(KIND=JPRB), ALLOCATABLE :: DRAGY(:)
 REAL(KIND=JPRB) :: DRAGNORM
+
+! PARAMETER USED FOR SEMI-LAGRANGIAN DIAGNOSTICS
+
+! RJACSLDIA == THRESHOLD FOR OUTPUT OF JACOBIAN
+! RLIPSLDIA == THRESHOLD FOR OUTPUT OF LIPSCHITZ NUMBER
+
+REAL(KIND=JPRB) :: RJACSLDIA
+REAL(KIND=JPRB) :: RLIPSLDIA
 
 END MODULE YOMDYNCORE

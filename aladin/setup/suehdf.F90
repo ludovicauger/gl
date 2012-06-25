@@ -58,6 +58,7 @@ SUBROUTINE SUEHDF
 !        F. Vana      : 29-Oct-2004 cleaning + new setup of HD
 !        F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
 !        F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
+!        F. Vana + NEC: 28-Apr-2009 OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -191,6 +192,8 @@ ELSE
   ZP1DH=MAX(2.0_JPRB*ZEPS,SLEVDH*VP00)
   ZPRESCR=0.0_JPRB
 
+!$OMP PARALLEL DO &
+!$OMP& PRIVATE(JLEV,JMLOC,IM,JN,IN,ZPKDH,Z_PDILEV,ZPKDH_REF,ZPKDH_SLHD)
   DO JLEV=1,NFLEVG
 
     DO JMLOC=1,NUMP
@@ -296,6 +299,7 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 
   ! * Computation of RDS[X]:
 
@@ -305,6 +309,8 @@ ELSE
     ZP1DHS=MAX(2.0_JPRB*ZEPS,SLEVDHS*VP00)
     ZPRESCR=0.0_JPRB
 
+!$OMP PARALLEL DO &
+!$OMP& PRIVATE(JLEV,JMLOC,IM,JN,IN,ZPKDH,Z_PDILEV)
     DO JLEV=1,NFLEVG
 
       DO JMLOC=1,NUMP
@@ -346,6 +352,7 @@ ELSE
         ENDDO
       ENDDO
     ENDDO
+!$OMP END PARALLEL DO
 
   ENDIF
 

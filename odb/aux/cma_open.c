@@ -523,6 +523,14 @@ cma_set_perror_(const integer4 *onoff, integer4 *retcode)
 
 
 void
+cma_get_perror_(integer4 *retcode)
+{
+  int tid = get_thread_id_();
+  *retcode = cma_perror_flag ? cma_perror_flag[tid] : 1; /* old value */
+}
+
+
+void
 cma_is_externally_compressed_(const char *filename,
 			      const char *mode,
 			      integer4 *retcode,

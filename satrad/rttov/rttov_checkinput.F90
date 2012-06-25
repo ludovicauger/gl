@@ -279,7 +279,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0_jpim,ZHOOK_HANDLE)
   If ( prof % co2_Data .And. coef % nco2 > 0) Then
      If ( Any( prof % co2(1:firstlevel) > co2max ) .Or. &
            & Any( prof % co2(1:firstlevel) < co2min )      ) Then 
-        errorstatus = errorstatus_fatal
+	errorstatus = errorstatus_warning
         Write( errMessage, '( "some invalid atmospheric CO2" )' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
      End If
@@ -289,7 +289,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0_jpim,ZHOOK_HANDLE)
   If ( prof % co_Data .And. coef % nco > 0) Then
      If ( Any( prof % co(1:firstlevel) > comax ) .Or. &
            & Any( prof % co(1:firstlevel) < comin )      ) Then 
-        errorstatus = errorstatus_fatal
+        errorstatus = errorstatus_warning
         Write( errMessage, '( "some invalid atmospheric CO" )' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
      End If
@@ -309,7 +309,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0_jpim,ZHOOK_HANDLE)
   If ( prof % ch4_Data .And. coef % nch4 > 0) Then
      If ( Any( prof % ch4(1:firstlevel) > ch4max ) .Or. &
            & Any( prof % ch4(1:firstlevel) < ch4min )      ) Then 
-        errorstatus = errorstatus_fatal
+        errorstatus = errorstatus_warning
         Write( errMessage, '( "some invalid atmospheric CH4" )' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
      End If

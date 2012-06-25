@@ -14,6 +14,7 @@
 #include "idx.h"
 #include "bits.h"
 #include "cmaio.h"
+#include "codb_netcdf.h"
 
 #define COLUMN_FETCH_ERROR() \
 fprintf(stderr, \
@@ -189,6 +190,28 @@ ODBc_test_format_2(const char *format, const char *test_format)
   return format ? strequ(format, test_format) : ODBc_test_format_1(test_format);
 }
 
+PUBLIC Bool
+ODBc_test_format_3(const char *format, const char *test_format, int len)
+{
+  return format ? strnequ(format, test_format, len) : strnequ(output_format, test_format, len);
+}
+
+
+PRIVATE int
+GeoFormat()
+{
+  int fmt = 0;
+  Bool is_geo = ODBc_test_format_3(output_format, "geo", 3);
+  if (is_geo) {
+    if (ODBc_test_format_2(output_format, "geo")) fmt = 1;
+    else if (ODBc_test_format_2(output_format, "geo:xyv")) fmt = 2;
+    else if (ODBc_test_format_2(output_format, "geo:xy_vector")) fmt = 3;
+    else if (ODBc_test_format_2(output_format, "geo:polar_vector")) fmt = 4;
+    else fmt = 0;
+  }
+  return fmt;
+}
+
 
 PUBLIC
 Bool ODBc_nothing_to_plot(void *Info)
@@ -205,6 +228,7 @@ Bool ODBc_nothing_to_plot(void *Info)
       Bool is_plotobs = ODBc_test_format_1("plotobs");
       Bool warrow = ODBc_test_format_1("wplotobs");
       Bool is_odbtool = ODBc_test_format_1("odbtool");
+      int geofmt = GeoFormat();
       const char *lat = info->odb_lat->name;
       const char *lon = info->odb_lon->name;
       int j, ncols = info->ncols_true;
@@ -284,8 +308,98 @@ Bool ODBc_nothing_to_plot(void *Info)
 
 	  nothing = (cnt == 3) ? false : true;
 	}
-      } /* if (is_plotobs || warrow) ... else if (is_odbtool) ... */
-    } /* if (info->odb_lat && info->odb_lon) */
+      }
+      else if (geofmt) {
+	/* 
+	   Recognized MetView GEO-points formats :
+	   --------------------------------------
+	   1 = lat      long       level          date      time        value
+	   2 = #FORMAT XYV = x/long       y/lat       value
+	   3 = #FORMAT XY_VECTOR = lat        lon height      date        time        u       v
+	   4 = #FORMAT POLAR_VECTOR = lat        lon     height      date        time        speed   direction
+
+	   !!! Please note, that for some reason the 2nd format (XYV) requires longitude first !!!
+	*/
+
+	/* 
+	   First check the number of columns :
+	   1 == 6 columns
+	   2 == 3 columns
+	   3 == 7 columns
+	   4 == 7 columns
+	*/
+	
+	Bool is_okay = false;
+	const int req_ncols[1+4] = { -1, 6, 3, 7, 7 };
+
+	if      (geofmt == 1 && ncols == req_ncols[geofmt]) is_okay = true;
+	else if (geofmt == 2 && ncols == req_ncols[geofmt]) is_okay = true;
+	else if (geofmt == 3 && ncols == req_ncols[geofmt]) is_okay = true;
+	else if (geofmt == 4 && ncols == req_ncols[geofmt]) is_okay = true;
+
+	if (is_okay) {
+	  /* So far ok; now check that (lat,lon) exist, and (date,time) [except for fmt=2] */
+	  col_t *colthis;
+	  const char *s;
+
+	  /* First column */
+	  j=0;
+	  colthis = &info->c[j];
+	  s = colthis->nickname ? colthis->nickname : colthis->name;
+	  ODB_fprintf(fp_echo,
+		      "ODBc_nothing_to_plot(): info->c[%d].%s = '%s'\n",
+		      j, colthis->nickname ? "nickname" : "name", s ? s : NIL);
+	  if (strequ(s, (geofmt == 2) ? lon : lat)) cnt++;
+
+	  /* Second column */
+	  j=1;
+	  colthis = &info->c[j];
+	  s = colthis->nickname ? colthis->nickname : colthis->name;
+	  ODB_fprintf(fp_echo,
+		      "ODBc_nothing_to_plot(): info->c[%d].%s = '%s'\n",
+		      j, colthis->nickname ? "nickname" : "name", s ? s : NIL);
+	  if (strequ(s, (geofmt == 2) ? lat : lon)) cnt++;
+
+	  if (geofmt != 2) {
+	    const char *date = info->odb_date->name;
+	    const char *time = info->odb_time->name;
+
+	    /* Fourth column */
+	    j=3;
+	    colthis = &info->c[j];
+	    s = colthis->nickname ? colthis->nickname : colthis->name;
+	    ODB_fprintf(fp_echo,
+			"ODBc_nothing_to_plot(): info->c[%d].%s = '%s'\n",
+			j, colthis->nickname ? "nickname" : "name", s ? s : NIL);
+	    if (strequ(s, date)) cnt++;
+
+	    /* Fifth column */
+	    j=4;
+	    colthis = &info->c[j];
+	    s = colthis->nickname ? colthis->nickname : colthis->name;
+	    ODB_fprintf(fp_echo,
+			"ODBc_nothing_to_plot(): info->c[%d].%s = '%s'\n",
+			j, colthis->nickname ? "nickname" : "name", s ? s : NIL);
+	    if (strequ(s, time)) cnt++;
+
+	    is_okay = (cnt == 4) ? true : false;
+	  }
+	  else {
+	    is_okay = (cnt == 2) ? true : false;
+	  }
+	} /* if (is_okay) */
+
+	if (!is_okay) {
+	  ODB_fprintf(stderr,
+		      "***Warning: Nothing to plot for GEO-points format#%d. Check your SQL.\n",geofmt);
+	  nothing = true;
+	}
+	else {
+	  nothing = false;
+	}
+
+      } /* if (is_plotobs || warrow) ... else if (is_odbtool) ... else if (geofmt) ... */
+    } /* if (info->create_index == 0 && info->odb_lat && info->odb_lon) */
 
     ODB_fprintf(fp_echo,"ODBc_nothing_to_plot(): cnt = %d\n",cnt);
   }
@@ -349,7 +463,7 @@ ODBc_new_res(const char *label, const char *file, int lineno,
 	     int nrows, int ncols, void *Info, Bool row_wise, int poolno)
 {
   FILE *fp_echo = ODBc_get_debug_fp();
-  int method = 2;
+  const int method = 2;
   int nra = row_wise ? ODBc_lda(ncols, method) : ODBc_lda(nrows, method);
   int nmem = row_wise ? nra * nrows : nra * ncols;
   int i, k;
@@ -412,12 +526,13 @@ ODBc_merge_res(const char *label, const char *file, int lineno,
   result_t *newres = NULL;
   result_t *r = res;
   int chain_len = 0;
+  int count_row_wises_are_the_same = 0;
   int nrows = 0;
   DRHOOK_START(ODBc_merge_res);
 
 #if 0
   fprintf(stderr,"ODBc_merge_res() < res follows\n");
-  ODBc_print_data(stderr, res, 
+  ODBc_print_data(NULL, stderr, res, 
 		  "odb", "-",
 		  0, 1, 0,
 		  NULL);
@@ -425,18 +540,19 @@ ODBc_merge_res(const char *label, const char *file, int lineno,
 
   while (r) {
     nrows += r->nrows_out;
+    if (r->row_wise == row_wise) count_row_wises_are_the_same++;
     r = r->next;
     chain_len++;
   } /* while (r) */
 
   if (fp_echo && label) {
     ODB_fprintf(fp_echo,"ODBc_merge_res => %s (%s:%d) : addr=0x%x, info=0x%x "
-		"nrows=%d, chain_len=%d, row_wise=%s\n",
+		"nrows=%d, ncols=%d, chain_len=%d, row_wise=%s\n",
 		label, file, lineno, res, info,
-		nrows, chain_len, row_wise ? "true" : "false");
+		nrows, ncols, chain_len, row_wise ? "true" : "false");
   }
 
-  if (res && nrows > 0) {
+  if (res && nrows > 0 && (chain_len > 1 || count_row_wises_are_the_same < chain_len)) {
     int i, j, k;
 
     newres = ODBc_new_res("ODBc_merge_res => newres", 
@@ -473,7 +589,7 @@ ODBc_merge_res(const char *label, const char *file, int lineno,
 
 #if 0
   fprintf(stderr,"ODBc_merge_res() > newres follows\n");
-  ODBc_print_data(stderr, newres, 
+  ODBc_print_data(NULL, stderr, newres, 
 		  "odb", "-",
 		  0, 1, 0,
 		  NULL);
@@ -549,8 +665,36 @@ ODB_dynfill(const char *s,
 }
 
 
+PUBLIC void
+ODBc_DebugPrintRes(const char *when, const result_t *r)
+{
+  FILE *fp_echo = ODBc_get_debug_fp();
+  if (fp_echo && when && r) {
+    int i, j, maxrows;
+    uresult_t u;
+    fprintf(fp_echo,"\n");
+    fprintf(fp_echo,
+	    "ODBc_DebugPrintRes for '%s' : nrows = %d, ncols = %d, nra=%d, row_wise = %s\n",
+	    when, r->nrows_out, r->ncols_out, r->nra, r->row_wise ? "true" : "false");
+    u.res = (result_t *)r; /* not changing the const value, though */
+    fprintf(fp_echo,
+	    "ODBc_DebugPrintRes: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+	    u.res, u.alias, u.i[0], u.i[1]);
+    maxrows = MIN(100,r->nrows_out);
+    for (j=0; j<maxrows; j++) {
+      fprintf(fp_echo,"row#%d: ",j+1);
+      for (i=0; i<r->ncols_out; i++) {
+	fprintf(fp_echo," %.14g",r->row_wise ? r->d[j][i] : r->d[i][j]);
+      }
+      fprintf(fp_echo,"\n");
+    }
+    if (maxrows < r->nrows_out) fprintf(fp_echo, "... etc.\n");
+    fprintf(fp_echo,"\n");
+  }
+}
+
 PUBLIC void *
-ODBc_get_data_from_binary_file(const char *filename)
+ODBc_get_data_from_binary_file(const char *filename, Boolean sort_unique)
 {
   result_t *res = NULL;
   DRHOOK_START(ODBc_get_data_from_binary_file);
@@ -559,6 +703,8 @@ ODBc_get_data_from_binary_file(const char *filename)
     FILE *fp = is_pipe ? popen(++filename,"r") : fopen(filename,"r");
     if (fp) {
       Boolean on_error = false;
+      int nrows_tot = 0;
+      int ncols_here = 0;
       result_t *last = NULL;
       int word[2];
       /* setvbuf here */
@@ -578,6 +724,8 @@ ODBc_get_data_from_binary_file(const char *filename)
 				       __FILE__, __LINE__,
 				       nrows, ncols, NULL, row_wise, poolno);
 	    int i;
+	    if (ncols_here == 0) ncols_here = ncols;
+	    nrows_tot += nrows;
 	    if (row_wise) { /* Row-wise (C) */
 	      for (i=0; i<nrows; i++) {
 		double *value = &r->d[i][0];
@@ -614,8 +762,102 @@ ODBc_get_data_from_binary_file(const char *filename)
 	  on_error = true;
 	}
       } /* while (!on_error && fread(word, sizeof(*word), 2, fp) == 2) */ 
+
       is_pipe ? pclose(fp) : fclose(fp);
-      if (on_error) res = ODBc_unget_data(res); /* Some error(s) encountered */
+
+      if (on_error) {
+	res = ODBc_unget_data(res); /* Some error(s) were encountered */
+      }
+      else if (res && sort_unique) {
+	/* Create a new result set with just 
+	   unique numbers across row sorted in an ascending order (w.r.t column#1 only) */
+	result_t *r, *pr;
+	int *idx = NULL;
+	Boolean row_wise = false;
+	int nrows = nrows_tot;
+	int ncols = ncols_here;
+	int jj = 0;
+	int lda;
+	r = ODBc_new_res("ODBc_get_data_from_binary_file => sort_unique",
+			 __FILE__, __LINE__,
+			 nrows, ncols, NULL, row_wise, -1);
+	lda = r->nra;
+	pr = res;
+	while (pr) {
+	  /* Note : the new result set (r) is column-wise (Fortran) i.e. its r->row_wise == false */
+	  int nr = pr->nrows_out;
+	  int nc = MIN(pr->ncols_out, ncols);
+	  int i, j;
+	  if (pr->row_wise) { /* Row-wise (C) */
+	    for (i=0; i<nc; i++) {
+	      for (j=0; j<nr; j++) {
+		r->d[i][jj+j] = pr->d[j][i];
+	      } /* for (j=0; j<nr; j++) */
+	    } /* for (i=0; i<nc; i++) */
+	  }
+	  else { /* Column-wise (Fortran) */
+	    for (i=0; i<nc; i++) {
+	      const double *value = &pr->d[i][0];
+	      memcpy(&r->d[i][jj], value, nr * sizeof(*value));
+	    } /* for (i=0; i<nc; i++) */
+	  }
+	  jj += nr;
+	  pr = pr->next;
+	} /* while (pr) */
+	res = ODBc_unget_data(res);
+
+	/* Keep distinct values (across all cols in rows) only */
+
+	{
+	  const int method = 2;
+	  int *idx = NULL;
+	  double *d = NULL;
+	  int i, j, k, ncard = 0;
+	  int lda_ncard;
+	  int nmem;
+
+	  ALLOC(idx, nrows);
+	  codb_cardinality_(&ncols, &nrows, &lda,
+			    r->mem, &ncard, idx, &nrows, NULL);
+
+	  lda_ncard = ODBc_lda(ncard, method);
+	  nmem = lda_ncard * ncols;
+	  ALLOC(d, nmem);
+
+	  for (i=0; i<ncols; i++) {
+	    for (j=0; j<ncard; j++) {
+	      k = idx[j] - 1; /* "-1" due to C -> Fortran indexing conversion in codb_cardinality_() */
+	      d[i*lda_ncard + j] = r->d[i][k];
+	    }
+	  } /* for (i=0; i<ncols; i++) */
+
+	  FREE(idx);
+	  FREE(r->mem);
+
+	  r->mem = d;
+	  r->nmem = nmem;
+	  lda = r->nra = lda_ncard;
+	  r->nrows_in = r->nrows_out = ncard;
+
+	  k = 0;
+	  for (i=0; i<ncols; i++) {
+	    r->d[i] = &r->mem[k];
+	    k += lda;
+	  }
+
+	  ODBc_DebugPrintRes("ODBc_get_data_from_binary_file @ before sort", r);
+	}
+
+	/* Then sort */
+
+	{
+	  const int key = 1;
+	  r = ODBc_sort(r, &key, 1);
+	  ODBc_DebugPrintRes("ODBc_get_data_from_binary_file @ after sort", r);
+	}
+
+	res = r;
+      }
     } /* if (fp) */
   }
   DRHOOK_END(0);
@@ -626,7 +868,8 @@ ODBc_get_data_from_binary_file(const char *filename)
 #define SKIPCOL(j) if (skipcol && skipcol[j]) continue
 
 PRIVATE result_t *
-GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
+GetData(const DB_t *ph, info_t *info, int poolno, 
+	int begin_row, int end_row, const Bool *row_wise_preference)
 {
   result_t *res = NULL;
   DRHOOK_START(GetData);
@@ -657,8 +900,10 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
       Bool *skipcol = NULL;
       Bool is_plotobs = ODBc_test_format_1("plotobs");
       Bool warrow = ODBc_test_format_1("wplotobs");
+      Bool is_netcdf = ODBc_test_format_1("netcdf");
       Bool has_orderby = (info->o && info->norderby > 0) ? true : false;
-      Bool row_wise = (has_orderby || info->has_aggrfuncs) ? false : true;
+      Bool row_wise = (has_orderby || info->has_aggrfuncs || is_netcdf) ? false : 
+	(row_wise_preference ? *row_wise_preference : true);
       double *_poolno = getsymaddr(_POOLNO);
       double *_uniqnum = getsymaddr(_UNIQNUM);
       double *_rownum = getsymaddr(_ROWNUM);
@@ -904,33 +1149,36 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
 
       k = 0;
       for (i=istart; i<iend; i++) {
+	double *dk = row_wise ? &res->d[k][0] : NULL;
+
 	for (j=0; j<ncols; j++) { 
-	  /* 1st sweep : assign values to symbol table entries */
-	  col_t *colthis = &info->c[j];
-	  const char *s = colthis->name;
-	  if (colmask[j] == 0) continue; /* Next please ! */
-	  if (colmask[j] == 1) {
-	    /* One of the special "$<parent_tblname>.<child_tblname>#" -variables */
-	    *colthis->dsym = colthis->dinp ? colthis->dinp[i-istart] : mdi;
-	  }
-	  else if (colmask[j] == 2) {
-	    /* This is a '#table_name' -variable */
-	    table_t *tc = colthis->t;
-	    int jr = tc->idx[i];
-	    *colthis->dsym = jr + 1;
-	  }
-	  else if (colmask[j] == 3) {
-	    /* As if (colthis->kind == 0 || colthis->kind == 1) */
-	    table_t *tc = colthis->t;
-	    int jr = tc->idx[i];
-	    if (colthis->dinp && jr >= 0 && jr < tc->nrows) {
-	      /* Extra safeguarding */
-	      *colthis->dsym = colthis->dinp[jr];
+	  if (colmask[j] > 0) {
+	    /* 1st sweep : assign values to symbol table entries */
+	    col_t *colthis = &info->c[j];
+	    const char *s = colthis->name;
+	    if (colmask[j] == 1) {
+	      /* One of the special "$<parent_tblname>.<child_tblname>#" -variables */
+	      *colthis->dsym = colthis->dinp ? colthis->dinp[i-istart] : mdi;
 	    }
-	    else {
-	      *colthis->dsym = mdi;
+	    else if (colmask[j] == 2) {
+	      /* This is a '#table_name' -variable */
+	      table_t *tc = colthis->t;
+	      int jr = tc->idx[i];
+	      *colthis->dsym = jr + 1;
 	    }
-	  }
+	    else if (colmask[j] == 3) {
+	      /* As if (colthis->kind == 0 || colthis->kind == 1) */
+	      table_t *tc = colthis->t;
+	      int jr = tc->idx[i];
+	      if (colthis->dinp && jr >= 0 && jr < tc->nrows) {
+		/* Extra safeguarding */
+		*colthis->dsym = colthis->dinp[jr];
+	      }
+	      else {
+		*colthis->dsym = mdi;
+	      }
+	    }
+	  } /* if (colmask[j] > 0) */
 	} /* for (j=0; j<ncols; j++) */
 
 	if (_rownum) *_rownum = k+1;
@@ -938,11 +1186,12 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
 	if (_uniqnum) *_uniqnum = ODB_put_one_control_word(k, poolno);
 
 	if (info->has_aggrfuncs) {
+	  /* Note : Aggr_argnO is a macro #define'd in include/evaluate.h !! */
 	  Aggr_argnO = 1; /* Uses *thsp ;
 			     The value "1" means: we return the 1st arg from a multi-argument
 			     aggregate function call (like corr(x,y)), and set this to "2", when 
 			     j >= ncols_true, after which we return the 2nd arg ;
-			     See include/funcs.h 
+			     See include/funcs.h and also include/evaluate.h
 			  */
 	}
 
@@ -978,12 +1227,12 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
 	      RAISE(SIGABRT);
 	    }
 	  }
-	  if (row_wise) res->d[k][j] = value; else res->d[j][k] = value;
+	  if (row_wise) dk[j] = value; else res->d[j][k] = value;
 	} /* for (j=0; j<ncols; j++) */
 
 	if (info->has_aggrfuncs) Aggr_argnO = 1;
 
-	k++;
+	++k;
       } /* for (i=istart; i<iend; i++) */
 
       res->nrows_out = k;
@@ -1004,7 +1253,7 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
   } /* if (ph && info) */
 #if 0
   fprintf(stderr,"res follows ... (at end of GetData)\n");
-  ODBc_print_data(stderr, res, 
+  ODBc_print_data(NULL, stderr, res, 
 		  "odb", "-",
 		  0, 1, 0,
 		  NULL);
@@ -1015,7 +1264,9 @@ GetData(const DB_t *ph, info_t *info, int poolno, int begin_row, int end_row)
 
 
 PUBLIC void *
-ODBc_get_data(int handle, void *Result, void *Info, int poolno, int begin_row, int end_row, Bool do_sort)
+ODBc_get_data(int handle, void *Result, void *Info, int poolno, 
+	      int begin_row, int end_row, 
+	      Bool do_sort, const Bool *row_wise_preference)
 {
   result_t *res = Result;
   info_t *info = Info;
@@ -1031,7 +1282,7 @@ ODBc_get_data(int handle, void *Result, void *Info, int poolno, int begin_row, i
 	  Bool poolno_okay = ODB_in_permanent_poolmask(handle, poolno) ? true : false;
 	  if (poolno_okay) { /* Finally !!! */
 	    result_t *p_res = res;
-	    result_t *thisres = GetData(ph, info, poolno, begin_row, end_row);
+	    result_t *thisres = GetData(ph, info, poolno, begin_row, end_row, row_wise_preference);
 	    if (thisres) {
 	      if (info->has_aggrfuncs) {
 		/* Perform phase#0-processing for aggregate functions */
@@ -1071,12 +1322,16 @@ ODBc_unget_data(void *Result)
 {
   DRHOOK_START(ODBc_unget_data);
   if (Result) {
+    FILE *fp_echo = ODBc_get_debug_fp();
+    int cnt = 0;
     result_t *res = Result;
     while (res) {
       result_t *nextres = res->next;
       if (res->mem) FREE(res->mem);
       if (res->d) FREE(res->d);
       if (res->backup_file) FREE(res->backup_file);
+      ODB_fprintf(fp_echo,"ODBc_unget_data: releasing res @ 0x%x [#%d] : %d %d-byte words\n", 
+		  res, ++cnt, res->nmem, sizeof(*res->mem));
       FREE(res);
       res = nextres;
     } /* while (res) */
@@ -1099,7 +1354,7 @@ ODBc_remove_duplicates(void *Result, const int keys[], int n_keys)
 #if 0
   fprintf(stderr,"n_keys = %d\n",n_keys);
   fprintf(stderr,"res follows ... (i.e. before sort)\n");
-  ODBc_print_data(stderr, res, 
+  ODBc_print_data(NULL, stderr, res, 
 		  "odb", "-",
 		  0, 1, 0,
 		  NULL);
@@ -1121,7 +1376,7 @@ ODBc_remove_duplicates(void *Result, const int keys[], int n_keys)
 
 #if 0
     fprintf(stderr,"r1 follows ... (i.e. after sort)\n");
-    ODBc_print_data(stderr, r1, 
+    ODBc_print_data(NULL, stderr, r1, 
 		    "odb", "-",
 		    0, 1, 0,
 		    NULL);
@@ -1157,12 +1412,13 @@ ODBc_remove_duplicates(void *Result, const int keys[], int n_keys)
 }
 
 
-PRIVATE int
-Conv(result_t *res, Bool to_degrees)
+PUBLIC int
+ODBc_conv2degrees(void *Res, Bool to_degrees)
 {
   int converted = 0;
+  result_t *res = Res;
   info_t *info = res ? res->info : NULL;
-  DRHOOK_START(Conv);
+  DRHOOK_START(ODBc_conv2degrees);
   if (res && info && info->c &&
       info->odb_lat && info->odb_lon) {
     int j;
@@ -1182,10 +1438,31 @@ Conv(result_t *res, Bool to_degrees)
 	}
       }
     } /* for (j=0; j<ncols; j++) */
-    if (converted) {
-      int i;
+
+    if (converted == 2) {
+      /* Make sure the conversion is needed by looking at the
+	 prevailing latlon_rad -value that will be used in lldegrees/llradians -funcs */
+      /* -- See lib/funcs.c for more:
+	 latlon_rad =  1 --> values were originally in radians
+	 latlon_rad =  0 --> values were originally in degrees
+	   [Note: we don't allow to going back to radians, if the original was in degrees!!]
+	 latlon_rad = -1 --> don't know what they were [shouldn't happen]
+	 latlon_rad = -2 --> latlon_rad wasn't initialized [shouldn't happen either]
+      */
+      int latlon_rad = codb_change_latlon_rad_(NULL);
+      if (latlon_rad == 0) {
+	/* Already in degrees --> conversion to degrees abandoned */
+	/* Also "back"-conversion to radians ignored; see the note above */
+	converted = 0;
+      }
+      /* So we convert to degrees, if latlon_rad != 0, and
+	 we "back"-convert to radians,  if latlon_rad != 0. Finally correct ? */
+    }
+
+    if (converted == 2) {
       for (j=0; j<ncols; j++) {
 	if (do_this_col[j]) {
+	  int i;
 	  for (i=0; i<nrows; i++) {
 	    double value = row_wise ? res->d[i][j] : res->d[j][i];
 	    value = to_degrees ? ODB_lldegrees(value) : ODB_llradians(value);
@@ -1197,9 +1474,64 @@ Conv(result_t *res, Bool to_degrees)
     FREEX(do_this_col);
   }
   DRHOOK_END(0);
-  return converted;
+  return (converted == 2) ? 1 : 0;
 }
 
+
+PRIVATE char *
+GetColArrayBaseName(const col_t *col)
+{
+  /* Get the "column array" basename e.g. for satname[1:4] = {satname_1,satname_2,satname_3,satname_4} 
+     it will be "satname_" as it would for satname[-2:1] = { satname__2,satname__1,satname_0,satname_1}.
+     This infor is used when "joinstr" condition is on to compare consecutive
+     common base prefixes (like "satname_" followed by a number) */
+
+  char *basename = NULL;
+  if (col) {
+    char *last_uscore = NULL;
+    const char *nick = col->nickname ? col->nickname : col->name;
+    char *thisnick = STRDUP(nick);
+    char *first_at = strchr(thisnick, '@');
+
+    if (first_at) *first_at = '\0';
+    last_uscore = strrchr(thisnick,'_');
+    
+    if (last_uscore) {
+      /* Check that the rest of the string, after last '_', is digital */
+      int is_digital = 1;
+      char *x = last_uscore;
+      while (is_digital && *++x) is_digital = isdigit(*x);
+      if (!is_digital) last_uscore = NULL;
+    }
+    
+    if (last_uscore) {
+      /* May not be yet exactly right; f.ex. x[-1:+1] = {x__1, x_0, x_1} --> make it right */
+      if (last_uscore != thisnick && last_uscore[-1] == '_') --last_uscore;
+      last_uscore[1] = '\0';
+      basename = STRDUP(thisnick);
+    }
+
+    FREE(thisnick);
+  } /* if (col) */
+  return basename;
+}
+
+#define PRINT_STRING(prt_func, v) \
+{ \
+  char cc[sizeof(double)+1]; \
+  char *scc = cc; \
+  union { \
+    char s[sizeof(double)]; \
+    double d; \
+  } u; \
+  u.d = v; \
+  for (js=0; js<sizeof(double); js++) { \
+    char c = u.s[js]; \
+    *scc++ = isprint(c) ? c : (is_odb ? '?' : ' '); \
+  } /* for (js=0; js<sizeof(double); js++) */ \
+  *scc = '\0'; \
+  prt_func(fp,"%s",cc); \
+}
 
 #if 0
 : 2 1 2524
@@ -1211,9 +1543,10 @@ Conv(result_t *res, Bool to_degrees)
 #endif
 
 PRIVATE void *
-PrintData(FILE *fp, void *Result, 
+PrintData(const char *filename, FILE *fp, void *Result, 
 	  const char *format, const char *fmt_string, 
 	  int konvert, int write_title, int joinstr,
+	  int the_first_print, int the_final_print, 
 	  int *iret)
 {
   result_t *res = Result;
@@ -1225,14 +1558,19 @@ PrintData(FILE *fp, void *Result,
     int i, j;
     char *env;
     Bool is_default = (!format || strequ(format,"default")) ? true : false;
+    Bool is_dump    = strequ(format,"dump") ? true : false;
+    Bool is_bindump = strequ(format,"bindump") ? true : false;
     Bool is_binary  = ODBc_test_format_2(format,"binary");
     Bool is_odbtk   = ODBc_test_format_2(format,"odbtk");
     Bool is_odb     = ODBc_test_format_2(format,"odb");
     Bool is_odbtool = ODBc_test_format_2(format,"odbtool");
     Bool is_plotobs = ODBc_test_format_2(format,"plotobs");
     Bool warrow = ODBc_test_format_2(format,"wplotobs");
+    Bool is_netcdf = ODBc_test_format_2(format,"netcdf");
+    int geofmt = GeoFormat();
     Bool print_mdi = true;
-    const char *delim = is_odbtk ? "!,!" : " ";
+    const char *delim = (is_odbtk ? "!,!" : (is_dump ? "," : " "));
+    const char *Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
     int poolno = res->poolno;
     int nrows = res->nrows_out;
     int ncols = res->ncols_out;
@@ -1241,51 +1579,311 @@ PrintData(FILE *fp, void *Result,
     int *width = NULL;
     int ndigits = log10(MAX(1,info->npools)) + 1; /* ~ digits in "npools" */
 
+    env = getenv("ODB_PRINT_MDI");
+    if (env) {
+      int value = atoi(env);
+      print_mdi = (value != 0) ? true : false;
+    }
+
     (void) odb_datetime_(&resdate, &restime);
 
-    if (konvert) konvert = (is_plotobs || warrow || is_odbtool) ? 0 : Conv(res, true);
+    if (is_dump) is_default = true;
+    if (is_bindump) is_binary = true;
+
+    if (konvert) konvert = (is_plotobs || warrow || is_odbtool || geofmt || is_netcdf) ? 
+		   0 : ODBc_conv2degrees(res, true);
     if (joinstr && !is_default) joinstr = 0;
 
     if (is_odbtool) {
       (void) ODBc_ODBtool(fp, NULL, NULL, false, res, info);
       goto finish;
     }
+    else if (is_netcdf) {
+      double *d = res->mem;
+      int nra = res->nra;
+      uint *dtnum = NULL;
+      int len_ODB_tag_delim = STRLEN(ODB_tag_delim); /* ODB_tag_delim from "privpub.h" */
+      char *odb_type_tag = NULL; int len_odb_type_tag = len_ODB_tag_delim + 1;
+      char *odb_name_tag = NULL; int len_odb_name_tag = len_ODB_tag_delim + 1;
+      char *odb_nickname_tag = NULL; int len_odb_nickname_tag = len_ODB_tag_delim + 1;
+
+      konvert = ODBc_conv2degrees(res, true); /* Convert to degrees, if applicable */
+
+      ODB_fprintf(fp_echo,
+		  "is_netcdf: row_wise=%d, nra=%d, nrows=%d, ncols=%d, poolno=%d, "
+		  "nrows_in=%d, ncols_in=%d, res->next=0x%x, konvert=%d\n",
+		  row_wise, nra, nrows, ncols, poolno,
+		  res->nrows_in, res->nrows_out, res->next, konvert);
+
+      CALLOC(dtnum, ncols);
+      
+      for (j=0; j<ncols; j++) {
+	col_t *colthis = &info->c[j];
+	const char *type = colthis->dtype;
+	const char *name = colthis->name;
+	const char *nickname = colthis->nickname ? colthis->nickname : colthis->name;
+	len_odb_type_tag += STRLEN(type) + len_ODB_tag_delim;
+	len_odb_name_tag += STRLEN(name) + len_ODB_tag_delim;
+	len_odb_nickname_tag += STRLEN(nickname) + len_ODB_tag_delim;
+	dtnum[j] = colthis->dtnum;
+      }
+
+      ALLOCX(odb_type_tag, len_odb_type_tag); strcpy(odb_type_tag,ODB_tag_delim);
+      ALLOCX(odb_name_tag, len_odb_name_tag); strcpy(odb_name_tag,ODB_tag_delim);
+      ALLOCX(odb_nickname_tag, len_odb_nickname_tag); strcpy(odb_nickname_tag,ODB_tag_delim);
+
+      for (j=0; j<ncols; j++) {
+	col_t *colthis = &info->c[j];
+	const char *type = colthis->dtype;
+	const char *name = colthis->name;
+	const char *nickname = colthis->nickname ? colthis->nickname : colthis->name;
+	strcat(odb_type_tag,type); strcat(odb_type_tag,ODB_tag_delim);
+	strcat(odb_name_tag,name); strcat(odb_name_tag,ODB_tag_delim);
+	strcat(odb_nickname_tag,nickname); strcat(odb_nickname_tag,ODB_tag_delim);
+      }
+
+      {
+	const char *sql_query = ODBc_get_sql_query(info);
+	const char search_str[] = "The original query follows\n\n";
+	const char *matched = strstr(sql_query, search_str);
+	const char title_fmt[] = "Database schema in %s/%s.sch ; Viewname=%s ; pool#%d";
+	char *title = NULL;
+	const char ncfile_fmt[] = "%s.nc";
+	char *ncfile = NULL;
+	char *viewname = NULL;
+	const char namecfg[] = "/dev/null";
+	int len;
+
+	if (filename) {
+	  char *pdot;
+	  char *pslash = strrchr(filename,'/');
+	  viewname = pslash ? STRDUP(pslash+1) : STRDUP(filename);
+	  pdot = strchr(viewname, '.');
+	  if (pdot) *pdot = '\0';
+	  ncfile = STRDUP(filename);
+	}
+	else {
+	  viewname = STRDUP(info->view);
+	  len = STRLEN(ncfile_fmt) + STRLEN(viewname) + 20;
+	  ALLOC(ncfile, len);
+	  snprintf(ncfile, len, ncfile_fmt, viewname);
+	}
+
+	len = STRLEN(title_fmt) + 
+	  STRLEN(info->dbcred.srcpath) + 
+	  STRLEN(info->dbcred.dbname) + 
+	  STRLEN(viewname) + 50;
+	ALLOCX(title, len);
+	snprintf(title, len, title_fmt, 
+		 info->dbcred.srcpath ? info->dbcred.srcpath : "???",
+		 info->dbcred.dbname ? info->dbcred.dbname : "???",
+		 viewname,
+		 poolno);
+
+	if (matched) sql_query = matched + STRLEN(search_str);
+
+	codb2netcdf_(title, ncfile, namecfg, sql_query,
+		     d, &nra, &nrows, &ncols,
+		     dtnum, &poolno,
+		     odb_type_tag, odb_name_tag, odb_nickname_tag
+		     /* Hidden arguments */
+		     , STRLEN(title)
+		     , STRLEN(ncfile)
+		     , STRLEN(namecfg)
+		     , STRLEN(sql_query)
+		     , STRLEN(odb_type_tag)
+		     , STRLEN(odb_name_tag)
+		     , STRLEN(odb_nickname_tag)
+		     );
+	
+	FREEX(title);
+	FREE(viewname);
+	FREE(ncfile);
+      }
+
+      FREEX(odb_nickname_tag);
+      FREEX(odb_name_tag);
+      FREEX(odb_type_tag);
+
+      FREE(dtnum);
+      goto finish;
+    }
     else if (is_binary) {
-      int nhdr = 11;
-      int nversion = 1;
-      int double_precision = 1; /* 1 = values in double precision , 0 = in float, single prec. */
-      int *hdr = NULL;
-      ALLOCX(hdr, nhdr);
-      hdr[0] = ODBX;
-      hdr[1] = nhdr;
-      hdr[2] = nversion;
-      hdr[3] = resdate;
-      hdr[4] = restime;
-      hdr[5] = poolno;
-      hdr[6] = nrows;
-      hdr[7] = ncols;
-      hdr[8] = row_wise;
-      hdr[9] = double_precision;
-      hdr[10] = konvert;
-      (void) fwrite(hdr, sizeof(*hdr), nhdr, fp);
-      if (row_wise) { /* Row-wise (C) */
-	for (i=0; i<nrows; i++) {
-	  const double *value = &res->d[i][0];
-	  (void) fwrite(value, sizeof(*value), ncols, fp);
-	} /* for (i=0; i<nrows; i++) */
+      int yyyymmdd, hhmmss; /* analysis date & time */
+      codb_analysis_datetime_(&yyyymmdd, &hhmmss);
+
+      if (is_bindump) {
+	ll_t nbytes = (ll_t) nrows * ncols * sizeof(double);
+	extern int ec_is_little_endian();
+	int i_am_little = ec_is_little_endian();
+
+	char *pq, *query = NULL;
+	const char *sql_query = info->sql_query;
+	const char search_str[] = "The original query follows\n\n";
+	const char *matched = strstr(sql_query, search_str);
+	if (matched) sql_query = matched + STRLEN(search_str);
+
+	query = STRDUP(sql_query);
+	pq = query - 1;
+	while (*++pq) {
+	  if (isspace(*pq) || !isprint(*pq)) *pq = ' ';
+	}
+
+	/* -f bindump dumps the title-structure (text-format) even if it is not requested */
+
+	if (the_first_print) {
+	  int jj = 0;
+	  fprintf(fp,"ODB binary data dump created on %8.8d at %6.6d\n", resdate, restime);
+	  fprintf(fp,"\ntitle = {\n");
+	  fprintf(fp," // column_number %s type_name %s column_name %s table_name %s\n",
+		  ODB_tag_delim, ODB_tag_delim, ODB_tag_delim, ODB_tag_delim);
+	  for (j=0; j<ncols; j++) {
+	    col_t *colthis = &info->c[j];
+	    if (colthis->kind == 1 || colthis->kind == 2 || colthis->kind == 4) {
+	      const char *s = colthis->nickname ? colthis->nickname : colthis->name;
+	      const table_t *tc = colthis->t;
+	      const char *st = (colthis->kind == 1) ? tc->name : "Formula";
+	      const char *dtype = colthis->dtype;
+	      fprintf(fp, "\t%d %s %s %s %s %s %s %s\n",
+		      ++jj, ODB_tag_delim,
+		      dtype, ODB_tag_delim,
+		      s, ODB_tag_delim,
+		      st, ODB_tag_delim);
+	    }
+	  } /* for (j=0; j<ncols; j++) */
+	  fprintf(fp,"};\n");
+	}
+
+	fprintf(fp,"\nmetadata = {\n");
+	fprintf(fp,"\tpool_number = %d\n", poolno);
+	fprintf(fp,"\tnumber_of_rows = %d\n", nrows);
+	fprintf(fp,"\tnumber_of_columns = %d\n", ncols);
+	fprintf(fp,"\tnumber_of_data_bytes = %lld\n", nbytes);
+	fprintf(fp,"\tdata_endianess = %s_endian\n",i_am_little ? "little" : "big");
+
+	if (the_first_print) {
+	  fprintf(fp,"\tanalysis_date = %8.8d\n", yyyymmdd);
+	  fprintf(fp,"\tanalysis_time = %6.6d\n", hhmmss);
+	  fprintf(fp,"\tdata_query = %s\n", query); FREE(query);
+	  fprintf(fp,"\tdatabase = %s\n",info->dbcred.dbname);
+	  if (info->dbcred.srcpath)  fprintf(fp,"\tdatabase_srcpath = %s\n", info->dbcred.srcpath);
+	  if (info->dbcred.datapath) fprintf(fp,"\tdatabase_datapath = %s\n", info->dbcred.datapath);
+	  if (info->dbcred.idxpath)  fprintf(fp,"\tdatabase_idxpath = %s\n", info->dbcred.idxpath);
+	  fprintf(fp,"\tpoolmask = %s\n", info->dbcred.poolmask ? info->dbcred.poolmask : "-1");
+	  fprintf(fp,"\tlatlon_output_in_degrees = %s\n", 
+		  (info->latlon_rad == 0 || konvert) ? 
+		  "yes" : ((info->latlon_rad == 1) ? "no" : "unknown"));
+	} /* if (the_first_print) */
+
+	fprintf(fp,"};\n");
+
+	/* Note: 
+	   The data section for this pool starts after the form-feed character ('\f') has been found 
+	   and it will be nrows x ncols x sizeof(double) -bytes long 
+	 */
+
+	fprintf(fp,fp_echo ? "\n" : "\f");
+
+	/* bindump also is always row_wise (even is res->row_wise indicates otherwise) */
+	if (!row_wise) { /* Was column-wise (Fortran) */
+	  /* Note: we enforce row-wise output */
+	  result_t *newres = ODBc_merge_res("PrintData [is_bindump] => newres",
+					    __FILE__, __LINE__,
+					    res, ncols, info, true);
+	  res = newres;
+	  row_wise = true;
+	}
+
+	/* Now always row-wise (C) */
+
+	if (fp_echo) {
+	  /* Note: when debugging output is on, the data will be printed in text-mode */
+	  fprintf(fp, 
+		  "<The following %d lines (%d columns) are normally printed in a binary %s-endian mode"
+		  " and would contain %lld bytes of data>\n",
+		  nrows, ncols,
+		  i_am_little ? "little" : "big",
+		  nbytes);
+	  for (i=0; i<nrows; i++) {
+	    const double *value = &res->d[i][0];
+	    for (j=0; j<ncols; j++) {
+	      col_t *colthis = &info->c[j];
+	      if (print_mdi && colthis->dtnum != DATATYPE_STRING && ABS(value[j]) == mdi) {
+		fprintf(fp, "NULL");
+	      }
+	      else {
+		switch (colthis->dtnum) {
+		case DATATYPE_STRING:
+		  {
+		    int js;
+		    fprintf(fp, "'");
+		    PRINT_STRING(fprintf, value[j]);
+		    fprintf(fp, "'");
+		  }
+		  break;
+		case DATATYPE_YYYYMMDD:
+		  fprintf(fp, "%8.8d", (int)value[j]);
+		  break;
+		case DATATYPE_HHMMSS:
+		  fprintf(fp, "%6.6d", (int)value[j]);
+		  break;
+		default:
+		  fprintf(fp, "%.14g", value[j]);
+		  break;
+		}
+	      }
+	      fprintf(fp, "%c", (j < ncols-1) ? ',' : '\n');
+	    } /* for (j=0; j<ncols; j++) */
+	  } /* for (i=0; i<nrows; i++) */
+	}
+	else {
+	  for (i=0; i<nrows; i++) {
+	    const double *value = &res->d[i][0];
+	    (void) fwrite(value, sizeof(*value), ncols, fp);
+	  } /* for (i=0; i<nrows; i++) */
+	}
       }
-      else { /* Column-wise (Fortran) */
-	for (i=0; i<ncols; i++) {
-	  const double *value = &res->d[i][0];
-	  (void) fwrite(value, sizeof(*value), nrows, fp);
-	} /* for (i=0; i<ncols; i++) */
+      else { /* !is_bindump */
+	const int nhdr = 13;
+	const int nversion = 1;
+	const int double_precision = 1; /* 1 = values in double precision , 0 = in float, single prec. */
+	int *hdr = NULL;
+	ALLOCX(hdr, nhdr);
+	hdr[0] = ODBX;
+	hdr[1] = nhdr;
+	hdr[2] = nversion;
+	hdr[3] = resdate;
+	hdr[4] = restime;
+	hdr[5] = poolno;
+	hdr[6] = nrows;
+	hdr[7] = ncols;
+	hdr[8] = row_wise;
+	hdr[9] = double_precision;
+	hdr[10] = konvert;
+	hdr[11] = yyyymmdd;
+	hdr[12] = hhmmss;
+	(void) fwrite(hdr, sizeof(*hdr), 2, fp);
+	(void) fwrite(hdr+2, sizeof(*hdr), nhdr-2, fp);
+	if (row_wise) { /* Row-wise (C) */
+	  for (i=0; i<nrows; i++) {
+	    const double *value = &res->d[i][0];
+	    (void) fwrite(value, sizeof(*value), ncols, fp);
+	  } /* for (i=0; i<nrows; i++) */
+	}
+	else { /* Column-wise (Fortran) */
+	  for (i=0; i<ncols; i++) {
+	    const double *value = &res->d[i][0];
+	    (void) fwrite(value, sizeof(*value), nrows, fp);
+	  } /* for (i=0; i<ncols; i++) */
+	}
+	FREEX(hdr);
       }
-      FREEX(hdr);
       goto finish;
     }
     else if (is_plotobs || warrow) {
       /* Write for plotobs.x -executable */
       /* This will re-allocate the "res" */
+      const int iswp1234 = 1234;
       float scale[6] = { 0 };
       float value_min = 0, value_max = 0;
       int iscale = 1;
@@ -1378,7 +1976,7 @@ PrintData(FILE *fp, void *Result,
 	nobs = 0;
       }
       else {
-	konvert = Conv(res, true); /* Convert to degrees, if applicable */
+	konvert = ODBc_conv2degrees(res, true); /* Convert to degrees, if applicable */
 	if (!info->has_select_distinct) {
 	  /* Remove duplicate (lat,lon)'s -- basically per pool to keep it cheap */
 	  const int n_keys = 2;
@@ -1389,6 +1987,8 @@ PrintData(FILE *fp, void *Result,
 	}
 	nobs = res->nrows_out;
       }
+
+      fwrite(&iswp1234, sizeof(iswp1234), 1, fp);
 
       res->nrows_out = nobs; /* this many useful rows left !! */
       fwrite(&nobs, sizeof(int), 1, fp);
@@ -1459,16 +2059,15 @@ PrintData(FILE *fp, void *Result,
       goto finish;
     }
     
-    env = getenv("ODB_PRINT_MDI");
-    if (env) {
-      int value = atoi(env);
-      print_mdi = (value != 0) ? true : false;
-    }
-
     if (is_odb) {
       ODB_fprintf(fp,": %d %d %d\n",ncols,poolno,nrows);
       ODB_fprintf(fp,": VIEW=\"%s\" on %8.8d at %6.6d\n",info->view,resdate,restime);
       ODB_fprintf(fp,": Pool#%d: no. of rows x cols = %d x %d\n",poolno,nrows,ncols);
+    }
+    else if (geofmt) {
+      write_title = 0;
+      ODB_fprintf(fp,"#GEO\n");
+      konvert = ODBc_conv2degrees(res, true); /* Convert to degrees, if applicable */
     }
       
     ALLOCX(width, ncols);
@@ -1478,9 +2077,10 @@ PrintData(FILE *fp, void *Result,
       ODB_fprintf(fp,":");
     }
     else if (write_title && is_odbtk) {
-      ODB_fprintf(fp,"%sUniqueID%sPoolNum%sRowIndex",delim,delim,delim);
+      ODB_fprintf(fp,"%sUniqueID%sPoolNum%sRowIndex",Delim,delim,delim);
     }
 
+    Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
     for (j=0; j<ncols; j++) {
       col_t *colthis = &info->c[j];
       if (colthis->kind == 1 || colthis->kind == 2 || colthis->kind == 4) {
@@ -1514,10 +2114,13 @@ PrintData(FILE *fp, void *Result,
 	width[j] = w;
 	if (write_title) {
 	  if (is_odb) {
-	    ODB_fprintf(fp," %*.*s", w, w, sc);
+	    ODB_fprintf(fp,"%s%*.*s", Delim, w, w, sc);
 	  }
-	  else if (is_odbtk || is_default) {
-	    ODB_fprintf(fp,"%s%s", delim, s);
+	  else /* if (is_odbtk || is_default) */ {
+	    ODB_fprintf(fp,"%s%s%s%s", Delim, 
+			is_dump ? dtype : "", 
+			is_dump ? ":" : "", 
+			s);
 	  }
 	}
 	FREE(sc);
@@ -1525,12 +2128,15 @@ PrintData(FILE *fp, void *Result,
       else {
 	width[j] = 0;
       }
-    }
+      Delim = delim;
+    } /* for (j=0; j<ncols; j++) */
 
     if (write_title) ODB_fprintf(fp,"\n");
 
+    Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
     if (write_title && is_odb) {
       /* Write the table name for each column */
+      Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
       ODB_fprintf(fp,":");
       for (j=0; j<ncols; j++) {
 	col_t *colthis = &info->c[j];
@@ -1542,14 +2148,16 @@ PrintData(FILE *fp, void *Result,
 	  int w = width[j] - 1; /* "-1" for '@' */
 	  int wspaces = w - wt;
 	  int js;
-	  ODB_fprintf(fp," ");
+	  ODB_fprintf(fp,"%s",Delim);
 	  for (js=0; js<wspaces; js++) ODB_fprintf(fp," ");
 	  ODB_fprintf(fp,"@%s", st);
+	  Delim = delim;
 	}
       }
       ODB_fprintf(fp,"\n");
 
       /* Write the "====" for each column */
+      Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
       ODB_fprintf(fp,":");
       for (j=0; j<ncols; j++) {
 	col_t *colthis = &info->c[j];
@@ -1567,29 +2175,57 @@ PrintData(FILE *fp, void *Result,
 	  wt = 1 + STRLEN(st); /* "1 + " due to '@' */
 	  w = MAX(ws,wt);
 	  wspaces = width[j] - w;
-	  ODB_fprintf(fp," ");
+	  ODB_fprintf(fp,"%s",Delim);
 	  for (js=0; js<wspaces; js++) ODB_fprintf(fp," ");
 	  for (js=wspaces; js<width[j]; js++) ODB_fprintf(fp,"=");
 	  FREE(sc);
 	}
+	Delim = delim;
       }
       ODB_fprintf(fp,"\n");
     } /* if (write_title && is_odb) */
     else if (write_title && is_odbtk) {
-      ODB_fprintf(fp,"%s========%s=======%s========",delim,delim,delim);
+      Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
+      ODB_fprintf(fp,"%s========%s=======%s========",Delim,delim,delim);
       for (j=0; j<ncols; j++) {
 	const col_t *colthis = &info->c[j];
 	const char *dtype = colthis->dtype;
-	ODB_fprintf(fp,"%s%s",delim,dtype);
+	ODB_fprintf(fp,"%s%s",Delim,dtype);
+	Delim = delim;
       }      
       ODB_fprintf(fp,"\n");
     } /* else if (write_title && is_odbtk) */
 
+    if (geofmt) {
+      /* For MetView GEO-points formats only */
+      switch (geofmt) {
+      case 1 : 
+	ODB_fprintf(fp,"# lat      long       level          date      time        value\n");
+	break;
+      case 2 : 
+	ODB_fprintf(fp,"# x/long       y/lat       value\n");
+	ODB_fprintf(fp,"#FORMAT XYV\n");
+	break;
+      case 3 :
+	ODB_fprintf(fp,"# lat        lon height      date        time        u       v\n");
+	ODB_fprintf(fp,"#FORMAT XY_VECTOR\n");
+	break;
+      case 4 :
+	ODB_fprintf(fp,"# lat        lon     height      date        time        speed   direction\n");
+	ODB_fprintf(fp,"#FORMAT POLAR_VECTOR\n");
+	break;
+      }
+      ODB_fprintf(fp,"#DATA\n");
+    }
+
     /* Print data itself */
 
     for (i=0; i<nrows; i++) {
+
+      Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
+
       if (is_odb) {
-	ODB_fprintf(fp," ");
+	ODB_fprintf(fp,"%s",Delim);
       }
       else if (is_odbtk) {
 	double value = ODB_put_one_control_word(i, poolno);
@@ -1598,19 +2234,33 @@ PrintData(FILE *fp, void *Result,
 	  double d;
 	} u;
 	u.d = value;
-	ODB_fprintf(fp,"%s%llu%s%d%s%d", delim, u.llu, delim, poolno, delim, i+1);
+	ODB_fprintf(fp,"%s%llu%s%d%s%d", Delim, u.llu, delim, poolno, delim, i+1);
       }
+      else if (geofmt) {
+	/* If any of the values to be printed is missing data, then skip this row.
+	   Checking done in reverse order for speed (usually a higher probability for a match) */
+	Bool is_mdi = false;
+	for (j=ncols-1; j>=0; j--) {
+	  double value = res->row_wise ? res->d[i][j] : res->d[j][i];
+	  if (ABS(value) == mdi) {
+	    is_mdi = true;
+	    break;
+	  }
+	}
+	if (is_mdi) continue; /* for (i=0; i<nrows; i++) */
+      }
+
+      Delim = is_dump ? (const char *)"" : delim; /* The actual delimiter used */
       for (j=0; j<ncols; j++) {
 	col_t *colthis = &info->c[j];
-	const char *s = colthis->name;
 	double value = res->row_wise ? res->d[i][j] : res->d[j][i];
 	int w = width[j];
-	if (print_mdi && ABS(value) == mdi) {
+	if (!geofmt && print_mdi && colthis->dtnum != DATATYPE_STRING && ABS(value) == mdi) {
 	  if (is_odb) {
-	    ODB_fprintf(fp," %*.*s",w,w,"NULL");
+	    ODB_fprintf(fp,"%s%*.*s",Delim,w,w,"NULL");
 	  }
-	  else if (is_odbtk || is_default) {
-	    ODB_fprintf(fp,"%sNULL", delim);
+	  else /* if (is_odbtk || is_default) */ {
+	    ODB_fprintf(fp,"%sNULL", Delim);
 	  }
 	}
 	else {
@@ -1623,34 +2273,36 @@ PrintData(FILE *fp, void *Result,
 	      } u;
 	      u.d = value;
 	      if (is_odb) {
-		ODB_fprintf(fp," %*llu", w, u.llu);
+		ODB_fprintf(fp,"%s%*llu", Delim, w, u.llu);
 	      }
-	      else if (is_odbtk || is_default) {
-		ODB_fprintf(fp,"%s%llu", delim, u.llu);
+	      else /* if (is_odbtk || is_default) */ {
+		ODB_fprintf(fp,"%s%llu", Delim, u.llu);
 	      }
 	    }
 	  case DATATYPE_INT4:
 	    if (is_odb) {
-	      ODB_fprintf(fp," %*d", w, (int) value);
+	      ODB_fprintf(fp,"%s%*d", Delim, w, (int) value);
 	    }
 	    else {
-	      ODB_fprintf(fp,"%s%d", delim, (int) value);
+	      ODB_fprintf(fp,"%s%d", Delim, (int) value);
 	    }
 	    break;
 	  case DATATYPE_YYYYMMDD:
 	    if (is_odb) {
-	      ODB_fprintf(fp,"%s%*.8d", delim, w, (int) value);
+	      ODB_fprintf(fp,"%s%*.8d", Delim, w, (int) value);
 	    }
 	    else {
-	      ODB_fprintf(fp,"%s%8.8d", delim, (int) value);
+	      ODB_fprintf(fp,"%s%8.8d", Delim, (int) value);
 	    }
 	    break;
 	  case DATATYPE_HHMMSS:
 	    if (is_odb) {
-	      ODB_fprintf(fp,"%s%*.6d", delim, w, (int) value);
+	      ODB_fprintf(fp,"%s%*.6d", Delim, w, (int) value);
 	    }
 	    else {
-	      ODB_fprintf(fp,"%s%6.6d", delim, (int) value);
+	      int theval = (int)value;
+	      if (geofmt) theval /= 100;
+	      ODB_fprintf(fp,geofmt ? "%s%4.4d" : "%s%6.6d", Delim, theval);
 	    }
 	    break;
 
@@ -1672,14 +2324,14 @@ PrintData(FILE *fp, void *Result,
 	      }
 	      *c = 0;
 	      if (is_odb) {
-		ODB_fprintf(fp," %*.*s", w, w, ss);
+		ODB_fprintf(fp,"%s%*.*s", Delim, w, w, ss);
 	      }
 	      else {
-		ODB_fprintf(fp,"%s%s", delim, ss);
+		ODB_fprintf(fp,"%s%s", Delim, ss);
 	      }
 	    }
 	    else {
-	      ODB_fprintf(fp,"%s%d", delim, (int) value);
+	      ODB_fprintf(fp,"%s%d", Delim, (int) value);
 	    }
 	    break;
 
@@ -1687,7 +2339,7 @@ PrintData(FILE *fp, void *Result,
 	  case DATATYPE_GRIB:
 	    {
 	      int js;
-	      ODB_fprintf(fp,"%s",delim);
+	      ODB_fprintf(fp,"%s",Delim);
 	      for (js=0; js<w-10; js++) ODB_fprintf(fp," ");
 	      ODB_fprintf(fp,"0x%8.8X", (int) value);
 	    }
@@ -1699,45 +2351,54 @@ PrintData(FILE *fp, void *Result,
 	      col_t *colnext = (j-1 < ncols) ? &info->c[j+1] : NULL;
 	      uint nextdtnum = colnext ? colnext->dtnum : 0;
 	      int js;
-	      if (!joinstr || prevdtnum != DATATYPE_STRING) ODB_fprintf(fp,"%s",delim);
+
+	      if (joinstr && 
+		  (prevdtnum == DATATYPE_STRING || nextdtnum == DATATYPE_STRING)
+		  ) {
+		char *thisbase = GetColArrayBaseName(colthis);
+		char *prevbase = (prevdtnum == DATATYPE_STRING && thisbase) ? 
+		  GetColArrayBaseName(colprev) : NULL;
+		char *nextbase = (nextdtnum == DATATYPE_STRING && thisbase) ?
+		  GetColArrayBaseName(colnext) : NULL;
+		if (!strequ(thisbase, prevbase)) prevdtnum = 0;
+		if (!strequ(thisbase, nextbase)) nextdtnum = 0;
+		FREE(nextbase);
+		FREE(prevbase);
+		FREE(thisbase);
+	      }
+
+	      if (!joinstr || prevdtnum != DATATYPE_STRING) ODB_fprintf(fp,"%s",Delim);
 	      if (is_odb) for (js=0; js<w-10; js++) ODB_fprintf(fp," ");
 	      if (!joinstr || prevdtnum != DATATYPE_STRING) ODB_fprintf(fp,"'");
-	      {
-		union {
-		  char s[sizeof(double)];
-		  double d;
-		} u;
-		u.d = value;
-		for (js=0; js<sizeof(double); js++) {
-		  char c = u.s[js];
-		  ODB_fprintf(fp,"%c",isprint(c) ? c : (is_odb ? '?' : ' '));
-		}
-	      }
+
+	      PRINT_STRING(ODB_fprintf, value);
+
 	      if (!joinstr || nextdtnum != DATATYPE_STRING) ODB_fprintf(fp,"'");
 	    }
 	    break;
 	  default:
 	    if (is_odb) {
-	      ODB_fprintf(fp," %*.14g", w, value);
+	      ODB_fprintf(fp,"%s%*.14g", Delim, w, value);
 	    }
-	    else if (is_odbtk || is_default) {
+	    else /* if (is_odbtk || is_default) */ {
 	      if (fmt_string && *fmt_string == '%') {
-		ODB_fprintf(fp,"%s", delim);
+		ODB_fprintf(fp,"%s", Delim);
 		ODB_fprintf(fp,fmt_string, value);
 	      }
 	      else {
-		ODB_fprintf(fp,"%s%.14g", delim, value);
+		ODB_fprintf(fp,"%s%.14g", Delim, value);
 	      }
 	    }
 	  } /* switch (colthis->dtnum) */
 	}
+	Delim = delim;
       } /* for (j=0; j<ncols; j++) */
       ODB_fprintf(fp,"\n");
     } /* for (i=0; i<nrows; i++) */
     FREEX(width);
 
   finish:
-    if (konvert) (void) Conv(res, false); /* Convert back */
+    if (konvert && !the_final_print) (void) ODBc_conv2degrees(res, false); /* Convert back */
     rc = nrows;
     fflush(fp);
   } /* if (fp && info && res && res->mem && res->d) */
@@ -1748,9 +2409,10 @@ PrintData(FILE *fp, void *Result,
 
 
 PUBLIC void *
-ODBc_print_data(FILE *fp, void *Result, 
+ODBc_print_data(const char *filename, FILE *fp, void *Result, 
 		const char *format, const char *fmt_string,
 		int konvert, int write_title, int joinstr,
+		int the_first_print, int the_final_print, 
 		int *iret)
 {
   int rc = 0;
@@ -1761,9 +2423,10 @@ ODBc_print_data(FILE *fp, void *Result,
     Bool is_odb = ODBc_test_format_2(format,"odb");
     while (res) {
       int rc_local = 0;
-      result_t *newres = PrintData(fp, res, 
+      result_t *newres = PrintData(filename, fp, res, 
 				   format, fmt_string,
 				   konvert, write_title, joinstr,
+				   the_first_print, the_final_print, 
 				   &rc_local);
       rc += rc_local;
       if (newres == res) {
@@ -1842,7 +2505,7 @@ ODBc_sort(void *Result, const int Keys_override[], int Nkeys_override)
 	}
       }
       else {
-	ncols = MIN(res->ncols_in, Nkeys_override);
+	ncols = res->ncols_in;
       }
 
       if (ncols > 0) { /* Apart from insane cases this should always be true */
@@ -1994,20 +2657,11 @@ ODBc_sort(void *Result, const int Keys_override[], int Nkeys_override)
 	  {
 	    int iret = 0;
 	    int dummy_idx = 0;
-#if defined(VPP) || defined(NECSX)
-	    int method = 1; /* Radix-sort; see ../../ifsaux/module/ecsort.F90 */
-#else
-	    int method = 3; /* Quick-sort; see ../../ifsaux/module/ecsort.F90 */
-#endif
-	    char *env = getenv("EC_SORTING_METHOD");
-	    if (env) method = atoi(env);
-	    if (method <= 0) method = -1;
 	    
 	    /* Fortran90-routine from lib/ckeysort.F90 */
 	    ckeysort_(newres->mem, &nra, &nrows, &ncols, 
 		      keys, &nkeys,
 		      idx ? idx : &dummy_idx, &nidx, &init_idx,
-		      &method,
 		      &iret);
 
 	    if (iret != nrows) {
@@ -2364,7 +3018,6 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
   Bool reopen_per_view = Reopen_per_view ? *Reopen_per_view : false;
   Bool reopen_per_pool = Reopen_per_pool ? *Reopen_per_pool : false;
   Bool use_gzip_pipe = Use_gzip_pipe ? *Use_gzip_pipe : false;
-  const int iswp1234 = 1234;
   int iounit = fpunit ? *fpunit : ((int)-ABS(mdi));
   int iret = 0;
   Bool some_plotobs = (strequ(format,"plotobs") || strequ(format,"wplotobs")) ? true : false;
@@ -2384,9 +3037,6 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
 	/* Prevent [w]plotobs output to end up on the "screen" */
 	cma_open_(&iounit, outfile, "w", &iret, STRLEN(outfile), 1);
 	fp_out = (iounit >= 0 && iret == 1) ? CMA_get_fp(&iounit) : NULL;
-	if (fp_out && some_plotobs) {
-	  fwrite(&iswp1234, sizeof(iswp1234), 1, fp_out);
-	}
       }
       else {
 	fp_out = stdout;
@@ -2405,9 +3055,6 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
 	ODB_fprintf(fp_echo, "Opening file '%s'\n",outfile);
 	cma_open_(&iounit, outfile, "w", &iret, STRLEN(outfile), 1);
 	fp_out = (iounit >= 0 && iret == 1) ? CMA_get_fp(&iounit) : NULL;
-	if (fp_out && some_plotobs) {
-	  fwrite(&iswp1234, sizeof(iswp1234), 1, fp_out);
-	}
       } /* if (!reopen_per_view && !reopen_per_pool) */
     }
   }
@@ -2421,9 +3068,6 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
       ODB_fprintf(fp_echo, "Opening file '%s'\n",ppfile);
       cma_open_(&iounit, ppfile, "w", &iret, STRLEN(ppfile), 1);
       fp_out = (iounit >= 0 && iret == 1) ? CMA_get_fp(&iounit) : NULL;
-      if (fp_out && some_plotobs) {
-	fwrite(&iswp1234, sizeof(iswp1234), 1, fp_out);
-      }
       FREE(ppfile);
     } /* if (reopen_per_view && !reopen_per_pool) */
   }
@@ -2449,9 +3093,6 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
       ODB_fprintf(fp_echo, "Opening file '%s'\n",ppfile);
       cma_open_(&iounit, ppfile, "w", &iret, STRLEN(ppfile), 1);
       fp_out = (iounit >= 0 && iret == 1) ? CMA_get_fp(&iounit) : NULL;
-      if (fp_out && some_plotobs) {
-	fwrite(&iswp1234, sizeof(iswp1234), 1, fp_out);
-      }
       FREE(ppfile);
     } /* if (reopen_per_pool) */
   }

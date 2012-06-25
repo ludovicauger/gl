@@ -3,6 +3,7 @@ CONTAINS
 SUBROUTINE SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,&
  & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
+ & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
@@ -15,6 +16,7 @@ USE YOS_EXC   , ONLY : LELWDD
 USE YOS_CST   , ONLY : RSIGMA   ,RCPD     ,RLVTT    ,RLSTT ,RTT
 USE YOS_THF   , ONLY : RVTMP2
 USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
+USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 
 #ifdef DOC
 !------------------------------------------------------------------------
@@ -41,6 +43,7 @@ USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
 
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!    E. Dutra/G.Balsamo   01-05-08 add lake tile
 
 !  INTERFACE: 
 
@@ -61,7 +64,8 @@ USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
 !      PALPHAS :    multiplier of qs in moisture flux eq.      (-)
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
-!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)  (K) 
+!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
+!      PHLICE  :    Lake ice thickness                         (m)
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -125,6 +129,7 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PASL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBSL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PAQL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PHLICE(:)  
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PJS(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PJQ(:,:)
@@ -159,6 +164,8 @@ REAL(KIND=JPRB) ::    ZDELTA,ZLAM,&
  & ZCOEF1,ZLARGE,ZLARGESN,ZFRSR,ZRTTMEPS,ZIZZ  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+REAL(KIND=JPRB) :: ZLICE(KLON),ZLWAT(KLON) 
+
 !      1. Initialize constants
 
 IF (LHOOK) CALL DR_HOOK('SURFSEB_CTL_MOD:SURFSEB_CTL',0,ZHOOK_HANDLE)
@@ -167,6 +174,17 @@ ZLARGE=1.E10_JPRB          ! large number to impose Tsk=SST
 ZLARGESN=50._JPRB          ! large number to constrain Tsk variations in case
                            !   of melting snow 
 ZRTTMEPS=RTT-0.2_JPRB      ! slightly below zero to start snow melt
+
+!* FIND LAKE POINTS WITH ICE COVER 
+DO JL=KIDIA,KFDIA
+  IF(PHLICE(JL) > RH_ICE_MIN_FLK ) THEN
+    ZLICE(JL)=1._JPRB
+    ZLWAT(JL)=0._JPRB
+  ELSE
+    ZLICE(JL)=0._JPRB
+    ZLWAT(JL)=1._JPRB
+  ENDIF
+ENDDO 
 
 !      2. Prepare tile independent arrays
 
@@ -222,6 +240,10 @@ DO JT=1,KTILES
         ZLAMSK(JL,JT)=RVLAMSK(JT)
       ENDIF
     ENDDO
+  CASE(9)
+    DO JL=KIDIA,KFDIA
+      ZLAMSK(JL,JT)=ZLARGE
+    ENDDO
   CASE DEFAULT
     DO JL=KIDIA,KFDIA
       IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
@@ -233,6 +255,9 @@ DO JT=1,KTILES
   END SELECT
 
   DO JL=KIDIA,KFDIA
+    IF (JT == 9 )  THEN                     
+      ZLAM=RLVTT*ZLWAT(JL)+RLSTT*ZLICE(JL)  
+    ENDIF                                   
     ZCOEF1=ZLAM-RCPD*PTSKM1M(JL,JT)*ZDELTA
     ZZ=(ZDLWDT(JL)-ZLAMSK(JL,JT))*ZICPTM1(JL,JT)+ZCJS3(JL,JT)&
      & +ZCOEF1*ZCJQ3(JL,JT)  
@@ -302,6 +327,9 @@ DO JT=1,KTILES
     ZLAM=RLVTT
   ENDIF
   DO JL=KIDIA,KFDIA
+    IF (JT == 9 ) THEN                      
+      ZLAM=RLVTT*ZLWAT(JL)+RLSTT*ZLICE(JL)  
+    ENDIF                                   
     PSSK(JL,JT)=ZDSS1(JL,JT)*PSL(JL)+ZDSS2(JL,JT)*PQL(JL)+ZDSS4(JL,JT)
     PJS(JL,JT) =ZDJS1(JL,JT)*PSL(JL)+ZDJS2(JL,JT)*PQL(JL)+ZDJS4(JL,JT)
     PJQ(JL,JT) =ZDJQ1(JL,JT)*PSL(JL)+ZDJQ2(JL,JT)*PQL(JL)+ZDJQ4(JL,JT)

@@ -1,21 +1,20 @@
 PROGRAM testnumerics ! main program
+  !  #[ Modifications:
+  !     12-May-2006  D. Tan      Null use of ParKind1 module
+  !     18-Oct-2006  J. de Kloe  added NaN and Inf tests
+  !     13-Dec-2006  J. de Kloe  added HexValues test
+  !     18-Apr-2007  J. de Kloe  removed Arithmetic Exceptions to allow the
+  !                              test to run on sun-unix as well
+  !     16-Jan-2008  J. de Kloe  phase out integer kind i_ 
+  !     26-Sep-2008  J. de Kloe  added a number of real->int conversion 
+  !                              tests for NaN and Inf
+  !  #]
+  !  #[ modules used
 
-  ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     18-Oct-2006  J. de Kloe   added NaN and Inf tests
-  !     13-Dec-2006  J. de Kloe   added HexValues test
-  !     18-Apr-2007  J. de Kloe   removed Arithmetic Exceptions to allow the
-  !                               test to run on sun-unix as well
-  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-
-  !---------------------------------------------------
-  ! define modules
-  !---------------------------------------------------
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE numerics
-
-  !---------------------------------------------------
-  ! define variables for main program
+  !  #]
+  !  #[ define variables for main program
   !---------------------------------------------------
 
   IMPLICIT NONE     ! no implicit variable typing
@@ -32,13 +31,10 @@ PROGRAM testnumerics ! main program
 
   integer    :: error_flag
   character(len=50) :: temp_str
-
+  !  #]
   !---------------------------------------------------
-  ! start the main program
-  !---------------------------------------------------
-
-  ! a number of tests to call all available functions
   print *,'Starting numerics test program'
+  !  #[ a number of tests to call all available functions
   print *,'===== representation tests ======'
   print *,"REALACC(6)"
   print *,"r4: digits     ",digits(r4)
@@ -63,7 +59,8 @@ PROGRAM testnumerics ! main program
   print *,"r8: range      ",range(r8)
   print *,"r8: tiny       ",tiny(r8)
   print *,"ENDREALACC"
-
+  !  #]
+  !  #[ missing indicator and huge() tests
   print *,'===== numerics tests ======'
   int1  = 127
   int2  = 256*128-1 ! = 32767
@@ -82,14 +79,16 @@ PROGRAM testnumerics ! main program
   print *,"huge(int8) = ",huge(int8)
   print *,"REALACC(6)  r4   = ",r4," ENDREALACC"
   print *,"REALACC(12) r8   = ",r8," ENDREALACC"
-
+  !  #]
+  !  #[ variable size tests
   print *,'===== check variable sizes  ======'
   call check_variable_sizes(error_flag)
   IF (error_flag .eq. no_error) print *,"Variable sizes are as expected"
 
   print *,'===== detect and print variable sizes ======'
   CALL detect_variable_sizes
-
+  !  #]
+  !  #[ dB conversion tests
   print *,'===== dB conversion test ======'
   print *,"REALACC(6)"
   r8 = 0.000123_r8_
@@ -99,7 +98,8 @@ PROGRAM testnumerics ! main program
   r8 = dB2real(r8)
   print *,"converted back to a real: ",r8
   print *,"ENDREALACC"
-
+  !  #]
+  !  #[ NaN detection tests
   print *,'===== Nan detection test ======'
 
   ! warning: inserting the real2txt_extra_checks(r4) result directly into
@@ -130,7 +130,8 @@ PROGRAM testnumerics ! main program
   temp_str = real2txt_extra_checks(r8)
   print *,"r8 = ",trim(temp_str)," is_NaN(r8) = ",is_NaN(r8)
   print *,"ENDREALACC"
-
+  !  #]
+  !  #[ Inf detection tests
   print *,'===== Inf detection test ======'
   print *,"REALACC(6)"
   r4 = 1234._r4_
@@ -183,13 +184,51 @@ PROGRAM testnumerics ! main program
        " is_PosInf(r8) = ",is_PosInf(r8),&
        " is_NegInf(r8) = ",is_NegInf(r8)
   print *,"ENDREALACC"
-
+  !  #]
+  !  #[ hex number handling tests
   print *,'===== check hexadecimal numbers ======'
 
   call check_hex_values(error_flag)
   IF (error_flag .eq. no_error) print *,"Hexadecimal values are as expected"
+  !  #]
+  !  #[ Inf real->int conversion tests
+  print *,'===== check Inf real-to-int conversion ======'
 
+  r4 = transfer(bit_pattern_NegInf_i4,r4)
+  int4 = int(r4,r4_)
+  print *,"test: convert Neg Inf to int r4 = ",r4," int4 = ",int4
+
+  r4 = transfer(bit_pattern_PosInf_i4,r4)
+  int4 = int(r4,r4_)
+  print *,"test: convert Pos Inf to int r4 = ",r4," int4 = ",int4
+
+  r8 = transfer(bit_pattern_NegInf_i8,r8)
+  int8 = int(r8,r8_)
+  print *,"test: convert Neg Inf to int r8 = ",r8," int8 = ",int8
+
+  r8 = transfer(bit_pattern_PosInf_i8,r8)
+  int8 = int(r8,r8_)
+  print *,"test: convert Pos Inf to int r8 = ",r8," int8 = ",int8
+  !  #]
+  !  #[ NaN real->int conversion tests  
+  print *,'===== check NaN real-to-int conversion ======'
+
+  r4 = transfer(neg_nan_upper_i4,r4)
+  int4 = int(r4,r4_)
+  print *,"test: convert Neg NaN to int r4 = ",r4," int4 = ",int4
+
+  r4 = transfer(pos_nan_upper_i4,r4)
+  int4 = int(r4,r4_)
+  print *,"test: convert Pos NaN to int r4 = ",r4," int4 = ",int4
+
+  r8 = transfer(neg_nan_upper_i8,r8) 
+  int8 = int(r8,r8_)
+  print *,"test: convert Neg NaN to int r8 = ",r8," int8 = ",int8
+
+  r8 = transfer(pos_nan_upper_i8,r8) 
+  int8 = int(r8,r8_)
+  print *,"test: convert Pos NaN to int r8 = ",r8," int8 = ",int8
+  !  #]
   print *,'===== done ======'
-
+  !---------------------------------------------------
 END program testnumerics
-!---------------------------------------------------

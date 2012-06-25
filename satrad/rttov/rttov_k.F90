@@ -93,6 +93,7 @@ Subroutine rttov_k( &
   !  1.10  11/10/2007  Profile allocation though rttov_alloc_prof
   !                    Move iaernum & iaertyp members to profile_aux P.Marguinaud
   !  1.11   16/01/2008 Facility to apply regression limits (N. Bormann)
+  !  1.12   03/10/2008 Fix bug in checking addsolar
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -223,9 +224,10 @@ Subroutine rttov_k( &
 #include "rttov_init_predictor.h"
 #include "rttov_init_raytracing.h"
 #include "rttov_check_temp.h"
+#include "rttov_checkargs.h"
 
   !local variables:
-  Integer(Kind=jpim) :: i, j,prof, ii , jn       ! loop index
+  Integer(Kind=jpim) :: i, j,prof, ii , jn, chan       ! loop index
   Integer(Kind=jpim) :: nstreams
   Integer(Kind=jpim) :: alloc_status(40)   ! memory allocation status
 
@@ -319,7 +321,7 @@ Subroutine rttov_k( &
   Type(rttov_temp), Pointer :: temp0
   Type(rttov_temp), Target  :: temp1_k
   Type(rttov_temp), Pointer :: temp0_k
-  Integer(Kind=jpim)        :: temp_status
+  Integer(Kind=jpim)        :: temp_status, checkargs_status
   
 
 
@@ -333,6 +335,23 @@ Subroutine rttov_k( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_K',0_jpim,ZHOOK_HANDLE)
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
+
+  Call rttov_checkargs(  &
+      & addinterp,       &
+      & addsun,          &
+      & addaerosl,       &
+      & addclouds,       &
+      & checkargs_status &
+  )
+  
+  If( checkargs_status .eq. errorstatus_fatal ) Then
+     Write( errMessage, '( "checkargs fatal error")' )
+     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+     errorstatus(:)  = errorstatus_fatal
+     IF (LHOOK) CALL DR_HOOK('RTTOV_K',1_jpim,ZHOOK_HANDLE)
+     Return
+  EndIf
+
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
@@ -716,11 +735,21 @@ Subroutine rttov_k( &
 ! at present, only solar switch
     do j=1,nchannels
       prof=lprofiles(j)
-      sun(j) = profiles(prof) % addsolar         
+      chan = channels(j)
+      If(profiles(prof)%addsolar)Then
+        If(coef%ss_val_chn(chan) .ne. 0_jpim)Then
+          sun(j)=.true.     
+        Else
+          sun(j)=.false.   
+        Endif
+      Else
+        sun(j)=.false.     
+      Endif
     enddo
         Call rttov_intavg_chan( &
            & nchannels,                       & !in
            & sun,                             & !in
+           & coef%IncTop,                        & !in
            & temp0%profiles_COEF(1)%nlevels,  & !in
            & profiles(1)%nlevels,             & !in
            & nprofiles,                       &
@@ -1800,6 +1829,7 @@ If( Any(alloc_status /= 0) ) Then
       Call rttov_intavg_chan_k(                  &
            & nchannels,                          & !in 
            & sun,                                & !in
+           & coef%IncTop,                        & !in
            & temp0%profiles_COEF(1)%nlevels,     & !in
            & profiles(1)%nlevels,                & !in
 	   & nprofiles,                          & !in 

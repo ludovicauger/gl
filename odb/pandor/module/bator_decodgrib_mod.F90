@@ -203,7 +203,6 @@ SUBROUTINE bator_lgrib_sev(kobs,kw)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE bator_module
 
 implicit none
 

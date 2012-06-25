@@ -316,6 +316,9 @@ ENDDO
       ZQEXC            = - ZFACEXC * PKQFL(JL) / ZWS(JL) 
       ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
       ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
+      ZWU2H(JL,KLEV-1) = MIN(ZWU2H(JL,KLEV-1),100.0_JPRB) !10 m/s  limit (pure safety)
+      ZTEXC            = MIN(ZTEXC           , 10.0_JPRB) !10 K    limit
+      ZQEXC            = MIN(ZQEXC           , 0.01_JPRB) !10 g/kg limit
       PQTUH(JL,KLEV-1) = ZQTENH(JL,KLEV-1) + ZQEXC
       ZQCUH(JL,KLEV-1) = ZQLENH(JL,KLEV-1) + ZQIENH(JL,KLEV-1)
       ZQUH (JL,KLEV-1) = PQTUH(JL,KLEV-1)  - ZQCUH(JL,KLEV-1)

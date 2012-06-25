@@ -15,7 +15,7 @@ SUBROUTINE GNHDLR(KPROMA,KFLEV,KST,KPROF,PT,PR,PRNHPPI,PLNPR,PALPH,POROG, &
 !      = sum_eta_to_surf [(RT/p) (d presim / d eta') d eta']
 
 !      'presim' is the apparent mass vertical coordinate matching:
-!      d presim/d prehyd = r**2/a**2
+!      d presim/d prehyd = (r**2/a**2)*(G/g)
 
 !      where:
 !       - "G" is the gravitation constant at r=a.
@@ -83,6 +83,7 @@ SUBROUTINE GNHDLR(KPROMA,KFLEV,KST,KPROF,PT,PR,PRNHPPI,PLNPR,PALPH,POROG, &
 !     Modifications.
 !     --------------
 !      Original : March 2008 
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

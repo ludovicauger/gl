@@ -27,9 +27,12 @@ SAVE
 !*    NMXOBS  : MAXIMUM NUMBER OF OBSERVATIONS IN ROBSAR
 !*    NMXSET  : MAXIMUM NUMBER OF OBSERVATIONS SET 
 !*    NMXLEN  : MAXIMUM LENGTH OF ONE OBSERVATION SET
-!*    NMXLEN  : MAXIMUM AMOUNT OF MEMORY USED FRO ONE OBSSET
+!*    NMXLEN  : MAXIMUM AMOUNT OF MEMORY USED FOR ONE OBSSET
 !*    L_SPAN_KSETS_ACROSS_TSLOTS : .TRUE.  - span KSETs across timeslots (ecset.F90)
 !*                                 .FALSE. - do not span KSETs across timeslots (ecset.F90)
+!*    L_TASKOB_USE_SORTED_TIMES   : .TRUE. use dynamic (OpenMP) load balancing in TASKOB   (default)
+!*    L_TASKOBAD_USE_SORTED_TIMES : .TRUE. use dynamic (OpenMP) load balancing in TASKOBAD (default)
+!*    L_TASKOBTL_USE_SORTED_TIMES : .TRUE. use dynamic (OpenMP) load balancing in TASKOBTL (default)
 !*    NOBTOV  : LOCAL NUMBER OF TOVS OBSERVATIONS 
 !*    NOBTOVG : GLOBAL NUMBER OF TOVS OBSERVATIONS
 !*    NOBTOVBP: NUMBER OF TOVS OBSERVATIONS, BY PROCESSOR
@@ -175,6 +178,9 @@ INTEGER(KIND=JPIM) :: NPNSSV
 INTEGER(KIND=JPIM) :: NPNCV
 
 logical :: L_SPAN_KSETS_ACROSS_TSLOTS
+logical :: L_TASKOB_USE_SORTED_TIMES   = .TRUE.
+logical :: L_TASKOBAD_USE_SORTED_TIMES = .TRUE.
+logical :: L_TASKOBTL_USE_SORTED_TIMES = .TRUE.
 !     ------------------------------------------------------------------
 
 END MODULE YOMDIMO

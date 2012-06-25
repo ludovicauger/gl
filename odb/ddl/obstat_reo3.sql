@@ -20,18 +20,18 @@ SELECT
 //   10              11               12
   fg_check_1, fg_check_2, biascorr, statid, biasctrl,
 //   13          14         15        16      17
-  solar_elevation@reo3, press_rl,
-//   18                     19
+  solar_elevation@reo3, press_rl, quality_retrieval@reo3,
+//   18                     19           20
 // --------- Integer part of sql request -------------
   codetype, sensor, time, date, 
-//   20      21      22    23  
+//   21      22      23    24  
   status@body, status@hdr, event1@hdr, rdbflag@hdr,
-//    24          25          26          27
+//    25          26          27          28
   anflag, event1@body,
-//   28        29    
+//   29        30    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
   product_type@reo3
-//  30
+//  31
 
 FROM hdr, body, update[1:min(2,$nmxupd)], errstat, sat, reo3
 WHERE (($body_max == -1) OR

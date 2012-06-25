@@ -25,6 +25,7 @@ CREATE VIEW robody_screen AS
          obsvalue,                     // possibly updated
          fg_depar,                     // possibly updated
          press, press_rl,              // possibly updated
+         varbc_ix,                     // r/o
          biascorr,                     // possibly updated
          biasctrl,                     // possibly updated
 	     lores,                        // possibly updated

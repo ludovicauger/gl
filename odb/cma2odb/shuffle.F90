@@ -15,6 +15,7 @@ USE yomcma
 !   Works for ECMASCR  ==> ECMA (all obs.)
 !             ECMA     ==> CCMA (only active obs.)
 !             CCMA     ==> ECMA (matchup)
+!             CCMA     ==> ECMA (matchup, -s : sink variables only [atovs_pred])
 !             ECMA     ==> CCMA (reverse matchup ; if option -m given)
 !             ECMA     ==> ECMA    (mergeodb of bufr2odb)
 !             ECMASCR  ==> ECMASCR (mergeodb of bufr2odb)
@@ -42,10 +43,10 @@ INTEGER(KIND=JPIM) :: lmargin, rmargin, numtsl, mxup_traj
 INTEGER(KIND=JPIM) :: numargs, j, rc, errflg
 logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LL_increm
 logical :: LLinputdb_writable, LL_internal_odb2ecma
-logical :: LLswapout, LLbufr2odb, LLrevmatchup
+logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink
 character(len=256) :: env, arg
 INTEGER(KIND=JPIM) :: info(2), iresupd
-INTEGER(KIND=JPIM) :: iWTMETHOD
+INTEGER(KIND=JPIM) :: iWTMETHOD, inumsubwin         ! AF [31/10/2008] inumsubwin - number of subwindows
 logical :: LLWTINDEP, LLWTREMAP, LLignore_timeslots
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -68,11 +69,12 @@ call codb_getenv('MXUP_TRAJ',env)
 if (env /= ' ') read(env,*) mxup_traj ! a better initial value
 LL_internal_odb2ecma = .FALSE.
 iwtmethod = 107
-LLWTINDEP = .true.
-LLWTREMAP = .false.
-LLignore_timeslots = .false.
+LLWTINDEP = .TRUE.
+LLWTREMAP = .FALSE.
+LLignore_timeslots = .FALSE.
 basedate=0
-LLrevmatchup = .false.
+LLrevmatchup = .FALSE.
+LLsink = .FALSE.
 
 numargs = MPL_iargc()
 do j=1,numargs
@@ -104,12 +106,16 @@ do j=1,numargs
     LLmandalay=.TRUE.
   else if (arg(1:2) == '-m') then
     LLrevmatchup=.TRUE.
+  else if (arg(1:2) == '-s') then
+    LLsink=.TRUE.
   else if (arg(1:2) == '-u') then
     read(arg(3:),*,err=99,end=99) mxup_traj
   else if (arg(1:2) == '-P') then
     LL_internal_odb2ecma=.TRUE.
   else if (arg(1:2) == '-w') then
     read(arg(3:),*,err=99,end=99) iwtmethod
+  else if (arg(1:2) == '-c') then          ! AF [31/10/2008] subwindows which means revmatchupdb would have to revert seqno / subseqno
+    read(arg(3:),*,err=99,end=99) inumsubwin
   else
     errflg = errflg + 1
   endif
@@ -161,6 +167,8 @@ if (errflg > 0) then
    & ' -Tnumber_of_timeslots  (if < 0, then ignore timeslotting in certain processing)'//char(10)// &
    & ' -r(andomize_obs_distribution)'//char(10)// &
    & ' -M  (perform Mandalay-run flavour)'//char(10)// &
+   & ' -m  (perform reverse-matchup)'//char(10)// &
+   & ' -s  (matchup of sink-variables [atovs_pred] only)'//char(10)// &
    & ' -P(erform internal ECMA-file create)'//char(10)// &
    & ' -F[ECMA|CCMA] (final traj. was done with ECMA or CCMA)'//char(10)// &
    & ' -w <n> (weighting method; default <n>=107)'//char(10)// &
@@ -266,16 +274,16 @@ else if (LLbufr2odb) then
    & iWTMETHOD, LLWTINDEP, LLWTREMAP) 
 else if (LLmatchup) then
   if (myproc == 1) then
-    write(log_io,*) '== Matchup from CCMA ==> ECMA'
+    write(log_io,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLsink
     if (LL_internal_odb2ecma) &
      & write(log_io,*) '   Matchup follows internal ECMA-file create' 
   endif
-  CALL matchupdb(numtsl, LLfintraj_ECMA, LL_internal_odb2ecma, mxup_traj)
+  CALL matchupdb(numtsl, LLfintraj_ECMA, LL_internal_odb2ecma, LLsink, mxup_traj)
 else if (LLrevmatchup) then
   if (myproc == 1) then
     write(log_io,*) '== Reverse matchup from ECMA ==> CCMA'
   endif
-  CALL revmatchupdb(numtsl, mxup_traj)
+  CALL revmatchupdb(numtsl, mxup_traj, inumsubwin)
 else
   CALL abortdb('SHUFFLE','Invalid input and/or output database(s)',-1)
 endif

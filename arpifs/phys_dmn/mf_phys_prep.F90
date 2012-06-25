@@ -102,7 +102,7 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 
 !     Modifications.
 !     --------------
-!      Modified :
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -214,7 +214,7 @@ ENDIF
 !  to provide "prehyd"-based quantities to the physics input.
 !  (k.y.: maybe something must be done also for "etadot d prehyd/d eta" and
 !  "omega/prehyd" but I don't know how to proceed). 
-!  We recall that d(presim)/d(prehyd)=r**2/a**2.
+!  We recall that d(presim)/d(prehyd)=(r**2/a**2)*(G/g).
 !  If LRWSDLR=F we do a simple copy.
 
 ! "t" variables.

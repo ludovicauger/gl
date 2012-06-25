@@ -37,14 +37,15 @@ if [[ "$ARCH" = ibm_power4 ]] ; then
   FC="xlf90_r -g -qsmp=omp -qextname -qsuffix=cpp=F90 -qfree=F90 -I."
   CC="xlc_r -g -qsmp=noauto -I."
 #-- The following assumes that drhook.c has been compiled with -DHPM
-  LIBS="-L. -ldrhook -lmpi_serial -L/usr/pmapi/lib -lpmapi"
+  LIBS="-L. -ldrhook -lmpi_serial -L/usr/pmapi/lib -lpmapi -lessl"
 #-- If not compiled with -DHPM, then supply pm_* dummies
-#  LIBS="-L. -ldrhook -lmpi_serial -lodbdummy"
+#  LIBS="-L. -ldrhook -lmpi_serial -lodbdummy -lessl"
+# Note: -lessl i.e. ESSL-library is needed due to jsort.F
 elif [[ "$ARCH" = rs6000 ]] ; then
 #-- IBM Power3 (at ECMWF)
   FC="xlf90_r -g -qsmp=omp -qextname -qsuffix=cpp=F90 -qfree=F90 -I."
   CC="xlc_r -g -qsmp=noauto -I."
-  LIBS="-L. -ldrhook -lmpi_serial"
+  LIBS="-L. -ldrhook -lmpi_serial -lessl"
 elif [[ "$ARCH" = linux ]] ; then
 #-- Linux with Portland Group F90 (for IA32)
   FC="pgf90 -mp -I. -g -Ktrap=fp -O1 -fPIC"

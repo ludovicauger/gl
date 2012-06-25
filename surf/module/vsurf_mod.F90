@@ -35,6 +35,7 @@ USE YOS_EXC   ,ONLY : LEOCSA
 !                     (based on VDFSURF)
 !     G. Balsamo ECMWF 22/05/2006   Evaporative fraction f(soil)
 !     G. Balsamo ECMWF 03/07/2006   Add soil type
+!     E. Dutra/G. Balsamo 01/05/2008   Add lake tile
 
 !     PURPOSE
 !     -------
@@ -297,7 +298,7 @@ ENDIF
 
 !*         2.4   APPARENT SURFACE HUMIDITY
 
-IF (KTILE  ==  1.OR. KTILE  ==  2.OR. KTILE  ==  3.OR. KTILE  ==  5) THEN
+IF (KTILE  ==  1.OR. KTILE  ==  2.OR. KTILE  ==  3.OR. KTILE  ==  5 .OR. KTILE == 9 ) THEN   
   DO JL=KIDIA,KFDIA
     PQSAM(JL)=PQS(JL)
   ENDDO

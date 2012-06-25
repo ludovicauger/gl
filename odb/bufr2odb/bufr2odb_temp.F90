@@ -195,6 +195,14 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout) :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#ifdef BOM
+! BOM temp = sfc + std + trpp + max_wind + sig_temp + sig_wind levels
+Integer, Dimension(6) :: ISTART = (/14, 24, 196, 218, 229, 331/), &
+                         NLEVS = (/1, 17, 4, 3, 0, 0/),     &
+                         NVARS = (/8, 9, 8, 4, 4, 4/)
+Integer :: ILEV
+#endif
+
 
 !--------------------------------------------------------------------------------------
 
@@ -245,16 +253,39 @@ call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 , &
 
 if(ierr /= 0)  then
   print*,'bufrex : error=',ierr
+#ifdef BOM
+! tolerate error 15 (missing sig T)
+  If (ierr == 15) Then
+    Print *, 'probably missing sig T, skipping this obs ...'
+    Goto 900
+  Else
+    call bexit(2)
+  End If
+#else
   call bexit(2)
+#endif
 ENDIF
 
 !   Set number of variables for temp and pilot
 !   ------------------------------------------
    
 if(ksec1(7) >= 91 .and. ksec1(7) <= 92 ) then
+#ifdef BOM
+! BoM has no geop_ht
+  number_of_variables = 4
+  ISTART = (/14, 72, 0, 0, 0, 0/)
+  NLEVS = (/14, 0, 0, 0, 0, 0/)
+  NVARS = (/4, 5, 0, 0, 0, 0/)
+#else
   number_of_variables=5
+#endif
 else
   number_of_variables= 9  
+#ifdef BOM
+  ISTART = (/14, 24, 196, 218, 229, 331/)
+  NLEVS = (/1, 17, 4, 3, 0, 0/)
+  NVARS = (/8, 9, 8, 4, 4, 4/)
+#endif
 ENDIF
 
 
@@ -352,11 +383,35 @@ sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 
 if(ksec1(7) == 101 ) then
+#ifdef BOM
+  Do I = 1, KSUP(5)
+    If (KTDEXP(I) == 8001) i_008001 = I
+  End Do
+  ISTART(6) = i_008001 + 1
+  ! Print *, 'ttl debug istart6 = ', ISTART(6)
+
+  NLEVS(2) = 17
+  NLEVS(5) = values(ISTART(5))
+  NLEVS(6) = values(ISTART(6))
+  ! print *, 'ttl debug nlev5/6 = ', NLEVS(5), NLEVS(6)
+
+  number_of_levels = SUM(NLEVS)
+#else
   number_of_levels=values(20)
+#endif
+
 elseif(ksec1(7) >= 102 .and. ksec1(7) <= 106 ) then
   number_of_levels=values(21)
+
 elseif(ksec1(7) == 91 ) then
+#ifdef BOM
+  NLEVS(2) = values(ISTART(2))
+  ! print *, 'ttl debug nlev2 = ', NLEVS(2)
+  number_of_levels = SUM(NLEVS)
+#else
   number_of_levels=values(13)
+#endif
+
 elseif(ksec1(7) == 92 ) then
   number_of_levels=values(14)
 ENDIF
@@ -384,13 +439,21 @@ if(.not. allocated(hdr))  allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
 
 
+#ifdef BOM
+  nrows_body = (SUM(NVARS*NLEVS))*number_of_subsets
+#else
 nrows_body=number_of_variables*number_of_levels*number_of_subsets  ! redefine nrows_body to numbers
 !                                                              of variables * number of levels
+#endif
 
 if(.not. allocated(body)) allocate(body(nrows_body, 0:ncols_body))
 body=0
 
+#ifdef BOM
+nrows_errstat = nrows_body
+#else
 nrows_errstat=number_of_variables*number_of_levels*number_of_subsets
+#endif
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=0
 
@@ -398,7 +461,11 @@ if(feedback) then
   do i=1,number_of_updates
       c_up_no=' '
       write(c_up_no,'(i4)') i
+#ifdef BOM
+      nrows_update(i) = nrows_body
+#else
       nrows_update(i)=number_of_variables*number_of_levels*number_of_subsets
+#endif
       if(.not. allocated(update)) allocate(update(nrows_update(i),0:ncols_update(i),number_of_updates))
 !     write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
 !     write(0,*) 'No. of cols    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
@@ -680,11 +747,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
 
   if(ksec1(7) == 101) then
+#ifndef BOM
     number_of_levels=vals(26)
+#endif
   elseif(ksec1(7) >= 102 .and. ksec1(7)  <= 106) then
     number_of_levels=vals(27)
   elseif(ksec1(7) == 91 ) then
+#ifndef BOM
     number_of_levels=vals(19)
+#endif
   elseif(ksec1(7) == 92 ) then
     number_of_levels=vals(20)
   ENDIF
@@ -763,12 +834,18 @@ do i=1,ksec3(3)   !  1 to number of subsets
       
   if( ksec1(7) == 101 )then
     start=20
+#ifdef BOM
+    start = 17
+#endif
     f_start=f_001032-6
   elseif(ksec1(7) >= 102 .and. ksec1(7) <= 106) then
     start=21
     f_start=f_001032-6
   elseif(ksec1(7) == 91) then
     start=15
+#ifdef BOM
+    start = 16
+#endif
     f_start=f_001032-3
   elseif(ksec1(7) == 92) then
     start=16
@@ -778,12 +855,35 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !     Loop through all levels
 
   entry_number=0
+#ifdef BOM
+  ! loop through all level types
+  Do ILEV = 1, SIZE(NLEVS)
+#else
   do k=1,number_of_levels
+#endif
 
     if( ksec1(7) == 101 )then
+#ifdef BOM
+      Select Case (ILEV)
+        Case (1)
+          inc = 8
+        Case (2)
+          inc = 9
+        Case (3)
+          inc = 4
+        Case (4)
+          inc = 2
+        Case (5)
+          inc = 4
+        Case (6)
+          inc = 3
+        Case Default
+      End Select
+#else
       inc=6
-      f_inc=7
       start=start+7
+#endif
+      f_inc=7
       f_start=f_start +8
     elseif(ksec1(7) >= 102 .and. ksec1(7) <= 106) then
       inc=6
@@ -791,9 +891,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
       start=start+7
       f_start=f_start + 8
     elseif(ksec1(7) == 91) then
+#ifdef BOM
+      inc = 3
+      start = start + 4
+      Select Case (ILEV)
+        Case (1)
+          inc = 3
+        Case (2)
+          inc = 4
+        Case Default
+      End Select
+#else
       inc=4
-      f_inc=4
       start=start+5
+#endif
+      f_inc=4
       f_start=f_start + 5
     elseif(ksec1(7) == 92) then
       inc=4
@@ -802,6 +914,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
       f_start=f_start + 5
     ENDIF
 
+#ifdef BOM
+    start = ISTART(ILEV) + 6 - inc - 1
+
+  ! loop through all levels
+  do k = 1, NLEVS(ILEV)
+    start = start + inc + 1
+#endif
 
     B_index = 0
 
@@ -819,6 +938,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
       ENDDO
     ENDDO
+
+#ifdef BOM
+    i_008001 = ISTART(ILEV) + 6 - 1
+#endif
 
 !      find indices for feedback elements ( analysis variables)
 !      --------------------------------------------------------
@@ -2464,6 +2587,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   ENDDO   ! 1 to number of levels
 
+#ifdef BOM
+  ENDDO   ! 1 to number of level types
+#endif
+
 
 !     Update body length
 
@@ -2478,7 +2605,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
        end do
     end if
 
+#ifdef BOM
+    length = SUM(NVARS*NLEVS)
+#else
     length=number_of_variables*number_of_levels
+#endif
 
     hdr(iobs,i_bufr  )=bufr_offset
     hdr(iobs,i_bufr+1)=iword
@@ -2497,7 +2628,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
     end if
 
   else
+#ifdef BOM
+    length = SUM(NVARS*NLEVS)
+#else
     length=number_of_variables*number_of_levels
+#endif
 
     body_offset=body_offset+length
     errstat_offset=errstat_offset+length

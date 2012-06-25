@@ -34,6 +34,9 @@
 !               select nature of output wind product
 !               <default> : non-neutral wind
 !               neutral   : equivalent neutral
+!          -b spbiasfile
+!               file for bias corrections in wind speed
+!               if omitted, no bias file is used
 !
 !          OUTPUT :
 !
@@ -94,6 +97,8 @@
 !             rainflag choice by argument in command line (crainflag)
 !          H. Hersbach   *ECMWF*          April 2008
 !          add switch for delivered wind product
+!          H. Hersbach   *ECMWF*          March 2009
+!          add switch for external wind-speed correction file
 !
 !     -----------------------------------------------------------------
 
@@ -105,9 +110,11 @@
 
 !     Command line arguments
 
-      character *2 :: switch
-      character *6 :: carg
-      character *256 :: infile, outfile, crainflag, windproduct
+      character *2   :: switch
+      character *6   :: carg
+      character *256 :: infile, outfile, crainflag, windproduct, 
+     +                  spbiasfile
+      character *80  :: clheader
       integer :: j, iargc, narg, nmess, nskip
       logical :: okargs
 
@@ -168,6 +175,13 @@
      &              Sigma0_Qual_Flag,
      &              Sigma0_Mode_Flag,
      &              K_Polar
+
+!    Handling of bias corrections in wind speed
+      logical          :: lspeed_biascor
+      integer          :: nspeed_biascor, iusp, isp
+      real             :: dspeed_biascor, xfr
+      real,allocatable ::
+     &               qscat_speed_biascor(:)
 
 !     50 km QSCAT data
       integer, parameter :: ms0=4
@@ -265,6 +279,8 @@
       nskip=0
       crainflag="implicit" ! must be no-empty for NEC, else some troubles with running
       windproduct="implicit" ! must be no-empty for NEC, else some troubles with running
+      spbiasfile="implicit" ! must be no-empty for NEC, else some troubles with running
+      lspeed_biascor=.false.
       ivisit=0
       inclination=98.6
       Cross_Track_Res_50km=50000.
@@ -325,7 +341,7 @@
 !*    1.  Process command line args
 
       narg = iargc()
-      okargs=narg.ge.4 .and. narg.le.10
+      okargs=narg.ge.4 .and. narg.le.12
       if (okargs) then
          j=1
  100     if (j.le.narg) then
@@ -350,6 +366,10 @@
             elseif(switch.eq.'-r' .and. j.lt.narg) then
                call getarg(j+1,crainflag)
                j=j+2
+            elseif(switch.eq.'-b' .and. j.lt.narg) then
+               lspeed_biascor=.true.
+               call getarg(j+1,spbiasfile)
+               j=j+2
             else
                okargs=.false.
                j=narg+1
@@ -362,9 +382,45 @@
 
       if (.not.okargs) then
          write (*,*) 'Usage -- qscat25to50km -i infile -o outfile ',
-     &        ' [ -n nmess -s nskip -r rainflag -w windproduct ]'
+     &    ' [ -n nmess -s nskip -r rainflag',
+     &    ' -w windproduct -b spbiasfile ]'
          stop 'Improper command line usage.'
       end if
+
+!     -----------------------------------------------------------------
+!*    1.1  Initialize speed-bias correction array
+
+      if (lspeed_biascor) then
+
+         iusp=222
+         open (unit=iusp, file=spbiasfile, form='formatted')
+
+!        Read header info
+         do n=1,6
+            read(iusp,'(A)')clheader
+            write(*  ,'(A)')clheader
+         enddo
+ 
+!        Determine dimensions
+         read(iusp,'(I5,F10.3)')nspeed_biascor,dspeed_biascor
+         write(*,*)"Number of speed bins and increment: ",
+     +               nspeed_biascor,dspeed_biascor
+         if(nspeed_biascor<0 )  stop 'nspeed_biascor < 0'
+         if(dspeed_biascor<0.0) stop 'dspeed_biascor < 0'
+
+         allocate(qscat_speed_biascor(0:nspeed_biascor))
+         qscat_speed_biascor(:)=0.0
+
+         do n=0,nspeed_biascor
+            read(iusp,'(I5,F10.3)')isp,qscat_speed_biascor(n)
+            write(*,*)"speed bin, correction: ",
+     +                 isp,qscat_speed_biascor(n)
+            if (n/=isp) stop 'incorrect order in speed bias file'
+         enddo
+
+         close(iusp)
+
+      endif
 
 !     -----------------------------------------------------------------
 !*    2.  Read 25 km BUFR file
@@ -557,7 +613,7 @@ c        waz( 38 )        : Satellite track direction calculated from s0 azimuth
 c        nWsolval( 38 )   : Number of ambiguous winds per WVC
 c        wfg( 38 )        : Wind speed first guess based on the bias term
 
-C     Perform bias corrections on the retrieved winds:
+C     4.3.1 Perform bias corrections on the retrieved winds:
 C
          do iwvc=1,nwvcr
             bias(iwvc)=0.0
@@ -577,15 +633,29 @@ C
      +                        minval(s0_mp_bias(:,:,iwvc))
 
             do isol=1,nWsolval(iwvc)
-               if(trim(windproduct)=="neutral") then
-                  ws=     wspd(isol,iwvc)-bias(iwvc)
+               if(lspeed_biascor) then
+                  ws = wspd(isol,iwvc)
+
+!                 Linear interpolation, lower part
+                  xfr= (ws/dspeed_biascor)
+                  isp= int(xfr)
+                  xfr= xfr-isp 
+                  isp= max(0,min(isp,nspeed_biascor))
+                  ws = ws+qscat_speed_biascor(isp)*(1.0-xfr)
+!                                       upper part
+                  isp= isp+1
+                  isp= max(0,min(isp,nspeed_biascor))
+                  ws = ws+qscat_speed_biascor(isp)*xfr
+
+                  if(trim(windproduct)=="non-neutral")
+     +            ws = ws-0.2
+                  wspd(isol,iwvc)=max(0.2,ws-bias(iwvc))
                else
                   ws=0.96*wspd(isol,iwvc)-bias(iwvc)
+                  wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.2)
                endif
-               wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.2)
             enddo
          enddo
-
 
 !     4.4  Store retrieved winds in 50 km arrays
 

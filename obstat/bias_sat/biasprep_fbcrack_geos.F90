@@ -593,7 +593,7 @@ getdata:&                     ! get subsections of the BUFR message
 ! and        e.g. data of 3.45 UTC and 4.05 UTC in file ih=4
 ! GOES-12    put GOES-08 data at start of fb-file into first file: following
 !           program may then decide what to do further (using hh.min info)
-            ELSEIF (isat == 252 .or. isat == 256) THEN
+            ELSEIF (isat == 252 .or. isat == 256 .or. isat == 257) THEN
                 ih=NINT(vals(9+6) + vals(10+6)/60.)
                 IF (ih == (itim0-1) ) ih=itim0
                 IF (ih == 24) ih=00

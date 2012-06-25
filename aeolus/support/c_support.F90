@@ -13,6 +13,8 @@ module c_support
   !   22-Nov-2006 J. de Kloe added function convert_string_c_to_fortran
   !   10-Oct-2007 J. de Kloe added a few missing intents
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !   08-Jan-2009 J. de Kloe added is_dir() function
+  !   23-Jan-2009 J. de Kloe added system_cmd() subroutine
   !
   !-------------------------------------------
   !  #]
@@ -91,6 +93,26 @@ module c_support
        character(len=*), intent(in) :: filename
        integer(i8_)                 :: err
      end function remove_file_c8
+     function is_dir_c4(dirname) result(isdir)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: dirname
+       integer(i4_)                 :: isdir       
+     end function is_dir_c4
+     function is_dir_c8(dirname) result(isdir)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: dirname
+       integer(i8_)                 :: isdir       
+     end function is_dir_c8
+     function system_c4(command) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: command
+       integer(i4_)                 :: err
+     end function system_c4
+     function system_c8(command) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: command
+       integer(i8_)                 :: err
+     end function system_c8
   end interface
   !  #]
   !  #[ overload some functions with multiple input interfaces
@@ -102,7 +124,7 @@ module c_support
 contains
   !------------------------------------------
   function get_filesize_u(fileunit) result(size)
-    !  #[
+    !  #[ get the filesize
     integer, intent(in) :: fileunit ! input
     integer             :: size     ! result
 
@@ -141,7 +163,7 @@ contains
   end function get_filesize_u
     !  #]
   function get_filesize_f(filename) result(size)
-    !  #[
+    !  #[ get the filesize 
     character(len=*), intent(in) :: filename ! input
     integer                      :: size     ! result
 
@@ -206,7 +228,7 @@ contains
   end function get_filesize_f
     !  #]
   function get_hostname() result(hostname)
-    !  #[
+    !  #[ get this machines hostname
     character(len=25) :: hostname ! result
 
     ! local variables
@@ -244,7 +266,7 @@ contains
   end function get_hostname
   !  #]
   function get_process_id() result(pid)
-    !  #[
+    !  #[ get the current pid number
     integer :: pid ! result
 
     ! local variables
@@ -273,7 +295,7 @@ contains
   end function get_process_id
   !  #]
   subroutine remove_file(filename,error_flag)
-    !  #[
+    !  #[ remove a file
     character(len=*), intent(in)  :: filename   ! input
     integer,          intent(out) :: error_flag ! output
 
@@ -282,6 +304,12 @@ contains
     integer(i4_)                :: err4,err
     integer(i8_)                :: err8
     character(len=256)          :: filename256
+
+    ! NOTE: an alternative way might be to use the fortran command
+    !    close(unit=fileunit,status='delete',err=999)
+    ! but this requires opening the file first.
+    ! I only found out about this fortran90 option after implementing
+    ! this c-workaround, so lets keep it as it is for now.
 
     error_flag = no_error
 
@@ -298,7 +326,7 @@ contains
        error_flag = error_programming
        return
     END IF
-    filename256(:)=filename
+    filename256 = filename
 
     longsize = get_size_of_long()
     IF (longsize .eq. nbytes_i4_) THEN
@@ -332,7 +360,8 @@ contains
   end subroutine remove_file
     !  #]
   function convert_string_c_to_fortran(txt_c) result(txt)
-    !  #[
+    !  #[ helper function used by get_hostname
+
     ! remember the a c-style string is terminated with
     ! a zero, and may possibly have a bunch of undefined chars following it
     ! This function converts it to a proper Fortran90 string
@@ -349,6 +378,119 @@ contains
     END DO copyloop
 
   end function convert_string_c_to_fortran
+    !  #]
+  function is_dir(dirname) result(flag)
+    !  #[ check if a dir with this name exists
+    character(len=*), intent(in) :: dirname ! input
+    logical                      :: flag    ! result
+
+    ! local variables
+    integer(i1_)                :: longsize
+    integer(i4_)                :: isdir
+    integer(i4_)                :: isdir4
+    integer(i8_)                :: isdir8
+    character(len=256)          :: dirname256
+
+    ! init the string with spaces
+    dirname256(:)=' '
+
+    ! Beware: the interface with c expects a stringlength
+    !         of exactly 256 ! Therefore we have to copy the
+    !         implicit length of filename to 256 by copying
+    !         it to filename256 !!!
+    IF (len_trim(dirname) .gt. 256) THEN
+       ! print *,"dirname too long ....."
+       flag = .false.
+       return
+    END IF
+    dirname256(:)=dirname
+ 
+    longsize = get_size_of_long()
+    !print *,"inside F90: longsize = ",longsize
+
+    IF (longsize .eq. nbytes_i4_) THEN
+       ! call the c-wrapper function for is_dir()
+       isdir4 = is_dir_c4(dirname256)
+       isdir = isdir4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       ! call the c-wrapper function for is_dir()
+       isdir8 = is_dir_c8(dirname256)
+       isdir = int(isdir8,i4_)
+    ELSE
+       print *,"ERROR in is_dir():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       flag=.false.
+       return
+    END IF
+
+    ! remark: is_dir_c4/is_dir_c8 return a value of 1 when the name
+    !         is a proper directory, a value of 0 when it exists
+    !         but is not a directory, and a value of -1 when it does not exist
+
+    flag = .false.
+    if (isdir .gt. 0) flag = .true.
+
+    return
+
+  end function is_dir
+    !  #]
+  subroutine system_cmd(command,error_flag)
+    !  #[ execute a shell command
+    character(len=*), intent(in)  :: command    ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! local variables
+    integer(i1_)                :: longsize
+    integer(i4_)                :: err4,err
+    integer(i8_)                :: err8
+    character(len=256)          :: command256
+
+    error_flag = no_error
+
+    ! init the string with spaces
+    command256(:)=' '
+
+    ! Beware: the interface with c expects a stringlength
+    !         of exactly 256 ! Therefore we have to copy the
+    !         implicit length of command to 256 by copying
+    !         it to command256 !!!
+    IF (len_trim(command) .gt. 256) THEN
+       print *,"Error in system_cmd():"
+       print *,"command too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    command256 = command
+
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = system_c4(command256)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = system_c8(command256)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in system_cmd():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    IF (err .ne. 0) THEN
+       print *,"ERROR in system_cmd():"
+       print *,"failed command: ",trim(command)
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully executed command: ",trim(command)
+
+  end subroutine system_cmd
     !  #]
   !------------------------------------------
 end module c_support

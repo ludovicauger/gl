@@ -88,6 +88,7 @@ Subroutine rttov_writecoef  (&
   Logical, Optional, Intent (in) :: lbinary      ! if binary file wanted
   ! scalar arguments with intent(in):
   Integer(Kind=jpim),            Intent (out) :: errorstatus  ! return code
+  Logical :: section_present
 
 !INTF
 
@@ -225,8 +226,11 @@ ascii_binary:  If( file_binary ) Then
           & Write(file_id, iostat=io_status) coef%ch4int         !pb
      End If                                                      !pb
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( coef % id_comp_lvl == 9 ) Then
+       section_present = Associated( coef % tt_chn ) 
        !TRANSMITTANCE_TRESHOLD                  !pb
+       Write( file_id ) section_present
+       If( section_present ) &
        Write(file_id, iostat=io_status)&        !pb
            & coef % tt_chn     ,&               !pb
            & coef % tt_val_chn ,&               !pb
@@ -237,6 +241,9 @@ ascii_binary:  If( file_binary ) Then
  
     If( coef % id_comp_lvl == 9 ) then          !pb
        !SOLAR_SPECTRUM                          !pb
+       section_present = Associated( coef % ss_chn ) 
+       Write( file_id ) section_present
+       If( section_present ) &
        Write(file_id, iostat=io_status)&        !pb
            & coef % ss_chn     ,&               !pb
            & coef % ss_val_chn ,&               !pb
@@ -246,6 +253,9 @@ ascii_binary:  If( file_binary ) Then
 
      If( coef % id_comp_lvl == 9 ) then         !pb
        !WATER_OPTICAL_CONSTANT                 !pb
+       section_present = Associated( coef % woc_chn ) 
+       Write( file_id ) section_present
+       If( section_present ) &
        Write(file_id, iostat=io_status)&       !pb
            & coef % woc_chn      ,&            !pb
            & coef % woc_cwn      ,&            !pb
@@ -255,11 +265,15 @@ ascii_binary:  If( file_binary ) Then
 
      If( coef % id_comp_lvl == 9 ) then         !pb
        !WAVE_SPECTRUM                          !pb
-       Write(file_id, iostat=io_status)&       !pb
-           & coef % ws_nomega                  !pb
-       Write(file_id, iostat=io_status)&       !pb
-           & coef % ws_k_omega   ,&            !pb
-           & coef % ws_npoint                  !pb
+       section_present = Associated( coef % ws_k_omega ) 
+       Write( file_id ) section_present
+       If( section_present ) Then
+         Write(file_id, iostat=io_status)&       !pb
+             & coef % ws_nomega                  !pb
+         Write(file_id, iostat=io_status)&       !pb
+             & coef % ws_k_omega,        &       !pb
+             & coef % ws_npoint                  !pb
+       EndIf
      End If                                    !pb
 
      Write(file_id, iostat=io_status)&
@@ -498,6 +512,8 @@ ascii_binary:  If( file_binary ) Then
         sensor = 'mw'
      Case (3_jpim)
         sensor = 'hi'
+     Case (4_jpim)
+        sensor = 'po'
      End Select
 
      If( coef % id_comp_lvl == 7 ) then
@@ -534,6 +550,13 @@ ascii_binary:  If( file_binary ) Then
      Write(file_id,'(1x,i4,t20,a)')  coef % fmv_model_ver,    '! fast model version compatibility level'
      Write(file_id,'(1x,i4,t20,a)')  coef % fmv_chn ,   '! Number of channels described in the coef file'
      Write(file_id,'(1x,i4,t20,a)')  coef % fmv_gas ,   '! Number of gases described in the coef file'
+     If( coef % id_comp_lvl > 8 ) then
+       If( coef % IncTop ) Then
+         Write( file_id, * ) 1
+       Else
+         Write( file_id, * ) 0
+       EndIf
+     EndIf
      If( coef % id_comp_lvl == 9 ) then         !pb
        Do i = 1, coef % fmv_gas
          Write(file_id,'(1x,a,t20,a)')  Trim(gas_name( coef % fmv_gas_id( i ) ) ),'! gas identification'
@@ -561,7 +584,17 @@ ascii_binary:  If( file_binary ) Then
                  & coef % gaz_units( i ), gas_unit_name( coef % gaz_units( i ) )
      End Do
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( &
+       ( coef % id_comp_lvl == 9 ) .and. &
+       ( coef %nintmixed > 0 )     .and. &
+       ( coef %nintwater > 0 )     .and. &
+       ( coef %nintozone > 0 )     .and. &
+       ( coef %nintwvcont > 0 )    .and. &
+       ( coef %nintco2 > 0 )       .and. &
+       ( coef %nintn2o > 0 )       .and. &
+       ( coef %nintco > 0 )        .and. &
+       ( coef %nintch4 > 0 )             &
+     ) then         !pb
        section = 'GAS_SPECTRAL_INTERVAL'
        Write(file_id,'(a)') ' ! ------------------------------------------------------'
        Write(file_id,'(a)') Trim(section)
@@ -625,7 +658,7 @@ ascii_binary:  If( file_binary ) Then
      End If
 
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( coef % id_comp_lvl == 9 .and. Associated( coef % tt_chn ) ) then         !pb
        section = 'TRANSMITTANCE_TRESHOLD'
        Write(file_id,'(a)') ' ! ------------------------------------------------------'
        Write(file_id,'(a)') Trim(section)
@@ -651,7 +684,7 @@ ascii_binary:  If( file_binary ) Then
        End Do
      End If                                     !pb
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( coef % id_comp_lvl == 9 .and. Associated( coef % ss_chn ) ) then         !pb
        section = 'SOLAR_SPECTRUM'
        Write(file_id,'(a)') ' ! ------------------------------------------------------'
        Write(file_id,'(a)') Trim(section)
@@ -675,7 +708,7 @@ ascii_binary:  If( file_binary ) Then
        End Do
      End If                                     !pb
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( coef % id_comp_lvl == 9 .and. associated( coef % woc_chn ) ) then         !pb
        section = 'WATER_OPTICAL_CONSTANT'
        Write(file_id,'(a)') ' ! ------------------------------------------------------'
        Write(file_id,'(a)') Trim(section)
@@ -699,7 +732,7 @@ ascii_binary:  If( file_binary ) Then
        End Do
      End If                                     !pb
 
-     If( coef % id_comp_lvl == 9 ) then         !pb
+     If( coef % id_comp_lvl == 9 .and. Associated( coef%ws_npoint ) ) then         !pb
        section = 'WAVE_SPECTRUM'
        Write(file_id,'(a)') ' ! ------------------------------------------------------'
        Write(file_id,'(a)') Trim(section)

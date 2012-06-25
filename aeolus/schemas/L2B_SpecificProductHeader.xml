@@ -10,7 +10,8 @@
 
 ==========================================================================-->
 
-<Specific_Product_Header xmlns="http://www.esa.int/schemas/ae/L2B_SPH">
+<Specific_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:noNamespaceSchemaLocation="L2B_SpecificProductHeader.xsd">
 
   <Sph_Descriptor>AEOLUS_L2B_SPECIFIC_HEADER</Sph_Descriptor>
   <Spare_1>   </Spare_1>
@@ -126,7 +127,7 @@
       <Ds_Type>R</Ds_Type>
       <Filename>AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001</Filename>
       <Ds_Offset>+00000000000000000000</Ds_Offset>
-     <Ds_Size>+0000000000</Ds_Size>
+      <Ds_Size>+0000000000</Ds_Size>
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size>+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>

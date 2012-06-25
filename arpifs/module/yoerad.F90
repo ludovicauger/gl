@@ -62,6 +62,7 @@ LOGICAL :: LECO2VAR
 LOGICAL :: LHGHG
 LOGICAL :: LEMODAL
 LOGICAL :: LESO4HIS
+LOGICAL :: LETRACGMS
 
 CHARACTER (LEN = 256) ::  CRTABLEDIR
 CHARACTER (LEN = 32) ::   CRTABLEFIL
@@ -180,5 +181,6 @@ REAL(KIND=JPRB) :: RMINICE
 !                     1: CO2       2: CH4    3: N2O    4: NO2    5:CFC11   6:CFC12
 !                    12: CO2+CH4  13: CO2+CH4+N2O     
 !                    16: CO2+CH4+N2O+CFC11+CFC12
+! LETRACGMS: LOGICAL : F=Cariolle climatol. T=GEMS-derived clim for CO2, CH4, O3
 !     ------------------------------------------------------------------
 END MODULE YOERAD

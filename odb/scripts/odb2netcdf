@@ -6,19 +6,25 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #
 # Usage: odb2netcdf [-l dbname] [-v sqlfile1 ... [-v sqlfileN]]
 #                   [-q 'select_data_query']  : Supply your data query straight here!
+#                   [-t table_name]  : Supply a table name -- with or w/o '@'
 #                   [-p poolno]      : pool number to be processed ; can be supplied multiple times
 #                   [-n NPES]        : number of MPI-tasks (limited to 8)
 #                   [-N NPES]        : number of MPI-tasks ("unlimited")
-#                   [-j jobid]       : job identification ; if not supplied -> process id
+#                   [-j jobid]       : job identification ; if not supplied -> process id [non-odbsql only]
 #                   [-c name_configuration_file] : supply your own mods to std name configuration file
 #                   [-C]             : bypass name configuration processing altogether
 #                   [-r]             : re-use executable from previous call -> no compilations
-#                   [-P]             : for switching NetCDF packing off 
+#                   [-P]             : for switching NetCDF packing OFF (by default is ON)
 #                   [-d]             : for debug mode
 #                   [-5]             : do NOT use fast I/O-method#5
 #                   [-m]             : merge results (of each view) into single file (valid for NPES=1 only)
+#                                      Please note that with odbsql-interface we always merge;
+#                                      If you want pool-by-pool results with odbsql, run this against
+#                                      each pool via -p <each_pool_in_turn>
+#                   [-F]             : do NOT use the fast odbsql interface
+#                   [-b]             : show progress bar (odbsql-approach only)
 #
-#        You have supply at least one SQL (or table-name) via -v option
+#     You have supply at least one SQL (or a table-name) via -v option
 #     or supply a data query directly via -q option, in which case query goes to file "myview.sql"
 #
 #end
@@ -43,8 +49,12 @@ io_method=5
 query=""
 query_given=0
 merge=""
+fast=1
+progress_bar="-B"
 
-while getopts CdPrc:l:v:p:n:N:j:5q:m option
+FLAGS=CdPrc:l:v:p:n:N:j:5q:mFbt:
+
+while getopts $FLAGS option
 do
   case $option in
     C) no_namecfg=1;;
@@ -54,6 +64,7 @@ do
     c) namecfg=$OPTARG;;
     l) dbname=$OPTARG;;
     v) sqlfiles="$sqlfiles $OPTARG";;
+    t) sqlfiles="$sqlfiles @$OPTARG";;
     p) poolmask="$poolmask $OPTARG";;
     j) jobid=$OPTARG;;
     n) npes=$OPTARG;;
@@ -61,6 +72,8 @@ do
     5) io_method=0;;
     q) query_given=1; query="$OPTARG"; sqlfiles="$sqlfiles myview.sql";;
     m) merge="-m";;
+    F) fast=0;;
+    b) progress_bar="-b";;
    \?) errflg=1;;
   esac
 done
@@ -88,6 +101,16 @@ if [[ $query_given -eq 1 ]] ; then
   echo "$query" > myview.sql
 fi
 
+if [[ "$poolmask" != "" ]] ; then
+  poolmask=$(echo $poolmask | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g; s/[,]+/,/g')
+fi
+
+if [[ $nopacking -eq 1 ]] ; then
+  export ODB_NETCDF_NOPACKING=1
+else
+  export ODB_NETCDF_NOPACKING=0
+fi
+
 # check number of PEs and limit up to maxpes PEs
 if [[ $npes -lt 1 ]] ; then
   npes=1
@@ -96,10 +119,38 @@ if [[ $npes -gt $maxpes ]] ; then
   npes=$maxpes
 fi
 
+if [[ $fast -eq 1 ]] ; then
+  #-- Do use odbsql -f netcdf -approach [the default]
+  rc=0
+  for sql in $sqlfiles
+  do
+    prefix=$(basename $sql | sed 's/\..*//')
+    sql=$(dirname $sql)/${prefix}.sql
+    cmd="odbsql -k -f netcdf $progress_bar"
+    if [[ "$poolmask" != "" ]] ; then
+      cmd="$cmd -p $poolmask"
+    fi
+    if [[ -f $sql ]] ; then
+      cmd="$cmd -v $sql"
+    else
+      tbl=$(echo "$prefix" | sed 's/@//g')
+      cmd="$cmd -v @$tbl"
+    fi
+    if [[ $npes -gt 1 ]] ; then
+      cmd="$cmd -n $npes"
+    fi
+    $cmd || rc=$?
+    [[ $rc -eq 0 ]] || break
+  done
+  exit $rc
+fi
+
+#--- Proceed with old-fashioned way (compilations etc. krap !) ...
+
 export NPES=$npes
 echo "Using NPES MPI-tasks: NPES=$NPES"
 
-Exe=odb2netcdf.x
+Exe=./odb2netcdf.x
 if [[ ! -x $Exe ]] ; then
   reuse=0
 fi
@@ -126,7 +177,7 @@ do
       reuse=0
     fi
   else
-    tbl=$(echo "$prefix" | sed 's/@//')
+    tbl=$(echo "$prefix" | sed 's/@//g')
     consider="$consider $tbl"
     views="$views -v @$tbl"
   fi
@@ -174,6 +225,11 @@ fi
 
 echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
 
+if [[ "$poolmask" != "" ]] ; then
+  export ODB_PERMANENT_POOLMASK="$poolmask"
+  echo "==> ODB_PERMANENT_POOLMASK=$ODB_PERMANENT_POOLMASK"
+fi
+
 rm_namecfg=0
 if [[ $no_namecfg -eq 1 ]] ; then
   export ODB_NAMECFG_$dbname=/dev/null
@@ -194,12 +250,6 @@ elif [[ -r "$namecfg" ]] ; then
   echo "==> ODB_NAMECFG_$dbname=$tmp_namecfg"
 fi
 
-if [[ "$poolmask" != "" ]] ; then
-  poolmask=$(echo $poolmask | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
-  export ODB_PERMANENT_POOLMASK="$poolmask"
-  echo "==> ODB_PERMANENT_POOLMASK=$ODB_PERMANENT_POOLMASK"
-fi
-
 if [[ $debug -eq 1 ]] ; then
   export ODB_NETCDF_DEBUG=1
   export ODB_IO_TRACE=1
@@ -208,11 +258,6 @@ else
 fi
 echo "==> ODB_NETCDF_DEBUG=$ODB_NETCDF_DEBUG"
 
-if [[ $nopacking -eq 1 ]] ; then
-  export ODB_NETCDF_NOPACKING=1
-else
-  export ODB_NETCDF_NOPACKING=0
-fi
 echo "==> ODB_NETCDF_NOPACKING=$ODB_NETCDF_NOPACKING"
 
 if [[ -f $Exe && $ODB_LIBPATH/libodbmain.a -nt $Exe ]] ; then

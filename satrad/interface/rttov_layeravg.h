@@ -1,5 +1,9 @@
 Interface
-SUBROUTINE RTTOV_LAYERAVG(PX1,PX2,KN1,KN2,PZ,kstart,kend,errorstatus)
+SUBROUTINE RTTOV_LAYERAVG( &
+    &   PX1,PX2,KN1,KN2, &  ! in
+    &   PZ,kstart,kend,  &  ! out
+    &   errorstatus &       ! inout
+    &   )
 Use parkind1, Only : jpim     ,jprb
 Use YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 Use rttov_const, Only :     &

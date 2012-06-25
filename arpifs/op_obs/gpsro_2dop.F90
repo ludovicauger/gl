@@ -59,7 +59,6 @@ USE YOMDIM, ONLY : nflevg
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMGPSRO, ONLY : ivert
 USE YOMLIMB, ONLY : dtheta
 
 
@@ -81,7 +80,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT) ! bending angles
 ! local variables           
 
 
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L            ! loops
+INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit     ! 
 REAL(KIND=JPRB) :: Z_LAT                     ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
 REAL(KIND=JPRB) :: Z_PRES(nflevg,KHORIZ)     ! pressure values
@@ -89,17 +88,17 @@ REAL(KIND=JPRB) :: Z_TEMP(nflevg,KHORIZ)     ! temperature values
 REAL(KIND=JPRB) :: Z_Q(nflevg,KHORIZ)        ! specific humidity values
 REAL(KIND=JPRB) :: zg(nflevg,KHORIZ)         ! geopotential heights
 REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)          ! refractivity values
-REAL(KIND=JPRB) :: Z_REFRAC2(ivert,KHORIZ)          ! refractivity values
-REAL(KIND=JPRB) :: Z_RAD(ivert,KHORIZ)              ! radius value
-REAL(KIND=JPRB) :: Z_NR(ivert,KHORIZ)              ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)              ! radius value
+REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)              ! radius - refractive index product  
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)           ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)       ! bending angles
 REAL(KIND=JPRB) :: Z_APATH(K_IMXCOUNT,2)     ! impact parameter calculated at ray endpoints
+REAL(KIND=JPRB) :: Z_2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpscalc_nr2d.intfb.h"
 #include "gpscalc_refrac2d.intfb.h"
-#include "gpscalc_alpha2d.intfb.h"
+#include "gpscalc_alpharkm2.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -110,6 +109,11 @@ IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',0,ZHOOK_HANDLE)
 
 P_ZXPP(:,:) = RMDI
 
+! set the splitting and the 2d calculation height limit
+
+isplit = 4
+Z_2D = 1.0E4_JPRB
+
 ! loop through each ob
 
 DO i = 1, klen
@@ -117,7 +121,7 @@ DO i = 1, klen
 ! lat and radius of curvature at each location
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
-  Z_ROC = ROBHDR(i,MDBRADCURV)
+  Z_ROC = ROBHDR(i,MDBRADCURV)+ ROBHDR(i,MDB_UNDULATION)
   
 ! extract the impact parameters from ROBODY
 
@@ -132,7 +136,7 @@ DO i = 1, klen
 
 ! copy the impact parameter value
       
-      Z_A(j) = ROBODY(I_K,MDB_AUX_AT_BODY(1)) 
+      Z_A(j) = ROBODY(I_K,MDBPPP) 
 
       j=j+1
 
@@ -173,28 +177,30 @@ DO i = 1, klen
 ! calculate the nr product
  
   CALL gpscalc_nr2d(nflevg, &
-   & ivert,     &
    & KHORIZ,    &
    & Z_ROC,     &
    & Z_LAT,     &
    & zg,        &
    & Z_REFRAC,  &
-   & Z_REFRAC2, &
    & Z_RAD,     &
    & Z_NR)  
    
 ! calculate the bending angles
  
-  CALL gpscalc_alpha2d(K_IMXCOUNT, &
-   & ivert,      &
+  CALL gpscalc_alpharkm2(K_IMXCOUNT, &
+   & nflevg,     &
    & KHORIZ,     &
+   & isplit,     &
    & dtheta,     &
    & Z_A,        &
-   & Z_REFRAC2,  &
+   & Z_REFRAC,   &
    & Z_RAD,      &
    & Z_NR,       &
+   & Z_ROC,      &
+   & Z_2D,       &
    & Z_APATH,    &
    & Z_ALPHA)  
+   
 
 ! Now store the bending angles
 

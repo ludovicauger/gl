@@ -178,7 +178,7 @@ Now you can start running with it. A typical development cycle is as follows
 (6) edit file.sql         # Edit your sql(s)
 (7) odbcomp -lDB file.sql # Compile your sql(s) into libDB.a
 (8) odbf90 prog.o -lDB    # Link your application
-(9) ./a.out [params]      # Run your apllication
+(9) ./a.out [params]      # Run your application
 
 Typically you iterate between steps 6 to 9 when you want to change SQL etc.
 
@@ -214,6 +214,19 @@ If there isn't anything suitable for your architecture, please create one into o
 You could take a copy of odb/scripts/make.linux for instance to start with.
 
 
+flex-problems
+-------------
+
+The ODB/SQL compiler relies heavily on yacc/lex parser/lexical analysis.
+Programs yacc/lexx, or their more modern counterparts bison/flex are used.
+  Recently (~2007-08) it has been found that flex version has problems
+interpreting the contents of the main lexical analysis file odb/compiler/lex.l.
+The problem was so bad that old lex and newest flex (~ 2.5.33 onwards) became
+incompatible. Therefore, instead of using "flex -lv", used "odb/scripts/flexfix -l -v"
+(or just as in the makefile: $(ROOTDIR)/flexfix -l -v) to patch lex.l
+and perform a successful lexical analyzer build.
+  Please note that some flex versions did not even understand "-lv", but "-l -v"!!
+
 
 -------
 
@@ -225,4 +238,5 @@ Good luck!
 						ECMWF, 09-Mar-2004
 						Updated:	16-Sep-2005
 								26-Sep-2005 (CY30R1)
+								19-Feb-2008 (CY33R0.111)
 

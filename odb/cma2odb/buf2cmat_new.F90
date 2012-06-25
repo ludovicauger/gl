@@ -72,7 +72,7 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,NBSOST212,&
             &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE,&
             &NBGRG,NBGRGAK,NBGO3,&
-            &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG
+            &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG, NBGHGAK
 
 IMPLICIT NONE
 
@@ -325,7 +325,12 @@ ELSEIF(KBTYP == NBOTUPAS)            THEN
 !        3.             SATELLITE SOUNDINGS
 !                       -------------------
 
+#ifdef BOM
+! BoM AIRS bufrtype = 21
+ELSEIF (KBTYP == NBOTSATS .OR. KBTYP == 21)            THEN
+#else
 ELSEIF(KBTYP == NBOTSATS)            THEN
+#endif
 
 !*          3.1         (3,0)    - HIGH RESOLUTION TOVS
 
@@ -358,7 +363,12 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
 !                                  ATOV:
 !                                  1. HIRS,AMSU-A,AMSU-B (NOAA15)
 
+#ifdef BOM 
+! ukmo atovs
+  ELSEIF(KBSUBT == NBSSTHT5 .OR. KBSUBT == 60)        THEN
+#else
   ELSEIF(KBSUBT == NBSSTHT5)        THEN
+#endif
     KOBTYP = NSATEM
     KCDTYP = NGTHRB
 
@@ -373,7 +383,12 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
 !*          3.2.3a      (3,57)   - LEVEL-1C RADIANCE DATA:
 !                                  AIRS:
 
+#ifdef BOM
+! iasi = 240
+  ELSEIF(KBSUBT == NBSSTHT6 .OR. KBSUBT == 240)        THEN
+#else
   ELSEIF(KBSUBT == NBSSTHT6)        THEN
+#endif
     KOBTYP = NSATEM
     KCDTYP = NGTHRB
 
@@ -482,6 +497,12 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
 
 !*          3.17        (3,215)  - SCIAMACHY COLUMN AVERAGE MIXING RATIO
   ELSEIF(KBSUBT == NBGHG)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.17b        (3,216)  - SCIAMACHY COLUMN AVERAGE MIXING RATIO with
+!                                   averaging kernels
+  ELSEIF(KBSUBT == NBGHGAK)       THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
@@ -619,6 +640,9 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 
 ELSEIF(KBTYP == NBOTERS1)            THEN
   KOBTYP = NSCATT
+  IF(KBSUBT == NBERST03)               THEN
+    KOBTYP = NSATEM
+  ENDIF
 
 !*          6.1         (12,8)   - ERS-1
 !                       (12,122)

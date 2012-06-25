@@ -5,14 +5,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT   ,NGPTOTG  
-USE YOMSP    , ONLY :     SPSP     ,SPQ
-
-USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW
+USE YOMSP    , ONLY : SPSP     ,SPQ
+USE YOMMP    , ONLY : MYPROC
 USE YOMMALD  , ONLY : XMALD 
 
-#ifdef DOC
-
-!**** *CORMASS*  - COMPUTE THE MASS CORRECTION IN ALADIN - PART B
+!**** *CORMASS3B*  - COMPUTE THE MASS CORRECTION IN ALADIN - PART B
 
 !     Purpose.
 !     --------
@@ -53,8 +50,8 @@ USE YOMMALD  , ONLY : XMALD
 !     --------------
 !        Original : 05-06-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -74,12 +71,16 @@ INTEGER(KIND=JPIM):: IOPROC,IFLD,JLEV,JROF
 REAL(KIND=JPRB):: ZAPCORM, ZAPDRYF, ZAPDRYI,ZAPSF,ZDA,ZDB,ZZNEW, ZWEIG, ZAPVF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disgrid_c.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "disgrid.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 
-! -------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CORMASS3B',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    START OF ROUTINE.
 !              -----------------
@@ -215,7 +216,7 @@ IF (MYPROC == IOPROC) THEN
 
   IFLD=IFLD+1
   ZPSF=ZPSFG(1:NGPTOT)
-  CALL DISGRID_C (IOPROC,IFLD,0,NGPTOTG,ZPSFG)
+  CALL DISGRID(IFLD,0,NGPTOTG,ZPSFG,LDC=.TRUE.,KIOPROC=IOPROC)
   
 ELSE
 
@@ -233,7 +234,7 @@ ELSE
 ! Receive
 
   IFLD=IFLD+1
-  CALL DISGRID_C (IOPROC,IFLD,1,NGPTOT,ZPSF)
+  CALL DISGRID(IFLD,1,NGPTOT,ZPSF,LDC=.TRUE.,KIOPROC=IOPROC)
 
 ENDIF ! IOPROC
 
@@ -249,5 +250,6 @@ WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CORMASS3B',1,ZHOOK_HANDLE)
 END SUBROUTINE CORMASS3B

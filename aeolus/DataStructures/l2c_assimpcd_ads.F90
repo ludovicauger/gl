@@ -22,7 +22,7 @@ module L2C_AssimPCD_ADS
   !     23-Apr-2007 J. de Kloe  phase out fillwithzero code
   !     26-Jun-2007 J. de Kloe  remove some unused variables
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
-  !
+  !     30-Sep-2008 J. de Kloe  remove several unused routines and parameters
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -250,23 +250,23 @@ contains
 
   end subroutine Init_L2B_Input_Screening
     !  #]
-  subroutine Delete_L2B_Input_Screening(L2B_Input_Scr)
-    !  #[
-    TYPE(L2B_Input_Screening_Type), intent(inout) :: L2B_Input_Scr
-
-    ! No pointers so nothing to do
-
-  end subroutine Delete_L2B_Input_Screening
-    !  #]
+! todo: remove this one
+!  subroutine Delete_L2B_Input_Screening(L2B_Input_Scr)
+!    !  #[
+!    TYPE(L2B_Input_Screening_Type), intent(inout) :: L2B_Input_Scr
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Input_Screening
+!    !  #]
   subroutine AsciiWrite_L2B_Input_Screening(&
                                       L2B_Input_Screening,&
                                       fileunit,prefix,&
-                                      PrintAll,error_flag)
+                                      error_flag)
     !  #[
     TYPE(L2B_Input_Screening_type), intent(in)  :: L2B_Input_Screening ! input
     integer,                        intent(in)  :: fileunit            ! input
     character(len=*),               intent(in)  :: prefix              ! input
-    logical,                        intent(in)  :: PrintAll            ! input
     integer,                        intent(out) :: error_flag          ! output
 
     ! local variables
@@ -477,24 +477,22 @@ contains
 
   end subroutine Init_HLOS_Observation_Errors
     !  #]
-  subroutine Delete_HLOS_Observation_Errors(HLOS_Observation_Errors)
-    !  #[
-    TYPE(HLOS_Observation_Errors_Type), intent(inout) :: HLOS_Observation_Errors
-
-    ! No pointers so nothing to do
-
-  end subroutine Delete_HLOS_Observation_Errors
-    !  #]
-  subroutine AsciiWrite_HLOS_Obs_Errors(&
-                                      HLOS_Observation_Errors,&
-                                      fileunit,prefix,&
-                                      PrintAll,error_flag)
+! todo: remove this one
+!  subroutine Delete_HLOS_Observation_Errors(HLOS_Observation_Errors)
+!    !  #[
+!    TYPE(HLOS_Observation_Errors_Type), intent(inout) :: HLOS_Observation_Errors
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_HLOS_Observation_Errors
+!    !  #]
+  subroutine AsciiWrite_HLOS_Obs_Errors(HLOS_Observation_Errors,&
+                                        fileunit,prefix,error_flag)
     !  #[
     TYPE(HLOS_Observation_Errors_type), intent(in) :: &
                                              HLOS_Observation_Errors ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -675,24 +673,23 @@ contains
 
   end subroutine Init_Assimilation_Model_PCD
     !  #]
-  subroutine Delete_Assimilation_Model_PCD(Assim_Model_PCD)
-    !  #[
-    TYPE(Assimilation_Model_PCD_Type), intent(inout) :: Assim_Model_PCD
-
-    ! No pointers so nothing to do
-
-  end subroutine Delete_Assimilation_Model_PCD
-    !  #]
+! todo: remove this one
+!  subroutine Delete_Assimilation_Model_PCD(Assim_Model_PCD)
+!    !  #[
+!    TYPE(Assimilation_Model_PCD_Type), intent(inout) :: Assim_Model_PCD
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_Assimilation_Model_PCD
+!    !  #]
   subroutine AsciiWrite_Assim_Model_PCD(&
                                       Assimilation_Model_PCD,&
-                                      fileunit,prefix,&
-                                      PrintAll,error_flag)
+                                      fileunit,prefix,error_flag)
     !  #[
     TYPE(Assimilation_Model_PCD_type), intent(in) :: &
                                              Assimilation_Model_PCD ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -704,8 +701,7 @@ contains
 
     call AsciiWrite_HLOS_Obs_Errors(&
          Assimilation_Model_PCD%HLOS_Observation_Errors, fileunit, &
-         trim(prefix)//"%HLOS_Observation_Errors",&
-         PrintAll,error_flag)
+         trim(prefix)//"%HLOS_Observation_Errors",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAs_or_Missing(Assimilation_Model_PCD%Background_hlos,&
@@ -936,23 +932,23 @@ contains
 
   end subroutine Init_L2B_Mie_Obs_Screening
     !  #]
-  subroutine Delete_L2B_Mie_Obs_Screening(L2B_Mie_Obs_Screening)
-    !  #[
-    TYPE(L2B_Mie_Obs_Screening_Type), intent(inout) :: L2B_Mie_Obs_Screening
-
-    ! No pointers so nothing to do
-
-  end subroutine Delete_L2B_Mie_Obs_Screening
-    !  #]
+! todo: remove this one
+!  subroutine Delete_L2B_Mie_Obs_Screening(L2B_Mie_Obs_Screening)
+!    !  #[
+!    TYPE(L2B_Mie_Obs_Screening_Type), intent(inout) :: L2B_Mie_Obs_Screening
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Mie_Obs_Screening
+!    !  #]
   subroutine AsciiWrite_L2B_Mie_Obs_Screen(&
                                       L2B_Mie_Obs_Screening,&
                                       fileunit,prefix,&
-                                      PrintAll,error_flag)
+                                      error_flag)
     !  #[
     TYPE(L2B_Mie_Obs_Screening_type), intent(in)  :: L2B_Mie_Obs_Screening ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -1089,23 +1085,23 @@ contains
 
   end subroutine Init_L2C_Mie_Bin_QC
     !  #]
-  subroutine Delete_L2C_Mie_Bin_QC(L2C_Mie_Bin_QC)
-    !  #[
-    TYPE(L2C_Mie_Bin_QC_Type), intent(inout) :: L2C_Mie_Bin_QC
-
-    ! No pointers so nothing to do.
-
-  end subroutine Delete_L2C_Mie_Bin_QC
-    !  #]
+! todo: remove this one
+!  subroutine Delete_L2C_Mie_Bin_QC(L2C_Mie_Bin_QC)
+!    !  #[
+!    TYPE(L2C_Mie_Bin_QC_Type), intent(inout) :: L2C_Mie_Bin_QC
+!
+!    ! No pointers so nothing to do.
+!
+!  end subroutine Delete_L2C_Mie_Bin_QC
+!    !  #]
   subroutine AsciiWrite_L2C_Mie_Bin_QC(&
                                       L2C_Mie_Bin_QC,&
                                       fileunit,prefix,&
-                                      PrintAll,error_flag)
+                                      error_flag)
     !  #[
     TYPE(L2C_Mie_Bin_QC_type),intent(in)  :: L2C_Mie_Bin_QC   ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -1115,14 +1111,12 @@ contains
 
     call AsciiWrite_L2B_Mie_Obs_Screen(&
          L2C_Mie_Bin_QC%L2B_Mie_Obs_Screening, fileunit, &
-         trim(prefix)//"%L2B_Mie_Obs_Screening",&
-         PrintAll,error_flag)
+         trim(prefix)//"%L2B_Mie_Obs_Screening",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call AsciiWrite_Assim_Model_PCD(&
          L2C_Mie_Bin_QC%Assimilation_Model_PCD, fileunit, &
-         trim(prefix)//"%Assimilation_Model_PCD",&
-         PrintAll,error_flag)
+         trim(prefix)//"%Assimilation_Model_PCD",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     return
@@ -1255,13 +1249,14 @@ contains
     TYPE(L2C_Mie_Quality_Params_Type), intent(inout) :: L2C_Mie_Quality_Params
 
     ! local variable
-    integer :: i
+    !integer :: i
 
     IF (associated(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)) THEN
-       DO i=1,size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)
-          call Delete_L2C_Mie_Bin_QC(&
-               L2C_Mie_Quality_Params%L2C_Mie_Bin_QC(i))
-       END DO
+       !this was an empty routine, so no need to call it
+       !DO i=1,size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)
+       !   call Delete_L2C_Mie_Bin_QC(&
+       !        L2C_Mie_Quality_Params%L2C_Mie_Bin_QC(i))
+       !END DO
        deallocate(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)
     END IF
 
@@ -1301,7 +1296,7 @@ contains
           call AsciiWrite_L2C_Mie_Bin_QC(&
                L2C_Mie_Quality_Params%L2C_Mie_Bin_QC(i), fileunit, &
                trim(prefix)//"%L2C_Mie_Bin_QC("//trim(str_cntr)//")",&
-               PrintAll,error_flag)
+               error_flag)
           IF (error_flag .ne. no_error) goto 999
        END DO
     ELSE
@@ -1473,23 +1468,21 @@ contains
 
   end subroutine Init_L2B_Rayleigh_Obs_Screening
     !  #]
-  subroutine Delete_L2B_Rayl_Obs_Screening(L2B_Rayleigh_Obs_Screening)
-    !  #[
-    TYPE(L2B_Rayleigh_Obs_Screening_Type), intent(inout) :: L2B_Rayleigh_Obs_Screening
-
-    ! No pointers so nothing to do
-
-  end subroutine Delete_L2B_Rayl_Obs_Screening
-    !  #]
-  subroutine AsciiWrite_L2B_Rayl_Obs_Screen(&
-                                      L2B_Rayleigh_Obs_Screening,&
-                                      fileunit,prefix,&
-                                      PrintAll,error_flag)
+!todo: remove this one
+!  subroutine Delete_L2B_Rayl_Obs_Screening(L2B_Rayleigh_Obs_Screening)
+!    !  #[
+!    TYPE(L2B_Rayleigh_Obs_Screening_Type), intent(inout) :: L2B_Rayleigh_Obs_Screening
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Rayl_Obs_Screening
+!    !  #]
+  subroutine AsciiWrite_L2B_Rayl_Obs_Screen(L2B_Rayleigh_Obs_Screening,&
+                                            fileunit,prefix,error_flag)
     !  #[
     TYPE(L2B_Rayleigh_Obs_Screening_type), intent(in)  :: L2B_Rayleigh_Obs_Screening ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -1626,23 +1619,22 @@ contains
 
   end subroutine Init_L2C_Rayleigh_Bin_QC
     !  #]
-  subroutine Delete_L2C_Rayleigh_Bin_QC(L2C_Rayleigh_Bin_QC)
-    !  #[
-    TYPE(L2C_Rayleigh_Bin_QC_Type), intent(inout) :: L2C_Rayleigh_Bin_QC
-
-    ! No pointers so nothing to do.
-
-  end subroutine Delete_L2C_Rayleigh_Bin_QC
-    !  #]
+! todo: delete this one
+!  subroutine Delete_L2C_Rayleigh_Bin_QC(L2C_Rayleigh_Bin_QC)
+!    !  #[
+!    TYPE(L2C_Rayleigh_Bin_QC_Type), intent(inout) :: L2C_Rayleigh_Bin_QC
+!
+!    ! No pointers so nothing to do.
+!
+!  end subroutine Delete_L2C_Rayleigh_Bin_QC
+!    !  #]
   subroutine AsciiWrite_L2C_Rayleigh_Bin_QC(&
                                       L2C_Rayleigh_Bin_QC,&
-                                      fileunit,prefix,&
-                                      PrintAll,error_flag)
+                                      fileunit,prefix,error_flag)
     !  #[
     TYPE(L2C_Rayleigh_Bin_QC_type),intent(in)  :: L2C_Rayleigh_Bin_QC   ! input
     integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
@@ -1652,14 +1644,12 @@ contains
 
     call AsciiWrite_L2B_Rayl_Obs_Screen(&
          L2C_Rayleigh_Bin_QC%L2B_Rayleigh_Obs_Screening, fileunit, &
-         trim(prefix)//"%L2B_Rayleigh_Obs_Screening",&
-         PrintAll,error_flag)
+         trim(prefix)//"%L2B_Rayleigh_Obs_Screening",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call AsciiWrite_Assim_Model_PCD(&
          L2C_Rayleigh_Bin_QC%Assimilation_Model_PCD, fileunit, &
-         trim(prefix)//"%Assimilation_Model_PCD",&
-         PrintAll,error_flag)
+         trim(prefix)//"%Assimilation_Model_PCD",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     return
@@ -1796,13 +1786,14 @@ contains
     TYPE(L2C_Rayl_Quality_Params_Type), intent(inout) :: L2C_Rayleigh_Quality_Params
 
     ! local variable
-    integer :: i
+    !integer :: i
 
     IF (associated(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)) THEN
-       DO i=1,size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)
-          call Delete_L2C_Rayleigh_Bin_QC(&
-               L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC(i))
-       END DO
+       ! this was an empty subroutine, so no need to call it
+       !DO i=1,size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)
+       !   call Delete_L2C_Rayleigh_Bin_QC(&
+       !        L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC(i))
+       !END DO
        deallocate(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)
     END IF
 
@@ -1842,7 +1833,7 @@ contains
           call AsciiWrite_L2C_Rayleigh_Bin_QC(&
                L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC(i), fileunit, &
                trim(prefix)//"%L2C_Rayleigh_Bin_QC("//trim(str_cntr)//")",&
-               PrintAll,error_flag)
+               error_flag)
           IF (error_flag .ne. no_error) goto 999
        END DO
     ELSE
@@ -2080,7 +2071,9 @@ contains
 
     IF (.not. associated(L2C_AssimPCD_ADS)) return
 
-    call Delete_L2B_Input_Screening(L2C_AssimPCD_ADS%L2B_Input_Screening)
+    ! an empty routine that does nothing
+    ! todo: remove it
+    !call Delete_L2B_Input_Screening(L2C_AssimPCD_ADS%L2B_Input_Screening)
 
     IF (associated(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)) THEN
        DO i=1,size(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)
@@ -2156,8 +2149,7 @@ contains
 
     call AsciiWrite_L2B_Input_Screening(&
          L2C_AssimPCD_ADS%L2B_Input_Screening, fileunit, &
-         trim(prefix)//"%L2B_Input_Screening",&
-         PrintAll,error_flag)
+         trim(prefix)//"%L2B_Input_Screening",error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     IF (associated(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)) THEN

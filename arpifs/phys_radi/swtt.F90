@@ -47,7 +47,8 @@ SUBROUTINE SWTT ( KIDIA, KFDIA, KLON, KNU, KA , PU, PTR)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 88-12-15
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     01-Oct-2003 CY28 Cleaning
+!        M.Janiskova  18-Mar-2008 modifications for optimizied TL/AD 
    
 !-----------------------------------------------------------------------
 
@@ -75,6 +76,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON)
 !              ------------
 
 REAL(KIND=JPRB) :: ZR1(KLON), ZR2(KLON)
+REAL(KIND=JPRB) :: ZDIV
 
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -97,7 +99,8 @@ DO JL = KIDIA,KFDIA
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
-  PTR(JL) = (ZR1(JL) / ZR2(JL)) * (1.0_JPRB - D(KNU,KA)) + D(KNU,KA)
+  ZDIV = 1.0_JPRB/ZR2(JL)
+  PTR(JL) = (ZR1(JL) * ZDIV) * (1.0_JPRB - D(KNU,KA)) + D(KNU,KA)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SWTT',1,ZHOOK_HANDLE)

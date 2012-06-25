@@ -1,6 +1,6 @@
 #------------------------------------------------------#
 #    makefile to run the tests on the Classification   #
-#    modul for the ADM L2B processor                   #
+#    module for the ADM L2B processor                  #
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-07-2005                           #
@@ -16,10 +16,6 @@
 
 # General settings and compiler options
 include  ../../Makeoptions
-
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# not used anymore
-#include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../Classification/

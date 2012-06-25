@@ -27,8 +27,8 @@ set -eu
 
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
-user=$(whoami 2>/dev/null || echo "unknown")
-export USER=${USER:=$user}
+user=$(id -un)
+export USER=${USER:="$user"}
 
 #-- Front-end user
 export RUN_FE_USER=${RUN_FE_USER:="$user"}

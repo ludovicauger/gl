@@ -52,15 +52,15 @@ except:
     print "please install the xml or PyXml python package."
     ProblemFound = True
     
-try:
-    import xml.dom.minicompat
-except:
-    print "WARNING could not import python module: xml.dom.minicompat"
-    print "Some internal checks in the L2B_ReportGenerator.py cannot "
-    print "be done without this module, but the script itself"
-    print "should be functional"
-    print "(this module is part of the PyXml python package)"
-    #ProblemFound = True
+#try:
+#    import xml.dom.minicompat
+#except:
+#    print "WARNING could not import python module: xml.dom.minicompat"
+#    print "Some internal checks in the L2B_ReportGenerator.py cannot "
+#    print "be done without this module, but the script itself"
+#    print "should be functional"
+#    print "(this module is part of the PyXml python package)"
+#    #ProblemFound = True
 
 try:
     import xml.dom.minidom

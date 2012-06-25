@@ -2,6 +2,7 @@
 Subroutine rttov_intavg_chan(  &
       & nchannels,    &! in 
       & sun,          &! in
+      & inctop,       &! in
       & kni,          &! in
       & kno,          &! in 
       & nprofiles,    &! in
@@ -46,11 +47,15 @@ Subroutine rttov_intavg_chan(  &
 !                         approximate behaviour of rttov_transmit.F90 when 
 !                         RTTOV levels are used throughout. - Alan Geer
 !     4         01/2008   Cleaning, Niels Bormann
+!     5         10/2008   Extrapolate optical depths at top if required.
+!                         This is IFS-specific, awaiting solution of 
+!                         general problem with missing top level. Niels Bormann
 !
 !-----------------------------------------------------------------------
   ! imported type definitions:
   Use rttov_const, Only :   &
-        & errorstatus_fatal  
+        & errorstatus_fatal,&
+        & lbltop
   Use rttov_types, Only :&
        & profile_type   ,&
        & opdp_path_type
@@ -67,6 +72,7 @@ Subroutine rttov_intavg_chan(  &
 
       Logical,               Intent(in)    :: sun(nchannels)   ! switch for solar beam
 
+      Logical,               Intent(in)    :: inctop
       Integer(Kind=jpim),    Intent(in)    :: kni, kno    ! number of levels
 
       Integer(Kind=jpim),    Intent(in)    :: nprofiles
@@ -153,6 +159,17 @@ do prof=1,nprofiles
        istart(:,prof)    =  kni-1
        iend  (:,prof)    =  kni
      end where 
+
+     ! This is not part of the standard RTTOV-9 - waiting for 
+     ! proper implementation of top-most level used in LBL calculations.
+     if(.not.inctop)then
+       where( ppo(:) < pvlev(1) )
+         zdp(:) = (pvlev(1) - ppo(:)) / (pvlev(1) - lbltop) 
+         zpz(1,:,prof) = Max(0.0_jprb,1.0_jprb - zdp(:))
+         istart(:,prof)    =  1
+         iend  (:,prof)    =  1
+       end where 
+     endif
 
   endif
 

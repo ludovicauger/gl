@@ -65,8 +65,8 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMPONG  , ONLY : NSPONGE  ,REPONBT  ,REPONTP  ,REPONTAU ,REPONGF  , &
  &                    REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMSP    , ONLY : SPOR     ,SPSP     ,SPT      ,SPQ      ,SPW      , &
- &                    SPS      ,SPSPD    ,SPUB     ,SPVB  
+USE YOMSP    , ONLY : SPOR     ,SPSP     ,SPT      ,SPQ      ,SPL      , &
+ &                    SPI      ,SPSPD    ,SPUB     ,SPVB  
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
 
 ! -----------------------------------------------------------------------------
@@ -247,14 +247,14 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
     ! liquid water
     IF ( YL%LSP ) THEN
-      ZL(JLEV) = SPW(JLEV, 1)
+      ZL(JLEV) = SPL(JLEV, 1)
     ELSE
       ZL(JLEV) = 0.0_JPRB
     ENDIF
 
     ! ice
     IF ( YI%LSP ) THEN
-      ZI(JLEV) = SPS(JLEV, 1)
+      ZI(JLEV) = SPI(JLEV, 1)
     ELSE
       ZI(JLEV) = 0.0_JPRB
     ENDIF

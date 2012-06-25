@@ -51,6 +51,8 @@ Subroutine rttov_eddington_ad ( &
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2005   Limit lines to 132 characters (J. Cameron)
   !  1.6       11/2007   RTTOV9 version      (A. Geer)
+  !  1.7       07/2008   Speed up and make consistent minimum SSA (A. Geer)
+  !  1.8       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -69,8 +71,8 @@ Subroutine rttov_eddington_ad ( &
        & profile_cloud_Type   ,&
        & profile_scatt_aux    
 
-  Use rttov_const, Only:          &
-       & tcosmic ,     &
+  Use rttov_const, Only:             &
+       & tcosmic , min_ssa, ccthres, &
        & adk_adjoint, adk_k
 
   Use parkind1, Only : jpim     ,jprb
@@ -130,7 +132,7 @@ Subroutine rttov_eddington_ad ( &
 
   Integer (Kind=jpim) :: ilayer, jlayer, iprof, ichan
   Integer (Kind=jpim) :: adk, iprofad
- 
+
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
@@ -142,85 +144,89 @@ Subroutine rttov_eddington_ad ( &
   else if (nprofilesad == nchannels) then
     adk = adk_k         ! K mode
   endif 
-  
-!* Channels * Profiles      
+
+  j_up (:,:) = 0.0_JPRB
+  j_do (:,:) = 0.0_JPRB
+ 
+  !* Channels * Profiles      
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+    iprof = lprofiles (ichan)
 
-!* Top/bottom
-     irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles (iprof) % skin % t
-     irad_space (ichan) = tcosmic
+    !* Top/bottom
+    irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles (iprof) % skin % t
+    irad_space (ichan) = tcosmic
 
-!* Clear-sky source terms (but only actually used if SSA is neglible)
-!* Linear in tau for consistency with RTTOV9
-     do ilayer = 1, nlevels
+    if (scatt_aux % cfrac(iprof) > ccthres ) then
 
-       if ( scatt_aux % delta (iprof,ilayer) > 1E-8 ) then
+      !* Clear-sky source terms (but only actually used if SSA is neglible)
+      !* Linear in tau for consistency with RTTOV9
+      do ilayer = 1, nlevels
+       if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+         if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
-         j_part (ichan,ilayer) = &
-           &   (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer)) &
-           & * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
-           & / scatt_aux % delta (ichan,ilayer)
+           j_part (ichan,ilayer) = &
+             &   (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer)) &
+             & * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
+             & / scatt_aux % delta (ichan,ilayer)
 
-         j_up (ichan,ilayer)   = scatt_aux % bn (iprof,ilayer) &
-           & - scatt_aux % b0 (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
-           & + j_part(ichan,ilayer)
+           j_up (ichan,ilayer)   = scatt_aux % bn (iprof,ilayer) &
+             & - scatt_aux % b0 (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+             & + j_part(ichan,ilayer)
 
-         j_do (ichan,ilayer)   = scatt_aux % b0 (iprof,ilayer) &
-           & - scatt_aux % bn (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
-           & - j_part(ichan,ilayer)
+           j_do (ichan,ilayer)   = scatt_aux % b0 (iprof,ilayer) &
+             & - scatt_aux % bn (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+             & - j_part(ichan,ilayer)
 
-       else
+         else
 
-         ! Linear in tau formula is computationally unstable for small delta - avoid
-         j_up (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
-          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
-         j_do (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
-          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+           ! Linear in tau formula is computationally unstable for small delta - avoid
+           j_up (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+            &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+           j_do (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+            &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
 
+         endif
        endif
-     enddo
+      enddo
 
 
-!* Downward radiance at cloud top
-     irad_do1 (ichan,0) = irad_space (ichan)
+      !* Downward radiance at cloud top
+      irad_do1 (ichan,0) = irad_space (ichan)
 
-     Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
+      Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
         irad_do1 (ichan,ilayer) = irad_do1 (ichan,ilayer-1) &
           &                     * scatt_aux % tau (ichan,ilayer) + j_do (ichan,ilayer)
-     End do
+      End do
   
-     ftop (ichan) = irad_do1 (ichan,scatt_aux % mclayer (ichan) - 1)
+      ftop (ichan) = irad_do1 (ichan,scatt_aux % mclayer (ichan) - 1)
+    endif
   End do
 
-  If (maxval(scatt_aux % mclayer) > 0) Then
-!* Get D+, D- from boundary conditions
+  !* Get D+, D- from boundary conditions
 
-     Call rttov_boundaryconditions (&
-      & nlevels,               &! in
-      & nchannels,             &! in
-      & nprofiles,             &! in
-      & lprofiles,             &! in
-      & scatt_aux,             &! in
-      & profiles,              &! in
-      & ftop,                  &! in
-      & dp,                    &! out
-      & dm)                     ! out 
+  Call rttov_boundaryconditions (&
+    & nlevels,               &! in
+    & nchannels,             &! in
+    & nprofiles,             &! in
+    & lprofiles,             &! in
+    & scatt_aux,             &! in
+    & profiles,              &! in
+    & ftop,                  &! in
+    & dp,                    &! out
+    & dm)                     ! out 
 
-!* Integrate radiance source terms
-     Call rttov_integratesource (&
-      & nlevels,               &! in
-      & nchannels,             &! in
-      & nprofiles,             &! in
-      & lprofiles,             &! in
-      & angles,                &! in
-      & scatt_aux,             &! in
-      & dp,                    &! in
-      & dm,                    &! in
-      & j_do,                  &! inout
-      & j_up)                   ! inout 
-
-  Endif
+  !* Integrate radiance source terms
+  Call rttov_integratesource (&
+    & nlevels,               &! in
+    & nchannels,             &! in
+    & nprofiles,             &! in
+    & lprofiles,             &! in
+    & angles,                &! in
+    & scatt_aux,             &! in
+    & dp,                    &! in
+    & dm,                    &! in
+    & j_do,                  &! inout
+    & j_up)                   ! inout 
 
 !* Integrate downward radiances/transmittance
   irad_do2 (:,0)            = irad_space (:)
@@ -293,132 +299,136 @@ Subroutine rttov_eddington_ad ( &
   irad_space_ad (:)   = irad_space_ad (:) + irad_do2_ad (:,0) 
   irad_do2_ad   (:,0) = 0.0_JPRB
 
-  If (maxval(scatt_aux % mclayer) > 0) Then
-!* Get D+, D- from boundary conditions
+  !* Get D+, D- from boundary conditions
 
-     Call rttov_integratesource_ad (&
-      & nlevels,               &! in
-      & nchannels,             &! in
-      & nprofiles,             &! in
-      & nprofilesad,           &! in
-      & lprofiles,             &! in
-      & angles,                &! in
-      & scatt_aux,             &! in
-      & scatt_aux_ad,          &! in
-      & dp,                    &! in
-      & dp_ad,                 &! in
-      & dm,                    &! in
-      & dm_ad,                 &! in
-      & j_do,                  &! inout
-      & j_do_ad,               &! inout
-      & j_up,                  &! inout
-      & j_up_ad)                ! inout 
+  Call rttov_integratesource_ad (&
+    & nlevels,               &! in
+    & nchannels,             &! in
+    & nprofiles,             &! in
+    & nprofilesad,           &! in
+    & lprofiles,             &! in
+    & angles,                &! in
+    & scatt_aux,             &! in
+    & scatt_aux_ad,          &! in
+    & dp,                    &! in
+    & dp_ad,                 &! in
+    & dm,                    &! in
+    & dm_ad,                 &! in
+    & j_do,                  &! inout
+    & j_do_ad,               &! inout
+    & j_up,                  &! inout
+    & j_up_ad)                ! inout 
 
-     Call rttov_boundaryconditions_ad (&
-      & nlevels,               &! in
-      & nchannels,             &! in
-      & nprofiles,             &! in
-      & nprofilesad,           &! in
-      & lprofiles,             &! in
-      & scatt_aux,             &! in
-      & scatt_aux_ad,          &! in
-      & profiles,              &! in
-      & profiles_ad ,          &! in
-      & ftop,                  &! in
-      & ftop_ad,               &! in
-      & dp,                    &! out
-      & dp_ad,                 &! out
-      & dm,                    &! out
-      & dm_ad)                  ! out 
-  Endif
+  Call rttov_boundaryconditions_ad (&
+    & nlevels,               &! in
+    & nchannels,             &! in
+    & nprofiles,             &! in
+    & nprofilesad,           &! in
+    & lprofiles,             &! in
+    & scatt_aux,             &! in
+    & scatt_aux_ad,          &! in
+    & profiles,              &! in
+    & profiles_ad ,          &! in
+    & ftop,                  &! in
+    & ftop_ad,               &! in
+    & dp,                    &! out
+    & dp_ad,                 &! out
+    & dm,                    &! out
+    & dm_ad)                  ! out 
 
 !* Channels * Profiles      
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
-     if (adk == adk_adjoint) then
-       iprofad = iprof  
-     else if (adk == adk_k) then
-       iprofad = ichan  
-     endif
-     
-!* Downward radiance at cloud top
-     irad_do1_ad (ichan,scatt_aux % mclayer (ichan) - 1) = &
+    iprof = lprofiles (ichan)
+
+    if (adk == adk_adjoint) then
+      iprofad = iprof  
+    else if (adk == adk_k) then
+      iprofad = ichan  
+    endif
+
+    if (scatt_aux % cfrac(iprof) > ccthres) then
+    
+      !* Downward radiance at cloud top
+      irad_do1_ad (ichan,scatt_aux % mclayer (ichan) - 1) = &
       & irad_do1_ad (ichan,scatt_aux % mclayer (ichan) - 1) + ftop_ad (ichan)
-     ftop_ad (ichan) = 0.0_JPRB
+      ftop_ad (ichan) = 0.0_JPRB
      
-     Do ilayer = scatt_aux % mclayer (ichan) - 1, 1, -1
+      Do ilayer = scatt_aux % mclayer (ichan) - 1, 1, -1
         irad_do1_ad        (ichan,ilayer-1) = irad_do1_ad (ichan,ilayer-1) + &
          & scatt_aux % tau (ichan,ilayer) * irad_do1_ad (ichan,ilayer)
         scatt_aux_ad % tau (ichan,ilayer)   = scatt_aux_ad % tau (ichan,ilayer) + &
          & irad_do1 (ichan,ilayer-1) * irad_do1_ad (ichan,ilayer)
         j_do_ad            (ichan,ilayer)   = j_do_ad (ichan,ilayer) + irad_do1_ad (ichan,ilayer)
         irad_do1_ad (ichan,ilayer)   = 0.0_JPRB
-     End do
+      End do
      
-     irad_space_ad (ichan) = irad_space_ad (ichan) + irad_do1_ad (ichan,0)
-     irad_do1_ad (ichan,0) = 0.0_JPRB         
+      irad_space_ad (ichan) = irad_space_ad (ichan) + irad_do1_ad (ichan,0)
+      irad_do1_ad (ichan,0) = 0.0_JPRB         
      
-!* Clear-sky source terms
+      !* Clear-sky source terms
 
       j_part_ad(ichan,:) = 0.0_JPRB
       do ilayer = 1, nlevels
+        if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+          if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
-       if ( scatt_aux % delta (iprof,ilayer) > 1E-8 ) then
+            scatt_aux_ad % b0 (iprofad,ilayer)  = scatt_aux_ad % b0 (iprofad,ilayer) &
+              & + j_do_ad (ichan,ilayer)
+            scatt_aux_ad % bn (iprofad,ilayer)  = scatt_aux_ad % bn (iprofad,ilayer) &
+              & - j_do_ad (ichan,ilayer) * scatt_aux % tau (ichan,ilayer)
+            scatt_aux_ad % tau (ichan,ilayer)   = scatt_aux_ad % tau (ichan,ilayer)  &
+              & - j_do_ad (ichan,ilayer) * scatt_aux % bn (iprof,ilayer)
+            j_part_ad (ichan,ilayer) = j_part_ad(ichan,ilayer) - j_do_ad (ichan,ilayer)
+            j_do_ad (ichan,ilayer)   = 0.0_JPRB
 
-         scatt_aux_ad % b0 (iprofad,ilayer)  = scatt_aux_ad % b0 (iprofad,ilayer) &
-           & + j_do_ad (ichan,ilayer)
-         scatt_aux_ad % bn (iprofad,ilayer)  = scatt_aux_ad % bn (iprofad,ilayer) &
-           & - j_do_ad (ichan,ilayer) * scatt_aux % tau (ichan,ilayer)
-         scatt_aux_ad % tau (ichan,ilayer)   = scatt_aux_ad % tau (ichan,ilayer)  &
-           & - j_do_ad (ichan,ilayer) * scatt_aux % bn (iprof,ilayer)
-         j_part_ad (ichan,ilayer) = j_part_ad(ichan,ilayer) - j_do_ad (ichan,ilayer)
-         j_do_ad (ichan,ilayer)   = 0.0_JPRB
+            scatt_aux_ad % bn (iprofad,ilayer)  = scatt_aux_ad % bn (iprofad,ilayer) &
+             & + j_up_ad (ichan,ilayer)
+            scatt_aux_ad % b0 (iprofad,ilayer)  = scatt_aux_ad % b0 (iprofad,ilayer) &
+             & - j_up_ad (ichan,ilayer) * scatt_aux % tau (ichan,ilayer)
+            scatt_aux_ad % tau (ichan,ilayer) = scatt_aux_ad % tau (ichan,ilayer)    &
+              & - j_up_ad (ichan,ilayer) * scatt_aux % b0 (iprof,ilayer)
+            j_part_ad (ichan,ilayer) = j_part_ad(ichan,ilayer) + j_up_ad (ichan,ilayer)
+            j_up_ad (ichan,ilayer)   = 0.0_JPRB
 
-         scatt_aux_ad % bn (iprofad,ilayer)  = scatt_aux_ad % bn (iprofad,ilayer) &
-           & + j_up_ad (ichan,ilayer)
-         scatt_aux_ad % b0 (iprofad,ilayer)  = scatt_aux_ad % b0 (iprofad,ilayer) &
-           & - j_up_ad (ichan,ilayer) * scatt_aux % tau (ichan,ilayer)
-         scatt_aux_ad % tau (ichan,ilayer) = scatt_aux_ad % tau (ichan,ilayer)    &
-           & - j_up_ad (ichan,ilayer) * scatt_aux % b0 (iprof,ilayer)
-         j_part_ad (ichan,ilayer) = j_part_ad(ichan,ilayer) + j_up_ad (ichan,ilayer)
-         j_up_ad (ichan,ilayer)   = 0.0_JPRB
+            scatt_aux_ad % b0 (iprofad,ilayer) = scatt_aux_ad % b0 (iprofad,ilayer)      &
+             & + j_part_ad (ichan,ilayer) * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
+             & / scatt_aux % delta (ichan,ilayer)
+            scatt_aux_ad % bn (iprofad,ilayer) = scatt_aux_ad % bn (iprofad,ilayer)      &
+             & - j_part_ad (ichan,ilayer) * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
+             & / scatt_aux % delta (ichan,ilayer)
+            scatt_aux_ad % tau (ichan,ilayer)  = scatt_aux_ad % tau (ichan,ilayer)       &
+             & - j_part_ad (ichan,ilayer)                                                &
+             & * (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer))         &
+             & / scatt_aux % delta (ichan,ilayer)       
+            scatt_aux_ad % delta (ichan,ilayer) = scatt_aux_ad % delta (ichan,ilayer)    &
+             & - j_part_ad (ichan,ilayer) * j_part (ichan,ilayer)                        &
+             & / scatt_aux % delta (ichan,ilayer)
+            j_part_ad(ichan,ilayer) = 0.0_JPRB
 
-         scatt_aux_ad % b0 (iprofad,ilayer) = scatt_aux_ad % b0 (iprofad,ilayer)      &
-          & + j_part_ad (ichan,ilayer) * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
-          & / scatt_aux % delta (ichan,ilayer)
-         scatt_aux_ad % bn (iprofad,ilayer) = scatt_aux_ad % bn (iprofad,ilayer)      &
-          & - j_part_ad (ichan,ilayer) * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
-          & / scatt_aux % delta (ichan,ilayer)
-         scatt_aux_ad % tau (ichan,ilayer)  = scatt_aux_ad % tau (ichan,ilayer)       &
-          & - j_part_ad (ichan,ilayer)                                                &
-          & * (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer))         &
-          & / scatt_aux % delta (ichan,ilayer)       
-         scatt_aux_ad % delta (ichan,ilayer) = scatt_aux_ad % delta (ichan,ilayer)    &
-          & - j_part_ad (ichan,ilayer) * j_part (ichan,ilayer)                        &
-          & / scatt_aux % delta (ichan,ilayer)
-         j_part_ad(ichan,ilayer) = 0.0_JPRB
+          else
+            ! Linear in tau formula is computationally unstable for small delta - avoid
+            j_up_ad (ichan,ilayer) = j_up_ad (ichan,ilayer) + j_do_ad (ichan,ilayer)
+            j_do_ad (ichan,ilayer) = 0.0_JPRB
 
-       else
-         ! Linear in tau formula is computationally unstable for small delta - avoid
-         j_up_ad (ichan,ilayer) = j_up_ad (ichan,ilayer) + j_do_ad (ichan,ilayer)
-         j_do_ad (ichan,ilayer) = 0.0_JPRB
-
-         scatt_aux_ad % b0  (iprofad,ilayer) = scatt_aux_ad % b0 (iprofad,ilayer) &
-          & + (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) * j_up_ad (ichan,ilayer)
-         scatt_aux_ad % tau (ichan,ilayer) = scatt_aux_ad % tau (ichan,ilayer)    &
-          & - scatt_aux % b0 (iprof,ilayer) * j_up_ad (ichan,ilayer)
-         j_up_ad (ichan,ilayer) = 0.0_JPRB
-       endif
-     enddo      
-              
-!* Top/bottom
-     irad_space_ad (ichan) = 0.0_JPRB
+            scatt_aux_ad % b0  (iprofad,ilayer) = scatt_aux_ad % b0 (iprofad,ilayer) &
+             & + (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) * j_up_ad (ichan,ilayer)
+            scatt_aux_ad % tau (ichan,ilayer) = scatt_aux_ad % tau (ichan,ilayer)    &
+             & - scatt_aux % b0 (iprof,ilayer) * j_up_ad (ichan,ilayer)
+            j_up_ad (ichan,ilayer) = 0.0_JPRB
+          endif
+        endif
+      enddo      
+    endif 
+             
+    !* Top/bottom
+    irad_space_ad (ichan) = 0.0_JPRB
      
-     scatt_aux_ad % ems_cld (ichan) = scatt_aux_ad % ems_cld (ichan) &
-       & + profiles (iprof) % skin % t * irad_sfc_ad (ichan)
-     profiles_ad (iprofad) % skin % t = profiles_ad (iprofad) % skin % t &
-       & + scatt_aux % ems_cld (ichan) * irad_sfc_ad (ichan)
-     irad_sfc_ad (ichan) = 0.0_JPRB
+    scatt_aux_ad % ems_cld (ichan) = scatt_aux_ad % ems_cld (ichan) &
+      & + profiles (iprof) % skin % t * irad_sfc_ad (ichan)
+    profiles_ad (iprofad) % skin % t = profiles_ad (iprofad) % skin % t &
+      & + scatt_aux % ems_cld (ichan) * irad_sfc_ad (ichan)
+    irad_sfc_ad (ichan) = 0.0_JPRB
+
   End do
 
   if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1,zhook_handle)

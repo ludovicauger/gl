@@ -22,6 +22,17 @@
 
 static const double mdi = ABS(RMDI);
 
+#define NLINKCASES 6
+static const char *linkcase_name[1+NLINKCASES] = {
+  "<undef>"
+  ,"(1) ONELOOPER - link"            /* 1 */
+  ,"(2) ALIGNed table"               /* 2 */
+  ,"(3) ALIGNed, but orphaned table" /* 3 */
+  ,"(4) A regular link"              /* 4 */
+  ,"(5) First table in FROM-stmt"    /* 5 */
+  ,"(6) Lonely, disconnected table"  /* 6 */
+};
+
 #define BEGIN_ROW "$begin_row#"
 #define END_ROW "$end_row#"
 
@@ -48,12 +59,13 @@ typedef struct _table_t {
   int offset_parent_id;
   struct _table_t *prev;
   struct _table_t *next;
-  struct _table_t *parent;
+  struct _table_t *linkparent;
   struct _table_t *offset_parent;
   char *linkoffset;
   char *linklen;
   int jr;
   int lo;
+  int ob;
   int linkcase;
   linkoffset_t *offset;
   linklen_t *len;
@@ -152,6 +164,10 @@ typedef struct _info_t {
   Bool has_thin;
   Bool has_ll; /* True if has refs to lldegrees()/llradians() */
 
+  Bool need_global_view; /* Usually an orderby/select distinct/aggregate-func view */
+  Bool need_hash_lock; /* Has select distinct or unique by keywords */
+  Bool is_bc; /* Basic calculator : no table refs and just one line of output expected */
+
   uint optflags; /* 
 		    0x1 : SELECT count(*) FROM table
 		 */
@@ -172,6 +188,8 @@ typedef struct _info_t {
 
   col_t *odb_lat;   /* getenv("ODB_LAT"); */
   col_t *odb_lon;   /* getenv("ODB_LON"); */
+  col_t *odb_date;  /* getenv("ODB_DATE"); */
+  col_t *odb_time;  /* getenv("ODB_TIME"); */
   col_t *odb_color; /* getenv("ODB_COLOR"); */
   col_t *odb_u;     /* getenv("ODB_U"); */
   col_t *odb_v;     /* getenv("ODB_V"); */
@@ -235,14 +253,16 @@ typedef struct _info_t {
 
 
 extern int ODBc_open(const char *dbname, 
-		     const char *mode, int *npools, int *ntables); /* Returns handle >= 1 if all ok */
+		     const char *mode, int *npools, int *ntables,
+		     const char *poolmask); /* Returns handle >= 1 if all ok */
 extern int ODBc_close(int handle); /*  Returns 0 if all ok */
 extern const char **ODBc_get_tablenames(int handle, int *ntables);
 
 extern FILE *ODBc_debug_fp(FILE *fp_debug); /* Returns old debug file pointer */
 extern FILE *ODBc_get_debug_fp(); /* Returns current debug file pointer */
 
-extern void *ODBc_sql_prepare(int handle, const char *sql_query); /* Returns ptr to info_t upon success */
+extern void *ODBc_sql_prepare(int handle, const char *sql_query, const set_t *setvar, int nsetvar); /* Returns ptr to info_t upon success */
+extern void *ODBc_sql_prepare_via_sqlfile(int handle, const char *sql_query_file, const set_t *setvar, int nsetvar); /* Returns ptr to info_t upon success */
 
 extern void *ODBc_create_index_prepare(int handle, /* A tool to handle CREATE INDEX */
 				       const void *Info, const void *Infoaux);  
@@ -251,12 +271,14 @@ extern int ODBc_fetch_indices(table_t *t, info_t *info);
 extern int  /* Returns no. of rows >= 0 matched if all ok */
 ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row);
 
-extern void *ODBc_get_info(const char *info_file_or_pipe); /* Returns ptr to info_t upon success */
+extern void *ODBc_get_info(const char *info_file_or_pipe, const set_t *setvar, int nsetvar); /* Returns ptr to info_t upon success */
 extern void ODBc_print_info(FILE *fp, void *Info);
 extern void *ODBc_reset_info(void *Info); /* Returns Info */
 extern void *ODBc_sql_cancel(void *Info); /* Returns NULL */
 
 extern const char *ODBc_get_sql_query(const void *Info); /* Returns SQL-query in concern */
+
+extern void *ODBc_make_setvars(const char *varvalue, int *nsetvar);
 
 extern void *ODBc_next(void *Info); /* Returns the next SQL info in chain (or NULL) */
 

@@ -111,14 +111,19 @@ REAL(KIND=JPRB),   INTENT(OUT) :: PW(NDGLG)
 !     IFFTP0(J) : 0 ===> possible to use J for the FFT 's
 !                 1 ===> not possible
 INTEGER(KIND=JPIM) :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
-REAL(KIND=JPRH) :: Z_DLMU(NDGLG)
+REAL(KIND=JPRB) :: ZMU(NDGLG)
 REAL(KIND=JPRB) :: ZSQM2(NDGSAG:NDGENG),ZW(NDGLG),ZNLGINC
-
-INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZW)
 
 INTEGER(KIND=JPIM) ::  J, JGL, JGLSUR, JM,IDNLGINC
 
 LOGICAL :: LLGRID
+
+! -- ky: for call to SUGAWA --------------
+INTEGER(KIND=JPIM) :: IDGLG,ISTART,IK,IODD,JN
+REAL(KIND=JPRB),ALLOCATABLE :: ZFN(:,:), ZFNLAT(:)
+REAL(KIND=JPRB) :: ZFNN
+! ----------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -152,7 +157,11 @@ IF (NARGS /= 0.OR.LFPART2) THEN
   NSTTYP =NUSTTYP
   NHTYP  =NUHTYP
 ! We try to guess the value of RNLGINC : 0., 0.1, 0.2, ...,0.5, ... or 1. : 
-  ZNLGINC=REAL(NDLON-1-2*NSMAX,JPRB)/REAL(NSMAX,JPRB)
+  IF (ABS(RSTRET-1.0_JPRB)>100.0_JPRB*TINY(1.0_JPRB)) THEN
+    ZNLGINC=REAL(NDLON-3-2*NSMAX,JPRB)/REAL(NSMAX,JPRB)
+  ELSE
+    ZNLGINC=REAL(NDLON-1-2*NSMAX,JPRB)/REAL(NSMAX,JPRB)
+  ENDIF
   IDNLGINC=NINT(ZNLGINC*10._JPRB)
   RNLGINC=REAL(IDNLGINC,JPRB)/10._JPRB
 ELSE
@@ -265,12 +274,56 @@ ENDIF
 
 !*    3.1   Preparations
 
-CALL SUGAWA(NDGLG,ZSQM2(1),Z_DLMU,ZW)
-P_DLMU(1:NDGLG)=Z_DLMU(1:NDGLG)
+! ky: Calls a version of SUGAW which should be the mirror of the
+!     current version of tfl/module/sugaw_mod.F90.
+!     We cannot currently call tfl/module/sugaw_mod.F90 here because
+!     a subset of the TFL setup must be computed before (work expected
+!     to be done for CY37).
+!     Not that Gaussian weights and latitudes are re-computed by
+!     tfl/module/sugaw_mod.F90 during the TFL set-up calculations.
+
+! * preliminary calculations to compute input quantity ZFNLAT
+!   (k.y.: coded after what I found in tfl/module/suleg_mod.F90).
+IDGLG=NDGLG
+ISTART=1
+ALLOCATE(ZFN(0:IDGLG,0:IDGLG))
+ALLOCATE(ZFNLAT(0:IDGLG/2))
+! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
+! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
+ZFN(0,0)=2._JPRB
+DO JN=ISTART,IDGLG
+  ZFNN=ZFN(0,0)
+  DO JGL=1,JN
+    ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JGL**2,JPRB))
+  ENDDO
+  IODD=MOD(JN,2)
+  ZFN(JN,JN)=ZFNN
+  DO JGL=2,JN-IODD,2
+    ZFN(JN,JN-JGL)=ZFN(JN,JN-JGL+2) &
+     & *REAL((JGL-1)*(2*JN-JGL+2),JPRB)/REAL(JGL*(2*JN-JGL+1),JPRB)
+  ENDDO
+ENDDO
+IODD=MOD(IDGLG,2)
+IK=IODD
+DO JGL=IODD,IDGLG,2
+  ZFNLAT(IK)=ZFN(IDGLG,JGL)
+  IK=IK+1
+ENDDO
+
+! * call to SUGAWA:
+CALL SUGAWA(NDGLG,ZFNLAT,ZSQM2(1),ZMU,ZW)
+
+! * deallocations:
+DEALLOCATE(ZFN)
+DEALLOCATE(ZFNLAT)
+
+DO JGL = 1, NDGLG
+  P_DLMU(JGL)=REAL(ZMU(JGL),JPRH)
+ENDDO
 PW(1:NDGLG)=ZW(1:NDGLG)
 
 DO JGL = 1, NDGLG
-  ZSQM2(JGL)=REAL(SQRT(1.0_JPRB-Z_DLMU(JGL)*Z_DLMU(JGL)),JPKS)
+  ZSQM2(JGL)=SQRT(1.0_JPRB-ZMU(JGL)*ZMU(JGL))
 ENDDO
 IF (NDGSAG <= -1) THEN
 !DIR$ IVDEP

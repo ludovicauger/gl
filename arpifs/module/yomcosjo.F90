@@ -6,7 +6,7 @@ USE PARDIMO ,ONLY : JPXVAR, JPNOTP, JPHUBLEV
 USE PARERR  ,ONLY : JPMXESLV
 USE PARCMA  ,ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
 USE YOMTVRAD,ONLY : MXSENSOR
-USE YOM_YGFL,ONLY : JPGHG, JPGRG ,JPTRAC
+USE YOM_YGFL,ONLY : JPGHG, JPGRG
 USE PARERSCA,ONLY : JPQCELL
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
@@ -23,6 +23,7 @@ SAVE
 !            C.Payan   07/04/27  added WSCAT5_FAC (reduction factor for
 !            Quikscat)
 !            K. Scipal 08/05/05 added scat soil moisture
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 
 !*
 
@@ -90,10 +91,6 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  CHARACTER(len=3), PARAMETER  :: &
  & CVAR_GHG(JPGHG)=(/'CO2',    'CH4',    'N2O'/)
 
-! Radon and SF6 are included only for diagnostics, not part of analyses
- CHARACTER(len=3), PARAMETER  :: &
- & CVAR_TRAC(JPTRAC)=(/'Ra ','SF6'/)
-
 CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  &      'U  ',    'U10',    'DD ',    'FF ',    'H  '&
  & ,    'H2 ',    'T  ',    'Z  ',    'DZ ',    'LH '&
@@ -146,6 +143,7 @@ LOGICAL :: LVARQCG
 LOGICAL :: LQVARQC
 LOGICAL :: LVARQC(JPXVAR,JPNOTP)
 LOGICAL :: LVARQC_RAD1C(0:MXSENSOR)
+LOGICAL :: LOW_MODIS_AMV_ERR
 
 !* Variational Quality Control with Huber
 !     RHUBERLEFT            R    LEFT HUBER CUTOFF VALUES 
@@ -292,25 +290,34 @@ REAL(KIND=JPRB),ALLOCATABLE:: RTCLQC(:)
 !     JOT is for diagnostics only.
 
 REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
+REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
+REAL(KIND=JPRB), ALLOCATABLE :: FJOADJB(:)
+LOGICAL :: LADJOBS = .false.                    ! Save obs dep for adjoint test
+LOGICAL :: LOBSIMPACT = .false.                 ! Obs impact on increment
+INTEGER(KIND=JPIM) :: MOBSENS
 
 !       JOT JO table, derived type
 TYPE jotsub_t
-CHARACTER(len=32) :: sname                     ! name of sub-table
-REAL(KIND=JPRB)            :: cost(JPXVAR)              ! cost function value
-INTEGER(KIND=JPIM)         :: count(JPXVAR)             ! data count
-REAL(KIND=JPRB)            :: obserr(JPXVAR)            ! Sum of (obs error)**2
-REAL(KIND=JPRB)            :: bgerr(JPXVAR)             ! Sum of (bg error)**2
-INTEGER(KIND=JPIM)         :: codetype                  ! obs codetype from ODB
+  CHARACTER(len=32) :: sname                    ! name of sub-table
+  REAL(KIND=JPRB)   , POINTER :: cost(:,:)      ! cost function value
+  INTEGER(KIND=JPIM), POINTER :: count(:,:)     ! data count
+  REAL(KIND=JPRB)   , POINTER :: obimpact(:,:)  ! obs impact
+  REAL(KIND=JPRB)             :: obserr(JPXVAR) ! Sum of (obs error)**2
+  REAL(KIND=JPRB)             :: bgerr(JPXVAR)  ! Sum of (bg error)**2
+  INTEGER(KIND=JPIM)          :: codetype       ! obs codetype from ODB
 END TYPE jotsub_t
 
 TYPE jot_t
-CHARACTER(len=32) :: name                      ! name of table entry
-INTEGER(KIND=JPIM)         :: size                      ! size of sub-table
-TYPE(jotsub_t), POINTER :: jost(:)             ! Jo sub-table
+  CHARACTER(len=32)       :: name               ! name of table entry
+  INTEGER(KIND=JPIM)      :: size               ! size of sub-table
+  TYPE(jotsub_t), POINTER :: jost(:)            ! Jo sub-table
 END TYPE jot_t
-TYPE(jot_t) :: jot(JPNOTP)                       ! Jo-table
-INTEGER(KIND=JPIM) ::      NJOTTSZ                           ! Total size of cost and count
-INTEGER(KIND=JPIM), PARAMETER :: NJOTITEMS=4              ! No. of array items in JOT
+
+TYPE(jot_t) :: jot(JPNOTP)                      ! Jo-table
+
+INTEGER(KIND=JPIM) :: NJOTTSZ                   ! Total size of cost and count
+INTEGER(KIND=JPIM) :: NJOTISZ                   ! Size of table per item
+INTEGER(KIND=JPIM) :: NPRTBINS=1                ! Number of bins for Jo prints
 
 !     ------------------------------------------------------------------
 PUBLIC ALLOCATE_OBSCOR_AUX, DEALLOCATE_OBSCOR_AUX

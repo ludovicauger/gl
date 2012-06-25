@@ -121,7 +121,7 @@ USE DDH_MIX,ONLY:SUDDHFLEX
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK,JTRAC
+INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK
 
 LOGICAL :: LLCUMUL, LLERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -392,16 +392,16 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 17 + NGHG + NACTAERO + NGRG
-
+  NDHVFS = 17 + NGHG + NACTAERO + NTRAC + NGRG
+! SF6 included in flexible tracers
 ! SF6 included in DDH if present 
-
-  DO JTRAC=1,NTRAC
-    IF(YTRAC(JTRAC)%IGRBCODE==210182) THEN
-      NDHVFS=NDHVFS+1
-      EXIT
-    ENDIF
-  ENDDO
+! All Tracers included
+!  DO JTRAC=1,NTRAC
+!    IF(YTRAC(JTRAC)%IGRBCODE==210182) THEN
+!      NDHVFS=NDHVFS+1
+!      EXIT
+!    ENDIF
+!  ENDDO
 
   IF(YCH4S%LACTIVE)THEN
     NDHVFS=NDHVFS+1
@@ -448,15 +448,15 @@ IF (LECMWF) THEN
 !-- add VIMD , TSRC and TTRC
   NDHFFS = 26
 
+!  add NACTAERO*7 flux variables to get DDH of aerosol physics
+  IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
 !    add 4 CO2 surface flux variables when LCO2SFC = .T
 !        2 CH4 surface flux variables when LCH4 true
   IF(LCO2SFC) NDHFFS = NDHFFS + 4_JPIM
   IF(LCH4) NDHFFS = NDHFFS + 2_JPIM
 !    add SF6 surface flux if present
-  IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
-
-!  add NACTAERO*7 flux variables to get DDH of aerosol physics
-  IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
+!  IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
+  IF(NTRAC > 0 ) NDHFFS = NDHFFS + NTRAC 
 
 !    add GRG surface flux variables when LGRGSFC = .T
   IF(LGRGSFC) NDHFFS = NDHFFS + NGRG 

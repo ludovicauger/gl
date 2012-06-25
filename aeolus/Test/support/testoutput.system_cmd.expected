@@ -1,0 +1,8 @@
+#------------------------------------------------------#
+#    makefile to run the tests on the support modules  #
+#    for the ADM L2B processor                         #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     28-Jul-2005                          #
+#------------------------------------------------------#
+

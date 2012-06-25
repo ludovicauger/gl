@@ -36,7 +36,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUINIMODERR',0,ZHOOK_HANDLE)
 
 IF (LIFSTRAJ) THEN
-  IF ((LFGMODERR.OR.NUPTRA>0) .AND. .NOT.(NTYPE_MODERR==5)) THEN
+  IF (NTYPE_MODERR==5) THEN
+    write(nulout,*)'SUINIMODERR: setting MODERR to ZERO'
+    DO jj=1,NDIM_MODERR
+      SPMODERR(jj)=0.0_JPRB
+      GPMODERR(jj)=0.0_JPRB
+    ENDDO
+  ELSE
     DO jj=1,NDIM_MODERR
       clfile(1:14)='spmoderrfgXXYY'
       IF (NTYPE_MODERR == 1) THEN
@@ -47,12 +53,6 @@ IF (LIFSTRAJ) THEN
       write(clfile(13:14),'(I2.2)')jj
       write(nulout,*)'SUINIMODERR: Reading model error from ',clfile
       CALL RDMODERR(clfile,SPMODERR(jj),GPMODERR(jj))
-    ENDDO
-  ELSE
-    write(nulout,*)'SUINIMODERR: setting MODERR to ZERO'
-    DO jj=1,NDIM_MODERR
-      SPMODERR(jj)=0.0_JPRB
-      GPMODERR(jj)=0.0_JPRB
     ENDDO
   ENDIF
 

@@ -1907,7 +1907,7 @@ IF ( LHDHKS ) THEN
 
   ENDIF
 
-  IF(NTRAC > 0 .AND. ANY(YTRAC(:)%IGRBCODE==210182)) THEN
+  IF(NTRAC > 0 ) THEN
    WRITE(NULOUT,'(A)') ' '
     WRITE(NULOUT,'(A,134(''-''))') 'DDH'
     WRITE(NULOUT,'(A,136X,A)') 'I','I'
@@ -1923,15 +1923,19 @@ IF ( LHDHKS ) THEN
      & ,'   INJECTED MASS (SURF)      I'
     WRITE(NULOUT,'(A,136(''-''),A)') 'I','I'
 
+  DO JVAR=1,NTRAC
     IDHCS=NDHVS + NDHVFS + NDHFSD + NDHFSP + NDHFFS
-    ZNT0=PDDHFSVI(NDHVFS)
-    ZNT1=PDDHCS(NDHVS+NDHVFS)
+    ZNT0=PDDHFSVI(NDHVFS-NTRAC-NGRG+JVAR)
+    ZNT1=PDDHCS(NDHVS+NDHVFS-NTRAC-NGRG+JVAR)
 
     WRITE(NULOUT,'(A,4(E18.10,A))')&
-     &'I   SF6 (kg/m2) I     ',ZNT0,'      I      '&
+     &'I   '//TRIM(YTRAC(JVAR)%CNAME)//' (kg/m2) I     ',ZNT0,'      I      '&
      & ,ZNT1,'      I     ',ZNT1-ZNT0,'      I     '&
-     & ,PDDHCS(IDHCS),&
+     & ,PDDHCS(IDHCS-NTRAC-NGRG+JVAR),&
      &'      I'
+   ENDDO
+
+     WRITE(NULOUT,'(A,136(''-''),A)') 'I','I'
   ENDIF
 
   IF(NGRG > 0 ) THEN

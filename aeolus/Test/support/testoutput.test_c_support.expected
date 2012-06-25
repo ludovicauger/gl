@@ -1,8 +1,11 @@
- file: c_support.F90 has a size of  12256  bytes
- file: f90_c_support.c with fileunit:  21
- has a size of  8149  bytes
+ file: c_support.F90 has a size of        17272  bytes
+ file: f90_c_support.c with fileunit:           21
+ has a size of        10545  bytes
  hostname = [bhw034]
- pid =  10971
+ pid =        16292
  creating test file: dummyfile.txt
  successfully removed test file...
+ output of is_dir('../main') is:  T
+ output of is_dir('main')    is:  F
+ executing command: cat Makefile.aeolus | head -8 > testoutput.system_cmd
  end of test program

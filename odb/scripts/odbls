@@ -44,6 +44,8 @@ function do_abort {
 nargs=$#
 args=${*:-}
 
+mysort=$ODB_FEBINPATH/mysort
+
 all=0
 poolmask=""
 sort=0
@@ -302,9 +304,9 @@ elif [[ $ntables -gt 0 ]] ; then
   if [[ $sort -ne 0 ]] ; then
     num=4
     if [[ $sort -gt 0 ]] ; then
-      sort +${num}n $tmpfile
+      $mysort -n  +${num} $tmpfile
     else
-      sort +${num}nr $tmpfile
+      $mysort -nr +${num} $tmpfile
     fi   
     \rm -f $tmpfile
   fi

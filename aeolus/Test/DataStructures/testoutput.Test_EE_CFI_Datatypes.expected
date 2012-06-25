@@ -1,22 +1,27 @@
 ---------------------
 Output to stdout was:
 ---------------------
- maxlen_IntAl  =            11
- maxlen_FAdoxy =            15
+ Starting test program
+ val_IntAd            = [-09223372036854775808]
+ val_IntAd_or_missing = [-09223372036854775808]
+ val_IntAd            = [+09223372036854775807]
+ val_IntAd_or_missing = [[missing]            ]
+ val_IntAd            = [-00923372036854775808]
+ val_IntAd_or_missing = [-00923372036854775808]
+ maxlen_IntAl  =  11
+ maxlen_FAdoxy =  15
  ---
  DateTime = [missing]
  DateTime_XML =                               
  DateTime_KVT =                            
  ---
- daycount:          367 seconds:                    55969 microseconds: 
-                   123456
+ daycount: 367 seconds: 55969 microseconds: 123456
  DateTime_XML = UTC=2001-01-02T15:32:49.123456
  DateTime_KVT = 02-JAN-2001 15:32:49.123456
  ---
  DateTime_KVT = 31-MAY-2011 09:03:45.976543
  conversion to DateTime:
- daycount:         4168 seconds:                    32625 microseconds: 
-                   976543
+ daycount: 4168 seconds: 32625 microseconds: 976543
  conversion back to DateTime_KVT:
  DateTime_KVT = 31-MAY-2011 09:03:45.976543
  ---
@@ -34,6 +39,7 @@ Output to stdout was:
  DateTime(2)   = 12-MAY-2011 00:03:02.900000
  DateTime(avg) = 11-MAY-2011 23:59:55.500000
  ---
+ Done with test program
 ---------------------
 Output to stderr was:
 ---------------------

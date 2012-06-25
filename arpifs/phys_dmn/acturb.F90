@@ -188,9 +188,10 @@ USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & AECLS3   ,AECLS4   ,AKN      ,ALPHAT   ,ECTMIN   ,&
  & UCWSTAR  ,UDECT    ,USHEARM  ,STTBMIN  ,UPRETMIN ,&
  & UPRETMAX ,ARSC1    ,ARSB2    ,RICRET   ,AGRE1    ,&
- & AGRERICR ,AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
-
+ & AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
 USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1   ,LECTREP, LNEBECT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -233,8 +234,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSTAB (KLON), ZRS(KLON)
-REAL(KIND=JPRB) :: ZTESTH0 (KLON,KLEV),ZRTV   (KLON,KLEV)
+REAL(KIND=JPRB) :: ZRTV   (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGDZF   (KLON,KLEV),ZZ     (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETA  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETALF(KLON,KLEV),ZLOCPEXF(KLON,KLEV)
@@ -244,9 +247,8 @@ REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTH  (KLON,KLEV)
 
-REAL(KIND=JPRB) :: ZH0(KLON),ZTH0(KLON),ZUSTAR(KLON),ZWSTAR(KLON)
+REAL(KIND=JPRB) :: ZUSTAR(KLON),ZWSTAR(KLON)
 
-INTEGER(KIND=JPIM) :: IHCLMIN(KLON), IHCLMAX(KLON)
 !- - - - - - - - - - - - - - - -
 ! For the Top-PBL Entrainment :
 !- - - - - - - - - - - - - - - -
@@ -255,19 +257,19 @@ REAL(KIND=JPRB) :: ZQCINT (KLON)     ! qc_cloud moyen de la cla (sans surf)
 INTEGER(KIND=JPIM) :: ICM(KLON,KLEV)    ! indice de couche melangee
 INTEGER(KIND=JPIM) :: ILEVBI(KLON)      ! niveau de la base de l'inversion
 REAL(KIND=JPRB) :: ZBI, ZDEN, ZECTBLK, ZNUM, ZLINV, ZQCBLK
-REAL(KIND=JPRB) :: ZGKENT, ZZRI, ZDVENT
+REAL(KIND=JPRB) :: ZGKENT
 INTEGER(KIND=JPIM) :: ICLA, ILEVM1, ILEVT
 
 ! Tableaux pour les fonctions de "condens.f90" de Meso-NH
 REAL(KIND=JPRB) :: ZN1D(-22:11), ZRC1D(-22:11), ZSRC1D(-22:11)
 
 INTEGER(KIND=JPIM) :: IHCLPMAX, IHCLPMIN, IJLEVM1, IJLEVP1,&
- & INIV, INQ1, ITESTMAX, ITESTMIN, JLEV, JLON  
+ & INIV, INQ1, JLEV, JLON  
 
 LOGICAL :: LLIMQ1
 
-REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
- & ZDD, ZDECT, ZDELTQF, ZDELTQF1, ZDELTQF2, ZDELTQH, &
+REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZCE1, ZCIS, ZCK, ZCTO, &
+ & ZDD, ZDELTQF, ZDELTQF1, ZDELTQF2, ZDELTQH, &
  & ZDI, ZDIFFC, ZDIFFH, ZDLEWF, ZDLEWF1, ZDLEWF2, &
  & ZDPHI, ZDPHI0, ZDQLST, ZDQW, ZDS, &
  & ZDSTA, ZDT, ZDTETA, ZDTL, ZDU2, &
@@ -289,18 +291,21 @@ REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZTETA, ZTF, ZTF1, ZTF2, ZTH, ZTHETAOT, &
  & ZTLF, ZTLF1, ZTLF2, ZU, ZUSTAR2, &
  & ZWDIFF, ZWQW, ZWTL, ZZETF, ZZF0, ZZF1, &
- & ZZH0, ZZKTH, ZZLMF, ZZN1D, &
- & ZZQC, ZZRT, ZZT, ZZTST0, ZL3F2, ZILIMQ1, ZEPSIG, & 
+ & ZZKTH, ZZLMF, ZZN1D, &
+ & ZZQC, ZZRT, ZZT, ZL3F2, ZILIMQ1, ZEPSIG, & 
  & ZHTOP, ZHBOT
 REAL(KIND=JPRB) ::  ZPLS, ZDELTA, ZGAUSS,ZQV
 REAL(KIND=JPRB) :: ZGKUH(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
 !     INTRODUCTION DE FONCTIONS.
 
 !     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.h"
 #include "abor1.intfb.h"
+
+!-----------------------------------------------------------------------
 
 DATA ZN1D /&
  & 0.0_JPRB            ,  0.0_JPRB            ,  1.7225742E-05_JPRB,  0.275373E-04_JPRB ,&
@@ -335,12 +340,14 @@ DATA ZSRC1D /&
  & 0.9986521_JPRB    ,  0.999768E+00_JPRB ,  0.9999684_JPRB    ,   0.999997E+00_JPRB,&
  & 1.0000000_JPRB    ,  1.000000_JPRB     /  
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ACTURB',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 !*
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('ACTURB',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'ACTURB ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
@@ -518,10 +525,10 @@ ENDDO
 
 !     FIN DE ACCOEFK SIMPLIFIE
 
-!
+
 !     CALCUL DE LA HAUTEUR DE COUCHE LIMITE:
 !          PREMIER NIVEAU EN PARTANT DE LA SURFACE OU LA TKE <0.01
-!
+
 !- - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Compute the INDEX array ILEVBI from the lowest
 ! half level (KLEV-1) to the "Top-PBL" half level :

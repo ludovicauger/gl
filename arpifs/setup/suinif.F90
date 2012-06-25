@@ -21,6 +21,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 the CFNFGI file is read
 !               KFILE = 7 the CFNANI file is read
+!               KFILE =12 the CFNBGHRSH/GG file is read
 !        LDRDGRIDSP: T (resp. F): GMV, GMVS and spectral GFL read as grid-point
 !               fields (resp. spectral fields) on files.
 
@@ -35,6 +36,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !     ----------     SUGRIDF - initialize gridpoint fields
 !                    SUGRCFU - initialize cum. fluxes from input file
 !                    SUGRXFU - initialize inst. fluxes from input file
+!                    SUGRIDO - initialize ocean mixed layer gridpoint fields
 
 !     Reference.
 !     ----------
@@ -71,9 +73,13 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !        J.Haseler     02-Mar-2007 Trajectory fields may not be available
+!        N.Wedi/K.Yessad (Jan 2008): different dev for NH model and PC scheme
+!        E.Holm        13-Nov-2008 Add high resolution background=12, used
+!                                  by rdfpinc for adding increments
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        R. El Khatib : 09-99-2008 : fix use of LNHDYN+LSPRT
 !        R. El Khatib  26-Nov-2008  Cleaning
+!        Y.Takaya      29-Jan-2009 Ocean mixed layer fields
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +88,8 @@ USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV, LIFSMIN
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
-USE YOMPHY   , ONLY : LREASUR
+USE YOMPHY   , ONLY : LREASUR  
+USE YOEPHY   , ONLY : LEOCML  !KPP
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOPHNC   , ONLY : LENCLD2
@@ -116,6 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
+#include "sugrido.intfb.h"
 #include "sugrxfu.intfb.h"
 #include "suspec.intfb.h"
 #include "spnorm.intfb.h"
@@ -169,13 +177,18 @@ IF(LREASUR) THEN
   CALL SUGRIDF(KFILE,SPOR,LLINOR,LLSPOR)
 ENDIF
 
-!*       2.2   UPPER AIR
+!*       2.2   OCEAN MIXED LAYER (KPP)
+IF(LEOCML) THEN
+  CALL SUGRIDO(KFILE)
+ENDIF
+
+!*       2.3   UPPER AIR
 IF( YGFL%NUMGPFLDS>0 .OR. LENCLD2 ) THEN
   CALL SUGRIDU(KFILE)
 ENDIF
 
-!*      2.3 COMPUTE PD VD for NH case
-
+!*       2.4   COMPUTE RT FROM T AND Q
+!*       2.5   COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
   IF (.NOT.LFPART2) THEN
     ! Inside the post-processing the variables are not scaled
@@ -185,7 +198,7 @@ IF (LNHDYN) THEN
   ENDIF
 ENDIF
 
-!*       2.4   COMPUTE RT FROM T AND Q
+!*       2.6   COMPUTE RT FROM T AND Q
 
 IF (LSPRT) THEN
   IF (LELAM) THEN

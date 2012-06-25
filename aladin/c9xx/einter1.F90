@@ -71,6 +71,7 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
 !     P. Le Moigne 98-11-26: spare dynamical memory in case expensive grids.
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 18-Nov-2004 Modifs for Mercator Rotated Tilted
+!     F. Taillefer May 2009 : correction in the longitude calculation for local data grid
 !      --------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,8 +95,7 @@ INTEGER(KIND=JPIM) , ALLOCATABLE ::  INBLAT(:), IICO(:)
 INTEGER(KIND=JPIM) :: IXY(KNCO)
 
 INTEGER(KIND=JPIM) :: II1, II2, IJ1, ILONG, IM, INDEX, INDICE,&
- & ISUMLAT, IX, IY, IZ, J, JCH, JI, JJ, JK, &
- & JL, JM, JS  
+ & ISUMLAT, IX, IY, IZ, J, JCH, JI, JJ, JK, JL, JM, JS  
 
 REAL(KIND=JPRB) :: ZCONO, ZCONO1, ZGX, ZGY, ZX, ZY, ZEPS
 
@@ -139,11 +139,7 @@ IF ( LGLOBE .AND. ((KLON0-NGLOBX)*(KLAT0-NGLOBY) /= 0) )&
 
 !     1.1 Set initial values to zero
 
-DO JCH=1,KNCH
-  DO J=1,KNPT
-    PZI(J,JCH)=0.0_JPRB
-  ENDDO
-ENDDO
+PZI(:,:)=0.0_JPRB
 
 !     1.2 Bulk summation.
 
@@ -260,7 +256,7 @@ DO JS=1,NSLICE
         DO JM=1,KNCO
           IM=JM+(JI-1+(JJ-INDEX)*KLON)*KNCO
           ZXCO(IM)=MOD(ZXCO(IM),2.0_JPRB*RPI)
-          ZX=MOD(ZGX/RPI/2.0_JPRB*ZXCO(IM),ZGX)
+          ZX=MOD(ZGX/RPI/2.0_JPRB*(ZXCO(IM)+2.0_JPRB*RPI),ZGX)
           IF(II2 > II1) THEN
             IX=NINT(1.5_JPRB + ZX - II1)
           ELSE

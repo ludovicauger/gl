@@ -109,7 +109,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRCTL)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,0,NGRBMERRCTL)
   ALLOCATE(zerr2(ylsp%ns2g,YDCV%nmoderr))
   ALLOCATE(zerr3(ylsp%nflevg,ylsp%ns3d,YDCV%nmoderr))
   ii=0

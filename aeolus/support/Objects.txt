@@ -15,4 +15,7 @@ OBJECTS_SUPPORT = \
    $(DEP_SUPPORT)stringtools.o \
    $(DEP_SUPPORT)logging.o \
    $(DEP_SUPPORT)profileinterpolate.o \
-   $(DEP_SUPPORT)latlon_handling.o
+   $(DEP_SUPPORT)latlon_handling.o \
+   $(DEP_SUPPORT)tempfile_handling.o \
+   $(DEP_SUPPORT)gnuplot_module.o \
+   $(DEP_SUPPORT)binning.o

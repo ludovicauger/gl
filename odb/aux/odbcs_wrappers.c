@@ -32,9 +32,10 @@ Bind(int fd, const SA *sa, socklen_t salen)
   
   for ( ; ; ) {
     int rc = bind(fd, sa, salen);
-    if (rc < 0 && ++try_count > max_tries)
+    if (rc < 0 && ++try_count > max_tries) {
       err_sys("bind error");
-    if (rc < 0) {
+    }
+    else if (rc < 0) {
       err_msg("bind failed; re-try#%d (out of %d) after %d secs",
 	      try_count, max_tries, sleep_secs);
       sleep(sleep_secs);
@@ -52,27 +53,115 @@ Close(int fd)
     err_sys("close error");
 }
 
+static char *
+StartServer(const char *hostname, int port, int timeout, int verbose)
+{
+  static odbcs_t *conf = NULL;
+  char *truehostname = NULL;
+  const odbcs_t *match = NULL;
+  if (!conf) conf = odbcs_conf_create();
+  match = odbcs_conf_match(hostname, conf, &truehostname);
+  if (match) {
+    const char fmt[] =
+      "/usr/bin/rsh %s -l %s "
+      "'env _ARCH=%s _CPU_TYPE=%s _OBJECT_MODE=%d _ODB_VERSION=%s "
+      "_ODB_ARCH=%s _ODB_DIR=%s _ODB_ROOT=%s "
+      "%s/odbi_proxy -p %d -t %d"
+      " %s </dev/null' &";
+    char *cmd = NULL;
+    int len = 1 + STRLEN(fmt);
+    len += STRLEN(truehostname) + STRLEN(match->username);
+    len += STRLEN(match->arch) + STRLEN(match->cpu_type) + 20 + STRLEN(match->odb_version);
+    len += STRLEN(match->odb_arch) + STRLEN(match->odb_dir) + STRLEN(match->odb_root);
+    len += STRLEN(match->odb_binpath) + 20 + 20;
+    len += 20;
+    ALLOCX(cmd,len);
+    snprintf(cmd,len,fmt,
+	     truehostname, match->username,
+	     match->arch, match->cpu_type, match->object_mode, match->odb_version,
+	     match->odb_arch, match->odb_dir, match->odb_root,
+	     match->odb_binpath, port, timeout,
+	     verbose ? "-v" : ">/dev/null");
+    if (verbose) fprintf(stderr,"StartServer(%s, %d, %d, %d): %s\n",
+			 truehostname,port,timeout,verbose,cmd);
+    system(cmd);
+    FREEX(cmd);
+    sleep(2); /* Gives a little grace period for the server to get started ... */
+  }
+  else {
+    err_sys("Unable to start server @ host = '%s' (port=%d,timeout=%d) via odbi_proxy. "
+	    "Check your odbcs.conf file(s)\n",
+	    hostname,port,timeout);
+  }
+  return truehostname;
+}
+
 void
-Connect(int fd, const SA *sa, socklen_t salen,
-	const char *host, int port)
+Connect(int fd, SA *sa, socklen_t salen,
+	const char *host, int port, int timeout, const char *hostname,
+	int verbose)
 {
   const int max_tries = 3;
   int try_count = 0;
-  int sleep_secs = 10;
+  int sleep_secs = 5;
+  int first_time = 1;
+  char *THEhost = NULL;
+  struct sockaddr_in *Servaddr = (struct sockaddr_in *)sa;
+  char *ip_addr = STRDUP(host);
+
+  if (!hostname) hostname = host;
+  THEhost = STRDUP(hostname);
   
   for ( ; ; ) {
     int rc = connect(fd, sa, salen);
-    if (rc < 0 && ++try_count > max_tries)
-      err_sys("unable to connect (host=%s, port=%d)",host,port);
-    if (rc < 0) {
-      err_msg("unable to connect (host=%s, port=%d); re-try#%d (out of %d) after %d secs",
-	      host,port,try_count, max_tries, sleep_secs);
+    if (rc < 0 && first_time) {
+      char *truehostname = NULL;
+      if (verbose) {
+	err_msg("unable to connect (host=%s[%s], port=%d); trying to start server remotely",
+		ip_addr,THEhost,port);
+      }
+      truehostname = StartServer(THEhost, port, timeout, verbose);
+      if (truehostname) {
+	FREE(THEhost);
+	THEhost = truehostname;
+	{
+	  bzero(Servaddr, salen);
+	  Servaddr->sin_family = AF_INET;
+	  Servaddr->sin_port = htons(port);
+	  struct hostent *h;
+	  h = gethostbyname(THEhost);
+	  if (h && h->h_addrtype == AF_INET) {
+	    char **pptr;
+	    char str[ODBCS_INET_ADDRSTRLEN];
+	    const char *p = NULL;
+	    pptr = h->h_addr_list;
+	    for ( ; *pptr != NULL ; pptr++) {
+	      p = Inet_ntop(h->h_addrtype, *pptr, str, sizeof(str));
+	    }
+	    if (p) {
+	      FREE(ip_addr);
+	      ip_addr = STRDUP(p);
+	    }
+	  }
+	  Inet_pton(AF_INET, ip_addr, &Servaddr->sin_addr);
+	}
+      }
+      first_time = 0;
+    }
+    else if (rc < 0 && ++try_count > max_tries) {
+      err_sys("unable to connect (host=%s[%s], port=%d)",ip_addr,THEhost,port);
+    }
+    else if (rc < 0) {
+      err_msg("unable to connect (host=%s[%s], port=%d); re-try#%d (out of %d) after %d secs",
+	      ip_addr,THEhost,port,try_count, max_tries, sleep_secs);
       sleep(sleep_secs);
       sleep_secs *= 2;
     }
     else
       break;
   }
+  FREE(ip_addr);
+  FREE(THEhost);
 }
 
 void

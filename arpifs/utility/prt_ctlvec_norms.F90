@@ -55,7 +55,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRCTL)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,0,NGRBMERRCTL)
   ii=0
   il=YLSP%nspsizel
   DO jj=1,YDCV%nmoderr

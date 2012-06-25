@@ -105,7 +105,7 @@ REAL(KIND=JPRB) :: ZCM1SC, ZCP1SC, ZERRL2, ZERRM, ZF0,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "eigsol.intfb.h"
+#include "eigsol.h"
 #include "gatherfreq.intfb.h"
 #include "scinim.intfb.h"
 #include "scnorm.intfb.h"

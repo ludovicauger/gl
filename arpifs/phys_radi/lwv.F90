@@ -3,7 +3,13 @@ SUBROUTINE LWV &
  & PABCU, PB   , PBINT, PBSUR, PBTOP , PDBSL,&
  & PEMIS, PEMIW,&
  & PGA  , PGB  , PGASUR,PGBSUR,PGATOP, PGBTOP,&
- & PCNTRB,PFLUC &
+ & PCNTRB,PFLUC,&
+! for adjoint computation
+ & PADJD, PADJU, PDBDT, PDISD, PDISU, PDWFSU, & 
+ & PCOND  , PTTPA  , PTTPB , PTTA , PTTB  ,&
+ & PZZA   , PZZB   , PXNA  , PXNB , PXDIVA,&
+ & PXDIVB , PZZA1  , PZZB1 , PXNA1, PXNB1 ,&
+ & PXDIVA1, PXDIVB1, PTTPA1, PTTPB1 &
  & )  
 
 !**** *LWV*   - LONGWAVE RADIATION, VERTICAL INTEGRATION
@@ -33,6 +39,11 @@ SUBROUTINE LWV &
 !     ==== OUTPUTS ===
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE MATRIX
 ! PFLUC(KLON,2,KLEV)           ; RADIATIVE FLUXES CLEAR-SKY
+!     ==== OUTPUTS FOR ADJOINT COMPUTATION ===
+! PADJ.. : (KLON,KLEV+1)       ; CONTRIBUTION OF ADJACENT LAYERS
+! PDBDT  : (KLON,NUA,KLEV)     ; LAYER PLANCK FUNCTION GRADIENT
+! PDWFSU : (KLON,NSIL)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
+! PDIS.. : (KLON,KLEV+1)       ; CONTRIBUTION BY DISTANT LAYERS
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -66,12 +77,20 @@ SUBROUTINE LWV &
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 96-06-07 Surface LW window emissivity
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Janiskova  22-Nov-2006 call for reduced LW routines 
+!                                  (H2O and CO2 only)
+!        M. Janiskova   4-Apr-2007 additional arguments passed from
+!                                  the routine for AD computation
+!        M. Janiskova  19-May-2008 using shorter NPROMALW instead of KLON
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NUA
+USE YOEPHLI  , ONLY : LPHYLIN
+USE YOPHNC   , ONLY : LH2OCO2, LWLOPT
+USE YOELWRAD , ONLY : NPROMALW
 
 IMPLICIT NONE
 
@@ -97,6 +116,34 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGATOP(KLON,NIPD,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBTOP(KLON,NIPD,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
+! for adjoint computation
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PADJD(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PADJU(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBDT(KLON,NSIL,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISD(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISU(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDWFSU(KLON,NSIL)
+! for adjoint computation - from lwvdr
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOND(NPROMALW,KLEV+1,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTPA(NPROMALW,KLEV+1,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTPB(NPROMALW,KLEV+1,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTA(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTB(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZA(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZB(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXNA(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXNB(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDIVA(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDIVB(NPROMALW,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZA1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZB1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXNA1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXNB1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDIVA1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDIVB1(NPROMALW,KTRAER,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTPA1(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTPB1(KLON,KLEV+1)
+
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -106,17 +153,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1)
 
 !              ------------
 
-REAL(KIND=JPRB) :: ZADJD(KLON,KLEV+1)  , ZADJU(KLON,KLEV+1)&
- & ,  ZDBDT(KLON,NSIL,KLEV)&
- & ,  ZDISD(KLON,KLEV+1)  , ZDISU(KLON,KLEV+1)&
- & ,  ZDWFSU(KLON,NSIL)  
+REAL(KIND=JPRB) :: ZDWFSU(KLON,NSIL)  
 
 INTEGER(KIND=JPIM) :: JA, JK, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "lwvb.intfb.h"
+#include "lwvbr.intfb.h"
 #include "lwvd.intfb.h"
+#include "lwvdr.intfb.h"
 #include "lwvn.intfb.h"
+#include "lwvnr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -129,10 +176,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LWV',0,ZHOOK_HANDLE)
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
-    ZADJD(JL,JK)=0.0_JPRB
-    ZADJU(JL,JK)=0.0_JPRB
-    ZDISD(JL,JK)=0.0_JPRB
-    ZDISU(JL,JK)=0.0_JPRB
+    PADJD(JL,JK)=0.0_JPRB
+    PADJU(JL,JK)=0.0_JPRB
+    PDISD(JL,JK)=0.0_JPRB
+    PDISU(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 DO JA=1,NSIL
@@ -151,36 +198,86 @@ ENDDO
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-CALL LWVN &
- & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
- & PABCU, PDBSL, PGA   , PGB,&
- & ZADJD, ZADJU, PCNTRB, ZDBDT, ZDWFSU  &
- & )  
+IF (LPHYLIN .AND. LH2OCO2) THEN
+  CALL  LWVNR &
+   & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
+   & PABCU, PDBSL, PGA   , PGB,&
+   & PADJD, PADJU, PCNTRB, PDBDT, ZDWFSU  &
+   & )
+ELSE
+  CALL LWVN &
+   & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
+   & PABCU, PDBSL, PGA   , PGB,&
+   & PADJD, PADJU, PCNTRB, PDBDT, ZDWFSU  &
+   & )
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
 
-CALL LWVD &
- & ( KIDIA , KFDIA, KLON , KLEV  , KTRAER,&
- & PABCU , ZDBDT, PGA  , PGB,&
- & PCNTRB, ZDISD, ZDISU, ZDWFSU &
- & )  
+IF (LPHYLIN .AND. LH2OCO2) THEN
+  CALL LWVDR &
+   & ( KIDIA , KFDIA, KLON , KLEV  , KTRAER,&
+   & PABCU , PDBDT, PGA  , PGB,&
+   & PCNTRB, PDISD, PDISU, ZDWFSU, &
+! for adjoint computation
+   & PCOND  , PTTPA  , PTTPB , PTTA , PTTB  ,&
+   & PZZA   , PZZB   , PXNA  , PXNB , PXDIVA,&
+   & PXDIVB , PZZA1  , PZZB1 , PXNA1, PXNB1 ,&
+   & PXDIVA1, PXDIVB1, PTTPA1, PTTPB1 &
+   & )
+ELSE
+  CALL LWVD &
+   & ( KIDIA , KFDIA, KLON , KLEV  , KTRAER,&
+   & PABCU , PDBDT, PGA  , PGB,&
+   & PCNTRB, PDISD, PDISU, ZDWFSU,&
+! for adjoint computation
+   &  PTTA , PTTB &
+   & )
+ENDIF
+
+IF (.NOT. LWLOPT) THEN
+  DO JA=1,NSIL
+    DO JL=KIDIA,KFDIA
+      PDWFSU(JL,JA) = ZDWFSU(JL,JA)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*         2.3     EXCHANGE WITH THE BOUNDARIES
 !                  ----------------------------
 
-CALL LWVB &
- & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
- & PABCU , ZADJD , ZADJU,&
- & PB    , PBINT , PBSUR , PBTOP,&
- & ZDISD , ZDISU , PEMIS , PEMIW,&
- & PGASUR, PGBSUR, PGATOP, PGBTOP,&
- & ZDWFSU,PFLUC  &
- & )  
+IF (LPHYLIN .AND. LH2OCO2) THEN
+  CALL LWVBR &
+   & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
+   & PABCU , PADJD , PADJU,&
+   & PB    , PBINT , PBSUR , PBTOP,&
+   & PDISD , PDISU , PEMIS , PEMIW,&
+   & PGASUR, PGBSUR, PGATOP, PGBTOP,&
+   & ZDWFSU,PFLUC  &
+   & )
+ELSE
+  CALL LWVB &
+   & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
+   & PABCU , PADJD , PADJU,&
+   & PB    , PBINT , PBSUR , PBTOP,&
+   & PDISD , PDISU , PEMIS , PEMIW,&
+   & PGASUR, PGBSUR, PGATOP, PGBTOP,&
+   & ZDWFSU,PFLUC  &
+   & )
+ENDIF
+
+IF (LWLOPT) THEN
+  DO JA=1,NSIL
+    DO JL=KIDIA,KFDIA
+      PDWFSU(JL,JA) = ZDWFSU(JL,JA)
+    ENDDO
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 

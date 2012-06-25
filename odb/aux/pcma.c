@@ -36,7 +36,7 @@ int (*pack_func_list[MAXPACKFUNC])
 };
 
 
-int
+PUBLIC int
 pcma(        FILE *fp_in,
              FILE *fp_out,
               int  method,
@@ -208,9 +208,45 @@ pcma(        FILE *fp_in,
   return rc;
 }
 
+PUBLIC void *
+PackDoubles(const double v[],
+	    const int nv,
+	    int *nbytes)
+{
+  const int min_bytes = 2 * sizeof(uint);
+  uint *pk = NULL;
+  int Nbytes = 0;
+
+  ALLOC(pk, 2);
+
+  if (nv > 0) {
+    int nv_bytes = nv * sizeof(double);
+    int npk = nv_bytes / sizeof(uint); /* First guess */
+    do { /* See how it's done in aux/pcma_3.c */
+      int npk_bytes = npk * sizeof(uint);
+      REALLOC(pk, 2 + npk);
+      lzw_pack_((const unsigned char *)v, &nv_bytes,
+		(unsigned char *)&pk[2], &npk_bytes,
+		&Nbytes);
+      if (Nbytes < 0) {
+	int nb = -Nbytes;
+	npk = RNDUP(nb,b4)/b4;
+      }
+    } while (Nbytes < 0);
+  }
+
+  pk[0] = (uint)Nbytes;     /* No of packed bytes */
+  pk[1] = (uint)MAX(nv,0);  /* Length of the double vector just packed (in double-words) */
+  Nbytes += min_bytes;      /* Total no. of bytes in "pk" */
+
+  if (nbytes) *nbytes = Nbytes;
+  return pk;
+}
+
+
 /*============= Intended for Fortran-access, but rather general ===============*/
 
-void
+PUBLIC void
 cma2pcma_(const    int *method,
           const double  cma[],
 	  const    int *lencma,

@@ -4,33 +4,39 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA, ONLY : JPMXUP, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
   & JPMX_RADAR_NIV, JPMX_AK, JP_NUMEV
-USE OML_MOD
+USE OML_MOD , ONLY : OML_MY_THREAD
 IMPLICIT NONE
 SAVE
 PUBLIC
+
 LOGICAL :: LODB = .TRUE.
 INTEGER(KIND=JPIM)       , PARAMETER :: MDIDB = 2147483647
 INTEGER(KIND=JPIM)       , PARAMETER :: JPMAXTSLDB = JPXTSL
-INTEGER(KIND=JPIM), PRIVATE :: i, j
-INTEGER(KIND=JPIM), PARAMETER :: JPMAXSIMVIEWS = 16
+INTEGER(KIND=JPIM), PRIVATE :: i
+INTEGER(KIND=JPIM), PARAMETER :: JPMAXSIMVIEWS = 24
+INTEGER(KIND=JPIM), parameter :: JPMAX_AUX_CASES = 5 ! How many ROBAUX<n> : ROBAUX1, ROBAUX2, ..., ROBAUX5
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDESC = 10
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDUPL = 16
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 9 ! Must be the same as $NUMAUX in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
-INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 14 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
-                                                     ! and 2 * NMWAVE_DIAG in ifs/mwave/parmwave.F90
+INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 16 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
+                                                     ! and 2 * NMWAVE_DIAG in ifs/module/parmwave.F90
 
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.
+
 !***  Database handles
 INTEGER(KIND=JPIM),PARAMETER :: JPMAXSIMDB = 5   ! Max. no. of simultaneously opened DBs
 INTEGER(KIND=JPIM)           :: NUMSIMDB  =  0   ! No. of presently opened DBs
-INTEGER(KIND=JPIM) :: NHANDLEDB(JPMAXSIMDB) = (/( 0, i=1,JPMAXSIMDB)/)
-INTEGER(KIND=JPIM) :: NPOOLSDB(JPMAXSIMDB)  = (/( 0, i=1,JPMAXSIMDB)/)
-INTEGER(KIND=JPIM) :: NACTIVEDB = 0 ! Index to NHANDLEDB() for active DB
+INTEGER(KIND=JPIM) :: NHANDLEDB(JPMAXSIMDB) = (/( 0 , i=1,JPMAXSIMDB)/)
+INTEGER(KIND=JPIM) :: NPOOLSDB(JPMAXSIMDB)  = (/( 0 , i=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: COPENDB(JPMAXSIMDB)   = (/(' ', i=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: CSTATUSDB(JPMAXSIMDB) = (/(' ', i=1,JPMAXSIMDB)/)
-CHARACTER(LEN= 20) :: CACTIVEDB   = ' ' ! Say 'ECMA' or 'CCMA'
+
+!***  For each thread
+INTEGER(KIND=JPIM), allocatable :: nactivedb(:) ! Index to NHANDLEDB() for active DB
+CHARACTER(LEN= 20), allocatable :: cactivedb(:) ! Say 'ECMA' or 'CCMA'
+
 !***  NPOOLS_* for most common databases
 INTEGER(KIND=JPIM) :: NPOOLS_CCMA    = 0
 INTEGER(KIND=JPIM) :: NPOOLS_ECMA    = 0
@@ -43,6 +49,11 @@ LOGICAL :: L_CANALT  = .FALSE.
 LOGICAL :: L_REDUC   = .FALSE.
 LOGICAL :: L_DEGREES = .FALSE.
 LOGICAL :: L_ACTIVE  = .FALSE.
+
+TYPE robaux_t
+SEQUENCE
+REAL(KIND=JPRB), pointer :: robaux(:,:)
+END TYPE robaux_t
 
 TYPE yomdb_t
 SEQUENCE

@@ -22,6 +22,7 @@ module DateTimeMod
   ! 21-Mar-2007   J. de Kloe  fixed a small bug in local-time=>UTC correction
   !                           in routine get_current_date_time()
   ! 16-Jan-2008   J. de Kloe  phase out integer kind i_ 
+  ! 11-Aug-2008   D. Tan      Add Convert_HHMMSS_to_Time
   !
   !  #]
   !  #[ Modules used: 
@@ -620,6 +621,23 @@ contains
     time%second = rest
 
   end function convert_real_to_time
+    !  #]
+  function convert_HHMMSS_to_time(time_real) result(time)
+    !  #[
+    ! interface
+    TYPE(time_type) :: time       ! struct holding h,m,s in separate fields
+    real(r8_)       :: time_real  ! time in HHMMSS.uuuuuu format
+
+    ! local variable
+    real(r8_) :: rest
+
+    time%hour   = floor(time_real/(100*100))
+    rest        = time_real - 100*100*time%hour
+    time%minute = floor(rest/100)
+    rest        = rest - 100*time%minute
+    time%second = rest
+
+  end function convert_HHMMSS_to_time
     !  #]
   function set_time(h,m,s) result(time)
     !  #[ h,m,s to time

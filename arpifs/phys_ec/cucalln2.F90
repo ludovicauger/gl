@@ -1,6 +1,6 @@
 SUBROUTINE CUCALLN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND, LDSLPHY, LDRAIN, &
+ & KSTEP,    KSTART,   LDLAND, LDSLPHY, LDRAIN1D, &
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,&
  & PVERVEL,  PQHFL,    PAHFS,    psstru,&
@@ -140,6 +140,7 @@ SUBROUTINE CUCALLN2 &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
 !        P. Lopez      11-01-2007  Added routine SATUR_1D for 1D-Var rain
+!        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
 
 !-------------------------------------------------------------------------
 
@@ -171,7 +172,7 @@ INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
@@ -328,7 +329,7 @@ ELSE
 ENDIF
 
 IFLAG=1
-IF (LDRAIN) THEN
+IF (LDRAIN1D) THEN
   CALL SATUR_1D (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
    & PAP   , ZTP1  , ZQSAT , IFLAG  )  
 ELSE
@@ -349,7 +350,7 @@ ENDDO
 
 CALL CUMASTRN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D, PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
  & PSSTRU,   PSSTRV,&
@@ -380,7 +381,7 @@ CALL CUCCDIA &
 ! I.E., LEPCLD=.FALSE.
 
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2) &
-       & .AND..NOT.LDRAIN
+       & .AND..NOT.LDRAIN1D
 
 IF (LLTEST) THEN
 !---------------------------------------------------------------------
@@ -442,7 +443,7 @@ DO JK=1,KLEV
 
     PFHPCL(JL,JK+1)=-PFPLCL(JL,JK+1)*RLVTT
     PFHPCN(JL,JK+1)=-PFPLCN(JL,JK+1)*RLSTT
-    IF (LPHYLIN .OR. LDRAIN) THEN
+    IF (LPHYLIN .OR. LDRAIN1D) THEN
       ZALFAW=0.545_JPRB*(TANH(0.17_JPRB*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
     ELSE
       ZALFAW=FOEALFCU(ZTP1(JL,JK))

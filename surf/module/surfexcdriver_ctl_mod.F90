@@ -9,6 +9,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PHLICE,PTLICE,PTLWML &   
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -32,16 +33,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOS_EXC   ,ONLY : RKAP, REPDU2, LEOCWA, LEOCCO, RZ0ICE
-USE YOS_CST   ,ONLY : RG, RD, RSIGMA, RTT, RETV
+USE YOS_CST   ,ONLY : RG, RD, RSIGMA, RTT, RETV, RCPD
 USE YOS_VEG   ,ONLY : RVTRSR,RVZ0M 
 USE YOS_SOIL  ,ONLY : RALFMAXSN
+USE YOS_FLAKE ,ONLY : LEFLAKE    , RH_ICE_MIN_FLK
 USE YOS_THF   ,ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES
 
 USE VUPDZ0_MOD
 USE VSURF_MOD
 USE VEXCS_MOD
 USE VEVAP_MOD
-USE VSFLX_MOD
+USE SURFSEB_CTL_MOD
 
 #ifdef DOC
 !------------------------------------------------------------------------
@@ -65,6 +67,8 @@ USE VSFLX_MOD
 !    A. Beljaars      17/05/2007  clean-up of roughness length initialization
 !    G. Balsamo       15/11/2007  Use aggregated Z0M for drag and dominant low
 !                                 for post-processing of 2m T/TD.
+!    E. Dutra/G. Balsamo  01/05/2008  lake tile
+!    A. Beljaars/M.Koehler 14/01/2009 Surfcae flux bugfix for stability
 
 !  INTERFACE: 
 
@@ -117,6 +121,8 @@ USE VSFLX_MOD
 !      PGEOMLEV :    Geopotential, lowest atmospehric level           m2/s2
 !      PCPTGZLEV:    Geopotential, lowest atmospehric level           J/kg
 !      PSST     :    (OPEN) SEA SURFACE TEMPERATURE                   K
+!      PUSTRTI  :    X-STRESS                                         N/m2
+!      PVSTRTI  :    Y-STRESS                                         N/m2
 !      PTSKM1M  :    SKIN TEMPERATURE                                 K
 !      PCHAR    :    "EQUIVALENT" CHARNOCK PARAMETER                  -
 !      PSSRFL   :    NET SHORTWAVE RADIATION FLUX AT SURFACE          W/m2
@@ -126,6 +132,9 @@ USE VSFLX_MOD
 !      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
 !      PTICE    :    Ice temperature, top slab                        K
 !      PTSNOW   :    Snow temperature                                 K
+!      PHLICE   :    Lake ice thickness                               m
+!      PTLICE   :    Lake ice temperature                             K
+!      PTLWML   :    Lake mean water temperature                      K
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -188,7 +197,7 @@ USE VSFLX_MOD
 !         *VSURF*
 !         *VEXCS*
 !         *VEVAP*
-!         *VSFLX*
+!         *SURFSEB_CTL*
 
 !  DOCUMENTATION:
 !    See Physics Volume of IFS documentation
@@ -236,6 +245,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)   
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -292,19 +304,29 @@ REAL(KIND=JPRB) :: ZZ0MTI(KLON,KTILES) , ZZ0HTI(KLON,KTILES) ,&
                  & ZZDLTI(KLON,KTILES) , ZRAQTI(KLON,KTILES) ,&
                  & ZQSATI(KLON,KTILES) , ZCFMTI(KLON,KTILES) ,&
                  & ZKMFLTI(KLON,KTILES), ZKHFLTI(KLON,KTILES),&
-                 & ZKQFLTI(KLON,KTILES), ZZQSATI(KLON,KTILES)
+                 & ZKQFLTI(KLON,KTILES), ZZQSATI(KLON,KTILES),&
+                 & ZJS(KLON,KTILES)    , ZJQ(KLON,KTILES)    ,&
+                 & ZSSK(KLON,KTILES)   , ZTSK(KLON,KTILES)   ,&
+                 & ZSSH(KLON,KTILES)   , ZSLH(KLON,KTILES)   ,&
+                 & ZSTR(KLON,KTILES)   , ZG0(KLON,KTILES)    ,&
+                 & ZRHOCHU(KLON,KTILES), ZRHOCQU(KLON,KTILES),&
+                 & ZTSRF(KLON,KTILES)
+
 
 REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZFRLMAX(KLON)  , ZALB(KLON)     , &
                  & ZSRFD(KLON)    , ZWETL(KLON)    , ZWETH(KLON)    , &
                  & ZWETHS(KLON)   , ZWETB(KLON)    , ZKHLEV(KLON)   , &
                  & ZTSA(KLON)     , ZCSNW(KLON)    , ZSSRFL1(KLON)  , &
-                 & ZCBLENDM(KLON) , ZCBLENDH(KLON)
+                 & ZCBLENDM(KLON) , ZCBLENDH(KLON) , ZSL(KLON)      , &
+                 & ZQL(KLON)      , ZASL(KLON)     , ZBSL(KLON)     , &
+                 & ZAQL(KLON)     , ZBQL(KLON)     , ZRHO(KLON)
+
 
 INTEGER(KIND=JPIM) :: JL, JTILE, IITT
 LOGICAL :: LLINIT
 
-REAL(KIND=JPRB) :: ZDUA, ZRHO, ZZCDN, ZQSSN, ZCOR, ZRG, ZRTMST , &
-                 & ZZ0MWMO, ZBLENDWMO, ZBLENDZ0
+REAL(KIND=JPRB) :: ZDUA, ZZCDN, ZQSSN, ZCOR, ZRG, ZRTMST , &
+                 & ZZ0MWMO, ZBLENDWMO, ZBLENDZ0, ZCOEF1, ZCONS1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL         :: LLAND, LLSICE, LLHISSR(KLON)
@@ -318,6 +340,9 @@ IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVER_CTL_MOD:SURFEXCDRIVER_CTL',0,ZHOOK_HANDLE
 
 ZRTMST      = 1.0_JPRB/PTSTEP    ! optimization
 ZRG         = 1.0_JPRB/RG        !     -"-
+DO JL=KIDIA,KFDIA
+  ZRHO(JL)=PAPHMS(JL)/( RD*PTMLEV(JL)*(1.0_JPRB+RETV*PQMLEV(JL)) )
+ENDDO
 
 !*         1.1  ESTIMATE SURF.FL. FOR STEP 0
 !*              (ASSUME NEUTRAL STRATIFICATION)
@@ -342,6 +367,7 @@ CALL VUPDZ0(KIDIA,KFDIA,KLON,KTILES,KSTEP,CDCONF,&
    & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
    & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,&
    & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,&
+   & PHLICE,& 
    & PTSKTI,PCHAR,PUCURR,PVCURR,&
    & ZZ0MTI,ZZ0HTI,ZZ0QTI,ZBUOMTI,ZZDLTI,ZRAQTI)  
 
@@ -389,8 +415,6 @@ DO JL=KIDIA,KFDIA
   PZ0H(JL)=ZBLENDZ0*EXP(-1._JPRB/SQRT(ZCBLENDH(JL)))
 ENDDO
 
-
-
 !     ------------------------------------------------------------------
 
 !*         2.     SURFACE BOUNDARY CONDITIONS FOR T AND Q
@@ -406,13 +430,18 @@ ZALB(KIDIA:KFDIA)=&
  & +PFRTI(KIDIA:KFDIA,5)*PALBTI(KIDIA:KFDIA,5)&
  & +PFRTI(KIDIA:KFDIA,6)*PALBTI(KIDIA:KFDIA,6)&
  & +PFRTI(KIDIA:KFDIA,7)*PALBTI(KIDIA:KFDIA,7)&
- & +PFRTI(KIDIA:KFDIA,8)*PALBTI(KIDIA:KFDIA,8)  
+ & +PFRTI(KIDIA:KFDIA,8)*PALBTI(KIDIA:KFDIA,8) 
 
-  DO JL=KIDIA,KFDIA
-    IF (ZALB(JL) == 0._JPRB .OR. ZALB(JL) == 1._JPRB) THEN
-      WRITE(0,FMT='(''Alb=0. '',17F7.4)') ZALB(JL),(PFRTI(JL,JTILE),PALBTI(JL,JTILE),JTILE=1,KTILES)
-    ENDIF
-  ENDDO
+IF (LEFLAKE) THEN
+  ZALB(KIDIA:KFDIA)=ZALB(KIDIA:KFDIA)&
+ & +PFRTI(KIDIA:KFDIA,9)*PALBTI(KIDIA:KFDIA,9)   
+ENDIF
+
+DO JL=KIDIA,KFDIA
+  IF (ZALB(JL) == 0._JPRB .OR. ZALB(JL) == 1._JPRB) THEN
+    WRITE(0,FMT='(''Alb=0. '',17F7.4)') ZALB(JL),(PFRTI(JL,JTILE),PALBTI(JL,JTILE),JTILE=1,KTILES)
+  ENDIF
+ENDDO
      
 
 ZSSRFL1(KIDIA:KFDIA)=0._JPRB
@@ -493,6 +522,14 @@ DO JTILE=1,KTILES
     ZTSA(KIDIA:KFDIA)=PTICE(KIDIA:KFDIA)
   ELSEIF (JTILE == 5 .OR. JTILE == 7) THEN
     ZTSA(KIDIA:KFDIA)=PTSNOW(KIDIA:KFDIA)
+  ELSEIF (JTILE == 9) THEN
+    DO JL=KIDIA,KFDIA
+      IF(PHLICE(JL) > RH_ICE_MIN_FLK ) THEN
+        ZTSA(JL)=PTLICE(JL)
+      ELSE
+        ZTSA(JL)=PTLWML(JL)
+      ENDIF
+    ENDDO
   ELSE
     ZTSA(KIDIA:KFDIA)=PTSAM1M(KIDIA:KFDIA,1)
   ENDIF
@@ -520,15 +557,75 @@ ENDDO
 
 !*         3.3  COMPUTE SURFACE FLUXES FOR TILES
 
+ZCONS1 =RG*PTSTEP*PRVDIFTS
 DO JTILE=1,KTILES
-  CALL VSFLX(KIDIA,KFDIA,KLON,PTSTEP,PRVDIFTS,&
-   & PUMLEV,PVMLEV,PTMLEV,PQMLEV,PAPHMS,&
-   & PCPTGZLEV,PCPTSTI(:,JTILE),PQSTI(:,JTILE),ZCFMTI(:,JTILE),&
-   & PCFHTI(:,JTILE),PCFQTI(:,JTILE),PCAIRTI(:,JTILE),&
-   & PCSATTI(:,JTILE),&
-   & PUCURR,PVCURR,&
-   & ZKMFLTI(:,JTILE),ZKHFLTI(:,JTILE),ZKQFLTI(:,JTILE))  
+  DO JL=KIDIA,KFDIA
+!   use previous times tep fluxes for heat and moisture
+    ZKHFLTI(JL,JTILE)=PAHFSTI(JL,JTILE)/(ZRHO(JL)*RCPD)
+    ZKQFLTI(JL,JTILE)=PEVAPTI(JL,JTILE)/ZRHO(JL)
+
+    ZKMFLTI(JL,JTILE)=ZCFMTI(JL,JTILE)*SQRT((PUMLEV(JL)-PUCURR(JL))**2&
+   & +(PVMLEV(JL)-PVCURR(JL))**2)/(ZCONS1*ZRHO(JL))
+  ENDDO
 ENDDO
+
+
+!*         3.3a   PREPARE ARRAY'S FOR CALL TO SURFACE ENERGY
+!                 BALANCE ROUTINE
+
+IF (KSTEP == 0) THEN 
+
+  IF (LEOCWA .OR. LEOCCO) THEN
+    ZTSRF(KIDIA:KFDIA,1)=PTSKTI(KIDIA:KFDIA,1)
+  ELSE
+    ZTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
+  ENDIF
+  ZTSRF(KIDIA:KFDIA,2)=PTICE(KIDIA:KFDIA)
+  ZTSRF(KIDIA:KFDIA,3)=PTSAM1M(KIDIA:KFDIA,1)
+  ZTSRF(KIDIA:KFDIA,4)=PTSAM1M(KIDIA:KFDIA,1)
+  ZTSRF(KIDIA:KFDIA,5)=PTSNOW(KIDIA:KFDIA)
+  ZTSRF(KIDIA:KFDIA,6)=PTSAM1M(KIDIA:KFDIA,1)
+  ZTSRF(KIDIA:KFDIA,7)=PTSNOW(KIDIA:KFDIA)
+  ZTSRF(KIDIA:KFDIA,8)=PTSAM1M(KIDIA:KFDIA,1)
+
+  ZCOEF1=1.0_JPRB/(RG*PRVDIFTS*PTSTEP)
+  DO JTILE=1,KTILES
+    DO JL=KIDIA,KFDIA
+      ZRHOCHU(JL,JTILE)=PCFHTI(JL,JTILE)*ZCOEF1
+      ZRHOCQU(JL,JTILE)=PCFQTI(JL,JTILE)*ZCOEF1
+    ENDDO
+  ENDDO
+
+  ZASL(KIDIA:KFDIA)=0.0_JPRB
+  ZBSL(KIDIA:KFDIA)=PCPTGZLEV(KIDIA:KFDIA)
+  ZAQL(KIDIA:KFDIA)=0.0_JPRB
+  ZBQL(KIDIA:KFDIA)=PQMLEV(KIDIA:KFDIA)
+
+
+!*         3.3b   CALL TO SURFACE ENERGY BALANCE ROUTINE
+
+  CALL SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,&
+   & PCPTSTI,PTSKTI,PQSTI,&
+   & PDQSTI,ZRHOCHU,ZRHOCQU,&
+   & PCAIRTI,PCSATTI,&
+   & PSSRFLTI,PFRTI,ZTSRF,&
+   & PHLICE,&
+   & PSLRFL,PTSKM1M,PEMIS,&
+   & ZASL,ZBSL,ZAQL,ZBQL,&
+   !out
+   & ZJS,ZJQ,ZSSK,ZTSK,&
+   & ZSSH,ZSLH,ZSTR,ZG0,&
+   & ZSL,ZQL)  
+
+  DO JTILE=1,KTILES
+    DO JL=KIDIA,KFDIA
+      ZKHFLTI(JL,JTILE)=ZSSH(JL,JTILE)/(ZRHO(JL)*RCPD)
+      ZKQFLTI(JL,JTILE)=ZJQ(JL,JTILE)/ZRHO(JL)
+    ENDDO
+  ENDDO
+
+ENDIF
+
 
 !          ADD SNOW EVAPORATION FROM BELOW TREES i.e. TILE 7
 

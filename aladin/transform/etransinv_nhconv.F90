@@ -66,8 +66,8 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
 USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPW      , &
- &                    SPS      ,SPSPD    ,SPSVD    ,SPSP     ,SPUB     , &
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPL      , &
+ &                    SPI      ,SPSPD    ,SPSVD    ,SPSP     ,SPUB     , &
  &                    SPVB
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
 
@@ -194,7 +194,7 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific mass of liquid
   IF (YL%LSP) THEN
-    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPW,PL,PLL,PLM)
+    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPL,PL,PLL,PLM)
   ELSE
     PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PLM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
@@ -203,7 +203,7 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific mass of ice
   IF (YI%LSP) THEN
-    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPS,PI,PIL,PIM)
+    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPI,PI,PIL,PIM)
   ELSE
     PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB

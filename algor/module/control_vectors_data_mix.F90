@@ -22,24 +22,27 @@ PRIVATE
 PUBLIC SETUP_CTLVEC, &
      & linitcv, ltovscv, nmoderr, lelam, lwaveletjb, &
      & nsmax, nmsmax, nserr, nflevl, nflevg, &
-     & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
-     & nproma, n_regions, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, myproc,&
+     & mytovoff, nctl3, nctl2, nctl1, nve3d, nve2d, nparam, nscales, &
+     & nproma, n_regions, n_regions_ns, n_regions_ew, &
+     & my_region_ns, my_region_ew, myproc,&
      & nlentovscv, nlentovscvg, nlentovscvp,nvatovv, nvatovoff,&
-     & mylevs, nblocksl, nblocksg, ngptotl, ngptotg, ngrb, &
+     & mylevs, nblocksl, nblocksg, ngptotl, ngptotg, ngrb, ngrbe,&
      & mytsoff, nobntv, nobntvg, ltscv
 
 ! ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
            & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
-           & nproma, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, myproc,&
+           & nproma, n_regions_ns, n_regions_ew, &
+           & my_region_ns, my_region_ew, myproc,&
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
-           & mytsoff, nobntv, nobntvg
+           & mytsoff, nobntv, nobntvg, nve3d, nve2d
    
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: mylevs(:), nblocksl(:), nblocksg(:), &
                                  & ngptotl(:,:,:), ngptotg(:), ngrb(:), &
-                                 & nlentovscvp(:),nvatovoff(:),n_regions(:)
+                                 & nlentovscvp(:),nvatovoff(:),n_regions(:), &
+                                 & ngrbe(:)
 
 LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv
 
@@ -48,12 +51,13 @@ CONTAINS
 ! ------------------------------------------------------------------
 
 SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
-                      & kmerr,kserr,kparam,ldlam,ldwavelet, &
-                      & ldtovs,klentovscv,klentovscvg, klentovscvp, &
-                      & kvatovv,kvatovoff, &
+                      & kmerr,kve3d,kve2d,kserr,kgrbe,kparam,ldlam, &
+                      & ldwavelet, ldtovs,klentovscv,klentovscvg, &
+                      & klentovscvp, kvatovv,kvatovoff, &
                       & kproma,kflevl,kflevg,kylevs, &
                       & knscales,kblocksl,kblocksg,kgptotl,kgptotg, &
-                      & k_regions,k_regions_ns,k_regions_ew,kseta,ksetb,kproc,kmyproc, &
+                      & k_regions,k_regions_ns,k_regions_ew, &
+                      & kseta,ksetb,kproc,kmyproc, &
                       & kobntv,kobntvg,ldts,ktsoff)
 
 IMPLICIT NONE
@@ -61,6 +65,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN) :: kctl3,kctl2,kctl1
 INTEGER(KIND=JPIM), INTENT(IN) :: kgrb(kctl3+kctl2)
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax,kmsmax,kmerr,kserr,kparam
+INTEGER(KIND=JPIM), INTENT(IN) :: kve3d,kve2d
+INTEGER(KIND=JPIM), INTENT(IN) :: kgrbe(kve3d+kve2d)
 LOGICAL, INTENT(IN) :: ldinit, ldtovs, ldwavelet
 LOGICAL, INTENT(IN),OPTIONAL :: ldts
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscv, klentovscvg, kvatovv
@@ -85,6 +91,10 @@ nctl1=kctl1
 nsmax=ksmax
 nmsmax=kmsmax
 nmoderr=kmerr
+nve3d=kve3d
+nve2d=kve2d
+IF (.NOT.ALLOCATED(ngrbe)) ALLOCATE(ngrbe(nve3d+nve2d))
+ngrbe(:)=kgrbe(:)
 linitcv=ldinit
 nserr=kserr
 ltovscv=ldtovs
@@ -141,8 +151,6 @@ ENDIF
 IF (PRESENT(kobntv)) nobntv=kobntv
 IF (PRESENT(kobntvg)) nobntvg=kobntvg
 IF (PRESENT(ktsoff)) mytsoff=ktsoff
-
-
 
 write(*,*)'SETUP_CTLVEC: CONTROL_VECTOR type has been setup.'
 write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB=',LINITCV,LWAVELETJB

@@ -232,7 +232,7 @@ Subroutine rttov_check_temp( &
     EndIf
   Else
     If( Present( temp2 ) ) Then
-      Nullify(temp0)
+      temp0 => NULL()
     Else
       Call rttov_alloc_temp( &
         & errorstatus,       &

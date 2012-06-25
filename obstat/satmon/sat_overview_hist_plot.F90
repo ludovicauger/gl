@@ -768,7 +768,7 @@ end if
 !        WRITE(chan_title,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         WRITE(chan_title,'(a)') TRIM(ctop)
         ctitle2=TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
         WRITE(chan_title,'(a)') TRIM(chpres)
         ctitle2=TRIM(cdata)
 !----------------------------------------------------
@@ -2473,7 +2473,7 @@ PRINT*,'In subroutine panel_plot'
                                                       !   space in radiance departures
                                                       !    geos only
     ELSE
-      CALL PSETC('GRAPH_MISSING_DATA_MODE','DROP')
+      CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')
       CALL PSETI('GRAPH_MISSING_DATA_THICKNESS',1)
       CALL PSETC('GRAPH_MISSING_DATA_STYLE',cstyle(i))
       CALL PSETC('GRAPH_MISSING_DATA_COLOUR',ccolor(i))

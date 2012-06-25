@@ -144,7 +144,7 @@
       REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 
-#include "layeravg.intfb.h"
+#include "layeravg.h"
 !-----------------------------------------------------------------------
       IF (LHOOK) CALL DR_HOOK('INTAVG',0,ZHOOK_HANDLE)
 !               

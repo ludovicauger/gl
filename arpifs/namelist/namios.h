@@ -1,7 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMIOS/&
-               &CIODDHRF,CIOISPRF,CIOGUARF,CFRCF,&
-               &CIOSPRF, CIOTMRF, CIOSURF, CIOFURF, CIOXURF, CIOGXTRARF
+NAMELIST/NAMIOS/CIOISPRF,CFRCF,CIOSPRF
 
 !     ------------------------------------------------------------------
 

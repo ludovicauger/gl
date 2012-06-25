@@ -304,7 +304,7 @@ contains
     ! =====
     !    Temp       ! Temperature (K)
     !    PresshPa   ! Pressure (hPa)
-    !    Freq_wind  ! Frequency of Doppler shift (MHz)
+    !    Freq_wind  ! Frequency of Doppler shift (Hz)
     !    Lookup table in binary format
     !
     ! Output
@@ -326,6 +326,8 @@ contains
     !    26-apr-2006 G.J. Marseille, initial version
     !    19-sep-2006 J. de kloe, added error_flag and TableLoaded switch
     !           and changed press unit to hPa to prevent double conversion
+    !    28-jan-2008 G.J. Marseille, The frequency unit in the new RBC tables
+    !                                is in Hz instead of MHz. 
     ! 
     ! ===========================================================
 
@@ -356,7 +358,7 @@ contains
                    rNa,rNa_int)
     call INTERP_3D(rPtab,nP,PresshPa,rTtab,nT,Temp,rFtab,nF,Freq_wind, &
                    rNb,rNb_int)
-    !print*,Na_int,Nb_int
+    !print*,rNa_int,rNb_int
 
     ! Add counts in Rayleigh channels A and B
     RayCal=rNa_int+rNb_int

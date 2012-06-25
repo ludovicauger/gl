@@ -30,8 +30,9 @@ SUBROUTINE cvarbcad
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPARAM, NOBPARAM
+USE varbc_setup, ONLY : YVARBC, NOBGROUP, JPMXNPARAM, NOBPARAM
 USE YOMVAR, ONLY : LREPRO4DVAR
+USE YOMJG   , ONLY : LSUBBG
 USE mpl_module
 
 IMPLICIT NONE
@@ -53,7 +54,9 @@ DO jg = 1, NOBGROUP
   ibeg = iend + 1
 ENDDO
 IF(.NOT.LREPRO4DVAR)THEN
+  CALL GSTATS(517,0)
   CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.true.,CDSTRING='CVARBCAD:')
+  CALL GSTATS(517,1)
 ENDIF
 ibeg = 1
 DO jg = 1, NOBGROUP
@@ -65,7 +68,11 @@ DEALLOCATE(zparams)
 
 DO jg = 1, NOBGROUP
   inp = YVARBC(jg)%NPARAM
-  zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
+  IF (LSUBBG) THEN
+    zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
+  ELSE
+    zp(1:inp) = YVARBC(jg)%APARAMS
+  ENDIF
   DO jp = 1, inp
     YVARBC(jg)%APARAMS(jp) = SUM(YVARBC(jg)%ACHGVAR(jp,:) * zp(1:inp))
   ENDDO

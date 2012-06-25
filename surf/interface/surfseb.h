@@ -1,44 +1,48 @@
 SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
-                     &PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
-                     &PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
-                     &PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
-!out
-                     &PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
-                     &PSL,PQL)
+ & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
+ & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
+ & PHLICE, & ! ENDUTRA 
+ & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
+ !out
+ & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
+ & PSL,PQL)  
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
 
 !------------------------------------------------------------------------
-!
+
 !  PURPOSE:
 !    Routine SURFSEB computes surface energy balance and skin temperature 
 !    for each tile. 
-!
+
 !  SURFSEB is called by VDFDIFH
-!
+
 !  METHOD:
 !    A linear relation between lowest model level dry static 
 !    energy and moisture and their fluxes is specified as input. 
 !    The surface energy balance equation is used to eliminate 
 !    the skin temperature as in the derivation of the 
 !    Penmann-Monteith equation. 
-!
+
 !    The routine can also be used in stand alone simulations by
 !    putting PASL and PAQL to zero and by specifying for PBSL and PBQL 
 !    the forcing with dry static energy and specific humidity. 
-!
+
 !  AUTHOR:
 !    A. Beljaars       ECMWF April 2003   
-!
+
 !  REVISION HISTORY:
-!
-!
+!    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+
 !  INTERFACE: 
-!
+
 !    Integers (In):
 !      KIDIA   :    Begin point in arrays
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
-!      
+
 !    Reals with tile index (In): 
 !      PSSKM1M :    Dry static energy of skin at T-1           (J/kg)
 !      PTSKM1M :    Skin temperature at T-1                    (K)
@@ -51,7 +55,7 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)  (K) 
-!
+
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
 !      PTSKRAD :    Mean skin temp. at radiation time level    (K)
@@ -60,7 +64,7 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
 !      PBSL    :    Bsl in Sl=Asl*Js+Bsl                       (J/kg)
 !      PAQL    :    Aql in Ql=Aql*Jq+Bql                       (m2s/kg)
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
-!     
+
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
 !      PQS     :    Moisture flux                              (kg/m2s)
@@ -71,12 +75,11 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
 !      PSTR    :    Surface net thermal radiation              (W/m2)
 !      PG0     :    Surface ground heat flux (solar radiation  (W/m2)
 !                   leakage is not included in this term)
-!
+
 !    Reals independent of tiles (Out):
 !      PSL     :    New lowest model level dry static energy   (J/kg)
 !      PQL     :    New lowest model level specific humidity   (kg/kg)
-!
-!
+
 !  DOCUMENTATION:
 !    See Physics Volume of IFS documentation
 !    This routine uses the method suggested by Polcher and Best
@@ -84,50 +87,46 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
 !     the lowest model level varibles and their fluxes, which is 
 !     obtained after the downward elimination of the vertical 
 !     diffusion tridiagonal matrix). 
-!
+
 !------------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 
 IMPLICIT NONE
 
 ! Declaration of arguments
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: KIDIA
-INTEGER(KIND=JPIM), INTENT(IN)  :: KFDIA
-INTEGER(KIND=JPIM), INTENT(IN)  :: KLON
-INTEGER(KIND=JPIM), INTENT(IN)  :: KTILES
-
-REAL(KIND=JPRB),    INTENT(IN)  :: PSSKM1M(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PTSKM1M(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PQSKM1M(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PDQSDT(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PRHOCHU(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PRHOCQU(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PALPHAL(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PALPHAS(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PSSRFL(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PFRTI(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PTSRF(:,:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PSLRFL(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PTSKRAD(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PEMIS(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PASL(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PBSL(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PAQL(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:)
-
-REAL(KIND=JPRB),    INTENT(OUT) :: PJS(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PJQ(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PSSK(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PTSK(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PSSH(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PSLH(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PSTR(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PG0(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PSL(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PQL(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSKM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSKM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDQSDT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHOCHU(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHOCQU(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHAL(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHAS(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSRF(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) ! ENDUTRA 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSK(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSH(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLH(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSL(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQL(:) 
 
 
 !     ------------------------------------------------------------------

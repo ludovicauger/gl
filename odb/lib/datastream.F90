@@ -14,6 +14,7 @@ REAL(KIND=JPRB), INTENT(IN)   :: GEN_SUBCENTRE
 REAL(KIND=JPRB), INTENT(IN)   :: SATID
 
 
+!  11/11/2008   I. Genkova     Modify db MODIS datastream
 !======================================
 
 
@@ -40,13 +41,19 @@ ELSEIF(       BUFRTYPE    == 5._JPRB            & ! SATOB/AMV
   ! Special streams for AMVs 
   !-------------------------
 
-  IF(     (      GEN_CENTRE == 173._JPRB   &
-   &        .OR. GEN_CENTRE == 160._JPRB ) & ! NESDIS
-   &  .AND. GEN_SUBCENTRE > 0._JPRB        &
+
+
+  IF( ( GEN_CENTRE == 173._JPRB                    &
+   &    .OR.( GEN_CENTRE == 160._JPRB              & ! NESDIS
+   &          .AND. GEN_SUBCENTRE > 0._JPRB )  )   &
    &  .AND. ( SATID == 783 .OR. SATID == 784) ) THEN
-    DATASTREAM = 1._JPRB                      ! Direct broadcast MODIS
+    DATASTREAM = 1._JPRB                             ! Direct broadcast MODIS
   ENDIF
 
+ELSEIF(       BUFRTYPE    == 12._JPRB            & ! SCATT
+ &      .AND. BUFRSUBTYPE == 139._JPRB           & ! ASCAT
+ &      .AND. GEN_SUBCENTRE > 0._JPRB  ) THEN      ! Non-EUMETSAT 
+    DATASTREAM = 1._JPRB                           ! EARS
 END IF
 
 

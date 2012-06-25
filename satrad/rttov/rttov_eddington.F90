@@ -46,6 +46,8 @@ Subroutine rttov_eddington ( &
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV-9 version  / includes linear in tau
   !                      approximation for the clear sky source function (A. Geer)
+  !  1.6       07/2008   Speed up and make consistent minimum SSA (A. Geer)
+  !  1.7       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -65,7 +67,7 @@ Subroutine rttov_eddington ( &
        & profile_scatt_aux    
 
   Use rttov_const, Only:       &
-       & tcosmic
+       & tcosmic, min_ssa, ccthres
 
   Use parkind1, Only : jpim     ,jprb
   
@@ -109,58 +111,62 @@ Subroutine rttov_eddington ( &
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0_jpim,ZHOOK_HANDLE)        
 
-  cld_bt (:) = 0.0_JPRB
+  j_up (:,:) = 0.0_JPRB
+  j_do (:,:) = 0.0_JPRB
 
 !* Channels * Profiles      
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+    iprof = lprofiles (ichan)
+    
+    !* Top/bottom
+    irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles(iprof) % skin % t
+    irad_space (ichan) = tcosmic
 
-!* Top/bottom
-     irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles(iprof) % skin % t
-     irad_space (ichan) = tcosmic
+    if (scatt_aux % cfrac (iprof) > ccthres) then
 
-!* Clear-sky source terms (but only actually used if SSA is neglible)
-!* Linear in tau for consistency with RTTOV9
-     do ilayer = 1, nlevels
+      !* Clear-sky source terms (but only actually used if SSA is neglible)
+      !* Linear in tau for consistency with RTTOV9
+      do ilayer = 1, nlevels
+        if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+          if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
-       if ( scatt_aux % delta (iprof,ilayer) > 1E-8 ) then
+            j_part (ichan,ilayer) = &
+             &   (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer)) &
+             & * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
+             & / scatt_aux % delta (ichan,ilayer)
 
-         j_part (ichan,ilayer) = &
-           &   (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer)) &
-           & * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
-           & / scatt_aux % delta (ichan,ilayer)
+            j_up (ichan,ilayer)   = scatt_aux % bn (iprof,ilayer) &
+             & - scatt_aux % b0 (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+             & + j_part(ichan,ilayer)
 
-         j_up (ichan,ilayer)   = scatt_aux % bn (iprof,ilayer) &
-           & - scatt_aux % b0 (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
-           & + j_part(ichan,ilayer)
+            j_do (ichan,ilayer)   = scatt_aux % b0 (iprof,ilayer) &
+             & - scatt_aux % bn (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+             & - j_part(ichan,ilayer)
 
-         j_do (ichan,ilayer)   = scatt_aux % b0 (iprof,ilayer) &
-           & - scatt_aux % bn (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
-           & - j_part(ichan,ilayer)
+          else
 
-       else
+            ! Linear in tau formula is computationally unstable for small delta - avoid
+            j_up (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+             &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+            j_do (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+             &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
 
-         ! Linear in tau formula is computationally unstable for small delta - avoid
-         j_up (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
-          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
-         j_do (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
-          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+          endif
+        endif
+      enddo
 
-       endif
-     enddo
+      !* Downward radiance at cloud top
+      irad_do (ichan) = irad_space (ichan)
 
-!* Downward radiance at cloud top
-     irad_do (ichan) = irad_space (ichan)
-
-     Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
+      Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
         irad_do (ichan) = irad_do (ichan) * scatt_aux % tau (ichan,ilayer) &
           &             + j_do (ichan,ilayer)
-     End do
+      End do
  
-     ftop (ichan) = irad_do (ichan)
-  End do
+      ftop (ichan) = irad_do (ichan)
 
-  If (maxval (scatt_aux % mclayer) > 0) Then
+    endif
+  End do
 
 !* Get D+, D- from boundary conditions
      Call rttov_boundaryconditions (&
@@ -186,8 +192,6 @@ Subroutine rttov_eddington ( &
 &     dm,            &! in
 &     j_do,          &! inout
 &     j_up)           ! inout 
-
-  Endif
 
 !* Integrate downward radiances/transmittance
   irad_do (:) = irad_space (:)

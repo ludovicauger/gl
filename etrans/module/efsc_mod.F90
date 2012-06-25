@@ -77,6 +77,8 @@ IF(LUVDER)THEN
     ZIM=REAL(JM,JPRB)*GALD%EXWN
     IR = ISTAGTF+2*JM+1
     II = IR+1
+! use unroll to provoke vectorization of outer loop
+!cdir unroll=4
     DO JF=1,2*KF_UV
       PUVDERS(JF,IR) = -PUV(JF,II)*ZIM
       PUVDERS(JF,II) =  PUV(JF,IR)*ZIM

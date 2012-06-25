@@ -240,10 +240,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR',0_jpim,ZHOOK_HANDLE)
                       & (od_layer(levsurf-1,j)         - &
                       & od_layer(levsurf  ,j)) 
 
-         od_frac(J)=(aux(prof) % pfraction_surf-1)     * &
-                    & od_layer(levsurf-1,j)            + &
-                    & (1-aux(prof) % pfraction_surf)   * &
-                    & od_layer(levsurf,j) 
+         If( aux(prof) % pfraction_surf >= 0._jprb ) Then
+           od_frac(J) = od_surf(j) - od_layer(levsurf-1,j)
+         Else
+           od_frac(J) = od_surf(j) - od_layer(levsurf,j)
+         EndIf
 
          tausun_surf(j)        = Exp(od_surf(j))
          tausun_ref_surf(j)    = tausun_surf(j)
@@ -263,11 +264,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR',0_jpim,ZHOOK_HANDLE)
                & (transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf-1)                - &
                & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf  )) 
 
-             transmission%odsun_frac_ac(ist,J)=                                     &
-               & (aux(prof) % pfraction_surf-1)                                          * &
-               & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf-1)                 + &
-               & (1-aux(prof) % pfraction_surf)                                          * &
-               & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf) 
+
+             if( aux(prof) % pfraction_surf >= 0._jprb ) then
+               transmission%odsun_frac_ac(ist,J) = od_surf_ac(j) - &
+                   & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf-1) 
+             else
+               transmission%odsun_frac_ac(ist,J) = od_surf_ac(j) - &
+                   & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf) 
+             endif
 
              transmission%tau_surf_acsun(ist,j) = Exp(-od_surf_ac(j))
 

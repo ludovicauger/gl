@@ -10,9 +10,7 @@ Author             Date          Changes
 *****************  ************  ******************************************
 J. de Kloe         11-May-2007   copied the aux par file from test/main: test 3
 =========================================================================-->
-<Earth_Explorer_File
-    xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
-    xsi:noNamespaceSchemaLocation='L2B_AUX_PAR.xsd'>
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.40">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050103T000000_20110103T000000_0003</File_Name>
@@ -98,7 +96,6 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
               <Altitude unit="km">30.0</Altitude>
             </Extinction_Threshold>
           </List_of_Extinction_Thresholds>
-          <Spare> </Spare>
         </Classification_Params>
         <Optical_Properties_Params>
           <ScatRatio_Method>Scat_Ratio_from_MieRayl</ScatRatio_Method>
@@ -108,7 +105,6 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
           <ErrorQuantMethod_Rayleigh>ErrorQuantMethod_Ray_1Bweighted</ErrorQuantMethod_Rayleigh>
-          <Spare> </Spare>
         </Error_Quantifier_Params>
         <Common_Processing_Params>
           <Mie_PCD_Params>
@@ -136,20 +132,15 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         </Common_Processing_Params>
         <RBC_Algorithm_Params>
           <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
-          <Spare> </Spare>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
           <Matchup_Method>Dummy</Matchup_Method>
           <Max_Allowed_Time_Diff unit="s">315360000</Max_Allowed_Time_Diff>
           <Max_Allowed_Distance unit="km">40000</Max_Allowed_Distance>
-          <Spare> </Spare>
         </AMD_Matchup_Params>
         <CLM_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
-          <Spare> </Spare>
         </CLM_Matchup_Params>
-        <Spare>
-</Spare>
       </WVM_Params>
       <Screening_Params>  
         <L1B_Screening_Params>
@@ -175,7 +166,6 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
             <L1B_Mie_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Invalid_Ref_Pulses_Threshold>
             <L1B_Rayl_Invalid_Meas_Threshold>0</L1B_Rayl_Invalid_Meas_Threshold>
             <L1B_Rayl_Invalid_Ref_Pulses_Threshold>0</L1B_Rayl_Invalid_Ref_Pulses_Threshold>
-            <Spare> </Spare>
           </L1B_Obs_Screening_Params>
           <L1B_Mie_Meas_Screening_Params>
             <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>1.0</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
@@ -198,7 +188,6 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Spare></Spare>
           </L1B_Mie_Meas_Screening_Params>
           <L1B_Rayleigh_Meas_Screening_Params>
             <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
@@ -217,7 +206,6 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
             <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
             <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Spare> </Spare>
           </L1B_Rayleigh_Meas_Screening_Params>
         </L1B_Screening_Params>
         <L2B_AMD_Screening_Params>
@@ -225,9 +213,7 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
           <L2B_AMD_p_max unit="Pa">1100.0</L2B_AMD_p_max>
           <L2B_AMD_T_min unit="K">150.0</L2B_AMD_T_min>
           <L2B_AMD_T_max unit="K">400.0</L2B_AMD_T_max>
-          <Spare> </Spare>
         </L2B_AMD_Screening_Params>
-        <Spare> </Spare>
       </Screening_Params>  
     </Level_2B_Proc_Params>
   </Data_Block>

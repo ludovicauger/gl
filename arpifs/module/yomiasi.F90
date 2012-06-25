@@ -29,6 +29,8 @@ TYPE Cloud_Detect_Type
    INTEGER(KIND=JPIM),POINTER  :: N__Bands(:,:)    ! List of chans in bands
    INTEGER(KIND=JPIM),POINTER  :: N__Window_Width(:) ! List of filter window 
                                                      ! widths per band
+   INTEGER(KIND=JPIM),POINTER  :: N__Window_Bounds(:,:) ! Channels to use for 
+                                          ! quick exit spectral gradient check
    INTEGER(KIND=JPIM),POINTER  :: N__BandToUse(:)    ! Which band to use for cloud 
                                                      ! height (used in cross-band)
 
@@ -40,6 +42,8 @@ TYPE Cloud_Detect_Type
                                                     ! cloud  contamination
    REAL(KIND=JPRB),POINTER  :: R__Grad_Threshold(:) ! Gradient threshold for 
                                                     ! cloud contamination
+   REAL(KIND=JPRB),POINTER  :: R__Window_Grad_Threshold(:) ! Window gradient 
+                                             ! threshold for quick exit test 
 
    ! Aerosol detection parameters
 

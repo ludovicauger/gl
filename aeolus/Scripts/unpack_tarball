@@ -18,6 +18,9 @@ echo "hostname seems to be: $HOSTNAME"
 
 # tar zxf is not portable to all versions of tar
 # so use the 2 step approach below.
+# Note however that none gnu versions of tar have serious
+# problems with some long filenames in our binary datapack,
+# so when available gnutar should always be used.
 
 echo "making temporary copy of tar.gz file"
 \cp $1 temp.tar.gz
@@ -44,8 +47,11 @@ case "AIX":
     breaksw
   endsw
 breaksw
-case "LINUX":
 case "SUNOS":
+  # on sun systems use gnutar
+  gnutar xvf temp.tar
+  breaksw
+case "LINUX":
   # on linux systems (and all other?) just use tar
   tar xvf temp.tar
   breaksw

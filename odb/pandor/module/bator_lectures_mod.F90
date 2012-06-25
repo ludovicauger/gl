@@ -443,6 +443,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
   endif
   TREF_FICOBS(kfic)%nbsubset=1
   if (TREF_FICOBS(kfic)%type == 'radarv') then
+    if (ksup(6) > 1) inbloc=inbloc/512 ! cas des BUFR avec 512 subsets
     TREF_FICOBS(kfic)%nbsubset=inbloc
     inbloc=1
   endif
@@ -911,7 +912,6 @@ END SUBROUTINE bator_lecrefdata
 SUBROUTINE bator_elim
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE BATOR_MODULE
 USE BATOR_SAISIES_MOD
 USE YOMCOCTP, ONLY : NSATEM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

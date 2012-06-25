@@ -1,7 +1,8 @@
 MODULE YOMAFN
 
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSGRG , JPOSTRAC, JPOSERA40
+ & JPOSAERO, JPOSGHG, JPOSGRG , JPOSTRAC, JPOSERA40, JPOSNOGW, &
+ & JPOSAEROUT, JPOSUVP
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -26,8 +27,8 @@ TYPE(FULLPOS_TYPE) :: TFP_VOR   ! Vorticity
 TYPE(FULLPOS_TYPE) :: TFP_DIV   ! Divergence
 TYPE(FULLPOS_TYPE) :: TFP_PSI   ! Velocity potential
 TYPE(FULLPOS_TYPE) :: TFP_KHI   ! Stream function
-TYPE(FULLPOS_TYPE) :: TFP_W     ! atmospheric liquid water
-TYPE(FULLPOS_TYPE) :: TFP_S     ! atmospheric solid water
+TYPE(FULLPOS_TYPE) :: TFP_L     ! atmospheric liquid water
+TYPE(FULLPOS_TYPE) :: TFP_I     ! atmospheric solid water
 TYPE(FULLPOS_TYPE) :: TFP_SN    ! atmospheric snow
 TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPROCLD)
 TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
@@ -140,7 +141,9 @@ TYPE(FULLPOS_TYPE) :: TFP_LCL  ! Lifting Condenstation level
 TYPE(FULLPOS_TYPE) :: TFP_FCL  ! Free convection level
 TYPE(FULLPOS_TYPE) :: TFP_EL   ! Equilibrium level
 
-
+TYPE(FULLPOS_TYPE) :: TFP_NOGW(JPOSNOGW) ! noro gwd scheme fields
+TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT)! aerosol output fields
+TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)   ! UV-processor output fields
 
 ! ERA40 diagnostic fields
 
@@ -334,11 +337,21 @@ TYPE(FPDSPHY) :: GFP_VOLE  ! Volcanic explosive flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOA   ! Secondary organic components flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCGF  ! Black carbon GFED flux            (ECMWF)
 TYPE(FPDSPHY) :: GFP_GRGFLX(JPOSGRG) ! surface flux reactive Gases (ECMWF)
+TYPE(FPDSPHY) :: GFP_TRACFLX(JPOSTRAC) ! surface flux flexible tracers (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOGF  ! Sulphate GFED flux                (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERDEP! Dust emission potential           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERLTS! Lifting threshold speed           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERSCC! Soil clay content                 (ECMWF)
+TYPE(FPDSPHY) :: GFP_UCUR  ! Ocean current u component         (ECMWF)
+TYPE(FPDSPHY) :: GFP_VCUR  ! Ocean current v component         (ECMWF)
+TYPE(FPDSPHY) :: GFP_DNDZN ! Minimum vertical refractivity gradient 
+!                            inside trapping layer             (ECMWF)
+TYPE(FPDSPHY) :: GFP_DNDZA ! Mean vertical refractivity gradient 
+!                            inside trapping layer             (ECMWF)
+TYPE(FPDSPHY) :: GFP_DCTB ! Duct base height                   (ECMWF)
+TYPE(FPDSPHY) :: GFP_TPLB ! Trapping layer base height         (ECMWF)
+TYPE(FPDSPHY) :: GFP_TPLT ! Trapping layer top height          (ECMWF)
 
 ! Individual surface cumulated fluxes :
 

@@ -40,6 +40,7 @@ module ReadL2BCdata
   !                           call to Read_MPH_from_KVT
   !   21-Feb-2008 J. de Kloe  removed the workaround again since it was
   !                           caused by a misunderstanding on L1B side
+  !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used:
@@ -119,9 +120,10 @@ module ReadL2BCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadL2BCfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitReadL2BCfileModule(standalone_version, error_flag, &
+                                    ChoosenVerbosity)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -140,7 +142,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) !(ChoosenVerbosity=VerbosityReport)

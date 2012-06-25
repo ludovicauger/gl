@@ -30,29 +30,6 @@ int LEX_auto_usd_count = 0;
 int LEX_create_index = 0;
 Boolean LEX_binary_index = false;
 
-%}
-
-%p 30000
-%a 12000
-%n 5000
-%e 5000
-%o 8000
-%k 1500
-
-%s LEX_NORMAL
-%s LEX_INCLUDE
-%s LEX_SET
-%s LEX_TYPE
-%s LEX_TABLE
-%s LEX_VIEW
-%s LEX_FROM
-%s LEX_ORDERBY
-%s LEX_EXCLUDED_BY_IFDEF
-%s LEX_ALIGN
-%s LEX_USING
-
-%{
-
 PRIVATE Boolean in_comment = 0;
 
 #define ZEROSTR  "\0"
@@ -70,53 +47,6 @@ PRIVATE int first_time = 1;
 PRIVATE int state[NSTATE_STACK_DEPTH] = { 0 };
 PRIVATE int *p_state = state;
 
-PRIVATE void
-LEX_next_state(int next) {
-	BEGIN(next); 
-	/* fprintf(stderr,"==> Entering LEX_next_state(%d)\n",next); */
-	*++p_state = next; 
-	LEX_in_where = 0;
-}
-
-PUBLIC void
-LEX_prev_state() {
-	int lstate = *p_state;
-	if (lstate == LEX_INCLUDE && fpsrc) { in_comment = 0; NEWLINE;  }
-	p_state--; 
-	/* fprintf(stderr,"<== Leaving LEX_prev_state(): %d : %d\n",
-	           lstate, *p_state); */
-	LEX_in_where = 0;
-	BEGIN(*p_state); 
-}
-
-PRIVATE void
-LEX_all_states(FILE *fp)
-{
-	fprintf(fp,"*** LEX state numbers:\n");
-	fprintf(fp,"LEX_NORMAL            = %d\n",LEX_NORMAL);
-	fprintf(fp,"LEX_INCLUDE           = %d\n",LEX_INCLUDE);
-	fprintf(fp,"LEX_SET               = %d\n",LEX_SET);
-	fprintf(fp,"LEX_TYPE              = %d\n",LEX_TYPE);
-	fprintf(fp,"LEX_TABLE             = %d\n",LEX_TABLE);
-	fprintf(fp,"LEX_VIEW              = %d\n",LEX_VIEW);
-	fprintf(fp,"LEX_FROM              = %d\n",LEX_FROM);
-	fprintf(fp,"LEX_ORDERBY           = %d\n",LEX_ORDERBY);
-	fprintf(fp,"LEX_EXCLUDED_BY_IFDEF = %d\n",LEX_EXCLUDED_BY_IFDEF);
-}
-
-PUBLIC void 
-LEX_print_state(FILE *fp)
-{
-	int level = 0;
-	int *p = NULL;
-	LEX_all_states(fp);
-	do {
-	  p = &state[level];
-	  fprintf(fp,"LEX-state nesting level#%d : %d\n",level,*p);
-	  level++;
-	} while ( p != p_state && level < NSTATE_STACK_DEPTH );
-}
-
 #ifdef FLEX_SCANNER
 /* Specific to flex scanner */
 #define MAX_INCLUDE_DEPTH NSTATE_STACK_DEPTH
@@ -124,116 +54,43 @@ PRIVATE YY_BUFFER_STATE include_stack[MAX_INCLUDE_DEPTH];
 PRIVATE int include_stack_ptr = 0;
 #endif
 
-PUBLIC FILE *
-LEX_open_include(const char *filename)
-{
-  FILE *fp = FOPEN(filename, "r");
-  int lineno = 0;
+/* Protos only here */
 
-  if (verbose) fprintf(stderr,"*** Including \"%s\"\n",filename);
-
-  if (!fp) {
-    SETMSG1("Can't open include-file '%s'",filename);
-    YYerror(msg);
-  }
-
-#ifdef FLEX_SCANNER
-  /* Specific to flex scanner */
-  if (include_stack_ptr >= MAX_INCLUDE_DEPTH) {
-    SETMSG1("Includes nested too deeply. Maximum depth = %d",MAX_INCLUDE_DEPTH);
-    YYerror(msg);
-  }
-  include_stack[include_stack_ptr++] = YY_CURRENT_BUFFER;
-#endif
-
-  lineno = ODB_lineno;
-  
-  ODB_pushFILE(yyin);
-  ODB_pushstr(odb_source);
-  ODB_pushi(lineno);
-  
-  yyin = fp;
-  odb_source = STRDUP(filename);
-  ODB_lineno = 1;
-  include_nesting++;
-
-#ifdef FLEX_SCANNER
-  /* Specific to flex scanner */
-  yy_switch_to_buffer(yy_create_buffer(yyin, YY_BUF_SIZE));
-  BEGIN(*p_state);
-#endif
-
-  return fp;
-}
-
-
-PUBLIC void
-LEX_close_include()
-{
-  FILE *tmp = yyin;
-  int lineno = ODB_popi();
-  extern int ODB_lineno;
-  
-  if (verbose) 
-    fprintf(stderr,"*** End of Include with \"%s\"***\n",odb_source);
-    
-  ODB_lineno = lineno;
-  odb_source = ODB_popstr();
-  yyin = ODB_popFILE();
-  
-  FCLOSE(tmp);
-
-  include_nesting--;
-
-#ifdef FLEX_SCANNER
-  /* Specific to flex scanner */
-  if ( --include_stack_ptr < 0 ) {
-    YYerror("Programming error: Include stack underflow");
-  }
-  else {
-    yy_delete_buffer(YY_CURRENT_BUFFER);
-    yy_switch_to_buffer(include_stack[include_stack_ptr]);
-  }
-#endif
-
-  if (verbose) 
-    fprintf(stderr,"*** Proceeding with \"%s\"***\n",odb_source);
-}
-
-
-PUBLIC
-double Atof(char *s) /* Modifies the argument (length unchanged) */
-{
-  double res = 0;
-  if (s) {
-    char *p = s;
-    while (*p) { if (*p == 'd' || *p == 'D') *p = 'e'; ++p; }
-    res = atof(s);
-  }
-  return res;
-}
-
-
-#undef yywrap
-
-PUBLIC 
-int yywrap(void) 
-{
-  int rc = 1; /* No more input to come */
-  if (include_nesting > 0) {
-    LEX_close_include();
-    rc = 0; /* There IS indeed more input to come */
-  } 
-  return rc;
-}
+PRIVATE void LEX_next_state(int next);
+PUBLIC void LEX_prev_state();
+PRIVATE void LEX_all_states(FILE *fp);
+PUBLIC void LEX_print_state(FILE *fp);
+PUBLIC FILE *LEX_open_include(const char *filename);
+PUBLIC void LEX_close_include();
+PUBLIC double Atof(char *s);
 
 %}
+
+%p 30000
+%a 15000
+%n 5000
+%e 7000
+%o 8000
+%k 2500
+
+%s LEX_NORMAL
+%s LEX_INCLUDE
+%s LEX_SET
+%s LEX_TYPE
+%s LEX_TABLE
+%s LEX_VIEW
+%s LEX_FROM
+%s LEX_ORDERBY
+%s LEX_EXCLUDED_BY_IFDEF
+%s LEX_ALIGN
+%s LEX_USING
 
 Number	((([0-9]+)|([0-9]*\.([0-9]+)?))([eEdD][-+]?[0-9]+)?)
 Name	[_@A-Za-z]([@\._A-Za-z0-9]*)([#][_]?[0-9]+)?
 USDName	[$](([_A-Za-z0-9]+\.[_A-Za-z0-9]+[#])|([_A-Za-z0-9]*([#])?))
-HASHName [#][_A-Za-z0-9]*
-String	((\"[^"\n]*\")|(\'[^'\n]*\'))
+HASHName [#][_A-Za-z0-9]+
+BSnum   [\\][0-9]+
+String	((\"[^"\n]*\")|(\'[^'\n]*\')|(\{[^\}\n]*\}))
 OptLevel [ \t]*[/][/][ \t]*[\@]OPT[ \t]*=[ \t]*[0-9]*[ \t]*[\n]
 Comment  (([/][/].*)|([-][-][ \t]).*)[\n]
 Define  [#][ \t]*define[ \t]+[_A-Za-z0-9]*[ \t]*[0-9]*[ \t]*[\n]
@@ -258,7 +115,7 @@ Include ([#][ \t]*include)|(INCLUDE)|(include)
 
 ^[ \t]*\n	{ ODB_lineno++; }
 
-[ \t\\]+	;
+[ \t]+	;
 
 ^{Ifdef}	{
 			double value = ODB_get_define(yytext);
@@ -608,6 +465,9 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>QUERY[ \t]*"(" |
 <LEX_VIEW>query[ \t]*"(" { ZSRC; return ODB_QUERY; /* sub-query */ }
 
+<LEX_VIEW>MATCH[ \t]*"(" |
+<LEX_VIEW>match[ \t]*"(" { ZSRC; return ODB_MATCH; /* match-keyword */ }
+
 <LEX_NORMAL>RETURN |
 <LEX_NORMAL>return |
 <LEX_NORMAL>QUIT |
@@ -764,12 +624,52 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>INSIDE[ \t]*"("	|
 <LEX_VIEW>inside[ \t]*"("	{ ZSRC; return ODB_INSIDE; }
 
+<LEX_VIEW>IN[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>in[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>IN[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>in[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>INSIDE[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>inside[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>INSIDE[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>inside[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>POLYGON[ \t]*"("		|
+<LEX_VIEW>polygon[ \t]*"("		{ ZSRC; return ODB_INSIDE_POLYGON; }
+
 <LEX_VIEW>NOT[ \t]*INSIDE[ \t]*"(" |
 <LEX_VIEW>not[ \t]*inside[ \t]*"(" |
 <LEX_VIEW>NOT[ \t]*inside[ \t]*"(" |
 <LEX_VIEW>not[ \t]*INSIDE[ \t]*"(" |
+<LEX_VIEW>"!"[ \t]*INSIDE[ \t]*"(" |
+<LEX_VIEW>"!"[ \t]*inside[ \t]*"(" |
 <LEX_VIEW>OUTSIDE[ \t]*"("	   |
 <LEX_VIEW>outside[ \t]*"("	   { ZSRC; return ODB_OUTSIDE; }
+
+<LEX_VIEW>NOT[ \t]*IN[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*in[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*IN[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*in[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>not[ \t]*IN[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>not[ \t]*in[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>not[ \t]*IN[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>not[ \t]*in[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*INSIDE[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*inside[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*INSIDE[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*inside[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>not[ \t]*INSIDE[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>not[ \t]*inside[ \t]*POLYGON[ \t]*"("	|
+<LEX_VIEW>not[ \t]*INSIDE[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>not[ \t]*inside[ \t]*polygon[ \t]*"("	|
+<LEX_VIEW>NOT[ \t]*POLYGON[ \t]*"(" |
+<LEX_VIEW>not[ \t]*polygon[ \t]*"(" |
+<LEX_VIEW>NOT[ \t]*polygon[ \t]*"(" |
+<LEX_VIEW>not[ \t]*POLYGON[ \t]*"(" |
+<LEX_VIEW>OUTSIDE[ \t]*POLYGON[ \t]*"(" |
+<LEX_VIEW>outside[ \t]*polygon[ \t]*"(" |
+<LEX_VIEW>OUTSIDE[ \t]*polygon[ \t]*"(" |
+<LEX_VIEW>outside[ \t]*POLYGON[ \t]*"(" |
+<LEX_VIEW>"!"[ \t]*POLYGON[ \t]*"(" |
+<LEX_VIEW>"!"[ \t]*polygon[ \t]*"(" { ZSRC; return ODB_OUTSIDE_POLYGON; }
 
 <LEX_VIEW>"<=>"			{ ZSRC; return ODB_CMP; }
 
@@ -778,14 +678,15 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>"<>"[ \t]*{String} |
 <LEX_VIEW>"!="[ \t]*{String} |
 <LEX_VIEW>"/="[ \t]*{String} {
-  /* Either "string" or 'string' */
+  /* Either "string" or 'string' or {string}' */
   char quote = 0;
   char *p = yytext;
   char *oper = NULL;
   ZSRC; 
   while (*p) {
-    if (*p == '"' || *p == '\'') {
+    if (*p == '"' || *p == '\'' || *p == '{') {
       quote = *p;
+      if (quote == '{') quote = '}';
       break;
     }
     ++p;
@@ -822,16 +723,28 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>"<="		{ ZSRC; return ODB_LE; }
 
 <LEX_VIEW>NOT[ \t]*IN[ \t]*FILE	|
+<LEX_VIEW>NOT[ \t]*in[ \t]*FILE	|
+<LEX_VIEW>NOT[ \t]*IN[ \t]*file	|
+<LEX_VIEW>NOT[ \t]*in[ \t]*file	|
+<LEX_VIEW>not[ \t]*IN[ \t]*FILE	|
+<LEX_VIEW>not[ \t]*in[ \t]*FILE	|
+<LEX_VIEW>not[ \t]*IN[ \t]*file	|
 <LEX_VIEW>not[ \t]*in[ \t]*file	|
 <LEX_VIEW>"!"[ \t]*IN[ \t]*FILE	|
+<LEX_VIEW>"!"[ \t]*IN[ \t]*file	|
+<LEX_VIEW>"!"[ \t]*in[ \t]*FILE	|
 <LEX_VIEW>"!"[ \t]*in[ \t]*file	{ ZSRC; return ODB_NOTINFILE; }
 
 <LEX_VIEW>NOT[ \t]*IN |
+<LEX_VIEW>NOT[ \t]*in |
 <LEX_VIEW>not[ \t]*in |
+<LEX_VIEW>not[ \t]*IN |
 <LEX_VIEW>"!"[ \t]*IN	|
 <LEX_VIEW>"!"[ \t]*in	{ ZSRC; return ODB_NOTIN; }
 
 <LEX_VIEW>IN[ \t]*FILE	|
+<LEX_VIEW>IN[ \t]*file	|
+<LEX_VIEW>in[ \t]*FILE	|
 <LEX_VIEW>in[ \t]*file	{ ZSRC; return ODB_INFILE; }
 
 <LEX_VIEW>IN		|
@@ -883,10 +796,9 @@ as  { ZSRC; return ODB_AS; }
 
 "[" { ZSRC; return ODB_LB; }
 "]" { ZSRC; return ODB_RB; }
+
 "(" { ZSRC; return ODB_LP; }
 ")" { ZSRC; return ODB_RP; }
-"{" { ZSRC; return ODB_LCB; }
-"}" { ZSRC; return ODB_RCB; }
 
 "," { ZSRC; return ODB_COMMA; }
 
@@ -903,8 +815,9 @@ as  { ZSRC; return ODB_AS; }
 "/" { ZSRC; return ODB_DIV; }
 "%" { ZSRC; return ODB_MODULO; }
 
-{String}	{ /* Either "string" or 'string' */
+{String}	{ /* Either "string" or 'string' or {string} */
 		  char quote = yytext[0];
+		  if (quote == '{') quote = '}';
 		  ZSRC; 
 		  yylval.str = STRDUP(yytext+1); /* skip open quote */
 		  if (yytext[yyleng-1] != quote) {
@@ -939,6 +852,19 @@ as  { ZSRC; return ODB_AS; }
 		  yylval.str = ODB_lowercase(yytext);
 		  return ODB_HASHNAME;
 		}
+
+<LEX_VIEW>{BSnum} { /* A symbol starting with backslash (\) and followed by an integer number.
+		       Only valid in WHERE-statements (and denotes column# from sub-query outputs) */
+		    ZSRC;
+		    if (LEX_in_where) {
+		      yylval.str = STRDUP(yytext);
+		    }
+		    else {
+		      SETMSG1("Variable '%s' can be used only in WHERE-stmt",yytext);
+		      YYerror(msg);
+		    }
+		    return ODB_BSNUM;
+		  }
 
 {Number}([hH][pP][aA]|[ \t]+[hH][pP][aA][ \t\n]+) { /* Hecto-Pascals to Pascals (hPa) (case doesn't matter) */
 		  ZSRC; 
@@ -1049,4 +975,153 @@ as  { ZSRC; return ODB_AS; }
 
 %%
 
+PRIVATE void
+LEX_next_state(int next) {
+	BEGIN(next); 
+	/* fprintf(stderr,"==> Entering LEX_next_state(%d)\n",next); */
+	*++p_state = next; 
+	LEX_in_where = 0;
+}
+
+PUBLIC void
+LEX_prev_state() {
+	int lstate = *p_state;
+	if (lstate == LEX_INCLUDE && fpsrc) { in_comment = 0; NEWLINE;  }
+	p_state--; 
+	/* fprintf(stderr,"<== Leaving LEX_prev_state(): %d : %d\n",
+	           lstate, *p_state); */
+	LEX_in_where = 0;
+	BEGIN(*p_state); 
+}
+
+PRIVATE void
+LEX_all_states(FILE *fp)
+{
+	fprintf(fp,"*** LEX state numbers:\n");
+	fprintf(fp,"LEX_NORMAL            = %d\n",LEX_NORMAL);
+	fprintf(fp,"LEX_INCLUDE           = %d\n",LEX_INCLUDE);
+	fprintf(fp,"LEX_SET               = %d\n",LEX_SET);
+	fprintf(fp,"LEX_TYPE              = %d\n",LEX_TYPE);
+	fprintf(fp,"LEX_TABLE             = %d\n",LEX_TABLE);
+	fprintf(fp,"LEX_VIEW              = %d\n",LEX_VIEW);
+	fprintf(fp,"LEX_FROM              = %d\n",LEX_FROM);
+	fprintf(fp,"LEX_ORDERBY           = %d\n",LEX_ORDERBY);
+	fprintf(fp,"LEX_EXCLUDED_BY_IFDEF = %d\n",LEX_EXCLUDED_BY_IFDEF);
+}
+
+PUBLIC void 
+LEX_print_state(FILE *fp)
+{
+	int level = 0;
+	int *p = NULL;
+	LEX_all_states(fp);
+	do {
+	  p = &state[level];
+	  fprintf(fp,"LEX-state nesting level#%d : %d\n",level,*p);
+	  level++;
+	} while ( p != p_state && level < NSTATE_STACK_DEPTH );
+}
+
+PUBLIC FILE *
+LEX_open_include(const char *filename)
+{
+  FILE *fp = FOPEN(filename, "r");
+  int lineno = 0;
+
+  if (verbose) fprintf(stderr,"*** Including \"%s\"\n",filename);
+
+  if (!fp) {
+    SETMSG1("Can't open include-file '%s'",filename);
+    YYerror(msg);
+  }
+
+#ifdef FLEX_SCANNER
+  /* Specific to flex scanner */
+  if (include_stack_ptr >= MAX_INCLUDE_DEPTH) {
+    SETMSG1("Includes nested too deeply. Maximum depth = %d",MAX_INCLUDE_DEPTH);
+    YYerror(msg);
+  }
+  include_stack[include_stack_ptr++] = YY_CURRENT_BUFFER;
+#endif
+
+  lineno = ODB_lineno;
+  
+  ODB_pushFILE(yyin);
+  ODB_pushstr(odb_source);
+  ODB_pushi(lineno);
+  
+  yyin = fp;
+  odb_source = STRDUP(filename);
+  ODB_lineno = 1;
+  include_nesting++;
+
+#ifdef FLEX_SCANNER
+  /* Specific to flex scanner */
+  yy_switch_to_buffer(yy_create_buffer(yyin, YY_BUF_SIZE));
+  BEGIN(*p_state);
+#endif
+
+  return fp;
+}
+
+
+PUBLIC void
+LEX_close_include()
+{
+  FILE *tmp = yyin;
+  int lineno = ODB_popi();
+  extern int ODB_lineno;
+  
+  if (verbose) 
+    fprintf(stderr,"*** End of Include with \"%s\"***\n",odb_source);
+    
+  ODB_lineno = lineno;
+  odb_source = ODB_popstr();
+  yyin = ODB_popFILE();
+  
+  FCLOSE(tmp);
+
+  include_nesting--;
+
+#ifdef FLEX_SCANNER
+  /* Specific to flex scanner */
+  if ( --include_stack_ptr < 0 ) {
+    YYerror("Programming error: Include stack underflow");
+  }
+  else {
+    yy_delete_buffer(YY_CURRENT_BUFFER);
+    yy_switch_to_buffer(include_stack[include_stack_ptr]);
+  }
+#endif
+
+  if (verbose) 
+    fprintf(stderr,"*** Proceeding with \"%s\"***\n",odb_source);
+}
+
+
+PUBLIC
+double Atof(char *s) /* Modifies the argument (length unchanged) */
+{
+  double res = 0;
+  if (s) {
+    char *p = s;
+    while (*p) { if (*p == 'd' || *p == 'D') *p = 'e'; ++p; }
+    res = atof(s);
+  }
+  return res;
+}
+
+
+#undef yywrap
+
+PUBLIC 
+int yywrap(void) 
+{
+  int rc = 1; /* No more input to come */
+  if (include_nesting > 0) {
+    LEX_close_include();
+    rc = 0; /* There IS indeed more input to come */
+  } 
+  return rc;
+}
 

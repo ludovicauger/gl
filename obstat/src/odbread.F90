@@ -1,6 +1,5 @@
 subroutine odbread(kmaxread)
 
-
 !     Read data from an ODB
 !     return useful values for processing.
 !     Static version without context as suggested by Sami
@@ -414,7 +413,7 @@ pool_loop: do jpool=1,ntotchunk
     elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
                                    !                and sensor (0=hirs 1=msu 2=ssu 3=amsu-a)
   
-      if ( any(isatid==(/50,51,52,54,55,56,171,252,253,254,255,256/)) ) then 
+      if ( any(isatid==(/50,51,52,54,55,56,171,252,253,254,255,256,257/)) ) then 
         iinst=isatid
       else
         iinst=100*isatid+isens

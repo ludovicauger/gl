@@ -56,20 +56,20 @@ USE YOMSCC   , ONLY : LSCRE4D  ,LSCDPR
 USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF
 USE YOMDB
 USE YOMOBS
-USE OML_MOD
+USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK, OML_MAX_THREADS
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IRET, INFO(1)
-
+INTEGER(KIND=JPIM), ALLOCATABLE :: ITS(:)
 INTEGER(KIND=JPIM) :: IACTIM, IOBTOT, IOFFTOT, JSLOT, ITSLOT, &
- & ILEN  
+ & ILEN
 
 LOGICAL :: LLUPECMA
 LOGICAL :: LL_F_SCR_WORK_TS
 LOGICAL :: LL_OPENMP_SCREEN
 
-INTEGER(KIND=JPIM) :: ICHUNK, INUMT
+INTEGER(KIND=JPIM) :: INUMT
 
 REAL(KIND=JPRB) :: ZINFO(1)
 
@@ -87,7 +87,6 @@ END INTERFACE
 #include "decis.intfb.h"
 #include "ecset.intfb.h"
 #include "ecset_thsafe.intfb.h"
-!#include "inifger.intfb.h"
 #include "post_prsta.intfb.h"
 #include "pre_prsta.intfb.h"
 #include "prsta.intfb.h"
@@ -95,6 +94,8 @@ END INTERFACE
 #include "sufglim.intfb.h"
 #include "suscre1.intfb.h"
 #include "upecma.intfb.h"
+
+#include "openmp_obs.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -151,35 +152,44 @@ ELSE
   CALL ECSET(-1,NOBTOT,0)
 ENDIF
 
+allocate(ITS(IACTIM))
+DO JSLOT = 1,IACTIM
+  ITS(JSLOT) = JSLOT
+ENDDO
+
 CALL PRE_PRSTA(.TRUE.,ILEN)
 
-LL_OPENMP_SCREEN = LSCREEN_OPENMP ! NOTE: Set this to .FALSE., if you don't want to run the
-                                  !   TIMESLOT_LOOP below in OpenMP-mode 
-
 INUMT = OML_MAX_THREADS()
+LL_OPENMP_SCREEN = &
+     & (IACTIM > 1) .AND. &
+     & LSCREEN_OPENMP ! NOTE: Set this to .FALSE. in the NAMELIST, if you do *NOT* want to run the
+                      !       TIMESLOT_LOOP below in the OpenMP-mode 
+
 IF (LL_OPENMP_SCREEN) THEN
-  ICHUNK = 1 ! Much better load-balance
-  !! ICHUNK = (IACTIM + INUMT - 1)/INUMT ! Less overhead ?? How about load-balance ??
-ELSE
-  ICHUNK = IACTIM ! One/first thread gets *ALL* TIMESLOT_LOOP indices
+  CALL GETDB('OBSCOUNT',1,IRET,INFO,0,ZINFO,0, &
+       & -1, -1, -1, -1, -1, -1)
+  IACTIM = IRET
+  DO JSLOT = 1,IACTIM
+    ITS(JSLOT) = ROBSU(JSLOT,MDB_TIMESLOT_AT_TIMESLOT_INDEX)
+  ENDDO
+  IF (IACTIM <= 1) LL_OPENMP_SCREEN = .FALSE.
+  CALL PUTDB('OBSCOUNT',1,IRET,INFO,0,ZINFO,0)
 ENDIF
 
 !--Vow, what an OpenMP-loop; just the MPL-routines must be made
 !  thread-safe and then ... voila whatta speedup!! SS/17-Dec-2004
-!--Modified: Remove outer/sweep-loop and introduce ICHUNK (SS/14-Dec-2005)
-CALL GSTATS(1082,0)
+!  Using largest timeslots first approach (SS/16-Oct-2007)
+!  ICHUNK removed & conditional OpenMP'ing introduced (SS/16-Oct-2007)
 !$OMP PARALLEL PRIVATE(JSLOT,IOBTOT,IOFFTOT,ITSLOT,ILEN,IRET,&
-!$OMP&                 INFO,ZINFO,ZHOOK_TS_LOOP)
-! WARNING - DO NOT CHANGE SCHEDULE CLAUSE FROM STATIC
-!         - BY ORDER OF THE ODB MANAGEMENT
-!$OMP DO SCHEDULE(STATIC,ICHUNK)
+!$OMP&                 INFO,ZINFO,ZHOOK_TS_LOOP) IF (LL_OPENMP_SCREEN)
+!$OMP DO SCHEDULE(STATIC,1)
 TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
   IF (LHOOK) CALL DR_HOOK('SCREEN>TS_LOOP',0,ZHOOK_TS_LOOP)
 
 !*          2.2   IS THE SCREENING DONE IN 3D OR IN 4D MODE
 
   IF(LSCRE4D) THEN
-    ITSLOT  = JSLOT
+    ITSLOT  = ITS(JSLOT)
     IOBTOT  = NTSLTOB   (ITSLOT)
     IOFFTOT = NTSLTOBOFF(ITSLOT)
     CALL ECSET_THSAFE(ITSLOT,IOBTOT,IOFFTOT)
@@ -287,8 +297,8 @@ TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
 ENDDO TIMESLOT_LOOP
 !$OMP END DO
 !$OMP END PARALLEL
-CALL GSTATS(1082,1)
 
+deallocate(ITS)
 WRITE(NULOUT,'('' *** SCREEN; TIME SLOT LOOP FINISHED '')')
 CALL FLUSH(NULOUT)
 

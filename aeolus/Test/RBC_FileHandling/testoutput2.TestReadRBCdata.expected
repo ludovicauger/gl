@@ -23,8 +23,8 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.33</Creator_Version>
-      <Creation_Date>UTC=2007-11-16T19:01:00</Creation_Date>
+      <Creator_Version>01.40</Creator_Version>
+      <Creation_Date>UTC=2008-12-17T16:08:18</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
@@ -36,8 +36,8 @@ additional remarks</Notes>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
       <Proc_Center>LOCAL</Proc_Center>
-      <Proc_Time>UTC=2007-11-16T19:01:00.141000</Proc_Time>
-      <Software_Ver>01.33</Software_Ver>
+      <Proc_Time>UTC=2008-12-17T16:08:18.303000</Proc_Time>
+      <Software_Ver>01.40</Software_Ver>
       <Spare_2>
 </Spare_2>
       <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
@@ -153,15 +153,15 @@ RBC%FH%Validity_Period%Validity_Stop  = UTC=2002-03-12T12:34:56
 RBC%FH%File_Version                   = 0001
 RBC%FH%Source%System                  = LOCAL
 RBC%FH%Source%Creator                 = L2BP
-RBC%FH%Source%Creator_Version         = 01.33
-RBC%FH%Source%Creation_Date           = UTC=2007-11-16T19:01:00
+RBC%FH%Source%Creator_Version         = 01.40
+RBC%FH%Source%Creation_Date           = UTC=2008-12-17T16:08:18
 RBC%MPH%Product             = AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001
 RBC%MPH%Proc_Stage          = T
 RBC%MPH%Ref_Doc             = RBC IODD Iss. 01.20
 RBC%MPH%Acquisition_Station = [empty]
 RBC%MPH%Proc_Center         = LOCAL
-RBC%MPH%Proc_Time           = 16-NOV-2007 19:01:00.141000
-RBC%MPH%Software_Ver        = 01.33
+RBC%MPH%Proc_Time           = 17-DEC-2008 16:08:18.303000
+RBC%MPH%Software_Ver        = 01.40
 RBC%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
 RBC%MPH%Sensing_Stop        = 12-MAR-2002 12:34:55.999000
 RBC%MPH%Phase               = X

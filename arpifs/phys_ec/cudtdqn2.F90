@@ -1,7 +1,7 @@
 SUBROUTINE CUDTDQN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & KTOPM2,   KCTOP,    KDTOP,&
- & LDRAIN,   LDCUM,    LDDRAF,   PTSPHY,&
+ & LDRAIN1D, LDCUM,    LDDRAF,   PTSPHY,&
  & PAPH,     PGEOH,    PGEO,&
  & PTEN,     PTENH,    PQEN,     PQENH,    PQSEN,&
  & PLGLAC,   PLUDE,    PMFU,     PMFD,&
@@ -83,6 +83,7 @@ SUBROUTINE CUDTDQN2 &
 !       11-01-2007  : Modified use of LDRAIN switch
 !                     (1D-Var rain)   P. LOPEZ
 !       22-10-2007  : Implicit version added   P. LOPEZ
+!       01-10-2008  : LDRAIN1D name change to reflect usage  A. GEER
 
 !----------------------------------------------------------------------
 
@@ -109,7 +110,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDTOP(KLON) 
-LOGICAL           ,INTENT(IN)    :: LDRAIN
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
@@ -187,7 +188,7 @@ ENDDO
 ! variable
 
 LLTEST = ((.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)) &
-       & .AND..NOT.LDRAIN
+       & .AND..NOT.LDRAIN1D
 
 IF (LLTEST) then
   DO JK=1,KLEV
@@ -252,7 +253,7 @@ DO JK=KTOPM2,KLEV
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN .OR. LDRAIN) THEN
+        IF (LPHYLIN .OR. LDRAIN1D) THEN
           ZTARG=PTEN(JL,JK)
           ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
           ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
@@ -283,7 +284,7 @@ DO JK=KTOPM2,KLEV
   ELSE
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN .OR. LDRAIN) THEN
+        IF (LPHYLIN .OR. LDRAIN1D) THEN
           ZTARG=PTEN(JL,JK)
           ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
           ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT

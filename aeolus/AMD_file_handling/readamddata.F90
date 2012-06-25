@@ -37,6 +37,10 @@ module ReadAMDdata
   !     21-Jan-2008 J. de Kloe    added (temporary) workaround switch in the
   !                               call to Read_MPH_from_KVT
   !     21-Feb-2008 J. de Kloe    removed the workaround again
+  !     12-Mar-2008 J. de Kloe    adapt to changed interface of DirectBinaryIO
+  !     23-Jul-2008 D. Tan        Load different number of DSRs for offnadir/nadir
+  !     07-Nov-2008 J. de Kloe    adapted to changed call for Print_FH
+  !
   !  #]
   !  #[ Modules used:
 
@@ -102,9 +106,10 @@ module ReadAMDdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadAMDfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitReadAMDfileModule(standalone_version, error_flag, &
+                                   ChoosenVerbosity)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -117,7 +122,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) !(ChoosenVerbosity=VerbosityReport)
@@ -290,7 +297,7 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"AMD_Headers%FH%..."
-       call Print_FH(AMD_Headers%FH,error_flag)
+       call Print_FH(AMD_Headers%FH,error_flag,"...")
        IF (error_flag .ne. no_error) return
        print *,"AMD_Headers%MPH%..."
        call Print_MPH(AMD_Headers%MPH,error_flag)
@@ -977,6 +984,7 @@ contains
 
     ! local variables
     integer        :: AllocStatus, iDSR
+    integer(IntAl) :: num_AMD_DSR1, num_AMD_DSR2
     integer(IntAl) :: num_AMD_DSR
     integer        :: Num_model_layers
     
@@ -996,14 +1004,22 @@ contains
                         ReadHeaders=.true.)
        IF (error_flag .ne. no_error) return
 
-!       ! get the nr of off-nadir profiles in this file
-       ! call GetIntAl(AMD(1)%SPH%Num_Records_in_DS1,num_AMD_DSR,error_flag)
-       ! IF (error_flag .ne. no_error) return
+       ! get the nr of off-nadir profiles in this file
+       call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS1,num_AMD_DSR1,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! get the nr of nadir profiles in this file
+       call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS2,num_AMD_DSR2,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! For allocation purposes, use the larger value
+       num_AMD_DSR = max( num_AMD_DSR1, num_AMD_DSR2)
+       !print *, 'Debug: num_AMD_DSR1, num_AMD_DSR2, num_AMD_DSR =', num_AMD_DSR1, num_AMD_DSR2, num_AMD_DSR
 
        ! WORKAROUND because this field seems not yet filled
        ! in the current AMD datafiles.....
-       call GetIntAl(AMD_Headers%SPH%GeoADS1_DSD%num_dsr,num_AMD_DSR,error_flag)
-       IF (error_flag .ne. no_error) return
+       !call GetIntAl(AMD_Headers%SPH%GeoADS1_DSD%num_dsr,num_AMD_DSR,error_flag)
+       !IF (error_flag .ne. no_error) return
        !num_AMD_DSR=1
        ! NEXT remark: if this number is set to 2 or higher the program
        ! crashes with a segmentation fault. This should never happen!!!
@@ -1026,16 +1042,36 @@ contains
           call Init_AMD_BRC_DataStructure(AMD(iDSR), Num_Model_Layers, error_flag)
           IF (error_flag .ne. no_error) return
 
-          ! read this AMD DSR
-          call ReadAMDfile(AMD_Headers, NWPfilename, error_flag, &
-               AMD = AMD(iDSR), &
-               Which_DSR = iDSR,  &
-               ReadHeaders=.true.,         &
-               ReadGeoloc_offnadir=.true., &
-               ReadGeoloc_nadir=.true.,    & 
-               ReadMet_offnadir=.true.   , &
-               ReadMet_nadir=.true.     )
-          IF (error_flag .ne. no_error) return
+          ! read this AMD DSR from off-nadir provided within range
+          IF ( iDSR .le. num_AMD_DSR1 ) THEN
+             !print *, 'Debug: reading off-nadir iDSR =', iDSR
+             call ReadAMDfile(AMD_Headers, NWPfilename, error_flag, &
+                  AMD = AMD(iDSR), &
+                  Which_DSR = iDSR,  &
+                  ReadHeaders=.false.,         &
+                  ReadGeoloc_offnadir=.true., &
+                  ReadGeoloc_nadir=.false.,    & 
+                  ReadMet_offnadir=.true.   , &
+                  ReadMet_nadir=.false.     )
+             IF (error_flag .ne. no_error) return
+             !print *, 'Debug: done reading off-nadir iDSR =', iDSR
+          END IF
+
+          ! read this AMD DSR from nadir provided within range
+          IF ( iDSR .le. num_AMD_DSR2 ) THEN
+             !print *, 'Debug: reading nadir iDSR =', iDSR
+             call ReadAMDfile(AMD_Headers, NWPfilename, error_flag, &
+                  AMD = AMD(iDSR), &
+                  Which_DSR = iDSR,  &
+                  ReadHeaders=.false.,         &
+                  ReadGeoloc_offnadir=.false., &
+                  ReadGeoloc_nadir=.true.,    & 
+                  ReadMet_offnadir=.false.   , &
+                  ReadMet_nadir=.true.     )
+             IF (error_flag .ne. no_error) return
+             !print *, 'Debug: done reading nadir iDSR =', iDSR
+          END IF
+
        END DO
        !  #]
 

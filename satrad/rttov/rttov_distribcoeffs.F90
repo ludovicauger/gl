@@ -30,6 +30,8 @@ Subroutine rttov_distribcoeffs  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       13/05/2004  Original
+  !  1.1       20/07/2008  Marco Matricardi. ECMWF. Corrected the allocation
+  !                        of the coeff's arrays 
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -703,9 +705,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % mixedgas)) Deallocate(coef % mixedgas)
       Allocate(coef % mixedgas ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nmixed)) 
+                     & coef % fmv_chn, coef % ncmixed)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nmixed
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncmixed
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % mixedgas,kdim,kioproc,ITAG+82)
 #endif
@@ -715,9 +717,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % watervapour)) Deallocate(coef % watervapour)
       Allocate(coef % watervapour ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nwater)) 
+                     & coef % fmv_chn, coef % ncwater)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nwater
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncwater
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % watervapour,kdim,kioproc,ITAG+83)
 #endif
@@ -727,9 +729,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % ozone)) Deallocate(coef % ozone)
       Allocate(coef % ozone ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nozone)) 
+                     & coef % fmv_chn, coef % ncozone)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nozone
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncozone
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % ozone,kdim,kioproc,ITAG+84)
 #endif
@@ -739,9 +741,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % wvcont)) Deallocate(coef % wvcont)
       Allocate(coef % wvcont ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nwvcont)) 
+                     & coef % fmv_chn, coef % ncwvcont)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nwvcont
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncwvcont
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % wvcont,kdim,kioproc,ITAG+85)
 #endif
@@ -751,9 +753,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % co2)) Deallocate(coef % co2)
       Allocate(coef % co2 ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nco2)) 
+                     & coef % fmv_chn, coef % ncco2)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nco2
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncco2
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % co2,kdim,kioproc,ITAG+86)
 #endif
@@ -763,9 +765,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % n2o)) Deallocate(coef % n2o)
       Allocate(coef % n2o ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nn2o)) 
+                     & coef % fmv_chn, coef % ncn2o)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nn2o
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncn2o
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % n2o,kdim,kioproc,ITAG+87)
 #endif
@@ -775,9 +777,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % co)) Deallocate(coef % co)
       Allocate(coef % co ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nco)) 
+                     & coef % fmv_chn, coef % ncco)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nco
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncco
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % co,kdim,kioproc,ITAG+88)
 #endif
@@ -787,9 +789,9 @@ Subroutine rttov_distribcoeffs  (&
     if (lallo) then
       if(Associated(coef % ch4)) Deallocate(coef % ch4)
       Allocate(coef % ch4 ( coef % nlevels, &
-                     & coef % fmv_chn, coef % nch4)) 
+                     & coef % fmv_chn, coef % ncch4)) 
     endif
-    Kdim=  coef % nlevels*coef % fmv_chn*coef % nch4
+    Kdim=  coef % nlevels*coef % fmv_chn*coef % ncch4
 #ifdef _RTTOV_DO_DISTRIBCOEF
     Call broadcreal(coef % ch4,kdim,kioproc,ITAG+89)
 #endif

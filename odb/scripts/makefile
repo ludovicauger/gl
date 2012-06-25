@@ -36,6 +36,10 @@ TIMESTAMPER_OPTS=__NO_TIMESTAMPS__
 TIMESTAMP_EXE=$(TIMESTAMP_DIR)/timestamp.x
 TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)
 
+#-- Skip DB-compilations altogether, if SKIP=1
+#   Note: Don't use this, unless you are sure that your database libraries that are "good enough"
+SKIP=0
+
 #-- Curses library is by default set to blank (i.e. as if -DNO_CURSES had been applied)
 #  The ./configure tries to find the location of libncurses or libcurses and will
 #  then re-set the $(LIBCURSES) accordingly; or if not found or if -DNO_CURSES found 
@@ -124,7 +128,9 @@ $(LIBODB)
 #-- Lex & Yacc
 YACC=bison --yacc -d
 #YACC=yacc -d
-LEX=flex -lv
+#LEX=flex -l -v
+#-- "Thanks" to flex developers for messing up things from flex 2.5.33 onwards (18-Feb-2008/SS)
+LEX=$(ROOTDIR)/flexfix -l -v
 #LEX=lex -v
 YACCLEX_LIBS=-ll -ly -lm
 
@@ -344,8 +350,11 @@ $(EXEDIR)/b4.x \
 $(EXEDIR)/odbi_direct.x \
 $(EXEDIR)/odbi_server.x \
 $(EXEDIR)/odbi_client.x \
+$(EXEDIR)/odbi_host.x \
 $(EXEDIR)/sizeof.x \
-$(EXEDIR)/kind.x
+$(EXEDIR)/kind.x \
+$(EXEDIR)/odbfiletime.x \
+$(EXEDIR)/mysort
 
 #-- The actual (possibly MPI-parallel) application executables
 APPLICATION_EXES=\
@@ -367,7 +376,6 @@ $(EXEDIR)/simulobs2odb.x \
 $(EXEDIR)/obstat_calc.x \
 $(EXEDIR)/obstat_merge.x \
 $(EXEDIR)/obstat_plot.x \
-$(EXEDIR)/ssa.x \
 $(EXEDIR)/buta.x \
 $(EXEDIR)/bufr_add_bias.x \
 $(EXEDIR)/bufr_check.x \
@@ -465,9 +473,14 @@ odbcksum \
 odbmd5sum \
 sizeof.x \
 kind.x \
+mysort \
+odbfiletime.x \
 odbi_direct.x \
 odbi_server.x \
 odbi_client.x \
+odbi_host.x \
+odbdump.x \
+odb2rgg \
 $(ODBSQL) \
 $(ODBSQLBE)
 
@@ -513,7 +526,8 @@ sizeof.x \
 kind.x \
 odbi_direct.x \
 odbi_server.x \
-odbi_client.x
+odbi_client.x \
+odbi_host.x
 
 #-- Various scripts (needed for 'make install')
 #   These scripts are taken from $(ROOTDIR)/odb/scripts/
@@ -521,10 +535,12 @@ odbi_client.x
 #   $(ROOTDIR)/scripts/gen/ directory!
 
 INSTALL_SCRIPTS=\
+odb/scripts/odbdump.ksh \
 odb/scripts/askodb \
 odb/scripts/odb_banner \
 odb/scripts/odbcalc \
 odb/scripts/odbsql \
+odb/scripts/odbsqlmp.pl \
 odb/scripts/odbclean \
 odb/scripts/odbgzip \
 odb/scripts/odbgunzip \
@@ -616,9 +632,10 @@ odb/scripts/run_fe \
 odb/scripts/runfe \
 odb/scripts/simulobs2odb \
 odb/scripts/simulobs.pl \
-odb/scripts/start_server \
 odb/scripts/odbi_start_server \
 odb/scripts/odbi_stop_server \
+odb/scripts/odbi_show_server \
+odb/scripts/odbi_proxy \
 odb/scripts/tablecols.pl \
 odb/scripts/test_arch \
 odb/scripts/time.awk \
@@ -997,7 +1014,7 @@ libs: $(TIMESTAMP_EXE)
 	for t in $$tlist; do \
 	  echo "Processing database $$t"; \
 	  set -e; \cd $(ROOTDIR)/odb; \
-	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=$$t ODBASE=$$t; \
+	  [[ $(SKIP) -eq 1 ]] || $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=$$t ODBASE=$$t; \
 	done
 	chmod ug+rx $(ROOTDIR)/make_install
 	@$(TIMESTAMPER) "End" "libs" ""
@@ -1091,12 +1108,14 @@ install: $(TIMESTAMP_EXE)
 	  -I "odb/ddl.ECMASCR/ECMASCR.ddl" \
           -I "odb/ddl.ECMASCR/*.sql" \
 	  -m "odb/module/*.$(MOD_EXT)" \
+	  -m "odb/pandor/module/*.$(MOD_EXT)" \
 	  -m "ifsaux/module/*.$(MOD_EXT)" \
 	  -i "ifsaux/include/*.h" \
 	  -i "ifs/common/*.h" \
 	  -i "AUTO_INTFB/*.h" \
 	  -m "ifs/module/*.$(MOD_EXT)" \
 	  -m "obstat/module/*.$(MOD_EXT)" \
+	  -c "odb/scripts/*.conf" \
 	  -c "odb/scripts/*.cmap" \
 	  -c "odb/scripts/general.cfg" \
 	  -c "odb/scripts/bufrodbcodes.cfg" \
@@ -1104,6 +1123,7 @@ install: $(TIMESTAMP_EXE)
 	  -c "odb/scripts/airs_channels" \
 	  -c "odb/scripts/*.pro" \
 	  -D "odb/scripts/DUMMY.*" \
+	  -c "odb/scripts/rtablel_2*" \
 	  -g
 	@$(TIMESTAMPER) "End" "install" ""
 
@@ -1369,7 +1389,7 @@ $(EXEDIR)/odbcalc.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(
 	$(AR_EXTRACT) $(LIBODBMAIN) Fodbcalc.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Fodbcalc.o \
 	  $(ODB_LIB) $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) \
-	  $(LIBEC) $(LIBCURSES) $(MPILIB_SERIAL) \
+	  $(EC_LIB) $(LIBCURSES) $(MPILIB_SERIAL) \
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f Fodbcalc.o
 	@$(TIMESTAMPER) "End" "odbcalc.x" ""
@@ -1380,7 +1400,7 @@ $(EXEDIR)/odbsql.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(L
 	$(AR_EXTRACT) $(LIBODBMAIN) Fodbsql.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Fodbsql.o \
 	  $(ODB_LIB) $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) \
-	  $(LIBEC) $(LIBCURSES) $(MPILIB_SERIAL) \
+	  $(EC_LIB) $(LIBCURSES) $(MPILIB_SERIAL) \
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f Fodbsql.o
 	@$(TIMESTAMPER) "End" "odbsql.x" ""
@@ -1664,6 +1684,23 @@ $(EXEDIR)/kind.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN)
 	@\rm -f Kind.o
 	@$(TIMESTAMPER) "End" "kind.x" ""
 
+#-- Prints accumulated <modif_time>.<file_count> information about files given in the arg-list
+$(EXEDIR)/odbfiletime.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN)
+	@$(TIMESTAMPER) "Start" "odbfiletime.x" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) odbfiletime.o
+	$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) odbfiletime.o $(LDCCLIBS) $(SYSLIB) -o $@
+	@\rm -f odbfiletime.o
+	@$(TIMESTAMPER) "End" "odbfiletime.x" ""
+
+#-- Alternative to /bin/sort in a limited sense 
+#   (to overcome performance problem in c/s, when sort in dcaquick was run under rsh @ server side)
+$(EXEDIR)/mysort:  $(TIMESTAMP_EXE) $(LIBODBMAIN)
+	@$(TIMESTAMPER) "Start" "mysort" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) mysort.o
+	$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) mysort.o $(LDCCLIBS) $(SYSLIB) -o $@
+	@\rm -f mysort.o
+	@$(TIMESTAMPER) "End" "mysort" ""
+
 #-- Obstat executables (do NOT abort if linking fails i.e. these are NOT show-stoppers)
 $(EXEDIR)/obstat_calc.x $(EXEDIR)/obstat_merge.x $(EXEDIR)/obstat_plot.x: \
  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBOBSTAT) $(LIBSTD) $(LIBODBDUMMY) $(LIBECMA) $(LIBCCMA)
@@ -1709,10 +1746,10 @@ $(LIBODBCLIENT):  $(TIMESTAMP_EXE) $(LIBODB)
 	@$(TIMESTAMPER) "End" "LIBODBCLIENT" ""
 
 #-- Client/Server/Direct -test executables to check for unsatisfied externals
-$(EXEDIR)/odbi_direct.x $(EXEDIR)/odbi_server.x $(EXEDIR)/odbi_client.x: \
+$(EXEDIR)/odbi_direct.x $(EXEDIR)/odbi_server.x $(EXEDIR)/odbi_client.x $(EXEDIR)/odbi_host.x $(EXEDIR)/odbdump.x $(EXEDIR)/odb2rgg: \
  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBSTD) $(LIBODBDUMMY)
-	@$(TIMESTAMPER) "Start" "client/server stuff" ""
-	$(AR_EXTRACT) $(LIBODBMAIN) odbi_direct_main.o odbi_server_main.o odbi_client_main.o
+	@$(TIMESTAMPER) "Start" "client/server stuff plus a bit more" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) odbi_direct_main.o odbi_server_main.o odbi_client_main.o odbi_host.o odbdump_main.o odb2rgg.o
 	$(LDCC) -L$(ROOTDIR) odbi_direct_main.o \
 		$(LDCCFLAGS) $(STD_LIB) $(LDFCLIBS) $(MPILIB_SERIAL) $(ODBDUMMY_LIB) \
 		$(ODB_FCLIBS) $(SYSLIB) -o $(EXEDIR)/odbi_direct.x || \
@@ -1725,8 +1762,20 @@ $(EXEDIR)/odbi_direct.x $(EXEDIR)/odbi_server.x $(EXEDIR)/odbi_client.x: \
 		$(LDCCFLAGS) $(CSTD_LIB) $(LDFCLIBS) $(MPILIB_SERIAL) $(ODBDUMMY_LIB) \
 		$(ODB_FCLIBS) $(SYSLIB) -o $(EXEDIR)/odbi_client.x || \
 		echo "***Warning: Could not create $(EXEDIR)/odbi_client.x"
-	@\rm -f odbi_direct_main.o odbi_server_main.o odbi_client_main.o
-	@$(TIMESTAMPER) "End" "client/server stuff" ""
+	$(LDCC) -L$(ROOTDIR) odbi_host.o \
+		$(LDCCFLAGS) $(CSTD_LIB) $(LDFCLIBS) $(MPILIB_SERIAL) $(ODBDUMMY_LIB) \
+		$(ODB_FCLIBS) $(SYSLIB) -o $(EXEDIR)/odbi_host.x || \
+		echo "***Warning: Could not create $(EXEDIR)/odbi_host.x"
+	$(LDCC) -L$(ROOTDIR) odbdump_main.o \
+		$(LDCCFLAGS) $(CSTD_LIB) $(LDFCLIBS) $(MPILIB_SERIAL) $(ODBDUMMY_LIB) \
+		$(ODB_FCLIBS) $(SYSLIB) -o $(EXEDIR)/odbdump.x || \
+		echo "***Warning: Could not create $(EXEDIR)/odbdump.x"
+	$(LDCC) -L$(ROOTDIR) odb2rgg.o \
+		$(LDCCFLAGS) $(CSTD_LIB) $(LDFCLIBS) $(MPILIB_SERIAL) $(ODBDUMMY_LIB) \
+		$(ODB_FCLIBS) $(SYSLIB) -o $(EXEDIR)/odb2rgg || \
+		echo "***Warning: Could not create $(EXEDIR)/odb2rgg"
+	@\rm -f odbi_direct_main.o odbi_server_main.o odbi_client_main.o odbi_host.o odbdump_main.o odb2rgg.o
+	@$(TIMESTAMPER) "End" "client/server stuff plus a bit more" ""
 
 $(TIMESTAMP_EXE): $(TIMESTAMP_DIR)/timestamp.c
 	@rm -f $@
@@ -1757,6 +1806,7 @@ clean:	$(TIMESTAMP_EXE) tidy
 	\rm -f odb/ddl.*/[A-Z]*.h
 	\rm -f odb/ddl.*/*.old
 	\rm -rf _lib*.dir
+	\find . -name i.\*.L -exec rm -rf {} \;
 	@$(TIMESTAMPER) "End" "clean" ""
 
 #-- Extra rules etc.

@@ -93,6 +93,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter                :: EOM = -1 ! End of messaging
     INTEGER(KIND=JPIM), allocatable              :: imailbox(:)
     INTEGER(KIND=JPIM)                           :: imblen, imbptr, ilast_subtype
+    INTEGER(KIND=JPIM)                           :: imp_type
 
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 
@@ -102,6 +103,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   Get program arguments
 
  rc = ODB_init(myproc=myproc, nproc=nproc)
+
+#if defined(NECSX) && defined(BOM)
+ imp_type = JP_BLOCKING_STANDARD
+#else
+ imp_type = JP_NON_BLOCKING_STANDARD
+#endif
 
  if (myproc == 1) then
    allocate(LLdone(2:nproc))
@@ -920,8 +927,8 @@ CL_myproc = trim(adjustl(CL_myproc))
            if (imbptr > 0 .and. imblen - imbptr < kbufl) then ! flush previous send-buffer
              itag = mod(itag, 10000) + 1
              CALL mpl_send(imailbox(1:imbptr), KDEST=1, KTAG=itag, &
-                           KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
-             CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
+                  & KMP_TYPE=imp_type, KREQUEST=ISENDREQ)
+             if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
              imbptr = 0
            endif
            imailbox(imbptr+1:imbptr+kbufl) = kbufr(1:kbufl)
@@ -946,15 +953,15 @@ CL_myproc = trim(adjustl(CL_myproc))
     if (imbptr > 0) then ! flush previous send-buffer
       itag = mod(itag, 10000) + 1
       CALL mpl_send(imailbox(1:imbptr), KDEST=1, KTAG=itag, &
-                    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
-      CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
+           & KMP_TYPE=imp_type, KREQUEST=ISENDREQ)
+      if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
       imbptr = 0
     endif
     itag = mod(itag, 10000) + 1
     imailbox(1) = EOM ! End of message
     CALL mpl_send(imailbox(1:1), KDEST=1, KTAG=itag, &
-                  KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
-    CALL mpl_wait(kbufr, KREQUEST=ISENDREQ)
+         & KMP_TYPE=imp_type, KREQUEST=ISENDREQ)
+    if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
   endif
 
  if (allocated(LLdone))    deallocate(LLdone)

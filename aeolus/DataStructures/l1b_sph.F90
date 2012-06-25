@@ -36,6 +36,11 @@ module L1B_SPH
   !        18-Jan-2008  J. de Kloe   implemented workaround for changed tag
   !                                  name for the DSD's in v1.08
   !        21-Feb-2008  J. de Kloe   adapted to L1B v1.09
+  !        01-Oct-2008  J. de Kloe   make a number of string truncations 
+  !                                  explicit to avoid warnings with gfortran
+  !        07-Nov-2008  J. de Kloe   updated to Dorits L1B product version 5.00
+  !        26-Jan-2009  J. de Kloe   updated to Dorits L1B product version 5.02
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -69,6 +74,9 @@ module L1B_SPH
                                               "Ground_Wind_Detection_ADS"
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Measurement_ADS=&
                                               "Measurement_ADS"
+  ! this GADS is introduced in L1B v5.00 (Dorits modification of v1.11)
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Mie_Core_Pars_GADS=&
+                                              "Mie_Core_Params_GADS"
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Calibr_Char_GADS=&
                                               "Calibration_Char_GADS"
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Useful_Signal_DSD=&
@@ -89,6 +97,7 @@ module L1B_SPH
                                               "Satellite_Characterisation"
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Orbit_Scenario_File=&
                                               "Orbit_Scenario_File"
+  ! this reference DSD is introduced in L1B v1.06
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_DEM=&
                                               "Digital_Elevation_Model"
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Geoid_Model=&
@@ -99,6 +108,7 @@ module L1B_SPH
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Prod_Conf_Data_ADS  = "A"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Ground_Wind_Det_ADS = "A"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Measurement_ADS     = "A"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Mie_Core_Pars_GADS  = "G"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Calibr_Char_GADS    = "G"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Useful_Signal_DSD   = "M"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Wind_Velocity_MDS   = "M"
@@ -141,8 +151,10 @@ module L1B_SPH
      !                                       1234567890123456789012345678901
      character(len=maxlen_IntAl)          :: Num_of_Mie_Zero_Wind_Detected
      character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Zero_Wind_Det
-     character(len=maxlen_IntAl)          :: Num_of_Mie_Ground_Echo_Bins
-     character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Grnd_Echo_Bins
+     ! this one was renamed in v5.02. Old name: Num_of_Mie_Ground_Echo_Bins
+     character(len=maxlen_IntAl)          :: Num_Mie_Meas_Ground_Echo_Det
+     ! this one was renamed in v5.02. Old name: Num_of_Rayleigh_Grnd_Echo_Bins
+     character(len=maxlen_IntAl)          :: Num_Rayl_Meas_Ground_Echo_Det
      ! Spare 4
      character(len=maxlen_IntAl)          :: Tnum_of_Meas_Laser_Fr_Unlocked
      character(len=maxlen_IntAl)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
@@ -161,6 +173,7 @@ module L1B_SPH
      TYPE(DSD_type), pointer :: Product_Conf_Data_DSD
      TYPE(DSD_type), pointer :: Ground_Wind_Detection_DSD
      TYPE(DSD_type), pointer :: Measurement_DSD
+     TYPE(DSD_type), pointer :: Mie_Core_Params_DSD ! added in v5.00
      TYPE(DSD_type), pointer :: Cal_DSD
      TYPE(DSD_type), pointer :: Useful_Signal_DSD
      TYPE(DSD_type), pointer :: Wind_Velocity_DSD
@@ -231,8 +244,8 @@ contains
     ! Spare 3
     L1B_SPH%Num_of_Mie_Zero_Wind_Detected(:)   = ' '
     L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det(:)   = ' '
-    L1B_SPH%Num_of_Mie_Ground_Echo_Bins(:)     = ' '
-    L1B_SPH%Num_of_Rayleigh_Grnd_Echo_Bins(:)  = ' '
+    L1B_SPH%Num_Mie_Meas_Ground_Echo_Det(:)    = ' '
+    L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det(:)   = ' '
     ! Spare 4
     L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked(:)  = ' '
     L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked(:) = ' '
@@ -249,6 +262,7 @@ contains
     nullify(L1B_SPH%Product_Conf_Data_DSD)
     nullify(L1B_SPH%Ground_Wind_Detection_DSD)
     nullify(L1B_SPH%Measurement_DSD)
+    nullify(L1B_SPH%Mie_Core_Params_DSD)
     nullify(L1B_SPH%Cal_DSD)
     nullify(L1B_SPH%Useful_Signal_DSD)
     nullify(L1B_SPH%Wind_Velocity_DSD)
@@ -267,15 +281,37 @@ contains
     L1B_SPH%NF_Order_Max = -1
   end subroutine Init_L1B_SPH
     !  #]
-  subroutine Print_L1B_SPH(L1B_SPH,error_flag)
+  subroutine Print_L1B_SPH(L1B_SPH, &
+                           Software_Version_Major_Number, &
+                           Software_Version_Minor_Number, &
+                           error_flag)
     !  #[
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH
+    integer,            intent(in)  :: Software_Version_Major_Number
+    integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
+    logical :: workaround_pre_5_00
+    logical :: workaround_pre_5_02
 
     error_flag = no_error
+
+    workaround_pre_5_00 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_00 = .true.
+    END IF
+
+    workaround_pre_5_02 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_02 = .true.
+    END IF
+    IF (Software_Version_Major_Number .eq. 5) THEN
+       IF (Software_Version_Minor_Number .lt. 2) THEN
+          workaround_pre_5_02 = .true.
+       END IF
+    END IF
 
     IF (.not. associated(L1B_SPH)) THEN
        print *,"[pointer to L1B_SPH is not associated so nothing to print]"
@@ -368,13 +404,21 @@ contains
     IF (len_trim(txt).eq.0) txt = "[empty]"
     print *,"...%Num_of_Rayleigh_Zero_Wind_Det   = ",trim(txt)
 
-    txt = L1B_SPH%Num_of_Mie_Ground_Echo_Bins
+    txt = L1B_SPH%Num_Mie_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Mie_Ground_Echo_Bins     = ",trim(txt)
+    if (workaround_pre_5_02) then
+       print *,"...%Num_of_Mie_Ground_Echo_Bins     = ",trim(txt)
+    else
+       print *,"...%Num_Mie_Meas_Ground_Echo_Det    = ",trim(txt)
+    end if
 
-    txt = L1B_SPH%Num_of_Rayleigh_Grnd_Echo_Bins
+    txt = L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Rayleigh_Grnd_Echo_Bins  = ",trim(txt)
+    if (workaround_pre_5_02) then
+       print *,"...%Num_of_Rayleigh_Grnd_Echo_Bins  = ",trim(txt)
+    else
+       print *,"...%Num_Rayl_Meas_Ground_Echo_Det   = ",trim(txt)
+    end if
 
     ! Spare 4
 
@@ -426,6 +470,12 @@ contains
     print *,"L1B_SPH%Measurement_DSD%..."
     call Print_DSD(L1B_SPH%Measurement_DSD,"...",error_flag)
     if (error_flag .ne. no_error) return
+
+    if (.not. workaround_pre_5_00) then
+       print *,"L1B_SPH%Mie_Core_Params_DSD%..."
+       call Print_DSD(L1B_SPH%Mie_Core_Params_DSD,"...",error_flag)
+    end if
+
     print *,"L1B_SPH%Cal_DSD%..."
     call Print_DSD(L1B_SPH%Cal_DSD,"...",error_flag)
     if (error_flag .ne. no_error) return
@@ -489,6 +539,11 @@ contains
     IF (associated(L1B_SPH%Measurement_DSD)) THEN
        deallocate(L1B_SPH%Measurement_DSD)
        nullify(L1B_SPH%Measurement_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Mie_Core_Params_DSD)) THEN
+       deallocate(L1B_SPH%Mie_Core_Params_DSD)
+       nullify(L1B_SPH%Mie_Core_Params_DSD)
     END IF
 
     IF (associated(L1B_SPH%Cal_DSD)) THEN
@@ -581,6 +636,9 @@ contains
     integer                    :: exp_val_length, N_Meas_Max, NF_Order_Max, ios
     integer                    :: which_DSD, AllocStatus
     logical                    :: do_Compare
+    logical                    :: workaround_pre_1_06
+    logical                    :: workaround_pre_5_00
+    logical                    :: workaround_pre_5_02
 
     !------------------------------
     ! reading the SPH KVT elements
@@ -588,6 +646,27 @@ contains
 
     ! init
     error_flag = no_error
+
+    workaround_pre_1_06 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .lt. 6)       ) THEN
+       workaround_pre_1_06 = .true.
+    END IF
+
+    workaround_pre_5_00 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_00 = .true.
+    END IF
+
+    workaround_pre_5_02 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_02 = .true.
+    END IF
+    IF (Software_Version_Major_Number .eq. 5) THEN
+       IF (Software_Version_Minor_Number .lt. 2) THEN
+          workaround_pre_5_02 = .true.
+       END IF
+    END IF
 
     do_Compare = .false.
     IF (present(Compare)) do_Compare = Compare
@@ -612,7 +691,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%SPH_DESCRIPTOR = value
+       SPH%SPH_DESCRIPTOR = value(1:maxlen_SPH_Descriptor)
     END IF
     !  #]
     !  #[ read the lat. of the intersection of WGS84 DEM and los for meas 1 brc 1
@@ -628,7 +707,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Intersect_Start_Lat = value
+       SPH%Intersect_Start_Lat = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the lon. of the intersection of WGS84 DEM and los for meas 1 brc 1
@@ -644,7 +723,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Intersect_Start_Long = value
+       SPH%Intersect_Start_Long = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the lat. of the intersection of WGS84 DEM and los for
@@ -661,7 +740,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Intersect_Stop_Lat = value
+       SPH%Intersect_Stop_Lat = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the lon. of the intersection of WGS84 DEM and los for 
@@ -678,11 +757,11 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Intersect_Stop_Long = value
+       SPH%Intersect_Stop_Long = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the sub-sat. track heading direction at sensing start time
-    !     as specified in the MPH block
+    !     as specified in the SPH block
     exp_val_length = len(SPH%Sat_Track)
     exp_name       = "SAT_TRACK"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
@@ -695,7 +774,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Sat_Track = value
+       SPH%Sat_Track = value(1:maxlen_FAdoxy)
     END IF
     !  #]
 
@@ -718,7 +797,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Base_Laser_Frequency = value
+       SPH%Base_Laser_Frequency = value(1:maxlen_FAdoxy)
     END IF
     !  #]
     !  #[ read the measurement array size (max nr of measurements present in L1A)
@@ -734,7 +813,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%N_Max = value
+       SPH%N_Max = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the measurement array size 
@@ -751,7 +830,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%N_Max_Actual = value
+       SPH%N_Max_Actual = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of observations
@@ -767,7 +846,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Total_Num_of_Observations = value
+       SPH%Total_Num_of_Observations = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of measurements
@@ -783,7 +862,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Total_Num_of_Measurements = value
+       SPH%Total_Num_of_Measurements = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of reference pulses
@@ -799,7 +878,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Total_Num_of_Reference_Pulses = value
+       SPH%Total_Num_of_Reference_Pulses = value(1:maxlen_IntAl)
     END IF
     !  #]
 
@@ -823,7 +902,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Mie_Obs_Used = value
+       SPH%Num_of_Mie_Obs_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of obs. used for Rayleigh wind velocity estimates 
@@ -840,7 +919,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Rayleigh_Obs_Used = value
+       SPH%Num_of_Rayleigh_Obs_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of meas. used for Mie wind velocity estimates 
@@ -857,7 +936,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Mie_Meas_Used = value
+       SPH%Num_of_Mie_Meas_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of meas. used for Rayleigh wind velocity estimates 
@@ -874,7 +953,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Rayleigh_Meas_Used = value
+       SPH%Num_of_Rayleigh_Meas_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of Mie reference pulses used
@@ -890,7 +969,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Mie_Ref_Pulses_Used = value
+       SPH%Num_of_Mie_Ref_Pulses_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of Rayleigh reference pulses used
@@ -907,7 +986,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Rayleigh_Ref_Pulses_Used = value
+       SPH%Num_of_Rayleigh_Ref_Pulses_Used = value(1:maxlen_IntAl)
     END IF
     !  #]
 
@@ -931,7 +1010,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Mie_Zero_Wind_Detected = value
+       SPH%Num_of_Mie_Zero_Wind_Detected = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the nr of obs. in which Rayleigh zero wind is detected
@@ -948,41 +1027,49 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Rayleigh_Zero_Wind_Det = value
+       SPH%Num_of_Rayleigh_Zero_Wind_Det = value(1:maxlen_IntAl)
     END IF
     !  #]
-    !  #[ read the nr of Mie ground echo bins
-    exp_val_length = len(SPH%Num_of_Mie_Ground_Echo_Bins)
-    exp_name       = "NUM_MIE_GROUND_ECHO_BINS"
+    !  #[ read the nr of Mie Measurement ground echo detections
+    exp_val_length = len(SPH%Num_Mie_Meas_Ground_Echo_Det)
+    if (workaround_pre_5_02) then
+       exp_name = "NUM_MIE_GROUND_ECHO_BINS"
+    else
+       exp_name = "NUM_MIE_MEASUREMENTS_GROUND_ECHO_DETECTED"
+    end if
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Num_of_Mie_Ground_Echo_Bins, value, &
-            "L1B%SPH%Num_of_Mie_Ground_Echo_Bins",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Num_Mie_Meas_Ground_Echo_Det, value, &
+            "L1B%SPH%Num_Mie_Meas_Ground_Echo_Det",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Mie_Ground_Echo_Bins = value
+       SPH%Num_Mie_Meas_Ground_Echo_Det = value(1:maxlen_IntAl)
     END IF
     !  #]
-    !  #[ read the nr of Rayleigh ground echo bins
-    exp_val_length = len(SPH%Num_of_Rayleigh_Grnd_Echo_Bins)
-    exp_name       = "NUM_RAYLEIGH_GROUND_ECHO_BINS"
+    !  #[ read the nr of Rayleigh Measurement ground echo detections
+    exp_val_length = len(SPH%Num_Rayl_Meas_Ground_Echo_Det)
+    if (workaround_pre_5_02) then
+       exp_name = "NUM_RAYLEIGH_GROUND_ECHO_BINS"
+    else
+       exp_name = "NUM_RAYLEIGH_MEASUREMENTS_GROUND_ECHO_DETECTED"
+    end if
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Num_of_Rayleigh_Grnd_Echo_Bins, value, &
-            "L1B%SPH%Num_of_Rayleigh_Grnd_Echo_Bins",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Num_Rayl_Meas_Ground_Echo_Det, value, &
+            "L1B%SPH%Num_Rayl_Meas_Ground_Echo_Det",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Num_of_Rayleigh_Grnd_Echo_Bins = value
+       SPH%Num_Rayl_Meas_Ground_Echo_Det = value(1:maxlen_IntAl)
     END IF
     !  #]
 
@@ -1006,7 +1093,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Meas_Laser_Fr_Unlocked = value
+       SPH%Tnum_of_Meas_Laser_Fr_Unlocked = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of ref. pulses with laser transm. freq. unlocked
@@ -1023,7 +1110,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = value
+       SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of meas.with sat. not on target status
@@ -1040,7 +1127,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Sat_Not_On_Target_Meas = value
+       SPH%Tnum_of_Sat_Not_On_Target_Meas = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie measurements
@@ -1057,7 +1144,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Mie_Meas = value
+       SPH%Tnum_of_Corrupt_Mie_Meas = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Rayleigh measurements
@@ -1074,7 +1161,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Rayleigh_Meas = value
+       SPH%Tnum_of_Corrupt_Rayleigh_Meas = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie reference pulses
@@ -1091,7 +1178,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Mie_Ref_Pulses = value
+       SPH%Tnum_of_Corrupt_Mie_Ref_Pulses = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Rayleigh reference pulses
@@ -1108,7 +1195,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss = value
+       SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the number of Fourier terms used in the harmonic bias estimation
@@ -1124,7 +1211,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Nf_Order = value
+       SPH%Nf_Order = value(1:maxlen_IntAl)
     END IF
     !  #]
 
@@ -1239,7 +1326,37 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-    !  #[ DSD 5 Calibration_Char_GADS
+
+    ! skip this DSD for software versions: "ADM_L1bP/1.04" upto "ADM_L1bP/1.11"
+    IF (.not. workaround_pre_5_00) THEN
+       !  #[ DSD 5 Mie_Core_Params_DSD
+       which_DSD = which_DSD + 1
+       IF (.not. associated(SPH%Mie_Core_Params_DSD)) THEN
+          allocate(SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+             error_flag = error_allocate
+             return
+          END IF
+          call Init_DSD(SPH%Mie_Core_Params_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+          
+          ! Read the Mie_Core_Params_DSD without comparing
+          call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD, fileunit, &
+               L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
+               error_flag)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          ! Read the Mie_Core_Params_DSD and compare if needed
+          call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD,fileunit,&
+               L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
+               error_flag,Compare=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       END IF
+       !  #]
+    END IF
+
+    !  #[ DSD 5 (or 6) Calibration_Char_GADS
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Cal_DSD)) THEN
        allocate(SPH%Cal_DSD,STAT=AllocStatus)
@@ -1264,7 +1381,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-    !  #[ DSD 6 Useful_Signal_DSD
+    !  #[ DSD 6 (or 7) Useful_Signal_DSD
 
     which_DSD = which_DSD + 1
     IF (Software_Version_Major_Number .eq. 1) THEN
@@ -1302,7 +1419,7 @@ contains
     END IF
 
     !  #]
-    !  #[ DSD 7 Wind_Velocity_DSD
+    !  #[ DSD 7 (or 8) Wind_Velocity_DSD
 
     which_DSD = which_DSD + 1
     IF (Software_Version_Major_Number .eq. 1) THEN
@@ -1340,7 +1457,7 @@ contains
     END IF
 
     !  #]
-    !  #[ DSD 8 Aeolus_L1A_Product_DSD
+    !  #[ DSD 8 (or 9) Aeolus_L1A_Product_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_L1A_Product_DSD)) THEN
        allocate(SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
@@ -1365,7 +1482,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 9 Aeolus_MRC_DSD
+    !  #[ DSD 9 (or 10) Aeolus_MRC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_MRC_DSD)) THEN
        allocate(SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
@@ -1390,7 +1507,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 10 Aeolus_RRC_DSD
+    !  #[ DSD 10 (or 11) Aeolus_RRC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_RRC_DSD)) THEN
        allocate(SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
@@ -1415,7 +1532,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 11 Aeolus_ZWC_DSD
+    !  #[ DSD 11 (or 12) Aeolus_ZWC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_ZWC_DSD)) THEN
        allocate(SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
@@ -1440,7 +1557,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 12 Level_1B_Proc_Params_DSD
+    !  #[ DSD 12 (or 13) Level_1B_Proc_Params_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%L1B_Proc_Params_DSD)) THEN
        allocate(SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
@@ -1465,7 +1582,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 13 Sat_Characterisation_DSD
+    !  #[ DSD 13 (or 14) Sat_Characterisation_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Sat_Characterisation_DSD)) THEN
        allocate(SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
@@ -1490,7 +1607,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 14 Orbit_Scenario_File_DSD
+    !  #[ DSD 14 (or 15) Orbit_Scenario_File_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Orbit_Scenario_File_DSD)) THEN
        allocate(SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
@@ -1517,9 +1634,7 @@ contains
     !  #]       
 
     ! skip this DSD for software versions: "ADM_L1bP/1.04","ADM_L1bP/1.05"
-    IF ( ( (Software_Version_Major_Number .eq. 1) .and. &
-           (Software_Version_Minor_Number .ge. 6)       ) .or. &
-         (Software_Version_Major_Number .gt. 1)                ) THEN
+    IF (.not. workaround_pre_1_06) THEN
        ! this DSD has been added in version 1.06
        !  #[ DSD 15 Digital_Elevation_Model
        which_DSD = which_DSD + 1
@@ -1548,7 +1663,7 @@ contains
        !  #]       
     END IF
 
-    !  #[ DSD 15 (or 16) Geoid_Model
+    !  #[ DSD 15 (or 16 or 17) Geoid_Model
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Geoid_Model_DSD)) THEN
        allocate(SPH%Geoid_Model_DSD,STAT=AllocStatus)
@@ -1582,21 +1697,42 @@ contains
          SPH%Ground_Wind_Detection_DSD%start_of_ds) order_as_expected = .false.
     IF ( SPH%Ground_Wind_Detection_DSD%start_of_ds .gt. &
          SPH%Measurement_DSD%start_of_ds) order_as_expected = .false.
-    IF ( SPH%Measurement_DSD%start_of_ds .gt. &
-         SPH%Useful_Signal_DSD%start_of_ds) order_as_expected = .false.
+    IF (workaround_pre_5_00) THEN
+       IF ( SPH%Measurement_DSD%start_of_ds .gt. &
+            SPH%Cal_DSD%start_of_ds) order_as_expected = .false.
+    ELSE
+       IF ( SPH%Measurement_DSD%start_of_ds .gt. &
+            SPH%Mie_Core_Params_DSD%start_of_ds) order_as_expected = .false.
+       IF ( SPH%Mie_Core_Params_DSD%start_of_ds .gt. &
+            SPH%Cal_DSD%start_of_ds) order_as_expected = .false.
+    END IF
+
+    IF ( SPH%Cal_DSD%start_of_ds .gt. &
+         SPH%Useful_Signal_DSD%start_of_ds) order_as_expected = .false.    
     IF ( SPH%Useful_Signal_DSD%start_of_ds .gt. &
          SPH%Wind_Velocity_DSD%start_of_ds) order_as_expected = .false.    
        
+    ! these have been checked:
     !     Geolocation_DSD
     !     Product_Conf_Data_DSD
     !     Ground_Wind_Detection_DSD
     !     Measurement_DSD
+    !     Mie_Core_Params_DSD
     !     Cal_DSD
     !     Useful_Signal_DSD
     !     Wind_Velocity_DSD
     
     ! the next 9 datasets are in external files, so their filepointer start
-    ! values cannot be checked
+    ! values cannot be checked:
+    !     Aeolus_Level_1A_Product_DSD
+    !     Aeolus_MRC_DSD
+    !     Aeolus_RRC_DSD
+    !     Aeolus_ZWC_DSD
+    !     Level_1B_Proc_Params_DSD
+    !     Satellite_Characterisation_DSD
+    !     Orbit_Scenario_File_DSD
+    !     Digital_Elevation_Model_DSD
+    !     Geoid_Model_DSD
     
     print *,"-------------------------------------------------"
     IF (order_as_expected) THEN
@@ -1648,20 +1784,40 @@ contains
        distance_check_ok = .false.
     END IF
        
-    DS_distance = SPH%Cal_DSD%start_of_ds - &
-                  SPH%Measurement_DSD%end_of_ds - 1
-    IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Measurement_ADS and the Cal_ADS"
-       print *,"DS_distance = ",DS_distance
-       distance_check_ok = .false.
+    IF (workaround_pre_5_00) THEN
+       DS_distance = SPH%Cal_DSD%start_of_ds - &
+                     SPH%Measurement_DSD%end_of_ds - 1
+       IF ( DS_distance .ne. 0) THEN
+          print *,"WARNING: there seem to be unexpected extra bytes"
+          print *,"between the Measurement_ADS and the Cal_ADS"
+          print *,"DS_distance = ",DS_distance
+          distance_check_ok = .false.
+       END IF
+    ELSE
+       DS_distance = SPH%Mie_Core_Params_DSD%start_of_ds - &
+                     SPH%Measurement_DSD%end_of_ds - 1
+       IF ( DS_distance .ne. 0) THEN
+          print *,"WARNING: there seem to be unexpected extra bytes"
+          print *,"between the Measurement_ADS and the Mie_Core_Params_GADS"
+          print *,"DS_distance = ",DS_distance
+          distance_check_ok = .false.
+       END IF
+
+       DS_distance = SPH%Cal_DSD%start_of_ds - &
+                     SPH%Mie_Core_Params_DSD%end_of_ds - 1
+       IF ( DS_distance .ne. 0) THEN
+          print *,"WARNING: there seem to be unexpected extra bytes"
+          print *,"between the Mie_Core_Params_GADS and the Cal_GADS"
+          print *,"DS_distance = ",DS_distance
+          distance_check_ok = .false.
+       END IF
     END IF
 
     DS_distance = SPH%Useful_Signal_DSD%start_of_ds - &
                   SPH%Cal_DSD%end_of_ds - 1
     IF ( DS_distance .ne. 0) THEN
        print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Cal_ADS and the Useful_Signal_MDS"
+       print *,"between the Cal_GADS and the Useful_Signal_MDS"
        print *,"DS_distance = ",DS_distance
        distance_check_ok = .false.
     END IF
@@ -1675,6 +1831,7 @@ contains
        distance_check_ok = .false.
     END IF
        
+    ! these have been checked:
     !     Geolocation_DSD
     !     Product_Conf_Data_DSD
     !     Ground_Wind_Detection_DSD
@@ -1685,7 +1842,16 @@ contains
     
     ! the next 9 datasets are in external files, so their distance
     ! values have no meaning
-       
+    !     Aeolus_Level_1A_Product_DSD
+    !     Aeolus_MRC_DSD
+    !     Aeolus_RRC_DSD
+    !     Aeolus_ZWC_DSD
+    !     Level_1B_Proc_Params_DSD
+    !     Satellite_Characterisation_DSD
+    !     Orbit_Scenario_File_DSD
+    !     Digital_Elevation_Model_DSD
+    !     Geoid_Model_DSD
+
     IF (distance_check_ok) THEN
        print *,"DS distance check OK"
     ELSE
@@ -1800,10 +1966,44 @@ contains
     character(len=1)           :: exp_ds_type
     integer                    :: AllocStatus
     integer                    :: which_DSD
-    logical                    :: use_dsd_workaround
+    logical                    :: workaround_pre_1_06
+    logical                    :: workaround_1_08
+    logical                    :: workaround_pre_5_00
+    logical                    :: workaround_pre_5_02
 
     ! init
     error_flag = no_error
+
+    workaround_pre_1_06 = .false.
+    IF ( (Software_Version_Major_Number .lt. 1)          .or. &
+         ( (Software_Version_Major_Number .eq. 1) .and. &
+           (Software_Version_Minor_Number .lt. 6)       )     ) THEN
+       workaround_pre_1_06 = .true.
+    END IF
+
+    workaround_1_08 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 8)       ) THEN
+       ! this is a workaround for the xml format change in the DSD's 
+       ! that has been added in version 1.08. This was a mistake
+       ! and has been reverted in L1B v1.09
+       workaround_1_08 = .true.
+    END IF
+
+    workaround_pre_5_00 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_00 = .true.
+    END IF
+
+    workaround_pre_5_02 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_02 = .true.
+    END IF
+    IF (Software_Version_Major_Number .eq. 5) THEN
+       IF (Software_Version_Minor_Number .lt. 2) THEN
+          workaround_pre_5_02 = .true.
+       END IF
+    END IF
 
     IF (.not. associated(L1B_SPH)) THEN
        print *,"ERROR in Get_L1B_SPH_from_xml_tree():"
@@ -1989,19 +2189,29 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Ground_Echo_Bins"
+    if (workaround_pre_5_02) then
+       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Mie_Ground_Echo_Bins"
+    else
+       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Mie_Measurements_Ground_Echo_Detected"
+    end if
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Mie_Ground_Echo_Bins = &
+    L1B_SPH%Num_Mie_Meas_Ground_Echo_Det = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Ground_Echo_Bins"
+    if (workaround_pre_5_02) then
+       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Rayleigh_Ground_Echo_Bins"
+    else
+       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Rayleigh_Measurements_Ground_Echo_Detected"
+    end if
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Rayleigh_Grnd_Echo_Bins = &
+    L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
@@ -2073,16 +2283,6 @@ contains
 
     ! Spare_5: no need to read this one
 
-    use_dsd_workaround = .false.
-    IF ( (Software_Version_Major_Number .eq. 1) .and. &
-         (Software_Version_Minor_Number .eq. 8)       ) THEN
-
-       ! this is a workaround for the xml format change in the DSD's 
-       ! that has been added in version 1.08. This was a mistake
-       ! and has been reverted in L1B v1.09
-       use_dsd_workaround = .true.
-    END IF
-
     which_DSD = 0
     !  #[ DSD 1 Geolocation_DSD
     which_DSD = which_DSD + 1
@@ -2102,7 +2302,7 @@ contains
                                L1B_SPH%Geolocation_DSD,which_DSD,&
                                L1B_DS_Name_Geolocation_ADS, &
                                L1B_DS_Type_Geolocation_ADS, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 2 Product_Conf_Data_DSD
@@ -2123,7 +2323,7 @@ contains
                                L1B_SPH%Product_Conf_Data_DSD,which_DSD,&
                                L1B_DS_Name_Prod_Conf_Data_ADS, &
                                L1B_DS_Type_Prod_Conf_Data_ADS, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 3 Ground_Wind_Detection_DSD
@@ -2144,7 +2344,7 @@ contains
                                L1B_SPH%Ground_Wind_Detection_DSD,which_DSD,&
                                L1B_DS_Name_Ground_Wind_Det_ADS, &
                                L1B_DS_Type_Ground_Wind_Det_ADS, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 4 Measurement_DSD
@@ -2165,10 +2365,37 @@ contains
                                L1B_SPH%Measurement_DSD,which_DSD,&
                                L1B_DS_Name_Measurement_ADS, &
                                L1B_DS_Type_Measurement_ADS, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 5 Cal_DSD
+
+    ! skip this DSD for software versions: "ADM_L1bP/1.04" upto "ADM_L1bP/1.11"
+    IF (.not. workaround_pre_5_00) THEN
+
+       !  #[ DSD 5 Mie_Core_Params_DSD
+       which_DSD = which_DSD + 1
+       IF (.not.associated(L1B_SPH%Mie_Core_Params_DSD)) THEN
+          allocate(L1B_SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
+          
+          call Init_DSD(L1B_SPH%Mie_Core_Params_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
+       
+       ! get the DSD from the xml_tree structure
+       call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                                  L1B_SPH%Mie_Core_Params_DSD,which_DSD,&
+                                  L1B_DS_Name_Mie_Core_Pars_GADS, &
+                                  L1B_DS_Type_Mie_Core_Pars_GADS, &
+                                  error_flag)
+       IF (error_flag .ne. no_error) return
+       !  #]
+    END IF
+
+    !  #[ DSD 5 (or 6) Cal_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Cal_DSD)) THEN
        allocate(L1B_SPH%Cal_DSD,STAT=AllocStatus)
@@ -2186,10 +2413,10 @@ contains
                                L1B_SPH%Cal_DSD,which_DSD,&
                                L1B_DS_Name_Calibr_Char_GADS, &
                                L1B_DS_Type_Calibr_Char_GADS, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 6 Useful_Signal_DSD
+    !  #[ DSD 6 (or 7) Useful_Signal_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Useful_Signal_DSD)) THEN
        allocate(L1B_SPH%Useful_Signal_DSD,STAT=AllocStatus)
@@ -2218,10 +2445,10 @@ contains
                                L1B_SPH%Useful_Signal_DSD,which_DSD,&
                                L1B_DS_Name_Useful_Signal_DSD, &
                                exp_ds_type, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 7 Wind_Velocity_DSD
+    !  #[ DSD 7 (or 8) Wind_Velocity_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Wind_Velocity_DSD)) THEN
        allocate(L1B_SPH%Wind_Velocity_DSD,STAT=AllocStatus)
@@ -2250,10 +2477,10 @@ contains
                                L1B_SPH%Wind_Velocity_DSD,which_DSD,&
                                L1B_DS_Name_Wind_Velocity_MDS, &
                                exp_ds_type, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 8 Aeolus_L1A_Product_DSD
+    !  #[ DSD 8 (or 9) Aeolus_L1A_Product_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Aeolus_L1A_Product_DSD)) THEN
        allocate(L1B_SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
@@ -2271,10 +2498,10 @@ contains
                                L1B_SPH%Aeolus_L1A_Product_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_L1AP, &
                                L1B_DS_Type_Aeolus_L1AP, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 9 Aeolus_MRC_DSD
+    !  #[ DSD 9 (or 10) Aeolus_MRC_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Aeolus_MRC_DSD)) THEN
        allocate(L1B_SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
@@ -2292,10 +2519,10 @@ contains
                                L1B_SPH%Aeolus_MRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_MRC, &
                                L1B_DS_Type_Aeolus_MRC, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 10 Aeolus_RRC_DSD
+    !  #[ DSD 10 (or 11) Aeolus_RRC_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Aeolus_RRC_DSD)) THEN
        allocate(L1B_SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
@@ -2313,10 +2540,10 @@ contains
                                L1B_SPH%Aeolus_RRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_RRC, &
                                L1B_DS_Type_Aeolus_RRC, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 11 Aeolus_ZWC_DSD
+    !  #[ DSD 11 (or 12) Aeolus_ZWC_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Aeolus_ZWC_DSD)) THEN
        allocate(L1B_SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
@@ -2334,10 +2561,10 @@ contains
                                L1B_SPH%Aeolus_ZWC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_ZWC, &
                                L1B_DS_Type_Aeolus_ZWC, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 12 L1B_Proc_Params_DSD
+    !  #[ DSD 12 (or 13) L1B_Proc_Params_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%L1B_Proc_Params_DSD)) THEN
        allocate(L1B_SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
@@ -2355,10 +2582,10 @@ contains
                                L1B_SPH%L1B_Proc_Params_DSD,which_DSD,&
                                L1B_DS_Name_L1B_Proc_Pars, &
                                L1B_DS_Type_L1B_Proc_Pars, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 13 Sat_Characterisation_DSD
+    !  #[ DSD 13 (or 14) Sat_Characterisation_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Sat_Characterisation_DSD)) THEN
        allocate(L1B_SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
@@ -2376,10 +2603,10 @@ contains
                                L1B_SPH%Sat_Characterisation_DSD,which_DSD,&
                                L1B_DS_Name_Sat_Char, &
                                L1B_DS_Type_Sat_Char, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 14 Orbit_Scenario_File_DSD
+    !  #[ DSD 14 (or 15) Orbit_Scenario_File_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Orbit_Scenario_File_DSD)) THEN
        allocate(L1B_SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
@@ -2397,16 +2624,14 @@ contains
                                L1B_SPH%Orbit_Scenario_File_DSD,which_DSD,&
                                L1B_DS_Name_Orbit_Scenario_File, &
                                L1B_DS_Type_Orbit_Scenario_File, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
 
     ! skip this DSD for software versions: "ADM_L1bP/1.04","ADM_L1bP/1.05"
-    IF ( ( (Software_Version_Major_Number .eq. 1) .and. &
-           (Software_Version_Minor_Number .ge. 6)       ) .or. &
-         (Software_Version_Major_Number .gt. 1)                ) THEN
+    IF (.not. workaround_pre_1_06) THEN
        ! this DSD has been added in version 1.06
-       !  #[ DSD 15 Digital_Elevation_Model_DSD
+       !  #[ DSD 15 (or 16) Digital_Elevation_Model_DSD
        which_DSD = which_DSD + 1
        IF (.not.associated(L1B_SPH%Digital_Elevation_Model_DSD)) THEN
        allocate(L1B_SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
@@ -2424,12 +2649,12 @@ contains
                                   L1B_SPH%Digital_Elevation_Model_DSD,which_DSD,&
                                   L1B_DS_Name_DEM, &
                                   L1B_DS_Type_DEM, &
-                                  error_flag, use_dsd_workaround)
+                                  error_flag, workaround_1_08)
        IF (error_flag .ne. no_error) return
        !  #]
     END IF
 
-    !  #[ DSD 16 Geoid_Model_DSD
+    !  #[ DSD 15 (or 16 or 17) Geoid_Model_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L1B_SPH%Geoid_Model_DSD)) THEN
        allocate(L1B_SPH%Geoid_Model_DSD,STAT=AllocStatus)
@@ -2447,14 +2672,13 @@ contains
                                L1B_SPH%Geoid_Model_DSD,which_DSD,&
                                L1B_DS_Name_Geoid_Model, &
                                L1B_DS_Type_Geoid_Model, &
-                               error_flag, use_dsd_workaround)
+                               error_flag, workaround_1_08)
     IF (error_flag .ne. no_error) return
     !  #]
 
     return
 
   end subroutine Get_L1B_SPH_from_xml_tree
-
     !  #]
   !---------------------------------
 end module L1B_SPH

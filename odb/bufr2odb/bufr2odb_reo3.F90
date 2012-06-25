@@ -496,8 +496,6 @@ nrows_errstat=number_of_variables*number_of_levels*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=0
 
-
-
 nrows_sat=number_of_subsets
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
@@ -1016,12 +1014,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 !          Height in aux_1
         body(jobs,j_aux_1)=vals(i_010002)
+        body(jobs,j_nlayer)=k
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_015020+klen)
         errstat(jobs, m_repres_error   ) = -nvind
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
+
 
       if(feedback) then
 
@@ -1131,6 +1131,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 !          Height in aux_1
         body(jobs,j_aux_1)=vals(i_010002)
+        body(jobs,j_nlayer)=k
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_012101+klen)
@@ -1171,12 +1172,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 !          Height in aux_1
         body(jobs,j_aux_1)=vals(i_010002)
+        body(jobs,j_nlayer)=k
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = vals(i_013098+klen)
         errstat(jobs, m_repres_error   ) = -nvind
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
+
 
       case default
 
@@ -1289,7 +1292,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   ENDIF
 
-
   sat(iobs,k_satid           ) = ibst
 
   if(i == 1 ) then
@@ -1301,7 +1303,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     sat(iobs,k_reo3           ) = reo3_offset
     sat(iobs,k_reo3+1         ) = 1
   ENDIF
-
 
 ENDDO   ! 1 to number of subsets
 
@@ -1355,6 +1356,7 @@ ENDWHERE
 
 rc = ODB_put(h, '@reo3', reo3, nrows_reo3, poolno=pool_number)
 deallocate(reo3)
+
 
 rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
 deallocate(bufr)

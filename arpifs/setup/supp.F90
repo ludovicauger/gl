@@ -54,7 +54,8 @@ SUBROUTINE SUPP(CDPATH)
 !        A.Dethof      15-Dec-05   Add Total column GRG fields
 !        S. Serrar    : 05-09-26 total colum CO2 and SF6 for postprocessing
 !        R.Engelen      02-Jun-06   GHG generic fields for TC
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        P. Lopez : 22-Oct-2008 Added ducting diagnostic fields
 !        R. El Khatib   12-Jan-2009 Bugfix on reading the namelist
 !     ------------------------------------------------------------------
 
@@ -95,9 +96,10 @@ USE YOMGRB   , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
  & NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH  ,&
  & NGRBISTL1,NGRBISTL2,NGRBISTL3,NGRBISTL4,     &
  & NGRBASN  ,NGRBRSN  ,NGRBTSN  ,&
- & NGRBCI   ,NGRBSST  ,&
+ & NGRBCI   ,NGRBSST  ,NGRBUCUR ,NGRBVCUR ,&
  & NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,NGRBSTRC ,&
- & NGRBES   ,NGRBSMLT ,NGRB10FG ,NGRBLSPF   
+ & NGRBES   ,NGRBSMLT ,NGRB10FG ,NGRBLSPF, &
+ & NGRBDNDZN, NGRBDNDZA, NGRBDCTB, NGRBTPLB, NGRBTPLT   
 USE YOMMP    , ONLY : NSTROUT  ,NOUTTYPE
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,NPPBUF   ,NPPBUFL  ,&
  & NPPBUFH  ,NPPBUFS  ,NPPBUF2  ,NPPBUFA  ,NPPBUFWRI,&
@@ -147,7 +149,7 @@ DO J=1,JPO3DGG
   M3DGGM(J)  = 0
 ENDDO
 
-NO2DGG = 68
+NO2DGG = 75
 
 M2DGGP(1)  = NGRBBV
 M2DGGP(2)  = NGRBSTL1
@@ -217,6 +219,13 @@ M2DGGP(65) = NGRBES
 M2DGGP(66) = NGRBSMLT
 M2DGGP(67) = NGRB10FG
 M2DGGP(68) = NGRBLSPF
+M2DGGP(69) = NGRBUCUR
+M2DGGP(70) = NGRBVCUR
+M2DGGP(71) = NGRBDNDZN
+M2DGGP(72) = NGRBDNDZA
+M2DGGP(73) = NGRBDCTB
+M2DGGP(74) = NGRBTPLB
+M2DGGP(75) = NGRBTPLT
 
 IO3DSPM=0
 IO3DSPM=IO3DSPM+1
@@ -358,6 +367,9 @@ DO J=1,NO2DGG
      & (IPAR == NGRBFLSR).OR.(IPAR == NGRBTCW ).OR.&
      & (IPAR == NGRBTCWV).OR.(IPAR == NGRBTCLW).OR.&
      & (IPAR == NGRBTCIW).OR.(IPAR == NGRBTCO3).OR.&
+     & (IPAR == NGRBDNDZN).OR.(IPAR == NGRBDNDZA).OR.&
+     & (IPAR == NGRBDCTB).OR.&
+     & (IPAR == NGRBTPLB).OR.(IPAR == NGRBTPLT).OR.&
      & ANY(IPAR == NGRBTCGHG(:)).OR.ANY(IPAR == NGRBTCGRG(:)).OR.&
      & ANY(IPAR == NGRBTCTRAC(:)))    THEN  
     ILAGO = ILAGO+1

@@ -47,9 +47,10 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 !     3/ Deep layer equations according to (Wood and Staniforth, 2003)
 !        for NH model (LRWSDLR=T).
 !        The pressure gradient force term writes:
-!          - (r**2/a**2) (d pre/d presim) grad[gr] - RT grad[pre]/pre
+!          - (r**2/a**2) (d pre/d presim) grad[Gr] - RT grad[pre]/pre
 !        In this case quantities based on hydrostatic pressure now contain
-!         quantities based on "presim", with d(presim)/d(prehyd)=r**2/a**2.
+!         quantities based on "presim",
+!         with d(presim)/d(prehyd)=(r**2/a**2)*(G/g).
 
 !     4/ This new simplified version of GPGRP treats both NH and hydrostatic
 !        models.
@@ -149,6 +150,7 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 !   J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

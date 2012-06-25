@@ -311,20 +311,17 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
                    & transmission_k%tau_surf_acsun(ist,j)                           * &
                    & transmission%tau_ref_surf_acsun(ist,j) 
 
-             aux_k(j) % pfraction_surf=aux_k(j)%pfraction_surf                         + &
-                   & transmission_k%odsun_frac_ac(ist,J)                            * &
-                   & (transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf-1)            - &
-                   & transmission_scatt_ir_stream%opdpacsun(ist,j,levsurf)) 
-
-             transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf-1)=                  &
-                   & transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf-1)           + &
-                   & transmission_k%odsun_frac_ac(ist,J)                            * &
-                   & (aux(prof) % pfraction_surf-1._jprb) 
-
-             transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf)=                    &
-                   & transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf)             + &
-                   & transmission_k%odsun_frac_ac(ist,J)                            * &
-                   & (1._jprb-aux(prof) % pfraction_surf) 
+             if( aux(prof) % pfraction_surf >= 0._jprb ) then
+                od_surf_ac_k(j) = od_surf_ac_k(j) + transmission_k%odsun_frac_ac(ist,J)
+                transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf-1) = &
+              & transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf-1) - &
+              & transmission_k%odsun_frac_ac(ist,J)
+             else
+                od_surf_ac_k(j) = od_surf_ac_k(j) + transmission_k%odsun_frac_ac(ist,J)
+                transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf) = &
+              & transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf) - &
+              & transmission_k%odsun_frac_ac(ist,J)
+             endif
 
              transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf) =                   &
                    & transmission_scatt_ir_stream_k%opdpacsun(ist,j,levsurf)             + &
@@ -353,29 +350,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
 
           od_surf_k(j)=od_surf_k(j)+tausun_surf_k(j)* tausun_ref_surf(j)
 
-          aux_k(j) % pfraction_surf=aux_k(j)%pfraction_surf+od_frac_k(J)              * &
-                 & (odsun_layer(aux(prof) % nearestlev_surf-1,j)                      - &
-                 & odsun_layer(aux(prof) % nearestlev_surf  ,j)) 
+          If( aux(prof) % pfraction_surf >= 0._jprb ) Then
+            od_surf_k(j) = od_surf_k(j) + od_frac_k(J)
+            od_layer_k(levsurf-1,j) = od_layer_k(levsurf-1,j) - od_frac_k(J)
+          Else
+            od_surf_k(j) = od_surf_k(j) + od_frac_k(J)
+            od_layer_k(levsurf,j) = od_layer_k(levsurf,j) - od_frac_k(J)
+          EndIf
 
-          od_layer_k(aux(prof) % nearestlev_surf-1,j)=                                  &
-                 & od_layer_k(aux(prof) % nearestlev_surf-1,j)                        + &
-                 & od_frac_k(J)*(aux(prof) % pfraction_surf-1._jprb)  !!!!!!!!!!!! 
-
-          od_layer_k(aux(prof) % nearestlev_surf  ,j)=                                  &
-                 & od_layer_k(aux(prof) % nearestlev_surf  ,j)                        + &
-                 & od_frac_k(J)*(1._jprb-aux(prof) % pfraction_surf) 
-
-          od_layer_k(aux(prof) % nearestlev_surf,j) =                                   &
-                 & od_layer_k(aux(prof) % nearestlev_surf,j)                          + &
+          od_layer_k(levsurf,j) =                                   &
+                 & od_layer_k(levsurf,j)                          + &
                  & od_surf_k(j) * (1._JPRB - aux(prof) % pfraction_surf ) 
 
-          od_layer_k(aux(prof) % nearestlev_surf-1,j)                                 = &
-                 & od_layer_k(aux(prof) % nearestlev_surf-1,j)                        + &
+          od_layer_k(levsurf-1,j)                                 = &
+                 & od_layer_k(levsurf-1,j)                        + &
                  & od_surf_k(j) * aux(prof) % pfraction_surf 
 
           aux_k(j) % pfraction_surf =aux_k(j) % pfraction_surf + od_surf_k(j)         * &
-                 & (odsun_layer(aux(prof) % nearestlev_surf-1,j)                      - &
-                 & odsun_layer(aux(prof) % nearestlev_surf  ,j) ) 
+                 & (odsun_layer(levsurf-1,j)                      - &
+                 & odsun_layer(levsurf  ,j) ) 
 
           od_surf_k(j) = 0._JPRB
 

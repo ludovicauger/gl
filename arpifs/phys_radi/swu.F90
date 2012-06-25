@@ -48,7 +48,8 @@ SUBROUTINE SWU &
 !        ORIGINAL : 89-07-14
 !        03-03-18   JJMorcrette  security on normalized cloud cover
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!        06-09-09 Y.Seity : add modset from O.Thouron (MesoNH) under NOVLP tests
+!        08-03-27 M.Janiskova : modifications for optimized TL/AD code 
 
 !     ------------------------------------------------------------------
 
@@ -104,6 +105,7 @@ REAL(KIND=JPRB) :: ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)&
 INTEGER(KIND=JPIM) :: JA, JK, JKL, JKLP1, JKP1, JL, JNU
 
 REAL(KIND=JPRB) :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O, ZALPHA1
+REAL(KIND=JPRB) :: ZITAVE, ZIPSOL, ZIWH2O, ZICLEAR, ZICLOUD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "swtt1.intfb.h"
@@ -154,12 +156,14 @@ DO JK = 1 , KLEV
   ZALPHA1=RA1OVLP(KLEV+1-JK)
   
   DO JL = KIDIA,KFDIA
-    ZRTH=(RTH2O/PTAVE(JL,JK))**RTDH2O
-    ZRTU=(RTUMG/PTAVE(JL,JK))**RTDUMG
+    ZITAVE = 1.0_JPRB/PTAVE(JL,JK)
+    ZRTH=(RTH2O*ZITAVE)**RTDH2O
+    ZRTU=(RTUMG*ZITAVE)**RTDUMG
     ZWH2O = MAX (PWV(JL,JKL) , REPSCQ )
 
     ZSIGN(JL) = 100._JPRB * PPMB(JL,JKP1)
-    PDSIG(JL,JK) = (ZSIGO(JL) - ZSIGN(JL))/PPSOL(JL)
+    ZIPSOL = 1.0_JPRB/PPSOL(JL)
+    PDSIG(JL,JK) = (ZSIGO(JL) - ZSIGN(JL))*ZIPSOL
     ZN175(JL) = ZSIGN(JL) ** RPDU1
     ZN190(JL) = ZSIGN(JL) ** RPDH1
     ZDSCO2 = ZO175(JL) - ZN175(JL)
@@ -167,7 +171,8 @@ DO JK = 1 , KLEV
     PUD(JL,1,JK) = RPNH * ZDSH2O * ZWH2O  * ZRTH
     PUD(JL,2,JK) = RPNU * ZDSCO2 * PCARDI * ZRTU
     
-    ZFPPW=1.6078_JPRB*ZWH2O/(1.0_JPRB+0.608_JPRB*ZWH2O)
+    ZIWH2O = 1.0_JPRB/(1.0_JPRB+0.608_JPRB*ZWH2O)
+    ZFPPW=1.6078_JPRB*ZWH2O*ZIWH2O
     PUD(JL,4,JK)=PUD(JL,1,JK)*ZFPPW
     PUD(JL,5,JK)=PUD(JL,1,JK)*(1.0_JPRB-ZFPPW)
     ZUD(JL,1) = ZUD(JL,1) + PUD(JL,1,JK)
@@ -178,9 +183,9 @@ DO JK = 1 , KLEV
 
 !++MODIFCODE
     IF ((NOVLP == 1).OR.(NOVLP==6).OR.(NOVLP==8)) THEN
+      ZICLEAR = 1.0_JPRB/(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))
       ZCLEAR(JL)=ZCLEAR(JL)&
-       & *(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL)))&
-       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
+       & *(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) * ZICLEAR
       ZC1J(JL,JKL)= 1.0_JPRB - ZCLEAR(JL)
       ZCLOUD(JL) = PCLDSW(JL,JKL)
     ELSEIF ((NOVLP == 2).OR.(NOVLP==7)) THEN
@@ -191,10 +196,10 @@ DO JK = 1 , KLEV
       ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
       ZC1J(JL,JKL) = ZCLOUD(JL)
     ELSEIF (NOVLP == 4) THEN
-!** Hogan & Illingworth (2001)      
+!** Hogan & Illingworth (2001) 
+      ZICLEAR = 1.0_JPRB/(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))     
       ZCLEAR(JL)=ZCLEAR(JL)*( &
-       & ZALPHA1*(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) &
-       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC)) &
+       & ZALPHA1*(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) * ZICLEAR &
        & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB-PCLDSW(JL,JKL)) )  
       ZC1J(JL,JKL) = 1.0_JPRB - ZCLEAR(JL) 
       ZCLOUD(JL) = PCLDSW(JL,JKL)
@@ -209,7 +214,8 @@ ENDDO
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF (PCLEAR(JL) < 1.0_JPRB) THEN
-      PCLD(JL,JK)=PCLDSW(JL,JK)/(1.0_JPRB-PCLEAR(JL))
+      ZICLOUD = 1.0_JPRB/(1.0_JPRB-PCLEAR(JL))
+      PCLD(JL,JK)=PCLDSW(JL,JK)*ZICLOUD
     ELSE
       PCLD(JL,JK)=0.0_JPRB
     ENDIF

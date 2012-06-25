@@ -12,6 +12,7 @@ program TestL2B_Geoloc_ADS
   !                             and changed AsciiWrite calls into new style
   !                             print calls
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ modules used
@@ -27,6 +28,7 @@ program TestL2B_Geoloc_ADS
        Write_L2B_Geoloc_ADS, Read_L2B_Geoloc_ADS, &
        GetByteSize_L2B_Geoloc_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
+       Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAl, FAdoxy, SetDateTime
   USE LunManager, only: fileunit_stdout
@@ -52,7 +54,9 @@ program TestL2B_Geoloc_ADS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+  call Init_DirectBinaryIO_module(standalone_version=.true.,&
+                                  FileByteOrder=BigEndian,&
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"Init_DirectBinaryIO_module")
 
@@ -277,5 +281,11 @@ program TestL2B_Geoloc_ADS
   deallocate(test_L2B_Geoloc_ADS)
   print *,"==="
   !  #]
+
+  call Close_DirectBinaryIO_module(standalone_version=.true.,&
+                                   error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_opening_file,"Close_DirectBinaryIO_module")
+
   print *,"done"
 end program TestL2B_Geoloc_ADS

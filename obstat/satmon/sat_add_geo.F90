@@ -50,6 +50,7 @@ PROGRAM sat_add_geo
 !            20080327   Rossana Dragani: add MLS on AURA
 !            20071212   Rossana Dragani: add GOME2 on METOPA
 !            20071114   Niels Bormann: Add PACRARS, DBAMV
+!            20090511   Mohamed DAHOUI: Add SCATT
 !==================================================================================================
 
 ! Modules used:    
@@ -1370,7 +1371,8 @@ IMPLICIT NONE
                 'GOES-10'      ,'GOES-10'   ,& ! 254     GOES
                 'GOES-11'      ,'GOES-11'   ,& ! 255     GOES
                 'GOES-12'      ,'GOES-12'   ,& ! 256     GOES
-                25*'-9'        ,25*'-9'     ,& ! 257-281
+                'GOES-13'      ,'GOES-13'   ,& ! 257     GOES
+                24*'-9'        ,24*'-9'     ,& ! 258-281
                 'TRMM'         ,'TRMM'      ,& ! 282     TRMM
                 18*'-9'        ,18*'-9'     ,& ! 283-300
                 20*'-9'        ,20*'-9'     ,& ! 301-320
@@ -1430,6 +1432,9 @@ IMPLICIT NONE
   IF(      TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'    &
       .OR. TRIM(mode) == 'amv_vd'                                  &
+      .OR. TRIM(mode) == 'scatt_speed' .OR. TRIM(mode) == 'scatt_dir'  &
+      .OR. TRIM(mode) == 'scatt_u'     .OR. TRIM(mode) == 'scatt_v'    &
+      .OR. TRIM(mode) == 'scatt_vd'                                  &
       .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir'  &
       .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'    &
       .OR. TRIM(mode) == 'dbamv_vd' ) THEN
@@ -1440,7 +1445,7 @@ IMPLICIT NONE
 !       nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
 !     ENDIF
       SELECT CASE (satellite)
-      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,255,256,152,513)  ! BUFR-satids
+      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,255,256,257,152,513)  ! BUFR-satids
           WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
       CASE (105,125,145)                              ! IFS-invented satids
         cname_sat = 'GMS-5'

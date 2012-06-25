@@ -20,6 +20,7 @@ SUBROUTINE MWAVE_PUT_TL( PMWAVE_TB_BUF_TL,PMWAVE_OERR_BUF,KMWAVE_BUF)
 
 !     Modifications :
 !     23 April 2008   A. Geer   Extension to multiple sensors
+!     01 Oct   2008   A. Geer   Initialise some more variables here
 
 !     ------------------------------------------------------------------
 
@@ -86,7 +87,8 @@ ALLOCATE(ZMWAVE_OERR(OB_COUNT(MYPROC),NMAX_CHAN))
 ALLOCATE(IMWAVE(OB_COUNT(MYPROC)))
 
 IMWAVE=0
-
+ZMWAVE_TB_TL=0.0_JPRB
+ZMWAVE_OERR=0.0_JPRB
 ! Loop through each satellite in turn
 DO JSAT=1,N_SATSENS
 

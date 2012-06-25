@@ -97,6 +97,8 @@ SAVE
 ! NGRBT    - 130 Temperature
 ! NGRBU    - 131 U-velocity
 ! NGRBV    - 132 V-velocity
+! NGRBUCUR - 131 U-velocity, using (ocean) table 151
+! NGRBVCUR - 132 V-velocity, using (ocean) table 151
 ! NGRBQ    - 133 Specific humidity
 ! NGRBSP   - 134 Surface pressure
 ! NGRBW    - 135 Vertical velocity
@@ -210,8 +212,24 @@ SAVE
 ! NGRBCLWC - 246 Cloud liquid water content
 ! NGRBCIWC - 247 Cloud ice water content
 ! NGRBCC   - 248 Cloud cover
+! NGRBDNDZN - 228015 Minimum refractivity gradient inside trapping layer
+! NGRBDNDZA - 228016 Mean refractivity gradient inside trapping layer
+! NGRBDCTB  - 228017 Duct base height
+! NGRBTPLB  - 228018 Trapping layer base height
+! NGRBTPLT  - 228019 Trapping layer top height
 
-
+!-- ocean fields in Table 151 ---------------------
+! NGRBOCT   - 128 *In situ* ocean temperature
+! NGRBOCS   - 130 salinity
+! NGRBOCU   - 131 zonal velocity U
+! NGRBOCV   - 132 meridional velocity V
+! NGRBOCVVS - 135 viscosity
+! NGRBOCVDF - 136 diffusibity
+! NGRBOCDEP - 137 bathymetry (bottom layer depth)
+! NGRBOCLDP - 176 layer thickness (scalar & vector)
+! NGRBOCLZ  - 213 layer depth
+! NGRBADVT  - 214 correction term for temperature 
+! NGRBADVS  - 215 correction term for salinity
 
 !-- aerosols in Table 210 -------------------------
 ! NGRBAERMR01 - 001 aerosol mixing ratio 1
@@ -488,6 +506,8 @@ INTEGER(KIND=JPIM) :: NGRBZ    = 129
 INTEGER(KIND=JPIM) :: NGRBT    = 130
 INTEGER(KIND=JPIM) :: NGRBU    = 131
 INTEGER(KIND=JPIM) :: NGRBV    = 132
+INTEGER(KIND=JPIM) :: NGRBUCUR = 151131
+INTEGER(KIND=JPIM) :: NGRBVCUR = 151132
 INTEGER(KIND=JPIM) :: NGRBQ    = 133
 INTEGER(KIND=JPIM) :: NGRBSP   = 134
 INTEGER(KIND=JPIM) :: NGRBW    = 135
@@ -608,6 +628,25 @@ INTEGER(KIND=JPIM) :: NGRB253  = 253
 INTEGER(KIND=JPIM) :: NGRB254  = 254
 INTEGER(KIND=JPIM) :: NGRB255  = 255
 
+!-- ducting diagnostics -- Table 228 ---------------
+
+INTEGER(KIND=JPIM) :: NGRBDNDZN = 228015
+INTEGER(KIND=JPIM) :: NGRBDNDZA = 228016
+INTEGER(KIND=JPIM) :: NGRBDCTB  = 228017
+INTEGER(KIND=JPIM) :: NGRBTPLB  = 228018
+INTEGER(KIND=JPIM) :: NGRBTPLT  = 228019
+!-- ocean mixed layer -- Table 151 ----------------
+INTEGER(KIND=JPIM) :: NGRBOCT   = 151128 !98 
+INTEGER(KIND=JPIM) :: NGRBOCS   = 151130 !100 
+INTEGER(KIND=JPIM) :: NGRBOCU   = 151131 !101 
+INTEGER(KIND=JPIM) :: NGRBOCV   = 151132 !102 
+INTEGER(KIND=JPIM) :: NGRBOCVVS = 151135 !105 
+INTEGER(KIND=JPIM) :: NGRBOCVDF = 151136 !106 
+INTEGER(KIND=JPIM) :: NGRBOCDEP = 151137 !107 
+INTEGER(KIND=JPIM) :: NGRBOCLDP = 151176 !108 
+INTEGER(KIND=JPIM) :: NGRBOCLZ  = 151213 !109 
+INTEGER(KIND=JPIM) :: NGRBADVT  = 151214 !110 
+INTEGER(KIND=JPIM) :: NGRBADVS  = 151215 !111
 
 !-- aerosols -- Table 210 --------------------------
 INTEGER(KIND=JPIM) :: NGRBAERMR01=210001
@@ -681,25 +720,23 @@ INTEGER(KIND=JPIM) :: NGRBCH4AG = 210070
 INTEGER(KIND=JPIM) :: NGRBCH4F = 210082
 
 INTEGER(KIND=JPIM) :: NGRBLRCH4 = 210071
+INTEGER(KIND=JPIM) :: NGRBNOXLOG = 210129
 
 !---------------------------------------------------
 
 INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NGRBGHG = (/&
  & 210061, 210062, 210063/)
-INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTRAC = (/&
- & 210181, 210182/)
 
 INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NGRBTCGHG = (/&
  & 210064, 210065, 210066/)
-INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTCTRAC = (/&
- & 210183, 210184/)
 
+INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTRAC
 
+INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTCTRAC
+! = ( / & 210183, 210184/) 
 
-!INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRGSFC = (/&
-! & 210101, 210102, 210103, 210104, 210105/)
+INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTRACSFC
 
-! naj nl ext - values com from namelist YGRG_NL
 INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRG 
 
 INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBTCGRG 

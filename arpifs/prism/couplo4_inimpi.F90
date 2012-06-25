@@ -19,14 +19,7 @@ SUBROUTINE COUPLO4_INIMPI
 
 !     Method:
 !     ------
-
 !       OASIS4 usage is controlled by environment variables
-!    
-!         replace PRISM_DUMMY with PRISM and link & include to OASIS4 libs 
-!         for coupled runs
-
-!         PRISM_DUMMY will call MPL_ABORT if LCOUPLO4_ENV
-
 !     Externals:
 !     ---------
 !       GETENV - Get enviroment variables
@@ -65,7 +58,8 @@ CHARACTER(LEN=128) :: CLOASIS4
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('COUPLO4_INIMPI',0,ZHOOK_HANDLE)
+
+!################  subroutine start ################
 
 ! Get the enviroment variables
 
@@ -94,4 +88,5 @@ IF ( LCOUPLO4_ENV ) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('COUPLO4_INIMPI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COUPLO4_INIMPI',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLO4_INIMPI

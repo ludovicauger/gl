@@ -49,6 +49,8 @@ module L2BC_SPH
   !                           DSDs if they have already been allocated
   !                           inside routine Get_L2BC_SPH_from_xml_tree
   !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !   01-Oct-2008 J. de Kloe  make a number of string truncations 
+  !                           explicit to avoid warnings with gfortran
   !
   !  #] 
   !  #[ Modules used
@@ -3029,7 +3031,7 @@ contains
             trim(L2BCsph_string)//"%Sph_Descriptor",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%SPH_Descriptor = value
+       L2BC_SPH%SPH_Descriptor = value(1:maxlen_SPH_Descriptor)
     END IF
     !  #]
 
@@ -3051,7 +3053,7 @@ contains
             trim(L2BCsph_string)//"%Num_BRC",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_BRC = value
+       L2BC_SPH%Num_BRC = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Intersect_Start_Lat
@@ -3069,7 +3071,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Start_Lat = value
+       L2BC_SPH%Intersect_Start_Lat = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Start_Long
@@ -3087,7 +3089,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Start_Long = value
+       L2BC_SPH%Intersect_Start_Long = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Stop_Lat
@@ -3105,7 +3107,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Stop_Lat = value
+       L2BC_SPH%Intersect_Stop_Lat = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Stop_Long
@@ -3123,7 +3125,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Stop_Long = value
+       L2BC_SPH%Intersect_Stop_Long = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Sat_Track
@@ -3140,7 +3142,7 @@ contains
             trim(L2BCsph_string)//"%Sat_Track",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Sat_Track = value
+       L2BC_SPH%Sat_Track = value(1:maxlen_FAdo36)
     END IF
     !  #]
 
@@ -3162,7 +3164,7 @@ contains
             trim(L2BCsph_string)//"%M_Mie",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%M_Mie = value
+       L2BC_SPH%M_Mie = value(1:maxlen_IntAuc)
     END IF
     !  #]
     !  #[ read M_Rayleigh
@@ -3178,7 +3180,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%M_Rayleigh = value
+       L2BC_SPH%M_Rayleigh = value(1:maxlen_IntAuc)
     END IF
     !  #]
     !  #[ read M_Meas
@@ -3193,7 +3195,7 @@ contains
             trim(L2BCsph_string)//"%M_Meas",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%M_Meas = value
+       L2BC_SPH%M_Meas = value(1:maxlen_IntAuc)
     END IF
     !  #]
     !  #[ read Num_Valid_Mie_Profiles
@@ -3209,7 +3211,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Mie_Profiles = value
+       L2BC_SPH%Num_Valid_Mie_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Rayleigh_Profiles
@@ -3225,7 +3227,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Rayleigh_Profiles = value
+       L2BC_SPH%Num_Valid_Rayleigh_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Clear_Mie_Profiles
@@ -3241,7 +3243,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Clear_Mie_Profiles = value
+       L2BC_SPH%Num_Clear_Mie_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Clear_Rayleigh_Profiles
@@ -3257,7 +3259,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Clear_Rayleigh_Profiles = value
+       L2BC_SPH%Num_Clear_Rayleigh_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Cloud_Mie_Profiles
@@ -3273,7 +3275,7 @@ contains
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Cloud_Mie_Profiles = value
+       L2BC_SPH%Num_Cloud_Mie_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Cloud_Rayleigh_Profiles
@@ -3289,7 +3291,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Cloud_Rayleigh_Profiles = value
+       L2BC_SPH%Num_Cloud_Rayleigh_Profiles = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Mie_Prof_Warm_Pulses
@@ -3305,7 +3307,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Mie_Prof_Warm_Pulses = value
+       L2BC_SPH%Num_Mie_Prof_Warm_Pulses = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Rayleigh_Prof_Warm_Pulses
@@ -3322,7 +3324,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses = value
+       L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Profiles_Surface_Mie
@@ -3338,7 +3340,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Profiles_Surface_Mie = value
+       L2BC_SPH%Num_Profiles_Surface_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Profiles_Surface_Ray
@@ -3354,7 +3356,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Profiles_Surface_Ray = value
+       L2BC_SPH%Num_Profiles_Surface_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Obs_Prof_L1B_Mie
@@ -3370,7 +3372,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie = value
+       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Obs_Prof_L1B_Ray
@@ -3386,7 +3388,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray = value
+       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Meas_Prof_L1B_Mie
@@ -3402,7 +3404,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie = value
+       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Meas_Prof_L1B_Ray
@@ -3418,7 +3420,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray = value
+       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Obs_Bins_L1B_Mie
@@ -3434,7 +3436,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie = value
+       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Obs_Bins_L1B_Ray
@@ -3450,7 +3452,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray = value
+       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Meas_Bins_L1B_Mie
@@ -3466,7 +3468,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie = value
+       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Meas_Bins_L1B_Ray
@@ -3482,7 +3484,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray = value
+       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Prof_L1B_Mie
@@ -3498,7 +3500,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie = value
+       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Prof_L1B_Ray
@@ -3514,7 +3516,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray = value
+       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Prof_L2B_Mie
@@ -3530,7 +3532,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie = value
+       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Prof_L2B_Ray
@@ -3546,7 +3548,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray = value
+       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Bins_L1B_Mie
@@ -3562,7 +3564,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie = value
+       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Bins_L1B_Ray
@@ -3578,7 +3580,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray = value
+       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Bins_L2B_Mie
@@ -3594,7 +3596,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie = value
+       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Invalid_Meas_Bins_L2B_Ray
@@ -3610,7 +3612,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray = value
+       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
 
@@ -3633,7 +3635,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_L2B_Mie = value
+       L2BC_SPH%Num_Valid_Obs_L2B_Mie = value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Num_Valid_Obs_L2B_Ray
@@ -3649,7 +3651,7 @@ contains
             error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_L2B_Ray = value
+       L2BC_SPH%Num_Valid_Obs_L2B_Ray = value(1:maxlen_IntAus)
     END IF
     !  #]
 
@@ -3667,7 +3669,7 @@ contains
                error_flag, CompareAsInteger=.true.)
           IF (error_flag .ne. no_error) goto 998
        ELSE
-          L2BC_SPH%Num_Invalid_Obs_L2C_Mie = value
+          L2BC_SPH%Num_Invalid_Obs_L2C_Mie = value(1:maxlen_IntAus)
        END IF
        !  #]
        !  #[ read Num_Invalid_Obs_L2C_Ray
@@ -3683,7 +3685,7 @@ contains
                error_flag, CompareAsInteger=.true.)
           IF (error_flag .ne. no_error) goto 998
        ELSE
-          L2BC_SPH%Num_Invalid_Obs_L2C_Ray = value
+          L2BC_SPH%Num_Invalid_Obs_L2C_Ray = value(1:maxlen_IntAus)
        END IF
        !  #]
     END IF

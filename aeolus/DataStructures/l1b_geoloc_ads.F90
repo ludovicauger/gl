@@ -22,6 +22,10 @@ module L1B_Geoloc_ADS
   !      03-Jan-2008 J. de Kloe added nullify statements to make the code
   !                             more robust
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      25-Sep-2008 J. de Kloe adapted to L1B v1.11
+  !      07-Nov-2008 J. de Kloe rename Geoid_Separation_of_Height_Bin to 
+  !                             Geoid_Separation to be follow what is used 
+  !                             in the L1B IODD, v5.0
   !
   !  #]
   !  #[ Modules used
@@ -32,7 +36,8 @@ module L1B_Geoloc_ADS
                               read_DateTime_from_bin_file, &
                               read_IntAl_from_bin_file, IntAl, missing_indicator_IntAl, &
                               read_IntAs_from_bin_file, IntAs, missing_indicator_IntAs, &
-                              read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
+                              read_IntAus_from_bin_file,IntAus,missing_indicator_IntAus, &
+                              read_FAdoxy_from_bin_file,FAdoxy,missing_indicator_FAdoxy, &
                               int2txt, maxlen_DateTime_KVT
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
   USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
@@ -40,7 +45,7 @@ module L1B_Geoloc_ADS
   !  #[ type definitions
   implicit none
 
-  TYPE AOCS_type ! see sec. 5.3.1, table 5-4, of L1B_iodd 
+  TYPE Obs_AOCS_type ! see sec. 5.3.1, table 5-7, of L1B_iodd v3.6
      type(DateTimeType) :: obs_centroid_datetime ! UTC
      real(FAdoxy)       :: X_Position        ! m
      real(FAdoxy)       :: Y_Position        ! m
@@ -52,150 +57,146 @@ module L1B_Geoloc_ADS
      real(FAdoxy)       :: Pitch_Angle       ! deg
      real(FAdoxy)       :: Yaw_Angle         ! deg
      ! spare 8 bytes
-  END TYPE AOCS_type
+  END TYPE Obs_AOCS_type
 
-! Poli: took the following type as a baseline for deriving
-!  Rangebin_Obs_Geoloc_type and Rangebin_Meas_Geoloc_type,
-!  both needed in DLR IODD IODD-L1B.2031105
-!  TYPE Rangebin_Geoloc_type ! see sec. 5.3.1,tables 5-10/5-11/5-13, of L1B_iodd
-!     !
-!     ! Add items from AE.TN.DLR.IODD-L1B.050705, Tables 2-10/2-11/2-12/2-13.
-!     !
-!     integer(i4_) :: lon_of_height_bin ! 10^-6 deg E
-!     integer(i4_) :: lat_of_height_bin ! 10^-6 deg N
-!     real(r8_)    :: alt_of_height_bin ! m
-!     real(r8_)    :: topoc_azim_of_height_bin ! deg
-!     real(r8_)    :: topoc_elev_of_height_bin ! deg
-!     real(r8_)    :: tgt_ht_los_intersec_height_bin ! in metres?
-!     real(r8_)    :: satellite_range_of_height_bin ! m
-!  END TYPE Rangebin_Geoloc_type
+  TYPE Meas_AOCS_type ! see sec. 5.3.1, table and 5-9, of L1B_iodd v3.6
+     type(DateTimeType) :: meas_centroid_datetime ! UTC
+     real(FAdoxy)       :: X_Position        ! m
+     real(FAdoxy)       :: Y_Position        ! m
+     real(FAdoxy)       :: Z_Position        ! m
+     real(FAdoxy)       :: X_Velocity        ! m/s
+     real(FAdoxy)       :: Y_Velocity        ! m/s
+     real(FAdoxy)       :: Z_Velocity        ! m/s
+     real(FAdoxy)       :: Roll_Angle        ! deg
+     real(FAdoxy)       :: Pitch_Angle       ! deg
+     real(FAdoxy)       :: Yaw_Angle         ! deg
+     ! spare 8 bytes
+  END TYPE Meas_AOCS_type
 
-  TYPE Rangebin_Obs_Geoloc_type
+  TYPE Rangebin_Obs_Geoloc_type ! see sec. 5.3.1, table 5-17, of L1B_iodd v3.6
      integer(IntAl) :: lon_of_height_bin ! 10^-6 deg E
      integer(IntAl) :: lat_of_height_bin ! 10^-6 deg N
      real(FAdoxy)   :: alt_of_height_bin ! m
      real(FAdoxy)   :: topoc_azim_of_height_bin ! deg
      real(FAdoxy)   :: topoc_elev_of_height_bin ! deg
-     integer(IntAs) :: Target_to_Sun_Visib_Flag
+     integer(IntAs) :: Target_to_Sun_Visib_Flag ! +1 if sun center visible, -1 if not visible
      real(FAdoxy)   :: satellite_range_of_height_bin ! m
   END TYPE Rangebin_Obs_Geoloc_type
 
-  TYPE Rangebin_Meas_Geoloc_type
+  ! introduced in files of L1B v.1.11, see sec. 5.3.1, table 5-19, of L1B_iodd v3.6
+  TYPE Geoloc_of_DEM_Intersect_type
+     integer(IntAl) :: lat_of_DEM_intersection     ! 10^-6 deg N
+     integer(IntAl) :: lon_of_DEM_intersection     ! 10^-6 deg E
+     real(FAdoxy)   :: alt_of_DEM_intersection     ! m
+     integer(IntAl) :: arg_of_lat_DEM_intersection ! 10^-6 deg N, w.r.t. ANX
+  END TYPE Geoloc_of_DEM_Intersect_type
+
+  TYPE Rangebin_Meas_Geoloc_type ! see sec. 5.3.1, table 5-27, of L1B_iodd v3.6
      integer(IntAl) :: lon_of_height_bin ! 10^-6 deg E
      integer(IntAl) :: lat_of_height_bin ! 10^-6 deg N
      real(FAdoxy)   :: alt_of_height_bin ! m
   END TYPE Rangebin_Meas_Geoloc_type
 
-! Poli: took the following type as a baseline for deriving
-!  Obs_Geolocation_type and Meas_Geolocation_type,
-!  both needed in DLR IODD IODD-L1B.2031105
-!  TYPE Geolocation_type ! see sec. 5.3.1, table 5-7 and 5-9, of L1B_iodd
-!     ! values valid for the lower edge of the rangebin,
-!     ! except for the 1st element, which gives the values for the
-!     ! upper edge of the the top most rangebin
-!     !
-!     ! Add geoid (AE.TN.DLR.IODD-L1B.050705, Table 2-7).
-!     !
-!     TYPE(Rangebin_Geoloc_type),dimension(:),pointer:: Mie_Rangebin_Geoloc
-!     TYPE(Rangebin_Geoloc_type),dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
-!     ! then 5 items (32 bytes) for the DEM geolocation : see table 5-14
-!     integer(i4_) :: lat_of_DEM_intersection ! 10^-6 deg N
-!     integer(i4_) :: lon_of_DEM_intersection ! 10^-6 deg E
-!     real(r8_)    :: alt_of_DEM_intersection ! m
-!     real(r8_)    :: topoc_azim_of_DEM_intersection ! deg
-!     real(r8_)    :: topoc_elev_of_DEM_intersection ! deg
-!     ! then the final 8 byte element from table 5-7 and 5-9
-!     real(r8_)    :: Line_of_Sight_Velocity  ! m/s
-!     real(r8_)    :: Geoid_Separation_of_Height_Bin  ! m
-!     ! spare: 8 bytes
-!     !               1234567890123456789012345678901
-!  END TYPE Geolocation_type
-
-  TYPE Obs_Geolocation_type
+  TYPE Obs_Geolocation_type ! see sec. 5.3.1, table 5-11, of L1B_iodd v3.6
      TYPE(Rangebin_Obs_Geoloc_type),dimension(:),pointer:: Mie_Rangebin_Geoloc
      TYPE(Rangebin_Obs_Geoloc_type),dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
+     !
+     ! in files of L1B version 1.10 and before these 3 elements occur
      integer(IntAl) :: lat_of_DEM_intersection ! 10^-6 deg N
      integer(IntAl) :: lon_of_DEM_intersection ! 10^-6 deg E
      real(FAdoxy)   :: alt_of_DEM_intersection ! m
+     !
+     ! in files of L1B version 1.11 and above, this is replaced by 
+     ! the following type (holding 4 elements)
+     TYPE(Geoloc_of_DEM_Intersect_type) :: Geoloc_of_DEM_Intersection
+     !
      real(FAdoxy)   :: Line_of_Sight_Velocity  ! m/s
-     real(FAdoxy)   :: Geoid_Separation_of_Height_Bin  ! m
+     real(FAdoxy)   :: Geoid_Separation        ! m
      ! spare: 8 bytes 
   END TYPE Obs_Geolocation_type
 
-  TYPE Meas_Geolocation_type
+  TYPE Meas_Geolocation_type  ! see sec. 5.3.1, table 5-21, of L1B_iodd v3.6
      TYPE(Rangebin_Meas_Geoloc_type),dimension(:),pointer:: Mie_Rangebin_Geoloc
      TYPE(Rangebin_Meas_Geoloc_type),dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
+     !
+     ! in files of L1B version 1.10 and before these 3 elements occur
      integer(IntAl) :: lat_of_DEM_intersection ! 10^-6 deg N
      integer(IntAl) :: lon_of_DEM_intersection ! 10^-6 deg E
      real(FAdoxy)   :: alt_of_DEM_intersection ! m
+     !
+     ! in files of L1B version 1.11 and above, this is replaced by 
+     ! the following type (holding 4 elements)
+     TYPE(Geoloc_of_DEM_Intersect_type) :: Geoloc_of_DEM_Intersection
+     !
      real(FAdoxy)   :: AOCS_LOS_Velocity  ! m/s
      ! spare: 8 bytes 
   END TYPE Meas_Geolocation_type
 
-  TYPE L1B_Geoloc_ADS_type ! see sec. 5.3.1, table 5-3, of L1B_iodd 
-     type(DateTimeType)                     :: start_of_obs_datetime ! UTC
-     TYPE(AOCS_type)                        :: Obs_AOCS
-     TYPE(AOCS_type), dimension(:), pointer :: Meas_AOCS
+  TYPE L1B_Geoloc_ADS_type ! see sec. 5.3.1, table 5-5, of L1B_iodd v3.6
+     type(DateTimeType)                          :: start_of_obs_datetime ! UTC
+     integer(IntAus)                             :: Raw_Instrument_Function
+     TYPE(Obs_AOCS_type)                         :: Obs_AOCS
+     TYPE(Meas_AOCS_type), dimension(:), pointer :: Meas_AOCS
      TYPE(Obs_Geolocation_type)                         :: Obs_Geoloc
      TYPE(Meas_Geolocation_type), dimension(:), pointer :: Meas_Geoloc
   END TYPE L1B_Geoloc_ADS_type
   !  #]
 contains
   !---------------------------------------------------------------------
-  subroutine Init_AOCS(AOCS)
+  subroutine Init_Obs_AOCS(Obs_AOCS)
     !  #[
-    TYPE(AOCS_type), intent(out) :: AOCS
+    TYPE(Obs_AOCS_type), intent(out) :: Obs_AOCS
 
-    call InitDateTime(AOCS%obs_centroid_datetime)
-    AOCS%X_Position  = missing_indicator_FAdoxy
-    AOCS%Y_Position  = missing_indicator_FAdoxy
-    AOCS%Z_Position  = missing_indicator_FAdoxy
-    AOCS%X_Velocity  = missing_indicator_FAdoxy
-    AOCS%Y_Velocity  = missing_indicator_FAdoxy
-    AOCS%Z_Velocity  = missing_indicator_FAdoxy
-    AOCS%Roll_Angle  = missing_indicator_FAdoxy
-    AOCS%Pitch_Angle = missing_indicator_FAdoxy
-    AOCS%Yaw_Angle   = missing_indicator_FAdoxy
+    call InitDateTime(Obs_AOCS%obs_centroid_datetime)
+    Obs_AOCS%X_Position  = missing_indicator_FAdoxy
+    Obs_AOCS%Y_Position  = missing_indicator_FAdoxy
+    Obs_AOCS%Z_Position  = missing_indicator_FAdoxy
+    Obs_AOCS%X_Velocity  = missing_indicator_FAdoxy
+    Obs_AOCS%Y_Velocity  = missing_indicator_FAdoxy
+    Obs_AOCS%Z_Velocity  = missing_indicator_FAdoxy
+    Obs_AOCS%Roll_Angle  = missing_indicator_FAdoxy
+    Obs_AOCS%Pitch_Angle = missing_indicator_FAdoxy
+    Obs_AOCS%Yaw_Angle   = missing_indicator_FAdoxy
 
-  end subroutine Init_AOCS
+  end subroutine Init_Obs_AOCS
     !  #]
-  subroutine Print_AOCS(AOCS)
+  subroutine Print_Obs_AOCS(Obs_AOCS)
     !  #[
-    TYPE(AOCS_type), intent(in) :: AOCS
+    TYPE(Obs_AOCS_type), intent(in) :: Obs_AOCS
 
     ! local variables
     character(len=13) :: txt
 
     ! print the date and time
     print *,"...%obs_centroid_datetime: ",&
-         Construct_KVT_DateTime(AOCS%obs_centroid_datetime)
+         Construct_KVT_DateTime(Obs_AOCS%obs_centroid_datetime)
 
-    txt = real2txt(AOCS%X_position)
+    txt = real2txt(Obs_AOCS%X_position)
     print *,"...%X_Position  = ",txt
-    txt = real2txt(AOCS%Y_position)
+    txt = real2txt(Obs_AOCS%Y_position)
     print *,"...%Y_Position  = ",txt
-    txt = real2txt(AOCS%Z_position)
+    txt = real2txt(Obs_AOCS%Z_position)
     print *,"...%Z_Position  = ",txt
-    txt = real2txt(AOCS%X_Velocity)
+    txt = real2txt(Obs_AOCS%X_Velocity)
     print *,"...%X_Velocity  = ",txt
-    txt = real2txt(AOCS%Y_Velocity)
+    txt = real2txt(Obs_AOCS%Y_Velocity)
     print *,"...%Y_Velocity  = ",txt
-    txt = real2txt(AOCS%Z_Velocity)
+    txt = real2txt(Obs_AOCS%Z_Velocity)
     print *,"...%Z_Velocity  = ",txt
-    txt = real2txt(AOCS%Roll_Angle)
+    txt = real2txt(Obs_AOCS%Roll_Angle)
     print *,"...%Roll_Angle  = ",txt
-    txt = real2txt(AOCS%Pitch_Angle)
+    txt = real2txt(Obs_AOCS%Pitch_Angle)
     print *,"...%Pitch_Angle = ",txt
-    txt = real2txt(AOCS%Yaw_Angle)
+    txt = real2txt(Obs_AOCS%Yaw_Angle)
     print *,"...%Yaw_Angle   = ",txt
 
-  end subroutine Print_AOCS
+  end subroutine Print_Obs_AOCS
     !  #]
-  subroutine Read_AOCS(fileunit,AOCS,error_flag)
+  subroutine Read_Obs_AOCS(fileunit,Obs_AOCS,error_flag)
     !  #[
-    integer,         intent(in)  :: fileunit     ! input
-    TYPE(AOCS_type), intent(out) :: AOCS         ! result
-    integer,         intent(out) :: error_flag   ! result
+    integer,             intent(in)  :: fileunit     ! input
+    TYPE(Obs_AOCS_type), intent(out) :: Obs_AOCS     ! result
+    integer,             intent(out) :: error_flag   ! result
 
     ! local variables
     real(FAdoxy)         :: value_FAdoxy
@@ -204,59 +205,176 @@ contains
 
     ! read the 12 byte datetime field
     call read_DateTime_from_bin_file(fileunit,&
-         AOCS%obs_centroid_datetime,error_flag)
+         Obs_AOCS%obs_centroid_datetime,error_flag)
 
     ! read X_Position
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%X_Position = value_FAdoxy
+    Obs_AOCS%X_Position = value_FAdoxy
 
     ! read Y_Position
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Y_Position = value_FAdoxy
+    Obs_AOCS%Y_Position = value_FAdoxy
 
     ! read Z_Position
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Z_Position = value_FAdoxy
+    Obs_AOCS%Z_Position = value_FAdoxy
 
     ! read X_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%X_Velocity = value_FAdoxy
+    Obs_AOCS%X_Velocity = value_FAdoxy
 
     ! read Y_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Y_Velocity = value_FAdoxy
+    Obs_AOCS%Y_Velocity = value_FAdoxy
 
     ! read Z_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Z_Velocity = value_FAdoxy
+    Obs_AOCS%Z_Velocity = value_FAdoxy
 
     ! read Roll_Angle
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Roll_Angle = value_FAdoxy
+    Obs_AOCS%Roll_Angle = value_FAdoxy
 
     ! read Pitch_Angle
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Pitch_Angle = value_FAdoxy
+    Obs_AOCS%Pitch_Angle = value_FAdoxy
 
     ! read Yaw_Angle
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    AOCS%Yaw_Angle = value_FAdoxy
+    Obs_AOCS%Yaw_Angle = value_FAdoxy
 
     ! skip the 8 byte spare
     ! to be replaced by a call to: read_zero_bytes_bin_file
     call AdvanceFilePointer(fileunit,8_i8_,error_flag)
     IF (error_flag .ne. no_error) return
 
-  end subroutine Read_AOCS
+  end subroutine Read_Obs_AOCS
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_Meas_AOCS(Meas_AOCS)
+    !  #[
+    TYPE(Meas_AOCS_type), intent(out) :: Meas_AOCS
+
+    call InitDateTime(Meas_AOCS%meas_centroid_datetime)
+    Meas_AOCS%X_Position  = missing_indicator_FAdoxy
+    Meas_AOCS%Y_Position  = missing_indicator_FAdoxy
+    Meas_AOCS%Z_Position  = missing_indicator_FAdoxy
+    Meas_AOCS%X_Velocity  = missing_indicator_FAdoxy
+    Meas_AOCS%Y_Velocity  = missing_indicator_FAdoxy
+    Meas_AOCS%Z_Velocity  = missing_indicator_FAdoxy
+    Meas_AOCS%Roll_Angle  = missing_indicator_FAdoxy
+    Meas_AOCS%Pitch_Angle = missing_indicator_FAdoxy
+    Meas_AOCS%Yaw_Angle   = missing_indicator_FAdoxy
+
+  end subroutine Init_Meas_AOCS
+    !  #]
+  subroutine Print_Meas_AOCS(Meas_AOCS)
+    !  #[
+    TYPE(Meas_AOCS_type), intent(in) :: Meas_AOCS
+
+    ! local variables
+    character(len=13) :: txt
+
+    ! print the date and time
+    print *,"...%meas_centroid_datetime: ",&
+         Construct_KVT_DateTime(Meas_AOCS%meas_centroid_datetime)
+
+    txt = real2txt(Meas_AOCS%X_position)
+    print *,"...%X_Position  = ",txt
+    txt = real2txt(Meas_AOCS%Y_position)
+    print *,"...%Y_Position  = ",txt
+    txt = real2txt(Meas_AOCS%Z_position)
+    print *,"...%Z_Position  = ",txt
+    txt = real2txt(Meas_AOCS%X_Velocity)
+    print *,"...%X_Velocity  = ",txt
+    txt = real2txt(Meas_AOCS%Y_Velocity)
+    print *,"...%Y_Velocity  = ",txt
+    txt = real2txt(Meas_AOCS%Z_Velocity)
+    print *,"...%Z_Velocity  = ",txt
+    txt = real2txt(Meas_AOCS%Roll_Angle)
+    print *,"...%Roll_Angle  = ",txt
+    txt = real2txt(Meas_AOCS%Pitch_Angle)
+    print *,"...%Pitch_Angle = ",txt
+    txt = real2txt(Meas_AOCS%Yaw_Angle)
+    print *,"...%Yaw_Angle   = ",txt
+
+  end subroutine Print_Meas_AOCS
+    !  #]
+  subroutine Read_Meas_AOCS(fileunit,Meas_AOCS,error_flag)
+    !  #[
+    integer,             intent(in)  :: fileunit     ! input
+    TYPE(Meas_AOCS_type), intent(out) :: Meas_AOCS     ! result
+    integer,             intent(out) :: error_flag   ! result
+
+    ! local variables
+    real(FAdoxy)         :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! read the 12 byte datetime field
+    call read_DateTime_from_bin_file(fileunit,&
+         Meas_AOCS%meas_centroid_datetime,error_flag)
+
+    ! read X_Position
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%X_Position = value_FAdoxy
+
+    ! read Y_Position
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Y_Position = value_FAdoxy
+
+    ! read Z_Position
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Z_Position = value_FAdoxy
+
+    ! read X_Velocity
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%X_Velocity = value_FAdoxy
+
+    ! read Y_Velocity
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Y_Velocity = value_FAdoxy
+
+    ! read Z_Velocity
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Z_Velocity = value_FAdoxy
+
+    ! read Roll_Angle
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Roll_Angle = value_FAdoxy
+
+    ! read Pitch_Angle
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Pitch_Angle = value_FAdoxy
+
+    ! read Yaw_Angle
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Meas_AOCS%Yaw_Angle = value_FAdoxy
+
+    ! skip the 8 byte spare
+    ! to be replaced by a call to: read_zero_bytes_bin_file
+    call AdvanceFilePointer(fileunit,8_i8_,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Read_Meas_AOCS
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_Rangebin_Obs_Geoloc(Rangebin_Obs_Geoloc)
@@ -296,9 +414,7 @@ contains
     txt = real2txt(Rangebin_Obs_Geoloc%topoc_elev_of_height_bin)
     print *,"...%topoc_elev_of_height_bin       = ",txt
 
-!    txt = real2txt(Rangebin_Geoloc%tgt_ht_los_intersec_height_bin)
-!    print *,"...%tgt_ht_los_intersec_height_bin = ",txt
-
+    ! note this one means: +1 if sun center visible, -1 if not visible
     txt = int2txt(Rangebin_Obs_Geoloc%Target_to_Sun_Visib_Flag)
     print *,"...%Target_to_Sun_Visib_Flag       = ",txt
 
@@ -345,12 +461,6 @@ contains
     IF (error_flag .ne. no_error) return
     Rangebin_Geoloc%topoc_elev_of_height_bin = value_FAdoxy
 
-! Poli: removed in DLR IODD IODD-L1B.231105
-!    ! read tgt_ht_los_intersec_of_height_bin
-!    call read_real8_from_bin_file(fileunit,value_FAdoxy,error_flag)
-!    IF (error_flag .ne. no_error) return
-!    Rangebin_Geoloc%tgt_ht_los_intersec_height_bin = value_FAdoxy
-! Poli: new in DLR IODD IODD-L1B.231105
     ! read Target_to_Sun_Visibility_Flag
     call read_IntAs_from_bin_file(fileunit, value_IntAs, error_flag)
     IF (error_flag .ne. no_error) return
@@ -362,6 +472,73 @@ contains
     Rangebin_Geoloc%satellite_range_of_height_bin = value_FAdoxy
 
   end subroutine Read_Rangebin_Obs_Geoloc
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_Geoloc_of_DEM_Intersect(Geoloc_of_DEM_Intersect)
+    !  #[
+    TYPE(Geoloc_of_DEM_Intersect_type), intent(out) :: Geoloc_of_DEM_Intersect
+
+    Geoloc_of_DEM_Intersect%lat_of_DEM_intersection     = missing_indicator_IntAl
+    Geoloc_of_DEM_Intersect%lon_of_DEM_intersection     = missing_indicator_IntAl
+    Geoloc_of_DEM_Intersect%alt_of_DEM_intersection     = missing_indicator_FAdoxy
+    Geoloc_of_DEM_Intersect%arg_of_lat_DEM_intersection = missing_indicator_IntAl
+
+  end subroutine Init_Geoloc_of_DEM_Intersect
+    !  #]
+  subroutine Print_Geoloc_of_DEM_Intersect(Geoloc_of_DEM_Intersect)
+    !  #[
+    TYPE(Geoloc_of_DEM_Intersect_type), intent(in) :: Geoloc_of_DEM_Intersect
+
+    ! local variables
+    character(len=13) :: txt
+
+    txt=int2txt(Geoloc_of_DEM_Intersect%lat_of_DEM_intersection)
+    print *,"...%Geoloc_of_DEM_Intersect%lat_of_DEM_intersection = ",txt," *10^-6 deg"
+
+    txt=int2txt(Geoloc_of_DEM_Intersect%lon_of_DEM_intersection)
+    print *,"...%Geoloc_of_DEM_Intersect%lon_of_DEM_intersection = ",txt," *10^-6 deg"
+
+    txt = real2txt(Geoloc_of_DEM_Intersect%alt_of_DEM_intersection)
+    print *,"...%Geoloc_of_DEM_Intersect%alt_of_DEM_intersection = ",txt," m"
+
+    txt=int2txt(Geoloc_of_DEM_Intersect%arg_of_lat_DEM_intersection)
+    print *,"...%Geoloc_of_DEM_Intersect%arg_of_lat_DEM_intersection = ",txt," *10^-6 deg N"
+
+  end subroutine Print_Geoloc_of_DEM_Intersect
+    !  #]
+  subroutine Read_Geoloc_of_DEM_Intersect(fileunit,Geoloc_of_DEM_Intersect,error_flag)
+    !  #[
+    integer,                            intent(in)  :: fileunit        ! input
+    TYPE(Geoloc_of_DEM_Intersect_type), intent(out) :: Geoloc_of_DEM_Intersect ! result
+    integer,                            intent(out) :: error_flag      ! result
+    
+    ! local variables
+    integer(IntAl) :: value_IntAl
+    real(FAdoxy)   :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! read lat of DEM intersection
+    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
+    Geoloc_of_DEM_Intersect%lat_of_DEM_intersection = value_IntAl
+
+    ! read lon of DEM intersection
+    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
+    Geoloc_of_DEM_Intersect%lon_of_DEM_intersection = value_IntAl
+
+    ! read alt of DEM intersection
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Geoloc_of_DEM_Intersect%alt_of_DEM_intersection = value_FAdoxy
+
+    ! read arg of lat of DEM intersection
+    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
+    Geoloc_of_DEM_Intersect%arg_of_lat_DEM_intersection = value_IntAl
+
+  end subroutine Read_Geoloc_of_DEM_Intersect
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_Rangebin_Meas_Geoloc(Rangebin_Meas_Geoloc)
@@ -459,13 +636,16 @@ contains
        END DO
     END IF
 
+    ! only used for file versions 1.10 and before
     Obs_Geoloc%lat_of_DEM_intersection        = missing_indicator_IntAl
     Obs_Geoloc%lon_of_DEM_intersection        = missing_indicator_IntAl
     Obs_Geoloc%alt_of_DEM_intersection        = missing_indicator_FAdoxy
-!    Obs_Geoloc%topoc_azim_of_DEM_intersection = missing_indicator_FAdoxy
-!    Obs_Geoloc%topoc_elev_of_DEM_intersection = missing_indicator_FAdoxy
-    Obs_Geoloc%Line_of_Sight_Velocity         = missing_indicator_FAdoxy
-    Obs_Geoloc%Geoid_Separation_of_Height_Bin = missing_indicator_FAdoxy
+
+    ! only used for file versions 1.11 and later
+    call Init_Geoloc_of_DEM_Intersect(Obs_Geoloc%Geoloc_of_DEM_Intersection)
+
+    Obs_Geoloc%Line_of_Sight_Velocity = missing_indicator_FAdoxy
+    Obs_Geoloc%Geoid_Separation       = missing_indicator_FAdoxy
 
   end subroutine Init_Obs_Geolocation
     !  #]
@@ -485,9 +665,10 @@ contains
 
   end subroutine Delete_Obs_Geolocation
     !  #]
-  subroutine Print_Obs_Geolocation(Obs_Geoloc)
+  subroutine Print_Obs_Geolocation(Obs_Geoloc, workaround_pre_1_11)
     !  #[
     TYPE(Obs_Geolocation_type), intent(in) :: Obs_Geoloc
+    logical,                    intent(in) :: workaround_pre_1_11
 
     ! local variable
     integer           :: s, r
@@ -519,31 +700,37 @@ contains
        print *,"...%Rayleigh_Rangebin_Geoloc(:) [not associated]"
     END IF
 
-    txt = int2txt(Obs_Geoloc%lat_of_DEM_intersection)
-    print *,"...%lat_of_DEM_intersection        = ",txt," *10^-6 deg"
-    txt = int2txt(Obs_Geoloc%lon_of_DEM_intersection)
-    print *,"...%lon_of_DEM_intersection        = ",txt," *10^-6 deg"
-    txt = real2txt(Obs_Geoloc%alt_of_DEM_intersection)
-    print *,"...%alt_of_DEM_intersection        = ",txt
-!    txt = real2txt(Obs_Geoloc%topoc_azim_of_DEM_intersection)
-!    print *,"...%topoc_azim_of_DEM_intersection = ",txt
-!    txt = real2txt(Obs_Geoloc%topoc_elev_of_DEM_intersection)
-!    print *,"...%topoc_elev_of_DEM_intersection = ",txt
+    if (workaround_pre_1_11) then
+       ! only used for file versions 1.10 and before
+       txt = int2txt(Obs_Geoloc%lat_of_DEM_intersection)
+       print *,"...%lat_of_DEM_intersection        = ",txt," *10^-6 deg"
+       txt = int2txt(Obs_Geoloc%lon_of_DEM_intersection)
+       print *,"...%lon_of_DEM_intersection        = ",txt," *10^-6 deg"
+       txt = real2txt(Obs_Geoloc%alt_of_DEM_intersection)
+       print *,"...%alt_of_DEM_intersection        = ",txt
+    else
+       ! only used for file versions 1.11 and later
+       call Print_Geoloc_of_DEM_Intersect(&
+                    Obs_Geoloc%Geoloc_of_DEM_Intersection)
+    end if
+
     txt = real2txt(Obs_Geoloc%Line_of_Sight_Velocity)
     print *,"...%Line_of_Sight_Velocity         = ",txt
-    txt = real2txt(Obs_Geoloc%Geoid_Separation_of_Height_Bin)
-    print *,"...%Geoid_Separation_of_Height_Bin = ",txt
+    txt = real2txt(Obs_Geoloc%Geoid_Separation)
+    print *,"...%Geoid_Separation               = ",txt
 
   end subroutine Print_Obs_Geolocation
     !  #]
-  subroutine Read_Obs_Geolocation(fileunit, Obs_Geoloc, N_range_gates, error_flag)
+  subroutine Read_Obs_Geolocation(fileunit, Obs_Geoloc, N_range_gates, &
+                                  error_flag, workaround_pre_1_11)
     !  #[
-    integer,                    intent(in)    :: fileunit      ! input
-    TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc    ! result
-    integer,                    intent(in)    :: N_range_gates ! input
+    integer,                    intent(in)    :: fileunit            ! input
+    TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc          ! result
+    integer,                    intent(in)    :: N_range_gates       ! input
     !                           (used for checking validity of the dataset !)
-    integer,                    intent(out)   :: error_flag    ! result
-    
+    integer,                    intent(out)   :: error_flag          ! result
+    logical,                    intent(in)    :: workaround_pre_1_11 ! input
+
     ! local variables
     integer        :: r
     integer(IntAl) :: value_IntAl
@@ -584,40 +771,36 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    ! read lat_of_DEM_intersection
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    Obs_Geoloc%lat_of_DEM_intersection = value_IntAl
-
-    ! read lon_of_DEM_intersection
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    Obs_Geoloc%lon_of_DEM_intersection = value_IntAl
-
-    ! read alt_of_DEM_intersection
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-    IF (error_flag .ne. no_error) return
-    Obs_Geoloc%alt_of_DEM_intersection = value_FAdoxy
-    
-!    ! read topoc_azim_of_DEM_intersection
-!    call read_real8_from_bin_file(fileunit,value_FAdoxy,error_flag)
-!    IF (error_flag .ne. no_error) return
-!    Geoloc%topoc_azim_of_DEM_intersection = value_FAdoxy
-!
-!    ! read topoc_elev_of_DEM_intersection
-!    call read_real8_from_bin_file(fileunit,value_FAdoxy,error_flag)
-!    IF (error_flag .ne. no_error) return
-!    Geoloc%topoc_elev_of_DEM_intersection = value_FAdoxy
+    if (workaround_pre_1_11) then
+       ! read lat_of_DEM_intersection
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       Obs_Geoloc%lat_of_DEM_intersection = value_IntAl
+       
+       ! read lon_of_DEM_intersection
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       Obs_Geoloc%lon_of_DEM_intersection = value_IntAl
+       
+       ! read alt_of_DEM_intersection
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       Obs_Geoloc%alt_of_DEM_intersection = value_FAdoxy
+    else
+       call Read_Geoloc_of_DEM_Intersect(fileunit,&
+                Obs_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
 
     ! read Line_of_Sight_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
     Obs_Geoloc%Line_of_Sight_Velocity = value_FAdoxy
 
-    ! read Geoid_Separation_of_Height_Bin
+    ! read Geoid_Separation
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
-    Obs_Geoloc%Geoid_Separation_of_Height_Bin = value_FAdoxy
+    Obs_Geoloc%Geoid_Separation = value_FAdoxy
 
     ! skip the 8 byte spare
     ! to be replaced by a call to: read_zero_bytes_bin_file
@@ -626,6 +809,7 @@ contains
 
   end subroutine Read_Obs_Geolocation
     !  #]
+  !---------------------------------------------------------------------
   subroutine Init_Meas_Geolocation(Meas_Geoloc, N_range_gates, error_flag)
     !  #[
     TYPE(Meas_Geolocation_type), intent(out) :: Meas_Geoloc
@@ -663,9 +847,14 @@ contains
        END DO
     END IF
 
+    ! only used for file versions 1.10 and before
     Meas_Geoloc%lat_of_DEM_intersection        = missing_indicator_IntAl
     Meas_Geoloc%lon_of_DEM_intersection        = missing_indicator_IntAl
     Meas_Geoloc%alt_of_DEM_intersection        = missing_indicator_FAdoxy
+
+    ! only used for file versions 1.11 and later
+    call Init_Geoloc_of_DEM_Intersect(Meas_Geoloc%Geoloc_of_DEM_Intersection)
+
     Meas_Geoloc%AOCS_LOS_Velocity              = missing_indicator_FAdoxy
 
   end subroutine Init_Meas_Geolocation
@@ -686,9 +875,10 @@ contains
 
   end subroutine Delete_Meas_Geolocation
     !  #]
-  subroutine Print_Meas_Geolocation(Meas_Geoloc)
+  subroutine Print_Meas_Geolocation(Meas_Geoloc, workaround_pre_1_11)
     !  #[
     TYPE(Meas_Geolocation_type), intent(in) :: Meas_Geoloc
+    logical,                     intent(in) :: workaround_pre_1_11
 
     ! local variable
     integer           :: s, r
@@ -720,24 +910,34 @@ contains
        print *,"...%Rayleigh_Rangebin_Geoloc(:) [not associated]"
     END IF
 
-    txt = int2txt(Meas_Geoloc%lat_of_DEM_intersection)
-    print *,"...%lat_of_DEM_intersection        = ",txt," *10^-6 deg"
-    txt = int2txt(Meas_Geoloc%lon_of_DEM_intersection)
-    print *,"...%lon_of_DEM_intersection        = ",txt," *10^-6 deg"
-    txt = real2txt(Meas_Geoloc%alt_of_DEM_intersection)
-    print *,"...%alt_of_DEM_intersection        = ",txt
+    if (workaround_pre_1_11) then
+       ! only used for file versions 1.10 and before
+       txt = int2txt(Meas_Geoloc%lat_of_DEM_intersection)
+       print *,"...%lat_of_DEM_intersection        = ",txt," *10^-6 deg"
+       txt = int2txt(Meas_Geoloc%lon_of_DEM_intersection)
+       print *,"...%lon_of_DEM_intersection        = ",txt," *10^-6 deg"
+       txt = real2txt(Meas_Geoloc%alt_of_DEM_intersection)
+       print *,"...%alt_of_DEM_intersection        = ",txt
+    else
+       ! only used for file versions 1.11 and later
+       call Print_Geoloc_of_DEM_Intersect(&
+                    Meas_Geoloc%Geoloc_of_DEM_Intersection)
+    end if
+
     txt = real2txt(Meas_Geoloc%AOCS_LOS_Velocity)
     print *,"...%AOCS_LOS_Velocity              = ",txt
 
   end subroutine Print_Meas_Geolocation
     !  #]
-  subroutine Read_Meas_Geolocation(fileunit, Meas_Geoloc, N_range_gates, error_flag)
+  subroutine Read_Meas_Geolocation(fileunit, Meas_Geoloc, N_range_gates, &
+                                   error_flag, workaround_pre_1_11)
     !  #[
     integer,                     intent(in)    :: fileunit       ! input
     TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! result
-    integer,                      intent(in)    :: N_range_gates ! input
+    integer,                     intent(in)    :: N_range_gates  ! input
     !                            (used for checking validity of the dataset !)
-    integer,                     intent(out)   :: error_flag     ! result
+    integer,                     intent(out)   :: error_flag          ! result
+    logical,                     intent(in)    :: workaround_pre_1_11 ! input
     
     ! local variables
     integer        :: r
@@ -781,21 +981,27 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    ! read lat_of_DEM_intersection
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    Meas_Geoloc%lat_of_DEM_intersection = value_IntAl
+    if (workaround_pre_1_11) then
+       ! read lat_of_DEM_intersection
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_Geoloc%lat_of_DEM_intersection = value_IntAl
+       
+       ! read lon_of_DEM_intersection
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_Geoloc%lon_of_DEM_intersection = value_IntAl
+       
+       ! read alt_of_DEM_intersection
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_Geoloc%alt_of_DEM_intersection = value_FAdoxy
+    else
+       call Read_Geoloc_of_DEM_Intersect(fileunit,&
+                      Meas_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
 
-    ! read lon_of_DEM_intersection
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    Meas_Geoloc%lon_of_DEM_intersection = value_IntAl
-
-    ! read alt_of_DEM_intersection
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-    IF (error_flag .ne. no_error) return
-    Meas_Geoloc%alt_of_DEM_intersection = value_FAdoxy
-    
     ! read AOCS_LOS_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -829,7 +1035,10 @@ contains
     END IF
 
     call InitDateTime(Geoloc_ADS%start_of_obs_datetime)
-    call Init_AOCS(Geoloc_ADS%Obs_AOCS)
+
+    Geoloc_ADS%Raw_Instrument_Function = missing_indicator_IntAus
+
+    call Init_Obs_AOCS(Geoloc_ADS%Obs_AOCS)
 
     IF (N_meas .eq. 0) THEN
        ! initialise it to be empty
@@ -843,7 +1052,7 @@ contains
        END IF
     
        DO m=1,N_meas
-          call Init_AOCS(Geoloc_ADS%Meas_AOCS(m))
+          call Init_Meas_AOCS(Geoloc_ADS%Meas_AOCS(m))
        END DO
     END IF
 
@@ -896,9 +1105,10 @@ contains
 
   end subroutine Delete_L1B_Geoloc_ADS
     !  #]
-  subroutine Print_L1B_Geoloc_ADS(Geoloc_ADS)
+  subroutine Print_L1B_Geoloc_ADS(Geoloc_ADS,workaround_pre_1_11)
     !  #[
-    TYPE(L1B_Geoloc_ADS_type), pointer :: Geoloc_ADS
+    TYPE(L1B_Geoloc_ADS_type), pointer    :: Geoloc_ADS
+    logical,                   intent(in) :: workaround_pre_1_11 ! input
 
     ! local variables
     integer :: m, s
@@ -914,9 +1124,9 @@ contains
     ! print the date and time
     DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%start_of_obs_datetime)
     print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
-
+    print *,"...%Raw_Instrument_Function = ",Geoloc_ADS%Raw_Instrument_Function
     print *,"Geoloc_ADS%Obs_AOCS%..."
-    call Print_AOCS(Geoloc_ADS%Obs_AOCS)
+    call Print_Obs_AOCS(Geoloc_ADS%Obs_AOCS)
 
     IF (associated(Geoloc_ADS%Meas_AOCS)) THEN
        s = size(Geoloc_ADS%Meas_AOCS)
@@ -924,14 +1134,14 @@ contains
             " [printing first and last one]"
        DO m=1,s,s-1
           print "(' Geoloc_ADS%Meas_AOCS(',i2.2,')%...')",m
-          call Print_AOCS(Geoloc_ADS%Meas_AOCS(m))
+          call Print_Meas_AOCS(Geoloc_ADS%Meas_AOCS(m))
        END DO
     ELSE
        print *,"Geoloc_ADS%Meas_AOCS(:) = [NOT ASSOCIATED]"
     END IF
 
     print *,"Geoloc_ADS%Obs_Geoloc%..."
-    call Print_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc)
+    call Print_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc,workaround_pre_1_11)
 
     IF (associated(Geoloc_ADS%Meas_Geoloc)) THEN
        s = size(Geoloc_ADS%Meas_Geoloc)
@@ -939,7 +1149,8 @@ contains
             " [printing first and last one]"
        DO m=1,s,s-1
           print "(' Geoloc_ADS%Meas_Geoloc(',i2.2,')%...')",m
-          call Print_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(m))
+          call Print_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(m),&
+                                      workaround_pre_1_11)
        END DO
 
     ELSE
@@ -950,7 +1161,8 @@ contains
     !  #]
   !---------------------------------------------------------------------
   subroutine Read_L1B_Geoloc_ADS(Geoloc_DSD,fileunit,which_DS,N_Meas_Max,&
-                                 N_range_gates, Geoloc_ADS,error_flag)
+                                 N_range_gates, Geoloc_ADS,error_flag, &
+                                 workaround_pre_1_11)
     !  #[
 
     TYPE(DSD_type),            pointer     :: Geoloc_DSD    ! input
@@ -962,11 +1174,13 @@ contains
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS    ! result
     integer,                   intent(out) :: error_flag    ! result
+    logical,                   intent(in)  :: workaround_pre_1_11 ! compatibility switch
 
     ! local variables
     integer           :: m
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
+    integer(IntAus)   :: value_IntAus
 
     IF (.not. associated(Geoloc_DSD)) THEN
        print *,"ERROR in Read_L1B_Geoloc_ADS:"
@@ -991,9 +1205,18 @@ contains
     ! read the 12 byte datetime field
     call read_DateTime_from_bin_file(fileunit,&
          Geoloc_ADS%start_of_obs_datetime,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! this element was added in L1BP v1.11
+    if (.not. workaround_pre_1_11) then
+       call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       Geoloc_ADS%Raw_Instrument_Function = value_IntAus
+    end if
 
     ! read the AOCS structure for the observation
-    call Read_AOCS(fileunit,Geoloc_ADS%Obs_AOCS,error_flag)
+    call Read_Obs_AOCS(fileunit,Geoloc_ADS%Obs_AOCS,error_flag)
+    IF (error_flag .ne. no_error) return
 
     IF (.not. associated(Geoloc_ADS%Meas_AOCS)) THEN
        print *,"ERROR in Read_L1B_Geoloc_ADS()"
@@ -1016,13 +1239,13 @@ contains
 
     ! read the AOCS structure for the 67 measurements
     DO m=1,N_Meas_Max ! 67
-       call Read_AOCS(fileunit,Geoloc_ADS%Meas_AOCS(m),error_flag)
+       call Read_Meas_AOCS(fileunit,Geoloc_ADS%Meas_AOCS(m),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
     ! read the Obs_Geoloc: 848/1306 bytes
     call Read_Obs_Geolocation(fileunit, Geoloc_ADS%Obs_Geoloc, &
-                          N_range_gates, error_flag)
+                          N_range_gates, error_flag, workaround_pre_1_11)
     IF (error_flag .ne. no_error) return
 
      IF (.not. associated(Geoloc_ADS%Meas_Geoloc)) THEN
@@ -1047,7 +1270,7 @@ contains
     ! read the Meas_Geoloc structure for the 67 measurements
     DO m=1,N_Meas_Max ! 67
        call Read_Meas_Geolocation(fileunit,Geoloc_ADS%Meas_Geoloc(m), &
-                             N_range_gates, error_flag)
+                             N_range_gates, error_flag, workaround_pre_1_11)
        IF (error_flag .ne. no_error) return
     END DO
 

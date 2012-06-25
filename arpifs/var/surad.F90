@@ -73,18 +73,21 @@ SUBROUTINE SURAD
 !                                 seperate set.
 !     T. Auligne     : 10-01-07 No reading of old bias files if running VarBC 
 !     Rossana Dragani: 200701   Add OMI on AURA
+!     Dick Dee       : 24-10-07 Remove VarBC related code
 !     Rossana Dragani: 200803   Update MLS on AURA to comply with the WMO definitions
 !     Peter Bauer    : 200712   Add MERIS on ENVISAT
 !     V. Guidard     : 23-02-07 Add IASI
+!     Y.Tremolet    29-May-2008 Print Jo table by bins
+!     N Bormann      : 081002 - Attempt to remove awful hardcoding of 
+!                               max channel numbers in rtsetup
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIMO  , ONLY : JPXVAR
+USE YOMDIMO  , ONLY : JPXVAR, NMXTCH   ,NMXTCHU
 USE YOMCT0   , ONLY : LSCREEN  ,LELAM
 USE YOMVAR   , ONLY : LBGOBS   ,LVARBC
-USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP
 USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
  & MNSERIES ,MNSATID  ,MNSUBTYPE,SATGRP_TABLE,NSATGRP,&
@@ -96,11 +99,12 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
  & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, NSENSOR_MERIS, &
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
- & AIRSCHAN, IASICHAN
+ & AIRSCHAN, IASICHAN, AIRSCHAN_BACK, IASICHAN_BACK 
 ! BEN do not use for now, MSENSOR_MODIS
 USE YOMDB
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI
+USE YOMANCS, ONLY  : NMDI
 
 IMPLICIT NONE
 
@@ -126,7 +130,6 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
-#include "csvarbc.intfb.h"
 #include "getsatid.intfb.h"
 #include "rtsetup.intfb.h"
 
@@ -219,7 +222,7 @@ ALLOCATE(SATGRP_TABLE(ISATGRP_DIM))
 ALLOCATE(JOT(NSATEM)%jost(NSATGRP))
 JOT(NSATEM)%size=NSATGRP
 JOT(NSATEM)%name=CCMOOTP(NSATEM)
-NJOTTSZ = NJOTTSZ + NSATGRP * (NJOTITEMS*JPXVAR)
+NJOTTSZ = NJOTTSZ + NSATGRP*NJOTISZ
 
 LLABORT = .FALSE.
 do j=1,ISATGRP_DIM
@@ -236,10 +239,10 @@ do j=1,ISATGRP_DIM
   ISATIDLIST(j,2)=ICDTYP
   IF (ICDTYP == NSTRO3) THEN
     SATGRP_TABLE(J)%retrtype = ROBSU(j,MDB_RETRTYPE_AT_HDR)
-    WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR,&
+   WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR,&
      & SATGRP_TABLE(J)%retrtype
   ELSE
-    SATGRP_TABLE(J)%retrtype     = -9
+    SATGRP_TABLE(J)%retrtype   = -9    
     WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR
   ENDIF
 
@@ -258,8 +261,12 @@ do j=1,ISATGRP_DIM
 
   IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required
+    SATGRP_TABLE(J)%cld_rtcalc_screen=.FALSE.
+    SATGRP_TABLE(J)%cld_rtcalc_assim=.FALSE.
   ELSEIF (ICDTYP == NSSMI .AND. ISENSOR == NSENSOR_MERIS) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required for MERIS TCWV
+    SATGRP_TABLE(J)%cld_rtcalc_screen=.FALSE.
+    SATGRP_TABLE(J)%cld_rtcalc_assim=.FALSE.
   ELSE
     SATGRP_TABLE(J)%rtcoef_pos=j
     IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
@@ -278,13 +285,18 @@ enddo
 IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
 
 do J=1,NSATGRP
+  ALLOCATE(JOT(NSATEM)%jost(j)%cost (JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATEM)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATEM)%jost(j)%obimpact(JPXVAR,NPRTBINS))
+
   ICDTYP=SATGRP_TABLE(J)%codetype
   ISATID = SATGRP_TABLE(J)%bufrid
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
-  JOT(NSATEM)%jost(J)%cost(:)     = 0.0_JPRB
+  JOT(NSATEM)%jost(J)%cost(:,:)   = 0.0_JPRB
   JOT(NSATEM)%jost(J)%obserr(:)   = 0.0_JPRB
   JOT(NSATEM)%jost(J)%bgerr(:)    = 0.0_JPRB
-  JOT(NSATEM)%jost(J)%count(:)    = 0
+  JOT(NSATEM)%jost(J)%obimpact(:,:) = 0.0_JPRB
+  JOT(NSATEM)%jost(J)%count(:,:)    = 0
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') SATGRP_TABLE(J)%bufrid  
 
@@ -326,8 +338,10 @@ do J=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=OMI'
     ELSEIF(SATGRP_TABLE(J)%sensor == 220) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME2'
-! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
-    ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
+!! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
+!    ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
+! stj - change sensor for MODIS AEROSOL OPTICAL DEPTH to 389
+    ELSEIF(SATGRP_TABLE(J)%sensor == 389) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MODIS    '
     ELSEIF(SATGRP_TABLE(J)%sensor == 207) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SEVIRI'
@@ -454,11 +468,10 @@ DO JISERIES = 1,MNSERIES
   ENDDO
 ENDDO
 
-IF(MNSERIES /= 0)THEN
- CALL GSTATS(1766,0)
- CALL RTSETUP
- CALL GSTATS(1766,1)
-ENDIF
+NMXTCH=MAXVAL(MSENSOR_CHANCOUNT)
+NMXTCHU=NMXTCH
+ALLOCATE(NVALCHAN(NMXTCH,ISATGRP_DIM))
+NVALCHAN(:,:) = 0
 
 DO J=1,ISATGRP_DIM
   ISENSOR=SATGRP_TABLE(J)%sensor
@@ -469,11 +482,19 @@ DO J=1,ISATGRP_DIM
   ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
   SELECT CASE (ISENSOR)
   CASE (MSENSOR_AIRS)
-        NVALCHAN(1:M__NumAIRSChans,J) = AIRSCHAN
-        SATGRP_TABLE(J)%rtchan_list(:)=AIRSCHAN
+      NVALCHAN(1:M__NumAIRSChans,J) = AIRSCHAN
+      SATGRP_TABLE(J)%rtchan_list(:)= AIRSCHAN
+      AIRSCHAN_BACK(:) = -NMDI
+      DO ICH = 1, M__NumAIRSChans
+         AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
+      ENDDO
   CASE (MSENSOR_IASI)
-        NVALCHAN(1:M__NumIASIChans,J) = IASICHAN
-        SATGRP_TABLE(J)%rtchan_list(:)=IASICHAN
+      NVALCHAN(1:M__NumIASIChans,J) = IASICHAN
+      SATGRP_TABLE(J)%rtchan_list(:)= IASICHAN
+      IASICHAN_BACK(:) = -NMDI
+      DO ICH = 1, M__NumIASIChans
+         IASICHAN_BACK(IASICHAN(ICH)) = ICH
+      ENDDO
   CASE DEFAULT 
      DO JCH=1,ICH_COUNT
         NVALCHAN(JCH,J) = JCH
@@ -481,6 +502,13 @@ DO J=1,ISATGRP_DIM
      ENDDO
   END SELECT
 ENDDO
+
+IF(MNSERIES /= 0)THEN
+ CALL GSTATS(1766,0)
+ CALL RTSETUP
+ CALL GSTATS(1766,1)
+ENDIF
+
 
 !*          1.4 FIND OLD-STYLE SATEM SAT ID
 IL=6
@@ -504,49 +532,6 @@ CALL GSTATS(1784,0)
 CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
 CALL GSTATS(1784,1)
 
-IF (lvarbc) THEN
-
-!* Establish link with control vector through YVARBC
-
-  DO j = 1,nsatgrp
-    ich_count = satgrp_table(j)%nrtchannels
-    IF (ich_count > 0) THEN
-      ALLOCATE (satgrp_table(j)%varbc_ix(ich_count))
-      satgrp_table(j)%varbc_ix(1:ich_count) = 0
-    ENDIF
-  ENDDO
-
-! Loop over entries in YVARBC, and search satgrp_table for
-! matching bufrid/sensor/channels
-
-  DO i = 1,NOBGROUP
-    DO j = 1,nsatgrp
-
-      IF (YVARBC(i)%NBUFRID /= satgrp_table(j)%bufrid) cycle
-      IF (YVARBC(i)%NSENSOR /= satgrp_table(j)%sensor) cycle
-      IF (YVARBC(i)%NCODETYPE /= satgrp_table(j)%codetype) cycle
-
-      ich_count = satgrp_table(j)%nrtchannels
-      IF (ich_count > 0) THEN
-        isensor = satgrp_table(j)%sensor
-
-        DO ich = 1,ich_count
-          jch = satgrp_table(j)%rtchan_list(ich)
-
-          IF (YVARBC(i)%NCHANNL==jch) THEN  ! found a match!
-
-            satgrp_table(j)%varbc_ix(ich) = i  ! establish the link
-
-          ENDIF
-
-        ENDDO
-
-      ENDIF
-
-    ENDDO
-  ENDDO 
-
-ENDIF
 
 do j=1,NSATGRP
   WRITE(IU,'(1x,2A,8(/A,I7),2(/A,L1))')&
@@ -565,20 +550,9 @@ do j=1,NSATGRP
     WRITE(IU,'(1x,1(A,I7,/),A,15(30I5/))')&
      & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
      & '             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)  
-    IF (LVARBC) THEN
-      IF (ANY(SATGRP_TABLE(J)%varbc_ix(:) /= 0)) THEN
-        WRITE(IU,'(           A,30(16I5/))')&
-         & '             %varbc_ix:  ',SATGRP_TABLE(J)%varbc_ix(:)  
-      ENDIF
-    ENDIF
   ENDIF
 enddo
 
-IF (LVARBC) THEN
-  !*    1.3.5 Bias parameter estimation: handle cold start for
-  !           variational bias parameters
-  IF (lscreen) CALL CSVARBC
-ENDIF
 IF ((LELAM).OR.(.NOT. LVARBC)) THEN
   !*    1.3 Call of suadvar which is the routine setting up the
   !*        constants for the radiative transfer code and calls

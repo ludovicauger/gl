@@ -7,13 +7,12 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWINC   ,LTWANA   ,LJCDFI   ,LTRREF   ,&
- & LAVARC   ,LMODERR 
+ & LAVARC   ,LMODERR  , LFCOBSTEST
 USE YOMHCP   , ONLY : NHECP
 USE YOMCT0   , ONLY : LFPART2   ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFSRHIS  ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
  & NFRDHFD  ,NFRDHP   ,NPRINTLEV,NFRMASSCON,&
- & LFDBOP   ,LTWOTL   ,LSITRIC  ,LOBS  ,&
- & LELAM
+ & LFDBOP   ,LTWOTL   ,LSITRIC  ,LOBS , LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
@@ -33,20 +32,14 @@ USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMTLEVOL, ONLY : LTLEVOL
 USE YEMCT0   , ONLY : LE0COTA  ,NFRLSG
 USE YEMJK    , ONLY : LEJK
-!  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
-
-USE YOMDFI     , ONLY : NSTDFI
-USE YOMJCDFI   , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, &
- & RSTOSPA3, RSTOSPA2, RSTOSPA1
-
+USE YOMDFI   , ONLY : NSTDFI
 USE YOMSP    , ONLY: SPSP, SPA3, SPD2D, SP5A3, SP5A2, SPA1, SP5A1
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGLOBS , ONLY : LPREMPOBS
 USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB
+                    & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB, &
+                    & N_COUPLED_WINDOWS
 USE SPECTRAL_FIELDS_MOD
 USE CONTROL_VECTORS
 
@@ -122,6 +115,7 @@ USE CONTROL_VECTORS
 !   B. Chapnik    02-May-2007 fgat : temporal loop considered only if tstep corresponds to tslot
 !                                    and call to stepo only when needed
 !   Y. Seity     11-Jan-2008 : add ISHISTS for surfex output files   
+!   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !   F. Vana   13-Jan-2009 : Removed special specHD setup when LSLHD
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -187,11 +181,11 @@ INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 
 INTEGER(KIND=JPIM) :: IACTIM,IDIGLST,IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE &
-                   &, JSITER, JJ, JGFL, IWEAK, IACTIM2
+                   &, JSITER, JJ, IWEAK, IACTIM2, ipersub, istep, isub
 INTEGER(KIND=JPIM) :: IHOUR, IMIN, IVALUES(9)
 REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
 
-LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, llevs
+LOGICAL :: LL3DVAR, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, llevs
 LOGICAL :: LLSPNRM,LLGPNRM, LLSLOT2, LLFGATLAM
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
@@ -209,11 +203,10 @@ END INTERFACE
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chkobtim.intfb.h"
-#include "copsp.intfb.h"
 #include "digfil.intfb.h"
 #include "elsin0ta.intfb.h"
 #include "evarjk.intfb.h"
-#include "gpnorm3.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 #include "iopack.intfb.h"
 #include "lcnortl.intfb.h"
 #include "moevar.intfb.h"
@@ -298,11 +291,7 @@ IACTIM2=1
 IF (LMODERR.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
   WRITE(NULOUT,*)'NORMS AT START CNT4TL'
   CALL SPNORM(0)
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LGP) THEN
-      CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-    ENDIF
-  ENDDO
+  CALL GPNORM_GFL
   llevs=(NPRTMODERR>=2)
   DO jj=1,NDIM_MODERR
     CALL SPECTRAL_NORM (SPMODERR(jj),'CNT4TL MODERR')
@@ -335,22 +324,25 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
 !        3.1.1  Time filtering constraint based on digital filter
 !               is being computed.
 
-  IF(LJCDFI) THEN
-
-!     .  Update the accumulators
-
-    IDIGLST =  2*NSTDFI
-    LLDIAB  = .TRUE.
-    IF(JSTEP <= IDIGLST) THEN
-      CALL DIGFIL(JSTEP, IDIGLST, RACCSPA3, RACCSPA2, RACCSPA1, LLDIAB)
+  IF (LJCDFI) THEN
+!   Step should be local to subwindow
+    IF (N_COUPLED_WINDOWS>1) THEN
+      isub=1
+      istep=0
+      IF (jstep>0) THEN
+        ipersub=NSTOP/N_COUPLED_WINDOWS
+        istep=MOD(jstep-1,ipersub)+1
+        isub=(jstep-1)/ipersub+1
+      ENDIF
+    ELSE
+      isub=1
+      istep=JSTEP
     ENDIF
-
-!     .  Store current model state if t corresponds to the mid-point interval
-!     .  of the digital filter
-
-    IF (JSTEP  ==  NSTDFI) THEN
-      CALL COPSP(RSTOSPA3,RSTOSPA2,RSTOSPA1,SPA3,SPD2D,SPA1)
+    IDIGLST=2*NSTDFI
+    IF (NSIM4D==0.AND.N_COUPLED_WINDOWS>0) THEN
+      write(nulout,*)'CNT4TL: Calling DIGFIL: jstep,isub,istep=',jstep,isub,istep
     ENDIF
+    CALL DIGFIL(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
   ENDIF
 
 !*       3.2  Current value of the time step length
@@ -419,16 +411,17 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
 
 !*       3.8.2  Some diagnostics
 
+  IF (LFCOBSTEST.AND.(NSIM4D<=4.OR.NSIM4D==NSIM4DL)) THEN
+    WRITE(NULOUT,*)'LFSOBS NORMS AT START CNT4TL'
+    CALL SPNORM(0)
+    CALL GPNORM_GFL
+  ENDIF
   IF(LLSPNRM) THEN
     WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4TL '',I4)')NSTEP
     CALL SPNORM(0)
   ENDIF
   IF (LLGPNRM) THEN
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP) THEN
-        CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-      ENDIF
-    ENDDO
+    CALL GPNORM_GFL
   ENDIF
 
   LLPLPP =IPOSTS(JSTEP/NFRPOS) == 1.AND.MOD(JSTEP,NFRPOS) == 0
@@ -506,13 +499,23 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     iweak=MSTEPERR(NSTEP)
     IF (NTYPE_MODERR==1.AND.iweak>0) CALL WEAK_CONSTRAINT_TL
     IF (NTYPE_MODERR==4.AND.iweak>0) THEN
-      CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
-    ELSEIF (NTYPE_MODERR==5 .AND.iweak>0) THEN
-        IF (NSIM4D == NSIM4DL) THEN
-          CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak),SPMODERR_HYB(iweak),GPMODERR_HYB(iweak))
-        ELSE
-          CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
+      CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
+      IF (LJCDFI.AND.N_COUPLED_WINDOWS>1) THEN
+        ipersub=NSTOP/N_COUPLED_WINDOWS
+        isub=NSTEP/ipersub+1
+        istep=0
+        IDIGLST=2*NSTDFI
+        IF (NSIM4D==0) THEN
+          write(nulout,*)'CNT4TL: Calling DIGFIL: estep,isub,istep=',nstep,isub,istep
         ENDIF
+        CALL DIGFIL(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
+      ENDIF
+    ELSEIF (NTYPE_MODERR==5 .AND.iweak>0) THEN
+      IF (NSIM4D == NSIM4DL) THEN
+        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP,SPMODERR_HYB,GPMODERR_HYB)
+      ELSE
+        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
+      ENDIF
     ENDIF
   ENDIF
 
@@ -666,12 +669,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
 
 !*       3.12  MODERR
 
-  IF (LMODERR) THEN
-    iweak=MSTEPERR(NSTEP)
-    IF (NTYPE_MODERR==2 .AND. iweak>0) THEN
-        CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
-    ENDIF
-  ENDIF
+  IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
 
 !*       3.13  Copy state for use as forcing during the adjoint
 
@@ -730,8 +728,8 @@ IF(LOBS .AND. NOBTOTG > 0) THEN
   RSTART=RSTART+ZCT
   RVSTART=RVSTART+ZVT
   RTIMEF=RTIMEF+ZWT
-  WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVTL  '',A9,3F8.3)')&
-   & NSTEP,CLCONF,ZVT,ZCT,ZWT
+  WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVTL  '',A9)')&
+   & NSTEP,CLCONF
   IF(NCONF == 131)THEN
     IF(LOBSTL)THEN
       IF(LPREMPOBS) THEN

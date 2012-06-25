@@ -44,6 +44,9 @@ SUBROUTINE SUCLDP
 !        A.Tompkins                moist advection-diffusion PBL and
 !                                  7200s autoconversion timescale (RKCONV)
 !                                  instead of 10000s
+!        A.Tompkins/JJM 20080729   cloud-aerosol interactions
+!        R.Forbes      28-May-2008 Changed factor in RTAUMEL from 1.5 to 0.66 
+!        P.Bechtold    19-Jan-2009 Changed RCLDIFF from 3.E-6 to 5.E-6
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +57,13 @@ USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
  & RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
  & RBSMICE  ,RSATQ    ,RKOOPTAU ,NSSOPT   ,&
  & RLCRITSNOW         ,RSNOWLIN1,RSNOWLIN2,RVICE    ,&
- & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA 
+ & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA    ,& 
+ & RNICE    ,RCCN, &
+ & NAERCLD  ,&
+ & LAERLIQAUTOLSP, LAERLIQAUTOCP, LAERLIQAUTOCPB, &
+ & LAERLIQCOLL, LAERICESED, LAERICEAUTO, &
+ & RCCNOM   ,RCCNSS   ,RCCNSU
+USE YOMLUN   , ONLY : NULNAM    ,NULOUT  
 
 IMPLICIT NONE
 
@@ -62,18 +71,21 @@ REAL(KIND=JPRB) :: ZX
 INTEGER(KIND=JPIM) :: IX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "posnam.intfb.h"
+#include "namcldp.h"
+
 !*       1.    SET VALUES
 !              ----------
 
 IF (LHOOK) CALL DR_HOOK('SUCLDP',0,ZHOOK_HANDLE)
 RAMID=0.8_JPRB
-RCLDIFF=2.E-6_JPRB  !1e-6 pre 25r1 default 
-rcldiff=3.e-6_jprb
+RCLDIFF=3.E-6_JPRB ! attention this is modified in cloudsc.F90 for KTYPE=2
+RCLDIFF=5.E-6_JPRB
 
 
 RCLCRIT=0.3E-3_JPRB
 RKCONV=1._JPRB/7200._JPRB   ! 1/autoconversion time scale
-rkconv=1._jprb/6000._jprb   
+RKCONV=1._JPRB/6000._JPRB   
 RPRC1=100._JPRB
 RPRC2=0.5_JPRB
 RCLDMAX=5.E-3_JPRB
@@ -86,8 +98,12 @@ RSNOWLIN2=0.025_JPRB  ! Lin et al. 83
 ! ice sedimentation base fall speed
 RVICE=0.15_JPRB
 
+! default ice number and liq ccn 
+RNICE=0.027_JPRB 
+RCCN=125.0_JPRB
+
 RPECONS=5.44E-4_JPRB/RG
-RTAUMEL=5._JPRB*3.6E3_JPRB*1.5_JPRB
+RTAUMEL=5._JPRB*3.6E3_JPRB*0.66_JPRB
 
 RENTRTU=0.5_JPRB
 RENTRRA=0.5_JPRB
@@ -103,6 +119,22 @@ RKOOPTAU=10800._JPRB
 
 NSSOPT=1 ! Tompkins supersaturation scheme
 
+! NAERCLD
+! aerosol-cloud indirect effects
+! 
+NAERCLD=0 ! 0 = no aerosol interactions
+LAERLIQAUTOLSP = .FALSE.
+LAERLIQAUTOCP  = .FALSE.
+LAERLIQAUTOCPB = .FALSE.
+LAERLIQCOLL    = .FALSE.
+LAERICESED     = .FALSE.
+LAERICEAUTO    = .FALSE.
+
+!-- relationship aerosol mass - CCN numbers (Menon et al., 2002, JAS 59, 695)
+RCCNOM = 0.13_JPRB
+RCCNSS = 0.05_JPRB
+RCCNSU = 0.50_JPRB 
+
 ! variance definitions
 NSHAPEP=1.0_JPRB+SQRT(2.0_JPRB)
 NSHAPEQ=1.0_JPRB+SQRT(2.0_JPRB)
@@ -113,6 +145,35 @@ DO IX=0,NBETA
   RBETA(IX)  =BETAI(NSHAPEP,NSHAPEQ,ZX)
   RBETAP1(IX)=BETAI(NSHAPEP+1,NSHAPEQ,ZX)
 ENDDO
+
+!------------------------------------------------------------
+! override the options for the cloud scheme from the namelist
+!------------------------------------------------------------
+
+CALL POSNAM(NULNAM,'NAMCLDP')
+READ (NULNAM,NAMCLDP)
+
+LAERLIQAUTOLSP = BTEST(NAERCLD,0)
+LAERLIQAUTOCP  = BTEST(NAERCLD,1)
+LAERLIQAUTOCPB = BTEST(NAERCLD,2)
+LAERLIQCOLL    = BTEST(NAERCLD,3)
+LAERICESED     = BTEST(NAERCLD,4)
+LAERICEAUTO    = BTEST(NAERCLD,5)
+
+! check: Can't not have both LAERLIQAUTOCP and LAERLIQAUTOCPB
+IF (LAERLIQAUTOCPB .AND. LAERLIQAUTOCP) THEN
+  WRITE(NULOUT,'("Resetting LAERLIQAUTOCP, choose one convective option only!")')
+  LAERLIQAUTOCP=.FALSE.
+ENDIF
+
+WRITE(NULOUT,'("SUCLDP: NAERCLD=",I2)')NAERCLD
+IF (LAERLIQAUTOLSP) WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOLSP ON")')
+IF (LAERLIQAUTOCP)  WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOCP  ON")') 
+IF (LAERLIQAUTOCPB) WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOCPB  ON")') 
+IF (LAERLIQCOLL)    WRITE(NULOUT,'("SUCLDP: LAERLIQCOLL    ON")') 
+IF (LAERICESED)     WRITE(NULOUT,'("SUCLDP: LAERICESED     ON")') 
+IF (LAERICEAUTO)    WRITE(NULOUT,'("SUCLDP: LAERICEAUTO    ON")') 
+WRITE(NULOUT,'("SUCLDP: NCCNOM=",F8.3,2X,"NCCNSS=",F8.3,2X,"NCCNSU=",F8.3)') RCCNOM,RCCNSS,RCCNSU
 
 !     -----------------------------------------------------------------
 

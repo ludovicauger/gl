@@ -18,13 +18,15 @@ module kvt_module
   !                         items in Compare_XML_to_KVT_item_Repl()
   !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !  21-Jan-2008 J. de Kloe correct a typo in an error message
+  !  10-Jun-2008 J. de Kloe added generic read/write routines
+  !  26-Jan-2009 J. de Kloe fix typo in Compare_XML_to_KVT_item_Repl
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
-                            WriteNextBytesBuffered
-  USE Buffering, only: BufferedFile_type
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
+  USE Buffering, only: BufferedFile_type, &
+                       WriteNextBytesBuffered, ReadNextBytesBuffered
   ! define the default integer and real to be used by the module
   USE Numerics, only: i8_, r8_
   USE ErrorHandler, only: no_error, error_programming, &
@@ -64,6 +66,16 @@ module kvt_module
      module procedure write_spare_kvt_string_unbuff, & ! old direct type
                       write_spare_kvt_string_buff,   & ! old buffered type
                       write_spare_kvt_string_gen       ! new generic type
+  END INTERFACE
+  INTERFACE read_kvt_string
+     module procedure read_kvt_string_unbuff, & ! old direct type
+                      read_kvt_string_buff,   & ! old buffered type
+                      read_kvt_string_gen       ! new generic type
+  END INTERFACE
+  INTERFACE read_spare_kvt_string
+     module procedure read_spare_kvt_string_unbuff, & ! old direct type
+                      read_spare_kvt_string_buff,   & ! old buffered type
+                      read_spare_kvt_string_gen       ! new generic type
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -123,13 +135,13 @@ contains
   subroutine write_kvt_string_buff(fileunit,name,value,max_value_length,&
                                    error_flag,phys_unit,use_quotes)
     !  #[
-    TYPE(BufferedFile_type), pointer :: fileunit
-    character(len=*), intent(in)  :: name
-    character(len=*), intent(in)  :: value
-    integer,          intent(in)  :: max_value_length
-    integer,          intent(out) :: error_flag
-    character(len=*), optional, intent(in) :: phys_unit
-    logical,          optional, intent(in) :: use_quotes
+    TYPE(BufferedFile_type),    pointer     :: fileunit
+    character(len=*),           intent(in)  :: name
+    character(len=*),           intent(in)  :: value
+    integer,                    intent(in)  :: max_value_length
+    integer,                    intent(out) :: error_flag
+    character(len=*), optional, intent(in)  :: phys_unit
+    logical,          optional, intent(in)  :: use_quotes
 
     ! local variables
     character(len=max_str_len) :: kvt_str
@@ -319,6 +331,7 @@ contains
 
   end subroutine construct_kvt_string
     !  #]
+  !----------------------------------------------------
   subroutine write_spare_kvt_string_unbuff(fileunit,spare_length,error_flag)
     !  #[
 
@@ -381,7 +394,7 @@ contains
   end subroutine write_spare_kvt_string_gen
     !  #]
   !----------------------------------------------------
-  subroutine read_kvt_string(fileunit,expected_name,value,&
+  subroutine read_kvt_string_unbuff(fileunit,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
        expect_quotes)
     !  #[
@@ -395,11 +408,160 @@ contains
     logical,          optional, intent(in)  :: expect_quotes
 
     ! local variables
-    character(len=max_str_len) :: tmp_string
+    character(len=max_str_len) :: kvt_str
+    character(len=1) :: tmp_char
+    integer :: i, filepos, str_length, ios
+
+    ! the list of characters allowed in a numerical KVT item
+    character(len=256), parameter :: allowed_char_string = "0123456789+-."
+
+    ! init
+    error_flag   = no_error
+    value(:)     = ' '
+
+    ! read the string char by char from the input file
+    ! untill a newline is found, and give an error if the
+    ! max_str_len is exceeded
+    inquire(unit=fileunit,nextrec=filepos)
+    i=1
+    readloop: DO 
+       read(fileunit,rec=filepos+i-1,iostat=ios) tmp_char
+       IF (ios .ne. 0) goto 999
+       IF (tmp_char .eq. newline) exit readloop
+       kvt_str(i:i) = tmp_char
+       i=i+1
+       IF (i .gt. max_str_len) THEN 
+          print *,"ERROR in subroutine read_kvt_string():"
+          print *,"no newline character was found or this item"
+          print *,"is too long to be stored in a string of size"
+          print *,"max_str_len = ",max_str_len
+          print *,"expected name: [",trim(expected_name),"]"
+          print *,"current  item: [",kvt_str,"]"
+          print *,"If this datafile is correct please increase the value"
+          print *,"of max_str_len in the file KVT_module.F90"
+          error_flag = error_reading_file
+          return
+       END IF
+    END DO readloop
+    str_length = i-1 ! since pos i contains the newline character !
+
+    call analyse_kvt_string(kvt_str,str_length,expected_name,value,&
+       error_flag,expected_value_length,expected_phys_unit,is_numerical,&
+       expect_quotes)
+    if (error_flag .ne. no_error) return
+
+    return
+
+999 print *,"ERROR in subroutine read_kvt_string():"
+    print *,"could not read any more characters for this item"
+    error_flag = error_reading_file
+    return
+
+  end subroutine read_kvt_string_unbuff
+    !  #]
+  subroutine read_kvt_string_buff(fileunit,expected_name,value,&
+       error_flag,expected_value_length,expected_phys_unit,is_numerical,&
+       expect_quotes)
+    !  #[
+    TYPE(BufferedFile_type),    pointer     :: fileunit
+    character(len=*),           intent(in)  :: expected_name
+    character(len=*),           intent(out) :: value
+    integer,                    intent(out) :: error_flag
+    integer,                    intent(in)  :: expected_value_length
+    character(len=*), optional, intent(in)  :: expected_phys_unit
+    logical,          optional, intent(in)  :: is_numerical
+    logical,          optional, intent(in)  :: expect_quotes
+
+    ! local variables
+    character(len=max_str_len) :: kvt_str
+    character(len=1), dimension(1) :: tmp_char
+    integer :: i, str_length
+
+    ! the list of characters allowed in a numerical KVT item
+    character(len=256), parameter :: allowed_char_string = "0123456789+-."
+
+    ! init
+    error_flag   = no_error
+    value(:)     = ' '
+
+    ! read the string char by char from the input file
+    ! untill a newline is found, and give an error if the
+    ! max_str_len is exceeded
+    i=1
+    readloop: DO 
+       call ReadNextBytesBuffered(fileunit,1,tmp_char,error_flag)
+       if (error_flag .ne. no_error) return
+
+       IF (tmp_char(1) .eq. newline) exit readloop
+       kvt_str(i:i) = tmp_char(1)
+       i=i+1
+       IF (i .gt. max_str_len) THEN 
+          print *,"ERROR in subroutine read_kvt_string():"
+          print *,"no newline character was found or this item"
+          print *,"is too long to be stored in a string of size"
+          print *,"max_str_len = ",max_str_len
+          print *,"expected name: [",trim(expected_name),"]"
+          print *,"current  item: [",kvt_str,"]"
+          print *,"If this datafile is correct please increase the value"
+          print *,"of max_str_len in the file KVT_module.F90"
+          error_flag = error_reading_file
+          return
+       END IF
+    END DO readloop
+    str_length = i-1 ! since pos i contains the newline character !
+
+    call analyse_kvt_string(kvt_str,str_length,expected_name,value,&
+       error_flag,expected_value_length,expected_phys_unit,is_numerical,&
+       expect_quotes)
+    if (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine read_kvt_string_buff
+    !  #]
+  subroutine read_kvt_string_gen(fileunit,expected_name,value,&
+       error_flag,expected_value_length,expected_phys_unit,is_numerical,&
+       expect_quotes)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
+    character(len=*),           intent(in)  :: expected_name
+    character(len=*),           intent(out) :: value
+    integer,                    intent(out) :: error_flag
+    integer,                    intent(in)  :: expected_value_length
+    character(len=*), optional, intent(in)  :: expected_phys_unit
+    logical,          optional, intent(in)  :: is_numerical
+    logical,          optional, intent(in)  :: expect_quotes    
+
+    IF (fileunit%use_buffering) THEN
+       call read_kvt_string_buff(fileunit%buffered_fileunit,&
+            expected_name,value,error_flag,expected_value_length,&
+            expected_phys_unit,is_numerical,expect_quotes)
+    ELSE
+       call read_kvt_string_unbuff(fileunit%fileunit,&
+            expected_name,value,error_flag,expected_value_length,&
+            expected_phys_unit,is_numerical,expect_quotes)
+    END IF
+
+  end subroutine read_kvt_string_gen
+    !  #]
+  subroutine analyse_kvt_string(kvt_str,str_length,expected_name,value,&
+       error_flag,expected_value_length,expected_phys_unit,is_numerical,&
+       expect_quotes)
+    !  #[
+    character(len=max_str_len), intent(in)  :: kvt_str
+    integer,                    intent(in)  :: str_length
+    character(len=*),           intent(in)  :: expected_name
+    character(len=*),           intent(out) :: value
+    integer,                    intent(out) :: error_flag
+    integer,                    intent(in)  :: expected_value_length
+    character(len=*), optional, intent(in)  :: expected_phys_unit
+    logical,          optional, intent(in)  :: is_numerical
+    logical,          optional, intent(in)  :: expect_quotes
+
+    ! local variables
     character(len=max_str_len) :: name
     character(len=max_str_len) :: phys_unit
-    character(len=1) :: tmp_char
-    integer :: i, filepos,str_length, pos,ios
+    integer :: i, pos
     integer :: pos_of_equals_char
     integer :: value_length
     integer :: pos_of_opening_bracket 
@@ -443,10 +605,6 @@ contains
        END IF
     END IF
 
-    !print *,"testjos: do_expect_phys_unit    = ",do_expect_phys_unit
-    !print *,"testjos: expect_numerical_value = ",expect_numerical_value
-    !print *,"testjos: do_expect_quotes       = ",do_expect_quotes
-
     ! sanity check on the optional inputs
     IF (do_expect_quotes .and. do_expect_phys_unit) THEN
        print *,"ERROR in read_kvt_string:"
@@ -458,38 +616,10 @@ contains
        return
     END IF
 
-    ! read the string char by char from the input file
-    ! untill a newline is found, and give an error if the
-    ! max_str_len is exceeded
-    inquire(unit=fileunit,nextrec=filepos)
-    i=1
-    readloop: DO 
-       read(fileunit,rec=filepos+i-1,iostat=ios) tmp_char
-       IF (ios .ne. 0) goto 999
-       IF (tmp_char .eq. newline) exit readloop
-       tmp_string(i:i) = tmp_char
-       i=i+1
-       IF (i .gt. max_str_len) THEN 
-          print *,"ERROR in subroutine read_kvt_string():"
-          print *,"no newline character was found or this item"
-          print *,"is too long to be stored in a string of size"
-          print *,"max_str_len = ",max_str_len
-          print *,"expected name: [",trim(expected_name),"]"
-          print *,"current  item: [",tmp_string,"]"
-          print *,"If this datafile is correct please increase the value"
-          print *,"of max_str_len in the file KVT_module.F90"
-          error_flag = error_reading_file
-          return
-       END IF
-    END DO readloop
-    str_length = i-1 ! since pos i contains the newline character !
-    !print *,"str_length=",str_length
-    !print *,"tmp_string = [",tmp_string(1:str_length),"]"
-
     ! searching for the location of the equals character
     pos_of_equals_char = -1
     DO i=1,str_length
-       IF (tmp_string(i:i) .eq. equals) THEN
+       IF (kvt_str(i:i) .eq. equals) THEN
           pos_of_equals_char = i
           exit
        END IF
@@ -501,9 +631,9 @@ contains
        print *,"A kvt item should always have the form:"
        print *,"name=value\\n"
        print *,"expected name: [",trim(expected_name),"]"
-       print *,"current  item: [",tmp_string(1:str_length),"]"
+       print *,"current  item: [",kvt_str(1:str_length),"]"
 
-       IF (len_trim(tmp_string(1:str_length)) .eq. 0) THEN
+       IF (len_trim(kvt_str(1:str_length)) .eq. 0) THEN
           print *,"==>Since this item consists of only spaces this might be"
           print *,"==>a spare item. You should use the subroutine"
           print *,"==>read_spare_kvt_string() to read such items !!!"
@@ -513,18 +643,15 @@ contains
        return
     END IF
 
-    !print *,"before: ", tmp_string(1:pos_of_equals_char-1)
-    !print *,"after:  ", tmp_string(pos_of_equals_char+1:str_length)
-
     ! init with spaces
     name(:) = ' ' 
     value(:) = ' '
 
     ! copy the result to the output strings
-    name(1:pos_of_equals_char-1) = tmp_string(1:pos_of_equals_char-1)
+    name(1:pos_of_equals_char-1) = kvt_str(1:pos_of_equals_char-1)
     value_length = str_length-pos_of_equals_char
     value(1:value_length) = &
-         tmp_string(pos_of_equals_char+1:str_length)
+         kvt_str(pos_of_equals_char+1:str_length)
 
     !print *,"name  = [",trim(name),"]"
     !print *,"value = [",trim(value),"]"
@@ -679,15 +806,12 @@ contains
 
     return
 
-999 print *,"ERROR in subroutine read_kvt_string():"
-    print *,"could not read any more characters for this item"
-    error_flag = error_reading_file
-    return
-
-  end subroutine read_kvt_string
+  end subroutine analyse_kvt_string
     !  #]
-  subroutine read_spare_kvt_string(fileunit,spare_length,error_flag)
+  !----------------------------------------------------
+  subroutine read_spare_kvt_string_unbuff(fileunit,spare_length,error_flag)
     !  #[
+
     integer, intent(in)  :: fileunit
     integer, intent(in)  :: spare_length
     integer, intent(out) :: error_flag
@@ -755,7 +879,89 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine read_spare_kvt_string
+  end subroutine read_spare_kvt_string_unbuff
+    !  #]
+  subroutine read_spare_kvt_string_buff(fileunit,spare_length,error_flag)
+    !  #[
+    TYPE(BufferedFile_type), pointer :: fileunit
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
+    
+    ! local variables
+    integer :: i, str_length
+    character(len=1), dimension(1) :: tmp_char
+    character(len=max_str_len)     :: tmp_string
+
+    ! init
+    error_flag = no_error
+
+    ! read the string char by char from the input file
+    ! untill a newline is found, and give an error if the
+    ! max_str_len is exceeded
+    i=1
+    readloop: DO 
+       call ReadNextBytesBuffered(fileunit,1,tmp_char,error_flag)
+       if (error_flag .ne. no_error) return
+
+       IF (tmp_char(1) .eq. newline) exit readloop
+       tmp_string(i:i) = tmp_char(1)
+       i=i+1
+       IF (i .gt. max_str_len) THEN 
+          print *,"ERROR in subroutine read_spare_kvt_string():"
+          print *,"no newline character was found or this item"
+          print *,"is too long to be stored in a string of size"
+          print *,"max_str_len = ",max_str_len
+          print *,"If this datafile is correct please increase the value"
+          print *,"of max_str_len in the file KVT_module.F90"
+          error_flag = error_reading_file
+          return
+       END IF
+    END DO readloop
+    str_length = i-1 ! since pos i contains the newline character !
+
+    ! check if the string contains only spaces
+    IF (len_trim(tmp_string(1:str_length)) .ne. 0) THEN
+       print *,"ERROR in subroutine read_spare_kvt_string():"
+       print *,"This item should consiste of only spaces, but some other"
+       print *,"characters seem present !!!"
+       print *,"str_length=",str_length
+       print *,"tmp_string = [",tmp_string(1:str_length),"]"
+       error_flag = error_reading_file
+       return
+    END IF
+
+    ! check the length of the found string of spaces
+    IF (spare_length .ne. str_length) THEN
+       print *,"ERROR in subroutine read_spare_kvt_string():"
+       print *,"the length of this spare item"
+       print *,"does not match the expected length"
+       print *,"expected spare_length = ",spare_length
+       print *,"found    str_length   = ",str_length
+       print *,"current item: [",tmp_string(1:str_length),"]"
+       error_flag = error_reading_file
+       return
+    END IF
+
+    return
+
+  end subroutine read_spare_kvt_string_buff
+    !  #]
+  subroutine read_spare_kvt_string_gen(fileunit,spare_length,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
+
+
+    IF (fileunit%use_buffering) THEN
+       call read_spare_kvt_string_buff(fileunit%buffered_fileunit,&
+                                       spare_length,error_flag)
+    ELSE
+       call read_spare_kvt_string_unbuff(fileunit%fileunit,&
+                                         spare_length,error_flag)
+    END IF
+
+  end subroutine read_spare_kvt_string_gen
     !  #]
   !----------------------------------------------------
   subroutine Compare_XML_to_KVT_item_Repl(XML_value,KVT_value,Item,error_flag,&
@@ -862,7 +1068,7 @@ contains
     
     IF (ValuesDiffer) THEN
        print *,"WARNING in Compare_XML_to_KVT_item:"
-       print *,"XML-MPH and KVT-MPH values for the same item differ !!!"
+       print *,"XML and KVT values for the same item differ !!!"
        print *,"XML: ",trim(Item),": ",trim(XML_value)
        print *,"KVT: ",trim(Item),": ",trim(KVT_value)
        print *,"keeping value from XML file for now"

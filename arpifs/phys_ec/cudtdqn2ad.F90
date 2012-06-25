@@ -1,7 +1,7 @@
 SUBROUTINE CUDTDQN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & KTOPM2,   KCTOP,    KDTOP,&
- & LDRAIN,   LDCUM,    LDDRAF,   PTSPHY,&
+ & LDRAIN1D, LDCUM,    LDDRAF,   PTSPHY,&
  & PAPH5,    PGEOH5,   PGEO5,&
  & PTEN5,    PTENH5,   PQEN5,    PQENH5,    PQSEN5,&
  & PLGLAC5,  PLUDE5,   PMFU5,    PMFD5,&
@@ -118,6 +118,7 @@ SUBROUTINE CUDTDQN2AD &
 !        P. Lopez     2002-08-13  Full adjoint version 
 !        P. Lopez     11-01-2007  Removed LPHYLIN switch
 !        P. Lopez     22-10-2007  Implicit option added
+!        A. Geer      01-10-2008  LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -144,7 +145,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDTOP(KLON) 
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
@@ -256,7 +257,7 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN1D
 
 IF (LLTEST) THEN
   DO JK=1,KLEV

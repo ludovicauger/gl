@@ -42,11 +42,12 @@ cat <<EOF
 #!/bin/ksh
 out="$CYCLE"
 if [[ \$# -ge 1 ]] ; then
-  if [[ "\$1" = @(mi|min|mino|minor) ]] ; then
+  var=\$(echo "\$1" | perl -pe 's/^-//; tr/A-Z/a-z/;')
+  if [[ "\$var" = @(mi|min|mino|minor) ]] ; then
     out="$minor"
-  elif [[ "\$1" = @(ma|maj|majo|major)  ]] ; then
+  elif [[ "\$var" = @(ma|maj|majo|major)  ]] ; then
     out="$major"
-  elif [[ "\$1" = @(n|nu|num|nume|numer|numeri|numeric) ]] ; then
+  elif [[ "\$var" = @(n|nu|num|nume|numer|numeri|numeric) ]] ; then
     out="$numeric"
   fi
 fi

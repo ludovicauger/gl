@@ -10,7 +10,8 @@
 
 ==========================================================================-->
 
-<Dsd xmlns="http://www.esa.int/schemas/ae/DataSetDescriptor">
+<Dsd xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+     xsi:noNamespaceSchemaLocation="DataSetDescriptor.xsd">
   <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
   <Ds_Type>A</Ds_Type>
   <Filename></Filename>

@@ -77,6 +77,10 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_rfltnc
  INTEGER(KIND=JPIM)   :: g_nsoilm
  INTEGER(KIND=JPIM)   :: g_soilm
+#ifdef BOM
+ INTEGER(KIND=JPIM)   :: g_flgt_phase
+ INTEGER(KIND=JPIM)   :: g_ht_assgn_mthd
+#endif
  INTEGER(KIND=JPIM)   :: g_cod
 
 contains 
@@ -159,6 +163,10 @@ g_od=ODB_getval(h,'$od')
 g_rfltnc=ODB_getval(h,'$rfltnc')
 g_nsoilm=ODB_getval(h,'$nsoilm')
 g_soilm=ODB_getval(h,'$soilm')
+#ifdef BOM
+g_flgt_phase = ODB_getval(h,'$flgt_phase')
+g_ht_assgn_mthd = ODB_getval(h,'$ht_assgn_mthd')
+#endif
 g_cod=ODB_getval(h,'$cod')
 
 return

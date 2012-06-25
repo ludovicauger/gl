@@ -50,87 +50,83 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  the size of the Useful_Signal_DSD records seems OK
  the size of the Wind_Velocity_DSD records seems OK
  all L1B headers have been read succesfully
- This L1B file contains:  133  BRC's
- Reducing number of read BRC's from  133
- to  4
- Reading L1B file, BRC =  1
- trying to read the binary Geoloc_ADS nr.  1
+ This L1B file contains:           133  BRC's
+ Reducing number of read BRC's from           133
+ to             4
+ Reading L1B file, BRC =             1
+ trying to read the binary Geoloc_ADS nr.             1
  done reading L1B%Geoloc_ADS
- trying to read the binary PCD_ADS nr.  1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    240 for element: Mie_Core_Char%Error_Flag at byte:    2767529
+ trying to read the binary PCD_ADS nr.             1
  done reading L1B%PCD_ADS
- trying to read the binary GWD_ADS nr.  1
+ trying to read the binary GWD_ADS nr.             1
  done reading L1B%GWD_ADS
- trying to read the binary Meas_ADS nr.  1
+ trying to read the binary Meas_ADS nr.             1
  done reading L1B%Meas_ADS
  trying to read the binary Calibration_Char_GADS 
  done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  1
+ trying to read the binary US_MDS nr.             1
  done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  1
+ trying to read the binary WV_MDS nr.             1
  initialising L1B Working arrays...
  done initialising working arrays
- N_meas =  20
+ N_meas =            20
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
- Reading L1B file, BRC =  2
- trying to read the binary Geoloc_ADS nr.  2
+ Reading L1B file, BRC =             2
+ trying to read the binary Geoloc_ADS nr.             2
  done reading L1B%Geoloc_ADS
- trying to read the binary PCD_ADS nr.  2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    227 for element: Mie_Core_Char%Error_Flag at byte:    2811768
+ trying to read the binary PCD_ADS nr.             2
  done reading L1B%PCD_ADS
- trying to read the binary GWD_ADS nr.  2
+ trying to read the binary GWD_ADS nr.             2
  done reading L1B%GWD_ADS
- trying to read the binary Meas_ADS nr.  2
+ trying to read the binary Meas_ADS nr.             2
  done reading L1B%Meas_ADS
  trying to read the binary Calibration_Char_GADS 
  done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  2
+ trying to read the binary US_MDS nr.             2
  done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  2
+ trying to read the binary WV_MDS nr.             2
  initialising L1B Working arrays...
  done initialising working arrays
- N_meas =  20
+ N_meas =            20
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
- Reading L1B file, BRC =  3
- trying to read the binary Geoloc_ADS nr.  3
+ Reading L1B file, BRC =             3
+ trying to read the binary Geoloc_ADS nr.             3
  done reading L1B%Geoloc_ADS
- trying to read the binary PCD_ADS nr.  3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     23 for element: Mie_Core_Char%Error_Flag at byte:    2856007
+ trying to read the binary PCD_ADS nr.             3
  done reading L1B%PCD_ADS
- trying to read the binary GWD_ADS nr.  3
+ trying to read the binary GWD_ADS nr.             3
  done reading L1B%GWD_ADS
- trying to read the binary Meas_ADS nr.  3
+ trying to read the binary Meas_ADS nr.             3
  done reading L1B%Meas_ADS
  trying to read the binary Calibration_Char_GADS 
  done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  3
+ trying to read the binary US_MDS nr.             3
  done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  3
+ trying to read the binary WV_MDS nr.             3
  initialising L1B Working arrays...
  done initialising working arrays
- N_meas =  20
+ N_meas =            20
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
- Reading L1B file, BRC =  4
- trying to read the binary Geoloc_ADS nr.  4
+ Reading L1B file, BRC =             4
+ trying to read the binary Geoloc_ADS nr.             4
  done reading L1B%Geoloc_ADS
- trying to read the binary PCD_ADS nr.  4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    203 for element: Mie_Core_Char%Error_Flag at byte:    2900246
+ trying to read the binary PCD_ADS nr.             4
  done reading L1B%PCD_ADS
- trying to read the binary GWD_ADS nr.  4
+ trying to read the binary GWD_ADS nr.             4
  done reading L1B%GWD_ADS
- trying to read the binary Meas_ADS nr.  4
+ trying to read the binary Meas_ADS nr.             4
  done reading L1B%Meas_ADS
  trying to read the binary Calibration_Char_GADS 
  done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  4
+ trying to read the binary US_MDS nr.             4
  done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  4
+ trying to read the binary WV_MDS nr.             4
  initialising L1B Working arrays...
  done initialising working arrays
- N_meas =  20
+ N_meas =            20
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Deleting L1B datastructure

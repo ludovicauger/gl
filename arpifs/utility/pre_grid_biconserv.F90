@@ -1,5 +1,5 @@
 SUBROUTINE PRE_GRID_BICONSERV(KGPOUT,KLATS,KLONS,PLATS, &
-                            & PDELPIN,PDELPOUT,PSPSP,PGPSP,PGPSPG)
+                            & PSPIN,PSPOUT,PSPSP,PGPSP,PGPSPG)
 
 !     Purpose.
 !     --------
@@ -14,8 +14,8 @@ SUBROUTINE PRE_GRID_BICONSERV(KGPOUT,KLATS,KLONS,PLATS, &
 !       PSPSP   : LnPs spectral field            (PSPSP or PGPSP or PGPSPG required)
 !       PGPSP   : LnPs GP field in NPROMA blocks (PSPSP or PGPSP or PGPSPG required)
 !       PGPSPG  : LnPs GP global field NGPTOTG size (PSPSP or PGPSP or PGPSPG required)
-!       PDELPIN : delta pressure at input  res. (for conserving 3D interp)
-!       PDELPOUT: delta pressure at output res. (for conserving 3D interp)
+!       PSPIN : surface pressure at input  res. (for conserving 3D interp)
+!       PSPOUT: surface pressure at output res. (for conserving 3D interp)
 
 !     Author.
 !     -------
@@ -24,12 +24,12 @@ SUBROUTINE PRE_GRID_BICONSERV(KGPOUT,KLATS,KLONS,PLATS, &
 !     Modifications.
 !     --------------
 !       Original : 26-Jan-2005
+!       080204 E.Holm    : Use only surface pressure
 ! ----------------------------------------------------------------------
 
 USE PARKIND1,ONLY: JPIM, JPRB
 USE YOMHOOK ,ONLY: LHOOK, DR_HOOK
-USE YOMCT0, ONLY : NINTERPTRAJORDER, NINTERPTRAJLIMIT
-USE YOMGEM, ONLY : VAH, VBH, VC, VDELB, NLOENG, NGPTOTG, NGPTOT
+USE YOMGEM, ONLY : NLOENG, NGPTOTG, NGPTOT
 USE YOMDIM, ONLY : NDGLG, NFLEVG, NPROMA, NGPBLKS, NSPEC2
 USE YOMLEG, ONLY : RLATIG
 
@@ -37,27 +37,20 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KGPOUT
 INTEGER(KIND=JPIM), INTENT(IN) :: KLATS
-INTEGER(KIND=JPIM), INTENT(IN) :: KLONS(NDGLG)
-REAL(KIND=JPRB), INTENT(IN)    :: PLATS(NDGLG)
-REAL(KIND=JPRB), INTENT(OUT)   :: PDELPIN(NGPTOTG,NFLEVG)
-REAL(KIND=JPRB), INTENT(OUT)   :: PDELPOUT(KGPOUT,NFLEVG)
+INTEGER(KIND=JPIM), INTENT(IN) :: KLONS(KLATS)
+REAL(KIND=JPRB), INTENT(IN)    :: PLATS(KLATS)
+REAL(KIND=JPRB), INTENT(OUT)   :: PSPIN(NGPTOTG)
+REAL(KIND=JPRB), INTENT(OUT)   :: PSPOUT(KGPOUT)
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSPSP(NSPEC2)
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PGPSP(NPROMA,NGPBLKS)
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PGPSPG(NGPTOTG)
 
 INTEGER(KIND=JPIM) :: JKGLO,ICOL,IGEND,jj,jg,jb,iend
-REAL(KIND=JPRB) :: zpressin(NGPTOTG,1), zpressout(KGPOUT)
-REAL(KIND=JPRB) :: ZPRESSLOC(NGPTOT)
-REAL(KIND=JPRB) :: ZPRESH(NPROMA,0:NFLEVG), ZDELP(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZDUM1(NPROMA,NFLEVG), ZDUM2(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZDUM3(NPROMA,NFLEVG), ZDUM4(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZDUM5(NPROMA,NFLEVG), ZDUM6(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZPRESSIN(NGPTOTG,1),ZPRESSLOC(NGPTOT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gathergpf.intfb.h"
-#include "gppreh.intfb.h"
-#include "gpxyb.intfb.h"
 #include "speree.intfb.h"
 #include "grid_biconserv.intfb.h"
 ! ----------------------------------------------------------------------
@@ -100,38 +93,10 @@ ELSE
   ! and distribute to all processors
   CALL GATHERGPF(ZPRESSLOC,ZPRESSIN,1,-1)
 ENDIF
+PSPIN(:)=ZPRESSIN(:,1)
 
 CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
- & NGPTOTG,KLATS,KLONS,PLATS,KGPOUT,ZPRESSIN(:,1),ZPRESSOUT,&
- & NINTERPTRAJORDER,NINTERPTRAJLIMIT)
-
-! The interpolation of 3D fields requires ps at both input and
-! output resolution. The trajectory field written out has to
-! be ln(ps)
-  
-DO JKGLO=1,NGPTOTG,NPROMA
-  ICOL=MIN(NPROMA,NGPTOTG-JKGLO+1)
-  IGEND=JKGLO+ICOL-1
-  ZPRESH(1:ICOL,NFLEVG)=ZPRESSIN(JKGLO:IGEND,1)
-       ! Computation of half level pressures
-  CALL GPPREH(NPROMA,1,ICOL,NFLEVG,VAH,VBH,ZPRESH)
-       ! Computation of delta pressure values 
-  CALL GPXYB(NPROMA,1,ICOL,NFLEVG,VDELB,VC,ZPRESH,&
-   & ZDELP,ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZDUM5,ZDUM6)
-  PDELPIN(JKGLO:IGEND,:)=ZDELP(1:ICOL,:)
-ENDDO
-  
-DO JKGLO=1,KGPOUT,NPROMA
-  ICOL=MIN(NPROMA,KGPOUT-JKGLO+1)
-  IGEND=JKGLO+ICOL-1
-  ZPRESH(1:ICOL,NFLEVG)=ZPRESSOUT(JKGLO:IGEND)
-       ! Computation of half level pressures
-  CALL GPPREH(NPROMA,1,ICOL,NFLEVG,VAH,VBH,ZPRESH)
-       ! Computation of delta pressure values 
-  CALL GPXYB(NPROMA,1,ICOL,NFLEVG,VDELB,VC,ZPRESH,&
-   & ZDELP,ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZDUM5,ZDUM6)
-  PDELPOUT(JKGLO:IGEND,:)=ZDELP(1:ICOL,:)
-ENDDO
+       & NGPTOTG,KLATS,KLONS,PLATS,KGPOUT,PSPIN,PSPOUT)
 
 IF (LHOOK) CALL DR_HOOK('PRE_GRID_BICONSERV',1,ZHOOK_HANDLE)
 END SUBROUTINE PRE_GRID_BICONSERV

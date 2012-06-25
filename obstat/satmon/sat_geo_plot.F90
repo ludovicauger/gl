@@ -29,6 +29,10 @@ PROGRAM sat_geo_plot
 !            20060926   Rossana Dragani: add o3msg mode
 !            20060124   Mohamed DAHOUI : add DBAMV mode
 !            20080429   Mohamed DAHOUI : add TCWV and RAINY from AMSRE, TMI and SSMIS
+!            20080704   Mohamed DAHOUI : add MERIS TCWV
+!            20090511   Mohamed DAHOUI : add SCATT 
+!            20090518   Mohamed DAHOUI : add WINDSAT 
+!            20090708   Mohamed DAHOUI : add SOIL MOISTURE 
 !
 !===============================================================================
 !
@@ -69,7 +73,7 @@ USE  mod_sat_plot                           ! for autoranging plots
     nselect              ,&! number of channels/levels to treat
     isel_chan(maxchan)=0   ! list of channels/levels to treat
 
-  REAL    :: dotsize=0.12
+  REAL    :: dotsize=2.52
 
   CHARACTER (LEN=240):: &
     mode         ,&! data type mode
@@ -156,8 +160,9 @@ USE  mod_sat_plot                           ! for autoranging plots
     fac(maxfields)=1.        ! scaling factor for plotting
 
   CHARACTER (LEN=80) :: unit=" "
-  CHARACTER(LEN=20) :: colours1(22),colours2(21)
-  REAL, DIMENSION(23) :: levels
+  CHARACTER(LEN=20) :: colours1(22),colours2(21),&
+               colours_n1(24),colours_n2(23),colours_n3(27)
+  REAL, DIMENSION(30) :: levels
 
 !....oldies from original program, tidy up if some time left....
   LOGICAL :: plot_land = .true.
@@ -185,6 +190,32 @@ USE  mod_sat_plot                           ! for autoranging plots
 		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
                  "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
 		 "RGB(0.6,0.08,0.03)"/
+
+  DATA colours_n1 /"RGB(0.,0.,0.5)","RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
+         "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+         "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+         "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+         "RGB(0.6,0.08,0.03)","RGB(0.184,0.,0.)"/
+  DATA colours_n3 /"RGB(0.,0.,0.5)","RGB(0.,0.32,0.91)",&
+                 "RGB(0.21,0.49,1.)","RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
+         "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+         "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+         "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+         "RGB(0.6,0.08,0.03)","RGB(0.4,0.06,0.02)","RGB(0.184,0.,0.)"/
+  DATA colours_n2 /"RGB(0.,0.,0.5)","RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.54,1.,0.74)",&
+         "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+         "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+         "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+         "RGB(0.6,0.08,0.03)","RGB(0.184,0.,0.)"/
  
 !-------------------------------------------------------------------------------
 ! Begin program sat_geo_plot
@@ -523,7 +554,7 @@ USE  mod_sat_plot                           ! for autoranging plots
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
          CASE('noaa','ears','pacrars','dmsp','dmsprainy','tcwv',&
          &    'rainyamsre','tcwvamsre','rainytmi', 'tcwvtmi',&
-         &    'rainyssmis','tcwvssmis','amsre','tmi','ssmis')
+         &    'rainyssmis','tcwvssmis','amsre','tmi','ssmis','meris','windsat','slmoist')
            write(cdummy,'(a3,I2.2)')' - ',ichan
 	   ctitle1=TRIM(ctitle1)//TRIM(cdummy)
            cdummy2=""
@@ -559,8 +590,13 @@ USE  mod_sat_plot                           ! for autoranging plots
            ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           IF (cfieldname_in(jf) == 'number') THEN
+             ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
+           ELSE
+             ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
+           ENDIF
          CASE('amv_speed','dbamv_speed','amv_vd','dbamv_vd','amv_u','amv_v','amv_dir')
-	   pres_tt=pres_t(chan_index)/100.
+    	   pres_tt=pres_t(chan_index)/100.
            pres_bb=pres_b(chan_index)/100.
            WRITE(ctop,'(F7.2)') pres_tt
            WRITE(cbot,'(F7.2)') pres_bb
@@ -572,15 +608,22 @@ USE  mod_sat_plot                           ! for autoranging plots
            cdummy='Level = '//TRIM(cpres)
            ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
 	   ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
+           cdummy='Best ambiguous wind'
+           ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           ctext_h=TRIM(ctext_h)
+	       ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
          END SELECT
 
 ! do the plotting for one channel and field
         array(:,:,i,f,jf) = array(:,:,i,f,jf) + offset(jf)
-        CALL magplt(array(:,:,i,f,jf),zmin(i,f,jf),zmax(i,f,jf),zmean(i,f,jf) ,&
+        CALL magplt(mode,array(:,:,i,f,jf),zmin(i,f,jf),zmax(i,f,jf),zmean(i,f,jf) ,&
                  cmin,cint,dotsize,default                 ,&
                  plot_land,anwlon,aselon,anwlat,aselat  ,&
                  projection,hemisphere                 ,&
-                 TRIM(ctitle1),TRIM(ctitle2),TRIM(ctitle3),TRIM(ctext_h))
+                 TRIM(ctitle1),TRIM(ctitle2),TRIM(ctitle3),TRIM(ctext_h),cfieldname_in(jf))
   
       ENDDO
     ENDDO
@@ -850,12 +893,18 @@ SUBROUTINE in_geo_nc(file_nc                                                    
     IF (isel_flag(iflag) == 8) cflag(iflag)='('//'Failed'//')'
     IF (isel_flag(iflag) >= 11 .AND. isel_flag(iflag) <= 15) THEN
 ! convert maxflag to string for string concatenation below (//)
-      WRITE(cdummy,'(i2)') maxflag+1     
+      WRITE(cdummy,'(i2)') maxflag+1
       WRITE (ctem,'(A,i2,A)') ', ',isel_flag(iflag),'='
       istart=INDEX(cflag_all,TRIM(ctem))+5
-      WRITE(ctem,'(A,i2,A)') ', ',isel_flag+1,'='
-      iend=INDEX(cflag_all//', '//TRIM(cdummy)//'=',TRIM(ctem))-1
-!     iend=INDEX(cflag_all//', maxflag=',TRIM(ctem))-1
+      if ( istart == 5 ) then
+         WRITE (ctem,'(A,i2,A)') ',',isel_flag(iflag),'='
+         istart=INDEX(cflag_all,TRIM(ctem))+4
+         WRITE(ctem,'(A,i2,A)') ',',isel_flag+1,'='
+         iend=INDEX(cflag_all//','//TRIM(cdummy)//'=',TRIM(ctem))-1
+      else
+         WRITE(ctem,'(A,i2,A)') ', ',isel_flag+1,'='
+         iend=INDEX(cflag_all//', '//TRIM(cdummy)//'=',TRIM(ctem))-1
+      endif
       cflag(iflag)='('//cflag_all(istart:iend)//')'
     ENDIF
   ENDDO
@@ -914,7 +963,7 @@ SUBROUTINE in_geo_nc(file_nc                                                    
           iret=nf_get_att_real(ncid,varid_lev,attnam,rval)
           PRINT *,attnam,(rval(k),k=1,attlen)
           rval1=rval(1)
-          rval2=rval(1:attlen)
+          rval2(1:attlen)=rval(1:attlen)
           deallocate(rval)
         ENDIF
         IF (attnam == 'level_top') THEN
@@ -1057,11 +1106,11 @@ SUBROUTINE in_geo_nc(file_nc                                                    
   END SUBROUTINE in_geo_nc
 
 !---------------------------------------------------------------------------------
-  SUBROUTINE MAGPLT(array,zmin,zmax,zmean                  ,&
+  SUBROUTINE MAGPLT(mode,array,zmin,zmax,zmean                  ,&
                  cmin,cint,dotsize,defo                    ,&
                  plot_land,anwlon,aselon,anwlat,aselat     ,& 
                  projection,hemisphere                     ,&   
-                 ctitle1,ctitle2,ctitle3,ctext)
+                 ctitle1,ctitle2,ctitle3,ctext,cfield_name)
 !---------------------------------------------------------------------------------
     IMPLICIT NONE
 
@@ -1076,7 +1125,12 @@ SUBROUTINE in_geo_nc(file_nc                                                    
 
     LOGICAL,      INTENT(IN) :: plot_land  
 
+    CHARACTER (LEN=240), INTENT(IN) :: &
+     cfield_name
+
     CHARACTER(LEN=*),INTENT(IN) :: ctitle1,ctitle2,ctitle3,ctext,projection,hemisphere 
+
+    CHARACTER (LEN=240), INTENT(IN):: mode
 
 ! 2. specifications for plot layout
 !-----------------------------------
@@ -1092,7 +1146,13 @@ SUBROUTINE in_geo_nc(file_nc                                                    
     REAL, PARAMETER :: yoffx = 0.0
     REAL            :: lalo_inc=30.  ! increment for latlon grid overlay
     REAL :: psubx, psuby, xpos, ypos
-    INTEGER         :: IMAR(30)
+    INTEGER         :: IMAR(22)
+    REAL         :: HMAR(22)
+
+    LOGICAL              :: LAutoScale_Soft
+    LOGICAL              :: LOUT   ! Treat cases where almost values are outside the pre-defined scale range
+    REAL                 :: ZMIN1, ZMAX1, ZCINT
+    INTEGER              :: IK
 
 ! 4. others
 !------------
@@ -1100,7 +1160,8 @@ SUBROUTINE in_geo_nc(file_nc                                                    
     REAL    :: zmin,zmax,zmean,data(nlon,nlat),dummy
     LOGICAL :: mask(nlon,nlat)
 
-    DATA IMAR/30*18/
+    DATA IMAR/22*15/
+    DATA HMAR/22*0.1/
   
 !-----------------------------------------------------------------------
 
@@ -1117,16 +1178,22 @@ SUBROUTINE in_geo_nc(file_nc                                                    
     PRINT *,'MAGPLT contour int/min : ',cint, cmin
 
 ! get minmax and mean of field (straight mean of the plot-array, not used currently)
-!   mask=.true.
-!   WHERE (array == defo) mask=.false.
-!   zmin=MINVAL(array,MASK=mask)
-!   zmax=MAXVAL(array,MASK=mask)
-!   data=1.
-!   zmean=SUM(array,MASK=mask)
-!   num_valid=SUM(data,MASK=mask)
-!   zmean=zmean/num_valid
+   mask=.true.
+   WHERE (array == defo) mask=.false.
+   zmin=MINVAL(array,MASK=mask)
+   zmax=MAXVAL(array,MASK=mask)
+   data=1.
+   zmean=SUM(array,MASK=mask)
+   num_valid=SUM(data,MASK=mask)
+   zmean=zmean/num_valid
+
+    ZMAX1=CEILING(ZMAX)
+    ZMIN1=FLOOR(ZMIN)
     PRINT *,'MAGPLT min/max/mean of field: ',zmin,zmax,zmean
 
+    LAutoScale_Soft=.true.       ! Soft autoscaling (Not Fully dynamic)
+
+    if ( TRIM(mode) == 'gpsro' ) LAutoScale_Soft=.false.
 
 ! setup plotting area for POLAR_STEREOGRAPHIC plot
     IF(projection=='POLAR_STEREOGRAPHIC')THEN
@@ -1177,7 +1244,8 @@ SUBROUTINE in_geo_nc(file_nc                                                    
       CALL PSETC('LEGEND','ON')
       CALL PSETC('LEGEND_TEXT_FORMAT','(F6.1)')
       CALL PSETI('LEGEND_COLUMN_COUNT',10)
-      CALL PSETR('LEGEND_TEXT_MAXIMUM_HEIGHT',0.5)
+      CALL PSETR('LEGEND_TEXT_MAXIMUM_HEIGHT',0.25)
+      CALL PSETC('LEGEND_TEXT_QUALITY','HIGH')
       CALL PSETR('LEGEND_BOX_Y_LENGTH',4.5)
 !     CALL PSETR('LEGEND_BOX_X_LENGTH',18.0)
 
@@ -1234,13 +1302,26 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 !       CALL PSETR('SYMBOL_HEIGHT',dotsize)
 !       CALL PSET1I('CONTOUR_SHADE_MARKER_TABLE',IMAR,30)
 
-!!!   CELL SHADING (SHOULD MATCH THE SAME RESOL. AS FOR MARKER SHADING) !!!
-      CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
-      CALL PSETC('CONTOUR_SHADE_CELL_METHOD','NEAREST')
-      CALL PSETR('CONTOUR_SHADE_CELL_RESOLUTION',15.3)
       
+
+      IF ( TRIM(mode) == 'gpsro' ) THEN 
+        CALL PSETC('CONTOUR_SHADE_TECHNIQUE','MARKER')
+        CALL PSETC('CONTOUR_LABEL_QUALITY','HIGH')
+        CALL PSET1C('CONTOUR_SHADE_COLOUR_TABLE',colours1,22)
+        CALL PSET1R('CONTOUR_SHADE_HEIGHT_TABLE',HMAR,22)
+        CALL PSET1I('CONTOUR_SHADE_MARKER_TABLE',IMAR,22)
+      ELSE
+!!!   CELL SHADING (SHOULD MATCH THE SAME RESOL. AS FOR MARKER SHADING) !!!
+        CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
+        CALL PSETC('CONTOUR_SHADE_CELL_METHOD','NEAREST')
+        CALL PSETR('CONTOUR_SHADE_CELL_RESOLUTION',15.)
+        CALL PSETC('CONTOUR_SHADE_METHOD','DOT')
+        CALL PSETR('CONTOUR_SHADE_DOT_SIZE',0.5)
+      ENDIF
+
       CALL PSETC('CONTOUR_LABEL_QUALITY','HIGH')
       CALL PSETR('CONTOUR_LABEL_HEIGHT',0.15)
+
 !     CALL PSETC('INPUT_FIELD_ORGANIZATION','GAUSSIAN')
       CALL PSETC('INPUT_FIELD_ORGANIZATION','REGULAR')
       CALL PSETR('INPUT_FIELD_INITIAL_LONGITUDE',0.0)
@@ -1290,35 +1371,135 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 ! set contour intervals
 ! check if field with +/- values
       IF (cmin == -99.) THEN
-         levels(1)=-1000.
-         DO level=2,22
-	    levels(level)=(-cint*10.0)+((level-2)*cint)
-	 ENDDO
-	 levels(23)=1000.
-	 
-         CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
-	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
-!!!      COLOUR TABLE FOR MARKER !!!
-!        CALL PSET1C('CONTOUR_SHADE_COLOUR_TABLE', colours1, 22)
-!!!      COLOUR LIST FOR CELL SHADING !!!
-	 CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours1, 22)
-	 CALL PCONT
+        IF (LAutoScale_Soft) THEN
+           DO level=1,28
+              levels(level)=(-cint*10.)+((level-1)*cint)
+           ENDDO
+           IF (levels(28) .lt. ZMAX1)  THEN
+              LOUT=.false.
+              if (zmean .gt. levels(20)) LOUT=.TRUE.
+              if ( .NOT.LOUT ) THEN
+                 ZCINT=MAX((ZMAX1-levels(28))/3., cint)  ! The upper scale range is modified to
+                 if (abs(ZCINT) .gt. 1.E+5) ZCINT=cint   ! show unusual high values
+                 if (ZCINT .gt. 1.) ZCINT=CEILING(ZCINT)
+                 levels(26)=levels(26)+ZCINT
+                 levels(27)=levels(26)+ZCINT
+                 levels(28)=ZMAX1+cint
+              ELSE
+                 ZCINT=ABS(ZMAX1-ZMIN1)/28.              ! New scale range if almost values are
+                 IK=CEILING(ZCINT/CINT)                  ! outside the pre-defined scale range
+                 ZCINT=IK*CINT
+                 DO level=1,28
+                     levels(level)=(-zcint*10.)+((level-1)*zcint)
+                 ENDDO
+              ENDIF
+           ENDIF
+           IF ( cfield_name .ne. 'number' ) THEN
+              IF ( levels(1) .gt. zmin1 ) THEN
+                  LOUT=.false.
+                  if (zmean .lt. levels(4)) LOUT=.TRUE.
+                  if (.NOT.LOUT) THEN
+                     ZCINT=MAX((levels(1)-ZMIN1)/3., cint)
+                     if (abs(ZCINT) .gt. 1.E+5) ZCINT=cint
+                     if (ZCINT .gt. 1.) ZCINT=CEILING(ZCINT)
+                     levels(3)=levels(3)-ZCINT
+                     levels(2)=levels(3)-ZCINT
+                     levels(1)=ZMIN1-cint
+                  else
+                     ZCINT=ABS(ZMAX1-ZMIN1)/28.              ! New scale range if almost values are
+                     IK=CEILING(ZCINT/CINT)                  ! outside the pre-defined scale range
+                     ZCINT=IK*CINT
+                     DO level=1,28
+                        levels(level)=(-zcint*10.)+((level-1)*zcint)
+                     ENDDO
+                  endif
+              ENDIF
+           ELSE
+              levels(1)=1
+           ENDIF
+           CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 28)
+           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours_n3,27)
+           CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+	       CALL PCONT
+        ELSE
+           levels(1)=-3
+           DO level=2,22
+            levels(level)=(-cint*10.0)+((level-2)*cint)
+           ENDDO
+           levels(23)=3
+
+           CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
+           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours1, 22)
+           CALL PCONT
+        ENDIF
       ELSE
-         DO level=1,21
-	    levels(level)=cmin+cint*(level-1)
-	 ENDDO
-	 levels(22)=1000.
-         CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
-	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
-!!!      COLOUR TABLE FOR MARKER !!!
-!	 CALL PSET1C('CONTOUR_SHADE_COLOUR_TABLE', colours2, 21)
-!!!      COLOUR LIST FOR CELL SHADING !!!
-	 CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)
-	 CALL PCONT
+        IF (LAutoScale_Soft) THEN
+           DO level=1,28
+               levels(level)=cmin+cint*(level-1)
+           ENDDO
+           IF (levels(28) .lt. ZMAX1)  THEN
+              LOUT=.false.
+              if (zmean .gt. levels(20)) LOUT=.TRUE.
+              if ( .NOT.LOUT ) THEN
+                 ZCINT=MAX((ZMAX1-levels(28))/3., cint)  ! The upper scale range is modified to
+                 if (abs(ZCINT) .gt. 1.E+5) ZCINT=cint   ! show unusual high values
+                 if (ZCINT .gt. 1.) ZCINT=CEILING(ZCINT)
+                 levels(26)=levels(26)+ZCINT
+                 levels(27)=levels(26)+ZCINT
+                 levels(28)=ZMAX1+cint
+              ELSE
+                 ZCINT=ABS(ZMAX1-ZMIN1)/28.              ! New scale range if almost values are
+                 IK=CEILING(ZCINT/CINT)                  ! outside the pre-defined scale range
+                 ZCINT=IK*CINT
+                 DO level=1,28
+                    levels(level)=cmin+zcint*(level-1)
+                 ENDDO
+              ENDIF
+           ENDIF
+           IF ( cfield_name .ne. 'number' ) THEN
+              IF ( levels(1) .gt. zmin1 ) THEN
+                  LOUT=.false.
+                  if (zmean .lt. levels(4)) LOUT=.TRUE.
+                  IF (.NOT.LOUT) THEN
+                     ZCINT=MAX((levels(1)-ZMIN1)/3., cint)  ! The lower scale range is modified to
+                     if (abs(ZCINT) .gt. 1.E+5) ZCINT=cint  ! show unusual low values
+                     if (ZCINT .gt. 1.) ZCINT=CEILING(ZCINT)
+                     levels(3)=levels(3)-ZCINT
+                     levels(2)=levels(3)-ZCINT
+                     levels(1)=ZMIN1-cint
+                  ELSE
+                     ZCINT=ABS(ZMAX1-ZMIN1)/28.              ! New scale range if almost values are
+                     IK=CEILING(ZCINT/CINT)                  ! outside the pre-defined scale range
+                     ZCINT=IK*CINT
+                     DO level=1,28
+                        levels(level)=cmin+zcint*(level-1)
+                     ENDDO
+                  ENDIF
+              ENDIF
+           ELSE
+              levels(1)=1
+           ENDIF
+           CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 28)
+           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours_n3, 27)
+           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+           CALL PSETC ('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+           CALL PCONT
+        ELSE
+           DO level=1,21
+              levels(level)=cmin+cint*(level-1)
+           ENDDO
+           levels(22)=1000.
+           CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
+           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)
+           CALL PCONT
+        ENDIF
       ENDIF
 
 ! plot coastline
-      if(.not. plot_land)CALL PCOAST
+      if(.not. plot_land) CALL PCOAST
       CALL PSETC('MAP_COASTLINE_LAND_SHADE','OFF')
       CALL PCOAST
 

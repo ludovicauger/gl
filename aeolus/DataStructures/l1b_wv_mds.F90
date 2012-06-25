@@ -22,6 +22,9 @@ module L1B_WV_MDS
   !      03-Jan-2008 J. de Kloe added nullify statements to make the code
   !                             more robust
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      07-Oct-2008 J. de Kloe force input parameters of the btest() function
+  !                             to have identical integer type, to prevent 
+  !                             44 ANSI warnings on SUNOS
   !
   !  #]
   !  #[ Modules used
@@ -124,7 +127,7 @@ contains
 
     ! check to make sure that bit 2 is zero (for Rayleigh)
     IF (ReadingRayleigh) THEN
-       IF (btest(value_IntAuc, 2 - 1)) THEN
+       IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
           print *,"Error in Read_Alt_Bin_Wind_Info:"
           print *,"bit 2 of alt_bin_wind_info%bin_quality_flag was"
           print *,"expected to be 0, but this flags seems to be set to 1 !!!"
@@ -132,14 +135,22 @@ contains
           ! test prints
           print *,"8bit_flag = ",value_IntAuc
           IF (value_IntAuc .ne. 0) THEN
-             print *,"btest(value_IntAuc, 1 - 1) = ",btest(value_IntAuc, 1 - 1)
-             print *,"btest(value_IntAuc, 2 - 1) = ",btest(value_IntAuc, 2 - 1)
-             print *,"btest(value_IntAuc, 3 - 1) = ",btest(value_IntAuc, 3 - 1)
-             print *,"btest(value_IntAuc, 4 - 1) = ",btest(value_IntAuc, 4 - 1)
-             print *,"btest(value_IntAuc, 5 - 1) = ",btest(value_IntAuc, 5 - 1)
-             print *,"btest(value_IntAuc, 6 - 1) = ",btest(value_IntAuc, 6 - 1)
-             print *,"btest(value_IntAuc, 7 - 1) = ",btest(value_IntAuc, 7 - 1)
-             print *,"btest(value_IntAuc, 8 - 1) = ",btest(value_IntAuc, 8 - 1)
+             print *,"btest(value_IntAuc, 1 - 1) = ",&
+                  btest(value_IntAuc, int(1 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 2 - 1) = ",&
+                  btest(value_IntAuc, int(2 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 3 - 1) = ",&
+                  btest(value_IntAuc, int(3 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 4 - 1) = ",&
+                  btest(value_IntAuc, int(4 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 5 - 1) = ",&
+                  btest(value_IntAuc, int(5 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 6 - 1) = ",&
+                  btest(value_IntAuc, int(6 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 7 - 1) = ",&
+                  btest(value_IntAuc, int(7 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 8 - 1) = ",&
+                  btest(value_IntAuc, int(8 - 1,IntAuc))
              print *,"value_IntAuc = ",value_IntAuc
           END IF
 
@@ -176,28 +187,28 @@ contains
     ! bit 7: Laser Frequency not locked 1, otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
-    IF (btest(Flags, 1 - 1)) &
+    IF (btest(Flags, int(1 - 1,IntAuc))) &
          print *,"flag 1: overall validity. Data invalid"
-    IF (btest(Flags, 2 - 1)) &
+    IF (btest(Flags, int(2 - 1,IntAuc))) &
          print *,"flag 2: Mie peak not found"
-    IF (btest(Flags, 3 - 1)) &
+    IF (btest(Flags, int(3 - 1,IntAuc))) &
          print *,"flag 3: data saturation found"
-    IF (btest(Flags, 4 - 1)) &
+    IF (btest(Flags, int(4 - 1,IntAuc))) &
          print *,"flag 4: data spike found"
-    IF (btest(Flags, 5 - 1)) &
+    IF (btest(Flags, int(5 - 1,IntAuc))) &
          print *,"flag 5: ref. pulse invalid"
-    IF (btest(Flags, 6 - 1)) &
+    IF (btest(Flags, int(6 - 1,IntAuc))) &
          print *,"flag 6: source packet invalid"
-    IF (btest(Flags, 7 - 1)) &
+    IF (btest(Flags, int(7 - 1,IntAuc))) &
          print *,"flag 7: laser frequency not locked"
-    IF (btest(Flags, 8 - 1)) &
+    IF (btest(Flags, int(8 - 1,IntAuc))) &
          print *,"flag 8: spacecraft attitude not on target"
 
   end subroutine Print_alt_bin_Quality_Flags
     !  #]
   subroutine Print_alt_bin_Wind_Reliab_Flags(Flags)
     !  #[
-    integer(i1_), intent(in) :: Flags
+    integer(IntAuc), intent(in) :: Flags
 
     ! bit 1: TBD
     ! bit 2: TBD
@@ -208,21 +219,21 @@ contains
     ! bit 7: TBD
     ! bit 8: TBD
 
-    IF (btest(Flags, 1 - 1)) &
+    IF (btest(Flags, int(1 - 1,IntAuc))) &
          print *,"flag 1: TBD"
-    IF (btest(Flags, 2 - 1)) &
+    IF (btest(Flags, int(2 - 1,IntAuc))) &
          print *,"flag 2: TBD"
-    IF (btest(Flags, 3 - 1)) &
+    IF (btest(Flags, int(3 - 1,IntAuc))) &
          print *,"flag 3: TBD"
-    IF (btest(Flags, 4 - 1)) &
+    IF (btest(Flags, int(4 - 1,IntAuc))) &
          print *,"flag 4: TBD"
-    IF (btest(Flags, 5 - 1)) &
+    IF (btest(Flags, int(5 - 1,IntAuc))) &
          print *,"flag 5: TBD"
-    IF (btest(Flags, 6 - 1)) &
+    IF (btest(Flags, int(6 - 1,IntAuc))) &
          print *,"flag 6: TBD"
-    IF (btest(Flags, 7 - 1)) &
+    IF (btest(Flags, int(7 - 1,IntAuc))) &
          print *,"flag 7: TBD"
-    IF (btest(Flags, 8 - 1)) &
+    IF (btest(Flags, int(8 - 1,IntAuc))) &
          print *,"flag 8: TBD"
 
   end subroutine Print_alt_bin_Wind_Reliab_Flags
@@ -391,14 +402,22 @@ contains
           ! test prints
           print *,"8bit_flag = ",value_IntAuc
           IF (value_IntAuc .ne. 0) THEN
-             print *,"btest(value_IntAuc, 1 - 1) = ",btest(value_IntAuc, 1 - 1)
-             print *,"btest(value_IntAuc, 2 - 1) = ",btest(value_IntAuc, 2 - 1)
-             print *,"btest(value_IntAuc, 3 - 1) = ",btest(value_IntAuc, 3 - 1)
-             print *,"btest(value_IntAuc, 4 - 1) = ",btest(value_IntAuc, 4 - 1)
-             print *,"btest(value_IntAuc, 5 - 1) = ",btest(value_IntAuc, 5 - 1)
-             print *,"btest(value_IntAuc, 6 - 1) = ",btest(value_IntAuc, 6 - 1)
-             print *,"btest(value_IntAuc, 7 - 1) = ",btest(value_IntAuc, 7 - 1)
-             print *,"btest(value_IntAuc, 8 - 1) = ",btest(value_IntAuc, 8 - 1)
+             print *,"btest(value_IntAuc, 1 - 1) = ",&
+                  btest(value_IntAuc, int(1 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 2 - 1) = ",&
+                  btest(value_IntAuc, int(2 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 3 - 1) = ",&
+                  btest(value_IntAuc, int(3 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 4 - 1) = ",&
+                  btest(value_IntAuc, int(4 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 5 - 1) = ",&
+                  btest(value_IntAuc, int(5 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 6 - 1) = ",&
+                  btest(value_IntAuc, int(6 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 7 - 1) = ",&
+                  btest(value_IntAuc, int(7 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 8 - 1) = ",&
+                  btest(value_IntAuc, int(8 - 1,IntAuc))
              print *,"value_IntAuc = ",value_IntAuc
           END IF
           
@@ -428,14 +447,22 @@ contains
           ! test prints
           print *,"8bit_flag = ",value_IntAuc
           IF (value_IntAuc .ne. 0) THEN
-             print *,"btest(value_IntAuc, 1 - 1) = ",btest(value_IntAuc, 1 - 1)
-             print *,"btest(value_IntAuc, 2 - 1) = ",btest(value_IntAuc, 2 - 1)
-             print *,"btest(value_IntAuc, 3 - 1) = ",btest(value_IntAuc, 3 - 1)
-             print *,"btest(value_IntAuc, 4 - 1) = ",btest(value_IntAuc, 4 - 1)
-             print *,"btest(value_IntAuc, 5 - 1) = ",btest(value_IntAuc, 5 - 1)
-             print *,"btest(value_IntAuc, 6 - 1) = ",btest(value_IntAuc, 6 - 1)
-             print *,"btest(value_IntAuc, 7 - 1) = ",btest(value_IntAuc, 7 - 1)
-             print *,"btest(value_IntAuc, 8 - 1) = ",btest(value_IntAuc, 8 - 1)
+             print *,"btest(value_IntAuc, 1 - 1) = ",&
+                  btest(value_IntAuc, int(1 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 2 - 1) = ",&
+                  btest(value_IntAuc, int(2 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 3 - 1) = ",&
+                  btest(value_IntAuc, int(3 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 4 - 1) = ",&
+                  btest(value_IntAuc, int(4 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 5 - 1) = ",&
+                  btest(value_IntAuc, int(5 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 6 - 1) = ",&
+                  btest(value_IntAuc, int(6 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 7 - 1) = ",&
+                  btest(value_IntAuc, int(7 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 8 - 1) = ",&
+                  btest(value_IntAuc, int(8 - 1,IntAuc))
              print *,"value_IntAuc = ",value_IntAuc
           END IF
           
@@ -498,11 +525,11 @@ contains
     ! bit 7: always 0
     ! bit 8: always 0
 
-    IF (btest(Flags, 1 - 1)) &
+    IF (btest(Flags, int(1 - 1,IntAuc))) &
          print *,"flag 1: overall validity. Data invalid"
-    IF (btest(Flags, 2 - 1)) &
+    IF (btest(Flags, int(2 - 1,IntAuc))) &
          print *,"flag 2: Mie peak not found"
-    IF (btest(Flags, 3 - 1)) &
+    IF (btest(Flags, int(3 - 1,IntAuc))) &
          print *,"flag 3: all ref. pulses are eliminated"
 
   end subroutine Print_Ref_Pulse_Quality_Flags

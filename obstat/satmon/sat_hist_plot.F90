@@ -76,6 +76,10 @@ PROGRAM sat_hist_plot
 !            20071114   Niels Bormann: added mode pacrars, dbamv
 !            20080301   M. DAHOUI    : implementation of a dynamical scaling (activated by LAutoScale in panel_plot routine)
 !            20080429   M. DAHOUI    : add TCWV and RAINY from AMSRE, TMI and SSMIS
+!            20080704   M. DAHOUI    : add MERIS TCWV
+!            20090511   M. DAHOUI    : add SCATT 
+!            20090511   M. DAHOUI    : add WINDSAT
+!            20090708   M. DAHOUI    : add SOIL MOISTURE
 !
 !===============================================================================
 !
@@ -277,7 +281,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     CASE('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis',&
      &  'tcwvamsre','tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
       PRINT*,'Swapping axis parameters'
       DO ii=1,maxchan
 
@@ -331,7 +335,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
   ! 1st panel
   !-----------
     ncurves(1) = 2
@@ -364,7 +368,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
    !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-  CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+  CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
   ! 1st panel
   !-----------
@@ -394,6 +398,35 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
     clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
     clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
+  CASE('gpsro')
+  ! 1st panel
+  !-----------
+    ncurves(1) = 3
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'; cstyle(1,2)='SOLID'
+    clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'  ; cstyle(1,3)='SOLID'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 2
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
+
+  ! 3rd panel
+  !-----------
+    ncurves(3) = 2
+    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'   ; cstyle(3,2)='SOLID'
+
+  ! 4th panel
+  !-----------
+    ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+    clegend(4,5) = 'pass_fgcheck' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
   CASE DEFAULT
    ! 1st panel
@@ -442,7 +475,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
 
      ! 1st panel
      !-----------
@@ -477,7 +510,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
       !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir') 
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir') 
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
 
      ! 1st panel   
@@ -508,6 +541,36 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
        clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
        clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
+   CASE('gpsro') 
+
+     ! 1st panel   
+     !-----------
+       ncurves(1) = 3
+       clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN'   ; cstyle(1,1)='SOLID'
+       clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'          ; cstyle(1,2)='SOLID'
+       clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'           ; cstyle(1,3)='SOLID'
+     ! 2nd panel
+     !-----------
+       ncurves(2) = 4
+       clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'     ; cstyle(2,1)='SOLID'
+       clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
+       clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
+       clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='RED'      ; cstyle(2,4)='DOT'
+     ! 3rd panel
+     !-----------
+       ncurves(3) = 2
+       clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE'         ; cstyle(3,1)='SOLID'
+       clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'          ; cstyle(3,2)='SOLID'
+
+      ! 4th panel
+      !-----------
+       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+       clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+       clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+       clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+       clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+       clegend(4,5) = 'pass_fgcheck' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
     CASE DEFAULT
  
@@ -555,7 +618,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
 
   ! 1st panel
   !-----------
@@ -577,7 +640,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
     clegend(3,2) = 'FG'          ; ccolor(3,2)='BLUE'  ; cstyle(3,2)='SOLID'
 
-   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
     ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
 
   ! 1st panel
@@ -644,7 +707,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv', &
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-        'amsre','tmi','ssmis','iasi','pacrars')
+        'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
 
   ! 1st panel
   !-----------
@@ -793,7 +856,11 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   IF (plot_flag == 3) cdata='Used Data'
   IF (plot_flag == 4) cdata='Varqc Rejected Data'
   IF (plot_flag == 5) cdata='Blacklisted Data'
-  IF (plot_flag == 6) cdata='FG Rejected Data'
+  IF (TRIM(mode) == 'gpsro') THEN
+    IF (plot_flag == 6) cdata='Obs Passed FG check'
+  ELSE
+    IF (plot_flag == 6) cdata='FG Rejected Data'
+  ENDIF
   IF (plot_flag == 7) cdata='Not Active Data'
   IF (plot_flag == 8) cdata='Failed Data'
   IF (plot_flag >= 11 .AND. plot_flag <= 15) THEN
@@ -909,7 +976,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
         WRITE(ctop,'(F7.2)') pres_tt
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir','scatt_speed','scatt_vd','scatt_u','scatt_v','scatt_dir')
         pres_tt=pres_t(ichan)/100.
         pres_bb=pres_b(ichan)/100.
         WRITE(ctop,'(F7.2)') pres_tt
@@ -939,7 +1006,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -980,8 +1047,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
              TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
 	     TRIM(mode) == 'gpsro') THEN
-
-              IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+              IF (ANY(isel_flag == 6)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,6,jj)  ! obs passed fg check
            ENDIF
 
         END SELECT
@@ -996,7 +1062,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
          CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -1041,7 +1107,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
              TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
 	     TRIM(mode) == 'gpsro') THEN
-              IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+              IF (ANY(isel_flag == 6)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,6,jj)  ! obs passed fg check
            ENDIF
 
         END SELECT
@@ -1058,7 +1124,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')  
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')  
 
         plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
         plotarray(jj,2,1)=array_cor(ichan,iarea,isurf,jj,3) ! bcor fg_dep
@@ -1105,7 +1171,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
      &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
      &  'tcwvtmi','tcwvssmis',&
-     &  'amsre','tmi','ssmis','iasi','pacrars')   
+     &  'amsre','tmi','ssmis','iasi','pacrars','meris','windsat','slmoist')   
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
 
@@ -1141,7 +1207,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
              TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
 	     TRIM(mode) == 'gpsro') THEN
-              IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+              IF (ANY(isel_flag == 6)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,6,jj)  ! obs passed fg check
            ENDIF
 
         END SELECT
@@ -2741,6 +2807,8 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,axis_date_position,ngrid
         .OR. (TRIM(MODE) == 'dmsp') &
     .OR. (TRIM(MODE) == 'dmsprainy') &
     .OR. (TRIM(MODE) == 'tcwv') &
+    .OR. (TRIM(MODE) == 'meris') &
+    .OR. (TRIM(MODE) == 'slmoist') &
     .OR. (TRIM(MODE) == 'rainyamsre') &
     .OR. (TRIM(MODE) == 'tcwvamsre') &
     .OR. (TRIM(MODE) == 'rainytmi') &
@@ -2754,6 +2822,7 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,axis_date_position,ngrid
     .OR. (TRIM(MODE) == 'o3msg') &
     .OR. (TRIM(MODE) == 'gpsro') &
     .OR. (TRIM(MODE) == 'amv_speed') &
+    .OR. (TRIM(MODE) == 'scatt_speed') &
     .OR. (TRIM(MODE) == 'dbamv_speed'))  THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white
                                                       !   space in radiance departures

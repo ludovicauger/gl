@@ -15,6 +15,7 @@ set -eu
 #     Usage       : dcagen [-l dbname] [-t table] [-f] [-d] [-n] [-u] [-i dbdir] [-v] [-N cpus]
 #                          [-F] [-b] [-B bufsiz] [-z] [-g] [-c colname@table] [-C colname@table]
 #                          [-x] [-Q] [-m] [-o output_file_prefix] [-D cache_disk] [-a] [-A] [-I] [-P]
+#                          [-e errlog] [-E errlog]
 #                                            
 #     Parameters  : -l dbname - database name (default: from *.dd file name)
 #     ----------    -t table  - table name (can be supplied multiple times)
@@ -43,6 +44,8 @@ set -eu
 #                   -A        - cache all encountered columns. Unpack them before caching
 #                   -I        - Do *NOT* (re-)create $dbname.IOASSIGN-file (even if it did not exist)
 #                   -P        - Prevent from running odbprune recursively (f.ex. when dcagen is called from odbprune)
+#                   -e errlog - Enforce stderr output to file errlog
+#                   -E errlog - Enforce stderr output to file errlog; as -e, but append to the existing errlog
 #
 #=======================================================================
 #end
@@ -59,7 +62,7 @@ fi
 USAGE="Usage: $0 [-l dbname] [-t table] [-f] [-F] [-d] [-u] [-n]"
 USAGE="$USAGE [-i dbdir] [-v] [-N cpus] [-b] [-B bufsiz] [-z] [-g]"
 USAGE="$USAGE [-c col@table] [-C col@table] [-q] [-x] [-m] [-Q] [-o output_file_prefix]"
-USAGE="$USAGE [-D cache_disk] [-a] [-A] [-I] [-P]"
+USAGE="$USAGE [-D cache_disk] [-a] [-A] [-I] [-P] [-e errlog] [-E errlog]"
 
 dbname=""
 tables=""
@@ -93,8 +96,10 @@ allcached=""
 ALLcached=""
 create_Ioassign=1 # ... but only when $dbname.IOASSIGN was not found
 prune=1
+errlog_given=0
+errlog="/dev/null"
 
-while getopts aAbB:c:C:dD:fFgi:Il:mnN:o:PqQt:uvxz  option
+while getopts aAbB:c:C:dD:e:E:fFgi:Il:mnN:o:PqQt:uvxz  option
 do
   case $option in
     a) allcached="-a"; cacheit=1;;
@@ -105,6 +110,8 @@ do
     C) cacheC="$cacheC $OPTARG"; cacheit=1;;
     d) debug="-d";;
     D) cachedisk="$OPTARG";;
+    e) errlog_given=1; errlog="$OPTARG";;
+    E) errlog_given=2; errlog="$OPTARG";;
     f) force2continue=1;;
     F) force2create=1;;
     g) dogzip=1;;
@@ -137,6 +144,15 @@ if [[ $extract -eq 1 ]] ; then
   paral=1
   verbose=0
   force2create=1
+  errlog_given=1; errlog="/dev/null"
+fi
+
+if [[ $errlog_given -ge 1 ]] ; then
+  if [[ $errlog_given -eq 1 ]] ; then # -e
+    exec 2>$errlog
+  else # -E
+    exec 2>>$errlog
+  fi
 fi
 
 if [[ $quiet -eq 0 ]] ; then
@@ -178,7 +194,8 @@ fi
 #=======================================================================
 
 if [[ $errflg -ne 0 ]] ; then
-  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
+  echo "***Error(s) were detected" >&2
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//' >&2
   exit 1
 fi
 
@@ -204,7 +221,11 @@ dcadir_out=$dbdir/dca
 if [[ $create_Ioassign -eq 1 && ! -f $dbdir/$dbname.IOASSIGN ]] ; then
   #-- Make sure $dbdir/$dbname.IOASSIGN exists
   \cd $dbdir
-  create_ioassign -l $dbname
+  if [[ $quiet -eq 1 ]] ; then
+    create_ioassign -l $dbname -q >&2
+  else
+    create_ioassign -l $dbname >&2
+  fi
   \cd $thisdir
 fi
 

@@ -1134,7 +1134,8 @@ boucle_obs : do j=1,ITNBOPO(kpool)
       ROBODY(iwagon,MDBOER) = 2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB
 ! RADAR RETRIEVAL RELATIVE HUMIDITY
     elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(5))) then
-      ROBODY(iwagon,MDBOER) = 0.2_JPRB
+!      ROBODY(iwagon,MDBOER) = 0.2_JPRB
+      ROBODY(iwagon,MDBOER) = 0.25_JPRB*ZDATAWAG(iwagon,4)/160000._JPRB + 0.15_JPRB
 ! autres cas
     else
       ROBODY(iwagon,MDBOER) = ECTERO(iotp,istp,iovnm,1)

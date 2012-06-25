@@ -14,6 +14,7 @@ program get_gpsro_odb
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   20060410  Gerald van der Grijn 
+!            20080700  Mohamed DAHOUI : bug fixes
 !
 !===============================================================================
 !
@@ -215,14 +216,14 @@ DO poolno=1, npools
             ! Set up start of next FOV (must increment by at least 1)
             !----------------------------------------------
 	    next_fov = iobs + 1
-	    seqno = data4(iobs,iseqno)
+	    seqno = data8(iobs,iseqno)
 	    new_seqno = seqno
 	    jobs = iobs
             DO WHILE (new_seqno == seqno .and. jobs <= nrows)
 	        jobs = jobs + 1
 		next_fov = jobs
 		IF(jobs<nrows)THEN
-	            new_seqno = data4(jobs,iseqno)
+	            new_seqno = data8(jobs,iseqno)
 		ELSE
 		    switch=1
 		ENDIF
@@ -249,12 +250,12 @@ DO poolno=1, npools
 		!----------------------------------------------
                 ! Read other "header" data for this FOV but don't write
                 !----------------------------------------------
-		radcurv = data4(iobs,iradcurv)
 		
                 !----------------------------------------------
                 ! Write FOV data
                 !----------------------------------------------
 		DO jobs = iobs, next_fov-1
+		    radcurv = data4(jobs,iradcurv)
 		    height = NINT(0.001*( data4(jobs,iheight)-radcurv) )
 		    obs_norm=data4(jobs,iobsval)/data4(jobs,iobs_err)
 		    fgdep_norm=data4(jobs,ifgdep)/data4(jobs,iobs_err)

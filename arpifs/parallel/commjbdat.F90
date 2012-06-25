@@ -1,3 +1,4 @@
+!OPTION! -pvctl noouterunroll -pvctl noouterstrip
 SUBROUTINE COMMJBDAT(CDJBTYPE,KLEV,KSMAX,PPDAT,&
  & PFCOVTPS,PFCOVQ,PFCOVD,PFCOVP,PFCOVO3)  
 
@@ -30,6 +31,9 @@ SUBROUTINE COMMJBDAT(CDJBTYPE,KLEV,KSMAX,PPDAT,&
 !       E.Holm     97-09-25 : included ozone
 !       D.Dent     00-09-01 : MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
+!            "outerunroll" and "outerstrip" manually switched off to avoid
+!            erroneous numerical variations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +73,6 @@ IF (LHOOK) CALL DR_HOOK('COMMJBDAT',0,ZHOOK_HANDLE)
 
 LLO3 = ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
 
-  CALL GSTATS_BARRIER(774)
 
 IBFLENR=(KLEV+1)+(KLEV+1)*(KLEV+1)*(KSMAX+1)+KLEV*KLEV*(KSMAX+1)
 IF(CDJBTYPE=='STABAL96')THEN
@@ -118,10 +121,12 @@ IF (MYPROC == IOMASTER) THEN
 
 ENDIF
 
+CALL GSTATS_BARRIER(774)
 CALL GSTATS(663,0)
 CALL MPL_BROADCAST(ZBUF(1:IBFLENR),KROOT=IOMASTER,KTAG=ITAG1, &
  & CDSTRING='COMMJBDAT:')  
 CALL GSTATS(663,1)
+CALL GSTATS_BARRIER2(774)
 
 IF (MYPROC /= IOMASTER) THEN
   CALL GSTATS(1819,0)

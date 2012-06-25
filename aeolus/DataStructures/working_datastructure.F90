@@ -1,5 +1,6 @@
 module Working_DataStructure
   !  #[ Description
+
   !     a module to define a working datastructure used by the L2B processor,
   !     for storing intermediate results
   !     and the routines needed for initialisation, allocation
@@ -22,8 +23,21 @@ module Working_DataStructure
   !     03-Sep-2007 P. Poli     Modified arguments of routine 
   !                             Copy_L1B_fields2WorkingArrays
   !                             change L1B_DataType to L1B_BRC_DataType
+  !     03-Oct-2007 G.J. Marseille Use proper definitions for elevation and
+  !                                incidence angle:
+  !                                incidence angle = 90 - elevation angle
+  !     27-Oct-2007 G.J. Marseille logical Xtalk_detected added to working 
+  !                                structure
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !
+  !     17-Jul-2008 J. de Kloe  added WarmupPulsesUsed parameter on Meas
+  !                             level for both channels
+  !     25-Sep-2008 J. de Kloe  some small renames, to enable the L1B 
+  !                             structure to be an exact copy of its file
+  !     07-Oct-2008 J. de Kloe  force input parameters of the btest(), bset(),
+  !                             bclr() functions to have identical integer 
+  !                             type, to prevent a large number of 
+  !                             ANSI warnings on SUNOS
+  !     23-Oct-2008 J. de Kloe  added the nr_of_pulses field
   !  #]
   !  #[ modules used
 
@@ -44,7 +58,7 @@ module Working_DataStructure
   USE numerics, only: i1_, r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_allocate, error_writing_file
   USE LunManager, only: fileunit_stdout
-  USE AeolusConstants, only: N_range_gates
+  USE AeolusConstants, only: N_range_gates, N_Meas_Max
 
   !  #]
   !  #[ Parameter and data type definitions
@@ -88,11 +102,13 @@ module Working_DataStructure
      ! should we renamed the next item to rho?
      real(FAdoxy) :: backscatter_ratio 
      ! a flag to store the validity of the backscatter_ratio number
-     ! (determined from the Mie spectrum) in the L1B input file. 
-     ! Set in inputscreening. Default: .true.
-     ! maybe this should be renamed to rho_Mie_ok to make clear
-     ! what it means ?
+     ! given above
      logical      :: rho_ok
+     ! This flag signals that the validity of the backscatter_ratio number
+     ! as determined from the Mie spectrum in the L1B input file is ok.
+     ! Whether this number is copied to the backscatter_ratio above or
+     ! not depends on the value of ScatRatio_Method
+     logical      :: rho_L1B_Mie_ok
      !
      integer      :: class ! classification result
      ! can be: cloud, no_cloud (later also: dust? or others?)
@@ -105,8 +121,9 @@ module Working_DataStructure
 
   TYPE MieMeasurementType
      !  #[
-     integer(IntAs) :: nr_of_range_gates
+     integer(IntAs)     :: nr_of_range_gates
      TYPE(DateTimeType) :: datetime
+     logical            :: WarmupPulsesUsed
      TYPE(MieRangeGateType), dimension(:), pointer :: RangeGate
   END TYPE MieMeasurementType
      !  #]
@@ -153,6 +170,9 @@ module Working_DataStructure
      ! maybe this should be renamed to rho_Mie_ok to make clear
      ! what it means ?
      logical      :: rho_ok
+     logical      :: Xtalk_detected
+     real(FAdoxy) :: extinction_iterative
+     real(FAdoxy) :: backscatter_ratio_iterative
      !
      integer      :: class ! classification result
      ! can be: cloud, no_cloud (later also: dust? or others?)
@@ -166,8 +186,9 @@ module Working_DataStructure
 
   TYPE RayleighMeasurementType
      !  #[
-     integer(IntAs) :: nr_of_range_gates
+     integer(IntAs)     :: nr_of_range_gates
      TYPE(DateTimeType) :: datetime
+     logical            :: WarmupPulsesUsed
      TYPE(RayleighRangeGateType), dimension(:), pointer :: RangeGate
   END TYPE RayleighMeasurementType
      !  #]
@@ -256,29 +277,13 @@ module Working_DataStructure
      !  #[
      ! to store the actual number of measurements
      integer(IntAs) :: nr_of_range_gates
-     integer(IntAs) :: nr_of_measurements
+     integer(IntAs) :: nr_of_measurements  
+     integer(IntAs) :: nr_of_pulses        ! in each measurement
      integer(IntAs) :: nr_of_observations_mie_max
      integer(IntAs) :: nr_of_observations_mie_actual
      integer(IntAs) :: nr_of_observations_rayleigh_max
      integer(IntAs) :: nr_of_observations_rayl_actual
      !
-
-     ! todo: store
-     ! n_pulses_per_BRC = n_meas*n_pulses 
-     ! if (n_pulses_per_BRC .gt. 700) then
-     !    warm-up pulses have been used
-     !
-     ! not used pulses: nu = 1005-n_pulses_per_BRC
-     !
-     ! so:
-     ! for current meas m
-     !
-     ! pulses used are: nu + (m-1)*p + 1 ... m*p
-     ! so pulse_1 = nu + (m-1)*p + 1
-     ! so pulse_2 = nu +  m   *p     = pulse_1+p-1
-     !
-     ! if pulse_1 .le. 305 warmup_pulses_used = .true. for this meas
-
      ! these define working arrays to store intermediate results
      ! for which we have no place in the L1B or L2B structures
      TYPE(MieMeasurementType),      dimension(:), pointer :: MieMeas
@@ -322,6 +327,7 @@ contains
     MieRangegate%extinction           = missing_indicator_FAdoxy
     MieRangegate%backscatter_ratio    = missing_indicator_FAdoxy
     MieRangeGate%rho_ok               = .true.
+    MieRangeGate%rho_L1B_Mie_ok       = .true.
     MieRangegate%class                = not_yet_classified
     MieRangegate%weight               = missing_indicator_FAdoxy
 
@@ -463,6 +469,14 @@ contains
             trim(prefix)//"%rho_ok                    = .false."
     end if
 
+    if (MieRangeGate%rho_L1B_Mie_ok) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%rho_L1B_Mie_ok            = .true."
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%rho_L1B_Mie_ok            = .false."
+    end if
+
     class_str = GetClassTypeText(MieRangegate%class)
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%class                     = "//trim(class_str)
@@ -503,6 +517,7 @@ contains
     END IF
 
     call InitDateTime(MieMeas%datetime)
+    MieMeas%WarmupPulsesUsed = .false.
 
     DO i=1,MieMeas%nr_of_range_gates
        call InitMieRangeGate(MieMeas%RangeGate(i))
@@ -556,6 +571,14 @@ contains
     DateTime_KVT = Construct_KVT_DateTime(MieMeas%datetime)
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%datetime          = "//trim(DateTime_KVT)
+
+    if (MieMeas%WarmupPulsesUsed) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%WarmupPulsesUsed  = True"
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%WarmupPulsesUsed  = False"
+    end if
 
     IF (associated(MieMeas%RangeGate)) THEN
        s=MieMeas%nr_of_range_gates
@@ -621,9 +644,12 @@ contains
     RayleighRangegate%attenuation_this_bin = missing_indicator_FAdoxy
     RayleighRangegate%extinction           = missing_indicator_FAdoxy
     RayleighRangegate%backscatter_ratio    = missing_indicator_FAdoxy
-    RayleighRangeGate%rho_ok               = .true.
-    RayleighRangegate%class                = not_yet_classified
-    RayleighRangegate%weight               = missing_indicator_FAdoxy
+    RayleighRangegate%extinction_iterative        = missing_indicator_FAdoxy
+    RayleighRangegate%backscatter_ratio_iterative = missing_indicator_FAdoxy
+    RayleighRangeGate%rho_ok                      = .true.
+    RayleighRangeGate%Xtalk_detected              = .false.
+    RayleighRangegate%class                       = not_yet_classified
+    RayleighRangegate%weight                      = missing_indicator_FAdoxy
 
   end subroutine InitRayleighRangeGate
     !  #]
@@ -660,143 +686,163 @@ contains
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%SatRange             = "//trim(str_FAdoxy)
+         trim(prefix)//"%SatRange                    = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%IncAngle,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%IncAngle             = "//trim(str_FAdoxy)
+         trim(prefix)//"%IncAngle                    = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%AziAngle,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%AziAngle             = "//trim(str_FAdoxy)
+         trim(prefix)//"%AziAngle                    = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%lat,str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%lat                  = "//trim(str_FAdoxy)
+         trim(prefix)//"%lat                         = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%lon,str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%lon                  = "//trim(str_FAdoxy)
+         trim(prefix)//"%lon                         = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%alt_start,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%alt_start            = "//trim(str_FAdoxy)
+         trim(prefix)//"%alt_start                   = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%alt_end,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%alt_end              = "//trim(str_FAdoxy)
+         trim(prefix)//"%alt_end                     = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%obs_signal_level,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%obs_signal_level     = "//trim(str_FAdoxy)
+         trim(prefix)//"%obs_signal_level            = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%p,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%p                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%p                           = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%T,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%T                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%T                           = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%u,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%u                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%u                           = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%v,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%v                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%v                           = "//trim(str_FAdoxy)
 
     call SetIntAs_or_Missing(RayleighRangegate%first_mie_rangebin,&
                              str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%first_mie_rangebin   = "//trim(str_IntAs)
+         trim(prefix)//"%first_mie_rangebin          = "//trim(str_IntAs)
 
     call SetIntAs_or_Missing(RayleighRangegate%last_mie_rangebin,&
                              str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%last_mie_rangebin    = "//trim(str_IntAs)
+         trim(prefix)//"%last_mie_rangebin           = "//trim(str_IntAs)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%alt_vcog,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%alt_vcog             = "//trim(str_FAdoxy)
+         trim(prefix)//"%alt_vcog                    = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%calc_mol_backscatter,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%calc_mol_backscatter = "//trim(str_FAdoxy)
+         trim(prefix)//"%calc_mol_backscatter        = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%calc_mol_extinction,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%calc_mol_extinction  = "//trim(str_FAdoxy)
+         trim(prefix)//"%calc_mol_extinction         = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%attenuation_above,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%attenuation_above    = "//trim(str_FAdoxy)
+         trim(prefix)//"%attenuation_above           = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%attenuation_this_bin,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%attenuation_this_bin = "//trim(str_FAdoxy)
+         trim(prefix)//"%attenuation_this_bin        = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%extinction,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%extinction           = "//trim(str_FAdoxy)
+         trim(prefix)//"%extinction                  = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%extinction_iterative,str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%extinction_iterative        = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%backscatter_ratio,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%backscatter_ratio    = "//trim(str_FAdoxy)
+         trim(prefix)//"%backscatter_ratio           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%backscatter_ratio_iterative,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%backscatter_ratio_iterative = "//trim(str_FAdoxy)
 
     if (RayleighRangeGate%rho_ok) then
        write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rho_ok                    = .true."
+            trim(prefix)//"%rho_ok                      = .true."
     else
        write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rho_ok                    = .false."
+            trim(prefix)//"%rho_ok                      = .false."
+    end if
+    
+    if (RayleighRangeGate%Xtalk_detected) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Xtalk_detected              = .true."
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Xtalk_detected              = .false."
     end if
 
     class_str = GetClassTypeText(RayleighRangegate%class)
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%class                = "//trim(class_str)
+         trim(prefix)//"%class                       = "//trim(class_str)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%weight,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%weight               = "//trim(str_FAdoxy)
+         trim(prefix)//"%weight                      = "//trim(str_FAdoxy)
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
@@ -808,6 +854,7 @@ contains
     return
     
   end subroutine AsciiWriteRayleighRangeGate
+
     !  #]
   !---------------------------------------------
   subroutine InitRayleighMeasurement(RayleighMeas,nr_of_range_gates,error_flag)
@@ -829,6 +876,7 @@ contains
     END IF
 
     call InitDateTime(RayleighMeas%datetime)
+    RayleighMeas%WarmupPulsesUsed = .false.
 
     DO i=1,RayleighMeas%nr_of_range_gates
        call InitRayleighRangeGate(RayleighMeas%RangeGate(i))
@@ -884,6 +932,14 @@ contains
     DateTime_KVT = Construct_KVT_DateTime(RayleighMeas%datetime)
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%datetime          = "//trim(DateTime_KVT)
+
+    if (RayleighMeas%WarmupPulsesUsed) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%WarmupPulsesUsed  = True"
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%WarmupPulsesUsed  = False"
+    end if
 
     IF (associated(RayleighMeas%RangeGate)) THEN
        s=RayleighMeas%nr_of_range_gates
@@ -1410,12 +1466,13 @@ contains
   end subroutine AsciiWriteRaylObservation
     !  #]
   !---------------------------------------------
-  subroutine InitWorkingData(WorkingData, N_range_gates, N_Meas, &
+  subroutine InitWorkingData(WorkingData, N_range_gates, N_Meas, P, &
                              N_Obs_Mie_max, N_Obs_Rayleigh_max, error_flag)
     !  #[
     TYPE(WorkingDataType), intent(out) :: WorkingData        ! output
     integer(IntAs),        intent(in)  :: N_range_gates      ! input
     integer(IntAs),        intent(in)  :: N_Meas             ! input
+    integer(IntAs),        intent(in)  :: P                  ! input
     integer(IntAs),        intent(in)  :: N_Obs_Mie_max      ! input
     integer(IntAs),        intent(in)  :: N_Obs_Rayleigh_max ! input
     integer,               intent(out) :: error_flag         ! output
@@ -1427,6 +1484,7 @@ contains
 
     WorkingData%nr_of_range_gates               = N_Range_Gates
     WorkingData%nr_of_measurements              = N_Meas
+    WorkingData%nr_of_pulses                    = P
     WorkingData%nr_of_observations_mie_max      = N_Obs_Mie_max
     WorkingData%nr_of_observations_rayleigh_max = N_Obs_Rayleigh_max
 
@@ -1491,6 +1549,7 @@ contains
 
     WorkingData%nr_of_range_gates               = 0
     WorkingData%nr_of_measurements              = 0
+    WorkingData%nr_of_pulses                    = 0
     WorkingData%nr_of_observations_mie_max      = 0
     WorkingData%nr_of_observations_rayleigh_max = 0
 
@@ -1570,6 +1629,12 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nr_of_measurements              = "//trim(str_IntAs)
+
+    call SetIntAs_or_Missing(WorkingData%nr_of_pulses,str_IntAs,&
+                             error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%nr_of_pulses                    = "//trim(str_IntAs)
 
     call SetIntAs_or_Missing(WorkingData%nr_of_observations_mie_max,str_IntAs,&
                              error_flag)
@@ -1716,8 +1781,8 @@ contains
     TYPE(MieRangeGateType),          pointer :: WD_MieRangeGate 
     TYPE(RayleighRangeGateType),     pointer :: WD_RayleighRangeGate 
 
-    integer      :: m, r, r_next
-    integer(i1_) :: flags
+    integer         :: m, r, r_next
+    integer(IntAuc) :: flags
     !character(len=maxlen_DateTime_KVT)  :: txt_DateTime_KVT
 
     ! this is no longer a parameter, but the actual value, 
@@ -1733,16 +1798,10 @@ contains
     meas_loop: DO m=1,N_meas
 
        WorkingData%RayleighMeas(m)%datetime = & ! [UTC]
-            L1B%Geoloc_ADS%Meas_AOCS(m)%obs_centroid_datetime
-       ! remark: this name is misleading since Meas_AOCS and
-       !         Obs_AOCS both use the same type. In the L1B IODD
-       !         this element is named meas_centroid_datetime
+            L1B%Geoloc_ADS%Meas_AOCS(m)%meas_centroid_datetime
 
        WorkingData%MieMeas(     m)%datetime = & ! [UTC]
-            L1B%Geoloc_ADS%Meas_AOCS(m)%obs_centroid_datetime
-       ! remark: this name is misleading since Meas_AOCS and
-       !         Obs_AOCS both use the same type. In the L1B IODD
-       !         this element is named meas_centroid_datetime
+            L1B%Geoloc_ADS%Meas_AOCS(m)%meas_centroid_datetime
 
        !txt_DateTime_KVT = &
        !     Construct_KVT_DateTime(WorkingData%RayleighMeas(m)%datetime)
@@ -1801,7 +1860,7 @@ contains
           WD_RayleighRangeGate%SatRange = &  ! [m]
                RayleighObsGeolocation%satellite_range_of_height_bin
           WD_RayleighRangeGate%IncAngle = &  ! [deg]
-               RayleighObsGeolocation%topoc_elev_of_height_bin
+               90._r8_ - RayleighObsGeolocation%topoc_elev_of_height_bin
           WD_RayleighRangeGate%AziAngle = &  ! [deg]
                RayleighObsGeolocation%topoc_azim_of_height_bin
 
@@ -1815,26 +1874,26 @@ contains
           ! bit 6: Source packet invalid 1, otherwise 0
           ! bit 7: Laser frequency not locked 1, otherwise 0
           ! bit 8: Spacecraft attitude not on target 1, otherwise 0
-          flags = int(L1B%US_MDS%Meas_US(m)%Rayleigh(r)%Data_Quality_Flag,i1_)
-          IF (btest(flags,1 - 1)) THEN
+          flags = L1B%US_MDS%Meas_US(m)%Rayleigh(r)%Data_Quality_Flag
+          IF (btest(flags,int(1 - 1,IntAuc))) THEN
              print *,"Rayleigh data flagged as invalid !!!"
              print *,"for measurement ",m," rangebin ",r
              print *,"TEST: flags = ",flags
-             IF (btest(flags,1 - 1)) &
+             IF (btest(flags,int(1 - 1,IntAuc))) &
                   print *,"bit 1 set: overall validity"
-             IF (btest(flags,2 - 1)) &
+             IF (btest(flags,int(2 - 1,IntAuc))) &
                   print *,"bit 2 set: Bin-level validity spare"
-             IF (btest(flags,3 - 1)) &
+             IF (btest(flags,int(3 - 1,IntAuc))) &
                   print *,"bit 3 set: Data saturation found"
-             IF (btest(flags,4 - 1)) &
+             IF (btest(flags,int(4 - 1,IntAuc))) &
                   print *,"bit 4 set: Data spike found"
-             IF (btest(flags,5 - 1)) &
+             IF (btest(flags,int(5 - 1,IntAuc))) &
                   print *,"bit 5 set: Measurement-level validity spare"
-             IF (btest(flags,6 - 1)) &
+             IF (btest(flags,int(6 - 1,IntAuc))) &
                   print *,"bit 6 set: Source packet invalid"
-             IF (btest(flags,7 - 1)) &
+             IF (btest(flags,int(7 - 1,IntAuc))) &
                   print *,"bit 7 set: Laser frequency not locked"
-             IF (btest(flags,8 - 1)) &
+             IF (btest(flags,int(8 - 1,IntAuc))) &
                   print *,"bit 8 set: Spacecraft attitude not on target"
              WD_RayleighRangeGate%obs_signal_level = missing_indicator_real
           ELSE
@@ -1872,7 +1931,7 @@ contains
           WD_MieRangeGate%SatRange = & ! [m]
                MieObsGeolocation%satellite_range_of_height_bin
           WD_MieRangeGate%IncAngle = & ! [deg]
-               MieObsGeolocation%topoc_elev_of_height_bin
+               90._r8_ - MieObsGeolocation%topoc_elev_of_height_bin
           WD_MieRangeGate%AziAngle = & ! [deg]
                MieObsGeolocation%topoc_azim_of_height_bin
 
@@ -1893,25 +1952,25 @@ contains
           ! bit 6: Source packet invalid 1, otherwise 0
           ! bit 7: Laser frequency not locked 1, otherwise 0
           ! bit 8: Spacecraft attitude not on target 1, otherwise 0
-          flags = int(L1B%US_MDS%Meas_US(m)%Mie(r)%Data_Quality_Flag,i1_)
-          IF (btest(flags,1 - 1)) THEN
+          flags = L1B%US_MDS%Meas_US(m)%Mie(r)%Data_Quality_Flag
+          IF (btest(flags,int(1 - 1,IntAuc))) THEN
              print *,"Mie data flagged as invalid !!!"
              print *,"for measurement ",m," rangebin ",r
-             IF (btest(flags,1 - 1)) &
+             IF (btest(flags,int(1 - 1,IntAuc))) &
                   print *,"bit 1 set: overall validity"
-             IF (btest(flags,2 - 1)) &
+             IF (btest(flags,int(2 - 1,IntAuc))) &
                   print *,"bit 2 set: Bin-level validity spare"
-             IF (btest(flags,3 - 1)) &
+             IF (btest(flags,int(3 - 1,IntAuc))) &
                   print *,"bit 3 set: Data saturation found"
-             IF (btest(flags,4 - 1)) &
+             IF (btest(flags,int(4 - 1,IntAuc))) &
                   print *,"bit 4 set: Data spike found"
-             IF (btest(flags,5 - 1)) &
+             IF (btest(flags,int(5 - 1,IntAuc))) &
                   print *,"bit 5 set: Measurement-level validity spare"
-             IF (btest(flags,6 - 1)) &
+             IF (btest(flags,int(6 - 1,IntAuc))) &
                   print *,"bit 6 set: Source packet invalid"
-             IF (btest(flags,7 - 1)) &
+             IF (btest(flags,int(7 - 1,IntAuc))) &
                   print *,"bit 7 set: Laser frequency not locked"
-             IF (btest(flags,8 - 1)) &
+             IF (btest(flags,int(8 - 1,IntAuc))) &
                   print *,"bit 8 set: Spacecraft attitude not on target"
              WD_MieRangeGate%obs_signal_level = missing_indicator_real
           ELSE

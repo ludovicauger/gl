@@ -565,7 +565,7 @@
 
     rads%proc_flag = NINT(rads%header(12))
 
-    if (rads%sensor == 0 .or. rads%sensor == 4 .or. rads%sensor == 6 )then
+    if (rads%sensor == 0 .or. rads%sensor == 4 .or. rads%sensor == 6 .or. rads%sensor == 15 )then
         rads%scan_pos  = GET_SCAN_RTOVS(NINT(rads%header(13)),NINT(rads%sensor))
      else
         rads%scan_pos  = NINT(rads%header(13))
@@ -607,7 +607,7 @@
         GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
       ENDIF
 
-    CASE(4,11)    ! AMSUB
+    CASE(4,15)    ! AMSUB/MHS
       IF ((scan > 90) .OR. (scan < 1)) THEN
         PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
         GET_SCAN_RTOVS = 90

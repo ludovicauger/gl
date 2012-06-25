@@ -316,7 +316,7 @@ i_237000old=i_237000
 
 do jhdr=1,nrows_hdr
 
-  no_var_127=hdr(jhdr,i_numlev)
+  no_var_127=hdr(jhdr,i_numlev)+1
 
   i_012062=i_012062old
   i_224255=i_224255old
@@ -451,17 +451,17 @@ do jhdr=1,nrows_hdr
     k=0
 
     do while (body(jbody,1) == bufr_offset)
-
       k=k+1
+
       if( k > no_var_127 ) exit
 
       select case ( nint(body(jbody,j_varno)))
 
 
       case (  119 )
-!                             Ozone
+!                             Brightnes temperature
         if(i == 1) then
-          values(i_012062+iptsub)=body(jbody,j_obsvalue)
+          values(i_012062+iptsub)= body(jbody,j_obsvalue)
           values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
           i_012062=i_012062+1
           i_224255=i_224255+1
@@ -477,8 +477,8 @@ do jhdr=1,nrows_hdr
 
       end select
 
-
       jbody = jbody + 1
+
       if(jbody > nrows_body) exit
 
     enddo ! do while (body ...
@@ -574,7 +574,6 @@ do jhdr=1,nrows_hdr
 
     call bupkey(key,ksec1,ksec2,ierr)
     if(ierr /= 0) call bexit(2)
-
 
     ierr=0
     kbufl=jbufl

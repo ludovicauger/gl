@@ -96,6 +96,7 @@ SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
 !        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,6 +112,7 @@ USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9      ,YT5
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI
@@ -212,7 +214,7 @@ ENDIF
 DO JLEV=1,NFLEVG
 
   ! * U
-  IF (LRFRIC) THEN
+  IF (LRFRIC .AND. .NOT.LEGWWMS) THEN
     DO JROF=KST,KPROF
       PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU) &
        & -PDTS2*RKRF(JLEV)*ZMOY1U(JROF,JLEV)

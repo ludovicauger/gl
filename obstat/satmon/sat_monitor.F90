@@ -67,6 +67,12 @@ PROGRAM sat_monitor
 !            200702     Gerald van der Grijn    Added new mode 'iasi'
 !            200804     Mohamed DAHOUI          Added new modes 'tcwvamsre', 'tcwvtmi', 'tcwvssmis', 'rainyamsre',
 !                                               'rainytmi' and 'rainyssmis'
+!            200807     Mohamed DAHOUI          Added new mode 'meris'
+!            200811     Mohamed DAHOUI          The declaration of sat_qc moved to mod_sat_common with use of pointers 
+!                                               DMPS mode is now compatible with ODB and FB
+!            200905     Mohamed DAHOUI          Add new modes associated to scatterometer data
+!            200905     Mohamed DAHOUI          Add new mode for windsat data
+!            200907     Mohamed DAHOUI          Add new mode for slmoist data
 !
 !===============================================================================
 !
@@ -76,6 +82,7 @@ PROGRAM sat_monitor
 !---------------
 
 USE  mod_sat_monitor
+USE  mod_sat_common
 
 !===============================================================================
 ! Local parameters, scalars, arrays:
@@ -131,6 +138,7 @@ IMPLICIT NONE
     lgeo_tslot   ,&! switch for updating weekly/monthly file of geo means for each
                    !        hour of the day separately
     l_bcor_ext   ,&! switch to use external bias correction in monitoring
+    l_allsky     ,&! switch to monitor all sky microwave observations
     lh_fg_dep    ,&! history file: output of first guess departues
     lh_an_dep    ,&! history file: output of analysis departues
     lgeo_obs     ,&! geo means file: output of mean observations
@@ -153,11 +161,11 @@ IMPLICIT NONE
   CHARACTER (LEN=120):: &
     mode                 ,&! Monitoring mode (one of 'noaa','ears','pacrars','o3','pwc','temp',
                            ! 'amv','geos','dmsp','airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','ssmis',
-                           ! 'rainyamsre','rainytmi','rainyssmis','tmi','amsre','gpsro','iasi')
+                           ! 'rainyamsre','rainytmi','rainyssmis','tmi','amsre','gpsro','iasi','meris','ssmi','windsat','slmoist')
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
-    c_sat_qc(max_satqc)  ,&! comment string for QC done in sat-monitor
+    c_sat_qc(maxflag)  ,&! comment string for QC done in sat-monitor
     c_sat_qc_out(maxchan)  ! comment string for QC level chosen for geo, hov
 
   REAL  ::&
@@ -177,7 +185,7 @@ IMPLICIT NONE
 ! Namelists:
 !-----------
   NAMELIST /input/satellite,sensor,codetype,file_in,expver,class_sat  ,&
-                  mode,l_odb,l_bcor_ext
+                  mode,l_odb,l_bcor_ext,l_allsky
   NAMELIST /time_average/lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h
   NAMELIST /surface_type/nsurf,isel_surf
   NAMELIST /output_type/l_history,l_hov,l_geomean,l_histo,l_scatter
@@ -233,6 +241,7 @@ IMPLICIT NONE
   TYPE(obs_data),    ALLOCATABLE :: obs(:)     ! One data set: Obs/fg departure etc
   TYPE(obs_geos_qi), ALLOCATABLE :: csr_qi(:)  ! QI info etc. for CSR (from data source)
   TYPE(info_amv),    ALLOCATABLE :: obs_amv(:) ! QI info etc. for AMVs
+  TYPE(info_scatt),    ALLOCATABLE :: obs_scatt(:) ! QI info etc. for SCATs
 
   INTEGER ::   &
     surf_typ        ! surface type:   1=all, 2=land, 3=sea, 4=sea-ice
@@ -243,6 +252,8 @@ IMPLICIT NONE
     isub,nsub       ! index to count subsets in bufr message
   REAL, ALLOCATABLE ::  &
     zheight(:)      ! additional ozone layer height information in m
+
+  INTEGER  :: ich
 
 ! Extra fields for tcwv
 !----------------------------
@@ -260,10 +271,6 @@ IMPLICIT NONE
   TYPE(info_hsris), ALLOCATABLE :: obs_hsris(:)    ! stores extra data for the fov
   
 
-! 4. Quality control / data selection
-!------------------------------------
-  TYPE(qc_checks), ALLOCATABLE   :: sat_qc(:)  ! QC results (apart from gross check)
-
 !-------------------------------------------------------------------------------
 ! Begin program sat_monitor
 !-------------------------------------------------------------------------------
@@ -275,7 +282,7 @@ IMPLICIT NONE
 ! Section 1a: Set fixed global variables and defaults for namelist parameters
 !-------------------------------------------------------------------------------
   CALL init_var(satellite,sensor,codetype,mode,file_in,l_odb  ,&
-       expver,class_sat,l_bcor_ext                            ,&!NAMELIST input
+       expver,class_sat,l_bcor_ext,l_allsky               ,&!NAMELIST input
        maxsurf,maxchan,maxarea,maxflag                    ,&
        nsurf,isel_surf                                    ,&!NAMELIST surface_type
        l_history,l_hov,l_geomean,l_histo,l_scatter        ,&!NAMELIST output_type
@@ -386,9 +393,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2a: Setup of satellite definitions (name, number of channels....)
 !-------------------------------------------------------------------------------
-  n_sat_qc=max_satqc
-  CALL init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,pres_t,pres_b, &
+  n_sat_qc=maxflag
+  CALL init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,pres_t,pres_b,l_allsky, &
                            n_sat_qc,c_sat_qc)
+  max_satqc=n_sat_qc
 
   IF (l_scatter) THEN
     ALLOCATE(file_asc_scat(nselect))
@@ -474,6 +482,7 @@ IMPLICIT NONE
 ! allocate extra fields for quality info in geostationary CSR
   ALLOCATE ( csr_qi(nobs) , STAT=iallo )  ; ierr = ierr + iallo
   ALLOCATE ( obs_amv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_scatt(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_tcwv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_dmsprainy(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_gpsro(nobs) , STAT=iallo ) ; ierr = ierr + iallo
@@ -485,11 +494,17 @@ IMPLICIT NONE
 
 
 ! Allocate array for special quality control (additional to gross control)
-  ALLOCATE(sat_qc(nobs) , STAT=iallo ) ; ierr = ierr + iallo
-  DO i=1,max_satqc
-     sat_qc(:)%nflag_qc(i) = 0
-     sat_qc(:)%l_qc(i) = .true.
+  IF (.not.allocated(sat_qc)) ALLOCATE(sat_qc(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  DO ich=1,nobs
+    ALLOCATE(sat_qc(ich)%nflag_qc(max_satqc))
+    ALLOCATE(sat_qc(ich)%l_qc(max_satqc))
+    DO i=1,max_satqc
+     sat_qc(ich)%nflag_qc(i) = 0
+     sat_qc(ich)%l_qc(i) = .false.
+    ENDDO
   ENDDO
+
+
 !-------------------------------------------------------------------------------
 ! Section 3b: allocate fields for add/out subroutines in mod_sat_monitor
 !-------------------------------------------------------------------------------
@@ -528,12 +543,25 @@ IMPLICIT NONE
      isub = 0 ! counter for bufr subsets
      nsub = 0 ! number of bufr subsets
 
-  CASE ('geos','noaa','ears','pacrars','dmsp')
+  CASE ('geos','noaa','ears','pacrars')
      PRINT *,file_in
      OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
+
+  CASE ('dmsp')
+     IF (.NOT. l_odb) THEN
+       PRINT *,file_in
+       OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+     ELSE
+       PRINT *,file_in
+       OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+     ENDIF
+
 	        
   CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+   & 'scatt_speed','scatt_dir','scatt_u','scatt_v','scatt_vd',&
    &    'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
@@ -545,7 +573,7 @@ IMPLICIT NONE
        CALL EXIT(1)
      ENDIF
 
-  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','rainyamsre','rainytmi','rainyssmis','ssmis','tmi','amsre','gpsro','iasi')
+  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','rainyamsre','rainytmi','rainyssmis','ssmis','ssmi','tmi','windsat','amsre','gpsro','iasi','meris','slmoist')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
@@ -594,7 +622,7 @@ IMPLICIT NONE
     PRINT *,'Open scatterplot file : unit=',iu
     DO i=1,nselect
       iu = iu + 1
-      IF(mode(1:3) == 'amv')THEN
+      IF(mode(1:3) == 'amv' .or. mode(1:5) == 'scatt')THEN
         OPEN(iu,file=file_asc_scat(i),ACCESS='SEQUENTIAL',FORM='UNFORMATTED',POSITION='APPEND')
       ELSE
         OPEN(iu,file=file_asc_scat(i),ACCESS='SEQUENTIAL',FORM='FORMATTED',POSITION='APPEND')
@@ -616,19 +644,45 @@ IMPLICIT NONE
 ! Section 6: read one data record for treated satellite/instrument
 !-------------------------------------------------------------------------------
     icount=icount+1
-    
+
+    do ich=1, nobs
+      DO i=1,max_satqc
+       sat_qc(ich)%l_qc(i) = .false.
+      ENDDO
+    enddo
+
+
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp','ears','pacrars')
-      CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
+    CASE ('geos','noaa','ears','pacrars')
+       CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
                        l_bcor_ext,bcor_ext                                 ,&! input
                        rlat,rlon,in_time,surf_typ,obs,csr_qi               ,&! output
                        ierr,lend)
       
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
-    
-    CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+    CASE ('dmsp')
+      IF (l_odb) THEN
+        CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
+                       l_bcor_ext,bcor_ext                                 ,&! input
+                       rlat,rlon,in_time,surf_typ,obs,csr_qi               ,&! output
+                       ierr,lend)
+      ELSE
+        CALL odb_datin_mwimg(unit_in,begintime,endtime,        & ! input
+                           rlat,rlon,surf_typ,obs,           & ! output
+                           ierr,lend)
+      ENDIF
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+
+    CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
       CALL odb_datin_tcwv(unit_in,begintime,endtime,        & ! input
                            rlat,rlon,surf_typ,obs,obs_tcwv, & ! output
+			   ierr,lend)
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+  
+    CASE ('slmoist')
+      CALL odb_datin_slmoist(unit_in,begintime,endtime,        & ! input
+                           rlat,rlon,surf_typ,obs, & ! output
 			   ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
@@ -686,13 +740,21 @@ IMPLICIT NONE
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
+    CASE ('scatt_speed','scatt_dir','scatt_u','scatt_v','scatt_vd')
+      CALL odb_datin_scatt(unit_in,mode,satellite,sensor,begintime,endtime, &! input
+                     rlat,rlon,surf_typ,obs,obs_scatt                       ,&! output
+                     ierr,lend)
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
+
     CASE ('airs','iasi')
       CALL odb_datin_hsris(unit_in,hsris_chan,begintime,endtime,hsris_chan_num, & ! input
-                          rlat,rlon,surf_typ,obs,obs_hsris,ierr,lend)          ! output       
+                     rlat,rlon,surf_typ,obs,obs_hsris ,&! output       
+                     ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
 
-    CASE ('ssmis','amsre','tmi')
+    CASE ('ssmi','ssmis','amsre','tmi','windsat')
       CALL odb_datin_mwimg(unit_in,begintime,endtime,        & ! input
                            rlat,rlon,surf_typ,obs,           & ! output
                            ierr,lend)
@@ -727,69 +789,88 @@ IMPLICIT NONE
     obs%l_qc2 = .true.   
 
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp','ears','pacrars')
+    CASE ('geos','noaa','ears','pacrars')
 
       SELECT CASE (TRIM(cname_instr))
       CASE('CSR','HIRS','SSU')          ! basic check only for SSU
 
-        CALL qc1_rad_ir(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+        CALL qc1_rad_ir(obs,obs%l_qc1,obs%nflag_qc1)
 
         IF (TRIM(cname_instr) == 'HIRS') &
-            CALL satqc_hirs(obs,nobs,max_satqc,sat_qc)
-            ! CALL satqc_hirs_win(obs,surf_typ,max_satqc,sat_qc)
+            CALL satqc_hirs(obs,nobs)
+            ! CALL satqc_hirs_win(obs,surf_typ)
 
         IF (TRIM(cname_instr) == 'CSR') &
-            CALL satqc_csr(sensor,nchan,obs,csr_qi,data_tovs,surf_typ,&
-                           max_satqc,sat_qc)
+            CALL satqc_csr(sensor,nchan,obs,csr_qi,data_tovs,surf_typ)
 
       CASE ('SSM/I')
          
-	CALL satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
-        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
+	CALL satqc_ssmi(cname_instr,obs,surf_typ)
+        CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)   
 
       CASE ('AMSU-A','AMSU-B','MSU','MHS')
 
-        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
-        CALL satqc_amsu(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+        CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)  
+        CALL satqc_amsu(cname_instr,obs,surf_typ)
 
       END SELECT
+
+    CASE ('dmsp')
+     IF (l_odb) THEN
+       CALL satqc_ssmi(cname_instr,obs,surf_typ)
+       CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)
+     ELSE
+       CALL satqc_mwimg(cname_instr,obs,surf_typ,l_allsky)
+       CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)
+     ENDIF
     
-    CASE ('amsre','tmi','ssmis')
-      CALL satqc_mwimg(cname_instr,obs,surf_typ,max_satqc,sat_qc)
-      CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
+    CASE ('ssmi','amsre','tmi','ssmis','windsat')
+      CALL satqc_mwimg(cname_instr,obs,surf_typ,l_allsky)
+      CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)   
 
     CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
       CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
+      CALL satqc_tcwv(obs,obs_tcwv)
+
+    CASE ('meris')
+      CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_mw_tcwv(cname_instr,obs,surf_typ)
+
+    CASE ('slmoist')
+      CALL qc1_slmoist(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_slmoist(cname_instr,obs,surf_typ)
     
     CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
-      CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
+      CALL qc1_rad_mw(obs,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_tcwv(obs,obs_dmsprainy)
 
     CASE ('gpsro')
       CALL qc1_gpsro(obs%obs_dat,obs%fg_dep,obs%an_dep,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_gpsro(obs,obs_gpsro,max_satqc,sat_qc)
+      CALL satqc_gpsro(obs,obs_gpsro)
     
     CASE ('o3','o3knmi','o3msg')
       CALL qc1_o3(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_o3(obs,max_satqc,sat_qc)
+      CALL satqc_o3(obs)
 
     CASE ('pwc')
       CALL qc1_pwc(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_pwc(obs,max_satqc,sat_qc)
+      CALL satqc_pwc(obs)
 
     CASE ('temp')
       CALL qc1_temp(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-      CALL satqc_temp(obs,max_satqc,sat_qc)
+      CALL satqc_temp(obs)
 
     CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
      &    'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
-      CALL satqc_amv(obs,obs_amv,sat_qc)
+      CALL satqc_amv(obs,obs_amv)
+
+    CASE ('scatt_speed','scatt_dir','scatt_u','scatt_v','scatt_vd')
+      CALL satqc_scatt(obs,obs_scatt)
 
     CASE ('airs','iasi')                          
       CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
       CALL qc2_hsris( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
-      CALL satqc_hsris( obs, max_satqc, sat_qc )                 ! set flags in sat_qc 
+      CALL satqc_hsris( obs )                 ! set flags in sat_qc 
 
      
     END SELECT
@@ -824,7 +905,7 @@ IMPLICIT NONE
     IF(l_history) CALL add_hist(rlat,rlon                           ,&
                     isel_chan(1:nselect),narea                      ,&
                     maxsurf,maxflag                                 ,&
-                    obs,surf_typ,sat_qc                             ,&
+                    obs,surf_typ                             ,&
                     lon_west(1:narea),lon_east(1:narea),             &
                     lat_north(1:narea),lat_south(1:narea))
 
@@ -848,7 +929,7 @@ IMPLICIT NONE
 
     IF(l_hov) CALL add_hov(rlat,isel_chan(1:nselect),&
                          maxflag                    ,& 
-                         obs,sat_qc)
+                         obs)
 
 !-------------------------------------------------------------------------------
 ! Section 9c: means on geograhical lat/lon grid
@@ -856,7 +937,7 @@ IMPLICIT NONE
     IF(l_geomean) CALL add_geo(rlat,rlon         ,&
                              isel_chan(1:nselect),&
 			     maxflag             ,&
-                             obs,sat_qc)
+                             obs)
 
 !-------------------------------------------------------------------------------
 ! Section 9d: histogram of binned departures : not implemented 
@@ -872,7 +953,7 @@ IMPLICIT NONE
 
     IF(l_scatter) CALL out_scatter(rlat,rlon,midtime,in_time,satellite,sensor,&
                                  isel_chan(1:nselect)                        ,&
-                                 mode,obs,surf_typ,n_sat_qc,sat_qc           ,&
+                                 mode,obs,surf_typ,n_sat_qc           ,&
                                  csr_qi,obs_amv                              ,&
                                  unit_scatter,ierr)
 
@@ -890,7 +971,7 @@ IMPLICIT NONE
   PRINT *,'Number of data that did not pass qc1 (per channel):',obs%nflag_qc1
   PRINT *,'Number of data that did not pass qc2 (per channel):',obs%nflag_qc2
   DO i=1,n_sat_qc
-    PRINT *,'Number of data selected in sat_qc',i,' :',sat_qc%nflag_qc(i)
+    PRINT *,'Number of data selected in sat_qc',i,' :',sat_qc(1)%nflag_qc(i)
   ENDDO
   PRINT*,''
   PRINT*,'Data usage (total/ land/ sea/ sea-ice):'

@@ -97,6 +97,7 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !                               Scaling of het. chem. term by p/p0 (recommended 
 !                               by D. Cariolle)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   A. Untch (Oct 2008): Mods for chemistry version 2.9
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,6 +107,7 @@ USE YOMCST   , ONLY : RG,RPI
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RDECLI
 USE YOMOZO   , ONLY : TEECL2
+USE YOEPHY   , ONLY : LO3CH_OLDVER
 
 !     ------------------------------------------------------------------
 
@@ -176,8 +178,12 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
+IF(LO3CH_OLDVER) THEN
 ! reference pressure 50hPa
-ZRPREF=1.0_JPRB/5000.0_JPRB
+!(Scaling with p/50hPa only needed for chemistry version 2.3. 
+! For version 2.9 this is already incorporated in the coefficients.)
+  ZRPREF=1.0_JPRB/5000.0_JPRB
+ENDIF
 
 !    INITIALIZATION TO ZERO
 
@@ -193,13 +199,26 @@ DO JLEV=KTDIA,KLEV
      & +PKOZO(JLON,JLEV,5)*(PT(JLON,JLEV)  -PKOZO(JLON,JLEV,4))&
      & +PKOZO(JLON,JLEV,7)*(ZCO3(JLON,JLEV)-PKOZO(JLON,JLEV,6))&
      & -PKOZO(JLON,JLEV,1)*                 PKOZO(JLON,JLEV,3) )  
-    ZRAPP=1.0_JPRB&
-     & -TSPHY&
-     & *( PKOZO(JLON,JLEV,3)&
-     & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
-     & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
-     & *PAPRSF(JLON,JLEV)*ZRPREF &
-     & *TEECL2*PKOZO(JLON,JLEV,8) )  
+
+    IF(LO3CH_OLDVER) THEN
+!    Scaling of heterogeneous chemistry term with p/50hPa 
+!    (*PAPRSF(JLON,JLEV)*ZRPREF) only needed for version 2.3
+      ZRAPP=1.0_JPRB&
+       & -TSPHY&
+       & *( PKOZO(JLON,JLEV,3)&
+       & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
+       & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
+       & *PAPRSF(JLON,JLEV)*ZRPREF &
+       & *TEECL2*PKOZO(JLON,JLEV,8) )
+    ELSE
+      ZRAPP=1.0_JPRB&
+       & -TSPHY&
+       & *( PKOZO(JLON,JLEV,3)&
+       & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
+       & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
+       & *TEECL2*PKOZO(JLON,JLEV,8) ) 
+    ENDIF
+
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
     ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV))
     IF(JLEV < KLEV)&

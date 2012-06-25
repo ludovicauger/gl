@@ -5,7 +5,7 @@ PROGRAM INVERSION_MASTER
   ! *********************************************************************************************** 
 
   ! <date>25/11/03</date>
-  ! <author>F. Crépin</author>
+  ! <author>F. Crépin-K.Maynard</author>
 
   ! Compilation : utiliser GMKPACK
 
@@ -13,6 +13,13 @@ PROGRAM INVERSION_MASTER
 
   ! Opérations effectuées : lecture des données, lecture des paramètres, calculs en points de grille
   !
+  ! Modifications effectuees lors du passage au SX9
+  !-----------------------------------------------
+  ! ouverture des fichiers INPUT et INPUT_GEO_PV avec des cadres aux noms differents
+  ! (ce qui empechera facadi.F de faire ses tests de comparaison entre un fichier issu du SX8
+  ! et un fichier issu du SX9) ;
+  ! ensuite il faut appeler le programme arp/utility/chien.F90 qui fera le controle des 
+  ! parametres dans un fichier par rapport a une reference en arguments du sous-programme.
 
   ! ***********************************************************************************************
   !                                FIN DE DOCUMENTATION
@@ -25,6 +32,7 @@ PROGRAM INVERSION_MASTER
   USE FONCTIONS_INVERSION
   USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMGSTATS, ONLY : LSTATS, LSTATSCPU, LBARRIER_STATS
+
 
   IMPLICIT NONE
 
@@ -131,10 +139,19 @@ PROGRAM INVERSION_MASTER
   INTEGER,DIMENSION(:),ALLOCATABLE :: tablev
   INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
   INTEGER(KIND=JPIM) :: IVSETSC1(1)
+
+  ! variables ajoutees pour le passage en SX9
+  INTEGER(KIND=JPIM) :: IINF,NQUAD,NDGSUR,NDGSAG,NDGENG,NHTYP
+  REAL(KIND=JPRB) :: ZEPS
+  REAL(KIND=JPRB)    :: ARCPCLOPO
+  LOGICAL :: LLPOLE 
+#include "chien.intfb.h"
+  
   INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
   END INTERFACE
+
 
 
   !**************************************************************************************************
@@ -343,7 +360,6 @@ PROGRAM INVERSION_MASTER
   !**************************************************************************************************
   !     Création des grilles
   !**************************************************************************************************
-
   CALL AFFICHE("CREATION DES GRILLES")
   ! Création de la grille horizontale
   IF(PCODIL.EQ.1.) THEN
@@ -377,7 +393,7 @@ PROGRAM INVERSION_MASTER
      DO JSP=0,KTRONC
         NSEO(JSP)=(KTRONC+1)*(KTRONC+2)/2-(KTRONC+1-JSP)*(KTRONC+2-JSP)/2
      ENDDO
-     CALL SUSMAP_CTPINI(NULOUT,KTRONC,PCODIL,NSEO,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
+     CALL CTPINI_SUSMAP(NULOUT,KTRONC,PCODIL,NSEO,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
 
 
      !**************************************************************************************************
@@ -391,7 +407,6 @@ PROGRAM INVERSION_MASTER
            PSPT(JLEV,JSP)       =PSPFIELD2(JLEV,JSP,3)
         ENDDO
      ENDDO
-
      ! on initialise la pression mer
      PSPSP(:)=PSPFIELD2(NFLEVL,:,1)
      ! transformation spectral -> points de grille (toute la verticale en même temps!)
@@ -414,7 +429,6 @@ PROGRAM INVERSION_MASTER
 
      CALL AFFICHE("CREATION GRILLE VERTICALE")
      CALL CREER_GRILLE_VERT(PGPPRE(:,NFLEVL),PREFER,PAHYBR,PBHYBR,KNLOPA,KNLATI,NFLEVL,ZPRE)
-
      !**************************************************************************************************
      !      On passe des tableaux 1D aux tableaux 2D (en points de grille)
      !**************************************************************************************************
@@ -448,7 +462,34 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************
 
      CALL AFFICHE("LECTURE DE PV ET DU GEOPOTENTIEL")
-     CALL FAITOU(irep,112,.TRUE.,"INPUT_GEO_PV",'UNKNOWN',.TRUE.,.TRUE.,2,1,KNBARTI,'CADRE.PERTURB')
+     ! INITIALISATION
+     ! Constants
+     ZEPS=1.E-10_JPRB
+     ! ARPEGE file identifiers
+     IINF=0
+     LLPOLE=.FALSE.
+     ! ----- quadrature:
+     ! NQUAD     : 1 ====> GAUSS
+     NQUAD=1
+     ! NDGSUR : number of additional rows at each pole for horizontal
+     !          interpolations.
+     ! NDGSAG = -NDGSUR+1
+     ! NDGENG = KNLATI+NDGSUR
+     NDGSUR=0
+     NDGSAG=-NDGSUR+1
+     NDGENG=KNLATI+NDGSUR
+     !     NHTYP  : 0 = regular grid
+     !            : 1 = number of points proportional to sqrt(1-mu**2)
+     !            : 2 = number of points read on namelist namrgri
+     NHTYP=2
+     !
+     ARCPCLOPO=ACOS(PCLOPO)
+
+     CALL FAITOU(irep,112,.TRUE.,"INPUT_GEO_PV",'UNKNOWN',.TRUE.,.TRUE.,2,1,KNBARTI,'CADRE.NEW.PERTUR')
+     CALL CHIEN('CADRE.NEW.PERTUR',KTYPTR,PSLAPO,ARCPCLOPO,PCODIL,KTRONC,KNLATI, &
+ &          KNXLON,KNLOPA,KNOZPA,PSINLA, &
+ &          NHTYP,NFLEVL,PREFER,PAHYBR,PBHYBR,NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT) 
+
      ! affichage des données contenues dans le fichier
      !CALL LFILAF ( IREP, 112, .TRUE. )
      ! boucle sur les niveaux

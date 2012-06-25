@@ -9,6 +9,7 @@
 
 #define result_t ODB_result_t
 #define uresult_t ODB_uresult_t
+#define colinfo_t ODB_colinfo_t
 
 typedef struct _result_t {
   double *mem; /* Allocated (contiguous) memory */
@@ -28,20 +29,32 @@ typedef struct _result_t {
   info_t *info;  /* Based on this SQL info-structure */
   Bool backup;   /* if "true", then each individual report goes to a backup_file */
   char *backup_file;
-  unsigned int typeflag; /* up to MAXBITS columns ; used as in context of typeflag of idx.h */
+  unsigned int typeflag; /* up to MAXBITS columns ; used in context of typeflag of idx.h */
   struct _result_t *next; /* Next result in chain, if applicable */
 } result_t;
 
+
 typedef union {
+  void *parse_tree; /* Parse-tree that replaces EvalMe(S2D_<n>) */
   result_t *res;
   double alias;
   int i[2];
 } uresult_t;
 
+
+typedef struct _colinfo_t {
+  int id;
+  char *name;
+  char *nickname;
+  char *typename;
+  uint dtnum;
+} colinfo_t;
+
 extern void * /* Returns possibly modified dataset & no. of rows printed in *iret */
-ODBc_print_data(FILE *fp, void *Result, 
+ODBc_print_data(const char *filename, FILE *fp, void *Result, 
 		const char *format, const char *fmt_string,
 		int konvert, int write_title, int joinstr,
+		int the_first_print, int the_final_print, 
 		int *iret);
 
 extern FILE *
@@ -55,9 +68,10 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
 
 extern void *  /* Returns a ptr to result_t upon success */
 ODBc_get_data(int handle, void *Result, void *Info, int poolno, 
-	      int begin_row, int end_row, Bool do_sort);
+	      int begin_row, int end_row, 
+	      Bool do_sort, const Bool *row_wise_preference);
 
-extern void *ODBc_get_data_from_binary_file(const char *filename);
+extern void *ODBc_get_data_from_binary_file(const char *filename, Boolean sort_unique);
 
 extern void *ODBc_unget_data(void *Result); /* Returns NULL */
 
@@ -82,10 +96,13 @@ extern Bool ODBc_get_kolor_map(float *value_min, float *value_max, float scale[]
 extern void ODBc_set_format(const char *format);
 extern Bool ODBc_test_format_1(const char *test_format);
 extern Bool ODBc_test_format_2(const char *format, const char *test_format);
+extern Bool ODBc_test_format_3(const char *format, const char *test_format, int len);
 
 extern Bool ODBc_nothing_to_plot(void *Info);
 extern int ODBc_ODBtool(FILE *fpin, int *fpunit,
 			const char *file, Bool ascii, void *Result, void *Info);
+
+extern void ODBc_DebugPrintRes(const char *when, const result_t *r);
 
 /* Create new result_t set */
 extern void *ODBc_new_res(const char *label, const char *file, int lineno,
@@ -94,6 +111,24 @@ extern void *ODBc_new_res(const char *label, const char *file, int lineno,
 /* Merge one or more result_t sets into one and make them "row_wise" */
 extern void *ODBc_merge_res(const char *label, const char *file, int lineno,
 			    void *Res, int ncols, void *Info, Bool row_wise);
+
+/* Convert to degrees, if applicable */
+
+extern int ODBc_conv2degrees(void *Res, Bool to_degrees);
+
+/* from lib/eq_regions.c */
+
+extern int ODBc_bsearch(const double key,
+			const int n, 
+			const double x[ /* with n elements */ ],
+			const double sign /* +1 forward and -1 for reverse search */);
+
+extern int ODBc_interval_bsearch(const double key, 
+				 const int n, 
+				 const double x[ /* with n+1 elements */ ],
+				 const double *delta, /* if present, only x[0] will be used */
+				 const double add,
+				 const double sign /* +1 forward and -1 for reverse search */);
 
 #endif /* _RESULT_H_ */
 

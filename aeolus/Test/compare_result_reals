@@ -10,6 +10,7 @@
 #    05-Nov-2007 J. de Kloe added explicit \rm for the difffile      #
 #                           added a touch for the resultfile         #
 #    26-Feb-2008 P. Poli    added --necsx1 flag workaround           #
+#    03-Oct-2008 J. de Kloe removed --ifort1 flag workaround         #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -39,18 +40,13 @@ touch $resultfile
 
 set difffile   = ../diffresult.txt
 
-# use the --ifort1 flag of the difftool when comparing 
-# ifort executable produced outputs
 # note that the Makeoptions file contains a line like:
 #     >F90        = ifort
 # grep "F90    " selects this one line from the Makeoptions file
 # tr -s ' ' reduces all multiple spaces to 1 space
 # cut -d' ' -f3 takes the compiler name (ifort for example)
 set f90compiler = `grep "F90    " ../../Makeoptions | tr -s ' ' | cut -d' ' -f3`
-set ifort_flag = 
-if ( $f90compiler == 'ifort' ) then
-  set ifort_flag = "--ifort1"
-endif
+
 set necsx_flag =
 if ( $f90compiler == 'sxmpif90' ) then
   set necsx_flag = "--necsx1"
@@ -81,8 +77,8 @@ endif
 # files by redirected output.
 \rm -f $difffile
 
-#echo "executing: ../../Tools/difftool $ifort_flag $1 $2"
-../../Tools/difftool $ifort_flag $1 $2 > $difffile
+#echo "executing: ../../Tools/difftool $1 $2"
+../../Tools/difftool $1 $2 > $difffile
 
 # give a proper message in case the difftool breaks down due to an internal
 # or syntax error (in the REALACC commands).

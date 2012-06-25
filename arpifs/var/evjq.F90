@@ -11,6 +11,8 @@ SUBROUTINE EVJQ
 !     Modifications.
 !     --------------
 !        Original : 22-Aug-2005
+!        Elias Holm    08-10-20  Interface cvar3/ad includes gridpoint
+!                                fields.
 !     ------------------------------------------------------------------
 !        G. Radnoti: 2006/12/15: Q=B implementation
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -74,8 +76,15 @@ DO jj=1,NDIM_MODERR
     IF (SIZE(YLCV_INIT%INITCV)/=il) CALL ABOR1('EVJQ: Error LQEQB')
     write(nulout,*) 'JQ norm in spectral space before CVAR3:'
     CALL SPECTRAL_NORM(SPCTLMODERR,'EVJQ')
-    CALL CVAR3(SPCTLMODERR,YLCV_INIT,0)
-!           CALL CVAR3(SPJQMODERR(jj),YLCV_INIT,0)
+    INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
+    ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
+    ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
+    ZGP3(:,:,:)=0.0_JPRB
+    ZGP2(:,:,:)=0.0_JPRB
+    CALL CVAR3(SPCTLMODERR,YLCV_INIT,ZGP3,ZGP2,0)
+    DEALLOCATE (ZGP3)
+    DEALLOCATE (ZGP2) 
+!           CALL CVAR3(SPJQMODERR(jj),YLCV_INIT,ZGP3,ZGP2,0)
 !   check invertibility:
     IF (ll_chk_inv) THEN
       YLCV_INIT_tmp=YLCV_INIT
@@ -108,7 +117,12 @@ DO jj=1,NDIM_MODERR
     YLCV_INIT%INITCV(:)=SPCTLMODERR
     SPCTLMODERR=0.0_JPRB
     IF (ll_chk_inv) YLCV_INIT_tmp1=YLCV_INIT
-    CALL CVAR3AD(SPCTLMODERR,YLCV_INIT,0)
+    INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
+    ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
+    ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
+    CALL CVAR3AD(SPCTLMODERR,YLCV_INIT,ZGP3,ZGP2,0)
+    DEALLOCATE (ZGP3)
+    DEALLOCATE (ZGP2)
   ELSE
     CALL SQRTQAD(SPCTLMODERR)
   ENDIF

@@ -16,7 +16,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA 
+ & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA , LJCDFI
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,HDTIME_STRHD  ,LRHDI_LASTITERPC
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
@@ -34,7 +34,7 @@ USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOP    , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
-USE STOPH_MIX , ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
+USE STOPH_MIX, ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS, LVORTCON
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMOMPDIST , ONLY : GPP
@@ -45,16 +45,17 @@ USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGFUB  , ONLY : GFUBUF
 USE MPL_MODULE, ONLY: MPL_BARRIER
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
-USE YOMSP    , ONLY : SPA3,   SPSP,  SPA1
+USE YOMSP    , ONLY : SPA3, SPD2D, SPSP, SPA1
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
  & LREADGPTRAJ, LTRAJSAVE, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY
 USE YOMSIG   , ONLY : RESTART
 USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR, NPERIOD_4DVAR
+                    & SPMODERR, GPMODERR, NPERIOD_4DVAR, N_COUPLED_WINDOWS
 USE SPECTRAL_FIELDS_MOD
 USE YOMHCP   , ONLY : NHECP
 USE YOMJQ    , ONLY : LSTATMERR
+USE YOMDFI   , ONLY : NSTDFI, NOFFSETDFI
 USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
 USE IOSTREAM_MIX  , ONLY : FLUSH_IOSTREAM, Y_IOSTREAM_FDB
 USE YOMCHET  , ONLY : GCHETN
@@ -188,6 +189,7 @@ USE GMV_SUBS_MOD
 !   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   Y. Seity     : 11-Jan-2008 add CDCONF(1:1)='S' for surfex output files 
+!   Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !   F. Vana   13-Jan-2009 removed special set up of specHD when SLHD
 ! End Modifications
 !----------------------------------------------------------------
@@ -206,7 +208,7 @@ PARAMETER ( CL_CPENV = "SMSNAME" )
 
 INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, ILAG,&
  & IAVARE, IMIN, IOUTTYPE, IPPTR, ISTEP, &
- & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, iweak
+ & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, iweak, idiglst, ipersub, isub
 
 LOGICAL :: LL2D, LLCFU, LLCOLA,&
  & LLECH, LLECRAD, LLFDBOP, &
@@ -285,6 +287,7 @@ END INTERFACE
 #include "cormass3b.intfb.h"
 #include "cormassdry.intfb.h"
 #include "dealmod.intfb.h"
+#include "digfil.intfb.h"
 #include "dynfpos.intfb.h"
 #include "chkevo.intfb.h"
 #include "ecradfr.intfb.h"
@@ -292,7 +295,7 @@ END INTERFACE
 #include "elsrw.intfb.h"
 #include "evarjkini.intfb.h"
 #include "ewmovph.intfb.h"
-#include "gpnorm3.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 #include "gridfpos.intfb.h"
 #include "moevar.intfb.h"
 #include "monio.intfb.h"
@@ -331,7 +334,7 @@ END INTERFACE
 #include "spmcuf.intfb.h"
 #include "gridpoint_norm.intfb.h"
 #include "couplo4_definitions.intfb.h"
-#include "add_moderr.intfb.h"
+#include "add_moderr_tl.intfb.h"
 #include "weak_constraint.intfb.h"
 #include "save4next.intfb.h"
 !      ----------------------------------------------------------------
@@ -377,6 +380,7 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
     CALL ECRADFR15
   ENDIF
   CLCONF(1:9)='0AAX00000'
+  RESTART=CLCONF(1:1)
   CALL WRSPEC
   XFUBUF%GPBUF(:)=0.0_JPRB ! at least to fill the extension zone
                            ! (specific to aladin)
@@ -501,6 +505,29 @@ DO JSTEP=NSTAR2,ISTOP
 
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
+!        3.1.1  Time filtering constraint based on digital filter
+!               is being computed.
+
+  IF (LJCDFI.AND.NCONF==1) THEN
+    isub=1
+!   Step should be local to subwindow
+    IF (N_COUPLED_WINDOWS>1) THEN
+      istep=0
+      IF (jstep>0) THEN
+        ipersub=NSTOP/N_COUPLED_WINDOWS
+        istep=MOD(jstep-1,ipersub)+1
+        isub=(jstep-1)/ipersub+1
+      ENDIF
+    ELSE
+      istep=JSTEP-NOFFSETDFI
+    ENDIF
+    IDIGLST=2*NSTDFI
+    IF (istep>=0 .and. istep<=IDIGLST) THEN
+      IF (NOFFSETDFI>0) WRITE(NULOUT,*)'CNT4: Calling DIGFIL, jstep,istep=',jstep,istep
+      CALL DIGFIL(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
+    ENDIF
+  ENDIF
+
 !*       3.2   Current value of the time step length
 
   IF(JSTEP == 0.OR.LTWOTL)THEN
@@ -596,7 +623,7 @@ DO JSTEP=NSTAR2,ISTOP
 !            if LSTOPH is true, and if it is a model integration
 !            after time step 0, with frequency NFRSTOPH
 
-  IF ((LSTOPH.OR.LSTOPH_SPBS.OR.LSTOPH_CASBS) .AND. JSTEP >= 0) THEN
+  IF ((LSTOPH.OR.LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) .AND. JSTEP >= 0) THEN
     CALL SURAND2(JSTEP)
   ENDIF
 
@@ -719,11 +746,7 @@ DO JSTEP=NSTAR2,ISTOP
     CALL SPNORM(0)
   ENDIF
   IF (LLGPNRM) THEN
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP) THEN
-        CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-      ENDIF
-    ENDDO
+    CALL GPNORM_GFL
   ENDIF
   IF (LMCUF) CALL SPMCUF
 
@@ -774,13 +797,11 @@ DO JSTEP=NSTAR2,ISTOP
 !*       3.X  Weak Constraints 4D-Var
   IF (LMODERR) THEN
     iweak=MSTEPERR(NSTEP)
-    IF ((NTYPE_MODERR==1.OR. NTYPE_MODERR == 5).AND.iweak>0) CALL WEAK_CONSTRAINT
+    IF ((NTYPE_MODERR==1 .OR. NTYPE_MODERR==5).AND.iweak>0) CALL WEAK_CONSTRAINT
     ISTEP=NSTEP*TSTEP
     IF (LIFSTRAJ .AND. NUPTRA == MUPTRA .AND. &
     & NTYPE_MODERR == 5 .AND. ISTEP == NPERIOD_4DVAR*3600) CALL SAVE4NEXT
-    IF (NTYPE_MODERR==4.AND.iweak>0) THEN
-      CALL ADD_MODERR(SPMODERR(iweak),GPMODERR(iweak))
-    ENDIF
+    IF (NTYPE_MODERR==4) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
   ENDIF
 
 !*       3.9   Post-processing time step
@@ -793,6 +814,7 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF(NCONF/100 == 1.OR.LLTLEVOL) THEN
       CLCONF(1:9)='A00000000'
+      RESTART=CLCONF(1:1)
       LTWANA=.TRUE.
       LLFDBOP=LFDBOP
       LFDBOP=.FALSE.
@@ -812,20 +834,25 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
+      RESTART=clconf(1:1)
     ELSEIF(LLMLPP) THEN
       IF(LLWRRE) THEN
         CLCONF(1:1)='F'
+        RESTART='R'
       ELSE
         IF(LLSMLPP) THEN
           CLCONF(1:1)='S'
         ELSE
           CLCONF(1:1)='A'
         ENDIF
+        RESTART=clconf(1:1)
       ENDIF
     ELSEIF(LLWRRE) THEN
       CLCONF(1:1)='R'
+      RESTART=clconf(1:1)
     ELSE
       CLCONF(1:1)='0'
+      RESTART=clconf(1:1)
     ENDIF
 
     IF (LFPOS) THEN
@@ -948,6 +975,7 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
       CLCONF(1:9)='A00000000'
+      RESTART=CLCONF(1:1)
       CALL STEPO(CLCONF)
     ENDIF
 
@@ -955,20 +983,25 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
+      RESTART=clconf(1:1)
     ELSEIF(LLMLPP) THEN
       IF(LLWRRE) THEN
         CLCONF(1:1)='F'
+        RESTART='R'
       ELSE
         IF(LLSMLPP) THEN
           CLCONF(1:1)='S'
         ELSE
           CLCONF(1:1)='A'
         ENDIF
+        RESTART=clconf(1:1)
       ENDIF
     ELSEIF(LLWRRE) THEN
       CLCONF(1:1)='R'
+      RESTART=clconf(1:1)
     ELSE
       CLCONF(1:1)='0'
+      RESTART=clconf(1:1)
     ENDIF
 
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
@@ -1034,6 +1067,7 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF((NCONF == 1.OR.NCONF == 302) .AND. JSTEP == NSTOP .AND. LWRTCFOU) THEN
       CLCONF(1:1)='K'
+      RESTART=clconf(1:1)
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
@@ -1059,8 +1093,10 @@ DO JSTEP=NSTAR2,ISTOP
 
       IF (LRHDI_LASTITERPC) THEN
         CLCONF(1:9)='0AAS00AAS'
+        RESTART=CLCONF(1:1)
       ELSE
         CLCONF(1:9)='0AAS00AAA'
+        RESTART=CLCONF(1:1)
       ENDIF
 
       IF(LLSPNRM) THEN
@@ -1077,6 +1113,7 @@ DO JSTEP=NSTAR2,ISTOP
     NCURRENT_ITER=NSITER
 
     CLCONF(1:9)='0AAS00AAA'
+    RESTART=CLCONF(1:1)
 
     IF(LLSPNRM) THEN
       WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP
@@ -1091,12 +1128,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   IF (LSTATMERR.AND.CLCONF(4:4)/='0') CALL SAVE_MERR_TEND(jstep)
 
-  IF (LMODERR) THEN
-    iweak=MSTEPERR(NSTEP)
-    IF (NTYPE_MODERR == 2  .AND.iweak>0) THEN
-      CALL ADD_MODERR(SPMODERR(iweak),GPMODERR(iweak))
-    ENDIF
-  ENDIF
+  IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
 !*       3.14   Lagged Full-post-processing on physics and fluxes
 
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
@@ -1306,7 +1338,10 @@ IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
 
 CALL GSTATS(1,1)
 
-RESTART=clconf(1:1)
+IF (.NOT.LLSTOP) THEN
+  RESTART=clconf(1:1)
+ENDIF
+
 
 !      ----------------------------------------------------------------
 

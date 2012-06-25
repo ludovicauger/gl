@@ -58,6 +58,7 @@ SUBROUTINE TESADJ
 !        Modified by C. Fischer    : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!        M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +67,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTOP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT1   , ONLY : N1HIS
+USE YOMCT1   , ONLY : N1HIS    ,N1GDI
 USE YOMCVA   , ONLY : YVAZX    ,YVAZG
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
@@ -77,6 +78,7 @@ USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOERAD   , ONLY : NTSW, NSW
 USE YOPHNC   , ONLY : LERADSW2, LENCLD2
 USE YOMDIM   , ONLY : NFLEVG
+USE YOEPHY   , ONLY : LEPCLD
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
@@ -95,9 +97,9 @@ REAL(KIND=JPRB) :: ZPS01, ZPS02, ZZ
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZZ)
 
 INTEGER(KIND=JPIM) :: ISTOP, idum
-INTEGER(KIND=JPIM) :: ISW
+INTEGER(KIND=JPIM) :: ISW, I1GDI
 
-LOGICAL :: LLSWR2
+LOGICAL :: LLSWR2, LLDIAG
 LOGICAL :: LLSIMPH
 LOGICAL :: LLTRAJPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -125,7 +127,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ----------------
 
 IF (LHOOK) CALL DR_HOOK('TESADJ',0,ZHOOK_HANDLE)
+
 LLSWR2=.FALSE.
+LLDIAG=.FALSE.
 
 CALL ALLOCATE_CTLVEC(YL_ZVATRA)
 idum=-999
@@ -181,8 +185,20 @@ IF (LTLADDIA .AND. .NOT.LMPHYS) THEN
   ENDIF
 ENDIF
 
+IF (LECMWF .AND. (LEPCLD .OR. LENCLD2)) THEN
+  LLDIAG=.TRUE.
+  I1GDI = N1GDI
+  N1GDI = 1
+ENDIF
+
 N1HIS=1
 CALL CNT3
+
+IF (LLDIAG) THEN
+  N1GDI = I1GDI
+  LLDIAG=.FALSE.
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    CALCULATION OF < CNT3TL.YVAZX , YVAZG >.
@@ -222,6 +238,8 @@ IF (LENCLD2) THEN
   GFL(:,:,YA%MP,:) = 0.0_JPRB
   GFL(:,:,YL%MP,:) = 0.0_JPRB
   GFL(:,:,YI%MP,:) = 0.0_JPRB
+
+  N1GDI = 1
 ENDIF
 
 CALL CAIN (YVAZX)

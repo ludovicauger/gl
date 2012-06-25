@@ -19,18 +19,23 @@ SUBROUTINE CVARGPTL(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 !       01-08-07: R. El Ouaraini: add news arguments in ejgnrgg and ejgnrggi routines
 !                                (for new humidity control variable purpose)
 !       06-02-08: B. Strajnar: remove first argument of ejgnrgg and ejgnrggi routines 
+!       20-10-08: E. Holm     Move gridpoint change of variable from
+!                             jgnr* in here to the new jbchvar* called
+!                             in cvar3*. Move transformation to/from Jb 
+!                             vertical coordinate here from cvar3*
+!                             and perform together with fcerror mult/div. 
+!                             Removed not used option W.
+
+!       26-05-09 A.Bogatchev: Activated calls to modified ejgnrgg ejgnrggi
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM, ONLY: NSPEC2, NFLEVL, NFLEVG, NPROMA, NGPBLKS, NFLSUR
-USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM, ONLY: NSPEC2, NFLEVL, NFLEVG, NPROMA, NFLSUR
 USE YOMGEM, ONLY: NGPTOT
 USE YOMCVA, ONLY: NVA3D, NVA2D, NVA1D
-USE YOMJG , ONLY: LJB_NONLINEAR_CVHUM
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
+USE YOMJG , ONLY: L_JBVCOORD
 USE YEMVARGP , ONLY : GVARGP
-USE YOMGMV , ONLY : YT5
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM
@@ -48,15 +53,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP2(:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZSP2(NSPEC2,NVA2D)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: INGPBLKS
 INTEGER(KIND=JPIM) :: ICEND,IBL,JKGLO,IGPTOT,IOFF
 INTEGER(KIND=JPIM) :: IVOR, IDIV, IT, IQ,ISP 
-LOGICAL :: LLGETTRAJ
+INTEGER(KIND=JPIM) :: J
 
 #include "abor1.intfb.h"
 #include "transinv_wavelet.intfb.h"
@@ -67,16 +69,15 @@ LOGICAL :: LLGETTRAJ
 #include "etransdir_jb.intfb.h"
 #include "jgnr.intfb.h"
 #include "jgnri.intfb.h"
+#include "jbvcoord_interpolate.intfb.h"
 #include "vec2gpfe.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVARGPTL',0,ZHOOK_HANDLE)
 
-IF (CDSELECT/='G' .AND. CDSELECT/='S' .AND. CDSELECT/='W' .AND. &
-  & CDSELECT/='X' ) THEN
-  CALL ABOR1 ('INVALID CDSELECT')
-ENDIF
+!*       1. SETUP
+!           -----
 
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT
@@ -107,81 +108,72 @@ ELSE
   CALL ETRANSINV_JB (KSCALE, PSP3, ZSP2, PSP1, ZGP3, ZGP2)
 ENDIF
 
-LLGETTRAJ=LJB_NONLINEAR_CVHUM
 
-! Get trajectory, if required 
-! ---------------------------
+CALL GSTATS(1986,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
+DO JKGLO=1,NGPTOT,NPROMA
+  ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IBL=(JKGLO-1)/NPROMA+1
+  IOFF=JKGLO
 
-IF (LLGETTRAJ) THEN
+!*       1. TRANSFORM TO CONTROL VARIABLE
+!*          -----------------------------
 
-  IF( LTRAJGP )THEN
+!*       1.1 Division by forecast errors and vertical coordinate transform
 
-!             retrieve grid-point trajectory
-
-    IF (CDSELECT=='G'.OR.CDSELECT=='W'.OR.CDSELECT=='X') NSTEP = 0
-    ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
-    ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
-    ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
-    CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=NSTEP)
-  ELSE
-    CALL ABOR1('CVARGPTL:ONLY WORKS IF LTRAJGP=.T.')
-  ENDIF
-ENDIF
-
-
-
-!*       4.3 TRANSFORM TO CONTROL VARIABLE
-
-IF (CDSELECT == 'G' .OR. CDSELECT == 'W') THEN
-
-  DO JKGLO=1,NGPTOT,NPROMA
-    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    IOFF=JKGLO
+  IF (CDSELECT == 'G') THEN
+    IF (L_JBVCOORD) THEN
+      CALL JBVCOORD_INTERPOLATE('N',ICEND,JKGLO,ZGP3(1,1,IBL),ZGP2(1,1,IBL))
+    ENDIF   
     IF (LELAM) THEN
-    CALL EJGNRGG(ICEND,JKGLO,GVARGP(IOFF),&
-     & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
-     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL),ZGMV5(1,1,YT5%MT,IBL),&
-     & ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL))
+!     CALL ABOR1('CVARGPTL: HUMIDITY ANALYSIS CHANGE - CONTACT E. HOLM')
+      CALL EJGNRGG(ICEND,JKGLO,GVARGP(IOFF),&
+       & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
+       & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL))
     ELSE
-      CALL JGNR(CDSELECT,ICEND,JKGLO,&
-       & ZGMV5(1,1,YT5%MT,IBL),ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL),&
-       & ZGP3(1,1,IBL),ZGP2(1,1,IBL))
+      CALL JGNR(ICEND,JKGLO,ZGP3(1,1,IBL),ZGP2(1,1,IBL))
     ENDIF
-  ENDDO
 
-ELSEIF (CDSELECT == 'X') THEN
-  CALL GSTATS(1986,0)
-  DO JKGLO=1,NGPTOT,NPROMA
-    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    IOFF=JKGLO
+!*       2. TRANSFORM BACK FROM CONTROL VARIABLE
+!*          ------------------------------------
+
+!*       2.1 Multiplication by forecast errors and vertical coordinate transform
+
+  ELSEIF (CDSELECT == 'X') THEN
     IF (LELAM) THEN
-    CALL EJGNRGGI(ICEND,JKGLO,GVARGP(IOFF),& 
-     & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
-     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL),ZGMV5(1,1,YT5%MT,IBL),&
-     & ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL))
+!     CALL ABOR1('CVARGPTL: HUMIDITY ANALYSIS CHANGE - CONTACT E. HOLM')
+      CALL EJGNRGGI(ICEND,JKGLO,GVARGP(IOFF),& 
+       & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
+       & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL))
     ELSE
-      CALL JGNRI(ICEND,JKGLO,&
-       & ZGMV5(1,1,YT5%MT,IBL),ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL),&
-       & ZGP3(1,1,IBL),ZGP2(1,1,IBL))
+      CALL JGNRI(ICEND,JKGLO,ZGP3(1,1,IBL),ZGP2(1,1,IBL))
     ENDIF
-  ENDDO
-  CALL GSTATS(1986,1)
-ELSEIF (CDSELECT=='S') THEN
-  DO JKGLO=1,NGPTOT,NPROMA
-    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    IOFF=JKGLO
+    IF (L_JBVCOORD) THEN
+      CALL JBVCOORD_INTERPOLATE('M',ICEND,JKGLO,ZGP3(1,1,IBL),ZGP2(1,1,IBL))
+    ENDIF   
+
+!*       3. FCE SAMPLE GRID POINT STANDARD DEVIATION
+!*          ----------------------------------------
+ 
+  ELSEIF (CDSELECT=='S') THEN
     CALL VEC2GPFE (ICEND,JKGLO,ZGP3(1,1,IBL),ZGP2(1,1,IBL))
-  ENDDO
-ELSE
-  WRITE (NULOUT,*) 'CVARGPTL: INVALID VALUE FOR CDSELECT: ',CDSELECT
-  CALL ABOR1 ('CVARGPTL: INVALID VALUE FOR CDSELECT')
-ENDIF
 
+  ELSE
+    WRITE (NULOUT,*) 'CVARGPTL: INVALID VALUE FOR CDSELECT: ',CDSELECT
+    CALL ABOR1 ('CVARGPTL: INVALID VALUE FOR CDSELECT')
+  ENDIF
+
+ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1986,1)
 IF (PRESENT(PGP3).AND.PRESENT(PGP2)) THEN
-  PGP3(:,:,:) = ZGP3(:,:,:)
+  CALL GSTATS(1461,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+  DO J=1,SIZE(ZGP3,2)
+    PGP3(:,J,:) = ZGP3(:,J,:)
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL GSTATS(1461,1)
   PGP2(:,:,:) = ZGP2(:,:,:)
 ENDIF
 
@@ -195,15 +187,6 @@ IF (NPSP==1) PSP2(:,:)=ZSP2(:,:)
 DEALLOCATE (ZGP2)
 DEALLOCATE (ZGP3)
 
-IF( LLGETTRAJ .AND. LTRAJGP )THEN
-
-!  deallocate trajectory work arrays
-
-  IF (ALLOCATED(ZGMV5)) DEALLOCATE(ZGMV5)
-  IF (ALLOCATED(ZGMV5S)) DEALLOCATE(ZGMV5S)
-  IF (ALLOCATED(ZGFL5)) DEALLOCATE(ZGFL5)
-
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CVARGPTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARGPTL

@@ -37,9 +37,19 @@ IMPLICIT NONE
   INTEGER, PARAMETER  :: airs_chan_num = 324       ! set to number of AIRS channels in ODB
   INTEGER, PARAMETER  :: iasi_chan_num = 366       ! set to number of IASI channels in ODB
   INTEGER, PARAMETER  :: maxchan = iasi_chan_num   ! maximal number of channels/levels for one single measurement at a certain lat/lon/time
-  INTEGER, PARAMETER  :: maxflag = 15              ! maximum number of flags
+  INTEGER, PARAMETER  :: maxflag = 26              ! maximum number of flags
+
+  INTEGER  :: max_satqc
+
+  TYPE qc_checks
+    INTEGER, POINTER, DIMENSION(:)  :: nflag_qc
+    LOGICAL, POINTER, DIMENSION(:)  :: l_qc
+  END TYPE qc_checks
+
+  TYPE(qc_checks), ALLOCATABLE   :: sat_qc(:)  ! QC results (apart from gross check)
+
+
 
 ! End of module
 !-------------------------------------------------------------------------------
 END MODULE mod_sat_common
-

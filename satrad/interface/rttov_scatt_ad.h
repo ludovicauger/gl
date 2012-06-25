@@ -8,7 +8,7 @@ Subroutine rttov_scatt_ad( &
      & channels,           &! in
      & frequencies,        &! in
      & lprofiles,          &! in
-     & profiles,           &! inout  
+     & profiles,           &! in 
      & cld_profiles,       &! in
      & coef_rttov,         &! in
      & coef_scatt,         &! in
@@ -18,7 +18,8 @@ Subroutine rttov_scatt_ad( &
      & cld_profiles_ad,    &! inout
      & emissivity_in_ad,   &! inout
      & radiance,           &! inout
-     & radiance_ad)         ! inout 
+     & radiance_ad,        &! inout 
+     & lnewcld)             ! in, optional
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   Use rttov_const, Only :   &
        & sensor_id_mw,      &
@@ -50,7 +51,7 @@ Subroutine rttov_scatt_ad( &
   Logical,             Intent (in)    :: calcemiss        (nchannels)          ! Switch for emmissivity calculation
   Real    (Kind=jprb), Intent (in)    :: emissivity_in    (nchannels)          ! Surface emmissivity 
   Real    (Kind=jprb), Intent (inout) :: emissivity_in_ad (nchannels)          ! Surface emmissivity 
-  Type (profile_Type),        Intent (inout) :: profiles        (nprofiles)    ! Atmospheric profiles
+  Type (profile_Type),        Intent (in) :: profiles        (nprofiles)    ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad)    
   Type (rttov_coef),          Intent (in)    :: coef_rttov                     ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                     ! RTTOV_SCATT Coefficients
@@ -58,5 +59,6 @@ Subroutine rttov_scatt_ad( &
   Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_ad (nprofilesad)   
   Type (radiance_Type),       Intent (inout) :: radiance         ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_ad          
+  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
 End Subroutine
 End Interface

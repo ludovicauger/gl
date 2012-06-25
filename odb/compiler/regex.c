@@ -32,7 +32,7 @@ ODB_regex(const char *s, ODB_Table **from, const int *from_attr, int nfrom)
   if (*s == '/') {
     rex = STRDUP(s+1);
   }
-  else if (strnequ(s,"!/",2)) {
+  else if (strnequ(s,"!/",2) || strnequ(s,"~/",2)) {
     rex = STRDUP(s+2);
     neg = 1;
   }
@@ -40,8 +40,8 @@ ODB_regex(const char *s, ODB_Table **from, const int *from_attr, int nfrom)
     return 0;
   }
 
-  len = strlen(rex);
-  ignore_case = (len > 3 && strnequ(&rex[len-2],"/i",2)); 
+  len = STRLEN(rex);
+  ignore_case = (len > 3 && strncaseequ(&rex[len-2],"/i",2)); 
 
   {
     char *ptmp = strrchr(rex,'/');

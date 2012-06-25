@@ -88,13 +88,17 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !   4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns                  2
 !   7- 8  POM       hydrophilic, hydrophobic                       3
 !   9-10  BC        hydrophilic, hydrophobic                       4
-!  11     sulfate                                                  5
-!  12     fly ash                                                  6
-!  13     stratospheric aerosols                                   7
-!  14     volcanic aerosols                                        8
-!  15                                                              9
+!  11-12  sulfate   11: SO4     12:SO2                             5
+!  13     fly ash                                                  6
+!  14     stratospheric aerosols                                   7
+!  15     volcanic aerosols                                        8
 !      (RVDPOCE, RVDSIC, RVDPLND, RVDPLIC)
 !      (RVSEDOCE,RVSEDSIC,RVSEDLND,RVSEDLIC)
+
+!-- parameters are:
+! RFRxx    efficiency for scavenging
+! RVDPyy   efficiency for dry deposition
+! RVSEDyy  efficiency for sedimentation
 
 
 
@@ -169,7 +173,7 @@ ZSSLIM3 = (/ 0.03_JPRB, 0.5_JPRB, 5._JPRB, 20._JPRB /)
 ZSSFLX3  = (/ 4.85963536E-09_JPRB, 4.15358556E-07_JPRB, 5.04905813E-07_JPRB /)
 
 ZMMD_SS3 = (/ 0.30_JPRB, 3.00_JPRB, 10.00_JPRB /)
-ZFRSS3   = (/  0.7_JPRB,  0.7_JPRB,   0.7_JPRB /)
+ZFRSS3   = (/  0.5_JPRB,  0.5_JPRB,   0.5_JPRB /)
 
 !-  computed off-line by gems_ss.f (in vsed_ss.txt, 9th colum is 80%)
 
@@ -202,8 +206,8 @@ ZSSFLX9 = (/ 1.36417419E-10_JPRB, 3.46521922E-10_JPRB, 7.53073937E-10_JPRB, 3.62
 !-- empirically adjusted
 ZMMD_SS9 = (/  0.042_JPRB, 0.081_JPRB, 0.170_JPRB, 0.353_JPRB, 0.792_JPRB, &
   &            1.711_JPRB, 3.543_JPRB, 7.951_JPRB,17.122_JPRB /)
-ZFRSS9   = (/   0.7_JPRB ,  0.7_JPRB ,  0.7_JPRB ,  0.7_JPRB ,  0.7_JPRB , &
-  &             0.7_JPRB ,  0.7_JPRB ,  0.7_JPRB ,  0.7_JPRB  /)
+ZFRSS9   = (/   0.5_JPRB ,  0.5_JPRB ,  0.5_JPRB ,  0.5_JPRB ,  0.5_JPRB , &
+  &             0.5_JPRB ,  0.5_JPRB ,  0.5_JPRB ,  0.5_JPRB  /)
 
 !-  computed off-line by gems_ss_9bins.f (in vsed_ss.txt, 9th colum is 80%)
 
@@ -278,7 +282,7 @@ ENDIF
 
 ZMMD_DD3(1:3) = (/  0.32_JPRB,  0.75_JPRB,   9.0_JPRB /)
 ZRHO_DD3(1:3) = (/ 2600._JPRB, 2600._JPRB, 2600._JPRB /)
-ZFRDD3(1:3)   = (/   0.7_JPRB,   0.7_JPRB,   0.7_JPRB /)
+ZFRDD3(1:3)   = (/   0.5_JPRB,   0.5_JPRB,   0.5_JPRB /)
 
 !-  computed off-line by gems_dust.f  (in vsed_ss.txt, 9th colum is 80%)
 
@@ -302,8 +306,8 @@ ZMMD_DD9 = (/  0.042_JPRB, 0.081_JPRB, 0.170_JPRB, 0.353_JPRB, 0.792_JPRB, &
   &            1.711_JPRB, 3.543_JPRB, 7.951_JPRB,17.122_JPRB /)
 ZRHO_DD9 = (/  2600._JPRB, 2600._JPRB, 2600._JPRB, 2600._JPRB, 2600._JPRB, &
   &            2600._JPRB, 2600._JPRB, 2600._JPRB, 2600._JPRB /)
-ZFRDD9   = (/    0.7_JPRB,   0.7_JPRB,   0.7_JPRB,   0.7_JPRB,   0.7_JPRB, &
-  &              0.7_JPRB,   0.7_JPRB,   0.7_JPRB,   0.7_JPRB /)
+ZFRDD9   = (/    0.5_JPRB,   0.5_JPRB,   0.5_JPRB,   0.5_JPRB,   0.5_JPRB, &
+  &              0.5_JPRB,   0.5_JPRB,   0.5_JPRB,   0.5_JPRB /)
 
 !-  computed off-line by gems_dust_9bins.f  (sedimentation velocity m s-1)
 
@@ -370,7 +374,7 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 
 !- particulate organic matter POM (-philic, -phobic)
 !-- efficiency for scavenging
-  RFROM = (/  0.7_JPRB,  0.0_JPRB /)
+  RFROM = (/  0.8_JPRB,  0.5_JPRB /)
 
 !-- dry deposition
   RVDPOCE(7:8) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
@@ -388,7 +392,7 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 
 !- black carbon
 !-- efficiency for scavenging BC (-philic, -phobic)
-  RFRBC = (/  0.7_JPRB,  0.0_JPRB /)
+  RFRBC = (/  0.8_JPRB,  0.5_JPRB /)
 
 !-- dry deposition
   RVDPOCE(9:10) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
@@ -404,38 +408,43 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVSEDLIC(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
-!- sulfate
-!-- efficiency for scavenging
-  RFRSO4 = 0.7_JPRB
+!- sulfate (SO4 / SO2)
+!-- efficiency for scavenging (no scavenging/wet deposition for SO2)
+!  RFRSO4 = (/ 0.5_JPRB, 0.8_JPRB /)
+  RFRSO4 = (/ 0.5_JPRB, 0.0_JPRB /)
 
 !-- dry deposition
-  RVDPOCE(11) = 0.05E-02_JPRB
-  RVDPSIC(11) = 0.25E-02_JPRB
-  RVDPLND(11) = 0.25E-02_JPRB
-  RVDPLIC(11) = 0.25E-02_JPRB
+  RVDPOCE(11:12) = (/ 0.05E-02_JPRB, 0.70E-02_JPRB /)
+  RVDPSIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
+  RVDPLND(11:12) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
+  RVDPLIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
+! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for SO2
 
-  RVSEDOCE(11) = 0.05E-02_JPRB
-  RVSEDSIC(11) = 0.25E-02_JPRB
-  RVSEDLND(11) = 0.25E-02_JPRB
-  RVSEDLIC(11) = 0.25E-02_JPRB
+!  RVSEDOCE(11:12) = (/ 0.05E-02_JPRB, 0.05E-02_JPRB /)
+!  RVSEDSIC(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
+!  RVSEDLND(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
+!  RVSEDLIC(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
+  RVSEDOCE(11:12) = (/ 0.05E-02_JPRB, 0.00E+00_JPRB /)
+  RVSEDSIC(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
+  RVSEDLND(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
+  RVSEDLIC(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
 
 
 !- fly ash
-  RFRIF  = 0.7_JPRB
+  RFRIF  = 0.8_JPRB
 
-  RVDPOCE(12) = 0.20E-02_JPRB
-  RVDPSIC(12) = 0.20E-02_JPRB
-  RVDPLND(12) = 0.20E-02_JPRB
-  RVDPLIC(12) = 0.20E-02_JPRB
+  RVDPOCE(13) = 0.20E-02_JPRB
+  RVDPSIC(13) = 0.20E-02_JPRB
+  RVDPLND(13) = 0.20E-02_JPRB
+  RVDPLIC(13) = 0.20E-02_JPRB
 
 ! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
 
-  RVSEDOCE(12) = 0.20E-02_JPRB
-  RVSEDSIC(12) = 0.20E-02_JPRB
-  RVSEDLND(12) = 0.20E-02_JPRB
-  RVSEDLIC(12) = 0.20E-02_JPRB
+  RVSEDOCE(13) = 0.20E-02_JPRB
+  RVSEDSIC(13) = 0.20E-02_JPRB
+  RVSEDLND(13) = 0.20E-02_JPRB
+  RVSEDLIC(13) = 0.20E-02_JPRB
 
 
 ENDIF
@@ -443,13 +452,13 @@ ENDIF
 
 
 
-!- NB: 15 values for all possible types of ECMWF aerosols
+!- NB: 15 values for all possible types of ECMWF aerosols (all the same except 12=SO2)
 RALPHAR = (/ &
  & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, &
- & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB /)
+ & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.000_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB /)
 RALPHAS = (/ &
  &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB, &
- &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB /)
+ &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.00_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB /)
 
 
 !*      3.    PARAMETERS RELATED TO TRANSPORT WITHIN THE FREE ATMOSPHERE

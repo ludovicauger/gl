@@ -99,13 +99,15 @@ SUBROUTINE GWDRAG( CDCONF,&
 !     M.Hamrud   01-Oct-2003 CY28 Cleaning
 !     A.Brown    17-Aug-2004 Introduction of cutoff moutain
 !     A. Orr     01-Nov-2005 Subgrid oro and vdf integrated together
+!     P.Bechtold 14-Jan-2009 move IKTOP computation to setup routine
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOEGWD   , ONLY : GKDRAG   ,GKWAKE  ,NGWDLIM,GTENLIM
+USE YOEGWD   , ONLY : GKDRAG   ,GKWAKE  ,NGWDLIM,GTENLIM,&
+                     &NGWDTOP  ,GRFPLM
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPDRAG
 
 IMPLICIT NONE
@@ -169,7 +171,7 @@ INTEGER(KIND=JPIM) :: ILEVP1, ILONS, JK, JL, IKTOP
 
 REAL(KIND=JPRB) :: ZABSV, ZB, ZBLOCK, ZC, ZCONB,&
  & ZCS, ZDELP, ZDELP0, ZEFF, ZKDRAG, &
- & ZRATIO, ZSS, ZSTD, ZTEMP, ZZD1, ZRFPLM
+ & ZRATIO, ZSS, ZSTD, ZTEMP, ZZD1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLGWD(KLON)
@@ -267,16 +269,7 @@ ENDDO
 
 ILEVP1=KLEV+1
 
-ZRFPLM=9.9_JPRB
-DO JL=KIDIA,KFDIA
-  IF(LLGWD(JL)) THEN
-    DO JK=1,KLEV
-      IF( PAPM1(JL,JK) < ZRFPLM) THEN
-        IKTOP=JK
-      ENDIF
-    ENDDO
-  ENDIF
-ENDDO
+IKTOP=NGWDTOP
 
 DO JK=1,KLEV
 !OCL  VCT(CEX)
@@ -287,7 +280,7 @@ DO JK=1,KLEV
 
       ZDELP =PAPHM1(JL,JK)-PAPHM1(JL,JK-1)
 ! adjust in pressure < 0.1hPa
-      IF( PAPM1(JL,JK) < ZRFPLM) THEN
+      IF( PAPM1(JL,JK) < GRFPLM) THEN
         ZDELP0=PAPHM1(JL,IKTOP)-PAPHM1 (JL,0)
         ZTEMP=-RG*(ZTAU(JL,IKTOP+1)-ZTAU(JL,1))*ZDELP/ &
          &        (ZVPH(JL,ILEVP1)*ZDELP0**2)

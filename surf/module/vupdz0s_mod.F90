@@ -18,6 +18,7 @@ USE YOS_EXCS  , ONLY : JPRITBL  ,RITBL    ,RCHBA    ,RCHBB    ,&
  & RCHETB   ,RCHBHDL  ,RCDHALF  ,RCDHPI2  ,DRITBL  
 USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV    
 USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
+USE YOS_FLAKE , ONLY : LEFLAKE
 
 #ifdef DOC
 !     ------------------------------------------------------------------
@@ -31,6 +32,7 @@ USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
 !                                            efficient TL/AD versions
 !                M. Janiskova     21/05/2007 clean-up of z0 initialization
 !                                            as done in vupdz0
+!                G. Balsamo       16/10/2008 lake tile
 
 !     PURPOSE
 !     -------
@@ -152,7 +154,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VUPDZ0S_MOD:VUPDZ0S',0,ZHOOK_HANDLE)
 
-IF (KTILES .NE. 8) THEN
+IF (KTILES.LT.8) THEN
   STOP "Wrong number of tiles in VDFUPDZ0S"
 ENDIF
 
@@ -205,6 +207,10 @@ IF (LLINIT) THEN
     PZ0MTI(JL,7)=RVZ0M(KTVH(JL))
 !       - Bare soil
     PZ0MTI(JL,8)=RVZ0M(0)
+    IF (LEFLAKE) THEN
+!       - Preliminatry value for lakes
+      PZ0MTI(JL,9)=1.E-4_JPRB
+    ENDIF
   ENDDO
 
   DO JTILE=1,KTILES
@@ -319,6 +325,16 @@ DO JL=KIDIA,KFDIA
   PZ0HTI(JL,JTILE)=RVZ0H(0)
   PZ0QTI(JL,JTILE)=PZ0HTI(JL,JTILE)
 ENDDO
+
+IF (LEFLAKE) THEN
+  JTILE=9
+!   - Lake (preliminary)
+  DO JL=KIDIA,KFDIA
+    PZ0MTI(JL,JTILE)=1.E-4_JPRB
+    PZ0HTI(JL,JTILE)=1.E-4_JPRB
+    PZ0QTI(JL,JTILE)=1.E-4_JPRB
+  ENDDO
+ENDIF
 
 !*        7.   COMPUTE PRELIMINARY AERODYNAMIC RESISTANCE FOR COMPUTATION
 !*             OF APPARENT SURFACE HUMIDITY IN VDFSURF

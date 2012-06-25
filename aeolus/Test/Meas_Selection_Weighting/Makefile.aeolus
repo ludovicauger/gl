@@ -1,0 +1,72 @@
+#--------------------------------------------------------------#
+#    makefile to run the tests on the Meas_Selection_Weighting #
+#    module for the ADM L2B processor                          #
+#                                                              #
+#    Written by:  Jos de Kloe                                  #
+#    created:     18-Jul-2008                                  #
+#    last change: 18-Jul-2008                                  #
+#--------------------------------------------------------------#
+
+# implemented tests:
+# run TestSelAndWeighMeasurements
+# run TestWarmupPulses
+
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../Meas_Selection_Weighting/
+
+# executables to be used for testing
+EXECUTABLE1 = TestSelAndWeighMeasurements
+EXECUTABLE2 = TestWarmupPulses
+
+TESTOUTPUT1         = testoutput.$(EXECUTABLE1)
+TESTOUTPUT2         = testoutput.$(EXECUTABLE2)
+EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
+TEST1  = test1.done
+TEST2  = test2.done
+
+all:  $(TEST1) $(TEST2)
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT1)
+	@-../compare_result_reals $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
+          touch $(TEST1)
+$(TEST2): $(TESTOUTPUT2)
+	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
+          touch $(TEST2)
+
+#--------------------------------------------------------------------
+# execute the executables to be tested
+#--------------------------------------------------------------------
+$(TESTOUTPUT1): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
+$(TESTOUTPUT2): $(EXECUTABLE2)
+	@-./$(EXECUTABLE2) > $(TESTOUTPUT2)
+
+#--------------------------------------------------------------------
+# make symlinks to the executables
+#--------------------------------------------------------------------
+$(EXECUTABLE1):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+$(EXECUTABLE2):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2)
+	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE1)
+#--------------------------------------------------------------------

@@ -59,6 +59,7 @@ Subroutine rttov_transmit_tl( &
 !  1.1    29/01/2007  Removed polarisation R Saunders
 !  1.2    11/12/2007  Return also TL of tau_total and tau_layers since
 !                     these are the external outputs of RTTOV (A Geer)
+!  1.3    04/06/2008  Fix od_frac and od_frac_ac calculation near surface level (PB PM)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -190,7 +191,6 @@ endif
 
 Do j = 1, nchannels
   prof       = lprofiles(j)
-  chan       = channels(j)
   levsurf    = aux(prof) % nearestlev_surf
 
   od_surf_tl(j) = od_layer_tl(aux(prof) % nearestlev_surf,j)          + &
@@ -201,13 +201,11 @@ Do j = 1, nchannels
    & (  od_layer_tl(aux(prof) % nearestlev_surf-1,j)  - &
    & od_layer_tl(aux(prof) % nearestlev_surf  ,j) )  
 
-  od_frac_tl(j)=aux_tl(prof) % pfraction_surf                       * &
-   & (od_layer(aux(prof) % nearestlev_surf-1,j)- &
-   & od_layer(aux(prof) % nearestlev_surf,j))+ &
-   & od_layer_tl(aux(prof) % nearestlev_surf-1,j) * &
-   & (aux(prof) % pfraction_surf-1)               + &
-   & od_layer_tl(aux(prof) % nearestlev_surf  ,j) * &
-   & (1-aux(prof) % pfraction_surf) 
+  if( aux(prof) % pfraction_surf >= 0._jprb ) then
+    od_frac_tl(j)= od_surf_tl(j)-od_layer_tl(levsurf-1,j)
+  else
+    od_frac_tl(j)= od_surf_tl(j)-od_layer_tl(levsurf,j)
+  end if
 
   ! associated transmittance
   tau_surf_tl(j) = od_surf_tl(j) * tau_ref_surf(j)
@@ -241,13 +239,13 @@ if(addaerosl.or.addclouds)then
        & (transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)                 - &
        & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)) 
 
-      transmission_tl%od_frac_ac(ist,j)=aux_tl(prof) % pfraction_surf        * &
-       & (transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)                 - &
-       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf))                   + &
-       & transmission_scatt_ir_stream_tl%opdpac(ist,j,levsurf-1)               * &
-       & (aux(prof) % pfraction_surf-1)                                        + &
-       & transmission_scatt_ir_stream_tl%opdpac(ist,j,levsurf)                 * &
-       & (1-aux(prof) % pfraction_surf) 
+      if( aux(prof) % pfraction_surf >= 0._jprb ) then
+        transmission_tl%od_frac_ac(ist,j) = od_surf_ac_tl(j) - &
+                                   & transmission_scatt_ir_stream_tl%opdpac(ist,j,levsurf-1)
+      else
+        transmission_tl%od_frac_ac(ist,j) = od_surf_ac_tl(j) - &
+                                   & transmission_scatt_ir_stream_tl%opdpac(ist,j,levsurf)
+      end if
 
       transmission_tl%tau_surf_ac(ist,j)  = -od_surf_ac_tl(j)                * &
        & transmission%tau_ref_surf_ac(ist,j) 

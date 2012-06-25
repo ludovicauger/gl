@@ -27,6 +27,7 @@ CREATE VIEW decis_robhdr_2 AS
          stalt  UPDATED,               // possibly updated (in ECMA)
          lat, lon,                     // r/o
          modoro  UPDATED,              // possibly updated (in ECMA)
+         modlsm  UPDATED,              // possibly updated (in ECMA)
          statid,                       // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (kset = $kset)

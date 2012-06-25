@@ -12,6 +12,11 @@
 #                            (if any of these fail, chances are big    #
 #                            that a large nr of the remaining fails    #
 #                            are caused by them                        #
+#    29-May-2008 D. Tan      Exclude BUFR_tables for Bufr_000351 etc   #
+#    04-Jul-2008 J. de Kloe  added printing software version           #
+#    08-Oct-2008 J. de Kloe  add a rule for creating the file          #
+#                            ../Tools/testfile_longlines2.txt          #
+#    30-Jan-2009 J. de Kloe  introduced run_feedback_agent.py script   #
 #                                                                      #
 #----------------------------------------------------------------------#
 SHELL   = /bin/sh
@@ -20,20 +25,27 @@ MAKEFILE_NAME = Makefile.aeolus
 # General settings and compiler options
 include  ../Makeoptions
 
+# this Systemsettings file contains the software version
+include ../Systemsettings
+
 # list dirs with extension "/" (using -F option), 
 # then grep all results having "/" as last character, 
 # then delete this "/" character to obtain the clean folder names
 # exclude the "CVS" directory, in case of compilation within
 # the KNMI cvs system.
 # Also exclude the BUFR_file_handling_expected directory.
+# Also exclude the BUFR_tables directory for Bufr_000351 and later versions.
 
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v Scripts | grep -v support | grep -v Tools | grep -v BUFR_file_handling_expected | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v Scripts | grep -v support | grep -v Tools | grep -v BUFR_file_handling_expected | grep -v BUFR_tables | cut -d/ -f1`
 
 SUBDIRS2 = Scripts support Tools $(SUBDIRS1)
 
-all:    TestMakeoptions
+all:    TestMakeoptions ../Tools/testfile_longlines2.txt
+	@-echo "===================================="
+	@-echo "Testing L2BP software, version: "$(L2BP_VERSION)
+	@-echo "===================================="
 	@-for name in $(SUBDIRS2); do\
         ( echo "*************************"; \
           echo "*** Testing in $$name ";       \
@@ -41,14 +53,25 @@ all:    TestMakeoptions
         cd $$name ; make -k -f $(MAKEFILE_NAME) ; ); \
         done
 	@-echo "===================================="
-	@-echo "summary of all tests:"
-	@-echo "nr of passed  tests: "`grep -i passed  testresults.accumulated | wc -l`
-	@-echo "nr of failed  tests: "`grep -i failed  testresults.accumulated | wc -l`
-	@-echo "nr of skipped tests: "`grep -i skipped testresults.accumulated | wc -l`
-	@-echo "===================================="
+	@-echo "testing finished for L2BP software, version: "$(L2BP_VERSION)
+	@-./run_feedback_agent.py
+
+# these lines are replaced by the call to the script run_feedback_agent.py above
+#	@-echo "===================================="
+#	@-echo "summary of all tests:"
+#	@-echo "nr of passed  tests: "`grep -i passed  testresults.accumulated | wc -l`
+#	@-echo "nr of failed  tests: "`grep -i failed  testresults.accumulated | wc -l`
+#	@-echo "nr of skipped tests: "`grep -i skipped testresults.accumulated | wc -l`
+#	@-echo "===================================="
 
 TestMakeoptions:
 	./Set_TestMakeoptions
+
+# make sure the testfile_longlines2.txt is present, by running the
+# RunTestLongLines.sc script, since the correct working of the difftool 
+# depends on it!
+../Tools/testfile_longlines2.txt:
+	cd ../Tools; ./RunTestLongLines.sc > /dev/null
 
 #--------------------------------------------------------------------
 # some code to clean up 

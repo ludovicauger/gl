@@ -67,6 +67,7 @@
 !!      Original    07/11/95 
 !!   Last modified  20/03/97  Select first departure level
 !!                            that produces a cloud thicker than XCDEPTH
+!!   F. Bouyssel    05/11/08  Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -168,9 +169,9 @@ GTRIG2(:)  = .TRUE.
 !              -------------------------------------------
 !
 JT = IKE - 2
-DO JK = IKB + 1, IKE - 2
-  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK 
-END DO
+!DO JK = IKB + 1, IKE - 2
+!  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK 
+!END DO
 !
 !
 !*       2.     Enter loop for convection test

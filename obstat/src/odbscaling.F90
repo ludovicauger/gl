@@ -46,12 +46,21 @@ do jj=1,kindata
   elseif (itype==181) then
     ! NO2 measurements multiplied by 1308900   ( 1015 molecules/cm2)
     zmult=1308900.
+  elseif (itype==182) then
+    ! Convert SO2 from kg/m2 to Dobson units (DU)
+    zmult=35093.
   elseif (itype==183) then
     ! CO measurements multiplied by 2150   ( 1018 molecules/cm2)
     zmult=2150.
-  elseif (itype==186 .or. itype==188) then
-    ! CO2 and CH4  measurements multiplied by 1000000
+  elseif (itype==184) then
+    ! HCHO (Formaldehyde) measurements multiplied by 2004008. (1015 molec/cm2)
+    zmult=2004008.
+  elseif (itype==186) then
+    ! CO2  measurements multiplied by 1,000,000
     zmult=1000000.
+  elseif (itype==188) then
+    ! CH4  measurements multiplied by 1,000,000,000
+    zmult=1000000000.
   elseif (podb(jj,irtyp)==250) then
     ! GPS measurements multiplied by 1000000.
     zmult=1000000.
@@ -59,7 +68,7 @@ do jj=1,kindata
 
 
 
-  if (any(itype==(/1,29,57,58,181,183,185,186,188,206/)) .or. podb(jj,irtyp)==250) then
+  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206/)) .or. podb(jj,irtyp)==250) then
     if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
     if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult

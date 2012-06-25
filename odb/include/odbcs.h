@@ -66,11 +66,13 @@ int odbi_server(int sockfd, int timeout, int verbose);
 
 /* odbcs_signal.c */
 
-void     setup_sig(const char *, int, int);
+void     setup_sig(const char *, const int *, const int *, const int *);
 void     sig_chld(int);
 void     sig_term(int);
 void     sig_int(int);
 void     sig_alrm(int);
+void     sig_alrm_server(int);
+void     sig_ignore(int);
 
 /* odbcs_error.c */
 
@@ -87,7 +89,7 @@ int      Accept(int, SA *, socklen_t *);
 void     Bind(int, const SA *, socklen_t);
 
 void     Close(int);
-void     Connect(int, const SA *, socklen_t, const char *, int);
+void     Connect(int, SA *, socklen_t, const char *, int, int, const char *, int);
 
 void     Fclose(FILE *);
 FILE    *Fdopen(int, const char *);
@@ -113,6 +115,32 @@ int      Socket(int, int, int);
 
 pid_t    Waitpid(pid_t, int *, int);
 ssize_t  Writen(int, const void *, size_t);
+
+/* odbcs_conf.c */
+
+typedef struct _odbcs_t {
+  struct _odbcs_t *next;
+  struct _odbcs_t *prev;
+  char *line;
+  /* binpath */
+  char *odb_binpath; /* $ODB_ROOT/bin */
+  /* fields */
+  char *hostname;
+  char *username;
+  int port;
+  int timeout;
+  char *arch;
+  char *cpu_type;
+  int object_mode;
+  char *odb_arch;
+  char *odb_version;
+  char *odb_compdir;
+  char *odb_dir;
+  char *odb_root;
+} odbcs_t;
+
+const odbcs_t *odbcs_conf_match(const char *host, odbcs_t *conf, char **truehostname);
+odbcs_t *odbcs_conf_create();
 
 #if defined(__cplusplus)
 }

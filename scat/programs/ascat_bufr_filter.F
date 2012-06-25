@@ -1,11 +1,11 @@
-      PROGRAM BUFR
+      PROGRAM ASCAT_BUFR_FILTER
 C
-C**** *BUFR*
+C**** *ASCAT_BUFR_FILTER*
 C
 C
 C     PURPOSE.
 C     --------
-C         EXAMPLE OF USING BUFR UNPACKING/PACKING SOFTWARE.
+C         SOME PRESCREENING FOR ASCAT
 C
 C
 C**   INTERFACE.
@@ -16,286 +16,271 @@ C
 C     METHOD.
 C     -------
 C
-C          NONE.
+C          FILTER ON CORRECT HORIZONTAL RESOLUTION,
+C          UNIFORMALLY SET THE NUMBER OF LEVEL2 AMBIGUOUS WINDS
 C
 C
 C     EXTERNALS.
 C     ----------
 C
-C         CALL BUSEL2
-C         CALL BUFREX
-C         CALL BUFREN
-C         CALL BUPRS0
-C         CALL BUPRS1
-C         CALL BUPRS2
-C         CALL BUPRS3
-C         CALL BUPRT
-C         CALL BUUKEY
-C
 C     REFERENCE.
 C     ----------
 C
-C          NONE.
+C          IFS DOCUMENTATION
 C
 C     AUTHOR.
 C     -------
 C
 C          M. DRAGOSAVAC    *ECMWF*       15/09/06
 C          H. HERSBACH      *ECMWF*       15/11/06  add resolution as argument
+C          H. HERSBACH      *ECMWF*       13/11/08  rewrite
 C
 C
 C     MODIFICATIONS.
 C     --------------
 C
-C          NONE.
+      USE BUFR_DIMS, ONLY : VALUES
+      IMPLICIT NONE
 C
-C
-      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2=4096 ,JSEC3=    4,
-     1        JSEC4=   2,JELEM=160000,JSUBS=400,JCVAL=150 ,JBUFL=500000,
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT=1200,
-     3          JWORK=4096000,JKEY=46,JBYTE=2000000)
-C
-      PARAMETER (KELEM=160000)
-      PARAMETER (KVALS=4096000)
-C 
-      DIMENSION KBUFF(JBUFL)
-      DIMENSION KBUFR(JBUFL)
-      DIMENSION KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
-      DIMENSION KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
-      DIMENSION KEY  (JKEY),KREQ(2)
-      DIMENSION NREQUEST(2)
-C
-      REAL*8 VALUES(KVALS),VALUE(KVALS)
-      DIMENSION KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
-      REAL*8 RQV(KELEM)
-      DIMENSION KDATA(200),KBOXR(JELEM*4)
-      REAL*8 VALS(KVALS)
-C
-      CHARACTER*256 CF,COUT,CARG(10)
-      CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
-      CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
-      CHARACTER*80 CVALS(kelem)
-      CHARACTER*80 CVAL(kelem)
-      CHARACTER*80 YENC
-      REAL*8 RVIND
-      REAL*8 EPS
+      INTEGER       :: FIND_BUFRINDEX
+
+      CHARACTER*256 :: CINPUT,COUTPUT
+      LOGICAL       :: LINPUT,LOUTPUT
+      INTEGER       :: IU_IN ,IU_OUT
+
+C     For decoding of arguments
+      INTEGER       :: IOPTVAL,GETOPT
+      CHARACTER*256 :: CARG
+      CHARACTER     :: OPTIONS*8,COPT
+      DATA OPTIONS/'i:o:r:a:'/
+
+      INTEGER       :: IRESOL,KRESOL,IDREPF,JDREPF,KDREPF,IREPLEN
+      INTEGER       :: IMESSAGE,IREMOVE,IREPACK,IRET
 C
 C                                                                       
 C     ------------------------------------------------------------------
-C*          1. INITIALIZE CONSTANTS AND VARIABLES.
-C              -----------------------------------
- 100  CONTINUE
-C
-C     MISSING VALUE INDICATOR
-C 
-      NBYTPW=JBPW/8
-      RVIND=1.7E38
-      NVIND=2147483647
-      IOBS=0
-      EPS=10.E-10
-      NPACK=0
-      IYEAR=NVIND
-      N=0
-      NCOM=0
-      OO=.FALSE.
-C
-C
-C
-C     GET INPUT AND OUTPUT FILE NAME.
-C
-      NARG=IARGC()
-C
-C
-      DO 104 J=1,NARG
-      CALL GETARG(J,CARG(J))
- 104  CONTINUE
+C*          1. CRACK OPTIONS
+C              -------------
+C     DEFAULT VALUES
+      IRESOL=25000     ! use low resol by default
+      IDREPF=-1        ! do not repack by default
+      LINPUT=.FALSE. ; LOUTPUT=.FALSE.
+      
+      DO
+        IOPTVAL=GETOPT(OPTIONS,CARG)
+        CARG=TRIM(CARG)
+        COPT=CHAR(IOPTVAL)
 
-      IN=0
-      IO=0
-      IR=0
-      DO J=1,NARG
-         IF(CARG(J).EQ.'-i') IN=J
-         IF(CARG(J).EQ.'-o') IO=J
-         IF(CARG(J).EQ.'-r') IR=J
+        IF(IOPTVAL <= 0) EXIT
+        IF (CARG == '' ) CYCLE
+        IF (COPT == 'i') THEN; LINPUT =.TRUE. ; CINPUT =CARG ;ENDIF
+        IF (COPT == 'o') THEN; LOUTPUT=.TRUE. ; COUTPUT=CARG ;ENDIF
+        IF (COPT == 'r') READ(CARG,'(I8)')IRESOL
+        IF (COPT == 'a') READ(CARG,'(I8)')IDREPF
       ENDDO
 
-      IF(IN*IO*IR.EQ.0 .OR. 
-     &   IN.GE.IO      .OR.
-     &   IO.NE.IR-2    .OR.
-     &   IR.NE.NARG-1) THEN
+C     Quality control on options
+      IF ((.NOT.LINPUT) .OR. (.NOT.LOUTPUT) ) THEN
             WRITE(*,*)' USAGE -- bufr_filter_ascat '
-     &,               ' -i infile1 .. ' 
+     &,               ' -i infile1 .. '
      &,               ' -o outfile '
      &,               ' -r resol_in_meters '
+     &,               ' -a number_of_amb_winds_tokeep '
          STOP
-      END IF
-
-C
-      IF(IO+1.LE.NARG)  COUT=CARG(IO+1)
-      READ(CARG(IR+1),'(I8)')IRESOL
-C
-      IST=IN+1
-      IEND=IR-1
-C
-C
-      IF(IO.NE.0) THEN
-         JJ=INDEX(COUT,' ')
-         JJ=JJ-1
-         CALL PBOPEN(IUNIT1,COUT(1:JJ),'W',IRET)
-         IF(IRET.EQ.-1) STOP 'OPEN FAILED ON BUFR.DAT'
-         IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
-         IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-      END IF
-C
-      DO 101 II=IST,IEND
-
-      CF=CARG(II)
-      ILN=INDEX(CF,' ')
-      ILN=ILN-1
-
-      KRQL=0
-      NR=0
-      KREQ(1)=0
-      KREQ(2)=0
-      DO 103 I=1,KELEM
-      RQV(I)=RVIND
-      KRQ(I)=NVIND
- 103  CONTINUE 
-C
-C*          1.2 OPEN FILE CONTAINING BUFR DATA.
-C               -------------------------------
- 120  CONTINUE
-C
-      IRET=0 
-      CALL PBOPEN(IUNIT,CF(1:ILN),'R',IRET)
-      IF(IRET.EQ.-1) STOP 'OPEN FAILED'
-      IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
-      IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-C
-      IF(IO.NE.0) THEN
-         CALL PBOPEN(IUNIT1,COUT(1:JJ),'W',IRET)
-         IF(IRET.EQ.-1) STOP 'OPEN FAILED ON BUFR.DAT'
-         IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
-         IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-      END IF
-C
-C
-C     ----------------------------------------------------------------- 
-C*          2. SET REQUEST FOR EXPANSION.
-C              --------------------------
- 200  CONTINUE
-C
- 201  CONTINUE
-C
-      kreq(1)=2
-      kreq(2)=2
-      KRQ(1)=005033
-      RQV(1)=rvind
-      KRQL=1
-      
-C
-C*          2.1 SET REQUEST FOR PARTIAL EXPANSION.
-C               ----------------------------------
- 210  CONTINUE
-C
-c     IERR=0
-      CALL BUSRQ(KREQ,KRQL,KRQ,RQV,IERR)
-C
-C     SET VARIABLE TO PACK BIG VALUES AS MISSING VALUE INDICATOR
-C
-      KPMISS=1
-      KPRUS=0
-      KOKEY=0
-      CALL BUPRQ(KPMISS,KPRUS,KOKEY)
-C
-C     -----------------------------------------------------------------
-      IF(NCOM.NE.0) THEN
-         KEL1=KVALS/NCOM
-         IF(KEL1.GT.KELEM) KEL1=KELEM
-      END IF
-C
-C*          3.  READ BUFR MESSAGE.
-C               ------------------
- 300  CONTINUE
-C
-      IERR=0
-      KBUFL=0
-C
-      CALL PBBUFR(IUNIT,KBUFF,JBYTE*4,KBUFL,IERR) 
-      IF(IERR.EQ.-1) THEN
-         IF(NPACK.NE.0) GO TO 600
-         PRINT*,'TOTAL NUMBER OF MESSAGES    ',N
-         PRINT*,'KEPT  NUMBER OF MESSAGES    ',IOBS
-         STOP 'EOF'
-      END IF
-      IF(IERR.EQ.-2) STOP 'FILE HANDLING PROBLEM' 
-      IF(IERR.EQ.-3) STOP 'ARRAY TOO SMALL FOR PRODUCT'
-C
-      N=N+1
-c     PRINT*,'----------------------------------',N,' ',KBUFL
-      KBUFL1=KBUFL
-      KBUFL=KBUFL/NBYTPW+1
-      IF(N.LT.NR) GO TO 300
-C
-C     -----------------------------------------------------------------
-C*          4. EXPAND BUFR MESSAGE.
-C              --------------------
- 400  CONTINUE
-C
-      CALL BUS012( KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,IERR)
-      IF(IERR.NE.0) THEN
-         PRINT*,'ERROR IN BUS012: ',IERR
-         PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
-         IERR=0
-         GO TO 300
-      END IF
-C
-      KEL=KVALS/KSUP(6)
-      IF(KEL.GT.KELEM) KEL=KELEM
-C
-      CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,
-     1            KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
-C
-      IF(IERR.NE.0) THEN
-c        CALL EXIT(2)
-      END IF
-C
-      JRESOL=INT(VALUES(1))
-      IF(JRESOL.EQ.IRESOL) THEN
-          CALL PBWRITE(IUNIT1,KBUFF,KBUFL1,IERR)
-          IF(IERR.LT.0) THEN
-             PRINT*,'ERROR WRITING INTO TARGET FILE.'
-             CALL EXIT(2)
-          END IF
-          IOBS=IOBS+1
-      ELSE
-        WRITE(*,*)'Skip message with resolution: ',JRESOL
       ENDIF
+
+      WRITE(*,*)' THE FOLLOWING OPTIONS WERE SET:'
+      WRITE(*,*)'-i infile : ',CINPUT
+      WRITE(*,*)'-o outfile: ',COUTPUT
+      WRITE(*,*)'-r resol  : ',IRESOL
+      WRITE(*,*)'-a idrepf : ',IDREPF
+
+C     ------------------------------------------------------------------
+C*          2. OPEN FILES
+C              ----------
 C
-      GO TO 300
-C     -----------------------------------------------------------------
- 600  CONTINUE
+      WRITE(*,*)'OPEN infile :',CINPUT
+         IRET=0
+         CALL PBOPEN(IU_IN ,CINPUT ,'R',IRET)
+         IF(IRET.EQ.-1) STOP 'OPEN FAILED'
+         IF(IRET.EQ.-2) STOP 'INVALID INPUT FILE NAME'
+         IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
+
+
+      WRITE(*,*)'OPEN outfile:',COUTPUT
+         IRET=0
+         CALL PBOPEN(IU_OUT,COUTPUT,'W',IRET)
+         IF(IRET.EQ.-1) STOP 'OPEN FAILED'
+         IF(IRET.EQ.-2) STOP 'INVALID OUTPUT FILE NAME'
+         IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
 C
- 810  CONTINUE
+C     ------------------------------------------------------------------
+C*          3. START DECODING
+C              --------------
 C
-      WRITE(*,'(1H ,A)') 'OPEN ERROR ON INPUT FILE'
-      GO TO 900
-C      
- 800  CONTINUE
+      IREPLEN=4  ! THIS IS THE NUMBER OF ENTRIES PER L2 WIND BLOCK
+                 ! SPEED, DIREC, DISTANCE, LIKELYHOOD
+
+      IMESSAGE=0 ; IREMOVE=0 ; IREPACK=0
+      DO  ! loop over messages
+        CALL RDBUFR(IU_IN,IRET)
+          IF(IRET==1) EXIT  ! end of file, quit loop
+          IMESSAGE=IMESSAGE+1
+
+        KRESOL=NINT(VALUES(FIND_BUFRINDEX(05033)))
+        IF(KRESOL/=IRESOL) THEN 
+           IREMOVE=IREMOVE+1 
+           CYCLE 
+        ENDIF
+
+        JDREPF=FIND_BUFRINDEX(31001)
+        KDREPF=NINT(VALUES(JDREPF))
+
+        IF(KDREPF/=IDREPF .AND. IDREPF>0) THEN
+          CALL REPACK_DELAYED(IDREPF,IREPLEN,JDREPF)
+          IREPACK=IREPACK+1 
+        ENDIF
+
+        CALL WRBUFR(IU_OUT,IRET)
+
+      ENDDO
+
+C     ------------------------------------------------------------------
+C*          4. CLOSE FILES
+C              -----------
 C
-      IF(IRET.EQ.-1) THEN
-         PRINT*,'NUMBER OF RECORDS PROCESSED ',N
-         PRINT*,'NUMBER OF OBSERVATIONS      ',IOBS
-      ELSE
-         PRINT*,' BUFR : ERROR= ',IERR
-      END IF
-C
- 900  CONTINUE
-C
-      CALL PBCLOSE(IUNIT,IRET)
- 101  CONTINUE
-      CALL PBCLOSE(IUNIT1,IRET)
+      CALL PBCLOSE(IU_IN ,IRET)
+      CALL PBCLOSE(IU_OUT,IRET)
+
+      WRITE(*,*)'NUMBER OF MESSAGES:',IMESSAGE 
+      WRITE(*,*)'NUMBER     REMOVED:',IREMOVE 
+      WRITE(*,*)'NUMBER    REPACKED:',IREPACK 
 C
       END
+
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      SUBROUTINE RDBUFR(KUNIT,KERR)
+
+      USE BUFR_DIMS
+
+      IMPLICIT NONE
+
+      INTEGER KUNIT, KERR
+      INTEGER ISTATUS,NVDIM2,KTDEXL,KBUFH
+C
+C-----------------------------------------------------------------
+C
+      ISTATUS=0
+      CALL PBBUFR(KUNIT,KBUFF,JBUFL*8,KBUFL,ISTATUS)
+
+C     TREAT READING ERRORS
+C
+      KERR=0
+      IF(ISTATUS==-2) STOP 'FILE HANDLING PROBLEM'
+      IF(ISTATUS==-3) STOP 'ARRAY TOO SMALL FOR PRODUCT'
+      IF(ISTATUS==-1) KERR=1        ! END OF FILE
+
+      IF (KERR.NE.0) RETURN
+
+C     DECODE DATA
+C
+      KBUFH=KBUFL/4+1
+      CALL BUS012(KBUFH,KBUFF,NSUP,NSEC0,NSEC1,NSEC2,ISTATUS)
+      IF(ISTATUS.NE.0)   KERR=3    ! DECODING ERROR
+
+      NVDIM2=NSUP(6)
+      NVDIM1=MIN(JPELEM,JPVALS/NVDIM2)
+
+      ISTATUS=0
+      CALL BUFREX(KBUFH,KBUFF,NSUP,NSEC0,NSEC1,NSEC2,NSEC3,NSEC4,
+     &     NVDIM1,CNAMES,CUNITS,JPVALS,VALUES,CVALS,ISTATUS)
+
+      IF (ISTATUS.NE.0)  KERR=3    ! DECODING ERROR
+
+      CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,ISTATUS)
+C
+      END
+
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      SUBROUTINE WRBUFR(KUNIT,KERR)
+
+      USE BUFR_DIMS, ONLY : KBUFF,JBUFL
+      IMPLICIT NONE
+
+      INTEGER KUNIT,KERR,KSIZE
+
+      KSIZE=4*JBUFL
+      CALL PBWRITE(KUNIT,KBUFF,KSIZE,KERR)
+      IF (KERR.LT.0) THEN
+         WRITE(*,*)'ERROR WRITING INTO TARGET FILE.'
+         CALL ABORT()
+      ENDIF
+
+      END
+
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      SUBROUTINE REPACK_DELAYED(IDREPF_O,IREPLEN,KDREPF)
+
+      USE BUFR_DIMS
+
+      IMPLICIT NONE
+
+      INTEGER :: IDREPF_O,IREPLEN,KDREPF
+      INTEGER :: IDREPF_I,NVDIM_I,NVDIM_O,JPVAL_O,NCOPY
+      INTEGER :: JSUBS,IADD,JADD,KERR
+      INTEGER :: KK,K,KDATA(200),KDLEN
+      REAL, ALLOCATABLE :: VAL_O(:)
+
+      IDREPF_I=NINT(VALUES(KDREPF))
+
+      NVDIM_I=KDREPF+IDREPF_I*IREPLEN
+      NVDIM_O=KDREPF+IDREPF_O*IREPLEN
+
+C     CREATE NEW ARRAY, WITH PRESET DEL.REP.FACTOR IDREPF_O
+      JPVAL_O=NVDIM_O*NSEC3(3)
+      ALLOCATE(VAL_O(JPVAL_O)) ; VAL_O(:)=RVIND
+
+      NCOPY=MIN(NVDIM_I,NVDIM_O)
+      DO JSUBS=1,NSEC3(3)
+         IADD=(JSUBS-1)*NVDIM1
+         JADD=(JSUBS-1)*NVDIM_O
+         VAL_O(JADD+1:JADD+NCOPY)=VALUES(IADD+1:IADD+NCOPY)
+         VAL_O(JADD+KDREPF)=IDREPF_O ! overwrite delayed repl. factor
+      ENDDO
+
+C     RE-ENCODE
+      KK=0
+      DO  K=1,NSUP(5)
+        IF(KTDEXP(K).EQ.31001.OR.KTDEXP(K).EQ.31002) THEN
+           KK=KK+1
+           KDATA(KK)=NINT(VAL_O(K))
+        ENDIF
+      ENDDO
+      KDLEN=200  ; IF(KK.NE.0) KDLEN=KK
+
+      CALL BUFREN(NSEC0,NSEC1,NSEC2,NSEC3,NSEC4,
+     1            KTDLEN,KTDLST,KDLEN,KDATA,NVDIM_O,
+     2            JPVAL_O,VAL_O,CVALS,JBUFL,KBUFF,KERR)
+
+      DEALLOCATE(VAL_O)
+      END
+
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      FUNCTION FIND_BUFRINDEX(IDESCR)
+
+      USE BUFR_DIMS, ONLY : NSUP,KTDEXP
+      IMPLICIT NONE
+
+      INTEGER :: FIND_BUFRINDEX,IDESCR,I
+
+      FIND_BUFRINDEX=0
+      DO I=1,NSUP(5)
+         IF(KTDEXP(I) == IDESCR) FIND_BUFRINDEX=I
+      ENDDO
+
+      END
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc

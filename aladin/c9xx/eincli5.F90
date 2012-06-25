@@ -10,7 +10,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
  & SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBG    ,&
  & SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,SDEPX    ,&
  & SARGN    ,SARGX    ,SSABN    ,SSABX    ,SRSMN    ,&
- & SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
+ & SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N    ,LZ0THER
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NDGLG    ,NDLON
@@ -118,10 +118,11 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !     D. Giard 00-09-26 albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     D. Giard 04-09-15 cleaning
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!     F. Taillefer 09-06-02 add LZ0THER
 
 #endif
 
@@ -150,7 +151,7 @@ REAL(KIND=JPRB) :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZGZR1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZGZV1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZGZT1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
- & ,ZITM1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZLSM1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZITP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZLAI1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
  & ,ZLND1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
@@ -681,7 +682,7 @@ CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
  & IMES,IARP,IARI,CLNOMC)  
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
-CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZITM1,NULOUT)
+CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLSM1,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.TERRE  ',ZLND1,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.URBANIS',ZURB1,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.VEGETAT',ZVEG1,NULOUT)
@@ -703,7 +704,7 @@ CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,NULOUT)
 
 ! Put land-sea mask for EBICLI
-ZEXT(1:ITFING,0)=ZITM1(1:ITFING)
+ZEXT(1:ITFING,0)=ZLSM1(1:ITFING)
 
 !     ------------------------------------------------------------------
 
@@ -722,7 +723,7 @@ DO JJ=1,IYFING
     I=I+1
 
 !  Only land points are considered here :
-    IF (ZITM1(I) <= SMASK) GO TO 410
+    IF (ZLSM1(I) <= SMASK) GO TO 410
     IT=IT+1
 
 !  Check the position of the point relative to the dataset and define the
@@ -900,7 +901,11 @@ DO JJ=1,IYFING
     ZZ0V= ZVEG1(I)*ZZ0V+ZURB1(I)*SZZ0U+(1.0_JPRB-ZURB1(I)-ZVEG1(I))*SZZ0D
     ZGZV1(I)= ZFZ0*ZZ0V
     ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
-    ZGZT1(I)= ZGZ01(I)*STHER
+    IF (LZ0THER) THEN
+      ZGZT1(I)= ZGZ01(I)*STHER
+    ELSE
+      ZGZT1(I)= ZGZV1(I)*STHER
+    ENDIF
 !  Albedos (total, vegetation)
     ZALV1(I)= (ZW1*ZALV + ZW2*ZALVO)*IALV + ZALVO*(1-IALV)
     ZALB1(I)= ZVEG1(I)*ZALV1(I) + (1.0_JPRB-ZVEG1(I))*ZALS1(I)
@@ -933,7 +938,11 @@ DO JJ=1,IYFING
       ZALB1(I)= ZALS1(I)
       ZGZV1(I)= ZFZ0*(ZURB1(I)*SZZ0U+(1.0_JPRB-ZURB1(I))*SZZ0D)
       ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
-      ZGZT1(I)= ZGZ01(I)*STHER
+      IF (LZ0THER) THEN
+        ZGZT1(I)= ZGZ01(I)*STHER
+      ELSE
+        ZGZT1(I)= ZGZV1(I)*STHER
+      ENDIF
     ENDIF
 !  Extrema
     ZALS1(I)= MIN(SALBX,MAX(SALBN,ZALS1(I)))

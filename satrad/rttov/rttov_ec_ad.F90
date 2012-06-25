@@ -6,7 +6,7 @@ SUBROUTINE RTTOV_EC_AD( &
      & ppres,   pav,   psav,   pssv, ksurf, emissivity,   pcv,    &
      & ppres_ad,pav_ad,psav_ad,pssv_ad,     emissivity_ad,pcv_ad, &
      & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,   &
-     & lcloud, linterp,                                           &
+     & lcloud, linterp, ltracer,                                  &
      & ptb, ptb_ad)
 !
 !    This software was developed within the context of 
@@ -51,6 +51,7 @@ SUBROUTINE RTTOV_EC_AD( &
 !        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !        09/08/2007  Revamp for RTTOV-9, 
 !                    rename rttov_ec_ad from rttovad (N. Bormann)
+!        10/02/2009  Flexible interface for tracers (R. Engelen)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -69,6 +70,10 @@ SUBROUTINE RTTOV_EC_AD( &
      & n2o_mixratio_to_ppmv,&
      & ch4_mixratio_to_ppmv,&
      & co_mixratio_to_ppmv, &
+     & gas_id_n2o, &
+     & gas_id_co2, &
+     & gas_id_co, &
+     & gas_id_ch4, &
      & watertype_ocean_water,&
      & ncldtyp,             &
      & rgp,                 &
@@ -144,6 +149,7 @@ SUBROUTINE RTTOV_EC_AD( &
 
   LOGICAL, INTENT(in) :: lcloud          ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+  LOGICAL, DIMENSION(4) :: ltracer   ! switch for tracers
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities
@@ -229,6 +235,7 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb), target :: r_ad__upclear          (nchannels)
   Real(Kind=jprb), target :: r_ad__dnclear          (nchannels)
   Real(Kind=jprb), target :: r_ad__reflclear        (nchannels)
+  Integer(Kind=jpim) :: n
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -388,74 +395,77 @@ SUBROUTINE RTTOV_EC_AD( &
      End If
 
      If(coef_pt % nco2 > 0) Then
-       If(njpnav < 5) Then
-         profiles(j) % co2  (:) = 377.0_JPRB
-       Else
+       If(ltracer(1)) Then
          profiles(j) % co2  (:) = pav(:,7,j) * co2_mixratio_to_ppmv
          Where( profiles(j) % co2(:) < 2._JPRB*co2min) &
-          &     profiles(j) % co2(:) = 2._JPRB*co2min
+          &     profiles(j) % co2  (:) = 2._JPRB*co2min
+         profiles(j) % co2_data   = .true.
+       Else
+         If(linterp) Then
+           profiles(j) % co2_data   = .false.
+         Else
+           n = coef_pt % fmv_gas_pos(gas_id_co2)
+           profiles(j) % co2  (:) = coef_pt % ref_prfl_mr(:,n)
+           profiles(j) % co2_data   = .true.
+         Endif
        Endif
-       profiles(j) % co2_data   = .true.
      Else
        profiles(j) % co2_data   = .false.
      Endif
 
      If(coef_pt % nn2o > 0) Then
-       If(njpnav < 6) Then
-         errorstatus(:) = errorstatus_fatal
-         Write( errMessage, &
-          & '( "Coef file needs N2O for ",i4,i4,i4)' ) &
-          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
-         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-         IF (LHOOK) CALL DR_HOOK('RTTOV_EC_AD',1,ZHOOK_HANDLE)
-
-         Return
-       Else
+       If(ltracer(2)) Then
          profiles(j) % n2o  (:) = pav(:,8,j) * n2o_mixratio_to_ppmv
          Where( profiles(j) % n2o(:) < 2._JPRB*n2omin) &
-          &     profiles(j) % n2o(:) = 2._JPRB*n2omin
+          &     profiles(j) % n2o  (:) = 2._JPRB*n2omin
+         profiles(j) % n2o_data   = .true.
+       Else
+         If(linterp) Then
+           profiles(j) % n2o_data   = .false.
+         Else
+           n = coef_pt % fmv_gas_pos(gas_id_n2o)
+           profiles(j) % n2o  (:) = coef_pt % ref_prfl_mr(:,n)
+           profiles(j) % n2o_data   = .true.
+         Endif
        Endif
-       profiles(j) % n2o_data   = .true.
      Else
        profiles(j) % n2o_data   = .false.
      Endif
 
      If(coef_pt % nch4 > 0) Then
-       If(njpnav < 7) Then
-         errorstatus(:) = errorstatus_fatal
-         Write( errMessage, &
-          & '( "Coef file needs CH4 for ",i4,i4,i4)' ) &
-          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
-         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-         IF (LHOOK) CALL DR_HOOK('RTTOV_EC_AD',1,ZHOOK_HANDLE)
-
-         Return
-       Else
+       If(ltracer(3)) Then
          profiles(j) % ch4  (:) = pav(:,9,j) * ch4_mixratio_to_ppmv
          Where( profiles(j) % ch4(:) < 2._JPRB*ch4min) &
-          &     profiles(j) % ch4(:) = 2._JPRB*ch4min
+          &     profiles(j) % ch4  (:) = 2._JPRB*ch4min
+         profiles(j) % ch4_data   = .true.
+       Else
+         If(linterp) Then
+           profiles(j) % ch4_data   = .false.
+         Else
+           n = coef_pt % fmv_gas_pos(gas_id_ch4)
+           profiles(j) % ch4  (:) = coef_pt % ref_prfl_mr(:,n)
+           profiles(j) % ch4_data   = .true.
+         Endif
        Endif
-       profiles(j) % ch4_data   = .true.
      Else
        profiles(j) % ch4_data   = .false.
      Endif
 
      If(coef_pt % nco > 0) Then
-       If(njpnav < 8) Then
-         errorstatus(:) = errorstatus_fatal
-         Write( errMessage, &
-          & '( "Coef file needs CO for ",i4,i4,i4)' ) &
-          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
-         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-         IF (LHOOK) CALL DR_HOOK('RTTOV_EC_AD',1,ZHOOK_HANDLE)
-
-         Return
-       Else
+       If(ltracer(4)) Then
          profiles(j) % co  (:) = pav(:,10,j) * co_mixratio_to_ppmv
          Where( profiles(j) % co(:) < 2._JPRB*comin) &
-          &     profiles(j) % co(:) = 2._JPRB*comin
+          &     profiles(j) % co  (:) = 2._JPRB*comin
+         profiles(j) % co_data   = .true.
+       Else
+         If(linterp) Then
+           profiles(j) % co_data   = .false.
+         Else
+           n = coef_pt % fmv_gas_pos(gas_id_co)
+           profiles(j) % co  (:) = coef_pt % ref_prfl_mr(:,n)
+           profiles(j) % co_data   = .true.
+         Endif
        Endif
-       profiles(j) % co_data   = .true.
      Else
        profiles(j) % co_data   = .false.
      Endif
@@ -617,13 +627,13 @@ SUBROUTINE RTTOV_EC_AD( &
   radiance_ad % clear    = 0.0_JPRB
   radiance_ad % cloudy   = 0.0_JPRB
   radiance_ad % total    = 0.0_JPRB
-  If (lcloud) Then
+! If (lcloud) Then
     radiance_ad % bt       = ptb_ad     ! Others ignored 
     radiance_ad % bt_clear = 0.0_JPRB   ! by RTTOV
-  Else
-    radiance_ad % bt       = 0.0_JPRB   ! Others ignored
-    radiance_ad % bt_clear = ptb_ad     ! by RTTOV
-  End If
+! Else
+!   radiance_ad % bt       = 0.0_JPRB   ! Others ignored
+!   radiance_ad % bt_clear = ptb_ad     ! by RTTOV
+! End If
   radiance_ad % upclear  = 0.0_JPRB
   radiance_ad % dnclear  = 0.0_JPRB
   radiance_ad % reflclear= 0.0_JPRB
@@ -726,49 +736,76 @@ SUBROUTINE RTTOV_EC_AD( &
      Where( pav(:,4,j) > clwmin)
        pav_ad(:,4,j) = pav_ad(:,4,j) + profiles_ad(j) % clw 
      End Where
+
      If(coef_pt % nco2 > 0) Then
-       If(njpnav < 5) Then
-       ! Do nothing
-       Else
+       If(ltracer(1)) Then
          Where( pav(:,7,j) * co2_mixratio_to_ppmv > 2._JPRB*co2min )
            pav_ad(:,7,j) = pav_ad(:,7,j) &
             &  + profiles_ad(j) % co2 * co2_mixratio_to_ppmv
          End Where
+       Else
+         If(linterp) Then
+           ! Do nothing
+         Else
+           ! Do nothing
+         Endif
        Endif
+     Else
+       ! Do nothing
      Endif
 
      If(coef_pt % nn2o > 0) Then
-       If(njpnav < 6) Then
-       ! Do nothing
-       Else
+       If(ltracer(2)) Then
          Where( pav(:,8,j) * n2o_mixratio_to_ppmv > 2._JPRB*n2omin )
            pav_ad(:,8,j) = pav_ad(:,8,j) &
             &  + profiles_ad(j) % n2o * n2o_mixratio_to_ppmv
          End Where
+       Else
+         If(linterp) Then
+           ! Do nothing
+         Else
+           ! Do nothing
+         Endif
        Endif
+     Else
+       ! Do nothing
      Endif
 
      If(coef_pt % nch4 > 0) Then
-       If(njpnav < 7) Then
-       ! Do nothing
-       Else
+       If(ltracer(3)) Then
          Where( pav(:,9,j) * ch4_mixratio_to_ppmv > 2._JPRB*ch4min )
            pav_ad(:,9,j) = pav_ad(:,9,j) &
             &  + profiles_ad(j) % ch4 * ch4_mixratio_to_ppmv
          End Where
+       Else
+         If(linterp) Then
+           ! Do nothing
+         Else
+           ! Do nothing
+         Endif
        Endif
+     Else
+       ! Do nothing
      Endif
 
      If(coef_pt % nco > 0) Then
-       If(njpnav < 8) Then
-       ! Do nothing
-       Else
+       If(ltracer(4)) Then
          Where( pav(:,10,j) * co_mixratio_to_ppmv > 2._JPRB*comin )
            pav_ad(:,10,j) = pav_ad(:,10,j) &
             &  + profiles_ad(j) % co * co_mixratio_to_ppmv
          End Where
+       Else
+         If(linterp) Then
+           ! Do nothing
+         Else
+           ! Do nothing
+         Endif
        Endif
+     Else
+       ! Do nothing
      Endif
+
+
 
      ! Fill surface data
 

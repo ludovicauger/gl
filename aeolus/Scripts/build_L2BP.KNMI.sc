@@ -5,10 +5,16 @@
 # installation settings
 set SOURCE_DIR  = ./
 set INSTALL_DIR = ../install
-set EECFI_DIR   = /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/
-set EE_XML_DIR  = ${EECFI_DIR}aux_tools/libxml
-set DATAPACK    = /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.32_datapack_20080118.tar.gz
 
+# at KNMI
+#set EECFI_DIR   = /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/
+#set EE_XML_DIR  = ${EECFI_DIR}aux_tools/libxml
+#set DATAPACK    = /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.40_datapack_20081214.tar.gz
+
+# at home:
+set EECFI_DIR   = dontuse
+set EE_XML_DIR  = dontuse
+set DATAPACK    = /home/jos/werk/L2BP_Release1.40_datapack_20081214.tar.gz
 
 # compiler choice (use the g95 compiler)
 source Scripts/use_g95

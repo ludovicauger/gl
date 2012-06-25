@@ -88,6 +88,8 @@ SAVE
 !              (pseudo-configuration 927)
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
+!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
+!              =.F. if pp. dyn. fields are written out as grid point values.
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
@@ -236,10 +238,6 @@ SAVE
 !           = 2 ===> Bi-cubic Rinterpolation
 !           = 3 ===> Conserving interpolation
 ! For Conserving interpolation the style is defined by:
-! NINTERPTRAJORDER : order of interpolation for trajectories
-! NINTERPINCRORDER : order of interpolation for increments
-! NINTERPTRAJLIMIT : 0 if limiter is NOT used (default), 1 if used for trajectory interpolation
-! NINTERPINCRLIMIT : 0 if limiter is NOT used (default), 1 if used for increment interpolation
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -355,6 +353,7 @@ LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
 CHARACTER (LEN = 120) ::  CNDISPP
 LOGICAL :: LFPOS
+LOGICAL :: LFPSPEC
 CHARACTER (LEN = 128) ::  CFPNCF
 LOGICAL :: LFPART2
 CHARACTER (LEN = 120) ::  CFDIRLST
@@ -366,7 +365,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=132
+INTEGER(KIND=JPIM) :: NCYCLE=135
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -437,10 +436,6 @@ LOGICAL :: LOLDPP
 INTEGER(KIND=JPIM) :: NSTEPINI
 INTEGER(KIND=JPIM) :: NINTERPTRAJ
 INTEGER(KIND=JPIM) :: NINTERPINCR
-INTEGER(KIND=JPIM) :: NINTERPTRAJLIMIT
-INTEGER(KIND=JPIM) :: NINTERPINCRLIMIT
-INTEGER(KIND=JPIM) :: NINTERPTRAJORDER
-INTEGER(KIND=JPIM) :: NINTERPINCRORDER
 
 ! * ALADIN:
 LOGICAL :: LELAM

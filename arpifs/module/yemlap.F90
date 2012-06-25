@@ -10,15 +10,11 @@ SAVE
 !*    Constants related to the Laplace space
 
 !  NCPL2M :  number of complex Laplace coefficient for m given (local)
-!  NCPL2MG:  number of complex Laplace coefficient for m given (global)
 !  NCPL4M :  number of real    Laplace coefficient for m given (local)
-!  NCPL4MG:  number of real    Laplace coefficient for m given (global)
 !  NCPLM  :  number of complex real/imag. Laplace coefficient for m given
 !            (half of NCPL2M)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NCPL2M(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NCPL4M(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCPL2MG(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCPL4MG(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NCPLM(:)
 !  NCPL2N :  number of complex Laplace coefficient for n given
 !  NCPL4N :  number of real    Laplace coefficient for n given

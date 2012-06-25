@@ -55,7 +55,11 @@ module XML_module
   !     27-Nov-2007 J. de Kloe  adapted error handling for routine 
   !                             xml_tree_get_namespace to be more similar
   !                             to the one in ee_cfi_wrapper_module
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !     03-Jul-2008 J. de Kloe  added setting the error_flag for an error
+  !                             condition in xml_load_file
+  !     01-Oct-2008 J. de Kloe  make a string truncation explicit to prevent
+  !                             a warning from the gfortran compiler
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -849,6 +853,7 @@ contains
              print *,"does not match opening TAG: ",&
                   trim(get_node_name(xml_tree%last_visited_node))
              deallocate(buffer)
+             error_flag = error_xml
              return
           END IF
 
@@ -1219,7 +1224,8 @@ contains
     xml_namespace_uri(:) = ' '
 
     ! get the name of the root-tag
-    xml_root_name = "/"//get_node_name(xml_tree)
+    xml_root_name = get_node_name(xml_tree)
+    xml_root_name = "/"//xml_root_name(1:max_str_len-1)
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then

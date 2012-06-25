@@ -14,6 +14,7 @@ PROGRAM bator
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Puech       17/06/2004  nouvelle organisation
 !        R.El khatib & NEC 02-Aug-2006 MPL_END
+!        Frank Guillaume 06-May 2009 Bugfix (missing allocation)
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB,  JPIB
@@ -227,9 +228,9 @@ if (nproc > 1) then
   endif
 endif
 
+allocate ( ITNBOPO (0:INBPOOL) )
+ITNBOPO(:)  = 0  ! nb d'obs par pool
 if (INBOBS > 0) then
-  allocate ( ITNBOPO (0:INBPOOL) )
-  ITNBOPO(:)  = 0  ! nb d'obs par pool
   call bator_initgene
   call bator_saisieloco    ! -> zdataloc
   call bator_saisieddr(ITNBDATA)  ! -> itnbdata

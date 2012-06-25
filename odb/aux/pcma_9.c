@@ -178,8 +178,7 @@ pcma_9_driver(int method, /* ignored */
     else { /* a Lemper-Ziv-Welch -variation */
       rc = pcma_3_driver(3, fp_out, cma, lencma, nmdi, rmdi, pbuf);
     }
-    DRHOOK_END(0);
-    return rc;
+    goto finish;
   }
 
   /* Otherwise replication is okay! */
@@ -216,6 +215,7 @@ pcma_9_driver(int method, /* ignored */
   /*  finish: */
   if (!pbuf) FREE(packed_data);
 
+ finish:
   DRHOOK_END(0);
   return rc;
 }

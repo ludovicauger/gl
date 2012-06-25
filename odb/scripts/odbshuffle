@@ -24,7 +24,7 @@ set -eu
 #                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
 #                   -u max no. of updates (default=MXUP_TRAJ)
 #                   -r randomize obs distribution over the globe (default : do not randomize)
-#                   -w weighting method for obs distribution (default = 107)
+#                   -w weighting method for obs distribution (default = 407)
 #                   -m  (to indicate that reverse matchup is to be performed)
 #                   -l label
 #                   -M   # Activate Mandalay
@@ -35,6 +35,7 @@ set -eu
 #                   -t   run with ODB_TRACE switched on
 #                   -f   database was created from feedback BUFR
 #                   -I   preserve existing IOASSIGN (important for composite-databases)
+#                   -s  (to indicate that matchup of sink-variables is to be performed)
 #
 #end
 #
@@ -60,6 +61,7 @@ set -eu
 #            -"-          -"-   13-Mar-2006 (-I option added)
 #            -"-          -"-   17-Mar-2006 (SQL-files are searched under $ODB_SQLPATH/$dbname/ only)
 #            -"-          -"-   17-Jul-2006 (obsort_reo3_body for CCMA-creation)
+#            -"-          -"-   23-Nov-2007 (-s option : matchup of sink-variables)
 #
 #=======================================================================
 
@@ -106,7 +108,7 @@ cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
 CMD=$(basename $0)
 PARAMS="$@"
-FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:MCSB:tfIc
+FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:MCSB:tfIcs
 PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}]"
@@ -124,13 +126,15 @@ input_db=none
 output_db=""
 mxup_traj=$MXUP_TRAJ
 obs_randomize=""
-wtmethod=107
+wtmethod=407
 mandalay=""
 recomp=1
 usestd=1
 trace=0
 fb2odb=0
 createioass=${ODB_CREATE_IOASSIGN:=1}
+sink=0
+sinkarg=""
 
 ifsmode=$(echo $IFSMODE | cut -c1-2)
 if [[ $ifsmode = 4d  ||  $IFSMODE = @(3d_fgat|early_delivery) ]] ; then
@@ -182,6 +186,7 @@ do
   t)    trace=1;;
   f)    fb2odb=1;;
   I)    createioass=0;;
+  s)    sink=1; sinkarg="-s";;
   *)    abort=yes; break;;
   esac
 done
@@ -266,7 +271,7 @@ function compile {
                  reprod_seqno_1 reprod_seqno_2 reprod_seqno_3 reprod_seqno_4 \
                  update_desc_1 update_desc_2 \
                  check_linksdb map_ssmi_rain_ssmi map_ssmi_rain_body \
-                 update_links_atovs \
+                 update_links_atovs obscount_2 \
                  gather4poolmask gather4poolmask_counts"
       elif [[ $thecase = minim  ]] || \
            [[ $thecase = screen ]] ; then
@@ -277,7 +282,7 @@ function compile {
                  obsort_radar obsort_radar_body obsort_radar_station \
                  obsort_reo3 obsort_reo3_body obsort_sat obsort_satob obsort_scatt obsort_scatt_body \
                  obsort_ssmi obsort_ssmi_body obsort_update_1 obsort_update_2 obsort_update_3 \
-                 update_hdr_1 update_hdr_2 update_hdr_3 \
+                 update_hdr_1 update_hdr_2 update_hdr_3 obscount_2 \
                  date_time tslot update_desc_1 update_desc_2 \
                  update_ddrs check_linksdb update_links_atovs \
                  gather4poolmask gather4poolmask_counts ddrdata"
@@ -581,7 +586,7 @@ if [[ $usestd -eq 1 ]] ; then
 fi
 
 args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin \
- -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $mandalay"
+ -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $mandalay $sinkarg"
 
 if [[ $thecase = bufr2odb ]] ; then
   export ODB_${ecma}_CREATE_POOLMASK=1
@@ -640,9 +645,13 @@ fi
 if [[ $thecase = screen ]] ; then
   tables='*'
 elif [[ $thecase = matchup ]] ; then
-  ddfile=${input_dir}/CCMA.dd
-  if [[ -s $ddfile ]] ; then
-    tables="$(egrep "^@" $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
+  if [[ $sink -eq 0 ]] ; then
+    ddfile=${input_dir}/CCMA.dd
+    if [[ -s $ddfile ]] ; then
+      tables="$(egrep '^@' $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
+    fi
+  else
+    tables="/desc/poolmask/timeslot_index/index/hdr/sat/atovs/atovs_pred/"
   fi
 else
   tables='* except /bufr/'

@@ -41,24 +41,31 @@ USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
  & NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&
  & NCMABFBP ,NCMABFOC  
 USE YOMLUN   , ONLY : NULERR
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
 USE YOMDB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMXVAL 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFLAGS(5) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ICMFLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 #include "fcobs.h"
-
 #include "openmp_obs.h"
-!*
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FLGDMX',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
@@ -66,10 +73,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.1   VALUES
 
-IF (LHOOK) CALL DR_HOOK('FLGDMX',0,ZHOOK_HANDLE)
 KMXVAL = NDFLMN
 KFLAGS(:) = 0
-!*
+
 !     ------------------------------------------------------------------
 
 !        2.       FIND THE MAXIMUM DATUM FLAGS

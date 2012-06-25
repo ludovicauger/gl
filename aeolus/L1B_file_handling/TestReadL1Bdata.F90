@@ -19,6 +19,11 @@ program TestReadL1Bdata
   !                                 number of read BRC's (to reduce runtime
   !                                 and the amount of text output of the
   !                                 test program)
+  !        12-Mar-2008 J. de Kloe   adapted to changed interface of 
+  !                                 DirectBinaryIO
+  !        27-Oct-2008 J. de Kloe   adapted to new interface 
+  !                                 of Init_L1B_BRC_DataStructure
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -33,7 +38,8 @@ program TestReadL1Bdata
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
-  USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
+  USE Compiler_Features, only: iargc_aeolus,getarg_aeolus 
+  USE EE_CFI_Datatypes, only: IntAul
   !  #]
   !  #[ variables
   implicit none
@@ -49,11 +55,16 @@ program TestReadL1Bdata
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_HDR_DataStructure")  
 
-  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  ! this call initialises an empty datastructure
+  ! and nullifies all pointers in it (actual allocation is done
+  ! inside ReadL1Bfile below)
+  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_BRC_DataStructure")  
 
-  call InitReadL1BfileModule(error_flag)!,ChoosenVerbosity=VerbosityReport)
+  call InitReadL1BfileModule(standalone_version=.true.,&
+                             error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 

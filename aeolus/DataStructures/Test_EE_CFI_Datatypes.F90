@@ -1,19 +1,61 @@
 program TestEE_CFI_Datatypes
-
+  !  #[ documentation
+  ! a little program for testing the basic ee_cfi_datatypes module.
+  !
+  ! Modifications:
+  !   13-Oct-2008 J. de Kloe  added some tests for SetIntAd
+  !
+  !  #]
+  !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes
+  !  #]
+  !  #[ variables
   implicit none
 
   type(DateTimeType) :: DateTime, DateTime2
   character(len=maxlen_DateTime_XML) :: DateTime_XML
   character(len=maxlen_DateTime_KVT) :: DateTime_KVT
 
-  ! some real tests to be implemented later ...
+  integer :: error_flag
+  integer(IntAd)              :: val_IntAd
+  character(len=maxlen_IntAd) :: txt_IntAd
+  !  #]
+  print *,"Starting test program"
+  !  #[ tests for the IntAd type
+  ! some tests to demonstrate the correct working of the
+  ! SetIntAd conversion function.
+  ! Added because we had some trouble with double '-' signs
+  ! when the minval_IntAd value was used, due to the fact
+  ! that abs(minval_IntAd)==minval_IntAd on many (all?) compilers
 
+  val_IntAd = minval_IntAd ! -9223372036854775808_i8_
+  call SetIntAd(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd            = ["//txt_IntAd//"]"
+
+  call SetIntAd_or_missing(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd_or_missing = ["//txt_IntAd//"]"
+
+  val_IntAd = maxval_IntAd ! +9223372036854775807_i8_
+!  val_IntAd = missing_indicator_IntAd ! = maxval_IntAd
+  call SetIntAd(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd            = ["//txt_IntAd//"]"
+
+  call SetIntAd_or_missing(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd_or_missing = ["//txt_IntAd//"]"
+
+  val_IntAd = -923372036854775808_i8_
+  call SetIntAd(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd            = ["//txt_IntAd//"]"
+
+  call SetIntAd_or_missing(val_IntAd,txt_IntAd,error_flag)
+  print *,"val_IntAd_or_missing = ["//txt_IntAd//"]"
+  !  #]
+  !  #[ print some maxlen values
   print *,"maxlen_IntAl  = ",maxlen_IntAl
   print *,"maxlen_FAdoxy = ",maxlen_FAdoxy
-
-  ! test DateTime handling
+  !  #]
+  !  #[ tests for the DateTime type
   call InitDateTime(DateTime)
 
   ! first print the missing datetime
@@ -80,5 +122,6 @@ program TestEE_CFI_Datatypes
   DateTime_KVT = Construct_KVT_DateTime(DateTime)
   print *,"DateTime(avg) = ",DateTime_KVT
   print *,"---"
-
+  !  #]
+  print *,"Done with test program"
 end program TestEE_CFI_Datatypes

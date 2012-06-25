@@ -2,12 +2,13 @@
 
 <!-- edited with emacs by J. de Kloe, KNMI -->
 <!--=========================================================================
-    A file designed to test the schema for the generic FixedHeader
+    A file designed to test the schema for the EE datatypes
 
     Modifications:
       J. de Kloe  27-Apr-2007 initial version
       J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
-
+      J. de Kloe  18-Sep-2008 added tests for new types
+                              introduced by Christophe Caspar
 ==========================================================================-->
 
 <EE_Test xmlns="http://www.esa.int/schemas/ae/TestEEdataTypes">
@@ -25,4 +26,27 @@
   <IntAdTest>9223372036854775807</IntAdTest>
   <FAdoxyTest>1.2345e+308</FAdoxyTest>
   <SpareTest>   </SpareTest>
+
+  <IntAusTest_PixelLevel unit="PixelLevel">12345</IntAusTest_PixelLevel>
+  <IntAsTest_PixelLevel  unit="PixelLevel">12345</IntAsTest_PixelLevel>
+  <IntAulTest_s          unit="s"         >12345</IntAulTest_s>
+  <IntAulTest_km         unit="km"        >12345</IntAulTest_km>
+  <IntAulTest_a_u        unit="A.U."      >12345</IntAulTest_a_u>
+  <IntAlTest_bytes       unit="bytes"     >12345</IntAlTest_bytes>
+  <IntAdTest_bytes       unit="bytes"     >12345</IntAdTest_bytes>
+
+  <FAdoxyTest_GigaHertz   unit="GigaHertz"  >1.0</FAdoxyTest_GigaHertz>
+  <FAdoxyTest_m           unit="m"          >1.0</FAdoxyTest_m>
+  <FAdoxyTest_s           unit="s"          >1.0</FAdoxyTest_s>
+  <FAdoxyTest_km          unit="km"         >1.0</FAdoxyTest_km>
+  <FAdoxyTest_mJ          unit="mJ"         >1.0</FAdoxyTest_mJ>
+  <FAdoxyTest_Pa          unit="Pa"         >1.0</FAdoxyTest_Pa>
+  <FAdoxyTest_K           unit="K"          >1.0</FAdoxyTest_K>
+  <FAdoxyTest_PixelIndex  unit="PixelIndex" >1.0</FAdoxyTest_PixelIndex>
+  <FAdoxyTest_ACCD_Pixel  unit="ACCD pixel" >1.0</FAdoxyTest_ACCD_Pixel>
+  <FAdoxyTest_ACCD_counts unit="ACCD counts">1.0</FAdoxyTest_ACCD_counts>
+  <FAdoxyTest_m_1         unit="m-1"        >1.0</FAdoxyTest_m_1>
+  <FAdoxyTest_m_s         unit="m/s"        >1.0</FAdoxyTest_m_s>
+  <FAdoxyTest_a_u         unit="A.U."       >1.0</FAdoxyTest_a_u>
+
 </EE_Test>

@@ -20,8 +20,8 @@ REAL(KIND=JPRB) :: BPADE
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
-! TRANS  :  REAL    
-! BPADE  :  REAL     
+! TRANS  :  REAL   : TABULATED REFERENCE FOR LW TRANSMISSION    
+! BPADE  :  REAL   : INVERSE OF PADE APPROXIMATION CONSTANT  (= 1./0.278)     
 !     -----------------------------------------------------------------
 END MODULE YOERRTAB
 

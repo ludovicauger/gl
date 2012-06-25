@@ -6,7 +6,9 @@ program TestDirectBinaryIO
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !     12-mar-2008  J. de Kloe   added Close_DirectBinaryIO_module call,
+  !                               added standalone_version switch in
+  !                               Init_DirectBinaryIO_module
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -59,7 +61,9 @@ program TestDirectBinaryIO
   !  #]
   !  #[ the program code
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                  standalone_version=.true.,&
+                                  error_flag=error_flag)
                               !,ChoosenVerbosity=VerbosityReport)
 
   filename = "test_file.bin"
@@ -198,7 +202,9 @@ program TestDirectBinaryIO
   print *,"reading data from a binary file written by c code: ",trim(filename)
 
   ! this disables any byteswapping that might have been active
-  call Init_DirectBinaryIO_module(error_flag,FileByteOrder=DefaultByteOrder)
+  call Init_DirectBinaryIO_module(FileByteOrder=DefaultByteOrder,&
+                                  standalone_version=.true.,&
+                                  error_flag=error_flag)
 
   call OpenDirectBinaryFile(filename,"read",fileunit,error_flag)
   IF (error_flag .ne. no_error) &
@@ -266,5 +272,7 @@ program TestDirectBinaryIO
   print *,"done with reading test"  
   !  #]
 
+  call Close_DirectBinaryIO_module(standalone_version=.true.,&
+                                   error_flag=error_flag)
   !  #]
 end program TestDirectBinaryIO

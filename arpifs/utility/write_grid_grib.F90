@@ -21,11 +21,12 @@ SUBROUTINE WRITE_GRID_GRIB(CDFILE,YDGRID, &
 !        G. Radnoti    25-Jan-2005 dimensioning from grib header info  
 !        Y.Tremolet    17-Feb-2005 Conserving interpolation (copied from WRITE_GRID_GRIB routine)
 !        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
+!        E.Holm        04-Jan-2008 Conserving interpolation interface
+!                                  changed to use surface pressure
 ! ----------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPIM, JPRB
 USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE YOMCT0, ONLY : NINTERPTRAJORDER, NINTERPTRAJLIMIT
 USE YOMLUN, ONLY : NULERR, NULOUT
 USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NDGLG, NPROMA, NGPBLKS
@@ -50,7 +51,7 @@ INTEGER(KIND=JPIM) :: ii,jb,jj,jf,jl,ioproc,iunit,ierr,iword
 INTEGER(KIND=JPIM) :: ilats,igpout,ilen,idglg,itype_interp
 LOGICAL :: LLINTERP, LLPARITY
 REAL(KIND=JPRB), ALLOCATABLE :: zlocal(:), zlowres(:), zgrid(:,:), zlats(:)
-REAL(KIND=JPRB), ALLOCATABLE :: zdelpin(:,:), zdelpout(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: zpspin(:), zpspout(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:), isec2gg(:), ilons(:)
 TYPE(GRIB_HEADER) :: YLHEADER
 CHARACTER(LEN=1) :: CLMODE
@@ -123,15 +124,15 @@ IF (YDGRID%NG3D>0) THEN
   ALLOCATE(zlocal(YDGRID%NGPTOT*YDGRID%NFLEVG))
   ALLOCATE(zgrid(YDGRID%NGPTOTG,YDGRID%NFLEVG))
   IF (LLINTERP.AND.ITYPE_INTERP==3) THEN
-    ALLOCATE(ZDELPIN(YDGRID%NGPTOTG,YDGRID%NFLEVG))
-    ALLOCATE(ZDELPOUT(igpout,YDGRID%NFLEVG))
+    ALLOCATE(ZPSPIN(YDGRID%NGPTOTG))
+    ALLOCATE(ZPSPOUT(igpout))
     IF (PRESENT(PGPSP)) THEN
       CALL PRE_GRID_BICONSERV(igpout,ILATS,ILONS,ZLATS, &
-                            & ZDELPIN,ZDELPOUT,PGPSP=PGPSP)
+                            & ZPSPIN,ZPSPOUT,PGPSP=PGPSP)
     ELSE
       IF (ASSOCIATED(YDGRID%SPR)) THEN
         CALL PRE_GRID_BICONSERV(igpout,ILATS,ILONS,ZLATS, &
-                              & ZDELPIN,ZDELPOUT,PGPSP=YDGRID%SPR)
+                              & ZPSPIN,ZPSPOUT,PGPSP=YDGRID%SPR)
       ELSE
         CALL ABOR1('WRITE_GRID_GRIB: LNSP required for interpolation')
       ENDIF
@@ -182,8 +183,7 @@ DO jf=1,YDGRID%NG3D
           LLPARITY=.NOT.(YDGRID%NGRIB3(jf)==NGRBV)
           CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
            & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID(:,JL),ZLOWRES,&
-           & NINTERPTRAJORDER,NINTERPTRAJLIMIT,&
-           & LLPARITY,ZDELPIN(:,jl),ZDELPOUT(:,jl))
+           & LLPARITY,JL,ZPSPIN,ZPSPOUT)
         END SELECT
 
         CALL GSTATS(1704,0)
@@ -216,8 +216,6 @@ ENDDO
 
 IF (ALLOCATED(zlocal  )) DEALLOCATE(zlocal)
 IF (ALLOCATED(zgrid   )) DEALLOCATE(zgrid)
-IF (ALLOCATED(zdelpin )) DEALLOCATE(zdelpin)
-IF (ALLOCATED(zdelpout)) DEALLOCATE(zdelpout)
 
 IF (YDGRID%NG2D>0) THEN
   ALLOCATE(zlocal(YDGRID%NGPTOT*YDGRID%NG2D))
@@ -255,8 +253,7 @@ IF (YDGRID%NG2D>0) THEN
            & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID(:,JF),ZLOWRES)
         CASE(3)
           CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-           & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID(:,JF),ZLOWRES,&
-           & NINTERPTRAJORDER,NINTERPTRAJLIMIT)
+           & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID(:,JF),ZLOWRES)
         END SELECT
 
         CALL GSTATS(1704,0)

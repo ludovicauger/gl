@@ -1,0 +1,575 @@
+MODULE SRFSN_LWIMP_MOD
+CONTAINS
+SUBROUTINE SRFSN_LWIMP(KIDIA  , KFDIA  , KLON   ,PTMST  ,&
+ & PSSNM1M, PTSNM1M,PRSNM1M,PTSAM1M,PHLICEM1M, &
+ & PSLRFL ,PSSRFLTI,PFRTI  ,PAHFSTI,PEVAPTI,&
+ & PSSFC  , PSSFL  ,PEVAPSNW ,&
+ & PTSFC  , PTSFL  ,PTSRF, & 
+ & PSSN   , PTSN   ,PGSN   ,PMSN   ,PEMSSN , &
+ & PDHTSS , PDHSSS, &
+ & PLW,PPMSNINT)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOS_CST   , ONLY : RTT      ,RLSTT   ,RLVTT ,RLMLT ,RDAY, RPI,RG
+USE YOS_VEG   , ONLY : RVLAMSK
+USE YOS_SOIL  , ONLY : RHOICE   ,RLAMICE  ,RHOCI, &
+ & RFRSMALL ,RFRTINY  , RALAMSN  ,RDSNMAX,LESNWD, LESNRF
+USE YOS_THF   , ONLY : RHOH2O
+USE YOS_FLAKE,  ONLY  : RH_ICE_MIN_FLK, LEFLAKE
+
+#ifdef DOC
+!**** *SRFSN_LWIMP* - CONTAINS SNOW PARAMETRIZATION 
+!     PURPOSE.
+!     --------
+!          COMPUTES CHANGES IN SNOW TEMPERATURE, AND,DEPTH
+
+!**   INTERFACE.
+!     ----------
+!          *SRFSN_LWIMP* IS CALLED FROM *SURFTSTP*.
+
+!     PARAMETER   DESCRIPTION                                    UNITS
+!     ---------   -----------                                    -----
+
+!     INPUT PARAMETERS (INTEGER):
+!    *KIDIA*      START POINT
+!    *KFDIA*      END POINT
+!    *KLON*       NUMBER OF GRID POINTS PER PACKET
+
+!     INPUT PARAMETERS (REAL):
+!    *PTMST*      TIME STEP                                      S
+
+!     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
+!    *PSSNM1M*    SNOW MASS (per unit area)                    kg/m**2
+!    *PTSNM1M*    SNOW TEMPERATURE                               K
+!    *PRSNM1M*    SNOW DENSITY                                 KG/M3
+!    *PTSAM1M*    SOIL TEMPERATURE                               K
+!    *PHLICEM1M*  LAKE ICE THICKNESS                             m 
+!    *PSSRFLTI*   NET SHORTWAVE RADIATION AT THE SURFACE,
+!                  FOR EACH TILE                                 W/M**2
+!    *PSLRFL*     NET LONGWAVE  RADIATION AT THE SURFACE         W/M**2
+!    *PFRTI*      TILE FRACTIONS                                 -
+!    *PAHFSTI*    TILE SENSIBLE HEAT FLUX                      W/M**2
+!    *PEVAPTI*    TILE EVAPORATION                             KG/M**2/S
+!    *PSSFC*      CONVECTIVE  SNOW FLUX AT THE SURFACE         KG/M**2/S
+!    *PSSFL*      LARGE SCALE SNOW FLUX AT THE SURFACE         KG/M**2/S
+!    *PEVAPSNW*   EVAPORATION FROM SNOW UNDER FOREST           KG/M2/S
+!    *PTSFC*      CONVECTIVE THROUGHFALL AT THE SURFACE        KG/M**2/S
+!    *PTSFL*      LARGE SCALE THROUGHFALL AT THE SURFACE       KG/M**2/S
+!    *PTSRF*      TEMPERATURE (LAST LEVEL)                     K
+
+!     PARAMETERS AT T+1 :
+!    *PSSN*       SNOW MASS (per unit area)                    kg/m**2
+!    *PTSN*       SNOW TEMPERATURE                               K
+
+!    FLUXES FROM SNOW SCHEME:
+!    *PGSN*       GROUND HEAT FLUX FROM SNOW DECK TO SOIL     W/M**2   (#)
+!    *PMSN*       FLUX OF MELT WATER FROM SNOW TO SOIL       KG/M**2/S (#)
+!    *PEMSSN*     EVAPORATIVE MISMATCH RESULTING FROM
+!                  CLIPPING THE SNOW TO ZERO (AFTER P-E)     KG/M**2/S
+
+!     OUTPUT PARAMETERS (DIAGNOSTIC):
+!    *PDHTSS*     Diagnostic array for snow T (see module yomcdh)
+!    *PDHSSS*     Diagnostic array for snow mass (see module yomcdh)
+!    *PLW*        SNOW LIQUID WATER CONTENT (needed by srfsn_rsn)kg/m**2
+!    *PPMSNINT*   INTERNAL PHASE CHANGE     (needed by srfsn_rsn)w.m-2 
+
+! (#) THOSE TWO QUANTITIES REPRESENT THE WHOLE GRID-BOX. IN RELATION
+!       TO THE DOCUMENTATION, THEY ARE PGSN=Fr_s*G_s, PMSN=Fr_s*M_s
+
+!     METHOD.
+!     -------
+!          THE HEAT AND WATER BUDGET OF A SNOW SLAB ON TOP OF THE
+!          SOIL IS CONSIDERED AS THE RESULT OF NET SURFACE HEATING, 
+!          DIFFUSION OF HEAT, SNOWFALL AND SNOW MELT. 
+!          FOR DETAILS SEE DOCUMENTATION. 
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!          SEE SOIL PROCESSES' PART OF THE MODEL'S DOCUMENTATION FOR
+!     DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
+
+!     ORIGINAL :
+!     P.VITERBO/A.BELJAARS      E.C.M.W.F.     20/02/1999
+!     MODIFIED BY
+!     P. Viterbo    Surface DDH for TILES      17/05/2000
+!     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!     P. Viterbo     24-05-2004     Change surface units
+!     E. Dutra       11/11/2008     Inclusion of diagnostic liquid water content+rainfall
+!                                   REMOVE OF SNOW DENSITY AND ALBEDO CALCULATION - SRFSN_RSN
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+INTEGER(KIND=JPIM), INTENT(IN)   :: KIDIA
+INTEGER(KIND=JPIM), INTENT(IN)   :: KFDIA
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLON
+
+REAL(KIND=JPRB),    INTENT(IN)   :: PTMST
+REAL(KIND=JPRB),    INTENT(IN)   :: PSSNM1M(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PTSNM1M(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PRSNM1M(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PTSAM1M(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PHLICEM1M(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PSLRFL(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PSSRFLTI(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PFRTI(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PAHFSTI(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PEVAPTI(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PSSFC(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PSSFL(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PEVAPSNW(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PTSRF(:) 
+REAL(KIND=JPRB),    INTENT(OUT)  :: PSSN(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PTSN(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PGSN(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PMSN(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PEMSSN(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PDHTSS(:,:,:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PDHSSS(:,:,:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PLW(:)
+REAL(KIND=JPRB),    INTENT(OUT)  :: PPMSNINT(:)
+REAL(KIND=JPRB),    INTENT(INOUT)   :: PTSFC(:) 
+REAL(KIND=JPRB),    INTENT(INOUT)   :: PTSFL(:)
+
+!      LOCAL VARIABLES
+
+LOGICAL            :: LLNOSNOW(KLON)  ! SNOW DO NOT EXISTS ZFRSN < RFRSMALL 
+
+REAL(KIND=JPRB)    :: ZFRSN(KLON),&    ! SNOW FRACTION (TILES 5+7)
+                      ZSSFC(KLON),&    ! TOTAL CONVECTIVE SNOW FLUX  
+                      ZSSFL(KLON),&    ! TOTAL LARGE SCALE SNOW FLUX
+                      ZTSFC(KLON),&    ! TOTAL CONVECTIVE THROUGHFALL
+                      ZTSFL(KLON),&    ! TOTAL LARGE SCALE THROUGHFALL
+                      ZLWC(KLON),&     ! SNOW LIQUID WATER CAPACITY T
+                      ZDSNR(KLON),&    ! REAL SNOW DEPTH T 
+                      ZLICE(KLON)      ! LAKE ICE THICKNESS
+
+REAL(KIND=JPRB)    :: ZLWCSTAR,&      ! LIQUID WATER CAPACITY T-1 (KG/M**2)
+                      ZFUNC,&         ! ANALYTICAL FUNCTION (FRACTION ZLWC vs. SNOWT)
+                      ZDFUNC,&        ! ANALYTICAL FUNCTION - D/DTsnow ZFUNC
+                      ZDTLWC,&        ! SNOW LIQUID WATER CAPACITY CHANGE DURING THE TIMESTEP 
+                      ZDSNRSTAR,&     ! SNOW DEPTH T+1 (M) 
+                      ZDSN,&          ! REAL SNOW DEPTH (USED TO SOLVE TEMPERATURE EQUATION)
+                      ZDTH,&          ! HEATING PART OF THE TIME STEP (WHEN MELTING) 
+                      ZDTM,&          ! MELTING PART OF THE TIME STEP 
+                      ZGSN,&          ! GROUND HEAT FLUX 
+                      ZHFLUX,&        ! NET HEAT FLUX IN THE SNOW PACK
+                      ZMSN,&          ! MELTING ENERGY 
+                      ZRS,&           ! RESISTENCE BETWEEN SNOWPACK AND SOIL ...      
+                      ZSNRES,&        ! RESISTENCE BETWEEN SNOWPACK AND SOIL ....      
+                      ZSOILRES,&      ! 1/(SKIL LAYER CONDUCTIVITY) (TILE 8)
+                      ZSSTAR,&        ! SNOW MASS T+1
+                      ZSSTAR1,&       ! SNOW MASS (AFTER MELTING)
+                      ZT0,&           ! = RTT 273.16 
+                      ZTSTAR,&        ! SNOW TEMPERATURE T+1
+                      ZHOICE,&        ! 1/RHOICE
+                      ZTMST,&         ! 1/PTMST
+                      ZCONSA,&        ! CONSTANT FOR TEMPERATURE SOLUTION (MAIN)
+                      ZCONSAMAX,&     ! CONSTANT FOR TEMPERATURE SOLUTION (MAXIMUM VALUE OF ZCONSA)
+                      ZCONSB,&        ! CONSTANT FOR TEMPERATURE SOLUTION (IMPLICIT MODE ONLY)
+                      ZCONSC,&        ! CONSTANT FOR TEMPERATURE SOLUTION (IMPLICIT MODE ONLY)
+                      ZCONS2,&        ! CONSTANT FOR TEMPERATURE SOLUTION (PTMST/(ZCONSA+ZCONSB) 
+                      ZHFLUXRF,&      ! Heat advected by throughfall
+                      ZWFLUXRF,&      ! Mass advected by throughfall
+                      ZHFLUXRF1,&     ! Heat to snowpack due to freezing of intercepted throughfall
+                      GRIDFRAC,&      ! grid fraction for snowfall
+                      ZTSF            ! snowfall
+
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) :: JL              ! CYCLE IN POINT
+
+IF (LHOOK) CALL DR_HOOK('SRFSN_LWIMP_MOD:SRFSN_LWIMP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+!*         1.    SET UP SOME CONSTANTS.
+!                --- -- ---- ----------
+!*               PHYSICAL CONSTANTS.
+!                -------- ----------
+
+! RESISTANCE FOR HEAT CONDUCTION IN HALF TOP SOIL LAYER
+!  (ESTIMATE FROM SKIN LAYER CONDUCTIVITY FOR BARE SOIL; W/M2K)
+ZHOICE=1.0_JPRB/RHOICE
+ZSOILRES=1.0_JPRB/RVLAMSK(8)
+ZT0=RTT
+ZTMST=1.0_JPRB/PTMST
+
+!*    FIND LAKE POINTS WITH ICE COVER
+DO JL=KIDIA,KFDIA
+  IF ( PHLICEM1M(JL) > RH_ICE_MIN_FLK  .AND. LEFLAKE ) THEN
+    ZLICE(JL)=1._JPRB
+  ELSE
+    ZLICE(JL)=0._JPRB
+  ENDIF
+ENDDO
+
+!     ------------------------------------------------------------------
+!*         2. NEW SNOW T AND MASS INCLUDING GROUND HEAT FLUX AND MELTING.
+!*            SNOW LIQUID WATER CONTENT - IMPLICIT
+!             -----------------------------------------------------------
+
+DO JL=KIDIA,KFDIA
+  ZFRSN(JL)=MAX(PFRTI(JL,5)+PFRTI(JL,7),RFRTINY)
+  IF (ZFRSN(JL) < RFRSMALL) THEN
+    LLNOSNOW(JL)=.TRUE.
+  ELSE
+    LLNOSNOW(JL)=.FALSE.
+  ENDIF
+  GRIDFRAC=(PFRTI(JL,3)+PFRTI(JL,4)+PFRTI(JL,5)&
+  & +PFRTI(JL,6)+PFRTI(JL,7)+PFRTI(JL,8))
+  IF ( LEFLAKE ) GRIDFRAC=GRIDFRAC+PFRTI(JL,9)
+
+  ZSSFC(JL)=GRIDFRAC*PSSFC(JL)
+  ZSSFL(JL)=GRIDFRAC*PSSFL(JL)
+  ZTSFC(JL)=GRIDFRAC*PTSFC(JL)
+  ZTSFL(JL)=GRIDFRAC*PTSFL(JL)
+   
+  IF ( (PFRTI(JL,3)+PFRTI(JL,4)+PFRTI(JL,5)+PFRTI(JL,6)+PFRTI(JL,7)+PFRTI(JL,8)) &
+      &  .EQ. 0.0_JPRB  .AND. ZLICE(JL) .EQ. 0.0_JPRB ) THEN
+    ZSSFC(JL)=0.0_JPRB
+    ZSSFL(JL)=0.0_JPRB
+    ZTSFC(JL)=0.0_JPRB
+    ZTSFL(JL)=0.0_JPRB
+  ENDIF 
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PEMSSN(JL)=0.0_JPRB
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  IF (LLNOSNOW(JL)) THEN
+    ZSSTAR=PSSNM1M(JL)+(PTMST)*(ZSSFC(JL)+ZSSFL(JL))
+    PSSN(JL)=ZSSTAR
+    PTSN(JL)=ZT0
+    PGSN(JL)=0.0_JPRB
+    PMSN(JL)=0.0_JPRB
+    PDHTSS(JL,1,1)=0.0_JPRB
+    PDHTSS(JL,1,2)=PTSNM1M(JL)
+    PDHTSS(JL,1,3)=0.0_JPRB
+    PDHTSS(JL,1,4)=0.0_JPRB
+    PDHTSS(JL,1,11)=0.0_JPRB
+    PDHTSS(JL,1,12)=0.0_JPRB
+    
+!   PDHTSS(JL,1,16)=0.0_JPRB
+!   PDHSSS(JL,1,6)=0.0_JPRB
+    
+
+    ZLWC(JL)=0.0_JPRB
+    PLW(JL)=0.0_JPRB
+    PPMSNINT(JL)=0.0_JPRB
+  ELSE
+
+
+!           NET HEAT FLUX AT SNOW SURFACE; THIS IS MULTIPLIED 
+!           BY FRACTION BECAUSE EQUATIONS APPLY TO TOTAL SNOW MASS 
+!           IN THE GRID SQUARE
+
+    ZHFLUX=( PFRTI(JL,5)*(PAHFSTI(JL,5)+RLSTT*PEVAPTI(JL,5))&
+     & +PFRTI(JL,7)*(PAHFSTI(JL,7)+RLVTT*(PEVAPTI(JL,7)-PEVAPSNW(JL))&
+     & +RLSTT*PEVAPSNW(JL))&
+     & +PFRTI(JL,5)*PSSRFLTI(JL,5)&
+     & +PFRTI(JL,7)*PSSRFLTI(JL,7)&
+     & +(PFRTI(JL,5)+PFRTI(JL,7))*PSLRFL(JL)&
+     & )/ZFRSN(JL)
+     
+! PRELIMINARY SNOW MASS
+    ZSSTAR=PSSNM1M(JL)+(PTMST)*&
+     & (ZSSFC(JL)+ZSSFL(JL)+PFRTI(JL,5)*PEVAPTI(JL,5)&
+     & +PFRTI(JL,7)*PEVAPSNW(JL))  
+    ! CORRECT FOR NEGATIVE VALUES OF SNOW MASS AFTER P-E
+    IF (ZSSTAR < 0.0_JPRB) THEN
+      PEMSSN(JL)=ZTMST*ZSSTAR
+      ZSSTAR=MAX(ZSSTAR,0.0_JPRB)
+    ENDIF
+
+
+    IF (LESNWD) THEN
+! SNOW LIQUID WATER - IMPLICIT 
+     ! SNOW DEPTH (REAL)
+      ZDSNR(JL)=PSSNM1M(JL)/(PRSNM1M(JL)*ZFRSN(JL))
+      ZDSNRSTAR=ZSSTAR/(PRSNM1M(JL)*ZFRSN(JL))
+     ! SNOW LIQUID WATER CAPACITY
+      ZLWC(JL)=F_LWC(PSSNM1M(JL),PRSNM1M(JL))		
+      ZLWCSTAR=F_LWC(ZSSTAR,PRSNM1M(JL))	
+      ! LWC IS RESCALLED CONSIDERING EFFECTIVE DEPTH (RDSNMAX)
+      ZLWC(JL)=ZLWC(JL)*MIN(ZDSNR(JL),RDSNMAX)/ZDSNR(JL)
+      IF ( ZLWCSTAR > 0._JPRB ) ZLWCSTAR=ZLWCSTAR*MIN(ZDSNRSTAR,RDSNMAX)/ZDSNRSTAR
+      ! SNOW LIQUID WATER CAPACITY CHANGE DURING THE TIMESTEP (AN ESTIMATE ONLY) 
+      ZDTLWC=(ZLWCSTAR-ZLWC(JL))/PTMST
+      ! ANALYTICAL FUNCTIONS - SNOW LIQUID WATER
+      CALL TSNOW_FUNC(PTSNM1M(JL),ZFUNC,ZDFUNC)
+      PLW(JL)=ZFUNC*ZLWC(JL)
+      ! TERMS FOR IMPLICIT TEMPERATURE EQUATION 
+      ZCONSB=RLMLT*ZLWC(JL)*ZDFUNC
+      ZCONSC=(-RLMLT*ZFUNC*ZDTLWC)
+    ELSE
+      ZCONSB=0._JPRB
+      ZCONSC=0._JPRB
+      ZLWC(JL)=0._JPRB
+      PLW(JL)=0._JPRB
+    ENDIF
+
+
+
+    ! REAL SNOW DEPTH 
+    ZDSN=MIN(PSSNM1M(JL)/(PRSNM1M(JL)*ZFRSN(JL)),RDSNMAX)
+    ! RESISTANCE FOR HEAT FLUX BETWEEN SNOW AND SOIL LAYER 
+    ZSNRES=0.5_JPRB*ZDSN/(RLAMICE*(PRSNM1M(JL)*ZHOICE)**RALAMSN)
+    ZRS=1.0_JPRB/(ZSNRES+ZSOILRES)
+
+    ! SOLVE IMPLICIT TEMPERATURE EQUATION - set rhs 
+    ZCONSAMAX=(PRSNM1M(JL)*RHOCI*RDSNMAX)*ZHOICE
+    ZCONSA=MIN(((PSSNM1M(JL))*RHOCI*ZHOICE)/ZFRSN(JL),ZCONSAMAX)
+    ZCONS2=PTMST/(ZCONSA+ZCONSB) 
+
+   !  ACCOUNT FOR THROUGHFALL INTERCEPTION 
+    IF(LESNRF) THEN
+     ! HEAT ADVECTED BY THROUGHFALL
+      ZHFLUXRF=((PFRTI(JL,5)+PFRTI(JL,7))*4218.*(ZTSFC(JL)+ZTSFL(JL))*&
+               &(MAX(PTSRF(JL),ZT0)-ZT0))
+      ! mass advected
+      ZWFLUXRF=(PFRTI(JL,5)+PFRTI(JL,7))*(ZTSFC(JL)+ZTSFL(JL))
+      ! phase changes
+      ZWFLUXRF=MIN(ZWFLUXRF*PTMST,ZLWC(JL)*(1.0_JPRB-ZFUNC))
+      ZHFLUXRF1=MIN(ZCONSA*(ZT0-PTSNM1M(JL))*ZTMST+ZT0*ZRS,&
+                     RLMLT*ZWFLUXRF*ZTMST)
+      ZHFLUXRF1=MAX(ZHFLUXRF1,0.0_JPRB)
+      !mass intercepted - recalculate from ZHFLUXRF1
+      ZWFLUXRF=ZHFLUXRF1/RLMLT
+      ZSSTAR=ZSSTAR+ZWFLUXRF*PTMST
+      ZTSF=PTSFC(JL)+PTSFL(JL)
+      !CHANGE THE THROUGHFALL AT THE SURFACE - remove ZWFLUXRF
+      IF ((ZWFLUXRF .GT. 0.0_JPRB).AND.(ZTSF .GT. 0.0_JPRB)) THEN
+          PTSFC(JL)=PTSFC(JL)-ZWFLUXRF*PTSFC(JL)/ZTSF
+          PTSFL(JL)=PTSFL(JL)-ZWFLUXRF*PTSFL(JL)/ZTSF
+      ENDIF
+    ELSE
+      ZHFLUXRF=0.0_JPRB
+      ZWFLUXRF=0.0_JPRB 
+      ZHFLUXRF1=0.0_JPRB
+    ENDIF
+   ! SOLVE IMPLICIT TEMPERATURE EQUATION
+    ZTSTAR=(PTSNM1M(JL)+ZCONS2*(ZHFLUX+ZHFLUXRF+ZHFLUXRF1+ZCONSC+PTSAM1M(JL,1)*ZRS))/(1.0_JPRB+ZCONS2*ZRS)
+    IF ( ZTSTAR <= 0._JPRB ) THEN
+      ZTSTAR=ZT0
+      ZSSTAR=0._JPRB
+    ENDIF
+    IF (ZTSTAR <= ZT0) THEN
+! NO MELTING OF SNOW
+      PTSN(JL)=ZTSTAR
+      PSSN(JL)=ZSSTAR
+      PGSN(JL)=(ZTSTAR-PTSAM1M(JL,1))*ZRS
+      PMSN(JL)=0.0_JPRB
+    ELSE
+! MELTING OF SNOW: 
+! HEATING PART OF THE TIME STEP
+      ZDTH=((ZT0-PTSNM1M(JL))*(ZCONSA+ZCONSB))/(ZHFLUX+ZHFLUXRF+ZHFLUXRF1+ZCONSC-(ZT0-PTSAM1M(JL,1))*ZRS)
+! MELTING PART OF THE TIME STEP
+      ZDTM=PTMST-ZDTH
+      ZGSN=(ZT0-PTSAM1M(JL,1))*ZRS
+      ZMSN=(ZHFLUX+ZHFLUXRF+ZHFLUXRF1+ZCONSC-ZGSN)/RLMLT
+      ZSSTAR1=ZSSTAR-(ZDTM)*ZMSN*ZFRSN(JL)
+      IF (ZSSTAR1 >= 0.0_JPRB) THEN
+! NOT ALL THE SNOW HAS BEEN MELTED
+        PTSN(JL)=ZT0
+        PSSN(JL)=ZSSTAR1
+        PGSN(JL)=(ZT0-PTSAM1M(JL,1))*ZRS
+        PMSN(JL)=ZMSN*ZDTM*ZTMST
+      ELSE
+! ALL THE SNOW HAS BEEN MELTED; COMPUTE TIME IT TOOK TO MELT
+        ZDTM=ZSSTAR/(ZMSN*ZFRSN(JL))
+        PTSN(JL)=ZT0
+        PSSN(JL)=0.0_JPRB
+        PGSN(JL)=( ((ZT0-PTSAM1M(JL,1))*ZRS)*(ZDTM+ZDTH)&
+         & +(ZHFLUX+ZHFLUXRF+ZHFLUXRF1+ZCONSC)*(PTMST-ZDTM-ZDTH) )*ZTMST    
+        PMSN(JL)=ZMSN*ZDTM*ZTMST
+      ENDIF
+    ENDIF
+
+!     ------------------------------------------------------------------
+!*         3. ENERGY RELATED DIAGNOSTICS 
+!     ------------------------------------------------------------------
+
+! INTERNAL MELTING/REFREEZING 
+    PPMSNINT(JL)=-ZCONSC+ZCONSB*ZFRSN(JL)*(PTSN(JL)-PTSNM1M(JL))/PTMST
+
+! DDH diagnostics.
+! Snow heat capacity per unit surface
+    PDHTSS(JL,1,1)=(ZCONSA+ZCONSB)*ZFRSN(JL)
+! Snow temperature
+    PDHTSS(JL,1,2)=PTSNM1M(JL)
+! Snow energy per unit surface
+    PDHTSS(JL,1,3)=(ZCONSA+ZCONSB)*ZFRSN(JL)*PTSNM1M(JL)
+! Snow thermally active depth
+    PDHTSS(JL,1,4)=ZDSN*ZFRSN(JL)
+! Snow sensible heat flux
+    PDHTSS(JL,1,11)=PFRTI(JL,5)*PAHFSTI(JL,5)+PFRTI(JL,7)*PAHFSTI(JL,7)
+! Snow latent heat flux
+    PDHTSS(JL,1,12)=PFRTI(JL,5)*RLSTT*PEVAPTI(JL,5)+&
+     & PFRTI(JL,7)*(RLVTT*(PEVAPTI(JL,7)-PEVAPSNW(JL))+&
+     & RLSTT*PEVAPSNW(JL))  
+! Snow heat content change
+  !  PDHTSS(JL,1,15)=PDHTSS(JL,1,1)*(PTSN(JL)-PTSNM1M(JL))/PTMST
+    
+! Extra DDH for implicit snow liquid water content 
+! Snow heat content change due to INTERNAL melting/refreezinG 
+  !  PDHTSS(JL,1,16)=ZCONSB*ZFRSN(JL)*(PTSN(JL)-PTSNM1M(JL))/PTMST
+! Snow heat content change due to changes in snow liquid water capacity 
+  !  PDHTSS(JL,1,17)=ZCONSC*ZFRSN(JL)
+
+! Mass advected by THROUGHFALL
+!  PDHSSS(JL,1,6)=ZWFLUXRF
+! Heat advected by THROUGHFALL + HEAT CHANGES 
+!  PDHTSS(JL,1,16)=(ZHFLUXRF+ZHFLUXRF1)*ZFRSN(JL)
+
+    
+  ENDIF
+ENDDO
+
+
+
+!*         4. NORMALIZE QUANTITIES TO THE GRID-SQUARE.
+!             ----------------------------------------
+
+DO JL=KIDIA,KFDIA
+  PGSN(JL)=ZFRSN(JL)*PGSN(JL)
+  PMSN(JL)=ZFRSN(JL)*PMSN(JL)
+
+!*         6. DDH diagnostics.
+!             --- ------------
+! Snow density
+  PDHTSS(JL,1,5)=PRSNM1M(JL)
+! Snow basal flux
+  PDHTSS(JL,1,13)=PGSN(JL)
+! Snow phase change energy
+  PDHTSS(JL,1,14)=-RLMLT*PMSN(JL)
+
+! Snow mass
+  PDHSSS(JL,1,1)=PSSNM1M(JL)
+! Large-scale snowfall
+  PDHSSS(JL,1,2)=ZSSFL(JL)
+! Convective snowfall
+  PDHSSS(JL,1,3)=ZSSFC(JL)
+! Snow evaporation
+  PDHSSS(JL,1,4)=PFRTI(JL,5)*PEVAPTI(JL,5)+&
+   & PFRTI(JL,7)*PEVAPSNW(JL)  
+! Snow melt
+  PDHSSS(JL,1,5)=-PMSN(JL)
+
+!* Extra DDH for snow liquid water 
+! Snow Liquid water contend 
+ ! PDHSSS(JL,1,6)=PLW(JL)
+! Snow liquid water capacity
+ ! PDHSSS(JL,1,7)=ZLWC(JL)
+! Snow RUNOFF (in this case equal to snow melt !! ) 
+ ! PDHSSS(JL,1,8)=PMSN(JL)
+
+ ! CALL DDH_BUDGET  - to test for energy and mass conservation 
+ENDDO
+IF (LHOOK) CALL DR_HOOK('SRFSN_LWINP_MOD:SRFSN',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+FUNCTION F_LWC(ZPSSN,ZPRSN)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOS_SOIL  , ONLY : RLWCSWEA,RLWCSWEB,RLWCSWEC
+IMPLICIT NONE
+
+REAL(KIND=JPRB),    INTENT(IN)   :: ZPSSN,ZPRSN
+REAL(KIND=JPRB)                  :: F_LWC
+
+REAL(KIND=JPRB) :: ZCONSLWC
+
+ZCONSLWC=MAX(0._JPRB,(RLWCSWEA-ZPRSN)/RLWCSWEA)
+F_LWC=ZPSSN*(RLWCSWEB+(RLWCSWEC-RLWCSWEB)*ZCONSLWC)
+IF ( ZPSSN < 5._JPRB ) F_LWC=0._JPRB
+
+END FUNCTION F_LWC
+
+SUBROUTINE TSNOW_FUNC(ZPTSN,ZFUNC,ZDFUNC)
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOS_CST   , ONLY : RTT,  RPI
+USE YOS_SOIL  , ONLY : RTEMPAMP
+IMPLICIT NONE
+
+REAL(KIND=JPRB), INTENT(IN)  :: ZPTSN
+REAL(KIND=JPRB), INTENT(OUT)  :: ZFUNC
+REAL(KIND=JPRB), INTENT(OUT),OPTIONAL :: ZDFUNC 
+
+
+IF ( ZPTSN < RTT-0.5_JPRB*RTEMPAMP ) THEN
+  ZFUNC=0._JPRB
+  IF ( PRESENT(ZDFUNC) )ZDFUNC=0._JPRB
+ELSEIF(ZPTSN >= RTT-0.5_JPRB*RTEMPAMP) THEN
+  ZFUNC=(1.+sin(RPI*(ZPTSN-RTT)/(RTEMPAMP)))
+  IF ( PRESENT(ZDFUNC) ) ZDFUNC=cos(RPI*(PTSNM1M(JL)-ZT0)/(RTEMPAMP))*RPI/RTEMPAMP
+ENDIF
+
+END SUBROUTINE TSNOW_FUNC
+
+
+SUBROUTINE DDH_BUDGET
+IMPLICIT NONE
+LOGICAL FIRSTCALL
+INTEGER TSTEP
+INTEGER JL
+
+DATA FIRSTCALL/.TRUE./
+SAVE FIRSTCALL,TSTEP
+
+JL=1
+IF ( FIRSTCALL ) THEN	
+  FIRSTCALL=.FALSE.
+  TSTEP=-1
+  OPEN(UNIT=90,FILE='o_sn_wat')
+  OPEN(UNIT=91,FILE='o_sn_ene')
+  write(90,'(a)')'% tstep snowf THROUGH  evap  melt SWE_T-SWE_T+1 '
+  write(91,'(a)')'% tstep  heatflux heat_lwc_change raif_heat melt ground heat_change'
+ENDIF  
+TSTEP=TSTEP+1
+
+IF ( LLNOSNOW(JL) ) THEN
+  WRITE(90,'(I10,1X,6(E15.9,1X))') TSTEP,0.,0.,0.,0.,0.,0.
+  WRITE(91,'(I10,1X,7(E15.9,1X))') TSTEP,0.,0.,0.,0.,0.,0.,0.
+
+ELSE
+  
+  WRITE(90,'(I10,1X,6(E15.9,1X))') TSTEP,&
+                                 & PDHSSS(JL,1,2)+PDHSSS(JL,1,3),&
+				 & PDHSSS(JL,1,12),      &
+				 & PDHSSS(JL,1,4),       &
+                                 & -PMSN(JL),            &
+				 & (PSSN(JL)-PSSNM1M(JL))/PTMST,&
+			         & PDHSSS(JL,1,2)+PDHSSS(JL,1,3)+PDHSSS(JL,1,12)+PDHSSS(JL,1,4)-PMSN(JL)-&
+			         &  (PSSN(JL)-PSSNM1M(JL))/PTMST
+
+  WRITE(91,'(I10,1X,7(E15.9,1X))') TSTEP,&
+  				& ZHFLUX*ZFRSN(JL),&
+  				& PDHTSS(JL,1,17),&
+				& PDHTSS(JL,1,18),&
+				& PDHTSS(JL,1,14),&
+				& -PDHTSS(JL,1,13),&
+				& PDHTSS(JL,1,15),&
+				& ZHFLUX*ZFRSN(JL)+PDHTSS(JL,1,17)+PDHTSS(JL,1,18)+PDHTSS(JL,1,14)-PDHTSS(JL,1,13)-&
+				& PDHTSS(JL,1,15)
+
+ENDIF 
+
+
+
+END SUBROUTINE DDH_BUDGET 
+
+END SUBROUTINE SRFSN_LWIMP
+
+
+
+END MODULE SRFSN_LWIMP_MOD

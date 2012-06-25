@@ -14,7 +14,7 @@ module StringTools
   !   13-Dec-2006 J. de Kloe  Bugfix for ifort in Added Join_path_and_filename
   !   26-Oct-2007 J. de Kloe  added new subroutine Split_filename_and_extension
   !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
-  !
+  !   10-Mar-2008 J. de Kloe  removed bug in Split_filename_and_extension
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -311,21 +311,41 @@ contains
 
   end function Join_path_and_filename
     !  #]
-  subroutine Split_filename_and_extension(filename_and_extension,&
-                                          filename,extension)
+  subroutine Split_filename_and_extension(path_filename_and_extension,&
+                                          path_and_filename,extension)
     !  #[
-    character(len=*),   intent(in)  :: filename_and_extension
-    character(len=256), intent(out) :: filename
+    character(len=*),   intent(in)  :: path_filename_and_extension
+    character(len=256), intent(out) :: path_and_filename
     character(len=256), intent(out) :: extension
     
-    ! method: find the last dot and split the string at that point
-    ! (or if no dots are present, assume there is no extension)
+    ! Method: find the last dot and split the string at that point
+    ! (or if no dots are present, assume there is no extension).
+    ! A path might be present, which needs to be removed before inspecting
+    ! the filename, because it is legal to have dots in directory names,
+    ! which will otherwise confuse this algorithm.
+    ! Exception: if the only dot in the filename is at the first character, 
+    ! the file is a hidden unix/linux file, and no extension is present.
 
     ! local variable
     integer :: i, dot_pos, length
+    character(len=256) :: path
+    character(len=256) :: filename
+    character(len=256) :: filename_and_extension
 
-    filename(:)  = ' '
-    extension(:) = ' '
+    ! init
+    path(:)                   = ' '
+    filename(:)               = ' '
+    filename_and_extension(:) = ' '
+    extension(:)              = ' '
+    path_and_filename(:)      = ' '
+
+
+    ! first remove a path, which might be prepended
+    ! this is needed, because a pathname may contain dots, which do NOT
+    ! indicate the start of an extension, and which will confuse
+    ! the simple search below for files without an extension....
+    call Split_path_and_filename(path_filename_and_extension,&
+                                 path,filename_and_extension)
 
     ! find the last dot
     dot_pos = -1
@@ -335,16 +355,22 @@ contains
     end do
 
     if (dot_pos .eq. -1) then
-       filename = filename_and_extension
+       ! no dots where present in the filename
+       path_and_filename = path_filename_and_extension
        return
     else
        if (dot_pos .eq.1) then
-          ! these are the hidden files in unix/linux
-          filename = filename_and_extension
+          ! the last and only  dot is found at pos 1.
+          ! These are the hidden files in unix/linux
+          path_and_filename = path_filename_and_extension
           return
        else
           filename  = filename_and_extension(1:dot_pos-1)
           extension = filename_and_extension(dot_pos+1:length)
+          ! finally, combine the filename again with the path
+          ! before reporting the result
+          path_and_filename = Join_path_and_filename(path,filename)
+          return
        end if
     end if
     

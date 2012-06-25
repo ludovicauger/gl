@@ -20,6 +20,8 @@ SAVE
 !                           the minimization aborts.)
 ! RTOL_CHECK_GRADIENT: Gradient error norm (relative to gradient norm) required
 !                      to trigger an abort if L_CHECK_GRADIENT==.T..
+! LFCOBS  : .F. = Switch to compute the forecast sensitivity with respect to
+! LFCOBSTEST  : .F. = Switch to compute the spectral and grid point norms during the temporal loop in cnt4tl/ad
 ! LCLDSINK : .T. = SWITCH FOR CLOUD SINK VARIABLE
 ! CTOPBGE : 5.= BG ERROR   CLOUD SINK VARIABLE
 ! CAMTBGE : 0.01 = BG ERROR   CLOUD SINK VARIABLE
@@ -40,6 +42,10 @@ SAVE
 ! LTRREF  : Controls what is read/write in array SPA5 or SPA7
 !          .T.: reference trajectory  ---> SPA7
 !          .F.: current trajectory    ---> SPA5
+! LREFINC : Informs on the nature of the reference SPA7 content (with LFCOBS).
+!          .T. SPA7 contains an increment 
+!              (differences between 2 historic fieldsets)
+!          .F. SPA7 contains an historic fieldset.
 ! LZOWA   : .T. = DIAGNOSTIC OF COST FUNCTION BY ZONAL WAVE NUMBER
 !           .F. = DIAGNOSTIC OF COST FUNCTION BY TOTAL WAVE NUMBER
 ! LTWANA  : .T. = WRITE ON FA FILES THE CURRENT ANALYSIS
@@ -253,9 +259,12 @@ REAL(KIND=JPRB) :: FILTEREXPO
 REAL(KIND=JPRB) :: FILTERRESOL
 REAL(KIND=JPRB) :: CTOPBGE     
 REAL(KIND=JPRB) :: CAMTBGE     
+LOGICAL :: LFCOBS
+LOGICAL :: LFCOBSTEST
 LOGICAL :: LTEST
 LOGICAL :: LREPRO4DVAR
 LOGICAL :: LTRREF
+LOGICAL :: LREFINC
 LOGICAL :: LZOWA
 LOGICAL :: LJC
 LOGICAL :: LJCNMI

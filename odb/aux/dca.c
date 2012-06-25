@@ -795,8 +795,8 @@ Fetch_Raw_Data(const char *dbname,
 		(pchain && pchain->tblname) ? "@" : "",
 		(pchain && pchain->tblname) ? pchain->tblname : "",
 		pdca->poolno, filename, iret, errflg);
-	DRHOOK_END(0);
-	return errflg;
+	rc = errflg;
+	goto finish;
       }
     }
     if (allocated_filename) { /* for the next time */
@@ -821,6 +821,7 @@ Fetch_Raw_Data(const char *dbname,
       FREE(filename);
     } /* if (allocated_filename) */
   }
+ finish:
   DRHOOK_END(0);
   return rc;
 }

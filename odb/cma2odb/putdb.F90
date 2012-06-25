@@ -14,6 +14,7 @@ INTERFACE
 #include "abortdb.h"
 #include "getactivedb.h"
 #include "ctxputdb.h"
+#include "append_num.h"
 END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
@@ -24,14 +25,20 @@ INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
 REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 
 character(len=80) ::  clinfo
+character(len=len(cdretr)+20) clhook
+INTEGER(KIND=JPIM) :: ilen_clhook
 INTEGER(KIND=JPIM) :: ihandle
 INTEGER(KIND=JPIM) :: infotrace(10)
 INTEGER(KIND=JPIM) :: rc, idctx, ifailmsg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('PUTDB',0,ZHOOK_HANDLE)
+ilen_clhook = len(clhook)
+IF (LHOOK) CALL APPEND_NUM(CLHOOK, 'PUTDB:'//trim(cdretr), kversion, &
+                          &cdelim=',', kdoutlen=ilen_clhook)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),0,ZHOOK_HANDLE)
 
 ihandle = getactivedb()
 
@@ -81,7 +88,7 @@ if (rc < 0) then
    & kversion) 
 endif
 
-CALL ctxputdb(ihandle, idctx, kret)
+CALL ctxputdb(ihandle, idctx, 'CTX'//CLHOOK(1:ilen_clhook), kret)
 
 CACTIVERETR = ' '
 LACTIVERETR = .FALSE.
@@ -105,6 +112,6 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
    & ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret 
 endif
 
-IF (LHOOK) CALL DR_HOOK('PUTDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
 END SUBROUTINE putdb

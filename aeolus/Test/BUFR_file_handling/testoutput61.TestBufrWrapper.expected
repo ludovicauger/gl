@@ -1,0 +1,24 @@
+ ---
+ Test BufrFile type handling
+ TestBufrFile%BufrFilename = DummyFileName.BUFR
+ TestBufrFile%cFileUnit    =  -1
+ TestBufrFile%FileOpen     =  F
+ TestBufrFile%BufrFileMode = R
+ TestBufrFile%NrBufrMsgs   =  -1
+ GetBufrFileName(BufrFile) = DummyFileName.BUFR
+ GetBufrFileMode(BufrFile) = R
+ ERROR in OpenBufrFile: 
+ BUFR file not found: DummyFileName.BUFR
+ Dummy file has:  0  BUFR msgs
+ ---
+ start reading test
+ file has:  1  BUFR msgs
+ reading 1st msg:
+ reading test done
+ ---
+ start writing test
+ writing 1st msg:
+ writing 2nd msg:
+ writing test done
+ file has:  2  BUFR msgs
+ ---

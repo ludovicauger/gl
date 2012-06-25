@@ -28,86 +28,75 @@ module AuxClim_DataStructure
                          AsciiWrite_FH
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT, &
-                               Write_MPH_to_KVT, AsciiWrite_MPH
+                               Write_MPH_to_KVT, Read_MPH_from_KVT, &
+                               AsciiWrite_MPH
   USE AuxClim_SPH, only: AuxClim_SPH_type, &
                          Delete_AuxClim_SPH, & 
                          GetByteSize_AuxClim_SPH_KVT, &
-                         Write_AuxClim_SPH_to_KVT,AsciiWrite_AuxClim_SPH
-!, Print_AuxClim_SPH, &
-!       Fill_AuxClim_SPH_items, 
-
-  ! support modules
-  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
-                            GetFilePointer
+                         Write_AuxClim_SPH_to_KVT,&
+                         Read_AuxClim_SPH_from_KVT, &
+                         AsciiWrite_AuxClim_SPH
   USE EE_CFI_Datatypes, only: &
        DateTimeType, InitDateTime, SetDateTime, maxlen_DateTime_KVT, &
-       write_DateTime_to_bin_file, c_bytelen_DateTime, &
-       Construct_KVT_DateTime, &
-       IntAs, c_bytelen_IntAs, write_IntAs_to_bin_file, maxlen_IntAs, &
-       IntAl, c_bytelen_IntAl, write_IntAl_to_bin_file, maxlen_IntAl, &
+       write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
+       c_bytelen_DateTime, Construct_KVT_DateTime, &
+       IntAs, c_bytelen_IntAs, maxlen_IntAs, &
+       IntAl, c_bytelen_IntAl, maxlen_IntAl, &
+       write_IntAl_to_bin_file, read_IntAl_from_bin_file, &
+       write_IntAs_to_bin_file, read_IntAs_from_bin_file, &
        IntAd, &
        missing_indicator_IntAl, &
        SetIntAs, SetIntAl
-!, SetDateTime, PrintDateTime, &
-!       FAdoxy, c_bytelen_fadoxy, &
-!       IntAus, maxval_IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, &
-!       IntAl,  maxval_IntAl,  maxlen_IntAl,  SetIntAl,  c_bytelen_IntAl,  &
-!       IntAul, maxval_IntAul, maxlen_IntAul, SetIntAul, c_bytelen_IntAul, &
-!       IntAd,  maxval_IntAd,  maxlen_IntAd,  SetIntAd,  c_bytelen_IntAd,  &
-!       write_IntAus_to_bin_file, read_IntAus_from_bin_file, &
-!       write_IntAul_to_bin_file, read_IntAul_from_bin_file, &
-!       write_IntAd_to_bin_file,  read_IntAd_from_bin_file, &
-!       write_FAdoxy_to_bin_file, read_FAdoxy_from_bin_file, &
-!       BufferedFile_type,&
-!       read_IntAus_from_buffbin_file, &
-!       read_IntAul_from_buffbin_file, &
-!       read_IntAd_from_buffbin_file,  &
-!       read_FAdoxy_from_buffbin_file
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
+
+  ! support modules
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE LunManager, only: fileunit_stdout
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE numerics, only: i8_, r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-                          error_writing_file
-!  USE Compiler_Features, only: newline
+                          error_writing_file, error_reading_file
+
   !  #]
   !  #[ Parameter and data type definitions
 
   implicit none
 
-  ! see TN2.1, sec ...
+  ! see L2B/2C IODD, sec 5.3.3, table 99
   TYPE ClimData_type
-     integer(IntAl)     :: StartAltitude
-     integer(IntAl)     :: EndAltitude
-     integer(IntAl)     :: S
-     integer(IntAl)     :: S_stdev
+     integer(IntAl)     :: StartAltitude ! m
+     integer(IntAl)     :: EndAltitude   ! m
+     integer(IntAl)     :: S             ! 10^-3 Sr
+     integer(IntAl)     :: S_stdev       ! 10^-3 Sr
   END TYPE ClimData_type
 
-  ! see TN2.1, sec ...
+  ! see L2B/2C IODD, sec 5.3.3, table 98
   TYPE ClimAlt_type
-     integer(IntAl)     :: StartLongitude
-     integer(IntAl)     :: EndLongitude
+     integer(IntAl)     :: StartLongitude ! 10^-6 deg E
+     integer(IntAl)     :: EndLongitude   ! 10^-6 deg E
      integer(IntAs)     :: Num_Altitude_Ranges
      TYPE(ClimData_type), dimension(:), pointer :: ClimData
   END TYPE ClimAlt_type
 
-  ! see TN2.1, sec ...
+  ! see L2B/2C IODD, sec 5.3.3, table 97
   TYPE ClimLonAlt_type
-     integer(IntAl)     :: StartLatitude
-     integer(IntAl)     :: EndLatitude
+     integer(IntAl)     :: StartLatitude ! 10^-6 deg N
+     integer(IntAl)     :: EndLatitude   ! 10^-6 deg N
      integer(IntAs)     :: Num_Longitude_Ranges
      TYPE(ClimAlt_type), dimension(:), pointer :: ClimAlt
   END TYPE ClimLonAlt_type
 
-  ! see TN2.1, sec ...
+  ! see L2B/2C IODD, sec 5.3.3, table 96
   TYPE ClimLatLonAlt_type
-     TYPE(DateTimeType) :: StartDateTime
-     TYPE(DateTimeType) :: EndDateTime
+     TYPE(DateTimeType) :: StartDateTime ! UTC
+     TYPE(DateTimeType) :: EndDateTime   ! UTC
      integer(IntAs)     :: Num_Latitude_Ranges
      TYPE(ClimLonAlt_type), dimension(:), pointer :: ClimLonAlt
   END TYPE ClimLatLonAlt_type
 
-  ! see TN2.1, sec ...
+  ! see L2B/2C IODD, sec 5.3.3, table 95
   TYPE AuxClim_DS_type
      integer(IntAs) :: Num_DateTime_Ranges
      TYPE(ClimLatLonAlt_type), dimension(:), pointer :: ClimLatLonAlt
@@ -122,10 +111,6 @@ module AuxClim_DataStructure
      ! the attached datasets
      TYPE(AuxClim_DS_type), pointer :: AuxClim_DS
   END TYPE AuxClim_DataType
-
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   !  #]   
   !  #[ Module interface
   !     everything is public in this module,
@@ -133,21 +118,6 @@ module AuxClim_DataStructure
 !  private :: PrintSizeAndGetStep
   !  #]   
 contains
-  !---------------------------------------------
-  subroutine Init_AuxClim_DataStruct_Module(ChoosenVerbosity)
-    !  #[
-    integer, intent(in), optional :: ChoosenVerbosity
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"AuxClim_DataStructure module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,&
-                                    ModuleName="AuxClim_DataStructure")
-    END IF
-
-  end subroutine Init_AuxClim_DataStruct_Module
-    !  #]
   !---------------------------------------------
   subroutine Init_ClimData(ClimData)
     !  #[
@@ -194,6 +164,32 @@ contains
 
   end subroutine Write_ClimData
     !  #]
+  subroutine Read_ClimData(fileunit,ClimData,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(ClimData_type),                intent(out) :: ClimData
+    integer,                            intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call read_IntAl_from_bin_file(fileunit,ClimData%StartAltitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAl_from_bin_file(fileunit,ClimData%EndAltitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAl_from_bin_file(fileunit,ClimData%S,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAl_from_bin_file(fileunit,ClimData%S_stdev,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Read_ClimData
+    !  #]
   subroutine Print_ClimData(ClimData,prefix,error_flag)
     !  #[
     TYPE(ClimData_type), intent(in)  :: ClimData   ! input
@@ -238,8 +234,8 @@ contains
 
     return
 
-999 print *,"ERROR in AsciiWrite_ClimData:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_ClimData: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -255,6 +251,8 @@ contains
     ! local variable
     integer :: i, AllocStatus
 
+    error_flag = no_error
+
     ClimAlt%StartLongitude      = missing_indicator_IntAl
     ClimAlt%EndLongitude        = missing_indicator_IntAl
     ClimAlt%Num_Altitude_Ranges = Num_Altitude_Ranges
@@ -266,7 +264,8 @@ contains
        allocate(ClimAlt%ClimData(Num_Altitude_Ranges),STAT=AllocStatus)
  
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_ClimAlt()"
+          call logmsg(log_error,&
+                      "Allocation failure in subroutine Init_ClimAlt()")
           error_flag = error_allocate
           return
        END IF
@@ -296,9 +295,9 @@ contains
        c_bytesize = c_bytesize + &
             int(size(ClimAlt%ClimData) * GetByteSize_ClimData(),IntAl)
     ELSE
-       print *,"WARNING in GetByteSize_ClimAlt():"
-       print *,"ClimAlt%ClimData [seems not associated]"
-       print *,"determining the size of this datatruct is not possible !!"
+       call logmsg(log_warn,"WARNING in GetByteSize_ClimAlt():"//&
+                   "ClimAlt%ClimData [seems not associated]; "//&
+                   "determining the size of this datatruct is not possible !!")
     END IF
 
   end function GetByteSize_ClimAlt
@@ -332,6 +331,43 @@ contains
     END DO
 
   end subroutine Write_ClimAlt
+    !  #]
+  subroutine Read_ClimAlt(fileunit,ClimAlt,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(ClimAlt_type),                 intent(out) :: ClimAlt
+    integer,                            intent(out) :: error_flag
+
+    ! local variables
+    integer :: i, AllocStatus
+    
+    error_flag = no_error
+
+    call read_IntAl_from_bin_file(fileunit,ClimAlt%StartLongitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAl_from_bin_file(fileunit,ClimAlt%EndLongitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAs_from_bin_file(fileunit,ClimAlt%Num_Altitude_Ranges, &
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    allocate(ClimAlt%ClimData(ClimAlt%Num_Altitude_Ranges),stat=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,"Allocation failure in subroutine Read_ClimAlt()")
+       error_flag = error_allocate
+       return       
+    end if
+
+    DO i=1,ClimAlt%Num_Altitude_Ranges
+       call Read_ClimData(fileunit,ClimAlt%ClimData(i),error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Read_ClimAlt
     !  #]
   subroutine Print_ClimAlt(ClimAlt,prefix,PrintAll,error_flag)
     !  #[
@@ -398,13 +434,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_ClimAlt:"
-    print *,"could not convert the counter ",i," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_ClimAlt:"//&
+                "could not convert the counter i to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_ClimAlt:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_ClimAlt: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -422,6 +458,8 @@ contains
     ! local variable
     integer :: i, AllocStatus
 
+    error_flag = no_error
+
     ClimLonAlt%StartLatitude        = missing_indicator_IntAl
     ClimLonAlt%EndLatitude          = missing_indicator_IntAl
     ClimLonAlt%Num_Longitude_Ranges = Num_Longitude_Ranges
@@ -433,7 +471,8 @@ contains
        allocate(ClimLonAlt%ClimAlt(Num_Longitude_Ranges),STAT=AllocStatus)
  
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_ClimLonAlt()"
+          call logmsg(log_error,&
+                      "Allocation failure in subroutine Init_ClimLonAlt()")
           error_flag = error_allocate
           return
        END IF
@@ -481,9 +520,9 @@ contains
           c_bytesize = c_bytesize + GetByteSize_ClimAlt(ClimLonAlt%ClimAlt(i))
        END DO
     ELSE
-       print *,"WARNING in GetByteSize_ClimLonAlt():"
-       print *,"ClimLonAlt%ClimAlt [seems not associated]"
-       print *,"determining the size of this datatruct is not possible !!"
+       call logmsg(log_warn,"WARNING in GetByteSize_ClimLonAlt(): "//&
+                   "ClimLonAlt%ClimAlt [seems not associated]; "//&
+                   "determining the size of this datatruct is not possible !!")
     END IF
 
   end function GetByteSize_ClimLonAlt
@@ -517,6 +556,45 @@ contains
     END DO
 
   end subroutine Write_ClimLonAlt
+    !  #]
+  subroutine Read_ClimLonAlt(fileunit,ClimLonAlt,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(ClimLonAlt_type),              intent(out) :: ClimLonAlt
+    integer,                            intent(out) :: error_flag
+
+    ! local variables
+    integer :: i, AllocStatus
+    
+    error_flag = no_error
+
+    call read_IntAl_from_bin_file(fileunit,ClimLonAlt%StartLatitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAl_from_bin_file(fileunit,ClimLonAlt%EndLatitude,&
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAs_from_bin_file(fileunit,ClimLonAlt%Num_Longitude_Ranges, &
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    allocate(ClimLonAlt%ClimAlt(ClimLonAlt%Num_Longitude_Ranges),&
+             STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,&
+                   "Allocation failure in subroutine Read_ClimLonAlt()")
+       error_flag = error_allocate
+       return       
+    end if
+
+    DO i=1,ClimLonAlt%Num_Longitude_Ranges
+       call Read_ClimAlt(fileunit,ClimLonAlt%ClimAlt(i),error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Read_ClimLonAlt
     !  #]
   subroutine Print_ClimLonAlt(ClimLonAlt,prefix,&
                               PrintAll,error_flag)
@@ -585,13 +663,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_ClimLonAlt:"
-    print *,"could not convert the counter ",i," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_ClimLonAlt: "//&
+                "could not convert the counter i to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_ClimLonAlt:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_ClimLonAlt: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -611,6 +689,8 @@ contains
     ! local variable
     integer :: i, AllocStatus
 
+    error_flag = no_error
+
     call InitDateTime(ClimLatLonAlt%StartDateTime)
     call InitDateTime(ClimLatLonAlt%EndDateTime)
     ClimLatLonAlt%Num_Latitude_Ranges = Num_Latitude_Ranges
@@ -621,7 +701,8 @@ contains
     ELSE
        allocate(ClimLatLonAlt%ClimLonAlt(Num_Latitude_Ranges),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_ClimLatLonAlt()"
+          call logmsg(log_error,&
+                      "Allocation failure in subroutine Init_ClimLatLonAlt()")
           error_flag = error_allocate
           return
        END IF
@@ -670,9 +751,9 @@ contains
                        GetByteSize_ClimLonAlt(ClimLatLonAlt%ClimLonAlt(i))
        END DO
     ELSE
-       print *,"WARNING in GetByteSize_ClimLatLonAlt():"
-       print *,"ClimLatLonAlt%ClimLonAlt [seems not associated]"
-       print *,"determining the size of this datatruct is not possible !!"
+       call logmsg(log_warn,"WARNING in GetByteSize_ClimLatLonAlt(): "//&
+                   "ClimLatLonAlt%ClimLonAlt [seems not associated] "//&
+                   "determining the size of this datatruct is not possible !!")
     END IF
 
   end function GetByteSize_ClimLatLonAlt
@@ -706,6 +787,45 @@ contains
     END DO
 
   end subroutine Write_ClimLatLonAlt
+    !  #]
+  subroutine Read_ClimLatLonAlt(fileunit,ClimLatLonAlt,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(ClimLatLonAlt_type),           intent(out) :: ClimLatLonAlt
+    integer,                            intent(out) :: error_flag
+
+    ! local variables
+    integer :: i, AllocStatus
+    
+    error_flag = no_error
+
+    call read_DateTime_from_bin_file(fileunit,ClimLatLonAlt%StartDateTime,&
+                                     error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_DateTime_from_bin_file(fileunit,ClimLatLonAlt%EndDateTime,&
+                                     error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAs_from_bin_file(fileunit,ClimLatLonAlt%Num_Latitude_Ranges, &
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    allocate(ClimLatLonAlt%ClimLonAlt(ClimLatLonAlt%Num_Latitude_Ranges),&
+             STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,&
+                   "Allocation failure in subroutine Read_ClimLatLonAlt()")
+       error_flag = error_allocate
+       return       
+    end if
+    
+    DO i=1,ClimLatLonAlt%Num_Latitude_Ranges
+       call Read_ClimLonAlt(fileunit,ClimLatLonAlt%ClimLonAlt(i),error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Read_ClimLatLonAlt
     !  #]
   subroutine Print_ClimLatLonAlt(ClimLatLonAlt,prefix,&
                                  PrintAll,error_flag)
@@ -772,13 +892,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_ClimLatLonAlt:"
-    print *,"could not convert the counter ",i," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_ClimLatLonAlt: "//&
+                "could not convert the counter i to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_ClimLatLonAlt:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_ClimLatLonAlt: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -799,6 +919,8 @@ contains
     ! local variable
     integer :: i, AllocStatus
 
+    error_flag = no_error
+
     AuxClim_DS%Num_DateTime_Ranges = Num_DateTime_Ranges
 
     IF (Num_DateTime_Ranges .eq. 0) THEN
@@ -807,7 +929,8 @@ contains
     ELSE
        allocate(AuxClim_DS%ClimLatLonAlt(Num_DateTime_Ranges),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_AuxClim_DS()"
+          call logmsg(log_error,&
+                      "Allocation failure in subroutine Init_AuxClim_DS()")
           error_flag = error_allocate
           return
        END IF
@@ -857,9 +980,9 @@ contains
                        GetByteSize_ClimLatLonAlt(AuxClim_DS%ClimLatLonAlt(i))
        END DO
     ELSE
-       print *,"WARNING in GetByteSize_AuxClim_DS():"
-       print *,"AuxClim_DS%ClimLatLonAlt [seems not associated]"
-       print *,"determining the size of this datatruct is not possible !!"
+       call logmsg(log_warn,"WARNING in GetByteSize_AuxClim_DS(): "//&
+                   "AuxClim_DS%ClimLatLonAlt [seems not associated]; "//&
+                   "determining the size of this datatruct is not possible !!")
     END IF
 
   end function GetByteSize_AuxClim_DS
@@ -870,8 +993,9 @@ contains
     TYPE(AuxClim_DS_type),              intent(in)  :: AuxClim_DS
     integer,                            intent(out) :: error_flag
 
-    ! local variable
+    ! local variables
     integer :: i
+    character(len=21) :: txt_i
 
     error_flag = no_error
 
@@ -880,14 +1004,56 @@ contains
     IF (error_flag .ne. no_error) return
 
     DO i=1,AuxClim_DS%Num_DateTime_Ranges
-       print *,'Write_AuxClim_DS: writing ClimLatLonAlt(',i,')'
+       write(txt_i,*,err=999) i
+       call logmsg(log_debug,&
+                   'Write_AuxClim_DS: writing ClimLatLonAlt('//&
+                   trim(adjustl(txt_i))//')')
        call Write_ClimLatLonAlt(fileunit,AuxClim_DS%ClimLatLonAlt(i),&
                                 error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
+    return
+
+999 call logmsg(log_error,"ERROR in Write_AuxClim_DS: could not convert "//&
+                "counter i to a string")
+    error_flag = error_writing_file
+    return
+
   end subroutine Write_AuxClim_DS
     !  #]
+  subroutine Read_AuxClim_DS(fileunit,AuxClim_DS,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(AuxClim_DS_type),              intent(out) :: AuxClim_DS
+    integer,                            intent(out) :: error_flag
+
+    ! local variable
+    integer :: i, AllocStatus
+
+    error_flag = no_error
+
+    call read_IntAs_from_bin_file(fileunit,AuxClim_DS%Num_DateTime_Ranges, &
+                                  error_flag)
+    IF (error_flag .ne. no_error) return
+
+    allocate(AuxClim_DS%ClimLatLonAlt(AuxClim_DS%Num_DateTime_Ranges),&
+             STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,&
+                   "Allocation failure in subroutine Read_AuxClim_DS()")
+       error_flag = error_allocate
+       return       
+    end if
+
+    DO i=1,AuxClim_DS%Num_DateTime_Ranges
+       call Read_ClimLatLonAlt(fileunit,AuxClim_DS%ClimLatLonAlt(i),&
+                                error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Read_AuxClim_DS
+  !  #]
   subroutine Print_AuxClim_DS(AuxClim_DS,prefix,&
                               PrintAll,error_flag)
     !  #[
@@ -950,13 +1116,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_AuxClim_DS:"
-    print *,"could not convert the counter ",i," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_AuxClim_DS: "//&
+                "could not convert the counter i to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_AuxClim_DS:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_AuxClim_DS: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -1005,9 +1171,9 @@ contains
     IF (associated(AuxClimData%AuxClim_DS)) THEN
        c_bytesize = c_bytesize + GetByteSize_AuxClim_DS(AuxClimData%AuxClim_DS)
     ELSE
-       print *,"WARNING in GetByteSize_AuxClim_DataStr_KVT():"
-       print *,"AuxClimData%AuxClim_DS [seems not associated]"
-       print *,"determining the size of this datatruct is not possible !!"
+       call logmsg(log_warn,"WARNING in GetByteSize_AuxClim_DataStr_KVT():"//&
+                   "AuxClimData%AuxClim_DS [seems not associated]; "//&
+                   "determining the size of this datatruct is not possible !!")
     END IF
 
   end function GetByteSize_AuxClimDataStr_KVT
@@ -1021,6 +1187,7 @@ contains
     ! local variables
     integer(i8_) :: pos_start, pos_end
     integer(i8_) :: nbytes_written, nbytes_expected
+    character(len=21) :: txt1,txt2,txt3,txt4
 
     error_flag = no_error
 
@@ -1029,8 +1196,8 @@ contains
        call Write_MPH_to_KVT(AuxClimData%MPH,fileunit,error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
-       print *,"ERROR in Write_AuxClim_DataStructure:"
-       print *,"the pointer AuxClim%MPH seems not associated !!!"
+       call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                   "the pointer AuxClim%MPH seems not associated !!!")
        error_flag = error_writing_file
        return
     END IF
@@ -1040,8 +1207,8 @@ contains
        call Write_AuxClim_SPH_to_KVT(AuxClimData%SPH,fileunit,error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
-       print *,"ERROR in Write_AuxClim_DataStructure:"
-       print *,"the pointer AuxClim%SPH seems not associated !!!"
+       call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                   "the pointer AuxClim%SPH seems not associated !!!")
        error_flag = error_writing_file
        return
     END IF
@@ -1051,8 +1218,8 @@ contains
 
        call GetFilePointer(fileunit,pos_start,error_flag)
        IF (error_flag .ne. no_error) return
-       !inquire(unit=fileunit,nextrec=pos_start)
-       print *,'WriteAuxClimtoBinaryFile: writing AuxClim_DS'
+
+       call logmsg(log_debug,'WriteAuxClimtoBinaryFile: writing AuxClim_DS')
 
        call Write_AuxClim_DS(fileunit,AuxClimData%AuxClim_DS,error_flag)
        IF (error_flag .ne. no_error) return
@@ -1065,24 +1232,172 @@ contains
        nbytes_expected = GetByteSize_AuxClim_DS(AuxClimData%AuxClim_DS)
 
        IF (nbytes_written .ne. nbytes_expected) THEN
-          print *,"ERROR in Write_AuxClim_DataStructure:"
-          print *,"pos_start       = ",pos_start
-          print *,"pos_end         = ",pos_end
-          print *,"nbytes_written  = ",nbytes_written
-          print *,"nbytes_expected = ",nbytes_expected
-          print *,"something went wrong when writing the AuxClim_DS to the"
-          print *,"binary file, probably a programming error ..."
+          write(txt1,*,err=996) pos_start
+          write(txt2,*,err=997) pos_end
+          write(txt3,*,err=998) nbytes_written
+          write(txt4,*,err=999) nbytes_expected
+          call logmsg(log_error,&
+                      "ERROR in Write_AuxClim_DataStructure:"//&
+                      " pos_start = "//trim(adjustl(txt1))//&
+                      " pos_end = "//trim(adjustl(txt2))//&
+                      " nbytes_written = "//trim(adjustl(txt3))//&
+                      " nbytes_expected = "//trim(adjustl(txt4))//&
+                      "; something went wrong when writing the AuxClim_DS"//&
+                      " to the binary file, probably a programming error ...")
           error_flag = error_programming
           return
        END IF
     ELSE
-       print *,"ERROR in Write_AuxClim_DataStructure:"
-       print *,"the pointer AuxClim%AuxClim_DS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                   "the pointer AuxClim%AuxClim_DS seems not associated !!!")
        error_flag = error_writing_file
        return
     END IF
 
+    return
+
+996 call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                "could not convert pos_start to a string")
+    error_flag = error_writing_file
+    return
+
+997 call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                "could not convert pos_end to a string")
+    error_flag = error_writing_file
+    return
+
+998 call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                "could not convert nbytes_written to a string")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in Write_AuxClim_DataStructure: "//&
+                "could not convert nbytes_expected to a string")
+    error_flag = error_writing_file
+    return
+
   end subroutine Write_AuxClim_DataStructure
+    !  #]
+  subroutine Read_AuxClim_DataStructure(fileunit,AuxClimData,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(AuxClim_DataType),             intent(out) :: AuxClimData
+    integer,                            intent(out) :: error_flag
+
+    ! local variables
+    integer :: AllocStatus
+    integer(i8_) :: pos_start, pos_end
+    integer(i8_) :: nbytes_read, nbytes_expected
+    character(len=21) :: txt1,txt2,txt3,txt4
+
+    error_flag = no_error
+
+    ! read AuxClim MPH
+    IF (associated(AuxClimData%MPH)) THEN
+       ! assume the values are already read from the XML file
+       ! so read and compare them but don't fill them again
+       call Read_MPH_from_KVT(AuxClimData%MPH,fileunit,error_flag,&
+                              Compare=.true.)
+       IF (error_flag .ne. no_error) return       
+    ELSE
+       allocate(AuxClimData%MPH,STAT=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          call logmsg(log_error,"Allocation failure in "//&
+                      "subroutine Read_AuxClim_DataStructure")
+          error_flag = error_allocate
+          return       
+       end if
+       call Read_MPH_from_KVT(AuxClimData%MPH,fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! 3. read AuxClim SPH
+    IF (associated(AuxClimData%SPH)) THEN
+       call Read_AuxClim_SPH_from_KVT(AuxClimData%SPH,fileunit,&
+                                     error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) return
+    ELSE
+       allocate(AuxClimData%SPH,STAT=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          call logmsg(log_error,"Allocation failure in "//&
+                      "subroutine Read_AuxClim_DataStructure")
+          error_flag = error_allocate
+          return       
+       end if
+       call Read_AuxClim_SPH_from_KVT(AuxClimData%SPH,fileunit,&
+                                      error_flag)
+       IF (error_flag .ne. no_error) return       
+    END IF
+
+    ! read AuxClim DS
+    IF (associated(AuxClimData%AuxClim_DS)) THEN
+       call logmsg(log_error,"ERROR in Read_AuxClim_DataStructure: "//&
+                   "the pointer AuxClim%AuxClim_DS should not be associated"//&
+                   "when new data should be laoded from file !!!")
+       error_flag = error_reading_file
+       return
+    END IF
+
+    allocate(AuxClimData%AuxClim_DS,STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,"Allocation failure in "//&
+                   "subroutine Read_AuxClim_DataStructure")
+       error_flag = error_allocate
+       return       
+    end if
+
+    call GetFilePointer(fileunit,pos_start,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Read_AuxClim_DS(fileunit,AuxClimData%AuxClim_DS,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call GetFilePointer(fileunit,pos_end,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    nbytes_read     = pos_end-pos_start
+    nbytes_expected = GetByteSize_AuxClim_DS(AuxClimData%AuxClim_DS)
+
+    IF (nbytes_read .ne. nbytes_expected) THEN
+       write(txt1,*,err=996) pos_start
+       write(txt2,*,err=997) pos_end
+       write(txt3,*,err=998) nbytes_read
+       write(txt4,*,err=999) nbytes_expected
+       call logmsg(log_error,&
+                   "ERROR in Read_AuxClim_DataStructure:"//&
+                   " pos_start = "//trim(adjustl(txt1))//&
+                   " pos_end = "//trim(adjustl(txt2))//&
+                   " nbytes_read = "//trim(adjustl(txt3))//&
+                   " nbytes_expected = "//trim(adjustl(txt4))//&
+                   "; something went wrong when reading the AuxClim_DS"//&
+                   " from the binary file, probably a programming error ...")
+       error_flag = error_programming
+       return
+    END IF
+
+    return
+
+996 call logmsg(log_error,"ERROR in Read_AuxClim_DataStructure: "//&
+                "could not convert pos_start to a string")
+    error_flag = error_writing_file
+    return
+
+997 call logmsg(log_error,"ERROR in Read_AuxClim_DataStructure: "//&
+                "could not convert pos_end to a string")
+    error_flag = error_writing_file
+    return
+
+998 call logmsg(log_error,"ERROR in Read_AuxClim_DataStructure: "//&
+                "could not convert nbytes_read to a string")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in Read_AuxClim_DataStructure: "//&
+                "could not convert nbytes_expected to a string")
+    error_flag = error_writing_file
+    return
+
+  end subroutine Read_AuxClim_DataStructure
     !  #]
   subroutine Print_AuxClim_DataStructure(AuxClimData,prefix,PrintAll,&
                                          error_flag)
@@ -1142,12 +1457,13 @@ contains
     integer(IntAs)     :: i_dt, i_lat, i_lon, i_alt, timestep_months
     real(r8_)          :: latstep, lonstep
     real(r8_)          :: lat1, lon1, lat2, lon2
+    character(len=maxlen_DateTime_KVT) :: startdt, enddt
 
     error_flag = no_error
 
     IF (.not. associated(AuxClim%AuxClim_DS)) THEN
-       print *,"ERROR in Construct_Test_Climatology:"
-       print *,"pointer AuxClim%AuxClim_DS seems not associated"
+       call logmsg(log_error,"ERROR in Construct_Test_Climatology: "//&
+                   "pointer AuxClim%AuxClim_DS seems not associated")
        error_flag = error_programming
        return
     END IF
@@ -1164,14 +1480,20 @@ contains
           call SetDateTime(AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%EndDateTime,&
                            2001,1,1,0,0,0.0_r8_)
        END IF
-       print *,"i_dt, timestep_months = ",i_dt,timestep_months
+
+       startdt = Construct_KVT_DateTime(&
+                    AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%StartDateTime)
+       enddt   = Construct_KVT_DateTime(&
+                    AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%EndDateTime)
+
+       call logmsg(log_debug,"filling datastructure for StartDateTime="//&
+                   startdt//" and EndDateTime="//enddt)
+       
        latstep = 180./AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%&
                               Num_Latitude_Ranges
        DO i_lat=1,AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%Num_Latitude_Ranges
           lat1 = -90._r8_ + latstep*(i_lat-1)
           lat2 = -90._r8_ + latstep* i_lat
-          !print *,"i_lat,lat1,lat2 = ",i_lat,lat1,lat2
-          !print *,"int(lat1*1.e6,IntAl) = ",int(lat1*1.e6,IntAl)
           AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%&
                ClimLonAlt(i_lat)%StartLatitude = int(lat1*1.e6,IntAl)
           AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%&
@@ -1182,7 +1504,6 @@ contains
                ClimLonAlt(i_lat)%Num_Longitude_Ranges
              lon1 = -180._r8_ + lonstep*(i_lon-1)
              lon2 = -180._r8_ + lonstep* i_lon
-             !print *,"i_lon,lon1,lon2 = ",i_lon,lon1,lon2
              AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%ClimLonAlt(i_lat)%&
                   ClimAlt(i_lon)%StartLongitude = int(lon1*1.e6,IntAl)
              AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%ClimLonAlt(i_lat)%&
@@ -1219,8 +1540,9 @@ contains
                    ClimData%S             = int(30.*1.e3,IntAl)
                    ClimData%S_stdev       = int(10.*1.e3,IntAl)
                 case default
-                   print *,"Error: only 4 altitude layers are defined"
-                   print *,"by gert-Jan in his first climatology ..."
+                   call logmsg(log_error,&
+                               "Error: only 4 altitude layers are defined "//&
+                               "by gert-Jan in his first climatology ...")
                    error_flag = error_programming
                    return
                 end select

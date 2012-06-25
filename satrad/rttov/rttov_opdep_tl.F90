@@ -181,6 +181,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_TL',0_jpim,ZHOOK_HANDLE)
              & coef%watervapour(lev,chan,15) * predictors_tl % watervapour(15,lev,prof)
            opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + t1 + t2
         End Do
+     ElseIf(coef % nwater ==12)then
+        Do lev=1,nlevels
+           t1= &
+             & coef%watervapour(lev,chan,1) * predictors_tl % watervapour(1,lev,prof) + &
+             & coef%watervapour(lev,chan,2) * predictors_tl % watervapour(2,lev,prof) + &
+             & coef%watervapour(lev,chan,3) * predictors_tl % watervapour(3,lev,prof) + &
+             & coef%watervapour(lev,chan,4) * predictors_tl % watervapour(4,lev,prof) + &
+             & coef%watervapour(lev,chan,5) * predictors_tl % watervapour(5,lev,prof) + &
+             & coef%watervapour(lev,chan,6) * predictors_tl % watervapour(6,lev,prof) + &
+             & coef%watervapour(lev,chan,7) * predictors_tl % watervapour(7,lev,prof)
+           t2= &
+             & coef%watervapour(lev,chan,8) * predictors_tl % watervapour(8,lev,prof) + &
+             & coef%watervapour(lev,chan,9) * predictors_tl % watervapour(9,lev,prof) + &
+             & coef%watervapour(lev,chan,10) * predictors_tl % watervapour(10,lev,prof) + &
+             & coef%watervapour(lev,chan,11) * predictors_tl % watervapour(11,lev,prof) + &
+             & coef%watervapour(lev,chan,12) * predictors_tl % watervapour(12,lev,prof) 
+           opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + t1 + t2
+        End Do
      Else
         Do ii=1,coef % nwater
           Do lev=1,nlevels
@@ -234,12 +252,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_TL',0_jpim,ZHOOK_HANDLE)
      Do j = 1,  nchannels
         chan = channels(j)
         prof = lprofiles(j)
+        If ( coef%nwvcont == 4)Then
+          Do lev=1,nlevels
+           opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + &
+             & coef%wvcont(lev,chan,1) * predictors_tl % wvcont(1,lev,prof) + &
+             & coef%wvcont(lev,chan,2) * predictors_tl % wvcont(2,lev,prof) + &
+             & coef%wvcont(lev,chan,3) * predictors_tl % wvcont(3,lev,prof) + &
+             & coef%wvcont(lev,chan,4) * predictors_tl % wvcont(4,lev,prof)
+          End Do
+        Else
         Do ii=1,coef % nwvcont
           Do lev=1,nlevels
            opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + &
                   & coef%wvcont(lev,chan,ii) * predictors_tl % wvcont(ii,lev,prof)  
           End Do
         End Do
+        Endif
      End Do
   End If
 

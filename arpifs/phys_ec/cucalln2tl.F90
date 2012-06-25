@@ -1,6 +1,6 @@
 SUBROUTINE CUCALLN2TL &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND, LDRAIN, &
+ & KSTEP,    KSTART,   LDLAND, LDRAIN1D, &
  & PTSPHY,&
  & PTM15,    PQM15,    PUM15,    PVM15,&
  & PVERVEL5, PQHFL5,   PAHFS5,   psstru5,&
@@ -183,6 +183,7 @@ SUBROUTINE CUCALLN2TL &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
 !        P. Lopez      11-01-2007  Removed switch LPHYLIN
+!        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
 
 !-------------------------------------------------------------------------
 
@@ -214,7 +215,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM15(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM15(KLON,KLEV) 
@@ -414,7 +415,7 @@ ENDDO
 
 CALL CUMASTRN2TL &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D, PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,&
  & PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5,&
  & PSSTRU5,  PSSTRV5,&
@@ -443,7 +444,7 @@ CALL CUMASTRN2TL &
 
 !----------------------------------------------------------------------
 
-LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN1D
 
 if (LLTEST) then
 !-----------------------------------------------------------------------

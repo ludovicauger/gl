@@ -279,11 +279,13 @@ WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(' ')
 
 !*    Initialize Jb parameters
+CALL GSTATS(1934,1)
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
 ! Dirty fix! 
 IF (NCONF /= 201) THEN
   CALL SUJB
 ENDIF
+CALL GSTATS(1934,0)
 
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE

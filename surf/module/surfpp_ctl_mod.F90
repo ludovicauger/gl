@@ -13,7 +13,7 @@ SUBROUTINE SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PGUST, PZIDLWV &
+ & , PGUST &
 ! output DDH
  & , PDHTLS &
  & )
@@ -24,6 +24,7 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOS_EXC   ,ONLY : LEOCWA, LEOCCO
 USE YOS_CST   ,ONLY : RLSTT, RD, RETV
 USE YOS_EXC   ,ONLY : REPUST
+USE YOS_FLAKE ,ONLY : LEFLAKE
 
 USE SPPCFL_MOD
 USE SPPGUST_MOD
@@ -48,6 +49,7 @@ USE VOSKIN_MOD
 !  REVISION HISTORY:
 !    05-01-2006    T. Stockdale   ocean surface currents
 !    A. Beljaars      ECMWF Feb 2006  Revised gust to accomodate stochastic physics
+!    E. Dutra/G. Balsamo    May 2008  Add lake tile
 
 !  INTERFACE: 
 
@@ -116,8 +118,6 @@ USE VOSKIN_MOD
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
 !      PGUST     :  GUST AT 10 M                                     m/s
-!      PZIDLWV   :  Zi/L used for gustiness in wave model         -
-!                  (NOTE: Positive values of Zi/L are set to ZERO)
 !      PDHTLS    :  Diagnostic array for tiles (see module yomcdh)
 !                      (Wm-2 for energy fluxes, kg/(m2s) for water fluxes)
 
@@ -192,7 +192,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
 
 ! Local variables
@@ -249,7 +248,10 @@ DO JL=KIDIA,KFDIA
    & +PFRTI(JL,4)*PAHFLTI(JL,4)&
    & +PFRTI(JL,6)*PAHFLTI(JL,6)&
    & +PFRTI(JL,7)*(PAHFLTI(JL,7)-RLSTT*PEVAPSNW(JL))&
-   & +PFRTI(JL,8)*PAHFLTI(JL,8)  
+   & +PFRTI(JL,8)*PAHFLTI(JL,8) 
+  IF (LEFLAKE) THEN
+    PAHFLEV(JL)=PAHFLEV(JL)+PFRTI(JL,9)*PAHFLTI(JL,9)     
+  ENDIF
   PAHFLSB(JL)=PFRTI(JL,2)*PAHFLTI(JL,2)+PFRTI(JL,5)*PAHFLTI(JL,5)&
    & +PFRTI(JL,7)*RLSTT*PEVAPSNW(JL)  
   PFWSB(JL) = PFRTI(JL,5)*PEVAPTI(JL,5)&
@@ -275,7 +277,7 @@ CALL SPPCFL(KIDIA,KFDIA,KLON &
 
 CALL SPPGUST(KIDIA,KFDIA,KLON &
  & , PZ0M, PBUOM, ZUSTAR, PU10M, PV10M &
- & , PGUST, PZIDLWV )
+ & , PGUST )
 
 !         4. SKIN LAYER 
 !            ---- -----

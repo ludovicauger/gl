@@ -94,6 +94,8 @@ SUBROUTINE RADINATL &
 !                                            aerosols as in radina
 !                   2000-11-21 M.Janiskova - safety checks modified
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                   2008-03-18 M.Janiskova - commenting the computation
+!                                            of diagnostic quantities
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +115,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE
 LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD5(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP5(KLON,NSW) 
@@ -142,8 +144,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTD5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSO5(KLON,KLEV+1) 
 REAL(KIND=JPRB)                  :: PEMIT5(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH5(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTRSO5(KLON,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCEMTR5(KLON,2) 
+REAL(KIND=JPRB)                  :: PCTRSO5(KLON,2) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCEMTR5(KLON,2) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
@@ -168,8 +170,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTD(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSO(KLON,KLEV+1) 
 REAL(KIND=JPRB)                  :: PEMIT(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTRSO(KLON,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCEMTR(KLON,2) 
+REAL(KIND=JPRB)                  :: PCTRSO(KLON,2) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCEMTR(KLON,2) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON) 
 !-----------------------------------------------------------------------
 
@@ -393,7 +395,7 @@ ENDIF
 !*         5.      CALL TO ACTUAL RADIATION SCHEME (Tangent linear)
 
 CALL RADLSWTL &
- & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER,&
+ & ( KIDIA , KFDIA , KLON , KLEV ,  KMODE , NAER,&
  & ZRII05,&
  & ZQAER5, PALBD5, PALBP5, PAPRS5, PAPRSF5,&
  & PCCNL5, PCCNO5,&
@@ -401,13 +403,13 @@ CALL RADLSWTL &
  & PSLM5 , ZAMU05,&
  & ZQ5   , ZQIWP5, ZQLWP5, ZQS5  , PQRAIN5, PRAINT5,&
  & PTH5  , PT5   , PTS5,&
- & PEMIT5, ZFRTHC5, ZFRTH5, ZFRSOC5, ZFRSO5, ZFRSOD5,&
+ & ZFRTHC5, ZFRTH5, ZFRSOC5, ZFRSO5, ZFRSOD5,&
  & ZQAER , PALBD , PALBP , PAPRS  , PAPRSF,&
  & PCCNL , PCCNO,&
  & PCCO2 , ZCLFR , PDP   , PEMIR  , PEMIW  , ZQOZ,&
  & ZQ    , ZQIWP , ZQLWP , ZQS    , PQRAIN , PRAINT,&
  & PTH   , PT    , PTS,&
- & PEMIT , ZFRTHC, ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
+ & ZFRTHC, ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
  & )   
 
 !     ------------------------------------------------------------------
@@ -430,17 +432,18 @@ DO JL=KIDIA,KFDIA
   PTRSOD5(JL)=ZFRSOD5(JL)/(ZRII05*ZAMU05(JL))
 ENDDO
 
-DO JL=KIDIA,KFDIA
-  PCTRSO (JL,1) =ZFRSOC (JL,1)/(ZRII05*ZAMU05(JL))
-  PCTRSO5(JL,1) =ZFRSOC5(JL,1)/(ZRII05*ZAMU05(JL))
-  PCTRSO (JL,2) =ZFRSOC (JL,KLEV+1)/(ZRII05*ZAMU05(JL))
-  PCTRSO5(JL,2) =ZFRSOC5(JL,KLEV+1)/(ZRII05*ZAMU05(JL))
+! diagnostic clear sky quantities
+!DO JL=KIDIA,KFDIA
+!  PCTRSO (JL,1) =ZFRSOC (JL,1)/(ZRII05*ZAMU05(JL))
+!  PCTRSO5(JL,1) =ZFRSOC5(JL,1)/(ZRII05*ZAMU05(JL))
+!  PCTRSO (JL,2) =ZFRSOC (JL,KLEV+1)/(ZRII05*ZAMU05(JL))
+!  PCTRSO5(JL,2) =ZFRSOC5(JL,KLEV+1)/(ZRII05*ZAMU05(JL))
 
-  PCEMTR (JL,1)=ZFRTHC (JL,     1)
-  PCEMTR5(JL,1)=ZFRTHC5(JL,     1)
-  PCEMTR (JL,2)=ZFRTHC (JL,KLEV+1)
-  PCEMTR5(JL,2)=ZFRTHC5(JL,KLEV+1)
-ENDDO
+!  PCEMTR (JL,1)=ZFRTHC (JL,     1)
+!  PCEMTR5(JL,1)=ZFRTHC5(JL,     1)
+!  PCEMTR (JL,2)=ZFRTHC (JL,KLEV+1)
+!  PCEMTR5(JL,2)=ZFRTHC5(JL,KLEV+1)
+!ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -35,9 +35,16 @@ module DirectBinaryIO
   !    09-Apr-2007  J. de Kloe added some debugging code in 
   !                            read_logical1_from_bin_file()
   !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
-  !
+  !    12-Mar-2008  J. de Kloe added standalone_version switch to
+  !                            init and close subroutines
+  !    11-Jun-2008  J. de Kloe added a subroutine RetrieveFileName and
+  !                            a function GetFileSize that can handle the
+  !                            generic fileunit type
+  !    11-Jun-2008  J. de Kloe enable setting of the BufferSize in 
+  !                            OpenDirectBinaryFile()
   !  #]
   !  #[ Modules used:
+
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -48,8 +55,10 @@ module DirectBinaryIO
                       nbytes_i8_, nbytes_r4_, nbytes_r8_, &
                       check_variable_sizes
 
-  USE Buffering, only: BufferedFile_type, InitBuffering, OpenBufferedFile,&
-                       CloseBufferedFile, ReadBytesBuffered,&
+  USE Buffering, only: BufferedFile_type, &
+                       InitBuffering, CloseBuffering, &
+                       OpenBufferedFile, CloseBufferedFile, &
+                       ReadBytesBuffered,&
                        ReadNextBytesBuffered, WriteNextBytesBuffered,&
                        GetFilePointer_Buff     => GetFilePointer, &
                        SetFilePointer_Buff     => SetFilePointer, &
@@ -65,7 +74,7 @@ module DirectBinaryIO
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
-  
+
   implicit none
 
   ! we use direct access only to circumvent the 4/8 byte head/tail that
@@ -104,6 +113,7 @@ module DirectBinaryIO
   integer, parameter :: DefaultByteOrder = 0
   integer, parameter :: LittleEndian     = 1
   integer, parameter :: BigEndian        = 2
+
   !  #]
   !  #[ interfaces for overloading functions
   INTERFACE OpenDirectBinaryFile
@@ -129,6 +139,11 @@ module DirectBinaryIO
                       AdvanceFilePointer_unBuff, & ! old direct type
                       AdvanceFilePointer_gen       ! new generic type
   END INTERFACE
+  INTERFACE write_int1_to_bin_file
+     module procedure write_int1_to_buffbin_file,   & ! old buffered type
+                      write_int1_to_unbuffbin_file, & ! old direct type
+                      write_int1_to_genbin_file       ! new generic type
+  END INTERFACE
   INTERFACE write_int2_to_bin_file
      module procedure write_int2_to_buffbin_file,   & ! old buffered type
                       write_int2_to_unbuffbin_file, & ! old direct type
@@ -144,8 +159,12 @@ module DirectBinaryIO
                       write_int8_to_unbuffbin_file, & ! old direct type
                       write_int8_to_genbin_file       ! new generic type
   END INTERFACE
+  INTERFACE write_uns_int1_to_bin_file
+     module procedure write_uns_int1_to_buffbin_file,  & ! old buffered type
+                      write_uns_int1_to_unbuffbinfile, & ! old direct type
+                      write_uns_int1_to_genbin_file      ! new generic type
+  END INTERFACE
   INTERFACE write_uns_int2_to_bin_file
-     !                1234567890123456789012345678901
      module procedure write_uns_int2_to_buffbin_file,  & ! old buffered type
                       write_uns_int2_to_unbuffbinfile, & ! old direct type
                       write_uns_int2_to_genbin_file      ! new generic type
@@ -155,6 +174,41 @@ module DirectBinaryIO
                       write_uns_int4_to_unbuffbinfile, & ! old direct type
                       write_uns_int4_to_genbin_file      ! new generic type
   END INTERFACE
+  INTERFACE read_int1_from_bin_file
+     module procedure read_int1_from_buffbin_file,   & ! old buffered type
+                      read_int1_from_unbuffbin_file, & ! old direct type
+                      read_int1_from_genbin_file       ! new generic type
+  END INTERFACE
+  INTERFACE read_int2_from_bin_file
+     module procedure read_int2_from_buffbin_file,   & ! old buffered type
+                      read_int2_from_unbuffbin_file, & ! old direct type
+                      read_int2_from_genbin_file       ! new generic type
+  END INTERFACE
+  INTERFACE read_int4_from_bin_file
+     module procedure read_int4_from_buffbin_file,   & ! old buffered type
+                      read_int4_from_unbuffbin_file, & ! old direct type
+                      read_int4_from_genbin_file       ! new generic type
+  END INTERFACE
+  INTERFACE read_int8_from_bin_file
+     module procedure read_int8_from_buffbin_file,   & ! old buffered type
+                      read_int8_from_unbuffbin_file, & ! old direct type
+                      read_int8_from_genbin_file       ! new generic type
+  END INTERFACE
+  INTERFACE read_uns_int1_from_bin_file
+     module procedure read_uns_int1_from_buffbin_file,  & ! old buffered type
+                      read_uns_int1_frm_unbuffbinfile, & ! old direct type
+                      read_uns_int1_from_genbin_file      ! new generic type
+  END INTERFACE
+  INTERFACE read_uns_int2_from_bin_file
+     module procedure read_uns_int2_from_buffbin_file,  & ! old buffered type
+                      read_uns_int2_frm_unbuffbinfile, & ! old direct type
+                      read_uns_int2_from_genbin_file      ! new generic type
+  END INTERFACE
+  INTERFACE read_uns_int4_from_bin_file
+     module procedure read_uns_int4_from_buffbin_file,  & ! old buffered type
+                      read_uns_int4_frm_unbuffbinfile, & ! old direct type
+                      read_uns_int4_from_genbin_file      ! new generic type
+  END INTERFACE
   !  #]
   !  #[ Module interface
   ! keep the following routines private to this module
@@ -163,11 +217,11 @@ module DirectBinaryIO
   !  #]
 contains
   !----------------------------------------------------
-  subroutine Init_DirectBinaryIO_module(error_flag, FileByteOrder, &
-                                        ChoosenVerbosity)
+  subroutine Init_DirectBinaryIO_module(FileByteOrder, standalone_version,&
+                                        error_flag, ChoosenVerbosity)
     !  #[
-
     integer,           intent(in)  :: FileByteOrder ! Little or BigEndian
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -184,9 +238,8 @@ contains
             ModuleName="DirectBinaryIO")
     END IF
 
-    ! this only sets the verbosity setting, so it doesn't do any harm
-    ! if buffering is not used
-    call InitBuffering!(ChoosenVerbosity=VerbosityReport)       
+    ! inside the mpi system is inititalised (if needed)
+    call InitBuffering(standalone_version,error_flag)
 
     ! check if the variable types have the number of bytes that we expect
     ! Some compilers use words in stead of bytes as default recordlength
@@ -285,21 +338,32 @@ contains
 
   end subroutine Init_DirectBinaryIO_module
     !  #]
+  subroutine Close_DirectBinaryIO_module(standalone_version,error_flag)
+    !  #[
+    logical, intent(in)  :: standalone_version
+    integer, intent(out) :: error_flag
+
+    ! inside the mpi system is closed if needed
+    call CloseBuffering(standalone_version,error_flag)
+
+  end subroutine Close_DirectBinaryIO_module
+    !  #]
   !----------------------------------------------------
   !  open/close routines
   !----------------------------------------------------
   subroutine OpenDirectBinaryFile_gen(filename,action,fileunit,&
-                                      error_flag,UseBuffering)
+                                      error_flag,UseBuffering,BufferSize)
     !  #[
-    character(len=*), intent(in)  :: filename
-    character(len=*), intent(in)  :: action   ! can be: read/write
+    character(len=*),  intent(in)  :: filename
+    character(len=*),  intent(in)  :: action   ! can be: read/write
     TYPE(DirectBinaryIO_fileunit_type), intent(out)  :: fileunit
-    integer,          intent(out) :: error_flag
-    ! use buffering or not ?
-    logical,          optional    :: UseBuffering
+    integer,           intent(out) :: error_flag
+    ! use buffering or not ? and how large should the buffer be?
+    logical, optional, intent(in)  :: UseBuffering
+    integer, optional, intent(in)  :: BufferSize
 
     ! local variables
-    integer :: AllocStatus
+    integer :: AllocStatus, BufferSize_to_use
 
     error_flag = no_error
 
@@ -325,8 +389,11 @@ contains
           error_flag = error_allocate
           return
        END IF
+
+       BufferSize_to_use = 5000
+       if (present(BufferSize)) BufferSize_to_use = BufferSize
        call OpenBufferedFile(fileunit%buffered_fileunit,filename,action,&
-                             error_flag, BufferSize=5000)
+                             error_flag, BufferSize=BufferSize_to_use)
        IF (error_flag .ne. no_error) return
     ELSE
        print *,"Opening unbuffered file: ",trim(filename)
@@ -466,6 +533,22 @@ contains
 
   end subroutine Init_DirectBinaryIO_fileunit
     !  #]
+  subroutine write_int1_to_genbin_file(fileunit,value,error_flag)
+    !  #[
+
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i1_),                       intent(in)  :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call write_int1_to_buffbin_file(fileunit%buffered_fileunit,&
+                                       value,error_flag)
+    ELSE
+       call write_int1_to_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine write_int1_to_genbin_file
+    !  #]
   subroutine write_int2_to_genbin_file(fileunit,value,error_flag)
     !  #[
 
@@ -481,7 +564,6 @@ contains
     END IF
 
   end subroutine write_int2_to_genbin_file
-
     !  #]
   subroutine write_int4_to_genbin_file(fileunit,value,error_flag)
     !  #[
@@ -528,6 +610,21 @@ contains
 
   end subroutine write_uns_int2_to_genbin_file
     !  #]
+  subroutine write_uns_int1_to_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i2_),                       intent(in)  :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call write_uns_int1_to_buffbin_file(fileunit%buffered_fileunit,&
+                                           value,error_flag)
+    ELSE
+       call write_uns_int1_to_unbuffbinfile(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine write_uns_int1_to_genbin_file
+    !  #]
   subroutine write_uns_int4_to_genbin_file(fileunit,value,error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
@@ -542,6 +639,115 @@ contains
     END IF
 
   end subroutine write_uns_int4_to_genbin_file
+    !  #]
+  subroutine read_int1_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i1_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_int1_from_buffbin_file(fileunit%buffered_fileunit,&
+                                        value,error_flag)
+    ELSE
+       call read_int1_from_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_int1_from_genbin_file
+    !  #]
+  subroutine read_int2_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i2_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_int2_from_buffbin_file(fileunit%buffered_fileunit,&
+                                        value,error_flag)
+    ELSE
+       call read_int2_from_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_int2_from_genbin_file
+    !  #]
+  subroutine read_int4_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i4_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_int4_from_buffbin_file(fileunit%buffered_fileunit,&
+                                        value,error_flag)
+    ELSE
+       call read_int4_from_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_int4_from_genbin_file
+    !  #]
+  subroutine read_int8_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i8_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_int8_from_buffbin_file(fileunit%buffered_fileunit,&
+                                        value,error_flag)
+    ELSE
+       call read_int8_from_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_int8_from_genbin_file
+    !  #]
+  subroutine read_uns_int1_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i2_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_uns_int1_from_buffbin_file(fileunit%buffered_fileunit,&
+                                            value,error_flag)
+    ELSE
+       !    1234567890123456789012345678901
+       call read_uns_int1_frm_unbuffbinfile(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_uns_int1_from_genbin_file
+    !  #]
+  subroutine read_uns_int2_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i4_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_uns_int2_from_buffbin_file(fileunit%buffered_fileunit,&
+                                            value,error_flag)
+    ELSE
+       !    1234567890123456789012345678901
+       call read_uns_int2_frm_unbuffbinfile(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_uns_int2_from_genbin_file
+    !  #]
+  subroutine read_uns_int4_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer(i8_),                       intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_uns_int4_from_buffbin_file(fileunit%buffered_fileunit,&
+                                            value,error_flag)
+    ELSE
+       call read_uns_int4_frm_unbuffbinfile(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_uns_int4_from_genbin_file
     !  #]
   subroutine GetFilePointer_gen(fileunit,position,error_flag)
     !  #[
@@ -588,6 +794,40 @@ contains
   end subroutine AdvanceFilePointer_gen
     !  #]
   !----------------------------------------------------
+  !  a wrapper around get_filesize()
+  !----------------------------------------------------
+  function GetFileSize(fileunit) result(size)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer                                         :: size     ! result
+
+    IF (fileunit%use_buffering) THEN
+       size = fileunit%buffered_fileunit%filesize
+    ELSE
+       size = get_filesize(fileunit%fileunit)
+    END IF
+    
+  end function GetFileSize
+    !  #]
+  function RetrieveFileName(fileunit) result(filename)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    character(len=256)                              :: filename ! result
+
+    ! local variable
+    logical                    :: nmd
+
+    filename(:) = ' '
+    IF (fileunit%use_buffering) THEN
+       filename = fileunit%buffered_fileunit%filename
+    ELSE
+       inquire(unit=fileunit%fileunit,named=nmd)
+       if (nmd) inquire(unit=fileunit%fileunit,name=filename)
+    END IF
+
+  end function RetrieveFileName
+    !  #]
+  !----------------------------------------------------
   !  buffered routines
   !----------------------------------------------------
   subroutine OpenBuffDirectBinaryFile(filename,action,BufferedFile,error_flag,&
@@ -630,6 +870,41 @@ contains
   end subroutine CloseBuffDirectBinaryFile
     !  #]
 
+  subroutine read_int1_from_buffbin_file(BufferedFile,value,error_flag)
+    !  #[ read a 1 byte signed integer
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer(i1_),            intent(out) :: value
+    integer,                 intent(out) :: error_flag
+
+    ! local variables
+    character(len=1), dimension(16)  :: byte_array
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_int1_from_buffbin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    call ReadNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                               byte_array(1:nbytes_i1_),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! convert the sequence of bytes stored in a chararray to 
+    ! a numerical value
+    ! (this only swaps the data-type and copies no data ! )
+    value = transfer(byte_array(1:nbytes_i1_),value)
+
+    !print *,"read: value = ",value
+
+    return
+
+  end subroutine read_int1_from_buffbin_file
+    !  #]
   subroutine read_int2_from_buffbin_file(BufferedFile,value,error_flag)
     !  #[ read a 2 byte signed integer
     TYPE(BufferedFile_type), pointer     :: BufferedFile
@@ -774,6 +1049,42 @@ contains
 
   end subroutine read_int8_from_buffbin_file
     !  #]
+  subroutine read_uns_int1_from_buffbin_file(BufferedFile,value,error_flag)
+    !  #[ read a 1 byte unsigned integer
+    ! WARNING: an unsigned integer of 1 byte CANNOT be represented 
+    !          in a standard 1 byte fortran integer variable,
+    !          therefore an 2 byte integer is used for the result
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer(i2_),            intent(out) :: value
+    integer,                 intent(out) :: error_flag
+
+    ! local variables
+    integer(i1_)       :: tmp_value
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_uns_int1_from_buffbin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the integer as if it where a signed integer
+    call read_int1_from_buffbin_file(BufferedFile,tmp_value,error_flag)
+
+    ! now remove the sign:
+    IF (tmp_value .ge. 0) THEN
+       value = int(tmp_value,i2_)
+    ELSE
+       value = int1_to_unsigned(tmp_value)
+    END IF
+
+    return
+
+  end subroutine read_uns_int1_from_buffbin_file
+    !  #]
   subroutine read_uns_int2_from_buffbin_file(BufferedFile,value,error_flag)
     !  #[ read a 2 byte unsigned integer
     ! WARNING: an unsigned integer of 2 bytes CANNOT be represented 
@@ -897,6 +1208,40 @@ contains
   end subroutine read_real8_from_buffbin_file
     !  #]
 
+  subroutine write_int1_to_buffbin_file(BufferedFile,value,error_flag)
+    !  #[ write a 1 byte signed integer to a buffered file
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer(i1_),            intent(in)  :: value
+    integer,                 intent(out) :: error_flag
+
+    ! local variables
+    character(len=1), dimension(16)  :: byte_array
+    character(len=1) :: transfer_byte_array
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_int1_to_buffbin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! convert the data to a sequence of bytes stored in a string
+    ! (this only swaps the data-type and copies no data ! )
+    transfer_byte_array = transfer(value,transfer_byte_array)
+    byte_array(1:nbytes_i1_) = transfer_byte_array
+
+    ! write the bytes to the output file
+    call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                                byte_array(1:nbytes_i1_),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine write_int1_to_buffbin_file
+    !  #]
   subroutine write_int2_to_buffbin_file(BufferedFile,value,error_flag)
     !  #[ write a 2 byte signed integer to a buffered file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
@@ -1033,6 +1378,66 @@ contains
   end subroutine write_int8_to_buffbin_file
     !  #]
 
+  subroutine write_uns_int1_to_buffbin_file(BufferedFile,value,error_flag)
+    !  #[ write a 1 byte unsigned integer
+    ! WARNING: an unsigned integer of 1 byte CANNOT be represented 
+    !          in a standard 1 byte fortran integer variable,
+    !          therefore an 2 byte integer is used as input
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer(i2_), intent(in)  :: value
+    integer,      intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, j
+    character(len=1), dimension(16)  :: byte_array
+    character(len=1)   :: tmp_byte
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_uns_int1_to_buffbin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! check if we are inside the valid range
+    IF ((value .lt. 0) .or. (value .gt. 256-1)) THEN
+       print *,"ERROR: this value of: ",value," cannot be written"
+       print *,"as a 2 byte unsigned integer, since it is outside the"
+       print *,"valid range for this datatype"
+       error_flag = error_writing_file
+       return
+    END IF
+    
+    ! convert the data to a sequence of bytes stored in a string
+    byte_array(1:2) = transfer(value,byte_array(1:2))
+
+    IF (do_byteswap) THEN
+       ! convert Little<=>Big endian
+       DO i=1,int(nbytes_i2_/2)
+          j=nbytes_i2_+1-i
+          ! swap bytes i and j
+          tmp_byte = byte_array(i)
+          byte_array(i) = byte_array(j)
+          byte_array(j) = tmp_byte
+       END DO
+    END IF
+
+    ! then take only the last byte, which should contain the number
+    ! that we are interested in
+    byte_array(1:1) = byte_array(2:2)
+
+    ! then write these 2 bytes to the output file
+    call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                                byte_array(1:nbytes_i1_),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine write_uns_int1_to_buffbin_file
+    !  #]
   subroutine write_uns_int2_to_buffbin_file(BufferedFile,value,error_flag)
     !  #[ write a 2 byte unsigned integer
     ! WARNING: an unsigned integer of 2 bytes CANNOT be represented 
@@ -1157,7 +1562,7 @@ contains
   !----------------------------------------------------
   !  unbuffered writing routines
   !----------------------------------------------------
-  subroutine write_int1_to_bin_file(fileunit,value,error_flag)
+  subroutine write_int1_to_unbuffbin_file(fileunit,value,error_flag)
     !  #[ write a 1 byte signed integer
     integer,          intent(in)  :: fileunit
     integer(i1_),     intent(in)  :: value
@@ -1214,7 +1619,7 @@ contains
     error_flag = error_writing_file
     return
 
-  end subroutine write_int1_to_bin_file
+  end subroutine write_int1_to_unbuffbin_file
     !  #]
   subroutine write_int2_to_unbuffbin_file(fileunit,value,error_flag)
     !  #[ write a 2 byte signed integer
@@ -1387,7 +1792,7 @@ contains
   end subroutine write_int8_to_unbuffbin_file
     !  #]
 
-  subroutine write_uns_int1_to_bin_file(fileunit,value,error_flag)
+  subroutine write_uns_int1_to_unbuffbinfile(fileunit,value,error_flag)
     !  #[ write a 1 byte unsigned integer
     ! WARNING: an unsigned integer of 1 bytes CANNOT be represented 
     !          in a standard 1 byte fortran integer variable,
@@ -1451,7 +1856,7 @@ contains
     error_flag = error_writing_file
     return
 
-  end subroutine write_uns_int1_to_bin_file
+  end subroutine write_uns_int1_to_unbuffbinfile
     !  #]
   subroutine write_uns_int2_to_unbuffbinfile(fileunit,value,error_flag)
     !  #[ write a 2 byte unsigned integer
@@ -1914,9 +2319,9 @@ contains
     !  #]
 
   !----------------------------------------------------
-  ! reading routines
+  ! unbuffered reading routines
   !----------------------------------------------------
-  subroutine read_int1_from_bin_file(fileunit,value,error_flag)
+  subroutine read_int1_from_unbuffbin_file(fileunit,value,error_flag)
     !  #[ read a 1 byte signed integer
     integer,      intent(in)  :: fileunit
     integer(i1_), intent(out) :: value
@@ -1958,9 +2363,9 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine read_int1_from_bin_file
+  end subroutine read_int1_from_unbuffbin_file
     !  #]
-  subroutine read_int2_from_bin_file(fileunit,value,error_flag)
+  subroutine read_int2_from_unbuffbin_file(fileunit,value,error_flag)
     !  #[ read a 2 byte signed integer
     integer,      intent(in)  :: fileunit
     integer(i2_), intent(out) :: value
@@ -2017,9 +2422,9 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine read_int2_from_bin_file
+  end subroutine read_int2_from_unbuffbin_file
     !  #]
-  subroutine read_int4_from_bin_file(fileunit,value,error_flag)
+  subroutine read_int4_from_unbuffbin_file(fileunit,value,error_flag)
     !  #[ read a 4 byte signed integer
     integer,      intent(in)  :: fileunit
     integer(i4_), intent(out) :: value
@@ -2081,9 +2486,9 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine read_int4_from_bin_file
+  end subroutine read_int4_from_unbuffbin_file
     !  #]
-  subroutine read_int8_from_bin_file(fileunit,value,error_flag)
+  subroutine read_int8_from_unbuffbin_file(fileunit,value,error_flag)
     !  #[ read a 8 byte signed integer
     integer,      intent(in)  :: fileunit
     integer(i8_), intent(out) :: value
@@ -2140,10 +2545,10 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine read_int8_from_bin_file
+  end subroutine read_int8_from_unbuffbin_file
     !  #]
 
-  subroutine read_uns_int1_from_bin_file(fileunit,value,error_flag)
+  subroutine read_uns_int1_frm_unbuffbinfile(fileunit,value,error_flag)
     !  #[ read a 1 byte unsigned integer
 
     ! WARNING: an unsigned integer of 1 bytes CANNOT be represented 
@@ -2178,10 +2583,9 @@ contains
 
     return
 
-  end subroutine read_uns_int1_from_bin_file
-
+  end subroutine read_uns_int1_frm_unbuffbinfile
     !  #]
-  subroutine read_uns_int2_from_bin_file(fileunit,value,error_flag)
+  subroutine read_uns_int2_frm_unbuffbinfile(fileunit,value,error_flag)
     !  #[ read a 2 byte unsigned integer
     ! WARNING: an unsigned integer of 2 bytes CANNOT be represented 
     !          in a standard 2 byte fortran integer variable,
@@ -2215,9 +2619,10 @@ contains
 
     return
 
-  end subroutine read_uns_int2_from_bin_file
+  end subroutine read_uns_int2_frm_unbuffbinfile
     !  #]
-  subroutine read_uns_int4_from_bin_file(fileunit,value,error_flag)
+        !    1234567890123456789012345678901
+  subroutine read_uns_int4_frm_unbuffbinfile(fileunit,value,error_flag)
     !  #[ read a 4 byte unsigned integer
     ! WARNING: an unsigned integer of 4 bytes CANNOT be represented 
     !          in a standard 4 byte fortran integer variable,
@@ -2251,7 +2656,7 @@ contains
 
     return
 
-  end subroutine read_uns_int4_from_bin_file
+  end subroutine read_uns_int4_frm_unbuffbinfile
     !  #]
 
   ! 8 byte unsigned integers cannot be used, because we would need 
@@ -2297,7 +2702,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_int1_from_bin_file(fileunit,values(i),error_flag)
+       call read_int1_from_unbuffbin_file(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2344,7 +2749,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_int2_from_bin_file(fileunit,values(i),error_flag)
+       call read_int2_from_unbuffbin_file(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2391,7 +2796,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_int4_from_bin_file(fileunit,values(i),error_flag)
+       call read_int4_from_unbuffbin_file(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2438,7 +2843,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_int8_from_bin_file(fileunit,values(i),error_flag)
+       call read_int8_from_unbuffbin_file(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2486,7 +2891,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_uns_int1_from_bin_file(fileunit,values(i),error_flag)
+       call read_uns_int1_frm_unbuffbinfile(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2533,7 +2938,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_uns_int2_from_bin_file(fileunit,values(i),error_flag)
+       call read_uns_int2_frm_unbuffbinfile(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -2580,7 +2985,7 @@ contains
     END IF
 
     array_loop: DO i=1,nr_values_to_read
-       call read_uns_int4_from_bin_file(fileunit,values(i),error_flag)
+       call read_uns_int4_frm_unbuffbinfile(fileunit,values(i),error_flag)
        IF (error_flag .ne. no_error) exit array_loop
     END DO array_loop
 
@@ -3028,6 +3433,7 @@ contains
   ! function (for example g95), so before use we convert to a 4byte integer.
   subroutine SetFilePointer_unbuff(fileunit,position,error_flag)
     !  #[
+
     integer,      intent(in)  :: fileunit
     integer(i8_), intent(in)  :: position
     integer,      intent(out) :: error_flag
@@ -3094,6 +3500,7 @@ contains
     return
 
   end subroutine SetFilePointer_unbuff
+
     !  #]
   subroutine GetFilePointer_unbuff(fileunit,position,error_flag)
     !  #[

@@ -1,3 +1,4 @@
+!OPTION! -pvctl noouterunroll -pvctl noouterstrip
 SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 
 !**** *FPMODPREC*  - MODIFY PRECIPITATION FIELDS FOR POST-PROCESSING
@@ -69,6 +70,11 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 !                             of C+I+E (RDISTR_E=1.)
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
+!            "outerunroll" and "outerstrip" manually switched off to prevent
+!            unexpected numerical variations. Note that this workaround may
+!            be irrelevent when the source code of this subroutine is deeply 
+!            re-written.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

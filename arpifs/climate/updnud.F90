@@ -11,7 +11,7 @@ SUBROUTINE UPDNUD(KGP)
 !     ----------
 
 !     CALL UPDNUD(KGP)
-!                   KGP = number of grid-point fields for nudging
+!                   KGP = number of grid-point fields for nudging (IN)
 
 !     METHOD.
 !     -------
@@ -20,13 +20,6 @@ SUBROUTINE UPDNUD(KGP)
 
 !     EXTERNALS.
 !     ----------
-!     UPDCAL
-!     CHIEN
-!     FAITOU
-!     FADIES
-!     FACILE
-!     FAIRME
-!     SUARPIO
 
 !     AUTHORS.
 !     --------
@@ -45,11 +38,13 @@ SUBROUTINE UPDNUD(KGP)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !     A. Alias   30-10-2007 : Bug on setting up XVU[..] fields fixed
 !                             Distribution of Spectral fields : 1 sender / N receivers
+!     K. Yessad 16-04-2009: replace DISSPEC by DISPPEC0 + cleanings
+! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NQUAD     ,NFRHIS
+USE YOMCT0   , ONLY : NQUAD    ,NFRHIS   ,NPRTRW
 USE YOMCST   , ONLY : RDAY
 USE YOMDIM   , ONLY :      NDGLG    ,NDGSAG   ,NDLON    ,&
  & NPROMA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
@@ -72,16 +67,19 @@ USE YOMNUD   , ONLY : NFNUDG   ,LNUDDI   ,&
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD    ,NSTASS
 !USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMSNU   , ONLY : TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   ,TNUDLP  
-
-USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,&
- & NSTRIN   ,NBSETSP  ,&
+USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NSTRIN   ,NBSETSP  ,&
  & NBSETLEV ,NPTRLL  
 USE YOMOP    , ONLY : NAGDIO
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 
+! ----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+
+! ----------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
 REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 REAL(KIND=JPRB) :: ZFIELD(NGPTOT,KGP)
@@ -99,22 +97,26 @@ INTEGER(KIND=JPIM) :: IA0, IAN, IBSET, IDAY, IEND, IFIELD, IFNUDG,&
  & IST, IYEAR, JKGLO, JLEV, JM, JN, JNULCL, &
  & JNUM, JROF, JSTEP, IOPROC, INSPEC
 
-
 LOGICAL :: LLERFA, LLFICP, LLIMST, LLNOMM, LLOP
 
 REAL(KIND=JPRB) ::  ZEPS 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ----------------------------------------------------------------------------
 
 #include "fcttim.h"
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "disgrid.intfb.h"
-#include "disspec.intfb.h"
+#include "disspec0.intfb.h"
 #include "suarpio.intfb.h"
 #include "updcal.intfb.h"
 
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDNUD',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------------------
+
 CALL SUARPIO(1)
 
 ! Processor number to send Spectral fields
@@ -531,7 +533,8 @@ IIYEAR=MOD(IYEAR,100)
         ENDDO
       ENDDO
       ! Send
-      CALL DISSPEC(IOPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+      CALL DISSPEC0(IOPROC,NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF, &
+       & LDC=.TRUE.,KNUM=INUM)
       IF(NBSETSP == MYSETB) THEN
         TNUDLP(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),JSTEP)=&
          & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)
@@ -539,7 +542,8 @@ IIYEAR=MOD(IYEAR,100)
     ELSE
       ! Receive
       IF(NBSETSP == MYSETB) THEN
-        CALL DISSPEC(IOPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+        CALL DISSPEC0(IOPROC,NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,ZSPEC, &
+         & LDC=.TRUE.,KNUM=INUM)
         TNUDLP(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),JSTEP)=&
          & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))
       ENDIF
@@ -570,7 +574,8 @@ IIYEAR=MOD(IYEAR,100)
             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
           ENDDO
         ENDDO
-        CALL DISSPEC(IOPROC,INUM,0,JLEV,NSPEC2G,ZSPECBUF,.FALSE.)
+        CALL DISSPEC0(IOPROC,NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF, &
+         & LDC=.TRUE.,KNUM=INUM)
         IF(IBSET == MYSETB) THEN
           TNUDTE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)  
@@ -584,7 +589,8 @@ IIYEAR=MOD(IYEAR,100)
       INUM=INUM+1
       IF(MYPROC /= IOPROC) THEN
         IF(IBSET == MYSETB) THEN
-          CALL DISSPEC(IOPROC,INUM,1,JLEV,NSPEC2,ZSPEC,.FALSE.)
+          CALL DISSPEC0(IOPROC,NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,ZSPEC, &
+           & LDC=.TRUE.,KNUM=INUM)
           TNUDTE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))  
         ENDIF
@@ -616,7 +622,8 @@ IIYEAR=MOD(IYEAR,100)
             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
           ENDDO
         ENDDO
-        CALL DISSPEC(IOPROC,INUM,0,JLEV,NSPEC2G,ZSPECBUF,.FALSE.)
+        CALL DISSPEC0(IOPROC,NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF, &
+         & LDC=.TRUE.,KNUM=INUM)
         IF(IBSET == MYSETB) THEN
           TNUDSH(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)  
@@ -630,7 +637,8 @@ IIYEAR=MOD(IYEAR,100)
       INUM=INUM+1
       IF(MYPROC /= IOPROC) THEN
         IF(IBSET == MYSETB) THEN
-          CALL DISSPEC(IOPROC,INUM,1,JLEV,NSPEC2,ZSPEC,.FALSE.)
+          CALL DISSPEC0(IOPROC,NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,ZSPEC, &
+           & LDC=.TRUE.,KNUM=INUM)
           TNUDSH(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))  
         ENDIF
@@ -662,7 +670,8 @@ IIYEAR=MOD(IYEAR,100)
             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
           ENDDO
         ENDDO
-        CALL DISSPEC(IOPROC,INUM,0,JLEV,NSPEC2G,ZSPECBUF,.FALSE.)
+        CALL DISSPEC0(IOPROC,NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF, &
+         & LDC=.TRUE.,KNUM=INUM)
         IF(IBSET == MYSETB) THEN
           TNUDVO(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)&
@@ -677,7 +686,8 @@ IIYEAR=MOD(IYEAR,100)
       INUM=INUM+1
       IF(MYPROC /= IOPROC) THEN
         IF(IBSET == MYSETB) THEN
-          CALL DISSPEC(IOPROC,INUM,1,JLEV,NSPEC2,ZSPEC,.FALSE.)
+          CALL DISSPEC0(IOPROC,NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,ZSPEC, &
+           & LDC=.TRUE.,KNUM=INUM)
           TNUDVO(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))&
            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
@@ -710,7 +720,8 @@ IIYEAR=MOD(IYEAR,100)
             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
           ENDDO
         ENDDO
-        CALL DISSPEC(IOPROC,INUM,0,JLEV,NSPEC2G,ZSPECBUF,.FALSE.)
+        CALL DISSPEC0(IOPROC,NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF, &
+         & LDC=.TRUE.,KNUM=INUM)
         IF(IBSET == MYSETB) THEN
           TNUDDI(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)&
@@ -725,7 +736,8 @@ IIYEAR=MOD(IYEAR,100)
       INUM=INUM+1
       IF(MYPROC /= IOPROC) THEN
         IF(IBSET == MYSETB) THEN
-          CALL DISSPEC(IOPROC,INUM,1,JLEV,NSPEC2,ZSPEC,.FALSE.)
+          CALL DISSPEC0(IOPROC,NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,ZSPEC, &
+           & LDC=.TRUE.,KNUM=INUM)
           TNUDDI(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))&
            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
@@ -745,5 +757,6 @@ IIYEAR=MOD(IYEAR,100)
 !      End of the loop on the analysis steps
 ENDDO !JSTEP
 
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDNUD',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDNUD

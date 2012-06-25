@@ -25,8 +25,10 @@
 
 #endif /* ODBCS */
 
+#if TEST_ODBCS == 0
 #undef ODBCS
-#if TEST_ODBCS == 1
+#else
+#undef ODBCS
 #define ODBCS 1
 #endif
 

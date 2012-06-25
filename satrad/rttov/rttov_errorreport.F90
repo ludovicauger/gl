@@ -34,6 +34,8 @@ Subroutine rttov_ErrorReport (ErrStatus, ErrMessage, NameOfRoutine)
   !                   and change varaibles in order to use the
   !                   module rttov_global
   !  1.5    07/12/07  add argument to errorhandling P.B.
+  !  1.6    28/04/08  Explicitly added logical "print_checkinput_warnings"
+  !                   (Yves J. Rochon)
   !
   ! Code Description:
   !   FORTRAN 90, following AAPP standards
@@ -64,6 +66,7 @@ USE PARKIND1  ,ONLY : JPRB
   Integer(Kind=jpim) , Intent (in) ::      ErrStatus     ! +ve => fatal error, -ve => warning
   Character (len=*) , Intent (in) :: ErrMessage    ! ..to output
   Character (len=*) , Intent (in) :: NameOfRoutine ! ..calling this one
+  Logical :: print_checkinput_warnings
 
 !INTF
 

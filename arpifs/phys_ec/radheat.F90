@@ -71,6 +71,8 @@ SUBROUTINE RADHEAT &
 !     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
 !     JJMorcrette 990128 sunshine duration
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     JJMorcrette 20090408 bug-fix to solar zenith angle
+!     M. Janiskova     03-Mar-2009 Code re-arrangement for adjoint comp.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -127,7 +129,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON)
 !              ------------
 
 REAL(KIND=JPRB) ::&
- & ZDTDT(KLON)&
+ & ZDTDT(KLON)   , ZDTDIV(KLON) &
  & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
  & ,  ZI0(KLON)  , ZTH4(KLON)  
 
@@ -161,7 +163,8 @@ ZRII0=RII0
 
 DO JL=KIDIA,KFDIA
   IF (PMU0(JL) >= 1.E-10_JPRB) THEN
-    ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
+!!    ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
+    ZI0(JL)=PMU0(JL)*ZRII0
   ELSE
     ZI0(JL)=0.0_JPRB
   ENDIF
@@ -181,7 +184,7 @@ ENDDO
 DO JL=KIDIA,KFDIA
   ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
   ZFTE(JL)=PEMTED(JL,1)
-  ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
+
   PFRTH(JL,1)=ZFTE(JL)
   PFRSO(JL,1)=ZFSO(JL)
 
@@ -195,6 +198,8 @@ ENDDO
 DO JK=1,KLEV
 !***
   DO JL=KIDIA,KFDIA
+    ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
+
     ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
 ! Set surface solar flux to minimum value for stability in vertical diffusion
     IF (JK == KLEV .AND. ZFSO(JL) < 1.E-15_JPRB) THEN
@@ -202,15 +207,15 @@ DO JK=1,KLEV
     ENDIF
     ZFTE(JL)=PEMTED(JL,JK+1)
     ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
-    ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
-     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
+    ZDTDIV(JL)=1.0_JPRB/((PAPHM1(JL,JK+1)&
+     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK))) 
+    ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))*ZDTDIV(JL) 
     PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
   ENDDO
 
 !*         4.4     FLUX SWAP, END OF THE LOOP AND SURFACE SOLAR FLUX.
 
   DO JL=KIDIA,KFDIA
-    ZFLT(JL)=ZFLB(JL)
     PFRTH(JL,JK+1)=ZFTE(JL)
     PFRSO(JL,JK+1)=ZFSO(JL)
   ENDDO

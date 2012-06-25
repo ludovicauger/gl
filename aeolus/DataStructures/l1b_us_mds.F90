@@ -23,6 +23,9 @@ module L1B_US_MDS
   !      03-Jan-2008 J. de Kloe added nullify statements to make the code
   !                             more robust
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      07-Oct-2008 J. de Kloe force input parameters of the btest() function
+  !                             to have identical integer type, to prevent 
+  !                             ANSI warnings on SUNOS
   !
   !  #]
   !  #[ Modules used
@@ -116,14 +119,14 @@ contains
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
     ! check to make sure that bits 2 and 5 are zero
-    IF (btest(value_IntAuc, 2 - 1)) THEN
+    IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
        print *,"Error in Read_Rangebin_US_Mie:"
        print *,"bit 2 of Rangebin_US_Mie%Data_Quality_Flag was expected to be 0"
        print *,"but this flags seems to be set to 1 !!!!"
        error_flag = error_reading_file
        return
     END IF
-    IF (btest(value_IntAuc, 5 - 1)) THEN
+    IF (btest(value_IntAuc, int(5 - 1,IntAuc))) THEN
        print *,"Error in Read_Rangebin_US_Mie:"
        print *,"bit 5 of Rangebin_US_Mie%Data_Quality_Flag was expected to be 0"
        print *,"but this flags seems to be set to 1 !!!!"
@@ -206,14 +209,14 @@ contains
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
     ! check to make sure that bits 2 and 5 are zero
-    IF (btest(value_IntAuc, 2 - 1)) THEN
+    IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
        print *,"Error in Read_Rangebin_US_Rayleigh:"
        print *,"bit 2 of Rangebin_US_Rayleigh%Data_Quality_Flag was expected to be 0"
        print *,"but this flags seems to be set to 1 !!!!"
        error_flag = error_reading_file
        return
     END IF
-    IF (btest(value_IntAuc, 5 - 1)) THEN
+    IF (btest(value_IntAuc, int(5 - 1,IntAuc))) THEN
        print *,"Error in Read_Rangebin_US_Rayleigh:"
        print *,"bit 5 of Rangebin_US_Rayleigh%Data_Quality_Flag was expected to be 0"
        print *,"but this flags seems to be set to 1 !!!!"
@@ -260,31 +263,31 @@ contains
     ! bit 7: Laser Frequency not locked 1, otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
-    print *,"bit 1 = ",btest(Flags, 1 - 1)
-    print *,"bit 2 = ",btest(Flags, 2 - 1)
-    print *,"bit 3 = ",btest(Flags, 3 - 1)
-    print *,"bit 4 = ",btest(Flags, 4 - 1)
-    print *,"bit 5 = ",btest(Flags, 5 - 1)
-    print *,"bit 6 = ",btest(Flags, 6 - 1)
-    print *,"bit 7 = ",btest(Flags, 7 - 1)
-    print *,"bit 8 = ",btest(Flags, 8 - 1)
+    print *,"bit 1 = ",btest(Flags, int(1 - 1,IntAuc))
+    print *,"bit 2 = ",btest(Flags, int(2 - 1,IntAuc))
+    print *,"bit 3 = ",btest(Flags, int(3 - 1,IntAuc))
+    print *,"bit 4 = ",btest(Flags, int(4 - 1,IntAuc))
+    print *,"bit 5 = ",btest(Flags, int(5 - 1,IntAuc))
+    print *,"bit 6 = ",btest(Flags, int(6 - 1,IntAuc))
+    print *,"bit 7 = ",btest(Flags, int(7 - 1,IntAuc))
+    print *,"bit 8 = ",btest(Flags, int(8 - 1,IntAuc))
     print *,"Flags = ",Flags
 
-    IF (btest(Flags, 1 - 1)) &
+    IF (btest(Flags, int(1 - 1,IntAuc))) &
          print *,"flag 1: overall validity. Data invalid"
-    IF (btest(Flags, 2 - 1)) &
+    IF (btest(Flags, int(2 - 1,IntAuc))) &
          print *,"flag 2: spare [this flag should never be set]"
-    IF (btest(Flags, 3 - 1)) &
+    IF (btest(Flags, int(3 - 1,IntAuc))) &
          print *,"flag 3: Data saturation found"
-    IF (btest(Flags, 4 - 1)) &
+    IF (btest(Flags, int(4 - 1,IntAuc))) &
          print *,"flag 4: Data spike found"
-    IF (btest(Flags, 5 - 1)) &
+    IF (btest(Flags, int(5 - 1,IntAuc))) &
          print *,"flag 5: spare [this flag should never be set]"
-    IF (btest(Flags, 6 - 1)) &
+    IF (btest(Flags, int(6 - 1,IntAuc))) &
          print *,"flag 6: Source packet invalid"
-    IF (btest(Flags, 7 - 1)) &
+    IF (btest(Flags, int(7 - 1,IntAuc))) &
          print *,"flag 7: Laser Frequency not locked"
-    IF (btest(Flags, 8 - 1)) &
+    IF (btest(Flags, int(8 - 1,IntAuc))) &
          print *,"flag 8: Spacecraft attitude not on target"
     
   end subroutine Print_Data_Quality_Flags

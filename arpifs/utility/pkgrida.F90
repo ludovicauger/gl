@@ -10,8 +10,6 @@ USE YOMDIM   , ONLY :       NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
 
-#ifdef DOC
-
 !**** *PKGRIDA*  - PACK GRIDPOINT DATA THROUGH ARPEGE FILE
 
 !     PURPOSE.
@@ -70,15 +68,20 @@ USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
 !    R. El Khatib : 01-03-16 No I/O in packing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 TYPE(GRIDPOINT_BUFFER),INTENT(INOUT) :: YD_PGPBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP(YD_PGPBUF%IFIELDS) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), PARAMETER :: JPFAOVRSZ=2
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:)
 
@@ -98,16 +101,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ZREALL   : local  array of fields
 !     ZGPP     : local gridpoint buffer
 
-#include "disgrid_c.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "disgrid.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "incgpf.intfb.h"
 #include "sc2rdg.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PKGRIDA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.1 DISTRIBUTE FIELDS
 !            -----------------
 
-IF (LHOOK) CALL DR_HOOK('PKGRIDA',0,ZHOOK_HANDLE)
 DO JF=1,KFIELDG
   IASPIO(JF)=MOD(JF-1,NPROC)+1
 ENDDO
@@ -167,7 +174,7 @@ DO JF=1,KFIELDG
      & ZVALCO,ILONGA)  
     CALL FADECO(IREP,NSCRTCH,'S',0,'FIELD',.FALSE.,CLNOMA,INOMA,ZVALCO,&
      & ILONGA,ZREALG(1,1))  
-    CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(1,1))
+    CALL DISGRID(JF,0,NGPTOTG,ZREALG(1,1),LDC=.TRUE.,KIOPROC=IASPIO(JF))
     ZREALL(1:NGPTOT,JF)=ZREALG(1:NGPTOT,1)
   ENDIF
 ENDDO
@@ -176,7 +183,7 @@ ENDDO
 
 DO JF=1,KFIELDG
   IF (IASPIO(JF) /= MYPROC) THEN
-    CALL DISGRID_C(IASPIO(JF),JF,1,NGPTOT,ZREALL(1,JF))
+    CALL DISGRID(JF,1,NGPTOT,ZREALL(1,JF),LDC=.TRUE.,KIOPROC=IASPIO(JF))
   ENDIF
 ENDDO
 
@@ -193,5 +200,6 @@ IF (IFIELDS > 0) THEN
   CALL FAIRNO(IREP,NSCRTCH,'DELETE')
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PKGRIDA',1,ZHOOK_HANDLE)
 END SUBROUTINE PKGRIDA

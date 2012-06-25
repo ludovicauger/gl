@@ -874,7 +874,7 @@ Do iprof = 1, nprofiles
   !5.6 carbon dioxide transmittance based on RTIASI
   !-------------------------------------------------
   !
-  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+  If ( coef % nco2 > 0 ) Then
     tr_sqrt(:) = Sqrt(tr(:))
 
     predictors_tl % co2_sun(1,:,iprof)= raytracing%patheff(:,iprof) * co2r_tl(:)            + &
@@ -936,7 +936,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+  If ( coef % nn2o > 0 ) Then
     predictors_tl % n2o_sun(1,:,iprof)= raytracing%patheff(:,iprof)* n2or_tl(:)              + &
                     & raytracing_tl%patheff(:,iprof)     * n2or(:) 
 
@@ -994,7 +994,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+  If ( coef % nco > 0 ) Then
     predictors_tl % co_sun(1,:,iprof)= raytracing%patheff(:,iprof) * cor_tl(:)                   + &
                     & raytracing_tl%patheff(:,iprof)        * cor(:) 
 
@@ -1058,7 +1058,7 @@ Do iprof = 1, nprofiles
   !
 
 
-  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+  If ( coef % nch4 > 0 ) Then
     predictors_tl % ch4_sun(1,:,iprof)= raytracing%patheff(:,iprof) * ch4r_tl(:)                 + &
                     & raytracing_tl%patheff(:,iprof)       * ch4r(:) 
     predictors_tl % ch4_sun(2,:,iprof)= 0.5*raytracing%patheff(:,iprof) * ch4r_tl(:)             / &

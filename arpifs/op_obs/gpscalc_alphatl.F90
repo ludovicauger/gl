@@ -42,6 +42,7 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Sean Healy      2009/03/03 : Bug-fix initialise "P_ALPHA_PRIME(:)  = RMDI" 
 !     -------------------------------------------------------------------------
 
 
@@ -86,7 +87,9 @@ REAL(KIND=JPRB) :: ZERF_UP_PRIME,ZERF_LOW_PRIME,ZT_PRIME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHATL',0,ZHOOK_HANDLE)
-P_ALPHA_PRIME(:)  = 0.0_JPRB
+!!P_ALPHA_PRIME(:)  = 0.0_JPRB
+
+P_ALPHA_PRIME(:)  = RMDI  
 Z_KVAL_PRIME(:)   = 0.0_JPRB 
 
 jbot = 1

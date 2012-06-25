@@ -1,25 +1,33 @@
 program TestUnformattedIO
-
+  !  #[ documentation
   ! Written by: J. de Kloe, KNMI
   !
   ! Modifications:
   !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
-
+  !     12-Mar-2008  J. de Kloe added InitUnformattedIO and CloseUnformattedIO
+  !                             to replace direct calls to the modules
+  !                             Init_DirectBinaryIO_module and
+  !                             Close_DirectBinaryIO_module
+  !  #]
+  !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             Init_DirectBinaryIO_module, LittleEndian, BigEndian
-  USE UnformattedIO, only: read_unf_int4arr
+  USE UnformattedIO, only: read_unf_int4arr, InitUnformattedIO, &
+                           CloseUnformattedIO
   USE ErrorHandler, only: no_error, program_abort, error_opening_file
   USE VerbosityControl, only: VerbosityReport
   USE Numerics, only: i4_
-
+  !  #]
+  !  #[ variables
   implicit none
   
   integer      :: error_flag,fileunit,headtailsize,filepos
   integer(i4_) :: a,b,c
   integer(i4_), dimension(3) :: arr
   character(len=256) :: filename
-
+  !  #]
+  !  #[ create a little binary file to use for testing
   error_flag = no_error
 
   ! write a binary file, with native format for this platform
@@ -58,14 +66,18 @@ program TestUnformattedIO
 !  print *,"result for reading gfortran unformatted binary file"
 !  print *,"a,b,c = ",a,b,c
 
+  !  #]
   print *,"-----------------------------------"
   print *,"initialise"
-  call Init_DirectBinaryIO_module(error_flag, &
-       FileByteOrder=LittleEndian,&
-       ChoosenVerbosity=VerbosityReport)
+  ! InitUnformattedIO in turn calls Init_DirectBinaryIO_module
+  call InitUnformattedIO(standalone_version=.true., &
+                         FileByteOrder=LittleEndian,&
+                         error_flag=error_flag, &
+                         ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
-        call program_abort(error_flag,"Init_DirectBinaryIO_module")
+        call program_abort(error_flag,"InitUnformattedIO")
 
+  !  #[ little endian test with headtailsize=4
   print *,"-----------------------------------"
   filename = "uf.4b.le.bin"
   print *,"testing file: ",trim(filename)
@@ -84,7 +96,8 @@ program TestUnformattedIO
   print *,"arr = ",arr
 
   call CloseDirectBinaryFile(fileunit)
-
+  !  #]
+  !  #[ little endian test with headtailsize=8
   print *,"-----------------------------------"
   print *,"Little endian tests"
   filename = "uf.8b.le.bin"
@@ -120,13 +133,17 @@ program TestUnformattedIO
   print *,"arr = ",arr
 
   call CloseDirectBinaryFile(fileunit)
+  !  #]
+  !  #[ big endian test with headtailsize=4
   print *,"-----------------------------------"
   print *,"initialise again"
-  call Init_DirectBinaryIO_module(error_flag, &
-       FileByteOrder=BigEndian,&
-       ChoosenVerbosity=VerbosityReport)
+  ! InitUnformattedIO in turn calls Init_DirectBinaryIO_module
+  call InitUnformattedIO(standalone_version=.true., &
+                         FileByteOrder=BigEndian,&
+                         error_flag=error_flag, &
+                         ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
-        call program_abort(error_flag,"Init_DirectBinaryIO_module")
+        call program_abort(error_flag,"InitUnformattedIO")
 
   print *,"-----------------------------------"
   print *,"Big endian tests"
@@ -147,10 +164,18 @@ program TestUnformattedIO
   print *,"arr = ",arr
 
   call CloseDirectBinaryFile(fileunit)
+  !  #]
+
+  ! CloseUnformattedIO in turn calls Close_DirectBinaryIO_module
+  call CloseUnformattedIO(standalone_version=.true.,&
+                          error_flag=error_flag)
+  if (error_flag .ne. no_error) &
+        call program_abort(error_flag,"CloseUnformattedIO")
   print *,"-----------------------------------"
   print *,"done"
 
-  stop
+  !  #[ error handlers
+  goto 111
 
 997 print *,"ERROR in TestUnformattedIO():"
     print *,"could not write file: ",trim(filename)
@@ -163,5 +188,8 @@ program TestUnformattedIO
 999 print *,"ERROR in TestUnformattedIO():"
     print *,"could not open file: ",trim(filename)
     stop
+
+111 continue
+    !  #]
 
 end program TestUnformattedIO

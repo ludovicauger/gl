@@ -1,6 +1,8 @@
  a,b,c =  23 161 937
  -----------------------------------
  initialise
+ Verbosity settings in module UnformattedIO is set to:
+ ==> print everything
  Verbosity settings in module DirectBinaryIO is set to:
  ==> print everything
  mem_is_little_endian      =  F
@@ -40,6 +42,8 @@
  arr =  23 161 937
  -----------------------------------
  initialise again
+ Verbosity settings in module UnformattedIO is set to:
+ ==> print everything
  Verbosity settings in module DirectBinaryIO is set to:
  ==> print everything
  mem_is_little_endian      =  F

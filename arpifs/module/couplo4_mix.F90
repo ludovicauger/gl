@@ -31,6 +31,9 @@
 !       %MASK            ID for Mask (to be defined by PRISM_SET_MASK)!*
 !       %CMEM            memory array (GMV, GFL, GPP, COR, SPA 
 !       %L_SPEC          Spectral fields 
+!       %L_IC            exchange before model physics 
+!       %L_ACC           accumulated value , needs "de-accumulation"   
+!       %IORDER          Order of call in get_exchnage   
 
 !     MODEL_TIME          model time 
 !     MODEL_TIME_BOUNDS(2)   model time bound of valid period
@@ -72,7 +75,7 @@ MODULE COUPLO4_MIX
 
   SAVE
 
-  INTEGER(KIND=JPIM), PARAMETER  :: JP_FIELDS=50  ! max number of fields
+  INTEGER(KIND=JPIM), PARAMETER  :: JP_FIELDS=70  ! max number of fields
 
   ! for PRISM_reduced_gaussiangrid (1 horizotal 1 vertical)
   INTEGER(KIND=JPIM), PARAMETER  :: JP_NDIM=2    
@@ -92,6 +95,9 @@ MODULE COUPLO4_MIX
      INTEGER(KIND=JPIM)   :: MASK
      CHARACTER(LEN=3)     :: CMEM
      LOGICAL              :: L_SPEC
+     LOGICAL              :: L_IC
+     LOGICAL              :: L_ACC
+     INTEGER(KIND=JPIM)   :: IORDER 
 
   END TYPE TRANSIENT
 
@@ -132,5 +138,10 @@ MODULE COUPLO4_MIX
 
   CHARACTER(LEN=128) :: COMP_NAME = 'ifs'
   INTEGER(KIND=JPIM) :: ICOMP_ID
+
+! Storage of previous accumulated field 
+  REAL(KIND=JPRB),ALLOCATABLE  :: RPREVACC(:,:)
+! Storage of previous accumulated field index 
+  INTEGER(KIND=JPIM),ALLOCATABLE  :: INDEX_RPREVACC(:)
 
 END MODULE COUPLO4_MIX

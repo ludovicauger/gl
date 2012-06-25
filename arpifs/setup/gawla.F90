@@ -1,4 +1,4 @@
-SUBROUTINE GAWLA(PL,PDL,PW,PEPS,KN,KITER,PMOD)
+SUBROUTINE GAWLA(PFN,PL,PDL,PW,PEPS,KN,KITER,PMOD)
 
 !**** *GAWLA * - Routine to perform the Newton loop
 !                 ARP version of tfl/module/gawl_mod.F90
@@ -9,10 +9,12 @@ SUBROUTINE GAWLA(PL,PDL,PW,PEPS,KN,KITER,PMOD)
 !           Find 0 of Legendre polynomial with Newton loop
 !**   Interface.
 !     ----------
-!        *CALL* *GAWLA(PL,PDL,PW,PEPS,KN,KITER,PMOD)
+!        *CALL* *GAWLA(PFN,PL,PDL,PW,PEPS,KN,KITER,PMOD)
 
 !        Explicit arguments :
 !        --------------------
+! PFN    Fourier coefficients of series expansion
+!        for the ordinary Legendre polynomials     (in)
 ! PL     Gaussian latitude                         (inout)
 ! PDL    Gaussian latitude in double precision     (out)
 ! PW     Gaussian weight                           (out)
@@ -46,18 +48,19 @@ SUBROUTINE GAWLA(PL,PDL,PW,PEPS,KN,KITER,PMOD)
 !     --------------
 !        Original : 92-12-18
 !        K. YESSAD (NOV 2008): make consistent arp/GAWLA and tfl/GAWL.
+!        Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB),INTENT(IN)     :: PFN(0:KN/2)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PL
-REAL(KIND=JPRH),INTENT(OUT)    :: PDL
+REAL(KIND=JPRB),INTENT(OUT)    :: PDL
 REAL(KIND=JPRB),INTENT(OUT)    :: PW
 REAL(KIND=JPRB),INTENT(IN)     :: PEPS
 INTEGER(KIND=JPIM),INTENT(IN)  :: KN
@@ -66,9 +69,9 @@ REAL(KIND=JPRB),INTENT(INOUT)  :: PMOD
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRH) :: ZDLX,ZDLXN
+REAL(KIND=JPRB) :: ZDLX,ZDLXN
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(ZDLX)
-INTEGER(KIND=JPIM) :: IDBLE, IFLAG, ITEMAX, JTER
+INTEGER(KIND=JPIM) :: IFLAG, ITEMAX, JTER, IODD
 REAL(KIND=JPRB) :: ZW, ZX, ZXN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -86,8 +89,8 @@ IF (LHOOK) CALL DR_HOOK('GAWLA',0,ZHOOK_HANDLE)
 ITEMAX = 20
 ZX = PL
 ZDLX = REAL(ZX,JPKD)
-IDBLE = 1
 IFLAG = 0
+IODD=MOD(KN,2)
 
 !     ------------------------------------------------------------------
 
@@ -96,14 +99,12 @@ IFLAG = 0
 
 DO JTER=1,ITEMAX+1
   KITER = JTER
-  CALL CPLEDNA(KN,IDBLE,ZX,ZDLX,IFLAG,ZW,ZXN,ZDLXN,PMOD)
+  CALL CPLEDNA(KN,IODD,PFN,ZX,ZDLX,IFLAG,ZW,ZXN,ZDLXN,PMOD)
   ZX = ZXN
   ZDLX = ZDLXN
 
   IF(IFLAG == 1) EXIT
-  IF(IDBLE == 1.AND.ABS(PMOD) <= PEPS*1000._JPRB) IFLAG = 1
-  IF(ABS(PMOD) <= PEPS*1000._JPRB) IDBLE = 1
-
+  IF(ABS(PMOD) <= PEPS*1000._JPRB) IFLAG = 1
 ENDDO
 
 PL = ZXN

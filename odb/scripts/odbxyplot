@@ -140,9 +140,9 @@ echo "set title 'File=$binput  :  $ylabel  =  F ( $xlabel )'" >> $tmpfile
 [[ "$options" = "" ]] || echo "$options" >> $tmpfile
 
 if [[ "$ct" -eq 0 ]] ; then
-  echo 'plot "'"< egrep -v ^: $input | awk '{print "'$'$cx',$'$cy"}'"' | sort -n" with linespoints' >> $tmpfile
+  echo 'plot "'"< egrep -v ^: $input | egrep -v NULL | awk '{print "'$'$cx',$'$cy"}'"' | sort -n" with linespoints' >> $tmpfile
 else
-  echo 'plot "'"< egrep -v ^: $input | awk '{print "'$'$cx',$'$ct',$'$cy"}'"' | dtfilt.x | sort -n" with linespoints' >> $tmpfile
+  echo 'plot "'"< egrep -v ^: $input | egrep -v NULL | awk '{print "'$'$cx',$'$ct',$'$cy"}'"' | dtfilt.x | sort -n" with linespoints' >> $tmpfile
 fi
 
 if [[ "$device" = "x11" ]] ; then

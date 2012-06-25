@@ -14,7 +14,7 @@ USE YOMGC    , ONLY : GM
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
  & NLSTLAT  ,NPTRFLOFF,NFRSTLOFF,MYLATS    
 
-!**** *CORMASS*  - COMPUTE THE MASS CORRECTION FOR LONG CLIMATIC RUNS 
+!**** *CORMASS2*  - COMPUTE THE MASS CORRECTION FOR LONG CLIMATIC RUNS 
 
 !     Purpose.
 !     --------
@@ -57,6 +57,7 @@ USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       26-Oct-2006 MYSETA/MYSETB replaced by
 !                                  MY_REGION_NS/MY_REGION_EW
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -82,20 +83,22 @@ REAL(KIND=JPRB)::   ZAPCORM, ZAPDRYF, ZAPDRYI,&
  & ZDB, ZZNEW, ZWEIG  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disgrid_c.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "disgrid.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 
-
-! -------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CORMASS2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    START OF ROUTINE.
 !              -----------------
 
 !*       1.1   INITIALISISATIONS
 !               - - - - - - - - 
-IF (LHOOK) CALL DR_HOOK('CORMASS2',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) '    =======  ENTRANCE IN CORMASS2 ======== '
@@ -222,7 +225,7 @@ IF (MYPROC == IOPROC) THEN
 
   IFLD=IFLD+1
   ZPSF=ZPSFG(1:NGPTOT)
-  CALL DISGRID_C (IOPROC,IFLD,0,NGPTOTG,ZPSFG)
+  CALL DISGRID(IFLD,0,NGPTOTG,ZPSFG,LDC=.TRUE.,KIOPROC=IOPROC)
   
 ELSE
 
@@ -240,7 +243,7 @@ ELSE
 ! Receive
 
   IFLD=IFLD+1
-  CALL DISGRID_C (IOPROC,IFLD,1,NGPTOT,ZPSF)
+  CALL DISGRID(IFLD,1,NGPTOT,ZPSF,LDC=.TRUE.,KIOPROC=IOPROC)
 
 ENDIF ! IOPROC
 
@@ -256,5 +259,6 @@ WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CORMASS2',1,ZHOOK_HANDLE)
 END SUBROUTINE CORMASS2

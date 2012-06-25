@@ -21,19 +21,20 @@ SUBROUTINE LAPINEB( &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
+USE YOMSTA   , ONLY : RTSUR
+USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA       ,RD
 USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LVERCOR  ,LPC_OLD  ,LPC_CHEAP
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   , &
  & NFGPPC   ,NPROMA   ,NPROMVC  ,NPROMDLR ,NFLSA    ,NFLEN
 USE YOMDYNA  , ONLY : LGWADV   ,NGWADVSI ,LRDBBC   ,NVDVAR   ,LNH_PDVD , &
- & LRWSDLR  ,LRWSDLW  ,ND4SYS
-USE YOMDYN   , ONLY : NVLAG    , &
+ & LRWSDLR  ,LRWSDLW  ,ND4SYS   ,LSLDIA
+USE YOMDYN   , ONLY : NVLAG    ,RCMSLP0  ,&
  &                    LADVFW   ,LADVF    ,L2TLFF   ,RW2TLFF  ,LSLINLC1 , &
  &                    NSITER   ,NCURRENT_ITER      ,LSLINLC2 ,LSLINL
 USE YOMGEM   , ONLY : VDELB    ,VFE_RDETAH,NSTTYP  ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
- &                    VC  
+ &                    VC       ,VDELA
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   , ONLY : LMPHYS
@@ -487,6 +488,7 @@ REAL(KIND=JPRB) :: ZQQ9
 REAL(KIND=JPRB) :: ZSINX
 REAL(KIND=JPRB) :: ZTXO
 REAL(KIND=JPRB) :: ZTYO
+REAL(KIND=JPRB) :: ZCMSLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -968,9 +970,29 @@ ENDIF
  
 ! * GFL variables equations.
 DO JGFL=1,YGFL%NUMFLDS
+  IF (LSLDIA .AND. &
+   & (YGFLC(JGFL)%CNAME == 'DPDETA0         ') .AND. YGFLC(JGFL)%LGP) THEN
+    ! SL dynamics diagnostics
+    ZCMSLP=RCMSLP0/(RD*RTSUR)
+    IF (LVERTFE) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=VDELA(JLEV) & 
+           & + EXP(ZDP9(JROF,JLEV)-ZCMSLP*POROG(JROF))*VDELB(JLEV)
+        ENDDO
+      ENDDO
+    ELSE
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=(VAH(JLEV)-VAH(JLEV-1)) & 
+           & + EXP(ZDP9(JROF,JLEV)-ZCMSLP*POROG(JROF))*VDELB(JLEV)
+        ENDDO
+      ENDDO
+    ENDIF    
+  ENDIF
   IF (YGFLC(JGFL)%LADV) THEN
     IF ((YGFLC(JGFL)%CNAME == 'CVGQ            ') .AND. YGFLC(JGFL)%LGP) THEN
-      ! Computation of SL Moisture Convergence for Fench physics
+      ! Computation of SL Moisture Convergence for MF physics
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&

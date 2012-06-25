@@ -32,7 +32,9 @@ SUBROUTINE SUVNMB(KOUT)
 !                Antje Dethof 09-May-05  Add GRG variables
 !                A. Benedetti 06-Sep-06  Add other aerosol-related observations
 !                H. Hersbach  08-Dec-06  Add soil moisture
+!                S. Saarinen  21-Nov-07  Two new variables from BoM/MetOffice ODB-port
 !                T. Montmerle 09/08/07   Add radar radial velocity
+!                R. Engelen   20-Oct-08  Move greenhouse gases to end of array
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,8 +56,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
-NVNUMB(:)=-1
-NOVARIB     =  93
+
+NVNUMB(:) = -1
+NOVARIB     =  96
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -398,11 +401,11 @@ NVNUMB( 85) = 175
 
 NVNUMB( 86) = 176
 
-!*          1.87 Aerosol reflectance multi-channel (RFA) 
+!*          1.87 Aerosol optical depth multi-channel (ODA)
 
 NVNUMB( 87) = 177
 
-!*          1.88 Aerosol optical depth multi-channel (ODA)
+!*          1.88  Aerosol reflectance multi-channel (RFA)
 
 NVNUMB( 88) = 178
 
@@ -413,15 +416,23 @@ NVNUMB( 89) = 179
 !*          1.90 Soil Moisture
 
 NVNUMB( 90) = 180
+!*          1.91 Phase of aircraft flight (from BUFR-code 008004/BoM)
 
-!*          1.91-1.92 GHG
+NVNUMB( 91) = 201
 
-NVNUMB( 91) = 186
-NVNUMB( 92) = 188
+!*          1.92 Height assignment method (from BUFR-code 002231/BoM)
+
+NVNUMB( 92) = 211
 
 !*          1.93  Radar doppler wind
 
 NVNUMB( 93) = 195
+
+!*          1.94-1.95 GHG
+
+NVNUMB( 94) = 186   !CO2
+NVNUMB( 95) = 188   !CH4
+NVNUMB( 96) = 189   !N2O
 
 !*
 !-----------------------------------------------------------------------

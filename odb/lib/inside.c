@@ -2,14 +2,18 @@
 #include "info.h"
 #include "result.h"
 #include "evaluate.h"
+#include "symtab.h"
 #include "cdrhook.h"
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 /* GIS = Geographic Information System */
 
-PRIVATE Boolean InSidePolygon(float lat, float lon, int n,
-			      const float edgelat[], const float edgelon[])
+PRIVATE Bool InSidePolygon(float lat, float lon, int n,
+			   const float edgelat[], const float edgelon[])
 {
-  Boolean found = false;
+  Bool found = false;
   DRHOOK_START(InSidePolygon);
   {
     int cnt = 0;
@@ -55,13 +59,14 @@ typedef struct _Edge_Cache_t {
   int id; /* Region id */
   int partno; /* Part number */
   Box_t box; /* Bounding box */
-  int n; /* Number of vertices (closed region => last and first (lat,lon) are the same) */
+  int n; /* Number of vertices (closed region => the last & the first (lat,lon) are the same) */
   float *lat;
   float *lon;
 } Edge_Cache_t;
 
 typedef struct _Region_Cache_t {
-  char *name; /* Country or region name */
+  char *name; /* Country or region name or polygon filename */
+  int flag; /* 1=country/region, 2=polygon */
   Box_t box; /* Bounding box */
   int nparts; /* Consists of this many subregions */
   Edge_Cache_t *part;  /* Part/edge information */
@@ -110,6 +115,7 @@ PUBLIC void init_inside()
   coml_unset_lockid_(&INSIDE_mylock);
 }
 
+
 PRIVATE int
 cmpNvertices(const void *A, const void *B)
 {
@@ -118,10 +124,163 @@ cmpNvertices(const void *A, const void *B)
   return (a->n < b->n) ? -1 : ((a->n > b->n) ? 1 : 0);
 }
 
+
+PRIVATE char *
+RcpFile(const char *file, Bool *rm)
+{
+  char *s = NULL;
+  if (rm) *rm = false;
+  if (file) {
+    struct stat st;
+    if (stat(file, &st) == -1) {
+      /* Not found ? Perhaps on another machine ? Use rcp */
+      const char *colon = strchr(file,':');
+      if (colon) {
+	const char *basename = strrchr(file,'/');
+	char *cmd = NULL;
+	int cmdlen;
+	char *tmpdir = getenv("TMPDIR");
+	if (!tmpdir) tmpdir = ".";
+	if (!basename) basename = colon + 1;
+	cmdlen = STRLEN(file) + STRLEN(tmpdir) + STRLEN(basename) + 30;
+	ALLOC(cmd, cmdlen);
+	snprintf(cmd, cmdlen, "/usr/bin/rcp %s\t%s/%s", file, tmpdir, basename);
+	if (system(cmd) == 0) { /* All ok */
+	  const char *tab = strchr(cmd, '\t');
+	  if (tab) { ++tab; s = STRDUP(tab); if (rm) *rm = true; }
+	}
+      } /* if (colon) */
+    }
+  }
+  if (!s) s = STRDUP(file);
+  return s;
+}
+
+PRIVATE Region_Cache_t *
+LoadPolygonFile(const char *polygon_filename)
+{
+  Region_Cache_t *reg = NULL;
+  DRHOOK_START(LoadPolygonFile);
+  if (polygon_filename) {
+    /* Polygon file format, version#1 : text format */
+    /* 
+       rec#1 : POLT 1
+       rec#2 : Number of polygons (nparts)
+       For each polygon:
+         rec#1 : Number of vertices (n)
+         rec#2..n+1 : (lat,lon) pair
+       End-of-file marker: -1 (optional)
+
+       Note: if given polygon is not a closed polygon,
+       it will be closed by adding one extra (lat,lon) vertex,
+       which is the very first vertex for this polygon
+    */
+
+    /* A quick hack */
+    int rc = 0;
+    Bool rm = false;
+    char *pf = RcpFile(polygon_filename, &rm);
+    FILE *fp = fopen(pf,"r");
+    if (fp) {
+      int nel, nparts, n;
+      char magicword[80];
+      int version;
+      nel = fscanf(fp,"%s %d\n",magicword,&version);
+      if (nel == 2 && strequ(magicword,"POLT") && version == 1) {
+	CALLOC(reg, 1);
+	reg->name = STRDUP(polygon_filename);
+	reg->flag = 2;
+	nel = fscanf(fp, "%d\n",&nparts);
+	if (nel == 1 && nparts > 0) {
+	  int jp;
+	  reg->nparts = nparts;
+	  CALLOC(reg->part, nparts);
+	  for (jp=0; jp<nparts; jp++) {
+	    nel = fscanf(fp, "%d\n", &n);
+	    if (nel == 1 && n > 0) {
+	      int j;
+	      Edge_Cache_t *e = &reg->part[jp];
+	      e->poolno = 0;
+	      e->id     = 0;
+	      e->partno = jp+1;
+	      e->n      = n;
+	      ALLOC(e->lat, n+1); /* One extra in case polygon wasn't closed */
+	      ALLOC(e->lon, n+1); /* One extra in case polygon wasn't closed */
+	      for (j=0; j<n; j++) {
+		double xlat, xlon;
+		nel = fscanf(fp, "%lf %lf\n",&xlat,&xlon);
+		if (nel == 2) {
+		  e->lat[j] = xlat;
+		  e->lon[j] = xlon;
+		}
+		else {
+		  FREE(e->lat);
+		  FREE(e->lon);
+		  fprintf(stderr,
+			  "LoadPolygonFile(%s): Couldn't read (lat,lon) for vertex#%d of polygon#%d [rc=-5]\n",
+			  polygon_filename,j+1,jp+1);
+		  rc = -5;
+		  goto bailout;
+		}
+	      } /* for (j=0; j<n; j++) */
+
+	      if (e->lat[0] != e->lat[n-1] || e->lon[0] != e->lon[n-1]) {
+		/* Polygon wasn't closed --> close it now */
+		e->lat[n] = e->lat[0];
+		e->lon[n] = e->lon[0];
+		e->n = ++n;
+	      }
+	    }
+	    else {
+	      fprintf(stderr,
+		      "LoadPolygonFile(%s): Couldn't read the number of vertices for polygon#%d [rc=-4]\n",
+		      polygon_filename,jp+1);
+	      rc = -4;
+	      goto bailout;
+	    }
+	  } /* for (jp=0; jp<nparts; jp++) */
+	}
+	else {
+	  fprintf(stderr,
+		  "LoadPolygonFile(%s): Couldn't read the number of polygons [rc=-3]\n",polygon_filename);
+	  rc = -3;
+	  goto bailout;
+	}
+      }
+      else {
+	fprintf(stderr,
+		"LoadPolygonFile(%s): Couldn't read the first line [rc=-2]\n",polygon_filename);
+	rc = -2;
+	goto bailout;
+      }
+    bailout:
+      fclose(fp);
+    }
+    else {
+      fprintf(stderr,
+	      "LoadPolygonFile(%s): Couldn't open the file [rc=-1]\n",polygon_filename);
+      rc = -1;
+    }
+    if (rc < 0) {
+      if (reg) {
+	FREE(reg->name);
+	FREE(reg->part);
+	FREE(reg);
+      }
+    }
+    if (rm) remove_file_(pf);
+    FREE(pf);
+  }
+  DRHOOK_END(0);
+  return reg;
+}
+
+
 PRIVATE Region_Cache_t *
 LoadPolygons(const char *region_name)
 {
   Region_Cache_t *reg = NULL;
+  DRHOOK_START(LoadPolygons);
   if (odb_gisworld && region_name) {
     /* At present we cannot just call ODBc_open() etc. since IOASSIGN
        is static and refers to already opened database;
@@ -139,8 +298,6 @@ LoadPolygons(const char *region_name)
     texas_chainsaw_t *cs = NULL;
     texas_chainsaw_t *pcs;
 
-    DRHOOK_START(LoadPolygons);
-
     {
       uresult_t u;
 
@@ -155,12 +312,12 @@ LoadPolygons(const char *region_name)
       ALLOCX(query, len);
       snprintf(query, len, fmt, region_name);
 
-      u.alias = ODB_SubQuery(3, (double)-1, odb_gisworld, query);
+      u.alias = ODB_SubQuery(4, "-1", odb_gisworld, query, (double)0);
       FREEX(query);
       if (u.res) {
 	result_t *r = u.res;
 	if (r->ncols_out == 4 && r->nrows_out > 0) {
-	  Boolean row_wise = r->row_wise;
+	  Bool row_wise = r->row_wise;
 	  int j;
 	  nparts = r->nrows_out; /* Just one result-set, since ORDERBY was used */
 	  for (j=0; j<nparts; j++) {
@@ -198,7 +355,7 @@ LoadPolygons(const char *region_name)
       ALLOCX(query, len);
       snprintf(query, len, fmt, region_name);
 
-      u.alias = ODB_SubQuery(3, (double)-1, odb_gisworld, query);
+      u.alias = ODB_SubQuery(4, "-1", odb_gisworld, query, (double)0);
       FREEX(query);
       if (u.res) {
 	result_t *r = u.res;
@@ -212,12 +369,13 @@ LoadPolygons(const char *region_name)
 	    int jj, jp;
 	    CALLOC(reg, 1);
 	    reg->name = STRDUP(region_name);
+	    reg->flag = 1;
 	    reg->nparts = nparts;
 	    CALLOC(reg->part, nparts);
 	    pcs = cs;
 	    r = u.res; jj = 0;
 	    for (jp=0; jp<nparts; jp++) {
-	      Boolean row_wise = r->row_wise;
+	      Bool row_wise = r->row_wise;
 	      int j, n = pcs->n;
 	      Edge_Cache_t *e = &reg->part[jp];
 	      e->poolno = pcs->poolno;
@@ -252,40 +410,40 @@ LoadPolygons(const char *region_name)
       }
     } /* if (cs) */
 
-    DRHOOK_END(0);
   } /* if (odb_gisworld && region_name) */
+  DRHOOK_END(0);
   return reg;
 }
 
 
-PUBLIC int
-ODB_Inside(const char *region_name, double lat, double lon)
+PRIVATE int Common4Insiders(int flag,
+			    const char *region_name, double lat, double lon)
 {
   int rc = 0;
-  if (odb_gisworld && region_name) {
+  DRHOOK_START(Common4Insiders);
+  if (region_name && ( (flag == 1 && odb_gisworld) || flag == 2 ) ) {
+    unsigned int code = *region_name++;
     Region_Cache_t *reg = NULL;
-    Boolean add2chain = false;
-    DRHOOK_START(ODB_Inside);
+    Bool add2chain = false;
     
     coml_set_lockid_(&INSIDE_mylock);
     {
-      DRHOOK_START(ODB_Inside:ODB_Common_StrEqual);
       reg = region_start;
       while (reg) {
-	if (ODB_Common_StrEqual(reg->name,
+	if (reg->flag == flag && 
+	    ODB_Common_StrEqual(reg->name,
 				region_name,
 				0, NULL,
-				true)) {
+				(flag == 1) ? true : false)) {
 	  break; /* matched !! */
 	}
 	reg = reg->next;
       }
-      DRHOOK_END(0);
     }
     coml_unset_lockid_(&INSIDE_mylock);
     
     if (!reg) {
-      reg = LoadPolygons(region_name);
+      reg = (flag == 1) ? LoadPolygons(region_name) : LoadPolygonFile(region_name);
       if (reg) add2chain = true;
     }
     
@@ -293,6 +451,7 @@ ODB_Inside(const char *region_name, double lat, double lon)
       /* Still not found --> create an empty region to disable further invocations of odbsql */
       CALLOC(reg, 1);
       reg->name = STRDUP(region_name);
+      reg->flag = flag;
       add2chain = true;
     }
 
@@ -327,7 +486,7 @@ ODB_Inside(const char *region_name, double lat, double lon)
 	  reg->box.maxlon = MAX(reg->box.maxlon, e->box.maxlon);
 	  ++e;
 	}
-	qsort(reg->part, nparts, sizeof(Edge_Cache_t), cmpNvertices);
+	if (nparts > 1) qsort(reg->part, nparts, sizeof(Edge_Cache_t), cmpNvertices);
       } /* if (nparts > 0) */
       reg->next = NULL;
 
@@ -340,36 +499,46 @@ ODB_Inside(const char *region_name, double lat, double lon)
 	region_last = reg;
       }
       coml_unset_lockid_(&INSIDE_mylock);
-    }
+    } /* if (add2chain && reg) */
 
-    if (reg) {
+    if (reg && reg->nparts > 0) {
       /* Find if (lat,lon) is inside the region */
       int nparts = reg->nparts;
-      float flat = (float)ODB_lldegrees(lat);
-      float flon = (float)ODB_lldegrees(lon);
-      if (nparts > 0 &&
-	  flat >= reg->box.minlat && flat <= reg->box.maxlat &&
-	  flon >= reg->box.minlon && flon <= reg->box.maxlon) {
-	int jp;
-	Edge_Cache_t *e = reg->part;
-	/* Note: Parts have been sorted with smallest number of polylines first */
-	for (jp=0; jp<nparts; jp++) {
-	  int n = e->n;
-	  if (n > 0 &&
-	      flat >= e->box.minlat && flat <= e->box.maxlat &&
-	      flon >= e->box.minlon && flon <= e->box.maxlon) {
-	    Boolean inside = InSidePolygon(flat, flon, n, e->lat, e->lon);
-	    if (inside) {
-	      rc = 1;
-	      break;
+      if ((code & 0x1) == 0x1) lat = ODB_lldegrees(lat);
+      if (lat >= reg->box.minlat && lat <= reg->box.maxlat) {
+	if ((code & 0x2) == 0x2) lon = ODB_lldegrees(lon);
+	if (lon >= reg->box.minlon && lon <= reg->box.maxlon) {
+	  int jp;
+	  Edge_Cache_t *e = reg->part;
+	  /* Note: Parts have been sorted with smallest number of polylines first */
+	  for (jp=0; jp<nparts; jp++) {
+	    int n = e->n;
+	    if (n > 0 &&
+		lat >= e->box.minlat && lat <= e->box.maxlat &&
+		lon >= e->box.minlon && lon <= e->box.maxlon) {
+	      Bool inside = InSidePolygon(lat, lon, n, e->lat, e->lon);
+	      if (inside) {
+		rc = 1;
+		break; /* for (jp=0; jp<nparts; jp++) */
+	      }
 	    }
-	  }
-	  ++e;
-	}
-      }
-    }
-    DRHOOK_END(0);
+	    ++e;
+	  } /* for (jp=0; jp<nparts; jp++) */
+	} /* if (lon >= reg->box.minlon && lon <= reg->box.maxlon) */
+      } /* if (lat >= reg->box.minlat && lat <= reg->box.maxlat) */
+    } /* if (reg && reg->nparts > 0) */
   }
+  DRHOOK_END(0);
+  return rc;
+}
+
+PUBLIC int
+ODB_Inside(const char *region_name, double lat, double lon)
+{
+  int rc = 0;
+  DRHOOK_START(ODB_Inside);
+  rc = Common4Insiders(1, region_name, lat, lon);
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -386,6 +555,31 @@ ODBinside(double region_name, double lat, double lon)
     str = u.saddr;
     rc = (double)ODB_Inside(str, lat, lon);
   }
+  return rc;
+}
+
+
+PUBLIC int
+ODB_InPolygon(const char *polygon_filename, double lat, double lon)
+{
+  int rc = 0;
+  DRHOOK_START(ODB_InPolygon);
+  rc = Common4Insiders(2, polygon_filename, lat, lon);
+  DRHOOK_END(0);
+  return rc;
+}
+
+
+PUBLIC double
+ODBinpolygon(double polygon_filename, double lat, double lon)
+{
+  double rc = 0;
+  /* Note: polygon_filename is interpreted as an address to a character string (saddr) */
+  char *str = NULL;
+  S2D_Union u;
+  u.dval = polygon_filename;
+  str = u.saddr;
+  rc = (double)ODB_InPolygon(str, lat, lon);
   return rc;
 }
 
@@ -436,14 +630,14 @@ FindPlace(const char *place_name, int *n)
       ALLOCX(query, len);
       snprintf(query, len, fmt, odb_gislat, odb_gislon, place_name);
 
-      u.alias = ODB_SubQuery(3, (double)-1, odb_gisplace, query);
+      u.alias = ODB_SubQuery(4, "-1", odb_gisplace, query, (double)0);
       FREEX(query);
       if (u.res) {
 	result_t *r = u.res;
 	if (r->ncols_out == 5) {
 	  int nrows = r->nrows_out; /* Just one result-set, since ORDERBY was used */
 	  if (nrows > 0) {
-	    Boolean row_wise = r->row_wise;
+	    Bool row_wise = r->row_wise;
 	    int last = nplaces;
 	    int i, offset = last;
 	    nplaces += nrows;
@@ -491,13 +685,15 @@ ODB_Near(const char *place_name, double lat, double lon)
 {
   double distance = mdi;
   coml_set_lockid_(&INSIDE_mylock);
-  { /* Must be locked at this level due to potentially changing "pl" of FindPlace() */
+  if (place_name) {
+    /* Must be locked at this level due to potentially changing "pl" of FindPlace() */
     int nfound = 0;
+    unsigned int code = *place_name++;
     Place_t *pl = FindPlace(place_name, &nfound);
     if (nfound > 0 && pl && pl->lat != mdi && pl->lon != mdi) {
-      lat = ODB_lldegrees(lat);
-      lon = ODB_lldegrees(lon);
-      distance = Func_distance(pl->lat, pl->lon, lat, lon); /* A macro from odb.h */
+      if ((code & 0x1) == 0x1) lat = ODB_lldegrees(lat);
+      if ((code & 0x2) == 0x2) lon = ODB_lldegrees(lon);
+      distance = Func_distance(lat, lon, pl->lat, pl->lon); /* A macro from odb.h */
     }
   }
   coml_unset_lockid_(&INSIDE_mylock);
@@ -585,25 +781,30 @@ PUBLIC double ODBpop(double place_name)
 PUBLIC double
 ODBsubquery(const int nargs, const double args[])
 {
+  FILE *fp_echo = ODBc_get_debug_fp();
   double rc = 0; /* uresult_t's alias */
-  if (nargs >= 3 && args) {
+  if (fp_echo) ODB_fprintf(fp_echo, "ODBsubquery: nargs=%d\n", nargs);
+  if (nargs >= 4 && args) {
     uresult_t u;
-    int poolno = (int)args[0];
-    S2D_Union u2, u3;
-    char *db = NULL, *query = NULL;
-    int n = nargs - 3; /* No. of additional (double) SET-parameters */
+    S2D_Union u1, u2, u3;
+    char *poolmask = NULL;
+    char *db = NULL;
+    char *query = NULL;
+    double make_sort_unique;
+    int n = nargs - 4; /* No. of additional (double) SET-parameters */
     int dblen = 0;
     u.res = NULL;
-    if (poolno <= 0) poolno = -1;
+    u1.dval = args[0]; poolmask = u1.saddr;
     u2.dval = args[1]; db = u2.saddr;
     u3.dval = args[2]; query = u3.saddr;
+    make_sort_unique = args[3];
     dblen = STRLEN(db);
     if (dblen >= 0) {
       /* For the moment using *ONLY* odbsql ... */
       static const char fmt[] = 
-	"|$ODB_BINPATH/odbsql -q '%s%s'%s%s -NBT -e /dev/null -p%d -f binary";
+	"|$ODB_BINPATH/odbsql -q '%s%s'%s%s -NBT -e /dev/null -p'%s' -f binary";
       char *cmd = NULL;
-      int len = STRLEN(fmt) + STRLEN(query) + dblen + 50;
+      int len = STRLEN(fmt) + STRLEN(query) + dblen + 50 + STRLEN(poolmask);
       char *set = NULL;
       if (n > 0) { /* SET-params */
 	const char setfmt[] = "SET $%d = %.14g;";
@@ -625,8 +826,12 @@ ODBsubquery(const int nargs, const double args[])
 	       query,
 	       (dblen > 0) ? " -i" : "",
 	       (dblen > 0) ? db : "",
-	       poolno);
-      u.res = ODBc_get_data_from_binary_file(cmd);
+	       poolmask);
+      if (fp_echo) ODB_fprintf(fp_echo, "ODBsubquery: cmd='%s', make_sort_unique = %d\n", 
+			       cmd,(int)make_sort_unique);
+      /* true below means: make column oriented, with sorted unique values across rows */
+      u.res = ODBc_get_data_from_binary_file(cmd, 
+					     (int)make_sort_unique ? true : false); 
       FREEX(cmd);
       FREE(set);
     }
@@ -635,12 +840,12 @@ ODBsubquery(const int nargs, const double args[])
       /* Use faster method, since the current database (BUT IS BROKEN ...) */
       /* Need to make IOASSIGN more dynamic first */
       int handle = ODBc_get_handle(NULL);
-      info_t *info = ODBc_sql_prepare(handle, query);
+      info_t *info = ODBc_sql_prepare(handle, query, NULL, 0);
       if (info) {
 	result_t *res = NULL;
 	if (poolno > 0) {
 	  int nrows = ODBc_sql_exec(handle, info, poolno, NULL, NULL);
-	  res = (nrows > 0) ? ODBc_get_data(handle, NULL, info, poolno, 1, nrows, false) : NULL;
+	  res = (nrows > 0) ? ODBc_get_data(handle, NULL, info, poolno, 1, nrows, false, NULL) : NULL;
 	}
 	else {
 	  /* Also this is not quite right !! What if global_oper ? 
@@ -649,7 +854,7 @@ ODBsubquery(const int nargs, const double args[])
 	  for (jp=1; jp<=npools; jp++) {
 	    int iret = ODBc_sql_exec(handle, info, jp, NULL, NULL);
 	    if (iret > 0) {
-	      res = ODBc_get_data(handle, res, info, jp, 1, iret, false);
+	      res = ODBc_get_data(handle, res, info, jp, 1, iret, false, NULL);
 	    }
 	  } /* for (jp=1; jp<=npools; jp++) */
 	}
@@ -659,28 +864,33 @@ ODBsubquery(const int nargs, const double args[])
     }
 #endif
     rc = u.res ? u.alias : 0;
+    if (fp_echo) ODB_fprintf(fp_echo, 
+			     "ODBsubquery: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+			     u.res, u.alias, u.i[0], u.i[1]);
   }
   return rc;
 }
 
 
 PUBLIC double
-ODB_SubQuery(const int n, /* double poolno, const char *db, const char *query, */ ...)
+ODB_SubQuery(const int n, 
+	     /* const char *poolmask, const char *db, const char *query, double make_sort_unique */ ...)
 {
   double rc = 0;
-  if (n >= 3) {
+  if (n >= 4) {
     int j;
     double *args = NULL;
-    double poolno;
-    char *db, *query;
-    S2D_Union u2, u3;
+    char *poolmask, *db, *query;
+    S2D_Union u1, u2, u3;
+    double make_sort_unique;
     va_list ap;
     va_start(ap, n);
 
     ALLOCX(args, n);
 
-    poolno = va_arg(ap, double);
-    args[0] = poolno;
+    poolmask = va_arg(ap, char *);
+    u1.saddr = poolmask;
+    args[0] = u1.dval;
 
     db = va_arg(ap, char *);
     u2.saddr = db;
@@ -690,7 +900,9 @@ ODB_SubQuery(const int n, /* double poolno, const char *db, const char *query, *
     u3.saddr = query;
     args[2] = u3.dval;
 
-    for (j=3; j<n; j++) {
+    make_sort_unique = va_arg(ap, double);
+
+    for (j=4; j<n; j++) {
       args[j] = va_arg(ap, double);
     }
     rc = ODBsubquery(n, args);
@@ -702,53 +914,212 @@ ODB_SubQuery(const int n, /* double poolno, const char *db, const char *query, *
 
 
 PUBLIC double
-ODB_InQuery(double expr, double subquery, double runonce)
+ODB_InQuery(const int num_expr, const int nummatch, 
+	    double subquery, double runonce, /* double expr1, [double expr2, ... ] */ ...)
 {
   double rc = 0;
-  uresult_t u;
-  u.alias = subquery;
-  if (u.res) {
-    result_t *r = u.res;
-    int ncols = r->nrows_out;
+  if (num_expr >= 5) {
+    int j, n = num_expr;
+    double *args = NULL;
+    va_list ap;
+    va_start(ap, runonce);
+    ALLOCX(args, n);
+    args[0] = num_expr;
+    args[1] = nummatch;
+    args[2] = subquery;
+    args[3] = runonce;
+    for (j=4; j<n; j++) {
+      args[j] = va_arg(ap, double);
+    }
+    rc = ODBinquery(n, args);
+    FREEX(args);
+    va_end(ap);
+  }
+  return rc; /* uresult_t's alias */
+}
 
-    if (ncols > 0) {
-      int nrows = 0;
-      while (r) {
-	nrows += r->nrows_out;
-	r = r->next;
-      } /* while (r) */
 
-      if (nrows > 0) {
-	r = u.res;
-	while (r) {
-	  Boolean row_wise = r->row_wise;
-	  int jr, jc;
-	  if (row_wise) {
-	    for (jr=0; jr<nrows; jr++) {
-	      const double *value = &r->d[jr][0];
-	      for (jc=0; jc<ncols; jc++) {
-		if (value[jc] == expr) { rc = 1; goto finish; }
-	      } /* for (jc=0; jc<ncols; jc++) */
-	    } /* for (jr=0; jr<nrows; jr++) */
+PUBLIC double
+ODBinquery(const int nargs, const double args[])
+{
+  double rc = 0; /* Not found in query */
+
+  if (nargs >= 5) {
+    FILE *fp_echo = ODBc_get_debug_fp();
+    int j, num_expr = (int)args[0] - 4;
+    int nummatch = (int)args[1];
+    double subquery = args[2];
+    double runonce = args[3];
+    const double *expr = &args[4];
+    uresult_t u;
+
+    u.alias = subquery;
+
+    if (fp_echo) {
+      ODB_fprintf(fp_echo, 
+		  "ODBinquery([nargs=%d] ; num_expr = %d, nummatch = %d,"
+		  " subquery = %.14g, runonce = %.14g",
+		  nargs, num_expr, nummatch, subquery, runonce);
+      for (j=0; j<num_expr; j++) ODB_fprintf(fp_echo,", %.14g",expr[j]);
+      ODB_fprintf(fp_echo,")\n");
+      ODB_fprintf(fp_echo, 
+		  "ODBinquery: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+		  u.res, u.alias, u.i[0], u.i[1]);
+    }
+
+    if (u.res) {
+      result_t *r = u.res;
+      int ncols = r->ncols_out;
+      int nrows = r->nrows_out;
+
+      if (fp_echo) {
+	static int cnt = 0; /* not thread safe */
+	ODB_fprintf(fp_echo,
+		    "ODBinquery: num_expr = %d, ncols = %d, nrows = %d, poolno = %d\n",
+		    num_expr, ncols, nrows, r->poolno);
+	if (cnt++ < 5) ODBc_DebugPrintRes("ODBinquery", r);
+      }
+
+      if (nummatch == 0) {
+	num_expr = MIN(num_expr, ncols);
+	if (nrows > 0 && num_expr >= 1) {
+	  /* Subquery is in a "stream-lined" (nrows x ncols), with 1st column sorted */
+	  const double *col_1 = &r->d[0][0];
+	  int k = ODBc_bsearch(expr[0], nrows, col_1, +1);
+	  if (k >= 0 && num_expr == 1) {
+	    rc = 1; /* Found */
 	  }
-	  else {
+	  else if (k >= 0 && num_expr > 1) {
+	    Bool found = false;
+	    int kpivot = k; /* pivot point */
+	    
+	    ODB_fprintf(fp_echo,"\tkpivot = %d, *col_1 = %.14g\n", kpivot, *col_1);
+	    
+	    while (!found && k < nrows) { /* Search forward */
+	      Bool match = (expr[0] == col_1[k]) ? true : false;
+	      if (!match) break; /* Not even the first column the same anymore */
+	      for (j=1; match && j<num_expr; j++) {
+		double value = r->d[j][k];
+		if (expr[j] != value) match = false;
+	      }
+	      if (match) found = true;
+	      ++k;
+	    } /* while (!found && k < nrows) */
+	    
+	    k = kpivot;
+	    while (!found && k > 0) { /* Search backward */
+	      Bool match = (expr[0] == col_1[--k]) ? true : false;
+	      if (!match) break; /* Not even the first column the same anymore */
+	      for (j=1; match && j<num_expr; j++) {
+		double value = r->d[j][k];
+		if (expr[j] != value) match = false;
+	      }
+	      if (match) found = true;
+	    } /* while (!found && k > 0) */
+	    
+	    if (found) rc = 1;
+	  } /* if (k >= 0 && num_expr > 1) */
+	} /* if (nrows > 0 && num_expr >= 1) */
+      }
+      else if (nummatch > 0) { /* Ought to be 1 */
+	/* loop over nrows */
+	/* for each row assign values to \1, \2, ..., \ncols -variables in succession */
+	/* stop when first match */
+	uresult_t e;
+	e.alias = expr[0];
+	ODB_fprintf(fp_echo, 
+		    "ODBinquery: e.parse_tree = 0x%x, e.alias = %.14g, e.i[0:1] = (%d, %d)\n",
+		    e.parse_tree, e.alias, e.i[0], e.i[1]);
+	if (e.parse_tree && nrows > 0) {
+	  DEF_IT;
+	  thsafe_parse_t *thsp = fp_echo ? (thsafe_parse_t *)GetTHSP() : NULL;
+	  void *save_chan_err = thsp ? thsp[IT].chan_err : NULL;
+	  Bool found = false;
+	  double value;
+	  int iret, ir, jc;
+	  typedef struct {
+	    char tmp[16];
+	    symtab_t *stab;
+	    double *value;
+	    double *vec;
+	  } tmp_stab_t;
+	  tmp_stab_t *st;
+	  static int cnt = 0; /* not thread safe */
+
+	  if (thsp) thsp[IT].chan_err = fp_echo;
+
+	  if (fp_echo && cnt < 5) {
+	    PrintNode(fp_echo,e.parse_tree);
+	    ODB_fprintf(fp_echo,"\tnrows = %d, ncols = %d\n", nrows, ncols);
+	  }
+
+	  /* Allocate \<number>-variables to provide fastest possible access & update */
+	  CALLOC(st, ncols);
+	  for (jc=0; jc<ncols; jc++) {
+	    tmp_stab_t *pst = &st[jc];
+	    snprintf(pst->tmp, sizeof(pst->tmp), "\\%d", jc+1);
+	    pst->value = putsymvec(pst->tmp, mdi, r->d[jc], nrows);
+	    pst->stab = getsymtab(pst->tmp);
+	    pst->vec = pst->stab->vec; /* alias r->d[jc] */
+	    if (fp_echo && cnt < 5) {
+	      ODB_fprintf(fp_echo,
+			  "[init: jc=%d] \t%s = %.14g (r->d[jc] = 0x%x, pst->vec = 0x%x, pst->value = 0x%x)\n", 
+			  jc, pst->tmp, *pst->value, r->d[jc], pst->vec, pst->value);
+	    }
+	  } /* for (jc=0; jc<ncols; jc++) */
+
+	  for (ir=0; !found && ir<nrows; ir++) {
+	    if (fp_echo && cnt < 5 && ir < 100) ODB_fprintf(fp_echo,"[ir = %d] : ", ir);
 	    for (jc=0; jc<ncols; jc++) {
-	      const double *value = &r->d[jc][0];
-	      for (jr=0; jr<nrows; jr++) {
-		if (value[jr] == expr) { rc = 1; goto finish; }
-	      } /* for (jr=0; jr<nrows; jr++) */
+	      /* Quick & direct update \<number>-variables */
+	      tmp_stab_t *pst = &st[jc];
+	      *pst->value =  *pst->vec++;
+	      if (fp_echo && cnt < 5 && ir < 100) {
+		ODB_fprintf(fp_echo,"[%d:%s] = %.14g ", jc, pst->tmp, *pst->value);
+	      }
 	    } /* for (jc=0; jc<ncols; jc++) */
-	  }
-	  r = r->next;
-	} /* while (r) */
-      } /* if (nrows > 0) */
-    } /* if (ncols > 0) */
-  } /* if (u.res) */
- finish:
+	    if (fp_echo && cnt < 5 && ir < 100) ODB_fprintf(fp_echo, "\n");
+	    /* value = RunTree(e.parse_tree, NULL, &iret); */
+	    /* The following is better than RunTree(), since only one expr/condition, no chain */
+	    value = RunNode(e.parse_tree, &iret); 
+	    if (iret != 0) {
+	      /* Should not happen */
+	      fprintf(stderr, 
+		      "***Error in ODBinquery() [iret = %d] : "
+		      "Could not evaluate (nummatch = %d) ; ir=%d, nrows=%d, ncols=%d\n",
+		      iret, nummatch, ir, nrows, ncols);
+	      PrintNode(stderr,e.parse_tree);
+	      RAISE(SIGABRT);
+	    }
+	    if (value != 0) found = true;
+	  } /* for (ir=0; !found && ir<nrows; ir++) */
+	  ++cnt;
 
-  /* When the subquery-parameter wasn't a RunOnceQuery(), 
-     then perform cleanup every time */
-  if (u.res && runonce != 1) u.res = ODBc_unget_data(u.res);
+	  if (found) rc = 1;
+
+	  /* De-activate \<number>-variables quickly */
+	  for (jc=0; jc<ncols; jc++) {
+	    tmp_stab_t *pst = &st[jc];
+	    pst->stab->active = false;
+	  } /* for (jc=0; jc<ncols; jc++) */
+	  FREE(st);
+
+	  if (thsp) thsp[IT].chan_err = save_chan_err;
+	}
+      }
+
+      if (fp_echo) {
+	ODB_fprintf(fp_echo, " --> rc = %d [nummatch was %d]\n", (int)rc, nummatch);
+      }
+    } /* if (u.res) */
+
+    /* When the subquery-parameter wasn't a RunOnceQuery(), 
+       then perform cleanup every time (==> very, very slow search) */
+    if (u.res && runonce != 1) {
+      if (fp_echo) ODB_fprintf(fp_echo, "ODBinquery: u.res && runonce = %g != 1\n", runonce);
+      u.res = ODBc_unget_data(u.res);
+    }
+  }
 
   return rc;
 }

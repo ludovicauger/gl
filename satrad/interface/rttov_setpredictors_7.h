@@ -23,11 +23,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
   Implicit None
   Integer(Kind=jpim),    Intent(in)    :: nprofiles
-  Type(profile_Type),    Intent(in)    :: prof(:)       ! profile
+  Type(profile_Type),    Intent(in)    :: prof(nprofiles)       ! profile
   Type(rttov_coef),      Intent(in)    :: coef       ! coefficients
-  Type(geometry_Type),   Intent(in)    :: geom(:)       ! geometry
+  Type(geometry_Type),   Intent(in)    :: geom(nprofiles)       ! geometry
   Type(predictors_Type), Intent(inout) :: predictors ! predictors
-  Type(profile_aux) ,    Intent(in)    :: aux(:)        ! auxillary profiles info.
+  Type(profile_aux) ,    Intent(in)    :: aux(nprofiles)        ! auxillary profiles info.
   Type(raytracing_type), Intent(inout) :: raytracing
 End Subroutine
 End Interface

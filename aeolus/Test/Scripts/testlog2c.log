@@ -1,0 +1,2260 @@
+ L2B_Path_and_FileName = 
+ AE_TEST_ALD_U_N_2B_20160307T153146_20160307T170420_0001
+ Path                  = 
+ L2B_FileName          = 
+ AE_TEST_ALD_U_N_2B_20160307T153146_20160307T170420_0001
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_L2BC_SPH_from_KVT: reading and comparing L2B SPH-KVT
+ items with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Mie_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Rayleigh_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1B_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aux_Met_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RBC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Clim_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Cal_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_2B_Proc_Params DSD with the XML items in memory
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+2008-11-11T16:47:21.196000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B file headers
+ Num_BRC =            56
+ trying to read the binary Geoloc_ADS nr.             1
+ trying to read the binary PCD_ADS nr.             1
+ pos_start=        87977
+ trying to read the binary Mie_MDS nr.             1
+ pos_start=       875281
+2008-11-11T16:47:21.263000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             1
+ pos_start=       956929
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.266000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 1
+2008-11-11T16:47:21.266000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 1
+ trying to read the binary Geoloc_ADS nr.             2
+ trying to read the binary PCD_ADS nr.             2
+ pos_start=       102036
+ trying to read the binary Mie_MDS nr.             2
+ pos_start=       876739
+2008-11-11T16:47:21.271000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             2
+ pos_start=       959024
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.272000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 2
+2008-11-11T16:47:21.272000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 2
+ trying to read the binary Geoloc_ADS nr.             3
+ trying to read the binary PCD_ADS nr.             3
+ pos_start=       116095
+ trying to read the binary Mie_MDS nr.             3
+ pos_start=       878197
+2008-11-11T16:47:21.277000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             3
+ pos_start=       961119
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.279000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 3
+2008-11-11T16:47:21.279000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 3
+ trying to read the binary Geoloc_ADS nr.             4
+ trying to read the binary PCD_ADS nr.             4
+ pos_start=       130154
+ trying to read the binary Mie_MDS nr.             4
+ pos_start=       879655
+2008-11-11T16:47:21.284000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             4
+ pos_start=       963214
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.285000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 4
+2008-11-11T16:47:21.285000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 4
+ trying to read the binary Geoloc_ADS nr.             5
+ trying to read the binary PCD_ADS nr.             5
+ pos_start=       144213
+ trying to read the binary Mie_MDS nr.             5
+ pos_start=       881113
+2008-11-11T16:47:21.290000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             5
+ pos_start=       965309
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.292000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 5
+2008-11-11T16:47:21.292000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 5
+ trying to read the binary Geoloc_ADS nr.             6
+ trying to read the binary PCD_ADS nr.             6
+ pos_start=       158272
+ trying to read the binary Mie_MDS nr.             6
+ pos_start=       882571
+2008-11-11T16:47:21.297000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             6
+ pos_start=       967404
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.298000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 6
+2008-11-11T16:47:21.298000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 6
+ trying to read the binary Geoloc_ADS nr.             7
+ trying to read the binary PCD_ADS nr.             7
+ pos_start=       172331
+ trying to read the binary Mie_MDS nr.             7
+ pos_start=       884029
+2008-11-11T16:47:21.303000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             7
+ pos_start=       969499
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.304000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 7
+2008-11-11T16:47:21.304000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 7
+ trying to read the binary Geoloc_ADS nr.             8
+ trying to read the binary PCD_ADS nr.             8
+ pos_start=       186390
+ trying to read the binary Mie_MDS nr.             8
+ pos_start=       885487
+2008-11-11T16:47:21.309000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             8
+ pos_start=       971594
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.311000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 8
+2008-11-11T16:47:21.311000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 8
+ trying to read the binary Geoloc_ADS nr.             9
+ trying to read the binary PCD_ADS nr.             9
+ pos_start=       200449
+ trying to read the binary Mie_MDS nr.             9
+ pos_start=       886945
+2008-11-11T16:47:21.316000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.             9
+ pos_start=       973689
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.317000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 9
+2008-11-11T16:47:21.317000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 9
+ trying to read the binary Geoloc_ADS nr.            10
+ trying to read the binary PCD_ADS nr.            10
+ pos_start=       214508
+ trying to read the binary Mie_MDS nr.            10
+ pos_start=       888403
+2008-11-11T16:47:21.322000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            10
+ pos_start=       975784
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.323000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 10
+2008-11-11T16:47:21.323000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 10
+ trying to read the binary Geoloc_ADS nr.            11
+ trying to read the binary PCD_ADS nr.            11
+ pos_start=       228567
+ trying to read the binary Mie_MDS nr.            11
+ pos_start=       889861
+2008-11-11T16:47:21.328000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            11
+ pos_start=       977879
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.330000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 11
+2008-11-11T16:47:21.330000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 11
+ trying to read the binary Geoloc_ADS nr.            12
+ trying to read the binary PCD_ADS nr.            12
+ pos_start=       242626
+ trying to read the binary Mie_MDS nr.            12
+ pos_start=       891319
+2008-11-11T16:47:21.335000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            12
+ pos_start=       979974
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.336000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 12
+2008-11-11T16:47:21.336000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 12
+ trying to read the binary Geoloc_ADS nr.            13
+ trying to read the binary PCD_ADS nr.            13
+ pos_start=       256685
+ trying to read the binary Mie_MDS nr.            13
+ pos_start=       892777
+2008-11-11T16:47:21.341000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            13
+ pos_start=       982069
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.342000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 13
+2008-11-11T16:47:21.342000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 13
+ trying to read the binary Geoloc_ADS nr.            14
+ trying to read the binary PCD_ADS nr.            14
+ pos_start=       270744
+ trying to read the binary Mie_MDS nr.            14
+ pos_start=       894235
+2008-11-11T16:47:21.347000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            14
+ pos_start=       984164
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.349000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 14
+2008-11-11T16:47:21.349000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 14
+ trying to read the binary Geoloc_ADS nr.            15
+ trying to read the binary PCD_ADS nr.            15
+ pos_start=       284803
+ trying to read the binary Mie_MDS nr.            15
+ pos_start=       895693
+2008-11-11T16:47:21.354000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            15
+ pos_start=       986259
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.355000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 15
+2008-11-11T16:47:21.355000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 15
+ trying to read the binary Geoloc_ADS nr.            16
+ trying to read the binary PCD_ADS nr.            16
+ pos_start=       298862
+ trying to read the binary Mie_MDS nr.            16
+ pos_start=       897151
+2008-11-11T16:47:21.360000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            16
+ pos_start=       988354
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.361000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 16
+2008-11-11T16:47:21.361000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 16
+ trying to read the binary Geoloc_ADS nr.            17
+ trying to read the binary PCD_ADS nr.            17
+ pos_start=       312921
+ trying to read the binary Mie_MDS nr.            17
+ pos_start=       898609
+2008-11-11T16:47:21.366000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            17
+ pos_start=       990449
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.368000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 17
+2008-11-11T16:47:21.368000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 17
+ trying to read the binary Geoloc_ADS nr.            18
+ trying to read the binary PCD_ADS nr.            18
+ pos_start=       326980
+ trying to read the binary Mie_MDS nr.            18
+ pos_start=       900067
+2008-11-11T16:47:21.373000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            18
+ pos_start=       992544
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.374000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 18
+2008-11-11T16:47:21.374000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 18
+ trying to read the binary Geoloc_ADS nr.            19
+ trying to read the binary PCD_ADS nr.            19
+ pos_start=       341039
+ trying to read the binary Mie_MDS nr.            19
+ pos_start=       901525
+2008-11-11T16:47:21.379000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            19
+ pos_start=       994639
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.380000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 19
+2008-11-11T16:47:21.380000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 19
+ trying to read the binary Geoloc_ADS nr.            20
+ trying to read the binary PCD_ADS nr.            20
+ pos_start=       355098
+ trying to read the binary Mie_MDS nr.            20
+ pos_start=       902983
+2008-11-11T16:47:21.385000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            20
+ pos_start=       996734
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.387000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 20
+2008-11-11T16:47:21.387000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 20
+ trying to read the binary Geoloc_ADS nr.            21
+ trying to read the binary PCD_ADS nr.            21
+ pos_start=       369157
+ trying to read the binary Mie_MDS nr.            21
+ pos_start=       904441
+2008-11-11T16:47:21.392000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            21
+ pos_start=       998829
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.393000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 21
+2008-11-11T16:47:21.393000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 21
+ trying to read the binary Geoloc_ADS nr.            22
+ trying to read the binary PCD_ADS nr.            22
+ pos_start=       383216
+ trying to read the binary Mie_MDS nr.            22
+ pos_start=       905899
+2008-11-11T16:47:21.398000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            22
+ pos_start=      1000924
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.399000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 22
+2008-11-11T16:47:21.399000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 22
+ trying to read the binary Geoloc_ADS nr.            23
+ trying to read the binary PCD_ADS nr.            23
+ pos_start=       397275
+ trying to read the binary Mie_MDS nr.            23
+ pos_start=       907357
+2008-11-11T16:47:21.404000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            23
+ pos_start=      1003019
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.406000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 23
+2008-11-11T16:47:21.406000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 23
+ trying to read the binary Geoloc_ADS nr.            24
+ trying to read the binary PCD_ADS nr.            24
+ pos_start=       411334
+ trying to read the binary Mie_MDS nr.            24
+ pos_start=       908815
+2008-11-11T16:47:21.411000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            24
+ pos_start=      1005114
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.412000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 24
+2008-11-11T16:47:21.412000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 24
+ trying to read the binary Geoloc_ADS nr.            25
+ trying to read the binary PCD_ADS nr.            25
+ pos_start=       425393
+ trying to read the binary Mie_MDS nr.            25
+ pos_start=       910273
+2008-11-11T16:47:21.417000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            25
+ pos_start=      1007209
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.418000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 25
+2008-11-11T16:47:21.418000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 25
+ trying to read the binary Geoloc_ADS nr.            26
+ trying to read the binary PCD_ADS nr.            26
+ pos_start=       439452
+ trying to read the binary Mie_MDS nr.            26
+ pos_start=       911731
+2008-11-11T16:47:21.423000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            26
+ pos_start=      1009304
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.425000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 26
+2008-11-11T16:47:21.425000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 26
+ trying to read the binary Geoloc_ADS nr.            27
+ trying to read the binary PCD_ADS nr.            27
+ pos_start=       453511
+ trying to read the binary Mie_MDS nr.            27
+ pos_start=       913189
+2008-11-11T16:47:21.430000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            27
+ pos_start=      1011399
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.431000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 27
+2008-11-11T16:47:21.431000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 27
+ trying to read the binary Geoloc_ADS nr.            28
+ trying to read the binary PCD_ADS nr.            28
+ pos_start=       467570
+ trying to read the binary Mie_MDS nr.            28
+ pos_start=       914647
+2008-11-11T16:47:21.436000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            28
+ pos_start=      1013494
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.437000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 28
+2008-11-11T16:47:21.437000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 28
+ trying to read the binary Geoloc_ADS nr.            29
+ trying to read the binary PCD_ADS nr.            29
+ pos_start=       481629
+ trying to read the binary Mie_MDS nr.            29
+ pos_start=       916105
+2008-11-11T16:47:21.442000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            29
+ pos_start=      1015589
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.444000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 29
+2008-11-11T16:47:21.444000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 29
+ trying to read the binary Geoloc_ADS nr.            30
+ trying to read the binary PCD_ADS nr.            30
+ pos_start=       495688
+ trying to read the binary Mie_MDS nr.            30
+ pos_start=       917563
+2008-11-11T16:47:21.449000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            30
+ pos_start=      1017684
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.450000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 30
+2008-11-11T16:47:21.450000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 30
+ trying to read the binary Geoloc_ADS nr.            31
+ trying to read the binary PCD_ADS nr.            31
+ pos_start=       509747
+ trying to read the binary Mie_MDS nr.            31
+ pos_start=       919021
+2008-11-11T16:47:21.455000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            31
+ pos_start=      1019779
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.456000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 31
+2008-11-11T16:47:21.456000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 31
+ trying to read the binary Geoloc_ADS nr.            32
+ trying to read the binary PCD_ADS nr.            32
+ pos_start=       523806
+ trying to read the binary Mie_MDS nr.            32
+ pos_start=       920479
+2008-11-11T16:47:21.461000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            32
+ pos_start=      1021874
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.463000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 32
+2008-11-11T16:47:21.463000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 32
+ trying to read the binary Geoloc_ADS nr.            33
+ trying to read the binary PCD_ADS nr.            33
+ pos_start=       537865
+ trying to read the binary Mie_MDS nr.            33
+ pos_start=       921937
+2008-11-11T16:47:21.468000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            33
+ pos_start=      1023969
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.469000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 33
+2008-11-11T16:47:21.469000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 33
+ trying to read the binary Geoloc_ADS nr.            34
+ trying to read the binary PCD_ADS nr.            34
+ pos_start=       551924
+ trying to read the binary Mie_MDS nr.            34
+ pos_start=       923395
+2008-11-11T16:47:21.474000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            34
+ pos_start=      1026064
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.475000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 34
+2008-11-11T16:47:21.475000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 34
+ trying to read the binary Geoloc_ADS nr.            35
+ trying to read the binary PCD_ADS nr.            35
+ pos_start=       565983
+ trying to read the binary Mie_MDS nr.            35
+ pos_start=       924853
+2008-11-11T16:47:21.480000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            35
+ pos_start=      1028159
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.482000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 35
+2008-11-11T16:47:21.482000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 35
+ trying to read the binary Geoloc_ADS nr.            36
+ trying to read the binary PCD_ADS nr.            36
+ pos_start=       580042
+ trying to read the binary Mie_MDS nr.            36
+ pos_start=       926311
+2008-11-11T16:47:21.487000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            36
+ pos_start=      1030254
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.488000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 36
+2008-11-11T16:47:21.488000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 36
+ trying to read the binary Geoloc_ADS nr.            37
+ trying to read the binary PCD_ADS nr.            37
+ pos_start=       594101
+ trying to read the binary Mie_MDS nr.            37
+ pos_start=       927769
+2008-11-11T16:47:21.493000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            37
+ pos_start=      1032349
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.494000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 37
+2008-11-11T16:47:21.494000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 37
+ trying to read the binary Geoloc_ADS nr.            38
+ trying to read the binary PCD_ADS nr.            38
+ pos_start=       608160
+ trying to read the binary Mie_MDS nr.            38
+ pos_start=       929227
+2008-11-11T16:47:21.499000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            38
+ pos_start=      1034444
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.501000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 38
+2008-11-11T16:47:21.501000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 38
+ trying to read the binary Geoloc_ADS nr.            39
+ trying to read the binary PCD_ADS nr.            39
+ pos_start=       622219
+ trying to read the binary Mie_MDS nr.            39
+ pos_start=       930685
+2008-11-11T16:47:21.506000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            39
+ pos_start=      1036539
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.507000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 39
+2008-11-11T16:47:21.507000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 39
+ trying to read the binary Geoloc_ADS nr.            40
+ trying to read the binary PCD_ADS nr.            40
+ pos_start=       636278
+ trying to read the binary Mie_MDS nr.            40
+ pos_start=       932143
+2008-11-11T16:47:21.512000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            40
+ pos_start=      1038634
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.513000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 40
+2008-11-11T16:47:21.513000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 40
+ trying to read the binary Geoloc_ADS nr.            41
+ trying to read the binary PCD_ADS nr.            41
+ pos_start=       650337
+ trying to read the binary Mie_MDS nr.            41
+ pos_start=       933601
+2008-11-11T16:47:21.518000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            41
+ pos_start=      1040729
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.520000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 41
+2008-11-11T16:47:21.520000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 41
+ trying to read the binary Geoloc_ADS nr.            42
+ trying to read the binary PCD_ADS nr.            42
+ pos_start=       664396
+ trying to read the binary Mie_MDS nr.            42
+ pos_start=       935059
+2008-11-11T16:47:21.525000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            42
+ pos_start=      1042824
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.526000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 42
+2008-11-11T16:47:21.526000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 42
+ trying to read the binary Geoloc_ADS nr.            43
+ trying to read the binary PCD_ADS nr.            43
+ pos_start=       678455
+ trying to read the binary Mie_MDS nr.            43
+ pos_start=       936517
+2008-11-11T16:47:21.531000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            43
+ pos_start=      1044919
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.532000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 43
+2008-11-11T16:47:21.532000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 43
+ trying to read the binary Geoloc_ADS nr.            44
+ trying to read the binary PCD_ADS nr.            44
+ pos_start=       692514
+ trying to read the binary Mie_MDS nr.            44
+ pos_start=       937975
+2008-11-11T16:47:21.537000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            44
+ pos_start=      1047014
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.539000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 44
+2008-11-11T16:47:21.539000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 44
+ trying to read the binary Geoloc_ADS nr.            45
+ trying to read the binary PCD_ADS nr.            45
+ pos_start=       706573
+ trying to read the binary Mie_MDS nr.            45
+ pos_start=       939433
+2008-11-11T16:47:21.544000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            45
+ pos_start=      1049109
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.545000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 45
+2008-11-11T16:47:21.545000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 45
+ trying to read the binary Geoloc_ADS nr.            46
+ trying to read the binary PCD_ADS nr.            46
+ pos_start=       720632
+ trying to read the binary Mie_MDS nr.            46
+ pos_start=       940891
+2008-11-11T16:47:21.550000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            46
+ pos_start=      1051204
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.551000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 46
+2008-11-11T16:47:21.551000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 46
+ trying to read the binary Geoloc_ADS nr.            47
+ trying to read the binary PCD_ADS nr.            47
+ pos_start=       734691
+ trying to read the binary Mie_MDS nr.            47
+ pos_start=       942349
+2008-11-11T16:47:21.556000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            47
+ pos_start=      1053299
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.558000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 47
+2008-11-11T16:47:21.558000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 47
+ trying to read the binary Geoloc_ADS nr.            48
+ trying to read the binary PCD_ADS nr.            48
+ pos_start=       748750
+ trying to read the binary Mie_MDS nr.            48
+ pos_start=       943807
+2008-11-11T16:47:21.563000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            48
+ pos_start=      1055394
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.564000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 48
+2008-11-11T16:47:21.564000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 48
+ trying to read the binary Geoloc_ADS nr.            49
+ trying to read the binary PCD_ADS nr.            49
+ pos_start=       762809
+ trying to read the binary Mie_MDS nr.            49
+ pos_start=       945265
+2008-11-11T16:47:21.569000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            49
+ pos_start=      1057489
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.570000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 49
+2008-11-11T16:47:21.570000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 49
+ trying to read the binary Geoloc_ADS nr.            50
+ trying to read the binary PCD_ADS nr.            50
+ pos_start=       776868
+ trying to read the binary Mie_MDS nr.            50
+ pos_start=       946723
+2008-11-11T16:47:21.575000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            50
+ pos_start=      1059584
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.577000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 50
+2008-11-11T16:47:21.577000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 50
+ trying to read the binary Geoloc_ADS nr.            51
+ trying to read the binary PCD_ADS nr.            51
+ pos_start=       790927
+ trying to read the binary Mie_MDS nr.            51
+ pos_start=       948181
+2008-11-11T16:47:21.581000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            51
+ pos_start=      1061679
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.583000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 51
+2008-11-11T16:47:21.583000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 51
+ trying to read the binary Geoloc_ADS nr.            52
+ trying to read the binary PCD_ADS nr.            52
+ pos_start=       804986
+ trying to read the binary Mie_MDS nr.            52
+ pos_start=       949639
+2008-11-11T16:47:21.588000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            52
+ pos_start=      1063774
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.589000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 52
+2008-11-11T16:47:21.589000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 52
+ trying to read the binary Geoloc_ADS nr.            53
+ trying to read the binary PCD_ADS nr.            53
+ pos_start=       819045
+ trying to read the binary Mie_MDS nr.            53
+ pos_start=       951097
+2008-11-11T16:47:21.594000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            53
+ pos_start=      1065869
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.595000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 53
+2008-11-11T16:47:21.595000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 53
+ trying to read the binary Geoloc_ADS nr.            54
+ trying to read the binary PCD_ADS nr.            54
+ pos_start=       833104
+ trying to read the binary Mie_MDS nr.            54
+ pos_start=       952555
+2008-11-11T16:47:21.600000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            54
+ pos_start=      1067964
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.602000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 54
+2008-11-11T16:47:21.602000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 54
+ trying to read the binary Geoloc_ADS nr.            55
+ trying to read the binary PCD_ADS nr.            55
+ pos_start=       847163
+ trying to read the binary Mie_MDS nr.            55
+ pos_start=       954013
+2008-11-11T16:47:21.607000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            55
+ pos_start=      1070059
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.608000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 55
+2008-11-11T16:47:21.608000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 55
+ trying to read the binary Geoloc_ADS nr.            56
+ trying to read the binary PCD_ADS nr.            56
+ pos_start=       861222
+ trying to read the binary Mie_MDS nr.            56
+ pos_start=       955471
+2008-11-11T16:47:21.613000 bee18 L2BP 01.33 [0000015820]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ trying to read the binary Rayleigh_MDS nr.            56
+ pos_start=      1072154
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=           20
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+2008-11-11T16:47:21.614000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B DSR 56
+2008-11-11T16:47:21.614000 bee18 L2BP 01.33 [0000015820]: [P] Successfully added dummy L2C DSR 56
+2008-11-11T16:47:21.614000 bee18 L2BP 01.33 [0000015820]: [P] Successfully read L2B file: AE_TEST_ALD_U_N_2B_20160307T153146_20160307T170420_0001
+2008-11-11T16:47:21.615000 bee18 L2BP 01.33 [0000015820]: [P] Filling L2C specific header fields
+2008-11-11T16:47:21.615000 bee18 L2BP 01.33 [0000015820]: [P] Succesfully filled L2C specific header fields
+2008-11-11T16:47:21.615000 bee18 L2BP 01.33 [0000015820]: [P] Writing L2C product file
+2008-11-11T16:47:21.615000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCfile: Writing L2C output file...
+ WriteL2BCtoBinaryFile: writing L2C data to binary file: 
+ ./AE_TEST_ALD_U_N_2C_20160307T153146_20160307T170420_0001.DBL
+2008-11-11T16:47:21.619000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing MPH
+2008-11-11T16:47:21.619000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing SPH
+2008-11-11T16:47:21.621000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0001
+2008-11-11T16:47:21.621000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0002
+2008-11-11T16:47:21.622000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0003
+2008-11-11T16:47:21.622000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0004
+2008-11-11T16:47:21.623000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0005
+2008-11-11T16:47:21.623000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0006
+2008-11-11T16:47:21.623000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0007
+2008-11-11T16:47:21.624000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0008
+2008-11-11T16:47:21.624000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0009
+2008-11-11T16:47:21.625000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0010
+2008-11-11T16:47:21.625000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0011
+2008-11-11T16:47:21.625000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0012
+2008-11-11T16:47:21.626000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0013
+2008-11-11T16:47:21.626000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0014
+2008-11-11T16:47:21.627000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0015
+2008-11-11T16:47:21.627000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0016
+2008-11-11T16:47:21.627000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0017
+2008-11-11T16:47:21.628000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0018
+2008-11-11T16:47:21.628000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0019
+2008-11-11T16:47:21.629000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0020
+2008-11-11T16:47:21.629000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0021
+2008-11-11T16:47:21.630000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0022
+2008-11-11T16:47:21.630000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0023
+2008-11-11T16:47:21.630000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0024
+2008-11-11T16:47:21.631000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0025
+2008-11-11T16:47:21.631000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0026
+2008-11-11T16:47:21.632000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0027
+2008-11-11T16:47:21.632000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0028
+2008-11-11T16:47:21.632000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0029
+2008-11-11T16:47:21.633000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0030
+2008-11-11T16:47:21.633000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0031
+2008-11-11T16:47:21.634000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0032
+2008-11-11T16:47:21.634000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0033
+2008-11-11T16:47:21.634000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0034
+2008-11-11T16:47:21.635000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0035
+2008-11-11T16:47:21.635000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0036
+2008-11-11T16:47:21.636000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0037
+2008-11-11T16:47:21.636000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0038
+2008-11-11T16:47:21.636000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0039
+2008-11-11T16:47:21.637000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0040
+2008-11-11T16:47:21.637000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0041
+2008-11-11T16:47:21.638000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0042
+2008-11-11T16:47:21.638000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0043
+2008-11-11T16:47:21.638000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0044
+2008-11-11T16:47:21.639000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0045
+2008-11-11T16:47:21.639000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0046
+2008-11-11T16:47:21.640000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0047
+2008-11-11T16:47:21.640000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0048
+2008-11-11T16:47:21.640000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0049
+2008-11-11T16:47:21.641000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0050
+2008-11-11T16:47:21.641000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0051
+2008-11-11T16:47:21.642000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0052
+2008-11-11T16:47:21.642000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0053
+2008-11-11T16:47:21.643000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0054
+2008-11-11T16:47:21.643000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0055
+2008-11-11T16:47:21.643000 bee18 L2BP 01.33 [0000015820]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0056
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            1
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            2
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            3
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            4
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            5
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            6
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            7
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            8
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #            9
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           10
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           11
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           12
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           13
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           14
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           15
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           16
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           17
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           18
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           19
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           20
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           21
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           22
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           23
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           24
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           25
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           26
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           27
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           28
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           29
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           30
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           31
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           32
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           33
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           34
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           35
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           36
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           37
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           38
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           39
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           40
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           41
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           42
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           43
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           44
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           45
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           46
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           47
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           48
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           49
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           50
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           51
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           52
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           53
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           54
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           55
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC #           56
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            1
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.887000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            2
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.888000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            3
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.888000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            4
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.889000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            5
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.890000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            6
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.890000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            7
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.891000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            8
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.891000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            9
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.892000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           10
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.893000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           11
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.893000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           12
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.894000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           13
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.895000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           14
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.895000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           15
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.896000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           16
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.896000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           17
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.897000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           18
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.898000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           19
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.898000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           20
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.899000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           21
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.899000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           22
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.900000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           23
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.901000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           24
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.901000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           25
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.902000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           26
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.903000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           27
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.903000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           28
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.904000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           29
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.904000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           30
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.905000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           31
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.906000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           32
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.906000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           33
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.907000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           34
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.908000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           35
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.908000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           36
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.909000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           37
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.909000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           38
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.910000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           39
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.911000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           40
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.911000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           41
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.912000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           42
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.913000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           43
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.913000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           44
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.914000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           45
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.914000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           46
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.915000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           47
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.916000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           48
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.916000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           49
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.917000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           50
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.917000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           51
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.918000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           52
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.919000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           53
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.919000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           54
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.920000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           55
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.921000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #           56
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+2008-11-11T16:47:21.921000 bee18 L2BP 01.33 [0000015820]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            1
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            2
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            3
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            4
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            5
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            6
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            7
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            8
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            9
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           10
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           11
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           12
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           13
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           14
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           15
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           16
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           17
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           18
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           19
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           20
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           21
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           22
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           23
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           24
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           25
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           26
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           27
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           28
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           29
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           30
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           31
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           32
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           33
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           34
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           35
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           36
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           37
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           38
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           39
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           40
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           41
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           42
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           43
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           44
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           45
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           46
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           47
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           48
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           49
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           50
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           51
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           52
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           53
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           54
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           55
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #           56
+ Write_Meas_Map: N_Meas=           20
+ Write_Meas_Map: N_Range_Bins=           24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual =       1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            1
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            2
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            3
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            4
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            5
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            6
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            7
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            8
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #            9
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           10
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           11
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           12
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           13
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           14
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           15
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           16
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           17
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           18
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           19
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           20
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           21
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           22
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           23
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           24
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           25
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           26
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           27
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           28
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           29
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           30
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           31
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           32
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           33
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           34
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           35
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           36
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           37
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           38
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           39
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           40
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           41
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           42
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           43
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           44
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           45
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           46
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           47
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           48
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           49
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           50
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           51
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           52
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           53
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           54
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           55
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC #           56
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            1
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            2
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            3
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            4
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            5
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            6
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            7
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            8
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #            9
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           10
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           11
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           12
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           13
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           14
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           15
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           16
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           17
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           18
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           19
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           20
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           21
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           22
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           23
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           24
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           25
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           26
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           27
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           28
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           29
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           30
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           31
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           32
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           33
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           34
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           35
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           36
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           37
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           38
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           39
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           40
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           41
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           42
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           43
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           44
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           45
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           46
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           47
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           48
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           49
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           50
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           51
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           52
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           53
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           54
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           55
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC #           56
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =        0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =        0
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            1
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            2
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            3
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            4
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            5
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            6
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            7
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            8
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #            9
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           10
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           11
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           12
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           13
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           14
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           15
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           16
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           17
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           18
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           19
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           20
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           21
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           22
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           23
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           24
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           25
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           26
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           27
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           28
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           29
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           30
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           31
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           32
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           33
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           34
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           35
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           36
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           37
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           38
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           39
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           40
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           41
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           42
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           43
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           44
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           45
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           46
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           47
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           48
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           49
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           50
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           51
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           52
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           53
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           54
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           55
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC #           56
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      =       1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[3]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[4]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[5]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[6]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[7]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[8]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[11]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[12]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[13]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[14]
+ Writing xml data to: 
+ /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[15]
+2008-11-11T16:47:22.043000 bee18 L2BP 01.33 [0000015820]: [P] Successfully written productfile: AE_TEST_ALD_U_N_2C_20160307T153146_20160307T170420_0001
+2008-11-11T16:47:22.043000 bee18 L2BP 01.33 [0000015820]: [P] Size of binary productfile was:      1249910 bytes
+2008-11-11T16:47:22.043000 bee18 L2BP 01.33 [0000015820]: [P] Successfully writing L2C product file named: AE_TEST_ALD_U_N_2C_20160307T153146_20160307T170420_0001

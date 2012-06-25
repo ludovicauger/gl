@@ -36,6 +36,8 @@ CREATE VIEW sathdr_screen_atovs AS
          camter,
          camtinc,
          camt[1:$NMXUPD],
+         clw,
+         ciw,
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE kset = $kset
      AND obstype = $satem 

@@ -49,11 +49,20 @@ module screening_l1b_data
   ! 07-Aug-2007 D. Tan          Fix SPR#20 (extra underscores)
   ! 04-Sep-2007 P. Poli         change L1B_DataType to L1B_BRC_DataType
   ! 16-Jan-2008 J. de Kloe      phase out integer kind i_
-  ! 
+  ! 27-Mar-2008 J. de Kloe      added workaround to disable screening of 
+  !                             Mie_meas_invalid and Rayleigh_meas_invalid
+  !                             since the L1B v1.09 flags ALL data as invalid for 
+  !                             most of the alternative rangebin scenarios that we 
+  !                             defined for the VAMP study ......
+  ! 26-Sep-2008 J. de Kloe      moved some subroutines to screening_checks.F90
+  !                             to allow common use by screening_rbc_data.F90
+  !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE screening_checks, only: CheckResultType, &
+                              ThresholdCheck_IntAl, ThresholdCheck_FAdoxy
   USE L1B_DataStructure, only: L1B_BRC_DataType !, L1B_SPH_type
   USE L2B_PCD_ADS, only: L1B_Input_Screening_type, &
                          L1B_File_OK, L1B_Laser_Freq_Unlocked, &
@@ -95,11 +104,7 @@ module screening_l1b_data
 !  USE MainProductHeader, only: MPH_type
 
   USE Working_DataStructure, only: WorkingDataType
-  USE EE_CFI_Datatypes, only: IntAl, SetIntAl, missing_indicator_IntAl,&
-                              FAdoxy, missing_indicator_FAdoxy,&
-                              SetFAdoFull_or_Missing,&
-                              maxlen_IntAl,&
-                              IntAuc
+  USE EE_CFI_Datatypes, only: IntAl, FAdoxy !, IntAuc
   USE AeolusConstants, only: N_range_gates
   USE Numerics, only: r8_, missing_real8
   USE ErrorHandler, only: no_error, error_programming
@@ -107,41 +112,12 @@ module screening_l1b_data
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
-
   implicit none
-   
-  ! a quick hack to suppress the huge amount of output of this module
-  ! in case I want to test with the TLE 
-  ! (set it to .true. if you want to suppress the output)
-  logical, parameter :: Silent = .false.
-
-  ! this type allows using the ThresholdChecks as function, and makes it
-  ! possible to export the 2 values anyway. Note that the previous solution
-  ! (i.e. changing one of the input parameters of the function) is bad 
-  ! coding practice and should be avoided.
-  type CheckResultType
-     logical :: CheckOK
-     integer :: error_flag
-  end type CheckResultType
-
-  ! make all module contents private, unless explicitely stated otherwise
-  private
-
   !  #]
   !  #[ Module interface
   public :: screen_l1b_data
   !  #]
 contains
-  !-----------------------------
-  subroutine InitCheckResult(CheckResult)
-    !  #[
-    type(CheckResultType), intent(out) :: CheckResult
-
-    CheckResult%CheckOK    = .true.
-    CheckResult%error_flag = no_error
-
-  end subroutine InitCheckResult
-    !  #]
   !-----------------------------
   subroutine L1B_PCD_ADS_Screening(L1B_PCD_ADS,WorkingData,L1B_Screening,&
                                    L1B_Screening_Params,screening_type,&
@@ -163,6 +139,10 @@ contains
     character(len=50)       :: meas_string,bin_string
     logical                 :: val_logical
     type(CheckResultType)   :: CheckResult
+
+    ! temporary? workaround switches:
+    logical, parameter :: ignore_mie_meas_invalid  = .true.
+    logical, parameter :: ignore_rayl_meas_invalid = .true.
 
     print *,"L1B_PCD_ADS  screening not yet fully implemented"
 
@@ -829,21 +809,30 @@ contains
 
           if (val_logical) then
 
-             ! disable printing this logmsg, because we are just copying
-             ! a L1B result here, and don't draw any new conclusion.
-             ! Flagged results ARE valid inputs so should not generate
-             ! warnings in our log file
+             string_param = "Mie_Measurement_Invalid, (meas,bin)=("//&
+                            trim(meas_string)//","//trim(bin_string)//")"
+             if (ignore_mie_meas_invalid) then
+                call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+                     "ignoring raised L1B flag: "//trim(string_param)//&
+                     "; val= invalid or missing")
+             else
+                ! disable printing this logmsg, because we are just copying
+                ! a L1B result here, and don't draw any new conclusion.
+                ! Flagged results ARE valid inputs so should not generate
+                ! warnings in our log file
+                
+                ! enabled this print again, since this flag seems to be set
+                ! by L1B v1.09, even if there is no proper reason for it.
+                ! JK. 27-Mar-2008
+                call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+                     "validity check failed for "//trim(string_param)//&
+                     "; val= invalid or missing")
 
-             !string_param = "Mie_Measurement_Invalid, (meas,bin)=("//&
-             !               trim(meas_string)//","//trim(bin_string)//")"
-             !call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-             !     "validity check failed for "//trim(string_param)//&
-             !     "; val= invalid or missing")
-
-             IF (L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
-                  L1B_Mie_Bin_OK) &
-                  L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC =&
+                IF ( L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
+                     L1B_Mie_Bin_OK) &
+                     L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC =&
                      L1B_Mie_Bin_Invalid
+             end if
           endif
           !  #]
           !  #[ screen: scattering_ratio
@@ -1094,22 +1083,31 @@ contains
 
           if (val_logical) then
 
-             ! disable printing this logmsg, because we are just copying
-             ! a L1B result here, and don't draw any new conclusion.
-             ! Flagged results ARE valid inputs so should not generate
-             ! warnings in our log file
+             string_param  = "Rayleigh_Meas_Bin_Invalid, (meas,bin)=("//&
+                             trim(meas_string)//","//trim(bin_string)//")"
 
-             !string_param  = "Rayleigh_Meas_Bin_Invalid, (meas,bin)=("//&
-             !                trim(meas_string)//","//trim(bin_string)//")"
+             if (ignore_rayl_meas_invalid) then
+                call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+                     "ignoring raised L1B flag: "//trim(string_param)//&
+                     "; val= invalid or missing")
+             else
+                ! disable printing this logmsg, because we are just copying
+                ! a L1B result here, and don't draw any new conclusion.
+                ! Flagged results ARE valid inputs so should not generate
+                ! warnings in our log file
+                
+                ! enabled this print again, since this flag seems to be set
+                ! by L1B v1.09, even if there is no proper reason for it.
+                ! JK. 27-Mar-2008
+                call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+                     "validity check failed for "//trim(string_param)//&
+                     "; val= invalid or missing")
 
-             !call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-             !     "validity check failed for "//trim(string_param)//&
-             !     "; val= invalid or missing")
-
-             IF (L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
-                  L1B_Rayl_Bin_OK) &
-                 L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC =&
-                    L1B_Rayl_Bin_Invalid
+                IF ( L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
+                     L1B_Rayl_Bin_OK) &
+                     L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC =&
+                     L1B_Rayl_Bin_Invalid
+             end if
           endif
           !  #]
           !  #[ screen: Rayleigh_snr_channel_A
@@ -1221,174 +1219,5 @@ contains
     
   end subroutine Screen_L1B_Data
   !  #]
-  function ThresholdCheck_IntAl(value,string_param,screening_type,&
-                                upper_thr,lower_thr,&
-                                AllowMissing) result(CheckResult)
-    !
-    !  #[
-    !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
-    !          The function output is a struct CheckResult containing the
-    !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
-    !            -false if not all checks are passed.
-    !          this struct also contains the usual error_flag
-    !          to allow signalling a major problem after which the 
-    !          program should be aborted
-    
-    ! interface
-    integer(IntAl),        intent(in)  :: value          ! input
-    character(len=*),      intent(in)  :: string_param   ! input
-    character(len=*),      intent(in)  :: screening_type ! input
-    integer(IntAl),        intent(in)  :: upper_thr      ! input
-    integer(IntAl),        intent(in)  :: lower_thr      ! input
-    type(CheckResultType)              :: CheckResult    ! output
-    logical,     optional, intent(in)   :: AllowMissing   ! optional input    
-
-    ! local variables
-    character(maxlen_IntAl)     :: txt_value,txt_upper_thr,txt_lower_thr
-    
-    ! Initiate threshold check
-    call InitCheckResult(CheckResult)
-    
-    IF (value .eq. missing_indicator_IntAl) THEN
-
-       ! a missing value should not be further processed, so set the flag
-       CheckResult%CheckOK = .false.
-
-       ! this return is just to suppress the logmsg call below
-       if (present(AllowMissing)) then
-          if (AllowMissing) return
-       end if
-
-       ! remark: missing indicators are not used at the moment for most
-       ! elements of the L1B file. For the few exceptions, the optional
-       ! AllowMissing switch should be passed on.
-       ! For elements that are not supposed to use a missing indicator
-       ! print the next warning, and set the CheckOK flag to false
-       IF (.not. Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-               trim(string_param)//" is missing! "//&
-               "threshold not applied")
-       END IF
-    ELSE
-       !
-       IF (value .gt. upper_thr) THEN
-          IF (.not. Silent) THEN
-             call SetIntAl(value,    txt_value,    CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAl(upper_thr,txt_upper_thr,CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-                  "Threshold failed for "//&
-                  trim(string_param)//": val= "//trim(txt_value)//&
-                  " upper threshold= "//trim(txt_upper_thr))
-          END IF
-          CheckResult%CheckOK = .false.
-       ENDIF
-       
-       IF (value .lt. lower_thr) THEN
-          IF (.not. Silent) THEN
-             call SetIntAl(value,    txt_value,    CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call SetIntAl(lower_thr,txt_lower_thr,CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-                  "Threshold failed for "//&
-                  trim(string_param)//": val= "//trim(txt_value)//&
-                  " lower threshold= "//trim(txt_lower_thr))
-          END IF
-          CheckResult%CheckOK = .false.
-       ENDIF
-    ENDIF ! value .eq. missing_indicator_IntAl
-
-  end function ThresholdCheck_IntAl
-    !  #]
-  function ThresholdCheck_FAdoxy(value,string_param,screening_type,&
-                                 upper_thr,lower_thr,&
-                                 AllowMissing)  result(CheckResult)
-    !
-    !  #[
-    !  Description:
-    !          Check if parameter value is missing. If not check if the 
-    !          value fits the lower and upper threshold limits.
-    !          The function output is a struct CheckResult containing the
-    !          boolean CheckOK, which is set to:
-    !            -true if the value passes all checks and 
-    !            -false if not all checks are passed.
-    !          this struct also contains the usual error_flag
-    !          to allow signalling a major problem after which the 
-    !          program should be aborted
-    !
-    
-    ! interface
-    real(FAdoxy),          intent(in) :: value          ! input
-    character(len=*),      intent(in) :: string_param   ! input
-    character(len=*),      intent(in) :: screening_type ! input
-    real(FAdoxy),          intent(in) :: upper_thr      ! input
-    real(FAdoxy),          intent(in) :: lower_thr      ! input
-    type(CheckResultType)             :: CheckResult    ! output
-    logical,     optional, intent(in) :: AllowMissing   ! optional input
-    
-    ! local variables
-    character(len=50)           :: txt_value,txt_upper_thr,txt_lower_thr
-    
-    ! Initiate threshold check
-    call InitCheckResult(CheckResult)
-
-    IF (missing_real8(value)) THEN
-
-       ! a missing value should not be further processed, so set the flag
-       CheckResult%CheckOK = .false.
-
-       ! this return is just to suppress the logmsg call below
-       if (present(AllowMissing)) then
-          if (AllowMissing) return
-       end if
-
-       ! remark: missing indicators are not used at the moment for most
-       ! elements of the L1B file. For the few exceptions, the optional
-       ! AllowMissing switch should be passed on.
-       ! For elements that are not supposed to use a missing indicator
-       ! print the next warning, and set the CheckOK flag to false
-       IF (.not.Silent) THEN
-          call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-               trim(string_param)//" is missing! "//&
-               "threshold not applied")
-       END IF
-    ELSE
-       !
-       IF (value .gt. upper_thr) THEN
-          IF (.not.Silent) THEN
-             call SetFAdoFull_or_Missing(value,    txt_value,    CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call SetFAdoFull_or_Missing(upper_thr,txt_upper_thr,CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-                  "Threshold failed for "//&
-                  trim(string_param)//": val= "//trim(txt_value)//&
-                  " upper threshold= "//trim(txt_upper_thr),realacc_on=.true.)
-          END IF
-          CheckResult%CheckOK = .false.
-       ENDIF
-       
-       IF (value .lt. lower_thr) THEN
-          IF (.not.Silent) THEN
-             call SetFAdoFull_or_Missing(value,    txt_value,    CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call SetFAdoFull_or_Missing(lower_thr,txt_lower_thr,CheckResult%error_flag)
-             IF (CheckResult%error_flag .ne. no_error) return
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
-                  "Threshold failed for "//&
-                  trim(string_param)//": val= "//trim(txt_value)//&
-                  " lower threshold= "//trim(txt_lower_thr),realacc_on=.true.)
-          END IF
-          CheckResult%CheckOK = .false.
-       ENDIF
-    ENDIF ! value .eq. missing_indicator_FAdoxy
-
-  end function ThresholdCheck_FAdoxy
-    !  #]
   !-----------------------------
 end module screening_l1b_data

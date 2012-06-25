@@ -32,7 +32,7 @@ CCFLAGS=\
 -O1 \
 -Werror -DINTEL \
 -DLINUX -DLITTLE -D$(ARCH) \
--DINTEGER_IS_INT -D_ABI64 -UHAS_NETCDF
+-DINTEGER_IS_INT -D_ABI64 -DHAS_NETCDF=0
 
 #-- C++
 CCPLUS=g++ -g
@@ -63,7 +63,6 @@ MAGLIB=-L$(ROOTDIR) -lodbdummy
 #-- Lex & Yacc
 YACC=bison --yacc -d
 #YACC=yacc -d
-LEX=flex -lv
 YACCLEX_LIBS=-lfl -lm
 
 #-- MPI

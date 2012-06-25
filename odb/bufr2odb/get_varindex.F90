@@ -46,6 +46,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !         2007-09-10 - K. Scipal - introduced ascat soil moisture & flags
 
 !     2007-10-10  D. Tan        Naming consistency for aeolus_2b table
+!     2008-09-17  D. Tan        Naming consistency for aeolus_1b table
+!     2008-11-06  D. Tan        More aeolus_hdr and aeolus_1b entries
 !
 !---------------------------------------------------------------------------
 
@@ -193,6 +195,7 @@ bodyname(17)='fg_depar'
 bodyname(18)='fg_check_1'
 bodyname(19)='fg_check_2'
 bodyname(20)='biascorr'
+bodyname(21)='nlayer'
 
 rc = ODB_varindex(h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
 
@@ -216,6 +219,7 @@ j_fg_depar   =bodyidx(17)
 j_fg_check_1 =bodyidx(18)
 j_fg_check_2 =bodyidx(19)
 j_biascorr   =bodyidx(20)
+j_nlayer     =bodyidx(21)
 
 !-- Get ODBtable components for errstat
 
@@ -282,6 +286,8 @@ k_gen_subcentre=satidx(9)
 k_datastream = satidx(10)
 
 
+
+
 !-- Get ODBtable components for atovs
 
 atovsname=' '
@@ -294,6 +300,24 @@ atovsname( 6)='solar_zenith'
 atovsname( 7)='solar_azimuth'
 atovsname( 8)='cldcover'
 atovsname( 9)='provider_qc'
+atovsname(10)='avhrr_max_cluster'
+atovsname(11)='avhrr_mean_ir'
+atovsname(12)='avhrr_stddev_ir'
+atovsname(13)='avhrr_mean_vis'
+atovsname(14)='avhrr_stddev_vis'
+atovsname(15)='avhrr_coldest_cluster_ir'
+atovsname(16)='avhrr_warmest_cluster_ir'
+atovsname(17)='avhrr_largest_cluster_ir'
+atovsname(18)='avhrr_num_clusters'
+! DJS merge conflict
+#ifdef BOM
+atovsname(19) = 'landsea'
+atovsname(20) = 'landsurf_height'
+atovsname(21) = 'scanline_status'
+atovsname(22) = 'water_fraction'
+atovsname(23) = 'land_type'
+atovsname(24) = 'land_fraction'
+#endif
 
 rc = ODB_varindex(h, '@atovs', atovsname(1:atovslen), atovsidx(1:atovslen))
 
@@ -306,6 +330,24 @@ idx_atovs%l_solar_zenith   = atovsidx( 6)
 idx_atovs%l_solar_azimuth  = atovsidx( 7)
 idx_atovs%l_cldcover       = atovsidx( 8)
 idx_atovs%l_provider_qc    = atovsidx( 9)
+idx_atovs%l_avhrr_max_cluster = atovsidx(10)
+idx_atovs%l_avhrr_mean_ir     = atovsidx(11)
+idx_atovs%l_avhrr_stddev_ir   = atovsidx(12)
+idx_atovs%l_avhrr_mean_vis    = atovsidx(13)
+idx_atovs%l_avhrr_stddev_vis  = atovsidx(14)
+idx_atovs%l_avhrr_coldest_cluster_ir  = atovsidx(15)
+idx_atovs%l_avhrr_warmest_cluster_ir  = atovsidx(16)
+idx_atovs%l_avhrr_largest_cluster_ir  = atovsidx(17)
+idx_atovs%l_avhrr_num_clusters = atovsidx(18)
+! DJS merge conflict
+#ifdef BOM
+idx_atovs%l_landsea        = atovsidx(19)
+idx_atovs%l_landsurf_height= atovsidx(20)
+idx_atovs%l_scanline_status= atovsidx(21)
+idx_atovs%l_water_fraction = atovsidx(22)
+idx_atovs%l_land_type      = atovsidx(23)
+idx_atovs%l_land_fraction  = atovsidx(24)
+#endif
 
 !-- Get ODBtable components for ssmi
 
@@ -341,6 +383,12 @@ satobname(8)='segment_size_y'
 satobname(9)='zenith'
 satobname(10)='tb'
 satobname(11)='chan_freq'
+#ifdef BOM
+satobname(12) = 'ht_assgn_mthd'
+satobname(13) = 'p_best'
+satobname(14) = 'dd_best'
+satobname(15) = 'ff_best'
+#endif
 
 rc = ODB_varindex(h, '@satob', satobname(1:satoblen), satobidx(1:satoblen))
 
@@ -355,6 +403,13 @@ idx_satob%l_segment_size_y = satobidx(8)
 idx_satob%l_zenith        = satobidx(9)
 idx_satob%l_tb            = satobidx(10)
 idx_satob%l_chan_freq     = satobidx(11)
+#ifdef BOM
+idx_satob%l_ht_assgn_mthd = satobidx(12)
+idx_satob%l_p_best        = satobidx(13)
+idx_satob%l_dd_best       = satobidx(14)
+idx_satob%l_ff_best       = satobidx(15)
+#endif
+
 !-- Get ODBtable components for scatt
 
 scattname=' '
@@ -388,8 +443,13 @@ scatt_bodyname(10)='soilmoist_sd'
 scatt_bodyname(11)='soilmoist_cf'
 scatt_bodyname(12)='soilmoist_pf'
 scatt_bodyname(13)='land_fraction'
+#ifdef BOM
+scatt_bodyname(14) = 'sel_wnd_indx'
+scatt_bodyname(15) = 'prcp_prob'
+#else
 scatt_bodyname(14)='wetland_fraction'
 scatt_bodyname(15)='topo_complex'
+#endif
 
 rc = ODB_varindex(h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
@@ -406,8 +466,14 @@ idx_scatt_body%m_soilmoist_sd=scatt_bodyidx(10)
 idx_scatt_body%m_soilmoist_cf=scatt_bodyidx(11)
 idx_scatt_body%m_soilmoist_pf=scatt_bodyidx(12)
 idx_scatt_body%m_land_fraction=scatt_bodyidx(13)
+#ifdef BOM
+idx_scatt_body%m_sel_wnd_indx = scatt_bodyidx(14)
+idx_scatt_body%m_prcp_prob    = scatt_bodyidx(15)
+#else
 idx_scatt_body%m_wetland_fraction=scatt_bodyidx(14)
 idx_scatt_body%m_topo_complex=scatt_bodyidx(15)
+#endif
+
 !-- Get ODBtable components for reo3
 
 reo3name=' '
@@ -434,6 +500,8 @@ reo3name(20)='satellite_zenith'
 reo3name(21)='satellite_azimuth'
 reo3name(22)='snow_ice_indicator'
 reo3name(23)='surface_type_indicator'
+reo3name(24)='methane_correction'
+reo3name(25)='surface_height'
 
 rc = ODB_varindex(h, '@reo3', reo3name(1:reo3len), reo3idx(1:reo3len))
 
@@ -460,6 +528,8 @@ idx_reo3%l_satellite_zenith       = reo3idx( 20)
 idx_reo3%l_satellite_azimuth      = reo3idx( 21)
 idx_reo3%l_snow_ice_indicator     = reo3idx( 22)
 idx_reo3%l_surface_type_indicator = reo3idx( 23)
+idx_reo3%l_methane_correction     = reo3idx( 24)
+idx_reo3%l_surface_height         = reo3idx( 25)
 
 !-- Get ODBtable components for reo3_body
 
@@ -470,12 +540,14 @@ do i = 1, reo3_max_nak
    write(c_up_no,'(i4)') i
    reo3_bodyname(i+1)='wak_'//trim(adjustl(c_up_no))
    reo3_bodyname(i+1+reo3_max_nak)='pak_'//trim(adjustl(c_up_no))
+   reo3_bodyname(i+1+2*reo3_max_nak)='apak_'//trim(adjustl(c_up_no))
 end do
 rc = ODB_varindex(h, '@reo3_body', reo3_bodyname(1:reo3_bodylen), reo3_bodyidx(1:reo3_bodylen))
 idx_reo3_body%m_nak    = reo3_bodyidx( 1)
 do i = 1, reo3_max_nak
    idx_reo3_body%m_wak(i) = reo3_bodyidx(i+1)
    idx_reo3_body%m_pak(i) = reo3_bodyidx(i+1+reo3_max_nak)
+   idx_reo3_body%m_apak(i) = reo3_bodyidx(i+1+2*reo3_max_nak)
 end do
 
 !-- Get ODBtable components for aeolus_hdr
@@ -487,31 +559,35 @@ aeolus_hdr_name( 3)='linkoffset(aeolus_auxmet)'
 aeolus_hdr_name( 4)='linkoffset(aeolus_2b)'
 aeolus_hdr_name( 5)='linkoffset(aeolus_hdr_cal)'
 aeolus_hdr_name( 6)='productname_1'
-aeolus_hdr_name( 7)='geoid_separation'
+aeolus_hdr_name( 7)='geoid_seprtn'
 
-aeolus_hdr_name( 8)='mie_gwd_hlos'
-aeolus_hdr_name( 9)='mie_gwd_hlos_weight'
-aeolus_hdr_name(10)='ray_gwd_hlos'
-aeolus_hdr_name(11)='ray_gwd_hlos_weight'
+aeolus_hdr_name( 8)='mie_gwdhls'
+aeolus_hdr_name( 9)='mie_gwdhlswt'
+aeolus_hdr_name(10)='ray_gwdhls'
+aeolus_hdr_name(11)='ray_gwdhlswt'
 
-aeolus_hdr_name(12)='laser_wavelength'
-aeolus_hdr_name(13)='mie_error_quantifier_1'
-aeolus_hdr_name(14)='ray_error_quantifier_1'
-aeolus_hdr_name(15)='tripod_correction_1'
+aeolus_hdr_name(12)='laser_wavlen'
+aeolus_hdr_name(13)='mie_errquant_1'
+aeolus_hdr_name(14)='ray_errquant_1'
+aeolus_hdr_name(15)='tripod_corrn_1'
 
 aeolus_hdr_name(16)='mie_calib_valid'
 
-aeolus_hdr_name(17)='mie_meas_mean_sensitivity'
-aeolus_hdr_name(18)='mie_meas_zero_frequency'
-aeolus_hdr_name(19)='mie_meas_response_err_stdev'
-aeolus_hdr_name(20)='mie_ref_pulse_mean_sensitivity'
+aeolus_hdr_name(17)='mie_msmnsens'
+aeolus_hdr_name(18)='mie_mszrfreq'
+aeolus_hdr_name(19)='mie_msrspesd'
+aeolus_hdr_name(20)='mie_rpmnsens'
 
 aeolus_hdr_name(21)='ray_calib_valid'
 
-aeolus_hdr_name(22)='ray_meas_mean_sensitivity'
-aeolus_hdr_name(23)='ray_meas_zero_frequency'
-aeolus_hdr_name(24)='ray_meas_response_err_stdev'
-aeolus_hdr_name(25)='ray_ref_pulse_mean_sensitivity'
+aeolus_hdr_name(22)='ray_msmnsens'
+aeolus_hdr_name(23)='ray_mszrfreq'
+aeolus_hdr_name(24)='ray_msrspesd'
+aeolus_hdr_name(25)='ray_rpmnsens'
+
+aeolus_hdr_name(26)='dem_int_lat'
+aeolus_hdr_name(27)='dem_int_lon'
+aeolus_hdr_name(28)='dem_int_alt'
 
 
 rc = ODB_varindex(h, '@aeolus_hdr', aeolus_hdr_name(1:aeolus_hdr_len), aeolus_hdr_idx(1:aeolus_hdr_len))
@@ -522,31 +598,35 @@ idx_aeolus_hdr%l_aeolus_auxmet    = aeolus_hdr_idx( 3)
 idx_aeolus_hdr%l_aeolus_2b        = aeolus_hdr_idx( 4)
 idx_aeolus_hdr%l_aeolus_hdr_cal = aeolus_hdr_idx( 5)
 idx_aeolus_hdr%l_productname_1    = aeolus_hdr_idx( 6)
-idx_aeolus_hdr%l_geoid_separation = aeolus_hdr_idx( 7)
+idx_aeolus_hdr%l_geoid_seprtn   = aeolus_hdr_idx( 7)
 
-idx_aeolus_hdr%l_mie_gwd_hlos                     = aeolus_hdr_idx( 8)
-idx_aeolus_hdr%l_mie_gwd_hlos_weight              = aeolus_hdr_idx( 9)
-idx_aeolus_hdr%l_ray_gwd_hlos                     = aeolus_hdr_idx(10)
-idx_aeolus_hdr%l_ray_gwd_hlos_weight              = aeolus_hdr_idx(11)
+idx_aeolus_hdr%l_mie_gwdhls     = aeolus_hdr_idx( 8)
+idx_aeolus_hdr%l_mie_gwdhlswt   = aeolus_hdr_idx( 9)
+idx_aeolus_hdr%l_ray_gwdhls     = aeolus_hdr_idx(10)
+idx_aeolus_hdr%l_ray_gwdhlswt   = aeolus_hdr_idx(11)
 
-idx_aeolus_hdr%l_laser_wavelength                 = aeolus_hdr_idx(12)
-idx_aeolus_hdr%l_mie_Error_quantifier_1           = aeolus_hdr_idx(13)
-idx_aeolus_hdr%l_ray_Error_quantifier_1           = aeolus_hdr_idx(14)
-idx_aeolus_hdr%l_tripod_correction_1              = aeolus_hdr_idx(15)
+idx_aeolus_hdr%l_laser_wavlen   = aeolus_hdr_idx(12)
+idx_aeolus_hdr%l_mie_ErrQuant_1 = aeolus_hdr_idx(13)
+idx_aeolus_hdr%l_ray_ErrQuant_1 = aeolus_hdr_idx(14)
+idx_aeolus_hdr%l_tripod_corrn_1 = aeolus_hdr_idx(15)
 
 idx_aeolus_hdr%l_mie_calib_valid                  = aeolus_hdr_idx(16)
 
-idx_aeolus_hdr%l_mie_meas_mean_sensitivity        = aeolus_hdr_idx(17)
-idx_aeolus_hdr%l_mie_meas_zero_frequency          = aeolus_hdr_idx(18)
-idx_aeolus_hdr%l_mie_meas_response_err_stdev      = aeolus_hdr_idx(19)
-idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv      = aeolus_hdr_idx(20)
+idx_aeolus_hdr%l_mie_msmnsens   = aeolus_hdr_idx(17)
+idx_aeolus_hdr%l_mie_mszrfreq   = aeolus_hdr_idx(18)
+idx_aeolus_hdr%l_mie_msrspesd   = aeolus_hdr_idx(19)
+idx_aeolus_hdr%l_mie_rpmnsens   = aeolus_hdr_idx(20)
 
 idx_aeolus_hdr%l_ray_calib_valid                  = aeolus_hdr_idx(21)
 
-idx_aeolus_hdr%l_ray_meas_mean_sensitivity        = aeolus_hdr_idx(22)
-idx_aeolus_hdr%l_ray_meas_zero_frequency          = aeolus_hdr_idx(23)
-idx_aeolus_hdr%l_ray_meas_response_err_stdev      = aeolus_hdr_idx(24)
-idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv      = aeolus_hdr_idx(25)
+idx_aeolus_hdr%l_ray_msmnsens   = aeolus_hdr_idx(22)
+idx_aeolus_hdr%l_ray_mszrfreq   = aeolus_hdr_idx(23)
+idx_aeolus_hdr%l_ray_msrspesd   = aeolus_hdr_idx(24)
+idx_aeolus_hdr%l_ray_rpmnsens   = aeolus_hdr_idx(25)
+
+idx_aeolus_hdr%l_dem_int_lat   = aeolus_hdr_idx(26)
+idx_aeolus_hdr%l_dem_int_lon   = aeolus_hdr_idx(27)
+idx_aeolus_hdr%l_dem_int_alt   = aeolus_hdr_idx(28)
 
 !-- Get ODBtable components for aeolus_hdr_cal
 
@@ -594,17 +674,22 @@ aeolus_1b_name( 5)='lat'
 aeolus_1b_name( 6)='lon'
 aeolus_1b_name( 7)='altitude'
 
-aeolus_1b_name( 8)='aocs_los_velocity'
-aeolus_1b_name( 9)='scattering_ratio'
+aeolus_1b_name( 8)='aocs_los_veloc'
+aeolus_1b_name( 9)='scat_ratio'
 
 aeolus_1b_name(10)='mie_ref_pulse_1'
-aeolus_1b_name(11)='ray_a_ref_pulse'
-aeolus_1b_name(12)='ray_b_ref_pulse'
+aeolus_1b_name(11)='raya_refpulse'
+aeolus_1b_name(12)='rayb_refpulse'
 aeolus_1b_name(13)='mie_meas_data_1'
 
-aeolus_1b_name(14)='mie_useful_signal'
-aeolus_1b_name(15)='ray_a_useful_signal'
-aeolus_1b_name(16)='ray_b_useful_signal'
+aeolus_1b_name(14)='mie_usefulsig'
+aeolus_1b_name(15)='raya_usefulsig'
+aeolus_1b_name(16)='rayb_usefulsig'
+
+aeolus_1b_name(17)='msbininvalid'
+aeolus_1b_name(18)='mie_snr'
+aeolus_1b_name(19)='raya_snr'
+aeolus_1b_name(20)='rayb_snr'
 
 rc = ODB_varindex(h, '@aeolus_1b', aeolus_1b_name(1:aeolus_1b_len), aeolus_1b_idx(1:aeolus_1b_len))
 
@@ -628,6 +713,10 @@ idx_aeolus_1b%m_mie_useful_signal   = aeolus_1b_idx(14)
 idx_aeolus_1b%m_ray_a_useful_signal = aeolus_1b_idx(15)
 idx_aeolus_1b%m_ray_b_useful_signal = aeolus_1b_idx(16)
 
+idx_aeolus_1b%m_msbininvalid        = aeolus_1b_idx(17)
+idx_aeolus_1b%m_mie_snr             = aeolus_1b_idx(18)
+idx_aeolus_1b%m_raya_snr            = aeolus_1b_idx(19)
+idx_aeolus_1b%m_rayb_snr            = aeolus_1b_idx(20)
 
 !-- Get ODBtable components for aeolus_auxmet
 
@@ -685,23 +774,6 @@ aeolus_2b_name( 7)='cog_zbase'
 aeolus_2b_name( 8)='cog_ztop'
 aeolus_2b_name( 9)='hlos'
 aeolus_2b_name(10)='hlos_err'
-
-!-- Get ODBtable components for reo3_body
-
-reo3_bodyname=' '
-reo3_bodyname( 1)='nak'
-do i = 1, reo3_max_nak
-   c_up_no=' '
-   write(c_up_no,'(i4)') i
-   reo3_bodyname(i+1)='wak_'//trim(adjustl(c_up_no))
-   reo3_bodyname(i+1+reo3_max_nak)='pak_'//trim(adjustl(c_up_no))
-end do
-rc = ODB_varindex(h, '@reo3_body', reo3_bodyname(1:reo3_bodylen), reo3_bodyidx(1:reo3_bodylen))
-idx_reo3_body%m_nak    = reo3_bodyidx( 1)
-do i = 1, reo3_max_nak
-   idx_reo3_body%m_wak(i) = reo3_bodyidx(i+1)
-   idx_reo3_body%m_pak(i) = reo3_bodyidx(i+1+reo3_max_nak)
-end do
 
 rc = ODB_varindex(h, '@aeolus_2b', aeolus_2b_name(1:aeolus_2b_len), aeolus_2b_idx(1:aeolus_2b_len))
 

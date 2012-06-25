@@ -8,6 +8,9 @@ program L2C_processor
   !     created:    21-Jan-2008
   !
   !     Modifications:
+  !      12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !      09-Jan-2009 D. Tan      update MPH/Product, 2B -> 2C
+  !      13-Jan-2009 D. Tan      update SPH/Sph_Descriptor
   !
   !  #]
   !  #[ Modules used
@@ -103,7 +106,8 @@ program L2C_processor
 
   !  #] end of commandline handling
   !  #[ reading L2B file and add dummy L2C datasets
-  call InitReadL2BCfileModule(error_flag)
+  call InitReadL2BCfileModule(standalone_version=.true.,&
+                              error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL2BCfileModule")
 
@@ -255,6 +259,9 @@ program L2C_processor
       call program_abort(error_reading_file,"Fill_FH_items")
   end select
 
+  ! Modify the Product name AE_cccc_ALD_U_N_2B -> AE_cccc_ALD_U_N_2C
+  L2BC_Headers%MPH%Product(18:18)='C'
+
   call Fill_MPH_items(L2BC_Headers%MPH, &
        product           = L2BC_Headers%MPH%Product,&
        proc_stage        = L2BC_Headers%MPH%Proc_Stage, &
@@ -272,6 +279,9 @@ program L2C_processor
   IF (error_flag .ne. no_error)  &
        call program_abort(error_flag,"Fill_MPH_items")
 
+  ! update the SPH element Sph_Descriptor
+  L2BC_Headers%SPH%Sph_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER"
+
   ! fill the SPH elements that are added for L2C files
   L2BC_Headers%SPH%Num_Invalid_Obs_L2C_Mie = &
        L2BC_Headers%SPH%Num_Valid_Obs_L2B_Mie
@@ -284,7 +294,8 @@ program L2C_processor
   !  #[ writing L2C product file
   call logmsg(log_progress,"Writing L2C product file")
 
-  call InitWriteL2BCfileModule(error_flag)
+  call InitWriteL2BCfileModule(standalone_version=.true.,&
+                               error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteL2BCfileModule")
 

@@ -17,7 +17,8 @@ logical         , intent(in)    :: ldsave
 INTEGER(KIND=JPIM) :: j, iret, ihandle
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "openmp_obs.h"
+#include "activedb.h"
+#include "itdef.h"
 
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',0,ZHOOK_HANDLE)
 
@@ -34,17 +35,16 @@ call getmemstat(0,'In CLOSEDB before ODB_close() of '//trim(COPENDB(NACTIVEDB)))
 
 iret = ODB_close(ihandle, save=ldsave)
 NHANDLEDB(NACTIVEDB) = 0
-NACTIVEDB = 0
+nactivedb(:) = 0
 NUMSIMDB = NUMSIMDB - 1
 LOOP: do j=1,JPMAXSIMDB
   if (NHANDLEDB(j) > 0) then
-    NACTIVEDB = j
+    nactivedb(:) = j
     exit LOOP
   endif
 enddo LOOP
 if (ODBMP_myproc == 1 .and. L_debug) CALL ctxprint(0, 'In CLOSEDB', CACTIVEDB)
 if (NULOUT == 20) call flush(NULOUT)
 
-!!CALL syncdb()
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',1,ZHOOK_HANDLE)
 END SUBROUTINE closedb

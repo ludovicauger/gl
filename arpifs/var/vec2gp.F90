@@ -58,6 +58,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
+!        A. Dethof     17-Nov-2008 LOGNOX JB
 
 !-----------------------------------------------------------------------
 
@@ -80,7 +81,7 @@ USE YOMCT3   , ONLY : NSTEP
 
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 USE YOMJG , ONLY : SPJB_VARS_INFO, NAEROCV, JPAEROCV
-USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG 
+USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG, NGRBNOXLOG
 USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO
 
 IMPLICIT NONE
@@ -268,7 +269,7 @@ IF(LBGOBS) THEN
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
   call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,POROG,PGELAT,&
-   & ZSD_VF5(ist,YSD_VF%YITM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
+   & ZSD_VF5(ist,YSD_VF%YLSM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
    & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
    & PU(ist,1),PV(ist,1),PT(ist,1),&
    & PQ(ist,1) ,PO3(ist,1),PGFL(ist,1,1),PSP(ist),PPERTTS(ist),&
@@ -318,7 +319,11 @@ do jlev=1,NFLEVG
       ylaneghg(ighg)%zane(jrof,jlev) = ylaneghg(ighg)%zane(jrof,jlev)+zsign*ZGHGPP(jrof,jlev,IGHG)**2
     ENDDO
     DO IGRG=1,NGRG
-      ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)**2
+      IF(NGRBGRG(IGRG) == NGRBNOXLOG) THEN
+        ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)
+      ELSE 
+        ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)**2
+      ENDIF
     ENDDO
     DO IAERO=1,NAEROCV
       ylaneaero(iaero)%zane(jrof,jlev) = ylaneaero(iaero)%zane(jrof,jlev)+zsign*ZAEROPP(jrof,jlev,IAERO)**2

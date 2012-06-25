@@ -18,7 +18,7 @@ SUBROUTINE SUJQ
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMVAR  , ONLY: NUPTRA, LMODERR
+USE YOMVAR  , ONLY: NUPTRA
 USE YOMDIM  , ONLY: NFLEVG, NFLEVL
 USE YOMLUN  , ONLY: NULOUT
 USE YOMMP   , ONLY: MYLEVS
@@ -26,7 +26,8 @@ USE YOMLAP  , ONLY: MYMS
 USE YOMJQ   , ONLY: LJQHCOR, LJQVCOR, ERRMODMN, ERRHCOR, ERRVCOR, ERRVCORIN, &
                   & NVALERR, SPJQMODERR, SPJQMODER5, LQEQB
 USE YOMMODEL_ERROR, ONLY: NVE2D, NVE3D, NSERR, SPCTLMODERR, NTYPE_MODERR, &
-                     & NDIM_MODERR, NGRBMERRCTL, LOVERLAPPING4D
+                        & NDIM_MODERR, NGRBMERRCTL, LOVERLAPPING4D, &
+                        & ALPHAQ_Q,ALPHAQ_O
 USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
@@ -42,18 +43,19 @@ INTEGER(KIND=JPIM) :: jl,il,ii,im,jm,jn,jc
 CHARACTER(LEN=14) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-LOGICAL :: LL_FIRST_CALL=.TRUE.
-
 #include "abor1.intfb.h"
 #include "sujqdata.intfb.h"
 #include "sujqcor.intfb.h"
 #include "sujqstd.intfb.h"
-!yt #include "rdmoderr.intfb.h"
 #include "rdmoderr.intfb.h"
 ! -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJQ',0,ZHOOK_HANDLE)
-IF (.NOT. LQEQB) THEN 
+
+IF (.NOT.LQEQB) THEN 
+
+  WRITE(NULOUT,*)'SUJQ: Setting up model error covariances'
+
   IF (ASSOCIATED(ERRMODMN%V2D).OR.ASSOCIATED(ERRMODMN%V3D)) &
    & CALL ABOR1('SUJQ: ERRMODMN already allocated')
   IF (ASSOCIATED(ERRHCOR%SP2D).OR.ASSOCIATED(ERRHCOR%SP3D)) &
@@ -62,35 +64,6 @@ IF (.NOT. LQEQB) THEN
    & CALL ABOR1('SUJQ: ERRVCOR already allocated')
   IF (ASSOCIATED(ERRVCORIN%VOR).OR.ASSOCIATED(ERRVCORIN%DIV)) &
    & CALL ABOR1('SUJQ: ERRVCORIN already allocated')
-
-  WRITE(NULOUT,*)'SUJQ: Setting up model error covariances'
-! Nullify the pointers the first time for a proper deallocation
-! at the end of the program
-IF (LL_FIRST_CALL) THEN
-  NULLIFY(ERRMODMN%V2D)
-  NULLIFY(ERRHCOR%SP2D)
-  NULLIFY(ERRVCOR%VOR)
-  NULLIFY(ERRVCORIN%VOR)
-  NULLIFY(ERRMODMN%V3D)
-  NULLIFY(ERRHCOR%SP3D)
-  NULLIFY(ERRVCOR%DIV)
-  NULLIFY(ERRVCORIN%DIV)
-  LL_FIRST_CALL=.FALSE.
-ENDIF
-
-IF (LMODERR) THEN
-  IF (LQEQB) THEN
-    WRITE(NULOUT,*)'Q=B, skip SUJQ'
-!   Sorry Norms checker
-    IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
-    RETURN 
-  ENDIF
-ELSE
-! Sorry again Norms checker
-  IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-
 
 ! Allocate model error vertical correlations
 ! ------------------------------------------
@@ -127,7 +100,10 @@ ENDIF
 ! Allocate mean model error
 ! -------------------------
   ALLOCATE(ERRMODMN%V2D(NVE2D))
+  ALLOCATE(ERRMODMN%V2DINV(NVE2D))
   ALLOCATE(ERRMODMN%V3D(NFLEVL,NVE3D))
+  ALLOCATE(ERRMODMN%V3DINV(NFLEVL,NVE3D))
+  ALLOCATE(ERRMODMN%VALPHA(NFLEVL))
 
 ! Read data from file
 ! -------------------
@@ -140,7 +116,7 @@ ENDIF
     CALL SUJQCOR(NFLEVG  ,NSERR,ZCOVV,ERRVCORIN%VOR,ERRVCOR%VOR,ZHCORV,"VOR")
     CALL SUJQCOR(NFLEVG  ,NSERR,ZCOVD,ERRVCORIN%DIV,ERRVCOR%DIV,ZHCORD,"DIV")
     CALL SUJQCOR(NFLEVG  ,NSERR,ZCOVQ,ERRVCORIN%HUM,ERRVCOR%HUM,ZHCORQ,"HUM")
-    CALL SUJQCOR(NFLEVG,NSERR,ZCOVO,ERRVCORIN%OZN,ERRVCOR%OZN,ZHCORO,"OZN")
+    CALL SUJQCOR(NFLEVG  ,NSERR,ZCOVO,ERRVCORIN%OZN,ERRVCOR%OZN,ZHCORO,"OZN")
 
     ALLOCATE(NVALERR(SPCTLMODERR%nspec2))
     ii=0
@@ -163,8 +139,15 @@ ENDIF
       ERRHCOR%SP3D(jl,:,1)=ZHCORV(il,:)
       ERRHCOR%SP3D(jl,:,2)=ZHCORD(il,:)
       ERRHCOR%SP3D(jl,:,3)=ZHCORT(il,:)
-      ERRHCOR%SP3D(jl,:,4)=ZHCORQ(il,:)
-      ERRHCOR%SP3D(jl,:,5)=ZHCORO(il,:)
+      ii=3
+      IF (ALPHAQ_Q>0.0_JPRB) THEN
+        ii=ii+1
+        ERRHCOR%SP3D(jl,:,ii)=ZHCORQ(il,:)
+      ENDIF
+      IF (ALPHAQ_O>0.0_JPRB) THEN
+        ii=ii+1
+        ERRHCOR%SP3D(jl,:,ii)=ZHCORO(il,:)
+      ENDIF
     ENDDO
     ERRHCOR%SP2D(:,1)=ZHCORT(NFLEVG+1,:)
   ENDIF
@@ -177,6 +160,7 @@ ENDIF
 ! ----
   WRITE(NULOUT,*)'SUJQ: Model error covariances have been set up'
 ENDIF   !LQEQB 
+
 ! Allocate space to store M(x_i) for computation of M(x_i)-x_{i+1} in Jq.
 ! -----------------------------------------------------------------------
 IF (NTYPE_MODERR==1) THEN
@@ -198,8 +182,6 @@ IF (NTYPE_MODERR==1) THEN
         write(clfile(11:12),'(I2.2)')NUPTRA
         write(clfile(13:14),'(I2.2)')jc
         WRITE(NULOUT,*)'SUJQ: Reading',clfile
-!rg        CALL ABOR1('SUJQ: Not ready for SPMODERR')
-!yt        CALL RDMODERR(clfile,SPJQMODER5(jc))
         CALL RDMODERR(clfile,SPJQMODER5(jc))
       ENDIF
     ENDDO

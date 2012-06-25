@@ -10,6 +10,9 @@
 #define ODBUPDATED   0x4
 #define ODBAS        0x8
 
+#define ODB_LAT "lat@hdr"
+#define ODB_LON "lon@hdr"
+
 extern int yywrap();
 extern void LEX_prev_state();
 extern Boolean verbose;
@@ -51,6 +54,52 @@ PUBLIC char *YACC_current_srcpath = NULL;
 PUBLIC char *YACC_current_datapath = NULL;
 PUBLIC char *YACC_current_idxpath = NULL;
 PUBLIC char *YACC_current_poolmask = NULL;
+
+PRIVATE char *YACC_join(unsigned int code, const char *s2)
+{
+  int len = STRLEN(s2) + 20;
+  char *s = NULL;
+  ALLOC(s, len);
+  snprintf(s,len,"%u%s",code,s2);
+  return s;
+}
+
+PRIVATE char *YACC_join_by_expr(const char *s, int odb_name,
+	const ODB_Tree *exprlat, const ODB_Tree *exprlon)
+{
+  unsigned int code = 0;
+  unsigned int j;
+  for (j=1; j<=2; j++) {
+    const ODB_Tree *expr = (j==1) ? exprlat : exprlon;
+    if (expr) {
+      const char *compare_with = (j==1) ? ODB_LAT : ODB_LON;
+      int what = expr->what;
+      if (what == odb_name) {
+        ODB_Symbol *psym = expr->argv[0];
+	char *name = psym->name;
+	if (strequ(name, compare_with)) code |= j;
+      }
+    }
+  } /* for (j=1; j<=2; j++) */
+  /* The rational behind the "code"
+     When a bit (1st or 2nd or both) are set, then 1st argument or 2nd argument or 
+     both, respectively, will be subject to ODB_lldegrees() in ODB_inside/inpolygon/near functions.
+
+     This complicated matter is needed to avoid applying ODB_lldegrees() twice per argument:
+     once when entering, and once when in ODB_inside/inpolygon/near functions.
+
+     After this for example the following works ok and should give the same results:
+     WHERE inside("finland")
+     WHERE inside("finland",lat,lon)
+     WHERE inside("finland",degrees(lat),degrees(lon))
+     WHERE inside("finland",degrees(lat),lon)
+     WHERE inside("finland",lat,degrees(lon))
+
+     The code (values 0,1,2 or 3) will be prepended in front of supplied string argument
+     and stripped away in ODB_inside/inpolygon/near functions to extract the code.
+   */
+  return YACC_join(code, s);
+}
 
 /* We do not accept the following table names */
 
@@ -123,25 +172,31 @@ PRIVATE const char *invalid_table_names[N_INVTABNAM] = {
   ODB_Tree      *node;
   ODB_Cmd       *cmd;
   ODB_Arridx    *arridx;
-  ODB_SelAttr_t *attr;    
+  ODB_SelAttr_t *attr;
+  ODB_Match_t   *match;
 };
 
 %token <dval> ODB_NUMBER
-%token <str>  ODB_NAME ODB_USDNAME ODB_HASHNAME
+%token <str>  ODB_NAME ODB_USDNAME ODB_HASHNAME ODB_BSNUM
 %token <str>  ODB_STRING ODB_WC_STRING ODB_FILE ODB_EQNE_STRING
+%token <id>   ODB_INSIDE ODB_OUTSIDE
+%token <id>   ODB_INSIDE_POLYGON ODB_OUTSIDE_POLYGON
 
 %type  <cmd>     stmt stmtlist
 %type  <node>    expr cond pred where selexpr num_expr selpred formula query
 %type  <node>    opt_inc opt_selinc strcmpre inside selinside near selnear strfunc1
-%type  <node>	 other_insiders other_near
+%type  <node>	 other_siders other_near
 %type  <numargs> as star arrname
 %type  <numargs> decllist fromlist uniqlist sortlist arglist alignlist selarglist num_arglist
 %type  <numargs> decl from uniqueby orderby arrsort opt_arglist
+%type  <numargs> exprlist
 %type  <numargs> opt_ontable ontable indexcols indexlist indexname
-%type  <str>     name USDname extUSDname HASHname type string opt_table_name 
+%type  <match>   matchfunc
+%type  <str>     name USDname extUSDname HASHname BSnum type string opt_table_name 
 %type  <str>     filename opt_idxname idxname dbcred
 %type  <id>	 opt_sel_param is_null_or_is_not_null opt_as_nickname in_notin opt_using
 %type  <id>	 eqne like_notlike infile_notinfile
+%type  <id>      insiders outsiders
 %type  <attr>    select2
 %type  <type>    typedef
 %type  <table>   tabledef
@@ -152,7 +207,7 @@ PRIVATE const char *invalid_table_names[N_INVTABNAM] = {
 %type  <select>  select sellist selname
 %type  <sign>    opt_ascdesc ascdesc
 
-%token ODB_FUNC ODB_FUNCAGGR ODB_STRFUNC ODB_INSIDE ODB_OUTSIDE ODB_NEAR
+%token ODB_FUNC ODB_FUNCAGGR ODB_STRFUNC ODB_NEAR
 %token ODB_STRFUNC1 ODB_QUERY
 %token ODB_INCLUDE
 %token ODB_SET
@@ -163,7 +218,6 @@ PRIVATE const char *invalid_table_names[N_INVTABNAM] = {
 %token ODB_SEMICOLON ODB_COMMA
 %token ODB_LP ODB_RP
 %token ODB_LB ODB_RB
-%token ODB_LCB ODB_RCB
 %token ODB_EXIT ODB_BETWEEN
 %token ODB_WHERE_SYMBOL
 %token ODB_ASC ODB_DESC ODB_ABS
@@ -182,6 +236,7 @@ PRIVATE const char *invalid_table_names[N_INVTABNAM] = {
 %token ODB_COND ODB_NORM
 %token ODB_USING
 %token ODB_DATABASE ODB_SRCPATH ODB_DATAPATH ODB_IDXPATH ODB_POOLMASK
+%token ODB_MATCH
 
 %left  ODB_OR
 %left  ODB_AND
@@ -216,8 +271,10 @@ odbsql  : { /* a hack to get "$mdi" always defined */
 	       reference it from SELECT-expressions or WHERE-stmt */
 	    DEF_USDHASH("$#", 0);
 	    /* Install also other $-variables that end with '#'.
-	       Note also that $pool# is alias $# */
+	       Note also that _POOLNO i.e. '$pool#' is an alias to '$#' */
 	    DEF_USDHASH(_POOLNO, 0);
+	    DEF_USDHASH(_NPOOLS, 0);
+	    DEF_USDHASH(_NTABLES, 0);
 	    DEF_USDHASH(_UNIQNUM, 0);
 	    DEF_USDHASH(_ROWNUM, 0);
 	    DEF_USDHASH(_COLNUM, 0);
@@ -456,13 +513,6 @@ stmt	: /* empty */			{ $$ = NULL; }
 		}
 	} 
 	| typedef ODB_LP decllist ODB_RP {
-		int nsym = $3;
-		ODB_Type *type = $1;
-		ODB_Tree *p;
-		p = ODBOPER2(ODB_TYPE, type, &nsym);
-		$$ = ODB_new_cmd(p); 
-	}
-	| typedef ODB_LCB decllist ODB_RCB {
 		int nsym = $3;
 		ODB_Type *type = $1;
 		ODB_Tree *p;
@@ -774,7 +824,8 @@ stmt	: /* empty */			{ $$ = NULL; }
 	    for (j=nwhere-1; j>=0; j--) {
 	      char *s = ODB_popstr(); /* a character string from the stack */
 	      /* The following symbol may still have "@"'s or "."'s [if ODB_NAME] */
-	      int what = IS_HASH(s) ? ODB_HASHNAME : (IS_DOLLAR(s) ? ODB_USDNAME : ODB_NAME);
+	      int what = IS_HASH(s) ? ODB_HASHNAME : 
+		  (IS_DOLLAR(s) ? ODB_USDNAME : (IS_BSNUM(s) ? ODB_BSNUM : ODB_NAME));
 	      pwhere[j] = ODB_new_symbol(what, s);
 	    }
 
@@ -986,7 +1037,8 @@ stmt	: /* empty */			{ $$ = NULL; }
 		for (j=nwhere-1; j>=0; j--) {
 		  char *s = ODB_popstr(); /* a character string from the stack */
 		  /* The following symbol may still have "@"'s or "."'s [if ODB_NAME] */
-		  int what = IS_HASH(s) ? ODB_HASHNAME : (IS_DOLLAR(s) ? ODB_USDNAME : ODB_NAME);
+		  int what = IS_HASH(s) ? ODB_HASHNAME : 
+		      (IS_DOLLAR(s) ? ODB_USDNAME : (IS_BSNUM(s) ? ODB_BSNUM : ODB_NAME));
 		  pwhere[j] = ODB_new_symbol(what, s);
 		}
 
@@ -1929,62 +1981,84 @@ cond	: expr				{ $$ = $1; }
 	| pred				{ $$ = $1; }
 	;
 
-other_insiders : ODB_INSIDE string opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  ODB_Tree *lat = ODBOPER1(ODB_NAME,"lat@hdr");
-	  ODB_Tree *lon = ODBOPER1(ODB_NAME,"lon@hdr");
-	  $$ = ODBOPER3(ODB_INSIDE, region, lat, lon);
+insiders : ODB_INSIDE		{ $$ = ODB_INSIDE; }
+	 | ODB_INSIDE_POLYGON   { $$ = ODB_INSIDE_POLYGON; }
+	 ;
+
+outsiders : ODB_OUTSIDE		{ $$ = ODB_OUTSIDE; }
+	  | ODB_OUTSIDE_POLYGON { $$ = ODB_OUTSIDE_POLYGON; }
+	  ;
+
+other_siders : insiders string opt_comma ODB_RP {
+          int what = $1;
+	  char *s = YACC_join(3,$2);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  ODB_Tree *lat = ODBOPER1(ODB_NAME,ODB_LAT);
+	  ODB_Tree *lon = ODBOPER1(ODB_NAME,ODB_LON);
+	  $$ = ODBOPER3(what, region, lat, lon);
 	}
-	| ODB_OUTSIDE string opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  ODB_Tree *lat = ODBOPER1(ODB_NAME,"lat@hdr");
-	  ODB_Tree *lon = ODBOPER1(ODB_NAME,"lon@hdr");
-	  ODB_Tree *tmp = ODBOPER3(ODB_INSIDE, region, lat, lon);
+	| outsiders string opt_comma ODB_RP {
+	  char *s = YACC_join(3,$2);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  ODB_Tree *lat = ODBOPER1(ODB_NAME,ODB_LAT);
+	  ODB_Tree *lon = ODBOPER1(ODB_NAME,ODB_LON);
+	  int what = ($1 == ODB_OUTSIDE) ? ODB_INSIDE : ODB_INSIDE_POLYGON;
+	  ODB_Tree *tmp = ODBOPER3(what, region, lat, lon);
 	  $$ = ODBOPER1(ODB_NOT, tmp);
 	}
 	;
 
 other_near : ODB_NEAR string opt_comma ODB_RP {
-	  ODB_Tree *place = ODBOPER1(ODB_STRING,$2);
-	  ODB_Tree *lat = ODBOPER1(ODB_NAME,"lat@hdr");
-	  ODB_Tree *lon = ODBOPER1(ODB_NAME,"lon@hdr");
+	  char *s = YACC_join(3,$2);
+	  ODB_Tree *place = ODBOPER1(ODB_STRING,s);
+	  ODB_Tree *lat = ODBOPER1(ODB_NAME,ODB_LAT);
+	  ODB_Tree *lon = ODBOPER1(ODB_NAME,ODB_LON);
 	  $$ = ODBOPER3(ODB_NEAR, place, lat, lon);
 	}
 	;
 
-selinside : ODB_INSIDE string ODB_COMMA selexpr ODB_COMMA selexpr opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  $$ = ODBOPER3(ODB_INSIDE, region, $4, $6);
+selinside : insiders string ODB_COMMA selexpr ODB_COMMA selexpr opt_comma ODB_RP {
+          int what = $1;
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  $$ = ODBOPER3(what, region, $4, $6);
 	}
-	| ODB_OUTSIDE string ODB_COMMA selexpr ODB_COMMA selexpr opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  ODB_Tree *tmp = ODBOPER3(ODB_INSIDE, region, $4, $6);
+	| outsiders string ODB_COMMA selexpr ODB_COMMA selexpr opt_comma ODB_RP {
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  int what = ($1 == ODB_OUTSIDE) ? ODB_INSIDE : ODB_INSIDE_POLYGON;
+	  ODB_Tree *tmp = ODBOPER3(what, region, $4, $6);
 	  $$ = ODBOPER1(ODB_NOT, tmp);
 	}
-	| other_insiders { $$ = $1; }
+	| other_siders { $$ = $1; }
 	;
 
 selnear	: ODB_NEAR string ODB_COMMA selexpr ODB_COMMA selexpr opt_comma ODB_RP {
-	  ODB_Tree *place = ODBOPER1(ODB_STRING,$2);
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *place = ODBOPER1(ODB_STRING,s);
 	  $$ = ODBOPER3(ODB_NEAR, place, $4, $6);
 	}
 	| other_near { $$ = $1; }
 	;
 
-inside	: ODB_INSIDE string ODB_COMMA expr ODB_COMMA expr opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  $$ = ODBOPER3(ODB_INSIDE, region, $4, $6);
+inside	: insiders string ODB_COMMA expr ODB_COMMA expr opt_comma ODB_RP {
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  $$ = ODBOPER3($1, region, $4, $6);
 	}
-	| ODB_OUTSIDE string ODB_COMMA expr ODB_COMMA expr opt_comma ODB_RP {
-	  ODB_Tree *region = ODBOPER1(ODB_STRING,$2);
-	  ODB_Tree *tmp = ODBOPER3(ODB_INSIDE, region, $4, $6);
+	| outsiders string ODB_COMMA expr ODB_COMMA expr opt_comma ODB_RP {
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *region = ODBOPER1(ODB_STRING,s);
+	  int what = ($1 == ODB_OUTSIDE) ? ODB_INSIDE : ODB_INSIDE_POLYGON;
+	  ODB_Tree *tmp = ODBOPER3(what, region, $4, $6);
 	  $$ = ODBOPER1(ODB_NOT, tmp);
 	}
-	| other_insiders { $$ = $1; }
+	| other_siders { $$ = $1; }
 	;
 
 near	: ODB_NEAR string ODB_COMMA expr ODB_COMMA expr opt_comma ODB_RP {
-	  ODB_Tree *place = ODBOPER1(ODB_STRING,$2);
+	  char *s = YACC_join_by_expr($2, ODB_NAME, $4, $6);
+	  ODB_Tree *place = ODBOPER1(ODB_STRING,s);
 	  $$ = ODBOPER3(ODB_NEAR, place, $4, $6);
 	}
 	| other_near { $$ = $1; }
@@ -2130,20 +2204,88 @@ pred	: ODB_LP pred ODB_RP		{ $$ = $2; }
 	  FREE(args);
 	}
 	| expr in_notin query {
-	  ODB_Tree *target = $1;
+	  int numexpr = 1;
+	  double dnumexpr = numexpr;
+	  ODB_Tree *numexpr_expr = ODBOPER1(ODB_NUMBER, &dnumexpr);
+	  double dnummatch = 0;
+	  ODB_Tree *nummatch_expr = ODBOPER1(ODB_NUMBER, &dnummatch);
+	  ODB_Tree *expr = $1;
 	  Boolean is_in = $2;
 	  ODB_Tree *query = $3;
 	  ODB_Symbol *query_funcsym = query->argv[0];
 	  char *query_funcname = query_funcsym->name;
 	  double runonce = strequ(query_funcname, "RunOnceQuery") ? 1 : 0;
 	  ODB_Tree *runonce_expr = ODBOPER1(ODB_NUMBER, &runonce);
-	  int numargs = 3;
-	  ODB_pushexpr(target);
+	  int numargs = numexpr + 4;
+	  ODB_pushexpr(numexpr_expr);
+	  ODB_pushexpr(nummatch_expr);
 	  ODB_pushexpr(query);
 	  ODB_pushexpr(runonce_expr);
+	  ODB_pushexpr(expr);
 	  { 
-	    ODB_Tree *f = ODBOPER2(ODB_FUNC, "InQuery", &numargs);
+	    ODB_Tree *f = ODBOPER4(ODB_FUNC, "InQuery", &numargs, NULL, NULL);
 	    $$ = is_in ? f : ODBOPER1(ODB_NOT, f);
+	  }
+	}
+	| ODB_MATCH expr ODB_COMMA exprlist opt_comma ODB_RP in_notin query {
+	  int j,numexpr = 1 + $4;
+	  double dnumexpr = numexpr;
+	  ODB_Tree *numexpr_expr = ODBOPER1(ODB_NUMBER, &dnumexpr);
+	  double dnummatch = 0;
+	  ODB_Tree *nummatch_expr = ODBOPER1(ODB_NUMBER, &dnummatch);
+	  ODB_Tree **expr = NULL;
+	  CALLOC(expr, numexpr);
+	  for (j=numexpr-1; j>0; j--) expr[j] = ODB_popexpr();
+	  expr[0] = $2;
+	  {
+	    Boolean is_in = $7;
+	    ODB_Tree *query = $8;
+	    ODB_Symbol *query_funcsym = query->argv[0];
+	    char *query_funcname = query_funcsym->name;
+	    double runonce = strequ(query_funcname, "RunOnceQuery") ? 1 : 0;
+	    ODB_Tree *runonce_expr = ODBOPER1(ODB_NUMBER, &runonce);
+	    double dnumexpr = numexpr;
+	    ODB_Tree *numexpr_expr = ODBOPER1(ODB_NUMBER, &dnumexpr);
+	    int numargs = numexpr + 4;
+	    ODB_pushexpr(numexpr_expr);
+	    ODB_pushexpr(nummatch_expr);
+	    ODB_pushexpr(query);
+	    ODB_pushexpr(runonce_expr);
+	    for (j=0; j<numexpr; j++) ODB_pushexpr(expr[j]);
+	    FREE(expr);
+	    { 
+	      ODB_Tree *f = ODBOPER4(ODB_FUNC, "InQuery", &numargs, NULL, NULL);
+	      $$ = is_in ? f : ODBOPER1(ODB_NOT, f);
+	    }
+	  }
+	}
+	| matchfunc in_notin query {
+	  ODB_Match_t *match = $1;
+	  const char *formula = match->formula;
+	  int nummatch = strchr(formula,'\\') ? 1 : 0; /* If any \<number>'s present ==> nummatch = 1 */
+	  ODB_Tree *match_expr = (nummatch == 1) ? ODBOPER1(ODB_MATCH, match) : match->expr;
+	  {
+	    double dnummatch = nummatch;
+	    ODB_Tree *nummatch_expr = ODBOPER1(ODB_NUMBER, &dnummatch);
+	    Boolean is_in = $2;
+	    ODB_Tree *query = $3;
+	    ODB_Symbol *query_funcsym = query->argv[0];
+	    char *query_funcname = query_funcsym->name;
+	    double runonce = strequ(query_funcname, "RunOnceQuery") ? 1 : 0;
+	    ODB_Tree *runonce_expr = ODBOPER1(ODB_NUMBER, &runonce);
+	    int numexpr = 1;
+	    double dnumexpr = numexpr;
+	    ODB_Tree *numexpr_expr = ODBOPER1(ODB_NUMBER, &dnumexpr);
+	    int numargs = numexpr + 4;
+	    ODB_pushexpr(numexpr_expr);
+	    ODB_pushexpr(nummatch_expr);
+	    ODB_pushexpr(query);
+	    ODB_pushexpr(runonce_expr);
+	    ODB_pushexpr(match_expr);
+	    { 
+	      ODB_Tree *f = ODBOPER4(ODB_FUNC, "InQuery", &numargs, NULL, (nummatch == 1) ? match : NULL);
+	      $$ = is_in ? f : ODBOPER1(ODB_NOT, f);
+	    }
 	  }
 	}
 	| expr in_notin ODB_LP arglist ODB_RP {
@@ -2294,7 +2436,8 @@ selname : formula opt_sel_param {
 		    for (j=nsym-1; j>=0; j--) {
 		      char *s = ODB_popstr();
 		      /* The following symbol may still have "@"'s or "."'s [if ODB_NAME] */
-		      int what = IS_HASH(s) ? ODB_HASHNAME : (IS_DOLLAR(s) ? ODB_USDNAME : ODB_NAME);
+		      int what = IS_HASH(s) ? ODB_HASHNAME : 
+			  (IS_DOLLAR(s) ? ODB_USDNAME : (IS_BSNUM(s) ? ODB_BSNUM : ODB_NAME));
 		      sdef->sel[0].sym[j] = ODB_new_symbol(what, s);
 		    }
 		  }
@@ -2674,6 +2817,7 @@ expr	: ODB_LP expr ODB_RP    { $$ = $2; }
 	| near			{ $$ = $1; }
 	| strcmpre		{ $$ = $1; }
         | HASHname		{ $$ = ODBOPER1(ODB_HASHNAME,$1); }
+        | BSnum			{ $$ = ODBOPER1(ODB_BSNUM,$1); }
 	| strfunc1		{ $$ = $1; }
 	| name ODB_LP arglist ODB_RP opt_table_name { 
 	  /* looking for possible linkoffset/-len(var)@table_name */
@@ -2738,6 +2882,20 @@ arglist	: /* empty */		 { $$ = 0; }
 	| cond			 { ODB_pushexpr($1);   $$ = 1; }
 	| arglist ODB_COMMA cond { ODB_pushexpr($3);   $$ = $1 + 1; }
 	;
+
+exprlist: expr			  { ODB_pushexpr($1);   $$ = 1; }
+	| exprlist ODB_COMMA expr { ODB_pushexpr($3);   $$ = $1 + 1; }
+	;
+
+matchfunc : ODB_MATCH cond ODB_RP {
+	    ODB_Match_t *match = NULL;
+	    CALLOC(match, 1);
+	    match->expr = $2;
+	    match->formula = dump_s(NULL,match->expr,0,NULL);
+	    match->symexpr = ODBOPER1(ODB_STRING,match->formula);
+	    $$ = match;
+	  }
+	  ;
 
 num_expr: ODB_LP num_expr ODB_RP    { $$ = $2; }
 	| number		    { $$ = ODBOPER1(ODB_NUMBER,&$1); }
@@ -2902,6 +3060,7 @@ selexpr	: ODB_LP selexpr ODB_RP	        { $$ = $2; }
 	    $$ = ODBOPER2(ODB_FUNC,$1,&numargs); }
         | USDname			{ $$ = ODBOPER1(ODB_USDNAME,$1); }
         | HASHname			{ $$ = ODBOPER1(ODB_HASHNAME,$1); }
+        | BSnum				{ $$ = ODBOPER1(ODB_BSNUM,$1); }
         | ODB_NUMBER			{ $$ = ODBOPER1(ODB_NUMBER,&$1); }
         | selexpr ODB_ADD selexpr	{ $$ = ODBOPER2(ODB_ADD,$1,$3); }
         | selexpr ODB_SUB selexpr	{ $$ = ODBOPER2(ODB_SUB,$1,$3); }
@@ -2977,6 +3136,9 @@ extUSDname : USDname		{ $$ = $1; }
 HASHname: ODB_HASHNAME		{ $$ = $1; }
 	;
 
+BSnum	: ODB_BSNUM		{ $$ = $1; }
+	;
+
 string	: ODB_STRING		{ $$ = $1; }
 	| string ODB_STRING	{
 	  int len = STRLEN($1) + STRLEN($2) + 1;
@@ -2992,47 +3154,62 @@ opt_arglist : /* empty */       { $$ =  0; }
 	    ;
 
 query	: ODB_SELECT string ODB_RP {
-	  /* Usage f.ex. : expr IN ( SELECT "distinct obstype FROM hdr" ) */
+	  /* Usage f.ex. : obstype IN ( SELECT "distinct obstype FROM hdr" ) */
 	  int len = STRLEN("SELECT ") + STRLEN($2) + 1;
-	  double poolno = -1;
-	  char *db = NULL;
+	  char *poolmask = "-1";
+	  char *db = getenv("ODB98_DBPATH"); /* see odb/scripts/odbsql */
 	  char *query = NULL;
 	  int numargs = 0;
 	  ALLOC(query, len);
 	  snprintf(query,len,"SELECT %s",$2);
-	  $$ = ODBOPER4(ODB_QUERY, &poolno, db, query, &numargs);
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
 	}
 	| ODB_QUERY string opt_arglist ODB_RP {
-	  /* Usage f.ex. : expr IN query("set $x=1; select a from t where c = $x") */
-	  double poolno = -1;
-	  char *db = NULL;
+	  /* Usage f.ex. : a IN query("set $x=1; select a from t where c = $x") */
+	  char *poolmask = "-1";
+	  char *db = getenv("ODB98_DBPATH"); /* see odb/scripts/odbsql */
 	  char *query = $2;
 	  int numargs = $3;
-	  $$ = ODBOPER4(ODB_QUERY, &poolno, db, query, &numargs);
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
 	}
 	| ODB_QUERY string ODB_COMMA string opt_arglist ODB_RP {
-	  /* Usage f.ex. : expr IN query("/data/base/XYZ", "select count(*) from hdr") */
-	  double poolno = -1;
-	  char *db = $2;
+	  /* Usage f.ex. : codetype IN query("/data/base/XYZ", "select codetype from hdr") */
+	  /*      or     : codetype IN query("1-10,16,20", "select codetype from hdr") */
+	  char *arg2 = $2;
+	  Boolean poolmask_given = (*arg2 == '-' || *arg2 == ',' || isdigit(*arg2)) ? 1 : 0;
+	  char *poolmask = poolmask_given ? arg2 : "-1";
+	  char *db = poolmask_given ? getenv("ODB98_DBPATH") : arg2;
 	  char *query = $4;
 	  int numargs = $5;
-	  $$ = ODBOPER4(ODB_QUERY, &poolno, db, query, &numargs);
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
 	}
 	| ODB_QUERY const_expr ODB_COMMA string ODB_COMMA string opt_arglist ODB_RP {
-	  /* Usage f.ex. : expr IN query(7, "/data/base/XYZ", "select count(*) from hdr") */
+	  /* Usage f.ex. : sensor IN query(7, "/data/base/XYZ", "select distinct sensor from hdr") */
+	  char poolmask[80];
 	  double poolno = $2;
 	  char *db = $4;
 	  char *query = $6;
 	  int numargs = $7;
-	  $$ = ODBOPER4(ODB_QUERY, &poolno, db, query, &numargs);
+	  snprintf(poolmask,sizeof(poolmask),"%.0f", poolno);
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
+	}
+	| ODB_QUERY string ODB_COMMA string ODB_COMMA string opt_arglist ODB_RP {
+	  /* Usage f.ex. : sensor IN query("1-10,16,20", "/data/base/XYZ", "select distinct sensor from hdr") */
+	  char *poolmask = $2;
+	  char *db = $4;
+	  char *query = $6;
+	  int numargs = $7;
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
 	}
 	| ODB_QUERY const_expr ODB_COMMA string opt_arglist ODB_RP {
-	  /* Usage f.ex. : expr IN query(7, "set $x=1; select a from t where c = $x") */
+	  /* Usage f.ex. : a IN query(7, "set $x=1; select a from t where c = $x") */
+	  char poolmask[80];
 	  double poolno = $2;
-	  char *db = NULL;
+	  char *db = getenv("ODB98_DBPATH"); /* see odb/scripts/odbsql */
 	  char *query = $4;
 	  int numargs = $5;
-	  $$ = ODBOPER4(ODB_QUERY, &poolno, db, query, &numargs);
+	  snprintf(poolmask,sizeof(poolmask),"%.0f", poolno);
+	  $$ = ODBOPER4(ODB_QUERY, poolmask, db, query, &numargs);
 	}
 	;
 

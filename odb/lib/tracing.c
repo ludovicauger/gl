@@ -442,6 +442,7 @@ codb_progress_bar_(const int *iounit,
     /* if (tid != 1) fp = NULL; */
     pc *= 100;
     pc = MAX(0,pc);
+    pc = MIN(pc, 100);
     ipc = maxipc * (pc/100);
     if (newline && *newline) { ipc = maxipc; pc = 100; }
     ipc = MIN(ipc,maxipc);
@@ -454,12 +455,13 @@ codb_progress_bar_(const int *iounit,
 		       ((ipc == maxipc) || (newline && *newline)) ? '+'  : propel[npropel]);
       if (++npropel >= 4) npropel = 0;
       for (j=0; j<ipc; j++) nchar += fprintf(fp,"#");
-      for (j=ipc; j<maxipc; j++) nchar += fprintf(fp," ");
+      for (j=ipc; j<maxipc; j++) nchar += fprintf(fp,".");
     }
     totwtime = util_walltime_() - PBAR_totwtime;
     if (fp) {
-      nchar += fprintf(fp,": %5.1f%% (%.3f/%.3fs,%.0f/%.0fMB)",
-		       pc,*wtime,totwtime,hwm/MEGA,maxhwm/MEGA);
+      double Tremains = (pc > 0) ? ((100 - pc) * totwtime / pc) : 0;
+      nchar += fprintf(fp,": %5.1f%% (%.3f/%.3f/%.3fs,%.0f/%.0fMB)",
+		       pc,*wtime,totwtime,Tremains,hwm/MEGA,maxhwm/MEGA);
       if (maxchar > nchar) {
 	int nblanks = maxchar - nchar;
 	for (j=0; j<nblanks; j++) fprintf(fp," ");

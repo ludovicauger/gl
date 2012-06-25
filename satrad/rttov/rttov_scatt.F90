@@ -7,15 +7,15 @@ Subroutine rttov_scatt(   &
       & channels,          &! in
       & frequencies,       &! in
       & lprofiles,         &! in
-      & profiles,          &! inout  (to invalid clw absorption)
+      & profiles,          &! in
       & cld_profiles,      &! in
       & coef_rttov,        &! in
       & coef_scatt,        &! in
       & calcemiss,         &! in
       & emissivity_in,     &! inout
       & radiance,          &! inout
-      & cfrac )             ! out  (diagnostic only)
-
+      & cfrac,             &! out  (diagnostic only)
+      & lnewcld)            ! in, optional
   ! Description:
   ! to compute microwave multi-channel radiances and brightness
   ! temperatures for many profiles per call in a cloudy and/or rainy sky.
@@ -59,6 +59,8 @@ Subroutine rttov_scatt(   &
   !   1.6    11/2005      Add errorstatus to iniscatt arguments and use a temporary
   !                       radiance type for the calcpolarisation call (J Cameron)
   !   1.7    11/2007      RTTOV9 version      (A. Geer)
+  !   1.8    07/2008      Clear sky speed-ups (A. Geer)
+  !   1.9    10/2008      Revised cloud partitioning (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -74,7 +76,8 @@ Subroutine rttov_scatt(   &
   Use rttov_const, Only :   &
         & sensor_id_mw        ,&
         & errorstatus_success ,&
-        & errorstatus_fatal  
+        & errorstatus_fatal   ,&
+        & ccthres  
 
   Use rttov_types, Only :    &
         & rttov_coef           ,&
@@ -104,14 +107,16 @@ Subroutine rttov_scatt(   &
 
   Logical,             Intent (in)  :: calcemiss     (nchannels)  ! Switch for emmissivity calculation
   Real    (Kind=jprb), Intent (in)  :: emissivity_in (nchannels)  ! Surface emmissivity 
-  
-  Type (profile_Type),        Intent (inout) :: profiles     (nprofiles) ! Atmospheric profiles
+
+  Type (profile_Type),        Intent (in)    :: profiles     (nprofiles)  
   Type (rttov_coef),          Intent (in)    :: coef_rttov               ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients
   Type (profile_cloud_Type),  Intent (in)    :: cld_profiles (nprofiles) ! Cloud profiles 
   Type (radiance_Type),       Intent (inout) :: radiance                 ! Radiances
  
   Real (Kind=jprb), Intent (out)  :: cfrac (nprofiles)  ! Diagnostic 2-IC cloud fraction
+
+  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
 
 !INTF
 
@@ -125,7 +130,7 @@ Subroutine rttov_scatt(   &
   Real (Kind=jprb), target :: t__tau_total  (nchannels)
   Real (Kind=jprb), target :: t__tau_layers (nlevels,nchannels)
 
-  Real (Kind=jprb), target :: sa__ccmax   (nprofiles)  
+  Real (Kind=jprb), target :: sa__cfrac   (nprofiles)  
   Real (Kind=jprb), target :: sa__ems_bnd (nchannels)
   Real (Kind=jprb), target :: sa__ref_bnd (nchannels)
   Real (Kind=jprb), target :: sa__ems_cld (nchannels)
@@ -153,6 +158,7 @@ Subroutine rttov_scatt(   &
 
 !* Local variables:
   Logical             :: addinterp, addcloud, addsun, addaerosol, switchrad
+  Logical             :: usenewcld
   Integer (Kind=jpim) :: iprof, ichan   
   Real    (Kind=jprb) :: emissivity (nchannels)           
   Real    (Kind=jprb) :: cld_bt     (nchannels)           
@@ -171,6 +177,11 @@ Subroutine rttov_scatt(   &
   !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_SCATT',0,zhook_handle)
+
+  usenewcld = .false.
+  if(present(lnewcld)) then
+    if(lnewcld) usenewcld = .true.
+  endif
   
   errorstatus(:)  = errorstatus_success
   
@@ -184,7 +195,7 @@ Subroutine rttov_scatt(   &
   transmission % tau_total  => t__tau_total
   transmission % tau_layers => t__tau_layers
  
-  scatt_aux % ccmax    => sa__ccmax
+  scatt_aux % cfrac    => sa__cfrac
   scatt_aux % ems_bnd  => sa__ems_bnd
   scatt_aux % ref_bnd  => sa__ref_bnd
   scatt_aux % ems_cld  => sa__ems_cld
@@ -218,14 +229,8 @@ Subroutine rttov_scatt(   &
   addsun     = .false.
   addaerosol = .false.
   
-  ! No calculation of CLW absorption inside "classical" RTTOV
-  If ( Any(.Not.profiles (:) % clw_Data) ) Then
-     ! warning message
-     profiles (:) % clw_Data = .False.
-  End If
-
   emissivity (:) = emissivity_in (:)
-  Call rttov_direct(          &
+  Call rttov_direct(          & ! 
          & errorstatus,        &! out
          & nprofiles,          &! in
          & nchannels,          &! in
@@ -243,6 +248,7 @@ Subroutine rttov_scatt(   &
          & emissivity,         &! inout
          & transmission,       &! inout
          & radiance     )       ! inout 
+
 
   If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
      Write( errMessage, '( "error in rttov_direct")' )
@@ -269,6 +275,7 @@ Subroutine rttov_scatt(   &
          & coef_scatt,        &! in  
          & transmission,      &! in
          & calcemiss,         &! in
+         & usenewcld,         &! in
          & angles,            &! out
          & scatt_aux)          ! inout   
 
@@ -293,12 +300,19 @@ Subroutine rttov_scatt(   &
 !*  4.   Combine clear and cloudy parts
   Do ichan = 1, nchannels
 
-     iprof = lprofiles (ichan)
-     radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % ccmax (iprof) & 
-        & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % ccmax (iprof))
+    iprof = lprofiles (ichan)
+    if (scatt_aux % cfrac (iprof) > ccthres ) then
 
+      radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % cfrac (iprof) & 
+        & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % cfrac (iprof))
+
+    else
+
+      radiance % bt (ichan) = radiance % bt_clear (ichan)
+
+    endif
   End Do
-  cfrac (:) = scatt_aux % ccmax (:) ! Forward model diagnostic only  
+  cfrac (:) = scatt_aux % cfrac (:) ! Forward model diagnostic only  
      
   if (lhook) call dr_hook('RTTOV_SCATT',1,zhook_handle)
 

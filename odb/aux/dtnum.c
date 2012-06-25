@@ -1,5 +1,40 @@
 #include "alloc.h"
 
+#include "codb_netcdf.h"
+
+#ifdef HAS_NETCDF /* NETCDF is available */
+#include "netcdf.h"
+#endif
+
+void
+dtnum_to_netcdf_type_(const uint *Dtnum, int *retcode)
+{
+  int rc = -1;
+#ifdef HAS_NETCDF /* NETCDF is available */
+  if (Dtnum && retcode) {
+    uint dtnum = *Dtnum;
+    if      (dtnum == DATATYPE_REAL8)      rc = NC_DOUBLE;
+    else if (dtnum == DATATYPE_INT4)       rc = NC_INT;
+    else if (dtnum == DATATYPE_STRING)     rc = NC_CHAR;
+    else if (dtnum == DATATYPE_YYYYMMDD)   rc = NC_INT;
+    else if (dtnum == DATATYPE_HHMMSS)     rc = NC_INT;
+    else if (dtnum == DATATYPE_BITFIELD)   rc = NC_INT;
+    else if (dtnum == DATATYPE_LINKOFFSET) rc = NC_INT;
+    else if (dtnum == DATATYPE_LINKLEN)    rc = NC_INT;
+    else if (dtnum == DATATYPE_BUFR)       rc = NC_INT;
+    else if (dtnum == DATATYPE_GRIB)       rc = NC_INT;
+    else if (dtnum == DATATYPE_INT1)       rc = NC_BYTE;
+    else if (dtnum == DATATYPE_INT2)       rc = NC_SHORT;
+    else if (dtnum == DATATYPE_REAL4)      rc = NC_FLOAT;
+    else if (dtnum == DATATYPE_UINT1)      rc = NC_BYTE;
+    else if (dtnum == DATATYPE_UINT2)      rc = NC_SHORT;
+    else if (dtnum == DATATYPE_UINT4)      rc = NC_INT;
+    else rc = NC_EBADTYPE;
+  }
+#endif
+  if (retcode) *retcode = rc;
+}
+
 uint
 get_dtnum(const char *dt)
 {

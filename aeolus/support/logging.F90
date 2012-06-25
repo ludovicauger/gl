@@ -54,6 +54,7 @@ MODULE Logging
   !                            additional new requirement for us?)
   !        Dec-2007 P. Poli    added GetFatalError() function
   !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !     27-Jan-2009 J. de Kloe apply Stdout_Log_Level to the logfile as well
   !
   !---------------------------------------------------
   !  #]
@@ -419,16 +420,18 @@ contains
     END IF
 
     IF (UseOptionalLogFile) THEN
-       ! Write the log message to our private optional logfile
+       ! Write the log message to our private optional logfile.
        ! Note that there are no ThinLayer requirements defined for
        ! this one, so for now just use the same loglevel as is
        ! used for stdout.
-       IF (do_realacc) &
-          write(OptionalLogFileUnit,*,err=996) &
+       IF (log_level .ge. Stdout_Log_Level) THEN
+          IF (do_realacc) &
+               write(OptionalLogFileUnit,*,err=996) &
                "REALACC("//trim(str_realacc_precision)//")"
-       write(OptionalLogFileUnit,"(a)",err=996) trim(total_log_msg)
-       IF (do_realacc) &
-          write(OptionalLogFileUnit,*,err=996) "ENDREALACC"
+          write(OptionalLogFileUnit,"(a)",err=996) trim(total_log_msg)
+          IF (do_realacc) &
+               write(OptionalLogFileUnit,*,err=996) "ENDREALACC"
+       END IF
     END IF
 
     return

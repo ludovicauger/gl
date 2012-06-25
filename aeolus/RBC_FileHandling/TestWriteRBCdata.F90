@@ -16,6 +16,7 @@ program TestWriteRBCdata
   !     16-Jan-2008  J. de Kloe  phase out integer kind i_
   !     25-Feb-2008  D. Tan      Proc_Center from FixedHeader.System
   !     25-Feb-2008  J. de Kloe  merged in a comment
+  !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used
@@ -91,7 +92,9 @@ program TestWriteRBCdata
   error_flag = no_error
 
 !  call InitWriteRBCfileModule(error_flag)
-  call InitWriteRBCfileModule(error_flag, ChoosenVerbosity=VerbosityReport)
+  call InitWriteRBCfileModule(standalone_version=.true.,&
+                              error_flag=error_flag, &
+                              ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 

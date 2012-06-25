@@ -29,7 +29,8 @@ SUBROUTINE cvarbc
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
+USE YOMJG   , ONLY : LSUBBG
+USE varbc_setup, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
 
@@ -40,7 +41,11 @@ REAL(KIND=JPRB)    :: zhook_handle
 IF (lhook) CALL DR_HOOK('CVARBC',0,zhook_handle)
 DO jg = 1, NOBGROUP
   inp = YVARBC(jg)%NPARAM
-  zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
+  IF (LSUBBG) THEN
+    zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
+  ELSE
+    zp(1:inp) = YVARBC(jg)%APARAMS
+  ENDIF
   DO jp = 1, inp
     YVARBC(jg)%APARAMS(jp) = SUM(YVARBC(jg)%ACHGVAR(jp,:) * zp(1:inp))
   ENDDO

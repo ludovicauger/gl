@@ -44,15 +44,15 @@ IF (LHOOK) CALL DR_HOOK('SUJQDATA',0,ZHOOK_HANDLE)
 
 ! Read data on ioproc
 ! -------------------
+clfile='moderr.cov'
+WRITE(NULOUT,*)'Reading covariances from file ',clfile
 ioproc=1
+
 IF (MYPROC==ioproc) THEN
+  OPEN(NULTMP,file=clfile,form='unformatted')
 
 ! File header
 ! -----------
-  clfile='moderr.cov'
-  WRITE(NULOUT,*)'Reading covariances from file ',clfile
-
-  OPEN(NULTMP,file=clfile,form='unformatted')
   READ(NULTMP)clid
   READ(NULTMP)clcom
 
@@ -93,6 +93,8 @@ IF (MYPROC==ioproc) THEN
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
   IF (clvar/="OZN") CALL ABOR1('SUJQDATA: Error OZN')
   CALL READCOVAR(NULTMP,klev,ksmax,pcovo)
+
+  CLOSE(NULTMP)
 ENDIF
 
 ! Broadcast data on all PEs
@@ -121,8 +123,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN) :: kuin,klev,ksmax
 REAL(KIND=JPRB), INTENT(OUT) :: pcov(klev,klev,0:ksmax)
 
-INTEGER(KIND=JPIM) :: jn,ii,jl,jk,ip,ilev,ismax
-REAL(KIND=JPRB) :: zzz
+INTEGER(KIND=JPIM) :: jn,ii,ip,ilev,ismax
+REAL(KIND=JPRB) :: zzz(klev,klev)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUJQDATA:READCOVAR',0,ZHOOK_HANDLE)
@@ -139,21 +141,17 @@ DO jn=0,ksmax
     WRITE(NULERR,*)'SUJQDATA:READCOVAR: Wrong N: ii,jn=',ii,jn
     CALL ABOR1('SUJQDATA:READCOVAR: Error N')
   ENDIF
-  DO jl=1,ilev
-    DO jk=1,ilev
-      READ(kuin)pcov(jk,jl,jn)
-    ENDDO
-  ENDDO
+  READ(kuin)pcov(:,:,jn)
 ENDDO
 
 ! Advance to next variable in file
 DO jn=ksmax+1,ismax
   READ(kuin)ii
-  DO jl=1,ilev
-    DO jk=1,ilev
-      READ(kuin)zzz
-    ENDDO
-  ENDDO
+  IF (ii/=jn) THEN
+    WRITE(NULERR,*)'SUJQDATA:READCOVAR: Wrong N: ii,jn=',ii,jn
+    CALL ABOR1('SUJQDATA:READCOVAR: Error N')
+  ENDIF
+  READ(kuin)zzz(:,:)
 ENDDO
 
 ! Security...
@@ -165,5 +163,7 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUJQDATA:READCOVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE READCOVAR
+
 ! ------------------------------------------------------------------
+
 END SUBROUTINE SUJQDATA

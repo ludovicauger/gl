@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     08-Apr-2005               #
-#    last change: 22-May-2006               #
+#    last change: 17-Jul-2008               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -75,7 +75,7 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1 = TestClassification
 
-# objects needed by the executables
+# objects needed by the executable
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DATASTRUCTURES) \
                $(OBJECTS_MIECOREPROCESSING) \
@@ -89,16 +89,12 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
                $(OBJECTS_THINLAYER) \
-              $(OBJECTS_SELANDWEIGHMEASUREMENTS)
-       
+               $(OBJECTS_SELANDWEIGHMEASUREMENTS)
+
 OBJECTS1    = classification.o construct_obs.o $(DEP_OBJECTS1)
 
-DATAFILE    = backscatterdata.dat
-DATAFILE_SC = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
-DATADIR     = ../input_rpt/
-
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(DATAFILE)
+all: $(EXECUTABLE1)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -163,12 +159,6 @@ $(OBJECTS_SELANDWEIGHMEASUREMENTS):
 	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
-# make a symlink to a datafile, needed for testing
-#--------------------------------------------------------------------
-$(DATAFILE): $(DATADIR)$(DATAFILE_SC)
-	$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_SC) $(DATAFILE)
-
-#--------------------------------------------------------------------
 # some code to clean up and build again
 #--------------------------------------------------------------------
 .PHONY : again
@@ -183,6 +173,5 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS) $(DATAFILE)
 	$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

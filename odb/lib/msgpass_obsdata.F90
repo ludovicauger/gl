@@ -86,6 +86,7 @@ INTEGER(KIND=JPIM), allocatable :: perm_list(:), global_pool_offset(:)
 logical, allocatable :: LL_poolmask(:), LL_filemask(:), LL_lastpool(:)
 REAL(KIND=JPRB), external     :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 INTEGER(KIND=JPIM) :: fast_physproc, xfast, nfblk, irefblk
+INTEGER(KIND=JPIM) :: imp_type
 LOGICAL :: L2,L3,L4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
@@ -114,6 +115,12 @@ LL_readonly = db(khandle)%readonly
 if (.not.LL_load .AND. .not.LL_store) goto 99999
 
 if (LL_readonly .AND. LL_store) goto 99999
+
+#if defined(NECSX) && defined(BOM)
+imp_type = JP_BLOCKING_STANDARD
+#else
+imp_type = JP_NON_BLOCKING_STANDARD
+#endif
 
 LL_star = (len(cdtables) == 0 .OR. cdtables == '*' .OR. cdtables == ' ')
 LL_print = .TRUE.
@@ -538,12 +545,12 @@ if (LL_store) then
               & write(0,'(i5,a,i5,a,2i12)') &
               & ODBMP_myproc,':STORE: Sending to ',destPE,', tag,nw=',itag,nw
             CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
-             & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+                 & KMP_TYPE=imp_type,KREQUEST=ISENDREQ, &
+                 & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
             if (LLiomsgpasstrace) &
               & write(0,'(i5,a,i5,a,2i12)') &
               & ODBMP_myproc,':STORE: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-            CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+            if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
             if (LLiomsgpasstrace) &
               & write(0,'(i5,a,i12)') &
               & ODBMP_myproc,':STORE: Wait finished on isendreq=',ISENDREQ
@@ -850,12 +857,12 @@ if (LL_load) then
                   & write(0,'(i5,a,i5,a,2i12)') &
                   & ODBMP_myproc,':LOAD: Sending to ',destPE,', tag,nw=',itag,nw
                 CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-                              KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
-                              CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+                     & KMP_TYPE=imp_type, KREQUEST=ISENDREQ, &
+                     & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
                 if (LLiomsgpasstrace) &
                   & write(0,'(i5,a,i5,a,2i12)') &
                   & ODBMP_myproc,':LOAD: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-                CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+                if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
                 if (LLiomsgpasstrace) &
                   & write(0,'(i5,a,i12)') &
                   & ODBMP_myproc,':LOAD: Wait finished on isendreq=',ISENDREQ

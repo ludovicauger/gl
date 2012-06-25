@@ -29,15 +29,65 @@
 #define MLNKH2B o_(it)%mlnkh2b
 #define MBODYJOBS o_(it)%mbodyjobs
 #define ROBDDR o_(it)%robddr
+
+!*** auxiliary ROBAUX<n>, up to JPMAX_AUX_CASES
+!NB: first, the definition of ROBAUX was the following:
+!#define ROBAUX(n) o_(it)%iml(n)%robaux
+!but it causes compilation problems on NEC SX8R/SX9 ...
+#define O_IT_IML(m) o_(it)%iml(m)
+#define ROBAUX(n) O_IT_IML(n)%robaux
+#define ROBAUX1 ROBAUX(1)
+#define ROBAUX2 ROBAUX(2)
+#define ROBAUX3 ROBAUX(3)
+#define ROBAUX4 ROBAUX(4)
+#define ROBAUX5 ROBAUX(5)
+
+#define NROWS_ROBAUX o_(it)%nrows_robaux
+#define NCOLS_ROBAUX o_(it)%ncols_robaux
+
 !*** Dynamic MDB-pointers to address obs. array columns
 
-! Aeolus_hdr, scalars and links (vectors)
+! Aeolus_hdr, scalars
 #define MDB_TRACK_AT_AEOLUS_HDR            o_(it)%mdb_track_at_aeolus_hdr         
 #define MDB_CELLNO_AT_AEOLUS_HDR	   o_(it)%mdb_cellno_at_aeolus_hdr        
 #define MDB_PRODFLAG_AT_AEOLUS_HDR	   o_(it)%mdb_prodflag_at_aeolus_hdr      
 #define MDB_AZIMUTH_AT_AEOLUS_HDR	   o_(it)%mdb_azimuth_at_aeolus_hdr       
-#define MDB_AEOLUS_HDRFLAG                 o_(it)%mdb_aeolus_hdrflag
+!
+#define MDB_AEO_HDRFLAG_AT_AEOLUS_HDR                 o_(it)%mdb_aeo_hdrflag_at_aeolus_hdr
+#define MDB_GEOID_SEPRTN_AT_AEOLUS_HDR o_(it)%mdb_geoid_seprtn_at_aeolus_hdr
 
+#define MDB_MIE_GWDHLS_AT_AEOLUS_HDR   o_(it)%mdb_mie_gwdhls_at_aeolus_hdr
+#define MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR o_(it)%mdb_mie_gwdhlswt_at_aeolus_hdr
+#define MDB_RAY_GWDHLS_AT_AEOLUS_HDR   o_(it)%mdb_ray_gwdhls_at_aeolus_hdr
+#define MDB_RAY_GWDHLSWT_AT_AEOLUS_HDR o_(it)%mdb_ray_gwdhlswt_at_aeolus_hdr
+
+#define MDB_LASER_WAVLEN_AT_AEOLUS_HDR o_(it)%mdb_laser_wavlen_at_aeolus_hdr
+
+#define MDB_MIE_CAL_VALID_AT_AEOLUS_HDR                o_(it)%mdb_mie_cal_valid_at_aeolus_hdr
+
+#define MDB_MIE_MSMNSENS_AT_AEOLUS_HDR o_(it)%mdb_mie_msmnsens_at_aeolus_hdr
+#define MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR o_(it)%mdb_mie_mszrfreq_at_aeolus_hdr
+#define MDB_MIE_MSRSPESD_AT_AEOLUS_HDR o_(it)%mdb_mie_msrspesd_at_aeolus_hdr
+#define MDB_MIE_RPMNSENS_AT_AEOLUS_HDR o_(it)%mdb_mie_rpmnsens_at_aeolus_hdr
+
+#define MDB_RAY_CAL_VALID_AT_AEOLUS_HDR                o_(it)%mdb_ray_cal_valid_at_aeolus_hdr
+
+#define MDB_RAY_MSMNSENS_AT_AEOLUS_HDR o_(it)%mdb_ray_msmnsens_at_aeolus_hdr
+#define MDB_RAY_MSZRFREQ_AT_AEOLUS_HDR o_(it)%mdb_ray_mszrfreq_at_aeolus_hdr
+#define MDB_RAY_MSRSPESD_AT_AEOLUS_HDR o_(it)%mdb_ray_msrspesd_at_aeolus_hdr
+#define MDB_RAY_RPMNSENS_AT_AEOLUS_HDR o_(it)%mdb_ray_rpmnsens_at_aeolus_hdr
+
+#define MDB_DEM_INT_LAT_AT_AEOLUS_HDR o_(it)%mdb_dem_int_lat_at_aeolus_hdr
+#define MDB_DEM_INT_LON_AT_AEOLUS_HDR o_(it)%mdb_dem_int_lon_at_aeolus_hdr
+#define MDB_DEM_INT_ALT_AT_AEOLUS_HDR o_(it)%mdb_dem_int_alt_at_aeolus_hdr
+
+! Aeolus_hdr, vectors
+#define MDB_PRODUCTNAME_AT_AEOLUS_HDR  o_(it)%mdb_productname_at_aeolus_hdr
+#define MDB_MIE_ERRQUANT_AT_AEOLUS_HDR o_(it)%mdb_mie_errquant_at_aeolus_hdr
+#define MDB_RAY_ERRQUANT_AT_AEOLUS_HDR o_(it)%mdb_ray_errquant_at_aeolus_hdr
+#define MDB_TRIPOD_CORRN_AT_AEOLUS_HDR o_(it)%mdb_tripod_corrn_at_aeolus_hdr
+
+! Aeolus_hdr, links
 !					 
 #define MLNK_SAT2AEOLUS_HDR		   o_(it)%mlnk_sat2aeolus_hdr             
 #define MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL     o_(it)%mlnk_aeolus_hdr2aeolus_hdr_cal
@@ -57,6 +107,21 @@
 #define MDB_LON_AT_AEOLUS_1B		   o_(it)%mdb_lon_at_aeolus_1b            
 #define MDB_ALTITUDE_AT_AEOLUS_1B	   o_(it)%mdb_altitude_at_aeolus_1b            
 #define MDB_DOPPLER_SHIFT_AT_AEOLUS_1B	   o_(it)%mdb_doppler_shift_at_aeolus_1b  
+#define MDB_AOCS_LOS_VELOC_AT_AEOLUS_1B   o_(it)%mdb_aocs_los_veloc_at_aeolus_1b  
+#define MDB_SCAT_RATIO_AT_AEOLUS_1B       o_(it)%mdb_scat_ratio_at_aeolus_1b  
+#define MDB_RAYA_REFPULSE_AT_AEOLUS_1B    o_(it)%mdb_raya_refpulse_at_aeolus_1b  
+#define MDB_RAYB_REFPULSE_AT_AEOLUS_1B    o_(it)%mdb_rayb_refpulse_at_aeolus_1b  
+#define MDB_MIE_USEFULSIG_AT_AEOLUS_1B    o_(it)%mdb_mie_usefulsig_at_aeolus_1b  
+#define MDB_RAYA_USEFULSIG_AT_AEOLUS_1B   o_(it)%mdb_raya_usefulsig_at_aeolus_1b  
+#define MDB_RAYB_USEFULSIG_AT_AEOLUS_1B   o_(it)%mdb_rayb_usefulsig_at_aeolus_1b  
+#define MDB_MSBININVALID_AT_AEOLUS_1B     o_(it)%mdb_msbininvalid_at_aeolus_1b  
+#define MDB_MIE_SNR_AT_AEOLUS_1B          o_(it)%mdb_mie_snr_at_aeolus_1b  
+#define MDB_RAYA_SNR_AT_AEOLUS_1B         o_(it)%mdb_raya_snr_at_aeolus_1b  
+#define MDB_RAYB_SNR_AT_AEOLUS_1B         o_(it)%mdb_rayb_snr_at_aeolus_1b  
+					                                  
+! Aeolus_1b, vectors
+#define MDB_MIE_REF_PULSE_AT_AEOLUS_1B o_(it)%mdb_mie_ref_pulse_at_aeolus_1b
+#define MDB_MIE_MEAS_DATA_AT_AEOLUS_1B o_(it)%mdb_mie_meas_data_at_aeolus_1b
 					                                  
 ! Aeolus_auxmet, all scalars 
 #define MDB_LAT_AT_AEOLUS_AUXMET	   o_(it)%mdb_lat_at_aeolus_auxmet        
@@ -115,6 +180,7 @@
 #define MDBLAT o_(it)%mdblat
 #define MDBLON o_(it)%mdblon
 #define MDBALT o_(it)%mdbalt
+#define MDBMLSM o_(it)%mdbmlsm
 #define MDBMOR o_(it)%mdbmor
 #define MDBTLA o_(it)%mdbtla
 #define MDBTLO o_(it)%mdbtlo
@@ -258,6 +324,7 @@
 #define MDBPRL o_(it)%mdbprl
 #define MDBVAR o_(it)%mdbvar
 #define MDBASO o_(it)%mdbaso
+#define MDBFSO o_(it)%mdbfso
 #define MDBOMN o_(it)%mdbomn
 #define MDBOMF o_(it)%mdbomf
 #define MDBFOE o_(it)%mdbfoe
@@ -433,8 +500,9 @@
 !*** New items added for storing thinning keys
 #define MDB_THINNINGKEY_AT_HDR        o_(it)%mdb_thinningkey_at_hdr
 #define MDB_THINNINGTIMEKEY_AT_HDR        o_(it)%mdb_thinningtimekey_at_hdr
-!*** New @body entry for proposed by Dick Dee [29/01/2004]
+!*** VarBC-related @body entries by Dick Dee [23/10/2007]
 #define MDB_BIASCTRL_AT_BODY     o_(it)%mdb_biasctrl_at_body
+#define MDB_VARBC_IX_AT_BODY     o_(it)%mdb_varbc_ix_at_body
 !*** Table @satem removed and items moved into @hdr with different names
 !    (for old SATEM) by Sami Saarinen [26/6/2003]
 #define MDB_SATEM_DATAPROC_AT_HDR         o_(it)%mdb_satem_dataproc_at_hdr
@@ -510,6 +578,7 @@
 #define MDBTBVTL o_(it)%mdbtbvtl
 #define MDBTBVAD o_(it)%mdbtbvad
 #define MDBTB_FLAG o_(it)%mdbtb_flag
+#define MDB_TB_CLOUD o_(it)%mdb_tb_cloud
 #define MDB_TB_DIST o_(it)%mdb_tb_dist  
 #define MDB_TB_GNORM o_(it)%mdb_tb_gnorm
 #define MDB_TB_DIAG o_(it)%mdb_tb_diag
@@ -534,6 +603,16 @@
 #define MDB_CLDCOVER_AT_ATOVS o_(it)%mdb_cldcover_at_atovs
 !*** New @atovs entries proposed by Andrew Collard [06/03/2007]
 #define MDB_PROVIDER_QC_AT_ATOVS o_(it)%mdb_provider_qc_at_atovs
+!*** New @atovs entries proposed by Andrew Collard [29/09/2008]
+#define MDB_AVHRR_NUM_CLUSTERS_AT_ATOVS o_(it)%mdb_avhrr_num_clusters_at_atovs
+#define MDB_AVHRR_MAX_CLUSTER_AT_ATOVS o_(it)%mdb_avhrr_max_cluster_at_atovs
+#define MDB_AVHRR_MEAN_IR_AT_ATOVS o_(it)%mdb_avhrr_mean_ir_at_atovs
+#define MDB_AVHRR_STDDEV_IR_AT_ATOVS o_(it)%mdb_avhrr_stddev_ir_at_atovs
+#define MDB_AVHRR_MEAN_VIS_AT_ATOVS o_(it)%mdb_avhrr_mean_vis_at_atovs
+#define MDB_AVHRR_STDDEV_VIS_AT_ATOVS o_(it)%mdb_avhrr_stddev_vis_at_atovs
+#define MDB_AVHRR_COLD_CLUSTER_AT_ATOVS o_(it)%mdb_avhrr_cold_cluster_at_atovs
+#define MDB_AVHRR_WARM_CLUSTER_AT_ATOVS o_(it)%mdb_avhrr_warm_cluster_at_atovs
+#define MDB_AVHRR_LARG_CLUSTER_AT_ATOVS o_(it)%mdb_avhrr_larg_cluster_at_atovs
 !*** New items for CO2 sink variable by Richard Engelen [09/06/2004]
 #define MDB_CO2BG_S_AT_ATOVS_PRED        o_(it)%mdb_co2bg_s_at_atovs_pred
 #define MDB_CO2ER_S_AT_ATOVS_PRED        o_(it)%mdb_co2er_s_at_atovs_pred
@@ -569,6 +648,18 @@
 #define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
 #define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
 #define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body
+!** Yannick [22/02/2008]
+#define MDB_OBSENS o_(it)%mdb_obsens
+!*** Changes due to BoM/MetOffice -compatibility (by SS, from their odb_CY32R2.039.tgz around 21-Nov-2007)
+#define MDB_HT_ASSGN_MTHD_AT_SATOB      o_(it)%mdb_ht_assgn_mthd_at_satob
+#define MDB_DD_BEST_AT_SATOB            o_(it)%mdb_dd_best_at_satob
+#define MDB_FF_BEST_AT_SATOB            o_(it)%mdb_ff_best_at_satob
+#define MDB_SCANLINE_STATUS_AT_ATOVS    o_(it)%mdb_scanline_status_at_atovs
+#define MDB_WATER_FRACTION_AT_ATOVS     o_(it)%mdb_water_fraction_at_atovs
+#define MDB_LAND_TYPE_AT_ATOVS          o_(it)%mdb_land_type_at_atovs
+#define MDB_LAND_FRACTION_AT_ATOVS      o_(it)%mdb_land_fraction_at_atovs
+#define MDB_SEL_WND_INDX_AT_SCATT_BODY  o_(it)%mdb_sel_wnd_indx_at_scatt_body
+#define MDB_PRCP_PROB_AT_SCATT_BODY     o_(it)%mdb_prcp_prob_at_scatt_body
 !*** New entry to errstat table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
 #define MDB_RETRSOURCE_AT_HDR  o_(it)%mdb_retrsource_at_hdr
 !*** New entry to hdr table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
@@ -585,3 +676,13 @@
 #define MDB_MWSKIN1         o_(it)%mdb_mwskin1
 #define MDB_MWSKIN2         o_(it)%mdb_mwskin2
 #define MDB_MWATMO_TRANS    o_(it)%mdb_mwatmo_trans
+!*** Add prior to averaging kernels for reo3 data by Richard Engelen [22/10/2008]
+#define MDB_APAK_AT_REO3_BODY o_(it)%mdb_apak_at_reo3_body
+#define MDB_sfc_height_AT_REO3  o_(it)%mdb_sfc_height_at_reo3
+!*** New @atovs entries with model cloud water Blazej Krzeminski [07/08/2008]
+#define MDB_CLW_AT_ATOVS    o_(it)%mdb_clw_at_atovs
+#define MDB_CIW_AT_ATOVS    o_(it)%mdb_ciw_at_atovs
+!*** New entry to body table for layer number by R. Dragani [04/02/2009]
+#define MDB_NLAYER_AT_BODY     o_(it)%mdb_nlayer_at_body
+!*** AF [31/10/2008] new entry in hdr to keep a copy of seqno (subwindows --> Yannick)
+#define MDB_SUBSEQNO_AT_HDR o_(it)%mdb_subseqno_at_hdr

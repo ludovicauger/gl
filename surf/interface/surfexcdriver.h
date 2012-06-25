@@ -7,6 +7,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PHLICE,PTLICE,PTLWML & ! ENDUTRA 
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -27,6 +28,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
+
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -44,7 +46,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    P. Viterbo       ECMWF May 2005   
 
 !  REVISION HISTORY:
-!    G. Balsamo       ECMWF July 2006  Add soil type   
 
 !  INTERFACE: 
 
@@ -74,6 +75,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KTVH     :    Dominant high vegetation type
 !      KSOTY    :    SOIL TYPE                                        (1-6)
 
+!    Reals (In):
+!      PTSTEP   :    Timestep
+!      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+!      PCVL     :    Low vegetation fraction
+!      PCVH     :    High vegetation fraction
+
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
@@ -81,12 +88,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
 !      PALBTI   :    Tile albedo                                      (0-1)
-
-!    Reals (In):
-!      PTSTEP   :    Timestep
-!      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
-!      PCVL     :    Low vegetation fraction
-!      PCVH     :    High vegetation fraction
 
 !    Reals independent of tiles (In):
 !      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
@@ -107,8 +108,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PTICE    :    Ice temperature, top slab                        K
 !      PTSNOW   :    Snow temperature                                 K
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
-!      PUCURR   :    u comp of ocean surface current                  m/s
-!      PVCURR   :    v comp of ocean surface current                  m/s
+!      PUCURR   :    u component of ocean surface current             m/s
+!      PVCURR   :    v component of ocean surface current             m/s
 
 !    Reals with tile index (In/Out):
 !      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
@@ -215,6 +216,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   ! ENDUTRA
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)   ! ENDUTRA
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:)   ! ENDUTRA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -248,7 +252,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0QW(:)
@@ -257,10 +261,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZDLPP(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+
 
 !------------------------------------------------------------------------
 

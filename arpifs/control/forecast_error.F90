@@ -20,7 +20,7 @@ USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR
+USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR, LOBSIMPACT
 USE YOMTNEWT , ONLY : LIDMODEL
 USE CONTROL_VECTORS
 USE YOMDIM   , ONLY : NFD2D,NFLSUR,NSPEC2,NS3D,NS2D,NFLEVG
@@ -73,6 +73,7 @@ USE YOMTS    , ONLY : TSCVX, TSCVBG
 !        D.Dee         19-Mar-2004 Variational bias correction
 !        G. Radnoti    03-Dec-2004 Backward tl propagation
 !        G.Desroziers  28-Feb-2008 Possible computation of ensemble bg error variance
+!        Y.Tremolet    17-Feb-2009 Added ADJOTEST
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,16 +85,18 @@ EXTERNAL PROSCA
 INTEGER(KIND=JPIM) , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
+TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLVA0
+TYPE(control_vector) :: YLCGLWK(niter+1)
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
 
-INTEGER(KIND=JPIM) :: INOBS, ITER, INDIC, IDUM, INVECS, J
+INTEGER(KIND=JPIM) :: INOBS, ITER, INDIC, IDUM, INVECS, J, jj
 
 LOGICAL :: LLJC, LLJCDFI, LLGOLUB, LLFAIL
 
 REAL(KIND=JPRB) :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL_INV, ZGOLUBU_INV, &
  & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO
+REAL(KIND=JPRB) :: zwork(niter+1,4)
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -124,6 +127,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "save_evecs.intfb.h"
 #include "tlprop.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
+#include "adjotest.intfb.h"
+#include "adjobsens.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.2 Diagnose background error setup
@@ -166,6 +171,10 @@ NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
+IF (LOBSIMPACT) THEN
+  CALL allocate_ctlvec(YLVA0)
+  YLVA0=YVAZX
+ENDIF
 IF (LPROPTL) THEN
   IF (.NOT. ALLOCATED(SPA3INI)) ALLOCATE(SPA3INI(NFLSUR,NSPEC2,NS3D))
   IF (.NOT. ALLOCATED(SPA2INI)) ALLOCATE(SPA2INI(NSPEC2,NS2D))
@@ -191,6 +200,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
+  IF (LADTEST) CALL ADJOTEST
 ! TL test cannot be run before the minimisation without changing the
 ! result. This is in particular due to the switches and values which
 ! are changed in CVA1 after the call to CNT2. These changes cannot
@@ -221,6 +231,9 @@ N1SDI=0
 N1GDI=0
 
 CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
+DO jj=1,niter+1
+  CALL allocate_ctlvec(YLCGLWK(jj))
+ENDDO
 
 IF (L_INFO_CONTENT) THEN
 
@@ -232,6 +245,7 @@ IF (L_INFO_CONTENT) THEN
     CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
      & NITER_MIN, &
      & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
+     & YLCGLWK,zwork, &
      & LDEVECS=.FALSE., LDSOLVE=.TRUE., LD_LGOLUB=.FALSE., &
      & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)
     CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
@@ -295,9 +309,15 @@ INVECS=ITER+1
 CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
  & NITER_MIN, &
  & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
+ & YLCGLWK,zwork, &
  & LDEVECS=.TRUE., LDSOLVE=.TRUE., LD_LGOLUB=LLGOLUB, &
  & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)  
 CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
+
+IF (LOBSIMPACT) THEN
+  CALL ADJOBSENS(iter,niter,YLCGLWK,zwork,YVAZX,YLVA0)
+  CALL deallocate_ctlvec(YLVA0)
+ENDIF
 
 IF (L_INFO_CONTENT) THEN
   IF (N_INFO_CONTENT_METHOD==1) THEN
@@ -380,6 +400,7 @@ IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
+  IF (LADTEST) CALL ADJOTEST
   IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
 ENDIF
@@ -418,6 +439,10 @@ if (ALLOCATED(YVCGLEV)) then
   DEALLOCATE (YVCGLEV)
 endif
 if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
+
+DO jj=1,niter+1
+  CALL deallocate_ctlvec(YLCGLWK(jj))
+ENDDO
 
 !     ------------------------------------------------------------------
 !        5.0 Write the control vector
@@ -483,6 +508,9 @@ IF (LGCV) THEN
   N1SDI=1
   N1GDI=1
   CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
+  DO jj=1,niter+1
+    CALL allocate_ctlvec(YLCGLWK(jj))
+  ENDDO
 
   CALL SIM4D(4,IDUM,YVAZX,ZF,YL_ZLANCZOS,NSIM4D)
 
@@ -512,9 +540,13 @@ IF (LGCV) THEN
   CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,EVBCGL,ZEPS,ITER,INVECS, &
    & NITER_MIN, &
    & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+   & YLCGLWK,zwork, &
    & LDEVECS=.FALSE., LDSOLVE=.FALSE., LD_LGOLUB=.TRUE., &
    & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)  
   CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
+  DO jj=1,niter+1
+    CALL deallocate_ctlvec(YLCGLWK(jj))
+  ENDDO
 
   WRITE (NULOUT,'(''---- Summary of GCV calculation ----''/)')
   WRITE (NULOUT,*) 'Jo at analysis point        =',ZGCV

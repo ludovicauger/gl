@@ -18,6 +18,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
+ &                    LFPSPEC  , &
  &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
@@ -30,8 +31,6 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC    ,LAROME   , &
  &                    LPC_CHEAP,LPC_NESCT, &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
- &                    NINTERPINCRORDER,  NINTERPINCRLIMIT, &
- &                    NINTERPTRAJORDER,  NINTERPTRAJLIMIT, &
  &                    NFRCORM,LSFORC,LSCMEC,LSPBSBAL,NSHISTS,NFSRHIS, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
@@ -215,6 +214,8 @@ LPC_OLD =.FALSE.
 !     Forcing
 LSFORC=.FALSE.
 
+LFPSPEC=.FALSE.
+
 !     Model
 IF (LFPART2) THEN
   LELAM=(CFPFMT == 'LELAM').OR.(CFPFMT == 'LALON')
@@ -261,11 +262,6 @@ NQUAD =1
 !     Interpolation methods applied to trajectory and increments
 NINTERPTRAJ =1
 NINTERPINCR =1
-!     Order (accuracy) and limiter values for conserving interpolation
-NINTERPINCRORDER=1
-NINTERPINCRLIMIT=0
-NINTERPTRAJORDER=1
-NINTERPTRAJLIMIT=0
 
 !     Configuration
 IF (NUCONF > 0) THEN
@@ -969,12 +965,6 @@ WRITE(UNIT=KULOUT,FMT='('' NQUAD  = '',I6,'' N2DINI = '',I6 &
  & NQUAD,N2DINI,NSPPR  
 WRITE(UNIT=KULOUT,FMT='('' NINTERPTRAJ = '',I2, &
  & '' NINTERPINCR = '',I2)') NINTERPTRAJ, NINTERPINCR
-IF (NINTERPTRAJ==3 .OR. NINTERPINCR==3) THEN
-  WRITE(UNIT=KULOUT,FMT='('' NINTERPINCRORDER = '',I2, &
-   & '' NINTERPINCRLIMIT = '',I2, '' NINTERPTRAJORDER = '',I2, &
-   & '' NINTERPTRAJLIMIT = '',I2)') NINTERPINCRORDER, &
-   & NINTERPINCRLIMIT, NINTERPTRAJORDER, NINTERPTRAJLIMIT
-ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NSTART = '',I6,'' NSTOP  = '',I6 &
  & ,'' NFRPOS = '',I6,'' NFRISP = '',I6, '' NFSRHIS = '',I6 &
  & ,'' NFRHIS = '',I6,'' NFRGDI = '',I6,'' NFRSDI = '',I6)')&

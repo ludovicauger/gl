@@ -348,11 +348,30 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_AD',0_jpim,ZHOOK_HANDLE)
      Do j = 1, nchannels
         chan = channels(j)
         prof = lprofiles(j)
-        Do lev=nlevels, 1, -1
-           predictors_ad % wvcont(:,lev,prof) =&
-                     & predictors_ad % wvcont(:,lev,prof) +&
-                     & coef%wvcont(lev,chan,:) * opticaldepth_ad(lev,j) 
-        End Do
+        If ( coef%nwvcont == 4 ) Then
+           Do lev=nlevels, 1, -1
+              predictors_ad % wvcont(1,lev,prof) =&
+                        & predictors_ad % wvcont(1,lev,prof) +&
+                        & coef%wvcont(lev,chan,1) * opticaldepth_ad(lev,j)
+              predictors_ad % wvcont(2,lev,prof) =&
+                        & predictors_ad % wvcont(2,lev,prof) +&
+                        & coef%wvcont(lev,chan,2) * opticaldepth_ad(lev,j)
+              predictors_ad % wvcont(3,lev,prof) =&
+                        & predictors_ad % wvcont(3,lev,prof) +&
+                        & coef%wvcont(lev,chan,3) * opticaldepth_ad(lev,j)
+              predictors_ad % wvcont(4,lev,prof) =&
+                        & predictors_ad % wvcont(4,lev,prof) +&
+                        & coef%wvcont(lev,chan,4) * opticaldepth_ad(lev,j)
+           End Do
+        Else
+           Do ii=1,coef%nwvcont
+              Do lev=nlevels, 1, -1
+                 predictors_ad % wvcont(ii,lev,prof) =&
+                           & predictors_ad % wvcont(ii,lev,prof) +&
+                           & coef%wvcont(lev,chan,ii) * opticaldepth_ad(lev,j) 
+              End Do
+           End Do
+        Endif
      End Do
   End If
 
@@ -467,6 +486,46 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_AD',0_jpim,ZHOOK_HANDLE)
            predictors_ad % watervapour(15,lev,prof) =&
                     & predictors_ad % watervapour(15,lev,prof) +   &
                     & coef%watervapour(lev,chan,15) * opticaldepth_ad(lev,j)
+        End Do
+     Else If (coef%nwater == 12) then
+!cdir nodep
+        Do lev=nlevels, 1, -1
+           predictors_ad % watervapour(1,lev,prof) =&
+                    & predictors_ad % watervapour(1,lev,prof) +   &
+                    & coef%watervapour(lev,chan,1) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(2,lev,prof) =&
+                    & predictors_ad % watervapour(2,lev,prof) +   &
+                    & coef%watervapour(lev,chan,2) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(3,lev,prof) =&
+                    & predictors_ad % watervapour(3,lev,prof) +   &
+                    & coef%watervapour(lev,chan,3) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(4,lev,prof) =&
+                    & predictors_ad % watervapour(4,lev,prof) +   &
+                    & coef%watervapour(lev,chan,4) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(5,lev,prof) =&
+                    & predictors_ad % watervapour(5,lev,prof) +   &
+                    & coef%watervapour(lev,chan,5) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(6,lev,prof) =&
+                    & predictors_ad % watervapour(6,lev,prof) +   &
+                    & coef%watervapour(lev,chan,6) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(7,lev,prof) =&
+                    & predictors_ad % watervapour(7,lev,prof) +   &
+                    & coef%watervapour(lev,chan,7) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(8,lev,prof) =&
+                    & predictors_ad % watervapour(8,lev,prof) +   &
+                    & coef%watervapour(lev,chan,8) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(9,lev,prof) =&
+                    & predictors_ad % watervapour(9,lev,prof) +   &
+                    & coef%watervapour(lev,chan,9) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(10,lev,prof) =&
+                    & predictors_ad % watervapour(10,lev,prof) +   &
+                    & coef%watervapour(lev,chan,10) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(11,lev,prof) =&
+                    & predictors_ad % watervapour(11,lev,prof) +   &
+                    & coef%watervapour(lev,chan,11) * opticaldepth_ad(lev,j)
+           predictors_ad % watervapour(12,lev,prof) =&
+                    & predictors_ad % watervapour(12,lev,prof) +   &
+                    & coef%watervapour(lev,chan,12) * opticaldepth_ad(lev,j)
         End Do
      Else
         Do ii=1,coef%nwater

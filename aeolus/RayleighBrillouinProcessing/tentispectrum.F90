@@ -13,6 +13,9 @@ module TentiSpectrum
   !     17-Aug-2006  P. Poli      Removed obsolete variables
   !     28-Nov-2006  J. de Kloe   bugfix in READ_GRID
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
+  !     23-Oct-2008  J. de Kloe   fix for 64 bit machines
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -30,10 +33,11 @@ module TentiSpectrum
   USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs
 
   USE Numerics,        only: i4_
-  USE AeolusConstants, only:
-  USE Arraytools,      only:
-  USE LunManager,      only:
-  USE Interp1,         only: 
+  USE AeolusConstants,      only: ! elements used are specified below
+  USE RBC_Table_Dimensions, only: ! elements used are specified below
+  USE Arraytools,           only: ! elements used are specified below
+  USE LunManager,           only: ! elements used are specified below
+  USE Interp1,              only: ! elements used are specified below
 
   USE ErrorHandler,    only: no_error, error_programming, error_opening_file,&
                              error_reading_file, error_writing_file, &
@@ -84,7 +88,8 @@ contains
     USE Numerics, only: r8_
     USE Arraytools, only: farray1,fsign
     USE Interp1, only: finterp1,hunt_nearest
-    USE AeolusConstants, only: lambda,kb,M,c,pi,df
+    USE AeolusConstants, only: lambda,kb,M,c,pi
+    USE RBC_Table_Dimensions, only: df
     
     implicit none
     
@@ -912,7 +917,7 @@ contains
      
    END SUBROUTINE FSPEC_GAUSS4grid
    !  #]
-   SUBROUTINE WRITE_TENTISPECTRUM(nP,nT,nfr,Pgrid,Tgrid,freqtmp,spec,&
+  SUBROUTINE WRITE_TENTISPECTRUM(nP,nT,nfr,Pgrid,Tgrid,freqtmp,spec,&
                                  error_flag,filename)
     !  #[
     USE Numerics, only: r8_
@@ -976,7 +981,8 @@ contains
 
   END SUBROUTINE WRITE_TENTISPECTRUM
   !  #]
-  SUBROUTINE READ_TENTISPECTRUM(nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
+  SUBROUTINE READ_TENTISPECTRUM(standalone_version, &
+                                nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
                                 freqtmp,spec,filename)
     !  #[
     USE Numerics, only: r8_
@@ -991,7 +997,7 @@ contains
     !
     
     ! I/O variables
-    
+    logical,           intent(in)            :: standalone_version
     integer,           intent(inout)         :: nP,nT,nfr
     logical,           intent(in)            :: lsizeonly
     integer,           intent(out)           :: error_flag
@@ -1048,7 +1054,9 @@ contains
     ! multi gigabyte datafiles ... So we have to make a workaround here
     ! untill the RBC-lookuptable format is converted to ee_cfi format.
 
-    call Init_DirectBinaryIO_module(error_flag, FileByteOrder=LittleEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=LittleEndian,&
+                                    standalone_version=standalone_version, &
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call OpenDirectBinaryFile(ficname,"read",iunit,error_flag)
@@ -1167,7 +1175,9 @@ contains
 
     ! restore the big-endian setting that we need for handling the
     ! EE_CFI formatted files
-    call Init_DirectBinaryIO_module(error_flag, FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version, &
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
     
     return
@@ -1315,7 +1325,8 @@ contains
     
   END SUBROUTINE WRITE_TRANSINTERP
   !  #]
-  SUBROUTINE READ_GRID(nP,nT,nRR,nfd,nfreq,lsizeonly, error_flag, &
+  SUBROUTINE READ_GRID(standalone_version, &
+                       nP,nT,nRR,nfd,nfreq,lsizeonly, error_flag, &
                        Pgrid,Tgrid,RR0,fd,freq,Fcalib,&
                        Na_F,Nb_F,Fint_R,filename)
     !  #[
@@ -1331,7 +1342,7 @@ contains
     !
     
     ! I/O variables
-    
+    logical,           intent(in)            :: standalone_version
     integer,           intent(inout)         :: nP,nT,nRR,nfd,nfreq
     logical,           intent(in)            :: lsizeonly
     integer,           intent(out)           :: error_flag
@@ -1412,7 +1423,9 @@ contains
     ! multi gigabyte datafiles ... So we have to make a workaround here
     ! untill the RBC-lookuptable format is converted to ee_cfi format.
 
-    call Init_DirectBinaryIO_module(error_flag, FileByteOrder=LittleEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=LittleEndian,&
+                                    standalone_version=standalone_version, &
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
   
     call OpenDirectBinaryFile(ficname,"read",iunit,error_flag)
@@ -1429,10 +1442,16 @@ contains
        ! to correct for this.
        call CloseDirectBinaryFile(iunit)
        call OpenDirectBinaryFile(filename,"read",iunit,error_flag)
-       if (error_flag .ne. no_error) goto 999
+       if (error_flag .ne. no_error) then
+          print *,"ERROR reopening file"
+          goto 999
+       end if
        headtailsize_this_file=8
        call read_unf_int4arr(iunit,headtailsize_this_file,5,arr,error_flag)
-       if (error_flag .ne. no_error) goto 998
+       if (error_flag .ne. no_error) then
+          print *,"ERROR reading headtailsize"
+          goto 998
+       end if
     END IF
 
     nP    = arr(1)
@@ -1453,8 +1472,17 @@ contains
           ! and if no byteswapping is needed.
           call CloseDirectBinaryFile(iunit)
           iunit = get_lun()
-          open (iunit,FILE=trim(ficname),STATUS='old',FORM='UNFORMATTED',ERR=999)
-          read (iunit,err=998) nP,nT,nRR,nfd,nfreq
+          open (iunit,FILE=trim(ficname),STATUS='old',&
+               FORM='UNFORMATTED',ERR=999)
+
+          ! make sure we always read 4byte integers, even on 64 bit machines
+          read (iunit,err=998) arr
+          nP    = arr(1)
+          nT    = arr(2)
+          nRR   = arr(3)
+          nfd   = arr(4)
+          nfreq = arr(5)
+
           !print *,"nP,nT,nRR,nfd,nfreq = ",nP,nT,nRR,nfd,nfreq
           read (iunit,err=998) Pgrid
           read (iunit,err=998) Tgrid
@@ -1549,9 +1577,13 @@ contains
        call CloseDirectBinaryFile(iunit)
     ENDIF
 
+    !print *,"reading of file "//trim(filename)//" successfull"
+
     ! restore the big-endian setting that we need for handling the
     ! EE_CFI formatted files
-    call Init_DirectBinaryIO_module(error_flag, FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version, &
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     return

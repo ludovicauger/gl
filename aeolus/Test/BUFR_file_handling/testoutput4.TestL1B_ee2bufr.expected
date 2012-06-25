@@ -1,13 +1,13 @@
                    ECMWF 
  
-      BUFR DECODING SOFTWARE VERSION -  7.1 
-            07 June  2005. 
+      BUFR DECODING SOFTWARE VERSION -  7.2 
+            1 APRIL  2007. 
  
  
  
  Your path for bufr tables is :
- ../../BUFR_tables/                                             
-BUFR TABLES TO BE LOADED  B0000000000098015001,D0000000000098015001
+ ../../BUFR_tables/       
+BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
 1
           BUFR SECTION 0    
  
@@ -25,7 +25,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001,D0000000000098015001
  FLAG (PRESENCE OF SECTION 2)        128
  DATA CATEGORY                         3
  DATA SUB-CATEGORY                     0
- LOCAL DATA SUB-CATEGORU             251
+ LOCAL DATA SUB-CATEGORY             251
  VERSION NUMBER OF MASTER TABLE       15
  VERSION NUMBER OF LOCAL TABLE         1
  YEAR                               2007

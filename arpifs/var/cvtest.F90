@@ -26,7 +26,6 @@ USE YOMVAR  , ONLY: LMODERR
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD
-USE YOMMODEL_ERROR, ONLY: NDIM_MODERR
 USE YOMSPJB,     ONLY: SPJB
 ! ----------------------------------------------------------------------
 
@@ -89,10 +88,12 @@ ENDIF
 ISEED=31415
 CALL RANDOM_CTLVEC(YLCV_A,LL1,LL1,LL1,LL0,LL0,LL0,ISEED)
 CALL CHAVARIN(YLCV_A)
+YLCV_A=0.0_JPRB  ! Should not need this
 CALL CHAVAR(YLCV_A)
 
 ! Test of inverse
 CALL CHAVARIN(YLCV_A)
+YLCV_Y=0.0_JPRB  ! Should not need this
 CALL CHAVAR(YLCV_Y)
 
 CALL CTLVEC_SQNORM(YLCV_A,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1), &
@@ -237,6 +238,7 @@ ELSEIF (LMODERR) THEN
 ! ------------------------------------------------------------------
 ! Adjoint integration: Calculation of <CHAVARAD.ZA,ZB>.
 ! ------------------------------------------------------
+
   CALL CDSTA
   YLCV_Y=YLCV_A
   CALL CHAVARAD(YLCV_Y)
@@ -244,34 +246,22 @@ ELSEIF (LMODERR) THEN
   YLCV_X = 0.0_JPRB
   CALL CAINAD(YLCV_X)
   zz1 = DOT_PRODUCT(YLCV_X,YLCV_B,YSCALP)
+
   YLCV_A_TMP=0.0_JPRB
   YLCV_B_TMP=0.0_JPRB
   YLCV_A_TMP%INITCV(:)=YLCV_X%INITCV(:)
   YLCV_B_TMP%INITCV(:)=YLCV_B%INITCV(:)
   zz1_ini=DOT_PRODUCT(YLCV_A_TMP,YLCV_B_TMP,YSCALP)
-  znorm=0.0_JPRB
-  CALL CTLVEC_SQNORM(YLCV_A_TMP,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1), &
-                        & znorm(5,1),znorm(6,1))
-  CALL CTLVEC_SQNORM(YLCV_B_TMP,znorm(1,2),znorm(2,2),znorm(3,2),znorm(4,2), &
-                        & znorm(5,2),znorm(6,2))
-  write(nulout,*) 'chavarad norm of init for YLCV_A_TMP',znorm(:,1)
-  write(nulout,*) 'chavarad norm of init for YLCV_B_TMP',znorm(:,2)
+
   YLCV_A_TMP=0.0_JPRB
   YLCV_B_TMP=0.0_JPRB
-  YLCV_A_TMP%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))=YLCV_X%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))
-  YLCV_B_TMP%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))=YLCV_B%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))
+  YLCV_A_TMP%MODERR(:)=YLCV_X%MODERR(:)
+  YLCV_B_TMP%MODERR(:)=YLCV_B%MODERR(:)
   zz1_moderr=DOT_PRODUCT(YLCV_A_TMP,YLCV_B_TMP,YSCALP)
-  znorm=0.0_JPRB
-  CALL CTLVEC_SQNORM(YLCV_A_TMP,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1), &
-                        & znorm(5,1),znorm(6,1))
-  CALL CTLVEC_SQNORM(YLCV_B_TMP,znorm(1,2),znorm(2,2),znorm(3,2),znorm(4,2), &
-                        & znorm(5,2),znorm(6,2))
-  write(nulout,*) 'chavarad norm of moderr for YLCV_A_TMP',znorm(:,1)
-  write(nulout,*) 'chavarad norm of moderr for YLCV_B_TMP',znorm(:,2)
+
 ! ------------------------------------------------------------------
 ! Direct integration: Calculation of <ZA,CHAVAR.ZB>.
 ! ---------------------------------------------------------
-
 
   YLCV_X=YLCV_B
   CALL CAIN(YLCV_X)
@@ -279,30 +269,19 @@ ELSEIF (LMODERR) THEN
   YLCV_Y=0.0_JPRB
   CALL CHAVAR(YLCV_Y)
   zz2 = DOT_PRODUCT(YLCV_A,YLCV_Y,YSCALP)
+
   YLCV_A_TMP=0.0_JPRB
   YLCV_B_TMP=0.0_JPRB
   YLCV_A_TMP%INITCV(:)=YLCV_A%INITCV(:)
   YLCV_B_TMP%INITCV(:)=YLCV_Y%INITCV(:)
   zz2_ini=DOT_PRODUCT(YLCV_A_TMP,YLCV_B_TMP,YSCALP)
-  znorm=0.0_JPRB
-  CALL CTLVEC_SQNORM(YLCV_A_TMP,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1), &
-                        & znorm(5,1),znorm(6,1))
-  CALL CTLVEC_SQNORM(YLCV_B_TMP,znorm(1,2),znorm(2,2),znorm(3,2),znorm(4,2), &
-                        & znorm(5,2),znorm(6,2))
-  write(nulout,*) 'chavar norm of init for YLCV_A_TMP',znorm(:,1)
-  write(nulout,*) 'chavar norm of init for YLCV_B_TMP',znorm(:,2)  
+
   YLCV_A_TMP=0.0_JPRB
   YLCV_B_TMP=0.0_JPRB
-  YLCV_A_TMP%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))=YLCV_A%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))
-  YLCV_B_TMP%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))=YLCV_Y%MODERR(1:NDIM_MODERR*SIZE(YLCV_A%INITCV))
+  YLCV_A_TMP%MODERR(:)=YLCV_A%MODERR(:)
+  YLCV_B_TMP%MODERR(:)=YLCV_Y%MODERR(:)
   zz2_moderr=DOT_PRODUCT(YLCV_A_TMP,YLCV_B_TMP,YSCALP)
-  znorm=0.0_JPRB
-  CALL CTLVEC_SQNORM(YLCV_A_TMP,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1), &
-                        & znorm(5,1),znorm(6,1))
-  CALL CTLVEC_SQNORM(YLCV_B_TMP,znorm(1,2),znorm(2,2),znorm(3,2),znorm(4,2), &
-                        & znorm(5,2),znorm(6,2))
-  write(nulout,*) 'chavar norm of moderr for YLCV_A_TMP',znorm(:,1)
-  write(nulout,*) 'chavar norm of moderr for YLCV_B_TMP',znorm(:,2)
+
 ! ------------------------------------------------------------------
 
   IF (zz1==0.0_JPRB) THEN
@@ -323,6 +302,7 @@ ELSEIF (LMODERR) THEN
   CALL DEALLOCATE_CTLVEC(YLCV_A_TMP)
   CALL DEALLOCATE_CTLVEC(YLCV_B_TMP) 
 ENDIF
+
 CALL DEALLOCATE_CTLVEC(YLCV_Y)
 CALL DEALLOCATE_CTLVEC(YLCV_A)
 IF (LMODERR) THEN

@@ -68,6 +68,7 @@
 !!    -------------
 !!      Original    07/11/95 
 !!   Last modified  10/12/97
+!!   F. Bouyssel    05/11/08  Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -126,7 +127,7 @@ REAL, DIMENSION(KLON),     INTENT(OUT):: PCAPE  ! available potent. energy
 !
 INTEGER :: IIE, IKB, IKE  ! horizontal and vertical loop bounds
 INTEGER :: JI             ! horizontal loop index
-INTEGER :: JK, JKP, JKM, JK1, JK2, JKMIN   ! vertical loop index
+INTEGER :: JK, JKP, JKM, JK1, JK2   ! vertical loop index
 REAL    :: ZEPSA          ! R_v / R_d, C_pv / C_pd 
 REAL    :: ZRDOCP         ! C_pd / R_d, R_d / C_pd
 !
@@ -225,8 +226,7 @@ END DO
 !*       3.     Enter loop for updraft computations
 !               ------------------------------------
 !
-JKMIN = MINVAL( KLCL(:) ) - 1 
-DO JK = MAX( IKB + 1, JKMIN ), IKE - 1
+DO JK = IKB + 1, IKE - 1
   ZWORK6(:) = 1.
   JKP = JK + 1  
 !

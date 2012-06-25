@@ -4325,7 +4325,7 @@ HDR_loop: do j=1,nrows1
 !       CYCLE BODY_LOOP
 !     endif
       ref     = 0.
-      limit   = 1500.
+      limit   = 2500.
       zomfaux = zomf
       if(iev2D( 1) == 1) then
         if(zomf /= rmdi) then
@@ -6524,7 +6524,7 @@ INTEGER(4) dep_FLAG
 
 REAL(8) departure, bias_estimate, limit
 
-limit             = 1500
+limit             = 2500
 if(departure > (bias_estimate+limit) .OR. &
   &departure < (bias_estimate-limit)       ) THEN
   dep_FLAG = 1

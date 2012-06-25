@@ -18,7 +18,8 @@ module Meas_Map
   !                            N_Meas_to_write parameter to Write_Meas_Map
   !     12-May-2006 D. Tan     Null use of ParKind1 module
   !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !
+  !     24-Jul-2008 J. de Kloe add some testdata to initialise the map
+  !     24-Jul-2008 J. de Kloe added LogWrite_Meas_Map routine
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -31,9 +32,12 @@ module Meas_Map
        write_IntAuc_to_bin_file, read_IntAuc_from_bin_file, &
        write_IntAus_to_bin_file, read_IntAus_from_bin_file
 
+  USE Logging, only: Init_Logging, logmsg, &
+                     log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE LunManager, only: fileunit_stdout
+  USE AeolusConstants, only: N_Meas_Max
   !  #]
   !  #[ type definitions
 
@@ -304,7 +308,6 @@ contains
     TYPE(Meas_Map_type), intent(in)  :: Map ! input
 
     ! local variables
-    integer, parameter        :: N_Meas_Max = 67
     character(len=N_Meas_Max) :: BinRowString
     character(len=N_Meas_Max) :: MeasString1
     character(len=N_Meas_Max) :: MeasString2
@@ -370,7 +373,6 @@ contains
     integer,             intent(out) :: error_flag  ! output
 
     ! local variables
-    integer, parameter        :: N_Meas_Max = 67
     character(len=N_Meas_Max) :: BinRowString
     character(len=N_Meas_Max) :: MeasString1
     character(len=N_Meas_Max) :: MeasString2
@@ -465,6 +467,86 @@ contains
 
   end subroutine AsciiWrite_Meas_Map
     !  #]
+  subroutine LogWrite_Meas_Map(Map,prefix,error_flag)
+    !  #[
+    TYPE(Meas_Map_type), intent(in)  :: Map         ! input
+    character(len=*),    intent(in)  :: prefix      ! input
+    integer,             intent(out) :: error_flag  ! output
+
+    ! local variables
+    character(len=N_Meas_Max) :: BinRowString
+    character(len=N_Meas_Max) :: MeasString1
+    character(len=N_Meas_Max) :: MeasString2
+    character(len=N_Meas_Max) :: MeasString3
+    character(len=1)          :: c
+    character(len=2)          :: r_txt
+    integer                   :: r,m,a
+    integer                   :: N_Meas0
+    integer                   :: N_Range_Gates0
+
+    ! init
+    error_flag = no_error
+
+    ! print the map in 2 dimensional layout
+
+    ! init
+    BinRowString(:)=' '
+    MeasString1(:)=' '
+    MeasString2(:)=' '
+    MeasString3(:)=' '
+    N_Meas0        = size(Map%Row)
+    N_Range_Gates0 = size(Map%Row(1)%Bin)
+       
+    ! extra check
+    IF (N_Meas0 .gt. N_Meas_Max) THEN
+       print *,"ERROR in LogWrite_Meas_Map():"
+       print *,"N_Meas0 in this Map seems larger than ",N_Meas_Max," !!!"
+       error_flag = error_programming
+       return
+    END IF
+    
+    DO m=1,N_Meas0 
+       a=m/10
+       write(MeasString1(m:m),"(i1)",err=998) a
+       a=m-10*a
+       write(MeasString2(m:m),"(i1)",err=998) a
+       write(MeasString3(m:m),"(a1)",err=998) '-'
+    END DO
+       
+    call logmsg(log_debug,trim(prefix)//":")
+    call logmsg(log_debug,"       "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,"       "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,"       "//MeasString3(1:N_Meas0))
+    
+    DO r=1,N_Range_Gates0
+       DO m=1,N_Meas0
+          call Meas_Map_Bin_to_Char(Map%Row(m)%Bin(r),c)
+          BinRowString(m:m) = c
+       END DO
+       write(r_txt,"(i2)",err=999) r
+       call logmsg(log_debug,"bin "//r_txt//":"//BinRowString(1:N_Meas0))
+    END DO
+    
+    call logmsg(log_debug,"       "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,"       "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,"       "//MeasString3(1:N_Meas0))
+    
+    return
+
+998 print *,"conversion error in LogWrite_Meas_Map:"
+    print *,"could not write data to the MeasString variable ..."
+    error_flag = error_writing_file
+    return
+
+999 print *,"conversion error in LogWrite_Meas_Map:"
+    print *,"could not write r to the r_txt variable ..."
+    error_flag = error_writing_file
+    return
+
+  end subroutine LogWrite_Meas_Map
+    !  #]
   function Get_ByteSize_Meas_Map(Map,N_Meas_to_write) result(c_bytesize)
     !  #[
     TYPE(Meas_Map_type), intent(in) :: Map
@@ -529,7 +611,6 @@ contains
     integer,             intent(out) :: error_flag
 
     ! local variables 
-    integer, parameter :: N_Meas_Max = 67
     integer            :: N_Meas0,N_Range_Gates0,m,r
 
     error_flag = no_error
@@ -601,7 +682,6 @@ contains
     integer,             intent(out)   :: error_flag
 
     ! local variables 
-    integer, parameter :: N_Meas_Max = 67
     integer            :: N_Meas0,N_Range_Gates0,m,r
 
     error_flag = no_error

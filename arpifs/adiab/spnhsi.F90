@@ -163,15 +163,15 @@ INTERFACE
 #include "mxmaop.h"
 END INTERFACE
 
-#include "mxptma.intfb.h"
-#include "mxture.intfb.h"
-#include "mxturs.intfb.h"
+#include "mxptma.h"
+#include "mxture.h"
+#include "mxturs.h"
 #include "siseve.intfb.h"
 #include "si_cccor.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
-#include "simplico.intfb.h"
-#include "si_mxptco.intfb.h"
+#include "simplico.h"
+#include "si_mxptco.h"
 #include "siptp.intfb.h"
 #include "sitnu.intfb.h"
 

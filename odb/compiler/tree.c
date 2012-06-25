@@ -12,6 +12,7 @@ extern int LEX_in_where;
 extern int bailout_level;
 extern char *bailout_string;
 extern int ddl_piped;
+extern Boolean debug;
 
 PUBLIC  Boolean ODB_tables_done = 0;
 
@@ -26,6 +27,7 @@ PUBLIC  Boolean no_from_stmt = 0;
 PUBLIC int ODB_nsymbols = 0;
 PUBLIC int ODB_nUSDsymbols = 0;
 PUBLIC int ODB_nHASHsymbols = 0;
+PUBLIC int ODB_nBSNUMsymbols = 0;
 PUBLIC int ODB_ntypes = 0;
 PUBLIC int ODB_ntables = 0;
 PUBLIC int ODB_nviews = 0;
@@ -119,6 +121,22 @@ double timestamp(double indate, double intime)
 
 
 static
+double basetime(double indate, double intime)
+{ /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHH" */
+  double outstamp = RMDI; /* Missing data indicator : here indicates error */
+  if (indate >= 0 && indate <= INT_MAX &&
+      intime >= 0 && intime <= 240000) {
+    long long int lldate = (long long int)indate;
+    long long int lltime = (long long int)intime;
+    long long int tstamp = lldate * 1000000ll + (lltime/10000ll);
+    outstamp = tstamp;
+    outstamp = dint(outstamp);
+  }
+  return outstamp;
+}
+
+
+static
 int boxid(double x, double deltax, double xmin, double xmax,
 	  int wrap_around_ok)
 {
@@ -198,6 +216,7 @@ keyword[] = {
   "symref", ODB_NAME,
   "$symref", ODB_USDNAME,
   "#symref", ODB_HASHNAME,
+  "\\bsnum", ODB_BSNUM,
   "nickname", ODB_NICKNAME,
   "arrname", ODB_ARRNAME,
   "hollerith", ODB_STRING,
@@ -227,10 +246,13 @@ keyword[] = {
   "function", ODB_FUNC,
   "string_function", ODB_STRFUNC,
   "inside_function", ODB_INSIDE,
+  "inside_polygon_function", ODB_INSIDE_POLYGON,
   "near_function", ODB_NEAR,
   "str1_function", ODB_STRFUNC1,
   "aggregate_function", ODB_FUNCAGGR,
   "where_symbol",ODB_WHERE_SYMBOL,
+  "query",ODB_QUERY,
+  "match_function",ODB_MATCH,
   "?", ODB_QMARK,
   ":", ODB_COLON,
   "|", ODB_NORM,
@@ -420,6 +442,8 @@ ODB_print_symbols(FILE *fp)
 	  ODB_nUSDsymbols, ODB_USDNAME);
   fprintf(fp,"\tNo. of #-symbols = %d : kind = ODB_HASHNAME = %d\n",
 	  ODB_nHASHsymbols, ODB_HASHNAME);
+  fprintf(fp,"\tNo. of \\-symbols = %d : kind = ODB_BSNUM = %d\n",
+	  ODB_nBSNUMsymbols, ODB_BSNUM);
   fprintf(fp,"\tNo. of holleriths = %d : kind = ODB_STRING = %d\n",
 	  ODB_hollerith_strings, ODB_STRING);
   fprintf(fp,"\tNo. of types   = %d : kind = ODB_TYPE = %d\n",
@@ -954,20 +978,21 @@ ODB_new_symbol(int kind, const char *s)
     }
     psym->hash = ODB_hash(psym->kind, psym->name);
 
-    if (kind == ODB_USDNAME) has_USD_symbols = 1;
-
     psym->flag = 0;
     psym->only_view = 0;
     psym->next = NULL;
 
-    if (IS_DOLLAR(s)) {
-      psym->only_view = (ODB_tables_done || ODB_ntables > 0);
+    if (kind == ODB_USDNAME || IS_DOLLAR(s)) {
+      has_USD_symbols = 1;
       ODB_nUSDsymbols++;
+      psym->only_view = (ODB_tables_done || ODB_ntables > 0);
     }
     else if (kind == ODB_STRING || kind == ODB_WC_STRING)
       ODB_hollerith_strings++;
     else if (kind == ODB_HASHNAME)
       ODB_nHASHsymbols++;
+    else if (kind == ODB_BSNUM)
+      ODB_nBSNUMsymbols++;
     else 
       ODB_nsymbols++;
   }
@@ -1041,12 +1066,12 @@ ODB_copy_table(const ODB_Table *from, const char *name)
 	/* Copy "from" to "new" ; as-is */
 	memcpy(new, from, sizeof(*new));
 	/*
-	fprintf(stderr,
+	  fprintf(stderr,
 		"$$$ copy_table: from=('%s' at 0x%x), to='%s' <i.e. '%s' at 0x%x>\n",
 		from->table->name, from,
 		name,
 		ptable->table->name, ptable);
-		*/
+	*/
 	/* .. but retain some old entries */
 	new->table = ptable->table;
 	new->tableno = ptable->tableno;
@@ -1377,6 +1402,15 @@ ODB_link_massage()
 
     ODB_Table *ptable;
     Boolean on_error = 0;
+    ODB_Table **all_tables = NULL;
+
+    if (debug) {
+      int j = 0;
+      CALLOC(all_tables, ODB_ntables);
+      for (ptable = ODB_start_table() ; ptable != NULL; ptable = ptable->next) {
+	all_tables[j++] = ptable;
+      }
+    }
     
     for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
       int nlink = ptable->nlink;
@@ -1434,9 +1468,9 @@ ODB_link_massage()
 
       ODB_linklist *list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
       int j;
-      double delta_link = 1;
-      double delta_align = 1;
-      double delta_onelooper = 1;
+      const double delta_link = 1;
+      const double delta_align = 1;
+      const double delta_onelooper = 1;
 
       for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
 	int nlink = ptable->nlink;
@@ -1450,18 +1484,33 @@ ODB_link_massage()
 	} /* if (nlink > 0) */
       }
 
-      if (verbose) {
+      if (debug) {
+	int j;
 	fprintf(stderr,"Initial weights :\n");
 	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
 	  fprintf(stderr,"[%d] ptable->table->name = '%s' : initial weight = %.6f\n",
 		  ptable->tableno, ptable->table->name, ptable->wt);
+	  for (j=0; j<ODB_ntables; j++) {
+	    fprintf(stderr," %s=%d",
+		    all_tables[j]->table->name,
+		    (int)ptable->linkslavemask[j]);
+	  }
+	  fprintf(stderr,"\n");
 	}
       }
 
       if (list) { /* Indirect LINKs (via ALIGN/ONELOOPER) */
 	ODB_Table **ptcache = NULL;
-	ALLOC(ptcache,ODB_ntables);
+	CALLOC(ptcache,ODB_ntables);
+
+	if (debug) fprintf(stderr,
+			   "ptcache(ODB_ntables=%d) : Indirect LINKs (via ALIGN/ONELOOPER) : list=0x%x\n",
+			   ODB_ntables, list);
+
 	while (list) {
+	  if (debug) fprintf(stderr,
+			     "list : n_rhs=%d, lhs=%s, type=%d (only #1, ONELOOPER or #2, ALIGN considered)\n",
+			     list->n_rhs, list->lhs ? list->lhs : NIL, list->type);
 	  if (list->n_rhs > 0 && 
 	      (list->type == 1 || list->type == 2)) {
 	    int n = 0;
@@ -1477,6 +1526,8 @@ ODB_link_massage()
 		first_rhs = first_rhs->next;
 	      } /* while (first_rhs) */
 	    }
+
+	    if (debug) fprintf(stderr, "\tptcache(n=%d)\n",n);
 
 	    if (n > 1) {
 	      int j1, j2, jtbl;
@@ -1519,13 +1570,13 @@ ODB_link_massage()
 		    ODB_Table *p = ptcache[j2];
 		    int jj = p->tableno;
 		    if ((ptable->linkslavemask[jj] & list->type) != list->type) {
-		      if ((ptable->linkslavemask[jj] & 4) == 4) { /* I'm slave */
+		      if ((ptable->linkslavemask[jj] & 4) == 4) { /* I'm a slave */
 			ptable->wt += delta_onelooper;
 			ptable->linkslavemask[jj] |= list->type; /* No more updates for this */
 		      }
 		    }
 		    if ((p->linkslavemask[jtbl] & list->type) != list->type) {
-		      if ((p->linkslavemask[jtbl] & 4) == 4) { /* I'm slave */
+		      if ((p->linkslavemask[jtbl] & 4) == 4) { /* I'm a slave */
 			p->wt += delta_onelooper;
 			p->linkslavemask[jtbl] |= list->type; /* No more updates for this */
 		      }
@@ -1540,71 +1591,9 @@ ODB_link_massage()
 	FREE(ptcache);
       } /* if (list) */
 
-      /* Now make sure that ALIGNed tables have themselves the same weight
-	 Iterate until convergence (as in "final order" below) */
-      {
-	int changed;
-	int iter = 0;
-	const int maxiter = 2 * ODB_ntables;
-	do {
-	  changed = 0;
-	  list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
-	  if (list) {
-	    ODB_Table **ptcache = NULL;
-	    ALLOC(ptcache,ODB_ntables);
-	    while (list) {
-	      if (list->n_rhs > 0 && 
-		  list->type == 2) { /* 2 --> consider ALIGNed (or -A) tables only */
-		int n = 0;
-		
-		{ /* Calculate n (= count of existing tables) and 
-		     fill ptcache (= participating & existing tables) */
-		  struct _rhs_t *first_rhs = list->rhs;
-		  ptable = ODB_lookup_table(list->lhs, NULL);
-		  if (ptable) ptcache[n++] = ptable;
-		  while (first_rhs) {
-		    ptable = ODB_lookup_table(first_rhs->name, NULL);
-		    if (ptable) ptcache[n++] = ptable;
-		    first_rhs = first_rhs->next;
-		  } /* while (first_rhs) */
-		}
-
-		if (n > 1) {
-		  int jtbl;
-		  double maxwt = 0; /* Puts tables lower in the hierarchy */
-		  for (jtbl=0; jtbl<n; jtbl++) {
-		    ODB_Table *p = ptcache[jtbl];
-		    maxwt = MAX(maxwt,p->wt);
-		  } /* for (jtbl=0; jtbl<n; jtbl++) */
-		  for (jtbl=0; jtbl<n; jtbl++) {
-		    ODB_Table *p = ptcache[jtbl];
-		    if (p->wt != maxwt) {
-		      p->wt = maxwt;
-		      changed++;
-		    }
-		  } /* for (jtbl=0; jtbl<n; jtbl++) */
-		} /* if (n > 1) */
-	      } /* if (list->n_rhs > 0 && ... */
-	      list = list->next;
-	    } /* while (list) */
-	    FREE(ptcache);
-	  } /* if (list) */
-	} while (changed && ++iter < maxiter);
-
-	if (changed && iter >= maxiter) { /* Abort */
-	  SETMSG1("Cannot resolve ALIGNed tables' ordering in %d iterations. Check for possible table-recursion",iter);
-	  YYerror(msg);
-	}
-      }
-
-      if (verbose) {
-	int j = 0;
-	ODB_Table **all_tables = NULL;
-	CALLOC(all_tables, ODB_ntables);
-	for (ptable = ODB_start_table() ; ptable != NULL; ptable = ptable->next) {
-	  all_tables[j++] = ptable;
-	}
-	fprintf(stderr,"Intermediate weights :\n");
+      if (debug) {
+	int j;
+	fprintf(stderr,"Intermediate, stage#2 weights :\n");
 	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
 	  fprintf(stderr,"[%d] ptable->table->name = '%s' : intermed. weight = %.6f : mask=\n",
 		  ptable->tableno, ptable->table->name, ptable->wt);
@@ -1615,7 +1604,87 @@ ODB_link_massage()
 	  }
 	  fprintf(stderr,"\n");
 	}
-	FREE(all_tables);
+      }
+
+      /* Now make sure that ALIGNed tables have themselves the same weight
+	 Iterate until convergence (as in "final order" below) */
+      {
+	int changed;
+	int iter = 0;
+	const int maxiter = 2 * ODB_ntables;
+	ODB_linklist *saved_list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
+	ODB_Table **ptcache = NULL;
+	CALLOC(ptcache,ODB_ntables);
+
+	if (debug) fprintf(stderr,
+			   "ptcache(ODB_ntables=%d) : Iterate until convergence : saved_list=0x%x\n",
+			   ODB_ntables, saved_list);
+	do {
+	  changed = 0;
+	  list = saved_list;
+	  while (list) {
+	    if (debug) fprintf(stderr,
+			       "list : n_rhs=%d, lhs=%s, type=%d (only #2, ALIGN considered)\n",
+			       list->n_rhs, list->lhs ? list->lhs : NIL, list->type);
+	    if (list->n_rhs > 0 && 
+		list->type == 2) { /* 2 --> consider ALIGNed (or -A) tables only */
+	      int n = 0;
+	      
+	      { /* Calculate n (= count of existing tables) and 
+		   fill ptcache (= participating & existing tables) */
+		struct _rhs_t *first_rhs = list->rhs;
+		ptable = ODB_lookup_table(list->lhs, NULL);
+		if (ptable) ptcache[n++] = ptable;
+		while (first_rhs) {
+		  ptable = ODB_lookup_table(first_rhs->name, NULL);
+		  if (ptable) ptcache[n++] = ptable;
+		  first_rhs = first_rhs->next;
+		} /* while (first_rhs) */
+	      }
+	      
+	      if (debug) fprintf(stderr, "\tptcache(n=%d)\n",n);
+
+	      if (n > 1) {
+		int jtbl;
+		double maxwt = 0; /* Puts tables lower in the hierarchy */
+		for (jtbl=0; jtbl<n; jtbl++) {
+		  ODB_Table *p = ptcache[jtbl];
+		  maxwt = MAX(maxwt,p->wt);
+		} /* for (jtbl=0; jtbl<n; jtbl++) */
+		for (jtbl=0; jtbl<n; jtbl++) {
+		  ODB_Table *p = ptcache[jtbl];
+		  if (p->wt != maxwt) {
+		    p->wt = maxwt;
+		    changed++;
+		  }
+		} /* for (jtbl=0; jtbl<n; jtbl++) */
+	      } /* if (n > 1) */
+	    } /* if (list->n_rhs > 0 && ... */
+	    list = list->next;
+	  } /* while (list) */
+	} while (changed && ++iter < maxiter);
+
+	FREE(ptcache);
+
+	if (changed && iter >= maxiter) { /* Abort */
+	  SETMSG1("Cannot resolve ALIGNed tables' ordering in %d iterations. Check for possible table-recursion",iter);
+	  YYerror(msg);
+	}
+      }
+
+      if (debug) {
+	int j;
+	fprintf(stderr,"Intermediate, stage#2 weights :\n");
+	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	  fprintf(stderr,"[%d] ptable->table->name = '%s' : intermed. weight = %.6f : mask=\n",
+		  ptable->tableno, ptable->table->name, ptable->wt);
+	  for (j=0; j<ODB_ntables; j++) {
+	    fprintf(stderr," %s=%d",
+		    all_tables[j]->table->name,
+		    (int)ptable->linkslavemask[j]);
+	  }
+	  fprintf(stderr,"\n");
+	}
       }
 
       /* The semi-final order : a tie-breaker
@@ -1685,14 +1754,23 @@ ODB_link_massage()
 	FREE(cmp);
       }
 
-      if (verbose) {
+      if (debug) {
+	int j;
 	fprintf(stderr,"Final weights & rank :\n");
 	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
-	  fprintf(stderr,"[%d] [rank=%d] ptable->table->name = '%s' : final weight = %.6f\n",
+	  fprintf(stderr,"[%d] [rank=%d] ptable->table->name = '%s' : final weight = %.6f, mask=\n",
 		  ptable->tableno, ptable->rank, ptable->table->name, ptable->wt);
+	  for (j=0; j<ODB_ntables; j++) {
+	    fprintf(stderr," %s=%d",
+		    all_tables[j]->table->name,
+		    (int)ptable->linkslavemask[j]);
+	  }
+	  fprintf(stderr,"\n");
 	}
       }
     }
+
+    FREE(all_tables);
 
     ODB_tables_done = 1;
   }
@@ -2623,19 +2701,18 @@ ODB_pushSELECTEXPR(ODB_SelectExpr *sel)
   PUSHSTACK(sel,flag);
 }
 
-
 #define VERBOSE_REORDER_PRINT() \
 	char *s = pview->from[j]->table->name; \
 	int flag = pview->from_attr[j]; \
 	int tblno = pview->from[j]->tableno; \
 	int rank = pview->from[j]->rank; \
 	int i, nlink = pview->from[j]->nlink; \
-	fprintf(stderr,"%s [0x%x:%d:%d] : # of links = %d ",s,flag,tblno,rank,nlink); \
+	fprintf(stderr,"[%d] = %s [flag=0x%x:tbl#%d:rank=%d] : # of links = %d ",j,s,flag,tblno,rank,nlink); \
 	for (i=0; i<nlink; i++) { \
 	  char *linktablename = pview->from[j]->link[i]->table->name; /* vow !! */ \
 	  int itstblno = pview->from[j]->link[i]->tableno; \
 	  int itsrank = pview->from[j]->link[i]->rank; \
-	  fprintf(stderr,"%s%s<%d:%d>",(i>0) ? "," : "\n(",linktablename,itstblno,itsrank); \
+	  fprintf(stderr,"%s%s<tbl#%d:rank=%d>",(i>0) ? "," : "\n(",linktablename,itstblno,itsrank); \
 	}  \
 	fprintf(stderr,"%s\n",(nlink > 0) ? ")" :"")
 
@@ -2671,7 +2748,7 @@ ODB_reorder_tables(ODB_View *pview)
 	char *s = pview->from[j]->table->name;
 	ODB_Table *ptable = ODB_lookup_table(s, NULL);
 	if (verbose) {
-	  fprintf(stderr,"ODB_reorder_tables(): [%d] table=%s : wt=%.0f\n",j,s,ptable->wt);
+	  fprintf(stderr,"ODB_reorder_tables(): [%d] table=%s : wt=%.6f\n",j,s,ptable->wt);
 	}
 	cmp[j].wt = ptable->wt;
 	cmp[j].rank = j;
@@ -2700,6 +2777,11 @@ ODB_reorder_tables(ODB_View *pview)
       fprintf(stderr,"ODB_reorder_tables(): ** New sequence -->\n");
       for (j=0; j<nfrom; j++) {
 	VERBOSE_REORDER_PRINT();
+      }
+      for (j=0; j<nfrom; j++) {
+	char *s = pview->from[j]->table->name;
+	ODB_Table *ptable = ODB_lookup_table(s, NULL);
+	fprintf(stderr,"ODB_reorder_tables()> [%d] table=%s : wt=%.6f\n",j,s,ptable->wt);
       }
     } /* if (verbose) */
 
@@ -3089,6 +3171,10 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t, Boolean is_selectexpr)
       rc = 1;
       break;
 
+    case ODB_BSNUM:
+      rc = 0;
+      break;
+
     case ODB_USDNAME:
       if (is_selectexpr && !t) {
 	ODB_Symbol *psym = pnode->argv[0];
@@ -3174,6 +3260,16 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t, Boolean is_selectexpr)
       rc += ODB_trace_symbols(pnode->argv[0], t, is_selectexpr);
       break;
 
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+	  rc += ODB_trace_symbols(match->expr, t, is_selectexpr);
+	}
+      }
+      break;
+  
     default:
       rc = 0;
       break;
@@ -3519,7 +3615,6 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 	 const char *filename, int lineno)
 {		
   ODB_Tree *pnode = new_node(what);
-  extern Boolean debug;
 
   if (debug) {
     fprintf(stderr,
@@ -3528,6 +3623,17 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
   }
 
   switch (what) {
+
+  case ODB_MATCH:
+    {
+      ODB_Match_t *match = p1;
+      int nummatch = 1;
+      pnode->argc = nummatch;
+      ALLOC(pnode->argv, nummatch);
+      pnode->argv[0] = match;
+    }
+    break;
+
   case ODB_NUMBER:
     pnode->dval = dval_assign(p1);  /* "p1" used to be a ptr to yylval.dval */
     break;
@@ -3561,6 +3667,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
     /* no break; fall through */
   case ODB_HASHNAME:
   case ODB_NAME:
+  case ODB_BSNUM:
   case ODB_STRING:
   case ODB_WC_STRING:
     {
@@ -3659,12 +3766,14 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
     {
       int j, numargs = p4 ? ival_assign(p4) : 0;
       char *fname = (numargs > 0) ? "SubQuery" : "RunOnceQuery";
-      double poolno = p1 ? dval_assign(p1) : -1;
-      ODB_Tree *poolno_expr = ODBOPER1(ODB_NUMBER, &poolno);
+      char *poolmask = p1 ? p1 : "-1";
+      ODB_Tree *poolmask_expr = ODBOPER1(ODB_STRING, poolmask);
       char *db = p2 ? p2 : "";
       ODB_Tree *db_expr = ODBOPER1(ODB_STRING, db);
       char *query = p3;
       ODB_Tree *query_expr = ODBOPER1(ODB_STRING, query);
+      double make_sort_unique = 1;
+      ODB_Tree *make_sort_unique_expr =  ODBOPER1(ODB_NUMBER, &make_sort_unique);
       ODB_Tree **tmpargv = NULL;
       if (numargs > 0) {
 	ALLOC(tmpargv, numargs);
@@ -3672,14 +3781,23 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 	  tmpargv[j] = ODB_popexpr();
 	}
       }
-      ODB_pushexpr(poolno_expr);
+      ODB_pushexpr(poolmask_expr);
       ODB_pushexpr(db_expr);
       ODB_pushexpr(query_expr);
+      ODB_pushexpr(make_sort_unique_expr);
       if (numargs > 0) {
 	for (j=0; j<numargs; j++) ODB_pushexpr(tmpargv[j]);
-	FREE(tmpargv);
+	/* FREE(tmpargv); */
       }
-      numargs += 3;
+      if (debug) {
+	fprintf(stderr,"what=ODB_QUERY (%d) near end ; fname='%s' :\n",what,fname);
+	fprintf(stderr,"p1 = 0x%x : poolmask = %s\n",p1,poolmask);
+	fprintf(stderr,"p2 = 0x%x : db = '%s'\n",p2,db);
+	fprintf(stderr,"p3 = 0x%x : query = '%s'\n",p3,query?query:NIL);
+	fprintf(stderr,"make_sort_unique = %d\n",(int)make_sort_unique);
+	fprintf(stderr,"p4 = 0x%x : numargs = %d (numargs+4 = %d)\n",p4,numargs,numargs+4);
+      }
+      numargs += 4;
       pnode = ODBOPER2(ODB_FUNC, fname, &numargs); /* changed pnode !!!! */
     }
     break;
@@ -3718,11 +3836,14 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
     break;
 
   case ODB_INSIDE:
+  case ODB_INSIDE_POLYGON:
   case ODB_NEAR:
     {
       /* 
 	 For example:
 	   inside("finland",lat,lon) [returns 1 if inside, 0 otherwise]
+	 or
+	   polygon("/polygon/filename", lat, lon) [returns 1 if inside polygon, 0 otherwise]
 	 or
 	   near("helsinki",lat,lon) [returns distance in meters]
 
@@ -3735,7 +3856,8 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
       ODB_Tree *region = p1; /* code for the region or place name */
       ODB_Tree *lat = p2;
       ODB_Tree *lon = p3;
-      char *fname = (what == ODB_INSIDE) ? "Inside" : "Near";
+      char *fname = (what == ODB_INSIDE) ? "Inside" : 
+	((what == ODB_INSIDE_POLYGON) ? "InPolygon" : "Near");
       int nargs = 3;
       ODB_pushexpr(region);
       ODB_pushexpr(lat);
@@ -3771,6 +3893,8 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
       int j, numargs = p2 ? ival_assign(p2) : 0;
       Boolean has_distinct = p3 ? ival_assign(p3) : 0;
       Boolean distinct_allowed = 0;
+      ODB_Match_t *match = (p4 && strequ(fname, "InQuery")) ? p4 : NULL;
+      int nummatch = 0;
       int joffset = 0;
       Boolean is_thin = 0;
       Boolean is_varargs = 0;
@@ -4009,9 +4133,15 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 	}
 	else {
 	  /* Allocate more space for one hidden arg (which is # of actual args) */
-	  f = check_func(fname, numargs, &onearg, NULL); /* Require at least 1 argument */
+	  f = check_func(fname, numargs, &onearg, NULL); /* Requires at least 1 argument */
 	  is_varargs = 1;
 	}
+      }
+      else if (strequ(fname, "InQuery")) {
+	const int fivearg = 5;
+	f = check_func(fname, numargs, &fivearg, NULL); /* Requires at least 5 arguments */
+	if (match) nummatch = 1; /* Just for clarify; not used for anything here */
+	is_varargs = 1;
       }
       else if (strequ(fname, "cksum")) {
 	f = check_func(fname, numargs, NULL, NULL); /* Requires no args */
@@ -4022,9 +4152,9 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 	f = check_func(fname, numargs, &twoarg, NULL); /* Requires 2 or more args */
 	is_varargs = 1;
       }
-      else if (strequ(fname, "SubQuery")) {
-	const int threearg = 3;
-	f = check_func(fname, numargs, &threearg, NULL); /* Requires 3 or more args */
+      else if (strequ(fname, "SubQuery") || strequ(fname, "RunOnceQuery")) {
+	const int fourarg = 4;
+	f = check_func(fname, numargs, &fourarg, NULL); /* Requires 4 or more args */
 	is_varargs = 1;
       }
       else if (strequ(fname, "thin")) {
@@ -4085,6 +4215,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 	      key = ODB_cksum32((const char *)&number, sizeof(number), key);
 	      keylen += sizeof(number);
 	      /* fall through */
+	    case ODB_BSNUM:
 	    case ODB_NAME:
 	    case ODB_USDNAME:
 	    case ODB_HASHNAME:
@@ -4801,7 +4932,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
     break;
 
   default:
-    SETMSG1("Operation '%s' not supported/implemented",ODB_keymap(what));
+    SETMSG2("Operation '%s' (%d) not supported/implemented",ODB_keymap(what),what);
     YYerror(msg);
     break;
   }
@@ -4842,7 +4973,9 @@ ODB_resolve_relations(const char *label,
   int zero = 0;
   int redo = 0;
 
-  /* fprintf(stderr,"ODB_resolve_relations('%s')\n",label); */
+#if 0
+  fprintf(stderr,"ODB_resolve_relations('%s')\n",label);
+#endif
 
   *nsym_out = 0;
 
@@ -4866,7 +4999,10 @@ ODB_resolve_relations(const char *label,
       (IS_FORMULA(s) ||
        (may_have_select_expr && inout->sel[j] && inout->sel[j]->formula));
 
-    /* fprintf(stderr,"ODB_resolve_relations(A): name[%d]='%s'\n",j,s); */
+#if 0
+    fprintf(stderr,"ODB_resolve_relations(A): name[%d]='%s' : is_formula = %d\n",
+	    j,s,(int)is_formula);
+#endif
 
     refcount[j] = 0;
     linkmode[j] = 0;
@@ -4880,6 +5016,7 @@ ODB_resolve_relations(const char *label,
       on_error++;
       continue;
     }
+
     if (allow_dollar && IS_DOLLAR(s)) continue;
 
     if (is_hash) {
@@ -5184,6 +5321,10 @@ ODB_resolve_relations(const char *label,
 	 (may_have_select_expr && inout->sel[j] && inout->sel[j]->formula));
       ODB_SelectExpr *sel = may_have_select_expr ? inout->sel[j] : NULL;
 
+#if 0
+      fprintf(stderr,"ODB_resolve_relations(B): name[%d]='%s'\n",j,s);
+#endif
+
       ODB_pushi(has_sign ? sign[j] : zero);
 
       if (is_formula) {
@@ -5195,7 +5336,8 @@ ODB_resolve_relations(const char *label,
 	continue; /* next j */
       }
 
-      if (refcount[j] == 1 || (allow_dollar && IS_DOLLAR(s))) {
+      if (refcount[j] == 1 || 
+	  (allow_dollar && IS_DOLLAR(s))) {
 	char *st = s;
 	ODB_pushi(linkmode[j]);
 

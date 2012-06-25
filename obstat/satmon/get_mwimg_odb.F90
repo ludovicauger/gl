@@ -14,6 +14,8 @@ program get_mwimg_odb
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   20060221  Niels Bormann 
+!            20081103  Mohamed DAHOUI : Use of seqno to distinguish between obs during data reading
+!                                       The sql query is selected depending on "All sky" or "Clear Sky" Mwimg
 !
 !===============================================================================
 !
@@ -35,8 +37,8 @@ program get_mwimg_odb
 
 ! Parameters:
 !-----------------
-  CHARACTER(LEN=30), PARAMETER   ::  view = 'smon_mwimg' , &! ODB view
-                                     view_info = 'odb_info'      ! view for date only 
+  CHARACTER(LEN=30), PARAMETER   ::  view_info = 'odb_info'      ! view for date only
+  CHARACTER(LEN=30)              ::  view ! ODB view
                                          
   INTEGER, PARAMETER    ::        &     ! Self-explanatory index pointers for ODB retrieval
     iexp_ver       = 1              ,&  ! experiment version id  (read just once)  \
@@ -54,7 +56,7 @@ program get_mwimg_odb
     iobsval        = 10             ,&  !         \
     ifgdep         = 11             ,&  !          \
     iandep         = 12             ,&  !           \
-    ibcor          = 13             ,&  !            > defined in view smon_mwimg.sql
+    ibcor          = 13             ,&  !            > defined in view smon_mwimg.sql (or smon_mwimg_allsky.sql)
     iactive        = 14             ,&  !           /
     ipassive       = 15             ,&  !          /
     irejected      = 16             ,&  !         /
@@ -66,7 +68,8 @@ program get_mwimg_odb
     iredundant     = 22             ,&  !   /
     ivarqc         = 23             ,&  !  /
     ifg            = 24             ,&  ! /
-    iseqno         = 25                 !/
+    iseqno         = 25             ,&  !/
+    icldflag       = 26                 !
     
   INTEGER, PARAMETER :: &
 
@@ -75,6 +78,7 @@ program get_mwimg_odb
 
   REAL, PARAMETER    :: pi=3.141592653589793
   REAL, PARAMETER    :: rad2deg = 180. / pi
+  REAL, PARAMETER    :: badvalue=-2147483647.
 
 ! Local variables:
 !-----------------
@@ -88,6 +92,8 @@ program get_mwimg_odb
   INTEGER dumsat, dumsens
   INTEGER,DIMENSION(mxsat)  :: satellite=-999   ! Satellite IDs
   INTEGER,DIMENSION(mxsat)  :: sensor=-999      ! Sensor IDs
+  INTEGER seqno, new_seqno
+
 
   INTEGER                ::  &
     nrows                ,& ! Number of rows retrieved from ODB
@@ -104,7 +110,9 @@ program get_mwimg_odb
   REAL(KIND=8) :: expver,obs_date            ! Experiment ID and 'date of observation' from ODB in double precision
   CHARACTER(LEN=8) :: cexpver                ! Experiment ID as character
   
-  INTEGER :: iobs, jobs, irec, next_fov, ierr
+  INTEGER :: iobs, jobs, irec, next_fov, switch, ierr
+
+  INTEGER :: iallsky
   
   CHARACTER(LEN=256)  :: out_file(mxsat)    ! Name of output file
   CHARACTER (LEN=120) :: mode
@@ -118,9 +126,19 @@ program get_mwimg_odb
 !  Get satellite IDs to output
 !--------------------------------------------------------------
 
+READ(*,'(I1)') iallsky
 READ(*,'(A)') mode
 
 PRINT*, 'Treating ',TRIM(mode)
+
+if ( iallsky == 1 ) then
+   view = 'smon_mwimg_allsky'       !the default view is smon_mwimg
+else
+   view = 'smon_mwimg'              !the default view is smon_mwimg
+endif
+
+PRINT*, 'View ', view
+
 
 jsat=0
 DO
@@ -211,7 +229,6 @@ pools: DO poolno=1, npools
     ALLOCATE(data4(nrows, 0:ncols))
     
     rc = odb_get(handle, view, data8, nrows, poolno=poolno)
-!   data8(:,0)=0
     data4(:,0:ncols) = REAL(data8(:,0:ncols),KIND=KIND(data4))
 
     sats: DO j=1,jsat
@@ -220,9 +237,23 @@ pools: DO poolno=1, npools
         ! Loop over each FOV in this pool
         !----------------------------------------------
         iobs=1 
-        fovs: DO WHILE (iobs < nrows)
+        switch=0
+        fovs: DO WHILE (iobs < nrows .and. switch==0 )
 
-            num_chan = NINT(data4(iobs, ibodylen))
+           next_fov = iobs + 1
+           seqno = data8(iobs,iseqno)
+           new_seqno = seqno
+           jobs = iobs
+            DO WHILE (new_seqno == seqno .and. jobs <= nrows)
+               jobs = jobs + 1
+               next_fov = jobs
+               IF(jobs<nrows)THEN
+                    new_seqno = data8(jobs,iseqno)
+               ELSE
+                   switch=1
+               ENDIF
+            END DO
+
 	
             IF(data4(iobs,isatid)  == satellite(j) .AND.  &
                data4(iobs,isensor) == sensor(j) )THEN
@@ -237,19 +268,33 @@ pools: DO poolno=1, npools
                ! Write "header" data for this FOV
                !----------------------------------------------
                obs_date = data8(iobs, idate)
-               write(iunit+j) obs_date, data4(iobs, itime:ibodylen)
+               if (iallsky == 1) then
+                  if ( data8(iobs, isurface) == 0 ) then
+                      data8(iobs, isurface)=0.
+                  else
+                      data8(iobs, isurface)=1.
+                  endif
+               else
+                  data8(iobs, isurface)=0
+               endif
+               num_chan = next_fov-iobs
+               data4(iobs,ibodylen)=num_chan
+               write(iunit+j) iallsky, obs_date, data4(iobs, itime:ibodylen)
 
                !----------------------------------------------
                ! Write channel dependant data for this FOV
                !----------------------------------------------
 
-               num_chan = NINT(data4(iobs, ibodylen))
-               channels : DO jobs = 0, num_chan-1
-                  write(iunit+j) data4( iobs+jobs, ichanid:ifg )
+               channels : DO jobs = iobs, next_fov-1
+                  if ( iallsky == 1 ) then
+                     write(iunit+j) data4( jobs, ichanid:ifg ),data4( jobs,icldflag)
+                  else
+                     write(iunit+j) data4( jobs, ichanid:ifg )
+                  endif
                END DO channels
                irec = irec + 1
             END IF
-            iobs = iobs + num_chan 
+            iobs = next_fov 
 
         END DO fovs 
 

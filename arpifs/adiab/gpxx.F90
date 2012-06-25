@@ -26,7 +26,7 @@ SUBROUTINE GPXX( &
 
 !   For Wood and Staniforth NH deep layer equations (LRWSDLR=T),
 !    quantities based on hydrostatic pressure "prehyd" are now based on
-!    "presim", where d(presim)/d(prehyd)=r**2/a**2, and NHX writes:
+!    "presim", where d(presim)/d(prehyd)=(r**2/a**2)*(G/g), and NHX writes:
 !    NHX = (r**2/a**2) (pre/presim) (1/(RT)) geograd[Gr] ( d V / d (log(presim)) )
 !    or:
 !    NHX = (r/a) (pre/presim) (1/(RT)) grad[Gr] ( d V / d (log(presim)) )
@@ -79,6 +79,7 @@ SUBROUTINE GPXX( &
 ! -------------
 !   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 ! End Modifications
 !---------------------------------------------------------------------
 

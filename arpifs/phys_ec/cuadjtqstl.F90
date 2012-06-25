@@ -9,6 +9,10 @@ SUBROUTINE CUADJTQSTL &
 
 !     J.F. MAHFOUF      ECMWF         
 
+!          MODIFICATIONS
+!          -------------
+!     P. Lopez, ECMWF, 1-Sep-2008   Bug correction in test (found by A. Geer)
+ 
 !     PURPOSE.
 !     --------
 !     TO PRODUCE T,Q AND L VALUES FOR CLOUD ASCENT
@@ -279,7 +283,7 @@ IF(KCALL == 2) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    IF(LDFLAG(JL).AND.ZCOND(JL) /= 0.0_JPRB) THEN
+    IF(LDFLAG(JL).AND.ZCOND5(JL) /= 0.0_JPRB) THEN
       ZTARG (JL)=PT (JL,KK)
       ZTARG5(JL)=PT5(JL,KK)
       ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))

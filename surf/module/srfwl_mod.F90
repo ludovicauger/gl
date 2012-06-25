@@ -93,6 +93,7 @@ USE YOS_VEG   , ONLY : RVINTER
 !     Modified   J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo    24-05-2004      Change surface units
+!     E. Dutra      07-07-2008      clean number of tiles dependence 
 !     ------------------------------------------------------------------
 #endif
 
@@ -193,7 +194,7 @@ ENDDO
 !               ---------- -- --- -- --- ---- ----------
 !              (Ci*Ei > 0.), for i=3,4,6,7,8
 DO JTILE=1,KTILES
-  IF (JTILE == 1.OR. JTILE == 2.OR. JTILE == 5) CYCLE
+  IF ( JTILE /= 3 .AND. JTILE /= 4 .AND. JTILE /= 6 .AND. JTILE /= 7 .AND. JTILE /= 8 ) CYCLE  
   DO JL=KIDIA,KFDIA
     IF (LDLAND(JL)) THEN
       IF (JTILE == 7) THEN

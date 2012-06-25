@@ -128,6 +128,11 @@ INTEGER(KIND=JPIM)                                :: i_025076
 INTEGER(KIND=JPIM)                                :: i_033032, i_012163, i_005042
 INTEGER(KIND=JPIM)                                :: i_007024
 INTEGER(KIND=JPIM)                                :: i_020010
+
+#ifdef BOM
+! sfc_ht, main land type, water fraction, main land fraction
+INTEGER(KIND=JPIM) :: i_007002, i_008194, i_025194, i_025195
+#endif
     
 !------------------------------------------------------------------------------------------------
 ! used for analysis variables
@@ -204,6 +209,11 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#ifdef BOM
+Integer, Dimension(2) :: ISTART = (/38, 1702/), NLEVS = (/324, 15/)
+Integer :: I_START = 1, I_END = 2, ISAT
+#endif
 
 
 !--------------------------------------------------------------------------------------
@@ -439,14 +449,22 @@ atovs_offset=nrows_atovs
 errstat_offset=nrows_errstat
     
 if(ksec1(7) == 57) then
-      
-  select case ( my_nint(values(26)))
 
+#ifdef BOM
+  select case ( my_nint(values(24)))
+#else
+  select case ( my_nint(values(26)))
+#endif
+      
   case( 420 )
 
 !            aqua airs
 
+#ifdef BOM
+    number_of_levels=my_nint(values(36))
+#else
     number_of_levels=my_nint(values(38))
+#endif
     if(number_of_levels /= 324 ) then
       print*,'The airs data does not contain 324 channels. Message skipped.'
       IF (LHOOK) CALL DR_HOOK('BUFR2ODB_AIRS',1,ZHOOK_HANDLE)
@@ -472,6 +490,11 @@ if(ksec1(7) == 57) then
 
   end select
 ENDIF
+
+#ifdef BOM
+! add amsuA
+  number_of_levels = SUM(NLEVS)
+#endif
 
 !-- Create poolno=pool_number
 
@@ -594,6 +617,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_033032=0
     i_012163=0
     i_020010=0
+
+#ifdef BOM
+    i_007002 = 0
+    i_008194 = 0
+    i_025194 = 0
+    i_025195 = 0
+#endif
       
     f_001032=0
     f_012063=0
@@ -642,6 +672,32 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
     do ix=1,last !kbox 
+#ifdef BOM
+! BOM has other instruments (570/574) in the same BUFR file
+      if(kboxr(ix) == 001007) i_001007=ix
+      if(kboxr(ix) == 002019 .AND. i_002019 == 0) i_002019=ix
+      if(kboxr(ix) == 005041) i_005041=ix
+      if(kboxr(ix) == 005043 .AND. i_005043 == 0) i_005043=ix
+      if(kboxr(ix) == 004001 .AND. i_004001 == 0) i_004001=ix
+      if(kboxr(ix) == 004002 .AND. i_004002 == 0) i_004002=ix
+      if(kboxr(ix) == 004003 .AND. i_004003 == 0) i_004003=ix
+      if(kboxr(ix) == 004004 .AND. i_004004 == 0) i_004004=ix
+      if(kboxr(ix) == 004005 .AND. i_004005 == 0) i_004005=ix
+      if(kboxr(ix) == 004006 .AND. i_004006 == 0) i_004006=ix
+      if(kboxr(ix) == 005001 .AND. i_005001 == 0) i_005001=ix
+      if(kboxr(ix) == 006001 .AND. i_006001 == 0) i_006001=ix
+      if(kboxr(ix) == 005002) i_005002=ix
+      if(kboxr(ix) == 006002) i_006002=ix
+      if(kboxr(ix) == 007024 .AND. i_007024 == 0) i_007024=ix
+      if(kboxr(ix) == 005021 .AND. i_005021 == 0) i_005021=ix
+      if(kboxr(ix) == 007025) i_007025=ix
+      if(kboxr(ix) == 005022) i_005022=ix
+      if(kboxr(ix) == 020010) i_020010=ix
+      if (kboxr(ix) == 007002 .AND. i_007002 == 0) i_007002 = ix
+      if (kboxr(ix) == 008194 .AND. i_008194 == 0) i_008194 = ix
+      if (kboxr(ix) == 025194 .AND. i_025194 == 0) i_025194 = ix
+      if (kboxr(ix) == 025195 .AND. i_025195 == 0) i_025195 = ix
+#else
       if(kboxr(ix) == 001007) i_001007=ix
       if(kboxr(ix) == 002019) i_002019=ix
       if(kboxr(ix) == 005041) i_005041=ix
@@ -661,6 +717,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 007025) i_007025=ix
       if(kboxr(ix) == 005022) i_005022=ix
       if(kboxr(ix) == 020010) i_020010=ix
+#endif
 
 
 !       verical coordinates
@@ -887,6 +944,22 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !     ------------------------
 
   entry_number=0
+
+#ifdef BOM
+! loop through number of sat instrument types (2)
+  inc = 3
+  f_inc = 0
+  Do ISAT = I_START, I_END
+    start = ISTART(ISAT)
+#endif
+
+#ifdef BOM
+  Do k = 1, NLEVS(ISAT)
+     start = start + 5
+     if (feedback) then
+       f_start = f_start+2
+     end if
+#else
   do k=1,number_of_levels
 
     if( ksec1(7) == 57 )then
@@ -906,6 +979,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       end select
 
     ENDIF
+#endif
 
     B_index = 0
 
@@ -964,6 +1038,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         body(jobs,j_entryno)=entry_number
         if(i_005042 /= 0) then
           body(jobs,j_press)=vals(i_005042)
+#ifdef BOM
+          If (ISAT == 2) body(jobs,j_press) = vals(i_005042) + 5000
+#endif
         else
           print*,'Channel number not found'
           call bexit(2)
@@ -981,6 +1058,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         errstat(jobs, m_repres_error   ) = -nvind
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
+
+        ! Set rejected if QC flag non-zero
+        if (vals(i_033032) /= 0) body(jobs,j_obsvalue)=-nvind
 
         if(feedback) then
 
@@ -1066,6 +1146,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     ENDDO   ! 1 to number of variables
 
   ENDDO   ! 1 to number of levels
+
+#ifdef BOM
+  ENDDO   ! 1 to number of sat instrument ISAT
+#endif
 
 
 !     Update body length
@@ -1168,6 +1252,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     atovs(iobs,idx_atovs%l_solar_azimuth)    =vals(i_005022)
   endif
   atovs(iobs,idx_atovs%l_cldcover)       =vals(i_020010)
+#ifdef BOM
+  atovs(iobs,idx_atovs%l_landsurf_height)=vals(i_007002)
+  atovs(iobs,idx_atovs%l_land_type)      =vals(i_008194)
+  atovs(iobs,idx_atovs%l_water_fraction) =vals(i_025194)
+  atovs(iobs,idx_atovs%l_land_fraction)  =vals(i_025195)
+#endif
 
 ENDDO   ! 1 to number of subsets
 

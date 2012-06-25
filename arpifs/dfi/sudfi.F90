@@ -48,12 +48,12 @@ SUBROUTINE SUDFI
 !     B. Chapnik   : 02-May-2007 in case NCONF==131, LJCDFI==true added,
 !                            otherwise possible pb in trajectory computation for FGAT.
 !     K. Yessad    : 21 Feb 2007 Make variables appear in the printings.
+!        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !     P. Termonia  " 15 Dec 2008 modifs for SSDFI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM, LTENC
 USE YOMCT0B  , ONLY : LECMWF
@@ -61,21 +61,19 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
 USE YOMDFI   , ONLY : HWREC    ,NTPDFI   ,&
  & NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
  & TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,&
- & LADIFH   ,RDFIS
-USE YOMJCDFI , ONLY : LDIVONLY
+ & LADIFH  , NOFFSETDFI, RDFIS
+USE YOMJCDFI , ONLY : LDIVONLY, NSUBDFI
 USE YOMARG   , ONLY : NARGS    ,UTSTEP
 USE YOMVAR   , ONLY : LJCDFI
+USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB), EXTERNAL :: FSPAND
-
 INTEGER(KIND=JPIM) :: ID, J
-
 LOGICAL :: LLD
-
 REAL(KIND=JPRB) :: ZH, ZRI, ZSP, ZSPAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -113,6 +111,8 @@ RTDFI   = 900._JPRB
 RTDFIA  = RTDFI
 NSTDFI  = 12
 NSTDFIA = NSTDFI
+NSUBDFI=1
+NOFFSETDFI=0
 RDFIS   = 0._JPRB
 
 ! Modifications if command line is used
@@ -139,11 +139,11 @@ IF (NARGS /= 0) THEN
     IF (MOD(NSTOP,2) == 0) THEN
       NSTDFI = NSTOP/2
     ELSE
-      CALL ABOR1(' SUDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
+      IF (.NOT.LECMWF) CALL ABOR1(' SUDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
     ENDIF
     ZSP = 2.0_JPRB*NSTDFI*RTDFI/ZH
-    IF (NINT(ZSP) ==  6) TAUS = 3.0_JPRB*ZH
-    IF (NINT(ZSP) == 12) TAUS = 1.5_JPRB*ZH
+    IF (NINT(ZSP)== 6) TAUS = 3.0_JPRB*ZH
+    IF (NINT(ZSP)==12) TAUS = 1.5_JPRB*ZH
   ENDIF
 ENDIF
 
@@ -152,11 +152,20 @@ ENDIF
 IF (LECMWF) THEN
   NEDFI =6
   NTPDFI=5
-  IF (MOD(NSTOP,2) == 0) THEN
-    NSTDFI = NSTOP/2
+  IF (NCONF==131 .AND. N_COUPLED_WINDOWS>1) THEN
+    NSTDFI = NSTOP/(2*N_COUPLED_WINDOWS)
+    IF (2*N_COUPLED_WINDOWS*NSTDFI /= NSTOP) THEN
+      CALL ABOR1('SUDFI: Error coupled windows')
+    ENDIF
+    NSUBDFI=N_COUPLED_WINDOWS
+  ELSEIF (NCONF/100==0 .AND. LJCDFI) THEN  ! 12h span by default
+    NSTDFI = NINT( 6.0_JPRB * 3600.0_JPRB / RTDFI )
+    IF (NSTDFI>NSTOP/2) NSTDFI=NSTOP/2     ! for outer loop in 6h 4D-Var
   ELSE
-    CALL ABOR1(' SUDFI: JC-DFI : ODD NUMBER OF TIMESTEPS')
+    NSTDFI = NSTOP/2
   ENDIF
+  ZSP = 2.0_JPRB*NSTDFI*RTDFI/ZH
+  IF (NINT(ZSP)==12) TAUS = 1.5_JPRB*ZH
   LDIVONLY = .TRUE.
 ELSE
   LDIVONLY = .FALSE.
@@ -225,9 +234,13 @@ ENDIF
 
 ! bc. add LJCDFI so that the condition only refers to the variational part of 
 ! conf 131 (in FGAT a forecast is run before)
-IF (NARGS /= 0 .AND. NCONF/100 == 1 .AND. LJCDFI) THEN 
+IF (NARGS /= 0 .AND. LJCDFI) THEN 
   IF (RTDFI /= UTSTEP) CALL ABOR1(' SUDFI: JC-DFI : TIMESTEPS DIFFER')
-  IF (2*NSTDFI /= NSTOP) CALL ABOR1(' SUDFI: JC-DFI : SPANS DIFFER')
+  IF (N_COUPLED_WINDOWS>1) THEN
+    IF (2*N_COUPLED_WINDOWS*NSTDFI/=NSTOP) CALL ABOR1(' SUDFI: JC-DFI : SPANS DIFFER')
+  ELSE
+    IF (NOFFSETDFI+2*NSTDFI>NSTOP) CALL ABOR1('SUDFI: JC-DFI SPAN TOO LONG')
+  ENDIF
 ENDIF
 !          tendancy coupling not coded for this case
 IF (NEINI == 2.AND.NEDFI == 6.AND.LTENC) THEN
@@ -254,7 +267,9 @@ IF (NEDFI == 6) THEN
   ENDIF
   WRITE(NULOUT,'('' FILTERED FIELDS VALID AT INITIAL DATE +'',I6,''s'')') ID
   IF (NCONF/100 /= 1) THEN
+!   What does that mean?????
     WRITE(UNIT=NULOUT,FMT='('' NSTOP RESET TO 0, UNLESS HARDLY ANY DELAY'')')
+!   What does that mean?????
   ENDIF
 ENDIF
 IF (NEDFI == 7) &

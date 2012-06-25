@@ -1,4 +1,4 @@
-SUBROUTINE RELNEW(LDITM,LDFIT,KPDG,PZR,PZM)
+SUBROUTINE RELNEW(LDLSM,LDFIT,KPDG,PZR,PZM)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -23,13 +23,13 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     --------
 
 !     Reads a new orography ,checks the *CADRE* , and makes a spectral
-!     truncation. May also read a new land-sea mask, according to LDITM.
+!     truncation. May also read a new land-sea mask, according to LDLSM.
 
 !**   INTERFACE.
 !     ----------
 
-!     CALL RELNEW(LDITM,KPDG,PZR,PZM)
-!         LDITM : Option for reading a new land-sea mask
+!     CALL RELNEW(LDLSM,KPDG,PZR,PZM)
+!         LDLSM : Option for reading a new land-sea mask
 !         LDFIT : Option for making spectral fit of orography
 !         KPDG  : Size of the field
 !         PZR   : Orography
@@ -61,7 +61,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
 !     Modified by L.Isaksen    : 95-06-06 Reordering of spectral arrays
 !     Modified by M.Hamrud     : 95-12-22 Change of XREV,XPDS layout
-!     Modified by D.Giard      : 97-03-13 Options LDITM and LELAM 
+!     Modified by D.Giard      : 97-03-13 Options LDLSM and LELAM 
 !     Modified by P.Le Moigne  : 98-05-26 Read spectral orog. if pdg orog.
 !                                         doesn't exist in input file.
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
@@ -84,7 +84,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
-LOGICAL           ,INTENT(IN)    :: LDITM 
+LOGICAL           ,INTENT(IN)    :: LDLSM 
 LOGICAL           ,INTENT(INOUT) :: LDFIT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZR(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZM(KPDG) 
@@ -360,7 +360,7 @@ ENDIF
 !     3. READ AND TRANSFORM LAND-SEA MASK.
 !        ---------------------------------
 
-IF (LDITM) THEN
+IF (LDLSM) THEN
 
 ! ALADIN
   IF (LELAM) THEN

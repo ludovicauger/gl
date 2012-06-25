@@ -1,0 +1,14 @@
+ diff_module module has been initialised
+ Verbosity settings in module diff_module is set to:
+ ==> print everything
+ a '-' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ a '-' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ a '+' sign seems to be present inside this string
+ --------------------------------------------
+ --- Everything seems to run as expected  ---
+ --------------------------------------------

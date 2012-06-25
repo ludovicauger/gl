@@ -26,6 +26,7 @@ SUBROUTINE SULIMB
 
 !     Modifications
 !     -------------
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -39,7 +40,7 @@ USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
 USE YOMDIMO  , ONLY : JPXVAR
 USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
-USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTITEMS
+USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
 USE YOMDB
 
 IMPLICIT NONE
@@ -160,17 +161,21 @@ IF (LLABORT) CALL ABORTDB('SULIMB', 'ISENSOR(S) OUT OF RANGE', -1)
 JOT(NLIMB)%size = NLIMBGRP
 JOT(NLIMB)%name = CCMOOTP(NLIMB)
 IF( NLIMBGRP > 0 ) ALLOCATE(JOT(NLIMB)%jost(NLIMBGRP))
-NJOTTSZ = NJOTTSZ + NLIMBGRP * (NJOTITEMS*JPXVAR)
+NJOTTSZ = NJOTTSZ + NLIMBGRP*NJOTISZ
 
 DO J=1,NLIMBGRP
+  ALLOCATE(JOT(NLIMB)%jost(j)%cost (JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NLIMB)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NLIMB)%jost(j)%obimpact(JPXVAR,NPRTBINS))
 
   ICDTYP = Y_LIMBGRP_TABLE(J)%codetype
   ISATID = Y_LIMBGRP_TABLE(J)%bufrsatid
   JOT(NLIMB)%jost(J)%codetype    = ICDTYP
-  JOT(NLIMB)%jost(J)%cost(:)     = 0.0_JPRB
+  JOT(NLIMB)%jost(J)%cost(:,:)   = 0.0_JPRB
   JOT(NLIMB)%jost(J)%obserr(:)   = 0.0_JPRB
   JOT(NLIMB)%jost(J)%bgerr(:)    = 0.0_JPRB
-  JOT(NLIMB)%jost(J)%count(:)    = 0
+  JOT(NLIMB)%jost(J)%obimpact(:,:) = 0.0_JPRB
+  JOT(NLIMB)%jost(J)%count(:,:)    = 0
   JOT(NLIMB)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NLIMB)%jost(J)%sname(12:16),'(I5)') Y_LIMBGRP_TABLE(J)%bufrsatid  
 

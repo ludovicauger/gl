@@ -1,6 +1,6 @@
 SUBROUTINE CUPDRA &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & K_JKSTART,  LD_LLGO_ON, LDRAIN,&
+ & K_JKSTART,  LD_LLGO_ON, LDRAIN1D,&
  & PQENH,    PGEOH,    PQSEN,    PAP,      PAPH,     PGEO,&
  & PTU,      PQU,      PLU,&
  & PSENH,    PWU2H,    PSUH,&
@@ -100,6 +100,7 @@ SUBROUTINE CUPDRA &
 !      P.Lopez    01-Oct-2005  New version of linearized convection
 !      P.Lopez    11-Jan-2007  Added option LDRAIN (1D-Var rain)
 !      P.Lopez    04-Sep-2007  Revised version to improve match to Tiedtke scheme
+!      A.Geer     01-Oct-2008  LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -125,7 +126,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_JKSTART 
 LOGICAL           ,INTENT(INOUT) :: LD_LLGO_ON(KLON) 
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
@@ -231,7 +232,7 @@ DO JK=K_JKSTART,JKT2,-1
   ENDDO
   
   IK=JK
-  IF (LPHYLIN .OR. LDRAIN) THEN
+  IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=1
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&

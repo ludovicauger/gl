@@ -1,11 +1,19 @@
-SUBROUTINE RTTOV_LAYERAVG_AD(PX1,PX1_AD,PX2,PX2_AD,KN1,KN2, &
-    &   PZ,PZ_AD,kstart,kend,errorstatus)
+SUBROUTINE RTTOV_LAYERAVG_AD( &
+    &   PX1,    &        ! in
+    &   PX1_AD, &        ! inout
+    &   PX2,    &        ! in
+    &   PX2_AD, &        ! inout
+    &   KN1,KN2, &       ! in
+    &   PZ,PZ_AD, &      ! inout
+    &   kstart,kend, &   ! out
+    &   errorstatus &    ! inout
+    &   )
 !
 !-----------------------------------------------------------------------
 !
 !     Description:
 !     
-!     Adjoint of TL code (by A. Niels Bormann) for the piecewise
+!     Adjoint of TL code (by Niels Bormann) for the piecewise
 !     weighted averaging interpolator described in the next
 !     paragraph.
 !
@@ -26,16 +34,23 @@ SUBROUTINE RTTOV_LAYERAVG_AD(PX1,PX1_AD,PX2,PX2_AD,KN1,KN2, &
 !     History:
 !
 !     The original version of this routine (layeravg.f90) was developed 
-!     and tested by Y.J. Rochon with contributions from L. Garand, 
+!     and tested by Yves J. Rochon with contributions from L. Garand, 
 !     D.S. Turner, and S. Polavarapu of the Atmospheric Science and 
 !     Technology Directorate, Environment Canada (EC).
 !
 !     Copyright 2006, Environment Canada, All Rights Reserved.
+!     
+!     The RTTOV-9 development team made significant improvements and 
+!     changes to the code of the forward interpolator and TLM adjoint 
+!     pair (i.e. the 'rttov_layeravg*' and 'rttov_sublayer*' routines). 
+!     Contributors consist of Niels Bormann, Alan Geer, Deborah Salmond, 
+!     Mats Hamrud, Roger Saunders, Peter Rayer, and Pascal Brunel.
 !
-!     Please send any improvements to any one of the above authors
-!     at firstname.lastname@ec.gc.ca (e.g yves.rochon@ec.gc.ca) and provide
-!     appropriate aknowledgement through referencing to the authors or
-!     the corresponding journal article (see above).
+!     Please provide appropriate acknowledgement through referencing 
+!     of the corresponding journal article (see above), and of the 
+!     RTTOV-9 Science and Validation Report (in preparation), available 
+!     from the NWP SAF website at
+!     http://www.metoffice.gov.uk/research/interproj/nwpsaf/rtm/rtm_rttov9.html
 !
 !     Version   Date        Comment
 !     -------   ----        -------
@@ -47,9 +62,7 @@ SUBROUTINE RTTOV_LAYERAVG_AD(PX1,PX1_AD,PX2,PX2_AD,KN1,KN2, &
 !     ----------------------------------------------------------------------
 !                           Application within RTTOV (for NWP SAF)
 !
-!     3         12/2006     Some restructuring. Move of loop over KN1 from 
-!                           outside to inside rttov_layeravg. This implied 
-!                           changes in dimensions of some arrays. (Peter Rayer)
+!     3         12/2006     Some restructuring. (Peter Rayer)
 !     4         11/2007     Assuming extrapolation at constant amount, better
 !                           deal with output layers intersecting the 
 !                           highest or lowest input domain levels. 
@@ -62,6 +75,12 @@ SUBROUTINE RTTOV_LAYERAVG_AD(PX1,PX1_AD,PX2,PX2_AD,KN1,KN2, &
 !     6         02/2008     Updating of header section and 
 !                           additions/modifications of comments. 
 !                           (Y.J. Rochon, EC)
+!     7         04/2008     Optimisations: (some done earlier)
+!                           - Re-write to reduce number of IF tests
+!                           - Inlining of SUBLAYER
+!                           - KSTART & KEND to remove multiplies by zero
+!                           - Levels loop over KN1 moved into this routine
+!                           (D. Salmond and M. Hamrud, ECMWF)
 !
 !     Arguments:
 !   
@@ -117,20 +136,18 @@ SUBROUTINE RTTOV_LAYERAVG_AD(PX1,PX1_AD,PX2,PX2_AD,KN1,KN2, &
 !
 !--------------------------------------------------------------------
 !     
-
-    Use parkind1, Only : jpim     ,jprb
-    Use YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-    Use rttov_const, Only :     &
-        & errorstatus_fatal
-
+Use parkind1, Only : jpim     ,jprb
+Use YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+Use rttov_const, Only :     &
+      & errorstatus_fatal
+!
 IMPLICIT NONE
-
 !     
-! --- Subroutine arguments
+! --- Subroutine arguments ---------------------
 !
 INTEGER(Kind=jpim), INTENT(in) :: KN1,KN2
 REAL(Kind=jprb), INTENT(in)    :: PX1(KN1),PX2(KN2)
-REAL(Kind=jprb), INTENT(inout) :: PX1_AD(KN2),PX2_AD(KN2)
+REAL(Kind=jprb), INTENT(inout) :: PX1_AD(KN1),PX2_AD(KN2)
 REAL(Kind=jprb), INTENT(inout) :: PZ(KN2,KN1),PZ_AD(KN2,KN1)
 INTEGER(Kind=jpim), INTENT(out) :: kstart(KN1),kend(KN1)
 INTEGER(Kind=jpim), INTENT(inout) :: errorstatus
@@ -140,7 +157,7 @@ INTEGER(Kind=jpim), INTENT(inout) :: errorstatus
 #include "rttov_sublayer_ad.h"
 
 !                  
-! --- Local scalars and arrays
+! --- Local scalars and arrays ----------------
 !
 INTEGER(Kind=jpim) :: J, KI, istart(kn1), ipart, istartn,istartnp1
 REAL(Kind=jprb)    :: Z1, Z2, Z3, Z1_AD, Z2_AD, Z3_AD
@@ -159,9 +176,13 @@ REAL(Kind=jprb)    :: y1_ad,y2_ad,d_ad,w10_ad,w20_ad,dz12_ad, &
  &                   dz32_ad,dx_ad,dy_ad,dzd12_ad,dzd32_ad,dxd_ad,dzddy_ad
 INTEGER(Kind=jpim) :: ibot,itop
 
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-    IF (LHOOK) CALL DR_HOOK('RTTOV_LAYERAVG_AD',0_JPIM,ZHOOK_HANDLE)
+! -----------------
+! 1. Initialization
+! -----------------
+
+IF (LHOOK) CALL DR_HOOK('RTTOV_LAYERAVG_AD',0_JPIM,ZHOOK_HANDLE)
 
 istart=0
 px2_ad = 0.0
@@ -173,20 +194,29 @@ do j=1,kn2-1
   dxd(j)=1.0_JPRB/dx
 enddo
 
-!   Loop through output ('reference') levels
+! ----------------------------------------------
+! 2. Loop through output ('reference') levels
+!    for linear interpolator contribution to TLM
+! -----------------------------------------------
+
 DO KI=1,KN1
 
-!     Central output level (ki)
+  ! -----------------------------------------------------------------
+  ! 2.1 Set integration/averaging range boundaries for output domain.
+  !     Ranges of integration are z1 to z3: (z1,z3)
+  ! -----------------------------------------------------------------
+
+  ! --- Central output level (ki) ----------------------
   z2=px1(ki)
 
-!     Output level ki-1 (upper bound of weighting intergral)
+  ! --- Output level ki-1 (upper bound of weighting intergral) ---
   if (ki.eq.1) then 
     z1=2.0*z2-px1(ki+1)
   else
     z1=px1(ki-1)
   endif
 
-!     Output level ki+1 (lower bound of weighting integral)
+  ! --- Output level ki+1 (lower bound of weighting integral) ---
   if (ki.eq.kn1) then
     z3=2.0*z2-z1
   else   
@@ -203,24 +233,33 @@ DO KI=1,KN1
   kstart(ki)=kn2
   kend(ki)=1
 
-!     Loop through input ('available') levels, starting initially
-!     from a fake layer 0, used for extrapolation beyond the upper
-!     bound of the input levels.
+  ! ----------------------------------------------------------------
+  ! 2.2 Loop through input ('available') levels, starting initially
+  !     from a fake layer 0, used for extrapolation beyond the upper
+  !     bound of the input levels.
+  ! ----------------------------------------------------------------
+
   istartn=istart(ki)
   if(istartn==0)then
     j=0
-! Fake extra level above highest input level = extrapolation 
-! of input variable at constant value.
-! Loop through upper and lower integral
+
+    ! ----------------------------------------------------------------
+    ! 2.2.1 Loop through upper and lower integral for fake extra level
+    !       above highest input level = extrapolation
+    !       of input variable at constant values.
+    ! ----------------------------------------------------------------
 
     if ( (px2(j+1) .gt. z1) ) then 
-! Input layer is involved in upper integral (ki-1 to ki)
-      call rttov_sublayer(z1, z2, z3, &
+
+      ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+
+      call rttov_sublayer(z1, z2, &
        & z1, px2(j+1), &
        & zw_this, zw_next, errorstatus)
 
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
+      ! --- Add weight contributions from the
+      !     fake layer to the top input layer. ---------------------
+
       zz( 1, ki) = zz( 1, ki) + zw_this
       zz( j+1, ki) = zz( j+1, ki) + zw_next
 
@@ -228,13 +267,16 @@ DO KI=1,KN1
     endif
 
     if ( (px2(j+1) .ge. z2) ) then
-! Input layer is involved in lower integral (ki to ki+1)
-      call rttov_sublayer(z3, z2, z1, &
+
+      ! --- Input layer is involved in lower integral (ki to ki+1) ---
+
+      call rttov_sublayer(z3, z2, &
        & z1, px2(j+1), &
        & zw_this, zw_next, errorstatus)
 
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
+      ! --- Add weight contributions from the
+      !     fake layer to the top input layer. ---------------------
+
       zz( 1, ki) = zz( 1 , ki) + zw_this
       zz( j+1, ki) = zz( j+1, ki) + zw_next
 
@@ -250,20 +292,24 @@ DO KI=1,KN1
     istartnp1=istartn
   endif
 
+  ! --------------------------------------------------------
+  ! 2.2.2 Loop through upper and lower integral accumulating  
+  !       weight contributions.
+  ! --------------------------------------------------------   
+
   do j=istartnp1,kn2-1
 
     if ( (px2(j) .lt. z3) ) then
 
-
-! Loop through upper and lower integral
-
       if ( (px2(j) .le. z2) .and. (px2(j+1) .gt. z1) ) then 
-! Input layer is involved in upper integral (ki-1 to ki)
 
-!  rttov_sublayer inlined for optimisation
-!              call rttov_sublayer(z3, z2, z1, &
-!                & px2(j), px2(j+1), &
-!                & zw_this, zw_next, errorstatus)
+        ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+      
+        ! --- Following code from rttov_sublayer inlined for optimisation --
+        !
+        !     call rttov_sublayer(z3, z2, &
+        !                & px2(j), px2(j+1), & 
+        !                & zw_this, zw_next, errorstatus)
 
         if (px2(j).gt.z1) then
           y1=px2(j)
@@ -278,9 +324,8 @@ DO KI=1,KN1
           y2=z2
         endif
 
-!
-! --- Set weights for forward interpolator
-!
+        ! --- Set weight contributions ----------------------
+
         dy=y2-y1
 
         dzddy=dzd12*dy
@@ -296,10 +341,10 @@ DO KI=1,KN1
           zw_next=w20
         end if
 
-!  End of inlined rttov_sublayer
+        ! --- End of inlined rttov_sublayer  ----------------
+    
+        ! --- Add weight contributions ----------------------
 
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
         zz(j,ki) = zz(j,ki) + zw_this
         zz(j+1,ki) = zz(j+1,ki) + zw_next
 
@@ -310,12 +355,13 @@ DO KI=1,KN1
 
       if ( (px2(j+1) .ge. z2) ) then
 
-!  rttov_sublayer inlined for optimisation
-!              call rttov_sublayer(z1, z2, z3, &
-!                & px2(j), px2(j+1), &
-!                & zw_this, zw_next, errorstatus)
-
-! Input layer is involved in lower integral (ki to ki+1)
+        ! --- Input layer is involved in lower integral (ki to ki+1) ---
+          
+        ! --- Following code from rttov_sublayer_tl inlined for optimisation --
+        !
+        !     call rttov_sublayer(z1, z2, &
+        !        & px2(j), px2(j+1), &
+        !        & zw_this, zw_next, errorstatus)
 
         if (px2(j).gt.z2) then
           y1=px2(j)
@@ -330,11 +376,10 @@ DO KI=1,KN1
         else
           y2=z3
         endif
-!
-! --- Set weights for forward interpolator
-!
-        dy=y2-y1
 
+        ! --- Set weight contributions ----------------------
+
+        dy=y2-y1
         dzddy=dzd32*dy
         w10=(z3-y1)*dzddy
         w20=(z3-y2)*dzddy
@@ -347,10 +392,10 @@ DO KI=1,KN1
           zw_next=w20
         end if
 
-!  End of inlined rttov_sublayer
-
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
+        ! --- End of inlined rttov_sublayer -----------------
+  
+        ! --- Add weight contributions ----------------------
+        
         zz( j,ki) = zz( j,ki) + zw_this
         zz( j+1,ki) = zz( j+1,ki) + zw_next
 
@@ -365,14 +410,23 @@ DO KI=1,KN1
   j=kn2
   if ( (px2(j) .lt. z3) ) then
 
+    ! ----------------------------------------------------------
+    ! 2.2.3 Loop through upper and lower integral for fake extra
+    !       level below lowest input level = extrapolation
+    !       of input variable at constant value.
+    ! ----------------------------------------------------------
+
     if ( (px2(j) .le. z2) ) then
-! Input layer is involved in upper integral (ki-1 to ki)
-      call rttov_sublayer(z1, z2, z3, &
+
+      ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+
+      call rttov_sublayer(z1, z2, &
        & px2(j), z3, &
        & zw_this, zw_next, errorstatus)
 
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
+      ! --- Add weight contributions from the
+      !     fake layer to the bottom input layer. ----------------
+
       zz( j , ki) = zz( j , ki) + zw_this
       zz( kn2, ki) = zz( kn2, ki) + zw_next
 
@@ -381,13 +435,16 @@ DO KI=1,KN1
     endif
 
     if ( (px2(j) .lt. z3) ) then
-! Input layer is involved in lower integral (ki to ki+1)
-      call rttov_sublayer(z3, z2, z1, &
+
+      ! --- Input layer is involved in lower integral (ki to ki+1) ---
+
+      call rttov_sublayer(z3, z2, &
        & px2(j), z3, &
        & zw_this, zw_next, errorstatus)
 
-! Store weights, and give any contributions from the
-! fake layers to the top or bottom input layer.
+      ! --- Add weight contributions from the
+      !     fake layer to the bottom input layer. ------------------
+
       zz( j , ki) = zz( j , ki) + zw_this
       zz( kn2, ki) = zz( kn2, ki) + zw_next
 
@@ -397,36 +454,50 @@ DO KI=1,KN1
 
   endif
 
-!     Normalize sum of weights to unity (instead of calculating and dividing by
-!     weighting denominator)
+  ! -------------------------------------------------------------
+  ! 2.3 Normalize sum of weights to unity (instead of calculating
+  !     and dividing by weighting denominator)
+  ! -------------------------------------------------------------
+
   zsum(ki)=sum(zz(kstart(ki):kend(ki),ki))
   pz(kstart(ki):kend(ki),ki)=zz(kstart(ki):kend(ki),ki)/zsum(ki)
 
-!     Save time in the input layer loop by ignoring irrelevant layers
+  ! --- Save time in the input layer loop by ignoring irrelevant layers ---
+
   if ( kstart(ki) > 1 .And. ki < kn1 ) istart(ki+1)=kstart(ki)
 
 ENDDO
 
-! AD part
+! ------------------------------------------------------
+! 3. AD Part (for linearized contribution to non-linear
+!             interpolator component)  
+! ------------------------------------------------------
 
 Do KI=KN1, 1, -1
+
+  ! --- Initialization --------------------------------
 
   z1_ad = 0.0_JPRB
   z2_ad = 0.0_JPRB
   z3_ad = 0.0_JPRB
   dzddy_ad=0.0_JPRB
 
-!   Central output level (ki)
+  ! -----------------------------------------------------------------
+  ! 3.1 Set integration/averaging range boundaries for output domain.
+  !     Ranges of integration are z1 to z3: (z1,z3)
+  ! -----------------------------------------------------------------
+
+  ! --- Central output level (ki) ----------------------
   z2=px1(ki)
 
-!   Output level ki-1 (upper bound of weighting intergral)
+  ! --- Output level ki-1 (upper bound of weighting intergral) ---
   if (ki.eq.1) then 
     z1=2.0*z2-px1(ki+1)
   else
     z1=px1(ki-1)
   endif
 
-!   Output level ki+1 (lower bound of weighting integral)
+  ! --- Output level ki+1 (lower bound of weighting integral) ---   
   if (ki.eq.kn1) then
     z3=2.0*z2-z1
   else   
@@ -439,44 +510,70 @@ Do KI=KN1, 1, -1
   dz32=z3-z2
   dzd32=1.0_JPRB/dz32
 
+  ! -----------------
+  ! 3.2 Normalization
+  ! -----------------
+
   zsum_ad = Sum(- pz_ad(kstart(ki):kend(ki),ki) &
    &        * zz(kstart(ki):kend(ki),ki))/(zsum(ki)**2)
   pz_ad(kstart(ki):kend(ki),ki) = pz_ad(kstart(ki):kend(ki),ki)/zsum(ki)
   pz_ad(kstart(ki):kend(ki),ki) = pz_ad(kstart(ki):kend(ki),ki) + zsum_ad
   zsum_ad = 0.0_JPRB
 
+  ! ----------------------------------------------------------------
+  ! 3.3 Loop through input ('available') levels, starting initially
+  !     from a fake layer KN2, used for extrapolation beyond the upper
+  !     bound of the input levels.
+  ! ----------------------------------------------------------------
+
   j=kn2
   If ( (px2(j) .lt. z3)) Then
     px2_next_ad = 0.0_JPRB
 
+    ! ----------------------------------------------------------
+    ! 3.3.1 Loop through upper and lower integral for fake extra
+    !       level below lowest input level = extrapolation
+    !       of input variable at constant value.
+    ! ----------------------------------------------------------
+
     If ( (px2(j) .lt. z3)) then
-! Input layer is involved in lower integral (ki to ki+1)
+
+      ! --- Input layer is involved in lower integral (ki to ki+1) ---
+
       zw_next_ad = pz_ad( kn2, ki)
       zw_this_ad = pz_ad( j , ki)
 
       call rttov_sublayer_ad(z3, z3_ad, &
-       & z2, z2_ad, z1, z1_ad,&
+       & z2, z2_ad,&
        & px2(j), px2_ad(j), z3, px2_next_ad, &
        & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
     Endif
 
     If ( (px2(j) .le. z2) ) Then
-! Input layer is involved in upper integral (ki-1 to ki)
+
+      ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+
       zw_next_ad = pz_ad( kn2, ki)
       zw_this_ad = pz_ad( j , ki)
 
       call rttov_sublayer_ad(z1, z1_ad, &
-       & z2, z2_ad, z3, z3_ad,&
+       & z2, z2_ad,&
        & px2(j), px2_ad(j), z3, px2_next_ad, &
        & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
-
-! Input layer is involved in upper integral (ki-1 to ki)
     Endif
+
+    ! --- Add weight contributions from the
+    !     fake layer to the bottom input layer. ---------------------
 
     z3_ad = z3_ad + px2_next_ad
     px2_next_ad = 0.0_JPRB
 
   End If
+
+  ! --------------------------------------------------------
+  ! 3.3.2 Loop through upper and lower integral accumulating  
+  !       weight contributions.
+  ! --------------------------------------------------------   
 
   istartn=istart(ki)
   if(istartn==0)then
@@ -489,15 +586,18 @@ Do KI=KN1, 1, -1
     If ( (px2(j) .lt. z3)) Then
 
       If ( (px2(j+1) .ge. z2) ) then
-!            ! Input layer is involved in lower integral (ki to ki+1)
+
+        ! --- Input layer is involved in lower integral (ki to ki+1) ---
+
         zw_next_ad = pz_ad( j+1, ki)
         zw_this_ad = pz_ad( j , ki)
 
-!  rttov_sublayer_ad inlined for optimisation
-!            call rttov_sublayer_ad(z3, z3_ad, &
-!              & z2, z2_ad, z1, z1_ad,&
-!              & px2(j), px2_ad(j), px2(j+1), px2_ad(j+1), &
-!              & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
+        ! --- Following code from rttov_sublayer_ad inlined for optimisation --
+        !
+        !     call rttov_sublayer_ad(z3, z3_ad, &
+        !              & z2, z2_ad,&
+        !              & px2(j), px2_ad(j), px2(j+1), px2_ad(j+1), &
+        !              & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
 
         if (px2(j).gt.z2) then
           y1=px2(j)
@@ -511,12 +611,10 @@ Do KI=KN1, 1, -1
         else
           y2=z3
         endif
-!
-! --- Set weights for forward interpolator and linear model contribution to TLM
-!
+
+        ! --- Set weight contributions ----------------------
 
         dy=y2-y1
-
         dzddy=dzd32*dy
 
         w10=(z3-y1)*dzddy
@@ -533,7 +631,7 @@ Do KI=KN1, 1, -1
           zw_next=w20
         end if
 
-! AD part
+        ! --- AD part ---
 
         if (itop.eq.0) then
           w10_ad = d   * zw_this_ad
@@ -583,25 +681,29 @@ Do KI=KN1, 1, -1
         z3_ad=z3_ad+dz32_ad
         z2_ad=z2_ad-dz32_ad
         dx_ad=-dxd_ad/(dx**2)
+
+        ! --- Add weight contributions for input levels ----------
+
         px2_ad(j+1)=px2_ad(j+1)+dx_ad
         px2_ad(j)=px2_ad(j)-dx_ad
 
-
-!  End of inlined rttov_sublayer_ad
+        ! --- End of inlined rttov_sublayer_ad -----------------
 
       Endif
 
       If ( (px2(j) .le. z2) .and. (px2(j+1) .gt. z1) ) Then
-! Input layer is involved in upper integral (ki-1 to ki)
+
+        ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+
         zw_next_ad = pz_ad( j+1, ki)
         zw_this_ad = pz_ad( j , ki)
 
-!  rttov_sublayer_ad inlined for optimisation
-!            call rttov_sublayer_ad(z1, z1_ad, &
-!              & z2, z2_ad, z3, z3_ad,&
-!              & px2(j), px2_ad(j), px2(j+1), px2_ad(j+1), &
-!              & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
-
+        ! --- Following code from rttov_sublayer_ad inlined for optimisation --
+        !
+        !     call rttov_sublayer_ad(z1, z1_ad, &
+        !              & z2, z2_ad,&
+        !              & px2(j), px2_ad(j), px2(j+1), px2_ad(j+1), &
+        !              & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
 
         if (px2(j).gt.z1) then
           y1=px2(j)
@@ -615,9 +717,8 @@ Do KI=KN1, 1, -1
           y2=z2
           ibot=0
         endif
-!
-! --- Set weights for forward interpolator and linear model contribution to TLM
-!
+
+        ! --- Set weights contributions -------------------------
 
         dy=y2-y1
 
@@ -637,7 +738,7 @@ Do KI=KN1, 1, -1
           zw_next=w20
         end if
 
-! AD part
+        ! --- AD part ---
 
         if (ibot.eq.0) then
           w20_ad = (1.0_JPRB-d) * zw_next_ad
@@ -687,51 +788,71 @@ Do KI=KN1, 1, -1
         z1_ad=z1_ad+dz12_ad
         z2_ad=z2_ad-dz12_ad
         dx_ad=-dxd_ad/(dx**2)
+
+        ! --- Add weight contributions for input levels -------
+
         px2_ad(j+1)=px2_ad(j+1)+dx_ad
         px2_ad(j)=px2_ad(j)-dx_ad
-
-!  End of inlined rttov_sublayer_ad
-
+        
+        ! --- End of inlined rttov_sublayer_ad -------------
+    
       Endif
 
     End If
   EndDo
+
   if(istartn==0)then
     j=0
-! Fake extra level above highest input level = extrapolation 
-! of input variable at constant value.
+
+    ! ----------------------------------------------------------
+    ! 3.3.3 Loop through upper and lower integral for fake extra
+    !       level above highest input level = extrapolation
+    !       of input variable at constant value.   
+    ! ----------------------------------------------------------
+
     px2_this_ad = 0.0_JPRB
 
     If ( (px2(j+1) .ge. z2) ) then
-! Input layer is involved in lower integral (ki to ki+1)
+
+      ! --- Input layer is involved in lower integral (ki to ki+1) ---
+
       zw_next_ad = pz_ad( j+1, ki)
       zw_this_ad = pz_ad( 1 , ki)
 
       call rttov_sublayer_ad(z3, z3_ad, &
-       & z2, z2_ad, z1, z1_ad,&
+       & z2, z2_ad,&
        & z1, px2_this_ad, px2(j+1), px2_ad(j+1), &
        & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
 
     Endif
 
     If ( (px2(j+1) .gt. z1) ) Then
-! Input layer is involved in upper integral (ki-1 to ki)
+
+      ! --- Input layer is involved in upper integral (ki-1 to ki) ---
+
       zw_next_ad = pz_ad( j+1, ki)
       zw_this_ad = pz_ad( 1 , ki)
 
       call rttov_sublayer_ad(z1, z1_ad, &
-       & z2, z2_ad, z3, z3_ad,&
+       & z2, z2_ad,&
        & z1, px2_this_ad, px2(j+1), px2_ad(j+1), &
        & zw_this, zw_this_ad, zw_next, zw_next_ad, errorstatus)
 
     Endif
+
+    ! --- Add weight contributions from the
+    !     fake layer to the top input layer. ----------------
 
     z1_ad = z1_ad + px2_this_ad
     px2_this_ad = 0.0_JPRB
 
   End If
 
-!     Output level ki+1 (lower bound of weighting integral)
+  ! ----------------------------------------------------------
+  ! 3.4 Add accumulated weight contributions for output levels
+  ! ----------------------------------------------------------
+
+  ! --- Output level ki+1 (lower bound of weighting integral) ---
   if (ki.eq.kn1) then
     z2_ad = z2_ad + 2.0 * z3_ad
     z1_ad = z1_ad - z3_ad
@@ -740,7 +861,7 @@ Do KI=KN1, 1, -1
   endif
   z3_ad = 0.0_JPRB
 
-!     Output level ki-1 (upper bound of weighting intergral)
+  ! --- Output level ki-1 (upper bound of weighting intergral) ---
   if (ki.eq.1) then 
     z2_ad = z2_ad + 2.0 * z1_ad
     px1_ad(ki+1) = px1_ad(ki+1) - z1_ad
@@ -748,7 +869,8 @@ Do KI=KN1, 1, -1
     px1_ad(ki-1) = px1_ad(ki-1) + z1_ad
   endif
   z1_ad = 0.0_JPRB
-
+  
+  ! --- Output level ki ----
   px1_ad(ki) = px1_ad(ki) + z2_ad
   z2_ad = 0.0_JPRB
 EndDo

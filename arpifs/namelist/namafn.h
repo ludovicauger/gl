@@ -4,7 +4,7 @@ NAMELIST/NAMAFN/ &
 & GFP_VX2   ,GFP_FSU   ,GFP_10U   ,GFP_10V   ,GFP_2D    ,GFP_2T    , &
 & GFP_SUND  ,GFP_BLH   ,GFP_ACOT  ,GFP_AL    ,GFP_ALB   ,GFP_ALSN  , &
 & GFP_ALUVP ,GFP_ALUVD ,GFP_ALNIP ,GFP_ALNID                       , &
-& GFP_AERDEP,GFP_AERLTS,GFP_AERSCC                                 , &
+& GFP_AERDEP,GFP_AERLTS,GFP_AERSCC,GFP_UCUR  ,GFP_VCUR             , &
 & GFP_BCBF  ,GFP_BCFF  ,GFP_OMBF  ,GFP_OMFF  ,GFP_SO2L  ,GFP_SO2H  , &
 & GFP_VOLC  ,GFP_VOLE  ,GFP_SOA   ,GFP_BCGF  ,GFP_OMGF  ,GFP_SOGF  , &  
 & GFP_ANOR  ,GFP_ARG   ,GFP_BAAL  ,GFP_BLD   ,GFP_BSR   ,GFP_CBLD  , &
@@ -48,8 +48,8 @@ NAMELIST/NAMAFN/ &
 & GFP_CO2OF ,GFP_CO2NBF, &
 & GFP_CO2APF,GFP_CO2FIRE,GFP_CH4AG ,GFP_CH4F,GFP_SDFOR ,GFP_SOTY   , &
 & TFP_Z     ,TFP_T     ,TFP_U     ,TFP_V     ,TFP_Q     ,TFP_HU    , &
-& TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_W     , &
-& TFP_S     ,TFP_SN    ,TFP_RR    ,TFP_GR    ,TFP_HL    ,TFP_TKE   , &
+& TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_L     , &
+& TFP_I     ,TFP_SN    ,TFP_RR    ,TFP_GR    ,TFP_HL    ,TFP_TKE   , &
 & TFP_TH    ,TFP_THPW  ,TFP_CLF   ,TFP_O3MX  ,TFP_THV              , &
 & TFP_WND   ,TFP_ETH   ,TFP_ABS   ,TFP_STD   ,TFP_PV    ,TFP_TWV   , &
 & TFP_SHD   ,TFP_P     ,TFP_PD    ,TFP_VD    ,TFP_VW    ,TFP_FUA   , &

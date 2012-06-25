@@ -44,6 +44,13 @@ module ReadL1Bdata
   !   16-Jan-2008  J. de Kloe  phase out integer kind i_
   !   21-Feb-2008  J. de Kloe  adapted to L1B v1.09, and made the workarounds
   !                            that are used for xml handling explicit
+  !   12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !   25-Sep-2008  J. de Kloe  adapted to L1B v1.11
+  !   27-Oct-2008  J. de Kloe  adapted interface of Init_L1B_BRC_DataStructure
+  !   07-Nov-2008  J. de Kloe  updated to Dorits L1B product version 5.00
+  !   17-Nov-2008  J. de Kloe  adapted to L1B v1.12
+  !   26-Jan-2009  J. de Kloe  updated to Dorits L1B product versions 5.01/2
+  !
   !  #]
   !  #[ Modules used:
 
@@ -92,7 +99,15 @@ module ReadL1Bdata
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize
-  USE AeolusConstants, only: iodd_version_L1B_N, iodd_version_L1B_N_108
+
+  ! define which software version corresponds to which IODD version
+  USE AeolusConstants, only: &
+       iodd_version_L1B_N,      iodd_version_L1B_N_1_08, &
+       iodd_version_L1B_N_1_09, iodd_version_L1B_N_1_10, &
+       iodd_version_L1B_N_1_11, iodd_version_L1B_N_1_12, &
+       iodd_version_L1B_N_5_00, iodd_version_L1B_N_5_01, &
+       iodd_version_L1B_N_5_02
+  
   USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
 
@@ -124,8 +139,10 @@ module ReadL1Bdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadL1BfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitReadL1BfileModule(standalone_version, error_flag, &
+                                   ChoosenVerbosity)
     !  #[
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -138,7 +155,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityReport)
@@ -221,19 +240,30 @@ contains
        return
     end if
 
+    ! test print
+    !if (Software_Version_Major_Number .eq. 5) then
+    !   print *,"The current file seems to have"
+    !   print *,"Software_Version: ",trim(Software_Version_String)
+    !   print *,"Software_Version_Major_Number = ",Software_Version_Major_Number
+    !   print *,"Software_Version_Minor_Number = ",Software_Version_Minor_Number
+    !   print *,"Dorits new file format detected"
+    !end if
+
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"Software_Version_String = ",trim(Software_Version_String)
 
     IF (do_ReadHeaders) THEN
        ! needs to be called just once per set of HDR/DBL files
-       call ReadL1Bfile_HDR(L1B_Headers, filename_hdr, Software_Version_Major_Number,&
+       call ReadL1Bfile_HDR(L1B_Headers, filename_hdr, &
+                            Software_Version_Major_Number,&
                             Software_Version_Minor_Number, error_flag)
        IF (error_flag .ne. no_error) return
 ! to add: check if the filename is consistent with the file contents
     END IF
 
     ! needs to be called for every BRC present in a set of HDR/DBL files
-    call ReadL1Bfile_DBL(L1B_Headers, filename_dbl, Software_Version_Major_Number, &
+    call ReadL1Bfile_DBL(L1B_Headers, filename_dbl, &
+         Software_Version_Major_Number, &
          Software_Version_Minor_Number, error_flag, &
          L1B, Which_DSR, &
          ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
@@ -256,18 +286,21 @@ contains
                              Software_Version_Minor_Number, error_flag)
     !  #[ read all XML values
 
-    TYPE(L1B_HDR_DataType),intent(inout):: L1B_Headers
-    character(len=*),   intent(in)    :: filename_hdr
-    integer,            intent(in)    :: Software_Version_Major_Number
-    integer,            intent(in)    :: Software_Version_Minor_Number
-    integer,            intent(out)   :: error_flag
+    TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
+    character(len=*),      intent(in)    :: filename_hdr
+    integer,               intent(in)    :: Software_Version_Major_Number
+    integer,               intent(in)    :: Software_Version_Minor_Number
+    integer,               intent(out)   :: error_flag
 
     ! local variables
     character(len=256)           :: path
     type(xml_node_type), pointer :: xml_tree
     character(len=256)           :: xml_namespace_L1B
     character(len=256)           :: xml_namespace_uri
-    logical                      :: workaround_pre108, workaround_108
+    logical                      :: workaround_pre_1_08, workaround_1_08
+    logical                      :: workaround_1_09, workaround_1_10
+    logical                      :: workaround_1_11, workaround_1_12
+    logical                      :: workaround_5_00, workaround_5_01
 
     error_flag = no_error
 
@@ -278,35 +311,77 @@ contains
        return
     END IF
 
-!    IF (LocalVerbosity .ge. VerbosityReport) THEN
-!       print *,"reading data from L1B header file: ",trim(filename_hdr)
-!       print *,"trying to read this file for Software_Version: ",&
-!            Software_Version
-!    END IF
-
     ! implemented workarounds:
-    ! ==>workaround_pre108
+    ! ==>workaround_pre_1_08
     ! allow the use of xml DateTime fields with only second precision
     ! This has been changed to microsecond precision for the MPH
     ! in L1B v1.08 
-    ! ==>workaround_108
+    ! ==>workaround_1_08
     ! allow the <Acquisition_Station> field to have 24 characters
     ! in stead of 20 characters
     ! This IODD change is present in L1B v1.08 but this was a mistake
     ! and has been reverted in L1B v1.09
     ! Also allow the xmlns attribute to refer to IODD v3.04 in stead
-    ! of the current v3.05 (for L1B v1.09 files)
+    ! of the current one
+    ! ==>workaround_1_09
+    ! Also allow the xmlns attribute to refer to IODD v3.05 in stead
+    ! of the current one
+    ! ==>workaround_1_10
+    ! Also allow the xmlns attribute to refer to IODD v3.05 in stead
+    ! of the current one
+    ! ==>workaround_1_11
+    ! Also allow the xmlns attribute to refer to IODD v3.06 in stead
+    ! of the current one
+    ! ==>workaround_1_12
+    ! Also allow the xmlns attribute to refer to IODD v3.06 in stead
+    ! of the current one
 
-    workaround_pre108 = .false.
+    workaround_pre_1_08 = .false.
     IF ( (Software_Version_Major_Number .eq. 1) .and. &
          (Software_Version_Minor_Number .lt. 8)       ) THEN
-       workaround_pre108 = .true.
+       workaround_pre_1_08 = .true.
     END IF
 
-    workaround_108 = .false.
+    workaround_1_08 = .false.
     IF ( (Software_Version_Major_Number .eq. 1) .and. &
          (Software_Version_Minor_Number .eq. 8)       ) THEN
-       workaround_108 = .true.
+       workaround_1_08 = .true.
+    END IF
+
+    workaround_1_09 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 9)       ) THEN
+       workaround_1_09 = .true.
+    END IF
+
+    workaround_1_10 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 10)       ) THEN
+       workaround_1_10 = .true.
+    END IF
+
+    workaround_1_11 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 11)       ) THEN
+       workaround_1_11 = .true.
+    END IF
+
+    workaround_1_12 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 12)       ) THEN
+       workaround_1_12 = .true.
+    END IF
+
+    workaround_5_00 = .false.
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .eq. 0)       ) THEN
+       workaround_5_00 = .true.
+    END IF
+
+    workaround_5_01 = .false.
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .eq. 1)       ) THEN
+       workaround_5_01 = .true.
     END IF
 
     nullify(xml_tree)
@@ -323,10 +398,42 @@ contains
     xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
                         "_"//trim(iodd_version_L1B_N)
 
-    if (workaround_108) then
+    if (workaround_1_08) then
        xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
-                           "_"//trim(iodd_version_L1B_N_108)
+                           "_"//trim(iodd_version_L1B_N_1_08)
     end if
+
+    if (workaround_1_09) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_1_09)
+    end if
+
+    if (workaround_1_10) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_1_10)
+    end if
+
+    if (workaround_1_11) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_1_11)
+    end if
+
+    if (workaround_1_12) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_1_12)
+    end if
+
+    if (workaround_5_00) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_5_00)
+    end if
+
+    if (workaround_5_01) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_5_01)
+    end if
+
+    ! current file version is 5.02, so that one requires no workaround
 
     ! check whether this namespace is really present in the input file
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
@@ -387,8 +494,8 @@ contains
        return
     ENDIF
     call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag,&
-                               workaround1=workaround_108,&
-                               workaround2=workaround_pre108)
+                               workaround1=workaround_1_08,&
+                               workaround2=workaround_pre_1_08)
     IF (error_flag .ne. no_error) return
     L1B_Headers%MPH_is_available = .true.
 
@@ -412,15 +519,6 @@ contains
     !------------------------------
     ! done
     !------------------------------
-!    IF (LocalVerbosity .ge. VerbosityReport) THEN
-!       print *,"L1B%FH%..."
-!       call Print_FH(L1B_Headers%FH)
-!       print *,"L1B%MPH%..."
-!       call Print_MPH(L1B_Headers%MPH)
-!       print *,"L1B%SPH%..."
-!       call Print_L1B_SPH(L1B_Headers%SPH,error_flag)
-!    END IF
-
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"deallocating xml items"
     call delete_xml_tree(xml_tree, error_flag)
@@ -464,7 +562,7 @@ contains
     logical,     optional, intent(in)    :: ReadWV
 
     ! local variables
-    integer            :: fileunit, N_Meas_Max, NF_Order_Max, N_range_gates
+    integer            :: fileunit, N_Meas_Max, N_range_gates
     integer            :: DataSetRecord_to_read
     integer            :: filepos
     logical            :: size_check_ok
@@ -493,22 +591,46 @@ contains
 
     ! Contributions to dataset sizes independent of L1B%SPH%N_Meas_Max
     !
-    integer, parameter :: expected_size_Geoloc_0       =  2244
-    integer, parameter :: expected_size_PCD_0          =  3799
+    ! for file versions 1.10 or below:
+    integer, parameter :: expected_size_Geoloc_0_old   =  2244
+    ! for file versions 1.11 or higher:
+    integer, parameter :: expected_size_Geoloc_0       =  2250
+
+    ! for file versions 1.12 or below:
+    integer, parameter :: expected_size_PCD_0_old      =  3799
+    ! for file versions 5.00 or above
+    integer, parameter :: expected_size_PCD_0          =  4199
+    
     ! for file versions 1.07 or below:
     integer, parameter :: expected_size_GWD_0_old      =   130
     ! for file versions 1.08 or higher:
-    integer, parameter :: expected_size_GWD_0          =   138
+    integer, parameter :: expected_size_GWD_0_old2     =   138
+    ! for file versions 5.00 or higher:
+    integer, parameter :: expected_size_GWD_0          =   178
+
     integer, parameter :: expected_size_Measurement_0  =   220
     integer, parameter :: expected_size_Cal_0          =  6390
     integer, parameter :: expected_size_UsefulSignal_0 =   662
     integer, parameter :: expected_size_WindVel_0      =   447
     !
-    ! Contributions to dataset sizes linearly proportional to L1B%SPH%N_Meas_Max
+    ! Contributions to dataset sizes linearly proportional 
+    ! to L1B%SPH%N_Meas_Max
     !
-    integer, parameter :: expected_size_Geoloc_1       =   924
-    integer, parameter :: expected_size_PCD_1          =  2022
-    integer, parameter :: expected_size_GWD_1          =    20
+    ! for file versions 1.10 or below:
+    integer, parameter :: expected_size_Geoloc_1_old   =   924
+    ! for file versions 1.11 or higher:
+    integer, parameter :: expected_size_Geoloc_1       =   928
+
+    ! for file versions 1.12 or below
+    integer, parameter :: expected_size_PCD_1_old      =  2022
+    ! for file versions 5.00 or above
+    integer, parameter :: expected_size_PCD_1          =  2422
+
+    !  for file versions 1.12 or below
+    integer, parameter :: expected_size_GWD_1_old      =    20
+    ! for file versions 5.00 or above
+    integer, parameter :: expected_size_GWD_1          =   350
+
     integer, parameter :: expected_size_Measurement_1  =  1061
     integer, parameter :: expected_size_Cal_1          =     0
     integer, parameter :: expected_size_UsefulSignal_1 =   650
@@ -534,7 +656,8 @@ contains
     integer :: expected_size_Cal_DSR != exp_size_Cal_DSR
     integer :: expected_size_UsefulSignal_DSR
     integer :: expected_size_WindVel_DSR
-    logical :: workaround_pre106, workaround_pre108, workaround_108
+    logical :: workaround_pre106, workaround_pre_1_08, workaround_1_08
+    logical :: workaround_pre_1_11, workaround_pre_5_00
 
     ! init
     error_flag = no_error
@@ -607,16 +730,21 @@ contains
     ! allow the test (actual_product_size .ne. total_product_size) to fail
     ! This is needed to be able to use L1B v1.04/1.05 files
     !
-    ! ==>workaround_pre108
+    ! ==>workaround_pre_1_08
     ! use IntAl for the Mie_ch_tot_zero_wind_corr and
     ! Rayl_ch_tot_zero_wind_corr fields in the l1b_gwd datastructure 
     ! in stead of FAdoxy (which is used from 108 upwards)
     !
-    ! ==>workaround_108
+    ! ==>workaround_1_08
     ! allow the <Acquisition_Station> field to have 24 characters
     ! in stead of 20 characters
     ! This IODD change is present in L1B v1.08 but this was a mistake
     ! and has been reverted in L1B v1.09
+
+    ! ==>workaround_pre_1_11
+    ! move lat/lon/alt_of_DEM_intersection in a new substructure and 
+    ! add the new element arg_of_lat_DEM_intersection,
+    ! both for measurements and observations
 
     workaround_pre106 = .false.
     IF ( (Software_Version_Major_Number .eq. 1) .and. &
@@ -624,18 +752,29 @@ contains
        workaround_pre106 = .true.
     END IF
     
-    workaround_pre108 = .false.
+    workaround_pre_1_08 = .false.
     IF ( (Software_Version_Major_Number .eq. 1) .and. &
          (Software_Version_Minor_Number .lt. 8)       ) THEN
-       workaround_pre108 = .true.
+       workaround_pre_1_08 = .true.
     END IF
 
-    workaround_108 = .false.
+    workaround_1_08 = .false.
     IF ( (Software_Version_Major_Number .eq. 1) .and. &
          (Software_Version_Minor_Number .eq. 8)       ) THEN
-       workaround_108 = .true.
+       workaround_1_08 = .true.
     END IF
     
+    workaround_pre_1_11 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .lt. 11)       ) THEN
+       workaround_pre_1_11 = .true.
+    END IF
+
+    workaround_pre_5_00 = .false.
+    IF (Software_Version_Major_Number .lt. 5) THEN
+       workaround_pre_5_00 = .true.
+    END IF
+
     !------------------------------
     ! open the binaryfile
     !------------------------------
@@ -678,7 +817,7 @@ contains
 
           call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag, &
                                  workaround1=workaround_pre106,&
-                                 workaround2=workaround_108)
+                                 workaround2=workaround_1_08)
           IF (error_flag .ne. no_error) return
        
           L1B_Headers%MPH_is_available = .true.
@@ -688,7 +827,7 @@ contains
           ! read from the XML file
           call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag,&
                                  workaround1=workaround_pre106,&
-                                 workaround2=workaround_108,&
+                                 workaround2=workaround_1_08,&
                                  Compare=.true.)
 !                                 CompareOnly=.true.)
           IF (error_flag .ne. no_error) return
@@ -758,21 +897,40 @@ contains
        ! at this point we know how many measurements each BRC holds, 
        ! the size checks depend on this...
        
-       expected_size_Geoloc_DSR       = expected_size_Geoloc_0       + &
-           L1B_Headers%SPH%N_Meas_Max * expected_size_Geoloc_1 + &
-           L1B_Headers%SPH%NF_Order_Max * expected_size_Geoloc_2
-       expected_size_PCD_DSR          = expected_size_PCD_0          + &
-           L1B_Headers%SPH%N_Meas_Max * expected_size_PCD_1 + &
-           L1B_Headers%SPH%NF_Order_Max * expected_size_PCD_2
+       if (workaround_pre_1_11) then
+          expected_size_Geoloc_DSR       = expected_size_Geoloc_0_old + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_Geoloc_1_old + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_Geoloc_2
+       else
+          expected_size_Geoloc_DSR       = expected_size_Geoloc_0       + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_Geoloc_1 + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_Geoloc_2
+       end if
 
-       if (workaround_pre108) then
+       if (workaround_pre_5_00) then
+          expected_size_PCD_DSR          = expected_size_PCD_0_old      + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_PCD_1_old     + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_PCD_2
+       else
+          expected_size_PCD_DSR          = expected_size_PCD_0          + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_PCD_1 + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_PCD_2
+       end if
+
+       if (workaround_pre_1_08) then
           expected_size_GWD_DSR          = expected_size_GWD_0_old   + &
-               L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1 + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1_old + &
                L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
        else
-          expected_size_GWD_DSR          = expected_size_GWD_0          + &
-               L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1 + &
-               L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
+          if (workaround_pre_5_00) then
+             expected_size_GWD_DSR          = expected_size_GWD_0_old2 + &
+                  L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1_old + &
+                  L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
+          else
+             expected_size_GWD_DSR          = expected_size_GWD_0          + &
+                  L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1 + &
+                  L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
+          end if
        end if
        expected_size_Measurement_DSR  = expected_size_Measurement_0  + &
            L1B_Headers%SPH%N_Meas_Max * expected_size_Measurement_1 + &
@@ -940,8 +1098,6 @@ contains
     ! read the binary data sets 
     !------------------------------
 
-    !print *,"test: do_ReadGeoloc = ",do_ReadGeoloc
-
     ! check that L1B data part is present
     IF (.not.(present(L1B)) .and. &
       & (do_ReadGeoloc  .or.  do_ReadPCD     .or. &
@@ -995,7 +1151,8 @@ contains
                      L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records) ) THEN
           call Read_L1B_Geoloc_ADS(L1B_Headers%SPH%Geolocation_DSD,fileunit,&
                DataSetRecord_to_read,N_Meas_Max,&
-               N_range_gates+1, L1B%Geoloc_ADS,error_flag)
+               N_range_gates+1, L1B%Geoloc_ADS,error_flag, &
+               workaround_pre_1_11)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Geoloc_ADS:"
@@ -1045,9 +1202,11 @@ contains
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
                      L1B_Headers%SPH%Product_Conf_Data_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_PCD_ADS(L1B_Headers%SPH%Product_Conf_Data_DSD,fileunit,&
+          call Read_L1B_PCD_ADS(L1B_Headers%SPH%Product_Conf_Data_DSD,&
+                                fileunit,&
                                 DataSetRecord_to_read,&
-                            N_Meas_Max,N_range_gates,L1B%PCD_ADS,error_flag)
+                                N_Meas_Max,N_range_gates,L1B%PCD_ADS,&
+                                workaround_pre_5_00, error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_PCD_ADS:"
@@ -1100,7 +1259,7 @@ contains
                                 fileunit,&
                                 DataSetRecord_to_read,&
                                 N_Meas_Max,L1B%GWD_ADS,error_flag,&
-                                workaround_pre108)
+                                workaround_pre_1_08,workaround_pre_5_00)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_GWD_ADS:"
@@ -1178,11 +1337,16 @@ contains
           return
        END IF
 
-       NF_Order_Max = L1B_Headers%SPH%NF_Order_Max
-
        IF (associated(L1B%Cal_ADS)) THEN
+          ! REMARK: this structure is allocated at this point, but its sub-
+          ! structures should still be nullified, and are only allocated in the
+          ! init routine below. After calling Init_L1B_DataStructure this is
+          ! the case. However, for the 2nd and next BRC's an
+          ! explicit call to Empty_L1B_BinaryDatasets() is needed to
+          ! restore this condition, before entering this reading code.
           call Init_L1B_Cal_ADS(L1B%Cal_ADS, &
-               error_flag)
+                                int(L1B_Headers%SPH%NF_Order_Max,IntAul), &
+                                error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Cal_ADS:"
@@ -1195,9 +1359,9 @@ contains
        !     (DataSetRecord_to_read .le. &
        !              L1B%SPH%Cal_DSD%nr_of_dataset_records) ) THEN
           call Read_L1B_Cal_ADS(L1B_Headers%SPH%Cal_DSD,fileunit,&
-              ! DataSetRecord_to_read,&
-               NF_Order_Max, &
-               L1B%Cal_ADS,error_flag)
+                              ! DataSetRecord_to_read,&
+                                int(L1B_Headers%SPH%NF_Order_Max,IntAul), &
+                                L1B%Cal_ADS,error_flag)
           IF (error_flag .ne. no_error) return
        !ELSE
        !   print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Cal_ADS:"
@@ -1340,7 +1504,10 @@ contains
        IF (error_flag .ne. no_error) return
        print *,"----------------------------------------------------------"
        print *,"L1B_Headers%SPH%..."
-       call Print_L1B_SPH(L1B_Headers%SPH,error_flag)
+       call Print_L1B_SPH(L1B_Headers%SPH,&
+                          Software_Version_Major_Number,&
+                          Software_Version_Minor_Number,&
+                          error_flag)
        IF (error_flag .ne. no_error) return
        print *,"----------------------------------------------------------"
     END IF
@@ -1352,7 +1519,6 @@ contains
     return
 
   end subroutine ReadL1Bfile_DBL
-
     !  #]
   !---------------------------------
 end module ReadL1Bdata

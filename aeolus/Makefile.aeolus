@@ -1,13 +1,24 @@
-#------------------------------------------#
-#    Makefile for the ADM L2B processor    #
-#                                          #
-#    written by:  Jos de Kloe/David Tan    #
-#    created:     17-Feb-2005              #
-#    last change: 21-Sep-2007              #
-#------------------------------------------#
+#------------------------------------------------------#
+#    Makefile for the ADM L2B processor                #
+#                                                      #
+#    written by:  Jos de Kloe/David Tan                #
+#    created:     17-Feb-2005                          #
+#                                                      #
+#    Modifications:                                    #
+#    04-Jul-2008 added printing of software version    #
+#                                                      #
+#                                                      #
+#------------------------------------------------------#
+
 TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
 SHELL   = /bin/sh
 MAKEFILE_NAME = Makefile.aeolus
+
+# Retrieve the current software version.
+# (the Systemsettings file will also contain the software version
+# but it is only generated laterin in this makefile, so not yet
+# available here)
+L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -f2`
 
 # list dirs with extension "/" (using -F option), 
 # then grep all results having "/" as last character, 
@@ -39,6 +50,9 @@ all: Makeoptions Systemsettings xml_module Preproc_module
 	@chmod a+x ./Scripts/Set_Permissions
 	@./Scripts/Set_Permissions
 	@./Scripts/RemoveObsoleteDirs
+	@-echo "===================================="
+	@-echo "Compiling L2BP software, version: "$(L2BP_VERSION)
+	@-echo "===================================="
 	@for name in $(SUBDIRS2); do\
         ( echo "*************************"; \
           echo "*** Make in $$name ";       \

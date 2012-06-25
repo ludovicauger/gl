@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE LARCINATL( &
  ! --- INPUT ---------------------------------------------------------
  & KST,KPROF,KSTABUF,LDSLHD,LDSLHDQUAD,KTIP,KROT,LDPLANE,PLSDEPI,&

@@ -27,6 +27,8 @@ program TestReadL2BCdata
   !                             to L2BC_BRC_DataType and L2BC_HDR_DataType
   !     10-Oct-2007 J. de Kloe  adapted to changed AsciiWrite routines
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !
   !  #]
   !  #[ Modules used
 
@@ -320,8 +322,8 @@ program TestReadL2BCdata
                  PrintAll = .false.
               CASE DEFAULT
                  call Prnt_Usage_Reader_Cmdl_Options
-                 print *,"unrecognised switch after the -ds option: ",&
-                      trim(ds_name)
+                 print *,"unrecognised switch after the -printall option: ",&
+                      trim(bool_text)
                  call program_abort(error_cmdline_options,&
                       trim(executable_name))
            END SELECT
@@ -367,15 +369,11 @@ program TestReadL2BCdata
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L2BC_HDR_DataStructure")
 
-  IF (do_Write_L2BC_Text_Product) THEN
-     call InitReadL2BCfileModule(error_flag,ChoosenVerbosity=VerbosityError)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"InitReadL2BCfileModule")
-  ELSE
-     call InitReadL2BCfileModule(error_flag,ChoosenVerbosity=VerbosityReport)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"InitReadL2BCfileModule")
-  END IF
+  call InitReadL2BCfileModule(standalone_version=.true.,&
+                              error_flag=error_flag,&
+                              ChoosenVerbosity=VerbosityError)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"InitReadL2BCfileModule")
 
   ! read the headers only, to retrieve the nr of BRC's in this file
   call ReadL2BCfile(L2BC_Headers, filename, error_flag, Which_DSR=1, &

@@ -60,6 +60,7 @@ SUBROUTINE LWB &
 !        ORIGINAL : 89-07-14
 !        MODIFIED : 99-06-14  D.SALMOND  Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova   12-Dec-2005 cleaning and removing divisions
 
 !-----------------------------------------------------------------------
 
@@ -100,21 +101,25 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBTOP(KLON,NIPD,2)
 !              ------------
 INTEGER(KIND=JPIM) :: INDB(KLON)   , INDS(KLON)
 REAL(KIND=JPRB) :: ZBLAY(KLON,KLEV), ZBLEV(KLON,KLEV+1)&
- & ,  ZRES(KLON)      , ZRES2(KLON)&
  & ,  ZTI(KLON)       , ZTI2(KLON)  
 
 INTEGER(KIND=JPIM) :: ILEV2, INDSU, INDT, INDTO, INDTP, INUE, INUS,&
  & IXTOX, IXTX, JF, JG, JK, JK1, JK2, JL, JNU  
 
 REAL(KIND=JPRB) :: ZDST1, ZDSTO1, ZDSTOX, ZDSTX
+REAL(KIND=JPRB) :: ZITSTAND, ZITSTP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWB',0,ZHOOK_HANDLE)
+
+ZITSTAND = 1.0_JPRB/TSTAND
+ZITSTP = 1.0_JPRB/TSTP
+
 !*         1.0     PLANCK FUNCTIONS AND GRADIENTS
 !                  ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWB',0,ZHOOK_HANDLE)
 ILEV2=2*KLEV
 INUS=1
 INUE=NSIL
@@ -153,20 +158,18 @@ DO JNU=INUS,INUE
 
   DO JK = 1 , KLEV
     DO JL = KIDIA,KFDIA
-      ZTI(JL)=(PTL(JL,JK)-TSTAND)/TSTAND
-      ZRES(JL) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
+      ZTI(JL)=(PTL(JL,JK)-TSTAND)*ZITSTAND
+      ZBLEV(JL,JK) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
        & +ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
        & )))))  
-      PBINT(JL,JK)=PBINT(JL,JK)+ZRES(JL)
-      PB(JL,JNU,JK)= ZRES(JL)
-      ZBLEV(JL,JK) = ZRES(JL)
+      PBINT(JL,JK)=PBINT(JL,JK)+ZBLEV(JL,JK)
+      PB(JL,JNU,JK)= ZBLEV(JL,JK)
 
-      ZTI2(JL)=(PTAVE(JL,JK)-TSTAND)/TSTAND
-      ZRES2(JL)=XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
+      ZTI2(JL)=(PTAVE(JL,JK)-TSTAND)*ZITSTAND
+      ZBLAY(JL,JK)=XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
        & +ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,&
        & JNU)&
        & )))))  
-      ZBLAY(JL,JK) = ZRES2(JL)
     ENDDO
   ENDDO
 
@@ -174,19 +177,17 @@ DO JNU=INUS,INUE
 !                ---------------------------------
 
   DO JL = KIDIA,KFDIA
-    ZTI(JL)=(PTL(JL,KLEV+1)-TSTAND)/TSTAND
-    ZTI2(JL) = (PTL(JL,1) + PDT0(JL) - TSTAND) / TSTAND
-    ZRES(JL) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
+    ZTI(JL)=(PTL(JL,KLEV+1)-TSTAND)*ZITSTAND
+    ZTI2(JL) = (PTL(JL,1) + PDT0(JL) - TSTAND) * ZITSTAND
+    ZBLEV(JL,KLEV+1) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
      & +ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
      & )))))  
-    ZRES2(JL) = XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
+    PBSUR(JL,JNU) = XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
      & +ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,JNU)&
      & )))))  
-    PBINT(JL,KLEV+1) = PBINT(JL,KLEV+1)+ZRES(JL)
-    PB(JL,JNU,KLEV+1)= ZRES(JL)
-    ZBLEV(JL,KLEV+1) = ZRES(JL)
-    PBTOP(JL,JNU) = ZRES(JL)
-    PBSUR(JL,JNU) = ZRES2(JL)
+    PBINT(JL,KLEV+1) = PBINT(JL,KLEV+1)+ZBLEV(JL,KLEV+1)
+    PB(JL,JNU,KLEV+1)= ZBLEV(JL,KLEV+1)
+    PBTOP(JL,JNU) = ZBLEV(JL,KLEV+1)
   ENDDO
 
 !*         1.3   GRADIENTS IN SUB-LAYERS
@@ -207,18 +208,18 @@ ENDDO
 !                ---------------------------------------------
 
 DO JL=KIDIA,KFDIA
-  ZDSTO1 = (PTL(JL,KLEV+1)-TINTP(1)) / TSTP
+  ZDSTO1 = (PTL(JL,KLEV+1)-TINTP(1)) * ZITSTP
   IXTOX = MAX( 1, MIN( MXIXT, INT( ZDSTO1 + 1.0_JPRB ) ) )
-  ZDSTOX = (PTL(JL,KLEV+1)-TINTP(IXTOX))/TSTP
+  ZDSTOX = (PTL(JL,KLEV+1)-TINTP(IXTOX))*ZITSTP
   IF (ZDSTOX < 0.5_JPRB) THEN
     INDTO=IXTOX
   ELSE
     INDTO=IXTOX+1
   ENDIF
   INDB(JL)=INDTO
-  ZDST1 = (PTL(JL,1)-TINTP(1)) / TSTP
+  ZDST1 = (PTL(JL,1)-TINTP(1)) * ZITSTP
   IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + 1.0_JPRB ) ) )
-  ZDSTX = (PTL(JL,1)-TINTP(IXTX))/TSTP
+  ZDSTX = (PTL(JL,1)-TINTP(IXTX))*ZITSTP
   IF (ZDSTX < 0.5_JPRB) THEN
     INDT=IXTX
   ELSE
@@ -242,9 +243,9 @@ ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZDST1 = (PTAVE(JL,JK)-TINTP(1)) / TSTP
+    ZDST1 = (PTAVE(JL,JK)-TINTP(1)) * ZITSTP
     IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + 1.0_JPRB ) ) )
-    ZDSTX = (PTAVE(JL,JK)-TINTP(IXTX))/TSTP
+    ZDSTX = (PTAVE(JL,JK)-TINTP(IXTX))*ZITSTP
     IF (ZDSTX < 0.5_JPRB) THEN
       INDT=IXTX
     ELSE

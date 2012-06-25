@@ -61,6 +61,7 @@ SUBROUTINE SRTM_REFTRA &
 !        M.Hamrud   01-Oct-2003      CY28 Cleaning
 !        Mike Iacono, AER, Mar 2004: bug fix 
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 
 !     ------------------------------------------------------------------
 
@@ -72,6 +73,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARSRTM , ONLY : JPLAY
 USE YOERDU  , ONLY : REPLOG
+USE YOESRTAB, ONLY : BPADE, TRANS, RODLOW, RTBLINT
 
 IMPLICIT NONE
 
@@ -89,24 +91,26 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRA(KIDIA:KFDIA,JPLAY)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(KIDIA:KFDIA,JPLAY) 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JK, JL, IC, INDEX(KIDIA:KFDIA), ICOUNT
+INTEGER(KIND=JPIM) :: JK, JL, IC, INDEX(KIDIA:KFDIA), ICOUNT, ITIND
 
 REAL(KIND=JPRB) :: ZA, ZA1, ZA2
 REAL(KIND=JPRB) :: ZBETA, ZDEND, ZDENR, ZDENT
 REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM, ZEP1, ZEP2
 REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
-REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1
+REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1, ZTBLIND
 REAL(KIND=JPRB) :: ZW, ZWCRIT, ZWO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZEXP500,ZEXPM500,ZEXP500R,ZTEMP,ZSQRT_REPLOG,ZZZ
+REAL(KIND=JPRB) :: ZEXP500,ZEXPM500,ZEXP500R,ZTEMP,ZSQRT_REPLOG,ZZZ
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',0,ZHOOK_HANDLE)
 
-ZEXP500=EXP(500.0_JPRB)
-ZEXP500R=1.0_JPRB/ZEXP500
-ZEXPM500=EXP(-500.0_JPRB)
+!!!ZEXP500=EXP(500.0_JPRB)
+!!!ZEXP500R=1.0_JPRB/ZEXP500
+!!!ZEXPM500=EXP(-500.0_JPRB)
+
 ZSR3=SQRT(3._JPRB)
 ZWCRIT=0.9995_JPRB
 KMODTS=2
@@ -176,14 +180,27 @@ DO JK=1,KLEV
 
         ! collimated beam
 
-!         ZE1 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
-!         ZE2 = EXP ( - ZE1 )
-        ZZZ= ZTO1/PRMUZ(JL)
-        IF(ZZZ <= 500._JPRB) THEN
-          ZE2 = EXP ( - ZZZ )
+!!         ZE1 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
+!!         ZE2 = EXP ( - ZE1 )
+!        ZZZ= ZTO1/PRMUZ(JL)
+!        IF(ZZZ <= 500._JPRB) THEN
+!          ZE2 = EXP ( - ZZZ )
+!        ELSE
+!          ZE2 = ZEXPM500
+!        ENDIF
+
+!-- Use exponential look-up table for transmittance, or expansion of exponential for 
+!   low optical thickness
+        ZE1 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
+        IF (ZE1 <= RODLOW) THEN
+          ZE2 = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
         ELSE
-          ZE2 = ZEXPM500
+          ZTBLIND = ZE1 / (BPADE + ZE1)
+          ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+          ZE2 = TRANS(ITIND)
         ENDIF
+!---
+
         ZTEMP=1.0_JPRB/(1._JPRB + ZGT)
         PREF(JL,JK) = (ZGT - ZA1 * (1._JPRB - ZE2)) *ZTEMP
         PTRA(JL,JK) = 1._JPRB - PREF(JL,JK)
@@ -228,31 +245,56 @@ DO JK=1,KLEV
 
         !-- Homogeneous reflectance and transmittance
 
-        IF(ZRK * ZTO1 > 500._JPRB)THEN
-          ZEP1=ZEXP500
-          ZEM1=ZEXP500R
+!!     ZE1 = MIN ( ZRK * ZTO1, 500._JPRB)
+!!     ZE2 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
+!!
+!!     ZEP1 = EXP( ZE1 )
+!!     ZEM1 = EXP(-ZE1 )
+!!     ZEM1=1.0_JPRB/ZEP1
+!!
+!!     ZEP2 = EXP( ZE2 )
+!!     ZEM2 = EXP(-ZE2 )
+!!     ZEM2=1.0_JPRB/ZEP2
+
+!        IF(ZRK * ZTO1 > 500._JPRB)THEN
+!          ZEP1=ZEXP500
+!          ZEM1=ZEXP500R
+!        ELSE
+!          ZEP1=EXP(ZRK * ZTO1)
+!          ZEM1=1.0_JPRB/ZEP1
+!        ENDIF
+!        IF(ZTO1 > 500._JPRB*PRMUZ(JL))THEN
+!          ZEP2=ZEXP500
+!          ZEM2=ZEXP500R
+!        ELSE
+!          ZEP2=EXP(ZTO1 / PRMUZ(JL))
+!          ZEM2=1.0_JPRB/ZEP2
+!        ENDIF
+
+!-- Use exponential look-up table for transmittance, or expansion of exponential for 
+!   low optical thickness
+        ZE1 = MIN ( ZRK * ZTO1 , 500._JPRB)
+        ZE2 = MIN ( ZTO1 / PRMUZ(JL) , 500._JPRB)
+        IF (ZE1 <= RODLOW) THEN
+          ZEM1 = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
+          ZEP1 = 1._JPRB / ZEM1
         ELSE
-          ZEP1=EXP(ZRK * ZTO1)
-          ZEM1=1.0_JPRB/ZEP1
+          ZTBLIND = ZE1 / (BPADE + ZE1)
+          ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+          ZEM1 = TRANS(ITIND)
+          ZEP1 = 1._JPRB / ZEM1
         ENDIF
-        IF(ZTO1 > 500._JPRB*PRMUZ(JL))THEN
-          ZEP2=ZEXP500
-          ZEM2=ZEXP500R
+
+        IF (ZE2 <= RODLOW) THEN
+          ZEM2 = 1._JPRB - ZE2 + 0.5_JPRB*ZE2*ZE2
+          ZEP2 = 1._JPRB / ZEM2
         ELSE
-          ZEP2=EXP(ZTO1 / PRMUZ(JL))
-          ZEM2=1.0_JPRB/ZEP2
+          ZTBLIND = ZE2 / (BPADE + ZE2)
+          ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+          ZEM2 = TRANS(ITIND)
+          ZEP2 = 1._JPRB / ZEM2
         ENDIF
-
-        !     ZE1 = MIN ( ZRK * ZTO1, 500._JPRB)
-        !     ZE2 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
-
-        !     ZEP1 = EXP( ZE1 )
-        !      ZEM1 = EXP(-ZE1 )
-        !     ZEM1=1.0_JPRB/ZEP1
-
-        !     ZEP2 = EXP( ZE2 )
-        !      ZEM2 = EXP(-ZE2 )
-        !     ZEM2=1.0_JPRB/ZEP2
+!---
 
         ! collimated beam
 

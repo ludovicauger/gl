@@ -6,6 +6,7 @@ Output to stdout was:
  printing datastructure: 
  Geoloc_ADS%...
  ...%start_of_obs_datetime: 
+ ...%Raw_Instrument_Function =         65535
  Geoloc_ADS%Obs_AOCS%...
  ...%obs_centroid_datetime:                            
  ...%X_Position  = [missing]    
@@ -19,7 +20,7 @@ Output to stdout was:
  ...%Yaw_Angle   = [missing]    
 ==> size(Geoloc_ADS%Meas_AOCS)   = 67 [printing first and last one]
  Geoloc_ADS%Meas_AOCS(01)%...
- ...%obs_centroid_datetime:                            
+ ...%meas_centroid_datetime:                            
  ...%X_Position  = [missing]    
  ...%Y_Position  = [missing]    
  ...%Z_Position  = [missing]    
@@ -30,7 +31,7 @@ Output to stdout was:
  ...%Pitch_Angle = [missing]    
  ...%Yaw_Angle   = [missing]    
  Geoloc_ADS%Meas_AOCS(67)%...
- ...%obs_centroid_datetime:                            
+ ...%meas_centroid_datetime:                            
  ...%X_Position  = [missing]    
  ...%Y_Position  = [missing]    
  ...%Z_Position  = [missing]    
@@ -79,7 +80,7 @@ Output to stdout was:
  ...%lon_of_DEM_intersection        = [missing]     *10^-6 deg
  ...%alt_of_DEM_intersection        = [missing]    
  ...%Line_of_Sight_Velocity         = [missing]    
- ...%Geoid_Separation_of_Height_Bin = [missing]    
+ ...%Geoid_Separation               = [missing]    
 ==> size(Geoloc_ADS%Meas_Geoloc) = 67 [printing first and last one]
  Geoloc_ADS%Meas_Geoloc(01)%...
 ==> size(Meas_Geoloc%Mie_Rangebin_Geoloc)      = 24 [printing first and last one]

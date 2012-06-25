@@ -45,6 +45,10 @@ MODULE mod_sat_create_netcdf
 !            200604     Gerald van der Grijn: added mode 'gpsro'
 !            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
 !            200804     Mohamed DAHOUI          Added new modes 'tcwvamsre','tcwvtmi','tcwvssmis','rainyamsre','rainytmi' and 'rainyssmis'
+!            200807     Mohamed DAHOUI          Added new mode 'meris'
+!            200905     Mohamed DAHOUI          Added new modes for scatterometer data
+!            200905     MOhamed DAHOUI	 		Added new mode for windsat
+!            200907     MOhamed DAHOUI	 		Added new mode for slmoist
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -205,7 +209,7 @@ IMPLICIT NONE
     cunit      ,&! character string for units of field
     cunit_dep    ! character string for units of departures
   
-  CHARACTER (LEN=240) :: &
+  CHARACTER (LEN=250) :: &
     cname      ,&! name of field
     cname2     ,&! addendum to the above    
     cdummy       ! string for whatever usage
@@ -230,7 +234,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
+  CASE ('noaa','dmsp','geos','ssmi','airs','amsre','tmi','ssmis','iasi','windsat')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -254,6 +258,36 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('scatt_speed')
+     if (TRIM(cname_instr) == '') then
+       title='Statistics for SCAT speed from '//TRIM(cname_sat)
+     else
+       title='Statistics for SCAT speed from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_dir')
+     if (TRIM(cname_instr) == '') then
+       title='Statistics for SCAT dir from '//TRIM(cname_sat)
+     else
+       title='Statistics for SCAT dir from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_u')
+     if (TRIM(cname_instr) == '') then
+       title='Statistics for SCAT u from '//TRIM(cname_sat)
+     else
+       title='Statistics for SCAT u from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_v')
+     if (TRIM(cname_instr) == '') then
+       title='Statistics for SCAT v from '//TRIM(cname_sat)
+     else
+       title='Statistics for SCAT v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_vd')
+     if (TRIM(cname_instr) == '') then
+       title='Statistics for SCAT VD from '//TRIM(cname_sat)
+     else
+       title='Statistics for SCAT VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
   CASE ('dbamv_speed')
      title='Statistics for AMV speed from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_dir')
@@ -264,12 +298,14 @@ IMPLICIT NONE
      title='Statistics for AMV v from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_vd')
      title='Statistics for AMV VD from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
-  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('gpsro')
      title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('slmoist')
+     title='Statistics for Soil Moisture from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT
 
 !-------------------------------------------------------------------------------
@@ -315,15 +351,15 @@ IMPLICIT NONE
   iret = nf_put_att_int(ncid,  NF_GLOBAL, 'nflag',     NF_INT, 1,         nflag)
   iret = nf_put_att_int(ncid,  NF_GLOBAL, 'flag_types',NF_INT, nflag,     isel_flag)
   IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi' ) THEN 
-    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-          '6=fg rejected, 7=not active, 8=failed' 
+    cname='1=all,2=clear,3=used,4=varqc rejected,5=blacklisted,'// &
+          '6=fg rejected,7=not active,8=failed' 
   ELSE
-    cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-        '6=fg rejected, 7=not active, 8=failed' 
+    cname='1=all,2=active,3=used,4=varqc rejected,5=blacklisted,'// &
+        '6=fg rejected,7=not active,8=failed' 
   END IF
   k=SIZE(c_sat_qc)
   DO i=1,k
-     WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
+     WRITE(cdummy,'(a1,i2,a1,a)') ',',10+i,'=',TRIM(c_sat_qc(i))
      cname=TRIM(cname)//TRIM(cdummy)
   ENDDO
   iret = nf_put_att_text(ncid, NF_GLOBAL, 'flag_types_info', LEN_TRIM(cname),cname)
@@ -392,6 +428,9 @@ IMPLICIT NONE
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'&
+      .OR. TRIM(mode) == 'scatt_vd'  &
+      .OR. TRIM(mode) == 'scatt_u'     .OR. TRIM(mode) == 'scatt_v'  &
+      .OR. TRIM(mode) == 'scatt_speed' .OR. TRIM(mode) == 'scatt_dir'&
       .OR. TRIM(mode) == 'dbamv_vd'                              &
       .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'  &
       .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir') THEN
@@ -448,7 +487,7 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
     cunit = 'kg/m2'
     cunit_dep = 'kg/m2'
     cname2 = ''
@@ -456,7 +495,11 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmis','iasi')
+  CASE ('slmoist')
+    cunit = 'm3/m3'
+    cunit_dep = 'm3/m3'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -464,7 +507,11 @@ IMPLICIT NONE
     cunit = 'm/s'
     cunit_dep = 'm/s'
     cname2 = ''
-  CASE ('amv_dir','dbamv_dir')
+  CASE ('scatt_speed','scatt_vd','scatt_u','scatt_v')
+    cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
+  CASE ('amv_dir','dbamv_dir','scatt_dir')
     cunit = 'deg'
     cunit_dep = 'deg'
     cname2 = ''
@@ -807,7 +854,7 @@ IMPLICIT NONE
   ierr = 0
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
@@ -831,6 +878,36 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('scatt_speed')
+     if ( TRIM(cname_instr) == '') then
+        title='Statistics for SCAT speed from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT speed from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_dir')
+     if ( TRIM(cname_instr) == '') then
+        title='Statistics for SCAT dir from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT dir from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_u')
+     if ( TRIM(cname_instr) == '') then
+        title='Statistics for SCAT u from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT u from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_v')
+     if ( TRIM(cname_instr) == '') then
+        title='Statistics for SCAT v from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_vd')
+     if ( TRIM(cname_instr) == '') then
+         title='Statistics for SCAT VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     else
+         title='Statistics for SCAT VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
   CASE ('dbamv_speed')
      title='Statistics for AMV speed from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_dir')
@@ -841,12 +918,14 @@ IMPLICIT NONE
      title='Statistics for AMV v from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_vd')
      title='Statistics for AMV VD from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
-  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('gpsro')
      title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('slmoist')
+     title='Statistics for Soil Moisture from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -877,15 +956,18 @@ IMPLICIT NONE
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
   IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN 
-    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-          '6=fg rejected, 7=not active, 8=failed' 
+    cname='1=all,2=clear,3=used,4=varqc rejected,5=blacklisted,'// &
+          '6=fg rejected,7=not active,8=failed' 
+  ELSEIF (TRIM(mode) == 'gpsro') THEN
+    cname='1=all,2=clear,3=used,4=varqc rejected,5=blacklisted,'// &
+          '6=obs passed fg check,7=not active,8=failed' 
   ELSE
-  cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-        '6=fg rejected, 7=not active, 8=failed' 
+    cname='1=all,2=active,3=used,4=varqc rejected, 5=blacklisted,'// &
+        '6=fg rejected,7=not active,8=failed' 
   END IF
   k=SIZE(c_sat_qc)
   DO i=1,k
-     WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
+     WRITE(cdummy,'(a1,i2,a1,a)') ',',10+i,'=',TRIM(c_sat_qc(i))
      cname=TRIM(cname)//TRIM(cdummy)
   ENDDO
   iret = nf_put_att_text(ncid, NF_GLOBAL, 'flag_types_info', LEN_TRIM(cname),cname)
@@ -989,6 +1071,9 @@ IMPLICIT NONE
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'&
+      .OR. TRIM(mode) == 'scatt_vd'  &
+      .OR. TRIM(mode) == 'scatt_u'     .OR. TRIM(mode) == 'scatt_v'  &
+      .OR. TRIM(mode) == 'scatt_speed' .OR. TRIM(mode) == 'scatt_dir'&
       .OR. TRIM(mode) == 'dbamv_vd'  &
       .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'  &
       .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir') THEN
@@ -1070,7 +1155,7 @@ IMPLICIT NONE
 
   
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
     cunit = 'kg/m2'
     cunit_dep = 'kg/m2'
     cname2 = ''
@@ -1078,7 +1163,11 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmis','iasi')
+  CASE ('slmoist')
+    cunit = 'm3/m3'
+    cunit_dep = 'm3/m3'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmi','ssmis','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1086,7 +1175,11 @@ IMPLICIT NONE
     cunit = 'm/s'
     cunit_dep = 'm/s'
     cname2 = ''
-  CASE ('amv_dir','dbamv_dir')
+  CASE ('scatt_speed','scatt_vd','scatt_u','scatt_v')
+    cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
+  CASE ('amv_dir','dbamv_dir','scatt_dir')
     cunit = 'deg'
     cunit_dep = 'deg'
     cname2 = ''
@@ -1485,7 +1578,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','iasi')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis','ssmi','iasi','windsat')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
@@ -1509,6 +1602,36 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('scatt_speed')
+     if (TRIM(cname_instr) == '') then
+        title='Statistics for SCAT speed from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT speed from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_dir')
+     if (TRIM(cname_instr) == '') then
+        title='Statistics for SCAT dir from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT dir from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_u')
+     if (TRIM(cname_instr) == '') then
+        title='Statistics for SCAT u from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT u from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_v')
+     if (TRIM(cname_instr) == '') then
+        title='Statistics for SCAT v from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
+  CASE ('scatt_vd')
+     if (TRIM(cname_instr) == '') then
+        title='Statistics for SCAT VD from '//TRIM(cname_sat)
+     else
+        title='Statistics for SCAT VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+     endif
   CASE ('dbamv_speed')
      title='Statistics for AMV speed from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_dir')
@@ -1519,12 +1642,14 @@ IMPLICIT NONE
      title='Statistics for AMV v from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dbamv_vd')
      title='Statistics for AMV VD from DB '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
-  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('gpsro')
      title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('slmoist')
+     title='Statistics for Soil Moisture from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -1593,15 +1718,15 @@ IMPLICIT NONE
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
   IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN 
-    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-          '6=fg rejected, 7=not active, 8=failed' 
+    cname='1=all,2=clear,3=used,4=varqc rejected,5=blacklisted,'// &
+          '6=fg rejected,7=not active,8=failed' 
   ELSE
-  cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
-        '6=fg rejected, 7=not active, 8=failed' 
+  cname='1=all,2=active,3=used,4=varqc rejected,5=blacklisted,'// &
+        '6=fg rejected,7=not active,8=failed' 
   END IF
   k=SIZE(c_sat_qc)
   DO i=1,k
-     WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
+     WRITE(cdummy,'(a1,i2,a1,a)') ',',10+i,'=',TRIM(c_sat_qc(i))
      cname=TRIM(cname)//TRIM(cdummy)
   ENDDO
   iret = nf_put_att_text(ncid, NF_GLOBAL, 'flag_types_info', LEN_TRIM(cname),cname)
@@ -1674,6 +1799,9 @@ IMPLICIT NONE
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'&
+      .OR. TRIM(mode) == 'scatt_vd'  &
+      .OR. TRIM(mode) == 'scatt_u'     .OR. TRIM(mode) == 'scatt_v'  &
+      .OR. TRIM(mode) == 'scatt_speed' .OR. TRIM(mode) == 'scatt_dir'&
       .OR. TRIM(mode) == 'dbamv_vd'  &
       .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'  &
       .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir') THEN
@@ -1741,8 +1869,8 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_alldata_flag, 'long_name', LEN_TRIM(cname),cname)
   call check_err(iret)
-  cname='1=all, 2=active, 3=used, 4=varqc flagged,  5=blacklisted, '// &
-        '6=fg rejected, 7=rdb rejected, 8=redundant, 9=passive, 10=missing'
+  cname='1=all,2=active,3=used,4=varqc flagged,5=blacklisted,'// &
+        '6=fg rejected,7=rdb rejected,8=redundant,9=passive,10=missing'
   iret = nf_put_att_text(ncid, varid_alldata_flag, 'alldata_flag_info', LEN_TRIM(cname),cname)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_alldata_flag, 'units', LEN_TRIM(cunit),cunit)
@@ -1772,7 +1900,7 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','meris')
     cunit = 'kg/m2'
     cunit_dep = 'kg/m2'
     cname2 = ''
@@ -1780,7 +1908,11 @@ IMPLICIT NONE
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
-  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmis','iasi')
+  CASE ('slmoist')
+    cunit = 'm3/m3'
+    cunit_dep = 'm3/m3'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears','pacrars','amsre','tmi','ssmis','ssmi','iasi','windsat')
     cunit = 'K'
     cunit_dep = 'K'
     cname2 = ''
@@ -1788,7 +1920,11 @@ IMPLICIT NONE
     cunit = 'm/s'
     cunit_dep = 'm/s'
     cname2 = ''
-  CASE ('amv_dir','dbamv_dir')
+  CASE ('scatt_speed','scatt_vd','scatt_u','scatt_v')
+    cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
+  CASE ('amv_dir','dbamv_dir','scatt_dir')
     cunit = 'deg'
     cunit_dep = 'deg'
     cname2 = ''

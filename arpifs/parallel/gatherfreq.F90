@@ -1,3 +1,4 @@
+!OPTION! -pvctl noouterunroll -pvctl noouterstrip
 SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 
 !**** *GATHERFREQ*  - Gather partitioned frequency arrays to global form
@@ -42,6 +43,11 @@ SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 !        M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
+!            "outerunroll" and "outerstrip" manually switched off to avoid
+!            erroneous numerical variations. Force two loops (probably short for
+!            a vector machine) to be left unvectorised, as the compiler re-write
+!            it in a wrong way.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,10 +92,9 @@ DO JMLOC=1,NUMXP
   IM=MYMS(JMLOC)
   ICFRQ=(IM*(NXMAX+1)-IM*(IM-1)/2)*3
   ICFREQ=2*ICFRQ
-
+  IORDR=3*(NXMAX+1-IM)
   DO JK=1,KVIMOD
-    IORDR=3*(NXMAX+1-IM)
-!OCL NOVREC
+!CDIR NODEP
     DO J=1,IORDR
       PFREQ (ICFRQ+J,JK)=PLFREQ(JK,ILCFRQ+J)
     ENDDO
@@ -124,18 +129,19 @@ DO JROCA=1,NPRTRW-1
   IRECVNUMXP=NUMXPP(IRECVSETA)
 
   IRCFRQ =0
+!CDIR NOVECTOR
   DO JMLOC=1,IRECVNUMXP
     IM=NALLMS(NPTRMS(IRECVSETA)-1+JMLOC)
     ICFRQ=(IM*(NXMAX+1)-IM*(IM-1)/2)*3
     ICFREQ=2*ICFRQ
+    IORDR=3*(NXMAX+1-IM)
+!CDIR NOVECTOR
     DO JK=1,KVIMOD
-      IORDR=3*(NXMAX+1-IM)
-!OCL NOVREC
+!CDIR NODEP
       DO J=1,IORDR
         PFREQ (ICFRQ+J         ,JK)=ZRECVBUF(JK,IRCFRQ+J)
       ENDDO
     ENDDO
-
     IRCFRQ=IRCFRQ+IORDR
   ENDDO
   ICFRQTOT=ICFRQTOT+IRCFRQ

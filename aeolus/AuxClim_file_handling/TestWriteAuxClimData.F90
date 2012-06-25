@@ -12,6 +12,8 @@ program TestWriteAuxClimData
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_
   !     25-Feb-2008 D. Tan      Proc_Center from FixedHeader.System
   !     25-Feb-2008 J. de Kloe  merged in comments for same fix
+  !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -28,8 +30,6 @@ program TestWriteAuxClimData
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, &
                           maxlen_file_class, maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, program_abort, error_allocate, &
                           error_programming
   USE Numerics, only: r8_
@@ -64,7 +64,8 @@ program TestWriteAuxClimData
   !*** initialisations ***
   error_flag = no_error
 
-  call InitWriteAuxClimFileModule(error_flag, ChoosenVerbosity=VerbosityReport)
+  call InitWriteAuxClimFileModule(standalone_version=.true.,&
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAuxClimFileModule()")
 

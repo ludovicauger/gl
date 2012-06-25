@@ -1,6 +1,6 @@
 MODULE YOM_YGFL
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     
 
 USE TYPE_GFLS ,ONLY : TYPE_GFLD,TYPE_GFL_COMP,TYPE_GFL_NAML
 
@@ -17,31 +17,41 @@ SAVE
 ! JPNAMED_GFL : Number of currently pre-defined components of GFL
 ! JPGHG : Number of greenhouse gas fields
 ! JPGRG : Number of reactive gas fields
-! JPAERO : Number of aerosol fields
+! JPAERO : Number of active aerosol fields
+! JPAEROUT: Number of output aerosol fields
+! JPUVP : Number of output from UV processor
 ! JPTRAC : Number of tracers for diagnostics
 ! JPERA40 : Number of ERA40 diagnostic fields
 ! JPCH4S  : Number of added fields related to methane 
+! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
+! JPSLDIA : Number of SL dynamics diagnostic fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=225
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=237
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=23
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
-INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=2
+INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       ! naj data assimilation code still assumes JPGRG=5 , to be replaced with JPGRGVAR
 INTEGER(KIND=JPIM),PARAMETER :: JPGRGVAR=5
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
-INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
 INTEGER(KIND=JPIM),PARAMETER :: JPFORC=25
+INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
+INTEGER(KIND=JPIM),PARAMETER :: JPSLDIA=7
 INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=25
 INTEGER(KIND=JPIM),PARAMETER :: JPCH4S=2
+INTEGER(KIND=JPIM),PARAMETER :: JPNOGW=2
+INTEGER(KIND=JPIM),PARAMETER :: JPAEROUT=8
+INTEGER(KIND=JPIM),PARAMETER :: JPUVP=2
 INTEGER(KIND=JPIM) :: NGFL_EXT
 INTEGER(KIND=JPIM) :: NGFL_FORC
 INTEGER(KIND=JPIM) :: NGFL_EZDIAG
 INTEGER(KIND=JPIM) :: NGHG
 INTEGER(KIND=JPIM) :: NTRAC
 INTEGER(KIND=JPIM) :: NGRG, NGRG_CPLO4, NGRG_ASSIM
-INTEGER(KIND=JPIM) :: NAERO  , NACTAERO, NDDHAERO,NERA40
+INTEGER(KIND=JPIM) :: NAERO  , NACTAERO, NDDHAERO,NERA40, NNOGW, NAEROUT, NUVP
+INTEGER(KIND=JPIM) :: NSLDIA, NSLDIAGP
 LOGICAL ::            LCO2SFC, LCH4, LAEROSFC, LSF6SFC , LFIRE, LAERODIU, LGRGSFC , LTRCMFIX
+LOGICAL ::            LAEROUT, LUVPOUT
 
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
@@ -73,6 +83,10 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YCH4S         ! CH4 atmospheric sink (accumulate
 TYPE(TYPE_GFL_COMP),POINTER  :: YFORC(:)      ! large scale forcing
 TYPE(TYPE_GFL_COMP),POINTER  :: YEZDIAG(:)    ! easy diagnostics
 TYPE(TYPE_GFL_COMP),POINTER  :: YERA40(:)      ! ERA40 diagnostic fields
+TYPE(TYPE_GFL_COMP),POINTER  :: YNOGW(:)      ! NORO GWD SCHEME
+TYPE(TYPE_GFL_COMP),POINTER  :: YSLDIA(:)      ! SL dynamics diagnostics
+TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)    ! Aerosol outputs
+TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)       ! UV-processor output
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT        ! Standard Deviation of the
                                               ! SATuration Depression (Sigma_s) 
@@ -114,8 +128,12 @@ TYPE(TYPE_GFL_NAML)  :: YGRGTEND_NL(JPGRG)   ! Reactive Gases Tendecies
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO) ! Aerosol fields
 TYPE(TYPE_GFL_NAML)  :: YTRAC_NL(JPTRAC)   ! Tracers for diagnostics
 TYPE(TYPE_GFL_NAML)  :: YERA40_NL(JPERA40)      ! ERA40 diagnostic fields
+TYPE(TYPE_GFL_NAML)  :: YNOGW_NL(JPNOGW)    ! NORO GWD SCHEME
+TYPE(TYPE_GFL_NAML)  :: YSLDIA_NL(JPSLDIA)  ! SL dynamics diagnostics
 TYPE(TYPE_GFL_NAML)  :: YLRCH4_NL           ! CH4 loss rate
 TYPE(TYPE_GFL_NAML)  :: YCH4S_NL            ! CH4 atmospheric sink
+TYPE(TYPE_GFL_NAML)  :: YAEROUT_NL(JPAEROUT)! Aerosol outputs
+TYPE(TYPE_GFL_NAML)  :: YUVP_NL(JPUVP)      ! UV-processor outputs
 
 ! Extra fields 
 
@@ -124,7 +142,8 @@ TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL        ! Standard Deviation of the
 TYPE(TYPE_GFL_NAML)  :: YCVV_NL          ! Convective Vertical Velocity 
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC) ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG) ! Easy diagnostics
-TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPCH4S) ! Extra fields
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
+ &                      JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL          ! Updraught vert velocity

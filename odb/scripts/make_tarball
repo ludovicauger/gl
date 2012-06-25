@@ -65,6 +65,16 @@ trap 'echo "Received signal, aborting ..."; kill_bill; exit 1' 1 2 3 15
 #                               19-Apr-2007 : due to above sd2uv.F & uv2sd.F removed from libodbec
 #                               02-Jul-2007 : MeteoFrance's ddl.MTOCOMP added to the tarball
 #                               20-Sep-2007 : On top of CY32R3: Added yommkodb.F90 & yomrstrhbias.F90 
+#                               15-Oct-2007 : Support for ifsaux/include/ecsort_shared.h added
+#                               20-Dec-2007 : Added get_num_threads.F90
+#                               03-Apr-2008 : pandor(as box) is being added to libodbport
+#                               04-Apr-2008 : pandor(as box) required 3 boiled eggs from Ryad !!
+#                               04-Apr-2008 : {yomcst,yomobs,yomana}.F90 from ifs/module included, too; for pandor
+#                               24-Sep-2008 : cmpl_binding.F90 & coml_binding.F90 to parallel directory
+#                               24-Sep-2008 : sdl_module -> sdl_mod, yomoml -> oml_mod, yomwatch -> dr_hook_watch_mod,
+#                                             ecsort -> ecsort_mix, strhandler -> strhandler_mod, distio -> distio_mix
+#                               25-Sep-2008 : changed directory name grib_io --> programs
+#                                             ifs/setup/suevents.F90 --> ifs/setup/su_events.F90
 #
 
 set -eu
@@ -341,6 +351,7 @@ function libifs {
                "ifs/module/yomchcod.F90" \
                "ifs/module/yominstp.F90" \
                "ifs/module/yomfltxt.F90" \
+               "ifs/module/yomdyncore.F90" \
                "ifs/module/*ersca.F90" \
                "ifs/module/yomchev.F90 ifs/module/yomnmev.F90" \
                "ifs/module/parssmi.F90 ifs/module/yomssmi.F90" \
@@ -351,11 +362,12 @@ function libifs {
                "ifs/module/yomancs.F90 ifs/module/yomrstbias.F90" \
                "ifs/module/yommkodb.F90 ifs/module/yomrstrhbias.F90" \
                "ifs/module/yom_ygfl.F90 ifs/module/type_gfls.F90" \
-               "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
+               "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/su_events.F90" \
                "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90" \
                "ifs/setup/sucmad2.F90 ifs/setup/sucmaf.F90" \
                "ifs/setup/sucmahfp.F90 ifs/setup/sucmahop.F90 ifs/setup/sucmbdfp.F90 ifs/setup/sucmbdtp.F90" \
-               "ifs/setup/suvnmb.F90"
+               "ifs/setup/suvnmb.F90" \
+               "ifs/module/yomcst.F90 ifs/module/yomobs.F90 ifs/module/yomana.F90"
   do
     tarpipe $f
   done
@@ -367,18 +379,22 @@ function libifsaux {
   typeset lib=libifsaux
   echo "Creating contribution for $lib ..."
   typeset f
-  for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
-               "ifsaux/module/strhandler.F90" \
+  for f in     "ifsaux/module/distio_mix.F90 ifsaux/module/ecsort_mix.F90" \
+               "ifsaux/module/strhandler_mod.F90" \
                "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
+               "ifsaux/module/yomhookstack.F90" \
                "ifsaux/include/grib_internal.h" \
                "ifsaux/include/user_clock.h" \
-               "ifsaux/grib_io/*.F" \
+               "ifsaux/programs/gribtrace.F" \
+               "ifsaux/programs/gribdiff.F" \
+               "ifsaux/programs/splitgrib.F" \
                "ifsaux/support/abor1.F90" \
                "ifsaux/support/conv*.F90" \
                "ifsaux/support/gstats.F90" \
                "ifsaux/support/user_clock.F90" \
                "ifsaux/support/cptime.F ifsaux/support/timef.F" \
                "ifsaux/support/clock.F" \
+               "ifsaux/support/my_sync.c" \
                "ifsaux/utilities/getheapstat.F90" \
                "ifsaux/utilities/getmemstat.F90" \
                "ifsaux/utilities/getmemvals.F90" \
@@ -386,7 +402,7 @@ function libifsaux {
                "ifsaux/utilities/jsort.F" \
                "ifsaux/utilities/*sort*.c" \
                "ifsaux/module/parkind*.F90" \
-               "ifsaux/module/sdl_module.F90" \
+               "ifsaux/module/sdl_mod.F90" \
                "ifsaux/module/mpl_*.F90" \
                "ifsaux/module/yomlun_ifsaux.F90" \
                "ifsaux/module/yommpi.F90" \
@@ -394,8 +410,8 @@ function libifsaux {
                "ifsaux/module/f90_unix_*.F90" \
                "ifsaux/module/ifcore.F90" \
                "ifsaux/module/ifport.F90" \
-               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
-               "ifsaux/module/yomwatch.F90" \
+               "ifsaux/module/yomhook.F90 ifsaux/module/oml_mod.F90" \
+               "ifsaux/module/dr_hook_watch_mod.F90" \
                "ifsaux/module/mpi4to8*.F90" \
                "ifsaux/include/raise.h" \
                "ifsaux/include/drhook.h" \
@@ -409,18 +425,21 @@ function libifsaux {
                "ifsaux/support/endian.c" \
                "ifsaux/support/env.c" \
                "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
-               "ifsaux/support/coml_binding.F90" \
-               "ifsaux/support/cmpl_binding.F90" \
+               "ifsaux/parallel/coml_binding.F90" \
+               "ifsaux/parallel/cmpl_binding.F90" \
                "ifsaux/support/mpe_locking.c" \
                "ifsaux/support/conv*.F90" \
                "ifsaux/utilities/get_thread_id.F90" \
                "ifsaux/utilities/get_max_threads.F90" \
+               "ifsaux/utilities/get_num_threads.F90" \
                "ifsaux/utilities/gentrbk.F90" \
                "ifsaux/utilities/get*.c" \
                "ifsaux/utilities/linuxtrbk.c" \
                "ifsaux/utilities/addrdiff.c" \
                "ifsaux/utilities/fnecsx.c" \
-               "ifsaux/module/local_trafos.F90"
+               "ifsaux/module/local_trafos.F90" \
+               "ifsaux/include/ecsort_shared.h" \
+               "ifsaux/module/egg*.F90"
   do
     tarpipe $f
   done
@@ -513,11 +532,12 @@ function libodbport {
   typeset f
   for f in     "odb/cma2odb/*.F90" \
                "odb/bufr2odb/*.F90" \
-               "odb/preodb/."
+               "odb/preodb/." \
+               "odb/pandor/."
   do
     tarpipe $f
   done
-  perms odb/cma2odb odb/bufr2odb odb/preodb
+  perms odb/cma2odb odb/bufr2odb odb/preodb odb/pandor
 }
 
 function libodbmain {

@@ -55,6 +55,8 @@ DirectBinaryIO/TestBuffering.F90
 DirectBinaryIO/TestDirectBinaryIO.F90
 DirectBinaryIO/TestUnformattedIO.F90
 DirectBinaryIO/WriteSomeNumbers.c
+DirectBinaryIO/aeolus_mpi_mpi.F90
+DirectBinaryIO/aeolus_mpi_dummy.F90
 HLOS_retrieval/Test_HLOS_Retrieval.F90
 InputScreening/Test_Screening_L1B_Data.F90
 KVT_module/TestKVT_module.F90
@@ -103,7 +105,6 @@ support/compiler_features_gfortran.F90
 support/compiler_features_ifort.F90
 support/compiler_features_sunforte.F90
 support/parkind1_dummy.F90
-BUFR_file_handling/L1B_BufrUtil.F90
 BUFR_file_handling/L1B_ee2bufr.F90
 BUFR_file_handling/TestL1B_ee2bufr.F90
 ee_cfi_wrapper_module/ee_xml_wrapper.c
@@ -111,3 +112,4 @@ ee_cfi_wrapper_module/simple_read_test.c
 ee_cfi_wrapper_module/simple_write_test.c
 ee_cfi_wrapper_module/test_ee_xml.F90
 ee_cfi_wrapper_module/xml_module.F90
+external/yomlun_ifsaux_dummy.F90

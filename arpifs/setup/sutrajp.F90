@@ -51,6 +51,7 @@ SUBROUTINE SUTRAJP
 !                 2003-12-10 P. Lopez     (3D fields for convective parameters)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!                 2008-05-01 M. Janiskova (updated set-up for lw radiation)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -61,7 +62,7 @@ USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
  & NG2T95   ,NG2DSF5  ,NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
-USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LENCLD2
+USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LERADLW2, LENCLD2
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -105,7 +106,7 @@ ENDIF
 IF (.NOT. LETRAJPT) THEN
   NG3DT95 = 0
   NG3PR95 = 0
-  IF (LERADN2.OR.LERADSW2) THEN
+  IF (LERADN2.OR.LERADSW2.OR.LERADLW2) THEN
     NG3PR95 =  NG3PR95 + 2
   ENDIF
   IF (LENCLD2) THEN

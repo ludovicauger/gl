@@ -16,12 +16,19 @@ chmod a+x ./Test/check_exists
 chmod a+x ./Test/compare_result
 chmod a+x ./Test/compare_result_reals
 chmod a+x ./Test/compare_result_hexdump
+chmod a+x ./Test/run_feedback_agent.py
 chmod a+x ./Test/Set_TestMakeoptions
 chmod a+x ./Test/simplify_logging_lines
 chmod a+x ./Test/Scripts/simplify_ReportFileName
 chmod a+x ./BUFR_install/make.bufr.lib
 chmod a+x ./BUFR_install/Set_config.linux_compiler
+chmod a+x ./Tools/RunTestLongLines.sc
 chmod a+x ./Scripts/*
+
+# Other files that need execute permission before they can be
+# copied to the $INSTALL directory by build_L2BP.sc
+# [JK: why is this needed? read/write permission seems sufficient to me]
+chmod a+x ./ThinLayer/JobOrder.90001.xml
 
 # do we need to set write permissions as well for directories 
 # in which for example the test results are written ??

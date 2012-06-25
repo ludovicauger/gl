@@ -3,7 +3,7 @@
 <!--=========================================================================
     A schema to define the structure of the generic FixedHeader
 
-    This file defined the following datatype:
+    This file defines the following datatype:
     -Fixed_Header
 
     And for local use only it defines:
@@ -25,14 +25,10 @@
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:ee="http://www.esa.int/schemas/ae/EEdataTypes"
-           xmlns:fh="http://www.esa.int/schemas/ae/FixedHeader"
-           targetNamespace="http://www.esa.int/schemas/ae/FixedHeader"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
-<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
-           schemaLocation="EE_DataTypes.xsd"/>
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
 
 <!--  format ‘UTC=yyyy-mm-ddThh:mm:ss’ -->
 <xs:simpleType name="DateTimeRounded">
@@ -44,8 +40,8 @@
 
 <xs:complexType name="ValidityPeriodType">
   <xs:sequence>
-    <xs:element name="Validity_Start" type="fh:DateTimeRounded" />
-    <xs:element name="Validity_Stop"  type="fh:DateTimeRounded" />
+    <xs:element name="Validity_Start" type="DateTimeRounded" />
+    <xs:element name="Validity_Stop"  type="DateTimeRounded" />
   </xs:sequence>
 </xs:complexType>
 
@@ -58,25 +54,25 @@
 
 <xs:complexType name="SourceType">
   <xs:sequence>
-    <xs:element name="System"          type="ee:String"   />
-    <xs:element name="Creator"         type="ee:String"   />
-    <xs:element name="Creator_Version" type="ee:String"   />
-    <xs:element name="Creation_Date"   type="fh:DateTimeRounded" />
+    <xs:element name="System"          type="String"   />
+    <xs:element name="Creator"         type="String"   />
+    <xs:element name="Creator_Version" type="String"   />
+    <xs:element name="Creation_Date"   type="DateTimeRounded" />
   </xs:sequence>
 </xs:complexType>
 
 <xs:element name="Fixed_Header">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="File_Name"          type="ee:String"            />
-      <xs:element name="File_Description"   type="ee:String"            />
-      <xs:element name="Notes"              type="ee:StringOrEmpty"     />
-      <xs:element name="Mission"            type="ee:String"            />
-      <xs:element name="File_Class"         type="ee:String"            />
-      <xs:element name="File_Type"          type="ee:String"            />
-      <xs:element name="Validity_Period"    type="fh:ValidityPeriodType"/>
-      <xs:element name="File_Version"       type="fh:FourDigits"        />
-      <xs:element name="Source"             type="fh:SourceType"        />
+      <xs:element name="File_Name"          type="String"            />
+      <xs:element name="File_Description"   type="String"            />
+      <xs:element name="Notes"              type="StringOrEmpty"     />
+      <xs:element name="Mission"            type="String"            />
+      <xs:element name="File_Class"         type="String"            />
+      <xs:element name="File_Type"          type="String"            />
+      <xs:element name="Validity_Period"    type="ValidityPeriodType"/>
+      <xs:element name="File_Version"       type="FourDigits"        />
+      <xs:element name="Source"             type="SourceType"        />
     </xs:sequence>
   </xs:complexType>
 </xs:element>

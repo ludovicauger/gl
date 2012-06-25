@@ -1,0 +1,7 @@
+#!/bin/csh
+# this is a dummy script
+# it is expected to be called like this:
+#      create_bufr_tables -o filename
+# and will create a dummy version of this filename 
+# by touching it
+touch $2

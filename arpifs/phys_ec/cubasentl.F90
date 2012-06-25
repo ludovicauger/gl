@@ -347,7 +347,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZKHVFL5= (PAHFS5(JL,JKK+1)/RCPD+RETV*PTEN5(JL,JKK)*PQHFL5(JL,JKK+1))/ZRHO5
         !  ZUST5 = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),ZREPUST)
         !  ZWS5=ZUST5**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
-          ZWS5=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL5*PGEOH5(JL,KLEV)/PTEN5(JL,KLEV)
+          ZWS5=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL5*(PGEOH5(JL,KLEV)-PGEOH5(JL,KLEV+1))/PTEN5(JL,KLEV)
           IF( ZKHVFL5 < 0.0_JPRB ) THEN
             ZWS5=1.2_JPRB*ZWS5**.3333_JPRB
             ILAB(JL,JKK)= 1
@@ -359,7 +359,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ZTU5 (JL,JKK) = (ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD + ZTEXC5
             ZLU5 (JL,JKK) = 0.0_JPRB
             ZWU2H5(JL,JKK) = ZWS5**2
-            ZLU5 (JL,JKK) = 0.0_JPRB
         !
         !  determine buoyancy at lowest half level
         !

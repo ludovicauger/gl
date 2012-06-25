@@ -65,13 +65,17 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        050415 GMozdzynski Reduced halo support for radiation interpolation
 !        051004 JJMorcrette UV surface radiation processor
 !        051220 JJMorcrette SRTM112g+LWSCAT+UVprocessor+(bgfx:swclr, radaca)
+!        060113 M.Janiskova constants for lw transmission functions
 !        060510 JJMorcrette MODIS albedo (UVis, NIR)x(parallel+diffuse)
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        060625 JJMorcrette MODIS albedo (UVis, NIR)x(parallel+diffuse)
 !        060726 JJMorcrette McICA default operational configuration
 !        JJMorcrette 20080318 O.Boucher sulphate obs: 1920-1990, A1B: 2000-2100
 !        080423 JJMorcrette 3D climatologies for CO2, CH4, N2O
+!        080520 M.Janiskova NPROMALW for AD longwave radiation
 !        081002 Y.Bouteloup : Two read of namelist NAERAD (usefull when LSRTM=FALSE)
+!        JJMorcrette 20090213 GEMS-derived CO2, CH4, O3 climatologies
+!        090113 JJMorcrette/MJIacono Look-up table for exponentials in SW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +93,7 @@ USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM   ,NULRAD   ,NULOUT
-USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD     ,RPI     ,RI0
+USE YOMCST   , ONLY : RPI     ,RI0
 USE YOMPHY   , ONLY : LMPHYS, LRAYFM   ,LRAYFM15
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI, LE4ALB
 USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCNO2, RCCFC11, RCCFC12,&
@@ -108,15 +112,16 @@ USE YOERAD   , ONLY : NAER     , NOZOCL   ,&
  & RCCNLND  ,RCCNSEA  ,RLWINHF  ,RSWINHF  ,RRe2De  ,RMINICE ,&
  & RPERTOZ  ,NPERTOZ  ,NMCICA   ,NGHGRAD  ,&
  & LNOTROAER,NPERTAER ,LECO2VAR ,LHGHG    ,NHINCSOL,NSCEN   ,&
- & LEDBUG   ,LEMODAL  ,LPERPET  ,LESO4HIS
-USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
- & REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
+ & LEDBUG   ,LEMODAL  ,LPERPET  ,LESO4HIS ,LETRACGMS
+USE YOERDU   , ONLY : NUAER    ,NTRAER   ,R10E     ,&
+ & REPLOG   ,REPSC    ,REPSCA  ,REPSCO   ,REPSCQ   ,REPSCT   ,&
  & REPSCW   ,DIFF  
 USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,&
  & RCAEOPS  ,RCAEOPL  ,RCAEOPU  ,RCAEOPD  ,RCTRBGA  ,&
  & RCVOBGA  ,RCSTBGA  ,RCTRPT   ,RCAEADM  ,RCAEROS  ,            &
  & RCAEADK  
-USE YOE_UVRAD, ONLY : JUVLAM, LUVPROC, LUVTDEP, LUVDBG, NRADUV, NUVTIM, RUVLAM, RMUZUV
+USE YOE_UVRAD, ONLY : JUVLAM, LUVPROC, LUVTDEP, LUVDBG, LUVAERP,&
+ & NRADUV, NUVTIM, RUVLAM, RMUZUV
 USE YOEAERMAP, ONLY : NAERMAP, RAERMAP
 
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LSPLIT   ,NAPSETS  ,&
@@ -131,7 +136,7 @@ USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LSPLIT   ,NAPSETS  ,&
  & NROSENDPOS ,NRORECVPOS ,NROSENDPTR ,NRORECVPTR ,&
  & NAROB1  ,NROPROCS ,NROSPT   ,NRORPT ,&
  & NROCOMM
-USE OML_MOD   , ONLY : OML_MAX_THREADS
+USE OML_MOD, ONLY : OML_MAX_THREADS
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 USE YOMSC2   , ONLY : &
@@ -145,10 +150,12 @@ USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC      ,TRSC    ,&
  & SRSWD    ,SRLWD    ,SRSWDCS  ,SRLWDCS   ,SRSWDV  ,&
  & SRSWDUV  ,EDRO     ,SRSWPAR  ,SRSWUVB   ,SRSWPARC,  SRSWTINC,&
  & EMTU, RMOON, TAUAER 
-USE YOPHNC   , ONLY :  LERADN2
+USE YOPHNC   , ONLY :  LERADN2  ,LERADLW2
+USE YOELWRAD , ONLY :  NLOOPLW, NLOOPLWO, NPROMALW, NLASTLW, LOPTLWPR 
 USE MPL_MODULE  , ONLY :  MPL_BROADCAST, MPL_SEND, MPL_RECV
 USE YOM_YGFL , ONLY : YO3
 USE YOMDYNCORE, ONLY : LAQUA
+USE YOELWCONST,ONLY : RCH4A, RCH4B, RCN2OA, RCN2OB
 
 IMPLICIT NONE
 
@@ -228,12 +235,13 @@ END INTERFACE
 #include "surrtftr.intfb.h"
 #include "surrtpk.intfb.h"
 #include "surrtrf.intfb.h"
-#include "susat.intfb.h"
+
 #include "suswn.intfb.h"
+#include "susrtab.intfb.h"
 #include "susrtaer.intfb.h"
 #include "srtm_init.intfb.h"
 #include "susrtcop.intfb.h"
-#include "su_aerw.intfb.h"
+!! #include "su_aerw.intfb.h"
 #include "su_uvradi.intfb.h"
 #include "su_mcica.intfb.h"
 
@@ -291,7 +299,7 @@ NRADIP=3            ! before 32R1 default=2     3
 NRADLP=2            ! before 32R1 default=2     2
 RRe2De=0.64952_JPRB ! before 32R1 default=0.5_JPRB
 RMINICE=60._JPRB
-rminice=45._jprb
+rminice=48._jprb
 
 !- RRTM as LW scheme
 LRRTM  = LECMWF
@@ -322,6 +330,8 @@ LNEWAER=.TRUE.
 LNOTROAER=.FALSE.
 NPERTAER=0
 LESO4HIS=.FALSE.
+!- monthly climatologies of CO2, CH4 and O3 derived from GEMS-analyses
+LETRACGMS=.TRUE.
 
 !- New Rayleigh formulation
 LRAYL=.TRUE.
@@ -338,6 +348,12 @@ LCCNO=.TRUE.        ! before 32R1 default=.FALSE.     true
 RCCNLND=900._JPRB   ! before 32R1 default=900. now irrelevant
 RCCNSEA=50._JPRB    ! before 32R1 default=50.  now irrelevant
 
+! Constants used for longwave transmission functions related to CH4 and N2O
+RCH4A = 4._JPRB/0.103_JPRB
+RCH4B = 4._JPRB/0.113_JPRB
+RCN2OA = 4._JPRB/0.416_JPRB
+RCN2OB = 4._JPRB/0.197_JPRB
+
 !- interaction radiation / prognostic O3 off by default
 LEPO3RA=.FALSE.
 IF (.NOT.YO3%LGP) THEN
@@ -347,6 +363,7 @@ RPERTOZ=0._JPRB
 NPERTOZ=0
 !- 3D climatologies for CO2, CH4, N2O for radiation
 NGHGRAD=0
+nghgrad=21
 
 NAER=1
 IF( LAQUA ) THEN
@@ -364,6 +381,7 @@ NRADPLA=15
 LUVPROC=.FALSE.
 LUVTDEP=.TRUE.
 LUVDBG =.FALSE.
+LUVAERP=.FALSE.    ! prognostic aerosols in UV processor
 NRADUV =-3
 NUVTIM = 0
 NUV    = 24
@@ -413,6 +431,7 @@ IRPROMA=NRPROMA
 !                   -----------------------
 
 REPSC  = 1.E-04_JPRB
+REPSCA = 1.E-10_JPRB
 REPSCO = 1.E-12_JPRB
 REPSCQ = 1.E-12_JPRB
 REPSCT = 1.E-12_JPRB
@@ -424,7 +443,7 @@ REPLOG = 1.E-12_JPRB
 !                   -----------------------------------------------
 
 LECO2VAR=.FALSE.
-LHGHG   =.FALSE.
+LHGHG   =.TRUE.
 NHINCSOL= 0
 NSCEN   = 1
 RSOLINC = RI0
@@ -453,7 +472,7 @@ IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 !CALL POSNAM(NULNAM,'NAEAER')
 !READ (NULNAM,NAEAER)
 
-!IF (NTYPAER(9) /= 0) THEN
+!IF (NTYPAER(8) /= 0) THEN
 !  RGEMUV=(RLATVOL+90._JPRB)*RPI/180._JPRB
 !  RGELAV=RLONVOL*RPI/180._JPRB
 !  RCLONV=COS(RGELAV)
@@ -1252,52 +1271,95 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
 !  Only do this if LOPTRPROMA is true
 
   IF (LOPTRPROMA) THEN
-    IF (NGPTOTMX < NRPROMA) THEN
-      NRPROMA=RADGRID%NGPTOTMX
-    ELSE
-!     Allow nrproma to drift upwards by up to 5 percent if this results
-!     in a reduction of the number of grid point blocks
-      ITHRMAX=OML_MAX_THREADS()
-      IF( ITHRMAX > 1 )THEN
-!      Optimise NRPROMA for maximum number of threads
-        IRPROMA=NRPROMA*1.05
-        NRPROMA=(RADGRID%NGPTOTMX-1)/ITHRMAX+1
-        I=1
-        DO WHILE( NRPROMA > IRPROMA )
-          I=I+1
-          NRPROMA=(RADGRID%NGPTOTMX-1)/(ITHRMAX*I)+1
-        ENDDO
-!   Check if we have enough blocks to switch to a more optimal nrproma
-!   i.e. more than 10 blocks per thread
-        IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
-        IF( IGPBLKSMX/ITHRMAX > 10 )THEN
-          NRPROMA=8
-        ENDIF
-      ELSE
-        IRPROMABEG=NRPROMA+1
-        IRPROMAEND=IRPROMABEG+NRPROMA*5/100
-        IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
-        NRPROMA=(RADGRID%NGPTOTMX-1)/IGPBLKSMX+1
-        DO JJ=IRPROMABEG,IRPROMAEND
-          IMX=(RADGRID%NGPTOTMX-1)/JJ+1
-          IPR=(RADGRID%NGPTOTMX-1)/IMX+1
-          IF (IMX < IGPBLKSMX) THEN
-            IGPBLKSMX=IMX
-            NRPROMA=IPR
-          ENDIF
-        ENDDO
+!   Allow nrproma to drift upwards by up to 5 percent if this results
+!   in a reduction of the number of grid point blocks
+    ITHRMAX=OML_MAX_THREADS()
+    IF( ITHRMAX > 1 )THEN
+!    Optimise NRPROMA for maximum number of threads
+      IRPROMA=NRPROMA*1.05
+      NRPROMA=(RADGRID%NGPTOTMX-1)/ITHRMAX+1
+      I=1
+      DO WHILE( NRPROMA > IRPROMA )
+        I=I+1
+        NRPROMA=(RADGRID%NGPTOTMX-1)/(ITHRMAX*I)+1
+      ENDDO
+! Check if we have enough blocks to switch to a more optimal nrproma
+! i.e. more than 10 blocks per thread
+      IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
+      IF( IGPBLKSMX/ITHRMAX > 10 )THEN
+        NRPROMA=8
       ENDIF
+    ELSE
+      IRPROMABEG=NRPROMA+1
+      IRPROMAEND=IRPROMABEG+NRPROMA*5/100
+      IGPBLKSMX=(RADGRID%NGPTOTMX-1)/NRPROMA+1
+      NRPROMA=(RADGRID%NGPTOTMX-1)/IGPBLKSMX+1
+      DO JJ=IRPROMABEG,IRPROMAEND
+        IMX=(RADGRID%NGPTOTMX-1)/JJ+1
+        IPR=(RADGRID%NGPTOTMX-1)/IMX+1
+        IF (IMX < IGPBLKSMX) THEN
+          IGPBLKSMX=IMX
+          NRPROMA=IPR
+        ENDIF
+      ENDDO
     ENDIF
   ENDIF
 
 ENDIF              ! END OF LERADI BLOCK
+
+
+! Set-up for the linearized (TL/AD) longwave radiation
+
+IF (LERADLW2) THEN
+  
+! Default value of NPROMALW set to NPROMA
+
+  NPROMALW = NPROMA
+
+!  Adjust NPROMALW to optimise for memory usage and vector length
+!  Only do this if LOPTLWPR is true
+
+!mj  IF (LOPTLWPR .AND. LH2OCO2) THEN
+  IF (LOPTLWPR) THEN
+
+! First estimate based on number of suggested loops inside of LWAD
+
+    NPROMALW = NPROMA/NLOOPLW
+
+! Adjustment for optimal length    
+
+    IRPROMABEG=NPROMALW+1
+    IRPROMAEND=IRPROMABEG+NPROMALW*5/100
+    IGPBLKSMX=(NPROMA-1)/NPROMALW+1
+    NPROMALW=(NPROMA-1)/IGPBLKSMX+1
+    DO JJ=IRPROMABEG,IRPROMAEND
+      IMX=(NPROMA-1)/JJ+1
+      IPR=(NPROMA-1)/IMX+1
+      IF (IMX < IGPBLKSMX) THEN
+        IGPBLKSMX=IMX
+        NPROMALW=IPR
+      ENDIF
+    ENDDO
+  ENDIF
+
+! Length of the last loop inside of LWAD after NPROMALW optimization
+
+  NLASTLW = MOD(NPROMA,NPROMALW)
+
+! Number of optimzed loops 
+
+  NLOOPLWO = NPROMA/NPROMALW
+  IF (NLASTLW /= 0) THEN
+    NLOOPLWO = NLOOPLWO +1
+  ENDIF
+   
+ENDIF
 
 !      ----------------------------------------------------------------
 
 !*       4.    INITIALIZE RADIATION COEFFICIENTS.
 !              ----------------------------------
 
-RCDAY   = RDAY * RG / RCPD
 DIFF   = 1.66_JPRB
 R10E   = 0.4342945_JPRB
 
@@ -1350,6 +1412,7 @@ IF (LSRTM) THEN
   NTSW=14
   ISW =14
   CALL SRTM_INIT
+  CALL SUSRTAB
   CALL SUSRTAER
   CALL SUSRTCOP
   WRITE(UNIT=KULOUT,FMT='(''SRTM Configuration'',L8,3I4)')LSRTM,NTSW,ISW,JPGPT
@@ -1394,17 +1457,19 @@ CALL SUAERV ( KLEV  , PETAH,&
 !-- Overlap function (only used if NOVLP=4)
 CALL SUOVLP ( KLEV )
 
-!-- parameters for prognostic aerosols
-CALL SU_AERW
+!-- parameters for prognostic aerosols: now called from phys_ec/suphec.F90
+!IF (NACTAERO > 0) THEN
+!  CALL SU_AERW
+!ENDIF
 
 !      ----------------------------------------------------------------
 
 !*       7.    INITIALIZE SATELLITE GEOMETRICAL/RADIOMETRIC PARAMETERS
 !              -------------------------------------------------------
 
-IF (LEPHYS .AND. NMODE > 1) THEN
-  CALL SUSAT
-ENDIF
+!IF (LEPHYS .AND. NMODE > 1) THEN
+!  CALL SUSAT
+!ENDIF
 CALL GSTATS(1818,1)
 
 !      ----------------------------------------------------------------
@@ -1474,6 +1539,7 @@ IF (LEPHYS) THEN
 !  IF (LEPAERO) THEN
     ALLOCATE(TAUAER(NPROMA,NFLEVG,6,NGPBLKS))
     IF(LLP)WRITE(IU,9) 'TAUAER   ',SIZE(TAUAER   ),SHAPE(TAUAER   )
+    TAUAER = 0._JPRB
 
     NAERMAP=3
     ALLOCATE(RAERMAP(NPROMA,NAERMAP,NGPBLKS))
@@ -1534,6 +1600,11 @@ IF (LOUTPUT) THEN
    & ,'' NRPROMA = '',I5 &
    & )')&
    & NRADFR,NRADPFR,NRADPLA,NRINT, NRPROMA
+  WRITE(UNIT=KULOUT,FMT='('' NLOOPLWO= '',I5 &
+   & ,'' NPROMALW= '',I5 &
+   & ,'' NLASTLW = '',I5 &
+   & )')&
+   & NLOOPLWO,NPROMALW,NLASTLW
   WRITE(UNIT=KULOUT,FMT='('' LERADHS= '',L5 &
    & ,'' LRRTM = '',L5 &
    & ,'' LSRTM = '',L5 &
@@ -1578,9 +1649,9 @@ IF (LOUTPUT) THEN
    &)')&
    & LCCNL,LCCNO,RCCNLND,RCCNSEA,LEMODAL
   IF (NGHGRAD /= 0) THEN
-    WRITE(UNIT=KULOUT,FMT='('' NGHGRAD= '',I3 &
+    WRITE(UNIT=KULOUT,FMT='('' NGHGRAD= '',I3,'' LETRACGMS= '',L2 &
      &)')&
-     & NGHGRAD
+     & NGHGRAD,LETRACGMS
   ENDIF  
   IF (LHVOLCA) THEN
     WRITE(UNIT=KULOUT,FMT='('' HISTORY OF VOLCANIC AEROSOLS= '',L5)')LHVOLCA
@@ -1613,6 +1684,9 @@ IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' NMCICA= '',I2 &
    & )')&
    & NMCICA
+  WRITE(UNIT=KULOUT,FMT='('' LECSRAD= '',L5,'' NCSRADF= '',I1 &
+   & )')&
+   & LECSRAD,NCSRADF
 ENDIF
 
 !     ------------------------------------------------------------------

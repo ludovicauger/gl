@@ -1,6 +1,6 @@
 SUBROUTINE CUASCN2 &
  & ( KIDIA,  KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   PTSPHY,   PTEN,     PTENH,    PQENH,&
+ & LDRAIN1D,   PTSPHY,   PTEN,     PTENH,    PQENH,&
  & PGEO,     PGEOH,    PQEN,     PQSEN,&
  & PAP,      PAPH,&
  & PLGLAC,   PQPRCV,&
@@ -98,6 +98,7 @@ SUBROUTINE CUASCN2 &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Lopez       01-Oct-2005 Changed entrainment/detrainment 
 !        P.Lopez       19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!        A.Geer        01-Oct-2008 LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -120,7 +121,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENH(KLON,KLEV)
@@ -314,7 +315,7 @@ DO JK=KLEV-1,JKT2,-1
   ENDDO
 
   IK=JK
-  IF (LPHYLIN .OR. LDRAIN) THEN
+  IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=1
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&

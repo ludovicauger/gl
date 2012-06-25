@@ -916,7 +916,7 @@ Do iprof = 1, nprofiles
   !5.6 carbon dioxide transmittance based on RTIASI
   !-------------------------------------------------
   !
-  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+  If ( coef % nco2 > 0 ) Then
   Do level = 1, prof(1) % nlevels
     tr_sqrt(level) = Sqrt(tr(level))
 
@@ -980,7 +980,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+  If ( coef % nn2o > 0 ) Then
   Do level = 1, prof(1) % nlevels
     predictors_tl % n2o(1,level,iprof)= raytracing%pathsat(level,iprof)* n2or_tl(level)              + &
                     & raytracing_tl%pathsat(level,iprof)     * n2or(level) 
@@ -1041,7 +1041,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+  If ( coef % nco > 0 ) Then
   Do level = 1, prof(1) % nlevels
     predictors_tl % co(1,level,iprof)= raytracing%pathsat(level,iprof) * cor_tl(level)               + &
                     & raytracing_tl%pathsat(level,iprof)        * cor(level) 
@@ -1101,7 +1101,7 @@ Do iprof = 1, nprofiles
   !
 
 
-  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+  If ( coef % nch4 > 0 ) Then
    Do level = 1, prof(1) % nlevels
    predictors_tl % ch4(1,level,iprof)= raytracing%pathsat(level,iprof) * ch4r_tl(level)             + &
                     & raytracing_tl%pathsat(level,iprof)       * ch4r(level) 

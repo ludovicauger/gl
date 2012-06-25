@@ -83,6 +83,8 @@ IF(PRESENT(KFLDPTR)) THEN
 ELSE
   DO JN=1,DALD%NCPL2M(KM),2
     INM=DALD%NESM0(KM)+(JN-1)*2
+! use unroll to provoke vectorization of outer loop
+!cdir unroll=4
 !DIR$ IVDEP
 !OCL NOVREC
     DO JFLD=1,KFIELD

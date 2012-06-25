@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_refrac2dAD(K_NLEV,        &
+SUBROUTINE gpscalc_refrac2dAD(KLEV,        &
  & KHORIZ,     &
  & pres,       &
  & pres_hat, &
@@ -21,8 +21,8 @@ SUBROUTINE gpscalc_refrac2dAD(K_NLEV,        &
 !     ---------
 
 !     CALL gpscalc_refrac2dAD
-!     (K_NLEV,pres,pres_prime,P_TEMP,P_TEMP_HAT,P_Q,P_Q_HAT,P_REFRAC_HAT)  
-!     WHERE K_NLEV         = number of full model levels
+!     (KLEV,pres,pres_prime,P_TEMP,P_TEMP_HAT,P_Q,P_Q_HAT,P_REFRAC_HAT)  
+!     WHERE KLEV         = number of full model levels
 !           pres           = pressure on the full model levels
 !           pres_hat       = Adjoint pressure on the full model levels
 !           P_TEMP         = temperature on the full model levels
@@ -57,15 +57,15 @@ USE YOMCST, ONLY : rmv,   &
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV                 ! number of model levels
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV                 ! number of model levels
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(K_NLEV,KHORIZ)           ! pressure on model levels 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRES_HAT(K_NLEV,KHORIZ)       ! Adjoint pressure on model levels 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(K_NLEV,KHORIZ)         ! temperataure on model levels
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TEMP_HAT(K_NLEV,KHORIZ)     ! Adjoint temperataure on model levels 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(K_NLEV,KHORIZ)            ! specific humidity on model levels 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_Q_HAT(K_NLEV,KHORIZ)        ! Adjoint specific humidity values on model levels
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(K_NLEV,KHORIZ)   ! Adjoint refracivity values on model levels
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KLEV,KHORIZ)           ! pressure on model levels 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRES_HAT(KLEV,KHORIZ)       ! Adjoint pressure on model levels 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ)         ! temperataure on model levels
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TEMP_HAT(KLEV,KHORIZ)     ! Adjoint temperataure on model levels 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ)            ! specific humidity on model levels 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_Q_HAT(KLEV,KHORIZ)        ! Adjoint specific humidity values on model levels
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(KLEV,KHORIZ)   ! Adjoint refracivity values on model levels
 ! local variables
 
 REAL(KIND=JPRB), PARAMETER :: aval = 0.776_JPRB
@@ -89,7 +89,7 @@ Z_NWET_HAT = 0.0_JPRB
 
 DO j = KHORIZ,1,-1
 
-   DO i = K_NLEV,1,-1  
+   DO i = KLEV,1,-1  
 
 ! forward variables used in adjoint code 
 

@@ -99,7 +99,7 @@ CALL SETBUFRD(KOUT)
 
 !*          1.3         BUFR DEFINITION DONE
 
-WRITE(KOUT,'(''0BUFR SETUP'')')
+!WRITE(KOUT,'(''0BUFR SETUP'')')
 !*
 !-----------------------------------------------------------------------
 

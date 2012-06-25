@@ -28,6 +28,7 @@ INTERFACE
 #include "ctxinitdb.h"
 #include "ctxgetdb.h"
 #include "rlnkdb.h"
+#include "append_num.h"
 END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
@@ -46,18 +47,24 @@ logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
 logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLSSMI, LLRADAR
-logical :: LLaeolusL2Bp
+logical :: LLaeolusL2Bp, LLSCATT
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
+character(len=len(cdretr)+20) clhook
+INTEGER(KIND=JPIM) :: ilen_clhook
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
 INTEGER(KIND=JPIM) :: infotrace(10), iobstype, icodetype, isensor
 INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall, ipes
 INTEGER(KIND=JPIM) :: iset, itslot, ifailmsg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('GETDB',0,ZHOOK_HANDLE)
+ilen_clhook = len(clhook)
+IF (LHOOK) CALL APPEND_NUM(CLHOOK, 'GETDB:'//trim(cdretr), kversion, &
+                          &cdelim=',', kdoutlen=ilen_clhook)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),0,ZHOOK_HANDLE)
 
 ihandle = getactivedb()
 
@@ -87,7 +94,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! on NEC platforms the length on stderr cannot exceed 132 characters
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
-!  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+! write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
   write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
    & ODBMP_myproc, &
    & '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
@@ -167,18 +174,28 @@ LLtraj  = (NCONF ==   1)
 
 ihdr_min = 0
 ihdr_max = 0
+
 if (kinfolen >= 2 .and. lenretr >= 2) then
   if (cdretr(1:2) == 'A_') then ! Don't remember this ; something obsolete from the past ?
     ihdr_min = kinfo(1)
     ihdr_max = kinfo(2)
   endif
 endif
+
 if (kinfolen >= 2 .and. lenretr >= 8) then
   if (cdretr(1:8) == 'MATCHUP_') then
     ihdr_min = kinfo(1)
     ihdr_max = kinfo(2)
   endif
 endif
+
+if (kinfolen >= 2 .and. lenretr >= 11) then
+  if (cdretr(1:11) == 'MATCHUPSINK') then
+    ihdr_min = kinfo(1)
+    ihdr_max = kinfo(2)
+  endif
+endif
+
 if (kinfolen >= 2 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'MWAVE_') then
     ihdr_min = kinfo(1)
@@ -224,6 +241,7 @@ endif
 
 LLSATOB = (iobstype == NSATOB)
 LLSATEM = (iobstype == NSATEM)
+LLSCATT = (iobstype == NSCATT)
 if (LLSATEM) then
   LLRAD1C = (icodetype == NGTHRB)
   LLREO3  = (icodetype == NSTRO3)
@@ -250,7 +268,7 @@ ELSEIF (LLblack) then
 endif
 
 if (.not. LLskipthis) then
-  CALL ctxgetdb(ihandle, idctx, &
+  CALL ctxgetdb(ihandle, idctx, 'CTX'//CLHOOK(1:ilen_clhook), &
    & LLexecv,  iexecv, &
    & kset, ktslot, kpoolno, iobstype, icodetype, isensor, &
    & ihdr_min, ihdr_max, iall, ipes, &
@@ -341,7 +359,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   call flush(6)
 endif
 
-IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -350,7 +368,7 @@ CONTAINS
 SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HOPXX',0,ZHOOK_HANDLE)
 LLexecv(3:10) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sat_atovs'
@@ -367,14 +385,14 @@ else if (LLREO3) then
   LLexecv(9) = .TRUE.   ! for 'ak_reo3_body'
   LLexecv(10) = .TRUE.   ! for 'get_soe_reo3'
 endif
-IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
 
 SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:13) = .FALSE.
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',0,ZHOOK_HANDLE)
+LLexecv(3:14) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
   LLexecv(13) = .TRUE.   ! for 'satbody_screen_atovs'
@@ -392,23 +410,25 @@ else if (LLaeolusL2Bp) then
   LLexecv(10) = .TRUE.   ! for 'sathdr_screen_aeolus_auxmet'
   LLexecv(11) = .TRUE.   ! for 'sathdr_screen_aeolus_2b'
   LLexecv(12) = .TRUE.   ! for 'sathdr_screen_aeolus_sat'
-!  LLexecv(12) = .TRUE.   ! for 'sathdr_screen_aeolus_1b'
-!  LLexecv(13) = .TRUE.   ! for 'sathdr_screen_aeolus_hdr_cal'
+  LLexecv(14) = .TRUE.   ! for 'sathdr_screen_aeolus_1b'
+!  LLexecv(15) = .TRUE.   ! for 'sathdr_screen_aeolus_hdr_calib'
 endif
-IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
 
 SUBROUTINE preproc_black()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREPROC_BLACK',0,ZHOOK_HANDLE)
-LLexecv(3:4) = .FALSE. ! Deactivate views 3..4, except for ...
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_BLACK',0,ZHOOK_HANDLE)
+LLexecv(3:5) = .FALSE. ! Deactivate views 3..4, 5., except for ...
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.  ! ... 'black_atovs...'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.  ! ... 'black_satob...'
+else if (LLSCATT) then
+  LLexecv(5) = .TRUE.  ! ... 'black_scatt...'
 endif
-IF (LHOOK) CALL DR_HOOK('PREPROC_BLACK',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_BLACK',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_black
 
 
@@ -416,7 +436,7 @@ SUBROUTINE postproc_hopxx()
 implicit none
 logical :: LLabort,LLabort_reo3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('POSTPROC_HOPXX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_HOPXX',0,ZHOOK_HANDLE)
 if (LLRAD1C) then
   SATPRED => SATHDR
 endif
@@ -431,7 +451,7 @@ if (LLabort_reo3) THEN
    & 'ROBBODY & SATBODY lengths disagree (for reo3)', kversion)
 endif
 
-IF (LHOOK) CALL DR_HOOK('POSTPROC_HOPXX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hopxx
 
 SUBROUTINE postproc_hretr()
@@ -441,7 +461,7 @@ implicit none
 
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('POSTPROC_HRETR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_HRETR',0,ZHOOK_HANDLE)
 if (LLRAD1C) then
   SATPRED => SATHDR
 endif
@@ -450,17 +470,17 @@ LLabort = ( ( NROWS_ROBHDR /= NROWS_SATHDR .or.         &
            (LLRAD1C))
 if (LLabort) WRITE(NULERR,*) NROWS_ROBHDR, NROWS_SATHDR, NROWS_ROBODY, NROWS_SATBODY
 if (LLabort) CALL abortdb('GETDB(HRETR)','ROBHDR & SATHDR or ROBODY & SATBODY lengths disagree', kversion)
-IF (LHOOK) CALL DR_HOOK('POSTPROC_HRETR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hretr
 
 SUBROUTINE postproc_black()
 implicit none
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('POSTPROC_BLACK',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_BLACK',0,ZHOOK_HANDLE)
 LLabort = (ANY(LLexecv(3:4)) .and. NROWS_ROBHDR /= NROWS_SATHDR)
 if (LLabort) CALL abortdb('GETDB(BLACK)','ROBHDR & SATHDR lengths disagree', kversion)
-IF (LHOOK) CALL DR_HOOK('POSTPROC_BLACK',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_BLACK',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_black
 
 
@@ -473,7 +493,7 @@ CHARACTER (LEN = 9) ::  maxobsort
 logical LLsafe
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('POSTPROC_OBSORT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBSORT',0,ZHOOK_HANDLE)
 if (.not.L_canari) then
   maxobsort = 'OBSORT_'
 else
@@ -719,7 +739,7 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
   endif
 
 endif
-IF (LHOOK) CALL DR_HOOK('POSTPROC_OBSORT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBSORT',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_obsort
 
 
@@ -761,7 +781,7 @@ INTEGER(KIND=JPIM) :: IOBSTYP(ODBMP_nproc, ktslot, kobstype)
 INTEGER(KIND=JPIM) :: imyproc, inproc, jroc, jloop, jts, jot, i, icount
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('POSTPROC_OBS_BOXES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBS_BOXES',0,ZHOOK_HANDLE)
 imyproc = ODBMP_myproc
 inproc  = ODBMP_nproc
 
@@ -806,7 +826,7 @@ if (kinfolen >= size(IOBSTYP)) then
     enddo
   enddo
 endif
-IF (LHOOK) CALL DR_HOOK('POSTPROC_OBS_BOXES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_OBS_BOXES',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_obs_boxes
 
 
@@ -816,7 +836,7 @@ implicit none
 INTEGER(KIND=JPIM), intent(in) :: krows
 INTEGER(KIND=JPIM) :: i, j, iobstype, icodetype, iseqno_robsu, iseqno_satpred, icount
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('POSTPROC_MKGLOBSTAB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_MKGLOBSTAB',0,ZHOOK_HANDLE)
 if (associated(MLNKH2B)) then
   deallocate(MLNKH2B)
   nullify(MLNKH2B)
@@ -844,7 +864,7 @@ if (icount > 0) then
   write(0,*)"   Please check SQL's mkglobstab.sql & mkglobstab_atovs.sql for correct seqno-alignment"
   CALL abortdb('GETDB(POSTPROC_MKGLOBSTAB)',"ROBSU & SATPRED seqno's not aligned",icount)
 endif
-IF (LHOOK) CALL DR_HOOK('POSTPROC_MKGLOBSTAB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_MKGLOBSTAB',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_mkglobstab
 
 END SUBROUTINE getdb

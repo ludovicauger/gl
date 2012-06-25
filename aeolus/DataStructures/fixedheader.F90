@@ -48,6 +48,10 @@ module FixedHeader
   !   09-Jan-2008 J. de Kloe added check for missing_DateTime_KVT
   !                          in AsciiWrite_FH routine
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !   30-Sep-2008 J. de Kloe removed mission parameter from routine 
+  !                          Create_EE_CFI_Filename, since it was not used
+  !   07-Nov-2008 J. de Kloe remove outdated print routine and add handling
+  !                          for special start/end-of-mission datetime codes
   !
   !  #] 
   !  #[ Modules used
@@ -62,7 +66,9 @@ module FixedHeader
   USE EE_CFI_Datatypes, only: DateTimeType, &
                               InitDateTime, IncrementDateTime, &
                               TestDateTime, missing_DateTime_KVT, &
-                              DateTime2String, GetCurrentDateTime
+                              DateTime2String, GetCurrentDateTime, &
+                              DateTime_StartOfMission_XML, &
+                              DateTime_EndOfMission_XML
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: r8_
   USE LunManager, only: fileunit_stdout
@@ -234,12 +240,6 @@ module FixedHeader
   !       ----> Creation_Date   : tag(26)+DateTimeType(23)+endtag(28)
 
   !  #]
-  !  #[ interfaces for overloading functions
-  INTERFACE Print_FH
-     module procedure Print_FH_new
-     !module procedure Print_FH_old, Print_FH_new
-  END INTERFACE
-  !  #]
   !  #[ Module interface
 
   ! all is public except for:
@@ -280,39 +280,15 @@ contains
 
   end subroutine Init_FH
     !  #]
-  subroutine Print_FH_old(FH,prefix)
+  subroutine Print_FH(FH,error_flag,prefix)
     !  #[
-    TYPE(FH_type),              pointer    :: FH
-    character(len=*), optional, intent(in) :: prefix
+    TYPE(FH_type),    pointer     :: FH
+    integer,          intent(out) :: error_flag
+    character(len=*), intent(in)  :: prefix
 
-    ! local variable
-    character(len=256) :: tmp_prefix
-    integer            :: error_flag
+    call AsciiWrite_FH(FH,fileunit_stdout,prefix,error_flag)
 
-    tmp_prefix = "..."
-    IF (present(prefix)) tmp_prefix = prefix
-
-    call AsciiWrite_FH(FH,fileunit_stdout,tmp_prefix,error_flag)
-
-  end subroutine Print_FH_old
-    !  #]
-  subroutine Print_FH_new(FH,error_flag,prefix)
-    !  #[
-    TYPE(FH_type),              pointer     :: FH
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: prefix
-
-    ! local variable
-    character(len=256) :: tmp_prefix
-
-    error_flag = no_error
-
-    tmp_prefix = "..."
-    IF (present(prefix)) tmp_prefix = prefix
-
-    call AsciiWrite_FH(FH,fileunit_stdout,tmp_prefix,error_flag)
-
-  end subroutine Print_FH_new
+  end subroutine Print_FH
     !  #]
   subroutine AsciiWrite_FH(FH,fileunit,prefix,error_flag)
     !  #[
@@ -365,6 +341,10 @@ contains
     txt = FH%Validity_Period%Validity_Start
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
        txt = "[missing]"
+    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
+       txt = "[Start-of-Mission]"
+    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
+       txt = "[End-of-Mission]"
     ELSE 
        IF (len_trim(txt).eq.0) txt = "[empty]"
     END IF
@@ -374,6 +354,10 @@ contains
     txt = FH%Validity_Period%Validity_Stop
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
        txt = "[missing]"
+    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
+       txt = "[Start-of-Mission]"
+    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
+       txt = "[End-of-Mission]"
     ELSE 
        IF (len_trim(txt).eq.0) txt = "[empty]"
     END IF
@@ -420,7 +404,6 @@ contains
     return
 
   end subroutine AsciiWrite_FH
-
     !  #]
   subroutine Get_FH_from_xml_tree(xml_tree, path_in, FH, error_flag)
     !  #[
@@ -600,9 +583,11 @@ contains
     END IF
 
     ! test the validity if the provided datetimes
-    call TestDateTime(ValidityPeriodStart,error_flag)
+    call TestDateTime(ValidityPeriodStart,error_flag,&
+                      AllowMissionStartStop=.true.)
     IF (error_flag .ne. no_error) return
-    call TestDateTime(ValidityPeriodStop,error_flag)
+    call TestDateTime(ValidityPeriodStop,error_flag,&
+                      AllowMissionStartStop=.true.)
     IF (error_flag .ne. no_error) return
     
     IF (len_trim(file_description) .gt. maxlen_file_description) THEN
@@ -719,7 +704,7 @@ contains
     ! the filename is generated using several other FH fields
     ! therefore this field is filled last
     tmp_filename = &
-         Create_EE_CFI_Filename(FH%mission, FH%file_class, FH%file_type, &
+         Create_EE_CFI_Filename(FH%file_class, FH%file_type, &
                                 FH%file_version, ValidityPeriodStart, &
                                 ValidityPeriodStop)
 
@@ -744,7 +729,6 @@ contains
     return
 
   end subroutine Fill_FH_items
-
     !  #]
   subroutine Copy_FH_to_xml_tree(FH, path, xml_tree, error_flag)
     !  #[
@@ -787,15 +771,13 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine Copy_FH_to_xml_tree
-
     !  #]
   !---------------------------------
   ! private routine for this module
-  function Create_EE_CFI_Filename(mission,file_class,file_type,file_version,&
+  function Create_EE_CFI_Filename(file_class,file_type,file_version,&
                     DateTimeStart, DateTimeStop) result(aux_filename)
     !  #[
 
-    character(len=*)   :: mission       ! input
     character(len=*)   :: file_class    ! input
     character(len=*)   :: file_type     ! input
     integer            :: file_version  ! input
@@ -843,7 +825,6 @@ contains
          trim(file_version_str)
 
   end function Create_EE_CFI_Filename
-
     !  #]
   !---------------------------------
 end module FixedHeader

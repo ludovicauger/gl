@@ -109,7 +109,7 @@
       REAL(KIND=JPRB)    :: Z1,Z2,Z3,ZW1,ZW2,ZSUM
 
 
-#include "sublayer.intfb.h"
+#include "sublayer.h"
 !-----------------------------------------------------------------------
       IF (LHOOK) CALL DR_HOOK('LAYERAVG',0,ZHOOK_HANDLE)
 

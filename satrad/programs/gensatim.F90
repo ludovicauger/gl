@@ -21,6 +21,8 @@ PROGRAM gensatim
 ! Modifications for use with offline script
 !   Added new arrays for extra gases
 !               P. Lopez        Sept 2006
+! Modifications: adaptation to rttov-9
+!               C. Peubey       Oct 2008
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
 
@@ -129,6 +131,7 @@ INTEGER(KIND=JPIM) :: ichan, irec, nrec, icol, ili, ncol, nli
 INTEGER(KIND=JPIM) :: ilon, ilat, istart, istop, istep
 INTEGER(KIND=JPIM) :: ifile, ivar, igl
 INTEGER(KIND=JPIM) :: inproc,imyproc
+INTEGER(KIND=JPIM) :: num_fail = 0             
 INTEGER(KIND=JPIM) :: Mode = 0                 ! Image type: Full or quadrant
                                                ! 0 => full
                                                ! 1 => Upper left quadrant
@@ -155,6 +158,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: GRIB_Channel_List(:) ! Cloud use flag
 LOGICAL :: LCloud = .TRUE.
 LOGICAL :: LInterp = .TRUE.   ! vertical interpolation in RTTOV
 LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
+LOGICAL, DIMENSION(4) :: Lltracer       !needed for calling rttov_ec only
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
 
@@ -177,6 +181,8 @@ vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 
 ! Switch off Dr Hook for offline version
 LHOOK=.FALSE.
+
+Lltracer(:)=.FALSE.
 
 WRITE(6,*) 'Running gensatim'
 READ(5,nml=Inputs)
@@ -640,9 +646,14 @@ irec_loop : DO irec = istart, istop, istep
       CALL rttov_ec                                                   &
         (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
          zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
-	 zangsa,zlat,zorog,LCloud,LInterp,ztb,zrad,ztbcld,zradcld,    &
+	 zangsa,zlat,zorog,LCloud,LInterp,Lltracer,ztb,zrad,ztbcld,zradcld,    &
          zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
          zobs,zvarout)
+
+      IF (ifail(1,1) == 2) THEN
+        num_fail = num_fail+1
+        IF (num_fail > 100) STOP 'more than 100 fatal errors in rttov_ec call'  
+      ENDIF
 
       DO i = 1, iatm
         SELECT CASE(Image_Type)
@@ -671,7 +682,7 @@ IF (iatm /= 0) THEN
   CALL rttov_ec                                                   &
     (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
      zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
-     zangsa,zlat,zorog,LCloud,LInterp,ztb,zrad,ztbcld,zradcld,    &
+     zangsa,zlat,zorog,LCloud,LInterp,Lltracer,ztb,zrad,ztbcld,zradcld,    &
      zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
      zobs,zvarout)
 	 

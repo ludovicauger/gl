@@ -159,7 +159,7 @@ IF ( LSOLV ) THEN
   ENDDO
   LLDHMT = .FALSE.
   CALL ACSOLW (1,KNBPT,KPROMA,PSD_VV(1,YSD_VV%YARG%MP),PSD_VV(1,YSD_VV%YD2%MP), &
-   & PSD_VF(1,YSD_VF%YITM%MP),ZIVEG,PSD_VV(1,YSD_VV%YSAB%MP),LLDHMT, &
+   & PSD_VF(1,YSD_VF%YLSM%MP),ZIVEG,PSD_VV(1,YSD_VV%YSAB%MP),LLDHMT, &
    & ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT,'ACSOLW ')  
 ENDIF
 
@@ -194,7 +194,7 @@ DO JROF = 1 , KNBPT
   ZV10M  = 0.0_JPRB
 
 ! analyse de surface ou rappel vers la climatologie, sur terre
-  IF (PSD_VF(JROF,YSD_VF%YITM%MP) > 0.5_JPRB.AND.(LAEICS.OR.RCLIMCA > 0.0_JPRB)) THEN
+  IF (PSD_VF(JROF,YSD_VF%YLSM%MP) > 0.5_JPRB.AND.(LAEICS.OR.RCLIMCA > 0.0_JPRB)) THEN
 ! analyse de surface
     IF ( LAEICS ) THEN
 
@@ -481,7 +481,7 @@ DO JROF = 1 , KNBPT
 
 !*   2.5  Rappel de SST, sur mer
 
-  ELSEIF ( PSD_VF(JROF,YSD_VF%YITM%MP) <= 0.5_JPRB .AND. &
+  ELSEIF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB .AND. &
      & RCLISST /= 0.0_JPRB          .AND. LCLIM ) THEN  
     PSP_RR(JROF,YSP_RR%YT%MP0) = (1.0_JPRB-RCLISST)*PSP_RR(JROF,YSP_RR%YT%MP0) &
      & +        RCLISST *PSP_CI(JROF,YSP_CI%YCI(8)%MP0)  
@@ -491,7 +491,7 @@ DO JROF = 1 , KNBPT
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise
 
-  IF ( PSD_VF(JROF,YSD_VF%YITM%MP) <= 0.5_JPRB ) THEN
+  IF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB ) THEN
     IF ( PSP_RR(JROF,YSP_RR%YT%MP0) <= TMERGL ) THEN
       PSD_VF(JROF,YSD_VF%YALBF%MP)  = SALBB
       PSD_VF(JROF,YSD_VF%YEMISF%MP) = SEMIB

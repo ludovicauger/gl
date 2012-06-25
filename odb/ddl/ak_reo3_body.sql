@@ -11,7 +11,8 @@ CREATE VIEW ak_reo3_body AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
          nak,                          // r/o
          pak[1:$mx_ak],                // r/o
-         wak[1:$mx_ak]                 // r/o
+         wak[1:$mx_ak],                // r/o
+         apak[1:$mx_ak]                // r/o
     FROM timeslot_index, index, hdr, sat, reo3, reo3_body
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND kset = $kset

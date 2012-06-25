@@ -75,12 +75,18 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 !     G. Radnoti     : 06-11-28 for model errors: increment as dummy
 !     E. Holm        : 07-06-04 Remove zeroing and tapering off of increments
 !                               at model top
+!     E. Holm        : 08-06-09 For conserving interpolation, calculate
+!                               global gridpoint ps on each processor
+!                               in GRID_PSGLOBAL.
+!     E. Holm        : 09-06-23 Add back scaling down of model top increments (NLEV_REDINC>0)
+!     E. Holm        : 08-11-12 Add background reading (for symtransin) and
+!                               clean GEMS contributions 
 !     B. Chapnik     : 22-Sep-2008 Introduction of LELAM case
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LSPRT    ,LCANARI  ,LELAM   , NINTERPINCR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NPROMA   ,NGPBLKS   ,&
@@ -89,16 +95,17 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP
 USE YOMPHY   , ONLY : LREASUR  ,LCONDWT
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YO3, YI, YL, YR, YS, JPAERO, NACTAERO
-USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
-USE YOMMP    , ONLY : NPSP
+USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT   ,NGPTOTG
+USE YOMMP    , ONLY : NPSP, MYSETV, NPTRLL
 USE YOMCMA   , ONLY : NRESUPD  
 USE YOMVAR   , ONLY : NUPTRA   ,L3DFGAT
-USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3
+USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, REDINC, NLEV_REDINC
 USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBAERLG, NGRBGHG, NGRBGRG, &
       & NGRBAERMR01, NGRBAERMR02, NGRBAERMR03, NGRBAERMR04, NGRBAERMR05, NGRBAERMR06, &
       & NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, NGRBAERMR10, NGRBAERMR11, NGRBAERMR12, &
       & NGRBAERMR13, NGRBAERMR14
-USE YOM_GRID_BICONSERV , ONLY : SPSP_G_B
+USE YOMSP_PTRS,ONLY : MSPTR_T,  MSPTR_SP
+USE YOM_GRID_BICONSERV , ONLY : RGPPRS_HR, RGPPRS_LR
 USE YOMGC    , ONLY : GELAT
 USE YOMCST   , ONLY : RPI
 USE GRIDPOINT_FIELDS_MIX
@@ -110,29 +117,28 @@ IMPLICIT NONE
 TYPE(GRIDPOINT_FIELD), OPTIONAL, INTENT(INOUT) :: YDGRID_INCR
 TYPE(SPECTRAL_FIELD),  OPTIONAL, INTENT(INOUT) :: YDSPEC_INCR
 
-REAL(KIND=JPRB) :: ZPA3(NFLSUR,NSPEC2,NS3D)
-REAL(KIND=JPRB) :: ZPA2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZPA35(NFLSUR,NSPEC2,NS3D), ZPA25(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZPA37(NFLSUR,NSPEC2,NS3D), ZPA27(NSPEC2,NS2D)
 REAL(KIND=JPRB) :: ZFTDAT(NSPEC2)
-REAL(KIND=JPRB) :: ZGFL(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
+REAL(KIND=JPRB) :: ZGFL5(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
+REAL(KIND=JPRB) :: ZGFL7(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
 REAL(KIND=JPRB) :: ZAERO(NPROMA,NFLEVG,NACTAERO,NGPBLKS)
 REAL(KIND=JPRB) :: ZTAERINC(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZTAER(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZAEROFR(NPROMA,NFLEVG,NACTAERO,NGPBLKS)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSTOLD(:,:), ZSPSPOLD(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZAPA3(:,:,:), ZAPA2(:,:), ZAGFL(:,:,:,:)
 
 INTEGER(KIND=JPIM) ::  ILEVI, JJLEV, JLEV, JSTGLO, ICEND, IBL, JAER, JL, JK
-INTEGER(KIND=JPIM) :: JGFL
+INTEGER(KIND=JPIM) :: JGFL, ILEVO, ILEVG
 INTEGER(KIND=JPIM), DIMENSION(JPAERO) :: IGRBAER
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:)
-REAL(KIND=JPRB) :: ZCONV 
+REAL(KIND=JPRB) :: ZLATAERO
 LOGICAL :: LLAER_ZERO_INC
-INTEGER(KIND=JPIM) ::  JLAT
+INTEGER(KIND=JPIM) ::  JLAT, ILEV0
 
 LOGICAL :: LLCOR,  LLREASUR, LLSPRT
 INTEGER(KIND=JPIM) :: INREQIN(YGFL%NUMFLDS)
@@ -140,7 +146,9 @@ REAL(KIND=JPRB) :: ZPREF, ZPTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "esperee.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 #include "gpnorm3.intfb.h"
+#include "grid_psglobal.intfb.h"
 #include "specrt.intfb.h"
 #include "speree.intfb.h"
 #include "spnorm.intfb.h"
@@ -155,31 +163,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RDFPINC',0,ZHOOK_HANDLE)
 LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
-! BEN
-LLAER_ZERO_INC = .FALSE. ! Set to true to zero out increments above 60 degrees
-
-ALLOCATE (ZLATM(NGPTOT))
-ZCONV= 180._JPRB/RPI ! conversion from radians to degrees
-DO JLAT=1,NGPTOT
-  ZLATM(JLAT)=GELAT(JLAT)*ZCONV 
-!  WRITE(NULOUT,*) 'BEN, latitudes', ZLATM(JLAT)
-ENDDO
-
-! BEN - array of aerosol gribcodes
-IGRBAER(:) = (/NGRBAERMR01, NGRBAERMR02, NGRBAERMR03, NGRBAERMR04, &
- & NGRBAERMR05, NGRBAERMR06, NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, &
- & NGRBAERMR10, NGRBAERMR11, NGRBAERMR12, NGRBAERMR13, NGRBAERMR14, NGRBAERLG/)
 
 !*    1.    OLD SPECTRAL ARRAY (FG-HR)
 !           --------------------------
 
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES FG'
 CALL SPNORM(0)
-DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LGP) THEN
-    CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-  ENDIF
-ENDDO
+CALL GPNORM_GFL
 
 IF(LLCOR) THEN
 
@@ -215,25 +205,18 @@ LSPRT=.FALSE.
 
 IF (NUPTRA>0) THEN
 
-!*    1.3   IF LJB_NONLINEAR_CVHUM, SAVE SPECTRAL FG-HR OF 
-!*          TEMPERATURE AND SURFACE PRESSURE FOR INVERTING
-!*          Q CONTROL VARIABLE NONLINEARLY
+!*    1.3   Save FG-HR
 
-  IF (LJB_NONLINEAR_CVHUM) THEN
-    ALLOCATE(ZSTOLD(NFLEVL,NSPEC2))
-    ALLOCATE(ZSPSPOLD(NSPEC2))
-    ZSTOLD(:,:)=SPT(:,:)
-    ZSPSPOLD(:)=SPSP(:)
-  ENDIF
-
-!*    1.4   Save FG-HR
-  ZPA3(:,:,:)=SPA3(:,:,:)
-  IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)
-  IF (NINTERPINCR==3) THEN
-    IF (.NOT.ALLOCATED(SPSP_G_B)) ALLOCATE(SPSP_G_B(NSPEC2))
-    IF (NPSP == 1) SPSP_G_B(:)  =SPSP(:)
-  ENDIF
+  ZPA35(:,:,:)=SPA3(:,:,:)
+  IF(NPSP == 1) ZPA25(:,:)=SPA2(:,:)
   
+!*    1.4   FOR CONSERVING INTERPOLATION, CREATE GLOBAL
+!*          GRIDPOINT FG-HR SURFACE PRESSURE ON EACH PROCESSOR.
+
+  IF (NINTERPINCR==3) THEN
+    IF (.NOT.ALLOCATED(RGPPRS_HR)) ALLOCATE(RGPPRS_HR(NGPTOTG))
+    CALL GRID_PSGLOBAL(ZPA25(1,MSPTR_SP))
+  ENDIF
 
 !*    1.5   SAVE GRID-POINT GFL (FG-HR)
 
@@ -242,43 +225,42 @@ IF (NUPTRA>0) THEN
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         IBL=(JSTGLO-1)/NPROMA+1
-        ZGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)=&
+        ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)=&
          & GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) 
       ENDDO
     ENDIF
   ENDDO
 
-! BEN - Save aerosol mixing ratios and fractions separately
+!*    1.6 SAVE AEROSOL MIXING RATIOS/FRACTIONS SEPARATELY
+
   IF(NACTAERO > 0) THEN
-    ZAERO(:,:,:,:) = 0.0_JPRB
+    IGRBAER(:) = (/NGRBAERMR01, NGRBAERMR02, NGRBAERMR03, NGRBAERMR04, &
+    & NGRBAERMR05, NGRBAERMR06, NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, &
+    & NGRBAERMR10, NGRBAERMR11, NGRBAERMR12, NGRBAERMR13, NGRBAERMR14, &
+    & NGRBAERLG/)
+    ZAERO  (:,:,:,:) = 0.0_JPRB
+    ZTAER  (:,:,:)   = 0.0_JPRB
+    ZAEROFR(:,:,:,:) = 0.0_JPRB
     DO JGFL=1,YGFL%NUMFLDS
       DO JAER=1,NACTAERO
         IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == IGRBAER(JAER) ) THEN
           DO JSTGLO=1,NGPTOT,NPROMA
             ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             IBL=(JSTGLO-1)/NPROMA+1
-            ZAERO(1:ICEND,1:NFLEVG,JAER,IBL) = ZGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+            ZAERO(1:ICEND,1:NFLEVG,JAER,IBL) = &
+                               &  ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+            ZTAER(1:ICEND,1:NFLEVG,IBL) = ZTAER(1:ICEND,1:NFLEVG,IBL) &
+                               & +ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
           ENDDO
         ENDIF
       ENDDO
     ENDDO
-    ZTAER(:,:,:) = 0.0_JPRB
     DO JAER=1,NACTAERO
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         IBL=(JSTGLO-1)/NPROMA+1
-        ZTAER(1:ICEND,1:NFLEVG,IBL) =  ZTAER(1:ICEND,1:NFLEVG,IBL) &
-         &                                   + ZAERO(1:ICEND,1:NFLEVG,JAER,IBL)
-      ENDDO
-    ENDDO
-
-    ZAEROFR(:,:,:,:) = 0.0_JPRB
-    DO JAER=1,NACTAERO
-      DO JSTGLO=1,NGPTOT,NPROMA
-        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,ICEND 
-          DO JK=1,NFLEVG
+        DO JK=1,NFLEVG
+          DO JL=1,ICEND
             IF(ZTAER(JL,JK,IBL) > 0.0_JPRB ) THEN
               ZAEROFR(JL,JK,JAER,IBL) = ZAERO(JL,JK,JAER,IBL)/ZTAER(JL,JK,IBL)
             ENDIF
@@ -288,23 +270,56 @@ IF (NUPTRA>0) THEN
     ENDDO
   ENDIF
 
-!*    2.    READ LOW RES INCREMENT
-!           ----------------------
+!*    2.    READ HIGH RES BACKGROUND (for symtransin)
+!           ------------------------
 
-!*    2.0   We're only going to read upper-air fields, LR-INC.
-!           Not cloud fields.
-! BEN - increments in aerosol mixing ratio are all zero except for total aerosol mixing ratio 
-
+! Surface fields not needed and not read
   LLREASUR=LREASUR
   LREASUR=.FALSE.
+  IF(LECMWF) THEN
+    DO JGFL=1,YGFL%NUMFLDS
+!     Add needed gridpoint fields here
+      IF(YGFLC(JGFL)%LGP) THEN
+        INREQIN(JGFL)=YGFLC(JGFL)%NREQIN
+        IF( YGFLC(JGFL)%IGRBCODE == NGRBQ  .OR. &
+          & YGFLC(JGFL)%IGRBCODE == NGRBO3 ) THEN
+          YGFLC(JGFL)%NREQIN=1
+        ELSE
+          YGFLC(JGFL)%NREQIN=0
+        ENDIF
+      ENDIF
+    ENDDO
+    CALL SUINIF(12)
+    ZPA37(:,:,:)=SPA3(:,:,:)
+    IF (NPSP == 1) ZPA27(:,:)=SPA2(:,:)
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP) THEN
+        DO JSTGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          ZGFL7(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)=&
+           & GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) 
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF   
+
+
+!*    3.    READ LOW RES INCREMENT
+!           ----------------------
+
+!*    3.1   We're only going to read upper-air fields, LR-INC.
+!           Not cloud fields. Only total aerosol mixing ratio.
+
   IF (.NOT. LCONDWT .OR. .NOT. LCANARI .OR. L3DFGAT) THEN
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LGP) THEN
         INREQIN(JGFL)=YGFLC(JGFL)%NREQIN
-        IF (YGFLC(JGFL)%IGRBCODE == NGRBQ .OR. YGFLC(JGFL)%IGRBCODE == NGRBO3 .OR. &
+        IF (   YGFLC(JGFL)%IGRBCODE == NGRBQ       .OR. &
+         &     YGFLC(JGFL)%IGRBCODE == NGRBO3      .OR. &
          & ANY(YGFLC(JGFL)%IGRBCODE == NGRBGHG(:)) .OR. &
          & ANY(YGFLC(JGFL)%IGRBCODE == NGRBGRG(:)) .OR. &
-         & YGFLC(JGFL)%IGRBCODE == NGRBAERLG & 
+         &     YGFLC(JGFL)%IGRBCODE == NGRBAERLG        &
          &   ) THEN
           YGFLC(JGFL)%NREQIN=1
         ELSE
@@ -314,7 +329,9 @@ IF (NUPTRA>0) THEN
     ENDDO
   ENDIF
 
-!*    2.2   READ ARPEGE OR GRIB DATA (INCR. IF LECMWF=.T., AN IF LECMWF=.F.), T not RT.
+!*    3.2   READ ARPEGE OR GRIB DATA (INCR. IF LECMWF=.T., AN IF LECMWF=.F.), 
+!           T not RT.
+
   IF (PRESENT(YDSPEC_INCR) .AND. .NOT. PRESENT(YDGRID_INCR)) &
   &  CALL ABOR1('RDFPINC:PRESENT(YDSPEC_INCR) .AND. .NOT. PRESENT(YDGRID_INCR)')
   IF (PRESENT(YDGRID_INCR) .AND. .NOT. PRESENT(YDSPEC_INCR)) &
@@ -330,10 +347,12 @@ IF (NUPTRA>0) THEN
     IF (LLSPRT) CALL SPECRT(1)
   ELSE
     CALL SUINIF(7)
+    IF (ALLOCATED(RGPPRS_HR)) DEALLOCATE(RGPPRS_HR)
+    IF (ALLOCATED(RGPPRS_LR)) DEALLOCATE(RGPPRS_LR)
   ENDIF
   IF(.NOT.LECMWF) THEN
 
-!*    2.3   SAVE ARPEGE LOW RES ANALYSIS
+!*    3.3   SAVE ARPEGE LOW RES ANALYSIS
 
     ALLOCATE(ZAPA3(NFLSUR,NSPEC2,NS3D))
     ALLOCATE(ZAPA2(NSPEC2,NS2D))
@@ -349,11 +368,11 @@ IF (NUPTRA>0) THEN
       ENDIF
     ENDDO
 
-!*    2.4   READ ARPEGE LOW RES BACKROUND
+!*    3.4   READ ARPEGE LOW RES BACKROUND
 
     CALL SUINIF(6)
 
-!*    2.5   COMPUTE LOW RES INCREMENT
+!*    3.5   COMPUTE LOW RES INCREMENT
 
     SPA3(:,:,:) = ZAPA3(:,:,:) - SPA3(:,:,:)
     IF (NPSP == 1) SPA2(:,:) = ZAPA2(:,:) - SPA2(:,:)
@@ -376,6 +395,71 @@ IF (NUPTRA>0) THEN
     
   ENDIF
 
+!*    3.6   SPECIAL PRE-PROCESSING OF INCREMENTS
+
+!     3.6.1  Scale down increments near model top before adding to FG-HR  
+
+  IF(LECMWF.AND.NLEV_REDINC > 0 ) THEN
+    ILEV0=NPTRLL(MYSETV) - 1
+    DO JLEV=1,NFLEVL
+      ILEVG=ILEV0+JLEV
+      IF(ILEVG <= NLEV_REDINC) THEN
+        SPA3(JLEV,:,:)=SPA3(JLEV,:,:)*REDINC(ILEVG)
+      ENDIF
+    ENDDO
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP) THEN
+        DO JSTGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JLEV=1,NLEV_REDINC
+            GFL(1:ICEND,JLEV,YGFLC(JGFL)%MP,IBL)= &
+             & GFL(1:ICEND,JLEV,YGFLC(JGFL)%MP,IBL)*REDINC(JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+
+!     3.6.2 Zero GEMS ozone (GO3) increments in the top 5 model levels
+
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == 210203) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        GFL(1:ICEND,1:5,YGFLC(JGFL)%MP,IBL)= 0.0_JPRB
+      ENDDO
+    ENDIF
+  ENDDO
+
+!     3.6.3 Save increments in total aerosol mixing ratio to a specific array
+!           Optionally zero out total aerosol increments above ZLATAERO
+
+  LLAER_ZERO_INC = .FALSE. ! Set to true to zero out increments above ZLATAERO
+  ZLATAERO= 60._JPRB*RPI/180._JPRB ! 60 degrees
+  ZTAERINC(:,:,:) = 0.0_JPRB
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == NGRBAERLG) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        IF(LLAER_ZERO_INC) THEN
+          DO JL=1,ICEND
+            JLAT=JSTGLO - 1 + JL
+            IF(ABS(GELAT(JLAT)) > ZLATAERO) THEN
+             GFL(JL,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+            ENDIF
+          ENDDO
+        ENDIF
+        ZTAERINC(1:ICEND,1:NFLEVG,IBL)= &
+           & GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+      ENDDO
+    ENDIF
+  ENDDO
+
+!*    3.7   NORMS
+
   WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES INC'
   CALL SPNORM(0)
   DO JGFL=1,YGFL%NUMFLDS
@@ -384,57 +468,16 @@ IF (NUPTRA>0) THEN
     ENDIF
   ENDDO
 
-!*    3.    ADD LOW RES INCR AND HIGH RES FG
+!*    4.    ADD LOW RES INCR AND HIGH RES FG
 !           --------------------------------
 
-  IF(LECMWF ) THEN
 
-!antje: Zero GEMS ozone (GO3) increments in the top 5 model levels
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == 210203) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IBL=(JSTGLO-1)/NPROMA+1
-          DO JLEV=1,5
-            GFL(1:ICEND,JLEV,YGFLC(JGFL)%MP,IBL)= 0.0_JPRB
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-
-  ENDIF
-
-!*    3.1   Add INC-LR to FG-HR
+!*    4.1   Add INC-LR to FG-HR
 !*          For humidity, use nonlinear inversion of the
 !*          control variable
 
-  SPA3(:,:,:) = SPA3(:,:,:) + ZPA3(:,:,:)
-  IF (NPSP == 1) SPA2(:,:) = SPA2(:,:) + ZPA2(:,:)
-
-! BEN - save increments in total aerosol mixing ratio to a specific array
-  ZTAERINC(:,:,:) = 0.0_JPRB
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == NGRBAERLG) THEN
-      DO JSTGLO=1,NGPTOT,NPROMA
-        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-
-! BEN - If flag LLAER_ZERO_INC is set to true, zero out tot aerosol increments above 60 degrees 
-          IF(LLAER_ZERO_INC) THEN
-            DO JL=1,ICEND
-              JLAT=JSTGLO - 1 + JL
-              IF(ABS(ZLATM(JLAT)) > 60.0_JPRB) THEN
-               GFL(JL,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-!   WRITE(NULOUT,*) 'BEN, lat, increment', ZLATM(JLAT), GFL(JL,1:NFLEVG,YGFLC(JGFL)%MP,IBL) 
-              ENDIF
-            ENDDO
-          ENDIF
-
-         ZTAERINC(1:ICEND,1:NFLEVG,IBL)= GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
-
-      ENDDO
-    ENDIF
-  ENDDO
+  SPA3(:,:,:) = SPA3(:,:,:) + ZPA35(:,:,:)
+  IF (NPSP == 1) SPA2(:,:) = SPA2(:,:) + ZPA25(:,:)
 
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP) THEN
@@ -442,24 +485,16 @@ IF (NUPTRA>0) THEN
         DO JSTGLO=1,NGPTOT,NPROMA
           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           IBL=(JSTGLO-1)/NPROMA+1
-          GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)= &
-           & GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)+&
-           & ZGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)  
-! BEN - Zero out negative concentrations
+          GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) =  &
+             &    GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)&
+             & +ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
           IF(YGFLC(JGFL)%IGRBCODE == NGRBAERLG) THEN
-            DO JK=1,NFLEVG
-              DO JL=1,ICEND
-                IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-              ENDDO
-            ENDDO
+            GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+               & MAX(0.0_JPRB, GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL))
           ENDIF
-! Antje - Remove negative GRG concentrations
           IF(ANY(YGFLC(JGFL)%IGRBCODE == NGRBGRG(:))) THEN
-            DO JK=1,NFLEVG
-              DO JL=1,ICEND
-                IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 1.e-14_JPRB
-              ENDDO
-            ENDDO
+            GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+               & MAX(1.E-14_JPRB, GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL))
           ENDIF
         ENDDO
       ELSE
@@ -467,56 +502,53 @@ IF (NUPTRA>0) THEN
           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           IBL=(JSTGLO-1)/NPROMA+1
           GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)= &
-           & ZGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)  
+             & ZGFL5(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
         ENDDO
       ENDIF
     ENDIF
   ENDDO
 
-!BEN - Redistribute increments in total aerosol mixing ratio into increment in aerosol
-!      mixing ratio according to ZAEROFR saved earlier
-!BEN - do not add increments in hydrophobic organic matter - commented out
+!*    4.2   SPECIAL POST-PROCESSING OF ANALYSIS
+
+!     4.2.1 Redistribute increments in total aerosol mixing ratio into increment
+!           in aerosol mixing ratio according to ZAEROFR saved earlier.
+
   DO JGFL=1,YGFL%NUMFLDS
     DO JAER=1,NACTAERO
       IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == IGRBAER(JAER)) THEN
-!        IF(YGFLC(JGFL)%IGRBCODE .NE. 210008 ) THEN 
-          DO JSTGLO=1,NGPTOT,NPROMA
-           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-           IBL=(JSTGLO-1)/NPROMA+1
-           GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) =   &
-            &                GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) +&
-            &                ZAEROFR(1:ICEND,1:NFLEVG,JAER,IBL)*ZTAERINC(1:ICEND,1:NFLEVG,IBL)
-! BEN - Zero out negative concentrations
-           DO JK=1,NFLEVG
-             DO JL=1,ICEND
-               IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-             ENDDO
-           ENDDO
+        DO JSTGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+            &      GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) &
+            & +ZAEROFR(1:ICEND,1:NFLEVG,JAER,IBL)*ZTAERINC(1:ICEND,1:NFLEVG,IBL)
+          GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+            & MAX(0.0_JPRB, GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL))
         ENDDO
-!       ENDIF
       ENDIF
     ENDDO
   ENDDO
 
-  IF (YQ%LGP) THEN
+!     4.2.2 Nonlinear inverse transform of humidity (and optionally ozone)
 
+  IF (YQ%LGP) THEN
     IF (LJB_NONLINEAR_CVHUM .OR. LJB_NONLINEAR_CVO3) THEN
       WRITE(NULOUT,*) ' RDFPINC: NORMS BEFORE NONLINEAR CVHUM/O3'
       CALL SPNORM(0)
-      DO JGFL=1,YGFL%NUMFLDS
-        IF(YGFLC(JGFL)%LGP) THEN
-          CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-        ENDIF
-      ENDDO
-      CALL SYMTRANSIN(ZSTOLD,ZGFL,ZSPSPOLD)
-      DEALLOCATE(ZSTOLD)
-      DEALLOCATE(ZSPSPOLD)
+      CALL GPNORM_GFL
+      IF (.NOT. LECMWF) THEN
+!       MF need to provide HR BG here, for now use FG
+        ZPA37(:,:,MSPTR_T)=ZPA35(:,:,MSPTR_T)
+        ZPA27(:, MSPTR_SP)=ZPA25(:, MSPTR_SP)
+        ZGFL7(:,:,:,:)=ZGFL5(:,:,:,:)
+      ENDIF
+      CALL SYMTRANSIN(ZPA35(1,1,MSPTR_T),ZGFL5,ZPA25(1,MSPTR_SP),&
+                     &ZPA37(1,1,MSPTR_T),ZGFL7,ZPA27(1,MSPTR_SP))
     ENDIF
   ENDIF
 
-!*    3.9   End of LR-INC read. Re-set temporary switches.
+!*    4.3   End of LR-INC read. Re-set temporary switches.
 
-  LREASUR=LLREASUR
   IF (.NOT. LCONDWT .OR. .NOT. LCANARI .OR. L3DFGAT) THEN
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LGP) THEN
@@ -524,11 +556,12 @@ IF (NUPTRA>0) THEN
       ENDIF
     ENDDO
   ENDIF
+  LREASUR=LLREASUR
 
 ENDIF   ! NUPTRA
 
 !     ------------------------------------------------------------------
-!*    4.    Adjust Grid-Point specific humidity if LGPQ
+!*    5.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
 
@@ -537,7 +570,7 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
     CALL SUGPQLIM
   ELSE
 
-  !*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
+  !*    5.1   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
   !*          ZSQREF CONTAINS NOW THE CORRECTION TERM
   !*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
 
@@ -575,7 +608,7 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
         JJLEV = MIN(JLEV, ILEVI+1)
         ZZSQOLD(:)=ZSQOLD(JJLEV,:)
 
-  !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
+  !*    5.2   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
         
         IF (.NOT. LELAM) THEN
         CALL SUSPQLIM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
@@ -595,7 +628,7 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
   ENDIF
 ENDIF
 
-!*    4.4   Convert to RT from T, if necessary.
+!*    5.3   Convert to RT from T, if necessary.
 
 LSPRT = LLSPRT
 IF (LSPRT) THEN
@@ -603,18 +636,12 @@ IF (LSPRT) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*    7.    Finished
+!*    6.    Finished
 !           --------
 
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES AN'
 CALL SPNORM(0)
-DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LGP) THEN
-    CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-  ENDIF
-ENDDO
-
-DEALLOCATE (ZLATM)
+CALL GPNORM_GFL
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDFPINC',1,ZHOOK_HANDLE)

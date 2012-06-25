@@ -20,7 +20,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
 USE CONTROL_VECTORS_DATA_MIX, ONLY: &
      & linitcv, ltovscv, nmoderr, lelam, lwaveletjb, &
      & nsmax, nmsmax, nserr, nflevl, nflevg, &
-     & nctl3, nctl2, nctl1, nparam, nscales, &
+     & nctl3, nctl2, nctl1, nve3d, nve2d, nparam, nscales, &
      & nproma, nlentovscv, nlentovscvg, nvatovv, nblocksl, ngptotg, &
      & mytsoff, nobntvg, nobntv, ltscv, nblocksg
 
@@ -35,7 +35,7 @@ TYPE CONTROL_VECTOR
   REAL(KIND=JPRB), POINTER :: data(:) => NULL()
   LOGICAL :: linitcv, ltovscv, lam1d, lwaveletjb, ltscv
   INTEGER(KIND=JPIM) :: nsmax, nmsmax, nmoderr, nserr, npara
-  INTEGER(KIND=JPIM) :: ns3d, ns2d, ns1d
+  INTEGER(KIND=JPIM) :: ns3d, ns2d, ns1d, nve3d, nve2d
   INTEGER(KIND=JPIM) :: nsizel, nsizeg, nscales
   INTEGER(KIND=JPIM), POINTER :: ibgn_scale(:) => NULL()
   REAL(KIND=JPRB), POINTER :: initcv(:) => NULL()
@@ -70,12 +70,12 @@ CONTAINS
 ! ------------------------------------------------------------------
 
 SUBROUTINE allocate_cv(ydcv,ksmax,kmsmax,kmerr,kserr,kparam,ldinit,ldtovs, &
-                     & ldlam,ks3d,ks2d,ks1d,knscales,ldts)
+                     & ldlam,ks3d,ks2d,ks1d,ke3d,ke2d,knscales,ldts)
 
 TYPE(control_vector), INTENT(OUT) :: ydcv
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kmerr,kserr,kparam
 LOGICAL, OPTIONAL, INTENT(IN) :: ldinit,ldtovs,ldlam, ldts
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d, knscales
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ks3d,ks2d,ks1d,ke3d,ke2d,knscales
 
 INTEGER(KIND=JPIM) :: ibgn_ic,iend_ic,ibgn_me,iend_me,ibgn_tv,iend_tv, &
                     & ibgn_la,iend_la,ibgn_pa,iend_pa,ibgn,ilen,jj, &
@@ -90,8 +90,11 @@ ydcv%nmoderr   = nmoderr
 ydcv%nserr     = nserr
 ydcv%ltovscv   = ltovscv
 ydcv%lam1d     = lelam
-ydcv%ns2d      = nctl2
 ydcv%ns3d      = nctl3
+ydcv%ns2d      = nctl2
+ydcv%ns1d      = nctl1
+ydcv%nve3d     = nve3d
+ydcv%nve2d     = nve2d
 ydcv%ns1d      = nctl1
 ydcv%npara     = nparam
 ydcv%lwaveletjb= lwaveletjb
@@ -108,13 +111,14 @@ IF (PRESENT(kmerr))    ydcv%nmoderr = kmerr
 IF (PRESENT(kserr))    ydcv%nserr   = kserr
 IF (PRESENT(ldtovs))   ydcv%ltovscv = ldtovs
 IF (PRESENT(ldlam ))   ydcv%lam1d   = ldlam
-IF (PRESENT(ks2d))     ydcv%ns2d    = ks2d
 IF (PRESENT(ks3d))     ydcv%ns3d    = ks3d
+IF (PRESENT(ks2d))     ydcv%ns2d    = ks2d
 IF (PRESENT(ks1d))     ydcv%ns1d    = ks1d
+IF (PRESENT(ke3d))     ydcv%nve3d   = ke3d
+IF (PRESENT(ke2d))     ydcv%nve2d   = ke2d
 IF (PRESENT(kparam))   ydcv%npara   = kparam
 IF (PRESENT(knscales)) ydcv%nscales = knscales
 IF (PRESENT(ldts)) ydcv%ltscv=ldts
-
 
 ydcv%lwaveletjb = ydcv%lwaveletjb .AND. ydcv%linitcv
 IF (PRESENT(knscales)) THEN
@@ -183,7 +187,7 @@ IF (ydcv%linitcv) THEN
 ENDIF
 
 IF (ydcv%nmoderr>0) THEN
-  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
   ilen = ydcv%nmoderr * ylsp%nspsizel
   ibgn_me = ydcv%nsizel + 1
   iend_me = ydcv%nsizel + ilen
@@ -253,7 +257,8 @@ llts=ydin%ltscv
 CALL allocate_cv(ydcv, ksmax=ydin%nsmax, kmsmax=ydin%nmsmax, &
                & kmerr=ydin%nmoderr, kserr=ydin%nserr,kparam=ydin%npara, &
                & ldinit=llinit, ldtovs=lltovs, ldlam=lllam, &
-               & ks3d=ydin%ns3d, ks2d=ydin%ns2d, ks1d=ydin%ns1d, ldts=llts)
+               & ks3d=ydin%ns3d, ks2d=ydin%ns2d, ks1d=ydin%ns1d, &
+               & ke3d=ydin%nve3d, ke2d=ydin%nve2d, ldts=llts)
 
 END SUBROUTINE allocate_cv_cv
 
@@ -325,9 +330,11 @@ ll = ll .AND. (ydcv1%ltovscv.EQV.ydcv2%ltovscv)
 ll = ll .AND. (ydcv1%lam1d  .EQV.ydcv2%lam1d  )
 
 ll = ll .AND. (ydcv1%nmoderr== ydcv2%nmoderr)
-ll = ll .AND. (ydcv1%ns2d   == ydcv2%ns2d)
 ll = ll .AND. (ydcv1%ns3d   == ydcv2%ns3d)
+ll = ll .AND. (ydcv1%ns2d   == ydcv2%ns2d)
 ll = ll .AND. (ydcv1%ns1d   == ydcv2%ns1d)
+ll = ll .AND. (ydcv1%nve3d  == ydcv2%nve3d)
+ll = ll .AND. (ydcv1%nve2d  == ydcv2%nve2d)
 ll = ll .AND. (ydcv1%npara  == ydcv2%npara)
 
 equiv_cv=ll

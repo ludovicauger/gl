@@ -4,6 +4,8 @@ ARCH=ibm_power4
 
 INSTALL_DIR=$(ROOTDIR)/$(ARCH)/mytest
 
+SYSLIB=-lessl
+
 #MAKE=gmake
 
 FC=$(ROOTDIR)/xlf_omp
@@ -46,7 +48,6 @@ MPILIB=
 MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 
 YACC=yacc -d
-LEX=flex -lv
 
 AR=ar -X64
 

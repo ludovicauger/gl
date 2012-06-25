@@ -59,6 +59,7 @@ SUBROUTINE SRTM_SPCVRT_MCICA &
 !        JJMorcrette   20070614 bug-fix for solar duration
 !        JJMorcrette   20070831 UV-B surface flux
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,10 +69,7 @@ USE PARSRTM  , ONLY : JPLAY, JPB1, JPB2, JPGPT
 
 USE YOESRTWN , ONLY : NGC
 USE YOERDI   , ONLY : REPCLC
-
-!USE YOERAD   , ONLY : NSW
-!USE YOERDU   , ONLY : RCDAY
-!USE YOESWN   , ONLY : NTBANDS, NBANDS, NGS, NUV, NVS, RWGT, NDBUG
+USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
 
 IMPLICIT NONE
 
@@ -177,6 +175,11 @@ REAL(KIND=JPRB) :: ZTAUG(KIDIA:KFDIA,JPLAY,16), ZTAUR(KIDIA:KFDIA,JPLAY,16), ZSF
 REAL(KIND=JPRB) :: &
  & ZCD(KIDIA:KFDIA,JPLAY+1,JPGPT), ZCU(KIDIA:KFDIA,JPLAY+1,JPGPT) &
  & ,  ZFD(KIDIA:KFDIA,JPLAY+1,JPGPT), ZFU(KIDIA:KFDIA,JPLAY+1,JPGPT)  
+ 
+!--  Use of exponential look-up table
+REAL(KIND=JPRB) :: ZE1, ZE2, ZTBLIND
+INTEGER(KIND=JPIM) :: ITIND
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -199,7 +202,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
 
-!-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discret ordinates
+!-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discrete ordinates
 
 IB1=JPB1
 IB2=JPB2
@@ -449,6 +452,14 @@ DO JB = IB1, IB2
     !       are given bottom to top (argh!)
     !       Inputs for clouds and aerosols are bottom to top as inputs
 
+!    DO JK=1,KLEV
+!      IKL=KLEV+1-JK
+!      WRITE(NULOUT,8001) IBM,JG,IKL,(PTAUA(INDEX(IC),IKL,IBM),IC=1,ICOUNT)
+8001  format(1X,'McICA_SW',3I5,30E12.5)
+!    ENDDO
+
+
+
     DO JK=1,KLEV
       IKL=KLEV+1-JK
       DO IC=1,ICOUNT
@@ -530,10 +541,32 @@ DO JB = IB1, IB2
         ZTRAD(JL,JK)= ZCLEAR(JL)*ZTRADC(JL,JK)+ ZCLOUD(JL)*ZTRADO(JL,JK)
 
         !-- direct beam transmittance        
-        ZARG1(JL)      = MIN( 200._JPRB, ZTAUC(JL,JK)/PRMU0(JL) )
-        ZARG2(JL)      = MIN( 200._JPRB, ZTAUO(JL,JK)/PRMU0(JL) )
-        ZDBTMC(JL)     = EXP(-ZARG1(JL) )
-        ZDBTMO(JL)     = EXP(-ZARG2(JL) )
+!        ZARG1(JL)      = MIN( 200._JPRB, ZTAUC(JL,JK)/PRMU0(JL) )
+!        ZARG2(JL)      = MIN( 200._JPRB, ZTAUO(JL,JK)/PRMU0(JL) )
+!        ZDBTMC(JL)     = EXP(-ZARG1(JL) )
+!        ZDBTMO(JL)     = EXP(-ZARG2(JL) )
+
+!-- Use exponential look-up table for transmittance, or expansion of exponential for 
+!   low optical thickness
+        ZE1 = ZTAUC(JL,JK)/PRMU0(JL)
+        IF (ZE1 <= RODLOW) THEN
+          ZDBTMC(JL) = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
+        ELSE
+          ZTBLIND = ZE1 / (BPADE+ZE1)
+          ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+          ZDBTMC(JL) = TRANS(ITIND)
+        ENDIF
+
+        ZE2 = ZTAUO(JL,JK)/PRMU0(JL)
+        IF (ZE2 <= RODLOW) THEN
+          ZDBTMO(JL) = 1._JPRB - ZE2 + 0.5_JPRB*ZE2*ZE2
+        ELSE
+          ZTBLIND = ZE2 / (BPADE+ZE2)
+          ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+          ZDBTMO(JL) = TRANS(ITIND)
+        ENDIF
+!---
+
         ZDBT(JL,JK)   = ZCLEAR(JL)*ZDBTMC(JL)+ZCLOUD(JL)*ZDBTMO(JL)
         ZTDBT(JL,JK+1)= ZDBT(JL,JK)*ZTDBT(JL,JK)
 

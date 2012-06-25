@@ -2,8 +2,9 @@ SUBROUTINE LWVD &
  & ( KIDIA,  KFDIA, KLON , KLEV  , KTRAER,&
  & PABCU,  PDBDT,&
  & PGA  ,  PGB,&
- & PCNTRB, PDISD, PDISU, PDWFSU &
- & )  
+ & PCNTRB, PDISD, PDISU, PDWFSU,&
+! for adjoint computation
+ & PTTA , PTTB)
 
 !**** *LWVD*   - L.W., VERTICAL INTEGRATION, DISTANT LAYERS
 
@@ -54,12 +55,14 @@ SUBROUTINE LWVD &
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18 Revised continuum + Surf. Emissiv.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Janiskova  16-Jan-2006 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,NG1P1
+USE YOPHNC   , ONLY : LWLOPT
 
 IMPLICIT NONE
 
@@ -75,7 +78,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,NIPD,2,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISU(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL)
+ ! for adjoint computation
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTA(KLON,KTRAER*KLEV,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTB(KLON,KTRAER*KLEV,KLEV+1)
+
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -85,12 +92,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL)
 
 !              ------------
 
-REAL(KIND=JPRB) :: ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)
+REAL(KIND=JPRB) :: ZTT(KLON,NTRA)
+REAL(KIND=JPRB) :: ZTTP(KLON,NTRA,KLEV+1)
 
 INTEGER(KIND=JPIM) :: IJKL, IKD1, IKD2, IKJ, IKJP1, IKM1, IKN,&
- & IKP1, IKU1, IKU2, ITT, JA, JK, JKJ, JL, JLK  
+ & IKP1, IKU1, IKU2, JA, JK, JKJ, JL, JLK, IJA
 
-REAL(KIND=JPRB) :: ZWW, ZWW1, ZWW2, ZWW3, ZWW4, ZWW5, ZWW6
+REAL(KIND=JPRB) :: ZWW1, ZWW2, ZWW3, ZWW4, ZWW5, ZWW6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "lwttm.intfb.h"
@@ -117,10 +125,19 @@ ENDDO
 DO JA = 1, NTRA
   DO JL = KIDIA,KFDIA
     ZTT (JL,JA) = 1.0_JPRB
-    ZTT1(JL,JA) = 1.0_JPRB
-    ZTT2(JL,JA) = 1.0_JPRB
+    ZTTP(JL,JA,:) = 1.0_JPRB
   ENDDO
 ENDDO
+
+IF (LWLOPT) THEN
+!for adjoint computation
+  DO JA = 1, NTRA
+    DO JL = KIDIA,KFDIA 
+      PTTA(JL,JA,:) = 1.0_JPRB
+      PTTB(JL,JA,:) = 1.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -144,43 +161,35 @@ DO JK = 1 , KLEV-1
   CALL LWTTM &
    & ( KIDIA         , KFDIA          , KLON,&
    & PGA(1,1,1,JK) , PGB(1,1,1,JK),&
-   & PABCU(1,1,IKN), PABCU(1,1,IKD1), ZTT1 &
-   & )  
+   & PABCU(1,1,IKN), PABCU(1,1,IKD1), ZTTP(1,1,JK) )  
 
 !*         2.2.3   HIGHER UP
 !                  ---------
 
-  ITT=1
   DO JKJ=IKP1,KLEV
-    IF(ITT == 1) THEN
-      ITT=2
-    ELSE
-      ITT=1
-    ENDIF
     IKJP1=JKJ+1
     IKD2= JKJ  *NG1P1+1
 
-    IF(ITT == 1) THEN
-      CALL LWTTM &
-       & ( KIDIA         , KFDIA          , KLON,&
-       & PGA(1,1,1,JKJ), PGB(1,1,1,JKJ),&
-       & PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTT1 &
-       & )  
-
-    ELSE
-      CALL LWTTM &
-       & ( KIDIA         , KFDIA          , KLON,&
-       & PGA(1,1,1,JKJ), PGB(1,1,1,JKJ),&
-       & PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTT2 &
-       & )  
-
-    ENDIF
+    CALL LWTTM &
+     & ( KIDIA         , KFDIA          , KLON,&
+     & PGA(1,1,1,JKJ), PGB(1,1,1,JKJ),&
+     & PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTTP(1,1,JKJ) )  
 
     DO JA = 1, KTRAER
       DO JL = KIDIA,KFDIA
-        ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*0.5_JPRB
+        ZTT(JL,JA) = (ZTTP(JL,JA,JKJ-1)+ZTTP(JL,JA,JKJ))*0.5_JPRB
       ENDDO
     ENDDO
+
+    IF (LWLOPT) THEN
+! for adjoint computation
+      DO JA = 1, KTRAER
+        IJA = (JA-1)*KLEV+JKJ
+        DO JL = KIDIA,KFDIA
+          PTTA(JL,IJA,JK) = ZTT(JL,JA)
+        ENDDO
+      ENDDO
+    ENDIF
 
     DO JL = KIDIA,KFDIA
       ZWW1=PDBDT(JL,1,JKJ)*ZTT(JL,1)          *ZTT(JL,10)
@@ -189,9 +198,8 @@ DO JK = 1 , KLEV-1
       ZWW4=PDBDT(JL,4,JKJ)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
       ZWW5=PDBDT(JL,5,JKJ)*ZTT(JL,3)          *ZTT(JL,14)
       ZWW6=PDBDT(JL,6,JKJ)*ZTT(JL,6)          *ZTT(JL,15)
-      ZWW=ZWW1+ZWW2+ZWW3+ZWW4+ZWW5+ZWW6
-      PDISD(JL,JK)=PDISD(JL,JK)+ZWW
-      PCNTRB(JL,JK,IKJP1)=ZWW
+      PCNTRB(JL,JK,IKJP1)=ZWW1+ZWW2+ZWW3+ZWW4+ZWW5+ZWW6
+      PDISD(JL,JK)=PDISD(JL,JK)+PCNTRB(JL,JK,IKJP1)
       IF (JK == 1) THEN
         PDWFSU(JL,1)=PDWFSU(JL,1)+ZWW1
         PDWFSU(JL,2)=PDWFSU(JL,2)+ZWW2
@@ -220,53 +228,44 @@ DO JK=3,KLEV+1
   CALL LWTTM &
    & ( KIDIA          , KFDIA         , KLON,&
    & PGA(1,1,1,IKJ) , PGB(1,1,1,IKJ),&
-   & PABCU(1,1,IKU1), PABCU(1,1,IKN), ZTT1 &
-   & )  
+   & PABCU(1,1,IKU1), PABCU(1,1,IKN), ZTTP(1,1,1) )  
 
 !*         2.2.6   DOWN BELOW
 !                  ----------
 
-  ITT=1
   DO JLK=1,IKJ
-    IF(ITT == 1) THEN
-      ITT=2
-    ELSE
-      ITT=1
-    ENDIF
     IJKL=IKM1-JLK
     IKU2=(IJKL-1)*NG1P1+1
 
-    IF(ITT == 1) THEN
-      CALL LWTTM &
-       & ( KIDIA          , KFDIA          , KLON,&
-       & PGA(1,1,1,IJKL), PGB(1,1,1,IJKL),&
-       & PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTT1 &
-       & )  
-
-    ELSE
-      CALL LWTTM &
-       & ( KIDIA          , KFDIA          , KLON,&
-       & PGA(1,1,1,IJKL), PGB(1,1,1,IJKL),&
-       & PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTT2 &
-       & )  
-
-    ENDIF
+    CALL LWTTM &
+     & ( KIDIA          , KFDIA          , KLON,&
+     & PGA(1,1,1,IJKL), PGB(1,1,1,IJKL),&
+     & PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTTP(1,1,JLK+1) )  
 
     DO JA = 1, KTRAER
       DO JL = KIDIA,KFDIA
-        ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*0.5_JPRB
+        ZTT(JL,JA) = (ZTTP(JL,JA,JLK)+ZTTP(JL,JA,JLK+1))*0.5_JPRB
       ENDDO
     ENDDO
 
+    IF (LWLOPT) THEN
+! for adjoint computation
+      DO JA = 1, KTRAER
+        IJA = (JA-1)*KLEV+JLK
+        DO JL = KIDIA,KFDIA
+          PTTB(JL,IJA,JK) = ZTT(JL,JA)
+        ENDDO
+      ENDDO
+    ENDIF
+
     DO JL = KIDIA,KFDIA
-      ZWW=PDBDT(JL,1,IJKL)*ZTT(JL,1)          *ZTT(JL,10)&
+      PCNTRB(JL,JK,IJKL)=PDBDT(JL,1,IJKL)*ZTT(JL,1)*ZTT(JL,10)&
        & +PDBDT(JL,2,IJKL)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
        & +PDBDT(JL,3,IJKL)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
        & +PDBDT(JL,4,IJKL)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
        & +PDBDT(JL,5,IJKL)*ZTT(JL,3)          *ZTT(JL,14)&
        & +PDBDT(JL,6,IJKL)*ZTT(JL,6)          *ZTT(JL,15)  
-      PDISU(JL,JK)=PDISU(JL,JK)+ZWW
-      PCNTRB(JL,JK,IJKL)=ZWW
+      PDISU(JL,JK)=PDISU(JL,JK)+PCNTRB(JL,JK,IJKL)
     ENDDO
 
   ENDDO

@@ -1,6 +1,6 @@
 L2BC%FH%File_Name                      = AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001
 L2BC%FH%File_Description               = Level 2C Product
-L2BC%FH%Notes                          = L2C_processor, version: 01.33
+L2BC%FH%Notes                          = L2C_processor, version: 01.40
 L2BC%FH%Mission                        = Aeolus
 L2BC%FH%File_Class                     = TEST
 L2BC%FH%File_Type                      = ALD_U_N_2C
@@ -9,13 +9,13 @@ L2BC%FH%Validity_Period%Validity_Stop  = UTC=2001-03-12T12:37:00
 L2BC%FH%File_Version                   = 0001
 L2BC%FH%Source%System                  = LOCAL
 L2BC%FH%Source%Creator                 = L2BP
-L2BC%FH%Source%Creator_Version         = 01.33
+L2BC%FH%Source%Creator_Version         = 01.40
 L2BC%MPH%Product             = AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001
 L2BC%MPH%Proc_Stage          = T
-L2BC%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+L2BC%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 L2BC%MPH%Acquisition_Station = [empty]
 L2BC%MPH%Proc_Center         = LOCAL
-L2BC%MPH%Software_Ver        = 01.33
+L2BC%MPH%Software_Ver        = 01.40
 L2BC%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
 L2BC%MPH%Sensing_Stop        = 12-MAR-2001 12:36:59.999000
 L2BC%MPH%Phase               = X

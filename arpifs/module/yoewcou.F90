@@ -15,6 +15,8 @@ SAVE
 !     J. BIDLOT      E.C.M.W.F.       11/08/98 
 !     G. MOZDZYNSKI  E.C.M.W.F.       14/01/05
 !     M. Drusch      E.C.M.W.F.       25/09/07
+!     J. BIDLOT      E.C.M.W.F.       22/08/08 
+!     H. Hersbach    E.C.M.W.F.       13/10/08 add LWCUR
 
 !      NAME      TYPE       PURPOSE
 !      ----      ----       -------
@@ -36,6 +38,7 @@ SAVE
 !     *LWCOU2W*  LOGICAL    TRUE IF TWO-WAY INTERACTION WITH THE WAVE MODEL.
 !                           FALSE IF ONE-WAY INTERACTION WITH THE WAVE MODEL
 !     *LWCOUNORMS* LOGICAL  TRUE IF NORMS OF COUPLED FIELDS ARE REQUIRED
+!     *LWCUR*    LOGICAL    TRUE IF OCEAN CURRENTS ARE PASSED TO THE WAVE MODEL.
 !     *RSOUTW*   REAL       SOUTH BOUNDARY OF THE WAVE MODEL.
 !     *RNORTW*   REAL       NORTH BOUNDARY OF THE WAVE MODEL.
 !     *RDEGREW*  REAL       RESOLUTION OF THE WAVE MODEL (DEGREES).
@@ -47,6 +50,9 @@ SAVE
 
 !     *LWVIN_MASK_NOT_SET* LOGICAL indicates whether mask_wave_in
 !                           has been updated on the first call to the 
+!                           wave model
+!     *LWVOUT_MASK_NOT_SET* LOGICAL indicates whether mask_wave_out
+!                           has been updated following the first call to the 
 !                           wave model
 !     *LWVIN_UNINITIALISED* LOGICAL indicates whether the mwvin_* data
 !                           structures are initialised
@@ -71,7 +77,13 @@ SAVE
 !                           the MWVIN_RECVBUF array
 !     *MWVIN_RECVBUF* INTEGER local indexes of data on the local task that
 !                           remote tasks need
-
+!     *NWV_W2IWGHT*   INTEGER FIRST DIMENSION OF WV_W2IWGHT 
+!     *IWV_LON*       INTEGER FIRST INDEX (X) IN INTERPOLATION OF WAVE GRID TO
+!                             IFS GRID.
+!     *IWV_LAT*       INTEGER SECOND INDEX (Y) IN INTERPOLATION OF WAVE GRID TO
+!                             IFS GRID.
+!     *WV_W2IWGHT*    REAL  WEIGHT FOR THE INTERPOLATION TO THE IFS GRID
+!                           OF WAVE MODEl FIELD(S) RETURNED FROM WAM.
 
 
 INTEGER(KIND=JPIM) :: NLONW
@@ -92,12 +104,14 @@ REAL(KIND=JPRB) :: RMISSW
 LOGICAL :: LWCOU
 LOGICAL :: LWCOU2W
 LOGICAL :: LWCOUNORMS
+LOGICAL :: LWCUR
 CHARACTER :: CBEGDAT*14
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MASK_WAVE_IN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MASK_WAVE_OUT(:,:)
 
 LOGICAL :: LWVIN_MASK_NOT_SET
+LOGICAL :: LWVOUT_MASK_NOT_SET
 LOGICAL :: LWVIN_UNINITIALISED
 
 INTEGER(KIND=JPIM) :: MWVIN_SENDTOT
@@ -116,6 +130,11 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: MWVIN_SENDIND(:)
 
 LOGICAL :: LWFRSTIME
 INTEGER(KIND=JPIM) :: NADV_WAVE
+
+INTEGER(KIND=JPIM) :: NWV_W2IWGHT 
+INTEGER(KIND=JPIM),ALLOCATABLE :: IWV_LON(:,:) 
+INTEGER(KIND=JPIM),ALLOCATABLE :: IWV_LAT(:,:) 
+REAL(KIND=JPRB),ALLOCATABLE :: WV_W2IWGHT(:,:) 
 
 !     ------------------------------------------------------------------
 END MODULE YOEWCOU

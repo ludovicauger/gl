@@ -55,16 +55,36 @@ module EE_CFI_Datatypes
   !                            explicit with workaround switches
   !     26-Feb-2008 P. Poli    Added SetIntAc_or_missing
   !                            Removed int1_2txt from generic int2txt
+  !     10-Jun-2008 J. de Kloe added generic form of read_DateTime_from_bin_file
+  !     12-Jun-2008 J. de Kloe reversed printing order of bits in SetIntAucFlags
+  !     25-Sep-2008 J. de Kloe added aliases for write/read_logical1_to_bin_file
+  !     26-Sep-2008 J. de Kloe added a number of NaN and Inf tests
+  !     07-Oct-2008 J. de Kloe force input parameters of the btest() function to 
+  !                            have identical integer type, to prevent ANSI 
+  !                            warnings on SUNOS
+  !     13-Oct-2008 J. de Kloe fix the double '-' printing bug in SetIntAd
+  !                            and add some missing SetInt*_or_missing routines
+  !     23-Oct-2008 J. de Kloe added missing routines for the integer types
+  !     07-Nov-2008 J. de Kloe add handling for special start/end-of-mission
+  !                            datetime codes
+  !     11-Dec-2008 J. de Kloe fix bug in handling missing dates in
+  !                            function DateTime2String
+  !     12-Dec-2008 J. de Kloe workaround for gfortran bug in SetIntAd
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! specify more explicitely which fortran data type corresponds to
   ! which ee_cfi data type, by renaming the reading/writing routines,
+  ! routing them all through this module also has the advantage that is
+  ! is rather easy (might we need it) to replace them by (for example)
+  ! calls to c/c++ routines.
   USE DirectBinaryIO, only: &
        DirectBinaryIO_fileunit_type, &
        write_SpareBytes_to_bin_file  => write_zero_bytes_bin_file, &
        read_SpareBytes_from_bin_file => read_zero_bytes_bin_file,  &
+       write_Boolean_to_bin_file     => write_logical1_to_bin_file, &
+       read_Boolean_from_bin_file    => read_logical1_from_bin_file, &
        write_IntAc_to_bin_file   => write_int1_to_bin_file,      &
        write_IntAs_to_bin_file   => write_int2_to_bin_file,      &
        write_IntAl_to_bin_file   => write_int4_to_bin_file,      &
@@ -91,10 +111,12 @@ module EE_CFI_Datatypes
                       missing_indicator_integer_i4_, &
                       missing_indicator_integer_i8_, &
                       missing_indicator_real_r8, &
-                      is_NaN_real8, is_PosInf_real8, is_NegInf_real8
+                      is_NaN, is_PosInf, is_NegInf
 
   USE ErrorHandler, only: no_error, error_reading_file, error_writing_file, &
-                          error_programming
+                          error_programming, &
+                          error_numerics_NaN_detected, &
+                          error_numerics_Inf_detected
   USE DateTimeMod, only: date_type, init_date, print_date, set_date, &
                          time_type, init_time, print_time, set_time, &
                          convert_int_to_date, convert_date_to_int,&
@@ -167,8 +189,11 @@ module EE_CFI_Datatypes
   integer, parameter :: maxlen_IntAul = 11 !           0 ... +4294967295
   integer, parameter :: maxlen_IntAl  = 11 ! -2147483648 ... +2147483647
   integer, parameter :: maxlen_IntAd  = 21 ! -9223372036854775808 ...
-  ! should this not be 20 ???????????????      !        +9223372036854775807 
-
+  !                                        ! +9223372036854775807
+  ! NOTE: a size of 20 would be sufficient in principle, but since 
+  ! the L1BP uses 21 chars, and we prefer to have common KVT handling
+  ! for all files, we will follow the size used by the L1B project.
+ 
   ! IntAuc used for storing flags
   integer, parameter :: maxlen_IntAucFlags = 8  ! FFFFFFFF ... TTTTTTTT
 
@@ -191,12 +216,14 @@ module EE_CFI_Datatypes
   ! so replace it with this simple workaround to make it portable:
   integer(IntAl),  parameter :: minval_IntAl  = -2147483647 - 1
   integer(IntAl),  parameter :: maxval_IntAl  =  2147483647
-  ! warning this number is too large for the ifort 8.1 compiler
-  ! so I had to increase the minvalue by 1. This means the full range
-  ! of the 8byte c integer cannot be used in fortran. but for the moment
-  ! this does not seem to be a problem to me...
-  !  integer(i8_), parameter :: minval_IntAd  = -9223372036854775808_i8_
-  integer(IntAd),  parameter :: minval_IntAd  = -9223372036854775807_i8_
+  ! warning the number 9223372036854775808_i8_ is out of range for 8 byte
+  ! integers, and since some compilers first store this number and then
+  ! apply the "-" operator on it, this fails with for example the ifort
+  ! compiler. Therefore the trick used here is to first define
+  ! -9223372036854775807_i8_ and then subtract one from it.
+  ! Note that this has nothing to do with a "symmetric" definition
+  ! if integers, as we suspected earlier (also for the nagware compiler)
+  integer(IntAd),  parameter :: minval_IntAd  = -9223372036854775807_i8_-1_i8_
   integer(IntAd),  parameter :: maxval_IntAd  =  9223372036854775807_i8_
 
   integer(IntAc),  parameter :: missing_indicator_IntAc  = maxval_IntAc
@@ -215,6 +242,9 @@ module EE_CFI_Datatypes
   character(len=*), parameter :: format_IntAul = "(i11)"
   character(len=*), parameter :: format_IntAl  = "(i11)"
   character(len=*), parameter :: format_IntAd  = "(i21)"
+  ! NOTE: a size of 20 would be sufficient in principle, but since 
+  ! the L1BP uses 21 chars, and we prefer to have common KVT handling
+  ! for all files, we will follow the size used by the L1B project.
 
   ! to compose the DataSetDescriptors we need the size of these datatypes
   ! when written in c-format to the binary file, so specify them here:
@@ -249,8 +279,30 @@ module EE_CFI_Datatypes
        "                           "
 !      "01-JAN-1970 00:00:00.000000"
 
+  ! Special codes for start and end of mission
+  ! See L1B IODD v1.10 addition, AE-TN-DoRIT-L1B_003-21102008
+  ! by Dorit Huber, page 20, table 3-3.
+  ! NOTE: these codes are only allowed in the Validity_Start
+  !       and Validity_Stop fields of the fixed header.
+  !       This field is not present in the KVT or binary parts
+  !       of our DBL files, so the conversion functions do not
+  !       have to take this into account.
+  !       However these fields are checked by the TestDateTime routine,
+  !       so this one will test for these exceptions
+  character(len=*), parameter :: DateTime_StartOfMission_XML = &
+                                 "UTC=0000-00-00T00:00:00"
+  character(len=*), parameter :: DateTime_EndOfMission_XML = &
+                                 "UTC=9999-99-99T99:99:99"
+
   integer(IntAl), parameter :: c_bytelen_DateTime = &
        c_bytelen_IntAl + 2*c_bytelen_IntAul ! = 3*4=12
+
+  type(DateTimeType), parameter :: &
+       missing_indicator_DateTime = DateTimeType(minval_IntAl,0_IntAul,0_IntAul)
+  type(DateTimeType), parameter :: &
+       DateTime_StartOfMission    = DateTimeType(minval_IntAl,0_IntAul,1_IntAul)
+  type(DateTimeType), parameter :: &
+       DateTime_EndOfMission      = DateTimeType(minval_IntAl,0_IntAul,2_IntAul)
 
   !  #]
   !  #[ allowed real string lengths, ranges and formats
@@ -317,6 +369,11 @@ module EE_CFI_Datatypes
      module procedure write_DateTime_to_buffbin_file,  & ! old buffered type
                       write_DateTime_to_unbuffbinfile, & ! old direct type
                       write_DateTime_to_genbin_file      ! new generic type
+  END INTERFACE
+  INTERFACE read_DateTime_from_bin_file
+     module procedure read_DateTime_from_buffbin_file,  & ! old buffered type
+                      read_DateTime_frm_unbuffbinfile, &  ! old direct type
+                      read_DateTime_from_genbin_file      ! new generic type
   END INTERFACE
   ! overload the function int2txt
   INTERFACE int2txt
@@ -578,21 +635,21 @@ contains
     
   end subroutine GetIntAd
     !  #]
-  ! REMARK: the following routines can be used to construct strings
-  !         from numerical values. These can be used directly for
-  !         the KVT formatted files. However, for XML the positive
-  !         numbers the prepended '+' character needs to be removed.
-  !         (who invents these things ???)
-  !         The subroutine Remove_Plus_Sign() can be used for this.
-  ! (stripping '+' signs is much easier than adding one later, therefore
-  !  I choose to store the KVT formatted strings, and not the xml ones)
-  ! REMARK2: because there is no convention for handling missing numbers
-  !          for the EE_CFI datatypes, I will use the minimum value allowed
-  !          for the given datatype to indicate missing (for the moment
-  !          this is only applied to the FAdoxy types)
-  ! P.Poli 24/11/2005 : changed Add_Sign_to_KVT_String so that the output
-  !             string is, for example,  "-003"
-  !             (instead of "  -3" previously). For consistency with L1B files.
+  ! REMARK 1: the following routines can be used to construct strings
+  !           from numerical values. These can be used directly for
+  !           the KVT formatted files. However, for XML the positive
+  !           numbers the prepended '+' character needs to be removed.
+  !           (correction: this probably is not true.
+  !            The xml format is probably flexible enough to allow a '+'
+  !            sign here. But to keep the output consistent between L1B and
+  !            L2B projects, leave this code in.).
+  !           The subroutine Remove_Plus_Sign() can be used for this.
+  !           (stripping '+' signs is much easier than adding one later, 
+  !            therefore the KVT formatted strings are stored, and not 
+  !            the xml ones)
+  ! REMARK 2: because there is no convention for handling missing numbers
+  !           for the EE_CFI datatypes, we will use the minimum value allowed
+  !           for the given datatype to indicate missing.
   ! REMARK 3: the *or_missing routines are intended for use in print
   !           and AsciiWrite routines. They might return the "[missing]" string
   !           which is not a valid result for KVT/XML use!
@@ -849,7 +906,31 @@ contains
        return
     END IF
 
-    write(str_value, format_IntAd, err=999) abs(value)
+    IF ( value .eq. minval_IntAd) THEN
+       ! gfortran (and maybe other compilers?) stop with a runtime
+       ! error when you try to get the abs() value of minval_IntAd
+       ! which is out of the valid range of 8byte integer numbers.
+       ! Therefore this exception is added:
+       write(str_value, format_IntAd, err=999) value
+    ELSE
+       write(str_value, format_IntAd, err=999) abs(value)
+    END IF
+
+    ! WARNING: abs(value) is out-of-range if value=minval_IntAd
+    !          and some (all?) compilers do not return with a positive
+    !          value at all if you call abs() on this value!
+    !          In stead they just return with minval_IntAd .....
+    ! Therefore this exception is needed:
+    if (str_value(2:2) .eq. '-') str_value(2:2)=' '
+    ! Note here that we have to check the 2nd char, because the KVT
+    ! charsize of IntAd in our project is 21. 20 would be sufficient,
+    ! but since the L1Bp uses 21, and we prefer to have commonm KVT handling
+    ! code for all files, we will follow the value of 21.
+
+    ! Note also that (some versions of?) gfortran seems to write
+    ! a double '-' sign before minval_IntAd, but only for that value !!!
+    ! So str_value(1:1) needs to be checked as well.....
+    if (str_value(1:1) .eq. '-') str_value(1:1)=' '
 
     call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
     IF (error_flag .ne. no_error) return
@@ -864,6 +945,24 @@ contains
   end subroutine SetIntAd
     !  #]
 
+  subroutine SetIntAuc_or_missing(value,str_value,error_flag)
+    !  #[
+    integer(IntAuc),              intent(in)  :: value
+    character(len=maxlen_IntAuc), intent(out) :: str_value
+    integer,                      intent(out) :: error_flag
+
+    error_flag = no_error
+
+    str_value(:)=' '
+    IF (value .eq. missing_indicator_IntAuc) THEN
+       str_value = "[mi]"
+    ELSE
+       call SetIntAuc(value,str_value,error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine SetIntAuc_or_missing
+    !  #]
   subroutine SetIntAc_or_missing(value,str_value,error_flag)
     !  #[
     integer(IntAc),              intent(in)  :: value
@@ -962,6 +1061,26 @@ contains
 
   end subroutine SetIntAl_or_missing
     !  #]
+  subroutine SetIntAd_or_missing(value,str_value,error_flag)
+    !  #[
+    integer(IntAd),              intent(in)  :: value
+    character(len=maxlen_IntAd), intent(out) :: str_value
+    integer,                     intent(out) :: error_flag
+
+    error_flag = no_error
+
+    ! warning: using a generic missing_integer() routine is not possible
+    ! here, since for the fortran compier IntAus and IntAl are identical
+    ! since they are both mapped onto the i4_ 4 byte integer type.
+    IF (value .eq. missing_indicator_IntAd) THEN
+       str_value = "[missing]"
+    ELSE
+       call SetIntAd(value,str_value,error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine SetIntAd_or_missing
+    !  #]
 
   subroutine SetIntAucFlags(value,str_value,error_flag)
     !  #[
@@ -985,25 +1104,41 @@ contains
 
     str_value(:) = ' '
     DO bit=1,8
-       IF (btest(value,bit-1)) THEN
-          str_value(bit:bit) = 'T'
+       ! NOTE: it is custom to print the LSB on the right side
+       ! therefore the couning inside the string is reversed by using 9-bit
+       IF (btest(value,int(bit-1,IntAuc))) THEN
+          str_value(9-bit:9-bit) = 'T'
        ELSE
-          str_value(bit:bit) = 'F'
+          str_value(9-bit:9-bit) = 'F'
        END IF
     END DO
 
     return
 
-!999 print *,"ERROR in SetIntAucFlags:"
-!    print *,"Conversion from type IntAuc to flags-string failed for value: ",&
-!         value
-!    error_flag = error_writing_file
-!    return
-
   end subroutine SetIntAucFlags
-
     !  #]
+  subroutine Do_NaN_Inf_Check(value,error_flag)
+    !  #[
+    real(FAdoxy), intent(in)  :: value
+    integer,      intent(out) :: error_flag
 
+    ! init
+    error_flag = no_error
+
+    ! check for invalid NaN content
+    IF (is_NaN(value)) THEN
+       error_flag = error_numerics_NaN_detected
+       return
+    END IF
+
+    ! check for invalid Inf content
+    IF (is_PosInf(value) .or. is_NegInf(value)) THEN
+       error_flag = error_numerics_Inf_detected
+       return
+    END IF
+
+  end subroutine Do_NaN_Inf_Check
+    !  #]
   subroutine SetFAdoxy(value,x,y,str_value,error_flag)
     !  #[
     real(FAdoxy),     intent(in)  :: value
@@ -1019,6 +1154,7 @@ contains
 
     ! initialise
     error_flag = no_error
+    str_value(:) = ' '
 
     eps = 10.**(-1*y)
     max_value = 10.**x - eps
@@ -1038,6 +1174,10 @@ contains
        error_flag = error_programming
        return
     end if
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1089,7 +1229,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1128,7 +1274,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1166,7 +1318,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1204,7 +1362,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1242,7 +1406,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1280,7 +1450,13 @@ contains
     ! local variable
     real(FAdoxy) :: tmp_value
 
+    ! initialise
     error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value,error_flag)
+    if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
     tmp_value = value
@@ -1356,11 +1532,11 @@ contains
     ! give the string "[missing]" for missing numbers
     IF (missing_real(value)) THEN
        str_value = "[missing]"
-    ELSE IF (is_NaN_real8(value)) THEN
+    ELSE IF (is_NaN(value)) THEN
        str_value = "[not-a-number]"
-    ELSE IF (is_PosInf_real8(value)) THEN
+    ELSE IF (is_PosInf(value)) THEN
        str_value = "[+Infinite]"
-    ELSE IF (is_NegInf_real8(value)) THEN
+    ELSE IF (is_NegInf(value)) THEN
        str_value = "[-Infinite]"
     ELSE
        write(temp_string, *, err=999) value
@@ -1437,6 +1613,7 @@ contains
        error_flag = error_programming
        return
     ENDIF
+
     IF (flag_plus_or_minus) THEN
        str_value(1:1)='+'
     ELSE
@@ -1684,7 +1861,8 @@ contains
     integer(IntAuc)                 :: ival  ! result
     real(r8_), optional, intent(in) :: scale ! optionalinput
 
-    IF (missing_real(rval)) THEN
+    IF ( missing_real(rval) .or. &
+         is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAuc
     ELSE
        !convert using floor
@@ -1716,7 +1894,8 @@ contains
     integer(IntAs)                    :: ival  ! result
     real(r8_), optional, intent(in)   :: scale ! optionalinput
 
-    IF (missing_real(rval)) THEN
+    IF ( missing_real(rval) .or. &
+         is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAs
     ELSE
        !convert using floor
@@ -1748,7 +1927,8 @@ contains
     integer(IntAus)                 :: ival  ! result
     real(r8_), optional, intent(in) :: scale ! optionalinput
 
-    IF (missing_real(rval)) THEN
+    IF ( missing_real(rval) .or. &
+         is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAus
     ELSE
        !convert using floor
@@ -1780,7 +1960,8 @@ contains
     integer(IntAl)                  :: ival  ! result
     real(r8_), optional, intent(in) :: scale ! optionalinput
 
-    IF (missing_real(rval)) THEN
+    IF ( missing_real(rval) .or. &
+         is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAl
     ELSE
        !convert using floor
@@ -1812,7 +1993,8 @@ contains
     integer(IntAul)                 :: ival  ! result
     real(r8_), optional, intent(in) :: scale ! optionalinput
 
-    IF (missing_real(rval)) THEN
+    IF ( missing_real(rval) .or. &
+         is_NaN(rval) .or. is_PosInf(rval) .or. is_NegInf(rval) ) THEN
        ival = missing_indicator_IntAul
     ELSE
        !convert using floor
@@ -1839,6 +2021,86 @@ contains
   END function FAdoxy_to_IntAul
     !  #]
   !---------------------------------------
+  ! routines to check for missing
+  !---------------------------------------
+  function missing_IntAc(value) result(missing)
+    !  #[
+    integer(IntAc), intent(in)  :: value   ! input
+    logical                     :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAc) &
+         missing = .true.
+
+  end function missing_IntAc
+    !  #]
+  function missing_IntAuc(value) result(missing)
+    !  #[
+    integer(IntAuc), intent(in)  :: value   ! input
+    logical                      :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAuc) &
+         missing = .true.
+
+  end function missing_IntAuc
+    !  #]
+  function missing_IntAs(value) result(missing)
+    !  #[
+    integer(IntAs), intent(in)  :: value   ! input
+    logical                     :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAs) &
+         missing = .true.
+
+  end function missing_IntAs
+    !  #]
+  function missing_IntAus(value) result(missing)
+    !  #[
+    integer(IntAus), intent(in)  :: value   ! input
+    logical                      :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAus) &
+         missing = .true.
+
+  end function missing_IntAus
+    !  #]
+  function missing_IntAl(value) result(missing)
+    !  #[
+    integer(IntAl), intent(in)  :: value   ! input
+    logical                     :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAl) &
+         missing = .true.
+
+  end function missing_IntAl
+    !  #]
+  function missing_IntAul(value) result(missing)
+    !  #[
+    integer(IntAul), intent(in)  :: value   ! input
+    logical                      :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAul) &
+         missing = .true.
+
+  end function missing_IntAul
+    !  #]
+  function missing_IntAd(value) result(missing)
+    !  #[
+    integer(IntAd), intent(in)  :: value   ! input
+    logical                     :: missing ! result
+
+    missing = .false.
+    IF (value .eq. missing_indicator_IntAd) &
+         missing = .true.
+
+  end function missing_IntAd
+    !  #]
+  !---------------------------------------
   ! routines and functions related to the derived DateTime type
   !---------------------------------------
   ! WARNING: KVT_DateTime and the  DateTimeType
@@ -1850,9 +2112,13 @@ contains
     !  #[
     TYPE(DateTimeType), intent(out) :: DateTime
 
-    DateTime%daycount     = minval_IntAl ! use this as missing for the moment
-    DateTime%seconds      = 0
-    DateTime%microseconds = 0
+    !missing_indicator_DateTime = (minval_IntAl,0,0)
+
+    !DateTime%daycount     = minval_IntAl ! use this as missing for the moment
+    !DateTime%seconds      = 0
+    !DateTime%microseconds = 0
+
+    DateTime = missing_indicator_DateTime
 
   end subroutine InitDateTime
     !  #]
@@ -1880,18 +2146,30 @@ contains
     logical                        :: is_missing ! result
 
     is_missing = .false.
-    if ( (DateTime%daycount     .eq. minval_IntAl) .and. &
-         (DateTime%seconds      .eq.            0) .and. &
-         (DateTime%microseconds .eq.            0)       ) then
+
+    ! this seems not valid Fortran90
+    !if (DateTime .eq. missing_indicator_DateTime) then
+
+    ! to enable having the missing definition in a single place
+    ! this has been replaced by comparing to the elements 
+    ! of missing_indicator_DateTime
+    !if ( (DateTime%daycount     .eq. minval_IntAl) .and. &
+    !     (DateTime%seconds      .eq.            0) .and. &
+    !     (DateTime%microseconds .eq.            0)       ) then
+
+    if ( (DateTime%daycount     .eq. missing_indicator_DateTime%daycount) .and. &
+         (DateTime%seconds      .eq. missing_indicator_DateTime%seconds)  .and. &
+         (DateTime%microseconds .eq. missing_indicator_DateTime%microseconds)   ) then
        is_missing = .true.
     end if
 
   end function DateTimeMissing
     !  #]
-  subroutine TestDateTime(DateTime,error_flag)
+  subroutine TestDateTime(DateTime,error_flag,AllowMissionStartStop)
     !  #[ test the validity if the provided date and time 
     TYPE(DateTimeType), intent(in)  :: DateTime
     integer,            intent(out) :: error_flag
+    logical, optional,  intent(in)  :: AllowMissionStartStop
 
     ! local variables
     type(date_type) :: date
@@ -1901,6 +2179,24 @@ contains
 
     ! missing is an allowed value
     if (DateTimeMissing(DateTime)) return
+
+    if (present(AllowMissionStartStop)) then
+       if (AllowMissionStartStop) then
+          ! if these codes are present, no more checking is needed
+          if ( (DateTime%daycount     .eq. DateTime_StartOfMission%daycount) .and. &
+               (DateTime%seconds      .eq. DateTime_StartOfMission%seconds)  .and. &
+               (DateTime%microseconds .eq. DateTime_StartOfMission%microseconds)   ) then
+             return
+          end if
+          if ( (DateTime%daycount     .eq. DateTime_EndOfMission%daycount) .and. &
+               (DateTime%seconds      .eq. DateTime_EndOfMission%seconds)  .and. &
+               (DateTime%microseconds .eq. DateTime_EndOfMission%microseconds)   ) then
+             return
+          end if
+          ! note that a direct comparison seems not allowed in Fortran90 
+          !if (DateTime .eq. DateTime_EndOfMission) return
+       end if
+    end if
 
     date = Get_Date_from_DateTime(DateTime)
     time = Get_Time_from_DateTime(DateTime)
@@ -2145,7 +2441,7 @@ contains
 
     if (return_missing) then
        if (present(sep_date)) then
-          datestring = "00"//sep_date//"00"//sep_date//"0000"
+          datestring = "0000"//sep_date//"00"//sep_date//"00"
        else
           datestring = "00000000"
        end if
@@ -2304,7 +2600,7 @@ contains
 
   end subroutine write_DateTime_to_genbin_file
     !  #]
-  subroutine read_DateTime_from_bin_file(fileunit,DateTime,error_flag)
+  subroutine read_DateTime_frm_unbuffbinfile(fileunit,DateTime,error_flag)
     !  #[
     integer,            intent(in)  :: fileunit
     TYPE(DateTimeType), intent(out) :: DateTime
@@ -2319,7 +2615,41 @@ contains
     call read_IntAul_from_bin_file(fileunit, DateTime%microseconds, error_flag)
     IF (error_flag .ne. no_error) return
 
-  end subroutine read_DateTime_from_bin_file
+  end subroutine read_DateTime_frm_unbuffbinfile
+    !  #]
+  subroutine read_DateTime_from_buffbin_file(BufferedFile,DateTime,error_flag)
+    !  #[
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    TYPE(DateTimeType),      intent(out) :: DateTime
+    integer,                 intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call read_IntAl_from_bin_file(BufferedFile,  DateTime%daycount,     error_flag)
+    IF (error_flag .ne. no_error) return
+    call read_IntAul_from_bin_file(BufferedFile, DateTime%seconds,      error_flag)
+    IF (error_flag .ne. no_error) return
+    call read_IntAul_from_bin_file(BufferedFile, DateTime%microseconds, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine read_DateTime_from_buffbin_file
+    !  #]
+  subroutine read_DateTime_from_genbin_file(fileunit,DateTime,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    TYPE(DateTimeType), intent(out) :: DateTime
+    integer,            intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call read_IntAl_from_bin_file(fileunit,  DateTime%daycount,     error_flag)
+    IF (error_flag .ne. no_error) return
+    call read_IntAul_from_bin_file(fileunit, DateTime%seconds,      error_flag)
+    IF (error_flag .ne. no_error) return
+    call read_IntAul_from_bin_file(fileunit, DateTime%microseconds, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine read_DateTime_from_genbin_file
     !  #]
   function Construct_XML_DateTime(DateTime) result(DateTime_XML)
     !  #[

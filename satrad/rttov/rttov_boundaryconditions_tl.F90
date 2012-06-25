@@ -51,6 +51,7 @@ Subroutine rttov_boundaryconditions_tl (&
   !  1.2       03/2004   Included polarimetry (R. Saunders)
   !  1.3       11/2004   Clean-up             (P. Bauer)
   !  1.4       11/2007   RTTOV9 version       (A. Geer)
+  !  1.5       07/2008   Clear sky speed-ups  (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -69,6 +70,8 @@ Subroutine rttov_boundaryconditions_tl (&
   Use rttov_types, Only :    &
        & profile_Type         ,&
        & profile_scatt_aux 
+
+  Use rttov_const, Only : ccthres 
 
   Use parkind1, Only : jpim     ,jprb
   
@@ -143,21 +146,39 @@ Subroutine rttov_boundaryconditions_tl (&
   dm    (:,:) = 0.0_JPRB
 
 !* Channels * Profiles      
+do ilayer=1,nlevels
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+    iprof = lprofiles (ichan)
+    if( scatt_aux % cfrac (iprof) > ccthres ) then 
      
-     bh_tl (ichan,:) = scatt_aux_tl % b1 (iprof,:) / scatt_aux    % h (ichan,:) &
-                   & - scatt_aux    % b1 (iprof,:) * scatt_aux_tl % h (ichan,:) &
-                   & / scatt_aux    % h  (ichan,:) / scatt_aux    % h (ichan,:) 
-     bh    (ichan,:) = scatt_aux    % b1 (iprof,:) / scatt_aux    % h (ichan,:)
+      bh    (ichan,ilayer) = scatt_aux    % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer)
 
-     lh_p_tl (ichan,:) = scatt_aux_tl % lambda (ichan,:) / scatt_aux    % h (ichan,:) &
-                     & - scatt_aux    % lambda (ichan,:) * scatt_aux_tl % h (ichan,:) &
-                     & / scatt_aux    % h      (ichan,:) / scatt_aux    % h (ichan,:) 
-     lh_p    (ichan,:) = (1.0_JPRB + scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+      lh_p    (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
 
-     lh_m_tl (ichan,:) = - 1.0_JPRB * lh_p_tl (ichan,:)
-     lh_m    (ichan,:) = (1.0_JPRB - scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:))
+      lh_m    (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+
+    endif
+  enddo
+enddo
+do ilayer=1,nlevels
+  do ichan = 1, nchannels
+    iprof = lprofiles (ichan)
+    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+
+      bh_tl (ichan,ilayer) = scatt_aux_tl % b1 (iprof,ilayer) / scatt_aux    % h (ichan,ilayer) &
+                   & - scatt_aux    % b1 (iprof,ilayer) * scatt_aux_tl % h (ichan,ilayer) &
+                   & /( scatt_aux    % h  (ichan,ilayer) * scatt_aux    % h (ichan,ilayer) )
+       lh_p_tl (ichan,ilayer) = scatt_aux_tl % lambda (ichan,ilayer) / scatt_aux    % h (ichan,ilayer) &
+                     & - scatt_aux    % lambda (ichan,ilayer) * scatt_aux_tl % h (ichan,ilayer) &
+                     & /( scatt_aux    % h      (ichan,ilayer) * scatt_aux    % h (ichan,ilayer) )
+       lh_m_tl (ichan,ilayer) = - 1.0_JPRB * lh_p_tl (ichan,ilayer)
+    endif
+  enddo
+enddo
+
+  do ichan = 1, nchannels
+    iprof = lprofiles (ichan)
+    if( scatt_aux % cfrac (iprof) > ccthres ) then 
 
      mcly = scatt_aux % mclayer (ichan)
      ndim = 2 * (nlevels - mcly + 1)
@@ -184,7 +205,7 @@ Subroutine rttov_boundaryconditions_tl (&
         a_tl (ilin  ,icol  ) = lh_p_tl (ichan,jlayer) * ztmp + lh_p (ichan,jlayer) * ztmp_tl
         a    (ilin  ,icol  ) = lh_p    (ichan,jlayer) * ztmp
 
-        a_tl (ilin  ,icol+1) = lh_m_tl (ichan,jlayer) / ztmp - lh_m (ichan,jlayer) * ztmp_tl / ztmp / ztmp
+        a_tl (ilin  ,icol+1) = lh_m_tl (ichan,jlayer) / ztmp - lh_m (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
         a    (ilin  ,icol+1) = lh_m    (ichan,jlayer) / ztmp
 
         a_tl (ilin  ,icol+2) = -1.0_JPRB * lh_p_tl (ichan,klayer) 
@@ -200,7 +221,7 @@ Subroutine rttov_boundaryconditions_tl (&
         a_tl (ilin+1,icol  ) = lh_m_tl (ichan,jlayer) * ztmp + lh_m (ichan,jlayer) * ztmp_tl
         a    (ilin+1,icol  ) = lh_m    (ichan,jlayer) * ztmp
 
-        a_tl (ilin+1,icol+1) = lh_p_tl (ichan,jlayer) / ztmp - lh_p (ichan,jlayer) * ztmp_tl / ztmp / ztmp
+        a_tl (ilin+1,icol+1) = lh_p_tl (ichan,jlayer) / ztmp - lh_p (ichan,jlayer) * ztmp_tl /(ztmp * ztmp)
         a    (ilin+1,icol+1) = lh_p    (ichan,jlayer) / ztmp
 
         a_tl (ilin+1,icol+2) = -1.0_JPRB * lh_m_tl (ichan,klayer) 
@@ -222,7 +243,7 @@ Subroutine rttov_boundaryconditions_tl (&
              &scatt_aux    % h (ichan,nlevels) &
              & - (2.0_JPRB - scatt_aux    % ems_bnd (ichan)) * scatt_aux    % lambda (ichan,nlevels) * &
              & scatt_aux_tl % h (ichan,nlevels) &
-             & / scatt_aux % h (ichan,nlevels) / scatt_aux % h (ichan,nlevels) 
+             & /( scatt_aux % h (ichan,nlevels) * scatt_aux % h (ichan,nlevels) )
 
      a_tl (1,1) = scatt_aux_tl % ems_bnd (ichan) - ztmp_tl
      a    (1,1) = scatt_aux    % ems_bnd (ichan) - ztmp
@@ -245,7 +266,7 @@ Subroutine rttov_boundaryconditions_tl (&
      a_tl (ndim,ndim-1) = lh_p_tl (ichan,mcly) * ztmp + lh_p (ichan,mcly) * ztmp_tl
      a    (ndim,ndim-1) = lh_p    (ichan,mcly) * ztmp
 
-     a_tl (ndim,ndim  ) = lh_m_tl (ichan,mcly) / ztmp - lh_m (ichan,mcly) * ztmp_tl / ztmp / ztmp
+     a_tl (ndim,ndim  ) = lh_m_tl (ichan,mcly) / ztmp - lh_m (ichan,mcly) * ztmp_tl /( ztmp * ztmp)
      a    (ndim,ndim  ) = lh_m    (ichan,mcly) / ztmp
 
      b_tl (ndim) = ftop_tl (ichan) - scatt_aux_tl % bn (iprof,mcly) - bh_tl (ichan,mcly)
@@ -294,6 +315,7 @@ Subroutine rttov_boundaryconditions_tl (&
         dm    (ichan,jlayer) = dx    (ilayer  )
      end do
 
+    endif
   end do
 
   deallocate (a, b, dx, a_tl, b_tl, dx_tl, ab, ipiv)

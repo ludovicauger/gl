@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE SPPGUST(KIDIA, KFDIA, KLON &
  & , PZ0MM, PBUOM, PUSTAR, PU10M, PV10M  &
  ! OUTPUTS
- & , PGUST, PZIDLWV)  
+ & , PGUST)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -26,7 +26,6 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2
 
 !     Modifications.
 !     --------------
-!     S. Abdalla (ECMWF) 27.11.01: passing Zi/L (PZIDLWV) to wave model   
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo  ECMWF  12/05/2005 Externalize SURF (based on vdfppgust)
 !     A. Beljaars ECMWF  18/02/2006 Revised gust to accomodate stochastic physics
@@ -58,9 +57,6 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2
 !     OUTPUT PARAMETERS (REAL):
 
 !     *PGUST*        WIND GUST AT 10 M
-!     *PZIDLWV*      Zi/L used for gustiness in wave model
-!                    NOTE: Only negative values of Zi/L are passed through
-!                          PZIDLWV   (Positive values are set to ZERO!) 
 
 !     METHOD
 !     ------
@@ -77,10 +73,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0MM(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOM(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTAR(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU10M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV10M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:) 
 
 !*    LOCAL STORAGE
 !     ----- -------
@@ -158,11 +153,8 @@ DO JL=KIDIA,KFDIA
 
   IF (ZIDL >= 0.) THEN
     PGUST(JL)=ZFF10+ZUSTAR*ZUGN
-    PZIDLWV(JL)=0.0_JPRB
   ELSE
     PGUST(JL)=ZFF10+ZUSTAR*ZUGN*(1.0_JPRB-ZCZI*ZIDL)**Z1D3
-    PZIDLWV(JL)=ZIDL  ! NOTE: Only negative values of Zi/L are
-                      !       passed to wave model through PZIDLWV 
   ENDIF
   
 ENDDO

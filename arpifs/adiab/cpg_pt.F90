@@ -13,7 +13,6 @@ SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
 !     --------
 !       Copy the physics tendencies calculated (for ex in predictor)
 !       to GFLPT to be retrieved and used during corrector
-!        
 
 !       This routine is called for lpc_full=true only.
 
@@ -161,7 +160,7 @@ IF (.NOT.LDGET) THEN
   IF (PRESENT(PTENDTKE).AND.YTKE%LPT) THEN
     PGFLPT(KSTART:KPROF,1:NFLEVG,YTKE%MPPT)=PTENDTKE(KSTART:KPROF,1:NFLEVG)
   ENDIF
-  IF (PRESENT(PTENDTKE)) THEN
+  IF (PRESENT(PTENDEXT)) THEN
     DO JEXT=1,NGFL_EXT
       IF (YEXT(JEXT)%LPT) THEN
         PGFLPT(KSTART:KPROF,1:NFLEVG,YEXT(JEXT)%MPPT) &

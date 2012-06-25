@@ -1,5 +1,4 @@
-
-SUBROUTINE COUPLO4_EXCHANGE
+SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
 !***** CUOPL04_EXCHANGE  *   PUT and GETS Transient field to OASIS4 Coupler!
 
@@ -8,7 +7,7 @@ SUBROUTINE COUPLO4_EXCHANGE
 !      This routine accesses local grid point fields from the ifs memory 
 !      structure, (gmv, gfl gppbut) and put & gets them to/from 
 !      the coupler oasis4  by the calls of routines from the psmile library.
-!      The fields and grid are defined in couplo4_definitions.f90 
+!      The fields and grid are defined in ouplo4_definitions.f90 
 !     
 !     The exchange is based on all local MPI_tasks
 !     Additionally an option is implemented for exchange on one processor only 
@@ -17,9 +16,10 @@ SUBROUTINE COUPLO4_EXCHANGE
 
 !**   INTERFACE.
 !     ----------
-!              *COUPLEO4_exchange 
-
-
+!              *COUPLEO4_exchange(KMODE) 
+!               THE call of the exchange is split into two parts
+!               KMODE = 1 (chemistry field before IFS physics)
+!               KMODE = 2 (meterological fields after IFS physics)
 !**   EXTERNALS 
 !     ----------
 !              *prism_put    
@@ -28,16 +28,10 @@ SUBROUTINE COUPLO4_EXCHANGE
 !               GATH_GRID
 !               DIST_GRID 
 !               sc2rdg
-!     Method:
-!     ------
-!         replace PRISM_DUMMY with PRISM and link & include to OASIS4 libs 
-!         for coupled runs
-
-!         PRISM_DUMMY will call MPL_ABORT if LCOUPLO4_ENV
-
 
 !     REFERENCE.
 !     ----------
+
 !                   OASIS4 User guide
 !     AUTHOR.
 !     -------
@@ -49,7 +43,8 @@ SUBROUTINE COUPLO4_EXCHANGE
 
   USE COUPLO4_MIX  ,ONLY : YFIELD_CPL, YMODEL_TIME_BOUNDS, & 
    &        YMODEL_TIME, LGLOBALEXCHANGEGP, MEX_PROCGP, & 
-   &         LGLOBALEXCHANGESP, MEX_PROCSP, NBR_FIELDS, EINCRMODEL
+   &        LGLOBALEXCHANGESP, MEX_PROCSP, NBR_FIELDS, EINCRMODEL, &
+   &        RPREVACC  
 
 !  USE COUPLO4_COM_MOD, ONLY : LGETCOMM_PRISM
 
@@ -64,7 +59,7 @@ SUBROUTINE COUPLO4_EXCHANGE
   USE YOMGEM   , ONLY : NGPTOTG, NGPTOT
 
   USE YOMDIM   , ONLY : NFLEVG   ,NPROMA, NSPEC2, NSPEC2G, &
-       & NUMP, NSMAX,  NSPEC2MX,  NFLEVL
+       & NUMP, NSMAX,  NSPEC2MX,  NFLEVL, NGPBLKS
   USE YOMGFL   , ONLY : GFL
 
   USE YOMGMV   , ONLY : GMV, GMVS
@@ -77,21 +72,24 @@ SUBROUTINE COUPLO4_EXCHANGE
 
   USE YOMLAP   , ONLY : MYMS     
 
-  USE SURFACE_FIELDS_MIX  , ONLY : SD_VD, SD_VF
+  USE SURFACE_FIELDS_MIX  , ONLY :SD_VD, SD_VF, SP_RR, SP_SB, SP_SG 
 
   USE YOMDYN   , ONLY : TSTEP
 
-  USE YOMCT0   , ONLY : NPRTRV, NPROC, LCOUPLO4_ENV
+  USE YOMCT0   , ONLY : NPROC, LCOUPLO4_ENV
 
   USE PRISM_DUMMY_MOD
 
-  USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, JP_BLOCKING_STANDARD
+  USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_GATHERV, JP_BLOCKING_STANDARD
 
 ! #ifdef TIMING
 !  use PSMILe, only : comm_psmile
 ! #endif
 
   IMPLICIT NONE
+! ARGUMENTS 
+
+  INTEGER(KIND=JPIM),INTENT(IN)   :: KMODE 
 
 ! LOCAL FIELD  VARIABLES
 
@@ -112,13 +110,17 @@ SUBROUTINE COUPLO4_EXCHANGE
   INTEGER(KIND=JPIM) :: JSTGLO, ISTC, ICEND  
   INTEGER(KIND=JPIM) :: IBL, J, JLEV, INDEX, I
   INTEGER(KIND=JPIM) :: IM, JN, IC,  ILEVSP, JMLOC
-  INTEGER(KIND=JPIM) :: IPROC, IOFFSET
+  INTEGER(KIND=JPIM) :: IPROC, IOFFSET, INDEX_ACC
 
   LOGICAL          :: LLCALLPSMILE 
   LOGICAL          :: LLFIRST, LLAST
 
   REAL(KIND=JPRB)  :: ZPI      
- 
+
+  REAL(KIND=JPRB)  ::    ZNPSP(1)
+  REAL (KIND=JPRB) ::    ZALLNPSP(NPROC)
+  INTEGER (KIND=JPIM) :: IRECVCOUNTS(NPROC)  
+
   REAL(KIND=JPRB), SAVE  :: ZTIMECPL      
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -142,8 +144,6 @@ IF( .NOT. LCOUPLO4_ENV )  THEN
     IF (LHOOK) CALL DR_HOOK('COUPLO4_EXCHANGE',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
-
-
 
 !----------------------------------------------------------------------
 !                   1.   TIME CHECK ans SETTINGS
@@ -172,6 +172,7 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
 ! at last time step but sometimes it is ?
 ! We do not want an exchange at the end and therefore inquire for llast  
 
+  WRITE(NULERR,*) 'IN COUPLO4 MODE ', KMODE     
 
   IF (LLFIRST) THEN
    ZTIMECPL = 0.0_JPRB
@@ -183,12 +184,15 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
   IF ((ZTIMECPL /= EINCRMODEL .AND. (.NOT.LLFIRST)) .OR. LLAST ) THEN 
     WRITE(NULERR,*) 'no COUPLO4 exchange in time step ',    & 
     &    YMODEL_TIME, EINCRMODEL, TSTEP  
+! reset time counter
+  IF(KMODE == 1) ZTIMECPL = ZTIMECPL - TSTEP 
     IF (LHOOK) CALL DR_HOOK('COUPLO4_EXCHANGE',1,ZHOOK_HANDLE)
     RETURN
   ENDIF
 
 ! reset time counter
-  ZTIMECPL = 0.0_JPRB
+  IF(KMODE == 1) ZTIMECPL = ZTIMECPL - TSTEP 
+  IF(KMODE == 2) ZTIMECPL = 0.0_JPRB
 !  CALL GSTATS(262,0)
 
    WRITE(nulerr,*) ' COUPLING TIME ', YMODEL_TIME
@@ -199,9 +203,13 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
    
    ALLOCATE (ZLOCAL(MAX(NSPEC2,NGPTOT),NFLEVG), STAT=IERROR)
    
+    WRITE(NULERR,*) 'ALLOCATED ZLOCAL ',SHAPE(ZLOCAL)    
+
 ! if exchange of global fields
   IF ( LGLOBALEXCHANGEGP ) THEN
-      IF (MYPROC == MEX_PROCGP ) ALLOCATE(ZGLOBAL(NGPTOTG,NFLEVG), STAT=IERROR)
+      IF (MYPROC == MEX_PROCGP ) THEN
+          ALLOCATE(ZGLOBAL(NGPTOTG,NFLEVG), STAT=IERROR)
+      ENDIF
      ALLOCATE (ITO(NFLEVG), STAT=IERROR)
   ENDIF
  
@@ -218,15 +226,18 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
 !--------------------------------------------------------------------
 !                   2.   LOOP OVER PUTS AND GETS of TRANSIENT FIELDS 
 !-----------------------------------------------------------------------
-
+  INDEX_ACC = 0
   DO IFLD=1,NBR_FIELDS
 
    CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE ')
 
-   IF(.NOT.(YFIELD_CPL(IFLD)%L_OUT.OR.YFIELD_CPL(IFLD)%L_IN))CYCLE
+   IF(KMODE == 2 .AND. (YFIELD_CPL(IFLD)%L_IC)) CYCLE
+   IF(KMODE == 1 .AND. .NOT. (YFIELD_CPL(IFLD)%L_IC)) CYCLE
+   
+   IF(.NOT.(YFIELD_CPL(IFLD)%L_OUT.OR.YFIELD_CPL(IFLD)%L_IN)) CYCLE
 
 ! GRG output only at the start
-   IF (.NOT.(LLFIRST) .AND.  YFIELD_CPL(IFLD)%CNAME(1:7) == 'ifs_out')CYCLE 
+   IF (.NOT.(LLFIRST) .AND.  YFIELD_CPL(IFLD)%CNAME(1:7) == 'ifs_out') CYCLE 
 
    IGRID_TYP= YFIELD_CPL(IFLD)%IGRID
 
@@ -238,7 +249,7 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
     ENDIF
 
     IF (IGRID_TYP == 3 .OR. IGRID_TYP == 4) THEN ! spectral space
-     I_I= NSPEC2MX ! global index space for prism is MYPROC*NSPEC2MC
+     I_I= NSPEC2MX ! global index space for prism is MYPROC*NSPEC2MX
      IF (LGLOBALEXCHANGESP) I_I= NSPEC2 ! only local data to get, put global
      IF(IGRID_TYP == 3) I_K= NFLEVL
      IF(IGRID_TYP == 4) I_K= 1
@@ -377,9 +388,57 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
                  ENDDO
            ENDDO
 
-
- ! 2.1.6  - compose field for lat/lon/lev/oro
+! 2.1.5 SV_RR surface fielda
  ! ----------------------------------------------------------------------
+
+          CASE('SRR')  
+           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
+           JLEV=1
+          DO JSTGLO=1,NGPTOT,NPROMA
+                 ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                 ISTC=1
+                 IBL=(JSTGLO-1)/NPROMA+1
+                 DO J=ISTC,ICEND
+                    INDEX=(IBL-1)*NPROMA+J
+                    ZLOCAL(INDEX, JLEV) = & 
+                         &   SP_RR(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
+                 ENDDO
+           ENDDO
+
+! 2.1.5 SP_SG surface fielda
+ ! ----------------------------------------------------------------------
+
+          CASE('SSG')  
+           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
+           JLEV=1
+          DO JSTGLO=1,NGPTOT,NPROMA
+                 ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                 ISTC=1
+                 IBL=(JSTGLO-1)/NPROMA+1
+                 DO J=ISTC,ICEND
+                    INDEX=(IBL-1)*NPROMA+J
+                    ZLOCAL(INDEX, JLEV) = & 
+                         &   SP_SG(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
+                 ENDDO
+           ENDDO
+! 2.1.5 SP_SB surface field
+ ! ----------------------------------------------------------------------
+
+          CASE('SSB')  
+           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
+           JLEV=1
+          DO JSTGLO=1,NGPTOT,NPROMA
+                 ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                 ISTC=1
+                 IBL=(JSTGLO-1)/NPROMA+1
+                 DO J=ISTC,ICEND
+                    INDEX=(IBL-1)*NPROMA+J
+                    ZLOCAL(INDEX, JLEV) = & 
+                         &   SP_SB(J,1,YFIELD_CPL(IFLD)%IPOINTER,IBL)
+                 ENDDO
+           ENDDO
+! 2.1.6  - compose field for lat/lon/lev/oro
+! ----------------------------------------------------------------------
          CASE('COR')
  
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_slon' ) THEN
@@ -405,8 +464,28 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
          IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_oro' ) THEN
                  ZLOCAL(1:NGPTOT,1) = OROG (1:NGPTOT)
            ENDIF
-        
+
+         CASE DEFAULT        
+           WRITE(NULERR,*)YFIELD_CPL(IFLD)%CNAME, YFIELD_CPL(IFLD)%CMEM  
+           CALL ABOR1('UNKNOWN CMEM ' )
+
      END SELECT 
+
+
+! "De-accumulation of accumulated fields"
+!-----------------------------------------
+    IF ( YFIELD_CPL(IFLD)%L_ACC ) THEN
+       INDEX_ACC = INDEX_ACC + 1
+       IF (INDEX_ACC > SIZE (RPREVACC,2) ) CALL ABOR1(' INDEX_ACC TO BIG ') 
+       ZLOCAL(1:NGPTOT,2)= ZLOCAL(1:NGPTOT,1) 
+       WRITE(NULERR,*)'DE-ACCUMULATION FOR ',YFIELD_CPL(IFLD)%CNAME,INDEX_ACC   
+       IF (LLFIRST) THEN 
+        ZLOCAL(1:NGPTOT,1) = ( ZLOCAL(1:NGPTOT,1) - RPREVACC(1:NGPTOT,INDEX_ACC)) / TSTEP 
+       ELSE
+        ZLOCAL(1:NGPTOT,1) = ( ZLOCAL(1:NGPTOT,1) - RPREVACC(1:NGPTOT,INDEX_ACC)) / EINCRMODEL
+       ENDIF
+       RPREVACC(1:NGPTOT,INDEX_ACC) =  ZLOCAL(1:NGPTOT,2) 
+    ENDIF 
 
 
 ! 2.1.6 Gather fields to global fields if required
@@ -458,7 +537,7 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
            CASE ('ifs_spsp') 
                JLEV=1  
                ZLOCAL(1:NSPEC2,JLEV) = SPSP(1:NSPEC2)
-
+               IF( NPSP == 0 ) ZLOCAL(1:NSPEC2MX,JLEV) = -9999999.9 
        
            CASE ('ifs_spinf3d' ) 
               DO JLEV=1,NFLEVL ! levels on V set
@@ -486,6 +565,10 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
                         IC=IC+2
                       ENDDO
                   ENDDO
+                  IF( NPSP == 0 ) ZLOCAL(1:NSPEC2MX,JLEV) = -9999999.9 
+           CASE default  
+
+
            END SELECT 
 
 
@@ -532,33 +615,42 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
   
        ENDIF
 
-       IF(IGRID_TYP == 4 ) THEN 
-!       use direct send & receive because 2d gatspec did not work 
+  IF(IGRID_TYP == 4 ) THEN 
+!       use direct send & receive because 2d gathspec did not work 
          I_KG =  1
          I_IG = NPROC*NSPEC2MX 
 
-          IF (NPSP == 1) THEN
+         IRECVCOUNTS(1:NPROC)=1 
+         ZNPSP(1)=FLOAT(NPSP)     
+
+! Gather NPSP,  ZALLNPSP is NPSPS for each processes           
+      CALL MPL_GATHERV(ZNPSP,KROOT=MEX_PROCSP,&
+        & PRECVBUF=ZALLNPSP,KRECVCOUNTS=IRECVCOUNTS, &
+        & CDSTRING='COUPLO4_EXCHANGE NPSP INFO ')
+      IF (NPSP == 1) THEN
            CALL MPL_SEND(ZLOCAL(1:NSPEC2,1:1),KDEST=MEX_PROCSP,KTAG=122469, &
           & CDSTRING='COUPLO4_EXCHANGE ')
-            WRITE(NULERR,*) '2dsp send from PROC ', MYPROC  
-          ENDIF  
+       ENDIF  
 
-         IF( MYPROC == MEX_PROCSP) THEN
-             IOFFSET=0 
-             ZGLOBAL=-999.0_JPRB 
-             DO IPROC=NPROC,1,-1*NPRTRV
-              WRITE(NULERR,*) '2dsp to be received from PROC ', IPROC, IOFFSET
+       IF( MYPROC == MEX_PROCSP) THEN
+          IOFFSET=0 
+            ZGLOBAL=-999.0_JPRB 
+             DO IPROC=1,NPROC
+              IF (ZALLNPSP(IPROC) /= 1.0 ) CYCLE
               CALL MPL_RECV( & 
-                & ZGLOBALSP(1+IOFFSET:IOFFSET+NSPEC2MX,1:1), & 
+                & ZLOCAL(1:NSPEC2MX,1:1) , & 
                 & KSOURCE=IPROC,KTAG=122469, KMP_TYPE=JP_BLOCKING_STANDARD, &
                 & CDSTRING='COUPLO4_EXCHANGE ')
-              IOFFSET=IOFFSET+NSPEC2MX
+               ZGLOBALSP(1+IOFFSET:IOFFSET+NSPEC2MX,1:1) = ZLOCAL(1:NSPEC2MX,1:1)
+               WRITE(NULERR,*) 'valid 2dsp received from PROC ', IPROC, IOFFSET
+               IOFFSET=IOFFSET+NSPEC2MX
              ENDDO
              I_IG=IOFFSET                
-         ENDIF
        ENDIF
-  
-   ENDIF 
+    ENDIF
+
+ 
+  ENDIF 
  ENDIF
 
  ! 2.1.5 Put Field to coupler
@@ -630,7 +722,7 @@ ENDIF
         CALL PRISM_GET ( YFIELD_CPL(IFLD)%ID, YMODEL_TIME, &
              & YMODEL_TIME_BOUNDS, ZGLOBAL(1:I_IG,1:I_KG), INFO, IERROR )
         WRITE(NULERR,*) 'AFTER GET GLOBAL MAX MIN ',TRIM(YFIELD_CPL(IFLD)%CNAME), & 
-              &    MAXVAL(ZGLOBAL(1:I_IG,1:I_KG)),MINVAL(ZGLOBAL(1:I_IG,1:I_KG)) 
+              &    MAXVAL(ZGLOBAL(1:I_IG,1:I_KG)),MINVAL(ZGLOBAL(1:I_IG,1:I_KG))
        ELSE
  
           CALL PRISM_GET ( YFIELD_CPL(IFLD)%ID, YMODEL_TIME, &
@@ -650,23 +742,22 @@ ENDIF
 !          CYCLE
 
          ENDIF
-         WRITE(NULERR,*) 'AFTER GET INFO', INFO, IERROR
       
 ! 2.2.2 Redistribute and or Re-shape to nproma blocked array  
 ! ----------------------------------------------------------------------
-!  not implemented for spectral fields
 
-   IF(.NOT. ALLOCATED(ZLOCGP)) ALLOCATE(ZLOCGP(NPROMA,NFLEVG,IBL), STAT=IERROR )
+   IF(.NOT. ALLOCATED(ZLOCGP)) ALLOCATE(ZLOCGP(NPROMA,NFLEVG,NGPBLKS), STAT=IERROR )
+   ZLOCGP=-99999.9_JPRB
 ! redistribute and re-shape in one go 
   IF (LGLOBALEXCHANGEGP) THEN
 
-       IBL=NGPTOT/NPROMA+1
-
        ITO=MEX_PROCGP 
 
+   CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE 1')
        CALL DIST_GRID (PGPG=ZGLOBAL, PGP=ZLOCGP, KFROM=ITO, & 
          &  KPROMA=NPROMA, KFDISTG=NFLEVG)
 
+   CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE 2')
   ELSE
 
 ! only re-shape from (1:NGPTOT,NLEV) to     (1:NPOMA,NLEV,IBLK)  
@@ -722,19 +813,20 @@ ENDDO ! loop over transient variables
 !                   3.   TOTAL INTEGRALS  
 ! ----------------------------------------------------------------------
 
-IF (LDIA_GRG) CALL COUPLO4_GRG_STATS(LLFIRST)
+ IF (LDIA_GRG .AND. KMODE == 1) CALL COUPLO4_GRG_STATS(LLFIRST)
 
 !----------------------------------------------------------------------
 !                   4.   TIME UPDATE 
 ! ----------------------------------------------------------------------
-
+IF (KMODE == 2) THEN 
  CALL PRISM_CALC_NEWDATE ( YMODEL_TIME_BOUNDS(1), EINCRMODEL, IERROR )
  CALL PRISM_CALC_NEWDATE ( YMODEL_TIME_BOUNDS(2), EINCRMODEL, IERROR )
  CALL PRISM_CALC_NEWDATE ( YMODEL_TIME, EINCRMODEL, IERROR )
  
  WRITE(NULERR,*) 'UPDATE AFTER EXCHANGE ', YMODEL_TIME, EINCRMODEL, IERROR
+ENDIF
 
-
+CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE END')
 
 ! CALL GSTATS(262,1)
 

@@ -202,21 +202,9 @@ if (trim(ctovsornot)=='reo3') then
   cobit(isoe_item)='Solar elevation'
   ifbkloc(isoe_item)=iloc
   isqlloc(iloc)=isoe_item
-
-  ! Reo3 Quality flag is quality_retrieval@reo3  
-  ! Only retrieved for GEMS/ozone data, otherwise missing data indicator
-  ireo3qc_item=53
-  iloc=iloc+1
-  ireo3qc=iloc
-  cobit(ireo3qc_item)='reo3 quality'
-  ifbkloc(ireo3qc_item)=iloc
-  isqlloc(iloc)=ireo3qc_item
 else
   isoe_item=nindef
   isoe=nindef
-
-  ireo3qc_item=nindef
-  ireo3qc=nindef
 endif
 
 if (.not.lupdstat .or. trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='tovs_skin') then
@@ -376,6 +364,21 @@ nbfbk_real=iloc
 
 ! Integer part of ODB request follows here  ----------------------- 
 
+if (trim(ctovsornot)=='reo3') then
+  ! Reo3 Quality flag is quality_retrieval@reo3  
+  ! Only retrieved for GEMS/ozone data, otherwise missing data indicator
+  ireo3qc_item=53
+  iloc=iloc+1
+  ireo3qc=iloc
+  cobit(ireo3qc_item)='reo3 quality'
+  ifbkloc(ireo3qc_item)=iloc
+  isqlloc(iloc)=ireo3qc_item
+else
+  ireo3qc_item=nindef
+  ireo3qc=nindef
+endif
+
+
 ! irtyp is the obstype extracted below from codetype@hdr    SQL location nbfbk_real+1
 irtyp_item =1 
 iloc=iloc+1
@@ -392,9 +395,10 @@ cobit(irins_item)='report instrument/sensor type'
 ifbkloc(irins_item)=iloc
 isqlloc(iloc)=irins_item
 
-! idatastream possibly available for tovs data
+! idatastream possibly available for tovs and scatt data
 if (.not.lupdstat .or. (ldatastream .and. (trim(ctovsornot)=='tovs'  & 
-    .or. trim(ctovsornot)=='tovs_skin')))  then
+    .or. trim(ctovsornot)=='tovs_skin' &
+    .or. trim(ctovsornot)=='scatt')))  then
   ! idatastream is datastream@sat 
   idatastream_item =54
   iloc=iloc+1

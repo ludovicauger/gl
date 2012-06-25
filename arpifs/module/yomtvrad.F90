@@ -26,6 +26,7 @@ SAVE
 ! A Collard (Oct 2006) Add IASI
 ! N Bormann (Nov 2007) Adjust CHGEOSATN
 ! N Bormann (Dec 2007) Update for RTTOV-9
+! V Guidard (Feb 2009) Add LCO2_DIAG_AIRS
 
 !   COMMENTS:
 !   --------
@@ -223,8 +224,8 @@ INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
 
 ! Define for which sensors radiance calculations should be performed in hretr
 LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
- & (/.TRUE. ,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
- &   .TRUE. ,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
+ & (/.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -250,8 +251,14 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE./)  
 
+!     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
+LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
+
 ! Switch for RTTOV-internal interpolation
-LOGICAL  :: LRTTOV_INTERPOL = .FALSE.
+LOGICAL  :: LRTTOV_INTERPOL = .TRUE.
+
+! Switch whether a fatal error in RTTOV should trigger an abort 
+LOGICAL   :: LABORT_RTTOV_FAILURE = .FALSE.
 
 ! Define table for administration of sat-ID, sensor and codetype...
 TYPE satgrp_t
@@ -296,6 +303,18 @@ INTEGER(KIND=JPIM)         :: rtcoef_pos               ! Pointer to RT-coefficie
 END TYPE satobgrp_t
 TYPE(satobgrp_t), ALLOCATABLE :: SATOBGRP_TABLE(:)     ! SATOB data group table
 INTEGER(KIND=JPIM) :: NSATOBGRP                        ! Size of SATGRP_TABLE
+
+! Define table for administration of sat-ID, sensor and codetype...
+TYPE satreo3grp_t
+INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifier
+INTEGER(KIND=JPIM)         :: sensor                   ! Sensor (as defined above)
+INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
+INTEGER(KIND=JPIM)         :: retrtype                 ! Retrieval type
+INTEGER(KIND=JPIM)         :: prodtype                 ! Product type
+END TYPE satreo3grp_t
+TYPE(satreo3grp_t), ALLOCATABLE :: SATREO3GRP_TABLE(:)         ! Sat data group admin table
+INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_TABLE
+
 
 !     ------------------------------------------------------------------
 

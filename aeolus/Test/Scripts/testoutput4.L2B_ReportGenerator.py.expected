@@ -3,9 +3,9 @@ ProductDir                =  ./
 LogFile                   =  testlog.log
 ListDir                   =  ./
 ProductListFileName       =  ./TestReportGenerator.LIST
-ProductReportFileName     =  ./AE_RPRO_ALD_REP_2B_xxxxxxxxTxxxxxx_xxxxxxxxTxxxxxx_0001.EEF
-ProductReportFileBaseName =  AE_RPRO_ALD_REP_2B_xxxxxxxxTxxxxxx_xxxxxxxxTxxxxxx_0001
-L2AorL2B                  =  L2B
+ProductReportFileName     =  ./AE_RPRO_ALD_REP_2B_20071002T000002_20071002T000040_0001.EEF
+ProductReportFileBaseName =  AE_RPRO_ALD_REP_2B_20071002T000002_20071002T000040_0001
+L2AorL2BorL2C             =  L2B
 parsed:    17 lines
 discarded: 54 lines
 done

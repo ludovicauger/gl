@@ -21,7 +21,10 @@ if (.not. obsproc_init_done) then
   else
     ion = 6
   endif
-  write(ion,*) '*** OBSPROC_INIT ***'
+
+  if (ODBMP_myproc <= 1) then
+    write(ion,*) '*** OBSPROC_INIT ***'
+  endif
 
   LL_canari = .FALSE.
   LL_increm = .TRUE.

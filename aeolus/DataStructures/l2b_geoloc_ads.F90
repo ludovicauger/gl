@@ -20,7 +20,8 @@ module L2B_Geoloc_ADS
   !      09-Jan-2007  J. de Kloe   changed all print routines in calls
   !                                to the corresponding AsciiWrite routine
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !      19-Aug-2008  J. de Kloe   adapted to allow N_Obs_Rayleigh_to_write=0
+  !                                or N_Obs_Mie_to_write during the writing stage
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -1069,11 +1070,6 @@ contains
          Geoloc_ADS%N_Obs_Rayleigh_Actual,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    ! remind that N_Obs_Mie_Max sets the maximum nr of profiles, and this
-    ! should never be zero. Therefore the next pointer should always be
-    ! associated after initialisation, otherwise we have a programming
-    ! or usage error (i.e. the user should not be allowed to set 
-    ! N_Obs_Mie_Max to zero).
     IF (associated(Geoloc_ADS%Mie_Geolocation)) THEN
        ! remind that N_Obs_Mie_to_write is allowed to be zero, in case the
        ! program could not construct any usefull Mie profiles.
@@ -1088,10 +1084,15 @@ contains
           IF (error_flag .ne. no_error) goto 998
        ENDDO
     ELSE
-       print *,"ERROR in Write_L2B_Geoloc_ADS: "
-       print *,"Geoloc_ADS%Mie_Geolocation seems not associated ..."
-       error_flag = error_programming
-       return
+       ! this case is allowed now, provided that N_Obs_Mie_to_write==0
+       if (N_Obs_Mie_to_write .ne. 0) then
+          print *,"ERROR in Write_L2B_Geoloc_ADS():"
+          print *,"The pointer to Geoloc_ADS%Mie_Geolocation seems not associated."
+          print *,"This is only allowed when N_Obs_Mie_to_write==0, but this"
+          print *,"input seems set to: ",N_Obs_Mie_to_write
+          error_flag = error_programming
+       return          
+       end if
     END IF
     
     IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
@@ -1105,10 +1106,15 @@ contains
           IF (error_flag .ne. no_error) goto 998
        ENDDO
     ELSE
-       print *,"ERROR in Write_L2B_Geoloc_ADS: "
-       print *,"Geoloc_ADS%Rayleigh_Geolocation seems not associated ..."
-       error_flag = error_programming
-       return
+       ! this case is allowed now, provided that N_Obs_Rayleigh_to_write==0
+       if (N_Obs_Rayleigh_to_write .ne. 0) then
+          print *,"ERROR in Write_L2B_Geoloc_ADS():"
+          print *,"The pointer to Geoloc_ADS%Rayleigh_Geolocation seems not associated."
+          print *,"This is only allowed when N_Obs_Rayleigh_to_write==0, but this"
+          print *,"input seems set to: ",N_Obs_Rayleigh_to_write
+          error_flag = error_programming
+       return          
+       end if
     END IF
     
     call write_IntAl_to_bin_file(fileunit, &

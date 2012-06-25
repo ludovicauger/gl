@@ -22,7 +22,7 @@ REAL(KIND=JPRB) :: REPSCAER
 
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGBUD, LAERHYGRO 
 LOGICAL :: LAERNGAT , LAERPRNT , LAERSCAV , LAERSEDIM, LAERSURF, LAER6SDIA
-LOGICAL :: LAEROPT(9)
+LOGICAL :: LAERGTOP , LAERRAD  , LAEROPT(8)
 LOGICAL :: LUVINDX
 
 !     ------------------------------------------------------------------
@@ -49,6 +49,8 @@ LOGICAL :: LUVINDX
 ! LAERSEDIM  : .T. sedimentation is active
 ! LAERSURF   : .T. if surface emissions
 ! LAER6SDIA  : .T. if radiance diagnostics with 6S
+! LAERGTOP   : .T. if gas-to-particle conversion for SO2/SO4
+! LAERRAD    : .T. if there is any prognostic aerosols used for RT
 ! LAEROPT(.) : .T. if a given aerosol type is radiatively interactive
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM

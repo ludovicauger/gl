@@ -106,10 +106,12 @@ CALL GSTATS(1846,1)
 
 ! Exchange data
 ! -------------
+CALL GSTATS_BARRIER(714)
 CALL GSTATS(524,0)
 CALL MPL_SCATTERV(precvbuf=ydcv%data,kroot=kproc,psendbuf=zbuf,&
  & ksendcounts=ilens,cdstring='CONTROL_VECTORS_COMM_MOD:SCATTER_CTLVEC')  
 CALL GSTATS(524,1)
+CALL GSTATS_BARRIER2(714)
 
 DEALLOCATE(zbuf)
 CALL GSTATS(254,1)
@@ -165,11 +167,13 @@ ENDIF
 
 ! Exchange data
 ! -------------
+CALL GSTATS_BARRIER(716)
 CALL GSTATS(661,0)
 CALL MPL_GATHERV(PSENDBUF=ydcv%data, KROOT=kproc, PRECVBUF=zbuf, &
                & KRECVCOUNTS=ilenr, &
                & CDSTRING='CONTROL_VECTORS_COMM_MOD:GATHER_CTLVEC')  
 CALL GSTATS(661,1)
+CALL GSTATS_BARRIER2(716)
 
 ! Unpack data on root processor
 ! -----------------------------
@@ -199,7 +203,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! This routine is not used in 4DVAR.
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC',0,ZHOOK_HANDLE)
-CALL GSTATS(251,0)
 
 IF (SIZE(pcv)/=ydcv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
 
@@ -219,14 +222,17 @@ ALLOCATE(zbuf(ileng))
 
 ! Exchange data
 ! -------------
+CALL GSTATS_BARRIER(720)
+CALL GSTATS(251,0)
 CALL MPL_ALLGATHERV(PSENDBUF=ydcv%data,PRECVBUF=zbuf,KRECVCOUNTS=ilenr,&
  & CDSTRING='CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC')  
+CALL GSTATS(251,1)
+CALL GSTATS_BARRIER2(720)
 
 ! Unpack data
 ! -----------
 CALL unpack_cv(ydcv,ileng,ilenr,idispr,zbuf,ydcv%nsizeg,pcv)
 DEALLOCATE(zbuf)
-CALL GSTATS(251,1)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLGATHER_CTLVEC
@@ -260,7 +266,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZLOCGP(:,:,:), ZGLOBGP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION',0,ZHOOK_HANDLE)
-CALL GSTATS(252,0)
 IF (kstart<1)       CALL ABOR1('ALLGATHER_CVSECTION: kstart<1')
 IF (kend>ydcv%nsizeg) CALL ABOR1('ALLGATHER_CVSECTION: kend>sizeg')
 IF (kstart>kend   ) CALL ABOR1('ALLGATHER_CVSECTION: kstart>kend')
@@ -299,11 +304,16 @@ IF (ydcv%lwaveletjb)  THEN
   IF (NPROC==1) THEN
     psec(kstart:kend) = ZLOCGP(kstart:kend,1,1) 
   ELSE
-     CALL GATH_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KTO=ITO,KFGATHG=1,&
+    CALL GSTATS_BARRIER(722)
+    CALL GSTATS(252,0)
+    CALL GATH_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KTO=ITO,KFGATHG=1,&
      & KRESOL=GRID_DEFINITION(1)%NRESOL_ID)
-    psec(kstart:kend) = ZGLOBGP(kstart:kend,1) 
+     psec(kstart:kend) = ZGLOBGP(kstart:kend,1) 
     ITAG=99
-    CALL BROADCREAL (psec(kstart:kend),kend-kstart+1,IOMASTER,ITAG)
+    CALL MPL_BROADCAST(psec(kstart:kend),KROOT=IOMASTER,KTAG=ITAG, &
+     & CDSTRING='CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION')
+    CALL GSTATS(252,1)
+    CALL GSTATS_BARRIER2(722)
   ENDIF
 
   DEALLOCATE (ZLOCGP)
@@ -352,10 +362,12 @@ ELSE
       psec(kstart:kend)=ydcv%data(kstart:kend)
     ENDIF
     it=MT_DISTRIBUTED_VECTOR
+    CALL GSTATS_BARRIER(722)
     CALL GSTATS(615,0)
     CALL MPL_BROADCAST (psec(kstart:kend),KROOT=jp,KTAG=it, &
                       & CDSTRING='CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION')
     CALL GSTATS(615,1)
+    CALL GSTATS_BARRIER2(722)
   ELSE
     write(nulout,*)'WARNING: CVSECTION using inefficient version, '// &
      & 'kstart, kend=',kstart,kend  
@@ -365,7 +377,6 @@ ELSE
     DEALLOCATE(zwork)
   ENDIF
 ENDIF
-CALL GSTATS(252,1)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLGATHER_CVSECTION
@@ -614,7 +625,7 @@ ENDIF
 ! model error if needed
 ! ---------------------
 IF (ydcv%nmoderr>0) THEN
-  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
   DO jcomp=1,ydcv%nmoderr
     ifoff=jfoff
     IF (.NOT.LELAM) THEN
@@ -808,7 +819,7 @@ DO jp=1,NPROC
 ! model error
 ! -----------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     ispec2=0
     IF (.NOT.LELAM) THEN
       DO jm=1,ylsp%NUMPP(ja)
@@ -1026,7 +1037,7 @@ DO jp=1,NPROC
 ! Pack model error if needed
 ! --------------------------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jcomp=1,ydcv%nmoderr
       ifoff=jfoff
       IF (.NOT.LELAM) THEN
@@ -1318,7 +1329,7 @@ DO jp=1,NPROC
 ! Unpack model error if needed
 ! ----------------------------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jcomp=1,ydcv%nmoderr
       ifoff=jfoff
       IF (.NOT.LELAM) THEN

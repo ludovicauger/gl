@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     25-Feb-2005              #
-#    last change: 21-Nov-2008              #
+#    last change: 17-Jul-2008              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -111,22 +111,6 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1          = L2B_processor
 EXECUTABLE2          = Dummy_L2C_processor
-AUXTESTDATAFILE      = infile.dat
-BACKSCATTESTDATAFILE = backscatterdata.dat
-
-ILIAD_DATADIR   = $(DEP_RAYLEIGHBRILLOUINPROCESSING)
-ILIAD_CALIBFILE = CALIB_GRID.dat
-ILIAD_TENTIFILE = TENTI_SPECTRUM.dat
-ILIAD_TRANSFILE = TransFPinterp.dat
-
-L1B_DATADIR_30  = ../input_data/l1bv104_postfat_example01_20061121_N_30/
-L1B_DATADIR_67  = ../input_data/l1bv104_postfat_example01_20061121_N_67/
-L1B_DATAFILE_30 = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
-L1B_DATAFILE_67 = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
-L1B_DATAFILE1_30 = $(L1B_DATAFILE_30).HDR
-L1B_DATAFILE2_30 = $(L1B_DATAFILE_30).DBL
-L1B_DATAFILE1_67 = $(L1B_DATAFILE_67).HDR
-L1B_DATAFILE2_67 = $(L1B_DATAFILE_67).DBL
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -152,6 +136,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING)
+
 OBJECTS1 = $(DEP_OBJECTS) l2bp_module.o
 OBJECTS2 = $(OBJECTS_SUPPORT) \
            $(OBJECTS_DATASTRUCTURES) \
@@ -161,11 +146,7 @@ OBJECTS2 = $(OBJECTS_SUPPORT) \
            $(OBJECTS_L2BC_FILE_HANDLING)
 
 # make the main program when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) \
-     $(AUXTESTDATAFILE) $(BACKSCATTESTDATAFILE) \
-     $(ILIAD_CALIBFILE) $(ILIAD_TENTIFILE) $(ILIAD_TRANSFILE) \
-     $(L1B_DATAFILE1_30) $(L1B_DATAFILE2_30) \
-     $(L1B_DATAFILE1_67) $(L1B_DATAFILE2_67)
+all: $(EXECUTABLE1) $(EXECUTABLE2)
 
 # link the executables
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(AUXTESTDATAFILE) \
@@ -284,25 +265,6 @@ $(ILIAD_DATADIR)$(ILIAD_CALIBFILE) $(ILIAD_DATADIR)$(ILIAD_TENTIFILE) \
 	cd $(ILIAD_DATADIR);  $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
-# untar the test L1B datafile (if needed)
-#--------------------------------------------------------------------
-$(L1B_DATADIR_30)$(L1B_DATAFILE1_30) $(L1B_DATADIR_30)$(L1B_DATAFILE2_30) \
-$(L1B_DATADIR_67)$(L1B_DATAFILE1_67) $(L1B_DATADIR_67)$(L1B_DATAFILE2_67):
-	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(L1B_DATAFILE1_30): $(L1B_DATADIR_30)$(L1B_DATAFILE1_30)
-	ln -fs $(L1B_DATADIR_30)$(L1B_DATAFILE1_30) $(L1B_DATAFILE1_30)
-
-$(L1B_DATAFILE2_30): $(L1B_DATADIR_30)$(L1B_DATAFILE2_30)
-	ln -fs $(L1B_DATADIR_30)$(L1B_DATAFILE2_30) $(L1B_DATAFILE2_30)
-
-$(L1B_DATAFILE1_67): $(L1B_DATADIR_67)$(L1B_DATAFILE1_67)
-	ln -fs $(L1B_DATADIR_67)$(L1B_DATAFILE1_67) $(L1B_DATAFILE1_67)
-
-$(L1B_DATAFILE2_67): $(L1B_DATADIR_67)$(L1B_DATAFILE2_67)
-	ln -fs $(L1B_DATADIR_67)$(L1B_DATAFILE2_67) $(L1B_DATAFILE2_67)
-
-#--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing
 #--------------------------------------------------------------------
 ../Preproc_module/Objects.txt:
@@ -330,14 +292,5 @@ clean:
 	@$(RM) $(RMFLAGS) *.o
 	@$(RM) $(RMFLAGS) *~
 	@$(RM) $(RMFLAGS) NWPmetaData.*
-	@$(RM) $(RMFLAGS) $(AUXTESTDATAFILE)
-	@$(RM) $(RMFLAGS) $(L1B_DATAFILE1_30) $(L1B_DATAFILE2_30)
-	@$(RM) $(RMFLAGS) $(L1B_DATAFILE1_67) $(L1B_DATAFILE2_67)
-	@$(RM) $(RMFLAGS) $(BACKSCATTESTDATAFILE) 
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
-	@$(RM) $(RMFLAGS) $(AUXTESTDATAFILE)
-	@$(RM) $(RMFLAGS) $(BACKSCATTESTDATAFILE)
-	@$(RM) $(RMFLAGS) $(ILIAD_CALIBFILE)
-	@$(RM) $(RMFLAGS) $(ILIAD_TENTIFILE)
-	@$(RM) $(RMFLAGS) $(ILIAD_TRANSFILE)
 #--------------------------------------------------------------------

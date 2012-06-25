@@ -64,6 +64,7 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVAR  , ONLY: NSIM4D, NITER4D
+USE YOMVRTL  , ONLY : L801TL
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -90,6 +91,7 @@ INTEGER(KIND=JPIM) :: ITEST,IBEST,IDIG,JJ,idum,isave1,isave2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "restart_cnt3.intfb.h"
 
 !         1. Initializations
 !            ---------------
@@ -117,6 +119,7 @@ CALL ALLOCATE_CTLVEC(YL_ZGY)
 
 YL_ZY=YD_PX
 WRITE(KOUT,*) '   calling simulator...'
+if( .not. l801tl ) call restart_cnt3
 CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,0)
 ZF0=ZFY
 
@@ -147,6 +150,7 @@ TSTLOOP : DO
 
   YL_ZY%data=YD_PX%data+ZA*YL_ZH%data
   WRITE(KOUT,*) '   calling simulator...'
+  if( .not. l801tl ) call restart_cnt3
   CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,ITEST+1)
   ZFA=ZFY
   CALL SCAPR(idum,YL_ZGY,YL_ZH,ZDFA)

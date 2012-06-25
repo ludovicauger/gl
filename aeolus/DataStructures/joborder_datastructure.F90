@@ -28,6 +28,13 @@ module JobOrder_DataStructure
   ! 06-Dec-2007 J. de Kloe  remove an obsolete test on Order_Type and
   !                         reduce size of Order_Type to 4 chars
   ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  ! 11-Mar-2008 J. de Kloe  remove a bug in Get_Output_from_xml_tree
+  !                         (it failed in case the output dir had a dot 
+  !                         in its name) and add additional consistency
+  !                         checks on the time_intervals used on input files
+  ! 01-Oct-2008 J. de Kloe  remove the optional workaround in some routines,
+  !                         and make a number of string truncations 
+  !                         explicit to avoid warnings with gfortran
   !
   !  #]
   !  #[ Modules used:
@@ -324,77 +331,77 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_proc_name,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Processor_Name = text
+    Global_Configuration%Processor_Name = text(1:maxlen_proc_name)
 
     path = trim(xml_path)//"/Version"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_version,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Version = text
+    Global_Configuration%Version = text(1:maxlen_version)
 
     path = trim(xml_path)//"/Order_Type"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_order_type,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Order_Type = text
+    Global_Configuration%Order_Type = text(1:maxlen_order_type)
 
     path = trim(xml_path)//"/Stdout_Log_Level"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_log_level,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Stdout_Log_Level = text
+    Global_Configuration%Stdout_Log_Level = text(1:maxlen_log_level)
 
     path = trim(xml_path)//"/Stderr_Log_Level"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_log_level,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Stderr_Log_Level = text
+    Global_Configuration%Stderr_Log_Level = text(1:maxlen_log_level)
 
     path = trim(xml_path)//"/Test"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_Boolean,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Test = text
+    Global_Configuration%Test = text(1:maxlen_Boolean)
 
     path = trim(xml_path)//"/Breakpoint_Enable"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_Boolean,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Breakpoint_Enable = text
+    Global_Configuration%Breakpoint_Enable = text(1:maxlen_Boolean)
 
     path = trim(xml_path)//"/Acquisition_Station"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                    maxlen_acq_station,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Acquisition_Station = text
+    Global_Configuration%Acquisition_Station = text(1:maxlen_acq_station)
 
     path = trim(xml_path)//"/Processing_Station"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                    maxlen_proc_station,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Processing_Station = text
+    Global_Configuration%Processing_Station = text(1:maxlen_proc_station)
 
     path = trim(xml_path)//"/Sensing_Time/Start"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Sensing_Time_Start = text
+    Global_Configuration%Sensing_Time_Start = text(1:maxlen_jobdatetime)
 
     path = trim(xml_path)//"/Sensing_Time/Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Global_Config_from_xml_tree")
-    Global_Configuration%Sensing_Time_Stop = text
+    Global_Configuration%Sensing_Time_Stop = text(1:maxlen_jobdatetime)
 
   end subroutine Get_Global_Config_from_xml_tree
     !  #]
@@ -633,14 +640,14 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Time_Interv_from_xml_tree")
-    Time_Interval%Start = text
+    Time_Interval%Start = text(1:maxlen_jobdatetime)
 
     path = trim(xml_path)//"/Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Time_Interv_from_xml_tree")
-    Time_Interval%Stop = text
+    Time_Interval%Stop = text(1:maxlen_jobdatetime)
 
     path = trim(xml_path)//"/File_Name"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -652,9 +659,9 @@ contains
     extension(:)=' '
     call Split_filename_and_extension(text,filename,extension)
     if (trim(extension) .eq. "EEF") then
-       Time_Interval%File_Name = text
+       Time_Interval%File_Name = text(1:maxlen_file_name)
     else
-       Time_Interval%File_Name = filename
+       Time_Interval%File_Name = filename(1:maxlen_file_name)
     end if
 
   end subroutine Get_Time_Interv_from_xml_tree
@@ -761,14 +768,12 @@ contains
 
   end subroutine AsciiWrite_Input
     !  #]
-  subroutine Get_Input_from_xml_tree(xml_tree, xml_path, Input, error_flag, &
-                                     workaround)
+  subroutine Get_Input_from_xml_tree(xml_tree, xml_path, Input, error_flag)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree ! input
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Input_type),    intent(out) :: Input
     integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: workaround
 
     ! local variables
     character(len=max_str_len) :: text
@@ -777,8 +782,9 @@ contains
     character(len=max_str_len) :: filename
     character(len=max_str_len) :: extension
     character(len=3)           :: count_string
-    integer                    :: file_count, ios, i, AllocStatus
+    integer                    :: file_count, ios, i, j, AllocStatus
     integer                    :: time_int_count
+    logical                    :: FileFound
 
     ! init
     error_flag = no_error
@@ -789,14 +795,14 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_type,"Get_Input_from_xml_tree")
-    Input%File_Type = text
+    Input%File_Type = text(1:maxlen_file_type)
 
     path = trim(xml_path)//"/File_Name_Type"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name_type,"Get_Input_from_xml_tree")
-    Input%File_Name_Type = text
+    Input%File_Name_Type = text(1:maxlen_file_name_type)
 
     ! determine the number of input files of this type
     path = trim(xml_path)//"/List_of_File_Names"
@@ -830,43 +836,16 @@ contains
        text = check_length_xml_item(text,path,&
             maxlen_file_name,"Get_Input_from_xml_tree")
 
-       ! this split function replaces the workaround below
+       ! remove the extension for HDR/DBL file pairs, but not for EEF files
        filename(:)=' '
        extension(:)=' '
        call Split_filename_and_extension(text,filename,extension)
        if (trim(extension) .eq. "EEF") then
-          Input%File_Name(i) = text
+          Input%File_Name(i) = text(1:maxlen_file_name)
        else
-          Input%File_Name(i) = filename
+          Input%File_Name(i) = filename(1:maxlen_file_name)
        end if
 
-! this is no longer needed, so the workaround switch may be phased out here.
-
-!       IF (present(workaround)) THEN
-!          IF (workaround .and. (Input%File_Name_Type .eq. "Physical")) THEN
-!             IF (len_trim(text) .gt. 4) THEN
-!                IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
-!                   ! implement workaround for automatic removal of a file
-!                   ! extension (like .DBL). This is needed because the
-!                   ! ThinLayer emulator has a bug: it adds an extension 
-!                   ! even if only the stem of the file should be given...
-!                   print *,"Applying workaround for bug in JobOrder generation"
-!                   print *,"for inputfile type Physical: "//&
-!                           "removing extension from"
-!                   print *,"file: ",trim(text)
-!                   Input%File_Name(i) = text(1:len_trim(text)-4)
-!                END IF 
-!                ! no else needed, if no dot is present we have a filename stem,
-!                ! so all is OK. (this happens in our own test-suite)
-!             ELSE
-!                call logmsg(log_error,"Error in: Get_Input_from_xml_tree()"//&
-!                     " file name seems too short to strip a 4 char extension"//&
-!                     " from it: "//trim(text))
-!                error_flag = error_reading_file
-!                return
-!             END IF
-!          END IF
-!       END IF
     END DO
 
     ! determine the number of time intervals
@@ -899,13 +878,56 @@ contains
        call Get_Time_Interv_from_xml_tree(xml_tree, path, &
                     Input%Time_Interval(i), error_flag)
 
-       ! TODO: ==>Time_Interval%File_Name
-       ! I could check whether this name is a valid name in the
-       ! list of File_names above, but selecting a time interval
-       ! is not yet implemented in the L2BP so its not yet clear
-       ! how to do that.
+       ! double check: all timeintervals have an associated filename,
+       ! and this filename should be identical to one of the filenames
+       ! in the list of filenames extracted above.
+       ! Also check that each filename has only one associated time_interval
+       FileFound = .false.
+       DO j=1,file_count
+          if ( trim(Input%Time_Interval(i)%File_Name) .eq. &
+               trim(Input%File_Name(j))                    ) then
+             if (FileFound) then
+                call logmsg(log_error,"using multiple time_intervals on "//&
+                     "the same input file is not implemented. "//&
+                     "Please correct the JobOrder file.")
+                error_flag = error_reading_file
+                return
+             else
+                FileFound=.true.
+             end if
+          end if
+       END DO
+
+       if (.not. FileFound) then
+          call logmsg(log_error,"a time_interval seems defined on "//&
+                     "an input file that was not defined in the list "//&
+                     "of input files. "//&
+                     "Please correct the JobOrder file.")
+          error_flag = error_reading_file
+          return
+       end if
     END DO
 
+    ! check the other way around, to make sure that each filename in
+    ! the input list, has an associated time_interval.
+    ! Note that not having such combinations is still perfectly valid xml
+    ! and will not be noted by any schema validation.
+    DO j=1,file_count
+       FileFound = .false.
+       DO i=1,time_int_count
+          if ( trim(Input%Time_Interval(i)%File_Name) .eq. &
+               trim(Input%File_Name(j))                    ) then
+             FileFound = .true.
+          end if
+       END DO
+       if (.not. FileFound) then
+          call logmsg(log_error,"an input file seems defined without an "//&
+                     "associated time_interval."//&
+                     "Please correct the JobOrder file.")
+          error_flag = error_reading_file
+          return
+       end if
+    END DO
     return
 
 998 call logmsg(log_error,&
@@ -980,6 +1002,8 @@ contains
 
     s=size(Input%Time_Interval)
     DO i=1,s
+       ! check for the correct formatting of this field
+       ! (not on the sanity of the provided datetime!)
        call Check_Time_Interval(Input%Time_Interval(i),problem_found)
     END DO
 
@@ -1029,15 +1053,13 @@ contains
 
   end subroutine AsciiWrite_Output
     !  #]
-  subroutine Get_Output_from_xml_tree(xml_tree, xml_path, Output, error_flag,&
-                                      workaround)
+  subroutine Get_Output_from_xml_tree(xml_tree, xml_path, Output, error_flag)
     !  #[
 
     TYPE(xml_node_type), pointer     :: xml_tree ! input
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Output_type),   intent(out) :: Output
     integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: workaround
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -1054,56 +1076,47 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_type,"Get_Output_from_xml_tree")
-    Output%File_Type = text
+    Output%File_Type = text(1:maxlen_file_type)
 
     path = trim(xml_path)//"/File_Name_Type"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name_type,"Get_Output_from_xml_tree")
-    Output%File_Name_Type = text
+    Output%File_Name_Type = text(1:maxlen_file_name_type)
 
     path = trim(xml_path)//"/File_Name"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name,"Get_Output_from_xml_tree")
-    ! this split function replaces the workaround below
-    filename(:)=' '
-    extension(:)=' '
-    call Split_filename_and_extension(text,filename,extension)
-    if (trim(extension) .eq. "EEF") then
-       Output%File_Name = text
-    else
-       Output%File_Name = filename
-    end if
 
-! this is no longer needed, so the workaround switch may be phased out here.
+    IF (Output%File_Name_Type .eq. "Physical") THEN
+       ! note that this File_Name_Type is currently not allowed for the 
+       ! L2BP and will generate an error 
+       ! when the outputs  are checked with the Check_Output() routine
 
-!    IF (present(workaround)) THEN
-!       IF (workaround .and. (Output%File_Name_Type .eq. "Physical")) THEN
-!          IF (len_trim(text) .gt. 4) THEN
-!             IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
-!                print *,"Applying workaround for bug in JobOrder generation"
-!                print *,"for outputfile type Physical: "//&
-!                        "removing extension from: "
-!                print *,"file: ",trim(text)
-!                Output%File_Name = text(1:len_trim(text)-4)
-!             END IF
-!                ! no else needed, if no dot is present we have a filename stem,
-!                ! so all is OK. (this happens in our own test-suite)
-!          ELSE
-!             call logmsg(log_error,"Error in: Get_Output_from_xml_tree()"//&
-!                  " file name seems too short to strip a 4 char extension"//&
-!                  " from it: "//trim(text))
-!             error_flag = error_reading_file
-!             return
-!          END IF
-!       END IF
-!    END IF
+       ! remove the extension for HDR/DBL file pairs, but not for EEF files
+       filename(:)=' '
+       extension(:)=' '
+       call Split_filename_and_extension(text,filename,extension)
+       if (trim(extension) .eq. "EEF") then
+          Output%File_Name = text(1:maxlen_file_name)
+       else
+          Output%File_Name = filename(1:maxlen_file_name)
+       end if
+    ELSE
+       ! in case Output%File_Name_Type is not Physical (and especially when
+       ! it is Directory!) no splitting should be done, because it is
+       ! perfectly legal tyo have dots in the directory name, and this 
+       ! should never be interpreted as an extension
+       Output%File_Name = text(1:maxlen_file_name)
+    END IF
+
+    ! note that all other File_Name_Type will generate an error 
+    ! when they are checked with the Check_Output() routine
 
   end subroutine Get_Output_from_xml_tree
-
     !  #]
   subroutine Check_Output(Output,problem_found)
     !  #[
@@ -1159,6 +1172,11 @@ contains
     ! we could check:
     ! -whether this directory exists
     ! -whether it is writable
+    ! But again, when multiple processors are mentioned in a JobOrder file,
+    ! a working directory for the 2nd processor may not yet be setup when
+    ! running the 1st processor. Therefore this kind of checks should
+    ! only be done when the specific processor is executed, and not in this
+    ! generic joborder handling routine.
 
   end subroutine Check_Output
     !  #]
@@ -1278,15 +1296,13 @@ contains
   end subroutine AsciiWrite_Proc_Instructions
     !  #]
   subroutine Get_Proc_Instruc_from_xml_tree(xml_tree, xml_path, &
-                                            Proc_Instructions, error_flag, &
-                                            workaround)
+                                            Proc_Instructions, error_flag)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree ! input
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Proc_Instructions_type), &
                          intent(out) :: Proc_Instructions
     integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: workaround
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -1305,14 +1321,14 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_task_name,"Get_Proc_Instruc_from_xml_tree")
-    Proc_Instructions%Task_Name = text
+    Proc_Instructions%Task_Name = text(1:maxlen_task_name)
 
     path = trim(xml_path)//"/Task_Version"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_version,"Get_Proc_Instruc_from_xml_tree")
-    Proc_Instructions%Task_Version = text
+    Proc_Instructions%Task_Version = text(1:maxlen_version)
 
 ! this element is not present in the JobOrder files generated by
 ! the ThinLayer emulator....
@@ -1352,7 +1368,7 @@ contains
        path = trim(xml_path)//"/List_of_Inputs/Input["//&
               trim(adjustl(count_string))//"]"
        call Get_Input_from_xml_tree(xml_tree, path, &
-                         Proc_Instructions%Input(i), error_flag, workaround)
+                                    Proc_Instructions%Input(i), error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -1385,7 +1401,7 @@ contains
        path = trim(xml_path)//"/List_of_Outputs/Output["//&
               trim(adjustl(count_string))//"]"
        call Get_Output_from_xml_tree(xml_tree, path, &
-                         Proc_Instructions%Output(i), error_flag, workaround)
+                         Proc_Instructions%Output(i), error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -1547,7 +1563,7 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name,"Get_Spec_Settings_from_xml_tree")
-    Special_Settings%File_Name = text
+    Special_Settings%File_Name = text(1:maxlen_file_name)
 
   end subroutine Get_Spec_Settings_from_xml_tree
     !  #]    
@@ -1633,14 +1649,12 @@ contains
   end subroutine AsciiWrite_JobOrderData
     !  #]
   subroutine Get_JobOrderData_from_xml(xml_tree, &
-                                       JobOrderData, Task_Number, error_flag,&
-                                       workaround)
+                                       JobOrderData, Task_Number, error_flag)
     !  #[
     TYPE(xml_node_type),     pointer     :: xml_tree ! input
     TYPE(JobOrderData_type), intent(out) :: JobOrderData
     integer,                 intent(out) :: Task_Number
     integer,                 intent(out) :: error_flag
-    logical, optional,       intent(in)  :: workaround
 
     ! local variables
     character(len=max_str_len) :: xml_path, path, text
@@ -1718,8 +1732,7 @@ contains
                  trim(adjustl(count_string))//"]"
 
     call Get_Proc_Instruc_from_xml_tree(xml_tree, xml_path, &
-                         JobOrderData%Proc_Instructions, error_flag,&
-                         workaround)
+                         JobOrderData%Proc_Instructions, error_flag)
     IF (error_flag .ne. no_error) return
 
     call Check_Proc_Instructions(JobOrderData%Proc_Instructions, &

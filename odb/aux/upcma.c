@@ -2,6 +2,8 @@
 
 #include "pcma.h"
 
+#define UPCMA_INFOLEN (PCMA_HDRLEN + 1)
+
 static 
 int (*unpack_func_list[MAXPACKFUNC])
      (int method,
@@ -33,7 +35,7 @@ int (*unpack_func_list[MAXPACKFUNC])
 };
 
 
-int
+PUBLIC int
 upcma_hdr(FILE *fp_in, int *swp,
 	  unsigned int *hdr, int read_hdr,
 	  int *method, int *replen, int *msgbytes,
@@ -139,7 +141,7 @@ upcma_hdr(FILE *fp_in, int *swp,
 }
 
 
-int 
+PUBLIC int 
 upcma_data(FILE *fp_in, const unsigned int *hdr, 
 	   int new_version,
 	   unsigned int *packed_data, int count)
@@ -173,7 +175,7 @@ upcma_data(FILE *fp_in, const unsigned int *hdr,
 
 
 
-int
+PUBLIC int
 upcma(          int can_swp_data,
               FILE *fp_in,
               FILE *fp_out,
@@ -345,7 +347,7 @@ upcma(          int can_swp_data,
 }
 
 
-void
+PUBLIC void
 upcmaTOcma(const          int *can_swp_data,
 	   const unsigned int  packed_hdr[],
            const unsigned int  packed_stream[],
@@ -424,6 +426,47 @@ upcmaTOcma(const          int *can_swp_data,
 }
 
 
+PUBLIC double *
+UnPackDoubles(const void *pk,
+	      const int nbytes,
+	      int *nv)
+{
+  const int min_bytes = 2 * sizeof(uint);
+  double *v = NULL;
+  int Nv = 0;
+  if (pk && nbytes >= min_bytes) {
+    const uint *Pk = pk;
+    int Nbytes = (int)Pk[0];
+    Nv = (int)Pk[1];
+    ALLOC(v, Nv);
+    if (Nbytes == -1) {
+      /* Not packed at all */
+      int nv_bytes = Nv * sizeof(double);
+      memcpy(v, &Pk[2], nv_bytes);
+    }
+    else if (Nv > 0) {
+      int rc = 0;
+      int nv_bytes = Nv * sizeof(double);
+      lzw_unpack_((const unsigned char *)&Pk[2], &Nbytes,
+                (unsigned char *)v, &nv_bytes,
+                &rc);
+      if (rc == nv_bytes) {
+	rc /= sizeof(double);
+	rc = (rc == Nv) ? Nv : -ABS(rc);
+      }
+      else {
+	rc = -ABS(rc);
+      }
+      if (rc /= Nv) {
+	FREE(v);
+	Nv = rc;
+      }
+    } /* if (Nv > 0) */
+  }
+  if (nv) *nv = Nv;
+  return v;
+}
+
 /*============= Intended for Fortran-access, but rather general ===============*/
 
 void 
@@ -435,7 +478,6 @@ upcma_info_(const unsigned int  packed_hdr[],
 	NOTE: Data assumed to be in packed_stream and thus
 	      no I/O is performed to get it there */
 {
-#define INFOLEN (PCMA_HDRLEN + 1)
   int rc = 0;
   int hdrlen = HDRLEN;
   int swp, new_version;
@@ -457,7 +499,7 @@ upcma_info_(const unsigned int  packed_hdr[],
   }
   else {
     int jlen, j;
-    int Info[INFOLEN];
+    int Info[UPCMA_INFOLEN];
     int count   = hdrlen + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
     int datalen = count - hdrlen;
     
@@ -469,7 +511,7 @@ upcma_info_(const unsigned int  packed_hdr[],
     memcpy(&Info[6-1], &nmdi, sizeof(nmdi));
     memcpy(&Info[8-1], &rmdi, sizeof(rmdi));
     
-    jlen = MIN(*infolen, INFOLEN);
+    jlen = MIN(*infolen, UPCMA_INFOLEN);
     jlen = MAX(0, jlen);
     for (j=0; j<jlen; j++) {
       info[j] = Info[j];
@@ -479,7 +521,6 @@ upcma_info_(const unsigned int  packed_hdr[],
   }
 
   *retcode = rc;
-#undef INFOLEN
 }
 
 

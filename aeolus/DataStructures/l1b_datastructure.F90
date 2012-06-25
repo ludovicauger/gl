@@ -39,6 +39,12 @@ module L1B_DataStructure
   !        03-Jan-2008  J. de Kloe     added nullify statements to make the code
   !                                    more robust
   !        16-Jan-2008  J. de Kloe     phase out integer kind i_ 
+  !        12-Aug-2008  Tan/Poli       Init with non-zero sizes (optional)
+  !        18-Sep-2008  Tan            One more range gate in L1B Geoloc_ADS.
+  !        25-Sep-2008  J. de Kloe     some small renames, to enable the L1B 
+  !                                    structure to be an exact copy of its file
+  !        27-Oct-2008  J. de Kloe     adapted to the interface
+  !                                    of Init_L1B_BRC_DataStructure
   !
   !  #]
   !  #[ Modules used
@@ -64,7 +70,8 @@ module L1B_DataStructure
                          InitDateTime, SetDateTime, DateTimeMissing, &
                          DateTime_1_after_or_eq_2, &
                          Convert_KVT_to_Num_DateTime, &
-                         IntAl, missing_indicator_intal
+                         IntAl, missing_indicator_intal, &
+                         IntAul
   ! support modules
   USE numerics, only: r8_, i8_, missing_indicator_real, &
                                 missing_indicator_integer
@@ -210,14 +217,7 @@ contains
     lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
 
     ! start time of this BRC
-    DateTime = L1B%Geoloc_ADS%Meas_AOCS(1)%obs_centroid_datetime
-
-    ! remark: actually the above element is meas_centroid_datetime
-    ! as defined in the L1B IODD sec.5.3.1, table 5-5, and not
-    ! obs_centroid_datetime, but since we reuse the AOCS_type defined 
-    ! for observation also for each measurement
-    ! the name has changed in our software.
-    ! TODO: Should we fix this?
+    DateTime = L1B%Geoloc_ADS%Meas_AOCS(1)%meas_centroid_datetime
 
     if (DateTimeMissing(DateTimeStart)) then
        DateTimeStart=DateTime
@@ -227,7 +227,7 @@ contains
     end if
 
     ! end time of this BRC
-    DateTime = L1B%Geoloc_ADS%Meas_AOCS(N)%obs_centroid_datetime
+    DateTime = L1B%Geoloc_ADS%Meas_AOCS(N)%meas_centroid_datetime
 
     if (DateTimeMissing(DateTimeStop)) then
        DateTimeStop = DateTime
@@ -343,6 +343,7 @@ contains
     !  #]
   !---------------------------------------------
   subroutine Init_L1B_BRC_DataStructure(L1B, error_flag, &
+       NF_Order, N_meas_in, N_range_gates_in, &
        use_binary_datasets, use_Geoloc_dataset, use_PCD_dataset, &
        use_GWD_dataset, use_Meas_dataset, use_Cal_dataset, &
        use_US_dataset, use_WV_dataset)
@@ -351,6 +352,9 @@ contains
     TYPE(L1B_BRC_DataType), intent(out) :: L1B ! output
 
     integer,           intent(out) :: error_flag    ! output
+    integer(IntAul),   intent(in)  :: NF_Order
+    integer, optional, intent(in)  :: N_meas_in
+    integer, optional, intent(in)  :: N_range_gates_in
     logical, optional, intent(in)  :: use_binary_datasets
     logical, optional, intent(in)  :: use_Geoloc_dataset
     logical, optional, intent(in)  :: use_PCD_dataset
@@ -362,6 +366,9 @@ contains
 
     ! local variables
     integer :: AllocStatus
+    integer :: N_meas
+    integer :: N_range_gates
+    integer :: N_range_gates_geoloc
     logical :: do_use_binary_datasets
     logical :: do_use_Geoloc_dataset
     logical :: do_use_PCD_dataset
@@ -373,6 +380,18 @@ contains
 
     print *,"initialising L1B BRC datastructure ..."
     
+    N_meas=0
+    IF (present(N_meas_in)) &
+       N_meas=N_meas_in
+
+    N_range_gates=0
+    IF (present(N_range_gates_in)) &
+       N_range_gates=N_range_gates_in
+
+    N_range_gates_geoloc=0
+    IF ( N_range_gates > 0 ) &
+       N_range_gates_geoloc=N_range_gates+1
+
     do_use_binary_datasets = .true.
     IF (present(use_binary_datasets)) &
          do_use_binary_datasets = use_binary_datasets
@@ -445,7 +464,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, 0, 0, error_flag)
+       call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, N_meas, N_range_gates_geoloc, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%Geoloc_ADS)
@@ -462,8 +481,8 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_PCD_ADS(L1B%PCD_ADS, 0, 0, error_flag)
-!       call Init_L1B_PCD_ADS(L1B%PCD_ADS, N_meas, N_range_gates, error_flag)
+       !call Init_L1B_PCD_ADS(L1B%PCD_ADS, 0, 0, error_flag)
+       call Init_L1B_PCD_ADS(L1B%PCD_ADS, N_meas, N_range_gates, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%PCD_ADS)
@@ -480,8 +499,8 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_GWD_ADS(L1B%GWD_ADS, 0, error_flag)
-!       call Init_L1B_GWD_ADS(L1B%GWD_ADS,N_meas, error_flag)
+       !call Init_L1B_GWD_ADS(L1B%GWD_ADS, 0, error_flag)
+       call Init_L1B_GWD_ADS(L1B%GWD_ADS,N_meas, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%GWD_ADS)
@@ -498,8 +517,8 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_Meas_ADS(L1B%Meas_ADS, 0,0 ,error_flag)
-!       call Init_L1B_Meas_ADS(L1B%Meas_ADS,N_meas,N_range_gates,error_flag)
+       !call Init_L1B_Meas_ADS(L1B%Meas_ADS, 0,0 ,error_flag)
+       call Init_L1B_Meas_ADS(L1B%Meas_ADS,N_meas,N_range_gates,error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%Meas_ADS)
@@ -512,7 +531,7 @@ contains
           error_flag = error_allocate
           return
        END IF
-       call Init_L1B_Cal_ADS(L1B%Cal_ADS, error_flag)
+       call Init_L1B_Cal_ADS(L1B%Cal_ADS, NF_Order, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%Cal_ADS)
@@ -529,8 +548,8 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_US_MDS(L1B%US_MDS, 0, 0,error_flag)
-!       call Init_L1B_US_MDS(L1B%US_MDS,N_meas,N_range_gates,error_flag)
+       !call Init_L1B_US_MDS(L1B%US_MDS, 0, 0,error_flag)
+       call Init_L1B_US_MDS(L1B%US_MDS,N_meas,N_range_gates,error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%US_MDS)
@@ -547,8 +566,8 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_WV_MDS(L1B%WV_MDS, 0, 0,error_flag)
-!       call Init_L1B_WV_MDS(L1B%WV_MDS,N_meas,N_range_gates,error_flag)
+       !call Init_L1B_WV_MDS(L1B%WV_MDS, 0, 0,error_flag)
+       call Init_L1B_WV_MDS(L1B%WV_MDS,N_meas,N_range_gates,error_flag)
        IF (error_flag .ne. no_error) return       
     ELSE
        nullify(L1B%WV_MDS)

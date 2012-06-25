@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOEXTCHK
 #endif
-SUBROUTINE ctxputdb(khandle, kctxid, kretcode)
+SUBROUTINE ctxputdb(khandle, kctxid, cdhook, kretcode)
 
 #ifdef NAG
 use f90_unix_io, only: flush
@@ -21,6 +21,7 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+character(len=*), intent(in)  :: cdhook ! trim()'med
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
 INTEGER(KIND=JPIM), intent(out) :: kretcode
 
@@ -46,7 +47,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 9    FORMAT(1X,'DEALLOCATING ARRAY   ',A10,' addr=0x',z16.16,' ',8I10)
 10   FORMAT(1X,'DEALLOCATING POINTER ',A10,' addr=0x',z16.16,' ',8I10)
 
-IF (LHOOK) CALL DR_HOOK('CTXPUTDB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(cdhook,0,ZHOOK_HANDLE)
 kretcode = 0
 
 inumt = OML_MAX_THREADS()
@@ -226,9 +227,15 @@ do j=1,inumview
         deallocate(ROBSU)
         nullify(ROBSU)
       endif
-    case default ! A "nutcase"
-      CALL abortdb('CTXPUTDB', 'Invalid case to execute', icase)
-      goto 9999
+
+    case default ! Maybe a ROBAUX-case or some "nutcase" :-)
+      if (icase >= JPCASE_ROBAUX(1) .and. icase <= JPCASE_ROBAUX(JPMAX_AUX_CASES)) then
+        CALL dput_robaux
+      else
+        CALL abortdb('CTXPUTDB', 'Invalid case to execute', icase)
+        goto 9999
+      endif
+
     end select
     CALL kancel()
 !-- Fill return code
@@ -317,7 +324,7 @@ enddo
 9999 continue
 
 if (LLP) call flush(IU)
-IF (LHOOK) CALL DR_HOOK('CTXPUTDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(cdhook,1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -329,7 +336,7 @@ INTEGER(KIND=JPIM), intent(inout)  :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DPUT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DPUT>'//cdhook,0,ZHOOK_HANDLE)
 if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
   if (ANY(ctx(kctxid,it)%view(j)%colput)) then
 #ifndef SGI
@@ -374,7 +381,7 @@ if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
 endif
 NROWS_array = 0
 NCOLS_array = 0
-IF (LHOOK) CALL DR_HOOK('DPUT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DPUT>'//cdhook,1,ZHOOK_HANDLE)
 END SUBROUTINE dput
 
 SUBROUTINE update_timestamp(k)
@@ -399,5 +406,28 @@ iret = ODB_swapout(khandle, &
  & poolno=ipoolno, &
  & save=ctx(kctxid,it)%view(j)%swapout_save) 
 END SUBROUTINE swappaa_ulos
+
+SUBROUTINE dput_robaux
+implicit none
+CHARACTER(LEN=1), parameter :: CLnumba(JPMAX_AUX_CASES) = (/'1','2','3','4','5'/)
+INTEGER(KIND=JPIM) :: iicase
+8    FORMAT(1X,'DEALLOCATING ARRAY   ',A,I10,') addr=0x',z16.16,' ',8I10)
+iicase = icase - JPCASE_ROBAUX(1) + 1
+if (associated(ROBAUX(iicase))) then
+#ifndef SGI
+   IF(LLP)WRITE(IU,8) 'ROBAUX',iicase, &
+        & loc_addr(ROBAUX(iicase)), &
+        & SIZE(ROBAUX(iicase)), &
+        & SHAPE(ROBAUX(iicase))
+   if (LLP) call flush(IU)
+#endif
+   CALL dput('dput() ROBAUX('//CLnumba(iicase)//')', &
+        & ROBAUX(iicase), &
+        & NROWS_ROBAUX(iicase), &
+        & NCOLS_ROBAUX(iicase))
+   deallocate(ROBAUX(iicase))
+   nullify(ROBAUX(iicase))
+endif
+END SUBROUTINE dput_robaux
 
 END SUBROUTINE ctxputdb

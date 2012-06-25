@@ -1,4 +1,4 @@
-!     ######spl
+!     #################################################################
       SUBROUTINE COMPUTE_MF_CLOUD(KRRL,HMF_CLOUD,PRC_UP,PW_UP,PEMF,         &
                                   PTHL_UP, PRT_UP, PFRAC_UP, PTHLM, PRTM,   &
                                   PATHETA, PAMOIST, PDZZ, KKLCL,            &
@@ -53,15 +53,15 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER,                  INTENT(IN)   ::  KRRL          ! number of liquid water var.
+INTEGER,                  INTENT(IN)   ::  KRRL         ! number of liquid water var.
 CHARACTER (LEN=4),        INTENT(IN)   ::  HMF_CLOUD    ! Type of statistical cloud
-                                                     ! scheme
+                                                        ! scheme
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRC_UP,PW_UP,PEMF ! updraft characteritics
-REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PTHL_UP, PRT_UP  
-REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PFRAC_UP     
-REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PTHLM, PRTM ! cons. var. at t-dt
+REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PTHL_UP, PRT_UP   ! rc,w,Mass Flux,Thetal,rt
+REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PFRAC_UP          ! Updraft Fraction
+REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PTHLM, PRTM       ! cons. var. at t-dt
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PATHETA, PAMOIST, PDZZ
-INTEGER, DIMENSION(:,:),  INTENT(IN)   ::  KKLCL ! index of updraft condensation level
+INTEGER, DIMENSION(:,:),  INTENT(IN)   ::  KKLCL          ! index of updraft condensation level
 REAL, DIMENSION(:,:,:),   INTENT(OUT)  ::  PRC_MF, PCF_MF ! cloud content and
                                                           ! cloud fraction for MF scheme
 REAL, DIMENSION(:,:,:),   INTENT(OUT)  ::  PSIGMF ! SQRT(variance) for statistical cloud scheme
@@ -172,7 +172,10 @@ END IF
 ELSEIF  (HMF_CLOUD == 'NONE') THEN
 ! No CONVECTIVE CLOUD SCHEME
 ELSE
+!callabortstop
+CALL ABORT
 STOP
 ENDIF
 
 END SUBROUTINE COMPUTE_MF_CLOUD
+

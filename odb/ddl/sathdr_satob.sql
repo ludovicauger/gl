@@ -13,6 +13,7 @@ CREATE VIEW sathdr_satob AS
          instdata,                // r/o
          dataproc,                // r/o
          QI[1:3],                 // r/o
+         datastream,              // r/o
   FROM   timeslot_index, index, hdr, sat, satob
   WHERE	 obstype = $satob
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

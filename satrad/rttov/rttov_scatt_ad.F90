@@ -8,17 +8,18 @@ Subroutine rttov_scatt_ad( &
      & channels,           &! in
      & frequencies,        &! in
      & lprofiles,          &! in
-     & profiles,           &! inout  
+     & profiles,           &! in 
      & cld_profiles,       &! in
      & coef_rttov,         &! in
      & coef_scatt,         &! in
      & calcemiss,          &! in
-     & emissivity_in,      &! inout
+     & emissivity_in,      &! in
      & profiles_ad,        &! inout
      & cld_profiles_ad,    &! inout
      & emissivity_in_ad,   &! inout
      & radiance,           &! inout
-     & radiance_ad)         ! inout 
+     & radiance_ad,        &! inout 
+     & lnewcld)             ! in, optional
      
   ! Description:
   ! AD of subroutine
@@ -76,6 +77,8 @@ Subroutine rttov_scatt_ad( &
   !   1.6    11/2005      Add errorstatus to iniscatt arguments and use a temporary
   !                       radiance type for the calcpolarisation call (J Cameron)
   !   1.7    11/2007      RTTOV9 version      (A. Geer)
+  !   1.8    07/2008      Clear sky speed-ups (A. Geer)
+  !   1.9    10/2008      Revised cloud partitioning (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -93,7 +96,8 @@ Subroutine rttov_scatt_ad( &
        & errorstatus_success, &
        & errorstatus_fatal,   &  
        & adk_adjoint,         &
-       & adk_k
+       & adk_k,               &
+       & ccthres
 
   Use rttov_types, Only :    &
        & rttov_coef           ,&
@@ -126,7 +130,7 @@ Subroutine rttov_scatt_ad( &
   Real    (Kind=jprb), Intent (in)    :: emissivity_in    (nchannels)          ! Surface emmissivity 
   Real    (Kind=jprb), Intent (inout) :: emissivity_in_ad (nchannels)          ! Surface emmissivity 
   
-  Type (profile_Type),        Intent (inout) :: profiles        (nprofiles)    ! Atmospheric profiles
+  Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)    ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad)    
   Type (rttov_coef),          Intent (in)    :: coef_rttov                     ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                     ! RTTOV_SCATT Coefficients
@@ -134,6 +138,8 @@ Subroutine rttov_scatt_ad( &
   Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_ad (nprofilesad)   
   Type (radiance_Type),       Intent (inout) :: radiance         ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_ad          
+
+  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
 
 !INTF
 
@@ -154,7 +160,7 @@ Subroutine rttov_scatt_ad( &
   Real (Kind=jprb), target :: t_ad__tau_total  (nchannels)
   Real (Kind=jprb), target :: t_ad__tau_layers (nlevels,nchannels)
   
-  Real (Kind=jprb), target :: sa__ccmax   (nprofiles)  
+  Real (Kind=jprb), target :: sa__cfrac   (nprofiles)  
   Real (Kind=jprb), target :: sa__ems_bnd (nchannels)
   Real (Kind=jprb), target :: sa__ref_bnd (nchannels)
   Real (Kind=jprb), target :: sa__ems_cld (nchannels)
@@ -180,7 +186,7 @@ Subroutine rttov_scatt_ad( &
   Real (Kind=jprb), target :: sa__rain   (nprofiles,nlevels)
   Real (Kind=jprb), target :: sa__sp     (nprofiles,nlevels)
 
-  Real (Kind=jprb), target :: sa_ad__ccmax   (nprofilesad)
+  Real (Kind=jprb), target :: sa_ad__cfrac   (nprofilesad)
   Real (Kind=jprb), target :: sa_ad__ems_bnd (nchannels)
   Real (Kind=jprb), target :: sa_ad__ref_bnd (nchannels)
   Real (Kind=jprb), target :: sa_ad__ems_cld (nchannels)
@@ -208,6 +214,7 @@ Subroutine rttov_scatt_ad( &
 
 !* Local variables:
   Logical             :: addinterp, addcloud, addsun, addaerosol, switchrad
+  Logical             :: usenewcld
   Integer (Kind=jpim) :: iprof, ichan   
   Integer (Kind=jpim) :: iprofad, adk  
   Real    (Kind=jprb) :: emissivity    (nchannels)
@@ -230,6 +237,11 @@ Subroutine rttov_scatt_ad( &
   
   if (lhook) call dr_hook('RTTOV_SCATT_AD',0,zhook_handle)        
 
+  usenewcld = .false.
+  if(present(lnewcld)) then
+    if(lnewcld) usenewcld = .true.
+  endif
+  
   errorstatus(:)  = errorstatus_success
 
   if (nprofilesad == nprofiles) then 
@@ -256,7 +268,7 @@ Subroutine rttov_scatt_ad( &
   transmission_ad % tau_total  => t_ad__tau_total
   transmission_ad % tau_layers => t_ad__tau_layers
 
-  scatt_aux % ccmax    => sa__ccmax
+  scatt_aux % cfrac    => sa__cfrac
   scatt_aux % ems_bnd  => sa__ems_bnd
   scatt_aux % ref_bnd  => sa__ref_bnd
   scatt_aux % ems_cld  => sa__ems_cld
@@ -280,7 +292,7 @@ Subroutine rttov_scatt_ad( &
   scatt_aux % rain     => sa__rain
   scatt_aux % sp       => sa__sp
 
-  scatt_aux_ad % ccmax    => sa_ad__ccmax
+  scatt_aux_ad % cfrac    => sa_ad__cfrac
   scatt_aux_ad % ems_bnd  => sa_ad__ems_bnd
   scatt_aux_ad % ref_bnd  => sa_ad__ref_bnd
   scatt_aux_ad % ems_cld  => sa_ad__ems_cld
@@ -313,16 +325,10 @@ Subroutine rttov_scatt_ad( &
   addsun     = .false.
   addaerosol = .false.
   addcloud   = .false.
-
-  ! No calculation of CLW absorption inside "classical" RTTOV
-  If ( Any(.Not. profiles (:) % clw_Data) ) Then
-     ! warning message
-     profiles (:) % clw_Data = .False.
-  End If
   
   emissivity (:) = emissivity_in (:) 
 
-  Call rttov_direct(          &
+  Call rttov_direct(          &   
         & errorstatus,        &! out
         & nprofiles,          &! in
         & nchannels,          &! in
@@ -366,6 +372,7 @@ Subroutine rttov_scatt_ad( &
         & coef_scatt,        &! in  
         & transmission,      &! in
         & calcemiss,         &! in
+        & usenewcld,         &! in
         & angles,            &! out
         & scatt_aux   )       ! inout   
 
@@ -378,7 +385,7 @@ Subroutine rttov_scatt_ad( &
 
 !* 3.   Eddington (in temperature space)
    Call rttov_eddington(     &
-        & nlevels,        &! in
+        & nlevels,           &! in
         & nchannels,         &! in
         & nprofiles,         &! in
         & lprofiles,         &! in
@@ -389,15 +396,23 @@ Subroutine rttov_scatt_ad( &
 
 !*  4.   Combine clear and cloudy parts
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
 
-     radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % ccmax (iprof) & 
-       & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % ccmax (iprof))
+    iprof = lprofiles (ichan)
+    if (scatt_aux % cfrac (iprof) > ccthres ) then
+
+      radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % cfrac (iprof) & 
+        & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % cfrac (iprof))
+
+    else
+
+      radiance % bt (ichan) = radiance % bt_clear (ichan)
+
+    endif
   End Do
     
 !* ADJOINT PART
   
-  scatt_aux_ad % ccmax   (:)   = 0.0_JPRB
+  scatt_aux_ad % cfrac   (:)   = 0.0_JPRB
   scatt_aux_ad % ems_bnd (:)   = 0.0_JPRB
   scatt_aux_ad % ref_bnd (:)   = 0.0_JPRB
   scatt_aux_ad % ems_cld (:)   = 0.0_JPRB
@@ -427,24 +442,35 @@ Subroutine rttov_scatt_ad( &
 
 !* 4.   Combine clear and cloudy parts  
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+    iprof = lprofiles (ichan)
 
-     if (adk == adk_adjoint) then
-        iprofad = iprof
-     else if (adk == adk_k) then
-        iprofad = ichan
-     endif
+    if (adk == adk_adjoint) then
+      iprofad = iprof
+    else if (adk == adk_k) then
+      iprofad = ichan
+    endif
 
-     cld_bt_ad (ichan) = cld_bt_ad (ichan) + &
-      & scatt_aux % ccmax (iprof) * radiance_ad % bt (ichan) 
+    if (scatt_aux % cfrac (iprof) > ccthres ) then
+
+      cld_bt_ad (ichan) = cld_bt_ad (ichan) + &
+       & scatt_aux % cfrac (iprof) * radiance_ad % bt (ichan) 
       
-     scatt_aux_ad % ccmax (iprofad) = scatt_aux_ad % ccmax (iprofad) + &
-      & (cld_bt (ichan) - radiance % bt_clear (ichan)) * radiance_ad % bt (ichan) 
+      scatt_aux_ad % cfrac (iprofad) = scatt_aux_ad % cfrac (iprofad) + &
+       & (cld_bt (ichan) - radiance % bt_clear (ichan)) * radiance_ad % bt (ichan) 
 
-     radiance_ad  % bt_clear (ichan) = radiance_ad % bt_clear (ichan) + &
-      & (1.0_JPRB - scatt_aux % ccmax (iprof)) * radiance_ad % bt (ichan)
+      radiance_ad  % bt_clear (ichan) = radiance_ad % bt_clear (ichan) + &
+       & (1.0_JPRB - scatt_aux % cfrac (iprof)) * radiance_ad % bt (ichan)
 
-     radiance_ad % bt (ichan) = 0.0_JPRB
+      radiance_ad % bt (ichan) = 0.0_JPRB
+
+    else
+
+      radiance_ad % bt_clear (ichan) = radiance_ad % bt_clear (ichan) + &
+       & radiance_ad % bt (ichan)
+
+      radiance_ad % bt (ichan) = 0.0_JPRB
+
+    endif
 
   End Do
 
@@ -482,6 +508,7 @@ Subroutine rttov_scatt_ad( &
         & transmission,      &! in
         & transmission_ad,   &! inout
         & calcemiss,         &! in
+        & usenewcld,         &! in
         & angles,            &! out
         & scatt_aux,         &! inout
         & scatt_aux_ad)       ! inout   
@@ -565,9 +592,16 @@ Subroutine rttov_scatt_ad( &
 !*        overwritten the bt array with clear-sky values.
   Do ichan = 1, nchannels
     iprof = lprofiles (ichan)
+    if (scatt_aux % cfrac (iprof) > ccthres ) then
 
-    radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % ccmax (iprof) &
-      & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % ccmax (iprof))
+      radiance % bt (ichan) = cld_bt (ichan) * scatt_aux % cfrac (iprof) &
+       & + radiance % bt_clear (ichan) * (1.0_JPRB - scatt_aux % cfrac (iprof))
+
+    else
+
+      radiance % bt (ichan) = radiance % bt_clear (ichan)
+
+    endif
   End Do
 
   if (lhook) call dr_hook('RTTOV_SCATT_AD',1,zhook_handle)

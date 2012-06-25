@@ -96,6 +96,8 @@ SAVE
 !             between "dver" and "w" (requires LRWSDLR=T).
 ! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
 
+! LSLDIA    : switch on semi-lagrangian dynamics diagnostics
+
 ! ----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: NPDVAR
@@ -125,6 +127,7 @@ LOGICAL :: LRWSDLW
 LOGICAL :: LRWSDLR
 LOGICAL :: LRWSDLR2
 LOGICAL :: LRWSDLG
+LOGICAL :: LSLDIA
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

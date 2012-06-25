@@ -20,25 +20,33 @@ C
 c
       if(ncp.eq.0) return
 c
+!$OMP PARALLEL PRIVATE(i,j,k)
+!OMP DO
       do 1000 j=1,m
 !OCL  NOVREC
       do 1000 i=1,nrp
         a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
 1000  continue
+!OMP END DO
 c
+!OMP DO
       do 1100 k=1,ncp
 !OCL  NOVREC
       do 1100 j=1,m
         b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
 1100  continue
-  
+!OMP END DO
+!$OMP END PARALLEL
+c 
       CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
-
+c
+!$OMP PARALLEL DO PRIVATE(i,k)
       do 1200 k=1,ncp
 !OCL  NOVREC
       do 1200 i=1,nrp
         SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
 1200  continue
+!$OMP END PARALLEL DO
       RETURN
       END
 #elif defined(USE_MATMUL)
@@ -68,37 +76,40 @@ C
 C
 C  Preparation for matrix multiplication
 C
-!cdir NODEP
+!$OMP PARALLEL PRIVATE(i,j,k)
+!OMP DO
 !cdir OUTERUNROLL=4
       do 1000 j=1,m
 !cdir NODEP
       do 1000 i=1,nrp
         a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
 1000  continue
+!OMP END DO
 c
-!cdir NODEP
+!OMP DO
 !cdir OUTERUNROLL=4
       do 1100 k=1,ncp
 !cdir NODEP
       do 1100 j=1,m
         b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
 1100  continue
-
+!OMP END DO
+!$OMP END PARALLEL
 C
 C  Multiply matrices A and B
 C
       C=MATMUL(A,B)
-
 C
 C  Final data transfer
 C
-!cdir NODEP
+!$OMP PARALLEL DO PRIVATE(i,k)
 !cdir OUTERUNROLL=4
       do 1200 k=1,ncp
 !cdir NODEP
       do 1200 i=1,nrp
         SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
 1200  continue
+!$OMP END PARALLEL DO
 
       RETURN
       END

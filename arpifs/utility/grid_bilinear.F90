@@ -66,6 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',0,ZHOOK_HANDLE)
 
+CALL GSTATS(1945,0)
 ii=0
 DO ijlat=1,klat_in
   ind_in(ijlat)=ii
@@ -76,8 +77,9 @@ DO ijlat=1,klat_out
   ind_out(ijlat)=ii
   ii=ii+klon_out(ijlat)
 ENDDO
+CALL GSTATS(1945,1)
 
-CALL GSTATS(1989,0)
+CALL GSTATS(1472,0)
 !$OMP PARALLEL&
 !$OMP& PRIVATE(jlat,zlat,ilats,ilatn,zwgtlat,&
 !$OMP& zdlon,zdlons,zdlonn,jlon,zlon,&
@@ -129,8 +131,8 @@ DO jlat=1,klat_out
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1472,1)
 
-CALL GSTATS(1989,1)
 
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_BILINEAR

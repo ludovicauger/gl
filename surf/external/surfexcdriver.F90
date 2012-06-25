@@ -7,6 +7,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PHLICE,PTLICE,PTLWML & 
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -53,6 +54,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !    P. Viterbo       ECMWF May 2005   
 
 !  REVISION HISTORY:
+!    E. Dutra/G. Balsamo May 2008 Add lake tile
 
 !  INTERFACE: 
 
@@ -114,6 +116,9 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
 !      PTICE    :    Ice temperature, top slab                        K
 !      PTSNOW   :    Snow temperature                                 K
+!      PHLICE   :    Lake ice thickness                               m
+!      PTLICE   :    Lake ice temperature                             K
+!      PTLWML   :    Lake mean water temperature                      K
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -223,6 +228,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -615,6 +623,17 @@ IF(UBOUND(PDHTIS,3) < KDHVTIS+KDHFTIS) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: THIRD DIMENSION OF PDHTIS TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PHLICE,1) < KLON) THEN 
+  CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PHLICE TOO SHORT!')
+ENDIF
+IF(UBOUND(PTLICE,1) < KLON) THEN 
+  CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTLICE TOO SHORT!')
+ENDIF
+IF(UBOUND(PTLWML,1) < KLON) THEN 
+  CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTLWML TOO SHORT!')
+ENDIF
+
+
 CALL SURFEXCDRIVER_CTL(CDCONF &
  & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
@@ -623,6 +642,7 @@ CALL SURFEXCDRIVER_CTL(CDCONF &
  & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PHLICE,PTLICE,PTLWML &   
  & , PWLMX, PUCURR, PVCURR &
  & , PTSAM1M, PWSAM1M, KSOTY &
  & , PFRTI, PALBTI &

@@ -118,8 +118,9 @@ INTEGER(KIND=JPIM) :: i, inp, ip, J, J1, J2, JA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "mortho.intfb.h"
 #include "pcgbfgs.intfb.h"
+
+#include "mortho.h"
 
 IF (LHOOK) CALL DR_HOOK('JACDAV',0,ZHOOK_HANDLE)
 DO i=1,MEMBFGS

@@ -34,6 +34,7 @@ SAVE
 !  - namelist -
 !  SVEG   : threshold for significant vegetation cover 
 !           (below, vegetation characteristics are not considered)
+!  LZ0THER: .FALSE. if no orographic part in the thermic roughness length
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
 !  RSTR   : thresholds on T-RTT used to control snow cover in Part 6
 !           SST-RTT, constant, in Part 10 when no input dataset is available
@@ -53,6 +54,7 @@ SAVE
 
 LOGICAL :: LIEEE
 LOGICAL :: LGLOBE
+LOGICAL :: LZ0THER
 INTEGER(KIND=JPIM) :: NPINT
 INTEGER(KIND=JPIM) :: NDATX
 INTEGER(KIND=JPIM) :: NDATY

@@ -6,7 +6,7 @@ Output to stdout was:
  printing ProdConfData_ADS:
  PCD_ADS%...
  ...%start_of_obs_datetime: 
- ...%nmeas   = [missing]    
+ ...%nmeas   =            67
  ...%npulses = [missing]    
  Observation_PCD%...
  ...%nr_meas_laser_freq_unlocked    = [missing]    
@@ -38,7 +38,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -61,7 +61,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -97,7 +97,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -113,7 +113,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -123,7 +123,7 @@ Output to stdout was:
  Measurement_PCD%...(continued)
  ...%vel_of_att_uncertainty_error   = [missing]    
  ...%mie_mean_emitted_freq          = [missing]    
- ...%mie_emitted_std_dev            = [missing]    
+ ...%mie_emitted_freq_std_dev       = [missing]    
  ...%reference_pulse_FWHM           = [missing]    
  ...%rayleigh_mean_emitted_freq     = [missing]    
  ...%rayleigh_emitted_freq_std_dev  = [missing]    
@@ -146,7 +146,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -162,7 +162,7 @@ Output to stdout was:
  ...%FWHM          = [missing]    
  ...%Amplitude     = [missing]    
  ...%Offset        = [missing]    
- ...%Error_Flag    =   F
+ ...%Error_Flag    =        0
  ...%Residual_Error= [missing]    
  ...%Num_Iterations= [missing]    
  ...%scattering_ratio               = [missing]    
@@ -172,7 +172,7 @@ Output to stdout was:
  Measurement_PCD%...(continued)
  ...%vel_of_att_uncertainty_error   = [missing]    
  ...%mie_mean_emitted_freq          = [missing]    
- ...%mie_emitted_std_dev            = [missing]    
+ ...%mie_emitted_freq_std_dev       = [missing]    
  ...%reference_pulse_FWHM           = [missing]    
  ...%rayleigh_mean_emitted_freq     = [missing]    
  ...%rayleigh_emitted_freq_std_dev  = [missing]    

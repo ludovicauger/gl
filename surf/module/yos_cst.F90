@@ -21,5 +21,6 @@ REAL(KIND=JPRB) :: RCPV    ! Thermodynamic gas phase
 REAL(KIND=JPRB) :: RSIGMA  ! Radiation
 REAL(KIND=JPRB) :: RG      ! Geoide
 REAL(KIND=JPRB) :: RATM    ! 
+REAL(KIND=JPRB) :: ROMEGA
 
 END MODULE YOS_CST

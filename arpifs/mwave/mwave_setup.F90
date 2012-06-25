@@ -13,6 +13,8 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     Modifications:
 
 !     A. Geer       14-Apr-2008   Extension to mulitple sensors
+!     A. Geer       23-Sep-2008   Deal with variable zenith angles; ajoint calc cutoffs
+!     A. Geer        7-May-2009   Hack for SSMIS mie table missing channels 21-24
 
 !**** Modules
 use yomlun  , only: nulout,  nulnam
@@ -22,7 +24,8 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, rlimit_ts, rlimit_tp, ldmwave_test, &
-  & ldmwave_sens, nchan_sens, n_satsens, mwave_id
+  & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err
+use parmwave, only: zenangle_amsre, zenangle_ssmi
 
 use yomtvrad, only: satgrp_table 
 use yomcoctp, only: nssmi
@@ -49,7 +52,8 @@ if (lhook) call dr_hook ('MWAVE_SETUP',0,zhook_handle)
 !* Look for satellites requiring all-sky radiance processing
 n_satsens=0
 do isat=1,ksatgrp_dim
-  if( satgrp_table(isat)%codetype == nssmi ) then
+  if( satgrp_table(isat)%codetype == nssmi .and. &
+    & satgrp_table(isat)%rtseries /= -9) then
     n_satsens          = n_satsens + 1
     ind_sat(n_satsens) = isat
   endif
@@ -71,8 +75,14 @@ do isat=1,n_satsens
   mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
   mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
   mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
-      
+ 
+  ! Usual conical scanner zenith angle    
+  mwave_id (isat) % zenith = zenangle_ssmi  
+     
   if (mwave_id(isat) % sensid == 17) then
+
+    ! AMSR-E zenith angle is unique
+    mwave_id (isat) % zenith = zenangle_amsre  
 
     ! Fix for AMSR-E to get correct platform number.
     mwave_id (isat) % satid = 2  
@@ -82,7 +92,13 @@ do isat=1,n_satsens
     ! and set to RMDI in the observation data.
     ! Channels 13 and 14 are ...where?
     mwave_id (isat) % nchannels = 10 
-        
+   
+  else if (mwave_id(isat) % sensid == 10) then
+      
+    ! The last 4 channels on SSMIS, at 60.792GHz, are not included in 
+    ! the RTTOV-9 Mie tables, so we must avoid using them.
+    mwave_id (isat) % nchannels = 20 
+            
   endif
 
   ! Get observation errors from a data file
@@ -104,9 +120,10 @@ rlimit_lat       = 0.866_JPRB
 rlimit_ts        = 1.0e-03_JPRB
 rlimit_tp        = 1.0e-03_JPRB
 
+rlimit_obs_err   = 80
+
 ldmwave_test     = .false.
 ldmwave_sens     = .false.
-nchan_sens       = 2
 
 !* Read Namelist
 call posnam (nulnam,'NAMMWAVE')
@@ -116,10 +133,10 @@ write (nulout,*) ' Namelist entries'
 write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
 write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
 write (nulout,*) ' Frozen precipitation limit:   ', rlimit_ts                     
-write (nulout,*) ' Total precipitation limit:    ', rlimit_tp                 
+write (nulout,*) ' Total precipitation limit:    ', rlimit_tp     
+write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err                             
 write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
 write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
-write (nulout,*) ' Channel for sensitivity test: ', nchan_sens
   
 if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
 

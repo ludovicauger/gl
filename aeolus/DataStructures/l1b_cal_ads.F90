@@ -14,63 +14,111 @@ module L1B_Cal_ADS
   !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                             moved and cleaned-up reading part
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !
+  !      23-Oct-2008 J. de Kloe general cleanup, addition of AsciiWrite,
+  !                             GetByteSize and Write routines
+  !      31-Oct-2008 J. de Kloe adjust stringlength in 
+  !                             AsciiWrite_Freq_Step_Data_Stat() to prevent
+  !                             printing uninitialised characters in the 
+  !                             AsciiWrite result
+  !      06-Jan-2008 J. de Kloe make some default int (which may be 8 bytes)
+  !                             to 4 byte int conversions explicit
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i8_, real2txt, missing_int
+  USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
-  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
-                              read_DateTime_from_bin_file, &
-                              read_IntAl_from_bin_file, missing_indicator_IntAl, IntAl, &
-                              read_FAdoxy_from_bin_file, missing_indicator_FAdoxy, FAdoxy, &
-                              int2txt, maxlen_DateTime_KVT
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, read_logical1_from_bin_file
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
+  USE EE_CFI_Datatypes, &
+       only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
+             read_Boolean_from_bin_file,  write_Boolean_to_bin_file, &
+             read_IntAl_from_bin_file,    write_IntAl_to_bin_file, &
+             read_IntAul_from_bin_file,   write_IntAul_to_bin_file, &
+             read_FAdoxy_from_bin_file,   write_FAdoxy_to_bin_file, &
+             read_DateTime_from_bin_file, write_DateTime_to_bin_file, &
+             IntAl,  missing_indicator_IntAl,  SetIntAl_or_Missing, &
+             IntAul, missing_indicator_IntAul, SetIntAul_or_Missing, missing_IntAul, &
+             FAdoxy, missing_indicator_FAdoxy, SetFAdoFull_or_Missing, &
+             c_bytelen_Bool,  &
+             c_bytelen_IntAl,    maxlen_IntAl, &
+             c_bytelen_IntAul,   maxlen_IntAul, &
+             c_bytelen_FAdoxy,   maxlen_FAdoxy_full, &
+             c_bytelen_DateTime, maxlen_DateTime_KVT
+
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+                          error_reading_file, error_writing_file
+  USE Logging, only: Init_Logging, logmsg, &
+                     log_debug,log_info,log_progress,log_warn,log_error
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ type definitions
 
   implicit none
 
-  TYPE Ref_Pulse_Calib_Valid_type
+  ! Convention:
+  ! types mentioned in the IODD containing ONLY a single element
+  ! of one subtype (FAdoxy, Int*, TYPE(*) ) are replaced by
+  ! using just one element of this subtype (which simplifies the code a lot)
+
+  ! the next 2 types are basically the same, only the names differ
+  ! so it should be possible to use common code for them
+  ! however, since they might start to differ in the future, the same
+  ! code is added twice in this module
+
+  TYPE Ref_Pulse_Calib_Valid_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-81
+     !  #[
      logical :: Mean_Sensitivity_Valid
      logical :: Error_Resp_Stdev_Valid
      logical :: Zero_Freq_Resp_Valid
      logical :: Data_Monotonic
   END TYPE Ref_Pulse_Calib_Valid_type
+     !  #]
 
-  TYPE Meas_Calib_Valid_type
+  TYPE Meas_Calib_Valid_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-81
+     !  #[
      logical :: Mean_Sensitivity_Valid
      logical :: Error_Resp_Stdev_Valid
      logical :: Zero_Freq_Resp_Valid
      logical :: Data_Monotonic
   END TYPE Meas_Calib_Valid_type
+     !  #]
 
-  TYPE Rayl_Ref_Pulse_Resp_Calib_type
+  ! the next 4 types are basically the same, only the names differ
+  ! so it should be possible to use common code for them
+
+  TYPE Rayl_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-79
+     !  #[
      real(FAdoxy)    :: Ref_Pulse_Mean_Sensitivity
      real(FAdoxy)    :: Ref_Pulse_Zero_Freq
      real(FAdoxy)    :: Ref_Pulse_Err_Rayl_Resp_Stdev
   END TYPE Rayl_Ref_Pulse_Resp_Calib_type
+     !  #]
 
-  TYPE Mie_Ref_Pulse_Resp_Calib_type
-     real(FAdoxy)    :: Ref_Pulse_Mean_Sensitivity
-     real(FAdoxy)    :: Ref_Pulse_Zero_Freq
-     real(FAdoxy)    :: Ref_Pulse_Err_Mie_Resp_Stdev
+  TYPE Mie_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-77
+     !  #[
+     real(FAdoxy)    :: Ref_Pulse_Mean_Sensitivity   ! [PixelIndex/GHz]
+     real(FAdoxy)    :: Ref_Pulse_Zero_Freq          ! [PixelIndex]
+     real(FAdoxy)    :: Ref_Pulse_Err_Mie_Resp_Stdev ! [a.u.]
   END TYPE Mie_Ref_Pulse_Resp_Calib_type
+     !  #]
 
-  TYPE Rayl_Meas_Resp_Calib_type
-     real(FAdoxy)    :: Meas_Mean_Sensitivity
-     real(FAdoxy)    :: Meas_Zero_Freq
-     real(FAdoxy)    :: Meas_Err_Rayl_Resp_Stdev
+  TYPE Rayl_Meas_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-75
+     !  #[
+     real(FAdoxy)    :: Meas_Mean_Sensitivity    ! [PixelIndex/GHz]
+     real(FAdoxy)    :: Meas_Zero_Freq           ! [PixelIndex]
+     real(FAdoxy)    :: Meas_Err_Rayl_Resp_Stdev ! [a.u.]
   END TYPE Rayl_Meas_Resp_Calib_type
+     !  #]
 
-  TYPE Mie_Meas_Resp_Calib_type
-     real(FAdoxy)    :: Meas_Mean_Sensitivity
-     real(FAdoxy)    :: Meas_Zero_Freq
-     real(FAdoxy)    :: Meas_Err_Mie_Resp_Stdev
+  TYPE Mie_Meas_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-73
+     !  #[
+     real(FAdoxy)    :: Meas_Mean_Sensitivity   ! [PixelIndex/GHz]
+     real(FAdoxy)    :: Meas_Zero_Freq          ! [PixelIndex]
+     real(FAdoxy)    :: Meas_Err_Mie_Resp_Stdev ! [a.u.]
   END TYPE Mie_Meas_Resp_Calib_type
+     !  #]
 
-  TYPE Freq_Step_Data_Stat_type
+  TYPE Freq_Step_Data_Stat_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-71
+     !  #[
      integer(IntAl) :: Num_Valid_Meas
      integer(IntAl) :: Num_Meas_Usable
      integer(IntAl) :: Num_Ref_Pulse_Usable
@@ -80,66 +128,78 @@ module L1B_Cal_ADS
      integer(IntAl) :: Num_Corrupt_Meas
      integer(IntAl) :: Num_Corrupt_Ref_Pulse
   END TYPE Freq_Step_Data_Stat_type
+     !  #]
 
-  TYPE Rayl_Freq_Step_Res_type
-     real(FAdoxy)    :: Freq_Offset
+  ! the next 2 types are basically the same, only the names differ
+  ! so it should be possible to use common code for them
+
+  TYPE Rayl_Freq_Step_Res_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-69
+     !  #[
+     real(FAdoxy) :: Freq_Offset             ! [GHz]
      logical      :: Freq_Valid
      logical      :: Meas_Resp_Valid
      logical      :: Ref_Pulse_Resp_Valid
-     real(FAdoxy)    :: Meas_Resp
-     real(FAdoxy)    :: Meas_Err_Rayl_Resp
-     real(FAdoxy)    :: Ref_Pulse_Resp
-     real(FAdoxy)    :: Ref_Pulse_Err_Rayl_Resp
-     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat
+     real(FAdoxy) :: Meas_Resp               ! [PixelIndex]
+     real(FAdoxy) :: Meas_Err_Rayl_Resp      ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Resp          ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Err_Rayl_Resp ! [PixelIndex]
+     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-71
   END TYPE Rayl_Freq_Step_Res_type
+     !  #]
 
-  TYPE Mie_Freq_Step_Res_type
-     real(FAdoxy)    :: Freq_Offset
+  TYPE Mie_Freq_Step_Res_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-67
+     !  #[
+     real(FAdoxy) :: Freq_Offset            ! [GHz]
      logical      :: Freq_Valid
      logical      :: Meas_Resp_Valid
      logical      :: Ref_Pulse_Resp_Valid
-     real(FAdoxy)    :: Meas_Resp
-     real(FAdoxy)    :: Meas_Err_Mie_Resp
-     real(FAdoxy)    :: Ref_Pulse_Resp
-     real(FAdoxy)    :: Ref_Pulse_Err_Mie_Resp
-     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat
+     real(FAdoxy) :: Meas_Resp              ! [PixelIndex]
+     real(FAdoxy) :: Meas_Err_Mie_Resp      ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Resp         ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Err_Mie_Resp ! [PixelIndex]
+     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-71
   END TYPE Mie_Freq_Step_Res_type
+     !  #]
 
-  TYPE List_Rayl_Freq_Step_Res_type
-     type(Rayl_Freq_Step_Res_type) :: Rayl_Freq_Step_Res
-  END TYPE List_Rayl_Freq_Step_Res_type
+  ! the next 2 types are basically the same, only the names differ
+  ! so it should be possible to use common code for them
 
-  TYPE List_Mie_Freq_Step_Res_type
-     type(Mie_Freq_Step_Res_type) :: Mie_Freq_Step_Res
-  END TYPE List_Mie_Freq_Step_Res_type
+  ! in L1B v1.04 numRRCFreqSteps decreased in size for 60 to 40 elements
+  ! however, since we do not attempt to keep compatibility with file format
+  ! versions below 1.04, this is not important anymore.
+  integer, parameter :: numRRCFreqSteps = 40
 
+  TYPE Rayl_Resp_Calib_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-65
+     !  #[
+     logical                              :: Calib_Valid
+     type(Rayl_Freq_Step_Res_type), &
+          dimension(1:numRRCFreqSteps)    :: Rayl_Freq_Step_Res        ! see table 6-69
+     type(Rayl_Meas_Resp_Calib_type)      :: Rayl_Meas_Resp_Calib      ! see table 6-75
+     type(Rayl_Ref_Pulse_Resp_Calib_type) :: Rayl_Ref_Pulse_Resp_Calib ! see table 6-79
+     type(Meas_Calib_Valid_type)          :: Meas_Calib_Valid          ! see table 6-81
+     type(Ref_Pulse_Calib_Valid_type)     :: Ref_Pulse_Calib_Valid     ! see table 6-83
+  END TYPE Rayl_Resp_Calib_Data_type
+     !  #]
+
+  ! in L1B v1.04 numMRCFreqSteps decreased in size for 60 to 40 elements
+  ! however, since we do not attempt to keep compatibility with file format
+  ! versions below 1.04, this is not important anymore.
   integer, parameter :: numMRCFreqSteps = 40
 
-  TYPE Rayl_Resp_Calib_Data_type
-     logical      :: Calib_Valid
-     !in L1B v1.04 the following array decreased in size for 60 to 40 elements
-     type(List_Rayl_Freq_Step_Res_type), dimension(1:numMRCFreqSteps) :: List_Rayl_Freq_Step_Res
-     type(Rayl_Meas_Resp_Calib_type) :: Rayl_Meas_Resp_Calib
-     type(Rayl_Ref_Pulse_Resp_Calib_type) :: Rayl_Ref_Pulse_Resp_Calib
-     type(Meas_Calib_Valid_type) :: Meas_Calib_Valid
-     type(Ref_Pulse_Calib_Valid_type) :: Ref_Pulse_Calib_Valid
-  END TYPE Rayl_Resp_Calib_Data_type
-
-  TYPE Mie_Resp_Calib_Data_type
-     logical      :: Calib_Valid
-     !in L1B v1.04 the following array decreased in size for 60 to 40 elements
-     type(List_Mie_Freq_Step_Res_type), dimension(1:numMRCFreqSteps) :: List_Mie_Freq_Step_Res
-     type(Mie_Meas_Resp_Calib_type) :: Mie_Meas_Resp_Calib
-     type(Mie_Ref_Pulse_Resp_Calib_type) :: Mie_Ref_Pulse_Resp_Calib
-     type(Meas_Calib_Valid_type) :: Meas_Calib_Valid
-     type(Ref_Pulse_Calib_Valid_type) :: Ref_Pulse_Calib_Valid
+  TYPE Mie_Resp_Calib_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-63
+     !  #[
+     logical                             :: Calib_Valid
+     type(Mie_Freq_Step_Res_type), &
+          dimension(1:numMRCFreqSteps)   :: Mie_Freq_Step_Res         ! see table 6-67
+     type(Mie_Meas_Resp_Calib_type)      :: Mie_Meas_Resp_Calib       ! see table 6-73
+     type(Mie_Ref_Pulse_Resp_Calib_type) :: Mie_Ref_Pulse_Resp_Calib  ! see table 6-77
+     type(Meas_Calib_Valid_type)         :: Meas_Calib_Valid          ! see table 6-81
+     type(Ref_Pulse_Calib_Valid_type)    :: Ref_Pulse_Calib_Valid     ! see table 6-83
   END TYPE Mie_Resp_Calib_Data_type
+     !  #]
 
-  TYPE List_Tripod_Obscur_Corr_type
-     real(FAdoxy) :: Tripod_Obscur_Corr
-  END TYPE List_Tripod_Obscur_Corr_type
-
-  TYPE Err_Quant_type
+  TYPE Err_Quant_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-55
+     !  #[
      real(FAdoxy) :: Mie_Err_Quant_K1
      real(FAdoxy) :: Mie_Err_Quant_K2
      real(FAdoxy) :: Mie_Err_Quant_K3
@@ -148,31 +208,42 @@ module L1B_Cal_ADS
      real(FAdoxy) :: Rayl_Err_Quant_Kb2
      real(FAdoxy) :: Rayl_Err_Quant_Kb3
   END TYPE Err_Quant_type
+     !  #]
 
-  TYPE Sat_Char_Data_type
-     real(FAdoxy) :: Laser_Wavelength
-     type(Err_Quant_type) :: Err_Quant
-     type(List_Tripod_Obscur_Corr_type), dimension(1:16) :: List_Tripod_Obscur_Corr
-     integer(IntAl) :: NF_Order
-     real(FAdoxy), dimension(1:1024) :: Mie_harmonic_bias_coeff_A
-     real(FAdoxy), dimension(1:1024) :: Mie_harmonic_bias_coeff_B
-     real(FAdoxy), dimension(1:1024) :: Rayl_harmonic_bias_coeff_A
-     real(FAdoxy), dimension(1:1024) :: Rayl_harmonic_bias_coeff_B
+  ! this is required because the structure found in the file cannot hold more
+  ! than 1024 elements
+  integer, parameter :: max_nr_of_harmonic_bias_coeff = 1024
+
+  TYPE Sat_Char_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-53
+     !  #[
+     real(FAdoxy)                    :: Laser_Wavelength ! [nm]
+     type(Err_Quant_type)            :: Err_Quant
+     real(FAdoxy), dimension(1:16)   :: Tripod_Obscur_Corr ! see table 6-57
+     integer(IntAul)                 :: NF_Order
+     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_A  ! see table 6-59
+     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_B  ! see table 6-61
+     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_A ! see table 6-59
+     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_B ! see table 6-61
   END TYPE Sat_Char_Data_type
+     !  #]
 
-  TYPE L1B_Char_Data_type
-     type(Sat_Char_Data_type) :: Sat_Char_Data
-     type(Mie_Resp_Calib_Data_type) :: Mie_Resp_Calib_Data
-     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data
+  TYPE L1B_Char_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-51
+     !  #[
+     type(Sat_Char_Data_type)        :: Sat_Char_Data        ! see table 6-53
+     type(Mie_Resp_Calib_Data_type)  :: Mie_Resp_Calib_Data  ! see table 6-63
+     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data ! see table 6-65
   END TYPE L1B_Char_Data_type
+     !  #]
 
-  TYPE L1B_Cal_ADS_type
+  TYPE L1B_Cal_ADS_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-49
+     !  #[
      type(DateTimeType) :: MRC_First_Start_of_Obs_DateTime
      type(DateTimeType) :: MRC_Last_Start_of_Obs_DateTime
      type(DateTimeType) :: RRC_First_Start_of_Obs_DateTime
      type(DateTimeType) :: RRC_Last_Start_of_Obs_DateTime
      type(L1B_Char_Data_type) :: L1B_Char_Data
   END TYPE L1B_Cal_ADS_type
+     !  #]
 
   !  #]
 contains
@@ -180,55 +251,161 @@ contains
   subroutine Init_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid)
     !  #[
     TYPE(Ref_Pulse_Calib_Valid_type), intent(out) :: Ref_Pulse_Calib_Valid
+    
+    Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid = .FALSE.
+    Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid = .FALSE.
+    Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid   = .FALSE.
+    Ref_Pulse_Calib_Valid%Data_Monotonic         = .FALSE.
 
-     Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid = .FALSE.
-     Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid = .FALSE.
-     Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid = .FALSE.
-     Ref_Pulse_Calib_Valid%Data_Monotonic = .FALSE.
   end subroutine Init_Ref_Pulse_Calib_Valid
     !  #]
-  subroutine Print_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid)
+  subroutine Print_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid, &
+                                         prefix,error_flag)
     !  #[
-    TYPE(Ref_Pulse_Calib_Valid_type), intent(in) :: Ref_Pulse_Calib_Valid
+    TYPE(Ref_Pulse_Calib_Valid_type), &
+                      intent(in)  :: Ref_Pulse_Calib_Valid ! input
+    character(len=*), intent(in)  :: prefix                ! input
+    integer,          intent(out) :: error_flag            ! output
 
-    print *,"            ...%Mean_Sensitivity_Valid = ",Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid
-    print *,"            ...%Error_Resp_Stdev_Valid = ",Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid
-    print *,"            ...%Zero_Freq_Resp_Valid   = ",Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid
-    print *,"            ...%Data_Monotonic         = ",Ref_Pulse_Calib_Valid%Data_Monotonic
+    call AsciiWrite_Ref_Pulse_Cal_Valid(Ref_Pulse_Calib_Valid, &
+                                        fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Ref_Pulse_Calib_Valid
     !  #]
-  subroutine Read_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid, fileunit, error_flag)
+  subroutine AsciiWrite_Ref_Pulse_Cal_Valid(Ref_Pulse_Calib_Valid, &
+                                            fileunit, prefix, error_flag)
     !  #[
-    TYPE(Ref_Pulse_Calib_Valid_type), intent(out) :: Ref_Pulse_Calib_Valid
-    integer,                          intent(in)  :: fileunit
-    integer,                          intent(out) :: error_flag
+    TYPE(Ref_Pulse_Calib_Valid_type), &
+                      intent(in)  :: Ref_Pulse_Calib_Valid ! input
+    integer,          intent(in)  :: fileunit              ! input
+    character(len=*), intent(in)  :: prefix                ! input
+    integer,          intent(out) :: error_flag            ! output
 
+    ! local variables
+    character(len=10) :: str_Valid, str_Bool
+
+    error_flag = no_error
+
+    if (Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mean_Sensitivity_Valid = "//trim(str_Valid)
+
+    if (Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Error_Resp_Stdev_Valid = "//trim(str_Valid)
+
+    if (Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Freq_Resp_Valid   = "//trim(str_Valid)
+
+    if (Ref_Pulse_Calib_Valid%Data_Monotonic) then
+       str_Bool = "True"
+    else
+       str_Bool = "False"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Data_Monotonic         = "//trim(str_Bool)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Ref_Pulse_Calib_Valid: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Ref_Pulse_Cal_Valid
+    !  #]
+  subroutine Read_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid, &
+                                        fileunit, error_flag)
+    !  #[
+    TYPE(Ref_Pulse_Calib_Valid_type), &
+             intent(out) :: Ref_Pulse_Calib_Valid ! output
+    integer, intent(in)  :: fileunit              ! input
+    integer, intent(out) :: error_flag            ! output
+
+    ! local variable
     logical :: value_logical
 
     error_flag = no_error
 
     ! Mean_Sensitivity_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid = value_logical
 
     ! Error_Response_Std_Dev_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid = value_logical
 
     ! Zero_Freq_Response_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid = value_logical
 
     ! Data_Monotonic
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Ref_Pulse_Calib_Valid%Data_Monotonic = value_logical
 
   end subroutine Read_Ref_Pulse_Calib_Valid
     !  #]
+  subroutine Write_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid, &
+                                         fileunit, error_flag)
+    !  #[
+    TYPE(Ref_Pulse_Calib_Valid_type), &
+             intent(in)  :: Ref_Pulse_Calib_Valid ! input
+    integer, intent(in)  :: fileunit              ! input
+    integer, intent(out) :: error_flag            ! output
+
+    error_flag = no_error
+
+    ! Mean_Sensitivity_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Ref_Pulse_Calib_Valid%Mean_Sensitivity_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Error_Response_Std_Dev_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Ref_Pulse_Calib_Valid%Error_Resp_Stdev_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Zero_Freq_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Data_Monotonic
+    call write_Boolean_to_bin_file(fileunit, &
+              Ref_Pulse_Calib_Valid%Data_Monotonic, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Ref_Pulse_Calib_Valid
+    !  #]
+  function Get_ByteSize_RefPulseCalibValid() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_Bool*4 ! 4 items in total
+
+    ! typical sizes
+    ! memory size = 4*4 = 16 bytes
+    ! file   size = 4*1 =  4 bytes
+    
+  end function Get_ByteSize_RefPulseCalibValid
+    !  #]                
   !---------------------------------
   subroutine Init_Meas_Calib_Valid(Meas_Calib_Valid)
     !  #[
@@ -236,19 +413,75 @@ contains
 
      Meas_Calib_Valid%Mean_Sensitivity_Valid = .FALSE.
      Meas_Calib_Valid%Error_Resp_Stdev_Valid = .FALSE.
-     Meas_Calib_Valid%Zero_Freq_Resp_Valid = .FALSE.
-     Meas_Calib_Valid%Data_Monotonic = .FALSE.
+     Meas_Calib_Valid%Zero_Freq_Resp_Valid   = .FALSE.
+     Meas_Calib_Valid%Data_Monotonic         = .FALSE.
+
   end subroutine Init_Meas_Calib_Valid
     !  #]
-  subroutine Print_Meas_Calib_Valid(Meas_Calib_Valid)
+  subroutine Print_Meas_Calib_Valid(Meas_Calib_Valid,prefix,error_flag)
     !  #[
-    TYPE(Meas_Calib_Valid_type), intent(in) :: Meas_Calib_Valid
+    TYPE(Meas_Calib_Valid_type), intent(in)  :: Meas_Calib_Valid ! input
+    character(len=*),            intent(in)  :: prefix           ! input
+    integer,                     intent(out) :: error_flag       ! output
 
-    print *,"            ...%Mean_Sensitivity_Valid = ",Meas_Calib_Valid%Mean_Sensitivity_Valid
-    print *,"            ...%Error_Resp_Stdev_Valid = ",Meas_Calib_Valid%Error_Resp_Stdev_Valid
-    print *,"            ...%Zero_Freq_Resp_Valid   = ",Meas_Calib_Valid%Zero_Freq_Resp_Valid
-    print *,"            ...%Data_Monotonic         = ",Meas_Calib_Valid%Data_Monotonic
+    call AsciiWrite_Meas_Calib_Valid(Meas_Calib_Valid, &
+                                     fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Meas_Calib_Valid
+    !  #]
+  subroutine AsciiWrite_Meas_Calib_Valid(Meas_Calib_Valid, &
+                                         fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Meas_Calib_Valid_type), intent(in)  :: Meas_Calib_Valid ! input
+    integer,                     intent(in)  :: fileunit         ! input
+    character(len=*),            intent(in)  :: prefix           ! input
+    integer,                     intent(out) :: error_flag       ! output
+
+    ! local variables
+    character(len=10) :: str_Valid, str_Bool
+
+    error_flag = no_error
+
+    if (Meas_Calib_Valid%Mean_Sensitivity_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mean_Sensitivity_Valid = "//trim(str_Valid)
+
+    if (Meas_Calib_Valid%Error_Resp_Stdev_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Error_Resp_Stdev_Valid = "//trim(str_Valid)
+
+    if (Meas_Calib_Valid%Zero_Freq_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Freq_Resp_Valid   = "//trim(str_Valid)
+
+    if (Meas_Calib_Valid%Data_Monotonic) then
+       str_Bool = "True"
+    else
+       str_Bool = "False"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Data_Monotonic         = "//trim(str_Bool)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Meas_Calib_Valid: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Meas_Calib_Valid
     !  #]
   subroutine Read_Meas_Calib_Valid(Meas_Calib_Valid, fileunit, error_flag)
     !  #[
@@ -261,72 +494,350 @@ contains
     error_flag = no_error
 
     ! Mean_Sensitivity_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Meas_Calib_Valid%Mean_Sensitivity_Valid = value_logical
 
     ! Error_Response_Std_Dev_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Meas_Calib_Valid%Error_Resp_Stdev_Valid = value_logical
 
     ! Zero_Freq_Response_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Meas_Calib_Valid%Zero_Freq_Resp_Valid = value_logical
 
     ! Data_Monotonic
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Meas_Calib_Valid%Data_Monotonic = value_logical
 
   end subroutine Read_Meas_Calib_Valid
     !  #]
+  subroutine Write_Meas_Calib_Valid(Meas_Calib_Valid, fileunit, error_flag)
+    !  #[
+    TYPE(Meas_Calib_Valid_type), &
+             intent(in)  :: Meas_Calib_Valid ! input
+    integer, intent(in)  :: fileunit         ! input
+    integer, intent(out) :: error_flag       ! output
+
+    error_flag = no_error
+
+    ! Mean_Sensitivity_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Meas_Calib_Valid%Mean_Sensitivity_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Error_Response_Std_Dev_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Meas_Calib_Valid%Error_Resp_Stdev_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Zero_Freq_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Meas_Calib_Valid%Zero_Freq_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Data_Monotonic
+    call write_Boolean_to_bin_file(fileunit, &
+              Meas_Calib_Valid%Data_Monotonic, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Meas_Calib_Valid
+    !  #]
+  function Get_ByteSize_Meas_Calib_Valid() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_Bool*4 ! 4 items in total
+
+    ! typical sizes
+    ! memory size = 4*4 = 16 bytes
+    ! file   size = 4*1 =  4 bytes
+    
+  end function Get_ByteSize_Meas_Calib_Valid
+    !  #]
   !---------------------------------
   subroutine Init_Rayl_Ref_Pulse_Resp_Calib(Rayl_Ref_Pulse_Resp_Calib)
     !  #[
-    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), intent(out) :: Rayl_Ref_Pulse_Resp_Calib
+    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), &
+         intent(out) :: Rayl_Ref_Pulse_Resp_Calib
 
-    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity    = missing_indicator_FAdoxy
-    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq           = missing_indicator_FAdoxy
-    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev = missing_indicator_FAdoxy
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity    = &
+         missing_indicator_FAdoxy
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq           = &
+         missing_indicator_FAdoxy
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev = &
+         missing_indicator_FAdoxy
+
   end subroutine Init_Rayl_Ref_Pulse_Resp_Calib
     !  #]
-  subroutine Print_Rayl_Ref_Pulse_Resp_Calib(Rayl_Ref_Pulse_Resp_Calib)
+  subroutine Print_Rayl_Ref_Pulse_Resp_Calib(Rayl_Ref_Pulse_Resp_Calib,&
+                                             prefix, error_flag)
     !  #[
-    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), intent(in) :: Rayl_Ref_Pulse_Resp_Calib
-    character(len=13) :: txt
+    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), &
+                      intent(in)  :: Rayl_Ref_Pulse_Resp_Calib ! input
+    character(len=*), intent(in)  :: prefix                    ! input
+    integer,          intent(out) :: error_flag                ! output
 
-    txt = real2txt(Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity)
-    print *,"            ...%Ref_Pulse_Mean_Sensitivity    = ",txt
-    txt = real2txt(Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq)
-    print *,"            ...%Ref_Pulse_Zero_Freq           = ",txt
-    txt = real2txt(Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev)
-    print *,"            ...%Ref_Pulse_Err_Rayl_Resp_Stdev = ",txt
+    call AsciiWrite_RaylRefPulseRespCal(Rayl_Ref_Pulse_Resp_Calib,&
+                                        fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Rayl_Ref_Pulse_Resp_Calib
     !  #]
+  subroutine AsciiWrite_RaylRefPulseRespCal(Rayl_Ref_Pulse_Resp_Calib,&
+                                            fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), &
+                      intent(in)  :: Rayl_Ref_Pulse_Resp_Calib ! input
+    integer,          intent(in)  :: fileunit                  ! input
+    character(len=*), intent(in)  :: prefix                    ! input
+    integer,          intent(out) :: error_flag                ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(&
+              Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
+              str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Mean_Sensitivity    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Zero_Freq           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Rayl_Resp_Stdev = "//trim(str_FAdoxy)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_RaylRefPulseRespCal: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_RaylRefPulseRespCal
+    !  #]
+  subroutine Read_Rayl_Ref_Pulse_Resp_Calib(Rayl_Ref_Pulse_Resp_Calib,&
+                                            fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), &
+             intent(out) :: Rayl_Ref_Pulse_Resp_Calib ! result
+    integer, intent(in)  :: fileunit                  ! input
+    integer, intent(out) :: error_flag                ! result
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! Reference_Pulse_Mean_Sensitivity
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = value_FAdoxy
+    
+    ! Reference_Pulse_Zero_Frequency
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = value_FAdoxy
+    
+    ! Reference_Pulse_Error_Rayl_Response_Std_Dev
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev = value_FAdoxy
+
+  end subroutine Read_Rayl_Ref_Pulse_Resp_Calib
+    !  #]
+  subroutine Write_Rayl_Ref_Pulse_Resp_Cal(Rayl_Ref_Pulse_Resp_Calib,&
+                                           fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Ref_Pulse_Resp_Calib_type), &
+             intent(in) :: Rayl_Ref_Pulse_Resp_Calib ! input
+    integer, intent(in)  :: fileunit                 ! input
+    integer, intent(out) :: error_flag               ! result
+
+    error_flag = no_error
+
+    ! Reference_Pulse_Mean_Sensitivity
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Zero_Frequency
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Error_Rayl_Response_Std_Dev
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Rayl_Ref_Pulse_Resp_Cal
+    !  #]
+  function GetByteSize_RaylRefPulseRespCal() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
+
+    ! typical sizes
+    ! memory size = 3*8 = 24 bytes
+    ! file   size = 3*8 = 24 bytes
+    
+  end function GetByteSize_RaylRefPulseRespCal
+    !  #]
+  !---------------------------------
   subroutine Init_Mie_Ref_Pulse_Resp_Calib(Mie_Ref_Pulse_Resp_Calib)
     !  #[
     TYPE(Mie_Ref_Pulse_Resp_Calib_type), intent(out) :: Mie_Ref_Pulse_Resp_Calib
 
-    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity   = missing_indicator_FAdoxy
-    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq          = missing_indicator_FAdoxy
-    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev = missing_indicator_FAdoxy
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity   = &
+         missing_indicator_FAdoxy
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq          = &
+         missing_indicator_FAdoxy
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev = &
+         missing_indicator_FAdoxy
+
   end subroutine Init_Mie_Ref_Pulse_Resp_Calib
     !  #]
-  subroutine Print_Mie_Ref_Pulse_Resp_Calib(Mie_Ref_Pulse_Resp_Calib)
+  subroutine Print_Mie_Ref_Pulse_Resp_Calib(Mie_Ref_Pulse_Resp_Calib, &
+                                            prefix, error_flag)
     !  #[
-    TYPE(Mie_Ref_Pulse_Resp_Calib_type), intent(in) :: Mie_Ref_Pulse_Resp_Calib
-    character(len=13) :: txt
+    TYPE(Mie_Ref_Pulse_Resp_Calib_type), &
+                      intent(in)  :: Mie_Ref_Pulse_Resp_Calib ! input
+    character(len=*), intent(in)  :: prefix                    ! input
+    integer,          intent(out) :: error_flag                ! output
 
-    txt = real2txt(Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity)
-    print *,"            ...%Ref_Pulse_Mean_Sensitivity    = ",txt
-    txt = real2txt(Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq)
-    print *,"            ...%Ref_Pulse_Zero_Freq           = ",txt
-    txt = real2txt(Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev)
-    print *,"            ...%Ref_Pulse_Err_Mie_Resp_Stdev = ",txt
+    call AsciiWrite_Mie_RefPulseRespCal(Mie_Ref_Pulse_Resp_Calib,&
+                                        fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Mie_Ref_Pulse_Resp_Calib
     !  #]
+  subroutine AsciiWrite_Mie_RefPulseRespCal(Mie_Ref_Pulse_Resp_Calib,&
+                                            fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Mie_Ref_Pulse_Resp_Calib_type), &
+                      intent(in)  :: Mie_Ref_Pulse_Resp_Calib ! input
+    integer,          intent(in)  :: fileunit                 ! input
+    character(len=*), intent(in)  :: prefix                   ! input
+    integer,          intent(out) :: error_flag               ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(&
+              Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
+              str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Mean_Sensitivity    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Zero_Freq           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Mie_Resp_Stdev  = "//trim(str_FAdoxy)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_RefPulseRespCal: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Mie_RefPulseRespCal
+    !  #]
+  subroutine Read_Mie_Ref_Pulse_Resp_Calib(Mie_Ref_Pulse_Resp_Calib,&
+                                           fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Ref_Pulse_Resp_Calib_type), &
+             intent(out) :: Mie_Ref_Pulse_Resp_Calib ! result
+    integer, intent(in)  :: fileunit                 ! input
+    integer, intent(out) :: error_flag               ! result
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! Reference_Pulse_Mean_Sensitivity
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = value_FAdoxy
+    
+    ! Reference_Pulse_Zero_Frequency
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = value_FAdoxy
+    
+    ! Reference_Pulse_Error_Mie_Response_Std_Dev
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev = value_FAdoxy
+
+  end subroutine Read_Mie_Ref_Pulse_Resp_Calib
+    !  #]
+  subroutine Write_Mie_Ref_Pulse_Resp_Calib(Mie_Ref_Pulse_Resp_Calib,&
+                                            fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Ref_Pulse_Resp_Calib_type), &
+             intent(in)  :: Mie_Ref_Pulse_Resp_Calib ! input
+    integer, intent(in)  :: fileunit                 ! input
+    integer, intent(out) :: error_flag               ! result
+
+    error_flag = no_error
+
+    ! Reference_Pulse_Mean_Sensitivity
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Zero_Frequency
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Error_Mie_Response_Std_Dev
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Mie_Ref_Pulse_Resp_Calib
+    !  #]
+  function GetByteSize_MieRefPulseRespCal() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
+
+    ! typical sizes
+    ! memory size = 3*8 = 24 bytes
+    ! file   size = 3*8 = 24 bytes
+    
+  end function GetByteSize_MieRefPulseRespCal
+    !  #]
+  !---------------------------------
   subroutine Init_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib)
     !  #[
     TYPE(Rayl_Meas_Resp_Calib_type), intent(out) :: Rayl_Meas_Resp_Calib
@@ -334,21 +845,136 @@ contains
     Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity    = missing_indicator_FAdoxy
     Rayl_Meas_Resp_Calib%Meas_Zero_Freq           = missing_indicator_FAdoxy
     Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev = missing_indicator_FAdoxy
+
   end subroutine Init_Rayl_Meas_Resp_Calib
     !  #]
-  subroutine Print_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib)
+  subroutine Print_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib, &
+                                        prefix, error_flag)
     !  #[
-    TYPE(Rayl_Meas_Resp_Calib_type), intent(in) :: Rayl_Meas_Resp_Calib
-    character(len=13) :: txt
+    TYPE(Rayl_Meas_Resp_Calib_type), &
+                      intent(in)  :: Rayl_Meas_Resp_Calib ! input
+    character(len=*), intent(in)  :: prefix               ! input
+    integer,          intent(out) :: error_flag           ! output
 
-    txt = real2txt(Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity)
-    print *,"            ...%Meas_Mean_Sensitivity    = ",txt
-    txt = real2txt(Rayl_Meas_Resp_Calib%Meas_Zero_Freq)
-    print *,"            ...%Meas_Zero_Freq           = ",txt
-    txt = real2txt(Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev)
-    print *,"            ...%Meas_Err_Rayl_Resp_Stdev = ",txt
+    call AsciiWrite_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib,&
+                                         fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Rayl_Meas_Resp_Calib
     !  #]
+  subroutine AsciiWrite_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib,&
+                                             fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Rayl_Meas_Resp_Calib_type), &
+                      intent(in)  :: Rayl_Meas_Resp_Calib ! input
+    integer,          intent(in)  :: fileunit             ! input
+    character(len=*), intent(in)  :: prefix               ! input
+    integer,          intent(out) :: error_flag           ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(&
+              Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
+              str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Mean_Sensitivity    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Rayl_Meas_Resp_Calib%Meas_Zero_Freq,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Zero_Freq           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Rayl_Resp_Stdev = "//trim(str_FAdoxy)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Rayl_Meas_Resp_Calib: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Rayl_Meas_Resp_Calib
+    !  #]
+  subroutine Read_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib,&
+                                       fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Meas_Resp_Calib_type), &
+             intent(out) :: Rayl_Meas_Resp_Calib ! result
+    integer, intent(in)  :: fileunit             ! input
+    integer, intent(out) :: error_flag           ! result
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! Measurement_Mean_Sensitivity
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity = value_FAdoxy
+    
+    ! Measurement_Zero_Frequency
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Meas_Resp_Calib%Meas_Zero_Freq = value_FAdoxy
+    
+    ! Measurement_Error_Rayl_Response_Std_Dev
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev = value_FAdoxy
+    
+  end subroutine Read_Rayl_Meas_Resp_Calib
+    !  #]
+  subroutine Write_Rayl_Meas_Resp_Calib(Rayl_Meas_Resp_Calib,&
+                                        fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Meas_Resp_Calib_type), &
+             intent(in)  :: Rayl_Meas_Resp_Calib ! result
+    integer, intent(in)  :: fileunit             ! input
+    integer, intent(out) :: error_flag           ! result
+
+    error_flag = no_error
+
+    ! Measurement_Mean_Sensitivity
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Measurement_Zero_Frequency
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Meas_Resp_Calib%Meas_Zero_Freq, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Measurement_Error_Rayl_Response_Std_Dev
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+  end subroutine Write_Rayl_Meas_Resp_Calib
+    !  #]
+  function GetByteSize_Rayl_MeasResp_Calib() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
+
+    ! typical sizes
+    ! memory size = 3*8 = 24 bytes
+    ! file   size = 3*8 = 24 bytes
+    
+  end function GetByteSize_Rayl_MeasResp_Calib
+
+    !  #]
+  !---------------------------------
   subroutine Init_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib)
     !  #[
     TYPE(Mie_Meas_Resp_Calib_type), intent(out) :: Mie_Meas_Resp_Calib
@@ -356,21 +982,135 @@ contains
     Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity   = missing_indicator_FAdoxy
     Mie_Meas_Resp_Calib%Meas_Zero_Freq          = missing_indicator_FAdoxy
     Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev = missing_indicator_FAdoxy
+
   end subroutine Init_Mie_Meas_Resp_Calib
     !  #]
-  subroutine Print_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib)
+  subroutine Print_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib, &
+                                       prefix, error_flag)
     !  #[
-    TYPE(Mie_Meas_Resp_Calib_type), intent(in) :: Mie_Meas_Resp_Calib
-    character(len=13) :: txt
+    TYPE(Mie_Meas_Resp_Calib_type), &
+                      intent(in)  :: Mie_Meas_Resp_Calib ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    integer,          intent(out) :: error_flag          ! output
 
-    txt = real2txt(Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity)
-    print *,"            ...%Meas_Mean_Sensitivity    = ",txt
-    txt = real2txt(Mie_Meas_Resp_Calib%Meas_Zero_Freq)
-    print *,"            ...%Meas_Zero_Freq           = ",txt
-    txt = real2txt(Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev)
-    print *,"            ...%Meas_Err_Mie_Resp_Stdev = ",txt
+    call AsciiWrite_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib,&
+                                        fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Mie_Meas_Resp_Calib
     !  #]
+  subroutine AsciiWrite_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib,&
+                                            fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Mie_Meas_Resp_Calib_type), &
+                      intent(in)  :: Mie_Meas_Resp_Calib ! input
+    integer,          intent(in)  :: fileunit            ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    integer,          intent(out) :: error_flag          ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(&
+              Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
+              str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Mean_Sensitivity    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Mie_Meas_Resp_Calib%Meas_Zero_Freq,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Zero_Freq           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Mie_Resp_Stdev = "//trim(str_FAdoxy)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Meas_Resp_Calib: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Mie_Meas_Resp_Calib
+    !  #]
+  subroutine Read_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib,&
+                                      fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Meas_Resp_Calib_type), &
+             intent(out) :: Mie_Meas_Resp_Calib ! result
+    integer, intent(in)  :: fileunit            ! input
+    integer, intent(out) :: error_flag          ! result
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+
+    error_flag = no_error
+
+    ! Measurement_Mean_Sensitivity
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity = value_FAdoxy
+    
+    ! Measurement_Zero_Frequency
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Meas_Resp_Calib%Meas_Zero_Freq = value_FAdoxy
+    
+    ! Measurement_Error_Mie_Response_Std_Dev
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev = value_FAdoxy
+    
+  end subroutine Read_Mie_Meas_Resp_Calib
+    !  #]
+  subroutine Write_Mie_Meas_Resp_Calib(Mie_Meas_Resp_Calib,&
+                                       fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Meas_Resp_Calib_type), &
+             intent(in)  :: Mie_Meas_Resp_Calib ! result
+    integer, intent(in)  :: fileunit            ! input
+    integer, intent(out) :: error_flag          ! result
+
+    error_flag = no_error
+
+    ! Measurement_Mean_Sensitivity
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Measurement_Zero_Frequency
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Meas_Resp_Calib%Meas_Zero_Freq, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Measurement_Error_Mie_Response_Std_Dev
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+  end subroutine Write_Mie_Meas_Resp_Calib
+    !  #]
+  function GetByteSize_Mie_Meas_Resp_Calib() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
+
+    ! typical sizes
+    ! memory size = 3*8 = 24 bytes
+    ! file   size = 3*8 = 24 bytes
+    
+  end function GetByteSize_Mie_Meas_Resp_Calib
+    !  #]
+  !---------------------------------
   subroutine Init_Freq_Step_Data_Stat(Freq_Step_Data_Stat)
     !  #[
     TYPE(Freq_Step_Data_Stat_type), intent(out) :: Freq_Step_Data_Stat
@@ -383,38 +1123,101 @@ contains
     Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = missing_indicator_IntAl
     Freq_Step_Data_Stat%Num_Corrupt_Meas           = missing_indicator_IntAl
     Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = missing_indicator_IntAl
+
   end subroutine Init_Freq_Step_Data_Stat
     !  #]
-  subroutine Print_Freq_Step_Data_Stat(Freq_Step_Data_Stat)
+  subroutine Print_Freq_Step_Data_Stat(Freq_Step_Data_Stat, &
+                                       prefix, error_flag)
     !  #[
-    TYPE(Freq_Step_Data_Stat_type), intent(in) :: Freq_Step_Data_Stat
+    TYPE(Freq_Step_Data_Stat_type), &
+                      intent(in)  :: Freq_Step_Data_Stat ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    integer,          intent(out) :: error_flag          ! output
 
-    character(len=13) :: txt
+    call AsciiWrite_Freq_Step_Data_Stat(Freq_Step_Data_Stat,&
+                                        fileunit_stdout, prefix, error_flag)
 
-    txt=int2txt(Freq_Step_Data_Stat%Num_Valid_Meas)
-    print *,"                    ...%Num_Valid_Meas             = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Meas_Usable)
-    print *,"                    ...%Num_Meas_Usable            = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Ref_Pulse_Usable)
-    print *,"                    ...%Num_Ref_Pulse_Usable       = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Meas_Freq_Unlock)
-    print *,"                    ...%Num_Meas_Freq_Unlock       = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock)
-    print *,"                    ...%Num_Ref_Pulse_Freq_Unlock  = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas)
-    print *,"                    ...%Num_Sat_Not_On_Target_Meas = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Corrupt_Meas)
-    print *,"                    ...%Num_Corrupt_Meas           = ", txt
-    txt=int2txt(Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse)
-    print *,"                    ...%Num_Corrupt_Ref_Pulse      = ", txt
   end subroutine Print_Freq_Step_Data_Stat
+    !  #]  
+  subroutine AsciiWrite_Freq_Step_Data_Stat(Freq_Step_Data_Stat, fileunit, &
+                                            prefix, error_flag)
+    !  #[
+    TYPE(Freq_Step_Data_Stat_type), &
+                      intent(in)  :: Freq_Step_Data_Stat ! input
+    integer,          intent(in)  :: fileunit            ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    integer,          intent(out) :: error_flag          ! output
+
+    ! local variables
+    character(len=maxlen_IntAl) :: str_IntAl
+
+    error_flag = no_error
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Valid_Meas, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Valid_Meas             = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Meas_Usable, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Meas_Usable            = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Ref_Pulse_Usable, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Ref_Pulse_Usable       = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Meas_Freq_Unlock, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Meas_Freq_Unlock       = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Ref_Pulse_Freq_Unlock  = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Sat_Not_On_Target_Meas = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Corrupt_Meas, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Corrupt_Meas           = "//trim(str_IntAl)
+
+    call SetIntAl_or_Missing(Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse, &
+                             str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Corrupt_Ref_Pulse      = "//trim(str_IntAl)
+
+   return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Freq_Step_Data_Stat: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Freq_Step_Data_Stat
     !  #]  
   subroutine Read_Freq_Step_Data_Stat(Freq_Step_Data_Stat,fileunit,error_flag)
     !  #[
-    TYPE(Freq_Step_Data_Stat_type), intent(out) :: Freq_Step_Data_Stat
-    integer,                        intent(in)  :: fileunit
-    integer,                        intent(out) :: error_flag
+    TYPE(Freq_Step_Data_Stat_type), &
+             intent(out) :: Freq_Step_Data_Stat
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
 
+    ! local variable
     integer(IntAl) :: value_IntAl
     
     error_flag = no_error
@@ -461,6 +1264,69 @@ contains
 
   end subroutine Read_Freq_Step_Data_Stat
     !  #]
+  subroutine Write_Freq_Step_Data_Stat(Freq_Step_Data_Stat,fileunit,error_flag)
+    !  #[
+    TYPE(Freq_Step_Data_Stat_type), &
+             intent(in)  :: Freq_Step_Data_Stat
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
+
+    error_flag = no_error
+
+    ! Num_Valid_Measurements
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Valid_Meas, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Measurements_Usable
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Meas_Usable, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Reference_Pulses_Usable
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Ref_Pulse_Usable, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Measurement_Laser_Freq_Unlocked
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Meas_Freq_Unlock, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Reference_Pulse_Laser_Freq_Unlocked
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Sat_Not_on_Target_Measurements
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Corrupt_Measurements
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Corrupt_Meas, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Num_Corrupt_Reference_Pulses
+    call write_IntAl_to_bin_file(fileunit, &
+              Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Freq_Step_Data_Stat
+    !  #]
+  function GetByteSize_Freq_Step_Data_Stat() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_IntAl*8 ! 8 items in total
+
+    ! typical sizes
+    ! memory size = 4*8 = 32 bytes
+    ! file   size = 4*8 = 32 bytes
+    
+  end function GetByteSize_Freq_Step_Data_Stat
+    !  #]
   !---------------------------------
   subroutine Init_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res)
     !  #[
@@ -475,30 +1341,239 @@ contains
     Rayl_Freq_Step_Res%Ref_Pulse_Resp          = missing_indicator_FAdoxy
     Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp = missing_indicator_FAdoxy
     call Init_Freq_Step_Data_Stat(Rayl_Freq_Step_Res%Freq_Step_Data_Stat)
+
   end subroutine Init_Rayl_Freq_Step_Res
     !  #]
-  subroutine Print_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res)
+  subroutine Print_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res, &
+                                      prefix, error_flag)
     !  #[
-    TYPE(Rayl_Freq_Step_Res_type), intent(in) :: Rayl_Freq_Step_Res
-    character(len=13) :: txt
+    TYPE(Rayl_Freq_Step_Res_type), &
+                      intent(in)  :: Rayl_Freq_Step_Res ! input
+    character(len=*), intent(in)  :: prefix             ! input
+    integer,          intent(out) :: error_flag         ! output
 
-    txt=real2txt(Rayl_Freq_Step_Res%Freq_Offset)
-    print *,"                ...%Freq_Offset             = ",txt
-    print *,"                ...%Freq_Valid              = ",Rayl_Freq_Step_Res%Freq_Valid
-    print *,"                ...%Meas_Resp_Valid         = ",Rayl_Freq_Step_Res%Meas_Resp_Valid
-    print *,"                ...%Ref_Pulse_Resp_Valid    = ",Rayl_Freq_Step_Res%Ref_Pulse_Resp_Valid
-    txt=real2txt(Rayl_Freq_Step_Res%Meas_Resp)
-    print *,"                ...%Meas_Resp               = ",txt
-    txt=real2txt(Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp)
-    print *,"                ...%Meas_Err_Rayl_Resp      = ",txt
-    txt=real2txt(Rayl_Freq_Step_Res%Ref_Pulse_Resp)
-    print *,"                ...%Ref_Pulse_Resp          = ",txt
-    txt=real2txt(Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp)
-    print *,"                ...%Ref_Pulse_Err_Rayl_Resp = ",txt
-    print *,"                ...%Freq_Step_Data_Stat :"
-    call Print_Freq_Step_Data_Stat(Rayl_Freq_Step_Res%Freq_Step_Data_Stat)
+    call AsciiWrite_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res, &
+                              fileunit_stdout, prefix, error_flag)
+
   end subroutine Print_Rayl_Freq_Step_Res
     !  #]
+  subroutine AsciiWrite_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res, fileunit, &
+                                           prefix, error_flag)
+    !  #[
+    TYPE(Rayl_Freq_Step_Res_type), &
+                      intent(in)  :: Rayl_Freq_Step_Res ! input
+    integer,          intent(in)  :: fileunit           ! input
+    character(len=*), intent(in)  :: prefix             ! input
+    integer,          intent(out) :: error_flag         ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+    character(len=10)                 :: str_Valid
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Freq_Offset, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Freq_Offset             = "//trim(str_FAdoxy)
+
+    if (Rayl_Freq_Step_Res%Freq_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Freq_Valid              = "//trim(str_Valid)
+
+    if (Rayl_Freq_Step_Res%Meas_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp_Valid         = "//trim(str_Valid)
+
+    if (Rayl_Freq_Step_Res%Ref_Pulse_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp_Valid    = "//trim(str_Valid)
+
+    call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Meas_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp               = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Rayl_Resp      = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Ref_Pulse_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp          = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Rayl_Resp = "//trim(str_FAdoxy)
+
+    call Print_Freq_Step_Data_Stat(Rayl_Freq_Step_Res%Freq_Step_Data_Stat,&
+                            trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
+    if (error_flag .ne. no_error) return
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Rayl_Freq_Step_Res: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Rayl_Freq_Step_Res
+    !  #]
+  subroutine Read_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res,fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Freq_Step_Res_type), &
+             intent(out) :: Rayl_Freq_Step_Res
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+    logical      :: value_logical
+
+    error_flag = no_error
+
+    ! Frequency_Offset
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Freq_Offset = value_FAdoxy
+           
+    ! Frequency_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Freq_Valid = value_logical
+       
+    ! Measurement_Response_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Meas_Resp_Valid = value_logical
+       
+    ! Reference_Pulse_Response_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Ref_Pulse_Resp_Valid = value_logical
+       
+    ! Measurement_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Meas_Resp = value_FAdoxy
+       
+    ! Measurement_Error_Rayl_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp = value_FAdoxy
+    
+    ! Reference_Pulse_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Ref_Pulse_Resp = value_FAdoxy
+    
+    ! Reference_Pulse_Error_Rayl_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp = value_FAdoxy
+
+    ! Frequency_Step_Data_Statistics
+    call Read_Freq_Step_Data_Stat( & 
+            Rayl_Freq_Step_Res%Freq_Step_Data_Stat, &
+            fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Read_Rayl_Freq_Step_Res
+    !  #]
+  subroutine Write_Rayl_Freq_Step_Res(Rayl_Freq_Step_Res,fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Freq_Step_Res_type), &
+             intent(in)  :: Rayl_Freq_Step_Res
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
+
+    error_flag = no_error
+
+    ! Frequency_Offset
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Freq_Offset, error_flag)
+    IF (error_flag .ne. no_error) return
+           
+    ! Frequency_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Freq_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Meas_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Reference_Pulse_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Ref_Pulse_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Meas_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Error_Rayl_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Ref_Pulse_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Error_Rayl_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Frequency_Step_Data_Statistics
+    call Write_Freq_Step_Data_Stat( & 
+            Rayl_Freq_Step_Res%Freq_Step_Data_Stat, &
+            fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Rayl_Freq_Step_Res
+    !  #]
+  function GetByteSize_Rayl_Freq_Step_Res() result(c_bytesize)
+    !  #[
+
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_Bool*3_IntAl   + & 
+                 c_bytelen_FAdoxy*5_IntAl + &
+                 GetByteSize_Freq_Step_Data_Stat() ! 32 bytes
+
+    ! typical sizes
+    ! memory size = 4*3 + 8*5 +32 = 84 bytes
+    ! file   size = 1*3 + 8*5 +32 = 75 bytes
+    
+  end function GetByteSize_Rayl_Freq_Step_Res
+
+    !  #]
+  !---------------------------------
   subroutine Init_Mie_Freq_Step_Res(Mie_Freq_Step_Res)
     !  #[
     TYPE(Mie_Freq_Step_Res_type), intent(out) :: Mie_Freq_Step_Res
@@ -512,60 +1587,238 @@ contains
     Mie_Freq_Step_Res%Ref_Pulse_Resp          = missing_indicator_FAdoxy
     Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp  = missing_indicator_FAdoxy
     call Init_Freq_Step_Data_Stat(Mie_Freq_Step_Res%Freq_Step_Data_Stat)
+
   end subroutine Init_Mie_Freq_Step_Res
     !  #]
-  subroutine Print_Mie_Freq_Step_Res(Mie_Freq_Step_Res)
+  subroutine Print_Mie_Freq_Step_Res(Mie_Freq_Step_Res, prefix, error_flag)
     !  #[
-    TYPE(Mie_Freq_Step_Res_type), intent(in) :: Mie_Freq_Step_Res
-    character(len=13) :: txt
+    TYPE(Mie_Freq_Step_Res_type), &
+                      intent(in)  :: Mie_Freq_Step_Res  ! input
+    character(len=*), intent(in)  :: prefix             ! input
+    integer,          intent(out) :: error_flag         ! output
 
-    txt=real2txt(Mie_Freq_Step_Res%Freq_Offset)
-    print *,"                ...%Freq_Offset             = ",txt
-    print *,"                ...%Freq_Valid              = ",Mie_Freq_Step_Res%Freq_Valid
-    print *,"                ...%Meas_Resp_Valid         = ",Mie_Freq_Step_Res%Meas_Resp_Valid
-    print *,"                ...%Ref_Pulse_Resp_Valid    = ",Mie_Freq_Step_Res%Ref_Pulse_Resp_Valid
-    txt=real2txt(Mie_Freq_Step_Res%Meas_Resp)
-    print *,"                ...%Meas_Resp               = ",txt
-    txt=real2txt(Mie_Freq_Step_Res%Meas_Err_Mie_Resp)
-    print *,"                ...%Meas_Err_Mie_Resp       = ",txt
-    txt=real2txt(Mie_Freq_Step_Res%Ref_Pulse_Resp)
-    print *,"                ...%Ref_Pulse_Resp          = ",txt
-    txt=real2txt(Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp)
-    print *,"                ...%Ref_Pulse_Err_Mie_Resp  = ",txt
-    print *,"                ...%Freq_Step_Data_Stat :"
-    call Print_Freq_Step_Data_Stat(Mie_Freq_Step_Res%Freq_Step_Data_Stat)
+    call AsciiWrite_Mie_Freq_Step_Res(Mie_Freq_Step_Res, fileunit_stdout, &
+                                      prefix, error_flag)
+
   end subroutine Print_Mie_Freq_Step_Res
     !  #]
-  subroutine Init_List_Rayl_Freq_Step_Res(List_Rayl_Freq_Step_Res)
+  subroutine AsciiWrite_Mie_Freq_Step_Res(Mie_Freq_Step_Res, fileunit, &
+                                          prefix, error_flag)
     !  #[
-    TYPE(List_Rayl_Freq_Step_Res_type), intent(out) :: List_Rayl_Freq_Step_Res
-    
-    call Init_Rayl_Freq_Step_Res(List_Rayl_Freq_Step_Res%Rayl_Freq_Step_Res)
-  end subroutine Init_List_Rayl_Freq_Step_Res
-    !  #]
-  subroutine Print_List_Rayl_Freq_Step_Res(List_Rayl_Freq_Step_Res)
-    !  #[
-    TYPE(List_Rayl_Freq_Step_Res_type), intent(in) :: List_Rayl_Freq_Step_Res
+    TYPE(Mie_Freq_Step_Res_type), &
+                      intent(in)  :: Mie_Freq_Step_Res ! input
+    integer,          intent(in)  :: fileunit           ! input
+    character(len=*), intent(in)  :: prefix             ! input
+    integer,          intent(out) :: error_flag         ! output
 
-    print *,"            ...%Rayl_Freq_Step_Res: "
-    call Print_Rayl_Freq_Step_Res(List_Rayl_Freq_Step_Res%Rayl_Freq_Step_Res)
-  end subroutine Print_List_Rayl_Freq_Step_Res
-    !  #]
-  subroutine Init_List_Mie_Freq_Step_Res(List_Mie_Freq_Step_Res)
-    !  #[
-    TYPE(List_Mie_Freq_Step_Res_type), intent(out) :: List_Mie_Freq_Step_Res
-    
-    call Init_Mie_Freq_Step_Res(List_Mie_Freq_Step_Res%Mie_Freq_Step_Res)
-  end subroutine Init_List_Mie_Freq_Step_Res
-    !  #]
-  subroutine Print_List_Mie_Freq_Step_Res(List_Mie_Freq_Step_Res)
-    !  #[
-    TYPE(List_Mie_Freq_Step_Res_type), intent(in) :: List_Mie_Freq_Step_Res
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+    character(len=10)                 :: str_Valid
 
-    print *,"            ...%Mie_Freq_Step_Res: "
-    call Print_Mie_Freq_Step_Res(List_Mie_Freq_Step_Res%Mie_Freq_Step_Res)
-  end subroutine Print_List_Mie_Freq_Step_Res
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Freq_Offset, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Freq_Offset             = "//trim(str_FAdoxy)
+
+    if (Mie_Freq_Step_Res%Freq_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Freq_Valid              = "//trim(str_Valid)
+
+    if (Mie_Freq_Step_Res%Meas_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp_Valid         = "//trim(str_Valid)
+
+    if (Mie_Freq_Step_Res%Ref_Pulse_Resp_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp_Valid    = "//trim(str_Valid)
+
+    call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Meas_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp               = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Meas_Err_Mie_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Mie_Resp       = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Ref_Pulse_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp          = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Mie_Resp  = "//trim(str_FAdoxy)
+
+    call Print_Freq_Step_Data_Stat(Mie_Freq_Step_Res%Freq_Step_Data_Stat,&
+                            trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
+    if (error_flag .ne. no_error) return
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Freq_Step_Res: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Mie_Freq_Step_Res
     !  #]
+  subroutine Read_Mie_Freq_Step_Res(Mie_Freq_Step_Res,fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Freq_Step_Res_type), &
+             intent(out) :: Mie_Freq_Step_Res
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
+
+    ! local variable
+    real(FAdoxy) :: value_FAdoxy
+    logical      :: value_logical
+
+    error_flag = no_error
+
+    ! Frequency_Offset
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Freq_Offset = value_FAdoxy
+           
+    ! Frequency_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Freq_Valid = value_logical
+       
+    ! Measurement_Response_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Meas_Resp_Valid = value_logical
+       
+    ! Reference_Pulse_Response_Valid
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Ref_Pulse_Resp_Valid = value_logical
+       
+    ! Measurement_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Meas_Resp = value_FAdoxy
+       
+    ! Measurement_Error_Mie_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Meas_Err_Mie_Resp = value_FAdoxy
+    
+    ! Reference_Pulse_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Ref_Pulse_Resp = value_FAdoxy
+    
+    ! Reference_Pulse_Error_Mie_Response
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp = value_FAdoxy
+
+    ! Frequency_Step_Data_Statistics
+    call Read_Freq_Step_Data_Stat( & 
+            Mie_Freq_Step_Res%Freq_Step_Data_Stat, &
+            fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Read_Mie_Freq_Step_Res
+    !  #]
+  subroutine Write_Mie_Freq_Step_Res(Mie_Freq_Step_Res,fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Freq_Step_Res_type), &
+             intent(in)  :: Mie_Freq_Step_Res
+    integer, intent(in)  :: fileunit
+    integer, intent(out) :: error_flag
+
+    error_flag = no_error
+
+    ! Frequency_Offset
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Freq_Offset, error_flag)
+    IF (error_flag .ne. no_error) return
+           
+    ! Frequency_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Freq_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Meas_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Reference_Pulse_Response_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Ref_Pulse_Resp_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Meas_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+       
+    ! Measurement_Error_Mie_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Meas_Err_Mie_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Ref_Pulse_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Reference_Pulse_Error_Mie_Response
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Frequency_Step_Data_Statistics
+    call Write_Freq_Step_Data_Stat( & 
+            Mie_Freq_Step_Res%Freq_Step_Data_Stat, &
+            fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Mie_Freq_Step_Res
+    !  #]
+  function GetByteSize_Mie_Freq_Step_Res() result(c_bytesize)
+    !  #[
+
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_Bool*3_IntAl   + & 
+                 c_bytelen_FAdoxy*5_IntAl + &
+                 GetByteSize_Freq_Step_Data_Stat() ! 32 bytes
+
+    ! typical sizes
+    ! memory size = 4*3 + 8*5 +32 = 84 bytes
+    ! file   size = 1*3 + 8*5 +32 = 75 bytes
+    
+  end function GetByteSize_Mie_Freq_Step_Res
+
+    !  #]
+  !---------------------------------
   subroutine Init_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data)
     !  #[
     TYPE(Rayl_Resp_Calib_Data_type), intent(out) :: Rayl_Resp_Calib_Data
@@ -573,153 +1826,142 @@ contains
     integer :: i,s
 
     Rayl_Resp_Calib_Data%Calib_Valid = .FALSE.
-    s = size(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res)
+    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
     DO i=1,s
-      call Init_List_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i))
+       call Init_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i))
     ENDDO
     call Init_Rayl_Meas_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib)
     call Init_Rayl_Ref_Pulse_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib)
     call Init_Meas_Calib_Valid(Rayl_Resp_Calib_Data%Meas_Calib_Valid)
     call Init_Ref_Pulse_Calib_Valid(Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
+
   end subroutine Init_Rayl_Resp_Calib_Data
     !  #]
-  subroutine Print_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data)
+  subroutine Print_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data, &
+                                        prefix, PrintAll, error_flag)
     !  #[
-    TYPE(Rayl_Resp_Calib_Data_type), intent(in) :: Rayl_Resp_Calib_Data
+    TYPE(Rayl_Resp_Calib_Data_type), &
+                      intent(in)  :: Rayl_Resp_Calib_Data ! input
+    character(len=*), intent(in)  :: prefix               ! input
+    logical,          intent(in)  :: PrintAll             ! input
+    integer,          intent(out) :: error_flag           ! output
 
-    integer :: i,s
 
-    print *,"        ...%Calib_Valid = ",Rayl_Resp_Calib_Data%Calib_Valid
-    s = size(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res)
-    DO i=1,s
-      print *,"        ...%List_Rayl_Freq_Step_Res(",i,") :"
-      call Print_List_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i))
-    ENDDO 
-    print *,"        ...%Rayl_Meas_Resp_Calib : "
-    call Print_Rayl_Meas_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib)
-    print *,"        ...%Rayl_Ref_Pulse_Resp_Calib : "
-    call Print_Rayl_Ref_Pulse_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib)
-    print *,"        ...%Meas_Calib_Valid : "
-    call Print_Meas_Calib_Valid(Rayl_Resp_Calib_Data%Meas_Calib_Valid)
-    print *,"        ...%Ref_Pulse_Calib_Valid : "
-    call Print_Ref_Pulse_Calib_Valid(Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
+    call AsciiWrite_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data, &
+                     fileunit_stdout, prefix, PrintAll, error_flag)
+
   end subroutine Print_Rayl_Resp_Calib_Data
+    !  #]
+  subroutine AsciiWrite_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data, fileunit, &
+                                             prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(Rayl_Resp_Calib_Data_type), &
+                      intent(in)  :: Rayl_Resp_Calib_Data ! input
+    integer,          intent(in)  :: fileunit             ! input
+    character(len=*), intent(in)  :: prefix               ! input
+    logical,          intent(in)  :: PrintAll             ! input
+    integer,          intent(out) :: error_flag           ! output
+
+    ! local variables
+    integer           :: i,s,step
+    character(len=10) :: str_Valid
+    character(len=2)  :: str_cntr
+
+    error_flag = no_error
+
+    if (Rayl_Resp_Calib_Data%Calib_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Calib_Valid = "//trim(str_Valid)
+
+    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    DO i=1,s,step
+       write(str_cntr,"(i2.2)",err=998) i
+       call AsciiWrite_Rayl_Freq_Step_Res(&
+                 Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
+                 fileunit,trim(prefix)//"%Rayl_Freq_Step_Res("//trim(str_cntr)//")",&
+                 error_flag)
+       if (error_flag .ne. no_error) return
+    ENDDO 
+
+
+    call AsciiWrite_Rayl_Meas_Resp_Calib(&
+              Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib,fileunit,&
+              trim(prefix)//"%Rayl_Meas_Resp_Calib",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_RaylRefPulseRespCal(&
+              Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib,fileunit,&
+              trim(prefix)//"Rayl_Ref_Pulse_Resp_Calib",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Meas_Calib_Valid(&
+              Rayl_Resp_Calib_Data%Meas_Calib_Valid,fileunit,&
+              trim(prefix)//"%Meas_Calib_Valid",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Ref_Pulse_Cal_Valid(&
+              Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid,fileunit,&
+              trim(prefix)//"%Ref_Pulse_Calib_Valid",error_flag)
+    if (error_flag .ne. no_error) return
+
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Rayl_Resp_Calib_Data: "//&
+                "could not convert the counter i to a 2 char string ..")
+    error_flag = error_writing_file
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Rayl_Resp_Calib_Data: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Rayl_Resp_Calib_Data
     !  #]
   subroutine Read_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data,fileunit,error_flag)
     !  #[
-    TYPE(Rayl_Resp_Calib_Data_type), intent(out) :: Rayl_Resp_Calib_Data ! result
-    integer,                         intent(in)  :: fileunit      ! input
-    integer,                         intent(out) :: error_flag    ! result
+    TYPE(Rayl_Resp_Calib_Data_type), &
+             intent(out) :: Rayl_Resp_Calib_Data ! result
+    integer, intent(in)  :: fileunit             ! input
+    integer, intent(out) :: error_flag           ! result
 
+    ! local variables
     integer      :: i,s
-    real(FAdoxy) :: value_FAdoxy
     logical      :: value_logical
 
     error_flag = no_error
 
     ! Calibration_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Rayl_Resp_Calib_Data%Calib_Valid = value_logical
 
-    ! List_of_Rayl_Frequency_Step_Results x 16
-    s = size(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res)
+    ! Rayl_Frequency_Step_Results x 16
+    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
     do i = 1, s
-       ! Rayl_Frequency_Step_Result
-           ! Frequency_Offset
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Freq_Offset = &
-           & value_FAdoxy
-           
-           ! Frequency_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Freq_Valid = &
-           & value_logical
-
-           ! Measurement_Response_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Meas_Resp_Valid = &
-           & value_logical
-
-           ! Reference_Pulse_Response_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Ref_Pulse_Resp_Valid = &
-           & value_logical
-
-           ! Measurement_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Meas_Resp = &
-           & value_FAdoxy
-
-           ! Measurement_Error_Rayl_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp = &
-           & value_FAdoxy
-
-           ! Reference_Pulse_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Ref_Pulse_Resp = &
-           & value_FAdoxy
-
-           ! Reference_Pulse_Error_Rayl_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp = &
-           & value_FAdoxy
-
-           ! Frequency_Step_Data_Statistics
-           call Read_Freq_Step_Data_Stat( & 
-           Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(i)%Rayl_Freq_Step_Res%Freq_Step_Data_Stat, &
-           fileunit, error_flag)
-           IF (error_flag .ne. no_error) return
-
-       ! end of Rayl_Frequency_Step_Result
+       call Read_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
+                                    fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
     enddo
 
     ! Rayl_Measurement_Response_Calibration
-       ! Measurement_Mean_Sensitivity
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity = &
-       & value_FAdoxy
+    call Read_Rayl_Meas_Resp_Calib(&
+                        Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib,&
+                        fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
-       ! Measurement_Zero_Frequency
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Zero_Freq = &
-       & value_FAdoxy
-
-       ! Measurement_Error_Rayl_Response_Std_Dev
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev = &
-       & value_FAdoxy
-
-    ! Rayl_Reference_Pulse_Response_Calibration
-       ! Reference_Pulse_Mean_Sensitivity
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = &
-       & value_FAdoxy
-
-       ! Reference_Pulse_Zero_Frequency
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = &
-       & value_FAdoxy
-
-       ! Reference_Pulse_Error_Rayl_Response_Std_Dev
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev = &
-       & value_FAdoxy
+    call Read_Rayl_Ref_Pulse_Resp_Calib(&
+                        Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib,&
+                        fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Measurement_Calibration_Validity
     call Read_Meas_Calib_Valid(Rayl_Resp_Calib_Data%Meas_Calib_Valid, &
@@ -733,6 +1975,76 @@ contains
 
   end subroutine Read_Rayl_Resp_Calib_Data
     !  #]
+  subroutine Write_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data,fileunit,error_flag)
+    !  #[
+    TYPE(Rayl_Resp_Calib_Data_type), &
+             intent(in)  :: Rayl_Resp_Calib_Data ! input
+    integer, intent(in)  :: fileunit             ! input
+    integer, intent(out) :: error_flag           ! result
+
+    ! local variables
+    integer      :: i,s
+
+    error_flag = no_error
+
+    ! Calibration_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Rayl_Resp_Calib_Data%Calib_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Rayl_Frequency_Step_Results x 16
+    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    do i = 1, s
+       call Write_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
+                                     fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    enddo
+
+    ! Rayl_Measurement_Response_Calibration
+    call Write_Rayl_Meas_Resp_Calib(&
+                        Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib,&
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Write_Rayl_Ref_Pulse_Resp_Cal(&
+                        Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib,&
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Measurement_Calibration_Validity
+    call Write_Meas_Calib_Valid(Rayl_Resp_Calib_Data%Meas_Calib_Valid, &
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Reference_Pulse_Calibration_Validity
+    call Write_Ref_Pulse_Calib_Valid(Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid, &
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Rayl_Resp_Calib_Data
+    !  #]
+  function GetByteSize_Rayl_Resp_Cal_Data(Rayl_Resp_Calib_Data) result(c_bytesize)
+    !  #[
+
+    TYPE(Rayl_Resp_Calib_Data_type), &
+         intent(in) :: Rayl_Resp_Calib_Data ! input
+    integer(IntAl)  :: c_bytesize           ! result
+
+    c_bytesize = c_bytelen_Bool*1   + &                           !  1 (4) bytes
+                 int(size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res),IntAl)*&  ! 40*
+                     GetByteSize_Rayl_Freq_Step_Res()         + & ! 75 (84) bytes
+                 GetByteSize_Rayl_MeasResp_Calib()            + & ! 24 (24) bytes
+                 GetByteSize_RaylRefPulseRespCal()            + & ! 24 (24) bytes
+                 Get_ByteSize_Meas_Calib_Valid()              + & !  4 (16) bytes
+                 Get_ByteSize_RefPulseCalibValid()                !  4 (16) bytes
+
+    ! typical sizes
+    ! memory size = 4+40*84+24+24+16+16 = 3444 bytes
+    ! file   size = 1+40*75+24+24+ 4+ 4 = 3057 bytes
+    
+  end function GetByteSize_Rayl_Resp_Cal_Data
+
+    !  #]
   !---------------------------------
   subroutine Init_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data)
     !  #[
@@ -741,153 +2053,141 @@ contains
     integer :: i,s
 
     Mie_Resp_Calib_Data%Calib_Valid = .FALSE.
-    s = size(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res)
+    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
     DO i=1,s
-      call Init_List_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i))
+       call Init_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i))
     ENDDO
     call Init_Mie_Meas_Resp_Calib(Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib)
     call Init_Mie_Ref_Pulse_Resp_Calib(Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib)
     call Init_Meas_Calib_Valid(Mie_Resp_Calib_Data%Meas_Calib_Valid)
     call Init_Ref_Pulse_Calib_Valid(Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
+
   end subroutine Init_Mie_Resp_Calib_Data
     !  #]
-  subroutine Print_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data)
+  subroutine Print_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data, &
+                                       prefix, PrintAll, error_flag)
     !  #[
-    TYPE(Mie_Resp_Calib_Data_type), intent(in) :: Mie_Resp_Calib_Data
+    TYPE(Mie_Resp_Calib_Data_type), &
+                      intent(in)  :: Mie_Resp_Calib_Data ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    logical,          intent(in)  :: PrintAll            ! input
+    integer,          intent(out) :: error_flag          ! output
 
-    integer :: i,s
+    call AsciiWrite_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data, fileunit_stdout, &
+              prefix, PrintAll, error_flag)
 
-    print *,"        ...%Calib_Valid = ",Mie_Resp_Calib_Data%Calib_Valid
-    s = size(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res)
-    DO i=1,s
-      print *,"        ...%List_Mie_Freq_Step_Res(",i,") :"
-      call Print_List_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i))
-    ENDDO 
-    print *,"        ...%Mie_Meas_Resp_Calib : "
-    call Print_Mie_Meas_Resp_Calib(Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib)
-    print *,"        ...%Mie_Ref_Pulse_Resp_Calib : "
-    call Print_Mie_Ref_Pulse_Resp_Calib(Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib)
-    print *,"        ...%Meas_Calib_Valid : "
-    call Print_Meas_Calib_Valid(Mie_Resp_Calib_Data%Meas_Calib_Valid)
-    print *,"        ...%Ref_Pulse_Calib_Valid : "
-    call Print_Ref_Pulse_Calib_Valid(Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
   end subroutine Print_Mie_Resp_Calib_Data
+    !  #]
+  subroutine AsciiWrite_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data, fileunit, &
+                                            prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(Mie_Resp_Calib_Data_type), &
+                      intent(in)  :: Mie_Resp_Calib_Data ! input
+    integer,          intent(in)  :: fileunit            ! input
+    character(len=*), intent(in)  :: prefix              ! input
+    logical,          intent(in)  :: PrintAll            ! input
+    integer,          intent(out) :: error_flag          ! output
+
+    ! local variables
+    integer           :: i,s,step
+    character(len=10) :: str_Valid
+    character(len=2)  :: str_cntr
+
+    error_flag = no_error
+
+    if (Mie_Resp_Calib_Data%Calib_Valid) then
+       str_Valid = "Valid"
+    else
+       str_Valid = "Not Valid"
+    endif
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Calib_Valid = "//trim(str_Valid)
+
+    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    DO i=1,s,step
+       write(str_cntr,"(i2.2)",err=998) i
+       call AsciiWrite_Mie_Freq_Step_Res(&
+                 Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
+                 fileunit,trim(prefix)//"%Mie_Freq_Step_Res("//trim(str_cntr)//")",&
+                 error_flag)
+       if (error_flag .ne. no_error) return
+    ENDDO 
+
+
+    call AsciiWrite_Mie_Meas_Resp_Calib(&
+              Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib,fileunit,&
+              trim(prefix)//"%Mie_Meas_Resp_Calib",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Mie_RefPulseRespCal(&
+              Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib,fileunit,&
+              trim(prefix)//"Mie_Ref_Pulse_Resp_Calib",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Meas_Calib_Valid(&
+              Mie_Resp_Calib_Data%Meas_Calib_Valid,fileunit,&
+              trim(prefix)//"%Meas_Calib_Valid",error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Ref_Pulse_Cal_Valid(&
+              Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid,fileunit,&
+              trim(prefix)//"%Ref_Pulse_Calib_Valid",error_flag)
+    if (error_flag .ne. no_error) return
+
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Mie_Resp_Calib_Data: "//&
+                "could not convert the counter i to a 2 char string ..")
+    error_flag = error_writing_file
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Resp_Calib_Data: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Mie_Resp_Calib_Data
     !  #]
   subroutine Read_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data,fileunit,error_flag)
     !  #[
-    TYPE(Mie_Resp_Calib_Data_type), intent(out) :: Mie_Resp_Calib_Data ! result
-    integer,                        intent(in)  :: fileunit      ! input
-    integer,                        intent(out) :: error_flag    ! result
+    TYPE(Mie_Resp_Calib_Data_type), &
+             intent(out) :: Mie_Resp_Calib_Data ! result
+    integer, intent(in)  :: fileunit            ! input
+    integer, intent(out) :: error_flag          ! result
 
+    ! local variables
     integer      :: i,s
-    real(FAdoxy) :: value_FAdoxy
     logical      :: value_logical
 
     error_flag = no_error
 
     ! Calibration_Valid
-    call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
+    call read_Boolean_from_bin_file(fileunit, value_logical, error_flag)
     IF (error_flag .ne. no_error) return
     Mie_Resp_Calib_Data%Calib_Valid = value_logical
 
     ! List_of_Mie_Frequency_Step_Results x 16
-    s = size(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res)
+    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
     do i = 1, s
-       ! Mie_Frequency_Step_Result
-           ! Frequency_Offset
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Freq_Offset = &
-           & value_FAdoxy
-           
-           ! Frequency_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Freq_Valid = &
-           & value_logical
-
-           ! Measurement_Response_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Meas_Resp_Valid=&
-           & value_logical
-
-           ! Reference_Pulse_Response_Valid
-           call read_logical1_from_bin_file(fileunit, value_logical, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Ref_Pulse_Resp_Valid=&
-           & value_logical
-
-           ! Measurement_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Meas_Resp = &
-           & value_FAdoxy
-
-           ! Measurement_Error_Mie_Response
-            call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Meas_Err_Mie_Resp=&
-           & value_FAdoxy
-
-           ! Reference_Pulse_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Ref_Pulse_Resp =&
-           & value_FAdoxy
-
-           ! Reference_Pulse_Error_Mie_Response
-           call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-           IF (error_flag .ne. no_error) return
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp =&
-           & value_FAdoxy
-
-           ! Frequency_Step_Data_Statistics
-           call Read_Freq_Step_Data_Stat( & 
-           Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i)%Mie_Freq_Step_Res%Freq_Step_Data_Stat, &
-           fileunit, error_flag)
-           IF (error_flag .ne. no_error) return
-
-       ! end of Mie_Frequency_Step_Result
+       call Read_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
+                                   fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
     enddo
 
     ! Mie_Measurement_Response_Calibration
-       ! Measurement_Mean_Sensitivity
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity = &
-       & value_FAdoxy
-
-       ! Measurement_Zero_Frequency
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq = &
-       & value_FAdoxy
-
-       ! Measurement_Error_Mie_Response_Std_Dev
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev = &
-       & value_FAdoxy
+    call Read_Mie_Meas_Resp_Calib(Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib,&
+                                  fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Mie_Reference_Pulse_Response_Calibration
-       ! Reference_Pulse_Mean_Sensitivity
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = &
-       & value_FAdoxy
-
-       ! Reference_Pulse_Zero_Frequency
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = &
-       & value_FAdoxy
-
-       ! Reference_Pulse_Error_Mie_Response_Std_Dev
-       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-       IF (error_flag .ne. no_error) return
-       Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev = &
-       & value_FAdoxy
+    call Read_Mie_Ref_Pulse_Resp_Calib(&
+                        Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib,&
+                        fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Measurement_Calibration_Validity
     call Read_Meas_Calib_Valid(Mie_Resp_Calib_Data%Meas_Calib_Valid, &
@@ -901,23 +2201,75 @@ contains
 
   end subroutine Read_Mie_Resp_Calib_Data
     !  #]
+  subroutine Write_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data,fileunit,error_flag)
+    !  #[
+    TYPE(Mie_Resp_Calib_Data_type), &
+             intent(in)  :: Mie_Resp_Calib_Data ! result
+    integer, intent(in)  :: fileunit            ! input
+    integer, intent(out) :: error_flag          ! result
+
+    ! local variables
+    integer      :: i,s
+
+    error_flag = no_error
+
+    ! Calibration_Valid
+    call write_Boolean_to_bin_file(fileunit, &
+              Mie_Resp_Calib_Data%Calib_Valid, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! List_of_Mie_Frequency_Step_Results x 16
+    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    do i = 1, s
+       call Write_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
+                                    fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    enddo
+
+    ! Mie_Measurement_Response_Calibration
+    call Write_Mie_Meas_Resp_Calib(Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib,&
+                                   fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Mie_Reference_Pulse_Response_Calibration
+    call Write_Mie_Ref_Pulse_Resp_Calib(&
+                        Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib,&
+                        fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Measurement_Calibration_Validity
+    call Write_Meas_Calib_Valid(Mie_Resp_Calib_Data%Meas_Calib_Valid, &
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Reference_Pulse_Calibration_Validity
+    call Write_Ref_Pulse_Calib_Valid(Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid, &
+                        fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Mie_Resp_Calib_Data
+    !  #]
+  function GetByteSize_Mie_Resp_Cal_Data(Mie_Resp_Calib_Data) result(c_bytesize)
+    !  #[
+    TYPE(Mie_Resp_Calib_Data_type), &
+         intent(in) :: Mie_Resp_Calib_Data ! input
+    integer(IntAl)  :: c_bytesize          ! result
+
+    c_bytesize = c_bytelen_Bool*1   + &                        !  1 (4) bytes
+                 int(size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res),IntAl)*& ! 40*
+                     GetByteSize_Mie_Freq_Step_Res()       + & ! 75 (84) bytes
+                 GetByteSize_Mie_Meas_Resp_Calib()         + & ! 24 (24) bytes
+                 GetByteSize_MieRefPulseRespCal()          + & ! 24 (24) bytes
+                 Get_ByteSize_Meas_Calib_Valid()           + & !  4 (16) bytes
+                 Get_ByteSize_RefPulseCalibValid()             !  4 (16) bytes
+
+    ! typical sizes
+    ! memory size = 4+40*84+24+24+16+16 = 3444 bytes
+    ! file   size = 1+40*75+24+24+ 4+ 4 = 3057 bytes
+    
+  end function GetByteSize_Mie_Resp_Cal_Data
+    !  #]
   !---------------------------------
-  subroutine Init_List_Tripod_Obscur_Corr(List_Tripod_Obscur_Corr)
-    !  #[
-    TYPE(List_Tripod_Obscur_Corr_type), intent(out) :: List_Tripod_Obscur_Corr
-
-    List_Tripod_Obscur_Corr%Tripod_Obscur_Corr = missing_indicator_FAdoxy
-  end subroutine Init_List_Tripod_Obscur_Corr
-    !  #]
-  subroutine Print_List_Tripod_Obscur_Corr(List_Tripod_Obscur_Corr)
-    !  #[
-    TYPE(List_Tripod_Obscur_Corr_type), intent(in) :: List_Tripod_Obscur_Corr
-    character(len=13) :: txt
-
-    txt=real2txt(List_Tripod_Obscur_Corr%Tripod_Obscur_Corr)
-    print *,"            ...%Tripod_Obscur_Cor = ",txt
-  end subroutine Print_List_Tripod_Obscur_Corr
-    !  #]
   subroutine Init_Err_Quant(Err_Quant)
     !  #[
     TYPE(Err_Quant_type), intent(out) :: Err_Quant
@@ -929,99 +2281,408 @@ contains
     Err_Quant%Rayl_Err_Quant_Ka3 = missing_indicator_FAdoxy
     Err_Quant%Rayl_Err_Quant_Kb2 = missing_indicator_FAdoxy
     Err_Quant%Rayl_Err_Quant_Kb3 = missing_indicator_FAdoxy
+
   end subroutine Init_Err_Quant
     !  #]
-  subroutine Print_Err_Quant(Err_Quant)
+  subroutine print_Err_Quant(Err_Quant, prefix, error_flag)
     !  #[
-    TYPE(Err_Quant_type), intent(in) :: Err_Quant
-    character(len=13) :: txt
+    TYPE(Err_Quant_type), intent(in)  :: Err_Quant  ! input
+    character(len=*),     intent(in)  :: prefix     ! input
+    integer,              intent(out) :: error_flag ! output
 
-    txt = real2txt(Err_Quant%Mie_Err_Quant_K1)
-    print *,"            ...%Mie_Err_Quant_K1   = ",txt
-    txt = real2txt(Err_Quant%Mie_Err_Quant_K2)
-    print *,"            ...%Mie_Err_Quant_K2   = ",txt
-    txt = real2txt(Err_Quant%Mie_Err_Quant_K3)
-    print *,"            ...%Mie_Err_Quant_K3   = ",txt
-    txt = real2txt(Err_Quant%Rayl_Err_Quant_Ka2)
-    print *,"            ...%Rayl_Err_Quant_Ka2 = ",txt
-    txt = real2txt(Err_Quant%Rayl_Err_Quant_Ka3)
-    print *,"            ...%Rayl_Err_Quant_Ka3 = ",txt
-    txt = real2txt(Err_Quant%Rayl_Err_Quant_Kb2)
-    print *,"            ...%Rayl_Err_Quant_Kb2 = ",txt
-    txt = real2txt(Err_Quant%Rayl_Err_Quant_Kb3)
-    print *,"            ...%Rayl_Err_Quant_Kb3 = ",txt
-  end subroutine Print_Err_Quant
+    call AsciiWrite_Err_Quant(Err_Quant, fileunit_stdout, &
+                              prefix, error_flag)
+
+  end subroutine print_Err_Quant
     !  #]
-  subroutine Init_Sat_Char_Data(Sat_Char_Data)
+  subroutine AsciiWrite_Err_Quant(Err_Quant, fileunit, &
+                                  prefix, error_flag)
+    !  #[
+    TYPE(Err_Quant_type), intent(in)  :: Err_Quant  ! input
+    integer,              intent(in)  :: fileunit   ! input
+    character(len=*),     intent(in)  :: prefix     ! input
+    integer,              intent(out) :: error_flag ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(Err_Quant%Mie_Err_Quant_K1, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Err_Quant_K1   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Mie_Err_Quant_K2, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Err_Quant_K2   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Mie_Err_Quant_K3, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Err_Quant_K3   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Rayl_Err_Quant_Ka2, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Err_Quant_Ka2 = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Rayl_Err_Quant_Ka3, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Err_Quant_Ka3 = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Rayl_Err_Quant_Kb2, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Err_Quant_Kb2 = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Err_Quant%Rayl_Err_Quant_Kb3, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Err_Quant_Kb3 = "//trim(str_FAdoxy)
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Err_Quant: "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return    
+
+  end subroutine AsciiWrite_Err_Quant
+    !  #]
+  subroutine Read_Err_Quant(Err_Quant,fileunit,error_flag)
+    !  #[
+    TYPE(Err_Quant_type), intent(out) :: Err_Quant  ! output
+    integer,              intent(in)  :: fileunit   ! input
+    integer,              intent(out) :: error_flag ! result
+
+    ! local variable
+    real(FAdoxy)    :: value_FAdoxy
+    
+    error_flag = no_error
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Mie_Err_Quant_K1 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Mie_Err_Quant_K2 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Mie_Err_Quant_K3 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Rayl_Err_Quant_Ka2 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Rayl_Err_Quant_Ka3 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Rayl_Err_Quant_Kb2 = value_FAdoxy
+
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Err_Quant%Rayl_Err_Quant_Kb3 = value_FAdoxy
+
+  end subroutine Read_Err_Quant
+    !  #]
+  subroutine Write_Err_Quant(Err_Quant,fileunit,error_flag)
+    !  #[
+    TYPE(Err_Quant_type), intent(in)  :: Err_Quant  ! output
+    integer,              intent(in)  :: fileunit   ! input
+    integer,              intent(out) :: error_flag ! result
+
+    error_flag = no_error
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Mie_Err_Quant_K1, error_flag)
+    IF (error_flag .ne. no_error) return
+ 
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Mie_Err_Quant_K2, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Mie_Err_Quant_K3, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Rayl_Err_Quant_Ka2, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Rayl_Err_Quant_Ka3, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Rayl_Err_Quant_Kb2, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Err_Quant%Rayl_Err_Quant_Kb3, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Err_Quant
+    !  #]
+  function GetByteSize_Err_Quant() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*7 ! 7 items in total
+
+    ! typical sizes
+    ! memory size = 7*8 = 56 bytes
+    ! file   size = 7*8 = 56 bytes
+    
+  end function GetByteSize_Err_Quant
+    !  #]
+  !---------------------------------
+  subroutine Init_Sat_Char_Data(Sat_Char_Data,NF_Order,error_flag)
     !  #[
     TYPE(Sat_Char_Data_type), intent(out) :: Sat_Char_Data
+    integer(IntAul),          intent(in)  :: NF_Order
+    integer,                  intent(out) :: error_flag
 
-    integer :: i,s
+    ! local variables
+    integer :: AllocStat, size
+
+    error_flag = no_error
 
     Sat_Char_Data%Laser_Wavelength = missing_indicator_FAdoxy
     call Init_Err_Quant(Sat_Char_Data%Err_Quant)
-    s = size(Sat_Char_Data%List_Tripod_Obscur_Corr)
-    do i=1,s
-      call Init_List_Tripod_Obscur_Corr(Sat_Char_Data%List_Tripod_Obscur_Corr(i))
-    enddo
-    Sat_Char_Data%NF_Order = missing_indicator_IntAl
-    Sat_Char_Data%Mie_harmonic_bias_coeff_A(:)  = missing_indicator_FAdoxy
-    Sat_Char_Data%Mie_harmonic_bias_coeff_B(:)  = missing_indicator_FAdoxy
-    Sat_Char_Data%Rayl_harmonic_bias_coeff_A(:) = missing_indicator_FAdoxy
-    Sat_Char_Data%Rayl_harmonic_bias_coeff_B(:) = missing_indicator_FAdoxy
+    Sat_Char_Data%Tripod_Obscur_Corr(:) = missing_indicator_FAdoxy
+    Sat_Char_Data%NF_Order = missing_indicator_IntAul
+
+    if (NF_Order+1 .gt. max_nr_of_harmonic_bias_coeff) then
+       print *,"ERROR in Init_Sat_Char_Data: value of NF_Order should never "
+       print *,"be larger than: ",max_nr_of_harmonic_bias_coeff-1," but it "
+       print *,"seems to be: ",NF_Order
+       error_flag = error_programming
+       return
+    end if
+
+    if (NF_Order .gt. 0 ) then
+       size = int(NF_Order+1_IntAul)
+       allocate(Sat_Char_Data%Mie_harmonic_bias_coeff_A( size),&
+                Sat_Char_Data%Mie_harmonic_bias_coeff_B( size),&
+                Sat_Char_Data%Rayl_harmonic_bias_coeff_A(size),&
+                Sat_Char_Data%Rayl_harmonic_bias_coeff_B(size),&
+                stat=AllocStat)
+       if (AllocStat .ne. 0) then
+          print *,"Allocation error in Init_Sat_Char_Data"
+          error_flag = error_allocate
+          return
+       end if
+
+       Sat_Char_Data%Mie_harmonic_bias_coeff_A(:)  = missing_indicator_FAdoxy
+       Sat_Char_Data%Mie_harmonic_bias_coeff_B(:)  = missing_indicator_FAdoxy
+       Sat_Char_Data%Rayl_harmonic_bias_coeff_A(:) = missing_indicator_FAdoxy
+       Sat_Char_Data%Rayl_harmonic_bias_coeff_B(:) = missing_indicator_FAdoxy
+    else
+       nullify(Sat_Char_Data%Mie_harmonic_bias_coeff_A, &
+               Sat_Char_Data%Mie_harmonic_bias_coeff_B, &
+               Sat_Char_Data%Rayl_harmonic_bias_coeff_A, &
+               Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
+    end if
+
   end subroutine Init_Sat_Char_Data
     !  #]
-  subroutine Print_Sat_Char_Data(Sat_Char_Data)
+  subroutine Delete_Sat_Char_Data(Sat_Char_Data)
     !  #[
-    TYPE(Sat_Char_Data_type), intent(in) :: Sat_Char_Data
+    TYPE(Sat_Char_Data_type), intent(inout) :: Sat_Char_Data
 
-    integer           :: i,s
-    character(len=13) :: txt
-   
-    txt=real2txt(Sat_Char_Data%Laser_Wavelength)
-    print *,"        ...%Laser_Wavelength = ",txt
-    print *,"        ...%Err_Quant : "
-    call Print_Err_Quant(Sat_Char_Data%Err_Quant)
-    s = size(Sat_Char_Data%List_Tripod_Obscur_Corr)
-    do i=1,s
-      print *,"        ...%List_Tripod_Obscur_Corr(",i,") :"
-      call Print_List_Tripod_Obscur_Corr(Sat_Char_Data%List_Tripod_Obscur_Corr(i))
-    enddo
-    txt=int2txt(Sat_Char_Data%NF_Order)
-    print *,"        ...%NF_Order = ",txt
-    if (missing_int(Sat_Char_Data%NF_Order)) then
-       s=1024
-    else
-       s=min(Sat_Char_Data%NF_Order+1,1024)
-    endif
-    do i=1,s
-      txt=real2txt(Sat_Char_Data%Mie_harmonic_bias_coeff_A(i))
-      print *,"        ...%Mie_harmonic_bias_coeff_A(",i,") = ", txt
-    enddo
-    do i=1,s
-      txt=real2txt(Sat_Char_Data%Mie_harmonic_bias_coeff_B(i))
-      print *,"        ...%Mie_harmonic_bias_coeff_B(",i,") = ", txt
-    enddo
-    do i=1,s
-      txt=real2txt(Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i))
-      print *,"        ...%Rayl_harmonic_bias_coeff_A(",i,") = ", txt
-    enddo
-    do i=1,s
-      txt=real2txt(Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i))
-      print *,"        ...%Rayl_harmonic_bias_coeff_B(",i,") = ", txt
-    enddo
+    if (associated(Sat_Char_Data%Mie_harmonic_bias_coeff_A)) &
+         deallocate(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
+    if (associated(Sat_Char_Data%Mie_harmonic_bias_coeff_B)) &
+         deallocate(Sat_Char_Data%Mie_harmonic_bias_coeff_B)
+    if (associated(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)) &
+         deallocate(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)
+    if (associated(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)) &
+         deallocate(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
+
+  end subroutine Delete_Sat_Char_Data
+    !  #]
+  subroutine Print_Sat_Char_Data(Sat_Char_Data, prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(Sat_Char_Data_type), intent(in)  :: Sat_Char_Data ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    call AsciiWrite_Sat_Char_Data(Sat_Char_Data, fileunit_stdout, &
+                                  prefix, PrintAll, error_flag)
+
   end subroutine Print_Sat_Char_Data
+    !  #]
+  subroutine AsciiWrite_Sat_Char_Data(Sat_Char_Data, fileunit, &
+                                      prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(Sat_Char_Data_type), intent(in)  :: Sat_Char_Data ! input
+    integer,                  intent(in)  :: fileunit      ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    ! local variables
+    integer                           :: i,s,step
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+    character(len=maxlen_IntAul)      :: str_IntAul
+    character(len=2)                  :: str_cntr2
+    character(len=4)                  :: str_cntr4
+
+    error_flag = no_error
+
+    call SetFAdoFull_or_Missing(Sat_Char_Data%Laser_Wavelength, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Laser_Wavelength = "//trim(str_FAdoxy)//" [nm]"
+
+    call AsciiWrite_Err_Quant(Sat_Char_Data%Err_Quant, fileunit, &
+                              trim(prefix)//"%Err_Quant", error_flag)
+    if (error_flag .ne. no_error) return
+
+    ! get the size of the array
+    s = size(Sat_Char_Data%Tripod_Obscur_Corr)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr2,"(i2.2)",err=998) i
+       call SetFAdoFull_or_Missing(Sat_Char_Data%Tripod_Obscur_Corr(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Tripod_Obscur_Cor("//&
+            trim(str_cntr2)//") = "//trim(str_FAdoxy)
+    enddo
+
+    call SetIntAul_or_Missing(Sat_Char_Data%NF_Order, &
+                              str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NF_Order         = "//trim(str_IntAul)
+
+    ! the safety check, to ensure the amount of fourier oders
+    ! never exceeds a value of max_nr_of_harmonic_bias_coeff=1024
+    ! has been moved to Init_Sat_Char_Data
+
+    !  #[ asciiwrite Mie_harmonic_bias_coeff_A
+    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(Sat_Char_Data%Mie_harmonic_bias_coeff_A(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_harmonic_bias_coeff_A("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Mie_harmonic_bias_coeff_B
+    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_B)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(Sat_Char_Data%Mie_harmonic_bias_coeff_B(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_harmonic_bias_coeff_B("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Rayl_harmonic_bias_coeff_A
+    s = size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayl_harmonic_bias_coeff_A("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Rayl_harmonic_bias_coeff_B
+    s = size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayl_harmonic_bias_coeff_B("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+
+    return
+
+997 call logmsg(log_error,"conversion error in AsciiWrite_Sat_Char_Data: "//&
+                "could not convert the counter i to a 4 char string ..")
+    error_flag = error_writing_file
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Sat_Char_Data: "//&
+                "could not convert the counter i to a 2 char string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Sat_Char_Data: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Sat_Char_Data
     !  #]
   subroutine Read_Sat_Char_Data(Sat_Char_Data,fileunit,NF_Order_Max,error_flag)
     !  #[
-    TYPE(Sat_Char_Data_type), intent(out) :: Sat_Char_Data ! result
-    integer,              intent(in)  :: fileunit      ! input
-    integer,              intent(in)  :: NF_Order_Max  ! input (found in SPH)
-    integer,              intent(out) :: error_flag    ! result
+    TYPE(Sat_Char_Data_type), &
+                     intent(out) :: Sat_Char_Data ! result
+    integer,         intent(in)  :: fileunit      ! input
+    integer(IntAul), intent(in)  :: NF_Order_Max  ! input (found in SPH)
+    integer,         intent(out) :: error_flag    ! result
 
-    integer        :: i,s
-    integer(IntAl) :: value_IntAl
-    real(FAdoxy)   :: value_FAdoxy
+    ! local variables
+    integer(IntAul) :: value_IntAul
+    integer         :: i,s
+    real(FAdoxy)    :: value_FAdoxy
 
     error_flag = no_error
 
@@ -1031,49 +2692,41 @@ contains
     Sat_Char_Data%Laser_Wavelength = value_FAdoxy
 
     ! Error_Quantifiers
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    call Read_Err_Quant(Sat_Char_Data%Err_Quant,fileunit,error_flag)
     IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Mie_Err_Quant_K2 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Mie_Err_Quant_K3 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka2 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka3 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb2 = value_FAdoxy
-    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-    IF (error_flag .ne. no_error) return
-    Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb3 = value_FAdoxy
 
     ! List_of_Tripod_Obscuration_Corrections 
-    s = size(Sat_Char_Data%List_Tripod_Obscur_Corr)
+    s = size(Sat_Char_Data%Tripod_Obscur_Corr)
     do i = 1, s
       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
       IF (error_flag .ne. no_error) return
-      Sat_Char_Data%List_Tripod_Obscur_Corr(i)%Tripod_Obscur_Corr = value_FAdoxy
+      Sat_Char_Data%Tripod_Obscur_Corr(i) = value_FAdoxy
     enddo
 
-    call read_IntAl_from_bin_file(fileunit, value_IntAl, error_flag)
+    call read_IntAul_from_bin_file(fileunit, value_IntAul, error_flag)
     IF (error_flag .ne. no_error) return
-    Sat_Char_Data%NF_Order = value_IntAl
+    Sat_Char_Data%NF_Order = value_IntAul
     IF (Sat_Char_Data%NF_Order .ne. NF_Order_Max) THEN
-       print *,"ERROR in Read_Sat_Char_Data: NF_Order found in Sat_Char_Data differs from SPH"
+       print *,"ERROR in Read_Sat_Char_Data: "
+       print *,"NF_Order found in Sat_Char_Data differs from SPH"
        print *,"Sat_Char_Data%NF_Order = ",Sat_Char_Data%NF_Order
        print *,"SPH%NF_Order_Max       = ",NF_Order_Max
        error_flag = error_reading_file
        return
     END IF
+
     ! this is required because the structure found in the file cannot hold more
-    ! than 1024 elements (cf IODD ADM-IC-52-1666 dated oct 30 2006, table 6.28)
-    s=min(NF_Order_Max+1,1024)
+    ! than 1024 elements
+    if (Sat_Char_Data%NF_Order .gt. max_nr_of_harmonic_bias_coeff) then
+       print *,"ERROR in Read_Sat_Char_Data: "
+       print *,"NF_Order may never exceed max_nr_of_harmonic_bias_coeff=",&
+                max_nr_of_harmonic_bias_coeff
+       print *,"but the current value seems to be: ",Sat_Char_Data%NF_Order
+       error_flag = error_reading_file
+       return
+    end if
+
+    s = int(NF_Order_Max+1_IntAul)
     do i = 1, s
       call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
       IF (error_flag .ne. no_error) return
@@ -1094,53 +2747,219 @@ contains
       IF (error_flag .ne. no_error) return
       Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i) = value_FAdoxy
     enddo
+
   end subroutine Read_Sat_Char_Data
     !  #]
+  subroutine Write_Sat_Char_Data(Sat_Char_Data,fileunit,error_flag)
+    !  #[
+    TYPE(Sat_Char_Data_type), &
+                     intent(in)  :: Sat_Char_Data ! input
+    integer,         intent(in)  :: fileunit      ! input
+    integer,         intent(out) :: error_flag    ! result
+
+    ! local variables
+    integer         :: i,s
+
+    error_flag = no_error
+
+    ! Laser_Wavelength
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Sat_Char_Data%Laser_Wavelength, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! Error_Quantifiers
+    call Write_Err_Quant(Sat_Char_Data%Err_Quant,fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! List_of_Tripod_Obscuration_Corrections 
+    s = size(Sat_Char_Data%Tripod_Obscur_Corr)
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                Sat_Char_Data%Tripod_Obscur_Corr(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+
+    call write_IntAul_to_bin_file(fileunit, &
+              Sat_Char_Data%NF_Order, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                Sat_Char_Data%Mie_harmonic_bias_coeff_A(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                Sat_Char_Data%Mie_harmonic_bias_coeff_B(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+
+  end subroutine Write_Sat_Char_Data
+    !  #]
+  function GetByteSize_Sat_Char_Data(Sat_Char_Data) result(c_bytesize)
+    !  #[
+    TYPE(Sat_Char_Data_type), intent(in) :: Sat_Char_Data ! result
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy + &                                  !  8 (8)
+                 GetByteSize_Err_Quant() + &                           ! 56 (56)
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    int(size(Sat_Char_Data%Tripod_Obscur_Corr),IntAl) + &         ! 16
+                 c_bytelen_IntAul + &                                  !  4 (8)
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    int(size(Sat_Char_Data%Mie_harmonic_bias_coeff_A),IntAl) + &  !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    int(size(Sat_Char_Data%Mie_harmonic_bias_coeff_B),IntAl) + &  !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    int(size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A),IntAl) + & !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    int(size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B),IntAl)     !  1024
+
+    ! typical sizes
+    ! memory size = 8+56+8*16+8+4*8*1024 = 32968 bytes
+    ! file   size = 8+56+8*16+4+4*8*1024 = 32964 bytes
+    
+  end function GetByteSize_Sat_Char_Data
+    !  #]
   !---------------------------------
-  subroutine Init_L1B_Char_Data(L1B_Char_Data)
+  subroutine Init_L1B_Char_Data(L1B_Char_Data,NF_Order,error_flag)
     !  #[
     TYPE(L1B_Char_Data_type), intent(out) :: L1B_Char_Data
+    integer(IntAul),          intent(in)  :: NF_Order
+    integer,                  intent(out) :: error_flag
 
-    call Init_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data)
+    call Init_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data,NF_Order,error_flag)
+    if (error_flag .ne. no_error) return
+
     call Init_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data)
     call Init_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data)
+
   end subroutine Init_L1B_Char_Data
     !  #]
-  subroutine Print_L1B_Char_Data(L1B_Char_Data)
+  subroutine Delete_L1B_Char_Data(L1B_Char_Data)
     !  #[
-    TYPE(L1B_Char_Data_type), intent(in) :: L1B_Char_Data
+    TYPE(L1B_Char_Data_type), intent(inout) :: L1B_Char_Data
 
-    print *,"    ...%Sat_Char_Data :"
-    call Print_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data)
-    print *,"    ...%Mie_Resp_Calib_Data :"
-    call Print_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data)
-    print *,"    ...%Rayl_Resp_Calib_Data :"
-    call Print_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data)
+    call Delete_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data)
+
+  end subroutine Delete_L1B_Char_Data
+    !  #]
+  subroutine Print_L1B_Char_Data(L1B_Char_Data, &
+                                 prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(L1B_Char_Data_type), intent(in)  :: L1B_Char_Data ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    call AsciiWrite_L1B_Char_Data(L1B_Char_Data, fileunit_stdout, &
+                                  prefix, PrintAll, error_flag)
+
   end subroutine Print_L1B_Char_Data
+    !  #]
+  subroutine AsciiWrite_L1B_Char_Data(L1B_Char_Data, fileunit, &
+                                      prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(L1B_Char_Data_type), intent(in)  :: L1B_Char_Data ! input
+    integer,                  intent(in)  :: fileunit      ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+    
+    call AsciiWrite_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, fileunit, &
+              trim(prefix)//"%Sat_Char_Data", PrintAll, error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data,&
+              fileunit, trim(prefix)//"%Mie_Resp_Calib_Data", PrintAll, error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data,&
+              fileunit, trim(prefix)//"%Rayl_Resp_Calib_Data", PrintAll, error_flag)
+    if (error_flag .ne. no_error) return
+
+  end subroutine AsciiWrite_L1B_Char_Data
     !  #]
   subroutine Read_L1B_Char_Data(L1B_Char_Data,fileunit,NF_Order_Max,error_flag)
     !  #[
-    TYPE(L1B_Char_Data_type), intent(out) :: L1B_Char_Data ! result
-    integer,                  intent(in)  :: fileunit      ! input
-    integer,                  intent(in)  :: NF_Order_Max  ! input (found in SPH)
-    integer,                  intent(out) :: error_flag    ! result    
+    TYPE(L1B_Char_Data_type), &
+                     intent(out) :: L1B_Char_Data ! result
+    integer,         intent(in)  :: fileunit      ! input
+    integer(IntAul), intent(in)  :: NF_Order_Max  ! input (found in SPH)
+    integer,         intent(out) :: error_flag    ! result    
 
     error_flag = no_error
     call Read_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, &
-         fileunit,NF_Order_Max,error_flag)
+                            fileunit,NF_Order_Max,error_flag)
     IF (error_flag .ne. no_error) return
+
     call Read_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data, &
-         fileunit,error_flag)
+                                  fileunit,error_flag)
     IF (error_flag .ne. no_error) return
+
     call Read_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data, &
-         fileunit,error_flag)
+                                   fileunit,error_flag)
     IF (error_flag .ne. no_error) return
+
   end subroutine Read_L1B_Char_Data
     !  #]
+  subroutine Write_L1B_Char_Data(L1B_Char_Data,fileunit,error_flag)
+    !  #[
+    TYPE(L1B_Char_Data_type), &
+             intent(in)  :: L1B_Char_Data ! input
+    integer, intent(in)  :: fileunit      ! input
+    integer, intent(out) :: error_flag    ! result    
+
+    error_flag = no_error
+    call Write_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, &
+                             fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Write_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data, &
+                                   fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Write_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data, &
+                                    fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_L1B_Char_Data
+    !  #]
+  function GetByteSize_L1B_Char_Data(L1B_Char_Data) result(c_bytesize)
+    !  #[
+    TYPE(L1B_Char_Data_type), intent(in) :: L1B_Char_Data ! result
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = &
+         GetByteSize_Sat_Char_Data(&
+                     L1B_Char_Data%Sat_Char_Data) + &       ! 32964 (32968)
+         GetByteSize_Mie_Resp_Cal_Data(&
+                     L1B_Char_Data%Mie_Resp_Calib_Data) + & !  3057 (3444)
+         GetByteSize_Rayl_Resp_Cal_Data(&
+                     L1B_Char_Data%Rayl_Resp_Calib_Data)    !  3057 (3444)
+
+    ! typical sizes
+    ! memory size = 32968+2*3444 = 39856
+    ! file   size = 32964+2*3057 = 39078
+    
+  end function GetByteSize_L1B_Char_Data
+    !  #]
   !---------------------------------
-  subroutine Init_L1B_Cal_ADS(Cal_ADS, error_flag)
+  subroutine Init_L1B_Cal_ADS(Cal_ADS, NF_Order, error_flag)
     !  #[
     TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS
+    integer(IntAul),        intent(in)  :: NF_Order
     integer,                intent(out) :: error_flag
 
     error_flag = no_error
@@ -1150,65 +2969,102 @@ contains
        error_flag = error_programming
        return
     END IF
+
     call InitDateTime(Cal_ADS%MRC_First_Start_of_Obs_DateTime)
     call InitDateTime(Cal_ADS%MRC_Last_Start_of_Obs_DateTime)
     call InitDateTime(Cal_ADS%RRC_First_Start_of_Obs_DateTime)
     call InitDateTime(Cal_ADS%RRC_Last_Start_of_Obs_DateTime)
-    call Init_L1B_Char_Data(Cal_ADS%L1B_Char_Data)
+
+    call Init_L1B_Char_Data(Cal_ADS%L1B_Char_Data,NF_Order,error_flag)
+    if (error_flag .ne. no_error) return
+
   end subroutine Init_L1B_Cal_ADS
     !  #]
-  subroutine Print_L1B_Cal_ADS(Cal_ADS, error_flag)
+  subroutine Print_L1B_Cal_ADS(Cal_ADS, prefix, PrintAll, error_flag)
     !  #[
-    TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
-    integer,     intent(out)        :: error_flag
+    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS    ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input
+    integer,                intent(out) :: error_flag ! output
+
+    call AsciiWrite_L1B_Cal_ADS(Cal_ADS, fileunit_stdout, &
+                                prefix, PrintAll, error_flag)
+
+  end subroutine Print_L1B_Cal_ADS
+    !  #]
+  subroutine AsciiWrite_L1B_Cal_ADS(Cal_ADS, fileunit, &
+                                    prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS       ! input
+    integer,                intent(in)  :: fileunit      ! input
+    character(len=*),       intent(in)  :: prefix        ! input
+    logical,                intent(in)  :: PrintAll      ! input
+    integer,                intent(out) :: error_flag    ! output
 
     ! local variable
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     error_flag = no_error
-    IF (associated(Cal_ADS)) THEN
-       print *,"Cal_ADS%..."
-    ELSE
-       print *,"Cal_ADS [seems not associated]"
+    IF (.not. associated(Cal_ADS)) THEN
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Cal_ADS [seems not associated]"
        return
     END IF
 
     DateTimeString = Construct_KVT_DateTime(Cal_ADS%MRC_First_Start_of_Obs_DateTime)
-    print *,"...%MRC_First_Start_of_Obs_DateTime = "//trim(DateTimeString)
-    DateTimeString = Construct_KVT_DateTime(Cal_ADS%MRC_Last_Start_of_Obs_DateTime)
-    print *,"...%MRC_Last_Start_of_Obs_DateTime  = "//trim(DateTimeString)
-    DateTimeString = Construct_KVT_DateTime(Cal_ADS%RRC_First_Start_of_Obs_DateTime)
-    print *,"...%RRC_First_Start_of_Obs_DateTime = "//trim(DateTimeString)
-    DateTimeString = Construct_KVT_DateTime(Cal_ADS%RRC_Last_Start_of_Obs_DateTime)
-    print *,"...%RRC_Last_Start_of_Obs_DateTime  = "//trim(DateTimeString)
-    print *,"...%L1B_Char_Data :"
-    call Print_L1B_Char_Data(Cal_ADS%L1B_Char_Data)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%MRC_First_Start_of_Obs_DateTime = "//trim(DateTimeString)
 
-  end subroutine Print_L1B_Cal_ADS
+    DateTimeString = Construct_KVT_DateTime(Cal_ADS%MRC_Last_Start_of_Obs_DateTime)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%MRC_Last_Start_of_Obs_DateTime  = "//trim(DateTimeString)
+
+    DateTimeString = Construct_KVT_DateTime(Cal_ADS%RRC_First_Start_of_Obs_DateTime)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%RRC_First_Start_of_Obs_DateTime = "//trim(DateTimeString)
+
+    DateTimeString = Construct_KVT_DateTime(Cal_ADS%RRC_Last_Start_of_Obs_DateTime)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%RRC_Last_Start_of_Obs_DateTime  = "//trim(DateTimeString)
+
+    call AsciiWrite_L1B_Char_Data(Cal_ADS%L1B_Char_Data, fileunit, &
+                    trim(prefix)//"%L1B_Char_Data",PrintAll,error_flag)
+    if (error_flag .ne. no_error) return
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Sat_Char_Data: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L1B_Cal_ADS
     !  #]
   subroutine Delete_L1B_Cal_ADS(Cal_ADS)
     !  #[
     TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
 
-    IF (.not. associated(Cal_ADS)) return
+    IF (associated(Cal_ADS)) &
+         call Delete_L1B_Char_Data(Cal_ADS%L1B_Char_Data)
+
   end subroutine Delete_L1B_Cal_ADS
     !  #]
   subroutine Read_L1B_Cal_ADS(Cal_DSD,fileunit, & !which_DS,&
-                             NF_Order_Max, &
-                             Cal_ADS,error_flag)
+                              NF_Order_Max, Cal_ADS,error_flag)
     !  #[
+    ! There will always be just 1 DSR for this DS type
+    ! so passing which_DS is not needed here
 
     TYPE(DSD_type),         pointer     :: Cal_DSD      ! input
     integer,                intent(in)  :: fileunit     ! input
 !    integer,                intent(in)  :: which_DS     ! input
-    integer,                intent(in)  :: NF_Order_Max ! input (found in SPH)
+    integer(IntAul),        intent(in)  :: NF_Order_Max ! input (found in SPH)
     TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS      ! result
     integer,                intent(out) :: error_flag   ! result    
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
-!    integer           :: m ! not used
 
     error_flag = no_error
 
@@ -1264,7 +3120,65 @@ contains
        error_flag = error_reading_file
        return
     END IF
+
   end subroutine Read_L1B_Cal_ADS
+    !  #]
+  subroutine Write_L1B_Cal_ADS(fileunit, Cal_ADS, error_flag)
+    !  #[
+    ! There will always be just 1 DSR for this DS type
+    ! so passing which_DS is not needed here
+
+    integer,                intent(in)  :: fileunit     ! input
+    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS      ! input
+    integer,                intent(out) :: error_flag   ! result    
+!    integer,                intent(in)  :: which_DS     ! input
+
+    error_flag = no_error
+
+    IF (.not. associated(Cal_ADS)) THEN
+       print *,"ERROR in Read_L1B_Cal_ADS:"
+       print *,"the pointer Cal_ADS seems not associated"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! write the 4 12 byte datetime fields
+    call write_DateTime_to_bin_file(fileunit,&
+              Cal_ADS%MRC_First_Start_of_Obs_DateTime,error_flag)
+    IF (error_flag .ne. no_error) return
+    call write_DateTime_to_bin_file(fileunit,&
+              Cal_ADS%MRC_Last_Start_of_Obs_DateTime,error_flag)
+    IF (error_flag .ne. no_error) return
+    call write_DateTime_to_bin_file(fileunit,&
+              Cal_ADS%RRC_First_Start_of_Obs_DateTime,error_flag)
+    IF (error_flag .ne. no_error) return
+    call write_DateTime_to_bin_file(fileunit,&
+              Cal_ADS%RRC_Last_Start_of_Obs_DateTime,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Write_L1B_Char_Data(Cal_ADS%L1B_Char_Data, fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_L1B_Cal_ADS
+    !  #]
+  function GetByteSize_L1B_Cal_ADS(Cal_ADS) result(c_bytesize)
+    !  #[
+    TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS ! input
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = 0
+    IF (.not. associated(Cal_ADS)) return
+
+    c_bytesize = &
+         c_bytelen_DateTime*4_IntAl + &                         !    48 (64)
+         GetByteSize_L1B_Char_Data(Cal_ADS%L1B_Char_Data) ! 39078 (39856)
+
+
+    ! typical sizes
+    ! memory size = 64+39856 = 39920 bytes
+    ! file   size = 48+39078 = 39126 bytes
+    
+  end function GetByteSize_L1B_Cal_ADS
     !  #]
   !---------------------------------------------------------------------
 end module L1B_Cal_ADS

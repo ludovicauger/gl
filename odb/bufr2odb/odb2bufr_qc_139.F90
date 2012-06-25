@@ -104,7 +104,7 @@ INTEGER(KIND=JPIM)                  :: iqcv
 REAL(KIND=JPRB)                    :: qc_val
 INTEGER(KIND=JPIM)                  :: rdbtype, ios
 
-INTEGER(KIND=JPIM), parameter      :: no_var_139=8
+INTEGER(KIND=JPIM), parameter      :: no_var_139=9
 
 INTEGER(KIND=JPIM), parameter     :: number_of_qc=11
 INTEGER(KIND=JPIM), dimension(number_of_qc) :: qc_var=(/033209, 033208, 033207, 033206, 033205, &

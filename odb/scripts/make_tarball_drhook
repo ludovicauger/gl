@@ -35,6 +35,11 @@
 #                               07-Feb-2007 : intercept_alloc.h added
 #                               09-Feb-2007 : sxcc_wrapper & sxmpicc_wrapper
 #                               26-Sep-2007 : Added drhook_merge_walltime*.pl (3 scripts) into distribution
+#                               08-Nov-2007 : Due to SORTING_METHOD() in dr_hook_util.F90, (ec)sort.F90-related stuff needed
+#                               20-Dec-2007 : Added get_num_threads.F90
+#                               24-Sep-2008 : cmpl_binding.F90 & coml_binding.F90 to parallel directory
+#                               24-Sep-2008 : sdl_module -> sdl_mod, yomoml -> oml_mod, yomwatch -> dr_hook_watch_mod,
+#                                             ecsort -> ecsort_mix, strhandler -> strhandler_mod
 #
 
 set -eu
@@ -232,7 +237,7 @@ function libdrhook {
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     "ifsaux/module/parkind*.F90" \
-               "ifsaux/module/sdl_module.F90" \
+               "ifsaux/module/sdl_mod.F90" \
                "ifsaux/module/mpl_*.F90" \
                "ifsaux/module/yomlun_ifsaux.F90" \
                "ifsaux/module/yommpi.F90" \
@@ -240,9 +245,12 @@ function libdrhook {
                "ifsaux/module/f90_unix_*.F90" \
                "ifsaux/module/ifcore.F90" \
                "ifsaux/module/ifport.F90" \
-               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
-               "ifsaux/module/yomwatch.F90" \
+               "ifsaux/module/yomhookstack.F90" \
+               "ifsaux/module/yomhook.F90 ifsaux/module/oml_mod.F90" \
+               "ifsaux/module/dr_hook_watch_mod.F90" \
                "ifsaux/module/mpi4to8*.F90" \
+               "ifsaux/module/ecsort_mix.F90" \
+               "ifsaux/module/strhandler_mod.F90" \
                "ifsaux/include/raise.h" \
                "ifsaux/include/drhook.h" \
                "ifsaux/include/dr_hook*.h" \
@@ -250,25 +258,30 @@ function libdrhook {
                "ifsaux/include/crc.h" \
                "ifsaux/include/intercept_alloc.h" \
                "ifsaux/include/cargs.h" \
+               "ifsaux/include/ecsort_shared.h" \
                "ifsaux/support/cargs.c" \
                "ifsaux/support/crc.c" \
                "ifsaux/support/endian.c" \
                "ifsaux/support/env.c" \
+               "ifsaux/support/my_sync.c" \
                "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
                "ifsaux/support/abor1.F90" \
-               "ifsaux/support/coml_binding.F90" \
-               "ifsaux/support/cmpl_binding.F90" \
+               "ifsaux/parallel/coml_binding.F90" \
+               "ifsaux/parallel/cmpl_binding.F90" \
                "ifsaux/support/mpe_locking.c" \
                "ifsaux/support/conv*.F90" \
                "ifsaux/support/cptime.F ifsaux/support/timef.F" \
                "ifsaux/support/clock.F" \
                "ifsaux/utilities/get_thread_id.F90" \
                "ifsaux/utilities/get_max_threads.F90" \
+               "ifsaux/utilities/get_num_threads.F90" \
                "ifsaux/utilities/gentrbk.F90" \
                "ifsaux/utilities/get*.c" \
                "ifsaux/utilities/linuxtrbk.c" \
                "ifsaux/utilities/addrdiff.c" \
-               "ifsaux/utilities/fnecsx.c"
+               "ifsaux/utilities/fnecsx.c" \
+               "ifsaux/utilities/jsort.F" \
+               "ifsaux/utilities/*sort*.c"
   do
     tarpipe $f
   done

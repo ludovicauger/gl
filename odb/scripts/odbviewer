@@ -24,7 +24,7 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                  [-R]                      : set ODB_VIEWER_RAD2DEG=0 regardless of database name
 #                  [-T]                      : set ODB tracing on
 #                  [-I]                      : do *NOT* plot immediately (i.e. do not use plotobs.x with -s option)
-#                  [-N]                      : turn ODB_REPORTER off i.e. no report-files (maybe only plots)
+#                  [-N]                      : turn ODB_REPORTER off i.e. no report-files (maybe only plots wanted?)
 #                  [-C color_map_file]       : supply marker colors via ODB_VIEWER_COLOR_MAP_FILE
 #                  [-A plot_area]            : plotting area; default = -90,-180,90,180[,map_scale=50e6]
 #                  [-P projection]           : default = CYLINDRICAL (other: AITOFF, POLAR[_STEREOGRAPHIC], MERCATOR, LAMBERT)
@@ -236,7 +236,7 @@ if [[ ! -f $ddfile ]] ; then
 fi
 
 if [[ $NPES -ne 1 ]] ; then
-  echo "***Warning: Sorry, but odbviewer is permanently broken for NPES not equal to 1; NPES reset to 1"
+#  echo "***Warning: Sorry, but odbviewer is permanently broken for NPES not equal to 1; NPES reset to 1"
   export NPES=1
 fi
 
@@ -727,6 +727,9 @@ fi
 #[[ "$ODB_BINARY_CHUNKSIZE" = "" ]] && export ODB_BINARY_CHUNKSIZE=0
 [[ "$OMP_NUM_THREADS" = "" ]] && export OMP_NUM_THREADS=1
 
+ncpus=$OMP_NUM_THREADS
+OMP_NUM_THREADS=$(echo "$OMP_NUM_THREADS" | perl -pe 's/^(\d+).*/$1/')
+
 size=$((memsize*1024))
 #echo "memsize=${memsize}MBytes, size=${size}KBytes"
 ulimit -c 0 2>/dev/null || :
@@ -780,7 +783,7 @@ if [[ $fast -eq 1 ]] ; then
       add="$add -X" # Means here: report window will be created
     fi
     if [[ "$debugger" = "" ]] ; then
-      $ODB_BINPATH/odbsql -v $vw.sql -f odb -i $dbdir/$dbname.sch $poolmask_arg $add || touch $errfile &
+      $ODB_BINPATH/odbsql -v $vw.sql -f odb -i $dbdir/$dbname.sch -n $ncpus $poolmask_arg $add || touch $errfile &
     else
       $ODB_BINPATH/odbsql -v $vw.sql -f odb -i $dbdir/$dbname.sch $poolmask_arg $add -D $debugger
       exit 1
@@ -819,7 +822,7 @@ if [[ $fast -eq 1 ]] ; then
 
   wait 
   if [[ ! -f $errfile && "$ODB_EDITOR" != "pipe" ]] ; then
-    exec $cmd -i $dbdir -o $outdir -v $vw.sql -n $NPES -s $memsize -V $poolmap \
+    exec $cmd -i $dbdir -o $outdir -v $vw.sql -n $ncpus -s $memsize -V $poolmap \
          $f_layout $poolmask_arg $suggest_arg $trace_arg $konvert_opt \
          $fastopt $bar_onoff_opt $gzopt $dbname
   fi
@@ -864,7 +867,7 @@ EOF
      if [[ $was_so -eq 0 ]] ; then
        viewname=$(echo $viewname | sed 's/\.so//')
      fi
-     exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize -V $poolmap \
+     exec $cmd -i $dbdir -o $outdir -v $viewname -n $ncpus -s $memsize -V $poolmap \
           $f_layout $poolmask_arg $suggest_arg $trace_arg $konvert_opt \
           $fastopt $bar_onoff_opt $gzopt $dbname
    fi
@@ -885,7 +888,7 @@ rm -f $MP_HOSTFILE 2>/dev/null
 if [[ "$abort" = "yes" ]] ; then
   if [[ -f RecoverY && "$ODB_EDITOR" != "pipe" ]] ; then
     viewname=$(head -1 RecoverY | sed 's/ //g')
-    exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize -V $poolmap \
+    exec $cmd -i $dbdir -o $outdir -v $viewname -n $ncpus -s $memsize -V $poolmap \
          $f_layout $poolmask_arg $suggest_arg $trace_arg \
          $fastopt $bar_onoff_opt $gzopt $dbname
   else

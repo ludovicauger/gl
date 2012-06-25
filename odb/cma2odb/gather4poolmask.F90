@@ -67,6 +67,7 @@ INTEGER(KIND=JPIM), parameter :: nhead = 2
 INTEGER(KIND=JPIM), parameter :: nsets = 6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, vmin, vmax, vsum
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',0,ZHOOK_HANDLE)

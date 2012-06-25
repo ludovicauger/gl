@@ -47,6 +47,7 @@ SAVE
 !   NSTDFI  : NUMBER OF DFI TIMESTEPS IN ONE DIRECTION
 !   NSTDFIA : ---------------------------------------- (ADIABATIC)
 ! (caution : half-number of timesteps in one direction if NEDFI=6 or 7)
+!   NOFFSETDFI : offset before starting Jc-DFI diagnostics
 
 !   HWOPF   : FILTERING WEIGHTS
 !   HWOPFA  : FILTERING WEIGHTS (ADIABATIC)
@@ -68,6 +69,7 @@ INTEGER(KIND=JPIM) :: NORDFI
 INTEGER(KIND=JPIM) :: NEDFI
 INTEGER(KIND=JPIM) :: NSTDFI
 INTEGER(KIND=JPIM) :: NSTDFIA
+INTEGER(KIND=JPIM) :: NOFFSETDFI
 REAL(KIND=JPRB) :: TAUS
 REAL(KIND=JPRB) :: TAUP
 REAL(KIND=JPRB) :: TAUC

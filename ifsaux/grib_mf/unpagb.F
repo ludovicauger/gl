@@ -74,6 +74,7 @@ C
 C
 C            Here, PSCALE is (PMAX-PMIN)/(FLOAT(IAUXI2).
 C
+!$OMP PARALLEL DO PRIVATE(J,II) SCHEDULE(STATIC,4096)
         DO 101 J=KLENG,1,-1
 C
 #if defined(LITTLE_ENDIAN) || defined(LITTLE)
@@ -88,6 +89,7 @@ C
           ENDIF
 C
 101     CONTINUE
+!$OMP END PARALLEL DO
 C
       ELSE
 C**
@@ -97,6 +99,7 @@ C       (in standard GRIB, there is no estimation of the field maximum,
 C        just a "gross" over-approximation can be given)
 C
 C
+!$OMP PARALLEL DO PRIVATE(J,II) SCHEDULE(STATIC,4096)
         DO 201 J=KLENG,1,-1
 #if defined(LITTLE_ENDIAN) || defined(LITTLE)
           II=JP_STRIDE*J -1
@@ -105,6 +108,7 @@ C
 #endif
           PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLR)
 201     CONTINUE
+!$OMP END PARALLEL DO
 C
       ENDIF
 C

@@ -105,7 +105,7 @@ pass_input()
     int len_iobuf = 1048576;
     char *iobuf = NULL;
     char *env = getenv("ODB_REPORTER_MAXBYTES");
-    int maxbytes = 100000000; /* Read max this many bytes from file to avoid paging */
+    int maxbytes = 536870912; /* i.e.  512 MBytes : read max this many bytes from file to avoid paging */
     const char trunc_msg[] = "\n\n\n\n.....(this file has been truncated; Increase max. size via ODB_REPORTER_MAXBYTES).....\n";
     char *env_mmap = getenv("ODB_REPORTER_MMAP");
     int use_mmap = env_mmap ? atoi(env_mmap) : 1;

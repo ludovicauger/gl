@@ -21,7 +21,7 @@ test_L2B_AuxPar%FH%Source%Creator_Version         = 01.00
 test_L2B_AuxPar%FH%Source%Creation_Date           = UTC=2005-03-25T11:15:00
 test_L2B_AuxPar%MPH%Product             = AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000
 test_L2B_AuxPar%MPH%Proc_Stage          = N
-test_L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+test_L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 test_L2B_AuxPar%MPH%Acquisition_Station = [empty]
 test_L2B_AuxPar%MPH%Proc_Center         = LOCAL
 test_L2B_AuxPar%MPH%Proc_Time           = 09-OCT-2007 11:39:53.000000
@@ -64,7 +64,7 @@ test_L2B_AuxPar%Data%FH_Default_Fields%File_Version     = 0001
 test_L2B_AuxPar%Data%FH_Default_Fields%System           = obsolete
 test_L2B_AuxPar%Data%FH_Default_Fields%Creator          = obsolete
 test_L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = obsolete
-test_L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.32
+test_L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.40
 test_L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = AE_L2BP_V1.0
 test_L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = obsole
 REALACC(12)
@@ -73,8 +73,6 @@ test_L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = AEOLUS_WVM_SPE
 test_L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = 0.000000000000000 [m]
 test_L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = 1.000000000000000 [m]
 test_L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = true (so reporting LOS wind)
-test_L2B_AuxPar%Data%WVM_Params%Mie_GroundCorr_WeightingFactor  = 0.000000000000000
-test_L2B_AuxPar%Data%WVM_Params%Rayl_GroundCorr_WeightingFactor = 0.000000000000000
 test_L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = +00005
 test_L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = +00005
 ENDREALACC
@@ -119,6 +117,17 @@ test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Matchup_Method        = Neare
 test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Time_Diff = +0315360000 [s]
 test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Distance  = +0000040000 [km]
 test_L2B_AuxPar%Data%WVM_Params%CLM_Matchup_Params%Matchup_Method        = Nearest_Neighbour
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Mie                  = use total L1B correction
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Rayleigh             = use total L1B correction
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_ground_corr_weighting       = 1.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_HBE_ground_corr_weighting   = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayleigh_ground_corr_weighting  = 1.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayl_HBE_ground_corr_weighting  = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_weighting  = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_HBE_ground_corr_wghtng = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_offset     = 0.000000000000000
+ENDREALACC
 test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh  = +0000000000
 test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Ref_Pulses_Unlocked_Thresh  = +0000000000
 REALACC(12)

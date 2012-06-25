@@ -94,7 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "eigsol.intfb.h"
+#include "eigsol.h"
 #include "scordo.intfb.h"
 
 !     ------------------------------------------------------------------

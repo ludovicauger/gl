@@ -38,6 +38,7 @@ program TestWriteL2BCdata
   !     16-Jan-2008 J. de Kloe    phase out integer kind i_
   !     25-Feb-2008 J. de Kloe    corrected filling of mph%ref_doc field
   !     26-Feb-2008 D. Tan        modified  filling of mph%ref_doc, more comments
+  !     12-Mar-2008 J. de Kloe    adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used
@@ -152,7 +153,8 @@ program TestWriteL2BCdata
 
   ! Initialize the WriteL2BCdata module 
   error_flag = no_error
-  call InitWriteL2BCfileModule(error_flag)
+  call InitWriteL2BCfileModule(standalone_version=.true.,&
+                               error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteL2BCfileModule")
 

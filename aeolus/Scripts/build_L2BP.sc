@@ -83,6 +83,9 @@
 # J. de Kloe   28-Jan-2008 added ConvertKnmiAscToAMD to tools copied to the build directory
 #                          added possibility to use simple_xml in stead of ee_cfi
 #                          and updated the usage description above
+# J. de Kloe   28-May-2008 Updates for use of Bufr library 000351 and Chain_of_Processors
+# D. Tan       29-May-2008 Change two symlinks
+# D. Tan       25-Jun-2008 Fix 2 references to GAUS_RBC_DIR.
 #                          
 ##############################################################################
 
@@ -209,7 +212,24 @@ else
   chmod a+rx ${TLE_TEST_DIR}
 endif
 
-echo "install/TLE_TEST_DIR sub-dir ok"
+echo "install/TLE_testfiles sub-dir ok"
+
+##############################################################################
+# 1c.3. check if the install/Gaussian_RBC/ sub-dir exists, if not create it.
+##############################################################################
+set GAUS_RBC_DIR = ${INSTALL_DIR}/Gaussian_RBC
+if (-e "${GAUS_RBC_DIR}") then
+  echo "WARNING: install/Gaussian_RBC sub-dir already exists..."
+else
+  echo "install/Gaussian_RBC sub-dir does not yet exist..."
+  # create the install/Gaussian_RBC sub-directory
+  echo "creating installation directory for TLE test files ...."
+  mkdir -p ${GAUS_RBC_DIR} 
+  # make this directory accessibale to other users as well 
+  chmod a+rx ${GAUS_RBC_DIR}
+endif
+
+echo "install/Gaussian_RBC sub-dir ok"
 
 ##############################################################################
 # 1d. check if the ee_cfi_software is present, and has the expected version
@@ -431,10 +451,11 @@ endif
 # 4.1 copy other executables to the install dir
 ##############################################################################
 
-# The BUFR executables cannot be included in the list below because
-# they are not yet part of the main build.
+# The BUFR executables are not included in the list below because
+# they are not intended for general use
 #  BUFR_file_handling/L1B_ee2bufr      \
 #  BUFR_file_handling/TestL1B_ee2bufr  \
+#  BUFR_file_handling/L1B_bufr2ee      \
 
 foreach PATH_AND_EXECUTABLE ( \
   Scripts/L2B_ReportGenerator.py      \
@@ -452,9 +473,12 @@ foreach PATH_AND_EXECUTABLE ( \
   L2BC_file_handling/TestWriteL2BCdata               \
   L2BC_file_handling/Write_L2BC_Text_Product         \
   L2B_AuxPar_file_handling/Test_Read_L2B_AuxPar_file \
+  InputScreening/Test_Screening_L1B_Data             \
+  InputScreening/Test_Screening_RBC_Data             \
   RayleighBrillouinProcessing/GenerateRBCdata        \
   RBC_FileHandling/TestReadRBCdata    \
   ThinLayer/TestReadJobOrderData      \
+  ThinLayer/JobOrder.90001.xml        \
   Tools/difftool                      \
  ) \
 
@@ -490,18 +514,21 @@ end
 ##############################################################################
 
 # LTB_Level2BProcMain mentioned in SUM
-ln -sf ${INSTALL_DIR}/L2B_processor ${INSTALL_DIR}/LTB_Level2BProcMain
+ln -sf ./L2B_processor ${INSTALL_DIR}/LTB_Level2BProcMain
 
 # RGC_RGProcMain specified in TaskTable
-ln -sf ${INSTALL_DIR}/L2B_ReportGenerator.py ${INSTALL_DIR}/RGC_RGProcMain
+ln -sf ./L2B_ReportGenerator.py ${INSTALL_DIR}/RGC_RGProcMain
 
 ##############################################################################
 # 4.3 Copy the compiled BUFR tables to a sub-directory of the install dir
 ##############################################################################
 
+# note that this must be a copy of the binary BUFR tables for 
+# bufr library versions before 000351
+# BUT the ascii tables for version 000351 and above
 foreach TEST_FILE ( \
-  BUFR_tables/B0000000000098015001 \
-  BUFR_tables/D0000000000098015001 \
+  BUFR_tables/B0000000000098015001.TXT \
+  BUFR_tables/D0000000000098015001.TXT \
  ) \
 
   if (!(-e "${SOURCE_DIR}/${TEST_FILE}")) then
@@ -510,17 +537,19 @@ foreach TEST_FILE ( \
     goto usage
   endif
 
+  set FILE_WITHOUT_PATH = ${TEST_FILE:t}
+
   set OVERWRITTEN = "FALSE"
-  if (-e "${BUFR_TABLES_DIR}/${TEST_FILE}") then
+  if (-e "${BUFR_TABLES_DIR}/${FILE_WITHOUT_PATH}") then
     set OVERWRITTEN = "TRUE"
   endif
 
   cp -f ${SOURCE_DIR}/${TEST_FILE} ${BUFR_TABLES_DIR}
 
   if (${OVERWRITTEN} == "TRUE") then
-    echo "WARNING: ${TEST_FILE} overwritten in install/BUFR_tables sub-directory"
+    echo "WARNING: ${FILE_WITHOUT_PATH} overwritten in install/BUFR_tables sub-directory"
   else
-    echo "${TEST_FILE} copied to install/BUFR_tables sub-directory"
+    echo "${FILE_WITHOUT_PATH} copied to install/BUFR_tables sub-directory"
   endif
 
 end
@@ -533,9 +562,6 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 # 4.4 Copy the datafiles needed for TLE testing to 
 #     a sub-directory of the install dir
 ##############################################################################
-
-#  input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR \
-#  input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.DBL \
 
 foreach TEST_FILE ( \
   input_data/l1bv106_test_12345_ref_N_20/AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR \
@@ -611,10 +637,68 @@ endif
 chmod a+r ${TLE_TEST_DIR}/*
 
 ##############################################################################
+# 4.5 Copy the Gaus model RBC file to a sub-directory of the install dir
+##############################################################################
+
+foreach TEST_FILE ( \
+  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.DBL \
+  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.HDR \
+ ) \
+
+  if (!(-e "${SOURCE_DIR}/${TEST_FILE}")) then
+    echo "ERROR: the ${TEST_FILE} file does not exist or is not accessible in"
+    echo "the given SOURCE_DIR. Something seems wrong with this installation..."
+    goto usage
+  endif
+
+  set FILE_WITHOUT_PATH = ${TEST_FILE:t}
+
+  set OVERWRITTEN = "FALSE"
+  if (-e "${GAUS_RBC_DIR}/${FILE_WITHOUT_PATH}") then
+    set OVERWRITTEN = "TRUE"
+  endif
+
+  cp -f ${SOURCE_DIR}/${TEST_FILE} ${GAUS_RBC_DIR}
+
+  if (${OVERWRITTEN} == "TRUE") then
+    echo "WARNING: ${FILE_WITHOUT_PATH} overwritten in install/Gaussian_RBC sub-directory"
+  else
+    echo "${FILE_WITHOUT_PATH} copied to install/Gaussian_RBC sub-directory"
+  endif
+
+end
+
+# make these datafiles readable for all users on the system
+chmod a+r ${GAUS_RBC_DIR}/*
+
+##############################################################################
 # 5. run the test suite
 ##############################################################################
 
 echo "running test suite"
+echo ""
+echo "==>Note that the testsuite has several tests in it that deliberately trigger"
+echo "   an error, after which the executable will return with nonzero status."
+echo "   Some fortran compilers print 'STOP 1' in this case."
+echo "   Also most make versions will print a line like:"
+echo "      'make[2]: [testoutput.TestErrorHandler] Error 1 (ignored)'"
+echo "   for these test cases."
+echo "   This is normal and expected output for this test script"
+echo "   and should occur 4 times when running the testsuite, for the following"
+echo "   tests: TestErrorHandler, L1B_ee2bufr, TestReadL1Bdata, "
+echo "          and L2B_processor.cmdline_option_test"
+echo ""
+
+# NOTE also that on my 64 bit AMD laptop, running FedoraCore8,
+# I get 6 times the error "od: write error; od: write error: Broken pipe"
+# this is caused by the od command called from Tests/compare_result_hexdump
+# It seems the file is too large for the allocated BUFR used by this tool
+# I have no idea how to fix this. It probably is a bug in the version of od
+# distributed by Fedora, of in the default settings of the pipe implementation
+# of this kernel. Since the problem occurs only way into the file, and we only
+# inspect the first part of the output of the od command, this currently
+# has no consequence for the outputs of the test suite, except
+# for the printed errors mentioned above. JK. 29-May-2008.
 
 \rm -f build_L2BP.testlog
 make -f Makefile.aeolus test > build_L2BP.testlog
@@ -623,6 +707,7 @@ set npassed = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i passed |
 set nfailed = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i failed | wc -l`
 set nskipped = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i skipped | wc -l`
 
+echo ""
 echo "-------------------------------"
 echo "software tests run successfully"
 echo "nr of passed  tests: "${npassed}

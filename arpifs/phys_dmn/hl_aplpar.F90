@@ -27,7 +27,7 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
  & PTP    , PTS    , PWL    , PWP    , PWPI   , PWS    , PWSI   ,&
  & PHV    ,&
  & PALV   , PALBF  , PALBSF , PEMISF , PGETRL ,&
- & PITM   , PVEG0  ,&
+ & PLSM   , PVEG0  ,&
  & PGZ0F  , PGZ0RLF, PVRLAN ,&
  & PVRLDI , PVO3ABC, PMU0   , PGELAM , &
  & PGEMU  , &
@@ -249,8 +249,8 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 ! PEMISF     : BACKGROUND SURFACE LONGWAVE EMISSIVITY (SNOW-FREE).
 ! PGETRL     : ECART TYPE DE L'OROGRAPHIE (EN J/KG).
 ! PGETRL     : STANDARD DEVIATION OF OROGRAPHY  (UNIT: J/KG).
-! PITM       : INDICE TERRE/MER.
-! PITM       : LAND/SEA MASK.
+! PLSM       : INDICE TERRE/MER.
+! PLSM       : LAND/SEA MASK.
 ! PIVEG      : TYPE DE VEGETATION.
 ! PIVEG      : TYPE OF VEGETATION.
 ! PLAI       : INDICE FOLIAIRE.
@@ -658,7 +658,7 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 !                             Bougeault-V3)
 !                M. Deque   - Zenithal angle bugfix (ACOZONE)
 !                P. Simon   : Introduction du rappel sur l'humidite (ACDRME)
-!     2006-10-30 F.Bouyssel : New ACNEBSM arguments (PTS,PNEIJ,PITM)
+!     2006-10-30 F.Bouyssel : New ACNEBSM arguments (PTS,PNEIJ,PLSM)
 !     2006-10-30 F.Bouyssel : Correction of CY31 phasing bug in ACPLUIZ arguments
 !     2006-08-29 R.Brozkova : pre-phasing of ALARO microphysics
 !     2006-10-01 M. Bellus  : ALARO-0 phasing - 3MT; consistent correction
@@ -831,7 +831,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBSF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMISF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGETRL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEG0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGZ0F(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0RLF(KLON) 
@@ -1543,7 +1543,7 @@ IF(LMPHYS) THEN
     IF ( LSOLV ) THEN
       LLHMT=.FALSE.
       CALL ACSOL ( KIDIA,KFDIA,KLON,&
-       & PARG,PD2,PGZ0F,PGZ0RLF,PITM,PIVEG,&
+       & PARG,PD2,PGZ0F,PGZ0RLF,PLSM,PIVEG,&
        & PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,PWSI,&
        & LLHMT,&
        & PC1,PC2,ZC3,ZCG,ZCN,PCT,ZNEIJG,ZNEIJV,&
@@ -1633,7 +1633,7 @@ IF(LMPHYS) THEN
       CALL ACHMT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIV,&
        & PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, ZQV, PR, PT, PU, PV,&
        & PFPLSH,PFPLCH,&
-       & ZDPHIT, ZDPHIV, PGZ0F, PGZ0HF, PGZ0RLF, PHV, PITM,&
+       & ZDPHIT, ZDPHIV, PGZ0F, PGZ0HF, PGZ0RLF, PHV, PLSM,&
        & ZNEIJG, ZNEIJV, PSNS, PTS, PVEG0, ZWFC, PWS, PWSI,&
        & LLCLS, LLHMT,&
        & ZNBVNO,&
@@ -1805,7 +1805,7 @@ IF(LMPHYS) THEN
  &              PALB,       PEMIS,      PTS,        &
  &              PT,         PQ,         PQL,        &
  &              PQI,        PAPRSF,     PAPRS,      &
- &              PITM,       PDELP,      PA,         &
+ &              PLSM,       PDELP,      PA,         &
  &              PMU0,       PFRTHDS,    ZFRSOFS,    &
  &              PFRSODS,    PFRTH,      PFRSO,      &
  &              PTENDT      )
@@ -1829,7 +1829,7 @@ IF(LMPHYS) THEN
   IF (LSOLV.AND.(.NOT.LMSE)) THEN
     CALL ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
      & PFRSO,ZQV,PQSAT,PT,&
-     & PD2,PITM,PIVEG,PLAI,PNEIJ,PVEG,PRSMIN,&
+     & PD2,PLSM,PIVEG,PLAI,PNEIJ,PVEG,PRSMIN,&
      & ZCHROV,ZGWDCS,ZWFC,PWL,ZWWILT,PWP,PQSATS,&
      & ZHQ,ZHTR,ZHU,PHV,ZWLMX,'ACVEG  ' )  
   ENDIF
@@ -1947,7 +1947,7 @@ IF(LMPHYS) THEN
        & PAPRSF, PAPRS, PR, ZQL, ZQI, ZNEBDIFF, PTKE, ZLMU, PLNPR,&
        & PCD, PCDN, ZCDROV, ZCHROV, ZCEROV, PCPS, PCT,ZDQSTS,&
        & PEMIS, PFHPS, ZHQ, ZHTR, ZHU, PHV,&
-       & PITM, PIVEG, PNEIJ, PQS, PQSATS, PTP, PTS, PVEG,&
+       & PLSM, PIVEG, PNEIJ, PQS, PQSATS, PTP, PTS, PVEG,&
        & ZXDROV, ZXHROV, PWS, PWSI,&
        & PDIFTQ, PDIFTS, PSTRTU, PSTRTV,&
        & PDIFTQL, PDIFTQI, PTENDPTKE, &
@@ -2011,7 +2011,7 @@ IF(LMPHYS) THEN
 
   IF(LMCC03)THEN
     CALL ACDNSHF(KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-     & PEMIS, PITM, PNEIJ, ZQV, PQS, PTS, ZCHROV,  ZDQSTS,&
+     & PEMIS, PLSM, PNEIJ, ZQV, PQS, PTS, ZCHROV,  ZDQSTS,&
      & PDERNSHF, 'ACDNSHF')  
   ENDIF
 
@@ -2093,7 +2093,7 @@ IF(LMPHYS) THEN
        &     PQ,         PQL,       PQI,      & 
        &     PQVA,       PTKE,                &
 !       diagnostic arrays
-       &     PA,         PVERVEL,    PITM,     &
+       &     PA,         PVERVEL,    PLSM,     &
        &     PCVGQ,      PCVGQL,    PCVGQI,   &   
        &     PCVGT,      PAPRSF,    PAPRS,    &
        &     PTENDT,     PTENDQ,    PTENDQL,  &
@@ -2184,7 +2184,7 @@ IF(LMPHYS) THEN
        & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
        & PC1, PC2, ZC3, ZCN, PCT, PD2, PFEVV, PFTR, PLAI, PNEIJ,&
        & PVEG, ZWFC, ZWPMX, PWL, ZWLMX, ZWSEQ, ZWSMX,&
-       & PFCHSP, PFCLL, PFCLN, PFCS, PFEVI, PFEVL, PFEVN, PITM, PSNS,&
+       & PFCHSP, PFCLL, PFCLN, PFCS, PFEVI, PFEVL, PFEVN, PLSM, PSNS,&
        & PTP, PTS, PWP, PWPI, PWS, PWSI,&
        & PFGEL, PFGELS,&
        & PFLWSP, PFONTE, PRUISP, PRUISL, PRUISS,'ACDROV ' )  

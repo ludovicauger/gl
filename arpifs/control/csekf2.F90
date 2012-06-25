@@ -35,8 +35,9 @@ SUBROUTINE CSEKF2
 
 !     Modifications.
 !     --------------
-!        Original : 17-01-07 
+!        Original : 17-01-07
 !         2007-11-28 - K. Scipal - Added call to SEKF_PREP_ASCAT
+!         2009-02-13 - P. de Rosnay - Offline Jacobians
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -46,7 +47,7 @@ USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
  & SEKF_INC, SEKF_Q, VSM_INC_L1, VSM_INC_L2, NANAL, &
  & VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
  & NOBS_SEKF_MAX, SEKF_G, SEKF_J, SEKF_B, SEKF_A, SEKF_F,&
- & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M
+ & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_JATM
 
 USE YOMLUN    ,ONLY : NULOUT
 
@@ -123,13 +124,25 @@ IF (LUSEKF_REF) THEN
 
   WRITE(NULOUT,*) ' CSEKF2: Perform fg and perturbation runs'
 
-  DO J1 = 1,N_SEKF_CV + 1
-    N_SEKF_PT = J1-1 
-    LWFRSTIME=.TRUE.
-    NADV_WAVE=0
-    CALL CNT3
-    CALL DEALSEKF
-  ENDDO
+  IF(LUSE_JATM) Then
+
+     DO J1 = 1,N_SEKF_CV + 1
+      N_SEKF_PT = J1-1
+      LWFRSTIME=.TRUE.
+      NADV_WAVE=0_JPIM
+      CALL CNT3
+      CALL DEALSEKF
+     ENDDO
+
+  ELSE ! Offline Jacobians
+     LWFRSTIME=.TRUE.
+     NADV_WAVE=0_JPIM
+     N_SEKF_PT = 0_JPIM  ! no pertubation at high level in pertsekf_v2.F90
+     CALL CNT3
+     CALL DEALSEKF
+
+  ENDIF
+
 
   IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
   IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
@@ -151,9 +164,11 @@ IF (LUSEKF_REF) THEN
 
 ! Prepare screen level analyses
   IF (LUSE_T2M .OR. LUSE_RH2M) CALL OBSGEN
+  WRITE(NULOUT,*) ' CSEKF2: T2M, RH2M observations processed'
 
 ! Prepare ASCAT soil water index
   IF (LUSE_ASCAT) CALL SEKF_PREP_ASCAT
+  WRITE(NULOUT,*) ' CSEKF2: ASCAT observations processed'
 
 !     ------------------------------------------------------------------
 
@@ -161,6 +176,18 @@ IF (LUSEKF_REF) THEN
 !              -----------------------------
 ! Kalman Filtering, loop over individual grid boxes, 
 ! compute analysis increments at time t0.
+
+!        4.0      Allocate output fields
+!            -----------------------------
+
+  ALLOCATE(ZGAIN_O(N_SEKF_CV,NOBS_SEKF_MAX))
+  ALLOCATE(ZOCGR_O(NOBS_SEKF_MAX,N_SEKF_CV))
+  ALLOCATE(ZBACK_O(N_SEKF_CV,N_SEKF_CV))
+  ALLOCATE(ZANER_O(N_SEKF_CV,N_SEKF_CV))
+  ALLOCATE(ZANA_O(NANAL,N_SEKF_CV))
+
+  WRITE(NULOUT,*) 'CSEKF2 Call EKF MAIN'
+
 
   DO JKGLO=1,NGPTOT,NPROMA
     JBLOCK=(JKGLO-1)/NPROMA + 1
@@ -171,15 +198,6 @@ IF (LUSEKF_REF) THEN
 
 !  change to land sea mask ... (M. Drusch)
       IF (SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.01) THEN
-
-!     4.0      Allocate output fields
-!              -----------------------------
-
-        ALLOCATE(ZGAIN_O(N_SEKF_CV,NOBS_SEKF_MAX))
-        ALLOCATE(ZOCGR_O(NOBS_SEKF_MAX,N_SEKF_CV))
-        ALLOCATE(ZBACK_O(N_SEKF_CV,N_SEKF_CV))
-        ALLOCATE(ZANER_O(N_SEKF_CV,N_SEKF_CV))
-        ALLOCATE(ZANA_O(NANAL,N_SEKF_CV))
 
         ZGAIN_O(:,:) = 0._JPRB
         ZOCGR_O(:,:) = 0._JPRB
@@ -193,8 +211,8 @@ IF (LUSEKF_REF) THEN
 !     4.1      Run the Kalman filter
 !              -----------------------------
 
-        WRITE(NULOUT,*) 'CSEKF2 Call EKF MAIN: JL, JBLOCK:', JL, JBLOCK
- 
+!        WRITE(NULOUT,*) 'CSEKF2 Call EKF MAIN: JL, JBLOCK:', JL, JBLOCK
+
         CALL SM_EKF_MAIN(JL,JBLOCK,N_SEKF_CV,NSTART,NSTOP,&
        &               NSEKFQ,VSM_ANAL_INC,SEKF_DEBUG,&
        &               ZGAIN_O,ZBACK_O,ZANER_O,ZOCGR_O, ZANA_O)
@@ -218,7 +236,7 @@ IF (LUSEKF_REF) THEN
           SEKF_INC(JKGLO+JL-1,J1,1) = VSM_ANAL_INC(J1)
         ENDDO
 
-        DO J1 = 1, 18
+        DO J1 = 1, 20
           SEKF_DEBUG_3D(JKGLO+JL-1,J1,1) = SEKF_DEBUG(J1)
         ENDDO
 
@@ -250,19 +268,23 @@ IF (LUSEKF_REF) THEN
             SEKF_F(JKGLO+JL-1,J3,1) = ZANA_O(J1,J2)
           ENDDO
         ENDDO
-      
-!     4.4      Deallocate output fields
-!              -----------------------------
-
-        DEALLOCATE(ZANER_O)
-        DEALLOCATE(ZBACK_O)
-        DEALLOCATE(ZGAIN_O)
-        DEALLOCATE(ZOCGR_O)
-        DEALLOCATE(ZANA_O)
 
       ENDIF
     ENDDO
   ENDDO
+
+  WRITE(NULOUT,*) 'CSEKF2 Finished EKF'
+
+!     4.4      Deallocate output fields
+!              -----------------------------
+
+  DEALLOCATE(ZANER_O)
+  DEALLOCATE(ZBACK_O)
+  DEALLOCATE(ZGAIN_O)
+  DEALLOCATE(ZOCGR_O)
+  DEALLOCATE(ZANA_O)
+
+
 
 !     ------------------------------------------------------------------
 

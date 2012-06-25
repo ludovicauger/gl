@@ -5,7 +5,7 @@
 #    Written by:  Jos de Kloe/David Tan/    #
 #                 Michael Rohn              #
 #    created:     22-Jun-2005               #
-#    last change: 21-Mar-2007               #
+#    last change: 20-Feb-2009               #
 #-------------------------------------------#
 
 #-------------------------------------------#
@@ -38,11 +38,6 @@ include ../DirectBinaryIO/Objects.txt
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
 
-# JK: this is misleading, bufr tables are no objects !
-# therefore I changed its name
-# include a little file defining BUFR tables to use
-# include ../BUFR_tables/Objects.txt
-
 # define the list of needed BUFR Tables
 include ../BUFR_tables/ListOfBufrTables.txt
 
@@ -61,19 +56,25 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1 = L1B_ee2bufr
 EXECUTABLE2 = TestL1B_ee2bufr
+EXECUTABLE3 = L1B_bufr2ee
+EXECUTABLE4 = TestBufrWrapper
 
 # objects needed by the executables
-DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
-               $(OBJECTS_DATASTRUCTURES) \
-               $(OBJECTS_XML) \
-               $(OBJECTS_L1B_FILE_HANDLING) \
-               $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO)
+DEP_OBJECTS = $(OBJECTS_SUPPORT) \
+              $(OBJECTS_DATASTRUCTURES) \
+              $(OBJECTS_XML) \
+              $(OBJECTS_L1B_FILE_HANDLING) \
+              $(OBJECTS_KVT_MODULE) \
+              $(OBJECTS_DIRECTBINARYIO)
 
-OBJECTS1    = L1B_BufrUtil.o $(DEP_OBJECTS1)
+OBJECTS1    = L1B_BufrUtil.o bufrwrapper.o $(DEP_OBJECTS)
+OBJECTS2    = $(OBJECTS1)
+OBJECTS3    = $(OBJECTS1)
+OBJECTS4    = bufrwrapper.o $(OBJECTS_SUPPORT) 
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(LIST_OF_BUFR_TABLES)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) \
+     $(LIST_OF_BUFR_TABLES)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
@@ -82,19 +83,39 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
 
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2) $(BUFR_LIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+
+# link the third executable
+$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3) $(BUFR_LIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+                $(EXECUTABLE3).o $(OBJECTS3) \
+                $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+
+# link the fourth executable
+$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(BUFR_LIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
+                $(EXECUTABLE4).o $(OBJECTS4) \
+                -L$(BUFR_INSTALL_DIR) -lbufr
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1) 
 
-$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS1) $(BUFR_LIB)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
-# make all needed object files
-$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS1)
+$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 
-L1B_BufrUtil.o: L1B_BufrUtil.F90 $(DEP_OBJECTS1)
+$(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
+
+L1B_BufrUtil.o: L1B_BufrUtil.F90 $(DEP_OBJECTS)
+
+bufrwrapper.o: bufrwrapper.F90 $(OBJECTS_SUPPORT)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -139,7 +160,8 @@ clean:
 	@$(RM) $(RMFLAGS)  *.mod
 	@$(RM) $(RMFLAGS)  *.o
 	@$(RM) $(RMFLAGS)  *~
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE4)
 	# add a clean for the next 2 dirs, because they are excluded
 	# by the Makefile.Aeolus in the root directory
 	cd $(BUFR_TABLES_DIR); $(MAKE) -f Makefile.aeolus clean
@@ -147,15 +169,17 @@ clean:
 
 #--------------------------------------------------------------------
 # some extra test targets for convenience of the developer
-# may be removed if the BUFR tool is added to the main L2BP makefile
+# and to allow testing if only this BUFR code is compiled
+# without all the other L2BP code
 #--------------------------------------------------------------------
 
 #--------------------------------------------------------------------
-# execute all available tests
+# execute all available BUFR tests
 #--------------------------------------------------------------------
 test: ../Test/TestMakeoptions
 	cd ../Test/BUFR_file_handling; make -f Makefile.aeolus
-	cd ../Test/BUFR_tables; make -f Makefile.aeolus
+        # Testing in BUFR_tables is obsolete from BufrLib 350 onwards
+        # Obsolete: cd ../Test/BUFR_tables; make -f Makefile.aeolus
 
 ../Test/TestMakeoptions:
 	@-cd ../Test; ./Set_TestMakeoptions
@@ -165,4 +189,5 @@ test: ../Test/TestMakeoptions
 #--------------------------------------------------------------------
 cleantest:
 	@-cd ../Test/BUFR_file_handling; make -f Makefile.aeolus clean
-	@-cd ../Test/BUFR_tables; make -f Makefile.aeolus clean
+        # Cleaning in BUFR_tables obsolete from BufrLib 350 onwards
+        # @-cd ../Test/BUFR_tables; make -f Makefile.aeolus clean

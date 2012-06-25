@@ -124,7 +124,6 @@
          call MPL_getarg(j,param)
          if (param(1:2) == '-d') then
             device = trim(adjustl(param(3:)))
-            CALL toupper(device)
          else if (param(1:2) == '-D') then
             LLdebug = .TRUE.
          else if (param(1:2) == '-l') then
@@ -231,6 +230,10 @@
          goto 9999
       endif
 
+      CALL toupper(device)
+      if (device == 'JPG') device = 'JPEG'
+      CALL ec_putenv('MAGICS_DEVICE='//trim(device))
+
       if (binmode) then
          CALL cma_open(io, trim(binfile), 'r', ierr)
  911     continue
@@ -251,48 +254,6 @@
          endif
       endif
 
-      call popen
-
-#ifndef NEW_MAGICS
-      if (device == 'GIF') then
-         gif_conv = .TRUE.
-!         device = 'PNG'
-         device = 'PS_COL'
-      endif
-#endif
-
-      if (device(1:2) == 'PS') then
-         call psetc('WORKSTATION_1',device)
-      else
-#ifdef NEW_MAGICS
-         if (device == 'GIF') then
-            CALL PSETC('DEVICE','GD')
-            CALL PSETC ('GD_FORMAT',    'GIF')
-            CALL PSETC ('GD_FILE_NAME', 'myplot.1.gif')
-         else if (device == 'JPEG') then
-            CALL PSETC('DEVICE','GD')
-            CALL PSETC ('GD_FORMAT',    'JPEG')
-            CALL PSETC ('GD_FILE_NAME', 'myplot.1.jpg')
-         else if (device == 'PNG') then
-            CALL PSETC('DEVICE','GD')
-            CALL PSETC ('GD_FORMAT',    'PNG')
-            CALL PSETC ('GD_FILE_NAME', 'myplot.1.png')
-         else
-            CALL PSETC('DEVICE',device)
-         endif
-#else
-         CALL PSETC('DEVICE',device)
-      !CALL PSETC('DEVICE','JPEG')
-#endif
-      endif
-      CALL PSETC('DEVICE_FILE_NAME','myplot')
-      !CALL PSETI('DEVICE_WIDTH',800)
-      !CALL PSETI('DEVICE_QUALITY_LEVEL',-1)  sets quality level for JPEG
-
-!      call psetc('WORKSTATION_1',device)
-!      if (device == 'X2b') then
-!         call psetc('SEGMENTATION','ON')
-!      endif
 
       OBNLAT =  ur_latlon(1)
       OBSLAT =  ll_latlon(1)
@@ -319,19 +280,23 @@
             write(0,*)'Scan_mode is now ',scan_mode
          endif
 
-         CALL cma_readi(io,itest,1,ierr)
-         if (itest /= iswp1234) then ! Turn ON the built-in byte-swapping found in cma_xxx() routines
-           CALL cma_set_byteswap(io, 1, ierr)
-         endif
-
          nobstot = 0
          nobstot_actual = 0
          iptr = 0
          SCAN_LOOP: do jpool=1,ipools
-            CALL cma_readi(io, nobs, 1, ierr)
+
+            !-- The following block (test-of-byte_swapping) used to be in front of the pool-loop
+            !   But now it is for every pool, since we may want to concatenate (cat)
+            !   several independently created .obs -files with 'cat'
+            CALL cma_readi(io,itest,1,ierr)
             if (scan_mode) then
-              if (ierr == -1) goto 110 ! End-of-file (EOF)
+               if (ierr == -1) goto 110 ! End-of-file (EOF)
             endif
+            if (itest /= iswp1234) then ! Turn ON the built-in byte-swapping found in cma_xxx() routines
+               CALL cma_set_byteswap(io, 1, ierr)
+            endif
+
+            CALL cma_readi(io, nobs, 1, ierr)
             CALL cma_readi(io, nobs_actual, 1, ierr)
             if (scan_mode) icnt = icnt + 1
             nobstot = nobstot + nobs
@@ -584,6 +549,49 @@
 !         smarker(:) = 18
          smarker(:) = 15
       endif
+
+      call popen
+
+#ifndef NEW_MAGICS
+      if (device == 'GIF') then
+         gif_conv = .TRUE.
+!         device = 'PNG'
+         device = 'PS_COL'
+      endif
+#endif
+
+      if (device(1:2) == 'PS') then
+         call psetc('WORKSTATION_1',device)
+      else
+#ifdef NEW_MAGICS
+         if (device == 'GIF') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'GIF')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.gif')
+         else if (device == 'JPEG') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'JPEG')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.jpg')
+         else if (device == 'PNG') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'PNG')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.png')
+         else
+            CALL PSETC('DEVICE',device)
+         endif
+#else
+         CALL PSETC('DEVICE',device)
+      !CALL PSETC('DEVICE','JPEG')
+#endif
+      endif
+      CALL PSETC('DEVICE_FILE_NAME','myplot')
+      !CALL PSETI('DEVICE_WIDTH',800)
+      !CALL PSETI('DEVICE_QUALITY_LEVEL',-1)  sets quality level for JPEG
+
+!      call psetc('WORKSTATION_1',device)
+!      if (device == 'X2b') then
+!         call psetc('SEGMENTATION','ON')
+!      endif
 
 !==   Plot layout
 

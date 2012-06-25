@@ -2,19 +2,34 @@
 //-- ODB/SQL file 'sathdr_screen_aeolus_1b.sql'
 //
 //   Created:  2-Feb-2005
-//   Last modified: 13-Feb-2008
+//   Last modified: 06-Nov-2008
 //
 
 READONLY;
 SET $kset = 0;
 CREATE VIEW sathdr_screen_aeolus_1b AS
-SELECT azimuth       READONLY,
-       channel       READONLY,
-       aeolus_bin1b  READONLY,
-       aeolus_meas   READONLY,
-       lat@aeolus_1b READONLY, // distinct from lat@hdr
-       lon@aeolus_1b READONLY, // distinct from lon@hdr
-       altitude      READONLY,
-FROM index, hdr, aeolus_1b
-WHERE ( ( kset = $kset ) AND ( sonde_type@hdr = 1 ) )
+  SELECT seqno,                  // r/o; MUST BE FIRST
+         sonde_type,             // r/o; MUST BE SECOND
+         azimuth       READONLY,
+         channel       READONLY,
+         aeolus_bin1b  READONLY,
+         aeolus_meas   READONLY,
+         lat@aeolus_1b READONLY, // distinct from lat@hdr
+         lon@aeolus_1b READONLY, // distinct from lon@hdr
+         altitude      READONLY,
+         aocs_los_veloc       READONLY,
+         scat_ratio           READONLY,
+         mie_ref_pulse[1:18]  READONLY,
+         raya_refpulse        READONLY,
+         rayb_refpulse        READONLY,
+         mie_meas_data[1:18]  READONLY,
+         mie_usefulsig        READONLY,
+         raya_usefulsig       READONLY,
+         rayb_usefulsig       READONLY,
+         msbininvalid         READONLY,
+         mie_snr              READONLY,
+         raya_snr             READONLY,
+         rayb_snr             READONLY,
+  FROM index, hdr, sat, aeolus_hdr, aeolus_1b
+  WHERE ( ( kset = $kset ) AND ( sonde_type@hdr = 1 ) )
 ;

@@ -32,7 +32,10 @@ program Test_L1B_Geoloc_ADS
        call program_abort(error_flag,"Init_L1B_Geoloc_ADS")
 
   print *,"printing datastructure: "
-  call Print_L1B_Geoloc_ADS(Geolocation_ADS)
+
+  ! stick to printing the 1.10 format (for compatibility reasons)
+  call Print_L1B_Geoloc_ADS(Geolocation_ADS,&
+                            workaround_pre_1_11=.true.)
 
   print *,"deleting"
   call Delete_L1B_Geoloc_ADS(Geolocation_ADS)

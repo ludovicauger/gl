@@ -19,9 +19,15 @@ program Test_HLOS_Retrieval
   !     26-Oct-2007 J. de Kloe  removed 2 return statements in this 
   !                             main program
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !     17-Jul-2008 J. de Kloe  adapted to changed interface of
+  !                             select_and_weigh_measurements
+  !     10-Oct-2008 J. de Kloe  add a missing deallocation
+  !     23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
+  !     27-Oct-2008 J. de Kloe  adapted interface of Init_L1B_BRC_DataStructure
   !
   !  #]
   !  #[ Modules used:
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LiteDataModule, only: Fill_WorkingData_With_Lite_Data
   USE OpticalProperties, only: InitOpticalProperties,&
@@ -56,10 +62,12 @@ program Test_HLOS_Retrieval
   USE L2BC_DataStructure, only: L2BC_BRC_DataType, Init_L2BC_BRC_DataStructure, &
                                 Delete_L2BC_BRC_DataStructure
   USE L2B_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
+                                      Init_L2B_AuxPar_Data
   USE Meas_Map, only:  Print_Meas_Map
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc
+  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAul
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
@@ -71,6 +79,7 @@ program Test_HLOS_Retrieval
   USE HLOS_retrieval, only: Init_HLOS_Retrieval, &
                             Process_Mie_Observations, &
                             Process_Rayleigh_Observations
+
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -82,7 +91,7 @@ program Test_HLOS_Retrieval
   integer            :: error_flag
   integer            :: nr_BRCs_available
   integer            :: read_which_BRC
-!  integer            :: AllocStatus ! not used
+  integer            :: AllocStatus
   integer            :: N_meas,r,m
   integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
@@ -92,6 +101,7 @@ program Test_HLOS_Retrieval
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
   integer, parameter :: N_meas_max    = 67 ! max used nr of meas.
+  integer, parameter :: P             = 15 ! nr of pulses per meas.
   integer, parameter :: N_range_gates = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Mie_Max = 4      ! current used nr of obs
   integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4 ! current used nr of obs
@@ -101,10 +111,8 @@ program Test_HLOS_Retrieval
   TYPE(L2BC_BRC_DataType)    :: L2B
   TYPE(WorkingDataType)      :: WorkingData
   TYPE(profile_type)         :: BackscRatio_Thresh_Profile
+  TYPE(L2B_AuxPar_Type)      :: L2B_AuxPar ! input
 
-  ! a struct to hold parameter settings for the processor
-  ! in particular the Mie core algorithm parameters
-!  TYPE(L2B_AuxPar_Type)      :: L2B_AuxPar ! input
   !  #]
   !  #[ program code
   print *,"running testprogram: Test_HLOS_Retrieval"
@@ -147,9 +155,26 @@ program Test_HLOS_Retrieval
        call program_abort(error_flag,"InitOpticalProperties")
 
   ! initialise the data structures used by the program
-  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
+
+  call Init_L2B_AuxPar(L2B_AuxPar, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L2B_AuxPar")
+
+  allocate(L2B_AuxPar%Data,STAT=AllocStatus)
+  if (AllocStatus .ne. 0) &
+       call program_abort(error_allocate,"TestClassification")
+
+  call Init_L2B_AuxPar_Data(L2B_AuxPar%Data, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L2B_AuxPar_Data")
+
+  ! fill the only element used in this test
+  ! choose a setting that will not change the outputs
+  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height = 0. ! [m]
 
   !call InitClassification(ChoosenVerbosity=VerbosityError)
 
@@ -180,6 +205,7 @@ program Test_HLOS_Retrieval
      ! working values from a previous BRC are not retained 
      call InitWorkingData(WorkingData, &
                  int(N_range_gates,IntAs), int(N_Meas,IntAs), &
+                 int(P,IntAs), &
                  int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
                  error_flag)
      IF (error_flag .ne. no_error) &
@@ -249,11 +275,13 @@ program Test_HLOS_Retrieval
              call program_abort(error_flag,"Classify_Rayl_Meas_Backsc_Ratio")
      END IF
 
-     call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, error_flag)
+     call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                         error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Select_And_Weigh_Rayleigh_Meas")
 
-     call Select_And_Weigh_Mie_Meas(WorkingData, L2B, error_flag)
+     call Select_And_Weigh_Mie_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                    error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Select_And_Weigh_Mie_Meas")
 
@@ -318,6 +346,7 @@ program Test_HLOS_Retrieval
   call Delete_L1B_BRC_DataStructure(L1B)
   call DeleteWorkingData(WorkingData)
   call delete_profile(BackscRatio_Thresh_Profile)
+  deallocate(L2B_AuxPar%Data)
   call CloseOpticalProperties
 
   !  #]

@@ -360,7 +360,7 @@ i_033211old=i_033211
 
 do jhdr=1,nrows_hdr
 
-  no_var_127=hdr(jhdr,i_numlev)
+  no_var_127=hdr(jhdr,i_numlev)+1
 
   i_012062=i_012062old
 

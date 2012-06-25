@@ -4,12 +4,13 @@ program test_c_support
   !
   !  Modifications:
   !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !     26-Jan-2009  J. de Kloe add new tests for is_dir, system_cmd
   !
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: get_filesize, get_hostname, get_process_id, &
-                       remove_file
+                       remove_file, is_dir, system_cmd
   USE ErrorHandler, only: no_error, program_abort
   USE LunManager, only: get_lun, free_lun
   !  #]
@@ -18,8 +19,10 @@ program test_c_support
   integer :: size, fileunit, pid, error_flag
   character(len=256) :: filename
   character(len=256) :: hostname
+  character(len=256) :: command
+  character(len=256) :: system_cmd_testoutputfile
   !  #]
-  !  #[ program code
+  !  #[ get_filesize test
   filename = "c_support.F90"
 
   ! test get_filesize() by supplying the filename
@@ -46,13 +49,15 @@ program test_c_support
   stop
 
 100 continue
-
+  !  #]
+  !  #[ get_hostname and get_process_id tests
   hostname = get_hostname()
   print *,"hostname = [",trim(hostname),"]"
 
   pid = get_process_id()
   print *,"pid = ",pid
-
+  !  #]
+  !  #[ remove_file test
   filename = "dummyfile.txt"
   print *,"creating test file: ",trim(filename)
   fileunit = get_lun()
@@ -66,15 +71,35 @@ program test_c_support
        call program_abort(error_flag,"remove_file")
 
   print *,"successfully removed test file..."
+  !  #]
+  !  #[ is_dir test
+  print *,"output of is_dir('../main') is: ",is_dir("../main")
+  print *,"output of is_dir('main')    is: ",is_dir("main")
+  !  #]
+  !  #[ system_cmd test
+  system_cmd_testoutputfile = "testoutput.system_cmd"
+  if (get_filesize(system_cmd_testoutputfile) .ge. 0) then
+     call remove_file(system_cmd_testoutputfile, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"remove_file")
+  end if
+
+  command = "cat Makefile.aeolus | head -8 > "//trim(system_cmd_testoutputfile)
+  print *,"executing command: "//trim(command)
+  call system_cmd(command,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"system_cmd")
 
   goto 1000
-
+  !  #]
+  !  #[ error handlers
 998 print *,"could not open outputfile ",trim(filename)
   goto 1000
 
 999 print *,"could not write to outputfile ",trim(filename)
   goto 1000
+  !  #]
 
 1000 print *,"end of test program"
-  !  #]
+
 end program test_c_support

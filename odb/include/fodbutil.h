@@ -398,8 +398,7 @@ if (kk > 0) then
   CALL keysort(rc, a, nrows, &
        key=mkeys(1),&
 !       multikey=mkeys(1:kk),&
-       index=index, init=.FALSE.,&
-       method=1)
+       index=index, init=.FALSE.)
 endif
 
 deallocate(mkeys)
@@ -446,7 +445,7 @@ do jj=1,npkcols
 !!        do iii=ii,nhigh
 !!           write(0,*) iii,atemp(iii,1:2),index(iii),a(index(iii),j)
 !!        enddo
-        CALL keysort(rc, atemp(ii:nhigh,1:2), nhigh - ii + 1, key=1, method=1)
+        CALL keysort(rc, atemp(ii:nhigh,1:2), nhigh - ii + 1, key=1)
         do iii=ii,nhigh
           index(iii) = atemp(iii,2)
         enddo
@@ -699,8 +698,7 @@ if (nkeys > 0) then
   endif
   CALL keysort(rc, a, n, &
        multikey=mkeys, &
-       index=nidx, init=.FALSE.,&
-       method=1)
+       index=nidx, init=.FALSE.)
 !  ngrp = ODB_groupify(a(1:n,group_by), nidx)
   mkeys(:) = abs(group_by(:))
   allocate(dupl_with(n))

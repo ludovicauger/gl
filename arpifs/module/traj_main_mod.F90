@@ -23,14 +23,16 @@ MODULE TRAJ_MAIN_MOD
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        J.Haseler     27-Feb-2007 Simplify logic
+!        Y.Tremolet    27-Nov-2008 Long window 4D-Var
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN, ONLY: NULOUT, NULERR
 USE YOMCT0, ONLY: NSTART, LIFSTRAJ, LIFSMIN, LSPRT, NINTERPTRAJ, &
- & LARPEGEF_TRAJHR,LARPEGEF_TRAJBG
+ & LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,NSTOP
 USE YOMVAR, ONLY: NUPTRA, MUPTRA, FILTERFACTOR, FILTEREXPO, FILTERRESOL
+USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
 USE YOMDIM, ONLY: NFLEVG, NFLEVL, NSPEC2, NS3D, NPROMA, NGPBLKS, &
  & LVOR, LUVDER,NFTHER, &
  & NMSMAX, NS1D  
@@ -296,13 +298,13 @@ LOGICAL,INTENT(IN):: LDREADGPTRAJ
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:)
 REAL(KIND=JPRB) :: ZQ(NPROMA,NFLEVG,NGPBLKS)
-REAL(KIND=JPRB) :: ZAUX(NPROMA,NFLEVG,5)
 REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IVSETSC(NFLEVG)
 INTEGER(KIND=JPIM):: ISTEP,JSTEP,JGFL,IGP,IFLD 
-INTEGER(KIND=JPIM):: JKGLO,IST,ICEND,IBL,JROF,JFLD,JLEV
+INTEGER(KIND=JPIM):: JKGLO,IST,ICEND,IBL,JBL,JROF,JFLD,JLEV,J
+INTEGER(KIND=JPIM):: IGPX(YGFL%NUMFLDS)
 CHARACTER(LEN=17) :: CLFILE
-LOGICAL :: LLFIRST
+LOGICAL :: LLFIRST,LLAST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM):: IFLDS,I2DFLDS,I3DFLDS,JJ
@@ -325,6 +327,10 @@ IF (istep>0) THEN
           CALL ABOR1('STORE_TRAJ_MAIN:HOLE')
         ENDIF
       ENDDO
+      llast=.true.
+      DO JSTEP=kstep+1,nstop
+        IF(MSTEPTRAJW(JSTEP) > 0) llast=.false.
+      ENDDO
 
       IF (LDREADGPTRAJ) THEN
         I3DFLDS=0
@@ -344,24 +350,37 @@ IF (istep>0) THEN
         IFLDS=NFLEVG*I3DFLDS+I2DFLDS
         ALLOCATE(ZGP(NPROMA,IFLDS,NGPBLKS))
 
+        CALL GSTATS(1938,0)
         IGP=1
         DO JGFL=1,YGFL%NUMFLDS
           IF ( YGFLC(JGFL)%LTRAJIO ) THEN
-            ZGP(:,IGP:IGP+NFLEVG-1,:)=PGFL(:,:,YGFLC(JGFL)%MP,:)
+            IGPX(JGFL)=IGP
             IGP=IGP+NFLEVG
           ENDIF
         ENDDO
+        CALL GSTATS(1938,1)
+        CALL GSTATS(1465,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JBL,JGFL)
+        DO JBL=1,NGPBLKS
+          DO JGFL=1,YGFL%NUMFLDS
+            IF ( YGFLC(JGFL)%LTRAJIO ) THEN
+              ZGP(:,IGPX(JGFL):IGPX(JGFL)+NFLEVG-1,JBL)=PGFL(:,:,YGFLC(JGFL)%MP,JBL)
+            ENDIF
+          ENDDO
+        ENDDO
+!$OMP END PARALLEL DO 
+        CALL GSTATS(1465,1)
 
-        CALL WRITE_GRID_TRAJ(clfile,main_grib,mtype_main3_traj,&
-         & mtype_main2_traj,I3DFLDS,I2DFLDS,ZGP,PSPSP,NINTERPTRAJ,llfirst)
+        CALL WRITE_GRID_TRAJ(trim(clfile),main_grib,mtype_main3_traj,&
+         & mtype_main2_traj,I3DFLDS,I2DFLDS,ZGP,PSPSP,NINTERPTRAJ,llfirst,llast)
 
         IF (istep==1 .AND. NUPTRA==0) THEN
           clfile(1:17)=CFNTRAJBGGRID
           do jj=0,muptra-1
             write(clfile( 7: 8),'(I2.2)')jj
             write(nulout,*)'Saving main background state in ',clfile,' at step ',istep
-            CALL WRITE_GRID_TRAJ(clfile,backgr_grib(jj),mtype_main3_traj,&
-           & mtype_main2_traj,I3DFLDS,I2DFLDS,ZGP,PSPSP,NINTERPTRAJ,llfirst)
+            CALL WRITE_GRID_TRAJ(trim(clfile),backgr_grib(jj),mtype_main3_traj,&
+           & mtype_main2_traj,I3DFLDS,I2DFLDS,ZGP,PSPSP,NINTERPTRAJ,llfirst,.true.)
           enddo
         ENDIF
 
@@ -373,16 +392,26 @@ IF (istep>0) THEN
       IF (NS3D>NSPTRAJ) CALL ABOR1('STORE_TRAJ_MAIN: NS3D>NSPTRAJ')
 
       ALLOCATE(TRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
+      CALL GSTATS(1465,0)
       IF (LDREADGPTRAJ) THEN
         IF (LSPRT) THEN
           IFLD=NSPTRAJ-1
         ELSE
           IFLD=NSPTRAJ
         ENDIF
-        TRAJ_BUF(:,:,1:IFLD)=PSP3D(:,:,1:IFLD)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+        DO J=1,NSPEC2
+          TRAJ_BUF(:,J,1:IFLD)=PSP3D(:,J,1:IFLD)
+        ENDDO
+!$OMP END PARALLEL DO
       ELSE
-        TRAJ_BUF(:,:,1:NS3D)=PSP3D(:,:,:)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+        DO J=1,NSPEC2
+          TRAJ_BUF(:,J,1:NS3D)=PSP3D(:,J,:)
+        ENDDO
+!$OMP END PARALLEL DO
       ENDIF
+      CALL GSTATS(1465,1)
 
       IF (LSPRT.OR.(.NOT.LDREADGPTRAJ)) THEN
         ! Real temperature spectral fields are required for i/o.
@@ -394,23 +423,35 @@ IF (istep>0) THEN
         IVSETSC(:)=NBSETLEV(:)
         CALL DIR_TRANS(PSPSCALAR=ZSP, PGP=PGMV(:,:,YT0%MT,:), KPROMA=NPROMA,&
          & KVSETSC=IVSETSC)  
-        CALL GSTATS(1977,0)
-        TRAJ_BUF(:,:,3)=ZSP(:,:)
-        CALL GSTATS(1977,1)
+        CALL GSTATS(1465,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+        DO J=1,NSPEC2
+          TRAJ_BUF(:,J,3)=ZSP(:,J)
+        ENDDO
+!$OMP END PARALLEL DO
+        CALL GSTATS(1465,1)
         IF (.NOT.LDREADGPTRAJ) THEN
           IF (YQ%LGP) THEN
             CALL DIR_TRANS(PSPSCALAR=ZSP,PGP=PGFL(:,:,YQ%MP,:), KPROMA=NPROMA,&
              & KVSETSC=IVSETSC)  
-            CALL GSTATS(1977,0)
-            TRAJ_BUF(:,:,4)=ZSP(:,:)
-            CALL GSTATS(1977,1)
+            CALL GSTATS(1465,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+            DO J=1,NSPEC2
+              TRAJ_BUF(:,J,4)=ZSP(:,J)
+            ENDDO
+!$OMP END PARALLEL DO
+            CALL GSTATS(1465,1)
           ENDIF
           IF (YO3%LGP) THEN
             CALL DIR_TRANS(PSPSCALAR=ZSP,PGP=PGFL(:,:,YO3%MP,:),KPROMA=NPROMA,&
              & KVSETSC=IVSETSC)  
-            CALL GSTATS(1977,0)
-            TRAJ_BUF(:,:,5)=ZSP(:,:)
-            CALL GSTATS(1977,1)
+            CALL GSTATS(1465,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+            DO J=1,NSPEC2
+              TRAJ_BUF(:,J,5)=ZSP(:,J)
+            ENDDO
+!$OMP END PARALLEL DO
+            CALL GSTATS(1465,1)
           ENDIF
         ENDIF
       ENDIF
@@ -427,11 +468,11 @@ IF (istep>0) THEN
       CALL copy_spa2spec(NSPTRAJ,1,NS1D,TRAJ_BUF,PSPSP,PSP1D,traj_spec(mstart))
       if (FILTERFACTOR==1.0_JPRB .OR. traj_spec(mstart)%nsmax < FILTERRESOL) then
         write(nulout,*)'GREPTRAJ Saving main trajectory in ',clfile,' at step ',istep
-        CALL WRITE_SPEC(clfile,traj_spec(mstart),llfirst)
+        CALL WRITE_SPEC(trim(clfile),traj_spec(mstart),llfirst)
       else
         write(nulout,*)'GREPTRAJ Saving main trajectory in ',clfile,' at step ',istep,&
        & ' spectral filtering applied with fac=',FILTERFACTOR,' and exponent=',FILTEREXPO
-        CALL WRITE_SPEC(clfile,traj_spec(mstart),llfirst,PFACTOR=FILTERFACTOR,&
+        CALL WRITE_SPEC(trim(clfile),traj_spec(mstart),llfirst,PFACTOR=FILTERFACTOR,&
          & PEXPO=FILTEREXPO)
       ENDIF
 
@@ -443,11 +484,11 @@ IF (istep>0) THEN
           CALL copy_spa2spec(NSPTRAJ,1,NS1D,TRAJ_BUF,PSPSP,PSP1D,BCKG_SPEC(jj))
           if (FILTERFACTOR==1.0_JPRB .OR. BCKG_SPEC(jj)%nsmax < FILTERRESOL) then
             write(nulout,*)'GREPTRAJ Saving spectral background state in ',clfile,' at step ',istep
-            CALL WRITE_SPEC(clfile,BCKG_SPEC(jj),llfirst)
+            CALL WRITE_SPEC(trim(clfile),BCKG_SPEC(jj),llfirst)
           else
             write(nulout,*)'GREPTRAJ Saving spectral background state in ',clfile,' at step ',istep, &
              & ' spectral filtering applied with fac=',FILTERFACTOR,' and exponent=',FILTEREXPO
-            CALL WRITE_SPEC(clfile,BCKG_SPEC(jj),llfirst,PFACTOR=FILTERFACTOR,PEXPO=FILTEREXPO)
+            CALL WRITE_SPEC(trim(clfile),BCKG_SPEC(jj),llfirst,PFACTOR=FILTERFACTOR,PEXPO=FILTEREXPO)
           endif
         enddo
       endif
@@ -493,11 +534,6 @@ IF (istep>0) THEN
         CALL ABOR1('STORE_TRAJ_MAIN:WRONG FOURTH DIM. OF PGFL')
       ENDIF
       CALL GSTATS(1052,0)
-      IF (LSPRT) THEN   ! GFL contains T, so it is required to convert to Tv if
-                        ! LSPRT=.T. because scan2m converts from Tv to T !!
-                        ! For these calculations we ignore cloud water and ice effects
-        ZAUX(:,:,:)=0.
-      ENDIF 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,IBL,JFLD,JROF,JLEV,ZR)
       DO JKGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -754,12 +790,12 @@ INTEGER(KIND=JPIM) :: ii, jj, jstep, ist,jkglo,iend,ibl
 INTEGER(KIND=JPIM) :: j1,j2,j3,j4
 REAL(KIND=JPRB) :: zsp2d(1,NSPEC2), zsp1d(NFLEVL,NS1D)
 LOGICAL :: llder, lluvder, llvor
-CHARACTER(LEN=17) :: CLFILE
+CHARACTER(LEN=20) :: CLFILE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:),ZGMV(:,:,:,:),ZGMVS(:,:,:),ZGFL(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTRAJGRID3(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTRAJGRID2(:,:,:)
 INTEGER(KIND=JPIM) :: IVSETSC(1),JGFL,IGP
-INTEGER(KIND=JPIM) :: IOFF,IDIM2,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV
+INTEGER(KIND=JPIM) :: IOFF,IDIM2,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV,isub,ipersub,istep
 INTEGER(KIND=JPIM) :: IGRIBCD(YGFL%NUMFLDS),IDUM(1)
 LOGICAL :: llnew, LLBACKGR,LLCLOSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -778,6 +814,7 @@ IF (LLBACKGR .AND. KSTEP /= 1) THEN
   CALL ABOR1('READ_TRAJ_GRID: If LDBACKGR kstep must be 1 ')
 ENDIF
 
+clfile='                    '
 IF (LLBACKGR) THEN
   CLFILE(1:17)=CFNTRAJBGGRID
 ELSE
@@ -785,11 +822,33 @@ ELSE
 ENDIF
 write(CLFILE( 7: 8),'(I2.2)')nuptra
 
+IF (N_COUPLED_WINDOWS>0 .AND. .NOT.LLBACKGR) THEN
+  ipersub=(NSTEPTRAJ-1)/N_COUPLED_WINDOWS
+  isub=N_COUPLED_WINDOWS-(kstep-1)/ipersub
+  istep=MOD(kstep-1,ipersub)+1
+  IF (kstep==NSTEPTRAJ) THEN
+    isub=1
+    istep=ipersub+1
+  ENDIF
+  write(nulout,*)'READ_TRAJ_GRID: N_COUPLED_WINDOWS, NSTEPTRAJ=',N_COUPLED_WINDOWS, NSTEPTRAJ
+  write(nulout,*)'READ_TRAJ_GRID: kstep,ipersub,isub,istep=',kstep,ipersub,isub,istep
+  
+  IF (ipersub*N_COUPLED_WINDOWS/=NSTEPTRAJ-1) CALL ABOR1('READ_TRAJ_GRID: Error ipersub')
+  IF (isub<1 .OR. isub>N_COUPLED_WINDOWS) CALL ABOR1('READ_TRAJ_GRID: Error isub')
+  IF (istep<1 .OR. istep>ipersub+1) CALL ABOR1('READ_TRAJ_GRID: Error istep')
+  clfile='TRAJHRXX_YY/trajgrid'
+  write(clfile( 7: 8),'(I2.2)')nuptra
+  write(clfile(10:11),'(I2.2)')isub
+ELSE
+  istep=kstep
+ENDIF
+
 IF (LLBACKGR) THEN
-  write(nulout,*)'Reading background gridpoint fields from ',CLFILE
+  write(nulout,*)'Reading background gridpoint fields from -',CLFILE,'-'
 ELSE
   write(nulout,*)'Reading main gridpoint trajectory from ',CLFILE
 ENDIF
+
 IF (.NOT.LDLASTRAJ .AND. .NOT.LLBACKGR) THEN
   IF(MIOTRAJMAIN(kstep)== -1) THEN
     DO JSTEP=1,kstep-1
@@ -818,12 +877,12 @@ IF (ltrajgp) THEN
     CALL ABOR1('READ_TRAJ_GRID:IDIM3=0')
   ENDIF
 
-  llnew=(kstep==1)
+  llnew=(istep==1)
 
   IDIM2=0
   ALLOCATE(ZTRAJGRID3(NPROMA,NFLEVG,IDIM3,NGPBLKS))
   ALLOCATE(ZTRAJGRID2(0,0,0))
-! ZTRAJGRID3(:,:,:,:)=0.0
+  CALL GSTATS(1055,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J4,J3,J2,J1)
   DO J4=1,NGPBLKS
     DO J3=1,IDIM3
@@ -835,6 +894,7 @@ IF (ltrajgp) THEN
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1055,1)
 
   ! ky: option larpegef_trajhr=T not yet coded,
   !     and option larpegef_trajbg=T not yet coded.
@@ -853,10 +913,11 @@ IF (ltrajgp) THEN
   !nyc IF (LLARPEGEF) THEN
   !nyc   CALL READ_GRID_TRAJ_FROMFA(CLFILE,...,LDBACKGR=LLBACKGR)
   !nyc ELSE
-  CALL READ_GRID_TRAJ(CLFILE,IGRIBCD,IDUM,IDIM3,IDIM2,&
+  CALL READ_GRID_TRAJ(trim(clfile),IGRIBCD,IDUM,IDIM3,IDIM2,&
    & ZTRAJGRID3,ZTRAJGRID2,LLNEW,LDBACKGR=LLBACKGR,LDCLOSE=LLCLOSE)
   !nyc ENDIF
 
+  CALL GSTATS(1056,0)
   ! This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL,IGP,JGFL)
   DO JKGLO=1,NGPTOT,NPROMA
@@ -875,6 +936,7 @@ IF (ltrajgp) THEN
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1056,1)
   DEALLOCATE(ZTRAJGRID3)
   DEALLOCATE(ZTRAJGRID2)
   IF (LPRTTRAJ) THEN
@@ -897,7 +959,7 @@ ELSE
       ! ky: not yet validated.
       CALL READ_SPEC_FROMFA(KSTEP,BCKG_SPEC(NUPTRA),LDBACKGR=LLBACKGR)
     ELSE
-      CALL READ_SPEC(CLFILE,BCKG_SPEC(NUPTRA),KSTEP,LDBACKGR=LLBACKGR)
+      CALL READ_SPEC(trim(clfile),BCKG_SPEC(NUPTRA),iSTEP,LDBACKGR=LLBACKGR)
     ENDIF
   ELSE
     IF(.NOT.ALLOCATED(TRAJ_SPEC)) CALL ABOR1('TRAJ_MAIN_MOD:TRAJ_SPEC NOT ALLOCATED')
@@ -905,7 +967,7 @@ ELSE
       ! ky: not yet validated.
       CALL READ_SPEC_FROMFA(KSTEP,TRAJ_SPEC(KSTEP),LDBACKGR=LLBACKGR)
     ELSE
-      CALL READ_SPEC(CLFILE,TRAJ_SPEC(KSTEP),KSTEP,LDBACKGR=LLBACKGR)
+      CALL READ_SPEC(trim(clfile),TRAJ_SPEC(KSTEP),iSTEP,LDBACKGR=LLBACKGR)
     ENDIF
   ENDIF
 ENDIF
@@ -924,13 +986,14 @@ LOGICAL, OPTIONAL, INTENT(IN) :: LDBACKGR
 INTEGER(KIND=JPIM) :: ii, jj, jstep, ist,jkglo,iend,ibl,jlev,jl
 REAL(KIND=JPRB) :: zsp2d(1,NSPEC2), zsp1d(NFLEVL,NS1D)
 LOGICAL :: llder, lluvder, llvor, LLBACKGR
-CHARACTER(LEN=17) :: CLFILE
+CHARACTER(LEN=20) :: CLFILE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:),ZGMV(:,:,:,:),ZGMVS(:,:,:),ZGFL(:,:,:,:)
 REAL(KIND=JPRB) :: ZQ(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IVSETSC(1)
-INTEGER(KIND=JPIM) :: IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV
+INTEGER(KIND=JPIM) :: IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV,isub,ipersub,istep
+INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Needs to be in this position because of bug in pgf90 5.2-4
@@ -950,6 +1013,7 @@ IF (LLBACKGR .AND. KSTEP /= 1) THEN
   CALL ABOR1('READ_TRAJ_SPEC: If LLBACKGR kstep must be 1 ')
 ENDIF
 
+clfile='                    '
 IF (LLBACKGR) THEN
   CLFILE(1:17)=CFNTRAJBGSPEC
 ELSE
@@ -957,6 +1021,27 @@ ELSE
 ENDIF
 
 write(CLFILE( 7: 8),'(I2.2)')nuptra
+
+IF (N_COUPLED_WINDOWS>0 .AND. .NOT.LLBACKGR) THEN
+  ipersub=(NSTEPTRAJ-1)/N_COUPLED_WINDOWS
+  isub=N_COUPLED_WINDOWS-(kstep-1)/ipersub
+  istep=MOD(kstep-1,ipersub)+1
+  IF (kstep==NSTEPTRAJ) THEN
+    isub=1
+    istep=ipersub+1
+  ENDIF
+  write(nulout,*)'READ_TRAJ_SPEC: N_COUPLED_WINDOWS, NSTEPTRAJ=',N_COUPLED_WINDOWS, NSTEPTRAJ
+  write(nulout,*)'READ_TRAJ_SPEC: kstep,ipersub,isub,istep=',kstep,ipersub,isub,istep
+  
+  IF (ipersub*N_COUPLED_WINDOWS/=NSTEPTRAJ-1) CALL ABOR1('READ_TRAJ_SPEC: Error ipersub')
+  IF (isub<1 .OR. isub>N_COUPLED_WINDOWS) CALL ABOR1('READ_TRAJ_SPEC: Error isub')
+  IF (istep<1 .OR. istep>ipersub+1) CALL ABOR1('READ_TRAJ_SPEC: Error istep')
+  clfile='TRAJHRXX_YY/trajspec'
+  write(clfile( 7: 8),'(I2.2)')nuptra
+  write(clfile(10:11),'(I2.2)')isub
+ELSE
+  istep=kstep
+ENDIF
 
 IF (.NOT.LDLASTRAJ .AND. .NOT. LLBACKGR) THEN
   IF(MIOTRAJMAIN(kstep)== -1) THEN
@@ -983,7 +1068,7 @@ IF (ltrajgp) THEN
     IF (LARPEGEF_TRAJBG) THEN
       CALL READ_SPEC_FROMFA(KSTEP,BCKG_SPEC(NUPTRA),LDBACKGR=LLBACKGR)
     ELSE
-      CALL READ_SPEC(CLFILE,bckg_spec(nuptra),kstep,LDBACKGR=LLBACKGR)
+      CALL READ_SPEC(trim(clfile),bckg_spec(nuptra),istep,LDBACKGR=LLBACKGR)
     ENDIF
   ELSE
     IF (.NOT.LDLASTRAJ) THEN
@@ -991,7 +1076,7 @@ IF (ltrajgp) THEN
       IF (LARPEGEF_TRAJHR) THEN
         CALL READ_SPEC_FROMFA(KSTEP,TRAJ_SPEC(MSTART),LDBACKGR=LLBACKGR)
       ELSE
-        CALL READ_SPEC(CLFILE,traj_spec(mstart),kstep,LDBACKGR=LLBACKGR)
+        CALL READ_SPEC(trim(clfile),traj_spec(mstart),istep,LDBACKGR=LLBACKGR)
       ENDIF
   
       IF(kstep == MSTART) THEN
@@ -1072,17 +1157,35 @@ IF (ltrajgp) THEN
     ! Convert both grid point and spectral trajectory temperature to Tv if LSPRT=.t.
     ! Ignore CLWC and CIWC effects
     IF (.NOT.LREADGPTRAJ) THEN
-      ZQ(:,:,:)=ZGFL(:,:,YQ%MP,:)
+      CALL GSTATS(1059,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,NGPBLKS
+        ZQ(:,:,J)=ZGFL(:,:,YQ%MP,J)
+      ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1059,1)
     ELSE
       ! Humidity is read in from file in the call to the READ_TRAJ_GRID routine.
       ! This is done just before the call to this routine (READ_TRAJ_SPEC)
       IF (LLBACKGR) THEN
-        ZQ(:,:,:)=BCKG_GFL(:,:,YQ%MP,:)
+        CALL GSTATS(1059,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+        DO J=1,NGPBLKS
+          ZQ(:,:,J)=BCKG_GFL(:,:,YQ%MP,J)
+        ENDDO
+!$OMP END PARALLEL DO
+        CALL GSTATS(1059,1)
       ELSE
-        ZQ(:,:,:)=TRAJ_GFL(:,:,YQ%MP,:,KSTEP)
+        CALL GSTATS(1059,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+        DO J=1,NGPBLKS
+          ZQ(:,:,J)=TRAJ_GFL(:,:,YQ%MP,J,KSTEP)
+        ENDDO
+!$OMP END PARALLEL DO
+        CALL GSTATS(1059,1)
       ENDIF
     ENDIF
-
+    CALL GSTATS(1057,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) &
 !$OMP&PRIVATE(JKGLO,IST,IEND,JLEV,JL,IBL,ZR)
     DO JKGLO=1,NGPTOT,NPROMA
@@ -1099,6 +1202,7 @@ IF (ltrajgp) THEN
       ENDDO
     ENDDO
 !$OMP END PARALLEL DO
+    CALL GSTATS(1057,1)
     ! Replace T by Tv in traj_buf and traj_spec
     CALL DIR_TRANS(PSPSCALAR=traj_buf(:,:,3),KVSETSC=NBSETLEV,KPROMA=NPROMA,&
      &      PGP=ZGMV(:,:,YT5%MT,:))
@@ -1110,6 +1214,7 @@ IF (ltrajgp) THEN
     ENDIF
   ENDIF
 
+  CALL GSTATS(1058,0)
 !This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
 ! If LSPRT TRAJ_GMV contains virtual temperature
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL)
@@ -1135,6 +1240,7 @@ IF (ltrajgp) THEN
     ENDIF
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1058,1)
 
   DEALLOCATE(TRAJ_BUF)
   IF (LPRTTRAJ) THEN
@@ -1154,7 +1260,7 @@ ELSE
       ! ky: not yet validated.
       CALL READ_SPEC_FROMFA(KSTEP,BCKG_SPEC(NUPTRA),LDBACKGR=LLBACKGR)
     ELSE
-      CALL READ_SPEC(CLFILE,BCKG_SPEC(nuptra),KSTEP,LDBACKGR=LLBACKGR)
+      CALL READ_SPEC(trim(clfile),BCKG_SPEC(nuptra),iSTEP,LDBACKGR=LLBACKGR)
     ENDIF
     IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJ_SPEC BACKGROUND SPEC nuptra=',nuptra
   ELSE
@@ -1162,7 +1268,7 @@ ELSE
     IF (LARPEGEF_TRAJHR) THEN
       CALL READ_SPEC_FROMFA(KSTEP,TRAJ_SPEC(KSTEP),LDBACKGR=LLBACKGR)
     ELSE
-      CALL READ_SPEC(CLFILE,TRAJ_SPEC(KSTEP),KSTEP,LDBACKGR=LLBACKGR)
+      CALL READ_SPEC(trim(clfile),TRAJ_SPEC(KSTEP),iSTEP,LDBACKGR=LLBACKGR)
     ENDIF
     IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJ_SPEC SPEC kstep=',kstep
   ENDIF

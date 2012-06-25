@@ -5,6 +5,7 @@ SUBROUTINE VDFMAINSTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
  & PTSKM1M5,PTSAM1M5,PWSAM1M5, &
  & PSSRFL5,PSLRFL5 ,PEMIS5 ,&
  & PTSNOW5, PTICE5,&
+ ! & PHLICE5, PTLICE5, PTLWML5, &  !lake passive
  & PSST   ,KSOTY  , PFRTI ,PALBTI5 ,PWLMX5 ,&
  & PCHAR ,PTSKRAD5, PCFLX5,&
  ! OUTPUT (TRAJECTORY)           
@@ -51,6 +52,7 @@ SUBROUTINE VDFMAINSTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !     P. Lopez                            13/02/2006 (Added tracer diffusion)
 !     G. Balsamo                          15/01/2007 (Added soil type)
 !     M. Janiskova                        02/10/2007 (PBL height computation)
+!     G. Balsamo                          20/10/2008 (Added lake tile)
 
 ! --------------------
 
@@ -142,6 +144,9 @@ SUBROUTINE VDFMAINSTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !  PEMIS5      ---           MODEL SURFACE LONGWAVE EMISSIVITY         
 !  PTSNOW5     ---           SNOW TEMPERATURE                          K
 !  PTICE5      ---           ICE TEMPERATURE (TOP SLAB)                K
+!  PHLICE5     ---           LAKE ICE THICKNESS                        m
+!  PTLICE5     ---           LAKE ICE TEMPERATURE                      K
+!  PTLWML5     ---           LAKE MIXED LAYER TEMPERATURE              K
 !  PSST        ---           (OPEN) SEA SURFACE TEMPERATURE            K
 !  PFRTI       ---           TILE FRACTIONS                            (0-1)
 !                            1: WATER         5: SNOW ON LOW-VEG+BARE-SOIL
@@ -261,6 +266,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL5(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE5(KLON) 
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE5(KLON) !lake passive
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE5(KLON) !lake passive
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML5(KLON) !lake passive
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI5(KLON,KTILES) 
@@ -545,6 +553,7 @@ CALL VDFDIFMSTL (KIDIA, KFDIA, KLON, KLEV, ITOP,&
 CALL VDFDIFHSTL(KIDIA,KFDIA,KLON,KLEV,ITOP,KTILES,&
  & ZTMST  ,&
  & PFRTI  ,ZSSRFLTI5 ,PSLRFL5 ,PEMIS5  ,ZPEVAPSNW5,&
+! & PHLICE5  ,PTLICE5 ,PTLWML5 ,& !lake passive
  & ZCPTGZ5,PTM15     ,PQM15   ,PAPHM15 ,&
  & ZCFH5  ,ZCFHTI5   ,ZCFQTI5 ,&
  & ZTDIF5 ,ZQDIF5    ,ZCPTSTI5,ZQSTI5  ,ZCAIRTI5  ,ZCSATTI5,&

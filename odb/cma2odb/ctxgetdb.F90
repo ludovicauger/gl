@@ -4,7 +4,7 @@
 !-- Turn off DEBUG(UNDEF)-action, even if supplied via -Dux flag
 !   To have any effect one must compile with -Ao on VPP
 !OPTIONS NODEBUG
-SUBROUTINE ctxgetdb(khandle, kctxid, &
+SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
  & LDexecv, kexecv, &
  & kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
  & khdr_min, khdr_max, kall, kpes, &
@@ -41,6 +41,7 @@ INTERFACE
 #include "addviewdb.h"
 END INTERFACE
 
+character(len=*), intent(in)  :: cdhook ! trim()'med
 INTEGER(KIND=JPIM), intent(in)  :: kexecv
 logical  , intent(in)  :: LDexecv(kexecv)
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
@@ -76,12 +77,13 @@ INTEGER(KIND=JPIB), external :: loc_addr
 #endif
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
       
 9    FORMAT(1X,'ARRAY   ',A10,' addr=0x',z16.16,' ALLOCATED ',8I10)
 10   FORMAT(1X,'POINTER ',A10,' addr=0x',z16.16,' ALLOCATED ',8I10)
 
-IF (LHOOK) CALL DR_HOOK('CTXGETDB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(cdhook,0,ZHOOK_HANDLE)
 kretcode = 0
 LLcreate_mbodyjobs = .FALSE.
 
@@ -176,17 +178,10 @@ if (.not.ctx(kctxid,it)%activated) then
   else
     cldbname = '<unknown>'
   endif
-  if (NACTIVEDB >= 1 .and. NACTIVEDB <= JPMAXSIMDB) then
-    cldbname = COPENDB(NACTIVEDB)
-  else
-    cldbname = '<unknown>'
-  endif
   do j=1,imaxview
     if (ctx(kctxid,it)%view(j)%execute) then
-!$    CALL OML_SET_LOCK
       CALL addviewdb(cldbname, ctx(kctxid,it)%view(j)%name, &
-           & ctx(kctxid,it)%view(j)%addview_abort, .FALSE., iret)
-!$    CALL OML_UNSET_LOCK
+           & ctx(kctxid,it)%view(j)%addview_abort, .FALSE., it, iret)
       ctx(kctxid,it)%view(j)%handle = iret
       CALL update_timestamp(JP_TSTAMP_ADDVIEW)
       if (iret < 0) then ! Due to fault tolerant ODB_addview()
@@ -510,9 +505,15 @@ do j=1,inumview
       if (LLP) call flush(IU)
 #endif
       CALL dget('dget() ROBSU', ROBSU, NROWS_ROBSU, NCOLS_ROBSU)
-    case default ! A "nutcase"
-      CALL abortdb('CTXGETDB', 'Invalid case to execute', icase)
-      goto 9999
+
+    case default ! Maybe a ROBAUX-case or some "nutcase" :-)
+      if (icase >= JPCASE_ROBAUX(1) .and. icase <= JPCASE_ROBAUX(JPMAX_AUX_CASES)) then
+        CALL dget_robaux
+      else
+        CALL abortdb('CTXGETDB', 'Invalid case to execute', icase)
+        goto 9999
+      endif
+
     end select
     if (.not.ctx(kctxid,it)%view(j)%putdb) CALL kancel()
     ctx(kctxid,it)%view(j)%processed = .TRUE.
@@ -671,7 +672,7 @@ endif
 9999 continue
 
 if (LLP) call flush(IU)
-IF (LHOOK) CALL DR_HOOK('CTXGETDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(cdhook,1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -683,7 +684,7 @@ INTEGER(KIND=JPIM), intent(out)    :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DGET',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DGET>'//cdhook,0,ZHOOK_HANDLE)
 NROWS_array = ctx(kctxid,it)%view(j)%nrows
 NCOLS_array = ctx(kctxid,it)%view(j)%ncols
 iret = ODB_get(khandle, &
@@ -726,27 +727,27 @@ if (NROWS_array > 0) then
   enddo
   if (LLabort) CALL abortdb('CTXGETDB:dget()', 'Invalid floating point number(s) detected', -1)
 endif
-IF (LHOOK) CALL DR_HOOK('DGET',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DGET>'//cdhook,1,ZHOOK_HANDLE)
 END SUBROUTINE dget
 
 SUBROUTINE check_colget()
 implicit none
 INTEGER(KIND=JPIM) :: incols
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CHECK_COLGET',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_COLGET>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colget)) then
   incols = ctx(kctxid,it)%view(j)%ncols
   allocate(ctx(kctxid,it)%view(j)%colget(1:incols))
   ctx(kctxid,it)%view(j)%colget(:) = .TRUE.
 endif
-IF (LHOOK) CALL DR_HOOK('CHECK_COLGET',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_COLGET>'//cdhook,1,ZHOOK_HANDLE)
 END SUBROUTINE check_colget
 
 SUBROUTINE check_colput()
 implicit none
 INTEGER(KIND=JPIM) :: jj, kk, incols
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CHECK_COLPUT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_COLPUT>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colput)) then
   incols = ctx(kctxid,it)%view(j)%ncols
   allocate(ctx(kctxid,it)%view(j)%colput(1:incols))
@@ -776,7 +777,7 @@ if (.not.associated(ctx(kctxid,it)%view(j)%colput)) then
     ctx(kctxid,it)%view(j)%putdb = .FALSE.
   endif
 endif
-IF (LHOOK) CALL DR_HOOK('CHECK_COLPUT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_COLPUT>'//cdhook,1,ZHOOK_HANDLE)
 END SUBROUTINE check_colput
 
 SUBROUTINE update_timestamp(k)
@@ -796,7 +797,7 @@ SUBROUTINE kolnames()
 implicit none
 INTEGER(KIND=JPIM) :: iirows, iicols, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('KOLNAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('KOLNAMES>'//cdhook,0,ZHOOK_HANDLE)
 if (.not.associated(ctx(kctxid,it)%view(j)%colnames)) then
   iret = ODB_getsize(khandle, &
    & ctx(kctxid,it)%view(j)%name, &
@@ -812,7 +813,7 @@ if (.not.associated(ctx(kctxid,it)%view(j)%colnames)) then
      & ctx(kctxid,it)%view(j)%mdbnames(jj), iret) 
     if (iret < 0) then
       ctx(kctxid,it)%view(j)%mdbnames(jj) = 'MDBxxxxx'
-      ctx(kctxid,it)%view(j)%mdbaddr(jj) = 0 ! Null-address => will cause SIGSEGV
+      ctx(kctxid,it)%view(j)%mdbaddr(jj) = 0 ! Null-address => used to cause SIGSEGV ...
     else
       CALL cmdb_addr(ctx(kctxid,it)%view(j)%colnames(jj),&
        & ctx(kctxid,it)%view(j)%mdbaddr(jj), it, iret) ! Now ready for cmdb_vecset()
@@ -821,7 +822,33 @@ if (.not.associated(ctx(kctxid,it)%view(j)%colnames)) then
 endif
 CALL check_colget()
 CALL check_colput()
-IF (LHOOK) CALL DR_HOOK('KOLNAMES',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('KOLNAMES>'//cdhook,1,ZHOOK_HANDLE)
 END SUBROUTINE kolnames
+
+SUBROUTINE dget_robaux
+implicit none
+CHARACTER(LEN=1), parameter :: CLnumba(JPMAX_AUX_CASES) = (/'1','2','3','4','5'/)
+INTEGER(KIND=JPIM) :: iicase
+
+8    FORMAT(1X,'ARRAY   ',A,I10,') addr=0x',z16.16,' ALLOCATED ',8I10)
+iicase = icase - JPCASE_ROBAUX(1) + 1
+if (associated(ROBAUX(iicase))) then
+   deallocate(ROBAUX(iicase))
+   nullify(ROBAUX(iicase))
+endif
+allocate(ROBAUX(iicase)(irows,0:icols+ighost))
+#ifndef SGI
+IF(LLP)WRITE(IU,8) 'ROBAUX',iicase, &
+     & loc_addr(ROBAUX(iicase)), &
+     & SIZE(ROBAUX(iicase)),SHAPE(ROBAUX(iicase))
+if (LLP) call flush(IU)
+#endif
+CALL dget('dget() ROBAUX('//CLnumba(iicase)//')', &
+     & ROBAUX(iicase), &
+     & NROWS_ROBAUX(iicase), &
+     & NCOLS_ROBAUX(iicase))
+END SUBROUTINE dget_robaux
+
+
 
 END SUBROUTINE ctxgetdb

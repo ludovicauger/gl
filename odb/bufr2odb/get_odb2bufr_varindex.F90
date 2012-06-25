@@ -146,6 +146,7 @@ bodyname(17)='fg_depar@body'
 bodyname(18)='fg_check_1@body'
 bodyname(19)='fg_check_2@body'
 bodyname(20)='biascorr@body'
+bodyname(21)='nlayer@body'
 
 rc = ODB_varindex(h, 'fb_getbody', bodyname(1:bodylen), bodyidx(1:bodylen))
 
@@ -169,6 +170,7 @@ j_fg_depar   =bodyidx(17)
 j_fg_check_1 =bodyidx(18)
 j_fg_check_2 =bodyidx(19)
 j_biascorr   =bodyidx(20)
+j_nlayer     =bodyidx(21)
 
 
 !-- Get ODBtable components for errstat

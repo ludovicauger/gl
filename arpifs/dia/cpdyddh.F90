@@ -169,7 +169,7 @@ SUBROUTINE CPDYDDH (&
 !     In most parts of the code (pressure depths for example) this is the
 !     integrated-mass coordinate "presim" which appears instead of "prehyd"
 !     (for example PDELP contains "delta presim" instead of "delta prehyd")
-!     We recall that "d(presim)/d(prehyd)=r**2/a**2"
+!     We recall that "d(presim)/d(prehyd)=(r**2/a**2)*(G/g)"
 !     The modified code is significantly different from the LVERCOR=T code.
 !     For the time being metric terms (r/a) have not been properly taken into
 !     account in terms other than Coriolis term.
@@ -355,6 +355,7 @@ SUBROUTINE CPDYDDH (&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   17-09-08   O. Riviere New data flux for diag. if LFLEXDIA=.TRUE.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

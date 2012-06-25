@@ -75,6 +75,7 @@ VIEWS=\
 	black_robody_9 \
 	black_rtovs \
 	black_satob \
+	black_scatt \
 	date_time \
 	ddrdata \
 	decis_robhdr_1 \

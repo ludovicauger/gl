@@ -92,7 +92,7 @@ SUBROUTINE ACMIXELEN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KMLTYPE,&
 !        Original version 20-Sep-2007
 !        F. Vana 26-Mar-2008: consistency with eTKE + more options
 !        F. Vana 21-Jan-2009: phased with CY35T1
-!
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -321,7 +321,7 @@ ENDIF ! KMLTYPE = 1,2
 
 !---------------------------------------------------------------------
 ! 2. Computation of the sqrt(e)/N type mixing length
-!
+
 IF (KMLTYPE > 2) THEN
 
 DO JLEV = KTDIA,KLEV

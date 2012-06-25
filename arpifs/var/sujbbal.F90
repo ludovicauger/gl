@@ -47,6 +47,7 @@ USE MPL_MODULE
 !     98-01-15 M.Hamrud : changed some reading for efficiency
 !     97-11-13 J-N Thepaut IFLEV initialization
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     09-02-10 E.Holm     : zero ozone balance on input
 !     ------------------------------------------------------------------
 #endif
 
@@ -134,7 +135,9 @@ IF(CDJBTYPE=='STABAL96')THEN
     CALL GSTATS(1706,1)
   ENDIF
 !                          Broadcast dimensions if necessary
+  CALL GSTATS(637,0)
   CALL MPL_BROADCAST(INMAXF,MTAGFCE+202,IOMASTER,CDSTRING='SUJBBAL:')
+  CALL GSTATS(637,1)
   ISPECF=(INMAXF+1)*(INMAXF+2)
 
 !         4.2 Allocate input arrays
@@ -263,7 +266,7 @@ IF(CDJBTYPE=='STABAL96')THEN
         IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
         DO JK=1,NFLEVG
           DO JJ=1,NFLEVG
-            ZSO3(JJ,JK,JN)=ZWK1(JK,JJ)
+            ZSO3(JJ,JK,JN)=0.0_JPRB*ZWK1(JK,JJ)
           ENDDO
         ENDDO
       ENDDO

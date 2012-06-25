@@ -39,5 +39,6 @@ Subroutine rttov_writecoef  (&
   Logical, Optional, Intent (in) :: clouds
   Logical, Optional, Intent (in) :: lbinary      ! if binary file wanted
   Integer(Kind=jpim),            Intent (out) :: errorstatus  ! return code
+  Logical :: section_present
 End Subroutine
 End Interface

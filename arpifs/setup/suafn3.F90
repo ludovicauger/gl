@@ -74,40 +74,44 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
 !      G. Balsamo  20070115 Soil type
 !        Y. Seity    : 07-03-06 Add Graupel and Hail
+!      P. Lopez      : 22-10-2008 Added ducting diagnostic fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S
+USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S, YGRG, YTRAC
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
  & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,LFPOS
 USE YOMAFN
-USE YOMCOSJO , ONLY : CVAR_GHG, CVAR_GRG, CVAR_TRAC
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: J,JVAR, IERR, ISIZE, ILIMIT
 
 CHARACTER(LEN=25) :: CLTEXT
-CHARACTER(LEN=34) :: CLGHG, CLGRG, CLTRAC
+CHARACTER(LEN=34) :: CLTEXU
 CHARACTER(LEN=12) :: CLVARN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LL_LRCH4, LL_CH4S
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1. Print out descriptors
 !           ---------------------
-
-IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
 
 LL_LRCH4=YLRCH4%LACTIVE
 LL_CH4S=YCH4S%LACTIVE
@@ -134,8 +138,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Divergence...............','TFP_DIV ',TFP_DIV )
   CALL PRINT_TFP('Velocity potential.......','TFP_PSI ',TFP_PSI )
   CALL PRINT_TFP('Stream function..........','TFP_KHI ',TFP_KHI )
-  CALL PRINT_TFP('Atmospheric liquid water.','TFP_W   ',TFP_W   )
-  CALL PRINT_TFP('Atmospheric solid water..','TFP_S   ',TFP_S   )
+  CALL PRINT_TFP('Atmospheric liquid water.','TFP_L   ',TFP_L   )
+  CALL PRINT_TFP('Atmospheric solid water..','TFP_I   ',TFP_I   )
   CALL PRINT_TFP('Atmospheric snow.........','TFP_SN  ',TFP_SN  )
   CALL PRINT_TFP('Atmospheric rain.........','TFP_RR  ',TFP_RR  )
   CALL PRINT_TFP('Atmospheric graupel......','TFP_GR  ',TFP_GR  )
@@ -442,8 +446,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
   DO JVAR=1,JPOSGRG
-    CLGRG='SURFACE FLUX '//CVAR_GRG(JVAR)//'..................'
-    CALL PRINT_GFP(CLGRG,'GFP_GRGFLX',GFP_GRGFLX(JVAR) )
+    WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Surf flux of GRG var nr ',JVAR,'........'
+    CALL PRINT_GFP(CLTEXU,'GFP_GRGFLX',GFP_GRGFLX(JVAR) )
+  ENDDO
+  DO JVAR=1,JPOSTRAC
+    WRITE(CLTEXU,FMT='(A25,I2.2,A7)') 'Surf flux of TRAC var nr ',JVAR,'.......'
+    CALL PRINT_GFP(CLTEXU,'GFP_TRACFLX',GFP_TRACFLX(JVAR) )
   ENDDO
 !-- 
   CALL PRINT_GFP('ANGLE.SUB.SOROG ..................','GFP_ANOR ',GFP_ANOR )
@@ -502,6 +510,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
   CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
   CALL PRINT_GFP('SEA SURF. TEMP. ..................','GFP_SST  ',GFP_SST  )
+  CALL PRINT_GFP('OCEAN U-CURRENT ..................','GFP_UCUR ',GFP_UCUR )
+  CALL PRINT_GFP('OCEAN V-CURRENT ..................','GFP_VCUR ',GFP_VCUR )
   CALL PRINT_GFP('LEV1TEMPERATURE ..................','GFP_STL1 ',GFP_STL1 )
   CALL PRINT_GFP('LEV2TEMPERATURE ..................','GFP_STL2 ',GFP_STL2 )
   CALL PRINT_GFP('LEV3TEMPERATURE ..................','GFP_STL3 ',GFP_STL3 )
@@ -517,16 +527,16 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('TOTAL.CC        ..................','GFP_TCC  ',GFP_TCC  )
   CALL PRINT_GFP('TOT.COL.OZON    ..................','GFP_TCO3 ',GFP_TCO3 )
   DO JVAR=1,JPOSGHG
-    CLGHG='TOT.COL.GHG  '//CVAR_GHG(JVAR)//'..................'
-    CALL PRINT_GFP(CLGHG,'GFP_TCGHG',GFP_TCGHG(JVAR) )
+    WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column GHG var nr ',JVAR,'........'
+    CALL PRINT_GFP(CLTEXU,'GFP_TCGHG',GFP_TCGHG(JVAR) )
   ENDDO
   DO JVAR=1,JPOSTRAC
-    CLTRAC='TOT.COL.TRAC  '//CVAR_TRAC(JVAR)//'..................'
-    CALL PRINT_GFP(CLTRAC,'GFP_TCTRAC',GFP_TCTRAC(JVAR) )
+    WRITE(CLTEXU,FMT='(A25,I2.2,A7)') 'Total column TRAC var nr ',JVAR,'.......'
+    CALL PRINT_GFP(CLTEXU,'GFP_TCTRAC',GFP_TCTRAC(JVAR) )
   ENDDO
   DO JVAR=1,JPOSGRG
-    CLGRG='TOT.COL.GRG  '//CVAR_GRG(JVAR)//'..................'
-    CALL PRINT_GFP(CLGRG,'GFP_TCGRG',GFP_TCGRG(JVAR) )
+    WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column GRG var nr ',JVAR,'........'
+    CALL PRINT_GFP(CLTEXU,'GFP_TCGRG',GFP_TCGRG(JVAR) )
   ENDDO
   CALL PRINT_GFP('TOT.COL.WATER   ..................','GFP_TCW  ',GFP_TCW  )
   CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
@@ -659,6 +669,11 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Increment to mini rel. moisture...','GFP_INCHN',GFP_INCHN)
   CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
   CALL PRINT_GFP('Thetaprimwprim surface flux.......','GFP_XTHW',GFP_XTHW)
+  CALL PRINT_GFP('Min. Refractivity Gradient in TPL.','GFP_DNDZN',GFP_DNDZN)
+  CALL PRINT_GFP('Mean Refractivity Gradient in TPL.','GFP_DNDZA',GFP_DNDZA)
+  CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )
+  CALL PRINT_GFP('Trapping Layer Base Height........','GFP_TPLB ',GFP_TPLB )
+  CALL PRINT_GFP('Trapping Layer Top Height.........','GFP_TPLT ',GFP_TPLT )
 ENDIF
 
 !*       2. Control duplicated names/gribcodes
@@ -745,6 +760,7 @@ IF (IERR /= 0 .AND. LFPOS) THEN
   CALL ABOR1('SUAFN3 : ABOR1 CALLED')
 ENDIF
 
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUAFN3',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------

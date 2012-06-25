@@ -62,13 +62,15 @@ module AMD_DataStructure
   !                             caused by a misunderstanding on L1B side
   !      25-Feb-2008 D. Tan     New Ref_Doc and Proc_Center
   !      25-Feb-2008 J. de Kloe merged in a comment
+  !      23-Jul-2008 D. Tan     New optional arguments in Handle_AMDHeaders
+  !      14-Aug-2008 Tan/Poli   Optional arg for init_amd_brc_datastructure
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, &
                          Fill_FH_items, systemstr_LOCAL_MET_INST, &
-                         file_type_AMD
+                         file_type_AMD, maxlen_System
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Fill_MPH_items, &
                                Fill_L2B_MPH_From_L1B_MPH, &
@@ -78,7 +80,8 @@ module AMD_DataStructure
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
                          Fill_L2B_AMD_SPH_items, &
                          Delete_L2B_AMD_SPH, Print_L2B_AMD_SPH, &
-                         GetByteSize_AMD_SPH_KVT
+                         GetByteSize_AMD_SPH_KVT, &
+                         maxlen_ref_nwp_suite
   USE AMD_Met_MDS, only: AMD_Met_MDS_type, Init_AMD_Met_MDS, &
                          Delete_AMD_Met_MDS, Print_AMD_Met_MDS, &
                          GetByteSize_AMD_Met_MDS
@@ -176,19 +179,28 @@ contains
   end subroutine Init_AMD_HDR_DataStructure
     !  #]
   subroutine Init_AMD_BRC_DataStructure(AMD, N_model_levels, &
-                                    error_flag)
+                                    error_flag, Do_Init_with_N_model_levels)
     !  #[
 
     TYPE(AMD_BRC_DataType), intent(out) :: AMD ! output
 
     integer, intent(in)  :: N_model_levels ! input
     integer, intent(out) :: error_flag     ! output
+    logical, intent(in), optional  :: Do_Init_with_N_model_levels ! input
 
     ! local variable
     integer :: AllocStatus
+    integer :: N_model_levels_init
 
     ! init
     error_flag = no_error
+
+    N_model_levels_init = 0 ! Default
+    if (present(Do_Init_with_N_model_levels)) then
+       if (Do_Init_with_N_model_levels) then
+          N_model_levels_init = N_model_levels
+       end if
+    end if
 
     !------------------------------------------------
     ! allocate and init the binary dataset structures
@@ -242,7 +254,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, 0, error_flag)
+       call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, N_model_levels_init, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Met_MDS_off_nadir)
@@ -259,7 +271,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, 0, error_flag)
+       call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, N_model_levels_init, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Met_MDS_nadir)
@@ -452,7 +464,9 @@ contains
              Num_Records_in_DS1, Num_Records_in_DS2, &
              Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
              Num_Computed_Locations, &
-             L1B_Headers, switch_init, switch_update)
+             L1B_Headers, switch_init, switch_update, &
+             ForceDateTimeStart, ForceDateTimeStop,   &
+             ForceRef_NWP_Suite_txt, ForceSystemString )
   !  #[
 
   !  07-02-2005  P. Poli    Original code. This routine fills in the FH, MPH,
@@ -475,6 +489,10 @@ contains
   type(L1B_HDR_DataType),optional,intent(in):: L1B_Headers
   logical,           optional,intent(in)   :: switch_init
   logical,           optional,intent(in)   :: switch_update
+  TYPE(DateTimeType), optional,intent(in)  :: ForceDateTimeStart ! struct(YYYY,MM,DD)
+  TYPE(DateTimeType), optional,intent(in)  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
+  character(len=maxlen_Ref_NWP_Suite), optional,intent(in) :: ForceRef_NWP_Suite_txt
+  character(len=maxlen_System),        optional,intent(in) :: ForceSystemString
 
   ! local variables
   TYPE(DateTimeType) :: datetime_0    ! struct(YYYY,MM,DD)
@@ -491,7 +509,7 @@ contains
   character(len=256) :: file_description, notes, file_class, file_type
   character(len=256) :: creator, creator_version
   integer            :: file_version=1
-  character(len=*), parameter :: system=systemstr_LOCAL_MET_INST
+  character(len=maxlen_System)   :: system
 
   ! used to fill the MPH
   character(len=maxlen_Product)      :: product
@@ -507,6 +525,7 @@ contains
 
   ! used to fill the SPH
   character(len=256) :: text
+  character(len=maxlen_Ref_NWP_Suite) :: Ref_NWP_Suite_txt
   integer(IntAl)     :: Num_Records_in_DS1_old, Num_Records_in_DS2_old, &
                         Num_Avail_L1B_Obs_old, Num_Missing_L1B_Obs_old, &
                         Num_Computed_Locations_old, &
@@ -532,6 +551,12 @@ contains
 
   ! date used as example
   call SetDateTime(datetime_0,2004,12,01,00,00,00.0_r8_)
+
+  ! Default text for Ref_NWP_Suite
+  Ref_NWP_Suite_txt = "CY31R1_hlosdir_reint"
+
+  ! Default text for System
+  system=systemstr_LOCAL_MET_INST
 
   !*** set the Fixed Header ***
   IF (do_init) THEN
@@ -568,6 +593,16 @@ contains
      file_type        = file_type_AMD
      creator          = software_ProcName
      creator_version  = software_version_L2BP
+
+     ! Check for overrides of above default settings
+     ! Check for optional arguments ForceDateTimeStart and ForceDateTimeStop
+     IF (present(ForceDateTimeStart)) DateTimeStart = ForceDateTimeStart
+     IF (present(ForceDateTimeStop )) DateTimeStop  = ForceDateTimeStop
+     IF (present(ForceRef_NWP_Suite_txt)) &
+                      Ref_NWP_Suite_txt = ForceRef_NWP_Suite_txt
+     IF (present(ForceSystemString)) &
+                      system = ForceSystemString
+
      call Fill_FH_items(AMD_Header%FH, &
           file_description, notes, file_class, file_type, &
           DateTimeStart, DateTimeStop, file_version, &
@@ -635,7 +670,7 @@ contains
      call Fill_L2B_AMD_SPH_items(AMD_Header%SPH, &
              error_flag, &
              SPH_Descriptor="AEOLUS_AMD_SPECIFIC_HEADER", &
-             Ref_NWP_Suite="CY31R1_hlosdir_reint", &
+             Ref_NWP_Suite=Ref_NWP_Suite_txt, &
              Fcst_Initial_Time=DateTimeStart, &
              Model_Timestep=982_IntAl, Model_Grid_Type="GF", &
              Model_Resol_Par1=358_IntAs, Model_Resol_Par2=24_IntAs, &

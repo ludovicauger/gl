@@ -50,6 +50,7 @@ SUBROUTINE SUOBS
 !     C. Payan   13/04/2007 : LMKCMARPL becomes a 2D array
 !     R. El Khatib 31-Aug-2007 : initialize NVCGLPC
 !     K. Scipal  10/04/2008 : Introduce call to ASCATSM_CDFPAR to set up ASCAT soil moisture obs.
+!     Tan/Poli   20080812   : Introduce call to SUAEOLUS
 
 !     ------------------------------------------------------------------
 
@@ -62,7 +63,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL
+USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL, LAEOLUSL2BP
 USE YOMVCGL  , ONLY : NVCGLPC
 USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
  & NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
@@ -75,7 +76,7 @@ USE YOMMKODB , ONLY : LSCATINT ,L_SCAT_BIASSIG ,NBIASCOR &
  & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS, LASCATSM
 USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE , ONLY : MPL_END
-USE OML_MOD
+USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK
 USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
 IMPLICIT NONE
 
@@ -109,6 +110,7 @@ END INTERFACE
 #include "readoba.intfb.h"
 #include "reini.intfb.h"
 #include "setcom.intfb.h"
+#include "suaeolus.intfb.h"
 #include "suamv.intfb.h"
 #include "suanct.intfb.h"
 #include "su_errors.intfb.h"
@@ -134,6 +136,7 @@ END INTERFACE
 !*       1.0  set-up analysis constants
 
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
+CALL GSTATS(1880,0)
 CALL SUANCT
 
 !*       1.1   define run
@@ -181,35 +184,29 @@ LLMKCMARPL=ANY(LMKCMARPL)
 WRITE(NULOUT,'('' SUOBS; INITIALIZE ANY(LMKCMARPL): '',L1,1X,&
               &'',LSCATINT: '',L1,'', L_SCAT_BIASSIG: '',L1,'', NBIASCOR: '',I1)') &
               & LLMKCMARPL,LSCATINT,L_SCAT_BIASSIG,NBIASCOR
-CALL FLUSH(NULOUT)
 IF(ANY(LMKCMARPL))  THEN
   WRITE(NULOUT,'(''        OBS ERRORS '')')
-  CALL FLUSH(NULOUT)
   CALL SU_ERRORS
   IF(LSCATINT)    THEN
     WRITE(NULOUT,'(''        SCAT PROCESSING '')')
-    CALL FLUSH(NULOUT)
     CALL INIERSCA(NBIASCOR)
     !*        1.4.1 before getting into the ODB, read parameters for the ASCAT soil moisture transformation
     IF (LASCATSM) CALL ascatsm_cdfpar
   ENDIF
   WRITE(NULOUT,'(''        SSMI PROCESSING '')')
-  CALL FLUSH(NULOUT)
   CALL INISSMIP
 ENDIF
 
 !*       1.5      PRINT RUN DESCRIPTION
 
 WRITE(NULOUT,'(''        PRINT RUN DESCRIPTION '')')
-CALL FLUSH(NULOUT)
 CALL PREAMB
-
+CALL GSTATS(1880,1)
 !     ------------------------------------------------------------------
 !*       2.       GET OBSERVATIONS INTO MEMORY
 !                 ----------------------------
 
 WRITE(NULOUT,'(''        GET OBSERVATIONS INTO MEMORY '')')
-CALL FLUSH(NULOUT)
 IF (LECFIO) THEN
 !  IF(LSCREEN .AND. LSRERUN) THEN
 !    CALL REINI
@@ -223,16 +220,14 @@ IF (LECFIO) THEN
 
   IF(LSCREEN) THEN
     WRITE(NULOUT,'('' ** SCREENING RUN '')')
-    CALL FLUSH(NULOUT)
 
 !*          2.1.1    RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 
     IF(LSRERUN) THEN
       IF(.NOT.L_SCREEN_CALL) THEN
         IF(.NOT.L_SPLIT_SCREEN) THEN
-      WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
-      CALL FLUSH(NULOUT)
-      CALL REINI
+          WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
+          CALL REINI
         ENDIF
       ENDIF
 
@@ -246,16 +241,17 @@ IF (LECFIO) THEN
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
-        CALL FLUSH(NULOUT)
 
 !*          2.1.2.1 GET RS T BIAS CORRECTION COEFFICIENTS IF they are
 !                   in ODB type db
 
         IF(LRSTBIAS_ODB) THEN
+          CALL GSTATS(1709,0)
           CALL GET_RS_T_BIAS
           IF(L_NEW_T_BIAS.OR.L_NEW_RH_BIAS) THEN
             CALL GET_NEW_RS_TRH_BIAS
           ENDIF
+          CALL GSTATS(1709,1)
         ENDIF
         
         IF (LRPLSWAPOUT) THEN
@@ -311,13 +307,11 @@ IF (LECFIO) THEN
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time  
-        CALL FLUSH(NULOUT)
 
 !*          1.3.3    SAVE MAKECMA REPLACEMENT PRODUCTS
 
         IF (LRPLSWAPOUT) THEN
           WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
-          CALL FLUSH(NULOUT)
           LSCREEN=.false. ! prevents from accidental CCMA-creation
           LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
           CALL WRITEOBA
@@ -328,14 +322,12 @@ IF (LECFIO) THEN
 
         IF (LMKCMARPLO)  THEN
           WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
-          CALL FLUSH(NULOUT)
           IF (.NOT.LRPLSWAPOUT) THEN
             LSCREEN=.false. ! prevents from accidental CCMA-creation
             LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
             CALL WRITEOBA
           ENDIF
           WRITE(NULOUT,'('' * STOP '')')
-          CALL FLUSH(NULOUT)
           CALL MPL_END()
           STOP 'MAKECMA REPLACEMENT RUN ONLY'
         ENDIF
@@ -399,8 +391,15 @@ ENDIF
 !*       2.7      Set-up for ozone bias correction
 
 CALL SUREO3
-!*      2.8       Set-up for observation error correlation
+
+!*       2.8      Set-up for observation error correlation
+
 IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
+
+!*       2.9      Set-up for Aeolus DWL HLoS
+
+IF (LAEOLUSL2BP) CALL SUAEOLUS
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBS

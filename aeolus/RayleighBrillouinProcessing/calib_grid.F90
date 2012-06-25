@@ -1,4 +1,5 @@
 PROGRAM CALIB_GRID
+  !  #[ Documentation
 
   !
   ! This program computes the frequency table used later 
@@ -28,18 +29,22 @@ PROGRAM CALIB_GRID
   !  30-Jan-2007  P. Poli    Added option to select Gauss or Tenti model as
   !                          input/output
   !  16-Jan-2008  J. de Kloe phase out integer kind i_
+  !  29-Sep-2008  J. de Kloe update to using the module rbc_table_dimensions
+  !                          and updated interfaces
   !
-  
+  !  #]
+  !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, program_abort
   USE Arraytools, only: fcalcn,farray1
   USE Interp1, only: finterp1
-  USE AeolusConstants, only: FSR,USR,df,dRR
+  USE RBC_Table_Dimensions, only: FSR,USR,df,dRR
 
   USE TentiSpectrum, only: READ_TENTISPECTRUM, READ_TRANS, WRITE_TRANSINTERP,&
                            WRITE_GRID
-
+  !  #]
+  !  #[ variables
   implicit none
 
   integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag
@@ -54,14 +59,18 @@ PROGRAM CALIB_GRID
   real(r8_) :: tab1(1), RRmin, RRmax
   
   logical :: Model_Tenti ! Switch to select Tenti or Gauss model
+  logical :: standalone_version
   
 ! never used
 !  integer,dimension(:),    allocatable :: invmask
-
+  !  #]
+  !  #[ main program
   Model_Tenti = .false. ! .true. for Tenti, .false. for Gauss
                              ! TODO: accept as command line option?
-
   error_flag = no_error
+  ! a setting needed by the Buffering module, 
+  ! called by the DirectBinaryIO module
+  standalone_version = .true.
 
 !  filename_spec=''
   if(Model_Tenti) then
@@ -69,12 +78,15 @@ PROGRAM CALIB_GRID
   else
       filename_spec='GAUSS_SPECTRUM.dat'
   endif
-  call read_TentiSpectrum(nP,nT,nfr,.true.,error_flag,filename=filename_spec)
+  call read_TentiSpectrum(standalone_version, &
+                          nP,nT,nfr,.true.,error_flag,filename=filename_spec)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"read_TentiSpectrum")
   allocate(Pgrid(nP),Tgrid(nT),freqtmp(nfr),spec(nP,nT,nfr))
-  call read_TentiSpectrum(nP,nT,nfr,.false.,error_flag,Pgrid=Pgrid,&
-       Tgrid=Tgrid, freqtmp=freqtmp,spec=spec,filename=filename_spec)
+  call read_TentiSpectrum(standalone_version,&
+                          nP,nT,nfr,.false.,error_flag,Pgrid=Pgrid,&
+                          Tgrid=Tgrid, freqtmp=freqtmp, spec=spec, &
+                          filename=filename_spec)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"read_TentiSpectrum")
   !print *,'Pgrid',Pgrid
@@ -236,6 +248,6 @@ PROGRAM CALIB_GRID
   deallocate(spec2,Na,Nb,RR,RR0,Fcalib0,K,inctab,K1,onetab,fd,T1,T2,freq,ff)
   deallocate(T1isr,T2isr,fisr)
   deallocate(Na_F,Nb_F,Fint_R)
-
+  !  #]
 END PROGRAM CALIB_GRID
 

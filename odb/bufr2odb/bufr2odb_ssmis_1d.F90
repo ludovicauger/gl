@@ -781,7 +781,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
-    itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
+    itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+int(vals(i_004006))
   else
     print*,'Time not complete'
     call bexit(2)

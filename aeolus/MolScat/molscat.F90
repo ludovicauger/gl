@@ -15,7 +15,7 @@ module MolScat
   !
   !    Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !
+  !     12-Dec-2008  J. de Kloe   make all real constants 8 byte precision
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
@@ -33,7 +33,7 @@ module MolScat
   ! module parameters
 
   ! the Boltzmann constant in [J/K]
-  real(r8_), parameter :: k = kb*1.e4 ! convert from si to cgs units
+  real(r8_), parameter :: k = kb*1.e4_r8_ ! convert from si to cgs units
   ! remember: p = n.k.T 
   !   in s.i.:   in cgs:
   ! p [Pa]       [hPa]
@@ -44,12 +44,13 @@ module MolScat
   ! and in c.g.s.:
   ! k = p/nT = [hPa.cm^3/K] = [10^-4.N.m/K] = 10^-4.[J/K]
 
-  real(r8_), parameter :: n_s = 2.54743e19  ! numberdensity at standard P and T
-  real(r8_), parameter :: ns2 = n_s*n_s     ! n_s^2
-  real(r8_), parameter :: rho_n = 0.03178   ! near 306 nm
-  real(r8_), parameter :: dz = 100.         ! cm per meter
+  real(r8_), parameter :: n_s = 2.54743e19_r8_  ! numberdensity at standard P and T
+  real(r8_), parameter :: ns2 = n_s*n_s         ! n_s^2
+  real(r8_), parameter :: rho_n = 0.03178_r8_   ! near 306 nm
+  real(r8_), parameter :: dz = 100._r8_         ! cm per meter
   real(r8_), parameter :: pi3 = pi*pi*pi    ! pi^3
-  real(r8_), parameter :: factor3 = ((6.+3.*rho_n)/(6.-7.*rho_n)) ! eq 4.5
+  real(r8_), parameter :: factor3 = ( (6._r8_+3._r8_*rho_n)/&
+                                      (6._r8_-7._r8_*rho_n) ) ! eq 4.5
                                 ! = 1.05500611126177
   ! module variables
   integer, public, save :: Verbosity = VerbosityError 
@@ -74,18 +75,20 @@ contains
     lambda_cm = adm_laser_wavelength*1e2 ! laser wavelength in [cm]
 
     ! refractive index of air:       ! see eq. 4.7
-    lmt = 1./(lambda_mu*lambda_mu)
-    m_s = 1. + 1.e-8 * (5791817./(238.0185 - lmt) + 167909./( 57.362  - lmt))
+    lmt = 1._r8_/(lambda_mu*lambda_mu)
+    m_s = 1._r8_ + &
+          1.e-8_r8_ * (5791817._r8_/(238.0185_r8_ - lmt) + &
+          167909._r8_/( 57.362_r8_  - lmt))
 
-    ! brekingsindex van lucht bij 589 nm is 1.00029 volgens BINAS, tabel 18c
-    ! deze bovenstaande berekening geeft: 
-    !         1.00028569773896 voor 355 nm
-    ! of      1.00027713833779 voor 589 nm     dus dat klopt aardig
+    ! refractive index of air at 589 nm is 1.00029 according to BINAS, 
+    ! table 18c. This gives for the above calculation:
+    !         1.00028569773896 for 355 nm
+    ! or      1.00027713833779 for 589 nm     so this seems close enough
 
     l4  = lambda_cm**4                       
-    factor1 = (24.*pi3/(l4*ns2))               ! eq 4.5
-    factor2 = ((m_s*m_s-1.)**2/(m_s*m_s+2)**2) ! eq 4.5
-    sigma_z_mol = factor1*factor2*factor3      ! eq 4.5
+    factor1 = (24._r8_*pi3/(l4*ns2))               ! eq 4.5
+    factor2 = ((m_s*m_s-1._r8_)**2/(m_s*m_s+2)**2) ! eq 4.5
+    sigma_z_mol = factor1*factor2*factor3          ! eq 4.5
 
     IF (Verbosity .ge. VerbosityReport) THEN
                                             ! values for 355 nm
@@ -150,7 +153,8 @@ contains
     END IF
 
     sigma_m = calc_molecular_extinction(p,t)
-    beta_m  = 3.*sigma_m/(8.*pi)
+    beta_m  = 3._r8_*sigma_m/(8._r8_*pi)
+
   end function calc_molecular_backscatter
     !  #]
   !-----------------------------------

@@ -118,6 +118,7 @@ USE YOS_VEG   , ONLY : RVROOTSA
 !     G. Balsamo    ECMWF    08-01-2006      Include Van Genuchten Hydro.
 !     G. Balsamo    ECMWF    11-01-2006      Include sub-grid surface runoff
 !     G. Balsamo    ECMWF    03-07-2006      Add soil type
+!     E. Dutra               07-07-2008      clean number of tiles dependence 
 !     ------------------------------------------------------------------
 #endif
 
@@ -233,13 +234,9 @@ DO JTILE=1,KTILES
 ENDDO
 
 TILES: DO JTILE=1,KTILES
-  IF (JTILE == 1.OR. JTILE == 2.OR. JTILE == 5) THEN
-! no liquid evaporation contribution to soil
-    CYCLE TILES
-  ELSEIF (JTILE == 3.OR. JTILE == 8) THEN
-! no root extraction
-    CYCLE TILES
-  ELSE
+! no liquid evaporation contribution to soil from tile 1, 2, 5
+! no root extraction from tile 3 and 8
+    IF ( JTILE /= 4 .AND. JTILE /= 6 .AND. JTILE /= 7 ) CYCLE TILES 
     IF (JTILE == 4) THEN
       DO JL=KIDIA,KFDIA
         ITYP(JL)=KTVL(JL)
@@ -271,7 +268,6 @@ TILES: DO JTILE=1,KTILES
     DO JL=KIDIA,KFDIA
       ZEXT(JL,JTILE)=MAX(ZEPEXT,ZEXT(JL,JTILE))
     ENDDO
-  ENDIF
 ENDDO TILES
 
 !*          2.3 COEFFICIENTS FOR TOP LAYER

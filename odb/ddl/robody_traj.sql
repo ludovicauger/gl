@@ -28,6 +28,7 @@ CREATE VIEW robody_traj AS
          obsvalue UPDATED,             // possibly updated (twin exp)
          tbvalue,                      // r/o
          press, press_rl,              // r/o
+         varbc_ix,                     // r/o
          biascorr UPDATED,                         // possibly updated
          tcwv_fg UPDATED,             // possibly updated
          biasctrl,                 // r/o 

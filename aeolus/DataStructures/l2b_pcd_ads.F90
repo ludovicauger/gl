@@ -29,6 +29,24 @@ module L2B_PCD_ADS
   !                                (as was already done in all other datasets)
   !     24-Jul-2007 J. de Kloe     added L1B_Invalid_Num_Mie_Peaks parameter
   !     16-Jan-2008 J. de Kloe     phase out integer kind i_ 
+  !     29-May-2008 J. de Kloe     changed all print routines to point to the
+  !                                asciiwrite routines
+  !     29-May-2008 J. de Kloe     defined a first flag in the 
+  !                                Obs_Mie_Bin_QC_Type data structure to store 
+  !                                whether warmup pulses where used or not,
+  !                                updated the AsciiWrite_Obs_Mie_Bin_QC
+  !                                accordingly, and added little routines
+  !                                SetFlags_Obs_Mie_Bin_QC to fill and
+  !                                GetFlag_Obs_Mie_Bin_QC to retrieve this flag
+  !     30-May-2008 J. de Kloe     defined a similar flag and routine/function
+  !                                for the Rayleigh channel.
+  !     19-Aug-2008 J. de Kloe     adapted to allow N_Obs_Rayleigh_to_write=0
+  !                                or N_Obs_Mie_to_write during the 
+  !                                writing stage
+  !     07-Oct-2008 J. de Kloe     force input parameters of the btest(), 
+  !                                bset() and bclr() functions
+  !                                to have identical integer type, to prevent 
+  !                                14 ANSI warnings on SUNOS
   !
   !  #]
   !  #[ Modules used
@@ -399,6 +417,12 @@ module L2B_PCD_ADS
      real(FAdoxy)    :: Variability_Measure
      ! 1 spare byte
   END TYPE Obs_Mie_Bin_QC_Type
+
+  ! definition of the bits inside the above flags field:
+  ! bit 1 set: warmup pulses have been used for this observation
+  ! bit 2 set: t.b.d.
+  ! etc.
+
      !  #]
   TYPE Obs_Mie_QC_Type
      !  #[ see table 44 in section 4.3.2 of the iodd
@@ -445,6 +469,12 @@ module L2B_PCD_ADS
   integer(IntAuc), parameter :: Scat_Ratio_From_2_Channels   = 1
   integer(IntAuc), parameter :: Scat_Ratio_Ass_Mie_ext_Ratio = 2
   ! ...
+
+  ! definition of the bits inside the above flags1 field:
+  ! bit 1 set: warmup pulses have been used for this observation
+  ! bit 2 set: t.b.d.
+  ! etc.
+
      !  #]
   TYPE Obs_Rayleigh_QC_Type
      !  #[ see table 47 in section 4.3.2 of the iodd
@@ -500,12 +530,14 @@ contains
 
   end subroutine Init_L1B_Mie_Meas_Bin_Scr
   !  #]
-  subroutine Print_L1B_Mie_Meas_Bin_Scr(Bin_Scr)
+  subroutine Print_L1B_Mie_Meas_Bin_Scr(Bin_Scr,prefix,error_flag)
     !  #[
-    TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(in) :: Bin_Scr
+    TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr    ! input
+    character(len=*),                intent(in)  :: prefix     ! input
+    integer,                         intent(out) :: error_flag ! output
 
-    print *,"       ...%Bin_QC       = ",Bin_Scr%Bin_QC
-    print *,"       ...%Bin_QC_Flags = ",Bin_Scr%Bin_QC_Flags
+    call AsciiWrite_L1B_Mie_Meas_Bin_Scr(Bin_Scr,fileunit_stdout,&
+                                         prefix,error_flag)
 
   end subroutine Print_L1B_Mie_Meas_Bin_Scr
     !  #]
@@ -623,12 +655,14 @@ contains
 
   end subroutine Init_L1B_Rayl_Meas_Bin_Scr
   !  #]
-  subroutine Print_L1B_Rayl_Meas_Bin_Scr(Bin_Scr)
+  subroutine Print_L1B_Rayl_Meas_Bin_Scr(Bin_Scr,prefix,error_flag)
     !  #[
-    TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(in) :: Bin_Scr
+    TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr    ! input
+    character(len=*),                 intent(in)  :: prefix     ! input
+    integer,                          intent(out) :: error_flag ! output
 
-    print *,"       ...%Bin_QC       = ",Bin_Scr%Bin_QC
-    print *,"       ...%Bin_QC_Flags = ",Bin_Scr%Bin_QC_FLags
+    call AsciiWrite_L1B_RaylMeasBin_Scr(Bin_Scr,fileunit_stdout,&
+                                        prefix,error_flag)
 
   end subroutine Print_L1B_Rayl_Meas_Bin_Scr
     !  #]
@@ -777,27 +811,16 @@ contains
 
   end subroutine Delete_Mie_Meas_Screening
     !  #]
-  subroutine Print_Mie_Meas_Screening(Mie_Meas)
+  subroutine Print_Mie_Meas_Screening(Mie_Meas,prefix,&
+                                      PrintAll,error_flag)
     !  #[
-    TYPE(L1B_Mie_Meas_Screening_Type), intent(in) :: Mie_Meas
+    TYPE(L1B_Mie_Meas_Screening_Type), intent(in)  :: Mie_Meas   ! input
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    print *,"   ...%Meas_QC       = ",Mie_Meas%Meas_QC
-    print *,"   ...%Meas_QC_Flags = ",Mie_Meas%Meas_QC_Flags
-
-    IF (associated(Mie_Meas%Bin_Screening)) THEN
-       ! get the size of the array
-       s = size(Mie_Meas%Bin_Screening)
-       print "(a,i2,a)","    ==> size(Mie_Meas%Bin_Screening) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        Mie_Meas%Bin_Screening(',i2.2,')%...')",r
-          call Print_L1B_Mie_Meas_Bin_Scr(Mie_Meas%Bin_Screening(r))
-       END DO
-    ELSE
-       print *,"        Mie_Meas%Bin_Screening(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Mie_Meas_Screening(Mie_Meas,fileunit_stdout,prefix,&
+                                       PrintAll,error_flag)
 
   end subroutine Print_Mie_Meas_Screening
     !  #]
@@ -1024,27 +1047,16 @@ contains
 
   end subroutine Delete_Rayl_Meas_Screening
     !  #]
-  subroutine Print_Rayl_Meas_Screening(Rayl_Meas)
+  subroutine Print_Rayl_Meas_Screening(Rayl_Meas,prefix,&
+                                       PrintAll,error_flag)
     !  #[
-    TYPE(L1B_Rayl_Meas_Screening_Type), intent(in) :: Rayl_Meas
+    TYPE(L1B_Rayl_Meas_Screening_Type), intent(in)  :: Rayl_Meas  ! input
+    character(len=*),                   intent(in)  :: prefix     ! input
+    logical,                            intent(in)  :: PrintAll   ! input
+    integer,                            intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    print *,"   ...%Meas_QC       = ",Rayl_Meas%Meas_QC
-    print *,"   ...%Meas_QC_Flags = ",Rayl_Meas%Meas_QC_Flags
-
-    IF (associated(Rayl_Meas%Bin_Screening)) THEN
-       ! get the size of the array
-       s = size(Rayl_Meas%Bin_Screening)
-       print "(a,i2,a)","    ==> size(Rayl_Meas%Bin_Screening) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        Rayl_Meas%Bin_Screening(',i2.2,')%...')",r
-          call Print_L1B_Rayl_Meas_Bin_Scr(Rayl_Meas%Bin_Screening(r))
-       END DO
-    ELSE
-       print *,"        Rayl_Meas%Bin_Screening(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Rayl_Meas_Screening(Rayl_Meas,fileunit_stdout,prefix,&
+                                        PrintAll,error_flag)
 
   end subroutine Print_Rayl_Meas_Screening
     !  #]
@@ -1238,11 +1250,14 @@ contains
 
   end subroutine Init_L1B_MRC_Screening
   !  #]
-  subroutine Print_L1B_MRC_Screening(MRC_Screening)
+  subroutine Print_L1B_MRC_Screening(MRC_Screening,prefix,error_flag)
     !  #[
-    TYPE(L1B_MRC_Screening_Type), intent(in) :: MRC_Screening
+    TYPE(L1B_MRC_Screening_Type), intent(in)  :: MRC_Screening ! input
+    character(len=*),             intent(in)  :: prefix        ! input
+    integer,                      intent(out) :: error_flag    ! output
 
-    print *,"   ...%MRC_Screening = ",MRC_Screening%Calibration_Valid
+    call AsciiWrite_L1B_MRC_Screening(MRC_Screening,fileunit_stdout,&
+                                      prefix,error_flag)
 
   end subroutine Print_L1B_MRC_Screening
     !  #]
@@ -1362,11 +1377,14 @@ contains
 
   end subroutine Init_L1B_RRC_Screening
   !  #]
-  subroutine Print_L1B_RRC_Screening(RRC_Screening)
+  subroutine Print_L1B_RRC_Screening(RRC_Screening,prefix,error_flag)
     !  #[
-    TYPE(L1B_RRC_Screening_Type), intent(in) :: RRC_Screening
+    TYPE(L1B_RRC_Screening_Type), intent(in)  :: RRC_Screening ! input
+    character(len=*),             intent(in)  :: prefix        ! input
+    integer,                      intent(out) :: error_flag    ! output
 
-    print *,"   ...%RRC_Screening = ",RRC_Screening%Calibration_Valid
+    call AsciiWrite_L1B_RRC_Screening(RRC_Screening,fileunit_stdout,&
+                                      prefix,error_flag)
 
   end subroutine Print_L1B_RRC_Screening
     !  #]
@@ -1486,11 +1504,14 @@ contains
 
   end subroutine Init_L1B_ZWC_Screening
   !  #]
-  subroutine Print_L1B_ZWC_Screening(ZWC_Screening)
+  subroutine Print_L1B_ZWC_Screening(ZWC_Screening,prefix,error_flag)
     !  #[
-    TYPE(L1B_ZWC_Screening_Type), intent(in) :: ZWC_Screening
+    TYPE(L1B_ZWC_Screening_Type), intent(in)  :: ZWC_Screening ! input
+    character(len=*),             intent(in)  :: prefix        ! input
+    integer,                      intent(out) :: error_flag    ! output
 
-    print *,"   ...%ZWC_Screening = ",ZWC_Screening%Calibration_Valid
+    call AsciiWrite_L1B_ZWC_Screening(ZWC_Screening,fileunit_stdout,&
+                                      prefix,error_flag)
 
   end subroutine Print_L1B_ZWC_Screening
     !  #]
@@ -1610,11 +1631,14 @@ contains
 
   end subroutine Init_L1B_RBC_Screening
   !  #]
-  subroutine Print_L1B_RBC_Screening(RBC_Screening)
+  subroutine Print_L1B_RBC_Screening(RBC_Screening,prefix,error_flag)
     !  #[
-    TYPE(L1B_RBC_Screening_Type), intent(in) :: RBC_Screening
+    TYPE(L1B_RBC_Screening_Type), intent(in)  :: RBC_Screening ! input
+    character(len=*),             intent(in)  :: prefix        ! input
+    integer,                      intent(out) :: error_flag    ! output
 
-    print *,"   ...%RBC_Screening = ",RBC_Screening%Calibration_Valid
+    call AsciiWrite_L1B_RBC_Screening(RBC_Screening,fileunit_stdout,&
+                                      prefix,error_flag)
 
   end subroutine Print_L1B_RBC_Screening
     !  #]
@@ -1798,59 +1822,16 @@ contains
 
   end subroutine Delete_L1B_Input_Screening
     !  #]
-  subroutine Print_L1B_Input_Screening(L1B_Input_Scr)
+  subroutine Print_L1B_Input_Screening(L1B_Input_Scr,&
+                                       prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L1B_Input_Screening_Type), intent(in) :: L1B_Input_Scr
+    TYPE(L1B_Input_Screening_Type), intent(in)  :: L1B_Input_Scr ! input
+    character(len=*),               intent(in)  :: prefix        ! input
+    logical,                        intent(in)  :: PrintAll      ! input
+    integer,                        intent(out) :: error_flag    ! output
 
-    ! local variable
-    integer :: m, s
-
-    print *,"   L1B_Input_Scr%Obs_Screening        = ",&
-         L1B_Input_Scr%Obs_Screening
-    print *,"   L1B_Input_Scr%Obs_Screening_Flags1 = ",&
-         L1B_Input_Scr%Obs_Screening_Flags1
-    print *,"   L1B_Input_Scr%Obs_Screening_Flags2 = ",&
-         L1B_Input_Scr%Obs_Screening_Flags2
-    print *,"   L1B_Input_Scr%Obs_Screening_Flags3 = ",&
-         L1B_Input_Scr%Obs_Screening_Flags3
-    print *,"   L1B_Input_Scr%Obs_Screening_Flags4 = ",&
-         L1B_Input_Scr%Obs_Screening_Flags4
-    print *,"   L1B_Input_Scr%Obs_Screening_Flags5 = ",&
-         L1B_Input_Scr%Obs_Screening_Flags5
-
-    IF (associated(L1B_Input_Scr%Mie_Meas)) THEN
-       ! get the size of the array
-       s = size(L1B_Input_Scr%Mie_Meas)
-       print "(a,i2,a)","    ==> size(L1B_Input_Scr%Mie_Meas) = ",s,&
-                        " [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L1B_Input_Scr%Mie_Meas(',i2.2,')%...')",m
-          call Print_Mie_Meas_Screening(L1B_Input_Scr%Mie_Meas(m))
-       END DO
-    ELSE
-       print *,"    L1B_Input_Scr%Mie_Meas(:) [seems not associated]"
-    END IF
-    IF (associated(L1B_Input_Scr%Rayl_Meas)) THEN
-       ! get the size of the array
-       s = size(L1B_Input_Scr%Rayl_Meas)
-       print "(a,i2,a)","    ==> size(L1B_Input_Scr%Rayl_Meas) = ",s,&
-                        " [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L1B_Input_Scr%Rayl_Meas(',i2.2,')%...')",m
-          call Print_Rayl_Meas_Screening(L1B_Input_Scr%Rayl_Meas(m))
-       END DO
-    ELSE
-       print *,"    L1B_Input_Scr%Rayl_Meas(:) [seems not associated]"
-    END IF
-
-    print *,"   L1B_Input_Scr%MRC_Screening%..."
-    call Print_L1B_MRC_Screening(L1B_Input_Scr%MRC_Screening)
-    print *,"   L1B_Input_Scr%RRC_Screening%..."
-    call Print_L1B_RRC_Screening(L1B_Input_Scr%RRC_Screening)
-    print *,"   L1B_Input_Scr%ZWC_Screening%..."
-    call Print_L1B_ZWC_Screening(L1B_Input_Scr%ZWC_Screening)
-    print *,"   L1B_Input_Scr%RBC_Screening%..."
-    call Print_L1B_RBC_Screening(L1B_Input_Scr%RBC_Screening)
+    call AsciiWrite_L1B_Input_Screening(L1B_Input_Scr,fileunit_stdout,&
+                                        prefix,PrintAll,error_flag)
 
   end subroutine Print_L1B_Input_Screening
     !  #]
@@ -2290,14 +2271,15 @@ contains
 
   end subroutine Init_L2B_AMD_Collocation
     !  #]
-  subroutine Print_L2B_AMD_Collocations(L2B_AMD_Collocations)
+  subroutine Print_L2B_AMD_Collocations(L2B_AMD_Collocations,&
+                                        prefix,error_flag)
     !  #[
-    TYPE(L2B_AMD_Collocations_Type), intent(in) :: L2B_AMD_Collocations
+    TYPE(L2B_AMD_Collocations_Type), intent(in)  :: L2B_AMD_Collocations ! input
+    character(len=*),                intent(in)  :: prefix     ! input
+    integer,                         intent(out) :: error_flag ! output
 
-    print *,"       ...%L2B_AMD_Collocation_QC       = ",&    
-         L2B_AMD_Collocations%L2B_AMD_Collocation_QC
-    print *,"       ...%L2B_AMD_Collocation_QC_Flags = ",&    
-         L2B_AMD_Collocations%L2B_AMD_Collocation_QC_Flags
+    call AsciiWrite_L2B_AMD_Collocations(L2B_AMD_Collocations,fileunit_stdout,&
+                                         prefix,error_flag)
 
   end subroutine Print_L2B_AMD_Collocations
     !  #]
@@ -2474,35 +2456,16 @@ contains
 
   end subroutine Delete_L2B_AMD_Screening
     !  #]
-  subroutine Print_L2B_AMD_Screening(L2B_AMD_Screening)
+  subroutine Print_L2B_AMD_Screening(L2B_AMD_Screening,&
+                                     prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L2B_AMD_Screening_Type), intent(in) :: L2B_AMD_Screening
+    TYPE(L2B_AMD_Screening_Type), intent(in)  :: L2B_AMD_Screening ! input
+    character(len=*),             intent(in)  :: prefix     ! input
+    logical,                      intent(in)  :: PrintAll   ! input
+    integer,                      intent(out) :: error_flag ! output
 
-    ! local variable
-    integer :: m, s
-
-    print *,"   ...%L2B_AMD_Screening_QC       = ",&
-         L2B_AMD_Screening%L2B_AMD_Screening_QC
-    print *,"   ...%L2B_AMD_Screening_QC_Flags = ",&
-         L2B_AMD_Screening%L2B_AMD_Screening_QC_Flags
-
-    print *,"   L2B_AMD_Screening%L2B_AMD_Collocations%..."
-    IF (associated(L2B_AMD_Screening%L2B_AMD_Collocations)) THEN
-       ! get the size of the array
-       s = size(L2B_AMD_Screening%L2B_AMD_Collocations)
-       print "(a,i2,a)",&
-            "    ==> size(L2B_AMD_Screening%L2B_AMD_Collocations) = ",s
-       print *,"       [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L2B_AMD_Screening%L2B_AMD_Collocations(',"//&
-               "i2.2,')%...')",m
-          call Print_L2B_AMD_Collocations(&
-               L2B_AMD_Screening%L2B_AMD_Collocations(m))
-       END DO
-    ELSE
-       print *,"    L2B_AMD_Screening%L2B_AMD_Collocations(:) "//&
-            "[seems not associated]"
-    END IF
+    call AsciiWrite_L2B_AMD_Screening(L2B_AMD_Screening,fileunit_stdout,&
+                                      prefix,PrintAll,error_flag)
 
   end subroutine Print_L2B_AMD_Screening
     !  #]
@@ -2750,14 +2713,15 @@ contains
 
   end subroutine Init_L2B_Mie_Bin_Classific
     !  #]
-  subroutine Print_L2B_Mie_Bin_Classific(L2B_Mie_Bin_Classific)
+  subroutine Print_L2B_Mie_Bin_Classific(L2B_Mie_Bin_Classific,&
+                                         prefix,error_flag)
     !  #[
-    TYPE(L2B_Mie_Bin_Classific_Type), intent(in) :: L2B_Mie_Bin_Classific
+    TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific !input
+    character(len=*),                 intent(in)  :: prefix     ! input
+    integer,                          intent(out) :: error_flag ! output
 
-    print *,"       ...%flag1 = ",L2B_Mie_Bin_Classific%flag1
-    print *,"       ...%flag2 = ",L2B_Mie_Bin_Classific%flag2
-    print *,"       ...%L2B_Reliability             = ",&
-         L2B_Mie_Bin_Classific%L2B_Reliability
+    call AsciiWrite_L2B_Mie_Bin_Classif(L2B_Mie_Bin_Classific,&
+                                        fileunit_stdout,prefix,error_flag)
 
   end subroutine Print_L2B_Mie_Bin_Classific
     !  #]
@@ -2942,28 +2906,17 @@ contains
     
   end subroutine Delete_L2B_Mie_Meas_Classific
     !  #]
-  subroutine Print_L2B_Mie_Meas_Classific(L2B_Mie_Meas_Classific)
+  subroutine Print_L2B_Mie_Meas_Classific(L2B_Mie_Meas_Classific,&
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L2B_Mie_Meas_Classific_Type), intent(in) :: L2B_Mie_Meas_Classific
+    TYPE(L2B_Mie_Meas_Classific_Type), intent(in)  :: L2B_Mie_Meas_Classific ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    integer :: r,s
 
-    IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
-       ! get the size of the array
-       s = size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)
-       print "(a,i2,a)","    ==> size(L2B_Mie_Meas_Classific%"//&
-            "L2B_Mie_Meas_Bin_Classific) = ",s
-       print *,"       [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        L2B_Mie_Meas_Classific%"//&
-               "L2B_Mie_Meas_Bin_Classific(',i2.2,')%...')",r
-          call Print_L2B_Mie_Bin_Classific(&
-               L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific(r))
-       END DO
-    ELSE
-       print *,"        L2B_Mie_Meas_Classific%"//&
-            "L2B_Mie_Meas_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_L2B_Mie_Meas_Classif(L2B_Mie_Meas_Classific,fileunit_stdout,&
+                                         prefix,PrintAll,error_flag) 
 
   end subroutine Print_L2B_Mie_Meas_Classific
     !  #]
@@ -3154,29 +3107,16 @@ contains
     
   end subroutine Delete_L2B_Mie_Obs_Classific
     !  #]
-  subroutine Print_L2B_Mie_Obs_Classific(L2B_Mie_Obs_Classific)
+  subroutine Print_L2B_Mie_Obs_Classific(L2B_Mie_Obs_Classific,&
+                                         prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L2B_Mie_Obs_Classific_Type), intent(in) :: L2B_Mie_Obs_Classific
+    TYPE(L2B_Mie_Obs_Classific_Type), intent(in)  :: L2B_Mie_Obs_Classific ! input
+    character(len=*),                 intent(in)  :: prefix     ! input
+    logical,                          intent(in)  :: PrintAll   ! input
+    integer,                          intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    print *,"       ...%flag       = ",L2B_Mie_Obs_Classific%flag
-    IF (associated(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)) THEN
-       ! get the size of the array
-       s = size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)
-       print "(a,i2,a)","    ==> size(L2B_Mie_Obs_Bin_Classific%"//&
-            "L2B_Mie_Obs_Bin_Classific) = ",s
-       print *,"    [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        L2B_Mie_Obs_Classific%"//&
-               "L2B_Mie_Obs_Bin_Classific(',i2.2,')%...')",r
-          call Print_L2B_Mie_Bin_Classific(&
-               L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific(r))
-       END DO
-    ELSE
-       print *,"        L2B_Mie_Obs_Classific%"//&
-            "L2B_Mie_Obs_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_L2B_Mie_Obs_Classif(L2B_Mie_Obs_Classific,fileunit_stdout,&
+                                        prefix,PrintAll,error_flag)
 
   end subroutine Print_L2B_Mie_Obs_Classific
     !  #]
@@ -3417,47 +3357,17 @@ contains
     
   end subroutine Delete_Mie_Classification_QC
     !  #]
-  subroutine Print_Mie_Classification_QC(Mie_Classification_QC)
+  subroutine Print_Mie_Classification_QC(Mie_Classification_QC,&
+                                         prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Mie_Classification_QC_Type), intent(in) :: Mie_Classification_QC
+    TYPE(Mie_Classification_QC_Type), intent(in)  :: Mie_Classification_QC ! input
+    character(len=*),                 intent(in)  :: prefix     ! input
+    logical,                          intent(in)  :: PrintAll   ! input
+    integer,                          intent(out) :: error_flag ! output
 
-    integer :: m,s
 
-    print *,"Mie_Classification_QC%L2B_Mie_Meas_Classific%..."
-    IF (associated(Mie_Classification_QC%L2B_Mie_Meas_Classific)) THEN
-       ! get the size of the array
-       s = size(Mie_Classification_QC%L2B_Mie_Meas_Classific)
-       print "(a,i2,a)"," ==> size(Mie_Classification_QC%"//&
-            "L2B_Mie_Meas_Classific) = ",s
-       print *,"   [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L2B_Mie_Meas_Classific%"//&
-               "L2B_Mie_Meas_Bin_Classific(',i2.2,')%...')",m
-          call Print_L2B_Mie_Meas_Classific(&
-               Mie_Classification_QC%L2B_Mie_Meas_Classific(m))
-       END DO
-    ELSE
-       print *,"    L2B_Mie_Meas_Classific%"//&
-            "L2B_Mie_Meas_Bin_Classific(:) [seems not associated]"
-    END IF
-
-    print *,"Mie_Classification_QC%L2B_Mie_Obs_Classific%..."
-    IF (associated(Mie_Classification_QC%L2B_Mie_Obs_Classific)) THEN
-       ! get the size of the array
-       s = size(Mie_Classification_QC%L2B_Mie_Obs_Classific)
-       print "(a,i2,a)"," ==> size(Mie_Classification_QC%"//&
-            "L2B_Mie_Obs_Classific) = ",s
-       print *,"   [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L2B_Mie_Obs_Classific%"//&
-               "L2B_Mie_Obs_Bin_Classific(',i2.2,')%...')",m
-          call Print_L2B_Mie_Obs_Classific(&
-               Mie_Classification_QC%L2B_Mie_Obs_Classific(m))
-       END DO
-    ELSE
-       print *,"    L2B_Mie_Obs_Classific%"//&
-            "L2B_Mie_Obs_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Mie_Classific_QC(Mie_Classification_QC,fileunit_stdout,&
+                                     prefix,PrintAll,error_flag)
 
   end subroutine Print_Mie_Classification_QC
     !  #]
@@ -3619,13 +3529,6 @@ contains
        error_flag = error_programming
        return
     END IF
-    IF (.not. associated(Mie_Classification_QC%L2B_Mie_Obs_Classific)) THEN
-       call logmsg(log_error,"ERROR in Write_Mie_Classification_QC(): "//&
-            "The pointer to Mie_Classification_QC%L2B_Mie_Obs_Classific "//&
-            "seems not associated !!")
-       error_flag = error_programming
-       return
-    END IF
     
     s = size(Mie_Classification_QC%L2B_Mie_Meas_Classific)
     IF (N_Meas_to_write .gt. s) THEN
@@ -3649,7 +3552,20 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END DO
 
-    s = size(Mie_Classification_QC%L2B_Mie_Obs_Classific)
+    IF (.not. associated(Mie_Classification_QC%L2B_Mie_Obs_Classific)) THEN
+       ! for N_Obs_Mie_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Mie_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_Mie_Classification_QC(): "//&
+               "The pointer to Mie_Classification_QC%L2B_Mie_Obs_Classific "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE
+       s = size(Mie_Classification_QC%L2B_Mie_Obs_Classific)       
+    END IF
+
     IF (N_Obs_Mie_to_write .gt. s) THEN
        call SetIntAuc(N_Obs_Mie_to_write,str1_IntAuc,error_flag)
        IF (error_flag .ne. no_error) return
@@ -3762,14 +3678,15 @@ contains
 
   end subroutine Init_L2B_Rayl_Bin_Classific
     !  #]
-  subroutine Print_L2B_Rayl_Bin_Classific(L2B_Rayl_Bin_Classific)
+  subroutine Print_L2B_Rayl_Bin_Classific(L2B_Rayl_Bin_Classific,&
+                                          prefix,error_flag)
     !  #[
-    TYPE(L2B_Rayl_Bin_Classific_Type), intent(in) :: L2B_Rayl_Bin_Classific
+    TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    print *,"       ...%flag1 = ",L2B_Rayl_Bin_Classific%flag1
-    print *,"       ...%flag2 = ",L2B_Rayl_Bin_Classific%flag2
-    print *,"       ...%L2B_Reliability             = ",&
-         L2B_Rayl_Bin_Classific%L2B_Reliability
+    call AsciiWrite_L2B_Rayl_Bin_Classif(L2B_Rayl_Bin_Classific,&
+                                         fileunit_stdout,prefix,error_flag)
 
   end subroutine Print_L2B_Rayl_Bin_Classific
     !  #]
@@ -3954,28 +3871,16 @@ contains
     
   end subroutine Delete_L2B_Rayl_Meas_Classific
     !  #]
-  subroutine Print_L2B_Rayl_Meas_Classific(L2B_Rayl_Meas_Classific)
+  subroutine Print_L2B_Rayl_Meas_Classific(L2B_Rayl_Meas_Classific,&
+                                           prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L2B_Rayl_Meas_Classific_Type), intent(in) :: L2B_Rayl_Meas_Classific
+    TYPE(L2B_Rayl_Meas_Classific_Type), intent(in)  :: L2B_Rayl_Meas_Classific
+    character(len=*),                   intent(in)  :: prefix     ! input
+    logical,                            intent(in)  :: PrintAll   ! input
+    integer,                            intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
-       ! get the size of the array
-       s = size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)
-       print "(a,i2,a)","    ==> size(L2B_Rayl_Meas_Classific%"//&
-            "L2B_Rayl_Meas_Bin_Classific) = ",s
-       print *,"       [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        L2B_Rayl_Meas_Classific%"//&
-               "L2B_Rayl_Meas_Bin_Classific(',i2.2,')%...')",r
-          call Print_L2B_Rayl_Bin_Classific(&
-               L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific(r))
-       END DO
-    ELSE
-       print *,"        L2B_Rayl_Meas_Classific%"//&
-            "L2B_Rayl_Meas_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_L2B_Rayl_Meas_Class(L2B_Rayl_Meas_Classific,fileunit_stdout,&
+                                        prefix,PrintAll,error_flag)
 
   end subroutine Print_L2B_Rayl_Meas_Classific
     !  #]
@@ -4166,29 +4071,16 @@ contains
     
   end subroutine Delete_L2B_Rayl_Obs_Classific
     !  #]
-  subroutine Print_L2B_Rayl_Obs_Classific(L2B_Rayl_Obs_Classific)
+  subroutine Print_L2B_Rayl_Obs_Classific(L2B_Rayl_Obs_Classific,&
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(L2B_Rayl_Obs_Classific_Type), intent(in) :: L2B_Rayl_Obs_Classific
+    TYPE(L2B_Rayl_Obs_Classific_Type), intent(in)  :: L2B_Rayl_Obs_Classific ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    print *,"       ...%flag       = ",L2B_Rayl_Obs_Classific%flag
-    IF (associated(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)) THEN
-       ! get the size of the array
-       s = size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)
-       print "(a,i2,a)","    ==> size(L2B_Rayl_Obs_Bin_Classific%"//&
-            "L2B_Rayl_Obs_Bin_Classific) = ",s
-       print *,"    [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        L2B_Rayl_Obs_Classific%"//&
-               "L2B_Rayl_Obs_Bin_Classific(',i2.2,')%...')",r
-          call Print_L2B_Rayl_Bin_Classific(&
-               L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific(r))
-       END DO
-    ELSE
-       print *,"        L2B_Rayl_Obs_Classific%"//&
-            "L2B_Rayl_Obs_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_L2B_Rayl_Obs_Class(L2B_Rayl_Obs_Classific,fileunit_stdout,&
+                                       prefix,PrintAll,error_flag)
 
   end subroutine Print_L2B_Rayl_Obs_Classific
     !  #]
@@ -4431,47 +4323,16 @@ contains
     
   end subroutine Delete_Rayl_Classification_QC
     !  #]
-  subroutine Print_Rayl_Classification_QC(Rayl_Classification_QC)
+  subroutine Print_Rayl_Classification_QC(Rayl_Classification_QC,&
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Rayl_Classification_QC_Type), intent(in) :: Rayl_Classification_QC
+    TYPE(Rayl_Classification_QC_Type), intent(in)  :: Rayl_Classification_QC ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    integer :: m,s
-
-    print *,"Rayl_Classification_QC%L2B_MRayl_eas_Classific%..."
-    IF (associated(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)) THEN
-       ! get the size of the array
-       s = size(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)
-       print "(a,i2,a)"," ==> size(Rayl_Classification_QC%"//&
-            "L2B_Rayl_Meas_Classific) = ",s
-       print *,"   [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L2B_Rayl_Meas_Classific%"//&
-               "L2B_Rayl_Meas_Bin_Classific(',i2.2,')%...')",m
-          call Print_L2B_Rayl_Meas_Classific(&
-               Rayl_Classification_QC%L2B_Rayl_Meas_Classific(m))
-       END DO
-    ELSE
-       print *,"    L2B_Rayl_Meas_Classific%"//&
-            "L2B_Rayl_Meas_Bin_Classific(:) [seems not associated]"
-    END IF
-
-    print *,"Rayl_Classification_QC%L2B_Rayl_Obs_Classific%..."
-    IF (associated(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)) THEN
-       ! get the size of the array
-       s = size(Rayl_Classification_QC%L2B_Rayl_Obs_Classific)
-       print "(a,i2,a)"," ==> size(Rayl_Classification_QC%"//&
-            "L2B_Rayl_Obs_Classific) = ",s
-       print *,"   [printing first and last one]"
-       DO m=1,s,s-1
-          print "('    L2B_Rayl_Obs_Classific%"//&
-               "L2B_Rayl_Obs_Bin_Classific(',i2.2,')%...')",m
-          call Print_L2B_Rayl_Obs_Classific(&
-               Rayl_Classification_QC%L2B_Rayl_Obs_Classific(m))
-       END DO
-    ELSE
-       print *,"    L2B_Rayl_Obs_Classific%"//&
-            "L2B_Rayl_Obs_Bin_Classific(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Rayl_Classific_QC(Rayl_Classification_QC,fileunit_stdout,&
+                                      prefix,PrintAll,error_flag)
 
   end subroutine Print_Rayl_Classification_QC
     !  #]
@@ -4782,27 +4643,14 @@ contains
 
   end subroutine Init_Obs_Mie_Bin_QC
   !  #]
-  subroutine Print_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC)
+  subroutine Print_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,prefix,error_flag)
     !  #[
-    TYPE(Obs_Mie_Bin_QC_Type), intent(in) :: Obs_Mie_Bin_QC
+    TYPE(Obs_Mie_Bin_QC_Type), intent(in)  :: Obs_Mie_Bin_QC ! input
+    character(len=*),          intent(in)  :: prefix         ! input
+    integer,                   intent(out) :: error_flag     ! output
 
-    print *,"       ...%Hlos_Error_Estimate  = ",&
-         Obs_Mie_Bin_QC%Hlos_Error_Estimate
-    print *,"       ...%Reliability_Number   = ",&
-         Obs_Mie_Bin_QC%Reliability_Number
-    print *,"       ...%flags                = ",Obs_Mie_Bin_QC%flags
-    print *,"       ...%Fitting_Amplitude    = ",&
-         Obs_Mie_Bin_QC%Fitting_Amplitude
-    print *,"       ...%Fitting_Residual     = ",&
-         Obs_Mie_Bin_QC%Fitting_Residual
-    print *,"       ...%Fitting_Offset       = ",Obs_Mie_Bin_QC%Fitting_Offset
-    print *,"       ...%Fitting_FWHM         = ",Obs_Mie_Bin_QC%Fitting_FWHM
-    print *,"       ...%Mie_SNR              = ",Obs_Mie_Bin_QC%Mie_SNR
-    print *,"       ...%Extinction           = ",Obs_Mie_Bin_QC%Extinction
-    print *,"       ...%Scattering_Ratio     = ",&
-         Obs_Mie_Bin_QC%Scattering_Ratio
-    print *,"       ...%Variability_Measure  = ",&
-         Obs_Mie_Bin_QC%Variability_Measure
+    call AsciiWrite_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                   fileunit_stdout,prefix,error_flag)
 
   end subroutine Print_Obs_Mie_Bin_QC
     !  #]
@@ -4817,6 +4665,7 @@ contains
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
+    character(len=256)                :: flags_txt
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -4832,10 +4681,21 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Reliability_Number  = "//trim(str_FAdoxy)
 
+    flags_txt(:) = ''
     call SetIntAucFlags(Obs_Mie_Bin_QC%flags,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
+    if (Obs_Mie_Bin_QC%flags .ne. 0) then
+       IF (btest(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))) &
+            flags_txt = trim(flags_txt)//&
+            "; bit 1 set: warmup pulses have been used for this obs"
+       !IF (btest(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))) &
+       !     flagtxt = trim(flagtxt)//"; bit 2 set: t.b.d."
+       !etc
+    end if
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%flags               = "//trim(str_IntAucFlags)
+         trim(prefix)//"%flags               = "//trim(str_IntAucFlags)//&
+         trim(flags_txt)
+
 
     call SetFAdoFull_or_Missing(Obs_Mie_Bin_QC%Fitting_Amplitude,&
                                 str_FAdoxy,error_flag)
@@ -4895,6 +4755,67 @@ contains
     return
 
   end subroutine AsciiWrite_Obs_Mie_Bin_QC
+    !  #]
+  subroutine SetFlags_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                     error_flag,&
+                                     warmup_pulses_used,&
+                                     next_flag)
+    !  #[
+    TYPE(Obs_Mie_Bin_QC_Type), intent(inout) :: Obs_Mie_Bin_QC ! modified
+    integer,                   intent(out)   :: error_flag     ! output
+    logical, optional,         intent(in)    :: warmup_pulses_used ! flag to set
+    logical, optional,         intent(in)    :: next_flag          ! flag to set
+    
+    error_flag = no_error
+
+    if (present(warmup_pulses_used)) then
+       if (warmup_pulses_used) then
+          ! set bit 1 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibset(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))
+       else
+          ! clear bit 1 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibclr(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))
+       end if
+    end if
+    
+    if (present(next_flag)) then
+       if (next_flag) then
+          ! set bit 2 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibset(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
+       else
+          ! clear bit 2 in the the flags field
+          Obs_Mie_Bin_QC%flags = ibclr(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
+       end if
+    end if
+    
+    ! etc.
+
+  end subroutine SetFlags_Obs_Mie_Bin_QC
+    !  #]
+  function GetFlag_Obs_Mie_Bin_QC(Obs_Mie_Bin_QC,&
+                                  get_warmup_pulses_used,&
+                                  get_next_flag) result(flag_value)
+    !  #[
+    TYPE(Obs_Mie_Bin_QC_Type), intent(in) :: Obs_Mie_Bin_QC ! input
+    logical                               :: flag_value     ! result
+    logical, optional,         intent(in) :: get_warmup_pulses_used ! flag to get
+    logical, optional,         intent(in) :: get_next_flag          ! flag to get
+
+    flag_value = .false.
+
+    if (present(get_warmup_pulses_used)) then
+       ! get the status of bit 1 in the the flags field
+       flag_value = btest(Obs_Mie_Bin_QC%flags,int(1 - 1,IntAuc))
+    elseif (get_next_flag) then
+       ! get the status of bit 2 in the the flags field
+       flag_value = btest(Obs_Mie_Bin_QC%flags,int(2 - 1,IntAuc))
+    end if
+    
+    ! etc.
+
+    return
+
+  end function GetFlag_Obs_Mie_Bin_QC
     !  #]
   function GetByteSize_Obs_Mie_Bin_QC () result(c_bytesize)
     !  #[
@@ -5096,24 +5017,15 @@ contains
 
   end subroutine Delete_Obs_Mie_QC
     !  #]
-  subroutine Print_Obs_Mie_QC(Obs_Mie_QC)
+  subroutine Print_Obs_Mie_QC(Obs_Mie_QC,prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Obs_Mie_QC_Type), intent(in) :: Obs_Mie_QC
+    TYPE(Obs_Mie_QC_Type), intent(in)  :: Obs_Mie_QC ! input
+    character(len=*),      intent(in)  :: prefix     ! input
+    logical,               intent(in)  :: PrintAll   ! input
+    integer,               intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    IF (associated(Obs_Mie_QC%Obs_Mie_Bin_QC)) THEN
-       ! get the size of the array
-       s = size(Obs_Mie_QC%Obs_Mie_Bin_QC)
-       print "(a,i2,a)","    ==> size(Obs_Mie_QC%Obs_Mie_Bin_QC) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        Obs_Mie_QC%Obs_Mie_Bin_QC(',i2.2,')%...')",r
-          call Print_Obs_Mie_Bin_QC(Obs_Mie_QC%Obs_Mie_Bin_QC(r))
-       END DO
-    ELSE
-       print *,"        Obs_Mie_QC%Obs_Mie_Bin_QC(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Obs_Mie_QC(Obs_Mie_QC,fileunit_stdout,&
+                               prefix,PrintAll,error_flag)
 
   end subroutine Print_Obs_Mie_QC
     !  #]
@@ -5303,28 +5215,16 @@ contains
 
   end subroutine Delete_Mie_Processing_QC
     !  #]
-  subroutine Print_Mie_Processing_QC(Mie_Processing_QC)
+  subroutine Print_Mie_Processing_QC(Mie_Processing_QC,&
+                                     prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Mie_Processing_QC_Type), intent(in) :: Mie_Processing_QC
+    TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC ! input
+    character(len=*),             intent(in)  :: prefix     ! input
+    logical,                      intent(in)  :: PrintAll   ! input
+    integer,                      intent(out) :: error_flag ! output
 
-    ! local variable
-    integer :: o, s
-
-    IF (associated(Mie_Processing_QC%Obs_Mie_QC)) THEN
-       ! get the size of the array
-       s = size(Mie_Processing_QC%Obs_Mie_QC)
-       print "(a,i2,a)"," ==> size(Mie_Processing_QC%Obs_Mie_QC) = ",s,&
-                        " [printing first and last one]"
-       DO o=1,s,s-1
-          print "('    Mie_Processing_QC%Obs_Mie_QC(',i2.2,')%...')",o
-          call Print_Obs_Mie_QC(Mie_Processing_QC%Obs_Mie_QC(o))
-       END DO
-    ELSE
-       print *," Mie_Processing_QC%Obs_Mie_QC(:) [seems not associated]"
-    END IF
-
-    print *,"Mie_Processing_QC%Mie_Background_High = ",&
-         Mie_Processing_QC%Mie_Background_High
+    call AsciiWrite_Mie_Processing_QC(Mie_Processing_QC,fileunit_stdout,&
+                                      prefix,PrintAll,error_flag)
 
   end subroutine Print_Mie_Processing_QC
     !  #]
@@ -5447,14 +5347,19 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Mie_Processing_QC%Obs_Mie_QC)) THEN
-       call logmsg(log_error,"ERROR in Write_Mie_Processing_QC(): "//&
-            "The pointer to this Mie_Processing_QC%Obs_Mie_QC "//&
-            "seems not associated !!")
-       error_flag = error_programming
-       return
+       ! for N_Obs_Mie_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Mie_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_Mie_Processing_QC(): "//&
+               "The pointer to this Mie_Processing_QC%Obs_Mie_QC "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE    
+       s = size(Mie_Processing_QC%Obs_Mie_QC)
     END IF
-    
-    s = size(Mie_Processing_QC%Obs_Mie_QC)
+
     IF (N_Obs_Mie_to_write .gt. s) THEN
        call SetIntAuc(N_Obs_Mie_to_write,str1_IntAuc,error_flag)
        IF (error_flag .ne. no_error) return
@@ -5565,28 +5470,14 @@ contains
 
   end subroutine Init_Obs_Rayleigh_Bin_QC
   !  #]
-  subroutine Print_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC)
+  subroutine Print_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,prefix,error_flag)
     !  #[
-    TYPE(Obs_Rayleigh_Bin_QC_Type), intent(in) :: Obs_Rayleigh_Bin_QC
+    TYPE(Obs_Rayleigh_Bin_QC_Type), intent(in)  :: Obs_Rayleigh_Bin_QC ! input
+    character(len=*),               intent(in)  :: prefix     ! input
+    integer,                        intent(out) :: error_flag ! output
 
-    print *,"       ...%Hlos_Error_Estimate     = ",&
-         Obs_Rayleigh_Bin_QC%Hlos_Error_Estimate
-    print *,"       ...%flags1                  = ",&
-         Obs_Rayleigh_Bin_QC%flags1
-    print *,"       ...%flags2                  = ",&
-         Obs_Rayleigh_Bin_QC%flags2
-    print *,"       ...%flags3                  = ",&
-         Obs_Rayleigh_Bin_QC%flags3
-    print *,"       ...%Extinction              = ",&
-         Obs_Rayleigh_Bin_QC%Extinction
-    print *,"       ...%Scattering_Ratio        = ",&
-         Obs_Rayleigh_Bin_QC%Scattering_Ratio
-    print *,"       ...%Variability_Measure     = ",&
-         Obs_Rayleigh_Bin_QC%Variability_Measure
-    print *,"       ...%Extinction_Method       = ",&
-         Obs_Rayleigh_Bin_QC%Extinction_Method
-    print *,"       ...%Scattering_Ratio_Method = ",&
-         Obs_Rayleigh_Bin_QC%Scattering_Ratio_Method
+    call AsciiWrite_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,fileunit_stdout,&
+                                        prefix,error_flag)
 
   end subroutine Print_Obs_Rayleigh_Bin_QC
     !  #]
@@ -5598,10 +5489,11 @@ contains
     character(len=*),               intent(in)  :: prefix     ! input
     integer,                        intent(out) :: error_flag ! output
 
-   ! local variables
+    ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=25)                 :: str_FAdoxy
+    character(len=256)                :: flags_txt
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
  
@@ -5612,10 +5504,20 @@ contains
          trim(prefix)//"%Hlos_Error_Estimate     = "//&
          trim(str_FAdoxy)//" [m/s]"
 
+    flags_txt(:) = ''
     call SetIntAucFlags(Obs_Rayleigh_Bin_QC%flags1,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
+    if (Obs_Rayleigh_Bin_QC%flags1 .ne. 0) then
+       IF (btest(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))) &
+            flags_txt = trim(flags_txt)//&
+            "; bit 1 set: warmup pulses have been used for this obs"
+       !IF (btest(Obs_Rayleigh_Bin_QC%flags,int(2 - 1,IntAuc))) &
+       !     flagtxt = trim(flagtxt)//"; bit 2 set: t.b.d."
+       !etc
+    end if
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%flags1                  = "//trim(str_IntAucFlags)
+         trim(prefix)//"%flags1                  = "//trim(str_IntAucFlags)//&
+         trim(flags_txt)
 
     call SetIntAucFlags(Obs_Rayleigh_Bin_QC%flags2,str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
@@ -5678,6 +5580,73 @@ contains
     return
 
   end subroutine AsciiWrite_Obs_Rayleigh_Bin_QC
+    !  #]
+  subroutine SetFlags_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,&
+                                          error_flag,&
+                                          warmup_pulses_used,&
+                                          next_flag)
+    !  #[
+    TYPE(Obs_Rayleigh_Bin_QC_Type), &
+                       intent(inout) :: Obs_Rayleigh_Bin_QC ! modified
+    integer,           intent(out)   :: error_flag          ! output
+    logical, optional, intent(in)    :: warmup_pulses_used  ! flag to set
+    logical, optional, intent(in)    :: next_flag           ! flag to set
+    
+    error_flag = no_error
+
+    if (present(warmup_pulses_used)) then
+       if (warmup_pulses_used) then
+          ! set bit 1 in the the flags field
+          Obs_Rayleigh_Bin_QC%flags1 = &
+               ibset(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))
+       else
+          ! clear bit 1 in the the flags field
+          Obs_Rayleigh_Bin_QC%flags1 = &
+               ibclr(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))
+       end if
+    end if
+    
+    if (present(next_flag)) then
+       if (next_flag) then
+          ! set bit 2 in the the flags field
+          Obs_Rayleigh_Bin_QC%flags1 = &
+               ibset(Obs_Rayleigh_Bin_QC%flags1,int(2 - 1,IntAuc))
+       else
+          ! clear bit 2 in the the flags field
+          Obs_Rayleigh_Bin_QC%flags1 = &
+               ibclr(Obs_Rayleigh_Bin_QC%flags1,int(2 - 1,IntAuc))
+       end if
+    end if
+    
+    ! etc.
+
+  end subroutine SetFlags_Obs_Rayleigh_Bin_QC
+    !  #]
+  function GetFlag_Obs_Rayleigh_Bin_QC(Obs_Rayleigh_Bin_QC,&
+                                       get_warmup_pulses_used,&
+                                       get_next_flag) result(flag_value)
+    !  #[
+    TYPE(Obs_Rayleigh_Bin_QC_Type), &
+                       intent(in) :: Obs_Rayleigh_Bin_QC    ! input
+    logical                       :: flag_value             ! result
+    logical, optional, intent(in) :: get_warmup_pulses_used ! flag to get
+    logical, optional, intent(in) :: get_next_flag          ! flag to get
+
+    flag_value = .false.
+
+    if (present(get_warmup_pulses_used)) then
+       ! get the status of bit 1 in the the flags field
+       flag_value = btest(Obs_Rayleigh_Bin_QC%flags1,int(1 - 1,IntAuc))
+    elseif (get_next_flag) then
+       ! get the status of bit 2 in the the flags field
+       flag_value = btest(Obs_Rayleigh_Bin_QC%flags1,int(2 - 1,IntAuc))
+    end if
+    
+    ! etc.
+
+    return
+
+  end function GetFlag_Obs_Rayleigh_Bin_QC
     !  #]
   function GetByteSize_Obs_Rayleigh_Bin_QC () result(c_bytesize)
     !  #[
@@ -5866,39 +5835,27 @@ contains
 
   end subroutine Delete_Obs_Rayleigh_QC
     !  #]
-  subroutine Print_Obs_Rayleigh_QC(Obs_Rayleigh_QC)
+  subroutine Print_Obs_Rayleigh_QC(Obs_Rayleigh_QC,&
+                                   prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Obs_Rayleigh_QC_Type), intent(in) :: Obs_Rayleigh_QC
+    TYPE(Obs_Rayleigh_QC_Type), intent(in) :: Obs_Rayleigh_QC ! input
+    character(len=*),           intent(in)  :: prefix     ! input
+    logical,                    intent(in)  :: PrintAll   ! input
+    integer,                    intent(out) :: error_flag ! output
 
-    integer :: r,s
-
-    IF (associated(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)) THEN
-       ! get the size of the array
-       s = size(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)
-       print "(a,i2,a)","    ==> size(Obs_Rayleigh_QC%"//&
-            "Obs_Rayleigh_Bin_QC) = ",s,&
-            " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('        Obs_Rayleigh_QC%"//&
-               "Obs_Rayleigh_Bin_QC(',i2.2,')%...')",r
-          call Print_Obs_Rayleigh_Bin_QC(&
-               Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC(r))
-       END DO
-    ELSE
-       print *,"        Obs_Rayleigh_QC%"//&
-       "Obs_Rayleigh_Bin_QC(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Obs_Rayleigh_QC(Obs_Rayleigh_QC,fileunit_stdout,&
+                                    prefix,PrintAll,error_flag)
 
   end subroutine Print_Obs_Rayleigh_QC
     !  #]
   subroutine AsciiWrite_Obs_Rayleigh_QC(Obs_Rayleigh_QC,fileunit,&
                                         prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Obs_Rayleigh_QC_Type), intent(in) :: Obs_Rayleigh_QC
-    integer,               intent(in)  :: fileunit   ! input
-    character(len=*),      intent(in)  :: prefix     ! input
-    logical,               intent(in)  :: PrintAll   ! input
-    integer,               intent(out) :: error_flag ! output
+    TYPE(Obs_Rayleigh_QC_Type), intent(in)  :: Obs_Rayleigh_QC ! input
+    integer,                    intent(in)  :: fileunit   ! input
+    character(len=*),           intent(in)  :: prefix     ! input
+    logical,                    intent(in)  :: PrintAll   ! input
+    integer,                    intent(out) :: error_flag ! output
 
     ! local variables
     integer          :: r,s,step
@@ -6082,31 +6039,16 @@ contains
 
   end subroutine Delete_Rayleigh_Processing_QC
     !  #]
-  subroutine Print_Rayleigh_Processing_QC(Rayleigh_Processing_QC)
+  subroutine Print_Rayleigh_Processing_QC(Rayleigh_Processing_QC, &
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Rayleigh_Processing_QC_Type), intent(in) :: Rayleigh_Processing_QC
+    TYPE(Rayleigh_Processing_QC_Type), intent(in)  :: Rayleigh_Processing_QC ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    ! local variable
-    integer :: o, s
-
-    IF (associated(Rayleigh_Processing_QC%Obs_Rayleigh_QC)) THEN
-       ! get the size of the array
-       s = size(Rayleigh_Processing_QC%Obs_Rayleigh_QC)
-       print "(a,i2,a)",&
-            " ==> size(Rayleigh_Processing_QC%Obs_Rayleigh_QC) = ",s,&
-            " [printing first and last one]"
-       DO o=1,s,s-1
-          print "('    Rayleigh_Processing_QC%"//&
-               "Obs_Rayleigh_QC(',i2.2,')%...')",o
-          call Print_Obs_Rayleigh_QC(Rayleigh_Processing_QC%Obs_Rayleigh_QC(o))
-       END DO
-    ELSE
-       print *," Rayleigh_Processing_QC%Obs_Rayleigh_QC(:) "//&
-            "[seems not associated]"
-    END IF
-
-    print *,"Rayleigh_Processing_QC%Rayleigh_Background_High = ",&
-         Rayleigh_Processing_QC%Rayleigh_Background_High
+    call AsciiWrite_Rayl_Processing_QC(Rayleigh_Processing_QC, fileunit_stdout, &
+                                       prefix,PrintAll,error_flag)
 
   end subroutine Print_Rayleigh_Processing_QC
     !  #]
@@ -6235,14 +6177,19 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Rayleigh_Processing_QC%Obs_Rayleigh_QC)) THEN
-       call logmsg(log_error,"ERROR in Write_Rayleigh_Processing_QC(): "//&
-            "The pointer to this Rayleigh_Processing_QC%Obs_Rayleigh_QC "//&
-            "seems not associated !!")
-       error_flag = error_programming
-       return
+       ! for N_Obs_Rayleigh_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Rayleigh_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_Rayleigh_Processing_QC(): "//&
+               "The pointer to this Rayleigh_Processing_QC%Obs_Rayleigh_QC "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE
+       s = size(Rayleigh_Processing_QC%Obs_Rayleigh_QC)
     END IF
     
-    s = size(Rayleigh_Processing_QC%Obs_Rayleigh_QC)
     IF (N_Obs_Rayleigh_to_write .gt. s) THEN
        call SetIntAuc(N_Obs_Rayleigh_to_write,str1_IntAuc,error_flag)
        IF (error_flag .ne. no_error) return
@@ -6409,44 +6356,15 @@ contains
 
   end subroutine Delete_L2B_PCD_ADS
     !  #]
-  subroutine Print_L2B_PCD_ADS(L2B_PCD_ADS)
+  subroutine Print_L2B_PCD_ADS(L2B_PCD_ADS,prefix,PrintAll,error_flag)
     !  #[
-    !   P. Poli    30-01-2006   Added N_Meas, N_Obs_*_Actual
-    TYPE(L2B_PCD_ADS_type), pointer :: L2B_PCD_ADS
+    TYPE(L2B_PCD_ADS_type), pointer     :: L2B_PCD_ADS ! input
+    character(len=*),       intent(in)  :: prefix      ! input
+    logical,                intent(in)  :: PrintAll    ! input
+    integer,                intent(out) :: error_flag  ! output
 
-    print *,"-----------"
-    IF (associated(L2B_PCD_ADS)) THEN
-       print *,"L2B_PCD_ADS%..."
-    ELSE
-       print *,"L2B_PCD_ADS [seems not associated]"
-       return
-    END IF
-
-    print *,"...%N_Meas                = ",L2B_PCD_ADS%N_Meas
-    print *,"...%N_Obs_Mie_Actual      = ",L2B_PCD_ADS%N_Obs_Mie_Actual
-    print *,"...%N_Obs_Rayleigh_Actual = ",L2B_PCD_ADS%N_Obs_Rayleigh_Actual
-
-    print *,"-----------"
-    print *,"REALACC(12)"
-    print *,"L2B_PCD_ADS%L1B_Input_Screening%..."
-    call Print_L1B_Input_Screening(L2B_PCD_ADS%L1B_Input_Screening)
-    print *,"-----------"
-    print *,"L2B_PCD_ADS%L2B_AMD_Screening%..."
-    call Print_L2B_AMD_Screening(L2B_PCD_ADS%L2B_AMD_Screening)
-    print *,"-----------"
-    print *,"L2B_PCD_ADS%Mie_Classification_QC%..."
-    call Print_Mie_Classification_QC(L2B_PCD_ADS%Mie_Classification_QC)
-    print *,"-----------"
-    print *,"L2B_PCD_ADS%Rayl_Classification_QC%..."
-    call Print_Rayl_Classification_QC(L2B_PCD_ADS%Rayl_Classification_QC)
-    print *,"-----------"
-    print *,"L2B_PCD_ADS%Mie_Processing_QC%..."
-    call Print_Mie_Processing_QC(L2B_PCD_ADS%Mie_Processing_QC)
-    print *,"-----------"
-    print *,"L2B_PCD_ADS%Rayleigh_Processing_QC%..."
-    call Print_Rayleigh_Processing_QC(L2B_PCD_ADS%Rayleigh_Processing_QC)
-    print *,"ENDREALACC"
-    print *,"-----------"
+    call AsciiWrite_L2B_PCD_ADS(L2B_PCD_ADS,fileunit_stdout,prefix,&
+                                PrintAll,error_flag)
 
   end subroutine Print_L2B_PCD_ADS
     !  #]

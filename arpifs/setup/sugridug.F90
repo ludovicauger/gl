@@ -17,6 +17,7 @@ SUBROUTINE SUGRIDUG(KFILE)
 !               KFILE = 1 the CFNGGG-UA file is read
 !               KFILE = 6 the CFNFGIG-UA file is read
 !               KFILE = 7 the CFNANIG-UA file is read
+!               KFILE =12 the CFNBGHRGG-UA file is read
 !             else        the CFNIGG-UA  file is read
 
 !        Implicit arguments :
@@ -58,15 +59,17 @@ SUBROUTINE SUGRIDUG(KFILE)
 !        Y.Tremolet    18-Jan-2005 Introduce conserving interpolation option
 !        Y.Tremolet    18-Feb-2005 Split pre_grid_biconserv
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        E.Holm        13-Nov-2008 Add high resolution background=12, used
+!                                  by rdfpinc for adding increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMLUN   , ONLY : NULOUT 
-USE YOMCT0   , ONLY : LFPART2
+USE YOMCT0   , ONLY : LFPART2  ,NINTERPINCR
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNFGIG  ,CFNANIG  ,CFNGGG
+USE YOMOP    , ONLY : CFNIGG, CFNPL, CFNFGIG, CFNANIG, CFNGGG, CFNBGHRGG
 USE YOMGFL   , ONLY : GFL
 USE YOMVFP   , ONLY : LSPINT
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YGRG_NL
@@ -126,6 +129,10 @@ IF (ICL>0) THEN
     CLFN=CFNANIG(1:12)//'UA'
     WRITE(UNIT=NULOUT,FMT='(A,A)')&
      & ' LOW RES GP UA AN TO BE READ FROM FILE ',CLFN  
+  ELSEIF (KFILE == 12) THEN
+    CLFN=CFNBGHRGG(1:13)//'UA'
+    WRITE(UNIT=NULOUT,FMT='(A,A)')&
+     & ' HIGH RES GP UA BG TO BE READ FROM FILE ',CLFN  
   ELSE
     IF(.NOT.LFPART2) THEN
       CLFN=CFNIGG(1:12)//'UA'
@@ -141,8 +148,9 @@ IF (ICL>0) THEN
   ENDIF
 
   CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='r',KIOMASTER=1)
-  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS_MIX',LDGRIB=.TRUE.,&
-   & KGRIB3D=IGRIB3D(1:ICL),KPROMA=NGPTOT,LDINTERP=LLINCR)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & KGRIB3D=IGRIB3D(1:ICL),KPROMA=NGPTOT,LDINTERP=LLINCR,&
+   & KTYPE_INTERP=NINTERPINCR)
   CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR4=ZZGFL(:,:,1:ICL,:))
   CALL CLOSE_IOREQUEST(YL_IOREQUEST)
   CALL CLOSE_IOSTREAM(YL_IOSTREAM)
